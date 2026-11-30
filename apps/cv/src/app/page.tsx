@@ -190,7 +190,7 @@ export default function CVPage() {
               </ExternalLink>{' '}
               codebase in severe tech debt state into a modern stack. JavaScript
               → <b>TypeScript</b>, Webpack → <b>Vite</b>, Preact → <b>React</b>.
-              Reduced the project size and complexity from ~140k to ~100k LOC,
+              Reduced the project size and complexity from ~160k to ~100k LOC,
               replaced SCSS with <b>Tailwind</b>. Coordinated a frontend team of
               3 engineers and improved the team's DX by integrating{' '}
               <b>CodeRabbitAI</b> into self-hosted GitLab.
