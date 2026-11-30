@@ -883,7 +883,7 @@ final class PlantedVoices: ChunkVoices {
     private let call: (String) -> Void
     init(_ call: @escaping (String) -> Void) { self.call = call }
 
-    func speak(_ chunk: Chunk, with engine: Engine, settings: @escaping () -> EngineConfig, deadline: Duration?, onAudio: @escaping (_ isCached: Bool) -> Void) async throws {
+    func speak(_ chunk: Chunk, with engine: Engine, settings: @escaping () -> EngineConfig, deadline: Duration?, onMarks: @escaping ([Mark]) -> Void, onAudio: @escaping (_ isCached: Bool) -> Void) async throws {
         let wait = deadline.map { " in \($0.components.seconds * 1000 + $0.components.attoseconds / 1_000_000_000_000_000)" } ?? ""
         let gain = settings().gain == 1 ? "" : " gain \(settings().gain)"
         call("\(engine.rawValue) \(chunk.text)\(wait)\(gain)")
@@ -972,4 +972,5 @@ final class PlantedPill: SpeechPill {
     private(set) var queued: [String] = []
     func queues(_ text: String, from start: Double) { queued.append("\(text) @\(String(format: "%.5f", start))") }
     func heard(_ engine: Engine) {}
+    func lights(_ word: PillModel.Word, at start: Double) {}
 }

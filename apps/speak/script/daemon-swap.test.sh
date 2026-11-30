@@ -10,6 +10,7 @@ pair() { printf '%s/%s' "$(content_of x-speak)" "$(content_of x-speak.prev)"; }
 setup; build new
 is 'a build keeps the running binary it replaces' 'new/old' "$(pair)"
 is 'a build never relaunches' '' "$(relaunches)"
+is "a build installs kokoro's server file beside the binary" 'marks' "$(content_of kokoro-marks.py)"
 is 'the kept binary carries the config argument it ran with' '/old/config.json' "$(content_of x-speak.prev.config)"
 
 setup; echo '2026-11-23 10:00:00.700 press: grab ax 9 ms, normalize 9 ms, 1 chunks, 40 characters «config: loaded /c.json — a selected text»' >>"$HOME/.local/share/x-speak/daemon.err.log"; build new

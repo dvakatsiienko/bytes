@@ -40,6 +40,9 @@ sha_of build/x-speak >>"$readers"
 names=$(sed -n 's/^    case \([a-z][a-z, ]*\)$/\1/p' "$here/../daemon/core/engine.swift" 2>/dev/null | head -1 | tr -d ,)
 [ -z "$names" ] || echo "$(sha_of build/x-speak) $names" >>"$engines"
 sha_of build/x-speak >"$unstarted"
+# the file kokoro's server starts through, there before the binary that starts it
+cp kokoro-marks.py "$install_dir/kokoro-marks.py.new"
+mv -f "$install_dir/kokoro-marks.py.new" "$install_dir/kokoro-marks.py"
 mv -f build/x-speak "$installed"
 echo "installed $installed — script/daemon-relaunch.sh starts it"
 # a rollback took names out of the settings; this build may know them again, and only a rollback puts them back

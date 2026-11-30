@@ -299,11 +299,13 @@
   - and the next F4 keeps the value
   - decision: the row opens inside the body, the pill stays one body (the sealed design v1.26, dima 2026-11-23; was a popover per icon)
   - decision: the volume is a master level, a config key on top of each engine's gain (dima, 2026-10-01)
-- 🧭 the pill shows the sentence being read, the spoken word lit, in step with the audio
-  - given speech playing through kokoro, elevenlabs or the macOS voice
-  - ⬜ and each chunk's sentence comes up as its sound starts, today with no word lit; the lit word follows the engines' marks (FRM-290 slice 62)
+- ⬜ the pill shows the sentence being read, the spoken word lit, in step with the audio
+  - given speech playing through kokoro, elevenlabs, speechify or the macOS voice
+  - ⬜ and each chunk's sentence comes up as its sound starts
+  - ⬜ and the spoken word lights once the sound reaches its mark, through pause, resume, speed and the next chunk; a new sentence never keeps the last one's word
   - then the pill shows the current sentence with the spoken word lit, in step with the audio
-  - decision: timings come from the engines — kokoro's word timestamps (mlx-audio drops them today), elevenlabs' stream/with-timestamps, the macOS voice's willSpeakRange; whisper alignment only as a last resort (the highlight research, 2026-09-30)
+  - decision: timings come from the engines — kokoro's word timestamps through speak's marks route (mlx-audio's own route drops them), elevenlabs' stream/with-timestamps, speechify's speech marks, the macOS voice's word markers; whisper alignment only as a last resort (the highlight research, 2026-09-30)
+  - decision: the marks route is speak's own file beside the binary, never a patch of mlx-audio: a kokoro switch reinstalls the tool and would drop a patch (dima's pick, 30 Nov)
   - decision: the line shows the normalized text, so the lit word matches what is heard (dima, 2026-10-01)
   - given an engine that gives no word timings, then the pill shows the sentence in the heard tone with no word lit; no word is ever lit by estimate
   - given a sentence that fits the row, then it shows whole; only a line too long for the row fades at both ends and runs edge to edge
@@ -356,6 +358,7 @@
   - given a passed check, when `--switch` runs, then the live tool is the checked one from the live server's next start; one that came out another, broke off or was ended is put back, commands and all; a receipt that names commands outside `~/.local/bin` is never installed over
   - given `--rollback <date>`, then the tool and the model are as that backup found them
   - given the live daemon reading aloud, then nothing is rendered or played and nothing is switched
+  - given a tool whose marks route answers no word, then its check fails and no switch is taken
 - ⬜ kokoro's server loads its saved model and fetches nothing: a voice it has not saved is a failure, never a download
 - ✅ `bun run --filter speak daemon:test` runs the daemon's tests on the mac: the normalizer's golden cases, the argv parser, the settings' schema and store, the read path's rules, the presses, the socket's ops against `contract/wire.schema.json`, the pill and the meter, the core's imports, the module-level values, the places named outside `core/paths.swift`, the build's way back, the try run and kokoro's backup on stubs, after a typecheck of the whole daemon
 - ⬜ one master volume, `volume` in the settings file, 0 to 100 percent on top of every engine's gain

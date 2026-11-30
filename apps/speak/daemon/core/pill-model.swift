@@ -31,6 +31,22 @@ struct PillModel: Encodable, Equatable {
         let offset: Int
         let isHeld: Bool
     }
+
+    // the spoken word an engine's mark falls on, whole, as the sentence row shows it, without the marks at its ends
+    // («off.» lights «off»); nil for a mark on no word
+    static func word(_ mark: Mark, in chunk: Chunk) -> Word? {
+        guard let said = chunk.words.first(where: { $0.said.overlaps(mark.range) })?.said else { return nil }
+        let text = chunk.text, units = text.utf16
+        guard said.upperBound <= units.count,
+              var start = units.index(units.startIndex, offsetBy: said.lowerBound).samePosition(in: text),
+              var end = units.index(units.startIndex, offsetBy: said.upperBound).samePosition(in: text)
+        else { return nil }
+        let isWordy = { (character: Character) in character.isLetter || character.isNumber }
+        while start < end, !isWordy(text[start]) { start = text.index(after: start) }
+        while start < end, !isWordy(text[text.index(before: end)]) { end = text.index(before: end) }
+        guard start < end else { return nil }
+        return Word(text: String(text[start..<end]), offset: text.distance(from: text.startIndex, to: start), isHeld: false)
+    }
     enum Notice: Encodable, Equatable {
         case codeBlock
         case fellThrough(from: Engine, to: Engine)

@@ -18,6 +18,8 @@ setup() {
     state="$root/state"
     export state libexec
     cp -R "$here"/. "$root/app/script/"
+    # the build installs it beside the binary
+    echo 'marks' >"$root/app/daemon/kokoro-marks.py"
     stub_file "$root/app/script/daemon-test.sh" 'exit "$(cat "$state/test-exit" 2>/dev/null || echo 0)"'
     printf 'old' >"$libexec/x-speak"
     plist '/old/config.json'

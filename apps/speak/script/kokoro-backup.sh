@@ -27,6 +27,8 @@ clones="$data/kokoro-tool"
 candidate="$data/kokoro-candidate"
 new_tool="$candidate/tools/mlx-audio"
 pairs="$data/kokoro-pairs"
+# the file x-speak starts kokoro's server through
+marks="$(cd "$here/../daemon" && pwd)/kokoro-marks.py"
 
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/kokoro-backup.XXXXXX")
 server=
@@ -75,8 +77,9 @@ render() { # tool, hub, out
     is_silent
     if answers; then refuse "another server answers at $url"; fi
     mkdir -p "$3"
-    # the python by name: a clone's own scripts name the folder they were installed to. the server makes a logs/ folder where it starts
-    (cd "$scratch" && HF_HUB_OFFLINE=1 HF_HUB_CACHE="$2" PYTHONDONTWRITEBYTECODE=1 exec "$1/bin/python" "$1/bin/mlx_audio.server" --host 127.0.0.1 --port "${url##*:}") >"$data/kokoro-scratch.log" 2>&1 &
+    # the python by name: a clone's own scripts name the folder they were installed to. the server makes a logs/ folder where it starts.
+    # it starts through speak's file, as x-speak starts it, so the marks route is checked on every tool
+    (cd "$scratch" && HF_HUB_OFFLINE=1 HF_HUB_CACHE="$2" PYTHONDONTWRITEBYTECODE=1 exec "$1/bin/python" "$marks" --host 127.0.0.1 --port "${url##*:}") >"$data/kokoro-scratch.log" 2>&1 &
     server=$!
     tries=0
     until answers; do
@@ -96,6 +99,10 @@ render() { # tool, hub, out
             -d "{\"input\":\"$line\",\"model\":\"$repo\",\"response_format\":\"wav\",\"voice\":\"$voice\"}" \
             || refuse "$voice was not rendered, $data/kokoro-scratch.log: $(tail -3 "$data/kokoro-scratch.log")"
     done
+    # the lit word's route: one line, with a word's start in it
+    curl -sf -m 90 -o "$scratch/marks.ndjson" "$url/v1/audio/speech/marks" -H 'content-type: application/json' \
+        -d "{\"input\":\"$line\",\"model\":\"$repo\",\"voice\":\"af_heart\"}" && grep -q '"start"' "$scratch/marks.ndjson" \
+        || refuse "the marks route gave no word, $data/kokoro-scratch.log: $(tail -3 "$data/kokoro-scratch.log")"
     stop_server
 }
 

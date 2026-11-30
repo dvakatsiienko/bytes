@@ -557,6 +557,8 @@ final class Panel: SpeechPill {
         }
     }
 
+    func lights(_ word: PillModel.Word, at start: Double) { model.state.light(word, at: start) }
+
     func heard(_ engine: Engine) {
         guard model.speedEngine != engine else { return }
         model.speedEngine = engine

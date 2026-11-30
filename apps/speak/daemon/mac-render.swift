@@ -37,14 +37,16 @@ struct MacRender: MacVoices {
                 watch.cancel()
                 Task { @MainActor in synth.stopSpeaking(at: .immediate) }
             }
-            synth.write(utterance) { buffer in
+            // each word's marker rides the next piece out; a marker comes a little before its word's sound
+            let words = WordMarks()
+            synth.write(utterance, toBufferCallback: { buffer in
                 guard let buffer = buffer as? AVAudioPCMBuffer, buffer.frameLength > 0 else {
-                    if let tail = samples.take(nil), !tail.isEmpty { continuation.yield(Rendered(pcm: tail)) }
+                    if let tail = samples.take(nil), !tail.isEmpty { continuation.yield(Rendered(pcm: tail, marks: words.take(samples.bytesPerSecond))) }
                     continuation.finish()
                     return
                 }
-                if let data = samples.take(buffer), !data.isEmpty { continuation.yield(Rendered(pcm: data)) }
-            }
+                if let data = samples.take(buffer), !data.isEmpty { continuation.yield(Rendered(pcm: data, marks: words.take(samples.bytesPerSecond))) }
+            }, toMarkerCallback: { words.add($0) })
         }
     }
 }
@@ -60,6 +62,24 @@ private func systemVoice(for lang: Lang, _ settings: EngineConfig) -> AVSpeechSy
         .max { $0.quality.rawValue < $1.quality.rawValue }
 }
 
+// the voice's word markers until a piece takes them. a marker's offset is in bytes of the voice's own format: 48 kHz
+// float, 4 bytes a frame, for Samantha and the Spoken Content voice (probed, 30 Nov)
+private final class WordMarks: @unchecked Sendable {
+    private let held = OSAllocatedUnfairLock(initialState: [(range: Range<Int>, bytes: Int)]())
+
+    func add(_ markers: [AVSpeechSynthesisMarker]) {
+        let words = markers.filter { $0.mark == .word }.compactMap { marker in Range(marker.textRange).map { (range: $0, bytes: marker.byteSampleOffset) } }
+        held.withLock { $0 += words }
+    }
+
+    // nil while no buffer named the voice's format yet: the markers wait for one
+    func take(_ bytesPerSecond: Double?) -> [Mark] {
+        guard let bytesPerSecond, bytesPerSecond > 0 else { return [] }
+        let words = held.withLock { words in defer { words = [] }; return words }
+        return words.map { Mark(range: $0.range, seconds: Double($0.bytes) / bytesPerSecond) }
+    }
+}
+
 // one voice's buffers, in its own format, into the player's
 private final class Samples: @unchecked Sendable {
     private let format = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 24000, channels: 1, interleaved: true)!
@@ -67,6 +87,7 @@ private final class Samples: @unchecked Sendable {
     private let lastCall = OSAllocatedUnfairLock(initialState: SuspendingClock.now)
 
     var silence: Duration { SuspendingClock.now - lastCall.withLock { $0 } }
+    var bytesPerSecond: Double? { converter.map { Double($0.inputFormat.streamDescription.pointee.mBytesPerFrame) * $0.inputFormat.sampleRate } }
 
     // nil: the voice is done, what the converter still holds comes out
     func take(_ buffer: AVAudioPCMBuffer?) -> Data? {

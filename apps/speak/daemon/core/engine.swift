@@ -134,6 +134,28 @@ func streamed(_ request: URLRequest, _ net: any Net) -> Pieces {
     }
 }
 
+// json lines as they come, each read into a piece; a reader made per answer keeps what one line leaves the next
+func streamedLines(_ request: URLRequest, _ net: any Net, reader: @escaping @Sendable () -> (Data) throws -> Rendered) -> Pieces {
+    pieces { continuation in
+        let (status, body) = try await net.open(request)
+        var buffer = Data()
+        guard status == 200 else {
+            do { for try await data in body { buffer.append(data); if buffer.count > 4096 { break } } } catch {}
+            throw engineError(status: status, body: buffer)
+        }
+        let read = reader()
+        for try await data in body {
+            buffer.append(data)
+            while let end = buffer.firstIndex(of: UInt8(ascii: "\n")) {
+                let line = Data(buffer[buffer.startIndex..<end])
+                buffer = Data(buffer[buffer.index(after: end)...])
+                if !line.isEmpty { continuation.yield(try read(line)) }
+            }
+        }
+        if !buffer.isEmpty { continuation.yield(try read(buffer)) }
+    }
+}
+
 // one piece, once the whole answer is here
 func rendered(_ request: URLRequest, _ net: any Net, _ pcm: @escaping @Sendable (Data) throws -> Data = { $0 }) -> Pieces {
     rendered(request, net, answer: { Rendered(pcm: try pcm($0)) })
