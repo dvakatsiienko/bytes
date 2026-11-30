@@ -13,10 +13,10 @@ Paths are relative to the bytes repo root unless they start with `apps/space-exp
 
 ```bash
 git worktree add .claude/worktrees/<slug> -b codie/<slug> main
-pnpm worktree:seed .claude/worktrees/<slug>     # ~4 s; prints «space-explorer 5183/4010» — the api is the second number
+bun run worktree:seed .claude/worktrees/<slug>     # ~4 s; prints «space-explorer 5183/4010» — the api is the second number
 cd .claude/worktrees/<slug>/apps/space-explorer-api
 cp db.sqlite <scratch>/se-api.sqlite            # the throwaway db — see «the db» below
-DATABASE_URL=file:<scratch>/se-api.sqlite pnpm dev   # run_in_background — note its task id
+DATABASE_URL=file:<scratch>/se-api.sqlite bun run dev   # run_in_background — note its task id
 ```
 
 Ready in under a second. Wait for it, then check the log says the scratch db won:
@@ -50,7 +50,7 @@ Authed calls send `-H "authorization: <token>"`. The token is what `login` retur
 
 ## Stop
 
-Stop the background task that ran `pnpm dev` (TaskStop with its task id). That takes the `tsx` node child with it. Never kill a PID found by port lookup. Then:
+Stop the background task that ran `bun run dev` (TaskStop with its task id). That takes the `tsx` node child with it. Never kill a PID found by port lookup. Then:
 
 ```bash
 lsof -nP -iTCP:4010 -sTCP:LISTEN   # prints nothing
@@ -60,7 +60,7 @@ git worktree remove .claude/worktrees/<slug>
 ## Test
 
 ```bash
-cd apps/space-explorer-api && pnpm typecheck   # tsc, ~1 s; the app has no test suite
+cd apps/space-explorer-api && bun run typecheck   # tsc, ~1 s; the app has no test suite
 ```
 
 ## The db — read before any write

@@ -1,6 +1,6 @@
 /**
  * TEMPLATE · favicon — drawn once at 512 × 512 with a shape that still reads
- * at 16 px (one bold mark, no thin lines). `pnpm atelier:icons <piece>`
+ * at 16 px (one bold mark, no thin lines). `bun run atelier:icons <piece>`
  * writes every size a site needs.
  */
 import type { Palette } from '../palette.ts';

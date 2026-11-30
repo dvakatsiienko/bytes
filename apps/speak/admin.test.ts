@@ -453,7 +453,7 @@ describe('the dev page’s admin', () => {
     mkdirSync(app, { recursive: true });
     writeFileSync(join(home, 'repo/.git'), 'gitdir: x');
 
-    expect(() => adminUrl(app, 7386)).toThrow('pnpm worktree:seed');
+    expect(() => adminUrl(app, 7386)).toThrow('bun run worktree:seed');
   });
 });
 

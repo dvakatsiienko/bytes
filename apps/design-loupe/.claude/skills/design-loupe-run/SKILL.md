@@ -7,7 +7,7 @@ description: Load BEFORE you run, start, screenshot or verify design-loupe — �
 
 design-loupe is a vite page plus a small json api on the same dev server. you drive the page with
 `agent-browser` (load `x:browser-headless` first) and the api and the designer's side with `curl` and
-`pnpm loupe`. all paths below are relative to `apps/design-loupe`.
+`bun run loupe`. all paths below are relative to `apps/design-loupe`.
 
 ## 1. a private job and a private port
 
@@ -16,17 +16,17 @@ tree, so a run of yours answers asks in someone else's test. copy it first, with
 `answers.json`, so the copy starts with three open asks.
 
 ```bash
-[ -d fixtures/speak/boards ] || pnpm loupe:fixture
+[ -d fixtures/speak/boards ] || bun run loupe:fixture
 S=$(mktemp -d) && rsync -a --exclude answers.json fixtures/speak/ "$S/speak/"
 P=5291
 lsof -nP -iTCP:$P -sTCP:LISTEN
 ```
 
-- `pnpm loupe:fixture` needs `~/projects/studio/jobs/speak/takes/merge/project`; it plants `ask-1` and
+- `bun run loupe:fixture` needs `~/projects/studio/jobs/speak/takes/merge/project`; it plants `ask-1` and
   `ask-2` and leaves `ask-3` with no pin, so `ask-3` reads «target moved». it also clears
   `fixtures/speak/answers.json` under any server already running on it — so it runs only when the
   boards are missing.
-- `pnpm dev` alone takes `5181 + .worktree-offset` (5191 in the BYT-116 tree) with `strictPort`, so it
+- `bun run dev` alone takes `5181 + .worktree-offset` (5191 in the BYT-116 tree) with `strictPort`, so it
   dies when codie's server holds that port. an explicit `PORT` wins. the `lsof` line must print
   nothing; if it prints a listener, pick another `P`.
 - `.runtime/dc-runtime.js` must exist — every board loads it as `./support.js`. without it the boards
@@ -35,7 +35,7 @@ lsof -nP -iTCP:$P -sTCP:LISTEN
 ## 2. start
 
 ```bash
-LOUPE_JOB="$S/speak" PORT=$P pnpm dev > "$S/dev.log" 2>&1 &
+LOUPE_JOB="$S/speak" PORT=$P bun run dev > "$S/dev.log" 2>&1 &
 for i in $(seq 1 40); do curl -sf localhost:$P/api/job >/dev/null && break; sleep 0.25; done
 curl -s localhost:$P/api/job | jq -c '{title, asks: [.asks[] | {id, state}]}'
 ```
@@ -76,9 +76,9 @@ recommendation, `"1"`–`"9"` pick an option, `"j"` / `"k"` step between asks. m
 ```bash
 curl -s -X POST localhost:$P/api/reopen -H 'content-type: application/json' -d '{"id":"ask-2"}'
 curl -s -X POST localhost:$P/api/answer -H 'content-type: application/json' -d '{"id":"ask-2","pick":null,"note":"fine by me"}'
-PORT=$P pnpm loupe round "$S/speak"
-pnpm loupe mark "$S/speak" ask-2 seen
-pnpm loupe mark "$S/speak" ask-2 applied v1.20
+PORT=$P bun run loupe round "$S/speak"
+bun run loupe mark "$S/speak" ask-2 seen
+bun run loupe mark "$S/speak" ask-2 applied v1.20
 curl -s localhost:$P/api/job | jq -c '[.asks[] | {id, state}]'
 ```
 
@@ -106,11 +106,11 @@ done when `lsof -nP -iTCP:$P -sTCP:LISTEN` prints nothing. kill only the listene
   `BODY`). each one is an answer, so `answers.json` keeps getting rewritten, and the daemon hangs so
   hard that the next `eval` and even `close` time out. after a hang: `agent-browser close` under a
   `timeout`, then a fresh `open` starts a new browser.
-- the first deep-link load after `pnpm dev` starts can miss the ring at a fixed 2.5 s wait; it showed
+- the first deep-link load after `bun run dev` starts can miss the ring at a fixed 2.5 s wait; it showed
   3 of 3 times after that. wait on `[data-ring=…]`, never on a sleep.
 - an in-page move (pushState + popstate) keeps the page: listeners and globals from an earlier `eval`
   are still there. `agent-browser open` on any path is a fresh load.
 - `agent-browser wait 'text=…'` is not a text wait; it hangs. use `wait --text "…"`.
-- pnpm 12 has no `-s`: `pnpm -s loupe …` fails with «unexpected argument '-s'». use plain `pnpm loupe`.
-- `pnpm test` exits 1 with «No test files found» until the app has `*.test.ts` files under `server`,
+- pnpm 12 has no `-s`: `bun run --silent loupe …` fails with «unexpected argument '-s'». use plain `bun run loupe`.
+- `bun run test` exits 1 with «No test files found» until the app has `*.test.ts` files under `server`,
   `src` or `scripts`.

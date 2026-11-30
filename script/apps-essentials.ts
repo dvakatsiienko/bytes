@@ -25,27 +25,9 @@ const staleAfterCommits = 20;
 const adrFile = /^\d{4}-.+\.md$/u;
 const whitespace = /\s+/u;
 const codeBlock = /```[^\n]*\n(?<code>[\s\S]*?)```/gu;
-const pnpmCall = /\bpnpm(?<argv>(?:[ \t]+[^\s|;&`]+)+)/gu;
+const bunRunCall = /\bbun run(?<argv>(?:[ \t]+[^\s|;&`]+)+)/gu;
 const scriptName = /^[a-z][\w:.-]*$/u;
-const pnpmFlagsWithValue = new Set(['--filter', '-F', '-C', '--dir']);
-const pnpmVerbs = new Set([
-  'add',
-  'dlx',
-  'exec',
-  'i',
-  'install',
-  'link',
-  'list',
-  'ls',
-  'outdated',
-  'prune',
-  'rebuild',
-  'remove',
-  'store',
-  'up',
-  'update',
-  'why',
-]);
+const bunRunFlagsWithValue = new Set(['--filter', '-F', '--cwd']);
 
 const waivers: Record<string, Waiver> = {
   atelier: {
@@ -273,7 +255,7 @@ function gapsOf(app: App): Gap[] {
         ]
       : []),
     ...unknownVerifyScripts(app).map((script) => ({
-      detail: `names «pnpm ${script}», no package.json here has that script`,
+      detail: `names «bun run ${script}», no package.json here has that script`,
       level: 'yellow' as const,
       row: 'verify-skill' as const,
     })),
@@ -328,25 +310,18 @@ function unknownVerifyScripts(app: App): string[] {
   const code = [...skill.matchAll(codeBlock)]
     .map((m) => m.groups?.code)
     .join('\n');
-  const called = [...code.matchAll(pnpmCall)]
+  const called = [...code.matchAll(bunRunCall)]
     .map((m) => scriptOf((m.groups?.argv ?? '').trim().split(whitespace)))
     .filter((script): script is string => script !== undefined);
   return [...new Set(called)].filter((script) => !known.has(script));
 }
 
-/** The script a `pnpm …` argv runs, or undefined for a pnpm verb or a flag-only call. */
+/** The script a `bun run …` argv runs, or undefined for a file path or a flag-only call. */
 function scriptOf(argv: string[]): string | undefined {
   const token = argv.find(
-    (arg, i) =>
-      !(
-        arg.startsWith('-') ||
-        arg === 'run' ||
-        pnpmFlagsWithValue.has(argv[i - 1])
-      ),
+    (arg, i) => !(arg.startsWith('-') || bunRunFlagsWithValue.has(argv[i - 1])),
   );
-  return token && scriptName.test(token) && !pnpmVerbs.has(token)
-    ? token
-    : undefined;
+  return token && scriptName.test(token) ? token : undefined;
 }
 
 function toApp(arg: string): App {

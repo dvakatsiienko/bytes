@@ -18,7 +18,7 @@ Next.js 16 (App Router, React Compiler, `typedRoutes`), **Convex as the only bac
 - `schema.ts` — `friend` (a persona + its system prompt) and `chats`; `messageList` stores raw AI SDK `UIMessage[]` as `v.array(v.any())` for forward-compat
 - `chat.ts` — `seedFriends` (mutation), `getFriendList` / `getFriendById` /
   `getChatHistory` (queries), `saveChatHistory` (upsert mutation)
-- `seed_data.ts` — the built-in `friendList`. Seed via `pnpm convex:seed`.
+- `seed_data.ts` — the built-in `friendList`. Seed via `bun run convex:seed`.
 
 ### Chat flow (`src/app/api/chat/route.ts`)
 1. `POST /api/chat` receives the new message + chatId
@@ -42,7 +42,7 @@ Next.js 16 (App Router, React Compiler, `typedRoutes`), **Convex as the only bac
 
 ## Commands
 
-`package.json` holds the scripts. run `pnpm dev:convex` beside `pnpm dev` (or `pnpm dev:x-com-chat` from the root for both); `pnpm convex:seed` seeds the built-in friends. `next build` type-checks (371 ms, measured clean).
+`package.json` holds the scripts. run `bun run dev:convex` beside `bun run dev` (or `bun run dev:x-com-chat` from the root for both); `bun run convex:seed` seeds the built-in friends. `next build` type-checks (371 ms, measured clean).
 
 ## Environment
 

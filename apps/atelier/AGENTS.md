@@ -4,7 +4,7 @@ Every picture the fleet makes — a readme hero, a spot, an icon, an avatar, a b
 is drawn here as code, lit, shot and shipped. There is no image model: a piece is a seeded,
 reproducible drawing, and the quality comes from the loop: render, look, critique, revise.
 
-Local only: `pnpm dev`, no vercel project, no deploy. Scripts: `package.json`.
+Local only: `bun run dev`, no vercel project, no deploy. Scripts: `package.json`.
 
 ## The authorities — read before changing
 
@@ -41,7 +41,7 @@ Done when the piece shows in the pieces list and renders by day and by night:
 
 ## Shoot, compare, ship
 
-- **Shot** writes a take: the shot button, `b`, or `pnpm atelier:shot <piece> [day|night|both]`.
+- **Shot** writes a take: the shot button, `b`, or `bun run atelier:shot <piece> [day|night|both]`.
   `--loop [frames]` (or «shoot a motion loop» in ⌘K) shoots the stage's six-second motion into a
   looping animated webp at 1×, 72 frames by default; `take.json` records `frames`.
   One code path for all three (`server/shot.ts`): a lit scene renders in headless chromium at
@@ -49,13 +49,13 @@ Done when the piece shows in the pieces list and renders by day and by night:
   current; `promote` changes it.
 - **Stash** a take that is good but wrong for now, with both reasons. A take is never deleted —
   a stashed one comes back for the right job.
-- **Ship**: `pnpm atelier:ship [piece…]` prints the plan; `--write` copies each current take to
+- **Ship**: `bun run atelier:ship [piece…]` prints the plan; `--write` copies each current take to
   `<repo>/assets/atelier/<name>-light|dark.<svg|webp>`. It writes into three repos (frame, bytes,
   the profile) and never commits. `assets/atelier/` is atelier's own folder, so v1 art is never
   overwritten; the readmes switch to it on dima's `brand:use` call. A favicon ships beside its
   page instead (`speak` → frame `speak/admin/speak`), and its `ship.icons` sizes land as
   `<path>-<size>.png`, rendered from the day svg.
-- **Icons**: `pnpm atelier:icons <piece>` → svg + png at 16–512 in `out/icons/<piece>/`.
+- **Icons**: `bun run atelier:icons <piece>` → svg + png at 16–512 in `out/icons/<piece>/`.
 
 ## Gotchas
 
@@ -66,9 +66,9 @@ Done when the piece shows in the pieces list and renders by day and by night:
 - The stage's «exact» look is no tone mapping on sRGB maps: a lit spot shows its map's colour.
   The passes are three's own (`src/stage/renderer.ts`). They match pmndrs `postprocessing` in
   colour (measured on BYT-103); the two differ only in edge blur and antialiasing.
-- Chromium's first shot on a fresh machine needs `pnpm exec playwright install chromium`; the
+- Chromium's first shot on a fresh machine needs `bun x playwright install chromium`; the
   shot error says so. On a mac it renders on the GPU (Metal), elsewhere in software (SwiftShader).
-- `pnpm atelier:probe <piece> [day|night]` answers «does it render» in one line: it prints
+- `bun run atelier:probe <piece> [day|night]` answers «does it render» in one line: it prints
   `data-rendered` and every console error, and exits non-zero when either is wrong.
 - **react-zoom-pan-pinch is patched from outside.** Its animation cancel is not exported, so
   `stopAnimation` in `src/components/zoom-box.tsx` clears rzpp 4.2's own instance fields

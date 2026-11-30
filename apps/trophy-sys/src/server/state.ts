@@ -56,7 +56,7 @@ export type TrophyState = Record<string, GameBaseline>;
 /**
  * The baseline lives in Upstash when the KV credentials are present, and in a
  * local JSON file otherwise. Serverless filesystems are read-only, so the file
- * alone cannot work in production; the fallback keeps `pnpm dev` and the CLI
+ * alone cannot work in production; the fallback keeps `bun run dev` and the CLI
  * usable with no network store attached.
  */
 const redis =
@@ -82,7 +82,7 @@ export const isStateWritable = stateBackend === 'kv' || !process.env.VERCEL;
  * ⚠️ `/api/stats` refreshes the archive as a side effect of being read, and a
  * dev machine loads `.env.local`, whose KV credentials point at the *shared
  * production* store. Without this guard, opening the page on localhost rewrites
- * production — measured 2026-09-05, when a local `pnpm dev` moved the live
+ * production — measured 2026-09-05, when a local `bun run dev` moved the live
  * archive from 2122 rows to 2126 with nobody pressing anything.
  *
  * True only when the process and the store belong together: Vercel writing KV,

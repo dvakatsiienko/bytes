@@ -89,8 +89,8 @@ execFileSync(
 const tests = JSON.parse(readFileSync(vitestOut, 'utf8')).numPassedTests;
 
 const node = readFileSync(`${root}.node-version`, 'utf8').trim();
-const pnpm = readJson<Manifest>('package.json').packageManager?.replace(
-  'pnpm@',
+const bun = readJson<Manifest>('package.json').packageManager?.replace(
+  'bun@',
   '',
 );
 
@@ -100,7 +100,7 @@ const badges = [
   { color: '#b8bb26', label: 'tests', value: tests },
   { color: '#689d6a', label: 'renovate', value: renovate },
   { color: '#8ec07c', label: 'node', value: node },
-  { color: '#fabd2f', label: 'pnpm', value: pnpm },
+  { color: '#fabd2f', label: 'bun', value: bun },
   { color: '#d3869b', label: 'apps', value: apps.length },
   { color: '#83a598', label: 'packages', value: packages.length },
   { color: '#fe8019', label: 'deps', value: deps.size },

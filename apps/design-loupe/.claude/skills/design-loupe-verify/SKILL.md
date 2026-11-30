@@ -31,7 +31,7 @@ $K stop <pid> <job>
 
 Done when every line the change touched prints `✅`, and the report quotes the `ftr:` line.
 
-- 📌 a fresh tree needs no hand step: `pnpm worktree:seed` copies `.runtime/dc-runtime.js` from the
+- 📌 a fresh tree needs no hand step: `bun run worktree:seed` copies `.runtime/dc-runtime.js` from the
   main checkout, and `start` builds the fixture boards when they are missing.
 
 ## the edge checks — on the same server, after the walk

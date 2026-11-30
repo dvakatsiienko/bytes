@@ -105,6 +105,6 @@
 
 ## scripts
 
-- ⬜ `pnpm db:seed` fills the database with the sample customers, invoices, revenue and one user
-- ⬜ `pnpm db:reinit` wipes the database and seeds it again
-- ⬜ `pnpm db:studio` opens prisma studio on the database
+- ⬜ `bun run db:seed` fills the database with the sample customers, invoices, revenue and one user
+- ⬜ `bun run db:reinit` wipes the database and seeds it again
+- ⬜ `bun run db:studio` opens prisma studio on the database

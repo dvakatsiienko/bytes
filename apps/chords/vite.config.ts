@@ -33,7 +33,7 @@ const buildStamp = (): Plugin => ({
       '--',
       '.',
       '../../packages/kit',
-      '../../pnpm-lock.yaml',
+      '../../bun.lock',
     );
 
     return [

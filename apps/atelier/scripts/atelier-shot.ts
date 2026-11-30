@@ -1,5 +1,5 @@
 /**
- * `pnpm atelier:shot <piece> [day|night|both] [--note "<one line>"] [--set '<json>']`
+ * `bun run atelier:shot <piece> [day|night|both] [--note "<one line>"] [--set '<json>']`
  *
  * The studio's shot without the studio: starts atelier's own vite server on a
  * free port, shoots through the same function the shot button calls, saves the
@@ -26,7 +26,7 @@ const { positionals, values } = parseArgs({
 const [pieceId, when = 'both'] = positionals;
 if (!(pieceId && (when === 'both' || isTime(when)))) {
   console.error(
-    'usage: pnpm atelier:shot <piece> [day|night|both] [--loop <frames>] [--note "…"] [--set \'{"look":"agx"}\']',
+    'usage: bun run atelier:shot <piece> [day|night|both] [--loop <frames>] [--note "…"] [--set \'{"look":"agx"}\']',
   );
   process.exit(2);
 }

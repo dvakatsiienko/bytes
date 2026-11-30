@@ -1,0 +1,17 @@
+telemetry = false
+
+[install]
+exact = true
+linker = "isolated"
+auto = "disable"
+# off here, on in ~/.bunfig.toml: next sits project-local and Turbopack cannot resolve its deps
+# from ~/.bun/install/cache/links, outside the project root (cv's build, 30 Nov)
+globalStore = false
+# renovate's own gate: `bun outdated` reads it, so it stops listing what renovate may not take yet
+minimumReleaseAge = "3d"
+
+[run]
+shell = "system"
+# node stays the runtime for every script here (next.js, vitest)
+bun = false
+silent = true

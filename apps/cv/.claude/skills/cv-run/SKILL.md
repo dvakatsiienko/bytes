@@ -13,11 +13,11 @@ Paths are relative to the bytes repo root unless they start with `apps/cv`.
 
 ```bash
 git worktree add .claude/worktrees/<slug> -b codie/<slug> main
-pnpm worktree:seed .claude/worktrees/<slug>        # ~4 s; prints «next apps 3010» for offset 10
-cd .claude/worktrees/<slug>/apps/cv && pnpm dev    # run_in_background — note its task id
+bun run worktree:seed .claude/worktrees/<slug>        # ~4 s; prints «next apps 3010» for offset 10
+cd .claude/worktrees/<slug>/apps/cv && bun run dev    # run_in_background — note its task id
 ```
 
-In the main checkout the same `pnpm dev` serves `:3000`. Nothing serves cv there by default — check the port before starting.
+In the main checkout the same `bun run dev` serves `:3000`. Nothing serves cv there by default — check the port before starting.
 
 Ready in ~2 s:
 
@@ -50,7 +50,7 @@ Look at the screenshots: `/` shows a macos-style window with the brief, the phot
 
 ## Stop
 
-Stop the background task that ran `pnpm dev` (TaskStop with its task id, or the PID captured when it started) — never a PID found by port lookup, and never the PID Next prints in its «already running» message. Then:
+Stop the background task that ran `bun run dev` (TaskStop with its task id, or the PID captured when it started) — never a PID found by port lookup, and never the PID Next prints in its «already running» message. Then:
 
 ```bash
 lsof -nP -iTCP:3010 -sTCP:LISTEN    # prints nothing
@@ -63,7 +63,7 @@ git worktree remove .claude/worktrees/<slug>
 cv has no test suite. The check is the typecheck:
 
 ```bash
-cd apps/cv && pnpm typecheck        # tsc, ~1 s, exit 0
+cd apps/cv && bun run typecheck        # tsc, ~1 s, exit 0
 ```
 
 ## Gotchas

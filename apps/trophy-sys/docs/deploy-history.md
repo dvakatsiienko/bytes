@@ -13,13 +13,13 @@ while every `/api` route answers Vercel's HTML 404 page.
 📌 `CLAUDE.md` described the committed file as a 430-byte stub returning 501 until 2026-09-02. It
 is not one: `api/handler.js` entered the repo in `e4d288ef` as the full esbuild bundle, 178571
 bytes, and `main` has carried that ever since. Either shape satisfies the constraint — the path
-just has to be in git — but the tree holds the bundle, so a local `pnpm build` produces a real
+just has to be in git — but the tree holds the bundle, so a local `bun run build` produces a real
 diff rather than something to throw away.
 
 ### Resolved 2026-09-04 — the Build Output API
 
 The scan order was measured directly rather than argued about. With `api/handler.js` deleted,
-`pnpm build` **did** recreate it, byte-identical to the committed copy — and
+`bun run build` **did** recreate it, byte-identical to the committed copy — and
 `.vercel/output/functions` was never created at all. The build exited 0 and reported success. That
 is the failure shape in one run: a green build and no function.
 

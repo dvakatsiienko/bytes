@@ -9,5 +9,5 @@ space-explorer-api is an Apollo Server 5 app run with `tsx`, schema-first: `src/
 
 ## Consequences
 
-- the ui's codegen reads this server's schema live, so it must run on `:4000` for `pnpm graphql:codegen` there.
+- the ui's codegen reads this server's schema live, so it must run on `:4000` for `bun run graphql:codegen` there.
 - railway's dashboard start command once overrode the repo (`npm run dev` in production); `railway.json` now pins it (`070fa563`).

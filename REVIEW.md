@@ -13,7 +13,7 @@ what every reviewer of a bytes diff reads first: the local cards, the built-in `
 ## what a failure looks like, per area
 
 - a workflow (`.github/workflows/`): a comment or a stated reason that no longer matches what the step does; a pr that can edit the workflow judging it, or run its own code past a guard; a green step that ran nothing (a skipped job reads as success)
-- deploy and build config (`turbo.jsonc`, `pnpm-workspace.yaml`, the lockfile, a `vercel.json`): a change that marks every app affected and redeploys them all, an env var a task needs left out of `globalPassThroughEnv`, a pushed branch whose `vercel.json` lacks the deploy opt-out
+- deploy and build config (`turbo.jsonc`, `bunfig.toml`, the lockfile, a `vercel.json`): a change that marks every app affected and redeploys them all, an env var a task needs left out of `globalPassThroughEnv`, a pushed branch whose `vercel.json` lacks the deploy opt-out
 - a gate (`script/`, `lefthook.yaml`): it misfires on a case it is meant to handle, or reds a change it never covered
 - trophy-sys: a local run whose env-file order writes to the production kv in `.env.local`; `dev:api` reading `PORT` instead of `API_PORT` / `PORT_OFFSET`; a title's absence from psn's `games` taken as never played
 - a 🐾 pet app (x-com-chat, space-explorer, financial): its basic setup flagged or hardened as a defect; it is basic on purpose
@@ -30,5 +30,5 @@ what every reviewer of a bytes diff reads first: the local cards, the built-in `
 
 ## paths to skip
 
-- generated files: the `!` paths in `biome.jsonc` (svg, `.generated`, `_generated`, `prisma-client`, `graphql/generated`, `next-env.d.ts`), `pnpm-lock.yaml`, `assets/badges/` and `assets/apps/`
+- generated files: the `!` paths in `biome.jsonc` (svg, `.generated`, `_generated`, `prisma-client`, `graphql/generated`, `next-env.d.ts`), `bun.lock`, `assets/badges/` and `assets/apps/`
 - next's managed `nextjs-agent-rules` block in an app's `AGENTS.md`, written by `next dev`

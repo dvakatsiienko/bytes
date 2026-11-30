@@ -572,7 +572,7 @@ export const BoardPage = (props: BoardPageProps) => {
           ·{' '}
           {pressedAt
             ? `${coldCount} never pressed · last press ${new Date(pressedAt).toLocaleTimeString()}`
-            : 'no press data — run pnpm hotkeys:live'}
+            : 'no press data — run bun run hotkeys:live'}
         </span>
         {apps.map((app) => {
           return (
@@ -592,7 +592,7 @@ export const BoardPage = (props: BoardPageProps) => {
       {scanError ? (
         <Notice onRetry={loadScan}>
           no hotkey data — {apiTrouble(scanError)}. the scan behind it is{' '}
-          <span className='font-mono'>pnpm hotkeys:scan</span>, run in frame.
+          <span className='font-mono'>bun run hotkeys:scan</span>, run in frame.
         </Notice>
       ) : null}
 

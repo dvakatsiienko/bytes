@@ -19,18 +19,18 @@ check: `curl -sf -o /dev/null -w '%{http_code}' 127.0.0.1:7386/` prints 200.
 **a worktree** serves its own tree beside it, on 7386 + its offset (**:7396** for the first worktree):
 
 ```bash
-pnpm --filter speak admin:build
-cd apps/speak && pnpm admin        # run_in_background, under `timeout 7200`; note its task id
+bun run --filter speak admin:build
+cd apps/speak && bun run admin        # run_in_background, under `timeout 7200`; note its task id
 ```
 
-- a ui change: `pnpm --filter speak admin:build`, then reload — the server reads `dist/` on every request
-- a `server.ts` or `admin.ts` change: restart the server (the main checkout: `pnpm -C ~/frame schedule:restart x-speak-admin`)
-- ui work with hmr: `pnpm dev:speak` runs vite on :7387 plus the offset, proxying `/api` to the admin
+- a ui change: `bun run --filter speak admin:build`, then reload — the server reads `dist/` on every request
+- a `server.ts` or `admin.ts` change: restart the server (the main checkout: `bun run --cwd ~/frame schedule:restart x-speak-admin`)
+- ui work with hmr: `bun run dev:speak` runs vite on :7387 plus the offset, proxying `/api` to the admin
 - the daemon must run for status, preview and save: `launchctl print gui/$(id -u)/com.dima.x-speak | grep state`
 - 📌 a save in the main checkout writes dima's real settings, `~/Library/Application Support/speak/config.json` — copy it
-  aside first and put it back after, byte-for-byte (`cmp`); a worktree's server refuses a save unless it was started with a fake daemon's socket, `pnpm admin <socket>`
-- a daemon change heard before it is installed: `pnpm speak:try "<text>"`, from a worktree too; it speaks through the mac's speakers and refuses while the live daemon reads
-- a daemon build that went wrong: `pnpm speak:rollback` from the main checkout, announced like any relaunch
+  aside first and put it back after, byte-for-byte (`cmp`); a worktree's server refuses a save unless it was started with a fake daemon's socket, `bun run admin <socket>`
+- a daemon change heard before it is installed: `bun run speak:try "<text>"`, from a worktree too; it speaks through the mac's speakers and refuses while the live daemon reads
+- a daemon build that went wrong: `bun run speak:rollback` from the main checkout, announced like any relaunch
 - 📌 every server talks to the one live daemon: ▶ speaks through the mac's speakers, from a worktree too
 
 ## drive

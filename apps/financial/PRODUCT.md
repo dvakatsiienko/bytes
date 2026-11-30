@@ -25,7 +25,7 @@ a ledger, not a saas dashboard. the look is greenbar paper — the banded contin
 
 ## Operating Context
 
-- 🐾 a pet app: a basic setup on purpose. `pnpm dev` runs against the hosted prisma postgres, the same data production shows; a throwaway test uses a scratch postgres (`financial-run` shows how)
+- 🐾 a pet app: a basic setup on purpose. `bun run dev` runs against the hosted prisma postgres, the same data production shows; a throwaway test uses a scratch postgres (`financial-run` shows how)
 - deployed on vercel from `main` through the repo's Deploy workflow; live at financical.vercel.app
 - one seeded user and sample customers, invoices and revenue come from `prisma/seed`
 

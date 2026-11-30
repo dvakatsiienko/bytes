@@ -20,7 +20,7 @@ export const isWorktree = (app: string) => {
 export const adminUrl = (app: string, port: number) => {
   if (port === 7386 && isWorktree(app))
     throw new Error(
-      'this worktree has no ports of its own: pnpm worktree:seed',
+      'this worktree has no ports of its own: bun run worktree:seed',
     );
   return `http://127.0.0.1:${port}`;
 };

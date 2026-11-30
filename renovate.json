@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "rebaseWhen conflicted: the default rebased every open pr on every wake once main moved, each one regenerating pnpm-lock.yaml (~2 min), so five open prs made a 10 min run (BYT-135). main's protection does not require an up-to-date branch, so a stale green pr still merges",
+  "description": "rebaseWhen conflicted: the default rebased every open pr on every wake once main moved, each one regenerating bun.lock (~2 min), so five open prs made a 10 min run (BYT-135). main's protection does not require an up-to-date branch, so a stale green pr still merges",
   "extends": [
     "github>dvakatsiienko/frame//renovate/default",
     "helpers:pinGitHubActionDigests"

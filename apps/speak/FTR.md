@@ -315,11 +315,11 @@
 
 ## scripts
 
-- ✅ `x-speak-admin` (launchd, always on) serves the built page and the api on 127.0.0.1:7386; `pnpm --filter speak admin` runs the same server by hand when the job is stopped
-- ✅ `pnpm dev:speak` runs vite on 7387, proxying /api to 7386, with the branch and a ⇆ jump to the other checkout's dev page in the save bar (from 640 px wide); the served page shows neither
-- ✅ `pnpm --filter speak admin:build` builds `dist/`
-- ✅ `pnpm --filter speak test` runs the admin server's tests over a fake daemon: the write guard, the host, the page folder's jail, each route, the page's requests and its draft
-- ✅ `pnpm --filter speak daemon:build` installs the signed daemon to `~/.local/libexec/x-speak/x-speak`, with no launchd change
+- ✅ `x-speak-admin` (launchd, always on) serves the built page and the api on 127.0.0.1:7386; `bun run --filter speak admin` runs the same server by hand when the job is stopped
+- ✅ `bun run dev:speak` runs vite on 7387, proxying /api to 7386, with the branch and a ⇆ jump to the other checkout's dev page in the save bar (from 640 px wide); the served page shows neither
+- ✅ `bun run --filter speak admin:build` builds `dist/`
+- ✅ `bun run --filter speak test` runs the admin server's tests over a fake daemon: the write guard, the host, the page folder's jail, each route, the page's requests and its draft
+- ✅ `bun run --filter speak daemon:build` installs the signed daemon to `~/.local/libexec/x-speak/x-speak`, with no launchd change
   - makes: `~/.local/libexec/x-speak/x-speak`, signed «x-speak local signing»
   - given no settings file at its place, or a change in the old file since the move, then it refuses in one line and installs nothing
 - ⬜ `apps/speak/script/settings-move.sh <sha256>` copies the settings out of the tracked tree
@@ -327,37 +327,37 @@
   - given the file the launchd job names has that hash, when it runs, then the copy has it too and the old file is untouched
   - given a change the old file got since, when it runs with that file's hash, then the change is brought and the settings it went over are kept as `config.json.before-move`; with `seen` nothing is copied
   - given another hash, a copy that differs, or settings there with a change of their own, then it refuses in one line and nothing moves
-- ⬜ `pnpm --filter speak daemon:relaunch` restarts the launchd job onto the installed binary, and refuses while the daemon is speaking
+- ⬜ `bun run --filter speak daemon:relaunch` restarts the launchd job onto the installed binary, and refuses while the daemon is speaking
   - makes: `~/.local/share/x-speak/start-mark`, written by each daemon that came up: `ok <its binary's hash> <time>`, `no-settings …` when it came up on the built-in defaults, or `no-f4 …` when macos refused it F4
   - given a build that was just installed, when it is relaunched, then the relaunch waits until that build is up and names it; one that is not up in 45 s, came up without F4, does not read the settings the one before it reads, or does not answer 5 s later, goes back through the rollback by itself; the relaunch fails with a line that says why, and the rollback's words are in `x-speak.went-back` beside the binaries
   - given the rollback's own relaunch, a build that came up before, or a login's start, then nothing is watched
   - given no settings at their place, or a change in the old file since they moved that nobody brought, then it refuses in one line, names the way, and stops nothing
-- ✅ `pnpm speak:rollback` (`daemon:rollback`) puts back the daemon the last build replaced and starts it; a second run comes forward again
+- ✅ `bun run speak:rollback` (`daemon:rollback`) puts back the daemon the last build replaced and starts it; a second run comes forward again
   - makes: `~/.local/libexec/x-speak/x-speak.prev`, kept by each build from the binary that was running (the installed one, when nothing is kept yet)
   - given a build that was relaunched, when the rollback runs, then the daemon that ran before it answers `status`, named by its hash, with its settings and config argument held against the ones it ran with at the build
   - given a kept daemon from before the settings moved, then the file its argument names gets today's settings, only while it is as the move left it; changed since, the rollback refuses before anything moves
   - given nothing kept, a kept binary with another signature, a daemon reading aloud, or another build or rollback running, then it refuses in one line and the binaries stay as they were
   - given settings that name an engine the kept daemon lacks (speechify, for a build from before it), then the rollback takes the name out while it runs, keeps the whole file as `config.json.before-rollback` and says so; coming forward again puts the whole file back, unless it changed since
   - makes: `~/.local/libexec/x-speak/x-speak.engines`, each build's hash and the engines it knows; a binary not in it knows the five from before speechify
-- ✅ `pnpm speak:try "<text>"` (`daemon:try`) speaks one text with this tree's daemon, built beside the live one
+- ✅ `bun run speak:try "<text>"` (`daemon:try`) speaks one text with this tree's daemon, built beside the live one
   - makes: `daemon/build/x-speak-try`, in the tree
   - given the live daemon quiet, when it runs, then the text is heard with this mac's live settings (the tracked seed, when it has none), and the live daemon answers `status` before and after and keeps its keys
   - given `SPEAK_TRY_SETTINGS=<a copy>`, then it reads with that copy and leaves the live settings untouched
   - given the live daemon reading aloud, then it refuses in one line; given a live read that starts while it speaks, then it goes quiet within about a second
   - given no text, an empty one or one that opens with a dash and is not `--pill`, then it refuses in one line and starts nothing
   - decision: it is handed no cloud keys and never starts the kokoro server; with no kokoro running, the chain goes on to its next engine — a server started by a process that leaves would be nobody's, and the keys are the live daemon's (run on the built binary with kokoro's port denied by a sandbox; the macOS voice's sound after it was not heard)
-- ⬜ `pnpm speak:try --pill <state>` shows one of the pill's ten fixed states for 20 s, as far as today's pill draws it: `reading`, `volume-row`, `speed-row`, `paused`, `fell-through`, `hover`, `long-line`, `idle-stuck`, `no-word-timings`, `code-block`
+- ⬜ `bun run speak:try --pill <state>` shows one of the pill's ten fixed states for 20 s, as far as today's pill draws it: `reading`, `volume-row`, `speed-row`, `paused`, `fell-through`, `hover`, `long-line`, `idle-stuck`, `no-word-timings`, `code-block`
   - given `--print-model` beside it, then the state is printed as json and nothing is shown
   - given a state it does not know, then it fails and names the ten
   - given the live daemon, reading or not, then it answers `status` before and after under the same pid, and the state makes no sound
-- ⬜ `pnpm speak:kokoro-backup` (`kokoro:backup`) keeps the kokoro model and its voices, tries a new engine beside the live one, restarts the live server only on dima's tick, and rolls back
+- ⬜ `bun run speak:kokoro-backup` (`kokoro:backup`) keeps the kokoro model and its voices, tries a new engine beside the live one, restarts the live server only on dima's tick, and rolls back
   - makes: `~/.local/share/x-speak/kokoro-backup/<date>`, the newest two, with the tool's clone of that date in `kokoro-tool/`; a candidate in `kokoro-candidate/`, and its sounds beside the live tool's in `kokoro-pairs/<old> to <new>/`
   - given `--candidate`, then the model, its voices and the live tool are backed up, the newest mlx-audio is installed beside it and renders the five favourites; a silent one, one 15 % off in length or a voice the new model lost is named and no switch is taken; af_heart is played once, and a switch to one nobody could hear wants `--unheard`
   - given a passed check, when `--switch` runs, then the live tool is the checked one from the live server's next start; one that came out another, broke off or was ended is put back, commands and all; a receipt that names commands outside `~/.local/bin` is never installed over
   - given `--rollback <date>`, then the tool and the model are as that backup found them
   - given the live daemon reading aloud, then nothing is rendered or played and nothing is switched
 - ⬜ kokoro's server loads its saved model and fetches nothing: a voice it has not saved is a failure, never a download
-- ✅ `pnpm --filter speak daemon:test` runs the daemon's tests on the mac: the normalizer's golden cases, the argv parser, the settings' schema and store, the read path's rules, the presses, the socket's ops against `contract/wire.schema.json`, the pill and the meter, the core's imports, the module-level values, the places named outside `core/paths.swift`, the build's way back, the try run and kokoro's backup on stubs, after a typecheck of the whole daemon
+- ✅ `bun run --filter speak daemon:test` runs the daemon's tests on the mac: the normalizer's golden cases, the argv parser, the settings' schema and store, the read path's rules, the presses, the socket's ops against `contract/wire.schema.json`, the pill and the meter, the core's imports, the module-level values, the places named outside `core/paths.swift`, the build's way back, the try run and kokoro's backup on stubs, after a typecheck of the whole daemon
 - ⬜ one master volume, `volume` in the settings file, 0 to 100 percent on top of every engine's gain
   - given 50 on an engine's gain of 0.8, then the sound is scaled by 0.4, a preview's too; given none named, then 100
   - given a value outside its range, then the save is refused
@@ -365,7 +365,7 @@
   - given a sentence that was read whole, when it is read again, then its sound comes from memory, the engine is not asked and the log says «first audio: … ms, kept»; another speed or gain still comes from memory, another voice, model, language or engine does not
   - given more than 32 MB of sound, then the oldest goes first; given a restart, then nothing is kept; no file but the press line holds audio or text of it
   - given the macOS voice, then nothing is kept: its Spoken Content voice changes in System Settings
-- ⬜ `pnpm --filter speak daemon:first-audio [reads] [since]` prints how soon his reads began to sound: each engine's median and 95th percentile, hot and cold apart
+- ⬜ `bun run --filter speak daemon:first-audio [reads] [since]` prints how soon his reads began to sound: each engine's median and 95th percentile, hot and cold apart
   - given the first read 5 minutes or more after the last one's end, or after the daemon's start, then it is cold; a kept sentence, a preview and the socket's read are in neither
 - ⬜ an engine's key in the macOS keychain wins over the key script's
   - given an item of service `x-speak` and account the engine's id, when the daemon starts, then that key is used and the log says «<engine> keychain»; with every key there the script is not run

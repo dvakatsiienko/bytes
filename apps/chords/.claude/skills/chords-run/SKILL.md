@@ -12,13 +12,13 @@ drive the page with **`agent-browser`** and the api with **`curl`**. commands ru
 
 ## pick the lane
 
-- **main checkout, ui change** — `pnpm dev:chords`, the page on :7374. it proxies `/api` to the live
+- **main checkout, ui change** — `bun run dev:chords`, the page on :7374. it proxies `/api` to the live
   daemon, so it shows real bindings and presses. reads are safe; a save writes dima's real
   `~/frame/hotkeys/notes.json` / `manual.ts`.
-- **a worktree, reads only** — `pnpm --filter chords dev`: the page on 7374 plus the tree's offset, over the
+- **a worktree, reads only** — `bun run --filter chords dev`: the page on 7374 plus the tree's offset, over the
   live daemon. its writes answer 403 (an origin the daemon does not know).
 - **any write flow** — a second daemon from a copy of frame's `hotkeys/`, below.
-- **the served build on :7373** — dima's page. `pnpm --filter chords chords:build` in the main checkout
+- **the served build on :7373** — dima's page. `bun run --filter chords chords:build` in the main checkout
   refreshes it with no restart; never stop or restart the launchd daemon.
 
 ## lane: worktree, second daemon
@@ -28,8 +28,8 @@ only itself. the press log is shared and read-only.
 
 ```bash
 cp -R ~/frame/hotkeys <scratch>/hotkeys
-pnpm --filter chords chords:build
-CHORDS_PORT=7383 CHORDS_DAEMON=<scratch>/hotkeys/live.ts CHORDS_DIST=$PWD/apps/chords/dist pnpm --filter chords dev
+bun run --filter chords chords:build
+CHORDS_PORT=7383 CHORDS_DAEMON=<scratch>/hotkeys/live.ts CHORDS_DIST=$PWD/apps/chords/dist bun run --filter chords dev
 ```
 
 the last line is the one run script: nothing answers on 7383, so it starts the copy as its child and then
@@ -88,12 +88,12 @@ curl -s -o /dev/null -w '%{http_code}\n' -X PUT -H 'Content-Type: application/js
 ## tests
 
 ```bash
-pnpm --filter chords test
-pnpm --filter chords typecheck
+bun run --filter chords test
+bun run --filter chords typecheck
 ```
 
 they cover the page's helpers and the run script's port check; the board has no tests, so a ui change is
-proven in agent-browser. the node side's tests are frame's: `pnpm -C ~/frame exec vitest run hotkeys`.
+proven in agent-browser. the node side's tests are frame's: `bun run --cwd ~/frame exec vitest run hotkeys`.
 
 ## stop
 
@@ -126,7 +126,7 @@ for p in 7383 <the port vite printed>; do lsof -nP -iTCP:$p -sTCP:LISTEN -t >/de
 - **the daemon binds `0.0.0.0`**, ipv4 only, on purpose (a phone on the wi-fi opens it) — `[::1]:7383`
   does not connect. writes answer 403 unless they come from loopback, so a write probe goes to
   `127.0.0.1` or `localhost`, never the mac's wi-fi address.
-- **`pnpm -C ~/frame hotkeys:scan` prints nothing on stderr when every source reads.** a `skipped <source>`
+- **`bun run --cwd ~/frame hotkeys:scan` prints nothing on stderr when every source reads.** a `skipped <source>`
   line is a real change on this mac — an app gone or its config moved — never noise.
 
 ## troubleshooting

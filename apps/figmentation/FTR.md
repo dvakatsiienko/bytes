@@ -10,7 +10,7 @@
 - ⬜ a card per study, with its preview image, title and description
   - given the production build
   - then only the «Clinique» card shows
-  - and in `pnpm dev` the «Tesla Landing» card shows beside it
+  - and in `bun run dev` the «Tesla Landing» card shows beside it
 - ⬜ «Visit» opens the study
   - when the user clicks «Visit», or anywhere on the card
   - then the study's own route opens in the same tab
@@ -49,5 +49,5 @@
 
 ## scripts
 
-- ⬜ `pnpm dev` serves the app on 3000 + the worktree offset
-- ⬜ `pnpm build` and `pnpm serve` build and serve the production app
+- ⬜ `bun run dev` serves the app on 3000 + the worktree offset
+- ⬜ `bun run build` and `bun run serve` build and serve the production app

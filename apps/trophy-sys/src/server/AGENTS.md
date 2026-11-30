@@ -93,10 +93,10 @@ as reporting a private profile as an empty library.
 
 - The baseline is `npCommunicationId → trophyId[]`, stored in **Upstash Redis** under
   `trophy-sys:baseline` when KV credentials exist, and in `.trophy-state.json` otherwise. The file
-  fallback keeps `pnpm dev` and the CLI working with no store attached; `/api/health` reports
+  fallback keeps `bun run dev` and the CLI working with no store attached; `/api/health` reports
   which backend is live as `stateBackend`.
 - `newsFetch({ commit })` diffs live earnings against the baseline. **Only `POST /api/snapshot` and
-  `pnpm trophies snapshot` write it** — `/api/news` is read-only on purpose, so reading the feed
+  `bun run trophies snapshot` write it** — `/api/news` is read-only on purpose, so reading the feed
   never destroys the diff you were about to look at.
 - Empty baseline = seed mode: no "new" trophies are reported, the snapshot just records what
   exists.

@@ -15,7 +15,7 @@ Paths are relative to the bytes repo root unless they start with `apps/financial
 
 ```bash
 git worktree add .claude/worktrees/<slug> -b codie/<slug> main
-pnpm worktree:seed .claude/worktrees/<slug>        # ~4 s; prints «next apps 3010» for offset 10
+bun run worktree:seed .claude/worktrees/<slug>        # ~4 s; prints «next apps 3010» for offset 10
 ```
 
 Process 1 — the scratch database. `colima status` first: start colima only if it is stopped, and remember that you started it.
@@ -26,8 +26,8 @@ docker run -d --name financial-run-db -e POSTGRES_PASSWORD=pg -p 55432:5432 post
 timeout 90 bash -c 'until docker exec financial-run-db pg_isready -U postgres -q; do sleep 1; done'
 cd .claude/worktrees/<slug>/apps/financial
 export DATABASE_URL=postgresql://postgres:pg@localhost:55432/postgres
-pnpm db:push                                       # ~1 s
-pnpm db:seed                                       # ~12 s, «✅ Seed succseeded.»
+bun run db:push                                       # ~1 s
+bun run db:seed                                       # ~12 s, «✅ Seed succseeded.»
 docker exec financial-run-db psql -U postgres -tAc 'select (select count(*) from "User"),(select count(*) from "Customer"),(select count(*) from "Invoice"),(select count(*) from "Revenue")'
 # 1|6|13|12
 ```
@@ -35,7 +35,7 @@ docker exec financial-run-db psql -U postgres -tAc 'select (select count(*) from
 Process 2 — the server. Check `lsof -nP -iTCP:3010 -sTCP:LISTEN` first; a taken port is reported, never killed.
 
 ```bash
-cd .claude/worktrees/<slug>/apps/financial && DATABASE_URL=postgresql://postgres:pg@localhost:55432/postgres pnpm dev   # run_in_background — note its task id
+cd .claude/worktrees/<slug>/apps/financial && DATABASE_URL=postgresql://postgres:pg@localhost:55432/postgres bun run dev   # run_in_background — note its task id
 timeout 90 bash -c 'until curl -sf -o /dev/null localhost:3010; do sleep 1; done'
 ```
 
@@ -78,7 +78,7 @@ Look at the screenshots: `/dashboard` shows four cards (collected, pending, 13 i
 
 ## Stop
 
-Stop the background task that ran `pnpm dev` (TaskStop with its task id) — never a PID found by port lookup. Then the database, then colima only if you started it:
+Stop the background task that ran `bun run dev` (TaskStop with its task id) — never a PID found by port lookup. Then the database, then colima only if you started it:
 
 ```bash
 lsof -nP -iTCP:3010 -sTCP:LISTEN     # prints nothing
@@ -93,7 +93,7 @@ git worktree remove .claude/worktrees/<slug>
 ## Test
 
 ```bash
-cd apps/financial && pnpm test       # vitest, 1 file, 2 tests, ~1 s
+cd apps/financial && bun run test       # vitest, 1 file, 2 tests, ~1 s
 ```
 
 ## Gotchas

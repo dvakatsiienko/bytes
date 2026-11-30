@@ -33,21 +33,21 @@ Deployed: <https://trophy-sys.vercel.app>
 
 ## Commands
 
-`package.json` holds the scripts; `pnpm dev` runs both processes, and from the monorepo root `pnpm dev:trophy-sys`, `pnpm build:trophy-sys`.
+`package.json` holds the scripts; `bun run dev` runs both processes, and from the monorepo root `bun run dev:trophy-sys`, `bun run build:trophy-sys`.
 
-`pnpm trophies <cmd>` serves the API's data straight to stdout as JSON: `profile`, `games [limit]`, `game <npCommunicationId>`, `news`,
+`bun run trophies <cmd>` serves the API's data straight to stdout as JSON: `profile`, `games [limit]`, `game <npCommunicationId>`, `news`,
 `snapshot`, `stats`, `stats-sync`, and the Steam side — `steam-profile`, `steam-games`,
 `steam-game <appid>`, `steam-wishlist`.
 
 ## env — the production kv credentials live in `.env.local`
 
-⚠️ **`.env.local` holds the PRODUCTION kv credentials** (`vercel env pull` regenerates it), so one wrong env-file order in a local run writes to prod. a local run loads three files in order, last one wins (`node --env-file`, never `dotenv`): `.env` (the `NPSSO` seed), `.env.local` (production kv), `.env.dev.local` (blanks the kv credentials). `pnpm dev` and `pnpm trophies` load `.env.dev.local` last, so both work against the local `.trophy-*.json` files and cannot reach production; editing `.env.local` instead would not hold. prove the store is local first (`kit.sh health` → `stateBackend: file`); `worktree:seed` blanks `.env.local` in every tree. `.env.dev.local` also carries a verified recipe for a local Upstash-compatible redis, for when the KV code path itself needs exercising.
+⚠️ **`.env.local` holds the PRODUCTION kv credentials** (`vercel env pull` regenerates it), so one wrong env-file order in a local run writes to prod. a local run loads three files in order, last one wins (`node --env-file`, never `dotenv`): `.env` (the `NPSSO` seed), `.env.local` (production kv), `.env.dev.local` (blanks the kv credentials). `bun run dev` and `bun run trophies` load `.env.dev.local` last, so both work against the local `.trophy-*.json` files and cannot reach production; editing `.env.local` instead would not hold. prove the store is local first (`kit.sh health` → `stateBackend: file`); `worktree:seed` blanks `.env.local` in every tree. `.env.dev.local` also carries a verified recipe for a local Upstash-compatible redis, for when the KV code path itself needs exercising.
 
 - the vars are listed in `.env.example`; in production Vercel injects them. both entrypoints, `src/server/main.ts` and `src/server/cli.ts`, need the `--env-file` flags, and every key the app reads is also listed in `turbo.jsonc`'s `env` array, because Biome's `noUndeclaredEnvVars` reads that list
 - `dev:api` reads `API_PORT` / `PORT_OFFSET`, never `PORT`
 
 <!--
-a local pnpm dev once moved the live archive from 2122 to 2126 rows with nobody pressing anything (2026-09-05).
+a local bun run dev once moved the live archive from 2122 to 2126 rows with nobody pressing anything (2026-09-05).
 a verifier's api landed on the main checkout's :5178 (2026-09-28).
 -->
 
@@ -56,7 +56,7 @@ a verifier's api landed on the main checkout's :5178 (2026-09-28).
 
 Three paths, same JSON:
 
-- Nothing running → `pnpm trophies games | jq …` (auths on its own, ~2s). Preferred over the
+- Nothing running → `bun run trophies games | jq …` (auths on its own, ~2s). Preferred over the
   bridge — no process to babysit.
 - API running locally → `curl -s localhost:5178/api/games`
 - Anywhere → `curl -s https://trophy-sys.vercel.app/api/games`
@@ -110,7 +110,7 @@ two PSN round-trips; the library list itself is one call regardless of limit. Th
 - Server imports carry the `.ts` extension — node's native TS resolution requires it.
 - `biome.jsonc` is a nested (`root: false`) config extending the monorepo root. It turns off
   `noImgElement` (a Next.js rule, meaningless in a Vite app) and allows the default export the
-  Vercel function needs. Do not delete it as redundant — without it `pnpm lint` reports 4 errors.
+  Vercel function needs. Do not delete it as redundant — without it `bun run lint` reports 4 errors.
 - `vite.config.ts` keeps `.trophy-*.json` and `.steam-*.json` out of the dev watcher: an admin save
   writes those files locally and used to trigger a full page reload.
 

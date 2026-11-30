@@ -3,7 +3,7 @@
   <img src="assets/badges/tests.svg" alt="tests">
   <img src="assets/badges/renovate.svg" alt="renovate">
   <img src="assets/badges/node.svg" alt="node">
-  <img src="assets/badges/pnpm.svg" alt="pnpm">
+  <img src="assets/badges/bun.svg" alt="bun">
   <img src="assets/badges/apps.svg" alt="apps">
   <img src="assets/badges/packages.svg" alt="packages">
   <img src="assets/badges/deps.svg" alt="deps">
@@ -124,10 +124,10 @@ local only | [source](apps/chords)
 
 ## 🏎️ run it
 
-a pnpm workspace, run by [turborepo](https://turborepo.com).
+a bun workspace, run by [turborepo](https://turborepo.com).
 
 ```bash
-pnpm i
-pnpm dev:trophy-sys   # or any dev:<app>
-pnpm badges:sync      # redraw the badges above
+bun install
+bun run dev:trophy-sys   # or any dev:<app>
+bun run badges:sync      # redraw the badges above
 ```

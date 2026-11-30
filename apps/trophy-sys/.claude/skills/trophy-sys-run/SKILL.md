@@ -5,7 +5,7 @@ description: Run, start or screenshot trophy-sys — its web + api dev pair for 
 
 # run trophy-sys
 
-A Vite web app plus a `node:http` api — **two processes**, both started by one `pnpm dev`. Vite serves on `5177 + offset` and proxies `/api` to the api on `5178 + offset`. Nothing serves trophy-sys on the mac by default, so the main checkout uses `:5177`/`:5178` and a worktree `:5187`/`:5188` (offset 10). Drive it with `agent-browser`.
+A Vite web app plus a `node:http` api — **two processes**, both started by one `bun run dev`. Vite serves on `5177 + offset` and proxies `/api` to the api on `5178 + offset`. Nothing serves trophy-sys on the mac by default, so the main checkout uses `:5177`/`:5178` and a worktree `:5187`/`:5188` (offset 10). Drive it with `agent-browser`.
 
 Paths are relative to the bytes repo root unless they start with `apps/trophy-sys`.
 
@@ -13,14 +13,14 @@ Paths are relative to the bytes repo root unless they start with `apps/trophy-sy
 
 ```bash
 git worktree add .claude/worktrees/<slug> -b codie/<slug> main
-pnpm worktree:seed .claude/worktrees/<slug>   # ~6 s: copies .env* and the .trophy-*.json state, installs with CI=1; prints «trophy-sys 5187/5188»
+bun run worktree:seed .claude/worktrees/<slug>   # ~6 s: copies .env* and the .trophy-*.json state, installs with CI=1; prints «trophy-sys 5187/5188»
 lsof -nP -iTCP:5187 -iTCP:5188 -sTCP:LISTEN   # must print nothing; a taken port is reported, never killed
 ```
 
 Then start both processes as one background task (`run_in_background`), and note its task id. The first line it prints is the process group id — keep it too:
 
 ```bash
-cd .claude/worktrees/<slug>/apps/trophy-sys && pnpm dev & echo "pgid=$(ps -o pgid= -p $! | tr -d ' ')"; wait
+cd .claude/worktrees/<slug>/apps/trophy-sys && bun run dev & echo "pgid=$(ps -o pgid= -p $! | tr -d ' ')"; wait
 ```
 
 Ready when both halves answer:
@@ -78,14 +78,14 @@ git worktree remove .claude/worktrees/<slug> && git branch -D codie/<slug>
 ## Test
 
 ```bash
-cd apps/trophy-sys && pnpm test        # vitest: a node project, and a chromium one for *.browser.test.tsx at 1280 + 390
-pnpm exec playwright install chromium   # once per machine — only the root `pnpm test` installs it by itself
-cd apps/trophy-sys && pnpm typecheck   # both tsconfigs, exit 0
+cd apps/trophy-sys && bun run test        # vitest: a node project, and a chromium one for *.browser.test.tsx at 1280 + 390
+bun x playwright install chromium   # once per machine — only the root `bun run test` installs it by itself
+cd apps/trophy-sys && bun run typecheck   # both tsconfigs, exit 0
 ```
 
 ## Gotchas
 
-- ⚠️ **`kill <pnpm pid>` orphans both servers.** `pnpm dev` is `api & web` in one shell line; killing the pnpm PID alone left vite and the api listening on `:5187`/`:5188`. Kill the process **group**, never the single PID, and never a PID found by port lookup.
+- ⚠️ **`kill <bun run pid>` orphans both servers.** `bun run dev` is `api & web` in one shell line; killing the pnpm PID alone left vite and the api listening on `:5187`/`:5188`. Kill the process **group**, never the single PID, and never a PID found by port lookup.
 - **`NPSSO_INVALID` needs a human.** When PSN refuses the stored token, `/api/games`, `/api/profile` and `/api/news` answer 500 `{"error":"NPSSO_INVALID"}`, the header says «PSN sign-in expired», and every chart panel reads «could not read the library · NPSSO_INVALID». Only the totals strip renders (it comes from the cached `/api/stats`). Dima pastes a fresh 64-character NPSSO in `/console` → PSN TOKEN. A paste in a worktree fixes only that tree's `.trophy-npsso.json` copy.
 - the worktree's state is a copy made at seed time: admin saves, a new grant or a death record land in the tree's `.trophy-*.json`, never in the main checkout's.
 - `agent-browser wait` takes a selector or milliseconds; an unknown flag (`--text … --state hidden`) crashed the session and the next verb ran on a fresh blank browser, returning a false `0`.

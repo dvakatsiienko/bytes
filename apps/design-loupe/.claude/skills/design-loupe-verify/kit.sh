@@ -38,7 +38,7 @@ case "${1:-}" in
   start)
     port=${2:-5291}
     if lsof -nP -iTCP:"${port}" -sTCP:LISTEN >/dev/null; then echo "kit: port ${port} is taken" >&2; exit 2; fi
-    [ -f "${app}/.runtime/dc-runtime.js" ] || { echo "kit: no .runtime/dc-runtime.js — pnpm worktree:seed copies it from the main checkout; AGENTS.md: the runtime" >&2; exit 2; }
+    [ -f "${app}/.runtime/dc-runtime.js" ] || { echo "kit: no .runtime/dc-runtime.js — bun run worktree:seed copies it from the main checkout; AGENTS.md: the runtime" >&2; exit 2; }
     [ -d "${app}/fixtures/speak/boards" ] || (cd "${app}" && node scripts/loupe-fixture.ts >/dev/null)
     job=$(mktemp -d)/speak
     rsync -a --exclude answers.json "${app}/fixtures/speak/" "${job}/"

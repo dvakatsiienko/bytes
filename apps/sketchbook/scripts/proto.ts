@@ -47,7 +47,9 @@ const toSlug = (words: string[]) => {
     .replace(/^-|-$/gu, '');
 
   if (!slug) {
-    throw new Error('a topic is required, e.g. pnpm proto:shift ledger view');
+    throw new Error(
+      'a topic is required, e.g. bun run proto:shift ledger view',
+    );
   }
 
   return slug;
@@ -125,7 +127,7 @@ if (command === 'list') {
 } else if (command === 'new') {
   if (liveProto) {
     throw new Error(
-      `${liveProto} is live — use pnpm proto:shift to archive it first`,
+      `${liveProto} is live — use bun run proto:shift to archive it first`,
     );
   }
   say(`→ ${await writeBlank(toSlug(topicWords))}`);

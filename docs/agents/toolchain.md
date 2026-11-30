@@ -1,6 +1,6 @@
 # bytes — the shared toolchain and its placement
 
-read before touching any `package.json`, `.npmrc`, `pnpm-workspace.yaml`, or a vite or next react-compiler setup.
+read before touching any `package.json`, `bunfig.toml`, or a vite or next react-compiler setup.
 
 ## The shared toolchain lives at the root
 
@@ -33,21 +33,20 @@ apps, which nothing had compared before.
 never fires a local hook at all — the common case is safe only because that group bumps every copy
 of a name together.
 
-**The structural answer is pnpm catalogs**, and it is the one to reach for when this bites: a
-`catalog:` block in `pnpm-workspace.yaml` with `"vite": "catalog:"` in each manifest makes one pin
+**The structural answer is bun catalogs**, and it is the one to reach for when this bites: a
+`catalog` block in the root `package.json`'s `workspaces` with `"vite": "catalog:"` in each manifest makes one pin
 per name a property the package manager enforces at install, everywhere, for renovate too, with no
 external binary. Not done here — it touches every manifest and deserves its own verification pass.
 
-Why per-app placement still resolves: `pnpm run` puts the root `node_modules/.bin` on PATH for
-every package, and node's module walk from `apps/x` reaches the root `node_modules`. A filtered
-install (`pnpm i -F 'cv...'`, vercel's command) installs the root manifest's devDeps too —
-measured in a clean clone on BYT-91: after `pnpm i -F 'cv...'` and
-`pnpm i -F '@space-explorer/ui...'`, the root `.bin` carried `tsc`, `vite`, `run-p` and `run-s`,
-and `tailwindcss`, `@tailwindcss/postcss` and `vite` all resolved from the app directory.
+Why per-app placement still resolves: `bun run` puts the root `node_modules/.bin` on PATH for
+every package, and node's module walk from `apps/x` reaches the root `node_modules`. A bun filtered
+install skips the root manifest's devDeps unless the root is named too, so vercel's command is
+`bun install --filter '<app>' --filter bytes` (cv: 322 packages without the root, 443 with; FRM-148,
+30 Nov). pnpm's `-F 'cv...'` took them by itself (BYT-91).
 
 The exception: a tool that resolves its plugins from its own package location (eslint-style)
-fails in pnpm's strict store. The fix is a `public-hoist-pattern[]` line in `.npmrc`, never a
-copy into the app. The BYT-91 sweep needed none.
+fails in an isolated install. The fix is a `publicHoistPattern` entry under `[install]` in
+`bunfig.toml`, never a copy into the app. The BYT-91 sweep needed none.
 
 ⚠️ React Compiler is the case where a missing declaration costs silence rather than an error, and
 the two implementations do NOT travel together. From `@vitejs/plugin-react`'s own README:

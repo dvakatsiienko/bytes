@@ -1,5 +1,5 @@
 /**
- * `pnpm atelier:probe <piece> [day|night]`
+ * `bun run atelier:probe <piece> [day|night]`
  *
  * Does a piece render? Starts atelier's own vite server on a free port, opens
  * `/<piece>` in the shot's headless chromium, waits for the stage's
@@ -17,7 +17,7 @@ const RENDER_TIMEOUT = 60_000;
 
 const [pieceId, time = 'day'] = process.argv.slice(2);
 if (!(pieceId && isTime(time))) {
-  console.error('usage: pnpm atelier:probe <piece> [day|night]');
+  console.error('usage: bun run atelier:probe <piece> [day|night]');
   process.exit(2);
 }
 

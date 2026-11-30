@@ -13,15 +13,15 @@ Paths are relative to the bytes repo root unless they start with `apps/`.
 
 ```bash
 git worktree add .claude/worktrees/<slug> -b codie/<slug> main
-pnpm worktree:seed .claude/worktrees/<slug>   # ~4 s; last line prints «space-explorer 5193/4020» (ui/api)
+bun run worktree:seed .claude/worktrees/<slug>   # ~4 s; last line prints «space-explorer 5193/4020» (ui/api)
 lsof -nP -iTCP:5193 -sTCP:LISTEN; lsof -nP -iTCP:4020 -sTCP:LISTEN   # both print nothing, or pick another tree
 ```
 
 Then two background tasks (`run_in_background` — note both task ids):
 
 ```bash
-cd .claude/worktrees/<slug>/apps/space-explorer-api && pnpm dev                                   # api → :4020
-cd .claude/worktrees/<slug>/apps/space-explorer-ui && VITE_GQL_URL=http://localhost:4020/ pnpm dev # ui  → :5193
+cd .claude/worktrees/<slug>/apps/space-explorer-api && bun run dev                                   # api → :4020
+cd .claude/worktrees/<slug>/apps/space-explorer-ui && VITE_GQL_URL=http://localhost:4020/ bun run dev # ui  → :5193
 ```
 
 `VITE_GQL_URL` must name **this tree's api port** — see Gotchas. Ready when both answer:
@@ -65,7 +65,7 @@ git worktree remove .claude/worktrees/<slug> && git branch -d codie/<slug>
 ## Test
 
 ```bash
-cd apps/space-explorer-ui && pnpm typecheck   # no unit tests in this app; tsc ~1 s
+cd apps/space-explorer-ui && bun run typecheck   # no unit tests in this app; tsc ~1 s
 ```
 
 ## Gotchas

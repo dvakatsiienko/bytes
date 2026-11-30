@@ -13,9 +13,9 @@ Paths are relative to the bytes repo root unless they start with `apps/figmentat
 
 ```bash
 git worktree add .claude/worktrees/<slug> -b codie/<slug> main
-pnpm worktree:seed .claude/worktrees/<slug>        # ~4 s; prints «ports: +20 (… next apps 3020)»
+bun run worktree:seed .claude/worktrees/<slug>        # ~4 s; prints «ports: +20 (… next apps 3020)»
 lsof -nP -iTCP:3020 -sTCP:LISTEN                   # must print nothing — a taken port is reported, never killed
-cd .claude/worktrees/<slug>/apps/figmentation && exec pnpm dev   # run_in_background — note its task id
+cd .claude/worktrees/<slug>/apps/figmentation && exec bun run dev   # run_in_background — note its task id
 ```
 
 The port is `3000 + offset` (offset from `.worktree-offset`, 10 per worktree). The main checkout has no always-on server, so there it is `:3000`.
@@ -26,7 +26,7 @@ Ready when the page answers:
 timeout 60 bash -c 'until curl -sfo /dev/null localhost:3020; do sleep 1; done'   # ~2 s
 ```
 
-The one process to know is `pnpm dev`. It leads a process group of five: `pnpm dev` → pnpm → `with-port.ts` → `next dev` → `next-server`, the one that listens.
+The one process to know is `bun run dev`. It leads a process group of five: `bun run dev` → pnpm → `with-port.ts` → `next dev` → `next-server`, the one that listens.
 
 A `run` pass stops the server when its check is done. Codie serving the tree for dima keeps it up until the worktree goes — that lifetime is codie's contract (`x:crew-codie`), not this skill's.
 
@@ -52,11 +52,11 @@ Look at each screenshot: home shows two photo cards; tesla-landing shows «Model
 
 ## Stop
 
-Stop the background task that ran `pnpm dev` (TaskStop with its task id). That takes the whole process group down. Never kill a PID found by port lookup, and never kill `next-server` alone. Then:
+Stop the background task that ran `bun run dev` (TaskStop with its task id). That takes the whole process group down. Never kill a PID found by port lookup, and never kill `next-server` alone. Then:
 
 ```bash
 lsof -nP -iTCP:3020 -sTCP:LISTEN   # prints nothing
-ps -o pid=,command= -g <pgid>      # prints nothing — <pgid> is the PID of `pnpm dev`
+ps -o pid=,command= -g <pgid>      # prints nothing — <pgid> is the PID of `bun run dev`
 git worktree remove --force .claude/worktrees/<slug>   # --force: next dev dirtied two tracked files, see gotchas
 git branch -D codie/<slug>
 ```
@@ -64,7 +64,7 @@ git branch -D codie/<slug>
 ## Check
 
 ```bash
-cd apps/figmentation && pnpm typecheck && pnpm lint   # tsc + biome, ~2 s; there is no test suite
+cd apps/figmentation && bun run typecheck && bun run lint   # tsc + biome, ~2 s; there is no test suite
 ```
 
 ## Gotchas

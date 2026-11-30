@@ -3,7 +3,7 @@
 Financial dashboard (invoices, customers, revenue) with credentials auth. WIP,
 modeled after the Next.js App Router dashboard course app.
 
-🐾 **pet project** — basic on purpose (dima, 2026-09-27): `.env` points `DATABASE_URL` at the hosted Prisma Postgres, so `pnpm dev` runs against the real data by design. keep that setup; a throwaway test (a probe, a codie's check) uses a scratch postgres — `financial-run` shows how.
+🐾 **pet project** — basic on purpose (dima, 2026-09-27): `.env` points `DATABASE_URL` at the hosted Prisma Postgres, so `bun run dev` runs against the real data by design. keep that setup; a throwaway test (a probe, a codie's check) uses a scratch postgres — `financial-run` shows how.
 
 - **`FTR.md` + `GLOSSARY.md`** — every feature with its check, and the words they use. Read
   your section before changing what the app does.
@@ -32,7 +32,7 @@ modeled after the Next.js App Router dashboard course app.
 
 ## Commands
 
-`package.json` holds the scripts. 📌 `pnpm db:reset` (`prisma db push --force-reset`) and `pnpm db:reinit` wipe the data — and `.env` points at the hosted db (🐾 above).
+`package.json` holds the scripts. 📌 `bun run db:reset` (`prisma db push --force-reset`) and `bun run db:reinit` wipe the data — and `.env` points at the hosted db (🐾 above).
 
 ## Environment (`.env`)
 
