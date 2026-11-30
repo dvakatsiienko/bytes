@@ -304,6 +304,7 @@
   - ⬜ and each chunk's sentence comes up as its sound starts
   - ⬜ and the spoken word lights once the sound reaches its mark, through pause, resume, speed and the next chunk; a new sentence never keeps the last one's word
   - then the pill shows the current sentence with the spoken word lit, in step with the audio
+  - given kokoro's 20 probe sentences as one read, with a pause and 1.5×, then the median lit word is within 150 ms of its start found in the sound
   - decision: timings come from the engines — kokoro's word timestamps through speak's marks route (mlx-audio's own route drops them), elevenlabs' stream/with-timestamps, speechify's speech marks, the macOS voice's word markers; whisper alignment only as a last resort (the highlight research, 2026-09-30)
   - decision: the marks route is speak's own file beside the binary, never a patch of mlx-audio: a kokoro switch reinstalls the tool and would drop a patch (dima's pick, 30 Nov)
   - decision: the line shows the normalized text, so the lit word matches what is heard (dima, 2026-10-01)
@@ -322,7 +323,7 @@
 - ✅ `bun run --filter speak admin:build` builds `dist/`
 - ✅ `bun run --filter speak test` runs the admin server's tests over a fake daemon: the write guard, the host, the page folder's jail, each route, the page's requests and its draft
 - ✅ `bun run --filter speak daemon:build` installs the signed daemon to `~/.local/libexec/x-speak/x-speak`, with no launchd change
-  - makes: `~/.local/libexec/x-speak/x-speak`, signed «x-speak local signing»
+  - makes: `~/.local/libexec/x-speak/x-speak`, signed «x-speak local signing», and `kokoro-marks.py` beside it, the file kokoro's server starts through
   - given no settings file at its place, or a change in the old file since the move, then it refuses in one line and installs nothing
 - ⬜ `apps/speak/script/settings-move.sh <sha256>` copies the settings out of the tracked tree
   - makes: the settings file, and `config.json.moved-from` beside it (the old path and its hash)

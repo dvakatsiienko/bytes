@@ -383,10 +383,18 @@ enum SpeakerTest {
             await slowly(parts)(stage)
             return stage.pill.queued.joined(separator: " | ")
         }
+        let lit = { () async -> String in
+            let stage = Stage()
+            sounding(stage)
+            stage.voices.marks = [Mark(range: 0..<3, seconds: 0.01)]
+            await slowly(spokenChunks(of: "One. Two."))(stage)
+            return stage.pill.lit.joined(separator: " | ")
+        }
         let hello = Stage.chunks("Hello.")
         var failed = check("read", rows) + check("the pill's sentences", [
             ("each chunk from where its sound starts", await queued([one, two]), "One. @0.00000 | Two. @0.00008"),
             ("a code block is no sentence", await queued([one, block, two]), "One. @0.00000 | Two. @0.00008"),
+            ("each mark lit from its own chunk's start", await lit(), "One @0.01000 | Two @0.01008"),
         ]) + check("order", [
             ("a read takes one", orders { $0.read(hello, from: "com.example.app", pressed: .now) }, 1),
             ("a read over a read takes one more", orders { $0.read(hello, from: "com.example.app", pressed: .now); $0.read(hello, from: "com.example.app", pressed: .now) }, 2),
@@ -875,6 +883,8 @@ final class PlantedVoices: ChunkVoices {
     // how long the next balance calls take, in order
     var balanceWaits: [Duration] = []
     var player: Player?
+    // the marks each sound brings
+    var marks: [Mark] = []
     private var told: CheckedContinuation<Void, Never>?
     func tellToFail() {
         told?.resume()
@@ -899,6 +909,7 @@ final class PlantedVoices: ChunkVoices {
         case .sounds:
             try player?.schedule(SpeakerTest.pcm, EngineConfig())
             onAudio(false)
+            if !marks.isEmpty { onMarks(marks) }
         case .soundsLasting(let seconds, let speed):
             var settings = EngineConfig()
             settings.speed = speed
@@ -972,5 +983,6 @@ final class PlantedPill: SpeechPill {
     private(set) var queued: [String] = []
     func queues(_ text: String, from start: Double) { queued.append("\(text) @\(String(format: "%.5f", start))") }
     func heard(_ engine: Engine) {}
-    func lights(_ word: PillModel.Word, at start: Double) {}
+    private(set) var lit: [String] = []
+    func lights(_ word: PillModel.Word, at start: Double) { lit.append("\(word.text) @\(String(format: "%.5f", start))") }
 }

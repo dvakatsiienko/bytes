@@ -22,7 +22,7 @@ struct ElevenLabs: VoiceEngine {
             "https://api.elevenlabs.io/v1/text-to-speech/\(voice)/stream/with-timestamps?output_format=pcm_24000",
             ["language_code": chunk.lang.rawValue, "model_id": settings.model ?? "eleven_v4_turbo", "text": chunk.text],
             headers: ["xi-api-key": key]
-        ), net, reader: { ElevenLabsLines().read })
+        ), net, reader: { [text = chunk.text] in ElevenLabsLines(text: text).read })
     }
 
     // needs the key's «User» permission (user_read); a key without it answers 401 and the card keeps its last state
@@ -40,8 +40,9 @@ struct ElevenLabs: VoiceEngine {
 }
 
 // the with-timestamps stream: a json line per piece, its sound as base64 s16le and the characters of the text it says,
-// each with its start from the stream's start (recorded 30 Nov: `test/fixtures/elevenlabs-timestamps.ndjson`). a word
-// is marked at its first letter or digit
+// each with its start from the stream's start (recorded 30 Nov, cut down in `test/elevenlabs.test.swift`). a word
+// is marked at its first letter or digit, found in the chunk's text from the one before: a space it collapsed moves
+// no later word
 final class ElevenLabsLines {
     private struct Line: Decodable {
         let audio_base64: String?
@@ -51,11 +52,17 @@ final class ElevenLabsLines {
             let character_start_times_seconds: [Double]
         }
     }
-    // the next character's place in the text, in utf-16 units
-    private var unit = 0
+    private let text: String
+    // where the next character is looked for
+    private var after: String.Index
     private var isInWord = false
     // a sample cut between two lines
     private var carry = Data()
+
+    init(text: String) {
+        self.text = text
+        after = text.startIndex
+    }
 
     func read(_ line: Data) throws -> Rendered {
         guard let row = try? JSONDecoder().decode(Line.self, from: line) else { throw EngineError.noSound }
@@ -66,9 +73,12 @@ final class ElevenLabsLines {
         if let alignment = row.alignment {
             for (character, start) in zip(alignment.characters, alignment.character_start_times_seconds) {
                 let isWordy = character.contains { $0.isLetter || $0.isNumber }
-                if isWordy, !isInWord { marks.append(Mark(range: unit..<unit + character.utf16.count, seconds: start)) }
-                isInWord = isWordy
-                unit += character.utf16.count
+                defer { isInWord = isWordy }
+                guard isWordy, let found = text.range(of: character, range: after..<text.endIndex) else { continue }
+                after = found.upperBound
+                guard !isInWord else { continue }
+                let units = text.utf16
+                marks.append(Mark(range: units.distance(from: units.startIndex, to: found.lowerBound)..<units.distance(from: units.startIndex, to: found.upperBound), seconds: start))
             }
         }
         return Rendered(pcm: pcm, marks: marks)

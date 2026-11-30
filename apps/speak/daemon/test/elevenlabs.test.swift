@@ -30,12 +30,13 @@ enum ElevenLabsTest {
             return got.joined(separator: " ")
         }
         let whole = Data(recorded.map { $0 + "\n" }.joined().utf8)
-        let reader = ElevenLabsLines()
+        let reader = ElevenLabsLines(text: "x")
         let odd = [#"{"audio_base64":"AQID"}"#, #"{"audio_base64":"BA=="}"#].map { (try? reader.read(Data($0.utf8)))?.pcm.map(String.init).joined(separator: ".") ?? "-" }
         return check("elevenlabs", [
             ("each word lit at its first letter", await heard([whole]), "The@0.00 kettle@0.20 clicks@0.56 off@0.96"),
             ("lines cut anywhere read the same", await heard(stride(from: 0, to: whole.count, by: 97).map { whole.subdata(in: $0..<min($0 + 97, whole.count)) }), "The@0.00 kettle@0.20 clicks@0.56 off@0.96"),
             ("a sample cut between two lines comes whole", odd.joined(separator: " | "), "1.2 | 3.4"),
+            ("a space it collapsed moves no later word", "\(((try? ElevenLabsLines(text: "go  on now").read(Data(#"{"alignment":{"characters":["g","o"," ","o","n"," ","n","o","w"],"character_start_times_seconds":[0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8]}}"#.utf8)))?.marks.map { "\($0.range)" }) ?? [])", #"["0..<1", "4..<5", "7..<8"]"#),
             ("a line that is no json fails the chunk", await heard([Data("no\n".utf8)]), "noSound"),
         ])
     }

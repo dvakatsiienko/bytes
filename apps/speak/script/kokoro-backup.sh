@@ -73,7 +73,7 @@ rev_of() { cat "$1/$model/refs/main"; }
 candidate_hub() { if [ -d "$candidate/hub" ]; then echo "$candidate/hub"; else echo "$hub"; fi; }
 
 # the five lines from one tool, its server on the scratch port, the saved model and no network
-render() { # tool, hub, out
+render() { # tool, hub, out, yes to ask the marks route too
     is_silent
     if answers; then refuse "another server answers at $url"; fi
     mkdir -p "$3"
@@ -99,10 +99,12 @@ render() { # tool, hub, out
             -d "{\"input\":\"$line\",\"model\":\"$repo\",\"response_format\":\"wav\",\"voice\":\"$voice\"}" \
             || refuse "$voice was not rendered, $data/kokoro-scratch.log: $(tail -3 "$data/kokoro-scratch.log")"
     done
-    # the lit word's route: one line, with a word's start in it
-    curl -sf -m 90 -o "$scratch/marks.ndjson" "$url/v1/audio/speech/marks" -H 'content-type: application/json' \
-        -d "{\"input\":\"$line\",\"model\":\"$repo\",\"voice\":\"af_heart\"}" && grep -q '"start"' "$scratch/marks.ndjson" \
-        || refuse "the marks route gave no word, $data/kokoro-scratch.log: $(tail -3 "$data/kokoro-scratch.log")"
+    # the lit word's route, on a check alone: one line, with a word's start in it. a backup keeps the live tool whatever it serves
+    if [ -n "${4:-}" ]; then
+        curl -sf -m 90 -o "$scratch/marks.ndjson" "$url/v1/audio/speech/marks" -H 'content-type: application/json' \
+            -d "{\"input\":\"$line\",\"model\":\"$repo\",\"voice\":\"af_heart\"}" && grep -q '"start"' "$scratch/marks.ndjson" \
+            || refuse "the marks route gave no word, $data/kokoro-scratch.log: $(tail -3 "$data/kokoro-scratch.log")"
+    fi
     stop_server
 }
 
@@ -212,7 +214,7 @@ check() { # yes for no sound
     old=$(version "$kept/freeze.txt")
     now=$(version "$candidate/freeze.txt")
     new_hub=$(candidate_hub)
-    render "$new_tool" "$new_hub" "$candidate/renders"
+    render "$new_tool" "$new_hub" "$candidate/renders" yes
     old="$old $(cut -c1-8 "$kept/refs-main")"
     now="$now $(rev_of "$new_hub" | cut -c1-8)"
     folder="$pairs/$old to $now"

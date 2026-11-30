@@ -186,7 +186,9 @@ app; printf '{"speaking":true}' >"$state/status"; run --backup
 is 'reading aloud: no server is started' '1 no' "$code $([ -f "$state/starts" ] && echo yes || echo no)"
 
 app; touch "$state/no-marks"; run --backup
-is 'a tool whose marks route gives no word: refused' '1 1' "$code $(echo "$out" | grep -c 'marks route gave no word')"
+is 'a backup keeps a tool whatever its marks route serves' '0 0' "$code $(echo "$out" | grep -c 'marks route gave no word')"
+app; touch "$state/no-marks"; run --candidate --silent
+is 'a candidate whose marks route gives no word: refused, no pass' '1 1 no' "$code $(echo "$out" | grep -c 'marks route gave no word') $([ -f "$data/kokoro-candidate/passed" ] && echo yes || echo no)"
 app; echo near >"$state/after-af_bella"; run --candidate
 is 'five good renders pass' '0 5' "$code $(echo "$out" | grep -c ': good')"
 is 'the live tool and its command are untouched' 'same live bin/mlx_audio.server' "$(same_tool) $(command_is)"
