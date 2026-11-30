@@ -57,6 +57,9 @@ enum PillTest {
             ("a notice stands over the sentences queued before it", shown(at: 0.01, notice: true, then: 5), "a code block. skipped."),
             ("a sentence queued after a notice takes its place", shown(at: 0.01, notice: true, queuedAfter: ("Three.", 4), then: 5), "Three."),
             ("a read's end clears what is queued", shown(at: 0.01, leave: true), "-"),
+            ("a read started over one keeps the line, unlit, the row open", overRead(then: nil), "One. lit: - row: open"),
+            ("its own first sentence takes the line", overRead(then: 0.01), "Next. lit: - row: open"),
+            ("ten reads in a row never close the row", (0..<10).map { _ in overRead(then: nil) }.allSatisfy { $0.hasSuffix("row: open") } ? "open" : "closed", "open"),
         ]) + check("the word lit with its sound", [
             ("a sentence and its first word share a start", lit(at: 0.01), "One"),
             ("the next word once its sound is reached", lit(at: 0.6), "two"),
@@ -81,6 +84,19 @@ enum PillTest {
         state.light(.init(text: "Three", offset: 0, isHeld: false), at: 2)
         state.advance(to: position)
         return state.sentence?.parts.lit ?? "-"
+    }
+
+    // a read that plays «One.» with its first word lit; a second read starts over it, then reaches its own first sentence
+    private static func overRead(then position: Double?) -> String {
+        var state = PillState()
+        state.follow(.reading(1, isPaused: false))
+        state.queue("One.", from: 0)
+        state.light(.init(text: "One", offset: 0, isHeld: false), at: 0)
+        state.advance(to: 0.5)
+        state.follow(.reading(2, isPaused: false))
+        state.queue("Next.", from: 0)
+        if let position { state.advance(to: position) }
+        return "\(state.sentence?.text ?? "-") lit: \(state.sentence?.word?.text ?? "-") row: \(state.hasSentenceRow ? "open" : "closed")"
     }
 
     private static func shown(at position: Double, notice: Bool = false, queuedAfter: (String, Double)? = nil, then later: Double? = nil, leave: Bool = false) -> String {

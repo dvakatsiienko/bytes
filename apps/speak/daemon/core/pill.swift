@@ -20,8 +20,14 @@ struct PillState: Equatable {
     }
 
     // a read that begins takes the pill
+    // a read started over one that plays keeps its line open, unlit, until its own first sentence comes: the row never
+    // closes and opens again (dima, 30 Nov: «jumps on each F4»)
     mutating func follow(_ playback: Playback) {
-        if let read = playback.read, read != self.playback.read { leave() }
+        if let read = playback.read, read != self.playback.read {
+            let line = sentence.map { PillModel.Sentence(text: $0.text) }
+            leave()
+            sentence = line
+        }
         self.playback = playback
     }
 
