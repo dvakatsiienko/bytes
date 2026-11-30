@@ -544,6 +544,8 @@ final class Panel: SpeechPill {
         dragStart = nil
         let centre = NSPoint(x: window.frame.midX, y: window.frame.midY)
         guard let screen = NSScreen.screens.first(where: { $0.frame.contains(centre) }) ?? window.screen else { return }
+        let top = Self.clampedTop(window.frame.maxY - screen.visibleFrame.minY, in: screen.visibleFrame)
+        window.setFrameOrigin(NSPoint(x: window.frame.minX, y: screen.visibleFrame.minY + top - window.frame.height))
         // by its top edge, where the control row sits: a taller or shorter body on the next read leaves the row in place
         var positions = UserDefaults.standard.dictionary(forKey: "panelTops") as? [String: [Double]] ?? [:]
         positions[Self.key(screen)] = [window.frame.minX - screen.visibleFrame.minX, window.frame.maxY - screen.visibleFrame.minY]
@@ -557,11 +559,17 @@ final class Panel: SpeechPill {
         let area = screen.visibleFrame
         let saved = (UserDefaults.standard.dictionary(forKey: "panelTops") as? [String: [Double]])?[Self.key(screen)]
         let size = window.frame.size
-        let spot = saved.map { NSPoint(x: $0[0], y: $0[1]) } ?? NSPoint(x: (area.width - size.width) / 2, y: 24 + PanelView.controlRow)
+        let spot = saved.map { NSPoint(x: $0[0], y: $0[1]) } ?? NSPoint(x: (area.width - size.width) / 2, y: 24 + PanelView.size(hasSentenceRow: true).height)
         window.setFrameOrigin(NSPoint(
             x: area.minX + min(max(0, spot.x), area.width - size.width),
-            y: area.minY + min(max(0, spot.y - size.height), area.height - size.height),
+            y: area.minY + Self.clampedTop(spot.y, in: area) - size.height,
         ))
+    }
+
+    // the top edge, inside the visible frame, held high enough that the pill with its line fits above the bottom edge:
+    // the line always opens below and the control row never moves (clio, 30 Nov)
+    private static func clampedTop(_ top: CGFloat, in area: NSRect) -> CGFloat {
+        min(max(PanelView.size(hasSentenceRow: true).height, top), area.height)
     }
 
     private static func key(_ screen: NSScreen) -> String {
@@ -609,8 +617,8 @@ final class Panel: SpeechPill {
         fitWindow()
     }
 
-    // the body grows and shrinks from its top edge, so the control row stays put; at the screen's bottom edge the
-    // whole pill moves up by what it gained instead (the FRM-290 spike, 26 Nov)
+    // the body grows and shrinks from its top edge, so the control row stays put; the place is clamped so the line
+    // always fits, and only an open slider row past the bottom edge still lifts the whole pill
     private func fitWindow() {
         let size = PanelView.size(hasSentenceRow: model.state.hasSentenceRow, hasOpenRow: model.openRow != nil)
         var frame = window.frame

@@ -291,6 +291,7 @@
   - given the pill dragged on one display
   - when speech next plays on that display
   - then the pill opens at the same spot; a display it never sat on gets bottom centre, above the dock
+  - decision: a spot is held high enough that the pill with its sentence line fits above the screen's bottom edge, at a show and at a drag's end: the line always opens below and the control row never moves (clio, 30 Nov 14:56)
 - ⬜ stick keeps the pill up after speech ends; unstick lets it go
 - ⬜ the pill's volume and speed open a row in its body: a slider and a number box
   - given the pill showing
