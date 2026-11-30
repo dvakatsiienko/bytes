@@ -5,11 +5,13 @@ import Foundation
 // meter flows instead of stepping (dima: «smooth, like requestAnimationFrame»)
 @MainActor
 final class Meter {
-    private var history = [Float](repeating: 0, count: 9)
-    private var shown = [Float](repeating: 0, count: 17)
+    // the bars from the centre out, the centre's own counted: 13 draw 25 bars, the sealed pill boards' count
+    static let reach = 13
+    private var history = [Float](repeating: 0, count: reach)
+    private var shown = [Float](repeating: 0, count: reach * 2 - 1)
     // centre-heavy envelope: the edges reach ~40 % of the centre, so the meter reads as a curve, never a full block
-    private let envelope: [Float] = (0..<17).map { index in
-        let distance = Float(abs(index - 8)) / 8
+    private let envelope: [Float] = (0..<(reach * 2 - 1)).map { index in
+        let distance = Float(abs(index - (reach - 1))) / Float(reach - 1)
         return 0.4 + 0.6 * pow(cos(distance * .pi / 2), 2)
     }
     private var lastFrame: Date?
@@ -68,7 +70,7 @@ final class Meter {
         pending.removeFirst(due.count)
         let ease = Float(1 - exp(-dt / max(0.0001, tuning().glide / 1000)))
         let raw = history.reversed() + history.dropFirst()
-        // a light blur across neighbours, so the wave reads as one flowing shape, not 17 independent bars
+        // a light blur across neighbours, so the wave reads as one flowing shape, not 25 independent bars
         let target = raw.indices.map { index in
             let left = raw[max(0, index - 1)], right = raw[min(raw.count - 1, index + 1)]
             return (left + 2 * raw[index] + right) / 4 * envelope[index]

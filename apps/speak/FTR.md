@@ -299,16 +299,17 @@
   - and the next F4 keeps the value
   - decision: the row opens inside the body, the pill stays one body (the sealed design v1.26, dima 2026-11-23; was a popover per icon)
   - decision: the volume is a master level, a config key on top of each engine's gain (dima, 2026-10-01)
-- ⬜ the pill shows the sentence being read, the spoken word lit, in step with the audio
+- 🔎 the pill shows the sentence being read, the spoken word lit, in step with the audio
   - given speech playing through kokoro, elevenlabs, speechify or the macOS voice
-  - ⬜ and each chunk's sentence comes up as its sound starts
-  - ⬜ and the spoken word lights once the sound reaches its mark, through pause, resume, speed and the next chunk; a new sentence never keeps the last one's word
+  - ✅ and each chunk's sentence comes up as its sound starts
+  - ✅ and the spoken word lights once the sound reaches its mark, through pause, resume, speed and the next chunk; a new sentence never keeps the last one's word
   - then the pill shows the current sentence with the spoken word lit, in step with the audio
   - given kokoro's 20 probe sentences as one read, with a pause and 1.5×, then the median lit word is within 150 ms of its start found in the sound
   - given a kokoro server with no marks route (one an older x-speak left running), then kokoro still reads, with no word lit, and the log says a restart of the server brings it
   - decision: timings come from the engines — kokoro's word timestamps through speak's marks route (mlx-audio's own route drops them), elevenlabs' stream/with-timestamps, speechify's speech marks, the macOS voice's word markers; whisper alignment only as a last resort (the highlight research, 2026-09-30)
   - decision: the marks route is speak's own file beside the binary, never a patch of mlx-audio: a kokoro switch reinstalls the tool and would drop a patch (dima's pick, 30 Nov)
   - decision: the line shows the normalized text, so the lit word matches what is heard (dima, 2026-10-01)
+  - decision: it holds on his own read (dima, 30 Nov 14:05: «yes, looks good»)
   - given an engine that gives no word timings, then the pill shows the sentence in the heard tone with no word lit; no word is ever lit by estimate
   - given a sentence that fits the row, then it shows whole; only a line too long for the row fades at both ends and runs edge to edge
 - 🧭 in native apps the spoken word gets a click-through highlight over the source text — an experiment

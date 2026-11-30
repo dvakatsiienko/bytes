@@ -160,7 +160,7 @@ struct SentenceRow: View {
             if let notice {
                 HStack(spacing: 6) {
                     if notice == .codeBlock {
-                        Image(systemName: "chevron.left.forwardslash.chevron.right").font(.system(size: 9, weight: .semibold))
+                        Image(systemName: "chevron.left.chevron.right").font(.system(size: 9, weight: .semibold))
                     }
                     Text(notice.line)
                 }
@@ -282,6 +282,40 @@ struct PillButton: View {
     }
 }
 
+// the open row's slider, drawn: AppKit's own greys its fill in a window that is not key, and the pill never is. a
+// 4 pt track, the accent up to the value, a white knob; dragged anywhere on it, stepped by VoiceOver like the box's ↑↓
+struct PillSlider: View {
+    @ObservedObject var model: PanelModel
+    let control: PillModel.OpenRow.Control
+
+    var body: some View {
+        GeometryReader { proxy in
+            let range = control.range, knob: CGFloat = 14
+            let share = CGFloat((model.value(of: control) - range.lowerBound) / (range.upperBound - range.lowerBound))
+            let travel = proxy.size.width - knob
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.white.opacity(0.22)).frame(height: 4)
+                Capsule().fill(LevelMeter.accent).frame(width: knob / 2 + travel * share, height: 4)
+                Circle().fill(Color.white).frame(width: knob, height: knob).shadow(color: .black.opacity(0.35), radius: 1.5, y: 0.5)
+                    .offset(x: travel * share)
+            }
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
+                let picked = min(max((drag.location.x - knob / 2) / max(travel, 1), 0), 1)
+                model.set(control, range.lowerBound + Double(picked) * (range.upperBound - range.lowerBound))
+            })
+        }
+        .frame(height: 18)
+        .accessibilityElement()
+        .accessibilityLabel(control.rawValue)
+        .accessibilityValue(PanelModel.shown(model.value(of: control), control))
+        .accessibilityAdjustableAction { direction in
+            model.set(control, control.stepped(model.value(of: control), up: direction == .increment, shift: false, option: false))
+        }
+    }
+}
+
 // an icon, a slider, a number box, then the keys: ↑↓ steps, ⇧ four, ⌥ fine, ⏎ sets the typed value and gives the keyboard
 // back to the app in front
 struct OpenRowView: View {
@@ -294,10 +328,7 @@ struct OpenRowView: View {
                 Image(systemName: control == .volume ? "speaker.wave.2.fill" : "gauge.with.dots.needle.33percent")
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(Color.white.opacity(0.72))
-                Slider(value: Binding(get: { model.value(of: control) }, set: { model.set(control, $0) }), in: control.range)
-                    .controlSize(.small)
-                    .tint(LevelMeter.accent)
-                    .accessibilityLabel(control.rawValue)
+                PillSlider(model: model, control: control)
                 TextField("", text: $model.draft)
                     .textFieldStyle(.plain)
                     .font(.system(size: 13, weight: .medium))
@@ -666,7 +697,7 @@ final class Panel: SpeechPill {
     }
 
     private func showSampleLevels() {
-        model.meter.show((0..<9).map { index in Float(0.85 - Double(index) * 0.08 + 0.12 * sin(Double(index) * 1.9)) })
+        model.meter.show((0..<Meter.reach).map { index in Float(0.85 - Double(index) * 0.055 + 0.12 * sin(Double(index) * 1.9)) })
     }
 
     func demo() {

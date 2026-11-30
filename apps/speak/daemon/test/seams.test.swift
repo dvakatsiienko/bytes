@@ -384,15 +384,15 @@ enum SeamsTest {
         let drawn = { (glide: Double, flow: Double, after: TimeInterval, setup: (Meter) -> Void) -> [String] in
             meter(glide, flow, setup).frame(at: start.addingTimeInterval(after)).map { String(format: "%.2f", $0) }
         }
-        let centre = { (glide: Double, flow: Double, after: TimeInterval, setup: (Meter) -> Void) in drawn(glide, flow, after, setup)[8] }
+        let centre = { (glide: Double, flow: Double, after: TimeInterval, setup: (Meter) -> Void) in drawn(glide, flow, after, setup)[Meter.reach - 1] }
         return check("meter shape", [
-            ("a full history is the envelope alone", drawn(0, 10, 0) { meter in (0..<9).forEach { _ in meter.push(1) } }.joined(separator: " "),
-             "0.40 0.42 0.49 0.59 0.70 0.81 0.91 0.98 1.00 0.98 0.91 0.81 0.70 0.59 0.49 0.42 0.40"),
-            ("one reading blurs across its neighbours", drawn(0, 10, 0) { $0.push(1) }[6...10].joined(separator: " "), "0.00 0.24 0.50 0.24 0.00"),
+            ("a full history is the envelope alone", drawn(0, 10, 0) { meter in (0..<Meter.reach).forEach { _ in meter.push(1) } }.joined(separator: " "),
+             "0.40 0.41 0.44 0.49 0.55 0.62 0.70 0.78 0.85 0.91 0.96 0.99 1.00 0.99 0.96 0.91 0.85 0.78 0.70 0.62 0.55 0.49 0.44 0.41 0.40"),
+            ("one reading blurs across its neighbours", drawn(0, 10, 0) { $0.push(1) }[10...14].joined(separator: " "), "0.00 0.25 0.50 0.25 0.00"),
             ("a drop falls by a share, never to a dot", centre(0, 10, 0) { $0.push(1); $0.push(0) }, "0.86"),
             ("a step carries its loudest reading", centre(0, 20, 0) { $0.push(1); $0.push(0.2) }, "0.50"),
             ("a frame that comes late eases one tenth of a second at most", centre(1000, 10, 10) { _ = $0.frame(at: start); $0.push(1) }, "0.05"),
-            ("shown levels are on screen at once", drawn(1000, 10, 0) { $0.show([0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1]) }.first ?? "", "0.10"),
+            ("shown levels are on screen at once", drawn(1000, 10, 0) { $0.show([0.9] + Array(repeating: 0.5, count: Meter.reach - 2) + [0.1]) }.first ?? "", "0.10"),
         ]) + check("meter queue", [
             ("a reading over a second late is dropped", centre(0, 10, 3) { $0.enqueue([1], spacing: 0.01, at: start); $0.enqueue([0], spacing: 0.01, at: start.addingTimeInterval(2)) }, "0.00"),
             ("a reading half a second late is drawn", centre(0, 10, 3) { $0.enqueue([1], spacing: 0.01, at: start); $0.enqueue([0], spacing: 0.01, at: start.addingTimeInterval(0.5)) }, "0.86"),
@@ -401,7 +401,7 @@ enum SeamsTest {
             ("a drawn reading is not drawn twice", centre(0, 10, 1) { $0.enqueue([1], spacing: 0.01, at: start); _ = $0.frame(at: start) }, "0.50"),
         ]) + check("meter reset", [
             ("the history", centre(0, 10, 0) { $0.push(1); $0.reset() }, "0.00"),
-            ("the bars on screen", centre(1000, 10, 0) { $0.show(Array(repeating: 0.9, count: 9)); $0.reset() }, "0.00"),
+            ("the bars on screen", centre(1000, 10, 0) { $0.show(Array(repeating: 0.9, count: Meter.reach)); $0.reset() }, "0.00"),
             ("the readings waiting", centre(0, 10, 1) { $0.enqueue([1], spacing: 0.01, at: start); $0.reset() }, "0.00"),
             ("the step's loudest", centre(0, 20, 0) { $0.push(1); $0.reset(); $0.push(0); $0.push(0) }, "0.00"),
             ("the step's count", centre(0, 20, 0) { $0.push(0); $0.reset(); $0.push(1) }, "0.00"),
@@ -415,13 +415,13 @@ enum SeamsTest {
         let centre = { (glide: Double, flow: Double, readings: Int) -> Float in
             let meter = Meter(tuning: { (glide, flow) })
             for _ in 0..<readings { meter.push(1) }
-            return meter.frame(at: Date(timeIntervalSince1970: 0))[8]
+            return meter.frame(at: Date(timeIntervalSince1970: 0))[Meter.reach - 1]
         }
         let moved = { (flow: Double) in (1...12).first { centre(0, flow, $0) > 0.1 } }
         let late = { () -> Float in
             let meter = Meter(tuning: { (0, 10) })
             meter.enqueue([1], spacing: 0.01)
-            return meter.frame(at: .distantPast)[8]
+            return meter.frame(at: .distantPast)[Meter.reach - 1]
         }
         return meterShapeFailures() + check("meter flow", [
             ("10 ms: each reading", moved(10), 1),
