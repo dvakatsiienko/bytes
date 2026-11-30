@@ -203,6 +203,7 @@ final class Speaker: ReadTarget {
                 let start = player.sound
                 tally?.began(chunk.text, start: start)
                 pill.queues(chunk.text, from: start)
+                if isFirst { player.warm() }
                 let lights = { (marks: [Mark]) in
                     for mark in marks { if let word = PillModel.word(mark, in: chunk) { self.pill.lights(word, at: start + mark.seconds) } }
                 }

@@ -68,6 +68,12 @@ final class Player {
         dropped = []
     }
 
+    // the output starts while the first chunk is asked, so it is up when the sound lands (20–70 ms off the first
+    // sound); a read that ends or fails rests it as before. a refused start is tried again at the first sound
+    func warm() {
+        if !device.isRunning { try? device.start() }
+    }
+
     // with the engine's gain and speed
     func schedule(_ pcm: Data, _ settings: EngineConfig) throws {
         device.setSpeed(settings.speed)
