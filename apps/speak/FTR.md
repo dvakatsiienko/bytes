@@ -256,7 +256,7 @@
   - given any read, then every word a chunk says names a part of the grabbed text, in utf-16 units: a dictionary word's spoken words all name its word, a repeated word each its own place, a file link's or a path's spoken words the whole link or path
   - given «pid 4821», then «pid» names «pid» and no spoken word names the number it dropped
   - decision: a word names the whole grabbed word around it, between spaces, so «dot» in «exa dot md» names `exa.md`, for a highlight over the source text; the pill shows the normalized text and lights the spoken word itself
-- ⬜ a code block is skipped, and the pill says so in its place
+- ✅ a code block is skipped, and the pill says so in its place
   - given a sentence, a ``` block and a sentence, when F4 reads them, then the first sentence is heard to its end, the pill is handed its notice «a code block. skipped.» and the log reads «a code block, skipped», then the second is asked for and heard
   - given a code block in the read, then the sentence row says “a code block. skipped.” in the fall-through line's style, led by a small code glyph, with no line count
   - given a text that is only a block, then no engine is asked and the read ends as any read does; leading, trailing and two side-by-side blocks each keep their place; a stop before a block's turn tells nothing
@@ -278,7 +278,7 @@
   - and items grabbed from the middle of a glued list read as items: «merge2. commit3.» says «merge», then «2: commit», never the 3; the 1 it never held stays unsaid
   - and a 20,000-letter word or 8,000 line ends clean in step with their length
   - and list markers («■», «•», «★») are never spoken; a bulleted item glued to the one above on an opening «/“ still gets its pause
-- ⬜ the pill floats while speech plays: its wave, ⏸ / ▶, ■, stick and close
+- ✅ the pill floats while speech plays: its wave, ⏸ / ▶, ■, stick and close
   - then the ⏸ / ▶ button follows the speech, and the pill never takes focus from the app in front
   - decision: the key label beside stop is gone and its hint says «stop F5»; the pill is 354 wide, 354 × 64 reading and 354 × 37 idle
   - decision: the wave's 25 bars fill the slot between ✕ and the volume, bar and gap alike, past the sealed board's width (dima, 30 Nov 14:27: «can i have a wider waveform? it is currently narrow and has free space to the sides»)
@@ -288,13 +288,13 @@
 - ⬜ the mac voice plays through the one audio output, like every other voice
   - given the mac voice reads, then its wave runs on the pill, and it starts no gap after the sentence before
   - decision: the old way out, macos playing it itself, is gone (dima's ear: «sound looks the same, speaking start feels faster, waves forms are visible now»)
-- ⬜ the pill drags anywhere and keeps its spot per display
+- ✅ the pill drags anywhere and keeps its spot per display
   - given the pill dragged on one display
   - when speech next plays on that display
   - then the pill opens at the same spot; a display it never sat on gets bottom centre, above the dock
   - decision: a spot is held high enough that the pill with its sentence line fits above the screen's bottom edge, at a show and at a drag's end: the line always opens below and the control row never moves (clio, 30 Nov 14:56)
-- ⬜ stick keeps the pill up after speech ends; unstick lets it go
-- ⬜ the pill's volume and speed open a row in its body: a slider and a number box
+- ✅ stick keeps the pill up after speech ends; unstick lets it go
+- ✅ the pill's volume and speed open a row in its body: a slider and a number box
   - given the pill showing
   - when the user clicks its volume or its speed
   - then a row opens under the sentence row, the sentence never moving: an icon, a slider, a number box and the keys; a typed value applies on Enter
@@ -355,7 +355,7 @@
   - given the live daemon reading aloud, then it refuses in one line; given a live read that starts while it speaks, then it goes quiet within about a second
   - given no text, an empty one or one that opens with a dash and is not `--pill`, then it refuses in one line and starts nothing
   - decision: it is handed no cloud keys and never starts the kokoro server; with no kokoro running, the chain goes on to its next engine — a server started by a process that leaves would be nobody's, and the keys are the live daemon's (run on the built binary with kokoro's port denied by a sandbox; the macOS voice's sound after it was not heard)
-- ⬜ `bun run speak:try --pill <state>` shows one of the pill's ten fixed states for 20 s, as far as today's pill draws it: `reading`, `volume-row`, `speed-row`, `paused`, `fell-through`, `hover`, `long-line`, `idle-stuck`, `no-word-timings`, `code-block`
+- ✅ `bun run speak:try --pill <state>` shows one of the pill's ten fixed states for 20 s, as far as today's pill draws it: `reading`, `volume-row`, `speed-row`, `paused`, `fell-through`, `hover`, `long-line`, `idle-stuck`, `no-word-timings`, `code-block`
   - given `--print-model` beside it, then the state is printed as json and nothing is shown
   - given a state it does not know, then it fails and names the ten
   - given the live daemon, reading or not, then it answers `status` before and after under the same pid, and the state makes no sound
