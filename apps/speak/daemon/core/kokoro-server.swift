@@ -41,7 +41,9 @@ final class KokoroServer {
         }
         // one word, so the model is loaded before a press asks for it
         do {
-            let (status, _) = try await net.whole(Kokoro.request("Ready.", settings()))
+            var (status, _) = try await net.whole(Kokoro.request("Ready.", settings()))
+            // a server an older x-speak started has no marks route; its reads go to the plain one
+            if status == 404 { (status, _) = try await net.whole(Kokoro.plainRequest("Ready.", settings())) }
             guard status == 200 else { throw EngineError.status(status) }
         } catch {
             return write("kokoro: its first word failed — \(error)")

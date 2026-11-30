@@ -7,7 +7,7 @@ enum EnginesTest {
         await requestFailures() + renderFailures() + SpeechifyTest.failures() + ElevenLabsTest.failures() + balanceFailures() + holdFailures() + playFailures() + cacheFailures() + voicesFailures()
     }
 
-    static func engine(_ id: Engine, _ net: PlantedNet) -> any VoiceEngine { id.type.init(EngineParts(net: net, mac: PlantedMac())) }
+    static func engine(_ id: Engine, _ net: any Net) -> any VoiceEngine { id.type.init(EngineParts(net: net, mac: PlantedMac())) }
 
     static func requestFailures() async -> Int {
         let asked = { (id: Engine, lang: Lang, settings: EngineConfig, key: String?) async -> String in
@@ -73,6 +73,27 @@ enum EnginesTest {
         rows.append(("kokoro's words are marked where they stand", marked(#"{"text":"Read","start":0},{"text":"apples","start":0.4}"#), #"["0..<4@0.0", "7..<13@0.4"]"#))
         rows.append(("kokoro's word spelled otherwise gets no mark", marked(#"{"text":"Read","start":0},{"text":"two","start":0.2},{"text":"apples","start":0.4}"#), #"["0..<4@0.0", "7..<13@0.4"]"#))
         rows.append(("kokoro's word said twice is found after the one before", marked(#"{"text":"Read","start":0},{"text":"read","start":0.8}"#), #"["0..<4@0.0", "15..<19@0.8"]"#))
+        let spoken = { (text: String, words: [String]) in
+            let line = kokoroLine([1, 2], words: words.enumerated().map { #"{"text":"\#($1)","start":\#($0)}"# }.joined(separator: ","))
+            return ((try? kokoroAnswer(line, of: text))?.marks ?? []).map { (text as NSString).substring(with: NSRange($0.range)) + "@\(Int($0.seconds))" }.joined(separator: " ")
+        }
+        rows.append(("kokoro's word spelled otherwise never lights a later one", spoken("Read 2 apples, then two pears.", ["Read", "two", "apples", "then", "two", "pears"]), "Read@0 apples@2 then@3 two@4 pears@5"))
+        rows.append(("kokoro's «a» never stops inside a word", spoken("apples and a pear", ["apples", "and", "a", "pear"]), "apples@0 and@1 a@2 pear@3"))
+        rows.append(("kokoro's word past three words on gets no mark", spoken("one two three four five", ["one", "five"]), "one@0"))
+        let oldServer = { (plain: Int) async -> String in
+            let net = KokoroOldServer(plain: plain)
+            var got: [String] = []
+            do {
+                for try await piece in try engine(.kokoro, net).render(Chunk(lang: .en, text: "Hi"), EngineConfig(), key: nil) {
+                    got.append("\(piece.pcm.map(String.init).joined(separator: ".")) marks \(piece.marks.count)")
+                }
+            } catch {
+                got.append("\(error)")
+            }
+            return (net.asked + got).joined(separator: " | ")
+        }
+        rows.append(("a kokoro server with no marks route reads from the plain one, no word lit", await oldServer(200), "/v1/audio/speech/marks | /v1/audio/speech | 1.2 marks 0"))
+        rows.append(("a kokoro server with neither route fails the chunk", await oldServer(500), "/v1/audio/speech/marks | /v1/audio/speech | status(500)"))
         rows.append(("kokoro at another rate has no sound", "\((try? kokoroAnswer(Data(#"{"pcm":"AQI=","rate":22050,"words":[]}"#.utf8), of: "Hi")).map { _ in "sound" } ?? "refused")", "refused"))
         rows.append(("gemini's audio that is no base64 has no sound", await render(.gemini, net([Data(#"{"candidates":[{"content":{"parts":[{"inlineData":{"data":"%%%"}}]}}]}"#.utf8)], 200)), ""))
         return check("engine render", rows)
@@ -384,6 +405,26 @@ enum EnginesTest {
 }
 
 // answers every request the same; `call` hears each one asked and each one dropped
+// a kokoro server an older x-speak started: no marks route, the plain one answers `plain`
+final class KokoroOldServer: Net, @unchecked Sendable {
+    private let plain: Int
+    private let lock = NSLock()
+    private var paths: [String] = []
+    var asked: [String] { lock.withLock { paths } }
+    init(plain: Int) { self.plain = plain }
+
+    func open(_ request: URLRequest) async throws -> (status: Int, body: AsyncThrowingStream<Data, Error>) {
+        let (status, body) = try await whole(request)
+        return (status, AsyncThrowingStream { $0.yield(body); $0.finish() })
+    }
+
+    func whole(_ request: URLRequest) async throws -> (status: Int, body: Data) {
+        let path = request.url?.path ?? ""
+        lock.withLock { paths.append(path) }
+        return path.hasSuffix("/marks") ? (404, Data(#"{"detail":"Not Found"}"#.utf8)) : (plain, Data([1, 2]))
+    }
+}
+
 // one line of kokoro's marks route, as `daemon/kokoro-marks.py` writes it
 func kokoroLine(_ audio: [UInt8], words: String = "") -> Data {
     Data((#"{"pcm":"\#(Data(audio).base64EncodedString())","rate":24000,"words":[\#(words)]}"# + "\n").utf8)

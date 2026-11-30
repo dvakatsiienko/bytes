@@ -102,7 +102,7 @@ func post(_ url: String, _ body: [String: Any], headers: [String: String] = [:])
 }
 
 // off main: on it, a buffered answer starved the deadline's timer (fish played at 604 ms under a 400 ms one)
-private func pieces(_ make: @escaping @Sendable (Pieces.Continuation) async throws -> Void) -> Pieces {
+func pieces(_ make: @escaping @Sendable (Pieces.Continuation) async throws -> Void) -> Pieces {
     Pieces { continuation in
         let task = Task {
             do {
@@ -132,6 +132,19 @@ func streamed(_ request: URLRequest, _ net: any Net) -> Pieces {
             if !pcm.isEmpty { continuation.yield(Rendered(pcm: pcm)) }
         }
     }
+}
+
+// a word an engine says it said, found as a whole word of the chunk's text after the last one found, no further than
+// `words` words on: a word it spelled otherwise («2» said «two») gets no mark, and a later match never pulls the words
+// after it along; «a» never stops inside «apples»
+func nearby(_ said: String, in text: String, after: String.Index, within words: Int) -> Range<String.Index>? {
+    var seen = 0, found: Range<String.Index>?
+    text.enumerateSubstrings(in: after..<text.endIndex, options: [.byWords, .substringNotRequired]) { _, range, _, stop in
+        seen += 1
+        if text[range].compare(said, options: .caseInsensitive) == .orderedSame { found = range }
+        stop = seen == words || found != nil
+    }
+    return found
 }
 
 // json lines as they come, each read into a piece; a reader made per answer keeps what one line leaves the next

@@ -1,7 +1,7 @@
 // exit 1's timing half: the pill's word against the word's start found in the sound itself, over kokoro's 20 probe
 // sentences as one read of 20 chunks, through the real play clock and the pill's 50 ms look, with a 2 s pause and 1.5×
-// from 20 s. the starts come from `~/.local/state/x/lanes/speak-hunt/frm290/marks/measure.py` (30 Nov): only words with a
-// silence before them, where a start can be found
+// from 20 s. the starts come from `lit-timing/render.sh` and `lit-timing/measure.py --swift` (30 Nov, mlx-audio 0.6.8):
+// only words with a silence before them, where a start can be found
 import Foundation
 
 enum LitTimingTest {

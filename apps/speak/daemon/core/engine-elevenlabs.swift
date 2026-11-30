@@ -41,8 +41,8 @@ struct ElevenLabs: VoiceEngine {
 
 // the with-timestamps stream: a json line per piece, its sound as base64 s16le and the characters of the text it says,
 // each with its start from the stream's start (recorded 30 Nov, cut down in `test/elevenlabs.test.swift`). a word
-// is marked at its first letter or digit, found in the chunk's text from the one before: a space it collapsed moves
-// no later word
+// is marked at its first letter or digit. each character is matched against the text's next one past any space: a
+// space it collapsed moves no later word, and a letter it says otherwise never drags the place ahead
 final class ElevenLabsLines {
     private struct Line: Decodable {
         let audio_base64: String?
@@ -74,9 +74,12 @@ final class ElevenLabsLines {
             for (character, start) in zip(alignment.characters, alignment.character_start_times_seconds) {
                 let isWordy = character.contains { $0.isLetter || $0.isNumber }
                 defer { isInWord = isWordy }
-                guard isWordy, let found = text.range(of: character, range: after..<text.endIndex) else { continue }
+                // the text's next character past any space; a letter the engine says otherwise is passed by, the place kept
+                let at = text[after...].firstIndex { !$0.isWhitespace } ?? text.endIndex
+                guard at < text.endIndex, String(text[at]).compare(character, options: .caseInsensitive) == .orderedSame else { continue }
+                let found = at..<text.index(after: at)
                 after = found.upperBound
-                guard !isInWord else { continue }
+                guard isWordy, !isInWord else { continue }
                 let units = text.utf16
                 marks.append(Mark(range: units.distance(from: units.startIndex, to: found.lowerBound)..<units.distance(from: units.startIndex, to: found.upperBound), seconds: start))
             }

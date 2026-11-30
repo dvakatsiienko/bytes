@@ -255,7 +255,7 @@
 - ⬜ each spoken word knows the grabbed word it came from
   - given any read, then every word a chunk says names a part of the grabbed text, in utf-16 units: a dictionary word's spoken words all name its word, a repeated word each its own place, a file link's or a path's spoken words the whole link or path
   - given «pid 4821», then «pid» names «pid» and no spoken word names the number it dropped
-  - decision: a word lights the whole grabbed word around it, between spaces, so «dot» in «exa dot md» lights `exa.md`; the pill lights words through this map (the pill chunk)
+  - decision: a word names the whole grabbed word around it, between spaces, so «dot» in «exa dot md» names `exa.md`, for a highlight over the source text; the pill shows the normalized text and lights the spoken word itself
 - ⬜ a code block is skipped, and the pill says so in its place
   - given a sentence, a ``` block and a sentence, when F4 reads them, then the first sentence is heard to its end, the pill is handed its notice «a code block. skipped.» and the log reads «a code block, skipped», then the second is asked for and heard
   - given a code block in the read, then the sentence row says “a code block. skipped.” in the fall-through line's style, led by a small code glyph, with no line count
@@ -305,6 +305,7 @@
   - ⬜ and the spoken word lights once the sound reaches its mark, through pause, resume, speed and the next chunk; a new sentence never keeps the last one's word
   - then the pill shows the current sentence with the spoken word lit, in step with the audio
   - given kokoro's 20 probe sentences as one read, with a pause and 1.5×, then the median lit word is within 150 ms of its start found in the sound
+  - given a kokoro server with no marks route (one an older x-speak left running), then kokoro still reads, with no word lit, and the log says a restart of the server brings it
   - decision: timings come from the engines — kokoro's word timestamps through speak's marks route (mlx-audio's own route drops them), elevenlabs' stream/with-timestamps, speechify's speech marks, the macOS voice's word markers; whisper alignment only as a last resort (the highlight research, 2026-09-30)
   - decision: the marks route is speak's own file beside the binary, never a patch of mlx-audio: a kokoro switch reinstalls the tool and would drop a patch (dima's pick, 30 Nov)
   - decision: the line shows the normalized text, so the lit word matches what is heard (dima, 2026-10-01)

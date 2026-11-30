@@ -29,6 +29,15 @@ enum ElevenLabsTest {
             }
             return got.joined(separator: " ")
         }
+        // each mark as «its word in the text @ the place of its first letter in the line»
+        let lettered = { (text: String, characters: [String]) -> String in
+            let line = #"{"alignment":{"characters":["# + characters.map { "\"\($0)\"" }.joined(separator: ",") + #"],"character_start_times_seconds":["# + characters.indices.map(String.init).joined(separator: ",") + "]}}"
+            let marks = (try? ElevenLabsLines(text: text).read(Data(line.utf8)))?.marks ?? []
+            return marks.map { mark in
+                let start = text.utf16.index(text.utf16.startIndex, offsetBy: mark.range.lowerBound)
+                return "\(text[start...].prefix { !$0.isWhitespace })@\(Int(mark.seconds))"
+            }.joined(separator: " ")
+        }
         let whole = Data(recorded.map { $0 + "\n" }.joined().utf8)
         let reader = ElevenLabsLines(text: "x")
         let odd = [#"{"audio_base64":"AQID"}"#, #"{"audio_base64":"BA=="}"#].map { (try? reader.read(Data($0.utf8)))?.pcm.map(String.init).joined(separator: ".") ?? "-" }
@@ -37,6 +46,7 @@ enum ElevenLabsTest {
             ("lines cut anywhere read the same", await heard(stride(from: 0, to: whole.count, by: 97).map { whole.subdata(in: $0..<min($0 + 97, whole.count)) }), "The@0.00 kettle@0.20 clicks@0.56 off@0.96"),
             ("a sample cut between two lines comes whole", odd.joined(separator: " | "), "1.2 | 3.4"),
             ("a space it collapsed moves no later word", "\(((try? ElevenLabsLines(text: "go  on now").read(Data(#"{"alignment":{"characters":["g","o"," ","o","n"," ","n","o","w"],"character_start_times_seconds":[0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8]}}"#.utf8)))?.marks.map { "\($0.range)" }) ?? [])", #"["0..<1", "4..<5", "7..<8"]"#),
+            ("a letter it says otherwise never drags the place ahead", lettered("one two three", ["o", "n", "e", " ", "f", "o", "u", "r", " ", "t", "w", "o", " ", "t", "h", "r", "e", "e"]), "one@0 two@9 three@13"),
             ("a line that is no json fails the chunk", await heard([Data("no\n".utf8)]), "noSound"),
         ])
     }
