@@ -62,7 +62,7 @@ cat >"$work/bin/npx" <<'EOF'
 changed=$(git diff --name-only "$TURBO_SCM_BASE" HEAD)
 for f in apps/*/package.json; do
   dir=$(dirname "$f")
-  if grep -q '^bun.lock$' <<<"$changed" || grep -q "^$dir/" <<<"$changed"; then
+  if grep -q '^bun\.lock$' <<<"$changed" || grep -q "^$dir/" <<<"$changed"; then
     jq -n --arg p "$(jq -r .name "$f")" '{package: $p, command: "build"}'
   fi
 done | jq -s '{tasks: (. + [{package: "no-build", command: "<NONEXISTENT>"}])}'
