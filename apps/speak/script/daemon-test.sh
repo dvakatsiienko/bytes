@@ -24,6 +24,11 @@ for rule in 'pill-run.swift (^|[^A-Za-z])(App|Player|MacAudio|Speaker|Voices|Key
     broken=$(grep -nE "${rule#* }" "${rule%% *}" || true)
     [ -z "$broken" ] || { printf 'daemon-test: %s reaches past its part\n%s\n' "${rule%% *}" "$broken" >&2; exit 1; }
 done
+# the pill shows, hides and resizes with no window animation: no bounce at a show, no frame lagging what it holds
+panels=$(grep -cE '(KeyPanel|NSPanel)\(' panel.swift)
+[ "$(grep -c 'animationBehavior = .none' panel.swift)" -eq "$panels" ] || { echo "daemon-test: a pill window of $panels animates its show" >&2; exit 1; }
+animated=$(grep -nE 'animate: *[^f ]' panel.swift || true)
+[ -z "$animated" ] || { printf 'daemon-test: a pill frame that animates\n%s\n' "$animated" >&2; exit 1; }
 ../script/daemon-compile.sh -typecheck
 swiftc -parse-as-library -swift-version 5 core/*.swift test/*.swift -o build/daemon-test
 ./build/daemon-test golden.json config.json ../contract

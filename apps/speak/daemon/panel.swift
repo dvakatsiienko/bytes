@@ -225,10 +225,12 @@ struct LevelMeter: View {
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !isRunning)) { context in
             Canvas { canvas, size in
+                // the bars fill the slot between ✕ and the volume, bar and gap alike (dima, 30 Nov: «a wider waveform»)
                 let levels = meter.frame(at: context.date)
-                let width: CGFloat = 2.5
-                let gap: CGFloat = 2.5
-                var x = (size.width - CGFloat(levels.count) * (width + gap) + gap) / 2
+                let pitch = size.width / CGFloat(max(levels.count, 1))
+                let width = pitch / 2
+                let gap = pitch - width
+                var x = gap / 2
                 for level in levels {
                     let height = max(width, CGFloat(level) * size.height)
                     let bar = CGRect(x: x, y: (size.height - height) / 2, width: width, height: height)
@@ -443,6 +445,8 @@ final class Panel: SpeechPill {
             defer: true,
         )
         panel.level = .floating
+        // shown and hidden as it is: the system's pop on order-front read as a bounce at every F5 (dima, 30 Nov)
+        panel.animationBehavior = .none
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
         // a click on a button leaves the keyboard where it was; only the row's number box takes it
         panel.becomesKeyOnlyIfNeeded = true
@@ -452,7 +456,9 @@ final class Panel: SpeechPill {
         panel.appearance = NSAppearance(named: .darkAqua)
         panel.isOpaque = false
         panel.hasShadow = true
-        panel.contentView = NSHostingView(rootView: PanelView(model: model))
+        // held to the window's top: in the one frame where the window and the body differ in height, the control row
+        // stays put instead of being centred
+        panel.contentView = NSHostingView(rootView: PanelView(model: model).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top))
         return panel
     }()
     private var dragStart: (mouse: NSPoint, origin: NSPoint)?
@@ -463,6 +469,7 @@ final class Panel: SpeechPill {
     private lazy var hintWindow: NSPanel = {
         let hint = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         hint.level = .floating
+        hint.animationBehavior = .none
         hint.backgroundColor = .clear
         hint.isOpaque = false
         hint.hasShadow = true
@@ -611,7 +618,10 @@ final class Panel: SpeechPill {
         frame.origin.y = frame.maxY - size.height
         frame.size = size
         if let area = window.screen?.visibleFrame, frame.minY < area.minY { frame.origin.y = area.minY }
-        window.setFrame(frame, display: true, animate: window.isVisible && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+        // at once: an animated frame lags the rows SwiftUI already drew at the new height, a visible shift; the line's
+        // own fade is the motion
+        window.setFrame(frame, display: true, animate: false)
+        window.invalidateShadow()
     }
 
     func leave() {
@@ -620,9 +630,13 @@ final class Panel: SpeechPill {
         endWave()
         model.state.leave()
         model.meter.reset()
+        guard model.isSticky else {
+            // hidden at its resting size, so the next show draws no row that then closes
+            hide()
+            return fitWindow()
+        }
         // the sentence fades first, then its row closes
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in self?.fitWindow() }
-        if !model.isSticky { hide() }
     }
 
     private func show() {
