@@ -10,8 +10,8 @@ final class KokoroProcess: LocalServer {
 
     func start(with environment: [String: String]) throws {
         let server = Process()
-        server.executableURL = URL(fileURLWithPath: paths.kokoroServer)
-        server.arguments = ["--host", "127.0.0.1", "--port", String(Kokoro.port)]
+        server.executableURL = URL(fileURLWithPath: paths.kokoroPython)
+        server.arguments = [paths.kokoroMarks, "--host", "127.0.0.1", "--port", String(Kokoro.port)]
         server.environment = ProcessInfo.processInfo.environment.merging(environment) { $1 }
         // launchd starts us in /, read-only, and the server makes a logs/ dir in its working directory
         server.currentDirectoryURL = URL(fileURLWithPath: paths.kokoroFolder)

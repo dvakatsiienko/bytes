@@ -4,10 +4,10 @@ import Foundation
 @MainActor
 enum EnginesTest {
     static func failures() async -> Int {
-        await requestFailures() + renderFailures() + SpeechifyTest.failures() + balanceFailures() + holdFailures() + playFailures() + cacheFailures() + voicesFailures()
+        await requestFailures() + renderFailures() + SpeechifyTest.failures() + ElevenLabsTest.failures() + balanceFailures() + holdFailures() + playFailures() + cacheFailures() + voicesFailures()
     }
 
-    static func engine(_ id: Engine, _ net: PlantedNet) -> any VoiceEngine { id.type.init(EngineParts(net: net, mac: PlantedMac())) }
+    static func engine(_ id: Engine, _ net: any Net) -> any VoiceEngine { id.type.init(EngineParts(net: net, mac: PlantedMac())) }
 
     static func requestFailures() async -> Int {
         let asked = { (id: Engine, lang: Lang, settings: EngineConfig, key: String?) async -> String in
@@ -23,8 +23,8 @@ enum EnginesTest {
         var other = named
         other.model = "other"
         var rows: [(name: String, got: String, want: String)] = []
-        rows.append(("elevenlabs", await asked(.elevenlabs, .en, named, "k"), #"POST https://api.elevenlabs.io/v1/text-to-speech/jess/stream?output_format=pcm_24000 xi-api-key=k {"language_code":"en","model_id":"eleven_v4_turbo","text":"Hi"}"#))
-        rows.append(("elevenlabs, another language and model", await asked(.elevenlabs, .uk, other, "k"), #"POST https://api.elevenlabs.io/v1/text-to-speech/any/stream?output_format=pcm_24000 xi-api-key=k {"language_code":"uk","model_id":"other","text":"Hi"}"#))
+        rows.append(("elevenlabs", await asked(.elevenlabs, .en, named, "k"), #"POST https://api.elevenlabs.io/v1/text-to-speech/jess/stream/with-timestamps?output_format=pcm_24000 xi-api-key=k {"language_code":"en","model_id":"eleven_v4_turbo","text":"Hi"}"#))
+        rows.append(("elevenlabs, another language and model", await asked(.elevenlabs, .uk, other, "k"), #"POST https://api.elevenlabs.io/v1/text-to-speech/any/stream/with-timestamps?output_format=pcm_24000 xi-api-key=k {"language_code":"uk","model_id":"other","text":"Hi"}"#))
         rows.append(("elevenlabs, no voice", await asked(.elevenlabs, .en, EngineConfig(), "k"), "noVoice"))
         rows.append(("fish", await asked(.fish, .ru, named, "k"), #"POST https://api.fish.audio/v1/tts authorization=Bearer k model=s2.1-pro-free {"format":"pcm","latency":"balanced","reference_id":"any","sample_rate":24000,"text":"Hi"}"#))
         rows.append(("fish, another model", await asked(.fish, .ru, other, "k"), #"POST https://api.fish.audio/v1/tts authorization=Bearer k model=other {"format":"pcm","latency":"balanced","reference_id":"any","sample_rate":24000,"text":"Hi"}"#))
@@ -32,8 +32,8 @@ enum EnginesTest {
         let spoken = #"{"contents":[{"parts":[{"text":"Hi"}]}],"generationConfig":{"responseModalities":["AUDIO"],"speechConfig":{"voiceConfig":{"prebuiltVoiceConfig":{"voiceName":"VOICE"}}}}}"#
         rows.append(("gemini, its own voice", await asked(.gemini, .en, EngineConfig(), "k"), "POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent x-goog-api-key=k " + spoken.replacingOccurrences(of: "VOICE", with: "Kore")))
         rows.append(("gemini, named", await asked(.gemini, .en, other, "k"), "POST https://generativelanguage.googleapis.com/v1beta/models/other:generateContent x-goog-api-key=k " + spoken.replacingOccurrences(of: "VOICE", with: "jess")))
-        rows.append(("kokoro, its own voice", await asked(.kokoro, .en, EngineConfig(), nil), #"POST http://127.0.0.1:7385/v1/audio/speech {"input":"Hi","model":"mlx-community/Kokoro-82M-bf16","response_format":"pcm","voice":"af_heart"}"#))
-        rows.append(("kokoro, named", await asked(.kokoro, .en, named, nil), #"POST http://127.0.0.1:7385/v1/audio/speech {"input":"Hi","model":"mlx-community/Kokoro-82M-bf16","response_format":"pcm","voice":"jess"}"#))
+        rows.append(("kokoro, its own voice", await asked(.kokoro, .en, EngineConfig(), nil), #"POST http://127.0.0.1:7385/v1/audio/speech/marks {"input":"Hi","model":"mlx-community/Kokoro-82M-bf16","voice":"af_heart"}"#))
+        rows.append(("kokoro, named", await asked(.kokoro, .en, named, nil), #"POST http://127.0.0.1:7385/v1/audio/speech/marks {"input":"Hi","model":"mlx-community/Kokoro-82M-bf16","voice":"jess"}"#))
         rows.append(("the mac voice", await asked(.system, .en, named, nil), ""))
         for id in Engine.allCases where id.isCloud { rows.append(("\(id), no key", await asked(id, .en, named, nil), "noKey")) }
         return check("engine request", rows)
@@ -56,7 +56,8 @@ enum EnginesTest {
         var rows: [(name: String, got: String, want: String)] = []
         // the pieces as they come; speechify's answer and marks are its own file's
         for id in Engine.allCases where id != .speechify {
-            let body = id == .gemini ? [gemini([1, 2, 3, 4])] : [Data([1, 2]), Data([3, 4])]
+            let body = id == .gemini ? [gemini([1, 2, 3, 4])] : id == .kokoro ? [kokoroLine([1, 2]), kokoroLine([3, 4])]
+                : id == .elevenlabs ? [Data(#"{"audio_base64":"AQI="}"#.utf8 + [10]), Data(#"{"audio_base64":"AwQ="}"#.utf8 + [10])] : [Data([1, 2]), Data([3, 4])]
             let want = id == .system ? "7.7" : id.facts.streams ? "1.2 | 3.4" : "1.2.3.4"
             rows.append(("\(id) renders", await render(id, net(body, 200)), want))
             if id != .system { rows.append(("\(id) refuses", await render(id, net([Data("no".utf8)], 503)), "status(503)")) }
@@ -68,6 +69,32 @@ enum EnginesTest {
         rows.append(("a stream that breaks off", await render(.fish, PlantedNet(body: [Data([1, 2])], breaks: EngineError.status(0))), "1.2 | \(EngineError.status(0))"))
         rows.append(("gemini's wav loses its header", await render(.gemini, net([gemini(Array("RIFF".utf8) + [UInt8](repeating: 0, count: 40) + [9, 9])], 200)), "9.9"))
         rows.append(("gemini with no audio in it has no sound", await render(.gemini, net([Data("{}".utf8)], 200)), ""))
+        let marked = { (words: String) in "\((try? kokoroAnswer(kokoroLine([1, 2], words: words), of: "Read 2 apples, read them."))?.marks.map { "\($0.range)@\($0.seconds)" } ?? ["refused"])" }
+        rows.append(("kokoro's words are marked where they stand", marked(#"{"text":"Read","start":0},{"text":"apples","start":0.4}"#), #"["0..<4@0.0", "7..<13@0.4"]"#))
+        rows.append(("kokoro's word spelled otherwise gets no mark", marked(#"{"text":"Read","start":0},{"text":"two","start":0.2},{"text":"apples","start":0.4}"#), #"["0..<4@0.0", "7..<13@0.4"]"#))
+        rows.append(("kokoro's word said twice is found after the one before", marked(#"{"text":"Read","start":0},{"text":"read","start":0.8}"#), #"["0..<4@0.0", "15..<19@0.8"]"#))
+        let spoken = { (text: String, words: [String]) in
+            let line = kokoroLine([1, 2], words: words.enumerated().map { #"{"text":"\#($1)","start":\#($0)}"# }.joined(separator: ","))
+            return ((try? kokoroAnswer(line, of: text))?.marks ?? []).map { (text as NSString).substring(with: NSRange($0.range)) + "@\(Int($0.seconds))" }.joined(separator: " ")
+        }
+        rows.append(("kokoro's word spelled otherwise never lights a later one", spoken("Read 2 apples, then two pears.", ["Read", "two", "apples", "then", "two", "pears"]), "Read@0 apples@2 then@3 two@4 pears@5"))
+        rows.append(("kokoro's «a» never stops inside a word", spoken("apples and a pear", ["apples", "and", "a", "pear"]), "apples@0 and@1 a@2 pear@3"))
+        rows.append(("kokoro's word past three words on gets no mark", spoken("one two three four five", ["one", "five"]), "one@0"))
+        let oldServer = { (plain: Int) async -> String in
+            let net = KokoroOldServer(plain: plain)
+            var got: [String] = []
+            do {
+                for try await piece in try engine(.kokoro, net).render(Chunk(lang: .en, text: "Hi"), EngineConfig(), key: nil) {
+                    got.append("\(piece.pcm.map(String.init).joined(separator: ".")) marks \(piece.marks.count)")
+                }
+            } catch {
+                got.append("\(error)")
+            }
+            return (net.asked + got).joined(separator: " | ")
+        }
+        rows.append(("a kokoro server with no marks route reads from the plain one, no word lit", await oldServer(200), "/v1/audio/speech/marks | /v1/audio/speech | 1.2 marks 0"))
+        rows.append(("a kokoro server with neither route fails the chunk", await oldServer(500), "/v1/audio/speech/marks | /v1/audio/speech | status(500)"))
+        rows.append(("kokoro at another rate has no sound", "\((try? kokoroAnswer(Data(#"{"pcm":"AQI=","rate":22050,"words":[]}"#.utf8), of: "Hi")).map { _ in "sound" } ?? "refused")", "refused"))
         rows.append(("gemini's audio that is no base64 has no sound", await render(.gemini, net([Data(#"{"candidates":[{"content":{"parts":[{"inlineData":{"data":"%%%"}}]}}]}"#.utf8)], 200)), ""))
         return check("engine render", rows)
     }
@@ -236,7 +263,7 @@ enum EnginesTest {
         let chunk = { (text: String) in Chunk(lang: .en, text: text) }
         let named = EngineConfig(voice: ["*": "v"])
         let say = { (voices: Voices, text: String, engine: Engine, calls: Calls) async throws in
-            try await voices.speak(chunk(text), with: engine, settings: { named }, deadline: nil) { calls.made.append($0 ? "heard again" : "heard") }
+            try await voices.speak(chunk(text), with: engine, settings: { named }, deadline: nil, onMarks: { _ in }) { calls.made.append($0 ? "heard again" : "heard") }
         }
         await row("a chunk asked ahead is asked once", { voices, _, calls in
             voices.openAhead(chunk("One."), with: .fish, settings: named)
@@ -252,15 +279,16 @@ enum EnginesTest {
             try await say(voices, "Two.", .fish, calls)
         }, "ask One. | dropped One. | ask Two. | sound | heard")
         await row("a server's render of this chunk outlives the cloud's miss", { voices, net, calls in
+            net.body = [kokoroLine([1, 2])]
             voices.openAhead(chunk("One."), with: .kokoro, settings: named)
             await settle()
             net.hangs = true
-            try? await voices.speak(chunk("One."), with: .fish, settings: { named }, deadline: .milliseconds(20)) { _ in }
+            try? await voices.speak(chunk("One."), with: .fish, settings: { named }, deadline: .milliseconds(20), onMarks: { _ in }) { _ in }
             await settle()
             try await say(voices, "One.", .kokoro, calls)
         }, "ask One. | ask One. | dropped One. | sound | heard")
         await row("the next chunk's look ahead outlives this one", { voices, _, calls in
-            try await voices.speak(chunk("One."), with: .fish, settings: { named }, deadline: nil) { _ in voices.openAhead(chunk("Two."), with: .fish, settings: named) }
+            try await voices.speak(chunk("One."), with: .fish, settings: { named }, deadline: nil, onMarks: { _ in }) { _ in voices.openAhead(chunk("Two."), with: .fish, settings: named) }
             await settle()
             calls.made = []
             try await say(voices, "Two.", .fish, calls)
@@ -276,15 +304,16 @@ enum EnginesTest {
             try await say(voices, "One.", .fish, calls)
             var faster = named
             (faster.speed, faster.gain) = (2, 3)
-            try await voices.speak(chunk("One."), with: .fish, settings: { faster }, deadline: nil) { _ in }
+            try await voices.speak(chunk("One."), with: .fish, settings: { faster }, deadline: nil, onMarks: { _ in }) { _ in }
         }, "ask One. | sound | heard | speed 2.0 | sound gain 3.0")
-        await row("another voice, model, language or engine is rendered", { voices, _, calls in
+        await row("another voice, model, language or engine is rendered", { voices, net, calls in
             try await say(voices, "One.", .fish, calls)
             calls.made = []
             var model = named
             model.model = "other"
             for (text, engine, settings) in [(chunk("One."), Engine.fish, EngineConfig(voice: ["*": "w"])), (chunk("One."), .fish, model), (Chunk(lang: .uk, text: "One."), .fish, named), (chunk("One."), .kokoro, named)] {
-                try await voices.speak(text, with: engine, settings: { settings }, deadline: nil) { calls.made.append($0 ? "kept" : "rendered") }
+                if engine == .kokoro { net.body = [kokoroLine([1, 2])] }
+                try await voices.speak(text, with: engine, settings: { settings }, deadline: nil, onMarks: { _ in }) { calls.made.append($0 ? "kept" : "rendered") }
             }
             calls.made = calls.made.filter { $0 == "kept" || $0 == "rendered" }
         }, "rendered | rendered | rendered | rendered")
@@ -293,7 +322,7 @@ enum EnginesTest {
             await settle()
             net.call = { _ in }
             for settings in [named, named, EngineConfig(voice: ["*": "old"])] {
-                try await voices.speak(chunk("One."), with: .fish, settings: { settings }, deadline: nil) { calls.made.append($0 ? "kept" : "asked") }
+                try await voices.speak(chunk("One."), with: .fish, settings: { settings }, deadline: nil, onMarks: { _ in }) { calls.made.append($0 ? "kept" : "asked") }
             }
             calls.made = calls.made.filter { $0 == "kept" || $0 == "asked" } + ["\(net.asked.count)"]
         }, "asked | kept | asked | 3")
@@ -376,6 +405,31 @@ enum EnginesTest {
 }
 
 // answers every request the same; `call` hears each one asked and each one dropped
+// a kokoro server an older x-speak started: no marks route, the plain one answers `plain`
+final class KokoroOldServer: Net, @unchecked Sendable {
+    private let plain: Int
+    private let lock = NSLock()
+    private var paths: [String] = []
+    var asked: [String] { lock.withLock { paths } }
+    init(plain: Int) { self.plain = plain }
+
+    func open(_ request: URLRequest) async throws -> (status: Int, body: AsyncThrowingStream<Data, Error>) {
+        let (status, body) = try await whole(request)
+        return (status, AsyncThrowingStream { $0.yield(body); $0.finish() })
+    }
+
+    func whole(_ request: URLRequest) async throws -> (status: Int, body: Data) {
+        let path = request.url?.path ?? ""
+        lock.withLock { paths.append(path) }
+        return path.hasSuffix("/marks") ? (404, Data(#"{"detail":"Not Found"}"#.utf8)) : (plain, Data([1, 2]))
+    }
+}
+
+// one line of kokoro's marks route, as `daemon/kokoro-marks.py` writes it
+func kokoroLine(_ audio: [UInt8], words: String = "") -> Data {
+    Data((#"{"pcm":"\#(Data(audio).base64EncodedString())","rate":24000,"words":[\#(words)]}"# + "\n").utf8)
+}
+
 final class PlantedNet: Net, @unchecked Sendable {
     private let lock = NSLock()
     var status: Int

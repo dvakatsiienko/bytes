@@ -57,7 +57,30 @@ enum PillTest {
             ("a notice stands over the sentences queued before it", shown(at: 0.01, notice: true, then: 5), "a code block. skipped."),
             ("a sentence queued after a notice takes its place", shown(at: 0.01, notice: true, queuedAfter: ("Three.", 4), then: 5), "Three."),
             ("a read's end clears what is queued", shown(at: 0.01, leave: true), "-"),
+        ]) + check("the word lit with its sound", [
+            ("a sentence and its first word share a start", lit(at: 0.01), "One"),
+            ("the next word once its sound is reached", lit(at: 0.6), "two"),
+            ("held still between two marks", lit(at: 1.9), "two"),
+            ("the next sentence lights its own word, never the last one's", lit(at: 2.01), "Three"),
+            ("a mark that falls on a word lights it whole", "\(PillModel.word(Mark(range: 8..<9, seconds: 0), in: marked).map { "\($0.text)@\($0.offset)" } ?? "-")", "there@5"),
+            ("a mark between words lights none", "\(PillModel.word(Mark(range: 5..<6, seconds: 0), in: marked).map(\.text) ?? "-")", "-"),
         ])
+    }
+
+    // utf-16 ranges against a character offset: the emoji is two units and one character
+    private static let marked = Chunk(lang: .en, text: "🙂 hi there", words: [
+        SpokenWord(said: 3..<5, source: 3..<5), SpokenWord(said: 6..<11, source: 6..<11),
+    ])
+
+    private static func lit(at position: Double) -> String {
+        var state = PillState()
+        state.queue("One two.", from: 0)
+        state.light(.init(text: "One", offset: 0, isHeld: false), at: 0)
+        state.light(.init(text: "two", offset: 4, isHeld: false), at: 0.5)
+        state.queue("Three.", from: 2)
+        state.light(.init(text: "Three", offset: 0, isHeld: false), at: 2)
+        state.advance(to: position)
+        return state.sentence?.parts.lit ?? "-"
     }
 
     private static func shown(at position: Double, notice: Bool = false, queuedAfter: (String, Double)? = nil, then later: Double? = nil, leave: Bool = false) -> String {

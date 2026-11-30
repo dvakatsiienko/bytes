@@ -22,7 +22,9 @@
 - **word lists** — the words, letters, units, file kinds and ⌘C-only apps a read treats their own way: what ships in `core/word-lists.swift`, and dima's `word-lists.json` beside the settings file over it
 - **cleaner rule** — one named rewrite the daemon makes before a voice sees the text (a path to its last part, an id cut, an emoji gone); each is on unless the settings file's `cleaner` section turns it off
 - **dictionary** — dima's words and how each is said, in the settings file's `cleaner` section; read after the cut rules, on every engine
-- **word map** — per chunk, each spoken word and the grabbed word it came from, in utf-16 units; a mark on a spoken word lights its grabbed word
+- **word map** — per chunk, each spoken word and the grabbed word it came from, in utf-16 units; a mark lights the spoken word it falls on, on the pill, and names its grabbed word for a highlight over the source text
+- **mark** — an engine's word: where it stands in the chunk's text and when its sound begins; kokoro, elevenlabs, speechify and the mac voice give them, and the pill lights the spoken word it falls on once the sound reaches it
+- **marks route** — `/v1/audio/speech/marks`, the route speak adds to kokoro's server through `daemon/kokoro-marks.py`: a json line per segment, its sound and its words' starts; mlx-audio's own speech route drops them
 - **settings file** — dima's knobs on this mac, `~/Library/Application Support/speak/config.json`; the daemon alone writes it
 - **settings version** — the mark of the settings file's bytes; a save names the one it edits, and is refused when the file moved on
 - **kept binary** — the daemon a build replaced, held beside the installed one as `x-speak.prev` with the config argument and the settings it ran with

@@ -48,7 +48,7 @@ fill_tool() { # folder, version, where its commands go
     touch "$1/bin/mlx_audio.server"
     ln -sf python "$1/bin/python3"
     stub_file "$1/bin/python" '[ -f "$state/dies" ] && exit 1
-echo "offline=$HF_HUB_OFFLINE hub=$HF_HUB_CACHE rev=$(cat "$HF_HUB_CACHE"/*/refs/main) $*" >>"$state/starts"
+echo "offline=$HF_HUB_OFFLINE hub=$HF_HUB_CACHE rev=$(cat "$HF_HUB_CACHE"/*/refs/main) $0 $*" >>"$state/starts"
 trap "rm -f \"$state/up\"; exit 0" TERM
 echo "$0" >"$state/up"
 left=2000; while [ "$left" -gt 0 ]; do left=$((left - 1)); /bin/sleep 0.01; done'
@@ -84,6 +84,7 @@ app() {
     stub curl 'for word in "$@"; do case "$last" in -o) out=$word ;; -d) body=$word ;; esac; last=$word; done
 case "$*" in
 */docs*) [ -f "$state/up" ] || [ -f "$state/taken" ] ;;
+*/speech/marks*) [ -f "$state/no-marks" ] && printf "{\"words\": []}\n" >"$out" || printf "{\"words\": [{\"text\": \"Kokoro\", \"start\": 0.1}]}\n" >"$out" ;;
 *)
     voice=${body##*\"voice\":\"}; voice=${voice%%\"*}
     side=before; case "$(cat "$state/up")" in */kokoro-candidate/*) side=after ;; esac
@@ -145,7 +146,7 @@ is 'each file hashes to its blob' "$(ls "$hub/blobs" | sort | tr '\n' ' ')" "$(f
 is 'the model it names, the receipt, the packages beside them' "$rev1 same misaki==0.9 mlx-audio==0.6.6 " \
     "$(cat "$kept/refs-main") $(cmp -s "$kept/uv-receipt.toml" "$tool/uv-receipt.toml" && echo same) $(tr '\n' ' ' <"$kept/freeze.txt")"
 is 'the five favourites, rendered' 'af_alloy.wav af_bella.wav af_heart.wav af_jessica.wav af_nova.wav ' "$(ls "$kept/renders" | tr '\n' ' ')"
-is 'the saved model, offline, on a port of its own' "offline=1 hub=$HOME/.cache/huggingface/hub rev=$rev1 $tool/bin/mlx_audio.server --host 127.0.0.1 --port 7395" "$(cat "$state/starts")"
+is 'the saved model, offline, on a port of its own' "offline=1 hub=$HOME/.cache/huggingface/hub rev=$rev1 $tool/bin/python $(cd "$root/app/daemon" && pwd)/kokoro-marks.py --host 127.0.0.1 --port 7395" "$(cat "$state/starts")"
 is 'its server is gone' no "$([ -f "$state/up" ] && echo yes || echo no)"
 is 'the tool is cloned beside it, its links kept' "same $(readlink "$tool/bin/python3")" "$([ "$(sum_of "$data/kokoro-tool/2026-11-25T000001")" = "$tool_before" ] && echo same) $(readlink "$data/kokoro-tool/2026-11-25T000001/bin/python3")"
 mkdir "$data/kokoro-backup/0 notes" "$data/kokoro-backup/zz"
@@ -184,12 +185,16 @@ is 'a server that dies at start: refused' '1 ' "$code $(only kokoro-backup)"
 app; printf '{"speaking":true}' >"$state/status"; run --backup
 is 'reading aloud: no server is started' '1 no' "$code $([ -f "$state/starts" ] && echo yes || echo no)"
 
+app; touch "$state/no-marks"; run --backup
+is 'a backup keeps a tool whatever its marks route serves' '0 0' "$code $(echo "$out" | grep -c 'marks route gave no word')"
+app; touch "$state/no-marks"; run --candidate --silent
+is 'a candidate whose marks route gives no word: refused, no pass' '1 1 no' "$code $(echo "$out" | grep -c 'marks route gave no word') $([ -f "$data/kokoro-candidate/passed" ] && echo yes || echo no)"
 app; echo near >"$state/after-af_bella"; run --candidate
 is 'five good renders pass' '0 5' "$code $(echo "$out" | grep -c ': good')"
 is 'the live tool and its command are untouched' 'same live bin/mlx_audio.server' "$(same_tool) $(command_is)"
 is 'a candidate asks for what the live receipt does, and never its pins' "mlx-audio[server] misaki[en] en-core-web-sm @ https://x.test/sm.whl " \
     "$(sed -nE 's/^tool install .* ([^ ]+)$/\1/; p' "$state/installs" | tr '\n' ' ')"
-is 'the candidate serves from its own folder' 1 "$(grep -cF " $data/kokoro-candidate/tools/mlx-audio/bin/mlx_audio.server --host" "$state/starts")"
+is 'the candidate serves from its own folder' 1 "$(grep -cF " $data/kokoro-candidate/tools/mlx-audio/bin/python $(cd "$root/app/daemon" && pwd)/kokoro-marks.py --host" "$state/starts")"
 is 'the pairs, by engine and model' 'af_heart after 0.6.8 a71e4d38.wav,af_heart before 0.6.6 a71e4d38.wav' "$(ls "$data/kokoro-pairs/0.6.6 a71e4d38 to 0.6.8 a71e4d38" | grep heart | paste -sd, -)"
 is 'af_heart is played once' af_heart.wav "$(played)"
 run --check --silent

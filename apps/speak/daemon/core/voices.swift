@@ -43,7 +43,7 @@ final class Voices: ChunkVoices {
         ahead[engine] = (try? engines[engine]?.render(chunk, settings, key: keys[engine])).map { (chunk.text, key, $0) }
     }
 
-    func speak(_ chunk: Chunk, with engine: Engine, settings: @escaping () -> EngineConfig, deadline: Duration?, onAudio: @escaping (_ isCached: Bool) -> Void) async throws {
+    func speak(_ chunk: Chunk, with engine: Engine, settings: @escaping () -> EngineConfig, deadline: Duration?, onMarks: @escaping ([Mark]) -> Void, onAudio: @escaping (_ isCached: Bool) -> Void) async throws {
         ahead = ahead.filter { $0.value.text == chunk.text }
         let key = SoundCache.Key(chunk, engine, settings())
         // a voice changed since is asked anew
@@ -54,13 +54,13 @@ final class Voices: ChunkVoices {
                 line.finish()
             }
             do {
-                try await play(pieces, of: chunk, into: player, settings: settings, deadline: deadline) { onAudio(true) }
+                try await play(pieces, of: chunk, into: player, settings: settings, deadline: deadline, onMarks: onMarks) { onAudio(true) }
             } catch where !(error is CancellationError) {
                 // the output's failure, never the engine's: it was not asked
                 throw EngineError.noSound
             }
         } else if let pieces = try opened ?? engines[engine]?.render(chunk, settings(), key: keys[engine]) {
-            let sound = try await play(pieces, of: chunk, into: player, settings: settings, deadline: deadline) { onAudio(false) }
+            let sound = try await play(pieces, of: chunk, into: player, settings: settings, deadline: deadline, onMarks: onMarks) { onAudio(false) }
             cache.keep(sound, as: key)
         }
     }

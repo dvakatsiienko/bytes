@@ -6,7 +6,7 @@ import Foundation
 protocol ChunkVoices: AnyObject {
     // returns once the chunk is played or on its way to the player; `onAudio` once, at its first sound, told whether the
     // engine was asked for it or it was kept from before
-    func speak(_ chunk: Chunk, with engine: Engine, settings: @escaping () -> EngineConfig, deadline: Duration?, onAudio: @escaping (_ isCached: Bool) -> Void) async throws
+    func speak(_ chunk: Chunk, with engine: Engine, settings: @escaping () -> EngineConfig, deadline: Duration?, onMarks: @escaping ([Mark]) -> Void, onAudio: @escaping (_ isCached: Bool) -> Void) async throws
     func openAhead(_ chunk: Chunk, with engine: Engine, settings: EngineConfig)
     // what was asked ahead and not used yet
     func dropAhead()
@@ -28,6 +28,8 @@ protocol SpeechPill: AnyObject {
     func queues(_ text: String, from start: Double)
     // the engine whose sound is heard now: the pill's speed is its own
     func heard(_ engine: Engine)
+    // a spoken word, lit once the sound reaches `start` seconds into the read at 1×
+    func lights(_ word: PillModel.Word, at start: Double)
 }
 
 @MainActor
@@ -198,8 +200,12 @@ final class Speaker: ReadTarget {
                     continue
                 }
                 write(part)
-                tally?.began(chunk.text, start: player.sound)
-                pill.queues(chunk.text, from: player.sound)
+                let start = player.sound
+                tally?.began(chunk.text, start: start)
+                pill.queues(chunk.text, from: start)
+                let lights = { (marks: [Mark]) in
+                    for mark in marks { if let word = PillModel.word(mark, in: chunk) { self.pill.lights(word, at: start + mark.seconds) } }
+                }
                 let engines = candidates(chain: saved().chain, lang: chunk.lang, only: only, benched: benched(), lead: lead, now: Date())
                 if let server = rendersAhead(engines, lead: proven, isPlaying: player.isPlaying) {
                     voices.openAhead(chunk, with: server, settings: settings(server))
@@ -220,7 +226,7 @@ final class Speaker: ReadTarget {
                     let asked = ContinuousClock.now
                     let stopped = { if isHeard { self.write("\(part) → \(engine.rawValue), stopped") } }
                     do {
-                        try await voices.speak(chunk, with: engine, settings: { self.settings(engine) }, deadline: deadline) { isCached in
+                        try await voices.speak(chunk, with: engine, settings: { self.settings(engine) }, deadline: deadline, onMarks: lights) { isCached in
                             if isFirst { self.write("first audio: \(engine.rawValue) \(elapsed(pressed))\(isCached ? ", kept" : "")") }
                             self.pill.heard(engine)
                             // the chain's own first voice out of quota: the pill says who reads instead, once per voice

@@ -51,18 +51,36 @@ struct PillState: Equatable {
     // a chunk handed to the player: its sentence comes up once the sound reaches its start
     mutating func queue(_ text: String, from start: Double) { ahead.append(Queued(start: start, sentence: .init(text: text))) }
 
-    // the sound heard so far brings up each sentence it reached; a notice stands until a sentence queued after it comes
-    // up, whichever comes up first in time
+    // an engine's mark: the word is lit once the sound reaches it, in the sentence that stands then
+    mutating func light(_ word: PillModel.Word, at start: Double) { marks.append(Lit(start: start, word: word)) }
+    private var marks: [Lit] = []
+    private struct Lit: Equatable {
+        let start: Double
+        let word: PillModel.Word
+    }
+
+    // the sound heard so far brings up each sentence and lights each word it reached, in the order they sound; a notice
+    // stands until a sentence queued after it comes up, whichever comes up first in time
     mutating func advance(to position: Double) {
         // past its start, never at it: the position holds still at a start while nothing sounds yet
-        while let next = ahead.first, next.start < position {
-            sentence = next.sentence
-            if next.isAfterNotice { notice = nil }
-            ahead.removeFirst()
+        while true {
+            let next = ahead.first.flatMap { $0.start < position ? $0 : nil }
+            let mark = marks.first.flatMap { $0.start < position ? $0 : nil }
+            // a sentence and its first word share a start: the sentence comes first
+            if let next, mark.map({ next.start <= $0.start }) ?? true {
+                sentence = next.sentence
+                if next.isAfterNotice { notice = nil }
+                ahead.removeFirst()
+            } else if let mark {
+                sentence?.word = mark.word
+                marks.removeFirst()
+            } else {
+                return
+            }
         }
     }
 
-    mutating func leave() { (isWaveOn, isSample, hasSignal, notice, sentence, ahead) = (false, false, false, nil, nil, []) }
+    mutating func leave() { (isWaveOn, isSample, hasSignal, notice, sentence, ahead, marks) = (false, false, false, nil, nil, [], []) }
 
     // the body: the control row alone, or with the sentence row under it
     var hasSentenceRow: Bool { sentence != nil || notice != nil }

@@ -188,6 +188,10 @@ enum StartTest {
             await kokoro.warm()
             server.calls.made.append("\(server.looks) looks")
         }, "start | say Ready. af_sky | warm | «kokoro: warm» | 4 looks")
+        await row("a server with no marks route is warmed on the plain one", true, { kokoro, server in
+            (server.readyAfter, server.hasNoMarks) = (0, true)
+            await kokoro.warm()
+        }, "say Ready. af_sky | say Ready. af_sky plain | warm | «kokoro: warm»")
         await row("a word refused is not warm", true, { kokoro, server in
             (server.readyAfter, server.wordStatus) = (0, 500)
             await kokoro.warm()
@@ -258,6 +262,8 @@ final class PlantedServer: LocalServer, Net {
     var refuses = false
     var wordStatus = 200
     var wordFails = false
+    // one an older x-speak started: no marks route
+    var hasNoMarks = false
     private(set) var looks = 0
     private var looksRunning = 0
 
@@ -284,8 +290,9 @@ final class PlantedServer: LocalServer, Net {
             return (200, Data())
         }
         let json = request.httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
-        calls.made.append("say \(json?["input"] ?? "-") \(json?["voice"] ?? "-")")
+        calls.made.append("say \(json?["input"] ?? "-") \(json?["voice"] ?? "-")\(request.url?.lastPathComponent == "marks" ? "" : " plain")")
         if wordFails { throw EngineError.timeout }
+        if hasNoMarks, request.url?.lastPathComponent == "marks" { return (404, Data()) }
         return (wordStatus, Data())
     }
 }

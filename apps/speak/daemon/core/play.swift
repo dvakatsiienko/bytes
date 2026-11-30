@@ -5,7 +5,7 @@ import Foundation
 // settings at the first sound hold for the chunk. answers the pieces that sounded, once it has them all
 @MainActor
 @discardableResult
-func play(_ pieces: Pieces, of chunk: Chunk, into player: Player, settings: () -> EngineConfig, deadline: Duration?, onAudio: () -> Void) async throws -> [Rendered] {
+func play(_ pieces: Pieces, of chunk: Chunk, into player: Player, settings: () -> EngineConfig, deadline: Duration?, onMarks: ([Mark]) -> Void = { _ in }, onAudio: () -> Void) async throws -> [Rendered] {
     let line = PieceLine(pieces)
     var next = try await answer(of: Task { try await line.next() }, within: deadline, after: { await player.drained() })
     var held: EngineConfig?
@@ -16,6 +16,7 @@ func play(_ pieces: Pieces, of chunk: Chunk, into player: Player, settings: () -
         let settings = held ?? settings()
         try player.schedule(piece.pcm, settings)
         if held == nil { onAudio() }
+        if !piece.marks.isEmpty { onMarks(piece.marks) }
         held = settings
         sound.append(piece)
         next = try await line.next()

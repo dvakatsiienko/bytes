@@ -102,7 +102,7 @@ func post(_ url: String, _ body: [String: Any], headers: [String: String] = [:])
 }
 
 // off main: on it, a buffered answer starved the deadline's timer (fish played at 604 ms under a 400 ms one)
-private func pieces(_ make: @escaping @Sendable (Pieces.Continuation) async throws -> Void) -> Pieces {
+func pieces(_ make: @escaping @Sendable (Pieces.Continuation) async throws -> Void) -> Pieces {
     Pieces { continuation in
         let task = Task {
             do {
@@ -131,6 +131,41 @@ func streamed(_ request: URLRequest, _ net: any Net) -> Pieces {
             buffer = Data(buffer.dropFirst(pcm.count))
             if !pcm.isEmpty { continuation.yield(Rendered(pcm: pcm)) }
         }
+    }
+}
+
+// a word an engine says it said, found as a whole word of the chunk's text after the last one found, no further than
+// `words` words on: a word it spelled otherwise («2» said «two») gets no mark, and a later match never pulls the words
+// after it along; «a» never stops inside «apples»
+func nearby(_ said: String, in text: String, after: String.Index, within words: Int) -> Range<String.Index>? {
+    var seen = 0, found: Range<String.Index>?
+    text.enumerateSubstrings(in: after..<text.endIndex, options: [.byWords, .substringNotRequired]) { _, range, _, stop in
+        seen += 1
+        if text[range].compare(said, options: .caseInsensitive) == .orderedSame { found = range }
+        stop = seen == words || found != nil
+    }
+    return found
+}
+
+// json lines as they come, each read into a piece; a reader made per answer keeps what one line leaves the next
+func streamedLines(_ request: URLRequest, _ net: any Net, reader: @escaping @Sendable () -> (Data) throws -> Rendered) -> Pieces {
+    pieces { continuation in
+        let (status, body) = try await net.open(request)
+        var buffer = Data()
+        guard status == 200 else {
+            do { for try await data in body { buffer.append(data); if buffer.count > 4096 { break } } } catch {}
+            throw engineError(status: status, body: buffer)
+        }
+        let read = reader()
+        for try await data in body {
+            buffer.append(data)
+            while let end = buffer.firstIndex(of: UInt8(ascii: "\n")) {
+                let line = Data(buffer[buffer.startIndex..<end])
+                buffer = Data(buffer[buffer.index(after: end)...])
+                if !line.isEmpty { continuation.yield(try read(line)) }
+            }
+        }
+        if !buffer.isEmpty { continuation.yield(try read(buffer)) }
     }
 }
 
