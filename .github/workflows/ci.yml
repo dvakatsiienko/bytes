@@ -294,7 +294,7 @@ jobs:
 
   # The clean-clone check, and the only one that catches a tool the isolated install
   # cannot reach from an app directory. Everything else in this file runs after
-  # one `bun install --frozen-lockfile` at the root, which puts the whole
+  # one `bun ci` at the root, which puts the whole
   # workspace on disk — so a package an app's build needs but its manifest never
   # declares resolves anyway, and the failure waits for a Vercel deploy.
   #
@@ -352,8 +352,8 @@ jobs:
           # package the filtered install never asked for. A clean clone means a
           # clean store.
 
-      # From the repo ROOT, which is where Vercel runs it — `-F` resolves against
-      # the workspace root either way, and the root is the shape BYT-91 measured.
+      # From the repo ROOT: bun's `--filter` resolves against the workspace root
+      # from there and from an app's dir alike (both run on FRM-148's probe).
       #
       # 📌 Through an env var rather than interpolated into the script. The value
       # comes out of a `vercel.json` the PR can edit, and a command assembled by

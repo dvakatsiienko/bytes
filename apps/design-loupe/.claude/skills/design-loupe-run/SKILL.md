@@ -111,6 +111,6 @@ done when `lsof -nP -iTCP:$P -sTCP:LISTEN` prints nothing. kill only the listene
 - an in-page move (pushState + popstate) keeps the page: listeners and globals from an earlier `eval`
   are still there. `agent-browser open` on any path is a fresh load.
 - `agent-browser wait 'text=…'` is not a text wait; it hangs. use `wait --text "…"`.
-- pnpm 12 has no `-s`: `bun run --silent loupe …` fails with «unexpected argument '-s'». use plain `bun run loupe`.
+- pnpm 12 has no `-s`: `pnpm -s loupe …` fails with «unexpected argument '-s'». use plain `pnpm loupe`.
 - `bun run test` exits 1 with «No test files found» until the app has `*.test.ts` files under `server`,
   `src` or `scripts`.

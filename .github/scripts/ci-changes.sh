@@ -63,9 +63,9 @@ has() { grep -qE "$1" <<<"$files"; }
 # what production does.
 #
 # 📌 `buildCommand` included, and the first version of this got it wrong: it
-# read only `installCommand` and hardcoded `bun run build`, while claiming in
+# read only `installCommand` and hardcoded `pnpm run build`, while claiming in
 # this very comment that both came from the file. `apps/trophy-sys/vercel.json`
-# already sets `"buildCommand": "bun run build"` — equivalent today, silently
+# already set `"buildCommand": "pnpm build"` — equivalent then, silently
 # divergent the day it stops being. A comment that overstates what the code does
 # is the failure this repo's AGENTS.md exists to prevent, and it was caught in
 # review rather than by the code.

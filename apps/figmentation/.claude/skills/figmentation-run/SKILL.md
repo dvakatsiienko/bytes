@@ -26,7 +26,7 @@ Ready when the page answers:
 timeout 60 bash -c 'until curl -sfo /dev/null localhost:3020; do sleep 1; done'   # ~2 s
 ```
 
-The one process to know is `bun run dev`. It leads a process group of five: `bun run dev` → pnpm → `with-port.ts` → `next dev` → `next-server`, the one that listens.
+The one process to know is `pnpm dev`. It leads a process group of five: `pnpm dev` → pnpm → `with-port.ts` → `next dev` → `next-server`, the one that listens.
 
 A `run` pass stops the server when its check is done. Codie serving the tree for dima keeps it up until the worktree goes — that lifetime is codie's contract (`x:crew-codie`), not this skill's.
 

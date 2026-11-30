@@ -131,7 +131,7 @@ for (const app of readdirSync(join(main, 'apps'), { withFileTypes: true })) {
 
 const offset = offsetPick();
 writeFileSync(join(target, '.worktree-offset'), `${offset}\n`);
-execFileSync('bun', ['install'], {
+execFileSync('bun', ['install', '--frozen-lockfile'], {
   cwd: target,
   env: { ...process.env, CI: '1' },
   stdio: 'inherit',

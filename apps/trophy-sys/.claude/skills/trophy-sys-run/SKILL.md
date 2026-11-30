@@ -85,7 +85,7 @@ cd apps/trophy-sys && bun run typecheck   # both tsconfigs, exit 0
 
 ## Gotchas
 
-- ⚠️ **`kill <bun run pid>` orphans both servers.** `bun run dev` is `api & web` in one shell line; killing the pnpm PID alone left vite and the api listening on `:5187`/`:5188`. Kill the process **group**, never the single PID, and never a PID found by port lookup.
+- ⚠️ **`kill <pnpm pid>` orphans both servers.** `pnpm dev` is `api & web` in one shell line; killing the pnpm PID alone left vite and the api listening on `:5187`/`:5188`. Kill the process **group**, never the single PID, and never a PID found by port lookup.
 - **`NPSSO_INVALID` needs a human.** When PSN refuses the stored token, `/api/games`, `/api/profile` and `/api/news` answer 500 `{"error":"NPSSO_INVALID"}`, the header says «PSN sign-in expired», and every chart panel reads «could not read the library · NPSSO_INVALID». Only the totals strip renders (it comes from the cached `/api/stats`). Dima pastes a fresh 64-character NPSSO in `/console` → PSN TOKEN. A paste in a worktree fixes only that tree's `.trophy-npsso.json` copy.
 - the worktree's state is a copy made at seed time: admin saves, a new grant or a death record land in the tree's `.trophy-*.json`, never in the main checkout's.
 - `agent-browser wait` takes a selector or milliseconds; an unknown flag (`--text … --state hidden`) crashed the session and the next verb ran on a fresh blank browser, returning a false `0`.

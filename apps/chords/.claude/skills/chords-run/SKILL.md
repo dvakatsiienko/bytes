@@ -93,7 +93,7 @@ bun run --filter chords typecheck
 ```
 
 they cover the page's helpers and the run script's port check; the board has no tests, so a ui change is
-proven in agent-browser. the node side's tests are frame's: `bun run --cwd ~/frame exec vitest run hotkeys`.
+proven in agent-browser. the node side's tests are frame's: `cd ~/frame && bun x vitest run hotkeys`.
 
 ## stop
 

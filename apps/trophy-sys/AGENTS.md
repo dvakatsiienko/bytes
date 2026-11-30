@@ -47,7 +47,7 @@ Deployed: <https://trophy-sys.vercel.app>
 - `dev:api` reads `API_PORT` / `PORT_OFFSET`, never `PORT`
 
 <!--
-a local bun run dev once moved the live archive from 2122 to 2126 rows with nobody pressing anything (2026-09-05).
+a local pnpm dev once moved the live archive from 2122 to 2126 rows with nobody pressing anything (2026-09-05).
 a verifier's api landed on the main checkout's :5178 (2026-09-28).
 -->
 
