@@ -61,10 +61,10 @@ enum PillTest {
             ("its own first sentence takes the line", overRead(then: 0.01), "Next. lit: - row: open"),
             ("ten reads in a row never close the row", (0..<10).map { _ in overRead(then: nil) }.allSatisfy { $0.hasSuffix("row: open") } ? "open" : "closed", "open"),
             ("a read's end with nothing shown leaves no row for the next read", { var state = PillState(); state.follow(.reading(1, isPaused: false)); state.follow(.reading(2, isPaused: false)); return state.hasSentenceRow ? "open" : "closed" }(), "closed"),
-        ]) + check("the wave's hairlines in the 174-point slot", [
+        ]) + check("the wave's hairlines in the pill's 176.5-point slot", [
             ("the meter's 25 bars draw as 64 hairlines", "\(WaveBars.levels([Float](repeating: 0.5, count: 25)).count)", "64"),
             ("each one point wide", "\(WaveBars.width)", "1.0"),
-            ("their gap fills the slot", String(format: "%.2f", WaveBars.gap(in: 174)), "1.72"),
+            ("their gap fills the slot", String(format: "%.2f", WaveBars.gap(in: 176.5)), "1.76"),
             ("the first and last hairline are the meter's edge bars", { let drawn = WaveBars.levels((0..<25).map { Float($0) }); return "\(drawn.first!) \(drawn.last!)" }(), "0.0 24.0"),
             ("a hairline between two bars blends them", WaveBars.levels([0, 1]).dropFirst(32).first.map { "\($0)" } ?? "no hairline 32", String(Float(32) / 63)),
         ]) + check("the pill's place on a display 1000 high, its reading height 64", [
