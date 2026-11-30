@@ -48,7 +48,7 @@ every write refuses the main checkout. the order for a state check:
 
 `kit.sh essentials <port> <route…>` runs the `x:browser-headless` essentials and the tab walk at 1280 and 390, one line per route. main already fails these; report only growth or a new rule.
 
-- **the baseline is measured, not remembered**: a control tree on main's code — `git worktree add --detach .claude/worktrees/<slug>-control origin/main`, `pnpm worktree:seed` it, `pnpm dev` there — then the same `kit.sh essentials` on both ports, and diff the lines. remove the control tree after.
+- **the baseline is measured, not remembered**: a control tree on main's code — `git worktree add --detach .claude/worktrees/<slug>-control origin/main`, `bun run worktree:seed` it, `bun run dev` there — then the same `kit.sh essentials` on both ports, and diff the lines. remove the control tree after.
 - known on main (2026-09-28):
   - every route — axe `region` ×3 (`h1`)
   - `/console` — axe `region` ×17 (×18 at 390) and `landmark-one-main` ×1: it renders no `<main>`
@@ -62,4 +62,4 @@ every write refuses the main checkout. the order for a state check:
 
 ## tests
 
-`cd apps/trophy-sys && pnpm test && pnpm typecheck` — the charts' derivations (`*.test.ts` under `src/web/charts`) are covered there; the browser pass covers the drawing.
+`cd apps/trophy-sys && bun run test && bun run typecheck` — the charts' derivations (`*.test.ts` under `src/web/charts`) are covered there; the browser pass covers the drawing.

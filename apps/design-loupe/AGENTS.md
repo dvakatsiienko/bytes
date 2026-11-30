@@ -3,7 +3,7 @@
 The designer ends a round with its asks pinned to elements on its boards. dima opens a link, lands
 on the exact spot with the question beside it, and answers in place. The designer reads the answers.
 
-Local only: `pnpm dev`, no vercel project, no deploy. Scripts: `package.json`.
+Local only: `bun run dev`, no vercel project, no deploy. Scripts: `package.json`.
 
 ## The authorities — read before changing
 
@@ -26,17 +26,17 @@ Local only: `pnpm dev`, no vercel project, no deploy. Scripts: `package.json`.
   `loupe:job` hmr event.
 - `src/components/surface.tsx` + `board.tsx` — the pan / zoom surface, the boards, the ring.
 - `src/components/ask-panel.tsx` — the asks and the keys.
-- `scripts/loupe.ts` — the designer's side: `round`, `wait`, `mark` (`pnpm loupe --help`).
+- `scripts/loupe.ts` — the designer's side: `round`, `wait`, `mark` (`bun run loupe --help`).
 
 ## The job and the runtime
 
 - **the job dir** is `LOUPE_JOB` (relative to the app), default `~/projects/studio/jobs/speak`.
-  The test job is `fixtures/speak`: `pnpm loupe:fixture` copies the studio speak boards into
+  The test job is `fixtures/speak`: `bun run loupe:fixture` copies the studio speak boards into
   `fixtures/speak/boards` (gitignored), plants the pins for `ask-1` and `ask-2`, and clears
   `answers.json`. Tests and sixth sense rounds use a copy of it, never the studio job.
 - **the runtime**: every board loads `./support.js`, the Claude Design runtime. It lives at
   `.runtime/dc-runtime.js` (gitignored, ~190 kB), read from the canvas with `Artifact read <canvas
-  url>` and `path: artifact-type/dc-runtime.js`; `pnpm worktree:seed` copies the main checkout's into a
+  url>` and `path: artifact-type/dc-runtime.js`; `bun run worktree:seed` copies the main checkout's into a
   new worktree. It is pinned per Design release; refresh it when
   boards render wrong. Without it the boards are blank and `/boards/support.js` answers 404.
 
@@ -46,11 +46,11 @@ Local only: `pnpm dev`, no vercel project, no deploy. Scripts: `package.json`.
    job), and the asks — `id` (`ask-N`), `board`, `kind`, `question`, `options`, `recommend`, `why`.
    Mark each pin in its board's markup as `id="ask-N"` — «target moved» is read from the file's
    text, so a pin the runtime adds later reads as moved.
-2. `pnpm loupe round <job>` — checks the file, stamps the round, prints the one push line. Send it
+2. `bun run loupe round <job>` — checks the file, stamps the round, prints the one push line. Send it
    with `PushNotification`, once. A second call for the same round exits 1.
-3. `pnpm loupe wait <job>` under `Monitor` — one block per handover (the last open ask answered, or
+3. `bun run loupe wait <job>` under `Monitor` — one block per handover (the last open ask answered, or
    dima's «send to designer»), never one per answer.
-4. `pnpm loupe mark <job> ask-N seen`, then `pnpm loupe mark <job> ask-N applied v1.20` once the
+4. `bun run loupe mark <job> ask-N seen`, then `bun run loupe mark <job> ask-N applied v1.20` once the
    board changed. Take the pin id off the board when it is applied.
 
 ## Gotchas

@@ -9,7 +9,7 @@ description: Verify a sketchbook change against the running prototype platform �
 
 - **nothing serves sketchbook by default.** start it with the **start** steps of `sketchbook-run`, stop it with its **stop** steps when the pass ends.
 - **main** is `http://localhost:5179`, **a worktree** is `5179 + offset` — `.worktree-offset` holds the offset (`:5189` for the first tree). vite listens on `[::1]` only: use `localhost`, never `127.0.0.1`.
-- read the tree before you drive: `pnpm proto:list` in `apps/sketchbook` names the archives and the live proto, or prints `→ nothing live`.
+- read the tree before you drive: `bun run proto:list` in `apps/sketchbook` names the archives and the live proto, or prints `→ nothing live`.
 - routes: `/` (the live proto), `/bench/<lane>` for each `src/protos/bench-<lane>`, `/pages/<NNN-topic>` for each archive folder.
 
 ## drive

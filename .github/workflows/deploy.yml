@@ -151,7 +151,7 @@ jobs:
           COMMIT: ${{ github.event.workflow_run.head_sha }}
         run: .github/scripts/deploy-base.sh >> "$GITHUB_OUTPUT"
 
-      # 📌 No `pnpm/action-setup`, no pnpm cache and no `pnpm install`, and that
+      # 📌 No package-manager setup, no cache and no install, and that
       # is measured rather than hopeful. turbo answers `--affected --dry=json`
       # from the manifests and the lockfile alone and returns the IDENTICAL
       # package list it returns after a full workspace install — checked both
@@ -159,11 +159,11 @@ jobs:
       #
       # It matters because this job is the whole distance between a merge and
       # production: the install it replaces costs 12-14 s in this repo's CI,
-      # with another 4-6 s for the pnpm setup and a cache restore on top.
+      # with another 4-6 s for the setup and a cache restore on top (pnpm-era numbers).
       #
       # 📌 The NET saving is smaller than those numbers, and saying otherwise
       # would be the overclaim a reviewer caught: `npx` now fetches turbo and
-      # its platform binary on every run, and the `cache: pnpm` restore that
+      # its platform binary on every run, and the package-manager cache restore that
       # went away was not replaced. Still a clear win, just not the gross figure.
       # `--prefer-offline` buys nothing without a cache; an npm cache on this
       # step is the thing that would, and it is not done here.

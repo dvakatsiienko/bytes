@@ -13,8 +13,8 @@ Paths are relative to the bytes repo root unless they start with `apps/atelier`.
 
 ```bash
 git worktree add .claude/worktrees/<slug> -b codie/<slug> main
-pnpm worktree:seed .claude/worktrees/<slug>        # ~7 s: copies .env*, installs with CI=1, writes .worktree-offset; prints «atelier 5190»
-cd .claude/worktrees/<slug>/apps/atelier && pnpm dev   # run_in_background — note its task id; it stays up
+bun run worktree:seed .claude/worktrees/<slug>        # ~7 s: copies .env*, installs with CI=1, writes .worktree-offset; prints «atelier 5190»
+cd .claude/worktrees/<slug>/apps/atelier && bun run dev   # run_in_background — note its task id; it stays up
 ```
 
 Ready when the build probe answers, and it names the tree it serves:
@@ -43,7 +43,7 @@ Look at the screenshot: the piece fills the window as large as it fits whole, fo
 
 ## Stop
 
-Stop the background task that ran `pnpm dev` (TaskStop with its task id, or the PID captured when it started) — never a PID found by port lookup. Then:
+Stop the background task that ran `bun run dev` (TaskStop with its task id, or the PID captured when it started) — never a PID found by port lookup. Then:
 
 ```bash
 lsof -nP -iTCP:5190 -sTCP:LISTEN   # prints nothing: stopping the task took vite with it
@@ -53,7 +53,7 @@ git worktree remove .claude/worktrees/<slug>
 ## Test
 
 ```bash
-cd apps/atelier && pnpm test       # vitest, 13 files, ~2 s
+cd apps/atelier && bun run test       # vitest, 13 files, ~2 s
 ```
 
 ## Gotchas

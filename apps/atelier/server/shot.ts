@@ -112,7 +112,7 @@ export const getBrowser = () => {
       const message = errorText(error);
       throw new Error(
         message.includes("Executable doesn't exist")
-          ? 'playwright has no chromium yet — run `pnpm exec playwright install chromium` once'
+          ? 'playwright has no chromium yet — run `bun x playwright install chromium` once'
           : message,
       );
     });

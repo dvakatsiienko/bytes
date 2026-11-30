@@ -111,8 +111,8 @@ else
     # 📌 No workspace install. Measured on BYT-84: turbo answers
     # `--affected --dry=json` from the manifests and the lockfile alone, and
     # returns the IDENTICAL package list it returns after a full install — the
-    # graph is all it needs. That removes `pnpm/action-setup` (4-6 s), the pnpm
-    # cache restore, and `pnpm install` (12-14 s) from the only job standing
+    # graph is all it needs. That removes the package manager's setup (4-6 s), its
+    # cache restore, and the install (12-14 s) from the only job standing
     # between a merge and production.
     #
     # The version is read from the manifest rather than written here, so it
@@ -122,7 +122,7 @@ else
       echo "::error::the root package.json no longer pins turbo in devDependencies"
       exit 1
     fi
-    # 🚨 An EXACT version, or nothing. `.npmrc` sets `save-exact = true`, so this
+    # 🚨 An EXACT version, or nothing. `bunfig.toml` sets `exact = true`, so this
     # field reads `2.10.12` today — but if a range ever lands in it, `npx` picks
     # the newest match and an untested turbo decides what production deploys.
     # A reviewer spotted that the empty-check alone was one arm short.
@@ -152,7 +152,7 @@ else
   # 📌 Measured on BYT-84, because the answer is not the obvious one and the
   # whole job rests on it:
   #   · a change to a root MANIFEST or the lockfile marks every package affected
-  #     — a renovate automerge that moves only `package.json` + `pnpm-lock.yaml`
+  #     — a renovate automerge that moves only `package.json` + `bun.lock`
   #     listed all eight buildable packages, so a bump does reach production;
   #   · a change to a root file carrying no dependencies — `AGENTS.md`,
   #     `.node-version` — marks NOTHING affected, and deploys nothing.
@@ -160,11 +160,11 @@ else
   # commit used to spend.
   #
   # 🚨 The class of root file that changes a BUILD without moving a manifest is
-  # not hypothetical, and it had two named members in this repo: `.npmrc` and
-  # `pnpm-workspace.yaml`. A commit touching only one of them answered «nothing
+  # not hypothetical: under pnpm it had two named members in this repo (`.npmrc`
+  # and `pnpm-workspace.yaml`), under bun one, `bunfig.toml`. A commit touching only one of them answered «nothing
   # affected» and exited 0 green — so the very commit repairing a broken Vercel
   # install would have deployed nothing, in a line that reads like the saving
-  # this job is proud of. Both are now `globalDependencies` in `turbo.jsonc`,
+  # this job is proud of. It is now in `globalDependencies` in `turbo.jsonc`,
   # which fixes it through turbo's own mechanism rather than a path list here
   # that would go stale. A reviewer caught it; the measurement is on that key.
   #

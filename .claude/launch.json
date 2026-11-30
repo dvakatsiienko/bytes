@@ -3,32 +3,32 @@
   "configurations": [
     {
       "name": "financial",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "financial", "dev"],
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["run", "--filter", "financial", "dev"],
       "port": 3000
     },
     {
       "name": "cv",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "cv", "dev", "-p", "3001"],
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["run", "--filter", "cv", "dev", "-p", "3001"],
       "port": 3001
     },
     {
       "name": "x-com-chat",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "x-com-chat", "dev", "-p", "3002"],
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["run", "--filter", "x-com-chat", "dev", "-p", "3002"],
       "port": 3002
     },
     {
       "name": "figmentation",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "figmentation", "dev", "-p", "3003"],
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["run", "--filter", "figmentation", "dev", "-p", "3003"],
       "port": 3003
     },
     {
       "name": "sketchbook",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "sketchbook", "dev"],
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["run", "--filter", "sketchbook", "dev"],
       "port": 5179,
       "url": "http://localhost:5179",
       "autoPort": false
@@ -38,23 +38,23 @@
       "runtimeExecutable": "sh",
       "runtimeArgs": [
         "-c",
-        "PORT=4000 pnpm --filter @space-explorer/api dev & pnpm --filter @space-explorer/ui dev"
+        "PORT=4000 bun run --filter @space-explorer/api dev & bun run --filter @space-explorer/ui dev"
       ],
       "port": 5173,
       "url": "http://localhost:5173"
     },
     {
       "name": "design-loupe",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "design-loupe", "dev"],
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["run", "--filter", "design-loupe", "dev"],
       "port": 5181,
       "url": "http://localhost:5181",
       "autoPort": false
     },
     {
       "name": "trophy-sys",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "trophy-sys", "dev"],
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["run", "--filter", "trophy-sys", "dev"],
       "port": 5177,
       "url": "http://localhost:5177",
       "autoPort": false

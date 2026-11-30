@@ -3,8 +3,8 @@
  * `tint.json` holds the bytes colour and an optional colour per app dir; an app opened as its
  * own window and not listed there takes the bytes colour one step darker, so every window of
  * the repo reads violet and the root one reads strongest.
- * usage: pnpm tint:apply            → write or refresh every `.vscode/settings.json`
- *        pnpm tint:apply --check    → exit 1 on drift, write nothing
+ * usage: bun run tint:apply            → write or refresh every `.vscode/settings.json`
+ *        bun run tint:apply --check    → exit 1 on drift, write nothing
  *
  * 📌 the block is peacock 4.4.1's own output for these settings, running inside Cursor:
  * the same keys, the same tinycolor math, the same order. that is what lets the extension
@@ -103,7 +103,7 @@ for (const target of windowList) {
 
 if (isCheck && driftList.length > 0) {
   console.error(
-    `tint drift — run \`pnpm tint:apply\`:\n  ${driftList.join('\n  ')}`,
+    `tint drift — run \`bun run tint:apply\`:\n  ${driftList.join('\n  ')}`,
   );
   process.exit(1);
 }

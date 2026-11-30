@@ -48,8 +48,8 @@ A PlayStation trophy tracker that looks like a DOS terminal. Live at
 ## 🚀 Running it
 
 ```bash
-pnpm dev            # web on :5177, api on :5178
-pnpm trophies games # same data, straight to stdout, no server needed
+bun run dev            # web on :5177, api on :5178
+bun run trophies games # same data, straight to stdout, no server needed
 ```
 
 Three env vars, listed in `.env.example`: `NPSSO`, `KV_REST_API_URL`,

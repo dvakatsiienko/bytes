@@ -13,10 +13,10 @@ Paths are relative to the bytes repo root unless they start with `apps/x-com-cha
 
 ```bash
 git worktree add .claude/worktrees/<slug> -b codie/<slug> main
-pnpm worktree:seed .claude/worktrees/<slug>   # ~4 s: copies .env/.env.local, installs with CI=1, writes .worktree-offset; prints «next apps 30N0»
+bun run worktree:seed .claude/worktrees/<slug>   # ~4 s: copies .env/.env.local, installs with CI=1, writes .worktree-offset; prints «next apps 30N0»
 lsof -nP -iTCP:3020 -sTCP:LISTEN              # empty = free. taken → report it, never kill it
-cd .claude/worktrees/<slug>/apps/x-com-chat && pnpm dev          # run_in_background — note its task id
-cd .claude/worktrees/<slug>/apps/x-com-chat && pnpm dev:convex   # only if convex/ changed; run_in_background — note its task id
+cd .claude/worktrees/<slug>/apps/x-com-chat && bun run dev          # run_in_background — note its task id
+cd .claude/worktrees/<slug>/apps/x-com-chat && bun run dev:convex   # only if convex/ changed; run_in_background — note its task id
 ```
 
 Ready checks (the port is `3000 + offset`; `:3020` below):
@@ -53,7 +53,7 @@ To prove the tree serves its own code: edit a string (e.g. `placeholder='To chat
 
 ## Stop
 
-Stop only what you started: TaskStop each background task by its id (the `pnpm dev` one, and the `pnpm dev:convex` one if you started it), or kill the PID captured at start. Never a PID found by port or name. Then:
+Stop only what you started: TaskStop each background task by its id (the `bun run dev` one, and the `bun run dev:convex` one if you started it), or kill the PID captured at start. Never a PID found by port or name. Then:
 
 ```bash
 lsof -nP -iTCP:3020 -sTCP:LISTEN     # prints nothing
@@ -63,7 +63,7 @@ git worktree remove .claude/worktrees/<slug> && git branch -d codie/<slug>   # w
 
 ## Test
 
-No test suite. The gate is `cd apps/x-com-chat && pnpm typecheck` (next typegen + tsc, ~1.3 s).
+No test suite. The gate is `cd apps/x-com-chat && bun run typecheck` (next typegen + tsc, ~1.3 s).
 
 ## Gotchas
 

@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "pnpm i --store-dir .pnpm-store -F '@space-explorer/ui...'",
+  "installCommand": "bunx bun@1.4.5 install --frozen-lockfile --filter '@space-explorer/ui' --filter bytes",
   "git": {
     "deploymentEnabled": false
   },

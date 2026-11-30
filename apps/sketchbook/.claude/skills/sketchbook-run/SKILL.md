@@ -13,14 +13,14 @@ Paths are relative to the bytes repo root unless they start with `apps/sketchboo
 
 ```bash
 git worktree add .claude/worktrees/<slug> -b codie/<slug> main
-pnpm worktree:seed .claude/worktrees/<slug>   # ~5 s; last line names the port: «sketchbook 5189» (5199 when another tree holds +10)
+bun run worktree:seed .claude/worktrees/<slug>   # ~5 s; last line names the port: «sketchbook 5189» (5199 when another tree holds +10)
 lsof -nP -iTCP:<port> -sTCP:LISTEN           # prints nothing, or the port is taken: report it, never kill it
 ```
 
 Start the server as a background task and capture its process group on the first line (Bash `run_in_background`, note the task id):
 
 ```bash
-cd .claude/worktrees/<slug>/apps/sketchbook && echo "pgid $(ps -o pgid= -p $$ | tr -d ' ')" && exec pnpm dev
+cd .claude/worktrees/<slug>/apps/sketchbook && echo "pgid $(ps -o pgid= -p $$ | tr -d ' ')" && exec bun run dev
 ```
 
 Ready in ~1 s:
@@ -33,7 +33,7 @@ A `run` pass stops the server when its check is done. Codie serving the tree for
 
 ## Drive
 
-Read the tree first — `pnpm proto:list` in `apps/sketchbook` shows the archives and the live proto (or `→ nothing live`).
+Read the tree first — `bun run proto:list` in `apps/sketchbook` shows the archives and the live proto (or `→ nothing live`).
 
 ```bash
 export AGENT_BROWSER_SESSION=sketchbook-run
@@ -54,10 +54,10 @@ Look at the screenshot. A live proto shows the header (`sketch·book`, «answeri
 
 Stop only what you started. Either path takes pnpm, `with-port` and vite together:
 
-- TaskStop with the task id of the `pnpm dev` call
+- TaskStop with the task id of the `bun run dev` call
 - or `kill -TERM -- -<pgid>` with the pgid printed at start — never a PID found by port lookup, never the pnpm PID alone (its children survive)
 
-📌 A `run_in_background` task gets its own group: the printed pgid equals the `pnpm dev` PID. A server started with `&` inside another shell shares that shell's group — there the pgid kill takes your own shell too, so stop the captured PID and its `pgrep -P` children instead.
+📌 A `run_in_background` task gets its own group: the printed pgid equals the `bun run dev` PID. A server started with `&` inside another shell shares that shell's group — there the pgid kill takes your own shell too, so stop the captured PID and its `pgrep -P` children instead.
 
 Then prove it, and clean up:
 
@@ -71,7 +71,7 @@ git worktree remove --force .claude/worktrees/<slug> && git branch -D codie/<slu
 ## Test
 
 ```bash
-cd apps/sketchbook && pnpm test    # vitest, 1 file, ~1 s: a shift keeps the old page
+cd apps/sketchbook && bun run test    # vitest, 1 file, ~1 s: a shift keeps the old page
 ```
 
 ## Gotchas

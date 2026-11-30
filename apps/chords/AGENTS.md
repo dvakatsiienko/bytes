@@ -23,7 +23,7 @@ and the notes (`notes.json`); its `AGENTS.md` is the contract. launchd, the reco
 there. what the page reads:
 
 - `GET /api/hotkeys` — the scan snapshot: each row with its `chord` spelled, and `modifierOrder` beside
-  them. `503` until frame's `pnpm hotkeys:scan` has run once
+  them. `503` until frame's `bun run hotkeys:scan` has run once
 - `GET /api/presses` — server-sent events, two kinds: `presses` when a chord is pressed,
   `bindings` when a config source moved and the scan reran. the page holds no timer of its own
 - `GET /api/stats?window=all|month|week` — the press report; `400` on any other window, `503` before
@@ -41,11 +41,11 @@ stop a browser page on this mac. the full reasoning is in `serve.ts`'s own heade
 
 ## run
 
-- `pnpm dev:chords` — the one run script (`script/dev.ts`): the page on 7374, and the daemon with it when nothing holds 7373
-- `pnpm --filter chords chords:build` — writes `dist/`; the live page shows it on the next load, no restart
-- `pnpm -C ~/frame hotkeys:map` — opens the served page
+- `bun run dev:chords` — the one run script (`script/dev.ts`): the page on 7374, and the daemon with it when nothing holds 7373
+- `bun run --filter chords chords:build` — writes `dist/`; the live page shows it on the next load, no restart
+- `bun run --cwd ~/frame hotkeys:map` — opens the served page
 
-📌 a `serve.ts` change in frame needs `pnpm -C ~/frame schedule:restart x-monitor-hotkey-live`; the page is
+📌 a `serve.ts` change in frame needs `bun run --cwd ~/frame schedule:restart x-monitor-hotkey-live`; the page is
 dima's live tool, so the restart is announced first.
 
 📌 **the port pair has one home, frame's `hotkeys/ports.ts`**: the `dev` script takes `with-port`'s base from it

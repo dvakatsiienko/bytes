@@ -62,7 +62,7 @@ cat >"$work/bin/npx" <<'EOF'
 changed=$(git diff --name-only "$TURBO_SCM_BASE" HEAD)
 for f in apps/*/package.json; do
   dir=$(dirname "$f")
-  if grep -q '^pnpm-lock.yaml$' <<<"$changed" || grep -q "^$dir/" <<<"$changed"; then
+  if grep -q '^bun\.lock$' <<<"$changed" || grep -q "^$dir/" <<<"$changed"; then
     jq -n --arg p "$(jq -r .name "$f")" '{package: $p, command: "build"}'
   fi
 done | jq -s '{tasks: (. + [{package: "no-build", command: "<NONEXISTENT>"}])}'
@@ -292,8 +292,8 @@ for app in $ALL_APPS; do
   echo "{\"name\":\"pkg-$app\"}" >"apps/$app/package.json"
 done
 commit() { echo "$1" >>"$2" && git add . && git commit -qm "$1" && git rev-parse HEAD; }
-p0=$(commit p0 pnpm-lock.yaml)
-p1=$(commit p1 pnpm-lock.yaml)
+p0=$(commit p0 bun.lock)
+p1=$(commit p1 bun.lock)
 p2=$(commit p2 docs.txt)
 p3=$(commit p3 docs.txt)
 p4=$(commit p4 docs.txt)

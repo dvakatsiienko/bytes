@@ -94,5 +94,5 @@ main is ✅ with exactly those two (2026-09-29). a state the command does not op
   it changed
 - the check lines above, one each, and `errors: 0` from a fresh session
 - the line `essentials: <n> pass · <m> fail`, with the baseline fail named as baseline
-- `pnpm --filter chords test` and `pnpm --filter chords typecheck`, read by exit code; a `serve.ts` change adds
-  frame's `pnpm exec vitest run hotkeys`
+- `bun run --filter chords test` and `bun run --filter chords typecheck`, read by exit code; a `serve.ts` change adds
+  frame's `bun x vitest run hotkeys`

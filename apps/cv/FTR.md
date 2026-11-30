@@ -44,5 +44,5 @@
 
 ## scripts
 
-- ⬜ `pnpm dev:analyze` opens next's bundle analyzer
-- ⬜ `pnpm dev:vc` runs the site under `vercel dev`
+- ⬜ `bun run dev:analyze` opens next's bundle analyzer
+- ⬜ `bun run dev:vc` runs the site under `vercel dev`

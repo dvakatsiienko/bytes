@@ -87,7 +87,7 @@ the look is inherited from the `map.html` page this app replaced, and dima has a
 - **an empty state is a bare fact** — «nothing on this layer», «no notes yet». never an
   instruction, never an apology
 - **it names the mechanism and never says «you»** — «saved to `hotkeys/notes.json`, never written
-  into any app», not «your notes are safe». the footer names `pnpm hotkeys:scan` as the thing
+  into any app», not «your notes are safe». the footer names `bun run hotkeys:scan` as the thing
   that filled the page
 - a status is one lowercase word with no punctuation — «saved», «copied»
 - no personality, no second person. the page does not talk about itself

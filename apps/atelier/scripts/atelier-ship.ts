@@ -1,5 +1,5 @@
 /**
- * `pnpm atelier:ship [piece…] [--write] [--to <dir>]`
+ * `bun run atelier:ship [piece…] [--write] [--to <dir>]`
  *
  * Copies each piece's current day and night take into the repo its readme
  * lives in: `<repo>/<ship path>-light|dark.<svg|webp>`. A flat piece ships its

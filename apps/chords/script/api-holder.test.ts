@@ -51,7 +51,7 @@ it('is an outdated daemon when the answer lacks the modifier order', async () =>
 });
 
 it('is the daemon before its first scan', async () => {
-  const body = '{"error":"no scan yet — run pnpm hotkeys:scan"}';
+  const body = '{"error":"no scan yet — run bun run hotkeys:scan"}';
 
   expect(await apiHolder(await answering(503, body))).toBe('daemon');
 });

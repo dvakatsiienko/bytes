@@ -1,7 +1,7 @@
 import { defineConfig } from 'vitest/config';
 
 /**
- * The aggregate run: `pnpm test` at the root executes every package that has a
+ * The aggregate run: `bun run test` at the root executes every package that has a
  * vitest config, in one pass, under one reporter. CI does not use this file —
  * it runs `turbo run test`, which invokes each package's own config so results
  * stay cacheable and `--affected` keeps working.

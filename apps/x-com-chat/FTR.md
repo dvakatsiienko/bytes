@@ -91,5 +91,5 @@
 
 ## scripts
 
-- ⬜ `pnpm convex:seed` puts the three built-in friends (Jacob, Sativa, Akira) in the store
-- ⬜ `pnpm dev:x-com-chat` from the repo root runs the app and `convex dev` together
+- ⬜ `bun run convex:seed` puts the three built-in friends (Jacob, Sativa, Akira) in the store
+- ⬜ `bun run dev:x-com-chat` from the repo root runs the app and `convex dev` together

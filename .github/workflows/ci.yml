@@ -94,7 +94,9 @@ jobs:
       - name: Deploy cases
         run: .github/scripts/deploy-cases.sh
 
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
@@ -102,7 +104,7 @@ jobs:
           node-version-file: .node-version
 
       - name: Install
-        run: pnpm install --frozen-lockfile
+        run: bun ci
 
       # Renovate's config is only read by renovate, on its own schedule, so a
       # typo would sit undetected until someone noticed the bot going quiet.
@@ -134,20 +136,20 @@ jobs:
       # Pushes to main run the whole graph, so nothing merges without a
       # complete check.
       - name: Typecheck
-        run: pnpm turbo run typecheck ${{ github.event_name == 'pull_request' && '--affected' || '' }}
+        run: bunx turbo run typecheck ${{ github.event_name == 'pull_request' && '--affected' || '' }}
 
       # Through turbo rather than a root biome pass, so the per-package `lint`
       # task is the one CI actually exercises, and its cache is shared with
       # everyone else's.
       - name: Lint
-        run: pnpm turbo run lint ${{ github.event_name == 'pull_request' && '--affected' || '' }}
+        run: bunx turbo run lint ${{ github.event_name == 'pull_request' && '--affected' || '' }}
 
       # Unused files, exports and dependencies, over the whole workspace: an
       # unused export is a cross-package question, so `--affected` would miss
       # the package that stopped importing it. Every kept finding is taught in
       # knip.json, so any report here is new.
       - name: Knip
-        run: pnpm knip
+        run: bun run knip
 
       # 📌 Whether chromium is needed is turbo's question, not a path pattern's.
       # `@ui/kit` and `trophy-sys` are the packages that test in a real browser
@@ -164,7 +166,7 @@ jobs:
         name: Does anything test in a browser this run?
         run: |
           set -euo pipefail
-          plan=$(pnpm turbo run test ${{ github.event_name == 'pull_request' && '--affected' || '' }} --dry=json)
+          plan=$(bunx turbo run test ${{ github.event_name == 'pull_request' && '--affected' || '' }} --dry=json)
           # 📌 A COUNT, not `jq -e`. `jq -e` answers 1 for «false» and 5 for «I
           # could not parse that», and the `if` reads both as «no browser tests»
           # — a gate whose broken state is indistinguishable from its negative
@@ -185,14 +187,14 @@ jobs:
       # with replayed tests skips this step, so main would not write one for prs.
       - name: Install chromium
         if: steps.browser.outputs.needed == 'true'
-        run: pnpm exec playwright install --with-deps chromium
+        run: bun x playwright install --with-deps chromium
 
       # Turbo skips every package without a `test` script, so this stays green
       # as more arrive. The list of which packages have one lives in neither
       # place on purpose — it was named here, went stale, and the copy in
       # turbo.jsonc drifted with it.
       - name: Test
-        run: pnpm turbo run test ${{ github.event_name == 'pull_request' && '--affected' || '' }}
+        run: bunx turbo run test ${{ github.event_name == 'pull_request' && '--affected' || '' }}
 
       # The gate that makes dependency automerge safe: a bump that breaks a
       # build now fails here instead of in a Vercel production deploy.
@@ -210,7 +212,7 @@ jobs:
       # drops both packages, not neither. Turbo's docs say filters union, which
       # reads the other way for negations.
       - name: Build
-        run: pnpm turbo run build --filter='!x-com-chat' --filter='!financial' ${{ github.event_name == 'pull_request' && '--affected' || '' }}
+        run: bunx turbo run build --filter='!x-com-chat' --filter='!financial' ${{ github.event_name == 'pull_request' && '--affected' || '' }}
 
   # `financial` alone needs a database to build, because it prerenders
   # /dashboard. A service container is fixed at job-definition time, so the only
@@ -267,12 +269,14 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .node-version
       - name: Install
-        run: pnpm install --frozen-lockfile
+        run: bun ci
       - name: Remote cache
         continue-on-error: true
         uses: vercel/setup-turborepo-remote-cache-action@49d7b1b46ba4c9251e1977986bfe18336feabc8f # v1.1.0
@@ -284,13 +288,13 @@ jobs:
       # the only thing that would work. No seed — /dashboard only counts and
       # groups, and both are happy against empty tables.
       - name: Database schema
-        run: pnpm --filter financial db:push
+        run: bun run --filter financial db:push
       - name: Build
-        run: pnpm turbo run build --filter=financial
+        run: bunx turbo run build --filter=financial
 
-  # The clean-clone check, and the only one that catches a tool the pnpm store
+  # The clean-clone check, and the only one that catches a tool the isolated install
   # cannot reach from an app directory. Everything else in this file runs after
-  # one `pnpm install --frozen-lockfile` at the root, which puts the whole
+  # one `bun ci` at the root, which puts the whole
   # workspace on disk — so a package an app's build needs but its manifest never
   # declares resolves anyway, and the failure waits for a Vercel deploy.
   #
@@ -337,23 +341,25 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .node-version
-          # 📌 No pnpm cache, deliberately. A warm store is the thing that hides
+          # 📌 No bun cache, deliberately. A warm store is the thing that hides
           # the failure this job exists to find: it can satisfy an import from a
           # package the filtered install never asked for. A clean clone means a
           # clean store.
 
-      # From the repo ROOT, which is where Vercel runs it — `-F` resolves against
-      # the workspace root either way, and the root is the shape BYT-91 measured.
+      # From the repo ROOT: bun's `--filter` resolves against the workspace root
+      # from there and from an app's dir alike (both run on FRM-148's probe).
       #
       # 📌 Through an env var rather than interpolated into the script. The value
       # comes out of a `vercel.json` the PR can edit, and a command assembled by
       # string substitution is the classic way a workflow runs something its
       # author did not write. The var also spares the single quotes in
-      # `pnpm i -F 'cv...'` a round of shell parsing they do not need.
+      # `--filter 'cv'` a round of shell parsing they do not need.
       - name: Filtered install, exactly as Vercel runs it
         env:
           INSTALL: ${{ matrix.app.install }}
@@ -390,7 +396,7 @@ jobs:
 
       - name: Database schema
         if: matrix.app.name == 'financial'
-        run: pnpm --filter financial db:push
+        run: bun run --filter financial db:push
 
       # No turbo, no remote cache. The point is the app's own build command
       # resolving its own tools from its own directory, which is what Vercel

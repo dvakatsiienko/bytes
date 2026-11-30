@@ -40,20 +40,20 @@ has() { grep -qE "$1" <<<"$files"; }
   # would let a broken financial build merge untested. Greptile found that.
   # This job's own definition is in the list for the same reason the install
   # matrix's is: a change to the job should be exercised by the PR that makes it.
-  has '^(apps/financial/|packages/|pnpm-lock\.yaml$|pnpm-workspace\.yaml$|package\.json$|turbo\.jsonc$|\.github/(workflows/ci\.yml|scripts/ci-changes\.sh)$)' \
+  has '^(apps/financial/|packages/|bun\.lock$|bunfig\.toml$|package\.json$|turbo\.jsonc$|\.github/(workflows/ci\.yml|scripts/ci-changes\.sh)$)' \
                                                       && echo "financial=true" || echo "financial=false"
   # A manifest or the lockfile is the only thing that can change what a filtered
   # install resolves — plus the definition of the job that checks it, so a change
   # to the matrix is exercised by the PR that makes it rather than one merge
   # later. That rule paid for itself immediately: this script's own first PR
   # touched no manifest at all.
-  # 📌 `.npmrc` is in the list and it is not padding. docs/agents/toolchain.md names its
-  # `public-hoist-pattern[]` as THE fix for «a tool that resolves its plugins
-  # from its own package location fails in pnpm's strict store» — which is
-  # exactly the failure `vercel-install` exists to catch. An `.npmrc` edit moves
+  # 📌 `bunfig.toml` is in the list and it is not padding. docs/agents/toolchain.md names its
+  # `publicHoistPattern` as THE fix for «a tool that resolves its plugins
+  # from its own package location fails in an isolated install» — which is
+  # exactly the failure `vercel-install` exists to catch. A `bunfig.toml` edit moves
   # no manifest and no lockfile, so without this the one job that would prove it
   # is the one job that skips.
-  has '(^|/)package\.json$|^pnpm-lock\.yaml$|^pnpm-workspace\.yaml$|^\.npmrc$|(^|/)vercel\.json$|^\.github/(workflows/ci\.yml|scripts/ci-changes\.sh)$' \
+  has '(^|/)package\.json$|^bun\.lock$|^bunfig\.toml$|(^|/)vercel\.json$|^\.github/(workflows/ci\.yml|scripts/ci-changes\.sh)$' \
                                                       && echo "installs=true" || echo "installs=false"
 } >> "$GITHUB_OUTPUT"
 
@@ -65,7 +65,7 @@ has() { grep -qE "$1" <<<"$files"; }
 # 📌 `buildCommand` included, and the first version of this got it wrong: it
 # read only `installCommand` and hardcoded `pnpm run build`, while claiming in
 # this very comment that both came from the file. `apps/trophy-sys/vercel.json`
-# already sets `"buildCommand": "pnpm build"` — equivalent today, silently
+# already set `"buildCommand": "pnpm build"` — equivalent then, silently
 # divergent the day it stops being. A comment that overstates what the code does
 # is the failure this repo's AGENTS.md exists to prevent, and it was caught in
 # review rather than by the code.
@@ -86,10 +86,10 @@ apps=$(for f in apps/*/vercel.json; do
   [ -n "$install" ] || continue
   # 📌 The fallback is what these apps resolve to, not «Vercel's default» —
   # Vercel's real default is derived from the framework preset, and it lands on
-  # `pnpm run build` here only because every app happens to define that script.
+  # `bun run build` here only because every app happens to define that script.
   # Saying the first thing was the same overstatement this file was just fixed
   # for, one comment further down.
-  build=$(jq -r '.buildCommand // "pnpm run build"' "$f")
+  build=$(jq -r '.buildCommand // "bun run build"' "$f")
   jq -n --arg dir "$dir" --arg name "$name" --arg install "$install" --arg build "$build" \
     '{dir: $dir, name: $name, install: $install, build: $build,
       buildable: ($name != "x-com-chat")}'

@@ -360,7 +360,7 @@ const duration = (minutes: number) =>
 // What the window actually covers, beside the control that set it. The log began six days
 // before this was written, so `all`, `month` and `week` answer with the same numbers and the
 // switch reads as dead — this line is the difference between a dead control and a short log.
-// Absent, not just null: `pnpm dev:chords` proxies /api to the always-on daemon, which runs
+// Absent, not just null: `bun run dev:chords` proxies /api to the always-on daemon, which runs
 // whatever is on main — so every field this app learns before a merge arrives undefined for a
 // while, and a page that blanks on one is worse than a page missing one line.
 const SpanLabel = (props: { span?: Span | null }) => {

@@ -33,11 +33,11 @@
 Run from the app that needs it, never from kit:
 
 ```bash
-pnpm dlx shadcn@latest add <component>
+bunx shadcn@latest add <component>
 ```
 
 The app's `components.json` has `"ui": "@ui/kit/components"`, so the file lands in
-`packages/kit/src/components/`. The cli is always `pnpm dlx shadcn@latest`, never a global install.
+`packages/kit/src/components/`. The cli is always `bunx shadcn@latest`, never a global install.
 
 ## the cva swap
 
@@ -64,7 +64,7 @@ app's imports at the local copy.
 ## check drift
 
 ```bash
-pnpm dlx shadcn@latest add <component> --diff
+bunx shadcn@latest add <component> --diff
 ```
 
 The cva import + wrap always shows; read past it. Anything else is drift.

@@ -1,7 +1,7 @@
 /**
  * TEMPLATE · icon — a 256 × 256 app or feature icon. Draw in a 100 × 100 box
  * centred on the origin (as `signs.ts` icons do); the frame places it. Copy,
- * rename, register; `pnpm atelier:icons <piece>` exports png sizes.
+ * rename, register; `bun run atelier:icons <piece>` exports png sizes.
  */
 import type { Palette } from '../palette.ts';
 import { defs } from '../paper.ts';

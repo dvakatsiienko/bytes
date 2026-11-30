@@ -7,7 +7,7 @@ expression. brand lives in precise details.
 
 dima, alone, at the moment he suspects a chord is in the wrong place. he arrives from the board,
 or out of the muscle memory that types `hk` in a terminal, which is the same data printed by
-`pnpm hotkeys:top`.
+`bun run hotkeys:top`.
 
 the terminal version already prints this data and is the reason the route exists: it streams, it
 truncates every table at 15 rows, and a `… 189 more` is not something you can read. the web's

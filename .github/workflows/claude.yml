@@ -60,4 +60,4 @@ jobs:
             --model claude-opus-5
             --effort high
             --max-turns 60
-            --allowedTools "Bash(pnpm install),Bash(pnpm test:*),Bash(pnpm typecheck:*),Bash(pnpm check:*)"
+            --allowedTools "Bash(bun install),Bash(bun run test:*),Bash(bun run typecheck:*),Bash(bun run check:*)"

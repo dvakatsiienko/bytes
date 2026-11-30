@@ -27,7 +27,7 @@ design and engineering from one hand: every study ships with the figma file it c
 
 ## Operating Context
 
-- deployed on vercel; a study still in progress shows its card only in `pnpm dev`, its route stays reachable
+- deployed on vercel; a study still in progress shows its card only in `bun run dev`, its route stays reachable
 - no backend, no auth, no data: every page is static content
 - studies are isolated — each one owns its palette, its images under `public/<study>/` and its figma file
 

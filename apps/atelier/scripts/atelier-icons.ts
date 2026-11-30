@@ -1,5 +1,5 @@
 /**
- * `pnpm atelier:icons <piece> [day|night]`
+ * `bun run atelier:icons <piece> [day|night]`
  *
  * Every size a site or an app store asks for, from one piece: the optimised
  * svg plus png at 16, 32, 48, 180 (apple touch), 192 and 512, rendered by resvg
@@ -22,7 +22,7 @@ const { positionals } = parseArgs({ allowPositionals: true });
 const [pieceId, time = 'day'] = positionals;
 const piece = pieceId ? findPiece(pieceId) : undefined;
 if (!(piece && isTime(time))) {
-  console.error('usage: pnpm atelier:icons <piece> [day|night]');
+  console.error('usage: bun run atelier:icons <piece> [day|night]');
   process.exit(2);
 }
 

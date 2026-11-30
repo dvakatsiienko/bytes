@@ -3,7 +3,7 @@
 
   // NOT redundant — do not delete. The root config extends
   // `ultracite/biome/next`, whose Next.js-only rules fire on this Vite app.
-  // Without this file `pnpm lint` reports 4 errors here. Both entries below
+  // Without this file `bun run lint` reports 4 errors here. Both entries below
   // are workarounds, not preferences; drop them if the root ever stops
   // extending the Next preset.
   "root": false,

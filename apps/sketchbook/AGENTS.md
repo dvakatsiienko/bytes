@@ -37,13 +37,13 @@ Two rules keep that true:
 
 ## Commands
 
-`package.json` holds the rest (dev on :5179; `pnpm test` proves a shift keeps the old page). the proto verbs:
+`package.json` holds the rest (dev on :5179; `bun run test` proves a shift keeps the old page). the proto verbs:
 
 ```bash
-pnpm proto:new <topic>     # start a proto when nothing is live
-pnpm proto:shift <topic>   # archive the live proto as NNN-<old topic>, start a blank one
-pnpm proto:clear           # delete every proto, leave a blank current-scratch
-pnpm proto:list            # show archives and the live proto, in order
+bun run proto:new <topic>     # start a proto when nothing is live
+bun run proto:shift <topic>   # archive the live proto as NNN-<old topic>, start a blank one
+bun run proto:clear           # delete every proto, leave a blank current-scratch
+bun run proto:list            # show archives and the live proto, in order
 ```
 
 ## Design tokens
@@ -81,7 +81,7 @@ Default choices applied unless told otherwise in the moment.
   the file into kit). Restyle through the tokens above, not per-component overrides.
 - **Frame vs content** — a new shared primitive goes to the frame, anything answering this
   proto's question stays in the proto. The frame never reaches into a proto.
-- **Recognition before change** — on any resume or respawn, run `pnpm proto:list` and read the
+- **Recognition before change** — on any resume or respawn, run `bun run proto:list` and read the
   live proto first. Never wipe or shift what is there by default; `proto:shift` is only for a
   genuinely new question, and editing the live proto's content is an edit, not a shift.
 - **Data** — mock data in the proto's own `data.ts`, typed with `satisfies`, no fetching.

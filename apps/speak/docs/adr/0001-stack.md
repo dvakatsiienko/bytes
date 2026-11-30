@@ -2,7 +2,7 @@
 
 the admin edits x-speak's settings and previews through the running daemon, so it runs where both live and
 nowhere else. it is a vite + react + tailwind single page, built to `dist/` and served with its api by
-`server.ts` on 127.0.0.1:7386 (`pnpm --filter speak admin`). no deploy target.
+`server.ts` on 127.0.0.1:7386 (`bun run --filter speak admin`). no deploy target.
 
 - data: `@tanstack/react-query` over the server's routes; the status poll stops with the tab
 - reorder: `@dnd-kit` (dima's pick), react owning the order through the drag with `move()` on every drag-over

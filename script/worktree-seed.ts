@@ -14,7 +14,7 @@
  * way» — a verify run drives PSN with his own token).
  *
  * Callers: cc's EnterWorktree hook (`~/.claude/shelf/hooks/worktree-seed.sh`)
- * and a human after `camp`: `pnpm worktree:seed ../bytes-<slug>`.
+ * and a human after `camp`: `bun run worktree:seed ../bytes-<slug>`.
  */
 import { execFileSync } from 'node:child_process';
 import {
@@ -43,7 +43,7 @@ const [cwdTree] = trees
   .filter((t) => cwd === t || cwd.startsWith(`${t}/`))
   .sort((a, b) => b.length - a.length);
 if (!process.argv[2] && (!cwdTree || cwdTree === main)) {
-  console.error('usage from the main checkout: pnpm worktree:seed <path>');
+  console.error('usage from the main checkout: bun run worktree:seed <path>');
   process.exit(2);
 }
 const target = resolve(process.argv[2] ?? cwdTree ?? main);
@@ -131,7 +131,7 @@ for (const app of readdirSync(join(main, 'apps'), { withFileTypes: true })) {
 
 const offset = offsetPick();
 writeFileSync(join(target, '.worktree-offset'), `${offset}\n`);
-execFileSync('pnpm', ['install'], {
+execFileSync('bun', ['install', '--frozen-lockfile'], {
   cwd: target,
   env: { ...process.env, CI: '1' },
   stdio: 'inherit',

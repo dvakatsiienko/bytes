@@ -85,6 +85,6 @@
 
 ## scripts
 
-- ⬜ `pnpm dev` serves the app on `:5173` (plus the worktree offset), talking to the api on `:4000`
-- ⬜ `pnpm graphql:codegen` regenerates the typed documents; it needs the api running
-- ⬜ `pnpm build` typechecks and builds, `pnpm preview` serves the build
+- ⬜ `bun run dev` serves the app on `:5173` (plus the worktree offset), talking to the api on `:4000`
+- ⬜ `bun run graphql:codegen` regenerates the typed documents; it needs the api running
+- ⬜ `bun run build` typechecks and builds, `bun run preview` serves the build

@@ -28,7 +28,7 @@
   - and a write from this mac answers 200
   - decision: writes accepted from loopback only, reads stay open for the phone — dima 2026-09-27
 - ✅ footer names where the bindings and the notes come from
-  - then the footer names `pnpm hotkeys:scan`, `hotkeys/manual.ts` and `hotkeys/notes.json`
+  - then the footer names `bun run hotkeys:scan`, `hotkeys/manual.ts` and `hotkeys/notes.json`
 
 - ✅ the build badge names the branch on the dev page, bottom centre; the built page shows none
   - given the dev page is open, then the badge reads the checkout's branch
@@ -147,7 +147,7 @@
   - then one «read aloud» row counts all of them and lists `opt+esc 6,055 · f5 675 · f4 564`
   - decision: history belongs to the feature, not the key — a rebind must carry it (dima, 2026-09-29)
   - makes: every press line in the log carries its `feature`, stamped by the recorder at press time; a rebind edits the row in place and keeps no ended row
-  - and a binding removed takes its presses with it: `pnpm hotkeys:stamp --prune` deletes them from the log, backup first
+  - and a binding removed takes its presses with it: `bun run hotkeys:stamp --prune` deletes them from the log, backup first
   - and each feature names its last seven days against the seven before: «7d 4,457 ▲ 108%»
 - ✅ only presses a binding explains are counted; every other press is left out of every table
   - given bare `cmd`, `opt+9` and `cmd+r` in the log, and only `rcmd` and `opt+1` bound
@@ -194,13 +194,13 @@
 
 the daemon and its scripts live in frame; `hotkeys/…` paths here are frame's.
 
-- ✅ `pnpm dev:chords` starts the dev page, and the daemon with it when none runs
+- ✅ `bun run dev:chords` starts the dev page, and the daemon with it when none runs
   - given nothing on 7373, then the daemon starts as the script's child and both stop together
   - given the daemon on 7373, then the script says the api is already served and starts the page alone; on another port than frame's dev port it warns that saves may answer 403
   - given a daemon older than the page, or anything else on 7373, then it says so, starts nothing and exits non-zero
-- ✅ `pnpm --filter chords chords:build` builds the page the daemon serves
+- ✅ `bun run --filter chords chords:build` builds the page the daemon serves
   - makes: `apps/chords/dist/`, its `build-commit` meta naming the commit it came from
-- ✅ `pnpm hotkeys:scan` reads wispr flow, macos and `manual.ts`, and says nothing when all read
+- ✅ `bun run hotkeys:scan` reads wispr flow, macos and `manual.ts`, and says nothing when all read
   - decision: cursor is not read — dima tracks none of its in-app shortcuts (2026-09-29)
   - makes: `hotkeys/hotkeys.json`, the snapshot the board draws
   - when every source reads, then stderr is empty and the exit is 0

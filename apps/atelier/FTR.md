@@ -46,7 +46,7 @@
   - and running a command does what its bare key does
   - decision: it opens high, its top edge at 10 % of the window, and stays put while the list filters (dima, 2026-09-26)
 - ✅ a worktree build tells itself apart
-  - given atelier runs from a seeded worktree (`pnpm worktree:seed` gave it a port offset)
+  - given atelier runs from a seeded worktree (`bun run worktree:seed` gave it a port offset)
   - then the tab title reads «atelier · dev» and the favicon carries a dot
   - and on main the title stays «atelier»; the view corner shows the branch on both, never a commit sha
   - decision: the sha is noise to dima — «do not print the commit, i don't need it» (2026-09-30)
@@ -221,18 +221,18 @@
 
 - ✅ shoot from the terminal
   - makes: the same take folder the shot button makes
-  - when an agent runs `pnpm atelier:shot <piece> [day|night|both] [--loop [frames]]`
+  - when an agent runs `bun run atelier:shot <piece> [day|night|both] [--loop [frames]]`
   - then the same take lands as the shot button makes (one code path, `server/shot.ts`)
   - and it prints the dir each take landed in — under `ATELIER_TAKES_DIR` when that is set
 - ✅ ship
   - makes: with `--write`, each current take copied into the one repo its piece ships to (frame, bytes or the profile, per `art/pieces.ts`) as `<repo>/<ship path>-light|dark.<svg|webp>`; `--to <dir>` writes under that dir instead
-  - when an agent runs `pnpm atelier:ship [piece…]`
+  - when an agent runs `bun run atelier:ship [piece…]`
   - then it prints the plan; with `--write` it copies each current take into its piece's repo under `assets/atelier/`, and commits nothing
 - ✅ probe a piece
-  - when an agent runs `pnpm atelier:probe <piece> [day|night]`
+  - when an agent runs `bun run atelier:probe <piece> [day|night]`
   - then it prints the stage's `data-rendered` value with the seconds it took, and every console error
   - and it exits 1 when the piece did not render or the page logged an error, 2 for an unknown piece
 - ✅ icon sizes
   - makes: `<piece>.svg` and 6 png sizes — `<piece>-16|32|48|180|192|512.png` — in `out/icons/<piece>/`
-  - when an agent runs `pnpm atelier:icons <piece>`
+  - when an agent runs `bun run atelier:icons <piece>`
   - then svg and png at 16–512 px land in `out/icons/<piece>/`

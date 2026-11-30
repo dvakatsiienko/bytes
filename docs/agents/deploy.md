@@ -47,12 +47,12 @@ cannot build it). Project ids live in `.github/vercel-projects.json`; a new Verc
 because turbo reports nothing affected. A root manifest or lockfile change marks every package
 affected, so a renovate bump does reach production. Both measured on BYT-84.
 
-⚠️ **Every `installCommand` pins `--store-dir .pnpm-store`, relative on purpose.** pnpm's default store moved between 12.16.1 (`/vercel/path0/.pnpm-store`) and 12.21.0 (`node_modules/.pnpm-store`), and Vercel's restored build cache holds the old one: all six apps died at install with `ERR_PNPM_UNEXPECTED_STORE` on 18 Nov 2026. Relative, because ci's «Filtered install, exactly as Vercel runs it» step runs the same string on a runner with no `/vercel`; at the repo root it is the same place on both. A pnpm bump never moves it now.
+⚠️ **Every `installCommand` is `bunx bun@1.4.5 install --frozen-lockfile --filter '<app>' --filter bytes`.** bun is pinned exactly, so vercel's image never picks the bun that installs. The second filter is the root workspace: a bun filtered install skips the root manifest's devDependencies (cv: 322 packages without it, 443 with), where pnpm's `-F 'cv...'` took them (FRM-148, 30 Nov). ci's «Filtered install, exactly as Vercel runs it» step runs the same string.
 
 ⚠️ **A root file that changes a BUILD must be a `globalDependencies` entry in `turbo.jsonc`, or
-the commit that fixes production deploys nothing and exits green.** `.npmrc` and
-`pnpm-workspace.yaml` are there for exactly that reason — the first carries `public-hoist-pattern[]`,
-the second `allowBuilds`. Add any future file of that kind to the same key; a path list in the
+the commit that fixes production deploys nothing and exits green.** `bunfig.toml` is there for
+exactly that reason: it carries the linker, the exact pins and the global-store switch (the build-script
+allow list, `trustedDependencies`, sits in the root manifest, which turbo already watches). Add any future file of that kind to the same key; a path list in the
 deploy script would go stale, turbo's own answer does not.
 
 📌 `--affected` is task-level (`futureFlags.affectedUsingTaskInputs`): a task is selected only when a

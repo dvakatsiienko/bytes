@@ -56,7 +56,7 @@ export type TrophyState = Record<string, GameBaseline>;
 /**
  * The baseline lives in Upstash when the KV credentials are present, and in a
  * local JSON file otherwise. Serverless filesystems are read-only, so the file
- * alone cannot work in production; the fallback keeps `pnpm dev` and the CLI
+ * alone cannot work in production; the fallback keeps `bun run dev` and the CLI
  * usable with no network store attached.
  */
 const redis =

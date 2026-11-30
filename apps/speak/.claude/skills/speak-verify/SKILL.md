@@ -23,7 +23,7 @@ the page AND the state behind it: a drag or a save is proven by the ranks the pa
    answers the daemon's «unknown name «…»» line, an empty body «a save needs the version it edits», a page opened before a hand edit
    «the settings changed since this page read them · reset loads them»; the file `cmp`s equal to a copy taken right before
    each. a worktree:
-   the same over a fake daemon's socket (`pnpm admin <socket>`); without one a save answers «a worktree never saves …»
+   the same over a fake daemon's socket (`bun run admin <socket>`); without one a save answers «a worktree never saves …»
 7. **preview** — ▶ on the kokoro card: the status line reads «▶ kokoro · en» and the daemon log gets a
    `first audio: kokoro` line
 8. **«i»** — every setting has one (budget, glide, flow, speed, gain); focusing it shows its one line; the
@@ -41,8 +41,8 @@ the page AND the state behind it: a drag or a save is proven by the ranks the pa
 13. **infinite waveform** — toggle it on: a window owned by «x-speak» is on screen (`CGWindowListCopyWindowInfo`)
     and a `screencapture -l` of it shows moving bars across two shots; toggle off: the daemon stops feeding it
     (the pill hides unless its pin is on)
-14. **the daemon's scripts** — `pnpm --filter speak daemon:test`: every family's line, from golden to try, reads whole («n/n»). a rollback or a try run on the live mac only on dima's word, announced
-15. **the admin's tests** — `pnpm --filter speak test`: green
+14. **the daemon's scripts** — `bun run --filter speak daemon:test`: every family's line, from golden to try, reads whole («n/n»). a rollback or a try run on the live mac only on dima's word, announced
+15. **the admin's tests** — `bun run --filter speak test`: green
 
 ## essentials
 
@@ -57,5 +57,5 @@ popover sits on — run `essentials.js` alone for that state and read it as expe
 
 - the check lines above, one each, and `errors: 0` from the console
 - `essentials: <n> pass · <m> fail`, the baseline fail named as baseline
-- `pnpm --filter speak typecheck` and `pnpm --filter speak admin:build`, read by exit code
+- `bun run --filter speak typecheck` and `bun run --filter speak admin:build`, read by exit code
 - the settings file back byte-for-byte
