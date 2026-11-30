@@ -8,6 +8,9 @@ import SwiftUI
 @MainActor
 final class PanelModel: ObservableObject {
     @Published var state = PillState()
+    // the sentence row's room in the body, set with the window's height: the row's text fades inside it, so the
+    // control row never rides a height animation
+    @Published var hasLineRoom = false
     @Published var isSticky = UserDefaults.standard.bool(forKey: "panelSticky") {
         didSet { UserDefaults.standard.set(isSticky, forKey: "panelSticky") }
     }
@@ -88,7 +91,8 @@ struct PanelView: View {
     var body: some View {
         let look = model.state.look
         let hasSentenceRow = model.state.hasSentenceRow
-        let shape = RoundedRectangle(cornerRadius: hasSentenceRow || model.openRow != nil ? 18 : Self.controlRow / 2, style: .continuous)
+        let hasLineRoom = model.hasLineRoom
+        let shape = RoundedRectangle(cornerRadius: hasLineRoom || model.openRow != nil ? 18 : Self.controlRow / 2, style: .continuous)
         VStack(spacing: 0) {
             HStack(spacing: 2) {
                 PillButton(model: model, id: "close", symbol: "xmark", label: "close the pill", action: model.onClose)
@@ -114,12 +118,15 @@ struct PanelView: View {
             }
             .padding(.horizontal, 6)
             .frame(height: Self.controlRow)
-            if hasSentenceRow {
+            if hasLineRoom {
                 Rectangle().fill(Color.white.opacity(0.1)).frame(height: 1)
+                // the line fades in and out, never slides, so Reduce Motion keeps it; only its own opacity animates
                 SentenceRow(sentence: model.state.sentence, notice: model.state.notice, isPaused: model.state.playback.isPaused)
                     .padding(.horizontal, 12)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .transition(.opacity)
+                    .opacity(hasSentenceRow ? 1 : 0)
+                    .animation(.easeOut(duration: 0.2), value: hasSentenceRow)
+                    .transition(.opacity.animation(.easeOut(duration: 0.2)))
                     .frame(height: Self.sentenceRow - 1)
             }
             if let control = model.openRow {
@@ -127,11 +134,9 @@ struct PanelView: View {
                 OpenRowView(model: model, control: control).frame(height: Self.openRowHeight - 1)
             }
         }
-        .frame(width: Self.width, height: Self.size(hasSentenceRow: hasSentenceRow, hasOpenRow: model.openRow != nil).height)
+        .frame(width: Self.width, height: Self.size(hasSentenceRow: hasLineRoom, hasOpenRow: model.openRow != nil).height, alignment: .top)
         .coordinateSpace(name: "pill")
         .onPreferenceChange(ControlFrames.self) { frames in model.frames = frames }
-        // the line fades as its row closes: a fade, never a slide, so Reduce Motion keeps it
-        .animation(.easeOut(duration: 0.2), value: hasSentenceRow)
         // the tint sits over the glass: a second .background would land behind it and vanish
         // Reduce Transparency: the solid chrome colour, no glass
         .background(ZStack { if reduceTransparency { Self.chrome } else { VisualEffect(); Color.black.opacity(0.55) } })
@@ -566,10 +571,8 @@ final class Panel: SpeechPill {
         ))
     }
 
-    // the top edge, inside the visible frame, held high enough that the pill with its line fits above the bottom edge:
-    // the line always opens below and the control row never moves (clio, 30 Nov)
     private static func clampedTop(_ top: CGFloat, in area: NSRect) -> CGFloat {
-        min(max(PanelView.size(hasSentenceRow: true).height, top), area.height)
+        pillTop(top, visibleHeight: area.height, readingHeight: PanelView.size(hasSentenceRow: true).height)
     }
 
     private static func key(_ screen: NSScreen) -> String {
@@ -619,8 +622,11 @@ final class Panel: SpeechPill {
 
     // the body grows and shrinks from its top edge, so the control row stays put; the place is clamped so the line
     // always fits, and only an open slider row past the bottom edge still lifts the whole pill
-    private func fitWindow() {
+    private func fitWindow() { Self.fit(window, to: model) }
+
+    static func fit(_ window: NSWindow, to model: PanelModel) {
         let size = PanelView.size(hasSentenceRow: model.state.hasSentenceRow, hasOpenRow: model.openRow != nil)
+        if model.hasLineRoom != model.state.hasSentenceRow { model.hasLineRoom = model.state.hasSentenceRow }
         var frame = window.frame
         guard frame.size != size else { return }
         frame.origin.y = frame.maxY - size.height

@@ -32,6 +32,9 @@ animated=$(grep -nE 'animate: *[^f ]' panel.swift || true)
 ../script/daemon-compile.sh -typecheck
 swiftc -parse-as-library -swift-version 5 core/*.swift test/*.swift -o build/daemon-test
 ./build/daemon-test golden.json config.json ../contract
+# the control row holds still while the line opens and folds: an offscreen pill, drawn frame by frame
+swiftc -parse-as-library -swift-version 5 core/*.swift panel.swift test-panel/*.swift -o build/row-held
+./build/row-held
 ../script/daemon-core.test.sh
 ../script/daemon-swap.test.sh
 ../script/daemon-try.test.sh

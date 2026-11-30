@@ -57,9 +57,14 @@ enum PillTest {
             ("a notice stands over the sentences queued before it", shown(at: 0.01, notice: true, then: 5), "a code block. skipped."),
             ("a sentence queued after a notice takes its place", shown(at: 0.01, notice: true, queuedAfter: ("Three.", 4), then: 5), "Three."),
             ("a read's end clears what is queued", shown(at: 0.01, leave: true), "-"),
-            ("a read started over one keeps the line, unlit, the row open", overRead(then: nil), "One. lit: - row: open"),
+            ("a read started over one empties the line and keeps the row open", overRead(then: nil), "- lit: - row: open"),
             ("its own first sentence takes the line", overRead(then: 0.01), "Next. lit: - row: open"),
             ("ten reads in a row never close the row", (0..<10).map { _ in overRead(then: nil) }.allSatisfy { $0.hasSuffix("row: open") } ? "open" : "closed", "open"),
+            ("a read's end with nothing shown leaves no row for the next read", { var state = PillState(); state.follow(.reading(1, isPaused: false)); state.follow(.reading(2, isPaused: false)); return state.hasSentenceRow ? "open" : "closed" }(), "closed"),
+        ]) + check("the pill's place on a display 1000 high, its reading height 64", [
+            ("a spot 10 above the bottom edge is lifted until the line fits", "\(pillTop(10, visibleHeight: 1000, readingHeight: 64))", "64.0"),
+            ("a spot past the top edge comes back under it", "\(pillTop(1200, visibleHeight: 1000, readingHeight: 64))", "1000.0"),
+            ("a spot with room for the line stays where it is", "\(pillTop(500, visibleHeight: 1000, readingHeight: 64))", "500.0"),
         ]) + check("the word lit with its sound", [
             ("a sentence and its first word share a start", lit(at: 0.01), "One"),
             ("the next word once its sound is reached", lit(at: 0.6), "two"),

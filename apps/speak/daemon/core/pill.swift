@@ -20,16 +20,19 @@ struct PillState: Equatable {
     }
 
     // a read that begins takes the pill
-    // a read started over one that plays keeps its line open, unlit, until its own first sentence comes: the row never
-    // closes and opens again (dima, 30 Nov: «jumps on each F4»)
+    // a read started over one that shows a line keeps the row open and empty until its own first sentence comes: the
+    // row never closes and opens again (dima, 30 Nov: «jumps on each F4»), and the old read's text is never shown
+    // (clio, 30 Nov 15:24)
     mutating func follow(_ playback: Playback) {
         if let read = playback.read, read != self.playback.read {
-            let line = sentence.map { PillModel.Sentence(text: $0.text) }
+            let hadRow = hasSentenceRow
             leave()
-            sentence = line
+            isLineAwaited = hadRow
         }
         self.playback = playback
     }
+    // the row held open, empty, for a new read's first sentence
+    private var isLineAwaited = false
 
     // why the waveform does not run: never over a read, and a renewal never starts one that has ended
     mutating func startWave(isRenewal: Bool = false) -> String? {
@@ -86,10 +89,12 @@ struct PillState: Equatable {
         }
     }
 
-    mutating func leave() { (isWaveOn, isSample, hasSignal, notice, sentence, ahead, marks) = (false, false, false, nil, nil, [], []) }
+    mutating func leave() {
+        (isWaveOn, isSample, hasSignal, notice, sentence, ahead, marks, isLineAwaited) = (false, false, false, nil, nil, [], [], false)
+    }
 
     // the body: the control row alone, or with the sentence row under it
-    var hasSentenceRow: Bool { sentence != nil || notice != nil }
+    var hasSentenceRow: Bool { sentence != nil || notice != nil || isLineAwaited }
 
     // ⏸ while it talks, ▶ while paused, a dim ▶ when nothing plays; the meter runs once a sound was heard
     var look: PillLook {
@@ -109,3 +114,7 @@ struct PillLook: Equatable {
     let isDisabled: Bool
     let isMeterRunning: Bool
 }
+
+// the pill's top edge inside a display's visible frame, from its bottom: held high enough that the pill with its line
+// fits above the bottom edge, so the line always opens below and the control row never moves (clio, 30 Nov)
+func pillTop(_ top: Double, visibleHeight: Double, readingHeight: Double) -> Double { min(max(readingHeight, top), visibleHeight) }

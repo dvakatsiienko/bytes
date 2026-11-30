@@ -283,6 +283,7 @@
   - decision: the key label beside stop is gone and its hint says «stop F5»; the pill is 354 wide, 354 × 64 reading and 354 × 37 idle
   - decision: the wave's 25 bars fill the slot between ✕ and the volume, bar and gap alike, past the sealed board's width (dima, 30 Nov 14:27: «can i have a wider waveform? it is currently narrow and has free space to the sides»)
   - given F5 pressed again and again, then the pill shows and hides as it is, with no bounce, and a row that opens or closes never shifts the control row (dima, 30 Nov 14:35: «I want it to be stable, not flicker, and not have any signs of layout shifts»)
+  - given a read started over one that shows a line, then the row stays open and empty until the new read's first sentence; the old read's text is never shown (clio, 30 Nov 15:24)
   - and paused, the wave keeps its last shape in grey and the sentence line takes the same grey, the held word on its pad; only stopped is the wave flat (dima, 2026-10-01, merge v1.14)
 - ⬜ the mac voice plays through the one audio output, like every other voice
   - given the mac voice reads, then its wave runs on the pill, and it starts no gap after the sentence before
