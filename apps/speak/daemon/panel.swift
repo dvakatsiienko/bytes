@@ -230,16 +230,14 @@ struct LevelMeter: View {
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !isRunning)) { context in
             Canvas { canvas, size in
-                // the bars fill the slot between ✕ and the volume, bar and gap alike (dima, 30 Nov: «a wider waveform»)
-                let levels = meter.frame(at: context.date)
-                let pitch = size.width / CGFloat(max(levels.count, 1))
-                let width = pitch / 2
-                let gap = pitch - width
+                // hairlines fill the slot between ✕ and the volume (dima, 30 Nov: «a wider waveform», then «thinner bars»)
+                let levels = WaveBars.levels(meter.frame(at: context.date))
+                let width = CGFloat(WaveBars.width), gap = CGFloat(WaveBars.gap(in: size.width))
                 var x = gap / 2
                 for level in levels {
-                    let height = max(width, CGFloat(level) * size.height)
+                    let height = max(2, CGFloat(level) * size.height)
                     let bar = CGRect(x: x, y: (size.height - height) / 2, width: width, height: height)
-                    canvas.fill(Path(roundedRect: bar, cornerRadius: width / 2), with: .color(level <= 0.04 ? Color.white.opacity(0.22) : isPaused ? Color.white.opacity(0.45) : Self.accent))
+                    canvas.fill(Path(bar), with: .color(level <= 0.04 ? Color.white.opacity(0.22) : isPaused ? Color.white.opacity(0.45) : Self.accent))
                     x += width + gap
                 }
             }

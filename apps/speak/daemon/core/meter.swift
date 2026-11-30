@@ -88,3 +88,22 @@ func speechLevel(at t: Double) -> Double {
     let texture = 0.5 + 0.5 * sin(t * 37) * sin(t * 13)
     return min(0.95, 0.25 + 0.45 * syllable + 0.15 * texture)
 }
+
+// the wave as drawn: 64 hairlines 1 pt wide with square ends, the meter's 25 bars blended between them, so the motion
+// stays the meter's (dima, 30 Nov 16:58: «thinner bars», his pick of the ruler-like comb)
+enum WaveBars {
+    static let count = 64
+    static let width = 1.0
+
+    static func levels(_ bars: [Float]) -> [Float] {
+        guard bars.count > 1 else { return [Float](repeating: bars.first ?? 0, count: count) }
+        return (0..<count).map { index in
+            let at = Double(index) / Double(count - 1) * Double(bars.count - 1)
+            let low = Int(at), high = min(low + 1, bars.count - 1), share = Float(at - Double(low))
+            return bars[low] * (1 - share) + bars[high] * share
+        }
+    }
+
+    // the space between two hairlines when they fill a slot `slot` points wide, bar and gap alike
+    static func gap(in slot: Double) -> Double { slot / Double(count) - width }
+}
