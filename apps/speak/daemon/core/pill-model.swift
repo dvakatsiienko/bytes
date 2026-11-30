@@ -59,9 +59,10 @@ struct PillModel: Encodable, Equatable {
                 return clamped(value + (up ? step : -step))
             }
 
-            // a typed value, read as the box shows it; nil for words
+            // a typed value, read as the box shows it; nil for words, «nan» and «inf» among them
             func typed(_ text: String) -> Double? {
-                Double(text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "×", with: "").replacingOccurrences(of: ",", with: ".")).map(clamped)
+                Double(text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "×", with: "").replacingOccurrences(of: ",", with: "."))
+                    .flatMap { $0.isFinite ? clamped($0) : nil }
             }
 
             func clamped(_ value: Double) -> Double { ((min(max(value, range.lowerBound), range.upperBound)) * 1000).rounded() / 1000 }

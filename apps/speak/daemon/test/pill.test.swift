@@ -47,6 +47,7 @@ enum PillTest {
             ("a typed speed with its ×", "\(PillModel.OpenRow.Control.speed.typed("1,3×") ?? -1)", "1.3"),
             ("a typed volume past the top", "\(PillModel.OpenRow.Control.volume.typed("140") ?? -1)", "100.0"),
             ("a word typed", "\(PillModel.OpenRow.Control.volume.typed("loud") ?? -1)", "-1.0"),
+            ("«nan» typed", "\(PillModel.OpenRow.Control.speed.typed("nan") ?? -1)", "-1.0"),
         ]) + check("the sentence comes up with its sound", [
             ("before its sound, none", shown(at: -1), "-"),
             ("at its start, before a sound, none", shown(at: 0), "-"),

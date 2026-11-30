@@ -28,7 +28,7 @@ final class PanelModel: ObservableObject {
     // the volume or speed row, open under the sentence row; its box's text while it is typed in
     @Published var openRow: PillModel.OpenRow.Control?
     @Published var draft = ""
-    var onSet: (PillModel.OpenRow.Control, Double) -> Void = { _, _ in }
+    var onSet: (PillModel.OpenRow.Control, Double, Engine?) -> Void = { _, _, _ in }
     var onRelease: () -> Void = {}
 
     func value(of control: PillModel.OpenRow.Control) -> Double { control == .volume ? volume : speed }
@@ -43,13 +43,14 @@ final class PanelModel: ObservableObject {
         let value = control.clamped(value)
         if control == .volume { volume = value } else { speed = value }
         draft = Self.shown(value, control)
-        // a drag saves once it rests, not on every step of it
-        saving?.invalidate()
-        saving = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: false) { [weak self] _ in
-            MainActor.assumeIsolated { self?.onSet(control, value) }
+        // a drag saves once it rests, not on every step of it; each control rests on its own, to the engine shown now
+        let engine = speedEngine
+        saving[control]?.invalidate()
+        saving[control] = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.onSet(control, value, engine) }
         }
     }
-    private var saving: Timer?
+    private var saving: [PillModel.OpenRow.Control: Timer] = [:]
 
     static func shown(_ value: Double, _ control: PillModel.OpenRow.Control) -> String {
         control == .volume ? String(format: "%g", (value * 10).rounded() / 10) : String(format: "%.2f", value)
@@ -194,7 +195,6 @@ struct SentenceRow: View {
         }
         .font(.system(size: 13))
         .lineLimit(1)
-        .textSelection(.enabled)
     }
 
     private static func width(_ text: String, bold: Bool = false) -> CGFloat {
@@ -560,7 +560,8 @@ final class Panel: SpeechPill {
     func heard(_ engine: Engine) {
         guard model.speedEngine != engine else { return }
         model.speedEngine = engine
-        if model.openRow != .speed { model.speed = settings()[engine].speed }
+        model.speed = settings()[engine].speed
+        if model.openRow == .speed { model.draft = PanelModel.shown(model.speed, .speed) }
     }
 
     func noticed(_ notice: PillModel.Notice) {
