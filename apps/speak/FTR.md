@@ -17,21 +17,21 @@
 
 > states: all live, the big card plays, unsaved edits, a rejected save, no key, «set key» open, benched (no quota), a chain of one, the sample line edited, the daemon down, night, wide 1728 / standard 1440 / narrow 900, the speechify card, the Siri favourite mark
 
-- ⬜ one language per page, its tab in the header: english, українська, русский
+- ✅ one language per page, its tab in the header: english, українська, русский
   - given the english page with an unsaved edit
   - when the user presses «українська»
   - then the url reads `/uk`, its chain shows, the tab is marked current, and the edit is still there; the browser's back returns to english
   - decision: the order is dima's; it lives in an array so a key sort cannot reorder it
-- ⬜ a chain along a number line, in the order the daemon tries them
+- ✅ a chain along a number line, in the order the daemon tries them
   - given a language's chain in the settings file
   - when the page loads
   - then its cards show in that order beside the numerals 1, 2, …; the line runs solid between live voices and dashed past a skipped one, whose numeral is hollow
   - and the line ends in a dot and «past the <last voice>, silence. off the line:», then the engines outside the chain as dashed rows, each with ▶ and «in the <lang> chain»
-- 🧭 the big card is the voice that reads the next F4
+- ✅ the big card is the voice that reads the next F4
   - given the chain's first live voice, then its card is the big one: a colour field with its mark and its wave in white, its name at 24 px, «reads the next F4», a 48 px ▶; it alone wears its brand's colour
   - given the lead is benched, then the next live voice holds the big card
   - given a window under 1000 wide, then the field lies down as a 64 px band across the card's top
-- 🧭 a resting engine is one quiet line
+- ✅ a resting engine is one quiet line
   - given an engine in the chain that is benched or out of quota
   - then its card is one line: its badge, what is left, a meter running to «back <when>» and «in <how long>», and ▶ locked; no red or amber on it
   - when the user presses «controls», then its voice, speed and gain open under the line
@@ -78,7 +78,7 @@
   - decision: the board's list has no search; it stays for elevenlabs' long lists (clio's call, 1 Dec)
 - ⬜ ⇧↵ hearts the highlighted voice
   - given a voice list is open and a voice is highlighted, when the user presses ⇧↵, then its ♥ turns on or off and the list stays open; on «best installed», nothing happens
-- ⬜ speed and gain per engine, each a slider and a number box, shared by every language
+- ✅ speed and gain per engine, each a slider and a number box, shared by every language
   - given 1.35 typed in a speed box, then the slider moves there; a number out of its range is refused, never clamped
   - given the macOS voice, then its card has both too: it plays through the same player as every voice
 - 🔎 an «i» beside every setting explains it in one line: what it does, which way to move it, a value to try
@@ -94,7 +94,7 @@
   - then the speech pauses and the button reads ▶ (resume); ■ stops it, and the card shows ▶ again
   - the controls also return to ▶ when the speech ends on its own, when it never starts, and when another read takes over: the card plays exactly while the daemon names its read
 - ✅ a sample line per language, editable
-- ⬜ a status badge per engine: live, benched, no key, or no quota; when a resting engine returns is its line's to say
+- ✅ a status badge per engine: live, benched, no key, or no quota; when a resting engine returns is its line's to say
 - 🧭 each provider card expresses its provider, and the controls read as part of the app
   - decision: dima, 2026-09-30 — «each card to represent the provider in a beautiful and expressive way»; the cards read heavy and the controls disconnected today. sharpened into given/when/then at the designer's pick
 - ⬜ an engine out of quota locks its ▶ and says so on the card
@@ -108,8 +108,8 @@
   - given the provider refuses a sentence over its balance, with credits left (150 for a sentence of 203), then the engine sits out an hour, and the badge keeps the provider's words for that hour while the balance stays the same
   - and the state clears when its time has passed (the hour, or the refill date), when the probe sees more credits than at the refusal, or after the engine's next success
   - decision: the chain already falls through on a quota refusal; the card only has to make it visible (dima, 2026-09-29)
-- ⬜ the header names only what is wrong: accessibility missing, or «x-speak isn't running»; while healthy it shows nothing
-- 🧭 «start» brings a stopped daemon back
+- ✅ the header names only what is wrong: accessibility missing, or «x-speak isn't running»; while healthy it shows nothing
+- ⬜ «start» brings a stopped daemon back
   - given x-speak does not answer, then the header reads «x-speak isn't running» with «start», stop is disabled and every ▶ is locked; the page shows even when it never read the settings
   - when the user presses «start» on the main admin, then launchd starts `com.dima.x-speak` and the page reads its settings; when launchd refuses, the header names why with the line that starts it by hand
   - given the admin served from a worktree, then «start» is refused and never reaches the live daemon
@@ -187,17 +187,17 @@
 
 > states: clean, unsaved (save lit), rejected
 
-- 🧭 an edited box is ringed and says what it was
+- ✅ an edited box is ringed and says what it was
   - given a saved gain of 2.7 on the fish card
   - when the user sets it to 1.5
   - then the box is ringed in the accent and «was 2.7» sits beside it, save lights and the bar counts «1 change»; setting it back to 2.7 drops the ring and the count
-- 🧭 a language tab with unsaved edits carries a dot
+- ✅ a language tab with unsaved edits carries a dot
   - given an unsaved edit on the english page
   - then the «english» tab carries a dot, and hovering or focusing it shows «unsaved edits»
-- 🧭 the sample line resets to its default
+- ⬜ the sample line resets to its default
   - given the default sample line, then its reset at the line's end is dim and disabled
   - when the user edits the line, then the reset is live, and pressing it puts the default line back
-- 🧭 a number out of its range is flagged before any save, and a refused save says why in the bar
+- ✅ a number out of its range is flagged before any save, and a refused save says why in the bar
   - given 5.2 typed into a gain box (0–4), then the box is flagged with «0–4» and save sends nothing
   - given a save the daemon refuses, then the bar says the daemon's reason in place of its count until the next edit, and the settings file keeps every byte
 - ⬜ save writes the settings file
