@@ -28,6 +28,7 @@ export const PlaybackSettings = (props: PlaybackSettingsProps) => {
           }
           step={50}
           value={props.config.firstAudioMs}
+          was={props.saved.firstAudioMs}
         />{' '}
         ms
       </div>
@@ -39,6 +40,7 @@ export const PlaybackSettings = (props: PlaybackSettingsProps) => {
           props.onEdit((config) => ({ ...config, meterGlideMs: value }))
         }
         value={props.config.meterGlideMs ?? LIMITS.meterGlideMs.default}
+        was={props.saved.meterGlideMs ?? LIMITS.meterGlideMs.default}
       />
       <MsSetting
         info='how fast the wave travels outward. too fast → raise it first. try 70'
@@ -48,6 +50,7 @@ export const PlaybackSettings = (props: PlaybackSettingsProps) => {
           props.onEdit((config) => ({ ...config, meterFlowMs: value }))
         }
         value={props.config.meterFlowMs ?? LIMITS.meterFlowMs.default}
+        was={props.saved.meterFlowMs ?? LIMITS.meterFlowMs.default}
       />
       {/* biome-ignore lint/a11y/noLabelWithoutControl: the kit's Switch is the control, its input rendered inside */}
       <label className='flex min-h-8 cursor-pointer select-none items-center gap-2.5 text-sm text-muted-foreground'>
@@ -64,4 +67,5 @@ interface PlaybackSettingsProps {
   isWaveOn: boolean;
   onEdit: (change: (config: Config) => Config) => void;
   onWave: (isOn: boolean) => void;
+  saved: Config;
 }

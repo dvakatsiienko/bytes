@@ -57,6 +57,10 @@ const FIXTURES = {
   },
 } satisfies Record<string, Fixture>;
 
+// one board's daemon, as admin.test.ts drives it
+export const boardOf = (name: keyof typeof FIXTURES) =>
+  answerOf(FIXTURES[name]);
+
 const answerOf = (fixture: Fixture) => {
   let config: Record<string, unknown> = {
     ...base.config,

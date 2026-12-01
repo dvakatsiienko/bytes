@@ -139,6 +139,7 @@ export const EngineCard = (props: EngineCardProps) => {
         onChange={(value) => props.onSettings({ speed: value })}
         step={0.05}
         value={props.settings.speed ?? LIMITS.speed.default}
+        was={props.saved.speed ?? LIMITS.speed.default}
       />
       <Control
         info='how loud the voice is. too quiet → raise it. try 1.5'
@@ -148,6 +149,7 @@ export const EngineCard = (props: EngineCardProps) => {
         onChange={(value) => props.onSettings({ gain: value })}
         step={0.1}
         value={props.settings.gain ?? LIMITS.gain.default}
+        was={props.saved.gain ?? LIMITS.gain.default}
       />
     </div>
   );
@@ -314,7 +316,7 @@ const Control = (props: ControlProps) => {
         <Info label={props.label} text={props.info} />
       </span>
       <Slider
-        aria-label={props.name}
+        aria-label={' slider'}
         className='h-6 min-w-0 flex-1 [&_[data-slot=slider-thumb]]:cursor-grab [&_[data-slot=slider-track]]:bg-muted-foreground/40'
         max={props.limit.maximum}
         min={props.limit.minimum}
@@ -324,12 +326,13 @@ const Control = (props: ControlProps) => {
       />
       <RangeBox
         className='w-[54px]'
-        decimals={2}
+        decimals={props.step < 0.1 ? 2 : 1}
         label={props.name}
         limit={props.limit}
         onChange={props.onChange}
         step={props.step}
         value={props.value}
+        was={props.was}
       />
     </div>
   );
@@ -377,6 +380,8 @@ interface EngineCardProps {
   onVoice: (voice: string) => void;
   playState?: 'playing' | 'paused';
   rank: number;
+  // the engine's settings as saved: an edited box says what it was
+  saved: EngineSettings;
   settings: EngineSettings;
   status?: Health;
   voice: string;
@@ -391,4 +396,5 @@ interface ControlProps {
   onChange: (value: number) => void;
   step: number;
   value: number;
+  was: number;
 }

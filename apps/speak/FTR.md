@@ -209,7 +209,7 @@
 - ⬜ a page left open never writes over newer settings
   - given the settings changed since the page read them: a hand edit, a save or a ♥ from another tab
   - when the page saves
-  - then a toast reads «rejected — the settings changed since this page read them · reset loads them» and the file keeps every byte
+  - then the save bar reads «rejected — the settings changed since this page read them · reset loads them» and the file keeps every byte
 - ⬜ a request that fails says why
   - given the admin server is down
   - when the user presses save, ♥, ▶, ⏸ or ■
@@ -223,7 +223,7 @@
 - ✅ a rejected save shows the daemon's own line
   - given a config the daemon cannot read
   - when it is saved
-  - then a toast reads «rejected — config.json: unknown name «…» …» and the daemon keeps its last good config
+  - then the save bar reads «rejected — config.json: unknown name «…» …» until the next edit, and the daemon keeps its last good config
 - ⬜ a provider the settings name but this build has no engine for is skipped
   - given `speechify` in a chain or under `engines` and no speechify engine, when the daemon loads the file, then the rest loads, the log reads «config: no engine named «speechify» in this build, skipped; the others load as named», and the chain runs on its other engines
   - given a save over that file, then it writes and keeps the name; a save that adds a new unknown name is refused as above

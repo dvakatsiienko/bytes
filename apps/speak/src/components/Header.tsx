@@ -13,17 +13,26 @@ import { pathOf } from '@/useLang.ts';
 export const Header = (props: HeaderProps) => {
   const tabListJSX = LANGS.map(([lang, title]) => {
     const isOn = lang === props.lang;
+    const isEdited = props.edited.includes(lang);
     return (
       <li key={lang}>
         <a
           aria-current={isOn ? 'page' : undefined}
-          className='flex h-8 items-center rounded-full px-3.5 text-sm text-pill-muted no-underline hover:bg-pill-hover hover:text-pill-ink aria-[current=page]:bg-white/16 aria-[current=page]:font-semibold aria-[current=page]:text-pill-ink'
+          className='flex h-8 items-center gap-2 rounded-full px-3.5 text-sm text-pill-muted no-underline hover:bg-pill-hover hover:text-pill-ink aria-[current=page]:bg-white/16 aria-[current=page]:font-semibold aria-[current=page]:text-pill-ink'
           href={pathOf(lang)}
           onClick={(event) => {
             event.preventDefault();
             props.onLang(lang);
-          }}>
+          }}
+          title={isEdited ? 'unsaved edits' : undefined}>
           {title}
+          {isEdited && (
+            <i
+              aria-label='unsaved edits'
+              className='block size-1.5 rounded-full bg-pill-accent'
+              role='img'
+            />
+          )}
         </a>
       </li>
     );
@@ -110,6 +119,8 @@ export const pillButtonClass =
 
 /* Types */
 interface HeaderProps {
+  // the languages an unsaved edit reaches: each tab carries a dot
+  edited: Lang[];
   lang: Lang;
   onLang: (lang: Lang) => void;
   onStop: () => void;

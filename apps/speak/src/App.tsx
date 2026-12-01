@@ -13,6 +13,7 @@ import { SectionFallback } from '@/components/SectionFallback.tsx';
 
 import {
   type Answer,
+  type Config,
   type Engine,
   type EngineSettings,
   LANGS,
@@ -20,6 +21,7 @@ import {
   api,
   voiceOf,
 } from '@/api.ts';
+import { langsOf } from '@/draft.ts';
 import { useLang } from '@/useLang.ts';
 import { usePreview } from '@/usePreview.ts';
 import { useSettings } from '@/useSettings.ts';
@@ -39,6 +41,8 @@ export const App = () => {
   });
   const { playing, status, ...speech } = usePreview();
   const [samples, setSamples] = useState<Record<Lang, string>>(SAMPLES);
+  // the daemon's reason for the last refused save; the next edit clears it
+  const [refusal, setRefusal] = useState<string>();
 
   // an action that did not happen says why in a toast
   const report = async (action: Promise<Answer>) => {
@@ -58,7 +62,10 @@ export const App = () => {
       </p>
     );
 
-  const { edit } = settings;
+  const edit = (change: (config: Config) => Config) => {
+    setRefusal(undefined);
+    settings.edit(change);
+  };
   const editEngine = (
     engine: Engine,
     change: (current: EngineSettings) => EngineSettings,
@@ -82,8 +89,8 @@ export const App = () => {
     });
   // a ♥ saves at once, outside the save button, and carries no other edit with it
   const setFavourite = async (engine: Engine, voice: string, isOn: boolean) => {
-    const refusal = await settings.heart({ engine, isOn, voice });
-    if (refusal) toast.error(`♥ not saved — ${refusal.error}`);
+    const answer = await settings.heart({ engine, isOn, voice });
+    if (answer) toast.error(`♥ not saved — ${answer.error}`);
   };
   const preview = async (engine: Engine) => {
     const voice = voiceOf(draft, engine, lang);
@@ -98,15 +105,16 @@ export const App = () => {
     if (reply.error) toast.error(reply.error);
   };
   const reset = async () => {
+    setRefusal(undefined);
     const { error } = await settings.reset();
     if (error) toast.error(error.message);
     else toast('reset to the saved config');
   };
   const save = async () => {
-    const refusal = await settings.save();
-    if (!refusal) return toast.success('saved · the daemon loaded it');
-    const wayOut = refusal.stale ? ' · reset loads them' : '';
-    toast.error(`rejected — ${refusal.error}${wayOut}`);
+    const answer = await settings.save();
+    if (!answer) return toast.success('saved · the daemon loaded it');
+    const wayOut = answer.stale ? ' · reset loads them' : '';
+    setRefusal(`rejected — ${answer.error}${wayOut}`);
   };
 
   const statusData = status.data ?? {};
@@ -120,6 +128,7 @@ export const App = () => {
   return (
     <div className={columnClass}>
       <Header
+        edited={langsOf(settings.changes)}
         lang={lang}
         onLang={go}
         onStop={() => void report(speech.stop())}
@@ -130,6 +139,7 @@ export const App = () => {
             isWaveOn={wave.isOn}
             onEdit={edit}
             onWave={wave.setIsOn}
+            saved={settings.saved ?? draft}
           />
         }
       />
@@ -171,6 +181,8 @@ export const App = () => {
                     : undefined
                 }
                 sample={samples[lang]}
+                sampleDefault={SAMPLES[lang]}
+                saved={settings.saved ?? draft}
                 status={statusData}
                 title={title}
               />
@@ -183,9 +195,10 @@ export const App = () => {
         </ChainBoard>
       </main>
       <SaveBar
-        isDirty={settings.isDirty}
+        count={settings.count}
         onReset={() => void reset()}
         onSave={() => void save()}
+        refusal={refusal}
       />
       {/* a toast rises clear of the pinned save bar */}
       <Toaster

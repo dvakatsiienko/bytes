@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { adminPaths, createAdmin } from './admin.ts';
 import wire from './contract/wire.schema.json';
-import { fakeDaemon as fakeSocket } from './fake-daemon.ts';
+import { boardOf, fakeDaemon as fakeSocket } from './fake-daemon.ts';
 import { adminUrl } from './ports.ts';
 import type { AddressInfo, Server as SocketServer } from 'node:net';
 
@@ -30,6 +30,8 @@ let asked: unknown[];
 let replies: Record<string, unknown>;
 // the daemon's line as bytes, when it is not a whole reply
 let rawReply: string | undefined;
+// one board's whole daemon, in place of the replies above
+let board: ReturnType<typeof boardOf> | undefined;
 
 beforeEach(async () => {
   home = mkdtempSync(join(tmpdir(), 'x-speak-admin-'));
@@ -44,8 +46,10 @@ beforeEach(async () => {
   asked = [];
   replies = {};
   rawReply = undefined;
+  board = undefined;
   fakeDaemon = fakeSocket((line) => {
     asked.push(line);
+    if (board) return board(line);
     const isKnown = line.op in wire.$defs.request;
     const reply = isKnown
       ? (replies[line.op] ?? { ok: true })
@@ -290,6 +294,23 @@ describe('the routes over a daemon', () => {
     const answer = await ask('PUT', '/api/config', JSON_TYPE, sent);
 
     expect(answer.body).toEqual({ error: 'refused' });
+  });
+
+  it('a save the daemon refuses leaves its settings as they were', async () => {
+    board = boardOf('a rejected save');
+    const before = await ask('GET', '/api/config');
+
+    const answer = await ask(
+      'PUT',
+      '/api/config',
+      JSON_TYPE,
+      '{"patch":{"engines":{"fish":{"gain":5.2}}},"version":"1"}',
+    );
+
+    expect(answer.body).toEqual({
+      error: 'config.json: gain 5.2 is out of range (0–4)',
+    });
+    expect((await ask('GET', '/api/config')).body).toEqual(before.body);
   });
 
   it.each([

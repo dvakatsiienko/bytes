@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useSortable } from '@dnd-kit/react/sortable';
 import { Switch } from '@ui/kit/components/switch';
-import { Play } from 'lucide-react';
+import { Play, Undo2 } from 'lucide-react';
 
 import { EngineCard } from '@/components/EngineCard.tsx';
 import { EngineMark } from '@/components/EngineMark.tsx';
@@ -69,6 +69,7 @@ export const Chain = (props: ChainProps) => {
                 : undefined
             }
             rank={rank}
+            saved={props.saved.engines[engine] ?? {}}
             settings={props.config.engines[engine] ?? {}}
             status={health}
             voice={voiceOf(props.config, engine, props.lang)}
@@ -124,17 +125,29 @@ export const Chain = (props: ChainProps) => {
       aria-label={props.title}
       className='scroll-mt-24'
       id={`col-${props.lang}`}>
-      <label className='mb-3 ml-14 flex h-10 max-[599px]:ml-10 items-center overflow-hidden rounded-[10px] border border-border bg-card text-sm'>
-        <span className='flex h-full items-center whitespace-nowrap border-r border-border bg-background px-3 text-muted-foreground'>
+      <div className='mb-3 ml-14 flex h-10 items-center overflow-hidden rounded-[10px] border border-border bg-card text-sm max-[599px]:ml-10'>
+        <label
+          className='flex h-full items-center whitespace-nowrap border-r border-border bg-background px-3 text-muted-foreground'
+          htmlFor={`sample-${props.lang}`}>
           sample line
-        </span>
+        </label>
         <input
           className='h-full min-w-0 flex-1 bg-transparent px-3 text-foreground -outline-offset-2'
+          id={`sample-${props.lang}`}
           onChange={(event) => props.onSample(event.target.value)}
           type='text'
           value={props.sample}
         />
-      </label>
+        <button
+          aria-label='reset the sample line'
+          className='mr-1.5 inline-grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-border/60 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent'
+          disabled={props.sample === props.sampleDefault}
+          onClick={() => props.onSample(props.sampleDefault)}
+          title='reset the sample line'
+          type='button'>
+          <Undo2 aria-hidden='true' className='size-3.5' />
+        </button>
+      </div>
       <ol className='m-0 flex list-none flex-col p-0'>
         {itemListJSX}
         <li className='grid grid-cols-[56px_minmax(0,1fr)] max-[599px]:grid-cols-[40px_minmax(0,1fr)]'>
@@ -221,6 +234,8 @@ interface ChainProps {
   onVoice: (engine: Engine, voice: string) => void;
   playing?: { engine: Engine; isPaused: boolean };
   sample: string;
+  sampleDefault: string;
+  saved: Config;
   status: Status;
   title: string;
 }

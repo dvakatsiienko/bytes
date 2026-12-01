@@ -1,5 +1,13 @@
 // the page's unsaved edits over the settings it read, as pure steps; useSettings runs them
-import type { Config, Engine, Patch, Saved, Settings } from '@/api.ts';
+import {
+  type Config,
+  type Engine,
+  LANGS,
+  type Lang,
+  type Patch,
+  type Saved,
+  type Settings,
+} from '@/api.ts';
 
 // the keys that differ, as the daemon takes them; undefined when none does
 export const changesOf = (saved: object, draft: object): Patch | undefined => {
@@ -77,6 +85,26 @@ export const draftAfterSave = (
   changesOf(saved.config, draft.config)
     ? { config: draft.config, from: saved }
     : undefined;
+
+// the languages an unsaved change reaches: its chain or its voices, and every language for a change they share
+export const langsOf = (changes?: Patch): Lang[] => {
+  if (!changes) return [];
+  const { chain, engines, ...shared } = changes;
+  const engineChanges = Object.values((engines ?? {}) as Record<string, Patch>);
+  const isShared =
+    Object.keys(shared).length > 0 ||
+    engineChanges.some((change) =>
+      Object.keys(change).some(
+        (key) => key !== 'voice' && key !== 'favourites',
+      ),
+    );
+  return LANGS.map(([each]) => each).filter(
+    (each) =>
+      isShared ||
+      each in ((chain ?? {}) as Patch) ||
+      engineChanges.some((change) => each in ((change.voice ?? {}) as Patch)),
+  );
+};
 
 /* Helpers */
 const isObject = (value: unknown): value is Patch =>
