@@ -33,3 +33,13 @@ test('a single number draws a single thumb', async () => {
 
   expect(screen.getByRole('slider').elements()).toHaveLength(1);
 });
+
+test('the slider input carries the name given to the slider', async () => {
+  const screen = await render(
+    <Slider aria-label='exposure' max={100} min={0} value={40} />,
+  );
+
+  await expect
+    .element(screen.getByRole('slider', { name: 'exposure' }))
+    .toBeInTheDocument();
+});

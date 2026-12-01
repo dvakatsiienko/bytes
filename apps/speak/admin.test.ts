@@ -6,18 +6,15 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { type Server, createServer, request } from 'node:http';
-import {
-  type AddressInfo,
-  type Server as SocketServer,
-  createServer as createSocket,
-} from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { adminPaths, createAdmin } from './admin.ts';
 import wire from './contract/wire.schema.json';
+import { fakeDaemon as fakeSocket } from './fake-daemon.ts';
 import { adminUrl } from './ports.ts';
+import type { AddressInfo, Server as SocketServer } from 'node:net';
 
 const SETTINGS = {
   chain: { en: ['kokoro'] },
@@ -47,16 +44,13 @@ beforeEach(async () => {
   asked = [];
   replies = {};
   rawReply = undefined;
-  fakeDaemon = createSocket((connection) => {
-    connection.once('data', (sent) => {
-      const line = JSON.parse(sent.toString());
-      asked.push(line);
-      const isKnown = line.op in wire.$defs.request;
-      const reply = isKnown
-        ? (replies[line.op] ?? { ok: true })
-        : { error: `unknown op ${line.op}` };
-      connection.end(rawReply ?? `${JSON.stringify(reply)}\n`);
-    });
+  fakeDaemon = fakeSocket((line) => {
+    asked.push(line);
+    const isKnown = line.op in wire.$defs.request;
+    const reply = isKnown
+      ? (replies[line.op] ?? { ok: true })
+      : { error: `unknown op ${line.op}` };
+    return rawReply ?? reply;
   });
   await new Promise<void>((resolve) => fakeDaemon.listen(socket, resolve));
   admin = createServer(createAdmin({ canSave: true, dist, socket }));

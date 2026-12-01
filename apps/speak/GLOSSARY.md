@@ -9,6 +9,7 @@
 - **gain** — loudness multiplier on an engine's audio; 1 is as sent
 - **sample line** — the text ▶ speaks for a column; it is never saved
 - **preview** — the daemon speaking a sample line with a card's unsaved settings
+- **toast** — a short line that rises over the save bar to say what just happened (a save, a reset, a refusal) and fades; the save bar itself says only whether edits wait
 - **first audio budget** — how long a cloud engine may take to start speaking before the chain moves on
 - **benched** — an engine the daemon skips for a while after a quota, auth or network failure, or a hang of kokoro's server
 - **no quota** — an engine its provider reports out of credits, found by the daemon's quota probe (at start, on a status older than 10 min, right after a refused request); benched until the provider's refill date (elevenlabs) or for an hour (fish's api balance), and cleared once that time passed, when the probe sees more than at the refusal, or when the engine next succeeds

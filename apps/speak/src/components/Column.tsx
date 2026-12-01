@@ -62,10 +62,10 @@ export const Column = (props: ColumnProps) => {
   return (
     <section className='scroll-mt-24' id={`col-${props.lang}`}>
       <h2 className='mb-3 text-base font-semibold'>{props.title}</h2>
-      <label className='mb-5 block text-sm text-muted'>
+      <label className='mb-5 block text-sm text-muted-foreground'>
         sample line
         <input
-          className='mt-1.5 block w-full rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink'
+          className='mt-1.5 block w-full rounded-lg border border-border bg-card px-3 py-1.5 text-sm text-foreground'
           onChange={(event) => props.onSample(event.target.value)}
           type='text'
           value={props.sample}

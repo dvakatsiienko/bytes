@@ -1,0 +1,15 @@
+{
+  "com-apple-siri.png": {
+    "app": "com.apple.Siri",
+    "size": 48
+  },
+  "elevenlabs.svg": {
+    "name": "elevenlabs"
+  },
+  "fish-audio.svg": {
+    "name": "fish audio"
+  },
+  "gemini.svg": {
+    "name": "gemini"
+  }
+}

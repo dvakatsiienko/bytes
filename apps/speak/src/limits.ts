@@ -12,14 +12,6 @@ export const LIMITS = {
   speed: engine.speed,
 };
 
-// what a number box makes of the text in it: nothing while the text is no number in range yet
-export const typed = (text: string, limit: Limit) => {
-  const value = Number(text);
-  return text.trim() !== '' && value >= limit.minimum && value <= limit.maximum
-    ? Math.round(value)
-    : undefined;
-};
-
 /* Types */
 export interface Limit {
   maximum: number;

@@ -1,0 +1,345 @@
+{
+  "status": {
+    "engines": {
+      "fish": {
+        "state": "live"
+      },
+      "speechify": {
+        "state": "live"
+      },
+      "system": {
+        "state": "live"
+      },
+      "elevenlabs": {
+        "state": "live"
+      },
+      "gemini": {
+        "state": "live"
+      },
+      "kokoro": {
+        "state": "live"
+      }
+    },
+    "accessibility": true,
+    "speaking": false,
+    "paused": false,
+    "settings": "/fixture/speak/config.json"
+  },
+  "voices": {
+    "engines": [
+      {
+        "voices": [
+          {
+            "name": "Sarah",
+            "id": "EXAVITQu4vr4xnSDxMaL"
+          },
+          {
+            "name": "Laura",
+            "id": "FGY2WhTYpPnrIDTdsKH5"
+          },
+          {
+            "name": "Alice",
+            "id": "Xb7hH8MSUJpSbSDYk0k2"
+          },
+          {
+            "name": "Matilda",
+            "id": "XrExE9yKIg1WjnnlVkGX"
+          },
+          {
+            "name": "Jessica",
+            "id": "cgSgspJ2msm6clMCkdW9"
+          },
+          {
+            "name": "Lily",
+            "id": "pFZP5JQG7iQjIQuC4Bku"
+          }
+        ],
+        "label": "ElevenLabs",
+        "languages": ["en", "uk", "ru"],
+        "id": "elevenlabs"
+      },
+      {
+        "voices": [
+          {
+            "name": "af_heart",
+            "id": "af_heart"
+          },
+          {
+            "name": "af_bella",
+            "id": "af_bella"
+          },
+          {
+            "name": "af_nicole",
+            "id": "af_nicole"
+          },
+          {
+            "name": "af_sarah",
+            "id": "af_sarah"
+          },
+          {
+            "name": "af_sky",
+            "id": "af_sky"
+          },
+          {
+            "name": "af_nova",
+            "id": "af_nova"
+          },
+          {
+            "name": "af_river",
+            "id": "af_river"
+          },
+          {
+            "name": "af_jessica",
+            "id": "af_jessica"
+          },
+          {
+            "name": "af_alloy",
+            "id": "af_alloy"
+          },
+          {
+            "name": "af_aoede",
+            "id": "af_aoede"
+          },
+          {
+            "name": "af_kore",
+            "id": "af_kore"
+          },
+          {
+            "name": "bf_emma",
+            "id": "bf_emma"
+          },
+          {
+            "name": "bf_isabella",
+            "id": "bf_isabella"
+          },
+          {
+            "name": "bf_alice",
+            "id": "bf_alice"
+          },
+          {
+            "name": "bf_lily",
+            "id": "bf_lily"
+          }
+        ],
+        "label": "Kokoro (local)",
+        "languages": ["en"],
+        "id": "kokoro"
+      },
+      {
+        "voices": [
+          {
+            "name": "Spoken Content voice (Siri)",
+            "lang": "en",
+            "id": ""
+          },
+          {
+            "name": "best installed",
+            "lang": "uk",
+            "id": ""
+          },
+          {
+            "name": "best installed",
+            "lang": "ru",
+            "id": ""
+          },
+          {
+            "name": "Ava (Premium) · premium",
+            "lang": "en",
+            "id": "com.apple.voice.premium.en-US.Ava"
+          },
+          {
+            "name": "Zoe (Premium) · premium",
+            "lang": "en",
+            "id": "com.apple.voice.premium.en-US.Zoe"
+          },
+          {
+            "name": "Karen (Premium) · premium",
+            "lang": "en",
+            "id": "com.apple.voice.premium.en-AU.Karen"
+          },
+          {
+            "name": "Matilda (Premium) · premium",
+            "lang": "en",
+            "id": "com.apple.voice.premium.en-AU.Matilda"
+          },
+          {
+            "name": "Serena (Premium) · premium",
+            "lang": "en",
+            "id": "com.apple.voice.premium.en-GB.Serena"
+          },
+          {
+            "name": "Veena (Enhanced) · enhanced",
+            "lang": "en",
+            "id": "com.apple.voice.enhanced.en-IN.Veena"
+          },
+          {
+            "name": "Samantha · default",
+            "lang": "en",
+            "id": "com.apple.voice.compact.en-US.Samantha"
+          },
+          {
+            "name": "Moira · default",
+            "lang": "en",
+            "id": "com.apple.voice.compact.en-IE.Moira"
+          },
+          {
+            "name": "Tessa · default",
+            "lang": "en",
+            "id": "com.apple.voice.compact.en-ZA.Tessa"
+          },
+          {
+            "name": "Karen · default",
+            "lang": "en",
+            "id": "com.apple.voice.super-compact.en-AU.Karen"
+          },
+          {
+            "name": "Veena · default",
+            "lang": "en",
+            "id": "com.apple.voice.compact.en-IN.Veena"
+          },
+          {
+            "name": "Lesya · default",
+            "lang": "uk",
+            "id": "com.apple.voice.compact.uk-UA.Lesya"
+          },
+          {
+            "name": "Milena · default",
+            "lang": "ru",
+            "id": "com.apple.voice.compact.ru-RU.Milena"
+          }
+        ],
+        "label": "macOS voice",
+        "languages": ["en", "uk", "ru"],
+        "id": "system"
+      },
+      {
+        "voices": [
+          {
+            "name": "Sarah",
+            "id": "933563129e564b19a115bedd57b7406a"
+          }
+        ],
+        "label": "Fish",
+        "languages": ["en", "uk", "ru"],
+        "id": "fish"
+      },
+      {
+        "voices": [
+          {
+            "name": "Kore",
+            "id": "Kore"
+          },
+          {
+            "name": "Aoede",
+            "id": "Aoede"
+          },
+          {
+            "name": "Leda",
+            "id": "Leda"
+          },
+          {
+            "name": "Zephyr",
+            "id": "Zephyr"
+          }
+        ],
+        "label": "Gemini",
+        "languages": ["en", "uk", "ru"],
+        "id": "gemini"
+      },
+      {
+        "voices": [
+          {
+            "name": "Harper",
+            "id": "harper_32"
+          },
+          {
+            "name": "Beatrice",
+            "id": "beatrice_32"
+          },
+          {
+            "name": "Imogen",
+            "id": "imogen_32"
+          },
+          {
+            "name": "Geffen",
+            "id": "geffen_32"
+          },
+          {
+            "name": "Carly",
+            "id": "carly"
+          }
+        ],
+        "label": "Speechify",
+        "languages": ["en"],
+        "id": "speechify"
+      }
+    ]
+  },
+  "config": {
+    "cleaner": {
+      "dictionary": {
+        "cc": "Claude Code"
+      }
+    },
+    "volume": 100,
+    "engines": {
+      "kokoro": {
+        "favourites": [
+          "af_heart",
+          "af_bella",
+          "af_jessica",
+          "af_nova",
+          "af_alloy"
+        ],
+        "speed": 1,
+        "voice": {
+          "en": "af_heart",
+          "*": "af_heart"
+        },
+        "gain": 2
+      },
+      "fish": {
+        "favourites": ["933563129e564b19a115bedd57b7406a"],
+        "speed": 1,
+        "model": "s2.1-pro-free",
+        "voice": {
+          "*": "933563129e564b19a115bedd57b7406a"
+        },
+        "gain": 2.7
+      },
+      "system": {
+        "oneOutput": true,
+        "speed": 1
+      },
+      "elevenlabs": {
+        "favourites": [
+          "cgSgspJ2msm6clMCkdW9",
+          "EXAVITQu4vr4xnSDxMaL",
+          "FGY2WhTYpPnrIDTdsKH5"
+        ],
+        "model": "eleven_v4_turbo",
+        "speed": 1,
+        "voice": {
+          "en": "cgSgspJ2msm6clMCkdW9",
+          "*": "EXAVITQu4vr4xnSDxMaL"
+        },
+        "gain": 1.2
+      },
+      "gemini": {
+        "voice": {
+          "*": "Kore"
+        },
+        "model": "gemini-3.8-flash-tts",
+        "gain": 1
+      }
+    },
+    "meterFlowMs": 70,
+    "firstAudioMs": 900,
+    "meterGlideMs": 27,
+    "chain": {
+      "uk": ["elevenlabs", "system"],
+      "en": ["kokoro", "fish", "system", "elevenlabs"],
+      "ru": ["elevenlabs", "system"]
+    }
+  }
+}

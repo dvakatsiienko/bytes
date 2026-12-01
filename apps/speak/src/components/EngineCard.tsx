@@ -1,5 +1,7 @@
 import type { CSSProperties } from 'react';
 import { useSortable } from '@dnd-kit/react/sortable';
+import { Slider } from '@ui/kit/components/slider';
+import { Switch } from '@ui/kit/components/switch';
 
 import { EngineMark, brandHue } from '@/components/EngineMark.tsx';
 import { Info } from '@/components/Info.tsx';
@@ -86,7 +88,7 @@ export const EngineCard = (props: EngineCardProps) => {
         options={props.voiceOptions}
         value={props.voice}
       />
-      <Slider
+      <SettingSlider
         info='how fast the voice talks. too fast → lower it. try 1.0'
         label='speed'
         limit={LIMITS.speed}
@@ -95,7 +97,7 @@ export const EngineCard = (props: EngineCardProps) => {
         step={0.05}
         value={props.settings.speed ?? LIMITS.speed.default}
       />
-      <Slider
+      <SettingSlider
         info='how loud the voice is. too quiet → raise it. try 1.5'
         label='gain'
         limit={LIMITS.gain}
@@ -109,7 +111,7 @@ export const EngineCard = (props: EngineCardProps) => {
 
   return (
     <li
-      className={`grid gap-3 rounded-2xl p-4 ${isOn ? 'brand-wash border border-line' : 'border border-dashed border-line'} ${sortable.isDropTarget ? 'outline-2 outline-accent' : ''}`}
+      className={`grid gap-3 rounded-2xl p-4 ${isOn ? 'brand-wash border border-border' : 'border border-dashed border-border'} ${sortable.isDropTarget ? 'outline-2 outline-primary' : ''}`}
       data-engine={id}
       // only a chain card is sortable: dnd-kit stamps role and a tab stop on what it registers
       ref={isOn ? sortable.ref : undefined}
@@ -119,7 +121,7 @@ export const EngineCard = (props: EngineCardProps) => {
           // dnd-kit's keyboard handle too: space picks the card up, arrows move it, space drops
           <button
             aria-label={`drag ${label} to reorder`}
-            className='-ml-1.5 inline-grid h-7 w-6 cursor-grab select-none place-items-center rounded text-base leading-none text-muted hover:text-ink active:cursor-grabbing'
+            className='-ml-1.5 inline-grid h-7 w-6 cursor-grab select-none place-items-center rounded text-base leading-none text-muted-foreground hover:text-foreground active:cursor-grabbing'
             ref={sortable.handleRef}
             title='drag to reorder'
             type='button'>
@@ -131,15 +133,9 @@ export const EngineCard = (props: EngineCardProps) => {
         <StateBadge state={props.status} />
       </div>
       <div className='flex items-center gap-2'>
+        {/* biome-ignore lint/a11y/noLabelWithoutControl: the kit's Switch is the control, its input rendered inside */}
         <label className='inline-flex min-h-8 cursor-pointer select-none items-center gap-2.5 text-sm'>
-          <input
-            aria-checked={isOn}
-            checked={isOn}
-            className='size-4'
-            onChange={(event) => props.onToggle(event.target.checked)}
-            role='switch'
-            type='checkbox'
-          />
+          <Switch checked={isOn} onCheckedChange={props.onToggle} />
           {isOn
             ? `${ordinal((props.rank ?? 0) + 1)} in the ${props.lang} chain`
             : `in the ${props.lang} chain`}
@@ -153,24 +149,23 @@ export const EngineCard = (props: EngineCardProps) => {
   );
 };
 
-const Slider = (props: SliderProps) => {
+const SettingSlider = (props: SettingSliderProps) => {
   return (
-    <div className='grid grid-cols-[64px_1fr_40px] items-center gap-2 text-sm text-muted'>
+    <div className='grid grid-cols-[64px_1fr_40px] items-center gap-2 text-sm text-muted-foreground'>
       <span className='flex items-center gap-1'>
         {props.label}
         {props.info && <Info text={props.info} />}
       </span>
-      <input
+      <Slider
         aria-label={props.name}
-        className='h-6 w-full'
+        className='h-6'
         max={props.limit.maximum}
         min={props.limit.minimum}
-        onChange={(event) => props.onChange(Number(event.target.value))}
+        onValueChange={(value) => props.onChange(value as number)}
         step={props.step}
-        type='range'
         value={props.value}
       />
-      <output className='text-right tabular-nums text-ink'>
+      <output className='text-right tabular-nums text-foreground'>
         {props.value.toFixed(props.step < 0.1 ? 2 : 1)}
       </output>
     </div>
@@ -180,7 +175,7 @@ const Slider = (props: SliderProps) => {
 /* Styles */
 // the pill's button, on the page: a round hairline
 const buttonClass =
-  'inline-grid size-8 place-items-center rounded-full border border-line bg-surface-2 text-sm hover:border-muted hover:bg-surface disabled:opacity-40';
+  'inline-grid size-8 place-items-center rounded-full border border-border bg-muted text-sm hover:border-muted-foreground hover:bg-card disabled:opacity-40';
 
 /* Helpers */
 const ordinal = (n: number) => `${n}${['st', 'nd', 'rd'][n - 1] ?? 'th'}`;
@@ -206,7 +201,7 @@ interface EngineCardProps {
   voiceOptions: [string, string][];
 }
 
-interface SliderProps {
+interface SettingSliderProps {
   info?: string;
   label: string;
   limit: Limit;

@@ -172,7 +172,7 @@ jobs:
           # — a gate whose broken state is indistinguishable from its negative
           # state. An unparseable plan leaves `browser` empty here, and the
           # comparison below then fails the step out loud.
-          browser=$(jq '[.tasks[] | select(.task == "test" and (.package == "@ui/kit" or .package == "trophy-sys") and .command != "<NONEXISTENT>" and .cache.status != "HIT")] | length' <<<"$plan")
+          browser=$(jq '[.tasks[] | select(.task == "test" and (.package == "@ui/kit" or .package == "trophy-sys" or .package == "speak") and .command != "<NONEXISTENT>" and .cache.status != "HIT")] | length' <<<"$plan")
           if [ "$browser" -gt 0 ]; then
             echo "needed=true" >> "$GITHUB_OUTPUT"
             echo "browser tests will run — chromium is needed"

@@ -1,29 +1,67 @@
-@import "tailwindcss";
+@import "@ui/kit/globals.css";
+@import "@fontsource-variable/inter/wght.css";
 
-/* the kit's build badge, the one kit component here: tailwind scans its two files, and its colour names get the pill's
- * colours on the badge alone, where `muted` would be this page's text colour */
-@source "../../../packages/kit/src/components/build-badge.tsx";
-@source "../../../packages/kit/src/components/button.tsx";
-@theme inline {
-  --color-foreground: var(--color-pill-ink);
-  --color-muted-foreground: var(--color-pill-muted);
-  --color-ring: var(--color-pill-accent);
+/* the palette is design/tokens.json's (tokens.test.ts holds every value here to it). the kit's L2 names carry
+ * paper and night; speak adds its own state, chrome and brand names beside them. night is `.dark` on <html>,
+ * set from the system's scheme in index.html, so the kit's `dark:` variants follow it too */
+:root {
+  --background: #f6f5f2;
+  --foreground: #1c1b19;
+  --card: #ffffff;
+  --card-foreground: #1c1b19;
+  --muted: #f3f1ec;
+  --muted-foreground: #5d5a53;
+  --accent: #f3f1ec;
+  --accent-foreground: #1c1b19;
+  --secondary: #f3f1ec;
+  --secondary-foreground: #1c1b19;
+  --primary: #4a55c8;
+  --primary-foreground: #ffffff;
+  --destructive: #a33a2a;
+  --border: #d8d4cb;
+  --input: #d8d4cb;
+  --ring: #4a55c8;
+  --popover: #18181a;
+  --popover-foreground: #ecebe8;
+  --radius: 0.75rem;
+  --ok: #2f6b3a;
+  --warn: #8a5a00;
+  --wave: #7d7970;
 }
 
-/* tokens, light first; dark redefines them. the voice admin keeps one accent, the pill's indigo */
+.dark {
+  --background: #121212;
+  --foreground: #ecebe8;
+  --card: #1d1d1f;
+  --card-foreground: #ecebe8;
+  --muted: #262628;
+  --muted-foreground: #a9a59c;
+  --accent: #262628;
+  --accent-foreground: #ecebe8;
+  --secondary: #262628;
+  --secondary-foreground: #ecebe8;
+  --primary: #9aa2ff;
+  --primary-foreground: #121212;
+  --destructive: #ec8a78;
+  --border: #3a3a3d;
+  --input: #3a3a3d;
+  --ring: #9aa2ff;
+  --popover: #1b1b1e;
+  --popover-foreground: #ecebe8;
+  --ok: #8cc79a;
+  --warn: #e0b35c;
+  --wave: #8d8a84;
+}
+
+@theme inline {
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-wave: var(--wave);
+  --font-sans: "Inter Variable", -apple-system, system-ui, sans-serif;
+}
+
+/* the pill's dark glass (the header and the save bar, in both themes) and each brand's own colours */
 @theme {
-  --color-bg: #f6f5f2;
-  --color-surface: #ffffff;
-  --color-surface-2: #efede8;
-  --color-ink: #1c1b19;
-  --color-muted: #5d5a53;
-  --color-line: #d8d4cb;
-  --color-accent: #4a55c8;
-  --color-on-accent: #ffffff;
-  --color-ok: #2f6b3a;
-  --color-warn: #8a5a00;
-  --color-bad: #a33a2a;
-  /* the pill: dark glass in both themes, its own ink and the night indigo */
   --color-pill: #151517;
   --color-pill-ink: #ecebe8;
   --color-pill-muted: #a9a59c;
@@ -32,56 +70,46 @@
   --color-pill-accent: #9aa2ff;
   --color-pill-ok: #8cc79a;
   --color-pill-bad: #ec8a78;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #121212;
-    --color-surface: #1d1d1f;
-    --color-surface-2: #262628;
-    --color-ink: #ecebe8;
-    --color-muted: #a9a59c;
-    --color-line: #3a3a3d;
-    --color-accent: #9aa2ff;
-    --color-on-accent: #121212;
-    --color-ok: #8cc79a;
-    --color-warn: #e0b35c;
-    --color-bad: #ec8a78;
-  }
+  --color-brand-elevenlabs: #1c1b19;
+  --color-brand-kokoro: #e0457b;
+  --color-brand-fish: #0e8fd6;
+  --color-brand-system: #8b5cf6;
+  --color-brand-gemini: #6f8cf2;
+  --color-brand-speechify: #1c1b19;
+  --color-meter: #8f94ff;
+  --color-on-brand: #ffffff;
+  --color-gemini-tile: #131316;
 }
 
 @layer base {
   /* tab focus scrolls clear of the sticky save bar */
   html {
-    accent-color: var(--color-accent);
     color-scheme: light dark;
     scroll-padding-top: 88px;
     scroll-padding-bottom: 88px;
   }
   body {
-    font:
-      15px / 1.45 -apple-system,
-      system-ui,
-      sans-serif;
-    color: var(--color-ink);
-    background: var(--color-bg);
+    font-size: 15px;
+    /* a fallback face keeps Inter's x-height while the file loads */
+    font-size-adjust: from-font;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.45;
   }
   ::selection {
-    color: var(--color-on-accent);
-    background: var(--color-accent);
+    color: var(--primary-foreground);
+    background: var(--primary);
   }
+  /* a slider's track is clicked, its thumb dragged */
   button,
   select,
   [role="switch"],
-  input[type="checkbox"],
-  input[type="range"] {
+  [data-slot="slider-track"] {
     cursor: pointer;
   }
-  /* a slider's handle is dragged, its track clicked */
-  input[type="range"]::-webkit-slider-thumb {
+  [data-slot="slider-thumb"] {
     cursor: grab;
   }
-  input[type="range"]:active::-webkit-slider-thumb {
+  [data-slot="slider-thumb"]:active {
     cursor: grabbing;
   }
   button:disabled {
@@ -92,7 +120,7 @@
     cursor: text;
   }
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
 }
@@ -101,13 +129,21 @@
 @layer components {
   .brand-wash {
     background: linear-gradient(
-      color-mix(in oklab, var(--brand) 10%, var(--color-surface)),
-      var(--color-surface) 56px
+      color-mix(in oklab, var(--brand) 10%, var(--card)),
+      var(--card) 56px
     );
   }
 }
 
+/* a floating list wears night's tokens in both themes (`dark float`); on paper its ground is the contract's own */
+html:not(.dark) .float {
+  --popover: #18181a;
+}
+
+/* the kit's build badge sits on the dark save bar: its kit colours take the pill's */
 [data-slot="build-badge"] {
-  --color-muted: var(--color-pill-line);
+  --muted-foreground: var(--color-pill-muted);
+  --border: var(--color-pill-line);
+  --popover: var(--color-pill);
   margin-left: auto;
 }

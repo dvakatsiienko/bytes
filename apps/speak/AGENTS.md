@@ -17,7 +17,7 @@ not deployed anywhere, and it carries no `vercel.json`: it talks to this mac's d
 are impeccable's files: change them through it, never by hand.
 📌 before a design or build change, read `docs/readaloud-playbook.md`: the read-aloud practices, the bar and the voice safety rule.
 
-📌 **kit**: speak's controls are its own until its v2 redesign ([FRM-288](https://linear.app/x-com/issue/FRM-288)), which adopts `@ui/kit`; only the build badge is the kit's.
+📌 **kit**: speak's controls are `@ui/kit`'s (switch, slider, number field, popover, command, sonner); its palette is `design/tokens.json`, which `src/theme.css` maps onto the kit's names (`tokens.test.ts` holds the two in step, `script/tokens-contrast.sh` checks each theme's text pairs). night is `.dark` on `<html>`, set from the system's scheme in `index.html`. an engine's mark lives in `src/marks/`, fetched by `x:art-kit`'s `logo.ts --store`; a `.test.tsx` runs in vitest's browser project, a real chrome.
 
 ## the daemon
 
@@ -53,6 +53,7 @@ new mac copies there and the tests load: an edit of it changes nothing dima hear
 - **only a chain card registers with dnd-kit** — it stamps `role` and a tab stop on what it registers, which broke
   the list semantics on the cards outside the chain
 - **a worktree's server never saves the live settings**: it plays through the live daemon, and takes a save only when started with a fake daemon's socket, `bun run admin <socket>`
+- **the fake daemon is `fake-daemon.ts`**: `node fake-daemon.ts '<fixture>' <socket>` answers as x-speak would for one admin board (all live, a chain of one, a benched lead, no key, the speechify card, a rejected save), each fixture holding its board's chain, states and words over the live daemon's replies copied 1 Dec (`fake-daemon.json`); a preview's read plays until `stop`. the daemon down is the admin on a socket nothing listens on. it refuses a path that is no socket, and the live daemon's. `admin.test.ts` drives the same fake. it writes its pid to `<socket>.pid` at start: its teardown is `kill "$(cat <socket>.pid)"`, never a kill by name
 - **the api answers to localhost's own names alone**: another page can point its name at 127.0.0.1 and pass as same-origin
 - **a write's `Origin`, when it has one, is the server's own**: the vite proxy keeps the page's host (`changeOrigin: false`) so the dev page passes
 - **an engine's key in the keychain** is made with `security add-generic-password -s x-speak -a <engine> -T ~/.local/libexec/x-speak/x-speak -w`; one without the `-T` reads as missing, never a window
