@@ -109,7 +109,7 @@ export const EngineCard = (props: EngineCardProps) => {
 
   return (
     <li
-      className={`grid gap-3 rounded-2xl p-4 ${isOn ? 'brand-wash border border-line' : 'border border-dashed border-line'} ${sortable.isDropTarget ? 'outline-2 outline-accent' : ''}`}
+      className={`grid gap-3 rounded-2xl p-4 ${isOn ? 'brand-wash border border-border' : 'border border-dashed border-border'} ${sortable.isDropTarget ? 'outline-2 outline-primary' : ''}`}
       data-engine={id}
       // only a chain card is sortable: dnd-kit stamps role and a tab stop on what it registers
       ref={isOn ? sortable.ref : undefined}
@@ -119,7 +119,7 @@ export const EngineCard = (props: EngineCardProps) => {
           // dnd-kit's keyboard handle too: space picks the card up, arrows move it, space drops
           <button
             aria-label={`drag ${label} to reorder`}
-            className='-ml-1.5 inline-grid h-7 w-6 cursor-grab select-none place-items-center rounded text-base leading-none text-muted hover:text-ink active:cursor-grabbing'
+            className='-ml-1.5 inline-grid h-7 w-6 cursor-grab select-none place-items-center rounded text-base leading-none text-muted-foreground hover:text-foreground active:cursor-grabbing'
             ref={sortable.handleRef}
             title='drag to reorder'
             type='button'>
@@ -155,7 +155,7 @@ export const EngineCard = (props: EngineCardProps) => {
 
 const Slider = (props: SliderProps) => {
   return (
-    <div className='grid grid-cols-[64px_1fr_40px] items-center gap-2 text-sm text-muted'>
+    <div className='grid grid-cols-[64px_1fr_40px] items-center gap-2 text-sm text-muted-foreground'>
       <span className='flex items-center gap-1'>
         {props.label}
         {props.info && <Info text={props.info} />}
@@ -170,7 +170,7 @@ const Slider = (props: SliderProps) => {
         type='range'
         value={props.value}
       />
-      <output className='text-right tabular-nums text-ink'>
+      <output className='text-right tabular-nums text-foreground'>
         {props.value.toFixed(props.step < 0.1 ? 2 : 1)}
       </output>
     </div>
@@ -180,7 +180,7 @@ const Slider = (props: SliderProps) => {
 /* Styles */
 // the pill's button, on the page: a round hairline
 const buttonClass =
-  'inline-grid size-8 place-items-center rounded-full border border-line bg-surface-2 text-sm hover:border-muted hover:bg-surface disabled:opacity-40';
+  'inline-grid size-8 place-items-center rounded-full border border-border bg-muted text-sm hover:border-muted-foreground hover:bg-card disabled:opacity-40';
 
 /* Helpers */
 const ordinal = (n: number) => `${n}${['st', 'nd', 'rd'][n - 1] ?? 'th'}`;

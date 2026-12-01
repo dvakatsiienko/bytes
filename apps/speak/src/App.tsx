@@ -51,7 +51,7 @@ export const App = () => {
 
   if (!draft)
     return (
-      <p className='p-4 text-muted'>
+      <p className='p-4 text-muted-foreground'>
         {settings.error ? settings.error.message : 'reading the settings…'}
       </p>
     );
@@ -183,7 +183,7 @@ export const App = () => {
         {voices.data ? (
           columnListJSX
         ) : (
-          <p className='text-muted'>
+          <p className='text-muted-foreground'>
             {voices.error ? voices.error.message : 'reading the engines…'}
           </p>
         )}

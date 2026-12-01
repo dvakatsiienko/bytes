@@ -20,10 +20,10 @@ export const EngineMark = (props: EngineMarkProps) => {
 
 // the hue each card's top wash takes; elevenlabs is monochrome, so it takes the ink, as one with no look here does
 export const brandHue = (engine: Engine) =>
-  BRAND_HUE[engine] ?? 'var(--color-ink)';
+  BRAND_HUE[engine] ?? 'var(--foreground)';
 
 const BRAND_HUE: Record<Engine, string> = {
-  elevenlabs: 'var(--color-ink)',
+  elevenlabs: 'var(--foreground)',
   fish: '#0e8fd6',
   gemini: '#6f8cf2',
   kokoro: '#e0457b',
@@ -37,9 +37,9 @@ const GLYPHS: Record<Engine, (id: string) => ReactNode> = {
   elevenlabs: () => {
     return (
       <>
-        <rect fill='var(--color-ink)' height='24' width='24' />
+        <rect fill='var(--foreground)' height='24' width='24' />
         <rect
-          fill='var(--color-bg)'
+          fill='var(--background)'
           height='12'
           rx='0.5'
           width='2.6'
@@ -47,7 +47,7 @@ const GLYPHS: Record<Engine, (id: string) => ReactNode> = {
           y='6'
         />
         <rect
-          fill='var(--color-bg)'
+          fill='var(--background)'
           height='12'
           rx='0.5'
           width='2.6'
@@ -136,10 +136,10 @@ const GLYPHS: Record<Engine, (id: string) => ReactNode> = {
 const unknownGlyph = () => {
   return (
     <>
-      <rect fill='var(--color-muted)' height='24' width='24' />
+      <rect fill='var(--muted-foreground)' height='24' width='24' />
       <path
         d='M6 10.5v3M9 8v8M12 5.5v13M15 8v8M18 10.5v3'
-        stroke='var(--color-bg)'
+        stroke='var(--background)'
         strokeLinecap='round'
         strokeWidth='1.6'
       />

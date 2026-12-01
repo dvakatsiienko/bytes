@@ -4,6 +4,15 @@
     <meta charset="utf-8" />
     <meta content="width=device-width, initial-scale=1" name="viewport" />
     <title>speak</title>
+    <!-- night follows the system; set before the first paint, so the page never flashes paper -->
+    <script>
+    'use strict';
+    const night = matchMedia('(prefers-color-scheme: dark)');
+    const paint = () =>
+      document.documentElement.classList.toggle('dark', night.matches);
+    paint();
+    night.addEventListener('change', paint);
+    </script>
     <link
       href="/speak-light.svg"
       media="(prefers-color-scheme: light)"

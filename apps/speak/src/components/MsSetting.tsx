@@ -7,7 +7,7 @@ import { type Limit, typed } from '@/limits.ts';
 // a millisecond setting: a slider to feel it out, a number box to type it exactly; both edit the same value
 export const MsSetting = (props: MsSettingProps) => {
   return (
-    <div className='flex items-center gap-2 text-sm text-muted'>
+    <div className='flex items-center gap-2 text-sm text-muted-foreground'>
       <span className='flex items-center gap-1 whitespace-nowrap'>
         {props.label}
         <Info below text={props.info} />
@@ -34,7 +34,7 @@ export const MsBox = (props: MsBoxProps) => {
   return (
     <input
       aria-label={props.label}
-      className={`${props.className ?? 'w-16'} rounded-md border border-line bg-surface px-2 py-1 text-right text-sm tabular-nums text-ink`}
+      className={`${props.className ?? 'w-16'} rounded-md border border-border bg-card px-2 py-1 text-right text-sm tabular-nums text-foreground`}
       max={props.limit.maximum}
       min={props.limit.minimum}
       onBlur={() => setText(undefined)}

@@ -5,7 +5,7 @@ export const Info = (props: InfoProps) => {
     <span className='group relative inline-flex'>
       <button
         aria-label={props.text}
-        className='inline-grid size-6 cursor-help place-items-center rounded-full text-xs text-muted hover:text-ink'
+        className='inline-grid size-6 cursor-help place-items-center rounded-full text-xs text-muted-foreground hover:text-foreground'
         onKeyDown={(event) =>
           event.key === 'Escape' && event.currentTarget.blur()
         }
@@ -13,7 +13,7 @@ export const Info = (props: InfoProps) => {
         ⓘ
       </button>
       <span
-        className={`invisible absolute left-0 z-40 w-64 whitespace-normal rounded-md border border-line bg-surface p-2 text-sm text-ink shadow-md group-focus-within:visible group-hover:visible ${props.below ? 'top-full mt-1' : 'bottom-full mb-1'}`}
+        className={`invisible absolute left-0 z-40 w-64 whitespace-normal rounded-md border border-border bg-card p-2 text-sm text-foreground shadow-md group-focus-within:visible group-hover:visible ${props.below ? 'top-full mt-1' : 'bottom-full mb-1'}`}
         role='tooltip'>
         {props.text}
       </span>

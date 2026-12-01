@@ -9,7 +9,7 @@ export const StateBadge = (props: StateBadgeProps) => {
 
   return (
     <span
-      className={`rounded border border-current px-2 text-sm ${(state && stateColour[state]) ?? 'text-muted'}`}
+      className={`rounded border border-current px-2 text-sm ${(state && stateColour[state]) ?? 'text-muted-foreground'}`}
       title={props.state?.note && quotaTitle(props.state.note)}>
       {state ?? 'unknown'}
       {until}
@@ -21,9 +21,9 @@ export const StateBadge = (props: StateBadgeProps) => {
 const stateColour: Record<State, string> = {
   benched: 'text-warn',
   live: 'text-ok',
-  'no key': 'text-bad',
+  'no key': 'text-destructive',
   // a waiting state, not an error: the chain already skips it, so it reads quiet
-  'no quota': 'text-muted',
+  'no quota': 'text-muted-foreground',
 };
 
 // the daemon's probe writes «3 of 10000 credits left, refills 30 Oct» — already the lead. a refusal reads

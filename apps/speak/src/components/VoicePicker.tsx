@@ -63,7 +63,7 @@ export const VoicePicker = (props: VoicePickerProps) => {
       <li className='flex items-center' key={id || 'default'}>
         <button
           aria-current={id === props.value}
-          className={`flex-1 truncate rounded px-2 py-1 text-left text-sm outline-offset-[-2px] hover:bg-surface-2 ${id === props.value ? 'font-semibold' : ''}`}
+          className={`flex-1 truncate rounded px-2 py-1 text-left text-sm outline-offset-[-2px] hover:bg-muted ${id === props.value ? 'font-semibold' : ''}`}
           data-voice-pick=''
           onClick={() => {
             props.onChange(id);
@@ -78,7 +78,7 @@ export const VoicePicker = (props: VoicePickerProps) => {
           <button
             aria-label={`${isFav ? 'unfavourite' : 'favourite'} ${name}`}
             aria-pressed={isFav}
-            className={`inline-grid size-7 place-items-center rounded outline-offset-[-2px] hover:bg-surface-2 ${isFav ? 'text-accent' : 'text-muted'}`}
+            className={`inline-grid size-7 place-items-center rounded outline-offset-[-2px] hover:bg-muted ${isFav ? 'text-primary' : 'text-muted-foreground'}`}
             onClick={() => props.onFavourite(id, !isFav)}
             type='button'>
             {isFav ? '♥' : '♡'}
@@ -94,7 +94,7 @@ export const VoicePicker = (props: VoicePickerProps) => {
         aria-expanded={isOpen}
         aria-haspopup='dialog'
         aria-label={`${props.label}: ${current}`}
-        className='flex w-full items-center justify-between rounded-lg border border-line bg-surface px-3 py-1.5 text-left text-sm hover:border-muted'
+        className='flex w-full items-center justify-between rounded-lg border border-border bg-card px-3 py-1.5 text-left text-sm hover:border-muted-foreground'
         onClick={() => setIsOpen(!isOpen)}
         ref={trigger}
         type='button'>
@@ -102,17 +102,17 @@ export const VoicePicker = (props: VoicePickerProps) => {
           {isFavourite(props.value) ? '♥ ' : ''}
           {current}
         </span>
-        <span aria-hidden='true' className='text-muted'>
+        <span aria-hidden='true' className='text-muted-foreground'>
           ▾
         </span>
       </button>
       {isOpen && (
         <div
           aria-label={props.label}
-          className='absolute left-0 right-0 top-full z-20 mt-1 grid gap-1 rounded-md border border-line bg-surface p-1 shadow-lg'
+          className='absolute left-0 right-0 top-full z-20 mt-1 grid gap-1 rounded-md border border-border bg-card p-1 shadow-lg'
           role='dialog'>
           <label
-            className={`flex items-center gap-2 px-2 py-1 text-sm ${hasFavourites ? 'cursor-pointer' : 'cursor-not-allowed text-muted'}`}>
+            className={`flex items-center gap-2 px-2 py-1 text-sm ${hasFavourites ? 'cursor-pointer' : 'cursor-not-allowed text-muted-foreground'}`}>
             <input
               checked={isFavouritesOnly && hasFavourites}
               className='size-6'
