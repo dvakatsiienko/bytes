@@ -342,7 +342,7 @@ const Control = (props: ControlProps) => {
         <Info label={props.label} text={props.info} />
       </span>
       <Slider
-        aria-label={' slider'}
+        aria-label={`${props.name} slider`}
         className='h-6 min-w-0 flex-1 [&_[data-slot=slider-thumb]]:cursor-grab [&_[data-slot=slider-track]]:bg-muted-foreground/40'
         max={props.limit.maximum}
         min={props.limit.minimum}

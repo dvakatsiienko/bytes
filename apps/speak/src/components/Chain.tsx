@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useSortable } from '@dnd-kit/react/sortable';
 import { Switch } from '@ui/kit/components/switch';
-import { Lock, Play, Undo2 } from 'lucide-react';
+import { Lock, Pause, Play, Square, Undo2 } from 'lucide-react';
 
 import { EngineCard } from '@/components/EngineCard.tsx';
 import { EngineMark } from '@/components/EngineMark.tsx';
@@ -96,25 +96,31 @@ export const Chain = (props: ChainProps) => {
         <StateBadge state={healthOf(entry.id)} />
         <span className='flex-1' />
         <span className='h-6 w-[132px] text-wave max-[599px]:hidden'>
-          <Wave bars={33} seed={entry.id} />
+          <Wave
+            bars={33}
+            heardClass='text-primary'
+            play={
+              props.playing?.engine === entry.id
+                ? playStateOf(props.playing.isPaused)
+                : undefined
+            }
+            seed={entry.id}
+          />
         </span>
-        <button
-          aria-label={
-            props.isDown
-              ? `preview ${name}: x-speak isn't running`
-              : `preview ${name} in ${props.lang}`
+        <OffPlay
+          isDown={props.isDown}
+          isOutOfQuota={healthOf(entry.id)?.state === 'no quota'}
+          lang={props.lang}
+          name={name}
+          onPause={props.onPause}
+          onPreview={() => props.onPreview(entry.id)}
+          onStop={props.onStop}
+          playState={
+            props.playing?.engine === entry.id
+              ? playStateOf(props.playing.isPaused)
+              : undefined
           }
-          className='inline-grid size-7 shrink-0 place-items-center rounded-full border border-border bg-card hover:border-muted-foreground disabled:cursor-not-allowed disabled:border-dashed disabled:bg-transparent disabled:text-muted-foreground'
-          disabled={props.isDown}
-          onClick={() => props.onPreview(entry.id)}
-          title={props.isDown ? "x-speak isn't running" : 'preview'}
-          type='button'>
-          {props.isDown ? (
-            <Lock aria-hidden='true' className='size-3' />
-          ) : (
-            <Play aria-hidden='true' className='size-3 fill-current' />
-          )}
-        </button>
+        />
         {/* biome-ignore lint/a11y/noLabelWithoutControl: the kit's Switch is the control, its input rendered inside */}
         <label className='ml-2 inline-flex shrink-0 cursor-pointer select-none items-center gap-2 text-sm text-muted-foreground'>
           <span className='max-[599px]:hidden'>in the {props.lang} chain</span>
@@ -208,7 +214,67 @@ const ChainItem = (props: ChainItemProps) => {
   );
 };
 
+// an off-the-line row's ▶: a preview, ⏸ and ■ while it plays, locked while nothing can play it
+const OffPlay = (props: OffPlayProps) => {
+  if (props.playState)
+    return (
+      <span className='inline-flex shrink-0 gap-1.5'>
+        <button
+          aria-label={`${props.playState === 'paused' ? 'resume' : 'pause'} ${props.name}`}
+          className={`${offButtonClass} border-primary bg-primary text-primary-foreground`}
+          onClick={props.onPause}
+          title={props.playState === 'paused' ? 'resume' : 'pause'}
+          type='button'>
+          {props.playState === 'paused' ? (
+            <Play aria-hidden='true' className='size-3 fill-current' />
+          ) : (
+            <Pause aria-hidden='true' className='size-3 fill-current' />
+          )}
+        </button>
+        <button
+          aria-label={`stop ${props.name}`}
+          className={offButtonClass}
+          onClick={props.onStop}
+          title='stop'
+          type='button'>
+          <Square aria-hidden='true' className='size-2.5 fill-current' />
+        </button>
+      </span>
+    );
+  const why = lockOf(props.isDown, props.isOutOfQuota);
+  if (why)
+    return (
+      <button
+        aria-label={`preview ${props.name}: ${why}`}
+        className={`${offButtonClass} cursor-not-allowed border-dashed bg-transparent text-muted-foreground`}
+        disabled
+        title={why}
+        type='button'>
+        <Lock aria-hidden='true' className='size-3' />
+      </button>
+    );
+  return (
+    <button
+      aria-label={`preview ${props.name} in ${props.lang}`}
+      className={`${offButtonClass} hover:border-muted-foreground`}
+      onClick={props.onPreview}
+      title='preview'
+      type='button'>
+      <Play aria-hidden='true' className='size-3 fill-current' />
+    </button>
+  );
+};
+
+/* Styles */
+const offButtonClass =
+  'inline-grid size-7 shrink-0 place-items-center rounded-full border border-border bg-card';
+
 /* Helpers */
+const lockOf = (isDown: boolean, isOutOfQuota: boolean) => {
+  if (isDown) return "x-speak isn't running";
+  return isOutOfQuota ? 'out of quota: nothing to preview' : undefined;
+};
+
 const isLive = (health?: Health) => !health || health.state === 'live';
 
 const lookOf = (isLead: boolean, isOn: boolean) => {
@@ -230,6 +296,17 @@ const voiceOptions = (entry: EngineEntry, lang: Lang) =>
     .map((voice): [string, string] => [voice.id, voice.name]);
 
 /* Types */
+interface OffPlayProps {
+  isDown: boolean;
+  isOutOfQuota: boolean;
+  lang: Lang;
+  name: string;
+  onPause: () => void;
+  onPreview: () => void;
+  onStop: () => void;
+  playState?: 'playing' | 'paused';
+}
+
 interface ChainProps {
   config: Config;
   engines: EngineEntry[];

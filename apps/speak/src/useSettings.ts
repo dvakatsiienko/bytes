@@ -109,9 +109,11 @@ function leavesOf(patch: object): number {
     0,
   );
 }
-const RESET: { error: string; stale?: boolean } = {
+// the page's own reset dropped the edits before they were sent: no daemon refused anything
+const RESET = {
   error: 'the edits were reset before they were sent',
-};
+  wasReset: true,
+} as const;
 
 /* Types */
 interface Pressed {

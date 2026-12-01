@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Toaster } from '@ui/kit/components/sonner';
 import { ErrorBoundary } from 'react-error-boundary';
@@ -69,9 +69,16 @@ export const App = () => {
     const { error } = await api.start();
     setStartError(error);
     await status.refetch();
-    // a page that never read the settings reads them now
-    if (!settings.config) await settings.reset();
   };
+  // x-speak answers again, after a start or on launchd's own retry: an old start error goes, and a page that never
+  // read the settings reads them now
+  const recover = useEffectEvent(() => {
+    setStartError(undefined);
+    if (!settings.config) void settings.reset();
+  });
+  useEffect(() => {
+    if (status.isSuccess) recover();
+  }, [status.isSuccess]);
 
   if (!draft)
     return (
@@ -144,8 +151,11 @@ export const App = () => {
     else toast('reset to the saved config');
   };
   const save = async () => {
+    setRefusal(undefined);
     const answer = await settings.save();
     if (!answer) return toast.success('saved · the daemon loaded it');
+    // a reset while the save waited: the reset already said what happened
+    if ('wasReset' in answer) return;
     const wayOut = answer.stale ? ' · reset loads them' : '';
     setRefusal(`rejected — ${answer.error}${wayOut}`);
   };

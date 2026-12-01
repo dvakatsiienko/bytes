@@ -48,6 +48,10 @@ export const RangeBox = (props: RangeBoxProps) => {
         // set only while out of range: the field marks a half-typed number invalid on its own
         {...(isOut ? { 'aria-invalid': true } : {})}
         onBlur={() => setIsOut(false)}
+        // escape puts the last good value back, and enter refuses what is out: either way the box holds a good one
+        onKeyUp={(event) => {
+          if (event.key === 'Escape' || event.key === 'Enter') setIsOut(false);
+        }}
         onValueChange={(value) => {
           // the daemon holds whole milliseconds, a speed to two places; the field keeps whatever was typed
           const kept = Number(value.toFixed(decimals));
