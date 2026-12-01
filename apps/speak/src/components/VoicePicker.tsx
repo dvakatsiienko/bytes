@@ -14,7 +14,7 @@ import {
 import { Switch } from '@ui/kit/components/switch';
 
 // a voice list that floats under its button: «only ♥ favourites» at its head, favourites on top, a ♥ per voice and a
-// tick on the picked one. ⇧↵ hearts the highlighted voice, since a button inside a list row is out of the keys' reach
+// tick on the picked one. each ♥ is a tab stop; ⇧↵ hearts the highlighted voice as a shortcut
 export const VoicePicker = (props: VoicePickerProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isFavouritesOnly, setIsFavouritesOnly] = useState(false);
@@ -70,9 +70,14 @@ export const VoicePicker = (props: VoicePickerProps) => {
               event.stopPropagation();
               props.onFavourite(id, !isFav);
             }}
-            // the caret stays in the search, so the arrows still walk the list
+            // enter or space on a focused ♥ hearts it: cmdk's own enter would pick the voice
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ')
+                event.stopPropagation();
+            }}
+            // a click keeps the caret in the search, so the arrows still walk the list
             onPointerDown={(event) => event.preventDefault()}
-            tabIndex={-1}
+            title={isFav ? 'unfavourite' : 'favourite'}
             type='button'>
             {isFav ? '♥' : '♡'}
           </button>

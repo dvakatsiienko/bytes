@@ -53,6 +53,7 @@
   - then it turns ♥ and the voice moves to the top of that engine's list in every language
   - and it is saved at once, outside the save button: pending edits stay unsaved, and save does not light up
   - and two quick ♥ both land, and a slider moved meanwhile stays where it is
+  - and each ♡ is a tab stop named «favourite <voice>»: enter or space on it hearts the voice and the list stays open
   - decision: a ♥ is a bookmark, not a setting — dima wants it kept the moment he clicks
 - ✅ «only ♥ favourites» filters a voice list to the favourites
   - given an engine with at least one favourite

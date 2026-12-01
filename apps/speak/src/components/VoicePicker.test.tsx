@@ -51,6 +51,26 @@ test('shift enter hearts the highlighted voice', async () => {
   expect(onFavourite).toHaveBeenCalledWith('af_bella', true);
 });
 
+test('tab reaches a ♡ and enter hearts it without picking', async () => {
+  const onFavourite = vi.fn();
+  const screen = await render(
+    <Picker favourites={[]} onFavourite={onFavourite} />,
+  );
+  await screen.getByRole('button', { name: TRIGGER }).click();
+
+  await userEvent.keyboard('Bella');
+  await userEvent.tab();
+  await expect
+    .element(screen.getByRole('button', { name: 'favourite Bella' }))
+    .toHaveFocus();
+  await userEvent.keyboard('{Enter}');
+
+  expect(onFavourite).toHaveBeenCalledWith('af_bella', true);
+  await expect
+    .element(screen.getByRole('option', { name: BELLA }))
+    .toBeVisible();
+});
+
 /* Helpers */
 // the picker as a card holds it: the pick comes back as its value
 const Picker = (props: PickerProps) => {
