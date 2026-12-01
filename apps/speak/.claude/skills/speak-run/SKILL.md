@@ -41,8 +41,9 @@ agent-browser open http://127.0.0.1:7386/
 agent-browser wait "[data-engine]"
 ```
 
-- a card: `#col-<en|uk|ru> [data-engine=<engine>]`
-- a chain's order: `[...document.querySelectorAll("#col-en [data-engine]")].map(e => e.dataset.engine)`
+- a language's page: `/` english, `/uk`, `/ru`; only that language's section, `#col-<lang>`, is on the page
+- a card: `#col-<en|uk|ru> [data-engine=<engine>]`; its `data-look` is `lead` (the big card), `light`, `rest` or `off` (off the line)
+- a chain's order: `[...document.querySelectorAll("#col-en ol [data-engine]")].map(e => e.dataset.engine)`
 - the save line: `footer [role=status]`
 - the api: `curl -sf 127.0.0.1:7386/api/status`, `/api/config`, `/api/voices`
 

@@ -22,7 +22,7 @@ export const MsSetting = (props: MsSettingProps) => {
         step={1}
         value={props.value}
       />
-      <MsBox {...props} label={`${props.label} in ms`} />
+      <RangeBox {...props} label={`${props.label} in ms`} />
       <span>ms</span>
     </div>
   );
@@ -30,19 +30,19 @@ export const MsSetting = (props: MsSettingProps) => {
 
 // a half-typed or cleared box holds its text while the caret is in it, and the setting keeps its last good value: a
 // number out of range is never clamped into it (9 on the way to 900, a slip to 90000), it is refused
-export const MsBox = (props: MsBoxProps) => {
+export const RangeBox = (props: RangeBoxProps) => {
   return (
     <NumberField
       aria-label={props.label}
       // the range is the box's to tell, never the field's to clamp into
       aria-valuemax={props.limit.maximum}
       aria-valuemin={props.limit.minimum}
-      className={`${props.className ?? 'w-16'} h-8 text-right text-sm text-foreground`}
+      className={`${props.className ?? 'w-16'} h-8 text-right font-sans text-sm text-foreground`}
       onValueChange={(value) => {
-        // the daemon holds whole milliseconds; the field keeps a typed fraction
-        const whole = Math.round(value);
-        if (whole >= props.limit.minimum && whole <= props.limit.maximum)
-          props.onChange(whole);
+        // the daemon holds whole milliseconds, a speed to two places; the field keeps whatever was typed
+        const kept = Number(value.toFixed(props.decimals ?? 0));
+        if (kept >= props.limit.minimum && kept <= props.limit.maximum)
+          props.onChange(kept);
       }}
       step={props.step ?? 1}
       value={props.value}
@@ -51,8 +51,9 @@ export const MsBox = (props: MsBoxProps) => {
 };
 
 /* Types */
-interface MsBoxProps {
+interface RangeBoxProps {
   className?: string;
+  decimals?: number;
   label: string;
   limit: Limit;
   onChange: (value: number) => void;
@@ -60,6 +61,6 @@ interface MsBoxProps {
   value: number;
 }
 
-interface MsSettingProps extends MsBoxProps {
+interface MsSettingProps extends RangeBoxProps {
   info: string;
 }

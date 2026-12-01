@@ -4,6 +4,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createConnection } from 'node:net';
 import { extname, join, normalize, resolve } from 'node:path';
 
+import settings from './contract/config.schema.json' with { type: 'json' };
 import type wire from './contract/wire.schema.json';
 import { isWorktree } from './ports.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
@@ -16,6 +17,9 @@ const TYPES: Record<string, string> = {
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2',
 };
+
+// the languages a chain may name, each a page of its own
+const PAGES = new Set<string>(settings.properties.chain.propertyNames.enum);
 
 const NO_ANSWER = { error: 'x-speak closed the line before it answered' };
 
@@ -80,7 +84,9 @@ function send(
 // the page folder only: a path that normalises outside it is a 404, never a read
 function sendStatic(response: ServerResponse, dist: string, url: string) {
   const path = decodeURIComponent(url.split('?')[0] ?? '');
-  const file = normalize(join(dist, path === '/' ? 'index.html' : path));
+  // `/` and a language's own path (`/uk`) are the one page, which draws that language
+  const isPage = path === '/' || PAGES.has(path.slice(1));
+  const file = normalize(join(dist, isPage ? 'index.html' : path));
   if (!(file.startsWith(`${dist}/`) && existsSync(file)))
     return send(response, 404, { error: 'not found' });
   send(

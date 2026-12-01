@@ -31,9 +31,9 @@ export const EngineMark = (props: EngineMarkProps) => {
   );
 };
 
-// the hue each card's top wash takes; a black brand takes the page's ink, as one with no hue does
+// the big card's colour field; a black brand, or one with no hue, takes the pill's own dark, which holds at night
 export const brandHue = (engine: Engine) =>
-  BRAND_HUE[engine] ?? 'var(--foreground)';
+  BRAND_HUE[engine] ?? 'var(--color-pill)';
 
 const BRAND_HUE: Partial<Record<Engine, string>> = {
   fish: 'var(--color-brand-fish)',

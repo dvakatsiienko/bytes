@@ -12,6 +12,7 @@ import {
   PopoverTrigger,
 } from '@ui/kit/components/popover';
 import { Switch } from '@ui/kit/components/switch';
+import { ChevronDown, Heart } from 'lucide-react';
 
 // a voice list that floats under its button: «only ♥ favourites» at its head, favourites on top, a ♥ per voice and a
 // tick on the picked one. each ♥ is a tab stop; ⇧↵ hearts the highlighted voice as a shortcut
@@ -31,7 +32,8 @@ export const VoicePicker = (props: VoicePickerProps) => {
       ? sorted.filter(([id]) => isFavourite(id))
       : sorted;
   const current =
-    props.options.find(([id]) => id === props.value)?.[1] ?? props.value;
+    props.options.find(([id]) => id === props.value)?.[1] ??
+    (props.value || 'default voice');
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'Enter' || !event.shiftKey) return;
@@ -90,14 +92,22 @@ export const VoicePicker = (props: VoicePickerProps) => {
     <Popover onOpenChange={setIsOpen} open={isOpen}>
       <PopoverTrigger
         aria-label={`${props.label}: ${current}`}
-        className='flex w-full items-center justify-between rounded-lg border border-border bg-card px-3 py-1.5 text-left text-sm hover:border-muted-foreground'>
-        <span className='truncate'>
-          {isFavourite(props.value) ? '♥ ' : ''}
-          {current}
+        className={`flex h-8 min-w-0 items-center gap-1.5 rounded-lg text-left text-sm ${props.isBoxed ? 'w-full justify-between border border-border bg-card pr-2 pl-2.5 hover:border-muted-foreground' : 'max-w-[60%] shrink-0 pr-1.5 pl-2 hover:bg-border/40 data-popup-open:bg-border/40'}`}>
+        <span className='inline-flex min-w-0 items-center gap-1.5'>
+          {isFavourite(props.value) && (
+            <Heart
+              aria-hidden='true'
+              className='size-3 shrink-0 fill-primary text-primary'
+            />
+          )}
+          <span className='truncate' title={current}>
+            {current}
+          </span>
         </span>
-        <span aria-hidden='true' className='text-muted-foreground'>
-          ▾
-        </span>
+        <ChevronDown
+          aria-hidden='true'
+          className='size-3.5 shrink-0 text-muted-foreground'
+        />
       </PopoverTrigger>
       <PopoverContent
         align='start'
@@ -130,6 +140,8 @@ export const VoicePicker = (props: VoicePickerProps) => {
 /* Types */
 interface VoicePickerProps {
   favourites: string[];
+  // the big card's voice box; a well's voice button is plain
+  isBoxed?: boolean;
   label: string;
   onChange: (voice: string) => void;
   onFavourite: (voice: string, isFavourite: boolean) => void;

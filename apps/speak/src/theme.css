@@ -125,16 +125,6 @@
   }
 }
 
-/* a chain card takes a faint wash of its engine's brand hue along its top; the hue never reaches a control */
-@layer components {
-  .brand-wash {
-    background: linear-gradient(
-      color-mix(in oklab, var(--brand) 10%, var(--card)),
-      var(--card) 56px
-    );
-  }
-}
-
 /* a floating list wears night's tokens in both themes (`dark float`); on paper its ground is the contract's own */
 html:not(.dark) .float {
   --popover: #18181a;

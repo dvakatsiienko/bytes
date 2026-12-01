@@ -4,8 +4,8 @@ import { Toaster } from '@ui/kit/components/sonner';
 import { ErrorBoundary } from 'react-error-boundary';
 import { toast } from 'sonner';
 
+import { Chain } from '@/components/Chain.tsx';
 import { ChainBoard } from '@/components/ChainBoard.tsx';
-import { Column } from '@/components/Column.tsx';
 import { Header } from '@/components/Header.tsx';
 import { PlaybackSettings } from '@/components/PlaybackSettings.tsx';
 import { SaveBar } from '@/components/SaveBar.tsx';
@@ -20,12 +20,14 @@ import {
   api,
   voiceOf,
 } from '@/api.ts';
+import { useLang } from '@/useLang.ts';
 import { usePreview } from '@/usePreview.ts';
 import { useSettings } from '@/useSettings.ts';
 import { useWave } from '@/useWave.ts';
 
 export const App = () => {
   const settings = useSettings();
+  const { go, lang } = useLang();
   const draft = settings.config;
   const voices = useQuery({
     queryFn: api.voices,
@@ -70,7 +72,7 @@ export const App = () => {
     }));
   const setEngine = (engine: Engine, patch: EngineSettings) =>
     editEngine(engine, (current) => ({ ...current, ...patch }));
-  const setVoice = (engine: Engine, lang: Lang, voice: string) =>
+  const setVoice = (engine: Engine, voice: string) =>
     editEngine(engine, (current) => {
       const { [lang]: _, ...others } = current.voice ?? {};
       return {
@@ -83,7 +85,7 @@ export const App = () => {
     const refusal = await settings.heart({ engine, isOn, voice });
     if (refusal) toast.error(`♥ not saved — ${refusal.error}`);
   };
-  const preview = async (engine: Engine, lang: Lang) => {
+  const preview = async (engine: Engine) => {
     const voice = voiceOf(draft, engine, lang);
     const reply = await speech.preview(lang, {
       engine,
@@ -108,71 +110,78 @@ export const App = () => {
   };
 
   const statusData = status.data ?? {};
-  const healthText = status.error
-    ? status.error.message
-    : `daemon up${statusData.accessibility === false ? ' · accessibility missing' : ''}${statusData.speaking ? ' · speaking' : ''}`;
+  // hidden while healthy: the header names only what is wrong
+  const problem =
+    status.error?.message ??
+    (statusData.accessibility === false ? 'accessibility missing' : undefined);
 
-  const columnListJSX = LANGS.map(([lang, title]) => {
-    return (
-      <ErrorBoundary
-        FallbackComponent={SectionFallback}
-        key={lang}
-        resetKeys={[lang]}>
-        <Column
-          config={draft}
-          engines={voices.data ?? []}
-          lang={lang}
-          onChain={(chain) =>
-            edit((config) => ({
-              ...config,
-              chain: { ...config.chain, [lang]: chain },
-            }))
-          }
-          onFavourite={(engine, voice, isFavourite) =>
-            void setFavourite(engine, voice, isFavourite)
-          }
-          onPause={() => void report(speech.pause())}
-          onPreview={(engine) => void preview(engine, lang)}
-          onSample={(sample) => setSamples({ ...samples, [lang]: sample })}
-          onSettings={setEngine}
-          onStop={() => void report(speech.stop())}
-          onVoice={(engine, voice) => setVoice(engine, lang, voice)}
-          playing={
-            playing?.lang === lang
-              ? {
-                  engine: playing.engine,
-                  isPaused: statusData.paused === true,
-                }
-              : undefined
-          }
-          sample={samples[lang]}
-          status={statusData}
-          title={title}
-        />
-      </ErrorBoundary>
-    );
-  });
+  const title = LANGS.find(([each]) => each === lang)?.[1] ?? lang;
 
   return (
-    <>
-      <Header health={healthText} onStop={() => void report(speech.stop())} />
-      <PlaybackSettings
-        config={draft}
-        isWaveOn={wave.isOn}
-        onEdit={edit}
-        onWave={wave.setIsOn}
+    <div className={columnClass}>
+      <Header
+        lang={lang}
+        onLang={go}
+        onStop={() => void report(speech.stop())}
+        problem={problem}
+        settings={
+          <PlaybackSettings
+            config={draft}
+            isWaveOn={wave.isOn}
+            onEdit={edit}
+            onWave={wave.setIsOn}
+          />
+        }
       />
-      <ChainBoard
-        chain={draft.chain}
-        onChain={(chain) => edit((config) => ({ ...config, chain }))}>
-        {voices.data ? (
-          columnListJSX
-        ) : (
-          <p className='text-muted-foreground'>
-            {voices.error ? voices.error.message : 'reading the engines…'}
-          </p>
-        )}
-      </ChainBoard>
+      <main className='pt-4 pb-5'>
+        <ChainBoard
+          chain={draft.chain}
+          onChain={(chain) => edit((config) => ({ ...config, chain }))}>
+          {voices.data ? (
+            <ErrorBoundary
+              FallbackComponent={SectionFallback}
+              resetKeys={[lang]}>
+              <Chain
+                config={draft}
+                engines={voices.data}
+                lang={lang}
+                onChain={(chain) =>
+                  edit((config) => ({
+                    ...config,
+                    chain: { ...config.chain, [lang]: chain },
+                  }))
+                }
+                onFavourite={(engine, voice, isFavourite) =>
+                  void setFavourite(engine, voice, isFavourite)
+                }
+                onPause={() => void report(speech.pause())}
+                onPreview={(engine) => void preview(engine)}
+                onSample={(sample) =>
+                  setSamples({ ...samples, [lang]: sample })
+                }
+                onSettings={setEngine}
+                onStop={() => void report(speech.stop())}
+                onVoice={(engine, voice) => setVoice(engine, voice)}
+                playing={
+                  playing?.lang === lang
+                    ? {
+                        engine: playing.engine,
+                        isPaused: statusData.paused === true,
+                      }
+                    : undefined
+                }
+                sample={samples[lang]}
+                status={statusData}
+                title={title}
+              />
+            </ErrorBoundary>
+          ) : (
+            <p className='text-muted-foreground'>
+              {voices.error ? voices.error.message : 'reading the engines…'}
+            </p>
+          )}
+        </ChainBoard>
+      </main>
       <SaveBar
         isDirty={settings.isDirty}
         onReset={() => void reset()}
@@ -184,9 +193,14 @@ export const App = () => {
         offset={{ bottom: 88 }}
         position='bottom-center'
       />
-    </>
+    </div>
   );
 };
+
+/* Styles */
+// one centred column: 1120 at 1440, 1320 at 1728, the window minus 24 px gutters below 1168
+const columnClass =
+  'mx-auto flex min-h-dvh w-[min(100vw-48px,max(1120px,(100vw-1440px)*25/36+1120px),1320px)] flex-col pt-3';
 
 /* Helpers */
 

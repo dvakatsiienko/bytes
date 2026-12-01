@@ -2,14 +2,14 @@ import { expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
-import { MsBox } from '@/components/MsSetting.tsx';
+import { RangeBox } from '@/components/MsSetting.tsx';
 
 const BUDGET = { maximum: 3000, minimum: 100 };
 
 test('a number typed in range becomes the setting', async () => {
   const onChange = vi.fn();
   const screen = await render(
-    <MsBox label='budget' limit={BUDGET} onChange={onChange} value={500} />,
+    <RangeBox label='budget' limit={BUDGET} onChange={onChange} value={500} />,
   );
   await userEvent.tripleClick(screen.getByRole('spinbutton'));
   await userEvent.keyboard('900');
@@ -20,7 +20,7 @@ test('a number typed in range becomes the setting', async () => {
 test('a number out of range never reaches the setting', async () => {
   const onChange = vi.fn();
   const screen = await render(
-    <MsBox label='budget' limit={BUDGET} onChange={onChange} value={500} />,
+    <RangeBox label='budget' limit={BUDGET} onChange={onChange} value={500} />,
   );
   await userEvent.tripleClick(screen.getByRole('spinbutton'));
   await userEvent.keyboard('90000');

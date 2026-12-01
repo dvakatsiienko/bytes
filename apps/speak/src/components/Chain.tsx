@@ -1,0 +1,235 @@
+import type { ReactNode } from 'react';
+import { useSortable } from '@dnd-kit/react/sortable';
+import { Switch } from '@ui/kit/components/switch';
+import { Play } from 'lucide-react';
+
+import { EngineCard } from '@/components/EngineCard.tsx';
+import { EngineMark } from '@/components/EngineMark.tsx';
+import { StateBadge } from '@/components/StateBadge.tsx';
+import { Wave } from '@/components/Wave.tsx';
+
+import {
+  type Config,
+  type Engine,
+  type EngineEntry,
+  type EngineSettings,
+  type Health,
+  type Lang,
+  type Status,
+  entryOf,
+  voiceOf,
+} from '@/api.ts';
+import { nameOf } from '@/facts.ts';
+
+// one language's page: the sample line, its chain top to bottom along a number line, then the engines off the line.
+// the big card is the first live voice, so it moves down when the lead rests
+export const Chain = (props: ChainProps) => {
+  const chain = props.config.chain[props.lang] ?? [];
+  const healthOf = (engine: Engine) => props.status.engines?.[engine];
+  const lead = chain.find((engine) => isLive(healthOf(engine)));
+  const offLine = props.engines.filter(
+    (entry) =>
+      entry.languages.includes(props.lang) && !chain.includes(entry.id),
+  );
+  const last = chain.at(-1);
+
+  const itemListJSX = chain.map((engine, rank) => {
+    const entry = entryOf(props.engines, engine);
+    const health = healthOf(engine);
+    return (
+      <ChainItem
+        engine={engine}
+        isLead={engine === lead}
+        isSkipped={!isLive(health)}
+        key={engine}
+        lang={props.lang}
+        rank={rank}>
+        {(handleRef) => (
+          <EngineCard
+            engine={entry}
+            handleRef={handleRef}
+            isLast={rank === chain.length - 1}
+            lang={props.lang}
+            look={lookOf(engine === lead, isLive(health))}
+            onFavourite={(voice, isFavourite) =>
+              props.onFavourite(engine, voice, isFavourite)
+            }
+            onLeave={() =>
+              props.onChain(chain.filter((each) => each !== engine))
+            }
+            onMove={(step) => props.onChain(swap(chain, rank, rank + step))}
+            onPause={props.onPause}
+            onPreview={() => props.onPreview(engine)}
+            onSettings={(patch) => props.onSettings(engine, patch)}
+            onStop={props.onStop}
+            onVoice={(voice) => props.onVoice(engine, voice)}
+            playState={
+              props.playing?.engine === engine
+                ? playStateOf(props.playing.isPaused)
+                : undefined
+            }
+            rank={rank}
+            settings={props.config.engines[engine] ?? {}}
+            status={health}
+            voice={voiceOf(props.config, engine, props.lang)}
+            voiceOptions={voiceOptions(entry, props.lang)}
+          />
+        )}
+      </ChainItem>
+    );
+  });
+
+  const offListJSX = offLine.map((entry) => {
+    const name = nameOf(entry);
+    return (
+      <li
+        className='flex h-[52px] items-center gap-2.5 rounded-[14px] border border-dashed border-border pr-3 pl-3.5 max-[599px]:gap-2 max-[599px]:pr-2 max-[599px]:pl-2.5'
+        data-engine={entry.id}
+        data-look='off'
+        key={entry.id}>
+        <EngineMark engine={entry.id} isDim />
+        <h2 className='m-0 whitespace-nowrap text-base font-semibold text-muted-foreground'>
+          {name}
+        </h2>
+        <StateBadge state={healthOf(entry.id)} />
+        <span className='flex-1' />
+        <span className='h-6 w-[132px] text-wave max-[599px]:hidden'>
+          <Wave bars={33} seed={entry.id} />
+        </span>
+        <button
+          aria-label={`preview ${name} in ${props.lang}`}
+          className='inline-grid size-7 shrink-0 place-items-center rounded-full border border-border bg-card hover:border-muted-foreground'
+          onClick={() => props.onPreview(entry.id)}
+          title='preview'
+          type='button'>
+          <Play aria-hidden='true' className='size-3 fill-current' />
+        </button>
+        {/* biome-ignore lint/a11y/noLabelWithoutControl: the kit's Switch is the control, its input rendered inside */}
+        <label className='ml-2 inline-flex shrink-0 cursor-pointer select-none items-center gap-2 text-sm text-muted-foreground'>
+          <span className='max-[599px]:hidden'>in the {props.lang} chain</span>
+          <Switch
+            aria-label={`${name} in the ${props.lang} chain`}
+            checked={false}
+            className='cursor-pointer'
+            onCheckedChange={() => props.onChain([...chain, entry.id])}
+          />
+        </label>
+      </li>
+    );
+  });
+
+  const endName = last && nameOf(entryOf(props.engines, last));
+  return (
+    <section
+      aria-label={props.title}
+      className='scroll-mt-24'
+      id={`col-${props.lang}`}>
+      <label className='mb-3 ml-14 flex h-10 max-[599px]:ml-10 items-center overflow-hidden rounded-[10px] border border-border bg-card text-sm'>
+        <span className='flex h-full items-center whitespace-nowrap border-r border-border bg-background px-3 text-muted-foreground'>
+          sample line
+        </span>
+        <input
+          className='h-full min-w-0 flex-1 bg-transparent px-3 text-foreground -outline-offset-2'
+          onChange={(event) => props.onSample(event.target.value)}
+          type='text'
+          value={props.sample}
+        />
+      </label>
+      <ol className='m-0 flex list-none flex-col p-0'>
+        {itemListJSX}
+        <li className='grid grid-cols-[56px_minmax(0,1fr)] max-[599px]:grid-cols-[40px_minmax(0,1fr)]'>
+          <span className='flex justify-center pt-1'>
+            <u className='block size-2.5 rounded-full border-2 border-muted-foreground/70' />
+          </span>
+          <p className='m-0 text-sm'>
+            {endName ? `past the ${endName}, silence.` : 'no voice reads.'}
+            {offLine.length > 0 && ' off the line:'}
+          </p>
+        </li>
+      </ol>
+      {offLine.length > 0 && (
+        <ul className='mt-2 ml-14 flex list-none max-[599px]:ml-10 flex-col gap-2 p-0'>
+          {offListJSX}
+        </ul>
+      )}
+    </section>
+  );
+};
+
+// a voice's place on the number line: its numeral, the line down to the next, its card. only a chain card registers
+// with dnd-kit, which stamps role and a tab stop on what it registers
+const ChainItem = (props: ChainItemProps) => {
+  const sortable = useSortable({
+    accept: props.lang,
+    group: props.lang,
+    id: `${props.lang}:${props.engine}`,
+    index: props.rank,
+    type: props.lang,
+  });
+
+  return (
+    <li
+      className={`grid grid-cols-[56px_minmax(0,1fr)] max-[599px]:grid-cols-[40px_minmax(0,1fr)] ${sortable.isDropTarget ? '[&>div]:outline-2 [&>div]:outline-primary' : ''}`}
+      ref={sortable.ref}>
+      <span className='flex flex-col items-center pt-3.5'>
+        <b
+          className={`text-[28px] leading-none font-bold tabular-nums ${props.isLead ? 'text-foreground' : 'text-muted-foreground/80'} ${props.isSkipped ? 'text-transparent [-webkit-text-stroke:1.5px_var(--muted-foreground)]' : ''}`}>
+          {props.rank + 1}
+        </b>
+        <s
+          className={`mt-2 min-h-1.5 w-0 flex-1 border-l-2 border-border ${props.isSkipped ? 'border-dashed' : ''}`}
+        />
+      </span>
+      <div className='mb-2 min-w-0'>{props.children(sortable.handleRef)}</div>
+    </li>
+  );
+};
+
+/* Helpers */
+const isLive = (health?: Health) => !health || health.state === 'live';
+
+const lookOf = (isLead: boolean, isOn: boolean) => {
+  if (isLead) return 'lead';
+  return isOn ? 'light' : 'rest';
+};
+
+const playStateOf = (isPaused: boolean) => (isPaused ? 'paused' : 'playing');
+
+const swap = (chain: Engine[], from: number, to: number) => {
+  const next = [...chain];
+  [next[from], next[to]] = [next[to] as Engine, next[from] as Engine];
+  return next;
+};
+
+const voiceOptions = (entry: EngineEntry, lang: Lang) =>
+  entry.voices
+    .filter((voice) => !voice.lang || voice.lang === lang)
+    .map((voice): [string, string] => [voice.id, voice.name]);
+
+/* Types */
+interface ChainProps {
+  config: Config;
+  engines: EngineEntry[];
+  lang: Lang;
+  onChain: (chain: Engine[]) => void;
+  onFavourite: (engine: Engine, voice: string, isFavourite: boolean) => void;
+  onPause: () => void;
+  onPreview: (engine: Engine) => void;
+  onSample: (sample: string) => void;
+  onSettings: (engine: Engine, patch: EngineSettings) => void;
+  onStop: () => void;
+  onVoice: (engine: Engine, voice: string) => void;
+  playing?: { engine: Engine; isPaused: boolean };
+  sample: string;
+  status: Status;
+  title: string;
+}
+
+interface ChainItemProps {
+  children: (handleRef: (element: Element | null) => void) => ReactNode;
+  engine: Engine;
+  isLead: boolean;
+  isSkipped: boolean;
+  lang: Lang;
+  rank: number;
+}

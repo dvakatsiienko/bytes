@@ -3,11 +3,15 @@
 - **engine** — a way to turn text into speech: elevenlabs, kokoro, fish, gemini, speechify, or the macOS voice
 - **catalogue** — the daemon's list of its engines: each one's label, languages and voices
 - **chain** — one language's engines in the order the daemon tries them; a failing engine hands the line to the next
+- **number line** — the chain drawn top to bottom: a numeral per voice and a line between them, dashed past a skipped voice; it ends at «silence»
+- **big card** — the chain's first live voice, the one that reads the next F4; the only card in its brand's colour
+- **resting** — an engine in the chain that is benched or out of quota; its card is one quiet line until its time comes
+- **off the line** — the engines outside a language's chain, drawn under its end as dashed rows
 - **voice** — the speaker an engine uses, chosen per language
 - **favourite** — a voice marked ♥ for an engine; favourites sort first in that engine's list; the daemon writes them on a heart, and no read asks them
 - **speed** — playback rate, pitch kept; 1 is the engine's own pace
 - **gain** — loudness multiplier on an engine's audio; 1 is as sent
-- **sample line** — the text ▶ speaks for a column; it is never saved
+- **sample line** — the text ▶ speaks for a language's page; it is never saved
 - **preview** — the daemon speaking a sample line with a card's unsaved settings
 - **toast** — a short line that rises over the save bar to say what just happened (a save, a reset, a refusal) and fades; the save bar itself says whether edits wait, and names the daemon's refusal of a save until the next edit
 - **first audio budget** — how long a cloud engine may take to start speaking before the chain moves on

@@ -178,6 +178,8 @@ describe('the page folder', () => {
       type: 'text/html; charset=utf-8',
     });
     expect((await ask('GET', '/?v=2')).body).toBe('<p>the page</p>');
+    expect((await ask('GET', '/uk')).body).toBe('<p>the page</p>');
+    expect((await ask('GET', '/de')).status).toBe(404);
     expect(await ask('GET', '/icon.png?v=2')).toEqual({
       body: 'png',
       status: 200,

@@ -1,13 +1,28 @@
-import { LANGS } from '@/api.ts';
+import type { ReactNode } from 'react';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@ui/kit/components/popover';
+import { ChevronDown, SlidersHorizontal, Square } from 'lucide-react';
 
-// the capsule on top: home, the language links, the daemon's health and a stop for whatever plays
+import { LANGS, type Lang } from '@/api.ts';
+import { pathOf } from '@/useLang.ts';
+
+// the capsule on top: home, one tab per language, the shared settings and a stop for whatever plays
 export const Header = (props: HeaderProps) => {
-  const langLinkListJSX = LANGS.map(([lang, title]) => {
+  const tabListJSX = LANGS.map(([lang, title]) => {
+    const isOn = lang === props.lang;
     return (
       <li key={lang}>
         <a
-          className='block rounded-full px-3 py-1 text-sm text-pill-muted no-underline hover:bg-pill-hover hover:text-pill-ink'
-          href={`#col-${lang}`}>
+          aria-current={isOn ? 'page' : undefined}
+          className='flex h-8 items-center rounded-full px-3.5 text-sm text-pill-muted no-underline hover:bg-pill-hover hover:text-pill-ink aria-[current=page]:bg-white/16 aria-[current=page]:font-semibold aria-[current=page]:text-pill-ink'
+          href={pathOf(lang)}
+          onClick={(event) => {
+            event.preventDefault();
+            props.onLang(lang);
+          }}>
           {title}
         </a>
       </li>
@@ -15,43 +30,52 @@ export const Header = (props: HeaderProps) => {
   });
 
   return (
-    <div className='sticky top-3 z-30 mx-auto mt-3 max-w-[1280px] px-4'>
-      <header className={capsuleClass}>
-        <h1 className='m-0 text-lg'>
-          <a
-            className='flex items-center gap-2 rounded-full font-bold text-pill-ink no-underline hover:text-white'
-            href='/'
-            // one page: home is the top of it, with the #column anchor dropped — never a reload,
-            // which would throw away unsaved edits
-            onClick={(event) => {
-              event.preventDefault();
-              history.pushState(null, '', '/');
-              window.scrollTo({
-                behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
-                  ? 'instant'
-                  : 'smooth',
-                top: 0,
-              });
-            }}>
-            <MeterMark />
-            speak
-          </a>
-        </h1>
-        <nav aria-label='languages'>
-          <ul className='m-0 flex list-none gap-1 p-0'>{langLinkListJSX}</ul>
-        </nav>
-        <span className='flex-1' />
-        <span className='select-text text-sm text-pill-muted'>
-          {props.health}
+    <header className='sticky top-3 z-30 flex min-h-[46px] flex-wrap items-center gap-2 rounded-[23px] border border-pill-line bg-pill/95 pr-1.5 pl-2.5 text-sm text-pill-ink max-[599px]:py-1.5'>
+      <h1 className='m-0 text-lg'>
+        <a
+          className='flex items-center gap-2 rounded-full py-1 pr-2.5 pl-1.5 font-bold text-pill-ink no-underline hover:bg-pill-hover'
+          href='/'
+          onClick={(event) => {
+            event.preventDefault();
+            props.onLang('en');
+          }}>
+          <MeterMark />
+          speak
+        </a>
+      </h1>
+      <nav
+        aria-label='languages'
+        className='ml-1 max-[599px]:order-last max-[599px]:ml-0 max-[599px]:w-full'>
+        <ul className='m-0 flex list-none gap-0.5 p-0'>{tabListJSX}</ul>
+      </nav>
+      <span className='flex-1' />
+      {props.problem && (
+        <span className='select-text px-2 text-pill-muted' role='status'>
+          {props.problem}
         </span>
-        <button
-          className={pillButtonClass}
-          onClick={props.onStop}
-          type='button'>
-          ■ stop
-        </button>
-      </header>
-    </div>
+      )}
+      <Popover>
+        <PopoverTrigger className={capClass}>
+          <SlidersHorizontal aria-hidden='true' className='size-3.5' />
+          settings
+          <ChevronDown aria-hidden='true' className='size-3.5' />
+        </PopoverTrigger>
+        <PopoverContent
+          align='end'
+          aria-label='settings'
+          className='dark float w-auto gap-0 rounded-[16px] border border-pill-line bg-pill p-3 text-pill-ink'
+          sideOffset={8}>
+          {props.settings}
+        </PopoverContent>
+      </Popover>
+      <button className={capClass} onClick={props.onStop} type='button'>
+        <Square aria-hidden='true' className='size-3 fill-current' />
+        stop
+        <kbd className='rounded border border-pill-line px-1 font-sans text-xs leading-4 text-pill-muted'>
+          F5
+        </kbd>
+      </button>
+    </header>
   );
 };
 
@@ -78,15 +102,17 @@ const MeterMark = () => {
 };
 
 /* Styles */
-// the pill's capsule: dark glass in both themes, a hairline of white, its own ink
-const capsuleClass =
-  'flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[22px] border border-pill-line bg-pill/95 px-3 py-1.5 text-pill-ink shadow-lg';
+const capClass =
+  'flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/22 px-3 text-sm text-pill-ink hover:bg-pill-hover data-popup-open:bg-white/16';
 
 export const pillButtonClass =
   'h-8 rounded-full border border-pill-line px-3.5 text-sm text-pill-ink hover:bg-pill-hover disabled:opacity-50';
 
 /* Types */
 interface HeaderProps {
-  health: string;
+  lang: Lang;
+  onLang: (lang: Lang) => void;
   onStop: () => void;
+  problem?: string;
+  settings: ReactNode;
 }
