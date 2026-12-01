@@ -10,7 +10,11 @@ func play(_ pieces: Pieces, of chunk: Chunk, into player: Player, settings: () -
     var next = try await answer(of: Task { try await line.next() }, within: deadline, after: { await player.drained() })
     var held: EngineConfig?
     var sound: [Rendered] = []
-    while let piece = next {
+    while var piece = next {
+        if held == nil, chunk.isCutAtStart { piece = piece.trimmingLead(to: seamQuiet) }
+        // the cut's first half plays its last piece with the tail held to the comma's pause, so it reads one piece ahead
+        let after = chunk.isCutAtEnd ? try await line.next() : nil
+        if chunk.isCutAtEnd, after == nil { piece = piece.trimmingTail(to: seamQuiet) }
         // checked on main, where a stop runs: a piece that lands after it never reaches the player
         try Task.checkCancellation()
         let settings = held ?? settings()
@@ -19,13 +23,52 @@ func play(_ pieces: Pieces, of chunk: Chunk, into player: Player, settings: () -
         if !piece.marks.isEmpty { onMarks(piece.marks) }
         held = settings
         sound.append(piece)
-        next = try await line.next()
+        next = chunk.isCutAtEnd ? after : try await line.next()
     }
     // a cancelled line ends like a whole one
     try Task.checkCancellation()
     // an answer with no sound in it is no answer, unless there is no word to say, «…»
     if held == nil, chunk.text.contains(where: { $0.isLetter || $0.isNumber }) { throw EngineError.noSound }
     return sound
+}
+
+// each side of a cut keeps half the pause kokoro makes at a comma inside a whole sentence (280–340 ms, 1 Dec); a piece
+// carries ~0.47 s of quiet at its end and ~0.3 s at its start, and played back to back they joined 0.77 s of it, which
+// dima heard («slight pause mid readaloud»)
+private let seamQuiet = 0.15
+// a 10 ms frame under -40 dBFS is quiet, in s16le mono 24 kHz
+private let quietFrame = 240, quietLevel: Int16 = 328
+
+extension Rendered {
+    func trimmingLead(to keep: Double) -> Rendered {
+        let cut = max(0, quietSamples(fromEnd: false) - Int(keep * 24000))
+        guard cut > 0 else { return self }
+        let seconds = Double(cut) / 24000
+        return Rendered(pcm: pcm.subdata(in: pcm.startIndex + cut * 2..<pcm.endIndex), marks: marks.map { Mark(range: $0.range, seconds: max(0, $0.seconds - seconds)) })
+    }
+
+    func trimmingTail(to keep: Double) -> Rendered {
+        let cut = max(0, quietSamples(fromEnd: true) - Int(keep * 24000))
+        guard cut > 0 else { return self }
+        return Rendered(pcm: pcm.subdata(in: pcm.startIndex..<pcm.endIndex - cut * 2), marks: marks)
+    }
+
+    // whole quiet frames at one end, in samples; all quiet counts as none, so a silent piece is never emptied
+    private func quietSamples(fromEnd: Bool) -> Int {
+        let samples = pcm.count / 2
+        let frames = samples / quietFrame
+        let isQuiet = { (frame: Int) -> Bool in
+            let from = frame * quietFrame
+            return (from..<from + quietFrame).allSatisfy { index in
+                let at = pcm.startIndex + index * 2
+                let value = Int16(bitPattern: UInt16(pcm[at]) | UInt16(pcm[at + 1]) << 8)
+                return value > -quietLevel && value < quietLevel
+            }
+        }
+        let order = fromEnd ? Array((0..<frames).reversed()) : Array(0..<frames)
+        guard let loud = order.firstIndex(where: { !isQuiet($0) }) else { return 0 }
+        return loud * quietFrame + (fromEnd ? samples - frames * quietFrame : 0)
+    }
 }
 
 // one reader at a time: the first piece is waited for in a task of its own, the rest on main

@@ -11,6 +11,9 @@ struct Chunk {
     var isCodeBlock = false
     // each word it says, in order, and the grabbed word it came from: a mark on one lights that word
     var words: [SpokenWord] = []
+    // a sentence cut at a comma: the quiet at the join is held to the comma's own pause (core/play.swift)
+    var isCutAtEnd = false
+    var isCutAtStart = false
 }
 
 // a word in a chunk's text, and the word of the grabbed text it says, both in utf-16 units
@@ -74,22 +77,26 @@ func chunks(_ runs: [Run]) -> [Chunk] {
             continue
         }
         // a rewritten end of one and start of the next may come from the same character: it is the first one's
-        let add = { (piece: SourcedText) in
+        let add = { (piece: SourcedText, isCutAtEnd: Bool) in
             let from = max(piece.source.lowerBound, result.last?.source.upperBound ?? 0)
-            result.append(Chunk(lang: run.lang, text: piece.text, source: from..<max(from, piece.source.upperBound), words: piece.words.map { SpokenWord(said: $0.said, source: $0.source) }))
+            let isCutAtStart = result.last?.isCutAtEnd == true
+            result.append(Chunk(
+                lang: run.lang, text: piece.text, source: from..<max(from, piece.source.upperBound), words: piece.words.map { SpokenWord(said: $0.said, source: $0.source) },
+                isCutAtEnd: isCutAtEnd, isCutAtStart: isCutAtStart,
+            ))
         }
         for sentence in run.spoken.replacing("([.!?…;])\\s+", "$1\0").split(at: "\0") {
             var rest = sentence
             if result.isEmpty, let comma = firstPause(rest.text) {
-                add(rest[...comma])
+                add(rest[...comma], true)
                 rest = rest[rest.text.index(after: comma)...].trimmed(.whitespaces)
             }
             while rest.text.count > longestChunk {
                 let end = endOfOpening(rest.text)
-                add(rest[..<end])
+                add(rest[..<end], false)
                 rest = rest[end...].trimmed(.whitespaces)
             }
-            add(rest)
+            add(rest, false)
         }
     }
     return result

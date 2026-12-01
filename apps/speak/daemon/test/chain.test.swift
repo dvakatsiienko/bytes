@@ -197,6 +197,9 @@ enum ChainTest {
             ("a first sentence's comma with three words each side cuts it", cut([(.en, "She said it was green, but it never ran. Then more.")]), [
                 "en: She said it was green,", "en: but it never ran.", "en: Then more.",
             ]),
+            ("the two halves of a cut know it", chunks([Run(lang: .en, text: "She said it was green, but it never ran. Then more.")]).map { "\($0.isCutAtEnd) \($0.isCutAtStart)" }, [
+                "true false", "false true", "false false",
+            ]),
             ("a comma two words in cuts nothing", cut([(.en, "Once more, and then we go home.")]), ["en: Once more, and then we go home."]),
             ("a comma two words before the end cuts nothing", cut([(.en, "We walked down to the harbour, slowly now.")]), ["en: We walked down to the harbour, slowly now."]),
             ("a pause with no comma cuts nothing", cut([(.en, "Open the settings file and change the speed.")]), ["en: Open the settings file and change the speed."]),

@@ -274,7 +274,8 @@
   - and a line that ends on a closing quote, a % or any sign but one that already pauses, an opener or a joining sign pauses too
   - given a long line with no end mark, then it is spoken in pieces of 300 characters at most, cut at a comma or a space
   - given a read whose first sentence has a comma with three words on each side, then that sentence is asked for in two pieces split at the comma, so its first sound comes sooner; a first sentence with no such comma is asked for whole
-  - decision: the cut sits only at a comma, a pause the voice makes anyway (dima's ear on five pairs, 1 Dec 13:51: «mostly same»)
+  - and the two pieces join with the pause the whole sentence makes at that comma, never the longer quiet each piece carries at its ends
+  - decision: the cut sits only at a comma, a pause the voice makes anyway, its join held to ~300 ms (dima's ear, 1 Dec 13:51 «mostly same», then on the held join 14:31 «same», a slight tone change on one sentence «both ok»)
   - and a numbered line says its number first («one: merge»), even when the app hands its lines over glued together
   - and a selection that ends at the start of the next list item never reads that item's number, unless that item opens on a checkbox or a list of its own
   - and items grabbed from the middle of a glued list read as items: «merge2. commit3.» says «merge», then «2: commit», never the 3; the 1 it never held stays unsaid

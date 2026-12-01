@@ -212,7 +212,43 @@ enum EnginesTest {
             line.yield(pcm)
             line.finish()
         }, "sound gain 2.0 | heard")
-        return check("play", rows)
+        return check("play", rows) + (await seamFailures())
+    }
+
+    // a sentence cut at its comma: each side of the join keeps 150 ms of its quiet, as a whole sentence pauses there
+    static func seamFailures() async -> Int {
+        // s16le mono 24 kHz: quiet, then a tone, then quiet, in seconds
+        let pcm = { (lead: Double, loud: Double, tail: Double) -> Data in
+            var data = Data(count: Int(lead * 24000) * 2)
+            for index in 0..<Int(loud * 24000) { withUnsafeBytes(of: Int16(index % 2 == 0 ? 8000 : -8000).littleEndian) { data.append(contentsOf: $0) } }
+            data.append(Data(count: Int(tail * 24000) * 2))
+            return data
+        }
+        let seconds = { (rendered: Rendered) in String(format: "%.2f", Double(rendered.pcm.count / 2) / 24000) }
+        let piece = Rendered(pcm: pcm(0.3, 1, 0.47), marks: [Mark(range: 0..<3, seconds: 0.3), Mark(range: 4..<9, seconds: 0.8)])
+        let played = { (chunk: Chunk, pieces: [Rendered]) -> String in
+            let audio = PlantedAudio { _ in }, player = Player(device: audio, settling: .seconds(60), log: { _ in })
+            let (line, feed) = Pieces.makeStream()
+            for piece in pieces { feed.yield(piece) }
+            feed.finish()
+            var marks: [Double] = []
+            _ = try? await play(line, of: chunk, into: player, settings: { EngineConfig() }, deadline: nil, onMarks: { marks += $0.map(\.seconds) }) {}
+            return String(format: "%.2f s", player.sound) + (marks.isEmpty ? "" : ", marks " + marks.map { String(format: "%.2f", $0) }.joined(separator: " "))
+        }
+        var first = Chunk(lang: .en, text: "She said it was green,"), second = Chunk(lang: .en, text: "but it never ran.")
+        first.isCutAtEnd = true
+        second.isCutAtStart = true
+        return check("seam", [
+            ("a lead held to 150 ms", seconds(piece.trimmingLead(to: 0.15)), "1.62"),
+            ("a tail held to 150 ms", seconds(piece.trimmingTail(to: 0.15)), "1.45"),
+            ("a lead shorter than that stays", seconds(Rendered(pcm: pcm(0.1, 1, 0)).trimmingLead(to: 0.15)), "1.10"),
+            ("a silent piece is never emptied", seconds(Rendered(pcm: pcm(1, 0, 0)).trimmingTail(to: 0.15)), "1.00"),
+            ("the lead's marks move with it", piece.trimmingLead(to: 0.15).marks.map { String(format: "%.2f", $0.seconds) }.joined(separator: " "), "0.15 0.65"),
+            ("the cut's first half plays its tail held", await played(first, [piece]), "1.45 s, marks 0.30 0.80"),
+            ("only its last piece is held, of two", await played(first, [piece, piece]), "3.22 s, marks 0.30 0.80 0.30 0.80"),
+            ("the cut's second half plays its lead held, its words moved with it", await played(second, [piece]), "1.62 s, marks 0.15 0.65"),
+            ("a chunk with no cut plays as it came", await played(Chunk(lang: .en, text: "Hello."), [piece]), "1.77 s, marks 0.30 0.80"),
+        ])
     }
 
     static func cacheFailures() -> Int {
