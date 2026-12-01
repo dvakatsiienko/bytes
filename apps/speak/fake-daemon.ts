@@ -21,7 +21,7 @@ export const fakeDaemon = (
     });
   });
 
-export const FIXTURES = {
+const FIXTURES = {
   'a benched lead': {
     health: {
       kokoro: {
@@ -38,7 +38,7 @@ export const FIXTURES = {
   'the speechify card': { chain: { en: ['speechify', 'kokoro', 'system'] } },
 } satisfies Record<string, Fixture>;
 
-export const answerOf = (fixture: Fixture) => {
+const answerOf = (fixture: Fixture) => {
   let config: Record<string, unknown> = {
     ...base.config,
     chain: { ...base.config.chain, ...fixture.chain },
