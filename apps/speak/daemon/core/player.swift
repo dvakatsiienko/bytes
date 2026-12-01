@@ -27,6 +27,8 @@ protocol AudioDevice: AnyObject {
 final class Player {
     private let device: any AudioDevice
     private let settling: Duration
+    // reads that warmed the output: a stop's late rest never takes it from the read after it
+    private var warms = 0
     private let now: () -> SuspendingClock.Instant
     private let write: (String) -> Void
     private var clock = PlayClock()
@@ -71,6 +73,7 @@ final class Player {
     // the output starts while the first chunk is asked, so it is up when the sound lands (20–70 ms off the first
     // sound); a read that ends or fails rests it as before. a refused start is tried again at the first sound
     func warm() {
+        warms += 1
         if !device.isRunning { try? device.start() }
     }
 
@@ -131,7 +134,7 @@ final class Player {
         }
     }
 
-    // the engine rests 2 s later, unless a new read scheduled audio meanwhile: one left running feeds the meter's tap
+    // the engine rests 2 s later, unless a new read warmed it or scheduled audio meanwhile: one left running feeds the meter's tap
     // silence, and hours of it once froze the pill; one rested at once restarted under the next read and stumbled the
     // F4-over-F4 hand-off. a new read's own idle() rests it once that read ends
     func stop() {
@@ -144,10 +147,10 @@ final class Player {
         dryAt = nil
         quietSince = .now
         releaseWaiters()
-        let stoppedAt = scheduled
+        let stoppedAt = (scheduled, warms)
         Task {
-            try? await Task.sleep(for: settling)
-            if scheduled == stoppedAt { device.rest() }
+            if settling > .zero { try? await Task.sleep(for: settling) }
+            if (scheduled, warms) == stoppedAt { device.rest() }
         }
     }
 
