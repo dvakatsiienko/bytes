@@ -235,6 +235,7 @@ enum EnginesTest {
             _ = try? await play(line, of: chunk, into: player, settings: { EngineConfig() }, deadline: nil, onMarks: { marks += $0.map(\.seconds) }) {}
             return String(format: "%.2f s", player.sound) + (marks.isEmpty ? "" : ", marks " + marks.map { String(format: "%.2f", $0) }.joined(separator: " "))
         }
+        let later = Rendered(pcm: pcm(0.3, 1, 0.47), marks: [Mark(range: 10..<12, seconds: 2.07), Mark(range: 13..<15, seconds: 2.57)])
         var first = Chunk(lang: .en, text: "She said it was green,"), second = Chunk(lang: .en, text: "but it never ran.")
         first.isCutAtEnd = true
         second.isCutAtStart = true
@@ -245,7 +246,7 @@ enum EnginesTest {
             ("a silent piece is never emptied", seconds(Rendered(pcm: pcm(1, 0, 0)).trimmingTail(to: 0.15)), "1.00"),
             ("the lead's marks move with it", piece.trimmingLead(to: 0.15).marks.map { String(format: "%.2f", $0.seconds) }.joined(separator: " "), "0.15 0.65"),
             ("the cut's first half plays its tail held", await played(first, [piece]), "1.45 s, marks 0.30 0.80"),
-            ("only its last piece is held, of two", await played(first, [piece, piece]), "3.22 s, marks 0.30 0.80 0.30 0.80"),
+            ("each of its pieces is held, so a stream's first sound waits for no second piece; a later piece's marks move by what was cut", await played(first, [piece, later]), "2.90 s, marks 0.30 0.80 1.75 2.25"),
             ("the cut's second half plays its lead held, its words moved with it", await played(second, [piece]), "1.62 s, marks 0.15 0.65"),
             ("a chunk with no cut plays as it came", await played(Chunk(lang: .en, text: "Hello."), [piece]), "1.77 s, marks 0.30 0.80"),
         ])

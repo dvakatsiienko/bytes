@@ -557,7 +557,7 @@ final class Panel: SpeechPill {
         let centre = NSPoint(x: window.frame.midX, y: window.frame.midY)
         guard let screen = NSScreen.screens.first(where: { $0.frame.contains(centre) }) ?? window.screen else { return }
         let top = Self.clampedTop(window.frame.maxY - screen.visibleFrame.minY, in: screen.visibleFrame)
-        window.setFrameOrigin(NSPoint(x: Self.clampedLeft(window.frame.minX, width: window.frame.width), y: screen.visibleFrame.minY + top - window.frame.height))
+        window.setFrameOrigin(NSPoint(x: Self.clampedLeft(window.frame.minX, width: window.frame.width, top: screen.visibleFrame.minY + top), y: screen.visibleFrame.minY + top - window.frame.height))
         // by its top edge, where the control row sits: a taller or shorter body on the next read leaves the row in place
         var positions = UserDefaults.standard.dictionary(forKey: "panelTops") as? [String: [Double]] ?? [:]
         positions[Self.key(screen)] = [window.frame.minX - screen.visibleFrame.minX, window.frame.maxY - screen.visibleFrame.minY]
@@ -573,7 +573,7 @@ final class Panel: SpeechPill {
         let size = window.frame.size
         let spot = saved.map { NSPoint(x: $0[0], y: $0[1]) } ?? NSPoint(x: (area.width - size.width) / 2, y: 24 + PanelView.size(hasSentenceRow: true).height)
         window.setFrameOrigin(NSPoint(
-            x: Self.clampedLeft(area.minX + spot.x, width: size.width),
+            x: Self.clampedLeft(area.minX + spot.x, width: size.width, top: area.minY + Self.clampedTop(spot.y, in: area)),
             y: area.minY + Self.clampedTop(spot.y, in: area) - size.height,
         ))
     }
@@ -582,8 +582,9 @@ final class Panel: SpeechPill {
         pillTop(top, visibleHeight: area.height, readingHeight: PanelView.size(hasSentenceRow: true).height)
     }
 
-    private static func clampedLeft(_ left: CGFloat, width: CGFloat) -> CGFloat {
-        pillLeft(left, width: width, displays: NSScreen.screens.map { $0.visibleFrame.minX...$0.visibleFrame.maxX })
+    // its top edge, where the control row sits, chooses the displays beside it
+    private static func clampedLeft(_ left: CGFloat, width: CGFloat, top: CGFloat) -> CGFloat {
+        pillLeft(left, width: width, top: top, displays: NSScreen.screens.map { PillDisplay(x: $0.visibleFrame.minX...$0.visibleFrame.maxX, y: $0.visibleFrame.minY...$0.visibleFrame.maxY) })
     }
 
     private static func key(_ screen: NSScreen) -> String {
