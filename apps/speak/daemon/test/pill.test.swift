@@ -84,6 +84,7 @@ enum PillTest {
             ("one display: its right edge holds", "\(pillLeft(1500, width: 328, top: 500, displays: one))", "1400.0"),
             ("stacked: a spot on the laptop holds to the laptop's right edge", "\(pillLeft(1400, width: 328, top: 500, displays: stacked))", "1112.0"),
             ("stacked: on the display above, its own wider edge holds", "\(pillLeft(2400, width: 328, top: 1500, displays: stacked))", "2232.0"),
+            ("stacked: a row whose top sits on the shared edge is the laptop's", "\(pillLeft(1400, width: 328, top: 900, displays: stacked))", "1112.0"),
             ("a row between displays falls back to them all", "\(pillLeft(3000, width: 328, top: 5000, displays: stacked))", "2232.0"),
             ("one display: a spot inside stays", "\(pillLeft(600, width: 328, top: 500, displays: one))", "600.0"),
         ]) + check("the word lit with its sound", [

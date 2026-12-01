@@ -134,7 +134,8 @@ func pillTop(_ top: Double, visibleHeight: Double, readingHeight: Double) -> Dou
 // its control row: the displays that row crosses, taken together. an edge two side-by-side displays share is no edge,
 // so a drag across it stays free (dima, 1 Dec 14:08); a display stacked above or below is not beside the pill
 func pillLeft(_ left: Double, width: Double, top: Double, displays: [PillDisplay]) -> Double {
-    let beside = displays.filter { $0.y.contains(top) }
+    // the row hangs below its top edge (y grows upward): a top on the edge two stacked displays share is the lower one's
+    let beside = displays.filter { $0.y.lowerBound < top && top <= $0.y.upperBound }
     let around = beside.isEmpty ? displays : beside
     guard let outerLeft = around.map(\.x.lowerBound).min(), let outerRight = around.map(\.x.upperBound).max() else { return left }
     return min(max(outerLeft, left), outerRight - width)
