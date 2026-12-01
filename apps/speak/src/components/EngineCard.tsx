@@ -69,7 +69,7 @@ export const EngineCard = (props: EngineCardProps) => {
 
   const switchJSX = (
     // biome-ignore lint/a11y/noLabelWithoutControl: the kit's Switch is the control, its input rendered inside
-    <label className='inline-flex shrink-0 cursor-pointer select-none items-center gap-2 text-sm text-muted-foreground'>
+    <label className='ml-1 inline-flex shrink-0 cursor-pointer select-none items-center gap-2 text-sm text-muted-foreground'>
       {props.look !== 'rest' && (
         <span className='max-[599px]:hidden'>in the chain</span>
       )}
@@ -82,31 +82,48 @@ export const EngineCard = (props: EngineCardProps) => {
     </label>
   );
 
-  const playJSX = (size: 'big' | 'small') =>
-    props.playState ? (
-      <span className='inline-flex gap-2'>
+  // ▶ starts a preview; while this card plays, ⏸ / ▶ pause and resume it and ■ stops it
+  const playJSX = (size: 'big' | 'small') => {
+    if (props.playState)
+      return (
+        <span className='inline-flex gap-2'>
+          <button
+            aria-label={`${props.playState === 'paused' ? 'resume' : 'pause'} ${name}`}
+            className={roundClass(size, 'on')}
+            onClick={props.onPause}
+            title={props.playState === 'paused' ? 'resume' : 'pause'}
+            type='button'>
+            {props.playState === 'paused' ? (
+              <Play aria-hidden='true' className={iconSize(size)} />
+            ) : (
+              <Pause
+                aria-hidden='true'
+                className={`${iconSize(size)} fill-current`}
+              />
+            )}
+          </button>
+          <button
+            aria-label={`stop ${name}`}
+            className={roundClass(size, 'plain')}
+            onClick={props.onStop}
+            title='stop'
+            type='button'>
+            <Square aria-hidden='true' className='size-3 fill-current' />
+          </button>
+        </span>
+      );
+    if (props.isDown)
+      return (
         <button
-          aria-label={`${props.playState === 'paused' ? 'resume' : 'pause'} ${name}`}
-          className={roundClass(size, 'on')}
-          onClick={props.onPause}
-          title={props.playState === 'paused' ? 'resume' : 'pause'}
+          aria-label={`preview ${name}: x-speak isn't running`}
+          className={roundClass(size, 'locked')}
+          disabled
+          title="x-speak isn't running"
           type='button'>
-          {props.playState === 'paused' ? (
-            <Play aria-hidden='true' className={iconSize(size)} />
-          ) : (
-            <Pause aria-hidden='true' className={iconSize(size)} />
-          )}
+          <Lock aria-hidden='true' className='size-3.5' />
         </button>
-        <button
-          aria-label={`stop ${name}`}
-          className={roundClass(size, 'plain')}
-          onClick={props.onStop}
-          title='stop'
-          type='button'>
-          <Square aria-hidden='true' className='size-3 fill-current' />
-        </button>
-      </span>
-    ) : (
+      );
+    return (
       <button
         aria-label={`preview ${name} in ${props.lang}`}
         className={roundClass(size, size === 'big' ? 'lead' : 'plain')}
@@ -116,6 +133,7 @@ export const EngineCard = (props: EngineCardProps) => {
         <Play aria-hidden='true' className={`${iconSize(size)} fill-current`} />
       </button>
     );
+  };
 
   const voiceJSX = (isBoxed: boolean) => (
     <VoicePicker
@@ -160,7 +178,11 @@ export const EngineCard = (props: EngineCardProps) => {
       <div className='flex min-w-0 items-center gap-2'>
         {playJSX('small')}
         <span className='h-10 min-w-0 flex-1 text-wave'>
-          <Wave seed={props.engine.id} />
+          <Wave
+            heardClass='text-primary'
+            play={props.playState}
+            seed={props.engine.id}
+          />
         </span>
         {voiceJSX(false)}
       </div>
@@ -268,7 +290,11 @@ export const EngineCard = (props: EngineCardProps) => {
               }}
             />
             <span className='h-10 min-w-0 max-[999px]:flex-1'>
-              <Wave seed={props.engine.id} />
+              <Wave
+                heardClass='text-white'
+                play={props.playState}
+                seed={props.engine.id}
+              />
             </span>
           </div>
           <div className='flex min-w-0 flex-1 flex-col gap-0.5 px-[18px] pt-3.5 pb-4'>
@@ -367,6 +393,8 @@ const iconSize = (size: 'big' | 'small') =>
 interface EngineCardProps {
   engine: EngineEntry;
   handleRef?: Ref<HTMLButtonElement>;
+  // x-speak does not answer: nothing can be heard, so every ▶ is locked
+  isDown: boolean;
   isLast: boolean;
   lang: Lang;
   look: 'lead' | 'light' | 'rest';

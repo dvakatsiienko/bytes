@@ -408,6 +408,15 @@ describe('a worktree’s server', () => {
     });
   });
 
+  it('never starts the live daemon', async () => {
+    const answer = await ask('POST', '/api/start', JSON_TYPE);
+
+    expect(answer.body).toEqual({
+      error:
+        'a worktree never starts the live daemon — start x-speak from the main admin, or `bun run --filter speak daemon:relaunch`',
+    });
+  });
+
   it('given a link to the live socket never saves', () => {
     const app = join(home, 'repo/apps/speak');
     const state = join(home, '.local/share/x-speak');
@@ -422,13 +431,20 @@ describe('a worktree’s server', () => {
   });
 
   it.each([
-    ['the main checkout', 'folder', undefined, true],
-    ['a worktree', 'file', undefined, false],
-    ['a worktree with a socket of its own', 'file', '/tmp/own.sock', true],
+    ['the main checkout', 'folder', undefined, true, true],
+    ['a worktree', 'file', undefined, false, false],
+    [
+      'a worktree with a socket of its own',
+      'file',
+      '/tmp/own.sock',
+      true,
+      false,
+    ],
     [
       'a worktree given the live socket',
       'file',
       '/h/.local/share/x-speak/control.sock',
+      false,
       false,
     ],
     [
@@ -436,19 +452,48 @@ describe('a worktree’s server', () => {
       'file',
       '/h/.local/share/../share/x-speak/control.sock',
       false,
+      false,
     ],
-    ['no repo at all', 'none', undefined, true],
-  ])('%s: %s, socket %s → saves %s', (_, git, own, canSave) => {
-    const app = join(home, 'repo/apps/speak');
-    mkdirSync(app, { recursive: true });
-    if (git === 'folder') mkdirSync(join(home, 'repo/.git'));
-    if (git === 'file') writeFileSync(join(home, 'repo/.git'), 'gitdir: x');
+    ['no repo at all', 'none', undefined, true, true],
+  ])(
+    '%s: %s, socket %s → saves %s, starts %s',
+    (_, git, own, canSave, canStart) => {
+      const app = join(home, 'repo/apps/speak');
+      mkdirSync(app, { recursive: true });
+      if (git === 'folder') mkdirSync(join(home, 'repo/.git'));
+      if (git === 'file') writeFileSync(join(home, 'repo/.git'), 'gitdir: x');
 
-    expect(adminPaths({ app, home: '/h', own })).toEqual({
-      canSave,
-      dist: join(app, 'dist'),
-      socket: own ?? '/h/.local/share/x-speak/control.sock',
-    });
+      expect(adminPaths({ app, home: '/h', own })).toEqual({
+        canSave,
+        canStart,
+        dist: join(app, 'dist'),
+        socket: own ?? '/h/.local/share/x-speak/control.sock',
+      });
+    },
+  );
+});
+
+describe('the main admin', () => {
+  it('starts the daemon through launchd, and says why when it could not', async () => {
+    const starts = [{ ok: true }, { error: 'launchd did not start it' }];
+    await new Promise((resolve) => admin.close(resolve));
+    admin = createServer(
+      createAdmin({
+        canSave: true,
+        dist: join(home, 'dist'),
+        socket: join(home, 'control.sock'),
+        start: async () => starts.shift() ?? {},
+      }),
+    );
+    await new Promise<void>((resolve) => admin.listen(0, '127.0.0.1', resolve));
+
+    const first = await ask('POST', '/api/start', JSON_TYPE);
+    const second = await ask('POST', '/api/start', JSON_TYPE);
+
+    expect([first.body, second.body]).toEqual([
+      { ok: true },
+      { error: 'launchd did not start it' },
+    ]);
   });
 });
 

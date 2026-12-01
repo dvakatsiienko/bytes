@@ -43,6 +43,8 @@ export const App = () => {
   const [samples, setSamples] = useState<Record<Lang, string>>(SAMPLES);
   // the daemon's reason for the last refused save; the next edit clears it
   const [refusal, setRefusal] = useState<string>();
+  // why launchd did not start x-speak, with the line that does it by hand
+  const [startError, setStartError] = useState<string>();
 
   // an action that did not happen says why in a toast
   const report = async (action: Promise<Answer>) => {
@@ -55,11 +57,42 @@ export const App = () => {
     (reason) => toast.error(reason),
   );
 
+  const statusData = status.data ?? {};
+  // the daemon does not answer: nothing can be heard until it is started
+  const isDown = status.isError;
+  const problem = problemOf(
+    isDown,
+    startError,
+    statusData.accessibility === false,
+  );
+  const start = async () => {
+    const { error } = await api.start();
+    setStartError(error);
+    await status.refetch();
+    // a page that never read the settings reads them now
+    if (!settings.config) await settings.reset();
+  };
+
   if (!draft)
     return (
-      <p className='p-4 text-muted-foreground'>
-        {settings.error ? settings.error.message : 'reading the settings…'}
-      </p>
+      <div className={columnClass}>
+        <Header
+          edited={[]}
+          lang={lang}
+          onLang={go}
+          onStart={isDown ? () => void start() : undefined}
+          onStop={() => void report(speech.stop())}
+          problem={problem}
+          settings={
+            <p className='m-0 text-sm text-pill-muted'>
+              the settings show once x-speak answers
+            </p>
+          }
+        />
+        <p className='mt-6 ml-14 text-muted-foreground'>
+          {settings.error ? settings.error.message : 'reading the settings…'}
+        </p>
+      </div>
     );
 
   const edit = (change: (config: Config) => Config) => {
@@ -117,12 +150,6 @@ export const App = () => {
     setRefusal(`rejected — ${answer.error}${wayOut}`);
   };
 
-  const statusData = status.data ?? {};
-  // hidden while healthy: the header names only what is wrong
-  const problem =
-    status.error?.message ??
-    (statusData.accessibility === false ? 'accessibility missing' : undefined);
-
   const title = LANGS.find(([each]) => each === lang)?.[1] ?? lang;
 
   return (
@@ -131,6 +158,7 @@ export const App = () => {
         edited={langsOf(settings.changes)}
         lang={lang}
         onLang={go}
+        onStart={isDown ? () => void start() : undefined}
         onStop={() => void report(speech.stop())}
         problem={problem}
         settings={
@@ -154,6 +182,7 @@ export const App = () => {
               <Chain
                 config={draft}
                 engines={voices.data}
+                isDown={isDown}
                 lang={lang}
                 onChain={(chain) =>
                   edit((config) => ({
@@ -216,6 +245,15 @@ const columnClass =
   'mx-auto flex min-h-dvh w-[min(100vw-48px,max(1120px,(100vw-1440px)*25/36+1120px),1320px)] flex-col pt-3';
 
 /* Helpers */
+// hidden while healthy: the header names only what is wrong
+const problemOf = (
+  isDown: boolean,
+  startError: string | undefined,
+  isAccessibilityMissing: boolean,
+) => {
+  if (isDown) return startError ?? "x-speak isn't running";
+  return isAccessibilityMissing ? 'accessibility missing' : undefined;
+};
 
 const SAMPLES: Record<Lang, string> = {
   en: 'FRM-266 shipped in v0.3.85 → see `speak/`',

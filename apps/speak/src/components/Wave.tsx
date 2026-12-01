@@ -1,8 +1,9 @@
-// a voice drawn as its wave: still bars at a fixed pitch, their pattern the engine's own, clipped by the box. nothing
-// moves at rest
+// a voice drawn as its wave: still bars at a fixed pitch, their pattern the engine's own, clipped by the box. at rest
+// nothing moves; while its preview plays, the heard part sweeps across it in `heardClass`'s colour, and holds on a pause
 export const Wave = (props: WaveProps) => {
-  const barListJSX = heightsOf(props.seed, props.bars ?? 120).map(
-    (height, index) => {
+  const heights = heightsOf(props.seed, props.bars ?? 120);
+  const barsJSX = (className: string) => {
+    const barListJSX = heights.map((height, index) => {
       return (
         <i
           className='block w-0.5 shrink-0 rounded-full bg-current'
@@ -10,14 +11,24 @@ export const Wave = (props: WaveProps) => {
           style={{ height: `${Math.round(height * 100)}%` }}
         />
       );
-    },
-  );
+    });
+    return (
+      <span
+        className={`flex h-full min-w-0 items-center gap-[3px] overflow-hidden ${className}`}>
+        {barListJSX}
+      </span>
+    );
+  };
 
+  if (!props.play) return <span aria-hidden='true'>{barsJSX('')}</span>;
   return (
-    <span
-      aria-hidden='true'
-      className={`flex h-full min-w-0 items-center gap-[3px] overflow-hidden ${props.className ?? ''}`}>
-      {barListJSX}
+    <span aria-hidden='true' className='relative block h-full'>
+      {barsJSX('opacity-40')}
+      <span
+        className={`absolute inset-0 animate-[heard_8s_linear_infinite] ${props.heardClass ?? ''} ${props.play === 'paused' ? '[animation-play-state:paused]' : ''}`}
+        data-heard>
+        {barsJSX('')}
+      </span>
     </span>
   );
 };
@@ -44,6 +55,8 @@ const heightsOf = (seed: string, count: number) => {
 /* Types */
 interface WaveProps {
   bars?: number;
-  className?: string;
+  // the heard part's colour while it plays
+  heardClass?: string;
+  play?: 'playing' | 'paused';
   seed: string;
 }

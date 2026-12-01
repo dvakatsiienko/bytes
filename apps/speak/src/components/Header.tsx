@@ -59,9 +59,17 @@ export const Header = (props: HeaderProps) => {
       </nav>
       <span className='flex-1' />
       {props.problem && (
-        <span className='select-text px-2 text-pill-muted' role='status'>
+        <span
+          className='min-w-0 select-text truncate px-1 text-pill-muted'
+          role='status'
+          title={props.problem}>
           {props.problem}
         </span>
+      )}
+      {props.onStart && (
+        <button className={capClass} onClick={props.onStart} type='button'>
+          start
+        </button>
       )}
       <Popover>
         <PopoverTrigger className={capClass}>
@@ -77,7 +85,11 @@ export const Header = (props: HeaderProps) => {
           {props.settings}
         </PopoverContent>
       </Popover>
-      <button className={capClass} onClick={props.onStop} type='button'>
+      <button
+        className={`${capClass} disabled:cursor-not-allowed disabled:opacity-50`}
+        disabled={props.onStart !== undefined}
+        onClick={props.onStop}
+        type='button'>
         <Square aria-hidden='true' className='size-3 fill-current' />
         stop
         <kbd className='rounded border border-pill-line px-1 font-sans text-xs leading-4 text-pill-muted'>
@@ -123,6 +135,8 @@ interface HeaderProps {
   edited: Lang[];
   lang: Lang;
   onLang: (lang: Lang) => void;
+  // given while x-speak is down: start asks launchd for it, and stop has nothing to stop
+  onStart?: () => void;
   onStop: () => void;
   problem?: string;
   settings: ReactNode;

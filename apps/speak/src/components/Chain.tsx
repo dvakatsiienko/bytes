@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useSortable } from '@dnd-kit/react/sortable';
 import { Switch } from '@ui/kit/components/switch';
-import { Play, Undo2 } from 'lucide-react';
+import { Lock, Play, Undo2 } from 'lucide-react';
 
 import { EngineCard } from '@/components/EngineCard.tsx';
 import { EngineMark } from '@/components/EngineMark.tsx';
@@ -48,6 +48,7 @@ export const Chain = (props: ChainProps) => {
           <EngineCard
             engine={entry}
             handleRef={handleRef}
+            isDown={props.isDown}
             isLast={rank === chain.length - 1}
             lang={props.lang}
             look={lookOf(engine === lead, isLive(health))}
@@ -98,12 +99,21 @@ export const Chain = (props: ChainProps) => {
           <Wave bars={33} seed={entry.id} />
         </span>
         <button
-          aria-label={`preview ${name} in ${props.lang}`}
-          className='inline-grid size-7 shrink-0 place-items-center rounded-full border border-border bg-card hover:border-muted-foreground'
+          aria-label={
+            props.isDown
+              ? `preview ${name}: x-speak isn't running`
+              : `preview ${name} in ${props.lang}`
+          }
+          className='inline-grid size-7 shrink-0 place-items-center rounded-full border border-border bg-card hover:border-muted-foreground disabled:cursor-not-allowed disabled:border-dashed disabled:bg-transparent disabled:text-muted-foreground'
+          disabled={props.isDown}
           onClick={() => props.onPreview(entry.id)}
-          title='preview'
+          title={props.isDown ? "x-speak isn't running" : 'preview'}
           type='button'>
-          <Play aria-hidden='true' className='size-3 fill-current' />
+          {props.isDown ? (
+            <Lock aria-hidden='true' className='size-3' />
+          ) : (
+            <Play aria-hidden='true' className='size-3 fill-current' />
+          )}
         </button>
         {/* biome-ignore lint/a11y/noLabelWithoutControl: the kit's Switch is the control, its input rendered inside */}
         <label className='ml-2 inline-flex shrink-0 cursor-pointer select-none items-center gap-2 text-sm text-muted-foreground'>
@@ -223,6 +233,7 @@ const voiceOptions = (entry: EngineEntry, lang: Lang) =>
 interface ChainProps {
   config: Config;
   engines: EngineEntry[];
+  isDown: boolean;
   lang: Lang;
   onChain: (chain: Engine[]) => void;
   onFavourite: (engine: Engine, voice: string, isFavourite: boolean) => void;

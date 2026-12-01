@@ -10,7 +10,6 @@ export const factOf = (engine: Engine) => FACTS[engine];
 
 const FACTS: Partial<Record<Engine, string>> = {
   elevenlabs: '10k credits a month',
-  fish: 'free tier until nov 30',
   kokoro: 'local, unlimited',
   speechify: '500k characters a month',
   system: 'on this mac',

@@ -100,7 +100,7 @@ function sendStatic(response: ServerResponse, dist: string, url: string) {
 // another page can point its own name at this mac, and the browser then calls it same-origin: the name gives it away
 const OWN_HOST = /^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/u;
 
-export const createAdmin = ({ canSave, dist, socket }: AdminPaths) => {
+export const createAdmin = ({ canSave, dist, socket, start }: Admin) => {
   const daemon = (op: Op, request: object = {}) =>
     askDaemon(socket, { ...request, op });
   const ask = (op: Op) => async (request: IncomingMessage) =>
@@ -116,6 +116,8 @@ export const createAdmin = ({ canSave, dist, socket }: AdminPaths) => {
       'POST /api/pause': ask('pause'),
       'POST /api/preview': ask('preview'),
       'POST /api/restart': own('restart'),
+      // the daemon is down, so no op reaches it: launchd starts it. only the main checkout's server can
+      'POST /api/start': async () => (start ? start() : { error: NO_START }),
       'POST /api/stop': ask('stop'),
       'POST /api/wave': ask('wave'),
       'PUT /api/config': own('save'),
@@ -148,6 +150,9 @@ export const createAdmin = ({ canSave, dist, socket }: AdminPaths) => {
   };
 };
 
+const NO_START =
+  'a worktree never starts the live daemon — start x-speak from the main admin, or `bun run --filter speak daemon:relaunch`';
+
 const WORKTREE =
   'a worktree neither saves the live settings nor restarts the live daemon — start its server with a socket of its own';
 
@@ -161,12 +166,18 @@ export const adminPaths = ({ app, home, own }: AdminPlace): AdminPaths => {
   const socket = own ?? live;
   return {
     canSave: !isWorktree(app) || canonical(socket) !== canonical(live),
+    canStart: !isWorktree(app),
     dist: join(app, 'dist'),
     socket,
   };
 };
 
 /* Types */
+interface Admin extends Omit<AdminPaths, 'canStart'> {
+  // starts the live daemon through launchd; none on a server that may not
+  start?: () => Promise<object>;
+}
+
 // an op the daemon's socket takes
 type Op = keyof typeof wire.$defs.request;
 
@@ -179,6 +190,8 @@ interface AdminPlace {
 
 export interface AdminPaths {
   canSave: boolean;
+  // the live daemon's launchd job is this checkout's to start: never a worktree's
+  canStart: boolean;
   dist: string;
   socket: string;
 }

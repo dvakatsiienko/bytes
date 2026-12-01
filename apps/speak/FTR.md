@@ -87,7 +87,7 @@
 - ✅ ▶ previews a card through the daemon
   - given x-speak is running
   - when the user presses ▶ on a card
-  - then the daemon speaks the column's sample line with that card's unsaved settings, and its ▶ turns ⏸ and ■
+  - then the daemon speaks the page's sample line with that card's unsaved settings, its ▶ turns ⏸ and ■, and the heard part sweeps across its wave in the accent, holding on a pause; at rest no wave moves
 - ✅ while a card plays, its ▶ becomes ⏸ and ■
   - given a card's preview is speaking
   - when the user presses ⏸
@@ -108,7 +108,11 @@
   - given the provider refuses a sentence over its balance, with credits left (150 for a sentence of 203), then the engine sits out an hour, and the badge keeps the provider's words for that hour while the balance stays the same
   - and the state clears when its time has passed (the hour, or the refill date), when the probe sees more credits than at the refusal, or after the engine's next success
   - decision: the chain already falls through on a quota refusal; the card only has to make it visible (dima, 2026-09-29)
-- ⬜ the header names only what is wrong: accessibility missing, or the daemon's own error; while healthy it shows nothing
+- ⬜ the header names only what is wrong: accessibility missing, or «x-speak isn't running»; while healthy it shows nothing
+- 🧭 «start» brings a stopped daemon back
+  - given x-speak does not answer, then the header reads «x-speak isn't running» with «start», stop is disabled and every ▶ is locked; the page shows even when it never read the settings
+  - when the user presses «start» on the main admin, then launchd starts `com.dima.x-speak` and the page reads its settings; when launchd refuses, the header names why with the line that starts it by hand
+  - given the admin served from a worktree, then «start» is refused and never reaches the live daemon
 - 🔎 «infinite waveform» plays the pill's wave with no voice, to tune glide and flow by eye
   - given «settings» open in the header
   - when the user turns on infinite waveform
