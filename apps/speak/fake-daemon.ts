@@ -68,6 +68,34 @@ const answerOf = (fixture: Fixture) => {
           was: `${version - 1}`,
         };
       }
+      // a ♥ saves at once, as the daemon's does: the voice joins or leaves the engine's favourites
+      case 'heart': {
+        const engines = (config.engines ?? {}) as Record<
+          string,
+          EngineFavourites
+        >;
+        const { engine = '', on, voice = '' } = request;
+        const kept = (engines[engine]?.favourites ?? []).filter(
+          (id) => id !== voice,
+        );
+        config = {
+          ...config,
+          engines: {
+            ...engines,
+            [engine]: {
+              ...engines[engine],
+              favourites: on ? [...kept, voice] : kept,
+            },
+          },
+        };
+        version += 1;
+        return {
+          config,
+          ok: true,
+          version: `${version}`,
+          was: `${version - 1}`,
+        };
+      }
       default:
         return { ok: true };
     }
@@ -104,10 +132,16 @@ interface Fixture {
   health?: Record<string, { note?: string; state: string; until?: string }>;
   refusesSave?: string;
 }
+interface EngineFavourites {
+  favourites?: string[];
+}
 export interface Request {
+  engine?: string;
+  on?: boolean;
   op: string;
   patch?: object;
   version?: string;
+  voice?: string;
 }
 
 if (import.meta.main) {

@@ -129,6 +129,11 @@
   }
 }
 
+/* a floating list wears night's tokens in both themes (`dark float`); on paper its ground is the contract's own */
+html:not(.dark) .float {
+  --popover: #18181a;
+}
+
 /* the kit's build badge sits on the dark save bar: its kit colours take the pill's */
 [data-slot="build-badge"] {
   --muted-foreground: var(--color-pill-muted);
