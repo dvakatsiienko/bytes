@@ -4,6 +4,8 @@ import Foundation
 enum PillTest {
     static func failures() -> Int {
         let printed = { (fixture: PillFixture) in fixture.model.json }
+        // his desk: the MacBook's display left of the main one, the main one's left edge at 0
+        let two = [-1512.0 ... 0, 0 ... 1728], one = [0.0 ... 1728]
         let word = #""word":{"isHeld":false,"offset":4,"text":"kettle"}"#
         let line = #""text":"The kettle clicks off and the room is quiet.""#
         let marks: [(PillFixture, String)] = [
@@ -71,6 +73,14 @@ enum PillTest {
             ("a spot 10 above the bottom edge is lifted until the line fits", "\(pillTop(10, visibleHeight: 1000, readingHeight: 64))", "64.0"),
             ("a spot past the top edge comes back under it", "\(pillTop(1200, visibleHeight: 1000, readingHeight: 64))", "1000.0"),
             ("a spot with room for the line stays where it is", "\(pillTop(500, visibleHeight: 1000, readingHeight: 64))", "500.0"),
+        ]) + check("the pill inside the desktop's side edges", [
+            ("dropped past the left display's outer left edge, it rests inside it", "\(pillLeft(-1600, width: 328, displays: two))", "-1512.0"),
+            ("dropped past the right display's outer right edge, it rests inside it", "\(pillLeft(1800, width: 328, displays: two))", "1400.0"),
+            ("dropped across the shared edge, it rests where dropped", "\(pillLeft(-100, width: 328, displays: two))", "-100.0"),
+            ("dropped across the shared edge from the other side too", "\(pillLeft(-300, width: 328, displays: two))", "-300.0"),
+            ("one display: its left edge holds", "\(pillLeft(-40, width: 328, displays: one))", "0.0"),
+            ("one display: its right edge holds", "\(pillLeft(1500, width: 328, displays: one))", "1400.0"),
+            ("one display: a spot inside stays", "\(pillLeft(600, width: 328, displays: one))", "600.0"),
         ]) + check("the word lit with its sound", [
             ("a sentence and its first word share a start", lit(at: 0.01), "One"),
             ("the next word once its sound is reached", lit(at: 0.6), "two"),

@@ -304,6 +304,8 @@
   - when speech next plays on that display
   - then the pill opens at the same spot; a display it never sat on gets bottom centre, above the dock
   - decision: a spot is held high enough that the pill with its sentence line fits above the screen's bottom edge, at a show and at a drag's end: the line always opens below and the control row never moves (clio, 30 Nov 14:56)
+  - given the pill dropped past the desktop's far left or far right edge, then it comes to rest whole inside that edge, at a drag's end and at a show; dropped across an edge two displays share, it rests where dropped
+  - decision: only the outer side edges of all displays taken together hold the pill; the edge between his MacBook and his main display is no edge (dima, 1 Dec 14:08)
 - ✅ stick keeps the pill up after speech ends; unstick lets it go
   - decision: stuck, the pin's glyph alone turns the accent, with no filled circle behind it; the circle stays for an open volume or speed row (dima, 30 Nov 20:41: «too loud selected state»)
 - ✅ the pill's volume and speed open a row in its body: a slider and a number box

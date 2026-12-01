@@ -557,7 +557,7 @@ final class Panel: SpeechPill {
         let centre = NSPoint(x: window.frame.midX, y: window.frame.midY)
         guard let screen = NSScreen.screens.first(where: { $0.frame.contains(centre) }) ?? window.screen else { return }
         let top = Self.clampedTop(window.frame.maxY - screen.visibleFrame.minY, in: screen.visibleFrame)
-        window.setFrameOrigin(NSPoint(x: window.frame.minX, y: screen.visibleFrame.minY + top - window.frame.height))
+        window.setFrameOrigin(NSPoint(x: Self.clampedLeft(window.frame.minX, width: window.frame.width), y: screen.visibleFrame.minY + top - window.frame.height))
         // by its top edge, where the control row sits: a taller or shorter body on the next read leaves the row in place
         var positions = UserDefaults.standard.dictionary(forKey: "panelTops") as? [String: [Double]] ?? [:]
         positions[Self.key(screen)] = [window.frame.minX - screen.visibleFrame.minX, window.frame.maxY - screen.visibleFrame.minY]
@@ -573,13 +573,17 @@ final class Panel: SpeechPill {
         let size = window.frame.size
         let spot = saved.map { NSPoint(x: $0[0], y: $0[1]) } ?? NSPoint(x: (area.width - size.width) / 2, y: 24 + PanelView.size(hasSentenceRow: true).height)
         window.setFrameOrigin(NSPoint(
-            x: area.minX + min(max(0, spot.x), area.width - size.width),
+            x: Self.clampedLeft(area.minX + spot.x, width: size.width),
             y: area.minY + Self.clampedTop(spot.y, in: area) - size.height,
         ))
     }
 
     private static func clampedTop(_ top: CGFloat, in area: NSRect) -> CGFloat {
         pillTop(top, visibleHeight: area.height, readingHeight: PanelView.size(hasSentenceRow: true).height)
+    }
+
+    private static func clampedLeft(_ left: CGFloat, width: CGFloat) -> CGFloat {
+        pillLeft(left, width: width, displays: NSScreen.screens.map { $0.visibleFrame.minX...$0.visibleFrame.maxX })
     }
 
     private static func key(_ screen: NSScreen) -> String {

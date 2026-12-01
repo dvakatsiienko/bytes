@@ -129,3 +129,10 @@ struct PillLook: Equatable {
 // the pill's top edge inside a display's visible frame, from its bottom: held high enough that the pill with its line
 // fits above the bottom edge, so the line always opens below and the control row never moves (clio, 30 Nov)
 func pillTop(_ top: Double, visibleHeight: Double, readingHeight: Double) -> Double { min(max(readingHeight, top), visibleHeight) }
+
+// the pill's left edge, held so its whole width sits inside the desktop's outer left and right edges, every display's
+// span taken together: an edge two displays share is no edge, so a drag across it stays free (dima, 1 Dec 14:08)
+func pillLeft(_ left: Double, width: Double, displays: [ClosedRange<Double>]) -> Double {
+    guard let outerLeft = displays.map(\.lowerBound).min(), let outerRight = displays.map(\.upperBound).max() else { return left }
+    return min(max(outerLeft, left), outerRight - width)
+}
