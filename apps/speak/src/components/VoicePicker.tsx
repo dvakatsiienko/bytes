@@ -116,9 +116,6 @@ export const VoicePicker = (props: VoicePickerProps) => {
             <CommandEmpty>no voice by that name</CommandEmpty>
             {itemListJSX}
           </CommandList>
-          <p className='border-t border-border px-3 py-1.5 text-xs text-muted-foreground'>
-            ⇧↵ hearts the highlighted voice
-          </p>
         </Command>
       </PopoverContent>
     </Popover>

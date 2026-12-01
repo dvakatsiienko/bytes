@@ -3,8 +3,16 @@
 // its board shows.
 // usage: node fake-daemon.ts <fixture> <socket>, then `bun run admin <socket>` beside it. the daemon down is no
 // fixture: start the admin on a socket path nothing listens on
-import { existsSync, unlinkSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  lstatSync,
+  realpathSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { type Server, createServer } from 'node:net';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 
 import base from './fake-daemon.json' with { type: 'json' };
 
@@ -21,35 +29,49 @@ export const fakeDaemon = (
     });
   });
 
+// each fixture is one board of the sealed comp (~/projects/studio/jobs/speak/takes/merge/project/admin-*.dc.html):
+// its chain, its states and its words, over the english chain «Main» draws
 const FIXTURES = {
   'a benched lead': {
     health: {
-      kokoro: {
-        note: 'kokoro answered slower than its wait',
+      elevenlabs: {
+        note: '62 of 10,000 credits left',
+        state: 'no quota',
+        until: inMinutes(13 * 24 * 60),
+      },
+      fish: {
+        note: 'the chain skips it',
         state: 'benched',
-        until: inMinutes(14),
+        until: inMinutes(38),
       },
     },
   },
-  'a chain of one': { chain: { en: ['kokoro'] } },
-  'a rejected save': { refusesSave: 'gain 5.2 is out of its range 0–4' },
+  'a chain of one': { chain: { ru: ['system'] } },
+  'a rejected save': {
+    refusesSave: 'config.json: gain 5.2 is out of range (0–4)',
+  },
   'all live': {},
-  'no key': { health: { speechify: { state: 'no key' } } },
-  'the speechify card': { chain: { en: ['speechify', 'kokoro', 'system'] } },
+  'no key': { health: { fish: { state: 'no key' } } },
+  'the speechify card': {
+    chain: { en: ['elevenlabs', 'kokoro', 'speechify', 'fish', 'system'] },
+  },
 } satisfies Record<string, Fixture>;
 
 const answerOf = (fixture: Fixture) => {
   let config: Record<string, unknown> = {
     ...base.config,
-    chain: { ...base.config.chain, ...fixture.chain },
+    chain: { ...base.config.chain, en: MAIN_CHAIN, ...fixture.chain },
   };
   let version = 1;
+  let read = 0;
+  let playing: number | undefined;
   return (request: Request): object => {
     switch (request.op) {
       case 'status':
         return {
           ...base.status,
           engines: { ...base.status.engines, ...fixture.health },
+          ...(playing === undefined ? {} : { read: playing, speaking: true }),
         };
       case 'voices':
         return base.voices;
@@ -58,7 +80,10 @@ const answerOf = (fixture: Fixture) => {
       case 'save': {
         if (fixture.refusesSave) return { error: fixture.refusesSave };
         if (request.version !== `${version}`)
-          return { error: 'the settings changed since they were read' };
+          return {
+            error: 'the settings changed since this page read them',
+            stale: true,
+          };
         config = merged(config, request.patch ?? {});
         version += 1;
         return {
@@ -102,6 +127,14 @@ const answerOf = (fixture: Fixture) => {
           was: `${version - 1}`,
         };
       }
+      // the read a preview began, which `status` would name while it plays
+      case 'preview':
+        read += 1;
+        playing = read;
+        return { ok: true, read };
+      case 'stop':
+        playing = undefined;
+        return { ok: true };
       default:
         return { ok: true };
     }
@@ -109,6 +142,8 @@ const answerOf = (fixture: Fixture) => {
 };
 
 /* Helpers */
+const MAIN_CHAIN = ['elevenlabs', 'kokoro', 'fish', 'system'];
+
 function inMinutes(minutes: number) {
   return new Date(Date.now() + minutes * 60_000).toISOString();
 }
@@ -159,7 +194,21 @@ if (import.meta.main) {
     );
     process.exit(2);
   }
-  if (existsSync(socket)) unlinkSync(socket);
+  // only a socket of its own is taken over: never the live daemon's, never a file that is no socket
+  const live = join(homedir(), '.local/share/x-speak/control.sock');
+  if (existsSync(socket)) {
+    if (
+      realpathSync(socket) === (existsSync(live) ? realpathSync(live) : live)
+    ) {
+      console.error(`fake-daemon: ${socket} is the live daemon's socket`);
+      process.exit(2);
+    }
+    if (!lstatSync(socket).isSocket()) {
+      console.error(`fake-daemon: ${socket} is no socket`);
+      process.exit(2);
+    }
+    unlinkSync(socket);
+  }
   // its pid beside the socket: the teardown kills the pid this file names, never one matched by name
   writeFileSync(`${socket}.pid`, `${process.pid}\n`);
   fakeDaemon(answerOf(fixture)).listen(socket, () =>

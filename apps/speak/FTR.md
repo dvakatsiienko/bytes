@@ -27,6 +27,9 @@
   - given an engine the daemon's catalogue names and the page has no mark for, then its card carries a plain sound wave on the ink hue
   - given a chain names an engine the page's catalogue lacks, then it draws a bare card by its id, so every rank is true and it can be switched off
   - given the daemon that runs is older than the page and names no engines, then the page says so in place of the cards and asks again every 5 s, and the stop, the settings and the save bar work on
+- ⬜ each engine wears its own brand's mark on its card
+  - given elevenlabs, fish, gemini, speechify and the macOS voice, then each card shows that brand's own mark (the catalogues' file, speechify's brand kit, the mac's Siri icon)
+  - decision: kokoro publishes no mark, so its card wears a drawn white heart on its rose (clio's call, 1 Dec; it differs from the board)
 - ✅ a toggle puts an engine in or out of a chain
   - given an engine outside the en chain
   - when the user ticks «in the en chain»
@@ -53,10 +56,15 @@
   - decision: a ♥ is a bookmark, not a setting — dima wants it kept the moment he clicks
 - ✅ «only ♥ favourites» filters a voice list to the favourites
   - given an engine with at least one favourite
-  - when the user ticks «only ♥ favourites»
+  - when the user turns on «only ♥ favourites»
   - then only the favourites stay in the list; with none, the filter is disabled
 - ✅ a voice list opens as a popover and closes on a pick, on Esc, or on a click outside
   - then focus returns to the voice button, which shows ♥ before a favourite
+- ⬜ a search narrows a voice list as the user types
+  - given a voice list is open, then the caret is in its search, and typing keeps only the voices whose name or id holds the text
+  - decision: the board's list has no search; it stays for elevenlabs' long lists (clio's call, 1 Dec)
+- ⬜ ⇧↵ hearts the highlighted voice
+  - given a voice list is open and a voice is highlighted, when the user presses ⇧↵, then its ♥ turns on or off and the list stays open; on «best installed», nothing happens
 - ✅ speed and gain sliders per engine, shared by every language
   - given the macOS voice, then its card has both too: it plays through the same player as every voice
 - 🔎 an «i» beside every setting explains it in one line: what it does, which way to move it, a value to try
