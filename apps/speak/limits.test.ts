@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import schema from './contract/config.schema.json';
 import { type Config, type EngineSettings, LANGS } from './src/api.ts';
-import { LIMITS, typed } from './src/limits.ts';
 
 // a name in one and not the other is a type error
 const SETTINGS = {
@@ -38,24 +37,5 @@ describe('the page and the schema', () => {
     expect(schema.properties.chain.propertyNames.enum).toEqual(
       LANGS.map(([lang]) => lang),
     );
-  });
-});
-
-describe('a number box', () => {
-  it.each([
-    ['', undefined],
-    ['  ', undefined],
-    ['0', undefined],
-    ['99', undefined],
-    ['9', undefined],
-    ['-100', undefined],
-    ['3001', undefined],
-    ['nine', undefined],
-    ['100', 100],
-    ['900', 900],
-    ['900.4', 900],
-    ['3000', 3000],
-  ])('«%s» as the first audio budget is %s', (text, want) => {
-    expect(typed(text, LIMITS.firstAudioMs)).toBe(want);
   });
 });

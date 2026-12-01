@@ -1,3 +1,5 @@
+import { Switch } from '@ui/kit/components/switch';
+
 import { Info } from '@/components/Info.tsx';
 import { MsBox, MsSetting } from '@/components/MsSetting.tsx';
 
@@ -49,15 +51,9 @@ export const PlaybackSettings = (props: PlaybackSettingsProps) => {
           }
           value={props.config.meterFlowMs ?? LIMITS.meterFlowMs.default}
         />
+        {/* biome-ignore lint/a11y/noLabelWithoutControl: the kit's Switch is the control, its input rendered inside */}
         <label className='flex min-h-8 cursor-pointer select-none items-center gap-2.5 text-sm text-muted-foreground'>
-          <input
-            aria-checked={props.isWaveOn}
-            checked={props.isWaveOn}
-            className='size-4'
-            onChange={(event) => props.onWave(event.target.checked)}
-            role='switch'
-            type='checkbox'
-          />
+          <Switch checked={props.isWaveOn} onCheckedChange={props.onWave} />
           infinite waveform
         </label>
       </section>

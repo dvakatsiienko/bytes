@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { NumberField } from '@ui/kit/components/number-field';
+import { Slider } from '@ui/kit/components/slider';
 
 import { Info } from '@/components/Info.tsx';
 
-import { type Limit, typed } from '@/limits.ts';
+import type { Limit } from '@/limits.ts';
 
 // a millisecond setting: a slider to feel it out, a number box to type it exactly; both edit the same value
 export const MsSetting = (props: MsSettingProps) => {
@@ -12,14 +13,13 @@ export const MsSetting = (props: MsSettingProps) => {
         {props.label}
         <Info below text={props.info} />
       </span>
-      <input
+      <Slider
         aria-label={`${props.label} slider`}
         className='h-6 w-28 min-w-0 lg:w-32 xl:w-40'
         max={props.limit.maximum}
         min={props.limit.minimum}
-        onChange={(event) => props.onChange(Number(event.target.value))}
+        onValueChange={(value) => props.onChange(value as number)}
         step={1}
-        type='range'
         value={props.value}
       />
       <MsBox {...props} label={`${props.label} in ms`} />
@@ -28,24 +28,18 @@ export const MsSetting = (props: MsSettingProps) => {
   );
 };
 
-// a half-typed or cleared box holds its text while the caret is in it, and the setting keeps its last good value
+// a half-typed or cleared box holds its text while the caret is in it; an edit that ends unreadable takes the last good value back
 export const MsBox = (props: MsBoxProps) => {
-  const [text, setText] = useState<string>();
   return (
-    <input
+    <NumberField
       aria-label={props.label}
-      className={`${props.className ?? 'w-16'} rounded-md border border-border bg-card px-2 py-1 text-right text-sm tabular-nums text-foreground`}
+      className={`${props.className ?? 'w-16'} h-8 text-right text-sm text-foreground`}
       max={props.limit.maximum}
       min={props.limit.minimum}
-      onBlur={() => setText(undefined)}
-      onChange={(event) => {
-        setText(event.target.value);
-        const value = typed(event.target.value, props.limit);
-        if (value !== undefined) props.onChange(value);
-      }}
+      // the daemon holds whole milliseconds; the field keeps a typed fraction
+      onValueChange={(value) => props.onChange(Math.round(value))}
       step={props.step ?? 1}
-      type='number'
-      value={text ?? props.value}
+      value={props.value}
     />
   );
 };
