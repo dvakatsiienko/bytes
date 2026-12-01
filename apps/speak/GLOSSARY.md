@@ -16,7 +16,7 @@
 - **one output** — the daemon's audio engine, which every voice plays through
 - **playback** — what the daemon plays: nothing, or one numbered read, running or paused; the pill, the player and `status` all read it
 - **read** — one text spoken from its first chunk to its last; each has a number, and `status` names the one that plays
-- **pill** — the small floating window x-speak shows while it speaks: its wave, ⏸ / ▶, ■, stick and close; it keeps its spot per display
+- **pill** — the small floating window x-speak shows while it speaks: its wave, ⏸ / ▶, ■ and stick; it keeps its spot per display
 - **pill glide** — how long the pill's bars take to reach a new level, in ms (`meterGlideMs`)
 - **pill flow** — how long the pill's wave holds before moving one bar outward, in ms (`meterFlowMs`)
 - **word lists** — the words, letters, units, file kinds and ⌘C-only apps a read treats their own way: what ships in `core/word-lists.swift`, and dima's `word-lists.json` beside the settings file over it

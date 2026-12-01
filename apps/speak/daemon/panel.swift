@@ -1,4 +1,4 @@
-// the floating pill while x-speak talks: close, a level meter, pause, stop, stick. never takes focus, floats on
+// the floating pill while x-speak talks: a level meter, volume, speed, pause, stop, stick. never takes focus, floats on
 // every space, drags anywhere and remembers where. the meter is the one moving part: the mixer's real level, drawn
 // at the display's refresh rate while audio plays and still otherwise — cut `LevelMeter` and `Player.onLevels` to drop it.
 import AppKit
@@ -62,7 +62,6 @@ final class PanelModel: ObservableObject {
 
     init(tuning: @escaping @MainActor () -> (glide: Double, flow: Double)) { meter = Meter(tuning: tuning) }
 
-    var onClose: () -> Void = {}
     var onPause: () -> Void = {}
     var onStop: () -> Void = {}
     var onUnstick: () -> Void = {}
@@ -77,7 +76,9 @@ final class PanelModel: ObservableObject {
 }
 
 struct PanelView: View {
-    static let width: CGFloat = 354
+    // no ✕: the pill goes with its read, on F5, or unpinned (dima, 1 Dec 12:40, his pick d of the A/B sheet); the wave keeps
+    // the 176.5 pt it had beside the ✕
+    static let width: CGFloat = 328
     static let controlRow: CGFloat = 37
     static let sentenceRow: CGFloat = 27
     static let openRowHeight: CGFloat = 64
@@ -95,7 +96,6 @@ struct PanelView: View {
         let shape = RoundedRectangle(cornerRadius: hasLineRoom || model.openRow != nil ? 18 : Self.controlRow / 2, style: .continuous)
         VStack(spacing: 0) {
             HStack(spacing: 2) {
-                PillButton(model: model, id: "close", symbol: "xmark", label: "close the pill", action: model.onClose)
                 LevelMeter(meter: model.meter, isRunning: look.isMeterRunning, isPaused: model.state.playback.isPaused)
                     .frame(maxWidth: .infinity)
                 PillButton(model: model, id: "volume", symbol: "speaker.wave.2.fill", label: "volume \(PanelModel.shown(model.volume, .volume))", isOn: model.openRow == .volume) { model.toggle(.volume) }
@@ -111,7 +111,7 @@ struct PanelView: View {
                 )
                 PillButton(model: model, id: "stop", symbol: "stop.fill", label: "stop F5", action: model.onStop)
                 Divider().frame(height: 16).overlay(Color.white.opacity(0.14))
-                PillButton(model: model, id: "stick", symbol: "pin.fill", label: model.isSticky ? "let it go after the read" : "stay up after the read", isOn: model.isSticky) {
+                PillButton(model: model, id: "stick", symbol: "pin.fill", label: model.isSticky ? "let it go after the read" : "stay up after the read", isOn: model.isSticky, isOnFilled: false) {
                     model.isSticky.toggle()
                     if !model.isSticky { model.onUnstick() }
                 }
@@ -146,6 +146,7 @@ struct PanelView: View {
         // fired under SwiftUI (dima's hand test, take 2)
         .contentShape(shape)
         .gesture(DragGesture(minimumDistance: 2).onChanged { _ in model.onDrag() }.onEnded { _ in model.onDragEnd() })
+        .onHover { isInside in model.state.pointer(isIn: isInside) }
         .environment(\.colorScheme, .dark)
     }
 }
@@ -256,6 +257,8 @@ struct PillButton: View {
     var text: String?
     let label: String
     var isOn = false
+    // an open row's control wears the accent's circle; the pin's on state is its glyph alone (dima, 30 Nov: «too loud»)
+    var isOnFilled = true
     var isDisabled = false
     let action: () -> Void
 
@@ -272,7 +275,7 @@ struct PillButton: View {
             }
                 .foregroundStyle(isOn ? LevelMeter.accent : Color.white.opacity(text == nil ? 0.72 : 0.88))
                 .frame(minWidth: 24, minHeight: 24)
-                .background(Capsule().fill(isOn ? LevelMeter.accent.opacity(0.28) : Color.white.opacity(isHovered ? 0.12 : 0)))
+                .background(Capsule().fill(isOn && isOnFilled ? LevelMeter.accent.opacity(0.28) : Color.white.opacity(isHovered ? 0.12 : 0)))
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)

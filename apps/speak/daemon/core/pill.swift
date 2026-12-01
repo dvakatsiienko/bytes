@@ -6,6 +6,15 @@ struct PillState: Equatable {
     private(set) var isSample = false
     // flips once per read, on the first audible reading
     var hasSignal = false
+    // the idle ▶ was clicked with nothing selected: it stays grey until the pointer leaves the pill or a read begins. a
+    // ⌘C grab answers up to 300 ms after the click, so an answer that lands with the pointer gone greys nothing
+    private(set) var isNothingToRead = false
+    private var isPointerIn = false
+    mutating func foundNothingToRead() { isNothingToRead = isPointerIn }
+    mutating func pointer(isIn: Bool) {
+        isPointerIn = isIn
+        if !isIn { isNothingToRead = false }
+    }
     // what stands in the sentence's row, until the read ends
     private(set) var notice: PillModel.Notice?
     // the sentence being read; its row opens only while there is one
@@ -25,6 +34,7 @@ struct PillState: Equatable {
     // (clio, 30 Nov 15:24)
     mutating func follow(_ playback: Playback) {
         if let read = playback.read, read != self.playback.read {
+            isNothingToRead = false
             let hadRow = hasSentenceRow
             leave()
             isLineAwaited = hadRow
@@ -96,13 +106,14 @@ struct PillState: Equatable {
     // the body: the control row alone, or with the sentence row under it
     var hasSentenceRow: Bool { sentence != nil || notice != nil || isLineAwaited }
 
-    // ⏸ while it talks, ▶ while paused, a dim ▶ when nothing plays; the meter runs once a sound was heard
+    // ⏸ while it talks, ▶ while paused; nothing playing, ▶ reads the selection, dim once a click found none; the meter
+    // runs once a sound was heard
     var look: PillLook {
         let isSpeaking = playback != .idle || isSample
         return PillLook(
             symbol: isSpeaking && !playback.isPaused ? "pause.fill" : "play.fill",
-            label: !isSpeaking ? "nothing playing" : playback.isPaused ? "resume ⇧F4" : "pause ⇧F4",
-            isDisabled: !isSpeaking,
+            label: isSpeaking ? (playback.isPaused ? "resume ⇧F4" : "pause ⇧F4") : isNothingToRead ? "nothing selected to read" : "read the selection F4",
+            isDisabled: !isSpeaking && isNothingToRead,
             isMeterRunning: (isSpeaking || isWaveOn) && !playback.isPaused && hasSignal
         )
     }

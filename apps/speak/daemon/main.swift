@@ -61,7 +61,6 @@ final class App {
         let speaker = Speaker(player: player, voices: voices, pill: panel, settings: { [configStore] in configStore.current }, toChunks: toChunks, onRead: ReadRecords(path: paths.readRecord, log: log).add, log: log)
         kokoro.onWarm = { [weak speaker] in speaker?.serverIsWarm(of: .kokoro) }
         audio.onLevels = { [panel] levels, spacing in panel.model.push(levels, spacing: spacing) }
-        panel.model.onClose = { [panel] in panel.hide() }
         panel.position = { [player] in player.played.position }
         // the pill's volume and speed rows save like the page: the changed key over the version read
         panel.model.onSet = { [configStore] control, value, engine in
@@ -72,7 +71,10 @@ final class App {
             }
             do { _ = try configStore.save(patch, over: configStore.saved().version) } catch { log("pill: \(control.rawValue) \(value) not saved — \(error)") }
         }
-        panel.model.onPause = { [weak speaker] in speaker?.togglePause() }
+        // the same door as F4: idle it reads the selection, and a click that found none greys the ▶
+        panel.model.onPause = { [unowned self, panel] in
+            Task { if await !presses.playPressed() { panel.model.state.foundNothingToRead() } }
+        }
         panel.model.onStop = { [weak speaker] in speaker?.silence() }
         panel.model.onUnstick = { [weak speaker, panel] in
             if speaker?.isSpeaking == false { panel.leave() }

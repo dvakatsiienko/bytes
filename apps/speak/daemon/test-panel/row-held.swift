@@ -2,14 +2,14 @@ import AppKit
 import SwiftUI
 
 // the control row holds still while the line opens, folds and a read starts over a read: an offscreen pill, built and
-// fitted as Panel does it, drawn every 16 ms; the ✕'s top must stay where it sat before the line opened
+// fitted as Panel does it, drawn every 16 ms; the ■'s top must stay where it sat before the line opened
 @main
 enum RowHeld {
     @MainActor static func main() {
         NSApplication.shared.setActivationPolicy(.prohibited)
         let model = PanelModel(tuning: { (40, 40) })
         model.state.follow(.reading(1, isPaused: false))
-        let window = KeyPanel(contentRect: NSRect(x: -30000, y: -30000, width: 354, height: 37), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        let window = KeyPanel(contentRect: NSRect(x: -30000, y: -30000, width: PanelView.size(hasSentenceRow: false).width, height: 37), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         window.animationBehavior = .none
         window.backgroundColor = .clear
         window.isOpaque = false
@@ -32,26 +32,26 @@ enum RowHeld {
             MainActor.assumeIsolated {
                 tick += 1
                 steps[tick]?()
-                guard tick <= 85, let top = closeTop(window) else {
+                guard tick <= 85, let top = rowTop(window, at: model.frames["stop"]?.frame) else {
                     timer.invalidate()
-                    if rest == nil { moved.append("the ✕ was never found") }
+                    if rest == nil { moved.append("the ■ was never found") }
                     print(moved.isEmpty ? "row-held: the control row held still over \(tick - 1) frames" : "row-held: the control row moved\n" + moved.joined(separator: "\n"))
                     exit(moved.isEmpty ? 0 : 1)
                 }
                 if rest == nil { rest = top }
-                if let rest, abs(top - rest) > 0.5 { moved.append(String(format: "frame %d: ✕ top %.1f pt, at rest %.1f", tick, top, rest)) }
+                if let rest, abs(top - rest) > 0.5 { moved.append(String(format: "frame %d: ■ top %.1f pt, at rest %.1f", tick, top, rest)) }
             }
         }
         NSApplication.shared.run()
     }
 
-    // the ✕'s topmost bright pixel, in points from the window's top
-    @MainActor static func closeTop(_ window: NSWindow) -> Double? {
-        guard let view = window.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return nil }
+    // the ■'s topmost bright pixel, in points from the window's top
+    @MainActor static func rowTop(_ window: NSWindow, at stop: CGRect?) -> Double? {
+        guard let stop, let view = window.contentView, let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return nil }
         view.cacheDisplay(in: view.bounds, to: rep)
         let scale = CGFloat(rep.pixelsWide) / view.bounds.width
         for y in 0..<rep.pixelsHigh {
-            for x in Int(12 * scale)..<Int(22 * scale) {
+            for x in Int((stop.midX - 4) * scale)..<Int((stop.midX + 4) * scale) {
                 if let c = rep.colorAt(x: x, y: y), c.alphaComponent > 0.5, (c.usingColorSpace(.sRGB)?.brightnessComponent ?? 0) > 0.6 { return Double(CGFloat(y) / scale) }
             }
         }

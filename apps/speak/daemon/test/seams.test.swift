@@ -237,6 +237,17 @@ enum SeamsTest {
         rows.append(("⇧F4 while it speaks", await press({ _, read in read.isSpeaking = true }) { $0.pausePressed() }, "«press: ⇧F4 → pause» | toggle"))
         rows.append(("⇧F4 while paused", await press({ _, read in read.isSpeaking = true; read.isPaused = true }) { $0.pausePressed() }, "«press: ⇧F4 → resume» | toggle"))
         rows.append(("F5", await press({ _, _ in }) { $0.stopPressed() }, "silence"))
+        let play = { (setup: @escaping (PlantedGrab, PlantedRead) -> Void) -> String in
+            var planted: PlantedRead?
+            return await press({ grab, read in planted = read; setup(grab, read) }) { if await !$0.playPressed() { planted?.calls.append("nothing to read") } }
+        }
+        rows.append(("the idle ▶ on a selection reads it, as F4", await play { grab, _ in grab.selected = ("Hello. Bye.", "ax") },
+                     "refresh | «press: grab ax N ms, normalize N ms, 2 chunks, 11 characters «Hello. Bye.»» | read Hello./Bye."))
+        rows.append(("the idle ▶ tries ⌘C, as F4", await play { grab, _ in grab.selected = (nil, "ax"); grab.copied = "Copied." },
+                     "refresh | «press: grab ax → ⌘C N ms, normalize N ms, 1 chunks, 7 characters «Copied.»» | read Copied."))
+        rows.append(("the idle ▶ with nothing selected reads nothing and says so", await play { grab, _ in grab.selected = (nil, "ax") },
+                     "refresh | «press: nothing selected (grab ax → ⌘C N ms)» | nothing to read"))
+        rows.append(("▶ while it speaks pauses, grabbing nothing", await play { grab, read in grab.selected = ("Hello.", "ax"); read.isSpeaking = true }, "toggle"))
         return await check("press", rows) + overtakenFailures() + markerFailures()
     }
 
@@ -340,7 +351,7 @@ enum SeamsTest {
             let look = pill(steps).look
             return "\(look.symbol) \(look.label)\(look.isDisabled ? ", off" : "")\(look.isMeterRunning ? ", meter" : "")"
         }
-        let idle = "play.fill nothing playing, off", talks = "pause.fill pause ⇧F4", held = "play.fill resume ⇧F4"
+        let idle = "play.fill read the selection F4", talks = "pause.fill pause ⇧F4", held = "play.fill resume ⇧F4"
         return check("pill", [
             ("nothing plays", look { _ in }, idle),
             ("it talks", look { $0.follow(reading); $0.hasSignal = true }, talks + ", meter"),
@@ -359,6 +370,11 @@ enum SeamsTest {
             ("a sample", look { $0.showSample() }, talks),
             ("a read over a sample has ended", look { $0.showSample(); $0.follow(reading); $0.follow(.idle) }, idle),
             ("a sample that left", look { $0.showSample(); $0.leave() }, idle),
+            ("idle, ▶ clicked with nothing selected greys it", look { $0.pointer(isIn: true); $0.foundNothingToRead() }, "play.fill nothing selected to read, off"),
+            ("the pointer leaving the pill lights it again", look { $0.pointer(isIn: true); $0.foundNothingToRead(); $0.pointer(isIn: false) }, idle),
+            ("an answer that lands with the pointer gone greys nothing", look { $0.pointer(isIn: true); $0.pointer(isIn: false); $0.foundNothingToRead() }, idle),
+            ("a read that begins lights it again", look { $0.pointer(isIn: true); $0.foundNothingToRead(); $0.follow(reading); $0.follow(.idle) }, idle),
+            ("a read never greys", look { $0.pointer(isIn: true); $0.foundNothingToRead(); $0.follow(reading) }, talks),
         ]) + check("wave", [
             ("starts where nothing plays", pill { _ = $0.startWave() }.isWaveOn, true),
             ("never over a read", pill { $0.follow(reading); _ = $0.startWave() }.isWaveOn, false),

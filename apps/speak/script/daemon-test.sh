@@ -33,8 +33,11 @@ animated=$(grep -nE 'animate: *[^f ]' panel.swift || true)
 swiftc -parse-as-library -swift-version 5 core/*.swift test/*.swift -o build/daemon-test
 ./build/daemon-test golden.json config.json ../contract
 # the control row holds still while the line opens and folds: an offscreen pill, drawn frame by frame
-swiftc -parse-as-library -swift-version 5 core/*.swift panel.swift test-panel/*.swift -o build/row-held
+swiftc -parse-as-library -swift-version 5 core/*.swift panel.swift test-panel/row-held.swift -o build/row-held
 ./build/row-held
+# the idle pill's controls: no ✕, its width and the wave's room, the pinned pin calm
+swiftc -parse-as-library -swift-version 5 core/*.swift panel.swift test-panel/pill-controls.swift -o build/pill-controls
+./build/pill-controls
 ../script/daemon-core.test.sh
 ../script/daemon-swap.test.sh
 ../script/daemon-try.test.sh

@@ -8,7 +8,7 @@
 ## every control — the page and the pill
 
 - 🧭 every icon-only control names itself on hover and on keyboard focus, and to a screen reader
-  - given an icon-only control (close, volume, speed, pause, stop, stick) on the page or the pill
+  - given an icon-only control (volume, speed, pause, stop, stick) on the page or the pill
   - when the pointer rests on it, or Tab lands on it
   - then a short hint shows its name and its key («pause ⇧F4»), and VoiceOver reads the same name
   - decision: app-wide, not per control (dima, 2026-10-01: «hover also has to be present across the app (a11y)»); the look is the merge canvas board «T1 merge · pill · hover tooltips»
@@ -278,14 +278,21 @@
   - and items grabbed from the middle of a glued list read as items: «merge2. commit3.» says «merge», then «2: commit», never the 3; the 1 it never held stays unsaid
   - and a 20,000-letter word or 8,000 line ends clean in step with their length
   - and list markers («■», «•», «★») are never spoken; a bulleted item glued to the one above on an opening «/“ still gets its pause
-- ✅ the pill floats while speech plays: its wave, ⏸ / ▶, ■, stick and close
+- ✅ the pill floats while speech plays: its wave, ⏸ / ▶, ■ and stick
   - then the ⏸ / ▶ button follows the speech, and the pill never takes focus from the app in front
-  - decision: the key label beside stop is gone and its hint says «stop F5»; the pill is 354 wide, 354 × 64 reading and 354 × 37 idle
-  - decision: the wave fills the slot between ✕ and the volume, past the sealed board's width (dima, 30 Nov 14:27: «can i have a wider waveform? it is currently narrow and has free space to the sides»)
+  - decision: the key label beside stop is gone and its hint says «stop F5»; the pill is 328 wide, 328 × 64 reading and 328 × 37 idle
+  - decision: no ✕: the pill goes with its read, on F5, or unpinned while idle; it is 26 pt narrower than with one and its wave keeps the same 176.5 pt (dima, 1 Dec 12:40, pick d of the A/B sheet `~/.local/state/looks/FRM-290/1216-cross-ab-sheet.png`: «agree let's try»)
+  - decision: the wave fills the slot from the pill's left side to the volume, past the sealed board's width (dima, 30 Nov 14:27: «can i have a wider waveform? it is currently narrow and has free space to the sides»)
   - decision: the wave is 64 hairlines, 1 pt wide with square ends, ~1.7 pt apart, the meter's 25 bars blended between them (dima, 30 Nov 16:58: «I'd like them to look thinner», his pick of three)
   - given F5 pressed again and again, then the pill shows and hides as it is, with no bounce, and a row that opens or closes never shifts the control row (dima, 30 Nov 14:35: «I want it to be stable, not flicker, and not have any signs of layout shifts»)
   - given a read started over one that shows a line, then the row stays open and empty until the new read's first sentence; the old read's text is never shown (clio, 30 Nov 15:24)
   - and paused, the wave keeps its last shape in grey and the sentence line takes the same grey, the held word on its pad; only stopped is the wave flat (dima, 2026-10-01, merge v1.14)
+- ⬜ the idle pill's ▶ reads the selection, as F4 does
+  - given the pill up with nothing playing and text selected in the app in front
+  - when the user clicks ▶
+  - then the selection is read by the same path F4 takes, ⌘C's try included, and the app in front keeps its focus
+  - and given nothing selected, the click reads nothing; ▶ greys with the hint «nothing selected to read» until the pointer leaves the pill or a read begins
+  - decision: the click looks for a selection, no watch of other apps (dima's tick, 1 Dec 12:27; asked 30 Nov 20:38: «no way to start readaloud without f4»)
 - ⬜ the mac voice plays through the one audio output, like every other voice
   - given the mac voice reads, then its wave runs on the pill, and it starts no gap after the sentence before
   - decision: the old way out, macos playing it itself, is gone (dima's ear: «sound looks the same, speaking start feels faster, waves forms are visible now»)
@@ -295,6 +302,7 @@
   - then the pill opens at the same spot; a display it never sat on gets bottom centre, above the dock
   - decision: a spot is held high enough that the pill with its sentence line fits above the screen's bottom edge, at a show and at a drag's end: the line always opens below and the control row never moves (clio, 30 Nov 14:56)
 - ✅ stick keeps the pill up after speech ends; unstick lets it go
+  - decision: stuck, the pin's glyph alone turns the accent, with no filled circle behind it; the circle stays for an open volume or speed row (dima, 30 Nov 20:41: «too loud selected state»)
 - ✅ the pill's volume and speed open a row in its body: a slider and a number box
   - given the pill showing
   - when the user clicks its volume or its speed
