@@ -194,6 +194,16 @@ enum ChainTest {
             ("a first sentence of 101 characters, a comma past the 40th", cut([(.en, hundred + "!")]), [
                 "en: " + String(repeating: "a", count: 50) + ",", "en: " + String(repeating: "b", count: 48) + "!",
             ]),
+            ("a first sentence's comma with three words each side cuts it", cut([(.en, "She said it was green, but it never ran. Then more.")]), [
+                "en: She said it was green,", "en: but it never ran.", "en: Then more.",
+            ]),
+            ("a comma two words in cuts nothing", cut([(.en, "Once more, and then we go home.")]), ["en: Once more, and then we go home."]),
+            ("a comma two words before the end cuts nothing", cut([(.en, "We walked down to the harbour, slowly now.")]), ["en: We walked down to the harbour, slowly now."]),
+            ("a pause with no comma cuts nothing", cut([(.en, "Open the settings file and change the speed.")]), ["en: Open the settings file and change the speed."]),
+            ("the second comma when the first is too early", cut([(.en, "Yes, she said the build was green, but it never ran.")]), [
+                "en: Yes, she said the build was green,", "en: but it never ran.",
+            ]),
+            ("a second sentence's comma cuts nothing", cut([(.en, "Hi. She said it was green, but it never ran.")]), ["en: Hi.", "en: She said it was green, but it never ran."]),
             ("a long second sentence is whole", cut([(.en, "Hi. " + late)]), ["en: Hi.", "en: " + late]),
             ("several languages", cut([(.en, "Hello."), (.uk, "Привіт. Бувай."), (.ru, "Да")]), ["en: Hello.", "uk: Привіт.", "uk: Бувай.", "ru: Да"]),
             ("no punctuation at all", cut([(.en, "just some words")]), ["en: just some words"]),

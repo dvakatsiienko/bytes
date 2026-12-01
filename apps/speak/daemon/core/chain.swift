@@ -62,7 +62,10 @@ func wholeWord(_ part: Range<Int>, in text: [UInt16]) -> Range<Int> {
 // a local server renders a chunk whole before its first sound, and a cloud engine may refuse a long one
 private let longestChunk = 300
 
-// sentences, and a long first sentence cut at its first comma past 40 chars, so audio starts early
+// sentences, and the read's first sentence cut at its first pause, so kokoro answers a shorter first chunk (its answer
+// grows with the chunk: 177 ms for 5 words against 521 for the sentence, 30 Nov): a comma with three words on each
+// side, or in a sentence past 100 characters the first comma past the 40th. a first sentence with no such comma stays
+// whole (dima's ear on the cut, 1 Dec: «mostly same»)
 func chunks(_ runs: [Run]) -> [Chunk] {
     var result: [Chunk] = []
     for run in runs {
@@ -77,7 +80,7 @@ func chunks(_ runs: [Run]) -> [Chunk] {
         }
         for sentence in run.spoken.replacing("([.!?…;])\\s+", "$1\0").split(at: "\0") {
             var rest = sentence
-            if result.isEmpty, rest.text.count > 100, let comma = rest.text.prefix(longestChunk).dropFirst(40).indices.first(where: { pauses(rest.text, at: $0) }) {
+            if result.isEmpty, let comma = firstPause(rest.text) {
                 add(rest[...comma])
                 rest = rest[rest.text.index(after: comma)...].trimmed(.whitespaces)
             }
@@ -90,6 +93,13 @@ func chunks(_ runs: [Run]) -> [Chunk] {
         }
     }
     return result
+}
+
+private func firstPause(_ text: String) -> String.Index? {
+    let words = { (part: Substring) in part.split(whereSeparator: \.isWhitespace).count }
+    let opening = text.prefix(longestChunk)
+    let early = opening.indices.first { pauses(text, at: $0) && words(text[..<$0]) >= 3 && words(text[text.index(after: $0)...]) >= 3 }
+    return early ?? (text.count > 100 ? opening.dropFirst(40).indices.first { pauses(text, at: $0) } : nil)
 }
 
 // a comma, one inside a number aside
