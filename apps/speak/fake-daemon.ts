@@ -3,7 +3,7 @@
 // its board shows.
 // usage: node fake-daemon.ts <fixture> <socket>, then `bun run admin <socket>` beside it. the daemon down is no
 // fixture: start the admin on a socket path nothing listens on
-import { existsSync, unlinkSync } from 'node:fs';
+import { existsSync, unlinkSync, writeFileSync } from 'node:fs';
 import { type Server, createServer } from 'node:net';
 
 import base from './fake-daemon.json' with { type: 'json' };
@@ -120,7 +120,9 @@ if (import.meta.main) {
     process.exit(2);
   }
   if (existsSync(socket)) unlinkSync(socket);
+  // its pid beside the socket: the teardown kills the pid this file names, never one matched by name
+  writeFileSync(`${socket}.pid`, `${process.pid}\n`);
   fakeDaemon(answerOf(fixture)).listen(socket, () =>
-    console.log(`🎭 fake x-speak «${name}» on ${socket}`),
+    console.log(`🎭 fake x-speak «${name}» on ${socket}, pid ${process.pid}`),
   );
 }
