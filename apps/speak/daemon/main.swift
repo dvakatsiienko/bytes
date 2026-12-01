@@ -76,9 +76,6 @@ final class App {
             Task { if await !presses.playPressed() { panel.model.state.foundNothingToRead() } }
         }
         panel.model.onStop = { [weak speaker] in speaker?.silence() }
-        panel.model.onUnstick = { [weak speaker, panel] in
-            if speaker?.isSpeaking == false { panel.leave() }
-        }
         return speaker
     }
 

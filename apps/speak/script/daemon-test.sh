@@ -38,6 +38,9 @@ swiftc -parse-as-library -swift-version 5 core/*.swift panel.swift test-panel/ro
 # the idle pill's controls: no ✕, its width and the wave's room, the pinned pin calm
 swiftc -parse-as-library -swift-version 5 core/*.swift panel.swift test-panel/pill-controls.swift -o build/pill-controls
 ./build/pill-controls
+# unpinning: an idle pill goes, one over a read stays
+swiftc -parse-as-library -swift-version 5 core/*.swift panel.swift test-panel/unpin-leaves.swift -o build/unpin-leaves
+./build/unpin-leaves
 ../script/daemon-core.test.sh
 ../script/daemon-swap.test.sh
 ../script/daemon-try.test.sh

@@ -65,6 +65,11 @@ final class PanelModel: ObservableObject {
     var onPause: () -> Void = {}
     var onStop: () -> Void = {}
     var onUnstick: () -> Void = {}
+
+    func toggleStick() {
+        isSticky.toggle()
+        if !isSticky { onUnstick() }
+    }
     var onDrag: () -> Void = {}
     var onDragEnd: () -> Void = {}
 
@@ -111,10 +116,7 @@ struct PanelView: View {
                 )
                 PillButton(model: model, id: "stop", symbol: "stop.fill", label: "stop F5", action: model.onStop)
                 Divider().frame(height: 16).overlay(Color.white.opacity(0.14))
-                PillButton(model: model, id: "stick", symbol: "pin.fill", label: model.isSticky ? "let it go after the read" : "stay up after the read", isOn: model.isSticky, isOnFilled: false) {
-                    model.isSticky.toggle()
-                    if !model.isSticky { model.onUnstick() }
-                }
+                PillButton(model: model, id: "stick", symbol: "pin.fill", label: model.isSticky ? "let it go after the read" : "stay up after the read", isOn: model.isSticky, isOnFilled: false, action: model.toggleStick)
             }
             .padding(.horizontal, 6)
             .frame(height: Self.controlRow)
@@ -509,6 +511,10 @@ final class Panel: SpeechPill {
             MainActor.assumeIsolated { self?.fitWindow() }
         }
         model.onRelease = { [weak self] in self?.releaseKeys() }
+        // with no ✕, unpinning a pill with nothing playing is how it goes away; a read keeps it until its end
+        model.onUnstick = { [weak self] in
+            if self?.model.state.playback == .idle { self?.leave() }
+        }
     }
 
     // the hint waits the system's tooltip delay, as a tooltip does; leaving the control takes it at once
