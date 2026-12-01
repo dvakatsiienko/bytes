@@ -10,4 +10,4 @@ for theme in paper night chrome; do
   echo "## $theme"
   bun --cwd ~/frame design:contrast $out/$theme.json || failed=1
 done
-exit 
+exit $failed

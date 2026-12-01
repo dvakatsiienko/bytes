@@ -28,16 +28,22 @@ export const MsSetting = (props: MsSettingProps) => {
   );
 };
 
-// a half-typed or cleared box holds its text while the caret is in it; an edit that ends unreadable takes the last good value back
+// a half-typed or cleared box holds its text while the caret is in it, and the setting keeps its last good value: a
+// number out of range is never clamped into it (9 on the way to 900, a slip to 90000), it is refused
 export const MsBox = (props: MsBoxProps) => {
   return (
     <NumberField
       aria-label={props.label}
+      // the range is the box's to tell, never the field's to clamp into
+      aria-valuemax={props.limit.maximum}
+      aria-valuemin={props.limit.minimum}
       className={`${props.className ?? 'w-16'} h-8 text-right text-sm text-foreground`}
-      max={props.limit.maximum}
-      min={props.limit.minimum}
-      // the daemon holds whole milliseconds; the field keeps a typed fraction
-      onValueChange={(value) => props.onChange(Math.round(value))}
+      onValueChange={(value) => {
+        // the daemon holds whole milliseconds; the field keeps a typed fraction
+        const whole = Math.round(value);
+        if (whole >= props.limit.minimum && whole <= props.limit.maximum)
+          props.onChange(whole);
+      }}
       step={props.step ?? 1}
       value={props.value}
     />

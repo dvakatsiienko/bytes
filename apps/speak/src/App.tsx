@@ -179,7 +179,11 @@ export const App = () => {
         onSave={() => void save()}
       />
       {/* a toast rises clear of the pinned save bar */}
-      <Toaster offset={{ bottom: 88 }} position='bottom-center' />
+      <Toaster
+        mobileOffset={{ bottom: 88 }}
+        offset={{ bottom: 88 }}
+        position='bottom-center'
+      />
     </>
   );
 };

@@ -60,7 +60,7 @@
   --font-sans: "Inter Variable", -apple-system, system-ui, sans-serif;
 }
 
-/* the pill's dark glass: the header and the save bar wear it in both themes */
+/* the pill's dark glass (the header and the save bar, in both themes) and each brand's own colours */
 @theme {
   --color-pill: #151517;
   --color-pill-ink: #ecebe8;
@@ -77,6 +77,8 @@
   --color-brand-gemini: #6f8cf2;
   --color-brand-speechify: #1c1b19;
   --color-meter: #8f94ff;
+  --color-on-brand: #ffffff;
+  --color-gemini-tile: #131316;
 }
 
 @layer base {
@@ -97,11 +99,15 @@
     color: var(--primary-foreground);
     background: var(--primary);
   }
+  /* a slider's track is clicked, its thumb dragged */
   button,
   select,
   [role="switch"],
-  [data-slot="slider-thumb"] {
+  [data-slot="slider-track"] {
     cursor: pointer;
+  }
+  [data-slot="slider-thumb"] {
+    cursor: grab;
   }
   [data-slot="slider-thumb"]:active {
     cursor: grabbing;

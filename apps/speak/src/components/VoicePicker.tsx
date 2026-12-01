@@ -35,12 +35,13 @@ export const VoicePicker = (props: VoicePickerProps) => {
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'Enter' || !event.shiftKey) return;
+    // ⇧↵ never picks: cmdk's own enter would
+    event.preventDefault();
     const id = event.currentTarget
       .querySelector('[cmdk-item][data-selected=true]')
       ?.getAttribute('data-voice');
     // the default voice ('') takes no heart
     if (!id) return;
-    event.preventDefault();
     props.onFavourite(id, !isFavourite(id));
   };
 

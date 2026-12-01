@@ -13,7 +13,7 @@ export const Info = (props: InfoProps) => {
         ⓘ
       </button>
       <span
-        className={`invisible absolute left-0 z-40 w-64 whitespace-normal rounded-md border border-border bg-card p-2 text-sm text-foreground shadow-md group-focus-within:visible group-hover:visible ${props.below ? 'top-full mt-1' : 'bottom-full mb-1'}`}
+        className={`absolute left-0 z-40 hidden w-64 whitespace-normal rounded-md border border-border bg-card p-2 text-sm text-foreground shadow-md group-focus-within:block group-hover:block ${props.below ? 'top-full mt-1' : 'bottom-full mb-1'}`}
         role='tooltip'>
         {props.text}
       </span>

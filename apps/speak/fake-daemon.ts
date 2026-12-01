@@ -75,9 +75,15 @@ const answerOf = (fixture: Fixture) => {
           EngineFavourites
         >;
         const { engine = '', on, voice = '' } = request;
-        const kept = (engines[engine]?.favourites ?? []).filter(
-          (id) => id !== voice,
-        );
+        if (!(engine && voice))
+          return {
+            error: 'a heart needs an engine it knows, a voice, and on or off',
+          };
+        const had = engines[engine]?.favourites ?? [];
+        const kept = had.filter((id) => id !== voice);
+        // a heart that changes nothing keeps the version, as the daemon's does
+        if (had.includes(voice) === Boolean(on))
+          return { config, ok: true, version: `${version}`, was: `${version}` };
         config = {
           ...config,
           engines: {

@@ -65,7 +65,7 @@
 - ✅ ▶ previews a card through the daemon
   - given x-speak is running
   - when the user presses ▶ on a card
-  - then the daemon speaks the column's sample line with that card's unsaved settings, and the status line reads «▶ <engine> · <lang>»
+  - then the daemon speaks the column's sample line with that card's unsaved settings, and its ▶ turns ⏸ and ■
 - ✅ while a card plays, its ▶ becomes ⏸ and ■
   - given a card's preview is speaking
   - when the user presses ⏸
@@ -93,7 +93,7 @@
   - then the pill shows and animates speech-shaped levels, following the unsaved glide and flow as they change
   - and it stops when turned off, when the tab closes, when a real read starts, or after 5 minutes without an update
   - given only the waveform runs, then the pill's ▶ stays dim: nothing plays
-  - given a read plays, when the user turns it on, then it does not start, the status line says why, and the read keeps its pill
+  - given a read plays, when the user turns it on, then it does not start, a toast says why, and the read keeps its pill
 - 🔎 «pill glide» and «pill flow» tune the pill's wave, each a slider and a number box in ms
   - makes: `meterGlideMs` and `meterFlowMs` in the settings file
   - given the settings row under the header
@@ -165,7 +165,7 @@
   - makes: `~/Library/Application Support/speak/config.json`, in biome's own format with its keys sorted; bytes stays clean
   - given an unsaved change
   - when the user presses save
-  - then the file changes by exactly that edit, and the status line reads «saved · the daemon loaded it»
+  - then the file changes by exactly that edit, and a toast reads «saved · the daemon loaded it»
 - ⬜ the daemon writes the settings file, and a save lands whole or not at all
   - given a save the daemon refuses, one that names no change, or one over settings that changed since
   - then the file keeps every byte and the reply says why
@@ -174,11 +174,11 @@
 - ⬜ a page left open never writes over newer settings
   - given the settings changed since the page read them: a hand edit, a save or a ♥ from another tab
   - when the page saves
-  - then the status line reads «rejected — the settings changed since this page read them · reset loads them» and the file keeps every byte
+  - then a toast reads «rejected — the settings changed since this page read them · reset loads them» and the file keeps every byte
 - ⬜ a request that fails says why
   - given the admin server is down
   - when the user presses save, ♥, ▶, ⏸ or ■
-  - then the status line reads «the admin server is not answering — …», and an unsaved edit stays
+  - then a toast reads «the admin server is not answering — …», and an unsaved edit stays
   - given the settings file cannot be read when the page opens
   - then the page shows the daemon's reason in place of the columns
 - ✅ reset drops every unsaved edit
@@ -188,7 +188,7 @@
 - ✅ a rejected save shows the daemon's own line
   - given a config the daemon cannot read
   - when it is saved
-  - then the status line reads «rejected — config.json: unknown name «…» …» and the daemon keeps its last good config
+  - then a toast reads «rejected — config.json: unknown name «…» …» and the daemon keeps its last good config
 - ⬜ a provider the settings name but this build has no engine for is skipped
   - given `speechify` in a chain or under `engines` and no speechify engine, when the daemon loads the file, then the rest loads, the log reads «config: no engine named «speechify» in this build, skipped; the others load as named», and the chain runs on its other engines
   - given a save over that file, then it writes and keeps the name; a save that adds a new unknown name is refused as above
@@ -203,7 +203,7 @@
 - ⬜ a worktree's server plays but never saves
   - given the admin started from a worktree with no socket of its own
   - when the page saves or hearts
-  - then the status line reads «… a worktree never saves the live settings …»
+  - then a toast reads «… a worktree never saves the live settings …»
 
 ## x-speak — hotkey + pill
 

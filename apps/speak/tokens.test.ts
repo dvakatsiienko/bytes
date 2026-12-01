@@ -15,8 +15,27 @@ const L2_ROLES = [
   ['--primary', 'fg.accent'],
   ['--destructive', 'fg.bad'],
   ['--ok', 'fg.ok'],
+  ['--warn', 'fg.warn'],
   ['--border', 'decor.line'],
   ['--wave', 'ui.wave'],
+] as const;
+
+// speak's own names beside the kit's, the same in both themes
+const THEME_ROLES = [
+  ['--color-pill', 'chrome.bg.bar'],
+  ['--color-pill-ink', 'chrome.fg.ink'],
+  ['--color-pill-muted', 'chrome.fg.muted'],
+  ['--color-pill-line', 'chrome.decor.line'],
+  ['--color-pill-hover', 'chrome.decor.hover'],
+  ['--color-pill-accent', 'chrome.fg.accent'],
+  ['--color-pill-ok', 'chrome.fg.ok'],
+  ['--color-pill-bad', 'chrome.fg.bad'],
+  ['--color-meter', 'brand.meter'],
+  ['--color-on-brand', 'brand.on-brand'],
+  ['--color-gemini-tile', 'brand.gemini-tile'],
+  ...['elevenlabs', 'fish', 'gemini', 'kokoro', 'speechify', 'system'].map(
+    (engine) => [`--color-brand-${engine}`, `brand.${engine}`] as const,
+  ),
 ] as const;
 
 describe('theme.css holds the tokens', () => {
@@ -35,13 +54,22 @@ describe('theme.css holds the tokens', () => {
     });
   }
 
-  it('gives each brand its own colour', () => {
-    const brands = Object.entries(tokens.color.brand).filter(
-      ([name]) => name !== 'meter',
-    );
-    for (const [name, token] of brands) {
-      expect(varIn(css, `--color-brand-${name}`)).toBe(token.$value);
-    }
+  it('sets the pill glass and every brand colour from the tokens', () => {
+    const actual = THEME_ROLES.map(([name]) => [name, varIn(css, name)]);
+    const expected = THEME_ROLES.map(([name, role]) => [
+      name,
+      roleOf(tokens.color, role),
+    ]);
+    expect(actual).toEqual(expected);
+  });
+
+  it('floats a popover on the chrome colours', () => {
+    const { bg } = tokens.color.chrome;
+    expect([
+      varIn(blockOf(':root'), '--popover'),
+      varIn(blockOf('.dark'), '--popover'),
+      varIn(blockOf('html:not(.dark) .float'), '--popover'),
+    ]).toEqual([bg.float.$value, bg['bar-night'].$value, bg.float.$value]);
   });
 });
 

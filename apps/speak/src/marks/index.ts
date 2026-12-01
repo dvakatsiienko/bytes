@@ -24,9 +24,17 @@ const MARKS: Record<Engine, Mark> = {
     src: elevenlabs,
     tile: 'var(--foreground)',
   },
-  fish: { ink: '#ffffff', src: fish, tile: 'var(--color-brand-fish)' },
-  gemini: { src: gemini, tile: '#131316' },
-  kokoro: { ink: '#ffffff', src: kokoro, tile: 'var(--color-brand-kokoro)' },
+  fish: {
+    ink: 'var(--color-on-brand)',
+    src: fish,
+    tile: 'var(--color-brand-fish)',
+  },
+  gemini: { src: gemini, tile: 'var(--color-gemini-tile)' },
+  kokoro: {
+    ink: 'var(--color-on-brand)',
+    src: kokoro,
+    tile: 'var(--color-brand-kokoro)',
+  },
   // the brand is black: its small tile takes the page's ink, so it reads at night
   speechify: {
     ink: 'var(--background)',
