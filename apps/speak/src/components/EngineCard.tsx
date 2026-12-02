@@ -331,7 +331,7 @@ export const EngineCard = (props: EngineCardProps) => {
             <span className='h-10 min-w-0 max-[999px]:flex-1'>
               <Wave
                 heard={props.heard}
-                heardClass='text-white'
+                heardClass='text-meter'
                 play={props.playState}
                 seed={props.engine.id}
               />
@@ -408,7 +408,7 @@ const Control = (props: ControlProps) => {
 const cardClass = 'flex min-w-0 rounded-2xl border border-border bg-card';
 
 const railButtonClass =
-  'inline-grid size-6 place-items-center rounded-full hover:bg-border/60 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-35';
+  'inline-grid size-6 place-items-center rounded-full focus-visible:relative focus-visible:z-10 hover:bg-border/60 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-35';
 
 const roundClass = (
   size: 'big' | 'small',

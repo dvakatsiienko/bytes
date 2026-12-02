@@ -143,7 +143,13 @@ const answerOf = (fixture: Fixture) => {
         };
       }
       case 'set-key':
-        if (!(request.engine && request.key?.trim()))
+        if (
+          !(
+            request.engine &&
+            typeof request.key === 'string' &&
+            request.key.trim()
+          )
+        )
           return { error: 'set-key needs engine and key' };
         keyed.add(request.engine);
         return { ok: true };

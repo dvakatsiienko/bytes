@@ -153,9 +153,9 @@ fixture «all live», source `admin-sample-edited.dc.html`
 ### T1 merge · admin · the speechify card, its voice list open
 
 fixture «the speechify card», source `admin-speechify.dc.html`
-1. speechify is a card like the others, its real mark (from `src/marks/`), fact line «500k characters a month», voices harper, geffen, kristy
+1. speechify is a card like the others, its real mark (from `src/marks/`), fact line «500k characters a month», its voices the ones the daemon's `voices` lists (the fake's copy: harper, beatrice, imogen, geffen, carly)
 2. the voice list floats over the card unclipped (its box extends past the card's), dark, «only ♥ favourites» at its head
-3. favourites on top, a heart per voice, the picked voice ticked; «Spoken Content voice (Siri)» takes a heart
+3. favourites on top, a heart per voice, the picked voice ticked; «Spoken Content voice (Siri)»'s heart is greyed, its hint «not supported yet» (dima, 2 Dec)
 4. the big card's voice box opens the same list
 5. kept: Enter on a row picks it and focus returns to the button; Esc closes with focus back on the button; save adds the favourite to the config
 
@@ -175,12 +175,14 @@ fixture «a benched lead», source `admin-benched-a.dc.html`
 ## essentials
 
 ```bash
-~/.claude/plugins/cache/x/x/<version>/skills/browser-headless/essentials/run.sh http://127.0.0.1:7386/ --wait '[data-engine]' --allow 'covered=covered by (footer|button «(save|reset)»|span «no changes»)'
+~/.claude/plugins/cache/x/x/<version>/skills/browser-headless/essentials/run.sh http://127.0.0.1:7386/ --wait '[data-engine]' --allow 'covered=covered by (footer|button «(save|reset)»|span «no changes»)' --allow 'tab=«(english|українська|move [a-zA-Z ]+ up)»: ring (right|bottom) painted over by (a|button)'
 ```
 
 one line, both widths. the one allow: the page scrolls under its pinned save bar by design (FRM-291 exit 2), and
 essentials reads a control under the page's own sticky footer as covered (FRM-291, 1 Dec). with a voice list open, «covered» names what the
-popover sits on — run `essentials.js` alone for that state and read it as expected.
+popover sits on — run `essentials.js` alone for that state and read it as expected. the second allow: a focused language tab or ↑ is
+raised over its neighbour (`focus-visible:z-10`), but the tab walk's probe hits the neighbour's own positioned hint
+wrapper and cannot see the z-order; the ring was read whole in a shot (FRM-291, 2 Dec).
 
 ## evidence
 

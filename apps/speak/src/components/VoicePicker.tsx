@@ -53,7 +53,7 @@ export const VoicePicker = (props: VoicePickerProps) => {
     const isFav = isFavourite(id);
     return (
       <CommandItem
-        className='data-selected:bg-muted'
+        className='cursor-pointer data-selected:bg-muted'
         data-checked={id === props.value}
         data-voice={id}
         key={id || 'default'}

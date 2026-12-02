@@ -7,7 +7,7 @@
 
 ## every control — the page and the pill
 
-- 🧭 every icon-only control names itself on hover and on keyboard focus, and to a screen reader
+- ✅ every icon-only control names itself on hover and on keyboard focus, and to a screen reader
   - given an icon-only control (volume, speed, pause, stop, stick) on the page or the pill
   - when the pointer rests on it, or Tab lands on it
   - then a short hint shows its name and its key («pause ⇧F4»), and VoiceOver reads the same name
@@ -162,20 +162,20 @@
 
 > states: the settings popover open, the waveform switcher
 
-- 🧭 a key typed in the admin is stored in the macOS keychain, never in config.json; when the keychain and 1password both hold one, the keychain wins (dima, 2026-10-01)
+- ✅ a key typed in the admin is stored in the macOS keychain, never in config.json; when the keychain and 1password both hold one, the keychain wins (dima, 2026-10-01)
   - makes: an item in the login keychain, service `x-speak`, account the engine's id
   - given a cloud engine with no key, then its card keeps its height, its ▶ is locked and «no api key · set key» sits in the wave's place
   - when «set key» is pressed, a key pasted and «save key» pressed, then the field closes and the card reads live with no restart; the key is in no reply, no toast, no log and not in config.json
   - when cancel or esc is pressed, then nothing is sent and the field opens empty next time
   - decision: a worktree's admin never sends a key to the live daemon, as it never saves; a key for the same engine replaces the one there
-- 🧭 one waveform setting (thin by default; bars, wide, dots, curve, blocks) draws every card and the pill
+- ✅ one waveform setting (thin by default; bars, wide, dots, curve, blocks) draws every card and the pill
   - makes: a `waveform` key in config.json
   - given the settings popover, then six tiles each draw their style, the picked one ringed and ticked; opening it moves nothing on the page
   - when a tile is pressed, then every card's wave redraws in that style at once, and save writes it; pressing the picked tile keeps it
   - given a saved waveform, then the pill draws it from its next read
   - given a file that names none, or a style this build does not draw, then thin is drawn and speak keeps reading
   - decision: thin by default, the 64 hairlines the pill draws today (dima, 30 Nov 16:58: «thinner bars»), where the board drew bars
-- 🧭 «restart x-speak» in the settings popover restarts the daemon, as `POST /api/restart` does; a refusal says why in a toast
+- ✅ «restart x-speak» in the settings popover restarts the daemon, as `POST /api/restart` does; a refusal says why in a toast
 
 ## stats — the quick view
 
