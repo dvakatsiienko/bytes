@@ -3,7 +3,7 @@ import { expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
-import { RangeBox, RangeReport } from '@/components/MsSetting.tsx';
+import { MsSetting, RangeBox, RangeReport } from '@/components/MsSetting.tsx';
 import { SaveBar } from '@/components/SaveBar.tsx';
 
 const BUDGET = { maximum: 3000, minimum: 100 };
@@ -89,7 +89,55 @@ test('the bar names a refused number and keeps save off', async () => {
     .toBeDisabled();
 });
 
+test('a refusal ends when the slider moves the setting, when the box leaves, and on a reset', async () => {
+  const onOut = vi.fn();
+  const screen = await render(
+    <RangeReport value={{ onOut, resets: 0 }}>
+      <Budget />
+    </RangeReport>,
+  );
+  const box = screen.getByRole('spinbutton');
+  await userEvent.tripleClick(box);
+  await userEvent.keyboard('9000');
+  await userEvent.tab();
+  await expect.element(box).toHaveAttribute('aria-invalid', 'true');
+
+  (screen.getByRole('slider').element() as HTMLElement).focus();
+  await userEvent.keyboard('{ArrowRight}');
+  await expect.element(box).not.toHaveAttribute('aria-invalid');
+  expect(onOut).toHaveBeenLastCalledWith('budget in ms', undefined);
+
+  await userEvent.tripleClick(box);
+  await userEvent.keyboard('9000');
+  await screen.rerender(
+    <RangeReport value={{ onOut, resets: 1 }}>
+      <Budget />
+    </RangeReport>,
+  );
+  await expect.element(box).not.toHaveAttribute('aria-invalid');
+
+  await userEvent.tripleClick(box);
+  await userEvent.keyboard('9000');
+  onOut.mockClear();
+  await screen.rerender(<RangeReport value={{ onOut, resets: 1 }} />);
+  expect(onOut).toHaveBeenCalledWith('budget in ms', undefined);
+});
+
 /* Helpers */
+// the budget's slider and box, holding their own value
+const Budget = () => {
+  const [value, setValue] = useState(500);
+  return (
+    <MsSetting
+      info='the budget'
+      label='budget'
+      limit={BUDGET}
+      onChange={setValue}
+      value={value}
+    />
+  );
+};
+
 // a gain box that holds its own value, as a card does; every value it held lands in `held`
 const Gain = (props: { held: number[] }) => {
   const [value, setValue] = useState(1);

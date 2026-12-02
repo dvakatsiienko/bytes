@@ -1,4 +1,11 @@
-import { createContext, use, useEffect, useRef, useState } from 'react';
+import {
+  createContext,
+  use,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from 'react';
 import { NumberField } from '@ui/kit/components/number-field';
 import { Slider } from '@ui/kit/components/slider';
 
@@ -36,8 +43,12 @@ export const MsSetting = (props: MsSettingProps) => {
 // and says what it was
 export const RangeBox = (props: RangeBoxProps) => {
   const report = use(RangeReport);
-  // the refused number, while it stands: a reset of the page drops it
-  const [out, setOut] = useState<{ resets: number; value: number }>();
+  // the refused number, while it stands, and the setting's value it left: a reset of the page drops it
+  const [out, setOut] = useState<{
+    at: number;
+    resets: number;
+    value: number;
+  }>();
   const atFocus = useRef(props.value);
   const outValue = out?.resets === report.resets ? out.value : undefined;
   const isOut = outValue !== undefined;
@@ -50,7 +61,11 @@ export const RangeBox = (props: RangeBoxProps) => {
   useEffect(() => () => onOut(label, undefined), [label, onOut]);
 
   const handleOut = (value: number | undefined) => {
-    setOut(value === undefined ? undefined : { resets: report.resets, value });
+    setOut(
+      value === undefined
+        ? undefined
+        : { at: atFocus.current, resets: report.resets, value },
+    );
     onOut(
       label,
       value === undefined
@@ -58,6 +73,12 @@ export const RangeBox = (props: RangeBoxProps) => {
         : `${label} is ${value}, the range is ${props.limit.minimum} to ${props.limit.maximum}`,
     );
   };
+
+  // the setting moved from elsewhere (its slider): the box's refusal is over
+  const handleValue = useEffectEvent((value: number) => {
+    if (isOut && value !== out?.at) handleOut(undefined);
+  });
+  useEffect(() => handleValue(props.value), [props.value]);
 
   return (
     <>
