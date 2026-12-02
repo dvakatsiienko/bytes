@@ -42,6 +42,7 @@ const READ = {
   status: {
     accessibility: true,
     engines: true,
+    heard: true,
     paused: true,
     read: true,
     speaking: true,

@@ -14,8 +14,11 @@ test('a wave at rest runs no animation', async () => {
   expect(document.getAnimations()).toEqual([]);
 });
 
-test('a playing wave sweeps its heard part', async () => {
-  await render(<Wave play='playing' seed='kokoro' />);
+test('a playing wave lights the share of the read that was heard', async () => {
+  const screen = await render(
+    <Wave heard={0.25} play='playing' seed='kokoro' />,
+  );
+  const heard = screen.container.querySelector('[data-heard]') as HTMLElement;
 
-  expect(document.getAnimations().length).toBe(1);
+  expect(heard.style.clipPath).toBe('inset(0px 75% 0px 0px)');
 });

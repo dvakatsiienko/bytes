@@ -598,6 +598,20 @@ enum SpeakerTest {
         tally.ended(end: player.sound)
         passed += 1
         player.stop()
+        // the page's meter: the sound past over the sound rendered so far
+        var at = 0.0
+        let meter = Player(device: PlantedAudio { _ in }, settling: .seconds(60), now: { start + .milliseconds(Int(at * 1000)) }, log: { _ in })
+        let share = { meter.heardShare.map { String(format: "%.2f", $0) } ?? "-" }
+        meter.readBegan()
+        rows.append(("the meter before any sound", share(), "-"))
+        try? meter.schedule(Data(count: 4 * 48000), EngineConfig())
+        at = 1
+        rows.append(("the meter a second into four", share(), "0.25"))
+        try? meter.schedule(Data(count: 4 * 48000), EngineConfig())
+        rows.append(("the meter as more sound renders", share(), "0.12"))
+        at = 20
+        rows.append(("the meter past the end holds at one", share(), "1.00"))
+        meter.stop()
         var short12 = 0
         for seed in 1...2000 {
             var whole = ReadTally(time: Date(), app: nil), at = 0.0, said = 0

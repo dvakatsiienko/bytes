@@ -69,6 +69,7 @@ const answerOf = (fixture: Fixture) => {
   let version = 1;
   let read = 0;
   let playing: number | undefined;
+  let playingSince = 0;
   // the engines a key was set for: live from the next status, as the daemon's are; the key itself is never kept
   const keyed = new Set<string>();
   return (request: Request): object => {
@@ -83,7 +84,9 @@ const answerOf = (fixture: Fixture) => {
               [...keyed].map((id) => [id, { state: 'live' }]),
             ),
           },
-          ...(playing === undefined ? {} : { read: playing, speaking: true }),
+          ...(playing === undefined
+            ? {}
+            : { heard: heardOf(playingSince), read: playing, speaking: true }),
         };
       case 'voices':
         return base.voices;
@@ -148,6 +151,7 @@ const answerOf = (fixture: Fixture) => {
       case 'preview':
         read += 1;
         playing = read;
+        playingSince = Date.now();
         return { ok: true, read };
       case 'stop':
         playing = undefined;
@@ -159,6 +163,10 @@ const answerOf = (fixture: Fixture) => {
 };
 
 /* Helpers */
+// a preview's sound runs 8 s, then holds at its end until stop
+const heardOf = (since: number) =>
+  Math.min(1, Math.round((Date.now() - since) / 80) / 100);
+
 const MAIN_CHAIN = ['elevenlabs', 'kokoro', 'fish', 'system'];
 
 function inMinutes(minutes: number) {

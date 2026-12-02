@@ -140,13 +140,15 @@ struct Status: Encodable {
     var isPaused: Bool
     // the read that plays
     var read: Int?
+    // how far it is, 0 to 1: the sound past over the sound rendered so far
+    var heard: Double?
     // where the settings are: a rollback reads it to know whether an older daemon looks elsewhere
     let settings: String
     // main could not answer: this is its last status
     var main: String?
 
     private enum CodingKeys: String, CodingKey {
-        case engines, isTrusted = "accessibility", isSpeaking = "speaking", isPaused = "paused", read, settings, main
+        case engines, isTrusted = "accessibility", isSpeaking = "speaking", isPaused = "paused", read, heard, settings, main
     }
 }
 

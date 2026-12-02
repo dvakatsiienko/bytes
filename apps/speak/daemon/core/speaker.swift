@@ -128,6 +128,8 @@ final class Speaker: ReadTarget {
     }
 
     var isSpeaking: Bool { playback != .idle }
+    // the read's progress for the page's meter, while one plays
+    var heard: Double? { isSpeaking ? player.heardShare : nil }
     var isPaused: Bool { playback.isPaused }
 
     func silence() {

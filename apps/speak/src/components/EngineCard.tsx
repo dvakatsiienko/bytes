@@ -200,6 +200,7 @@ export const EngineCard = (props: EngineCardProps) => {
         ) : (
           <span className='h-10 min-w-0 flex-1 text-wave'>
             <Wave
+              heard={props.heard}
               heardClass='text-primary'
               play={props.playState}
               seed={props.engine.id}
@@ -315,6 +316,7 @@ export const EngineCard = (props: EngineCardProps) => {
             />
             <span className='h-10 min-w-0 max-[999px]:flex-1'>
               <Wave
+                heard={props.heard}
                 heardClass='text-white'
                 play={props.playState}
                 seed={props.engine.id}
@@ -425,6 +427,8 @@ const unsetAtDefault = (
 interface EngineCardProps {
   engine: EngineEntry;
   handleRef?: Ref<HTMLButtonElement>;
+  // how far the card's preview is, 0 to 1
+  heard?: number;
   // x-speak does not answer: nothing can be heard, so every ▶ is locked
   isDown: boolean;
   isLast: boolean;

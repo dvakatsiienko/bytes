@@ -90,7 +90,7 @@
 - ✅ ▶ previews a card through the daemon
   - given x-speak is running
   - when the user presses ▶ on a card
-  - then the daemon speaks the page's sample line with that card's unsaved settings, its ▶ turns ⏸ and ■, and the heard part sweeps across its wave in the accent, holding on a pause; at rest no wave moves
+  - then the daemon speaks the page's sample line with that card's unsaved settings, its ▶ turns ⏸ and ■, and the heard part of its wave, in the accent, follows how far the read is (status's `heard`), holding on a pause and lit whole at the end; at rest no wave moves
 - ✅ while a card plays, its ▶ becomes ⏸ and ■
   - given a card's preview is speaking
   - when the user presses ⏸

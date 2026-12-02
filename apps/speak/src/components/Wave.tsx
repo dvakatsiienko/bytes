@@ -1,5 +1,6 @@
 // a voice drawn as its wave: still bars at a fixed pitch, their pattern the engine's own, clipped by the box. at rest
-// nothing moves; while its preview plays, the heard part sweeps across it in `heardClass`'s colour, and holds on a pause
+// nothing moves; while its preview plays, the heard part follows the read's own progress in `heardClass`'s colour,
+// gliding between the daemon's answers, and holds where the read holds
 export const Wave = (props: WaveProps) => {
   const heights = heightsOf(props.seed, props.bars ?? 120);
   const barsJSX = (className: string) => {
@@ -21,12 +22,14 @@ export const Wave = (props: WaveProps) => {
   };
 
   if (!props.play) return <span aria-hidden='true'>{barsJSX('')}</span>;
+  const share = Math.min(1, Math.max(0, props.heard ?? 0));
   return (
     <span aria-hidden='true' className='relative block h-full'>
       {barsJSX('opacity-40')}
       <span
-        className={`absolute inset-0 animate-[heard_8s_linear_infinite] ${props.heardClass ?? ''} ${props.play === 'paused' ? '[animation-play-state:paused]' : ''}`}
-        data-heard>
+        className={`absolute inset-0 transition-[clip-path] duration-700 ease-linear motion-reduce:transition-none ${props.heardClass ?? ''}`}
+        data-heard
+        style={{ clipPath: `inset(0 ${100 - share * 100}% 0 0)` }}>
         {barsJSX('')}
       </span>
     </span>
@@ -55,6 +58,8 @@ const heightsOf = (seed: string, count: number) => {
 /* Types */
 interface WaveProps {
   bars?: number;
+  // how far the read is, 0 to 1, as the daemon's status says
+  heard?: number;
   // the heard part's colour while it plays
   heardClass?: string;
   play?: 'playing' | 'paused';

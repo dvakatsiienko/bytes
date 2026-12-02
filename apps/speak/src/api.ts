@@ -164,6 +164,8 @@ export interface Health {
 export interface Status {
   accessibility?: boolean;
   engines?: Partial<Record<Engine, Health>>;
+  // how far the read that plays is, 0 to 1
+  heard?: number;
   paused?: boolean;
   // the read that plays, if one does
   read?: number;

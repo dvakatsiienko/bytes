@@ -28,7 +28,7 @@ final class SocketCommands: DaemonCommands {
 
     func status() -> Status {
         Status(
-            engines: speaker.health(), isTrusted: AXIsProcessTrusted(), isSpeaking: speaker.isSpeaking, isPaused: speaker.isPaused, read: speaker.playback.read,
+            engines: speaker.health(), isTrusted: AXIsProcessTrusted(), isSpeaking: speaker.isSpeaking, isPaused: speaker.isPaused, read: speaker.playback.read, heard: speaker.heard,
             settings: configStore.path
         )
     }

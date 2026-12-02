@@ -48,6 +48,7 @@ export const Chain = (props: ChainProps) => {
           <EngineCard
             engine={entry}
             handleRef={handleRef}
+            heard={props.playing?.heard}
             isDown={props.isDown}
             isLast={rank === chain.length - 1}
             lang={props.lang}
@@ -99,6 +100,7 @@ export const Chain = (props: ChainProps) => {
         <span className='h-6 w-[132px] text-wave max-[599px]:hidden'>
           <Wave
             bars={33}
+            heard={props.playing?.heard}
             heardClass='text-primary'
             play={
               props.playing?.engine === entry.id
@@ -323,7 +325,7 @@ interface ChainProps {
   onSettings: (engine: Engine, patch: EngineSettings) => void;
   onStop: () => void;
   onVoice: (engine: Engine, voice: string) => void;
-  playing?: { engine: Engine; isPaused: boolean };
+  playing?: { engine: Engine; heard?: number; isPaused: boolean };
   sample: string;
   sampleDefault: string;
   saved: Config;

@@ -64,6 +64,14 @@ final class Player {
     // seconds heard, and seconds into the sound, since the read began
     var played: (heard: Double, position: Double) { clock.reading(at: now()) }
 
+    // how far the read is, 0 to 1: the sound past so far over the sound rendered so far, which grows while a long read
+    // renders. a cut-off stretch counts as past
+    var heardShare: Double? {
+        guard sound > 0 else { return nil }
+        let head = dropped.reduce(played.position) { $0 + $1.upperBound - $1.lowerBound }
+        return min(1, head / sound)
+    }
+
     func readBegan() {
         clock = PlayClock()
         sound = 0

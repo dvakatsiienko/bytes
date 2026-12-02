@@ -243,6 +243,7 @@ export const App = () => {
                     playing?.lang === lang
                       ? {
                           engine: playing.engine,
+                          heard: statusData.heard,
                           isPaused: statusData.paused === true,
                         }
                       : undefined
