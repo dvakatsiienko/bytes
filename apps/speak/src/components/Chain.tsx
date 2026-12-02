@@ -5,6 +5,7 @@ import { Lock, Pause, Play, Square, Undo2 } from 'lucide-react';
 
 import { EngineCard } from '@/components/EngineCard.tsx';
 import { EngineMark } from '@/components/EngineMark.tsx';
+import { Hint } from '@/components/Hint.tsx';
 import { StateBadge } from '@/components/StateBadge.tsx';
 import { Wave } from '@/components/Wave.tsx';
 
@@ -144,9 +145,9 @@ export const Chain = (props: ChainProps) => {
       aria-label={props.title}
       className='scroll-mt-24'
       id={`col-${props.lang}`}>
-      <div className='mb-3 ml-14 flex h-10 items-center overflow-hidden rounded-[10px] border border-border bg-card text-sm max-[599px]:ml-10'>
+      <div className='mb-3 ml-14 flex h-10 items-center rounded-[10px] border border-border bg-card text-sm max-[599px]:ml-10'>
         <label
-          className='flex h-full items-center whitespace-nowrap border-r border-border bg-background px-3 text-muted-foreground'
+          className='flex h-full items-center whitespace-nowrap rounded-l-[9px] border-r border-border bg-background px-3 text-muted-foreground'
           htmlFor={`sample-${props.lang}`}>
           sample line
         </label>
@@ -157,15 +158,16 @@ export const Chain = (props: ChainProps) => {
           type='text'
           value={props.sample}
         />
-        <button
-          aria-label='reset the sample line'
-          className='mr-1.5 inline-grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-border/60 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent'
-          disabled={props.sample === props.sampleDefault}
-          onClick={() => props.onSample(props.sampleDefault)}
-          title='back to the default line'
-          type='button'>
-          <Undo2 aria-hidden='true' className='size-3.5' />
-        </button>
+        <Hint text='back to the default line'>
+          <button
+            aria-label='reset the sample line'
+            className='mr-1.5 inline-grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-border/60 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent'
+            disabled={props.sample === props.sampleDefault}
+            onClick={() => props.onSample(props.sampleDefault)}
+            type='button'>
+            <Undo2 aria-hidden='true' className='size-3.5' />
+          </button>
+        </Hint>
       </div>
       <ol className='m-0 flex list-none flex-col p-0'>
         {itemListJSX}
@@ -222,49 +224,53 @@ const OffPlay = (props: OffPlayProps) => {
   if (props.playState)
     return (
       <span className='inline-flex shrink-0 gap-1.5'>
-        <button
-          aria-label={`${props.playState === 'paused' ? 'resume' : 'pause'} ${props.name}`}
-          className={`${offButtonClass} border-primary bg-primary text-primary-foreground`}
-          onClick={props.onPause}
-          title={props.playState === 'paused' ? 'resume' : 'pause'}
-          type='button'>
-          {props.playState === 'paused' ? (
-            <Play aria-hidden='true' className='size-3 fill-current' />
-          ) : (
-            <Pause aria-hidden='true' className='size-3 fill-current' />
-          )}
-        </button>
-        <button
-          aria-label={`stop ${props.name}`}
-          className={offButtonClass}
-          onClick={props.onStop}
-          title='stop'
-          type='button'>
-          <Square aria-hidden='true' className='size-2.5 fill-current' />
-        </button>
+        <Hint text={props.playState === 'paused' ? 'resume' : 'pause'}>
+          <button
+            aria-label={`${props.playState === 'paused' ? 'resume' : 'pause'} ${props.name}`}
+            className={`${offButtonClass} border-primary bg-primary text-primary-foreground`}
+            onClick={props.onPause}
+            type='button'>
+            {props.playState === 'paused' ? (
+              <Play aria-hidden='true' className='size-3 fill-current' />
+            ) : (
+              <Pause aria-hidden='true' className='size-3 fill-current' />
+            )}
+          </button>
+        </Hint>
+        <Hint text='stop'>
+          <button
+            aria-label={`stop ${props.name}`}
+            className={offButtonClass}
+            onClick={props.onStop}
+            type='button'>
+            <Square aria-hidden='true' className='size-2.5 fill-current' />
+          </button>
+        </Hint>
       </span>
     );
   const why = lockOf(props.isDown, props.isOutOfQuota);
   if (why)
     return (
-      <button
-        aria-label={`preview ${props.name}: ${why}`}
-        className={`${offButtonClass} cursor-not-allowed border-dashed bg-transparent text-muted-foreground`}
-        disabled
-        title={why}
-        type='button'>
-        <Lock aria-hidden='true' className='size-3' />
-      </button>
+      <Hint text={why}>
+        <button
+          aria-disabled='true'
+          aria-label={`preview ${props.name}: ${why}`}
+          className={`${offButtonClass} cursor-not-allowed border-dashed bg-transparent text-muted-foreground`}
+          type='button'>
+          <Lock aria-hidden='true' className='size-3' />
+        </button>
+      </Hint>
     );
   return (
-    <button
-      aria-label={`preview ${props.name} in ${props.lang}`}
-      className={`${offButtonClass} hover:border-muted-foreground`}
-      onClick={props.onPreview}
-      title='preview'
-      type='button'>
-      <Play aria-hidden='true' className='size-3 fill-current' />
-    </button>
+    <Hint text='preview'>
+      <button
+        aria-label={`preview ${props.name} in ${props.lang}`}
+        className={`${offButtonClass} hover:border-muted-foreground`}
+        onClick={props.onPreview}
+        type='button'>
+        <Play aria-hidden='true' className='size-3 fill-current' />
+      </button>
+    </Hint>
   );
 };
 

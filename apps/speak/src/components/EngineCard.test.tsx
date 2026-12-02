@@ -58,7 +58,10 @@ test('the Siri voice shows its heart greyed, not supported yet', async () => {
     name: 'favourite Spoken Content voice (Siri): not supported yet',
   });
   await expect.element(heart).toBeVisible();
-  await expect.element(heart).toHaveAttribute('title', 'not supported yet');
+  await heart.hover();
+  await expect
+    .element(heart.element().parentElement?.querySelector('[data-hint]'))
+    .toHaveTextContent('not supported yet');
   expect(
     screen
       .getByRole('button', { name: 'favourite Spoken Content voice (Siri)' })
@@ -91,7 +94,7 @@ test("a card with no key asks for it in the wave's place and keeps its height", 
         name: 'preview speechify: no api key: nothing to preview',
       }),
     )
-    .toBeDisabled();
+    .toHaveAttribute('aria-disabled', 'true');
 
   await userEvent.click(screen.getByRole('button', { name: 'set key' }));
   const field = screen.getByLabelText('speechify api key').element();

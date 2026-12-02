@@ -11,6 +11,7 @@
   - given an icon-only control (volume, speed, pause, stop, stick) on the page or the pill
   - when the pointer rests on it, or Tab lands on it
   - then a short hint shows its name and its key («pause ⇧F4»), and VoiceOver reads the same name
+  - given the page, then the hint is one dark bubble, 24 px tall at 12 / 500, under the control (beside a ♥ in the voice list); a locked ▶ still takes Tab, so its reason is reached by keyboard
   - decision: app-wide, not per control (dima, 2026-10-01: «hover also has to be present across the app (a11y)»); the look is the merge canvas board «T1 merge · pill · hover tooltips»
 
 ## / — voices

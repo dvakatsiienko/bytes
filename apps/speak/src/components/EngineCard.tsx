@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 
 import { EngineMark, brandHue } from '@/components/EngineMark.tsx';
+import { Hint } from '@/components/Hint.tsx';
 import { Info } from '@/components/Info.tsx';
 import { KeyRow } from '@/components/KeyRow.tsx';
 import { RangeBox } from '@/components/MsSetting.tsx';
@@ -37,36 +38,39 @@ export const EngineCard = (props: EngineCardProps) => {
     <div className='flex w-9 shrink-0 flex-col items-center gap-0.5 rounded-l-[15px] border-r border-border/60 bg-background py-2 text-muted-foreground'>
       {props.look !== 'rest' && (
         <>
-          <button
-            aria-label={`move ${name} up`}
-            className={railButtonClass}
-            disabled={props.rank === 0}
-            onClick={() => props.onMove(-1)}
-            title='move up'
-            type='button'>
-            <ArrowUp aria-hidden='true' className='size-3.5' />
-          </button>
-          <button
-            aria-label={`move ${name} down`}
-            className={railButtonClass}
-            disabled={props.isLast}
-            onClick={() => props.onMove(1)}
-            title='move down'
-            type='button'>
-            <ArrowDown aria-hidden='true' className='size-3.5' />
-          </button>
+          <Hint text='move up'>
+            <button
+              aria-label={`move ${name} up`}
+              className={railButtonClass}
+              disabled={props.rank === 0}
+              onClick={() => props.onMove(-1)}
+              type='button'>
+              <ArrowUp aria-hidden='true' className='size-3.5' />
+            </button>
+          </Hint>
+          <Hint text='move down'>
+            <button
+              aria-label={`move ${name} down`}
+              className={railButtonClass}
+              disabled={props.isLast}
+              onClick={() => props.onMove(1)}
+              type='button'>
+              <ArrowDown aria-hidden='true' className='size-3.5' />
+            </button>
+          </Hint>
           <span className='flex-1' />
         </>
       )}
       {/* dnd-kit's keyboard handle too: space picks the card up, arrows move it, space drops */}
-      <button
-        aria-label={`drag ${name} to reorder`}
-        className={`${railButtonClass} cursor-grab active:cursor-grabbing ${props.look === 'rest' ? 'my-auto' : ''}`}
-        ref={props.handleRef}
-        title='drag to reorder'
-        type='button'>
-        <GripVertical aria-hidden='true' className='size-3.5' />
-      </button>
+      <Hint text='drag to reorder'>
+        <button
+          aria-label={`drag ${name} to reorder`}
+          className={`${railButtonClass} cursor-grab active:cursor-grabbing ${props.look === 'rest' ? 'my-auto' : ''}`}
+          ref={props.handleRef}
+          type='button'>
+          <GripVertical aria-hidden='true' className='size-3.5' />
+        </button>
+      </Hint>
     </div>
   );
 
@@ -90,29 +94,31 @@ export const EngineCard = (props: EngineCardProps) => {
     if (props.playState)
       return (
         <span className='inline-flex gap-2'>
-          <button
-            aria-label={`${props.playState === 'paused' ? 'resume' : 'pause'} ${name}`}
-            className={roundClass(size, 'on')}
-            onClick={props.onPause}
-            title={props.playState === 'paused' ? 'resume' : 'pause'}
-            type='button'>
-            {props.playState === 'paused' ? (
-              <Play aria-hidden='true' className={iconSize(size)} />
-            ) : (
-              <Pause
-                aria-hidden='true'
-                className={`${iconSize(size)} fill-current`}
-              />
-            )}
-          </button>
-          <button
-            aria-label={`stop ${name}`}
-            className={roundClass(size, 'plain')}
-            onClick={props.onStop}
-            title='stop'
-            type='button'>
-            <Square aria-hidden='true' className='size-3 fill-current' />
-          </button>
+          <Hint text={props.playState === 'paused' ? 'resume' : 'pause'}>
+            <button
+              aria-label={`${props.playState === 'paused' ? 'resume' : 'pause'} ${name}`}
+              className={roundClass(size, 'on')}
+              onClick={props.onPause}
+              type='button'>
+              {props.playState === 'paused' ? (
+                <Play aria-hidden='true' className={iconSize(size)} />
+              ) : (
+                <Pause
+                  aria-hidden='true'
+                  className={`${iconSize(size)} fill-current`}
+                />
+              )}
+            </button>
+          </Hint>
+          <Hint text='stop'>
+            <button
+              aria-label={`stop ${name}`}
+              className={roundClass(size, 'plain')}
+              onClick={props.onStop}
+              type='button'>
+              <Square aria-hidden='true' className='size-3 fill-current' />
+            </button>
+          </Hint>
         </span>
       );
     const lock = props.isDown
@@ -120,24 +126,29 @@ export const EngineCard = (props: EngineCardProps) => {
       : isKeyless && 'no api key: nothing to preview';
     if (lock)
       return (
-        <button
-          aria-label={`preview ${name}: ${lock}`}
-          className={roundClass(size, 'locked')}
-          disabled
-          title={lock}
-          type='button'>
-          <Lock aria-hidden='true' className='size-3.5' />
-        </button>
+        <Hint text={lock}>
+          <button
+            aria-disabled='true'
+            aria-label={`preview ${name}: ${lock}`}
+            className={roundClass(size, 'locked')}
+            type='button'>
+            <Lock aria-hidden='true' className='size-3.5' />
+          </button>
+        </Hint>
       );
     return (
-      <button
-        aria-label={`preview ${name} in ${props.lang}`}
-        className={roundClass(size, size === 'big' ? 'lead' : 'plain')}
-        onClick={props.onPreview}
-        title='preview'
-        type='button'>
-        <Play aria-hidden='true' className={`${iconSize(size)} fill-current`} />
-      </button>
+      <Hint text='preview'>
+        <button
+          aria-label={`preview ${name} in ${props.lang}`}
+          className={roundClass(size, size === 'big' ? 'lead' : 'plain')}
+          onClick={props.onPreview}
+          type='button'>
+          <Play
+            aria-hidden='true'
+            className={`${iconSize(size)} fill-current`}
+          />
+        </button>
+      </Hint>
     );
   };
 
@@ -278,14 +289,15 @@ export const EngineCard = (props: EngineCardProps) => {
               />
             </button>
             {switchJSX}
-            <button
-              aria-label={`${name} rests: nothing to preview`}
-              className={roundClass('small', 'locked')}
-              disabled
-              title='resting: nothing to preview'
-              type='button'>
-              <Lock aria-hidden='true' className='size-3.5' />
-            </button>
+            <Hint text='resting: nothing to preview'>
+              <button
+                aria-disabled='true'
+                aria-label={`${name} rests: nothing to preview`}
+                className={roundClass('small', 'locked')}
+                type='button'>
+                <Lock aria-hidden='true' className='size-3.5' />
+              </button>
+            </Hint>
           </div>
         </div>
         {isOpen && <div className='px-3 pb-3 pl-12'>{wellJSX}</div>}
