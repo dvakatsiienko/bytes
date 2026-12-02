@@ -166,6 +166,7 @@
   - makes: an item in the login keychain, service `x-speak`, account the engine's id
   - given a cloud engine with no key, then its card keeps its height, its ▶ is locked and «no api key · set key» sits in the wave's place
   - when «set key» is pressed, a key pasted and «save key» pressed, then the field closes and the card reads live with no restart; the key is in no reply, no toast, no log and not in config.json
+  - given an item for that engine made by hand with no `-T`, when a key is saved, then the save is refused with the line that clears it, `security delete-generic-password -s x-speak -a <engine>`
   - when cancel or esc is pressed, then nothing is sent and the field opens empty next time
   - decision: a worktree's admin never sends a key to the live daemon, as it never saves; a key for the same engine replaces the one there
 - ✅ one waveform setting (thin by default; bars, wide, dots, curve, blocks) draws every card and the pill

@@ -24,6 +24,17 @@ func keychainKey(_ engine: Engine, in keychain: SecKeychain?) -> String? {
 // adds an engine's key, or replaces the one there; why not, in words that never hold the key. the daemon that adds the
 // item is its owner and reads it with no window; a test hands in a keychain of its own
 func keychainSetKey(_ engine: Engine, _ key: String, in keychain: SecKeychain? = nil) -> String? {
+    if let refusal = keychainWrite(engine, key, in: keychain) { return refusal }
+    // an item made by hand with no -T takes a new value from anyone and gives it back to `security` alone
+    guard keychainKey(engine, in: keychain) == key.trimmingCharacters(in: .whitespacesAndNewlines) else {
+        log("keychain: \(engine.rawValue) written but not read back")
+        return "an x-speak item for \(engine.rawValue) was made by hand and only the security tool can read it — clear it in a "
+            + "terminal with: security delete-generic-password -s x-speak -a \(engine.rawValue), then save the key again"
+    }
+    return nil
+}
+
+private func keychainWrite(_ engine: Engine, _ key: String, in keychain: SecKeychain?) -> String? {
     var item: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: "x-speak", kSecAttrAccount: engine.rawValue]
     if let keychain { item[kSecMatchSearchList] = [keychain] }
     let value = [kSecValueData: Data(key.utf8)] as CFDictionary

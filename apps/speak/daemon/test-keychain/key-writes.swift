@@ -28,6 +28,12 @@ enum KeyWrites {
         if let refusal = keychainSetKey(.fish, "second-key", in: keychain) { problems.append("a second key was refused: \(refusal)") }
         if keychainKey(.fish, in: keychain) != "second-key" { problems.append("a second save did not replace the first") }
         if isThere(.gemini) { problems.append("an engine never saved has an item") }
+        // an item made by hand with no -T takes the write and refuses the read back: the save says so, and how to clear it
+        _ = security(["add-generic-password", "-s", "x-speak", "-a", Engine.speechify.rawValue, "-w", "hand-key", path])
+        let handMade = keychainSetKey(.speechify, "new-key", in: keychain) ?? "taken"
+        if !handMade.contains("security delete-generic-password -s x-speak -a speechify") {
+            problems.append("a hand-made item's refusal names no way out: \(handMade)")
+        }
         let keys = Keys(run: nil, log: { _ in })
         keys.keep("second-key", for: .fish)
         if keys[.fish] != "second-key" { problems.append("a kept key is not in use at once") }
