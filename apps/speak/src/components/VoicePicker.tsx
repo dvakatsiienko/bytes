@@ -86,8 +86,15 @@ export const VoicePicker = (props: VoicePickerProps) => {
             />
           </button>
         ) : (
-          // the default voice takes no heart; its name keeps the column
-          <span className='-ml-1.5 size-7 shrink-0' />
+          // the default voice ('') takes no heart: the daemon refuses one on an empty id. dima's call, 2 Dec: greyed for
+          // now, he may want Siri hearts later
+          <span
+            aria-label={`favourite ${name}: not supported yet`}
+            className='-my-1 -ml-1.5 inline-grid size-7 shrink-0 cursor-not-allowed place-items-center text-popover-foreground/30'
+            role='img'
+            title='not supported yet'>
+            <Heart aria-hidden='true' className='size-3' />
+          </span>
         )}
         <span className='flex-1 truncate'>{name}</span>
       </CommandItem>

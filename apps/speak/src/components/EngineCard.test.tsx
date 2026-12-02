@@ -16,7 +16,8 @@ const SPEECHIFY: EngineEntry = {
 const VOICES: [string, string][] = [
   ['harper', 'Harper'],
   ['geffen', 'Geffen'],
-  ['siri', 'Spoken Content voice (Siri)'],
+  // the daemon's own id for the mac's default voice
+  ['', 'Spoken Content voice (Siri)'],
 ];
 const VOICE_BOX = /^speechify voice for en:/u;
 
@@ -49,17 +50,20 @@ test('the big card’s voice box opens the floating list, unclipped by its card'
   );
 });
 
-test('the Siri voice takes a heart like any voice', async () => {
+test('the Siri voice shows its heart greyed, not supported yet', async () => {
   const screen = await render(<Card />);
   await screen.getByRole('button', { name: VOICE_BOX }).click();
 
-  await expect
-    .element(
-      screen.getByRole('button', {
-        name: 'favourite Spoken Content voice (Siri)',
-      }),
-    )
-    .toBeVisible();
+  const heart = screen.getByRole('img', {
+    name: 'favourite Spoken Content voice (Siri): not supported yet',
+  });
+  await expect.element(heart).toBeVisible();
+  await expect.element(heart).toHaveAttribute('title', 'not supported yet');
+  expect(
+    screen
+      .getByRole('button', { name: 'favourite Spoken Content voice (Siri)' })
+      .query(),
+  ).toBeNull();
 });
 
 test('a setting moved back to its default, never saved, is no edit', async () => {

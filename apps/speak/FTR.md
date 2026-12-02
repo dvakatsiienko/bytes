@@ -68,6 +68,8 @@
   - and two quick ♥ both land, and a slider moved meanwhile stays where it is
   - and each ♡ is a tab stop named «favourite <voice>»: enter or space on it hearts the voice and the list stays open
   - decision: a ♥ is a bookmark, not a setting — dima wants it kept the moment he clicks
+  - given the default voice («Spoken Content voice (Siri)», «best installed»), then its ♥ is greyed and hovering it shows «not supported yet»
+  - decision: the default voice takes no ♥ for now, the daemon refuses one on its empty id; Siri hearts may come later (dima, 2 Dec)
 - ✅ «only ♥ favourites» filters a voice list to the favourites
   - given an engine with at least one favourite
   - when the user turns on «only ♥ favourites»
