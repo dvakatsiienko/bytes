@@ -6,7 +6,9 @@ import {
   type EngineSettings,
   LANGS,
   WAVEFORMS,
+  type Waveform,
 } from './src/api.ts';
+import { waveformOf } from './src/limits.ts';
 
 // a name in one and not the other is a type error
 const SETTINGS = {
@@ -47,5 +49,13 @@ describe('the page and the schema', () => {
 
   it('name the same waveforms', () => {
     expect(schema.properties.waveform.enum).toEqual([...WAVEFORMS]);
+  });
+
+  it('draw a waveform this build does not know as the default', () => {
+    const config = { chain: {}, engines: {}, firstAudioMs: 900 };
+
+    expect(waveformOf({ ...config, waveform: 'sparkles' as Waveform })).toBe(
+      schema.properties.waveform.default,
+    );
   });
 });

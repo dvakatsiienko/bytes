@@ -24,7 +24,7 @@ import {
   voiceOf,
 } from '@/api.ts';
 import { langsOf } from '@/draft.ts';
-import { WAVEFORM_DEFAULT } from '@/limits.ts';
+import { waveformOf } from '@/limits.ts';
 import { useLang } from '@/useLang.ts';
 import { usePreview } from '@/usePreview.ts';
 import { useSettings } from '@/useSettings.ts';
@@ -192,7 +192,7 @@ export const App = () => {
 
   return (
     <RangeReport value={{ onOut: handleOut, resets }}>
-      <WaveformContext value={draft.waveform ?? WAVEFORM_DEFAULT}>
+      <WaveformContext value={waveformOf(draft)}>
         <div className={columnClass}>
           <Header
             edited={langsOf(settings.changes)}

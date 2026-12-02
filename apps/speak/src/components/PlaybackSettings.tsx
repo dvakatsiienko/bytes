@@ -7,12 +7,12 @@ import { MsSetting, RangeBox } from '@/components/MsSetting.tsx';
 import { Wave } from '@/components/Wave.tsx';
 
 import { type Config, WAVEFORMS } from '@/api.ts';
-import { LIMITS, WAVEFORM_DEFAULT } from '@/limits.ts';
+import { LIMITS, waveformOf } from '@/limits.ts';
 
 // the settings every read shares, in the header's popover: the cloud's first-audio budget, the pill's glide and flow,
 // the infinite waveform, how every wave is drawn, and a restart of x-speak
 export const PlaybackSettings = (props: PlaybackSettingsProps) => {
-  const waveform = props.config.waveform ?? WAVEFORM_DEFAULT;
+  const waveform = waveformOf(props.config);
   const tileListJSX = WAVEFORMS.map((style) => {
     return (
       <ToggleGroupItem

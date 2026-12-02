@@ -236,7 +236,7 @@ struct LevelMeter: View {
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !isRunning)) { context in
             Canvas { canvas, size in
-                // the picked style fills the slot between ✕ and the volume (dima, 30 Nov: «a wider waveform»)
+                // the picked style fills the slot from the pill's left side to the volume (dima, 30 Nov: «a wider waveform»)
                 let marks = WaveBars.marks(style, meter.frame(at: context.date), width: size.width, height: size.height)
                 for mark in marks {
                     let colour = mark.level <= 0.04 ? Color.white.opacity(0.22) : isPaused ? Color.white.opacity(0.45) : Self.accent
@@ -614,7 +614,6 @@ final class Panel: SpeechPill {
         model.speedEngine = settings().chain[.en]?.first
         if let lead = model.speedEngine { model.speed = settings()[lead].speed }
         model.volume = settings().volume
-        model.waveform = settings().waveform
         show()
     }
 
@@ -678,7 +677,9 @@ final class Panel: SpeechPill {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in self?.fitWindow() }
     }
 
+    // every way the pill appears reads the saved waveform: a read, and the infinite waveform with none
     private func show() {
+        model.waveform = settings().waveform
         if !window.isVisible { placeOnPointerScreen() }
         window.orderFrontRegardless()
     }

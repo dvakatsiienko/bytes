@@ -1,6 +1,6 @@
 // the settings' ranges and defaults, as the daemon holds them: both read contract/config.schema.json
 import schema from '../contract/config.schema.json';
-import type { Waveform } from './api.ts';
+import { type Config, WAVEFORMS, type Waveform } from './api.ts';
 
 const { properties } = schema;
 const engine = schema.$defs.settings.properties;
@@ -20,4 +20,8 @@ export interface Limit {
 }
 
 // the waveform a file that names none draws
-export const WAVEFORM_DEFAULT = properties.waveform.default as Waveform;
+const WAVEFORM_DEFAULT = properties.waveform.default as Waveform;
+
+// the style the page draws: a name this build does not draw is the default's, as the daemon reads it
+export const waveformOf = (config: Config) =>
+  WAVEFORMS.find((style) => style === config.waveform) ?? WAVEFORM_DEFAULT;

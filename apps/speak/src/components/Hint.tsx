@@ -5,7 +5,8 @@ import type { ReactNode } from 'react';
 // from screen readers
 export const Hint = (props: HintProps) => {
   return (
-    <span className='group/hint relative inline-flex shrink-0'>
+    <span
+      className={`group/hint relative inline-flex shrink-0 ${props.className ?? ''}`}>
       {props.children}
       <span
         aria-hidden='true'
@@ -27,6 +28,8 @@ const sideClass = {
 /* Types */
 interface HintProps {
   children: ReactNode;
+  // the wrapper is the flex item: a margin that places the control goes here
+  className?: string;
   side?: 'below' | 'right';
   text: string;
 }

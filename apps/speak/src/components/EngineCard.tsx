@@ -62,10 +62,12 @@ export const EngineCard = (props: EngineCardProps) => {
         </>
       )}
       {/* dnd-kit's keyboard handle too: space picks the card up, arrows move it, space drops */}
-      <Hint text='drag to reorder'>
+      <Hint
+        className={props.look === 'rest' ? 'my-auto' : ''}
+        text='drag to reorder'>
         <button
           aria-label={`drag ${name} to reorder`}
-          className={`${railButtonClass} cursor-grab active:cursor-grabbing ${props.look === 'rest' ? 'my-auto' : ''}`}
+          className={`${railButtonClass} cursor-grab active:cursor-grabbing`}
           ref={props.handleRef}
           type='button'>
           <GripVertical aria-hidden='true' className='size-3.5' />

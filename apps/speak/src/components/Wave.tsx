@@ -1,7 +1,6 @@
 import { createContext, useContext } from 'react';
 
 import type { Waveform } from '@/api.ts';
-import { WAVEFORM_DEFAULT } from '@/limits.ts';
 
 // a voice drawn as its wave: still bars at a fixed pitch, their pattern the engine's own, clipped by the box. at rest
 // nothing moves; while its preview plays, the heard part follows the read's own progress in `heardClass`'s colour,
@@ -72,7 +71,7 @@ export const Wave = (props: WaveProps) => {
 };
 
 // the settings' waveform, which every wave on the page draws
-export const WaveformContext = createContext<Waveform>(WAVEFORM_DEFAULT);
+export const WaveformContext = createContext<Waveform>('thin');
 
 /* Styles */
 // each style's bar, gap and height: the page's take on the pill's geometry (daemon/core/meter.swift)
