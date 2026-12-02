@@ -41,6 +41,9 @@ swiftc -parse-as-library -swift-version 5 core/*.swift panel.swift test-panel/pi
 # unpinning: an idle pill goes, one over a read stays
 swiftc -parse-as-library -swift-version 5 core/*.swift panel.swift test-panel/unpin-leaves.swift -o build/unpin-leaves
 ./build/unpin-leaves
+# the set-key writer on a throwaway keychain made in the test's own folder
+swiftc -parse-as-library -swift-version 5 -suppress-warnings core/*.swift keychain.swift test-keychain/key-writes.swift -o build/key-writes
+./build/key-writes
 ../script/daemon-core.test.sh
 ../script/daemon-swap.test.sh
 ../script/daemon-try.test.sh

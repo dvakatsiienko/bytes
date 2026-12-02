@@ -14,6 +14,7 @@ import {
 
 import { EngineMark, brandHue } from '@/components/EngineMark.tsx';
 import { Info } from '@/components/Info.tsx';
+import { KeyRow } from '@/components/KeyRow.tsx';
 import { RangeBox } from '@/components/MsSetting.tsx';
 import { StateBadge } from '@/components/StateBadge.tsx';
 import { VoicePicker } from '@/components/VoicePicker.tsx';
@@ -29,6 +30,8 @@ import { markOf } from '@/marks/index.ts';
 export const EngineCard = (props: EngineCardProps) => {
   const name = nameOf(props.engine);
   const [isOpen, setIsOpen] = useState(false);
+  // a cloud engine with no key: the chain skips it, and its well asks for the key in the wave's place
+  const isKeyless = props.status?.state === 'no key';
 
   const railJSX = (
     <div className='flex w-9 shrink-0 flex-col items-center gap-0.5 rounded-l-[15px] border-r border-border/60 bg-background py-2 text-muted-foreground'>
@@ -112,13 +115,16 @@ export const EngineCard = (props: EngineCardProps) => {
           </button>
         </span>
       );
-    if (props.isDown)
+    const lock = props.isDown
+      ? "x-speak isn't running"
+      : isKeyless && 'no api key: nothing to preview';
+    if (lock)
       return (
         <button
-          aria-label={`preview ${name}: x-speak isn't running`}
+          aria-label={`preview ${name}: ${lock}`}
           className={roundClass(size, 'locked')}
           disabled
-          title="x-speak isn't running"
+          title={lock}
           type='button'>
           <Lock aria-hidden='true' className='size-3.5' />
         </button>
@@ -189,13 +195,17 @@ export const EngineCard = (props: EngineCardProps) => {
     <div className='grid grid-cols-[minmax(0,1fr)_1px_minmax(0,340px)] items-center gap-x-3.5 rounded-xl bg-muted px-2.5 py-1.5 max-[999px]:grid-cols-1 max-[999px]:gap-y-0.5'>
       <div className='flex min-w-0 items-center gap-2'>
         {playJSX('small')}
-        <span className='h-10 min-w-0 flex-1 text-wave'>
-          <Wave
-            heardClass='text-primary'
-            play={props.playState}
-            seed={props.engine.id}
-          />
-        </span>
+        {isKeyless ? (
+          <KeyRow name={name} onSave={props.onKey} />
+        ) : (
+          <span className='h-10 min-w-0 flex-1 text-wave'>
+            <Wave
+              heardClass='text-primary'
+              play={props.playState}
+              seed={props.engine.id}
+            />
+          </span>
+        )}
         {voiceJSX(false)}
       </div>
       <span className='my-1 self-stretch bg-border max-[999px]:hidden' />
@@ -203,15 +213,16 @@ export const EngineCard = (props: EngineCardProps) => {
     </div>
   );
 
+  const headLine = isKeyless ? 'the chain skips it' : factOf(props.engine.id);
   const headJSX = (
     <div className='flex min-h-[30px] items-center gap-2'>
-      <EngineMark engine={props.engine.id} />
+      <EngineMark engine={props.engine.id} isDim={isKeyless} />
       <h2 className='m-0 whitespace-nowrap text-base font-semibold'>{name}</h2>
       <StateBadge state={props.status} />
       <span
         className='min-w-0 truncate text-sm text-muted-foreground'
-        title={factOf(props.engine.id)}>
-        {factOf(props.engine.id)}
+        title={headLine}>
+        {headLine}
       </span>
       <span className='flex-1' />
       {switchJSX}
@@ -420,6 +431,8 @@ interface EngineCardProps {
   lang: Lang;
   look: 'lead' | 'light' | 'rest';
   onFavourite: (voice: string, isFavourite: boolean) => void;
+  // why the key was not kept; nothing when it was
+  onKey: (key: string) => Promise<string | undefined>;
   onLeave: () => void;
   onMove: (step: -1 | 1) => void;
   onPause: () => void;

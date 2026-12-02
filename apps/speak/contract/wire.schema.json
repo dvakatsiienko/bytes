@@ -132,6 +132,13 @@
           "version": { "type": "string" }
         }
       },
+      "set-key": {
+        "properties": {
+          "engine": { "type": "string" },
+          "key": { "type": "string" }
+        },
+        "required": ["engine", "key"]
+      },
       "status": { "properties": {} },
       "stop": { "properties": {} },
       "voices": { "properties": {} },

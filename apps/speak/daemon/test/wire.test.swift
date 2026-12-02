@@ -60,7 +60,7 @@ enum WireTest {
 
     private static let samples: [String: String] = [
         "engine": #""fish""#, "voice": #""x""#, "on": "true", "text": #""Hi.""#, "settings": #"{"speed":2}"#, "patch": #"{"a":1}"#, "version": #""v""#,
-        "glide": "30", "flow": "55", "seconds": "2",
+        "glide": "30", "flow": "55", "seconds": "2", "key": #""k""#,
     ]
 
     private static func decoded(_ op: String, _ fields: [String: String]) -> Request? {

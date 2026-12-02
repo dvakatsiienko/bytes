@@ -29,6 +29,12 @@ final class Keys {
 
     subscript(engine: Engine) -> String? { values[engine] }
 
+    // a key just written to the keychain, in use from now on with no reload
+    func keep(_ key: String, for engine: Engine) {
+        values[engine] = key
+        inKeychain.insert(engine)
+    }
+
     // one op-run per daemon start (~0.8 s), never on the hot path; a key pasted later is picked up within a minute
     func load() async {
         guard run != nil || keychain != nil, !isLoading else { return }

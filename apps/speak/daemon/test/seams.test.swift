@@ -56,6 +56,12 @@ enum SeamsTest {
             ("block-main", plain(#"{"op":"block-main","seconds":2}"#), #"{"ok":true} | block 2.0"#),
             ("block-main with no seconds", plain(#"{"op":"block-main"}"#), #"{"ok":true} | block 5.0"#),
             ("read", plain(#"{"op":"read","text":"Hello. Bye."}"#), #"{"ok":true} | read Hello./Bye."#),
+            ("set-key", plain(#"{"op":"set-key","engine":"fish","key":" k1\n"}"#), #"{"ok":true} | set-key fish k1"#),
+            ("set-key the keychain refuses", ask(#"{"op":"set-key","engine":"fish","key":"k1"}"#) { $0.keyRefusal = "the keychain did not take the key — locked" }, #"{"error":"the keychain did not take the key — locked"} | set-key fish k1"#),
+            ("set-key for an engine with no key", plain(#"{"op":"set-key","engine":"kokoro","key":"k1"}"#), #"{"error":"Kokoro (local) takes no key"}"#),
+            ("set-key with an empty key", plain(#"{"op":"set-key","engine":"fish","key":"  "}"#), #"{"error":"an empty key is no key"}"#),
+            ("set-key with no key", plain(#"{"op":"set-key","engine":"fish"}"#), "set-key needs engine and key"),
+            ("set-key for an engine it does not know", plain(#"{"op":"set-key","engine":"nope","key":"k1"}"#), "set-key needs engine and key"),
             ("read with no text", plain(#"{"op":"read"}"#), "read needs text"),
             ("read with an empty text", plain(#"{"op":"read","text":""}"#), #"{"error":"read: nothing to say"}"#),
             ("preview", plain(#"{"op":"preview","engine":"kokoro","text":"Hi","settings":{"gain":2}}"#), #"{"ok":true,"read":7} | preview kokoro Hi 2.0"#),
@@ -511,6 +517,8 @@ class Recorder: DaemonCommands {
     }
     func hidePill() { calls.append("hide") }
     func blockMain(for seconds: Double) { calls.append("block \(seconds)") }
+    var keyRefusal: String?
+    func setKey(_ key: String, for engine: Engine) -> String? { calls.append("set-key \(engine.rawValue) \(key)"); return keyRefusal }
     func read(_ parts: [Chunk]) { calls.append("read " + parts.map(\.text).joined(separator: "/")) }
     func preview(_ text: String, with engine: Engine, settings: EngineConfig?) -> Int {
         calls.append("preview \(engine.rawValue) \(text) \(settings.map { "\($0.gain)" } ?? "saved")")

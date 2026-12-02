@@ -51,10 +51,11 @@ export const Chain = (props: ChainProps) => {
             isDown={props.isDown}
             isLast={rank === chain.length - 1}
             lang={props.lang}
-            look={lookOf(engine === lead, isLive(health))}
+            look={lookOf(engine === lead, health)}
             onFavourite={(voice, isFavourite) =>
               props.onFavourite(engine, voice, isFavourite)
             }
+            onKey={(key) => props.onKey(engine, key)}
             onLeave={() =>
               props.onChain(chain.filter((each) => each !== engine))
             }
@@ -277,9 +278,10 @@ const lockOf = (isDown: boolean, isOutOfQuota: boolean) => {
 
 const isLive = (health?: Health) => !health || health.state === 'live';
 
-const lookOf = (isLead: boolean, isOn: boolean) => {
+// a card with no key keeps its height: its well is where the key goes
+const lookOf = (isLead: boolean, health?: Health) => {
   if (isLead) return 'lead';
-  return isOn ? 'light' : 'rest';
+  return isLive(health) || health?.state === 'no key' ? 'light' : 'rest';
 };
 
 const playStateOf = (isPaused: boolean) => (isPaused ? 'paused' : 'playing');
@@ -314,6 +316,7 @@ interface ChainProps {
   lang: Lang;
   onChain: (chain: Engine[]) => void;
   onFavourite: (engine: Engine, voice: string, isFavourite: boolean) => void;
+  onKey: (engine: Engine, key: string) => Promise<string | undefined>;
   onPause: () => void;
   onPreview: (engine: Engine) => void;
   onSample: (sample: string) => void;

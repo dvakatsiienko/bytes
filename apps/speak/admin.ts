@@ -122,6 +122,8 @@ export const createAdmin = ({ canSave, dist, socket, start }: Admin) => {
       'POST /api/wave': ask('wave'),
       'PUT /api/config': own('save'),
       'PUT /api/favourites': own('heart'),
+      // a worktree page never writes a key through the live daemon
+      'PUT /api/key': own('set-key'),
     };
 
   return async (request: IncomingMessage, response: ServerResponse) => {
@@ -145,10 +147,15 @@ export const createAdmin = ({ canSave, dist, socket, start }: Admin) => {
         return sendStatic(response, dist, request.url ?? '/');
       send(response, 404, { error: 'not found' });
     } catch (error) {
-      send(response, 400, { error: (error as Error).message });
+      // a parse error can quote the body, and a key's body is never sent back
+      send(response, 400, {
+        error: request.url === '/api/key' ? BAD_KEY : (error as Error).message,
+      });
     }
   };
 };
+
+const BAD_KEY = 'a key is sent as json: an engine and its key';
 
 const NO_START =
   'a worktree never starts the live daemon — start x-speak from the main admin, or `bun run --filter speak daemon:relaunch`';

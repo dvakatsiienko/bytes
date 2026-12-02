@@ -146,6 +146,16 @@ export const App = () => {
     const answer = await settings.heart({ engine, isOn, voice });
     if (answer) toast.error(`♥ not saved — ${answer.error}`);
   };
+  // the key goes to the keychain and nowhere else: neither the toast nor the page keeps it
+  const setKey = async (engine: Engine, key: string) => {
+    const { error } = await api.setKey(engine, key);
+    if (error !== undefined) {
+      toast.error(`key not saved — ${error}`);
+      return error;
+    }
+    toast.success(`${engine} key saved in the keychain`);
+    await status.refetch();
+  };
   const preview = async (engine: Engine) => {
     const voice = voiceOf(draft, engine, lang);
     const reply = await speech.preview(lang, {
@@ -220,6 +230,7 @@ export const App = () => {
                   onFavourite={(engine, voice, isFavourite) =>
                     void setFavourite(engine, voice, isFavourite)
                   }
+                  onKey={setKey}
                   onPause={() => void report(speech.pause())}
                   onPreview={(engine) => void preview(engine)}
                   onSample={(sample) =>

@@ -11,6 +11,7 @@ import {
   STATES,
   type Save,
   type Saved,
+  type SetKey,
   type Started,
   type Status,
   type Voice,
@@ -60,6 +61,7 @@ const SENT = {
     true
   >,
   save: { patch: true, version: true } satisfies Record<keyof Save, true>,
+  setKey: { engine: true, key: true } satisfies Record<keyof SetKey, true>,
   wave: { flow: true, glide: true, on: true } satisfies Record<
     keyof Wave,
     true
@@ -100,6 +102,7 @@ describe('the page and the wire', () => {
     ['a preview', SENT.preview, request.preview.properties],
     ['a heart', SENT.heart, request.heart.properties],
     ['a save', SENT.save, request.save.properties],
+    ['a key', SENT.setKey, request['set-key'].properties],
     ['a wave', SENT.wave, request.wave.properties],
   ])('%s takes what the page sends', (_, sent, taken) => {
     expect(Object.keys(sent).sort()).toEqual(Object.keys(taken).sort());

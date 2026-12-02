@@ -64,6 +64,8 @@ export const api = {
   preview: (payload: Preview) => call<Started>('POST', '/api/preview', payload),
   save: (patch: Patch, version: string) =>
     call<Saved>('PUT', '/api/config', { patch, version } satisfies Save),
+  setKey: (engine: Engine, key: string) =>
+    call('PUT', '/api/key', { engine, key } satisfies SetKey),
   // the daemon is down: launchd starts it, from the main admin only
   start: () => call('POST', '/api/start'),
   status: () => read<Status>('/api/status'),
@@ -188,6 +190,12 @@ export interface Heart {
 export interface Save {
   patch: Patch;
   version: string;
+}
+
+// a cloud engine's key, for the keychain; no answer ever carries it back
+export interface SetKey {
+  engine: Engine;
+  key: string;
 }
 
 // the pill's infinite waveform: on with the draft's glide and flow, off to hand the meter back
