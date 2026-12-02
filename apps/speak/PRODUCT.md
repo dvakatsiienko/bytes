@@ -4,9 +4,10 @@
 
 ## Platform
 
-web
+web, plus a native daemon
 
-on this mac only: served on 127.0.0.1 by a launchd job, never deployed.
+on this mac only: the admin is served on 127.0.0.1:7386 by the launchd job `x-speak-admin`, never deployed; x-speak,
+a swift daemon under its own launchd job, does the reading and draws the pill.
 
 grade: **prod** — finished as if shipped: every state drawn, night included, polish at a public app's level.
 
@@ -14,7 +15,7 @@ grade: **prod** — finished as if shipped: every state drawn, night included, p
 
 mine: my personal app, for my own use.
 
-- the daily use happens outside this page: F4 on a selection in any app reads it aloud through x-speak, and a new
+- the daily use happens outside the admin: F4 on a selection in any app reads it aloud through x-speak, and a new
   F4 overrides the reading; F4 with nothing selected, or ⇧F4 always, pauses and resumes; F5 stops.
 - the admin stays open in a tab all day: tune the chain, the voices, speed and gain, hear a change, then save. the
   pill and the admin both get top-tier design (dima, 2026-09-30).
@@ -24,36 +25,49 @@ mine: my personal app, for my own use.
 dima, 2026-09-30: «I use it to hear 90% of text instead of reading … the read aloud hotkey is the most used hotkey
 across my whole system.»
 
-one page to set, per language, which engines read aloud and in what order, and how each sounds — and to hear a
-change before saving it. success: the next F4 sounds the way dima wants, without editing the settings file by hand.
+dima, 2026-12-02 (FRM-281:W27): «I read aloud an incredibly large number of times each day, so every bit of speed at
+the start of a read-aloud truly matters to me.»
+
+one key reads any selection aloud, at once, in a voice dima picked; one page sets, per language, which engines read
+and in what order, and how each sounds, and lets him hear a change before saving it. success: the next F4 starts
+fast and sounds the way dima wants, without editing the settings file by hand.
 
 ## Positioning
 
 - one key reads a selection in any app, including electron apps and editors.
-- an ordered chain per language falls back on its own when an engine fails, is slow, or runs out of quota — with
-  free local kokoro always there.
+- an ordered chain per language falls back on its own when an engine fails, is slow, or runs out of quota, with
+  local kokoro always there.
 - english, ukrainian and russian, per chunk: a mixed line switches language mid-sentence.
-- a normalizer makes tickets, versions and paths speakable (`FRM-266`, `v0.3.85`, `speak/`).
+- a cleaner makes tech text speakable: a path says its last part, ids are cut, a code block is skipped and the pill
+  says so.
 
 ## Operating Context
 
-- x-speak, a swift daemon under launchd, does the reading; this page reaches it only over its control socket, which
-  holds the settings.
-- the pill: a floating dark-glass capsule with a live level meter, shown while x-speak speaks. it is the product's
-  most-seen surface.
-- engines: elevenlabs (10k free credits a month), fish (free tier until 2026-11-30), kokoro (local, unlimited),
-  the macOS voice, gemini.
+- x-speak owns the hotkeys, the engines and the pill. the admin holds no settings: it reaches the daemon only over
+  its control socket, and the daemon keeps the settings in one place outside the repo.
+- engines: elevenlabs, fish, gemini, kokoro (local, on this mac), speechify and the macOS voice; each engine's key
+  sits in the macOS keychain, typed in the admin, never in the settings file.
+- the pill: a floating dark-glass capsule with a live wave, ⏸ / ▶, ■ and stick, shown while x-speak speaks; its
+  volume and speed open a row in its body, and its sentence line lights the spoken word in step with the audio. it
+  drags anywhere, keeps its spot per display, and rests whole inside the outer left and right edges of his screens.
+  it is the product's most-seen surface.
+- each finished read leaves one record in `~/.local/share/x-speak/reads.jsonl`, with no word of what was read;
+  `daemon:first-audio` prints how soon reads began to sound.
 
 ## Capabilities and Constraints
 
 - female voices only; no emoji read aloud.
-- a preview uses the card's unsaved settings; a ♥ saves at once; save asks the daemon, which writes the settings file or says why not.
-- an engine out of quota is skipped by the chain and shown as such until its next success.
-- the glossary is `GLOSSARY.md`; the feature map is `FTR.md`.
+- a preview plays the page's sample line with the card's unsaved settings, and the heard part of its wave fills in as
+  it plays; a ♥ saves at once; save asks the daemon, which writes the settings or says why not.
+- an engine out of quota is skipped by the chain and shown as such on its card.
+- every setting and icon-only control explains itself in one line, on hover and on keyboard focus.
+- the glossary is `GLOSSARY.md`; the feature map is `FTR.md`; the look is `DESIGN.md`.
 - the cut (the 2026-09-30 re-shape). in: the keys, the pill's volume and speed controls, the pill's word highlight,
   the admin redesign with expressive provider cards, an in-app highlight as an experiment. out: highlight in
   terminals and pdfs, chrome by default, new engines, dropping any provider — every engine stays, they are dima's
   playground.
+- asked, not built yet: a fast first read of freshly selected text (FRM-732), a stats view over the read records
+  (FRM-292).
 
 ## Brand Commitments
 
@@ -64,7 +78,7 @@ change before saving it. success: the next F4 sounds the way dima wants, without
 
 ## Evidence on Hand
 
-- the running page on http://127.0.0.1:7386 and the pill on screen while speaking.
+- the running admin on http://127.0.0.1:7386 and the pill on screen while speaking.
 - favicons in `public/` (`speak-light.svg`, `speak-dark.svg`, png sizes).
 - no screenshots, marks or copy beyond these; nothing to invent.
 
@@ -72,5 +86,5 @@ change before saving it. success: the next F4 sounds the way dima wants, without
 
 1. hearing beats reading: every setting can be heard before it is saved.
 2. the chain never leaves dima in silence: a failing engine falls through, visibly.
-3. instant or it is broken: a press, a pause and a preview answer at once.
+3. instant or it is broken: a press, a pause and a preview answer at once; the first sound of a fresh read included.
 4. one person's tool: no onboarding, no accounts, no explanations he does not need.
