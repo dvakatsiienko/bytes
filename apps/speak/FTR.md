@@ -273,6 +273,10 @@
   - then the daemon speaks it through the chain for its language, and the pill shows
   - given two presses before the first one's selection came, then one read starts, the newer one's
   - and a read already playing stops before the new one's first audio, on every engine, with a clean hand-off: no stumble, no second voice
+- ⬜ a long first sentence with no early comma starts on its first five or so words while the rest renders
+  - given kokoro leads the read's language and its first sentence has 8 words or more with no early comma
+  - when the user presses F4
+  - then the first chunk ends after about the 5th word, never inside a number with its unit, a quote, two capitalised words or a link said as words; a cloud lead keeps its own cut
   - decision: Slack grabs with ⌘C, never accessibility — its focused element is the empty message box, not the selection (36 «nothing selected» presses, 2026-10-01); a read costs ~20–50 ms, F4-to-pause with nothing selected waits 300 ms there
   - decision: an empty accessibility answer means «nothing selected» only while something plays (F4 = pause, no wait); idle, F4 tries ⌘C — a selection inside a page's canvas or frame is not the focused element's (Chrome on a claude.ai artifact, 2026-10-01)
 - ⬜ F4 with nothing selected pauses, then resumes
