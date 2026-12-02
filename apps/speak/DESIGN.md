@@ -261,7 +261,8 @@ solid between live voices and dashed past a skipped one, cards 8px apart. the ch
 <last voice>, silence. off the line:», then the engines outside the chain as 52px dashed rows. a 56px save bar is pinned
 12px from the bottom; focus scrolls clear of both bars (88px scroll padding) and a toast rises 88px up.
 
-inside a card: a 36px rail (↑, ↓, the drag handle), then the head row and the well. the big card puts a 232px brand
+inside a card: a 36px rail (the drag handle, then ↑ and ↓; a resting card's holds the handle alone, centred), then the
+head row and the well. the big card puts a 232px brand
 field 6px into the card, then the name row, the fact line and a 48px ▶, the voice box (208) and speed and gain. under
 1000px the field lies down as a 64px band across the card's top and a well stacks its two halves. the scale is 4px-based:
 4, 8, 12, 16, with 6 and 10 inside controls.
@@ -319,7 +320,10 @@ below, joined to the header by two inward 16px corners. the pill is one capsule.
 ### Buttons
 - a card's ▶ is a 32px circle with a muted 40% line on the surface, its line darkening on hover; the big card's is
   48px, ink-filled. a locked ▶ is a dashed muted circle with a lock.
-- rail buttons are 24px circles, hover a 60% line fill; disabled 35%.
+- the drag handle leads the rail: a square press area the rail's full width and 44px tall, so its corners take a press;
+  inside it a 20px grip on a span in the kit's lg corner that takes a 60% line fill on hover; cursor grab, grabbing
+  while held. a grab area is generous: a tiny handle is bad ux.
+- ↑ and ↓ are 24px circles, hover a 60% line fill; disabled 35%.
 
 ### Hint (every icon-only control)
 - one dark bubble: pill glass, pill ink, 24px tall, 12 / 500, 8px side padding, 9.6px corners, 6px under its control
