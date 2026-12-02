@@ -43,10 +43,13 @@ export const EngineCard = (props: EngineCardProps) => {
         text='drag to reorder'>
         <button
           aria-label={`drag ${name} to reorder`}
-          className='grid h-11 w-full cursor-grab touch-none place-items-center rounded-lg hover:bg-border/60 hover:text-foreground focus-visible:relative focus-visible:z-10 active:cursor-grabbing'
+          className='group grid h-11 w-full cursor-grab touch-none p-px hover:text-foreground focus-visible:relative focus-visible:z-10 active:cursor-grabbing'
           ref={props.handleRef}
           type='button'>
-          <GripVertical aria-hidden='true' className='size-5' />
+          {/* the press area stays square: a rounded box would refuse a press in its corners */}
+          <span className='grid place-items-center rounded-lg group-hover:bg-border/60'>
+            <GripVertical aria-hidden='true' className='size-5' />
+          </span>
         </button>
       </Hint>
       {props.look !== 'rest' && (

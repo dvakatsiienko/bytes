@@ -179,6 +179,17 @@ test('the drag handle leads the rail, its full width and 44 px tall', async () =
   expect(handle.bottom).toBeLessThanOrEqual(up.top);
 });
 
+test('a press in the drag handle’s corner lands on the handle', async () => {
+  const screen = await render(<Card look='light' rank={1} />);
+  const handle = screen
+    .getByRole('button', { name: 'drag speechify to reorder' })
+    .element();
+  const box = handle.getBoundingClientRect();
+  const corner = document.elementFromPoint(box.left + 1, box.top + 1);
+
+  expect(handle.contains(corner)).toBe(true);
+});
+
 /* Helpers */
 const noop = () => undefined;
 
