@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import schema from './contract/config.schema.json';
-import { type Config, type EngineSettings, LANGS } from './src/api.ts';
+import {
+  type Config,
+  type EngineSettings,
+  LANGS,
+  WAVEFORMS,
+} from './src/api.ts';
 
 // a name in one and not the other is a type error
 const SETTINGS = {
@@ -12,6 +17,7 @@ const SETTINGS = {
   meterFlowMs: true,
   meterGlideMs: true,
   volume: true,
+  waveform: true,
 } satisfies Record<keyof Config, true> &
   Record<keyof typeof schema.properties, true>;
 const ENGINE = {
@@ -37,5 +43,9 @@ describe('the page and the schema', () => {
     expect(schema.properties.chain.propertyNames.enum).toEqual(
       LANGS.map(([lang]) => lang),
     );
+  });
+
+  it('name the same waveforms', () => {
+    expect(schema.properties.waveform.enum).toEqual([...WAVEFORMS]);
   });
 });

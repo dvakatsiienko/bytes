@@ -11,6 +11,7 @@ import { RangeReport } from '@/components/MsSetting.tsx';
 import { PlaybackSettings } from '@/components/PlaybackSettings.tsx';
 import { SaveBar } from '@/components/SaveBar.tsx';
 import { SectionFallback } from '@/components/SectionFallback.tsx';
+import { WaveformContext } from '@/components/Wave.tsx';
 
 import {
   type Answer,
@@ -23,6 +24,7 @@ import {
   voiceOf,
 } from '@/api.ts';
 import { langsOf } from '@/draft.ts';
+import { WAVEFORM_DEFAULT } from '@/limits.ts';
 import { useLang } from '@/useLang.ts';
 import { usePreview } from '@/usePreview.ts';
 import { useSettings } from '@/useSettings.ts';
@@ -190,92 +192,95 @@ export const App = () => {
 
   return (
     <RangeReport value={{ onOut: handleOut, resets }}>
-      <div className={columnClass}>
-        <Header
-          edited={langsOf(settings.changes)}
-          lang={lang}
-          onLang={go}
-          onStart={isDown ? () => void start() : undefined}
-          onStop={() => void report(speech.stop())}
-          problem={problem}
-          settings={
-            <PlaybackSettings
-              config={draft}
-              isWaveOn={wave.isOn}
-              onEdit={edit}
-              onWave={wave.setIsOn}
-              saved={settings.saved ?? draft}
-            />
-          }
-        />
-        <main className='pt-4 pb-5'>
-          <ChainBoard
-            chain={draft.chain}
-            onChain={(chain) => edit((config) => ({ ...config, chain }))}>
-            {voices.data ? (
-              <ErrorBoundary
-                FallbackComponent={SectionFallback}
-                resetKeys={[lang]}>
-                <Chain
-                  config={draft}
-                  engines={voices.data}
-                  isDown={isDown}
-                  lang={lang}
-                  onChain={(chain) =>
-                    edit((config) => ({
-                      ...config,
-                      chain: { ...config.chain, [lang]: chain },
-                    }))
-                  }
-                  onFavourite={(engine, voice, isFavourite) =>
-                    void setFavourite(engine, voice, isFavourite)
-                  }
-                  onKey={setKey}
-                  onPause={() => void report(speech.pause())}
-                  onPreview={(engine) => void preview(engine)}
-                  onSample={(sample) =>
-                    setSamples({ ...samples, [lang]: sample })
-                  }
-                  onSettings={setEngine}
-                  onStop={() => void report(speech.stop())}
-                  onVoice={(engine, voice) => setVoice(engine, voice)}
-                  playing={
-                    playing?.lang === lang
-                      ? {
-                          engine: playing.engine,
-                          heard: statusData.heard,
-                          isPaused: statusData.paused === true,
-                        }
-                      : undefined
-                  }
-                  sample={samples[lang]}
-                  sampleDefault={SAMPLES[lang]}
-                  saved={settings.saved ?? draft}
-                  status={statusData}
-                  title={title}
-                />
-              </ErrorBoundary>
-            ) : (
-              <p className='text-muted-foreground'>
-                {voices.error ? voices.error.message : 'reading the engines…'}
-              </p>
-            )}
-          </ChainBoard>
-        </main>
-        <SaveBar
-          count={settings.count}
-          onReset={() => void reset()}
-          onSave={() => void save()}
-          out={Object.values(outs)[0]}
-          refusal={refusal}
-        />
-        {/* a toast rises clear of the pinned save bar */}
-        <Toaster
-          mobileOffset={{ bottom: 88 }}
-          offset={{ bottom: 88 }}
-          position='bottom-center'
-        />
-      </div>
+      <WaveformContext value={draft.waveform ?? WAVEFORM_DEFAULT}>
+        <div className={columnClass}>
+          <Header
+            edited={langsOf(settings.changes)}
+            lang={lang}
+            onLang={go}
+            onStart={isDown ? () => void start() : undefined}
+            onStop={() => void report(speech.stop())}
+            problem={problem}
+            settings={
+              <PlaybackSettings
+                config={draft}
+                isWaveOn={wave.isOn}
+                onEdit={edit}
+                onRestart={() => void report(api.restart())}
+                onWave={wave.setIsOn}
+                saved={settings.saved ?? draft}
+              />
+            }
+          />
+          <main className='pt-4 pb-5'>
+            <ChainBoard
+              chain={draft.chain}
+              onChain={(chain) => edit((config) => ({ ...config, chain }))}>
+              {voices.data ? (
+                <ErrorBoundary
+                  FallbackComponent={SectionFallback}
+                  resetKeys={[lang]}>
+                  <Chain
+                    config={draft}
+                    engines={voices.data}
+                    isDown={isDown}
+                    lang={lang}
+                    onChain={(chain) =>
+                      edit((config) => ({
+                        ...config,
+                        chain: { ...config.chain, [lang]: chain },
+                      }))
+                    }
+                    onFavourite={(engine, voice, isFavourite) =>
+                      void setFavourite(engine, voice, isFavourite)
+                    }
+                    onKey={setKey}
+                    onPause={() => void report(speech.pause())}
+                    onPreview={(engine) => void preview(engine)}
+                    onSample={(sample) =>
+                      setSamples({ ...samples, [lang]: sample })
+                    }
+                    onSettings={setEngine}
+                    onStop={() => void report(speech.stop())}
+                    onVoice={(engine, voice) => setVoice(engine, voice)}
+                    playing={
+                      playing?.lang === lang
+                        ? {
+                            engine: playing.engine,
+                            heard: statusData.heard,
+                            isPaused: statusData.paused === true,
+                          }
+                        : undefined
+                    }
+                    sample={samples[lang]}
+                    sampleDefault={SAMPLES[lang]}
+                    saved={settings.saved ?? draft}
+                    status={statusData}
+                    title={title}
+                  />
+                </ErrorBoundary>
+              ) : (
+                <p className='text-muted-foreground'>
+                  {voices.error ? voices.error.message : 'reading the engines…'}
+                </p>
+              )}
+            </ChainBoard>
+          </main>
+          <SaveBar
+            count={settings.count}
+            onReset={() => void reset()}
+            onSave={() => void save()}
+            out={Object.values(outs)[0]}
+            refusal={refusal}
+          />
+          {/* a toast rises clear of the pinned save bar */}
+          <Toaster
+            mobileOffset={{ bottom: 88 }}
+            offset={{ bottom: 88 }}
+            position='bottom-center'
+          />
+        </div>
+      </WaveformContext>
     </RangeReport>
   );
 };

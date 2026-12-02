@@ -12,6 +12,11 @@ enum SchemaTest {
         var rows: [(name: String, got: String, want: String)] = [
             ("the settings' names", top.keys.sorted().joined(separator: " "), Config.CodingKeys.allCases.map(\.rawValue).sorted().joined(separator: " ")),
             ("an engine's names", engine.keys.sorted().joined(separator: " "), EngineConfig.CodingKeys.allCases.map(\.rawValue).sorted().joined(separator: " ")),
+            ("the waveforms", ((top["waveform"]?["enum"] as? [String]) ?? []).sorted().joined(separator: " "), Waveform.allCases.map(\.rawValue).sorted().joined(separator: " ")),
+            ("no waveform named", waveform(nil), top["waveform"]?["default"] as? String ?? "-"),
+            ("a waveform named", waveform("dots"), "dots"),
+            ("a waveform this build does not draw", waveform("sparkles"), top["waveform"]?["default"] as? String ?? "-"),
+            ("a setting it does not know is ignored", answer(#"{"chain":{},"firstAudioMs":900,"engines":{},"pillColour":"red"}"#), "ok"),
             ("the languages", names(top["chain"]), Lang.allCases.map(\.rawValue).sorted().joined(separator: " ")),
             ("a voice's languages", names(engine["voice"]), "* " + names(top["chain"])),
             ("the cleaner's names", (top["cleaner"]?["properties"] as? [String: Any] ?? [:]).keys.sorted().joined(separator: " "), Cleaner.CodingKeys.allCases.map(\.rawValue).sorted().joined(separator: " ")),
@@ -53,6 +58,11 @@ enum SchemaTest {
     }
 
     private static func answer(_ json: String) -> String { value("chain", json) }
+
+    private static func waveform(_ name: String?) -> String {
+        let json = #"{"chain":{},"firstAudioMs":900,"engines":{}"# + (name.map { #","waveform":""# + $0 + "\"" } ?? "") + "}"
+        do { return try JSONDecoder().decode(Config.self, from: Data(json.utf8)).waveform.rawValue } catch { return configReason(error) }
+    }
 
     // the rules a settings file turns off, by name
     private static func cleaner(_ section: String?) -> String {

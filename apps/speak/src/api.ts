@@ -62,6 +62,8 @@ export const api = {
     } satisfies Heart),
   pause: () => call('POST', '/api/pause'),
   preview: (payload: Preview) => call<Started>('POST', '/api/preview', payload),
+  // the daemon restarts itself through launchd; a worktree's admin refuses
+  restart: () => call('POST', '/api/restart'),
   save: (patch: Patch, version: string) =>
     call<Saved>('PUT', '/api/config', { patch, version } satisfies Save),
   setKey: (engine: Engine, key: string) =>
@@ -126,7 +128,19 @@ export interface Config {
   meterGlideMs?: number;
   // the master volume, in percent
   volume?: number;
+  waveform?: Waveform;
 }
+
+// how every wave is drawn, in the settings' order; contract/config.schema.json holds the list
+export const WAVEFORMS = [
+  'bars',
+  'thin',
+  'wide',
+  'dots',
+  'curve',
+  'blocks',
+] as const;
+export type Waveform = (typeof WAVEFORMS)[number];
 
 // the settings file and the mark of its bytes; a save names the mark it edits
 export interface Settings {

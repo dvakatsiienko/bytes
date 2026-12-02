@@ -23,6 +23,8 @@ final class PanelModel: ObservableObject {
     var speedEngine: Engine?
     // the master volume, 0–100
     @Published var volume: Double = 100
+    // the settings' waveform, read at each read's show
+    @Published var waveform = Waveform.thin
     // where each control sits in the pill, by its name: the hint stands over it
     var frames: [String: ControlSpot] = [:] {
         didSet { if frames != oldValue { onSpots() } }
@@ -101,7 +103,7 @@ struct PanelView: View {
         let shape = RoundedRectangle(cornerRadius: hasLineRoom || model.openRow != nil ? 18 : Self.controlRow / 2, style: .continuous)
         VStack(spacing: 0) {
             HStack(spacing: 2) {
-                LevelMeter(meter: model.meter, isRunning: look.isMeterRunning, isPaused: model.state.playback.isPaused)
+                LevelMeter(meter: model.meter, isRunning: look.isMeterRunning, isPaused: model.state.playback.isPaused, style: model.waveform)
                     .frame(maxWidth: .infinity)
                 PillButton(model: model, id: "volume", symbol: "speaker.wave.2.fill", label: "volume \(PanelModel.shown(model.volume, .volume))", isOn: model.openRow == .volume) { model.toggle(.volume) }
                 PillButton(model: model, id: "speed", text: model.speedLabel, label: "speed \(model.speedLabel)", isOn: model.openRow == .speed) { model.toggle(.speed) }
@@ -229,19 +231,29 @@ struct LevelMeter: View {
     let isRunning: Bool
     // paused, the wave keeps its last shape in grey
     let isPaused: Bool
+    var style = Waveform.thin
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !isRunning)) { context in
             Canvas { canvas, size in
-                // hairlines fill the slot between ✕ and the volume (dima, 30 Nov: «a wider waveform», then «thinner bars»)
-                let levels = WaveBars.levels(meter.frame(at: context.date))
-                let width = CGFloat(WaveBars.width), gap = CGFloat(WaveBars.gap(in: size.width))
-                var x = gap / 2
-                for level in levels {
-                    let height = max(2, CGFloat(level) * size.height)
-                    let bar = CGRect(x: x, y: (size.height - height) / 2, width: width, height: height)
-                    canvas.fill(Path(bar), with: .color(level <= 0.04 ? Color.white.opacity(0.22) : isPaused ? Color.white.opacity(0.45) : Self.accent))
-                    x += width + gap
+                // the picked style fills the slot between ✕ and the volume (dima, 30 Nov: «a wider waveform»)
+                let marks = WaveBars.marks(style, meter.frame(at: context.date), width: size.width, height: size.height)
+                for mark in marks {
+                    let colour = mark.level <= 0.04 ? Color.white.opacity(0.22) : isPaused ? Color.white.opacity(0.45) : Self.accent
+                    switch mark.shape {
+                    case .rect(let x, let y, let width, let height):
+                        canvas.fill(Path(CGRect(x: x, y: y, width: width, height: height)), with: .color(colour))
+                    case .dot(let x, let y, let radius):
+                        canvas.fill(Path(ellipseIn: CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2)), with: .color(colour))
+                    case .line(let ys):
+                        var path = Path()
+                        let step = size.width / Double(max(1, ys.count - 1))
+                        for (index, y) in ys.enumerated() {
+                            let point = CGPoint(x: Double(index) * step, y: y)
+                            index == 0 ? path.move(to: point) : path.addLine(to: point)
+                        }
+                        canvas.stroke(path, with: .color(colour), lineWidth: 1.5)
+                    }
                 }
             }
         }
@@ -602,6 +614,7 @@ final class Panel: SpeechPill {
         model.speedEngine = settings().chain[.en]?.first
         if let lead = model.speedEngine { model.speed = settings()[lead].speed }
         model.volume = settings().volume
+        model.waveform = settings().waveform
         show()
     }
 

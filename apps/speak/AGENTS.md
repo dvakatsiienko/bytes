@@ -50,6 +50,7 @@ new mac copies there and the tests load: an edit of it changes nothing dima hear
 
 - **a dnd-kit reorder applies `move()` on every drag-over**, with the snapshot back on a cancel or an undone drop (`src/chain.ts`) — applying it only
   on drop fought dnd-kit's optimistic dom move, and the page and the ranks disagreed after a keyboard drag
+- **the kit's toggle sizes every svg inside it to 16 px unless the svg has a `size-` class**: a wave drawn in a toggle tile (the curve) takes `size-full`
 - **only a chain card registers with dnd-kit** — it stamps `role` and a tab stop on what it registers, which broke
   the list semantics on the cards outside the chain
 - **a worktree's server never saves the live settings**: it plays through the live daemon, and takes a save only when started with a fake daemon's socket, `bun run admin <socket>`

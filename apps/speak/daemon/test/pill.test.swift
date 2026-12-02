@@ -70,6 +70,13 @@ enum PillTest {
             ("each one point wide", "\(WaveBars.width)", "1.0"),
             ("their gap fills the slot", String(format: "%.2f", WaveBars.gap(in: 176.5)), "1.76"),
             ("the first and last hairline are the meter's edge bars", { let drawn = WaveBars.levels((0..<25).map { Float($0) }); return "\(drawn.first!) \(drawn.last!)" }(), "0.0 24.0"),
+            ("thin: 64 hairlines 1 pt wide", drawn(.thin), "64 rects 1.0 wide"),
+            ("bars: 25 bars 3 pt wide", drawn(.bars), "25 rects 3.0 wide"),
+            ("wide: 13 bars 6 pt wide", drawn(.wide), "13 rects 6.0 wide"),
+            ("blocks: 25 bars in fifths of the height", drawn(.blocks), "25 rects 4.0 wide, heights 12.0"),
+            ("dots: 25 columns of 2 pt dots", drawn(.dots), "75 dots"),
+            ("curve: one line through 64 points", drawn(.curve), "1 line of 64"),
+            ("every style fills the slot and no further", "\(Waveform.allCases.filter { !fits($0) }.map(\.rawValue))", "[]"),
             ("a hairline between two bars blends them", WaveBars.levels([0, 1]).dropFirst(32).first.map { "\($0)" } ?? "no hairline 32", String(Float(32) / 63)),
         ]) + check("the pill's place on a display 1000 high, its reading height 64", [
             ("a spot 10 above the bottom edge is lifted until the line fits", "\(pillTop(10, visibleHeight: 1000, readingHeight: 64))", "64.0"),
@@ -101,6 +108,35 @@ enum PillTest {
     private static let marked = Chunk(lang: .en, text: "🙂 hi there", words: [
         SpokenWord(said: 3..<5, source: 3..<5), SpokenWord(said: 6..<11, source: 6..<11),
     ])
+
+    // a style's marks over a half-loud meter in the pill's 176.5 × 20 slot, by kind and size
+    private static func drawn(_ style: Waveform) -> String {
+        let marks = WaveBars.marks(style, [Float](repeating: 0.5, count: 25), width: 176.5, height: 20)
+        var rects: [Double] = [], heights: Set<Double> = [], dots = 0, lines: [Int] = []
+        for mark in marks {
+            switch mark.shape {
+            case .rect(_, _, let width, let height): rects.append(width); heights.insert(height)
+            case .dot: dots += 1
+            case .line(let ys): lines.append(ys.count)
+            }
+        }
+        if let line = lines.first { return "\(lines.count) line of \(line)" }
+        if dots > 0 { return "\(dots) dots" }
+        let sizes = "\(rects.count) rects \(rects.first ?? 0) wide"
+        return style == .blocks ? sizes + ", heights " + heights.sorted().map { "\($0)" }.joined(separator: " ") : sizes
+    }
+
+    // every mark of a loud meter inside the slot
+    private static func fits(_ style: Waveform) -> Bool {
+        let (width, height) = (176.5, 20.0)
+        return WaveBars.marks(style, [Float](repeating: 1, count: 25), width: width, height: height).allSatisfy { mark in
+            switch mark.shape {
+            case .rect(let x, let y, let w, let h): x >= 0 && y >= 0 && x + w <= width + 0.001 && y + h <= height + 0.001
+            case .dot(let x, let y, let r): x - r >= 0 && y - r >= 0 && x + r <= width && y + r <= height
+            case .line(let ys): ys.allSatisfy { (0...height).contains($0) }
+            }
+        }
+    }
 
     private static func lit(at position: Double) -> String {
         var state = PillState()

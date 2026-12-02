@@ -167,8 +167,14 @@
   - when «set key» is pressed, a key pasted and «save key» pressed, then the field closes and the card reads live with no restart; the key is in no reply, no toast, no log and not in config.json
   - when cancel or esc is pressed, then nothing is sent and the field opens empty next time
   - decision: a worktree's admin never sends a key to the live daemon, as it never saves; a key for the same engine replaces the one there
-- 🧭 one waveform setting (bars by default; thin, wide, dots, curve, blocks) draws every card and the pill
+- 🧭 one waveform setting (thin by default; bars, wide, dots, curve, blocks) draws every card and the pill
   - makes: a `waveform` key in config.json
+  - given the settings popover, then six tiles each draw their style, the picked one ringed and ticked; opening it moves nothing on the page
+  - when a tile is pressed, then every card's wave redraws in that style at once, and save writes it; pressing the picked tile keeps it
+  - given a saved waveform, then the pill draws it from its next read
+  - given a file that names none, or a style this build does not draw, then thin is drawn and speak keeps reading
+  - decision: thin by default, the 64 hairlines the pill draws today (dima, 30 Nov 16:58: «thinner bars»), where the board drew bars
+- 🧭 «restart x-speak» in the settings popover restarts the daemon, as `POST /api/restart` does; a refusal says why in a toast
 
 ## stats — the quick view
 
