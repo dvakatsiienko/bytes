@@ -60,11 +60,7 @@ test('the Siri voice shows its heart greyed, not supported yet', async () => {
   await expect.element(heart).toBeVisible();
   await heart.hover();
   await expect
-    .element(
-      heart
-        .element()
-        .parentElement?.querySelector<HTMLElement>('[data-hint]') ?? null,
-    )
+    .element(document.querySelector<HTMLElement>('[data-hint][data-open]'))
     .toHaveTextContent('not supported yet');
   expect(
     screen

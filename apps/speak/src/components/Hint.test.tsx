@@ -19,7 +19,10 @@ test('every icon-only control names itself and shows one bubble on keyboard focu
   for (const control of controls) {
     control.focus();
     expect(control.getAttribute('aria-label'), control.outerHTML).toBeTruthy();
-    expect(bubbleOf(control), control.ariaLabel ?? '').toBe(BUBBLE);
+    // biome-ignore lint/performance/noAwaitInLoops: one control holds the focus at a time
+    await expect
+      .poll(() => `${control.ariaLabel}: ${openBubble()}`)
+      .toBe(`${control.ariaLabel}: ${BUBBLE}`);
     control.blur();
   }
 });
@@ -31,22 +34,21 @@ test('every icon-only control shows its bubble on hover', async () => {
   for (const control of iconControls()) {
     // biome-ignore lint/performance/noAwaitInLoops: one pointer rests on one control at a time
     await userEvent.hover(control);
-    expect(bubbleOf(control), control.ariaLabel ?? '').toBe(BUBBLE);
+    await expect
+      .poll(() => `${control.ariaLabel}: ${openBubble()}`)
+      .toBe(`${control.ariaLabel}: ${BUBBLE}`);
     await userEvent.unhover(control);
   }
 });
 
 /* Helpers */
-// shown, 24 px tall, 12 px at 500
-const BUBBLE = 'flex 24px 12px 500';
+// one bubble open, 24 px tall, 12 px at 500
+const BUBBLE = '1 open, 24px 12px 500';
 
-const bubbleOf = (control: HTMLElement) => {
-  const hint = control.parentElement?.querySelector<HTMLElement>(
-    ':scope > [data-hint]',
-  );
-  if (!hint) return 'no bubble';
-  const style = getComputedStyle(hint);
-  return `${style.display} ${style.height} ${style.fontSize} ${style.fontWeight}`;
+const openBubble = () => {
+  const open = document.querySelectorAll<HTMLElement>('[data-hint][data-open]');
+  const style = open[0] && getComputedStyle(open[0]);
+  return `${open.length} open, ${style?.height} ${style?.fontSize} ${style?.fontWeight}`;
 };
 
 const iconControls = () =>

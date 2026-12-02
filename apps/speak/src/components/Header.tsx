@@ -6,6 +6,8 @@ import {
 } from '@ui/kit/components/popover';
 import { ChevronDown, SlidersHorizontal, Square } from 'lucide-react';
 
+import { Hint } from '@/components/Hint.tsx';
+
 import { LANGS, type Lang } from '@/api.ts';
 import { pathOf } from '@/useLang.ts';
 
@@ -14,34 +16,30 @@ export const Header = (props: HeaderProps) => {
   const tabListJSX = LANGS.map(([lang, title]) => {
     const isOn = lang === props.lang;
     const isEdited = props.edited.includes(lang);
-    return (
-      <li className='group relative' key={lang}>
-        <a
-          aria-current={isOn ? 'page' : undefined}
-          aria-describedby={isEdited ? `edited-${lang}` : undefined}
-          className='flex h-8 items-center gap-2 rounded-full px-3.5 text-sm focus-visible:relative focus-visible:z-10 text-pill-muted no-underline hover:bg-pill-hover hover:text-pill-ink aria-[current=page]:bg-white/16 aria-[current=page]:font-semibold aria-[current=page]:text-pill-ink'
-          href={pathOf(lang)}
-          onClick={(event) => {
-            event.preventDefault();
-            props.onLang(lang);
-          }}>
-          {title}
-          {isEdited && (
+    const tabJSX = (
+      <a
+        aria-current={isOn ? 'page' : undefined}
+        className='flex h-8 items-center gap-2 rounded-full px-3.5 text-sm focus-visible:relative focus-visible:z-10 text-pill-muted no-underline hover:bg-pill-hover hover:text-pill-ink aria-[current=page]:bg-white/16 aria-[current=page]:font-semibold aria-[current=page]:text-pill-ink'
+        href={pathOf(lang)}
+        onClick={(event) => {
+          event.preventDefault();
+          props.onLang(lang);
+        }}>
+        {title}
+        {isEdited && (
+          <>
             <i
               aria-hidden='true'
               className='block size-1.5 rounded-full bg-pill-accent'
             />
-          )}
-        </a>
-        {isEdited && (
-          // the one dark bubble, on hover and on keyboard focus alike: a native title never shows on focus
-          <span
-            className='pointer-events-none absolute top-full left-1/2 z-40 mt-2 hidden h-6 -translate-x-1/2 items-center whitespace-nowrap rounded-md bg-pill px-2 text-xs font-medium text-pill-ink shadow-md group-hover:flex group-has-[:focus-visible]:flex'
-            id={`edited-${lang}`}
-            role='tooltip'>
-            unsaved edits
-          </span>
+            <span className='sr-only'>, unsaved edits</span>
+          </>
         )}
+      </a>
+    );
+    return (
+      <li key={lang}>
+        {isEdited ? <Hint text='unsaved edits'>{tabJSX}</Hint> : tabJSX}
       </li>
     );
   });
