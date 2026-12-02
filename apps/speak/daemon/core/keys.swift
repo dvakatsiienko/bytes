@@ -13,6 +13,8 @@ final class Keys {
     private var inKeychain: Set<Engine> = []
     private var loadedAt: Date?
     private var isLoading = false
+    // kept while a load reads the keychain: that read is older, so it never puts the replaced key back
+    private var keptDuringLoad: Set<Engine> = []
     private let names: [(Engine, String)]
 
     init(
@@ -33,12 +35,14 @@ final class Keys {
     func keep(_ key: String, for engine: Engine) {
         values[engine] = key
         inKeychain.insert(engine)
+        if isLoading { keptDuringLoad.insert(engine) }
     }
 
     // one op-run per daemon start (~0.8 s), never on the hot path; a key pasted later is picked up within a minute
     func load() async {
         guard run != nil || keychain != nil, !isLoading else { return }
         isLoading = true
+        keptDuringLoad = []
         defer {
             isLoading = false
             loadedAt = now()
@@ -46,7 +50,7 @@ final class Keys {
         let engines = names.map(\.0)
         // the keychain may wait on a lock, so never on main
         let own = await Task.detached { [keychain] in engines.map { keychain?($0) } }.value
-        for case (let engine, let value?) in zip(engines, own) {
+        for case (let engine, let value?) in zip(engines, own) where !keptDuringLoad.contains(engine) {
             values[engine] = value
             inKeychain.insert(engine)
         }

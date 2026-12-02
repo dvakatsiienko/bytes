@@ -96,6 +96,10 @@ final class ConfigStore {
         // a save never adds a name no engine answers to: a typo on the page is refused, a removed engine only loads past
         let was = String(decoding: old, as: UTF8.self)
         if let typo = config.skipped.first(where: { !was.contains("\"\($0)\"") }) { throw SaveError.refused(named(ConfigError.unknownName(typo).description)) }
+        // nor a waveform this build does not draw: only a load reads one as the default
+        if case .object(let changes) = patch, case .string(let style)? = changes["waveform"], Waveform(rawValue: style) == nil {
+            throw SaveError.refused(named("waveform \(style) is none of \(Waveform.allCases.map(\.rawValue).joined(separator: ", "))"))
+        }
         guard after != before else { return SavedSettings(config: before, version: mark(old), was: mark(old)) }
         // the rename is the write: until it, the file is the old one whole
         do { try data.write(to: file, options: .atomic) } catch { throw SaveError.notWritten(error.localizedDescription) }
