@@ -6,7 +6,8 @@ const NOW = new Date('2026-12-01T19:02:00');
 
 it.each([
   ['an hour bench, 38 min left', 'benched', 38 * 60_000, 'in 38 min', 0.37],
-  ['a minute bench, 30 s left', 'benched', 30_000, 'in 1 min', 0.5],
+  ['a bench, 61 s left', 'benched', 61_000, 'in 1 min', 0.983],
+  ['a bench, 59 s left', 'benched', 59_000, 'in 1 min', 0.984],
   ['no quota, 13 days left', 'no quota', 13 * 86_400_000, 'in 13 days', 0.57],
   ['no quota, 10 h left', 'no quota', 10 * 3_600_000, 'in 10 h', 0.986],
   ['no quota, 25 h left', 'no quota', 25 * 3_600_000, 'in 1 day', 0.965],

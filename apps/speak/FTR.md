@@ -34,7 +34,7 @@
 - ✅ a resting engine is one quiet line
   - given an engine in the chain that is benched or out of quota
   - then its card is one line: its badge, what is left, a meter running to «back <when>» and «in <how long>», and ▶ locked; no red or amber on it, and its mark sits on a grey tile
-  - and the meter measures the whole wait: out of quota, the month to the refill; benched, the hour or the minute the daemon set
+  - and the meter measures the whole wait: out of quota, the month to the refill; benched, the daemon's hour, so it only ever fills
   - when the user presses «controls», then its voice, speed and gain open under the line
 - ⬜ the cards, their labels, their languages and their voices are the daemon's catalogue
   - given an engine the daemon's catalogue names and the page has no mark for, then its card carries a plain sound wave on the ink hue
