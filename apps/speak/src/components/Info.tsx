@@ -1,4 +1,4 @@
-// a small «i», or a setting's dotted word: its line shows on hover and on keyboard focus, and Esc hides it. `below` opens it under the «i»,
+// a small «i», or a setting's dotted word: its line shows on hover and on keyboard focus (never on a focus a mouse click moved, as a popover's open does), and Esc hides it. `below` opens it under the «i»,
 // for a row near the top of the page where the sticky header would cover it
 export const Info = (props: InfoProps) => {
   return (
@@ -17,7 +17,7 @@ export const Info = (props: InfoProps) => {
         {props.label ?? 'ⓘ'}
       </button>
       <span
-        className={`absolute left-0 z-40 hidden w-64 whitespace-normal rounded-md border border-border bg-card p-2 text-sm text-foreground shadow-md group-focus-within:block group-hover:block ${props.below ? 'top-full mt-1' : 'bottom-full mb-1'}`}
+        className={`absolute left-0 z-40 hidden w-64 whitespace-normal rounded-md border border-border bg-card p-2 text-sm text-foreground shadow-md group-hover:block group-has-[:focus-visible]:block ${props.below ? 'top-full mt-1' : 'bottom-full mb-1'}`}
         role='tooltip'>
         {props.text}
       </span>

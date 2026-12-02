@@ -69,13 +69,24 @@ const answerOf = (fixture: Fixture) => {
   let version = 1;
   let read = 0;
   let playing: number | undefined;
+  let playingSince = 0;
+  // the engines a key was set for: live from the next status, as the daemon's are; the key itself is never kept
+  const keyed = new Set<string>();
   return (request: Request): object => {
     switch (request.op) {
       case 'status':
         return {
           ...base.status,
-          engines: { ...base.status.engines, ...fixture.health },
-          ...(playing === undefined ? {} : { read: playing, speaking: true }),
+          engines: {
+            ...base.status.engines,
+            ...fixture.health,
+            ...Object.fromEntries(
+              [...keyed].map((id) => [id, { state: 'live' }]),
+            ),
+          },
+          ...(playing === undefined
+            ? {}
+            : { heard: heardOf(playingSince), read: playing, speaking: true }),
         };
       case 'voices':
         return base.voices;
@@ -131,10 +142,22 @@ const answerOf = (fixture: Fixture) => {
           was: `${version - 1}`,
         };
       }
+      case 'set-key':
+        if (
+          !(
+            request.engine &&
+            typeof request.key === 'string' &&
+            request.key.trim()
+          )
+        )
+          return { error: 'set-key needs engine and key' };
+        keyed.add(request.engine);
+        return { ok: true };
       // the read a preview began, which `status` would name while it plays
       case 'preview':
         read += 1;
         playing = read;
+        playingSince = Date.now();
         return { ok: true, read };
       case 'stop':
         playing = undefined;
@@ -146,6 +169,10 @@ const answerOf = (fixture: Fixture) => {
 };
 
 /* Helpers */
+// a preview's sound runs 8 s, then holds at its end until stop
+const heardOf = (since: number) =>
+  Math.min(1, Math.round((Date.now() - since) / 80) / 100);
+
 const MAIN_CHAIN = ['elevenlabs', 'kokoro', 'fish', 'system'];
 
 function inMinutes(minutes: number) {
@@ -182,6 +209,7 @@ interface EngineFavourites {
 }
 export interface Request {
   engine?: string;
+  key?: string;
   on?: boolean;
   op: string;
   patch?: object;

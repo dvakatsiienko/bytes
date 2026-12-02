@@ -153,9 +153,9 @@ fixture «all live», source `admin-sample-edited.dc.html`
 ### T1 merge · admin · the speechify card, its voice list open
 
 fixture «the speechify card», source `admin-speechify.dc.html`
-1. speechify is a card like the others, its real mark (from `src/marks/`), fact line «500k characters a month», voices harper, geffen, kristy
+1. speechify is a card like the others, its real mark (from `src/marks/`), fact line «500k characters a month», its voices the ones the daemon's `voices` lists (the fake's copy: harper, beatrice, imogen, geffen, carly)
 2. the voice list floats over the card unclipped (its box extends past the card's), dark, «only ♥ favourites» at its head
-3. favourites on top, a heart per voice, the picked voice ticked; «Spoken Content voice (Siri)» takes a heart
+3. favourites on top, a heart per voice, the picked voice ticked; «Spoken Content voice (Siri)»'s heart is greyed, its hint «not supported yet» (dima, 2 Dec)
 4. the big card's voice box opens the same list
 5. kept: Enter on a row picks it and focus returns to the button; Esc closes with focus back on the button; save adds the favourite to the config
 

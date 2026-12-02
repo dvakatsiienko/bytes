@@ -89,13 +89,32 @@ func speechLevel(at t: Double) -> Double {
     return min(0.95, 0.25 + 0.45 * syllable + 0.15 * texture)
 }
 
-// the wave as drawn: 64 hairlines 1 pt wide with square ends, the meter's 25 bars blended between them, so the motion
-// stays the meter's (dima, 30 Nov 16:58: «thinner bars», his pick of the ruler-like comb)
+// how every wave is drawn, the pill's and the page's previews alike; thin is the 64 hairlines of FRM-290:W15
+// (dima, 30 Nov 16:58: «thinner bars», his pick of the ruler-like comb)
+enum Waveform: String, CaseIterable {
+    case bars, thin, wide, dots, curve, blocks
+}
+
+// one mark of a drawn wave, in points inside its slot, with the level it shows: a level at rest draws dim
+struct WaveMark: Equatable {
+    enum Shape: Equatable {
+        case rect(x: Double, y: Double, width: Double, height: Double)
+        case dot(x: Double, y: Double, radius: Double)
+        // one line through every point
+        case line([Double])
+    }
+
+    let shape: Shape
+    let level: Float
+}
+
+// the meter's 25 bars as each style draws them: a pure function the pill's canvas paints as it comes
 enum WaveBars {
     static let count = 64
     static let width = 1.0
 
-    static func levels(_ bars: [Float]) -> [Float] {
+    // `bars` blended to `count` evenly spread levels, the first and last the meter's edge bars
+    static func levels(_ bars: [Float], count: Int = count) -> [Float] {
         guard bars.count > 1 else { return [Float](repeating: bars.first ?? 0, count: count) }
         return (0..<count).map { index in
             let at = Double(index) / Double(count - 1) * Double(bars.count - 1)
@@ -106,4 +125,38 @@ enum WaveBars {
 
     // the space between two hairlines when they fill a slot `slot` points wide, bar and gap alike
     static func gap(in slot: Double) -> Double { slot / Double(count) - width }
+
+    static func marks(_ style: Waveform, _ bars: [Float], width slot: Double, height: Double) -> [WaveMark] {
+        switch style {
+        case .thin: return columns(levels(bars), barWidth: width, slot: slot, height: height)
+        case .bars: return columns(levels(bars, count: 25), barWidth: 3, slot: slot, height: height)
+        case .wide: return columns(levels(bars, count: 13), barWidth: 6, slot: slot, height: height)
+        case .blocks:
+            // heights in fifths of the slot, one fifth the least: a level reads as a stack of blocks
+            let step = height / 5
+            return columns(levels(bars, count: 25), barWidth: 4, slot: slot, height: height) { max(step, ($0 / step).rounded(.up) * step) }
+        case .dots:
+            // a column of 2 pt dots 4 pt apart, out from the centre as far as the level reaches
+            let drawn = levels(bars, count: 25), pitch = slot / Double(drawn.count)
+            return drawn.enumerated().flatMap { index, level in
+                let x = pitch * (Double(index) + 0.5), reach = Int(Double(level) * height / 2 / 4)
+                return (-reach...reach).map { WaveMark(shape: .dot(x: x, y: height / 2 + Double($0) * 4, radius: 1), level: level) }
+            }
+        case .curve:
+            // a line swinging above and below the centre, as far as the level at each point
+            let drawn = levels(bars)
+            let ys = drawn.enumerated().map { index, level in height / 2 - Double(level) * height / 2 * sin(Double(index) * .pi / 4) }
+            return [WaveMark(shape: .line(ys), level: drawn.max() ?? 0)]
+        }
+    }
+
+    // bars spread across the slot, each centred on its height
+    private static func columns(_ drawn: [Float], barWidth: Double, slot: Double, height: Double, shaped: (Double) -> Double = { $0 }) -> [WaveMark] {
+        let gap = slot / Double(drawn.count) - barWidth
+        return drawn.enumerated().map { index, level in
+            let tall = min(height, shaped(max(2, Double(level) * height)))
+            let x = gap / 2 + Double(index) * (barWidth + gap)
+            return WaveMark(shape: .rect(x: x, y: (height - tall) / 2, width: barWidth, height: tall), level: level)
+        }
+    }
 }

@@ -14,21 +14,23 @@ test('a tab with unsaved edits says so when the keyboard lands on it', async () 
       settings={null}
     />,
   );
-  const hint = screen.getByRole('tooltip', { includeHidden: true });
-  await expect.element(hint).not.toBeVisible();
+  const openHint = () =>
+    document.querySelector<HTMLElement>('[data-hint][data-open]');
+  expect(openHint()).toBeNull();
 
-  const tab = screen.getByRole('link', { name: 'українська' });
+  const tab = screen.getByRole('link', { name: UK_TAB });
   // home, english, then українська
   await userEvent.tab();
   await userEvent.tab();
   await userEvent.tab();
   expect(document.activeElement).toBe(tab.element());
 
-  await expect.element(hint).toBeVisible();
-  await expect.element(hint).toHaveTextContent('unsaved edits');
-  await expect.element(tab).toHaveAccessibleDescription('unsaved edits');
-  expect(hint.element().getBoundingClientRect().height).toBe(24);
+  await expect.poll(() => openHint()?.textContent).toBe('unsaved edits');
+  expect(openHint()?.getBoundingClientRect().height).toBe(24);
 });
 
 /* Helpers */
+// its name carries the unsaved state, spoken
+const UK_TAB = /^українська\s*,\s*unsaved edits$/u;
+
 const noop = () => undefined;

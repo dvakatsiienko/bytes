@@ -6,6 +6,8 @@ import {
 } from '@ui/kit/components/popover';
 import { ChevronDown, SlidersHorizontal, Square } from 'lucide-react';
 
+import { Hint } from '@/components/Hint.tsx';
+
 import { LANGS, type Lang } from '@/api.ts';
 import { pathOf } from '@/useLang.ts';
 
@@ -14,40 +16,36 @@ export const Header = (props: HeaderProps) => {
   const tabListJSX = LANGS.map(([lang, title]) => {
     const isOn = lang === props.lang;
     const isEdited = props.edited.includes(lang);
-    return (
-      <li className='group relative' key={lang}>
-        <a
-          aria-current={isOn ? 'page' : undefined}
-          aria-describedby={isEdited ? `edited-${lang}` : undefined}
-          className='flex h-8 items-center gap-2 rounded-full px-3.5 text-sm text-pill-muted no-underline hover:bg-pill-hover hover:text-pill-ink aria-[current=page]:bg-white/16 aria-[current=page]:font-semibold aria-[current=page]:text-pill-ink'
-          href={pathOf(lang)}
-          onClick={(event) => {
-            event.preventDefault();
-            props.onLang(lang);
-          }}>
-          {title}
-          {isEdited && (
+    const tabJSX = (
+      <a
+        aria-current={isOn ? 'page' : undefined}
+        className='flex h-8 items-center gap-2 rounded-full px-3.5 text-sm focus-visible:relative focus-visible:z-10 text-pill-muted no-underline hover:bg-pill-hover hover:text-pill-ink aria-[current=page]:bg-white/16 aria-[current=page]:font-semibold aria-[current=page]:text-pill-ink'
+        href={pathOf(lang)}
+        onClick={(event) => {
+          event.preventDefault();
+          props.onLang(lang);
+        }}>
+        {title}
+        {isEdited && (
+          <>
             <i
               aria-hidden='true'
               className='block size-1.5 rounded-full bg-pill-accent'
             />
-          )}
-        </a>
-        {isEdited && (
-          // the one dark bubble, on hover and on keyboard focus alike: a native title never shows on focus
-          <span
-            className='pointer-events-none absolute top-full left-1/2 z-40 mt-2 hidden h-6 -translate-x-1/2 items-center whitespace-nowrap rounded-md bg-pill px-2 text-xs font-medium text-pill-ink shadow-md group-hover:flex group-has-[:focus-visible]:flex'
-            id={`edited-${lang}`}
-            role='tooltip'>
-            unsaved edits
-          </span>
+            <span className='sr-only'>, unsaved edits</span>
+          </>
         )}
+      </a>
+    );
+    return (
+      <li key={lang}>
+        {isEdited ? <Hint text='unsaved edits'>{tabJSX}</Hint> : tabJSX}
       </li>
     );
   });
 
   return (
-    <header className='sticky top-3 z-30 flex min-h-[46px] flex-wrap items-center gap-2 rounded-[23px] border border-pill-line bg-pill/95 pr-1.5 pl-2.5 text-sm text-pill-ink max-[599px]:py-1.5'>
+    <header className='sticky top-3 z-30 flex min-h-[46px] flex-wrap items-center gap-2 rounded-[23px] border border-pill-line bg-pill pr-1.5 pl-2.5 text-sm text-pill-ink max-[599px]:py-1.5'>
       <h1 className='m-0 text-lg'>
         <a
           className='flex items-center gap-2 rounded-full py-1 pr-2.5 pl-1.5 font-bold text-pill-ink no-underline hover:bg-pill-hover'
@@ -88,8 +86,10 @@ export const Header = (props: HeaderProps) => {
         <PopoverContent
           align='end'
           aria-label='settings'
-          className='dark float w-auto gap-0 rounded-[16px] border border-pill-line bg-pill p-3 text-pill-ink'
-          sideOffset={8}>
+          className={`dark float w-auto gap-0 overflow-visible rounded-[16px] rounded-t-none border border-t-0 border-pill-line bg-pill p-3 text-pill-ink ring-0 ${inwardCornersClass}`}
+          // the trigger sits 8 px above the header's outer edge; 6 lays the popover over the header's 1 px bottom border, so
+          // the two read as one shape with no line between
+          sideOffset={6}>
           {props.settings}
         </PopoverContent>
       </Popover>
@@ -133,6 +133,10 @@ const MeterMark = () => {
 /* Styles */
 const capClass =
   'flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/22 px-3 text-sm text-pill-ink hover:bg-pill-hover data-popup-open:bg-white/16';
+
+// the popover hangs off the header's lower edge: two 16 px corners curve inward where they meet
+const inwardCornersClass =
+  'before:pointer-events-none before:absolute before:top-0 before:-left-4 before:size-4 before:bg-[radial-gradient(circle_at_0_100%,transparent_16px,var(--color-pill)_16.5px)] after:pointer-events-none after:absolute after:top-0 after:-right-4 after:size-4 after:bg-[radial-gradient(circle_at_100%_100%,transparent_16px,var(--color-pill)_16.5px)]';
 
 export const pillButtonClass =
   'h-8 rounded-full border border-pill-line px-3.5 text-sm text-pill-ink hover:bg-pill-hover disabled:opacity-50';

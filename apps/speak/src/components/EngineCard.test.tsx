@@ -58,7 +58,10 @@ test('the Siri voice shows its heart greyed, not supported yet', async () => {
     name: 'favourite Spoken Content voice (Siri): not supported yet',
   });
   await expect.element(heart).toBeVisible();
-  await expect.element(heart).toHaveAttribute('title', 'not supported yet');
+  await heart.hover();
+  await expect
+    .element(document.querySelector<HTMLElement>('[data-hint][data-open]'))
+    .toHaveTextContent('not supported yet');
   expect(
     screen
       .getByRole('button', { name: 'favourite Spoken Content voice (Siri)' })
@@ -79,6 +82,87 @@ test('a setting moved back to its default, never saved, is no edit', async () =>
   expect(onSettings).toHaveBeenLastCalledWith({ gain: undefined });
 });
 
+test("a card with no key asks for it in the wave's place and keeps its height", async () => {
+  const screen = await render(
+    <Card look='light' status={{ state: 'no key' }} />,
+  );
+  const card = screen.container.querySelector('[data-engine]') as HTMLElement;
+  const closed = card.getBoundingClientRect().height;
+  await expect
+    .element(
+      screen.getByRole('button', {
+        name: 'preview speechify: no api key: nothing to preview',
+      }),
+    )
+    .toHaveAttribute('aria-disabled', 'true');
+
+  await userEvent.click(screen.getByRole('button', { name: 'set key' }));
+  const field = screen.getByLabelText('speechify api key').element();
+
+  expect(field).toHaveAttribute('type', 'password');
+  expect(document.activeElement).toBe(field);
+  expect(card.getBoundingClientRect().height).toBe(closed);
+});
+
+test('a key typed and saved is sent once, then the field closes empty', async () => {
+  const onKey = vi.fn(async () => undefined);
+  const screen = await render(
+    <Card look='light' onKey={onKey} status={{ state: 'no key' }} />,
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'set key' }));
+  await userEvent.keyboard('sk-123{Enter}');
+
+  expect(onKey).toHaveBeenCalledExactlyOnceWith('sk-123');
+  await expect
+    .element(screen.getByRole('button', { name: 'set key' }))
+    .toBeVisible();
+  await userEvent.click(screen.getByRole('button', { name: 'set key' }));
+  await expect
+    .element(screen.getByLabelText('speechify api key'))
+    .toHaveValue('');
+});
+
+test('a key the daemon refuses keeps the field open', async () => {
+  const screen = await render(
+    <Card
+      look='light'
+      onKey={async () => 'the keychain did not take the key'}
+      status={{ state: 'no key' }}
+    />,
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'set key' }));
+  await userEvent.keyboard('sk-123{Enter}');
+
+  await expect
+    .element(screen.getByLabelText('speechify api key'))
+    .toBeVisible();
+});
+
+test.each([
+  [
+    'cancel',
+    () =>
+      userEvent.click(
+        document.querySelector('form button[type=button]') as HTMLElement,
+      ),
+  ],
+  ['escape', () => userEvent.keyboard('{Escape}')],
+])('%s sends no key and empties the field', async (_, leave) => {
+  const onKey = vi.fn(async () => undefined);
+  const screen = await render(
+    <Card look='light' onKey={onKey} status={{ state: 'no key' }} />,
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'set key' }));
+  await userEvent.keyboard('sk-123');
+  await leave();
+
+  expect(onKey).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole('button', { name: 'set key' }));
+  await expect
+    .element(screen.getByLabelText('speechify api key'))
+    .toHaveValue('');
+});
+
 /* Helpers */
 const noop = () => undefined;
 
@@ -92,6 +176,7 @@ const Card = (props: Partial<ComponentProps<typeof EngineCard>>) => {
         lang='en'
         look='lead'
         onFavourite={noop}
+        onKey={async () => undefined}
         onLeave={noop}
         onMove={noop}
         onPause={noop}

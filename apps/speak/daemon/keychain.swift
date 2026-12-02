@@ -6,14 +6,36 @@ import Security
 func withNoKeychainWindows() { SecKeychainSetUserInteractionAllowed(false) }
 
 @Sendable
-func keychainKey(_ engine: Engine) -> String? {
-    let query: [CFString: Any] = [
+func keychainKey(_ engine: Engine) -> String? { keychainKey(engine, in: nil) }
+
+func keychainKey(_ engine: Engine, in keychain: SecKeychain?) -> String? {
+    var query: [CFString: Any] = [
         kSecClass: kSecClassGenericPassword, kSecAttrService: "x-speak", kSecAttrAccount: engine.rawValue,
         kSecMatchLimit: kSecMatchLimitOne, kSecReturnData: true, kSecUseAuthenticationUI: kSecUseAuthenticationUIFail,
     ]
+    if let keychain { query[kSecMatchSearchList] = [keychain] }
     var found: CFTypeRef?
     let status = SecItemCopyMatching(query as CFDictionary, &found)
     if status != errSecSuccess, status != errSecItemNotFound { log("keychain: \(engine.rawValue) not read — \(status)") }
     let key = (found as? Data).map { String(decoding: $0, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines) }
     return key.flatMap { $0.isEmpty ? nil : $0 }
+}
+
+// adds an engine's key, or replaces the one there; why not, in words that never hold the key. the daemon that adds the
+// item is its owner and reads it with no window; a test hands in a keychain of its own
+func keychainSetKey(_ engine: Engine, _ key: String, in keychain: SecKeychain? = nil) -> String? {
+    var item: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: "x-speak", kSecAttrAccount: engine.rawValue]
+    if let keychain { item[kSecMatchSearchList] = [keychain] }
+    let value = [kSecValueData: Data(key.utf8)] as CFDictionary
+    var status = SecItemUpdate(item as CFDictionary, value)
+    if status == errSecItemNotFound {
+        item[kSecMatchSearchList] = nil
+        if let keychain { item[kSecUseKeychain] = keychain }
+        item[kSecValueData] = Data(key.utf8)
+        status = SecItemAdd(item as CFDictionary, nil)
+    }
+    guard status != errSecSuccess else { return nil }
+    let reason = SecCopyErrorMessageString(status, nil).map { $0 as String } ?? "error \(status)"
+    log("keychain: \(engine.rawValue) not written — \(status)")
+    return "the keychain did not take the key — \(reason)"
 }

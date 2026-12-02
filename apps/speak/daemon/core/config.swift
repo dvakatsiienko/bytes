@@ -13,6 +13,8 @@ struct Config: Decodable {
     let meterFlowMs: Double
     // the master volume, in percent, on top of each engine's gain
     let volume: Double
+    // how every wave is drawn, the pill's and the page's
+    let waveform: Waveform
     let cleaner: Cleaner
     let engines: [Engine: EngineConfig]
     // providers the file names that this build has no engine for: skipped, so a removed one costs nothing else
@@ -41,6 +43,8 @@ struct Config: Decodable {
         meterGlideMs = try container.decodeIfPresent(Double.self, forKey: .meterGlideMs) ?? 30
         meterFlowMs = try container.decodeIfPresent(Double.self, forKey: .meterFlowMs) ?? 40
         volume = try container.decodeIfPresent(Double.self, forKey: .volume) ?? 100
+        // a style this build does not draw is the default's, never a failed load: speak keeps reading
+        waveform = try container.decodeIfPresent(String.self, forKey: .waveform).flatMap(Waveform.init) ?? .thin
         cleaner = try container.decodeIfPresent(Cleaner.self, forKey: .cleaner) ?? Cleaner()
         try inRange("firstAudioMs", Double(firstAudioMs), 100...3000)
         try inRange("meterGlideMs", meterGlideMs, 0...200)
@@ -58,6 +62,7 @@ struct Config: Decodable {
         meterGlideMs = 30
         meterFlowMs = 40
         volume = 100
+        waveform = .thin
         cleaner = Cleaner()
         self.engines = engines
     }
@@ -79,7 +84,7 @@ struct Config: Decodable {
         engines: [.kokoro: EngineConfig(gain: 1.9)],
     )
 
-    enum CodingKeys: String, CodingKey, CaseIterable { case chain, firstAudioMs, meterGlideMs, meterFlowMs, volume, cleaner, engines }
+    enum CodingKeys: String, CodingKey, CaseIterable { case chain, firstAudioMs, meterGlideMs, meterFlowMs, volume, waveform, cleaner, engines }
 }
 
 // the bounds and defaults here are contract/config.schema.json's; its test drives each one through this decoder

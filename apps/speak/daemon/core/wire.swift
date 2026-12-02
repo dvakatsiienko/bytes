@@ -8,6 +8,7 @@ enum Op: String, Decodable, CaseIterable {
     case panelHide = "panel-hide"
     // a test hook: holds main for `seconds`, so the socket's answer under a blocked main can be measured
     case blockMain = "block-main"
+    case setKey = "set-key"
 }
 
 // an op with what it takes
@@ -20,6 +21,8 @@ enum Request: Equatable {
     case preview(text: String, engine: Engine, settings: EngineConfig?)
     case wave(isOn: Bool, glide: Double?, flow: Double?)
     case blockMain(seconds: Double)
+    // a cloud engine's key, into the keychain; it never travels back out
+    case setKey(engine: Engine, key: String)
 
     var op: Op {
         switch self {
@@ -38,12 +41,13 @@ enum Request: Equatable {
         case .preview: .preview
         case .wave: .wave
         case .blockMain: .blockMain
+        case .setKey: .setKey
         }
     }
 }
 
 extension Request: Decodable {
-    enum Field: String, CodingKey, CaseIterable { case op, patch, version, engine, voice, on, text, settings, glide, flow, seconds }
+    enum Field: String, CodingKey, CaseIterable { case op, patch, version, engine, voice, on, text, settings, glide, flow, seconds, key }
 
     init(from decoder: Decoder) throws {
         let fields = try decoder.container(keyedBy: Field.self)
@@ -71,6 +75,11 @@ extension Request: Decodable {
             self = .preview(text: text, engine: engine, settings: try field(.settings))
         case .wave: self = .wave(isOn: try field(.on) ?? false, glide: try field(.glide), flow: try field(.flow))
         case .blockMain: self = .blockMain(seconds: try field(.seconds) ?? 5)
+        case .setKey:
+            let name: String? = try field(.engine)
+            // the reason names the fields alone: a key never lands in a refusal or a log
+            guard let engine = name.flatMap(Engine.init), let key: String = try field(.key) else { throw RequestError.needs("set-key needs engine and key") }
+            self = .setKey(engine: engine, key: key)
         }
     }
 }
@@ -131,13 +140,15 @@ struct Status: Encodable {
     var isPaused: Bool
     // the read that plays
     var read: Int?
+    // how far it is, 0 to 1: the sound past over the sound rendered so far
+    var heard: Double?
     // where the settings are: a rollback reads it to know whether an older daemon looks elsewhere
     let settings: String
     // main could not answer: this is its last status
     var main: String?
 
     private enum CodingKeys: String, CodingKey {
-        case engines, isTrusted = "accessibility", isSpeaking = "speaking", isPaused = "paused", read, settings, main
+        case engines, isTrusted = "accessibility", isSpeaking = "speaking", isPaused = "paused", read, heard, settings, main
     }
 }
 

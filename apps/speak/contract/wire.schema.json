@@ -50,6 +50,7 @@
             "additionalProperties": { "$ref": "#/$defs/health" },
             "type": "object"
           },
+          "heard": { "maximum": 1, "minimum": 0, "type": "number" },
           "main": { "type": "string" },
           "paused": { "type": "boolean" },
           "read": { "type": "integer" },
@@ -131,6 +132,13 @@
           "patch": { "type": "object" },
           "version": { "type": "string" }
         }
+      },
+      "set-key": {
+        "properties": {
+          "engine": { "type": "string" },
+          "key": { "type": "string" }
+        },
+        "required": ["engine", "key"]
       },
       "status": { "properties": {} },
       "stop": { "properties": {} },

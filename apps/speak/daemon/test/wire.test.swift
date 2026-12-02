@@ -31,7 +31,7 @@ enum WireTest {
             rows.append(("\(op): no other field is read", decoded(op, samples) == whole ? "none" : "one", "none"))
         }
         let saved = SavedSettings(config: .object([:]), version: "v", was: "v")
-        let status = { (read: Int?, main: String?) in Reply.status(Status(engines: [:], isTrusted: true, isSpeaking: true, isPaused: false, read: read, settings: "at", main: main)) }
+        let status = { (read: Int?, main: String?) in Reply.status(Status(engines: [:], isTrusted: true, isSpeaking: true, isPaused: false, read: read, heard: read.map { _ in 0.5 }, settings: "at", main: main)) }
         let made: [String: (full: Reply, bare: Reply)] = [
             "ok": (.ok, .ok), "began": (.began(read: 1), .began(read: 1)), "settings": (.settings(saved), .settings(saved)), "voices": (.voices([]), .voices([])),
             "refused": (.refused(Refusal(error: "e", stale: true, main: "m")), .error("e")), "status": (status(1, "m"), status(nil, nil)),
@@ -60,7 +60,7 @@ enum WireTest {
 
     private static let samples: [String: String] = [
         "engine": #""fish""#, "voice": #""x""#, "on": "true", "text": #""Hi.""#, "settings": #"{"speed":2}"#, "patch": #"{"a":1}"#, "version": #""v""#,
-        "glide": "30", "flow": "55", "seconds": "2",
+        "glide": "30", "flow": "55", "seconds": "2", "key": #""k""#,
     ]
 
     private static func decoded(_ op: String, _ fields: [String: String]) -> Request? {

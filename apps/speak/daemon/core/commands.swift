@@ -19,6 +19,8 @@ protocol DaemonCommands: AnyObject {
     func wave(on: Bool, glide: Double?, flow: Double?) -> String?
     func hidePill()
     func blockMain(for seconds: Double)
+    // why the key was not kept, in words that never hold it; kept, the engine reads with it from the next status on
+    func setKey(_ key: String, for engine: Engine) -> String?
     func chunks(of text: String) -> [Chunk]
     func read(_ parts: [Chunk])
     // the read's number
@@ -43,6 +45,11 @@ func run(_ request: Request, with commands: any DaemonCommands) -> Reply {
     case .wave(let isOn, let glide, let flow):
         if let refusal = commands.wave(on: isOn, glide: glide, flow: flow) { return .error(refusal) }
     case .blockMain(let seconds): commands.blockMain(for: seconds)
+    case .setKey(let engine, let key):
+        guard engine.isCloud else { return .error("\(engine.facts.label) takes no key") }
+        let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return .error("an empty key is no key") }
+        if let refusal = commands.setKey(trimmed, for: engine) { return .error(refusal) }
     // a text read as F4 reads a selection: the per-language chain, cutting off whatever plays (a mod's 🔊, FRM-381)
     case .read(let text):
         let parts = commands.chunks(of: text)

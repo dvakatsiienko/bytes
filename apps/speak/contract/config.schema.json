@@ -93,7 +93,17 @@
       "minimum": 0,
       "type": "number"
     },
-    "volume": { "default": 100, "maximum": 100, "minimum": 0, "type": "number" }
+    "volume": {
+      "default": 100,
+      "maximum": 100,
+      "minimum": 0,
+      "type": "number"
+    },
+    "waveform": {
+      "default": "thin",
+      "enum": ["bars", "thin", "wide", "dots", "curve", "blocks"],
+      "type": "string"
+    }
   },
   "required": ["chain", "engines", "firstAudioMs"],
   "type": "object"

@@ -14,6 +14,8 @@ import {
 import { Switch } from '@ui/kit/components/switch';
 import { ChevronDown, Heart } from 'lucide-react';
 
+import { Hint } from '@/components/Hint.tsx';
+
 // a voice list that floats under its button: «only ♥ favourites» at its head, favourites on top, a ♥ per voice and a
 // tick on the picked one. each ♥ is a tab stop; ⇧↵ hearts the highlighted voice as a shortcut
 export const VoicePicker = (props: VoicePickerProps) => {
@@ -51,7 +53,7 @@ export const VoicePicker = (props: VoicePickerProps) => {
     const isFav = isFavourite(id);
     return (
       <CommandItem
-        className='data-selected:bg-muted'
+        className='cursor-pointer data-selected:bg-muted'
         data-checked={id === props.value}
         data-voice={id}
         key={id || 'default'}
@@ -63,38 +65,40 @@ export const VoicePicker = (props: VoicePickerProps) => {
         title={name}
         value={`${name} ${id}`}>
         {id ? (
-          <button
-            aria-label={`${isFav ? 'unfavourite' : 'favourite'} ${name}`}
-            aria-pressed={isFav}
-            className={`-my-1 -ml-1.5 inline-grid size-7 shrink-0 place-items-center rounded-full hover:bg-white/12 ${isFav ? 'text-primary' : 'text-popover-foreground/55 hover:text-popover-foreground'}`}
-            onClick={(event) => {
-              event.stopPropagation();
-              props.onFavourite(id, !isFav);
-            }}
-            // enter or space on a focused ♥ hearts it: cmdk's own enter would pick the voice
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ')
+          <Hint side='right' text={isFav ? 'unfavourite' : 'favourite'}>
+            <button
+              aria-label={`${isFav ? 'unfavourite' : 'favourite'} ${name}`}
+              aria-pressed={isFav}
+              className={`-my-1 -ml-1.5 inline-grid size-7 shrink-0 place-items-center rounded-full hover:bg-white/12 ${isFav ? 'text-primary' : 'text-popover-foreground/55 hover:text-popover-foreground'}`}
+              onClick={(event) => {
                 event.stopPropagation();
-            }}
-            // a click keeps the caret in the search, so the arrows still walk the list
-            onPointerDown={(event) => event.preventDefault()}
-            title={isFav ? 'unfavourite' : 'favourite'}
-            type='button'>
-            <Heart
-              aria-hidden='true'
-              className={`size-3 ${isFav ? 'fill-current' : ''}`}
-            />
-          </button>
+                props.onFavourite(id, !isFav);
+              }}
+              // enter or space on a focused ♥ hearts it: cmdk's own enter would pick the voice
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ')
+                  event.stopPropagation();
+              }}
+              // a click keeps the caret in the search, so the arrows still walk the list
+              onPointerDown={(event) => event.preventDefault()}
+              type='button'>
+              <Heart
+                aria-hidden='true'
+                className={`size-3 ${isFav ? 'fill-current' : ''}`}
+              />
+            </button>
+          </Hint>
         ) : (
           // the default voice ('') takes no heart: the daemon refuses one on an empty id. dima's call, 2 Dec: greyed for
           // now, he may want Siri hearts later
-          <span
-            aria-label={`favourite ${name}: not supported yet`}
-            className='-my-1 -ml-1.5 inline-grid size-7 shrink-0 cursor-not-allowed place-items-center text-popover-foreground/30'
-            role='img'
-            title='not supported yet'>
-            <Heart aria-hidden='true' className='size-3' />
-          </span>
+          <Hint side='right' text='not supported yet'>
+            <span
+              aria-label={`favourite ${name}: not supported yet`}
+              className='-my-1 -ml-1.5 inline-grid size-7 shrink-0 cursor-not-allowed place-items-center text-popover-foreground/30'
+              role='img'>
+              <Heart aria-hidden='true' className='size-3' />
+            </span>
+          </Hint>
         )}
         <span className='flex-1 truncate'>{name}</span>
       </CommandItem>

@@ -137,13 +137,3 @@ html:not(.dark) .float {
   --popover: var(--color-pill);
   margin-left: auto;
 }
-
-/* a previewing card's heard part sweeps across its wave, left to right */
-@keyframes heard {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}

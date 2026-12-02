@@ -148,6 +148,13 @@ enum StartTest {
                 calls.made = []
             }, "2 asked")
         }
+        let racing = PlantedRunner()
+        let late = Keys(run: { try await racing.run($0) }, keychain: { engine in Thread.sleep(forTimeInterval: 0.05); return engine == .fish ? "old" : nil }, now: { racing.now }, log: { _ in })
+        let loading = Task { await late.load() }
+        try? await Task.sleep(for: .milliseconds(10))
+        late.keep("new", for: .fish)
+        await loading.value
+        rows.append(("a key kept while a load reads the keychain stays", late[.fish] ?? "-", "new"))
         let four = PlantedRunner()
         four.missing = ["kokoro"]
         let keys = Keys(run: { try await four.run($0) }, names: Engine.allCases.filter { $0 != .system }.map { ($0, "\($0.rawValue.uppercased())_API_KEY") }, now: { four.now }, log: { _ in })

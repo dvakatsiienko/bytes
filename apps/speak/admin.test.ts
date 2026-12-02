@@ -278,6 +278,23 @@ describe('the routes over a daemon', () => {
     ]);
   });
 
+  it('a key goes to the daemon as set-key', async () => {
+    await ask('PUT', '/api/key', JSON_TYPE, '{"engine":"fish","key":"k-123"}');
+
+    expect(asked).toEqual([{ engine: 'fish', key: 'k-123', op: 'set-key' }]);
+  });
+
+  it.each([
+    ['not json', 'sk-secret-123'],
+    ['broken json', '{"engine":"fish","key":"sk-secret-123"'],
+  ])('a key body that is %s is a 400 holding none of it', async (_, sent) => {
+    const answer = await ask('PUT', '/api/key', JSON_TYPE, sent);
+
+    expect(answer.status).toBe(400);
+    expect(JSON.stringify(answer.body)).not.toContain('secret');
+    expect(asked).toEqual([]);
+  });
+
   it('a save cannot name another op', async () => {
     await ask('PUT', '/api/config', JSON_TYPE, '{"op":"block-main"}');
 
@@ -402,6 +419,10 @@ describe('a worktree’s server', () => {
     expect((await ask('PUT', '/api/favourites', JSON_TYPE, '{}')).body).toEqual(
       refused,
     );
+    expect(
+      (await ask('PUT', '/api/key', JSON_TYPE, '{"engine":"fish","key":"k"}'))
+        .body,
+    ).toEqual(refused);
     expect(asked).toEqual([]);
     expect((await ask('POST', '/api/stop', JSON_TYPE)).body).toEqual({
       ok: true,

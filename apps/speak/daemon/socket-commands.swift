@@ -9,21 +9,26 @@ final class SocketCommands: DaemonCommands {
     private let configStore: ConfigStore
     private let toChunks: (String) -> [Chunk]
     private let job: LaunchdJob
+    private let keys: Keys
+    // into the keychain; why not, never holding the key
+    private let writeKey: (Engine, String) -> String?
     private var restartAskedAt: Date?
     private let startedAt = Date()
 
-    init(speaker: Speaker, voices: Voices, panel: Panel, configStore: ConfigStore, toChunks: @escaping (String) -> [Chunk], job: LaunchdJob) {
+    init(speaker: Speaker, voices: Voices, panel: Panel, configStore: ConfigStore, toChunks: @escaping (String) -> [Chunk], job: LaunchdJob, keys: Keys, writeKey: @escaping (Engine, String) -> String?) {
         self.speaker = speaker
         self.voices = voices
         self.panel = panel
         self.configStore = configStore
         self.toChunks = toChunks
         self.job = job
+        self.keys = keys
+        self.writeKey = writeKey
     }
 
     func status() -> Status {
         Status(
-            engines: speaker.health(), isTrusted: AXIsProcessTrusted(), isSpeaking: speaker.isSpeaking, isPaused: speaker.isPaused, read: speaker.playback.read,
+            engines: speaker.health(), isTrusted: AXIsProcessTrusted(), isSpeaking: speaker.isSpeaking, isPaused: speaker.isPaused, read: speaker.playback.read, heard: speaker.heard,
             settings: configStore.path
         )
     }
@@ -49,6 +54,12 @@ final class SocketCommands: DaemonCommands {
     func wave(on: Bool, glide: Double?, flow: Double?) -> String? { panel.wave(on: on, glide: glide, flow: flow) }
     func hidePill() { panel.hide() }
     func blockMain(for seconds: Double) { DispatchQueue.main.async { Thread.sleep(forTimeInterval: seconds) } }
+
+    func setKey(_ key: String, for engine: Engine) -> String? {
+        if let refusal = writeKey(engine, key) { return refusal }
+        keys.keep(key, for: engine)
+        return nil
+    }
 
     func chunks(of text: String) -> [Chunk] { toChunks(text) }
 

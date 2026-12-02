@@ -63,6 +63,7 @@ enum StoreTest {
             ("the value it has", save(#"{"firstAudioMs":900}"#, at), ""),
             ("out of range", save(#"{"firstAudioMs":0}"#, at), refused + "firstAudioMs 0 is out of range (100–3000)"),
             ("an unknown engine", save(#"{"chain":{"en":["koko"]}}"#, at), refused + "unknown name «koko» — engines: \(Engine.allCases.map(\.rawValue).joined(separator: ", ")); languages: en, uk, ru"),
+            ("a waveform this build does not draw", save(#"{"waveform":"zigzag"}"#, at), refused + "waveform zigzag is none of \(Waveform.allCases.map(\.rawValue).joined(separator: ", "))"),
             ("a wrong type", save(#"{"engines":{"fish":{"gain":"loud"}}}"#, at), refused + "«engines.fish.gain» has the wrong type"),
             ("a required key taken out", save(#"{"chain":null}"#, at), refused + "missing «chain»"),
             ("no patch", save(nil, at), "the save names no change"),

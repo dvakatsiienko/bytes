@@ -27,7 +27,7 @@ final class App {
         grab: Grab(copyOnlyApps: { [wordLists] in wordLists.current.copyOnlyApps }), target: speaker, refreshSettings: { [configStore] in configStore.refresh() },
         toChunks: { [wordLists, configStore] in spokenChunks(of: $0, wordLists.current, configStore.current.cleaner, nextMarker: $1) }, log: log
     )
-    private lazy var commands = SocketCommands(speaker: speaker, voices: voices, panel: panel, configStore: configStore, toChunks: toChunks, job: job)
+    private lazy var commands = SocketCommands(speaker: speaker, voices: voices, panel: panel, configStore: configStore, toChunks: toChunks, job: job, keys: keys, writeKey: { keychainSetKey($0, $1) })
     private lazy var hotkeys = Hotkeys(presses: { [unowned self] in presses })
     private let heartbeat = Heartbeat()
     private let job = LaunchdJob()

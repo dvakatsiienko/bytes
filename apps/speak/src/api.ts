@@ -62,8 +62,12 @@ export const api = {
     } satisfies Heart),
   pause: () => call('POST', '/api/pause'),
   preview: (payload: Preview) => call<Started>('POST', '/api/preview', payload),
+  // the daemon restarts itself through launchd; a worktree's admin refuses
+  restart: () => call('POST', '/api/restart'),
   save: (patch: Patch, version: string) =>
     call<Saved>('PUT', '/api/config', { patch, version } satisfies Save),
+  setKey: (engine: Engine, key: string) =>
+    call('PUT', '/api/key', { engine, key } satisfies SetKey),
   // the daemon is down: launchd starts it, from the main admin only
   start: () => call('POST', '/api/start'),
   status: () => read<Status>('/api/status'),
@@ -124,7 +128,19 @@ export interface Config {
   meterGlideMs?: number;
   // the master volume, in percent
   volume?: number;
+  waveform?: Waveform;
 }
+
+// how every wave is drawn, in the settings' order; contract/config.schema.json holds the list
+export const WAVEFORMS = [
+  'bars',
+  'thin',
+  'wide',
+  'dots',
+  'curve',
+  'blocks',
+] as const;
+export type Waveform = (typeof WAVEFORMS)[number];
 
 // the settings file and the mark of its bytes; a save names the mark it edits
 export interface Settings {
@@ -162,6 +178,8 @@ export interface Health {
 export interface Status {
   accessibility?: boolean;
   engines?: Partial<Record<Engine, Health>>;
+  // how far the read that plays is, 0 to 1
+  heard?: number;
   paused?: boolean;
   // the read that plays, if one does
   read?: number;
@@ -188,6 +206,12 @@ export interface Heart {
 export interface Save {
   patch: Patch;
   version: string;
+}
+
+// a cloud engine's key, for the keychain; no answer ever carries it back
+export interface SetKey {
+  engine: Engine;
+  key: string;
 }
 
 // the pill's infinite waveform: on with the draft's glide and flow, off to hand the meter back

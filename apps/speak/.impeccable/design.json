@@ -1,119 +1,13 @@
 {
-  "components": [
-    {
-      "css": ".ds-btn{display:inline-grid;place-items:center;width:32px;height:32px;font-size:14px;border-radius:9999px;border:1px solid var(--color-line);background:var(--color-surface-2);color:var(--color-ink);cursor:pointer}.ds-btn:hover{border-color:var(--color-muted);background:var(--color-surface)}.ds-btn:focus-visible{outline:2px solid var(--color-accent);outline-offset:2px}",
-      "description": "a card's action: ↑ ↓ ▶ — the pill's button on the page, a round hairline",
-      "html": "<button class=\"ds-btn\">▶</button>",
-      "kind": "button",
-      "name": "Button",
-      "refersTo": "button"
-    },
-    {
-      "css": ".ds-btn-primary{height:32px;padding:0 14px;font-size:14px;font-weight:600;border-radius:9999px;border:1px solid var(--color-pill-accent);background:var(--color-pill-accent);color:var(--color-pill);cursor:pointer}.ds-btn-primary:hover{filter:brightness(1.1)}.ds-btn-primary:focus-visible{outline:2px solid var(--color-accent);outline-offset:2px}",
-      "description": "save, the one primary action — an indigo capsule in the save bar",
-      "html": "<button class=\"ds-btn-primary\">save</button>",
-      "kind": "button",
-      "name": "Primary Button",
-      "refersTo": "button-primary"
-    },
-    {
-      "css": ".ds-input{padding:4px 8px;font-size:14px;border-radius:6px;border:1px solid var(--color-line);background:var(--color-surface);color:var(--color-ink)}.ds-input:focus-visible{outline:2px solid var(--color-accent);outline-offset:2px}",
-      "description": "the sample line and the first-audio budget.",
-      "html": "<input class=\"ds-input\" value=\"Привіт! Я прочитаю вголос…\">",
-      "kind": "input",
-      "name": "Text Input",
-      "refersTo": "input"
-    },
-    {
-      "css": ".ds-badge{display:inline-block;padding:0 8px;font-size:14px;border-radius:4px;border:1px solid currentColor}.ds-ok{color:var(--color-ok)}.ds-muted{color:var(--color-muted)}",
-      "description": "an engine's state as a word.",
-      "html": "<span class=\"ds-badge ds-ok\">live</span> <span class=\"ds-badge ds-muted\">no quota</span>",
-      "kind": "chip",
-      "name": "State Badge",
-      "refersTo": "state-badge"
-    },
-    {
-      "css": ".ds-card{display:grid;gap:12px;padding:16px;border-radius:16px;border:1px solid var(--color-line);background:linear-gradient(color-mix(in oklab,#e0457b 10%,var(--color-surface)),var(--color-surface) 56px)}.ds-card-head{display:flex;align-items:center;gap:10px}.ds-card-head b{flex:1}.ds-mark{width:24px;height:24px;border-radius:6px;background:#e0457b}.ds-badge{padding:0 8px;font-size:14px;border-radius:4px;border:1px solid currentColor;color:var(--color-ok)}.ds-row{display:flex;align-items:center;gap:10px;font-size:14px}.ds-row input{width:16px;height:16px}",
-      "description": "one engine in a language's chain: grip, mark, name, badge; the rank in the words; dashed when outside the chain",
-      "html": "<div class=\"ds-card\"><div class=\"ds-card-head\"><span class=\"ds-mark\"></span><b>Kokoro (local)</b><span class=\"ds-badge\">live</span></div><label class=\"ds-row\"><input type=\"checkbox\" checked> 2nd in the en chain</label></div>",
-      "kind": "card",
-      "name": "Engine Card",
-      "refersTo": "engine-card"
-    },
-    {
-      "css": ".ds-pill{display:flex;align-items:center;gap:10px;width:236px;height:36px;padding:0 12px;border-radius:9999px;background:rgba(0,0,0,.78);border:1px solid rgba(255,255,255,.14);color:rgba(255,255,255,.85);font-size:12px}.ds-bars{flex:1;display:flex;align-items:center;justify-content:center;gap:2.5px;height:20px}.ds-bars b{width:2.5px;border-radius:2px;background:#8f94ff}",
-      "description": "the daemon's floating capsule; the brand's centre.",
-      "html": "<div class=\"ds-pill\"><span>✕</span><i class=\"ds-bars\"><b style=\"height:30%\"></b><b style=\"height:45%\"></b><b style=\"height:70%\"></b><b style=\"height:90%\"></b><b style=\"height:65%\"></b><b style=\"height:40%\"></b><b style=\"height:25%\"></b></i><span>⏸</span><span>■</span></div>",
-      "kind": "custom",
-      "name": "The Pill",
-      "refersTo": "pill"
-    },
-    {
-      "css": ".ds-chrome{display:flex;align-items:center;gap:16px;padding:6px 12px;border-radius:22px;border:1px solid #ffffff24;background:#151517f2;color:#ecebe8}.ds-chrome a{color:#a9a59c;font-size:14px}.ds-sp{flex:1}.ds-chrome button{height:32px;padding:0 14px;border-radius:9999px;border:1px solid #ffffff24;background:transparent;color:#ecebe8}",
-      "description": "the header and the save bar: the pill, grown — a dark-glass capsule in both themes",
-      "html": "<div class=\"ds-chrome\"><b>speak</b><a>english</a><a>українська</a><span class=\"ds-sp\"></span><button>■ stop</button></div>",
-      "kind": "nav",
-      "name": "Pill Chrome",
-      "refersTo": "pill"
-    }
-  ],
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T13:56:34+00:00",
+  "title": "Design System: speak",
   "extensions": {
-    "breakpoints": [
-      {
-        "name": "columns",
-        "value": "900px"
-      }
-    ],
     "colorMeta": {
-      "brand-fish": {
-        "canonical": "#0e8fd6",
-        "displayName": "Fish Ocean",
-        "role": "tertiary"
-      },
-      "brand-gemini": {
-        "canonical": "#6f8cf2",
-        "displayName": "Gemini Blue",
-        "role": "tertiary"
-      },
-      "brand-kokoro": {
-        "canonical": "#e0457b",
-        "displayName": "Kokoro Rose",
-        "role": "tertiary"
-      },
-      "brand-siri": {
-        "canonical": "#8b5cf6",
-        "displayName": "Siri Violet",
-        "role": "tertiary"
-      },
-      "meter-indigo": {
-        "canonical": "#8f94ff",
-        "displayName": "Meter Indigo",
-        "role": "primary"
-      },
-      "night": {
-        "canonical": "#121212",
-        "displayName": "Night",
-        "role": "neutral"
-      },
-      "paper": {
-        "canonical": "#f6f5f2",
-        "displayName": "Paper",
-        "role": "neutral"
-      },
-      "pill": {
-        "canonical": "#151517",
-        "displayName": "Pill Glass",
-        "role": "neutral"
-      },
-      "pill-accent": {
-        "canonical": "#9aa2ff",
-        "displayName": "Pill Indigo (night)",
-        "role": "primary"
-      },
       "pill-indigo": {
-        "canonical": "#4a55c8",
-        "displayName": "Pill Indigo",
         "role": "primary",
+        "displayName": "Pill Indigo",
+        "canonical": "#4a55c8",
         "tonalRamp": [
           "#141736",
           "#232861",
@@ -126,99 +20,269 @@
         ]
       },
       "pill-indigo-night": {
-        "canonical": "#9aa2ff",
-        "displayName": "Pill Indigo (night)",
-        "role": "primary"
+        "role": "primary",
+        "displayName": "Pill Indigo (night, and on the glass)",
+        "canonical": "#9aa2ff"
+      },
+      "meter-indigo": {
+        "role": "primary",
+        "displayName": "Meter Indigo",
+        "canonical": "#8f94ff"
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#f6f5f2"
+      },
+      "paper-well": {
+        "role": "neutral",
+        "displayName": "Paper Well",
+        "canonical": "#f3f1ec"
+      },
+      "night": {
+        "role": "neutral",
+        "displayName": "Night",
+        "canonical": "#121212"
+      },
+      "night-well": {
+        "role": "neutral",
+        "displayName": "Night Well",
+        "canonical": "#262628"
+      },
+      "pill-glass": {
+        "role": "neutral",
+        "displayName": "Pill Glass",
+        "canonical": "#151517"
+      },
+      "float": {
+        "role": "neutral",
+        "displayName": "Float",
+        "canonical": "#18181a"
+      },
+      "brand-kokoro": {
+        "role": "tertiary",
+        "displayName": "Kokoro Rose",
+        "canonical": "#e0457b"
+      },
+      "brand-fish": {
+        "role": "tertiary",
+        "displayName": "Fish Ocean",
+        "canonical": "#0e8fd6"
+      },
+      "brand-system": {
+        "role": "tertiary",
+        "displayName": "macOS Voice Violet",
+        "canonical": "#8b5cf6"
+      },
+      "brand-gemini": {
+        "role": "tertiary",
+        "displayName": "Gemini Blue",
+        "canonical": "#6f8cf2"
       }
     },
-    "motion": [
-      {
-        "name": "meter-glide",
-        "purpose": "a pill bar glides to its reading; meterGlideMs is a setting (default 30)",
-        "value": "1 - exp(-dt / meterGlideMs)"
-      },
-      {
-        "name": "meter-flow",
-        "purpose": "the wave's travel speed, readings every 10 ms; a setting (default 40)",
-        "value": "one bar outward per meterFlowMs"
-      }
-    ],
-    "shadows": [
-      {
-        "name": "float",
-        "purpose": "the voice popover only: floating above the page",
-        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)"
-      }
-    ],
     "typographyMeta": {
-      "body": {
-        "displayName": "Body",
-        "purpose": "the default"
+      "display": {
+        "displayName": "Numeral",
+        "purpose": "the chain's numerals on the number track"
       },
       "headline": {
-        "displayName": "Headline",
-        "purpose": "the app name, top-left, a link home"
+        "displayName": "Big card name",
+        "purpose": "the big card's engine name"
+      },
+      "title": {
+        "displayName": "Engine name",
+        "purpose": "every other engine name"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "the default; numbers tabular"
       },
       "label": {
         "displayName": "Label",
-        "purpose": "controls, badges, helper and status lines; numbers tabular"
+        "purpose": "controls, tabs, badges, fact lines, the status line"
       },
-      "title": {
-        "displayName": "Title",
-        "purpose": "a language column's and an engine's name"
+      "hint": {
+        "displayName": "Hint",
+        "purpose": "the hint bubble, the F5 chip, waveform tile names; the floor"
       }
-    }
+    },
+    "shadows": [
+      {
+        "name": "float",
+        "value": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+        "purpose": "a hint bubble and an ⓘ explanation: floating above the page"
+      },
+      {
+        "name": "field-ring-night",
+        "value": "inset 0 0 0 1px rgb(255 255 255 / 0.12)",
+        "purpose": "the big card's brand field at night"
+      }
+    ],
+    "motion": [
+      {
+        "name": "meter-glide",
+        "value": "1 - exp(-dt / meterGlideMs)",
+        "purpose": "a pill mark glides to its reading each frame; pill glide is a setting"
+      },
+      {
+        "name": "meter-flow",
+        "value": "one level outward per meterFlowMs",
+        "purpose": "the pill wave's travel speed; pill flow is a setting"
+      },
+      {
+        "name": "heard",
+        "value": "clip-path 700ms linear",
+        "purpose": "a previewing card's heard part follows the read; none under reduced motion"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "narrow",
+        "value": "600px"
+      },
+      {
+        "name": "stack",
+        "value": "1000px"
+      },
+      {
+        "name": "column-gutter",
+        "value": "1168px"
+      }
+    ]
   },
-  "generatedAt": "2026-09-29T18:32:31+00:00",
+  "components": [
+    {
+      "name": "Pill Chrome",
+      "kind": "nav",
+      "refersTo": "header",
+      "description": "the header: the pill, grown — name, one tab per language, settings, stop F5",
+      "html": "<header class=\"ds-chrome\"><b>speak</b><a class=\"ds-tab ds-on\">english</a><a class=\"ds-tab\">українська</a><span class=\"ds-sp\"></span><button class=\"ds-cap\">settings</button><button class=\"ds-cap\">stop <kbd>F5</kbd></button></header>",
+      "css": ".ds-chrome{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 6px 0 10px;border-radius:23px;border:1px solid #ffffff24;background:#151517f2;color:#ecebe8;font:14px 'Inter Variable',system-ui,sans-serif}.ds-chrome b{font-size:18px}.ds-tab{display:flex;align-items:center;height:32px;padding:0 14px;border-radius:9999px;color:#a9a59c;text-decoration:none}.ds-tab:hover{background:#ffffff14;color:#ecebe8}.ds-on{background:#ffffff29;color:#ecebe8;font-weight:600}.ds-sp{flex:1}.ds-cap{display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:9999px;border:1px solid #ffffff38;background:transparent;color:#ecebe8;font:inherit;cursor:pointer}.ds-cap:hover{background:#ffffff14}.ds-cap:focus-visible{outline:2px solid #9aa2ff;outline-offset:2px}.ds-cap kbd{font:12px inherit;padding:0 4px;border:1px solid #ffffff24;border-radius:4px;color:#a9a59c}"
+    },
+    {
+      "name": "Save Button",
+      "kind": "button",
+      "refersTo": "button-save",
+      "description": "save, the one primary action — a night-indigo capsule on the save bar",
+      "html": "<div style=\"background:#151517;padding:12px;border-radius:28px\"><button class=\"ds-save\">save</button></div>",
+      "css": ".ds-save{height:32px;padding:0 14px;border-radius:9999px;border:1px solid #9aa2ff;background:#9aa2ff;color:#151517;font:600 14px 'Inter Variable',system-ui,sans-serif;cursor:pointer}.ds-save:hover{filter:brightness(1.1)}.ds-save:focus-visible{outline:2px solid #9aa2ff;outline-offset:2px}.ds-save:disabled{opacity:.5}"
+    },
+    {
+      "name": "Play Button",
+      "kind": "button",
+      "refersTo": "play-round",
+      "description": "a card's ▶: a 32px circle on the surface",
+      "html": "<button class=\"ds-play\" aria-label=\"preview\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M6 3l14 9-14 9z\"/></svg></button>",
+      "css": ".ds-play{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:9999px;border:1px solid rgb(93 90 83 / .4);background:#fff;color:#1c1b19;cursor:pointer}.ds-play:hover{border-color:#5d5a53}.ds-play:focus-visible{outline:2px solid #4a55c8;outline-offset:2px}"
+    },
+    {
+      "name": "State Badge",
+      "kind": "chip",
+      "refersTo": "state-badge",
+      "description": "an engine's state as a word; waiting states read muted, never amber",
+      "html": "<span class=\"ds-badge ds-ok\">live</span> <span class=\"ds-badge ds-muted\">benched</span> <span class=\"ds-badge ds-bad\">no key</span>",
+      "css": ".ds-badge{display:inline-block;padding:0 8px;font:14px/20px 'Inter Variable',system-ui,sans-serif;border-radius:4px;border:1px solid currentColor}.ds-ok{color:#2f6b3a}.ds-muted{color:#5d5a53}.ds-bad{color:#a33a2a}"
+    },
+    {
+      "name": "Hint",
+      "kind": "custom",
+      "refersTo": "hint",
+      "description": "the one dark bubble over every icon-only control, on hover and on keyboard focus",
+      "html": "<span class=\"ds-hint\">move down</span>",
+      "css": ".ds-hint{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:9.6px;background:#151517;color:#ecebe8;font:500 12px 'Inter Variable',system-ui,sans-serif;white-space:nowrap;box-shadow:0 4px 6px -1px rgb(0 0 0 / .1),0 2px 4px -2px rgb(0 0 0 / .1)}"
+    },
+    {
+      "name": "Engine Card",
+      "kind": "card",
+      "refersTo": "engine-card",
+      "description": "a live voice in the chain: rail, head row, then the well with ▶, its wave, the voice, speed and gain",
+      "html": "<div class=\"ds-card\"><div class=\"ds-rail\">↕</div><div class=\"ds-main\"><div class=\"ds-head\"><span class=\"ds-mark\"></span><b>kokoro</b><span class=\"ds-badge\">live</span><span class=\"ds-fact\">local, unlimited</span></div><div class=\"ds-well\"><span class=\"ds-wave\"><i style=\"height:30%\"></i><i style=\"height:60%\"></i><i style=\"height:90%\"></i><i style=\"height:55%\"></i><i style=\"height:75%\"></i><i style=\"height:40%\"></i><i style=\"height:65%\"></i><i style=\"height:25%\"></i></span>speed · gain</div></div></div>",
+      "css": ".ds-card{display:flex;border-radius:21.6px;border:1px solid #d8d4cb;background:#fff;color:#1c1b19;font:15px 'Inter Variable',system-ui,sans-serif;overflow:hidden}.ds-rail{width:36px;display:grid;place-items:center;background:#f6f5f2;border-right:1px solid #d8d4cb99;color:#5d5a53}.ds-main{flex:1;display:grid;gap:6px;padding:10px 14px 12px 12px}.ds-head{display:flex;align-items:center;gap:8px}.ds-mark{width:24px;height:24px;border-radius:6px;background:#e0457b}.ds-badge{padding:0 8px;font-size:14px;line-height:20px;border-radius:4px;border:1px solid currentColor;color:#2f6b3a}.ds-fact{font-size:14px;color:#5d5a53}.ds-well{display:flex;align-items:center;gap:12px;padding:6px 10px;border-radius:16.8px;background:#f3f1ec;font-size:14px;color:#5d5a53}.ds-wave{flex:1;display:flex;align-items:center;gap:2px;height:40px;color:#7d7970}.ds-wave i{width:1px;background:currentColor}"
+    },
+    {
+      "name": "Resting Card",
+      "kind": "card",
+      "refersTo": "off-chain-row",
+      "description": "a benched or out-of-quota voice: one quiet line, no amber, no red",
+      "html": "<div class=\"ds-rest\"><span class=\"ds-mk\"></span><b>fish</b><span class=\"ds-b\">benched</span><span class=\"ds-sp\"></span><span class=\"ds-m\"><i style=\"width:60%\"></i></span><b>back 20:15</b><span class=\"ds-dim\">in 40 min</span></div>",
+      "css": ".ds-rest{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 14px;border-radius:21.6px;border:1px solid #d8d4cb;background:transparent;font:14px 'Inter Variable',system-ui,sans-serif;color:#1c1b19}.ds-rest>b:first-of-type{font-size:16px;color:#5d5a53}.ds-mk{width:24px;height:24px;border-radius:6px;background:#f3f1ec}.ds-b{padding:0 8px;line-height:20px;border-radius:4px;border:1px solid currentColor;color:#5d5a53}.ds-sp{flex:1}.ds-m{width:96px;height:4px;border-radius:2px;background:#d8d4cb;overflow:hidden}.ds-m i{display:block;height:100%;background:#5d5a53}.ds-dim{color:#5d5a53}"
+    },
+    {
+      "name": "The Pill",
+      "kind": "custom",
+      "refersTo": "pill",
+      "description": "the daemon's floating capsule: the wave, volume, speed, pause, stop, the pin; no close control",
+      "html": "<div class=\"ds-pill\"><i class=\"ds-bars\"><b style=\"height:20%\"></b><b style=\"height:35%\"></b><b style=\"height:55%\"></b><b style=\"height:80%\"></b><b style=\"height:100%\"></b><b style=\"height:80%\"></b><b style=\"height:55%\"></b><b style=\"height:35%\"></b><b style=\"height:20%\"></b></i><span><svg width=\"10\" height=\"10\" viewBox=\"0 0 10 10\" fill=\"currentColor\"><path d=\"M1 3.5h2L6 1v8L3 6.5H1z\"/></svg></span><span>1.15×</span><u></u><span><svg width=\"10\" height=\"10\" viewBox=\"0 0 10 10\" fill=\"currentColor\"><path d=\"M2 1h2v8H2zM6 1h2v8H6z\"/></svg></span><span><svg width=\"9\" height=\"9\" viewBox=\"0 0 10 10\" fill=\"currentColor\"><path d=\"M1 1h8v8H1z\"/></svg></span><u></u><span><svg width=\"10\" height=\"10\" viewBox=\"0 0 10 10\" fill=\"currentColor\"><path d=\"M3 1h4L6.5 4.5 8 6H5.5L5 9.5 4.5 6H2l1.5-1.5z\"/></svg></span></div>",
+      "css": ".ds-pill{display:flex;align-items:center;gap:2px;width:328px;height:37px;padding:0 6px;box-sizing:border-box;border-radius:18.5px;background:rgb(0 0 0 / .78);border:1px solid #ffffff24;color:#ffffffb8;font:500 12px system-ui,sans-serif}.ds-pill span{min-width:24px;height:24px;display:grid;place-items:center;border-radius:9999px}.ds-pill span:hover{background:#ffffff1f}.ds-pill u{width:1px;height:16px;background:#ffffff24}.ds-bars{flex:1;display:flex;align-items:center;justify-content:space-between;height:20px;padding:0 4px}.ds-bars b{width:1px;background:#8f94ff}"
+    },
+    {
+      "name": "Settings Popover",
+      "kind": "custom",
+      "refersTo": "settings-popover",
+      "description": "hangs flush off the header, the same glass, two inward corners where they meet",
+      "html": "<div class=\"ds-hd\"></div><div class=\"ds-pop\">pill glide · pill flow · waveform</div>",
+      "css": ".ds-hd{height:46px;border-radius:23px;background:#151517}.ds-pop{position:relative;margin:-1px 24px 0 auto;width:260px;padding:12px;border-radius:0 0 16px 16px;background:#151517;color:#ecebe8;font:14px 'Inter Variable',system-ui,sans-serif}.ds-pop:before,.ds-pop:after{content:'';position:absolute;top:0;width:16px;height:16px}.ds-pop:before{left:-16px;background:radial-gradient(circle at 0 100%,transparent 16px,#151517 16.5px)}.ds-pop:after{right:-16px;background:radial-gradient(circle at 100% 100%,transparent 16px,#151517 16.5px)}"
+    }
+  ],
   "narrative": {
-    "donts": [
-      "Don't add a shadow to a card or a second accent colour.",
-      "Don't render text under 14px.",
-      "Don't animate anything at rest — no pulse, shimmer or spinner (dima's rule)."
+    "northStar": "The Pill, Unfolded",
+    "overview": "the pill is the product's most-seen surface: a dark-glass capsule that floats over any app while x-speak reads, with one live indigo wave. this page is that pill opened up — the same restraint, the same single accent, room to tune what the pill plays. the header and the save bar are the pill's own dark glass; between them, one centred column holds one language's chain of voices, top to bottom along a number line, every voice drawn as its wave.\n\nthe page is a tool dima opens now and then, so it stays quiet and flat. the one voice that reads the next F4 is the big card, and only it wears its brand colour. a voice that rests is one quiet line. nothing moves at rest; the only motion in the family is the pill's wave and a previewing card's heard part, and both run only while audio plays.",
+    "keyCharacteristics": [
+      "one centred column, one language per page, the chain read top to bottom",
+      "one accent, pill indigo, on checked controls, slider fills, focus, selection and the heard part of a wave",
+      "the header, the save bar, the settings popover and every hint are the pill's dark glass, in both themes",
+      "one brand colour on the page at a time, on the big card's field",
+      "state in words and borders (live, no quota, benched), colour only as a second signal; a resting voice is never red or amber",
+      "one waveform setting draws every wave, the pill's and the page's",
+      "lowercase, short, plain copy; light (paper) and dark (night) from the same tokens"
+    ],
+    "rules": [
+      {
+        "name": "The One Voice Rule",
+        "body": "indigo is the only accent. a state hue marks state and nothing else; a brand colour never leaks into a control.",
+        "section": "colors"
+      },
+      {
+        "name": "The Brand Stays Home Rule",
+        "body": "a brand colour fills only the big card's field, behind its white mark and white wave; every other card shows its brand in its 24px mark alone, and a keyless or resting card greys the mark. one brand colour on the page at a time.",
+        "section": "colors"
+      },
+      {
+        "name": "The Quiet Rest Rule",
+        "body": "a benched or out-of-quota card carries no amber and no red: a muted badge, a muted meter to «back <when>», a locked ▶.",
+        "section": "colors"
+      },
+      {
+        "name": "The Word First Rule",
+        "body": "every state reads as a word in a bordered badge; the colour only repeats it.",
+        "section": "colors"
+      },
+      {
+        "name": "The 12px Floor Rule",
+        "body": "nothing on the page renders below 12px, and 12px is kept for the bubble, the chip and the tile names; reading text starts at 14.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Page Rule",
+        "body": "a card is a surface and a line, never a shadow; a shadow means «floating above the page».",
+        "section": "elevation"
+      }
     ],
     "dos": [
       "Do take every colour from the theme.css tokens; both themes come free.",
       "Do say state in a word first, colour second.",
-      "Do keep indigo for action, selection and focus.",
-      "Do keep the page still; motion belongs to the pill's meter."
+      "Do keep indigo for selection, focus, checked controls and the heard part of a wave.",
+      "Do give every icon-only control the one dark hint bubble and a spoken name.",
+      "Do draw every wave through the one waveform setting.",
+      "Do keep the page still; motion belongs to a wave while audio plays."
     ],
-    "keyCharacteristics": [
-      "one accent, pill indigo, on primary actions, checked controls, focus and selection",
-      "flat: 1px lines and layered greys; the only shadows float (the chrome, the popover)",
-      "state in words and borders, colour only as a second signal",
-      "lowercase, short, plain copy",
-      "light (paper) and dark (night) from the same tokens"
-    ],
-    "northStar": "The Pill, Unfolded",
-    "overview": "the pill is the product's most-seen surface: a dark-glass capsule that floats over any app while x-speak reads, with one live indigo meter. this page is that pill opened up — the same restraint, the same single accent, room to tune what the pill plays.",
-    "rules": [
-      {
-        "body": "indigo is the only accent. a state hue marks state and nothing else; a brand colour never leaks into a control.",
-        "name": "The One Voice Rule",
-        "section": "colors"
-      },
-      {
-        "body": "every state reads as a word in a bordered badge; the colour only repeats it.",
-        "name": "The Word First Rule",
-        "section": "colors"
-      },
-      {
-        "body": "each engine keeps its own hue — elevenlabs ink, kokoro rose, siri violet, fish ocean, gemini blue — but only in its 24px mark and a 10% wash along the top of its chain card. a card outside the chain dims its mark.",
-        "name": "The Brand Stays Home Rule",
-        "section": "colors"
-      },
-      {
-        "body": "nothing renders below 14px; small and dim never meet.",
-        "name": "The 14px Floor Rule",
-        "section": "typography"
-      },
-      {
-        "body": "a card is a surface and a line, never a shadow; a shadow means «floating above the page».",
-        "name": "The Flat Page Rule",
-        "section": "elevation"
-      }
+    "donts": [
+      "Don't add a shadow to a card, or a second accent colour.",
+      "Don't put a brand colour anywhere but the big card's field and the 24px marks.",
+      "Don't colour a resting card amber or red.",
+      "Don't render text under 12px.",
+      "Don't open settings in a modal or a fold that pushes the chain down.",
+      "Don't animate anything at rest — no pulse, shimmer or spinner (dima's rule)."
     ]
-  },
-  "schemaVersion": 2,
-  "title": "Design System: speak"
+  }
 }

@@ -22,6 +22,7 @@ test('a chain at rest runs no animation', async () => {
       lang='en'
       onChain={noop}
       onFavourite={noop}
+      onKey={async () => undefined}
       onPause={noop}
       onPreview={noop}
       onSample={noop}
