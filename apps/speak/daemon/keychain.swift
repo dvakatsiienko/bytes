@@ -24,9 +24,11 @@ func keychainKey(_ engine: Engine, in keychain: SecKeychain?) -> String? {
 // adds an engine's key, or replaces the one there; why not, in words that never hold the key. the daemon that adds the
 // item is its owner and reads it with no window; a test hands in a keychain of its own
 func keychainSetKey(_ engine: Engine, _ key: String, in keychain: SecKeychain? = nil) -> String? {
+    let key = key.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !key.isEmpty else { return "the key is empty" }
     if let refusal = keychainWrite(engine, key, in: keychain) { return refusal }
     // an item made by hand with no -T takes a new value from anyone and gives it back to `security` alone
-    guard keychainKey(engine, in: keychain) == key.trimmingCharacters(in: .whitespacesAndNewlines) else {
+    guard keychainKey(engine, in: keychain) == key else {
         log("keychain: \(engine.rawValue) written but not read back")
         return "an x-speak item for \(engine.rawValue) was made by hand and only the security tool can read it — clear it in a "
             + "terminal with: security delete-generic-password -s x-speak -a \(engine.rawValue), then save the key again"

@@ -30,9 +30,14 @@ enum KeyWrites {
         if isThere(.gemini) { problems.append("an engine never saved has an item") }
         // an item made by hand with no -T takes the write and refuses the read back: the save says so, and how to clear it
         _ = security(["add-generic-password", "-s", "x-speak", "-a", Engine.speechify.rawValue, "-w", "hand-key", path])
-        let handMade = keychainSetKey(.speechify, "new-key", in: keychain) ?? "taken"
+        let (handMade, handMadeLog) = logged { keychainSetKey(.speechify, "new-key-4712", in: keychain) ?? "taken" }
         if !handMade.contains("security delete-generic-password -s x-speak -a speechify") {
             problems.append("a hand-made item's refusal names no way out: \(handMade)")
+        }
+        if (handMade + handMadeLog).contains("4712") { problems.append("a hand-made item's refusal holds the key") }
+        let blank = keychainSetKey(.fish, "  ", in: keychain)
+        if blank != "the key is empty" || keychainKey(.fish, in: keychain) != "second-key" {
+            problems.append("a blank key was not refused as empty: \(blank ?? "taken")")
         }
         let keys = Keys(run: nil, log: { _ in })
         keys.keep("second-key", for: .fish)
