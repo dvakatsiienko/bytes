@@ -68,7 +68,10 @@ export const useSettings = () => {
   });
 
   return {
+    // the values the edits changed, each counted once
+    changes,
     config: draft?.config ?? saved.data?.config,
+    count: changes ? leavesOf(changes) : 0,
     edit: (change: (config: Config) => Config) => {
       const from =
         latest.current?.from ?? queryClient.getQueryData<Settings>(KEY);
@@ -77,7 +80,6 @@ export const useSettings = () => {
     },
     error: saved.error,
     heart: heart.mutateAsync,
-    isDirty: changes !== undefined,
     // back to the file as it is now: every unsaved edit goes, nothing is written
     reset: () => {
       resets.current += 1;
@@ -88,14 +90,30 @@ export const useSettings = () => {
       draft && changes
         ? save.mutateAsync({ config: draft.config, resets: resets.current })
         : undefined,
+    // what the file holds under the edits: a ringed box says what it was
+    saved: draft?.from.config ?? saved.data?.config,
   };
 };
 
 /* Helpers */
 const KEY = ['config'];
-const RESET: { error: string; stale?: boolean } = {
+
+// a patch's changed values: an object counts what changed inside it, a list or a value counts once
+function leavesOf(patch: object): number {
+  return Object.values(patch).reduce<number>(
+    (sum, value) =>
+      sum +
+      (value && typeof value === 'object' && !Array.isArray(value)
+        ? leavesOf(value)
+        : 1),
+    0,
+  );
+}
+// the page's own reset dropped the edits before they were sent: no daemon refused anything
+const RESET = {
   error: 'the edits were reset before they were sent',
-};
+  wasReset: true,
+} as const;
 
 /* Types */
 interface Pressed {

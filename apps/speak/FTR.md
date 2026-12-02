@@ -17,12 +17,25 @@
 
 > states: all live, the big card plays, unsaved edits, a rejected save, no key, «set key» open, benched (no quota), a chain of one, the sample line edited, the daemon down, night, wide 1728 / standard 1440 / narrow 900, the speechify card, the Siri favourite mark
 
-- ✅ one column per language, in the order english, українська, русский
+- ✅ one language per page, its tab in the header: english, українська, русский
+  - given the english page with an unsaved edit
+  - when the user presses «українська»
+  - then the url reads `/uk`, its chain shows, the tab is marked current, and the edit is still there; the browser's back returns to english
   - decision: the order is dima's; it lives in an array so a key sort cannot reorder it
-- ✅ a chain card per engine, in the order the daemon tries them
+- ✅ a chain along a number line, in the order the daemon tries them
   - given a language's chain in the settings file
   - when the page loads
-  - then its cards show in that order, each labelled «1st / 2nd / … in the <lang> chain», and the engines outside the chain follow as dashed cards
+  - then its cards show in that order beside the numerals 1, 2, …; the line runs solid between live voices and dashed past a skipped one, whose numeral is hollow
+  - and the line ends in a dot and «past the <last voice>, silence. off the line:», then the engines outside the chain as dashed rows, each with ▶ and «in the <lang> chain»
+- ✅ the big card is the voice that reads the next F4
+  - given the chain's first live voice, then its card is the big one: a colour field with its mark and its wave in white, its name at 24 px, «reads the next F4», a 48 px ▶; it alone wears its brand's colour
+  - given the lead is benched, then the next live voice holds the big card
+  - given a window under 1000 wide, then the field lies down as a 64 px band across the card's top
+- ✅ a resting engine is one quiet line
+  - given an engine in the chain that is benched or out of quota
+  - then its card is one line: its badge, what is left, a meter running to «back <when>» and «in <how long>», and ▶ locked; no red or amber on it, and its mark sits on a grey tile
+  - and the meter measures the whole wait: out of quota, elevenlabs the month to its refill and every other engine the daemon's hour; benched, the daemon's hour; so it only ever fills
+  - when the user presses «controls», then its voice, speed and gain open under the line
 - ⬜ the cards, their labels, their languages and their voices are the daemon's catalogue
   - given an engine the daemon's catalogue names and the page has no mark for, then its card carries a plain sound wave on the ink hue
   - given a chain names an engine the page's catalogue lacks, then it draws a bare card by its id, so every rank is true and it can be switched off
@@ -41,7 +54,7 @@
   - given the chain elevenlabs, kokoro, macOS voice
   - when the user drags elevenlabs's handle onto the macOS voice card
   - then the chain reads kokoro, macOS voice, elevenlabs
-  - given a card dragged over another language's column, then no card moves there, and a drop over another column, or beside every column clear of its own cards, puts its column back as it was
+  - given a card dropped outside its language's section, then the chain goes back as it was
   - decision: the handle is also a keyboard drag (space, arrows, space; esc cancels); ↑ / ↓ stay for one-press moves
 - ✅ a voice per engine and language
   - given the macOS voice card
@@ -53,7 +66,10 @@
   - then it turns ♥ and the voice moves to the top of that engine's list in every language
   - and it is saved at once, outside the save button: pending edits stay unsaved, and save does not light up
   - and two quick ♥ both land, and a slider moved meanwhile stays where it is
+  - and each ♡ is a tab stop named «favourite <voice>»: enter or space on it hearts the voice and the list stays open
   - decision: a ♥ is a bookmark, not a setting — dima wants it kept the moment he clicks
+  - given the default voice («Spoken Content voice (Siri)», «best installed»), then its ♥ is greyed and hovering it shows «not supported yet»
+  - decision: the default voice takes no ♥ for now, the daemon refuses one on its empty id; Siri hearts may come later (dima, 2 Dec)
 - ✅ «only ♥ favourites» filters a voice list to the favourites
   - given an engine with at least one favourite
   - when the user turns on «only ♥ favourites»
@@ -65,7 +81,8 @@
   - decision: the board's list has no search; it stays for elevenlabs' long lists (clio's call, 1 Dec)
 - ⬜ ⇧↵ hearts the highlighted voice
   - given a voice list is open and a voice is highlighted, when the user presses ⇧↵, then its ♥ turns on or off and the list stays open; on «best installed», nothing happens
-- ✅ speed and gain sliders per engine, shared by every language
+- ✅ speed and gain per engine, each a slider and a number box, shared by every language
+  - given 1.35 typed in a speed box, then the slider moves there; a number out of its range is refused, never clamped
   - given the macOS voice, then its card has both too: it plays through the same player as every voice
 - 🔎 an «i» beside every setting explains it in one line: what it does, which way to move it, a value to try
   - when the user hovers or focuses the «i» beside pill flow
@@ -73,14 +90,14 @@
 - ✅ ▶ previews a card through the daemon
   - given x-speak is running
   - when the user presses ▶ on a card
-  - then the daemon speaks the column's sample line with that card's unsaved settings, and its ▶ turns ⏸ and ■
+  - then the daemon speaks the page's sample line with that card's unsaved settings, its ▶ turns ⏸ and ■, and the heard part sweeps across its wave in the accent, holding on a pause; at rest no wave moves
 - ✅ while a card plays, its ▶ becomes ⏸ and ■
   - given a card's preview is speaking
   - when the user presses ⏸
   - then the speech pauses and the button reads ▶ (resume); ■ stops it, and the card shows ▶ again
   - the controls also return to ▶ when the speech ends on its own, when it never starts, and when another read takes over: the card plays exactly while the daemon names its read
 - ✅ a sample line per language, editable
-- ✅ a status badge per engine: live, benched until a time, no key, or no quota
+- ✅ a status badge per engine: live, benched, no key, or no quota; when a resting engine returns is its line's to say
 - 🧭 each provider card expresses its provider, and the controls read as part of the app
   - decision: dima, 2026-09-30 — «each card to represent the provider in a beautiful and expressive way»; the cards read heavy and the controls disconnected today. sharpened into given/when/then at the designer's pick
 - ⬜ an engine out of quota locks its ▶ and says so on the card
@@ -94,9 +111,13 @@
   - given the provider refuses a sentence over its balance, with credits left (150 for a sentence of 203), then the engine sits out an hour, and the badge keeps the provider's words for that hour while the balance stays the same
   - and the state clears when its time has passed (the hour, or the refill date), when the probe sees more credits than at the refusal, or after the engine's next success
   - decision: the chain already falls through on a quota refusal; the card only has to make it visible (dima, 2026-09-29)
-- ✅ the header shows the daemon's accessibility state and whether it is speaking
+- ✅ the header names only what is wrong: accessibility missing, or «x-speak isn't running»; while healthy it shows nothing
+- ⬜ «start» brings a stopped daemon back
+  - given x-speak does not answer, then the header reads «x-speak isn't running» with «start», stop is disabled and every ▶ is locked; a page that never read the settings says «x-speak isn't running — start it to see its settings»
+  - when the user presses «start» on the main admin, then launchd starts `com.dima.x-speak` and the page reads its settings; when launchd refuses, the header names why with the line that starts it by hand
+  - given the admin served from a worktree, then «start» is refused and never reaches the live daemon
 - 🔎 «infinite waveform» plays the pill's wave with no voice, to tune glide and flow by eye
-  - given the playback panel under the header
+  - given «settings» open in the header
   - when the user turns on infinite waveform
   - then the pill shows and animates speech-shaped levels, following the unsaved glide and flow as they change
   - and it stops when turned off, when the tab closes, when a real read starts, or after 5 minutes without an update
@@ -104,7 +125,7 @@
   - given a read plays, when the user turns it on, then it does not start, a toast says why, and the read keeps its pill
 - 🔎 «pill glide» and «pill flow» tune the pill's wave, each a slider and a number box in ms
   - makes: `meterGlideMs` and `meterFlowMs` in the settings file
-  - given the settings row under the header
+  - given «settings» open in the header
   - when the user types 55 in the pill flow box and saves
   - then the settings file reads meterFlowMs 55, the slider moves to 55, and the daemon reloads
   - glide: how long a bar takes to reach a new level (0 jumps). flow: how long the wave holds before moving one bar outward
@@ -134,7 +155,7 @@
 - ⬜ the logo goes home without a reload
   - given the page scrolled down, with an unsaved edit
   - when the user clicks the speak logo, top-left
-  - then the page scrolls to the top, the url drops its #column, and the edit is still there; under reduced motion the jump is instant
+  - then the english page shows from its top at `/`, and the edit is still there
 
 ## keys and settings
 
@@ -169,6 +190,21 @@
 
 > states: clean, unsaved (save lit), rejected
 
+- ✅ an edited box is ringed and says what it was
+  - given a saved gain of 2.7 on the fish card
+  - when the user sets it to 1.5
+  - then the box is ringed in the accent and «was 2.7» sits beside it, save lights and the bar counts «1 change»; setting it back to 2.7 drops the ring and the count
+  - given the macOS voice with no gain in the settings file, when the user sets it to 1.5 and back to 1.0, then the ring and the count drop too
+- ✅ a language tab with unsaved edits carries a dot
+  - given an unsaved edit on the english page
+  - then the «english» tab carries a dot, and hovering or focusing it shows «unsaved edits»
+- ⬜ the sample line resets to its default
+  - given the default sample line, then its reset at the line's end is dim and disabled
+  - when the user edits the line, then the reset is live, its hint «back to the default line», and pressing it puts the default line back
+- ✅ a number out of its range is flagged before any save, and a refused save says why in the bar
+  - given 5.2 typed into a gain box (0–4), then the box is flagged with «0–4», the bar reads «fish gain is 5.2, the range is 0 to 4» and save is off, even when «2.» passed on the way
+  - and the flag holds after the box loses focus, until it takes a number in range or esc puts the last good one back
+  - given a save the daemon refuses, then the bar says the daemon's reason in place of its count until the next edit, and the settings file keeps every byte
 - ⬜ save writes the settings file
   - makes: `~/Library/Application Support/speak/config.json`, in biome's own format with its keys sorted; bytes stays clean
   - given an unsaved change
@@ -182,7 +218,7 @@
 - ⬜ a page left open never writes over newer settings
   - given the settings changed since the page read them: a hand edit, a save or a ♥ from another tab
   - when the page saves
-  - then a toast reads «rejected — the settings changed since this page read them · reset loads them» and the file keeps every byte
+  - then the save bar reads «rejected — the settings changed since this page read them · reset loads them» and the file keeps every byte
 - ⬜ a request that fails says why
   - given the admin server is down
   - when the user presses save, ♥, ▶, ⏸ or ■
@@ -196,7 +232,7 @@
 - ✅ a rejected save shows the daemon's own line
   - given a config the daemon cannot read
   - when it is saved
-  - then a toast reads «rejected — config.json: unknown name «…» …» and the daemon keeps its last good config
+  - then the save bar reads «rejected — config.json: unknown name «…» …» until the next edit, and the daemon keeps its last good config
 - ⬜ a provider the settings name but this build has no engine for is skipped
   - given `speechify` in a chain or under `engines` and no speechify engine, when the daemon loads the file, then the rest loads, the log reads «config: no engine named «speechify» in this build, skipped; the others load as named», and the chain runs on its other engines
   - given a save over that file, then it writes and keeps the name; a save that adds a new unknown name is refused as above

@@ -1,0 +1,111 @@
+import type { ComponentProps } from 'react';
+import { expect, test, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+
+import { EngineCard } from '@/components/EngineCard.tsx';
+
+import type { EngineEntry } from '@/api.ts';
+
+const SPEECHIFY: EngineEntry = {
+  id: 'speechify',
+  label: 'Speechify',
+  languages: ['en'],
+  voices: [],
+};
+const VOICES: [string, string][] = [
+  ['harper', 'Harper'],
+  ['geffen', 'Geffen'],
+  // the daemon's own id for the mac's default voice
+  ['', 'Spoken Content voice (Siri)'],
+];
+const VOICE_BOX = /^speechify voice for en:/u;
+
+test('the big card names its engine and its fact line', async () => {
+  const screen = await render(<Card />);
+
+  await expect
+    .element(screen.getByRole('heading', { name: 'speechify' }))
+    .toBeVisible();
+  await expect
+    .element(screen.getByText('500k characters a month'))
+    .toBeVisible();
+});
+
+test('the big card’s voice box opens the floating list, unclipped by its card', async () => {
+  const screen = await render(<Card />);
+  await screen.getByRole('button', { name: VOICE_BOX }).click();
+
+  const list = screen.getByRole('dialog', { name: 'speechify voice for en' });
+  const card = document
+    .querySelector('[data-look=lead]')
+    ?.getBoundingClientRect();
+  const box = list.element().getBoundingClientRect();
+  expect(box.bottom).toBeGreaterThan(card?.bottom ?? Number.POSITIVE_INFINITY);
+  const filter = list.getByText('only ♥ favourites').element();
+  const search = list.getByPlaceholder('find a voice').element();
+  // the filter heads the list, above its search
+  expect(filter.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+    search.getBoundingClientRect().top,
+  );
+});
+
+test('the Siri voice shows its heart greyed, not supported yet', async () => {
+  const screen = await render(<Card />);
+  await screen.getByRole('button', { name: VOICE_BOX }).click();
+
+  const heart = screen.getByRole('img', {
+    name: 'favourite Spoken Content voice (Siri): not supported yet',
+  });
+  await expect.element(heart).toBeVisible();
+  await expect.element(heart).toHaveAttribute('title', 'not supported yet');
+  expect(
+    screen
+      .getByRole('button', { name: 'favourite Spoken Content voice (Siri)' })
+      .query(),
+  ).toBeNull();
+});
+
+test('a setting moved back to its default, never saved, is no edit', async () => {
+  const onSettings = vi.fn();
+  const screen = await render(
+    <Card onSettings={onSettings} settings={{ gain: 1.5 }} />,
+  );
+  await userEvent.tripleClick(
+    screen.getByRole('spinbutton', { name: 'speechify gain' }),
+  );
+  await userEvent.keyboard('1');
+
+  expect(onSettings).toHaveBeenLastCalledWith({ gain: undefined });
+});
+
+/* Helpers */
+const noop = () => undefined;
+
+const Card = (props: Partial<ComponentProps<typeof EngineCard>>) => {
+  return (
+    <ul>
+      <EngineCard
+        engine={SPEECHIFY}
+        isDown={false}
+        isLast
+        lang='en'
+        look='lead'
+        onFavourite={noop}
+        onLeave={noop}
+        onMove={noop}
+        onPause={noop}
+        onPreview={noop}
+        onSettings={noop}
+        onStop={noop}
+        onVoice={noop}
+        rank={0}
+        saved={{}}
+        settings={{}}
+        voice='harper'
+        voiceOptions={VOICES}
+        {...props}
+      />
+    </ul>
+  );
+};

@@ -1,28 +1,24 @@
 import type { Health, State } from '@/api.ts';
 
-// state by word and border, never by colour alone
+// state by word and border, never by colour alone; when a resting engine returns is its card's line to say
 export const StateBadge = (props: StateBadgeProps) => {
   const state = props.state?.state;
-  const until = props.state?.until
-    ? ` until ${new Date(props.state.until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-    : '';
 
   return (
     <span
-      className={`rounded border border-current px-2 text-sm ${(state && stateColour[state]) ?? 'text-muted-foreground'}`}
+      className={`shrink-0 whitespace-nowrap rounded border border-current px-2 text-sm leading-5 ${(state && stateColour[state]) ?? 'text-muted-foreground'}`}
       title={props.state?.note && quotaTitle(props.state.note)}>
       {state ?? 'unknown'}
-      {until}
     </span>
   );
 };
 
 /* Helpers */
 const stateColour: Record<State, string> = {
-  benched: 'text-warn',
+  // waiting states, not errors: the chain already skips them, so they read quiet, never red or amber
+  benched: 'text-muted-foreground',
   live: 'text-ok',
   'no key': 'text-destructive',
-  // a waiting state, not an error: the chain already skips it, so it reads quiet
   'no quota': 'text-muted-foreground',
 };
 

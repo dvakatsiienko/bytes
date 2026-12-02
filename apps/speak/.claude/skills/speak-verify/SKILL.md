@@ -168,17 +168,18 @@ fixture «a benched lead», source `admin-benched-a.dc.html`
 
 ### after the boards
 
-- essentials: `run.sh <dev-port url> --wait '[data-engine]'` at 390 and 1280, the voice list open read alone
+- essentials: `run.sh <dev-port url> --wait '[data-engine]'` with § essentials' allow, at 390 and 1280, the voice list open read alone
 - `bun run --filter speak test`, `typecheck`, `lint`, `daemon:test` green, each line «n/n»
 - kept: `/speak-32.png` 200 image/png, `/../package.json` 404
 
 ## essentials
 
 ```bash
-~/.claude/plugins/cache/x/x/<version>/skills/browser-headless/essentials/run.sh http://127.0.0.1:7386/ --wait '[data-engine]'
+~/.claude/plugins/cache/x/x/<version>/skills/browser-headless/essentials/run.sh http://127.0.0.1:7386/ --wait '[data-engine]' --allow 'covered=covered by (footer|button «(save|reset)»|span «no changes»)'
 ```
 
-one line, both widths; clean on main with no allows (2026-09-29). with a voice list open, «covered» names what the
+one line, both widths. the one allow: the page scrolls under its pinned save bar by design (FRM-291 exit 2), and
+essentials reads a control under the page's own sticky footer as covered (FRM-291, 1 Dec). with a voice list open, «covered» names what the
 popover sits on — run `essentials.js` alone for that state and read it as expected.
 
 ## evidence

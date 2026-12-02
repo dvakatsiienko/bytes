@@ -12,9 +12,10 @@ import {
   PopoverTrigger,
 } from '@ui/kit/components/popover';
 import { Switch } from '@ui/kit/components/switch';
+import { ChevronDown, Heart } from 'lucide-react';
 
 // a voice list that floats under its button: «only ♥ favourites» at its head, favourites on top, a ♥ per voice and a
-// tick on the picked one. ⇧↵ hearts the highlighted voice, since a button inside a list row is out of the keys' reach
+// tick on the picked one. each ♥ is a tab stop; ⇧↵ hearts the highlighted voice as a shortcut
 export const VoicePicker = (props: VoicePickerProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isFavouritesOnly, setIsFavouritesOnly] = useState(false);
@@ -31,7 +32,8 @@ export const VoicePicker = (props: VoicePickerProps) => {
       ? sorted.filter(([id]) => isFavourite(id))
       : sorted;
   const current =
-    props.options.find(([id]) => id === props.value)?.[1] ?? props.value;
+    props.options.find(([id]) => id === props.value)?.[1] ??
+    (props.value || 'default voice');
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'Enter' || !event.shiftKey) return;
@@ -60,23 +62,41 @@ export const VoicePicker = (props: VoicePickerProps) => {
         }}
         title={name}
         value={`${name} ${id}`}>
-        <span className='flex-1 truncate'>{name}</span>
-        {id && (
+        {id ? (
           <button
             aria-label={`${isFav ? 'unfavourite' : 'favourite'} ${name}`}
             aria-pressed={isFav}
-            className={`-my-1 inline-grid size-7 place-items-center rounded hover:bg-accent ${isFav ? 'text-primary' : 'text-muted-foreground'}`}
+            className={`-my-1 -ml-1.5 inline-grid size-7 shrink-0 place-items-center rounded-full hover:bg-white/12 ${isFav ? 'text-primary' : 'text-popover-foreground/55 hover:text-popover-foreground'}`}
             onClick={(event) => {
               event.stopPropagation();
               props.onFavourite(id, !isFav);
             }}
-            // the caret stays in the search, so the arrows still walk the list
+            // enter or space on a focused ♥ hearts it: cmdk's own enter would pick the voice
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ')
+                event.stopPropagation();
+            }}
+            // a click keeps the caret in the search, so the arrows still walk the list
             onPointerDown={(event) => event.preventDefault()}
-            tabIndex={-1}
+            title={isFav ? 'unfavourite' : 'favourite'}
             type='button'>
-            {isFav ? '♥' : '♡'}
+            <Heart
+              aria-hidden='true'
+              className={`size-3 ${isFav ? 'fill-current' : ''}`}
+            />
           </button>
+        ) : (
+          // the default voice ('') takes no heart: the daemon refuses one on an empty id. dima's call, 2 Dec: greyed for
+          // now, he may want Siri hearts later
+          <span
+            aria-label={`favourite ${name}: not supported yet`}
+            className='-my-1 -ml-1.5 inline-grid size-7 shrink-0 cursor-not-allowed place-items-center text-popover-foreground/30'
+            role='img'
+            title='not supported yet'>
+            <Heart aria-hidden='true' className='size-3' />
+          </span>
         )}
+        <span className='flex-1 truncate'>{name}</span>
       </CommandItem>
     );
   });
@@ -85,14 +105,22 @@ export const VoicePicker = (props: VoicePickerProps) => {
     <Popover onOpenChange={setIsOpen} open={isOpen}>
       <PopoverTrigger
         aria-label={`${props.label}: ${current}`}
-        className='flex w-full items-center justify-between rounded-lg border border-border bg-card px-3 py-1.5 text-left text-sm hover:border-muted-foreground'>
-        <span className='truncate'>
-          {isFavourite(props.value) ? '♥ ' : ''}
-          {current}
+        className={`flex h-8 min-w-0 items-center gap-1.5 rounded-lg text-left text-sm ${props.isBoxed ? 'w-full justify-between border border-border bg-card pr-2 pl-2.5 hover:border-muted-foreground' : 'max-w-[60%] shrink-0 pr-1.5 pl-2 hover:bg-border/40 data-popup-open:bg-border/40'}`}>
+        <span className='inline-flex min-w-0 items-center gap-1.5'>
+          {isFavourite(props.value) && (
+            <Heart
+              aria-hidden='true'
+              className='size-3 shrink-0 fill-primary text-primary'
+            />
+          )}
+          <span className='truncate' title={current}>
+            {current}
+          </span>
         </span>
-        <span aria-hidden='true' className='text-muted-foreground'>
-          ▾
-        </span>
+        <ChevronDown
+          aria-hidden='true'
+          className='size-3.5 shrink-0 text-muted-foreground'
+        />
       </PopoverTrigger>
       <PopoverContent
         align='start'
@@ -102,14 +130,14 @@ export const VoicePicker = (props: VoicePickerProps) => {
         <Command loop onKeyDown={handleKeyDown}>
           {/* biome-ignore lint/a11y/noLabelWithoutControl: the kit's Switch is the control, its input rendered inside */}
           <label
-            className={`flex min-h-9 items-center gap-2.5 px-3 text-sm ${hasFavourites ? 'cursor-pointer' : 'cursor-not-allowed text-muted-foreground'}`}>
+            className={`flex min-h-[34px] items-center justify-end gap-2 border-white/10 border-b px-3 text-sm text-popover-foreground/70 ${hasFavourites ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'}`}>
+            only ♥ favourites
             <Switch
               checked={isFavouritesOnly && hasFavourites}
               disabled={!hasFavourites}
               onCheckedChange={setIsFavouritesOnly}
               size='sm'
             />
-            only ♥ favourites
           </label>
           <CommandInput placeholder='find a voice' ref={search} />
           <CommandList className='p-1'>
@@ -125,6 +153,8 @@ export const VoicePicker = (props: VoicePickerProps) => {
 /* Types */
 interface VoicePickerProps {
   favourites: string[];
+  // the big card's voice box; a well's voice button is plain
+  isBoxed?: boolean;
   label: string;
   onChange: (voice: string) => void;
   onFavourite: (voice: string, isFavourite: boolean) => void;

@@ -64,6 +64,8 @@ export const api = {
   preview: (payload: Preview) => call<Started>('POST', '/api/preview', payload),
   save: (patch: Patch, version: string) =>
     call<Saved>('PUT', '/api/config', { patch, version } satisfies Save),
+  // the daemon is down: launchd starts it, from the main admin only
+  start: () => call('POST', '/api/start'),
   status: () => read<Status>('/api/status'),
   stop: () => call('POST', '/api/stop'),
   voices: async () => {

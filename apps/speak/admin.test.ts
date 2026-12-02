@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { adminPaths, createAdmin } from './admin.ts';
 import wire from './contract/wire.schema.json';
-import { fakeDaemon as fakeSocket } from './fake-daemon.ts';
+import { boardOf, fakeDaemon as fakeSocket } from './fake-daemon.ts';
 import { adminUrl } from './ports.ts';
 import type { AddressInfo, Server as SocketServer } from 'node:net';
 
@@ -30,6 +30,8 @@ let asked: unknown[];
 let replies: Record<string, unknown>;
 // the daemon's line as bytes, when it is not a whole reply
 let rawReply: string | undefined;
+// one board's whole daemon, in place of the replies above
+let board: ReturnType<typeof boardOf> | undefined;
 
 beforeEach(async () => {
   home = mkdtempSync(join(tmpdir(), 'x-speak-admin-'));
@@ -44,8 +46,10 @@ beforeEach(async () => {
   asked = [];
   replies = {};
   rawReply = undefined;
+  board = undefined;
   fakeDaemon = fakeSocket((line) => {
     asked.push(line);
+    if (board) return board(line);
     const isKnown = line.op in wire.$defs.request;
     const reply = isKnown
       ? (replies[line.op] ?? { ok: true })
@@ -178,6 +182,8 @@ describe('the page folder', () => {
       type: 'text/html; charset=utf-8',
     });
     expect((await ask('GET', '/?v=2')).body).toBe('<p>the page</p>');
+    expect((await ask('GET', '/uk')).body).toBe('<p>the page</p>');
+    expect((await ask('GET', '/de')).status).toBe(404);
     expect(await ask('GET', '/icon.png?v=2')).toEqual({
       body: 'png',
       status: 200,
@@ -290,6 +296,23 @@ describe('the routes over a daemon', () => {
     expect(answer.body).toEqual({ error: 'refused' });
   });
 
+  it('a save the daemon refuses leaves its settings as they were', async () => {
+    board = boardOf('a rejected save');
+    const before = await ask('GET', '/api/config');
+
+    const answer = await ask(
+      'PUT',
+      '/api/config',
+      JSON_TYPE,
+      '{"patch":{"engines":{"fish":{"gain":5.2}}},"version":"1"}',
+    );
+
+    expect(answer.body).toEqual({
+      error: 'config.json: gain 5.2 is out of range (0–4)',
+    });
+    expect((await ask('GET', '/api/config')).body).toEqual(before.body);
+  });
+
   it.each([
     ['M19: cut short', '{"speaking":tr'],
     ['M19: empty', ''],
@@ -385,6 +408,15 @@ describe('a worktree’s server', () => {
     });
   });
 
+  it('never starts the live daemon', async () => {
+    const answer = await ask('POST', '/api/start', JSON_TYPE);
+
+    expect(answer.body).toEqual({
+      error:
+        'a worktree never starts the live daemon — start x-speak from the main admin, or `bun run --filter speak daemon:relaunch`',
+    });
+  });
+
   it('given a link to the live socket never saves', () => {
     const app = join(home, 'repo/apps/speak');
     const state = join(home, '.local/share/x-speak');
@@ -399,13 +431,20 @@ describe('a worktree’s server', () => {
   });
 
   it.each([
-    ['the main checkout', 'folder', undefined, true],
-    ['a worktree', 'file', undefined, false],
-    ['a worktree with a socket of its own', 'file', '/tmp/own.sock', true],
+    ['the main checkout', 'folder', undefined, true, true],
+    ['a worktree', 'file', undefined, false, false],
+    [
+      'a worktree with a socket of its own',
+      'file',
+      '/tmp/own.sock',
+      true,
+      false,
+    ],
     [
       'a worktree given the live socket',
       'file',
       '/h/.local/share/x-speak/control.sock',
+      false,
       false,
     ],
     [
@@ -413,19 +452,48 @@ describe('a worktree’s server', () => {
       'file',
       '/h/.local/share/../share/x-speak/control.sock',
       false,
+      false,
     ],
-    ['no repo at all', 'none', undefined, true],
-  ])('%s: %s, socket %s → saves %s', (_, git, own, canSave) => {
-    const app = join(home, 'repo/apps/speak');
-    mkdirSync(app, { recursive: true });
-    if (git === 'folder') mkdirSync(join(home, 'repo/.git'));
-    if (git === 'file') writeFileSync(join(home, 'repo/.git'), 'gitdir: x');
+    ['no repo at all', 'none', undefined, true, true],
+  ])(
+    '%s: %s, socket %s → saves %s, starts %s',
+    (_, git, own, canSave, canStart) => {
+      const app = join(home, 'repo/apps/speak');
+      mkdirSync(app, { recursive: true });
+      if (git === 'folder') mkdirSync(join(home, 'repo/.git'));
+      if (git === 'file') writeFileSync(join(home, 'repo/.git'), 'gitdir: x');
 
-    expect(adminPaths({ app, home: '/h', own })).toEqual({
-      canSave,
-      dist: join(app, 'dist'),
-      socket: own ?? '/h/.local/share/x-speak/control.sock',
-    });
+      expect(adminPaths({ app, home: '/h', own })).toEqual({
+        canSave,
+        canStart,
+        dist: join(app, 'dist'),
+        socket: own ?? '/h/.local/share/x-speak/control.sock',
+      });
+    },
+  );
+});
+
+describe('the main admin', () => {
+  it('starts the daemon through launchd, and says why when it could not', async () => {
+    const starts = [{ ok: true }, { error: 'launchd did not start it' }];
+    await new Promise((resolve) => admin.close(resolve));
+    admin = createServer(
+      createAdmin({
+        canSave: true,
+        dist: join(home, 'dist'),
+        socket: join(home, 'control.sock'),
+        start: async () => starts.shift() ?? {},
+      }),
+    );
+    await new Promise<void>((resolve) => admin.listen(0, '127.0.0.1', resolve));
+
+    const first = await ask('POST', '/api/start', JSON_TYPE);
+    const second = await ask('POST', '/api/start', JSON_TYPE);
+
+    expect([first.body, second.body]).toEqual([
+      { ok: true },
+      { error: 'launchd did not start it' },
+    ]);
   });
 });
 
