@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Toaster } from '@ui/kit/components/sonner';
 import { ErrorBoundary } from 'react-error-boundary';
@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { Chain } from '@/components/Chain.tsx';
 import { ChainBoard } from '@/components/ChainBoard.tsx';
 import { Header } from '@/components/Header.tsx';
+import { RangeReport } from '@/components/MsSetting.tsx';
 import { PlaybackSettings } from '@/components/PlaybackSettings.tsx';
 import { SaveBar } from '@/components/SaveBar.tsx';
 import { SectionFallback } from '@/components/SectionFallback.tsx';
@@ -43,6 +44,19 @@ export const App = () => {
   const [samples, setSamples] = useState<Record<Lang, string>>(SAMPLES);
   // the daemon's reason for the last refused save; the next edit clears it
   const [refusal, setRefusal] = useState<string>();
+  // each box's refused number, in words, by its label; save stays off while one stands
+  const [outs, setOuts] = useState<Record<string, string>>({});
+  const [resets, setResets] = useState(0);
+  // stable: a box's unmount effect depends on it
+  const handleOut = useCallback(
+    (label: string, message: string | undefined) => {
+      setOuts((current) => {
+        const { [label]: _, ...others } = current;
+        return message ? { ...others, [label]: message } : others;
+      });
+    },
+    [],
+  );
   // why launchd did not start x-speak, with the line that does it by hand
   const [startError, setStartError] = useState<string>();
 
@@ -146,6 +160,8 @@ export const App = () => {
   };
   const reset = async () => {
     setRefusal(undefined);
+    setOuts({});
+    setResets(resets + 1);
     const { error } = await settings.reset();
     if (error) toast.error(error.message);
     else toast('reset to the saved config');
@@ -163,89 +179,92 @@ export const App = () => {
   const title = LANGS.find(([each]) => each === lang)?.[1] ?? lang;
 
   return (
-    <div className={columnClass}>
-      <Header
-        edited={langsOf(settings.changes)}
-        lang={lang}
-        onLang={go}
-        onStart={isDown ? () => void start() : undefined}
-        onStop={() => void report(speech.stop())}
-        problem={problem}
-        settings={
-          <PlaybackSettings
-            config={draft}
-            isWaveOn={wave.isOn}
-            onEdit={edit}
-            onWave={wave.setIsOn}
-            saved={settings.saved ?? draft}
-          />
-        }
-      />
-      <main className='pt-4 pb-5'>
-        <ChainBoard
-          chain={draft.chain}
-          onChain={(chain) => edit((config) => ({ ...config, chain }))}>
-          {voices.data ? (
-            <ErrorBoundary
-              FallbackComponent={SectionFallback}
-              resetKeys={[lang]}>
-              <Chain
-                config={draft}
-                engines={voices.data}
-                isDown={isDown}
-                lang={lang}
-                onChain={(chain) =>
-                  edit((config) => ({
-                    ...config,
-                    chain: { ...config.chain, [lang]: chain },
-                  }))
-                }
-                onFavourite={(engine, voice, isFavourite) =>
-                  void setFavourite(engine, voice, isFavourite)
-                }
-                onPause={() => void report(speech.pause())}
-                onPreview={(engine) => void preview(engine)}
-                onSample={(sample) =>
-                  setSamples({ ...samples, [lang]: sample })
-                }
-                onSettings={setEngine}
-                onStop={() => void report(speech.stop())}
-                onVoice={(engine, voice) => setVoice(engine, voice)}
-                playing={
-                  playing?.lang === lang
-                    ? {
-                        engine: playing.engine,
-                        isPaused: statusData.paused === true,
-                      }
-                    : undefined
-                }
-                sample={samples[lang]}
-                sampleDefault={SAMPLES[lang]}
-                saved={settings.saved ?? draft}
-                status={statusData}
-                title={title}
-              />
-            </ErrorBoundary>
-          ) : (
-            <p className='text-muted-foreground'>
-              {voices.error ? voices.error.message : 'reading the engines…'}
-            </p>
-          )}
-        </ChainBoard>
-      </main>
-      <SaveBar
-        count={settings.count}
-        onReset={() => void reset()}
-        onSave={() => void save()}
-        refusal={refusal}
-      />
-      {/* a toast rises clear of the pinned save bar */}
-      <Toaster
-        mobileOffset={{ bottom: 88 }}
-        offset={{ bottom: 88 }}
-        position='bottom-center'
-      />
-    </div>
+    <RangeReport value={{ onOut: handleOut, resets }}>
+      <div className={columnClass}>
+        <Header
+          edited={langsOf(settings.changes)}
+          lang={lang}
+          onLang={go}
+          onStart={isDown ? () => void start() : undefined}
+          onStop={() => void report(speech.stop())}
+          problem={problem}
+          settings={
+            <PlaybackSettings
+              config={draft}
+              isWaveOn={wave.isOn}
+              onEdit={edit}
+              onWave={wave.setIsOn}
+              saved={settings.saved ?? draft}
+            />
+          }
+        />
+        <main className='pt-4 pb-5'>
+          <ChainBoard
+            chain={draft.chain}
+            onChain={(chain) => edit((config) => ({ ...config, chain }))}>
+            {voices.data ? (
+              <ErrorBoundary
+                FallbackComponent={SectionFallback}
+                resetKeys={[lang]}>
+                <Chain
+                  config={draft}
+                  engines={voices.data}
+                  isDown={isDown}
+                  lang={lang}
+                  onChain={(chain) =>
+                    edit((config) => ({
+                      ...config,
+                      chain: { ...config.chain, [lang]: chain },
+                    }))
+                  }
+                  onFavourite={(engine, voice, isFavourite) =>
+                    void setFavourite(engine, voice, isFavourite)
+                  }
+                  onPause={() => void report(speech.pause())}
+                  onPreview={(engine) => void preview(engine)}
+                  onSample={(sample) =>
+                    setSamples({ ...samples, [lang]: sample })
+                  }
+                  onSettings={setEngine}
+                  onStop={() => void report(speech.stop())}
+                  onVoice={(engine, voice) => setVoice(engine, voice)}
+                  playing={
+                    playing?.lang === lang
+                      ? {
+                          engine: playing.engine,
+                          isPaused: statusData.paused === true,
+                        }
+                      : undefined
+                  }
+                  sample={samples[lang]}
+                  sampleDefault={SAMPLES[lang]}
+                  saved={settings.saved ?? draft}
+                  status={statusData}
+                  title={title}
+                />
+              </ErrorBoundary>
+            ) : (
+              <p className='text-muted-foreground'>
+                {voices.error ? voices.error.message : 'reading the engines…'}
+              </p>
+            )}
+          </ChainBoard>
+        </main>
+        <SaveBar
+          count={settings.count}
+          onReset={() => void reset()}
+          onSave={() => void save()}
+          out={Object.values(outs)[0]}
+          refusal={refusal}
+        />
+        {/* a toast rises clear of the pinned save bar */}
+        <Toaster
+          mobileOffset={{ bottom: 88 }}
+          offset={{ bottom: 88 }}
+          position='bottom-center'
+        />
+      </div>
+    </RangeReport>
   );
 };
 

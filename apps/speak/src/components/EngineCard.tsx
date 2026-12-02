@@ -219,7 +219,8 @@ export const EngineCard = (props: EngineCardProps) => {
   );
 
   if (props.look === 'rest') {
-    const rest = props.status && restOf(props.status, new Date());
+    const rest =
+      props.status && restOf(props.engine.id, props.status, new Date());
     return (
       <div
         className={`${cardClass} flex-col bg-transparent`}

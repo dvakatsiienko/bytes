@@ -159,7 +159,7 @@ export const Chain = (props: ChainProps) => {
           className='mr-1.5 inline-grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-border/60 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent'
           disabled={props.sample === props.sampleDefault}
           onClick={() => props.onSample(props.sampleDefault)}
-          title='reset the sample line'
+          title='back to the default line'
           type='button'>
           <Undo2 aria-hidden='true' className='size-3.5' />
         </button>

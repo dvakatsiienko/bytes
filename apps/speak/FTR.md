@@ -34,7 +34,7 @@
 - ✅ a resting engine is one quiet line
   - given an engine in the chain that is benched or out of quota
   - then its card is one line: its badge, what is left, a meter running to «back <when>» and «in <how long>», and ▶ locked; no red or amber on it, and its mark sits on a grey tile
-  - and the meter measures the whole wait: out of quota, the month to the refill; benched, the daemon's hour, so it only ever fills
+  - and the meter measures the whole wait: out of quota, elevenlabs the month to its refill and every other engine the daemon's hour; benched, the daemon's hour; so it only ever fills
   - when the user presses «controls», then its voice, speed and gain open under the line
 - ⬜ the cards, their labels, their languages and their voices are the daemon's catalogue
   - given an engine the daemon's catalogue names and the page has no mark for, then its card carries a plain sound wave on the ink hue
@@ -200,9 +200,10 @@
   - then the «english» tab carries a dot, and hovering or focusing it shows «unsaved edits»
 - ⬜ the sample line resets to its default
   - given the default sample line, then its reset at the line's end is dim and disabled
-  - when the user edits the line, then the reset is live, and pressing it puts the default line back
+  - when the user edits the line, then the reset is live, its hint «back to the default line», and pressing it puts the default line back
 - ✅ a number out of its range is flagged before any save, and a refused save says why in the bar
-  - given 5.2 typed into a gain box (0–4), then the box is flagged with «0–4» and save sends nothing, even when «2.» passed on the way
+  - given 5.2 typed into a gain box (0–4), then the box is flagged with «0–4», the bar reads «fish gain is 5.2, the range is 0 to 4» and save is off, even when «2.» passed on the way
+  - and the flag holds after the box loses focus, until it takes a number in range or esc puts the last good one back
   - given a save the daemon refuses, then the bar says the daemon's reason in place of its count until the next edit, and the settings file keeps every byte
 - ⬜ save writes the settings file
   - makes: `~/Library/Application Support/speak/config.json`, in biome's own format with its keys sorted; bytes stays clean

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { createContext, use, useEffect, useRef, useState } from 'react';
 import { NumberField } from '@ui/kit/components/number-field';
 import { Slider } from '@ui/kit/components/slider';
 
@@ -29,15 +29,35 @@ export const MsSetting = (props: MsSettingProps) => {
   );
 };
 
-// a half-typed or cleared box holds its text while the caret is in it, and the setting keeps its last good value: a
-// number out of range is never clamped into it (9 on the way to 900, a slip to 90000), it is refused and the box says
-// its range while it holds it. the numbers passed on the way count for nothing then: the setting goes back to what it
-// held when the caret came in, so «2.» on the way to 5.2 is never saved. an edited box is ringed and says what it was
+// a number out of range is never clamped into the setting (9 on the way to 900, a slip to 90000): the box keeps it,
+// flagged with its range, and names it in the save bar, which holds save off until the box takes a good number or esc
+// puts the last good one back; a blur leaves it so. the numbers passed on the way count for nothing then: the setting
+// goes back to what it held when the caret came in, so «2.» on the way to 5.2 is never saved. an edited box is ringed
+// and says what it was
 export const RangeBox = (props: RangeBoxProps) => {
-  const [isOut, setIsOut] = useState(false);
+  const report = use(RangeReport);
+  // the refused number, while it stands: a reset of the page drops it
+  const [out, setOut] = useState<{ resets: number; value: number }>();
   const atFocus = useRef(props.value);
+  const outValue = out?.resets === report.resets ? out.value : undefined;
+  const isOut = outValue !== undefined;
   const decimals = props.decimals ?? 0;
   const isEdited = props.was !== undefined && props.was !== props.value;
+
+  const { label } = props;
+  const { onOut } = report;
+  // a box that leaves the page takes its refusal out of the bar with it
+  useEffect(() => () => onOut(label, undefined), [label, onOut]);
+
+  const handleOut = (value: number | undefined) => {
+    setOut(value === undefined ? undefined : { resets: report.resets, value });
+    onOut(
+      label,
+      value === undefined
+        ? undefined
+        : `${label} is ${value}, the range is ${props.limit.minimum} to ${props.limit.maximum}`,
+    );
+  };
 
   return (
     <>
@@ -49,26 +69,28 @@ export const RangeBox = (props: RangeBoxProps) => {
         className={`${props.className ?? 'w-16'} h-8 shrink-0 text-right font-sans text-sm text-foreground ${boxRing(isOut, isEdited)}`}
         // set only while out of range: the field marks a half-typed number invalid on its own
         {...(isOut ? { 'aria-invalid': true } : {})}
-        onBlur={() => setIsOut(false)}
         onFocus={() => {
           atFocus.current = props.value;
         }}
-        // escape puts the last good value back, and enter refuses what is out: either way the box holds a good one
+        // escape puts the last good value back
         onKeyUp={(event) => {
-          if (event.key === 'Escape' || event.key === 'Enter') setIsOut(false);
+          if (event.key === 'Escape' && isOut) handleOut(undefined);
         }}
         onValueChange={(value) => {
           // the daemon holds whole milliseconds, a speed to two places; the field keeps whatever was typed
           const kept = Number(value.toFixed(decimals));
           const isIn =
             kept >= props.limit.minimum && kept <= props.limit.maximum;
-          setIsOut(!isIn);
-          if (isIn) props.onChange(kept);
-          else if (props.value !== atFocus.current)
-            props.onChange(atFocus.current);
+          if (isIn) {
+            if (isOut) handleOut(undefined);
+            props.onChange(kept);
+            return;
+          }
+          handleOut(kept);
+          if (props.value !== atFocus.current) props.onChange(atFocus.current);
         }}
         step={props.step ?? 1}
-        value={props.value}
+        value={outValue ?? props.value}
       />
       {isOut && (
         <span className='shrink-0 whitespace-nowrap text-xs font-semibold text-destructive tabular-nums'>
@@ -84,6 +106,12 @@ export const RangeBox = (props: RangeBoxProps) => {
   );
 };
 
+// where a box names its refused number: the page's save bar. a reset counts up `resets`, which drops every refusal
+export const RangeReport = createContext<RangeReportValue>({
+  onOut: () => undefined,
+  resets: 0,
+});
+
 /* Styles */
 const boxRing = (isOut: boolean, isEdited: boolean) => {
   if (isOut)
@@ -92,6 +120,12 @@ const boxRing = (isOut: boolean, isEdited: boolean) => {
 };
 
 /* Types */
+interface RangeReportValue {
+  // a box's label, and its refusal in words; undefined takes it back
+  onOut: (label: string, message: string | undefined) => void;
+  resets: number;
+}
+
 interface RangeBoxProps {
   className?: string;
   decimals?: number;
