@@ -15,12 +15,13 @@ const FACTS: Partial<Record<Engine, string>> = {
   system: 'on this mac',
 };
 
-// how far a resting engine is through its wait: a month's credits wait a month, anything else an hour
+// how far a resting engine is through its wait: no quota waits for the monthly refill; a bench is the daemon's hour
+// for a quota or key refusal, or its minute for a failed call (`bench` in daemon/core/chain.swift)
 export const restOf = (health: Health, now: Date) => {
   if (!health.until) return;
   const until = new Date(health.until);
   const left = until.getTime() - now.getTime();
-  const window = left > DAY ? 30 * DAY : HOUR;
+  const window = windowOf(health.state, left);
   return {
     back:
       left > DAY
@@ -35,6 +36,11 @@ export const restOf = (health: Health, now: Date) => {
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
+
+function windowOf(state: Health['state'], left: number) {
+  if (state === 'no quota') return 30 * DAY;
+  return left > MINUTE ? HOUR : MINUTE;
+}
 
 function spanOf(ms: number) {
   if (ms >= DAY) {

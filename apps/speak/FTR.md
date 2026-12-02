@@ -33,7 +33,8 @@
   - given a window under 1000 wide, then the field lies down as a 64 px band across the card's top
 - ✅ a resting engine is one quiet line
   - given an engine in the chain that is benched or out of quota
-  - then its card is one line: its badge, what is left, a meter running to «back <when>» and «in <how long>», and ▶ locked; no red or amber on it
+  - then its card is one line: its badge, what is left, a meter running to «back <when>» and «in <how long>», and ▶ locked; no red or amber on it, and its mark sits on a grey tile
+  - and the meter measures the whole wait: out of quota, the month to the refill; benched, the hour or the minute the daemon set
   - when the user presses «controls», then its voice, speed and gain open under the line
 - ⬜ the cards, their labels, their languages and their voices are the daemon's catalogue
   - given an engine the daemon's catalogue names and the page has no mark for, then its card carries a plain sound wave on the ink hue
@@ -110,7 +111,7 @@
   - decision: the chain already falls through on a quota refusal; the card only has to make it visible (dima, 2026-09-29)
 - ✅ the header names only what is wrong: accessibility missing, or «x-speak isn't running»; while healthy it shows nothing
 - ⬜ «start» brings a stopped daemon back
-  - given x-speak does not answer, then the header reads «x-speak isn't running» with «start», stop is disabled and every ▶ is locked; the page shows even when it never read the settings
+  - given x-speak does not answer, then the header reads «x-speak isn't running» with «start», stop is disabled and every ▶ is locked; a page that never read the settings says «x-speak isn't running — start it to see its settings»
   - when the user presses «start» on the main admin, then launchd starts `com.dima.x-speak` and the page reads its settings; when launchd refuses, the header names why with the line that starts it by hand
   - given the admin served from a worktree, then «start» is refused and never reaches the live daemon
 - 🔎 «infinite waveform» plays the pill's wave with no voice, to tune glide and flow by eye
@@ -191,6 +192,7 @@
   - given a saved gain of 2.7 on the fish card
   - when the user sets it to 1.5
   - then the box is ringed in the accent and «was 2.7» sits beside it, save lights and the bar counts «1 change»; setting it back to 2.7 drops the ring and the count
+  - given the macOS voice with no gain in the settings file, when the user sets it to 1.5 and back to 1.0, then the ring and the count drop too
 - ✅ a language tab with unsaved edits carries a dot
   - given an unsaved edit on the english page
   - then the «english» tab carries a dot, and hovering or focusing it shows «unsaved edits»
@@ -198,7 +200,7 @@
   - given the default sample line, then its reset at the line's end is dim and disabled
   - when the user edits the line, then the reset is live, and pressing it puts the default line back
 - ✅ a number out of its range is flagged before any save, and a refused save says why in the bar
-  - given 5.2 typed into a gain box (0–4), then the box is flagged with «0–4» and save sends nothing
+  - given 5.2 typed into a gain box (0–4), then the box is flagged with «0–4» and save sends nothing, even when «2.» passed on the way
   - given a save the daemon refuses, then the bar says the daemon's reason in place of its count until the next edit, and the settings file keeps every byte
 - ⬜ save writes the settings file
   - makes: `~/Library/Application Support/speak/config.json`, in biome's own format with its keys sorted; bytes stays clean

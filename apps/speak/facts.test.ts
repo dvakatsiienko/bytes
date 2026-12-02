@@ -5,11 +5,14 @@ import { nameOf, restOf } from './src/facts.ts';
 const NOW = new Date('2026-12-01T19:02:00');
 
 it.each([
-  ['an hour bench, 38 min left', 38 * 60_000, 'in 38 min', 0.37],
-  ['a month of credits, 13 days left', 13 * 86_400_000, 'in 13 days', 0.57],
-])('a resting engine reads %s', (_, left, span, done) => {
+  ['an hour bench, 38 min left', 'benched', 38 * 60_000, 'in 38 min', 0.37],
+  ['a minute bench, 30 s left', 'benched', 30_000, 'in 1 min', 0.5],
+  ['no quota, 13 days left', 'no quota', 13 * 86_400_000, 'in 13 days', 0.57],
+  ['no quota, 10 h left', 'no quota', 10 * 3_600_000, 'in 10 h', 0.986],
+  ['no quota, 25 h left', 'no quota', 25 * 3_600_000, 'in 1 day', 0.965],
+] as const)('a resting engine reads %s', (_, state, left, span, done) => {
   const until = new Date(NOW.getTime() + left).toISOString();
-  const rest = restOf({ state: 'benched', until }, NOW);
+  const rest = restOf({ state, until }, NOW);
 
   expect(rest?.in).toBe(span);
   expect(rest?.done).toBeCloseTo(done, 2);

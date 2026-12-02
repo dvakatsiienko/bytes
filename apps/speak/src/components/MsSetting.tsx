@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { NumberField } from '@ui/kit/components/number-field';
 import { Slider } from '@ui/kit/components/slider';
 
@@ -31,9 +31,11 @@ export const MsSetting = (props: MsSettingProps) => {
 
 // a half-typed or cleared box holds its text while the caret is in it, and the setting keeps its last good value: a
 // number out of range is never clamped into it (9 on the way to 900, a slip to 90000), it is refused and the box says
-// its range while it holds it. an edited box is ringed and says what it was
+// its range while it holds it. the numbers passed on the way count for nothing then: the setting goes back to what it
+// held when the caret came in, so «2.» on the way to 5.2 is never saved. an edited box is ringed and says what it was
 export const RangeBox = (props: RangeBoxProps) => {
   const [isOut, setIsOut] = useState(false);
+  const atFocus = useRef(props.value);
   const decimals = props.decimals ?? 0;
   const isEdited = props.was !== undefined && props.was !== props.value;
 
@@ -48,6 +50,9 @@ export const RangeBox = (props: RangeBoxProps) => {
         // set only while out of range: the field marks a half-typed number invalid on its own
         {...(isOut ? { 'aria-invalid': true } : {})}
         onBlur={() => setIsOut(false)}
+        onFocus={() => {
+          atFocus.current = props.value;
+        }}
         // escape puts the last good value back, and enter refuses what is out: either way the box holds a good one
         onKeyUp={(event) => {
           if (event.key === 'Escape' || event.key === 'Enter') setIsOut(false);
@@ -59,6 +64,8 @@ export const RangeBox = (props: RangeBoxProps) => {
             kept >= props.limit.minimum && kept <= props.limit.maximum;
           setIsOut(!isIn);
           if (isIn) props.onChange(kept);
+          else if (props.value !== atFocus.current)
+            props.onChange(atFocus.current);
         }}
         step={props.step ?? 1}
         value={props.value}

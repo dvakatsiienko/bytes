@@ -97,7 +97,7 @@ export const App = () => {
           }
         />
         <p className='mt-6 ml-14 text-muted-foreground'>
-          {settings.error ? settings.error.message : 'reading the settings…'}
+          {loadingLineOf(isDown, settings.error)}
         </p>
       </div>
     );
@@ -255,6 +255,12 @@ const columnClass =
   'mx-auto flex min-h-dvh w-[min(100vw-48px,max(1120px,(100vw-1440px)*25/36+1120px),1320px)] flex-col pt-3';
 
 /* Helpers */
+// the line under the header before the settings came: the socket's own error means nothing to a reader
+const loadingLineOf = (isDown: boolean, error: Error | null | undefined) => {
+  if (isDown) return "x-speak isn't running — start it to see its settings";
+  return error ? error.message : 'reading the settings…';
+};
+
 // hidden while healthy: the header names only what is wrong
 const problemOf = (
   isDown: boolean,

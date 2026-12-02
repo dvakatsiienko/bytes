@@ -154,7 +154,15 @@ export const EngineCard = (props: EngineCardProps) => {
         label='speed'
         limit={LIMITS.speed}
         name={`${name} speed`}
-        onChange={(value) => props.onSettings({ speed: value })}
+        onChange={(value) =>
+          props.onSettings({
+            speed: unsetAtDefault(
+              value,
+              props.saved.speed,
+              LIMITS.speed.default,
+            ),
+          })
+        }
         step={0.05}
         value={props.settings.speed ?? LIMITS.speed.default}
         was={props.saved.speed ?? LIMITS.speed.default}
@@ -164,7 +172,11 @@ export const EngineCard = (props: EngineCardProps) => {
         label='gain'
         limit={LIMITS.gain}
         name={`${name} gain`}
-        onChange={(value) => props.onSettings({ gain: value })}
+        onChange={(value) =>
+          props.onSettings({
+            gain: unsetAtDefault(value, props.saved.gain, LIMITS.gain.default),
+          })
+        }
         step={0.1}
         value={props.settings.gain ?? LIMITS.gain.default}
         was={props.saved.gain ?? LIMITS.gain.default}
@@ -388,6 +400,14 @@ const TONES = {
 
 const iconSize = (size: 'big' | 'small') =>
   size === 'big' ? 'size-5' : 'size-3.5';
+
+/* Helpers */
+// a setting the file never held, moved back to its default, is no edit: the file stays without it
+const unsetAtDefault = (
+  value: number,
+  saved: number | undefined,
+  fallback: number,
+) => (saved === undefined && value === fallback ? undefined : value);
 
 /* Types */
 interface EngineCardProps {

@@ -1,4 +1,6 @@
-import { expect, test } from 'vitest';
+import type { ComponentProps } from 'react';
+import { expect, test, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 
 import { EngineCard } from '@/components/EngineCard.tsx';
@@ -60,10 +62,23 @@ test('the Siri voice takes a heart like any voice', async () => {
     .toBeVisible();
 });
 
+test('a setting moved back to its default, never saved, is no edit', async () => {
+  const onSettings = vi.fn();
+  const screen = await render(
+    <Card onSettings={onSettings} settings={{ gain: 1.5 }} />,
+  );
+  await userEvent.tripleClick(
+    screen.getByRole('spinbutton', { name: 'speechify gain' }),
+  );
+  await userEvent.keyboard('1');
+
+  expect(onSettings).toHaveBeenLastCalledWith({ gain: undefined });
+});
+
 /* Helpers */
 const noop = () => undefined;
 
-const Card = () => {
+const Card = (props: Partial<ComponentProps<typeof EngineCard>>) => {
   return (
     <ul>
       <EngineCard
@@ -85,6 +100,7 @@ const Card = () => {
         settings={{}}
         voice='harper'
         voiceOptions={VOICES}
+        {...props}
       />
     </ul>
   );
