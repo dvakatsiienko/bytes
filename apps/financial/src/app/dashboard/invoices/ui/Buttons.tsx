@@ -8,7 +8,7 @@ import { useDeleteInvoice } from '@/lib/mutations';
 export const CreateInvoice = () => {
   return (
     <NextLink
-      className='flex h-10 items-center bg-seal px-5 font-medium text-paper text-sm transition-colors hover:bg-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-seal focus-visible:outline-offset-2'
+      className='flex h-10 items-center bg-seal px-5 font-medium text-paper text-sm transition-colors hover:bg-ink focus-visible:outline-2 focus-visible:outline-seal focus-visible:outline-offset-2'
       href='/dashboard/invoices/create'>
       <span className='hidden md:block'>Create invoice</span>{' '}
       <PlusIcon className='h-5 md:ml-4' />

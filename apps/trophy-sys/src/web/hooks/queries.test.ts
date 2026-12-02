@@ -41,7 +41,7 @@ test('a success elsewhere refetches a query stuck on the dead-token error', asyn
       tokenLive
         ? Promise.resolve('profile')
         : Promise.reject(new Error(NPSSO_INVALID)),
-    queryKey: ['profile'],
+    queryKey: ['profile', tokenLive],
     retry: false,
   });
   const unsubscribe = profile.subscribe(() => undefined);

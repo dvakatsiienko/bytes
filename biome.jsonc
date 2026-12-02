@@ -7,6 +7,14 @@
     "ultracite/biome/next",
     "biome-config-polished"
   ],
+  "linter": {
+    "rules": {
+      "nursery": {
+        "noTailwindConflictingClasses": "error",
+        "useTanstackQueryExhaustiveDependencies": "error"
+      }
+    }
+  },
   "files": {
     "ignoreUnknown": false,
     "includes": [
