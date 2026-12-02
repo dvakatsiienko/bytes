@@ -239,6 +239,9 @@ enum EnginesTest {
         var first = Chunk(lang: .en, text: "She said it was green,"), second = Chunk(lang: .en, text: "but it never ran.")
         first.isCutAtEnd = true
         second.isCutAtStart = true
+        var lead = Chunk(lang: .en, text: "Open the settings file and"), tail = Chunk(lang: .en, text: "change the speed of every voice.")
+        lead.isWordCutAtEnd = true
+        tail.isWordCutAtStart = true
         return check("seam", [
             ("a lead held to 150 ms", seconds(piece.trimmingLead(to: 0.15)), "1.62"),
             ("a tail held to 150 ms", seconds(piece.trimmingTail(to: 0.15)), "1.45"),
@@ -248,6 +251,8 @@ enum EnginesTest {
             ("the cut's first half plays its tail held", await played(first, [piece]), "1.45 s, marks 0.30 0.80"),
             ("each of its pieces is held, so a stream's first sound waits for no second piece; a later piece's marks move by what was cut", await played(first, [piece, later]), "2.90 s, marks 0.30 0.80 1.75 2.25"),
             ("the cut's second half plays its lead held, its words moved with it", await played(second, [piece]), "1.62 s, marks 0.15 0.65"),
+            ("a word cut's lead keeps 40 ms of its tail quiet, its speech whole", await played(lead, [piece]), "1.34 s, marks 0.30 0.80"),
+            ("a word cut's tail keeps 40 ms of its lead quiet, its words moved with it", await played(tail, [piece]), "1.51 s, marks 0.04 0.54"),
             ("a chunk with no cut plays as it came", await played(Chunk(lang: .en, text: "Hello."), [piece]), "1.77 s, marks 0.30 0.80"),
         ])
     }
