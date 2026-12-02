@@ -194,6 +194,11 @@ enum ChainTest {
             ]),
             ("a long first sentence with no comma, a streaming lead", streamed([(.en, words)]), ["en: " + words]),
             ("a long first sentence with no comma is cut after its 5th word", cut([(.en, words)]), ["en: " + five, "en: " + String(repeating: "word ", count: 18) + "word"]),
+            ("a first sentence of 7 words stays whole", cut([(.en, "Open the file and change the speed.")]), ["en: Open the file and change the speed."]),
+            ("a number keeps its unit: the gap after word 4", cut([(.en, "yesterday the build grew 3.5 GB on every mac")]), ["en: yesterday the build grew", "en: 3.5 GB on every mac"]),
+            ("a quote stays whole: the gap after word 7", cut([(.en, "then he said \"the build never ran\" today at noon")]), ["en: then he said \"the build never ran\"", "en: today at noon"]),
+            ("two capitalised words stay together: the gap after word 4", cut([(.en, "the team flew to New York last week for the launch")]), ["en: the team flew to", "en: New York last week for the launch"]),
+            ("no safe gap keeps the sentence whole", cut([(.en, "we saw 1 2 3 4 5 6 7 8")]), ["en: we saw 1 2 3 4 5 6 7 8"]),
             ("a local server's lead takes the word cut, a cloud lead and a missing chain do not", [[Engine.kokoro, .elevenlabs], [.elevenlabs, .kokoro], []].map { "\(leadIsLocal([.en: $0], .en))" }, ["true", "false", "false"]),
             ("the two halves of a word cut know it", chunks([Run(lang: .en, text: words)]).map { "\($0.isWordCutAtEnd) \($0.isWordCutAtStart) \($0.isCutAtEnd) \($0.isCutAtStart)" }, [
                 "true false false false", "false true false false",
