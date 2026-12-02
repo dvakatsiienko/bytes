@@ -57,6 +57,7 @@
   - then the chain reads kokoro, macOS voice, elevenlabs
   - given a card dropped outside its language's section, then the chain goes back as it was
   - decision: the handle is also a keyboard drag (space, arrows, space; esc cancels); ↑ / ↓ stay for one-press moves
+  - decision: the handle leads the card's rail, above ↑ / ↓, the rail's full width and 44 px tall, so a drag starts wherever the pointer lands (dima, 2 Dec 18:17: «tiny drag handle is bad ux»)
 - ✅ a voice per engine and language
   - given the macOS voice card
   - then its list holds only installed female voices of that language, «Spoken Content voice (Siri)» for en, «best installed» for uk and ru

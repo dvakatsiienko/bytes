@@ -163,6 +163,22 @@ test.each([
     .toHaveValue('');
 });
 
+test('the drag handle leads the rail, its full width and 44 px tall', async () => {
+  const screen = await render(<Card look='light' rank={1} />);
+  const handle = screen
+    .getByRole('button', { name: 'drag speechify to reorder' })
+    .element()
+    .getBoundingClientRect();
+  const up = screen
+    .getByRole('button', { name: 'move speechify up' })
+    .element()
+    .getBoundingClientRect();
+
+  expect(handle.height).toBeGreaterThanOrEqual(44);
+  expect(handle.width).toBeGreaterThanOrEqual(32);
+  expect(handle.bottom).toBeLessThanOrEqual(up.top);
+});
+
 /* Helpers */
 const noop = () => undefined;
 

@@ -34,10 +34,23 @@ export const EngineCard = (props: EngineCardProps) => {
   // a cloud engine with no key: the chain skips it, and its well asks for the key in the wave's place
   const isKeyless = props.status?.state === 'no key';
 
+  // the handle leads, the rail's full width and 44 px tall, so a drag starts wherever the thumb lands; the arrows follow
   const railJSX = (
-    <div className='flex w-9 shrink-0 flex-col items-center gap-0.5 rounded-l-[15px] border-r border-border/60 bg-background py-2 text-muted-foreground'>
+    <div className='flex w-9 shrink-0 flex-col items-stretch gap-0.5 rounded-l-[15px] border-r border-border/60 bg-background py-1 text-muted-foreground'>
+      {/* dnd-kit's keyboard handle too: space picks the card up, arrows move it, space drops */}
+      <Hint
+        className={props.look === 'rest' ? 'my-auto' : ''}
+        text='drag to reorder'>
+        <button
+          aria-label={`drag ${name} to reorder`}
+          className='grid h-11 w-full cursor-grab touch-none place-items-center rounded-lg hover:bg-border/60 hover:text-foreground focus-visible:relative focus-visible:z-10 active:cursor-grabbing'
+          ref={props.handleRef}
+          type='button'>
+          <GripVertical aria-hidden='true' className='size-5' />
+        </button>
+      </Hint>
       {props.look !== 'rest' && (
-        <>
+        <div className='flex flex-col items-center gap-0.5'>
           <Hint text='move up'>
             <button
               aria-label={`move ${name} up`}
@@ -58,21 +71,8 @@ export const EngineCard = (props: EngineCardProps) => {
               <ArrowDown aria-hidden='true' className='size-3.5' />
             </button>
           </Hint>
-          <span className='flex-1' />
-        </>
+        </div>
       )}
-      {/* dnd-kit's keyboard handle too: space picks the card up, arrows move it, space drops */}
-      <Hint
-        className={props.look === 'rest' ? 'my-auto' : ''}
-        text='drag to reorder'>
-        <button
-          aria-label={`drag ${name} to reorder`}
-          className={`${railButtonClass} cursor-grab active:cursor-grabbing`}
-          ref={props.handleRef}
-          type='button'>
-          <GripVertical aria-hidden='true' className='size-3.5' />
-        </button>
-      </Hint>
     </div>
   );
 
