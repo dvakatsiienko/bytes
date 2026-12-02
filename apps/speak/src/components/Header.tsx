@@ -88,8 +88,9 @@ export const Header = (props: HeaderProps) => {
         <PopoverContent
           align='end'
           aria-label='settings'
-          className='dark float w-auto gap-0 rounded-[16px] border border-pill-line bg-pill p-3 text-pill-ink'
-          sideOffset={8}>
+          className={`dark float w-auto gap-0 overflow-visible rounded-[16px] rounded-t-none border border-t-0 border-pill-line bg-pill p-3 text-pill-ink ${inwardCornersClass}`}
+          // the trigger sits 8 px above the header's edge; 7 covers the header's 1 px border, so the two read as one shape
+          sideOffset={7}>
           {props.settings}
         </PopoverContent>
       </Popover>
@@ -133,6 +134,10 @@ const MeterMark = () => {
 /* Styles */
 const capClass =
   'flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/22 px-3 text-sm text-pill-ink hover:bg-pill-hover data-popup-open:bg-white/16';
+
+// the popover hangs off the header's lower edge: two 16 px corners curve inward where they meet
+const inwardCornersClass =
+  'before:pointer-events-none before:absolute before:top-0 before:-left-4 before:size-4 before:bg-[radial-gradient(circle_at_0_100%,transparent_16px,var(--color-pill)_16.5px)] after:pointer-events-none after:absolute after:top-0 after:-right-4 after:size-4 after:bg-[radial-gradient(circle_at_100%_100%,transparent_16px,var(--color-pill)_16.5px)]';
 
 export const pillButtonClass =
   'h-8 rounded-full border border-pill-line px-3.5 text-sm text-pill-ink hover:bg-pill-hover disabled:opacity-50';

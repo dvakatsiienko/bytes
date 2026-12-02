@@ -20,7 +20,7 @@ export const PlaybackSettings = (props: PlaybackSettingsProps) => {
         className='h-auto cursor-pointer flex-col items-stretch gap-1.5 rounded-lg border border-pill-line px-2.5 pt-2.5 pb-1.5 text-left text-xs font-medium text-muted-foreground hover:bg-white/5 data-pressed:border-pill-accent data-pressed:ring-1 data-pressed:ring-pill-accent data-pressed:bg-transparent data-pressed:text-pill-ink'
         key={style}
         value={style}>
-        <span className='block h-5 min-w-0 overflow-hidden text-pill-accent'>
+        <span className='block h-5 min-w-0 overflow-hidden text-pill-muted in-data-pressed:text-pill-accent'>
           <Wave bars={24} seed='speak' style={style} />
         </span>
         <span className='flex items-center justify-between'>
@@ -43,18 +43,20 @@ export const PlaybackSettings = (props: PlaybackSettingsProps) => {
             text='how long a cloud voice gets to start before the next takes over. too many fallbacks → raise it. try 900'
           />
         </span>
-        <RangeBox
-          className='w-20'
-          label='first audio budget in ms'
-          limit={LIMITS.firstAudioMs}
-          onChange={(value) =>
-            props.onEdit((config) => ({ ...config, firstAudioMs: value }))
-          }
-          step={50}
-          value={props.config.firstAudioMs}
-          was={props.saved.firstAudioMs}
-        />{' '}
-        ms
+        <span className='ml-auto flex items-center gap-2'>
+          <RangeBox
+            className='w-20'
+            label='first audio budget in ms'
+            limit={LIMITS.firstAudioMs}
+            onChange={(value) =>
+              props.onEdit((config) => ({ ...config, firstAudioMs: value }))
+            }
+            step={50}
+            value={props.config.firstAudioMs}
+            was={props.saved.firstAudioMs}
+          />{' '}
+          ms
+        </span>
       </div>
       <MsSetting
         info='how smoothly a bar reaches its height. too sharp → raise it. try 30'
@@ -78,8 +80,12 @@ export const PlaybackSettings = (props: PlaybackSettingsProps) => {
       />
       {/* biome-ignore lint/a11y/noLabelWithoutControl: the kit's Switch is the control, its input rendered inside */}
       <label className='flex min-h-8 cursor-pointer select-none items-center gap-2.5 text-sm text-muted-foreground'>
-        <Switch checked={props.isWaveOn} onCheckedChange={props.onWave} />
         infinite waveform
+        <Switch
+          checked={props.isWaveOn}
+          className='ml-auto'
+          onCheckedChange={props.onWave}
+        />
       </label>
       <div className='mt-1 grid w-[360px] gap-2 border-t border-pill-line pt-3'>
         <span className='text-sm text-muted-foreground'>
