@@ -3,7 +3,7 @@ import Foundation
 
 enum Engine: String, CaseIterable {
     // the order the page draws those outside a chain in
-    case elevenlabs, kokoro, system, fish, gemini, speechify
+    case elevenlabs, kokoro, system, fish, speechify
 
     var type: any VoiceEngine.Type {
         switch self {
@@ -11,7 +11,6 @@ enum Engine: String, CaseIterable {
         case .kokoro: Kokoro.self
         case .system: MacVoice.self
         case .fish: Fish.self
-        case .gemini: Gemini.self
         case .speechify: Speechify.self
         }
     }

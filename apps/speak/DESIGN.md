@@ -34,7 +34,6 @@ colors:
   brand-kokoro: "#e0457b"
   brand-fish: "#0e8fd6"
   brand-system: "#8b5cf6"
-  brand-gemini: "#6f8cf2"
 typography:
   display:
     fontFamily: "Inter Variable, -apple-system, system-ui, sans-serif"
@@ -215,7 +214,7 @@ a warm-neutral paper and a near-black night, one indigo voice, two quiet state h
 - **Muted** marks the waiting states: `benched` and `no quota` are expected and already skipped, so they read quiet.
 
 ### Tertiary (brand)
-- kokoro rose, fish ocean, macOS voice violet, gemini blue: each engine's own hue. elevenlabs and speechify are black
+- kokoro rose, fish ocean, macOS voice violet: each engine's own hue. elevenlabs and speechify are black
   brands; their field takes the pill glass, their small tile the page's ink.
 
 ### Named Rules

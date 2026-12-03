@@ -76,11 +76,9 @@
   --color-brand-kokoro: #e0457b;
   --color-brand-fish: #0e8fd6;
   --color-brand-system: #8b5cf6;
-  --color-brand-gemini: #6f8cf2;
   --color-brand-speechify: #1c1b19;
   --color-meter: #8f94ff;
   --color-on-brand: #ffffff;
-  --color-gemini-tile: #131316;
 }
 
 @layer base {

@@ -29,9 +29,6 @@ enum EnginesTest {
         rows.append(("fish", await asked(.fish, .ru, named, "k"), #"POST https://api.fish.audio/v1/tts authorization=Bearer k model=s2.1-pro-free {"format":"pcm","latency":"balanced","reference_id":"any","sample_rate":24000,"text":"Hi"}"#))
         rows.append(("fish, another model", await asked(.fish, .ru, other, "k"), #"POST https://api.fish.audio/v1/tts authorization=Bearer k model=other {"format":"pcm","latency":"balanced","reference_id":"any","sample_rate":24000,"text":"Hi"}"#))
         rows.append(("fish, no voice", await asked(.fish, .en, EngineConfig(), "k"), "noVoice"))
-        let spoken = #"{"contents":[{"parts":[{"text":"Hi"}]}],"generationConfig":{"responseModalities":["AUDIO"],"speechConfig":{"voiceConfig":{"prebuiltVoiceConfig":{"voiceName":"VOICE"}}}}}"#
-        rows.append(("gemini, its own voice", await asked(.gemini, .en, EngineConfig(), "k"), "POST https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent x-goog-api-key=k " + spoken.replacingOccurrences(of: "VOICE", with: "Kore")))
-        rows.append(("gemini, named", await asked(.gemini, .en, other, "k"), "POST https://generativelanguage.googleapis.com/v1beta/models/other:generateContent x-goog-api-key=k " + spoken.replacingOccurrences(of: "VOICE", with: "jess")))
         rows.append(("kokoro, its own voice", await asked(.kokoro, .en, EngineConfig(), nil), #"POST http://127.0.0.1:7385/v1/audio/speech/marks {"input":"Hi","model":"mlx-community/Kokoro-82M-bf16","voice":"af_heart"}"#))
         rows.append(("kokoro, named", await asked(.kokoro, .en, named, nil), #"POST http://127.0.0.1:7385/v1/audio/speech/marks {"input":"Hi","model":"mlx-community/Kokoro-82M-bf16","voice":"jess"}"#))
         rows.append(("the mac voice", await asked(.system, .en, named, nil), ""))
@@ -52,11 +49,10 @@ enum EnginesTest {
             return got.joined(separator: " | ")
         }
         let net = { (body: [Data], status: Int) in PlantedNet(status: status, body: body) }
-        let gemini = { (audio: [UInt8]) in Data(#"{"candidates":[{"content":{"parts":[{"inlineData":{"data":"\#(Data(audio).base64EncodedString())"}}]}}]}"#.utf8) }
         var rows: [(name: String, got: String, want: String)] = []
         // the pieces as they come; speechify's answer and marks are its own file's
         for id in Engine.allCases where id != .speechify {
-            let body = id == .gemini ? [gemini([1, 2, 3, 4])] : id == .kokoro ? [kokoroLine([1, 2]), kokoroLine([3, 4])]
+            let body = id == .kokoro ? [kokoroLine([1, 2]), kokoroLine([3, 4])]
                 : id == .elevenlabs ? [Data(#"{"audio_base64":"AQI="}"#.utf8 + [10]), Data(#"{"audio_base64":"AwQ="}"#.utf8 + [10])] : [Data([1, 2]), Data([3, 4])]
             let want = id == .system ? "7.7" : id.facts.streams ? "1.2 | 3.4" : "1.2.3.4"
             rows.append(("\(id) renders", await render(id, net(body, 200)), want))
@@ -67,8 +63,6 @@ enum EnginesTest {
         rows.append(("a quota refusal, in pieces", await render(.elevenlabs, net([Data(#"{"detail":{"status":"quota_exc"#.utf8), Data(#"eeded","message":"14 left"}}"#.utf8)], 401)), #"quota("14 left")"#))
         rows.append(("a refusal that never ends is cut", await render(.elevenlabs, net([Data(repeating: 32, count: 5000), Data(#"{"detail":{"status":"quota_exceeded"}}"#.utf8)], 500)), "status(500)"))
         rows.append(("a stream that breaks off", await render(.fish, PlantedNet(body: [Data([1, 2])], breaks: EngineError.status(0))), "1.2 | \(EngineError.status(0))"))
-        rows.append(("gemini's wav loses its header", await render(.gemini, net([gemini(Array("RIFF".utf8) + [UInt8](repeating: 0, count: 40) + [9, 9])], 200)), "9.9"))
-        rows.append(("gemini with no audio in it has no sound", await render(.gemini, net([Data("{}".utf8)], 200)), ""))
         let marked = { (words: String) in "\((try? kokoroAnswer(kokoroLine([1, 2], words: words), of: "Read 2 apples, read them."))?.marks.map { "\($0.range)@\($0.seconds)" } ?? ["refused"])" }
         rows.append(("kokoro's words are marked where they stand", marked(#"{"text":"Read","start":0},{"text":"apples","start":0.4}"#), #"["0..<4@0.0", "7..<13@0.4"]"#))
         rows.append(("kokoro's word spelled otherwise gets no mark", marked(#"{"text":"Read","start":0},{"text":"two","start":0.2},{"text":"apples","start":0.4}"#), #"["0..<4@0.0", "7..<13@0.4"]"#))
@@ -95,7 +89,6 @@ enum EnginesTest {
         rows.append(("a kokoro server with no marks route reads from the plain one, no word lit", await oldServer(200), "/v1/audio/speech/marks | /v1/audio/speech | 1.2 marks 0"))
         rows.append(("a kokoro server with neither route fails the chunk", await oldServer(500), "/v1/audio/speech/marks | /v1/audio/speech | status(500)"))
         rows.append(("kokoro at another rate has no sound", "\((try? kokoroAnswer(Data(#"{"pcm":"AQI=","rate":22050,"words":[]}"#.utf8), of: "Hi")).map { _ in "sound" } ?? "refused")", "refused"))
-        rows.append(("gemini's audio that is no base64 has no sound", await render(.gemini, net([Data(#"{"candidates":[{"content":{"parts":[{"inlineData":{"data":"%%%"}}]}}]}"#.utf8)], 200)), ""))
         return check("engine render", rows)
     }
 
@@ -106,7 +99,7 @@ enum EnginesTest {
             return await engine(id, PlantedNet(body: [Data(body.utf8)])).balance(key: "k", settings)
         }
         var asked: [(name: String, got: String, want: String)] = []
-        for (id, want) in [(Engine.elevenlabs, "GET https://api.elevenlabs.io/v1/user/subscription xi-api-key=k"), (.fish, "GET https://api.fish.audio/wallet/self/api-credit authorization=Bearer k"), (.gemini, ""), (.kokoro, ""), (.system, "")] {
+        for (id, want) in [(Engine.elevenlabs, "GET https://api.elevenlabs.io/v1/user/subscription xi-api-key=k"), (.fish, "GET https://api.fish.audio/wallet/self/api-credit authorization=Bearer k"), (.speechify, ""), (.kokoro, ""), (.system, "")] {
             for key in ["k", nil] {
                 let net = PlantedNet(body: [Data("{}".utf8)])
                 var paid = EngineConfig()
@@ -130,7 +123,6 @@ enum EnginesTest {
             ("fish, a paid one, empty", await left(.fish, #"{"credit":"0"}"#, "s2.1-pro"), Balance(left: 0, empty: "api balance $0 — top up at fish.audio")),
             ("fish, no number", await left(.fish, #"{"credit":null}"#, "s2.1-pro"), nil),
             ("kokoro has none", await left(.kokoro, "{}", nil), nil),
-            ("gemini tells none", await left(.gemini, "{}", nil), nil),
         ])
     }
 
@@ -420,23 +412,23 @@ enum EnginesTest {
         }, "GET https://api.elevenlabs.io/v1/user/subscription xi-api-key=k-elevenlabs | GET https://api.fish.audio/wallet/self/api-credit authorization=Bearer k-fish")
         await row("a chunk is asked with its engine's key", { voices, net, calls in
             net.call = { _ in }
-            for engine in [Engine.elevenlabs, .fish, .gemini] { try? await say(voices, "One.", engine, calls) }
+            for engine in [Engine.elevenlabs, .fish, .speechify] { try? await say(voices, "One.", engine, calls) }
             calls.made = net.asked.map { line in line.split(separator: " ").filter { $0.contains("k-") }.joined() }
-        }, "xi-api-key=k-elevenlabs | k-fish | x-goog-api-key=k-gemini")
-        await row("what it says of the keys", { voices, _, calls in calls.made = [Engine.elevenlabs, .kokoro, .system, .fish, .gemini].map { "\(voices.hasKey($0))" } }, "true | false | false | true | true")
+        }, "xi-api-key=k-elevenlabs | k-fish | k-speechify")
+        await row("what it says of the keys", { voices, _, calls in calls.made = [Engine.elevenlabs, .kokoro, .system, .fish, .speechify].map { "\(voices.hasKey($0))" } }, "true | false | false | true | true")
         await row("a server that stopped answering is warmed, and only its own", { voices, _, _ in
             voices.restartServer(of: .fish)
             voices.restartServer(of: .kokoro)
             await settle()
         }, "say Ready. af_heart")
-        missing = ["gemini"]
+        missing = ["speechify"]
         await row("a missing key is looked for", { voices, _, calls in
-            calls.made.append("\(voices.hasKey(.gemini))")
+            calls.made.append("\(voices.hasKey(.speechify))")
             later.missing = []
             later.now += 61
             voices.reloadMissingKeys()
             await settle()
-            calls.made.append("\(voices.hasKey(.gemini))")
+            calls.made.append("\(voices.hasKey(.speechify))")
         }, "false | true")
         missing = []
         await row("the mac voices: its own names, then the installed", { voices, _, calls in

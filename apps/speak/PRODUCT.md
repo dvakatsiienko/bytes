@@ -45,7 +45,7 @@ fast and sounds the way dima wants, without editing the settings file by hand.
 
 - x-speak owns the hotkeys, the engines and the pill. the admin holds no settings: it reaches the daemon only over
   its control socket, and the daemon keeps the settings in one place outside the repo.
-- engines: elevenlabs, fish, gemini, kokoro (local, on this mac), speechify and the macOS voice; each engine's key
+- engines: elevenlabs, fish, kokoro (local, on this mac), speechify and the macOS voice; each engine's key
   sits in the macOS keychain, typed in the admin, never in the settings file.
 - the pill: a floating dark-glass capsule with a live wave, ⏸ / ▶, ■ and stick, shown while x-speak speaks; its
   volume and speed open a row in its body, and its sentence line lights the spoken word in step with the audio. it

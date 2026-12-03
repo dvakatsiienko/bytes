@@ -27,7 +27,7 @@ enum KeyWrites {
         if keychainKey(.fish, in: keychain) != "first-key" { problems.append("the first key is not the one read") }
         if let refusal = keychainSetKey(.fish, "second-key", in: keychain) { problems.append("a second key was refused: \(refusal)") }
         if keychainKey(.fish, in: keychain) != "second-key" { problems.append("a second save did not replace the first") }
-        if isThere(.gemini) { problems.append("an engine never saved has an item") }
+        if isThere(.elevenlabs) { problems.append("an engine never saved has an item") }
         // an item made by hand with no -T takes the write and refuses the read back: the save says so, and how to clear it
         _ = security(["add-generic-password", "-s", "x-speak", "-a", Engine.speechify.rawValue, "-w", "hand-key", path])
         let (handMade, handMadeLog) = logged { keychainSetKey(.speechify, "new-key-4712", in: keychain) ?? "taken" }
@@ -55,9 +55,9 @@ enum KeyWrites {
             return String(decoding: reply, as: UTF8.self)
         }
         var problems: [String] = []
-        let (saved, savedLog) = logged { sent(#"{"op":"set-key","engine":"gemini","key":"socket-key-4711"}"#) }
-        if keychainKey(.gemini, in: keychain) != "socket-key-4711" { problems.append("the socket's set-key wrote no key: \(saved)") }
-        if commands.keys[.gemini] != "socket-key-4711" { problems.append("the socket's set-key left the key out of use") }
+        let (saved, savedLog) = logged { sent(#"{"op":"set-key","engine":"elevenlabs","key":"socket-key-4711"}"#) }
+        if keychainKey(.elevenlabs, in: keychain) != "socket-key-4711" { problems.append("the socket's set-key wrote no key: \(saved)") }
+        if commands.keys[.elevenlabs] != "socket-key-4711" { problems.append("the socket's set-key left the key out of use") }
         let (refused, refusedLog) = logged { sent(#"{"op":"set-key","engine":"kokoro","key":"socket-key-4711"}"#) }
         if !refused.contains("error") { problems.append("a key for an engine that takes none was not refused") }
         for (what, text) in [("the answer", saved), ("the refusal", refused), ("the log", savedLog + refusedLog)] where text.contains("4711") {
