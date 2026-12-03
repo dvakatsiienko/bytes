@@ -100,10 +100,10 @@ export const EngineCard = (props: EngineCardProps) => {
   const stopJSX = (size: 'big' | 'small') => (
     <Hint text={props.playState ? 'stop' : 'nothing plays'}>
       <button
+        aria-disabled={!props.playState}
         aria-label={`stop ${name}`}
-        className={`${roundClass(size, 'plain')} disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-muted-foreground/40`}
-        disabled={!props.playState}
-        onClick={props.onStop}
+        className={`${roundClass(size, 'plain')} aria-disabled:cursor-not-allowed aria-disabled:opacity-35 aria-disabled:hover:border-muted-foreground/40`}
+        onClick={props.playState ? props.onStop : undefined}
         type='button'>
         <Square aria-hidden='true' className='size-3 fill-current' />
       </button>

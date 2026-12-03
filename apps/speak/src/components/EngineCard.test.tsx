@@ -214,11 +214,11 @@ test('■ keeps its place whether a preview plays or not', async () => {
     document.querySelector('.text-wave')?.getBoundingClientRect().left;
   const before = wave();
 
-  await expect.element(stop).toBeDisabled();
+  await expect.element(stop).toHaveAttribute('aria-disabled', 'true');
   await screen.rerender(
     <Card look='light' playState='playing' status={{ state: 'live' }} />,
   );
-  await expect.element(stop).toBeEnabled();
+  await expect.element(stop).toHaveAttribute('aria-disabled', 'false');
   expect(wave()).toBe(before);
 });
 

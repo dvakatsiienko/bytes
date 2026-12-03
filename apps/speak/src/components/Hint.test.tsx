@@ -31,7 +31,11 @@ test('every icon-only control shows its bubble on hover', async () => {
   await renderChain();
   await openVoiceList();
 
+  let hovered = 0;
   for (const control of iconControls()) {
+    // a control under the open voice list takes no pointer, for a person either
+    if (isCovered(control)) continue;
+    hovered += 1;
     // biome-ignore lint/performance/noAwaitInLoops: one pointer rests on one control at a time
     await userEvent.hover(control);
     await expect
@@ -39,6 +43,7 @@ test('every icon-only control shows its bubble on hover', async () => {
       .toBe(`${control.ariaLabel}: ${BUBBLE}`);
     await userEvent.unhover(control);
   }
+  expect(hovered).toBeGreaterThan(10);
 });
 
 /* Helpers */
@@ -55,6 +60,16 @@ const iconControls = () =>
   [...document.querySelectorAll<HTMLElement>('button')].filter(
     (button) => !button.textContent?.trim(),
   );
+
+const isCovered = (control: HTMLElement) => {
+  control.scrollIntoView({ block: 'center' });
+  const box = control.getBoundingClientRect();
+  const top = document.elementFromPoint(
+    box.left + box.width / 2,
+    box.top + box.height / 2,
+  );
+  return !(top && control.contains(top));
+};
 
 const noop = () => undefined;
 
