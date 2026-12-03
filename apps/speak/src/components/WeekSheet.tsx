@@ -47,6 +47,11 @@ export const WeekSheet = (props: WeekSheetProps) => {
             </span>
             {day.reads ? minutesText(day.minutes) : 'no reads'}
           </span>
+          {day.unspoken > 0 && (
+            <span className='block pl-1 text-sm text-pill-muted' data-unspoken>
+              {day.unspoken} unspoken
+            </span>
+          )}
         </button>
         {isPicked && <DayBlock day={day} side={index < 3 ? 'right' : 'left'} />}
       </div>

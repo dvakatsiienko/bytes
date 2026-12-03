@@ -73,6 +73,29 @@ test('an empty day reads «no reads» and unspoken reads stand in the muted ink'
     .find((row) => row.dataset.day === '2026-11-29')
     ?.querySelector<HTMLElement>('[data-unspoken]');
   expect(colourOf(unspoken)).toBe(mutedInk());
+
+  await userEvent.click(stripButton());
+  const column = document.querySelector(
+    '[data-week-sheet] [data-day="2026-11-29"]',
+  )?.parentElement;
+  const sheetUnspoken = column?.querySelector<HTMLElement>('[data-unspoken]');
+  expect(sheetUnspoken?.textContent).toBe('3 unspoken');
+  expect(colourOf(sheetUnspoken)).toBe(mutedInk());
+});
+
+test('an escape typed in a field on the page stays the field’s, and a fold gives focus back to the strip', async () => {
+  await renderBar(await weekOf(fixture(), OPTIONS));
+  const screen = page.elementLocator(document.body);
+  await userEvent.click(stripButton());
+  await userEvent.click(
+    screen.getByRole('textbox', { name: 'a field on the page' }),
+  );
+  await userEvent.keyboard('{Escape}');
+  expect(isOpen()).toBe(true);
+
+  await userEvent.click(screen.getByRole('button', { name: 'fold' }));
+  await expect.poll(isOpen).toBe(false);
+  expect(document.activeElement).toBe(stripButton());
 });
 
 test('the strip keeps seven days of the same width, an empty one flat', async () => {
@@ -169,6 +192,7 @@ const Bar = (props: { refusal?: string; week: Week }) => {
   const [isOpen, setIsOpen] = useState(false);
   return (
     <div className='flex min-h-[700px] flex-col'>
+      <input aria-label='a field on the page' />
       <SaveBar
         count={0}
         isWeekOpen={isOpen}

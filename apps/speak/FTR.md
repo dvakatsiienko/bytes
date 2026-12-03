@@ -202,7 +202,7 @@
   - given an app id, then macOS is asked its name once while the server runs; an id it cannot name shows its last part
 - ✅ the save bar shows the week heard
   - given the week from `GET /api/stats`, when the admin loads, then after save, reset and the status the bar shows the week strip (seven days of twelve two-hour bars of minutes heard, today in the accent), «listened», «saved» and «cut»
-  - given a read that ends, then the bar asks for the week again; it never asks on a timer
+  - given a read that ends, a newer read seen, or the tab coming back, then the bar asks for the week again; it never asks on a timer
   - given a refused save, then the strip steps aside for its message; under 1000 wide «cut» goes, under 600 all but «listened»
   - decision: weekly only, no tile, nothing that opens moves the chain; per app only in a hover and the opened week (the sealed stats boards, 23 Nov; dima, 2026-10-01: «let's try compact without breeding a lot of additional views»)
 - ✅ three hovers grow out of the save bar
@@ -210,7 +210,7 @@
   - then the cut shows kinds, counts and what each is said as, never a cut text and no strike-through
 - ✅ a click on the strip opens the week
   - then the bar grows upward over the page: the headline, the range and its reads, «fold», the seven days, the apps, the cut table and today's block, and the chain does not move
-  - when a day is clicked, then its block shows; «fold» and escape fold the week
+  - when a day is clicked, then its block shows; «fold» and escape fold the week, focus back on the strip; an escape typed in a field on the page stays the field's
 - ✅ the week's quiet states
   - given an empty day, then it reads «no reads»; given reads no engine spoke, then «N unspoken» in the muted ink
   - given no records file, then the strip is flat and the figures read zero, with no error

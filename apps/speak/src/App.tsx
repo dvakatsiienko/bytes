@@ -76,7 +76,7 @@ export const App = () => {
   );
 
   const statusData = status.data ?? {};
-  const week = useStats(statusData.speaking === true);
+  const week = useStats(statusData);
   // the daemon does not answer: nothing can be heard until it is started
   const isDown = status.isError;
   const problem = problemOf(

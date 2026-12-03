@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import { BuildBadge } from '@ui/kit/components/build-badge';
 
 import { pillButtonClass } from '@/components/Header.tsx';
@@ -14,22 +14,31 @@ import type { Week } from '@/api.ts';
 export const SaveBar = (props: SaveBarProps) => {
   const problem = props.out ?? props.refusal;
   const isOpen = props.isWeekOpen && props.week !== undefined;
-  const fold = useEffectEvent(() => props.onWeek(false));
+  const footer = useRef<HTMLElement>(null);
+  // focus goes back to the strip, so the next tab does not start over at the page's top
+  const fold = () => {
+    props.onWeek(false);
+    footer.current?.querySelector<HTMLElement>('[data-week-strip]')?.focus();
+  };
+  const handleEscape = useEffectEvent((event: KeyboardEvent) => {
+    // an escape typed in a field on the page is that field's own
+    const isOurs =
+      event.target === document.body ||
+      (event.target instanceof Node && footer.current?.contains(event.target));
+    if (event.key === 'Escape' && !event.defaultPrevented && isOurs) fold();
+  });
   useEffect(() => {
     if (!isOpen) return;
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented) fold();
-    };
+    const handleKey = (event: KeyboardEvent) => handleEscape(event);
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
   }, [isOpen]);
 
   return (
     <footer
-      className={`sticky bottom-3 z-30 mt-auto flex h-14 items-center gap-2 border border-pill-line px-3 text-pill-ink ${isOpen ? 'rounded-b-[28px] border-t-transparent bg-pill' : 'rounded-[28px] bg-pill/95'}`}>
-      {isOpen && props.week && (
-        <WeekSheet onFold={() => props.onWeek(false)} week={props.week} />
-      )}
+      className={`sticky bottom-3 z-30 mt-auto flex h-14 items-center gap-2 border border-pill-line px-3 text-pill-ink ${isOpen ? 'rounded-b-[28px] border-t-transparent bg-pill' : 'rounded-[28px] bg-pill/95'}`}
+      ref={footer}>
+      {isOpen && props.week && <WeekSheet onFold={fold} week={props.week} />}
       <button
         className={savePillClass}
         disabled={props.count === 0 || props.out !== undefined}
