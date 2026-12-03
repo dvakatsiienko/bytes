@@ -68,7 +68,7 @@ fast and sounds the way dima wants, without editing the settings file by hand.
   the admin redesign with expressive provider cards, an in-app highlight as an experiment. out: highlight in
   terminals and pdfs, chrome by default, new engines, dropping any provider — every engine stays, they are dima's
   playground.
-- asked, not built yet: a stats view over the read records (FRM-292).
+- the save bar shows the week heard: minutes listened, reading saved and what the cleaner cut, the apps and each day in its hovers and the opened week, all summed from the read records (FRM-292).
 
 ## Brand Commitments
 

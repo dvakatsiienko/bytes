@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-02T13:56:34+00:00",
+  "generatedAt": "2026-12-03T16:09:46+00:00",
   "title": "Design System: speak",
   "extensions": {
     "colorMeta": {
@@ -9,75 +9,475 @@
         "displayName": "Pill Indigo",
         "canonical": "#4a55c8",
         "tonalRamp": [
-          "#141736",
-          "#232861",
-          "#333b8c",
-          "#4a55c8",
-          "#6b74d6",
-          "#8f96e2",
-          "#b8bdee",
-          "#e0e2f8"
+          "#060032",
+          "#180670",
+          "#2c2c9d",
+          "#4650c3",
+          "#6474ea",
+          "#8a9cff",
+          "#b9c6fd",
+          "#e9eefe"
         ]
       },
       "pill-indigo-night": {
         "role": "primary",
         "displayName": "Pill Indigo (night, and on the glass)",
-        "canonical": "#9aa2ff"
+        "canonical": "#9aa2ff",
+        "tonalRamp": [
+          "#08012f",
+          "#1d1163",
+          "#363486",
+          "#5355ab",
+          "#7278d1",
+          "#939bf7",
+          "#bdc4fd",
+          "#ebedff"
+        ]
       },
       "meter-indigo": {
         "role": "primary",
         "displayName": "Meter Indigo",
-        "canonical": "#8f94ff"
+        "canonical": "#8f94ff",
+        "tonalRamp": [
+          "#08012e",
+          "#1f046c",
+          "#372f90",
+          "#5351b6",
+          "#7274dc",
+          "#9399ff",
+          "#bec4fd",
+          "#ebedfe"
+        ]
       },
       "paper": {
         "role": "neutral",
         "displayName": "Paper",
-        "canonical": "#f6f5f2"
+        "canonical": "#f6f5f2",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262523",
+          "#43423f",
+          "#62615f",
+          "#838280",
+          "#a6a5a2",
+          "#cac9c6",
+          "#efeeeb"
+        ]
+      },
+      "paper-surface": {
+        "role": "neutral",
+        "displayName": "Paper Surface",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
       },
       "paper-well": {
         "role": "neutral",
         "displayName": "Paper Well",
-        "canonical": "#f3f1ec"
+        "canonical": "#f3f1ec",
+        "tonalRamp": [
+          "#0c0b08",
+          "#262521",
+          "#43423e",
+          "#63615d",
+          "#84827e",
+          "#a7a5a0",
+          "#cbc9c4",
+          "#f0eee9"
+        ]
+      },
+      "paper-ink": {
+        "role": "neutral",
+        "displayName": "Paper Ink",
+        "canonical": "#1c1b19",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262523",
+          "#434240",
+          "#62615f",
+          "#838280",
+          "#a6a5a2",
+          "#cac9c6",
+          "#f0eeeb"
+        ]
+      },
+      "paper-muted": {
+        "role": "neutral",
+        "displayName": "Paper Muted",
+        "canonical": "#5d5a53",
+        "tonalRamp": [
+          "#0d0b06",
+          "#27251f",
+          "#45423b",
+          "#64615a",
+          "#85827b",
+          "#a8a59d",
+          "#ccc9c1",
+          "#f2eee6"
+        ]
+      },
+      "paper-line": {
+        "role": "neutral",
+        "displayName": "Paper Line",
+        "canonical": "#d8d4cb",
+        "tonalRamp": [
+          "#0e0b06",
+          "#28251e",
+          "#45423a",
+          "#646159",
+          "#86827a",
+          "#a8a59c",
+          "#cdc9c0",
+          "#f2eee5"
+        ]
+      },
+      "paper-wave": {
+        "role": "neutral",
+        "displayName": "Paper Wave at Rest",
+        "canonical": "#7d7970",
+        "tonalRamp": [
+          "#0e0b05",
+          "#28251d",
+          "#454239",
+          "#656158",
+          "#868279",
+          "#a9a59b",
+          "#cdc9bf",
+          "#f3eee4"
+        ]
       },
       "night": {
         "role": "neutral",
         "displayName": "Night",
-        "canonical": "#121212"
+        "canonical": "#121212",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#a5a5a5",
+          "#c9c9c9",
+          "#eeeeee"
+        ]
+      },
+      "night-surface": {
+        "role": "neutral",
+        "displayName": "Night Surface",
+        "canonical": "#1d1d1f",
+        "tonalRamp": [
+          "#0b0b0d",
+          "#252527",
+          "#424244",
+          "#616163",
+          "#828284",
+          "#a5a5a7",
+          "#c9c9cb",
+          "#eeeef1"
+        ]
       },
       "night-well": {
         "role": "neutral",
         "displayName": "Night Well",
-        "canonical": "#262628"
+        "canonical": "#262628",
+        "tonalRamp": [
+          "#0b0b0d",
+          "#252527",
+          "#424244",
+          "#616163",
+          "#828284",
+          "#a5a5a7",
+          "#c9c9cb",
+          "#eeeef1"
+        ]
+      },
+      "night-ink": {
+        "role": "neutral",
+        "displayName": "Night Ink",
+        "canonical": "#ecebe8",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262523",
+          "#43423f",
+          "#62615f",
+          "#83827f",
+          "#a6a5a2",
+          "#cac9c6",
+          "#efeeeb"
+        ]
+      },
+      "night-muted": {
+        "role": "neutral",
+        "displayName": "Night Muted",
+        "canonical": "#a9a59c",
+        "tonalRamp": [
+          "#0e0b05",
+          "#28251e",
+          "#45423a",
+          "#656159",
+          "#868279",
+          "#a9a59c",
+          "#cdc9bf",
+          "#f2eee4"
+        ]
+      },
+      "night-line": {
+        "role": "neutral",
+        "displayName": "Night Line",
+        "canonical": "#3a3a3d",
+        "tonalRamp": [
+          "#0b0b0d",
+          "#252527",
+          "#424245",
+          "#616164",
+          "#828285",
+          "#a4a5a8",
+          "#c9c9cc",
+          "#eeeef2"
+        ]
+      },
+      "night-wave": {
+        "role": "neutral",
+        "displayName": "Night Wave at Rest",
+        "canonical": "#8d8a84",
+        "tonalRamp": [
+          "#0d0b07",
+          "#272520",
+          "#44423c",
+          "#64615b",
+          "#85827c",
+          "#a8a59e",
+          "#ccc9c2",
+          "#f1eee7"
+        ]
       },
       "pill-glass": {
         "role": "neutral",
         "displayName": "Pill Glass",
-        "canonical": "#151517"
+        "canonical": "#151517",
+        "tonalRamp": [
+          "#0b0b0d",
+          "#252527",
+          "#424244",
+          "#616163",
+          "#828285",
+          "#a5a5a7",
+          "#c9c9cc",
+          "#eeeef1"
+        ]
+      },
+      "pill-ink": {
+        "role": "neutral",
+        "displayName": "Pill Ink",
+        "canonical": "#ecebe8",
+        "tonalRamp": [
+          "#0c0b09",
+          "#262523",
+          "#43423f",
+          "#62615f",
+          "#83827f",
+          "#a6a5a2",
+          "#cac9c6",
+          "#efeeeb"
+        ]
+      },
+      "pill-muted": {
+        "role": "neutral",
+        "displayName": "Pill Muted",
+        "canonical": "#a9a59c",
+        "tonalRamp": [
+          "#0e0b05",
+          "#28251e",
+          "#45423a",
+          "#656159",
+          "#868279",
+          "#a9a59c",
+          "#cdc9bf",
+          "#f2eee4"
+        ]
+      },
+      "pill-line": {
+        "role": "neutral",
+        "displayName": "Pill Line",
+        "canonical": "#ffffff24"
+      },
+      "pill-hover": {
+        "role": "neutral",
+        "displayName": "Pill Hover",
+        "canonical": "#ffffff14"
+      },
+      "pill-week": {
+        "role": "primary",
+        "displayName": "Week Indigo",
+        "canonical": "#6164a7",
+        "tonalRamp": [
+          "#09002f",
+          "#1e1955",
+          "#393977",
+          "#57599b",
+          "#777bc0",
+          "#989ee5",
+          "#bec4fd",
+          "#ebedff"
+        ]
       },
       "float": {
         "role": "neutral",
         "displayName": "Float",
-        "canonical": "#18181a"
+        "canonical": "#18181a",
+        "tonalRamp": [
+          "#0b0b0d",
+          "#252527",
+          "#424244",
+          "#616163",
+          "#828285",
+          "#a5a5a7",
+          "#c9c9cc",
+          "#eeeef1"
+        ]
+      },
+      "float-night": {
+        "role": "neutral",
+        "displayName": "Float (night)",
+        "canonical": "#1b1b1e",
+        "tonalRamp": [
+          "#0b0b0e",
+          "#252528",
+          "#424245",
+          "#616164",
+          "#828286",
+          "#a4a4a9",
+          "#c9c9cd",
+          "#eeeef2"
+        ]
+      },
+      "ok": {
+        "role": "state",
+        "displayName": "Ok",
+        "canonical": "#2f6b3a",
+        "tonalRamp": [
+          "#001002",
+          "#002e0c",
+          "#0f5020",
+          "#34703f",
+          "#56935f",
+          "#79b681",
+          "#9ddba4",
+          "#c8ffce"
+        ]
+      },
+      "ok-night": {
+        "role": "state",
+        "displayName": "Ok (night)",
+        "canonical": "#8cc79a",
+        "tonalRamp": [
+          "#001003",
+          "#022e13",
+          "#134f29",
+          "#376f47",
+          "#589267",
+          "#7bb589",
+          "#9edaac",
+          "#c8ffd4"
+        ]
+      },
+      "bad": {
+        "role": "state",
+        "displayName": "Bad",
+        "canonical": "#a33a2a",
+        "tonalRamp": [
+          "#1e0100",
+          "#4a0701",
+          "#7c1204",
+          "#a23929",
+          "#c95d4a",
+          "#f1806c",
+          "#feb4a5",
+          "#ffe9e4"
+        ]
+      },
+      "bad-night": {
+        "role": "state",
+        "displayName": "Bad (night)",
+        "canonical": "#ec8a78",
+        "tonalRamp": [
+          "#1e0000",
+          "#4b0601",
+          "#761f12",
+          "#9b4132",
+          "#c16353",
+          "#e88674",
+          "#ffb4a5",
+          "#fee9e5"
+        ]
       },
       "brand-kokoro": {
         "role": "tertiary",
         "displayName": "Kokoro Rose",
-        "canonical": "#e0457b"
+        "canonical": "#e0457b",
+        "tonalRamp": [
+          "#1d0008",
+          "#4a0120",
+          "#7c0239",
+          "#b10855",
+          "#da3f76",
+          "#ff6a99",
+          "#feafc2",
+          "#fee8ed"
+        ]
       },
       "brand-fish": {
         "role": "tertiary",
         "displayName": "Fish Ocean",
-        "canonical": "#0e8fd6"
+        "canonical": "#0e8fd6",
+        "tonalRamp": [
+          "#000c19",
+          "#022840",
+          "#05466c",
+          "#0e679b",
+          "#178acd",
+          "#40aef7",
+          "#97d1fd",
+          "#e0f1fe"
+        ]
       },
       "brand-system": {
         "role": "tertiary",
         "displayName": "macOS Voice Violet",
-        "canonical": "#8b5cf6"
+        "canonical": "#8b5cf6",
+        "tonalRamp": [
+          "#0f002a",
+          "#2c0163",
+          "#4d04a3",
+          "#6c35cf",
+          "#8b5df7",
+          "#a991fb",
+          "#cabffd",
+          "#efecff"
+        ]
       },
       "brand-gemini": {
         "role": "tertiary",
         "displayName": "Gemini Blue",
-        "canonical": "#6f8cf2"
+        "canonical": "#6f8cf2",
+        "tonalRamp": [
+          "#030033",
+          "#100d6e",
+          "#253492",
+          "#4057b8",
+          "#5f7ade",
+          "#839ffc",
+          "#b5c7fe",
+          "#e8eeff"
+        ]
       }
     },
     "typographyMeta": {
@@ -116,6 +516,16 @@
         "name": "field-ring-night",
         "value": "inset 0 0 0 1px rgb(255 255 255 / 0.12)",
         "purpose": "the big card's brand field at night"
+      },
+      {
+        "name": "bar-hover",
+        "value": "0 -10px 28px rgb(0 0 0 / 0.2)",
+        "purpose": "a hover grown out of the save bar casts upward, over the page"
+      },
+      {
+        "name": "day-block",
+        "value": "0 12px 32px rgb(0 0 0 / 0.4)",
+        "purpose": "the opened week's day block, floating beside its column"
       }
     ],
     "motion": [
@@ -166,6 +576,14 @@
       "description": "save, the one primary action — a night-indigo capsule on the save bar",
       "html": "<div style=\"background:#151517;padding:12px;border-radius:28px\"><button class=\"ds-save\">save</button></div>",
       "css": ".ds-save{height:32px;padding:0 14px;border-radius:9999px;border:1px solid #9aa2ff;background:#9aa2ff;color:#151517;font:600 14px 'Inter Variable',system-ui,sans-serif;cursor:pointer}.ds-save:hover{filter:brightness(1.1)}.ds-save:focus-visible{outline:2px solid #9aa2ff;outline-offset:2px}.ds-save:disabled{opacity:.5}"
+    },
+    {
+      "name": "Save Bar's Week",
+      "kind": "custom",
+      "refersTo": "save-bar",
+      "description": "the bar's right half: the week strip, listened, saved, cut; a hover grows out of the bar's top edge",
+      "html": "<div class=\"ds-wk-pop\">where the text came from</div><div class=\"ds-wk\"><span class=\"ds-wk-fig ds-wk-strip\"><i style=\"height:2px;background:#6164a7\"></i><i style=\"height:4px;background:#6164a7\"></i><i style=\"height:9px;background:#6164a7\"></i><i style=\"height:14px;background:#6164a7\"></i><i style=\"height:20px;background:#6164a7\"></i><i style=\"height:12px;background:#6164a7\"></i><i style=\"height:6px;background:#6164a7\"></i><i style=\"height:16px;background:#6164a7\"></i><i style=\"height:22px;background:#6164a7\"></i><i style=\"height:10px;background:#6164a7\"></i><i style=\"height:4px;background:#6164a7\"></i><i style=\"height:2px;background:#6164a7\"></i><i style=\"height:2px;background:#6164a7\"></i><i style=\"height:4px;background:#6164a7\"></i><i style=\"height:9px;background:#6164a7\"></i><i style=\"height:14px;background:#6164a7\"></i><i style=\"height:20px;background:#6164a7\"></i><i style=\"height:12px;background:#6164a7\"></i><i style=\"height:6px;background:#6164a7\"></i><i style=\"height:16px;background:#6164a7\"></i><i style=\"height:22px;background:#6164a7\"></i><i style=\"height:10px;background:#6164a7\"></i><i style=\"height:4px;background:#6164a7\"></i><i style=\"height:2px;background:#6164a7\"></i><i style=\"height:2px;background:#6164a7\"></i><i style=\"height:4px;background:#6164a7\"></i><i style=\"height:9px;background:#6164a7\"></i><i style=\"height:14px;background:#6164a7\"></i><i style=\"height:20px;background:#6164a7\"></i><i style=\"height:12px;background:#6164a7\"></i><i style=\"height:6px;background:#6164a7\"></i><i style=\"height:16px;background:#6164a7\"></i><i style=\"height:22px;background:#6164a7\"></i><i style=\"height:10px;background:#6164a7\"></i><i style=\"height:4px;background:#6164a7\"></i><i style=\"height:2px;background:#6164a7\"></i><i style=\"height:2px;background:#6164a7\"></i><i style=\"height:4px;background:#6164a7\"></i><i style=\"height:9px;background:#6164a7\"></i><i style=\"height:14px;background:#6164a7\"></i><i style=\"height:20px;background:#6164a7\"></i><i style=\"height:12px;background:#6164a7\"></i><i style=\"height:6px;background:#6164a7\"></i><i style=\"height:16px;background:#6164a7\"></i><i style=\"height:22px;background:#6164a7\"></i><i style=\"height:10px;background:#6164a7\"></i><i style=\"height:4px;background:#6164a7\"></i><i style=\"height:2px;background:#6164a7\"></i><i style=\"height:2px;background:#6164a7\"></i><i style=\"height:4px;background:#6164a7\"></i><i style=\"height:9px;background:#6164a7\"></i><i style=\"height:14px;background:#6164a7\"></i><i style=\"height:20px;background:#6164a7\"></i><i style=\"height:12px;background:#6164a7\"></i><i style=\"height:6px;background:#6164a7\"></i><i style=\"height:16px;background:#6164a7\"></i><i style=\"height:22px;background:#6164a7\"></i><i style=\"height:10px;background:#6164a7\"></i><i style=\"height:4px;background:#6164a7\"></i><i style=\"height:2px;background:#6164a7\"></i><i style=\"height:2px;background:#6164a7\"></i><i style=\"height:4px;background:#6164a7\"></i><i style=\"height:9px;background:#6164a7\"></i><i style=\"height:14px;background:#6164a7\"></i><i style=\"height:20px;background:#6164a7\"></i><i style=\"height:12px;background:#6164a7\"></i><i style=\"height:6px;background:#6164a7\"></i><i style=\"height:16px;background:#6164a7\"></i><i style=\"height:22px;background:#6164a7\"></i><i style=\"height:10px;background:#6164a7\"></i><i style=\"height:4px;background:#6164a7\"></i><i style=\"height:2px;background:#6164a7\"></i><i style=\"height:2px;background:#9aa2ff\"></i><i style=\"height:4px;background:#9aa2ff\"></i><i style=\"height:9px;background:#9aa2ff\"></i><i style=\"height:14px;background:#9aa2ff\"></i><i style=\"height:20px;background:#9aa2ff\"></i><i style=\"height:12px;background:#9aa2ff\"></i><i style=\"height:6px;background:#9aa2ff\"></i><i style=\"height:16px;background:#9aa2ff\"></i><i style=\"height:22px;background:#9aa2ff\"></i><i style=\"height:10px;background:#9aa2ff\"></i><i style=\"height:4px;background:#9aa2ff\"></i><i style=\"height:2px;background:#9aa2ff\"></i></span><button class=\"ds-wk-fig ds-wk-on\"><b>42 min</b>listened</button><span class=\"ds-wk-fig\"><b>3 h 10 min</b>saved</span><u></u><button class=\"ds-wk-fig\"><b>1,204</b>cut</button></div>",
+      "css": ".ds-wk{display:flex;align-items:center;justify-content:flex-end;gap:6px;height:56px;padding:0 12px;border-radius:28px;border:1px solid #ffffff24;background:#151517f2;font:14px 'Inter Variable',system-ui,sans-serif;color:#a9a59c}.ds-wk-fig{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border:0;border-radius:9999px;background:transparent;color:inherit;font:inherit;white-space:nowrap;cursor:pointer}.ds-wk-fig:hover,.ds-wk-on{background:#ffffff1a}.ds-wk-fig:focus-visible{outline:2px solid #9aa2ff;outline-offset:2px}.ds-wk-fig b{font-weight:600;color:#ecebe8}.ds-wk-strip{gap:1px}.ds-wk-strip i{display:block;width:2px;border-radius:1px}.ds-wk-strip i:nth-child(12n){margin-right:9px}.ds-wk u{width:1px;height:20px;margin:0 4px;background:#ffffff24}.ds-wk-pop{position:relative;width:340px;margin:0 auto -1px;padding:14px 16px 12px;border:1px solid #ffffff24;border-bottom:0;border-radius:16px 16px 0 0;background:#151517;color:#ecebe8;font:600 14px 'Inter Variable',system-ui,sans-serif;box-shadow:0 -10px 28px rgb(0 0 0 / .2)}.ds-wk-pop:before,.ds-wk-pop:after{content:'';position:absolute;bottom:0;width:16px;height:16px}.ds-wk-pop:before{left:-16px;background:radial-gradient(circle at 0 0,transparent 16px,#151517 16.5px)}.ds-wk-pop:after{right:-16px;background:radial-gradient(circle at 100% 0,transparent 16px,#151517 16.5px)}"
     },
     {
       "name": "Play Button",

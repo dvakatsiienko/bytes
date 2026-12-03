@@ -195,18 +195,27 @@
   - given a preview, a try run or a pill state, then no line is written
   - given a day of his reads, then each `press: grab` line that a `read <n>: chunk 1/` line follows has its record: a preview and the socket's read have no press line, and the read numbers start again at each start
   - decision: every stat derives from this one record, nothing is stored twice (shape-lite, 2026-10-01)
-- ⬜ `GET /api/stats` answers the last seven days from the records, numbers only
+- ✅ `GET /api/stats` answers the last seven days from the records, numbers only
   - given the records file, when the admin is asked, then it answers each local day's minutes heard, reads (a read spoke a word), unspoken reads, twelve two-hour bars of minutes and whether its cut was counted, with that day's reads, reading saved, longest read and its app and engines (`system` as «macOS»); the week's minutes, reading saved, reads, the top four apps by the name macOS gives them and «other», the cut by kind and its first counted day
   - given no records file, then it answers seven empty days and zeros, never an error
   - given a line that does not parse, then it is skipped and counted in the server's log
   - given an app id, then macOS is asked its name once while the server runs; an id it cannot name shows its last part
-- 🧭 one compact quick view shows the stats in the admin
-  - given a week of records
-  - when the admin loads
-  - then one compact view shows: minutes listened, reading time saved, the top source apps, and what the normalizer cut — as kinds and counts, never real text (dima, 2026-10-01)
-  - and hovering a figure may open a popover with its detail
-  - decision: compact, one view, no dashboard and no stats page yet; peak hours dropped (dima, 2026-10-01: «let's try compact without breeding a lot of additional views»)
-- 🧭 reading time saved = words heard ÷ 238 wpm
+- ✅ the save bar shows the week heard
+  - given the week from `GET /api/stats`, when the admin loads, then after save, reset and the status the bar shows the week strip (seven days of twelve two-hour bars of minutes heard, today in the accent), «listened», «saved» and «cut»
+  - given a read that ends, then the bar asks for the week again; it never asks on a timer
+  - given a refused save, then the strip steps aside for its message; under 1000 wide «cut» goes, under 600 all but «listened»
+  - decision: weekly only, no tile, nothing that opens moves the chain; per app only in a hover and the opened week (the sealed stats boards, 23 Nov; dima, 2026-10-01: «let's try compact without breeding a lot of additional views»)
+- ✅ three hovers grow out of the save bar
+  - given the strip, «listened» or «cut» under the pointer or the keyboard focus, then «this week, day by day», «where the text came from» or «what the normalizer kept out of your ears» grows out of the bar, flush on it, with inward corners; escape closes it
+  - then the cut shows kinds, counts and what each is said as, never a cut text and no strike-through
+- ✅ a click on the strip opens the week
+  - then the bar grows upward over the page: the headline, the range and its reads, «fold», the seven days, the apps, the cut table and today's block, and the chain does not move
+  - when a day is clicked, then its block shows; «fold» and escape fold the week
+- ✅ the week's quiet states
+  - given an empty day, then it reads «no reads»; given reads no engine spoke, then «N unspoken» in the muted ink
+  - given no records file, then the strip is flat and the figures read zero, with no error
+  - given no counted day, then «cut» reads «not counted yet», «counting starts at the next relaunch»; once a day counted, «counted from <day>»
+- ✅ reading time saved = words heard ÷ 238 wpm
   - decision: 238 wpm is the default silent reading speed (Brysbaert 2019, unchecked); a one-time «measure me» is later, not in the cut
 
 ## save
