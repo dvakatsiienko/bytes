@@ -1,6 +1,6 @@
 // the voice admin's server on 127.0.0.1: this mac's paths, the launchd job it may start, and the listening.
 // usage: node server.ts [<control socket> [<read records>]] — a fake daemon's, so a worktree's page can save and shows
-// its fixture week
+// the week the fake planted beside its socket
 import { execFile } from 'node:child_process';
 import { createServer } from 'node:http';
 import { homedir } from 'node:os';

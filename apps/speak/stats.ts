@@ -22,6 +22,7 @@ const parseRecord = (line: string): ReadLine | null => {
     const record = JSON.parse(line);
     const isRecord =
       typeof record?.time === 'string' &&
+      (record.app === null || typeof record.app === 'string') &&
       !Number.isNaN(Date.parse(record.time)) &&
       typeof record.wordsHeard === 'number' &&
       typeof record.secondsHeard === 'number' &&

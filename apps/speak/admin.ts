@@ -112,6 +112,8 @@ const appNameOf = (bundleId: string) =>
     execFile(
       'mdfind',
       [`kMDItemCFBundleIdentifier == "${bundleId}"`],
+      // a stalled index names it by its id, never holds the week
+      { timeout: 2000 },
       (_, out) => {
         const app = String(out ?? '')
           .split('\n')
@@ -236,7 +238,12 @@ export const adminPaths = ({
     canSave: !isWorktree(app) || canonical(socket) !== canonical(live),
     canStart: !isWorktree(app),
     dist: join(app, 'dist'),
-    records: ownRecords ?? join(home, '.local/share/x-speak/reads.jsonl'),
+    // a fake daemon's week sits beside its socket: a server on one never reads the live records
+    records:
+      ownRecords ??
+      (own
+        ? `${own}.reads.jsonl`
+        : join(home, '.local/share/x-speak/reads.jsonl')),
     socket,
   };
 };

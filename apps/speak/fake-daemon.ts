@@ -1,8 +1,8 @@
 // a fake x-speak on a socket of its own, so a worktree's admin page shows one board's state and never touches the live
 // daemon. its base is the live daemon's own status, voices and config, copied 1 Dec; each fixture changes only what
 // its board shows.
-// usage: node fake-daemon.ts <fixture> <socket>, then `bun run admin <socket> <socket>.reads.jsonl` beside it: the fake
-// also plants a week of read records there, so the save bar's stats show a fixture week, never the live records. the
+// usage: node fake-daemon.ts <fixture> <socket>, then `bun run admin <socket>` beside it: the fake also plants a week of
+// read records at `<socket>.reads.jsonl`, which that admin reads, so its stats show a fixture week, never the live ones. the
 // daemon down is no fixture: start the admin on a socket path nothing listens on
 import {
   existsSync,

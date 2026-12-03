@@ -788,10 +788,12 @@ enum SpeakerTest {
         let line = (try? JSONSerialization.jsonObject(with: Data(file.utf8))) as? [String: Any] ?? [:]
         let sorted = { (key: String) in ((line[key] as? [String: Int]) ?? [:]).sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", ") }
         let words = text.split { !$0.isLetter && !$0.isNumber }.filter { $0.count > 3 }.map(String.init)
+        let nested = spokenChunks(of: "See ~/.claude/projects/-Users-dima/85cdb92d-a07b-4a2c-be97-1c13746315be/tool-results/b7.txt now.")[0].cuts
         return check("read record, the cut", [
             ("characters by kind, as the matched text's length", sorted("charsCut"), "fileLinks 20, gitHashes 16, longIds 36, paths 34, pids 5"),
             ("times by kind, a sentence never heard included", sorted("timesCut"), "fileLinks 1, gitHashes 2, longIds 1, paths 1, pids 1"),
             ("no word of the text", "\(words.filter { file.range(of: "\\b\($0)\\b", options: .regularExpression) != nil })", "[]"),
+            ("an id inside a path is the path's, counted once", "\(nested.chars.count) kind, \(nested.chars[.paths] ?? 0) characters, \(nested.times[.paths] ?? 0) time", "1 kind, 87 characters, 1 time"),
         ])
     }
 

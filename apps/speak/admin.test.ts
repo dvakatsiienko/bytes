@@ -568,7 +568,9 @@ describe('a worktree’s server', () => {
         canSave,
         canStart,
         dist: join(app, 'dist'),
-        records: '/h/.local/share/x-speak/reads.jsonl',
+        records: own
+          ? `${own}.reads.jsonl`
+          : '/h/.local/share/x-speak/reads.jsonl',
         socket: own ?? '/h/.local/share/x-speak/control.sock',
       });
     },

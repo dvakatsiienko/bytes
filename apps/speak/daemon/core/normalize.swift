@@ -119,16 +119,48 @@ enum Cut {
     }
 }
 
-private func cutLatin(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleaner, _ counter: CutCounter?) -> SourcedText {
+// what the cut rules below will keep out of a run, counted on its text before any of them rewrites it: a link first,
+// then a path, then an id outside both, so an id inside a path is the path's, and each cut counts once
+private func cuts(in text: String, _ cleaner: Cleaner) -> CutCount {
+    var count = CutCount(), taken: [NSRange] = []
+    let units = text as NSString
+    let take = { (pattern: String, options: NSRegularExpression.Options, kind: CutCount.Kind?, isCut: (String) -> Bool) in
+        for match in try! NSRegularExpression(pattern: pattern, options: options).matches(in: text, range: NSRange(location: 0, length: units.length)) {
+            let found = units.substring(with: match.range)
+            guard isCut(found), !taken.contains(where: { NSIntersectionRange($0, match.range).length > 0 }) else { continue }
+            taken.append(match.range)
+            if let kind { count.add(kind, found) }
+        }
+    }
+    if cleaner.on(.fileLinks) { take(Cut.fileLink, .caseInsensitive, .fileLinks) { _ in true } }
+    if cleaner.on(.urls) { take(Cut.url, .caseInsensitive, nil) { _ in true } }
+    if cleaner.on(.paths) { take(Cut.path, [], .paths) { isPath(dropStop($0)) } }
+    guard cleaner.on(.ids) else { return count }
+    take(Cut.uuid, [], .longIds) { _ in true }
+    take("(?<=\\bpid)\\s*[:=]?\\s*\\d+", .caseInsensitive, .pids) { _ in true }
+    take(Cut.commit, [], .gitHashes) { _ in true }
+    take(Cut.token, [], .longIds) { _ in true }
+    return count
+}
+
+// the dot a line end put after a folder is not a part of its path
+private func dropStop(_ match: String) -> Substring {
+    match.last == "." && match.dropLast().last == "/" ? match.dropLast() : Substring(match)
+}
+
+// a file name has a word before its extension («exa.md»), a version has digits («24.x»); a sentence end the line-break
+// rule put on the leaf is not an extension either
+private func isPath(_ path: Substring) -> Bool {
+    let parts = path.split(separator: "/").filter { !["~", ".", ".."].contains($0) }
+    let hasExtension = parts.last?.range(of: "[A-Za-z][\\w-]*\\.[A-Za-z]\\w*\\.?$", options: .regularExpression) != nil
+    return path.first.map { "~./".contains($0) } == true || path.hasSuffix("/") || hasExtension
+}
+
+private func cutLatin(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleaner) -> SourcedText {
     var t = text
-    let counted = { (kind: CutCount.Kind, said: String) in { (g: [String]) -> String in
-        counter?.count.add(kind, g[0])
-        return said
-    } }
     // ids carry nothing a listener can use: a file link names its kind, a hash, a uuid, a long token or a pid number is cut
     if cleaner.on(.fileLinks) {
         t = t.replacing(Cut.fileLink, .caseInsensitive) { g in
-            counter?.count.add(.fileLinks, g[0])
             let kind = lists.fileKinds[g[1].lowercased()] ?? g[1].lowercased()
             guard let first = kind.first else { return "a file link" }
             // «an html», «a pdf», «a markdown»: a kind read letter by letter takes its article from the letter's name
@@ -137,11 +169,11 @@ private func cutLatin(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleane
         }
     }
     if cleaner.on(.urls) { t = t.replacing(Cut.url, "$1", .caseInsensitive) }
-    if cleaner.on(.ids) { t = t.replacing(Cut.uuid, [], counted(.longIds, "an id")) }
+    if cleaner.on(.ids) { t = t.replacing(Cut.uuid, "an id") }
     // «pid» keeps its own place, so no spoken word comes from the number it drops
-    if cleaner.on(.ids) { t = t.replacing("\\bpid(?=\\s*[:=]?\\s*\\d)", .caseInsensitive) { _ in "pid" }.replacing("(?<=\\bpid)\\s*[:=]?\\s*\\d+", [], counted(.pids, "")) }
-    if cleaner.on(.ids) { t = t.replacing(Cut.commit, [], counted(.gitHashes, "a commit")) }
-    if cleaner.on(.ids) { t = t.replacing(Cut.token, [], counted(.longIds, "an id")) }
+    if cleaner.on(.ids) { t = t.replacing("\\bpid(?=\\s*[:=]?\\s*\\d)", .caseInsensitive) { _ in "pid" }.replacing("(?<=\\bpid)\\s*[:=]?\\s*\\d+", "") }
+    if cleaner.on(.ids) { t = t.replacing(Cut.commit, "a commit") }
+    if cleaner.on(.ids) { t = t.replacing(Cut.token, "an id") }
     if cleaner.on(.dates) {
         t = t.replacing(Cut.date) { g in
             guard let month = Int(g[2]), (1...12).contains(month), let day = Int(g[3]) else { return g[0] }
@@ -164,15 +196,9 @@ private func cutLatin(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleane
     // a path says only its last part; a bare «audio/video» is two words, not a path
     if cleaner.on(.paths) {
         t = t.replacing(Cut.path) { g in
-            // the dot a line end put after a folder is not a part of its path
-            let stop = g[0].last == "." && g[0].dropLast().last == "/" ? "." : "", path = g[0].dropLast(stop.count)
+            let path = dropStop(g[0]), stop = g[0].dropFirst(path.count)
             let parts = path.split(separator: "/").filter { !["~", ".", ".."].contains($0) }
-            // a file name has a word before its extension («exa.md»), a version has digits («24.x»); a sentence end the
-            // line-break rule put on the leaf is not an extension either
-            let hasExtension = parts.last?.range(of: "[A-Za-z][\\w-]*\\.[A-Za-z]\\w*\\.?$", options: .regularExpression) != nil
-            let isPath = path.first.map { "~./".contains($0) } == true || path.hasSuffix("/") || hasExtension
-            if isPath { counter?.count.add(.paths, String(path)) }
-            return (isPath ? parts.last.map(String.init) ?? "" : parts.joined(separator: " ")) + stop
+            return (isPath(path) ? parts.last.map(String.init) ?? "" : parts.joined(separator: " ")) + stop
         }
     }
     return t
@@ -317,7 +343,8 @@ private func clean(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleaner, 
         .map { run in
             let isLatin = run.lang == .en
             var said: [String] = []
-            var t = dictionary(isLatin ? cutLatin(run.spoken, lists, cleaner, counter) : run.spoken, cleaner.dictionary, keeping: Cut.all(lists).flatMap { run.spoken.sources(of: $0.0, $0.1) }, &said)
+            if isLatin, let counter { counter.count = counter.count + cuts(in: run.spoken.text, cleaner) }
+            var t = dictionary(isLatin ? cutLatin(run.spoken, lists, cleaner) : run.spoken, cleaner.dictionary, keeping: Cut.all(lists).flatMap { run.spoken.sources(of: $0.0, $0.1) }, &said)
             if isLatin { t = rewriteLatin(t, lists, cleaner) }
             t = tidy(cleaner.on(.symbols) ? symbols(t) : t)
             return Run(lang: run.lang, spoken: t.replacing("[\(standIns)]") { g in said[Int(g[0].unicodeScalars.first!.value) - 0xE000] })
