@@ -1,8 +1,9 @@
 // a fake x-speak on a socket of its own, so a worktree's admin page shows one board's state and never touches the live
 // daemon. its base is the live daemon's own status, voices and config, copied 1 Dec; each fixture changes only what
 // its board shows.
-// usage: node fake-daemon.ts <fixture> <socket>, then `bun run admin <socket>` beside it. the daemon down is no
-// fixture: start the admin on a socket path nothing listens on
+// usage: node fake-daemon.ts <fixture> <socket>, then `bun run admin <socket> <socket>.reads.jsonl` beside it: the fake
+// also plants a week of read records there, so the save bar's stats show a fixture week, never the live records. the
+// daemon down is no fixture: start the admin on a socket path nothing listens on
 import {
   existsSync,
   lstatSync,
@@ -15,6 +16,59 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 import base from './fake-daemon.json' with { type: 'json' };
+
+// the bundle ids of the week's reads, the board's four and two that fold into «other», by weight
+const WEEK_APPS = [
+  ['com.anthropic.claudefordesktop', 46],
+  ['com.google.Chrome', 24],
+  ['com.todesktop.230313mzl4w4u92', 14],
+  ['com.tinyspeck.slackmacgap', 9],
+  ['com.apple.Notes', 4],
+  ['com.apple.Terminal', 3],
+] as const;
+
+const MILLISECONDS = /\.\d+Z$/u;
+
+// about forty reads a day over the last seven days, numbers only, the same week for the same moment
+export const fixtureWeek = (now: number) => {
+  let seed = 7;
+  const next = () => {
+    seed = (seed * 48_271) % 2_147_483_647;
+    return seed / 2_147_483_647;
+  };
+  const appOf = (roll: number) => {
+    let sum = 0;
+    for (const [app, weight] of WEEK_APPS) {
+      sum += weight;
+      if (roll * 100 < sum) return app;
+    }
+    return null;
+  };
+  const lines = Array.from({ length: 7 }, (_, day) =>
+    Array.from({ length: 30 + Math.floor(next() * 25) }, () => {
+      const words = Math.floor(20 + next() * 160);
+      const paths = Math.floor(next() * 3);
+      return {
+        // the socket's read now and then: no app
+        app: next() < 0.02 ? null : appOf(next()),
+        charsCut: paths ? { longIds: 36, paths: paths * 30 } : {},
+        engines: [next() < 0.1 ? 'system' : 'kokoro'],
+        outcome: next() < 0.5 ? 'finished' : 'overtaken',
+        schema: 1,
+        secondsHeard: Math.round((words / 2.6) * 10) / 10,
+        time: new Date(now - day * 86_400_000 - next() * 15 * 3_600_000)
+          .toISOString()
+          .replace(MILLISECONDS, 'Z'),
+        timesCut: paths ? { longIds: 1, paths } : {},
+        wordsHeard: words,
+      };
+    }),
+  ).flat();
+  return lines
+    .toSorted((a, b) => a.time.localeCompare(b.time))
+    .map((line) => JSON.stringify(line))
+    .join('\n');
+};
 
 // one json line in, one json line out, as the daemon's control socket does; a string answer goes out as raw bytes
 export const fakeDaemon = (
@@ -243,6 +297,9 @@ if (import.meta.main) {
   }
   // its pid beside the socket: the teardown kills the pid this file names, never one matched by name
   writeFileSync(`${socket}.pid`, `${process.pid}\n`);
+  writeFileSync(`${socket}.reads.jsonl`, `${fixtureWeek(Date.now())}\n`, {
+    mode: 0o600,
+  });
   fakeDaemon(answerOf(fixture)).listen(socket, () =>
     console.log(`🎭 fake x-speak «${name}» on ${socket}, pid ${process.pid}`),
   );
