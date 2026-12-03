@@ -219,34 +219,44 @@ const ChainItem = (props: ChainItemProps) => {
   );
 };
 
-// an off-the-line row's ▶: a preview, ⏸ and ■ while it plays, locked while nothing can play it
-const OffPlay = (props: OffPlayProps) => {
+// an off-the-line row's ▶: a preview, ⏸ while it plays, locked while nothing can play it; ■ sits beside it always,
+// greyed while nothing plays, so the row never shifts when a preview starts or stops
+const OffPlay = (props: OffPlayProps) => (
+  <span className='inline-flex shrink-0 gap-1.5'>
+    <OffMain {...props} />
+    <Hint text={props.playState ? 'stop' : 'nothing plays'}>
+      <button
+        aria-disabled={!props.playState}
+        aria-label={
+          props.playState
+            ? `stop ${props.name}`
+            : `stop ${props.name}: nothing plays`
+        }
+        className={`${offButtonClass} aria-disabled:cursor-not-allowed aria-disabled:opacity-35`}
+        onClick={props.playState ? props.onStop : undefined}
+        type='button'>
+        <Square aria-hidden='true' className='size-2.5 fill-current' />
+      </button>
+    </Hint>
+  </span>
+);
+
+const OffMain = (props: OffPlayProps) => {
   if (props.playState)
     return (
-      <span className='inline-flex shrink-0 gap-1.5'>
-        <Hint text={props.playState === 'paused' ? 'resume' : 'pause'}>
-          <button
-            aria-label={`${props.playState === 'paused' ? 'resume' : 'pause'} ${props.name}`}
-            className={`${offButtonClass} border-primary bg-primary text-primary-foreground`}
-            onClick={props.onPause}
-            type='button'>
-            {props.playState === 'paused' ? (
-              <Play aria-hidden='true' className='size-3 fill-current' />
-            ) : (
-              <Pause aria-hidden='true' className='size-3 fill-current' />
-            )}
-          </button>
-        </Hint>
-        <Hint text='stop'>
-          <button
-            aria-label={`stop ${props.name}`}
-            className={offButtonClass}
-            onClick={props.onStop}
-            type='button'>
-            <Square aria-hidden='true' className='size-2.5 fill-current' />
-          </button>
-        </Hint>
-      </span>
+      <Hint text={props.playState === 'paused' ? 'resume' : 'pause'}>
+        <button
+          aria-label={`${props.playState === 'paused' ? 'resume' : 'pause'} ${props.name}`}
+          className={`${offButtonClass} border-primary bg-primary text-primary-foreground`}
+          onClick={props.onPause}
+          type='button'>
+          {props.playState === 'paused' ? (
+            <Play aria-hidden='true' className='size-3 fill-current' />
+          ) : (
+            <Pause aria-hidden='true' className='size-3 fill-current' />
+          )}
+        </button>
+      </Hint>
     );
   const why = lockOf(props.isDown, props.isOutOfQuota);
   if (why)
