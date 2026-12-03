@@ -207,6 +207,39 @@ test('a press in the drag handle’s corner lands on the handle', async () => {
   expect(handle.contains(corner)).toBe(true);
 });
 
+test('■ keeps its place whether a preview plays or not', async () => {
+  const screen = await render(<Card look='light' status={{ state: 'live' }} />);
+  const stop = screen.getByRole('button', { name: 'stop speechify' });
+  const wave = () =>
+    document.querySelector('.text-wave')?.getBoundingClientRect().left;
+  const before = wave();
+
+  await expect.element(stop).toBeDisabled();
+  await screen.rerender(
+    <Card look='light' playState='playing' status={{ state: 'live' }} />,
+  );
+  await expect.element(stop).toBeEnabled();
+  expect(wave()).toBe(before);
+});
+
+test('a setting’s word, its slider and its box share one centre line', async () => {
+  const screen = await render(<Card look='light' status={{ state: 'live' }} />);
+  const middle = (element: Element | null | undefined) => {
+    const box = element?.getBoundingClientRect();
+    return box ? Math.round(box.top + box.height / 2) : Number.NaN;
+  };
+
+  for (const slider of document.querySelectorAll('[data-slot=slider]')) {
+    const row = slider.parentElement;
+    const track = middle(slider.querySelector('[data-slot=slider-track]'));
+    expect(middle(row?.querySelector('span'))).toBe(track);
+    expect(middle(row?.querySelector('input:not([type=range])'))).toBe(track);
+  }
+  expect(screen.container.querySelectorAll('[data-slot=slider]').length).toBe(
+    2,
+  );
+});
+
 /* Helpers */
 const noop = () => undefined;
 

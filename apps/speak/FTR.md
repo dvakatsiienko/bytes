@@ -86,14 +86,16 @@
 - ✅ speed and gain per engine, each a slider and a number box, shared by every language
   - given 1.35 typed in a speed box, then the slider moves there; a number out of its range is refused, never clamped
   - given the macOS voice, then its card has both too: it plays through the same player as every voice
+  - given any card, then the setting's word, its slider's track and its number box share one centre line
 - 🔎 an «i» beside every setting explains it in one line: what it does, which way to move it, a value to try
   - when the user hovers or focuses the «i» beside pill flow
   - then «how fast the wave travels outward. too fast → raise it first. try 70» shows, below the «i»
 - ✅ ▶ previews a card through the daemon
   - given x-speak is running
   - when the user presses ▶ on a card
-  - then the daemon speaks the page's sample line with that card's unsaved settings, its ▶ turns ⏸ and ■, and the heard part of its wave, in the accent, follows how far the read is (status's `heard`), holding on a pause and lit whole at the end; at rest no wave moves
-- ✅ while a card plays, its ▶ becomes ⏸ and ■
+  - then the daemon speaks the page's sample line with that card's unsaved settings, its ▶ turns ⏸ and its ■ lights, and the heard part of its wave, in the accent, follows how far the read is (status's `heard`), holding on a pause and lit whole at the end; at rest no wave moves
+- ✅ while a card plays, its ▶ becomes ⏸ and its ■ lights
+  - given a card at rest, then its ■ sits beside ▶, greyed, so nothing in the row moves when a preview starts or stops; a card with no key shows no ■, its key field takes the room
   - given a card's preview is speaking
   - when the user presses ⏸
   - then the speech pauses and the button reads ▶ (resume); ■ stops it, and the card shows ▶ again

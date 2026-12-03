@@ -23,7 +23,7 @@ export const MsSetting = (props: MsSettingProps) => {
       </span>
       <Slider
         aria-label={`${props.label} slider`}
-        className='h-6 w-28 min-w-0 lg:w-32 xl:w-40'
+        className='flex h-6 w-28 min-w-0 items-center lg:w-32 xl:w-40'
         max={props.limit.maximum}
         min={props.limit.minimum}
         onValueChange={(value) => props.onChange(value as number)}
