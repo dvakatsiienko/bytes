@@ -196,7 +196,7 @@
   - given a day of his reads, then each `press: grab` line that a `read <n>: chunk 1/` line follows has its record: a preview and the socket's read have no press line, and the read numbers start again at each start
   - decision: every stat derives from this one record, nothing is stored twice (shape-lite, 2026-10-01)
 - ✅ `GET /api/stats` answers the last seven days from the records, numbers only
-  - given the records file, when the admin is asked, then it answers each local day's minutes heard, reads (a read spoke a word), unspoken reads, twelve two-hour bars of minutes and whether its cut was counted, with that day's reads, reading saved, longest read and its app and engines (`system` as «macOS»); the week's minutes, reading saved, reads, the top four apps by the name macOS gives them and «other», the cut by kind and its first counted day
+  - given the records file, when the admin is asked, then it answers each local day's minutes heard, reads (a read spoke a word), unspoken reads, twelve two-hour bars of minutes, each read's minutes in order and whether its cut was counted, with that day's reads, reading saved, longest read and its app and engines (`system` as «macOS»); the week's minutes, reading saved, reads, the top four apps by the name macOS gives them and «other», the cut by kind and its first counted day
   - given no records file, then it answers seven empty days and zeros, never an error
   - given a line that does not parse, then it is skipped and counted in the server's log
   - given an app id, then macOS is asked its name once while the server runs; an id it cannot name shows its last part
@@ -209,7 +209,7 @@
   - given the strip, «listened» or «cut» under the pointer or the keyboard focus, then «this week, day by day», «where the text came from» or «what the normalizer kept out of your ears» grows out of the bar, flush on it, with inward corners; escape closes it
   - then the cut shows kinds, counts and what each is said as, never a cut text and no strike-through
 - ✅ a click on the strip opens the week
-  - then the bar grows upward over the page: the headline, the range and its reads, «fold», the seven days, the apps, the cut table and today's block, and the chain does not move
+  - then the bar grows upward over the page: the headline, the range and its reads, «fold», the seven days (one bar a read, as tall as its minutes), the apps, the cut table and today's block, and the chain does not move
   - when a day is clicked, then its block shows; «fold» and escape fold the week, focus back on the strip; an escape typed in a field on the page stays the field's
 - ✅ the week's quiet states
   - given an empty day, then it reads «no reads»; given reads no engine spoke, then «N unspoken» in the muted ink

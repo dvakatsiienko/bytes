@@ -106,6 +106,21 @@ test('the strip keeps seven days of the same width, an empty one flat', async ()
   expect(new Set(saturday)).toEqual(new Set(['2']));
 });
 
+test('the opened week draws one bar a read, its height its minutes, and an empty day flat', async () => {
+  const short = line('2026-12-03T10:00:00Z', { secondsHeard: 60 });
+  await renderBar(await weekOf(fixture(short), OPTIONS));
+  await userEvent.click(stripButton());
+  const plotOf = (date: string) =>
+    document.querySelector(`[data-week-sheet] [data-day="${date}"]`);
+  const thursday = [...(plotOf('2026-12-03')?.querySelectorAll('i') ?? [])];
+  expect(thursday).toHaveLength(2);
+  const [long, brief] = thursday.map(
+    (bar) => bar.getBoundingClientRect().height,
+  );
+  expect(long).toBeGreaterThan(brief ?? 0);
+  expect(plotOf('2026-11-28')?.querySelectorAll('i')).toHaveLength(0);
+});
+
 test('a week with no records file shows a flat strip and zeros, and logs no error', async () => {
   const error = vi.spyOn(console, 'error');
   await renderBar(await weekOf('', OPTIONS));

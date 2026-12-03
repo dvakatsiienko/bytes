@@ -313,7 +313,7 @@ below, joined to the header by two inward 16px corners. the pill is one capsule.
   the end-aligned cut hover steps 32px in, off the bar's rounded end.
 - the opened week: a click on the strip grows the bar upward over the page, and nothing under it moves. the sheet
   takes 28px top corners and the bar's own go square; «fold» and escape close it. inside: the headline sentence, seven
-  day columns of 84px plots (the picked day's on the night indigo at 12%), then the apps rows in meter indigo and the
+  day columns of 84px plots, one 2px bar a read (the picked day's on the night indigo at 12%), then the apps rows in meter indigo and the
   cut table, two columns under a white 10% line.
 - the picked day's block: 268px, 12px corners, a white 16% line, the glass mixed 14% toward white and a soft drop; it
   floats beside its column and lets clicks through.

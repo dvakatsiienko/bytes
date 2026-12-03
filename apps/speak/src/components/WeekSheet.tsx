@@ -21,7 +21,10 @@ export const WeekSheet = (props: WeekSheetProps) => {
   const today = props.week.days.findIndex((day) => day.isToday);
   const [picked, setPicked] = useState(today < 0 ? 6 : today);
   const cut = cutStateOf(props.week);
-  const tallest = Math.max(...props.week.days.flatMap((day) => day.bars), 0);
+  const tallest = Math.max(
+    ...props.week.days.flatMap((day) => day.readMinutes),
+    0,
+  );
 
   const dayListJSX = props.week.days.map((day, index) => {
     const isPicked = index === picked;
@@ -139,22 +142,30 @@ export const WeekSheet = (props: WeekSheetProps) => {
   );
 };
 
-// one day's twelve two-hour bars, tall, mirrored on the middle; today's in the accent
+// one bar a read, as tall as the minutes heard, mirrored on the middle; today's in the accent, an empty day a flat
+// line
 const DayBars = (props: { day: Day; tallest: number }) => {
-  const barListJSX = props.day.bars.map((minutes, bar) => {
+  const barListJSX = props.day.readMinutes.map((minutes, bar) => {
     const share = props.tallest ? minutes / props.tallest : 0;
     return (
       <i
-        className={`block w-full max-w-1.5 rounded-full ${props.day.isToday ? 'bg-pill-accent' : 'bg-pill-week'}`}
+        className={`block w-0.5 min-w-px shrink rounded-full ${props.day.isToday ? 'bg-pill-accent' : 'bg-pill-week'}`}
         key={bar}
         style={{ height: `max(2px, ${Math.round(share * 90)}%)` }}
       />
     );
   });
+  if (props.day.readMinutes.length === 0)
+    return (
+      <span
+        aria-hidden='true'
+        className='block h-0.5 w-full rounded-full bg-pill-line'
+      />
+    );
   return (
     <span
       aria-hidden='true'
-      className='flex h-full w-full items-center justify-between gap-[3px]'>
+      className={`flex h-full w-full items-center gap-px overflow-hidden ${props.day.readMinutes.length > 1 ? 'justify-between' : 'justify-center'}`}>
       {barListJSX}
     </span>
   );
