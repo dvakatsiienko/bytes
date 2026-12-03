@@ -21,6 +21,7 @@
 - **one output** — the daemon's audio engine, which every voice plays through
 - **playback** — what the daemon plays: nothing, or one numbered read, running or paused; the pill, the player and `status` all read it
 - **read** — one text spoken from its first chunk to its last; each has a number, and `status` names the one that plays
+- **chunk** — one piece of a read, rendered and played on its own: a sentence, or a piece of the first one; on kokoro a long first sentence is cut at its first comma, or with none after about its 5th word, so the first piece sounds while the rest renders
 - **pill** — the small floating window x-speak shows while it speaks: its wave, ⏸ / ▶, ■ and stick; it keeps its spot per display
 - **pill glide** — how long the pill's bars take to reach a new level, in ms (`meterGlideMs`)
 - **pill flow** — how long the pill's wave holds before moving one bar outward, in ms (`meterFlowMs`)

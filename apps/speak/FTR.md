@@ -273,7 +273,7 @@
   - then the daemon speaks it through the chain for its language, and the pill shows
   - given two presses before the first one's selection came, then one read starts, the newer one's
   - and a read already playing stops before the new one's first audio, on every engine, with a clean hand-off: no stumble, no second voice
-- ⬜ a long first sentence with no early comma starts on its first five or so words while the rest renders
+- ✅ a long first sentence with no early comma starts on its first five or so words while the rest renders
   - given kokoro leads the read's language and its first sentence has 8 words or more with no early comma
   - when the user presses F4
   - then the first chunk ends after about the 5th word, never inside a number with its unit, a quote, two capitalised words or a link said as words; a cloud lead keeps its own cut
