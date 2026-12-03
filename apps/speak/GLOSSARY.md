@@ -39,6 +39,7 @@
 - **start mark** — the line a daemon writes once its settings are loaded and its socket and main loop run: `ok`, `no-settings` or `no-f4` (macos refused it F4), its build's hash and the time
 - **read record** — the line a finished read leaves: when, from which app, words and seconds heard, the engines, how it ended, what the cleaner cut by kind; no word of the read
 - **unspoken** — a read that finished with no engine speaking a word; the stats count it on its day apart from the reads, in the muted ink
+- **not read aloud** — the save bar's word for the week's cut count: the characters of the grabbed text the cleaner kept out, by cut kind
 - **cut kind** — one of the five things the cleaner keeps out of a read and its record counts: paths, file links, long ids, git hashes, pids; a url, a date or a version is cut but not counted
 - **the week** — the last seven local days, today last: the save bar's figures, its hovers and the opened week
 - **heard / position** — how long a read was listened to, and how far into its sound it is; at 1.5× the second runs faster

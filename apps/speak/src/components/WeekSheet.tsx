@@ -119,7 +119,12 @@ export const WeekSheet = (props: WeekSheetProps) => {
           )}
         </div>
         <div>
-          <p className='mb-1.5 font-semibold'>cut in the last seven days</p>
+          <p className='mb-1.5 font-semibold'>
+            not read aloud{' '}
+            {cut.kind === 'counted' && cut.from
+              ? `since ${cut.from}`
+              : 'in the last seven days'}
+          </p>
           {cut.kind === 'counted' ? (
             <>
               <div className={`${cutRowClass} h-6 text-pill-muted`}>
@@ -129,9 +134,6 @@ export const WeekSheet = (props: WeekSheetProps) => {
                 <span>said as</span>
               </div>
               {cutRowListJSX}
-              {cut.from && (
-                <p className='mt-1 text-pill-muted'>counted from {cut.from}</p>
-              )}
             </>
           ) : (
             <NotCounted />
