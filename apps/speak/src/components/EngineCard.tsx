@@ -116,7 +116,7 @@ export const EngineCard = (props: EngineCardProps) => {
   const playJSX = (size: 'big' | 'small') => (
     <span className='inline-flex shrink-0 gap-2'>
       {mainJSX(size)}
-      {(!isKeyless || props.playState) && stopJSX(size)}
+      {!isKeyless && stopJSX(size)}
     </span>
   );
 

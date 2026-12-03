@@ -232,7 +232,8 @@ test('a setting’s word, its slider and its box share one centre line', async (
   for (const slider of document.querySelectorAll('[data-slot=slider]')) {
     const row = slider.parentElement;
     const track = middle(slider.querySelector('[data-slot=slider-track]'));
-    expect(middle(row?.querySelector('span'))).toBe(track);
+    // the word itself: the «i» button that holds it
+    expect(middle(row?.querySelector('span button'))).toBe(track);
     expect(middle(row?.querySelector('input:not([type=range])'))).toBe(track);
   }
   expect(screen.container.querySelectorAll('[data-slot=slider]').length).toBe(

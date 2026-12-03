@@ -69,7 +69,8 @@ const isCovered = (control: HTMLElement) => {
     box.top + box.height / 2,
   );
   // the open voice list alone may cover a control; anything else on top of one is a miss and reads red
-  return Boolean(top?.closest('[data-slot=popover-content]'));
+  const list = '[data-slot=popover-content]';
+  return Boolean(top?.closest(list)) && !control.closest(list);
 };
 
 const noop = () => undefined;
