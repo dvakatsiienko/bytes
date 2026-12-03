@@ -15,6 +15,8 @@ const CUT_KINDS = [
 const ENGINE_NAMES: Record<string, string> = { system: 'macOS' };
 const NAMED_APPS = 4;
 const DAY_MS = 86_400_000;
+// one formatter a zone: making one costs more than all a line's other sums
+const FORMATS = new Map<string, Intl.DateTimeFormat>();
 
 // one line of the file, or null for one that does not parse as a record
 const parseRecord = (line: string): ReadLine | null => {
@@ -40,16 +42,22 @@ const isCounted = (line: ReadLine) =>
 
 // the local date and hour of an instant in the zone
 const localOf = (instant: number, zone: string) => {
+  const format =
+    FORMATS.get(zone) ??
+    FORMATS.set(
+      zone,
+      new Intl.DateTimeFormat('en-CA', {
+        day: '2-digit',
+        hour: '2-digit',
+        hourCycle: 'h23',
+        month: '2-digit',
+        timeZone: zone,
+        weekday: 'short',
+        year: 'numeric',
+      }),
+    ).get(zone);
   const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('en-CA', {
-      day: '2-digit',
-      hour: '2-digit',
-      hourCycle: 'h23',
-      month: '2-digit',
-      timeZone: zone,
-      weekday: 'short',
-      year: 'numeric',
-    })
+    (format as Intl.DateTimeFormat)
       .formatToParts(instant)
       .map((part) => [part.type, part.value]),
   );
@@ -113,17 +121,18 @@ export const weekOf = async (
     .map(parseRecord);
   const lines = parsed.filter((line) => line !== null);
   const days = lastSevenDays(now, zone);
-  const placed = lines.map((line) => ({
-    line,
-    local: localOf(Date.parse(line.time), zone),
-  }));
+  // the file grows by hundreds of lines a day: only the last eight days are placed in the zone
+  const placed = lines
+    .filter((line) => Date.parse(line.time) > now - 8 * DAY_MS)
+    .map((line) => ({ line, local: localOf(Date.parse(line.time), zone) }));
+  const [counted] = lines
+    .filter(isCounted)
+    .map((line) => Date.parse(line.time))
+    .sort((a, b) => a - b);
   const firstCounted =
-    placed
-      .filter(({ line }) => isCounted(line))
-      .map(({ local }) => local.date)
-      .sort()[0] ?? null;
+    counted === undefined ? null : localOf(counted, zone).date;
 
-  const apps = [...new Set(lines.map((line) => line.app))].filter(
+  const apps = [...new Set(placed.map(({ line }) => line.app))].filter(
     (app) => app !== null,
   );
   const names = new Map(

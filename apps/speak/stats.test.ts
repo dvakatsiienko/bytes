@@ -206,6 +206,23 @@ describe('the week from the read records', () => {
     expect(result.firstCounted).toBe('2026-12-03');
   });
 
+  it('names the first counted day from before the week, and asks no name for a line older than the week', async () => {
+    const asked: string[] = [];
+    const result = await week(
+      fileOf(
+        line('2026-11-01T08:00:00Z', {
+          app: 'org.example.Old',
+          charsCut: {},
+          timesCut: {},
+        }),
+        line('2026-12-03T08:00:00Z'),
+      ),
+      asked,
+    );
+    expect(result.firstCounted).toBe('2026-11-01');
+    expect(asked).toEqual(['com.anthropic.claudefordesktop']);
+  });
+
   it('reads a week written before the cut was counted as not counted, never zero', async () => {
     const result = await week(fileOf(line('2026-12-03T08:00:00Z')));
     expect(result.firstCounted).toBeNull();
