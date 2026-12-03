@@ -16,7 +16,9 @@ final class PlayStateFile: @unchecked Sendable {
     private var writes = 0
     // a failed write is named once a read, never on every change of it
     private var isNamed = false
-    private var wasSpeaking = false
+    private var read: Int?
+    // nil until the first write, which is always made
+    private var written: PlayState?
 
     init(path: String, log: @escaping (String) -> Void) {
         self.path = path
@@ -26,25 +28,34 @@ final class PlayStateFile: @unchecked Sendable {
     // whatever a killed daemon left on disk, a fresh one starts idle
     func started() { write(.idle) }
 
-    // whole or not at all: a temp file beside it, renamed over it
-    func write(_ state: PlayState, at: Date = Date()) {
+    // every change of what plays; a read over a playing one changes no pair, so it writes nothing, but it is a new read
+    func follow(_ playback: Playback) {
         queue.async { [self] in
-            if state.speaking && !wasSpeaking { isNamed = false }
-            wasSpeaking = state.speaking
-            writes += 1
-            let temp = "\(path).\(getpid()).\(writes).tmp"
-            let json = #"{"speaking":\#(state.speaking),"paused":\#(state.paused),"at":\#(Int(at.timeIntervalSince1970 * 1000))}"#
-            do {
-                try Data((json + "\n").utf8).write(to: URL(fileURLWithPath: temp))
-                if rename(temp, path) != 0 {
-                    let reason = String(cString: strerror(errno))
-                    unlink(temp)
-                    throw CocoaError(.fileWriteUnknown, userInfo: [NSLocalizedDescriptionKey: reason])
-                }
-            } catch {
-                if !isNamed { log("play state: not written — \(error.localizedDescription)") }
-                isNamed = true
-            }
+            if let next = playback.read, next != read { isNamed = false }
+            read = playback.read ?? read
+            let state = PlayState(speaking: playback != .idle, paused: playback.isPaused)
+            if state != written { save(state, at: Date()) }
+        }
+    }
+
+    func write(_ state: PlayState, at: Date = Date()) {
+        queue.async { [self] in save(state, at: at) }
+    }
+
+    // whole or not at all: a temp file beside it, renamed over it
+    private func save(_ state: PlayState, at: Date) {
+        written = state
+        writes += 1
+        let temp = "\(path).\(getpid()).\(writes).tmp"
+        let json = #"{"speaking":\#(state.speaking),"paused":\#(state.paused),"at":\#(Int(at.timeIntervalSince1970 * 1000))}"#
+        do {
+            try Data((json + "\n").utf8).write(to: URL(fileURLWithPath: temp))
+            if rename(temp, path) != 0 { throw CocoaError(.fileWriteUnknown, userInfo: [NSLocalizedDescriptionKey: String(cString: strerror(errno))]) }
+        } catch {
+            // a write that failed half way, a full disk, leaves no temp file behind
+            unlink(temp)
+            if !isNamed { log("play state: not written — \(error.localizedDescription)") }
+            isNamed = true
         }
     }
 

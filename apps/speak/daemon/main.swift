@@ -63,7 +63,7 @@ final class App {
     }
 
     private func makeSpeaker() -> Speaker {
-        let speaker = Speaker(player: player, voices: voices, pill: panel, settings: { [configStore] in configStore.current }, toChunks: toChunks, onRead: ReadRecords(path: paths.readRecord, log: log).add, onPlay: { [playState] in playState?.write($0) }, log: log)
+        let speaker = Speaker(player: player, voices: voices, pill: panel, settings: { [configStore] in configStore.current }, toChunks: toChunks, onRead: ReadRecords(path: paths.readRecord, log: log).add, onPlay: { [playState] in playState?.follow($0) }, log: log)
         kokoro.onWarm = { [weak speaker] in speaker?.serverIsWarm(of: .kokoro) }
         audio.onLevels = { [panel] levels, spacing in panel.model.push(levels, spacing: spacing) }
         panel.position = { [player] in player.played.position }

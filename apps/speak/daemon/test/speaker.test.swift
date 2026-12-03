@@ -649,7 +649,7 @@ enum SpeakerTest {
         let stage = Stage()
         let file = PlayStateFile(path: path) { _ in }
         stage.playFile = file
-        stage.voices.script[.kokoro] = [.waits]
+        stage.voices.script[.kokoro] = [.waits, .waits, .waits]
         var seen: [String] = []
         let note = { file.flush(); seen.append("\(pair()) = \(status(stage.speaker))") }
         await stage.readThen("Hello.") { _ in note() }
@@ -658,12 +658,20 @@ enum SpeakerTest {
         stage.speaker.silence(); await settle(); note()
         rows.append(("a start, a pause, a resume and a silence", seen.joined(separator: " | "),
                      "true false = true false | true true = true true | true false = true false | false false = false false"))
-        // ⏸ and ■ with nothing playing change no pair, so the file keeps its time
+        // ⏸ and ■ with nothing playing change no pair, and neither does a read over a playing one (⏸ is a toggle, so a
+        // paused read never gets a second pause): the file keeps its time
         let modified = { (try? FileManager.default.attributesOfItem(atPath: path))?[.modificationDate] as? Date }
         let idle = modified()
         try? await Task.sleep(for: .milliseconds(20))
         stage.speaker.togglePause(); stage.speaker.silence(); await settle(); file.flush()
-        rows.append(("no change writes nothing", "\(idle != nil && idle == modified())", "true"))
+        let idleKept = idle != nil && idle == modified()
+        await stage.readThen("Again.") { _ in }
+        file.flush()
+        let playing = modified()
+        try? await Task.sleep(for: .milliseconds(20))
+        stage.speaker.read(Stage.chunks("Over."), from: "com.example.app", pressed: .now); await settle(); file.flush()
+        rows.append(("no change writes nothing: ⏸ and ■ at rest, a read over a playing one", "\(idleKept) \(stage.speaker.isSpeaking && playing == modified())", "true true"))
+        stage.speaker.silence(); await settle()
 
         // a reader in a loop while the writer writes sees only whole files
         let reader = Task.detached { () -> Int in
@@ -683,6 +691,8 @@ enum SpeakerTest {
         for _ in 0..<20 {
             let busy = Stage()
             busy.playFile = file
+            // a stale pair on disk, so a run whose writes never came reads red
+            file.write(PlayState(speaking: true, paused: true))
             await busy.readThen("Hello.") { _ in }
             await withTaskGroup(of: Void.self) { group in
                 for index in 0..<200 {
@@ -711,14 +721,27 @@ enum SpeakerTest {
         fresh.flush()
         rows.append(("a fresh daemon starts idle on disk", "\(left) → \(pair())", "true false → false false"))
 
-        // a folder it cannot write to: the read plays, one line names it
+        // a folder it cannot write to: each read plays, one line names it, a read over another and a later read too
         var said: [String] = []
         let locked = Stage()
         locked.playFile = PlayStateFile(path: "/nonexistent/x-speak/state.json") { said.append($0) }
-        locked.voices.script[.kokoro] = [.waits]
+        locked.voices.script[.kokoro] = [.waits, .waits, .waits]
         await locked.readThen("Hello.") { $0.togglePause(); $0.togglePause() }
+        let first = "\(locked.speaker.isSpeaking)"
+        locked.speaker.read(Stage.chunks("Over."), from: "com.example.app", pressed: .now); await settle()
+        locked.speaker.togglePause(); locked.speaker.silence(); await settle()
+        await locked.readThen("Later.") { $0.togglePause() }
         locked.playFile?.flush()
-        rows.append(("a write that fails: the read plays, one line names it", "\(locked.speaker.isSpeaking) \(said.count) \(said.first?.hasPrefix("play state: not written") == true)", "true 1 true"))
+        rows.append(("a write that fails: each read plays, one line names it", "\(first) \(said.count) \(said.allSatisfy { $0.hasPrefix("play state: not written") })", "true 3 true"))
+
+        // a rename that fails (a folder where the file goes): the temp file it wrote is gone
+        let blocked = folder.appendingPathComponent("blocked")
+        try? FileManager.default.createDirectory(at: blocked.appendingPathComponent("state.json"), withIntermediateDirectories: true)
+        var renames: [String] = []
+        let refused = PlayStateFile(path: blocked.appendingPathComponent("state.json").path) { renames.append($0) }
+        refused.started()
+        refused.flush()
+        rows.append(("a rename that fails leaves no temp file", "\(renames.count) \((try? FileManager.default.contentsOfDirectory(atPath: blocked.path))?.filter { $0.hasSuffix(".tmp") }.count ?? -1)", "1 0"))
         return check("play state file", rows)
     }
 
@@ -963,7 +986,7 @@ final class Stage {
         speaker = Speaker(
             player: player, voices: voices, pill: pill,
             settings: { [weak self] in Stage.config(self?.chain ?? [], self?.budget ?? 900, volume: self?.volume ?? 100, gain: self?.gain ?? 1) }, toChunks: { spokenChunks(of: $0, chain: $1.map(soloChain)) },
-            onRead: { [weak self] in self?.records.append($0) }, onPlay: { [weak self] in self?.playFile?.write($0) }, log: { call("«\($0)»") }
+            onRead: { [weak self] in self?.records.append($0) }, onPlay: { [weak self] in self?.playFile?.follow($0) }, log: { call("«\($0)»") }
         )
     }
     // the play state's file, for the rows about it
