@@ -179,6 +179,23 @@ test('the drag handle leads the rail, its full width and 44 px tall', async () =
   expect(handle.bottom).toBeLessThanOrEqual(up.top);
 });
 
+test('↑ and ↓ sit at the rail’s foot, the handle at its top', async () => {
+  const screen = await render(<Card look='light' rank={1} />);
+  const handle = screen
+    .getByRole('button', { name: 'drag speechify to reorder' })
+    .element();
+  const down = screen
+    .getByRole('button', { name: 'move speechify down' })
+    .element()
+    .getBoundingClientRect();
+  const rail = handle.closest('div')?.getBoundingClientRect();
+
+  expect(
+    handle.getBoundingClientRect().top - (rail?.top ?? 0),
+  ).toBeLessThanOrEqual(8);
+  expect((rail?.bottom ?? 0) - down.bottom).toBeLessThanOrEqual(8);
+});
+
 test('a press in the drag handle’s corner lands on the handle', async () => {
   const screen = await render(<Card look='light' rank={1} />);
   const handle = screen

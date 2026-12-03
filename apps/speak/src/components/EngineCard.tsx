@@ -34,7 +34,8 @@ export const EngineCard = (props: EngineCardProps) => {
   // a cloud engine with no key: the chain skips it, and its well asks for the key in the wave's place
   const isKeyless = props.status?.state === 'no key';
 
-  // the handle leads, the rail's full width and 44 px tall, so a drag starts wherever the thumb lands; the arrows follow
+  // the handle tops the rail, its full width and 44 px tall, so a drag starts wherever the pointer lands; the arrows sit
+  // at its foot
   const railJSX = (
     <div className='flex w-9 shrink-0 flex-col items-stretch gap-0.5 rounded-l-[15px] border-r border-border/60 bg-background py-1 text-muted-foreground'>
       {/* dnd-kit's keyboard handle too: space picks the card up, arrows move it, space drops */}
@@ -53,7 +54,7 @@ export const EngineCard = (props: EngineCardProps) => {
         </button>
       </Hint>
       {props.look !== 'rest' && (
-        <div className='flex flex-col items-center gap-0.5'>
+        <div className='mt-auto flex flex-col items-center gap-0.5'>
           <Hint text='move up'>
             <button
               aria-label={`move ${name} up`}
