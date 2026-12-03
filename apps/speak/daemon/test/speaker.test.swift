@@ -4,7 +4,7 @@ import Foundation
 @MainActor
 enum SpeakerTest {
     static func failures() async -> Int {
-        await readFailures() + recordFailures() + playerFailures() + playClockFailures() + deadlineFailures()
+        await readFailures() + recordFailures() + playStateFailures() + playerFailures() + playClockFailures() + deadlineFailures()
     }
 
     static func readFailures() async -> Int {
@@ -633,6 +633,95 @@ enum SpeakerTest {
         return check("read record", rows) + recordFileFailures()
     }
 
+    static func playStateFailures() async -> Int {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("x-speak-state-\(ProcessInfo.processInfo.processIdentifier)")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let path = folder.appendingPathComponent("state.json").path
+        let pair = { () -> String in
+            guard let data = FileManager.default.contents(atPath: path), let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return "none" }
+            return "\(json["speaking"] as? Bool ?? false) \(json["paused"] as? Bool ?? false)"
+        }
+        let status = { (speaker: Speaker) in "\(speaker.isSpeaking) \(speaker.isPaused)" }
+        var rows: [(name: String, got: String, want: String)] = []
+
+        // a start, a pause, a resume and a silence: the file after each, and the socket's pair beside it
+        let stage = Stage()
+        let file = PlayStateFile(path: path) { _ in }
+        stage.playFile = file
+        stage.voices.script[.kokoro] = [.waits]
+        var seen: [String] = []
+        let note = { file.flush(); seen.append("\(pair()) = \(status(stage.speaker))") }
+        await stage.readThen("Hello.") { _ in note() }
+        stage.speaker.togglePause(); note()
+        stage.speaker.togglePause(); note()
+        stage.speaker.silence(); await settle(); note()
+        rows.append(("a start, a pause, a resume and a silence", seen.joined(separator: " | "),
+                     "true false = true false | true true = true true | true false = true false | false false = false false"))
+        // ⏸ and ■ with nothing playing change no pair, so the file keeps its time
+        let modified = { (try? FileManager.default.attributesOfItem(atPath: path))?[.modificationDate] as? Date }
+        let idle = modified()
+        try? await Task.sleep(for: .milliseconds(20))
+        stage.speaker.togglePause(); stage.speaker.silence(); await settle(); file.flush()
+        rows.append(("no change writes nothing", "\(idle != nil && idle == modified())", "true"))
+
+        // a reader in a loop while the writer writes sees only whole files
+        let reader = Task.detached { () -> Int in
+            var broken = 0
+            for _ in 0..<2000 {
+                if let data = FileManager.default.contents(atPath: path), (try? JSONSerialization.jsonObject(with: data)) == nil { broken += 1 }
+            }
+            return broken
+        }
+        for index in 0..<2000 { file.write(PlayState(speaking: index % 2 == 0, paused: index % 3 == 0)) }
+        file.flush()
+        rows.append(("a reader never sees half a file", "\(await reader.value) broken", "0 broken"))
+        rows.append(("no temp file is left", "\((try? FileManager.default.contentsOfDirectory(atPath: folder.path))?.filter { $0.hasSuffix(".tmp") }.count ?? -1)", "0"))
+
+        // pause, resume and silence from many tasks while a short read ends: the file ends equal to the socket's pair
+        var equal = 0
+        for _ in 0..<20 {
+            let busy = Stage()
+            busy.playFile = file
+            await busy.readThen("Hello.") { _ in }
+            await withTaskGroup(of: Void.self) { group in
+                for index in 0..<200 {
+                    group.addTask { @MainActor in
+                        switch index % 3 {
+                        case 0: busy.speaker.togglePause()
+                        case 1: busy.speaker.togglePause()
+                        default: busy.speaker.silence()
+                        }
+                    }
+                }
+                group.addTask { @MainActor in busy.audio.endsNext() }
+            }
+            await settle()
+            file.flush()
+            if pair() == status(busy.speaker) { equal += 1 }
+        }
+        rows.append(("200 commands from many tasks, 20 runs: the file is the socket's pair", "\(equal) of 20", "20 of 20"))
+
+        // a daemon killed mid-read left speaking on disk; a fresh one starts idle
+        file.write(PlayState(speaking: true, paused: false))
+        file.flush()
+        let left = pair()
+        let fresh = PlayStateFile(path: path) { _ in }
+        fresh.started()
+        fresh.flush()
+        rows.append(("a fresh daemon starts idle on disk", "\(left) → \(pair())", "true false → false false"))
+
+        // a folder it cannot write to: the read plays, one line names it
+        var said: [String] = []
+        let locked = Stage()
+        locked.playFile = PlayStateFile(path: "/nonexistent/x-speak/state.json") { said.append($0) }
+        locked.voices.script[.kokoro] = [.waits]
+        await locked.readThen("Hello.") { $0.togglePause(); $0.togglePause() }
+        locked.playFile?.flush()
+        rows.append(("a write that fails: the read plays, one line names it", "\(locked.speaker.isSpeaking) \(said.count) \(said.first?.hasPrefix("play state: not written") == true)", "true 1 true"))
+        return check("play state file", rows)
+    }
+
     static func recordFileFailures() -> Int {
         let path = FileManager.default.temporaryDirectory.appendingPathComponent("x-speak-reads-\(ProcessInfo.processInfo.processIdentifier)").path
         defer { try? FileManager.default.removeItem(atPath: path) }
@@ -874,9 +963,11 @@ final class Stage {
         speaker = Speaker(
             player: player, voices: voices, pill: pill,
             settings: { [weak self] in Stage.config(self?.chain ?? [], self?.budget ?? 900, volume: self?.volume ?? 100, gain: self?.gain ?? 1) }, toChunks: { spokenChunks(of: $0, chain: $1.map(soloChain)) },
-            onRead: { [weak self] in self?.records.append($0) }, log: { call("«\($0)»") }
+            onRead: { [weak self] in self?.records.append($0) }, onPlay: { [weak self] in self?.playFile?.write($0) }, log: { call("«\($0)»") }
         )
     }
+    // the play state's file, for the rows about it
+    var playFile: PlayStateFile?
 
     // the lines that name a chunk's engine: asked for by the rows about them alone
     var namesEngines = false

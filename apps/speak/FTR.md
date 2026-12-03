@@ -398,6 +398,12 @@
   - then the spoken word gets a click-through overlay over the source text
   - and where the app gives no text bounds, nothing draws and the pill carries it
   - decision: an experiment — dima «I often follow a text that is read aloud and read myself in parallel»; dropped if it does not land. terminals, pdf and chrome-by-default are out
+- ✅ a file says whether speak is speaking or paused, for a reader with no socket
+  - makes: `~/.local/share/x-speak/state.json`, `{"speaking":…,"paused":…,"at":<unix ms>}`, the pair `status` answers
+  - given a read that starts, pauses, resumes or is silenced, then the file holds the new pair, written whole by a rename; a press that changes no pair writes nothing
+  - given a daemon killed mid-read, when the next one starts, then the file reads idle before any read
+  - given a file it cannot write, then the read plays and one log line names it, once a read
+  - decision: the mods board stats this file in place of a spawned status call each poll (FRM-734); a one-shot never writes it
 
 ## scripts
 

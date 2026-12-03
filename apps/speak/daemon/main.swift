@@ -22,6 +22,8 @@ final class App {
     private lazy var player = Player(device: audio, log: log)
     private lazy var voices = Voices(EngineParts(net: net, mac: MacRender()), player: player, keys: keys, servers: [.kokoro: kokoro])
     private(set) lazy var speaker = makeSpeaker()
+    // the daemon's alone: a one-shot leaves the live daemon's file as it is
+    private lazy var playState = arguments.text.isEmpty ? PlayStateFile(path: paths.playState, log: log) : nil
     // a preview or a one-shot names its engine: that engine leads, whatever the chain's lead
     private lazy var toChunks = { [wordLists, configStore] (text: String, only: Engine?) in
         spokenChunks(of: text, wordLists.current, configStore.current.cleaner, chain: only.map(soloChain) ?? configStore.current.chain)
@@ -61,7 +63,7 @@ final class App {
     }
 
     private func makeSpeaker() -> Speaker {
-        let speaker = Speaker(player: player, voices: voices, pill: panel, settings: { [configStore] in configStore.current }, toChunks: toChunks, onRead: ReadRecords(path: paths.readRecord, log: log).add, log: log)
+        let speaker = Speaker(player: player, voices: voices, pill: panel, settings: { [configStore] in configStore.current }, toChunks: toChunks, onRead: ReadRecords(path: paths.readRecord, log: log).add, onPlay: { [playState] in playState?.write($0) }, log: log)
         kokoro.onWarm = { [weak speaker] in speaker?.serverIsWarm(of: .kokoro) }
         audio.onLevels = { [panel] levels, spacing in panel.model.push(levels, spacing: spacing) }
         panel.position = { [player] in player.played.position }
@@ -95,6 +97,7 @@ final class App {
 
     private func startDaemon(hasSettings: Bool) {
         ownerOnly(STDERR_FILENO)
+        playState?.started()
         withNoKeychainWindows()
         Task {
             let speaker = speaker
