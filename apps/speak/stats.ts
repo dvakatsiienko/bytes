@@ -244,7 +244,7 @@ interface WeekOptions {
   zone: string;
 }
 
-interface Day {
+export interface Day {
   // twelve two-hour stretches of the day, minutes heard in each
   bars: number[];
   block: {

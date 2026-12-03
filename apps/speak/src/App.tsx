@@ -28,6 +28,7 @@ import { waveformOf } from '@/limits.ts';
 import { useLang } from '@/useLang.ts';
 import { usePreview } from '@/usePreview.ts';
 import { useSettings } from '@/useSettings.ts';
+import { useStats } from '@/useStats.ts';
 import { useWave } from '@/useWave.ts';
 
 export const App = () => {
@@ -61,6 +62,7 @@ export const App = () => {
   );
   // why launchd did not start x-speak, with the line that does it by hand
   const [startError, setStartError] = useState<string>();
+  const [isWeekOpen, setIsWeekOpen] = useState(false);
 
   // an action that did not happen says why in a toast
   const report = async (action: Promise<Answer>) => {
@@ -74,6 +76,7 @@ export const App = () => {
   );
 
   const statusData = status.data ?? {};
+  const week = useStats(statusData.speaking === true);
   // the daemon does not answer: nothing can be heard until it is started
   const isDown = status.isError;
   const problem = problemOf(
@@ -268,10 +271,13 @@ export const App = () => {
           </main>
           <SaveBar
             count={settings.count}
+            isWeekOpen={isWeekOpen}
             onReset={() => void reset()}
             onSave={() => void save()}
+            onWeek={setIsWeekOpen}
             out={Object.values(outs)[0]}
             refusal={refusal}
+            week={week}
           />
           {/* a toast rises clear of the pinned save bar */}
           <Toaster
