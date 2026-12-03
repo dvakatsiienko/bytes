@@ -101,7 +101,9 @@ export const EngineCard = (props: EngineCardProps) => {
     <Hint text={props.playState ? 'stop' : 'nothing plays'}>
       <button
         aria-disabled={!props.playState}
-        aria-label={`stop ${name}`}
+        aria-label={
+          props.playState ? `stop ${name}` : `stop ${name}: nothing plays`
+        }
         className={`${roundClass(size, 'plain')} aria-disabled:cursor-not-allowed aria-disabled:opacity-35 aria-disabled:hover:border-muted-foreground/40`}
         onClick={props.playState ? props.onStop : undefined}
         type='button'>

@@ -86,7 +86,7 @@
 - ✅ speed and gain per engine, each a slider and a number box, shared by every language
   - given 1.35 typed in a speed box, then the slider moves there; a number out of its range is refused, never clamped
   - given the macOS voice, then its card has both too: it plays through the same player as every voice
-  - given any card, then the setting's word, its slider's track and its number box share one centre line
+  - given any card, or pill glide and pill flow in the settings, then the setting's word, its slider's track and its number box share one centre line
 - 🔎 an «i» beside every setting explains it in one line: what it does, which way to move it, a value to try
   - when the user hovers or focuses the «i» beside pill flow
   - then «how fast the wave travels outward. too fast → raise it first. try 70» shows, below the «i»

@@ -123,6 +123,20 @@ test('a refusal ends when the slider moves the setting, when the box leaves, and
   expect(onOut).toHaveBeenCalledWith('budget in ms', undefined);
 });
 
+test('the word, the slider and the box share one centre line', async () => {
+  const screen = await render(<Budget />);
+  const middle = (element: Element | null) => {
+    const box = element?.getBoundingClientRect();
+    return box ? Math.round(box.top + box.height / 2) : Number.NaN;
+  };
+  const track = middle(
+    screen.container.querySelector('[data-slot=slider-track]'),
+  );
+
+  expect(middle(screen.container.querySelector('span'))).toBe(track);
+  expect(middle(screen.getByRole('spinbutton').element())).toBe(track);
+});
+
 /* Helpers */
 // the budget's slider and box, holding their own value
 const Budget = () => {

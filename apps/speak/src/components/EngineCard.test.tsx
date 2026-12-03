@@ -209,7 +209,7 @@ test('a press in the drag handle’s corner lands on the handle', async () => {
 
 test('■ keeps its place whether a preview plays or not', async () => {
   const screen = await render(<Card look='light' status={{ state: 'live' }} />);
-  const stop = screen.getByRole('button', { name: 'stop speechify' });
+  const stop = screen.getByRole('button', { name: STOP });
   const wave = () =>
     document.querySelector('.text-wave')?.getBoundingClientRect().left;
   const before = wave();
@@ -241,6 +241,8 @@ test('a setting’s word, its slider and its box share one centre line', async (
 });
 
 /* Helpers */
+// ■'s name, with or without why it rests
+const STOP = /^stop speechify/u;
 const noop = () => undefined;
 
 const Card = (props: Partial<ComponentProps<typeof EngineCard>>) => {
