@@ -30,6 +30,7 @@ const THEME_ROLES = [
   ['--color-pill-accent', 'chrome.fg.accent'],
   ['--color-pill-ok', 'chrome.fg.ok'],
   ['--color-pill-bad', 'chrome.fg.bad'],
+  ['--color-pill-week', 'chrome.ui.week'],
   ['--color-meter', 'brand.meter'],
   ['--color-on-brand', 'brand.on-brand'],
   ['--color-gemini-tile', 'brand.gemini-tile'],

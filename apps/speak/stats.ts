@@ -186,6 +186,7 @@ export const weekOf = async (
       date,
       isToday,
       minutes: minutesOf(all.map(({ line }) => line)),
+      readMinutes: reads.map((line) => line.secondsHeard / 60),
       reads: reads.length,
       unspoken: all.filter(({ line }) => line.outcome === 'unspoken').length,
       weekday: localOf(Date.parse(`${date}T12:00:00Z`), 'UTC').weekday,
@@ -244,7 +245,7 @@ interface WeekOptions {
   zone: string;
 }
 
-interface Day {
+export interface Day {
   // twelve two-hour stretches of the day, minutes heard in each
   bars: number[];
   block: {
@@ -257,6 +258,8 @@ interface Day {
   date: string;
   isToday: boolean;
   minutes: number;
+  // each read's minutes heard, in the order they were read
+  readMinutes: number[];
   reads: number;
   unspoken: number;
   weekday: string;

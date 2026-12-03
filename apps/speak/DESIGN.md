@@ -24,6 +24,7 @@ colors:
   pill-muted: "#a9a59c"
   pill-line: "#ffffff24"
   pill-hover: "#ffffff14"
+  pill-week: "#6164a7"
   float: "#18181a"
   float-night: "#1b1b1e"
   ok: "#2f6b3a"
@@ -195,6 +196,7 @@ a warm-neutral paper and a near-black night, one indigo voice, two quiet state h
   (2px, 2px out), text selection, a previewing card's heard part and its ⏸. on the dark glass it is always the night
   value: the save button, an unsaved tab's dot, the picked waveform tile.
 - **Meter Indigo** (`meter-indigo`): the pill's live marks and the still meter mark beside the app name.
+- **Week Indigo** (`pill-week`): the save bar's past days, on the glass; today takes the night indigo.
 
 ### Neutral
 - **Paper** / **Night**: the page ground.
@@ -240,6 +242,7 @@ colour on the page at a time.
 ### Hierarchy
 - **Display** (700, 28px, 1): the chain's numerals on the number track; a skipped voice's numeral is hollow, a 1.5px muted outline.
 - **Headline** (700, 24px, -0.01em): the big card's engine name. the app name in the header is 18 / 700.
+- **Sheet headline** (400, 22px, 1.35, -0.02em): the opened week's sentence, its two figures in 700.
 - **Title** (600, 16px): every other engine name.
 - **Body** (400, 15px, 1.45): the default.
 - **Label** (400, 14px): controls, tabs, badges, fact lines, the status line; 600 on the current tab and on save.
@@ -274,6 +277,8 @@ the page by colour, not by shadow. the only shadows belong to what floats: a hin
 soft drop (`0 4px 6px -1px`, `0 2px 4px -2px`, black at 10%), the voice list the kit popover's. at night the big card's
 field takes a 1px inner ring of white at 12% so a dark brand keeps its edge. the pill alone uses real glass: the
 system's HUD material under a 55% black tint, the solid chrome colour under Reduce Transparency.
+the save bar's hovers cast upward (`0 -10px 28px`, black at 20%); the opened week's day block floats on its own
+drop (`0 12px 32px`, black at 40%).
 
 ### Named Rules
 **The Flat Page Rule.** a card is a surface and a line, never a shadow; a shadow means «floating above the page».
@@ -295,6 +300,23 @@ below, joined to the header by two inward 16px corners. the pill is one capsule.
 - capsule buttons (settings, stop): 32px, a 1px white line at 22%, hover white at 8%; an open popover's trigger fills white at 16%.
 - save: a night-indigo capsule with glass-coloured 600 text, brightening on hover; reset a hairline capsule; then the
   count («no changes», «3 changes») or, in bad and 600, why the save was refused. disabled controls take half opacity.
+
+### Save bar's week
+- the bar's right half, after the status: the week strip, «listened», «saved», a 1px pill-line divider, «cut». each
+  figure is a 36px capsule, its label 14px pill muted, its value 600 pill ink; hover and an open hover fill white at 10%.
+- the strip: seven days of twelve two-hour bars in 299 × 28 (150 wide under 1000px), 2px bars on a 3px pitch, past
+  days in week indigo, today in the night indigo; an empty day is a flat 2px line.
+- under 1000px «cut» goes, under 600px all but «listened»; a refused save takes the strip's room.
+- three hovers grow out of the bar, on hover and on keyboard focus: the days (the strip), where the text came from
+  («listened»), the kinds cut («cut»). each sits flush on the bar's top edge over its 1px line, in the bar's own glass,
+  no arrow, at least 340px wide: 16px top corners, a square foot and two inward 16px corners where it meets the bar.
+  the end-aligned cut hover steps 32px in, off the bar's rounded end.
+- the opened week: a click on the strip grows the bar upward over the page, and nothing under it moves. the sheet
+  takes 28px top corners and the bar's own go square; «fold» and escape close it. inside: the headline sentence, seven
+  day columns of 84px plots, one 2px bar a read (the picked day's on the night indigo at 12%), then the apps rows in meter indigo and the
+  cut table, two columns under a white 10% line.
+- the picked day's block: 268px, 12px corners, a white 16% line, the glass mixed 14% toward white and a soft drop; it
+  floats beside its column and lets clicks through.
 
 ### Settings popover
 - hangs flush off the header's lower edge, under the settings button: the same glass, no line between them, square top,

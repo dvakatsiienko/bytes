@@ -1,0 +1,309 @@
+import { useState } from 'react';
+import { beforeEach, expect, test, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+
+import { SaveBar } from '@/components/SaveBar.tsx';
+
+import { type ReadLine, type Week, weekOf } from '../../stats.ts';
+
+const MONDAY = /^monday/u;
+
+// thursday 3 Dec 2026, 16:00 in Kyiv
+const NOW = Date.parse('2026-12-03T14:00:00Z');
+
+// the bar drops «cut» under 1000 wide
+beforeEach(async () => {
+  await page.viewport(1440, 900);
+});
+
+test('nothing moves in the bar at rest', async () => {
+  vi.useFakeTimers();
+  await renderBar(await weekOf(fixture(), OPTIONS));
+  expect(document.getAnimations()).toEqual([]);
+  vi.useRealTimers();
+});
+
+test('a hover opens on keyboard focus and closes on escape', async () => {
+  await renderBar(await weekOf(fixture(), OPTIONS));
+  const listened = document.querySelector<HTMLElement>('[data-fig=listened]');
+  listened?.focus();
+  await expect.poll(openPop).toContain('where the text came from');
+  await userEvent.keyboard('{Escape}');
+  await expect.poll(openPop).toBe('');
+});
+
+test('the strip opens the week on today, a day switches it, fold and escape fold it', async () => {
+  await renderBar(await weekOf(fixture(), OPTIONS));
+  const screen = page.elementLocator(document.body);
+  await userEvent.click(stripButton());
+  await expect.poll(blockDay).toBe('thursday');
+
+  await userEvent.click(screen.getByRole('button', { name: MONDAY }));
+  await expect.poll(blockDay).toBe('monday');
+
+  await userEvent.click(screen.getByRole('button', { name: 'fold' }));
+  await expect.poll(isOpen).toBe(false);
+
+  await userEvent.click(stripButton());
+  await expect.poll(isOpen).toBe(true);
+  await userEvent.keyboard('{Escape}');
+  await expect.poll(isOpen).toBe(false);
+});
+
+test('a refused save makes the strip step aside for its message', async () => {
+  await renderBar(await weekOf(fixture(), OPTIONS), 'rejected — fish gain');
+  expect(document.querySelector('[data-week-strip]')).toBeNull();
+  expect(document.querySelector('[data-fig=listened]')).not.toBeNull();
+});
+
+test('an empty day reads «no reads» and unspoken reads stand in the muted ink', async () => {
+  await renderBar(await weekOf(fixture(), OPTIONS));
+  stripButton().focus();
+  await expect.poll(openPop).toContain('this week, day by day');
+
+  const rows = [
+    ...document.querySelectorAll<HTMLElement>('[data-open] [data-day]'),
+  ];
+  const textOf = (date: string) =>
+    rows.find((row) => row.dataset.day === date)?.textContent;
+  expect(textOf('2026-11-28')).toBe('satno reads');
+  expect(textOf('2026-11-29')).toBe('sunno reads3 unspoken');
+  const unspoken = rows
+    .find((row) => row.dataset.day === '2026-11-29')
+    ?.querySelector<HTMLElement>('[data-unspoken]');
+  expect(colourOf(unspoken)).toBe(mutedInk());
+
+  await userEvent.click(stripButton());
+  const column = document.querySelector(
+    '[data-week-sheet] [data-day="2026-11-29"]',
+  )?.parentElement;
+  const sheetUnspoken = column?.querySelector<HTMLElement>('[data-unspoken]');
+  expect(sheetUnspoken?.textContent).toBe('3 unspoken');
+  expect(colourOf(sheetUnspoken)).toBe(mutedInk());
+});
+
+test('an escape typed in a field on the page stays the field’s, and a fold gives focus back to the strip', async () => {
+  await renderBar(await weekOf(fixture(), OPTIONS));
+  const screen = page.elementLocator(document.body);
+  await userEvent.click(stripButton());
+  await userEvent.click(
+    screen.getByRole('textbox', { name: 'a field on the page' }),
+  );
+  await userEvent.keyboard('{Escape}');
+  expect(isOpen()).toBe(true);
+
+  await userEvent.click(screen.getByRole('button', { name: 'fold' }));
+  await expect.poll(isOpen).toBe(false);
+  expect(document.activeElement).toBe(stripButton());
+});
+
+test('the strip keeps seven days of the same width, an empty one flat', async () => {
+  await renderBar(await weekOf(fixture(), OPTIONS));
+  const bars = [...document.querySelectorAll('[data-week-strip] rect')];
+  expect(bars).toHaveLength(84);
+  const saturday = bars.slice(12, 24).map((bar) => bar.getAttribute('height'));
+  expect(new Set(saturday)).toEqual(new Set(['2']));
+});
+
+test('the opened week draws one bar a read, its height its minutes, and an empty day flat', async () => {
+  const short = line('2026-12-03T10:00:00Z', { secondsHeard: 60 });
+  await renderBar(await weekOf(fixture(short), OPTIONS));
+  await userEvent.click(stripButton());
+  const plotOf = (date: string) =>
+    document.querySelector(`[data-week-sheet] [data-day="${date}"]`);
+  const thursday = [...(plotOf('2026-12-03')?.querySelectorAll('i') ?? [])];
+  expect(thursday).toHaveLength(2);
+  const [long, brief] = thursday.map(
+    (bar) => bar.getBoundingClientRect().height,
+  );
+  expect(long).toBeGreaterThan(brief ?? 0);
+  expect(plotOf('2026-11-28')?.querySelectorAll('i')).toHaveLength(0);
+});
+
+test('a week with no records file shows a flat strip and zeros, and logs no error', async () => {
+  const error = vi.spyOn(console, 'error');
+  await renderBar(await weekOf('', OPTIONS));
+  const heights = [...document.querySelectorAll('[data-week-strip] rect')].map(
+    (bar) => bar.getAttribute('height'),
+  );
+  expect(new Set(heights)).toEqual(new Set(['2']));
+  expect(figures()).toEqual([
+    '0 minlistened',
+    '0 minsaved',
+    'cutnot counted yet',
+  ]);
+  expect(error).not.toHaveBeenCalled();
+});
+
+test('the cut reads «not counted yet» before the first counted day, never 0', async () => {
+  await renderBar(await weekOf(fixture(), OPTIONS));
+  await userEvent.hover(cutButton());
+  await expect
+    .poll(openPop)
+    .toContain('not counted yetcounting starts at the next relaunch');
+
+  await userEvent.click(stripButton());
+  expect(sheetText()).toContain(
+    'cut in the last seven daysnot counted yetcounting starts at the next relaunch',
+  );
+});
+
+test('a week on an older build reads «not counted yet» though a day before it counted, never 0', async () => {
+  const before = line('2026-11-23T08:00:00Z', {
+    charsCut: { paths: 34 },
+    timesCut: { paths: 1 },
+  });
+  await renderBar(await weekOf(fixture(before), OPTIONS));
+  expect(figures().at(-1)).toBe('cutnot counted yet');
+});
+
+test('under 1000 wide «cut» goes, under 600 all but «listened»', async () => {
+  await renderBar(await weekOf(fixture(), OPTIONS));
+  const isShown = (selector: string) => {
+    const element = document.querySelector<HTMLElement>(selector);
+    return element ? getComputedStyle(element).display !== 'none' : false;
+  };
+  const shown = async (width: number) => {
+    await page.viewport(width, 900);
+    return ['[data-week-strip]', '[data-fig=saved]', '[data-fig=cut]'].map(
+      isShown,
+    );
+  };
+  expect(await shown(1000)).toEqual([true, true, true]);
+  expect(await shown(999)).toEqual([true, true, false]);
+  expect(await shown(600)).toEqual([true, true, false]);
+  expect(await shown(599)).toEqual([false, false, false]);
+});
+
+test('a page newer than its server stops only the week, and save stays', async () => {
+  const week = await weekOf(fixture(), OPTIONS);
+  const stale = {
+    ...week,
+    days: week.days.map(({ readMinutes: _, ...day }) => day),
+  } as unknown as Week;
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  await renderBar(stale);
+  await userEvent.click(stripButton());
+  await expect
+    .poll(() => document.querySelector('footer')?.textContent)
+    .toContain('the week stopped drawing');
+  expect(isOpen()).toBe(false);
+  // folded: the bar's own corners are round again
+  expect(document.querySelector('footer')?.className).toContain(
+    'rounded-[28px]',
+  );
+  expect(document.querySelector('footer button')?.textContent).toBe('save');
+  vi.restoreAllMocks();
+});
+
+test('once a day counted, the cut names the day it counts from', async () => {
+  const counted = line('2026-12-02T08:00:00Z', {
+    charsCut: { paths: 34 },
+    timesCut: { paths: 1 },
+  });
+  await renderBar(await weekOf(fixture(counted), OPTIONS));
+  expect(figures().at(-1)).toBe('34cut');
+  await userEvent.hover(cutButton());
+  await expect.poll(openPop).toContain('counted from 2 dec');
+
+  await userEvent.click(stripButton());
+  expect(sheetText()).toContain('counted from 2 dec');
+});
+
+/* Helpers */
+const OPTIONS = {
+  nameOf: (id: string) => id.split('.').at(-1) ?? id,
+  now: NOW,
+  zone: 'Europe/Kyiv',
+};
+
+const line = (time: string, fields: Partial<ReadLine> = {}): ReadLine => ({
+  app: 'com.anthropic.Claude',
+  engines: ['kokoro'],
+  outcome: 'finished',
+  secondsHeard: 120,
+  time,
+  wordsHeard: 400,
+  ...fields,
+});
+
+// five days of reads, saturday empty, sunday three reads no engine spoke
+const fixture = (...more: ReadLine[]) =>
+  [
+    line('2026-11-27T09:00:00Z'),
+    line('2026-11-29T09:00:00Z', unspoken),
+    line('2026-11-29T10:00:00Z', unspoken),
+    line('2026-11-29T11:00:00Z', unspoken),
+    line('2026-11-30T09:00:00Z'),
+    line('2026-12-01T09:00:00Z', { app: 'com.google.Chrome' }),
+    line('2026-12-02T09:00:00Z'),
+    line('2026-12-03T09:00:00Z', { secondsHeard: 600 }),
+    ...more,
+  ]
+    .map((entry) => JSON.stringify(entry))
+    .join('\n');
+
+const unspoken: Partial<ReadLine> = {
+  engines: [],
+  outcome: 'unspoken',
+  secondsHeard: 0,
+  wordsHeard: 0,
+};
+
+const Bar = (props: { refusal?: string; week: Week }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <div className='flex min-h-[700px] flex-col'>
+      <input aria-label='a field on the page' />
+      <SaveBar
+        count={0}
+        isWeekOpen={isOpen}
+        onReset={() => undefined}
+        onSave={() => undefined}
+        onWeek={setIsOpen}
+        refusal={props.refusal}
+        week={props.week}
+      />
+    </div>
+  );
+};
+
+const renderBar = (week: Week, refusal?: string) =>
+  render(<Bar refusal={refusal} week={week} />);
+
+const stripButton = () =>
+  document.querySelector<HTMLElement>('[data-week-strip]') as HTMLElement;
+
+// every open hover's text: the pointer a click left behind may hold another one open
+const openPop = () =>
+  [...document.querySelectorAll('[data-slot=tooltip-content][data-open]')]
+    .map((pop) => pop.textContent)
+    .join(' | ');
+
+const isOpen = () => document.querySelector('[data-week-sheet]') !== null;
+
+const blockDay = () =>
+  document.querySelector('[data-day-block] b')?.textContent ?? '';
+
+const sheetText = () =>
+  document.querySelector('[data-week-sheet]')?.textContent ?? '';
+
+const figures = () =>
+  [...document.querySelectorAll('[data-fig]')].map((fig) => fig.textContent);
+
+const colourOf = (element: Element | null | undefined) =>
+  element ? getComputedStyle(element).color : 'none';
+
+// the muted chrome ink as the stylesheet computes it
+const mutedInk = () => {
+  const probe = document.createElement('span');
+  probe.className = 'text-pill-muted';
+  document.body.append(probe);
+  const colour = colourOf(probe);
+  probe.remove();
+  return colour;
+};
+
+const cutButton = () =>
+  document.querySelector<HTMLElement>('[data-fig=cut]') as HTMLElement;

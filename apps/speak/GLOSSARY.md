@@ -20,7 +20,7 @@
 - **x-speak** — the resident daemon (`daemon/`) that owns the hotkeys (F4 reads, or pauses / resumes with nothing selected; ⇧F4 pauses / resumes; F5 stops), the engines and the settings file
 - **one output** — the daemon's audio engine, which every voice plays through
 - **playback** — what the daemon plays: nothing, or one numbered read, running or paused; the pill, the player and `status` all read it
-- **read** — one text spoken from its first chunk to its last; each has a number, and `status` names the one that plays
+- **read** — one text spoken from its first chunk to its last; each has a number, and `status` names the one that plays. the stats count one once it spoke a word, stopped or overtaken included
 - **chunk** — one piece of a read, rendered and played on its own: a sentence, or a piece of the first one: the read's first sentence is cut at its first comma with three words on each side, and with none, when kokoro leads and it has 8 words or more, after about its 5th word, so the first piece sounds while the rest renders
 - **pill** — the small floating window x-speak shows while it speaks: its wave, ⏸ / ▶, ■ and stick; it keeps its spot per display
 - **pill glide** — how long the pill's bars take to reach a new level, in ms (`meterGlideMs`)
@@ -38,6 +38,9 @@
 - **rollback** — the kept binary and the installed one change places and the daemon restarts; a second one comes forward again
 - **start mark** — the line a daemon writes once its settings are loaded and its socket and main loop run: `ok`, `no-settings` or `no-f4` (macos refused it F4), its build's hash and the time
 - **read record** — the line a finished read leaves: when, from which app, words and seconds heard, the engines, how it ended, what the cleaner cut by kind; no word of the read
+- **unspoken** — a read that finished with no engine speaking a word; the stats count it on its day apart from the reads, in the muted ink
+- **cut kind** — one of the five things the cleaner keeps out of a read and its record counts: paths, file links, long ids, git hashes, pids; a url, a date or a version is cut but not counted
+- **the week** — the last seven local days, today last: the save bar's figures, its hovers and the opened week
 - **heard / position** — how long a read was listened to, and how far into its sound it is; at 1.5× the second runs faster
 - **master volume** — one share, 0 to 100 percent, over every engine's gain
 - **kept sound** — a sentence's rendered sound, held in the daemon's memory to be heard again with no render

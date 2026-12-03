@@ -75,8 +75,10 @@ test('the bar names a refused number and keeps save off', async () => {
   const screen = await render(
     <SaveBar
       count={2}
+      isWeekOpen={false}
       onReset={() => undefined}
       onSave={() => undefined}
+      onWeek={() => undefined}
       out='fish gain is 5.2, the range is 0 to 4'
     />,
   );

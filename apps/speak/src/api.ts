@@ -1,5 +1,7 @@
 // the page's one door to the admin server; the settings' shape is contract/config.schema.json's
 
+import type { Week } from '../stats.ts';
+
 export const LANGS = [
   ['en', 'english'],
   ['uk', 'українська'],
@@ -70,6 +72,8 @@ export const api = {
     call('PUT', '/api/key', { engine, key } satisfies SetKey),
   // the daemon is down: launchd starts it, from the main admin only
   start: () => call('POST', '/api/start'),
+  // the last seven days, summed by the admin from the read records; never the daemon
+  stats: () => read<Week>('/api/stats'),
   status: () => read<Status>('/api/status'),
   stop: () => call('POST', '/api/stop'),
   voices: async () => {
@@ -84,6 +88,8 @@ export const api = {
 };
 
 /* Types */
+
+export type { Day, Week } from '../stats.ts';
 
 export type Lang = (typeof LANGS)[number][0];
 // an id of the daemon's catalogue

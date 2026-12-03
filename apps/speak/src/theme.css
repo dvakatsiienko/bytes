@@ -70,6 +70,8 @@
   --color-pill-accent: #9aa2ff;
   --color-pill-ok: #8cc79a;
   --color-pill-bad: #ec8a78;
+  /* a past day's bars in the save bar's week; today's take the accent */
+  --color-pill-week: #6164a7;
   --color-brand-elevenlabs: #1c1b19;
   --color-brand-kokoro: #e0457b;
   --color-brand-fish: #0e8fd6;

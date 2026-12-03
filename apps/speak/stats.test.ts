@@ -107,6 +107,23 @@ describe('the week from the read records', () => {
     expect(bars?.at(-1)).toBe(0.5);
   });
 
+  it('holds each read’s minutes in the order they were read, an unspoken read left out', async () => {
+    const result = await week(
+      fileOf(
+        line('2026-12-03T07:10:00Z', { secondsHeard: 60 }),
+        line('2026-12-03T07:20:00Z', {
+          engines: [],
+          outcome: 'unspoken',
+          secondsHeard: 0,
+          wordsHeard: 0,
+        }),
+        line('2026-12-03T07:50:00Z', { secondsHeard: 120 }),
+      ),
+    );
+    expect(today(result)?.readMinutes).toEqual([1, 2]);
+    expect(result.days[0]?.readMinutes).toEqual([]);
+  });
+
   it('names the top four apps by reads, the rest and the socket read fold into «other»', async () => {
     const asked: string[] = [];
     const reads = [
