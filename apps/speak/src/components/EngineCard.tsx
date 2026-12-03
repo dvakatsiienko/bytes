@@ -95,37 +95,50 @@ export const EngineCard = (props: EngineCardProps) => {
     </label>
   );
 
+  // ■ stays beside ▶, greyed while nothing plays, so the row never shifts when a preview starts or stops;
+  // a card with no key never plays, and its key field needs the room
+  const stopJSX = (size: 'big' | 'small') => (
+    <Hint text={props.playState ? 'stop' : 'nothing plays'}>
+      <button
+        aria-disabled={!props.playState}
+        aria-label={
+          props.playState ? `stop ${name}` : `stop ${name}: nothing plays`
+        }
+        className={`${roundClass(size, 'plain')} aria-disabled:cursor-not-allowed aria-disabled:opacity-35 aria-disabled:hover:border-muted-foreground/40`}
+        onClick={props.playState ? props.onStop : undefined}
+        type='button'>
+        <Square aria-hidden='true' className='size-3 fill-current' />
+      </button>
+    </Hint>
+  );
+
   // ▶ starts a preview; while this card plays, ⏸ / ▶ pause and resume it and ■ stops it
-  const playJSX = (size: 'big' | 'small') => {
+  const playJSX = (size: 'big' | 'small') => (
+    <span className='inline-flex shrink-0 gap-2'>
+      {mainJSX(size)}
+      {!isKeyless && stopJSX(size)}
+    </span>
+  );
+
+  const mainJSX = (size: 'big' | 'small') => {
     if (props.playState)
       return (
-        <span className='inline-flex gap-2'>
-          <Hint text={props.playState === 'paused' ? 'resume' : 'pause'}>
-            <button
-              aria-label={`${props.playState === 'paused' ? 'resume' : 'pause'} ${name}`}
-              className={roundClass(size, 'on')}
-              onClick={props.onPause}
-              type='button'>
-              {props.playState === 'paused' ? (
-                <Play aria-hidden='true' className={iconSize(size)} />
-              ) : (
-                <Pause
-                  aria-hidden='true'
-                  className={`${iconSize(size)} fill-current`}
-                />
-              )}
-            </button>
-          </Hint>
-          <Hint text='stop'>
-            <button
-              aria-label={`stop ${name}`}
-              className={roundClass(size, 'plain')}
-              onClick={props.onStop}
-              type='button'>
-              <Square aria-hidden='true' className='size-3 fill-current' />
-            </button>
-          </Hint>
-        </span>
+        <Hint text={props.playState === 'paused' ? 'resume' : 'pause'}>
+          <button
+            aria-label={`${props.playState === 'paused' ? 'resume' : 'pause'} ${name}`}
+            className={roundClass(size, 'on')}
+            onClick={props.onPause}
+            type='button'>
+            {props.playState === 'paused' ? (
+              <Play aria-hidden='true' className={iconSize(size)} />
+            ) : (
+              <Pause
+                aria-hidden='true'
+                className={`${iconSize(size)} fill-current`}
+              />
+            )}
+          </button>
+        </Hint>
       );
     const lock = props.isDown
       ? "x-speak isn't running"
@@ -387,7 +400,7 @@ const Control = (props: ControlProps) => {
       </span>
       <Slider
         aria-label={`${props.name} slider`}
-        className='h-6 min-w-0 flex-1 [&_[data-slot=slider-thumb]]:cursor-grab [&_[data-slot=slider-track]]:bg-muted-foreground/40'
+        className='flex h-6 min-w-0 flex-1 items-center [&_[data-slot=slider-thumb]]:cursor-grab [&_[data-slot=slider-track]]:bg-muted-foreground/40'
         max={props.limit.maximum}
         min={props.limit.minimum}
         onValueChange={(value) => props.onChange(value as number)}
