@@ -118,6 +118,15 @@
       "out": [["en", "0.4 seconds warm, 3.7 seconds cold"]]
     },
     {
+      "in": "music from the '90s and ‘80s, the 1990s and 2000s, a retry after 90s",
+      "out": [
+        [
+          "en",
+          "music from the nineties and eighties, the 19 nineties and two thousands, a retry after 90 seconds"
+        ]
+      ]
+    },
+    {
       "in": "set budget.maxCostDollars to 5",
       "out": [["en", "set budget dot max Cost Dollars to 5"]]
     },

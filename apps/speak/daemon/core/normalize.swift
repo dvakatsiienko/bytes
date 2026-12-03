@@ -86,6 +86,8 @@ enum Cut {
     static func unit(_ lists: WordLists) -> String {
         "(\\d)\\s?(\(lists.units.keys.sorted { $0.count > $1.count }.map(NSRegularExpression.escapedPattern).joined(separator: "|")))(?!\\w)"
     }
+    // a decade, never seconds: «'90s», «1990s»
+    static let decade = "(?:['‘’](\\d)0|\\b(1[1-9]|20)(\\d)0)s\\b"
     static let pid = "\\bpid\\s*[:=]?\\s*\\d+"
     // every span a rule before the dictionary rewrites, and a file name the code names rule reads later, with what it is
     static func all(_ lists: WordLists) -> [(String, NSRegularExpression.Options, kind: String)] {
@@ -130,6 +132,7 @@ private func cutLatin(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleane
             return parts.count > 2 ? parts.joined(separator: " point ") : g[0]
         }
     }
+    if cleaner.on(.units) { t = t.replacing(Cut.decade) { g in decade(g) } }
     if cleaner.on(.units) { t = t.replacing(Cut.unit(lists), .caseInsensitive) { g in "\(g[1]) \(lists.units[g[2].lowercased()] ?? g[2])" } }
     // a path says only its last part; a bare «audio/video» is two words, not a path
     if cleaner.on(.paths) {
@@ -169,6 +172,13 @@ private func rewriteLatin(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cl
         let lower = g[0].lowercased()
         return lists.words[lower] ?? (lists.letters.contains(lower) ? spell(lower) : g[0])
     }
+}
+
+// «'90s» is «nineties», «1990s» «19 nineties», «2000s» «two thousands»
+private func decade(_ g: [String]) -> String {
+    let tens = ["0": "hundreds", "1": "tens", "2": "twenties", "3": "thirties", "4": "forties", "5": "fifties", "6": "sixties", "7": "seventies", "8": "eighties", "9": "nineties"]
+    if !g[1].isEmpty { return g[1] == "0" ? "two thousands" : tens[g[1]]! }
+    return g[2] == "20" && g[3] == "0" ? "two thousands" : "\(g[2]) \(tens[g[3]]!)"
 }
 
 private func symbols(_ text: SourcedText) -> SourcedText {
