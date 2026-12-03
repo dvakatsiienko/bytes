@@ -201,7 +201,7 @@ final class Speaker: ReadTarget {
                     pill.noticed(.codeBlock)
                     continue
                 }
-                write(part)
+                write(index == 0 ? "\(part) (\(chunk.text.split(whereSeparator: \.isWhitespace).count) words)" : part)
                 let start = player.sound
                 tally?.began(chunk.text, start: start)
                 pill.queues(chunk.text, from: start)
