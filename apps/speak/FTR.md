@@ -275,8 +275,8 @@
   - and a read already playing stops before the new one's first audio, on every engine, with a clean hand-off: no stumble, no second voice
   - decision: Slack grabs with ⌘C, never accessibility — its focused element is the empty message box, not the selection (36 «nothing selected» presses, 2026-10-01); a read costs ~20–50 ms, F4-to-pause with nothing selected waits 300 ms there
   - decision: an empty accessibility answer means «nothing selected» only while something plays (F4 = pause, no wait); idle, F4 tries ⌘C — a selection inside a page's canvas or frame is not the focused element's (Chrome on a claude.ai artifact, 2026-10-01)
-- ✅ a long first sentence with no early comma starts on its first five or so words while the rest renders
-  - given kokoro leads the read's language and its first sentence has 8 words or more with no early comma
+- ✅ a long first sentence with no comma to cut at starts on its first five or so words while the rest renders
+  - given kokoro leads the read's language and its first sentence has 8 words or more and no comma with three words on each side
   - when the user presses F4
   - then the first chunk ends after about the 5th word, never inside a number with its unit, a quote, two capitalised words or a link said as words; a cloud lead keeps its own cut
 - ⬜ F4 with nothing selected pauses, then resumes
@@ -335,9 +335,9 @@
   - then each line ends with a short pause, never one run-on sentence
   - and a line that ends on a closing quote, a % or any sign but one that already pauses, an opener or a joining sign pauses too
   - given a long line with no end mark, then it is spoken in pieces of 300 characters at most, cut at a comma or a space
-  - given a read whose first sentence has a comma with three words on each side, then that sentence is asked for in two pieces split at the comma, so its first sound comes sooner; a first sentence with no such comma is asked for whole
+  - given a read whose first sentence has a comma with three words on each side, then that sentence is asked for in two pieces split at the comma, so its first sound comes sooner; a first sentence with no such comma is asked for whole, unless kokoro leads and it has 8 words or more (the short lead above)
   - and the two pieces join with the pause the whole sentence makes at that comma, never the longer quiet each piece carries at its ends
-  - decision: the cut sits only at a comma, a pause the voice makes anyway, its join held to ~300 ms (dima's ear, 1 Dec 13:51 «mostly same», then on the held join 14:31 «same», a slight tone change on one sentence «both ok»)
+  - decision: the comma cut sits only at a comma, a pause the voice makes anyway, its join held to ~300 ms (dima's ear, 1 Dec 13:51 «mostly same», then on the held join 14:31 «same», a slight tone change on one sentence «both ok»)
   - and a numbered line says its number first («one: merge»), even when the app hands its lines over glued together
   - and a selection that ends at the start of the next list item never reads that item's number, unless that item opens on a checkbox or a list of its own
   - and items grabbed from the middle of a glued list read as items: «merge2. commit3.» says «merge», then «2: commit», never the 3; the 1 it never held stays unsaid

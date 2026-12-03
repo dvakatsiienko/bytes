@@ -127,8 +127,7 @@ private func leadGap(_ piece: SourcedText, _ grabbed: [UInt16]) -> String.Index?
     let text = piece.text
     let words = text.split(whereSeparator: \.isWhitespace)
     guard words.count >= 8 else { return nil }
-    let quotes: Set<Character> = ["\"", "“", "”", "«", "»", "„"]
-    let quoteUnits = Set(quotes.flatMap(\.utf16))
+    let open = { (units: [UInt16]) in units.indices.filter { isQuote(units, $0) }.count }
     let source = { (at: String.Index) in
         let unit = text.utf16.distance(from: text.startIndex, to: at)
         return piece.words.first { $0.said.contains(unit) }?.source
@@ -136,12 +135,12 @@ private func leadGap(_ piece: SourcedText, _ grabbed: [UInt16]) -> String.Index?
     let isSafe = { (after: Int) -> Bool in
         let left = words[after - 1], right = words[after]
         // the cleaner says no quote mark, so a grabbed text counts its own up to the right word
-        let open = if !grabbed.isEmpty, let at = source(right.startIndex) {
-            grabbed[..<min(at.lowerBound, grabbed.count)].reduce(0) { $0 + (quoteUnits.contains($1) ? 1 : 0) }
+        let marks = if !grabbed.isEmpty, let at = source(right.startIndex) {
+            open(Array(grabbed[..<min(at.lowerBound, grabbed.count)]))
         } else {
-            text[..<left.endIndex].reduce(0) { $0 + (quotes.contains($1) ? 1 : 0) }
+            open(Array(text[..<left.endIndex].utf16))
         }
-        if open % 2 == 1 { return false }
+        if marks % 2 == 1 { return false }
         if left.contains(where: \.isNumber) || ["-", "+", "−", "–"].contains(String(left)) { return false }
         let isCapital = { (word: Substring) in word.first(where: \.isLetter)?.isUppercase == true }
         if isCapital(left) && isCapital(right) { return false }
@@ -150,6 +149,15 @@ private func leadGap(_ piece: SourcedText, _ grabbed: [UInt16]) -> String.Index?
         return before == nil || before != after
     }
     return [5, 4, 6, 7].first(where: isSafe).map { words[$0 - 1].endIndex }
+}
+
+// a quote mark, double or single; a single one between two letters is an apostrophe («don’t»)
+private func isQuote(_ units: [UInt16], _ at: Int) -> Bool {
+    let doubles: Set<UInt16> = Set("\"“”«»„".utf16), singles: Set<UInt16> = Set("'‘’".utf16)
+    if doubles.contains(units[at]) { return true }
+    guard singles.contains(units[at]) else { return false }
+    let isLetter = { (index: Int) in units.indices.contains(index) && Unicode.Scalar(units[index]).map { $0.properties.isAlphabetic } == true }
+    return !(isLetter(at - 1) && isLetter(at + 1))
 }
 
 private func firstPause(_ text: String) -> String.Index? {

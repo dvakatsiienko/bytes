@@ -60,7 +60,7 @@ fast and sounds the way dima wants, without editing the settings file by hand.
 - a preview plays the page's sample line with the card's unsaved settings, and the heard part of its wave fills in as
   it plays; a ♥ saves at once; save asks the daemon, which writes the settings or says why not.
 - an engine out of quota is skipped by the chain and shown as such on its card.
-- a fresh read starts fast: on kokoro, a long first sentence with no early comma plays its first five or so words while
+- a fresh read starts fast: on kokoro, a long first sentence with no comma to cut at plays its first five or so words while
   the rest renders.
 - every setting and icon-only control explains itself in one line, on hover and on keyboard focus.
 - the glossary is `GLOSSARY.md`; the feature map is `FTR.md`; the look is `DESIGN.md`.
