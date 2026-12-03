@@ -22,12 +22,15 @@ final class App {
     private lazy var player = Player(device: audio, log: log)
     private lazy var voices = Voices(EngineParts(net: net, mac: MacRender()), player: player, keys: keys, servers: [.kokoro: kokoro])
     private(set) lazy var speaker = makeSpeaker()
-    private lazy var toChunks = { [wordLists, configStore] in spokenChunks(of: $0, wordLists.current, configStore.current.cleaner, chain: configStore.current.chain) }
+    // a preview or a one-shot names its engine: that engine leads, whatever the chain's lead
+    private lazy var toChunks = { [wordLists, configStore] (text: String, only: Engine?) in
+        spokenChunks(of: text, wordLists.current, configStore.current.cleaner, chain: only.map(soloChain) ?? configStore.current.chain)
+    }
     private lazy var presses = PressSequencer(
         grab: Grab(copyOnlyApps: { [wordLists] in wordLists.current.copyOnlyApps }), target: speaker, refreshSettings: { [configStore] in configStore.refresh() },
         toChunks: { [wordLists, configStore] in spokenChunks(of: $0, wordLists.current, configStore.current.cleaner, nextMarker: $1, chain: configStore.current.chain) }, log: log
     )
-    private lazy var commands = SocketCommands(speaker: speaker, voices: voices, panel: panel, configStore: configStore, toChunks: toChunks, job: job, keys: keys, writeKey: { keychainSetKey($0, $1) })
+    private lazy var commands = SocketCommands(speaker: speaker, voices: voices, panel: panel, configStore: configStore, toChunks: { [toChunks] in toChunks($0, nil) }, job: job, keys: keys, writeKey: { keychainSetKey($0, $1) })
     private lazy var hotkeys = Hotkeys(presses: { [unowned self] in presses })
     private let heartbeat = Heartbeat()
     private let job = LaunchdJob()
@@ -84,7 +87,7 @@ final class App {
             let speaker = speaker
             await keys.load()
             if only == nil || only == .kokoro { await kokoro.warm() }
-            speaker.speak(toChunks(arguments.text.joined(separator: " ")), only: only, pressed: .now)
+            speaker.speak(toChunks(arguments.text.joined(separator: " "), only), only: only, pressed: .now)
             while speaker.isSpeaking { try? await Task.sleep(for: .milliseconds(50)) }
             exit(0)
         }

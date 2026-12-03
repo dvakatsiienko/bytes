@@ -113,6 +113,9 @@ func chunks(_ runs: [Run], cutsLead: (Lang) -> Bool = { _ in true }, grabbed: [U
 
 private enum Seam { case none, comma, word }
 
+// one engine leads every language
+func soloChain(_ engine: Engine) -> [Lang: [Engine]] { Dictionary(uniqueKeysWithValues: Lang.allCases.map { ($0, [engine]) }) }
+
 func leadIsLocal(_ chain: [Lang: [Engine]], _ lang: Lang) -> Bool {
     chain[lang]?.first { $0.speaks(lang) }?.facts.isLocalServer == true
 }
@@ -124,19 +127,26 @@ private func leadGap(_ piece: SourcedText, _ grabbed: [UInt16]) -> String.Index?
     let text = piece.text
     let words = text.split(whereSeparator: \.isWhitespace)
     guard words.count >= 8 else { return nil }
-    let quotes: Set<Character> = ["\"", "“", "”", "«", "»"]
+    let quotes: Set<Character> = ["\"", "“", "”", "«", "»", "„"]
+    let quoteUnits = Set(quotes.flatMap(\.utf16))
+    let source = { (at: String.Index) in
+        let unit = text.utf16.distance(from: text.startIndex, to: at)
+        return piece.words.first { $0.said.contains(unit) }?.source
+    }
     let isSafe = { (after: Int) -> Bool in
         let left = words[after - 1], right = words[after]
-        let open = text[..<left.endIndex].reduce(0) { $0 + (quotes.contains($1) ? 1 : 0) }
+        // the cleaner says no quote mark, so a grabbed text counts its own up to the right word
+        let open = if !grabbed.isEmpty, let at = source(right.startIndex) {
+            grabbed[..<min(at.lowerBound, grabbed.count)].reduce(0) { $0 + (quoteUnits.contains($1) ? 1 : 0) }
+        } else {
+            text[..<left.endIndex].reduce(0) { $0 + (quotes.contains($1) ? 1 : 0) }
+        }
         if open % 2 == 1 { return false }
         if left.contains(where: \.isNumber) || ["-", "+", "−", "–"].contains(String(left)) { return false }
         let isCapital = { (word: Substring) in word.first(where: \.isLetter)?.isUppercase == true }
         if isCapital(left) && isCapital(right) { return false }
-        let grabbed = { (at: String.Index) in
-            let unit = text.utf16.distance(from: text.startIndex, to: at)
-            return piece.words.first { $0.said.contains(unit) }.map { grabbed.isEmpty ? $0.source : wholeWord($0.source, in: grabbed) }
-        }
-        let before = grabbed(text.index(before: left.endIndex)), after = grabbed(right.startIndex)
+        let whole = { (at: String.Index) in source(at).map { grabbed.isEmpty ? $0 : wholeWord($0, in: grabbed) } }
+        let before = whole(text.index(before: left.endIndex)), after = whole(right.startIndex)
         return before == nil || before != after
     }
     return [5, 4, 6, 7].first(where: isSafe).map { words[$0 - 1].endIndex }

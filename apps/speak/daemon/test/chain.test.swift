@@ -199,6 +199,14 @@ enum ChainTest {
             ("a quote stays whole: the gap after word 7", cut([(.en, "then he said \"the build never ran\" today at noon")]), ["en: then he said \"the build never ran\"", "en: today at noon"]),
             ("two capitalised words stay together: the gap after word 4", cut([(.en, "the team flew to New York last week for the launch")]), ["en: the team flew to", "en: New York last week for the launch"]),
             ("no safe gap keeps the sentence whole", cut([(.en, "we saw 1 2 3 4 5 6 7 8")]), ["en: we saw 1 2 3 4 5 6 7 8"]),
+            ("a comma that is the 40th character, the lead cut after the 5th word", cut([(.en, String(repeating: "a", count: 39) + ", " + words)]), [
+                "en: " + String(repeating: "a", count: 39) + ", " + String(repeating: "word ", count: 3) + "word", "en: " + String(repeating: "word ", count: 19) + "word",
+            ]),
+            ("a lone sign keeps its number: the gap after word 4", cut([(.en, "the rate fell by - 12 on every mac")]), ["en: the rate fell by", "en: - 12 on every mac"]),
+            ("a grabbed quote stays whole once the cleaner drops its marks", spokenChunks(of: "then he said \"the build never ran\" today at noon").map(\.text), ["then he said the build never ran", "today at noon"]),
+            ("a link said as words stays whole", spokenChunks(of: "please open file:///tmp/cc.md now and then check it").map(\.text), ["please open a markdown file link", "now and then check it"]),
+            ("a streaming lead keeps a long first sentence whole", spokenChunks(of: words, chain: soloChain(.elevenlabs)).map(\.text), [words]),
+            ("kokoro's lead cuts it", ["\(spokenChunks(of: words, chain: soloChain(.kokoro)).count)"], ["2"]),
             ("a local server's lead takes the word cut, a cloud lead and a missing chain do not", [[Engine.kokoro, .elevenlabs], [.elevenlabs, .kokoro], []].map { "\(leadIsLocal([.en: $0], .en))" }, ["true", "false", "false"]),
             ("the two halves of a word cut know it", chunks([Run(lang: .en, text: words)]).map { "\($0.isWordCutAtEnd) \($0.isWordCutAtStart) \($0.isCutAtEnd) \($0.isCutAtStart)" }, [
                 "true false false false", "false true false false",
