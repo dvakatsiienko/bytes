@@ -31,7 +31,7 @@ export const WeekFigures = (props: WeekFiguresProps) => {
             <button
               aria-expanded={props.isOpen}
               aria-label='this week, day by day. opens the week'
-              className={`${figClass} max-[599px]:hidden ${props.isOpen ? 'bg-white/10' : ''}`}
+              className={`${figClass} max-[600px]:hidden ${props.isOpen ? 'bg-white/10' : ''}`}
               data-week-strip
               onClick={props.onOpen}
               type='button'
@@ -58,13 +58,13 @@ export const WeekFigures = (props: WeekFiguresProps) => {
         <b className={figValueClass}>{minutesText(props.week.minutes)}</b>
         listened
       </BarPop>
-      <span className={`${figClass} max-[599px]:hidden`} data-fig='saved'>
+      <span className={`${figClass} max-[600px]:hidden`} data-fig='saved'>
         <b className={figValueClass}>{minutesText(props.week.savedMinutes)}</b>
         saved
       </span>
       <span
         aria-hidden='true'
-        className='mx-1 h-5 w-px shrink-0 bg-pill-line max-[999px]:hidden'
+        className='mx-1 h-5 w-px shrink-0 bg-pill-line max-[1000px]:hidden'
       />
       <BarPop
         align='end'
@@ -78,7 +78,7 @@ export const WeekFigures = (props: WeekFiguresProps) => {
         }
         trigger={
           <button
-            className={`${figClass} max-[999px]:hidden`}
+            className={`${figClass} max-[1000px]:hidden`}
             data-fig='cut'
             type='button'
           />
@@ -122,7 +122,7 @@ const WeekStrip = (props: { days: Day[] }) => {
   return (
     <svg
       aria-hidden='true'
-      className='block h-7 w-[299px] shrink-0 max-[999px]:w-[150px]'
+      className='block h-7 w-[299px] shrink-0 max-[1000px]:w-[150px]'
       preserveAspectRatio='none'
       viewBox='0 0 299 28'>
       {barListJSX}

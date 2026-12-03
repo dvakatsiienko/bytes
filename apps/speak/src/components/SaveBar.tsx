@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 import { BuildBadge } from '@ui/kit/components/build-badge';
+import { ErrorBoundary, type FallbackProps } from 'react-error-boundary';
 
 import { pillButtonClass } from '@/components/Header.tsx';
 import { WeekFigures } from '@/components/WeekFigures.tsx';
@@ -38,7 +39,6 @@ export const SaveBar = (props: SaveBarProps) => {
     <footer
       className={`sticky bottom-3 z-30 mt-auto flex h-14 items-center gap-2 border border-pill-line px-3 text-pill-ink ${isOpen ? 'rounded-b-[28px] border-t-transparent bg-pill' : 'rounded-[28px] bg-pill/95'}`}
       ref={footer}>
-      {isOpen && props.week && <WeekSheet onFold={fold} week={props.week} />}
       <button
         className={savePillClass}
         disabled={props.count === 0 || props.out !== undefined}
@@ -60,12 +60,19 @@ export const SaveBar = (props: SaveBarProps) => {
         {problem ?? countOf(props.count)}
       </span>
       {props.week && (
-        <WeekFigures
-          isOpen={isOpen}
-          isStripAside={problem !== undefined}
-          onOpen={() => props.onWeek(!isOpen)}
-          week={props.week}
-        />
+        // the week alone stops on a throw (a page newer than its server); save and reset keep working
+        <ErrorBoundary
+          FallbackComponent={WeekFallback}
+          onError={() => props.onWeek(false)}
+          resetKeys={[props.week]}>
+          <WeekFigures
+            isOpen={isOpen}
+            isStripAside={problem !== undefined}
+            onOpen={() => props.onWeek(!isOpen)}
+            week={props.week}
+          />
+          {isOpen && <WeekSheet onFold={fold} week={props.week} />}
+        </ErrorBoundary>
       )}
       {/* biome-ignore lint/suspicious/noUndeclaredEnvVars: vite's own build flag, never read from the shell */}
       {import.meta.env.DEV && <BuildBadge placement='inline' />}
@@ -79,6 +86,20 @@ const savePillClass =
   'h-8 rounded-full border border-pill-accent bg-pill-accent px-3.5 text-sm font-semibold text-pill hover:brightness-110 disabled:opacity-50';
 
 /* Helpers */
+const WeekFallback = (props: FallbackProps) => {
+  return (
+    <span className='ml-auto flex shrink-0 items-center gap-2 text-sm text-pill-muted'>
+      the week stopped drawing
+      <button
+        className={pillButtonClass}
+        onClick={props.resetErrorBoundary}
+        type='button'>
+        retry
+      </button>
+    </span>
+  );
+};
+
 const countOf = (count: number) => {
   if (count === 0) return 'no changes';
   return count === 1 ? '1 change' : `${count} changes`;

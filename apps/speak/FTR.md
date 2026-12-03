@@ -214,7 +214,8 @@
 - ✅ the week's quiet states
   - given an empty day, then it reads «no reads»; given reads no engine spoke, then «N unspoken» in the muted ink
   - given no records file, then the strip is flat and the figures read zero, with no error
-  - given no counted day, then «cut» reads «not counted yet», «counting starts at the next relaunch»; once a day counted, «counted from <day>»
+  - given no counted read in the week (before the first relaunch, or a week on an older build), then «cut» reads «not counted yet», «counting starts at the next relaunch», never 0; once a day's reads counted after uncounted ones, «counted from <day>»
+  - given a page newer than its server, then only the week stops, with «the week stopped drawing» and retry; save and reset keep working
 - ✅ reading time saved = words heard ÷ 238 wpm
   - decision: 238 wpm is the default silent reading speed (Brysbaert 2019, unchecked); a one-time «measure me» is later, not in the cut
 

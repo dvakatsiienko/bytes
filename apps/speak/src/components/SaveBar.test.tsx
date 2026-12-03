@@ -149,6 +149,54 @@ test('the cut reads «not counted yet» before the first counted day, never 0', 
   );
 });
 
+test('a week on an older build reads «not counted yet» though a day before it counted, never 0', async () => {
+  const before = line('2026-11-23T08:00:00Z', {
+    charsCut: { paths: 34 },
+    timesCut: { paths: 1 },
+  });
+  await renderBar(await weekOf(fixture(before), OPTIONS));
+  expect(figures().at(-1)).toBe('cutnot counted yet');
+});
+
+test('under 1000 wide «cut» goes, under 600 all but «listened»', async () => {
+  await renderBar(await weekOf(fixture(), OPTIONS));
+  const isShown = (selector: string) => {
+    const element = document.querySelector<HTMLElement>(selector);
+    return element ? getComputedStyle(element).display !== 'none' : false;
+  };
+  const shown = async (width: number) => {
+    await page.viewport(width, 900);
+    return ['[data-week-strip]', '[data-fig=saved]', '[data-fig=cut]'].map(
+      isShown,
+    );
+  };
+  expect(await shown(1000)).toEqual([true, true, true]);
+  expect(await shown(999)).toEqual([true, true, false]);
+  expect(await shown(600)).toEqual([true, true, false]);
+  expect(await shown(599)).toEqual([false, false, false]);
+});
+
+test('a page newer than its server stops only the week, and save stays', async () => {
+  const week = await weekOf(fixture(), OPTIONS);
+  const stale = {
+    ...week,
+    days: week.days.map(({ readMinutes: _, ...day }) => day),
+  } as unknown as Week;
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  await renderBar(stale);
+  await userEvent.click(stripButton());
+  await expect
+    .poll(() => document.querySelector('footer')?.textContent)
+    .toContain('the week stopped drawing');
+  expect(isOpen()).toBe(false);
+  // folded: the bar's own corners are round again
+  expect(document.querySelector('footer')?.className).toContain(
+    'rounded-[28px]',
+  );
+  expect(document.querySelector('footer button')?.textContent).toBe('save');
+  vi.restoreAllMocks();
+});
+
 test('once a day counted, the cut names the day it counts from', async () => {
   const counted = line('2026-12-02T08:00:00Z', {
     charsCut: { paths: 34 },

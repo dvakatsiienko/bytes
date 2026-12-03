@@ -8,7 +8,8 @@ export const useStats = (status: Status) => {
   const stats = useQuery({
     queryFn: api.stats,
     queryKey: ['stats'],
-    // the status poll sleeps with a hidden tab, so a read heard meanwhile shows on its return; «always», since the\n    // week never goes stale on its own
+    // the status poll sleeps with a hidden tab, so a read heard meanwhile shows on its return; «always», since the
+    // week never goes stale on its own
     refetchOnWindowFocus: 'always',
     retry: false,
     staleTime: Number.POSITIVE_INFINITY,

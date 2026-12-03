@@ -65,14 +65,15 @@ export const dayNameOf = (day: Day) => DAY_NAMES[day.weekday] ?? day.weekday;
 export const percentOf = (part: number, whole: number) =>
   whole ? Math.round((part / whole) * 100) : 0;
 
-// where the cut count stands: nothing counted yet, counted the whole week, or counted from a day inside it
+// where the cut count stands, read off the week's own read days: none counted (before the first relaunch, or a
+// week run on an older build), counted the whole week, or counted from a day after uncounted reads
 export const cutStateOf = (week: Week): CutState => {
-  if (week.firstCounted === null) return { kind: 'not counted' };
+  const hasReads = (day: Day) => day.reads > 0 || day.unspoken > 0;
+  const first = week.days.findIndex((day) => day.counted && hasReads(day));
+  if (first === -1) return { kind: 'not counted' };
   const chars = CUT_ROWS.reduce((sum, [key]) => sum + week.cut[key].chars, 0);
-  const from =
-    week.firstCounted > (week.days[0]?.date ?? '')
-      ? dateText(week.firstCounted)
-      : undefined;
+  const isPartial = week.days.slice(0, first).some(hasReads);
+  const from = isPartial ? dateText(week.days[first]?.date ?? '') : undefined;
   return { chars, from, kind: 'counted' };
 };
 
