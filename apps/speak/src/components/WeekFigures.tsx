@@ -17,7 +17,7 @@ import {
 } from '@/week.ts';
 
 // the save bar's right half: the week strip, listened, saved and cut. each grows its hover out of the bar; a click on
-// the strip opens the week. a refused save takes the strip's room; under 1000 wide «cut» goes, under 600 all but
+// the strip opens the week. a refused save takes the strip's room; under 1100 wide the «this week» label goes, under 1000 «not read aloud», under 800 «saved», under 600 all but
 // «listened»
 export const WeekFigures = (props: WeekFiguresProps) => {
   const cut = cutStateOf(props.week);
@@ -37,6 +37,7 @@ export const WeekFigures = (props: WeekFiguresProps) => {
               type='button'
             />
           }>
+          <span className='max-[1100px]:hidden'>this week</span>
           <WeekStrip days={props.week.days} />
         </BarPop>
       )}
@@ -52,13 +53,14 @@ export const WeekFigures = (props: WeekFiguresProps) => {
             </p>
           </>
         }
+        isDisabled={props.isOpen}
         trigger={
           <button className={figClass} data-fig='listened' type='button' />
         }>
         <b className={figValueClass}>{minutesText(props.week.minutes)}</b>
         listened
       </BarPop>
-      <span className={`${figClass} max-[600px]:hidden`} data-fig='saved'>
+      <span className={`${figClass} max-[800px]:hidden`} data-fig='saved'>
         <b className={figValueClass}>{minutesText(props.week.savedMinutes)}</b>
         saved
       </span>
@@ -70,12 +72,11 @@ export const WeekFigures = (props: WeekFiguresProps) => {
         align='end'
         content={
           <>
-            <p className={popTitleClass}>
-              what the normalizer kept out of your ears
-            </p>
+            <p className={popTitleClass}>what speak kept out of your ears</p>
             <CutRows cut={cut} week={props.week} />
           </>
         }
+        isDisabled={props.isOpen}
         trigger={
           <button
             className={`${figClass} max-[1000px]:hidden`}
@@ -86,11 +87,11 @@ export const WeekFigures = (props: WeekFiguresProps) => {
         {cut.kind === 'counted' ? (
           <>
             <b className={figValueClass}>{countText(cut.chars)}</b>
-            cut
+            not read aloud
           </>
         ) : (
           <>
-            cut
+            not read aloud
             <b className='font-normal text-pill-ink'>not counted yet</b>
           </>
         )}
@@ -113,7 +114,7 @@ const WeekStrip = (props: { days: Day[] }) => {
           key={`${day.date}-${bar}`}
           rx='1'
           width='2'
-          x={index * 44 + bar * 3}
+          x={index * 38 + bar * 3}
           y={(28 - height) / 2}
         />
       );
@@ -122,9 +123,9 @@ const WeekStrip = (props: { days: Day[] }) => {
   return (
     <svg
       aria-hidden='true'
-      className='block h-7 w-[299px] shrink-0 max-[1000px]:w-[150px]'
+      className='block h-7 w-[263px] shrink-0 max-[1200px]:w-[150px]'
       preserveAspectRatio='none'
-      viewBox='0 0 299 28'>
+      viewBox='0 0 263 28'>
       {barListJSX}
     </svg>
   );
@@ -224,7 +225,7 @@ const CutRows = (props: { cut: CutState; week: Week }) => {
       <table className='border-collapse'>
         <thead>
           <tr className='text-left text-pill-muted'>
-            <th className='pr-2.5 pb-1 text-right font-normal'>cut</th>
+            <th className='pr-2.5 pb-1 text-right font-normal'>times</th>
             <th className='pr-4 pb-1 font-normal'>kind</th>
             <th className='pb-1 font-normal'>said as</th>
           </tr>

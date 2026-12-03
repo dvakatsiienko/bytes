@@ -302,13 +302,13 @@ below, joined to the header by two inward 16px corners. the pill is one capsule.
   count («no changes», «3 changes») or, in bad and 600, why the save was refused. disabled controls take half opacity.
 
 ### Save bar's week
-- the bar's right half, after the status: the week strip, «listened», «saved», a 1px pill-line divider, «cut». each
+- the bar's right half, after the status: the week strip, «listened», «saved», a 1px pill-line divider, «not read aloud». each
   figure is a 36px capsule, its label 14px pill muted, its value 600 pill ink; hover and an open hover fill white at 10%.
-- the strip: seven days of twelve two-hour bars in 299 × 28 (150 wide under 1000px), 2px bars on a 3px pitch, past
+- the strip: «this week» in pill muted, then seven days of twelve two-hour bars in 263 × 28 (150 wide under 1200px), 2px bars on a 3px pitch, past
   days in week indigo, today in the night indigo; an empty day is a flat 2px line.
-- under 1000px «cut» goes, under 600px all but «listened»; a refused save takes the strip's room.
+- under 1100px the «this week» label goes, under 1000px «not read aloud», under 800px «saved», under 600px all but «listened»; a refused save takes the strip's room. the week open, the bar's own hovers stay shut.
 - three hovers grow out of the bar, on hover and on keyboard focus: the days (the strip), where the text came from
-  («listened»), the kinds cut («cut»). each sits flush on the bar's top edge over its 1px line, in the bar's own glass,
+  («listened»), the kinds cut («not read aloud»). each sits flush on the bar's top edge over its 1px line, in the bar's own glass,
   no arrow, at least 340px wide: 16px top corners, a square foot and two inward 16px corners where it meets the bar.
   the end-aligned cut hover steps 32px in, off the bar's rounded end.
 - the opened week: a click on the strip grows the bar upward over the page, and nothing under it moves. the sheet

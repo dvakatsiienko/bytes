@@ -12,7 +12,7 @@ const MONDAY = /^monday/u;
 // thursday 3 Dec 2026, 16:00 in Kyiv
 const NOW = Date.parse('2026-12-03T14:00:00Z');
 
-// the bar drops «cut» under 1000 wide
+// the bar drops «not read aloud» under 1000 wide
 beforeEach(async () => {
   await page.viewport(1440, 900);
 });
@@ -131,7 +131,7 @@ test('a week with no records file shows a flat strip and zeros, and logs no erro
   expect(figures()).toEqual([
     '0 minlistened',
     '0 minsaved',
-    'cutnot counted yet',
+    'not read aloudnot counted yet',
   ]);
   expect(error).not.toHaveBeenCalled();
 });
@@ -145,7 +145,7 @@ test('the cut reads «not counted yet» before the first counted day, never 0', 
 
   await userEvent.click(stripButton());
   expect(sheetText()).toContain(
-    'cut in the last seven daysnot counted yetcounting starts at the next relaunch',
+    'not read aloud in the last seven daysnot counted yetcounting starts at the next relaunch',
   );
 });
 
@@ -155,10 +155,10 @@ test('a week on an older build reads «not counted yet» though a day before it 
     timesCut: { paths: 1 },
   });
   await renderBar(await weekOf(fixture(before), OPTIONS));
-  expect(figures().at(-1)).toBe('cutnot counted yet');
+  expect(figures().at(-1)).toBe('not read aloudnot counted yet');
 });
 
-test('under 1000 wide «cut» goes, under 600 all but «listened»', async () => {
+test('the strip says «this week» down to 1100; under 1000 «not read aloud» goes, under 800 «saved», under 600 all but «listened»', async () => {
   await renderBar(await weekOf(fixture(), OPTIONS));
   const isShown = (selector: string) => {
     const element = document.querySelector<HTMLElement>(selector);
@@ -170,9 +170,21 @@ test('under 1000 wide «cut» goes, under 600 all but «listened»', async () =>
       isShown,
     );
   };
+  const stripWidth = () =>
+    stripButton().querySelector('svg')?.getBoundingClientRect().width;
+  expect(await shown(1200)).toEqual([true, true, true]);
+  expect(stripWidth()).toBe(263);
+  expect(await shown(1199)).toEqual([true, true, true]);
+  expect(stripWidth()).toBe(150);
+  expect(await shown(1100)).toEqual([true, true, true]);
+  expect(stripButton().textContent).toBe('this week');
+  expect(isShown('[data-week-strip] > span')).toBe(true);
+  expect(await shown(1099)).toEqual([true, true, true]);
+  expect(isShown('[data-week-strip] > span')).toBe(false);
   expect(await shown(1000)).toEqual([true, true, true]);
   expect(await shown(999)).toEqual([true, true, false]);
-  expect(await shown(600)).toEqual([true, true, false]);
+  expect(await shown(800)).toEqual([true, true, false]);
+  expect(await shown(799)).toEqual([true, false, false]);
   expect(await shown(599)).toEqual([false, false, false]);
 });
 
@@ -203,12 +215,17 @@ test('once a day counted, the cut names the day it counts from', async () => {
     timesCut: { paths: 1 },
   });
   await renderBar(await weekOf(fixture(counted), OPTIONS));
-  expect(figures().at(-1)).toBe('34cut');
+  expect(figures().at(-1)).toBe('34not read aloud');
   await userEvent.hover(cutButton());
   await expect.poll(openPop).toContain('counted from 2 dec');
 
   await userEvent.click(stripButton());
-  expect(sheetText()).toContain('counted from 2 dec');
+  expect(sheetText()).toContain('not read aloud since 2 dec');
+
+  // the week open, the bar's own hovers stay shut: the sheet already shows them
+  await userEvent.hover(cutButton());
+  await new Promise((done) => setTimeout(done, 300));
+  expect(openPop()).toBe('');
 });
 
 /* Helpers */

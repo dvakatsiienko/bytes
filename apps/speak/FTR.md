@@ -201,12 +201,12 @@
   - given a line that does not parse, then it is skipped and counted in the server's log
   - given an app id, then macOS is asked its name once while the server runs; an id it cannot name shows its last part
 - ✅ the save bar shows the week heard
-  - given the week from `GET /api/stats`, when the admin loads, then after save, reset and the status the bar shows the week strip (seven days of twelve two-hour bars of minutes heard, today in the accent), «listened», «saved» and «cut»
+  - given the week from `GET /api/stats`, when the admin loads, then after save, reset and the status the bar shows «this week» and its strip (seven days of twelve two-hour bars of minutes heard, today in the accent), «listened», «saved» and «not read aloud», the characters the cleaner kept out
   - given a read that ends, a newer read seen, or the tab coming back, then the bar asks for the week again; it never asks on a timer
-  - given a refused save, then the strip steps aside for its message; under 1000 wide «cut» goes, under 600 all but «listened»
+  - given a refused save, then the strip steps aside for its message; under 1100 wide the «this week» label goes, under 1000 «not read aloud», under 800 «saved», under 600 all but «listened»
   - decision: weekly only, no tile, nothing that opens moves the chain; per app only in a hover and the opened week (the sealed stats boards, 23 Nov; dima, 2026-10-01: «let's try compact without breeding a lot of additional views»)
 - ✅ three hovers grow out of the save bar
-  - given the strip, «listened» or «cut» under the pointer or the keyboard focus, then «this week, day by day», «where the text came from» or «what the normalizer kept out of your ears» grows out of the bar, flush on it, with inward corners; escape closes it
+  - given the strip, «listened» or «not read aloud» under the pointer or the keyboard focus, then «this week, day by day», «where the text came from» or «what speak kept out of your ears» grows out of the bar, flush on it, with inward corners; escape closes it
   - then the cut shows kinds, counts and what each is said as, never a cut text and no strike-through
 - ✅ a click on the strip opens the week
   - then the bar grows upward over the page: the headline, the range and its reads, «fold», the seven days (one bar a read, as tall as its minutes), the apps, the cut table and today's block, and the chain does not move
@@ -214,7 +214,7 @@
 - ✅ the week's quiet states
   - given an empty day, then it reads «no reads»; given reads no engine spoke, then «N unspoken» in the muted ink
   - given no records file, then the strip is flat and the figures read zero, with no error
-  - given no counted read in the week (before the first relaunch, or a week on an older build), then «cut» reads «not counted yet», «counting starts at the next relaunch», never 0; once a day's reads counted after uncounted ones, «counted from <day>»
+  - given no counted read in the week (before the first relaunch, or a week on an older build), then «not read aloud» reads «not counted yet», «counting starts at the next relaunch», never 0; once a day's reads counted after uncounted ones, the hover reads «counted from <day>» and the opened week's table «not read aloud since <day>»
   - given a page newer than its server, then only the week stops, with «the week stopped drawing» and retry; save and reset keep working
 - ✅ reading time saved = words heard ÷ 238 wpm
   - decision: 238 wpm is the default silent reading speed (Brysbaert 2019, unchecked); a one-time «measure me» is later, not in the cut
