@@ -5,6 +5,28 @@ import Foundation
 
 enum Lang: String, Codable, CaseIterable { case en, uk, ru }
 
+// what the cleaner kept out of a read, by kind: the characters of the grabbed text each kind matched, and how many times
+struct CutCount: Equatable {
+    enum Kind: String, CaseIterable { case paths, fileLinks, longIds, gitHashes, pids }
+
+    var chars: [Kind: Int] = [:]
+    var times: [Kind: Int] = [:]
+
+    mutating func add(_ kind: Kind, _ match: String) {
+        chars[kind, default: 0] += match.count
+        times[kind, default: 0] += 1
+    }
+
+    static func + (a: CutCount, b: CutCount) -> CutCount {
+        CutCount(chars: a.chars.merging(b.chars, uniquingKeysWith: +), times: a.times.merging(b.times, uniquingKeysWith: +))
+    }
+}
+
+// one read's tally, filled as the cleaner runs
+final class CutCounter {
+    var count = CutCount()
+}
+
 struct Run: Equatable {
     var lang: Lang
     var spoken: SourcedText
@@ -97,11 +119,16 @@ enum Cut {
     }
 }
 
-private func cutLatin(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleaner) -> SourcedText {
+private func cutLatin(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleaner, _ counter: CutCounter?) -> SourcedText {
     var t = text
+    let counted = { (kind: CutCount.Kind, said: String) in { (g: [String]) -> String in
+        counter?.count.add(kind, g[0])
+        return said
+    } }
     // ids carry nothing a listener can use: a file link names its kind, a hash, a uuid, a long token or a pid number is cut
     if cleaner.on(.fileLinks) {
         t = t.replacing(Cut.fileLink, .caseInsensitive) { g in
+            counter?.count.add(.fileLinks, g[0])
             let kind = lists.fileKinds[g[1].lowercased()] ?? g[1].lowercased()
             guard let first = kind.first else { return "a file link" }
             // «an html», «a pdf», «a markdown»: a kind read letter by letter takes its article from the letter's name
@@ -110,11 +137,11 @@ private func cutLatin(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleane
         }
     }
     if cleaner.on(.urls) { t = t.replacing(Cut.url, "$1", .caseInsensitive) }
-    if cleaner.on(.ids) { t = t.replacing(Cut.uuid, "an id") }
+    if cleaner.on(.ids) { t = t.replacing(Cut.uuid, [], counted(.longIds, "an id")) }
     // «pid» keeps its own place, so no spoken word comes from the number it drops
-    if cleaner.on(.ids) { t = t.replacing("\\bpid(?=\\s*[:=]?\\s*\\d)", .caseInsensitive) { _ in "pid" }.replacing("(?<=\\bpid)\\s*[:=]?\\s*\\d+", "") }
-    if cleaner.on(.ids) { t = t.replacing(Cut.commit, "a commit") }
-    if cleaner.on(.ids) { t = t.replacing(Cut.token, "an id") }
+    if cleaner.on(.ids) { t = t.replacing("\\bpid(?=\\s*[:=]?\\s*\\d)", .caseInsensitive) { _ in "pid" }.replacing("(?<=\\bpid)\\s*[:=]?\\s*\\d+", [], counted(.pids, "")) }
+    if cleaner.on(.ids) { t = t.replacing(Cut.commit, [], counted(.gitHashes, "a commit")) }
+    if cleaner.on(.ids) { t = t.replacing(Cut.token, [], counted(.longIds, "an id")) }
     if cleaner.on(.dates) {
         t = t.replacing(Cut.date) { g in
             guard let month = Int(g[2]), (1...12).contains(month), let day = Int(g[3]) else { return g[0] }
@@ -144,6 +171,7 @@ private func cutLatin(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleane
             // line-break rule put on the leaf is not an extension either
             let hasExtension = parts.last?.range(of: "[A-Za-z][\\w-]*\\.[A-Za-z]\\w*\\.?$", options: .regularExpression) != nil
             let isPath = path.first.map { "~./".contains($0) } == true || path.hasSuffix("/") || hasExtension
+            if isPath { counter?.count.add(.paths, String(path)) }
             return (isPath ? parts.last.map(String.init) ?? "" : parts.joined(separator: " ")) + stop
         }
     }
@@ -268,28 +296,28 @@ private func unglueLists(_ text: SourcedText, touched: Int?) -> SourcedText {
 
 // accessibility's text runs on past the marker of a list item the selection's end only touches: a triple-click on
 // «commit» ends at the start of item 3, and answers «commit3. ». the lines come back first: that marker proves the list
-func normalize(_ text: String, _ lists: WordLists = .shipped, _ cleaner: Cleaner = Cleaner(), nextMarker: String? = nil) -> [Run] {
+func normalize(_ text: String, _ lists: WordLists = .shipped, _ cleaner: Cleaner = Cleaner(), nextMarker: String? = nil, counting counter: CutCounter? = nil) -> [Run] {
     // U+FFFC stands in for an inline image or icon; the private-use units, apple's icons among them, are the dictionary's
     let grabbed = SourcedText(text).replacing("[\\x{FFFC}\\x{0}\(standIns)]", "")
     let touched = nextMarker.flatMap { Int($0.prefix { $0.isNumber }) }
     let lines = cleaner.on(.lists) ? unglueLists(grabbed, touched: touched) : grabbed
     let selected = nextMarker.map { lines.replacing("\\n?\(NSRegularExpression.escapedPattern(for: $0))\\z", "") } ?? lines
-    guard cleaner.on(.codeBlocks) else { return clean(selected, lists, cleaner) }
+    guard cleaner.on(.codeBlocks) else { return clean(selected, lists, cleaner, counter) }
     // a code block is cut whole and keeps its place between the runs around it
     var runs: [Run] = [], from = selected.text.startIndex
     for block in selected.text.ranges(of: try! Regex("```[\\s\\S]*?```|~~~[\\s\\S]*?~~~")) {
-        runs += clean(selected[from..<block.lowerBound], lists, cleaner) + [.codeBlock(selected[block].source)]
+        runs += clean(selected[from..<block.lowerBound], lists, cleaner, counter) + [.codeBlock(selected[block].source)]
         from = block.upperBound
     }
-    return runs + clean(selected[from...], lists, cleaner)
+    return runs + clean(selected[from...], lists, cleaner, counter)
 }
 
-private func clean(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleaner) -> [Run] {
+private func clean(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleaner, _ counter: CutCounter?) -> [Run] {
     splitRuns(stripMarkdown(text, cleaner))
         .map { run in
             let isLatin = run.lang == .en
             var said: [String] = []
-            var t = dictionary(isLatin ? cutLatin(run.spoken, lists, cleaner) : run.spoken, cleaner.dictionary, keeping: Cut.all(lists).flatMap { run.spoken.sources(of: $0.0, $0.1) }, &said)
+            var t = dictionary(isLatin ? cutLatin(run.spoken, lists, cleaner, counter) : run.spoken, cleaner.dictionary, keeping: Cut.all(lists).flatMap { run.spoken.sources(of: $0.0, $0.1) }, &said)
             if isLatin { t = rewriteLatin(t, lists, cleaner) }
             t = tidy(cleaner.on(.symbols) ? symbols(t) : t)
             return Run(lang: run.lang, spoken: t.replacing("[\(standIns)]") { g in said[Int(g[0].unicodeScalars.first!.value) - 0xE000] })

@@ -144,7 +144,7 @@ final class Speaker: ReadTarget {
 
     func read(_ parts: [Chunk], from app: String?, pressed: ContinuousClock.Instant) {
         if isSpeaking { cut(.overtaken) } else { takeOrder() }
-        tally = ReadTally(time: Date(), app: app)
+        tally = ReadTally(time: Date(), app: app, cuts: parts.map(\.cuts).reduce(CutCount(), +))
         speak(parts, only: nil, pressed: pressed)
         voices.reloadMissingKeys()
     }
@@ -152,7 +152,7 @@ final class Speaker: ReadTarget {
     // the control socket's read: whatever sounds is cut, and no key is looked for
     func readGiven(_ parts: [Chunk]) {
         cut(.overtaken)
-        tally = ReadTally(time: Date(), app: nil)
+        tally = ReadTally(time: Date(), app: nil, cuts: parts.map(\.cuts).reduce(CutCount(), +))
         speak(parts, only: nil, pressed: .now)
     }
 

@@ -630,7 +630,8 @@ enum SpeakerTest {
         ten.ended(end: 10)
         rows.append(("a stop at 57 % of a ten-word sentence, rounded down", "\(ten.record(.stopped, heard: 5.7, position: 5.7, sound: 10).wordsHeard)", "5"))
         rows.append(("a second one that goes takes its own alone", "\(tally.record(.stopped, heard: 0, position: player.played.position, sound: player.sound, dropped: player.dropped).wordsHeard) \(player.dropped)", "7 [Range(5.0..<20.0), Range(25.0..<32.0)]"))
-        return check("read record", rows) + recordFileFailures()
+        let cut = await cutRecordFailures()
+        return check("read record", rows) + recordFileFailures() + cut
     }
 
     static func playStateFailures() async -> Int {
@@ -760,13 +761,37 @@ enum SpeakerTest {
         ReadRecords(path: "/nonexistent/reads.jsonl") { said.append($0) }.add(tally.record(.stopped, heard: 0, position: 0, sound: 0))
         return check("read record file", [
             ("two lines", file, """
-            {"app":"com.example.app","charsCut":{},"engines":["kokoro"],"outcome":"stopped","schema":1,"secondsHeard":10,"time":"1970-01-01T00:00:00Z","wordsHeard":2}
-            {"app":null,"charsCut":{},"engines":[],"outcome":"unspoken","schema":1,"secondsHeard":0,"time":"1970-01-01T00:00:00Z","wordsHeard":0}
+            {"app":"com.example.app","charsCut":{},"engines":["kokoro"],"outcome":"stopped","schema":1,"secondsHeard":10,"time":"1970-01-01T00:00:00Z","timesCut":{},"wordsHeard":2}
+            {"app":null,"charsCut":{},"engines":[],"outcome":"unspoken","schema":1,"secondsHeard":0,"time":"1970-01-01T00:00:00Z","timesCut":{},"wordsHeard":0}
 
             """),
             ("no word of the read", "\(["Purple", "kettles", "whistle"].filter { file.localizedCaseInsensitiveContains($0) })", "[]"),
             ("dima's alone", String(rights, radix: 8), "600"),
             ("a file that cannot be written is said", said.joined(separator: " | "), "read record: not written — No such file or directory"),
+        ])
+    }
+
+    // a press's whole text goes through the cleaner before it is chunked: the record counts every cut, heard or not
+    static func cutRecordFailures() async -> Int {
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent("x-speak-cuts-\(ProcessInfo.processInfo.processIdentifier)").path
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        let text = "Open ~/projects/bytes/apps/speak/FTR.md and 123e4567-e89b-12d3-a456-426614174000, then file:///tmp/notes.md at 4b5f70f8 for pid 2365. Then 9f3c2a1b too."
+        let stage = Stage()
+        stage.voices.script = [.kokoro: [.soundsLasting(5), .soundsLasting(5)]]
+        stage.read(spokenChunks(of: text))
+        await settle()
+        stage.speaker.silence()
+        await settle()
+        let records = ReadRecords(path: path) { _ in }
+        stage.records.forEach(records.add)
+        let file = (try? String(contentsOfFile: path, encoding: .utf8)) ?? ""
+        let line = (try? JSONSerialization.jsonObject(with: Data(file.utf8))) as? [String: Any] ?? [:]
+        let sorted = { (key: String) in ((line[key] as? [String: Int]) ?? [:]).sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", ") }
+        let words = text.split { !$0.isLetter && !$0.isNumber }.filter { $0.count > 3 }.map(String.init)
+        return check("read record, the cut", [
+            ("characters by kind, as the matched text's length", sorted("charsCut"), "fileLinks 20, gitHashes 16, longIds 36, paths 34, pids 5"),
+            ("times by kind, a sentence never heard included", sorted("timesCut"), "fileLinks 1, gitHashes 2, longIds 1, paths 1, pids 1"),
+            ("no word of the text", "\(words.filter { file.range(of: "\\b\($0)\\b", options: .regularExpression) != nil })", "[]"),
         ])
     }
 
