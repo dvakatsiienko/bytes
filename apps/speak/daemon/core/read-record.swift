@@ -10,14 +10,16 @@ struct ReadRecord: Encodable, Equatable {
     // the app in front at the press; none for the socket's read
     let app: String?
     let wordsHeard: Int
-    // by the cleaner's rule that cut them
-    let charsCut: [String: Int] = [:]
+    // by kind: the characters the cleaner cut, and how many times. a line without `timesCut` was written before the
+    // cut was counted, and counts as not counted, never as nothing cut
+    let charsCut: [String: Int]
+    let timesCut: [String: Int]
     let secondsHeard: Double
     // in the order they were first heard
     let engines: [Engine]
     let outcome: Outcome
 
-    enum CodingKeys: CodingKey { case schema, time, app, wordsHeard, charsCut, secondsHeard, engines, outcome }
+    enum CodingKeys: CodingKey { case schema, time, app, wordsHeard, charsCut, timesCut, secondsHeard, engines, outcome }
 
     func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
@@ -26,6 +28,7 @@ struct ReadRecord: Encodable, Equatable {
         try container.encode(app, forKey: .app)
         try container.encode(wordsHeard, forKey: .wordsHeard)
         try container.encode(charsCut, forKey: .charsCut)
+        try container.encode(timesCut, forKey: .timesCut)
         try container.encode((secondsHeard * 10).rounded() / 10, forKey: .secondsHeard)
         try container.encode(engines.map(\.rawValue), forKey: .engines)
         try container.encode(outcome, forKey: .outcome)
@@ -43,12 +46,14 @@ struct ReadRecord: Encodable, Equatable {
 struct ReadTally {
     let time: Date
     let app: String?
+    let cuts: CutCount
     private var engines: [Engine] = []
     private var chunks: [(words: Int, start: Double, end: Double?)] = []
 
-    init(time: Date, app: String?) {
+    init(time: Date, app: String?, cuts: CutCount = CutCount()) {
         self.time = time
         self.app = app
+        self.cuts = cuts
     }
 
     // `start` is where its sound begins, in seconds into the read's
@@ -79,7 +84,10 @@ struct ReadTally {
             return sum + Int(Double(chunk.words) * max(0, heard) / (end - chunk.start) + 1e-6)
         }
         return ReadRecord(
-            time: time, app: app, wordsHeard: words, secondsHeard: heard, engines: engines,
+            time: time, app: app, wordsHeard: words,
+            charsCut: Dictionary(uniqueKeysWithValues: cuts.chars.map { ($0.rawValue, $1) }),
+            timesCut: Dictionary(uniqueKeysWithValues: cuts.times.map { ($0.rawValue, $1) }),
+            secondsHeard: heard, engines: engines,
             outcome: outcome == .finished && engines.isEmpty ? .unspoken : outcome
         )
     }

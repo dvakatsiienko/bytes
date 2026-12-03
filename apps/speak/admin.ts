@@ -1,12 +1,16 @@
-// the voice admin's handler: the built page, and the daemon's control socket as an api. no state and no file of its
-// own: the daemon owns the settings. server.ts hands it this mac's paths and listens
+// the voice admin's handler: the built page, the daemon's control socket as an api, and the week summed from the
+// daemon's read records. no state and no file of its own: the daemon owns the settings. server.ts hands it this mac's
+// paths and listens
+import { execFile } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { createConnection } from 'node:net';
 import { extname, join, normalize, resolve } from 'node:path';
 
 import settings from './contract/config.schema.json' with { type: 'json' };
 import type wire from './contract/wire.schema.json';
 import { isWorktree } from './ports.ts';
+import { lastPartOf, weekOf } from './stats.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 const TYPES: Record<string, string> = {
@@ -97,20 +101,74 @@ function sendStatic(response: ServerResponse, dist: string, url: string) {
   );
 }
 
+// a bundle id is letters, digits, dots and dashes: nothing else reaches the spotlight query
+const BUNDLE_ID = /^[\w.-]+$/u;
+
+// the name macOS gives an app, from the .app spotlight finds for its bundle id; never asks the app itself, which
+// could launch it
+const appNameOf = (bundleId: string) =>
+  new Promise<string>((done) => {
+    if (!BUNDLE_ID.test(bundleId)) return done(lastPartOf(bundleId));
+    execFile(
+      'mdfind',
+      [`kMDItemCFBundleIdentifier == "${bundleId}"`],
+      // a stalled index names it by its id, never holds the week
+      { timeout: 2000 },
+      (_, out) => {
+        const app = String(out ?? '')
+          .split('\n')
+          .find((path) => path.endsWith('.app'));
+        done(app?.split('/').at(-1)?.slice(0, -4) || lastPartOf(bundleId));
+      },
+    );
+  });
+
+// the records file, or none yet: a mac before its first read shows a flat week
+const recordsOf = (path: string) =>
+  readFile(path, 'utf8').catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT') return '';
+    throw error;
+  });
+
 // another page can point its own name at this mac, and the browser then calls it same-origin: the name gives it away
 const OWN_HOST = /^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/u;
 
-export const createAdmin = ({ canSave, dist, socket, start }: Admin) => {
+export const createAdmin = ({
+  canSave,
+  dist,
+  nameOf = appNameOf,
+  records,
+  socket,
+  start,
+}: Admin) => {
   const daemon = (op: Op, request: object = {}) =>
     askDaemon(socket, { ...request, op });
   const ask = (op: Op) => async (request: IncomingMessage) =>
     daemon(op, await body(request));
   const own = (op: Op) => async (request: IncomingMessage) =>
     canSave ? ask(op)(request) : { error: WORKTREE };
+  // asked once an id while the server runs
+  const names = new Map<string, Promise<string>>();
+  const named = (bundleId: string) => {
+    const name = names.get(bundleId) ?? nameOf(bundleId);
+    names.set(bundleId, name);
+    return name;
+  };
+  const stats = async () => {
+    const week = await weekOf(await recordsOf(records), {
+      nameOf: named,
+      now: Date.now(),
+      zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    });
+    if (week.skipped)
+      console.log(`stats: skipped ${week.skipped} lines that do not parse`);
+    return week;
+  };
 
   const routes: Record<string, (request: IncomingMessage) => Promise<unknown>> =
     {
       'GET /api/config': async () => daemon('config'),
+      'GET /api/stats': stats,
       'GET /api/status': async () => daemon('status'),
       'GET /api/voices': async () => daemon('voices'),
       'POST /api/pause': ask('pause'),
@@ -168,19 +226,32 @@ const canonical = (path: string) =>
   existsSync(path) ? realpathSync.native(path) : resolve(path);
 
 // where this server's page and its daemon are. a worktree's server reaches the live daemon to play, never to save
-export const adminPaths = ({ app, home, own }: AdminPlace): AdminPaths => {
+export const adminPaths = ({
+  app,
+  home,
+  own,
+  ownRecords,
+}: AdminPlace): AdminPaths => {
   const live = join(home, '.local/share/x-speak/control.sock');
   const socket = own ?? live;
   return {
     canSave: !isWorktree(app) || canonical(socket) !== canonical(live),
     canStart: !isWorktree(app),
     dist: join(app, 'dist'),
+    // a fake daemon's week sits beside its socket: a server on one never reads the live records
+    records:
+      ownRecords ??
+      (own
+        ? `${own}.reads.jsonl`
+        : join(home, '.local/share/x-speak/reads.jsonl')),
     socket,
   };
 };
 
 /* Types */
 interface Admin extends Omit<AdminPaths, 'canStart'> {
+  // the name macOS gives an app by its bundle id; spotlight's by default
+  nameOf?: (bundleId: string) => Promise<string>;
   // starts the live daemon through launchd; none on a server that may not
   start?: () => Promise<object>;
 }
@@ -193,6 +264,8 @@ interface AdminPlace {
   home: string;
   // a socket of this server's own, a fake daemon's
   own?: string;
+  // a records file of its own, the fake daemon's week
+  ownRecords?: string;
 }
 
 export interface AdminPaths {
@@ -200,5 +273,7 @@ export interface AdminPaths {
   // the live daemon's launchd job is this checkout's to start: never a worktree's
   canStart: boolean;
   dist: string;
+  // the daemon's read records, one json line a read
+  records: string;
   socket: string;
 }

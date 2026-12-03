@@ -186,13 +186,20 @@
 > states: the week strip in the save bar, the week hover, the per-app hover, the cut hover, the detail on click
 
 - ⬜ each finished read leaves one record, with no word of it
-  - makes: a json line in `~/.local/share/x-speak/reads.jsonl`, dima's alone: `schema` 1, `time` (the read's start), `app` (the one in front at F4, none for the socket's read), `wordsHeard`, `charsCut` (by kind, empty until the cleaner has named rules), `secondsHeard`, `engines` in the order they were heard, `outcome`
+  - makes: a json line in `~/.local/share/x-speak/reads.jsonl`, dima's alone: `schema` 1, `time` (the read's start), `app` (the one in front at F4, none for the socket's read), `wordsHeard`, `charsCut` and `timesCut` (by kind: `paths`, `fileLinks`, `longIds`, `gitHashes`, `pids`, the characters of the grabbed text each matched and how many times), `secondsHeard`, `engines` in the order they were heard, `outcome`
   - given a read that ends by itself, a stop, a newer read or a preview over it, or no engine that spoke, then `outcome` is finished, stopped, overtaken or unspoken
   - given a pause, then its time is not heard; given 1.5×, then ten seconds heard are fifteen of the sound
   - given a stop inside a sentence, then its words count by the share heard of the sound it had got by then, rounded down
+  - given a text holding a path, a uuid, a markdown file link, a commit hash and a pid, then its record's `charsCut` and `timesCut` hold the five kinds with their counts, a sentence never heard included, and no character of the text
+  - given a line written before the cut was counted (no `timesCut`), then its read counts as not counted, never as nothing cut
   - given a preview, a try run or a pill state, then no line is written
   - given a day of his reads, then each `press: grab` line that a `read <n>: chunk 1/` line follows has its record: a preview and the socket's read have no press line, and the read numbers start again at each start
   - decision: every stat derives from this one record, nothing is stored twice (shape-lite, 2026-10-01)
+- ⬜ `GET /api/stats` answers the last seven days from the records, numbers only
+  - given the records file, when the admin is asked, then it answers each local day's minutes heard, reads (a read spoke a word), unspoken reads, twelve two-hour bars of minutes and whether its cut was counted, with that day's reads, reading saved, longest read and its app and engines (`system` as «macOS»); the week's minutes, reading saved, reads, the top four apps by the name macOS gives them and «other», the cut by kind and its first counted day
+  - given no records file, then it answers seven empty days and zeros, never an error
+  - given a line that does not parse, then it is skipped and counted in the server's log
+  - given an app id, then macOS is asked its name once while the server runs; an id it cannot name shows its last part
 - 🧭 one compact quick view shows the stats in the admin
   - given a week of records
   - when the admin loads

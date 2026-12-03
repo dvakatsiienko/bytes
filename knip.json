@@ -1,7 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignoreWorkspaces": ["apps/sketchbook"],
-  "ignoreBinaries": ["vercel"],
+  "ignoreBinaries": ["mdfind", "vercel"],
   "ignoreIssues": {
     "apps/atelier/art/templates/scene.ts": ["exports"],
     "apps/trophy-sys/src/web/components/{bar-rows,chart-legend}.tsx": ["types"],

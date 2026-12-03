@@ -14,6 +14,7 @@ import { adminPaths, createAdmin } from './admin.ts';
 import wire from './contract/wire.schema.json';
 import { boardOf, fakeDaemon as fakeSocket } from './fake-daemon.ts';
 import { adminUrl } from './ports.ts';
+import type { Week } from './stats.ts';
 import type { AddressInfo, Server as SocketServer } from 'node:net';
 
 const SETTINGS = {
@@ -32,6 +33,8 @@ let replies: Record<string, unknown>;
 let rawReply: string | undefined;
 // one board's whole daemon, in place of the replies above
 let board: ReturnType<typeof boardOf> | undefined;
+// the bundle ids the server asked macOS to name
+let named: string[];
 
 beforeEach(async () => {
   home = mkdtempSync(join(tmpdir(), 'x-speak-admin-'));
@@ -57,7 +60,19 @@ beforeEach(async () => {
     return rawReply ?? reply;
   });
   await new Promise<void>((resolve) => fakeDaemon.listen(socket, resolve));
-  admin = createServer(createAdmin({ canSave: true, dist, socket }));
+  named = [];
+  admin = createServer(
+    createAdmin({
+      canSave: true,
+      dist,
+      nameOf: (id) => {
+        named.push(id);
+        return Promise.resolve(`named ${id}`);
+      },
+      records: join(home, 'reads.jsonl'),
+      socket,
+    }),
+  );
   await new Promise<void>((resolve) => admin.listen(0, '127.0.0.1', resolve));
 });
 
@@ -397,6 +412,70 @@ describe('the routes over a daemon', () => {
   );
 });
 
+describe('the week', () => {
+  // the line the daemon writes for a text holding a path, a uuid, a markdown file link, a commit hash and a pid
+  const cutRead = {
+    app: 'com.example.notes',
+    charsCut: { fileLinks: 20, gitHashes: 16, longIds: 36, paths: 34, pids: 5 },
+    engines: ['kokoro'],
+    outcome: 'stopped',
+    schema: 1,
+    secondsHeard: 4,
+    time: new Date().toISOString(),
+    timesCut: { fileLinks: 1, gitHashes: 2, longIds: 1, paths: 1, pids: 1 },
+    wordsHeard: 9,
+  };
+
+  it('shows a read’s cut by kind on its day, from the records file', async () => {
+    writeFileSync(join(home, 'reads.jsonl'), `${JSON.stringify(cutRead)}\n`);
+    const { status, ...reply } = await ask('GET', '/api/stats');
+    const body = reply.body as Week;
+    const today = body.days.find((day) => day.isToday);
+
+    expect(status).toBe(200);
+    expect(body.cut).toEqual({
+      fileLinks: { chars: 20, times: 1 },
+      gitHashes: { chars: 16, times: 2 },
+      longIds: { chars: 36, times: 1 },
+      paths: { chars: 34, times: 1 },
+      pids: { chars: 5, times: 1 },
+    });
+    expect(today).toMatchObject({ counted: true, reads: 1 });
+    expect(body.apps).toEqual([{ name: 'named com.example.notes', reads: 1 }]);
+  });
+
+  it('asks macOS for an app’s name once while it runs', async () => {
+    writeFileSync(join(home, 'reads.jsonl'), `${JSON.stringify(cutRead)}\n`);
+    await ask('GET', '/api/stats');
+    await ask('GET', '/api/stats');
+
+    expect(named).toEqual(['com.example.notes']);
+  });
+
+  it('with no records file answers seven empty days and zeros', async () => {
+    const { status, ...reply } = await ask('GET', '/api/stats');
+    const body = reply.body as Week;
+
+    expect(status).toBe(200);
+    expect(body.days).toHaveLength(7);
+    expect(body.days.every((day) => day.minutes === 0 && day.reads === 0)).toBe(
+      true,
+    );
+    expect(body).toMatchObject({
+      apps: [],
+      firstCounted: null,
+      minutes: 0,
+      reads: 0,
+    });
+  });
+
+  it('asks the daemon nothing', async () => {
+    await ask('GET', '/api/stats');
+
+    expect(asked).toEqual([]);
+  });
+});
+
 describe('a worktree’s server', () => {
   it('plays but never saves', async () => {
     await new Promise((resolve) => admin.close(resolve));
@@ -404,6 +483,7 @@ describe('a worktree’s server', () => {
       createAdmin({
         canSave: false,
         dist: join(home, 'dist'),
+        records: join(home, 'reads.jsonl'),
         socket: join(home, 'control.sock'),
       }),
     );
@@ -488,6 +568,9 @@ describe('a worktree’s server', () => {
         canSave,
         canStart,
         dist: join(app, 'dist'),
+        records: own
+          ? `${own}.reads.jsonl`
+          : '/h/.local/share/x-speak/reads.jsonl',
         socket: own ?? '/h/.local/share/x-speak/control.sock',
       });
     },
@@ -502,6 +585,7 @@ describe('the main admin', () => {
       createAdmin({
         canSave: true,
         dist: join(home, 'dist'),
+        records: join(home, 'reads.jsonl'),
         socket: join(home, 'control.sock'),
         start: async () => starts.shift() ?? {},
       }),

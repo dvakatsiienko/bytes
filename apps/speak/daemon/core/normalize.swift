@@ -5,6 +5,28 @@ import Foundation
 
 enum Lang: String, Codable, CaseIterable { case en, uk, ru }
 
+// what the cleaner kept out of a read, by kind: the characters of the grabbed text each kind matched, and how many times
+struct CutCount: Equatable {
+    enum Kind: String, CaseIterable { case paths, fileLinks, longIds, gitHashes, pids }
+
+    var chars: [Kind: Int] = [:]
+    var times: [Kind: Int] = [:]
+
+    mutating func add(_ kind: Kind, _ match: String) {
+        chars[kind, default: 0] += match.count
+        times[kind, default: 0] += 1
+    }
+
+    static func + (a: CutCount, b: CutCount) -> CutCount {
+        CutCount(chars: a.chars.merging(b.chars, uniquingKeysWith: +), times: a.times.merging(b.times, uniquingKeysWith: +))
+    }
+}
+
+// one read's tally, filled as the cleaner runs
+final class CutCounter {
+    var count = CutCount()
+}
+
 struct Run: Equatable {
     var lang: Lang
     var spoken: SourcedText
@@ -97,6 +119,49 @@ enum Cut {
     }
 }
 
+// what the cut rules below will keep out of a run, counted on its text before any of them rewrites it: a link first,
+// then a path, then an id outside both, so an id inside a path is the path's, and each cut counts once
+private func cuts(in text: String, _ cleaner: Cleaner) -> CutCount {
+    var count = CutCount(), taken: [NSRange] = []
+    let units = text as NSString
+    // `cut` answers the part of a match that is cut, or nil for a match that is none
+    let take = { (pattern: String, options: NSRegularExpression.Options, kind: CutCount.Kind?, cut: (String) -> Substring?) in
+        for match in try! NSRegularExpression(pattern: pattern, options: options).matches(in: text, range: NSRange(location: 0, length: units.length)) {
+            guard let found = cut(units.substring(with: match.range)), !taken.contains(where: { NSIntersectionRange($0, match.range).length > 0 }) else { continue }
+            taken.append(match.range)
+            if let kind { count.add(kind, String(found)) }
+        }
+    }
+    let whole = { (match: String) in Substring(match) }
+    if cleaner.on(.fileLinks) { take(Cut.fileLink, .caseInsensitive, .fileLinks, whole) }
+    if cleaner.on(.urls) { take(Cut.url, .caseInsensitive, nil, whole) }
+    // the dot a sentence or a line ends on is still said, so it is no part of the path
+    if cleaner.on(.paths) { take(Cut.path, [], .paths) { match in isPath(dropStop(match)) ? sentenceEndDropped(dropStop(match)) : nil } }
+    guard cleaner.on(.ids) else { return count }
+    take(Cut.uuid, [], .longIds, whole)
+    take("(?<=\\bpid)\\s*[:=]?\\s*\\d+", .caseInsensitive, .pids, whole)
+    take(Cut.commit, [], .gitHashes, whole)
+    take(Cut.token, [], .longIds, whole)
+    return count
+}
+
+// the dot a line end put after a folder is not a part of its path
+private func dropStop(_ match: String) -> Substring {
+    match.last == "." && match.dropLast().last == "/" ? match.dropLast() : Substring(match)
+}
+
+private func sentenceEndDropped(_ path: Substring) -> Substring {
+    path.hasSuffix(".") && !path.hasSuffix("..") ? path.dropLast() : path
+}
+
+// a file name has a word before its extension («exa.md»), a version has digits («24.x»); a sentence end the line-break
+// rule put on the leaf is not an extension either
+private func isPath(_ path: Substring) -> Bool {
+    let parts = path.split(separator: "/").filter { !["~", ".", ".."].contains($0) }
+    let hasExtension = parts.last?.range(of: "[A-Za-z][\\w-]*\\.[A-Za-z]\\w*\\.?$", options: .regularExpression) != nil
+    return path.first.map { "~./".contains($0) } == true || path.hasSuffix("/") || hasExtension
+}
+
 private func cutLatin(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleaner) -> SourcedText {
     var t = text
     // ids carry nothing a listener can use: a file link names its kind, a hash, a uuid, a long token or a pid number is cut
@@ -137,14 +202,9 @@ private func cutLatin(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleane
     // a path says only its last part; a bare «audio/video» is two words, not a path
     if cleaner.on(.paths) {
         t = t.replacing(Cut.path) { g in
-            // the dot a line end put after a folder is not a part of its path
-            let stop = g[0].last == "." && g[0].dropLast().last == "/" ? "." : "", path = g[0].dropLast(stop.count)
+            let path = dropStop(g[0]), stop = g[0].dropFirst(path.count)
             let parts = path.split(separator: "/").filter { !["~", ".", ".."].contains($0) }
-            // a file name has a word before its extension («exa.md»), a version has digits («24.x»); a sentence end the
-            // line-break rule put on the leaf is not an extension either
-            let hasExtension = parts.last?.range(of: "[A-Za-z][\\w-]*\\.[A-Za-z]\\w*\\.?$", options: .regularExpression) != nil
-            let isPath = path.first.map { "~./".contains($0) } == true || path.hasSuffix("/") || hasExtension
-            return (isPath ? parts.last.map(String.init) ?? "" : parts.joined(separator: " ")) + stop
+            return (isPath(path) ? parts.last.map(String.init) ?? "" : parts.joined(separator: " ")) + stop
         }
     }
     return t
@@ -268,27 +328,28 @@ private func unglueLists(_ text: SourcedText, touched: Int?) -> SourcedText {
 
 // accessibility's text runs on past the marker of a list item the selection's end only touches: a triple-click on
 // «commit» ends at the start of item 3, and answers «commit3. ». the lines come back first: that marker proves the list
-func normalize(_ text: String, _ lists: WordLists = .shipped, _ cleaner: Cleaner = Cleaner(), nextMarker: String? = nil) -> [Run] {
+func normalize(_ text: String, _ lists: WordLists = .shipped, _ cleaner: Cleaner = Cleaner(), nextMarker: String? = nil, counting counter: CutCounter? = nil) -> [Run] {
     // U+FFFC stands in for an inline image or icon; the private-use units, apple's icons among them, are the dictionary's
     let grabbed = SourcedText(text).replacing("[\\x{FFFC}\\x{0}\(standIns)]", "")
     let touched = nextMarker.flatMap { Int($0.prefix { $0.isNumber }) }
     let lines = cleaner.on(.lists) ? unglueLists(grabbed, touched: touched) : grabbed
     let selected = nextMarker.map { lines.replacing("\\n?\(NSRegularExpression.escapedPattern(for: $0))\\z", "") } ?? lines
-    guard cleaner.on(.codeBlocks) else { return clean(selected, lists, cleaner) }
+    guard cleaner.on(.codeBlocks) else { return clean(selected, lists, cleaner, counter) }
     // a code block is cut whole and keeps its place between the runs around it
     var runs: [Run] = [], from = selected.text.startIndex
     for block in selected.text.ranges(of: try! Regex("```[\\s\\S]*?```|~~~[\\s\\S]*?~~~")) {
-        runs += clean(selected[from..<block.lowerBound], lists, cleaner) + [.codeBlock(selected[block].source)]
+        runs += clean(selected[from..<block.lowerBound], lists, cleaner, counter) + [.codeBlock(selected[block].source)]
         from = block.upperBound
     }
-    return runs + clean(selected[from...], lists, cleaner)
+    return runs + clean(selected[from...], lists, cleaner, counter)
 }
 
-private func clean(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleaner) -> [Run] {
+private func clean(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleaner, _ counter: CutCounter?) -> [Run] {
     splitRuns(stripMarkdown(text, cleaner))
         .map { run in
             let isLatin = run.lang == .en
             var said: [String] = []
+            if isLatin, let counter { counter.count = counter.count + cuts(in: run.spoken.text, cleaner) }
             var t = dictionary(isLatin ? cutLatin(run.spoken, lists, cleaner) : run.spoken, cleaner.dictionary, keeping: Cut.all(lists).flatMap { run.spoken.sources(of: $0.0, $0.1) }, &said)
             if isLatin { t = rewriteLatin(t, lists, cleaner) }
             t = tidy(cleaner.on(.symbols) ? symbols(t) : t)

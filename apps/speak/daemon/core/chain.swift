@@ -17,6 +17,8 @@ struct Chunk {
     // a first sentence cut between two words: the quiet at the join is held to a word's own spacing
     var isWordCutAtEnd = false
     var isWordCutAtStart = false
+    // what the cleaner cut from the whole read, on its first chunk alone
+    var cuts = CutCount()
 }
 
 // a word in a chunk's text, and the word of the grabbed text it says, both in utf-16 units
@@ -40,11 +42,14 @@ enum EngineError: Error {
 func spokenChunks(of text: String, _ lists: WordLists = .shipped, _ cleaner: Cleaner = Cleaner(), nextMarker: String? = nil, chain: [Lang: [Engine]]? = nil) -> [Chunk] {
     let grabbed = Array(text.utf16)
     let cutsLead = { (lang: Lang) in chain.map { leadIsLocal($0, lang) } ?? true }
-    return chunks(normalize(text, lists, cleaner, nextMarker: nextMarker), cutsLead: cutsLead, grabbed: grabbed).map { chunk in
+    let counter = CutCounter()
+    var result = chunks(normalize(text, lists, cleaner, nextMarker: nextMarker, counting: counter), cutsLead: cutsLead, grabbed: grabbed).map { chunk in
         var chunk = chunk
         for index in chunk.words.indices { chunk.words[index].source = wholeWord(chunk.words[index].source, in: grabbed) }
         return chunk
     }
+    if !result.isEmpty { result[0].cuts = counter.count }
+    return result
 }
 
 // what a spoken word lights: the whole grabbed word it came from, between spaces, without the marks at its ends;
