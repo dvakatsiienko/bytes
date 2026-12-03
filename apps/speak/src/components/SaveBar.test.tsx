@@ -170,6 +170,12 @@ test('the strip says «this week» down to 1100; under 1000 «not read aloud» g
       isShown,
     );
   };
+  const stripWidth = () =>
+    stripButton().querySelector('svg')?.getBoundingClientRect().width;
+  expect(await shown(1200)).toEqual([true, true, true]);
+  expect(stripWidth()).toBe(263);
+  expect(await shown(1199)).toEqual([true, true, true]);
+  expect(stripWidth()).toBe(150);
   expect(await shown(1100)).toEqual([true, true, true]);
   expect(stripButton().textContent).toBe('this week');
   expect(isShown('[data-week-strip] > span')).toBe(true);
@@ -218,7 +224,8 @@ test('once a day counted, the cut names the day it counts from', async () => {
 
   // the week open, the bar's own hovers stay shut: the sheet already shows them
   await userEvent.hover(cutButton());
-  await expect.poll(openPop).toBe('');
+  await new Promise((done) => setTimeout(done, 300));
+  expect(openPop()).toBe('');
 });
 
 /* Helpers */
