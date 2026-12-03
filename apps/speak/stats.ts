@@ -28,12 +28,20 @@ const parseRecord = (line: string): ReadLine | null => {
       !Number.isNaN(Date.parse(record.time)) &&
       typeof record.wordsHeard === 'number' &&
       typeof record.secondsHeard === 'number' &&
-      Array.isArray(record.engines);
+      Array.isArray(record.engines) &&
+      [record.charsCut, record.timesCut].every(isCountsOrNone);
     return isRecord ? record : null;
   } catch {
     return null;
   }
 };
+
+// a cut's counts by kind, numbers only; none on a line from before the count
+const isCountsOrNone = (counts: unknown) =>
+  counts === undefined ||
+  (typeof counts === 'object' &&
+    counts !== null &&
+    Object.values(counts).every((value) => typeof value === 'number'));
 
 // a read counts once it spoke a word
 const isRead = (line: ReadLine) => line.wordsHeard > 0;

@@ -4,7 +4,7 @@ read-aloud on dima's mac, in two parts that share this home:
 
 - **x-speak**, the daemon (`daemon/`, swift, launchd): owns the hotkeys, the engines and the pill
 - **the voice admin** (`src/`, vite + react + tailwind, one page): built to `dist/` and served with its api by
-  `server.ts` on 127.0.0.1:7386, always on through the launchd job `x-speak-admin`; it holds no settings, every api call goes to the daemon
+  `server.ts` on 127.0.0.1:7386, always on through the launchd job `x-speak-admin`; it holds no settings: every api call goes to the daemon, but for `GET /api/stats`, which sums the daemon's read records itself (`stats.ts`)
 
 not deployed anywhere, and it carries no `vercel.json`: it talks to this mac's daemon, which holds this mac's settings.
 

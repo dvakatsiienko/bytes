@@ -177,12 +177,16 @@ describe('the week from the read records', () => {
       fileOf(
         line('2026-12-03T08:00:00Z'),
         JSON.stringify({ ...line('2026-12-03T08:01:00Z'), app: 5 }),
+        JSON.stringify({
+          ...line('2026-12-03T08:02:00Z'),
+          charsCut: { paths: 'abc' },
+        }),
         '{"time": 3',
         JSON.stringify(line('not a time')),
       ),
     );
     expect(result.reads).toBe(1);
-    expect(result.skipped).toBe(3);
+    expect(result.skipped).toBe(4);
   });
 
   it('sums a file mixing lines with and without the cut, the day counted from the lines that have it', async () => {

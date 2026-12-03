@@ -124,28 +124,34 @@ enum Cut {
 private func cuts(in text: String, _ cleaner: Cleaner) -> CutCount {
     var count = CutCount(), taken: [NSRange] = []
     let units = text as NSString
-    let take = { (pattern: String, options: NSRegularExpression.Options, kind: CutCount.Kind?, isCut: (String) -> Bool) in
+    // `cut` answers the part of a match that is cut, or nil for a match that is none
+    let take = { (pattern: String, options: NSRegularExpression.Options, kind: CutCount.Kind?, cut: (String) -> Substring?) in
         for match in try! NSRegularExpression(pattern: pattern, options: options).matches(in: text, range: NSRange(location: 0, length: units.length)) {
-            let found = units.substring(with: match.range)
-            guard isCut(found), !taken.contains(where: { NSIntersectionRange($0, match.range).length > 0 }) else { continue }
+            guard let found = cut(units.substring(with: match.range)), !taken.contains(where: { NSIntersectionRange($0, match.range).length > 0 }) else { continue }
             taken.append(match.range)
-            if let kind { count.add(kind, found) }
+            if let kind { count.add(kind, String(found)) }
         }
     }
-    if cleaner.on(.fileLinks) { take(Cut.fileLink, .caseInsensitive, .fileLinks) { _ in true } }
-    if cleaner.on(.urls) { take(Cut.url, .caseInsensitive, nil) { _ in true } }
-    if cleaner.on(.paths) { take(Cut.path, [], .paths) { isPath(dropStop($0)) } }
+    let whole = { (match: String) in Substring(match) }
+    if cleaner.on(.fileLinks) { take(Cut.fileLink, .caseInsensitive, .fileLinks, whole) }
+    if cleaner.on(.urls) { take(Cut.url, .caseInsensitive, nil, whole) }
+    // the dot a sentence or a line ends on is still said, so it is no part of the path
+    if cleaner.on(.paths) { take(Cut.path, [], .paths) { match in isPath(dropStop(match)) ? sentenceEndDropped(dropStop(match)) : nil } }
     guard cleaner.on(.ids) else { return count }
-    take(Cut.uuid, [], .longIds) { _ in true }
-    take("(?<=\\bpid)\\s*[:=]?\\s*\\d+", .caseInsensitive, .pids) { _ in true }
-    take(Cut.commit, [], .gitHashes) { _ in true }
-    take(Cut.token, [], .longIds) { _ in true }
+    take(Cut.uuid, [], .longIds, whole)
+    take("(?<=\\bpid)\\s*[:=]?\\s*\\d+", .caseInsensitive, .pids, whole)
+    take(Cut.commit, [], .gitHashes, whole)
+    take(Cut.token, [], .longIds, whole)
     return count
 }
 
 // the dot a line end put after a folder is not a part of its path
 private func dropStop(_ match: String) -> Substring {
     match.last == "." && match.dropLast().last == "/" ? match.dropLast() : Substring(match)
+}
+
+private func sentenceEndDropped(_ path: Substring) -> Substring {
+    path.hasSuffix(".") && !path.hasSuffix("..") ? path.dropLast() : path
 }
 
 // a file name has a word before its extension («exa.md»), a version has digits («24.x»); a sentence end the line-break
