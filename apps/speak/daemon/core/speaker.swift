@@ -40,6 +40,7 @@ final class Speaker: ReadTarget {
     private let saved: () -> Config
     private let toChunks: (String, Engine?) -> [Chunk]
     private let onRead: (ReadRecord) -> Void
+    private let onPlay: (Playback) -> Void
     private let write: (String) -> Void
     // the read that plays, unless it is a preview or a one-shot
     private var tally: ReadTally?
@@ -78,13 +79,14 @@ final class Speaker: ReadTarget {
         return result
     }
 
-    init(player: Player, voices: any ChunkVoices, pill: any SpeechPill, settings saved: @escaping () -> Config, toChunks: @escaping (String, Engine?) -> [Chunk], onRead: @escaping (ReadRecord) -> Void = { _ in }, log write: @escaping (String) -> Void) {
+    init(player: Player, voices: any ChunkVoices, pill: any SpeechPill, settings saved: @escaping () -> Config, toChunks: @escaping (String, Engine?) -> [Chunk], onRead: @escaping (ReadRecord) -> Void = { _ in }, onPlay: @escaping (Playback) -> Void = { _ in }, log write: @escaping (String) -> Void) {
         self.player = player
         self.voices = voices
         self.pill = pill
         self.saved = saved
         self.toChunks = toChunks
         self.onRead = onRead
+        self.onPlay = onPlay
         self.write = write
     }
 
@@ -96,7 +98,10 @@ final class Speaker: ReadTarget {
         playback = next(before, event)
         if case .began = event { player.readBegan() }
         if playback.isPaused != before.isPaused { playback.isPaused ? player.pause() : player.resume() }
-        if playback != before { pill.follow(playback) }
+        if playback != before {
+            pill.follow(playback)
+            onPlay(playback)
+        }
     }
 
     func togglePause() { happened(.pausePressed) }

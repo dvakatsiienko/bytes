@@ -15,6 +15,8 @@ struct Paths {
     var readRecord: String { state + "/reads.jsonl" }
     // the relaunch waits for this line (script/daemon-relaunch.sh)
     var startMark: String { state + "/start-mark" }
+    // speaking and paused, for a reader with no socket (the mods board)
+    var playState: String { state + "/state.json" }
     // kokoro's server is mlx-audio's, started through speak's file beside the binary, which adds the marks route
     var kokoroPython: String { home + "/.local/share/uv/tools/mlx-audio/bin/python" }
     var kokoroMarks: String { home + "/.local/libexec/x-speak/kokoro-marks.py" }
