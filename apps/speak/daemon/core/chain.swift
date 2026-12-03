@@ -14,6 +14,9 @@ struct Chunk {
     // a sentence cut at a comma: the quiet at the join is held to the comma's own pause (core/play.swift)
     var isCutAtEnd = false
     var isCutAtStart = false
+    // a first sentence cut between two words: the quiet at the join is held to a word's own spacing
+    var isWordCutAtEnd = false
+    var isWordCutAtStart = false
 }
 
 // a word in a chunk's text, and the word of the grabbed text it says, both in utf-16 units
@@ -33,9 +36,11 @@ enum EngineError: Error {
     case quota(String)
 }
 
-func spokenChunks(of text: String, _ lists: WordLists = .shipped, _ cleaner: Cleaner = Cleaner(), nextMarker: String? = nil) -> [Chunk] {
+// `chain` names each language's lead engine: only a local server's lead gets the word cut. none: every lead does
+func spokenChunks(of text: String, _ lists: WordLists = .shipped, _ cleaner: Cleaner = Cleaner(), nextMarker: String? = nil, chain: [Lang: [Engine]]? = nil) -> [Chunk] {
     let grabbed = Array(text.utf16)
-    return chunks(normalize(text, lists, cleaner, nextMarker: nextMarker)).map { chunk in
+    let cutsLead = { (lang: Lang) in chain.map { leadIsLocal($0, lang) } ?? true }
+    return chunks(normalize(text, lists, cleaner, nextMarker: nextMarker), cutsLead: cutsLead, grabbed: grabbed).map { chunk in
         var chunk = chunk
         for index in chunk.words.indices { chunk.words[index].source = wholeWord(chunk.words[index].source, in: grabbed) }
         return chunk
@@ -67,9 +72,10 @@ private let longestChunk = 300
 
 // sentences, and the read's first sentence cut at its first pause, so kokoro answers a shorter first chunk (its answer
 // grows with the chunk: 177 ms for 5 words against 521 for the sentence, 30 Nov): a comma with three words on each
-// side, or in a sentence past 100 characters the first comma past the 40th. a first sentence with no such comma stays
-// whole (dima's ear on the cut, 1 Dec: «mostly same»)
-func chunks(_ runs: [Run]) -> [Chunk] {
+// side, or in a sentence past 100 characters the first comma past the 40th (dima's ear on the cut, 1 Dec: «mostly
+// same»). a first sentence of 8 words or more with no such comma is cut after its 5th word, when its language's lead
+// is a local server: a cloud engine streams, and keeps its own cut (FRM-732)
+func chunks(_ runs: [Run], cutsLead: (Lang) -> Bool = { _ in true }, grabbed: [UInt16] = []) -> [Chunk] {
     var result: [Chunk] = []
     for run in runs {
         if let block = run.block {
@@ -77,29 +83,81 @@ func chunks(_ runs: [Run]) -> [Chunk] {
             continue
         }
         // a rewritten end of one and start of the next may come from the same character: it is the first one's
-        let add = { (piece: SourcedText, isCutAtEnd: Bool) in
+        let add = { (piece: SourcedText, seam: Seam) in
             let from = max(piece.source.lowerBound, result.last?.source.upperBound ?? 0)
-            let isCutAtStart = result.last?.isCutAtEnd == true
             result.append(Chunk(
                 lang: run.lang, text: piece.text, source: from..<max(from, piece.source.upperBound), words: piece.words.map { SpokenWord(said: $0.said, source: $0.source) },
-                isCutAtEnd: isCutAtEnd, isCutAtStart: isCutAtStart,
+                isCutAtEnd: seam == .comma, isCutAtStart: result.last?.isCutAtEnd == true,
+                isWordCutAtEnd: seam == .word, isWordCutAtStart: result.last?.isWordCutAtEnd == true,
             ))
         }
         for sentence in run.spoken.replacing("([.!?…;])\\s+", "$1\0").split(at: "\0") {
             var rest = sentence
             if result.isEmpty, let comma = firstPause(rest.text) {
-                add(rest[...comma], true)
+                add(rest[...comma], .comma)
                 rest = rest[rest.text.index(after: comma)...].trimmed(.whitespaces)
+            } else if result.isEmpty, cutsLead(run.lang), let gap = leadGap(rest, grabbed) {
+                add(rest[..<gap], .word)
+                rest = rest[gap...].trimmed(.whitespaces)
             }
             while rest.text.count > longestChunk {
                 let end = endOfOpening(rest.text)
-                add(rest[..<end], false)
+                add(rest[..<end], .none)
                 rest = rest[end...].trimmed(.whitespaces)
             }
-            add(rest, false)
+            add(rest, .none)
         }
     }
     return result
+}
+
+private enum Seam { case none, comma, word }
+
+// one engine leads every language
+func soloChain(_ engine: Engine) -> [Lang: [Engine]] { Dictionary(uniqueKeysWithValues: Lang.allCases.map { ($0, [engine]) }) }
+
+func leadIsLocal(_ chain: [Lang: [Engine]], _ lang: Lang) -> Bool {
+    chain[lang]?.first { $0.speaks(lang) }?.facts.isLocalServer == true
+}
+
+// where a first sentence of 8 words or more splits after its 5th word: the first safe gap after word 5, 4, 6 or 7, or
+// none. a gap is never inside a quote, after a number or a lone sign («3.5 GB», «- 12»), or between two capitalised
+// words («New York»), nor inside what the cleaner said in a grabbed word's place («a markdown file link»)
+private func leadGap(_ piece: SourcedText, _ grabbed: [UInt16]) -> String.Index? {
+    let text = piece.text
+    let words = text.split(whereSeparator: \.isWhitespace)
+    guard words.count >= 8 else { return nil }
+    let open = { (units: [UInt16]) in units.indices.filter { isQuote(units, $0) }.count }
+    let source = { (at: String.Index) in
+        let unit = text.utf16.distance(from: text.startIndex, to: at)
+        return piece.words.first { $0.said.contains(unit) }?.source
+    }
+    let isSafe = { (after: Int) -> Bool in
+        let left = words[after - 1], right = words[after]
+        // the cleaner says no quote mark, so a grabbed text counts its own up to the right word
+        let marks = if !grabbed.isEmpty, let at = source(right.startIndex) {
+            open(Array(grabbed[..<min(at.lowerBound, grabbed.count)]))
+        } else {
+            open(Array(text[..<left.endIndex].utf16))
+        }
+        if marks % 2 == 1 { return false }
+        if left.contains(where: \.isNumber) || ["-", "+", "−", "–"].contains(String(left)) { return false }
+        let isCapital = { (word: Substring) in word.first(where: \.isLetter)?.isUppercase == true }
+        if isCapital(left) && isCapital(right) { return false }
+        let whole = { (at: String.Index) in source(at).map { grabbed.isEmpty ? $0 : wholeWord($0, in: grabbed) } }
+        let before = whole(text.index(before: left.endIndex)), after = whole(right.startIndex)
+        return before == nil || before != after
+    }
+    return [5, 4, 6, 7].first(where: isSafe).map { words[$0 - 1].endIndex }
+}
+
+// a quote mark, double or single; a single one between two letters is an apostrophe («don’t»)
+private func isQuote(_ units: [UInt16], _ at: Int) -> Bool {
+    let doubles: Set<UInt16> = Set("\"“”«»„".utf16), singles: Set<UInt16> = Set("'‘’".utf16)
+    if doubles.contains(units[at]) { return true }
+    guard singles.contains(units[at]) else { return false }
+    let isLetter = { (index: Int) in units.indices.contains(index) && Unicode.Scalar(units[index]).map { $0.properties.isAlphabetic } == true }
+    return !(isLetter(at - 1) && isLetter(at + 1))
 }
 
 private func firstPause(_ text: String) -> String.Index? {

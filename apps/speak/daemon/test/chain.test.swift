@@ -166,6 +166,9 @@ enum ChainTest {
 
     static func chunkFailures() -> Int {
         let cut = { (runs: [(Lang, String)]) in chunks(runs.map { Run(lang: $0.0, text: $0.1) }).map { "\($0.lang.rawValue): \($0.text)" } }
+        // a streaming lead: no word cut, the comma rules alone
+        let streamed = { (runs: [(Lang, String)]) in chunks(runs.map { Run(lang: $0.0, text: $0.1) }, cutsLead: { _ in false }).map { "\($0.lang.rawValue): \($0.text)" } }
+        let five = String(repeating: "word ", count: 5).trimmingCharacters(in: .whitespaces)
         let words = String(repeating: "word ", count: 24).trimmingCharacters(in: .whitespaces)
         let late = String(repeating: "word ", count: 12) + "here, " + String(repeating: "more ", count: 12) + "end."
         let hundred = String(repeating: "a", count: 50) + ", " + String(repeating: "b", count: 48)
@@ -181,14 +184,36 @@ enum ChainTest {
             ("a long first sentence with a comma", cut([(.en, late)]), [
                 "en: " + String(repeating: "word ", count: 12) + "here,", "en: " + String(repeating: "more ", count: 12) + "end.",
             ]),
-            ("a long first sentence, its comma before the 40th character", cut([(.en, "Well, " + words)]), ["en: Well, " + words]),
+            ("a long first sentence, its comma before the 40th character", streamed([(.en, "Well, " + words)]), ["en: Well, " + words]),
+            ("its comma before the 40th character, the lead cut after the 5th word", cut([(.en, "Well, " + words)]), ["en: Well, " + String(repeating: "word ", count: 3) + "word", "en: " + String(repeating: "word ", count: 19) + "word"]),
             ("a comma that is the 41st character", cut([(.en, String(repeating: "a", count: 40) + ", " + words)]), [
                 "en: " + String(repeating: "a", count: 40) + ",", "en: " + words,
             ]),
-            ("a comma that is the 40th character", cut([(.en, String(repeating: "a", count: 39) + ", " + words)]), [
+            ("a comma that is the 40th character", streamed([(.en, String(repeating: "a", count: 39) + ", " + words)]), [
                 "en: " + String(repeating: "a", count: 39) + ", " + words,
             ]),
-            ("a long first sentence with no comma", cut([(.en, words)]), ["en: " + words]),
+            ("a long first sentence with no comma, a streaming lead", streamed([(.en, words)]), ["en: " + words]),
+            ("a long first sentence with no comma is cut after its 5th word", cut([(.en, words)]), ["en: " + five, "en: " + String(repeating: "word ", count: 18) + "word"]),
+            ("a first sentence of 7 words stays whole", cut([(.en, "Open the file and change the speed.")]), ["en: Open the file and change the speed."]),
+            ("a number keeps its unit: the gap after word 4", cut([(.en, "yesterday the build grew 3.5 GB on every mac")]), ["en: yesterday the build grew", "en: 3.5 GB on every mac"]),
+            ("a quote stays whole: the gap after word 7", cut([(.en, "then he said \"the build never ran\" today at noon")]), ["en: then he said \"the build never ran\"", "en: today at noon"]),
+            ("two capitalised words stay together: the gap after word 4", cut([(.en, "the team flew to New York last week for the launch")]), ["en: the team flew to", "en: New York last week for the launch"]),
+            ("no safe gap keeps the sentence whole", cut([(.en, "we saw 1 2 3 4 5 6 7 8")]), ["en: we saw 1 2 3 4 5 6 7 8"]),
+            ("a comma that is the 40th character, the lead cut after the 5th word", cut([(.en, String(repeating: "a", count: 39) + ", " + words)]), [
+                "en: " + String(repeating: "a", count: 39) + ", " + String(repeating: "word ", count: 3) + "word", "en: " + String(repeating: "word ", count: 19) + "word",
+            ]),
+            ("a lone sign keeps its number: the gap after word 4", cut([(.en, "the rate fell by - 12 on every mac")]), ["en: the rate fell by", "en: - 12 on every mac"]),
+            ("a grabbed quote stays whole once the cleaner drops its marks", spokenChunks(of: "then he said \"the build never ran\" today at noon").map(\.text), ["then he said the build never ran", "today at noon"]),
+            ("a single-quoted span stays whole", spokenChunks(of: "then he said ‘the build never ran’ today at noon").map(\.text), ["then he said ‘the build never ran’", "today at noon"]),
+            ("a plain single-quoted span stays whole", spokenChunks(of: "then he said 'the build never ran' today at noon").map(\.text), ["then he said 'the build never ran'", "today at noon"]),
+            ("an apostrophe opens no quote", spokenChunks(of: "we don’t think the build ever ran on main").map(\.text), ["we don’t think the build", "ever ran on main"]),
+            ("a link said as words stays whole", spokenChunks(of: "please open file:///tmp/cc.md now and then check it").map(\.text), ["please open a markdown file link", "now and then check it"]),
+            ("a streaming lead keeps a long first sentence whole", spokenChunks(of: words, chain: soloChain(.elevenlabs)).map(\.text), [words]),
+            ("kokoro's lead cuts it", ["\(spokenChunks(of: words, chain: soloChain(.kokoro)).count)"], ["2"]),
+            ("a local server's lead takes the word cut, a cloud lead and a missing chain do not", [[Engine.kokoro, .elevenlabs], [.elevenlabs, .kokoro], []].map { "\(leadIsLocal([.en: $0], .en))" }, ["true", "false", "false"]),
+            ("the two halves of a word cut know it", chunks([Run(lang: .en, text: words)]).map { "\($0.isWordCutAtEnd) \($0.isWordCutAtStart) \($0.isCutAtEnd) \($0.isCutAtStart)" }, [
+                "true false false false", "false true false false",
+            ]),
             ("a short first sentence with a comma", cut([(.en, "One, two.")]), ["en: One, two."]),
             ("a first sentence of 100 characters, a comma past the 40th", cut([(.en, hundred)]), ["en: " + hundred]),
             ("a first sentence of 101 characters, a comma past the 40th", cut([(.en, hundred + "!")]), [
@@ -201,8 +226,8 @@ enum ChainTest {
                 "true false", "false true", "false false",
             ]),
             ("a comma two words in cuts nothing", cut([(.en, "Once more, and then we go home.")]), ["en: Once more, and then we go home."]),
-            ("a comma two words before the end cuts nothing", cut([(.en, "We walked down to the harbour, slowly now.")]), ["en: We walked down to the harbour, slowly now."]),
-            ("a pause with no comma cuts nothing", cut([(.en, "Open the settings file and change the speed.")]), ["en: Open the settings file and change the speed."]),
+            ("a comma two words before the end cuts nothing", streamed([(.en, "We walked down to the harbour, slowly now.")]), ["en: We walked down to the harbour, slowly now."]),
+            ("a pause with no comma cuts nothing", streamed([(.en, "Open the settings file and change the speed.")]), ["en: Open the settings file and change the speed."]),
             ("the second comma when the first is too early", cut([(.en, "Yes, she said the build was green, but it never ran.")]), [
                 "en: Yes, she said the build was green,", "en: but it never ran.",
             ]),
@@ -212,7 +237,7 @@ enum ChainTest {
             ("no punctuation at all", cut([(.en, "just some words")]), ["en: just some words"]),
             ("a sentence over 300 characters is cut at its last comma past the half", cut([(.en, "Hi. " + thirty(8) + ", " + thirty(4))]), ["en: Hi.", "en: " + thirty(8) + ",", "en: " + thirty(4)]),
             ("a comma before the half cuts nothing", cut([(.en, "Hi. One, " + thirty(12))]), ["en: Hi.", "en: One, " + thirty(9) + " " + six(4), "en: " + six(1) + " " + thirty(2)]),
-            ("an opening whose first comma is past 300 characters", cut([(.en, long.dropLast(1600) + "here, then more.")]).map { "\($0.count - 4)" }, ["299", "115"]),
+            ("an opening whose first comma is past 300 characters", streamed([(.en, long.dropLast(1600) + "here, then more.")]).map { "\($0.count - 4)" }, ["299", "115"]),
             ("a comma with no space after it cuts too, one inside a number never", cut([(.en, "Hi. " + String(repeating: "x", count: 200) + ",1,000" + String(repeating: "y", count: 200))]).map { "\($0.count - 4)" }, ["3", "201", "205"]),
             ("an opening is never cut inside a number", cut([(.en, String(repeating: "x", count: 50) + " 1,000 " + String(repeating: "y", count: 60) + ", z")]).map { "\($0.count - 4)" }, ["118", "1"]),
             ("an opening that ends on a digit and a comma", cut([(.en, words + " 5,")]).prefix(1).map { $0 }, ["en: " + words + " 5,"]),

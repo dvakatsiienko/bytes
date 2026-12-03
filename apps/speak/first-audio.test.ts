@@ -9,6 +9,7 @@ const read = (time: string, n: number, says: string) => [
   `2026-11-26 ${time}.310 read ${n}: chunk 1/1 → kokoro`,
   `2026-11-26 ${time}.900 read ${n}: ended`,
 ];
+const FIRST_CHUNK = /chunk 1\/1$/u;
 const found = (...lines: string[]) =>
   firstAudios(lines.join('\n')).map((audio) => [
     audio.engine,
@@ -33,6 +34,13 @@ describe('the first audio of his reads', () => {
       ['kokoro', 'cold', 400],
       ['kokoro', 'cold', 800],
     ]);
+  });
+
+  it('reads a first chunk line that names its word count', () => {
+    const counted = read('09:00:20', 1, 'kokoro 200 ms').map((line) =>
+      line.replace(FIRST_CHUNK, 'chunk 1/2 (5 words)'),
+    );
+    expect(found(...counted)).toEqual([['kokoro', 'cold', 200]]);
   });
 
   it('is hot over a read that still plays, however long', () => {

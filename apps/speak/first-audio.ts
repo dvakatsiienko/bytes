@@ -10,7 +10,7 @@ const IDLE_MS = 5 * 60_000;
 const KINDS = ['hot', 'cold', 'kept'] as const;
 const LINE =
   /^(?<day>\d{4}-\d\d-\d\d) (?<time>\d\d:\d\d:\d\d\.\d{3}) (?<says>.*)$/u;
-const BEGUN = /^read \d+: chunk 1\/\d+$/u;
+const BEGUN = /^read \d+: chunk 1\/\d+(?: \(\d+ words?\))?$/u;
 const ENDED = /^\S+ \S+ read \d+: ended$/mu;
 const SAID = /^read \d+: /u;
 const START = /^(?=\S+ \S+ daemon: )/mu;

@@ -15,10 +15,10 @@ func play(_ pieces: Pieces, of chunk: Chunk, into player: Player, settings: () -
     while var piece = next {
         let came = piece.seconds
         if removed > 0 { piece = piece.marksMoved(by: -removed) }
-        if held == nil, chunk.isCutAtStart { piece = piece.trimmingLead(to: seamQuiet) }
+        if held == nil, chunk.isCutAtStart || chunk.isWordCutAtStart { piece = piece.trimmingLead(to: chunk.isWordCutAtStart ? wordSeamQuiet : seamQuiet) }
         // every piece of the cut's first half: its last one is never known before it plays, and a streaming engine's
         // first sound must not wait for its second piece. a pause inside it longer than the seam's shrinks to it
-        if chunk.isCutAtEnd { piece = piece.trimmingTail(to: seamQuiet) }
+        if chunk.isCutAtEnd || chunk.isWordCutAtEnd { piece = piece.trimmingTail(to: chunk.isWordCutAtEnd ? wordSeamQuiet : seamQuiet) }
         removed += came - piece.seconds
         // checked on main, where a stop runs: a piece that lands after it never reaches the player
         try Task.checkCancellation()
@@ -41,6 +41,9 @@ func play(_ pieces: Pieces, of chunk: Chunk, into player: Player, settings: () -
 // carries ~0.47 s of quiet at its end and ~0.3 s at its start, and played back to back they joined 0.77 s of it, which
 // dima heard («slight pause mid readaloud»)
 private let seamQuiet = 0.15
+// a cut between two words keeps a word's own spacing, 80 ms across the seam at most; only quiet frames go, so speech is
+// never trimmed
+private let wordSeamQuiet = 0.04
 // a 10 ms frame under -40 dBFS is quiet, in s16le mono 24 kHz
 private let quietFrame = 240, quietLevel: Int16 = 328
 

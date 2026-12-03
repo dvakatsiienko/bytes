@@ -38,7 +38,7 @@ final class Speaker: ReadTarget {
     private let voices: any ChunkVoices
     private let pill: any SpeechPill
     private let saved: () -> Config
-    private let toChunks: (String) -> [Chunk]
+    private let toChunks: (String, Engine?) -> [Chunk]
     private let onRead: (ReadRecord) -> Void
     private let write: (String) -> Void
     // the read that plays, unless it is a preview or a one-shot
@@ -78,7 +78,7 @@ final class Speaker: ReadTarget {
         return result
     }
 
-    init(player: Player, voices: any ChunkVoices, pill: any SpeechPill, settings saved: @escaping () -> Config, toChunks: @escaping (String) -> [Chunk], onRead: @escaping (ReadRecord) -> Void = { _ in }, log write: @escaping (String) -> Void) {
+    init(player: Player, voices: any ChunkVoices, pill: any SpeechPill, settings saved: @escaping () -> Config, toChunks: @escaping (String, Engine?) -> [Chunk], onRead: @escaping (ReadRecord) -> Void = { _ in }, log write: @escaping (String) -> Void) {
         self.player = player
         self.voices = voices
         self.pill = pill
@@ -124,7 +124,7 @@ final class Speaker: ReadTarget {
     func preview(_ text: String, with engine: Engine, settings: EngineConfig) -> Int {
         cut(.overtaken)
         draft = (engine, settings)
-        return speak(toChunks(text), only: engine, pressed: .now)
+        return speak(toChunks(text, engine), only: engine, pressed: .now)
     }
 
     var isSpeaking: Bool { playback != .idle }
@@ -201,7 +201,8 @@ final class Speaker: ReadTarget {
                     pill.noticed(.codeBlock)
                     continue
                 }
-                write(part)
+                let count = chunk.text.split(whereSeparator: \.isWhitespace).count
+                write(parts[..<index].allSatisfy(\.isCodeBlock) ? "\(part) (\(count) \(count == 1 ? "word" : "words"))" : part)
                 let start = player.sound
                 tally?.began(chunk.text, start: start)
                 pill.queues(chunk.text, from: start)
