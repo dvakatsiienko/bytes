@@ -292,9 +292,11 @@ const figValueClass = 'font-semibold text-pill-ink';
 
 const popTitleClass = 'mb-2 font-semibold';
 
-// the kit tooltip's arrow is the popup's last child: a hover that grows out of the bar has none
+// the kit tooltip's arrow is the popup's last child: a hover that grows out of the bar has none. each inward corner
+// is 17 px square over the hover's own side border, and draws that border's 1 px line round its curve into the bar's
+// top border, so the edge runs as one line
 const popClass =
-  'block w-auto max-w-none min-w-[340px] rounded-[16px] rounded-b-none border border-b-0 border-pill-line bg-pill px-4 pt-3.5 pb-3 text-left text-sm text-pill-ink shadow-[0_-10px_28px_rgb(0_0_0/0.2)] [&>:last-child]:hidden before:pointer-events-none before:absolute before:bottom-0 before:-left-4 before:size-4 before:bg-[radial-gradient(circle_at_0_0,transparent_16px,var(--color-pill)_16.5px)] after:pointer-events-none after:absolute after:-right-4 after:bottom-0 after:size-4 after:bg-[radial-gradient(circle_at_100%_0,transparent_16px,var(--color-pill)_16.5px)]';
+  'relative block w-auto max-w-none min-w-[340px] rounded-[16px] rounded-b-none border border-b-0 border-pill-line bg-pill px-4 pt-3.5 pb-3 text-left text-sm text-pill-ink shadow-[0_-10px_28px_rgb(0_0_0/0.2)] [&>:last-child]:hidden before:pointer-events-none before:absolute before:bottom-0 before:-left-[17px] before:size-[17px] before:bg-[radial-gradient(circle_at_0_0,transparent_16px,var(--color-pill-line)_16.5px,var(--color-pill-line)_17px,transparent_17.5px),radial-gradient(circle_at_0_0,transparent_16px,var(--color-pill)_16.5px)] after:pointer-events-none after:absolute after:-right-[17px] after:bottom-0 after:size-[17px] after:bg-[radial-gradient(circle_at_100%_0,transparent_16px,var(--color-pill-line)_16.5px,var(--color-pill-line)_17px,transparent_17.5px),radial-gradient(circle_at_100%_0,transparent_16px,var(--color-pill)_16.5px)]';
 
 /* Types */
 interface WeekFiguresProps {

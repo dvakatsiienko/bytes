@@ -134,9 +134,11 @@ const MeterMark = () => {
 const capClass =
   'flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/22 px-3 text-sm text-pill-ink hover:bg-pill-hover data-popup-open:bg-white/16';
 
-// the popover hangs off the header's lower edge: two 16 px corners curve inward where they meet
+// the popover hangs off the header's lower edge: two 16 px corners curve inward where they meet. each is 17 px square
+// over the popover's own side border, and draws that border's 1 px line round its curve into the header's bottom
+// border, so the edge runs as one line
 const inwardCornersClass =
-  'before:pointer-events-none before:absolute before:top-0 before:-left-4 before:size-4 before:bg-[radial-gradient(circle_at_0_100%,transparent_16px,var(--color-pill)_16.5px)] after:pointer-events-none after:absolute after:top-0 after:-right-4 after:size-4 after:bg-[radial-gradient(circle_at_100%_100%,transparent_16px,var(--color-pill)_16.5px)]';
+  'relative before:pointer-events-none before:absolute before:top-0 before:-left-[17px] before:size-[17px] before:bg-[radial-gradient(circle_at_0_100%,transparent_16px,var(--color-pill-line)_16.5px,var(--color-pill-line)_17px,transparent_17.5px),radial-gradient(circle_at_0_100%,transparent_16px,var(--color-pill)_16.5px)] after:pointer-events-none after:absolute after:top-0 after:-right-[17px] after:size-[17px] after:bg-[radial-gradient(circle_at_100%_100%,transparent_16px,var(--color-pill-line)_16.5px,var(--color-pill-line)_17px,transparent_17.5px),radial-gradient(circle_at_100%_100%,transparent_16px,var(--color-pill)_16.5px)]';
 
 export const pillButtonClass =
   'h-8 rounded-full border border-pill-line px-3.5 text-sm text-pill-ink hover:bg-pill-hover disabled:opacity-50';
