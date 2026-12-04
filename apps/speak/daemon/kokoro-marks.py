@@ -4,7 +4,6 @@
 import asyncio
 import base64
 import json
-import os
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -65,12 +64,12 @@ def render(payload: MarksRequest, asked: float) -> list[str]:
 
 
 # one line a render, numbers only, never a word of the text: how long it waited for the worker, loaded, and took per
-# segment, and the mac's one-minute load. on a copy of the server the same 200 pieces rendered with a p90 of 695 ms at
-# one time and 180 ms at another, the model's own render in both: the line says whether a slow first sound rides a busy
-# mac (FRM-732)
+# segment, to find where a slow first sound goes. on a copy of the server the same 200 pieces rendered with a p90 of
+# 695 ms at one time and 180 ms at another, all of it the model's own render; three compiles beside it moved nothing,
+# and neither did MLX's buffer cache (FRM-732)
 def timed(letters: int, waited: float, loading: float, segments: list[str]) -> None:
     stamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
-    print(f"{stamp} render: {letters} letters, load avg {os.getloadavg()[0]:.1f}, waited {ms(waited)} ms, load {ms(loading)} ms, {'; '.join(segments) or 'no segment'}", file=sys.stderr, flush=True)
+    print(f"{stamp} render: {letters} letters, waited {ms(waited)} ms, load {ms(loading)} ms, {'; '.join(segments) or 'no segment'}", file=sys.stderr, flush=True)
 
 
 def ms(seconds: float) -> int:
