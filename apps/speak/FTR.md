@@ -201,7 +201,8 @@
   - given an app id, then macOS is asked its name once while the server runs; an id it cannot name shows its last part
 - ✅ the save bar shows the week heard
   - given the week from `GET /api/stats`, when the admin loads, then after save, reset and the status the bar shows «this week» and its strip (seven days of twelve two-hour bars of minutes heard, today in the accent), «listened», «saved» and «not read aloud», the characters the cleaner kept out
-  - given a read that ends, a newer read seen, or the tab coming back, then the bar asks for the week again; it never asks on a timer
+  - given the tab showing, then the bar asks for the week every 5 s, and once when the tab comes back, so a read that ends shows within 5 s, a read of one word included; the server sums the records again only when they changed
+  - decision: a poll, never an edge of the status: a read of a few words ends between two status polls and was never seen (dima, 4 Dec 15:41: «can i have it more live updated? at least on each readaloud end»)
   - given a refused save, then the strip steps aside for its message; under 1100 wide the «this week» label goes, under 1000 «not read aloud», under 800 «saved», under 600 all but «listened»
   - decision: weekly only, no tile, nothing that opens moves the chain; per app only in a hover and the opened week (the sealed stats boards, 23 Nov; dima, 2026-10-01: «let's try compact without breeding a lot of additional views»)
 - ✅ three hovers grow out of the save bar
@@ -328,7 +329,7 @@
 - ⬜ each cleaner rule has a switch
   - given `{"cleaner": {"rules": {"paths": false}}}` in the settings file, when the next press reads `docs/test-drive/exa.md`, then the voice says the whole path, and every other rule reads as before
   - given no `cleaner` section, then every rule is on; given a rule name it does not know, then the load fails and names it
-  - the rules, in their order: `lists`, `codeBlocks`, `markdown`, `emoji`, `lineEnds`, `fileLinks`, `urls`, `paths`, `ids`, `dates`, `addresses`, `ticketIds`, `versions`, `units`, `codeNames`, `words`, `symbols`
+  - the rules, in their order: `lists`, `codeBlocks`, `markdown`, `emoji`, `lineEnds`, `fileLinks`, `urls`, `paths`, `ids`, `dates`, `addresses`, `ticketIds`, `versions`, `units`, `codeNames`, `words`, `symbols`; `paths` runs a second time after `units`, for a bare «audio/video», «kb/s» and a path a port laid bare
   - decision: a daemon from before the switches loads a settings file that holds the section and reads with every rule on
 - ⬜ a word in the dictionary is said his way, on every engine
   - given `{"cleaner": {"dictionary": {"cc": "Claude Code"}}}` in the settings file, when the next press reads «ask cc now», then every engine hears «ask Claude Code now»

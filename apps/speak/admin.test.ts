@@ -1,8 +1,10 @@
 import {
+  appendFileSync,
   mkdirSync,
   mkdtempSync,
   rmSync,
   symlinkSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { type Server, createServer, request } from 'node:http';
@@ -442,6 +444,34 @@ describe('the week', () => {
     });
     expect(today).toMatchObject({ counted: true, reads: 1 });
     expect(body.apps).toEqual([{ name: 'named com.example.notes', reads: 1 }]);
+  });
+
+  it('a read recorded between two asks shows in the second', async () => {
+    writeFileSync(join(home, 'reads.jsonl'), `${JSON.stringify(cutRead)}\n`);
+    await ask('GET', '/api/stats');
+    appendFileSync(join(home, 'reads.jsonl'), `${JSON.stringify(cutRead)}\n`);
+    const today = ((await ask('GET', '/api/stats')).body as Week).days.find(
+      (day) => day.isToday,
+    );
+
+    expect(today?.reads).toBe(2);
+  });
+
+  it('a records file of the same size and time is not summed again', async () => {
+    const path = join(home, 'reads.jsonl');
+    // whole seconds: a time set back by hand keeps no finer part
+    const time = Math.floor(Date.now() / 1000);
+    writeFileSync(path, `${JSON.stringify(cutRead)}\n`);
+    utimesSync(path, time, time);
+    const first = (await ask('GET', '/api/stats')).body;
+    // the same length, a read from a month ago: only a fresh sum would drop it from the week
+    writeFileSync(
+      path,
+      `${JSON.stringify({ ...cutRead, time: new Date(Date.now() - 40 * 86_400_000).toISOString() })}\n`,
+    );
+    utimesSync(path, time, time);
+
+    expect((await ask('GET', '/api/stats')).body).toEqual(first);
   });
 
   it('asks macOS for an app’s name once while it runs', async () => {
