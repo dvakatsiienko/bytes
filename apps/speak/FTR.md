@@ -453,7 +453,7 @@
   - given the file the launchd job names has that hash, when it runs, then the copy has it too and the old file is untouched
   - given a change the old file got since, when it runs with that file's hash, then the change is brought and the settings it went over are kept as `config.json.before-move`; with `seen` nothing is copied
   - given another hash, a copy that differs, or settings there with a change of their own, then it refuses in one line and nothing moves
-- ⬜ `bun run --filter speak daemon:relaunch` restarts the launchd job onto the installed binary, and refuses while the daemon is speaking
+- ⬜ `bun run --filter speak daemon:relaunch` restarts the launchd job onto the installed binary, and refuses while the daemon is speaking; with `--kokoro` it also stops kokoro's server on 7385 while the daemon is down, so the daemon's start brings a fresh one
   - makes: `~/.local/share/x-speak/start-mark`, written by each daemon that came up: `ok <its binary's hash> <time>`, `no-settings …` when it came up on the built-in defaults, or `no-f4 …` when macos refused it F4
   - given a build that was just installed, when it is relaunched, then the relaunch waits until that build is up and names it; one that is not up in 45 s, came up without F4, does not read the settings the one before it reads, or does not answer 5 s later, goes back through the rollback by itself; the relaunch fails with a line that says why, and the rollback's words are in `x-speak.went-back` beside the binaries
   - given the rollback's own relaunch, a build that came up before, or a login's start, then nothing is watched
