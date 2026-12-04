@@ -218,8 +218,8 @@ export const App = () => {
             />
           </div>
           <main
-            // a control tab focus brings in lands clear of the box's top edge, so its hint fits above it inside the box
-            className='min-h-0 flex-1 overflow-y-auto scroll-pt-12 scroll-pb-4'
+            // a control tab focus brings in lands clear of the box's top edge
+            className='min-h-0 flex-1 overflow-y-auto scroll-pt-4 scroll-pb-4'
             data-page-scroll>
             <div className={`${widthClass} pt-4 pb-5`}>
               <ChainBoard

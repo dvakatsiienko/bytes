@@ -33,7 +33,8 @@
   - given the lead is benched, then the next live voice holds the big card
   - given a window under 1000 wide, then the field lies down as a 64 px band across the card's top
 - ✅ a card's voice sits in its top row, and its wave fills the row after ▶ ■
-  - given a card under the big one, then its voice picker sits at the right of its top row, just before «in the chain», and its wave runs from ■ to the speed and gain whatever the voice's name
+  - given a card under the big one, then its voice picker sits at the right of its top row, just before «in the chain», its name whole when the row has room, and its wave runs from ■ to the speed and gain whatever the voice's name
+  - given a resting card's controls open, then its picker joins its one line, and the well holds only ▶ ■, the wave, speed and gain
   - given a card too narrow for its top row, then the picker and the switch wrap together under the name
   - decision: the picker leaves the well so the wave keeps the whole row (dima, 3 Dec 16:43, his shots of a half-row wave beside «Spoken Content voice (Siri)»)
 - ✅ a resting engine is one quiet line
@@ -121,7 +122,7 @@
   - and the state clears when its time has passed (the hour, or the refill date), when the probe sees more credits than at the refusal, or after the engine's next success
   - decision: the chain already falls through on a quota refusal; the card only has to make it visible (dima, 2026-09-29)
 - ✅ the header holds home, the languages and the settings, and stops nothing
-  - decision: «stop F5» left the header: F5 and a card's ■ stop speech (dima, 3 Dec 16:45: «not needed here?»)
+  - decision: «stop F5» left the header: F5 stops any speech, a card's ■ its own preview (dima, 3 Dec 16:45: «not needed here?»)
 - ✅ the header names only what is wrong: accessibility missing, or «x-speak isn't running»; while healthy it shows nothing
 - ⬜ «start» brings a stopped daemon back
   - given x-speak does not answer, then the header reads «x-speak isn't running» with «start» and every ▶ is locked; a page that never read the settings says «x-speak isn't running — start it to see its settings»

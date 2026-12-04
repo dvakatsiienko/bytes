@@ -220,9 +220,9 @@ export const EngineCard = (props: EngineCardProps) => {
     </div>
   );
 
-  // the well: ▶, the voice's wave filling the row, then speed and gain; under 1000 wide the two rows stack. a light
-  // card's voice sits in its head, a resting card's in the well it opens
-  const wellJSX = (hasVoice: boolean) => (
+  // the well: ▶ and the voice's wave filling the row, then speed and gain; under 1000 wide the two rows stack. the
+  // voice sits in the card's top line
+  const wellJSX = (
     <div className='grid grid-cols-[minmax(0,1fr)_1px_minmax(0,340px)] items-center gap-x-3.5 rounded-xl bg-muted px-2.5 py-1.5 max-[999px]:grid-cols-1 max-[999px]:gap-y-0.5'>
       <div className='flex min-w-0 items-center gap-2'>
         {playJSX('small')}
@@ -238,7 +238,6 @@ export const EngineCard = (props: EngineCardProps) => {
             />
           </span>
         )}
-        {hasVoice && voiceJSX(false)}
       </div>
       <span className='my-1 self-stretch bg-border max-[999px]:hidden' />
       {controlsJSX}
@@ -312,6 +311,7 @@ export const EngineCard = (props: EngineCardProps) => {
                 className={`size-3.5 transition-transform ${isOpen ? 'rotate-180' : ''}`}
               />
             </button>
+            {isOpen && voiceJSX(false)}
             {switchJSX}
             <Hint text='resting: nothing to preview'>
               <button
@@ -324,7 +324,7 @@ export const EngineCard = (props: EngineCardProps) => {
             </Hint>
           </div>
         </div>
-        {isOpen && <div className='px-3 pb-3 pl-12'>{wellJSX(true)}</div>}
+        {isOpen && <div className='px-3 pb-3 pl-12'>{wellJSX}</div>}
       </div>
     );
   }
@@ -390,7 +390,7 @@ export const EngineCard = (props: EngineCardProps) => {
       {railJSX}
       <div className='flex min-w-0 flex-1 flex-col gap-1.5 pt-2.5 pr-3.5 pb-3 pl-3'>
         {headJSX}
-        {wellJSX(false)}
+        {wellJSX}
       </div>
     </div>
   );

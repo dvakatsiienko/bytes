@@ -1,4 +1,10 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import type { Waveform } from '@/api.ts';
 
@@ -10,9 +16,11 @@ export const Wave = (props: WaveProps) => {
   const style = props.style ?? picked;
   const box = useRef<HTMLSpanElement>(null);
   const [width, setWidth] = useState(0);
-  useEffect(() => {
+  // before the first paint, so the wave never shows short for a frame
+  useLayoutEffect(() => {
     const node = box.current;
     if (!node || props.bars !== undefined) return;
+    setWidth(node.getBoundingClientRect().width);
     const observer = new ResizeObserver(([entry]) =>
       setWidth(entry?.contentRect.width ?? 0),
     );

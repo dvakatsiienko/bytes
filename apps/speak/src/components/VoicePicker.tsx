@@ -109,7 +109,7 @@ export const VoicePicker = (props: VoicePickerProps) => {
     <Popover onOpenChange={setIsOpen} open={isOpen}>
       <PopoverTrigger
         aria-label={`${props.label}: ${current}`}
-        className={`flex h-8 min-w-0 items-center gap-1.5 rounded-lg text-left text-sm ${props.isBoxed ? 'w-full justify-between border border-border bg-card pr-2 pl-2.5 hover:border-muted-foreground' : 'max-w-[60%] shrink-0 pr-1.5 pl-2 hover:bg-border/40 data-popup-open:bg-border/40'}`}>
+        className={`flex h-8 min-w-0 items-center gap-1.5 rounded-lg text-left text-sm ${props.isBoxed ? 'w-full justify-between border border-border bg-card pr-2 pl-2.5 hover:border-muted-foreground' : 'pr-1.5 pl-2 hover:bg-border/40 data-popup-open:bg-border/40'}`}>
         <span className='inline-flex min-w-0 items-center gap-1.5'>
           {isFavourite(props.value) && (
             <Heart

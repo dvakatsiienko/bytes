@@ -59,8 +59,8 @@ fast and sounds the way dima wants, without editing the settings file by hand.
 - female voices only; no emoji read aloud.
 - a preview plays the page's sample line with the card's unsaved settings, and the heard part of its wave fills in as
   it plays, steadily over the whole read; a ♥ saves at once; save asks the daemon, which writes the settings or says why not.
-- the header and the save bar never cover a card: the cards scroll between them. stopping speech is F5's and a
-  card's ■, not the header's.
+- the header and the save bar never cover a card: the cards scroll between them. F5 stops any speech, a card's ■ its
+  own preview; the header stops nothing.
 - an engine out of quota is skipped by the chain and shown as such on its card.
 - a fresh read starts fast: on kokoro, a long first sentence with no comma to cut at plays its first five or so words while
   the rest renders.
