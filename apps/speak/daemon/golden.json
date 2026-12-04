@@ -155,6 +155,26 @@
       "out": [["en", "see exa dot md for the round"]]
     },
     {
+      "in": "open ~/notes/v1.2/readme.md first",
+      "out": [["en", "open readme dot md first"]]
+    },
+    {
+      "in": "the build sits in ~/apps/speak/v1.2/ now",
+      "out": [["en", "the build sits in version 1 point 2 now"]]
+    },
+    {
+      "in": "see ~/notes/2026-12-04/plan.md before the call",
+      "out": [["en", "see plan dot md before the call"]]
+    },
+    {
+      "in": "the spec is docs/FRM-281/spec.md today",
+      "out": [["en", "the spec is spec dot md today"]]
+    },
+    {
+      "in": "the audio/video split lands in v1.2",
+      "out": [["en", "the audio video split lands in version 1 point 2"]]
+    },
+    {
       "in": "run `./script/op-run.sh` before the push",
       "out": [["en", "run op-run dot sh before the push"]]
     },
