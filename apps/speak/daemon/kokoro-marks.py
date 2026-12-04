@@ -42,6 +42,7 @@ async def speech_marks(payload: MarksRequest):
 def render(payload: MarksRequest, asked: float) -> list[str]:
     began = loaded = time.monotonic()
     lines, offset, segments = [], 0.0, []
+    failed = True
     try:
         model = server.model_provider.load_model(payload.model)
         pipeline = model._get_pipeline(payload.lang_code)
@@ -59,7 +60,10 @@ def render(payload: MarksRequest, asked: float) -> list[str]:
             offset += len(sound) / rate
             lines.append(json.dumps({"pcm": base64.b64encode(pcm).decode("ascii"), "rate": rate, "words": words}) + "\n")
             last = time.monotonic()
+        failed = False
     finally:
+        if failed:
+            segments.append(f"failed after {ms(time.monotonic() - began)} ms")
         timed(len(payload.input), began - asked, loaded - began, segments)
     return lines
 
