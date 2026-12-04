@@ -208,11 +208,12 @@ private func cutLatin(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleane
     }
     if cleaner.on(.units) { t = t.replacing(Cut.decade) { g in decade(g) } }
     if cleaner.on(.units) { t = t.replacing(Cut.unit(lists), .caseInsensitive) { g in "\(g[1]) \(lists.units[g[2].lowercased()] ?? g[2])" } }
-    // a bare «audio/video» is two words, not a path; it waits for the units, so «kb/s» is said as one
+    // a bare «audio/video» is two words, not a path; it waits for the units, so «kb/s» is said as one. a path the rules
+    // above laid bare («localhost:3000/docs/readme.md» once the port rule ran) still says its last part
     if cleaner.on(.paths) {
         t = t.replacing(Cut.path) { g in
-            let path = dropStop(g[0])
-            return isPath(path) ? g[0] : pathParts(path).joined(separator: " ") + g[0].dropFirst(path.count)
+            let path = dropStop(g[0]), parts = pathParts(path)
+            return (isPath(path) ? parts.last.map(String.init) ?? "" : parts.joined(separator: " ")) + g[0].dropFirst(path.count)
         }
     }
     return t
