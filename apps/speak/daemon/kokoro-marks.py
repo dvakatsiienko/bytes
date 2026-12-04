@@ -40,26 +40,27 @@ async def speech_marks(payload: MarksRequest):
 
 
 def render(payload: MarksRequest, asked: float) -> list[str]:
-    began = time.monotonic()
-    model = server.model_provider.load_model(payload.model)
-    pipeline = model._get_pipeline(payload.lang_code)
-    rate = model.sample_rate
+    began = loaded = time.monotonic()
     lines, offset, segments = [], 0.0, []
-    loaded = last = time.monotonic()
-    for result in pipeline(payload.input, voice=payload.voice, speed=payload.speed):
-        sound = np.array(result.output.audio).reshape(-1)
-        now = time.monotonic()
-        segments.append(f"{ms(now - last)} ms {len(result.phonemes or '')} phonemes {len(sound) / rate:.1f} s")
-        last = now
-        words = [
-            {"text": token.text, "start": offset + token.start_ts, "end": offset + (token.end_ts if token.end_ts is not None else token.start_ts)}
-            for token in result.tokens or []
-            if token.start_ts is not None and any(c.isalnum() for c in token.text)
-        ]
-        pcm = (np.clip(sound, -1, 1) * 32767).astype("<i2").tobytes()
-        offset += len(sound) / rate
-        lines.append(json.dumps({"pcm": base64.b64encode(pcm).decode("ascii"), "rate": rate, "words": words}) + "\n")
-    timed(len(payload.input), began - asked, loaded - began, segments)
+    try:
+        model = server.model_provider.load_model(payload.model)
+        pipeline = model._get_pipeline(payload.lang_code)
+        rate = model.sample_rate
+        loaded = last = time.monotonic()
+        for result in pipeline(payload.input, voice=payload.voice, speed=payload.speed):
+            sound = np.array(result.output.audio).reshape(-1)
+            segments.append(f"{ms(time.monotonic() - last)} ms {len(result.phonemes or '')} phonemes {len(sound) / rate:.1f} s")
+            words = [
+                {"text": token.text, "start": offset + token.start_ts, "end": offset + (token.end_ts if token.end_ts is not None else token.start_ts)}
+                for token in result.tokens or []
+                if token.start_ts is not None and any(c.isalnum() for c in token.text)
+            ]
+            pcm = (np.clip(sound, -1, 1) * 32767).astype("<i2").tobytes()
+            offset += len(sound) / rate
+            lines.append(json.dumps({"pcm": base64.b64encode(pcm).decode("ascii"), "rate": rate, "words": words}) + "\n")
+            last = time.monotonic()
+    finally:
+        timed(len(payload.input), began - asked, loaded - began, segments)
     return lines
 
 
