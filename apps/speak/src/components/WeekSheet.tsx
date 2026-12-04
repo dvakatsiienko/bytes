@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 
 import { pillButtonClass } from '@/components/Header.tsx';
@@ -15,11 +14,9 @@ import {
   readsText,
 } from '@/week.ts';
 
-// the week, opened: the save bar grown upward over the page, so nothing under it moves. one day's block shows at a
-// time, today's first; a click on a day switches it
+// the week, opened: the save bar grown upward over the page, so nothing under it moves. a day's block shows while the
+// pointer is on its column or the keyboard is on its day, none at rest
 export const WeekSheet = (props: WeekSheetProps) => {
-  const today = props.week.days.findIndex((day) => day.isToday);
-  const [picked, setPicked] = useState(today < 0 ? 6 : today);
   const cut = cutStateOf(props.week);
   const tallest = Math.max(
     ...props.week.days.flatMap((day) => day.readMinutes),
@@ -27,24 +24,23 @@ export const WeekSheet = (props: WeekSheetProps) => {
   );
 
   const dayListJSX = props.week.days.map((day, index) => {
-    const isPicked = index === picked;
+    const blockId = `day-block-${day.date}`;
     return (
-      <div className='relative min-w-0' key={day.date}>
+      <div className='group/day relative min-w-0' key={day.date}>
         <button
-          aria-label={`${dayNameOf(day)}: ${dayLineOf(day)}. show its day`}
-          aria-pressed={isPicked}
-          className='group block w-full rounded-lg text-left'
+          aria-describedby={blockId}
+          aria-label={`${dayNameOf(day)}: ${dayLineOf(day)}`}
+          className='block w-full cursor-default rounded-lg text-left'
           data-day={day.date}
-          onClick={() => setPicked(index)}
           type='button'>
           <span
-            className={`flex h-[84px] items-center rounded-lg px-1 group-hover:bg-white/6 ${isPicked ? 'bg-pill-accent/12 group-hover:bg-pill-accent/16' : ''}`}>
+            className={`flex h-[84px] items-center rounded-lg px-1 ${dayOnClass}`}>
             <DayBars day={day} tallest={tallest} />
           </span>
           <span className='mt-1.5 flex gap-2 pl-1 text-sm text-pill-muted'>
             <span
               className={
-                isPicked ? 'font-semibold text-pill-accent' : 'text-pill-ink'
+                day.isToday ? 'font-semibold text-pill-accent' : 'text-pill-ink'
               }>
               {day.weekday}
             </span>
@@ -56,7 +52,7 @@ export const WeekSheet = (props: WeekSheetProps) => {
             </span>
           )}
         </button>
-        {isPicked && <DayBlock day={day} side={index < 3 ? 'right' : 'left'} />}
+        <DayBlock day={day} id={blockId} side={index < 3 ? 'right' : 'left'} />
       </div>
     );
   });
@@ -173,16 +169,17 @@ const DayBars = (props: { day: Day; tallest: number }) => {
   );
 };
 
-// the picked day in numbers, laid beside its column; it lets a click through to the day under it
-const DayBlock = (props: { day: Day; side: 'left' | 'right' }) => {
+// a day in numbers, laid beside its column while it is on; it lets the pointer through to the day under it
+const DayBlock = (props: { day: Day; id: string; side: 'left' | 'right' }) => {
   const { day } = props;
   const engines = day.block.engines
     .map((engine) => `${engine.name} ${engine.reads}`)
     .join(', ');
   return (
     <div
-      className={`pointer-events-none absolute top-0 z-10 flex w-[268px] flex-col gap-1 rounded-xl border border-white/16 bg-[color-mix(in_srgb,var(--color-pill)_86%,white)] px-3.5 py-2.5 text-sm leading-[21px] shadow-[0_12px_32px_rgb(0_0_0/0.4)] ${props.side === 'right' ? 'left-[calc(100%+8px)]' : 'right-[calc(100%+8px)]'}`}
-      data-day-block>
+      className={`pointer-events-none absolute top-0 z-10 hidden w-[268px] group-hover/day:flex group-has-[:focus-visible]/day:flex flex-col gap-1 rounded-xl border border-white/16 bg-[color-mix(in_srgb,var(--color-pill)_86%,white)] px-3.5 py-2.5 text-sm leading-[21px] shadow-[0_12px_32px_rgb(0_0_0/0.4)] ${props.side === 'right' ? 'left-[calc(100%+8px)]' : 'right-[calc(100%+8px)]'}`}
+      data-day-block
+      id={props.id}>
       <p className='flex justify-between'>
         <b className='text-[15px]'>{dayNameOf(day)}</b>
         <span>
@@ -222,6 +219,10 @@ const Fact = (props: { name: string; value: string }) => {
 };
 
 /* Styles */
+// a day is on while the pointer is on its column or the keyboard on its day
+const dayOnClass =
+  'group-hover/day:bg-pill-accent/12 group-has-[:focus-visible]/day:bg-pill-accent/12';
+
 const cutRowClass =
   'grid h-[26px] grid-cols-[86px_44px_80px_minmax(0,1fr)] items-center gap-3.5';
 

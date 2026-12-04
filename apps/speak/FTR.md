@@ -209,8 +209,9 @@
   - given the strip, «listened» or «not read aloud» under the pointer or the keyboard focus, then «this week, day by day», «where the text came from» or «what speak kept out of your ears» grows out of the bar, flush on it, with inward corners; escape closes it
   - then the cut shows kinds, counts and what each is said as, never a cut text and no strike-through
 - ✅ a click on the strip opens the week
-  - then the bar grows upward over the page: the headline, the range and its reads, «fold», the seven days (one bar a read, as tall as its minutes), the apps, the cut table and today's block, and the chain does not move
-  - when a day is clicked, then its block shows; «fold» and escape fold the week, focus back on the strip; an escape typed in a field on the page stays the field's
+  - then the bar grows upward over the page: the headline, the range and its reads, «fold», the seven days (one bar a read, as tall as its minutes), the apps and the cut table, no day's block, and the chain does not move
+  - when the pointer is on a day or the keyboard focus on it, then its block shows beside it, and it goes when they leave; «fold» and escape fold the week, focus back on the strip; an escape typed in a field on the page stays the field's
+  - decision: a day's block is a hover, none shown at rest (dima, 4 Dec: «works via hover instead… not shown by default unless hovered»)
 - ✅ the week's quiet states
   - given an empty day, then it reads «no reads»; given reads no engine spoke, then «N unspoken» in the muted ink
   - given no records file, then the strip is flat and the figures read zero, with no error
