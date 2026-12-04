@@ -235,7 +235,7 @@ describe('a save whose turn comes later', () => {
   it('carries no heart of an engine it never had', () => {
     const from = {
       ...CONFIG,
-      engines: { ...CONFIG.engines, gemini: { favourites: ['Kore'] } },
+      engines: { ...CONFIG.engines, speechify: { favourites: ['harper_32'] } },
     };
 
     expect(changesSince(faster, from)).toEqual({

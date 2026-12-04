@@ -25,7 +25,7 @@ enum ConfigTest {
             ("an engine with nothing named", knobs("{}"), "- 1.0 1.0"),
             ("an engine with everything named", knobs(#"{"model":"s2","speed":1.5,"gain":2}"#), "s2 1.5 2.0"),
             ("a name an older daemon kept", knobs(#"{"oneOutput":true,"speed":1.5}"#), "- 1.5 1.0"),
-            ("an engine that is not there", answer(file()) { "\($0[.gemini].speed) \($0[.gemini].gain) \($0[.gemini].voices)" }, "1.0 1.0 -"),
+            ("an engine that is not there", answer(file()) { "\($0[.speechify].speed) \($0[.speechify].gain) \($0[.speechify].voices)" }, "1.0 1.0 -"),
             ("the lowest speed", knobs(#"{"speed":0.5}"#), "- 0.5 1.0"),
             ("a speed under it", knobs(#"{"speed":0.49}"#), range("speed", "0.49")),
             ("the highest speed", knobs(#"{"speed":3}"#), "- 3.0 1.0"),
@@ -37,10 +37,10 @@ enum ConfigTest {
             ("a language's own voice", voice(#"{"en":"Jessica","*":"Sarah"}"#, .en), "Jessica"),
             ("a language with no voice of its own", voice(#"{"en":"Jessica","*":"Sarah"}"#, .uk), "Sarah"),
             ("a language no voice serves", voice(#"{"en":"Jessica"}"#, .uk), "-"),
-            ("a provider with no engine in a chain is skipped", answer(file(chain: #"{"en":["polly","kokoro","system"]}"#)) { "\($0.chain[.en, default: []].map(\.rawValue)) skipped \($0.skipped)" }, #"["kokoro", "system"] skipped ["polly"]"#),
+            ("a provider with no engine in a chain is skipped", answer(file(chain: #"{"en":["gemini","kokoro","system"]}"#)) { "\($0.chain[.en, default: []].map(\.rawValue)) skipped \($0.skipped)" }, #"["kokoro", "system"] skipped ["gemini"]"#),
             ("an unknown language", answer(file(chain: #"{"de":["kokoro"]}"#)) { "\($0.chain)" }, unknown("de")),
-            ("a provider with no engine in the engines is skipped", answer(file(engines: #"{"koko":{"gain":2},"fish":{}}"#)) { "\($0.summary) skipped \($0.skipped)" }, #"fish: voice -, speed 1.0, gain 1.0 skipped ["koko"]"#),
-            ("a chain keeps its order", answer(file(chain: #"{"uk":["fish","system","gemini"]}"#)) { $0.chain[.uk, default: []].map(\.rawValue).joined(separator: " ") }, "fish system gemini"),
+            ("a provider with no engine in the engines is skipped", answer(file(engines: #"{"gemini":{"gain":2},"fish":{}}"#)) { "\($0.summary) skipped \($0.skipped)" }, #"fish: voice -, speed 1.0, gain 1.0 skipped ["gemini"]"#),
+            ("a chain keeps its order", answer(file(chain: #"{"uk":["fish","system","speechify"]}"#)) { $0.chain[.uk, default: []].map(\.rawValue).joined(separator: " ") }, "fish system speechify"),
             ("the pill's knobs, not named", answer(file()) { "\($0.meterGlideMs) \($0.meterFlowMs) \($0.firstAudioMs)" }, "30.0 40.0 900"),
             ("the pill's knobs, named", answer(file(more: #","meterGlideMs":0,"meterFlowMs":55"#)) { "\($0.meterGlideMs) \($0.meterFlowMs)" }, "0.0 55.0"),
         ])
@@ -51,9 +51,9 @@ enum ConfigTest {
         return check("engine table", [
             ("cloud", names { $0.isCloud }, names { $0.facts.keyName != nil }),
             ("streams", names { $0.facts.streams }, "elevenlabs fish"),
-            ("speaks english", names { $0.speaks(.en) }, "elevenlabs kokoro system fish gemini speechify"),
-            ("speaks ukrainian", names { $0.speaks(.uk) }, "elevenlabs system fish gemini"),
-            ("speaks russian", names { $0.speaks(.ru) }, "elevenlabs system fish gemini"),
+            ("speaks english", names { $0.speaks(.en) }, "elevenlabs kokoro system fish speechify"),
+            ("speaks ukrainian", names { $0.speaks(.uk) }, "elevenlabs system fish"),
+            ("speaks russian", names { $0.speaks(.ru) }, "elevenlabs system fish"),
         ])
     }
 

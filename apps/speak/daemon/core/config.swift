@@ -97,7 +97,7 @@ struct EngineConfig: Decodable, Equatable {
     // the voices dima hearted: the page sorts by them, a heart writes them, no read asks them
     var favourites: [String] = []
     var model: String?
-    // per language; for kokoro and gemini one voice serves every language they speak
+    // per language; for kokoro one voice serves every language it speaks
     var voice: [String: String] = [:]
     // playback rate, pitch kept; 1 is the engine's own pace
     var speed: Double = 1

@@ -145,7 +145,7 @@ enum StoreTest {
             ("on", heart("fish", "x", true), #"-      "favourites": ["933563129e564b19a115bedd57b7406a"], +      "favourites": ["933563129e564b19a115bedd57b7406a", "x"],"#),
             ("off", heart("kokoro", "af_bella", false), #"-      "favourites": [ -        "af_heart", -        "af_bella", -        "af_jessica", -        "af_nova", -        "af_alloy" -      ], +      "favourites": ["af_heart", "af_jessica", "af_nova", "af_alloy"],"#),
             ("on again changes nothing", heart("kokoro", "af_bella", true), ""),
-            ("the first of an engine", heart("gemini", "Kore", true), #"+      "favourites": ["Kore"],"#),
+            ("the first of an engine", heart("speechify", "harper_32", true), #"+      "favourites": ["harper_32"],"#),
             ("an unknown engine", heart("koko", "x", true), heartless),
             ("no engine", heart(nil, "x", true), heartless),
             ("no voice", heart("fish", nil, true), heartless),
@@ -168,7 +168,7 @@ enum StoreTest {
         return ""
     }
 
-    // dima's own file at slice 2: its hearts, its keys only the page reads, its layout
+    // dima's own file at slice 2, speechify in gemini's place: its hearts, its keys only the page reads, its layout
     static let shape = """
     {
       "chain": {
@@ -200,13 +200,6 @@ enum StoreTest {
             "*": "933563129e564b19a115bedd57b7406a"
           }
         },
-        "gemini": {
-          "gain": 1,
-          "model": "gemini-3.8-flash-tts",
-          "voice": {
-            "*": "Kore"
-          }
-        },
         "kokoro": {
           "favourites": [
             "af_heart",
@@ -220,6 +213,13 @@ enum StoreTest {
           "voice": {
             "*": "af_heart",
             "en": "af_heart"
+          }
+        },
+        "speechify": {
+          "gain": 1,
+          "model": "simba-3.5",
+          "voice": {
+            "*": "harper_32"
           }
         },
         "system": {

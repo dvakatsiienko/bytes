@@ -42,7 +42,7 @@
   - given a chain names an engine the page's catalogue lacks, then it draws a bare card by its id, so every rank is true and it can be switched off
   - given the daemon that runs is older than the page and names no engines, then the page says so in place of the cards and asks again every 5 s, and the stop, the settings and the save bar work on
 - ⬜ each engine wears its own brand's mark on its card
-  - given elevenlabs, fish, gemini, speechify and the macOS voice, then each card shows that brand's own mark (the catalogues' file, speechify's brand kit, the mac's Siri icon)
+  - given elevenlabs, fish, speechify and the macOS voice, then each card shows that brand's own mark (the catalogues' file, speechify's brand kit, the mac's Siri icon)
   - decision: kokoro publishes no mark, so its card wears a drawn white heart on its rose (clio's call, 1 Dec; it differs from the board)
 - ✅ a toggle puts an engine in or out of a chain
   - given an engine outside the en chain
@@ -140,7 +140,6 @@
   - given kokoro answered nothing for its 3 s, then it is benched for a minute and the presses in it start on the next voice at once; a preview of it, its warm-up or a sentence it speaks ends the bench; meanwhile a sentence no other voice of the chain speaks is still asked of it, for 3 s, or for as long as it takes once every voice is benched
   - given a cloud voice that did not begin the read gets a sentence while another plays, then its first audio budget runs from the moment nothing plays, one budget for every cloud voice of that sentence
   - given a cloud voice refuses one sentence (a 400 or a 422), or answers it with no sound, then the next voice reads on, and the next press asks the refuser again
-  - given gemini sits before another voice in a chain and has no sound within the first audio budget, then that voice reads the sentence, as for every cloud voice
   - given a voice breaks off in the middle of a sentence, then the read goes on with the next sentence, and no other voice starts that one again
   - given the daemon's main thread stuck for over a minute, then `status` no longer says speaking, so relaunch, rollback and try are open
 - ⬜ speechify reads english after kokoro, its marks lit through the word map

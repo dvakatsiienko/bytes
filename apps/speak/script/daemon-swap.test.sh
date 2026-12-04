@@ -386,7 +386,7 @@ is 'an installed path with no inode of its own never borrows the one before it' 
 # a build that knows speechify, and settings that name it, over `old`, which does not
 with_speechify() {
     mkdir -p "$root/app/daemon/core"
-    printf 'enum Engine {\n    case elevenlabs, kokoro, system, fish, gemini, speechify\n' >"$root/app/daemon/core/engine.swift"
+    printf 'enum Engine {\n    case elevenlabs, kokoro, system, fish, speechify\n' >"$root/app/daemon/core/engine.swift"
     printf '{"chain":{"en":["kokoro","speechify","system"]},"engines":{"kokoro":{},"speechify":{"gain":1}},"firstAudioMs":900}\n' >"$place"
     whole=$(cat "$place")
 }

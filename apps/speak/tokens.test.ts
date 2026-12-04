@@ -33,8 +33,7 @@ const THEME_ROLES = [
   ['--color-pill-week', 'chrome.ui.week'],
   ['--color-meter', 'brand.meter'],
   ['--color-on-brand', 'brand.on-brand'],
-  ['--color-gemini-tile', 'brand.gemini-tile'],
-  ...['elevenlabs', 'fish', 'gemini', 'kokoro', 'speechify', 'system'].map(
+  ...['elevenlabs', 'fish', 'kokoro', 'speechify', 'system'].map(
     (engine) => [`--color-brand-${engine}`, `brand.${engine}`] as const,
   ),
 ] as const;
