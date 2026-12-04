@@ -374,7 +374,7 @@ export const EngineCard = (props: EngineCardProps) => {
             <span className='text-sm text-muted-foreground'>
               {factOf(props.engine.id)}
             </span>
-            <div className='mt-2 grid grid-cols-[auto_208px_minmax(0,1fr)] items-center gap-4 max-[599px]:grid-cols-[auto_minmax(0,1fr)] max-[599px]:[&>:last-child]:col-span-2'>
+            <div className='mt-2 grid grid-cols-[auto_minmax(0,208px)_minmax(min-content,1fr)] items-center gap-4 max-[599px]:grid-cols-[auto_minmax(0,1fr)] max-[599px]:[&>:last-child]:col-span-2'>
               {playJSX('big')}
               {voiceJSX(true)}
               {controlsJSX}

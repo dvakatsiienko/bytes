@@ -7,6 +7,8 @@
 
 ## every control — the page and the pill
 
+- ✅ no card sticks out of the page's column, so the page never scrolls sideways
+  - given a window 600 px wide or more, then an off-the-line row's wave and the lead's voice picker give way first
 - ✅ every icon-only control names itself on hover and on keyboard focus, and to a screen reader
   - given an icon-only control (volume, speed, pause, stop, stick) on the page or the pill
   - when the pointer rests on it, or Tab lands on it

@@ -17,8 +17,8 @@ import {
 } from '@/week.ts';
 
 // the save bar's right half: the week strip, listened, saved and cut. each grows its hover out of the bar; a click on
-// the strip opens the week. a refused save takes the strip's room; under 1100 wide the «this week» label goes, under 1000 «not read aloud», under 800 «saved», under 600 all but
-// «listened»
+// the strip opens the week. a refused save takes the strip's room; under 1100 wide the «this week» label goes, under
+// 1000 «not read aloud», under 800 «saved», under 600 all but «listened»
 export const WeekFigures = (props: WeekFiguresProps) => {
   const cut = cutStateOf(props.week);
   return (
