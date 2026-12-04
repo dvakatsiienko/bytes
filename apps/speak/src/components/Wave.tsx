@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
 import type { Waveform } from '@/api.ts';
 
@@ -8,7 +8,22 @@ import type { Waveform } from '@/api.ts';
 export const Wave = (props: WaveProps) => {
   const picked = useContext(WaveformContext);
   const style = props.style ?? picked;
-  const heights = heightsOf(props.seed, props.bars ?? 120);
+  const box = useRef<HTMLSpanElement>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const node = box.current;
+    if (!node || props.bars !== undefined) return;
+    const observer = new ResizeObserver(([entry]) =>
+      setWidth(entry?.contentRect.width ?? 0),
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [props.bars]);
+  // enough bars to fill the box at the style's pitch, so the wave runs to its end and the heard part follows it
+  const heights = heightsOf(
+    props.seed,
+    props.bars ?? (width ? Math.ceil(width / PITCH[style]) + 1 : DEFAULT_BARS),
+  );
   const barsJSX = (className: string) => {
     if (style === 'curve')
       return (
@@ -50,22 +65,19 @@ export const Wave = (props: WaveProps) => {
     );
   };
 
-  if (!props.play)
-    return (
-      <span aria-hidden='true' className='block h-full'>
-        {barsJSX('')}
-      </span>
-    );
   const share = Math.min(1, Math.max(0, props.heard ?? 0));
+  // one box for both states, so the measure follows it from rest to play and back
   return (
-    <span aria-hidden='true' className='relative block h-full'>
-      {barsJSX('opacity-40')}
-      <span
-        className={`absolute inset-0 transition-[clip-path] duration-700 ease-linear motion-reduce:transition-none ${props.heardClass ?? ''}`}
-        data-heard
-        style={{ clipPath: `inset(0 ${100 - share * 100}% 0 0)` }}>
-        {barsJSX('')}
-      </span>
+    <span aria-hidden='true' className='relative block h-full' ref={box}>
+      {barsJSX(props.play ? 'opacity-40' : '')}
+      {props.play && (
+        <span
+          className={`absolute inset-0 transition-[clip-path] duration-700 ease-linear motion-reduce:transition-none ${props.heardClass ?? ''}`}
+          data-heard
+          style={{ clipPath: `inset(0 ${100 - share * 100}% 0 0)` }}>
+          {barsJSX('')}
+        </span>
+      )}
     </span>
   );
 };
@@ -102,6 +114,19 @@ const LOOKS: Record<
     shape: (height) => height,
   },
 };
+
+// a bar and its gap, in px: the box's width over this is how many bars fill it
+const PITCH: Record<Waveform, number> = {
+  bars: 5,
+  blocks: 7,
+  curve: 3,
+  dots: 5,
+  thin: 3,
+  wide: 10,
+};
+
+// before the box is measured
+const DEFAULT_BARS = 120;
 
 /* Helpers */
 // a speech-like line: a few phrases, each swelling and falling, with a jitter per bar; the same seed draws the same line

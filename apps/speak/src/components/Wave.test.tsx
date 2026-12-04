@@ -36,3 +36,21 @@ test("a wave with no style of its own draws the settings' waveform", async () =>
       ?.getAttribute('data-waveform'),
   ).toBe('blocks');
 });
+
+test('a wave in a wide box draws bars to its right edge', async () => {
+  const screen = await render(
+    <div style={{ height: 40, width: 900 }}>
+      <Wave seed='system' />
+    </div>,
+  );
+  const box = screen.container.querySelector('[data-waveform]') as HTMLElement;
+
+  await expect
+    .poll(() => {
+      const last =
+        [...box.querySelectorAll('i')].at(-1)?.getBoundingClientRect().right ??
+        0;
+      return box.getBoundingClientRect().right - last;
+    })
+    .toBeLessThan(3);
+});

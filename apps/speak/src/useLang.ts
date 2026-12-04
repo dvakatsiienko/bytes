@@ -15,7 +15,7 @@ export const useLang = () => {
   const go = (next: Lang) => {
     history.pushState(null, '', pathOf(next));
     setLang(next);
-    window.scrollTo({ top: 0 });
+    document.querySelector('[data-page-scroll]')?.scrollTo({ top: 0 });
   };
   return { go, lang };
 };

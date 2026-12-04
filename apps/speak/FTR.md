@@ -32,6 +32,10 @@
   - given the chain's first live voice, then its card is the big one: a colour field with its mark and its wave in white, its name at 24 px, «reads the next F4», a 48 px ▶; it alone wears its brand's colour
   - given the lead is benched, then the next live voice holds the big card
   - given a window under 1000 wide, then the field lies down as a 64 px band across the card's top
+- ✅ a card's voice sits in its top row, and its wave fills the row after ▶ ■
+  - given a card under the big one, then its voice picker sits at the right of its top row, just before «in the chain», and its wave runs from ■ to the speed and gain whatever the voice's name
+  - given a card too narrow for its top row, then the picker and the switch wrap together under the name
+  - decision: the picker leaves the well so the wave keeps the whole row (dima, 3 Dec 16:43, his shots of a half-row wave beside «Spoken Content voice (Siri)»)
 - ✅ a resting engine is one quiet line
   - given an engine in the chain that is benched or out of quota
   - then its card is one line: its badge, what is left, a meter running to «back <when>» and «in <how long>», and ▶ locked; no red or amber on it, and its mark sits on a grey tile
@@ -40,7 +44,7 @@
 - ⬜ the cards, their labels, their languages and their voices are the daemon's catalogue
   - given an engine the daemon's catalogue names and the page has no mark for, then its card carries a plain sound wave on the ink hue
   - given a chain names an engine the page's catalogue lacks, then it draws a bare card by its id, so every rank is true and it can be switched off
-  - given the daemon that runs is older than the page and names no engines, then the page says so in place of the cards and asks again every 5 s, and the stop, the settings and the save bar work on
+  - given the daemon that runs is older than the page and names no engines, then the page says so in place of the cards and asks again every 5 s, and the settings and the save bar work on
 - ⬜ each engine wears its own brand's mark on its card
   - given elevenlabs, fish, speechify and the macOS voice, then each card shows that brand's own mark (the catalogues' file, speechify's brand kit, the mac's Siri icon)
   - decision: kokoro publishes no mark, so its card wears a drawn white heart on its rose (clio's call, 1 Dec; it differs from the board)
@@ -93,7 +97,8 @@
 - ✅ ▶ previews a card through the daemon
   - given x-speak is running
   - when the user presses ▶ on a card
-  - then the daemon speaks the page's sample line with that card's unsaved settings, its ▶ turns ⏸ and its ■ lights, and the heard part of its wave, in the accent, follows how far the read is (status's `heard`), holding on a pause and lit whole at the end; at rest no wave moves
+  - then the daemon speaks the page's sample line with that card's unsaved settings, its ▶ turns ⏸ and its ■ lights, and the heard part of its wave, in the accent, follows how far the whole read is (status's `heard`), holding on a pause and lit whole at the end; at rest no wave moves
+  - and the heard part never runs back as the read's later chunks render: their sound is guessed from the seconds a letter took so far (dima, 3 Dec 17:04: it ran too fast, jumped back mid-read, then went on)
 - ✅ while a card plays, its ▶ becomes ⏸ and its ■ lights
   - given a card or an off-the-line row at rest, then its ■ sits beside ▶, greyed, so nothing in the row moves when a preview starts or stops; a card with no key shows no ■, its key field takes the room
   - given a card's preview is speaking
@@ -115,9 +120,11 @@
   - given the provider refuses a sentence over its balance, with credits left (150 for a sentence of 203), then the engine sits out an hour, and the badge keeps the provider's words for that hour while the balance stays the same
   - and the state clears when its time has passed (the hour, or the refill date), when the probe sees more credits than at the refusal, or after the engine's next success
   - decision: the chain already falls through on a quota refusal; the card only has to make it visible (dima, 2026-09-29)
+- ✅ the header holds home, the languages and the settings, and stops nothing
+  - decision: «stop F5» left the header: F5 and a card's ■ stop speech (dima, 3 Dec 16:45: «not needed here?»)
 - ✅ the header names only what is wrong: accessibility missing, or «x-speak isn't running»; while healthy it shows nothing
 - ⬜ «start» brings a stopped daemon back
-  - given x-speak does not answer, then the header reads «x-speak isn't running» with «start», stop is disabled and every ▶ is locked; a page that never read the settings says «x-speak isn't running — start it to see its settings»
+  - given x-speak does not answer, then the header reads «x-speak isn't running» with «start» and every ▶ is locked; a page that never read the settings says «x-speak isn't running — start it to see its settings»
   - when the user presses «start» on the main admin, then launchd starts `com.dima.x-speak` and the page reads its settings; when launchd refuses, the header names why with the line that starts it by hand
   - given the admin served from a worktree, then «start» is refused and never reaches the live daemon
 - 🔎 «infinite waveform» plays the pill's wave with no voice, to tune glide and flow by eye
@@ -134,7 +141,6 @@
   - then the settings file reads meterFlowMs 55, the slider moves to 55, and the daemon reloads
   - glide: how long a bar takes to reach a new level (0 jumps). flow: how long the wave holds before moving one bar outward
   - decision: a slider, not a fixed number — dima tuned it by feel over six rounds (70 → 1 ms)
-- ✅ ■ stop ends any speech
 - ⬜ a voice that hangs or breaks off hands over once, and no sentence is read twice
   - given kokoro, or a cloud voice that began the read, answers nothing while nothing plays, then after 3 s the next voice of the chain reads the sentence, a cloud one on what its sentence has left of the first audio budget; the last of a chain is waited for
   - given kokoro answered nothing for its 3 s, then it is benched for a minute and the presses in it start on the next voice at once; a preview of it, its warm-up or a sentence it speaks ends the bench; meanwhile a sentence no other voice of the chain speaks is still asked of it, for 3 s, or for as long as it takes once every voice is benched
@@ -199,6 +205,10 @@
   - given no records file, then it answers seven empty days and zeros, never an error
   - given a line that does not parse, then it is skipped and counted in the server's log
   - given an app id, then macOS is asked its name once while the server runs; an id it cannot name shows its last part
+- ✅ the header and the save bar never cover a card
+  - given a chain taller than the window, at any width, then the cards scroll in their own box between the header and the save bar, its scrollbar at the window's edge, and a control tab focus brings in lands clear of both
+  - when the user picks another language, then its page starts at the top
+  - decision: the cards scroll between the two bars, never under them (dima's pick b, 4 Dec, via clio)
 - ✅ the save bar shows the week heard
   - given the week from `GET /api/stats`, when the admin loads, then after save, reset and the status the bar shows «this week» and its strip (seven days of twelve two-hour bars of minutes heard, today in the accent), «listened», «saved» and «not read aloud», the characters the cleaner kept out
   - given the tab showing, then the bar asks for the week every 5 s, and once when the tab comes back, so a read that ends shows within 5 s, a read of one word included; the server sums the records again only when they changed

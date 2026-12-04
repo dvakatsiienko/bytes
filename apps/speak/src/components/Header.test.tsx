@@ -6,13 +6,7 @@ import { Header } from '@/components/Header.tsx';
 
 test('a tab with unsaved edits says so when the keyboard lands on it', async () => {
   const screen = await render(
-    <Header
-      edited={['uk']}
-      lang='en'
-      onLang={noop}
-      onStop={noop}
-      settings={null}
-    />,
+    <Header edited={['uk']} lang='en' onLang={noop} settings={null} />,
   );
   const openHint = () =>
     document.querySelector<HTMLElement>('[data-hint][data-open]');

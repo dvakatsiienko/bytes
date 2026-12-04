@@ -107,7 +107,6 @@ export const App = () => {
           lang={lang}
           onLang={go}
           onStart={isDown ? () => void start() : undefined}
-          onStop={() => void report(speech.stop())}
           problem={problem}
           settings={
             <p className='m-0 text-sm text-pill-muted'>
@@ -196,89 +195,101 @@ export const App = () => {
   return (
     <RangeReport value={{ onOut: handleOut, resets }}>
       <WaveformContext value={waveformOf(draft)}>
-        <div className={columnClass}>
-          <Header
-            edited={langsOf(settings.changes)}
-            lang={lang}
-            onLang={go}
-            onStart={isDown ? () => void start() : undefined}
-            onStop={() => void report(speech.stop())}
-            problem={problem}
-            settings={
-              <PlaybackSettings
-                config={draft}
-                isWaveOn={wave.isOn}
-                onEdit={edit}
-                onRestart={() => void report(api.restart())}
-                onWave={wave.setIsOn}
-                saved={settings.saved ?? draft}
-              />
-            }
-          />
-          <main className='pt-4 pb-5'>
-            <ChainBoard
-              chain={draft.chain}
-              onChain={(chain) => edit((config) => ({ ...config, chain }))}>
-              {voices.data ? (
-                <ErrorBoundary
-                  FallbackComponent={SectionFallback}
-                  resetKeys={[lang]}>
-                  <Chain
-                    config={draft}
-                    engines={voices.data}
-                    isDown={isDown}
-                    lang={lang}
-                    onChain={(chain) =>
-                      edit((config) => ({
-                        ...config,
-                        chain: { ...config.chain, [lang]: chain },
-                      }))
-                    }
-                    onFavourite={(engine, voice, isFavourite) =>
-                      void setFavourite(engine, voice, isFavourite)
-                    }
-                    onKey={setKey}
-                    onPause={() => void report(speech.pause())}
-                    onPreview={(engine) => void preview(engine)}
-                    onSample={(sample) =>
-                      setSamples({ ...samples, [lang]: sample })
-                    }
-                    onSettings={setEngine}
-                    onStop={() => void report(speech.stop())}
-                    onVoice={(engine, voice) => setVoice(engine, voice)}
-                    playing={
-                      playing?.lang === lang
-                        ? {
-                            engine: playing.engine,
-                            heard: statusData.heard,
-                            isPaused: statusData.paused === true,
-                          }
-                        : undefined
-                    }
-                    sample={samples[lang]}
-                    sampleDefault={SAMPLES[lang]}
-                    saved={settings.saved ?? draft}
-                    status={statusData}
-                    title={title}
-                  />
-                </ErrorBoundary>
-              ) : (
-                <p className='text-muted-foreground'>
-                  {voices.error ? voices.error.message : 'reading the engines…'}
-                </p>
-              )}
-            </ChainBoard>
+        {/* the chain scrolls in its own box, full width so the scrollbar stays at the window's edge; the header and
+            the save bar sit outside it, so neither ever lies over a card */}
+        <div className='flex h-dvh flex-col'>
+          <div className={`${widthClass} shrink-0 pt-3`}>
+            <Header
+              edited={langsOf(settings.changes)}
+              lang={lang}
+              onLang={go}
+              onStart={isDown ? () => void start() : undefined}
+              problem={problem}
+              settings={
+                <PlaybackSettings
+                  config={draft}
+                  isWaveOn={wave.isOn}
+                  onEdit={edit}
+                  onRestart={() => void report(api.restart())}
+                  onWave={wave.setIsOn}
+                  saved={settings.saved ?? draft}
+                />
+              }
+            />
+          </div>
+          <main
+            // a control tab focus brings in lands clear of the box's top edge, so its hint fits above it inside the box
+            className='min-h-0 flex-1 overflow-y-auto scroll-pt-12 scroll-pb-4'
+            data-page-scroll>
+            <div className={`${widthClass} pt-4 pb-5`}>
+              <ChainBoard
+                chain={draft.chain}
+                onChain={(chain) => edit((config) => ({ ...config, chain }))}>
+                {voices.data ? (
+                  <ErrorBoundary
+                    FallbackComponent={SectionFallback}
+                    resetKeys={[lang]}>
+                    <Chain
+                      config={draft}
+                      engines={voices.data}
+                      isDown={isDown}
+                      lang={lang}
+                      onChain={(chain) =>
+                        edit((config) => ({
+                          ...config,
+                          chain: { ...config.chain, [lang]: chain },
+                        }))
+                      }
+                      onFavourite={(engine, voice, isFavourite) =>
+                        void setFavourite(engine, voice, isFavourite)
+                      }
+                      onKey={setKey}
+                      onPause={() => void report(speech.pause())}
+                      onPreview={(engine) => void preview(engine)}
+                      onSample={(sample) =>
+                        setSamples({ ...samples, [lang]: sample })
+                      }
+                      onSettings={setEngine}
+                      onStop={() => void report(speech.stop())}
+                      onVoice={(engine, voice) => setVoice(engine, voice)}
+                      playing={
+                        playing?.lang === lang
+                          ? {
+                              engine: playing.engine,
+                              heard: statusData.heard,
+                              isPaused: statusData.paused === true,
+                            }
+                          : undefined
+                      }
+                      sample={samples[lang]}
+                      sampleDefault={SAMPLES[lang]}
+                      saved={settings.saved ?? draft}
+                      status={statusData}
+                      title={title}
+                    />
+                  </ErrorBoundary>
+                ) : (
+                  <p className='text-muted-foreground'>
+                    {voices.error
+                      ? voices.error.message
+                      : 'reading the engines…'}
+                  </p>
+                )}
+              </ChainBoard>
+            </div>
           </main>
-          <SaveBar
-            count={settings.count}
-            isWeekOpen={isWeekOpen}
-            onReset={() => void reset()}
-            onSave={() => void save()}
-            onWeek={setIsWeekOpen}
-            out={Object.values(outs)[0]}
-            refusal={refusal}
-            week={week}
-          />
+          <div className={`${widthClass} shrink-0 pb-3`}>
+            <SaveBar
+              count={settings.count}
+              isWeekOpen={isWeekOpen}
+              onReset={() => void reset()}
+              onSave={() => void save()}
+              onWeek={setIsWeekOpen}
+              out={Object.values(outs)[0]}
+              refusal={refusal}
+              week={week}
+            />
+          </div>
           {/* a toast rises clear of the pinned save bar */}
           <Toaster
             mobileOffset={{ bottom: 88 }}
@@ -293,8 +304,9 @@ export const App = () => {
 
 /* Styles */
 // one centred column: 1120 at 1440, 1320 at 1728, the window minus 24 px gutters below 1168
-const columnClass =
-  'mx-auto flex min-h-dvh w-[min(100vw-48px,max(1120px,(100vw-1440px)*25/36+1120px),1320px)] flex-col pt-3';
+const widthClass =
+  'mx-auto w-[min(100vw-48px,max(1120px,(100vw-1440px)*25/36+1120px),1320px)]';
+const columnClass = `${widthClass} flex min-h-dvh flex-col pt-3`;
 
 /* Helpers */
 // the line under the header before the settings came: the socket's own error means nothing to a reader
