@@ -175,6 +175,15 @@ private func cutLatin(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleane
         }
     }
     if cleaner.on(.urls) { t = t.replacing(Cut.url, "$1", .caseInsensitive) }
+    // a path says only its last part, before the rules that rewrite a version, a date, a ticket or an id, so a folder
+    // named like one never breaks the path apart, as the count above takes a path before an id
+    if cleaner.on(.paths) {
+        t = t.replacing(Cut.path) { g in
+            let path = dropStop(g[0])
+            guard isPath(path) else { return g[0] }
+            return (pathParts(path).last.map(String.init) ?? "") + g[0].dropFirst(path.count)
+        }
+    }
     if cleaner.on(.ids) { t = t.replacing(Cut.uuid, "an id") }
     // «pid» keeps its own place, so no spoken word comes from the number it drops
     if cleaner.on(.ids) { t = t.replacing("\\bpid(?=\\s*[:=]?\\s*\\d)", .caseInsensitive) { _ in "pid" }.replacing("(?<=\\bpid)\\s*[:=]?\\s*\\d+", "") }
@@ -199,15 +208,19 @@ private func cutLatin(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleane
     }
     if cleaner.on(.units) { t = t.replacing(Cut.decade) { g in decade(g) } }
     if cleaner.on(.units) { t = t.replacing(Cut.unit(lists), .caseInsensitive) { g in "\(g[1]) \(lists.units[g[2].lowercased()] ?? g[2])" } }
-    // a path says only its last part; a bare «audio/video» is two words, not a path
+    // a bare «audio/video» is two words, not a path; it waits for the units, so «kb/s» is said as one. a path the rules
+    // above laid bare («localhost:3000/docs/readme.md» once the port rule ran) still says its last part
     if cleaner.on(.paths) {
         t = t.replacing(Cut.path) { g in
-            let path = dropStop(g[0]), stop = g[0].dropFirst(path.count)
-            let parts = path.split(separator: "/").filter { !["~", ".", ".."].contains($0) }
-            return (isPath(path) ? parts.last.map(String.init) ?? "" : parts.joined(separator: " ")) + stop
+            let path = dropStop(g[0]), parts = pathParts(path)
+            return (isPath(path) ? parts.last.map(String.init) ?? "" : parts.joined(separator: " ")) + g[0].dropFirst(path.count)
         }
     }
     return t
+}
+
+private func pathParts(_ path: Substring) -> [Substring] {
+    path.split(separator: "/").filter { !["~", ".", ".."].contains($0) }
 }
 
 private func rewriteLatin(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleaner) -> SourcedText {

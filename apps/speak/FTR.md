@@ -324,10 +324,11 @@
   - then the voice says «exa dot md» for `docs/test-drive/exa.md`, «a markdown file link», «pid», «a commit», «an id» — never a full path or the digits
   - and a number after a file name is its line: `reminders.md:43` says «reminders dot md, line 43»
   - and a decade is never seconds: «'90s» says «nineties», «1990s» «nineteen nineties», while «90s» alone stays «90 seconds»
+  - and a folder named like a version, a date or a ticket stays part of its path: `~/notes/v1.2/readme.md` says «readme dot md»
 - ⬜ each cleaner rule has a switch
   - given `{"cleaner": {"rules": {"paths": false}}}` in the settings file, when the next press reads `docs/test-drive/exa.md`, then the voice says the whole path, and every other rule reads as before
   - given no `cleaner` section, then every rule is on; given a rule name it does not know, then the load fails and names it
-  - the rules, in their order: `lists`, `codeBlocks`, `markdown`, `emoji`, `lineEnds`, `fileLinks`, `urls`, `ids`, `dates`, `addresses`, `ticketIds`, `versions`, `units`, `paths`, `codeNames`, `words`, `symbols`
+  - the rules, in their order: `lists`, `codeBlocks`, `markdown`, `emoji`, `lineEnds`, `fileLinks`, `urls`, `paths`, `ids`, `dates`, `addresses`, `ticketIds`, `versions`, `units`, `codeNames`, `words`, `symbols`
   - decision: a daemon from before the switches loads a settings file that holds the section and reads with every rule on
 - ⬜ a word in the dictionary is said his way, on every engine
   - given `{"cleaner": {"dictionary": {"cc": "Claude Code"}}}` in the settings file, when the next press reads «ask cc now», then every engine hears «ask Claude Code now»

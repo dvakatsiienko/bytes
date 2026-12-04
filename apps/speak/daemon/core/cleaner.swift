@@ -4,7 +4,7 @@ import Foundation
 
 enum CleanerRule: String, CaseIterable {
     case lists, codeBlocks, markdown, emoji, lineEnds
-    case fileLinks, urls, ids, dates, addresses, ticketIds, versions, units, paths, codeNames, words
+    case fileLinks, urls, paths, ids, dates, addresses, ticketIds, versions, units, codeNames, words
     case symbols
 }
 
