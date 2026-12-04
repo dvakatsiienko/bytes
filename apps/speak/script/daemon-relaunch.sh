@@ -58,24 +58,32 @@ while launchctl print "$domain/$label" >/dev/null 2>&1; do
     fi
     sleep 0.2
 done
+# a server that outlives its kill is said, and the exit says it too; the daemon is started either way
+kokoro_kept=0
 if [ "$kokoro" = yes ]; then
-    # the pid that listens on kokoro's port, never one matched by name
-    server=$(lsof -nP -iTCP:7385 -sTCP:LISTEN -t 2>/dev/null || true)
+    # the pids that listen on kokoro's port, never one matched by name
+    server=$(lsof -nP -iTCP:7385 -sTCP:LISTEN -t 2>/dev/null | tr '\n' ' ' || true)
     if [ -n "$server" ]; then
-        kill "$server" || true
+        # shellcheck disable=SC2086 # one word a pid
+        kill $server || true
         tries=0
         while lsof -nP -iTCP:7385 -sTCP:LISTEN -t >/dev/null 2>&1 && [ "$tries" -lt 50 ]; do
             tries=$((tries + 1))
             sleep 0.2
         done
-        echo "relaunch: kokoro's server $server stopped; the daemon starts a fresh one"
+        if lsof -nP -iTCP:7385 -sTCP:LISTEN -t >/dev/null 2>&1; then
+            kokoro_kept=1
+            echo "relaunch: kokoro's server ${server% } still listens on 7385 after 10 s; the daemon keeps it" >&2
+        else
+            echo "relaunch: kokoro's server ${server% } stopped; the daemon starts a fresh one"
+        fi
     fi
 fi
 # the build that stopped may have come up once more on its way out
 rm -f "$start_mark" || true
 code=0
 launchctl bootstrap "$domain" "$HOME/Library/LaunchAgents/$label.plist" || code=1
-[ "$watched" = yes ] || exit "$code"
+[ "$watched" = yes ] || exit $((code | kokoro_kept))
 [ "$code" -eq 0 ] || why='was not started by launchd'
 # longer than launchd's 30 s retry of a start that died
 tries=0
@@ -109,7 +117,7 @@ if [ "$code" -eq 0 ]; then
         if [ "$(running_inode)" = "$(stat -f %i "$installed")" ] && daemon_answers; then
             rm -f "$unstarted"
             echo "relaunch: $name is up" || true
-            exit 0
+            exit "$kokoro_kept"
         fi
         sleep 1
     done
