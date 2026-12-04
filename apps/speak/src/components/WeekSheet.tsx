@@ -79,7 +79,7 @@ export const WeekSheet = (props: WeekSheetProps) => {
   return (
     <section
       aria-label='this week'
-      className='absolute inset-x-[-1px] bottom-full flex flex-col gap-4 rounded-t-[28px] border border-pill-line bg-pill px-6 pt-5 pb-[18px] text-pill-ink'
+      className='absolute inset-x-[-1px] bottom-full flex flex-col gap-4 rounded-t-[28px] border border-b-0 border-pill-line bg-pill px-6 pt-5 pb-[18px] text-pill-ink'
       data-week-sheet>
       <div className='flex items-baseline gap-4'>
         <p className='min-w-0 flex-1 text-[22px] leading-[1.35] tracking-[-0.02em] select-text'>
@@ -119,7 +119,12 @@ export const WeekSheet = (props: WeekSheetProps) => {
           )}
         </div>
         <div>
-          <p className='mb-1.5 font-semibold'>cut in the last seven days</p>
+          <p className='mb-1.5 font-semibold'>
+            not read aloud{' '}
+            {cut.kind === 'counted' && cut.from
+              ? `since ${cut.from}`
+              : 'in the last seven days'}
+          </p>
           {cut.kind === 'counted' ? (
             <>
               <div className={`${cutRowClass} h-6 text-pill-muted`}>
@@ -129,9 +134,6 @@ export const WeekSheet = (props: WeekSheetProps) => {
                 <span>said as</span>
               </div>
               {cutRowListJSX}
-              {cut.from && (
-                <p className='mt-1 text-pill-muted'>counted from {cut.from}</p>
-              )}
             </>
           ) : (
             <NotCounted />

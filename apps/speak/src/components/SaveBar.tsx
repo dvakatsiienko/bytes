@@ -37,7 +37,7 @@ export const SaveBar = (props: SaveBarProps) => {
 
   return (
     <footer
-      className={`sticky bottom-3 z-30 mt-auto flex h-14 items-center gap-2 border border-pill-line px-3 text-pill-ink ${isOpen ? 'rounded-b-[28px] border-t-transparent bg-pill' : 'rounded-[28px] bg-pill/95'}`}
+      className={`sticky bottom-3 z-30 mt-auto flex h-14 items-center gap-2 border border-pill-line px-3 text-pill-ink ${isOpen ? 'rounded-b-[28px] border-t-transparent bg-pill' : 'rounded-[28px] bg-pill/95 has-data-popup-open:bg-pill'}`}
       ref={footer}>
       <button
         className={savePillClass}
