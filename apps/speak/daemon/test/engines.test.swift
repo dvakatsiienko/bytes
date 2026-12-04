@@ -123,6 +123,7 @@ enum EnginesTest {
             ("fish, a paid one, empty", await left(.fish, #"{"credit":"0"}"#, "s2.1-pro"), Balance(left: 0, empty: "api balance $0 — top up at fish.audio")),
             ("fish, no number", await left(.fish, #"{"credit":null}"#, "s2.1-pro"), nil),
             ("kokoro has none", await left(.kokoro, "{}", nil), nil),
+            ("speechify, keyed, tells none", await left(.speechify, "{}", nil), nil),
         ])
     }
 

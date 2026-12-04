@@ -168,7 +168,7 @@ enum StoreTest {
         return ""
     }
 
-    // dima's own file at slice 2: its hearts, its keys only the page reads, its layout
+    // dima's own file at slice 2, speechify in gemini's place: its hearts, its keys only the page reads, its layout
     static let shape = """
     {
       "chain": {
