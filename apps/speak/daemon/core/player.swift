@@ -35,6 +35,10 @@ final class Player {
     // seconds of sound scheduled since the read began, at 1×, and the stretches of it a device dropped
     private(set) var sound = 0.0
     private(set) var dropped: [Range<Double>] = []
+    // the read's letters, and those whose sound came: the sound still to come is guessed from the seconds a letter took
+    private var letters = (total: 0, rendered: 0)
+    // the share last told: a guess that shrinks as a chunk renders never moves the meter back
+    private var told = 0.0
     private var pending = 0
     private var drainWaiters: [UUID: CheckedContinuation<Void, Never>] = [:]
     private var generation = 0
@@ -64,19 +68,26 @@ final class Player {
     // seconds heard, and seconds into the sound, since the read began
     var played: (heard: Double, position: Double) { clock.reading(at: now()) }
 
-    // how far the read is, 0 to 1: the sound past so far over the sound rendered so far, which grows while a long read
-    // renders. a cut-off stretch counts as past
+    // how far the read is, 0 to 1: the sound past so far over the whole read's sound, the chunks not rendered yet guessed
+    // from the seconds each letter took so far. a cut-off stretch counts as past
     var heardShare: Double? {
         guard sound > 0 else { return nil }
         let head = dropped.reduce(played.position) { $0 + $1.upperBound - $1.lowerBound }
-        return min(1, head / sound)
+        let ahead = letters.rendered > 0 ? Double(max(0, letters.total - letters.rendered)) * sound / Double(letters.rendered) : 0
+        told = max(told, min(1, head / (sound + ahead)))
+        return told
     }
 
-    func readBegan() {
+    func readBegan(letters total: Int = 0) {
         clock = PlayClock()
         sound = 0
         dropped = []
+        letters = (total, 0)
+        told = 0
     }
+
+    // a chunk's first sound came: its letters count as rendered
+    func rendering(letters count: Int) { letters.rendered += count }
 
     // the output starts while the first chunk is asked, so it is up when the sound lands (20–70 ms off the first
     // sound); a read that ends or fails rests it as before. a refused start is tried again at the first sound

@@ -93,10 +93,10 @@ final class Speaker: ReadTarget {
     // the next press can use it
     func serverIsWarm(of engine: Engine) { skipUntil[engine] = nil }
 
-    private func happened(_ event: PlaybackEvent) {
+    private func happened(_ event: PlaybackEvent, letters: Int = 0) {
         let before = playback
         playback = next(before, event)
-        if case .began = event { player.readBegan() }
+        if case .began = event { player.readBegan(letters: letters) }
         if playback.isPaused != before.isPaused { playback.isPaused ? player.pause() : player.resume() }
         if playback != before {
             pill.follow(playback)
@@ -182,7 +182,7 @@ final class Speaker: ReadTarget {
     func speak(_ parts: [Chunk], only: Engine?, pressed: ContinuousClock.Instant) -> Int {
         reads += 1
         let read = reads
-        happened(.began(read))
+        happened(.began(read), letters: parts.filter { !$0.isCodeBlock }.reduce(0) { $0 + $1.text.count })
         job = Task {
             var isFirst = true
             // the engine the pill last said reads in the chain's first one's place
@@ -224,6 +224,7 @@ final class Speaker: ReadTarget {
                 let firstAudioMs = saved().firstAudioMs
                 let newBudget = { firstAudioBudgetEnds(isPlaying: self.player.isPlaying, firstAudioMs: firstAudioMs, now: .now) }
                 var budgetEnds = newBudget()
+                var isRendered = false
                 for engine in engines + lastResorts(chain: saved().chain, lang: chunk.lang, only: only, after: engines) {
                     var isHeard = false
                     // a sound kept from before says nothing of the engine's health
@@ -239,6 +240,8 @@ final class Speaker: ReadTarget {
                     do {
                         try await voices.speak(chunk, with: engine, settings: { self.settings(engine) }, deadline: deadline, onMarks: lights) { isCached in
                             if isFirst { self.write("first audio: \(engine.rawValue) \(elapsed(pressed))\(isCached ? ", kept" : "")") }
+                            if !isRendered { self.player.rendering(letters: chunk.text.count) }
+                            isRendered = true
                             self.pill.heard(engine)
                             // the chain's own first voice out of quota: the pill says who reads instead, once per voice
                             if let first = self.saved().chain[chunk.lang]?.first, first != engine, only == nil, toldFellThrough != engine,
