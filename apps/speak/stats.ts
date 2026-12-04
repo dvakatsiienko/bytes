@@ -1,5 +1,5 @@
-// the week the save bar shows, summed from the read records (`~/.local/share/x-speak/reads.jsonl`) each time it is
-// asked for: nothing is stored twice, and no word of a read is in the file or in the answer
+// the week the save bar shows, summed from the read records (`~/.local/share/x-speak/reads.jsonl`) when they or the
+// local day changed (admin.ts keeps the last one): no word of a read is in the file or in the answer
 
 // a silent reader's words a minute (FTR: reading time saved)
 const WORDS_A_MINUTE = 238;

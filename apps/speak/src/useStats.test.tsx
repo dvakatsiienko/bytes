@@ -30,7 +30,11 @@ test('the week is asked on load, again every five seconds, and when the tab come
   await vi.advanceTimersByTimeAsync(5000);
   await expect.poll(() => stats.mock.calls.length).toBe(2);
 
+  // a hidden tab asks nothing
   focusManager.setFocused(false);
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(stats.mock.calls.length).toBe(2);
+
   focusManager.setFocused(true);
   await expect.poll(() => stats.mock.calls.length).toBe(3);
 });

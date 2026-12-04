@@ -1,6 +1,6 @@
 // the voice admin's handler: the built page, the daemon's control socket as an api, and the week summed from the
-// daemon's read records. no settings and no file of its own, only the last week it summed: the daemon owns the settings. server.ts hands it this mac's
-// paths and listens
+// daemon's read records. it keeps the last week it summed and nothing else: the daemon owns the settings. server.ts
+// hands it this mac's paths and listens
 import { execFile } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
@@ -161,7 +161,7 @@ export const createAdmin = ({
     const now = Date.now();
     const file = await stat(records).catch(() => undefined);
     const day = new Date(now).toLocaleDateString('en', { timeZone: zone });
-    const key = `${file?.size}:${file?.mtimeMs}:${day}`;
+    const key = `${file?.size}:${file?.mtimeMs}:${zone}:${day}`;
     if (summed?.key === key) return summed.week;
     const week = await weekOf(await recordsOf(records), {
       nameOf: named,
