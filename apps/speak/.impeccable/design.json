@@ -463,21 +463,6 @@
           "#cabffd",
           "#efecff"
         ]
-      },
-      "brand-gemini": {
-        "role": "tertiary",
-        "displayName": "Gemini Blue",
-        "canonical": "#6f8cf2",
-        "tonalRamp": [
-          "#030033",
-          "#100d6e",
-          "#253492",
-          "#4057b8",
-          "#5f7ade",
-          "#839ffc",
-          "#b5c7fe",
-          "#e8eeff"
-        ]
       }
     },
     "typographyMeta": {

@@ -60,7 +60,7 @@ enum StartTest {
         // the keys line of the three engines these rows are about, however many more the catalogue holds
         let about = { (line: String) in
             guard line.hasPrefix("keys: "), !line.hasPrefix("keys: not") else { return line }
-            return "keys: " + line.dropFirst(6).components(separatedBy: ", ").filter { ["elevenlabs", "fish", "gemini"].contains($0.split(separator: " ").first.map(String.init)) }.joined(separator: ", ")
+            return "keys: " + line.dropFirst(6).components(separatedBy: ", ").filter { ["elevenlabs", "fish", "speechify"].contains($0.split(separator: " ").first.map(String.init)) }.joined(separator: ", ")
         }
         let row = { (name: String, act: @MainActor (Keys, PlantedRunner, Calls) async -> Void, want: String) in
             let calls = Calls(), runner = PlantedRunner()
@@ -79,18 +79,18 @@ enum StartTest {
             let keys = Keys(run: { try await runner.run($0) }, keychain: { held[$0] }, now: { runner.now }, log: { calls.made.append($0) })
             await act(keys, runner)
             await settle()
-            rows.append((name, (calls.made.map(about) + ["\(keys[.elevenlabs] ?? "-") \(keys[.fish] ?? "-") \(keys[.gemini] ?? "-")", "\(runner.asked) asked"]).joined(separator: " | "), want))
+            rows.append((name, (calls.made.map(about) + ["\(keys[.elevenlabs] ?? "-") \(keys[.fish] ?? "-") \(keys[.speechify] ?? "-")", "\(runner.asked) asked"]).joined(separator: " | "), want))
         }
         await keychain("a key in the keychain wins over the runner's", [.fish: "mine"], { keys, _ in await keys.load() },
-                       "keys: elevenlabs ok, fish keychain, gemini ok | elevenlabs mine gemini | 1 asked")
+                       "keys: elevenlabs ok, fish keychain, speechify ok | elevenlabs mine speechify | 1 asked")
         await keychain("one the runner has none of", [.fish: "mine"], { keys, runner in runner.missing = ["fish"]; await keys.load() },
-                       "keys: elevenlabs ok, fish keychain, gemini ok | elevenlabs mine gemini | 1 asked")
-        await keychain("every key in the keychain asks no runner", Dictionary(uniqueKeysWithValues: Engine.allCases.filter(\.isCloud).map { ($0, "x") }).merging([.elevenlabs: "a", .fish: "b", .gemini: "c"]) { $1 }, { keys, _ in await keys.load() },
-                       "keys: elevenlabs keychain, fish keychain, gemini keychain | a b c | 0 asked")
+                       "keys: elevenlabs ok, fish keychain, speechify ok | elevenlabs mine speechify | 1 asked")
+        await keychain("every key in the keychain asks no runner", Dictionary(uniqueKeysWithValues: Engine.allCases.filter(\.isCloud).map { ($0, "x") }).merging([.elevenlabs: "a", .fish: "b", .speechify: "c"]) { $1 }, { keys, _ in await keys.load() },
+                       "keys: elevenlabs keychain, fish keychain, speechify keychain | a b c | 0 asked")
         await keychain("a runner that fails leaves the keychain's", [.fish: "mine"], { keys, runner in runner.fails = true; await keys.load() },
-                       "keys: not loaded — timeout | keys: elevenlabs missing, fish keychain, gemini missing | - mine - | 1 asked")
+                       "keys: not loaded — timeout | keys: elevenlabs missing, fish keychain, speechify missing | - mine - | 1 asked")
         let slow = PlantedRunner()
-        slow.missing = ["gemini"]
+        slow.missing = ["speechify"]
         let open = NSLock()
         nonisolated(unsafe) var isOpen = true
         let locked = Keys(run: { try await slow.run($0) }, keychain: { engine in open.withLock { isOpen && engine == .fish ? "mine" : nil } }, now: { slow.now }, log: { _ in })
@@ -98,30 +98,30 @@ enum StartTest {
         open.withLock { isOpen = false }
         await press(locked, slow, 61)
         rows.append(("a keychain locked later takes no key back", "\(locked[.fish] ?? "-") \(slow.asked) asked", "mine 2 asked"))
-        let alone = Keys(run: nil, keychain: { $0 == .gemini ? "mine" : nil }, log: { _ in })
+        let alone = Keys(run: nil, keychain: { $0 == .speechify ? "mine" : nil }, log: { _ in })
         await alone.load()
-        rows.append(("the keychain alone, with no runner", "\(alone[.gemini] ?? "-") \(alone[.fish] ?? "-")", "mine -"))
+        rows.append(("the keychain alone, with no runner", "\(alone[.speechify] ?? "-") \(alone[.fish] ?? "-")", "mine -"))
         await row("every key there", { keys, runner, calls in
             await keys.load()
-            calls.made.append("\(keys[.elevenlabs] ?? "-") \(keys[.fish] ?? "-") \(keys[.gemini] ?? "-") \(keys[.kokoro] ?? "-")")
+            calls.made.append("\(keys[.elevenlabs] ?? "-") \(keys[.fish] ?? "-") \(keys[.speechify] ?? "-") \(keys[.kokoro] ?? "-")")
             await press(keys, runner, 61)
-        }, "keys: elevenlabs ok, fish ok, gemini ok | elevenlabs fish gemini - | 1 asked")
+        }, "keys: elevenlabs ok, fish ok, speechify ok | elevenlabs fish speechify - | 1 asked")
         await row("a missing one is looked for a minute later, not sooner", { keys, runner, _ in
             runner.missing = ["fish"]
             await keys.load()
             await press(keys, runner, 60)
             runner.missing = []
             await press(keys, runner, 1)
-        }, "keys: elevenlabs ok, fish missing, gemini ok | keys: elevenlabs ok, fish ok, gemini ok | 2 asked")
+        }, "keys: elevenlabs ok, fish missing, speechify ok | keys: elevenlabs ok, fish ok, speechify ok | 2 asked")
         await row("a run that failed keeps the keys it had, and is tried again", { keys, runner, calls in
             runner.missing = ["fish"]
             await keys.load()
             runner.fails = true
             await press(keys, runner, 61)
-            calls.made.append(keys[.gemini] ?? "-")
+            calls.made.append(keys[.speechify] ?? "-")
             runner.fails = false
             await press(keys, runner, 61)
-        }, "keys: elevenlabs ok, fish missing, gemini ok | keys: not loaded — timeout | gemini | keys: elevenlabs ok, fish missing, gemini ok | 3 asked")
+        }, "keys: elevenlabs ok, fish missing, speechify ok | keys: not loaded — timeout | speechify | keys: elevenlabs ok, fish missing, speechify ok | 3 asked")
         await row("one load at a time, and a minute from its end", { keys, runner, calls in
             runner.missing = ["fish"]
             await keys.load()
@@ -136,7 +136,7 @@ enum StartTest {
             await press(keys, runner, 60)
             calls.made.append("\(runner.asked) still")
             await press(keys, runner, 1)
-        }, "keys: elevenlabs ok, fish missing, gemini ok | held | keys: elevenlabs ok, fish missing, gemini ok | 2 still | keys: elevenlabs ok, fish missing, gemini ok | 3 asked")
+        }, "keys: elevenlabs ok, fish missing, speechify ok | held | keys: elevenlabs ok, fish missing, speechify ok | 2 still | keys: elevenlabs ok, fish missing, speechify ok | 3 asked")
         await row("no press looks before the first load", { keys, runner, _ in await press(keys, runner, 600) }, "0 asked")
         // every keyed engine of the catalogue counts, however many there are
         let keyed = Engine.allCases.filter(\.isCloud)

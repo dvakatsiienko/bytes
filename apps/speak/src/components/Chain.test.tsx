@@ -52,7 +52,7 @@ test('a chain at rest runs no animation', async () => {
 test('an off-the-line row keeps ▶ in place when its preview plays', async () => {
   const config = live.config as Config;
   const status = live.status as Status;
-  const chain = (playing?: { engine: 'gemini'; isPaused: boolean }) => (
+  const chain = (playing?: { engine: 'speechify'; isPaused: boolean }) => (
     <Chain
       config={config}
       engines={live.voices.engines as EngineEntry[]}
@@ -78,13 +78,13 @@ test('an off-the-line row keeps ▶ in place when its preview plays', async () =
   const left = (name: RegExp) =>
     screen.getByRole('button', { name }).element().getBoundingClientRect().left;
   const screen = await render(chain());
-  const atRest = left(PREVIEW_GEMINI);
+  const atRest = left(PREVIEW_SPEECHIFY);
 
-  await screen.rerender(chain({ engine: 'gemini', isPaused: false }));
-  expect(left(PAUSE_GEMINI)).toBe(atRest);
+  await screen.rerender(chain({ engine: 'speechify', isPaused: false }));
+  expect(left(PAUSE_SPEECHIFY)).toBe(atRest);
 });
 
 /* Helpers */
-const PREVIEW_GEMINI = /^preview gemini/iu;
-const PAUSE_GEMINI = /^pause gemini/iu;
+const PREVIEW_SPEECHIFY = /^preview speechify/iu;
+const PAUSE_SPEECHIFY = /^pause speechify/iu;
 const noop = () => undefined;

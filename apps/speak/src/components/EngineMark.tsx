@@ -37,7 +37,6 @@ export const brandHue = (engine: Engine) =>
 
 const BRAND_HUE: Partial<Record<Engine, string>> = {
   fish: 'var(--color-brand-fish)',
-  gemini: 'var(--color-brand-gemini)',
   kokoro: 'var(--color-brand-kokoro)',
   system: 'var(--color-brand-system)',
 };

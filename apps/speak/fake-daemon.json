@@ -13,9 +13,6 @@
       "elevenlabs": {
         "state": "live"
       },
-      "gemini": {
-        "state": "live"
-      },
       "kokoro": {
         "state": "live"
       }
@@ -226,29 +223,6 @@
       {
         "voices": [
           {
-            "name": "Kore",
-            "id": "Kore"
-          },
-          {
-            "name": "Aoede",
-            "id": "Aoede"
-          },
-          {
-            "name": "Leda",
-            "id": "Leda"
-          },
-          {
-            "name": "Zephyr",
-            "id": "Zephyr"
-          }
-        ],
-        "label": "Gemini",
-        "languages": ["en", "uk", "ru"],
-        "id": "gemini"
-      },
-      {
-        "voices": [
-          {
             "name": "Harper",
             "id": "harper_32"
           },
@@ -324,13 +298,6 @@
           "*": "EXAVITQu4vr4xnSDxMaL"
         },
         "gain": 1.2
-      },
-      "gemini": {
-        "voice": {
-          "*": "Kore"
-        },
-        "model": "gemini-3.8-flash-tts",
-        "gain": 1
       }
     },
     "meterFlowMs": 70,

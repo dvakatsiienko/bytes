@@ -28,13 +28,6 @@
         "*": "933563129e564b19a115bedd57b7406a"
       }
     },
-    "gemini": {
-      "gain": 1,
-      "model": "gemini-3.8-flash-tts",
-      "voice": {
-        "*": "Kore"
-      }
-    },
     "kokoro": {
       "favourites": [
         "af_heart",

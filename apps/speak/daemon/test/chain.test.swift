@@ -54,11 +54,11 @@ enum ChainTest {
             ("a bench that ends this moment still holds", row(.en, [.fish: now], nil, nil), [.kokoro, .system]),
             ("the lead goes first, the rest keep their order", row(.en, [:], .system, nil), [.system, .fish, .kokoro]),
             ("the lead benched mid-read", row(.en, [.kokoro: later], .kokoro, nil), [.fish, .system]),
-            ("the lead absent from the chain", row(.en, [:], .gemini, nil), [.fish, .kokoro, .system]),
+            ("the lead absent from the chain", row(.en, [:], .speechify, nil), [.fish, .kokoro, .system]),
             ("the lead that does not speak the next language", row(.uk, [:], .kokoro, nil), [.elevenlabs, .system]),
-            ("--engine alone", row(.en, [:], nil, .gemini), [.gemini]),
+            ("--engine alone", row(.en, [:], nil, .speechify), [.speechify]),
             ("--engine on an empty chain", row(.ru, [:], nil, .system), [.system]),
-            ("--engine benched", row(.en, [.gemini: later], nil, .gemini), []),
+            ("--engine benched", row(.en, [.speechify: later], nil, .speechify), []),
             ("--engine that does not speak the language", row(.uk, [:], nil, .kokoro), []),
         ])
     }
