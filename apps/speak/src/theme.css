@@ -82,11 +82,8 @@
 }
 
 @layer base {
-  /* tab focus scrolls clear of the sticky save bar */
   html {
     color-scheme: light dark;
-    scroll-padding-top: 88px;
-    scroll-padding-bottom: 88px;
   }
   body {
     font-size: 15px;

@@ -4,14 +4,14 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@ui/kit/components/popover';
-import { ChevronDown, SlidersHorizontal, Square } from 'lucide-react';
+import { ChevronDown, SlidersHorizontal } from 'lucide-react';
 
 import { Hint } from '@/components/Hint.tsx';
 
 import { LANGS, type Lang } from '@/api.ts';
 import { pathOf } from '@/useLang.ts';
 
-// the capsule on top: home, one tab per language, the shared settings and a stop for whatever plays
+// the capsule on top: home, one tab per language and the shared settings; F5 and a card's ■ stop what plays
 export const Header = (props: HeaderProps) => {
   const tabListJSX = LANGS.map(([lang, title]) => {
     const isOn = lang === props.lang;
@@ -45,7 +45,7 @@ export const Header = (props: HeaderProps) => {
   });
 
   return (
-    <header className='sticky top-3 z-30 flex min-h-[46px] flex-wrap items-center gap-2 rounded-[23px] border border-pill-line bg-pill pr-1.5 pl-2.5 text-sm text-pill-ink max-[599px]:py-1.5'>
+    <header className='relative z-30 flex min-h-[46px] flex-wrap items-center gap-2 rounded-[23px] border border-pill-line bg-pill pr-1.5 pl-2.5 text-sm text-pill-ink max-[599px]:py-1.5'>
       <h1 className='m-0 text-lg'>
         <a
           className='flex items-center gap-2 rounded-full py-1 pr-2.5 pl-1.5 font-bold text-pill-ink no-underline hover:bg-pill-hover'
@@ -93,17 +93,6 @@ export const Header = (props: HeaderProps) => {
           {props.settings}
         </PopoverContent>
       </Popover>
-      <button
-        className={`${capClass} disabled:cursor-not-allowed disabled:opacity-50`}
-        disabled={props.onStart !== undefined}
-        onClick={props.onStop}
-        type='button'>
-        <Square aria-hidden='true' className='size-3 fill-current' />
-        stop
-        <kbd className='rounded border border-pill-line px-1 font-sans text-xs leading-4 text-pill-muted'>
-          F5
-        </kbd>
-      </button>
     </header>
   );
 };
@@ -149,9 +138,8 @@ interface HeaderProps {
   edited: Lang[];
   lang: Lang;
   onLang: (lang: Lang) => void;
-  // given while x-speak is down: start asks launchd for it, and stop has nothing to stop
+  // given while x-speak is down: start asks launchd for it
   onStart?: () => void;
-  onStop: () => void;
   problem?: string;
   settings: ReactNode;
 }

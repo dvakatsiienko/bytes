@@ -286,6 +286,8 @@ const Bar = (props: { refusal?: string; week: Week }) => {
   return (
     <div className='flex min-h-[700px] flex-col'>
       <input aria-label='a field on the page' />
+      {/* the page sets the bar at its foot, as App's shell does */}
+      <span className='flex-1' />
       <SaveBar
         count={0}
         isWeekOpen={isOpen}

@@ -140,7 +140,7 @@ struct Status: Encodable {
     var isPaused: Bool
     // the read that plays
     var read: Int?
-    // how far it is, 0 to 1: the sound past over the sound rendered so far
+    // how far it is, 0 to 1: the sound past over the whole read's sound, the part not rendered yet guessed
     var heard: Double?
     // where the settings are: a rollback reads it to know whether an older daemon looks elsewhere
     let settings: String

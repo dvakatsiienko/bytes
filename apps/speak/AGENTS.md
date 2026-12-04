@@ -22,7 +22,7 @@ are impeccable's files: change them through it, never by hand.
 ## the daemon
 
 the admin reaches x-speak only through `~/.local/share/x-speak/control.sock` — one json line each way: `status`,
-`voices`, `config`, `save`, `heart`, `reload`, `preview`, `read`, `pause`, `stop`, `wave`, `restart`, `set-key`, and for a look `panel-demo`, `panel-hide`, for a test `block-main`. `save` takes the changed keys (null takes one out) and the version `config` gave; `heart` one voice, on or off; `set-key` an engine's key, written to the keychain and never sent back. `preview` answers its read's number, and `status` names the read that plays and how far it is (`heard`, the sound past over the sound rendered so far). `read` (a text, the F4 chain) is x-mod-stash orbit's 🔊.
+`voices`, `config`, `save`, `heart`, `reload`, `preview`, `read`, `pause`, `stop`, `wave`, `restart`, `set-key`, and for a look `panel-demo`, `panel-hide`, for a test `block-main`. `save` takes the changed keys (null takes one out) and the version `config` gave; `heart` one voice, on or off; `set-key` an engine's key, written to the keychain and never sent back. `preview` answers its read's number, and `status` names the read that plays and how far it is (`heard`, the sound past over the whole read's sound, the part not rendered yet guessed from the seconds a letter took). `read` (a text, the F4 chain) is x-mod-stash orbit's 🔊.
 the chain, voices, speed, gain and budget live in `~/Library/Application Support/speak/config.json`, outside every repo; the daemon
 alone writes it, re-reads it on the next F4 after a hand edit, and names its path in `status`. 📌 `daemon/config.json` here is the tracked seed a
 new mac copies there and the tests load: an edit of it changes nothing dima hears.

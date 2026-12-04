@@ -598,19 +598,56 @@ enum SpeakerTest {
         tally.ended(end: player.sound)
         passed += 1
         player.stop()
-        // the page's meter: the sound past over the sound rendered so far
+        // the page's meter: the sound past over the whole read's sound, the chunks not rendered yet guessed by their letters
         var at = 0.0
         let meter = Player(device: PlantedAudio { _ in }, settling: .seconds(60), now: { start + .milliseconds(Int(at * 1000)) }, log: { _ in })
         let share = { meter.heardShare.map { String(format: "%.2f", $0) } ?? "-" }
-        meter.readBegan()
+        meter.readBegan(letters: 200)
         rows.append(("the meter before any sound", share(), "-"))
+        meter.chunkBegan(letters: 100, from: 0)
         try? meter.schedule(Data(count: 4 * 48000), EngineConfig())
+        meter.chunkEnded(letters: 100)
         at = 1
-        rows.append(("the meter a second into four", share(), "0.25"))
+        rows.append(("the meter a second into the first of two chunks counts the second", share(), "0.12"))
+        meter.chunkBegan(letters: 100, from: 4)
         try? meter.schedule(Data(count: 4 * 48000), EngineConfig())
-        rows.append(("the meter as more sound renders", share(), "0.12"))
+        meter.chunkEnded(letters: 100)
+        rows.append(("the meter holds as the second chunk renders", share(), "0.12"))
+        at = 6
+        rows.append(("the meter six seconds into eight", share(), "0.75"))
         at = 20
         rows.append(("the meter past the end holds at one", share(), "1.00"))
+        meter.stop()
+        // a guess that grows never moves it back: the second chunk renders longer than its letters said
+        at = 0
+        meter.readBegan(letters: 200)
+        meter.chunkBegan(letters: 100, from: 0)
+        try? meter.schedule(Data(count: 4 * 48000), EngineConfig())
+        meter.chunkEnded(letters: 100)
+        at = 2
+        rows.append(("the meter two seconds into a guessed eight", share(), "0.25"))
+        meter.chunkBegan(letters: 100, from: 4)
+        try? meter.schedule(Data(count: 8 * 48000), EngineConfig())
+        meter.chunkEnded(letters: 100)
+        rows.append(("the meter holds when the read turns out longer", share(), "0.25"))
+        meter.stop()
+        // a streaming voice: half a second of a 100-letter chunk came, the rest is guessed at 0.07 s a letter
+        at = 0
+        meter.readBegan(letters: 100)
+        meter.chunkBegan(letters: 100, from: 0)
+        try? meter.schedule(Data(count: 24000), EngineConfig())
+        at = 0.3
+        rows.append(("the meter of a chunk still streaming guesses its whole", share(), "0.04"))
+        meter.stop()
+        // a chunk no voice spoke leaves the guess
+        at = 0
+        meter.readBegan(letters: 200)
+        meter.chunkBegan(letters: 100, from: 0)
+        try? meter.schedule(Data(count: 4 * 48000), EngineConfig())
+        meter.chunkEnded(letters: 100)
+        meter.chunkEnded(letters: 100)
+        at = 4
+        rows.append(("the meter of a read whose last chunk no voice spoke ends at one", share(), "1.00"))
         meter.stop()
         var short12 = 0
         for seed in 1...2000 {
