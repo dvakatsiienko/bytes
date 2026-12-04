@@ -224,7 +224,6 @@ final class Speaker: ReadTarget {
                 let firstAudioMs = saved().firstAudioMs
                 let newBudget = { firstAudioBudgetEnds(isPlaying: self.player.isPlaying, firstAudioMs: firstAudioMs, now: .now) }
                 var budgetEnds = newBudget()
-                var isRendered = false
                 for engine in engines + lastResorts(chain: saved().chain, lang: chunk.lang, only: only, after: engines) {
                     var isHeard = false
                     // a sound kept from before says nothing of the engine's health
@@ -240,8 +239,7 @@ final class Speaker: ReadTarget {
                     do {
                         try await voices.speak(chunk, with: engine, settings: { self.settings(engine) }, deadline: deadline, onMarks: lights) { isCached in
                             if isFirst { self.write("first audio: \(engine.rawValue) \(elapsed(pressed))\(isCached ? ", kept" : "")") }
-                            if !isRendered { self.player.rendering(letters: chunk.text.count) }
-                            isRendered = true
+                            if !isHeard { self.player.chunkBegan(letters: chunk.text.count, from: start) }
                             self.pill.heard(engine)
                             // the chain's own first voice out of quota: the pill says who reads instead, once per voice
                             if let first = self.saved().chain[chunk.lang]?.first, first != engine, only == nil, toldFellThrough != engine,
@@ -283,6 +281,7 @@ final class Speaker: ReadTarget {
                     }
                 }
                 tally?.ended(end: player.sound)
+                player.chunkEnded(letters: chunk.text.count)
             }
             await player.drained()
             if !Task.isCancelled {

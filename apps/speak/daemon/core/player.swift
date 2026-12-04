@@ -35,9 +35,12 @@ final class Player {
     // seconds of sound scheduled since the read began, at 1×, and the stretches of it a device dropped
     private(set) var sound = 0.0
     private(set) var dropped: [Range<Double>] = []
-    // the read's letters, and those whose sound came: the sound still to come is guessed from the seconds a letter took
-    private var letters = (total: 0, rendered: 0)
-    // the share last told: a guess that shrinks as a chunk renders never moves the meter back
+    // the read's letters in chunks not begun yet, and in chunks whose sound all came, with that sound; the chunk coming
+    // in, from where its sound starts. the sound still to come is guessed from the seconds a letter took
+    private var letters = (ahead: 0, done: 0)
+    private var soundDone = 0.0
+    private var coming: (letters: Int, from: Double)?
+    // the share last told: a guess that changes as a chunk renders never moves the meter back
     private var told = 0.0
     private var pending = 0
     private var drainWaiters: [UUID: CheckedContinuation<Void, Never>] = [:]
@@ -73,8 +76,10 @@ final class Player {
     var heardShare: Double? {
         guard sound > 0 else { return nil }
         let head = dropped.reduce(played.position) { $0 + $1.upperBound - $1.lowerBound }
-        let ahead = letters.rendered > 0 ? Double(max(0, letters.total - letters.rendered)) * sound / Double(letters.rendered) : 0
-        told = max(told, min(1, head / (sound + ahead)))
+        let perLetter = letters.done > 0 ? soundDone / Double(letters.done) : firstSecondsPerLetter
+        // a chunk still streaming in is at least as long as its letters say
+        let stillComing = coming.map { max(0, Double($0.letters) * perLetter - (sound - $0.from)) } ?? 0
+        told = max(told, min(1, head / (sound + stillComing + Double(letters.ahead) * perLetter)))
         return told
     }
 
@@ -83,11 +88,27 @@ final class Player {
         sound = 0
         dropped = []
         letters = (total, 0)
+        soundDone = 0
+        coming = nil
         told = 0
     }
 
-    // a chunk's first sound came: its letters count as rendered
-    func rendering(letters count: Int) { letters.rendered += count }
+    // a chunk's first sound came; its sound starts at `from`
+    func chunkBegan(letters count: Int, from: Double) {
+        letters.ahead -= count
+        coming = (count, from)
+    }
+
+    // a chunk's sound all came, or no voice spoke it
+    func chunkEnded(letters count: Int) {
+        if let coming {
+            letters.done += coming.letters
+            soundDone += sound - coming.from
+        } else {
+            letters.ahead -= count
+        }
+        coming = nil
+    }
 
     // the output starts while the first chunk is asked, so it is up when the sound lands (20–70 ms off the first
     // sound); a read that ends or fails rests it as before. a refused start is tried again at the first sound
@@ -184,3 +205,6 @@ final class Player {
         drainWaiters = [:]
     }
 }
+
+// seconds a letter takes at 1× before any chunk of the read came whole; a guess of ~14 letters a second, not measured
+private let firstSecondsPerLetter = 0.07
