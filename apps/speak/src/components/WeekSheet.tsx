@@ -79,7 +79,7 @@ export const WeekSheet = (props: WeekSheetProps) => {
   return (
     <section
       aria-label='this week'
-      className='absolute inset-x-[-1px] bottom-full flex flex-col gap-4 rounded-t-[28px] border border-pill-line bg-pill px-6 pt-5 pb-[18px] text-pill-ink'
+      className='absolute inset-x-[-1px] bottom-full flex flex-col gap-4 rounded-t-[28px] border border-b-0 border-pill-line bg-pill px-6 pt-5 pb-[18px] text-pill-ink'
       data-week-sheet>
       <div className='flex items-baseline gap-4'>
         <p className='min-w-0 flex-1 text-[22px] leading-[1.35] tracking-[-0.02em] select-text'>
