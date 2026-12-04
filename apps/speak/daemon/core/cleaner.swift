@@ -1,5 +1,6 @@
 // the cleaner's named rules, each on unless the settings' `cleaner` section turns it off; normalize.swift runs them in
-// this order. a rule off keeps what it would cut or rewrite. the dictionary is dima's words, said his way on every engine
+// this order, and `paths` again after `units` (a bare «audio/video», «kb/s», a path a port laid bare). a rule off keeps
+// what it would cut or rewrite. the dictionary is dima's words, said his way on every engine
 import Foundation
 
 enum CleanerRule: String, CaseIterable {

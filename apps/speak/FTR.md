@@ -329,7 +329,7 @@
 - ⬜ each cleaner rule has a switch
   - given `{"cleaner": {"rules": {"paths": false}}}` in the settings file, when the next press reads `docs/test-drive/exa.md`, then the voice says the whole path, and every other rule reads as before
   - given no `cleaner` section, then every rule is on; given a rule name it does not know, then the load fails and names it
-  - the rules, in their order: `lists`, `codeBlocks`, `markdown`, `emoji`, `lineEnds`, `fileLinks`, `urls`, `paths`, `ids`, `dates`, `addresses`, `ticketIds`, `versions`, `units`, `codeNames`, `words`, `symbols`
+  - the rules, in their order: `lists`, `codeBlocks`, `markdown`, `emoji`, `lineEnds`, `fileLinks`, `urls`, `paths`, `ids`, `dates`, `addresses`, `ticketIds`, `versions`, `units`, `codeNames`, `words`, `symbols`; `paths` runs a second time after `units`, for a bare «audio/video», «kb/s» and a path a port laid bare
   - decision: a daemon from before the switches loads a settings file that holds the section and reads with every rule on
 - ⬜ a word in the dictionary is said his way, on every engine
   - given `{"cleaner": {"dictionary": {"cc": "Claude Code"}}}` in the settings file, when the next press reads «ask cc now», then every engine hears «ask Claude Code now»
