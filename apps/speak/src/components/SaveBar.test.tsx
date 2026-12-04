@@ -47,7 +47,13 @@ test('the strip opens the week with no day shown, a day shows under the pointer 
 
   screen.getByRole('button', { name: 'fold' }).element().focus();
   await userEvent.keyboard('{Tab}');
-  // the week runs friday to thursday, so the first day after «fold» is friday\n  await expect.poll(blockDay).toBe('friday');
+  // the week runs friday to thursday, so the first day after «fold» is friday
+  await expect.poll(blockDay).toBe('friday');
+
+  // the pointer on another day wins over the keyboard's, so one block shows
+  await userEvent.hover(screen.getByRole('button', { name: MONDAY }));
+  await expect.poll(blockDay).toBe('monday');
+  expect(shownBlocks()).toHaveLength(1);
 
   await userEvent.click(screen.getByRole('button', { name: 'fold' }));
   await expect.poll(isOpen).toBe(false);
@@ -307,11 +313,13 @@ const openPop = () =>
 
 const isOpen = () => document.querySelector('[data-week-sheet]') !== null;
 
-// the day block on screen, if any: each day's sits in the page, hidden while its day is off
-const blockDay = () =>
-  [...document.querySelectorAll<HTMLElement>('[data-day-block]')]
-    .find((block) => block.checkVisibility())
-    ?.querySelector('b')?.textContent ?? '';
+// each day's block sits in the page, hidden while its day is off
+const shownBlocks = () =>
+  [...document.querySelectorAll<HTMLElement>('[data-day-block]')].filter(
+    (block) => block.checkVisibility(),
+  );
+
+const blockDay = () => shownBlocks()[0]?.querySelector('b')?.textContent ?? '';
 
 const sheetText = () =>
   document.querySelector('[data-week-sheet]')?.textContent ?? '';

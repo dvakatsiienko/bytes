@@ -26,7 +26,10 @@ export const WeekSheet = (props: WeekSheetProps) => {
   const dayListJSX = props.week.days.map((day, index) => {
     const blockId = `day-block-${day.date}`;
     return (
-      <div className='group/day relative min-w-0' key={day.date}>
+      <div
+        className='group/day relative min-w-0'
+        data-day-column
+        key={day.date}>
         <button
           aria-describedby={blockId}
           aria-label={`${dayNameOf(day)}: ${dayLineOf(day)}`}
@@ -104,7 +107,9 @@ export const WeekSheet = (props: WeekSheetProps) => {
           fold
         </button>
       </div>
-      <div className='grid grid-cols-7 gap-3.5'>{dayListJSX}</div>
+      <div className='grid grid-cols-7 gap-3.5' data-days>
+        {dayListJSX}
+      </div>
       <div className='grid grid-cols-2 gap-12 border-t border-white/10 pt-3.5 text-sm'>
         <div>
           <p className='mb-1.5 font-semibold'>where the text came from</p>
@@ -177,7 +182,7 @@ const DayBlock = (props: { day: Day; id: string; side: 'left' | 'right' }) => {
     .join(', ');
   return (
     <div
-      className={`pointer-events-none absolute top-0 z-10 hidden w-[268px] group-hover/day:flex group-has-[:focus-visible]/day:flex flex-col gap-1 rounded-xl border border-white/16 bg-[color-mix(in_srgb,var(--color-pill)_86%,white)] px-3.5 py-2.5 text-sm leading-[21px] shadow-[0_12px_32px_rgb(0_0_0/0.4)] ${props.side === 'right' ? 'left-[calc(100%+8px)]' : 'right-[calc(100%+8px)]'}`}
+      className={`pointer-events-none absolute top-0 z-10 hidden w-[268px] group-hover/day:flex [[data-days]:not(:hover)_[data-day-column]:has(:focus-visible)_&]:flex flex-col gap-1 rounded-xl border border-white/16 bg-[color-mix(in_srgb,var(--color-pill)_86%,white)] px-3.5 py-2.5 text-sm leading-[21px] shadow-[0_12px_32px_rgb(0_0_0/0.4)] ${props.side === 'right' ? 'left-[calc(100%+8px)]' : 'right-[calc(100%+8px)]'}`}
       data-day-block
       id={props.id}>
       <p className='flex justify-between'>
@@ -219,9 +224,10 @@ const Fact = (props: { name: string; value: string }) => {
 };
 
 /* Styles */
-// a day is on while the pointer is on its column or the keyboard on its day
+// a day is on while the pointer is on its column, or the keyboard on its day while the pointer is off the days: one
+// day on at a time
 const dayOnClass =
-  'group-hover/day:bg-pill-accent/12 group-has-[:focus-visible]/day:bg-pill-accent/12';
+  'group-hover/day:bg-pill-accent/12 [[data-days]:not(:hover)_[data-day-column]:has(:focus-visible)_&]:bg-pill-accent/12';
 
 const cutRowClass =
   'grid h-[26px] grid-cols-[86px_44px_80px_minmax(0,1fr)] items-center gap-3.5';
