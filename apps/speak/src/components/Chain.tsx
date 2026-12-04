@@ -98,7 +98,7 @@ export const Chain = (props: ChainProps) => {
         </h2>
         <StateBadge state={healthOf(entry.id)} />
         <span className='flex-1' />
-        <span className='h-6 w-[132px] text-wave max-[599px]:hidden'>
+        <span className='h-6 w-[132px] min-w-0 text-wave max-[599px]:hidden'>
           <Wave
             bars={33}
             heard={props.playing?.heard}

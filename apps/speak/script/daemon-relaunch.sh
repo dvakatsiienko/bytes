@@ -6,8 +6,11 @@
 # the first relaunch onto a build waits until it is up, and one that does not come up in 45 s, or comes up without F4, goes back by itself
 # (daemon-rollback.sh): launchd alone would start it again each 30 s, with no F4 in between. what no build left here, or
 # what came up before, is not watched, and neither is a start of the rollback's own (--unwatched).
-# usage: script/daemon-relaunch.sh — the plist is ~/Library/LaunchAgents/com.dima.x-speak.plist (frame's schedule/)
+# kokoro's server outlives the daemon, which starts one only when none answers: --kokoro stops the one on 7385 while
+# the daemon is down, so its start brings a fresh one through the installed kokoro-marks.py.
+# usage: script/daemon-relaunch.sh [--kokoro] — the plist is ~/Library/LaunchAgents/com.dima.x-speak.plist (frame's schedule/)
 set -eu
+case " $* " in *' --kokoro '*) kokoro=yes ;; *) kokoro=no ;; esac
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/lib/daemon-installed.sh"
 domain="gui/$(id -u)"
@@ -32,7 +35,8 @@ case "$(printf '%s\n' '{"op":"reload"}' | nc -U -w 2 "$HOME/.local/share/x-speak
 build=$(sha_of "$installed")
 name=$(printf %s "$build" | cut -c1-12)
 watched=no
-if [ "${1:-}" != --unwatched ] && [ "$(cat "$unstarted" 2>/dev/null)" = "$build" ]; then
+case " $* " in *' --unwatched '*) unwatched=yes ;; *) unwatched=no ;; esac
+if [ "$unwatched" = no ] && [ "$(cat "$unstarted" 2>/dev/null)" = "$build" ]; then
     watched=yes
     # an ended watch would leave a build that never comes up where it is, and so would a word nobody is there to read
     trap '' HUP INT TERM PIPE
@@ -54,11 +58,32 @@ while launchctl print "$domain/$label" >/dev/null 2>&1; do
     fi
     sleep 0.2
 done
+# a server that outlives its kill is said, and the exit says it too; the daemon is started either way
+kokoro_kept=0
+if [ "$kokoro" = yes ]; then
+    # the pids that listen on kokoro's port, never one matched by name
+    server=$(lsof -nP -iTCP:7385 -sTCP:LISTEN -t 2>/dev/null | tr '\n' ' ' || true)
+    if [ -n "$server" ]; then
+        # shellcheck disable=SC2086 # one word a pid
+        kill $server || true
+        tries=0
+        while lsof -nP -iTCP:7385 -sTCP:LISTEN -t >/dev/null 2>&1 && [ "$tries" -lt 50 ]; do
+            tries=$((tries + 1))
+            sleep 0.2
+        done
+        if lsof -nP -iTCP:7385 -sTCP:LISTEN -t >/dev/null 2>&1; then
+            kokoro_kept=1
+            echo "relaunch: kokoro's server ${server% } still listens on 7385 after 10 s; the daemon keeps it" >&2
+        else
+            echo "relaunch: kokoro's server ${server% } stopped; the daemon starts a fresh one"
+        fi
+    fi
+fi
 # the build that stopped may have come up once more on its way out
 rm -f "$start_mark" || true
 code=0
 launchctl bootstrap "$domain" "$HOME/Library/LaunchAgents/$label.plist" || code=1
-[ "$watched" = yes ] || exit "$code"
+[ "$watched" = yes ] || exit $((code | kokoro_kept))
 [ "$code" -eq 0 ] || why='was not started by launchd'
 # longer than launchd's 30 s retry of a start that died
 tries=0
@@ -92,7 +117,7 @@ if [ "$code" -eq 0 ]; then
         if [ "$(running_inode)" = "$(stat -f %i "$installed")" ] && daemon_answers; then
             rm -f "$unstarted"
             echo "relaunch: $name is up" || true
-            exit 0
+            exit "$kokoro_kept"
         fi
         sleep 1
     done
