@@ -7,8 +7,10 @@ import { Chain } from '@/components/Chain.tsx';
 import live from '../../fake-daemon.json';
 import type { Config, EngineEntry, Status } from '@/api.ts';
 
-afterEach(() => {
+afterEach(async () => {
   vi.useRealTimers();
+  // vitest's own window, for a test that sets none
+  await page.viewport(414, 896);
 });
 
 test('a chain at rest runs no animation', async () => {
@@ -122,6 +124,40 @@ test("every card stays inside the page's 552 px column", async () => {
 
   expect(screen.container.querySelector('[data-look=lead]')).not.toBeNull();
   expect(pastColumn.map((node) => node.outerHTML.slice(0, 80))).toEqual([]);
+});
+
+test("the lead's voice picker keeps its 208 px when the window has room", async () => {
+  await page.viewport(1280, 900);
+  const config = live.config as Config;
+  const screen = await render(
+    <div style={{ width: 1120 }}>
+      <Chain
+        config={config}
+        engines={live.voices.engines as EngineEntry[]}
+        isDown={false}
+        lang='en'
+        onChain={noop}
+        onFavourite={noop}
+        onKey={async () => undefined}
+        onPause={noop}
+        onPreview={noop}
+        onSample={noop}
+        onSettings={noop}
+        onStop={noop}
+        onVoice={noop}
+        sample='a line to hear'
+        sampleDefault='a line to hear'
+        saved={config}
+        status={live.status as Status}
+        title='english'
+      />
+    </div>,
+  );
+  const picker = screen.container.querySelector(
+    '[data-look=lead] button[aria-haspopup]',
+  );
+
+  expect(picker?.getBoundingClientRect().width).toBe(208);
 });
 
 /* Helpers */

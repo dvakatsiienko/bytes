@@ -175,15 +175,18 @@ fixture «a benched lead», source `admin-benched-a.dc.html`
 ## essentials
 
 ```bash
-~/.claude/plugins/cache/x/x/<version>/skills/browser-headless/essentials/run.sh http://127.0.0.1:7386/ --wait '[data-engine]' --allow 'covered=covered by (footer|button «(save|reset)»|button\[tooltip-trigger\] «[^»]*listened»|span «no changes»)' --allow 'tab=button\[tooltip-trigger\] «[^»]*»: jumps back up and left from span\[switch\]'
+~/.claude/plugins/cache/x/x/<version>/skills/browser-headless/essentials/run.sh http://127.0.0.1:7386/ --wait '[data-engine]' --allow 'covered=covered by (footer|button «(save|reset)»|button\[tooltip-trigger\] «[^»]*listened»|span «no changes»)' --allow 'tab=button\[tooltip-trigger\] «(this week, day by day|[^»]*listened)[^»]*»: jumps back up and left from span\[switch\]'
 ```
 
 one line, both widths. two allows:
 - covered: the page scrolls under its pinned save bar by design (FRM-291 exit 2), and essentials reads a control under
   the page's own sticky footer as covered (FRM-291, 1 Dec), the bar's «listened» figure included (FRM-292)
 - tab: the walk from the last card's switch to the save bar's first figure reads «jumps back up and left»; the walk
-  adds the cards' box scroll to stops inside it but not to the bar below it, so the jump is its own (4 Dec) with a voice list open, «covered» names what the
-popover sits on — run `essentials.js` alone for that state and read it as expected.
+  adds the cards' box scroll to stops inside it but not to the bar below it, so the jump is its own (4 Dec). it names
+  the bar's first figure, the strip at 1280 and «listened» at 390, so a jump back to a card's own control still flags
+
+with a voice list open, «covered» names what the popover sits on — run `essentials.js` alone for that state and read it
+as expected.
 
 ## evidence
 
