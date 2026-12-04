@@ -492,6 +492,7 @@
   - given the macOS voice, then nothing is kept: its Spoken Content voice changes in System Settings
 - ⬜ `bun run --filter speak daemon:first-audio [reads] [since]` prints how soon his reads began to sound: each engine's median and 95th percentile, hot and cold apart
   - given the first read 5 minutes or more after the last one's end, or after the daemon's start, then it is cold; a kept sentence, a preview and the socket's read are in neither
+- ⬜ kokoro's server logs one line a render, a failed one too (it ends «failed after N ms»), in `~/.local/share/x-speak/kokoro.log`, numbers only: the letters, the wait for its worker, the model load and each segment's time, phonemes and seconds of sound; never a word of the text
 - ⬜ an engine's key in the macOS keychain wins over the key script's
   - given an item of service `x-speak` and account the engine's id, when the daemon starts, then that key is used and the log says «<engine> keychain»; with every key there the script is not run
   - given an item it may not read without a window, then it counts as none, and no window opens

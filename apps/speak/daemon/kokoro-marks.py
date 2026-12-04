@@ -4,7 +4,10 @@
 import asyncio
 import base64
 import json
+import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 
 import numpy as np
 from fastapi import HTTPException, Response
@@ -30,28 +33,52 @@ class MarksRequest(BaseModel):
 @server.app.post("/v1/audio/speech/marks")
 async def speech_marks(payload: MarksRequest):
     try:
-        lines = await asyncio.wrap_future(worker.submit(render, payload))
+        lines = await asyncio.wrap_future(worker.submit(render, payload, time.monotonic()))
     except Exception as error:
         raise HTTPException(status_code=400, detail=f"kokoro did not render: {error}") from error
     return Response("".join(lines), media_type="application/x-ndjson")
 
 
-def render(payload: MarksRequest) -> list[str]:
-    model = server.model_provider.load_model(payload.model)
-    pipeline = model._get_pipeline(payload.lang_code)
-    rate = model.sample_rate
-    lines, offset = [], 0.0
-    for result in pipeline(payload.input, voice=payload.voice, speed=payload.speed):
-        sound = np.array(result.output.audio).reshape(-1)
-        words = [
-            {"text": token.text, "start": offset + token.start_ts, "end": offset + (token.end_ts if token.end_ts is not None else token.start_ts)}
-            for token in result.tokens or []
-            if token.start_ts is not None and any(c.isalnum() for c in token.text)
-        ]
-        pcm = (np.clip(sound, -1, 1) * 32767).astype("<i2").tobytes()
-        offset += len(sound) / rate
-        lines.append(json.dumps({"pcm": base64.b64encode(pcm).decode("ascii"), "rate": rate, "words": words}) + "\n")
+def render(payload: MarksRequest, asked: float) -> list[str]:
+    began = loaded = time.monotonic()
+    lines, offset, segments = [], 0.0, []
+    failed = True
+    try:
+        model = server.model_provider.load_model(payload.model)
+        pipeline = model._get_pipeline(payload.lang_code)
+        rate = model.sample_rate
+        loaded = last = time.monotonic()
+        for result in pipeline(payload.input, voice=payload.voice, speed=payload.speed):
+            sound = np.array(result.output.audio).reshape(-1)
+            segments.append(f"{ms(time.monotonic() - last)} ms {len(result.phonemes or '')} phonemes {len(sound) / rate:.1f} s")
+            words = [
+                {"text": token.text, "start": offset + token.start_ts, "end": offset + (token.end_ts if token.end_ts is not None else token.start_ts)}
+                for token in result.tokens or []
+                if token.start_ts is not None and any(c.isalnum() for c in token.text)
+            ]
+            pcm = (np.clip(sound, -1, 1) * 32767).astype("<i2").tobytes()
+            offset += len(sound) / rate
+            lines.append(json.dumps({"pcm": base64.b64encode(pcm).decode("ascii"), "rate": rate, "words": words}) + "\n")
+            last = time.monotonic()
+        failed = False
+    finally:
+        if failed:
+            segments.append(f"failed after {ms(time.monotonic() - began)} ms")
+        timed(len(payload.input), began - asked, loaded - began, segments)
     return lines
+
+
+# one line a render, numbers only, never a word of the text: how long it waited for the worker, loaded, and took per
+# segment, to find where a slow first sound goes. on a copy of the server the same 200 pieces rendered with a p90 of
+# 695 ms at one time and 180 ms at another, all of it the model's own render; three compiles beside it moved nothing,
+# and neither did MLX's buffer cache (FRM-732)
+def timed(letters: int, waited: float, loading: float, segments: list[str]) -> None:
+    stamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
+    print(f"{stamp} render: {letters} letters, waited {ms(waited)} ms, load {ms(loading)} ms, {'; '.join(segments) or 'no segment'}", file=sys.stderr, flush=True)
+
+
+def ms(seconds: float) -> int:
+    return round(seconds * 1000)
 
 
 if __name__ == "__main__":
