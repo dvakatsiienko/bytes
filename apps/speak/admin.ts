@@ -1,16 +1,16 @@
 // the voice admin's handler: the built page, the daemon's control socket as an api, and the week summed from the
-// daemon's read records. no state and no file of its own: the daemon owns the settings. server.ts hands it this mac's
+// daemon's read records. no settings and no file of its own, only the last week it summed: the daemon owns the settings. server.ts hands it this mac's
 // paths and listens
 import { execFile } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { createConnection } from 'node:net';
 import { extname, join, normalize, resolve } from 'node:path';
 
 import settings from './contract/config.schema.json' with { type: 'json' };
 import type wire from './contract/wire.schema.json';
 import { isWorktree } from './ports.ts';
-import { lastPartOf, weekOf } from './stats.ts';
+import { type Week, lastPartOf, weekOf } from './stats.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 const TYPES: Record<string, string> = {
@@ -154,14 +154,23 @@ export const createAdmin = ({
     names.set(bundleId, name);
     return name;
   };
+  // the page asks every few seconds: the week is summed again only when the records or the local day changed
+  let summed: { key: string; week: Week } | undefined;
   const stats = async () => {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const now = Date.now();
+    const file = await stat(records).catch(() => undefined);
+    const day = new Date(now).toLocaleDateString('en', { timeZone: zone });
+    const key = `${file?.size}:${file?.mtimeMs}:${day}`;
+    if (summed?.key === key) return summed.week;
     const week = await weekOf(await recordsOf(records), {
       nameOf: named,
-      now: Date.now(),
-      zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      now,
+      zone,
     });
     if (week.skipped)
       console.log(`stats: skipped ${week.skipped} lines that do not parse`);
+    summed = { key, week };
     return week;
   };
 

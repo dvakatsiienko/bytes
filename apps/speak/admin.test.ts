@@ -1,4 +1,5 @@
 import {
+  appendFileSync,
   mkdirSync,
   mkdtempSync,
   rmSync,
@@ -442,6 +443,17 @@ describe('the week', () => {
     });
     expect(today).toMatchObject({ counted: true, reads: 1 });
     expect(body.apps).toEqual([{ name: 'named com.example.notes', reads: 1 }]);
+  });
+
+  it('a read recorded between two asks shows in the second', async () => {
+    writeFileSync(join(home, 'reads.jsonl'), `${JSON.stringify(cutRead)}\n`);
+    await ask('GET', '/api/stats');
+    appendFileSync(join(home, 'reads.jsonl'), `${JSON.stringify(cutRead)}\n`);
+    const today = ((await ask('GET', '/api/stats')).body as Week).days.find(
+      (day) => day.isToday,
+    );
+
+    expect(today?.reads).toBe(2);
   });
 
   it('asks macOS for an app’s name once while it runs', async () => {
