@@ -87,7 +87,7 @@ export const Header = (props: HeaderProps) => {
           align='end'
           aria-label='settings'
           className={`dark float w-auto gap-0 overflow-visible rounded-[16px] rounded-t-none border border-t-0 border-pill-line bg-pill p-3 text-pill-ink ring-0 ${inwardCornersClass}`}
-          // the trigger sits 8 px above the header's outer edge; 6 lays the popover over the header's 1 px bottom border, so
+          // the trigger sits 7 px above the header's outer edge; 6 lays the popover over the header's 1 px bottom border, so
           // the two read as one shape with no line between
           sideOffset={6}>
           {props.settings}
