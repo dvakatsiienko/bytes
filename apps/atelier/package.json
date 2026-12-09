@@ -21,7 +21,7 @@
     "@ui/kit": "workspace:*",
     "cn": "0.5.2",
     "jotai": "3.1.0",
-    "lucide-react": "1.84.0",
+    "lucide-react": "1.88.0",
     "react": "19.3.1",
     "react-compare-slider": "4.0.0",
     "react-dom": "19.3.1",

@@ -27,11 +27,11 @@
     "@ui/kit": "workspace:*",
     "better-auth": "1.7.29",
     "dotenv": "18.0.10",
-    "next": "16.4.6",
+    "next": "16.5.0",
     "pg": "8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-hook-form": "7.92.0",
+    "react-hook-form": "7.93.0",
     "rifm": "1.1.0",
     "use-debounce": "10.1.1",
     "zod": "4.6.7"
