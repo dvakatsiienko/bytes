@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.5",
-    "@tanstack/react-router": "1.170.46",
+    "@tanstack/react-router": "1.171.0",
     "@ui/kit": "workspace:*",
     "@upstash/redis": "1.41.1",
     "@visx/axis": "4.0.0",
