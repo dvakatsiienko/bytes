@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@apollo/client": "4.3.9",
-    "@fontsource-variable/jetbrains-mono": "5.3.0",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
     "@graphql-typed-document-node/core": "3.2.0",
     "@hookform/resolvers": "7.0.12",
     "@ui/kit": "workspace:*",
