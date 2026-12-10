@@ -38,6 +38,8 @@
   - given an ask with option 2 picked
   - when dima adds a note, then another
   - then option 2 stays picked and both notes show under the ask, oldest first, each with its time
+  - and a typed note is never dropped: a pressed option saves it with the pick, Enter or leaving the line (another ask, «send to designer», a click on the boards) saves it alone, and a save that failed keeps the words in the line
+  - decision: five typed notes were lost because only Enter saved one (dima, 2026-12-10: «I worried that some of my replies didn't reach you and I spent a lot of time writing them»)
   - decision: an answer is the pick plus a thread of notes; a note never clears the pick, and a reopen keeps the notes (dima, 2026-10-02)
 - ✅ an ask's life is visible
   - given an answered ask

@@ -26,7 +26,7 @@ import { stepAsk } from '@/view.ts';
 /**
  * The round's asks, one open at a time. Keys: `1`–`9` pick an option, Enter
  * takes the recommendation, `j` / `k` move between asks; in the note line,
- * Enter adds the note. A question is text to read, copy or have read aloud,
+ * Enter adds the note, and so does leaving it. A question is text to read, copy or have read aloud,
  * so it is never inside a link: only an ask's header line and its board line
  * jump the view.
  */
@@ -35,9 +35,14 @@ export const AskPanel = (props: AskPanelProps) => {
   const askId = askIdOf(props.target);
   const active = props.job.asks.find((ask) => ask.id === askId);
 
-  const pick = (ask: AskView, index: number) => {
+  const pick = (
+    ask: AskView,
+    index: number,
+    note = '',
+    onSaved?: () => void,
+  ) => {
     if (index < ask.options.length)
-      answer.mutate({ id: ask.id, note: '', pick: index });
+      answer.mutate({ id: ask.id, note, pick: index }, { onSuccess: onSaved });
   };
   const keysRef = useRef({
     active,
@@ -112,8 +117,13 @@ export const AskPanel = (props: AskPanelProps) => {
             error={answer.variables?.id === ask.id ? answer.error : null}
             isSaving={answer.isPending}
             job={props.job.name}
-            onNote={(note) => answer.mutate({ id: ask.id, note, pick: null })}
-            onPick={(index) => pick(ask, index)}
+            onNote={(note, onSaved) =>
+              answer.mutate(
+                { id: ask.id, note, pick: null },
+                { onSuccess: onSaved },
+              )
+            }
+            onPick={(index, note, onSaved) => pick(ask, index, note, onSaved)}
           />
         ) : null}
       </li>
@@ -179,6 +189,12 @@ const AskDetail = (props: AskDetailProps) => {
   const reopen = useReopen();
   const [line, setLine] = useState('');
   const picked = props.ask.answer?.pick ?? null;
+  // the typed words leave the line only once they are on disk
+  const clearLine = () => setLine('');
+  const saveLine = () => {
+    if (props.isSaving || line.trim() === '') return;
+    props.onNote(line, clearLine);
+  };
 
   const optionListJSX = props.ask.options.map((option, index) => {
     const isPicked = picked === index;
@@ -187,8 +203,9 @@ const AskDetail = (props: AskDetailProps) => {
         <Button
           aria-pressed={isPicked}
           className='h-auto w-full justify-start gap-2.5 whitespace-normal py-2 text-left'
+          data-pick-of={props.ask.id}
           disabled={props.isSaving || props.ask.isMoved}
-          onClick={() => props.onPick(index)}
+          onClick={() => props.onPick(index, line, clearLine)}
           variant={isPicked ? 'default' : 'outline'}>
           <Kbd
             className={
@@ -290,21 +307,25 @@ const AskDetail = (props: AskDetailProps) => {
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            if (line.trim() === '') return;
-            props.onNote(line);
-            setLine('');
+            saveLine();
           }}>
           <Input
             aria-label={`add a note to ${props.ask.id}`}
             disabled={props.isSaving}
+            onBlur={(event) => {
+              // a pick takes the note with it, in one save
+              const next = event.relatedTarget;
+              if (next instanceof HTMLElement && next.dataset.pickOf) return;
+              saveLine();
+            }}
             onChange={(event) => setLine(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'Escape') event.currentTarget.blur();
             }}
             placeholder={
               props.ask.options.length > 0
-                ? 'add a note — Enter sends, the pick stays'
-                : 'your answer — Enter sends'
+                ? 'add a note — saved with your pick, on Enter, or when you leave the line'
+                : 'your answer — saved on Enter, or when you leave the line'
             }
             value={line}
           />
@@ -474,8 +495,8 @@ interface AskDetailProps {
   isSaving: boolean;
   /** the job's name, the first segment of every link */
   job: string;
-  onNote: (note: string) => void;
-  onPick: (index: number) => void;
+  onNote: (note: string, onSaved: () => void) => void;
+  onPick: (index: number, note: string, onSaved: () => void) => void;
 }
 
 interface RoundBarProps {
