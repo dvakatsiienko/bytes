@@ -1,4 +1,5 @@
 {
+  "deniedMcpServers": [{ "serverName": "claude.ai Claude Docs" }],
   "enabledPlugins": {
     "vercel@claude-plugins-official": false,
     "impeccable@impeccable": true
