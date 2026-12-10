@@ -31,7 +31,7 @@ Each app keeps its memory in its own AGENTS.md. A block a tool generates there (
 
 the expanded reference: `~/frame/docs/knowledge/monorepo.md`, kept true by the recipe `refresh-monorepo`.
 
-- gate only what you touched: `bunx turbo query affected --tasks typecheck,test,lint --base origin/main --exit-code` names the gates a change needs, `turbo run <task> --affected` runs them.
+- gate only what you touched: `bunx turbo query affected --tasks typecheck test lint --base origin/main --exit-code` names the gates a change needs, `turbo run <task> --affected` runs them.
 - a lockfile, `turbo.jsonc` or `bunfig.toml` change marks every package affected, so its push redeploys every app: batch such changes, never drip them.
 - docs and agent memory (`AGENTS.md`, `CLAUDE.md`, `.claude/`, READMEs) never trigger a build; keep it that way when adding `inputs`.
 - an env var a task needs goes into `globalPassThroughEnv`, which strips every unnamed one.
