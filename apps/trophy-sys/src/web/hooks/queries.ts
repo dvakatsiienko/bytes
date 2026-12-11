@@ -2,6 +2,7 @@ import {
   QueryCache,
   QueryClient,
   focusManager,
+  queryOptions,
   useMutation,
   useQuery,
   useQueryClient,
@@ -150,45 +151,51 @@ const apiGet = <T>(path: string) => apiCall<T>(path);
 const apiPost = <T>(path: string, sent?: unknown) =>
   apiCall<T>(path, 'POST', sent);
 
-export const useProfile = () =>
-  useQuery({
-    queryFn: () => apiGet<Profile>('/profile'),
-    queryKey: ['profile'],
-    // Both paused in a hidden tab: `refetchIntervalInBackground` stays false.
-    refetchInterval: (query) =>
-      isNpssoDead(query) ? DEAD_POLL_MS : VISIBLE_POLL_MS,
-  });
+const profileOptions = queryOptions({
+  queryFn: () => apiGet<Profile>('/profile'),
+  queryKey: ['profile'],
+  // Both paused in a hidden tab: `refetchIntervalInBackground` stays false.
+  refetchInterval: (query) =>
+    isNpssoDead(query) ? DEAD_POLL_MS : VISIBLE_POLL_MS,
+});
 
-export const useGames = () =>
-  useQuery({
-    queryFn: () => apiGet<Game[]>('/games'),
-    queryKey: ['games'],
-    refetchInterval: VISIBLE_POLL_MS,
-  });
+export const useProfile = () => useQuery(profileOptions);
 
-export const useGame = (gameId: string | null) =>
-  useQuery({
+export const gamesOptions = queryOptions({
+  queryFn: () => apiGet<Game[]>('/games'),
+  queryKey: ['games'],
+  refetchInterval: VISIBLE_POLL_MS,
+});
+
+export const useGames = () => useQuery(gamesOptions);
+
+const gameOptions = (gameId: string | null) =>
+  queryOptions({
     enabled: Boolean(gameId),
     queryFn: () =>
       apiGet<GameDetail>(`/games/${encodeURIComponent(gameId ?? '')}`),
     queryKey: ['game', gameId],
   });
 
-export const useStats = () =>
-  useQuery({
-    queryFn: () => apiGet<TrophyArchive>('/stats'),
-    queryKey: ['stats'],
-  });
+export const useGame = (gameId: string | null) => useQuery(gameOptions(gameId));
+
+export const statsOptions = queryOptions({
+  queryFn: () => apiGet<TrophyArchive>('/stats'),
+  queryKey: ['stats'],
+});
+
+export const useStats = () => useQuery(statsOptions);
 
 /**
  * Public on purpose — the charts read it with no cookie. Only the admin page
  * writes, through `useSettingsSave`.
  */
-export const useSettings = () =>
-  useQuery({
-    queryFn: () => apiGet<Settings>('/settings'),
-    queryKey: ['settings'],
-  });
+export const settingsOptions = queryOptions({
+  queryFn: () => apiGet<Settings>('/settings'),
+  queryKey: ['settings'],
+});
+
+export const useSettings = () => useQuery(settingsOptions);
 
 /* Admin */
 
@@ -197,32 +204,39 @@ export const useSettings = () =>
  * from data instead of from a thrown error. `staleTime: 0` so signing in or
  * out is reflected the moment the mutation invalidates it.
  */
-export const useAdminSession = () =>
-  useQuery({
-    queryFn: () => apiGet<{ authed: boolean }>('/admin/session'),
-    queryKey: ['admin', 'session'],
-    retry: false,
-    staleTime: 0,
-  });
+const adminSessionOptions = queryOptions({
+  queryFn: () => apiGet<{ authed: boolean }>('/admin/session'),
+  queryKey: ['admin', 'session'],
+  retry: false,
+  staleTime: 0,
+});
+
+export const useAdminSession = () => useQuery(adminSessionOptions);
 
 /** Every title, hidden ones included, each carrying its `hidden` flag. */
-export const useAdminGames = (enabled: boolean) =>
-  useQuery({
+const adminGamesOptions = (enabled: boolean) =>
+  queryOptions({
     enabled,
     queryFn: () => apiGet<Game[]>('/games?all=1'),
     queryKey: ADMIN_GAMES_KEY,
   });
 
+export const useAdminGames = (enabled: boolean) =>
+  useQuery(adminGamesOptions(enabled));
+
 /**
  * How old the stored NPSSO is, and how long the dead ones lasted. Read-only:
  * the measuring is the server's, and this only reports it.
  */
-export const useNpssoStatus = (enabled: boolean) =>
-  useQuery({
+const npssoStatusOptions = (enabled: boolean) =>
+  queryOptions({
     enabled,
     queryFn: () => apiGet<NpssoStatus>('/admin/token'),
     queryKey: ['admin', 'token'],
   });
+
+export const useNpssoStatus = (enabled: boolean) =>
+  useQuery(npssoStatusOptions(enabled));
 
 export const useAdminLogin = () => {
   const queryClient = useQueryClient();
@@ -230,7 +244,7 @@ export const useAdminLogin = () => {
   return useMutation({
     mutationFn: (credentials: { email: string; password: string }) =>
       apiPost<{ ok: true }>('/admin/login', credentials),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin'] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ADMIN_KEY }),
   });
 };
 
@@ -239,7 +253,7 @@ export const useAdminLogout = () => {
 
   return useMutation({
     mutationFn: () => apiPost<{ ok: true }>('/admin/logout'),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin'] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ADMIN_KEY }),
   });
 };
 
@@ -250,7 +264,8 @@ export const useSettingsSave = () => {
   return useMutation({
     mutationFn: (settings: Settings) =>
       apiPost<Settings>('/admin/settings', settings),
-    onSuccess: (saved) => queryClient.setQueryData(['settings'], saved),
+    onSuccess: (saved) =>
+      queryClient.setQueryData(settingsOptions.queryKey, saved),
   });
 };
 
@@ -328,6 +343,7 @@ export const useNpssoSave = () => {
 
 /* Helpers */
 
+const ADMIN_KEY = ['admin'] as const;
 const ADMIN_GAMES_KEY = ['admin', 'games'] as const;
 
 /**

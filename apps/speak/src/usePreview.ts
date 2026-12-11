@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 
 import {
   type Answer,
@@ -14,11 +14,7 @@ import { cardOf } from '@/card.ts';
 export const usePreview = () => {
   const [started, setStarted] = useState<Started>();
   // polled while the tab is visible (react-query stops it with the tab); fast while a card plays
-  const status = useQuery({
-    queryFn: api.status,
-    queryKey: ['status'],
-    refetchInterval: started ? 700 : 5000,
-  });
+  const status = useQuery(statusOptions(started ? 700 : 5000));
   const playing = cardOf(started, status.isError ? undefined : status.data);
   // a status that did not come says nothing of the read
   const isOver =
@@ -47,6 +43,14 @@ export const usePreview = () => {
     stop: () => order(api.stop()),
   };
 };
+
+/* Helpers */
+const statusOptions = (pollMs: number) =>
+  queryOptions({
+    queryFn: () => api.status(),
+    queryKey: ['status'],
+    refetchInterval: pollMs,
+  });
 
 /* Types */
 interface Started {

@@ -1,9 +1,19 @@
 import { useEffect } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 
 import type { AnswerInput, JobView } from '../server/job.ts';
 
 const jobKey = ['job'] as const;
+
+const jobOptions = queryOptions({
+  queryFn: () => api<JobView>('/api/job'),
+  queryKey: jobKey,
+});
 
 /** the job, fetched again whenever the server sees a job file change */
 export const useJob = () => {
@@ -13,10 +23,7 @@ export const useJob = () => {
     import.meta.hot?.on('loupe:job', refresh);
     return () => import.meta.hot?.off('loupe:job', refresh);
   }, [queryClient]);
-  return useQuery({
-    queryFn: () => api<JobView>('/api/job'),
-    queryKey: jobKey,
-  });
+  return useQuery(jobOptions);
 };
 
 export const useAnswer = () => {

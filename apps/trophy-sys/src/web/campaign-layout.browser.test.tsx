@@ -10,6 +10,11 @@ import { cleanup, render } from 'vitest-browser-react';
 
 import { archiveFixture, gamesFixture } from './campaign.fixture.ts';
 import { Campaign } from './campaign.tsx';
+import {
+  gamesOptions,
+  settingsOptions,
+  statsOptions,
+} from './hooks/queries.ts';
 import './theme.css';
 
 /**
@@ -31,9 +36,9 @@ const campaignRender = () => {
       queries: { retry: false, staleTime: Number.POSITIVE_INFINITY },
     },
   });
-  client.setQueryData(['games'], gamesFixture);
-  client.setQueryData(['stats'], archiveFixture);
-  client.setQueryData(['settings'], { effortHideUntouched: false });
+  client.setQueryData(gamesOptions.queryKey, gamesFixture);
+  client.setQueryData(statsOptions.queryKey, archiveFixture);
+  client.setQueryData(settingsOptions.queryKey, { effortHideUntouched: false });
 
   const router = createRouter({
     history: createMemoryHistory({ initialEntries: ['/'] }),

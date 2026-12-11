@@ -1,5 +1,10 @@
 import { useCallback, useEffect } from 'react';
-import { QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  QueryClient,
+  queryOptions,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 
 import { type WindowName, fetchNotes, fetchScan, fetchStats } from '@/api.ts';
 
@@ -34,8 +39,12 @@ export const queryKeys = {
   statsWindow: (window: WindowName) => ['stats', window] as const,
 };
 
-export const useScan = () =>
-  useQuery({ queryFn: fetchScan, queryKey: queryKeys.scan });
+const scanOptions = queryOptions({
+  queryFn: fetchScan,
+  queryKey: queryKeys.scan,
+});
+
+export const useScan = () => useQuery(scanOptions);
 
 // The stats route is the slow one — the daemon reparses the whole press log to answer it — and
 // it sits behind a tab, so the wait is always paid in front of the reader. This fills its cache
@@ -69,21 +78,24 @@ export const useStatsPrefetcher = () => {
 
 // One place that knows what warming stats means, so the two callers cannot drift.
 const prefetchStats = (queryClient: QueryClient) =>
-  queryClient.prefetchQuery({
-    queryFn: () => fetchStats('all'),
-    // `all` is the window the route opens on, so it is the one worth warming.
-    queryKey: queryKeys.statsWindow('all'),
-  });
+  // `all` is the window the route opens on, so it is the one worth warming.
+  queryClient.prefetchQuery(statsOptions('all'));
 
-export const useNotes = () =>
-  useQuery({ queryFn: fetchNotes, queryKey: queryKeys.notes });
+const notesOptions = queryOptions({
+  queryFn: fetchNotes,
+  queryKey: queryKeys.notes,
+});
 
-// `placeholderData` keeps the previous window's report on screen while the next one loads, so
-// the lists do not collapse to empty and shove the page around under the reader — the same
-// reason DESIGN.md gives for an empty state occupying the grid its rows will fill.
-export const useStats = (window: WindowName) =>
-  useQuery({
+export const useNotes = () => useQuery(notesOptions);
+
+const statsOptions = (window: WindowName) =>
+  queryOptions({
+    // `placeholderData` keeps the previous window's report on screen while the next one loads, so
+    // the lists do not collapse to empty and shove the page around under the reader — the same
+    // reason DESIGN.md gives for an empty state occupying the grid its rows will fill.
     placeholderData: (previous) => previous,
     queryFn: () => fetchStats(window),
     queryKey: queryKeys.statsWindow(window),
   });
+
+export const useStats = (window: WindowName) => useQuery(statsOptions(window));

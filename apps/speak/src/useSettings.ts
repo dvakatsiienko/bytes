@@ -1,5 +1,10 @@
 import { useRef, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 
 import { type Config, type Engine, type Settings, api } from '@/api.ts';
 import {
@@ -14,11 +19,7 @@ import {
 // the settings the daemon holds, and this page's unsaved edits over them
 export const useSettings = () => {
   const queryClient = useQueryClient();
-  const saved = useQuery({
-    queryFn: api.config,
-    queryKey: KEY,
-    staleTime: Number.POSITIVE_INFINITY,
-  });
+  const saved = useQuery(settingsOptions);
   // undefined: nothing edited, the page shows the saved settings
   const [draft, setDraft] = useState<Draft>();
   // what an answer or a second edit meets before the next render
@@ -97,6 +98,11 @@ export const useSettings = () => {
 
 /* Helpers */
 const KEY = ['config'];
+const settingsOptions = queryOptions({
+  queryFn: () => api.config(),
+  queryKey: KEY,
+  staleTime: Number.POSITIVE_INFINITY,
+});
 
 // a patch's changed values: an object counts what changed inside it, a list or a value counts once
 function leavesOf(patch: object): number {

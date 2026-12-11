@@ -24,7 +24,7 @@ export const useCreateInvoice = () => {
       return json;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      queryClient.invalidateQueries({ queryKey: invoicesKey });
       router.push('/dashboard/invoices');
     },
   });
@@ -49,8 +49,8 @@ export const useUpdateInvoice = () => {
       return json;
     },
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['invoices'] });
-      queryClient.invalidateQueries({ queryKey: ['invoice', variables.id] });
+      queryClient.invalidateQueries({ queryKey: invoicesKey });
+      queryClient.invalidateQueries({ queryKey: invoiceKey(variables.id) });
       router.push('/dashboard/invoices');
     },
   });
@@ -72,10 +72,14 @@ export const useDeleteInvoice = () => {
       return json;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      queryClient.invalidateQueries({ queryKey: invoicesKey });
     },
   });
 };
+
+/* Helpers */
+const invoicesKey = ['invoices'] as const;
+const invoiceKey = (id: string) => ['invoice', id] as const;
 
 /* Types */
 export type MutationError = {

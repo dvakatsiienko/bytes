@@ -11,7 +11,9 @@
     "rules": {
       "nursery": {
         "noTailwindConflictingClasses": "error",
-        "useTanstackQueryExhaustiveDependencies": "error"
+        "useTanstackQueryExhaustiveDependencies": "error",
+        "useTanstackQueryQueryOptions": "error",
+        "noTanstackQueryUnstableDeps": "error"
       }
     }
   },

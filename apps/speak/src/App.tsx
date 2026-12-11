@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import { Toaster } from '@ui/kit/components/sonner';
 import { ErrorBoundary } from 'react-error-boundary';
 import { toast } from 'sonner';
@@ -35,14 +35,7 @@ export const App = () => {
   const settings = useSettings();
   const { go, lang } = useLang();
   const draft = settings.config;
-  const voices = useQuery({
-    queryFn: api.voices,
-    queryKey: ['voices'],
-    // a daemon that was away, or too old, is asked again until it names its engines
-    refetchInterval: (query) => (query.state.data ? false : 5000),
-    retry: false,
-    staleTime: Number.POSITIVE_INFINITY,
-  });
+  const voices = useQuery(voicesOptions);
   const { playing, status, ...speech } = usePreview();
   const [samples, setSamples] = useState<Record<Lang, string>>(SAMPLES);
   // the daemon's reason for the last refused save; the next edit clears it
@@ -324,6 +317,15 @@ const problemOf = (
   if (isDown) return startError ?? "x-speak isn't running";
   return isAccessibilityMissing ? 'accessibility missing' : undefined;
 };
+
+const voicesOptions = queryOptions({
+  queryFn: () => api.voices(),
+  queryKey: ['voices'],
+  // a daemon that was away, or too old, is asked again until it names its engines
+  refetchInterval: (query) => (query.state.data ? false : 5000),
+  retry: false,
+  staleTime: Number.POSITIVE_INFINITY,
+});
 
 const SAMPLES: Record<Lang, string> = {
   en: 'FRM-266 shipped in v0.3.85 → see `speak/`',

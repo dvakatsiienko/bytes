@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 
 import type { Time } from '../art/time.ts';
 import type { ShotEvent } from '../server/plugin.ts';
@@ -78,11 +83,13 @@ export const takeUrl = (
 ) =>
   `/api/takes/${encodeURIComponent(take.piece)}/${encodeURIComponent(take.id)}/${file}`;
 
-export const useTakes = (piece: string) =>
-  useQuery({
+const takesOptions = (piece: string) =>
+  queryOptions({
     queryFn: () => api<TakeList>(`/api/takes/${encodeURIComponent(piece)}`),
     queryKey: takesKey(piece),
   });
+
+export const useTakes = (piece: string) => useQuery(takesOptions(piece));
 
 /** the take the route shows, when it is one of this piece's takes */
 export const useShownTake = (piece: string) => {
