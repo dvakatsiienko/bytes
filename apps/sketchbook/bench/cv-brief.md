@@ -43,7 +43,7 @@ dima also likes and would like to build somthing like:
   tailwind plugins, a font, an icon set. exact versions (`npm view <pkg> version` first).
   📌 five lanes share one `package.json` + lockfile: run one `bun add` at a time, and if it fails on a lock or a changed file, wait 10 s and retry — never edit `package.json` by hand.
 - **skills:** load `x:guide-code`, `x:guide-typescript`, `x:guide-react`, `x:guide-ui-ux`,
-  `x:browser-headless` — then your lane's design skill, and USE it for the whole design pass, not
+  `x:drive-browser` — then your lane's design skill, and USE it for the whole design pass, not
   only at the end. say in your report which of its commands/rules you actually applied.
 - **verify, measured:** agent-browser at 390 and 1280, light and dark; screenshots to
   `bench/shots/<lane>-<width>-<theme>.png`; no text below 12px, no horizontal overflow, no

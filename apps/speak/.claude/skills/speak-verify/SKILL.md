@@ -175,7 +175,7 @@ fixture «a benched lead», source `admin-benched-a.dc.html`
 ## essentials
 
 ```bash
-~/.claude/plugins/cache/x/x/<version>/skills/browser-headless/essentials/run.sh http://127.0.0.1:7386/ --wait '[data-engine]' --allow 'covered=covered by (footer|button «(save|reset)»|button\[tooltip-trigger\] «[^»]*listened»|span «no changes»)' --allow 'tab=button\[tooltip-trigger\] «(this week, day by day|[^»]*listened)[^»]*»: jumps back up and left from span\[switch\]'
+~/.claude/plugins/cache/x/x/<version>/skills/drive-browser/essentials/run.sh http://127.0.0.1:7386/ --wait '[data-engine]' --allow 'covered=covered by (footer|button «(save|reset)»|button\[tooltip-trigger\] «[^»]*listened»|span «no changes»)' --allow 'tab=button\[tooltip-trigger\] «(this week, day by day|[^»]*listened)[^»]*»: jumps back up and left from span\[switch\]'
 ```
 
 one line, both widths. two allows:

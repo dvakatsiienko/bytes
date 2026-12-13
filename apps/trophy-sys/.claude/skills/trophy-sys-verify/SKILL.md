@@ -46,7 +46,7 @@ every write refuses the main checkout. the order for a state check:
 
 ## essentials — against a baseline
 
-`kit.sh essentials <port> <route…>` runs the `x:browser-headless` essentials and the tab walk at 1280 and 390, one line per route. main already fails these; report only growth or a new rule.
+`kit.sh essentials <port> <route…>` runs the `x:drive-browser` essentials and the tab walk at 1280 and 390, one line per route. main already fails these; report only growth or a new rule.
 
 - **the baseline is measured, not remembered**: a control tree on main's code — `git worktree add --detach .claude/worktrees/<slug>-control origin/main`, `bun run worktree:seed` it, `bun run dev` there — then the same `kit.sh essentials` on both ports, and diff the lines. remove the control tree after.
 - known on main (2026-09-28):

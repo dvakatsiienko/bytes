@@ -48,7 +48,7 @@ this skill never re-describes launching.
    input has `getBoundingClientRect().bottom <= innerHeight`: the SELECTED KEY, NOTE and NOTES
    panels all sit on the first screen (page height 919, the rest is padding). `scrollWidth -
    innerWidth` is `0` at both widths.
-5. **the tab walk with a key selected** — click a cap, then `tab-walk.sh` from `x:browser-headless`:
+5. **the tab walk with a key selected** — click a cap, then `tab-walk.sh` from `x:drive-browser`:
    58 stops, 0 flags on main (measured with the probe `q` row planted and selected).
 6. **stats renders** — `find role button click --name stats --exact` → `/stats`: the totals row
    and the CHORDS / TIME PER APP lists (DOM bars, no chart svg), `errors` at 0.
@@ -74,10 +74,10 @@ and cursor checks, so those 61 caps are proven by check 4 and the tab walk, not 
 
 ## essentials
 
-`x:browser-headless`'s `essentials/run.sh` on every touched view — both widths, the tab walk and errors in one line:
+`x:drive-browser`'s `essentials/run.sh` on every touched view — both widths, the tab walk and errors in one line:
 
 ```bash
-<browser-headless>/essentials/run.sh http://localhost:7383/ --allow 'cursor=Notion' --allow 'tab=role=tab «hyper'
+<drive-browser>/essentials/run.sh http://localhost:7383/ --allow 'cursor=Notion' --allow 'tab=role=tab «hyper'
 ```
 
 the two allows are chords' baselines, and nothing else is allowed:

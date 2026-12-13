@@ -4,7 +4,7 @@
 #                       prints `job=<dir> port=<port> pid=<pid>` — keep them for walk and stop
 #   walk <port> <job>   drives every FTR.md line on that server and job: `✅ <line>` or `🐞 <line> — why`;
 #                       exit 1 on any 🐞
-#   essentials <port> [/path…]    x:browser-headless essentials at 1280 and 390, with the app's allows
+#   essentials <port> [/path…]    x:drive-browser essentials at 1280 and 390, with the app's allows
 #   probe <port> <name> [/path]   opens the page at the path, prints probes/<name>.js, shoots it
 #   broken <port> <job>         plants invalid json in asks.json, waits for «loupe cannot read the job»,
 #                               restores the file byte for byte and waits for the asks to come back
@@ -269,7 +269,7 @@ case "${1:-}" in
   essentials)
     port=${2:?port}
     shift 2
-    run="${HOME}/frame/home/.claude/plugin-x/skills/browser-headless/essentials/run.sh"
+    run="${HOME}/frame/home/.claude/plugin-x/skills/drive-browser/essentials/run.sh"
     status=0
     n=0
     for path in "${@:-/speak/ask/2}"; do

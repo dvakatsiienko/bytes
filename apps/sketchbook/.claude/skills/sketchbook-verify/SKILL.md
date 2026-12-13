@@ -29,7 +29,7 @@ description: Verify a sketchbook change against the running prototype platform �
 
 ## essentials — against a baseline
 
-run the `x:browser-headless` essentials on every touched route at 1280 and 390. main passes clean on `/bench/cv-design` (tab walk: 14 stops, 0 flags).
+run the `x:drive-browser` essentials on every touched route at 1280 and 390. main passes clean on `/bench/cv-design` (tab walk: 14 stops, 0 flags).
 
 these archive fails are on main already. an archive is frozen, so they are the baseline — report only growth:
 

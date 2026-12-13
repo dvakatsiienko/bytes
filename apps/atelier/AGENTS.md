@@ -76,4 +76,4 @@ Done when the piece shows in the pieces list and renders by day and by night:
   a wheel notch during a settle is silently lost. On any rzpp bump, rerun the race probe — a
   pinch burst, then one wheel notch 100–500 ms later, both through CDP
   `Input.dispatchMouseEvent` (`mouseWheel`, `modifiers: 2` for the pinch; the recipe is in
-  `x:browser-headless`) — and read the scale after every event: the late notch must land.
+  `x:drive-browser`) — and read the scale after every event: the late notch must land.

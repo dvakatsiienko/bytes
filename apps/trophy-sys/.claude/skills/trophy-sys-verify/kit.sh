@@ -12,7 +12,7 @@ set -euo pipefail
 app=$(git rev-parse --show-toplevel)/apps/trophy-sys
 tree=$(git rev-parse --show-toplevel)
 backup="${TMPDIR:-/tmp}/trophy-sys-verify-$(printf '%s' "${tree}" | shasum | cut -c1-8)"
-essentials="${HOME}/frame/home/.claude/plugin-x/skills/browser-headless/essentials"
+essentials="${HOME}/frame/home/.claude/plugin-x/skills/drive-browser/essentials"
 export AGENT_BROWSER_SESSION="${AGENT_BROWSER_SESSION:-verify-trophy-sys}"
 
 in_tree() {

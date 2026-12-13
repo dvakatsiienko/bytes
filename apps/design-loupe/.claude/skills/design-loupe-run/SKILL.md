@@ -6,7 +6,7 @@ description: Load BEFORE you run, start, screenshot or verify design-loupe — �
 # design-loupe-run — start it, drive it, stop it
 
 design-loupe is a vite page plus a small json api on the same dev server. you drive the page with
-`agent-browser` (load `x:browser-headless` first) and the api and the designer's side with `curl` and
+`agent-browser` (load `x:drive-browser` first) and the api and the designer's side with `curl` and
 `bun run loupe`. all paths below are relative to `apps/design-loupe`.
 
 ## 1. a private job and a private port

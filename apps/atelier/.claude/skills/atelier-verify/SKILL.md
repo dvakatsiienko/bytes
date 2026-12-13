@@ -26,12 +26,12 @@ Done when every touched line carries the status its drive earned, and the report
 - `agent-browser`, always with a named session: `export AGENT_BROWSER_SESSION=verify-atelier-<topic>`; `close` it at the end.
 - phone: `agent-browser set device "iPhone 12"`; desktop: `set viewport 1280 800`.
 - `open <url>` → `wait --load load` → act → `console` (a healthy page logs `[vite] connected.`) → `screenshot <path>`.
-- gestures (wheel, pinch) go through CDP `Input.dispatchMouseEvent` — the recipe lives in `x:browser-headless`; a page-script `dispatchEvent` proves nothing.
+- gestures (wheel, pinch) go through CDP `Input.dispatchMouseEvent` — the recipe lives in `x:drive-browser`; a page-script `dispatchEvent` proves nothing.
 - headless chrome ignores ⌘A: select a field with `el.select()` in an eval first.
 
 ## look — after every drive
 
-- **essentials first**: `x:browser-headless` → its essentials on every touched view, at 1280 and 390, with atelier's two allows:
+- **essentials first**: `x:drive-browser` → its essentials on every touched view, at 1280 and 390, with atelier's two allows:
   - `--allow 'tab=painted over by (main|canvas|img|figure|button)'` — the ring's glass floats over the art, so the point under a ring's outer pixels is the art (a take's image is a button); a keyboard-focused chip's ring was shot and draws whole (BYT-113)
   - `--allow 'tab=«atelier»: jumps back up and left from'` — the art is the first stop, so the walk wraps once from the art's last control to the wordmark
 - then screenshot every state the change touched (selected, hovered, focused, empty, loading) and read a 2× crop of each region. a clipped ring, cut text, an overflow or a misaligned row is a FAIL finding, even when the behaviour passed.

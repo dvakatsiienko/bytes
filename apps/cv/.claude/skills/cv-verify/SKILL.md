@@ -28,7 +28,7 @@ description: Verify a cv change against the running site — drive `/` and `/cov
 
 ## essentials — against a baseline
 
-run the `x:browser-headless` essentials on every touched route at 1280 and 390, the tab walk with `--deny 'nextjs-portal'` (the next dev-tools button, dev only).
+run the `x:drive-browser` essentials on every touched route at 1280 and 390, the tab walk with `--deny 'nextjs-portal'` (the next dev-tools button, dev only).
 
 main already fails axe. these are the baseline, not a finding of your change — report only a count that grows or a new rule:
 
