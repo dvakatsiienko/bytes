@@ -15,10 +15,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@apollo/client": "4.3.10",
+    "@apollo/client": "4.3.11",
     "@fontsource-variable/jetbrains-mono": "5.3.1",
     "@graphql-typed-document-node/core": "3.2.0",
-    "@hookform/resolvers": "7.0.13",
+    "@hookform/resolvers": "7.0.14",
     "@ui/kit": "workspace:*",
     "cva": "1.0.0-beta.12",
     "debug": "4.4.3",
