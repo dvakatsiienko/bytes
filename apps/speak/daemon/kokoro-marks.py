@@ -9,11 +9,16 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
+import mlx.core as mx
 import numpy as np
 from fastapi import HTTPException, Response
 from pydantic import BaseModel
 
 from mlx_audio import server
+
+# the pipeline is called directly, so mlx-audio's own cache clear never runs: MLX's buffer cache defaults to almost all
+# RAM and grew to 35 GB in a day, the Mac in swap (17 Dec, docs/research-log/2026-12-17-speak.md); 1 GB holds a render
+mx.set_cache_limit(1 << 30)
 
 # every load and render on one thread of its own: mlx binds its streams to the thread that made them, and the
 # pipeline and its voices are shared, so one at a time
@@ -65,6 +70,7 @@ def render(payload: MarksRequest, asked: float) -> list[str]:
         if failed:
             segments.append(f"failed after {ms(time.monotonic() - began)} ms")
         timed(len(payload.input), began - asked, loaded - began, segments)
+        mx.clear_cache()
     return lines
 
 
@@ -74,7 +80,8 @@ def render(payload: MarksRequest, asked: float) -> list[str]:
 # and neither did MLX's buffer cache (FRM-732)
 def timed(letters: int, waited: float, loading: float, segments: list[str]) -> None:
     stamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
-    print(f"{stamp} render: {letters} letters, waited {ms(waited)} ms, load {ms(loading)} ms, {'; '.join(segments) or 'no segment'}", file=sys.stderr, flush=True)
+    memory = f"cache {mx.get_cache_memory() >> 20} MB, active {mx.get_active_memory() >> 20} MB"
+    print(f"{stamp} render: {letters} letters, waited {ms(waited)} ms, load {ms(loading)} ms, {memory}, {'; '.join(segments) or 'no segment'}", file=sys.stderr, flush=True)
 
 
 def ms(seconds: float) -> int:
