@@ -29,7 +29,7 @@
     "@visx/scale": "4.0.0",
     "@visx/shape": "4.0.0",
     "@visx/tooltip": "4.0.0",
-    "motion": "15.0.2",
+    "motion": "15.0.3",
     "psn-api": "2.18.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
@@ -42,6 +42,6 @@
     "oxc-transform-react": "0.158.0",
     "shadcn": "4.24.1",
     "undici": "8.14.1",
-    "vite": "8.4.3"
+    "vite": "8.4.4"
   }
 }
