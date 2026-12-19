@@ -181,13 +181,12 @@ jobs:
             echo "no browser test will run — skipping chromium"
           fi
 
-      # 📌 No browser cache, measured: 20 to 29 s with the download, 14 to 19 s on a
-      # cache hit, since the system libraries need installing either way. A hit
-      # saved 10 s at best for 293 MB of a 10 GB quota per entry, and a main run
-      # with replayed tests skips this step, so main would not write one for prs.
+      # 📌 the headless shell alone: 3 to 4 s against 15 to 32 s for the whole chromium with its system
+      # packages, which the runner image already holds (four runs, 19 Dec). no browser cache: a hit
+      # would save less than it costs to restore.
       - name: Install chromium
         if: steps.browser.outputs.needed == 'true'
-        run: bun x playwright install --with-deps chromium
+        run: bun x playwright install --only-shell chromium
 
       # Turbo skips every package without a `test` script, so this stays green
       # as more arrive. The list of which packages have one lives in neither
