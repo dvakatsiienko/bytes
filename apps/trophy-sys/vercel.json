@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "bunx bun@1.4.5 install --frozen-lockfile --filter 'trophy-sys' --filter bytes",
+  "buildCommand": "bun run build",
+  "git": {
+    "deploymentEnabled": false
+  },
+  "crons": [{ "path": "/api/stats", "schedule": "0 4 * * *" }]
+}
