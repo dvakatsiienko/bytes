@@ -17,22 +17,21 @@ export const NavLinks = () => {
 
     return (
       <Link
-        className={cn(
+        key = { link.name }
+        href = { link.href }
+        className = { cn(
           'flex h-11 grow items-center justify-center gap-3 border-l-2 px-3 text-sm transition-colors md:flex-none md:justify-start',
           pathname === link.href
             ? 'border-l-seal bg-bar font-medium text-ink'
             : 'border-l-transparent text-ink-soft hover:bg-bar/60 hover:text-ink',
-        )}
-        href={link.href}
-        key={link.name}>
-        <LinkIcon className='w-5' />
-        <p className='hidden md:block'>{link.name}</p>
+        ) }>
+        <LinkIcon className = 'w-5' />
+        <p className = 'hidden md:block'>{ link.name }</p>
       </Link>
     );
   });
 };
 
-/* Helpers */
 const links = [
   { href: '/dashboard', icon: HomeIcon, name: 'Home' },
   {

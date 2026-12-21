@@ -10,6 +10,7 @@ const NAVIGATE = 'atelier:navigate';
 const subscribe = (onChange: () => void) => {
   addEventListener('popstate', onChange);
   addEventListener(NAVIGATE, onChange);
+
   return () => {
     removeEventListener('popstate', onChange);
     removeEventListener(NAVIGATE, onChange);
@@ -17,31 +18,33 @@ const subscribe = (onChange: () => void) => {
 };
 
 export const parseRoute = (pathname: string): Route => {
-  const [piece = '', kind, a, b] = pathname
+  const [ piece = '', kind, a, b ] = pathname
     .split('/')
     .filter(Boolean)
     .map(decodeURIComponent);
   if (kind === 'take' && a) return { piece, view: { kind: 'take', take: a } };
   if (kind === 'compare' && a && b)
     return { piece, view: { a, b, kind: 'compare' } };
+
   return { piece, view: { kind: 'live' } };
 };
 
 /** a plain click opens a link here; ⌘, ctrl, ⇧ or ⌥ keep the browser's own new tab or window */
 export const opensInPlace = (event: {
-  metaKey: boolean;
-  ctrlKey: boolean;
+  metaKey:  boolean;
+  ctrlKey:  boolean;
   shiftKey: boolean;
-  altKey: boolean;
+  altKey:   boolean;
 }) => !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
 
 export const pathOf = (route: Route) => {
-  const base = `/${encodeURIComponent(route.piece)}`;
+  const base = `/${ encodeURIComponent(route.piece) }`;
   if (route.view.kind === 'take')
-    return `${base}/take/${encodeURIComponent(route.view.take)}`;
+    return `${ base }/take/${ encodeURIComponent(route.view.take) }`;
   if (route.view.kind === 'compare') {
-    return `${base}/compare/${encodeURIComponent(route.view.a)}/${encodeURIComponent(route.view.b)}`;
+    return `${ base }/compare/${ encodeURIComponent(route.view.a) }/${ encodeURIComponent(route.view.b) }`;
   }
+
   return base;
 };
 
@@ -56,8 +59,6 @@ export const navigate = (route: Route, { isReplace = false } = {}) => {
 export const useRoute = () =>
   parseRoute(useSyncExternalStore(subscribe, () => location.pathname));
 
-/* Types */
-
 type View =
   | { kind: 'live' }
   | { kind: 'take'; take: string }
@@ -65,5 +66,5 @@ type View =
 
 export interface Route {
   piece: string;
-  view: View;
+  view:  View;
 }

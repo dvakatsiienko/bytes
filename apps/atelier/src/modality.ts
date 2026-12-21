@@ -16,17 +16,18 @@ const navigationKeys = new Set([
 
 const isTextField = (target: EventTarget | null) => {
   const element = target as HTMLElement | null;
+
   return Boolean(
     typeof element?.closest === 'function' &&
-      (element.isContentEditable ||
-        element.closest('input, textarea, [role="combobox"]') !== null),
+    (element.isContentEditable ||
+      element.closest('input, textarea, [role="combobox"]') !== null),
   );
 };
 
 /** «keyboard» or «pointer» for an event: what the last real input was, or null when it says nothing */
 export const modalityOf = (event: {
-  type: string;
-  key?: string;
+  type:   string;
+  key?:   string | undefined;
   target: EventTarget | null;
 }): Modality | null => {
   if (event.type === 'pointerdown') return 'pointer';
@@ -34,6 +35,7 @@ export const modalityOf = (event: {
   if (!navigationKeys.has(event.key)) return null;
   // moving the caret inside a field is still typing; only Tab leaves it
   if (isTextField(event.target) && event.key !== 'Tab') return null;
+
   return 'keyboard';
 };
 
@@ -46,9 +48,9 @@ export const trackModality = () => {
   const root = document.documentElement;
   const handleInput = (event: KeyboardEvent | PointerEvent) => {
     const modality = modalityOf({
-      key: 'key' in event ? event.key : undefined,
+      key:    'key' in event ? event.key : undefined,
       target: event.target,
-      type: event.type,
+      type:   event.type,
     });
     if (modality && root.dataset.modality !== modality)
       root.dataset.modality = modality;
@@ -59,7 +61,5 @@ export const trackModality = () => {
   });
   addEventListener('keydown', handleInput, { capture: true, passive: true });
 };
-
-/* Types */
 
 export type Modality = 'keyboard' | 'pointer';

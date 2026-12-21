@@ -2,7 +2,7 @@ import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { toast } from 'sonner';
 
 import type { Piece } from '../art/pieces.ts';
-import { pieceSvg, pieces } from '../art/pieces.ts';
+import { pieces, pieceSvg } from '../art/pieces.ts';
 import { errorText } from './error-text.ts';
 import { resolveTheme, toggledTheme, useMediaQuery } from './hooks.ts';
 import { copyPng, stageCanvas, svgDataUrl } from './image.ts';
@@ -35,7 +35,7 @@ import {
 import { takeUrl, useShot, useShownTake } from './takes.ts';
 
 const next = <T>(list: readonly T[], value: T) =>
-  list[(list.indexOf(value) + 1) % list.length] as T;
+  list[ (list.indexOf(value) + 1) % list.length ] as T;
 
 /**
  * Every action the studio offers, in one place: the toolbar buttons, the bare
@@ -44,48 +44,49 @@ const next = <T>(list: readonly T[], value: T) =>
  */
 export const useStudioActions = (piece: Piece) => {
   const route = useRoute();
-  const [time, setTime] = useAtom(timeAtom);
-  const [readme, setReadme] = useAtom(readmeAtom);
-  const [theme, setTheme] = useAtom(themeAtom);
+  const [ time, setTime ] = useAtom(timeAtom);
+  const [ readme, setReadme ] = useAtom(readmeAtom);
+  const [ theme, setTheme ] = useAtom(themeAtom);
   const prefersDark = useMediaQuery('(prefers-color-scheme: dark)');
-  const [isPlaying, setIsPlaying] = useAtom(isPlayingAtom);
+  const [ isPlaying, setIsPlaying ] = useAtom(isPlayingAtom);
   const setZoom = useSetAtom(zoomAtom);
   const setFitKey = useSetAtom(fitKeyAtom);
   const setPaletteOpen = useSetAtom(isPaletteOpenAtom);
   const patchSettings = useSetAtom(patchSettingsAtom);
-  const settings = useAtomValue(settingsByPieceAtom)[piece.id] ?? defaults;
+  const settings = useAtomValue(settingsByPieceAtom)[ piece.id ] ?? defaults;
   const { list, take: shownTake } = useShownTake(piece.id);
   const takes = list?.takes ?? [];
   const shotMutation = useShot();
-  const [shotAsk, setShotAsk] = useAtom(shotAskAtom);
-  const [shotNotes, setShotNotes] = useAtom(shotNotesAtom);
+  const [ shotAsk, setShotAsk ] = useAtom(shotAskAtom);
+  const [ shotNotes, setShotNotes ] = useAtom(shotNotesAtom);
   const setShotStep = useSetAtom(shotStepAtom);
-  const [ring, setRing] = useAtom(ringAtom);
+  const [ ring, setRing ] = useAtom(ringAtom);
   const setFindFocus = useSetAtom(findFocusAtom);
   const setPiecesOpen = useSetAtom(piecesOpenAtom);
-  const [pixelView, setPixelView] = useAtom(pixelViewAtom);
+  const [ pixelView, setPixelView ] = useAtom(pixelViewAtom);
   const setPixelZoom = useSetAtom(pixelZoomAtom);
   const setPixelGrid = useSetAtom(pixelGridAtom);
-  const isStage = Boolean(stageScenes[piece.id]);
-  const hasMotion = isStage && !stageScenes[piece.id]?.isStill;
+  const isStage = Boolean(stageScenes[ piece.id ]);
+  const hasMotion = isStage && !stageScenes[ piece.id ]?.isStill;
   const { view } = route;
 
   /** what is on screen as an image source: a take, the flat svg, or the live canvas */
   const onScreen = () => {
     if (shownTake)
       return {
-        alt: `${piece.title}, take ${shownTake.id}`,
+        alt:   `${ piece.title }, take ${ shownTake.id }`,
         scale: 1,
-        src: takeUrl(shownTake),
+        src:   takeUrl(shownTake),
       };
     if (view.kind !== 'live') return null;
     if (!isStage)
       return {
-        alt: piece.title,
+        alt:   piece.title,
         scale: 2,
-        src: svgDataUrl(pieceSvg(piece, time, settings.seed)),
+        src:   svgDataUrl(pieceSvg(piece, time, settings.seed)),
       };
     const canvas = stageCanvas();
+
     return canvas
       ? { alt: piece.title, scale: 1, src: canvas.toDataURL('image/png') }
       : null;
@@ -101,19 +102,19 @@ export const useStudioActions = (piece: Piece) => {
     const frames = shotAsk ?? 1;
     setShotAsk(null);
     if (shotMutation.isPending) return;
-    setShotNotes({ ...shotNotes, [piece.id]: note });
+    setShotNotes({ ...shotNotes, [ piece.id ]: note });
     // one toast for the whole shot: its title stays, the line under it says the step and the seconds so far
     const title =
       frames > 1
-        ? `shooting a ${frames}-frame loop of ${piece.id}\u00a0·\u00a0${time}`
-        : `shooting ${piece.id}\u00a0·\u00a0${time}`;
+        ? `shooting a ${ frames }-frame loop of ${ piece.id }\u00a0·\u00a0${ time }`
+        : `shooting ${ piece.id }\u00a0·\u00a0${ time }`;
     const started = Date.now();
-    const seconds = () => `${Math.round((Date.now() - started) / 1000)} s`;
+    const seconds = () => `${ Math.round((Date.now() - started) / 1000) } s`;
     let step = 'starting';
     setShotStep(step);
     const id = toast.loading(title, { description: step });
     const show = () =>
-      toast.loading(title, { description: `${step} · ${seconds()}`, id });
+      toast.loading(title, { description: `${ step } · ${ seconds() }`, id });
     const tick = setInterval(show, 1000);
     shotMutation
       .mutateAsync({
@@ -129,24 +130,24 @@ export const useStudioActions = (piece: Piece) => {
         time,
       })
       .then((take) =>
-        toast.success(`shot take ${take.id}`, {
+        toast.success(`shot take ${ take.id }`, {
           action: {
-            label: 'open',
+            label:   'open',
             onClick: () =>
               navigate({
                 piece: piece.id,
-                view: { kind: 'take', take: take.id },
+                view:  { kind: 'take', take: take.id },
               }),
           },
-          description: `in ${seconds()}`,
-          duration: 4000,
+          description: `in ${ seconds() }`,
+          duration:    4000,
           id,
         }),
       )
       .catch((error: unknown) =>
-        toast.error(`shot failed: ${errorText(error)}`, {
-          description: `at «${step}» after ${seconds()}`,
-          duration: 8000,
+        toast.error(`shot failed: ${ errorText(error) }`, {
+          description: `at «${ step }» after ${ seconds() }`,
+          duration:    8000,
           id,
         }),
       )
@@ -163,7 +164,7 @@ export const useStudioActions = (piece: Piece) => {
       await copyPng(image.src, image.scale);
       toast.success('copied the image as png');
     } catch (error) {
-      toast.error(`copy failed: ${errorText(error)}`);
+      toast.error(`copy failed: ${ errorText(error) }`);
     }
   };
 
@@ -177,7 +178,7 @@ export const useStudioActions = (piece: Piece) => {
     // from the live view, forward starts at the newest take and back at the oldest
     const start = direction === 1 ? -1 : takes.length;
     const index = shownTake ? takes.indexOf(shownTake) : start;
-    const target = takes[index + direction];
+    const target = takes[ index + direction ];
     if (target)
       navigate({ piece: piece.id, view: { kind: 'take', take: target.id } });
   };
@@ -185,11 +186,11 @@ export const useStudioActions = (piece: Piece) => {
   const copySettings = async () => {
     try {
       await navigator.clipboard.writeText(
-        `${JSON.stringify(settings, null, 2)}\n`,
+        `${ JSON.stringify(settings, null, 2) }\n`,
       );
-      toast.success(`copied the ${piece.id} settings`);
+      toast.success(`copied the ${ piece.id } settings`);
     } catch (error) {
-      toast.error(`copy failed: ${errorText(error)}`);
+      toast.error(`copy failed: ${ errorText(error) }`);
     }
   };
 
@@ -201,7 +202,7 @@ export const useStudioActions = (piece: Piece) => {
     if (panel && closing)
       requestAnimationFrame(() =>
         document
-          .querySelector<HTMLElement>(`[data-ring-opener="${closing}"]`)
+          .querySelector<HTMLElement>(`[data-ring-opener="${ closing }"]`)
           ?.focus(),
       );
   };
@@ -209,17 +210,17 @@ export const useStudioActions = (piece: Piece) => {
   const resetSettings = () => {
     const before = settings;
     patchSettings(piece.id, null);
-    toast(`reset the ${piece.id} settings`, {
-      action: { label: 'undo', onClick: () => patchSettings(piece.id, before) },
+    toast(`reset the ${ piece.id } settings`, {
+      action:   { label: 'undo', onClick: () => patchSettings(piece.id, before) },
       duration: 5000,
     });
   };
 
   return {
-    askShot: () => askShot(),
+    askShot:     () => askShot(),
     // 72 frames: 12 a second over the six-second loop, the rate the stage plays at
     askShotLoop: () => askShot(72),
-    cancelShot: () => setShotAsk(null),
+    cancelShot:  () => setShotAsk(null),
     copyImage,
     copySettings,
     cycleReadme: () => setReadme(next(readmeWidths, readme)),
@@ -230,23 +231,23 @@ export const useStudioActions = (piece: Piece) => {
     },
     foldRing: () => turnRing(null),
     // from anywhere: the viewer and a pixel view close, and a zoomed live view goes back to fit
-    goLive: () => {
+    goLive:   () => {
       setZoom(null);
       setPixelView(null);
       setPixelZoom(null);
       if (view.kind === 'live') setFitKey((key) => key + 1);
       else navigate({ piece: piece.id, view: { kind: 'live' } });
     },
-    goPiece: (id: string) => navigate({ piece: id, view: { kind: 'live' } }),
+    goPiece:     (id: string) => navigate({ piece: id, view: { kind: 'live' } }),
     hasMotion,
     isPixelView: pixelView?.piece === piece.id,
     isPlaying,
-    isShooting: shotMutation.isPending,
+    isShooting:  shotMutation.isPending,
     isStage,
-    newSeed: () =>
+    newSeed:     () =>
       patchSettings(piece.id, { seed: 1 + Math.floor(Math.random() * 9999) }),
-    nextTake: () => stepTake(1),
-    openPalette: () => setPaletteOpen(true),
+    nextTake:     () => stepTake(1),
+    openPalette:  () => setPaletteOpen(true),
     pieces,
     previousTake: () => stepTake(-1),
     readme,
@@ -258,21 +259,19 @@ export const useStudioActions = (piece: Piece) => {
     setTime,
     shoot,
     shotAsk,
-    shotNote: shotNotes[piece.id] ?? '',
-    takeCount: takes.length,
-    theme: resolveTheme(theme, prefersDark),
+    shotNote:     shotNotes[ piece.id ] ?? '',
+    takeCount:    takes.length,
+    theme:        resolveTheme(theme, prefersDark),
     time,
-    toggleEdge: (edge: Edge) => turnRing(edge),
-    toggleGrid: () => setPixelGrid((isOn) => !isOn),
+    toggleEdge:   (edge: Edge) => turnRing(edge),
+    toggleGrid:   () => setPixelGrid((isOn) => !isOn),
     togglePieces: () => setPiecesOpen((isOpen) => !isOpen),
-    togglePlay: () => setIsPlaying(!isPlaying),
-    toggleStrip: () => turnRing('takes'),
-    toggleTheme: () => setTheme(toggledTheme(theme, prefersDark)),
-    toggleTime: () => setTime(time === 'day' ? 'night' : 'day'),
+    togglePlay:   () => setIsPlaying(!isPlaying),
+    toggleStrip:  () => turnRing('takes'),
+    toggleTheme:  () => setTheme(toggledTheme(theme, prefersDark)),
+    toggleTime:   () => setTime(time === 'day' ? 'night' : 'day'),
     zoom,
   };
 };
-
-/* Types */
 
 export type StudioActions = ReturnType<typeof useStudioActions>;

@@ -2,8 +2,8 @@
 import {
   type Config,
   type Engine,
-  LANGS,
   type Lang,
+  LANGS,
   type Patch,
   type Saved,
   type Settings,
@@ -14,16 +14,18 @@ export const changesOf = (saved: object, draft: object): Patch | undefined => {
   const before = saved as Patch;
   const after = draft as Patch;
   const patch: Patch = {};
-  for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
-    const was = before[key];
-    const now = after[key];
+
+  for (const key of new Set([ ...Object.keys(before), ...Object.keys(after) ])) {
+    const was = before[ key ];
+    const now = after[ key ];
     if (now === undefined) {
-      if (was !== undefined) patch[key] = null;
+      if (was !== undefined) patch[ key ] = null;
     } else if (isObject(now)) {
       const inner = changesOf(isObject(was) ? was : {}, now);
-      if (inner ?? !isObject(was)) patch[key] = inner ?? {};
-    } else if (JSON.stringify(was) !== JSON.stringify(now)) patch[key] = now;
+      if (inner ?? !isObject(was)) patch[ key ] = inner ?? {};
+    } else if (JSON.stringify(was) !== JSON.stringify(now)) patch[ key ] = now;
   }
+
   return Object.keys(patch).length > 0 ? patch : undefined;
 };
 
@@ -34,14 +36,16 @@ export const unsavedOf = (draft: Draft | undefined) =>
 // press is no edit
 export const changesSince = (pressed: Config, from: Config) => {
   const engines = { ...pressed.engines };
+
   for (const engine of Object.keys({
     ...from.engines,
     ...engines,
   }) as Engine[]) {
-    const favourites = from.engines[engine]?.favourites;
-    if (favourites ?? engines[engine])
-      engines[engine] = { ...engines[engine], favourites };
+    const favourites = from.engines[ engine ]?.favourites;
+    if (favourites ?? engines[ engine ])
+      engines[ engine ] = { ...engines[ engine ], favourites };
   }
+
   return changesOf(from, { ...pressed, engines });
 };
 
@@ -50,9 +54,9 @@ const withHeart = (config: Config, engine: Engine, saved: Config): Config => ({
   ...config,
   engines: {
     ...config.engines,
-    [engine]: {
-      ...config.engines[engine],
-      favourites: saved.engines[engine]?.favourites ?? [],
+    [ engine ]: {
+      ...config.engines[ engine ],
+      favourites: saved.engines[ engine ]?.favourites ?? [],
     },
   },
 });
@@ -64,7 +68,7 @@ export const afterHeart = (
   engine: Engine,
   saved: Saved,
 ): Settings => ({
-  config: withHeart(settings.config, engine, saved.config),
+  config:  withHeart(settings.config, engine, saved.config),
   version: saved.was === settings.version ? saved.version : settings.version,
 });
 
@@ -74,7 +78,7 @@ export const draftAfterHeart = (
   saved: Saved,
 ): Draft => ({
   config: withHeart(draft.config, engine, saved.config),
-  from: afterHeart(draft.from, engine, saved),
+  from:   afterHeart(draft.from, engine, saved),
 });
 
 // an edit made while the save was on its way stays an edit, now over what was saved
@@ -98,7 +102,8 @@ export const langsOf = (changes?: Patch): Lang[] => {
         (key) => key !== 'voice' && key !== 'favourites',
       ),
     );
-  return LANGS.map(([each]) => each).filter(
+
+  return LANGS.map(([ each ]) => each).filter(
     (each) =>
       isShared ||
       each in ((chain ?? {}) as Patch) ||
@@ -106,13 +111,11 @@ export const langsOf = (changes?: Patch): Lang[] => {
   );
 };
 
-/* Helpers */
 const isObject = (value: unknown): value is Patch =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/* Types */
 // the edited settings, and the ones the edits were made over
 export interface Draft {
   config: Config;
-  from: Settings;
+  from:   Settings;
 }

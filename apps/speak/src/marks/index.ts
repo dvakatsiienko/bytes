@@ -13,40 +13,39 @@ import type { Engine } from '@/api.ts';
 // with none yet.
 // a mono mark is a silhouette the tile paints in `ink`; a colour mark is drawn as it ships
 export const markOf = (engine: Engine): Mark =>
-  MARKS[engine] ?? {
-    ink: 'var(--background)',
-    src: wave,
+  MARKS[ engine ] ?? {
+    ink:  'var(--background)',
+    src:  wave,
     tile: 'var(--muted-foreground)',
   };
 
 const MARKS: Record<Engine, Mark> = {
   elevenlabs: {
-    ink: 'var(--background)',
-    src: elevenlabs,
+    ink:  'var(--background)',
+    src:  elevenlabs,
     tile: 'var(--foreground)',
   },
   fish: {
-    ink: 'var(--color-on-brand)',
-    src: fish,
+    ink:  'var(--color-on-brand)',
+    src:  fish,
     tile: 'var(--color-brand-fish)',
   },
   kokoro: {
-    ink: 'var(--color-on-brand)',
-    src: kokoro,
+    ink:  'var(--color-on-brand)',
+    src:  kokoro,
     tile: 'var(--color-brand-kokoro)',
   },
   // the brand is black: its small tile takes the page's ink, so it reads at night
   speechify: {
-    ink: 'var(--background)',
-    src: speechify,
+    ink:  'var(--background)',
+    src:  speechify,
     tile: 'var(--foreground)',
   },
   system: { src: system },
 };
 
-/* Types */
 export interface Mark {
-  ink?: string;
-  src: string;
+  ink?:  string;
+  src:   string;
   tile?: string;
 }

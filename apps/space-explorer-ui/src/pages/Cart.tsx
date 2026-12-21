@@ -10,10 +10,10 @@ export const Cart = () => {
   const client = useApolloClient();
   const cartItemsQuery = useQuery(gql.GetCartItemsDocument);
 
-  const [bookTripsMutation, bookTripsMeta] = useMutation(
+  const [ bookTripsMutation, bookTripsMeta ] = useMutation(
     gql.BookTripsDocument,
     {
-      refetchQueries: [gql.UserProfileDocument],
+      refetchQueries: [ gql.UserProfileDocument ],
     },
   );
 
@@ -24,7 +24,7 @@ export const Cart = () => {
     return (
       <p>
         Error:
-        {cartItemsQuery.error.message}
+        { cartItemsQuery.error.message }
       </p>
     );
   }
@@ -45,14 +45,14 @@ export const Cart = () => {
       // failure. Re-fetch isBooked for the cart's launches so committed bookings
       // surface (CartItem purges booked entries from the cart).
       for (const id of launchIds) {
-        client.cache.evict({ fieldName: 'isBooked', id: `Launch:${id}` });
+        client.cache.evict({ fieldName: 'isBooked', id: `Launch:${ id }` });
       }
       client.cache.gc();
     }
   };
 
   const listJSX = cartItems.map((launchId) => (
-    <CartItem key={launchId} launchId={launchId} />
+    <CartItem key = { launchId } launchId = { launchId } />
   ));
 
   // The confirmation belongs to the cart it emptied. Gating it on `called` alone
@@ -68,34 +68,35 @@ export const Cart = () => {
       : 'Nothing on hold. Add a launch and it shows up here.';
 
   if (bookTripsMeta.error)
-    message = `Booking failed: ${bookTripsMeta.error.message}`;
+    message = `Booking failed: ${ bookTripsMeta.error.message }`;
 
   return (
     <>
-      <Header title='My cart' />
+      <Header title = 'My cart' />
 
-      {message ? (
-        <p
-          className={bookTripsMeta.error ? 'mb-6 text-red' : 'mb-6 text-mute'}
-          role='status'>
-          {message}
-        </p>
-      ) : null}
+      { message ? (
+        <output
+          className = {
+            bookTripsMeta.error ? 'mb-6 block text-red' : 'mb-6 block text-mute'
+          }>
+          { message }
+        </output>
+      ) : null }
 
-      {cartItems.length ? (
-        <section className='panel sticky top-4 z-10 mb-8 flex items-center justify-between gap-4 p-4'>
-          <span className='panel-title'>checkout</span>
-          <p className='text-mute text-sm tabular-nums'>
-            {cartItems.length} {cartItems.length === 1 ? 'seat' : 'seats'} on
+      { cartItems.length ? (
+        <section className = 'panel sticky top-4 z-10 mb-8 flex items-center justify-between gap-4 p-4'>
+          <span className = 'panel-title'>checkout</span>
+          <p className = 'text-sm text-mute tabular-nums'>
+            { cartItems.length } { cartItems.length === 1 ? 'seat' : 'seats' } on
             hold
           </p>
-          <Button disabled={bookTripsMeta.loading} onClick={bookAll}>
+          <Button disabled = { bookTripsMeta.loading } onClick = { bookAll }>
             Book all
           </Button>
         </section>
-      ) : null}
+      ) : null }
 
-      <div className='flex flex-col gap-6'>{listJSX}</div>
+      <div className = 'flex flex-col gap-6'>{ listJSX }</div>
     </>
   );
 };

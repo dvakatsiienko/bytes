@@ -14,7 +14,7 @@ if (!rootEl) throw new Error('#root missing');
 const App = (
   <StrictMode>
     <Router>
-      <ApolloProvider client={client}>
+      <ApolloProvider client = { client }>
         <Pages />
       </ApolloProvider>
     </Router>

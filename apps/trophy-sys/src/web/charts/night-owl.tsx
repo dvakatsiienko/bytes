@@ -1,7 +1,7 @@
 import { type MouseEvent as ReactMouseEvent, useRef } from 'react';
+import { motion } from 'motion/react';
 import { ParentSize } from '@visx/responsive';
 import { useTooltip } from '@visx/tooltip';
-import { motion } from 'motion/react';
 
 import type { ArchivedTrophy, Game } from '../../shared/types.ts';
 import type { ChartColumn } from '../components/chart-frame.tsx';
@@ -35,16 +35,16 @@ export const nightOwlGrid = (
     totals.set(name, (totals.get(name) ?? 0) + 1);
   }
 
-  const top = [...totals.entries()]
-    .sort(([, a], [, b]) => b - a)
+  const top = [ ...totals.entries() ]
+    .sort(([ , a ], [ , b ]) => b - a)
     .slice(0, NAMED)
-    .map(([name]) => name);
+    .map(([ name ]) => name);
   const rows: NightOwlRow[] = top.map((name) => ({
     hours: Array.from({ length: 24 }, () => 0),
     name,
     total: 0,
   }));
-  const rowByName = new Map(rows.map((row) => [row.name, row]));
+  const rowByName = new Map(rows.map((row) => [ row.name, row ]));
   const hourTotals = Array.from({ length: 24 }, () => 0);
 
   for (const trophy of trophies) {
@@ -53,12 +53,12 @@ export const nightOwlGrid = (
 
     // Every title feeds the hour total, so a cell's share is its slice of the
     // whole library's hour, not just of these six.
-    hourTotals[hour] = (hourTotals[hour] ?? 0) + 1;
+    hourTotals[ hour ] = (hourTotals[ hour ] ?? 0) + 1;
 
     const row = rowByName.get(name);
     if (!row) continue;
 
-    row.hours[hour] = (row.hours[hour] ?? 0) + 1;
+    row.hours[ hour ] = (row.hours[ hour ] ?? 0) + 1;
     row.total += 1;
   }
 
@@ -73,11 +73,11 @@ export const nightOwlGrid = (
 };
 
 export const NightOwl = (props: NightOwlProps) => (
-  <div className='relative h-full min-h-24 w-full py-2'>
+  <div className = 'relative h-full min-h-24 w-full py-2'>
     <ParentSize>
-      {(size) =>
+      { (size) =>
         size.width > 0 && size.height > 0 ? (
-          <Grid grid={props.grid} height={size.height} width={size.width} />
+          <Grid grid = { props.grid } height = { size.height } width = { size.width } />
         ) : null
       }
     </ParentSize>
@@ -97,6 +97,7 @@ const Grid = (props: GridProps) => {
     const wrap = wrapRef.current?.getBoundingClientRect();
     const cell = event.currentTarget.getBoundingClientRect();
     if (!wrap) return { left: 0, top: 0 };
+
     return { left: cell.right - wrap.left, top: cell.top - wrap.top };
   };
 
@@ -130,37 +131,37 @@ const Grid = (props: GridProps) => {
 
   const cellListJSX = props.grid.rows.flatMap((row, rowIndex) =>
     HOURS.map((hour) => {
-      const count = row.hours[hour] ?? 0;
+      const count = row.hours[ hour ] ?? 0;
 
       return (
         <motion.rect
-          animate={{ opacity: 1 }}
-          className='cursor-pointer'
-          fill={count ? CHART_INK.ring : CHART_INK.grid}
-          fillOpacity={count ? shadeOf(count, props.grid.peak) : 0.2}
-          height={cell}
-          initial={{ opacity: 0 }}
-          key={`${row.name}-${hour}`}
-          onMouseEnter={(event) => {
+          key = { `${ row.name }-${ hour }` }
+          animate = {{ opacity: 1 }}
+          className = 'cursor-pointer'
+          fill = { count ? CHART_INK.ring : CHART_INK.grid }
+          fillOpacity = { count ? shadeOf(count, props.grid.peak) : 0.2 }
+          height = { cell }
+          initial = {{ opacity: 0 }}
+          transition = {{ delay: hour * 0.006, duration: 0.25 }}
+          width = { cell }
+          x = { gutter + hour * step }
+          y = { rowIndex * step + LABEL_HEIGHT }
+          onMouseEnter = { (event) => {
             const at = anchorAt(event);
             tooltip.showTooltip({
               tooltipData: {
                 count,
                 hour,
-                name: row.name,
-                share: props.grid.hourTotals[hour]
-                  ? (count / (props.grid.hourTotals[hour] ?? 1)) * 100
+                name:  row.name,
+                share: props.grid.hourTotals[ hour ]
+                  ? (count / (props.grid.hourTotals[ hour ] ?? 1)) * 100
                   : 0,
               },
               tooltipLeft: at.left,
-              tooltipTop: at.top,
+              tooltipTop:  at.top,
             });
-          }}
-          onMouseLeave={tooltip.hideTooltip}
-          transition={{ delay: hour * 0.006, duration: 0.25 }}
-          width={cell}
-          x={gutter + hour * step}
-          y={rowIndex * step + LABEL_HEIGHT}
+          } }
+          onMouseLeave = { tooltip.hideTooltip }
         />
       );
     }),
@@ -169,15 +170,15 @@ const Grid = (props: GridProps) => {
   const rowLabelListJSX = props.grid.rows.map((row, rowIndex) => {
     return (
       <text
-        dominantBaseline='middle'
-        fill={CHART_INK.axis}
-        fontSize={LABEL_FONT}
-        key={row.name}
-        x={LABEL_INSET}
-        y={rowIndex * step + LABEL_HEIGHT + cell / 2}>
-        {row.name.length > labelChars
-          ? `${row.name.slice(0, labelChars - 1)}…`
-          : row.name}
+        key = { row.name }
+        dominantBaseline = 'middle'
+        fill = { CHART_INK.axis }
+        fontSize = { LABEL_FONT }
+        x = { LABEL_INSET }
+        y = { rowIndex * step + LABEL_HEIGHT + cell / 2 }>
+        { row.name.length > labelChars
+          ? `${ row.name.slice(0, labelChars - 1) }…`
+          : row.name }
       </text>
     );
   });
@@ -185,54 +186,53 @@ const Grid = (props: GridProps) => {
   const hourLabelListJSX = HOURS.filter((hour) => hour % 3 === 0).map(
     (hour) => (
       <text
-        fill={CHART_INK.axis}
-        fontSize={12}
-        key={hour}
-        textAnchor='middle'
-        x={gutter + hour * step + cell / 2}
-        y={8}>
-        {String(hour).padStart(2, '0')}
+        key = { hour }
+        fill = { CHART_INK.axis }
+        fontSize = { 12 }
+        textAnchor = 'middle'
+        x = { gutter + hour * step + cell / 2 }
+        y = { 8 }>
+        { String(hour).padStart(2, '0') }
       </text>
     ),
   );
 
   return (
-    <div className='relative w-full py-2' ref={wrapRef}>
-      {/* aria-label rather than <title>: a <title> child is what browsers
-          render as their own native tooltip on hover. */}
-      {/* The cells keep their size; the slack goes to the label column instead,
+    <div ref = { wrapRef } className = 'relative w-full py-2'>
+      { /* aria-label rather than <title>: a <title> child is what browsers
+          render as their own native tooltip on hover. */ }
+      { /* The cells keep their size; the slack goes to the label column instead,
           which is the one place extra width buys something — full game names
-          rather than bigger squares. */}
+          rather than bigger squares. */ }
       <svg
-        aria-label='Trophies per hour of day for each of the busiest titles'
-        height={height}
-        role='img'
-        width={props.width}>
-        {hourLabelListJSX}
-        {rowLabelListJSX}
-        {cellListJSX}
+        aria-label = 'Trophies per hour of day for each of the busiest titles'
+        height = { height }
+        role = 'img'
+        width = { props.width }>
+        { hourLabelListJSX }
+        { rowLabelListJSX }
+        { cellListJSX }
       </svg>
 
-      {tooltip.tooltipOpen && tooltip.tooltipData && (
-        <TooltipLayer left={tooltip.tooltipLeft} top={tooltip.tooltipTop}>
+      { tooltip.tooltipOpen && tooltip.tooltipData && (
+        <TooltipLayer left = { tooltip.tooltipLeft } top = { tooltip.tooltipTop }>
           <ChartTooltip
-            note={`${String(tooltip.tooltipData.hour).padStart(2, '0')}:00`}
-            rows={[
+            note = { `${ String(tooltip.tooltipData.hour).padStart(2, '0') }:00` }
+            title = { tooltip.tooltipData.name }
+            rows = { [
               { label: 'trophies', value: String(tooltip.tooltipData.count) },
               {
                 label: 'of that hour',
-                value: `${tooltip.tooltipData.share.toFixed(0)}%`,
+                value: `${ tooltip.tooltipData.share.toFixed(0) }%`,
               },
-            ]}
-            title={tooltip.tooltipData.name}
+            ] }
           />
         </TooltipLayer>
-      )}
+      ) }
     </div>
   );
 };
 
-/* Helpers */
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 
 /** The hour a title popped the most trophies in — the row's sort key. */
@@ -261,6 +261,7 @@ const shadeOf = (count: number, peak: number) => {
   if (share > 0.66) return 1;
   if (share > 0.33) return 0.72;
   if (share > 0.12) return 0.48;
+
   return 0.28;
 };
 
@@ -271,29 +272,29 @@ export const NIGHT_OWL_COLUMNS: ChartColumn<NightOwlRow>[] = [
     cell: (row) => {
       const peak = Math.max(...row.hours);
       const hour = row.hours.indexOf(peak);
-      return peak ? `${String(hour).padStart(2, '0')}:00` : '—';
+
+      return peak ? `${ String(hour).padStart(2, '0') }:00` : '—';
     },
     head: 'busiest hour',
   },
   {
-    cell: (row) => String(Math.max(...row.hours)),
-    head: 'in that hour',
+    cell:      (row) => String(Math.max(...row.hours)),
+    head:      'in that hour',
     isNumeric: true,
   },
 ];
 
-/* Types */
 export interface NightOwlRow {
   /** Trophies earned in each hour of the day, index 0-23. */
   hours: number[];
-  name: string;
+  name:  string;
   total: number;
 }
 
 interface NightOwlCell {
   count: number;
-  hour: number;
-  name: string;
+  hour:  number;
+  name:  string;
   /** This title's slice of everything earned in that hour. */
   share: number;
 }
@@ -302,13 +303,13 @@ export interface NightOwlGrid {
   /** Every title's trophies per hour, for the share reading. */
   hourTotals: number[];
   /** The busiest single cell, which sets the shade scale. */
-  peak: number;
-  rows: NightOwlRow[];
+  peak:       number;
+  rows:       NightOwlRow[];
 }
 
 interface GridProps extends NightOwlProps {
   height: number;
-  width: number;
+  width:  number;
 }
 
 interface NightOwlProps {

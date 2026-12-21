@@ -15,9 +15,10 @@ test('a window focus refetches a stale query, with no visibility change', async 
   const games = new QueryObserver(client, {
     queryFn: () => {
       calls += 1;
+
       return Promise.resolve([]);
     },
-    queryKey: ['games'],
+    queryKey:  [ 'games' ],
     staleTime: 0,
   });
   const unsubscribe = games.subscribe(() => undefined);
@@ -41,16 +42,16 @@ test('a success elsewhere refetches a query stuck on the dead-token error', asyn
       tokenLive
         ? Promise.resolve('profile')
         : Promise.reject(new Error(NPSSO_INVALID)),
-    queryKey: ['profile', tokenLive],
-    retry: false,
+    queryKey: [ 'profile', tokenLive ],
+    retry:    false,
   });
   const unsubscribe = profile.subscribe(() => undefined);
   await vi.waitFor(() => expect(profile.getCurrentResult().isError).toBe(true));
 
   tokenLive = true;
   await client.fetchQuery({
-    queryFn: () => Promise.resolve([]),
-    queryKey: ['games'],
+    queryFn:  () => Promise.resolve([]),
+    queryKey: [ 'games' ],
   });
 
   await vi.waitFor(() =>
@@ -67,9 +68,10 @@ test('a dead-token error is not retried', async () => {
     .fetchQuery({
       queryFn: () => {
         calls += 1;
+
         return Promise.reject(new Error(NPSSO_INVALID));
       },
-      queryKey: ['profile'],
+      queryKey:   [ 'profile' ],
       retryDelay: 0,
     })
     .catch(() => undefined);
@@ -85,9 +87,10 @@ test('any other failure is retried once', async () => {
     .fetchQuery({
       queryFn: () => {
         calls += 1;
+
         return Promise.reject(new Error('psn timed out'));
       },
-      queryKey: ['games'],
+      queryKey:   [ 'games' ],
       retryDelay: 0,
     })
     .catch(() => undefined);
@@ -102,19 +105,22 @@ test('a success that needs no PSN leaves the stuck query alone', async () => {
   const profile = new QueryObserver(client, {
     queryFn: () => {
       calls += 1;
+
       return Promise.reject(new Error(NPSSO_INVALID));
     },
-    queryKey: ['profile'],
+    queryKey: [ 'profile' ],
   });
   const unsubscribe = profile.subscribe(() => undefined);
   await vi.waitFor(() => expect(profile.getCurrentResult().isError).toBe(true));
 
   // /settings answers from the store while PSN refuses everything.
   await client.fetchQuery({
-    queryFn: () => Promise.resolve({}),
-    queryKey: ['settings'],
+    queryFn:  () => Promise.resolve({}),
+    queryKey: [ 'settings' ],
   });
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  await new Promise((resolve) => {
+    setTimeout(resolve, 50);
+  });
 
   expect(calls).toBe(1);
   unsubscribe();

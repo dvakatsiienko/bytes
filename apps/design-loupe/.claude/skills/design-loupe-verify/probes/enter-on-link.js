@@ -6,6 +6,7 @@
   link.dispatchEvent(
     new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }),
   );
+
   return document.activeElement === link
     ? 'sent from the ask-2 link'
     : 'focus missed';

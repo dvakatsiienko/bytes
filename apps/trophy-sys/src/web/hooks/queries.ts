@@ -1,7 +1,7 @@
 import {
+  focusManager,
   QueryCache,
   QueryClient,
-  focusManager,
   queryOptions,
   useMutation,
   useQuery,
@@ -42,7 +42,7 @@ export const queryClientCreate = () => {
       queries: {
         refetchOnWindowFocus: true,
         // A dead token is not a blip: retrying it only spends a second PSN call.
-        retry: (failures, error) =>
+        retry:                (failures, error) =>
           failures < 1 && error.message !== NPSSO_INVALID,
         staleTime: 10_000,
       },
@@ -52,7 +52,7 @@ export const queryClientCreate = () => {
       // /settings answer from the store with PSN down, and healing on them
       // spent a refused NPSSO exchange per stuck query on every such fetch.
       onSuccess: (_data, query) => {
-        if (PSN_KEYS.has(String(query.queryKey[0])))
+        if (PSN_KEYS.has(String(query.queryKey[ 0 ])))
           client.invalidateQueries({ predicate: isNpssoDead });
       },
     }),
@@ -83,7 +83,7 @@ export const focusListen = (target: EventTarget) => {
   return () => focusManager.setEventListener(() => undefined);
 };
 
-const FOCUS_EVENTS = ['focus', 'visibilitychange'] as const;
+const FOCUS_EVENTS = [ 'focus', 'visibilitychange' ] as const;
 
 /**
  * A visible tab re-asks PSN this often with no event at all — a tab parked on a
@@ -93,7 +93,7 @@ const FOCUS_EVENTS = ['focus', 'visibilitychange'] as const;
 const VISIBLE_POLL_MS = 5 * 60_000;
 
 /** The queries whose answer comes from PSN itself. */
-const PSN_KEYS = new Set(['game', 'games', 'profile']);
+const PSN_KEYS = new Set([ 'game', 'games', 'profile' ]);
 
 const isNpssoDead = (query: { state: { error: Error | null } }) =>
   query.state.error?.message === NPSSO_INVALID;
@@ -112,12 +112,13 @@ const apiCall = async <T>(
   method = 'GET',
   sent?: unknown,
 ): Promise<T> => {
-  const res = await fetch(`/api${path}`, {
-    body: sent === undefined ? undefined : JSON.stringify(sent),
+  const res = await fetch(`/api${ path }`, {
+    ...(sent === undefined ? {} : { body: JSON.stringify(sent) }),
     // The admin session is an HttpOnly cookie on this same origin.
     credentials: 'same-origin',
-    headers:
-      sent === undefined ? undefined : { 'content-type': 'application/json' },
+    ...(sent === undefined
+      ? {}
+      : { headers: { 'content-type': 'application/json' } }),
     method,
   });
   const body = await res.text();
@@ -131,7 +132,7 @@ const apiCall = async <T>(
 
   if (!res.ok) throw new Error(errorRead(payload) ?? bodyRead(body, res));
   if (payload === null)
-    throw new Error(`${path} answered ${res.status} with a non-JSON body`);
+    throw new Error(`${ path } answered ${ res.status } with a non-JSON body`);
 
   return payload as T;
 };
@@ -140,20 +141,21 @@ const apiCall = async <T>(
 const errorRead = (payload: unknown) => {
   if (typeof payload !== 'object' || payload === null) return null;
   const { error } = payload as { error?: unknown };
+
   return typeof error === 'string' ? error : null;
 };
 
 /** Whatever the platform said, trimmed to something a toast can hold. */
 const bodyRead = (body: string, res: Response) =>
-  body.trim().slice(0, 200) || res.statusText || `HTTP ${res.status}`;
+  body.trim().slice(0, 200) || res.statusText || `HTTP ${ res.status }`;
 
 const apiGet = <T>(path: string) => apiCall<T>(path);
 const apiPost = <T>(path: string, sent?: unknown) =>
   apiCall<T>(path, 'POST', sent);
 
 const profileOptions = queryOptions({
-  queryFn: () => apiGet<Profile>('/profile'),
-  queryKey: ['profile'],
+  queryFn:         () => apiGet<Profile>('/profile'),
+  queryKey:        [ 'profile' ],
   // Both paused in a hidden tab: `refetchIntervalInBackground` stays false.
   refetchInterval: (query) =>
     isNpssoDead(query) ? DEAD_POLL_MS : VISIBLE_POLL_MS,
@@ -162,8 +164,8 @@ const profileOptions = queryOptions({
 export const useProfile = () => useQuery(profileOptions);
 
 export const gamesOptions = queryOptions({
-  queryFn: () => apiGet<Game[]>('/games'),
-  queryKey: ['games'],
+  queryFn:         () => apiGet<Game[]>('/games'),
+  queryKey:        [ 'games' ],
   refetchInterval: VISIBLE_POLL_MS,
 });
 
@@ -173,15 +175,15 @@ const gameOptions = (gameId: string | null) =>
   queryOptions({
     enabled: Boolean(gameId),
     queryFn: () =>
-      apiGet<GameDetail>(`/games/${encodeURIComponent(gameId ?? '')}`),
-    queryKey: ['game', gameId],
+      apiGet<GameDetail>(`/games/${ encodeURIComponent(gameId ?? '') }`),
+    queryKey: [ 'game', gameId ],
   });
 
 export const useGame = (gameId: string | null) => useQuery(gameOptions(gameId));
 
 export const statsOptions = queryOptions({
-  queryFn: () => apiGet<TrophyArchive>('/stats'),
-  queryKey: ['stats'],
+  queryFn:  () => apiGet<TrophyArchive>('/stats'),
+  queryKey: [ 'stats' ],
 });
 
 export const useStats = () => useQuery(statsOptions);
@@ -191,8 +193,8 @@ export const useStats = () => useQuery(statsOptions);
  * writes, through `useSettingsSave`.
  */
 export const settingsOptions = queryOptions({
-  queryFn: () => apiGet<Settings>('/settings'),
-  queryKey: ['settings'],
+  queryFn:  () => apiGet<Settings>('/settings'),
+  queryKey: [ 'settings' ],
 });
 
 export const useSettings = () => useQuery(settingsOptions);
@@ -205,9 +207,9 @@ export const useSettings = () => useQuery(settingsOptions);
  * out is reflected the moment the mutation invalidates it.
  */
 const adminSessionOptions = queryOptions({
-  queryFn: () => apiGet<{ authed: boolean }>('/admin/session'),
-  queryKey: ['admin', 'session'],
-  retry: false,
+  queryFn:   () => apiGet<{ authed: boolean }>('/admin/session'),
+  queryKey:  [ 'admin', 'session' ],
+  retry:     false,
   staleTime: 0,
 });
 
@@ -217,7 +219,7 @@ export const useAdminSession = () => useQuery(adminSessionOptions);
 const adminGamesOptions = (enabled: boolean) =>
   queryOptions({
     enabled,
-    queryFn: () => apiGet<Game[]>('/games?all=1'),
+    queryFn:  () => apiGet<Game[]>('/games?all=1'),
     queryKey: ADMIN_GAMES_KEY,
   });
 
@@ -231,8 +233,8 @@ export const useAdminGames = (enabled: boolean) =>
 const npssoStatusOptions = (enabled: boolean) =>
   queryOptions({
     enabled,
-    queryFn: () => apiGet<NpssoStatus>('/admin/token'),
-    queryKey: ['admin', 'token'],
+    queryFn:  () => apiGet<NpssoStatus>('/admin/token'),
+    queryKey: [ 'admin', 'token' ],
   });
 
 export const useNpssoStatus = (enabled: boolean) =>
@@ -253,7 +255,7 @@ export const useAdminLogout = () => {
 
   return useMutation({
     mutationFn: () => apiPost<{ ok: true }>('/admin/logout'),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ADMIN_KEY }),
+    onSuccess:  () => queryClient.invalidateQueries({ queryKey: ADMIN_KEY }),
   });
 };
 
@@ -288,9 +290,9 @@ export const useHiddenSave = () => {
   return useMutation<HiddenLists, Error, HiddenFlip, HiddenContext>({
     // The intent travels, not a finished set: the server owns the auto-hide
     // rule, so only it can tell which of the two lists an id belongs in.
-    mutationFn: (flip) => apiPost<HiddenLists>('/admin/hidden', flip),
+    mutationFn:  (flip) => apiPost<HiddenLists>('/admin/hidden', flip),
     mutationKey: HIDDEN_KEY,
-    onError: (_error, _flip, context) => {
+    onError:     (_error, _flip, context) => {
       // Something newer is still in flight and owns the cache now.
       if (queryClient.isMutating({ mutationKey: HIDDEN_KEY }) > 1) return;
       queryClient.setQueryData(ADMIN_GAMES_KEY, context?.previous);
@@ -313,17 +315,17 @@ export const useHiddenSave = () => {
   });
 };
 
-const HIDDEN_KEY = ['admin', 'hidden'] as const;
+const HIDDEN_KEY = [ 'admin', 'hidden' ] as const;
 
 export interface HiddenFlip {
   hide: boolean;
-  ids: string[];
+  ids:  string[];
 }
 
 /** Both halves of the hide state — each holds a deviation from the rule. */
 interface HiddenLists {
   hidden: string[];
-  shown: string[];
+  shown:  string[];
 }
 
 /**
@@ -341,10 +343,8 @@ export const useNpssoSave = () => {
   });
 };
 
-/* Helpers */
-
-const ADMIN_KEY = ['admin'] as const;
-const ADMIN_GAMES_KEY = ['admin', 'games'] as const;
+const ADMIN_KEY = [ 'admin' ] as const;
+const ADMIN_GAMES_KEY = [ 'admin', 'games' ] as const;
 
 /**
  * Everything the change could have altered, minus the admin session itself.
@@ -355,10 +355,8 @@ const ADMIN_GAMES_KEY = ['admin', 'games'] as const;
 const appRefetch = (queryClient: QueryClient) =>
   queryClient.invalidateQueries({
     predicate: (query) =>
-      !(query.queryKey[0] === 'admin' && query.queryKey[1] === 'session'),
+      !(query.queryKey[ 0 ] === 'admin' && query.queryKey[ 1 ] === 'session'),
   });
-
-/* Types */
 
 /** What `useHiddenSave`'s optimistic write hands its own rollback. */
 interface HiddenContext {

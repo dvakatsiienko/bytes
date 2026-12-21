@@ -180,7 +180,7 @@ export const toolListLLM = [
 // TODO delete if not used
 const stuff = [
   {
-    area: 'core',
+    area:     'core',
     toolList: toolListCore,
   },
   // {
@@ -188,31 +188,31 @@ const stuff = [
   //     toolList: toolListFrameworks,
   // },
   {
-    area: 'auth',
+    area:     'auth',
     toolList: toolListAuth,
   },
   {
-    area: 'state',
+    area:     'state',
     toolList: toolListState,
   },
   {
-    area: 'styles',
+    area:     'styles',
     toolList: toolListStyles,
   },
   {
-    area: 'animations',
+    area:     'animations',
     toolList: toolListLLM,
   },
   {
-    area: 'AI',
+    area:     'AI',
     toolList: toolListLLM,
   },
 ];
 
-export type Stuff = (typeof stuff)[number];
+export type Stuff = (typeof stuff)[ number ];
 
 export type ITool =
-  | (typeof toolListCore)[number]
-  | (typeof toolListState)[number]
-  | (typeof toolListStyles)[number]
-  | (typeof toolListLLM)[number];
+  | (typeof toolListCore)[ number ]
+  | (typeof toolListState)[ number ]
+  | (typeof toolListStyles)[ number ]
+  | (typeof toolListLLM)[ number ];

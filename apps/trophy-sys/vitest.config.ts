@@ -11,31 +11,31 @@ export default defineConfig({
     projects: [
       {
         extends: true,
-        test: { include: ['src/**/*.test.ts'], name: 'node' },
+        test:    { include: [ 'src/**/*.test.ts' ], name: 'node' },
       },
       {
         extends: true,
-        plugins: [vitePluginReact(), vitePluginTailwind()],
-        test: {
+        plugins: [ vitePluginReact(), vitePluginTailwind() ],
+        test:    {
           browser: {
-            enabled: true,
-            headless: true,
+            enabled:   true,
+            headless:  true,
             instances: [
               {
-                browser: 'chromium',
-                name: '1280',
+                browser:  'chromium',
+                name:     '1280',
                 viewport: { height: 800, width: 1280 },
               },
               {
-                browser: 'chromium',
-                name: '390',
+                browser:  'chromium',
+                name:     '390',
                 viewport: { height: 844, width: 390 },
               },
             ],
             provider: playwright(),
           },
-          include: ['src/**/*.browser.test.tsx'],
-          name: 'browser',
+          include: [ 'src/**/*.browser.test.tsx' ],
+          name:    'browser',
         },
       },
     ],

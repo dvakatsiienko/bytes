@@ -36,23 +36,24 @@ export const shoot = async (input: ShotInput): Promise<ShotOutput> => {
     '/src/stage/scenes.ts',
   )) as typeof scenesModule;
   const piece = findPiece(input.piece);
-  if (!piece) throw new Error(`no piece «${input.piece}»`);
+  if (!piece) throw new Error(`no piece «${ input.piece }»`);
 
-  const spec = stageScenes[piece.id];
+  const spec = stageScenes[ piece.id ];
   if (spec?.isStill && input.frames > 1)
     throw new Error(
-      `«${piece.id}» has no motion yet: a loop would repeat one frame`,
+      `«${ piece.id }» has no motion yet: a loop would repeat one frame`,
     );
   if (spec) {
     const pngs = await renderInBrowser(input, piece.size);
-    const [still] = pngs;
+    const [ still ] = pngs;
     if (pngs.length === 1 && still) {
       input.onStep?.('writing the webp');
+
       return { webp: await toWebp(still) };
     }
     const pixels = pngs.length * piece.size.w * piece.size.h * LOOP_SCALE ** 2;
     input.onStep?.(
-      `writing the animated webp, about ${Math.ceil((encodeMsPerPixel * pixels) / 1000)} s`,
+      `writing the animated webp, about ${ Math.ceil((encodeMsPerPixel * pixels) / 1000) } s`,
     );
     const encodeStart = performance.now();
     const delay = Math.round(LOOP_MS / pngs.length);
@@ -60,10 +61,11 @@ export const shoot = async (input: ShotInput): Promise<ShotOutput> => {
       .webp({ delay: pngs.map(() => delay), effort: 6, loop: 0, quality: 88 })
       .toBuffer();
     encodeMsPerPixel = (performance.now() - encodeStart) / pixels;
+
     return { webp };
   }
   if (input.frames > 1)
-    throw new Error(`«${piece.id}» is a flat piece: it has no motion to loop`);
+    throw new Error(`«${ piece.id }» is a flat piece: it has no motion to loop`);
 
   input.onStep?.('drawing the svg');
   const optimized = optimize(pieceSvg(piece, input.time, input.settings.seed), {
@@ -75,7 +77,8 @@ export const shoot = async (input: ShotInput): Promise<ShotOutput> => {
     .render()
     .asPng();
   input.onStep?.('writing the webp');
-  return { svg: `${optimized}\n`, webp: await toWebp(png) };
+
+  return { svg: `${ optimized }\n`, webp: await toWebp(png) };
 };
 
 const toWebp = (png: Buffer) =>
@@ -90,8 +93,8 @@ let browser: Promise<Browser> | null = null;
 // a flag.
 const gpuArgs =
   process.platform === 'darwin'
-    ? ['--use-angle=metal']
-    : ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'];
+    ? [ '--use-angle=metal' ]
+    : [ '--enable-unsafe-swiftshader', '--use-angle=swiftshader' ];
 
 const launch = () => chromium.launch({ args: gpuArgs });
 
@@ -105,6 +108,7 @@ export const getBrowser = () => {
       launched.on('disconnected', () => {
         if (browser === launching) browser = null;
       });
+
       return launched;
     })
     .catch((error: unknown) => {
@@ -117,6 +121,7 @@ export const getBrowser = () => {
       );
     });
   browser = launching;
+
   return launching;
 };
 
@@ -132,9 +137,11 @@ const renderInBrowser = async (
 ) => {
   const isLoop = input.frames > 1;
   input.onStep?.('opening the headless browser');
-  const page = await (await getBrowser()).newPage({
+  const page = await (
+    await getBrowser()
+  ).newPage({
     deviceScaleFactor: isLoop ? LOOP_SCALE : STILL_SCALE,
-    viewport: { height: size.h, width: size.w },
+    viewport:          { height: size.h, width: size.w },
   });
   try {
     const url = new URL(input.origin);
@@ -154,51 +161,52 @@ const renderInBrowser = async (
       },
     );
     const state = await handle.jsonValue();
-    if (state !== 'ok') throw new Error(`shot failed in the browser: ${state}`);
+    if (state !== 'ok') throw new Error(`shot failed in the browser: ${ state }`);
     /** draws frame `index` of the loop (a still has only frame 0, already drawn) and reads it back */
     const grab = async (index: number) => {
       const dataUrl = await page.evaluate(
-        async ([i, isFrame]) => {
+        async ([ i, isFrame ]) => {
           const shotWindow = window as unknown as {
             atelierFrame: (i: number) => Promise<void>;
           };
           if (isFrame) await shotWindow.atelierFrame(i);
+
           return document.querySelector('canvas')?.toDataURL('image/png') ?? '';
         },
-        [index, isLoop] as const,
+        [ index, isLoop ] as const,
       );
       if (!dataUrl.startsWith('data:image/png;base64,'))
         throw new Error('shot produced no image');
+
       return Buffer.from(
         dataUrl.slice('data:image/png;base64,'.length),
         'base64',
       );
     };
     const pngs: Buffer[] = [];
+
     for (let index = 0; index < input.frames; index += 1) {
-      if (isLoop) input.onStep?.(`frame ${index + 1} of ${input.frames}`);
-      // biome-ignore lint/performance/noAwaitInLoops: one canvas, so the frames are drawn one after another
+      if (isLoop) input.onStep?.(`frame ${ index + 1 } of ${ input.frames }`);
       pngs.push(await grab(index));
     }
+
     return pngs;
   } finally {
     await page.close();
   }
 };
 
-/* Types */
-
 interface ShotInput {
   /** 1 shoots a still; more shoots that many frames of the motion loop into an animated webp */
-  frames: number;
-  load: (url: string) => Promise<Record<string, unknown>>;
+  frames:   number;
+  load:     (url: string) => Promise<Record<string, unknown>>;
   /** what the shot does now, in words dima reads while it runs */
-  onStep?: (step: string) => void;
+  onStep?:  (step: string) => void;
   /** the dev server's own url, which serves the shot view */
-  origin: string;
-  piece: string;
+  origin:   string;
+  piece:    string;
   settings: Settings;
-  time: Time;
+  time:     Time;
 }
 
 interface ShotOutput {

@@ -4,19 +4,19 @@ import { type Memory, memoryList } from './data';
 import { backlinkCount, edgeList, poolStats } from './derive';
 import { ThemeScope } from './theme-scope';
 
-const holderVar: Record<Memory['type'], string> = {
-  feedback: 'var(--holder-feedback)',
-  project: 'var(--holder-project)',
+const holderVar: Record<Memory[ 'type' ], string> = {
+  feedback:  'var(--holder-feedback)',
+  project:   'var(--holder-project)',
   reference: 'var(--holder-reference)',
-  unknown: 'var(--etch)',
-  user: 'var(--holder-user)',
+  unknown:   'var(--etch)',
+  user:      'var(--holder-user)',
 };
 
-const bayOrder: Memory['type'][] = ['feedback', 'project', 'reference', 'user'];
+const bayOrder: Memory[ 'type' ][] = [ 'feedback', 'project', 'reference', 'user' ];
 
 export const VariantSkill = () => {
-  const [pinned, setPinned] = useState<string | null>(null);
-  const [hovered, setHovered] = useState<string | null>(null);
+  const [ pinned, setPinned ] = useState<string | null>(null);
+  const [ hovered, setHovered ] = useState<string | null>(null);
   const focus = hovered ?? pinned;
   const focusType = memoryList.find((memory) => {
     return memory.name === focus;
@@ -24,6 +24,7 @@ export const VariantSkill = () => {
 
   const isLinked = (name: string) => {
     if (!focus || name === focus) return false;
+
     return edgeList.some((edge) => {
       return (
         (edge.source === focus && edge.target === name) ||
@@ -33,12 +34,12 @@ export const VariantSkill = () => {
   };
 
   return (
-    <ThemeScope initialMode='light' theme='memory-viz-b'>
-      <div style={{ fontFamily: 'var(--font-strip)' }}>
+    <ThemeScope initialMode = 'light' theme = 'memory-viz-b'>
+      <div style = {{ fontFamily: 'var(--font-strip)' }}>
         <TowerBlock />
-        <div className='mt-6 grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'>
-          <div className='grid content-start gap-5'>
-            {bayOrder.map((type) => {
+        <div className = 'mt-6 grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'>
+          <div className = 'grid content-start gap-5'>
+            { bayOrder.map((type) => {
               const bayList = memoryList.filter((memory) => {
                 return memory.type === type;
               });
@@ -46,20 +47,20 @@ export const VariantSkill = () => {
 
               return (
                 <Bay
-                  focus={focus}
-                  focusType={focusType}
-                  isLinked={isLinked}
-                  key={type}
-                  list={bayList}
-                  onHover={setHovered}
-                  onPin={setPinned}
-                  pinned={pinned}
-                  type={type}
+                  key = { type }
+                  focus = { focus }
+                  focusType = { focusType }
+                  isLinked = { isLinked }
+                  list = { bayList }
+                  pinned = { pinned }
+                  type = { type }
+                  onHover = { setHovered }
+                  onPin = { setPinned }
                 />
               );
-            })}
+            }) }
           </div>
-          <DetailPanel focusName={focus} />
+          <DetailPanel focusName = { focus } />
         </div>
       </div>
     </ThemeScope>
@@ -74,35 +75,35 @@ const TowerBlock = () => {
     { label: 'broken refs', value: poolStats.danglingLinks },
     {
       label: 'index cover',
-      value: `${Math.round((poolStats.indexed / poolStats.memories) * 100)}%`,
+      value: `${ Math.round((poolStats.indexed / poolStats.memories) * 100) }%`,
     },
   ];
 
   return (
-    <div className='flex flex-wrap items-stretch justify-between gap-4 border-y-2 py-4'>
+    <div className = 'flex flex-wrap items-stretch justify-between gap-4 border-y-2 py-4'>
       <div>
-        <p className='font-mono text-[0.6rem] text-muted-foreground uppercase tracking-[0.3em]'>
+        <p className = 'font-mono text-[0.6rem] tracking-[0.3em] text-muted-foreground uppercase'>
           standing orders · memory pool
         </p>
         <p
-          className='font-bold text-4xl uppercase leading-none tracking-tight'
-          style={{ fontStretch: '75%' }}>
+          className = 'text-4xl leading-none font-bold tracking-tight uppercase'
+          style = {{ fontStretch: '75%' }}>
           dpatch control
         </p>
       </div>
-      <div className='flex gap-6'>
-        {cellList.map((cell) => {
+      <div className = 'flex gap-6'>
+        { cellList.map((cell) => {
           return (
-            <div className='text-right' key={cell.label}>
-              <p className='font-bold font-mono text-2xl leading-none'>
-                {cell.value}
+            <div key = { cell.label } className = 'text-right'>
+              <p className = 'font-mono text-2xl leading-none font-bold'>
+                { cell.value }
               </p>
-              <p className='mt-1 font-mono text-[0.6rem] text-muted-foreground uppercase tracking-[0.2em]'>
-                {cell.label}
+              <p className = 'mt-1 font-mono text-[0.6rem] tracking-[0.2em] text-muted-foreground uppercase'>
+                { cell.label }
               </p>
             </div>
           );
-        })}
+        }) }
       </div>
     </div>
   );
@@ -111,15 +112,15 @@ const TowerBlock = () => {
 const Bay = (props: BayProps) => {
   return (
     <section>
-      <p className='mb-2 flex items-center gap-2 font-mono text-[0.6rem] text-muted-foreground uppercase tracking-[0.3em]'>
+      <p className = 'mb-2 flex items-center gap-2 font-mono text-[0.6rem] tracking-[0.3em] text-muted-foreground uppercase'>
         <span
-          className='inline-block h-3 w-1.5'
-          style={{ background: holderVar[props.type] }}
+          className = 'inline-block h-3 w-1.5'
+          style = {{ background: holderVar[ props.type ] }}
         />
-        {props.type} bay · {props.list.length}
+        { props.type } bay · { props.list.length }
       </p>
-      <div className='grid gap-1'>
-        {props.list.map((memory) => {
+      <div className = 'grid gap-1'>
+        { props.list.map((memory) => {
           const isFocus = props.focus === memory.name;
           const linked = props.isLinked(memory.name);
           const faded = props.focus && !isFocus && !linked;
@@ -131,62 +132,62 @@ const Bay = (props: BayProps) => {
 
           return (
             <button
-              className='group flex w-full items-stretch text-left transition-all duration-200'
-              key={memory.name}
-              onClick={() => {
-                props.onPin(props.pinned === memory.name ? null : memory.name);
-              }}
-              onMouseEnter={() => {
-                props.onHover(memory.name);
-              }}
-              onMouseLeave={() => {
-                props.onHover(null);
-              }}
-              style={{
-                opacity: faded ? 0.3 : 1,
+              key = { memory.name }
+              className = 'group flex w-full items-stretch text-left transition-all duration-200'
+              type = 'button'
+              style = {{
+                opacity:   faded ? 0.3 : 1,
                 transform: isFocus ? 'translateX(10px)' : undefined,
               }}
-              type='button'>
+              onClick = { () => {
+                props.onPin(props.pinned === memory.name ? null : memory.name);
+              } }
+              onMouseEnter = { () => {
+                props.onHover(memory.name);
+              } }
+              onMouseLeave = { () => {
+                props.onHover(null);
+              } }>
               <span
-                className='w-2 shrink-0'
-                style={{ background: holderVar[memory.type] }}
+                className = 'w-2 shrink-0'
+                style = {{ background: holderVar[ memory.type ] }}
               />
               <span
-                className='flex min-w-0 flex-1 items-center gap-3 border border-l-0 bg-card px-3 py-1.5'
-                style={{
+                className = 'flex min-w-0 flex-1 items-center gap-3 border border-l-0 bg-card px-3 py-1.5'
+                style = {{
                   borderColor: isFocus ? 'var(--marking)' : undefined,
                   boxShadow:
                     linked && props.focusType
-                      ? `inset 0 0 0 2px ${holderVar[props.focusType]}`
+                      ? `inset 0 0 0 2px ${ holderVar[ props.focusType ] }`
                       : undefined,
                 }}>
                 <span
-                  className='truncate font-semibold text-sm uppercase tracking-wide'
-                  style={{ fontStretch: '80%' }}>
-                  {memory.name.replaceAll('-', ' ')}
+                  className = 'truncate text-sm font-semibold tracking-wide uppercase'
+                  style = {{ fontStretch: '80%' }}>
+                  { memory.name.replaceAll('-', ' ') }
                 </span>
-                {linked && props.focusType ? (
+                { linked && props.focusType ? (
                   <span
-                    className='shrink-0 font-mono text-[0.6rem] uppercase'
-                    style={{ color: holderVar[props.focusType] }}>
+                    className = 'shrink-0 font-mono text-[0.6rem] uppercase'
+                    style = {{ color: holderVar[ props.focusType ] }}>
                     ↔ linked
                   </span>
-                ) : null}
-                {hasDangling ? (
+                ) : null }
+                { hasDangling ? (
                   <span
-                    className='shrink-0 font-mono text-[0.6rem] uppercase'
-                    style={{ color: 'var(--alarm)' }}>
+                    className = 'shrink-0 font-mono text-[0.6rem] uppercase'
+                    style = {{ color: 'var(--alarm)' }}>
                     ⚠ ref
                   </span>
-                ) : null}
-                <span className='ml-auto shrink-0 font-mono text-[0.65rem] text-muted-foreground'>
-                  {memory.links.length}↗ {backlinkCount(memory.name)}↙ ·{' '}
-                  {memory.modified.slice(5)}
+                ) : null }
+                <span className = 'ml-auto shrink-0 font-mono text-[0.65rem] text-muted-foreground'>
+                  { memory.links.length }↗ { backlinkCount(memory.name) }↙ ·{ ' ' }
+                  { memory.modified.slice(5) }
                 </span>
               </span>
             </button>
           );
-        })}
+        }) }
       </div>
     </section>
   );
@@ -199,7 +200,7 @@ const DetailPanel = (props: { focusName: string | null }) => {
 
   if (!memory) {
     return (
-      <aside className='border-2 border-dashed p-6 font-mono text-muted-foreground text-xs uppercase tracking-[0.2em]'>
+      <aside className = 'border-2 border-dashed p-6 font-mono text-xs tracking-[0.2em] text-muted-foreground uppercase'>
         hover or pin a strip
         <br />
         to read its order
@@ -220,67 +221,66 @@ const DetailPanel = (props: { focusName: string | null }) => {
   });
 
   return (
-    <aside className='h-fit border-2 bg-card'>
+    <aside className = 'h-fit border-2 bg-card'>
       <div
-        className='px-5 py-4'
-        style={{ borderTop: `6px solid ${holderVar[memory.type]}` }}>
-        <p className='font-mono text-[0.6rem] text-muted-foreground uppercase tracking-[0.3em]'>
-          {memory.type} · {memory.modified} · {memory.body} words
+        className = 'px-5 py-4'
+        style = {{ borderTop: `6px solid ${ holderVar[ memory.type ] }` }}>
+        <p className = 'font-mono text-[0.6rem] tracking-[0.3em] text-muted-foreground uppercase'>
+          { memory.type } · { memory.modified } · { memory.body } words
         </p>
         <p
-          className='mt-1 font-bold text-2xl uppercase leading-tight'
-          style={{ fontStretch: '75%' }}>
-          {memory.name.replaceAll('-', ' ')}
+          className = 'mt-1 text-2xl leading-tight font-bold uppercase'
+          style = {{ fontStretch: '75%' }}>
+          { memory.name.replaceAll('-', ' ') }
         </p>
-        <p className='mt-3 text-sm leading-relaxed'>{memory.description}</p>
+        <p className = 'mt-3 text-sm leading-relaxed'>{ memory.description }</p>
       </div>
 
-      <div className='border-t px-5 py-4'>
-        <p className='font-mono text-[0.6rem] text-muted-foreground uppercase tracking-[0.3em]'>
-          refs out · {outLinks.length}
+      <div className = 'border-t px-5 py-4'>
+        <p className = 'font-mono text-[0.6rem] tracking-[0.3em] text-muted-foreground uppercase'>
+          refs out · { outLinks.length }
         </p>
-        {outLinks.map((link) => {
+        { outLinks.map((link) => {
           return (
-            <p className='mt-1.5 font-mono text-xs' key={link.target}>
-              {link.exists ? '↗' : '⚠'} {link.target}
-              {link.exists ? null : (
-                <span style={{ color: 'var(--alarm)' }}> — no such strip</span>
-              )}
+            <p key = { link.target } className = 'mt-1.5 font-mono text-xs'>
+              { link.exists ? '↗' : '⚠' } { link.target }
+              { link.exists ? null : (
+                <span style = {{ color: 'var(--alarm)' }}> — no such strip</span>
+              ) }
             </p>
           );
-        })}
-        {outLinks.length === 0 ? (
-          <p className='mt-1.5 font-mono text-muted-foreground text-xs'>none</p>
-        ) : null}
+        }) }
+        { outLinks.length === 0 ? (
+          <p className = 'mt-1.5 font-mono text-xs text-muted-foreground'>none</p>
+        ) : null }
       </div>
 
-      <div className='border-t px-5 py-4'>
-        <p className='font-mono text-[0.6rem] text-muted-foreground uppercase tracking-[0.3em]'>
-          refs in · {inLinks.length}
+      <div className = 'border-t px-5 py-4'>
+        <p className = 'font-mono text-[0.6rem] tracking-[0.3em] text-muted-foreground uppercase'>
+          refs in · { inLinks.length }
         </p>
-        {inLinks.map((edge) => {
+        { inLinks.map((edge) => {
           return (
-            <p className='mt-1.5 font-mono text-xs' key={edge.source}>
-              ↙ {edge.source}
+            <p key = { edge.source } className = 'mt-1.5 font-mono text-xs'>
+              ↙ { edge.source }
             </p>
           );
-        })}
-        {inLinks.length === 0 ? (
-          <p className='mt-1.5 font-mono text-muted-foreground text-xs'>none</p>
-        ) : null}
+        }) }
+        { inLinks.length === 0 ? (
+          <p className = 'mt-1.5 font-mono text-xs text-muted-foreground'>none</p>
+        ) : null }
       </div>
     </aside>
   );
 };
 
-/* Types */
 interface BayProps {
-  focus: string | null;
-  focusType: Memory['type'] | undefined;
-  isLinked: (name: string) => boolean;
-  list: Memory[];
-  onHover: (name: string | null) => void;
-  onPin: (name: string | null) => void;
-  pinned: string | null;
-  type: Memory['type'];
+  focus:     string | null;
+  focusType: Memory[ 'type' ] | undefined;
+  isLinked:  (name: string) => boolean;
+  list:      Memory[];
+  onHover:   (name: string | null) => void;
+  onPin:     (name: string | null) => void;
+  pinned:    string | null;
+  type:      Memory[ 'type' ];
 }

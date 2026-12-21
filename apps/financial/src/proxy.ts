@@ -1,8 +1,8 @@
 import { getSessionCookie } from 'better-auth/cookies';
 import { type NextRequest, NextResponse } from 'next/server';
 
-const publicPaths = ['/', '/login', '/signup'];
-const guestOnlyPaths = ['/login', '/signup'];
+const publicPaths = [ '/', '/login', '/signup' ];
+const guestOnlyPaths = [ '/login', '/signup' ];
 
 export default function proxy(request: NextRequest) {
   const isLoggedIn = Boolean(getSessionCookie(request));
@@ -20,5 +20,5 @@ export default function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|.*\\.png$).*)'],
+  matcher: [ '/((?!api|_next/static|_next/image|favicon.ico|.*\\.png$).*)' ],
 };

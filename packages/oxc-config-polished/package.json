@@ -37,13 +37,14 @@
   ],
   "scripts": {
     "build": "bun script/build.ts",
-    "lint": "oxlint && oxc-polish --check bin script src *.ts *.json",
+    "lint": "oxlint && oxc-polish --check .",
     "typecheck": "tsc --noEmit",
-    "format": "oxc-polish bin script src *.ts *.json"
+    "format": "oxc-polish ."
   },
   "dependencies": {
     "@stylistic/eslint-plugin": "6.1.0",
-    "eslint-plugin-perfectionist": "5.14.0"
+    "eslint-plugin-perfectionist": "5.14.0",
+    "eslint-plugin-react": "7.37.5"
   },
   "devDependencies": {
     "@types/bun": "1.4.5",

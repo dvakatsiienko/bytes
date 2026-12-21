@@ -2,8 +2,8 @@ import { Suspense } from 'react';
 import { cn } from '@ui/kit/lib/utils';
 import {
   fetchMutation,
-  preloadQuery,
   preloadedQueryResult,
+  preloadQuery,
 } from 'convex/nextjs';
 import { redirect } from 'next/navigation';
 
@@ -24,10 +24,10 @@ export default async function ChatPage(props: ChatPageProps) {
     await preloadQuery(api.chat.getFriendList),
   );
 
-  const friendIdParam = params.chatAddress?.[1]?.toLocaleLowerCase();
-  const chatIdParam = params.chatAddress?.[0]?.toLocaleLowerCase();
+  const friendIdParam = params.chatAddress?.[ 1 ]?.toLocaleLowerCase();
+  const chatIdParam = params.chatAddress?.[ 0 ]?.toLocaleLowerCase();
 
-  const friendIdDefault = friendList[0]?._id ?? '';
+  const friendIdDefault = friendList[ 0 ]?._id ?? '';
   let friendId = friendIdParam ?? friendIdDefault;
   let chatId = chatIdParam ?? '';
 
@@ -66,7 +66,7 @@ export default async function ChatPage(props: ChatPageProps) {
     redirectToValidAddress = true;
   }
 
-  if (redirectToValidAddress) redirect(`/chat/${chat._id}/${friendId}`);
+  if (redirectToValidAddress) redirect(`/chat/${ chat._id }/${ friendId }`);
 
   const chatHistory = preloadedQueryResult(
     await preloadQuery(api.chat.getChatHistory, { chatId }),
@@ -74,29 +74,29 @@ export default async function ChatPage(props: ChatPageProps) {
 
   return (
     <section
-      className={cn(
-        styles['chat-layout'],
+      className = { cn(
+        styles[ 'chat-layout' ],
         'mx-auto grid w-full max-w-7xl gap-4 px-2 xl:pr-0',
-      )}>
-      <section className='hidden place-items-center [grid-area:image] md:grid'>
+      ) }>
+      <section className = 'hidden place-items-center [grid-area:image] md:grid'>
         <Image
-          alt='friend'
-          classNamePicture='w-full h-full'
-          lassNameContainer='w-full max-w-100 l aspect-2/3 shadow-2xl'
-          mask
+          hasMask
           priority
-          sizes='20vw'
-          src={friendName ? `/friends/${friendName}.webp` : null}
+          alt = 'friend'
+          classNamePicture = 'w-full h-full'
+          lassNameContainer = 'w-full max-w-100 l aspect-2/3 shadow-2xl'
+          sizes = '20vw'
+          src = { friendName ? `/friends/${ friendName }.webp` : null }
         />
       </section>
 
-      {/* TODO make suspence work */}
-      <Suspense fallback={<div>Loading...</div>}>
+      { /* TODO make suspence work */ }
+      <Suspense fallback = { <div>Loading...</div> }>
         <Chat
-          chatId={chatId}
-          friendId={friendId}
-          friendList={friendList}
-          initialMessages={chatHistory?.messageList ?? []}
+          chatId = { chatId }
+          friendId = { friendId }
+          friendList = { friendList }
+          initialMessages = { chatHistory?.messageList ?? [] }
         />
       </Suspense>
     </section>
@@ -107,7 +107,6 @@ type ChatPageParams = Promise<{
   chatAddress?: ChatAddress;
 }>;
 
-/* Types */
 interface ChatPageProps {
   params: ChatPageParams;
 }

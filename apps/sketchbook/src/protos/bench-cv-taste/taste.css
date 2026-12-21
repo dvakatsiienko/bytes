@@ -1,4 +1,4 @@
-@import "@fontsource-variable/geist";
+@import '@fontsource-variable/geist';
 
 /*
   Forest palette, scoped to this lane. Named after the thing, not the role.
@@ -6,7 +6,7 @@
   links) · moss (accent fill) · moss-ink (text on moss) · tint (soft fill) ·
   line (hairlines). One radius rule: chips and buttons 6px, panels sharp.
 */
-[data-bench="cv-taste"] {
+[data-bench='cv-taste'] {
   --ground: #f6f5f0;
   --surface: #fdfdfb;
   --ink: #171b17;
@@ -16,14 +16,14 @@
   --moss-ink: #f6f5f0;
   --tint: #e8f5e9;
   --line: #dcdfd6;
-  --font-cv: "Geist Variable", "Inter Variable", ui-sans-serif, sans-serif;
+  --font-cv: 'Geist Variable', 'Inter Variable', ui-sans-serif, sans-serif;
 
   font-family: var(--font-cv);
   color: var(--ink);
   background: var(--ground);
 }
 
-[data-theme="dark"] [data-bench="cv-taste"] {
+[data-theme='dark'] [data-bench='cv-taste'] {
   --ground: #121412;
   --surface: #191c19;
   --ink: #e6e8e2;
@@ -35,7 +35,7 @@
   --line: #272b27;
 }
 
-[data-bench="cv-taste"] ::selection {
+[data-bench='cv-taste'] ::selection {
   color: var(--ink);
   background: var(--tint);
 }

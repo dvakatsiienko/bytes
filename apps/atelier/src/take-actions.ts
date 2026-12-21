@@ -26,46 +26,46 @@ export const useTakeActions = () => {
     copyImage: async (take: Take) => {
       try {
         await copyPng(takeUrl(take));
-        toast.success(`copied ${take.id} as png`);
+        toast.success(`copied ${ take.id } as png`);
       } catch (error) {
-        toast.error(`copy failed: ${errorText(error)}`);
+        toast.error(`copy failed: ${ errorText(error) }`);
       }
     },
     loadSettings: (take: Take) => {
       patchSettings(take.piece, take.settings);
       setTime(take.time);
-      toast(`loaded the settings of ${take.id}`);
+      toast(`loaded the settings of ${ take.id }`);
     },
     open: (take: Take) =>
       navigate({ piece: take.piece, view: { kind: 'take', take: take.id } }),
     promote: (take: Take) =>
       promote.mutate(take, {
-        onError: (error) => toast.error(`promote failed: ${errorText(error)}`),
+        onError:   (error) => toast.error(`promote failed: ${ errorText(error) }`),
         onSuccess: () =>
-          toast.success(`${take.id} is now the ${take.time} take`),
+          toast.success(`${ take.id } is now the ${ take.time } take`),
       }),
     saveNote: (take: Take, note: string) =>
       update.mutate(
         { note, take },
         {
           onError: (error) =>
-            toast.error(`note not saved: ${errorText(error)}`),
+            toast.error(`note not saved: ${ errorText(error) }`),
         },
       ),
     stash: (take: Take, good: string, notYet: string) =>
       update.mutate(
         { stash: { good, notYet }, take },
         {
-          onError: (error) => toast.error(`stash failed: ${errorText(error)}`),
-          onSuccess: () => toast.success(`stashed ${take.id}`),
+          onError:   (error) => toast.error(`stash failed: ${ errorText(error) }`),
+          onSuccess: () => toast.success(`stashed ${ take.id }`),
         },
       ),
     unstash: (take: Take) =>
       update.mutate(
         { stash: null, take },
         {
-          onError: (error) => toast.error(errorText(error)),
-          onSuccess: () => toast(`${take.id} is out of the stash`),
+          onError:   (error) => toast.error(errorText(error)),
+          onSuccess: () => toast(`${ take.id } is out of the stash`),
         },
       ),
   };

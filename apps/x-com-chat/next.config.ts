@@ -2,21 +2,21 @@ import type { NextConfig } from 'next';
 
 const nextConfig = {
   experimental: { turbopackRustReactCompiler: true, useTypeScriptCli: true },
-  images: {
+  images:       {
     minimumCacheTTL: 60 * 60 * 24 * 7, // 1 week
   },
-  reactCompiler: true,
+  reactCompiler:   true,
   reactStrictMode: true,
-  redirects: async () => [
+  redirects:       async () => [
     {
       destination: '/chat',
-      permanent: true,
-      source: '/',
+      permanent:   true,
+      source:      '/',
     },
   ],
-  transpilePackages: ['@ui/kit', 'jotai-devtools'],
-  turbopack: { rules: { '*.css': { loaders: ['@tailwindcss/turbopack'] } } },
-  typedRoutes: true, // todo test it out
+  transpilePackages: [ '@ui/kit', 'jotai-devtools' ],
+  turbopack:         { rules: { '*.css': { loaders: [ '@tailwindcss/turbopack' ] } } },
+  typedRoutes:       true, // todo test it out
 } satisfies NextConfig;
 
 export default nextConfig;

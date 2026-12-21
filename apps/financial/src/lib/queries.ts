@@ -12,14 +12,14 @@ export async function fetchLatestInvoiceList() {
     include: {
       customer: {
         select: {
-          email: true,
+          email:    true,
           imageUrl: true,
-          name: true,
+          name:     true,
         },
       },
     },
     orderBy: { createdAt: 'desc' },
-    take: 5,
+    take:    5,
   });
 
   return invoiceList.map((invoice) => ({
@@ -29,13 +29,13 @@ export async function fetchLatestInvoiceList() {
 }
 
 export async function fetchCardData() {
-  const [numberOfInvoices, numberOfCustomers, amountsByStatus] =
+  const [ numberOfInvoices, numberOfCustomers, amountsByStatus ] =
     await Promise.all([
       prisma.invoice.count(),
       prisma.customer.count(),
       prisma.invoice.groupBy({
         _sum: { amount: true },
-        by: ['status'],
+        by:   [ 'status' ],
       }),
     ]);
 
@@ -47,7 +47,7 @@ export async function fetchCardData() {
   return {
     numberOfCustomers,
     numberOfInvoices,
-    totalPaidInvoices: formatCurrency(paid),
+    totalPaidInvoices:    formatCurrency(paid),
     totalPendingInvoices: formatCurrency(pending),
   };
 }
@@ -62,15 +62,15 @@ export async function fetchInvoiceListFiltered(
 
   const where = query
     ? { customer: { name: { contains: query, mode: 'insensitive' as const } } }
-    : undefined;
+    : {};
 
   const invoiceList = await prisma.invoice.findMany({
     include: {
       customer: {
         select: {
-          email: true,
+          email:    true,
           imageUrl: true,
-          name: true,
+          name:     true,
         },
       },
     },
@@ -85,7 +85,7 @@ export async function fetchInvoiceListFiltered(
 export async function fetchInvoicesPages(query: string) {
   const where = query
     ? { customer: { name: { contains: query, mode: 'insensitive' as const } } }
-    : undefined;
+    : {};
 
   const count = await prisma.invoice.count({ where });
   const totalPages = Math.ceil(count / ITEMS_PER_PAGE);
@@ -104,7 +104,7 @@ export function fetchCustomerList() {
 export function fetchCustomerListFiltered(query: string) {
   const where = query
     ? { name: { contains: query, mode: 'insensitive' as const } }
-    : undefined;
+    : {};
 
   return prisma.customer.findMany({ where });
 }

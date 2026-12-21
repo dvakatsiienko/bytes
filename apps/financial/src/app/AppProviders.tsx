@@ -1,9 +1,9 @@
 'use client';
 
 import {
+  isServer,
   QueryClient,
   QueryClientProvider,
-  isServer,
 } from '@tanstack/react-query';
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 
@@ -15,14 +15,13 @@ export const AppProviders = (props: AppProvidersProps) => {
   const queryClient = getQueryClient();
 
   return (
-    <QueryClientProvider client={queryClient}>
+    <QueryClientProvider client = { queryClient }>
       <ReactQueryDevtools />
-      {props.children}
+      { props.children }
     </QueryClientProvider>
   );
 };
 
-/* Helpers */
 function makeQueryClient() {
   return new QueryClient({
     defaultOptions: {
@@ -50,7 +49,6 @@ function getQueryClient() {
   return browserQueryClient;
 }
 
-/* Types */
 interface AppProvidersProps {
   children: React.ReactNode;
 }

@@ -84,7 +84,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          fetch-depth: 0 # Biome VCS needs real history
+          fetch-depth: 0 # turbo --affected needs real history
 
       - id: touched
         env:
@@ -138,7 +138,7 @@ jobs:
       - name: Typecheck
         run: bunx turbo run typecheck ${{ github.event_name == 'pull_request' && '--affected' || '' }}
 
-      # Through turbo rather than a root biome pass, so the per-package `lint`
+      # Through turbo rather than one root pass, so the per-package `lint`
       # task is the one CI actually exercises, and its cache is shared with
       # everyone else's.
       - name: Lint

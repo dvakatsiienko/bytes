@@ -28,7 +28,7 @@ export const Pagination = (props: PaginationProps) => {
     const params = new URLSearchParams(searchParams);
     params.set('page', pageNumber.toString());
 
-    return `${pathname}?${params.toString()}`;
+    return `${ pathname }?${ params.toString() }`;
   };
 
   const paginationNumberListJSX = paginationNumberList.map((page, index) => {
@@ -41,29 +41,29 @@ export const Pagination = (props: PaginationProps) => {
 
     return (
       <PaginationNumber
-        href={createPageURL(page)}
-        isActive={currentPage === page}
-        key={page}
-        page={page}
-        position={position}
+        key = { page }
+        href = { createPageURL(page) }
+        isActive = { currentPage === page }
+        page = { page }
+        position = { position }
       />
     );
   });
 
   return (
-    <div className='inline-flex'>
+    <div className = 'inline-flex'>
       <PaginationArrow
-        direction='left'
-        href={createPageURL(currentPage - 1)}
-        isDisabled={currentPage <= 1}
+        direction = 'left'
+        href = { createPageURL(currentPage - 1) }
+        isDisabled = { currentPage <= 1 }
       />
 
-      <div className='flex -space-x-px'>{paginationNumberListJSX}</div>
+      <div className = 'flex -space-x-px'>{ paginationNumberListJSX }</div>
 
       <PaginationArrow
-        direction='right'
-        href={createPageURL(currentPage + 1)}
-        isDisabled={currentPage >= props.totalPages}
+        direction = 'right'
+        href = { createPageURL(currentPage + 1) }
+        isDisabled = { currentPage >= props.totalPages }
       />
     </div>
   );
@@ -75,19 +75,19 @@ const PaginationNumber = (props: PaginationNumberProps) => {
   const className = cn(
     'flex h-10 w-10 items-center justify-center border border-rule text-sm',
     {
-      'hover:bg-bar': !isActive && position !== 'middle',
-      'rounded-l-md': position === 'first' || position === 'single',
-      'rounded-r-md': position === 'last' || position === 'single',
-      'text-rule': position === 'middle',
+      'hover:bg-bar':                        !isActive && position !== 'middle',
+      'rounded-l-md':                        position === 'first' || position === 'single',
+      'rounded-r-md':                        position === 'last' || position === 'single',
+      'text-rule':                           position === 'middle',
       'z-10 border-seal bg-seal text-paper': isActive,
     },
   );
 
   return isActive || position === 'middle' ? (
-    <div className={className}>{page}</div>
+    <div className = { className }>{ page }</div>
   ) : (
-    <NextLink className={className} href={href}>
-      {page}
+    <NextLink className = { className } href = { href }>
+      { page }
     </NextLink>
   );
 };
@@ -98,45 +98,44 @@ const PaginationArrow = (props: PaginationArrowProps) => {
   const className = cn(
     'flex h-10 w-10 items-center justify-center border border-rule',
     {
-      'hover:bg-bar': !isDisabled,
-      'ml-2 md:ml-4': direction === 'right',
-      'mr-2 md:mr-4': direction === 'left',
+      'hover:bg-bar':                  !isDisabled,
+      'ml-2 md:ml-4':                  direction === 'right',
+      'mr-2 md:mr-4':                  direction === 'left',
       'pointer-events-none text-rule': isDisabled,
     },
   );
 
   const icon =
     direction === 'left' ? (
-      <ArrowLeftIcon className='w-4' />
+      <ArrowLeftIcon className = 'w-4' />
     ) : (
-      <ArrowRightIcon className='w-4' />
+      <ArrowRightIcon className = 'w-4' />
     );
 
   return isDisabled ? (
-    <div className={className}>{icon}</div>
+    <div className = { className }>{ icon }</div>
   ) : (
-    <NextLink className={className} href={href}>
-      {icon}
+    <NextLink className = { className } href = { href }>
+      { icon }
     </NextLink>
   );
 };
 
-/* Types */
 interface PaginationProps {
-  query: string;
+  query:      string;
   totalPages: number;
 }
 
 interface PaginationNumberProps {
-  href: string;
-  isActive: boolean;
-  page: number | string;
+  href:      string;
+  isActive:  boolean;
+  page:      number | string;
   position?: UPosition;
 }
 
 interface PaginationArrowProps {
-  direction: 'left' | 'right';
-  href: string;
+  direction:   'left' | 'right';
+  href:        string;
   isDisabled?: boolean;
 }
 

@@ -18,7 +18,7 @@ const PLATINUM_ORDER: Record<
   PlatinumSort,
   (a: PlatinumRun, b: PlatinumRun) => number
 > = {
-  hours: (a, b) => a.hours - b.hours,
+  hours:  (a, b) => a.hours - b.hours,
   newest: (a, b) => b.platinumAt.localeCompare(a.platinumAt),
   rarity: (a, b) => a.rarity - b.rarity,
 };
@@ -44,7 +44,7 @@ export const platinumRuns = (
 
   const runs: PlatinumRun[] = [];
 
-  for (const [gameId, platinum] of platAt) {
+  for (const [ gameId, platinum ] of platAt) {
     const game = byId.get(gameId);
     const first = firstAt.get(gameId);
     if (!(game && first)) continue;
@@ -54,13 +54,13 @@ export const platinumRuns = (
         Math.round((Date.parse(platinum.at) - Date.parse(first)) / DAY_MS),
         0,
       ),
-      firstAt: first,
+      firstAt:    first,
       gameId,
-      hours: (game.playSeconds ?? 0) / 3600,
-      iconUrl: game.iconUrl,
-      name: game.name,
+      hours:      (game.playSeconds ?? 0) / 3600,
+      iconUrl:    game.iconUrl,
+      name:       game.name,
       platinumAt: platinum.at,
-      rarity: platinum.rarity,
+      rarity:     platinum.rarity,
       trophyName: platinum.name,
     });
   }
@@ -68,7 +68,7 @@ export const platinumRuns = (
   // A title whose playtime join missed has no length to draw, and parking it at
   // zero would claim an instant platinum. Dropped, exactly as the effort
   // scatter drops the same titles, and the chart's note says so.
-  return runs.filter((run) => run.hours > 0).sort(PLATINUM_ORDER[sort]);
+  return runs.filter((run) => run.hours > 0).sort(PLATINUM_ORDER[ sort ]);
 };
 
 export const platinumChart = (runs: PlatinumRun[]): BarChart => {
@@ -76,18 +76,18 @@ export const platinumChart = (runs: PlatinumRun[]): BarChart => {
 
   const bars = runs.map((run) => ({
     fraction: run.hours / peak,
-    iconUrl: run.iconUrl,
-    id: run.gameId,
-    label: run.name,
-    note: run.trophyName,
-    rows: [
+    iconUrl:  run.iconUrl,
+    id:       run.gameId,
+    label:    run.name,
+    note:     run.trophyName,
+    rows:     [
       { label: 'hours played', value: hoursFormat(run.hours) },
       { label: 'first trophy', value: dateFormat(run.firstAt) },
       { label: 'platinum', value: dateFormat(run.platinumAt) },
-      { label: 'elapsed', value: `${run.days} days` },
-      { label: 'plat rarity', value: `${run.rarity}%` },
+      { label: 'elapsed', value: `${ run.days } days` },
+      { label: 'plat rarity', value: `${ run.rarity }%` },
     ],
-    tone: BAR_TONE.platinum,
+    tone:  BAR_TONE.platinum,
     value: hoursFormat(run.hours),
   }));
 
@@ -100,22 +100,21 @@ export const PLATINUM_COLUMNS: ChartColumn<PlatinumRun>[] = [
   { cell: (run) => dateFormat(run.firstAt), head: 'first trophy' },
   { cell: (run) => dateFormat(run.platinumAt), head: 'platinum' },
   { cell: (run) => String(run.days), head: 'elapsed days', isNumeric: true },
-  { cell: (run) => `${run.rarity}%`, head: 'rarity', isNumeric: true },
+  { cell: (run) => `${ run.rarity }%`, head: 'rarity', isNumeric: true },
 ];
 
-/* Types */
 export type PlatinumSort = 'hours' | 'newest' | 'rarity';
 
 export interface PlatinumRun {
   /** Calendar days between the first trophy and the platinum. */
-  days: number;
-  firstAt: string;
-  gameId: string;
+  days:       number;
+  firstAt:    string;
+  gameId:     string;
   /** Total hours played in the title — the bar's measure. */
-  hours: number;
-  iconUrl: string;
-  name: string;
+  hours:      number;
+  iconUrl:    string;
+  name:       string;
   platinumAt: string;
-  rarity: number;
+  rarity:     number;
   trophyName: string;
 }

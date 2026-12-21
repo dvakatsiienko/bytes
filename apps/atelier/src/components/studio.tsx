@@ -27,15 +27,15 @@ export const Studio = () => {
   const piece = findPiece(route.piece);
 
   useEffect(() => {
-    const [first] = pieces;
+    const [ first ] = pieces;
     if (!piece)
       navigate(
         { piece: first.id, view: { kind: 'live' } },
         { isReplace: true },
       );
-  }, [piece]);
+  }, [ piece ]);
 
-  return piece ? <Workbench piece={piece} /> : null;
+  return piece ? <Workbench piece = { piece } /> : null;
 };
 
 const Workbench = (props: WorkbenchProps) => {
@@ -50,36 +50,35 @@ const Workbench = (props: WorkbenchProps) => {
   const path = pathOf(route);
   const setIsPlaying = useSetAtom(isPlayingAtom);
   // leaving a view stops the motion it played; coming back shows a still frame
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new path is the leave, so the cleanup runs on it
   useEffect(() => {
     return () => setIsPlaying(false);
-  }, [path, setIsPlaying]);
+  }, [ path, setIsPlaying ]);
 
   return (
     <div
-      className='relative h-dvh overflow-hidden bg-ground text-ink'
-      data-time={actions.time}>
-      {isWide ? (
+      className = 'relative h-dvh overflow-hidden bg-ground text-ink'
+      data-time = { actions.time }>
+      { isWide ? (
         <RingWide
-          actions={actions}
-          piece={props.piece}
-          theme={theme}
-          wordmark={<Wordmark />}
+          actions = { actions }
+          piece = { props.piece }
+          theme = { theme }
+          wordmark = { <Wordmark /> }
         />
       ) : (
         <RingUnrolled
-          actions={actions}
-          piece={props.piece}
-          wordmark={<Wordmark />}
+          actions = { actions }
+          piece = { props.piece }
+          wordmark = { <Wordmark /> }
         />
-      )}
-      <CommandPalette commands={commands} />
+      ) }
+      <CommandPalette commands = { commands } />
       <ZoomDialog />
       <Toaster
         // over the shot button, where a shot shows its progress
-        offset={{ bottom: 144, right: 16 }}
-        position='bottom-right'
-        theme='dark'
+        offset = {{ bottom: 144, right: 16 }}
+        position = 'bottom-right'
+        theme = 'dark'
       />
     </div>
   );
@@ -88,22 +87,20 @@ const Workbench = (props: WorkbenchProps) => {
 /** the way home, outside every section: a crashed corner keeps it and the page's one h1 */
 const Wordmark = () => {
   return (
-    <h1 className='font-semibold text-base leading-7 tracking-[-0.01em]'>
+    <h1 className = 'text-base leading-7 font-semibold tracking-[-0.01em]'>
       <a
-        className='rounded-sm'
-        href='/'
-        onClick={(event) => {
+        className = 'rounded-sm'
+        href = '/'
+        onClick = { (event) => {
           if (!opensInPlace(event)) return;
           event.preventDefault();
-          navigate({ piece: pieces[0].id, view: { kind: 'live' } });
-        }}>
+          navigate({ piece: pieces[ 0 ].id, view: { kind: 'live' } });
+        } }>
         atelier
       </a>
     </h1>
   );
 };
-
-/* Types */
 
 interface WorkbenchProps {
   piece: Piece;

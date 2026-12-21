@@ -1,19 +1,17 @@
-/* biome-ignore-all assist/source/useSortedKeys: this file is better to be sorted manually */
-
 import { createGroq } from '@ai-sdk/groq';
 import {
-  type UIMessage,
   convertToModelMessages,
   customProvider,
   extractReasoningMiddleware,
   generateId,
   streamText,
+  type UIMessage,
   wrapLanguageModel,
 } from 'ai';
 import {
   fetchMutation,
-  preloadQuery,
   preloadedQueryResult,
+  preloadQuery,
 } from 'convex/nextjs';
 
 import { api } from '@/convex/_generated/api';
@@ -55,33 +53,35 @@ export async function POST(req: Request) {
 
   const uiMessages = [
     ...chatHistory,
-    ...(newMessage ? [newMessage] : []),
+    ...(newMessage ? [ newMessage ] : []),
   ] as UIMessage[];
   const modelMessages = await convertToModelMessages(uiMessages);
 
   try {
     const streamTextResponse = streamText({
       model: modelProvider.languageModel('gpt-oss-20b'),
-      instructions: chatFriend?.system,
+      ...(chatFriend?.system === undefined
+        ? {}
+        : { instructions: chatFriend.system }),
       messages: modelMessages,
       // all persistence moved to toUIMessageStreamResponse.onFinish
-      onError: (error) => {
+      onError:  (error) => {
         console.error('⚠️ ~ chat', error);
       },
     });
 
     return streamTextResponse.toUIMessageStreamResponse({
-      sendReasoning: true,
-      originalMessages: uiMessages,
+      sendReasoning:     true,
+      originalMessages:  uiMessages,
       generateMessageId: generateId,
-      onEnd: async ({ messages }) => {
+      onEnd:             async ({ messages }) => {
         // an errored/aborted generation finishes with a contentless assistant
         // message — persisting it would store a blank bubble forever
         const messageList = messages.filter((m) => m.parts.length > 0);
 
         await fetchMutation(api.chat.saveChatHistory, {
           chatId,
-          friendId: chatFriend?._id ?? '',
+          friendId:    chatFriend?._id ?? '',
           // Store raw messages as-is for simplicity / forward-compatibility
           messageList: messageList as unknown as UIMessage[],
         });
@@ -89,6 +89,7 @@ export async function POST(req: Request) {
     });
   } catch (error) {
     console.error('⚠️ ~ chat', error);
+
     return new Response('Error', { status: 500 });
   }
 }
@@ -97,19 +98,18 @@ export async function POST(req: Request) {
 
 const modelProvider = customProvider({
   languageModels: {
-    'gpt-oss-20b': groq('openai/gpt-oss-20b'),
+    'gpt-oss-20b':                   groq('openai/gpt-oss-20b'),
     'deepseek-r1-distill-llama-70b': wrapLanguageModel({
       middleware: extractReasoningMiddleware({ tagName: 'think' }),
-      model: groq('deepseek-r1-distill-llama-70b'),
+      model:      groq('deepseek-r1-distill-llama-70b'),
     }),
   },
 });
 
-/* Types */
 type Payload = {
-  id: string; // ? chatId
-  message?: UIMessage;
+  id:        string; // ? chatId
+  message?:  UIMessage;
   messages?: UIMessage[];
-  chatId?: string;
+  chatId?:   string;
 };
 // type modelID = Parameters<(typeof modelProvider)['languageModel']>['0'];

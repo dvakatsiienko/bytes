@@ -1,6 +1,6 @@
-@import "tailwindcss";
-@import "shadcn/tailwind.css";
-@import "@fontsource-variable/jetbrains-mono";
+@import 'tailwindcss';
+@import 'shadcn/tailwind.css';
+@import '@fontsource-variable/jetbrains-mono';
 
 /*
  * `@ui/kit` is imported as source from outside this app, so Tailwind has to be
@@ -14,15 +14,15 @@
  * The variant mirrors the same two paths the palette blocks below use.
  */
 @custom-variant dark {
-  &:where(:root[data-theme="dark"], :root[data-theme="dark"] *) {
+  &:where(:root[data-theme='dark'], :root[data-theme='dark'] *) {
     @slot;
   }
 
   @media (prefers-color-scheme: dark) {
     &:where(
-        :root:not([data-theme="light"]),
-        :root:not([data-theme="light"]) *
-      ) {
+      :root:not([data-theme='light']),
+      :root:not([data-theme='light']) *
+    ) {
       @slot;
     }
   }
@@ -68,7 +68,7 @@
 }
 
 /* Explicit dark. */
-:root[data-theme="dark"] {
+:root[data-theme='dark'] {
   --p-bg: #1d2021;
   --p-bg-soft: #282828;
   --p-bg-lift: #32302f;
@@ -92,7 +92,7 @@
 
 /* System dark — only when the user has not pinned light. */
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
+  :root:not([data-theme='light']) {
     --p-bg: #1d2021;
     --p-bg-soft: #282828;
     --p-bg-lift: #32302f;
@@ -125,7 +125,7 @@
  * as the same accent the panels already use. `--radius` is 0 because the app
  * draws square boxes everywhere and uses no `rounded-*` utility of its own.
  */
-/* biome-ignore lint/suspicious/noDuplicateSelectors: the L2 mapping is its own layer over the palette block above */
+/* the L2 mapping is its own layer over the palette block above */
 :root {
   --background: var(--p-bg);
   --foreground: var(--p-fg);
@@ -149,7 +149,7 @@
 }
 
 @theme inline {
-  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -247,7 +247,7 @@
     inset: 0;
     z-index: 50;
     pointer-events: none;
-    content: "";
+    content: '';
     background: repeating-linear-gradient(
       to bottom,
       rgb(0 0 0 / var(--p-scanline)) 0px,
@@ -352,7 +352,7 @@
     top: 0;
     bottom: 0;
     left: 0;
-    content: "";
+    content: '';
     border-left: 1px solid var(--color-line);
   }
 
@@ -366,7 +366,7 @@
     top: 50%;
     left: 0;
     width: 0.7rem;
-    content: "";
+    content: '';
     border-top: 1px solid var(--color-line);
   }
 }

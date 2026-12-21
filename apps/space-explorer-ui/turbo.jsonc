@@ -7,7 +7,7 @@
       "persistent": true,
       // codegen and the client both need the api up, so it runs alongside
       "with": ["@space-explorer/api#dev"],
-      "dependsOn": ["^prisma:generate"]
+      "dependsOn": ["^prisma:generate"],
     },
     "build": {
       // Vite, so the root's Next.js outputs are replaced.
@@ -16,7 +16,7 @@
       // typecheck — appear in no source file and in no codegen config. They only
       // added dead inputs to three hashes. PORT is already in
       // globalPassThroughEnv; NODE_ENV is framework-inferred.
-      "env": ["VITE_GQL_URL"]
-    }
-  }
+      "env": ["VITE_GQL_URL"],
+    },
+  },
 }

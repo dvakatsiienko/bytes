@@ -16,9 +16,8 @@ export const paginate = ({ after: cursor, pageSize, results }: Options) => {
   return results.slice(startIndex, startIndex + pageSize);
 };
 
-/* Types */
 interface Options {
-  after: number;
+  after:    number;
   pageSize: number;
-  results: LaunchModel[];
+  results:  LaunchModel[];
 }

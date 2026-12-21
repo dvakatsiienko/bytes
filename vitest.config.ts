@@ -32,6 +32,6 @@ export default defineConfig({
     // (see `reporters` in vitest/dist/chunks/defaults), so spelling out
     // `['default']` under CI would suppress both the workflow annotations and
     // the quieter reporter it picks for an agent.
-    ...(process.env.CI ? {} : { reporters: ['tree'] }),
+    ...(process.env.CI ? {} : { reporters: [ 'tree' ] }),
   },
 });

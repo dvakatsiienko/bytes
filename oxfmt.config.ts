@@ -1,3 +1,16 @@
-// 📌 an editor's save formats any folder with oxfmt's own defaults. the apps still on Biome stay untouched until
-// their turn (BYT-38); a migrated one carries its own config, which wins over this file
-export default { ignorePatterns: ['**'] };
+import { format } from 'oxc-config-polished/format';
+
+// the root's own files; an app or a package carries its own config, which wins for its files
+export default {
+  ...format,
+  ignorePatterns: [
+    ...format.ignorePatterns,
+    // written by tools
+    'skills-lock.json',
+    '.agents/**',
+    '.claude/**',
+    '.cursor/**',
+    '.vscode/**',
+  ],
+  sortTailwindcss: false,
+};

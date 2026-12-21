@@ -23,8 +23,8 @@ import {
 
 import { useMediaQuery } from '../hooks.ts';
 import {
-  OVERSHOOT_PX,
   keepOverlap,
+  OVERSHOOT_PX,
   pressStep,
   rangeOf,
   settleInView,
@@ -60,97 +60,97 @@ const modes = {
  * Past one image pixel per screen pixel the art draws with hard pixels.
  */
 export const ZoomBox = (props: ZoomBoxProps) => {
-  const mode = modes[props.mode];
+  const mode = modes[ props.mode ];
   const toolbarAt = props.toolbarAt ?? 'top-left';
   const ms = useMediaQuery('(prefers-reduced-motion: reduce)') ? 0 : MOTION_MS;
   // booleans, so a transform frame only re-renders the box when one flips
-  const [isZoomed, setIsZoomed] = useState(false);
-  const [isPixelated, setIsPixelated] = useState(false);
-  const [range, setRange] = useState(rangeOf(1));
+  const [ isZoomed, setIsZoomed ] = useState(false);
+  const [ isPixelated, setIsPixelated ] = useState(false);
+  const [ range, setRange ] = useState(rangeOf(1));
 
   return (
     <TransformWrapper
-      autoAlignment={{
-        animationTime: ms && 200,
-        animationType: 'easeOutCubic',
-        sizeX: OVERSHOOT_PX,
-        sizeY: OVERSHOOT_PX,
+      limitToBounds
+      centerOnInit = { !mode.isInline }
+      centerZoomedOut = { false }
+      doubleClick = {{ disabled: true }}
+      keyboard = {{ disabled: false }}
+      maxScale = { range.max }
+      minScale = { range.min }
+      panning = {{ disabled: mode.isInline && !isZoomed }}
+      wheel = {{ disabled: true }}
+      autoAlignment = {{
+        animationTime:         ms && 200,
+        animationType:         'easeOutCubic',
+        sizeX:                 OVERSHOOT_PX,
+        sizeY:                 OVERSHOOT_PX,
         velocityAlignmentTime: ms && 300,
       }}
-      centerOnInit={!mode.isInline}
-      centerZoomedOut={false}
-      doubleClick={{ disabled: true }}
-      keyboard={{ disabled: false }}
-      limitToBounds
-      maxScale={range.max}
-      minScale={range.min}
-      onPanningStop={(ref) => settle({ mode, ms, zoom: ref }, false)}
-      onTransform={(ref, state) => {
-        setIsZoomed(state.scale > fitOf(ref, mode) + 0.001);
-        setIsPixelated(state.scale > oneToOne(ref) + 0.001);
-      }}
-      panning={{ disabled: mode.isInline && !isZoomed }}
-      velocityAnimation={{
-        animationTime: 250,
-        animationType: 'easeOutQuad',
-        disabled: ms === 0,
-        inertia: 0.6,
+      velocityAnimation = {{
+        animationTime:    250,
+        animationType:    'easeOutQuad',
+        disabled:         ms === 0,
+        inertia:          0.6,
         maxAnimationTime: 400,
         maxStrengthMouse: 8,
         maxStrengthTouch: 12,
         sensitivityMouse: 0.4,
         sensitivityTouch: 0.5,
       }}
-      wheel={{ disabled: true }}>
-      {(controls) => {
+      onPanningStop = { (ref) => settle({ mode, ms, zoom: ref }, false) }
+      onTransform = { (ref, state) => {
+        setIsZoomed(state.scale > fitOf(ref, mode) + 0.001);
+        setIsPixelated(state.scale > oneToOne(ref) + 0.001);
+      } }>
+      { (controls) => {
         const context = { mode, ms, zoom: controls };
         const toolListJSX = [
           {
-            icon: <ZoomInIcon />,
+            icon:  <ZoomInIcon />,
             label: 'zoom in',
-            run: () => press(context, 1),
+            run:   () => press(context, 1),
             title: 'zoom in (+)',
           },
           {
-            icon: <ZoomOutIcon />,
+            icon:  <ZoomOutIcon />,
             label: 'zoom out',
-            run: () => press(context, -1),
+            run:   () => press(context, -1),
             title: 'zoom out (−)',
           },
           {
-            icon: <ScanIcon />,
+            icon:  <ScanIcon />,
             label: 'fit',
-            run: () => fit(context),
+            run:   () => fit(context),
             title: 'fit the whole image (1)',
           },
           {
-            icon: <span className='font-mono text-[12px]'>1:1</span>,
+            icon:  <span className = 'font-mono text-[12px]'>1:1</span>,
             label: 'one to one',
-            run: () => showOneToOne(context),
+            run:   () => showOneToOne(context),
             title:
               'one image pixel per screen pixel, where you last pointed (0)',
           },
           {
-            icon: <LocateFixedIcon />,
+            icon:  <LocateFixedIcon />,
             label: 'center',
-            run: () => controls.centerView(controls.instance.state.scale, ms),
+            run:   () => controls.centerView(controls.instance.state.scale, ms),
             title: 'center the image, keep the scale',
           },
         ].map((tool) => {
           return (
             <ToolbarButton
-              aria-label={tool.label}
-              key={tool.label}
-              onClick={tool.run}
-              render={
+              key = { tool.label }
+              aria-label = { tool.label }
+              title = { tool.title }
+              render = {
                 <Button
-                  className='hover:bg-foreground/10'
-                  size='icon-sm'
-                  variant='ghost'
+                  className = 'hover:bg-foreground/10'
+                  size = 'icon-sm'
+                  variant = 'ghost'
                 />
               }
-              title={tool.title}>
-              {tool.icon}
+              onClick = { tool.run }>
+              { tool.icon }
             </ToolbarButton>
           );
         });
@@ -161,54 +161,54 @@ export const ZoomBox = (props: ZoomBoxProps) => {
         // in the tab order the tools come right beside the art's own stop, never a jump back to its far side
         const toolbarJSX = (
           <Toolbar
-            aria-label='zoom'
-            className={cn(
+            aria-label = 'zoom'
+            className = { cn(
               'absolute z-10 rounded-lg p-1',
-              toolbarPlaces[toolbarAt],
+              toolbarPlaces[ toolbarAt ],
               floatingClass,
               quietClass,
-            )}>
-            {toolListJSX}
+            ) }>
+            { toolListJSX }
           </Toolbar>
         );
 
         return (
           <div
-            className={cn(
+            data-zoomed = { isZoomed }
+            className = { cn(
               'group/zoom relative overflow-hidden',
               props.className,
-            )}
-            data-zoomed={isZoomed}>
+            ) }>
             <ZoomBehaviour
-              fitKey={props.fitKey}
-              mode={mode}
-              ms={ms}
-              onFit={(scale) => setRange(rangeOf(scale))}
+              fitKey = { props.fitKey }
+              mode = { mode }
+              ms = { ms }
+              onFit = { (scale) => setRange(rangeOf(scale)) }
             />
-            {toolbarAt === 'top-left' ? toolbarJSX : null}
+            { toolbarAt === 'top-left' ? toolbarJSX : null }
             <TransformComponent
-              contentClass={cn(
+              wrapperClass = { mode.isInline ? '!w-full' : '!h-full !w-full' }
+              contentClass = { cn(
                 mode.isInline ? '!w-full' : '',
                 isZoomed || !mode.isInline
                   ? 'cursor-grab active:cursor-grabbing'
                   : '',
-              )}
-              contentStyle={{
+              ) }
+              contentStyle = {{
                 imageRendering: isPixelated ? 'pixelated' : 'auto',
               }}
-              wrapperClass={mode.isInline ? '!w-full' : '!h-full !w-full'}
-              wrapperProps={{
+              wrapperProps = {{
                 'aria-label':
                   'zoom box: pinch or ⌘-scroll, double-click, + − 0 1, arrows to pan',
                 role: 'group',
               }}>
-              {props.children}
+              { props.children }
             </TransformComponent>
-            {toolbarAt === 'top-centre' ? toolbarJSX : null}
-            <ScaleBadge className={quietClass} />
+            { toolbarAt === 'top-centre' ? toolbarJSX : null }
+            <ScaleBadge className = { quietClass } />
           </div>
         );
-      }}
+      } }
     </TransformWrapper>
   );
 };
@@ -216,15 +216,16 @@ export const ZoomBox = (props: ZoomBoxProps) => {
 /** the live scale; only this badge re-renders on every transform frame */
 const ScaleBadge = (props: { className: string }) => {
   const scale = useTransformComponent(scaleOf);
+
   return (
     <output
-      aria-label='scale'
-      className={cn(
+      aria-label = 'scale'
+      className = { cn(
         'pointer-events-none absolute right-3 bottom-3 z-10 rounded-md px-2 py-1 font-mono text-[12px] tabular-nums',
         floatingClass,
         props.className,
-      )}>
-      {scale.toFixed(2)}×
+      ) }>
+      { scale.toFixed(2) }×
     </output>
   );
 };
@@ -245,7 +246,7 @@ const ZoomBehaviour = (props: ZoomBehaviourProps) => {
     if (props.fitKey === fittedKey.current) return;
     fittedKey.current = props.fitKey;
     fit({ mode: props.mode, ms: ms.current, zoom: controls });
-  }, [props.fitKey, props.mode, controls]);
+  }, [ props.fitKey, props.mode, controls ]);
   useTransformInit(({ instance }) => {
     const wrapper = instance.wrapperComponent;
     const content = instance.contentComponent;
@@ -287,6 +288,7 @@ const ZoomBehaviour = (props: ZoomBehaviourProps) => {
     resize.observe(wrapper);
     lastPointers.set(wrapper, lastPointer);
     handleFit();
+
     return () => {
       wrapper.removeEventListener('wheel', wheel);
       wrapper.removeEventListener('keydown', keys, { capture: true });
@@ -299,16 +301,13 @@ const ZoomBehaviour = (props: ZoomBehaviourProps) => {
       lastPointers.delete(wrapper);
     };
   });
+
   return null;
 };
-
-/* Styles */
 
 /** DESIGN.md «float»: raised over whatever it floats on — the white mat by day, the indigo mat or the night ground by night */
 const floatingClass =
   'bg-popover shadow-glass ring-1 ring-foreground/15 backdrop-blur-[28px]';
-
-/* Helpers */
 
 const scaleOf = (context: ReactZoomPanPinchContextState) => context.state.scale;
 
@@ -346,6 +345,7 @@ const fitOf = (zoom: Zoom, mode: ZoomMode) => {
   const wrapper = zoom.instance.wrapperComponent;
   const image = zoom.instance.contentComponent?.querySelector('img');
   if (!(wrapper && image?.naturalWidth)) return 1;
+
   return Math.min(
     (wrapper.clientWidth - FIT_INSET * 2) / image.naturalWidth,
     (wrapper.clientHeight - FIT_INSET * 2) / image.naturalHeight,
@@ -355,6 +355,7 @@ const fitOf = (zoom: Zoom, mode: ZoomMode) => {
 /** the scale at which one pixel of the art's image fills one screen pixel; a canvas or an svg draws at 1 */
 const oneToOne = (zoom: Zoom) => {
   const image = zoom.instance.contentComponent?.querySelector('img');
+
   return image?.naturalWidth && image.offsetWidth
     ? image.naturalWidth / image.offsetWidth
     : 1;
@@ -364,6 +365,7 @@ const sizesOf = (zoom: Zoom) => {
   const wrapper = zoom.instance.wrapperComponent;
   const content = zoom.instance.contentComponent;
   if (!(wrapper && content)) return null;
+
   return [
     { height: wrapper.clientHeight, width: wrapper.clientWidth },
     // the laid-out size; the transform scales it
@@ -404,7 +406,7 @@ const settle = (context: ZoomContext, isZoom: boolean, at?: Point) => {
   const sizes = sizesOf(context.zoom);
   if (!sizes) return;
   const { positionX: x, positionY: y, scale } = context.zoom.instance.state;
-  const [box] = sizes;
+  const [ box ] = sizes;
   const snapped = isZoom
     ? snapScale(scale, [
         oneToOne(context.zoom),
@@ -417,8 +419,8 @@ const settle = (context: ZoomContext, isZoom: boolean, at?: Point) => {
   const rested = settleInView(
     {
       scale: snapped,
-      x: pointX - (pointX - x) * ratio,
-      y: pointY - (pointY - y) * ratio,
+      x:     pointX - (pointX - x) * ratio,
+      y:     pointY - (pointY - y) * ratio,
     },
     ...sizes,
   );
@@ -428,6 +430,7 @@ const settle = (context: ZoomContext, isZoom: boolean, at?: Point) => {
 
 const handleWheel = (context: ZoomContext) => {
   let rest: ReturnType<typeof setTimeout> | undefined;
+
   return (event: WheelEvent) => {
     const wrapper = context.zoom.instance.wrapperComponent;
     const sizes = sizesOf(context.zoom);
@@ -446,14 +449,14 @@ const handleWheel = (context: ZoomContext) => {
     const next = wheelTransform(
       { scale, x: positionX, y: positionY },
       {
-        ctrlKey: event.ctrlKey,
-        deltaMode: event.deltaMode,
-        deltaX: event.deltaX,
-        deltaY: event.deltaY,
-        metaKey: event.metaKey,
+        ctrlKey:    event.ctrlKey,
+        deltaMode:  event.deltaMode,
+        deltaX:     event.deltaX,
+        deltaY:     event.deltaY,
+        metaKey:    event.metaKey,
         pageHeight: wrapper.clientHeight,
-        pointX: point.x,
-        pointY: point.y,
+        pointX:     point.x,
+        pointY:     point.y,
       },
       rangeOf(fitScale),
       context.mode.plainScroll,
@@ -472,7 +475,7 @@ const handleWheel = (context: ZoomContext) => {
 const handleKeys = (context: ZoomContext) => (event: KeyboardEvent) => {
   if (event.metaKey || event.ctrlKey || event.altKey) return;
   const step = ARROW_PX * (event.shiftKey ? ARROW_SHIFT : 1);
-  const pan = arrowPans[event.key];
+  const pan = arrowPans[ event.key ];
   if (event.key === '+' || event.key === '=') press(context, 1);
   else if (event.key === '-' || event.key === '_') press(context, -1);
   else if (event.key === '0')
@@ -494,10 +497,10 @@ const handleKeys = (context: ZoomContext) => (event: KeyboardEvent) => {
 
 /** an arrow moves the view, as a scroll would: left reveals what is left, so the art moves right */
 const arrowPans: Partial<Record<string, Point>> = {
-  ArrowDown: { x: 0, y: -1 },
-  ArrowLeft: { x: 1, y: 0 },
+  ArrowDown:  { x: 0, y: -1 },
+  ArrowLeft:  { x: 1, y: 0 },
   ArrowRight: { x: -1, y: 0 },
-  ArrowUp: { x: 0, y: 1 },
+  ArrowUp:    { x: 0, y: 1 },
 };
 
 /** a double-click toggles fit and a closer look — twice fit, or 1:1 if that is closer still — at the cursor */
@@ -512,28 +515,26 @@ const handleDoubleClick = (context: ZoomContext) => (event: MouseEvent) => {
   context.zoom.zoomToPoint(closer, event.clientX, event.clientY, context.ms);
 };
 
-/* Types */
-
 interface ZoomBoxProps {
-  children: ReactNode;
+  children:   ReactNode;
   className?: string;
   /** a new value fits the art again */
-  fitKey?: number;
-  mode: keyof typeof modes;
+  fitKey?:    number;
+  mode:       keyof typeof modes;
   /** where the zoom tools float: the top-left corner, or the top centre clear of the ring's light edge */
   toolbarAt?: keyof typeof toolbarPlaces;
 }
 
 interface ZoomBehaviourProps {
-  fitKey?: number;
-  mode: ZoomMode;
-  ms: number;
+  fitKey?: number | undefined;
+  mode:    ZoomMode;
+  ms:      number;
   /** the viewer's fit, once the image knows its size and on every resize: the range follows it */
-  onFit: (scale: number) => void;
+  onFit:   (scale: number) => void;
 }
 
 interface ZoomMode {
-  isInline: boolean;
+  isInline:    boolean;
   plainScroll: 'pan' | 'zoom';
 }
 
@@ -541,7 +542,7 @@ type Zoom = ReactZoomPanPinchContentRef;
 
 interface ZoomContext {
   mode: ZoomMode;
-  ms: number;
+  ms:   number;
   zoom: Zoom;
 }
 

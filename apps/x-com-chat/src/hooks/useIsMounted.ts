@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 
 export const useIsMounted = () => {
-  const [isMounted, setIsMounted] = useState(false);
+  const [ isMounted, setIsMounted ] = useState(false);
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
 
-  return [isMounted] as const;
+  return [ isMounted ] as const;
 };

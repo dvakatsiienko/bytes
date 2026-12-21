@@ -12,25 +12,25 @@ export const SegmentedControl = <Value extends string>(
     const isActive = option.value === props.value;
 
     return (
-      <Fragment key={option.value}>
-        {index > 0 && (
-          <span aria-hidden='true' className='text-line'>
+      <Fragment key = { option.value }>
+        { index > 0 && (
+          <span aria-hidden = 'true' className = 'text-line'>
             •
           </span>
-        )}
+        ) }
         <label
-          className={`cursor-pointer px-2 py-1 text-[12px] uppercase tracking-[0.1em] transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-orange ${
+          className = { `cursor-pointer px-2 py-1 text-[12px] tracking-[0.1em] uppercase transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-orange ${
             isActive ? 'text-orange' : 'text-dim hover:text-fg-soft'
-          }`}>
+          }` }>
           <input
-            checked={isActive}
-            className='sr-only'
-            name={props.name}
-            onChange={() => props.onChange(option.value)}
-            type='radio'
-            value={option.value}
+            checked = { isActive }
+            className = 'sr-only'
+            name = { props.name }
+            type = 'radio'
+            value = { option.value }
+            onChange = { () => props.onChange(option.value) }
           />
-          {option.label}
+          { option.label }
         </label>
       </Fragment>
     );
@@ -38,21 +38,20 @@ export const SegmentedControl = <Value extends string>(
 
   return (
     <div
-      aria-label={props.label}
-      className='flex shrink-0 items-center border border-line px-1.5 py-0.5'
-      role='radiogroup'>
-      {optionListJSX}
+      aria-label = { props.label }
+      className = 'flex shrink-0 items-center border border-line px-1.5 py-0.5'
+      role = 'radiogroup'>
+      { optionListJSX }
     </div>
   );
 };
 
-/* Types */
 interface SegmentedControlProps<Value extends string> {
   /** Accessible name for the group. */
-  label: string;
+  label:    string;
   /** Radio group name — must differ between two controls on one page. */
-  name: string;
+  name:     string;
   onChange: (value: Value) => void;
-  options: readonly { label: string; value: Value }[];
-  value: Value;
+  options:  readonly { label: string; value: Value }[];
+  value:    Value;
 }

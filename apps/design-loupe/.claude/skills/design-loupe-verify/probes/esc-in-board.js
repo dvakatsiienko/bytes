@@ -4,5 +4,6 @@
   live?.contentWindow.dispatchEvent(
     new KeyboardEvent('keydown', { key: 'Escape' }),
   );
+
   return live ? 'sent' : 'no live board';
 })();

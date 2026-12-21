@@ -5,8 +5,8 @@ import { askPath, boardPath, parseRoute } from './route.ts';
 describe('parseRoute', () => {
   it('reads an ask path', () => {
     expect(parseRoute('/speak/ask/12')).toEqual({
-      ask: 'ask-12',
-      job: 'speak',
+      ask:  'ask-12',
+      job:  'speak',
       kind: 'ask',
     });
   });
@@ -14,14 +14,14 @@ describe('parseRoute', () => {
   it('reads a board path', () => {
     expect(parseRoute('/speak/board/admin-900')).toEqual({
       board: 'admin-900',
-      job: 'speak',
-      kind: 'board',
+      job:   'speak',
+      kind:  'board',
     });
   });
 
   it('reads anything else as the overview', () => {
     expect(parseRoute('/speak/ask/two')).toEqual({
-      job: 'speak',
+      job:  'speak',
       kind: 'overview',
     });
   });

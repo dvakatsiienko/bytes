@@ -13,3 +13,4 @@ generates:
                 Date: string
             skipTypeNameForRoot: true
             nonOptionalTypename: true
+            useTypeImports: true

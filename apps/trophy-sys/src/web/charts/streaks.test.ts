@@ -19,20 +19,21 @@ const zoneUse = (zone: string) => {
 
 /** A trophy at a local wall-clock time, which is what the buckets read. */
 const trophyAt = (local: string): ArchivedTrophy => ({
-  at: new Date(local).toISOString(),
+  at:     new Date(local).toISOString(),
   gameId: 'NPWR00000_00',
-  grade: 'bronze',
-  name: local,
+  grade:  'bronze',
+  name:   local,
   rarity: 50,
 });
 
 /** The length of the single run these trophies should form. */
 const runDays = (locals: string[]) => {
   const model = trophyStreaks(locals.map(trophyAt));
-  expect(model.runs.length, `expected one run, got ${model.runs.length}`).toBe(
+  expect(model.runs.length, `expected one run, got ${ model.runs.length }`).toBe(
     1,
   );
-  return model.runs[0]?.days;
+
+  return model.runs[ 0 ]?.days;
 };
 
 test('a run survives a spring-forward, where the day is 23 hours', () => {
@@ -88,13 +89,13 @@ test('a half-hour zone is no different', () => {
 
 test('an evening running past midnight is one day of play, not two', () => {
   zoneUse('Europe/Kyiv');
-  expect(runDays(['2025-06-10T22:00:00', '2025-06-11T02:00:00'])).toBe(1);
+  expect(runDays([ '2025-06-10T22:00:00', '2025-06-11T02:00:00' ])).toBe(1);
 });
 
 test('a real gap still breaks the run', () => {
   zoneUse('Europe/Kyiv');
   const model = trophyStreaks(
-    ['2025-06-10T20:00:00', '2025-06-12T20:00:00'].map(trophyAt),
+    [ '2025-06-10T20:00:00', '2025-06-12T20:00:00' ].map(trophyAt),
   );
   expect(model.runs.length).toBe(2);
 });

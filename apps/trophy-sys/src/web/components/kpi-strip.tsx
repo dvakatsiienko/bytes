@@ -4,10 +4,10 @@ import { countShare, countTotal } from '../helpers/stats.ts';
 
 /** PSN's own flat points per grade — the number every trophy site shows. */
 const FLAT_POINTS: Record<TrophyGrade, number> = {
-  bronze: 15,
-  gold: 90,
+  bronze:   15,
+  gold:     90,
   platinum: 300,
-  silver: 30,
+  silver:   30,
 };
 
 /**
@@ -22,12 +22,13 @@ const weightedScore = (trophies: ArchivedTrophy[]) =>
   );
 
 const flatScore = (trophies: ArchivedTrophy[]) =>
-  trophies.reduce((total, trophy) => total + FLAT_POINTS[trophy.grade], 0);
+  trophies.reduce((total, trophy) => total + FLAT_POINTS[ trophy.grade ], 0);
 
 export const KpiStrip = (props: KpiStripProps) => {
   const grades = props.trophies.reduce(
     (counts, trophy) => {
-      counts[trophy.grade] += 1;
+      counts[ trophy.grade ] += 1;
+
       return counts;
     },
     { bronze: 0, gold: 0, platinum: 0, silver: 0 },
@@ -46,51 +47,51 @@ export const KpiStrip = (props: KpiStripProps) => {
     { label: 'trophies', value: numberFormat(props.trophies.length) },
     { label: 'platinums', value: String(grades.platinum) },
     { label: 'titles played', value: String(played.length) },
-    { label: 'avg completion', value: `${completion.toFixed(0)}%` },
+    { label: 'avg completion', value: `${ completion.toFixed(0) }%` },
     { label: 'psn points', value: numberFormat(flat) },
     {
-      hint: `Σ(100 − rarity) · ${(weighted / Math.max(flat, 1)).toFixed(2)}× the flat score`,
+      hint:  `Σ(100 − rarity) · ${ (weighted / Math.max(flat, 1)).toFixed(2) }× the flat score`,
       label: 'rarity score',
       value: numberFormat(weighted),
     },
   ].map((tile) => {
     return (
-      <div className='flex flex-col gap-0.5 px-4 py-2' key={tile.label}>
-        <span className='text-[12px] text-mute uppercase tracking-[0.14em]'>
-          {tile.label}
+      <div key = { tile.label } className = 'flex flex-col gap-0.5 px-4 py-2'>
+        <span className = 'text-[12px] tracking-[0.14em] text-mute uppercase'>
+          { tile.label }
         </span>
-        <span className='text-fg text-lg tabular-nums leading-none'>
-          {tile.value}
+        <span className = 'text-lg leading-none text-fg tabular-nums'>
+          { tile.value }
         </span>
-        {tile.hint && <span className='text-[12px] text-dim'>{tile.hint}</span>}
+        { tile.hint && <span className = 'text-[12px] text-dim'>{ tile.hint }</span> }
       </div>
     );
   });
 
-  const gradeListJSX = (['platinum', 'gold', 'silver', 'bronze'] as const).map(
+  const gradeListJSX = ([ 'platinum', 'gold', 'silver', 'bronze' ] as const).map(
     (grade) => (
-      <span className='flex items-baseline gap-1' key={grade}>
-        <span style={{ color: GRADE_TONE[grade] }}>
-          {grade === 'platinum' ? '◆' : '●'}
+      <span key = { grade } className = 'flex items-baseline gap-1'>
+        <span style = {{ color: GRADE_TONE[ grade ] }}>
+          { grade === 'platinum' ? '◆' : '●' }
         </span>
-        <span className='tabular-nums'>{grades[grade]}</span>
+        <span className = 'tabular-nums'>{ grades[ grade ] }</span>
       </span>
     ),
   );
 
   return (
-    <section className='panel'>
-      <span className='panel-title'>totals</span>
+    <section className = 'panel'>
+      <span className = 'panel-title'>totals</span>
 
-      <div className='flex flex-wrap items-center divide-line/60 sm:divide-x'>
-        {tileListJSX}
+      <div className = 'flex flex-wrap items-center divide-line/60 sm:divide-x'>
+        { tileListJSX }
 
-        <div className='flex flex-col gap-1 px-4 py-2'>
-          <span className='text-[12px] text-mute uppercase tracking-[0.14em]'>
+        <div className = 'flex flex-col gap-1 px-4 py-2'>
+          <span className = 'text-[12px] tracking-[0.14em] text-mute uppercase'>
             grade split
           </span>
-          <div className='flex gap-3 text-[12px] text-fg-soft'>
-            {gradeListJSX}
+          <div className = 'flex gap-3 text-[12px] text-fg-soft'>
+            { gradeListJSX }
           </div>
         </div>
       </div>
@@ -98,12 +99,10 @@ export const KpiStrip = (props: KpiStripProps) => {
   );
 };
 
-/* Helpers */
 const numberFormat = (value: number) =>
   value.toLocaleString('en-US').replace(/,/gu, ' ');
 
-/* Types */
 interface KpiStripProps {
-  games: Game[];
+  games:    Game[];
   trophies: ArchivedTrophy[];
 }

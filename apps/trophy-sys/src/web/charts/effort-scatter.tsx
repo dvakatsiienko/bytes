@@ -23,16 +23,16 @@ export const EffortScatter = (props: EffortScatterProps) => (
   // flex-1 rather than h-full: this chart sits under a legend inside the frame
   // body, and 100% of the body is more room than is left once the legend has
   // taken its share — the surplus hangs past the clipped bottom edge.
-  <div className='relative min-h-64 w-full flex-1'>
+  <div className = 'relative min-h-64 w-full flex-1'>
     <ParentSize>
-      {(size) =>
+      { (size) =>
         size.width > 0 ? (
           <Plot
-            accentId={props.accentId}
-            height={size.height}
-            onSelect={props.onSelect}
-            points={props.points}
-            width={size.width}
+            accentId = { props.accentId }
+            height = { size.height }
+            points = { props.points }
+            width = { size.width }
+            onSelect = { props.onSelect }
           />
         ) : null
       }
@@ -48,8 +48,8 @@ const Plot = (props: PlotProps) => {
   const xLow = Math.min(...hours, 0.5);
   const xHigh = Math.max(...hours, 1);
   const xScale = scaleLog<number>({
-    domain: [xLow, xHigh],
-    range: [0, innerWidth],
+    domain: [ xLow, xHigh ],
+    range:  [ 0, innerWidth ],
   });
   // d3 falls back to every minor tick — 1,2,3…9 per decade — once a log domain
   // spans fewer decades than the count asked for, and hiding untouched titles
@@ -60,8 +60,8 @@ const Plot = (props: PlotProps) => {
   // and read as clipped. The axis itself does not move — only the value range
   // inside it, which keeps the picture the same shape.
   const yScale = scaleLinear<number>({
-    domain: [0, 100],
-    range: [innerHeight - MARK_MAX, MARK_MAX],
+    domain: [ 0, 100 ],
+    range:  [ innerHeight - MARK_MAX, MARK_MAX ],
   });
   const peak = markPeak(props.points);
 
@@ -72,14 +72,14 @@ const Plot = (props: PlotProps) => {
   const markListJSX = props.points.map((point, index) => {
     return (
       <ScatterMark
-        cx={xScale(point.hours)}
-        cy={yScale(point.completion)}
-        delay={index * 0.008}
-        hasPlatinum={point.hasPlatinum}
-        isActive={point.gameId === activeId}
-        isNowPlaying={point.gameId === props.accentId}
-        key={point.gameId}
-        radius={markRadius(point.trophies, peak)}
+        key = { point.gameId }
+        cx = { xScale(point.hours) }
+        cy = { yScale(point.completion) }
+        delay = { index * 0.008 }
+        hasPlatinum = { point.hasPlatinum }
+        isActive = { point.gameId === activeId }
+        isNowPlaying = { point.gameId === props.accentId }
+        radius = { markRadius(point.trophies, peak) }
       />
     );
   });
@@ -120,102 +120,101 @@ const Plot = (props: PlotProps) => {
 
   return (
     <>
-      {/* aria-label rather than <title>: a <title> child is what browsers
-          render as their own native tooltip on hover. */}
+      { /* aria-label rather than <title>: a <title> child is what browsers
+          render as their own native tooltip on hover. */ }
       <svg
-        aria-label='Hours played against completion, one mark per title'
-        height={props.height}
-        role='img'
-        width={props.width}>
-        <Group left={MARGIN.left} top={MARGIN.top}>
+        aria-label = 'Hours played against completion, one mark per title'
+        height = { props.height }
+        role = 'img'
+        width = { props.width }>
+        <Group left = { MARGIN.left } top = { MARGIN.top }>
           <GridRows
-            height={innerHeight}
-            scale={yScale}
-            stroke={CHART_INK.grid}
-            strokeOpacity={0.35}
-            width={innerWidth}
+            height = { innerHeight }
+            scale = { yScale }
+            stroke = { CHART_INK.grid }
+            strokeOpacity = { 0.35 }
+            width = { innerWidth }
           />
           <GridColumns
-            height={innerHeight}
-            scale={xScale}
-            stroke={CHART_INK.grid}
-            strokeOpacity={0.2}
-            tickValues={xTicks}
-            width={innerWidth}
+            height = { innerHeight }
+            scale = { xScale }
+            stroke = { CHART_INK.grid }
+            strokeOpacity = { 0.2 }
+            tickValues = { xTicks }
+            width = { innerWidth }
           />
 
           <AxisBottom
-            scale={xScale}
-            stroke={CHART_INK.axis}
-            tickFormat={(value) => hoursFormat(Number(value))}
-            tickLabelProps={() => AXIS_LABEL}
-            tickStroke={CHART_INK.axis}
-            tickValues={xTicks}
-            top={innerHeight}
+            scale = { xScale }
+            stroke = { CHART_INK.axis }
+            tickFormat = { (value) => hoursFormat(Number(value)) }
+            tickLabelProps = { () => AXIS_LABEL }
+            tickStroke = { CHART_INK.axis }
+            tickValues = { xTicks }
+            top = { innerHeight }
           />
           <AxisLeft
-            numTicks={5}
-            scale={yScale}
-            stroke={CHART_INK.axis}
-            tickFormat={(value) => `${value}%`}
-            tickLabelProps={() => ({
+            numTicks = { 5 }
+            scale = { yScale }
+            stroke = { CHART_INK.axis }
+            tickFormat = { (value) => `${ value }%` }
+            tickStroke = { CHART_INK.axis }
+            tickLabelProps = { () => ({
               ...AXIS_LABEL,
-              dx: -4,
+              dx:         -4,
               textAnchor: 'end',
-            })}
-            tickStroke={CHART_INK.axis}
+            }) }
           />
 
-          {markListJSX}
+          { markListJSX }
 
-          {/* Pointer-only enhancement: everything it offers — the readings and
+          { /* Pointer-only enhancement: everything it offers — the readings and
               the navigation — is reachable from this chart's table view, which
-              is why it carries no role and no tab stop. */}
-          {/* biome-ignore lint/a11y/noStaticElementInteractions: duplicated in the table view */}
+              is why it carries no role and no tab stop. */ }
           <rect
-            fill='transparent'
-            height={innerHeight}
-            onClick={(event) => {
+            fill = 'transparent'
+            height = { innerHeight }
+            // The catcher spans the whole plot but only acts over a mark, so
+            // the cursor follows the mark rather than the rectangle.
+            style = {{ cursor: tooltip.tooltipData ? 'pointer' : 'default' }}
+            width = { innerWidth }
+            onClick = { (event) => {
               const point = markAt(event);
               if (point) props.onSelect(point.gameId);
-            }}
-            onMouseLeave={tooltip.hideTooltip}
-            onMouseMove={(event) => {
+            } }
+            onMouseLeave = { tooltip.hideTooltip }
+            onMouseMove = { (event) => {
               const point = markAt(event);
 
               if (!point) {
                 tooltip.hideTooltip();
+
                 return;
               }
 
               tooltip.showTooltip({
                 tooltipData: point,
                 tooltipLeft: MARGIN.left + xScale(point.hours),
-                tooltipTop: MARGIN.top + yScale(point.completion),
+                tooltipTop:  MARGIN.top + yScale(point.completion),
               });
-            }}
-            // The catcher spans the whole plot but only acts over a mark, so
-            // the cursor follows the mark rather than the rectangle.
-            style={{ cursor: tooltip.tooltipData ? 'pointer' : 'default' }}
-            width={innerWidth}
+            } }
           />
         </Group>
       </svg>
 
-      {tooltip.tooltipOpen && tooltip.tooltipData && (
-        <TooltipLayer left={tooltip.tooltipLeft} top={tooltip.tooltipTop}>
+      { tooltip.tooltipOpen && tooltip.tooltipData && (
+        <TooltipLayer left = { tooltip.tooltipLeft } top = { tooltip.tooltipTop }>
           <ChartTooltip
-            iconUrl={tooltip.tooltipData.iconUrl}
-            rows={effortRows(tooltip.tooltipData)}
-            title={tooltip.tooltipData.name}
+            iconUrl = { tooltip.tooltipData.iconUrl }
+            rows = { effortRows(tooltip.tooltipData) }
+            title = { tooltip.tooltipData.name }
           />
         </TooltipLayer>
-      )}
+      ) }
     </>
   );
 };
 
-/* Helpers */
 /**
  * A title with no matched playtime has no place on an hours axis, and a log
  * scale cannot hold a zero, so both are dropped rather than parked at 1.
@@ -235,15 +234,15 @@ export const effortPoints = (
       const hours = (game.playSeconds ?? 0) / 3600;
 
       return {
-        completion: countShare(game),
+        completion:  countShare(game),
         earned,
-        gameId: game.id,
+        gameId:      game.id,
         hasPlatinum: game.earned.platinum > 0,
         hours,
-        iconUrl: game.iconUrl,
-        name: game.name,
-        perTrophy: earned ? hours / earned : 0,
-        trophies: countTotal(game.defined),
+        iconUrl:     game.iconUrl,
+        name:        game.name,
+        perTrophy:   earned ? hours / earned : 0,
+        trophies:    countTotal(game.defined),
       };
     })
     .filter((point) => !hideUntouched || point.earned > 0)
@@ -283,38 +282,37 @@ const markRadius = (trophies: number, peak: number) =>
 
 const effortRows = (point: EffortPoint): TooltipRow[] => [
   { label: 'played', value: hoursFormat(point.hours) },
-  { label: 'trophies', value: `${point.earned}/${point.trophies}` },
-  { label: 'completion', value: `${point.completion}%` },
+  { label: 'trophies', value: `${ point.earned }/${ point.trophies }` },
+  { label: 'completion', value: `${ point.completion }%` },
   {
     label: 'per trophy',
     value: point.perTrophy ? hoursFormat(point.perTrophy) : '—',
   },
 ];
 
-/* Types */
 export interface EffortPoint {
   /** Trophies earned of trophies defined — see `countShare`. */
-  completion: number;
-  earned: number;
-  gameId: string;
+  completion:  number;
+  earned:      number;
+  gameId:      string;
   hasPlatinum: boolean;
-  hours: number;
-  iconUrl: string;
-  name: string;
+  hours:       number;
+  iconUrl:     string;
+  name:        string;
   /** Hours spent per trophy actually earned — the grind rate. */
-  perTrophy: number;
+  perTrophy:   number;
   /** Trophies the title defines, which is what the dot size encodes. */
-  trophies: number;
+  trophies:    number;
 }
 
 interface EffortScatterProps {
   /** The title marked «now playing», if any. */
   accentId: string | null;
   onSelect: (gameId: string) => void;
-  points: EffortPoint[];
+  points:   EffortPoint[];
 }
 
 interface PlotProps extends EffortScatterProps {
   height: number;
-  width: number;
+  width:  number;
 }

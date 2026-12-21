@@ -7,22 +7,21 @@ const ErrorPage = (props: NextErrorPageProps) => {
 
   useEffect(() => {
     console.error(error);
-  }, [error]);
+  }, [ error ]);
 
   return (
-    <main className='flex h-full flex-col items-center justify-center'>
-      <h2 className='text-center'>Something went wrong!</h2>
+    <main className = 'flex h-full flex-col items-center justify-center'>
+      <h2 className = 'text-center'>Something went wrong!</h2>
       <button
-        className='mt-4 bg-seal px-4 py-2 text-paper text-sm transition-colors hover:bg-ink'
-        onClick={() => reset()}
-        type='button'>
+        className = 'mt-4 bg-seal px-4 py-2 text-sm text-paper transition-colors hover:bg-ink'
+        type = 'button'
+        onClick = { () => reset() }>
         Try again
       </button>
     </main>
   );
 };
 
-/* Types */
 interface NextErrorPageProps {
   error: Error & {
     digest?: string;

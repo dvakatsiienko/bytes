@@ -6,10 +6,10 @@
   "scripts": {
     "dev": "port=$(node script/dev-port.ts) && exec node ../../script/with-port.ts $port node script/dev.ts",
     "chords:build": "vite build",
-    "lint": "oxlint && oxc-polish --check src script *.ts *.json",
+    "lint": "oxlint && oxc-polish --check .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "format": "oxc-polish src script *.ts *.json"
+    "format": "oxc-polish ."
   },
   "dependencies": {
     "@dnd-kit/dom": "0.5.4",

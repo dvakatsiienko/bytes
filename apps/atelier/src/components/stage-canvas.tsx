@@ -23,14 +23,14 @@ const LOOP_SECONDS = 6;
 export const StageCanvas = (props: StageCanvasProps) => {
   return (
     <Canvas
-      camera={{ far: 100, fov, near: 0.1, position: [0, 0, cameraDistance] }}
-      dpr={props.dpr ?? [1, 2]}
       flat
-      frameloop={props.isPlaying ? 'always' : 'demand'}
-      gl={{ antialias: true, preserveDrawingBuffer: true }}
+      camera = {{ far: 100, fov, near: 0.1, position: [ 0, 0, cameraDistance ] }}
+      dpr = { props.dpr ?? [ 1, 2 ] }
+      frameloop = { props.isPlaying ? 'always' : 'demand' }
+      gl = {{ antialias: true, preserveDrawingBuffer: true }}
       // the laid-out size, not the zoomed one: a 16× canvas zoom must not ask for a 16× drawing buffer
-      resize={{ offsetSize: true }}>
-      <StageDriver {...props} />
+      resize = {{ offsetSize: true }}>
+      <StageDriver { ...props } />
     </Canvas>
   );
 };
@@ -39,7 +39,7 @@ const StageDriver = (props: StageCanvasProps) => {
   const three = useThree();
   const renderer = useMemo(
     () => createRenderer(three.gl, three.camera as PerspectiveCamera),
-    [three.gl, three.camera],
+    [ three.gl, three.camera ],
   );
   const settings = useRef(props.settings);
   const current = useRef<Stage | null>(null);
@@ -64,21 +64,22 @@ const StageDriver = (props: StageCanvasProps) => {
       current.current = null;
       renderer.dispose();
     },
-    [renderer],
+    [ renderer ],
   );
 
   useEffect(() => {
     let isCancelled = false;
-    const label = `${props.pieceId}:${props.time}`;
+    const label = `${ props.pieceId }:${ props.time }`;
     buildScene(
       props.spec,
-      palettes[props.time],
+      palettes[ props.time ],
       props.settings.seed,
       (done, total) => onProgress.current?.(done, total),
     )
       .then((stage) => {
         if (isCancelled) {
           stage.dispose();
+
           return;
         }
         // the old stage stays on screen until the new one is ready, then goes
@@ -94,6 +95,7 @@ const StageDriver = (props: StageCanvasProps) => {
       .catch((error: unknown) => {
         if (!isCancelled) onError.current?.(errorText(error));
       });
+
     return () => {
       isCancelled = true;
     };
@@ -110,7 +112,7 @@ const StageDriver = (props: StageCanvasProps) => {
     settings.current = props.settings;
     renderer.apply(props.settings);
     invalidate();
-  }, [renderer, props.settings, invalidate]);
+  }, [ renderer, props.settings, invalidate ]);
 
   useEffect(() => {
     renderer.setSize(three.size.width, three.size.height, three.viewport.dpr);
@@ -137,26 +139,24 @@ const StageDriver = (props: StageCanvasProps) => {
 
   useEffect(() => {
     if (props.t !== undefined) invalidate();
-  }, [props.t, invalidate]);
+  }, [ props.t, invalidate ]);
 
   return null;
 };
 
-/* Types */
-
 interface StageCanvasProps {
   /** a fixed pixel ratio for a shot; live, r3f picks 1–2 from the display */
-  dpr?: number;
-  isPlaying: boolean;
-  onError?: (message: string) => void;
+  dpr?:        number;
+  isPlaying:   boolean;
+  onError?:    (message: string) => void;
   /** after every drawn frame, with the loop time it drew */
-  onFrame?: (t: number) => void;
+  onFrame?:    (t: number) => void;
   onProgress?: (done: number, total: number) => void;
   onRendered?: (label: string) => void;
-  pieceId: string;
-  settings: Settings;
-  spec: SceneSpec;
+  pieceId:     string;
+  settings:    Settings;
+  spec:        SceneSpec;
   /** a fixed loop time in [0, 1) instead of the clock: a loop shot draws frame i of n at t = i / n */
-  t?: number;
-  time: Time;
+  t?:          number | undefined;
+  time:        Time;
 }

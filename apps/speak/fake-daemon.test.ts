@@ -10,10 +10,10 @@ it('refuses a path that is no socket and leaves the file', () => {
   const file = join(mkdtempSync(join(tmpdir(), 'fake-daemon-')), 'notes.txt');
   writeFileSync(file, 'keep me');
 
-  const run = spawnSync('node', [script, 'all live', file], {
+  const run = spawnSync('node', [ script, 'all live', file ], {
     encoding: 'utf8',
-    timeout: 10_000,
+    timeout:  10_000,
   });
 
-  expect([run.status, existsSync(file)]).toEqual([2, true]);
+  expect([ run.status, existsSync(file) ]).toEqual([ 2, true ]);
 });

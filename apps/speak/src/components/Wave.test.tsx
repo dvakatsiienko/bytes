@@ -9,14 +9,14 @@ afterEach(() => {
 
 test('a wave at rest runs no animation', async () => {
   vi.useFakeTimers();
-  await render(<Wave seed='kokoro' />);
+  await render(<Wave seed = 'kokoro' />);
 
   expect(document.getAnimations()).toEqual([]);
 });
 
 test('a playing wave lights the share of the read that was heard', async () => {
   const screen = await render(
-    <Wave heard={0.25} play='playing' seed='kokoro' />,
+    <Wave heard = { 0.25 } play = 'playing' seed = 'kokoro' />,
   );
   const heard = screen.container.querySelector('[data-heard]') as HTMLElement;
 
@@ -25,8 +25,8 @@ test('a playing wave lights the share of the read that was heard', async () => {
 
 test("a wave with no style of its own draws the settings' waveform", async () => {
   const screen = await render(
-    <WaveformContext value='blocks'>
-      <Wave seed='kokoro' />
+    <WaveformContext value = 'blocks'>
+      <Wave seed = 'kokoro' />
     </WaveformContext>,
   );
 
@@ -39,8 +39,8 @@ test("a wave with no style of its own draws the settings' waveform", async () =>
 
 test('a wave in a wide box draws bars to its right edge', async () => {
   const screen = await render(
-    <div style={{ height: 40, width: 900 }}>
-      <Wave seed='system' />
+    <div style = {{ height: 40, width: 900 }}>
+      <Wave seed = 'system' />
     </div>,
   );
   const box = screen.container.querySelector('[data-waveform]') as HTMLElement;
@@ -48,8 +48,9 @@ test('a wave in a wide box draws bars to its right edge', async () => {
   await expect
     .poll(() => {
       const last =
-        [...box.querySelectorAll('i')].at(-1)?.getBoundingClientRect().right ??
+        [ ...box.querySelectorAll('i') ].at(-1)?.getBoundingClientRect().right ??
         0;
+
       return box.getBoundingClientRect().right - last;
     })
     .toBeLessThan(3);

@@ -6,8 +6,9 @@
     "dev": "node ../../script/with-port.ts 3000 next dev --inspect",
     "build": "next build",
     "serve": "next start",
-    "lint": "biome lint",
-    "typecheck": "tsc"
+    "lint": "oxlint && oxc-polish --check .",
+    "typecheck": "tsc",
+    "format": "oxc-polish ."
   },
   "dependencies": {
     "@ui/kit": "workspace:*",
@@ -17,6 +18,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@workspace/typescript-config": "workspace:*",
     "@tailwindcss/turbopack": "4.3.5",
     "@tailwindcss/typography": "0.5.20",
     "babel-plugin-react-compiler": "1.0.0"

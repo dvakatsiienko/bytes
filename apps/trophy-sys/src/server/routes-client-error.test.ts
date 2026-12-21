@@ -15,8 +15,8 @@ test('a render error the browser reports lands in the server log', async () => {
 
   expect(log).toHaveBeenCalledWith('client render error', {
     message: 'boom',
-    path: '/campaign',
-    stack: 'at Chart',
+    path:    '/campaign',
+    stack:   'at Chart',
   });
 });
 
@@ -27,8 +27,8 @@ test('an oversized report is clipped before it reaches the log', async () => {
 
   expect(log).toHaveBeenLastCalledWith('client render error', {
     message: 'm'.repeat(500),
-    path: null,
-    stack: 's'.repeat(4000),
+    path:    null,
+    stack:   's'.repeat(4000),
   });
 });
 
@@ -43,8 +43,7 @@ test('past twenty reports a minute, the log stays quiet', async () => {
   const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
   for (let post = 0; post < 30; post += 1)
-    // biome-ignore lint/performance/noAwaitInLoops: each post counts in order
-    await report({ message: `flood ${post}` });
+    await report({ message: `flood ${ post }` });
 
   expect(log).toHaveBeenCalledTimes(20);
 });

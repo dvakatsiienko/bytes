@@ -21,7 +21,7 @@ describe('isTrustedRequest', () => {
     expect(
       isTrustedRequest({
         headers: { ...write, origin: 'http://localhost:5181' },
-        method: 'POST',
+        method:  'POST',
       }),
     ).toBe(true);
   });
@@ -30,7 +30,7 @@ describe('isTrustedRequest', () => {
     expect(
       isTrustedRequest({
         headers: { ...write, origin: 'http://evil.test' },
-        method: 'POST',
+        method:  'POST',
       }),
     ).toBe(false);
   });

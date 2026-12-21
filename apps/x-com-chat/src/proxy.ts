@@ -10,5 +10,5 @@ export const config = {
 };
 
 export default clerkMiddleware({
-  authorizedParties: ['http://localhost:3000', 'https://x-com-chat.vercel.app'],
+  authorizedParties: [ 'http://localhost:3000', 'https://x-com-chat.vercel.app' ],
 });

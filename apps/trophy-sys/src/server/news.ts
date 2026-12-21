@@ -17,10 +17,9 @@ export const newsFetch = async ({
 
   for (const game of games) {
     // Sequential on purpose: PSN rate-limits, and each title costs two calls.
-    // biome-ignore lint/performance/noAwaitInLoops: throttling is the point
     const { trophies, version } = await trophiesFetch(game);
     const earned = trophies.filter((trophy) => trophy.earned);
-    const previous = state[game.id];
+    const previous = state[ game.id ];
     const seen = new Set(previous?.trophies ?? []);
 
     if (!isBaseline) {
@@ -30,8 +29,8 @@ export const newsFetch = async ({
         fresh.push({
           ...trophy,
           gameIconUrl: game.iconUrl,
-          gameId: game.id,
-          gameName: game.name,
+          gameId:      game.id,
+          gameName:    game.name,
         });
       }
 
@@ -39,16 +38,16 @@ export const newsFetch = async ({
       // Flagging those would report drift for every game at once, exactly once.
       if (previous?.version && previous.version !== version) {
         drifted.push({
-          added: trophies.length - previous.defined,
+          added:       trophies.length - previous.defined,
           gameIconUrl: game.iconUrl,
-          gameId: game.id,
-          gameName: game.name,
+          gameId:      game.id,
+          gameName:    game.name,
         });
       }
     }
 
-    state[game.id] = {
-      defined: trophies.length,
+    state[ game.id ] = {
+      defined:  trophies.length,
       trophies: earned.map((trophy) => trophy.id),
       version,
     };
@@ -57,5 +56,6 @@ export const newsFetch = async ({
   if (commit) await stateSave(state);
 
   fresh.sort((a, b) => (b.earnedAt ?? '').localeCompare(a.earnedAt ?? ''));
+
   return { drifted, isBaseline, trophies: fresh };
 };

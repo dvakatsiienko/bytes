@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
-  RouterProvider,
   createMemoryHistory,
   createRootRoute,
   createRouter,
+  RouterProvider,
 } from '@tanstack/react-router';
 import { afterEach, expect, test } from 'vitest';
 import { cleanup, render } from 'vitest-browser-react';
@@ -41,10 +41,10 @@ const campaignRender = () => {
   client.setQueryData(settingsOptions.queryKey, { effortHideUntouched: false });
 
   const router = createRouter({
-    history: createMemoryHistory({ initialEntries: ['/'] }),
+    history:   createMemoryHistory({ initialEntries: [ '/' ] }),
     routeTree: createRootRoute({
       component: () => (
-        <div className='flex h-screen flex-col p-6'>
+        <div className = 'flex h-screen flex-col p-6'>
           <Campaign />
         </div>
       ),
@@ -52,18 +52,18 @@ const campaignRender = () => {
   });
 
   return render(
-    <QueryClientProvider client={client}>
-      <RouterProvider router={router} />
+    <QueryClientProvider client = { client }>
+      <RouterProvider router = { router } />
     </QueryClientProvider>,
   );
 };
 
 interface AxisReading {
-  chart: string;
+  chart:   string;
   /** Tick labels, on any axis, sticking out of the chart's svg. */
   clipped: string[];
   /** Panel bottom edge minus the lowest tick label's bottom, in px. */
-  gap: number;
+  gap:     number;
 }
 
 /**
@@ -73,25 +73,27 @@ interface AxisReading {
  */
 const outerSvg = (node: Element) => {
   let svg = node.closest('svg');
+
   while (svg?.parentElement?.closest('svg'))
     svg = svg.parentElement.closest('svg');
+
   return svg;
 };
 
 const axesRead = (): AxisReading[] =>
-  [...document.querySelectorAll<HTMLElement>('section.panel')].flatMap(
+  [ ...document.querySelectorAll<HTMLElement>('section.panel') ].flatMap(
     (panel) => {
       const axes = panel.querySelectorAll('.visx-axis-bottom');
       if (!axes.length) return [];
 
-      const labels = [...panel.querySelectorAll('.visx-axis-bottom text')];
+      const labels = [ ...panel.querySelectorAll('.visx-axis-bottom text') ];
       const lowest = Math.max(
         ...labels.map((label) => label.getBoundingClientRect().bottom),
       );
 
       // Every axis, the left ones too: `2,000` drew as `,000` for months when
       // the left margin was a hand-typed 38.
-      const ticks = [...panel.querySelectorAll('.visx-axis text')];
+      const ticks = [ ...panel.querySelectorAll('.visx-axis text') ];
       const clipped = ticks.flatMap((label) => {
         const box = label.getBoundingClientRect();
         const svg = outerSvg(label)?.getBoundingClientRect();
@@ -101,14 +103,15 @@ const axesRead = (): AxisReading[] =>
           box.right <= svg.right + 0.5 &&
           box.top >= svg.top - 0.5 &&
           box.bottom <= svg.bottom + 0.5;
-        return inside ? [] : [label.textContent ?? ''];
+
+        return inside ? [] : [ label.textContent ?? '' ];
       });
 
       return [
         {
           chart: panel.querySelector('.panel-title')?.textContent ?? 'untitled',
           clipped,
-          gap: Math.round(panel.getBoundingClientRect().bottom - lowest),
+          gap:   Math.round(panel.getBoundingClientRect().bottom - lowest),
         },
       ];
     },
@@ -129,7 +132,7 @@ test('every x-axis chart ends the same distance above its panel edge', async () 
 
   expect(
     gaps.size,
-    `gaps differ: ${readings.map((r) => `${r.chart} ${r.gap}px`).join(', ')}`,
+    `gaps differ: ${ readings.map((r) => `${ r.chart } ${ r.gap }px`).join(', ') }`,
   ).toBe(1);
 });
 

@@ -7,7 +7,8 @@ import {
   utimesSync,
   writeFileSync,
 } from 'node:fs';
-import { type Server, createServer, request } from 'node:http';
+import { createServer, request, type Server } from 'node:http';
+import type { AddressInfo, Server as SocketServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -17,11 +18,10 @@ import wire from './contract/wire.schema.json';
 import { boardOf, fakeDaemon as fakeSocket } from './fake-daemon.ts';
 import { adminUrl } from './ports.ts';
 import type { Week } from './stats.ts';
-import type { AddressInfo, Server as SocketServer } from 'node:net';
 
 const SETTINGS = {
-  chain: { en: ['kokoro'] },
-  engines: { kokoro: { gain: 2 } },
+  chain:        { en: [ 'kokoro' ] },
+  engines:      { kokoro: { gain: 2 } },
   firstAudioMs: 900,
 };
 const JSON_TYPE = { 'content-type': 'application/json' };
@@ -57,45 +57,55 @@ beforeEach(async () => {
     if (board) return board(line);
     const isKnown = line.op in wire.$defs.request;
     const reply = isKnown
-      ? (replies[line.op] ?? { ok: true })
-      : { error: `unknown op ${line.op}` };
+      ? (replies[ line.op ] ?? { ok: true })
+      : { error: `unknown op ${ line.op }` };
+
     return rawReply ?? reply;
   });
-  await new Promise<void>((resolve) => fakeDaemon.listen(socket, resolve));
+  await new Promise<void>((resolve) => {
+    fakeDaemon.listen(socket, resolve);
+  });
   named = [];
   admin = createServer(
     createAdmin({
       canSave: true,
       dist,
-      nameOf: (id) => {
+      nameOf:  (id) => {
         named.push(id);
-        return Promise.resolve(`named ${id}`);
+
+        return Promise.resolve(`named ${ id }`);
       },
       records: join(home, 'reads.jsonl'),
       socket,
     }),
   );
-  await new Promise<void>((resolve) => admin.listen(0, '127.0.0.1', resolve));
+  await new Promise<void>((resolve) => {
+    admin.listen(0, '127.0.0.1', resolve);
+  });
 });
 
 afterEach(async () => {
-  await new Promise((resolve) => admin.close(resolve));
-  await new Promise((resolve) => fakeDaemon.close(resolve));
+  await new Promise((resolve) => {
+    admin.close(resolve);
+  });
+  await new Promise((resolve) => {
+    fakeDaemon.close(resolve);
+  });
   rmSync(home, { recursive: true });
 });
 
 describe('the write guard', () => {
   it.each([
-    ['POST', '/api/stop', {}],
-    ['POST', '/api/stop', { 'content-type': 'text/plain' }],
+    [ 'POST', '/api/stop', {}],
+    [ 'POST', '/api/stop', { 'content-type': 'text/plain' }],
     [
       'POST',
       '/api/preview',
       { 'content-type': 'application/x-www-form-urlencoded' },
     ],
-    ['PUT', '/api/config', { 'content-type': 'text/plain' }],
-    ['PUT', '/api/favourites', {}],
-    ['DELETE', '/api/config', {}],
+    [ 'PUT', '/api/config', { 'content-type': 'text/plain' }],
+    [ 'PUT', '/api/favourites', {}],
+    [ 'DELETE', '/api/config', {}],
   ])(
     '%s %s with %j answers 415 and reaches nothing',
     async (method, path, headers) => {
@@ -107,9 +117,9 @@ describe('the write guard', () => {
       );
 
       expect(answer).toEqual({
-        body: { error: 'send application/json' },
+        body:   { error: 'send application/json' },
         status: 415,
-        type: 'application/json',
+        type:   'application/json',
       });
       expect(asked).toEqual([]);
     },
@@ -138,7 +148,7 @@ describe('the origin', () => {
   it('its own page writes', async () => {
     const headers = {
       ...JSON_TYPE,
-      host: 'localhost:7387',
+      host:   'localhost:7387',
       origin: 'http://localhost:7387',
     };
     expect((await ask('POST', '/api/stop', headers)).status).toBe(200);
@@ -170,7 +180,7 @@ describe('the origin', () => {
 });
 
 describe('the host', () => {
-  it.each(['127.0.0.1', '127.0.0.1:7386', 'localhost:7387', '[::1]:7386'])(
+  it.each([ '127.0.0.1', '127.0.0.1:7386', 'localhost:7387', '[::1]:7386' ])(
     '%s is this server',
     async (host) => {
       expect((await ask('GET', '/api/status', { host })).status).toBe(200);
@@ -194,17 +204,17 @@ describe('the host', () => {
 describe('the page folder', () => {
   it('serves the page and a file by its type', async () => {
     expect(await ask('GET', '/')).toEqual({
-      body: '<p>the page</p>',
+      body:   '<p>the page</p>',
       status: 200,
-      type: 'text/html; charset=utf-8',
+      type:   'text/html; charset=utf-8',
     });
     expect((await ask('GET', '/?v=2')).body).toBe('<p>the page</p>');
     expect((await ask('GET', '/uk')).body).toBe('<p>the page</p>');
     expect((await ask('GET', '/de')).status).toBe(404);
     expect(await ask('GET', '/icon.png?v=2')).toEqual({
-      body: 'png',
+      body:   'png',
       status: 200,
-      type: 'image/png',
+      type:   'image/png',
     });
   });
 
@@ -218,9 +228,9 @@ describe('the page folder', () => {
     '/..',
   ])('%s is not found', async (path) => {
     expect(await ask('GET', path)).toEqual({
-      body: { error: 'not found' },
+      body:   { error: 'not found' },
       status: 404,
-      type: 'application/json',
+      type:   'application/json',
     });
   });
 
@@ -232,9 +242,9 @@ describe('the page folder', () => {
 
 describe('the routes over a daemon', () => {
   it.each([
-    ['POST', '/api/pause', '', { op: 'pause' }],
-    ['POST', '/api/stop', '', { op: 'stop' }],
-    ['POST', '/api/wave', '{"on":true,"op":"stop"}', { on: true, op: 'wave' }],
+    [ 'POST', '/api/pause', '', { op: 'pause' }],
+    [ 'POST', '/api/stop', '', { op: 'stop' }],
+    [ 'POST', '/api/wave', '{"on":true,"op":"stop"}', { on: true, op: 'wave' }],
     [
       'POST',
       '/api/preview',
@@ -245,7 +255,7 @@ describe('the routes over a daemon', () => {
     const answer = await ask(method, path, JSON_TYPE, sent);
 
     expect(answer.body).toEqual({ ok: true });
-    expect(asked).toEqual([want]);
+    expect(asked).toEqual([ want ]);
   });
 
   it('status is the daemon’s own', async () => {
@@ -302,8 +312,8 @@ describe('the routes over a daemon', () => {
   });
 
   it.each([
-    ['not json', 'sk-secret-123'],
-    ['broken json', '{"engine":"fish","key":"sk-secret-123"'],
+    [ 'not json', 'sk-secret-123' ],
+    [ 'broken json', '{"engine":"fish","key":"sk-secret-123"' ],
   ])('a key body that is %s is a 400 holding none of it', async (_, sent) => {
     const answer = await ask('PUT', '/api/key', JSON_TYPE, sent);
 
@@ -319,9 +329,9 @@ describe('the routes over a daemon', () => {
   });
 
   it.each([
-    ['H1: a save the daemon refuses', '{"firstAudioMs":0}'],
-    ['H1: an empty-body save', ''],
-    ['H4: a save over settings that moved on', JSON.stringify(SETTINGS)],
+    [ 'H1: a save the daemon refuses', '{"firstAudioMs":0}' ],
+    [ 'H1: an empty-body save', '' ],
+    [ 'H4: a save over settings that moved on', JSON.stringify(SETTINGS) ],
   ])('%s says why', async (_, sent) => {
     replies.save = { error: 'refused' };
 
@@ -348,10 +358,10 @@ describe('the routes over a daemon', () => {
   });
 
   it.each([
-    ['M19: cut short', '{"speaking":tr'],
-    ['M19: empty', ''],
-    ['M19: an empty object', '{}\n'],
-    ['M19: not an object', '7\n'],
+    [ 'M19: cut short', '{"speaking":tr' ],
+    [ 'M19: empty', '' ],
+    [ 'M19: an empty object', '{}\n' ],
+    [ 'M19: not an object', '7\n' ],
   ])('a reply %s is an error the server survives', async (_, line) => {
     rawReply = line;
     const error = { error: 'x-speak closed the line before it answered' };
@@ -385,14 +395,14 @@ describe('the routes over a daemon', () => {
     });
   });
 
-  it.each(['1e400', '-1e400'])(
+  it.each([ '1e400', '-1e400' ])(
     'a number past a double’s range (%s) reaches nothing',
     async (number) => {
       const answer = await ask(
         'PUT',
         '/api/config',
         JSON_TYPE,
-        `{"patch":{"meterGlideMs":${number}},"version":"v"}`,
+        `{"patch":{"meterGlideMs":${ number }},"version":"v"}`,
       );
 
       expect(answer.status).toBe(400);
@@ -406,7 +416,7 @@ describe('the routes over a daemon', () => {
     );
   });
 
-  it.each(['/api/nothing', '/api/config?x=1'])(
+  it.each([ '/api/nothing', '/api/config?x=1' ])(
     'GET %s is not found',
     async (path) => {
       expect((await ask('GET', path)).status).toBe(404);
@@ -417,19 +427,19 @@ describe('the routes over a daemon', () => {
 describe('the week', () => {
   // the line the daemon writes for a text holding a path, a uuid, a markdown file link, a commit hash and a pid
   const cutRead = {
-    app: 'com.example.notes',
-    charsCut: { fileLinks: 20, gitHashes: 16, longIds: 36, paths: 34, pids: 5 },
-    engines: ['kokoro'],
-    outcome: 'stopped',
-    schema: 1,
+    app:          'com.example.notes',
+    charsCut:     { fileLinks: 20, gitHashes: 16, longIds: 36, paths: 34, pids: 5 },
+    engines:      [ 'kokoro' ],
+    outcome:      'stopped',
+    schema:       1,
     secondsHeard: 4,
-    time: new Date().toISOString(),
-    timesCut: { fileLinks: 1, gitHashes: 2, longIds: 1, paths: 1, pids: 1 },
-    wordsHeard: 9,
+    time:         new Date().toISOString(),
+    timesCut:     { fileLinks: 1, gitHashes: 2, longIds: 1, paths: 1, pids: 1 },
+    wordsHeard:   9,
   };
 
   it('shows a read’s cut by kind on its day, from the records file', async () => {
-    writeFileSync(join(home, 'reads.jsonl'), `${JSON.stringify(cutRead)}\n`);
+    writeFileSync(join(home, 'reads.jsonl'), `${ JSON.stringify(cutRead) }\n`);
     const { status, ...reply } = await ask('GET', '/api/stats');
     const body = reply.body as Week;
     const today = body.days.find((day) => day.isToday);
@@ -438,18 +448,18 @@ describe('the week', () => {
     expect(body.cut).toEqual({
       fileLinks: { chars: 20, times: 1 },
       gitHashes: { chars: 16, times: 2 },
-      longIds: { chars: 36, times: 1 },
-      paths: { chars: 34, times: 1 },
-      pids: { chars: 5, times: 1 },
+      longIds:   { chars: 36, times: 1 },
+      paths:     { chars: 34, times: 1 },
+      pids:      { chars: 5, times: 1 },
     });
     expect(today).toMatchObject({ counted: true, reads: 1 });
     expect(body.apps).toEqual([{ name: 'named com.example.notes', reads: 1 }]);
   });
 
   it('a read recorded between two asks shows in the second', async () => {
-    writeFileSync(join(home, 'reads.jsonl'), `${JSON.stringify(cutRead)}\n`);
+    writeFileSync(join(home, 'reads.jsonl'), `${ JSON.stringify(cutRead) }\n`);
     await ask('GET', '/api/stats');
-    appendFileSync(join(home, 'reads.jsonl'), `${JSON.stringify(cutRead)}\n`);
+    appendFileSync(join(home, 'reads.jsonl'), `${ JSON.stringify(cutRead) }\n`);
     const today = ((await ask('GET', '/api/stats')).body as Week).days.find(
       (day) => day.isToday,
     );
@@ -461,13 +471,13 @@ describe('the week', () => {
     const path = join(home, 'reads.jsonl');
     // whole seconds: a time set back by hand keeps no finer part
     const time = Math.floor(Date.now() / 1000);
-    writeFileSync(path, `${JSON.stringify(cutRead)}\n`);
+    writeFileSync(path, `${ JSON.stringify(cutRead) }\n`);
     utimesSync(path, time, time);
     const first = (await ask('GET', '/api/stats')).body;
     // the same length, a read from a month ago: only a fresh sum would drop it from the week
     writeFileSync(
       path,
-      `${JSON.stringify({ ...cutRead, time: new Date(Date.now() - 40 * 86_400_000).toISOString() })}\n`,
+      `${ JSON.stringify({ ...cutRead, time: new Date(Date.now() - 40 * 86_400_000).toISOString() }) }\n`,
     );
     utimesSync(path, time, time);
 
@@ -475,11 +485,11 @@ describe('the week', () => {
   });
 
   it('asks macOS for an app’s name once while it runs', async () => {
-    writeFileSync(join(home, 'reads.jsonl'), `${JSON.stringify(cutRead)}\n`);
+    writeFileSync(join(home, 'reads.jsonl'), `${ JSON.stringify(cutRead) }\n`);
     await ask('GET', '/api/stats');
     await ask('GET', '/api/stats');
 
-    expect(named).toEqual(['com.example.notes']);
+    expect(named).toEqual([ 'com.example.notes' ]);
   });
 
   it('with no records file answers seven empty days and zeros', async () => {
@@ -492,10 +502,10 @@ describe('the week', () => {
       true,
     );
     expect(body).toMatchObject({
-      apps: [],
+      apps:         [],
       firstCounted: null,
-      minutes: 0,
-      reads: 0,
+      minutes:      0,
+      reads:        0,
     });
   });
 
@@ -508,16 +518,20 @@ describe('the week', () => {
 
 describe('a worktree’s server', () => {
   it('plays but never saves', async () => {
-    await new Promise((resolve) => admin.close(resolve));
+    await new Promise((resolve) => {
+      admin.close(resolve);
+    });
     admin = createServer(
       createAdmin({
         canSave: false,
-        dist: join(home, 'dist'),
+        dist:    join(home, 'dist'),
         records: join(home, 'reads.jsonl'),
-        socket: join(home, 'control.sock'),
+        socket:  join(home, 'control.sock'),
       }),
     );
-    await new Promise<void>((resolve) => admin.listen(0, '127.0.0.1', resolve));
+    await new Promise<void>((resolve) => {
+      admin.listen(0, '127.0.0.1', resolve);
+    });
 
     const refused = {
       error:
@@ -562,8 +576,8 @@ describe('a worktree’s server', () => {
   });
 
   it.each([
-    ['the main checkout', 'folder', undefined, true, true],
-    ['a worktree', 'file', undefined, false, false],
+    [ 'the main checkout', 'folder', undefined, true, true ],
+    [ 'a worktree', 'file', undefined, false, false ],
     [
       'a worktree with a socket of its own',
       'file',
@@ -585,7 +599,7 @@ describe('a worktree’s server', () => {
       false,
       false,
     ],
-    ['no repo at all', 'none', undefined, true, true],
+    [ 'no repo at all', 'none', undefined, true, true ],
   ])(
     '%s: %s, socket %s → saves %s, starts %s',
     (_, git, own, canSave, canStart) => {
@@ -597,9 +611,9 @@ describe('a worktree’s server', () => {
       expect(adminPaths({ app, home: '/h', own })).toEqual({
         canSave,
         canStart,
-        dist: join(app, 'dist'),
+        dist:    join(app, 'dist'),
         records: own
-          ? `${own}.reads.jsonl`
+          ? `${ own }.reads.jsonl`
           : '/h/.local/share/x-speak/reads.jsonl',
         socket: own ?? '/h/.local/share/x-speak/control.sock',
       });
@@ -610,22 +624,26 @@ describe('a worktree’s server', () => {
 describe('the main admin', () => {
   it('starts the daemon through launchd, and says why when it could not', async () => {
     const starts = [{ ok: true }, { error: 'launchd did not start it' }];
-    await new Promise((resolve) => admin.close(resolve));
+    await new Promise((resolve) => {
+      admin.close(resolve);
+    });
     admin = createServer(
       createAdmin({
         canSave: true,
-        dist: join(home, 'dist'),
+        dist:    join(home, 'dist'),
         records: join(home, 'reads.jsonl'),
-        socket: join(home, 'control.sock'),
-        start: async () => starts.shift() ?? {},
+        socket:  join(home, 'control.sock'),
+        start:   async () => starts.shift() ?? {},
       }),
     );
-    await new Promise<void>((resolve) => admin.listen(0, '127.0.0.1', resolve));
+    await new Promise<void>((resolve) => {
+      admin.listen(0, '127.0.0.1', resolve);
+    });
 
     const first = await ask('POST', '/api/start', JSON_TYPE);
     const second = await ask('POST', '/api/start', JSON_TYPE);
 
-    expect([first.body, second.body]).toEqual([
+    expect([ first.body, second.body ]).toEqual([
       { ok: true },
       { error: 'launchd did not start it' },
     ]);
@@ -634,15 +652,15 @@ describe('the main admin', () => {
 
 describe('the dev page’s admin', () => {
   it.each([
-    ['the main checkout', 'folder', 7386],
-    ['a seeded worktree', 'file', 7396],
+    [ 'the main checkout', 'folder', 7386 ],
+    [ 'a seeded worktree', 'file', 7396 ],
   ])('%s has its own', (_, git, port) => {
     const app = join(home, 'repo/apps/speak');
     mkdirSync(app, { recursive: true });
     if (git === 'folder') mkdirSync(join(home, 'repo/.git'));
     else writeFileSync(join(home, 'repo/.git'), 'gitdir: x');
 
-    expect(adminUrl(app, port)).toBe(`http://127.0.0.1:${port}`);
+    expect(adminUrl(app, port)).toBe(`http://127.0.0.1:${ port }`);
   });
 
   it('an unseeded worktree never takes the live one', () => {
@@ -656,12 +674,14 @@ describe('the dev page’s admin', () => {
 
 describe('the routes with no daemon', () => {
   beforeEach(async () => {
-    await new Promise((resolve) => fakeDaemon.close(resolve));
+    await new Promise((resolve) => {
+      fakeDaemon.close(resolve);
+    });
   });
   afterEach(async () => {
-    await new Promise<void>((resolve) =>
-      fakeDaemon.listen(join(home, 'control.sock'), resolve),
-    );
+    await new Promise<void>((resolve) => {
+      fakeDaemon.listen(join(home, 'control.sock'), resolve);
+    });
   });
 
   it('status says it is not reachable', async () => {
@@ -686,7 +706,6 @@ describe('the routes with no daemon', () => {
   });
 });
 
-/* Helpers */
 // node's own client sends a path as it is; fetch would resolve the dots first
 function ask(
   method: string,
@@ -703,9 +722,9 @@ function ask(
           text += chunk;
         });
         response.on('end', () => {
-          const type = response.headers['content-type'];
+          const type = response.headers[ 'content-type' ];
           resolve({
-            body: type === 'application/json' ? JSON.parse(text) : text,
+            body:   type === 'application/json' ? JSON.parse(text) : text,
             status: response.statusCode,
             type,
           });
@@ -717,9 +736,8 @@ function ask(
   });
 }
 
-/* Types */
 interface Answer {
-  body: unknown;
+  body:   unknown;
   status: number | undefined;
-  type: string | undefined;
+  type:   string | undefined;
 }

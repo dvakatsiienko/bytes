@@ -13,20 +13,20 @@
  */
 export interface GatewayLaunch {
   date_utc: string;
-  name: string;
+  name:     string;
   /**
    * Present only on `/launches/latest`, `/next` and `/upcoming` — the list
    * routes omit it, so 99 of 101 launches carry no site at all.
    */
-  pad?: string;
+  pad?:     string;
   /** Same story as `pad`; parsed out of `name` when absent. */
-  rocket?: string;
-  status: string;
+  rocket?:  string;
+  status:   string;
 }
 
 /** `/rockets` — the only join the gateway still supports, and it is by name. */
 export interface GatewayRocket {
   /** "Falcon" or "Starship". The nearest thing left to v4's `type`. */
   family: string;
-  name: string;
+  name:   string;
 }

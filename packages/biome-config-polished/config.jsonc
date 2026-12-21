@@ -11,14 +11,14 @@
          formatting one starts a two-owner churn the pre-commit hook loses silently */
       "!**/.claude/*.json",
       "!**/.claude-plugin",
-      "!**/skills-lock.json"
-    ]
+      "!**/skills-lock.json",
+    ],
   },
   "vcs": {
     "clientKind": "git",
     "defaultBranch": "main",
     "enabled": true,
-    "useIgnoreFile": true
+    "useIgnoreFile": true,
   },
 
   // FORMATTER
@@ -34,7 +34,7 @@
     "bracketSameLine": false,
     "bracketSpacing": true,
     "expand": "auto",
-    "useEditorconfig": true
+    "useEditorconfig": true,
   },
   "assist": {
     "enabled": true,
@@ -42,11 +42,11 @@
       "source": {
         "useSortedAttributes": {
           "level": "on",
-          "options": { "sortOrder": "lexicographic" }
+          "options": { "sortOrder": "lexicographic" },
         },
         "useSortedKeys": {
           "level": "on",
-          "options": { "sortOrder": "lexicographic" }
+          "options": { "sortOrder": "lexicographic" },
         },
         "useSortedProperties": "on",
         "useSortedPackageJson": "off",
@@ -85,16 +85,16 @@
               ":BLANK_LINE:",
 
               "./parts/**",
-              ":PATH:" // any other absolute or relative path — local components, helpers, styles
-            ]
-          }
-        }
-      }
-    }
+              ":PATH:", // any other absolute or relative path — local components, helpers, styles
+            ],
+          },
+        },
+      },
+    },
   },
   "javascript": {
     "parser": {
-      "jsxEverywhere": false
+      "jsxEverywhere": false,
     },
     "globals": ["React", "__DEV__", "__STAGE__", "__PROD__"],
     "jsxRuntime": "transparent",
@@ -107,47 +107,47 @@
       "arrowParentheses": "always",
       "bracketSameLine": true,
       "bracketSpacing": true,
-      "attributePosition": "auto"
-    }
+      "attributePosition": "auto",
+    },
   },
   /* biome 2.6 formats markdown and yaml: markdown is hand-shaped prose, yaml is indent-read by tools
      (workflows, lockfiles, codegen), so neither is a formatter's call */
   "markdown": {
-    "formatter": { "enabled": false }
+    "formatter": { "enabled": false },
   },
   "yaml": {
-    "formatter": { "enabled": false }
+    "formatter": { "enabled": false },
   },
   "json": {
     "formatter": {
-      "indentStyle": "space"
+      "indentStyle": "space",
     },
     "parser": {
       "allowComments": true,
-      "allowTrailingCommas": true
-    }
+      "allowTrailingCommas": true,
+    },
   },
   "css": {
     "parser": {
       "cssModules": true,
       "allowWrongLineComments": false,
       /* `@theme`, `@source`, `@custom-variant`: tailwind v4 at-rules the parser reads as errors until told */
-      "tailwindDirectives": true
-    }
+      "tailwindDirectives": true,
+    },
   },
   // FORMATTER
 
   // LINTER
   "linter": {
     "domains": {
-      "project": "recommended"
+      "project": "recommended",
     },
     "enabled": true,
     "rules": {
       /* rules focused on preventing accessibility problems */
       "a11y": {
         "useButtonType": "warn", // ultracite rule
-        "noNoninteractiveElementInteractions": "error"
+        "noNoninteractiveElementInteractions": "error",
       },
 
       /* rules that focus on inspecting complex code that could be simplified. */
@@ -156,7 +156,7 @@
         "noImplicitCoercions": "off", // ultracite rule — implicit boolean coercions are cool.
 
         /* React */
-        "noUselessFragments": "error"
+        "noUselessFragments": "error",
       },
 
       /* rules that detect code that is guaranteed to be incorrect or useless. */
@@ -164,7 +164,7 @@
         "noUnknownPseudoElement": "off", // it does not recoginze ::selection as a pseudo element
         "noUnusedVariables": {
           "level": "warn",
-          "fix": "none" // do not let biome fix unused variables by prefixing with _ — review and handle these manually
+          "fix": "none", // do not let biome fix unused variables by prefixing with _ — review and handle these manually
         },
         "noUndeclaredDependencies": "error",
 
@@ -177,29 +177,29 @@
         "useExhaustiveDependencies": {
           /* handle useEffect manually */
           "fix": "none",
-          "level": "warn"
+          "level": "warn",
         },
         "useJsxKeyInIterable": {
           "level": "error",
-          "options": { "checkShorthandFragments": true }
+          "options": { "checkShorthandFragments": true },
         },
         "noChildrenProp": "warn",
         "noVoidElementsWithChildren": "error",
         "noNestedComponentDefinitions": "error",
         "noReactPropAssignments": "error",
-        "useUniqueElementIds": "off" // TODO it is useful — fix and enable
+        "useUniqueElementIds": "off", // TODO it is useful — fix and enable
       },
 
       /* rules under development */
       "nursery": {
-        "useTailwindSortedClasses": "off"
+        "useTailwindSortedClasses": "off",
       },
 
       /* rules catching ways your code could be written to run faster, or generally be more efficient. */
       "performance": {
         "noNamespaceImport": "off", // ultracite rule — namespace imports are useful. rely on your own fell when to use it.
         "noBarrelFile": "off", // ultracite rule — barrel files are harmful when used incorrectly. sometimes they are useful.
-        "noJsxPropsBind": "off"
+        "noJsxPropsBind": "off",
       },
 
       /* rules that detect ways your code could be exploited or lead to security vulnerabilities. */
@@ -207,7 +207,7 @@
         /* React */
         "noBlankTarget": "error",
         "noDangerouslySetInnerHtml": "info",
-        "noDangerouslySetInnerHtmlWithChildren": "info"
+        "noDangerouslySetInnerHtmlWithChildren": "info",
       },
 
       /* rules enforcing a consistent and idiomatic way of writing your code. By default, these rules will only generate warnings instead of errors. */
@@ -224,7 +224,7 @@
         "useComponentExportOnlyModules": "off", // TODO thus rule is probably useful — review it and enable
         "noImplicitBoolean": "off", // shortstand boolean props are actually cool
         "useConsistentCurlyBraces": "warn",
-        "useFragmentSyntax": "info"
+        "useFragmentSyntax": "info",
       },
 
       /* rules that detect code that is likely to be incorrect or useless. */
@@ -236,8 +236,8 @@
             // every engine we target ships these; web-features marks them limited over edge sub-features
             "allowSelectors": ["selection", "marker"],
             "allowProperties": ["accent-color", "user-select"],
-            "allowPropertyValues": { "font-family": ["ui-sans-serif"] }
-          }
+            "allowPropertyValues": { "font-family": ["ui-sans-serif"] },
+          },
         },
 
         // ultracite rule — off on purpose. Its fix is unsafe (it deletes the
@@ -259,9 +259,9 @@
         "noArrayIndexKey": "info",
         "noDuplicateJsxProps": "error",
         "noSuspiciousSemicolonInJsx": "error",
-        "noCommentText": "error"
-      }
-    }
+        "noCommentText": "error",
+      },
+    },
   },
   // LINTER
 
@@ -272,9 +272,9 @@
       "assist": {
         "actions": {
           "source": {
-            "useSortedKeys": "off"
-          }
-        }
+            "useSortedKeys": "off",
+          },
+        },
       },
       "includes": [
         "biome.jsonc", // same level
@@ -296,8 +296,8 @@
         "**/.prettierrc.js",
 
         "settings.json",
-        "**/settings.json"
-      ]
+        "**/settings.json",
+      ],
     },
 
     // shadcn registry output in kit stays byte-close to upstream so `shadcn add --diff` shows
@@ -306,22 +306,22 @@
       "assist": {
         "actions": {
           "source": {
-            "useSortedKeys": "off"
-          }
-        }
+            "useSortedKeys": "off",
+          },
+        },
       },
       "linter": {
         "rules": {
           "nursery": {},
           "suspicious": {
-            "noEqualsToNull": "off"
-          }
-        }
+            "noEqualsToNull": "off",
+          },
+        },
       },
       "includes": [
         "packages/kit/src/components/**",
-        "**/packages/kit/src/components/**"
-      ]
+        "**/packages/kit/src/components/**",
+      ],
     },
 
     // some frameworks and tools expect entities to be exported due to buil-in api
@@ -331,10 +331,10 @@
         "rules": {
           "style": {
             "noDefaultExport": {
-              "level": "off"
-            }
-          }
-        }
+              "level": "off",
+            },
+          },
+        },
       },
       "includes": [
         // Next.js
@@ -388,19 +388,19 @@
         "**/postcss.config.mjs",
 
         "knip.ts",
-        "**/knip.ts"
-      ]
+        "**/knip.ts",
+      ],
     },
 
     // disable linter enitrely for generated files
     {
       "linter": {
-        "enabled": false
+        "enabled": false,
       },
       "includes": [
         "apps/**/convex/_generated/**",
-        "apps/**/graphql/index.{ts,tsx}"
-      ]
+        "apps/**/graphql/index.{ts,tsx}",
+      ],
     },
 
     // The test runner lives in the ROOT devDependencies and nowhere else, the
@@ -418,8 +418,8 @@
     {
       "linter": {
         "rules": {
-          "correctness": { "noUndeclaredDependencies": "off" }
-        }
+          "correctness": { "noUndeclaredDependencies": "off" },
+        },
       },
       "includes": [
         "**/*.test.{ts,tsx}",
@@ -427,9 +427,9 @@
         "vitest.config.{ts,mts}",
         "**/vitest.config.{ts,mts}",
         "vitest.setup.{ts,mts}",
-        "**/vitest.setup.{ts,mts}"
-      ]
-    }
-  ]
+        "**/vitest.setup.{ts,mts}",
+      ],
+    },
+  ],
   // OVERRIDES
 }

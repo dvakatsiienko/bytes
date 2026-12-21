@@ -2,8 +2,8 @@
   --textarea-height: 128px;
 
   grid-template-areas:
-    "chat"
-    "textarea";
+    'chat'
+    'textarea';
   /* TODO extract 8px instances to vars */
   /** first 8px compensates bottom offset of sticky positioned textarea */
   /** second 8px — MessageList margin offest (check) */
@@ -15,8 +15,8 @@
   /* TODO: reference tw breakpoints from vars */
   @media screen and (min-width: 768px) {
     grid-template-areas:
-      "image chat"
-      "textarea chat";
+      'image chat'
+      'textarea chat';
     grid-template-columns: 1fr 1fr;
   }
 }

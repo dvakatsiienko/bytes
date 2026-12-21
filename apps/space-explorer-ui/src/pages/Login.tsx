@@ -9,7 +9,7 @@ import * as gql from '@/graphql';
 export const Login = () => {
   const navigate = useNavigate();
   const { data } = useQuery(gql.IsUserLoggedInDocument);
-  const [loginMutation, { loading, error }] = useMutation(gql.LoginDocument, {
+  const [ loginMutation, { loading, error }] = useMutation(gql.LoginDocument, {
     onCompleted(response) {
       const { login } = response;
 
@@ -27,17 +27,17 @@ export const Login = () => {
   });
 
   if (data?.isLoggedIn) {
-    return <Navigate replace to='/launches' />;
+    return <Navigate replace to = '/launches' />;
   }
 
   return (
     <>
-      {loading ? <Loading /> : null}
-      {error && !loading ? <p>An error occurred: {error.message}</p> : null}
+      { loading ? <Loading /> : null }
+      { error && !loading ? <p>An error occurred: { error.message }</p> : null }
 
-      {/* keep the form mounted while the mutation is in flight so typed values survive a failure */}
-      <div className={loading ? 'hidden' : 'contents'}>
-        <LoginForm loginMutation={loginMutation} />
+      { /* keep the form mounted while the mutation is in flight so typed values survive a failure */ }
+      <div className = { loading ? 'hidden' : 'contents' }>
+        <LoginForm loginMutation = { loginMutation } />
       </div>
     </>
   );

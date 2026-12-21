@@ -11,7 +11,7 @@ const texH = 1200;
 export const loadSheet = (p: Palette, layer: Layer) =>
   new Promise<THREE.CanvasTexture>((resolve, reject) => {
     const url = URL.createObjectURL(
-      new Blob([svg(1600, 600, layer.name, `${defs(p)}${layer.body}`)], {
+      new Blob([ svg(1600, 600, layer.name, `${ defs(p) }${ layer.body }`) ], {
         type: 'image/svg+xml',
       }),
     );
@@ -27,7 +27,7 @@ export const loadSheet = (p: Palette, layer: Layer) =>
       texture.anisotropy = 8;
       resolve(texture);
     };
-    img.onerror = () => reject(new Error(`sheet ${layer.name} did not load`));
+    img.onerror = () => reject(new Error(`sheet ${ layer.name } did not load`));
     img.src = url;
   });
 
@@ -42,18 +42,21 @@ export const paperTexture = (isNight: boolean) => {
   let seed = 7;
   const rand = () => {
     seed = (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0;
+
     return seed / 2 ** 32;
   };
+
   for (let i = 0; i < noise.data.length; i += 4) {
     const v = rand() < 0.5 ? 0 : 255;
-    noise.data[i] = v;
-    noise.data[i + 1] = v;
-    noise.data[i + 2] = v;
-    noise.data[i + 3] = rand() * (isNight ? 10 : 14);
+    noise.data[ i ] = v;
+    noise.data[ i + 1 ] = v;
+    noise.data[ i + 2 ] = v;
+    noise.data[ i + 3 ] = rand() * (isNight ? 10 : 14);
   }
   g.putImageData(noise, 0, 0);
+
   for (let i = 0; i < 900; i++) {
-    g.strokeStyle = `rgba(80,60,40,${0.03 + rand() * 0.04})`;
+    g.strokeStyle = `rgba(80,60,40,${ 0.03 + rand() * 0.04 })`;
     const x = rand() * texW;
     const y = rand() * texH;
     const a = rand() * Math.PI;
@@ -81,6 +84,7 @@ export const paperTexture = (isNight: boolean) => {
   g.fillRect(0, 0, texW, texH);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
+
   return texture;
 };
 
@@ -91,16 +95,19 @@ export const fibreNormals = () => {
   let seed = 11;
   const rand = () => {
     seed = (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0;
+
     return seed / 2 ** 32;
   };
-  for (let i = 0; i < heights.length; i++) heights[i] = rand();
+
+  for (let i = 0; i < heights.length; i++) heights[ i ] = rand();
+
   for (let pass = 0; pass < 2; pass++)
     for (let y = 0; y < size; y++)
       for (let x = 0; x < size; x++) {
         const at = (dx: number, dy: number) =>
-          heights[((y + dy + size) % size) * size + ((x + dx + size) % size)] ??
+          heights[ ((y + dy + size) % size) * size + ((x + dx + size) % size) ] ??
           0;
-        heights[y * size + x] =
+        heights[ y * size + x ] =
           (at(0, 0) * 2 +
             at(1, 0) +
             at(-1, 0) +
@@ -114,24 +121,26 @@ export const fibreNormals = () => {
   const g = canvas.getContext('2d');
   if (!g) throw new Error('no 2d context');
   const image = g.createImageData(size, size);
+
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) {
       const h = (dx: number, dy: number) =>
-        heights[((y + dy + size) % size) * size + ((x + dx + size) % size)] ??
+        heights[ ((y + dy + size) % size) * size + ((x + dx + size) % size) ] ??
         0;
       const nx = (h(-1, 0) - h(1, 0)) * 4;
       const ny = (h(0, -1) - h(0, 1)) * 4;
       const len = Math.hypot(nx, ny, 1);
       const i = (y * size + x) * 4;
-      image.data[i] = ((nx / len) * 0.5 + 0.5) * 255;
-      image.data[i + 1] = ((ny / len) * 0.5 + 0.5) * 255;
-      image.data[i + 2] = ((1 / len) * 0.5 + 0.5) * 255;
-      image.data[i + 3] = 255;
+      image.data[ i ] = ((nx / len) * 0.5 + 0.5) * 255;
+      image.data[ i + 1 ] = ((ny / len) * 0.5 + 0.5) * 255;
+      image.data[ i + 2 ] = ((1 / len) * 0.5 + 0.5) * 255;
+      image.data[ i + 3 ] = 255;
     }
   g.putImageData(image, 0, 0);
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
   texture.repeat.set(12, 4.5);
+
   return texture;
 };

@@ -9,10 +9,12 @@ describe('oneAtATime', () => {
     const run = oneAtATime(async () => {
       running += 1;
       most = Math.max(most, running);
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 10);
+      });
       running -= 1;
     });
-    await Promise.all([run(), run(), run()]);
+    await Promise.all([ run(), run(), run() ]);
     expect(most).toBe(1);
   });
 
@@ -20,9 +22,11 @@ describe('oneAtATime', () => {
     let passes = 0;
     const run = oneAtATime(async () => {
       passes += 1;
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 10);
+      });
     });
-    await Promise.all([run(), run(), run(), run()]);
+    await Promise.all([ run(), run(), run(), run() ]);
     expect(passes).toBe(2);
   });
 });

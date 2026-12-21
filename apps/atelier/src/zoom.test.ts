@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import type { View, Wheel } from './zoom.ts';
 import {
+  keepOverlap,
   MAX_SCALE,
   OVERSHOOT_PX,
   PRESS_FACTOR,
-  keepOverlap,
   pressStep,
   rangeOf,
   settleInView,
@@ -16,14 +16,14 @@ import {
 const range = rangeOf(0.5);
 const start: View = { scale: 0.8, x: 40, y: -30 };
 const wheelOf = (patch: Partial<Wheel>): Wheel => ({
-  ctrlKey: false,
-  deltaMode: 0,
-  deltaX: 0,
-  deltaY: 0,
-  metaKey: false,
+  ctrlKey:    false,
+  deltaMode:  0,
+  deltaX:     0,
+  deltaY:     0,
+  metaKey:    false,
   pageHeight: 800,
-  pointX: 300,
-  pointY: 200,
+  pointX:     300,
+  pointY:     200,
   ...patch,
 });
 /** trackpad pinch (ctrl), ⌘-scroll, a mouse notch in lines */
@@ -41,10 +41,10 @@ const imagePointUnder = (view: View, x: number, y: number) => ({
 describe('wheelTransform', () => {
   it('keeps the image point under the pointer in place on every zoom', () => {
     for (const zoom of zooms) {
-      for (const [pointX, pointY] of [
-        [0, 0],
-        [300, 200],
-        [913, 41],
+      for (const [ pointX, pointY ] of [
+        [ 0, 0 ],
+        [ 300, 200 ],
+        [ 913, 41 ],
       ] as const) {
         const next = wheelTransform(
           start,
@@ -104,6 +104,7 @@ describe('wheelTransform', () => {
     const pointY = 250;
     let view: View = { scale: 0.5, x: 10, y: 20 };
     const anchor = imagePointUnder(view, pointX, pointY);
+
     for (const deltaY of [
       ...Array.from({ length: 20 }, () => -100),
       ...Array.from({ length: 20 }, () => 100),
@@ -120,8 +121,9 @@ describe('wheelTransform', () => {
   });
 
   it('never leaves the range, however hard the wheel goes', () => {
-    for (const deltaY of [-1e6, 1e6]) {
+    for (const deltaY of [ -1e6, 1e6 ]) {
       let view = start;
+
       for (let i = 0; i < 400; i += 1)
         view = wheelTransform(view, wheelOf({ ctrlKey: true, deltaY }), range);
       expect(view.scale).toBeGreaterThanOrEqual(range.min);
@@ -130,9 +132,9 @@ describe('wheelTransform', () => {
   });
 
   it('pans by the scroll in pixels and keeps the scale when the scroll is not the zoom', () => {
-    for (const [deltaMode, unit] of [
-      [0, 1],
-      [1, 16],
+    for (const [ deltaMode, unit ] of [
+      [ 0, 1 ],
+      [ 1, 16 ],
     ] as const) {
       const next = wheelTransform(
         start,
@@ -141,8 +143,8 @@ describe('wheelTransform', () => {
       );
       expect(next).toEqual({
         scale: start.scale,
-        x: start.x - 12 * unit,
-        y: start.y + 5 * unit,
+        x:     start.x - 12 * unit,
+        y:     start.y + 5 * unit,
       });
     }
   });
@@ -150,7 +152,7 @@ describe('wheelTransform', () => {
 
 describe('pressStep', () => {
   it('multiplies by the press factor, and one press in and one out cancel', () => {
-    for (const from of [0.6, 1, 3.7, 10]) {
+    for (const from of [ 0.6, 1, 3.7, 10 ]) {
       const zoomedIn = from + pressStep(from, 1, range);
       expect(zoomedIn / from).toBeCloseTo(PRESS_FACTOR, 12);
       expect(zoomedIn - pressStep(zoomedIn, -1, range)).toBeCloseTo(from, 12);
@@ -170,7 +172,7 @@ describe('rangeOf', () => {
   });
 
   it('always holds fit, its floor below its ceiling, even for an icon whose fit is past 16×', () => {
-    for (const fit of [0.05, 1, 17.78, 36, 64]) {
+    for (const fit of [ 0.05, 1, 17.78, 36, 64 ]) {
       const span = rangeOf(fit);
       expect(span.min).toBeLessThanOrEqual(fit);
       expect(span.max).toBeGreaterThanOrEqual(fit);
@@ -181,11 +183,12 @@ describe('rangeOf', () => {
 
 describe('snapScale', () => {
   it('lands on a landmark within 4 %, and leaves any other scale alone', () => {
-    for (const scale of [0.961, 1, 1.039])
-      expect(snapScale(scale, [1, 0.53])).toBe(1);
-    for (const scale of [0.95, 1.05, 0.7])
-      expect(snapScale(scale, [1, 0.53])).toBe(scale);
-    expect(snapScale(0.54, [1, 0.53])).toBe(0.53);
+    for (const scale of [ 0.961, 1, 1.039 ])
+      expect(snapScale(scale, [ 1, 0.53 ])).toBe(1);
+
+    for (const scale of [ 0.95, 1.05, 0.7 ])
+      expect(snapScale(scale, [ 1, 0.53 ])).toBe(scale);
+    expect(snapScale(0.54, [ 1, 0.53 ])).toBe(0.53);
   });
 });
 
@@ -194,11 +197,11 @@ describe('settleInView', () => {
   const content = { height: 200, width: 400 };
 
   it('keeps art larger than the box covering it, however far it is pushed', () => {
-    for (const scale of [1.6, 4]) {
-      for (const [x, y] of [
-        [9999, 9999],
-        [-9999, -9999],
-        [-40, 25],
+    for (const scale of [ 1.6, 4 ]) {
+      for (const [ x, y ] of [
+        [ 9999, 9999 ],
+        [ -9999, -9999 ],
+        [ -40, 25 ],
       ] as const) {
         const view = settleInView({ scale, x, y }, box, content);
         expect(view.x).toBeLessThanOrEqual(0);
@@ -214,7 +217,7 @@ describe('settleInView', () => {
   });
 
   it('centres art that fits the box, wherever it was pushed', () => {
-    for (const scale of [0.3, 1]) {
+    for (const scale of [ 0.3, 1 ]) {
       const view = settleInView({ scale, x: 9999, y: -9999 }, box, content);
       expect(view.x).toBeCloseTo((box.width - content.width * scale) / 2, 9);
       expect(view.y).toBeCloseTo((box.height - content.height * scale) / 2, 9);
@@ -246,13 +249,13 @@ describe('keepOverlap', () => {
     Math.min(size, offset + shown) - Math.max(0, offset);
 
   it('keeps half the art, or half the box, in sight however far it is pushed', () => {
-    for (const scale of [0.3, 1, 4]) {
-      for (const [x, y] of [
-        [9999, 9999],
-        [-9999, -9999],
+    for (const scale of [ 0.3, 1, 4 ]) {
+      for (const [ x, y ] of [
+        [ 9999, 9999 ],
+        [ -9999, -9999 ],
       ] as const) {
         const view = keepOverlap({ scale, x, y }, box, content);
-        const [shownX, shownY] = [
+        const [ shownX, shownY ] = [
           content.width * scale,
           content.height * scale,
         ];
@@ -272,16 +275,18 @@ describe('keepOverlap', () => {
     const fit = 0.5;
     const fitted: View = {
       scale: fit,
-      x: (box.width - content.width * fit) / 2,
-      y: (box.height - content.height * fit) / 2,
+      x:     (box.width - content.width * fit) / 2,
+      y:     (box.height - content.height * fit) / 2,
     };
-    for (const [pointX, pointY] of [
-      [160, 110],
-      [250, 150],
-      [340, 190],
+
+    for (const [ pointX, pointY ] of [
+      [ 160, 110 ],
+      [ 250, 150 ],
+      [ 340, 190 ],
     ] as const) {
       let view = fitted;
       const before = imagePointUnder(view, pointX, pointY);
+
       for (let i = 0; i < 60; i += 1) {
         view = keepOverlap(
           wheelTransform(

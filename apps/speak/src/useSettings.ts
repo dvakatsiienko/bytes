@@ -6,11 +6,11 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 
-import { type Config, type Engine, type Settings, api } from '@/api.ts';
+import { api, type Config, type Engine, type Settings } from '@/api.ts';
 import {
-  type Draft,
   afterHeart,
   changesSince,
+  type Draft,
   draftAfterHeart,
   draftAfterSave,
   unsavedOf,
@@ -21,7 +21,7 @@ export const useSettings = () => {
   const queryClient = useQueryClient();
   const saved = useQuery(settingsOptions);
   // undefined: nothing edited, the page shows the saved settings
-  const [draft, setDraft] = useState<Draft>();
+  const [ draft, setDraft ] = useState<Draft>();
   // what an answer or a second edit meets before the next render
   const latest = useRef<Draft>(undefined);
   const resets = useRef(0);
@@ -44,16 +44,18 @@ export const useSettings = () => {
     mutationFn: async (pressed: Pressed) => {
       if (pressed.resets !== resets.current) return RESET;
       // an earlier save may have left nothing to save
-      if (!latest.current) return;
+      if (!latest.current) return undefined;
       const { from } = latest.current;
       const patch = changesSince(pressed.config, from.config);
-      if (!patch) return;
+      if (!patch) return undefined;
       const answer = await api.save(patch, from.version);
       if (answer.error !== undefined) return answer;
       await write(() => answer);
       // edits made after a reset were not made over what this saved: their own save is refused as stale
       if (latest.current && pressed.resets === resets.current)
         put(draftAfterSave(latest.current, answer));
+
+      return undefined;
     },
     scope: { id: 'settings' },
   });
@@ -64,6 +66,8 @@ export const useSettings = () => {
       if (answer.error !== undefined) return answer;
       await write((now) => now && afterHeart(now, engine, answer));
       if (latest.current) put(draftAfterHeart(latest.current, engine, answer));
+
+      return undefined;
     },
     scope: { id: 'settings' },
   });
@@ -72,8 +76,8 @@ export const useSettings = () => {
     // the values the edits changed, each counted once
     changes,
     config: draft?.config ?? saved.data?.config,
-    count: changes ? leavesOf(changes) : 0,
-    edit: (change: (config: Config) => Config) => {
+    count:  changes ? leavesOf(changes) : 0,
+    edit:   (change: (config: Config) => Config) => {
       const from =
         latest.current?.from ?? queryClient.getQueryData<Settings>(KEY);
       if (!from) return;
@@ -85,6 +89,7 @@ export const useSettings = () => {
     reset: () => {
       resets.current += 1;
       put(undefined);
+
       return saved.refetch();
     },
     save: async () =>
@@ -96,11 +101,10 @@ export const useSettings = () => {
   };
 };
 
-/* Helpers */
-const KEY = ['config'];
+const KEY = [ 'config' ];
 const settingsOptions = queryOptions({
-  queryFn: () => api.config(),
-  queryKey: KEY,
+  queryFn:   () => api.config(),
+  queryKey:  KEY,
   staleTime: Number.POSITIVE_INFINITY,
 });
 
@@ -117,11 +121,10 @@ function leavesOf(patch: object): number {
 }
 // the page's own reset dropped the edits before they were sent: no daemon refused anything
 const RESET = {
-  error: 'the edits were reset before they were sent',
+  error:    'the edits were reset before they were sent',
   wasReset: true,
 } as const;
 
-/* Types */
 interface Pressed {
   config: Config;
   resets: number;
@@ -129,6 +132,6 @@ interface Pressed {
 
 interface Heart {
   engine: Engine;
-  isOn: boolean;
-  voice: string;
+  isOn:   boolean;
+  voice:  string;
 }

@@ -21,10 +21,10 @@ export const LaunchTile = (props: LaunchTileProps) => {
   const cartItems = useReactiveVar(cartItemsVar);
   const isInCart = id ? cartItems.includes(id) : false;
 
-  const [cancelTripMutation, cancelTripMeta] = useMutation(
+  const [ cancelTripMutation, cancelTripMeta ] = useMutation(
     gql.CancelTripDocument,
     {
-      refetchQueries: ['UserProfile'],
+      refetchQueries: [ 'UserProfile' ],
       update(cache, { data }) {
         // cancelTrip answers false when it deleted nothing — the trip was already
         // cancelled elsewhere, or is not this user's. Unbooking regardless would
@@ -32,9 +32,11 @@ export const LaunchTile = (props: LaunchTileProps) => {
         if (!data?.cancelTrip) return;
 
         // the mutation payload carries no Launch, so unbook it in the cache directly
+        const launchCacheId = cache.identify({ __typename: 'Launch', id });
+
         cache.modify({
           fields: { isBooked: () => false },
-          id: cache.identify({ __typename: 'Launch', id }),
+          ...(launchCacheId === undefined ? {} : { id: launchCacheId }),
         });
       },
     },
@@ -51,7 +53,7 @@ export const LaunchTile = (props: LaunchTileProps) => {
       cartItemsVar(
         isInCart
           ? cartItems.filter((itemId) => itemId !== id)
-          : [...cartItems, id],
+          : [ ...cartItems, id ],
       );
     }
   };
@@ -62,123 +64,122 @@ export const LaunchTile = (props: LaunchTileProps) => {
     cancelTripMeta.loading || isCancelled || (!props.trip && isBooked);
 
   const seat = seatStateOf({ isBooked, isInCart, isTrip: Boolean(props.trip) });
-  const { stamp, actionLabel, actionVariant } = seatFace[seat];
+  const { stamp, actionLabel, actionVariant } = seatFace[ seat ];
 
   const missionName = mission.name;
   const titleJSX = props.isDetailed ? (
-    <h2 className='select-text font-semibold text-fg-soft text-lg leading-tight'>
-      {missionName}
+    <h2 className = 'text-lg leading-tight font-semibold text-fg-soft select-text'>
+      { missionName }
     </h2>
   ) : (
-    <h2 className='font-semibold text-lg leading-tight'>
+    <h2 className = 'text-lg leading-tight font-semibold'>
       <Link
-        className='select-text text-fg-soft transition-colors after:absolute after:inset-0 hover:text-primary focus-visible:text-primary focus-visible:outline-none'
-        to={`/launches/${id}`}>
-        {missionName}
+        className = 'text-fg-soft transition-colors select-text after:absolute after:inset-0 hover:text-primary focus-visible:text-primary focus-visible:outline-none'
+        to = { `/launches/${ id }` }>
+        { missionName }
       </Link>
     </h2>
   );
 
   return (
-    <article className={ticketCva({ className: props.className })}>
-      <div className={bodyCva({ isDetailed: props.isDetailed })}>
+    <article className = { ticketCva({ className: props.className }) }>
+      <div className = { bodyCva({ isDetailed: props.isDetailed }) }>
         <div
-          aria-hidden='true'
-          className='absolute inset-y-0 right-0 isolate -z-10 w-3/4 bg-primary opacity-60 transition-opacity duration-300 [mask-image:linear-gradient(to_right,transparent,black_55%)] group-hover/ticket:opacity-90 dark:opacity-30 dark:group-hover/ticket:opacity-70'>
+          aria-hidden = 'true'
+          className = 'absolute inset-y-0 right-0 isolate -z-10 w-3/4 bg-primary [mask-image:linear-gradient(to_right,transparent,black_55%)] opacity-60 transition-opacity duration-300 group-hover/ticket:opacity-90 dark:opacity-30 dark:group-hover/ticket:opacity-70'>
           <div
-            className='size-full bg-center bg-cover mix-blend-luminosity group-hover/ticket:mix-blend-normal'
-            style={{ backgroundImage: getBgImage(flightNumber) }}
+            className = 'size-full bg-cover bg-center mix-blend-luminosity group-hover/ticket:mix-blend-normal'
+            style = {{ backgroundImage: getBgImage(flightNumber) }}
           />
         </div>
 
-        {stamp ? (
+        { stamp ? (
           <span
-            className={`pointer-events-none absolute top-4 right-4 z-10 rotate-[-6deg] border-2 bg-background/75 px-2 py-0.5 font-bold text-xs uppercase tracking-[0.2em] dark:bg-transparent ${stamp.className}`}>
-            {stamp.label}
+            className = { `pointer-events-none absolute top-4 right-4 z-10 rotate-[-6deg] border-2 bg-background/75 px-2 py-0.5 text-xs font-bold tracking-[0.2em] uppercase dark:bg-transparent ${ stamp.className }` }>
+            { stamp.label }
           </span>
-        ) : null}
+        ) : null }
 
-        <div className='flex h-full flex-col gap-3'>
-          <p className='text-mute text-xs uppercase tracking-[0.18em]'>
+        <div className = 'flex h-full flex-col gap-3'>
+          <p className = 'text-xs tracking-[0.18em] text-mute uppercase'>
             mission
           </p>
-          {titleJSX}
+          { titleJSX }
 
-          <dl className='mt-auto grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm'>
-            <dt className={labelCn}>rocket</dt>
-            <dd className='select-text'>
-              {rocket.name}
-              {props.isDetailed && rocket.type ? (
-                <span className='text-mute'> · {rocket.type}</span>
-              ) : null}
+          <dl className = 'mt-auto grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm'>
+            <dt className = { labelCn }>rocket</dt>
+            <dd className = 'select-text'>
+              { rocket.name }
+              { props.isDetailed && rocket.type ? (
+                <span className = 'text-mute'> · { rocket.type }</span>
+              ) : null }
             </dd>
 
-            <dt className={labelCn}>site</dt>
-            <dd className='select-text'>{site}</dd>
+            <dt className = { labelCn }>site</dt>
+            <dd className = 'select-text'>{ site }</dd>
 
-            {props.trip?.createdAt ? (
+            { props.trip?.createdAt ? (
               <>
-                <dt className={labelCn}>booked</dt>
-                <dd className='select-text tabular-nums'>
-                  {dateFormat(props.trip.createdAt)}
+                <dt className = { labelCn }>booked</dt>
+                <dd className = 'tabular-nums select-text'>
+                  { dateFormat(props.trip.createdAt) }
                 </dd>
               </>
-            ) : null}
+            ) : null }
           </dl>
         </div>
       </div>
 
-      <div className='relative flex shrink-0 flex-row items-end justify-between gap-4 border-line border-t border-dashed bg-bg-lift p-4 sm:w-36 sm:flex-col sm:items-stretch sm:border-t-0 sm:border-l'>
-        <span aria-hidden='true' className={notchCva({ end: 'start' })} />
-        <span aria-hidden='true' className={notchCva({ end: 'end' })} />
+      <div className = 'relative flex shrink-0 flex-row items-end justify-between gap-4 border-t border-dashed border-line bg-bg-lift p-4 sm:w-36 sm:flex-col sm:items-stretch sm:border-t-0 sm:border-l'>
+        <span aria-hidden = 'true' className = { notchCva({ end: 'start' }) } />
+        <span aria-hidden = 'true' className = { notchCva({ end: 'end' }) } />
 
-        <div className='flex flex-col'>
-          <span className='text-mute text-xs uppercase tracking-[0.18em]'>
+        <div className = 'flex flex-col'>
+          <span className = 'text-xs tracking-[0.18em] text-mute uppercase'>
             flight
           </span>
-          <span className='select-text font-bold text-2xl tabular-nums leading-none'>
-            {String(flightNumber).padStart(4, '0')}
+          <span className = 'text-2xl leading-none font-bold tabular-nums select-text'>
+            { String(flightNumber).padStart(4, '0') }
           </span>
         </div>
 
-        {cancelTripMeta.error ? (
-          <p className='text-red text-xs' role='alert'>
+        { cancelTripMeta.error ? (
+          <p className = 'text-xs text-red' role = 'alert'>
             Cancel failed. Try again.
           </p>
-        ) : null}
+        ) : null }
 
         <Button
-          className='relative z-10 sm:w-full'
-          disabled={isDisabled}
-          onClick={submit}
-          size='sm'
-          variant={actionVariant}>
-          {actionLabel}
+          className = 'relative z-10 sm:w-full'
+          disabled = { isDisabled }
+          size = 'sm'
+          variant = { actionVariant }
+          onClick = { submit }>
+          { actionLabel }
         </Button>
       </div>
     </article>
   );
 };
 
-/* Styles */
 const ticketCva = cva({
   base: 'group/ticket relative isolate flex flex-col overflow-hidden border border-line bg-bg-soft transition-colors has-[a:focus-visible]:border-primary has-[a:hover]:border-primary has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-primary/40 sm:flex-row',
 });
 
 const bodyCva = cva({
-  base: 'relative grow overflow-hidden p-5',
+  base:            'relative grow overflow-hidden p-5',
   defaultVariants: { isDetailed: false },
-  variants: {
+  variants:        {
     isDetailed: {
       false: 'min-h-40',
-      true: 'min-h-56 sm:min-h-64',
+      true:  'min-h-56 sm:min-h-64',
     },
   },
 });
 
 // the perforation's two bites, the page colour cut out of the stub edge
 const notchCva = cva({
-  base: 'absolute size-4 rounded-full bg-background',
+  base:     'absolute size-4 rounded-full bg-background',
   variants: {
     end: {
       end: 'top-0 right-0 translate-x-1/2 -translate-y-1/2 sm:top-auto sm:right-auto sm:bottom-0 sm:left-0 sm:-translate-x-1/2 sm:translate-y-1/2',
@@ -190,43 +191,43 @@ const notchCva = cva({
 
 const labelCn = 'text-mute uppercase tracking-[0.18em] text-xs self-center';
 
-/* Helpers */
 const seatFace = {
   booked: {
-    actionLabel: 'Trip booked',
+    actionLabel:   'Trip booked',
     actionVariant: 'default',
-    stamp: { className: 'border-green text-green', label: 'booked' },
+    stamp:         { className: 'border-green text-green', label: 'booked' },
   },
   inCart: {
-    actionLabel: 'Remove',
+    actionLabel:   'Remove',
     actionVariant: 'outline',
-    stamp: { className: 'border-yellow text-yellow', label: 'in cart' },
+    stamp:         { className: 'border-yellow text-yellow', label: 'in cart' },
   },
   open: { actionLabel: 'Add to cart', actionVariant: 'default', stamp: null },
   trip: {
-    actionLabel: 'Cancel trip',
+    actionLabel:   'Cancel trip',
     actionVariant: 'outline',
-    stamp: { className: 'border-green text-green', label: 'booked' },
+    stamp:         { className: 'border-green text-green', label: 'booked' },
   },
 } as const satisfies Record<SeatState, SeatFace>;
 
 function seatStateOf(flags: {
   isBooked: boolean;
   isInCart: boolean;
-  isTrip: boolean;
+  isTrip:   boolean;
 }): SeatState {
   if (flags.isTrip) return 'trip';
   if (flags.isBooked) return 'booked';
   if (flags.isInCart) return 'inCart';
+
   return 'open';
 }
 
-const backgrounds = [galaxyJpg, issJpg, moonJpg];
+const backgrounds = [ galaxyJpg, issJpg, moonJpg ];
 
 function getBgImage(flightNumber: number) {
   const bg = flightNumber % backgrounds.length;
 
-  return `url(${backgrounds[bg]})`;
+  return `url(${ backgrounds[ bg ] })`;
 }
 
 function dateFormat(iso: string) {
@@ -236,20 +237,19 @@ function dateFormat(iso: string) {
   }).format(new Date(iso));
 }
 
-/* Types */
 interface LaunchTileProps {
-  className?: string;
+  className?:  string;
   isDetailed?: boolean;
-  launch: gql.LaunchFragmentFragment;
-  trip?: TripData;
+  launch:      gql.LaunchFragmentFragment;
+  trip?:       TripData;
 }
 
-type TripData = gql.UserProfileQuery['userProfile']['trips'][number];
+type TripData = gql.UserProfileQuery[ 'userProfile' ][ 'trips' ][ number ];
 
 type SeatState = 'booked' | 'inCart' | 'open' | 'trip';
 
 interface SeatFace {
-  actionLabel: string;
+  actionLabel:   string;
   actionVariant: 'default' | 'outline';
-  stamp: { className: string; label: string } | null;
+  stamp:         { className: string; label: string } | null;
 }

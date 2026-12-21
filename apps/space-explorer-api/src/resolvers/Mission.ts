@@ -10,7 +10,6 @@ export const Mission: MissionResolvers = {
   },
 };
 
-/* Types */
 interface MissionResolvers {
   missionPatch: Resolver<gql.MissionMissionPatchArgs, types.TMission>;
 }

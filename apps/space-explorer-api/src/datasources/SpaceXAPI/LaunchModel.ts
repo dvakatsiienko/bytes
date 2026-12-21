@@ -10,6 +10,12 @@ import type { GatewayLaunch, GatewayRocket } from './types';
  * had to mean once the upstream lost the data.
  */
 export class LaunchModel implements TLaunchModel {
+  flightNumber: number;
+
+  id:      string;
+  mission: TMission;
+  rocket:  TRocket;
+  site:    string;
   constructor(
     launch: GatewayLaunch,
     flightNumber: number,
@@ -23,7 +29,7 @@ export class LaunchModel implements TLaunchModel {
 
     const rocketName = launch.rocket ?? namePart(launch.name, 0);
     this.rocket = {
-      id: slug(rocketName),
+      id:   slug(rocketName),
       name: rocketName,
       type: familyByRocket.get(rocketName) ?? ROCKET_TYPE_UNKNOWN,
     };
@@ -35,18 +41,11 @@ export class LaunchModel implements TLaunchModel {
       // showing a broken tile.
       missionPatchLarge: '',
       missionPatchSmall: '',
-      name: namePart(launch.name, 1),
+      name:              namePart(launch.name, 1),
     };
   }
-
-  id: string;
-  flightNumber: number;
-  site: string;
-  rocket: TRocket;
-  mission: TMission;
 }
 
-/* Helpers */
 /** Shown where the gateway serves no launchpad, which is nearly every row. */
 const SITE_UNKNOWN = 'Unknown';
 const ROCKET_TYPE_UNKNOWN = 'Unknown';
@@ -60,7 +59,7 @@ const namePart = (name: string, index: number) => {
   const parts = name.split(' | ');
   if (parts.length < 2) return name.trim();
 
-  return (parts[index] ?? name).trim();
+  return (parts[ index ] ?? name).trim();
 };
 
 const slug = (value: string) =>
@@ -83,29 +82,28 @@ const slug = (value: string) =>
  * already drops unresolvable trips rather than failing the profile.
  */
 const launchId = (launch: GatewayLaunch) =>
-  `${launch.date_utc.slice(0, 10)}-${slug(launch.name)}`;
+  `${ launch.date_utc.slice(0, 10) }-${ slug(launch.name) }`;
 
 /** `/rockets` keyed by name, which is how a launch refers to its rocket now. */
 export const rocketFamilies = (rockets: GatewayRocket[]) =>
-  new Map(rockets.map((rocket) => [rocket.name, rocket.family]));
+  new Map(rockets.map((rocket) => [ rocket.name, rocket.family ]));
 
-/* Types */
 interface TLaunchModel {
   flightNumber: number;
-  id: string;
-  mission: TMission;
-  rocket: TRocket;
-  site: string;
+  id:           string;
+  mission:      TMission;
+  rocket:       TRocket;
+  site:         string;
 }
 
 export interface TMission {
   missionPatchLarge: string;
   missionPatchSmall: string;
-  name: string;
+  name:              string;
 }
 
 export interface TRocket {
-  id: string;
+  id:   string;
   name: string;
   type: string;
 }

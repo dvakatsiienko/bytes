@@ -12,6 +12,7 @@ export const boundsOf = (boards: readonly Rect[]): Rect => {
   const top = Math.min(...boards.map((board) => board.y));
   const right = Math.max(...boards.map((board) => board.x + board.w));
   const bottom = Math.max(...boards.map((board) => board.y + board.h));
+
   return { h: bottom - top, w: right - left, x: left, y: top };
 };
 
@@ -27,6 +28,7 @@ export const frameRect = (
     Math.max(1, viewport.h - 2 * pad) / rect.h,
   );
   const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, fit));
+
   return {
     scale,
     x: viewport.w / 2 - (rect.x + rect.w / 2) * scale,
@@ -54,8 +56,8 @@ export const wheelView = (view: View, wheel: Wheel): View => {
   if (!(wheel.ctrlKey || wheel.metaKey))
     return {
       scale: view.scale,
-      x: view.x - toPx(wheel.deltaX),
-      y: view.y - toPx(wheel.deltaY),
+      x:     view.x - toPx(wheel.deltaX),
+      y:     view.y - toPx(wheel.deltaY),
     };
   const px = Math.min(
     MAX_DELTA_PX,
@@ -69,6 +71,7 @@ export const wheelView = (view: View, wheel: Wheel): View => {
     Math.max(MIN_SCALE, view.scale * 2 ** (-px / perDoubling)),
   );
   const ratio = scale / view.scale;
+
   return {
     scale,
     x: wheel.pointX - (wheel.pointX - view.x) * ratio,
@@ -98,10 +101,12 @@ export const revealRect = (
   const shift = (start: number, end: number, size: number) => {
     if (start < pad) return pad - start;
     if (end > size - pad) return size - pad - end;
+
     return 0;
   };
   const dx = shift(left, right, viewport.w);
   const dy = shift(top, bottom, viewport.h);
+
   return dx === 0 && dy === 0
     ? null
     : { scale: view.scale, x: view.x + dx, y: view.y + dy };
@@ -115,8 +120,9 @@ export const stepAsk = (
 ) => {
   const index = asks.findIndex((ask) => ask.id === currentId);
   if (index === -1)
-    return (asks.find((ask) => ask.state === 'open') ?? asks[0])?.id;
-  return asks[(index + direction + asks.length) % asks.length]?.id;
+    return (asks.find((ask) => ask.state === 'open') ?? asks[ 0 ])?.id;
+
+  return asks[ (index + direction + asks.length) % asks.length ]?.id;
 };
 
 /** a locked moved ask is not dima's to answer, so it is left out */
@@ -125,7 +131,7 @@ export const openCountOf = (
 ) => asks.filter((ask) => ask.state === 'open' && !ask.isMoved).length;
 
 export const tabTitle = (job: string, open: number) =>
-  open > 0 ? `(${open}) ${job} · design loupe` : `${job} · design loupe`;
+  open > 0 ? `(${ open }) ${ job } · design loupe` : `${ job } · design loupe`;
 
 /** the lens mark; with open asks a count badge sits on it, «9+» past nine */
 export const faviconSvg = (open: number) => {
@@ -134,12 +140,11 @@ export const faviconSvg = (open: number) => {
   // a dark disc with a white edge reads on a light and a dark tab bar alike
   const badge =
     open > 0
-      ? `<circle cx="23" cy="9" r="9" fill="#1c1b19" stroke="#fff" stroke-width="1.5"/><text x="23" y="13" font-family="system-ui,sans-serif" font-size="${open > 9 ? 9 : 12}" font-weight="700" text-anchor="middle" fill="#fff">${open > 9 ? '9+' : open}</text>`
+      ? `<circle cx="23" cy="9" r="9" fill="#1c1b19" stroke="#fff" stroke-width="1.5"/><text x="23" y="13" font-family="system-ui,sans-serif" font-size="${ open > 9 ? 9 : 12 }" font-weight="700" text-anchor="middle" fill="#fff">${ open > 9 ? '9+' : open }</text>`
       : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${lens}${badge}</svg>`;
-};
 
-/* Types */
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${ lens }${ badge }</svg>`;
+};
 
 export interface Rect {
   h: number;
@@ -155,17 +160,17 @@ export interface Size {
 
 export interface View {
   scale: number;
-  x: number;
-  y: number;
+  x:     number;
+  y:     number;
 }
 
 export interface Wheel {
-  ctrlKey: boolean;
+  ctrlKey:   boolean;
   deltaMode: number;
-  deltaX: number;
-  deltaY: number;
-  metaKey: boolean;
+  deltaX:    number;
+  deltaY:    number;
+  metaKey:   boolean;
   /** the pointer, relative to the surface's top left */
-  pointX: number;
-  pointY: number;
+  pointX:    number;
+  pointY:    number;
 }

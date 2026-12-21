@@ -13,16 +13,16 @@ export const Query: QueryResolvers = {
     const launches = await dataSources.spaceXAPI.getLaunches();
 
     const list = paginate({
-      after: args.after ?? 0,
+      after:    args.after ?? 0,
       pageSize: args.pageSize ?? 10,
-      results: launches,
+      results:  launches,
     });
 
     const last = list.at(-1);
 
     return {
       // cursor is Int! — fall back to 0 for an empty page rather than null
-      cursor: last?.flightNumber ?? 0,
+      cursor:  last?.flightNumber ?? 0,
       hasMore: last
         ? last.flightNumber !== launches.at(-1)?.flightNumber
         : false,
@@ -39,9 +39,8 @@ export const Query: QueryResolvers = {
   },
 };
 
-/* Types */
 interface QueryResolvers {
-  launch: Resolver<gql.QueryLaunchArgs>;
-  launches: Resolver<gql.QueryLaunchesArgs>;
+  launch:      Resolver<gql.QueryLaunchArgs>;
+  launches:    Resolver<gql.QueryLaunchesArgs>;
   userProfile: Resolver;
 }

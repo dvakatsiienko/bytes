@@ -12,50 +12,50 @@ import { display, figures } from '@/theme/fonts';
 export const LedgerSheet = () => (
   <div
     aria-hidden
-    className='w-[720px] max-w-none rotate-[-1.5deg] border border-rule bg-white shadow-[0_24px_60px_-30px_rgba(23,28,24,0.35)]'>
-    <header className='flex items-end justify-between border-rule border-b px-8 py-6'>
+    className = 'w-[720px] max-w-none rotate-[-1.5deg] border border-rule bg-white shadow-[0_24px_60px_-30px_rgba(23,28,24,0.35)]'>
+    <header className = 'flex items-end justify-between border-b border-rule px-8 py-6'>
       <div>
-        <p className='caption text-ink-soft'>Payments received</p>
-        <p className={`${display.className} mt-2 text-2xl tracking-tight`}>
+        <p className = 'caption text-ink-soft'>Payments received</p>
+        <p className = { `${ display.className } mt-2 text-2xl tracking-tight` }>
           March 2026
         </p>
       </div>
 
-      <span className='caption border-2 border-seal px-3 py-1.5 font-semibold text-seal'>
+      <span className = 'caption border-2 border-seal px-3 py-1.5 font-semibold text-seal'>
         All settled
       </span>
     </header>
 
-    <div className='greenbar'>
-      {PAYMENTS.map((payment) => (
+    <div className = 'greenbar'>
+      { PAYMENTS.map((payment) => (
         <div
-          className='flex items-baseline gap-6 px-8 py-2.5'
-          key={payment.client}>
+          key = { payment.client }
+          className = 'flex items-baseline gap-6 px-8 py-2.5'>
           <span
-            className={`${figures.className} shrink-0 text-ink-soft text-xs`}>
-            {payment.date}
+            className = { `${ figures.className } shrink-0 text-xs text-ink-soft` }>
+            { payment.date }
           </span>
-          <span className='min-w-0 flex-1 truncate text-sm'>
-            {payment.client}
+          <span className = 'min-w-0 flex-1 truncate text-sm'>
+            { payment.client }
           </span>
           <span
-            className={`${figures.className} shrink-0 text-seal text-sm tabular-nums`}>
-            +{payment.amount}
+            className = { `${ figures.className } shrink-0 text-sm text-seal tabular-nums` }>
+            +{ payment.amount }
           </span>
         </div>
-      ))}
+      )) }
     </div>
 
-    <footer className='flex items-end justify-between gap-6 border-ink border-t-2 px-8 py-6'>
+    <footer className = 'flex items-end justify-between gap-6 border-t-2 border-ink px-8 py-6'>
       <div>
-        <p className='caption text-ink-soft'>Nothing overdue</p>
-        <p className='mt-1 text-ink-soft text-sm'>7 of 7 invoices paid</p>
+        <p className = 'caption text-ink-soft'>Nothing overdue</p>
+        <p className = 'mt-1 text-sm text-ink-soft'>7 of 7 invoices paid</p>
       </div>
 
-      <div className='text-right'>
-        <p className='caption text-ink-soft'>Collected</p>
+      <div className = 'text-right'>
+        <p className = 'caption text-ink-soft'>Collected</p>
         <p
-          className={`${figures.className} mt-1 text-4xl text-seal tabular-nums`}>
+          className = { `${ figures.className } mt-1 text-4xl text-seal tabular-nums` }>
           $12,480.00
         </p>
       </div>

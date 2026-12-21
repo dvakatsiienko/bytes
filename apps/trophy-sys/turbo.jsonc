@@ -21,8 +21,8 @@
         "VERCEL",
         "ADMIN_EMAIL",
         "ADMIN_PASSWORD",
-        "ADMIN_SECRET"
-      ]
-    }
-  }
+        "ADMIN_SECRET",
+      ],
+    },
+  },
 }

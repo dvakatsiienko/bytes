@@ -17,13 +17,14 @@ const devDot =
 
 /** a dev studio's icon carries a small ink dot in its top-right corner */
 export const markDev = (svg: string) =>
-  svg.replace('</svg>', `${devDot}</svg>`);
+  svg.replace('</svg>', `${ devDot }</svg>`);
 
 let adaptiveSvg: Promise<string> | undefined;
 
 const loadAdaptiveSvg = async () => {
   const response = await fetch('/favicon.svg');
-  if (!response.ok) throw new Error(`favicon.svg answered ${response.status}`);
+  if (!response.ok) throw new Error(`favicon.svg answered ${ response.status }`);
+
   return response.text();
 };
 
@@ -39,6 +40,7 @@ export const showFavicon = async (scheme: 'light' | 'dark', isDev: boolean) => {
     svg = await adaptiveSvg;
   } catch {
     adaptiveSvg = undefined;
+
     return;
   }
   const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');

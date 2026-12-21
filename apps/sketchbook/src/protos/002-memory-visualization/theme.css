@@ -8,7 +8,7 @@
   ember (feedback) · lichen (project) · tide (reference) · seam (hairlines).
 */
 
-[data-proto-theme="memory-viz"] {
+[data-proto-theme='memory-viz'] {
   --void: #f6f4ee;
   --glow: #1c1a24;
   --pulse: #7048e8;
@@ -36,7 +36,7 @@
   background: var(--void);
 }
 
-[data-proto-theme="memory-viz"][data-mode="dark"] {
+[data-proto-theme='memory-viz'][data-mode='dark'] {
   --void: #0e0c14;
   --glow: #e8e5f2;
   --pulse: #9d7bff;

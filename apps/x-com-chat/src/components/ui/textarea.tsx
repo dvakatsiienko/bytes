@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
-import { type VariantProps, cva } from 'cva';
+import { cva, type VariantProps } from 'cva';
 import { cn } from '@ui/kit/lib/utils';
 import useEventListener from '@use-it/event-listener';
 
@@ -19,8 +19,15 @@ function Textarea({ className, ...props }: TextareaProps) {
   return (
     // TODO themed caret color
     <textarea
+      ref = { ref }
+      // the notes box is the page's one input, focusing it on load is the intent
+      // oxlint-disable-next-line jsx-a11y/no-autofocus
       autoFocus
-      className={textareaCn({
+      data-slot = 'textarea'
+      name = { props.name ?? 'textarea' }
+      placeholder = { `⌘+K ${ props.placeholder ?? 'Notes...' }` }
+      value = { props.value }
+      className = { textareaCn({
         className: cn(
           'field-sizing-content flex min-h-16 w-full px-3 py-2',
           'rounded-md border border-border',
@@ -33,22 +40,16 @@ function Textarea({ className, ...props }: TextareaProps) {
           // 'focus-visible:border-ring focus-visible:ring-ring/50 outline-none focus-visible:ring-[3px]',
           className,
         ),
-        depth: 'inner',
+        depth:  'inner',
         intent: props.intent,
-      })}
-      data-slot='textarea'
-      name={props.name ?? 'textarea'}
-      onChange={props.onChange}
-      onKeyDown={props.onKeyDown}
-      placeholder={`⌘+K ${props.placeholder ?? 'Notes...'}`}
-      ref={ref}
-      value={props.value}
-      {...props}
+      }) }
+      onChange = { props.onChange }
+      onKeyDown = { props.onKeyDown }
+      { ...props }
     />
   );
 }
 
-/* Styles */
 const textareaCn = cva({
   base: [
     'w-full resize-none pb-10',
@@ -56,7 +57,7 @@ const textareaCn = cva({
     'text-base placeholder:text-muted-foreground md:text-sm',
   ],
   defaultVariants: {
-    depth: 'inner',
+    depth:  'inner',
     intent: 'primary',
   },
   variants: {
@@ -73,12 +74,11 @@ const textareaCn = cva({
     },
     intent: {
       primary: 'bg-input',
-      unset: null,
+      unset:   null,
     },
   },
 });
 
-/* Types */
 interface TextareaProps extends React.ComponentProps<'textarea'>, TextareaCva {
   ref?: React.RefObject<HTMLTextAreaElement | null>;
 }

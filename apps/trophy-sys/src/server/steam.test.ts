@@ -42,7 +42,7 @@ test('rarity is null when the global percentages have nothing for it', () => {
   const none = achievementBuild({ apiname: 'a0' }, new Map());
   expect(none.rarity).toBe(null);
 
-  const known = achievementBuild({ apiname: 'a0' }, new Map([['a0', 62.7]]));
+  const known = achievementBuild({ apiname: 'a0' }, new Map([[ 'a0', 62.7 ]]));
   expect(known.rarity).toBe(62.7);
 });
 

@@ -13,8 +13,8 @@ it.each([
     'in 38 min',
     0.37,
   ],
-  ['a bench, 61 s left', 'kokoro', 'benched', 61_000, 'in 1 min', 0.983],
-  ['a bench, 59 s left', 'kokoro', 'benched', 59_000, 'in 1 min', 0.984],
+  [ 'a bench, 61 s left', 'kokoro', 'benched', 61_000, 'in 1 min', 0.983 ],
+  [ 'a bench, 59 s left', 'kokoro', 'benched', 59_000, 'in 1 min', 0.984 ],
   [
     'elevenlabs out of quota, 13 days left',
     'elevenlabs',
@@ -61,7 +61,7 @@ it('says the day for a long wait and the time for a short one', () => {
       NOW,
     )?.back;
 
-  expect([at(13 * 86_400_000), at(38 * 60_000)]).toEqual([
+  expect([ at(13 * 86_400_000), at(38 * 60_000) ]).toEqual([
     'back dec 14',
     'back at 19:40',
   ]);
@@ -72,11 +72,11 @@ it('names a card by its id when the label only dresses it up', () => {
     id,
     label,
     languages: [],
-    voices: [],
+    voices:    [],
   });
 
   expect([
     nameOf(entry('kokoro', 'Kokoro (local)')),
     nameOf(entry('system', 'macOS voice')),
-  ]).toEqual(['kokoro', 'macOS voice']);
+  ]).toEqual([ 'kokoro', 'macOS voice' ]);
 });

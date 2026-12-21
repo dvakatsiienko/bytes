@@ -2,5 +2,6 @@
 (() => {
   const frame = window.__boardLinkFrame;
   if (!frame) return 'no clicked board';
+
   return frame.contentWindow?.__boardKept ? 'kept' : 'reloaded';
 })();

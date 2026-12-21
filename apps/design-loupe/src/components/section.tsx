@@ -11,13 +11,15 @@ import { usePath } from '@/route.ts';
 export const Section = (props: SectionProps) => {
   return (
     <ErrorBoundary
-      fallbackRender={(fallback) => {
-        return <SectionFallback {...fallback} what={sections[props.name]} />;
-      }}
       // a new ask or board in the path clears the error by itself
-      resetKeys={[usePath()]}>
-      <DevCrash section={props.name} />
-      {props.children}
+      resetKeys = { [ usePath() ] }
+      // fallbackRender is react-error-boundary's render prop: the boundary calls it as a function and it needs this section's name, so it is not a component with state
+      // oxlint-disable-next-line react/no-unstable-nested-components
+      fallbackRender = { (fallback) => {
+        return <SectionFallback { ...fallback } what = { sections[ props.name ] } />;
+      } }>
+      <DevCrash section = { props.name } />
+      { props.children }
     </ErrorBoundary>
   );
 };
@@ -25,19 +27,19 @@ export const Section = (props: SectionProps) => {
 /** the last net, when a render fails outside both sections */
 export const RootFallback = (props: FallbackProps) => {
   return (
-    <main className='grid h-dvh place-items-center bg-desk p-6'>
+    <main className = 'grid h-dvh place-items-center bg-desk p-6'>
       <div
-        className='flex max-w-lg flex-col gap-3 rounded-xl border bg-card p-6'
-        role='alert'>
-        <h1 className='font-semibold text-xl'>loupe stopped drawing</h1>
-        <p className='select-all font-mono text-muted-foreground text-xs'>
-          {errorText(props.error)}
+        className = 'flex max-w-lg flex-col gap-3 rounded-xl border bg-card p-6'
+        role = 'alert'>
+        <h1 className = 'text-xl font-semibold'>loupe stopped drawing</h1>
+        <p className = 'font-mono text-xs text-muted-foreground select-all'>
+          { errorText(props.error) }
         </p>
         <Button
-          className='self-start'
-          onClick={() => location.reload()}
-          size='sm'
-          variant='outline'>
+          className = 'self-start'
+          size = 'sm'
+          variant = 'outline'
+          onClick = { () => location.reload() }>
           reload loupe
         </Button>
       </div>
@@ -51,53 +53,50 @@ export const errorText = (error: unknown) =>
 const SectionFallback = (props: SectionFallbackProps) => {
   return (
     <div
-      className='flex h-full min-h-40 w-full flex-col items-center justify-center gap-3 overflow-auto bg-desk p-6 text-center'
-      role='alert'>
-      <span className='grid size-10 place-items-center rounded-full bg-muted text-muted-foreground'>
-        <SearchXIcon aria-hidden className='size-5' />
+      className = 'flex h-full min-h-40 w-full flex-col items-center justify-center gap-3 overflow-auto bg-desk p-6 text-center'
+      role = 'alert'>
+      <span className = 'grid size-10 place-items-center rounded-full bg-muted text-muted-foreground'>
+        <SearchXIcon aria-hidden className = 'size-5' />
       </span>
-      <div className='flex flex-col gap-1'>
-        <p className='font-semibold text-base'>{props.what} stopped drawing</p>
-        <p className='text-muted-foreground text-sm'>
+      <div className = 'flex flex-col gap-1'>
+        <p className = 'text-base font-semibold'>{ props.what } stopped drawing</p>
+        <p className = 'text-sm text-muted-foreground'>
           the rest of loupe still works
         </p>
       </div>
-      <Button onClick={props.resetErrorBoundary} size='sm' variant='outline'>
+      <Button size = 'sm' variant = 'outline' onClick = { props.resetErrorBoundary }>
         <RotateCcwIcon /> try again
       </Button>
-      {isDev ? (
-        <details className='w-full max-w-md text-left text-muted-foreground'>
-          <summary className='cursor-pointer text-center text-sm'>
+      { isDev ? (
+        <details className = 'w-full max-w-md text-left text-muted-foreground'>
+          <summary className = 'cursor-pointer text-center text-sm'>
             what broke
           </summary>
-          <pre className='mt-2 max-h-40 select-all overflow-auto whitespace-pre-wrap rounded-lg bg-muted p-3 font-mono text-foreground text-xs'>
-            {errorText(props.error)}
+          <pre className = 'mt-2 max-h-40 overflow-auto rounded-lg bg-muted p-3 font-mono text-xs whitespace-pre-wrap text-foreground select-all'>
+            { errorText(props.error) }
           </pre>
         </details>
-      ) : null}
+      ) : null }
     </div>
   );
 };
 
 const DevCrash = (props: { section: SectionName }) => {
   devCrash(props.section);
+
   return null;
 };
 
-/* Helpers */
-
 const sections = {
-  panel: 'the ask panel',
+  panel:   'the ask panel',
   surface: 'the boards',
 } as const;
-
-/* Types */
 
 type SectionName = keyof typeof sections;
 
 interface SectionProps {
   children: ReactNode;
-  name: SectionName;
+  name:     SectionName;
 }
 
 interface SectionFallbackProps extends FallbackProps {

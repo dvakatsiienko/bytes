@@ -1,52 +1,48 @@
-/** biome-ignore-all lint/correctness/noUnusedImports: wip */
-
-import { type VariantProps, cva, cx } from 'cva';
-import { Masonry, type RenderComponentProps } from 'masonic';
+import { cva, cx, type VariantProps } from 'cva';
 
 import { Tool } from './Tool';
-import type { ITool, Stuff } from './toolConfig';
+import type { ITool } from './toolConfig';
 
 export const ToolSection = (props: ToolSectionProps) => {
   return (
     <section
-      className={cx(
+      className = { cx(
         'w-full p-2 px-1.5',
         'bg-gray-5 dark:bg-gray-1',
         'rounded-md',
         props.className,
-      )}>
-      <h5 className={toolSectionHeadingCn()}>
-        <span className={headingAccentCn({ color: props.color })} />
-        {props.title}
+      ) }>
+      <h5 className = { toolSectionHeadingCn() }>
+        <span className = { headingAccentCn({ color: props.color }) } />
+        { props.title }
       </h5>
-      <hr className='mx-auto mt-0 mb-1 w-[calc(100%-0.5rem)] border-gray-500/10 dark:border-gray-750/50' />
+      <hr className = 'dark:border-gray-750/50 mx-auto mt-0 mb-1 w-[calc(100%-0.5rem)] border-gray-500/10' />
 
-      <section className={toolListCn()}>
-        {props.toolList.map((tool) => (
-          <Tool Icon={tool.icon} key={tool.name} name={tool.name} />
-        ))}
+      <section className = { toolListCn() }>
+        { props.toolList.map((tool) => (
+          <Tool key = { tool.name } Icon = { tool.icon } name = { tool.name } />
+        )) }
       </section>
     </section>
   );
 };
 
-/* Styles */
 const headingAccentCn = cva({
-  base: 'mt-0.5 inline-flex size-1 rounded-full',
+  base:            'mt-0.5 inline-flex size-1 rounded-full',
   defaultVariants: { color: 'purple' },
-  variants: {
+  variants:        {
     color: {
-      blue: 'bg-blue-500 dark:bg-blue-400',
-      cyan: 'bg-cyan-500 dark:bg-cyan-400',
+      blue:    'bg-blue-500 dark:bg-blue-400',
+      cyan:    'bg-cyan-500 dark:bg-cyan-400',
       emerald: 'bg-emerald-500 dark:bg-emerald-400',
       fuchsia: 'bg-fuchsia-500 dark:bg-fuchsia-400',
-      indigo: 'bg-indigo-500 dark:bg-indigo-400',
-      lime: 'bg-lime-500 dark:bg-lime-400',
-      orange: 'bg-orange-500 dark:bg-orange-400',
-      purple: 'bg-purple-500 dark:bg-purple-400',
-      rose: 'bg-rose-500 dark:bg-rose-400',
-      sky: 'bg-sky-500 dark:bg-sky-400',
-      violet: 'bg-violet-500 dark:bg-violet-400',
+      indigo:  'bg-indigo-500 dark:bg-indigo-400',
+      lime:    'bg-lime-500 dark:bg-lime-400',
+      orange:  'bg-orange-500 dark:bg-orange-400',
+      purple:  'bg-purple-500 dark:bg-purple-400',
+      rose:    'bg-rose-500 dark:bg-rose-400',
+      sky:     'bg-sky-500 dark:bg-sky-400',
+      violet:  'bg-violet-500 dark:bg-violet-400',
     },
   },
 });
@@ -63,12 +59,11 @@ const toolListCn = cva({
   ),
 });
 
-/* Types */
 // interface ToolSectionProps extends RenderComponentProps<Stuff> {
 interface ToolSectionProps extends ToolSectionCnProps {
   className?: string;
-  title: string;
-  toolList: ITool[];
+  title:      string;
+  toolList:   ITool[];
 }
 
 type ToolSectionCnProps = VariantProps<typeof headingAccentCn>;

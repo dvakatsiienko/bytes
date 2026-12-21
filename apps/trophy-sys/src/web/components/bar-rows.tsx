@@ -1,8 +1,8 @@
+import { motion } from 'motion/react';
 import { AxisBottom } from '@visx/axis';
 import { ParentSize } from '@visx/responsive';
 import { scaleLinear } from '@visx/scale';
 import { useTooltip } from '@visx/tooltip';
-import { motion } from 'motion/react';
 
 import { AXIS_BOTTOM, CHART_INK } from '../helpers/chart-theme.ts';
 import type { TooltipRow } from './chart-tooltip.tsx';
@@ -16,8 +16,8 @@ import { ChartTooltip, TooltipLayer } from './chart-tooltip.tsx';
 export const BarRows = (props: BarRowsProps) => {
   if (props.rows.length === 0)
     return (
-      <p className='grid h-24 place-items-center px-6 text-center text-[12px] text-dim'>
-        {props.empty ?? 'nothing to show here'}
+      <p className = 'grid h-24 place-items-center px-6 text-center text-[12px] text-dim'>
+        { props.empty ?? 'nothing to show here' }
       </p>
     );
 
@@ -29,18 +29,18 @@ export const BarRows = (props: BarRowsProps) => {
     (props.axis ? AXIS_HEIGHT + AXIS_PAD : 0);
 
   return (
-    <div className='relative h-full w-full' style={{ minHeight }}>
+    <div className = 'relative h-full w-full' style = {{ minHeight }}>
       <ParentSize>
-        {(size) =>
+        { (size) =>
           size.width > 0 && size.height > 0 ? (
             <Bars
-              accentId={props.accentId}
-              axis={props.axis}
-              height={size.height}
-              label={props.label}
-              onSelect={props.onSelect}
-              rows={props.rows}
-              width={size.width}
+              accentId = { props.accentId }
+              axis = { props.axis }
+              height = { size.height }
+              label = { props.label }
+              rows = { props.rows }
+              width = { size.width }
+              onSelect = { props.onSelect }
             />
           ) : null
         }
@@ -78,14 +78,14 @@ const Bars = (props: BarsProps) => {
   const barHeight = Math.min(Math.round(rowHeight * 0.45), BAR_MAX);
 
   const xScale = scaleLinear<number>({
-    domain: [0, 1],
-    range: [0, trackWidth],
+    domain: [ 0, 1 ],
+    range:  [ 0, trackWidth ],
   });
   // The axis reads in the measure's own units, so the ticks come from a second
   // scale over the real domain rather than over the 0-1 bar fraction.
   const axisScale = scaleLinear<number>({
-    domain: [0, props.axis?.max ?? 1],
-    range: [0, trackWidth],
+    domain: [ 0, props.axis?.max ?? 1 ],
+    range:  [ 0, trackWidth ],
   });
 
   const activeId = tooltip.tooltipData?.id ?? null;
@@ -101,74 +101,73 @@ const Bars = (props: BarsProps) => {
       // Pointer-only enhancement: the label, the readout and the navigation are
       // all in this chart's table view, so the row carries no role and no tab
       // stop of its own.
-      // biome-ignore lint/a11y/noStaticElementInteractions: duplicated in the table view
       <g
+        key = { row.id }
         // Every row answers a hover, so every row shows the pointer — a row
         // that reacts and a row that navigates look the same to the hand.
-        className='cursor-pointer'
-        key={row.id}
-        onMouseEnter={() =>
+        className = 'cursor-pointer'
+        onMouseEnter = { () =>
           tooltip.showTooltip({
             tooltipData: row,
             tooltipLeft: gutter + LABEL_INSET + xScale(row.fraction),
-            tooltipTop: y + rowHeight / 2,
+            tooltipTop:  y + rowHeight / 2,
           })
         }
-        onMouseLeave={tooltip.hideTooltip}
-        {...(props.onSelect && { onClick: () => props.onSelect?.(row.id) })}>
-        {/* The full-width catcher, so the gutter and the empty track answer a
-            hover too — a 3%-long bar is otherwise almost unpointable. */}
-        <rect fill='transparent' height={rowHeight} width={props.width} y={y} />
+        onMouseLeave = { tooltip.hideTooltip }
+        { ...(props.onSelect && { onClick: () => props.onSelect?.(row.id) }) }>
+        { /* The full-width catcher, so the gutter and the empty track answer a
+            hover too — a 3%-long bar is otherwise almost unpointable. */ }
+        <rect fill = 'transparent' height = { rowHeight } width = { props.width } y = { y } />
 
         <text
-          dominantBaseline='middle'
-          fill={labelInk}
-          fontSize={LABEL_FONT}
-          x={LABEL_INSET}
-          y={y + rowHeight / 2}>
-          {clip(
-            isAccent ? `${NOW_PLAYING_MARK} ${row.label}` : row.label,
+          dominantBaseline = 'middle'
+          fill = { labelInk }
+          fontSize = { LABEL_FONT }
+          x = { LABEL_INSET }
+          y = { y + rowHeight / 2 }>
+          { clip(
+            isAccent ? `${ NOW_PLAYING_MARK } ${ row.label }` : row.label,
             gutter,
-          )}
+          ) }
         </text>
 
         <rect
-          fill={CHART_INK.grid}
-          fillOpacity={0.25}
-          height={barHeight}
-          width={trackWidth}
-          x={gutter + LABEL_INSET}
-          y={y + (rowHeight - barHeight) / 2}
+          fill = { CHART_INK.grid }
+          fillOpacity = { 0.25 }
+          height = { barHeight }
+          width = { trackWidth }
+          x = { gutter + LABEL_INSET }
+          y = { y + (rowHeight - barHeight) / 2 }
         />
 
         <motion.rect
-          animate={{ scaleX: 1 }}
-          fill={row.tone}
-          fillOpacity={isActive ? 1 : 0.75}
-          height={barHeight}
-          initial={{ scaleX: 0 }}
-          style={{ transformBox: 'fill-box', transformOrigin: 'left' }}
-          transition={{
-            delay: index * 0.02,
-            duration: 0.4,
-            ease: 'easeOut',
-          }}
+          animate = {{ scaleX: 1 }}
+          fill = { row.tone }
+          fillOpacity = { isActive ? 1 : 0.75 }
+          height = { barHeight }
+          initial = {{ scaleX: 0 }}
+          style = {{ transformBox: 'fill-box', transformOrigin: 'left' }}
           // A floor of two pixels: the shortest bars in a wide-spread set are
           // the whole point of a "quickest first" ranking, and a sub-pixel bar
           // reads as no bar at all.
-          width={Math.max(xScale(row.fraction), MIN_BAR)}
-          x={gutter + LABEL_INSET}
-          y={y + (rowHeight - barHeight) / 2}
+          width = { Math.max(xScale(row.fraction), MIN_BAR) }
+          x = { gutter + LABEL_INSET }
+          y = { y + (rowHeight - barHeight) / 2 }
+          transition = {{
+            delay:    index * 0.02,
+            duration: 0.4,
+            ease:     'easeOut',
+          }}
         />
 
         <text
-          dominantBaseline='middle'
-          fill={isActive ? CHART_INK.text : CHART_INK.axis}
-          fontSize={LABEL_FONT}
-          textAnchor='end'
-          x={props.width - LABEL_INSET}
-          y={y + rowHeight / 2}>
-          {row.value}
+          dominantBaseline = 'middle'
+          fill = { isActive ? CHART_INK.text : CHART_INK.axis }
+          fontSize = { LABEL_FONT }
+          textAnchor = 'end'
+          x = { props.width - LABEL_INSET }
+          y = { y + rowHeight / 2 }>
+          { row.value }
         </text>
       </g>
     );
@@ -176,48 +175,47 @@ const Bars = (props: BarsProps) => {
 
   return (
     <>
-      {/* aria-label rather than <title>: a <title> child is what browsers
-          render as their own native tooltip on hover. */}
+      { /* aria-label rather than <title>: a <title> child is what browsers
+          render as their own native tooltip on hover. */ }
       <svg
-        aria-label={props.label}
-        height={props.height}
-        role='img'
-        width={props.width}>
-        {rowListJSX}
+        aria-label = { props.label }
+        height = { props.height }
+        role = 'img'
+        width = { props.width }>
+        { rowListJSX }
 
-        {props.axis && (
+        { props.axis && (
           <AxisBottom
-            left={gutter + LABEL_INSET}
-            numTicks={4}
-            scale={axisScale}
-            stroke={CHART_INK.axis}
-            tickFormat={(value) => props.axis?.format(Number(value)) ?? ''}
-            tickLabelProps={() => ({
-              fill: CHART_INK.axis,
-              fontSize: LABEL_FONT,
+            left = { gutter + LABEL_INSET }
+            numTicks = { 4 }
+            scale = { axisScale }
+            stroke = { CHART_INK.axis }
+            tickFormat = { (value) => props.axis?.format(Number(value)) ?? '' }
+            tickStroke = { CHART_INK.axis }
+            top = { props.rows.length * rowHeight + PAD * 2 }
+            tickLabelProps = { () => ({
+              fill:       CHART_INK.axis,
+              fontSize:   LABEL_FONT,
               textAnchor: 'middle' as const,
-            })}
-            tickStroke={CHART_INK.axis}
-            top={props.rows.length * rowHeight + PAD * 2}
+            }) }
           />
-        )}
+        ) }
       </svg>
 
-      {tooltip.tooltipOpen && tooltip.tooltipData && (
-        <TooltipLayer left={tooltip.tooltipLeft} top={tooltip.tooltipTop}>
+      { tooltip.tooltipOpen && tooltip.tooltipData && (
+        <TooltipLayer left = { tooltip.tooltipLeft } top = { tooltip.tooltipTop }>
           <ChartTooltip
-            iconUrl={tooltip.tooltipData.iconUrl}
-            note={tooltip.tooltipData.note}
-            rows={tooltip.tooltipData.rows}
-            title={tooltip.tooltipData.label}
+            iconUrl = { tooltip.tooltipData.iconUrl }
+            note = { tooltip.tooltipData.note }
+            rows = { tooltip.tooltipData.rows }
+            title = { tooltip.tooltipData.label }
           />
         </TooltipLayer>
-      )}
+      ) }
     </>
   );
 };
 
-/* Helpers */
 /** Shortest a row may get; it grows past this to fill the panel. */
 const ROW_MIN = 20;
 /** A bar stays a bar — past this it reads as a block. */
@@ -257,6 +255,7 @@ export const NOW_PLAYING_MARK = '▶';
 /** The accent outranks the hover: a «now playing» row stays marked under the pointer. */
 const labelInkOf = (isAccent: boolean, isActive: boolean) => {
   if (isAccent) return CHART_INK.ring;
+
   return isActive ? CHART_INK.text : CHART_INK.axis;
 };
 /**
@@ -270,28 +269,28 @@ const CHAR_WIDTH = LABEL_FONT * 0.6;
 /** SVG text has no ellipsis, so the label is cut to what the gutter can hold. */
 const clip = (label: string, gutter: number) => {
   const fits = Math.max(Math.floor((gutter - LABEL_INSET * 2) / CHAR_WIDTH), 6);
-  return label.length > fits ? `${label.slice(0, fits - 1)}…` : label;
+
+  return label.length > fits ? `${ label.slice(0, fits - 1) }…` : label;
 };
 
-/* Types */
 export interface BarDatum {
   /** 0-1, where 1 is the longest bar in the set. */
   fraction: number;
-  iconUrl?: string;
-  id: string;
-  label: string;
-  note?: string;
-  rows: TooltipRow[];
+  iconUrl?: string | undefined;
+  id:       string;
+  label:    string;
+  note?:    string | undefined;
+  rows:     TooltipRow[];
   /** A CSS colour — the charts take these from `chart-theme`. */
-  tone: string;
+  tone:     string;
   /** The readout printed at the right edge. */
-  value: string;
+  value:    string;
 }
 
 /** What the full track is worth, so the axis can print real units. */
 export interface BarAxis {
   format: (value: number) => string;
-  max: number;
+  max:    number;
 }
 
 /**
@@ -306,18 +305,18 @@ export interface BarChart {
 
 interface BarRowsProps {
   /** The one row marked «now playing», if it is in this chart. */
-  accentId?: string | null;
+  accentId?: string | null | undefined;
   /** Given only when the bars run from zero — an offset scale has no axis. */
-  axis?: BarAxis;
+  axis?:     BarAxis | undefined;
   /** Shown instead of the chart when there are no rows. */
-  empty?: string;
+  empty?:    string;
   /** What the whole chart says, for a screen reader. */
-  label: string;
-  onSelect?: (id: string) => void;
-  rows: BarDatum[];
+  label:     string;
+  onSelect?: ((id: string) => void) | undefined;
+  rows:      BarDatum[];
 }
 
 interface BarsProps extends BarRowsProps {
   height: number;
-  width: number;
+  width:  number;
 }

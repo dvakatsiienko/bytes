@@ -20,13 +20,13 @@ import type {
 import { authGet, numberOr } from './auth.ts';
 import { cached } from './cache.ts';
 import {
-  type PlayIndex,
   nameKey,
   nameKeyLoose,
+  type PlayIndex,
   playtimeFetch,
   playtimeMatch,
 } from './playtime.ts';
-import { type PurchasedTitle, purchasedFetch } from './purchased.ts';
+import { purchasedFetch, type PurchasedTitle } from './purchased.ts';
 
 /**
  * PSN sends these for PS5 titles that count towards a target, but psn-api's
@@ -35,8 +35,8 @@ import { type PurchasedTitle, purchasedFetch } from './purchased.ts';
  * Verified live against NPWR23485_00 (Sifu).
  */
 interface ProgressFields {
-  progress?: string;
-  progressRate?: number;
+  progress?:                  string;
+  progressRate?:              number;
   trophyProgressTargetValue?: string;
 }
 
@@ -45,20 +45,20 @@ export const profileFetch = async (): Promise<Profile> => {
   const { bronze, silver, gold, platinum } = summary.earnedTrophies;
 
   return {
-    accountId: summary.accountId,
-    earned: { bronze, gold, platinum, silver },
-    level: numberOr(summary.trophyLevel, 0),
+    accountId:     summary.accountId,
+    earned:        { bronze, gold, platinum, silver },
+    level:         numberOr(summary.trophyLevel, 0),
     levelProgress: summary.progress,
-    tier: summary.tier,
-    total: bronze + silver + gold + platinum,
+    tier:          summary.tier,
+    total:         bronze + silver + gold + platinum,
   };
 };
 
 const NO_TROPHIES: TrophyCounts = {
-  bronze: 0,
-  gold: 0,
+  bronze:   0,
+  gold:     0,
   platinum: 0,
-  silver: 0,
+  silver:   0,
 };
 
 /**
@@ -91,31 +91,32 @@ export const unplayedBuild = (
   const unplayed: Game[] = [];
 
   for (const title of purchased) {
-    const keys = [nameKey(title.name), nameKeyLoose(title.name)];
+    const keys = [ nameKey(title.name), nameKeyLoose(title.name) ];
     // Also guards the owned list against itself: one game is commonly two
     // entitlements (a base game and its upgrade).
     if (keys.some((key) => seen.has(key))) continue;
+
     for (const key of keys) seen.add(key);
 
     const play = playtimeMatch(played, title.name, title.platform);
 
     unplayed.push({
-      defined: { ...NO_TROPHIES },
-      earned: { ...NO_TROPHIES },
-      iconUrl: title.iconUrl,
-      id: title.titleId,
+      defined:      { ...NO_TROPHIES },
+      earned:       { ...NO_TROPHIES },
+      iconUrl:      title.iconUrl,
+      id:           title.titleId,
       // There is no such moment for a title with no trophy record. Empty rather
       // than a fake date: `dateFormat` prints it as the same `—` the playtime
       // column already uses, and `Date.parse('')` is NaN, so the stats archive's
       // freshness check reads it as "never newer" instead of "just changed".
       lastPlayedAt: '',
-      name: title.name,
-      platform: title.platform,
-      playSeconds: play?.seconds ?? null,
-      playedAt: play?.playedAt ?? null,
-      productId: title.productId,
-      progress: 0,
-      source: 'psn-purchased',
+      name:         title.name,
+      platform:     title.platform,
+      playSeconds:  play?.seconds ?? null,
+      playedAt:     play?.playedAt ?? null,
+      productId:    title.productId,
+      progress:     0,
+      source:       'psn-purchased',
     });
   }
 
@@ -128,14 +129,16 @@ export const unplayedBuild = (
  * response saying so.
  */
 export const gamesFetch = async (limit = 800): Promise<Game[]> => {
-  const [{ trophyTitles }, played, purchased] = await Promise.all([
-    getUserTitles(await authGet(), 'me', { limit }),
+  const auth = await authGet();
+  const [{ trophyTitles }, played, purchased ] = await Promise.all([
+    getUserTitles(auth, 'me', { limit }),
     playtimeFetch(),
     // Degrades to the trophy library alone rather than taking down a route that
     // works today. Loud on the way down — a silent empty here would look exactly
     // like owning nothing extra, which is the bug this whole path exists to fix.
     purchasedFetch().catch((cause: unknown) => {
       console.error('purchased library unavailable', cause);
+
       return [];
     }),
   ]);
@@ -148,17 +151,17 @@ export const gamesFetch = async (limit = 800): Promise<Game[]> => {
     );
 
     return {
-      defined: { ...title.definedTrophies },
-      earned: { ...title.earnedTrophies },
-      iconUrl: title.trophyTitleIconUrl,
-      id: title.npCommunicationId,
+      defined:      { ...title.definedTrophies },
+      earned:       { ...title.earnedTrophies },
+      iconUrl:      title.trophyTitleIconUrl,
+      id:           title.npCommunicationId,
       lastPlayedAt: title.lastUpdatedDateTime,
-      name: title.trophyTitleName,
-      platform: title.trophyTitlePlatform,
-      playSeconds: play?.seconds ?? null,
-      playedAt: play?.playedAt ?? null,
-      progress: title.progress,
-      source: 'psn',
+      name:         title.trophyTitleName,
+      platform:     title.trophyTitlePlatform,
+      playSeconds:  play?.seconds ?? null,
+      playedAt:     play?.playedAt ?? null,
+      progress:     title.progress,
+      source:       'psn',
     };
   });
 
@@ -175,7 +178,7 @@ export const gamesFetch = async (limit = 800): Promise<Game[]> => {
 export const gameDetailFetch = async (gameId: string): Promise<GameDetail> => {
   const games = await cached('games:raw:800', () => gamesFetch(800));
   const game = games.find((candidate) => candidate.id === gameId);
-  if (!game) throw new Error(`unknown game ${gameId}`);
+  if (!game) throw new Error(`unknown game ${ gameId }`);
 
   // Its id is a `titleId`, and every trophy endpoint below takes an
   // `npCommunicationId` — asking would answer 404 for a title that is fine.
@@ -183,14 +186,14 @@ export const gameDetailFetch = async (gameId: string): Promise<GameDetail> => {
   if (game.source === 'psn-purchased')
     return { ...game, groups: [], trophies: [] };
 
-  const [set, groups] = await Promise.all([
+  const [ set, groups ] = await Promise.all([
     trophiesFetch(game),
     groupsFetch(game),
   ]);
 
   return {
     ...game,
-    groups: groupsBuild(groups, set.trophies),
+    groups:   groupsBuild(groups, set.trophies),
     trophies: set.trophies,
   };
 };
@@ -206,10 +209,10 @@ const groupsFetch = async (game: Game) =>
   ).trophyGroups;
 
 const countsBuild = (trophies: Trophy[]): TrophyCounts => ({
-  bronze: trophies.filter((trophy) => trophy.grade === 'bronze').length,
-  gold: trophies.filter((trophy) => trophy.grade === 'gold').length,
+  bronze:   trophies.filter((trophy) => trophy.grade === 'bronze').length,
+  gold:     trophies.filter((trophy) => trophy.grade === 'gold').length,
   platinum: trophies.filter((trophy) => trophy.grade === 'platinum').length,
-  silver: trophies.filter((trophy) => trophy.grade === 'silver').length,
+  silver:   trophies.filter((trophy) => trophy.grade === 'silver').length,
 });
 
 /**
@@ -227,10 +230,10 @@ const groupsBuild = (
     const earned = mine.filter((trophy) => trophy.earned);
 
     return {
-      defined: countsBuild(mine),
-      earned: countsBuild(earned),
-      id: group.trophyGroupId,
-      name: group.trophyGroupName ?? group.trophyGroupId,
+      defined:  countsBuild(mine),
+      earned:   countsBuild(earned),
+      id:       group.trophyGroupId,
+      name:     group.trophyGroupName ?? group.trophyGroupId,
       progress: mine.length
         ? Math.round((earned.length / mine.length) * 100)
         : 0,
@@ -250,15 +253,15 @@ const progressBuild = (
 
   return {
     current: numberOr(earning?.progress, 0),
-    rate: earning?.progressRate ?? 0,
-    target: total,
+    rate:    earning?.progressRate ?? 0,
+    target:  total,
   };
 };
 
 export interface TrophySet {
   trophies: Trophy[];
   /** Bumped by the developer when a title gains or changes trophies. */
-  version: string;
+  version:  string;
 }
 
 export const trophiesFetch = async (game: Game): Promise<TrophySet> => {
@@ -270,7 +273,7 @@ export const trophiesFetch = async (game: Game): Promise<TrophySet> => {
   const auth = await authGet();
   const npServiceName = serviceName(game);
 
-  const [definitions, earnings] = await Promise.all([
+  const [ definitions, earnings ] = await Promise.all([
     getTitleTrophies(auth, game.id, 'all', { npServiceName }),
     getUserTrophiesEarnedForTitle(auth, 'me', game.id, 'all', {
       npServiceName,
@@ -278,7 +281,7 @@ export const trophiesFetch = async (game: Game): Promise<TrophySet> => {
   ]);
 
   const earnedById = new Map(
-    earnings.trophies.map((trophy) => [trophy.trophyId, trophy]),
+    earnings.trophies.map((trophy) => [ trophy.trophyId, trophy ]),
   );
 
   const trophies = definitions.trophies.map((definition) => {
@@ -286,17 +289,17 @@ export const trophiesFetch = async (game: Game): Promise<TrophySet> => {
     const earned = earning?.earned ?? false;
 
     return {
-      detail: definition.trophyDetail ?? '',
+      detail:   definition.trophyDetail ?? '',
       earned,
       earnedAt: earning?.earnedDateTime ?? null,
-      grade: definition.trophyType as TrophyGrade,
-      group: definition.trophyGroupId ?? 'default',
-      hidden: definition.trophyHidden,
-      iconUrl: definition.trophyIconUrl ?? '',
-      id: definition.trophyId,
-      name: definition.trophyName ?? '(hidden)',
+      grade:    definition.trophyType as TrophyGrade,
+      group:    definition.trophyGroupId ?? 'default',
+      hidden:   definition.trophyHidden,
+      iconUrl:  definition.trophyIconUrl ?? '',
+      id:       definition.trophyId,
+      name:     definition.trophyName ?? '(hidden)',
       progress: progressBuild(definition, earned, earning),
-      rarity: numberOr(earning?.trophyEarnedRate, 0),
+      rarity:   numberOr(earning?.trophyEarnedRate, 0),
     };
   });
 

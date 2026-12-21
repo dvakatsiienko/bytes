@@ -26,9 +26,9 @@ const NPSSO_LENGTH = 64;
 const LOCAL_HOST = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::|$)/u;
 
 interface AdminConfig {
-  email: string;
+  email:    string;
   password: string;
-  secret: string;
+  secret:   string;
 }
 
 /**
@@ -63,7 +63,7 @@ export const cookieRead = (header: string | undefined, name: string) =>
   header
     ?.split(';')
     .map((part) => part.trim())
-    .find((part) => part.startsWith(`${name}=`))
+    .find((part) => part.startsWith(`${ name }=`))
     ?.slice(name.length + 1) ?? null;
 
 /**
@@ -75,19 +75,20 @@ const cookieSet = (value: string, maxAge: number, host: string) => {
   const local = LOCAL_HOST.test(host);
 
   return [
-    `${ADMIN_COOKIE}=${value}`,
+    `${ ADMIN_COOKIE }=${ value }`,
     'HttpOnly',
     'SameSite=Lax',
     'Path=/',
-    `Max-Age=${maxAge}`,
-    ...(local ? [] : ['Secure']),
+    `Max-Age=${ maxAge }`,
+    ...(local ? [] : [ 'Secure' ]),
   ].join('; ');
 };
 
 export const sessionCookie = (config: AdminConfig, host: string) => {
   const expiresAt = Date.now() + SESSION_MS;
+
   return cookieSet(
-    `${expiresAt}.${sign(config.secret, expiresAt)}`,
+    `${ expiresAt }.${ sign(config.secret, expiresAt) }`,
     SESSION_MS / 1000,
     host,
   );
@@ -99,7 +100,7 @@ export const sessionVerify = (
   config: AdminConfig,
   cookie: string | null,
 ): boolean => {
-  const [rawExpiry, signature] = cookie?.split('.') ?? [];
+  const [ rawExpiry, signature ] = cookie?.split('.') ?? [];
   const expiresAt = Number(rawExpiry);
   if (!(signature && Number.isFinite(expiresAt)) || expiresAt <= Date.now())
     return false;
@@ -178,6 +179,7 @@ export const loginAttempt = async (
     await failures
       .clear()
       .catch((cause) => console.error('login failures not cleared', cause));
+
     return { kind: 'ok' };
   }
 
@@ -187,14 +189,14 @@ export const loginAttempt = async (
   // Answered on the failure that trips it, not the one after — being told to
   // wait is more use than a sixth "bad credentials".
   return {
-    kind: 'locked',
+    kind:              'locked',
     retryAfterSeconds: Math.max(1, Math.ceil(window.leftMs / 1000)),
   };
 };
 
 const stringList = (value: unknown): string[] | null =>
   Array.isArray(value) && value.every((id) => typeof id === 'string')
-    ? [...new Set(value)]
+    ? [ ...new Set(value) ]
     : null;
 
 /** The body carries the complete new set — a replace, never a merge. */
@@ -222,8 +224,8 @@ export const hiddenFlip = async (
   const ids = stringList(rawIds);
   if (!ids || typeof hide !== 'boolean') return null;
 
-  const [games, hidden, shown] = await Promise.all([
-    cached(`games:raw:${limit}`, () => gamesFetch(limit)),
+  const [ games, hidden, shown ] = await Promise.all([
+    cached(`games:raw:${ limit }`, () => gamesFetch(limit)),
     hiddenLoad(),
     shownLoad(),
   ]);
@@ -246,9 +248,9 @@ export const hiddenFlip = async (
     else nextHidden.delete(id);
   }
 
-  await Promise.all([hiddenSave([...nextHidden]), shownSave([...nextShown])]);
+  await Promise.all([ hiddenSave([ ...nextHidden ]), shownSave([ ...nextShown ]) ]);
 
-  return { hidden: [...nextHidden], shown: [...nextShown] };
+  return { hidden: [ ...nextHidden ], shown: [ ...nextShown ] };
 };
 
 /**
@@ -294,10 +296,10 @@ export const npssoSet = async (value: unknown) => {
  * is the public library with the hidden ones gone.
  */
 export const gamesView = async (limit: number, all: boolean) => {
-  const [games, hidden, shown] = await Promise.all([
+  const [ games, hidden, shown ] = await Promise.all([
     // The unfiltered library, shared with `gameDetailFetch` so a deep link to a
     // hidden game still resolves from the same fetch.
-    cached(`games:raw:${limit}`, () => gamesFetch(limit)),
+    cached(`games:raw:${ limit }`, () => gamesFetch(limit)),
     hiddenLoad(),
     shownLoad(),
   ]);
@@ -305,11 +307,9 @@ export const gamesView = async (limit: number, all: boolean) => {
   const shownIds = new Set(shown);
 
   return all
-    ? games.map(
-        (game): Game => ({
-          ...game,
-          hidden: hiddenIs(game, hiddenIds, shownIds),
-        }),
-      )
+    ? games.map((game): Game => ({
+        ...game,
+        hidden: hiddenIs(game, hiddenIds, shownIds),
+      }))
     : games.filter((game) => !hiddenIs(game, hiddenIds, shownIds));
 };

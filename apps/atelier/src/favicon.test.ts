@@ -15,7 +15,7 @@ const devDot = /<circle cx="432"[^>]*\/>/u;
 
 describe('pinColorScheme', () => {
   it('leaves no colour-scheme query for the browser to decide, in either theme', () => {
-    for (const scheme of ['light', 'dark'] as const) {
+    for (const scheme of [ 'light', 'dark' ] as const) {
       expect(pinColorScheme(adaptive, scheme).match(schemeQuery)).toBeNull();
     }
   });
@@ -57,7 +57,7 @@ describe('showFavicon', () => {
 
 describe('markDev', () => {
   it('adds exactly one ink dot, in either theme, and leaves the rest of the icon as it was', () => {
-    for (const scheme of ['light', 'dark'] as const) {
+    for (const scheme of [ 'light', 'dark' ] as const) {
       const pinned = pinColorScheme(adaptive, scheme);
       const marked = markDev(pinned);
       expect(marked.match(dotInk)?.length ?? 0).toBe(

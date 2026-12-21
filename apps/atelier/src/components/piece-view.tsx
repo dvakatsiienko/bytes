@@ -22,7 +22,7 @@ import { ZoomBox } from './zoom-box';
 export const PieceView = (props: PieceViewProps) => {
   const route = useRoute();
   const settings =
-    useAtomValue(settingsByPieceAtom)[props.piece.id] ?? defaults;
+    useAtomValue(settingsByPieceAtom)[ props.piece.id ] ?? defaults;
   const compareMode = useAtomValue(compareModeAtom);
   const fitKey = useAtomValue(fitKeyAtom);
   const { list, take: shownTake } = useShownTake(props.piece.id);
@@ -38,65 +38,66 @@ export const PieceView = (props: PieceViewProps) => {
     // the tallest corner, above and below, and the captions' line
     const room =
       '(100cqh - 2 * max(var(--tl, 0px), var(--tr, 0px), var(--bl, 0px), var(--br, 0px)) - 88px)';
-    const widths = ['100cqw', `calc(${room} * ${ratio * across})`];
+    const widths = [ '100cqw', `calc(${ room } * ${ ratio * across })` ];
     // a flat piece compares at its own size at most, as it sits on the plain ground
     if (!props.actions.isStage)
-      widths.push(`${across * props.piece.size.w + 48}px`);
+      widths.push(`${ across * props.piece.size.w + 48 }px`);
+
     return (
       <StageBox>
-        {a && b ? (
-          <div className='px-4' style={{ width: `min(${widths.join(', ')})` }}>
-            <CompareView a={a} b={b} mode={compareMode} piece={props.piece} />
+        { a && b ? (
+          <div className = 'px-4' style = {{ width: `min(${ widths.join(', ') })` }}>
+            <CompareView a = { a } b = { b } mode = { compareMode } piece = { props.piece } />
           </div>
         ) : (
-          <Missing isLoading={!list} what='one of the two takes' />
-        )}
+          <Missing isLoading = { !list } what = 'one of the two takes' />
+        ) }
       </StageBox>
     );
   }
 
   let contentJSX = (
     <LiveView
-      piece={props.piece}
-      settings={settings}
-      time={props.actions.time}
+      piece = { props.piece }
+      settings = { settings }
+      time = { props.actions.time }
     />
   );
   if (view.kind === 'take')
     contentJSX = shownTake ? (
-      <TakeImage piece={props.piece} take={shownTake} />
+      <TakeImage piece = { props.piece } take = { shownTake } />
     ) : (
-      <Missing isLoading={!list} what={`take ${view.take}`} />
+      <Missing isLoading = { !list } what = { `take ${ view.take }` } />
     );
 
   if (!props.actions.isStage)
     return (
-      <FlatView piece={props.piece} readme={props.actions.readme}>
-        {contentJSX}
+      <FlatView piece = { props.piece } readme = { props.actions.readme }>
+        { contentJSX }
       </FlatView>
     );
 
   const zoomJSX = (
     <ZoomBox
-      fitKey={fitKey}
       // a new piece, take, time or frame starts unzoomed
-      key={`${pathOf(route)}:${props.actions.time}:${props.actions.readme}`}
-      mode='canvas'
+      key = { `${ pathOf(route) }:${ props.actions.time }:${ props.actions.readme }` }
+      fitKey = { fitKey }
+      mode = 'canvas'
       // the art's corners are under the ring's corners
-      toolbarAt='top-centre'>
-      {contentJSX}
+      toolbarAt = 'top-centre'>
+      { contentJSX }
     </ZoomBox>
   );
 
   return (
     <StageBox>
-      {props.actions.readme === 'fit' ? (
-        <div style={{ width: `min(100cqw, calc(100cqh * ${ratio}))` }}>
-          {zoomJSX}
+      { props.actions.readme === 'fit' ? (
+        <div style = {{ width: `min(100cqw, calc(100cqh * ${ ratio }))` }}>
+          { zoomJSX }
         </div>
       ) : (
-        <ReadmeFrame width={props.actions.readme}>{zoomJSX}</ReadmeFrame>
-      )}
+        <ReadmeFrame width = { props.actions.readme }>{ zoomJSX }</ReadmeFrame>
+      ) }
     </StageBox>
   );
 };
@@ -105,27 +106,25 @@ export const PieceView = (props: PieceViewProps) => {
 const StageBox = (props: { children: ReactNode }) => {
   return (
     <main
-      aria-label='the piece'
+      aria-label = 'the piece'
       // isolate: the zoom box's own layers stay under the ring's glass
-      className='absolute inset-0 isolate grid place-items-center overflow-hidden [container-type:size]'>
-      {props.children}
+      className = '[container-type:size] absolute inset-0 isolate grid place-items-center overflow-hidden'>
+      { props.children }
     </main>
   );
 };
 
 const Missing = (props: { what: string; isLoading: boolean }) => {
   return (
-    <p className='glass px-4 py-3 text-sm'>
-      {props.isLoading
+    <p className = 'glass px-4 py-3 text-sm'>
+      { props.isLoading
         ? 'loading the takes…'
-        : `${props.what} is not in this piece's takes`}
+        : `${ props.what } is not in this piece's takes` }
     </p>
   );
 };
 
-/* Types */
-
 interface PieceViewProps {
   actions: StudioActions;
-  piece: Piece;
+  piece:   Piece;
 }

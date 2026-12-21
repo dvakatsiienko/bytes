@@ -20,7 +20,6 @@ export const UserProfile: UserProfileResolvers = {
   },
 };
 
-/* Types */
 interface UserProfileSource {
   trips: Trip[];
 }

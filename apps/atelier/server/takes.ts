@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -12,19 +12,20 @@ export const appRoot = fileURLToPath(new URL('..', import.meta.url));
 const takesRoot = () => process.env.ATELIER_TAKES_DIR ?? join(appRoot, 'takes');
 
 /** the art a shot reads: a change to any of these files changes the hash */
-const sourceRoots = ['art', 'src/stage'];
+const sourceRoots = [ 'art', 'src/stage' ];
 
 const TAKE_ID = /^\d{2,}-[a-z0-9-]+$/u;
-export const TAKE_FILES = ['shot.webp', 'piece.svg'] as const;
+export const TAKE_FILES = [ 'shot.webp', 'piece.svg' ] as const;
 
 const readJson = async (path: string): Promise<unknown> =>
   JSON.parse(await readFile(path, 'utf8'));
 
 const writeJson = (path: string, value: unknown) =>
-  writeFile(path, `${JSON.stringify(value, null, 2)}\n`);
+  writeFile(path, `${ JSON.stringify(value, null, 2) }\n`);
 
 const listFiles = async (dir: string): Promise<string[]> => {
   const entries = await readdir(dir, { recursive: true, withFileTypes: true });
+
   return entries
     .filter((entry) => entry.isFile())
     .map((entry) => join(entry.parentPath, entry.name));
@@ -41,8 +42,9 @@ const sourceHash = async () => {
   const contents = await Promise.all(files.map((file) => readFile(file)));
   files.forEach((file, index) => {
     hash.update(relative(appRoot, file));
-    hash.update(contents[index] ?? '');
+    hash.update(contents[ index ] ?? '');
   });
+
   return hash.digest('hex').slice(0, 12);
 };
 
@@ -62,8 +64,9 @@ const readCurrent = async (piece: string): Promise<Current> => {
       typeof raw === 'object' && raw !== null
         ? (raw as Record<string, unknown>)
         : {};
+
     return {
-      day: typeof record.day === 'string' ? record.day : null,
+      day:   typeof record.day === 'string' ? record.day : null,
       night: typeof record.night === 'string' ? record.night : null,
     };
   } catch {
@@ -101,11 +104,12 @@ const upgradeTake = async (dir: string, meta: Record<string, unknown>) => {
     file === 'bake.webp' ? 'shot.webp' : file,
   );
   const upgraded = Object.fromEntries(
-    Object.entries({ ...rest, files, shotAt: bakedAt }).sort(([a], [b]) =>
+    Object.entries({ ...rest, files, shotAt: bakedAt }).sort(([ a ], [ b ]) =>
       a.localeCompare(b),
     ),
   );
   await writeJson(join(dir, 'take.json'), upgraded);
+
   return upgraded;
 };
 
@@ -116,6 +120,7 @@ const readTake = async (piece: string, id: string): Promise<Take> => {
     (await readJson(join(dir, 'take.json'))) as Record<string, unknown>,
   )) as Omit<Take, 'id' | 'settings'>;
   const settings = (await readJson(join(dir, 'settings.json'))) as Settings;
+
   return { ...meta, id, settings };
 };
 
@@ -136,13 +141,15 @@ export const listTakes = async (piece: string): Promise<TakeList> => {
     ids.map((id) => readTake(piece, id)),
   );
   const takes = results.flatMap((result, index) => {
-    if (result.status === 'fulfilled') return [result.value];
+    if (result.status === 'fulfilled') return [ result.value ];
     // one unreadable take (a merge conflict in its json) must not hide the others
     console.warn(
-      `atelier: skipped take ${piece}/${ids[index]}: ${String(result.reason)}`,
+      `atelier: skipped take ${ piece }/${ ids[ index ] }: ${ String(result.reason) }`,
     );
+
     return [];
   });
+
   return { current: await readCurrent(piece), takes: takes.reverse() };
 };
 
@@ -153,6 +160,7 @@ let saving: Promise<unknown> = Promise.resolve();
 export const saveTake = (input: NewTake): Promise<Take> => {
   const run = saving.then(() => writeTake(input));
   saving = run.catch(() => undefined);
+
   return run;
 };
 
@@ -165,19 +173,20 @@ const claimFolder = async (piece: string, time: Time, note: string) => {
   await mkdir(join(takesRoot(), piece), { recursive: true });
   const last = (await takeIds(piece)).at(-1);
   const first = last ? Number.parseInt(last, 10) + 1 : 1;
+
   for (let index = first; index < first + 50; index += 1) {
-    const id = [String(index).padStart(2, '0'), time, slugOf(note)]
+    const id = [ String(index).padStart(2, '0'), time, slugOf(note) ]
       .filter(Boolean)
       .join('-');
     try {
-      // biome-ignore lint/performance/noAwaitInLoops: each attempt depends on the one before failing
       await mkdir(join(takesRoot(), piece, id));
+
       return id;
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
     }
   }
-  throw new Error(`no free take number for ${piece} after ${first + 49}`);
+  throw new Error(`no free take number for ${ piece } after ${ first + 49 }`);
 };
 
 const writeTake = async (input: NewTake): Promise<Take> => {
@@ -185,26 +194,27 @@ const writeTake = async (input: NewTake): Promise<Take> => {
   const id = await claimFolder(input.piece, input.time, note);
   const dir = takeDir(input.piece, id);
   const meta = {
-    files: input.svg ? ['shot.webp', 'piece.svg'] : ['shot.webp'],
-    frames: input.frames,
+    files:      input.svg ? [ 'shot.webp', 'piece.svg' ] : [ 'shot.webp' ],
+    frames:     input.frames,
     note,
-    piece: input.piece,
-    seed: input.settings.seed,
-    shotAt: new Date().toISOString(),
+    piece:      input.piece,
+    seed:       input.settings.seed,
+    shotAt:     new Date().toISOString(),
     sourceHash: await sourceHash(),
-    stash: null,
-    time: input.time,
+    stash:      null,
+    time:       input.time,
   } satisfies Omit<Take, 'id' | 'settings'>;
   await writeFile(join(dir, 'shot.webp'), input.webp);
   if (input.svg) await writeFile(join(dir, 'piece.svg'), input.svg);
   await writeJson(join(dir, 'settings.json'), input.settings);
   await writeJson(join(dir, 'take.json'), meta);
   const current = await readCurrent(input.piece);
-  if (!current[input.time])
+  if (!current[ input.time ])
     await writeJson(join(takesRoot(), input.piece, 'current.json'), {
       ...current,
-      [input.time]: id,
+      [ input.time ]: id,
     });
+
   return { ...meta, id, settings: input.settings };
 };
 
@@ -220,6 +230,7 @@ export const updateTake = async (
   >;
   const next = { ...meta, ...patch };
   await writeJson(join(dir, 'take.json'), next);
+
   return readTake(piece, id);
 };
 
@@ -228,58 +239,56 @@ export const promoteTake = async (piece: string, id: string) => {
   const current = await readCurrent(piece);
   await writeJson(join(takesRoot(), piece, 'current.json'), {
     ...current,
-    [take.time]: id,
+    [ take.time ]: id,
   });
 };
 
-/* Types */
-
-export type TakeFile = (typeof TAKE_FILES)[number];
+export type TakeFile = (typeof TAKE_FILES)[ number ];
 
 export interface Stash {
   /** what is good about it */
-  good: string;
+  good:   string;
   /** why it does not fit yet */
   notYet: string;
 }
 
 export interface Take {
-  files: TakeFile[];
+  files:      TakeFile[];
   /** 1 for a still; more for a motion loop shot as an animated webp */
-  frames: number;
-  id: string;
-  note: string;
-  piece: string;
-  seed: number;
-  settings: Settings;
-  shotAt: string;
+  frames:     number;
+  id:         string;
+  note:       string;
+  piece:      string;
+  seed:       number;
+  settings:   Settings;
+  shotAt:     string;
   sourceHash: string;
-  stash: Stash | null;
-  time: Time;
+  stash:      Stash | null;
+  time:       Time;
 }
 
 export interface Current {
-  day: string | null;
+  day:   string | null;
   night: string | null;
 }
 
 export interface TakeList {
   current: Current;
   /** newest first */
-  takes: Take[];
+  takes:   Take[];
 }
 
 export interface TakePatch {
-  note?: string;
+  note?:  string;
   stash?: Stash | null;
 }
 
 interface NewTake {
-  frames: number;
-  note: string;
-  piece: string;
+  frames:   number;
+  note:     string;
+  piece:    string;
   settings: Settings;
-  svg?: string;
-  time: Time;
-  webp: Buffer;
+  svg?:     string;
+  time:     Time;
+  webp:     Buffer;
 }

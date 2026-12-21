@@ -11,20 +11,20 @@ export const errorLink = new ErrorLink(({ error, operation }) => {
   logGql('Operation:', operation);
 
   if (CombinedGraphQLErrors.is(error)) {
-    logGql(`GraphQL errors: ${error.errors.length}`);
+    logGql(`GraphQL errors: ${ error.errors.length }`);
+
     for (const gqlError of error.errors) {
       logGql(
-        `Message: ${gqlError.message}, Location: ${gqlError.locations}, Path: ${gqlError.path}`,
+        `Message: ${ gqlError.message }, Location: ${ gqlError.locations }, Path: ${ gqlError.path }`,
       );
     }
 
     if (error.errors.some(isSessionGone)) sessionEnd();
   } else if (error) {
-    logGql(`Network error: ${error}`);
+    logGql(`Network error: ${ error }`);
   }
 });
 
-/* Helpers */
 const isSessionGone = (error: { extensions?: Record<string, unknown> }) =>
   error.extensions?.code === 'UNAUTHENTICATED';
 

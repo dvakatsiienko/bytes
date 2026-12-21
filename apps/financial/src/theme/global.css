@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 @plugin "@tailwindcss/forms";
 /* the kit's dev-only branch badge: only its two files, not the whole kit */
 @source "../../../../packages/kit/src/components/build-badge.tsx";

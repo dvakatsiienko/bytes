@@ -10,11 +10,11 @@ export const Layout = () => {
 
   return (
     <>
-      <main className='mx-auto flex w-full max-w-3xl grow flex-col px-4 pt-6 pb-10 sm:px-6'>
+      <main className = 'mx-auto flex w-full max-w-3xl grow flex-col px-4 pt-6 pb-10 sm:px-6'>
         <Outlet />
       </main>
 
-      {data?.isLoggedIn ? <Footer /> : null}
+      { data?.isLoggedIn ? <Footer /> : null }
     </>
   );
 };

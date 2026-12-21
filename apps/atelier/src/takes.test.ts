@@ -10,7 +10,7 @@ const takeOf = (id: string, isStashed = false) =>
   }) as Take;
 const list: TakeList = {
   current: { day: '01-day', night: '04-night' },
-  takes: [
+  takes:   [
     takeOf('05-day', true),
     takeOf('04-night'),
     takeOf('03-day', true),
@@ -23,12 +23,13 @@ const idsOf = (takes: readonly Take[]) => takes.map((take) => take.id);
 describe('filterTakes', () => {
   it('keeps exactly the takes each filter names, newest first', () => {
     const expected = {
-      all: ['05-day', '04-night', '03-day', '02-night', '01-day'],
-      current: ['04-night', '01-day'],
-      stashed: ['05-day', '03-day'],
+      all:     [ '05-day', '04-night', '03-day', '02-night', '01-day' ],
+      current: [ '04-night', '01-day' ],
+      stashed: [ '05-day', '03-day' ],
     };
+
     for (const filter of takeFilters)
-      expect(idsOf(filterTakes(list, filter))).toEqual(expected[filter]);
+      expect(idsOf(filterTakes(list, filter))).toEqual(expected[ filter ]);
   });
 });
 

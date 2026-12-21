@@ -40,7 +40,7 @@ export const readoutBuild = (status: NpssoStatus) => {
   if (shortest !== null) {
     rows.push({
       label: 'shortest seen',
-      tone: 'text-fg',
+      tone:  'text-fg',
       value: dayLabel(shortest),
     });
 
@@ -50,12 +50,12 @@ export const readoutBuild = (status: NpssoStatus) => {
         left > 0
           ? {
               label: 'rough guess',
-              tone: 'text-yellow',
-              value: `~${dayLabel(left)} left`,
+              tone:  'text-yellow',
+              value: `~${ dayLabel(left) } left`,
             }
           : {
               label: 'rough guess',
-              tone: 'text-orange',
+              tone:  'text-orange',
               value: 'past the shortest seen',
             },
       );
@@ -72,7 +72,7 @@ export const readoutBuild = (status: NpssoStatus) => {
     );
   else
     notes.push(
-      `measured from ${status.lifetimes.length} samples, shortest of them.`,
+      `measured from ${ status.lifetimes.length } samples, shortest of them.`,
     );
 
   rows.push(grantRow(status.refresh));
@@ -91,12 +91,12 @@ export const readoutBuild = (status: NpssoStatus) => {
 const deadBuild = (status: NpssoStatus) => {
   if (status.diedAt === null) return null;
 
-  const refused = `psn refused this token on ${dateFormat(new Date(status.diedAt).toISOString())}`;
+  const refused = `psn refused this token on ${ dateFormat(new Date(status.diedAt).toISOString()) }`;
   const read = grantRead(status.refresh);
 
   if (!read || read.leftMs <= 0 || status.refresh.isRefused)
     return {
-      text: `${refused} — the app stays down until a new one is pasted.`,
+      text: `${ refused } — the app stays down until a new one is pasted.`,
       tone: 'error',
     } as const;
 
@@ -104,7 +104,7 @@ const deadBuild = (status: NpssoStatus) => {
     read.leftMs < DAY_MS ? 'under a day' : dayLabel(daysOf(read.leftMs));
 
   return {
-    text: `${refused}. the grant keeps the app up for ${left} more — paste a fresh one before then.`,
+    text: `${ refused }. the grant keeps the app up for ${ left } more — paste a fresh one before then.`,
     tone: 'warn',
   } as const;
 };
@@ -125,11 +125,11 @@ const grantRow = (grant: GrantStatus): ReadoutRow => {
   return {
     label: 'grant',
     // Past the window with days still on the clock is the finding, not an error.
-    tone: read.isOutlived || read.leftMs <= 0 ? 'text-yellow' : 'text-fg',
+    tone:  read.isOutlived || read.leftMs <= 0 ? 'text-yellow' : 'text-fg',
     value:
       read.leftMs > 0
-        ? `day ${read.age} · ${dayLabel(daysOf(read.leftMs))} left`
-        : `day ${read.age} · psn says expired`,
+        ? `day ${ read.age } · ${ dayLabel(daysOf(read.leftMs)) } left`
+        : `day ${ read.age } · psn says expired`,
   };
 };
 
@@ -152,7 +152,7 @@ const grantRead = (grant: GrantStatus) => {
   if (grant.mintedAt === null || grant.refreshedAt === null) return null;
 
   return {
-    age: daysSince(grant.mintedAt),
+    age:        daysSince(grant.mintedAt),
     // ⚠️ Decided on exact milliseconds, never on the two display figures. Those
     // are floored and rounded respectively, so an age of 10.0 days against a
     // window of 9.99999 compares as 10 > 10 — false — and the reading this
@@ -160,11 +160,11 @@ const grantRead = (grant: GrantStatus) => {
     isOutlived: Date.now() - grant.mintedAt > grant.window * 1000,
     // Counted from the reading, not from now: `expiresIn` is what PSN said at
     // `refreshedAt`, and printing it raw would age the claim by up to a day.
-    leftMs: grant.expiresIn * 1000 - (Date.now() - grant.refreshedAt),
+    leftMs:     grant.expiresIn * 1000 - (Date.now() - grant.refreshedAt),
     // Rounded, where every other figure here is floored. A floor is the
     // conservative choice for an estimate and this is not one — it is PSN's own
     // published 863999s, which floors a ten-day grant to nine.
-    window: Math.round((grant.window * 1000) / DAY_MS),
+    window:     Math.round((grant.window * 1000) / DAY_MS),
   };
 };
 
@@ -183,7 +183,7 @@ const grantNoteBuild = (grant: GrantStatus) => {
   // two grants' numbers in one sentence read as one grant measured against its
   // own promise.
   if (grant.lifetimes.length)
-    return `psn has refused a refresh grant after ${dayLabel(daysOf(Math.min(...grant.lifetimes)))} — the shortest measured so far.`;
+    return `psn has refused a refresh grant after ${ dayLabel(daysOf(Math.min(...grant.lifetimes))) } — the shortest measured so far.`;
 
   return null;
 };
@@ -198,11 +198,10 @@ const daysSince = (epoch: number) =>
 // token that lasted 25 and a half is the same mistake in miniature.
 const daysOf = (ms: number) => Math.floor(ms / DAY_MS);
 
-const dayLabel = (count: number) => `${count} ${count === 1 ? 'day' : 'days'}`;
+const dayLabel = (count: number) => `${ count } ${ count === 1 ? 'day' : 'days' }`;
 
-/* Types */
 export interface ReadoutRow {
   label: string;
-  tone: string;
+  tone:  string;
   value: string;
 }

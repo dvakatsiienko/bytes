@@ -7,6 +7,6 @@ import { api } from './takes.ts';
 export const useBuild = () => useQuery(buildOptions).data;
 
 const buildOptions = queryOptions({
-  queryFn: () => api<Build>('/api/build'),
-  queryKey: ['build'],
+  queryFn:  () => api<Build>('/api/build'),
+  queryKey: [ 'build' ],
 });

@@ -16,24 +16,24 @@ import { StageCanvas } from './stage-canvas';
 export const ShotView = (props: ShotViewProps) => {
   const params = new URLSearchParams(location.search);
   const piece = findPiece(props.pieceId);
-  const spec = piece ? stageScenes[piece.id] : undefined;
+  const spec = piece ? stageScenes[ piece.id ] : undefined;
   const time = params.get('time');
   const frames = Math.max(
     1,
     Number.parseInt(params.get('frames') ?? '1', 10) || 1,
   );
-  const [t, setT] = useState<number | undefined>(frames > 1 ? 0 : undefined);
-  const [settings] = useState(() => toSettings(readJson(params.get('set'))));
+  const [ t, setT ] = useState<number | undefined>(frames > 1 ? 0 : undefined);
+  const [ settings ] = useState(() => toSettings(readJson(params.get('set'))));
   const waiting = useRef(new Map<number, () => void>());
   const lastDrawn = useRef<number | null>(null);
   const problem =
     piece && spec && isTime(time)
       ? null
-      : `error: nothing to shoot for «${props.pieceId}» at «${time}»`;
+      : `error: nothing to shoot for «${ props.pieceId }» at «${ time }»`;
 
   useEffect(() => {
     if (problem) report(problem);
-  }, [problem]);
+  }, [ problem ]);
 
   useEffect(() => {
     Object.assign(window, {
@@ -41,38 +41,40 @@ export const ShotView = (props: ShotViewProps) => {
         new Promise<void>((resolve) => {
           const next = index / frames;
           // already on the canvas: setting the same t draws nothing new
-          if (lastDrawn.current === next) return resolve();
+          if (lastDrawn.current === next) {
+            resolve();
+
+            return;
+          }
           waiting.current.set(next, resolve);
           setT(next);
         }),
     });
-  }, [frames]);
+  }, [ frames ]);
 
   if (!(piece && spec && isTime(time))) return null;
 
   return (
-    <div style={{ height: piece.size.h, width: piece.size.w }}>
+    <div style = {{ height: piece.size.h, width: piece.size.w }}>
       <StageCanvas
-        dpr={Number(params.get('dpr') ?? 2)}
-        isPlaying={false}
-        onError={(message) => report(`error: ${message}`)}
-        onFrame={(drawn) => {
+        dpr = { Number(params.get('dpr') ?? 2) }
+        isPlaying = { false }
+        pieceId = { piece.id }
+        settings = { settings }
+        spec = { spec }
+        t = { t }
+        time = { time }
+        onError = { (message) => report(`error: ${ message }`) }
+        onFrame = { (drawn) => {
           lastDrawn.current = drawn;
           waiting.current.get(drawn)?.();
           waiting.current.delete(drawn);
-        }}
-        onRendered={() => report('ok')}
-        pieceId={piece.id}
-        settings={settings}
-        spec={spec}
-        t={t}
-        time={time}
+        } }
+        onRendered = { () => report('ok') }
       />
     </div>
   );
 };
-
-/* Helpers */
 
 const report = (state: string) => {
   document.documentElement.dataset.shot = state;
@@ -85,8 +87,6 @@ const readJson = (text: string | null): unknown => {
     return {};
   }
 };
-
-/* Types */
 
 interface ShotViewProps {
   pieceId: string;

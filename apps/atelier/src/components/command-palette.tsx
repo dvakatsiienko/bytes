@@ -17,7 +17,7 @@ import { isPaletteOpenAtom } from '../state.ts';
 
 /** ⌘K: every command, each bare-key shortcut shown beside it */
 export const CommandPalette = (props: CommandPaletteProps) => {
-  const [isOpen, setIsOpen] = useAtom(isPaletteOpenAtom);
+  const [ isOpen, setIsOpen ] = useAtom(isPaletteOpenAtom);
 
   const groupListJSX = commandGroups.map((group) => {
     const itemListJSX = props.commands
@@ -25,28 +25,29 @@ export const CommandPalette = (props: CommandPaletteProps) => {
       .map((command) => {
         return (
           <CommandItem
-            className='gap-3 px-3 py-2.5'
-            key={command.label}
-            onSelect={() => {
+            key = { command.label }
+            className = 'gap-3 px-3 py-2.5'
+            value = { command.label }
+            onSelect = { () => {
               setIsOpen(false);
               command.run();
-            }}
-            value={command.label}>
-            {command.label}
-            {command.keys ? (
+            } }>
+            { command.label }
+            { command.keys ? (
               <CommandShortcut>
-                <Kbd>{keyLabel(command.keys)}</Kbd>
+                <Kbd>{ keyLabel(command.keys) }</Kbd>
               </CommandShortcut>
-            ) : null}
+            ) : null }
           </CommandItem>
         );
       });
+
     return (
       <CommandGroup
-        className='p-1.5 **:[[cmdk-group-heading]]:px-3 **:[[cmdk-group-heading]]:pt-3 **:[[cmdk-group-heading]]:pb-1.5'
-        heading={group}
-        key={group}>
-        {itemListJSX}
+        key = { group }
+        className = 'p-1.5 **:[[cmdk-group-heading]]:px-3 **:[[cmdk-group-heading]]:pt-3 **:[[cmdk-group-heading]]:pb-1.5'
+        heading = { group }>
+        { itemListJSX }
       </CommandGroup>
     );
   });
@@ -55,23 +56,21 @@ export const CommandPalette = (props: CommandPaletteProps) => {
     // roomier than the kit's default: a wider panel, 40 px rows, air around the field (DESIGN.md spacing 8 / 12 / 16)
     // its top edge sits just under the header, level with the bench tools, and stays put while the list filters
     <CommandDialog
-      className='top-[10dvh] sm:max-w-xl'
-      description='run a studio command or open a piece'
-      onOpenChange={setIsOpen}
-      open={isOpen}
-      title='commands'>
-      <Command className='**:data-[slot=input-group]:h-10! **:data-[slot=command-input-wrapper]:p-2 **:data-[slot=command-input-wrapper]:pb-1'>
-        <CommandInput placeholder='type a command or a piece…' />
-        <CommandList className='max-h-[min(26rem,calc(80dvh-4rem))] pb-1.5'>
+      className = 'top-[10dvh] sm:max-w-xl'
+      description = 'run a studio command or open a piece'
+      open = { isOpen }
+      title = 'commands'
+      onOpenChange = { setIsOpen }>
+      <Command className = '**:data-[slot=command-input-wrapper]:p-2 **:data-[slot=command-input-wrapper]:pb-1 **:data-[slot=input-group]:h-10!'>
+        <CommandInput placeholder = 'type a command or a piece…' />
+        <CommandList className = 'max-h-[min(26rem,calc(80dvh-4rem))] pb-1.5'>
           <CommandEmpty>nothing matches</CommandEmpty>
-          {groupListJSX}
+          { groupListJSX }
         </CommandList>
       </Command>
     </CommandDialog>
   );
 };
-
-/* Types */
 
 interface CommandPaletteProps {
   commands: readonly StudioCommand[];

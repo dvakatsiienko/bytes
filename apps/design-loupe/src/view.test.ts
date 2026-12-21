@@ -10,13 +10,13 @@ import {
 } from './view.ts';
 
 const wheel = {
-  ctrlKey: false,
+  ctrlKey:   false,
   deltaMode: 0,
-  deltaX: 0,
-  deltaY: 0,
-  metaKey: false,
-  pointX: 300,
-  pointY: 200,
+  deltaX:    0,
+  deltaY:    0,
+  metaKey:   false,
+  pointX:    300,
+  pointY:    200,
 };
 
 describe('frameRect', () => {

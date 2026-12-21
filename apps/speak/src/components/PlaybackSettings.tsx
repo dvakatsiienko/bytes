@@ -16,103 +16,104 @@ export const PlaybackSettings = (props: PlaybackSettingsProps) => {
   const tileListJSX = WAVEFORMS.map((style) => {
     return (
       <ToggleGroupItem
-        aria-label={style}
-        className='h-auto cursor-pointer flex-col items-stretch gap-1.5 rounded-lg border border-pill-line px-2.5 pt-2.5 pb-1.5 text-left text-xs font-medium text-muted-foreground hover:bg-white/5 data-pressed:border-pill-accent data-pressed:ring-1 data-pressed:ring-pill-accent data-pressed:bg-transparent data-pressed:text-pill-ink'
-        key={style}
-        value={style}>
-        <span className='block h-5 min-w-0 overflow-hidden text-pill-muted in-data-pressed:text-pill-accent'>
-          <Wave bars={24} seed='speak' style={style} />
+        key = { style }
+        aria-label = { style }
+        className = 'h-auto cursor-pointer flex-col items-stretch gap-1.5 rounded-lg border border-pill-line px-2.5 pt-2.5 pb-1.5 text-left text-xs font-medium text-muted-foreground hover:bg-white/5 data-pressed:border-pill-accent data-pressed:bg-transparent data-pressed:text-pill-ink data-pressed:ring-1 data-pressed:ring-pill-accent'
+        value = { style }>
+        <span className = 'block h-5 min-w-0 overflow-hidden text-pill-muted in-data-pressed:text-pill-accent'>
+          <Wave bars = { 24 } seed = 'speak' style = { style } />
         </span>
-        <span className='flex items-center justify-between'>
-          {style}
-          {style === waveform && (
-            <Check aria-hidden='true' className='size-3' />
-          )}
+        <span className = 'flex items-center justify-between'>
+          { style }
+          { style === waveform && (
+            <Check aria-hidden = 'true' className = 'size-3' />
+          ) }
         </span>
       </ToggleGroupItem>
     );
   });
 
   return (
-    <section aria-label='playback' className='grid gap-2'>
-      <div className='flex items-center gap-2 text-sm text-muted-foreground'>
-        <span className='flex items-center gap-1 whitespace-nowrap'>
+    <section aria-label = 'playback' className = 'grid gap-2'>
+      <div className = 'flex items-center gap-2 text-sm text-muted-foreground'>
+        <span className = 'flex items-center gap-1 whitespace-nowrap'>
           first audio budget
           <Info
-            below
-            text='how long a cloud voice gets to start before the next takes over. too many fallbacks → raise it. try 900'
+            isBelow
+            text = 'how long a cloud voice gets to start before the next takes over. too many fallbacks → raise it. try 900'
           />
         </span>
-        <span className='ml-auto flex items-center gap-2'>
+        <span className = 'ml-auto flex items-center gap-2'>
           <RangeBox
-            className='w-20'
-            label='first audio budget in ms'
-            limit={LIMITS.firstAudioMs}
-            onChange={(value) =>
+            className = 'w-20'
+            label = 'first audio budget in ms'
+            limit = { LIMITS.firstAudioMs }
+            step = { 50 }
+            value = { props.config.firstAudioMs }
+            was = { props.saved.firstAudioMs }
+            onChange = { (value) =>
               props.onEdit((config) => ({ ...config, firstAudioMs: value }))
             }
-            step={50}
-            value={props.config.firstAudioMs}
-            was={props.saved.firstAudioMs}
-          />{' '}
+          />{ ' ' }
           ms
         </span>
       </div>
       <MsSetting
-        info='how smoothly a bar reaches its height. too sharp → raise it. try 30'
-        label='pill glide'
-        limit={LIMITS.meterGlideMs}
-        onChange={(value) =>
+        info = 'how smoothly a bar reaches its height. too sharp → raise it. try 30'
+        label = 'pill glide'
+        limit = { LIMITS.meterGlideMs }
+        value = { props.config.meterGlideMs ?? LIMITS.meterGlideMs.default }
+        was = { props.saved.meterGlideMs ?? LIMITS.meterGlideMs.default }
+        onChange = { (value) =>
           props.onEdit((config) => ({ ...config, meterGlideMs: value }))
         }
-        value={props.config.meterGlideMs ?? LIMITS.meterGlideMs.default}
-        was={props.saved.meterGlideMs ?? LIMITS.meterGlideMs.default}
       />
       <MsSetting
-        info='how fast the wave travels outward. too fast → raise it first. try 70'
-        label='pill flow'
-        limit={LIMITS.meterFlowMs}
-        onChange={(value) =>
+        info = 'how fast the wave travels outward. too fast → raise it first. try 70'
+        label = 'pill flow'
+        limit = { LIMITS.meterFlowMs }
+        value = { props.config.meterFlowMs ?? LIMITS.meterFlowMs.default }
+        was = { props.saved.meterFlowMs ?? LIMITS.meterFlowMs.default }
+        onChange = { (value) =>
           props.onEdit((config) => ({ ...config, meterFlowMs: value }))
         }
-        value={props.config.meterFlowMs ?? LIMITS.meterFlowMs.default}
-        was={props.saved.meterFlowMs ?? LIMITS.meterFlowMs.default}
       />
-      {/* biome-ignore lint/a11y/noLabelWithoutControl: the kit's Switch is the control, its input rendered inside */}
-      <label className='flex min-h-8 cursor-pointer select-none items-center gap-2.5 text-sm text-muted-foreground'>
+      { /* the kit's Switch is the control, its input rendered inside */ }
+      { /* oxlint-disable-next-line jsx-a11y/label-has-associated-control */ }
+      <label className = 'flex min-h-8 cursor-pointer items-center gap-2.5 text-sm text-muted-foreground select-none'>
         infinite waveform
         <Switch
-          checked={props.isWaveOn}
-          className='ml-auto'
-          onCheckedChange={props.onWave}
+          checked = { props.isWaveOn }
+          className = 'ml-auto'
+          onCheckedChange = { props.onWave }
         />
       </label>
-      <div className='mt-1 grid w-[360px] gap-2 border-t border-pill-line pt-3'>
-        <span className='text-sm text-muted-foreground'>
+      <div className = 'mt-1 grid w-[360px] gap-2 border-t border-pill-line pt-3'>
+        <span className = 'text-sm text-muted-foreground'>
           <Info
-            label='waveform'
-            text='how the pill and every card draw a voice. saved with the rest'
+            label = 'waveform'
+            text = 'how the pill and every card draw a voice. saved with the rest'
           />
         </span>
         <ToggleGroup
-          aria-label='waveform'
-          className='grid w-full grid-cols-3 gap-2'
-          onValueChange={(value) => {
+          aria-label = 'waveform'
+          className = 'grid w-full grid-cols-3 gap-2'
+          value = { [ waveform ] }
+          onValueChange = { (value) => {
             // pressing the picked tile again empties the group: the pick stays
             const picked = WAVEFORMS.find((style) => value.includes(style));
             if (picked)
               props.onEdit((config) => ({ ...config, waveform: picked }));
-          }}
-          value={[waveform]}>
-          {tileListJSX}
+          } }>
+          { tileListJSX }
         </ToggleGroup>
       </div>
-      <div className='mt-1 border-t border-pill-line pt-3'>
+      <div className = 'mt-1 border-t border-pill-line pt-3'>
         <button
-          className='inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-pill-line px-3 text-sm hover:bg-white/10'
-          onClick={props.onRestart}
-          type='button'>
-          <RotateCw aria-hidden='true' className='size-3.5' />
+          className = 'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-pill-line px-3 text-sm hover:bg-white/10'
+          type = 'button'
+          onClick = { props.onRestart }>
+          <RotateCw aria-hidden = 'true' className = 'size-3.5' />
           restart x-speak
         </button>
       </div>
@@ -120,12 +121,11 @@ export const PlaybackSettings = (props: PlaybackSettingsProps) => {
   );
 };
 
-/* Types */
 interface PlaybackSettingsProps {
-  config: Config;
-  isWaveOn: boolean;
-  onEdit: (change: (config: Config) => Config) => void;
+  config:    Config;
+  isWaveOn:  boolean;
+  onEdit:    (change: (config: Config) => Config) => void;
   onRestart: () => void;
-  onWave: (isOn: boolean) => void;
-  saved: Config;
+  onWave:    (isOn: boolean) => void;
+  saved:     Config;
 }

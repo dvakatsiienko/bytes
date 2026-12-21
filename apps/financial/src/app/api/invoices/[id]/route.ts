@@ -10,6 +10,7 @@ export async function DELETE(
 
   try {
     await prisma.invoice.delete({ where: { id } });
+
     return NextResponse.json({ success: true });
   } catch {
     return NextResponse.json(

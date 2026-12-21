@@ -9,19 +9,18 @@ const CreateInvoicePage = async () => {
 
   return (
     <main>
-      <Breadcrumbs breadcrumbList={breadcrumbList} />
-      <InvoiceForm customerList={customerList} />
+      <Breadcrumbs breadcrumbList = { breadcrumbList } />
+      <InvoiceForm customerList = { customerList } />
     </main>
   );
 };
 
-/* Helpers */
 const breadcrumbList = [
   { href: '/dashboard/invoices', label: 'Invoices' },
   {
     active: true,
-    href: '/dashboard/invoices/create',
-    label: 'Create Invoice',
+    href:   '/dashboard/invoices/create',
+    label:  'Create Invoice',
   },
 ];
 

@@ -1,7 +1,12 @@
 {
   "name": "biome-config-polished",
   "version": "0.0.10",
-  "keywords": ["biome", "biomeconfig", "linter", "formatter"],
+  "keywords": [
+    "biome",
+    "biomeconfig",
+    "linter",
+    "formatter"
+  ],
   "homepage": "https://github.com/dvakatsiienko/bytes/tree/main/packages/biome-config-polished#readme",
   "bugs": {
     "url": "https://github.com/dvakatsiienko/bytes/issues"
@@ -17,11 +22,11 @@
   "exports": {
     ".": "./config.jsonc"
   },
-  "files": ["config.jsonc"],
+  "files": [
+    "config.jsonc"
+  ],
   "scripts": {
-    "release": "npm version patch && npm publish --access public",
-    "lint": "biome lint",
-    "format": "biome format --write"
+    "release": "npm version patch && npm publish --access public"
   },
   "peerDependencies": {
     "@biomejs/biome": ">=2.6.11"

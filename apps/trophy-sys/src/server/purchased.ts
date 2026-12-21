@@ -23,14 +23,14 @@ import { authGet } from './auth.ts';
  * the membership holds it.
  */
 export interface PurchasedTitle {
-  iconUrl: string;
-  name: string;
+  iconUrl:   string;
+  name:      string;
   /** `PS4` / `PS5`, the same vocabulary as `trophyTitlePlatform`. */
-  platform: string;
+  platform:  string;
   /** `IP9100-CUSA00572_00-…` — the prefix names the publisher. */
   productId: string;
   /** PSN's title id (`PPSA16033_00`) — never an `npCommunicationId`. */
-  titleId: string;
+  titleId:   string;
 }
 
 /**
@@ -56,6 +56,7 @@ const PAGE_MAX = 20;
 const pageFetch = async (auth: AuthorizationPayload, start: number) => {
   const { data } = await getPurchasedGames(auth, { size: PAGE_SIZE, start });
   const { games } = data.purchasedTitlesRetrieve;
+
   return games;
 };
 
@@ -71,21 +72,20 @@ export const purchasedFetch = async (): Promise<PurchasedTitle[]> => {
     try {
       // The response carries no total, so whether another page exists is only
       // knowable by asking for this one — the pages cannot be requested together.
-      // biome-ignore lint/performance/noAwaitInLoops: paging is sequential
       games = await pageFetch(auth, start);
     } catch (cause) {
       if (page === 0) throw cause;
-      console.error(`purchased library: page at ${start} failed`, cause);
+      console.error(`purchased library: page at ${ start } failed`, cause);
       break;
     }
 
     for (const game of games)
       titles.push({
-        iconUrl: game.image.url,
-        name: game.name,
-        platform: game.platform,
+        iconUrl:   game.image.url,
+        name:      game.name,
+        platform:  game.platform,
         productId: game.productId,
-        titleId: game.titleId,
+        titleId:   game.titleId,
       });
 
     if (games.length < PAGE_SIZE) break;

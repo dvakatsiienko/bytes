@@ -19,7 +19,7 @@ dotenv.config({ path: '.env' });
 const typeDefs = loadSchemaSync(
   join(getDirname(import.meta.url), './graphql/schema.graphql'),
   {
-    loaders: [new GraphQLFileLoader()],
+    loaders: [ new GraphQLFileLoader() ],
   },
 ) as unknown as DocumentNode;
 
@@ -50,7 +50,7 @@ const { url } = await startStandaloneServer(apolloServer, {
     return {
       dataSources: {
         spaceXAPI: new SpaceXAPI(),
-        userAPI: new UserAPI(userEmail),
+        userAPI:   new UserAPI(userEmail),
       },
       userEmail,
     };
@@ -58,4 +58,4 @@ const { url } = await startStandaloneServer(apolloServer, {
   listen: { port: Number(process.env.PORT ?? 4000) },
 });
 
-console.info(chalk.cyanBright(`🚀 Server ready at ${chalk.blueBright(url)}`));
+console.info(chalk.cyanBright(`🚀 Server ready at ${ chalk.blueBright(url) }`));

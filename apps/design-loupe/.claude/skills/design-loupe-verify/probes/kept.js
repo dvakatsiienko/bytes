@@ -2,5 +2,6 @@
 (() => {
   if (window.__loupeKept) return 'kept';
   window.__loupeKept = true;
+
   return 'set';
 })();

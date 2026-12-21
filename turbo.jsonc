@@ -28,7 +28,7 @@
     // chords: a second daemon beside the live one — its port, its source, the build it serves (a test pair, a verifier round)
     "CHORDS_PORT",
     "CHORDS_DAEMON",
-    "CHORDS_DIST"
+    "CHORDS_DIST",
   ],
   "tasks": {
     // A no-op task with no matching script anywhere. It exists so `lint` and
@@ -56,25 +56,25 @@
         "!CLAUDE.md",
         "!**/AGENTS.md",
         "!**/README.md",
-        "!.vscode/**"
-      ]
+        "!.vscode/**",
+      ],
     },
 
     "dev": {
       "description": "Runs an app's dev server",
       "cache": false,
       "persistent": true,
-      "dependsOn": ["^prisma:generate"]
+      "dependsOn": ["^prisma:generate"],
     },
     "serve": {
       "description": "Serves an app's production build locally",
       "cache": false,
-      "persistent": true
+      "persistent": true,
     },
     "dev:convex": {
       "description": "Runs the Convex dev backend beside an app",
       "cache": false,
-      "persistent": true
+      "persistent": true,
     },
 
     "build": {
@@ -106,13 +106,13 @@
         // `affectedUsingTaskInputs` these lines also keep a docs-only push
         // from deploying the app (a skills-only push once deployed 6).
         "!.claude/**",
-        "!**/AGENTS.md"
-      ]
+        "!**/AGENTS.md",
+      ],
     },
 
     "lint": {
-      "description": "Lints a package with biome",
-      "dependsOn": ["transit"]
+      "description": "Runs a package's oxlint, then checks its format and look",
+      "dependsOn": ["transit"],
     },
 
     // Turbo skips every package without a `test` script, so this task covers
@@ -135,8 +135,8 @@
         "!CLAUDE.md",
         "!**/AGENTS.md",
         "!**/README.md",
-        "!.vscode/**"
-      ]
+        "!.vscode/**",
+      ],
     },
 
     "typecheck": {
@@ -152,7 +152,7 @@
       // $TURBO_DEFAULT$ already covers package.json, tsconfig.json and every
       // .ts/.tsx file; listing them again only made the config look tighter
       // than it was.
-      "inputs": ["$TURBO_DEFAULT$"]
+      "inputs": ["$TURBO_DEFAULT$"],
     },
 
     "prisma:generate": {
@@ -160,7 +160,7 @@
       "inputs": ["prisma/**", "package.json"],
       // The generated client lands here (both schemas set `output`). Undeclared,
       // it was regenerated every run and a cache hit restored nothing.
-      "outputs": [".generated/prisma/**"]
-    }
-  }
+      "outputs": [".generated/prisma/**"],
+    },
+  },
 }

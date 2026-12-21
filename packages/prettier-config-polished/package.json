@@ -1,7 +1,10 @@
 {
   "name": "prettier-config-polished",
   "version": "0.0.6",
-  "keywords": ["prettier", "prettierconfig"],
+  "keywords": [
+    "prettier",
+    "prettierconfig"
+  ],
   "homepage": "https://github.com/dvakatsiienko/bytes/tree/main/packages/prettier-config-polished#readme",
   "bugs": {
     "url": "https://github.com/dvakatsiienko/bytes/issues"
@@ -16,9 +19,6 @@
   "main": "./index.js",
   "exports": {
     ".": "./index.js"
-  },
-  "scripts": {
-    "lint": "biome lint"
   },
   "peerDependencies": {
     "prettier": ">=3.10.3"

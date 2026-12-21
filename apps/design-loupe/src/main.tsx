@@ -6,7 +6,6 @@ import { Loupe } from '@/components/loupe';
 import { RootFallback } from '@/components/section';
 
 import { devCrash } from '@/dev-crash.ts';
-
 import '@/theme.css';
 
 // kit themes by the .dark class; loupe follows the system, live
@@ -18,6 +17,7 @@ darkQuery.addEventListener('change', applyTheme);
 
 const RootCrash = () => {
   devCrash('root');
+
   return null;
 };
 
@@ -33,8 +33,8 @@ if (rootNode) {
         info.componentStack,
       ),
   }).render(
-    <ErrorBoundary FallbackComponent={RootFallback}>
-      <QueryClientProvider client={new QueryClient()}>
+    <ErrorBoundary FallbackComponent = { RootFallback }>
+      <QueryClientProvider client = { new QueryClient() }>
         <RootCrash />
         <Loupe />
       </QueryClientProvider>

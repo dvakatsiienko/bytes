@@ -16,10 +16,10 @@ export const templateSceneLayers = (p: Palette, seed = 1): readonly Layer[] => {
   const rand = seeded(seed);
   const stars = p.isNight
     ? Array.from({ length: 50 }, () => {
-        return `<circle cx="${n(rand() * W)}" cy="${n(rand() * 260)}" r="${n(0.6 + rand())}" fill="#FFF3C4" opacity="${n(0.4 + rand() * 0.5)}"/>`;
+        return `<circle cx="${ n(rand() * W) }" cy="${ n(rand() * 260) }" r="${ n(0.6 + rand()) }" fill="#FFF3C4" opacity="${ n(0.4 + rand() * 0.5) }"/>`;
       }).join('')
     : '';
-  const sky = `<linearGradient id="tsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.sky[0]}"/><stop offset="1" stop-color="${p.sky[2]}"/></linearGradient><rect width="${W}" height="${H}" fill="url(#tsky)"/>${stars}`;
+  const sky = `<linearGradient id="tsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${ p.sky[ 0 ] }"/><stop offset="1" stop-color="${ p.sky[ 2 ] }"/></linearGradient><rect width="${ W }" height="${ H }" fill="url(#tsky)"/>${ stars }`;
   const pines = Array.from({ length: 5 }, (_, i) =>
     pine(120 + i * 340 + rand() * 60, 470, 140 + rand() * 80, p, seed + i),
   ).join('');
@@ -32,22 +32,23 @@ export const templateSceneLayers = (p: Palette, seed = 1): readonly Layer[] => {
       seed + i,
     ),
   ).join('');
+
   return [
     { body: sky, depth: 9, name: 'sky' },
     {
-      body: `<g opacity="${p.isNight ? 0.3 : 1}">${cloud(360, 110, 140, p, seed)}${cloud(1180, 80, 110, p, seed + 1)}</g>`,
+      body:  `<g opacity="${ p.isNight ? 0.3 : 1 }">${ cloud(360, 110, 140, p, seed) }${ cloud(1180, 80, 110, p, seed + 1) }</g>`,
       depth: 8.5,
-      name: 'clouds',
+      name:  'clouds',
     },
     {
-      body: `<path filter="url(#lift)" d="${ridge({ amp: 22, floor: H, seed, waves: [480, 210], x0: -20, x1: W, y: 380 })}" fill="${p.hill.back}"/>`,
+      body:  `<path filter="url(#lift)" d="${ ridge({ amp: 22, floor: H, seed, waves: [ 480, 210 ], x0: -20, x1: W, y: 380 }) }" fill="${ p.hill.back }"/>`,
       depth: 5,
-      name: 'hills',
+      name:  'hills',
     },
     {
-      body: `<path filter="url(#lift)" d="${ridge({ amp: 12, floor: H, seed: seed + 1, waves: [560, 240], x0: -20, x1: W, y: 470 })}" fill="${p.hill.front}"/>${pines}`,
+      body:  `<path filter="url(#lift)" d="${ ridge({ amp: 12, floor: H, seed: seed + 1, waves: [ 560, 240 ], x0: -20, x1: W, y: 470 }) }" fill="${ p.hill.front }"/>${ pines }`,
       depth: 2,
-      name: 'ground',
+      name:  'ground',
     },
     { body: tufts, depth: 0, name: 'foreground' },
   ];
@@ -55,9 +56,9 @@ export const templateSceneLayers = (p: Palette, seed = 1): readonly Layer[] => {
 
 /** the same sheets as one flat svg body: what ships when the scene is not lit */
 export const templateScene = (p: Palette, seed = 1) =>
-  `${defs(p)}<clipPath id="tframe"><rect width="${W}" height="${H}" rx="22"/></clipPath><g clip-path="url(#tframe)">${templateSceneLayers(
+  `${ defs(p) }<clipPath id="tframe"><rect width="${ W }" height="${ H }" rx="22"/></clipPath><g clip-path="url(#tframe)">${ templateSceneLayers(
     p,
     seed,
   )
     .map((layer) => layer.body)
-    .join('')}<rect width="${W}" height="${H}" filter="url(#grain)"/></g>`;
+    .join('') }<rect width="${ W }" height="${ H }" filter="url(#grain)"/></g>`;

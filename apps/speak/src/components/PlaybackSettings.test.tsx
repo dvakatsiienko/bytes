@@ -10,7 +10,7 @@ test('a waveform tile picks how every wave is drawn', async () => {
   const screen = await renderSettings(onEdit);
   await screen.getByRole('button', { name: 'dots' }).click();
 
-  expect(onEdit.mock.lastCall?.[0](CONFIG).waveform).toBe('dots');
+  expect(onEdit.mock.lastCall?.[ 0 ](CONFIG).waveform).toBe('dots');
 });
 
 test('pressing the picked tile again keeps the pick', async () => {
@@ -21,17 +21,16 @@ test('pressing the picked tile again keeps the pick', async () => {
   expect(onEdit).not.toHaveBeenCalled();
 });
 
-/* Helpers */
 const CONFIG: Config = { chain: {}, engines: {}, firstAudioMs: 900 };
 
 const renderSettings = (onEdit: () => void) =>
   render(
     <PlaybackSettings
-      config={CONFIG}
-      isWaveOn={false}
-      onEdit={onEdit}
-      onRestart={vi.fn()}
-      onWave={vi.fn()}
-      saved={CONFIG}
+      config = { CONFIG }
+      isWaveOn = { false }
+      saved = { CONFIG }
+      onEdit = { onEdit }
+      onRestart = { vi.fn() }
+      onWave = { vi.fn() }
     />,
   );

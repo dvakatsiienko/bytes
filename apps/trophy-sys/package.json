@@ -13,9 +13,10 @@
     "build:web": "vite build",
     "preview": "vite preview",
     "trophies": "node --env-file=.env --env-file-if-exists=.env.local --env-file-if-exists=.env.dev.local src/server/cli.ts",
-    "lint": "biome lint",
+    "lint": "oxlint && oxc-polish --check .",
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.server.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "format": "oxc-polish ."
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.7",
@@ -35,6 +36,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@workspace/typescript-config": "workspace:*",
     "@fontsource-variable/jetbrains-mono": "5.3.1",
     "@tailwindcss/vite": "4.3.5",
     "@vitejs/plugin-react": "6.3.1",

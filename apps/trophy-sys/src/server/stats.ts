@@ -25,11 +25,10 @@ const pooled = async <T>(items: T[], work: (item: T) => Promise<void>) => {
 
   const lane = async () => {
     while (cursor < items.length) {
-      const item = items[cursor];
+      const item = items[ cursor ];
       cursor += 1;
       if (item === undefined) return;
 
-      // biome-ignore lint/performance/noAwaitInLoops: the sequencing is the rate limit
       await work(item);
     }
   };
@@ -47,12 +46,12 @@ const pooled = async <T>(items: T[], work: (item: T) => Promise<void>) => {
 const ARCHIVE_VERSION = 2;
 
 const EMPTY: TrophyArchive = {
-  failed: [],
-  games: 0,
+  failed:    [],
+  games:     0,
   remaining: [],
-  syncedAt: null,
-  trophies: [],
-  version: ARCHIVE_VERSION,
+  syncedAt:  null,
+  trophies:  [],
+  version:   ARCHIVE_VERSION,
 };
 
 const earnedCount = (game: Game) =>
@@ -73,13 +72,13 @@ const rowsBuild = (game: Game, set: TrophySet) => {
   for (const trophy of set.trophies) {
     if (trophy.earned && trophy.earnedAt) {
       trophies.push({
-        at: trophy.earnedAt,
-        detail: trophy.detail,
-        gameId: game.id,
-        grade: trophy.grade,
+        at:      trophy.earnedAt,
+        detail:  trophy.detail,
+        gameId:  game.id,
+        grade:   trophy.grade,
         iconUrl: trophy.iconUrl,
-        name: trophy.name,
-        rarity: trophy.rarity,
+        name:    trophy.name,
+        rarity:  trophy.rarity,
       });
       continue;
     }
@@ -91,8 +90,8 @@ const rowsBuild = (game: Game, set: TrophySet) => {
         ? { current: trophy.progress.current, target: trophy.progress.target }
         : null,
       gameId: game.id,
-      grade: trophy.grade,
-      name: trophy.name,
+      grade:  trophy.grade,
+      name:   trophy.name,
       rarity: trophy.rarity,
     });
   }
@@ -156,7 +155,7 @@ const archiveVisible = (
     failed: archive.failed.filter(
       (entry) => !hidden.has(entry.slice(0, entry.indexOf(':'))),
     ),
-    games: archive.games - dropped.size,
+    games:     archive.games - dropped.size,
     remaining: archive.remaining.filter((row) => !hidden.has(row.gameId)),
     trophies,
   };
@@ -172,7 +171,7 @@ const archiveVisible = (
  * without paying for the full fan-out.
  */
 export const statsFetch = async (): Promise<ArchiveRead> => {
-  const [stored, hidden] = await Promise.all([statsLoad(), hiddenLoad()]);
+  const [ stored, hidden ] = await Promise.all([ statsLoad(), hiddenLoad() ]);
   const archive = stored?.version === ARCHIVE_VERSION ? stored : EMPTY;
 
   // No refresh while a full scan is mid-flight: that scan is about to replace
@@ -219,6 +218,7 @@ const deltaRun = async (archive: TrophyArchive): Promise<ArchiveRead> => {
   const writtenAt = archive.syncedAt ? Date.parse(archive.syncedAt) : 0;
 
   const storedRows = new Map<string, number>();
+
   for (const trophy of archive.trophies)
     storedRows.set(trophy.gameId, (storedRows.get(trophy.gameId) ?? 0) + 1);
 
@@ -253,6 +253,7 @@ const deltaRun = async (archive: TrophyArchive): Promise<ArchiveRead> => {
 
   if (keep) {
     keep(deltaApply(archive, drifted));
+
     return { archive, refresh: 'background' };
   }
 
@@ -316,7 +317,7 @@ const deltaApply = async (
 
   const merged: TrophyArchive = {
     ...archive,
-    games: new Set(trophies.map((row) => row.gameId)).size,
+    games:    new Set(trophies.map((row) => row.gameId)).size,
     remaining,
     syncedAt: healed ? new Date().toISOString() : archive.syncedAt,
     trophies,
@@ -326,6 +327,7 @@ const deltaApply = async (
   // each time the 60s cache lapses rather than persisting to someone else's
   // store.
   if (isAutoWriteSafe) await statsSave(merged);
+
   return merged;
 };
 
@@ -355,7 +357,7 @@ const backgroundKeep = (): BackgroundKeep | null => {
     symbol,
     { get?: () => unknown } | undefined
   >;
-  const context = host[REQUEST_CONTEXT]?.get?.() as
+  const context = host[ REQUEST_CONTEXT ]?.get?.() as
     | { waitUntil?: BackgroundKeep }
     | undefined;
 
@@ -401,7 +403,7 @@ const scanRun = async (): Promise<TrophyArchive> => {
       // report 14 ids and nothing about why, so diagnosing meant re-running
       // the whole fan-out.
       const reason = error instanceof Error ? error.message : String(error);
-      failed.push(`${game.id}: ${reason}`);
+      failed.push(`${ game.id }: ${ reason }`);
     }
   });
 
@@ -409,21 +411,22 @@ const scanRun = async (): Promise<TrophyArchive> => {
   // here, so a run that read no trophies at all fails instead of saving.
   if (games.length && trophies.length === 0)
     throw new Error(
-      `read no trophies from ${games.length} titles — the archive is left alone`,
+      `read no trophies from ${ games.length } titles — the archive is left alone`,
     );
 
   trophies.sort((a, b) => a.at.localeCompare(b.at));
 
   const archive: TrophyArchive = {
     failed,
-    games: games.length - failed.length,
+    games:    games.length - failed.length,
     remaining,
     syncedAt: new Date().toISOString(),
     trophies,
-    version: ARCHIVE_VERSION,
+    version:  ARCHIVE_VERSION,
   };
 
   await statsSave(archive);
+
   return archive;
 };
 
@@ -445,6 +448,7 @@ export const statsSync = async (): Promise<TrophyArchive> => {
 
   // The scan saves the whole archive and answers the visible view of it, so the
   // rescan button and the next `/api/stats` read cannot report different totals.
-  const [archive, hidden] = await Promise.all([scanInFlight, hiddenLoad()]);
+  const [ archive, hidden ] = await Promise.all([ scanInFlight, hiddenLoad() ]);
+
   return archiveVisible(archive, new Set(hidden));
 };

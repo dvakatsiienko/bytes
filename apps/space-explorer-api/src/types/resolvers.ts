@@ -14,7 +14,7 @@ interface ApolloCtx {
 interface ResolverCtx extends ApolloCtx {
   dataSources: {
     spaceXAPI: SpaceXAPI;
-    userAPI: UserAPI;
+    userAPI:   UserAPI;
   };
   userEmail: string | null;
 }

@@ -7,7 +7,6 @@ export const Launch: LaunchResolvers = {
   },
 };
 
-/* Types */
 interface LaunchResolvers {
   isBooked: Resolver<unknown, gql.Launch>;
 }

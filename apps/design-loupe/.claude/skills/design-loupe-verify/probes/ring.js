@@ -4,7 +4,7 @@
   if (!ring) return 'no-ring';
   const frame = ring.parentElement.querySelector('iframe');
   const pin = frame.contentDocument.querySelector(
-    `#${CSS.escape(ring.getAttribute('data-ring'))}`,
+    `#${ CSS.escape(ring.getAttribute('data-ring')) }`,
   );
   if (!pin) return 'no-pin';
   const f = frame.getBoundingClientRect();
@@ -17,5 +17,6 @@
     Math.abs(r.right - (f.left + p.right * scale)),
     Math.abs(r.bottom - (f.top + p.bottom * scale)),
   );
-  return `scale=${scale.toFixed(3)} delta=${delta.toFixed(2)}`;
+
+  return `scale=${ scale.toFixed(3) } delta=${ delta.toFixed(2) }`;
 })();

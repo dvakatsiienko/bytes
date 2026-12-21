@@ -11,6 +11,6 @@ export default defineConfig({
     vitePluginTailwindcss(),
     buildBadgeVite(),
   ],
-  resolve: { dedupe: ['react', 'react-dom'], tsconfigPaths: true },
-  server: { port: Number(process.env.PORT ?? 5173), strictPort: true },
+  resolve: { dedupe: [ 'react', 'react-dom' ], tsconfigPaths: true },
+  server:  { port: Number(process.env.PORT ?? 5173), strictPort: true },
 });

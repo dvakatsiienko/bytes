@@ -1,5 +1,6 @@
-import { routeResolve } from './routes.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+
+import { routeResolve } from './routes.ts';
 
 /**
  * Node's `(req, res)` signature, because that is what Vercel's Node launcher
@@ -50,6 +51,7 @@ const bodyRead = async (req: IncomingMessage): Promise<unknown> => {
 
   const chunks: Buffer[] = [];
   let size = 0;
+
   for await (const chunk of req) {
     size += (chunk as Buffer).length;
     // Counted as it arrives, not after: every POST reaches this before any
@@ -77,6 +79,7 @@ const requestHandle = async (req: IncomingMessage, res: ServerResponse) => {
     const body = req.method === 'POST' ? await bodyRead(req) : null;
     if (body === BODY_TOO_LARGE) {
       res.writeHead(413).end(JSON.stringify({ error: 'body too large' }));
+
       return;
     }
 
@@ -88,7 +91,7 @@ const requestHandle = async (req: IncomingMessage, res: ServerResponse) => {
       body,
       headers: {
         cookie: req.headers.cookie,
-        host: req.headers.host,
+        host:   req.headers.host,
       },
     });
     res.writeHead(status, headers).end(JSON.stringify(answer));

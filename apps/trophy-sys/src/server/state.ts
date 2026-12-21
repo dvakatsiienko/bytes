@@ -46,9 +46,9 @@ const STEAM_NAMES_FILE = new URL('../../.steam-names.json', import.meta.url);
 const STEAM_NAMES_KEY = 'trophy-sys:steam-names';
 
 export interface GameBaseline {
-  defined: number;
+  defined:  number;
   trophies: number[];
-  version: string;
+  version:  string;
 }
 
 export type TrophyState = Record<string, GameBaseline>;
@@ -63,7 +63,7 @@ const redis =
   process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN
     ? new Redis({
         token: process.env.KV_REST_API_TOKEN,
-        url: process.env.KV_REST_API_URL,
+        url:   process.env.KV_REST_API_URL,
       })
     : null;
 
@@ -103,7 +103,7 @@ const stateMigrate = (
   raw: Record<string, GameBaseline | number[]>,
 ): TrophyState =>
   Object.fromEntries(
-    Object.entries(raw).map(([gameId, entry]) => [
+    Object.entries(raw).map(([ gameId, entry ]) => [
       gameId,
       Array.isArray(entry)
         ? { defined: 0, trophies: entry, version: '' }
@@ -131,7 +131,7 @@ const storeRead = async <T>(key: string, file: URL): Promise<T | null> => {
     return JSON.parse(raw) as T;
   } catch (error) {
     throw new Error(
-      `${file.pathname} holds invalid JSON — refusing to treat a damaged store as empty`,
+      `${ file.pathname } holds invalid JSON — refusing to treat a damaged store as empty`,
       { cause: error },
     );
   }
@@ -140,6 +140,7 @@ const storeRead = async <T>(key: string, file: URL): Promise<T | null> => {
 const storeWrite = async (key: string, file: URL, value: unknown) => {
   if (redis) {
     await redis.set(key, value);
+
     return;
   }
 
@@ -206,15 +207,15 @@ export const shownSave = (ids: string[]) =>
  */
 interface NpssoRecord {
   savedAt: number;
-  token: string;
+  token:   string;
 }
 
 /** One per token that has died, appended only by the death recorder. */
 interface NpssoDeath {
-  diedAt: number;
+  diedAt:  number;
   /** Copied from the record at death, so a lifetime needs no second lookup. */
   savedAt: number;
-  token: string;
+  token:   string;
 }
 
 /** Tolerates both the bare string and the shape that carried deaths inline. */
@@ -238,7 +239,7 @@ export const npssoLoad = async () => (await npssoRecordLoad())?.token ?? null;
 export const npssoSave = async (npsso: string) =>
   storeWrite(NPSSO_KEY, NPSSO_FILE, {
     savedAt: Date.now(),
-    token: npsso,
+    token:   npsso,
   } satisfies NpssoRecord);
 
 /**
@@ -254,15 +255,15 @@ export const npssoDeathRecord = async (failed: string) => {
   await storeWrite(NPSSO_DEATHS_KEY, NPSSO_DEATHS_FILE, [
     ...deaths,
     {
-      diedAt: Date.now(),
+      diedAt:  Date.now(),
       savedAt: record?.token === failed ? record.savedAt : 0,
-      token: failed,
+      token:   failed,
     } satisfies NpssoDeath,
   ]);
 };
 
 export const npssoStatusLoad = async (): Promise<NpssoStatus> => {
-  const [record, deaths, refresh] = await Promise.all([
+  const [ record, deaths, refresh ] = await Promise.all([
     npssoRecordLoad(),
     npssoDeathsLoad(),
     grantStatusLoad(),
@@ -276,11 +277,11 @@ export const npssoStatusLoad = async (): Promise<NpssoStatus> => {
 
   if (!record)
     return {
-      diedAt: null,
+      diedAt:  null,
       lifetimes,
       refresh,
       savedAt: null,
-      source: process.env.NPSSO ? 'env' : 'none',
+      source:  process.env.NPSSO ? 'env' : 'none',
     };
 
   return {
@@ -290,7 +291,7 @@ export const npssoStatusLoad = async (): Promise<NpssoStatus> => {
     refresh,
     // 0 is the bare-string record: a token from before this was measured.
     savedAt: record.savedAt || null,
-    source: 'store',
+    source:  'store',
   };
 };
 
@@ -313,9 +314,9 @@ export const npssoStatusLoad = async (): Promise<NpssoStatus> => {
  */
 export interface RefreshGrant {
   /** `refreshTokenExpiresIn` as PSN reported it at `refreshedAt`, in seconds. */
-  expiresIn: number;
+  expiresIn:       number;
   /** When an NPSSO bought this grant. Survives every refresh of it. */
-  mintedAt: number;
+  mintedAt:        number;
   /**
    * The same figure as PSN first published it, in seconds, never overwritten.
    *
@@ -327,16 +328,16 @@ export interface RefreshGrant {
    */
   mintedExpiresIn: number;
   /** When `expiresIn` was last read — the clock it counts down from. */
-  refreshedAt: number;
-  token: string;
+  refreshedAt:     number;
+  token:           string;
 }
 
 /** One per grant PSN has refused, appended only by the death recorder. */
 interface GrantDeath {
-  diedAt: number;
+  diedAt:   number;
   /** Copied from the record, so a lifetime needs no second lookup. */
   mintedAt: number;
-  token: string;
+  token:    string;
 }
 
 const grantDeathsLoad = async (): Promise<GrantDeath[]> =>
@@ -347,12 +348,12 @@ export const refreshGrantLoad = async (): Promise<RefreshGrant | null> => {
   if (!stored?.token) return null;
 
   return {
-    expiresIn: stored.expiresIn ?? 0,
-    mintedAt: stored.mintedAt ?? 0,
+    expiresIn:       stored.expiresIn ?? 0,
+    mintedAt:        stored.mintedAt ?? 0,
     // A record written before the window was kept reports the figure it has.
     mintedExpiresIn: stored.mintedExpiresIn ?? stored.expiresIn ?? 0,
-    refreshedAt: stored.refreshedAt ?? 0,
-    token: stored.token,
+    refreshedAt:     stored.refreshedAt ?? 0,
+    token:           stored.token,
   };
 };
 
@@ -378,15 +379,15 @@ export const refreshGrantDeathRecord = async (dead: RefreshGrant) => {
   await storeWrite(GRANT_DEATHS_KEY, GRANT_DEATHS_FILE, [
     ...deaths,
     {
-      diedAt: Date.now(),
+      diedAt:   Date.now(),
       mintedAt: dead.mintedAt,
-      token: dead.token,
+      token:    dead.token,
     } satisfies GrantDeath,
   ]);
 };
 
 const grantStatusLoad = async (): Promise<GrantStatus> => {
-  const [grant, deaths] = await Promise.all([
+  const [ grant, deaths ] = await Promise.all([
     refreshGrantLoad(),
     grantDeathsLoad(),
   ]);
@@ -399,9 +400,9 @@ const grantStatusLoad = async (): Promise<GrantStatus> => {
     lifetimes: deaths
       .filter((death) => death.mintedAt > 0)
       .map((death) => death.diedAt - death.mintedAt),
-    mintedAt: grant?.mintedAt || null,
+    mintedAt:    grant?.mintedAt || null,
     refreshedAt: grant?.refreshedAt || null,
-    window: grant?.mintedExpiresIn ?? 0,
+    window:      grant?.mintedExpiresIn ?? 0,
   };
 };
 
@@ -433,7 +434,7 @@ export const steamNamesSave = (names: SteamNames) =>
 
 /** How many failures landed in the current window, and how long it has left. */
 interface FailureWindow {
-  count: number;
+  count:  number;
   leftMs: number;
 }
 
@@ -442,7 +443,7 @@ interface FailureWindow {
  * failure inside it counts. Clearing ends the window at once.
  */
 export interface FailureCounter {
-  add: () => Promise<FailureWindow>;
+  add:   () => Promise<FailureWindow>;
   clear: () => Promise<void>;
 }
 
@@ -459,11 +460,13 @@ export const failureCounterMemory = (windowMs: number): FailureCounter => {
         endsAt = now + windowMs;
       }
       count += 1;
+
       return Promise.resolve({ count, leftMs: endsAt - now });
     },
     clear: () => {
       count = 0;
       endsAt = 0;
+
       return Promise.resolve();
     },
   };
@@ -485,7 +488,7 @@ const failureCounterKv = (
   windowMs: number,
 ): FailureCounter => ({
   add: async () => {
-    const [count, ttl] = await client
+    const [ count, ttl ] = await client
       .pipeline()
       .incr(key)
       .pttl(key)
@@ -493,6 +496,7 @@ const failureCounterKv = (
     if (ttl >= 0) return { count, leftMs: ttl };
 
     await client.pexpire(key, windowMs);
+
     return { count, leftMs: windowMs };
   },
   clear: async () => {

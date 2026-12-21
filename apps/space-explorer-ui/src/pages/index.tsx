@@ -20,7 +20,7 @@ const ProtectedRoute = (props: ProtectedRouteProps) => {
   const { data } = useQuery(gql.IsUserLoggedInDocument);
 
   if (!data?.isLoggedIn) {
-    return <Navigate replace to='/login' />;
+    return <Navigate replace to = '/login' />;
   }
 
   return props.children;
@@ -35,58 +35,57 @@ export const Pages = () => {
     if (location.pathname === '/') {
       navigate(data?.isLoggedIn ? '/launches' : '/login', { replace: true });
     }
-  }, [data?.isLoggedIn, location.pathname, navigate]);
+  }, [ data?.isLoggedIn, location.pathname, navigate ]);
 
   return (
     <Routes>
-      <Route element={<Layout />} path='/'>
+      <Route element = { <Layout /> } path = '/'>
         <Route
-          element={
+          path = 'launches'
+          element = {
             <ProtectedRoute>
               <Launches />
             </ProtectedRoute>
           }
-          path='launches'
         />
         <Route
-          element={
+          path = 'launches/:launchId'
+          element = {
             <ProtectedRoute>
               <Launch />
             </ProtectedRoute>
           }
-          path='launches/:launchId'
         />
         <Route
-          element={
+          path = 'cart'
+          element = {
             <ProtectedRoute>
               <Cart />
             </ProtectedRoute>
           }
-          path='cart'
         />
         <Route
-          element={
+          path = 'profile'
+          element = {
             <ProtectedRoute>
               <Profile />
             </ProtectedRoute>
           }
-          path='profile'
         />
 
         <Route
-          element={
-            <Navigate replace to={data?.isLoggedIn ? '/launches' : '/login'} />
+          path = '*'
+          element = {
+            <Navigate replace to = { data?.isLoggedIn ? '/launches' : '/login' } />
           }
-          path='*'
         />
       </Route>
 
-      <Route element={<Login />} path='login' />
+      <Route element = { <Login /> } path = 'login' />
     </Routes>
   );
 };
 
-/* Types */
 interface ProtectedRouteProps {
   children: React.ReactElement;
 }

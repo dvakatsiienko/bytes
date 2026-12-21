@@ -12,7 +12,7 @@ const appDir = fileURLToPath(new URL('.', import.meta.url));
 // v1 serves one job; `LOUPE_JOB=fixtures/speak` points it at the test fixture
 const jobDir = resolve(
   appDir,
-  process.env.LOUPE_JOB ?? `${homedir()}/projects/studio/jobs/speak`,
+  process.env.LOUPE_JOB ?? `${ homedir() }/projects/studio/jobs/speak`,
 );
 
 export default defineConfig({
@@ -23,12 +23,12 @@ export default defineConfig({
     loupeApi({ jobDir, runtime: runtimeOf(appDir) }),
   ],
   resolve: {
-    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
-    dedupe: ['react', 'react-dom'],
+    alias:  { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+    dedupe: [ 'react', 'react-dom' ],
   },
   server: {
-    port: Number(process.env.PORT ?? 5181),
+    port:       Number(process.env.PORT ?? 5181),
     strictPort: true,
-    watch: { ignored: ['**/fixtures/**', '**/.runtime/**'] },
+    watch:      { ignored: [ '**/fixtures/**', '**/.runtime/**' ] },
   },
 });

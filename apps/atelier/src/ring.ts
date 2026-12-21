@@ -23,10 +23,12 @@ export const rowsOf = (edge: Edge) =>
 export const findSettings = (query: string): readonly FoundRow[] => {
   const words = query.toLowerCase().split(SPACES).filter(Boolean);
   if (words.length === 0) return [];
+
   return controls.flatMap((group) =>
     group.rows
       .filter((row) => {
-        const text = `${row.label} ${row.key}`.toLowerCase();
+        const text = `${ row.label } ${ row.key }`.toLowerCase();
+
         return words.every((word) => text.includes(word));
       })
       .map((row) => ({ group: group.title, row })),
@@ -48,13 +50,15 @@ export const edgeSummary = (
 ): readonly SummaryPart[] => {
   const rows = rowsOf(edge);
   if (edge === 'toggles') {
-    const on = rows.filter((row) => settings[row.key] === true).length;
+    const on = rows.filter((row) => settings[ row.key ] === true).length;
+
     return [
-      { isValue: true, text: `${on} of ${rows.length}` },
+      { isValue: true, text: `${ on } of ${ rows.length }` },
       { isValue: false, text: 'on' },
     ];
   }
-  const [first] = rows;
+  const [ first ] = rows;
+
   return first
     ? [
         { isValue: false, text: first.label },
@@ -64,32 +68,29 @@ export const edgeSummary = (
 };
 
 const formatValue = (row: ControlRow, settings: Settings) => {
-  const value = settings[row.key];
+  const value = settings[ row.key ];
   if (typeof value === 'boolean') return value ? 'on' : 'off';
   if (typeof value === 'number' && row.kind === 'number')
     return value.toFixed(decimalsOf(row.step));
+
   return String(value);
 };
-
-/* Helpers */
 
 const SPACES = /\s+/u;
 
 const decimalsOf = (step: number) =>
-  step >= 1 ? 0 : (String(step).split('.')[1]?.length ?? 0);
+  step >= 1 ? 0 : (String(step).split('.')[ 1 ]?.length ?? 0);
 
-/* Types */
-
-export type Edge = (typeof edges)[number]['id'];
+export type Edge = (typeof edges)[ number ][ 'id' ];
 export type Openable = Edge | 'takes';
 export type RingOpen = Openable | null;
 
 export interface SummaryPart {
   isValue: boolean;
-  text: string;
+  text:    string;
 }
 
 export interface FoundRow {
-  group: (typeof controls)[number]['title'];
-  row: ControlRow;
+  group: (typeof controls)[ number ][ 'title' ];
+  row:   ControlRow;
 }

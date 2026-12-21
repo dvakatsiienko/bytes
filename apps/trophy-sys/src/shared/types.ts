@@ -1,19 +1,19 @@
 export type TrophyGrade = 'bronze' | 'silver' | 'gold' | 'platinum';
 
 export interface TrophyCounts {
-  bronze: number;
-  gold: number;
+  bronze:   number;
+  gold:     number;
   platinum: number;
-  silver: number;
+  silver:   number;
 }
 
 export interface Profile {
-  accountId: string;
-  earned: TrophyCounts;
-  level: number;
+  accountId:     string;
+  earned:        TrophyCounts;
+  level:         number;
   levelProgress: number;
-  tier: number;
-  total: number;
+  tier:          number;
+  total:         number;
 }
 
 /**
@@ -31,105 +31,105 @@ export interface Profile {
 type GameSource = 'psn' | 'psn-purchased' | 'steam';
 
 export interface Game {
-  defined: TrophyCounts;
-  earned: TrophyCounts;
+  defined:      TrophyCounts;
+  earned:       TrophyCounts;
   /** Only set by `GET /api/games?all=1`, which the admin screen reads. */
-  hidden?: boolean;
-  iconUrl: string;
-  id: string;
+  hidden?:      boolean;
+  iconUrl:      string;
+  id:           string;
   /** When trophy data last changed — not when the game was last played. */
   lastPlayedAt: string;
-  name: string;
-  platform: string;
+  name:         string;
+  platform:     string;
   /** True last-played time, or null when the playtime join missed. */
-  playedAt: string | null;
+  playedAt:     string | null;
   /** Total seconds played, or null when the playtime join missed. */
-  playSeconds: number | null;
+  playSeconds:  number | null;
   /** PSN's store product id — only the owned list carries one. */
-  productId?: string;
-  progress: number;
-  source: GameSource;
+  productId?:   string;
+  progress:     number;
+  source:       GameSource;
 }
 
 export interface TrophyProgress {
   current: number;
-  rate: number;
-  target: number;
+  rate:    number;
+  target:  number;
 }
 
 export interface Trophy {
-  detail: string;
-  earned: boolean;
+  detail:   string;
+  earned:   boolean;
   earnedAt: string | null;
-  grade: TrophyGrade;
-  group: string;
-  hidden: boolean;
-  iconUrl: string;
-  id: number;
-  name: string;
+  grade:    TrophyGrade;
+  group:    string;
+  hidden:   boolean;
+  iconUrl:  string;
+  id:       number;
+  name:     string;
   /** PS5 only, and only for trophies that count towards a target. */
   progress: TrophyProgress | null;
-  rarity: number;
+  rarity:   number;
 }
 
 /** One trophy set within a title — the base game, then each DLC. */
 export interface TrophyGroup {
-  defined: TrophyCounts;
-  earned: TrophyCounts;
-  id: string;
-  name: string;
+  defined:  TrophyCounts;
+  earned:   TrophyCounts;
+  id:       string;
+  name:     string;
   progress: number;
 }
 
 export interface GameDetail extends Game {
-  groups: TrophyGroup[];
+  groups:   TrophyGroup[];
   trophies: Trophy[];
 }
 
 /** A trophy lifted out of its title, for the cross-library feeds. */
 export interface GameTrophy extends Trophy {
   gameIconUrl: string;
-  gameId: string;
-  gameName: string;
+  gameId:      string;
+  gameName:    string;
 }
 
 /** A title whose trophy set changed since the baseline — usually new DLC. */
 export interface GameDrift {
-  added: number;
+  added:       number;
   gameIconUrl: string;
-  gameId: string;
-  gameName: string;
+  gameId:      string;
+  gameName:    string;
 }
 
 export interface NewsFeed {
-  drifted: GameDrift[];
+  drifted:    GameDrift[];
   isBaseline: boolean;
-  trophies: GameTrophy[];
+  trophies:   GameTrophy[];
 }
 
 /** One earned trophy, stripped to the fields the /stats charts read. */
 export interface ArchivedTrophy {
   /** ISO instant the trophy popped. */
-  at: string;
+  at:       string;
   /**
    * What the trophy asks for. Optional on purpose: an archive written before
    * the log route existed is still valid and still draws every chart, so this
    * arrives on the next scan rather than forcing one.
    */
-  detail?: string;
-  gameId: string;
-  grade: TrophyGrade;
+  detail?:  string;
+  gameId:   string;
+  grade:    TrophyGrade;
   /** Optional for the same reason as `detail`. */
   iconUrl?: string;
-  name: string;
+  name:     string;
   /** Global PSN earn rate, as a percent. */
-  rarity: number;
+  rarity:   number;
 }
 
 /** Where an incremental trophy's counter stands — "47 of 100 flags". */
 interface TrophyCounter {
   current: number;
-  target: number;
+  target:  number;
 }
 
 /** A trophy still missing from a title that is under way. */
@@ -139,11 +139,11 @@ export interface RemainingTrophy {
    * PS4 trophy and most PS5 ones.
    */
   counter: TrophyCounter | null;
-  gameId: string;
-  grade: TrophyGrade;
-  name: string;
+  gameId:  string;
+  grade:   TrophyGrade;
+  name:    string;
   /** Global PSN earn rate, as a percent. */
-  rarity: number;
+  rarity:  number;
 }
 
 /**
@@ -162,63 +162,63 @@ export interface RemainingTrophy {
  * distinguishable when a later pass does merge them.
  */
 export interface SteamProfile {
-  avatarUrl: string;
+  avatarUrl:  string;
   /** False when Steam answers 200 with an empty body — a private profile. */
-  isPublic: boolean;
-  name: string;
+  isPublic:   boolean;
+  name:       string;
   profileUrl: string;
-  steamId: string;
+  steamId:    string;
   /** Steam's own `communityvisibilitystate`; 3 is public. */
   visibility: number;
 }
 
 export interface SteamGame {
-  iconUrl: string;
+  iconUrl:     string;
   /** The appid, as a string, to sit beside PSN's string ids. */
-  id: string;
-  name: string;
+  id:          string;
+  name:        string;
   /** ISO instant, or null when Steam reports no last-played time. */
-  playedAt: string | null;
+  playedAt:    string | null;
   /** Seconds, converted from the minutes Steam reports. */
   playSeconds: number;
-  source: 'steam';
+  source:      'steam';
 }
 
 export interface SteamAchievement {
   description: string;
-  earned: boolean;
-  earnedAt: string | null;
-  iconUrl: string;
+  earned:      boolean;
+  earnedAt:    string | null;
+  iconUrl:     string;
   /** Steam's internal name, stable across locales. */
-  id: string;
-  name: string;
+  id:          string;
+  name:        string;
   /**
    * Percent of all owners holding it — Steam's analogue of PSN rarity. Null
    * when the global percentages call has nothing for this appid.
    */
-  rarity: number | null;
+  rarity:      number | null;
 }
 
 export interface SteamGameDetail extends SteamGame {
-  achievements: SteamAchievement[];
-  earned: number;
+  achievements:    SteamAchievement[];
+  earned:          number;
   /**
    * False when Steam answers "Requested app has no stats" — the game is owned
    * and real, it simply ships no achievements. Distinct from an error.
    */
   hasAchievements: boolean;
-  total: number;
+  total:           number;
 }
 
 export interface SteamWishlistItem {
-  addedAt: string | null;
-  id: string;
+  addedAt:  string | null;
+  id:       string;
   /**
    * Resolved from the store api, one call per appid, and cached — the wishlist
    * endpoint itself carries only ids. Falls back to the appid when the store
    * has nothing, so an entry is never nameless.
    */
-  name: string;
+  name:     string;
   /** Steam's own ordering; 0 means unprioritised. */
   priority: number;
 }
@@ -230,17 +230,17 @@ export interface SteamWishlistItem {
  */
 export interface TrophyArchive {
   /** Titles the scan could not read. A partial archive still draws.  */
-  failed: string[];
+  failed:    string[];
   /** Titles successfully read. */
-  games: number;
+  games:     number;
   /** Unearned trophies, kept only for titles under way. */
   remaining: RemainingTrophy[];
   /** null until the first sync has run. */
-  syncedAt: string | null;
+  syncedAt:  string | null;
   /** Sorted oldest first. */
-  trophies: ArchivedTrophy[];
+  trophies:  ArchivedTrophy[];
   /** Bumped when the stored shape changes; an older archive reads as empty. */
-  version: number;
+  version:   number;
 }
 
 /**
@@ -284,7 +284,7 @@ const SONY_APPS_PUBLISHER = 'IP9100-';
  * `ost` is deliberately absent: as a substring it claims Ghost of Tsushima.
  * Each entry has to be a word that cannot appear inside an ordinary title.
  */
-const NON_GAME_PARTS = ['soundtrack', 'artbook', 'art book'] as const;
+const NON_GAME_PARTS = [ 'soundtrack', 'artbook', 'art book' ] as const;
 
 /**
  * Display choices the owner makes in the admin page. Read publicly — the charts
@@ -312,17 +312,17 @@ export const SETTINGS_DEFAULT: Settings = { effortHideUntouched: true };
  */
 export interface GrantStatus {
   /** How much of the grant PSN said was left at `refreshedAt`, in seconds. */
-  expiresIn: number;
+  expiresIn:   number;
   /**
    * PSN has already refused the stored grant. Its record stays until a mint
    * replaces it, still claiming days left — so without this flag a dead NPSSO
    * beside it would read as «the grant keeps the app up».
    */
-  isRefused: boolean;
+  isRefused:   boolean;
   /** Measured lifetimes in ms, oldest first — one per grant PSN has refused. */
-  lifetimes: number[];
+  lifetimes:   number[];
   /** When an NPSSO bought the live grant, or null when none is stored. */
-  mintedAt: number | null;
+  mintedAt:    number | null;
   /** When `expiresIn` was last read, so a stale claim is not printed as fresh. */
   refreshedAt: number | null;
   /**
@@ -331,7 +331,7 @@ export interface GrantStatus {
    * from the live `expiresIn` comes out constant by construction, which makes
    * the comparison unanswerable. 0 when no grant is stored.
    */
-  window: number;
+  window:      number;
 }
 
 /**
@@ -339,16 +339,16 @@ export interface GrantStatus {
  */
 export interface NpssoStatus {
   /** When PSN first refused it, or null while it still works. */
-  diedAt: number | null;
+  diedAt:    number | null;
   /** Measured lifetimes in ms, oldest first — one per token that has died. */
   lifetimes: number[];
   /** The refresh grant this NPSSO bought, and what it has been measured to last. */
-  refresh: GrantStatus;
+  refresh:   GrantStatus;
   /** Null for the env-var seed, or for a token that predates the measuring. */
-  savedAt: number | null;
+  savedAt:   number | null;
   /**
    * KV is the source. `env` means nothing has been pasted yet and the app is
    * running on the bootstrap seed — the first paste ends that for good.
    */
-  source: 'env' | 'none' | 'store';
+  source:    'env' | 'none' | 'store';
 }

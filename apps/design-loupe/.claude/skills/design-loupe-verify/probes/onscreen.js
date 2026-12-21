@@ -12,7 +12,8 @@
     b.top >= s.top &&
     b.bottom <= s.bottom;
   const name = board.getAttribute('data-board');
+
   return isWhole
-    ? `whole ${name}`
-    : `cut ${name} ${[b.left, b.right, s.right].map(Math.round).join(' ')}`;
+    ? `whole ${ name }`
+    : `cut ${ name } ${ [ b.left, b.right, s.right ].map(Math.round).join(' ') }`;
 })();

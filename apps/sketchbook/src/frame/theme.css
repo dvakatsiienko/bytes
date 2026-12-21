@@ -1,11 +1,11 @@
-@import "@ui/kit/globals.css";
-@import "tw-animate-css";
+@import '@ui/kit/globals.css';
+@import 'tw-animate-css';
 
-@import "@fontsource-variable/bricolage-grotesque";
-@import "@fontsource-variable/inter";
-@import "@fontsource-variable/jetbrains-mono";
-@import "@fontsource-variable/fraunces";
-@import "@fontsource-variable/geist";
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
+@import '@fontsource-variable/fraunces';
+@import '@fontsource-variable/geist';
 
 /*
   Palette, named: bone (ground) · ink (text) · cobalt (done) ·
@@ -45,7 +45,7 @@
   --ring: var(--cobalt);
 }
 
-:root[data-theme="dark"] {
+:root[data-theme='dark'] {
   --bone: #121212;
   --ink: #e8e9e6;
   --cobalt: #7d8ff0;
@@ -93,15 +93,15 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Bricolage Grotesque Variable", "Inter Variable", sans-serif;
-  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Inter Variable', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 
   --ease-lux: cubic-bezier(0.32, 0.72, 0, 1);
   --color-lux-shell: var(--lux-shell);
   --shadow-lux: var(--lux-shadow);
-  --font-lux-serif: "Fraunces Variable", Georgia, serif;
-  --font-lux-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-lux-serif: 'Fraunces Variable', Georgia, serif;
+  --font-lux-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
@@ -109,7 +109,7 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground font-sans antialiased;
+    @apply bg-background font-sans text-foreground antialiased;
   }
   ::selection {
     color: var(--foreground);
@@ -132,7 +132,7 @@
   sage-wash (accent ground) · hair (hairlines) · shadow / inner (bezel depth).
   The shadcn set is re-mapped inside the scope so the stock utilities warm up.
 */
-[data-bench="cv-theme-designer"] {
+[data-bench='cv-theme-designer'] {
   --lux-cream: #faf7f1;
   --lux-paper: #fffdf9;
   --lux-ink: #221f1b;
@@ -159,7 +159,7 @@
   --ring: var(--lux-sage);
 }
 
-:root[data-theme="dark"] [data-bench="cv-theme-designer"] {
+:root[data-theme='dark'] [data-bench='cv-theme-designer'] {
   --lux-cream: #151412;
   --lux-paper: #1d1b18;
   --lux-ink: #ece6da;

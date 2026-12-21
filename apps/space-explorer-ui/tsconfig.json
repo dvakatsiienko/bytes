@@ -1,21 +1,7 @@
 {
-  "include": ["src", "types"],
-  "references": [{ "path": "./tsconfig.node.json" }],
+  "extends": "@workspace/typescript-config/vite.json",
   "compilerOptions": {
-    "paths": { "@/*": ["./src/*"] },
-
-    "target": "esnext",
-    "lib": ["dom", "esnext"],
-    "types": ["vite/client", "node"],
-    "allowJs": true,
-    "skipLibCheck": true,
-    "useDefineForClassFields": true,
-    "forceConsistentCasingInFileNames": true,
-    "moduleResolution": "bundler",
-    "resolveJsonModule": true,
-    "isolatedModules": true,
-    "noEmit": true,
-    "jsx": "preserve",
-    "noFallthroughCasesInSwitch": true
-  }
+    "paths": { "@/*": ["./src/*"] }
+  },
+  "include": ["src", "types", "*.ts"]
 }

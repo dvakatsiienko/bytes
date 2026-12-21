@@ -1,11 +1,11 @@
-import { type Reference, type TypePolicies, makeVar } from '@apollo/client';
+import { makeVar, type Reference, type TypePolicies } from '@apollo/client';
 
 export const typePolicies: TypePolicies = {
   Query: {
     fields: {
-      cartItems: { read: () => cartItemsVar() },
+      cartItems:  { read: () => cartItemsVar() },
       isLoggedIn: { read: () => isLoggedInVar() },
-      launches: {
+      launches:   {
         keyArgs: false,
         merge(existing, incoming, { args, readField }) {
           if (!(existing?.list && incoming?.list)) {
@@ -21,7 +21,7 @@ export const typePolicies: TypePolicies = {
               (ref: Reference) => !ids.has(readField('id', ref)),
             );
 
-            return { ...incoming, list: [...existing.list, ...fresh] };
+            return { ...incoming, list: [ ...existing.list, ...fresh ] };
           }
 
           // page-1 refresh (falsy `after`) over an accumulated list:
@@ -33,7 +33,7 @@ export const typePolicies: TypePolicies = {
             (ref: Reference) => !ids.has(readField('id', ref)),
           );
 
-          return { ...existing, list: [...incoming.list, ...tail] };
+          return { ...existing, list: [ ...incoming.list, ...tail ] };
         },
       },
     },
@@ -50,6 +50,7 @@ export const cartItemsVar = makeVar<string[]>(cartRead());
 export function cartRead(): string[] {
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem('cart') ?? '[]');
+
     return Array.isArray(parsed)
       ? parsed.filter((id) => typeof id === 'string')
       : [];

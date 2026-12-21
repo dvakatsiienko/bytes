@@ -41,29 +41,29 @@ beforeEach(() => {
     JSON.stringify({
       asks: [
         {
-          board: 'a.dc.html',
-          id: 'ask-1',
-          kind: 'pick',
-          options: ['x', 'y'],
-          question: 'x or y?',
+          board:     'a.dc.html',
+          id:        'ask-1',
+          kind:      'pick',
+          options:   [ 'x', 'y' ],
+          question:  'x or y?',
           recommend: 0,
         },
         {
-          board: 'b.dc.html',
-          id: 'ask-2',
-          kind: 'open',
+          board:    'b.dc.html',
+          id:       'ask-2',
+          kind:     'open',
           question: 'what now?',
         },
         {
-          board: 'b.dc.html',
-          id: 'ask-3',
-          kind: 'confirm',
-          options: ['yes', 'no'],
+          board:    'b.dc.html',
+          id:       'ask-3',
+          kind:     'confirm',
+          options:  [ 'yes', 'no' ],
           question: 'and this?',
         },
       ],
       boards: 'boards',
-      round: 1,
+      round:  1,
     }),
   );
 });
@@ -78,12 +78,12 @@ describe('readJob', () => {
 
   it('marks an ask whose pin is gone from its board as moved', async () => {
     const { asks } = await readJob(job);
-    expect(asks.map((ask) => ask.isMoved)).toEqual([false, false, true]);
+    expect(asks.map((ask) => ask.isMoved)).toEqual([ false, false, true ]);
   });
 
   it('names a board canvas.json lacks', async () => {
     const asks = JSON.parse(readFileSync(join(job, 'asks.json'), 'utf8'));
-    asks.asks[0].board = 'gone.dc.html';
+    asks.asks[ 0 ].board = 'gone.dc.html';
     writeFileSync(join(job, 'asks.json'), JSON.stringify(asks));
     await expect(readJob(job)).rejects.toThrow(
       'ask-1 names board gone.dc.html',
@@ -95,10 +95,10 @@ describe('writeAnswer', () => {
   it('records the pick with the board revision', async () => {
     await writeAnswer(job, { id: 'ask-1', note: '', pick: 1 });
     const answer = JSON.parse(readFileSync(join(job, 'answers.json'), 'utf8'))
-      .answers['ask-1'];
+      .answers[ 'ask-1' ];
     expect(answer).toMatchObject({
       pick: 1,
-      rev: expect.stringMatching(shortHash),
+      rev:  expect.stringMatching(shortHash),
     });
   });
 
@@ -154,25 +154,25 @@ describe('notes', () => {
   it('keep the pick', async () => {
     await writeAnswer(job, { id: 'ask-1', note: '', pick: 1 });
     await writeAnswer(job, {
-      id: 'ask-1',
+      id:   'ask-1',
       note: 'and make it bigger',
       pick: null,
     });
-    expect((await readJob(job)).asks[0]?.answer?.pick).toBe(1);
+    expect((await readJob(job)).asks[ 0 ]?.answer?.pick).toBe(1);
   });
 
   it('append, oldest first, each with its time', async () => {
     await writeAnswer(job, { id: 'ask-1', note: 'first', pick: null });
     await writeAnswer(job, { id: 'ask-1', note: 'second', pick: null });
-    const notes = (await readJob(job)).asks[0]?.answer?.notes ?? [];
-    expect(notes.map((note) => note.text)).toEqual(['first', 'second']);
+    const notes = (await readJob(job)).asks[ 0 ]?.answer?.notes ?? [];
+    expect(notes.map((note) => note.text)).toEqual([ 'first', 'second' ]);
   });
 
   it('survive a reopen', async () => {
     await writeAnswer(job, { id: 'ask-1', note: 'keep this', pick: 0 });
     await reopenAsk(job, 'ask-1');
-    const [ask] = (await readJob(job)).asks;
-    expect([ask?.state, ask?.answer?.notes.length]).toEqual(['open', 1]);
+    const [ ask ] = (await readJob(job)).asks;
+    expect([ ask?.state, ask?.answer?.notes.length ]).toEqual([ 'open', 1 ]);
   });
 
   it('read an answer written as one text line as its first note', async () => {
@@ -180,14 +180,14 @@ describe('notes', () => {
       join(job, 'answers.json'),
       JSON.stringify({
         'ask-1': {
-          at: '2026-10-02T12:00:00.000Z',
+          at:   '2026-10-02T12:00:00.000Z',
           pick: 0,
-          rev: 'abcdef12',
+          rev:  'abcdef12',
           text: 'old line',
         },
       }),
     );
-    expect((await readJob(job)).asks[0]?.answer?.notes).toEqual([
+    expect((await readJob(job)).asks[ 0 ]?.answer?.notes).toEqual([
       { at: '2026-10-02T12:00:00.000Z', text: 'old line' },
     ]);
   });
@@ -205,23 +205,23 @@ describe('handovers', () => {
   it('come once, when the last open ask is answered', async () => {
     await writeAnswer(job, { id: 'ask-1', note: '', pick: 0 });
     await writeAnswer(job, { id: 'ask-2', note: 'go', pick: null });
-    expect(await sentBy()).toEqual(['all answered']);
+    expect(await sentBy()).toEqual([ 'all answered' ]);
   });
 
   it('leave a change after the handover for the next one', async () => {
     await writeAnswer(job, { id: 'ask-1', note: '', pick: 0 });
     await writeAnswer(job, { id: 'ask-2', note: 'go', pick: null });
     await writeAnswer(job, { id: 'ask-1', note: 'one more thing', pick: null });
-    expect([await sentBy(), (await readJob(job)).unsent]).toEqual([
-      ['all answered'],
-      ['ask-1'],
+    expect([ await sentBy(), (await readJob(job)).unsent ]).toEqual([
+      [ 'all answered' ],
+      [ 'ask-1' ],
     ]);
   });
 
   it('come early on «send to designer», open asks and all', async () => {
     await writeAnswer(job, { id: 'ask-1', note: '', pick: 0 });
     await sendToDesigner(job);
-    expect(await sentBy()).toEqual(['send to designer']);
+    expect(await sentBy()).toEqual([ 'send to designer' ]);
   });
 
   it('read a handover written as «send round» as «send to designer»', async () => {
@@ -229,10 +229,10 @@ describe('handovers', () => {
       join(job, 'answers.json'),
       JSON.stringify({
         answers: {},
-        sent: [{ at: '2026-10-02T12:00:00.000Z', by: 'send round', round: 1 }],
+        sent:    [{ at: '2026-10-02T12:00:00.000Z', by: 'send round', round: 1 }],
       }),
     );
-    expect(await sentBy()).toEqual(['send to designer']);
+    expect(await sentBy()).toEqual([ 'send to designer' ]);
   });
 
   it('refuse «send to designer» with nothing new', async () => {
@@ -261,17 +261,17 @@ describe('a moved ask', () => {
       JSON.stringify({
         answers: {
           'ask-3': {
-            at: '2026-10-02T12:00:00.000Z',
+            at:    '2026-10-02T12:00:00.000Z',
             notes: [],
-            pick: 0,
-            rev: 'abcdef12',
+            pick:  0,
+            rev:   'abcdef12',
           },
         },
         sent: [],
       }),
     );
     const view = await readJob(job);
-    expect([view.asks[2]?.answer?.pick, view.unsent]).toEqual([0, []]);
+    expect([ view.asks[ 2 ]?.answer?.pick, view.unsent ]).toEqual([ 0, []]);
   });
 
   it('cannot be reopened', async () => {

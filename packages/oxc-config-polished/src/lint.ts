@@ -1,5 +1,7 @@
 import type { OxlintConfig } from 'oxlint';
 
+import { plugin } from './plugin.ts';
+
 // the mistakes: rules that catch broken code, keep it readable and keep several agents on one style.
 // 📌 no rule or option newer than oxlint 1.87, the version `bun lint` follows: both run this file
 
@@ -12,19 +14,20 @@ const mistakes = {
   'no-return-assign':            'error',
   'no-self-compare':             'error',
   'no-template-curly-in-string': 'error',
-  'no-unused-vars':              'warn',
+  'no-unused-vars':              'error',
 } satisfies Rules;
 
 // the React Compiler's rules read working code strictly: a ref moved on render, a draft reset in an effect.
 // a warning until the first apps show which of them find real bugs
 const compiler = {
-  'react/immutability':        'warn',
   'react/purity':              'warn',
   'react/refs':                'warn',
   'react/set-state-in-effect': 'warn',
 } satisfies Rules;
 
 const react = {
+  // a prop or state changed in place never redraws
+  'react/immutability':                      'error',
   'react/hook-use-state':                    'warn',
   'react/jsx-key':                           [ 'error', { checkFragmentShorthand: true }],
   'react/jsx-no-constructed-context-values': 'error',
@@ -37,7 +40,13 @@ const react = {
   'react/rules-of-hooks':                    'error',
 } satisfies Rules;
 
+// a boolean prop reads as a question: `isOpen`, `hasError`. the names html itself uses stay
+const ASKS = '^(is|has|can|should|will|with)[A-Z]';
+const HTML =
+  '^(autoFocus|checked|disabled|hidden|multiple|open|readOnly|required)$';
+
 const readable = {
+  'names/boolean-prop-naming':     [ 'error', { rule: `${ ASKS }|${ HTML }` }],
   'default-case-last':             'error',
   'no-else-return':                'error',
   'no-lonely-if':                  'error',
@@ -77,7 +86,9 @@ const needsDefaultExport = [
 ];
 
 export const lint = {
-  plugins: [
+  jsPlugins: [ plugin('names', 'eslint-plugin-react') ],
+  settings:  { react: { version: '19.3' } },
+  plugins:   [
     'eslint',
     'typescript',
     'unicorn',

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { expect, test, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { userEvent } from 'vitest/browser';
 
 import { MsSetting, RangeBox, RangeReport } from '@/components/MsSetting.tsx';
 import { SaveBar } from '@/components/SaveBar.tsx';
@@ -11,7 +11,7 @@ const BUDGET = { maximum: 3000, minimum: 100 };
 test('a number typed in range becomes the setting', async () => {
   const onChange = vi.fn();
   const screen = await render(
-    <RangeBox label='budget' limit={BUDGET} onChange={onChange} value={500} />,
+    <RangeBox label = 'budget' limit = { BUDGET } value = { 500 } onChange = { onChange } />,
   );
   await userEvent.tripleClick(screen.getByRole('spinbutton'));
   await userEvent.keyboard('900');
@@ -22,7 +22,7 @@ test('a number typed in range becomes the setting', async () => {
 test('a number out of range never reaches the setting', async () => {
   const onChange = vi.fn();
   const screen = await render(
-    <RangeBox label='budget' limit={BUDGET} onChange={onChange} value={500} />,
+    <RangeBox label = 'budget' limit = { BUDGET } value = { 500 } onChange = { onChange } />,
   );
   await userEvent.tripleClick(screen.getByRole('spinbutton'));
   await userEvent.keyboard('90000');
@@ -34,7 +34,7 @@ test('a number out of range never reaches the setting', async () => {
 
 test('a number passed on the way to one out of range is taken back', async () => {
   const held: number[] = [];
-  const screen = await render(<Gain held={held} />);
+  const screen = await render(<Gain held = { held } />);
   const box = screen.getByRole('spinbutton');
   await userEvent.tripleClick(box);
   await userEvent.keyboard('2.');
@@ -49,8 +49,8 @@ test('a number passed on the way to one out of range is taken back', async () =>
 test('a refused number stays flagged after a blur, names itself in the bar, and esc takes it back', async () => {
   const onOut = vi.fn();
   const screen = await render(
-    <RangeReport value={{ onOut, resets: 0 }}>
-      <Gain held={[]} />
+    <RangeReport value = {{ onOut, resets: 0 }}>
+      <Gain held = { [] } />
     </RangeReport>,
   );
   const box = screen.getByRole('spinbutton');
@@ -74,12 +74,12 @@ test('a refused number stays flagged after a blur, names itself in the bar, and 
 test('the bar names a refused number and keeps save off', async () => {
   const screen = await render(
     <SaveBar
-      count={2}
-      isWeekOpen={false}
-      onReset={() => undefined}
-      onSave={() => undefined}
-      onWeek={() => undefined}
-      out='fish gain is 5.2, the range is 0 to 4'
+      count = { 2 }
+      isWeekOpen = { false }
+      out = 'fish gain is 5.2, the range is 0 to 4'
+      onReset = { () => undefined }
+      onSave = { () => undefined }
+      onWeek = { () => undefined }
     />,
   );
 
@@ -94,7 +94,7 @@ test('the bar names a refused number and keeps save off', async () => {
 test('a refusal ends when the slider moves the setting, when the box leaves, and on a reset', async () => {
   const onOut = vi.fn();
   const screen = await render(
-    <RangeReport value={{ onOut, resets: 0 }}>
+    <RangeReport value = {{ onOut, resets: 0 }}>
       <Budget />
     </RangeReport>,
   );
@@ -112,7 +112,7 @@ test('a refusal ends when the slider moves the setting, when the box leaves, and
   await userEvent.tripleClick(box);
   await userEvent.keyboard('9000');
   await screen.rerender(
-    <RangeReport value={{ onOut, resets: 1 }}>
+    <RangeReport value = {{ onOut, resets: 1 }}>
       <Budget />
     </RangeReport>,
   );
@@ -121,7 +121,7 @@ test('a refusal ends when the slider moves the setting, when the box leaves, and
   await userEvent.tripleClick(box);
   await userEvent.keyboard('9000');
   onOut.mockClear();
-  await screen.rerender(<RangeReport value={{ onOut, resets: 1 }} />);
+  await screen.rerender(<RangeReport value = {{ onOut, resets: 1 }} />);
   expect(onOut).toHaveBeenCalledWith('budget in ms', undefined);
 });
 
@@ -129,6 +129,7 @@ test('the word, the slider and the box share one centre line', async () => {
   const screen = await render(<Budget />);
   const middle = (element: Element | null) => {
     const box = element?.getBoundingClientRect();
+
     return box ? Math.round(box.top + box.height / 2) : Number.NaN;
   };
   const track = middle(
@@ -139,33 +140,34 @@ test('the word, the slider and the box share one centre line', async () => {
   expect(middle(screen.getByRole('spinbutton').element())).toBe(track);
 });
 
-/* Helpers */
 // the budget's slider and box, holding their own value
 const Budget = () => {
-  const [value, setValue] = useState(500);
+  const [ value, setValue ] = useState(500);
+
   return (
     <MsSetting
-      info='the budget'
-      label='budget'
-      limit={BUDGET}
-      onChange={setValue}
-      value={value}
+      info = 'the budget'
+      label = 'budget'
+      limit = { BUDGET }
+      value = { value }
+      onChange = { setValue }
     />
   );
 };
 
 // a gain box that holds its own value, as a card does; every value it held lands in `held`
 const Gain = (props: { held: number[] }) => {
-  const [value, setValue] = useState(1);
+  const [ value, setValue ] = useState(1);
   props.held.push(value);
+
   return (
     <RangeBox
-      decimals={1}
-      label='gain'
-      limit={{ maximum: 4, minimum: 0 }}
-      onChange={setValue}
-      step={0.1}
-      value={value}
+      decimals = { 1 }
+      label = 'gain'
+      limit = {{ maximum: 4, minimum: 0 }}
+      step = { 0.1 }
+      value = { value }
+      onChange = { setValue }
     />
   );
 };

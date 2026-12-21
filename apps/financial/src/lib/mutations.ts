@@ -12,9 +12,9 @@ export const useCreateInvoice = () => {
   return useMutation({
     mutationFn: async (data: InvoiceRecord) => {
       const response = await fetch('/api/invoices', {
-        body: JSON.stringify(data),
+        body:    JSON.stringify(data),
         headers: { 'Content-Type': 'application/json' },
-        method: 'POST',
+        method:  'POST',
       });
 
       const json = await response.json();
@@ -37,9 +37,9 @@ export const useUpdateInvoice = () => {
   return useMutation({
     mutationFn: async (data: InvoiceRecord & { id: string }) => {
       const response = await fetch('/api/invoices', {
-        body: JSON.stringify(data),
+        body:    JSON.stringify(data),
         headers: { 'Content-Type': 'application/json' },
-        method: 'PUT',
+        method:  'PUT',
       });
 
       const json = await response.json();
@@ -61,7 +61,7 @@ export const useDeleteInvoice = () => {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      const response = await fetch(`/api/invoices/${id}`, {
+      const response = await fetch(`/api/invoices/${ id }`, {
         method: 'DELETE',
       });
 
@@ -77,12 +77,10 @@ export const useDeleteInvoice = () => {
   });
 };
 
-/* Helpers */
-const invoicesKey = ['invoices'] as const;
-const invoiceKey = (id: string) => ['invoice', id] as const;
+const invoicesKey = [ 'invoices' ] as const;
+const invoiceKey = (id: string) => [ 'invoice', id ] as const;
 
-/* Types */
 export type MutationError = {
-  errors?: InvoiceFormErrors;
+  errors?:  InvoiceFormErrors;
   message?: string;
 };

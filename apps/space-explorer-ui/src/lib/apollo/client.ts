@@ -4,7 +4,7 @@ import { cache, evictPerUserFields } from './cache';
 import { authLink, errorLink, httpLink, loggerLink } from './links';
 import { cartItemsVar, cartRead, isLoggedInVar } from './typePolicies';
 
-const link = ApolloLink.from([loggerLink, errorLink, authLink, httpLink]);
+const link = ApolloLink.from([ loggerLink, errorLink, authLink, httpLink ]);
 
 export const client = new ApolloClient({
   cache,
@@ -17,6 +17,7 @@ window.addEventListener('storage', (event) => {
   // would keep a stale cart and overwrite the other tab's on its next write.
   if (event.key === 'cart') {
     cartItemsVar(cartRead());
+
     return;
   }
 

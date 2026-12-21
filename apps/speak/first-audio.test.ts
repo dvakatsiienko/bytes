@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { firstAudios, percentile, report } from './first-audio.ts';
 
 const read = (time: string, n: number, says: string) => [
-  `2026-11-26 ${time}.000 press: grab ax 4 ms, normalize 9 ms, 1 chunks, 3 characters «a b»`,
-  `2026-11-26 ${time}.010 read ${n}: chunk 1/1`,
-  `2026-11-26 ${time}.300 first audio: ${says}`,
-  `2026-11-26 ${time}.310 read ${n}: chunk 1/1 → kokoro`,
-  `2026-11-26 ${time}.900 read ${n}: ended`,
+  `2026-11-26 ${ time }.000 press: grab ax 4 ms, normalize 9 ms, 1 chunks, 3 characters «a b»`,
+  `2026-11-26 ${ time }.010 read ${ n }: chunk 1/1`,
+  `2026-11-26 ${ time }.300 first audio: ${ says }`,
+  `2026-11-26 ${ time }.310 read ${ n }: chunk 1/1 → kokoro`,
+  `2026-11-26 ${ time }.900 read ${ n }: ended`,
 ];
 const FIRST_CHUNK = /chunk 1\/1$/u;
 const found = (...lines: string[]) =>
@@ -29,10 +29,10 @@ describe('the first audio of his reads', () => {
         ...read('09:10:10', 1, 'kokoro 800 ms'),
       ),
     ).toEqual([
-      ['kokoro', 'cold', 900],
-      ['kokoro', 'hot', 140],
-      ['kokoro', 'cold', 400],
-      ['kokoro', 'cold', 800],
+      [ 'kokoro', 'cold', 900 ],
+      [ 'kokoro', 'hot', 140 ],
+      [ 'kokoro', 'cold', 400 ],
+      [ 'kokoro', 'cold', 800 ],
     ]);
   });
 
@@ -40,11 +40,11 @@ describe('the first audio of his reads', () => {
     const counted = read('09:00:20', 1, 'kokoro 200 ms').map((line) =>
       line.replace(FIRST_CHUNK, 'chunk 1/2 (5 words)'),
     );
-    expect(found(...counted)).toEqual([['kokoro', 'cold', 200]]);
+    expect(found(...counted)).toEqual([[ 'kokoro', 'cold', 200 ]]);
   });
 
   it('is hot over a read that still plays, however long', () => {
-    const [press = '', chunk = '', first = ''] = read(
+    const [ press = '', chunk = '', first = '' ] = read(
       '09:00:10',
       1,
       'kokoro 900 ms',
@@ -52,8 +52,8 @@ describe('the first audio of his reads', () => {
     expect(
       found(press, chunk, first, ...read('09:10:10', 2, 'kokoro 140 ms')),
     ).toEqual([
-      ['kokoro', 'cold', 900],
-      ['kokoro', 'hot', 140],
+      [ 'kokoro', 'cold', 900 ],
+      [ 'kokoro', 'hot', 140 ],
     ]);
   });
 
@@ -69,15 +69,15 @@ describe('the first audio of his reads', () => {
         ...read('12:00:10', 1, 'kokoro 900 ms'),
       ),
     ).toEqual([
-      ['kokoro', 'cold', 140],
-      ['kokoro', 'hot', 140],
-      ['kokoro', 'cold', 140],
-      ['kokoro', 'cold', 900],
+      [ 'kokoro', 'cold', 140 ],
+      [ 'kokoro', 'hot', 140 ],
+      [ 'kokoro', 'cold', 140 ],
+      [ 'kokoro', 'cold', 900 ],
     ]);
   });
 
   it("leaves a preview and the socket's read out, though a press came before", () => {
-    const [press = '', chunk = '', ...rest] = read('09:00:10', 1, 'fish 1 ms');
+    const [ press = '', chunk = '', ...rest ] = read('09:00:10', 1, 'fish 1 ms');
     expect(
       found(
         press,
@@ -96,7 +96,7 @@ describe('the first audio of his reads', () => {
         '2026-11-26 09:00:20.000 press: nothing selected «first audio: kokoro 1 ms»',
         'first audio: kokoro 2 ms',
       ),
-    ).toEqual([['kokoro', 'cold', 140]]);
+    ).toEqual([[ 'kokoro', 'cold', 140 ]]);
   });
 
   it('names a kept sentence apart', () => {
@@ -106,17 +106,17 @@ describe('the first audio of his reads', () => {
         ...read('09:00:20', 2, 'kokoro 3 ms, kept'),
       ),
     ).toEqual([
-      ['kokoro', 'cold', 140],
-      ['kokoro', 'kept', 3],
+      [ 'kokoro', 'cold', 140 ],
+      [ 'kokoro', 'kept', 3 ],
     ]);
   });
 
   it('the median and the 95th percentile are numbers that were measured', () => {
     const values = Array.from({ length: 20 }, (_, index) => 200 - index * 10);
-    expect([percentile(values, 0.5), percentile(values, 0.95)]).toEqual([
+    expect([ percentile(values, 0.5), percentile(values, 0.95) ]).toEqual([
       100, 190,
     ]);
-    expect([percentile([7], 0.5), percentile([7], 0.95)]).toEqual([7, 7]);
+    expect([ percentile([ 7 ], 0.5), percentile([ 7 ], 0.95) ]).toEqual([ 7, 7 ]);
   });
 
   it('is reported per engine and kind', () => {

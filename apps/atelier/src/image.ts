@@ -9,6 +9,7 @@ const toPngBlob = async (
 ): Promise<Blob> => {
   const canvas =
     typeof source === 'string' ? await rasterise(source, scale) : source;
+
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) =>
@@ -27,7 +28,7 @@ export const copyPng = (source: HTMLCanvasElement | string, scale = 1) =>
   ]);
 
 export const svgDataUrl = (svg: string) =>
-  `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  `data:image/svg+xml;charset=utf-8,${ encodeURIComponent(svg) }`;
 
 /** the live stage's canvas, when the viewport shows one */
 export const stageCanvas = () =>
@@ -44,5 +45,6 @@ const rasterise = async (url: string, scale: number) => {
   const context = canvas.getContext('2d');
   if (!context) throw new Error('no 2d context');
   context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
   return canvas;
 };

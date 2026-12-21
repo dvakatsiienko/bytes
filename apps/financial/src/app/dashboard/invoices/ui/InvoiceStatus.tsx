@@ -11,16 +11,16 @@ export const InvoiceStatus = (props: { status: string }) => {
 
   return (
     <span
-      className={cn(
+      className = { cn(
         'caption inline-flex items-center gap-1 border-2 px-2 py-1 font-semibold',
         isPaid ? '-rotate-3 border-seal text-seal' : 'border-flag/70 text-flag',
-      )}>
-      {isPaid ? 'Paid' : 'Pending'}
-      {isPaid ? (
-        <CheckIcon className='w-3.5' />
+      ) }>
+      { isPaid ? 'Paid' : 'Pending' }
+      { isPaid ? (
+        <CheckIcon className = 'w-3.5' />
       ) : (
-        <ClockIcon className='w-3.5' />
-      )}
+        <ClockIcon className = 'w-3.5' />
+      ) }
     </span>
   );
 };

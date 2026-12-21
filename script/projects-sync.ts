@@ -4,7 +4,7 @@
  * first-class projects from Cursor and from Raycast's Project Manager command.
  * Hand-added projects (other tags) are kept untouched; stale `bytes` entries die.
  */
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
@@ -14,29 +14,29 @@ const projectsFile = join(
   'Library/Application Support/Cursor/User/globalStorage/alefragnani.project-manager/projects.json',
 );
 
-const monorepoProjects = ['apps', 'packages'].flatMap((group) =>
+const monorepoProjects = [ 'apps', 'packages' ].flatMap((group) =>
   readdirSync(join(root, group), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => ({
-      enabled: true,
-      name: `bytes/${entry.name}`,
+      enabled:  true,
+      name:     `bytes/${ entry.name }`,
       rootPath: join(root, group, entry.name),
-      tags: ['2 bytes'],
+      tags:     [ '2 bytes' ],
     })),
 );
 
 const current: Project[] = JSON.parse(readFileSync(projectsFile, 'utf8'));
 const kept = current.filter((project) => !project.tags.includes('2 bytes'));
-const next = [...kept, ...monorepoProjects];
-writeFileSync(projectsFile, `${JSON.stringify(next, null, 2)}\n`);
+const next = [ ...kept, ...monorepoProjects ];
+writeFileSync(projectsFile, `${ JSON.stringify(next, null, 2) }\n`);
 console.log(
-  `projects.json: ${kept.length} kept, ${monorepoProjects.length} bytes entries written`,
+  `projects.json: ${ kept.length } kept, ${ monorepoProjects.length } bytes entries written`,
 );
 
 /* Types */
 type Project = {
-  name: string;
+  name:     string;
   rootPath: string;
-  tags: string[];
-  enabled: boolean;
+  tags:     string[];
+  enabled:  boolean;
 };

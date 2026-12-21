@@ -1,5 +1,5 @@
-@import "@ui/kit/globals.css";
-@import "tw-animate-css";
+@import '@ui/kit/globals.css';
+@import 'tw-animate-css';
 
 @plugin "@tailwindcss/typography";
 @plugin "@tailwindcss/forms";
@@ -47,7 +47,7 @@
   }
 
   /* Undo @tailwindcss/forms styles */
-  textarea:not([data-slot="increase-selector-specificity"]):focus {
+  textarea:not([data-slot='increase-selector-specificity']):focus {
     @apply ring-0;
   }
 
@@ -127,7 +127,7 @@
     animation: border-spin 7s linear infinite;
 
     /* setting gradient offset to make it centered */
-    @apply absolute left-[-25%] top-[-25%] h-[150%] w-[150%] content-[''];
+    @apply absolute top-[-25%] left-[-25%] h-[150%] w-[150%] content-[''];
   }
 
   .gradient-outline-content {

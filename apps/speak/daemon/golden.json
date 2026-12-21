@@ -95,7 +95,11 @@
     },
     {
       "in": "запусти pnpm typecheck у репо",
-      "out": [["uk", "запусти"], ["en", "P N P M typecheck"], ["uk", "у репо"]]
+      "out": [
+        ["uk", "запусти"],
+        ["en", "P N P M typecheck"],
+        ["uk", "у репо"]
+      ]
     },
     {
       "in": "Это русский текст.",
@@ -103,7 +107,11 @@
     },
     {
       "in": "дивись FRM-269 до вечора",
-      "out": [["uk", "дивись"], ["en", "F R M 269"], ["uk", "до вечора"]]
+      "out": [
+        ["uk", "дивись"],
+        ["en", "F R M 269"],
+        ["uk", "до вечора"]
+      ]
     },
     {
       "in": "🔧 speak: reads aloud",
@@ -785,7 +793,10 @@
     },
     {
       "in": "🎉 привіт test, then the test again",
-      "out": [["uk", "привіт"], ["en", "test, then the test again"]],
+      "out": [
+        ["uk", "привіт"],
+        ["en", "test, then the test again"]
+      ],
       "words": [
         {
           "say": "привіт",
@@ -839,7 +850,11 @@
     },
     {
       "in": "Look:\n~~~\nlet a = 1\n~~~\nDone.",
-      "out": [["en", "Look:"], ["en", ""], ["en", "Done."]]
+      "out": [
+        ["en", "Look:"],
+        ["en", ""],
+        ["en", "Done."]
+      ]
     }
   ]
 }

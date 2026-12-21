@@ -16,10 +16,10 @@ import { findPiece, pieceSvg } from '../art/pieces.ts';
 import { isTime } from '../art/time.ts';
 import { appRoot } from '../server/takes.ts';
 
-const SIZES = [16, 32, 48, 180, 192, 512] as const;
+const SIZES = [ 16, 32, 48, 180, 192, 512 ] as const;
 
 const { positionals } = parseArgs({ allowPositionals: true });
-const [pieceId, time = 'day'] = positionals;
+const [ pieceId, time = 'day' ] = positionals;
 const piece = pieceId ? findPiece(pieceId) : undefined;
 if (!(piece && isTime(time))) {
   console.error('usage: bun run atelier:icons <piece> [day|night]');
@@ -29,15 +29,16 @@ if (!(piece && isTime(time))) {
 const svg = optimize(pieceSvg(piece, time, 1), { multipass: true }).data;
 const dir = join(appRoot, 'out/icons', piece.id);
 await mkdir(dir, { recursive: true });
-await writeFile(join(dir, `${piece.id}.svg`), `${svg}\n`);
+await writeFile(join(dir, `${ piece.id }.svg`), `${ svg }\n`);
 await Promise.all(
   SIZES.map((size) => {
     const png = new Resvg(svg, { fitTo: { mode: 'width', value: size } })
       .render()
       .asPng();
-    return writeFile(join(dir, `${piece.id}-${size}.png`), png);
+
+    return writeFile(join(dir, `${ piece.id }-${ size }.png`), png);
   }),
 );
 console.log(
-  `wrote ${piece.id}.svg and ${SIZES.length} png sizes → out/icons/${piece.id}/`,
+  `wrote ${ piece.id }.svg and ${ SIZES.length } png sizes → out/icons/${ piece.id }/`,
 );
