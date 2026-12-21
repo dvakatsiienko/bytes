@@ -59,7 +59,6 @@ const toolListCn = cva({
   ),
 });
 
-// interface ToolSectionProps extends RenderComponentProps<Stuff> {
 interface ToolSectionProps extends ToolSectionCnProps {
   className?: string;
   title:      string;

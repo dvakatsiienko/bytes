@@ -28,7 +28,6 @@
     "@tailwindcss/turbopack": "4.3.5",
     "@tailwindcss/typography": "0.5.20",
     "babel-plugin-react-compiler": "1.0.0",
-    "masonic": "4.1.0",
     "tailwind-scrollbar": "4.0.2"
   }
 }

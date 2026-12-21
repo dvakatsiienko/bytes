@@ -3,7 +3,6 @@
   "ignoreWorkspaces": ["apps/sketchbook"],
   "ignoreBinaries": ["mdfind", "vercel"],
   "ignoreIssues": {
-    "apps/cv/src/app/parts/toolConfig.tsx": ["types"],
     "apps/figmentation/src/app/tesla-landing/svg/{globe,questionmark,user}-svg.tsx": [
       "exports"
     ],
@@ -16,11 +15,7 @@
       "entry": ["script/dev.ts"]
     },
     "apps/cv": {
-      "ignoreDependencies": [
-        "@tailwindcss/typography",
-        "masonic",
-        "tailwind-scrollbar"
-      ]
+      "ignoreDependencies": ["@tailwindcss/typography", "tailwind-scrollbar"]
     },
     "apps/design-loupe": {
       "entry": [".claude/skills/*/probes/*.{js,mjs}"]

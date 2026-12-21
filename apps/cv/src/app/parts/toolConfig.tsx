@@ -178,39 +178,6 @@ export const toolListLLM = [
 ];
 
 // TODO delete if not used
-const stuff = [
-  {
-    area:     'core',
-    toolList: toolListCore,
-  },
-  // {
-  //     area: 'frameworks',
-  //     toolList: toolListFrameworks,
-  // },
-  {
-    area:     'auth',
-    toolList: toolListAuth,
-  },
-  {
-    area:     'state',
-    toolList: toolListState,
-  },
-  {
-    area:     'styles',
-    toolList: toolListStyles,
-  },
-  {
-    area:     'animations',
-    toolList: toolListLLM,
-  },
-  {
-    area:     'AI',
-    toolList: toolListLLM,
-  },
-];
-
-export type Stuff = (typeof stuff)[ number ];
-
 export type ITool =
   | (typeof toolListCore)[ number ]
   | (typeof toolListState)[ number ]
