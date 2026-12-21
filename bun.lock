@@ -388,7 +388,7 @@
     },
     "packages/oxc-config-polished": {
       "name": "oxc-config-polished",
-      "version": "0.0.1",
+      "version": "0.0.2",
       "bin": {
         "oxc-polish": "./bin/oxc-polish.ts",
       },

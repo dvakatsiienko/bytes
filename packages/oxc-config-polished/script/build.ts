@@ -28,7 +28,8 @@ const entry = (name: string) => ({
 
 const published = {
   ...shared,
-  bin:     { 'oxc-polish': './bin/oxc-polish.js' },
+  // no `./`: npm calls that path invalid and drops the command
+  bin:     { 'oxc-polish': 'bin/oxc-polish.js' },
   exports: {
     './format':       entry('format'),
     './lint':         entry('lint'),
