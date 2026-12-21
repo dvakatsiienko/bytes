@@ -1,8 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import type { OxlintConfig } from 'oxlint';
 
-type Rules = NonNullable<OxlintConfig[ 'rules' ]>;
-
 // the look no formatter offers. it runs after the formatter and always wins, so the order is format, then fix, twice:
 // sorting props moves lines, and the second round spaces them
 
@@ -69,3 +67,5 @@ export const look = {
   ],
   rules: { ...spaces, ...lines, ...order },
 } satisfies OxlintConfig;
+
+type Rules = NonNullable<OxlintConfig[ 'rules' ]>;
