@@ -13,11 +13,11 @@ export const navigate = (to: string) => {
 // would be a new dependency every render.
 const read = () => ({
   params: new URLSearchParams(window.location.search),
-  path: window.location.pathname,
+  path:   window.location.pathname,
 });
 
 export const useRoute = () => {
-  const [route, setRoute] = useState(read);
+  const [ route, setRoute ] = useState(read);
 
   useEffect(() => {
     const onPop = () => setRoute(read());

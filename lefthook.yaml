@@ -14,6 +14,19 @@ pre-commit:
         - '*.css'
       stage_fixed: true
 
+    # the packages already on oxc (BYT-38): the formatter, then the look, from each one's own folder,
+    # where its `oxfmt.config.ts` names the stylesheet
+    - name: oxc-polish-chords
+      root: apps/chords/
+      glob: '*.{ts,tsx,css,json}'
+      run: ../../node_modules/.bin/oxc-polish {staged_files}
+      stage_fixed: true
+    - name: oxc-polish-config
+      root: packages/oxc-config-polished/
+      glob: '*.{ts,json}'
+      run: ../../node_modules/.bin/oxc-polish {staged_files}
+      stage_fixed: true
+
     # A manifest printed at random used to land and get re-sorted by hand later.
     # The check ships with plugin-x, next to the convention it enforces, so this
     # repo runs the rules rather than carrying a copy. Only fires when a manifest

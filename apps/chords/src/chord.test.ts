@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { canonicalQuery, joinChord, pressedChord } from './chord.ts';
 
 // not the daemon's real order: the query follows whatever order the answer carries
-const order = ['meta', 'shift', 'cmd'];
+const order = [ 'meta', 'shift', 'cmd' ];
 
 describe('pressedChord', () => {
   it('picks the chord over the bare modifier released in the same tick', () => {

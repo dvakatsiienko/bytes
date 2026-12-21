@@ -13,16 +13,16 @@ import { GHOST } from '@/ui.ts';
 // shape DESIGN.md reserves for a keycap's owner tag, and the mechanical detector calls it out
 // by name wherever else it appears.
 export const Notice = (props: NoticeProps) => (
-  <p className='m-0 flex flex-wrap items-baseline gap-x-2.5 gap-y-1 rounded-md border border-line bg-cap px-3 py-2.5 text-[13px]/[1.5] text-ink'>
-    <span>{props.children}</span>
-    {props.onRetry ? (
+  <p className = 'm-0 flex flex-wrap items-baseline gap-x-2.5 gap-y-1 rounded-md border border-line bg-cap px-3 py-2.5 text-[13px]/[1.5] text-ink'>
+    <span>{ props.children }</span>
+    { props.onRetry ? (
       <button
-        className={`${GHOST} py-0.5`}
-        onClick={props.onRetry}
-        type='button'>
+        className = { `${ GHOST } py-0.5` }
+        type = 'button'
+        onClick = { props.onRetry }>
         try again
       </button>
-    ) : null}
+    ) : null }
   </p>
 );
 
@@ -34,7 +34,6 @@ export const apiTrouble = (message: string) =>
     ? 'the daemon is not answering'
     : message.toLowerCase();
 
-/* Types */
 interface NoticeProps {
   children: ReactNode;
   // Absent where there is nothing a second attempt could change.

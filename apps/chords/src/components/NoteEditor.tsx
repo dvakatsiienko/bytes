@@ -5,9 +5,9 @@ import { apiTrouble } from '@/components/Notice.tsx';
 import { GHOST, PRIMARY } from '@/ui.ts';
 
 export const NoteEditor = (props: NoteEditorProps) => {
-  const [draft, setDraft] = useState(props.text);
-  const [status, setStatus] = useState('');
-  const [saving, setSaving] = useState(false);
+  const [ draft, setDraft ] = useState(props.text);
+  const [ status, setStatus ] = useState('');
+  const [ saving, setSaving ] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   // A note is filed under a key, so with no key chosen there is nothing to write it to. The
   // board's own save returned silently in that case and this said «saved» over the top of
@@ -16,11 +16,12 @@ export const NoteEditor = (props: NoteEditorProps) => {
 
   // Refilling a textarea under a typing hand eats the note, so the draft is reset when the
   // subject changes and at no other time — presses keep arriving the whole while.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: text is read, the chord is the trigger
+  // Text is read, the chord is the trigger.
   useEffect(() => {
     setDraft(props.text);
     setStatus('');
-  }, [props.chord]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ props.chord ]);
 
   useEffect(() => {
     if (!status) return;
@@ -28,7 +29,7 @@ export const NoteEditor = (props: NoteEditorProps) => {
     const timer = setTimeout(() => setStatus(''), 2500);
 
     return () => clearTimeout(timer);
-  }, [status]);
+  }, [ status ]);
 
   // `saving` is the double-press guard as much as it is the label: the write lands in a file
   // and a held return sent one request per repeat.
@@ -42,7 +43,7 @@ export const NoteEditor = (props: NoteEditorProps) => {
       await props.onSave(text);
       setStatus('saved');
     } catch (error) {
-      setStatus(`not saved — ${apiTrouble((error as Error).message)}`);
+      setStatus(`not saved — ${ apiTrouble((error as Error).message) }`);
     } finally {
       setSaving(false);
     }
@@ -66,46 +67,45 @@ export const NoteEditor = (props: NoteEditorProps) => {
   return (
     <>
       <textarea
-        aria-label='note for this chord'
-        className='min-h-[72px] w-full resize-y rounded-md border border-line bg-cap px-2.5 py-2 font-sans text-[15px]/[1.45] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
-        onChange={(event) => setDraft(event.target.value)}
-        onKeyDown={(event) => {
+        ref = { field }
+        aria-label = 'note for this chord'
+        className = 'min-h-[72px] w-full resize-y rounded-md border border-line bg-cap px-2.5 py-2 font-sans text-[15px]/[1.45] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+        placeholder = 'a note for the rebind session — saved to hotkeys/notes.json, never written into any app'
+        value = { draft }
+        onChange = { (event) => setDraft(event.target.value) }
+        onKeyDown = { (event) => {
           if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
             void save(draft);
           }
-        }}
-        placeholder='a note for the rebind session — saved to hotkeys/notes.json, never written into any app'
-        ref={field}
-        value={draft}
+        } }
       />
-      <div className='flex items-center gap-2'>
+      <div className = 'flex items-center gap-2'>
         <button
-          className={PRIMARY}
-          disabled={!armed || saving}
-          onClick={() => void save(draft)}
-          type='button'>
-          {saving ? 'saving…' : 'save note'}
+          className = { PRIMARY }
+          disabled = { !armed || saving }
+          type = 'button'
+          onClick = { () => void save(draft) }>
+          { saving ? 'saving…' : 'save note' }
         </button>
         <button
-          className={GHOST}
-          disabled={!armed || saving}
-          onClick={() => void save('')}
-          type='button'>
+          className = { GHOST }
+          disabled = { !armed || saving }
+          type = 'button'
+          onClick = { () => void save('') }>
           clear
         </button>
-        <button className={GHOST} onClick={() => void copy()} type='button'>
+        <button className = { GHOST } type = 'button' onClick = { () => void copy() }>
           copy notes
         </button>
-        <span className='text-[12px] text-ink-2'>{status}</span>
+        <span className = 'text-[12px] text-ink-2'>{ status }</span>
       </div>
     </>
   );
 };
 
-/* Types */
 interface NoteEditorProps {
-  chord: string | null;
+  chord:         string | null;
   notesMarkdown: () => string;
-  onSave: (text: string) => Promise<void>;
-  text: string;
+  onSave:        (text: string) => Promise<void>;
+  text:          string;
 }

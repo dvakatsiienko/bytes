@@ -15,17 +15,17 @@ export const Advisor = (props: AdvisorProps) => {
     (each) => {
       return (
         <li
-          className='grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 border-b border-line py-[5px] text-[13px]'
-          key={each.id}>
-          <span className='flex items-center gap-2 overflow-hidden'>
-            <AppLogo fallback='blank' name={each.feature} size={16} />
-            <span className='truncate' title={`${each.feature} ${each.move}`}>
-              <span className='font-mono'>{each.feature}</span>{' '}
-              <span className='text-ink-2'>{each.move}</span>
+          key = { each.id }
+          className = 'grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 border-b border-line py-[5px] text-[13px]'>
+          <span className = 'flex items-center gap-2 overflow-hidden'>
+            <AppLogo fallback = 'blank' name = { each.feature } size = { 16 } />
+            <span className = 'truncate' title = { `${ each.feature } ${ each.move }` }>
+              <span className = 'font-mono'>{ each.feature }</span>{ ' ' }
+              <span className = 'text-ink-2'>{ each.move }</span>
             </span>
           </span>
-          <span className='font-mono tabular-nums text-[12px] text-ink-2'>
-            {each.presses.toLocaleString('en')} presses
+          <span className = 'font-mono text-[12px] text-ink-2 tabular-nums'>
+            { each.presses.toLocaleString('en') } presses
           </span>
         </li>
       );
@@ -33,24 +33,23 @@ export const Advisor = (props: AdvisorProps) => {
   );
 
   return (
-    <section className='grid gap-2.5'>
-      <h2 className={H2}>
-        rebind advisor{' '}
-        <Info text='no ai: each key costs its distance from the resting hands plus a cost per held modifier, and the busiest features should sit on the cheapest keys' />
+    <section className = 'grid gap-2.5'>
+      <h2 className = { H2 }>
+        rebind advisor{ ' ' }
+        <Info text = 'no ai: each key costs its distance from the resting hands plus a cost per held modifier, and the busiest features should sit on the cheapest keys' />
       </h2>
-      {suggestionListJSX.length > 0 ? (
-        <ul className='m-0 grid list-none p-0'>{suggestionListJSX}</ul>
+      { suggestionListJSX.length > 0 ? (
+        <ul className = 'm-0 grid list-none p-0'>{ suggestionListJSX }</ul>
       ) : (
-        <p className='text-[13px] text-ink-2'>
+        <p className = 'text-[13px] text-ink-2'>
           nothing to move — every busy feature already sits on a cheap key
         </p>
-      )}
+      ) }
     </section>
   );
 };
 
-/* Helpers */
-const OWNED_LAYERS = new Set(['hyper', '', 'ctrl+opt+cmd']);
+const OWNED_LAYERS = new Set([ 'hyper', '', 'ctrl+opt+cmd' ]);
 const FKEYS = new Set([
   'f1',
   'f2',
@@ -78,13 +77,14 @@ const advise = (
   hotkeys: readonly Hotkey[],
 ): Suggestion[] => {
   const bound = new Set(
-    hotkeys.map((hotkey) => `${hotkey.mods}|${hotkey.key}`),
+    hotkeys.map((hotkey) => `${ hotkey.mods }|${ hotkey.key }`),
   );
-  const presses = new Map(features.map((row) => [row.feature, row.count]));
+  const presses = new Map(features.map((row) => [ row.feature, row.count ]));
   const placed = hotkeys.flatMap((hotkey) => {
     const feature = hotkey.feature ?? hotkey.action;
     const cost = chordCost(hotkey.mods, hotkey.key);
     const count = presses.get(feature) ?? 0;
+
     return OWNED_LAYERS.has(hotkey.mods) &&
       canHold(hotkey.mods, hotkey.key) &&
       cost !== undefined
@@ -94,12 +94,12 @@ const advise = (
 
   // each free key is handed out once, busiest feature first
   const taken = new Set(bound);
-  const moves = [...placed]
+  const moves = [ ...placed ]
     .sort((a, z) => z.count - a.count)
     .flatMap((each): Suggestion[] => {
-      const [target] = layoutKeys
+      const [ target ] = layoutKeys
         .filter(
-          (key) => canHold(each.mods, key) && !taken.has(`${each.mods}|${key}`),
+          (key) => canHold(each.mods, key) && !taken.has(`${ each.mods }|${ key }`),
         )
         .map((key) => ({
           cost: chordCost(each.mods, key) ?? Number.POSITIVE_INFINITY,
@@ -108,13 +108,14 @@ const advise = (
         .sort((a, z) => a.cost - z.cost);
       if (!(target && each.count >= 20 && each.cost - target.cost >= WORTH))
         return [];
-      taken.add(`${each.mods}|${target.key}`);
+      taken.add(`${ each.mods }|${ target.key }`);
+
       return [
         {
           feature: each.feature,
-          gain: each.count * (each.cost - target.cost),
-          id: `move-${each.feature}`,
-          move: `${showChord(joinChord(each.mods, each.key))} → free ${showChord(joinChord(each.mods, target.key))}`,
+          gain:    each.count * (each.cost - target.cost),
+          id:      `move-${ each.feature }`,
+          move:    `${ showChord(joinChord(each.mods, each.key)) } → free ${ showChord(joinChord(each.mods, target.key)) }`,
           presses: each.count,
         },
       ];
@@ -131,9 +132,9 @@ const advise = (
       )
       .map((quiet) => ({
         feature: busy.feature,
-        gain: (busy.count - quiet.count) * (busy.cost - quiet.cost),
-        id: `swap-${busy.feature}-${quiet.feature}`,
-        move: `${showChord(joinChord(busy.mods, busy.key))} ⇄ ${showChord(joinChord(quiet.mods, quiet.key))}, swap with ${quiet.feature} (${quiet.count.toLocaleString('en')})`,
+        gain:    (busy.count - quiet.count) * (busy.cost - quiet.cost),
+        id:      `swap-${ busy.feature }-${ quiet.feature }`,
+        move:    `${ showChord(joinChord(busy.mods, busy.key)) } ⇄ ${ showChord(joinChord(quiet.mods, quiet.key)) }, swap with ${ quiet.feature } (${ quiet.count.toLocaleString('en') })`,
         partner: quiet.feature,
         presses: busy.count,
       })),
@@ -143,26 +144,27 @@ const advise = (
   // and a swap partner is traded once
   const best = new Map<string, Suggestion>();
   const partners = new Set<string>();
-  for (const each of [...moves, ...swaps].sort((a, z) => z.gain - a.gain)) {
+
+  for (const each of [ ...moves, ...swaps ].sort((a, z) => z.gain - a.gain)) {
     if (best.has(each.feature) || (each.partner && partners.has(each.partner)))
       continue;
     best.set(each.feature, each);
     if (each.partner) partners.add(each.partner);
   }
-  return [...best.values()].slice(0, 6);
+
+  return [ ...best.values() ].slice(0, 6);
 };
 
-/* Types */
 interface AdvisorProps {
   features: readonly FeatureStat[];
-  hotkeys: readonly Hotkey[];
+  hotkeys:  readonly Hotkey[];
 }
 
 interface Suggestion {
-  feature: string;
-  gain: number;
-  id: string;
-  move: string;
+  feature:  string;
+  gain:     number;
+  id:       string;
+  move:     string;
   partner?: string;
-  presses: number;
+  presses:  number;
 }

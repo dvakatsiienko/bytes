@@ -16,7 +16,7 @@ if (!root) throw new Error('#root missing');
 
 createRoot(root).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
+    <QueryClientProvider client = { queryClient }>
       <App />
       <BuildBadge />
     </QueryClientProvider>

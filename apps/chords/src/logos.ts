@@ -2,35 +2,35 @@
 // brand ships a dark one. All inlined at build, so no mark ever waits on a file request — the daemon
 // stalls one behind /api/stats.
 const svgFiles = import.meta.glob<string>('./logos/*.svg', {
-  eager: true,
+  eager:  true,
   import: 'default',
-  query: '?raw',
+  query:  '?raw',
 });
 const pngFiles = import.meta.glob<string>('./logos/*.png', {
-  eager: true,
+  eager:  true,
   import: 'default',
-  query: '?inline',
+  query:  '?inline',
 });
 
 const fileName = /^\.\/logos\/(?<name>.+?)(?<dark>-dark)?\.(?:svg|png)$/u;
 
-const svgUrl = (svg: string) => `data:image/svg+xml,${encodeURIComponent(svg)}`;
+const svgUrl = (svg: string) => `data:image/svg+xml,${ encodeURIComponent(svg) }`;
 
 const marks = new Map<string, Mark>();
 
-for (const [path, url] of Object.entries(pngFiles)) {
+for (const [ path, url ] of Object.entries(pngFiles)) {
   marks.set(fileName.exec(path)?.groups?.name ?? path, { light: url });
 }
 
-for (const [path, svg] of Object.entries(svgFiles)) {
+for (const [ path, svg ] of Object.entries(svgFiles)) {
   const { name = path, dark } = fileName.exec(path)?.groups ?? {};
   // a one-colour mark draws in currentColor, which an <img> resolves to black: bake a white copy for dark
   const drawn = svg.includes('currentColor')
     ? {
-        dark: svgUrl(svg.replaceAll('currentColor', '#fff')),
+        dark:  svgUrl(svg.replaceAll('currentColor', '#fff')),
         light: svgUrl(svg.replaceAll('currentColor', '#000')),
       }
-    : { [dark ? 'dark' : 'light']: svgUrl(svg) };
+    : { [ dark ? 'dark' : 'light' ]: svgUrl(svg) };
 
   marks.set(name, { ...marks.get(name), ...drawn });
 }
@@ -51,8 +51,7 @@ export const appLogo = (bundleId: string) => {
   return hasLogo(name) ? name : undefined;
 };
 
-/* Types */
 interface Mark {
-  dark?: string;
+  dark?:  string;
   light?: string;
 }

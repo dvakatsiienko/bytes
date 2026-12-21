@@ -1,0 +1,171 @@
+#!/usr/bin/env bun
+// usage: oxc-polish [--check] <file or dir…>
+// the formatter, then the look, twice; css and json get the formatter alone. each file runs from its own package, whose
+// `oxfmt.config.ts` wins. --check changes nothing: it polishes a copy and exits 1 naming each file that moved
+
+import {
+  cpSync,
+  existsSync,
+  globSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, relative, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+
+import { format } from '../src/format.ts';
+import { look } from '../src/look.ts';
+
+const CODE = /\.[cm]?[jt]sx?$/;
+const PLAIN = /\.(css|jsonc?)$/;
+// the nearest folder holding one of these is the file's home
+const HOME = [ 'oxfmt.config.ts', 'package.json' ];
+const SKIPPED = /(^|\/)(node_modules|dist|\.next|\.turbo|_generated)(\/|$)/;
+
+// 📌 oxfmt sorts the classes, bun fixes the look. `bun fmt` 1.5.0 cannot read a stylesheet that imports a font package
+// (oven-sh/bun#46214) and may change a string inside `cn(…)` (oven-sh/bun#49043)
+const OXFMT = join(
+  dirname(Bun.resolveSync('oxfmt/package.json', import.meta.dir)),
+  'bin/oxfmt',
+);
+
+const { positionals, values } = parseArgs({
+  allowPositionals: true,
+  options:          { check: { default: false, type: 'boolean' } },
+});
+
+if (positionals.length === 0) {
+  console.error('usage: oxc-polish [--check] <file or dir…>');
+  process.exit(2);
+}
+
+const files = positionals.flatMap(filesOf);
+const homes = Map.groupBy(files, homeOf);
+
+if (files.length > 0) {
+  const scratch = mkdtempSync(join(tmpdir(), 'oxc-polish-'));
+
+  try {
+    for (const [ home, inside ] of homes) {
+      const names = inside.map((file) => relative(home, file));
+
+      if (values.check) check(home, names, scratch);
+      else polish({ cwd: home, home, names, scratch });
+    }
+  } finally {
+    rmSync(scratch, { force: true, recursive: true });
+  }
+}
+
+function filesOf(path: string) {
+  const from = resolve(path);
+  const isFolder = statSync(from).isDirectory();
+  const found = isFolder
+    ? globSync('**/*', { cwd: from }).map((file) => join(from, file))
+    : [ from ];
+  const taken = found.filter(
+    (file) =>
+      (CODE.test(file) || PLAIN.test(file)) &&
+      !SKIPPED.test(relative(homeOf(file), file)),
+  );
+
+  if (taken.length === 0) {
+    console.error(`nothing to polish in ${ path }`);
+    // a hook hands over whatever is staged; a check that read nothing proves nothing
+    if (values.check) process.exitCode = 2;
+  }
+
+  return taken;
+}
+
+function homeOf(file: string) {
+  let dir = dirname(file);
+
+  while (!HOME.some((name) => existsSync(join(dir, name)))) {
+    if (dirname(dir) === dir) return process.cwd();
+    dir = dirname(dir);
+  }
+
+  return dir;
+}
+
+function polish({ cwd, home, names, scratch }: Polish) {
+  // an app's own config wins: it names the stylesheet its Tailwind classes are sorted by
+  const own = join(home, 'oxfmt.config.ts');
+  const formatPath = existsSync(own)
+    ? own
+    : written(scratch, '.oxfmtrc.json', format);
+  // 📌 json on purpose: bun reads a `.js` config as ESLint's, skips every file and exits 0
+  const lookPath = written(scratch, '.oxlintrc.json', {
+    ...look,
+    categories: { correctness: 'off' },
+  });
+  const code = names.filter((name) => CODE.test(name));
+
+  const formatter = [ OXFMT, '--config', formatPath, ...names ];
+  // --no-script: a package script named `lint` would run in its place
+  const fixer = [
+    'bun',
+    'lint',
+    '--no-script',
+    '--config',
+    lookPath,
+    '--fix',
+    ...code,
+  ];
+
+  run(cwd, formatter);
+  if (code.length === 0) return;
+
+  // the first round leaves lines for the second to space
+  run(cwd, fixer, { canFail: true });
+  run(cwd, formatter);
+  run(cwd, fixer);
+}
+
+function written(dir: string, name: string, config: object) {
+  const path = join(dir, name);
+
+  writeFileSync(path, JSON.stringify(config));
+
+  return path;
+}
+
+function check(home: string, names: string[], scratch: string) {
+  const cwd = mkdtempSync(join(scratch, 'copy-'));
+
+  for (const name of names) cpSync(join(home, name), join(cwd, name));
+  polish({ cwd, home, names, scratch });
+
+  const moved = names.filter(
+    (name) =>
+      readFileSync(join(home, name), 'utf8') !==
+      readFileSync(join(cwd, name), 'utf8'),
+  );
+
+  for (const name of moved) {
+    console.error(`not polished: ${ relative(process.cwd(), join(home, name)) }`);
+    process.exitCode = 1;
+  }
+}
+
+function run(cwd: string, command: string[], { canFail = false } = {}) {
+  const done = Bun.spawnSync(command, { cwd });
+  const said = `${ done.stdout }${ done.stderr }`.trim();
+  const isIdle = said.includes('Linted 0 files');
+
+  if (!isIdle && (done.success || canFail)) return;
+
+  throw new Error(said);
+}
+
+interface Polish {
+  cwd:     string;
+  home:    string;
+  names:   string[];
+  scratch: string;
+}

@@ -5,7 +5,7 @@
  */
 export const apiHolder = async (port: number): Promise<ApiHolder> => {
   try {
-    const answer = await fetch(`http://localhost:${port}/api/hotkeys`, {
+    const answer = await fetch(`http://localhost:${ port }/api/hotkeys`, {
       // long on purpose: the daemon is one thread, and resolving app names or the press log blocks it for seconds
       signal: AbortSignal.timeout(10_000),
     });
@@ -16,8 +16,6 @@ export const apiHolder = async (port: number): Promise<ApiHolder> => {
     return isRefused(error) ? 'none' : 'other';
   }
 };
-
-/* Helpers */
 
 const holderOf = (status: number, body: unknown): ApiHolder => {
   if (typeof body !== 'object' || body === null) return 'other';
@@ -34,5 +32,4 @@ const isRefused = (error: unknown) =>
   error instanceof Error &&
   (error.cause as { code?: string } | undefined)?.code === 'ECONNREFUSED';
 
-/* Types */
 export type ApiHolder = 'daemon' | 'none' | 'other' | 'outdated';
