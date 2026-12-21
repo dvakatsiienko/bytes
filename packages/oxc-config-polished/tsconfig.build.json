@@ -2,7 +2,8 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "allowImportingTsExtensions": false,
-    "declarationMap": false,
+    "declaration": true,
+    "module": "NodeNext",
     "noEmit": false,
     "outDir": "dist",
     "rewriteRelativeImportExtensions": true,

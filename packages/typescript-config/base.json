@@ -1,18 +1,35 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-  "display": "Default",
   "compilerOptions": {
-    "declaration": true,
-    "declarationMap": true,
-    "incremental": false,
-    "isolatedModules": true,
-    "lib": ["es2022", "dom"],
-    "module": "NodeNext",
+    // nothing is compiled here: vite, next and bun run the source, tsc only checks it
+    "noEmit": true,
+    "target": "ESNext",
+    // a bundler resolves the imports; json and `.ts` paths included
+    "module": "Preserve",
     "moduleDetection": "force",
-    "moduleResolution": "NodeNext",
+    "allowImportingTsExtensions": true,
+    "jsx": "react-jsx",
+
+    // no browser and no global types unless the extending config asks for them
+    "lib": ["ES2025"],
+    "types": [],
+
+    // each file is compiled alone, by a tool that only strips the types
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+
+    "strict": true,
     "noUncheckedIndexedAccess": true,
-    "resolveJsonModule": true,
-    "skipLibCheck": true,
-    "target": "ES2022"
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "allowUnreachableCode": false,
+    "allowUnusedLabels": false,
+
+    "skipLibCheck": true
   }
 }
