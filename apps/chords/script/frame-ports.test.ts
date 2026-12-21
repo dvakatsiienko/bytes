@@ -37,21 +37,21 @@ it('reads the pair beside the daemon', async () => {
 
   expect(await readFramePorts(daemon)).toEqual({
     chordsDevPort: 7902,
-    chordsPort: 7901,
+    chordsPort:    7901,
   });
 });
 
 it('says which file is missing', async () => {
   await expect(readFramePorts(daemon)).rejects.toThrow(
-    `no ports.ts beside ${daemon}`,
+    `no ports.ts beside ${ daemon }`,
   );
   await expect(readFramePorts(join(hotkeys, 'gone.ts'))).rejects.toThrow(
-    `no daemon at ${join(hotkeys, 'gone.ts')}`,
+    `no daemon at ${ join(hotkeys, 'gone.ts') }`,
   );
 });
 
 it.each([
-  ['a missing port', 'export const chordsPort = 7901;'],
+  [ 'a missing port', 'export const chordsPort = 7901;' ],
   [
     'a port that is not a number',
     'export const chordsPort = Number("x"); export const chordsDevPort = 7902;',
@@ -86,15 +86,15 @@ it('the dev script takes its port from frame and holds none of its own', () => {
     'console.log(process.argv.slice(2).join(" "));',
   );
 
-  const printed = execFileSync('sh', ['-c', dev], {
-    cwd: join(root, 'apps/chords'),
+  const printed = execFileSync('sh', [ '-c', dev ], {
+    cwd:      join(root, 'apps/chords'),
     encoding: 'utf8',
     // a colour or a second daemon's dev port in the shell must not reach the number
-    env: {
+    env:      {
       ...process.env,
-      CHORDS_DAEMON: daemon,
+      CHORDS_DAEMON:   daemon,
       CHORDS_DEV_PORT: '7999',
-      FORCE_COLOR: '1',
+      FORCE_COLOR:     '1',
     },
   });
 

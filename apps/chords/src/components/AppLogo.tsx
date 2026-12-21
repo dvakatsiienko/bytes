@@ -13,16 +13,17 @@ export const AppLogo = (props: AppLogoProps) => {
 
   if (!name) {
     if (props.fallback === 'none') return null;
+
     return props.fallback === 'glyph' ? (
       // a filled square with the initial: an empty outline read as an unchecked checkbox
       <span
-        aria-hidden='true'
-        className='grid shrink-0 select-none place-items-center rounded-[4px] bg-line font-mono text-[10px]/none font-semibold text-ink-2 uppercase'
-        style={box}>
-        {initialOf(props.name)}
+        aria-hidden = 'true'
+        className = 'grid shrink-0 place-items-center rounded-[4px] bg-line font-mono text-[10px]/none font-semibold text-ink-2 uppercase select-none'
+        style = { box }>
+        { initialOf(props.name) }
       </span>
     ) : (
-      <span aria-hidden='true' className='inline-block shrink-0' style={box} />
+      <span aria-hidden = 'true' className = 'inline-block shrink-0' style = { box } />
     );
   }
 
@@ -31,33 +32,33 @@ export const AppLogo = (props: AppLogoProps) => {
 
   return light === dark ? (
     <img
-      alt=''
-      className='inline-block shrink-0 select-none'
-      draggable={false}
-      height={props.size}
-      src={light}
-      style={box}
-      width={props.size}
+      alt = ''
+      className = 'inline-block shrink-0 select-none'
+      draggable = { false }
+      height = { props.size }
+      src = { light }
+      style = { box }
+      width = { props.size }
     />
   ) : (
     <>
       <img
-        alt=''
-        className='logo-light shrink-0 select-none'
-        draggable={false}
-        height={props.size}
-        src={light}
-        style={box}
-        width={props.size}
+        alt = ''
+        className = 'logo-light shrink-0 select-none'
+        draggable = { false }
+        height = { props.size }
+        src = { light }
+        style = { box }
+        width = { props.size }
       />
       <img
-        alt=''
-        className='logo-dark shrink-0 select-none'
-        draggable={false}
-        height={props.size}
-        src={dark}
-        style={box}
-        width={props.size}
+        alt = ''
+        className = 'logo-dark shrink-0 select-none'
+        draggable = { false }
+        height = { props.size }
+        src = { dark }
+        style = { box }
+        width = { props.size }
       />
     </>
   );
@@ -69,8 +70,9 @@ export const hasLogo = (name: string) => markOf(name) !== undefined;
 // a name the page prints, else the app's bundle id (a mac app's icon), else the name as a mark
 const markOf = (name: string, bundleId?: string) => {
   const lower = name.toLowerCase();
+
   return (
-    aliases[lower] ??
+    aliases[ lower ] ??
     (bundleId ? logos.appLogo(bundleId) : undefined) ??
     logos.appLogo(name) ??
     (logos.hasLogo(lower) ? lower : undefined)
@@ -80,27 +82,28 @@ const markOf = (name: string, bundleId?: string) => {
 // a bundle id printed as the name keeps its name last (com.apple.finder → f); hide.me stays h
 const initialOf = (name: string) => {
   const parts = name.split('.');
-  return (parts.length > 2 ? parts.at(-1) : name)?.[0] ?? '?';
+
+  return (parts.length > 2 ? parts.at(-1) : name)?.[ 0 ] ?? '?';
 };
 
 // the names chords prints — an app name, a bundle id macOS gave no name, a launcher's action — that
 // differ from their mark's name
 export const aliases: Record<string, string> = {
-  'app store': 'app-store',
-  'battle.net': 'battledotnet',
-  calendar: 'com-apple-ical',
-  'ch.protonmail.desktop': 'proton-mail',
-  claude: 'claude-ai',
-  'com.github.githubclient': 'github',
+  'app store':                     'app-store',
+  'battle.net':                    'battledotnet',
+  calendar:                        'com-apple-ical',
+  'ch.protonmail.desktop':         'proton-mail',
+  claude:                          'claude-ai',
+  'com.github.githubclient':       'github',
   'com.todesktop.230313mzl4w4u92': 'cursor',
-  finder: 'com-apple-finder',
-  'google chrome': 'chrome',
-  'google drive': 'google-drive',
-  'notion.id': 'notion',
-  spark: 'com-readdle-smartemail-mac',
-  things3: 'things',
-  'wispr flow': 'com-electron-wispr-flow',
-  'zoom.us': 'zoom',
+  finder:                          'com-apple-finder',
+  'google chrome':                 'chrome',
+  'google drive':                  'google-drive',
+  'notion.id':                     'notion',
+  spark:                           'com-readdle-smartemail-mac',
+  things3:                         'things',
+  'wispr flow':                    'com-electron-wispr-flow',
+  'zoom.us':                       'zoom',
 };
 
 /* Types */
@@ -109,7 +112,7 @@ interface AppLogoProps {
   bundleId?: string;
   // what an unknown name shows: a neutral app glyph, an empty slot that keeps a list's labels
   // aligned, or nothing where no neighbour needs the alignment
-  fallback: 'glyph' | 'blank' | 'none';
-  name: string;
-  size: number;
+  fallback:  'glyph' | 'blank' | 'none';
+  name:      string;
+  size:      number;
 }

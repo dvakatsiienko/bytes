@@ -17,45 +17,45 @@ export const StatRow = (props: StatRowProps) => {
 
   return (
     <li
-      className={`grid items-center gap-3 border-b border-line py-[3px] text-[13px] ${props.icon ? 'grid-cols-[16px_64px_140px_minmax(0,1fr)]' : 'grid-cols-[64px_140px_minmax(0,1fr)]'}`}>
-      {/* the marks lead the line: one column down the left edge the eye scans for products (dima's A/B, 2026-09-30) */}
-      {props.icon ? (
-        <span className='flex self-center'>{props.icon}</span>
-      ) : null}
-      <span className='text-right font-mono text-[13px] tabular-nums text-ink'>
-        {props.value ?? props.count.toLocaleString()}
+      className = { `grid items-center gap-3 border-b border-line py-[3px] text-[13px] ${ props.icon ? 'grid-cols-[16px_64px_140px_minmax(0,1fr)]' : 'grid-cols-[64px_140px_minmax(0,1fr)]' }` }>
+      { /* the marks lead the line: one column down the left edge the eye scans for products (dima's A/B, 2026-09-30) */ }
+      { props.icon ? (
+        <span className = 'flex self-center'>{ props.icon }</span>
+      ) : null }
+      <span className = 'text-right font-mono text-[13px] text-ink tabular-nums'>
+        { props.value ?? props.count.toLocaleString() }
       </span>
-      <span aria-hidden='true' className='h-[7px] rounded-[3px] bg-cap-free'>
+      <span aria-hidden = 'true' className = 'h-[7px] rounded-[3px] bg-cap-free'>
         <span
-          className='block h-full rounded-[3px] bg-bar'
-          style={{ width: `${width}%` }}
+          className = 'block h-full rounded-[3px] bg-bar'
+          style = {{ width: `${ width }%` }}
         />
       </span>
-      <span className='flex items-baseline gap-2 overflow-hidden'>
-        {props.dotColor ? (
+      <span className = 'flex items-baseline gap-2 overflow-hidden'>
+        { props.dotColor ? (
           <span
-            className='relative top-px size-[9px] shrink-0 rounded-full'
-            style={{ background: props.dotColor }}
+            className = 'relative top-px size-[9px] shrink-0 rounded-full'
+            style = {{ background: props.dotColor }}
           />
-        ) : null}
-        {props.onSelect ? (
+        ) : null }
+        { props.onSelect ? (
           <button
-            className='shrink-0 cursor-pointer border-0 bg-transparent min-w-[24px] px-0 py-[3px] -my-[3px] font-mono text-[13px] text-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
-            onClick={props.onSelect}
-            title={`open ${props.label} on the board`}
-            type='button'>
-            {props.label}
+            className = '-my-[3px] min-w-[24px] shrink-0 cursor-pointer border-0 bg-transparent px-0 py-[3px] font-mono text-[13px] text-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+            title = { `open ${ props.label } on the board` }
+            type = 'button'
+            onClick = { props.onSelect }>
+            { props.label }
           </button>
         ) : (
-          <span className='shrink-0 font-mono text-[13px]'>{props.label}</span>
-        )}
-        {props.detail ? (
+          <span className = 'shrink-0 font-mono text-[13px]'>{ props.label }</span>
+        ) }
+        { props.detail ? (
           <span
-            className='truncate text-[12px] text-ink-2'
-            title={props.detail}>
-            {props.detail}
+            className = 'truncate text-[12px] text-ink-2'
+            title = { props.detail }>
+            { props.detail }
           </span>
-        ) : null}
+        ) : null }
       </span>
     </li>
   );
@@ -63,16 +63,16 @@ export const StatRow = (props: StatRowProps) => {
 
 /* Types */
 interface StatRowProps {
-  count: number;
-  detail?: string;
+  count:     number;
+  detail?:   string;
   dotColor?: string;
   // a mark before the label: an app's logo, or a blank slot that keeps a list's labels aligned
-  icon?: ReactNode;
-  label: string;
+  icon?:     ReactNode;
+  label:     string;
   // Present only where the label names a chord the board can open. An app row has nowhere to
   // go, so it stays plain text rather than a button that does nothing.
   onSelect?: () => void;
-  top: number;
+  top:       number;
   // what the number column prints when the count is not the reading (minutes as «4h 12m»)
-  value?: string;
+  value?:    string;
 }

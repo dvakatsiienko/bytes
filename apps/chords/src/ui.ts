@@ -33,8 +33,8 @@ const CONTROL =
   'cursor-pointer rounded-md border px-3 py-1.5 font-sans text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:border-line disabled:bg-cap-free disabled:text-ink-3 disabled:hover:border-line disabled:hover:text-ink-3';
 
 // Transparent fill, hairline border, muted label: anything that is not the one obvious action.
-export const GHOST = `${CONTROL} border-line bg-transparent text-ink-2 hover:border-accent hover:text-ink`;
+export const GHOST = `${ CONTROL } border-line bg-transparent text-ink-2 hover:border-accent hover:text-ink`;
 
 // The one obvious action. `on-accent` is a token because white reads on the accent in light and
 // not in dark.
-export const PRIMARY = `${CONTROL} border-accent bg-accent text-on-accent`;
+export const PRIMARY = `${ CONTROL } border-accent bg-accent text-on-accent`;

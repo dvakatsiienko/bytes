@@ -1,0 +1,33 @@
+# oxc-config-polished
+
+An `oxlint` and `oxfmt` config in three parts:
+
+- `lint` — the rules that catch mistakes and keep code consistent
+- `format` — the formatter's options and the import order
+- `look` — spacing, alignment and prop order, which no formatter offers
+
+## Use it
+
+```bash
+bun add -d oxc-config-polished oxlint oxfmt
+```
+
+```ts
+// oxlint.config.ts
+import { lint } from 'oxc-config-polished/lint';
+import { look } from 'oxc-config-polished/look';
+
+export default { extends: [ lint, look ] };
+```
+
+```ts
+// oxfmt.config.ts
+import { format } from 'oxc-config-polished/format';
+
+export default {
+  ...format,
+  sortTailwindcss: { stylesheet: './src/theme.css' },
+};
+```
+
+`oxc-polish src` formats a folder, then applies the look. `oxc-polish --check src` changes nothing and names each file that would move. The command runs on Bun.

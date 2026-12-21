@@ -16,7 +16,7 @@ const stop = (code: number) => {
 };
 
 const fail = (message: string) => {
-  console.error(`chords: ${message}`);
+  console.error(`chords: ${ message }`);
   stop(1);
 };
 
@@ -30,28 +30,28 @@ const start = (
   const child = spawn(command, args, { env, stdio: 'inherit' });
 
   child.on('error', (error) =>
-    fail(`${name} did not start — ${error.message}`),
+    fail(`${ name } did not start — ${ error.message }`),
   );
   child.on('exit', (code) => {
-    console.error(`chords: ${name} ended`);
+    console.error(`chords: ${ name } ended`);
     stop(code ?? 1);
   });
   children.push(child);
 };
 
 const startDaemon = async () => {
-  console.log(`chords: nothing on ${chordsPort}, starting ${daemonPath}`);
+  console.log(`chords: nothing on ${ chordsPort }, starting ${ daemonPath }`);
   // the daemon takes writes only from origins it knows, so it is told this page's port
-  start('the daemon', process.execPath, [daemonPath, '--watch'], {
+  start('the daemon', process.execPath, [ daemonPath, '--watch' ], {
     ...process.env,
     CHORDS_DEV_PORT: String(pagePort),
-    CHORDS_PORT: String(chordsPort),
+    CHORDS_PORT:     String(chordsPort),
   });
 
   const started = await holderBy(Date.now() + startDeadlineMs);
 
-  if (started === 'outdated') fail(`${daemonPath} is older than this page`);
-  if (started !== 'daemon') fail(`the daemon did not answer on ${chordsPort}`);
+  if (started === 'outdated') fail(`${ daemonPath } is older than this page`);
+  if (started !== 'daemon') fail(`the daemon did not answer on ${ chordsPort }`);
 };
 
 const holderBy = async (deadline: number): Promise<ApiHolder> => {
@@ -60,10 +60,11 @@ const holderBy = async (deadline: number): Promise<ApiHolder> => {
   if (now !== 'none' || Date.now() > deadline) return now;
 
   await sleep(200);
+
   return holderBy(deadline);
 };
 
-for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
+for (const signal of [ 'SIGINT', 'SIGTERM', 'SIGHUP' ] as const) {
   process.on(signal, () => stop(0));
 }
 
@@ -76,24 +77,24 @@ setInterval(() => {
 const holder = await apiHolder(chordsPort);
 
 if (holder === 'other') {
-  fail(`something that is not the hotkey daemon holds ${chordsPort}`);
+  fail(`something that is not the hotkey daemon holds ${ chordsPort }`);
 }
 if (holder === 'outdated') {
-  fail(`the daemon on ${chordsPort} is older than this page, restart it`);
+  fail(`the daemon on ${ chordsPort } is older than this page, restart it`);
 }
 if (holder === 'none') await startDaemon();
 if (holder === 'daemon' && process.env.CHORDS_DAEMON) {
   fail(
-    `CHORDS_DAEMON names ${daemonPath}, but a daemon already serves ${chordsPort}`,
+    `CHORDS_DAEMON names ${ daemonPath }, but a daemon already serves ${ chordsPort }`,
   );
 }
 if (holder === 'daemon') {
   console.log(
-    `chords: the api is already served on ${chordsPort}, starting the page alone`,
+    `chords: the api is already served on ${ chordsPort }, starting the page alone`,
   );
   if (pagePort !== chordsDevPort) {
     console.log(
-      `chords: this page is on ${pagePort}, frame's dev port is ${chordsDevPort}: saves may answer 403`,
+      `chords: this page is on ${ pagePort }, frame's dev port is ${ chordsDevPort }: saves may answer 403`,
     );
   }
 }

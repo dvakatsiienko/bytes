@@ -1,5 +1,5 @@
-import { type RequestListener, createServer } from 'node:http';
-import { type Server, createServer as createTcpServer } from 'node:net';
+import { createServer, type RequestListener } from 'node:http';
+import { createServer as createTcpServer, type Server } from 'node:net';
 import { afterEach, expect, it } from 'vitest';
 
 import { apiHolder } from './api-holder.ts';
@@ -33,7 +33,9 @@ const answering = (status: number, body: string) => {
 
 it('is none on a port that refuses', async () => {
   const port = await answering(200, '');
-  await new Promise((done) => server?.close(done));
+  await new Promise((done) => {
+    server?.close(done);
+  });
 
   expect(await apiHolder(port)).toBe('none');
 });
@@ -57,9 +59,9 @@ it('is the daemon before its first scan', async () => {
 });
 
 it.each([
-  ['a page', 200, '<!doctype html>'],
-  ['foreign json', 200, '{"ok":true}'],
-  ['another 503', 503, '{"error":"busy"}'],
+  [ 'a page', 200, '<!doctype html>' ],
+  [ 'foreign json', 200, '{"ok":true}' ],
+  [ 'another 503', 503, '{"error":"busy"}' ],
 ])('is another server on %s', async (_what, status, body) => {
   expect(await apiHolder(await answering(status, body))).toBe('other');
 });

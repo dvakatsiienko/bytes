@@ -35,6 +35,7 @@ export const Aurora = (props: AuroraProps) => {
 
       if (disposed) {
         gpu.dispose();
+
         return;
       }
 
@@ -47,9 +48,9 @@ export const Aurora = (props: AuroraProps) => {
       // clearColor is the one that bites: a pass clears with it by default, and vgpu's
       // default is opaque black. This strip is transparent everywhere the bands are not.
       const view = surface(gpu, element, {
-        alphaMode: 'premultiplied',
-        clearColor: [0, 0, 0, 0],
-        dpr: [1, 2],
+        alphaMode:  'premultiplied',
+        clearColor: [ 0, 0, 0, 0 ],
+        dpr:        [ 1, 2 ],
       });
       const band = effect(gpu, auroraShader, {
         blend: 'premultiplied',
@@ -64,14 +65,14 @@ export const Aurora = (props: AuroraProps) => {
         band.set({
           u: {
             // Computed, so the media query and a forced data-theme both count.
-            dark: getComputedStyle(element).colorScheme === 'dark' ? 1 : 0,
-            height: view.size[1],
-            hover: pointer.current.hover,
-            px: pointer.current.x,
-            py: pointer.current.y,
-            seed: props.seed,
+            dark:   getComputedStyle(element).colorScheme === 'dark' ? 1 : 0,
+            height: view.size[ 1 ],
+            hover:  pointer.current.hover,
+            px:     pointer.current.x,
+            py:     pointer.current.y,
+            seed:   props.seed,
             time,
-            width: view.size[0],
+            width:  view.size[ 0 ],
           },
         });
         frame(gpu, (pass) => pass.pass(view, band));
@@ -106,7 +107,7 @@ export const Aurora = (props: AuroraProps) => {
       drawRef.current = null;
       dispose?.();
     };
-  }, [props.seed]);
+  }, [ props.seed ]);
 
   // The light: where the pointer is over the strip, in uv, and whether it is there at all.
   // A move redraws one frame; leaving eases the light back to rest over a few frames.
@@ -122,8 +123,8 @@ export const Aurora = (props: AuroraProps) => {
 
     pointer.current = {
       hover: 1,
-      x: (event.clientX - box.left) / box.width,
-      y: 1 - (event.clientY - box.top) / box.height,
+      x:     (event.clientX - box.left) / box.width,
+      y:     1 - (event.clientY - box.top) / box.height,
     };
     cancelAnimationFrame(settle.current);
     drawRef.current?.(lastTime.current);
@@ -135,8 +136,8 @@ export const Aurora = (props: AuroraProps) => {
       const at = pointer.current;
       const next = {
         hover: at.hover * 0.82,
-        x: at.x + (rest.x - at.x) * 0.12,
-        y: at.y + (rest.y - at.y) * 0.12,
+        x:     at.x + (rest.x - at.x) * 0.12,
+        y:     at.y + (rest.y - at.y) * 0.12,
       };
 
       pointer.current = next;
@@ -168,16 +169,17 @@ export const Aurora = (props: AuroraProps) => {
     };
 
     request = requestAnimationFrame(tick);
+
     return () => cancelAnimationFrame(request);
-  }, [props.wake]);
+  }, [ props.wake ]);
 
   return (
     <canvas
+      ref = { canvas }
       aria-hidden
-      className='block h-[26px] w-full'
-      onPointerLeave={onPointerLeave}
-      onPointerMove={onPointerMove}
-      ref={canvas}
+      className = 'block h-[26px] w-full'
+      onPointerLeave = { onPointerLeave }
+      onPointerMove = { onPointerMove }
     />
   );
 };

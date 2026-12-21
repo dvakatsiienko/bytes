@@ -6,7 +6,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 
-import { type WindowName, fetchNotes, fetchScan, fetchStats } from '@/api.ts';
+import { fetchNotes, fetchScan, fetchStats, type WindowName } from '@/api.ts';
 
 // The cache behind the two routes. Before this, `shell.tsx` unmounted a page on every
 // navigation and each page refetched from its mount effect — board pulled the scan and the
@@ -22,10 +22,10 @@ export const makeQueryClient = () =>
     defaultOptions: {
       queries: {
         // The daemon is on 127.0.0.1 and tells us when to look again.
-        gcTime: Number.POSITIVE_INFINITY,
+        gcTime:               Number.POSITIVE_INFINITY,
         refetchOnWindowFocus: false,
-        retry: false,
-        staleTime: Number.POSITIVE_INFINITY,
+        retry:                false,
+        staleTime:            Number.POSITIVE_INFINITY,
       },
     },
   });
@@ -33,14 +33,14 @@ export const makeQueryClient = () =>
 // `stats` is the prefix every window's report shares: the stream does not know which window is
 // on screen, so it invalidates the family and whichever one is mounted refetches.
 export const queryKeys = {
-  notes: ['notes'] as const,
-  scan: ['scan'] as const,
-  stats: ['stats'] as const,
-  statsWindow: (window: WindowName) => ['stats', window] as const,
+  notes:       [ 'notes' ] as const,
+  scan:        [ 'scan' ] as const,
+  stats:       [ 'stats' ] as const,
+  statsWindow: (window: WindowName) => [ 'stats', window ] as const,
 };
 
 const scanOptions = queryOptions({
-  queryFn: fetchScan,
+  queryFn:  fetchScan,
   queryKey: queryKeys.scan,
 });
 
@@ -61,7 +61,7 @@ export const usePrefetchStats = (isReady: boolean) => {
     if (!isReady) return;
 
     prefetchStats(queryClient);
-  }, [isReady, queryClient]);
+  }, [ isReady, queryClient ]);
 };
 
 // The same warm-up on a pointer. With the board's prefetch above already done by the time a
@@ -73,7 +73,7 @@ export const useStatsPrefetcher = () => {
 
   return useCallback(() => {
     prefetchStats(queryClient);
-  }, [queryClient]);
+  }, [ queryClient ]);
 };
 
 // One place that knows what warming stats means, so the two callers cannot drift.
@@ -82,7 +82,7 @@ const prefetchStats = (queryClient: QueryClient) =>
   queryClient.prefetchQuery(statsOptions('all'));
 
 const notesOptions = queryOptions({
-  queryFn: fetchNotes,
+  queryFn:  fetchNotes,
   queryKey: queryKeys.notes,
 });
 
@@ -94,8 +94,8 @@ const statsOptions = (window: WindowName) =>
     // the lists do not collapse to empty and shove the page around under the reader — the same
     // reason DESIGN.md gives for an empty state occupying the grid its rows will fill.
     placeholderData: (previous) => previous,
-    queryFn: () => fetchStats(window),
-    queryKey: queryKeys.statsWindow(window),
+    queryFn:         () => fetchStats(window),
+    queryKey:        queryKeys.statsWindow(window),
   });
 
 export const useStats = (window: WindowName) => useQuery(statsOptions(window));

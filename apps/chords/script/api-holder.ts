@@ -5,7 +5,7 @@
  */
 export const apiHolder = async (port: number): Promise<ApiHolder> => {
   try {
-    const answer = await fetch(`http://localhost:${port}/api/hotkeys`, {
+    const answer = await fetch(`http://localhost:${ port }/api/hotkeys`, {
       // long on purpose: the daemon is one thread, and resolving app names or the press log blocks it for seconds
       signal: AbortSignal.timeout(10_000),
     });

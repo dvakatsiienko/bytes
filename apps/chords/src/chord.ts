@@ -4,7 +4,7 @@
 
 /** A layer and a key joined. Both already stand in the daemon's order; a key with no binding has no row to read it off. */
 export const joinChord = (layer: string, key: string) =>
-  layer === '' ? key : `${layer}+${key}`;
+  layer === '' ? key : `${ layer }+${ key }`;
 
 // A typed filter query, spelled the way the daemon spells a chord. dima reaches for the modifiers
 // in whatever order his hand finds them, so `cmd+shift+l` has to match the canonical
@@ -21,7 +21,7 @@ export const canonicalQuery = (
     .sort((a, z) => modifierOrder.indexOf(a) - modifierOrder.indexOf(z));
   const rest = parts.filter((part) => !modifierOrder.includes(part));
 
-  return [...mods, ...rest].join('+');
+  return [ ...mods, ...rest ].join('+');
 };
 
 // The chord a press stream update is about. One 2s tick can move a real chord and a bare
@@ -32,8 +32,8 @@ export const pressedChord = (
   counts: Record<string, number>,
 ) => {
   const moved = Object.keys(counts).filter(
-    (chord) => (counts[chord] ?? 0) > (previous[chord] ?? 0),
+    (chord) => (counts[ chord ] ?? 0) > (previous[ chord ] ?? 0),
   );
 
-  return moved.find((chord) => chord.includes('+')) ?? moved[0];
+  return moved.find((chord) => chord.includes('+')) ?? moved[ 0 ];
 };

@@ -1,7 +1,7 @@
 /* Core */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Feedback, defaultPreset } from '@dnd-kit/dom';
+import { defaultPreset, Feedback } from '@dnd-kit/dom';
 import { DragDropProvider } from '@dnd-kit/react';
 /* Instruments */
 import { useQueryClient } from '@tanstack/react-query';
@@ -12,7 +12,7 @@ import { Board } from '@/components/Board.tsx';
 import { Chord } from '@/components/Kbd.tsx';
 import { List, ListRow } from '@/components/List.tsx';
 import { NoteEditor } from '@/components/NoteEditor.tsx';
-import { Notice, apiTrouble } from '@/components/Notice.tsx';
+import { apiTrouble, Notice } from '@/components/Notice.tsx';
 
 import {
   type Hotkey,
@@ -51,39 +51,39 @@ export const BoardPage = (props: BoardPageProps) => {
 
   // The board is what dima lands on; stats warms behind it once this page has what it needs.
   usePrefetchStats(scanQuery.isSuccess);
-  const [presses, setPresses] = useState<Record<string, number>>({});
-  const [pressedAt, setPressedAt] = useState<string | null>(null);
+  const [ presses, setPresses ] = useState<Record<string, number>>({});
+  const [ pressedAt, setPressedAt ] = useState<string | null>(null);
   const notes = notesQuery.data ?? EMPTY_NOTES;
   // stats hands a chord back as ?layer=&key=, so a row there opens the board on that key. An
   // absent param is not the same as an empty one: layer='' is the no-modifier layer.
-  const [askedLayer, setLayer] = useState(props.params.get('layer') ?? 'hyper');
+  const [ askedLayer, setLayer ] = useState(props.params.get('layer') ?? 'hyper');
   // a hand-typed url spells the modifiers in any order
   const layer = canonicalQuery(askedLayer, modifierOrder);
-  const [selected, setSelected] = useState<string | null>(
+  const [ selected, setSelected ] = useState<string | null>(
     props.params.get('key'),
   );
-  const [noteFilter, setNoteFilter] = useState('');
+  const [ noteFilter, setNoteFilter ] = useState('');
   // A rebind is one gesture: drag a bound keycap onto a free one, or arm `listening` and press
   // the new chord on the real keyboard. `dragging` is the binding in flight, `pending` the key
   // it is landing on until the daemon has written manual.ts and pushed the rescan.
-  const [dragging, setDragging] = useState<Hotkey | null>(null);
-  const [pending, setPending] = useState<Pending | null>(null);
-  const [landedAt, setLandedAt] = useState<number | null>(null);
+  const [ dragging, setDragging ] = useState<Hotkey | null>(null);
+  const [ pending, setPending ] = useState<Pending | null>(null);
+  const [ landedAt, setLandedAt ] = useState<number | null>(null);
   // The strip moves for a moment on a layer turn, a drag, or a rebind landing.
-  const wake = `${layer}·${dragging ? 'drag' : ''}·${landedAt ?? 0}`;
-  const [listening, setListening] = useState(false);
-  const [lastPress, setLastPress] = useState<{
+  const wake = `${ layer }·${ dragging ? 'drag' : '' }·${ landedAt ?? 0 }`;
+  const [ listening, setListening ] = useState(false);
+  const [ lastPress, setLastPress ] = useState<{
     chord: string;
-    at: number;
+    at:    number;
   } | null>(null);
-  const [moveError, setMoveError] = useState<string | null>(null);
+  const [ moveError, setMoveError ] = useState<string | null>(null);
 
   // Lifted out of the effect below so the retry in the notice can call the same function the
   // stream calls. It has no dependencies, so the effect still runs exactly once and pressing
   // retry re-fetches the scan without tearing the EventSource down and building it again.
   const loadScan = useCallback(() => {
     queryClient.invalidateQueries({ queryKey: queryKeys.scan });
-  }, [queryClient]);
+  }, [ queryClient ]);
 
   // A rescan is how a rebind finishes: the daemon rewrote manual.ts and pushed, and the key
   // the cap is landing on is held until that arrives. The clock on the query is what says a
@@ -93,9 +93,10 @@ export const BoardPage = (props: BoardPageProps) => {
 
     setPending((held) => {
       if (held) setLandedAt(Date.now());
+
       return null;
     });
-  }, [scanQuery.dataUpdatedAt]);
+  }, [ scanQuery.dataUpdatedAt ]);
 
   // One stream for the life of the page: a rerun would open a second EventSource and leak
   // the first.
@@ -111,7 +112,7 @@ export const BoardPage = (props: BoardPageProps) => {
     // warmed on hover — not on every press.
     const staleStats = () => {
       queryClient.invalidateQueries({
-        queryKey: queryKeys.stats,
+        queryKey:    queryKeys.stats,
         refetchType: 'none',
       });
     };
@@ -144,7 +145,7 @@ export const BoardPage = (props: BoardPageProps) => {
         setPressedAt(payload.updatedAt);
       },
     });
-  }, [loadScan, queryClient]);
+  }, [ loadScan, queryClient ]);
 
   // While a rebind is in flight the board already shows it landed: the row sits on its new
   // chord and the old one is empty, and both caps are held until the daemon's rescan confirms
@@ -159,22 +160,22 @@ export const BoardPage = (props: BoardPageProps) => {
         ? {
             ...hotkey,
             chord: joinChord(pending.layer, pending.key),
-            key: pending.key,
-            mods: pending.layer,
+            key:   pending.key,
+            mods:  pending.layer,
           }
         : hotkey,
     );
-  }, [scan, pending]);
+  }, [ scan, pending ]);
   const binds = useMemo(
     () => hotkeys.filter((hotkey) => hotkey.mods === layer),
-    [hotkeys, layer],
+    [ hotkeys, layer ],
   );
 
   const layers = useMemo(() => {
-    const present = [...new Set(hotkeys.map((hotkey) => hotkey.mods))];
+    const present = [ ...new Set(hotkeys.map((hotkey) => hotkey.mods)) ];
 
     return present.sort(compareLayers(modifierOrder));
-  }, [hotkeys, modifierOrder]);
+  }, [ hotkeys, modifierOrder ]);
 
   const noted = useMemo(
     () =>
@@ -183,16 +184,16 @@ export const BoardPage = (props: BoardPageProps) => {
           .filter((note) => note.layer === layer)
           .map((note) => note.key),
       ),
-    [notes, layer],
+    [ notes, layer ],
   );
 
   const taken = new Set(binds.map((hotkey) => hotkey.key));
   const free = layout
     .flat()
-    .map(([label]) => label)
+    .map(([ label ]) => label)
     .filter((label) => label && !modKeys.has(label) && !taken.has(label));
-  const apps = [...new Set(binds.map((hotkey) => hotkey.app))];
-  const coldCount = hotkeys.filter((hotkey) => !presses[hotkey.chord]).length;
+  const apps = [ ...new Set(binds.map((hotkey) => hotkey.app)) ];
+  const coldCount = hotkeys.filter((hotkey) => !presses[ hotkey.chord ]).length;
   const selectedBinds = binds.filter((hotkey) => hotkey.key === selected);
   const selectedChord = selected ? joinChord(layer, selected) : null;
   const selectedNote = Object.values(notes).find(
@@ -211,9 +212,9 @@ export const BoardPage = (props: BoardPageProps) => {
         await postManualMove({
           from: {
             action: from.action,
-            app: from.app,
-            key: from.key,
-            mods: from.mods,
+            app:    from.app,
+            key:    from.key,
+            mods:   from.mods,
           },
           to: { action: from.action, key: to.key, mods: to.layer },
         });
@@ -226,16 +227,16 @@ export const BoardPage = (props: BoardPageProps) => {
 
         if (note) {
           await putNote({
-            key: from.key,
+            key:   from.key,
             layer: from.mods,
-            text: '',
+            text:  '',
           });
           queryClient.setQueryData(
             queryKeys.notes,
             await putNote({
-              key: to.key,
+              key:   to.key,
               layer: to.layer,
-              text: note.text,
+              text:  note.text,
             }),
           );
         }
@@ -245,10 +246,10 @@ export const BoardPage = (props: BoardPageProps) => {
         // takes — and loadScan is what clears `pending`.
       } catch (error) {
         setPending(null);
-        setMoveError(`not moved — ${apiTrouble((error as Error).message)}`);
+        setMoveError(`not moved — ${ apiTrouble((error as Error).message) }`);
       }
     },
-    [notes, queryClient],
+    [ notes, queryClient ],
   );
 
   // Press-to-pick: with a hand-kept binding selected and the ear armed, the next chord pressed
@@ -264,7 +265,7 @@ export const BoardPage = (props: BoardPageProps) => {
     const key = parts.at(-1) ?? '';
     const mods = parts.slice(0, -1).join('+');
 
-    if (!key || parts.length === 1 || !modifierOrder.includes(parts[0] ?? '')) {
+    if (!key || parts.length === 1 || !modifierOrder.includes(parts[ 0 ] ?? '')) {
       return;
     }
     if (lastPress.chord === movable.chord) return;
@@ -273,14 +274,15 @@ export const BoardPage = (props: BoardPageProps) => {
 
     if (owner) {
       setMoveError(
-        `${lastPress.chord} is taken — ${owner.app}: ${owner.action}`,
+        `${ lastPress.chord } is taken — ${ owner.app }: ${ owner.action }`,
       );
       setListening(false);
+
       return;
     }
 
     void rebind(movable, { key, layer: mods });
-  }, [listening, lastPress, movable, hotkeys, modifierOrder, rebind]);
+  }, [ listening, lastPress, movable, hotkeys, modifierOrder, rebind ]);
 
   useEffect(() => {
     if (!listening) return;
@@ -290,8 +292,9 @@ export const BoardPage = (props: BoardPageProps) => {
     };
 
     window.addEventListener('keydown', onKey);
+
     return () => window.removeEventListener('keydown', onKey);
-  }, [listening]);
+  }, [ listening ]);
 
   // the notes file is hand-editable, so its layer may stand in any order
   const noteChord = (note: NoteInput) =>
@@ -310,18 +313,18 @@ export const BoardPage = (props: BoardPageProps) => {
   const notesMarkdown = () =>
     Object.values(notes)
       .sort((a, z) => (a.layer + a.key).localeCompare(z.layer + z.key))
-      .map((note) => `- ${noteChord(note)} — ${note.text}`)
+      .map((note) => `- ${ noteChord(note) } — ${ note.text }`)
       .join('\n');
 
   // The selected list sits under a header that already shows the chord; the layer list does not.
   const bindRow = (hotkey: Hotkey, at: number, withChord = true) => {
     return (
       <ListRow
-        chord={withChord ? hotkey.chord : undefined}
-        color={colorOf(hotkey.app)}
-        key={`${hotkey.app}-${hotkey.key}-${at}`}
-        who={hotkey.note ? `${hotkey.app} · ${hotkey.note}` : hotkey.app}>
-        {hotkey.action}
+        key = { `${ hotkey.app }-${ hotkey.key }-${ at }` }
+        chord = { withChord ? hotkey.chord : undefined }
+        color = { colorOf(hotkey.app) }
+        who = { hotkey.note ? `${ hotkey.app } · ${ hotkey.note }` : hotkey.app }>
+        { hotkey.action }
       </ListRow>
     );
   };
@@ -344,170 +347,176 @@ export const BoardPage = (props: BoardPageProps) => {
     .map((note) => {
       return (
         <ListRow
-          chord={noteChord(note)}
-          color='var(--color-accent)'
-          key={`${note.layer}-${note.key}`}>
-          {note.text}
+          key = { `${ note.layer }-${ note.key }` }
+          chord = { noteChord(note) }
+          color = 'var(--color-accent)'>
+          { note.text }
         </ListRow>
       );
     });
 
   // Ranked by chord, not by binding: a chord bound twice (hyper+k is Calendar twice) is one
   // row, or it fills two of the three.
-  const topOnLayer = [...new Map(binds.map((hotkey) => [hotkey.chord, hotkey]))]
-    .map(([chord, first]) => ({ chord, first, n: presses[chord] ?? 0 }))
+  const topOnLayer = [ ...new Map(binds.map((hotkey) => [ hotkey.chord, hotkey ])) ]
+    .map(([ chord, first ]) => ({ chord, first, n: presses[ chord ] ?? 0 }))
     .sort((x, y) => y.n - x.n)
     .slice(0, 3);
-  const coldOnLayer = binds.filter((hotkey) => !presses[hotkey.chord]).length;
+  const coldOnLayer = binds.filter((hotkey) => !presses[ hotkey.chord ]).length;
 
   // One fixed height for the glance and every selection, scrolling inside past it: nothing
   // below this block moves when a key is picked, at any width.
   const selectedJSX = (
     <section
-      aria-label='selected key'
-      className='-m-1 grid h-[204px] content-start gap-2.5 overflow-y-auto p-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent'
-      // biome-ignore lint/a11y/noNoninteractiveTabindex: it scrolls on a narrow screen, and a scroll box the keyboard cannot reach cannot be read without a pointer
-      tabIndex={0}>
-      <div className='flex min-h-[28px] flex-wrap items-center gap-3'>
-        <h2 className={H2}>
-          {selectedChord ? 'selected key' : `${layerName(layer)} at a glance`}
+      aria-label = 'selected key'
+      className = '-m-1 grid h-[204px] content-start gap-2.5 overflow-y-auto p-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent'
+      // It scrolls on a narrow screen, and a scroll box the keyboard cannot reach cannot be read without a pointer
+      tabIndex = { 0 }>
+      <div className = 'flex min-h-[28px] flex-wrap items-center gap-3'>
+        <h2 className = { H2 }>
+          { selectedChord ? 'selected key' : `${ layerName(layer) } at a glance` }
         </h2>
-        {selectedChord ? <Chord chord={selectedChord} size='lg' /> : null}
+        { selectedChord ? <Chord chord = { selectedChord } size = 'lg' /> : null }
       </div>
-      {selectedChord ? (
-        <div className='grid content-start gap-2.5'>
-          {selectedBinds.length > 0 && (
+      { selectedChord ? (
+        <div className = 'grid content-start gap-2.5'>
+          { selectedBinds.length > 0 && (
             <List>
-              {selectedBinds.map((hotkey, at) => bindRow(hotkey, at, false))}
+              { selectedBinds.map((hotkey, at) => bindRow(hotkey, at, false)) }
             </List>
-          )}
-          {movable ? (
-            <div className='flex flex-wrap items-center gap-2 text-[12px] text-ink-2'>
-              {pending && <span>rebinding…</span>}
-              {!pending && listening && (
-                <span className='text-ink'>
+          ) }
+          { movable ? (
+            <div className = 'flex flex-wrap items-center gap-2 text-[12px] text-ink-2'>
+              { pending && <span>rebinding…</span> }
+              { !pending && listening && (
+                <span className = 'text-ink'>
                   press the new chord on the keyboard — esc stops
                 </span>
-              )}
-              {!(pending || listening) && (
+              ) }
+              { !(pending || listening) && (
                 <span>drag the key to a free cap to rebind, or</span>
-              )}
-              {!pending && (
+              ) }
+              { !pending && (
                 <button
-                  aria-pressed={listening}
-                  className={`${GHOST} px-2 py-0.5 text-[12px] aria-pressed:border-accent aria-pressed:text-ink`}
-                  onClick={() => {
+                  aria-pressed = { listening }
+                  className = { `${ GHOST } px-2 py-0.5 text-[12px] aria-pressed:border-accent aria-pressed:text-ink` }
+                  type = 'button'
+                  onClick = { () => {
                     setListening((on) => !on);
                     setMoveError(null);
-                  }}
-                  type='button'>
-                  {listening ? 'cancel' : 'press to rebind'}
+                  } }>
+                  { listening ? 'cancel' : 'press to rebind' }
                 </button>
-              )}
+              ) }
             </div>
-          ) : null}
-          {/* Outside the movable branch: a failed drag selects the destination,
-                        which holds no movable binding once the move reverts. */}
-          {moveError ? (
-            <span className='text-[12px] text-ink'>{moveError}</span>
-          ) : null}
+          ) : null }
+          { /* Outside the movable branch: a failed drag selects the destination,
+                        which holds no movable binding once the move reverts. */ }
+          { moveError ? (
+            <span className = 'text-[12px] text-ink'>{ moveError }</span>
+          ) : null }
         </div>
       ) : (
         <>
           <List>
-            {topOnLayer.map((row) => {
+            { topOnLayer.map((row) => {
               return (
                 <ListRow
-                  chord={row.chord}
-                  color={colorOf(row.first.app)}
-                  key={row.chord}
-                  who={`${row.n.toLocaleString()} presses`}>
-                  {row.first.action}
+                  key = { row.chord }
+                  chord = { row.chord }
+                  color = { colorOf(row.first.app) }
+                  who = { `${ row.n.toLocaleString() } presses` }>
+                  { row.first.action }
                 </ListRow>
               );
-            })}
+            }) }
           </List>
-          <p className='m-0 text-[12px] text-ink-2'>
-            {coldOnLayer} never pressed · {free.length} free keys · click a cap
+          <p className = 'm-0 text-[12px] text-ink-2'>
+            { coldOnLayer } never pressed · { free.length } free keys · click a cap
             for its bindings and note
           </p>
         </>
-      )}
+      ) }
     </section>
   );
 
   const noteJSX = (
-    <section className='-m-1 grid min-h-0 content-start gap-2.5 overflow-y-auto p-1'>
-      <h2 className={H2}>note</h2>
+    <section className = '-m-1 grid min-h-0 content-start gap-2.5 overflow-y-auto p-1'>
+      <h2 className = { H2 }>note</h2>
       <NoteEditor
-        chord={selectedChord}
-        notesMarkdown={notesMarkdown}
-        onSave={saveNote}
-        text={selectedNote?.text ?? ''}
+        chord = { selectedChord }
+        notesMarkdown = { notesMarkdown }
+        text = { selectedNote?.text ?? '' }
+        onSave = { saveNote }
       />
     </section>
   );
 
   const notesJSX = (
-    <section className='grid min-h-0 grid-rows-[auto_auto_minmax(0,1fr)] gap-2.5'>
-      <h2 className={H2}>notes · {Object.keys(notes).length}</h2>
+    <section className = 'grid min-h-0 grid-rows-[auto_auto_minmax(0,1fr)] gap-2.5'>
+      <h2 className = { H2 }>notes · { Object.keys(notes).length }</h2>
       <input
-        aria-label='filter notes'
-        className='w-full rounded-md border border-line bg-cap px-2.5 py-1.5 font-sans text-[13px] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
-        onChange={(event) => setNoteFilter(event.target.value)}
-        placeholder='filter by chord or text'
-        type='search'
-        value={noteFilter}
+        aria-label = 'filter notes'
+        className = 'w-full rounded-md border border-line bg-cap px-2.5 py-1.5 font-sans text-[13px] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
+        placeholder = 'filter by chord or text'
+        type = 'search'
+        value = { noteFilter }
+        onChange = { (event) => setNoteFilter(event.target.value) }
       />
-      <div className='min-h-0 overflow-y-auto'>
-        {noteRowJSX.length ? (
-          <List>{noteRowJSX}</List>
+      <div className = 'min-h-0 overflow-y-auto'>
+        { noteRowJSX.length ? (
+          <List>{ noteRowJSX }</List>
         ) : (
-          <p className='m-0 text-[13px] text-ink-2'>
-            {Object.keys(notes).length === 0
+          <p className = 'm-0 text-[13px] text-ink-2'>
+            { Object.keys(notes).length === 0
               ? 'no notes yet — select a key and write one'
-              : `no note matches ${noteFilter.trim()}`}
+              : `no note matches ${ noteFilter.trim() }` }
           </p>
-        )}
+        ) }
       </div>
     </section>
   );
 
   const tabsJSX = (
     <div
-      aria-label='modifier layer'
-      className='flex flex-wrap gap-1.5'
-      role='tablist'>
-      {layers.map((each) => {
+      aria-label = 'modifier layer'
+      className = 'flex flex-wrap gap-1.5'
+      role = 'tablist'>
+      { layers.map((each) => {
         return (
           <button
-            aria-controls='board-panel'
-            aria-selected={each === layer}
-            className={`${TAB} ${each === layer ? 'border-accent bg-sel text-ink' : 'border-line bg-transparent text-ink-2'}`}
-            key={each || 'none'}
-            onClick={() => {
+            key = { each || 'none' }
+            aria-controls = 'board-panel'
+            aria-selected = { each === layer }
+            className = { `${ TAB } ${ each === layer ? 'border-accent bg-sel text-ink' : 'border-line bg-transparent text-ink-2' }` }
+            role = 'tab'
+            type = 'button'
+            onClick = { () => {
               setLayer(each);
               setSelected(null);
-            }}
-            role='tab'
-            type='button'>
-            <b className='font-semibold text-ink'>{layerName(each)}</b>
-            <span className='text-[12px] tabular-nums text-ink-2'>
-              {hotkeys.filter((hotkey) => hotkey.mods === each).length}
+            } }>
+            <b className = 'font-semibold text-ink'>{ layerName(each) }</b>
+            <span className = 'text-[12px] text-ink-2 tabular-nums'>
+              { hotkeys.filter((hotkey) => hotkey.mods === each).length }
             </span>
           </button>
         );
-      })}
+      }) }
     </div>
   );
 
   const boardJSX = (
     <>
-      {/* The region the layer tabs switch. A tablist that controls nothing is a promise
-                to a screen reader that the page does not keep. */}
-      <div id='board-panel' role='tabpanel'>
+      { /* The region the layer tabs switch. A tablist that controls nothing is a promise
+                to a screen reader that the page does not keep. */ }
+      <div id = 'board-panel' role = 'tabpanel'>
         <DragDropProvider
-          onDragEnd={(event) => {
+          // No slide back to the origin: the board has already drawn the cap on its
+          // new key by the time the pointer lets go.
+          plugins = { [
+            ...defaultPreset.plugins.filter((plugin) => plugin !== Feedback),
+            Feedback.configure({ dropAnimation: null }),
+          ] }
+          onDragEnd = { (event) => {
             const from = dragging;
             const { target } = event.operation;
 
@@ -517,44 +526,38 @@ export const BoardPage = (props: BoardPageProps) => {
             const to = target.data as { key: string };
 
             void rebind(from, { key: to.key, layer });
-          }}
-          onDragStart={(event) => {
+          } }
+          onDragStart = { (event) => {
             const data = event.operation.source?.data as
               | { hotkey?: Hotkey }
               | undefined;
 
             setDragging(data?.hotkey ?? null);
             setMoveError(null);
-          }}
-          // No slide back to the origin: the board has already drawn the cap on its
-          // new key by the time the pointer lets go.
-          plugins={[
-            ...defaultPreset.plugins.filter((plugin) => plugin !== Feedback),
-            Feedback.configure({ dropAnimation: null }),
-          ]}>
+          } }>
           <Board
-            binds={binds}
-            dragging={dragging}
-            landedAt={landedAt}
-            layer={layer}
-            layers={layers}
-            noted={noted}
-            onLayer={(next) => {
-              setLayer(next);
-              setSelected(null);
-            }}
-            onSelect={setSelected}
-            pending={
+            binds = { binds }
+            dragging = { dragging }
+            landedAt = { landedAt }
+            layer = { layer }
+            layers = { layers }
+            noted = { noted }
+            pressed = { lastPress }
+            presses = { presses }
+            selected = { selected }
+            pending = {
               pending && pending.layer === layer
-                ? [pending.from.key, pending.key]
+                ? [ pending.from.key, pending.key ]
                 : []
             }
-            pressed={lastPress}
-            presses={presses}
-            selected={selected}
-            strip={
-              <Aurora seed={Math.max(0, layers.indexOf(layer))} wake={wake} />
+            strip = {
+              <Aurora seed = { Math.max(0, layers.indexOf(layer)) } wake = { wake } />
             }
+            onLayer = { (next) => {
+              setLayer(next);
+              setSelected(null);
+            } }
+            onSelect = { setSelected }
           />
         </DragDropProvider>
       </div>
@@ -562,49 +565,49 @@ export const BoardPage = (props: BoardPageProps) => {
   );
 
   return (
-    <div className='grid grid-cols-[minmax(0,1fr)] gap-[22px]'>
-      <div className='flex flex-wrap items-baseline gap-x-[18px] gap-y-2'>
-        <span className='text-[13px] text-ink-2'>
-          NuPhy Air75 · {hotkeys.length} bindings · scanned{' '}
-          <span className='font-mono'>
-            {scan ? scan.scannedAt.slice(0, 16).replace('T', ' ') : 'never'}
-          </span>{' '}
-          ·{' '}
-          {pressedAt
-            ? `${coldCount} never pressed · last press ${new Date(pressedAt).toLocaleTimeString()}`
-            : 'no press data — run bun run hotkeys:live'}
+    <div className = 'grid grid-cols-[minmax(0,1fr)] gap-[22px]'>
+      <div className = 'flex flex-wrap items-baseline gap-x-[18px] gap-y-2'>
+        <span className = 'text-[13px] text-ink-2'>
+          NuPhy Air75 · { hotkeys.length } bindings · scanned{ ' ' }
+          <span className = 'font-mono'>
+            { scan ? scan.scannedAt.slice(0, 16).replace('T', ' ') : 'never' }
+          </span>{ ' ' }
+          ·{ ' ' }
+          { pressedAt
+            ? `${ coldCount } never pressed · last press ${ new Date(pressedAt).toLocaleTimeString() }`
+            : 'no press data — run bun run hotkeys:live' }
         </span>
-        {apps.map((app) => {
+        { apps.map((app) => {
           return (
             <span
-              className='flex items-center gap-1.5 text-[12px] text-ink-2'
-              key={app}>
+              key = { app }
+              className = 'flex items-center gap-1.5 text-[12px] text-ink-2'>
               <span
-                className='size-[9px] rounded-full'
-                style={{ background: colorOf(app) }}
+                className = 'size-[9px] rounded-full'
+                style = {{ background: colorOf(app) }}
               />
-              {app}
+              { app }
             </span>
           );
-        })}
+        }) }
       </div>
 
-      {scanError ? (
-        <Notice onRetry={loadScan}>
-          no hotkey data — {apiTrouble(scanError)}. the scan behind it is{' '}
-          <span className='font-mono'>bun run hotkeys:scan</span>, run in frame.
+      { scanError ? (
+        <Notice onRetry = { loadScan }>
+          no hotkey data — { apiTrouble(scanError) }. the scan behind it is{ ' ' }
+          <span className = 'font-mono'>bun run hotkeys:scan</span>, run in frame.
         </Notice>
-      ) : null}
+      ) : null }
 
-      {tabsJSX}
-      {boardJSX}
-      {/* One fixed strip under the board, so the working view ends above the fold at
+      { tabsJSX }
+      { boardJSX }
+      { /* One fixed strip under the board, so the working view ends above the fold at
                 1280×800 and only the footer sits below it (dima picked this over a side
-                column that clipped the caps, 09-28). */}
-      <div className='grid gap-[22px] min-[761px]:h-[200px] min-[761px]:grid-cols-3'>
-        {selectedJSX}
-        {noteJSX}
-        {notesJSX}
+                column that clipped the caps, 09-28). */ }
+      <div className = 'grid gap-[22px] min-[761px]:h-[200px] min-[761px]:grid-cols-3'>
+        { selectedJSX }
+        { noteJSX }
+        { notesJSX }
       </div>
     </div>
   );
@@ -617,7 +620,7 @@ interface BoardPageProps {
 
 /* Types */
 interface Pending {
-  from: Hotkey;
-  key: string;
+  from:  Hotkey;
+  key:   string;
   layer: string;
 }
