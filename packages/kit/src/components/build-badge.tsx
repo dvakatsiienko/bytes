@@ -25,18 +25,19 @@ export const BuildBadge = (props: BuildBadgeProps) => {
   const switchListJSX = others
     .filter((other) => other.isDev !== build.isDev)
     .map((other) => {
-      const href = `${location.protocol}//${location.hostname}:${other.port}${location.pathname}${location.search}${location.hash}`;
+      const href = `${ location.protocol }//${ location.hostname }:${ other.port }${ location.pathname }${ location.search }${ location.hash }`;
+
       return (
         <a
-          className={cn(
+          key = { other.port }
+          href = { href }
+          title = { `open this view on ${ other.name } (:${ other.port })` }
+          className = { cn(
             buttonVariants({ size: 'sm', variant: 'ghost' }),
             'max-w-48 font-mono text-[12px] text-muted-foreground',
-          )}
-          href={href}
-          key={other.port}
-          title={`open this view on ${other.name} (:${other.port})`}>
+          ) }>
           <ArrowLeftRightIcon />
-          <span className='truncate'>{other.name}</span>
+          <span className = 'truncate'>{ other.name }</span>
         </a>
       );
     });
@@ -44,28 +45,24 @@ export const BuildBadge = (props: BuildBadgeProps) => {
   // a long branch truncates; a phone-wide screen has no room for it
   return (
     <div
-      className={cn(
+      data-slot = 'build-badge'
+      className = { cn(
         'hidden min-w-0 items-center gap-1 sm:flex',
         props.placement !== 'inline' && cornerClass,
-      )}
-      data-slot='build-badge'>
+      ) }>
       <span
-        className='flex min-w-0 max-w-72 font-mono text-[12px] text-muted-foreground'
-        title={`running from ${build.branch}`}>
-        <span className='truncate'>{build.branch}</span>
+        className = 'flex max-w-72 min-w-0 font-mono text-[12px] text-muted-foreground'
+        title = { `running from ${ build.branch }` }>
+        <span className = 'truncate'>{ build.branch }</span>
       </span>
-      {switchListJSX}
+      { switchListJSX }
     </div>
   );
 };
 
-/* Styles */
-
 // bottom centre: next's dev indicator holds the bottom-left corner and the query devtools the bottom-right
 const cornerClass =
   'fixed bottom-2 left-1/2 z-50 -translate-x-1/2 rounded-md border border-border bg-popover/90 py-0.5 pr-0.5 pl-2.5 shadow-md backdrop-blur-sm';
-
-/* Helpers */
 
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -74,6 +71,7 @@ const readJson = async <T,>(path: string, signal: AbortSignal) => {
   try {
     const answer = await fetch(path, { signal });
     if (!answer.ok) return null;
+
     return (await answer.json()) as T;
   } catch {
     return null;
@@ -82,7 +80,7 @@ const readJson = async <T,>(path: string, signal: AbortSignal) => {
 
 /** this server's checkout; asked again when the tab comes back, so a pull shows without a reload */
 const useBuild = () => {
-  const [build, setBuild] = useState<Build | null>(null);
+  const [ build, setBuild ] = useState<Build | null>(null);
   useEffect(() => {
     if (isProduction) return;
     const controller = new AbortController();
@@ -91,17 +89,19 @@ const useBuild = () => {
     };
     ask();
     window.addEventListener('focus', ask);
+
     return () => {
       window.removeEventListener('focus', ask);
       controller.abort();
     };
   }, []);
+
   return build;
 };
 
 /** the same app on the other worktrees, asked every 10 s; a server that stops drops out on the next ask */
 const useOthers = (isEnabled: boolean) => {
-  const [others, setOthers] = useState<Other[]>([]);
+  const [ others, setOthers ] = useState<Other[]>([]);
   useEffect(() => {
     if (isProduction || !isEnabled) return;
     const controller = new AbortController();
@@ -112,15 +112,15 @@ const useOthers = (isEnabled: boolean) => {
     };
     ask();
     const timer = setInterval(ask, 10_000);
+
     return () => {
       clearInterval(timer);
       controller.abort();
     };
-  }, [isEnabled]);
+  }, [ isEnabled ]);
+
   return others;
 };
-
-/* Types */
 
 interface BuildBadgeProps {
   /** `inline` sits in the app's own layout (atelier's view corner); the default floats bottom centre over any app */

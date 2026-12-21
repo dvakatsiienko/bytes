@@ -67,7 +67,7 @@ app's imports at the local copy.
 bunx shadcn@latest add <component> --diff
 ```
 
-The cva import + wrap always shows; read past it. Anything else is drift.
+The cva import and wrap always show, and so does our look (spacing, quotes, prop order); read past them. A changed class, prop or element is drift.
 
 ## consumption
 

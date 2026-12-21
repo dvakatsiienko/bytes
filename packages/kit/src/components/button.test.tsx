@@ -30,9 +30,9 @@ test('a button is reachable by the name a user reads', async () => {
 test('the destructive variant paints the destructive token', async () => {
   const screen = await render(
     <>
-      <Button variant='destructive'>Delete</Button>
-      {/* The same token, resolved by the browser rather than read as text. */}
-      <span data-testid='token' style={{ color: 'var(--destructive)' }} />
+      <Button variant = 'destructive'>Delete</Button>
+      { /* The same token, resolved by the browser rather than read as text. */ }
+      <span data-testid = 'token' style = {{ color: 'var(--destructive)' }} />
     </>,
   );
 
@@ -57,7 +57,7 @@ test('the destructive variant paints the destructive token', async () => {
 
 test('a click reaches the handler', async () => {
   const onClick = vi.fn();
-  const screen = await render(<Button onClick={onClick}>Run</Button>);
+  const screen = await render(<Button onClick = { onClick }>Run</Button>);
 
   await screen.getByRole('button', { name: 'Run' }).click();
 
@@ -67,7 +67,7 @@ test('a click reaches the handler', async () => {
 test('a disabled button never calls its handler', async () => {
   const onClick = vi.fn();
   const screen = await render(
-    <Button disabled onClick={onClick}>
+    <Button disabled onClick = { onClick }>
       Blocked
     </Button>,
   );

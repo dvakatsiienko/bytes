@@ -31,7 +31,7 @@ test('a menu item runs its action', async () => {
     <ContextMenu>
       <ContextMenuTrigger>take 03</ContextMenuTrigger>
       <ContextMenuContent>
-        <ContextMenuItem onClick={onClick}>promote</ContextMenuItem>
+        <ContextMenuItem onClick = { onClick }>promote</ContextMenuItem>
       </ContextMenuContent>
     </ContextMenu>,
   );

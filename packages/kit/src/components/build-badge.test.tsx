@@ -9,7 +9,8 @@ afterEach(() => {
 
 const answers = (byPath: Record<string, unknown>) =>
   vi.fn((path: string) => {
-    const body = byPath[path];
+    const body = byPath[ path ];
+
     return Promise.resolve(
       body === undefined
         ? new Response('<!doctype html>', {
@@ -23,22 +24,22 @@ test('a worktree shows its branch and a jump to main on main’s port', async ()
   vi.stubGlobal(
     'fetch',
     answers({
-      '/api/build': { branch: 'coder/x', isDev: true, sha: '1234abcd' },
+      '/api/build':        { branch: 'coder/x', isDev: true, sha: '1234abcd' },
       '/api/build/others': [
         {
-          app: 'kit',
+          app:    'kit',
           branch: 'main',
-          isDev: false,
-          name: 'main',
-          port: 5180,
-          sha: 'a',
+          isDev:  false,
+          name:   'main',
+          port:   5180,
+          sha:    'a',
         },
         {
           branch: 'coder/y',
-          isDev: true,
-          name: 'coder/y',
-          port: 5200,
-          sha: 'b',
+          isDev:  true,
+          name:   'coder/y',
+          port:   5200,
+          sha:    'b',
         },
       ],
     }),
@@ -61,6 +62,6 @@ test('an app with no endpoint renders nothing, even when a spa fallback answers 
 
   // the html answer has been read once the badge's own ask settles
   await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled());
-  await fetchMock.mock.results[0]?.value;
+  await fetchMock.mock.results[ 0 ]?.value;
   expect(screen.container.querySelector('[data-slot=build-badge]')).toBeNull();
 });

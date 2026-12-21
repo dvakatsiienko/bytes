@@ -1,12 +1,11 @@
 import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { basename, join } from 'node:path';
 import { promisify } from 'node:util';
 // through the package's own name: vite loads this file with plain node, which wants an extension, and an app's tsconfig refuses `.ts` in a path
 import type { Build, Other } from '@ui/kit/lib/build';
 import { BUILD_PATH, OTHERS_PATH } from '@ui/kit/lib/build';
-
-import type { IncomingMessage, ServerResponse } from 'node:http';
 
 const run = promisify(execFile);
 const git = async (...args: string[]) =>
@@ -23,10 +22,11 @@ const PROBE_MS = 300;
  * not the main checkout.
  */
 export const readBuild = async (): Promise<Build> => {
-  const [branch, sha] = await Promise.all([
+  const [ branch, sha ] = await Promise.all([
     git('rev-parse', '--abbrev-ref', 'HEAD'),
     git('rev-parse', '--short=8', 'HEAD'),
   ]);
+
   return { app: appOf(), branch, isDev: offsetOf() > 0, sha };
 };
 
@@ -40,7 +40,7 @@ export const otherTrees = (porcelain: string, self: string) =>
     .filter((line) => line.startsWith('worktree '))
     .map((line, index) => ({
       isMain: index === 0,
-      path: line.slice('worktree '.length),
+      path:   line.slice('worktree '.length),
     }))
     .filter((tree) => tree.path !== self);
 
@@ -55,6 +55,7 @@ const treeOffset = async (tree: Tree) => {
     'utf8',
   ).catch(() => null);
   if (text === null) return tree.isMain ? 0 : null;
+
   return Number(text.trim()) || 0;
 };
 
@@ -75,7 +76,7 @@ export const isSameApp = (value: unknown): value is Build =>
 export const readOthers = async (): Promise<Other[]> => {
   const base = Number(process.env.PORT) - offsetOf();
   if (!Number.isFinite(base)) return [];
-  const [self, porcelain] = await Promise.all([
+  const [ self, porcelain ] = await Promise.all([
     git('rev-parse', '--show-toplevel'),
     git('worktree', 'list', '--porcelain'),
   ]);
@@ -87,25 +88,27 @@ export const readOthers = async (): Promise<Other[]> => {
       if (port === Number(process.env.PORT)) return null;
       try {
         const answer: unknown = await (
-          await fetch(`http://localhost:${port}${BUILD_PATH}`, {
+          await fetch(`http://localhost:${ port }${ BUILD_PATH }`, {
             signal: AbortSignal.timeout(PROBE_MS),
           })
         ).json();
         if (!isSameApp(answer)) return null;
         const name =
           answer.branch === 'HEAD' ? basename(tree.path) : answer.branch;
+
         return { ...answer, name, port };
       } catch {
         return null;
       }
     }),
   );
+
   // two trees can claim one port (a copied offset): one link per server
   return [
     ...new Map(
       found
         .filter((other) => other !== null)
-        .map((other) => [other.port, other]),
+        .map((other) => [ other.port, other ]),
     ).values(),
   ];
 };
@@ -116,12 +119,12 @@ export const readOthers = async (): Promise<Other[]> => {
  * Typed by shape rather than through `vite`, which kit does not depend on.
  */
 export const buildBadgeVite = () => ({
-  apply: 'serve' as const,
+  apply:           'serve' as const,
   configureServer: (server: {
     middlewares: { use: (handler: Middleware) => void };
   }) => {
     server.middlewares.use((req, res, next) => {
-      const path = req.url?.split('?')[0];
+      const path = req.url?.split('?')[ 0 ];
       if (req.method !== 'GET' || (path !== BUILD_PATH && path !== OTHERS_PATH))
         return next();
       const answer = path === BUILD_PATH ? readBuild() : readOthers();
@@ -156,9 +159,7 @@ const answerNext = async (read: () => Promise<unknown>) => {
   }
 };
 
-/* Types */
-
-type Tree = ReturnType<typeof otherTrees>[number];
+type Tree = ReturnType<typeof otherTrees>[ number ];
 
 type Middleware = (
   req: IncomingMessage,

@@ -3,8 +3,8 @@
 import { useEffect, useState } from 'react';
 
 export const useIsMounted = () => {
-  const [mounted, setMounted] = useState(false);
+  const [ mounted, setMounted ] = useState(false);
   useEffect(() => setMounted(true), []);
 
-  return [mounted, setMounted] as const;
+  return [ mounted, setMounted ] as const;
 };

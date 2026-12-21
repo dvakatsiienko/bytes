@@ -1,7 +1,7 @@
 import { type ComponentProps, useState } from 'react';
 import { expect, test, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { userEvent } from 'vitest/browser';
 
 import { NumberField } from './number-field';
 
@@ -10,18 +10,18 @@ import { NumberField } from './number-field';
  * alone would show what was reported, not what the field then displays.
  */
 const ControlledField = (props: ControlledFieldProps) => {
-  const [value, setValue] = useState(0.6);
+  const [ value, setValue ] = useState(0.6);
 
   return (
     <NumberField
-      aria-label='ambient'
-      max={props.max}
-      onValueChange={(next) => {
+      aria-label = 'ambient'
+      max = { props.max }
+      step = { props.step ?? 0.01 }
+      value = { value }
+      onValueChange = { (next) => {
         setValue(next);
         props.onValueChange(next);
-      }}
-      step={props.step ?? 0.01}
-      value={value}
+      } }
     />
   );
 };
@@ -32,7 +32,7 @@ const renderField = async (props: { max?: number; step?: number } = {}) => {
   return {
     onValueChange,
     screen: await render(
-      <ControlledField onValueChange={onValueChange} {...props} />,
+      <ControlledField onValueChange = { onValueChange } { ...props } />,
     ),
   };
 };
@@ -53,7 +53,7 @@ test('typed garbage never reaches the value and blur restores it', async () => {
 test('pasted garbage never reaches the value', async () => {
   const { onValueChange, screen } = await renderField();
   const source = await render(
-    <input aria-label='source' defaultValue='xfasdf1.00' />,
+    <input aria-label = 'source' defaultValue = 'xfasdf1.00' />,
   );
 
   // A real copy and a real paste: a synthetic paste event inserts nothing, so
@@ -172,8 +172,6 @@ test('a bad edit after arrow steps restores the stepped value', async () => {
 
   await expect.element(field).toHaveValue('0.62');
 });
-
-/* Types */
 
 type ControlledFieldProps = Pick<
   ComponentProps<typeof NumberField>,

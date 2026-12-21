@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { userEvent } from 'vitest/browser';
 
 import {
   Command,
@@ -13,10 +13,10 @@ import {
 const renderCommand = (onSelect = vi.fn()) =>
   render(
     <Command>
-      <CommandInput aria-label='search' />
+      <CommandInput aria-label = 'search' />
       <CommandList>
-        <CommandItem onSelect={onSelect}>bake the scene</CommandItem>
-        <CommandItem onSelect={onSelect}>cycle the theme</CommandItem>
+        <CommandItem onSelect = { onSelect }>bake the scene</CommandItem>
+        <CommandItem onSelect = { onSelect }>cycle the theme</CommandItem>
       </CommandList>
     </Command>,
   );
@@ -43,9 +43,9 @@ test('enter runs the highlighted command', async () => {
 
 test('an open command dialog shows its commands', async () => {
   const screen = await render(
-    <CommandDialog open title='commands'>
+    <CommandDialog open title = 'commands'>
       <Command>
-        <CommandInput aria-label='search' />
+        <CommandInput aria-label = 'search' />
         <CommandList>
           <CommandItem>bake the scene</CommandItem>
         </CommandList>
