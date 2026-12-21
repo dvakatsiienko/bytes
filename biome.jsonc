@@ -22,6 +22,7 @@
     "includes": [
       "!apps/chords", // on oxlint + oxfmt, the trial of BYT-38
       "!packages/oxc-config-polished",
+      "!ox{fmt,lint}.config.ts",
       "!**/*.svg",
       "!**/.generated",
       "!**/_generated",
