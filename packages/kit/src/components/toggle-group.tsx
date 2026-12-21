@@ -9,13 +9,13 @@ import { cn } from 'cn';
 
 const ToggleGroupContext = React.createContext<
   VariantProps<typeof toggleVariants> & {
-    spacing?: number;
+    spacing?:     number;
     orientation?: 'horizontal' | 'vertical';
   }
 >({
-  size: 'default',
-  variant: 'default',
-  spacing: 2,
+  size:        'default',
+  variant:     'default',
+  spacing:     2,
   orientation: 'horizontal',
 });
 
@@ -29,25 +29,27 @@ function ToggleGroup({
   ...props
 }: ToggleGroupPrimitive.Props &
   VariantProps<typeof toggleVariants> & {
-    spacing?: number;
+    spacing?:     number;
     orientation?: 'horizontal' | 'vertical';
   }) {
   return (
     <ToggleGroupPrimitive
-      className={cn(
+      data-orientation = { orientation }
+      data-size = { size }
+      data-slot = 'toggle-group'
+      data-spacing = { spacing }
+      data-variant = { variant }
+      style = {{ '--gap': spacing } as React.CSSProperties}
+      className = { cn(
         'group/toggle-group flex w-fit flex-row items-center gap-[--spacing(var(--gap))] rounded-lg data-[size=sm]:rounded-[min(var(--radius-md),10px)] data-vertical:flex-col data-vertical:items-stretch',
         className,
-      )}
-      data-orientation={orientation}
-      data-size={size}
-      data-slot='toggle-group'
-      data-spacing={spacing}
-      data-variant={variant}
-      style={{ '--gap': spacing } as React.CSSProperties}
-      {...props}>
+      ) }
+      { ...props }>
       <ToggleGroupContext.Provider
-        value={{ variant, size, spacing, orientation }}>
-        {children}
+        // vendored shadcn: a handful of items, one more render costs nothing
+        // oxlint-disable-next-line react/jsx-no-constructed-context-values
+        value = {{ variant, size, spacing, orientation }}>
+        { children }
       </ToggleGroupContext.Provider>
     </ToggleGroupPrimitive>
   );
@@ -64,20 +66,20 @@ function ToggleGroupItem({
 
   return (
     <TogglePrimitive
-      className={cn(
+      data-size = { context.size || size }
+      data-slot = 'toggle-group-item'
+      data-spacing = { context.spacing }
+      data-variant = { context.variant || variant }
+      className = { cn(
         'shrink-0 group-data-[spacing=0]/toggle-group:rounded-none group-data-[spacing=0]/toggle-group:px-2 focus:z-10 focus-visible:z-10 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-end]:pr-1.5 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-start]:pl-1.5 group-data-horizontal/toggle-group:data-[spacing=0]:first:rounded-l-lg group-data-vertical/toggle-group:data-[spacing=0]:first:rounded-t-lg group-data-horizontal/toggle-group:data-[spacing=0]:last:rounded-r-lg group-data-vertical/toggle-group:data-[spacing=0]:last:rounded-b-lg group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:border-l-0 group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:border-t-0 group-data-horizontal/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-l group-data-vertical/toggle-group:data-[spacing=0]:data-[variant=outline]:first:border-t',
         toggleVariants({
           variant: context.variant || variant,
-          size: context.size || size,
+          size:    context.size || size,
         }),
         className,
-      )}
-      data-size={context.size || size}
-      data-slot='toggle-group-item'
-      data-spacing={context.spacing}
-      data-variant={context.variant || variant}
-      {...props}>
-      {children}
+      ) }
+      { ...props }>
+      { children }
     </TogglePrimitive>
   );
 }

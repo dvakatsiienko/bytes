@@ -20,7 +20,9 @@
   "files": {
     "ignoreUnknown": false,
     "includes": [
-      "!apps/chords", // on oxlint + oxfmt, the trial of BYT-38
+      // on oxlint + oxfmt (BYT-38)
+      "!apps/chords",
+      "!packages/kit",
       "!packages/oxc-config-polished",
       "!ox{fmt,lint}.config.ts",
       "!**/*.svg",

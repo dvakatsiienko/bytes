@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { userEvent } from 'vitest/browser';
 
 import {
   ResizableHandle,
@@ -10,13 +10,13 @@ import {
 
 test('an arrow key on the handle widens the panel before it', async () => {
   const screen = await render(
-    <div style={{ width: 400, height: 100 }}>
-      <ResizablePanelGroup orientation='horizontal'>
-        <ResizablePanel defaultSize='50%' id='rail'>
+    <div style = {{ width: 400, height: 100 }}>
+      <ResizablePanelGroup orientation = 'horizontal'>
+        <ResizablePanel defaultSize = '50%' id = 'rail'>
           rail
         </ResizablePanel>
-        <ResizableHandle aria-label='resize rail' />
-        <ResizablePanel defaultSize='50%' id='canvas'>
+        <ResizableHandle aria-label = 'resize rail' />
+        <ResizablePanel defaultSize = '50%' id = 'canvas'>
           canvas
         </ResizablePanel>
       </ResizablePanelGroup>

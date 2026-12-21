@@ -11,11 +11,11 @@ function Progress({
 }: ProgressPrimitive.Root.Props) {
   return (
     <ProgressPrimitive.Root
-      className={cn('flex flex-wrap gap-3', className)}
-      data-slot='progress'
-      value={value}
-      {...props}>
-      {children}
+      className = { cn('flex flex-wrap gap-3', className) }
+      data-slot = 'progress'
+      value = { value }
+      { ...props }>
+      { children }
       <ProgressTrack>
         <ProgressIndicator />
       </ProgressTrack>
@@ -26,12 +26,12 @@ function Progress({
 function ProgressTrack({ className, ...props }: ProgressPrimitive.Track.Props) {
   return (
     <ProgressPrimitive.Track
-      className={cn(
+      data-slot = 'progress-track'
+      className = { cn(
         'relative flex h-1 w-full items-center overflow-x-hidden rounded-full bg-muted',
         className,
-      )}
-      data-slot='progress-track'
-      {...props}
+      ) }
+      { ...props }
     />
   );
 }
@@ -42,20 +42,19 @@ function ProgressIndicator({
 }: ProgressPrimitive.Indicator.Props) {
   return (
     <ProgressPrimitive.Indicator
-      className={cn('h-full bg-primary transition-all', className)}
-      data-slot='progress-indicator'
-      {...props}
+      className = { cn('h-full bg-primary transition-all', className) }
+      data-slot = 'progress-indicator'
+      { ...props }
     />
   );
 }
 
 function ProgressLabel({ className, ...props }: ProgressPrimitive.Label.Props) {
   return (
-    // biome-ignore lint/a11y/noLabelWithoutControl: base ui's progress label names the bar through aria-labelledby, no input to wrap
     <ProgressPrimitive.Label
-      className={cn('text-sm font-medium', className)}
-      data-slot='progress-label'
-      {...props}
+      className = { cn('text-sm font-medium', className) }
+      data-slot = 'progress-label'
+      { ...props }
     />
   );
 }
@@ -63,12 +62,12 @@ function ProgressLabel({ className, ...props }: ProgressPrimitive.Label.Props) {
 function ProgressValue({ className, ...props }: ProgressPrimitive.Value.Props) {
   return (
     <ProgressPrimitive.Value
-      className={cn(
+      data-slot = 'progress-value'
+      className = { cn(
         'ml-auto text-sm text-muted-foreground tabular-nums',
         className,
-      )}
-      data-slot='progress-value'
-      {...props}
+      ) }
+      { ...props }
     />
   );
 }

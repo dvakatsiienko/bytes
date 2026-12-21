@@ -1,13 +1,13 @@
 import { expect, test } from 'vitest';
-import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { userEvent } from 'vitest/browser';
 
 import { ScrollArea } from './scroll-area';
 
 test('tall content scrolls inside the area', async () => {
   const screen = await render(
-    <ScrollArea style={{ height: 100 }}>
-      <div style={{ height: 1000 }}>takes</div>
+    <ScrollArea style = {{ height: 100 }}>
+      <div style = {{ height: 1000 }}>takes</div>
     </ScrollArea>,
   );
   const viewport = screen

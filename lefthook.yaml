@@ -14,17 +14,13 @@ pre-commit:
         - '*.css'
       stage_fixed: true
 
-    # the packages already on oxc (BYT-38): the formatter, then the look, from each one's own folder,
-    # where its `oxfmt.config.ts` names the stylesheet
-    - name: oxc-polish-chords
-      root: apps/chords/
-      glob: '*.{ts,tsx,css,json}'
-      run: ../../node_modules/.bin/oxc-polish {staged_files}
-      stage_fixed: true
-    - name: oxc-polish-config
-      root: packages/oxc-config-polished/
-      glob: '*.{ts,json}'
-      run: ../../node_modules/.bin/oxc-polish {staged_files}
+    # the packages already on oxc (BYT-38): the formatter, then the look, each file by its own package's config
+    - name: oxc-polish
+      glob:
+        - 'apps/chords/**/*.{ts,tsx,css,json}'
+        - 'packages/kit/**/*.{ts,tsx,css,json}'
+        - 'packages/oxc-config-polished/**/*.{ts,json}'
+      run: node_modules/.bin/oxc-polish {staged_files}
       stage_fixed: true
 
     # A manifest printed at random used to land and get re-sorted by hand later.

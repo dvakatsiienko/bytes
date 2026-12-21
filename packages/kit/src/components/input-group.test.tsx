@@ -6,7 +6,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from './input-group';
 test('a click on the addon focuses the input', async () => {
   const screen = await render(
     <InputGroup>
-      <InputGroupInput aria-label='search' />
+      <InputGroupInput aria-label = 'search' />
       <InputGroupAddon>find</InputGroupAddon>
     </InputGroup>,
   );

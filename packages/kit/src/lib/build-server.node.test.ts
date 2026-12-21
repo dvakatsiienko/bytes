@@ -16,7 +16,7 @@ test('names the branch and the 8-character sha of the checkout it serves from', 
   const build = await readBuild();
   expect({ branch: build.branch, sha: build.sha }).toEqual({
     branch: gitHere('rev-parse', '--abbrev-ref', 'HEAD'),
-    sha: gitHere('rev-parse', '--short=8', 'HEAD'),
+    sha:    gitHere('rev-parse', '--short=8', 'HEAD'),
   });
 });
 
@@ -46,9 +46,9 @@ test('lists every worktree but its own, detached ones included', () => {
 });
 
 test.each([
-  ['10', true],
-  ['0', false],
-  [undefined, false],
+  [ '10', true ],
+  [ '0', false ],
+  [ undefined, false ],
 ] as const)(
   'with PORT_OFFSET %s it is dev: %s — a worktree runs above 0, main at 0 or with none',
   async (offset, isDev) => {

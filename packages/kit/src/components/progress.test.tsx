@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-react';
 import { Progress } from './progress';
 
 test('the value is announced on a progressbar', async () => {
-  const screen = await render(<Progress aria-label='sheets' value={40} />);
+  const screen = await render(<Progress aria-label = 'sheets' value = { 40 } />);
 
   await expect
     .element(screen.getByRole('progressbar', { name: 'sheets' }))
@@ -13,8 +13,8 @@ test('the value is announced on a progressbar', async () => {
 
 test('the bar fills in proportion to the value', async () => {
   const screen = await render(
-    <div style={{ width: 200 }}>
-      <Progress aria-label='sheets' value={25} />
+    <div style = {{ width: 200 }}>
+      <Progress aria-label = 'sheets' value = { 25 } />
     </div>,
   );
   const indicator = screen

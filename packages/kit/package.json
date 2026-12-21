@@ -9,12 +9,16 @@
     "./lib/*": "./src/lib/*.ts",
     "./components/*": "./src/components/*.tsx",
     "./hooks/*": "./src/hooks/*.ts",
-    "./icons/*": ["./src/icons/*.tsx", "./src/icons/*.ts"]
+    "./icons/*": [
+      "./src/icons/*.tsx",
+      "./src/icons/*.ts"
+    ]
   },
   "scripts": {
-    "lint": "biome lint",
+    "lint": "oxlint && oxc-polish --check src types *.ts *.json",
     "typecheck": "tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "format": "oxc-polish src types *.ts *.json"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",

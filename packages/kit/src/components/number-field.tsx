@@ -34,13 +34,14 @@ function NumberField({
   onKeyDown,
   ...props
 }: NumberFieldProps) {
-  const [draft, setDraft] = useState<string | null>(null);
+  const [ draft, setDraft ] = useState<string | null>(null);
   // what a rejected edit falls back to: the value at focus, then every value
   // confirmed since — by enter, by an arrow step, by a valid blur
   const confirmed = useRef(value);
   // An alt-step can land finer than `step`; show it rather than round it away.
   const format = (n: number) => {
     const fixed = n.toFixed(decimalsOf(step));
+
     return Number(fixed) === n ? fixed : String(n);
   };
   const isInvalid = draft !== null && parse(draft) === null;
@@ -48,6 +49,7 @@ function NumberField({
   const commit = (next: number, precision: number) => {
     const rounded = Number(clamp(next, min, max).toFixed(precision));
     if (rounded !== value) onValueChange(rounded);
+
     return rounded;
   };
 
@@ -73,10 +75,12 @@ function NumberField({
     if (event.key === 'Escape') {
       commit(confirmed.current, decimalsOf(step) + 2);
       setDraft(null);
+
       return;
     }
     if (event.key === 'Enter') {
       settle();
+
       return;
     }
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
@@ -95,46 +99,45 @@ function NumberField({
 
   return (
     <Input
-      aria-invalid={isInvalid || undefined}
-      aria-valuemax={Number.isFinite(max) ? max : undefined}
-      aria-valuemin={Number.isFinite(min) ? min : undefined}
-      aria-valuenow={value}
-      autoComplete='off'
-      className={cn('font-mono tabular-nums', className)}
-      data-slot='number-field'
-      inputMode='decimal'
-      onBlur={(event) => {
+      aria-invalid = { isInvalid || undefined }
+      aria-valuemax = { Number.isFinite(max) ? max : undefined }
+      aria-valuemin = { Number.isFinite(min) ? min : undefined }
+      aria-valuenow = { value }
+      autoComplete = 'off'
+      className = { cn('font-mono tabular-nums', className) }
+      data-slot = 'number-field'
+      inputMode = 'decimal'
+      // a number input drops what it cannot parse, so a half-typed draft would vanish
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+      role = 'spinbutton'
+      spellCheck = { false }
+      value = { draft ?? format(value) }
+      onBlur = { (event) => {
         // an edit that ends invalid is rejected whole: a valid prefix typed on
         // the way (`1.3` of `1.3xf`) never survives it
         settle();
         onBlur?.(event);
-      }}
-      onChange={handleChange}
-      onFocus={(event) => {
+      } }
+      onChange = { handleChange }
+      onFocus = { (event) => {
         confirmed.current = value;
         onFocus?.(event);
-      }}
-      onKeyDown={handleKeyDown}
-      role='spinbutton'
-      spellCheck={false}
-      value={draft ?? format(value)}
-      {...props}
+      } }
+      onKeyDown = { handleKeyDown }
+      { ...props }
     />
   );
 }
 
 export { NumberField };
 
-/* Types */
-
-interface NumberFieldProps
-  extends Omit<
-    React.ComponentProps<'input'>,
-    'value' | 'defaultValue' | 'onChange' | 'type' | 'min' | 'max' | 'step'
-  > {
-  max?: number | undefined;
-  min?: number;
+interface NumberFieldProps extends Omit<
+  React.ComponentProps<'input'>,
+  'value' | 'defaultValue' | 'onChange' | 'type' | 'min' | 'max' | 'step'
+> {
+  max?:          number | undefined;
+  min?:          number;
   onValueChange: (value: number) => void;
-  step?: number;
-  value: number;
+  step?:         number;
+  value:         number;
 }
