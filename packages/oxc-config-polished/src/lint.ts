@@ -77,7 +77,15 @@ const needsDefaultExport = [
 ];
 
 export const lint = {
-  plugins:    [ 'eslint', 'typescript', 'unicorn', 'oxc', 'react', 'import' ],
+  plugins: [
+    'eslint',
+    'typescript',
+    'unicorn',
+    'oxc',
+    'react',
+    'import',
+    'jsx-a11y',
+  ],
   categories: { correctness: 'error' },
   env:        { browser: true, es2024: true, node: true },
   globals:    { __DEV__: 'readonly', __PROD__: 'readonly', __STAGE__: 'readonly' },

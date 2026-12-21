@@ -2,7 +2,14 @@
   "name": "oxc-config-polished",
   "version": "0.0.1",
   "description": "An oxlint and oxfmt config: the rules that catch mistakes, and a look no formatter offers",
-  "keywords": ["oxc", "oxlint", "oxfmt", "linter", "formatter", "config"],
+  "keywords": [
+    "oxc",
+    "oxlint",
+    "oxfmt",
+    "linter",
+    "formatter",
+    "config"
+  ],
   "homepage": "https://github.com/dvakatsiienko/bytes/tree/main/packages/oxc-config-polished#readme",
   "bugs": {
     "url": "https://github.com/dvakatsiienko/bytes/issues"
@@ -14,6 +21,7 @@
   },
   "license": "MIT",
   "author": "Dima Vakatsiienko",
+  "private": true,
   "type": "module",
   "bin": {
     "oxc-polish": "./bin/oxc-polish.ts"
@@ -24,12 +32,14 @@
     "./look": "./src/look.ts",
     "./package.json": "./package.json"
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "bun script/build.ts",
-    "lint": "oxlint && oxc-polish --check bin script src *.ts",
+    "lint": "oxlint && oxc-polish --check bin script src *.ts *.json",
     "typecheck": "tsc --noEmit",
-    "format": "oxc-polish bin script src *.ts"
+    "format": "oxc-polish bin script src *.ts *.json"
   },
   "dependencies": {
     "@stylistic/eslint-plugin": "6.1.0",

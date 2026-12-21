@@ -366,6 +366,7 @@ export const BoardPage = (props: BoardPageProps) => {
       aria-label = 'selected key'
       className = '-m-1 grid h-[204px] content-start gap-2.5 overflow-y-auto p-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent'
       // It scrolls on a narrow screen, and a scroll box the keyboard cannot reach cannot be read without a pointer
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex = { 0 }>
       <div className = 'flex min-h-[28px] flex-wrap items-center gap-3'>
         <h2 className = { H2 }>

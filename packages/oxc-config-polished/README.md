@@ -17,8 +17,10 @@ bun add -d oxc-config-polished oxlint oxfmt
 import { lint } from 'oxc-config-polished/lint';
 import { look } from 'oxc-config-polished/look';
 
-export default { extends: [ lint, look ] };
+export default { ...lint, extends: [ look ] };
 ```
+
+`extends` hands over rules and plugins only: a spread `lint` keeps its environments and globals.
 
 ```ts
 // oxfmt.config.ts
@@ -30,4 +32,8 @@ export default {
 };
 ```
 
-`oxc-polish src` formats a folder, then applies the look. `oxc-polish --check src` changes nothing and names each file that would move. The command runs on Bun.
+`oxc-polish src` formats a folder, then applies the look; css and json get the formatter alone. `oxc-polish --check src` changes nothing and names each file that would move. Each file runs with the `oxfmt.config.ts` of its own package. The command runs on Bun.
+
+## Publish
+
+The source manifest is private on purpose: `bun run build` writes `dist/`, and that folder is what npm gets.

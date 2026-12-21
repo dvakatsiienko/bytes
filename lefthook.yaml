@@ -18,12 +18,12 @@ pre-commit:
     # where its `oxfmt.config.ts` names the stylesheet
     - name: oxc-polish-chords
       root: apps/chords/
-      glob: '*.{ts,tsx}'
+      glob: '*.{ts,tsx,css,json}'
       run: ../../node_modules/.bin/oxc-polish {staged_files}
       stage_fixed: true
     - name: oxc-polish-config
       root: packages/oxc-config-polished/
-      glob: '*.ts'
+      glob: '*.{ts,json}'
       run: ../../node_modules/.bin/oxc-polish {staged_files}
       stage_fixed: true
 

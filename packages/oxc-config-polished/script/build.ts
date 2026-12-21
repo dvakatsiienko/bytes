@@ -16,6 +16,7 @@ await $`tsc --project tsconfig.build.json`.cwd(root);
 const {
   devDependencies: _dev,
   files: _files,
+  private: _private,
   scripts: _scripts,
   ...shared
 } = manifest;

@@ -119,7 +119,8 @@ local only | [source](apps/chords)
 
 ## 🧰 libraries
 
-- [`biome-config-polished`](packages/biome-config-polished) — the lint and format rules every app extends
+- [`biome-config-polished`](packages/biome-config-polished) — the lint and format rules of the apps still on Biome
+- [`oxc-config-polished`](packages/oxc-config-polished) — the oxlint and oxfmt rules that replace them, app by app
 - [`prettier-config-polished`](packages/prettier-config-polished) — the prettier rules, [on npm](https://www.npmjs.com/package/prettier-config-polished)
 
 ## 🏎️ run it
