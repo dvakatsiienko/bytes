@@ -43,7 +43,7 @@ Deployed: <https://trophy-sys.vercel.app>
 
 ⚠️ **`.env.local` holds the PRODUCTION kv credentials** (`vercel env pull` regenerates it), so one wrong env-file order in a local run writes to prod. a local run loads three files in order, last one wins (`node --env-file`, never `dotenv`): `.env` (the `NPSSO` seed), `.env.local` (production kv), `.env.dev.local` (blanks the kv credentials). `bun run dev` and `bun run trophies` load `.env.dev.local` last, so both work against the local `.trophy-*.json` files and cannot reach production; editing `.env.local` instead would not hold. prove the store is local first (`kit.sh health` → `stateBackend: file`); `worktree:seed` blanks `.env.local` in every tree. `.env.dev.local` also carries a verified recipe for a local Upstash-compatible redis, for when the KV code path itself needs exercising.
 
-- the vars are listed in `.env.example`; in production Vercel injects them. both entrypoints, `src/server/main.ts` and `src/server/cli.ts`, need the `--env-file` flags, and every key the app reads is also listed in `turbo.jsonc`'s `env` array, because Biome's `noUndeclaredEnvVars` reads that list
+- the vars are listed in `.env.example`; in production Vercel injects them. both entrypoints, `src/server/main.ts` and `src/server/cli.ts`, need the `--env-file` flags, and every key the app reads is also listed in `turbo.jsonc`'s `env` array, because the `turbo/no-undeclared-env-vars` lint rule reads that list
 - `dev:api` reads `API_PORT` / `PORT_OFFSET`, never `PORT`
 
 <!--
