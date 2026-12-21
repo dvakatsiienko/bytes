@@ -11,8 +11,9 @@ struct WordLists: Equatable {
     // what a file link's extension is called
     var fileKinds = ["htm": "html", "md": "markdown", "txt": "text"]
     // apps whose accessibility focus is a different element from the selection: Slack reports its message box, empty,
-    // while the selected text sits in the message list (36 «nothing selected» presses, 2026-10-01)
-    var copyOnlyApps: Set<String> = ["com.tinyspeck.slackmacgap"]
+    // while the selected text sits in the message list (36 «nothing selected» presses, 2026-10-01).
+    // Claude Duet's document answers with text shifted back from the selection, at the right length
+    var copyOnlyApps: Set<String> = ["com.anthropic.aibo.macOS", "com.tinyspeck.slackmacgap"]
 
     static let shipped = WordLists()
 }

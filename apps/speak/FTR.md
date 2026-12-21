@@ -307,6 +307,7 @@
   - given two presses before the first one's selection came, then one read starts, the newer one's
   - and a read already playing stops before the new one's first audio, on every engine, with a clean hand-off: no stumble, no second voice
   - decision: Slack grabs with ⌘C, never accessibility — its focused element is the empty message box, not the selection (36 «nothing selected» presses, 2026-10-01); a read costs ~20–50 ms, F4-to-pause with nothing selected waits 300 ms there
+  - decision: Claude Duet grabs with ⌘C too — its document answers accessibility with text shifted back from the selection, at the right length, so a read began before it and ended halfway (2026-12-21); its copy numbers every list item «1.»
   - decision: an empty accessibility answer means «nothing selected» only while something plays (F4 = pause, no wait); idle, F4 tries ⌘C — a selection inside a page's canvas or frame is not the focused element's (Chrome on a claude.ai artifact, 2026-10-01)
 - ✅ a long first sentence with no comma to cut at starts on its first five or so words while the rest renders
   - given kokoro leads the read's language and its first sentence has 8 words or more and no comma with three words on each side

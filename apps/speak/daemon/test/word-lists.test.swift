@@ -36,7 +36,7 @@ enum WordListsTest {
         rows.append(("a unit, beside what ships", named("2 tb, 5s"), "2 terabytes, 5 seconds"))
         rows.append(("a unit with no name is none", named("in 2, 3 days"), "in 2, 3 days"))
         rows.append(("a file's kind", named("file:///a/b.py"), "a python file link"))
-        rows.append(("an app, beside what ships", store.current.copyOnlyApps.sorted().joined(separator: " "), "com.tinyspeck.slackmacgap com.x"))
+        rows.append(("an app, beside what ships", store.current.copyOnlyApps.sorted().joined(separator: " "), "com.anthropic.aibo.macOS com.tinyspeck.slackmacgap com.x"))
         rows.append(("it is read once", logged.joined(separator: " | "), "word lists: loaded FILE"))
         let broken = try after(#"{"words":["a"]}"#)
         rows.append(("a bad edit keeps the last good lists", broken("rtk") + broken("api"), "R T Kappy"))
