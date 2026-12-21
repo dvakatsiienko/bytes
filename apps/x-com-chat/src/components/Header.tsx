@@ -7,6 +7,7 @@ import { dark } from '@clerk/themes';
 import { Button } from '@ui/kit/components/button';
 import { cn } from '@ui/kit/lib/utils';
 import { useAtomValue } from 'jotai';
+import type { Route } from 'next';
 import { useTheme } from 'next-themes';
 import NextLink from 'next/link';
 
@@ -64,9 +65,9 @@ export const Header = (props: HeaderProps) => {
           <NextLink
             className = 'text-center text-sm font-semibold text-shadow-2xs sm:text-lg'
             href = {
-              selectedChatId && selectedFriendId
+              (selectedChatId && selectedFriendId
                 ? `/chat/${ selectedChatId }/${ selectedFriendId }`
-                : '/chat'
+                : '/chat') as Route
             }>
             💬 Chat { finalFriendName ? `with ${ finalFriendName }` : '' }
           </NextLink>

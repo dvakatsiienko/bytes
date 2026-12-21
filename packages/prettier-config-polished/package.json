@@ -20,6 +20,9 @@
   "exports": {
     ".": "./index.js"
   },
+  "scripts": {
+    "lint": "oxlint && oxc-polish --check ."
+  },
   "peerDependencies": {
     "prettier": ">=3.10.3"
   }

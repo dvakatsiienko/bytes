@@ -1,3 +1,4 @@
+import type { Route } from 'next';
 import Link from 'next/link';
 
 import {
@@ -40,11 +41,12 @@ export function AppSidebar() {
 
 const linkList = [
   {
-    href:  '/chat',
+    // next's typed routes miss the bare address of an optional catch-all
+    href:  '/chat' as Route,
     label: '💬 Chat',
   },
   {
     href:  '/settings',
     label: '⚙️ Settings',
   },
-];
+] satisfies { href: Route; label: string }[];

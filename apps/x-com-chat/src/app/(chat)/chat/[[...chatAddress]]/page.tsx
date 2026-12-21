@@ -5,7 +5,7 @@ import {
   preloadedQueryResult,
   preloadQuery,
 } from 'convex/nextjs';
-import { redirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 
 import { Image } from '@/components/Image';
 
@@ -44,7 +44,7 @@ export default async function ChatPage(props: ChatPageProps) {
   }
 
   const chat = await fetchMutation(api.chat.initChat, { chatId, friendId });
-  if (!chat) redirect('/404');
+  if (!chat) notFound();
 
   // the chat's stored friendId drives the system prompt — keep the displayed
   // persona in sync with it when the URL's friend segment was invalid

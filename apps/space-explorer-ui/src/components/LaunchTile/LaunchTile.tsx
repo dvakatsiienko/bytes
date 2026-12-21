@@ -33,10 +33,11 @@ export const LaunchTile = (props: LaunchTileProps) => {
 
         // the mutation payload carries no Launch, so unbook it in the cache directly
         const launchCacheId = cache.identify({ __typename: 'Launch', id });
+        if (!launchCacheId) return;
 
         cache.modify({
           fields: { isBooked: () => false },
-          ...(launchCacheId === undefined ? {} : { id: launchCacheId }),
+          id:     launchCacheId,
         });
       },
     },

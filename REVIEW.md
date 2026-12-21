@@ -30,5 +30,5 @@ what every reviewer of a bytes diff reads first: the local cards, the built-in `
 
 ## paths to skip
 
-- generated files: `ignorePatterns` in `packages/oxc-config-polished/src/format.ts` (`.generated`, `_generated`, `prisma-client`, `graphql/generated`, `next-env.d.ts`), `bun.lock`, `assets/badges/` and `assets/apps/`
+- generated files: `ignorePatterns` in `packages/oxc-config-polished/src/format.ts` (`.generated`, `_generated`, `graphql/generated`, `next-env.d.ts`), `bun.lock`, `assets/badges/` and `assets/apps/`
 - next's managed `nextjs-agent-rules` block in an app's `AGENTS.md`, written by `next dev`

@@ -9,6 +9,7 @@ import { createIdGenerator, DefaultChatTransport, type UIMessage } from 'ai';
 import { useMutation } from 'convex/react';
 import { useSetAtom } from 'jotai';
 import { Info } from 'lucide-react';
+import type { Route } from 'next';
 import { useRouter } from 'next/navigation';
 
 import { Select } from '@/components/Select';
@@ -94,7 +95,7 @@ export const Chat = (props: ChatProps) => {
         if (chatByFriendId) chatId = chatByFriendId;
       }
 
-      const url = `/chat/${ chatId }/${ selectedFriendId }`;
+      const url = `/chat/${ chatId }/${ selectedFriendId }` as Route;
 
       setSelectedFriendId(selectedFriendId);
       setSelectedChatId(chatId);

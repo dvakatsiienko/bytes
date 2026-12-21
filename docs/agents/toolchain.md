@@ -66,4 +66,4 @@ be carrying a dependency it never loads.
 `@vitejs/plugin-react` without `oxc-transform-react` gets the peer-unresolved instance and
 `compiler: true` **degrades silently** — no error, just the slow path. Keep that pair together.
 
-📌 oxlint has no rule for an import missing from the nearest manifest; `bun run knip` names one.
+📌 oxlint has no rule for an import missing from the nearest manifest; `bun run knip` names one, in every app but sketchbook, which it skips. Nothing lints css: oxfmt formats it, no rule reads it.

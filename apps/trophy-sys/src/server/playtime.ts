@@ -109,6 +109,7 @@ interface Entry {
 }
 
 const recordsMerge = (a: PlayRecord, b: PlayRecord): PlayRecord => ({
+  // an ISO string: Math.max would return NaN
   playedAt: a.playedAt > b.playedAt ? a.playedAt : b.playedAt,
   seconds:  a.seconds + b.seconds,
 });
