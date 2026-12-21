@@ -9,6 +9,7 @@ export const useMediaQuery = (query: string) =>
     (onChange) => {
       const list = matchMedia(query);
       list.addEventListener('change', onChange);
+
       return () => list.removeEventListener('change', onChange);
     },
     () => matchMedia(query).matches,
@@ -17,6 +18,7 @@ export const useMediaQuery = (query: string) =>
 /** `system` follows the OS; the `dark` class on <html> is what the kit's tokens read */
 export const resolveTheme = (theme: Theme, prefersDark: boolean) => {
   if (theme !== 'system') return theme;
+
   return prefersDark ? 'dark' : 'light';
 };
 
@@ -31,7 +33,8 @@ export const useResolvedTheme = (theme: Theme) => {
   );
   useEffect(() => {
     document.documentElement.classList.toggle('dark', resolved === 'dark');
-  }, [resolved]);
+  }, [ resolved ]);
+
   return resolved;
 };
 
@@ -40,7 +43,7 @@ export const useTabMark = (resolved: 'light' | 'dark', isDev: boolean) => {
   useEffect(() => {
     showFavicon(resolved, isDev);
     document.title = isDev ? 'atelier · dev' : 'atelier';
-  }, [resolved, isDev]);
+  }, [ resolved, isDev ]);
 };
 
 const isTyping = (target: EventTarget | null) =>
@@ -60,6 +63,7 @@ export const useHotkeys = (
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         openPalette();
+
         return;
       }
       if (
@@ -89,6 +93,7 @@ export const useHotkeys = (
       command.run();
     };
     addEventListener('keydown', handleKeyDown);
+
     return () => removeEventListener('keydown', handleKeyDown);
-  }, [commands, openPalette]);
+  }, [ commands, openPalette ]);
 };

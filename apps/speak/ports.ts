@@ -13,6 +13,7 @@ export const speakDevPort = 7387 + offset;
 // a worktree's .git is a file that names the main checkout's
 export const isWorktree = (app: string) => {
   const git = join(app, '../../.git');
+
   return existsSync(git) && statSync(git).isFile();
 };
 
@@ -22,5 +23,6 @@ export const adminUrl = (app: string, port: number) => {
     throw new Error(
       'this worktree has no ports of its own: bun run worktree:seed',
     );
-  return `http://127.0.0.1:${port}`;
+
+  return `http://127.0.0.1:${ port }`;
 };

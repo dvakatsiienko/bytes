@@ -32,12 +32,12 @@ test.each(cases)(
       template.size.w,
       template.size.h,
       template.kind,
-      template.draw(palettes[template.time]),
+      template.draw(palettes[ template.time ]),
     );
 
     const { pixels } = new Resvg(document).render();
     const painted = pixels.filter(
-      (_value, index) => index % 4 === 3 && pixels[index] !== 0,
+      (_value, index) => index % 4 === 3 && pixels[ index ] !== 0,
     ).length;
 
     expect(painted).toBeGreaterThan((template.size.w * template.size.h) / 4);

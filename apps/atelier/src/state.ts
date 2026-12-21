@@ -24,6 +24,7 @@ const persisted = <T>(
     /* a blocked or corrupt store falls back; the studio still works */
   }
   const base = atom(initial);
+
   return atom(
     (get) => get(base),
     (_get, set, next: T) => {
@@ -37,8 +38,8 @@ const persisted = <T>(
   );
 };
 
-export const themes = ['system', 'light', 'dark'] as const;
-export const readmeWidths = ['fit', 'phone', 'desktop'] as const;
+export const themes = [ 'system', 'light', 'dark' ] as const;
+export const readmeWidths = [ 'fit', 'phone', 'desktop' ] as const;
 
 export const themeAtom = persisted<Theme>(
   'atelier:theme',
@@ -54,8 +55,9 @@ export const settingsByPieceAtom = persisted<Record<string, Settings>>(
       typeof raw === 'object' && raw !== null
         ? (raw as Record<string, unknown>)
         : {};
+
     return Object.fromEntries(
-      Object.entries(record).map(([piece, value]) => [
+      Object.entries(record).map(([ piece, value ]) => [
         piece,
         toSettings(value),
       ]),
@@ -70,7 +72,7 @@ export const shotNotesAtom = persisted<Record<string, string>>(
   (raw) =>
     Object.fromEntries(
       Object.entries(typeof raw === 'object' && raw !== null ? raw : {}).filter(
-        (entry): entry is [string, string] => typeof entry[1] === 'string',
+        (entry): entry is [string, string] => typeof entry[ 1 ] === 'string',
       ),
     ),
 );
@@ -81,13 +83,14 @@ export const patchSettingsAtom = atom(
   (get, set, pieceId: string, patch: Partial<Settings> | null) => {
     const byPiece = get(settingsByPieceAtom);
     if (patch === null) {
-      const { [pieceId]: _dropped, ...rest } = byPiece;
+      const { [ pieceId ]: _dropped, ...rest } = byPiece;
       set(settingsByPieceAtom, rest);
+
       return;
     }
     set(settingsByPieceAtom, {
       ...byPiece,
-      [pieceId]: { ...(byPiece[pieceId] ?? defaults), ...patch },
+      [ pieceId ]: { ...(byPiece[ pieceId ] ?? defaults), ...patch },
     });
   },
 );
@@ -126,15 +129,13 @@ export const shotStepAtom = atom<string | null>(null);
 /** the take whose stash form is open, wherever it was asked for */
 export const stashFormAtom = atom<string | null>(null);
 
-/* Types */
-
-export type Theme = (typeof themes)[number];
-export type ReadmeWidth = (typeof readmeWidths)[number];
+export type Theme = (typeof themes)[ number ];
+export type ReadmeWidth = (typeof readmeWidths)[ number ];
 
 export interface PixelView {
-  land: string;
+  land:  string;
   piece: string;
-  size: number;
+  size:  number;
 }
 
 export interface Zoom {

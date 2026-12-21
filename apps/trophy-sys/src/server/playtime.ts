@@ -4,12 +4,12 @@ import { authGet } from './auth.ts';
 
 export interface PlayRecord {
   playedAt: string;
-  seconds: number;
+  seconds:  number;
 }
 
 /** `ps5_native_game` → `PS5`, matching `trophyTitlePlatform`'s vocabulary. */
 const platformKey = (category: string) =>
-  category.split('_')[0]?.toUpperCase() ?? '';
+  category.split('_')[ 0 ]?.toUpperCase() ?? '';
 
 /**
  * PSN reports playtime on a different endpoint, keyed by `titleId`
@@ -25,6 +25,7 @@ const platformKey = (category: string) =>
 // characters to one side of the join and cost 8 matches when measured.
 export const nameKey = (name: string) => {
   const key = name.toLowerCase().replace(NON_ALNUM, '');
+
   return ALIASES.get(key) ?? key;
 };
 
@@ -41,10 +42,10 @@ export const nameKey = (name: string) => {
  */
 const ALIASES = new Map([
   // 49 m on the trophy sku, 714 h on the bundle (measured 2026-09-28).
-  ['metalgearsolidvthedefinitiveexperience', 'metalgearsolidvthephantompain'],
+  [ 'metalgearsolidvthedefinitiveexperience', 'metalgearsolidvthephantompain' ],
 ]);
 
-const ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'];
+const ROMAN = [ 'i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x' ];
 const NON_ALNUM = /[^a-z0-9]/gu;
 const ARABIC = /\b(?:10|[1-9])\b/gu;
 const TRAILING_TROPHIES = /trophies$/u;
@@ -67,7 +68,7 @@ const EDITIONS = [
   'gotyedition',
   'directorscut',
 ];
-const TRAILING_EDITION = new RegExp(`(?:${EDITIONS.join('|')})$`, 'u');
+const TRAILING_EDITION = new RegExp(`(?:${ EDITIONS.join('|') })$`, 'u');
 const DURATION =
   /PT(?:(?<hours>\d+)H)?(?:(?<minutes>\d+)M)?(?:(?<seconds>\d+)S)?/u;
 
@@ -75,7 +76,7 @@ const DURATION =
 export const nameKeyLoose = (name: string) => {
   const arabic = name.replace(
     ARABIC,
-    (digits) => ROMAN[Number(digits) - 1] ?? digits,
+    (digits) => ROMAN[ Number(digits) - 1 ] ?? digits,
   );
 
   return nameKey(arabic)
@@ -88,6 +89,7 @@ const secondsParse = (duration: string) => {
   const parts = duration.match(DURATION);
   if (!parts) return 0;
   const { hours, minutes, seconds } = parts.groups ?? {};
+
   return (
     Number(hours ?? 0) * 3600 + Number(minutes ?? 0) * 60 + Number(seconds ?? 0)
   );
@@ -95,21 +97,21 @@ const secondsParse = (duration: string) => {
 
 export interface PlayIndex {
   /** Keyed by name alone. Ambiguous names are evicted rather than guessed. */
-  byName: Map<string, PlayRecord>;
+  byName:         Map<string, PlayRecord>;
   /** Keyed `name|PLATFORM`, so a PS4 and PS5 release never collide. */
   byNamePlatform: Map<string, PlayRecord>;
 }
 
 interface Entry {
-  exact: string;
-  loose: string;
+  exact:  string;
+  loose:  string;
   record: PlayRecord;
 }
 
 const recordsMerge = (a: PlayRecord, b: PlayRecord): PlayRecord => ({
-  // biome-ignore lint/complexity/useMathMinMax: playedAt is an ISO string; Math.max would return NaN
+  // an ISO string: Math.max would return NaN
   playedAt: a.playedAt > b.playedAt ? a.playedAt : b.playedAt,
-  seconds: a.seconds + b.seconds,
+  seconds:  a.seconds + b.seconds,
 });
 
 /**
@@ -136,6 +138,7 @@ const indexBuild = (entries: Entry[], collide: 'merge' | 'evict') => {
     if (collide === 'merge') index.set(exact, recordsMerge(seen, record));
     else collided.add(exact);
   }
+
   for (const key of collided) index.delete(key);
 
   const fromLoose = new Map<string, PlayRecord>();
@@ -153,33 +156,34 @@ const indexBuild = (entries: Entry[], collide: 'merge' | 'evict') => {
   }
 
   for (const key of looseCollided) fromLoose.delete(key);
-  for (const [key, record] of fromLoose) index.set(key, record);
+
+  for (const [ key, record ] of fromLoose) index.set(key, record);
 
   return index;
 };
 
 export const playtimeFetch = async (): Promise<PlayIndex> => {
   const { titles } = await getUserPlayedGames(await authGet(), 'me', {
-    limit: 200,
+    limit:  200,
     offset: 0,
   });
 
   const entries = titles.map((title) => ({
-    exact: nameKey(title.name),
-    loose: nameKeyLoose(title.name),
+    exact:    nameKey(title.name),
+    loose:    nameKeyLoose(title.name),
     platform: platformKey(title.category),
-    record: {
+    record:   {
       playedAt: title.lastPlayedDateTime,
-      seconds: secondsParse(title.playDuration),
+      seconds:  secondsParse(title.playDuration),
     },
   }));
 
   return {
-    byName: indexBuild(entries, 'evict'),
+    byName:         indexBuild(entries, 'evict'),
     byNamePlatform: indexBuild(
       entries.map((entry) => ({
-        exact: `${entry.exact}|${entry.platform}`,
-        loose: `${entry.loose}|${entry.platform}`,
+        exact:  `${ entry.exact }|${ entry.platform }`,
+        loose:  `${ entry.loose }|${ entry.platform }`,
         record: entry.record,
       })),
       'merge',
@@ -192,12 +196,12 @@ export const playtimeMatch = (
   gameName: string,
   platform: string,
 ): PlayRecord | null => {
-  const keys = [nameKey(gameName), nameKeyLoose(gameName)];
+  const keys = [ nameKey(gameName), nameKeyLoose(gameName) ];
   const hits: PlayRecord[] = [];
 
   for (const plat of platform.split(','))
     for (const key of keys) {
-      const hit = played.byNamePlatform.get(`${key}|${plat.trim()}`);
+      const hit = played.byNamePlatform.get(`${ key }|${ plat.trim() }`);
       if (hit && !hits.includes(hit)) {
         hits.push(hit);
         break;

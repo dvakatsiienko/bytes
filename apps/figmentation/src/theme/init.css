@@ -1,5 +1,5 @@
-@import "@ui/kit/globals.css";
-@import "./theme-tesla-landing.css";
+@import '@ui/kit/globals.css';
+@import './theme-tesla-landing.css';
 
 @plugin "@tailwindcss/typography";
 

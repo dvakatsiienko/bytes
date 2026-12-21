@@ -20,22 +20,21 @@ export const CartItem = (props: CartItemProps) => {
     if (isBooked) {
       cartItemsVar(cartItemsVar().filter((id) => id !== props.launchId));
     }
-  }, [isBooked, props.launchId]);
+  }, [ isBooked, props.launchId ]);
 
   if (loading) return <Loading />;
   if (launchQuery.error) {
     return (
-      <p className='text-red' role='alert'>
+      <p className = 'text-red' role = 'alert'>
         Failed to load a cart item. Retry before booking.
       </p>
     );
   }
   if (!data) return null;
 
-  return <LaunchTile launch={data?.launch} />;
+  return <LaunchTile launch = { data?.launch } />;
 };
 
-/* Types */
 interface CartItemProps {
   launchId: string;
 }

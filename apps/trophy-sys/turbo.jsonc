@@ -9,7 +9,7 @@
       // so leaving it undeclared meant a cache hit restored `dist/` alone and
       // reported success with no function to serve.
       "outputs": ["dist/**", ".vercel/output/**"],
-      // Biome's noUndeclaredEnvVars reads this list, so every process.env
+      // The `turbo/no-undeclared-env-vars` lint rule reads this list, so every process.env
       // key the app touches must appear here.
       "env": [
         "NPSSO",
@@ -21,8 +21,8 @@
         "VERCEL",
         "ADMIN_EMAIL",
         "ADMIN_PASSWORD",
-        "ADMIN_SECRET"
-      ]
-    }
-  }
+        "ADMIN_SECRET",
+      ],
+    },
+  },
 }

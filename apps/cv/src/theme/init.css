@@ -1,22 +1,22 @@
-@import "@ui/kit/globals.css";
+@import '@ui/kit/globals.css';
 
 @plugin "@tailwindcss/typography";
 @plugin "tailwind-scrollbar" {
   nocompatible: true;
-  preferredstrategy: "pseudoelements";
+  preferredstrategy: 'pseudoelements';
 }
 
 @custom-variant dark (&:is(.dark, .dark *));
 
 @layer base {
-  @apply selection:bg-link/60 dark:selection:bg-link/90 selection:text-white dark:selection:text-black;
+  @apply selection:bg-link/60 selection:text-white dark:selection:bg-link/90 dark:selection:text-black;
 
   & *:focus-visible {
-    @apply dark:outline-link rounded-sm outline-[2px] outline-offset-0 outline-indigo-400 ring-0;
+    @apply rounded-sm ring-0 outline-[2px] outline-offset-0 outline-indigo-400 dark:outline-link;
   }
 
   & a {
-    @apply text-link font-semibold;
+    @apply font-semibold text-link;
 
     &:hover {
       @apply underline;
@@ -26,18 +26,18 @@
 
 @layer components {
   .prose-custom {
-    @apply prose prose-indigo dark:prose-a:text-link prose-a:hover:text-link/80! prose-a:active:text-orange-600! prose-a:no-underline prose-a:hover:underline prose-headings:text-shadow-2xs prose-headings:text-shadow-link/15 dark:prose-headings:text-shadow-link/40 max-w-full;
+    @apply prose max-w-full prose-indigo prose-headings:text-shadow-2xs prose-headings:text-shadow-link/15 dark:prose-headings:text-shadow-link/40 prose-a:no-underline prose-a:hover:text-link/80! prose-a:hover:underline prose-a:active:text-orange-600! dark:prose-a:text-link;
   }
 
   .prose-style {
-    @apply prose-sm dark:prose-invert md:prose-base;
+    @apply prose-sm md:prose-base dark:prose-invert;
     @apply prose-ul:m-0;
   }
 }
 
 :root,
 :root.light,
-:root[data-theme="light"] {
+:root[data-theme='light'] {
   --gradient-layout-primary-1: var(--gray-4);
   --gradient-layout-primary-2: var(--gray-1);
 
@@ -53,7 +53,7 @@
 }
 
 :root.dark,
-:root[data-theme="dark"] {
+:root[data-theme='dark'] {
   --gradient-layout-primary-1: var(--gray-1);
   --gradient-layout-primary-2: var(--gray-2);
 

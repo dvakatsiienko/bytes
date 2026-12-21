@@ -8,8 +8,8 @@ import { fibreNormals, loadSheet, paperTexture } from './sheets.ts';
 
 export const cameraDistance = 20;
 
-const unlit = new Set(['sky']);
-const noShadowOnto = new Set(['sky', 'mountains', 'foreground']);
+const unlit = new Set([ 'sky' ]);
+const noShadowOnto = new Set([ 'sky', 'mountains', 'foreground' ]);
 
 /** bend a sheet in the vertex shader; t loops over [0, 1) */
 const addWind = (
@@ -26,9 +26,9 @@ const addWind = (
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader =
-      `uniform float uTime;\nuniform float uWind;\n${shader.vertexShader}`.replace(
+      `uniform float uTime;\nuniform float uWind;\n${ shader.vertexShader }`.replace(
         '#include <begin_vertex>',
-        `#include <begin_vertex>\n${move}`,
+        `#include <begin_vertex>\n${ move }`,
       );
   };
 };
@@ -50,11 +50,11 @@ export const buildScene = async (
   sun.shadow.mapSize.set(4096, 4096);
   Object.assign(sun.shadow.camera, {
     bottom: -5,
-    far: 60,
-    left: -10,
-    near: 1,
-    right: 10,
-    top: 5,
+    far:    60,
+    left:   -10,
+    near:   1,
+    right:  10,
+    top:    5,
   });
   sun.shadow.blurSamples = 24;
   sun.shadow.bias = -0.0004;
@@ -71,19 +71,21 @@ export const buildScene = async (
       const map = await loadSheet(p, layer);
       loaded += 1;
       onProgress(loaded, layers.length);
+
       return map;
     }),
   );
-  for (const [index, layer] of layers.entries()) {
-    const map = maps[index];
+
+  for (const [ index, layer ] of layers.entries()) {
+    const map = maps[ index ];
     if (!map) continue;
     const material = new THREE.MeshLambertMaterial({
-      alphaTest: 0.04,
+      alphaTest:   0.04,
       map,
-      normalMap: unlit.has(layer.name) ? null : normals,
+      normalMap:   unlit.has(layer.name) ? null : normals,
       transparent: true,
     });
-    const wind = spec.wind[layer.name];
+    const wind = spec.wind[ layer.name ];
     const mesh = new THREE.Mesh(
       wind
         ? new THREE.PlaneGeometry(16, 6, 96, 36)
@@ -93,7 +95,7 @@ export const buildScene = async (
     mesh.castShadow = !unlit.has(layer.name);
     mesh.receiveShadow = !noShadowOnto.has(layer.name);
     mesh.customDepthMaterial = new THREE.MeshDepthMaterial({
-      alphaTest: 0.5,
+      alphaTest:    0.5,
       depthPacking: THREE.RGBADepthPacking,
       map,
     });
@@ -101,9 +103,9 @@ export const buildScene = async (
     const edge = new THREE.Mesh(
       mesh.geometry,
       new THREE.MeshBasicMaterial({
-        alphaTest: 0.5,
-        color: p.isNight ? 0x0b_0d_1c : 0x4a_3a_30,
-        fog: false,
+        alphaTest:   0.5,
+        color:       p.isNight ? 0x0b_0d_1c : 0x4a_3a_30,
+        fog:         false,
         map,
         transparent: true,
       }),
@@ -115,12 +117,12 @@ export const buildScene = async (
     }
     scene.add(edge, mesh);
     sheets.push({
-      bend: wind?.strength ?? 0,
+      bend:  wind?.strength ?? 0,
       depth: layer.depth,
       edge,
       material,
       mesh,
-      name: layer.name,
+      name:  layer.name,
       uniforms,
     });
   }
@@ -128,9 +130,9 @@ export const buildScene = async (
   const paper = new THREE.Mesh(
     new THREE.PlaneGeometry(16, 6),
     new THREE.MeshBasicMaterial({
-      depthWrite: false,
-      fog: false,
-      map: paperTexture(p.isNight),
+      depthWrite:  false,
+      fog:         false,
+      map:         paperTexture(p.isNight),
       transparent: true,
     }),
   );
@@ -140,12 +142,13 @@ export const buildScene = async (
   const extras = spec.extras(p);
   // three logs an error for add() with nothing to add
   if (extras.objects.length > 0) scene.add(...extras.objects);
-  const sky = new THREE.Color(p.sky[2]);
+  const sky = new THREE.Color(p.sky[ 2 ]);
 
   /** push the settings into this scene */
   const apply = (settings: Settings) => {
     const overscan =
       1 + Math.abs(settings.tilt) * 0.12 + (settings.hasCameraDrift ? 0.08 : 0);
+
     for (const { mesh, edge, depth, material } of sheets) {
       const z = -depth * settings.depthStep;
       const scale = ((cameraDistance - z) / cameraDistance) * overscan;
@@ -213,7 +216,8 @@ export const buildScene = async (
         object.geometry.dispose();
         const materials = Array.isArray(object.material)
           ? object.material
-          : [object.material];
+          : [ object.material ];
+
         for (const m of materials) {
           for (const value of Object.values(m))
             if (value instanceof THREE.Texture) value.dispose();
@@ -233,11 +237,11 @@ interface WindUniforms {
 }
 
 interface Sheet {
-  bend: number;
-  depth: number;
-  edge: THREE.Mesh;
+  bend:     number;
+  depth:    number;
+  edge:     THREE.Mesh;
   material: THREE.MeshLambertMaterial;
-  mesh: THREE.Mesh;
-  name: string;
+  mesh:     THREE.Mesh;
+  name:     string;
   uniforms: WindUniforms;
 }

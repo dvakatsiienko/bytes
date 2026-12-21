@@ -22,7 +22,7 @@ export const SearchField = (props: SearchFieldProps) => {
       params.delete('query');
     }
 
-    router.replace(`${pathname}?${params.toString()}`);
+    router.replace(`${ pathname }?${ params.toString() }`);
   }, 300);
 
   useEffect(() => {
@@ -30,25 +30,24 @@ export const SearchField = (props: SearchFieldProps) => {
   }, []);
 
   return (
-    <div className='relative flex flex-1 shrink-0'>
-      <label className='sr-only' htmlFor='search'>
+    <div className = 'relative flex flex-1 shrink-0'>
+      <label className = 'sr-only' htmlFor = 'search'>
         Search
       </label>
       <input
-        className='peer block w-full border border-rule bg-white py-[9px] pl-10 text-sm outline-seal placeholder:text-ink-soft focus:border-seal'
-        defaultValue={searchParams.get('query')?.toString()}
-        onChange={(e) => {
+        ref = { searchInputRef }
+        className = 'peer block w-full border border-rule bg-white py-[9px] pl-10 text-sm outline-seal placeholder:text-ink-soft focus:border-seal'
+        defaultValue = { searchParams.get('query')?.toString() }
+        placeholder = { props.placeholder }
+        onChange = { (e) => {
           handleSearch(e.target.value);
-        }}
-        placeholder={props.placeholder}
-        ref={searchInputRef}
+        } }
       />
-      <MagnifyingGlassIcon className='absolute top-1/2 left-3 h-[18px] w-[18px] -translate-y-1/2 text-ink-soft peer-focus:text-seal' />
+      <MagnifyingGlassIcon className = 'absolute top-1/2 left-3 h-[18px] w-[18px] -translate-y-1/2 text-ink-soft peer-focus:text-seal' />
     </div>
   );
 };
 
-/* Types */
 interface SearchFieldProps {
   placeholder: string;
 }

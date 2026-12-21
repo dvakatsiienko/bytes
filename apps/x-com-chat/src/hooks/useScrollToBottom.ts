@@ -17,15 +17,17 @@ export function useScrollToBottom<
       });
 
       observer.observe(container, {
-        attributes: true,
+        attributes:    true,
         characterData: true,
-        childList: true,
-        subtree: true,
+        childList:     true,
+        subtree:       true,
       });
 
       return () => observer.disconnect();
     }
+
+    return undefined;
   }, []);
 
-  return [containerRef, endRef] as const;
+  return [ containerRef, endRef ] as const;
 }

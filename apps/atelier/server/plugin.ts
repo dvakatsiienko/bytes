@@ -1,4 +1,9 @@
 import { readFile } from 'node:fs/promises';
+import type {
+  IncomingHttpHeaders,
+  IncomingMessage,
+  ServerResponse,
+} from 'node:http';
 import sharp from 'sharp';
 import type { Plugin, ViteDevServer } from 'vite';
 
@@ -9,19 +14,14 @@ import type * as settingsModule from '../src/stage/settings.ts';
 import { closeBrowser, shoot } from './shot.ts';
 import type { Stash, Take, TakePatch } from './takes.ts';
 import {
-  TAKE_FILES,
   listTakes,
   promoteTake,
   resolveTakeId,
   saveTake,
+  TAKE_FILES,
   takeFile,
   updateTake,
 } from './takes.ts';
-import type {
-  IncomingHttpHeaders,
-  IncomingMessage,
-  ServerResponse,
-} from 'node:http';
 
 /**
  * The studio's local api, mounted on the vite dev server under `/api`. It
@@ -35,6 +35,7 @@ export const atelierApi = (): Plugin => ({
     server.middlewares.use('/api', (req, res) => {
       if (!isTrustedRequest(req)) {
         send(res, 403, { error: 'writes come from the studio page, as json' });
+
         return;
       }
       route(server, req, res).catch((error: unknown) => {
@@ -55,13 +56,14 @@ export const atelierApi = (): Plugin => ({
  * preflight, so the preflight is not what stops a foreign page.
  */
 export const isTrustedRequest = (req: {
-  method?: string;
+  method?: string | undefined;
   headers: IncomingHttpHeaders;
 }) => {
   if (req.method === 'GET' || req.method === 'HEAD') return true;
   const { origin, host } = req.headers;
-  if (origin !== undefined && origin !== `http://${host}`) return false;
-  return (req.headers['content-type'] ?? '').startsWith('application/json');
+  if (origin !== undefined && origin !== `http://${ host }`) return false;
+
+  return (req.headers[ 'content-type' ] ?? '').startsWith('application/json');
 };
 
 const route = async (
@@ -79,7 +81,7 @@ const route = async (
   const url = new URL(req.url ?? '/', 'http://atelier');
   const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
 
-  if (req.method === 'POST' && parts[0] === 'shot' && parts.length === 1) {
+  if (req.method === 'POST' && parts[ 0 ] === 'shot' && parts.length === 1) {
     const body = await readBody(req);
     const piece =
       typeof body.piece === 'string' ? findPiece(body.piece) : undefined;
@@ -88,7 +90,7 @@ const route = async (
       return send(res, 400, { error: 'time is day or night' });
     const settings = toSettings(body.settings);
     const frames = loopFrames(body.frames);
-    const origin = server.resolvedUrls?.local[0];
+    const origin = server.resolvedUrls?.local[ 0 ];
     if (!origin)
       return send(res, 500, { error: 'the dev server has no local url' });
     const note = typeof body.note === 'string' ? body.note.slice(0, 200) : '';
@@ -96,16 +98,16 @@ const route = async (
     res.statusCode = 200;
     res.setHeader('content-type', 'application/x-ndjson');
     res.setHeader('cache-control', 'no-cache');
-    const line = (event: ShotEvent) => res.write(`${JSON.stringify(event)}\n`);
+    const line = (event: ShotEvent) => res.write(`${ JSON.stringify(event) }\n`);
     try {
       const shot = await shoot({
         frames,
-        load: (path) => server.ssrLoadModule(path),
+        load:   (path) => server.ssrLoadModule(path),
         onStep: (step) => line({ step }),
         origin,
-        piece: piece.id,
+        piece:  piece.id,
         settings,
-        time: body.time,
+        time:   body.time,
       });
       line({ step: 'saving the take' });
       const take = await saveTake({
@@ -113,7 +115,7 @@ const route = async (
         note,
         piece: piece.id,
         settings,
-        time: body.time,
+        time:  body.time,
         ...shot,
       });
       line({ take });
@@ -121,10 +123,11 @@ const route = async (
       line({ error: errorText(error) });
     }
     res.end();
+
     return;
   }
 
-  const [area, piece, takeId, file] = parts;
+  const [ area, piece, takeId, file ] = parts;
   if (area !== 'takes' || !piece || !findPiece(piece))
     return send(res, 404, { error: 'not found' });
 
@@ -143,6 +146,7 @@ const route = async (
   }
   if (parts.length === 4 && file === 'promote' && req.method === 'POST') {
     await promoteTake(piece, id);
+
     return send(res, 200, await listTakes(piece));
   }
   if (parts.length === 4 && req.method === 'GET') {
@@ -151,7 +155,8 @@ const route = async (
       const avif = await sharp(await readFile(takeFile(piece, id, 'shot.webp')))
         .avif({ quality: 70 })
         .toBuffer();
-      return sendFile(res, avif, 'image/avif', `${piece}-${id}.avif`);
+
+      return sendFile(res, avif, 'image/avif', `${ piece }-${ id }.avif`);
     }
     const takeFileName = TAKE_FILES.find((name) => name === file);
     if (takeFileName) {
@@ -162,10 +167,12 @@ const route = async (
         () => null,
       );
       if (!data)
-        return send(res, 404, { error: `take ${id} has no ${takeFileName}` });
+        return send(res, 404, { error: `take ${ id } has no ${ takeFileName }` });
+
       return sendFile(res, data, type);
     }
   }
+
   return send(res, 404, { error: 'not found' });
 };
 
@@ -187,9 +194,10 @@ const toPatch = (body: Record<string, unknown>): TakePatch => {
   if (body.stash === null) patch.stash = null;
   else if (isStash(body.stash))
     patch.stash = {
-      good: body.stash.good.slice(0, 400),
+      good:   body.stash.good.slice(0, 400),
       notYet: body.stash.notYet.slice(0, 400),
     };
+
   return patch;
 };
 
@@ -203,11 +211,13 @@ const readBody = async (
   req: IncomingMessage,
 ): Promise<Record<string, unknown>> => {
   const chunks: Buffer[] = [];
+
   for await (const chunk of req) chunks.push(chunk as Buffer);
   try {
     const parsed: unknown = JSON.parse(
       Buffer.concat(chunks).toString('utf8') || '{}',
     );
+
     return typeof parsed === 'object' && parsed !== null
       ? (parsed as Record<string, unknown>)
       : {};
@@ -234,7 +244,7 @@ const sendFile = (
   if (downloadName)
     res.setHeader(
       'content-disposition',
-      `attachment; filename="${downloadName}"`,
+      `attachment; filename="${ downloadName }"`,
     );
   res.end(data);
 };

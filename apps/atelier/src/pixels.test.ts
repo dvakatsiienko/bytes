@@ -11,9 +11,9 @@ test('a piece bigger than the room scales down to fit', () => {
 });
 
 test('a 16 px pixel view fits at the largest whole zoom and offers the steps below it', () => {
-  expect(pixelZooms(16, 1000, 500)).toEqual({ fit: 31, steps: [1, 8, 24] });
+  expect(pixelZooms(16, 1000, 500)).toEqual({ fit: 31, steps: [ 1, 8, 24 ] });
 });
 
 test('a pixel view never offers a step that would not fit', () => {
-  expect(pixelZooms(64, 1000, 500)).toEqual({ fit: 7, steps: [1] });
+  expect(pixelZooms(64, 1000, 500)).toEqual({ fit: 7, steps: [ 1 ] });
 });

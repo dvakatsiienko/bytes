@@ -6,16 +6,15 @@ export const Tool = (props: ToolProps) => {
   const { Icon } = props;
 
   return (
-    <div className={toolCn()}>
-      {typeof Icon === 'function' && <Icon size={18} />}
-      <span className='text-nowrap text-center text-[12px] text-gray-600 leading-none dark:text-gray-400'>
-        {props.name}
+    <div className = { toolCn() }>
+      { typeof Icon === 'function' && <Icon size = { 18 } /> }
+      <span className = 'text-center text-[12px] leading-none text-nowrap text-gray-600 dark:text-gray-400'>
+        { props.name }
       </span>
     </div>
   );
 };
 
-/* Styles */
 const toolCn = cva({
   base: cx(
     'grid gap-y-1.5 rounded-lg px-1.5 py-2',
@@ -25,8 +24,7 @@ const toolCn = cva({
   ),
 });
 
-/* Types */
 interface ToolProps extends React.PropsWithChildren {
-  Icon?: ITool['icon'];
-  name: ITool['name'];
+  Icon?: ITool[ 'icon' ];
+  name:  ITool[ 'name' ];
 }

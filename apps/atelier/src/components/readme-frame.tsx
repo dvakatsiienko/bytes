@@ -16,29 +16,28 @@ const BAR_HEIGHT = 32;
  */
 export const ReadmeFrame = (props: ReadmeFrameProps) => {
   if (props.width === 'fit')
-    return <div className='w-full'>{props.children}</div>;
+    return <div className = 'w-full'>{ props.children }</div>;
 
-  const width = widths[props.width];
-  const pad = pads[props.width];
+  const width = widths[ props.width ];
+  const pad = pads[ props.width ];
+
   return (
     <div
-      className='mx-auto max-w-full overflow-hidden rounded-md border border-gh-line bg-gh'
+      className = 'mx-auto max-w-full overflow-hidden rounded-md border border-gh-line bg-gh'
       // github's column is fluid too: at most this wide, narrower on a narrower bench
-      style={{ width: width + pad * 2 }}>
+      style = {{ width: width + pad * 2 }}>
       <div
-        className='flex items-center gap-2 border-gh-line border-b px-4 font-mono text-[12px] text-gh-muted'
-        style={{ height: BAR_HEIGHT }}>
-        <BookOpenIcon aria-hidden='true' className='size-3.5' />
+        className = 'flex items-center gap-2 border-b border-gh-line px-4 font-mono text-[12px] text-gh-muted'
+        style = {{ height: BAR_HEIGHT }}>
+        <BookOpenIcon aria-hidden = 'true' className = 'size-3.5' />
         README.md
       </div>
-      <div style={{ padding: pad }}>{props.children}</div>
+      <div style = {{ padding: pad }}>{ props.children }</div>
     </div>
   );
 };
 
-/* Types */
-
 interface ReadmeFrameProps {
   children: ReactNode;
-  width: ReadmeWidth;
+  width:    ReadmeWidth;
 }

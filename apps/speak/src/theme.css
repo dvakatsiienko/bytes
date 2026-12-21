@@ -1,5 +1,5 @@
-@import "@ui/kit/globals.css";
-@import "@fontsource-variable/inter/wght.css";
+@import '@ui/kit/globals.css';
+@import '@fontsource-variable/inter/wght.css';
 
 /* the palette is design/tokens.json's (tokens.test.ts holds every value here to it). the kit's L2 names carry
  * paper and night; speak adds its own state, chrome and brand names beside them. night is `.dark` on <html>,
@@ -57,7 +57,7 @@
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-wave: var(--wave);
-  --font-sans: "Inter Variable", -apple-system, system-ui, sans-serif;
+  --font-sans: 'Inter Variable', -apple-system, system-ui, sans-serif;
 }
 
 /* the pill's dark glass (the header and the save bar, in both themes) and each brand's own colours */
@@ -99,21 +99,21 @@
   /* a slider's track is clicked, its thumb dragged */
   button,
   select,
-  [role="switch"],
-  [data-slot="slider-track"] {
+  [role='switch'],
+  [data-slot='slider-track'] {
     cursor: pointer;
   }
-  [data-slot="slider-thumb"] {
+  [data-slot='slider-thumb'] {
     cursor: grab;
   }
-  [data-slot="slider-thumb"]:active {
+  [data-slot='slider-thumb']:active {
     cursor: grabbing;
   }
   button:disabled {
     cursor: not-allowed;
   }
-  input[type="text"],
-  input[type="number"] {
+  input[type='text'],
+  input[type='number'] {
     cursor: text;
   }
   :focus-visible {
@@ -128,7 +128,7 @@ html:not(.dark) .float {
 }
 
 /* the kit's build badge sits on the dark save bar: its kit colours take the pill's */
-[data-slot="build-badge"] {
+[data-slot='build-badge'] {
   --muted-foreground: var(--color-pill-muted);
   --border: var(--color-pill-line);
   --popover: var(--color-pill);

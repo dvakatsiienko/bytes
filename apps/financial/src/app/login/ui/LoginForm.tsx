@@ -1,6 +1,5 @@
 'use client';
 
-/* Core */
 import { useState } from 'react';
 import { ArrowRightIcon } from '@heroicons/react/20/solid';
 import {
@@ -16,21 +15,19 @@ import { useForm } from 'react-hook-form';
 import { authClient } from '@/lib/auth-client';
 import { LoginSchema, type LoginValues } from '@/lib/schemas';
 
-/* Instruments */
 import { users } from '../../../../prisma/seed/seed-data';
 import { display } from '@/theme/fonts';
-/* Components */
 import { Button } from '@/ui/Button';
 
-const [seededUser] = users;
+const [ seededUser ] = users;
 
 export const LoginForm = () => {
-  const [serverError, setServerError] = useState('');
+  const [ serverError, setServerError ] = useState('');
   const router = useRouter();
 
   const form = useForm<LoginValues>({
     defaultValues: { email: seededUser.email, password: seededUser.password },
-    resolver: zodResolver(LoginSchema),
+    resolver:      zodResolver(LoginSchema),
   });
 
   const handleSubmit = form.handleSubmit(async (values) => {
@@ -40,6 +37,7 @@ export const LoginForm = () => {
 
     if (result.error) {
       setServerError('Invalid credentials.');
+
       return;
     }
 
@@ -52,71 +50,71 @@ export const LoginForm = () => {
     serverError;
 
   return (
-    <form className='space-y-3' onSubmit={handleSubmit}>
-      <div className='flex-1 border border-rule bg-white px-6 pt-8 pb-4'>
-        <p className='caption text-ink-soft'>Account</p>
+    <form className = 'space-y-3' onSubmit = { handleSubmit }>
+      <div className = 'flex-1 border border-rule bg-white px-6 pt-8 pb-4'>
+        <p className = 'caption text-ink-soft'>Account</p>
         <h1
-          className={`${display.className} mt-2 mb-3 text-2xl tracking-tight`}>
+          className = { `${ display.className } mt-2 mb-3 text-2xl tracking-tight` }>
           Log in to continue.
         </h1>
 
-        <fieldset className='w-full'>
+        <fieldset className = 'w-full'>
           <label
-            className='caption mt-5 mb-2 block text-ink-soft'
-            htmlFor='email'>
+            className = 'caption mt-5 mb-2 block text-ink-soft'
+            htmlFor = 'email'>
             Email
           </label>
-          <div className='relative'>
+          <div className = 'relative'>
             <input
-              className='peer mb-4 block w-full border border-rule bg-white py-[9px] pl-10 text-sm outline-seal placeholder:text-ink-soft focus:border-seal'
-              id='email'
-              placeholder='Enter your email address'
-              type='email'
-              {...form.register('email')}
+              className = 'peer mb-4 block w-full border border-rule bg-white py-[9px] pl-10 text-sm outline-seal placeholder:text-ink-soft focus:border-seal'
+              id = 'email'
+              placeholder = 'Enter your email address'
+              type = 'email'
+              { ...form.register('email') }
             />
-            <AtSymbolIcon className='pointer-events-none absolute top-1/2 left-3 h-[18px] w-[18px] -translate-y-1/2 text-ink-soft peer-focus:text-seal' />
+            <AtSymbolIcon className = 'pointer-events-none absolute top-1/2 left-3 h-[18px] w-[18px] -translate-y-1/2 text-ink-soft peer-focus:text-seal' />
           </div>
 
           <label
-            className='caption mt-5 mb-2 block text-ink-soft'
-            htmlFor='password'>
+            className = 'caption mt-5 mb-2 block text-ink-soft'
+            htmlFor = 'password'>
             Password
           </label>
-          <div className='relative'>
+          <div className = 'relative'>
             <input
-              className='peer block w-full border border-rule bg-white py-[9px] pl-10 text-sm outline-seal placeholder:text-ink-soft focus:border-seal'
-              id='password'
-              placeholder='Enter password'
-              type='password'
-              {...form.register('password')}
+              className = 'peer block w-full border border-rule bg-white py-[9px] pl-10 text-sm outline-seal placeholder:text-ink-soft focus:border-seal'
+              id = 'password'
+              placeholder = 'Enter password'
+              type = 'password'
+              { ...form.register('password') }
             />
-            <KeyIcon className='pointer-events-none absolute top-1/2 left-3 h-[18px] w-[18px] -translate-y-1/2 text-ink-soft peer-focus:text-seal' />
+            <KeyIcon className = 'pointer-events-none absolute top-1/2 left-3 h-[18px] w-[18px] -translate-y-1/2 text-ink-soft peer-focus:text-seal' />
           </div>
         </fieldset>
 
         <Button
-          aria-disabled={form.formState.isSubmitting}
-          className='mt-4 w-full'>
-          Log in <ArrowRightIcon className='ml-auto h-5 w-5' />
+          aria-disabled = { form.formState.isSubmitting }
+          className = 'mt-4 w-full'>
+          Log in <ArrowRightIcon className = 'ml-auto h-5 w-5' />
         </Button>
 
         <div
-          aria-atomic='true'
-          aria-live='polite'
-          className='flex h-8 items-end space-x-1'>
-          {errorMessage ? (
+          aria-atomic = 'true'
+          aria-live = 'polite'
+          className = 'flex h-8 items-end space-x-1'>
+          { errorMessage ? (
             <>
-              <ExclamationCircleIcon className='h-5 w-5 text-flag' />
-              <p className='text-flag text-sm'>{errorMessage}</p>
+              <ExclamationCircleIcon className = 'h-5 w-5 text-flag' />
+              <p className = 'text-sm text-flag'>{ errorMessage }</p>
             </>
-          ) : null}
+          ) : null }
         </div>
 
-        <p className='mt-3 border-rule border-t pt-4 pb-2 text-center text-ink-soft text-sm'>
-          No account?{' '}
+        <p className = 'mt-3 border-t border-rule pt-4 pb-2 text-center text-sm text-ink-soft'>
+          No account?{ ' ' }
           <NextLink
-            className='font-medium text-seal underline underline-offset-4 transition-colors hover:text-ink'
-            href='/signup'>
+            className = 'font-medium text-seal underline underline-offset-4 transition-colors hover:text-ink'
+            href = '/signup'>
             Create one
           </NextLink>
         </p>

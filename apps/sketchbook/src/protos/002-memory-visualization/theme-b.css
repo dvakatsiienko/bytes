@@ -6,9 +6,9 @@
   holder-* (type tabs, real ATC strip-holder colors) · alarm (dangling).
 */
 
-@import "@fontsource-variable/archivo";
+@import '@fontsource-variable/archivo';
 
-[data-proto-theme="memory-viz-b"] {
+[data-proto-theme='memory-viz-b'] {
   --console: #b8bfc4;
   --strip: #f2efe6;
   --marking: #23282c;
@@ -33,13 +33,13 @@
   --border: var(--etch);
   --ring: var(--marking);
 
-  --font-strip: "Archivo Variable", "Inter Variable", sans-serif;
+  --font-strip: 'Archivo Variable', 'Inter Variable', sans-serif;
   color: var(--marking);
 
   background: var(--console);
 }
 
-[data-proto-theme="memory-viz-b"][data-mode="dark"] {
+[data-proto-theme='memory-viz-b'][data-mode='dark'] {
   --console: #14181b;
   --strip: #20262a;
   --marking: #e6e2d4;

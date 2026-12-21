@@ -8,7 +8,7 @@ export const Mutation: MutationResolvers = {
     // refuse an anonymous call before spending a SpaceX round-trip on its ids
     dataSources.userAPI.validateAuth();
 
-    const launchIds = [...new Set(args.launchIds)];
+    const launchIds = [ ...new Set(args.launchIds) ];
 
     // validate every launch exists before writing anything — a bogus id throws
     // here, so no trip row is ever created for a launch the SpaceX API rejects
@@ -27,10 +27,9 @@ export const Mutation: MutationResolvers = {
   logout: () => true,
 };
 
-/* Types */
 interface MutationResolvers {
-  bookTrips: Resolver<gql.MutationBookTripsArgs>;
+  bookTrips:  Resolver<gql.MutationBookTripsArgs>;
   cancelTrip: Resolver<gql.MutationCancelTripArgs>;
-  login: Resolver<gql.MutationLoginArgs>;
-  logout: Resolver;
+  login:      Resolver<gql.MutationLoginArgs>;
+  logout:     Resolver;
 }

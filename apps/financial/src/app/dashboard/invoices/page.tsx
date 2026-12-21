@@ -20,27 +20,27 @@ const InvoicesPage = async (props: NextPageProps) => {
   const totalPages = await fetchInvoicesPages(query);
 
   return (
-    <div className='w-full'>
-      <header className='mb-8 border-rule border-b pb-4'>
-        <p className='caption text-ink-soft'>Ledger</p>
+    <div className = 'w-full'>
+      <header className = 'mb-8 border-b border-rule pb-4'>
+        <p className = 'caption text-ink-soft'>Ledger</p>
         <h1
-          className={`${display.className} mt-2 text-3xl tracking-tight md:text-4xl`}>
+          className = { `${ display.className } mt-2 text-3xl tracking-tight md:text-4xl` }>
           Invoices
         </h1>
       </header>
 
-      <div className='flex items-center justify-between gap-3'>
-        <SearchField placeholder='Search invoices...' />
+      <div className = 'flex items-center justify-between gap-3'>
+        <SearchField placeholder = 'Search invoices...' />
 
         <CreateInvoice />
       </div>
 
-      <Suspense fallback={<InvoicesTableSkeleton />} key={query + currentPage}>
-        <InvoiceTable currentPage={currentPage} query={query} />
+      <Suspense key = { query + currentPage } fallback = { <InvoicesTableSkeleton /> }>
+        <InvoiceTable currentPage = { currentPage } query = { query } />
       </Suspense>
 
-      <div className='mt-5 flex w-full justify-center'>
-        <Pagination query={query} totalPages={totalPages} />
+      <div className = 'mt-5 flex w-full justify-center'>
+        <Pagination query = { query } totalPages = { totalPages } />
       </div>
     </div>
   );

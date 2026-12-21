@@ -9,6 +9,7 @@ export const oneAtATime = (work: () => Promise<void>) => {
   const run = async (): Promise<void> => {
     if (isRunning) {
       isAgain = true;
+
       return;
     }
     isRunning = true;
@@ -22,5 +23,6 @@ export const oneAtATime = (work: () => Promise<void>) => {
       await run();
     }
   };
+
   return run;
 };

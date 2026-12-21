@@ -21,42 +21,42 @@ import { RingEdges, SideCard } from './ring-edges';
 export const RingWide = (props: RingWideProps) => {
   return (
     // the order is the tab order: the piece, then the ring row by row — top left, the edges, top right, the bottom corners
-    <div className='absolute inset-0' data-ring>
-      <Section name='viewport'>
-        <PieceView actions={props.actions} piece={props.piece} />
+    <div data-ring className = 'absolute inset-0'>
+      <Section name = 'viewport'>
+        <PieceView actions = { props.actions } piece = { props.piece } />
       </Section>
-      <Corner className='top-4 left-4 w-[300px]' label='the piece' name='tl'>
-        <div className='absolute top-3 left-3.5 z-10'>{props.wordmark}</div>
-        <Section name='pieces'>
-          <CornerPiece actions={props.actions} piece={props.piece} />
+      <Corner className = 'top-4 left-4 w-[300px]' label = 'the piece' name = 'tl'>
+        <div className = 'absolute top-3 left-3.5 z-10'>{ props.wordmark }</div>
+        <Section name = 'pieces'>
+          <CornerPiece actions = { props.actions } piece = { props.piece } />
         </Section>
       </Corner>
-      <Section name='panel'>
-        <RingEdges actions={props.actions} piece={props.piece} />
+      <Section name = 'panel'>
+        <RingEdges actions = { props.actions } piece = { props.piece } />
       </Section>
-      <Corner className='top-4 right-4 w-[300px]' label='the view' name='tr'>
-        <Section name='header'>
-          <CornerView actions={props.actions} theme={props.theme} />
-          <SideCard piece={props.piece} ring={props.actions.ring} />
+      <Corner className = 'top-4 right-4 w-[300px]' label = 'the view' name = 'tr'>
+        <Section name = 'header'>
+          <CornerView actions = { props.actions } theme = { props.theme } />
+          <SideCard piece = { props.piece } ring = { props.actions.ring } />
         </Section>
       </Corner>
       <Corner
-        className={cn(
+        label = 'the takes'
+        name = 'bl'
+        className = { cn(
           'bottom-4 left-4',
           props.actions.ring === 'takes' ? 'right-[332px]' : 'w-[300px]',
-        )}
-        label='the takes'
-        name='bl'>
-        <Section name='takes'>
-          <CornerTakes actions={props.actions} piece={props.piece} />
+        ) }>
+        <Section name = 'takes'>
+          <CornerTakes actions = { props.actions } piece = { props.piece } />
         </Section>
       </Corner>
       <Corner
-        className='right-4 bottom-4 w-[300px]'
-        label='the tools'
-        name='br'>
-        <Section name='toolbar'>
-          <CornerTools actions={props.actions} />
+        className = 'right-4 bottom-4 w-[300px]'
+        label = 'the tools'
+        name = 'br'>
+        <Section name = 'toolbar'>
+          <CornerTools actions = { props.actions } />
         </Section>
       </Corner>
     </div>
@@ -66,27 +66,26 @@ export const RingWide = (props: RingWideProps) => {
 const Corner = (props: CornerProps) => {
   return (
     <section
-      aria-label={props.label}
-      className={cn('absolute', props.className)}
-      ref={measures[props.name]}>
-      {props.children}
+      ref = { measures[ props.name ] }
+      aria-label = { props.label }
+      className = { cn('absolute', props.className) }>
+      { props.children }
     </section>
   );
 };
-
-/* Helpers */
 
 /** a corner's height, written onto the ring as `--<name>` and kept current */
 const measure = (name: CornerName) => (node: HTMLElement | null) => {
   const ring = node?.closest<HTMLElement>('[data-ring]');
   if (!(node && ring)) return;
   const observer = new ResizeObserver(() =>
-    ring.style.setProperty(`--${name}`, `${node.offsetHeight}px`),
+    ring.style.setProperty(`--${ name }`, `${ node.offsetHeight }px`),
   );
   observer.observe(node);
+
   return () => {
     observer.disconnect();
-    ring.style.removeProperty(`--${name}`);
+    ring.style.removeProperty(`--${ name }`);
   };
 };
 
@@ -97,21 +96,19 @@ const measures = {
   tr: measure('tr'),
 } as const;
 
-/* Types */
-
 type CornerName = 'tl' | 'tr' | 'bl' | 'br';
 
 interface RingWideProps {
-  actions: StudioActions;
-  piece: Piece;
-  theme: Theme;
+  actions:  StudioActions;
+  piece:    Piece;
+  theme:    Theme;
   /** the way home, outside every section: a crashed corner keeps it */
   wordmark: ReactNode;
 }
 
 interface CornerProps {
-  children: ReactNode;
+  children:  ReactNode;
   className: string;
-  label: string;
-  name: CornerName;
+  label:     string;
+  name:      CornerName;
 }

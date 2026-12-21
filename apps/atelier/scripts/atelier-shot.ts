@@ -17,13 +17,13 @@ import type * as settingsModule from '../src/stage/settings.ts';
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
-  options: {
+  options:          {
     loop: { type: 'string' },
     note: { default: '', type: 'string' },
-    set: { default: '{}', type: 'string' },
+    set:  { default: '{}', type: 'string' },
   },
 });
-const [pieceId, when = 'both'] = positionals;
+const [ pieceId, when = 'both' ] = positionals;
 if (!(pieceId && (when === 'both' || isTime(when)))) {
   console.error(
     'usage: bun run atelier:shot <piece> [day|night|both] [--loop <frames>] [--note "…"] [--set \'{"look":"agx"}\']',
@@ -33,12 +33,12 @@ if (!(pieceId && (when === 'both' || isTime(when)))) {
 
 const server = await createServer({
   logLevel: 'warn',
-  root: appRoot,
-  server: { port: 0, strictPort: false },
+  root:     appRoot,
+  server:   { port: 0, strictPort: false },
 });
 try {
   await server.listen();
-  const origin = server.resolvedUrls?.local[0];
+  const origin = server.resolvedUrls?.local[ 0 ];
   if (!origin) throw new Error('the vite server has no local url');
   const load = (path: string) => server.ssrLoadModule(path);
   const { findPiece } = (await load('/art/pieces.ts')) as typeof piecesModule;
@@ -46,16 +46,17 @@ try {
     '/src/stage/settings.ts',
   )) as typeof settingsModule;
   if (!findPiece(pieceId))
-    throw new Error(`no piece «${pieceId}» — see art/pieces.ts`);
+    throw new Error(`no piece «${ pieceId }» — see art/pieces.ts`);
   const settings = toSettings(JSON.parse(values.set));
   // --loop alone takes 72 frames: 12 per second over the six-second loop
   const frames =
     values.loop === undefined
       ? 1
       : Math.min(240, Math.max(2, Number.parseInt(values.loop, 10) || 72));
-  const times = isTime(when) ? [when] : allTimes;
+  const times = isTime(when) ? [ when ] : allTimes;
+
   for (const time of times) {
-    // biome-ignore lint/performance/noAwaitInLoops: one at a time — they share one headless browser, and a take's number is the next free one
+    // one at a time — they share one headless browser, and a take's number is the next free one
     const shot = await shoot({
       frames,
       load,
@@ -66,7 +67,7 @@ try {
     });
     const take = await saveTake({
       frames,
-      note: values.note,
+      note:  values.note,
       piece: pieceId,
       settings,
       time,
@@ -76,7 +77,7 @@ try {
     const dir = takeDir(pieceId, take.id);
     const shown = relative(process.cwd(), dir);
     console.log(
-      `shot ${pieceId} · ${time} → ${shown.startsWith('..') ? dir : shown}/`,
+      `shot ${ pieceId } · ${ time } → ${ shown.startsWith('..') ? dir : shown }/`,
     );
   }
 } finally {

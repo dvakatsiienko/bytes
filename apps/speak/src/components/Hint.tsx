@@ -12,30 +12,29 @@ export const Hint = (props: HintProps) => {
   return (
     <Tooltip>
       <TooltipTrigger
-        closeOnClick={false}
-        delay={0}
-        render={
-          <span className={`inline-flex shrink-0 ${props.className ?? ''}`} />
+        closeOnClick = { false }
+        delay = { 0 }
+        render = {
+          <span className = { `inline-flex shrink-0 ${ props.className ?? '' }` } />
         }>
-        {props.children}
+        { props.children }
       </TooltipTrigger>
       <TooltipContent
-        className='h-6 rounded-md bg-pill px-2 py-0 font-medium text-pill-ink shadow-md *:hidden'
         data-hint
-        side={props.side === 'right' ? 'right' : 'bottom'}
-        sideOffset={6}>
-        {props.text}
+        className = 'h-6 rounded-md bg-pill px-2 py-0 font-medium text-pill-ink shadow-md *:hidden'
+        side = { props.side === 'right' ? 'right' : 'bottom' }
+        sideOffset = { 6 }>
+        { props.text }
       </TooltipContent>
     </Tooltip>
   );
 };
 
-/* Types */
 interface HintProps {
-  children: ReactNode;
+  children:   ReactNode;
   // the trigger is the flex item: a margin that places the control goes here
   className?: string;
   // right inside a scrolling list, where a bubble below the last row would be cut
-  side?: 'below' | 'right';
-  text: string;
+  side?:      'below' | 'right';
+  text:       string;
 }

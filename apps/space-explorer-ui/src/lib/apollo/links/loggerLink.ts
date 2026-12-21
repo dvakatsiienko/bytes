@@ -6,7 +6,7 @@ const logGql = debug('[GraphQL]');
 export const loggerLink = new ApolloLink((operation, forward) => {
   const startTime = Date.now();
 
-  logGql(`Starting operation: ${operation.operationName}`);
+  logGql(`Starting operation: ${ operation.operationName }`);
   logGql('Variables:', operation.variables);
 
   return new Observable((observer) => {
@@ -17,7 +17,7 @@ export const loggerLink = new ApolloLink((operation, forward) => {
       error: (error) => {
         const duration = Date.now() - startTime;
         logGql(
-          `Operation ${operation.operationName} failed after ${duration}ms`,
+          `Operation ${ operation.operationName } failed after ${ duration }ms`,
         );
         logGql('Error:', error);
         observer.error(error);
@@ -25,7 +25,7 @@ export const loggerLink = new ApolloLink((operation, forward) => {
       next: (response) => {
         const duration = Date.now() - startTime;
         logGql(
-          `Operation ${operation.operationName} completed in ${duration}ms`,
+          `Operation ${ operation.operationName } completed in ${ duration }ms`,
         );
         logGql('Response:', response);
         observer.next(response);

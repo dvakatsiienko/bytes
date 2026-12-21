@@ -7,7 +7,6 @@ export const ledgerList = [
   { label: 'platinums', value: '34' },
 ] as const satisfies readonly LedgerRow[];
 
-/* Types */
 interface LedgerRow {
   label: string;
   value: string;

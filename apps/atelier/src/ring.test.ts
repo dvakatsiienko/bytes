@@ -38,9 +38,10 @@ test('one thing is open at a time: a press opens it, the same press folds it', (
   let open: RingOpen = null;
   const seen = presses.map((press) => {
     open = toggleRing(open, press);
+
     return open;
   });
-  expect(seen).toEqual(['light', 'lens', 'takes', null, 'toggles', null]);
+  expect(seen).toEqual([ 'light', 'lens', 'takes', null, 'toggles', null ]);
 });
 
 test('the folded toggles edge says how many toggles are on', () => {

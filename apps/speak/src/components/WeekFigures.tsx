@@ -7,9 +7,9 @@ import {
 
 import type { Day, Week } from '@/api.ts';
 import {
+  countText,
   CUT_ROWS,
   type CutState,
-  countText,
   cutStateOf,
   minutesText,
   percentOf,
@@ -21,80 +21,85 @@ import {
 // 1000 «not read aloud», under 800 «saved», under 600 all but «listened»
 export const WeekFigures = (props: WeekFiguresProps) => {
   const cut = cutStateOf(props.week);
+
   return (
-    <div className='ml-auto flex shrink-0 items-center gap-1.5'>
-      {!props.isStripAside && (
+    <div className = 'ml-auto flex shrink-0 items-center gap-1.5'>
+      { !props.isStripAside && (
         <BarPop
-          content={<DayRows days={props.week.days} />}
-          isDisabled={props.isOpen}
-          trigger={
+          content = { <DayRows days = { props.week.days } /> }
+          isDisabled = { props.isOpen }
+          trigger = {
             <button
-              aria-expanded={props.isOpen}
-              aria-label='this week, day by day. opens the week'
-              className={`${figClass} max-[600px]:hidden ${props.isOpen ? 'bg-white/10' : ''}`}
               data-week-strip
-              onClick={props.onOpen}
-              type='button'
+              aria-expanded = { props.isOpen }
+              aria-label = 'this week, day by day. opens the week'
+              className = { `${ figClass } max-[600px]:hidden ${ props.isOpen ? 'bg-white/10' : '' }` }
+              type = 'button'
+              onClick = { props.onOpen }
             />
           }>
-          <span className='max-[1100px]:hidden'>this week</span>
-          <WeekStrip days={props.week.days} />
+          <span className = 'max-[1100px]:hidden'>this week</span>
+          <WeekStrip days = { props.week.days } />
         </BarPop>
-      )}
+      ) }
       <BarPop
-        content={
+        isDisabled = { props.isOpen }
+        content = {
           <>
-            <p className={popTitleClass}>where the text came from</p>
-            <AppRows week={props.week} />
-            <p className='mt-2 text-pill-muted'>
-              {props.week.reads
-                ? `${readsText(props.week.reads)} in the last seven days`
-                : 'no reads in the last seven days'}
+            <p className = { popTitleClass }>where the text came from</p>
+            <AppRows week = { props.week } />
+            <p className = 'mt-2 text-pill-muted'>
+              { props.week.reads
+                ? `${ readsText(props.week.reads) } in the last seven days`
+                : 'no reads in the last seven days' }
             </p>
           </>
         }
-        isDisabled={props.isOpen}
-        trigger={
-          <button className={figClass} data-fig='listened' type='button' />
+        trigger = {
+          // BarPop renders its children into this button, which names it
+          // oxlint-disable-next-line jsx-a11y/control-has-associated-label
+          <button className = { figClass } data-fig = 'listened' type = 'button' />
         }>
-        <b className={figValueClass}>{minutesText(props.week.minutes)}</b>
+        <b className = { figValueClass }>{ minutesText(props.week.minutes) }</b>
         listened
       </BarPop>
-      <span className={`${figClass} max-[800px]:hidden`} data-fig='saved'>
-        <b className={figValueClass}>{minutesText(props.week.savedMinutes)}</b>
+      <span className = { `${ figClass } max-[800px]:hidden` } data-fig = 'saved'>
+        <b className = { figValueClass }>{ minutesText(props.week.savedMinutes) }</b>
         saved
       </span>
       <span
-        aria-hidden='true'
-        className='mx-1 h-5 w-px shrink-0 bg-pill-line max-[1000px]:hidden'
+        aria-hidden = 'true'
+        className = 'mx-1 h-5 w-px shrink-0 bg-pill-line max-[1000px]:hidden'
       />
       <BarPop
-        align='end'
-        content={
+        align = 'end'
+        isDisabled = { props.isOpen }
+        content = {
           <>
-            <p className={popTitleClass}>what speak kept out of your ears</p>
-            <CutRows cut={cut} week={props.week} />
+            <p className = { popTitleClass }>what speak kept out of your ears</p>
+            <CutRows cut = { cut } week = { props.week } />
           </>
         }
-        isDisabled={props.isOpen}
-        trigger={
+        trigger = {
+          // BarPop renders its children into this button, which names it
+          // oxlint-disable-next-line jsx-a11y/control-has-associated-label
           <button
-            className={`${figClass} max-[1000px]:hidden`}
-            data-fig='cut'
-            type='button'
+            className = { `${ figClass } max-[1000px]:hidden` }
+            data-fig = 'cut'
+            type = 'button'
           />
         }>
-        {cut.kind === 'counted' ? (
+        { cut.kind === 'counted' ? (
           <>
-            <b className={figValueClass}>{countText(cut.chars)}</b>
+            <b className = { figValueClass }>{ countText(cut.chars) }</b>
             not read aloud
           </>
         ) : (
           <>
             not read aloud
-            <b className='font-normal text-pill-ink'>not counted yet</b>
+            <b className = 'font-normal text-pill-ink'>not counted yet</b>
           </>
-        )}
+        ) }
       </BarPop>
     </div>
   );
@@ -107,26 +112,28 @@ const WeekStrip = (props: { days: Day[] }) => {
   const barListJSX = props.days.flatMap((day, index) => {
     return day.bars.map((minutes, bar) => {
       const height = tallest ? Math.max(2, (minutes / tallest) * 26) : 2;
+
       return (
         <rect
-          className={day.isToday ? 'fill-pill-accent' : 'fill-pill-week'}
-          height={height}
-          key={`${day.date}-${bar}`}
-          rx='1'
-          width='2'
-          x={index * 38 + bar * 3}
-          y={(28 - height) / 2}
+          key = { `${ day.date }-${ bar }` }
+          className = { day.isToday ? 'fill-pill-accent' : 'fill-pill-week' }
+          height = { height }
+          rx = '1'
+          width = '2'
+          x = { index * 38 + bar * 3 }
+          y = { (28 - height) / 2 }
         />
       );
     });
   });
+
   return (
     <svg
-      aria-hidden='true'
-      className='block h-7 w-[263px] shrink-0 max-[1200px]:w-[150px]'
-      preserveAspectRatio='none'
-      viewBox='0 0 263 28'>
-      {barListJSX}
+      aria-hidden = 'true'
+      className = 'block h-7 w-[263px] shrink-0 max-[1200px]:w-[150px]'
+      preserveAspectRatio = 'none'
+      viewBox = '0 0 263 28'>
+      { barListJSX }
     </svg>
   );
 };
@@ -139,38 +146,39 @@ const DayRows = (props: { days: Day[] }) => {
   const rowListJSX = props.days.map((day) => {
     return (
       <div
-        className={`col-span-full grid grid-cols-subgrid items-center ${day.isToday ? 'text-pill-accent' : ''}`}
-        data-day={day.date}
-        key={day.date}>
-        <span className={day.isToday ? 'font-semibold' : ''}>
-          {day.weekday}
+        key = { day.date }
+        className = { `col-span-full grid grid-cols-subgrid items-center ${ day.isToday ? 'text-pill-accent' : '' }` }
+        data-day = { day.date }>
+        <span className = { day.isToday ? 'font-semibold' : '' }>
+          { day.weekday }
         </span>
         <Track
-          className={day.isToday ? 'bg-pill-accent' : 'bg-pill-week'}
-          share={longest ? day.minutes / longest : 0}
+          className = { day.isToday ? 'bg-pill-accent' : 'bg-pill-week' }
+          share = { longest ? day.minutes / longest : 0 }
         />
-        <span className='text-right'>
-          {day.reads ? minutesText(day.minutes) : ''}
+        <span className = 'text-right'>
+          { day.reads ? minutesText(day.minutes) : '' }
         </span>
-        <span className='text-right text-pill-muted'>
-          {day.reads ? readsText(day.reads) : 'no reads'}
+        <span className = 'text-right text-pill-muted'>
+          { day.reads ? readsText(day.reads) : 'no reads' }
         </span>
-        {hasUnspoken && (
-          <span className='text-right text-pill-muted' data-unspoken>
-            {day.unspoken ? `${day.unspoken} unspoken` : ''}
+        { hasUnspoken && (
+          <span data-unspoken className = 'text-right text-pill-muted'>
+            { day.unspoken ? `${ day.unspoken } unspoken` : '' }
           </span>
-        )}
+        ) }
       </div>
     );
   });
+
   return (
     <>
-      <p className={popTitleClass}>this week, day by day</p>
+      <p className = { popTitleClass }>this week, day by day</p>
       <div
-        className={`grid ${hasUnspoken ? 'grid-cols-[max-content_minmax(96px,1fr)_max-content_max-content_max-content]' : 'grid-cols-[max-content_minmax(120px,1fr)_max-content_max-content]'} gap-x-2.5 gap-y-0 [&>*]:h-[26px]`}>
-        {rowListJSX}
+        className = { `grid ${ hasUnspoken ? 'grid-cols-[max-content_minmax(96px,1fr)_max-content_max-content_max-content]' : 'grid-cols-[max-content_minmax(120px,1fr)_max-content_max-content]' } gap-x-2.5 gap-y-0 [&>*]:h-[26px]` }>
+        { rowListJSX }
       </div>
-      <p className='mt-2 text-pill-muted'>a click opens the week</p>
+      <p className = 'mt-2 text-pill-muted'>a click opens the week</p>
     </>
   );
 };
@@ -181,24 +189,25 @@ export const AppRows = (props: { week: Week }) => {
   const rowListJSX = props.week.apps.map((app) => {
     return (
       <div
-        className='col-span-full grid h-[26px] grid-cols-subgrid items-center'
-        key={app.name}>
-        <span className='max-w-36 truncate' title={app.name}>
-          {app.name}
+        key = { app.name }
+        className = 'col-span-full grid h-[26px] grid-cols-subgrid items-center'>
+        <span className = 'max-w-36 truncate' title = { app.name }>
+          { app.name }
         </span>
-        <Track className='bg-meter' share={most ? app.reads / most : 0} />
-        <span className='text-right text-pill-muted'>
-          {readsText(app.reads)}
+        <Track className = 'bg-meter' share = { most ? app.reads / most : 0 } />
+        <span className = 'text-right text-pill-muted'>
+          { readsText(app.reads) }
         </span>
-        <span className='text-right'>
-          {percentOf(app.reads, props.week.reads)}%
+        <span className = 'text-right'>
+          { percentOf(app.reads, props.week.reads) }%
         </span>
       </div>
     );
   });
+
   return (
-    <div className='grid grid-cols-[max-content_minmax(96px,1fr)_max-content_max-content] gap-x-2.5'>
-      {rowListJSX}
+    <div className = 'grid grid-cols-[max-content_minmax(96px,1fr)_max-content_max-content] gap-x-2.5'>
+      { rowListJSX }
     </div>
   );
 };
@@ -207,43 +216,44 @@ export const AppRows = (props: { week: Week }) => {
 const CutRows = (props: { cut: CutState; week: Week }) => {
   if (props.cut.kind === 'not counted') return <NotCounted />;
   const rows = CUT_ROWS.toSorted(
-    (a, b) => props.week.cut[b[0]].times - props.week.cut[a[0]].times,
+    (a, b) => props.week.cut[ b[ 0 ] ].times - props.week.cut[ a[ 0 ] ].times,
   );
-  const rowListJSX = rows.map(([key, kind, saidAs]) => {
+  const rowListJSX = rows.map(([ key, kind, saidAs ]) => {
     return (
-      <tr key={key}>
-        <td className='py-1 pr-2.5 text-right font-semibold'>
-          {countText(props.week.cut[key].times)}
+      <tr key = { key }>
+        <td className = 'py-1 pr-2.5 text-right font-semibold'>
+          { countText(props.week.cut[ key ].times) }
         </td>
-        <td className='py-1 pr-4'>{kind}</td>
-        <td className='py-1'>{saidAs}</td>
+        <td className = 'py-1 pr-4'>{ kind }</td>
+        <td className = 'py-1'>{ saidAs }</td>
       </tr>
     );
   });
+
   return (
     <>
-      <table className='border-collapse'>
+      <table className = 'border-collapse'>
         <thead>
-          <tr className='text-left text-pill-muted'>
-            <th className='pr-2.5 pb-1 text-right font-normal'>times</th>
-            <th className='pr-4 pb-1 font-normal'>kind</th>
-            <th className='pb-1 font-normal'>said as</th>
+          <tr className = 'text-left text-pill-muted'>
+            <th className = 'pr-2.5 pb-1 text-right font-normal'>times</th>
+            <th className = 'pr-4 pb-1 font-normal'>kind</th>
+            <th className = 'pb-1 font-normal'>said as</th>
           </tr>
         </thead>
-        <tbody>{rowListJSX}</tbody>
+        <tbody>{ rowListJSX }</tbody>
       </table>
-      {props.cut.from && (
-        <p className='mt-2 text-pill-muted'>counted from {props.cut.from}</p>
-      )}
+      { props.cut.from && (
+        <p className = 'mt-2 text-pill-muted'>counted from { props.cut.from }</p>
+      ) }
     </>
   );
 };
 
 export const NotCounted = () => {
   return (
-    <p className='flex flex-col'>
+    <p className = 'flex flex-col'>
       <span>not counted yet</span>
-      <span className='text-pill-muted'>
+      <span className = 'text-pill-muted'>
         counting starts at the next relaunch
       </span>
     </p>
@@ -253,10 +263,10 @@ export const NotCounted = () => {
 // a share of the widest row, as a rounded bar
 const Track = (props: TrackProps) => {
   return (
-    <span className='block'>
+    <span className = 'block'>
       <i
-        className={`block h-2 rounded-full ${props.className}`}
-        style={{ width: `${Math.round(props.share * 100)}%` }}
+        className = { `block h-2 rounded-full ${ props.className }` }
+        style = {{ width: `${ Math.round(props.share * 100) }%` }}
       />
     </span>
   );
@@ -266,25 +276,24 @@ const Track = (props: TrackProps) => {
 // it opens on hover and on keyboard focus and closes on escape; the trigger keeps its own click
 const BarPop = (props: BarPopProps) => {
   return (
-    <Tooltip disabled={props.isDisabled}>
-      <TooltipTrigger closeOnClick={false} delay={0} render={props.trigger}>
-        {props.children}
+    <Tooltip disabled = { props.isDisabled }>
+      <TooltipTrigger closeOnClick = { false } delay = { 0 } render = { props.trigger }>
+        { props.children }
       </TooltipTrigger>
       <TooltipContent
-        align={props.align ?? 'center'}
+        align = { props.align ?? 'center' }
         // an end-aligned hover steps in off the bar's rounded end, so its inward corner lands on the bar's flat top
-        alignOffset={props.align === 'end' ? 32 : 0}
-        className={popClass}
+        alignOffset = { props.align === 'end' ? 32 : 0 }
+        className = { popClass }
         // the trigger sits 10 px under the bar's outer edge; 9 lays the hover over the bar's 1 px top border, so the
         // two read as one shape
-        sideOffset={9}>
-        {props.content}
+        sideOffset = { 9 }>
+        { props.content }
       </TooltipContent>
     </Tooltip>
   );
 };
 
-/* Styles */
 const figClass =
   'flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-2.5 text-sm text-pill-muted hover:bg-white/10 data-popup-open:bg-white/10';
 
@@ -298,24 +307,23 @@ const popTitleClass = 'mb-2 font-semibold';
 const popClass =
   'relative block w-auto max-w-none min-w-[340px] rounded-[16px] rounded-b-none border border-b-0 border-pill-line bg-pill px-4 pt-3.5 pb-3 text-left text-sm text-pill-ink shadow-[0_-10px_28px_rgb(0_0_0/0.2)] [&>:last-child]:hidden before:pointer-events-none before:absolute before:bottom-0 before:-left-[17px] before:size-[17px] before:bg-[radial-gradient(circle_at_0_0,transparent_16px,var(--color-pill-line)_16.5px,var(--color-pill-line)_17px,transparent_17.5px),radial-gradient(circle_at_0_0,transparent_16px,var(--color-pill)_16.5px)] after:pointer-events-none after:absolute after:-right-[17px] after:bottom-0 after:size-[17px] after:bg-[radial-gradient(circle_at_100%_0,transparent_16px,var(--color-pill-line)_16.5px,var(--color-pill-line)_17px,transparent_17.5px),radial-gradient(circle_at_100%_0,transparent_16px,var(--color-pill)_16.5px)]';
 
-/* Types */
 interface WeekFiguresProps {
-  isOpen: boolean;
+  isOpen:       boolean;
   // a refused save's message needs the room
   isStripAside: boolean;
-  onOpen: () => void;
-  week: Week;
+  onOpen:       () => void;
+  week:         Week;
 }
 
 interface BarPopProps {
-  align?: 'center' | 'end';
-  children: ReactNode;
-  content: ReactNode;
+  align?:      'center' | 'end';
+  children:    ReactNode;
+  content:     ReactNode;
   isDisabled?: boolean;
-  trigger: ReactElement;
+  trigger:     ReactElement;
 }
 
 interface TrackProps {
   className: string;
-  share: number;
+  share:     number;
 }

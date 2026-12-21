@@ -15,7 +15,7 @@ import { appRoot } from '../server/takes.ts';
 
 const RENDER_TIMEOUT = 60_000;
 
-const [pieceId, time = 'day'] = process.argv.slice(2);
+const [ pieceId, time = 'day' ] = process.argv.slice(2);
 if (!(pieceId && isTime(time))) {
   console.error('usage: bun run atelier:probe <piece> [day|night]');
   process.exit(2);
@@ -23,14 +23,16 @@ if (!(pieceId && isTime(time))) {
 
 const server = await createServer({
   logLevel: 'warn',
-  root: appRoot,
-  server: { port: 0, strictPort: false },
+  root:     appRoot,
+  server:   { port: 0, strictPort: false },
 });
 try {
   await server.listen();
-  const origin = server.resolvedUrls?.local[0];
+  const origin = server.resolvedUrls?.local[ 0 ];
   if (!origin) throw new Error('the vite server has no local url');
-  const page = await (await getBrowser()).newPage({
+  const page = await (
+    await getBrowser()
+  ).newPage({
     viewport: { height: 800, width: 1280 },
   });
   const errors: string[] = [];
@@ -52,14 +54,14 @@ try {
     .catch(() => false);
   // the studio sends an unknown piece to the first one: a failed probe, not a render
   const isPiece =
-    new URL(page.url()).pathname === `/${encodeURIComponent(pieceId)}`;
+    new URL(page.url()).pathname === `/${ encodeURIComponent(pieceId) }`;
   if (isPiece || !hasStage) {
     if (hasStage && time === 'night') await page.keyboard.press('n');
     // no stage already waited its full timeout once; a second wait only doubles it
     if (hasStage)
       await page
         .locator(
-          `[data-testid=stage][data-rendered="${pieceId}:${time}"], [data-testid=stage][data-error]`,
+          `[data-testid=stage][data-rendered="${ pieceId }:${ time }"], [data-testid=stage][data-error]`,
         )
         .waitFor({ timeout: RENDER_TIMEOUT })
         .catch(() => undefined);
@@ -70,17 +72,18 @@ try {
     const failed = hasStage ? await stage.getAttribute('data-error') : null;
     console.log(
       rendered
-        ? `data-rendered: ${rendered} (${seconds} s)`
-        : `data-rendered: none after ${seconds} s`,
+        ? `data-rendered: ${ rendered } (${ seconds } s)`
+        : `data-rendered: none after ${ seconds } s`,
     );
-    if (failed) console.log(`data-error: ${failed}`);
-    console.log(`console errors: ${errors.length}`);
-    for (const error of errors) console.log(`  ${error}`);
+    if (failed) console.log(`data-error: ${ failed }`);
+    console.log(`console errors: ${ errors.length }`);
+
+    for (const error of errors) console.log(`  ${ error }`);
     const isClean =
-      rendered === `${pieceId}:${time}` && !failed && errors.length === 0;
+      rendered === `${ pieceId }:${ time }` && !failed && errors.length === 0;
     process.exitCode = isClean ? 0 : 1;
   } else {
-    console.error(`no piece «${pieceId}» — see art/pieces.ts`);
+    console.error(`no piece «${ pieceId }» — see art/pieces.ts`);
     process.exitCode = 2;
   }
   // the page's own api calls finish first, or vite logs them as cut off when it stops

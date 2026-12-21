@@ -1,7 +1,7 @@
 import {
   mkdir,
-  readFile,
   readdir,
+  readFile,
   rename,
   rm,
   writeFile,
@@ -16,7 +16,7 @@ const PROTOS_DIR = join(
 const ARCHIVE_PATTERN = /^(?<number>\d{3})-.+$/u;
 const QUESTION_PATTERN = /question:\s*'(?<question>[^']*)'/u;
 
-const [command, ...topicWords] = process.argv.slice(2);
+const [ command, ...topicWords ] = process.argv.slice(2);
 
 const readProtos = async () => {
   const entries = await readdir(PROTOS_DIR, { withFileTypes: true });
@@ -69,7 +69,7 @@ const readQuestion = async (name: string) => {
 };
 
 const writeBlank = async (slug: string) => {
-  const dir = join(PROTOS_DIR, `current-${slug}`);
+  const dir = join(PROTOS_DIR, `current-${ slug }`);
   const title = slug.replaceAll('-', ' ');
 
   await mkdir(dir, { recursive: true });
@@ -77,20 +77,20 @@ const writeBlank = async (slug: string) => {
     join(dir, 'index.tsx'),
     `export const protoMeta = {
   question: 'TODO — what does this proto settle?',
-  title: '${title}',
+  title: '${ title }',
 };
 
 export const Proto = () => {
   return (
     <p className="font-mono text-muted-foreground text-sm">
-      empty proto — build it in src/protos/current-${slug}
+      empty proto — build it in src/protos/current-${ slug }
     </p>
   );
 };
 `,
   );
 
-  return `current-${slug}`;
+  return `current-${ slug }`;
 };
 
 // Archive numbers only ever count up, and a shifted proto is never renamed
@@ -108,7 +108,7 @@ const nextNumber = (archiveList: string[]) => {
 };
 
 const say = (line: string) => {
-  process.stdout.write(`${line}\n`);
+  process.stdout.write(`${ line }\n`);
 };
 
 const { archives, current: liveProto } = await readProtos();
@@ -117,35 +117,35 @@ if (command === 'list') {
   const questions = await Promise.all(archives.map(readQuestion));
 
   archives.forEach((name, index) => {
-    say(`  ${name} — ${questions[index]}`);
+    say(`  ${ name } — ${ questions[ index ] }`);
   });
   say(
     liveProto
-      ? `→ ${liveProto} — ${await readQuestion(liveProto)}`
+      ? `→ ${ liveProto } — ${ await readQuestion(liveProto) }`
       : '→ nothing live',
   );
 } else if (command === 'new') {
   if (liveProto) {
     throw new Error(
-      `${liveProto} is live — use bun run proto:shift to archive it first`,
+      `${ liveProto } is live — use bun run proto:shift to archive it first`,
     );
   }
-  say(`→ ${await writeBlank(toSlug(topicWords))}`);
+  say(`→ ${ await writeBlank(toSlug(topicWords)) }`);
 } else if (command === 'shift') {
   const slug = toSlug(topicWords);
 
   if (liveProto) {
-    const archived = `${nextNumber(archives)}-${liveProto.replace('current-', '')}`;
+    const archived = `${ nextNumber(archives) }-${ liveProto.replace('current-', '') }`;
     await rename(join(PROTOS_DIR, liveProto), join(PROTOS_DIR, archived));
-    say(`  ${liveProto} → ${archived}`);
+    say(`  ${ liveProto } → ${ archived }`);
   }
 
-  say(`→ ${await writeBlank(slug)}`);
+  say(`→ ${ await writeBlank(slug) }`);
 } else if (command === 'clear') {
   await rm(PROTOS_DIR, { force: true, recursive: true });
   await mkdir(PROTOS_DIR, { recursive: true });
-  say(`removed ${archives.length + (liveProto ? 1 : 0)} protos`);
-  say(`→ ${await writeBlank('scratch')}`);
+  say(`removed ${ archives.length + (liveProto ? 1 : 0) } protos`);
+  say(`→ ${ await writeBlank('scratch') }`);
 } else {
   throw new Error('usage: proto <list|new|shift|clear> [topic words]');
 }

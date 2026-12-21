@@ -39,18 +39,17 @@
     "turbo:devtools": "turbo devtools",
     "worktree:seed": "node ./script/worktree-seed.ts",
     "lint": "turbo run lint",
-    "lint:errors": "biome lint --diagnostic-level=error",
-    "lint:report": "biome lint --reporter=summary",
+    "lint:errors": "oxlint --quiet",
+    "lint:report": "oxlint --format=stylish",
     "typecheck": "turbo run typecheck",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:ui": "vitest --ui",
     "test:watch": "vitest",
     "check": "turbo run lint typecheck",
-    "format": "biome format --write"
+    "format": "oxc-polish ."
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
     "@tailwindcss/postcss": "4.3.5",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
@@ -59,7 +58,6 @@
     "@vitest/browser-playwright": "5.1.2",
     "@vitest/coverage-v8": "5.1.2",
     "@vitest/ui": "5.1.2",
-    "biome-config-polished": "workspace:*",
     "knip": "6.56.2",
     "lefthook": "2.3.3",
     "npm-run-all2": "9.1.0",
@@ -77,7 +75,6 @@
     "tsx": "4.23.16",
     "turbo": "2.11.17",
     "typescript": "7.1.2",
-    "ultracite": "8.3.2",
     "vitest": "5.1.2",
     "vitest-browser-react": "2.3.0"
   },
@@ -92,7 +89,10 @@
     }
   },
   "packageManager": "bun@1.5.0",
-  "workspaces": ["apps/*", "packages/*"],
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "trustedDependencies": [
     "@apollo/protobufjs",
     "@clerk/shared",

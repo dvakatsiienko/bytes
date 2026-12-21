@@ -13,33 +13,33 @@ export const Footer = () => {
   const userTripsCount = userProfileQuery.data?.userProfile.trips.length;
 
   return (
-    <footer className='sticky bottom-0 z-20 border-line border-t bg-bg-soft'>
+    <footer className = 'sticky bottom-0 z-20 border-t border-line bg-bg-soft'>
       <nav
-        aria-label='Main'
-        className='mx-auto grid w-full max-w-3xl grid-cols-4 px-4 sm:px-6'>
-        <NavLink className={menuItemCn} to='/launches'>
-          <House className={svgCn} strokeWidth={1.5} />
+        aria-label = 'Main'
+        className = 'mx-auto grid w-full max-w-3xl grid-cols-4 px-4 sm:px-6'>
+        <NavLink className = { menuItemCn } to = '/launches'>
+          <House className = { svgCn } strokeWidth = { 1.5 } />
           Launches
         </NavLink>
 
-        <NavLink className={menuItemCn} to='/cart'>
-          <ShoppingCart className={svgCn} strokeWidth={1.5} />
-          {cartItemsCount ? (
-            <span className={countCn}>{cartItemsCount}</span>
-          ) : null}
+        <NavLink className = { menuItemCn } to = '/cart'>
+          <ShoppingCart className = { svgCn } strokeWidth = { 1.5 } />
+          { cartItemsCount ? (
+            <span className = { countCn }>{ cartItemsCount }</span>
+          ) : null }
           Cart
         </NavLink>
 
-        <NavLink className={menuItemCn} to='/profile'>
-          <UserRound className={svgCn} strokeWidth={1.5} />
-          {userTripsCount ? (
-            <span className={countCn}>{userTripsCount}</span>
-          ) : null}
+        <NavLink className = { menuItemCn } to = '/profile'>
+          <UserRound className = { svgCn } strokeWidth = { 1.5 } />
+          { userTripsCount ? (
+            <span className = { countCn }>{ userTripsCount }</span>
+          ) : null }
           Trips
         </NavLink>
 
-        <LogoutButton className={menuItemCn}>
-          <LogOut className={svgCn} strokeWidth={1.5} />
+        <LogoutButton className = { menuItemCn }>
+          <LogOut className = { svgCn } strokeWidth = { 1.5 } />
           Logout
         </LogoutButton>
       </nav>
@@ -47,7 +47,6 @@ export const Footer = () => {
   );
 };
 
-/* Styles */
 const menuItemCn =
   'relative flex cursor-pointer flex-col items-center gap-1 border-t-2 border-transparent py-3 text-mute text-xs uppercase tracking-[0.18em] transition-colors hover:text-fg-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-inset aria-[current=page]:border-primary aria-[current=page]:text-primary disabled:opacity-50';
 const svgCn = 'size-6';

@@ -5,5 +5,5 @@ import prettierConfigPolished from 'prettier-config-polished';
  */
 export default {
   ...prettierConfigPolished,
-  plugins: ['prettier-plugin-tailwindcss'],
+  plugins: [ 'prettier-plugin-tailwindcss' ],
 };

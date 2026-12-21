@@ -1,9 +1,7 @@
 export const Loading = () => {
   return (
-    <p
-      className='m-auto py-16 text-center text-mute text-xs uppercase tracking-[0.18em]'
-      role='status'>
+    <output className = 'm-auto block py-16 text-center text-xs tracking-[0.18em] text-mute uppercase'>
       ░░░ loading
-    </p>
+    </output>
   );
 };

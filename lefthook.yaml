@@ -1,27 +1,16 @@
 pre-commit:
   jobs:
-    - run:
-        npx @biomejs/biome check --write --no-errors-on-unmatched
-        --files-ignore-unknown=true {staged_files}
-      glob:
-        - '*.js'
-        - '*.js'
-        - '*.jsx'
-        - '*.ts'
-        - '*.tsx'
-        - '*.json'
-        - '*.jsonc'
-        - '*.css'
-      stage_fixed: true
-
-    # the packages already on oxc (BYT-38): the formatter, then the look, each file by its own package's config
+    # the formatter, then the look, each file by its own package's config
     - name: oxc-polish
       glob:
-        - 'apps/chords/**/*.{ts,tsx,css,json}'
-        - 'packages/kit/**/*.{ts,tsx,css,json}'
-        - 'packages/oxc-config-polished/**/*.{ts,json}'
+        - '*.{js,mjs,jsx,ts,tsx,css,json,jsonc}'
       run: node_modules/.bin/oxc-polish {staged_files}
       stage_fixed: true
+    # the code rules, never fixed here: a warning passes, an error stops the commit
+    - name: oxlint
+      glob:
+        - '*.{js,mjs,jsx,ts,tsx}'
+      run: node_modules/.bin/oxlint --quiet --no-error-on-unmatched-pattern {staged_files}
 
     # A manifest printed at random used to land and get re-sorted by hand later.
     # The check ships with plugin-x, next to the convention it enforces, so this

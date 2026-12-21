@@ -49,10 +49,10 @@ const limitParse = (raw: string | null) => {
 };
 
 export interface RouteResult {
-  body: unknown;
+  body:     unknown;
   /** Extra response headers, lower-cased. Most routes need none. */
   headers?: Record<string, string>;
-  status: number;
+  status:   number;
 }
 
 /**
@@ -60,12 +60,12 @@ export interface RouteResult {
  * and host headers, and the parsed JSON body.
  */
 export interface RouteRequest {
-  body: unknown;
+  body:    unknown;
   headers: Record<string, string | undefined>;
 }
 
 const UNWRITABLE = {
-  body: { error: 'no KV store linked — admin settings cannot persist here' },
+  body:   { error: 'no KV store linked — admin settings cannot persist here' },
   status: 501,
 };
 
@@ -84,8 +84,8 @@ const clientErrorLog = async (body: unknown) => {
 
   console.error('client render error', {
     message: clip(fields.message, 500),
-    path: clip(fields.path, 200),
-    stack: clip(fields.stack, 4000),
+    path:    clip(fields.path, 200),
+    stack:   clip(fields.stack, 4000),
   });
 };
 
@@ -134,27 +134,27 @@ export const routeResolve = async (
       if (attempt.kind === 'locked')
         return {
           body: {
-            error: `too many attempts — try again in ${attempt.retryAfterSeconds}s`,
+            error: `too many attempts — try again in ${ attempt.retryAfterSeconds }s`,
           },
           headers: { 'retry-after': String(attempt.retryAfterSeconds) },
-          status: 429,
+          status:  429,
         };
 
       if (attempt.kind === 'rejected')
         return { body: { error: 'bad credentials' }, status: 401 };
 
       return {
-        body: { ok: true },
+        body:    { ok: true },
         headers: { 'set-cookie': sessionCookie(config, host) },
-        status: 200,
+        status:  200,
       };
     }
 
     if (path === '/api/admin/logout' && method === 'POST')
       return {
-        body: { ok: true },
+        body:    { ok: true },
         headers: { 'set-cookie': clearCookie(host) },
-        status: 200,
+        status:  200,
       };
 
     if (!authed) return { body: { error: 'not signed in' }, status: 401 };
@@ -173,13 +173,14 @@ export const routeResolve = async (
       const lists = await hiddenFlip(body.ids, body.hide, LIMIT_DEFAULT);
       if (!lists)
         return {
-          body: { error: 'ids must be an array of strings, hide a boolean' },
+          body:   { error: 'ids must be an array of strings, hide a boolean' },
           status: 400,
         };
 
       // The library answers are memoised, and the hidden set is what they were
       // filtered by.
       cacheClear();
+
       return ok(lists);
     }
 
@@ -188,7 +189,7 @@ export const routeResolve = async (
 
       if (typeof body.effortHideUntouched !== 'boolean')
         return {
-          body: { error: 'effortHideUntouched must be a boolean' },
+          body:   { error: 'effortHideUntouched must be a boolean' },
           status: 400,
         };
 
@@ -197,6 +198,7 @@ export const routeResolve = async (
       };
       await settingsSave(settings);
       cacheClear();
+
       return ok(settings);
     }
 
@@ -205,11 +207,12 @@ export const routeResolve = async (
 
       if (!(await npssoSet(body.npsso)))
         return {
-          body: { error: 'npsso must be a 64-character token' },
+          body:   { error: 'npsso must be a 64-character token' },
           status: 400,
         };
 
       cacheClear();
+
       return ok({ ok: true });
     }
 
@@ -219,6 +222,7 @@ export const routeResolve = async (
   if (path === '/api/health') return ok({ ok: true, stateBackend });
   if (path === '/api/client-error' && method === 'POST') {
     await clientErrorLog(request.body);
+
     return ok({ ok: true });
   }
   // Read without the cookie: the charts need these, and nothing here is a
@@ -240,7 +244,8 @@ export const routeResolve = async (
     const all =
       url.searchParams.get('all') === '1' && adminAuthed(request) === true;
 
-    const key = all ? `games:all:${limit}` : `games:${limit}`;
+    const key = all ? `games:all:${ limit }` : `games:${ limit }`;
+
     return ok(await cached(key, () => gamesView(limit, all)));
   }
 
@@ -249,10 +254,11 @@ export const routeResolve = async (
     // way it went — the one thing about this route that cannot be established
     // without a live deploy. See `ArchiveRefresh`.
     const read = await cached('stats', statsFetch);
+
     return {
-      body: read.archive,
+      body:    read.archive,
       headers: { 'x-archive-refresh': read.refresh },
-      status: 200,
+      status:  200,
     };
   }
 
@@ -267,6 +273,7 @@ export const routeResolve = async (
     }
 
     cacheClear();
+
     return ok(await statsSync());
   }
 
@@ -281,12 +288,13 @@ export const routeResolve = async (
     }
 
     cacheClear();
+
     return ok(await newsFetch({ commit: true }));
   }
 
   const gameId = path.match(GAME_PATH)?.groups?.id;
   if (gameId)
-    return ok(await cached(`game:${gameId}`, () => gameDetailFetch(gameId)));
+    return ok(await cached(`game:${ gameId }`, () => gameDetailFetch(gameId)));
 
   return { body: { error: 'not found' }, status: 404 };
 };

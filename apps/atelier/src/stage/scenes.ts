@@ -8,8 +8,8 @@ import { workshop } from '../../art/workshop.ts';
 import {
   birds,
   embers,
-  fireGlow,
   fireflies,
+  fireGlow,
   smoke,
   windowLight,
 } from './motion.ts';
@@ -24,6 +24,7 @@ const homestead: SceneSpec = {
     const sparks = embers(790, 486, 0);
     const flock = birds(0);
     const townLight = windowLight(1140, 250, 0);
+
     return {
       apply: (settings) => {
         const yard = -2.4 * settings.depthStep;
@@ -62,11 +63,11 @@ const homestead: SceneSpec = {
   layers: (p) =>
     homesteadLayers(p, {
       hasFireflies: false,
-      hasGlow: false,
-      hasSmoke: false,
+      hasGlow:      false,
+      hasSmoke:     false,
     }),
   wind: {
-    edge: { mode: 'rooted', strength: 0.35 },
+    edge:       { mode: 'rooted', strength: 0.35 },
     foreground: { mode: 'rooted', strength: 1 },
   },
 };
@@ -75,19 +76,22 @@ const market: SceneSpec = {
   extras: (p) => {
     const flies = fireflies(30, 0.012);
     const street = windowLight(1296, 300, 0);
-    const shopLights = [140, 384, 628, 872, 1116].map((x) =>
+    const shopLights = [ 140, 384, 628, 872, 1116 ].map((x) =>
       windowLight(x, 330, 0),
     );
     const flock = birds(0);
+
     return {
       apply: (settings) => {
         street.object.position.z = -1.4 * settings.depthStep;
+
         for (const light of shopLights)
           light.object.position.z = -2.6 * settings.depthStep;
         flock.object.position.z = -8.4 * settings.depthStep;
         flies.object.visible = p.isNight && settings.hasFireflies;
         flock.object.visible = !p.isNight && settings.hasBirds;
         street.update(p.isNight ? settings.windowLight * 1.2 : 0);
+
         for (const light of shopLights)
           light.update(p.isNight ? settings.windowLight * 0.6 : 0);
       },
@@ -104,19 +108,19 @@ const market: SceneSpec = {
     };
   },
   layers: (p) => marketLayers(p, { hasFireflies: false }),
-  wind: { bunting: { mode: 'hanging', strength: 1 } },
+  wind:   { bunting: { mode: 'hanging', strength: 1 } },
 };
 
 // no sheets cut yet: the whole drawing is one sheet, lit and grained like the others
 const workshopScene: SceneSpec = {
   extras: () => ({
-    apply: () => undefined,
+    apply:   () => undefined,
     objects: [],
-    tick: () => undefined,
+    tick:    () => undefined,
   }),
   isStill: true,
-  layers: (p) => [{ body: workshop(p), depth: 0, name: 'scene' }],
-  wind: {},
+  layers:  (p) => [{ body: workshop(p), depth: 0, name: 'scene' }],
+  wind:    {},
 };
 
 /** the pieces lit in three.js, by piece id; every other piece stays a flat svg */
@@ -126,20 +130,18 @@ export const stageScenes: Partial<Record<string, SceneSpec>> = {
   workshop: workshopScene,
 };
 
-/* Types */
-
 /** what moves in a scene and what lights it, beyond its paper sheets; objects are built at z 0 and placed by `apply` */
 export interface Extras {
-  apply: (settings: Settings) => void;
+  apply:   (settings: Settings) => void;
   objects: THREE.Object3D[];
-  tick: (t: number, settings: Settings) => void;
+  tick:    (t: number, settings: Settings) => void;
 }
 
 export interface SceneSpec {
-  extras: (p: Palette) => Extras;
+  extras:   (p: Palette) => Extras;
   /** nothing in it moves yet (no wind, no lights that flicker): a loop would be one frame repeated */
   isStill?: boolean;
-  layers: (p: Palette, seed: number) => readonly Layer[];
+  layers:   (p: Palette, seed: number) => readonly Layer[];
   /** sheet name → how the wind moves it: `rooted` bends more toward the top, `hanging` bobs evenly */
-  wind: Record<string, { mode: 'rooted' | 'hanging'; strength: number }>;
+  wind:     Record<string, { mode: 'rooted' | 'hanging'; strength: number }>;
 }

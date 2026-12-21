@@ -16,18 +16,18 @@ import {
 
 export default function CoverPage() {
   return (
-    <main className={cx('prose-custom prose-style mx-auto prose-hr:mb-6')}>
-      <h3 className='mt-4'>Hi there, I'm Dima. I do Frontend.</h3>
+    <main className = { cx('prose-custom prose-style mx-auto prose-hr:mb-6') }>
+      <h3 className = 'mt-4'>Hi there, I'm Dima. I do Frontend.</h3>
       <hr />
 
       <p>
-        I bring <b>{yearExperience} years</b> of <b>frontend development</b>{' '}
-        experience, with deep expertise in{' '}
-        <b>React ({yearExperienceReact} years)</b>,{' '}
-        <b>Next.js ({yearExperienceNextjs} years)</b>,{' '}
-        <b>TypeScript ({yearExperienceTypescript} years)</b> and{' '}
-        <b>Tailwind ({yearExperienceTailwind} years)</b>.{' '}
-        <Link href={`/#${LINK_ID_CV_TOOLS}`}>See more tools I use</Link>. I’ve
+        I bring <b>{ yearExperience } years</b> of <b>frontend development</b>{ ' ' }
+        experience, with deep expertise in{ ' ' }
+        <b>React ({ yearExperienceReact } years)</b>,{ ' ' }
+        <b>Next.js ({ yearExperienceNextjs } years)</b>,{ ' ' }
+        <b>TypeScript ({ yearExperienceTypescript } years)</b> and{ ' ' }
+        <b>Tailwind ({ yearExperienceTailwind } years)</b>.{ ' ' }
+        <Link href = { `/#${ LINK_ID_CV_TOOLS }` }>See more tools I use</Link>. I’ve
         delivered many successful projects, focusing on high-quality
         functionality, clean UI/UX, and simplicity — challenges included.
       </p>
@@ -40,28 +40,27 @@ export default function CoverPage() {
       </p>
 
       <p>
-        👽 Check out my latest side project: an AI-driven{' '}
-        <ExternalLink href={LINK_X_COM_CHAT}>X-COM Chat</ExternalLink>, where
+        👽 Check out my latest side project: an AI-driven{ ' ' }
+        <ExternalLink href = { LINK_X_COM_CHAT }>X-COM Chat</ExternalLink>, where
         each character has its own personality. <br />
       </p>
       <blockquote>
         💡 You can find more of my work on&nbsp;
-        <ExternalLink href={ADDRESS_GITHUB_PERSONAL}>GitHub</ExternalLink>.
+        <ExternalLink href = { ADDRESS_GITHUB_PERSONAL }>GitHub</ExternalLink>.
       </blockquote>
 
       <p>
-        💬 Reach me out via <ExternalLink href={EMAIL_TO}>Email</ExternalLink>,{' '}
-        <ExternalLink href={ADDRESS_LINKEDIN_PERSONAL}>LinkedIn</ExternalLink>{' '}
-        or{' '}
-        <ExternalLink href={ADDRESS_TELEGRAM_PERSONAL}>Telegram</ExternalLink>.
-        <br />🔖 Check out my{' '}
-        <ExternalLink href={ADDRESS_CV_FULL}>full CV</ExternalLink>.
+        💬 Reach me out via <ExternalLink href = { EMAIL_TO }>Email</ExternalLink>,{ ' ' }
+        <ExternalLink href = { ADDRESS_LINKEDIN_PERSONAL }>LinkedIn</ExternalLink>{ ' ' }
+        or{ ' ' }
+        <ExternalLink href = { ADDRESS_TELEGRAM_PERSONAL }>Telegram</ExternalLink>.
+        <br />🔖 Check out my{ ' ' }
+        <ExternalLink href = { ADDRESS_CV_FULL }>full CV</ExternalLink>.
       </p>
     </main>
   );
 }
 
-/* Helpers */
 const YEAR_CAREER_START = 2016;
 
 const yearCurrent = new Date().getFullYear();

@@ -18,29 +18,29 @@ export default defineConfig({
       'sonner',
     ],
   },
-  plugins: [vitePluginReact(), vitePluginTailwind()],
+  plugins: [ vitePluginReact(), vitePluginTailwind() ],
   resolve: {
-    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
-    dedupe: ['react', 'react-dom'],
+    alias:  { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+    dedupe: [ 'react', 'react-dom' ],
   },
   test: {
     projects: [
       {
         extends: true,
-        test: { environment: 'node', include: ['*.test.ts'], name: 'node' },
+        test:    { environment: 'node', include: [ '*.test.ts' ], name: 'node' },
       },
       {
         extends: true,
-        test: {
+        test:    {
           browser: {
-            enabled: true,
-            headless: true,
+            enabled:   true,
+            headless:  true,
             instances: [{ browser: 'chromium' }],
-            provider: playwright(),
+            provider:  playwright(),
           },
-          include: ['src/**/*.test.tsx'],
-          name: 'browser',
-          setupFiles: ['./vitest.setup.ts'],
+          include:    [ 'src/**/*.test.tsx' ],
+          name:       'browser',
+          setupFiles: [ './vitest.setup.ts' ],
         },
       },
     ],

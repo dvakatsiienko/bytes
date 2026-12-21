@@ -10,7 +10,7 @@ import type { NextPageProps } from '@/types';
 const UpdateInvoicePage = async (props: NextPageProps) => {
   const params = await props.params;
 
-  const [invoice, customerList] = await Promise.all([
+  const [ invoice, customerList ] = await Promise.all([
     fetchInvoiceById(params.id),
     fetchCustomerList(),
   ]);
@@ -20,17 +20,17 @@ const UpdateInvoicePage = async (props: NextPageProps) => {
   return (
     <main>
       <Breadcrumbs
-        breadcrumbList={[
+        breadcrumbList = { [
           { href: '/dashboard/invoices', label: 'Invoices' },
           {
             active: true,
-            href: `/dashboard/invoices/${params.id}/update`,
-            label: 'Update Invoice',
+            href:   `/dashboard/invoices/${ params.id }/update`,
+            label:  'Update Invoice',
           },
-        ]}
+        ] }
       />
 
-      <InvoiceForm customerList={customerList} invoice={invoice} />
+      <InvoiceForm customerList = { customerList } invoice = { invoice } />
     </main>
   );
 };

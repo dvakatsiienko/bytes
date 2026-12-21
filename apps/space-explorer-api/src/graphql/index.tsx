@@ -2,35 +2,35 @@ export type Maybe<T> = T | null;
 export type InputMaybe<T> = Maybe<T>;
 /** All built-in and custom scalars, mapped to their actual values */
 export type Scalars = {
-  ID: { input: string; output: string };
-  String: { input: string; output: string };
+  ID:      { input: string; output: string };
+  String:  { input: string; output: string };
   Boolean: { input: boolean; output: boolean };
-  Int: { input: number; output: number };
-  Float: { input: number; output: number };
-  Date: { input: string; output: string };
+  Int:     { input: number; output: number };
+  Float:   { input: number; output: number };
+  Date:    { input: string; output: string };
 };
 
 export type Launch = {
-  __typename?: 'Launch';
-  flightNumber: Scalars['Int']['output'];
-  id: Scalars['ID']['output'];
-  isBooked: Scalars['Boolean']['output'];
-  mission: Mission;
-  rocket: Rocket;
-  site: Scalars['String']['output'];
+  __typename?:  'Launch';
+  flightNumber: Scalars[ 'Int' ][ 'output' ];
+  id:           Scalars[ 'ID' ][ 'output' ];
+  isBooked:     Scalars[ 'Boolean' ][ 'output' ];
+  mission:      Mission;
+  rocket:       Rocket;
+  site:         Scalars[ 'String' ][ 'output' ];
 };
 
 export type LaunchesPayload = {
   __typename?: 'LaunchesPayload';
-  cursor: Scalars['Int']['output'];
-  hasMore: Scalars['Boolean']['output'];
-  list: Array<Launch>;
+  cursor:      Scalars[ 'Int' ][ 'output' ];
+  hasMore:     Scalars[ 'Boolean' ][ 'output' ];
+  list:        Array<Launch>;
 };
 
 export type Mission = {
-  __typename?: 'Mission';
-  missionPatch: Scalars['String']['output'];
-  name: Scalars['String']['output'];
+  __typename?:  'Mission';
+  missionPatch: Scalars[ 'String' ][ 'output' ];
+  name:         Scalars[ 'String' ][ 'output' ];
 };
 
 export type MissionMissionPatchArgs = {
@@ -39,63 +39,64 @@ export type MissionMissionPatchArgs = {
 
 export type Mutation = {
   __typename?: 'Mutation';
-  bookTrips: Array<Trip>;
-  cancelTrip: Scalars['Boolean']['output'];
-  login: UserProfile;
-  logout: Scalars['Boolean']['output'];
+  bookTrips:   Array<Trip>;
+  cancelTrip:  Scalars[ 'Boolean' ][ 'output' ];
+  login:       UserProfile;
+  logout:      Scalars[ 'Boolean' ][ 'output' ];
 };
 
 export type MutationBookTripsArgs = {
-  launchIds: Array<Scalars['ID']['input']>;
+  launchIds: Array<Scalars[ 'ID' ][ 'input' ]>;
 };
 
 export type MutationCancelTripArgs = {
-  tripId: Scalars['ID']['input'];
+  tripId: Scalars[ 'ID' ][ 'input' ];
 };
 
 export type MutationLoginArgs = {
-  email?: InputMaybe<Scalars['String']['input']>;
+  email?: InputMaybe<Scalars[ 'String' ][ 'input' ]>;
 };
 
-export enum PatchSize {
-  Large = 'LARGE',
-  Small = 'SMALL',
-}
+export const PatchSize = {
+  Large: 'LARGE',
+  Small: 'SMALL',
+} as const;
 
+export type PatchSize = (typeof PatchSize)[ keyof typeof PatchSize ];
 export type Query = {
   __typename?: 'Query';
-  launch: Launch;
-  launches: LaunchesPayload;
+  launch:      Launch;
+  launches:    LaunchesPayload;
   userProfile: UserProfile;
 };
 
 export type QueryLaunchArgs = {
-  id: Scalars['ID']['input'];
+  id: Scalars[ 'ID' ][ 'input' ];
 };
 
 export type QueryLaunchesArgs = {
-  after?: InputMaybe<Scalars['Int']['input']>;
-  pageSize?: InputMaybe<Scalars['Int']['input']>;
+  after?:    InputMaybe<Scalars[ 'Int' ][ 'input' ]>;
+  pageSize?: InputMaybe<Scalars[ 'Int' ][ 'input' ]>;
 };
 
 export type Rocket = {
   __typename?: 'Rocket';
-  id: Scalars['ID']['output'];
-  name: Scalars['String']['output'];
-  type: Scalars['String']['output'];
+  id:          Scalars[ 'ID' ][ 'output' ];
+  name:        Scalars[ 'String' ][ 'output' ];
+  type:        Scalars[ 'String' ][ 'output' ];
 };
 
 export type Trip = {
   __typename?: 'Trip';
-  createdAt?: Maybe<Scalars['Date']['output']>;
-  id: Scalars['ID']['output'];
-  launch: Launch;
+  createdAt?:  Maybe<Scalars[ 'Date' ][ 'output' ]>;
+  id:          Scalars[ 'ID' ][ 'output' ];
+  launch:      Launch;
 };
 
 export type UserProfile = {
   __typename?: 'UserProfile';
-  email: Scalars['String']['output'];
-  id: Scalars['ID']['output'];
-  token?: Maybe<Scalars['String']['output']>;
-  trips: Array<Trip>;
+  email:       Scalars[ 'String' ][ 'output' ];
+  id:          Scalars[ 'ID' ][ 'output' ];
+  token?:      Maybe<Scalars[ 'String' ][ 'output' ]>;
+  trips:       Array<Trip>;
 };

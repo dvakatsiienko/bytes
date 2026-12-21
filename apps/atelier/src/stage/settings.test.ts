@@ -7,8 +7,8 @@ test('a saved set keeps its valid values', () => {
     toSettings({ exposure: 1.4, look: 'agx', sunTint: '#FFD978' }),
   ).toMatchObject({
     exposure: 1.4,
-    look: 'agx',
-    sunTint: '#ffd978',
+    look:     'agx',
+    sunTint:  '#ffd978',
   });
 });
 
@@ -17,8 +17,8 @@ test('a value of the wrong type falls back to the default', () => {
     toSettings({ exposure: 'bright', hasLens: 'yes', seed: Number.NaN }),
   ).toMatchObject({
     exposure: defaults.exposure,
-    hasLens: defaults.hasLens,
-    seed: defaults.seed,
+    hasLens:  defaults.hasLens,
+    seed:     defaults.seed,
   });
 });
 
@@ -36,7 +36,7 @@ test('anything that is not an object is the defaults', () => {
 
 test('a number outside its control range is held at the range', () => {
   expect(toSettings({ ambient: -4, exposure: 1e9 })).toMatchObject({
-    ambient: 0.2,
+    ambient:  0.2,
     exposure: 2,
   });
 });

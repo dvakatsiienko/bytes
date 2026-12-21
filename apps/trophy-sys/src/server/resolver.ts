@@ -1,7 +1,6 @@
 import { lookup, resolve4, resolve6 } from 'node:dns';
-import { Agent, setGlobalDispatcher } from 'undici';
-
 import type { LookupFunction } from 'node:net';
+import { Agent, setGlobalDispatcher } from 'undici';
 
 /**
  * macOS resolves through `mDNSResponder`, and that cache can hold a poisoned
@@ -26,9 +25,9 @@ export const lookupResilient: LookupFunction = (
         ? callback(null, [{ address: found, family: foundFamily }])
         : callback(null, found, foundFamily);
     resolve4(hostname, (error4, addresses4) => {
-      if (!error4 && addresses4[0]) return answer(addresses4[0], 4);
+      if (!error4 && addresses4[ 0 ]) return answer(addresses4[ 0 ], 4);
       resolve6(hostname, (error6, addresses6) => {
-        if (!error6 && addresses6[0]) return answer(addresses6[0], 6);
+        if (!error6 && addresses6[ 0 ]) return answer(addresses6[ 0 ], 6);
         callback(error, '', 0);
       });
     });
@@ -52,8 +51,8 @@ export const resolverExplain = (error: unknown) => {
     cause instanceof Error && 'hostname' in cause
       ? String(cause.hostname)
       : 'the host';
-  return `${code} for ${host} — the local resolver, not the service. if \`dig ${host}\` answers and \`ping ${host}\` does not, mDNSResponder holds a stale negative entry: sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder`;
+
+  return `${ code } for ${ host } — the local resolver, not the service. if \`dig ${ host }\` answers and \`ping ${ host }\` does not, mDNSResponder holds a stale negative entry: sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder`;
 };
 
-/* Helpers */
-const RESOLVER_CODES = new Set(['ENOTFOUND', 'EAI_AGAIN']);
+const RESOLVER_CODES = new Set([ 'ENOTFOUND', 'EAI_AGAIN' ]);

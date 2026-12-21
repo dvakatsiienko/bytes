@@ -12,7 +12,7 @@ export const InvoiceInputSchema = z.object({
 
     if (cents === null || cents <= 0) {
       ctx.addIssue({
-        code: 'custom',
+        code:    'custom',
         message: 'Please enter an amount greater than $0.',
       });
 
@@ -22,20 +22,20 @@ export const InvoiceInputSchema = z.object({
     return cents;
   }),
   customerId: z.string().min(1, { message: 'Please select a customer.' }),
-  status: z.enum(['pending', 'paid'], {
+  status:     z.enum([ 'pending', 'paid' ], {
     message: 'Please select an invoice status.',
   }),
 });
 
 /** Server edge: canonical shape the api stores. */
 export const InvoiceRecordSchema = z.object({
-  amount: z.number().int().positive(),
+  amount:     z.number().int().positive(),
   customerId: z.string().min(1),
-  status: z.enum(['pending', 'paid']),
+  status:     z.enum([ 'pending', 'paid' ]),
 });
 
 export const LoginSchema = z.object({
-  email: z.email({ message: 'Please enter a valid email.' }),
+  email:    z.email({ message: 'Please enter a valid email.' }),
   password: z.string().min(4, { message: 'At least 4 characters.' }),
 });
 
@@ -43,7 +43,6 @@ export const SignupSchema = LoginSchema.extend({
   name: z.string().min(1, { message: 'Please enter your name.' }),
 });
 
-/* Types */
 export type InvoiceFormValues = z.input<typeof InvoiceInputSchema>;
 
 export type InvoiceRecord = z.infer<typeof InvoiceRecordSchema>;
@@ -53,7 +52,7 @@ export type LoginValues = z.infer<typeof LoginSchema>;
 export type SignupValues = z.infer<typeof SignupSchema>;
 
 export type InvoiceFormErrors = {
-  amount?: string[];
+  amount?:     string[];
   customerId?: string[];
-  status?: string[];
+  status?:     string[];
 };

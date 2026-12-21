@@ -10,29 +10,27 @@
 export const Checkbox = (props: CheckboxProps) => {
   return (
     <label
-      className={`group flex w-fit items-baseline gap-2 text-[13px] transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-orange ${
+      className = { `group flex w-fit items-baseline gap-2 text-[13px] transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-orange ${
         props.disabled
           ? 'cursor-not-allowed text-mute'
           : 'cursor-pointer text-fg-soft hover:text-fg'
-      }`}>
+      }` }>
       <input
-        checked={props.checked}
-        className='sr-only'
-        disabled={props.disabled}
-        onChange={(event) => props.onChange(event.target.checked)}
-        type='checkbox'
+        checked = { props.checked }
+        className = 'sr-only'
+        disabled = { props.disabled }
+        type = 'checkbox'
+        onChange = { (event) => props.onChange(event.target.checked) }
       />
       <span
-        aria-hidden='true'
-        className={`shrink-0 transition-colors ${glyphTone(props.checked, props.disabled)}`}>
-        {props.checked ? '[x]' : '[ ]'}
+        aria-hidden = 'true'
+        className = { `shrink-0 transition-colors ${ glyphTone(props.checked, props.disabled) }` }>
+        { props.checked ? '[x]' : '[ ]' }
       </span>
-      {props.label}
+      { props.label }
     </label>
   );
 };
-
-/* Helpers */
 
 /** Checked is the accent; unchecked stays dim but answers a hover. */
 const glyphTone = (checked: boolean, disabled?: boolean) => {
@@ -42,10 +40,9 @@ const glyphTone = (checked: boolean, disabled?: boolean) => {
   return 'text-dim group-hover:text-fg-soft';
 };
 
-/* Types */
 interface CheckboxProps {
-  checked: boolean;
+  checked:   boolean;
   disabled?: boolean;
-  label: string;
-  onChange: (checked: boolean) => void;
+  label:     string;
+  onChange:  (checked: boolean) => void;
 }

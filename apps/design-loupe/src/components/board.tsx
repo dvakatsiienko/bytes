@@ -14,10 +14,10 @@ import { NEAR_MARGIN } from '@/view.ts';
  */
 export const Board = (props: BoardProps) => {
   // state, not a ref: the frame mounts only once Virtualize shows it, and the effects must follow it
-  const [frame, setFrame] = useState<HTMLIFrameElement | null>(null);
+  const [ frame, setFrame ] = useState<HTMLIFrameElement | null>(null);
   const downAt = useRef<{ x: number; y: number } | null>(null);
   const pinRect = usePinRect(frame, props.pinId);
-  const src = `/boards/${encodeURIComponent(props.board.file)}?rev=${props.board.rev}`;
+  const src = `/boards/${ encodeURIComponent(props.board.file) }?rev=${ props.board.rev }`;
 
   // the comp's own links go nowhere here: the speak logo points at «/», which is design loupe
   // itself, and a live board that followed it showed a second loupe inside the canvas
@@ -35,11 +35,14 @@ export const Board = (props: BoardProps) => {
         event.preventDefault();
     };
     const handleLoad = () => {
+      // the iframe element is a DOM node kept in state, not React state: the `frame.src` below sets the DOM property, never a value React renders from
+      // oxlint-disable-next-line react/immutability
       const doc = frame.contentDocument;
       if (!doc || doc.location.href === 'about:blank') return;
       // a frame that left its board anyway (a script, a redirect) is sent back to it
       if (!doc.location.pathname.startsWith('/boards/')) {
         frame.src = src;
+
         return;
       }
       doc.addEventListener('click', block, true);
@@ -47,100 +50,107 @@ export const Board = (props: BoardProps) => {
     };
     frame.addEventListener('load', handleLoad);
     handleLoad();
+
     return () => frame.removeEventListener('load', handleLoad);
-  }, [frame, src]);
+  }, [ frame, src ]);
 
   // a live frame has the keyboard, so its own Esc must reach the surface too
   useEffect(() => {
     const view = frame?.contentWindow;
     if (!(props.isLive && frame && view)) return;
+    const onLive = props.onLive;
     const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') props.onLive(null);
+      if (event.key === 'Escape') onLive(null);
     };
     view.addEventListener('keydown', handleKey);
     frame.focus();
+
     return () => view.removeEventListener('keydown', handleKey);
-  }, [frame, props.isLive, props.onLive]);
+  }, [ frame, props.isLive, props.onLive ]);
 
   return (
     <div
-      className={props.isLive ? 'loupe-board-live absolute' : 'absolute'}
-      data-board={props.board.name}
-      id={`board-${props.board.name}`}
-      style={{
+      className = { props.isLive ? 'loupe-board-live absolute' : 'absolute' }
+      data-board = { props.board.name }
+      id = { `board-${ props.board.name }` }
+      style = {{
         height: props.board.h,
-        left: props.left,
-        top: props.top,
-        width: props.board.w,
+        left:   props.left,
+        top:    props.top,
+        width:  props.board.w,
       }}>
       <KeepScale
-        className='pointer-events-none absolute bottom-full left-0 pb-1.5'
+        className = 'pointer-events-none absolute bottom-full left-0 pb-1.5'
         // the title keeps its screen size but never runs wider than its board, so zoomed out they never overlap
-        style={{
+        style = {{
           transformOrigin: 'bottom left',
-          width: `calc(${props.board.w}px * var(--zoom, 1))`,
+          width:           `calc(${ props.board.w }px * var(--zoom, 1))`,
         }}>
         <span
-          className='block truncate font-medium text-desk-ink text-sm'
-          title={props.board.title}>
-          {props.board.title}
+          className = 'block truncate text-sm font-medium text-desk-ink'
+          title = { props.board.title }>
+          { props.board.title }
         </span>
       </KeepScale>
       <Virtualize
-        className='absolute inset-0 bg-background shadow-sm'
-        height={props.board.h}
-        margin={NEAR_MARGIN}
-        placeholder={
+        className = 'absolute inset-0 bg-background shadow-sm'
+        height = { props.board.h }
+        margin = { NEAR_MARGIN }
+        width = { props.board.w }
+        x = { props.left }
+        y = { props.top }
+        placeholder = {
           <div
-            className='absolute inset-0 grid place-items-center bg-background/60 shadow-sm'
-            data-placeholder>
+            data-placeholder
+            className = 'absolute inset-0 grid place-items-center bg-background/60 shadow-sm'>
             <KeepScale>
-              <span className='text-desk-ink text-sm'>{props.board.title}</span>
+              <span className = 'text-sm text-desk-ink'>{ props.board.title }</span>
             </KeepScale>
           </div>
-        }
-        width={props.board.w}
-        x={props.left}
-        y={props.top}>
+        }>
         <iframe
-          className='block border-0'
-          height={props.board.h}
+          key = { props.board.rev }
+          ref = { setFrame }
+          className = 'block border-0'
+          height = { props.board.h }
           // a cover board is a picture: nothing inside it takes Tab or a click until it is live
-          inert={!props.isLive}
-          key={props.board.rev}
-          ref={setFrame}
+          inert = { !props.isLive }
           // same-origin on purpose: the loupe reads the board's document to place the ring
-          sandbox='allow-scripts allow-same-origin'
-          src={src}
-          style={{ pointerEvents: props.isLive ? 'auto' : 'none' }}
-          tabIndex={props.isLive ? 0 : -1}
-          title={props.board.title}
-          width={props.board.w}
+          sandbox = 'allow-scripts allow-same-origin'
+          src = { src }
+          style = {{ pointerEvents: props.isLive ? 'auto' : 'none' }}
+          // out of the tab order until it is live: the board behind the glass takes no keys
+          // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+          tabIndex = { props.isLive ? 0 : -1 }
+          title = { props.board.title }
+          width = { props.board.w }
         />
-        {pinRect ? (
+        { pinRect ? (
           <motion.div
-            animate={{ opacity: 1 }}
-            className='loupe-ring pointer-events-none absolute'
-            data-ring={props.pinId}
-            initial={{ opacity: 0 }}
-            style={{
+            animate = {{ opacity: 1 }}
+            className = 'loupe-ring pointer-events-none absolute'
+            data-ring = { props.pinId }
+            initial = {{ opacity: 0 }}
+            transition = {{ duration: 0.25 }}
+            style = {{
               // the ring stands 2 screen px off the pin, so its corner is the pin's corner plus that gap
-              borderRadius: `calc(${pinRect.radius}px + 2px / var(--zoom, 1))`,
-              height: pinRect.h,
-              left: pinRect.x,
-              top: pinRect.y,
-              width: pinRect.w,
+              borderRadius: `calc(${ pinRect.radius }px + 2px / var(--zoom, 1))`,
+              height:       pinRect.h,
+              left:         pinRect.x,
+              top:          pinRect.y,
+              width:        pinRect.w,
             }}
-            transition={{ duration: 0.25 }}
           />
-        ) : null}
+        ) : null }
       </Virtualize>
-      {props.isLive ? null : (
+      { props.isLive ? null : (
         <button
-          aria-label={`use ${props.board.title} — hover and play; Esc returns to panning`}
-          className='absolute inset-0 cursor-grab bg-transparent outline-none transition-colors hover:bg-loupe/[0.04] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:cursor-grabbing'
+          aria-label = { `use ${ props.board.title } — hover and play; Esc returns to panning` }
+          className = 'absolute inset-0 cursor-grab bg-transparent transition-colors outline-none hover:bg-loupe/[0.04] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:cursor-grabbing'
+          title = { props.board.title }
+          type = 'button'
           // a press that moves is a pan, never a click
-          onClick={(event) => {
+          onClick = { (event) => {
             const start = downAt.current;
             if (
               start &&
@@ -148,24 +158,20 @@ export const Board = (props: BoardProps) => {
             )
               return;
             props.onLive(props.board.name);
-          }}
+          } }
           // Tab onto a board half under the panel brings it on screen; a pointer press is not a reveal
-          onFocus={(event) => {
+          onFocus = { (event) => {
             if (event.currentTarget.matches(':focus-visible'))
               props.onReveal(props.board.name);
-          }}
-          onPointerDown={(event) => {
+          } }
+          onPointerDown = { (event) => {
             downAt.current = { x: event.clientX, y: event.clientY };
-          }}
-          title={props.board.title}
-          type='button'
+          } }
         />
-      )}
+      ) }
     </div>
   );
 };
-
-/* Helpers */
 
 /** how long after a load the pin is re-read, so the runtime's render and late fonts are caught */
 const SETTLE_MS = 1500;
@@ -179,12 +185,13 @@ const usePinRect = (
   frame: HTMLIFrameElement | null,
   pinId: string | undefined,
 ) => {
-  const [rect, setRect] = useState<PinRect | null>(null);
+  const [ rect, setRect ] = useState<PinRect | null>(null);
 
   // a new revision remounts the frame (keyed by rev), so `frame` changes with it
   useEffect(() => {
     if (!(pinId && frame)) {
       setRect(null);
+
       return;
     }
     let raf = 0;
@@ -218,17 +225,16 @@ const usePinRect = (
     };
     frame.addEventListener('load', handleLoad);
     if (frame.contentDocument?.readyState === 'complete') handleLoad();
+
     return () => {
       cancelAnimationFrame(raf);
       frame.removeEventListener('load', handleLoad);
       frame.contentWindow?.removeEventListener('resize', read);
     };
-  }, [frame, pinId]);
+  }, [ frame, pinId ]);
 
   return rect;
 };
-
-/* Types */
 
 /** the pin's box and corner radius, in board px */
 interface PinRect extends Rect {
@@ -236,14 +242,14 @@ interface PinRect extends Rect {
 }
 
 interface BoardProps {
-  board: BoardView;
-  isLive: boolean;
-  left: number;
+  board:    BoardView;
+  isLive:   boolean;
+  left:     number;
   /** a board name makes it live, null makes every board a cover again */
-  onLive: (board: string | null) => void;
+  onLive:   (board: string | null) => void;
   /** keyboard focus landed on the board's cover */
   onReveal: (board: string) => void;
   /** the open ask's pin on this board, ringed */
-  pinId: string | undefined;
-  top: number;
+  pinId:    string | undefined;
+  top:      number;
 }

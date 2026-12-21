@@ -11,7 +11,7 @@ export async function POST(request: Request) {
   if (!validated.success) {
     return NextResponse.json(
       {
-        errors: validated.error.flatten().fieldErrors,
+        errors:  validated.error.flatten().fieldErrors,
         message: 'Missing Fields. Failed to Create Invoice.',
       },
       { status: 400 },
@@ -41,7 +41,7 @@ export async function PUT(request: Request) {
   if (!validated.success) {
     return NextResponse.json(
       {
-        errors: validated.error.flatten().fieldErrors,
+        errors:  validated.error.flatten().fieldErrors,
         message: 'Missing Fields. Failed to Update Invoice.',
       },
       { status: 400 },
@@ -49,7 +49,7 @@ export async function PUT(request: Request) {
   }
 
   await prisma.invoice.update({
-    data: validated.data,
+    data:  validated.data,
     where: { id },
   });
 

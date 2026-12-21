@@ -1,11 +1,11 @@
-import { Suspense, lazy, useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import {
-  type ErrorComponentProps,
-  Link,
-  Outlet,
   createRootRoute,
   createRoute,
   createRouter,
+  type ErrorComponentProps,
+  Link,
+  Outlet,
   redirect,
 } from '@tanstack/react-router';
 
@@ -30,21 +30,21 @@ const Campaign = lazy(() =>
  * Declared before the routes because they reference it at module init.
  */
 const RouteError = (props: ErrorComponentProps) => {
-  useEffect(() => errorReport(props.error), [props.error]);
+  useEffect(() => errorReport(props.error), [ props.error ]);
 
   const message =
     props.error instanceof Error ? props.error.message : String(props.error);
 
   return (
-    <div className='flex h-full flex-col items-start gap-3 p-6'>
-      <h1 className='text-lg text-orange tracking-[0.3em]'>TROPHY.SYS</h1>
-      <p className='text-[13px] text-red'>something broke while rendering.</p>
-      <pre className='max-w-full select-text overflow-x-auto border border-line bg-bg-lift p-3 text-[12px] text-fg-soft'>
-        {message}
+    <div className = 'flex h-full flex-col items-start gap-3 p-6'>
+      <h1 className = 'text-lg tracking-[0.3em] text-orange'>TROPHY.SYS</h1>
+      <p className = 'text-[13px] text-red'>something broke while rendering.</p>
+      <pre className = 'max-w-full overflow-x-auto border border-line bg-bg-lift p-3 text-[12px] text-fg-soft select-text'>
+        { message }
       </pre>
       <Link
-        className='cursor-pointer border border-line px-3 py-1 text-[12px] text-orange uppercase tracking-[0.15em] transition-colors hover:border-orange focus-visible:outline focus-visible:outline-orange'
-        to='/console'>
+        className = 'cursor-pointer border border-line px-3 py-1 text-[12px] tracking-[0.15em] text-orange uppercase transition-colors hover:border-orange focus-visible:outline focus-visible:outline-orange'
+        to = '/console'>
         go to admin
       </Link>
     </div>
@@ -59,14 +59,14 @@ const RouteError = (props: ErrorComponentProps) => {
  * hanging off a pathless layout route instead.
  */
 const rootRoute = createRootRoute({
-  component: Outlet,
+  component:      Outlet,
   errorComponent: RouteError,
 });
 
 const shellRoute = createRoute({
-  component: Layout,
+  component:      Layout,
   getParentRoute: () => rootRoute,
-  id: '_shell',
+  id:             '_shell',
 });
 
 /**
@@ -79,38 +79,38 @@ const indexRoute = createRoute({
     throw redirect({ replace: true, to: '/library' });
   },
   getParentRoute: () => shellRoute,
-  path: '/',
+  path:           '/',
 });
 
 const libraryRoute = createRoute({
-  component: Library,
+  component:      Library,
   getParentRoute: () => shellRoute,
-  path: '/library',
+  path:           '/library',
 });
 
 const libraryIndexRoute = createRoute({
-  component: LibraryEmpty,
+  component:      LibraryEmpty,
   getParentRoute: () => libraryRoute,
-  path: '/',
+  path:           '/',
 });
 
 const libraryGameRoute = createRoute({
-  component: LibraryGame,
+  component:      LibraryGame,
   getParentRoute: () => libraryRoute,
-  path: '$gameId',
+  path:           '$gameId',
 });
 
 const journalRoute = createRoute({
-  component: Journal,
+  component:      Journal,
   getParentRoute: () => shellRoute,
-  path: '/journal',
+  path:           '/journal',
 });
 
 const campaignRoute = createRoute({
   component: () => (
     <Suspense
-      fallback={
-        <p className='grid flex-1 place-items-center text-[12px] text-dim'>
+      fallback = {
+        <p className = 'grid flex-1 place-items-center text-[12px] text-dim'>
           loading the charts…
         </p>
       }>
@@ -118,21 +118,21 @@ const campaignRoute = createRoute({
     </Suspense>
   ),
   getParentRoute: () => shellRoute,
-  path: '/campaign',
+  path:           '/campaign',
 });
 
 const consoleRoute = createRoute({
-  component: ConsoleView,
+  component:      ConsoleView,
   getParentRoute: () => rootRoute,
-  path: '/console',
+  path:           '/console',
 });
 
 export const router = createRouter({
   defaultErrorComponent: RouteError,
-  routeTree: rootRoute.addChildren([
+  routeTree:             rootRoute.addChildren([
     shellRoute.addChildren([
       indexRoute,
-      libraryRoute.addChildren([libraryIndexRoute, libraryGameRoute]),
+      libraryRoute.addChildren([ libraryIndexRoute, libraryGameRoute ]),
       journalRoute,
       campaignRoute,
     ]),

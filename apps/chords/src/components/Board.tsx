@@ -108,13 +108,13 @@ export const Board = (props: BoardProps) => {
           binds = { bound.get(label) ?? [] }
           dragging = { props.dragging }
           isLit = { modKeys.has(label) && lit.has(label) }
+          isNoted = { props.noted.has(label) }
+          isPending = { props.pending.includes(label) }
+          isSelected = { props.selected === label }
           label = { label }
           layer = { props.layer }
-          noted = { props.noted.has(label) }
-          pending = { props.pending.includes(label) }
           pressed = { props.pressed }
           presses = { props.presses }
-          selected = { props.selected === label }
           width = { width }
           onSelect = { props.onSelect }
         />
@@ -172,13 +172,13 @@ const Keycap = (props: KeycapProps) => {
     props.dragging &&
     !isMod &&
     !isSource &&
-    !props.pending &&
+    !props.isPending &&
     props.binds.length === 0,
   );
 
   const drag = useDraggable({
     data:     { hotkey: movable },
-    disabled: !movable || props.pending,
+    disabled: !movable || props.isPending,
     id:       `cap:${ props.label }`,
   });
   const drop = useDroppable({
@@ -203,8 +203,8 @@ const Keycap = (props: KeycapProps) => {
   // The selected key is where the keyboard is: a click lands focus here anyway, and a rebind
   // or a stats link selects without a click, so the cap takes it — never the note field.
   useEffect(() => {
-    if (props.selected) cap.current?.focus({ preventScroll: true });
-  }, [ props.selected ]);
+    if (props.isSelected) cap.current?.focus({ preventScroll: true });
+  }, [ props.isSelected ]);
 
   // 📌 The surface says unbound, the label does not. A free key and an unheld modifier are
   // focusable, operable buttons — clicking one selects it — so their legend is an accessible
@@ -234,7 +234,7 @@ const Keycap = (props: KeycapProps) => {
   const [ first, ...more ] = props.binds;
   const boundLabel =
     (first?.action ?? '') + (more.length ? ` +${ more.length }` : '');
-  const actionLabel = props.pending && !first ? 'was here…' : boundLabel;
+  const actionLabel = props.isPending && !first ? 'was here…' : boundLabel;
 
   return (
     <button
@@ -243,7 +243,7 @@ const Keycap = (props: KeycapProps) => {
         drag.ref(element);
         drop.ref(element);
       } }
-      aria-busy = { props.pending }
+      aria-busy = { props.isPending }
       // 📌 Selection cannot ride aria-pressed here. dnd-kit writes its own a11y set
       // straight onto this node — aria-roledescription, aria-grabbed, and aria-pressed,
       // which for it means "grabbed" — so React's value is overwritten the moment the
@@ -251,8 +251,8 @@ const Keycap = (props: KeycapProps) => {
       // appeared on the board and only :focus-visible was ever showing, which dies as
       // soon as focus moves to the note field. aria-current is the right word anyway:
       // this is the current item in a set, not a toggle.
-      aria-current = { props.selected }
-      className = { `${ BASE } ${ tone } ${ lip } ${ dragTone } ${ movable && !props.pending ? 'cursor-grab active:cursor-grabbing' : '' } ${ props.pending ? 'cursor-progress outline-2 outline-offset-1 outline-ink-3 outline-dashed' : '' }` }
+      aria-current = { props.isSelected }
+      className = { `${ BASE } ${ tone } ${ lip } ${ dragTone } ${ movable && !props.isPending ? 'cursor-grab active:cursor-grabbing' : '' } ${ props.isPending ? 'cursor-progress outline-2 outline-offset-1 outline-ink-3 outline-dashed' : '' }` }
       data-pressing = { pressing ? '' : undefined }
       type = 'button'
       style = {{
@@ -268,7 +268,7 @@ const Keycap = (props: KeycapProps) => {
       onClick = { () => {
         // The pointer comes up on the cap it dragged, so a drop ends in a click on the
         // source — which is not a selection.
-        if (drag.isDragging || drag.isDropping || props.pending) return;
+        if (drag.isDragging || drag.isDropping || props.isPending) return;
         props.onSelect(props.label);
       } }>
       { /*
@@ -288,12 +288,12 @@ const Keycap = (props: KeycapProps) => {
         { props.binds.length > 0 && (
           <span
             className = { `font-mono text-[12px]/none font-medium tabular-nums ${ hits ? 'text-accent' : 'text-ink-3' }` }>
-            { props.pending ? '…' : hits || '—' }
+            { props.isPending ? '…' : hits || '—' }
           </span>
         ) }
       </span>
       { /* a product's own mark says the app faster than a name cut to «Goo…»; the title keeps the name */ }
-      { props.binds[ 0 ] && !props.pending && hasLogo(props.binds[ 0 ].action) ? (
+      { props.binds[ 0 ] && !props.isPending && hasLogo(props.binds[ 0 ].action) ? (
         <span className = 'flex items-center gap-1'>
           <AppLogo fallback = 'none' name = { props.binds[ 0 ].action } size = { 16 } />
           { /* the mark is alt="" — the cap's accessible name still carries its action */ }
@@ -310,7 +310,7 @@ const Keycap = (props: KeycapProps) => {
         </span>
       ) }
       { /* The corner the count left. A 7px dot fits anywhere; the count did not. */ }
-      { props.noted && (
+      { props.isNoted && (
         <span className = 'absolute right-1.5 bottom-1.5 size-[7px] rounded-full bg-accent' />
       ) }
     </button>
@@ -403,16 +403,16 @@ interface BoardProps {
 }
 
 interface KeycapProps {
-  binds:    readonly Hotkey[];
-  dragging: Hotkey | null;
-  isLit:    boolean;
-  label:    string;
-  layer:    string;
-  noted:    boolean;
-  onSelect: (key: string) => void;
-  pending:  boolean;
-  pressed:  { chord: string; at: number } | null;
-  presses:  Record<string, number>;
-  selected: boolean;
-  width:    number;
+  binds:      readonly Hotkey[];
+  dragging:   Hotkey | null;
+  isLit:      boolean;
+  isNoted:    boolean;
+  isPending:  boolean;
+  isSelected: boolean;
+  label:      string;
+  layer:      string;
+  onSelect:   (key: string) => void;
+  pressed:    { chord: string; at: number } | null;
+  presses:    Record<string, number>;
+  width:      number;
 }

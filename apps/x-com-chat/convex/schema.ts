@@ -1,5 +1,3 @@
-/** biome-ignore-all assist/source/useSortedKeys: it is better to sort schema manually */
-
 import { defineSchema, defineTable } from 'convex/server';
 import { v } from 'convex/values';
 
@@ -8,11 +6,11 @@ export const SchemaMessageList = v.array(v.any());
 
 export default defineSchema({
   friend: defineTable({
-    name: v.string(),
+    name:   v.string(),
     system: v.string(),
   }),
   chats: defineTable({
-    friendId: v.string(),
+    friendId:    v.string(),
     messageList: SchemaMessageList,
-  }).index('by_friendId', ['friendId']),
+  }).index('by_friendId', [ 'friendId' ]),
 });

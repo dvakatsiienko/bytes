@@ -24,28 +24,6 @@ export class SpaceXAPI extends RESTDataSource {
   }
 
   /**
-   * Every launch the gateway holds — its rolling window of recent flights plus
-   * the next scheduled one, about a hundred rows.
-   *
-   * Sorted ascending by date and numbered from there, because the gateway has
-   * no flight number and `Query.launches` paginates on one: the cursor is the
-   * last item's `flightNumber`, so it has to rise with time and stay stable
-   * between requests.
-   */
-  async getLaunches() {
-    const [launches, rockets] = await Promise.all([
-      this.get<GatewayLaunch[]>('v4/launches'),
-      this.get<GatewayRocket[]>('v4/rockets'),
-    ]);
-
-    const families = rocketFamilies(rockets);
-
-    return [...launches]
-      .sort((a, b) => Date.parse(a.date_utc) - Date.parse(b.date_utc))
-      .map((launch, index) => new LaunchModel(launch, index + 1, families));
-  }
-
-  /**
    * One launch by its derived id.
    *
    * The gateway has no per-launch route, so this reads the list and finds the
@@ -56,9 +34,31 @@ export class SpaceXAPI extends RESTDataSource {
     const launches = await this.getLaunches();
     const launch = launches.find((candidate) => candidate.id === id);
 
-    if (!launch) throw new Error(`Launch ${id} was not found!`);
+    if (!launch) throw new Error(`Launch ${ id } was not found!`);
 
     return launch;
+  }
+
+  /**
+   * Every launch the gateway holds — its rolling window of recent flights plus
+   * the next scheduled one, about a hundred rows.
+   *
+   * Sorted ascending by date and numbered from there, because the gateway has
+   * no flight number and `Query.launches` paginates on one: the cursor is the
+   * last item's `flightNumber`, so it has to rise with time and stay stable
+   * between requests.
+   */
+  async getLaunches() {
+    const [ launches, rockets ] = await Promise.all([
+      this.get<GatewayLaunch[]>('v4/launches'),
+      this.get<GatewayRocket[]>('v4/rockets'),
+    ]);
+
+    const families = rocketFamilies(rockets);
+
+    return [ ...launches ]
+      .sort((a, b) => Date.parse(a.date_utc) - Date.parse(b.date_utc))
+      .map((launch, index) => new LaunchModel(launch, index + 1, families));
   }
 
   /**
@@ -68,15 +68,15 @@ export class SpaceXAPI extends RESTDataSource {
    */
   async getLaunchesByIds(ids: string[], allowMissing = false) {
     const launches = await this.getLaunches();
-    const byId = new Map(launches.map((launch) => [launch.id, launch]));
+    const byId = new Map(launches.map((launch) => [ launch.id, launch ]));
 
     return ids.flatMap((id) => {
       const launch = byId.get(id);
 
-      if (launch) return [launch];
+      if (launch) return [ launch ];
       if (allowMissing) return [];
 
-      throw new Error(`Launch ${id} was not found!`);
+      throw new Error(`Launch ${ id } was not found!`);
     });
   }
 }

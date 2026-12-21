@@ -10,7 +10,7 @@ test('a write from the studio page itself is trusted', () => {
       headers: {
         'content-type': 'application/json',
         host,
-        origin: `http://${host}`,
+        origin:         `http://${ host }`,
       },
       method: 'POST',
     }),
@@ -23,7 +23,7 @@ test('a write from another site is refused', () => {
       headers: {
         'content-type': 'application/json',
         host,
-        origin: 'https://evil.example',
+        origin:         'https://evil.example',
       },
       method: 'POST',
     }),
@@ -34,7 +34,7 @@ test('a write that is not json is refused, since a page elsewhere can send text 
   expect(
     isTrustedRequest({
       headers: { 'content-type': 'text/plain', host },
-      method: 'POST',
+      method:  'POST',
     }),
   ).toBe(false);
 });
@@ -43,7 +43,7 @@ test('a read needs no checks', () => {
   expect(
     isTrustedRequest({
       headers: { host, origin: 'https://evil.example' },
-      method: 'GET',
+      method:  'GET',
     }),
   ).toBe(true);
 });

@@ -9,17 +9,16 @@ export const LinkActive = (props: NavLinksProps) => {
 
   return (
     <Link
-      className={linkActiveCn({
+      href = { props.href }
+      className = { linkActiveCn({
         className: props.className,
-        intent: pathname === props.href ? 'active' : undefined,
-      })}
-      href={props.href}>
-      {props.children}
+        intent:    pathname === props.href ? 'active' : undefined,
+      }) }>
+      { props.children }
     </Link>
   );
 };
 
-/* Styles */
 const linkActiveCn = cva({
   base: cx(
     // TODO put into theme
@@ -34,8 +33,7 @@ const linkActiveCn = cva({
   },
 });
 
-/* Types */
 interface NavLinksProps extends React.PropsWithChildren {
   className?: string;
-  href: string;
+  href:       string;
 }

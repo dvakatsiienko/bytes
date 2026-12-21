@@ -3,9 +3,9 @@ import type { Revenue } from '~/prisma/client';
 export const formatDateToLocal = (dateStr: Date, locale = 'en-US') => {
   const date = new Date(dateStr);
   const options: Intl.DateTimeFormatOptions = {
-    day: 'numeric',
+    day:   'numeric',
     month: 'short',
-    year: 'numeric',
+    year:  'numeric',
   };
   const formatter = new Intl.DateTimeFormat(locale, options);
 
@@ -20,7 +20,7 @@ export const generateYAxis = (revenue: Revenue[]) => {
   const topLabel = Math.ceil(highestRecord / 1000) * 1000;
 
   for (let i = topLabel; i >= 0; i -= 1000) {
-    yAxisLabels.push(`$${i / 1000}K`);
+    yAxisLabels.push(`$${ i / 1000 }K`);
   }
 
   return { topLabel, yAxisLabels };
@@ -36,13 +36,13 @@ export const generatePagination = (currentPage: number, totalPages: number) => {
   // If the current page is among the first 3 pages,
   // show the first 3, an ellipsis, and the last 2 pages.
   if (currentPage <= 3) {
-    return [1, 2, 3, '...', totalPages - 1, totalPages];
+    return [ 1, 2, 3, '...', totalPages - 1, totalPages ];
   }
 
   // If the current page is among the last 3 pages,
   // show the first 2, an ellipsis, and the last 3 pages.
   if (currentPage >= totalPages - 2) {
-    return [1, 2, '...', totalPages - 2, totalPages - 1, totalPages];
+    return [ 1, 2, '...', totalPages - 2, totalPages - 1, totalPages ];
   }
 
   // If the current page is somewhere in the middle,

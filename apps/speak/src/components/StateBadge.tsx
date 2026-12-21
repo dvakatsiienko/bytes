@@ -6,19 +6,18 @@ export const StateBadge = (props: StateBadgeProps) => {
 
   return (
     <span
-      className={`shrink-0 whitespace-nowrap rounded border border-current px-2 text-sm leading-5 ${(state && stateColour[state]) ?? 'text-muted-foreground'}`}
-      title={props.state?.note && quotaTitle(props.state.note)}>
-      {state ?? 'unknown'}
+      className = { `shrink-0 rounded border border-current px-2 text-sm leading-5 whitespace-nowrap ${ (state && stateColour[ state ]) ?? 'text-muted-foreground' }` }
+      title = { props.state?.note && quotaTitle(props.state.note) }>
+      { state ?? 'unknown' }
     </span>
   );
 };
 
-/* Helpers */
 const stateColour: Record<State, string> = {
   // waiting states, not errors: the chain already skips them, so they read quiet, never red or amber
-  benched: 'text-muted-foreground',
-  live: 'text-ok',
-  'no key': 'text-destructive',
+  benched:    'text-muted-foreground',
+  live:       'text-ok',
+  'no key':   'text-destructive',
   'no quota': 'text-muted-foreground',
 };
 
@@ -28,13 +27,13 @@ const probeNote = /^\d+ of \d+ credits left/u;
 const refusalNote = /have (?<left>\d+) credits? remaining/u;
 
 const quotaTitle = (note: string) => {
-  if (probeNote.test(note)) return `${note} — the chain skips it until then`;
+  if (probeNote.test(note)) return `${ note } — the chain skips it until then`;
   const left = note.match(refusalNote)?.groups?.left;
-  const lead = left === undefined ? 'out of quota' : `${left} credits left`;
-  return `${lead} — the chain skips it until they return. ${note}`;
+  const lead = left === undefined ? 'out of quota' : `${ left } credits left`;
+
+  return `${ lead } — the chain skips it until they return. ${ note }`;
 };
 
-/* Types */
 interface StateBadgeProps {
-  state?: Health;
+  state?: Health | undefined;
 }

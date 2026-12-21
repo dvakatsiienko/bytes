@@ -16,7 +16,7 @@ export const countTotal = (counts: TrophyCounts) =>
  */
 export const countShare = (counts: {
   defined: TrophyCounts;
-  earned: TrophyCounts;
+  earned:  TrophyCounts;
 }) => sharePercent(countTotal(counts.earned), countTotal(counts.defined));
 
 /**
@@ -46,20 +46,21 @@ export const nowPlayingId = (archive: TrophyArchive | undefined) => {
   if (!(newest && archive?.syncedAt)) return null;
 
   const age = Date.parse(archive.syncedAt) - Date.parse(newest.at);
+
   return age <= NOW_PLAYING_DAYS * 86_400_000 ? newest.gameId : null;
 };
 
 const NOW_PLAYING_DAYS = 7;
 
 export const gameLookup = (games: Game[]) =>
-  new Map(games.map((game) => [game.id, game]));
+  new Map(games.map((game) => [ game.id, game ]));
 /**
  * The local calendar day an instant falls on. Every date bucket on this route
  * is wall-clock — "what day did you play" is not a UTC question, and the two
  * disagree for every trophy earned after 01:00 local.
  */
 export const dayKey = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  `${ date.getFullYear() }-${ String(date.getMonth() + 1).padStart(2, '0') }-${ String(date.getDate()).padStart(2, '0') }`;
 
 /**
  * 🕔 The gaming day ends at 05:00 local, not at midnight.
@@ -94,23 +95,24 @@ export const DAY_ROLLOVER_HOURS = 5;
  * `Array.sort` is stable, so anything still tied keeps the archive's own order.
  */
 export const trophyOrder = (a: ArchivedTrophy, b: ArchivedTrophy) =>
-  b.at.localeCompare(a.at) || GRADE_RANK[b.grade] - GRADE_RANK[a.grade];
+  b.at.localeCompare(a.at) || GRADE_RANK[ b.grade ] - GRADE_RANK[ a.grade ];
 
 const GRADE_RANK: Record<TrophyGrade, number> = {
-  bronze: 0,
-  gold: 2,
+  bronze:   0,
+  gold:     2,
   platinum: 3,
-  silver: 1,
+  silver:   1,
 };
 
 export const monthKey = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+  `${ date.getFullYear() }-${ String(date.getMonth() + 1).padStart(2, '0') }`;
 /** Sorts ascending and takes the middle value; 0 for an empty list. */
 export const median = (values: number[]) => {
   if (values.length === 0) return 0;
-  const sorted = [...values].sort((a, b) => a - b);
+  const sorted = [ ...values ].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
-  const low = sorted[middle - 1] ?? 0;
-  const high = sorted[middle] ?? 0;
+  const low = sorted[ middle - 1 ] ?? 0;
+  const high = sorted[ middle ] ?? 0;
+
   return sorted.length % 2 === 0 ? (low + high) / 2 : high;
 };

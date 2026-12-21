@@ -3,8 +3,8 @@ import { join, resolve } from 'node:path';
 
 import type { AskView } from '../server/job.ts';
 import {
-  InputError,
   claimPush,
+  InputError,
   markAsk,
   readAnswers,
   readJob,
@@ -25,24 +25,24 @@ const usage = `loupe <verb> <job dir> — the designer's side of design-loupe
 
   the page runs at http://localhost:\${PORT:-5181}`;
 
-const [verb, jobArg, ...rest] = process.argv.slice(2);
+const [ verb, jobArg, ...rest ] = process.argv.slice(2);
 const fail = (message: string, code = 2): never => {
-  console.error(`loupe: ${message}`);
+  console.error(`loupe: ${ message }`);
   process.exit(code);
 };
 if (!verb || verb === '--help' || verb === '-h') {
   console.log(usage);
   process.exit(verb ? 0 : 2);
 }
-if (!jobArg) fail(`${verb} needs a job dir — loupe --help`);
+if (!jobArg) fail(`${ verb } needs a job dir — loupe --help`);
 const jobDir = resolve(jobArg ?? '');
-if (!existsSync(join(jobDir, 'asks.json'))) fail(`no asks.json in ${jobDir}`);
+if (!existsSync(join(jobDir, 'asks.json'))) fail(`no asks.json in ${ jobDir }`);
 // a worktree's dev server runs at 5181 + its offset (`worktree:seed`), so the push link must too
 const offsetFile = resolve(import.meta.dirname, '../../../.worktree-offset');
 const offset = existsSync(offsetFile)
   ? Number(readFileSync(offsetFile, 'utf8').trim()) || 0
   : 0;
-const origin = `http://localhost:${process.env.PORT ?? 5181 + offset}`;
+const origin = `http://localhost:${ process.env.PORT ?? 5181 + offset }`;
 /** how soon a failed read is tried again; above the dispatch, which runs the verbs before any later const exists */
 const RETRY_MS = 500;
 
@@ -50,7 +50,7 @@ try {
   if (verb === 'round') await round();
   else if (verb === 'wait') await wait();
   else if (verb === 'mark') await mark();
-  else fail(`no verb ${verb} — loupe --help`);
+  else fail(`no verb ${ verb } — loupe --help`);
 } catch (error) {
   if (error instanceof InputError) fail(error.message, 1);
   fail(error instanceof Error ? error.message : String(error));
@@ -61,14 +61,14 @@ async function round() {
   const job = await readJob(jobDir);
   // a moved ask is locked until it is re-pinned, so it is not one to push
   const open = job.asks.filter((ask) => ask.state === 'open' && !ask.isMoved);
-  const [first] = open;
+  const [ first ] = open;
   if (!first)
     throw new InputError(
-      `nothing open in round ${job.round}, so there is nothing to push`,
+      `nothing open in round ${ job.round }, so there is nothing to push`,
     );
   const asks = await claimPush(jobDir);
   console.log(
-    `${job.name} · round ${asks.round}: ${open.length} ${open.length === 1 ? 'ask' : 'asks'} → ${origin}${askPath(job.name, first.id)}`,
+    `${ job.name } · round ${ asks.round }: ${ open.length } ${ open.length === 1 ? 'ask' : 'asks' } → ${ origin }${ askPath(job.name, first.id) }`,
   );
 }
 
@@ -76,7 +76,7 @@ async function wait() {
   // a handover already on file at start was read before; only the next ones wake the designer
   let handled = (await readAnswers(jobDir)).sent.length;
   const job = await readJob(jobDir);
-  console.error(`loupe: waiting on the next handover for ${job.name}`);
+  console.error(`loupe: waiting on the next handover for ${ job.name }`);
   // `handled` moves only after the block prints, so a read that fails mid-rewrite (the designer
   // writing the next round) is retried, never skipped
   const check = async () => {
@@ -84,18 +84,20 @@ async function wait() {
     if (file.sent.length <= handled) return;
     const fresh = await readJob(jobDir);
     const blocks = file.sent.slice(handled).map((handover, index) => {
-      const since = file.sent[handled + index - 1]?.at ?? '';
+      const since = file.sent[ handled + index - 1 ]?.at ?? '';
       const lineList = fresh.asks
         // a moved ask is locked: its answer stays on file and never goes out
         .filter((ask) => {
           const at = ask.answer?.at;
+
           return (
             !ask.isMoved && at !== undefined && at > since && at <= handover.at
           );
         })
-        .map((ask) => `  ${ask.id}: ${describe(ask)}`);
+        .map((ask) => `  ${ ask.id }: ${ describe(ask) }`);
+
       return [
-        `round ${handover.round} handed over (${handover.by}): ${lineList.length} ${lineList.length === 1 ? 'answer' : 'answers'}`,
+        `round ${ handover.round } handed over (${ handover.by }): ${ lineList.length } ${ lineList.length === 1 ? 'answer' : 'answers' }`,
         ...lineList,
       ].join('\n');
     });
@@ -110,7 +112,7 @@ async function wait() {
     checkOnce().catch((error: unknown) => {
       // a half-written file retries; a bug in this script never hides behind the retry
       if (error instanceof ReferenceError || error instanceof TypeError) {
-        console.error(`loupe: wait stopped — ${error.message}`);
+        console.error(`loupe: wait stopped — ${ error.message }`);
         process.exit(1);
       }
       setTimeout(checkSoon, RETRY_MS);
@@ -120,7 +122,9 @@ async function wait() {
     if (name === 'answers.json' || name === 'asks.json') checkSoon();
   });
   // a held-open process: Monitor ends it
-  await new Promise(() => undefined);
+  await new Promise(() => {
+    // never settles
+  });
 }
 
 /** one answer in a handover: the pick, and the notes when there are any; a declaration, so it
@@ -129,16 +133,17 @@ function describe(ask: AskView) {
   const { answer } = ask;
   if (!answer) return 'no answer';
   const pick =
-    answer.pick === null ? 'no pick' : `«${ask.options[answer.pick]}»`;
+    answer.pick === null ? 'no pick' : `«${ ask.options[ answer.pick ] }»`;
   const last = answer.notes.at(-1);
   const notes = last
-    ? ` + ${answer.notes.length} ${answer.notes.length === 1 ? 'note' : 'notes'}, last «${last.text}»`
+    ? ` + ${ answer.notes.length } ${ answer.notes.length === 1 ? 'note' : 'notes' }, last «${ last.text }»`
     : '';
-  return `${pick}${notes} (board rev ${answer.rev})`;
+
+  return `${ pick }${ notes } (board rev ${ answer.rev })`;
 }
 
 async function mark() {
-  const [id, as, version] = rest;
+  const [ id, as, version ] = rest;
   if (!id || (as !== 'seen' && as !== 'applied'))
     fail('mark <job> <ask-id> seen | applied <version>');
   if (as === 'applied' && !version)
@@ -149,5 +154,5 @@ async function mark() {
       ? { as, id: id ?? '' }
       : { as: 'applied', id: id ?? '', version: version ?? '' },
   );
-  console.log(`loupe: ${id} ${as}${version ? ` in ${version}` : ''}`);
+  console.log(`loupe: ${ id } ${ as }${ version ? ` in ${ version }` : '' }`);
 }

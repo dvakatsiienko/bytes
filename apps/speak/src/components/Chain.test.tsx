@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { page } from 'vitest/browser';
 
 import { Chain } from '@/components/Chain.tsx';
 
@@ -19,31 +19,31 @@ test('a chain at rest runs no animation', async () => {
   const status = live.status as Status;
   await render(
     <Chain
-      config={config}
-      engines={live.voices.engines as EngineEntry[]}
-      isDown={false}
-      lang='en'
-      onChain={noop}
-      onFavourite={noop}
-      onKey={async () => undefined}
-      onPause={noop}
-      onPreview={noop}
-      onSample={noop}
-      onSettings={noop}
-      onStop={noop}
-      onVoice={noop}
-      sample='a line to hear'
-      sampleDefault='a line to hear'
-      saved={config}
+      config = { config }
+      engines = { live.voices.engines as EngineEntry[] }
+      isDown = { false }
+      lang = 'en'
+      sample = 'a line to hear'
+      sampleDefault = 'a line to hear'
+      saved = { config }
+      title = 'english'
       // a resting card beside the live ones: its meter is still too
-      status={{
+      status = {{
         ...status,
         engines: {
           ...status.engines,
           fish: { state: 'benched', until: '2099-01-01T00:00:00Z' },
         },
       }}
-      title='english'
+      onChain = { noop }
+      onFavourite = { noop }
+      onKey = { async () => undefined }
+      onPause = { noop }
+      onPreview = { noop }
+      onSample = { noop }
+      onSettings = { noop }
+      onStop = { noop }
+      onVoice = { noop }
     />,
   );
 
@@ -57,25 +57,25 @@ test('an off-the-line row keeps ▶ in place when its preview plays', async () =
   const status = live.status as Status;
   const chain = (playing?: { engine: 'speechify'; isPaused: boolean }) => (
     <Chain
-      config={config}
-      engines={live.voices.engines as EngineEntry[]}
-      isDown={false}
-      lang='en'
-      onChain={noop}
-      onFavourite={noop}
-      onKey={async () => undefined}
-      onPause={noop}
-      onPreview={noop}
-      onSample={noop}
-      onSettings={noop}
-      onStop={noop}
-      onVoice={noop}
-      playing={playing}
-      sample='a line to hear'
-      sampleDefault='a line to hear'
-      saved={config}
-      status={status}
-      title='english'
+      config = { config }
+      engines = { live.voices.engines as EngineEntry[] }
+      isDown = { false }
+      lang = 'en'
+      playing = { playing }
+      sample = 'a line to hear'
+      sampleDefault = 'a line to hear'
+      saved = { config }
+      status = { status }
+      title = 'english'
+      onChain = { noop }
+      onFavourite = { noop }
+      onKey = { async () => undefined }
+      onPause = { noop }
+      onPreview = { noop }
+      onSample = { noop }
+      onSettings = { noop }
+      onStop = { noop }
+      onVoice = { noop }
     />
   );
   const left = (name: RegExp) =>
@@ -93,26 +93,26 @@ test("every card stays inside the page's 552 px column", async () => {
   await page.viewport(600, 900);
   const config = live.config as Config;
   const screen = await render(
-    <div style={{ width: 552 }}>
+    <div style = {{ width: 552 }}>
       <Chain
-        config={config}
-        engines={live.voices.engines as EngineEntry[]}
-        isDown={false}
-        lang='en'
-        onChain={noop}
-        onFavourite={noop}
-        onKey={async () => undefined}
-        onPause={noop}
-        onPreview={noop}
-        onSample={noop}
-        onSettings={noop}
-        onStop={noop}
-        onVoice={noop}
-        sample='a line to hear'
-        sampleDefault='a line to hear'
-        saved={config}
-        status={live.status as Status}
-        title='english'
+        config = { config }
+        engines = { live.voices.engines as EngineEntry[] }
+        isDown = { false }
+        lang = 'en'
+        sample = 'a line to hear'
+        sampleDefault = 'a line to hear'
+        saved = { config }
+        status = { live.status as Status }
+        title = 'english'
+        onChain = { noop }
+        onFavourite = { noop }
+        onKey = { async () => undefined }
+        onPause = { noop }
+        onPreview = { noop }
+        onSample = { noop }
+        onSettings = { noop }
+        onStop = { noop }
+        onVoice = { noop }
       />
     </div>,
   );
@@ -130,26 +130,26 @@ test("the lead's voice picker keeps its 208 px when the window has room", async 
   await page.viewport(1280, 900);
   const config = live.config as Config;
   const screen = await render(
-    <div style={{ width: 1120 }}>
+    <div style = {{ width: 1120 }}>
       <Chain
-        config={config}
-        engines={live.voices.engines as EngineEntry[]}
-        isDown={false}
-        lang='en'
-        onChain={noop}
-        onFavourite={noop}
-        onKey={async () => undefined}
-        onPause={noop}
-        onPreview={noop}
-        onSample={noop}
-        onSettings={noop}
-        onStop={noop}
-        onVoice={noop}
-        sample='a line to hear'
-        sampleDefault='a line to hear'
-        saved={config}
-        status={live.status as Status}
-        title='english'
+        config = { config }
+        engines = { live.voices.engines as EngineEntry[] }
+        isDown = { false }
+        lang = 'en'
+        sample = 'a line to hear'
+        sampleDefault = 'a line to hear'
+        saved = { config }
+        status = { live.status as Status }
+        title = 'english'
+        onChain = { noop }
+        onFavourite = { noop }
+        onKey = { async () => undefined }
+        onPause = { noop }
+        onPreview = { noop }
+        onSample = { noop }
+        onSettings = { noop }
+        onStop = { noop }
+        onVoice = { noop }
       />
     </div>,
   );
@@ -160,7 +160,6 @@ test("the lead's voice picker keeps its 208 px when the window has room", async 
   expect(picker?.getBoundingClientRect().width).toBe(208);
 });
 
-/* Helpers */
 const PREVIEW_SPEECHIFY = /^preview speechify/iu;
 const PAUSE_SPEECHIFY = /^pause speechify/iu;
 const noop = () => undefined;

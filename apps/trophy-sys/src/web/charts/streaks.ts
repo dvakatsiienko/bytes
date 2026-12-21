@@ -21,8 +21,9 @@ const LIMIT = 10;
  * survive the arithmetic untouched.
  */
 const dayStep = (key: string, days: number) => {
-  const date = new Date(`${key}T12:00:00`);
+  const date = new Date(`${ key }T12:00:00`);
   date.setDate(date.getDate() + days);
+
   return dayKey(date);
 };
 
@@ -41,13 +42,14 @@ export const trophyStreaks = (trophies: ArchivedTrophy[]): StreakModel => {
   ].sort();
 
   const counts = new Map<string, number>();
+
   for (const trophy of trophies) {
     const key = gamingDayKey(new Date(trophy.at));
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
 
   const runs: Streak[] = [];
-  const [firstDay] = days;
+  const [ firstDay ] = days;
   let start = firstDay;
   let previous = firstDay;
   let length = 0;
@@ -61,8 +63,8 @@ export const trophyStreaks = (trophies: ArchivedTrophy[]): StreakModel => {
     } else {
       if (start && previous && length)
         runs.push({
-          days: length,
-          end: previous,
+          days:     length,
+          end:      previous,
           start,
           trophies: trophyTotal,
         });
@@ -86,7 +88,7 @@ export const trophyStreaks = (trophies: ArchivedTrophy[]): StreakModel => {
 
   return {
     current,
-    runs: [...runs].sort((a, b) => b.days - a.days).slice(0, LIMIT),
+    runs: [ ...runs ].sort((a, b) => b.days - a.days).slice(0, LIMIT),
   };
 };
 
@@ -95,23 +97,23 @@ export const streakChart = (model: StreakModel): BarChart => {
 
   const bars = model.runs.map((run) => ({
     fraction: run.days / peak,
-    id: `${run.start}-${run.end}`,
-    label: `${run.start} → ${run.end}`,
+    id:       `${ run.start }-${ run.end }`,
+    label:    `${ run.start } → ${ run.end }`,
     note:
       run === model.current
         ? 'still running'
-        : `${run.trophies} trophies in it`,
+        : `${ run.trophies } trophies in it`,
     rows: [
       { label: 'days', value: String(run.days) },
       { label: 'trophies', value: String(run.trophies) },
       { label: 'per day', value: (run.trophies / run.days).toFixed(1) },
     ],
-    tone: run === model.current ? BAR_TONE.done : BAR_TONE.past,
-    value: `${run.days}d`,
+    tone:  run === model.current ? BAR_TONE.done : BAR_TONE.past,
+    value: `${ run.days }d`,
   }));
 
   return {
-    axis: { format: (value) => `${Math.round(value)}d`, max: peak },
+    axis: { format: (value) => `${ Math.round(value) }d`, max: peak },
     bars,
   };
 };
@@ -122,18 +124,17 @@ export const STREAK_COLUMNS: ChartColumn<Streak>[] = [
   { cell: (run) => String(run.days), head: 'days', isNumeric: true },
   { cell: (run) => String(run.trophies), head: 'trophies', isNumeric: true },
   {
-    cell: (run) => (run.trophies / run.days).toFixed(1),
-    head: 'per day',
+    cell:      (run) => (run.trophies / run.days).toFixed(1),
+    head:      'per day',
     isNumeric: true,
   },
 ];
 
-/* Types */
 export interface Streak {
-  days: number;
+  days:     number;
   /** Local gaming day, `YYYY-MM-DD`. */
-  end: string;
-  start: string;
+  end:      string;
+  start:    string;
   trophies: number;
 }
 
@@ -141,5 +142,5 @@ export interface StreakModel {
   /** The run still alive today, if there is one. */
   current: Streak | null;
   /** The longest runs, longest first. */
-  runs: Streak[];
+  runs:    Streak[];
 }

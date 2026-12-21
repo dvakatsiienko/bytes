@@ -14,9 +14,9 @@ const OUT = '.vercel/output';
 
 /** `index.js` is the bundle esbuild already wrote into the .func directory. */
 const FUNCTION_CONFIG = {
-  handler: 'index.js',
-  launcherType: 'Nodejs',
-  runtime: 'nodejs26.x',
+  handler:          'index.js',
+  launcherType:     'Nodejs',
+  runtime:          'nodejs26.x',
   shouldAddHelpers: true,
 };
 
@@ -44,21 +44,21 @@ const OUTPUT_CONFIG = {
   version: 3,
 };
 
-const funcDir = `${OUT}/functions/api/handler.func`;
+const funcDir = `${ OUT }/functions/api/handler.func`;
 
 mkdirSync(funcDir, { recursive: true });
-cpSync('dist', `${OUT}/static`, { recursive: true });
+cpSync('dist', `${ OUT }/static`, { recursive: true });
 writeFileSync(
-  `${funcDir}/.vc-config.json`,
-  `${JSON.stringify(FUNCTION_CONFIG, null, 2)}\n`,
+  `${ funcDir }/.vc-config.json`,
+  `${ JSON.stringify(FUNCTION_CONFIG, null, 2) }\n`,
 );
 writeFileSync(
-  `${funcDir}/package.json`,
-  `${JSON.stringify(FUNCTION_PACKAGE, null, 2)}\n`,
+  `${ funcDir }/package.json`,
+  `${ JSON.stringify(FUNCTION_PACKAGE, null, 2) }\n`,
 );
 writeFileSync(
-  `${OUT}/config.json`,
-  `${JSON.stringify(OUTPUT_CONFIG, null, 2)}\n`,
+  `${ OUT }/config.json`,
+  `${ JSON.stringify(OUTPUT_CONFIG, null, 2) }\n`,
 );
 
-console.log(`build output assembled in ${OUT}`);
+console.log(`build output assembled in ${ OUT }`);

@@ -1,14 +1,9 @@
-import { fileURLToPath } from 'node:url';
 import type { OxlintConfig } from 'oxlint';
+
+import { plugin } from './plugin.ts';
 
 // the look no formatter offers. it runs after the formatter and always wins, so the order is format, then fix, twice:
 // sorting props moves lines, and the second round spaces them
-
-// resolved from here, so an app needs neither plugin in its own manifest
-const plugin = (name: string, specifier: string) => ({
-  name,
-  specifier: fileURLToPath(import.meta.resolve(specifier)),
-});
 
 const spaces = {
   'style/array-bracket-spacing': [

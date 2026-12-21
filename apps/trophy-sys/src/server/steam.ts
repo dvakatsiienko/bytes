@@ -50,12 +50,13 @@ const steamGet = async <T>(
   envelope = 'response',
 ): Promise<{
   isEmpty: boolean;
-  ok: boolean;
+  ok:      boolean;
   payload: Partial<T>;
-  status: number;
+  status:  number;
 }> => {
-  const url = new URL(`${API}/${path}`);
-  for (const [name, value] of Object.entries(params))
+  const url = new URL(`${ API }/${ path }`);
+
+  for (const [ name, value ] of Object.entries(params))
     url.searchParams.set(name, value);
 
   const reply = await fetch(url);
@@ -63,29 +64,29 @@ const steamGet = async <T>(
     string,
     Partial<T>
   >;
-  const payload = body[envelope] ?? {};
+  const payload = body[ envelope ] ?? {};
 
   return {
     isEmpty: Object.keys(payload).length === 0,
-    ok: reply.ok,
+    ok:      reply.ok,
     payload,
-    status: reply.status,
+    status:  reply.status,
   };
 };
 
 const privacyError = (what: string) =>
   new Error(
-    `steam returned an empty body for ${what} — the profile or its game details are private. Both "My profile" and "Game details" must be Public. This is not an empty library.`,
+    `steam returned an empty body for ${ what } — the profile or its game details are private. Both "My profile" and "Game details" must be Public. This is not an empty library.`,
   );
 
 /* Profile */
 
 interface RawPlayer {
-  avatarfull?: string;
+  avatarfull?:               string;
   communityvisibilitystate?: number;
-  personaname?: string;
-  profileurl?: string;
-  steamid?: string;
+  personaname?:              string;
+  profileurl?:               string;
+  steamid?:                  string;
 }
 
 export const profileFetch = async (): Promise<SteamProfile> => {
@@ -95,19 +96,19 @@ export const profileFetch = async (): Promise<SteamProfile> => {
     { key, steamids: steamId },
   );
 
-  if (!ok) throw new Error(`steam profile summary answered ${status}`);
+  if (!ok) throw new Error(`steam profile summary answered ${ status }`);
 
-  const player = payload.players?.[0];
+  const player = payload.players?.[ 0 ];
   if (!player) throw privacyError('the profile summary');
 
   const visibility = player.communityvisibilitystate ?? 0;
 
   return {
-    avatarUrl: player.avatarfull ?? '',
-    isPublic: visibility === 3,
-    name: player.personaname ?? '',
+    avatarUrl:  player.avatarfull ?? '',
+    isPublic:   visibility === 3,
+    name:       player.personaname ?? '',
     profileUrl: player.profileurl ?? '',
-    steamId: player.steamid ?? steamId,
+    steamId:    player.steamid ?? steamId,
     visibility,
   };
 };
@@ -115,10 +116,10 @@ export const profileFetch = async (): Promise<SteamProfile> => {
 /* Library */
 
 interface RawOwnedGame {
-  appid: number;
-  img_icon_url?: string;
-  name?: string;
-  playtime_forever?: number;
+  appid:              number;
+  img_icon_url?:      string;
+  name?:              string;
+  playtime_forever?:  number;
   rtime_last_played?: number;
 }
 
@@ -132,28 +133,28 @@ export const playedAtBuild = (seconds: number | undefined) =>
 
 export const gameBuild = (raw: RawOwnedGame): SteamGame => ({
   iconUrl: raw.img_icon_url
-    ? `${ICON_BASE}/${raw.appid}/${raw.img_icon_url}.jpg`
+    ? `${ ICON_BASE }/${ raw.appid }/${ raw.img_icon_url }.jpg`
     : '',
-  id: String(raw.appid),
-  name: raw.name ?? String(raw.appid),
+  id:          String(raw.appid),
+  name:        raw.name ?? String(raw.appid),
   playSeconds: (raw.playtime_forever ?? 0) * 60,
-  playedAt: playedAtBuild(raw.rtime_last_played),
-  source: 'steam',
+  playedAt:    playedAtBuild(raw.rtime_last_played),
+  source:      'steam',
 });
 
 export const gamesFetch = async (): Promise<SteamGame[]> => {
   const { key, steamId } = credentialsRead();
   const { isEmpty, ok, payload, status } = await steamGet<{
     game_count: number;
-    games: RawOwnedGame[];
+    games:      RawOwnedGame[];
   }>('IPlayerService/GetOwnedGames/v1/', {
-    include_appinfo: '1',
+    include_appinfo:           '1',
     include_played_free_games: '1',
     key,
-    steamid: steamId,
+    steamid:                   steamId,
   });
 
-  if (!ok) throw new Error(`steam owned games answered ${status}`);
+  if (!ok) throw new Error(`steam owned games answered ${ status }`);
   if (isEmpty) throw privacyError('the owned games list');
 
   return (payload.games ?? [])
@@ -164,21 +165,21 @@ export const gamesFetch = async (): Promise<SteamGame[]> => {
 /* Achievements */
 
 interface RawPlayerAchievement {
-  achieved?: number;
-  apiname?: string;
+  achieved?:    number;
+  apiname?:     string;
   description?: string;
-  name?: string;
-  unlocktime?: number;
+  name?:        string;
+  unlocktime?:  number;
 }
 
 interface RawPlayerStats {
   achievements?: RawPlayerAchievement[];
-  error?: string;
-  success?: boolean;
+  error?:        string;
+  success?:      boolean;
 }
 
 interface RawGlobalPercentage {
-  name?: string;
+  name?:    string;
   /** Measured: Steam sends this as a string, "62.7", not a number. */
   percent?: string;
 }
@@ -200,7 +201,7 @@ const globalPercentagesFetch = async (
 
     return new Map(
       (payload.achievements ?? []).map(
-        (entry) => [entry.name ?? '', Number(entry.percent)] as const,
+        (entry) => [ entry.name ?? '', Number(entry.percent) ] as const,
       ),
     );
   } catch {
@@ -220,11 +221,11 @@ export const achievementBuild = (
     description: raw.description ?? '',
     earned,
     // Steam sends 0 rather than omitting the field for a locked achievement.
-    earnedAt: earned && raw.unlocktime ? playedAtBuild(raw.unlocktime) : null,
-    iconUrl: '',
+    earnedAt:    earned && raw.unlocktime ? playedAtBuild(raw.unlocktime) : null,
+    iconUrl:     '',
     id,
-    name: raw.name ?? id,
-    rarity: percent ?? null,
+    name:        raw.name ?? id,
+    rarity:      percent ?? null,
   };
 };
 
@@ -236,9 +237,9 @@ export const gameDetailFetch = async (
   const games = await cached('steam:games', gamesFetch);
   const game = games.find((candidate) => candidate.id === appid);
   if (!game)
-    throw new Error(`unknown steam game ${appid} — not in the library`);
+    throw new Error(`unknown steam game ${ appid } — not in the library`);
 
-  const [stats, percentages] = await Promise.all([
+  const [ stats, percentages ] = await Promise.all([
     steamGet<RawPlayerStats>(
       'ISteamUserStats/GetPlayerAchievements/v1/',
       { appid, key, l: 'en', steamid: steamId },
@@ -260,17 +261,17 @@ export const gameDetailFetch = async (
   // "My profile" — the summary reports visibility 3 while this stays closed.
   if (stats.payload.error === 'Profile is not public' || stats.status === 403)
     throw new Error(
-      `steam will not show achievements for ${appid}: "Game details" privacy is not Public. It is a separate setting from "My profile", which is already public. Steam → Profile → Edit Profile → Privacy Settings → Game details.`,
+      `steam will not show achievements for ${ appid }: "Game details" privacy is not Public. It is a separate setting from "My profile", which is already public. Steam → Profile → Edit Profile → Privacy Settings → Game details.`,
     );
 
   const raw = stats.payload.achievements;
   if (!raw)
     return {
       ...game,
-      achievements: [],
-      earned: 0,
+      achievements:    [],
+      earned:          0,
       hasAchievements: false,
-      total: 0,
+      total:           0,
     };
 
   const achievements = raw.map((entry) => achievementBuild(entry, percentages));
@@ -278,18 +279,18 @@ export const gameDetailFetch = async (
   return {
     ...game,
     achievements,
-    earned: achievements.filter((entry) => entry.earned).length,
+    earned:          achievements.filter((entry) => entry.earned).length,
     hasAchievements: true,
-    total: achievements.length,
+    total:           achievements.length,
   };
 };
 
 /* Wishlist */
 
 interface RawWishlistItem {
-  appid?: number;
+  appid?:      number;
   date_added?: number;
-  priority?: number;
+  priority?:   number;
 }
 
 const STORE_API = 'https://store.steampowered.com/api/appdetails';
@@ -314,7 +315,7 @@ const storeNameFetch = async (appid: string): Promise<string | null> => {
       { data?: { name?: string }; success?: boolean } | undefined
     > | null;
 
-    return body?.[appid]?.data?.name ?? null;
+    return body?.[ appid ]?.data?.name ?? null;
   } catch {
     return null;
   }
@@ -330,12 +331,11 @@ const storeNameFetch = async (appid: string): Promise<string | null> => {
  */
 const namesResolve = async (ids: string[]) => {
   const known = await steamNamesLoad();
-  const missing = ids.filter((id) => id && !known[id]);
+  const missing = ids.filter((id) => id && !known[ id ]);
 
   for (const id of missing) {
-    // biome-ignore lint/performance/noAwaitInLoops: the sequencing is the rate limit
     const name = await storeNameFetch(id);
-    if (name) known[id] = name;
+    if (name) known[ id ] = name;
   }
 
   // Same guard the stats archive uses: an automatic write must not reach a
@@ -356,19 +356,19 @@ export const wishlistFetch = async (): Promise<SteamWishlistItem[]> => {
     items: RawWishlistItem[];
   }>('IWishlistService/GetWishlist/v1/', { key, steamid: steamId });
 
-  if (!ok) throw new Error(`steam wishlist answered ${status}`);
+  if (!ok) throw new Error(`steam wishlist answered ${ status }`);
   if (isEmpty) throw privacyError('the wishlist');
 
   const items = (payload.items ?? []).map((item) => ({
-    addedAt: playedAtBuild(item.date_added),
-    id: String(item.appid ?? ''),
+    addedAt:  playedAtBuild(item.date_added),
+    id:       String(item.appid ?? ''),
     priority: item.priority ?? 0,
   }));
 
   const names = await namesResolve(items.map((item) => item.id));
 
   return items
-    .map((item) => ({ ...item, name: names[item.id] ?? item.id }))
+    .map((item) => ({ ...item, name: names[ item.id ] ?? item.id }))
     .sort(wishlistOrder);
 };
 
@@ -381,7 +381,9 @@ const wishlistOrder = (a: SteamWishlistItem, b: SteamWishlistItem) => {
   if (a.priority !== b.priority) {
     if (!a.priority) return 1;
     if (!b.priority) return -1;
+
     return a.priority - b.priority;
   }
+
   return (b.addedAt ?? '').localeCompare(a.addedAt ?? '');
 };

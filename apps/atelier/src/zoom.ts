@@ -28,6 +28,7 @@ export const rangeOf = (fit: number): Range => ({
 const toPx = (delta: number, wheel: Wheel) => {
   if (wheel.deltaMode === 1) return delta * LINE_PX;
   if (wheel.deltaMode === 2) return delta * wheel.pageHeight;
+
   return delta;
 };
 
@@ -58,8 +59,8 @@ export const wheelTransform = (
   if (!(wheel.ctrlKey || wheel.metaKey || plainScroll === 'zoom'))
     return {
       scale: view.scale,
-      x: view.x - toPx(wheel.deltaX, wheel),
-      y: view.y - toPx(wheel.deltaY, wheel),
+      x:     view.x - toPx(wheel.deltaX, wheel),
+      y:     view.y - toPx(wheel.deltaY, wheel),
     };
 
   const px = clamp(toPx(wheel.deltaY, wheel), -MAX_DELTA_PX, MAX_DELTA_PX);
@@ -72,6 +73,7 @@ export const wheelTransform = (
     range.max,
   );
   const ratio = scale / view.scale;
+
   return {
     scale,
     x: wheel.pointX - (wheel.pointX - view.x) * ratio,
@@ -98,6 +100,7 @@ const settleAxis = (
 /** per axis mid-zoom: at least half of the art, or half the box, stays in view */
 const overlapAxis = (offset: number, box: number, shown: number) => {
   const overlap = Math.min(shown, box) / 2;
+
   return clamp(offset, overlap - shown, box - overlap);
 };
 
@@ -113,8 +116,8 @@ export const settleInView = (
   slack = 0,
 ): View => ({
   scale: view.scale,
-  x: settleAxis(view.x, box.width, content.width * view.scale, slack),
-  y: settleAxis(view.y, box.height, content.height * view.scale, slack),
+  x:     settleAxis(view.x, box.width, content.width * view.scale, slack),
+  y:     settleAxis(view.y, box.height, content.height * view.scale, slack),
 });
 
 /**
@@ -124,11 +127,9 @@ export const settleInView = (
  */
 export const keepOverlap = (view: View, box: Box, content: Box): View => ({
   scale: view.scale,
-  x: overlapAxis(view.x, box.width, content.width * view.scale),
-  y: overlapAxis(view.y, box.height, content.height * view.scale),
+  x:     overlapAxis(view.x, box.width, content.width * view.scale),
+  y:     overlapAxis(view.y, box.height, content.height * view.scale),
 });
-
-/* Types */
 
 export interface Range {
   max: number;
@@ -137,23 +138,23 @@ export interface Range {
 
 export interface Box {
   height: number;
-  width: number;
+  width:  number;
 }
 
 export interface View {
   scale: number;
-  x: number;
-  y: number;
+  x:     number;
+  y:     number;
 }
 
 /** the wheel event's fields, the pointer relative to the zoom box, and the page height a page-mode scroll counts in */
 export interface Wheel {
-  ctrlKey: boolean;
-  deltaMode: number;
-  deltaX: number;
-  deltaY: number;
-  metaKey: boolean;
+  ctrlKey:    boolean;
+  deltaMode:  number;
+  deltaX:     number;
+  deltaY:     number;
+  metaKey:    boolean;
   pageHeight: number;
-  pointX: number;
-  pointY: number;
+  pointX:     number;
+  pointY:     number;
 }

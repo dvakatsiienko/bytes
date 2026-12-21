@@ -24,86 +24,88 @@ import { isHex, looks } from '../stage/settings.ts';
  */
 export const SettingRow = (props: SettingRowProps) => {
   // `ring-`: a search on the ring can list the seed and look the piece corner also shows
-  const id = `ring-${props.row.key}`;
-  const value = props.settings[props.row.key];
+  const id = `ring-${ props.row.key }`;
+  const value = props.settings[ props.row.key ];
 
   const labelJSX = (
     <label
-      className='flex min-w-0 items-baseline gap-2 text-ink-muted text-sm'
-      htmlFor={id}
-      id={`${id}-label`}
-      title={props.row.key}>
-      {props.group ? (
-        <span className='shrink-0 text-ink-muted text-sm'>{props.group}</span>
-      ) : null}
-      <span className='line-clamp-2'>{props.row.label}</span>
+      className = 'flex min-w-0 items-baseline gap-2 text-sm text-ink-muted'
+      htmlFor = { id }
+      id = { `${ id }-label` }
+      title = { props.row.key }>
+      { props.group ? (
+        <span className = 'shrink-0 text-sm text-ink-muted'>{ props.group }</span>
+      ) : null }
+      <span className = 'line-clamp-2'>{ props.row.label }</span>
     </label>
   );
   const copyJSX = (
     <button
-      aria-label={`copy ${props.row.key}`}
-      className='grid size-6 shrink-0 place-items-center rounded-md text-ink-muted opacity-0 transition-opacity duration-150 hover:bg-fill-on hover:text-ink focus-visible:opacity-100 group-hover/row:opacity-100'
-      onClick={() => copyValue(props.row.key, value)}
-      title={`copy «${props.row.key}: ${value}»`}
-      type='button'>
-      <CopyIcon className='size-3.5' />
+      aria-label = { `copy ${ props.row.key }` }
+      className = 'grid size-6 shrink-0 place-items-center rounded-md text-ink-muted opacity-0 transition-opacity duration-150 group-hover/row:opacity-100 hover:bg-fill-on hover:text-ink focus-visible:opacity-100'
+      title = { `copy «${ props.row.key }: ${ value }»` }
+      type = 'button'
+      onClick = { () => copyValue(props.row.key, value) }>
+      <CopyIcon className = 'size-3.5' />
     </button>
   );
 
   if (props.row.kind === 'number') {
-    const number = props.settings[props.row.key];
+    const number = props.settings[ props.row.key ];
+
     return (
-      <div className='group/row flex flex-col gap-1' data-ring-row>
-        <div className='flex min-h-6 items-center justify-between gap-2'>
-          {labelJSX}
-          <span className='flex items-center'>
-            {copyJSX}
+      <div data-ring-row className = 'group/row flex flex-col gap-1'>
+        <div className = 'flex min-h-6 items-center justify-between gap-2'>
+          { labelJSX }
+          <span className = 'flex items-center'>
+            { copyJSX }
             <NumberField
-              className='h-6 w-18 border-transparent bg-transparent px-1 text-right font-mono text-[12px] text-ink tabular-nums shadow-none hover:border-key-line focus-visible:border-key-line dark:bg-transparent'
-              id={id}
-              max={props.row.max}
-              min={props.row.min}
-              onValueChange={(next) =>
-                props.onChange({ [props.row.key]: next })
+              className = 'h-6 w-18 border-transparent bg-transparent px-1 text-right font-mono text-[12px] text-ink tabular-nums shadow-none hover:border-key-line focus-visible:border-key-line dark:bg-transparent'
+              id = { id }
+              max = { props.row.max }
+              min = { props.row.min }
+              step = { props.row.step }
+              value = { number }
+              onValueChange = { (next) =>
+                props.onChange({ [ props.row.key ]: next })
               }
-              step={props.row.step}
-              value={number}
             />
           </span>
         </div>
         <Slider
           // base-ui hands a root's labelledby to each thumb's range input; a plain label stays on the group
-          aria-labelledby={`${id}-label`}
-          className='ring-slider'
-          max={props.row.max}
-          min={props.row.min}
-          onValueChange={(next) => {
-            const picked = Array.isArray(next) ? next[0] : next;
+          aria-labelledby = { `${ id }-label` }
+          className = 'ring-slider'
+          max = { props.row.max }
+          min = { props.row.min }
+          step = { props.row.step }
+          value = { number }
+          onValueChange = { (next) => {
+            const picked = Array.isArray(next) ? next[ 0 ] : next;
             if (typeof picked === 'number')
-              props.onChange({ [props.row.key]: picked });
-          }}
-          step={props.row.step}
-          value={number}
+              props.onChange({ [ props.row.key ]: picked });
+          } }
         />
       </div>
     );
   }
 
   if (props.row.kind === 'toggle') {
-    const isOn = props.settings[props.row.key];
+    const isOn = props.settings[ props.row.key ];
+
     return (
       <div
-        className='group/row flex min-h-7 items-center justify-between gap-2'
-        data-ring-row>
-        {labelJSX}
-        <span className='flex items-center gap-2'>
-          {copyJSX}
+        data-ring-row
+        className = 'group/row flex min-h-7 items-center justify-between gap-2'>
+        { labelJSX }
+        <span className = 'flex items-center gap-2'>
+          { copyJSX }
           <Switch
-            checked={isOn}
-            className='ring-switch'
-            id={id}
-            onCheckedChange={(checked) =>
-              props.onChange({ [props.row.key]: checked })
+            checked = { isOn }
+            className = 'ring-switch'
+            id = { id }
+            onCheckedChange = { (checked) =>
+              props.onChange({ [ props.row.key ]: checked })
             }
           />
         </span>
@@ -114,17 +116,17 @@ export const SettingRow = (props: SettingRowProps) => {
   if (props.row.kind === 'color') {
     return (
       <div
-        className='group/row flex min-h-7 items-center justify-between gap-2'
-        data-ring-row>
-        {labelJSX}
-        <span className='flex items-center gap-1'>
-          {copyJSX}
+        data-ring-row
+        className = 'group/row flex min-h-7 items-center justify-between gap-2'>
+        { labelJSX }
+        <span className = 'flex items-center gap-1'>
+          { copyJSX }
           <ColorField
-            id={id}
-            onValueChange={(next) => {
-              if (isHex(next)) props.onChange({ [props.row.key]: next });
-            }}
-            value={props.settings[props.row.key]}
+            id = { id }
+            value = { props.settings[ props.row.key ] }
+            onValueChange = { (next) => {
+              if (isHex(next)) props.onChange({ [ props.row.key ]: next });
+            } }
           />
         </span>
       </div>
@@ -133,30 +135,31 @@ export const SettingRow = (props: SettingRowProps) => {
 
   const itemListJSX = looks.map((look) => {
     return (
-      <SelectItem key={look} value={look}>
-        {look}
+      <SelectItem key = { look } value = { look }>
+        { look }
       </SelectItem>
     );
   });
+
   return (
     <div
-      className='group/row flex min-h-7 items-center justify-between gap-2'
-      data-ring-row>
-      {labelJSX}
-      <span className='flex items-center gap-1'>
-        {copyJSX}
+      data-ring-row
+      className = 'group/row flex min-h-7 items-center justify-between gap-2'>
+      { labelJSX }
+      <span className = 'flex items-center gap-1'>
+        { copyJSX }
         <Select
-          onValueChange={(next) => {
+          value = { props.settings[ props.row.key ] }
+          onValueChange = { (next) => {
             const look = looks.find((candidate) => candidate === next);
-            if (look) props.onChange({ [props.row.key]: look });
-          }}
-          value={props.settings[props.row.key]}>
+            if (look) props.onChange({ [ props.row.key ]: look });
+          } }>
           <SelectTrigger
-            className='h-8 w-32 border-key-line bg-fill font-mono text-[12px]'
-            id={id}>
+            className = 'h-8 w-32 border-key-line bg-fill font-mono text-[12px]'
+            id = { id }>
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>{itemListJSX}</SelectContent>
+          <SelectContent>{ itemListJSX }</SelectContent>
         </Select>
       </span>
     </div>
@@ -171,18 +174,16 @@ export const SettingRow = (props: SettingRowProps) => {
 export const handleRowKeys = (event: KeyboardEvent<HTMLElement>) => {
   if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
   const { target } = event;
-  if (
-    !(
-      target instanceof HTMLElement &&
-      target.closest('[data-slot="slider"], [data-slot="switch"]')
-    )
-  )
+  if (!(
+    target instanceof HTMLElement &&
+    target.closest('[data-slot="slider"], [data-slot="switch"]')
+  ))
     return;
   const rows = [
     ...event.currentTarget.querySelectorAll<HTMLElement>('[data-ring-row]'),
   ];
   const index = rows.findIndex((row) => row.contains(target));
-  const next = rows[index + (event.key === 'ArrowDown' ? 1 : -1)];
+  const next = rows[ index + (event.key === 'ArrowDown' ? 1 : -1) ];
   const control = next?.querySelector<HTMLElement>(
     '[data-slot="slider"] input, [data-slot="switch"], input, button[data-slot="select-trigger"]',
   );
@@ -193,24 +194,22 @@ export const handleRowKeys = (event: KeyboardEvent<HTMLElement>) => {
 };
 
 const copyValue = async (key: string, value: string | number | boolean) => {
-  const text = `${key}: ${value}`;
+  const text = `${ key }: ${ value }`;
   try {
     await navigator.clipboard.writeText(text);
     toast.success(
       <span>
-        copied <code className='font-mono'>{text}</code>
+        copied <code className = 'font-mono'>{ text }</code>
       </span>,
     );
   } catch (error) {
-    toast.error(`copy failed: ${errorText(error)}`);
+    toast.error(`copy failed: ${ errorText(error) }`);
   }
 };
 
-/* Types */
-
 interface SettingRowProps {
-  group?: string;
+  group?:   string;
   onChange: (patch: Partial<Settings>) => void;
-  row: ControlRow;
+  row:      ControlRow;
   settings: Settings;
 }

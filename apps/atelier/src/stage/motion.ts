@@ -20,6 +20,7 @@ const glowSprite = (inner: string, outer: string) => {
   gradient.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = gradient;
   g.fillRect(0, 0, 64, 64);
+
   return new THREE.CanvasTexture(canvas);
 };
 
@@ -27,11 +28,12 @@ export const fireflies = (count: number, z: number) => {
   let seed = 23;
   const rand = () => {
     seed = (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0;
+
     return seed / 2 ** 32;
   };
   const flies = Array.from({ length: count }, () => ({
-    base: toWorld(120 + rand() * 1380, 330 + rand() * 230),
-    phase: [rand(), rand(), rand()] as const,
+    base:  toWorld(120 + rand() * 1380, 330 + rand() * 230),
+    phase: [ rand(), rand(), rand() ] as const,
     reach: 0.05 + rand() * 0.1,
   }));
   const positions = new Float32Array(count * 3);
@@ -42,29 +44,30 @@ export const fireflies = (count: number, z: number) => {
   geometry.setAttribute('position', positionAttr);
   geometry.setAttribute('color', colorAttr);
   const material = new THREE.PointsMaterial({
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    map: glowSprite('rgba(255,250,215,1)', 'rgba(255,217,120,.55)'),
-    size: 0.8,
-    transparent: true,
+    blending:     THREE.AdditiveBlending,
+    depthWrite:   false,
+    map:          glowSprite('rgba(255,250,215,1)', 'rgba(255,217,120,.55)'),
+    size:         0.8,
+    transparent:  true,
     vertexColors: true,
   });
   const points = new THREE.Points(geometry, material);
   const update = (t: number) => {
     flies.forEach(({ base, phase, reach }, i) => {
-      positions[i * 3] = base.x + Math.sin(tau * (t + phase[0])) * reach;
-      positions[i * 3 + 1] =
-        base.y + Math.sin(tau * (2 * t + phase[1])) * reach * 0.5;
-      positions[i * 3 + 2] = z;
-      const pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(tau * (t + phase[2])));
-      colors[i * 3] = pulse;
-      colors[i * 3 + 1] = pulse * 0.92;
-      colors[i * 3 + 2] = pulse * 0.6;
+      positions[ i * 3 ] = base.x + Math.sin(tau * (t + phase[ 0 ])) * reach;
+      positions[ i * 3 + 1 ] =
+        base.y + Math.sin(tau * (2 * t + phase[ 1 ])) * reach * 0.5;
+      positions[ i * 3 + 2 ] = z;
+      const pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(tau * (t + phase[ 2 ])));
+      colors[ i * 3 ] = pulse;
+      colors[ i * 3 + 1 ] = pulse * 0.92;
+      colors[ i * 3 + 2 ] = pulse * 0.6;
     });
     positionAttr.needsUpdate = true;
     colorAttr.needsUpdate = true;
   };
   update(0);
+
   return { object: points, update };
 };
 
@@ -75,9 +78,9 @@ export const fireGlow = (x: number, y: number, z: number) => {
   light.position.set(at.x, at.y, z + 0.3);
   const glow = new THREE.Sprite(
     new THREE.SpriteMaterial({
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      map: glowSprite('rgba(255,210,120,.9)', 'rgba(242,140,60,.35)'),
+      blending:    THREE.AdditiveBlending,
+      depthWrite:  false,
+      map:         glowSprite('rgba(255,210,120,.9)', 'rgba(242,140,60,.35)'),
       transparent: true,
     }),
   );
@@ -95,6 +98,7 @@ export const fireGlow = (x: number, y: number, z: number) => {
     glow.material.opacity = 0.4 * flicker;
   };
   update(0, 1);
+
   return { object: group, update };
 };
 
@@ -127,6 +131,7 @@ export const smoke = (x: number, y: number, z: number, isNight: boolean) => {
     });
   };
   update(0);
+
   return { object: group, update };
 };
 
@@ -135,6 +140,7 @@ export const windowLight = (x: number, y: number, z: number) => {
   const at = toWorld(x, y);
   const light = new THREE.PointLight(0xff_c7_66, 0, 2.6, 1.8);
   light.position.set(at.x, at.y, z + 0.25);
+
   return {
     object: light,
     update: (strength: number) => {
@@ -148,11 +154,11 @@ export const embers = (x: number, y: number, z: number) => {
   const at = toWorld(x, y);
   const map = glowSprite('rgba(255,236,190,1)', 'rgba(255,150,60,.7)');
   const sparks = Array.from({ length: 12 }, (_, i) => ({
-    phase: i / 12,
+    phase:  i / 12,
     sprite: new THREE.Sprite(
       new THREE.SpriteMaterial({
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
+        blending:    THREE.AdditiveBlending,
+        depthWrite:  false,
         map,
         transparent: true,
       }),
@@ -174,6 +180,7 @@ export const embers = (x: number, y: number, z: number) => {
     }
   };
   update(0);
+
   return { object: group, update };
 };
 
@@ -191,6 +198,7 @@ const birdSprite = () => {
   g.quadraticCurveTo(20, 4, 32, 20);
   g.quadraticCurveTo(44, 4, 58, 10);
   g.stroke();
+
   return new THREE.CanvasTexture(canvas);
 };
 
@@ -205,9 +213,9 @@ export const birds = (z: number) => {
     ...b,
     sprite: new THREE.Sprite(
       new THREE.SpriteMaterial({
-        depthWrite: false,
+        depthWrite:  false,
         map,
-        opacity: 0.7,
+        opacity:     0.7,
         transparent: true,
       }),
     ),
@@ -223,5 +231,6 @@ export const birds = (z: number) => {
     }
   };
   update(0);
+
   return { object: group, update };
 };

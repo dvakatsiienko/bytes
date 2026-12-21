@@ -15,8 +15,8 @@
 import {
   existsSync,
   mkdirSync,
-  readFileSync,
   readdirSync,
+  readFileSync,
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
@@ -82,12 +82,13 @@ const windowList = [
   ...readdirSync('apps', { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => ({
-      color: tint.apps[entry.name] ?? darken(tint.color),
-      dir: join('apps', entry.name),
+      color: tint.apps[ entry.name ] ?? darken(tint.color),
+      dir:   join('apps', entry.name),
     })),
 ];
 
 const driftList: string[] = [];
+
 for (const target of windowList) {
   const dir = join(target.dir, '.vscode');
   const path = join(dir, 'settings.json');
@@ -95,7 +96,7 @@ for (const target of windowList) {
   const next = settingsWith(current, target.color, path);
   if (next === current) continue;
 
-  driftList.push(`${path} ${target.color}`);
+  driftList.push(`${ path } ${ target.color }`);
   if (isCheck) continue;
   mkdirSync(dir, { recursive: true });
   writeFileSync(path, next);
@@ -103,14 +104,14 @@ for (const target of windowList) {
 
 if (isCheck && driftList.length > 0) {
   console.error(
-    `tint drift — run \`bun run tint:apply\`:\n  ${driftList.join('\n  ')}`,
+    `tint drift — run \`bun run tint:apply\`:\n  ${ driftList.join('\n  ') }`,
   );
   process.exit(1);
 }
 console.log(
   driftList.length > 0
-    ? `tinted:\n  ${driftList.join('\n  ')}`
-    : `${windowList.length} windows already tinted`,
+    ? `tinted:\n  ${ driftList.join('\n  ') }`
+    : `${ windowList.length } windows already tinted`,
 );
 
 /* Helpers */
@@ -127,37 +128,38 @@ function settingsWith(
     settings = current ? JSON.parse(current) : {};
   } catch (error) {
     throw new Error(
-      `${path} is not plain json (a comment?) — merge it by hand, nothing was written`,
+      `${ path } is not plain json (a comment?) — merge it by hand, nothing was written`,
       { cause: error },
     );
   }
   const customizations = Object.fromEntries(
     Object.entries(
-      (settings['workbench.colorCustomizations'] ?? {}) as Record<
+      (settings[ 'workbench.colorCustomizations' ] ?? {}) as Record<
         string,
         string
       >,
-    ).filter(([key]) => !peacockKeys.includes(key)),
+    ).filter(([ key ]) => !peacockKeys.includes(key)),
   );
   const next = {
     ...Object.fromEntries(
       Object.entries(settings).filter(
-        ([key]) =>
+        ([ key ]) =>
           !key.startsWith('peacock.') &&
           key !== 'workbench.colorCustomizations',
       ),
     ),
-    'peacock.affectActivityBar': false,
-    'peacock.affectStatusBar': false,
-    'peacock.affectTitleBar': true,
-    'peacock.color': color,
+    'peacock.affectActivityBar':     false,
+    'peacock.affectStatusBar':       false,
+    'peacock.affectTitleBar':        true,
+    'peacock.color':                 color,
     // peacock's own merge: existing keys keep their place, its keys land after them
     'workbench.colorCustomizations': {
       ...customizations,
       ...peacockBlock(color),
     },
   };
-  return `${JSON.stringify(next, null, 2)}\n`;
+
+  return `${ JSON.stringify(next, null, 2) }\n`;
 }
 
 function peacockBlock(color: string) {
@@ -171,12 +173,12 @@ function peacockBlock(color: string) {
     : foreground;
 
   return {
-    'commandCenter.border': inactiveForeground,
-    'commandCenter.foreground': titleForeground,
+    'commandCenter.border':        inactiveForeground,
+    'commandCenter.foreground':    titleForeground,
     // the activity bar's colour even with the bar off: peacock's default adjustment lightens it
-    'sash.hoverBorder': hex(tinycolor(color).lighten(STEP)),
-    'titleBar.activeBackground': title,
-    'titleBar.activeForeground': titleForeground,
+    'sash.hoverBorder':            hex(tinycolor(color).lighten(STEP)),
+    'titleBar.activeBackground':   title,
+    'titleBar.activeForeground':   titleForeground,
     'titleBar.inactiveBackground': hex(
       tinycolor(title).setAlpha(INACTIVE_ALPHA),
     ),
@@ -198,6 +200,6 @@ function hex(color: tinycolor.Instance) {
 
 /* Types */
 interface Tint {
-  apps: Record<string, string>;
+  apps:  Record<string, string>;
   color: string;
 }

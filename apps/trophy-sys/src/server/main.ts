@@ -10,5 +10,5 @@ const PORT = Number(
 resolverInstall();
 
 createServer(requestHandle).listen(PORT, () =>
-  console.log(`trophy api → http://localhost:${PORT}/api`),
+  console.log(`trophy api → http://localhost:${ PORT }/api`),
 );

@@ -3,7 +3,7 @@
   "extends": ["//"],
   "tasks": {
     "build": {
-      "env": ["DATABASE_URL", "AUTH_SECRET"]
-    }
-  }
+      "env": ["DATABASE_URL", "AUTH_SECRET"],
+    },
+  },
 }

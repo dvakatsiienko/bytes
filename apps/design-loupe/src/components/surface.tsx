@@ -10,13 +10,13 @@ import { Board } from '@/components/board';
 
 import type { JobView } from '../../server/job.ts';
 import type { Route } from '@/route.ts';
-import { REFRAME_EVENT, askIdOf } from '@/route.ts';
+import { askIdOf, REFRAME_EVENT } from '@/route.ts';
 import type { Rect } from '@/view.ts';
 import {
-  MAX_SCALE,
-  MIN_SCALE,
   boundsOf,
   frameRect,
+  MAX_SCALE,
+  MIN_SCALE,
   revealRect,
   wheelView,
 } from '@/view.ts';
@@ -29,8 +29,8 @@ import {
 export const Surface = (props: SurfaceProps) => {
   const zoomRef = useRef<ReactZoomPanPinchContentRef>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const [liveBoard, setLiveBoard] = useState<string | null>(null);
-  const bounds = useMemo(() => boundsOf(props.job.boards), [props.job.boards]);
+  const [ liveBoard, setLiveBoard ] = useState<string | null>(null);
+  const bounds = useMemo(() => boundsOf(props.job.boards), [ props.job.boards ]);
 
   const askId = askIdOf(props.target);
   const activeAsk = props.job.asks.find((ask) => ask.id === askId);
@@ -72,13 +72,12 @@ export const Surface = (props: SurfaceProps) => {
   };
   const frameRef = useRef(frameNow);
   frameRef.current = frameNow;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: frameKey is the trigger; the frame reads the latest props through the ref
   useEffect(() => {
     frameRef.current();
-  }, [frameKey]);
+  }, [ frameKey ]);
 
   // the library's wheel zoom adds to the scale (one notch could jump from 0.5 to the floor); this one multiplies
-  const [wrapper, setWrapper] = useState<HTMLDivElement | null>(null);
+  const [ wrapper, setWrapper ] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!wrapper) return;
     const handleWheel = (event: WheelEvent) => {
@@ -90,13 +89,13 @@ export const Surface = (props: SurfaceProps) => {
       const view = wheelView(
         { scale, x: positionX, y: positionY },
         {
-          ctrlKey: event.ctrlKey,
+          ctrlKey:   event.ctrlKey,
           deltaMode: event.deltaMode,
-          deltaX: event.deltaX,
-          deltaY: event.deltaY,
-          metaKey: event.metaKey,
-          pointX: event.clientX - box.left,
-          pointY: event.clientY - box.top,
+          deltaX:    event.deltaX,
+          deltaY:    event.deltaY,
+          metaKey:   event.metaKey,
+          pointX:    event.clientX - box.left,
+          pointY:    event.clientY - box.top,
         },
       );
       zoom.setTransform(view.x, view.y, view.scale, 0);
@@ -106,15 +105,17 @@ export const Surface = (props: SurfaceProps) => {
     const handleScroll = () => wrapper.scrollTo(0, 0);
     wrapper.addEventListener('wheel', handleWheel, { passive: false });
     wrapper.addEventListener('scroll', handleScroll);
+
     return () => {
       wrapper.removeEventListener('wheel', handleWheel);
       wrapper.removeEventListener('scroll', handleScroll);
     };
-  }, [wrapper]);
+  }, [ wrapper ]);
 
   useEffect(() => {
     const handleReframe = () => frameRef.current();
     window.addEventListener(REFRAME_EVENT, handleReframe);
+
     return () => window.removeEventListener(REFRAME_EVENT, handleReframe);
   }, []);
 
@@ -124,41 +125,44 @@ export const Surface = (props: SurfaceProps) => {
       if (event.key === 'Escape') setLiveBoard(null);
     };
     window.addEventListener('keydown', handleKey);
+
     return () => window.removeEventListener('keydown', handleKey);
-  }, [liveBoard]);
+  }, [ liveBoard ]);
 
   const boardListJSX = props.job.boards.map((board) => {
     const pinId =
       activeAsk && !activeAsk.isMoved && activeAsk.board === board.file
         ? activeAsk.id
         : undefined;
+
     return (
       <Board
-        board={board}
-        isLive={liveBoard === board.name}
-        key={board.file}
-        left={board.x - bounds.x}
-        onLive={setLiveBoard}
-        onReveal={revealBoard}
-        pinId={pinId}
-        top={board.y - bounds.y}
+        key = { board.file }
+        board = { board }
+        isLive = { liveBoard === board.name }
+        left = { board.x - bounds.x }
+        pinId = { pinId }
+        top = { board.y - bounds.y }
+        onLive = { setLiveBoard }
+        onReveal = { revealBoard }
       />
     );
   });
 
   const miniListJSX = props.job.boards.map((board) => {
     const isFramed = board.name === framedBoard;
+
     return (
       <div
-        className={
+        key = { board.file }
+        className = {
           isFramed ? 'absolute bg-loupe' : 'absolute bg-muted-foreground/45'
         }
-        key={board.file}
-        style={{
+        style = {{
           height: board.h,
-          left: board.x - bounds.x,
-          top: board.y - bounds.y,
-          width: board.w,
+          left:   board.x - bounds.x,
+          top:    board.y - bounds.y,
+          width:  board.w,
         }}
       />
     );
@@ -166,25 +170,25 @@ export const Surface = (props: SurfaceProps) => {
 
   return (
     <TransformWrapper
-      doubleClick={{ disabled: true }}
-      limitToBounds={false}
-      maxScale={MAX_SCALE}
-      minScale={MIN_SCALE}
-      onInit={(ref) => {
+      ref = { zoomRef }
+      doubleClick = {{ disabled: true }}
+      limitToBounds = { false }
+      maxScale = { MAX_SCALE }
+      minScale = { MIN_SCALE }
+      panning = {{ excluded: [ 'loupe-board-live' ] }}
+      wheel = {{ disabled: true }}
+      onInit = { (ref) => {
         setWrapper(ref.instance.wrapperComponent);
         frameRef.current();
-      }}
-      onTransform={(_ref, state) => {
+      } }
+      onTransform = { (_ref, state) => {
         contentRef.current?.style.setProperty('--zoom', String(state.scale));
-      }}
-      panning={{ excluded: ['loupe-board-live'] }}
-      ref={zoomRef}
-      wheel={{ disabled: true }}>
+      } }>
       <TransformComponent
         infinite
-        wrapperClass='loupe-surface !h-full !w-full'
-        wrapperProps={{
-          'aria-label': `${props.job.title} — the boards`,
+        wrapperClass = 'loupe-surface !h-full !w-full'
+        wrapperProps = {{
+          'aria-label':  `${ props.job.title } — the boards`,
           // a press anywhere but on the live board, the desk past the boards included, ends it
           onPointerDown: (event) => {
             if (!(event.target as Element).closest('.loupe-board-live'))
@@ -192,23 +196,23 @@ export const Surface = (props: SurfaceProps) => {
           },
         }}>
         <div
-          className='relative'
-          ref={contentRef}
-          style={{ height: bounds.h, width: bounds.w }}>
-          {boardListJSX}
+          ref = { contentRef }
+          className = 'relative'
+          style = {{ height: bounds.h, width: bounds.w }}>
+          { boardListJSX }
         </div>
       </TransformComponent>
-      <div className='absolute bottom-4 left-4 overflow-hidden rounded-lg border bg-background/90 p-1.5 shadow-sm'>
+      <div className = 'absolute bottom-4 left-4 overflow-hidden rounded-lg border bg-background/90 p-1.5 shadow-sm'>
         <MiniMap
-          borderColor='var(--loupe)'
-          height={120}
-          width={Math.round(
+          borderColor = 'var(--loupe)'
+          height = { 120 }
+          width = { Math.round(
             Math.min(200, Math.max(80, (120 * bounds.w) / bounds.h)),
-          )}>
+          ) }>
           <div
-            className='relative'
-            style={{ height: bounds.h, width: bounds.w }}>
-            {miniListJSX}
+            className = 'relative'
+            style = {{ height: bounds.h, width: bounds.w }}>
+            { miniListJSX }
           </div>
         </MiniMap>
       </div>
@@ -216,9 +220,7 @@ export const Surface = (props: SurfaceProps) => {
   );
 };
 
-/* Types */
-
 interface SurfaceProps {
-  job: JobView;
+  job:    JobView;
   target: Route;
 }

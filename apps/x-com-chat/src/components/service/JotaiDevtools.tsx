@@ -7,9 +7,9 @@ import { useIsMounted } from '@/hooks/useIsMounted';
 
 export const JotaiDevtools = (props: JotaiDevtoolsProps) => {
   const { open = true } = props;
-  const [isMounted] = useIsMounted();
+  const [ isMounted ] = useIsMounted();
 
-  if (isMounted && open) return <DevTools {...props} />;
+  if (isMounted && open) return <DevTools { ...props } />;
 
   return null;
 };

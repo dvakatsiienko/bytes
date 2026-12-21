@@ -8,8 +8,8 @@ import type { Piece } from '../../art/pieces.ts';
 import type { StudioActions } from '../actions.ts';
 import type { RingOpen, SummaryPart } from '../ring.ts';
 import {
-  edgeSummary,
   edges,
+  edgeSummary,
   findSettings,
   rowsOf,
   settingCount,
@@ -24,7 +24,7 @@ import {
   settingsByPieceAtom,
 } from '../state.ts';
 import { Key } from './key';
-import { SettingRow, handleRowKeys } from './setting-row';
+import { handleRowKeys, SettingRow } from './setting-row';
 import { CompareCard, TakePanel } from './take-view';
 
 /**
@@ -34,7 +34,7 @@ import { CompareCard, TakePanel } from './take-view';
  */
 export const RingEdges = (props: RingEdgesProps) => {
   const settings =
-    useAtomValue(settingsByPieceAtom)[props.piece.id] ?? defaults;
+    useAtomValue(settingsByPieceAtom)[ props.piece.id ] ?? defaults;
   const patchSettings = useSetAtom(patchSettingsAtom);
   const update = (patch: Partial<Settings>) =>
     patchSettings(props.piece.id, patch);
@@ -42,16 +42,16 @@ export const RingEdges = (props: RingEdgesProps) => {
 
   if (!props.actions.isStage)
     return (
-      <section aria-label='settings ring'>
+      <section aria-label = 'settings ring'>
         <FlatCard
-          actions={props.actions}
-          onChange={update}
-          settings={settings}
+          actions = { props.actions }
+          settings = { settings }
+          onChange = { update }
         />
       </section>
     );
 
-  const chipListJSX = [...edges]
+  const chipListJSX = [ ...edges ]
     // the tab order reads the ring row by row: top, left, right, bottom
     .sort((a, b) => tabRow.indexOf(a.side) - tabRow.indexOf(b.side))
     .filter((edge) => edge.id !== open)
@@ -60,27 +60,27 @@ export const RingEdges = (props: RingEdgesProps) => {
     .map((edge) => {
       return (
         <EdgeChip
-          edge={edge}
-          key={edge.id}
-          onPress={() => props.actions.toggleEdge(edge.id)}
-          summary={edgeSummary(edge.id, settings)}
+          key = { edge.id }
+          edge = { edge }
+          summary = { edgeSummary(edge.id, settings) }
+          onPress = { () => props.actions.toggleEdge(edge.id) }
         />
       );
     });
   const openEdge = edges.find((edge) => edge.id === open);
 
   return (
-    <section aria-label='settings ring'>
-      {chipListJSX}
-      {openEdge ? (
+    <section aria-label = 'settings ring'>
+      { chipListJSX }
+      { openEdge ? (
         <EdgePanel
-          actions={props.actions}
-          edge={openEdge}
-          key={openEdge.id}
-          onChange={update}
-          settings={settings}
+          key = { openEdge.id }
+          actions = { props.actions }
+          edge = { openEdge }
+          settings = { settings }
+          onChange = { update }
         />
-      ) : null}
+      ) : null }
     </section>
   );
 };
@@ -92,13 +92,14 @@ export const RingEdges = (props: RingEdgesProps) => {
 export const SideCard = (props: SideCardProps) => {
   const { view } = useRoute();
   if (props.ring === 'lens' || view.kind === 'live') return null;
+
   return (
-    <div className='glass absolute top-[calc(100%+12px)] right-[60px] flex max-h-[calc(100dvh-68px-var(--tr)-var(--br))] w-[300px] flex-col overflow-y-auto'>
-      {view.kind === 'take' ? (
-        <TakePanel piece={props.piece} />
+    <div className = 'glass absolute top-[calc(100%+12px)] right-[60px] flex max-h-[calc(100dvh-68px-var(--tr)-var(--br))] w-[300px] flex-col overflow-y-auto'>
+      { view.kind === 'take' ? (
+        <TakePanel piece = { props.piece } />
       ) : (
         <CompareCard />
-      )}
+      ) }
     </div>
   );
 };
@@ -106,48 +107,49 @@ export const SideCard = (props: SideCardProps) => {
 const EdgeChip = (props: EdgeChipProps) => {
   const isSide = props.edge.side === 'left' || props.edge.side === 'right';
   const name = props.edge.id;
+
   return (
     <button
-      aria-expanded={false}
-      aria-label={`${name}, ${rowsOf(props.edge.id).length} settings: ${props.summary.map((part) => part.text).join(' ')}`}
-      className={cn(
+      aria-expanded = { false }
+      aria-label = { `${ name }, ${ rowsOf(props.edge.id).length } settings: ${ props.summary.map((part) => part.text).join(' ') }` }
+      data-ring-opener = { props.edge.id }
+      type = 'button'
+      className = { cn(
         'glass absolute flex items-center justify-between',
         // a side chip squeezed by a short window keeps its name and key, and drops its summary
         isSide && '[container-type:size]',
-        chipPlace[props.edge.side],
-      )}
-      data-ring-opener={props.edge.id}
-      onClick={props.onPress}
-      type='button'>
+        chipPlace[ props.edge.side ],
+      ) }
+      onClick = { props.onPress }>
       <span
-        className={cn(
+        className = { cn(
           'whitespace-nowrap font-semibold text-sm',
           isSide && '[writing-mode:vertical-rl]',
           props.edge.side === 'left' && 'rotate-180',
-        )}>
-        {name}
+        ) }>
+        { name }
       </span>
       <span
-        className={cn(
+        className = { cn(
           'flex items-baseline gap-1.5 whitespace-nowrap text-sm',
           isSide &&
             '[writing-mode:vertical-rl] [@container(max-height:220px)]:hidden',
           props.edge.side === 'left' && 'rotate-180',
-        )}>
-        {props.summary.map((part) => {
+        ) }>
+        { props.summary.map((part) => {
           return part.isValue ? (
             <span
-              className='font-mono text-[13px] tabular-nums'
-              key={part.text}>
-              {part.text}
+              key = { part.text }
+              className = 'font-mono text-[13px] tabular-nums'>
+              { part.text }
             </span>
           ) : (
-            <span key={part.text}>{part.text}</span>
+            <span key = { part.text }>{ part.text }</span>
           );
-        })}
+        }) }
       </span>
-      <span className={cn(isSide && '-order-1')}>
-        <Key keys={props.edge.key} />
+      <span className = { cn(isSide && '-order-1') }>
+        <Key keys = { props.edge.key } />
       </span>
     </button>
   );
@@ -155,8 +157,8 @@ const EdgeChip = (props: EdgeChipProps) => {
 
 /** the open edge: every setting of its group, or every setting the find words hit */
 export const EdgePanel = (props: EdgePanelProps) => {
-  const [query, setQuery] = useAtom(findAtom);
-  const [findFocus, setFindFocus] = useAtom(findFocusAtom);
+  const [ query, setQuery ] = useAtom(findAtom);
+  const [ findFocus, setFindFocus ] = useAtom(findFocusAtom);
   const field = useRef<HTMLInputElement>(null);
   const isBand =
     props.isBand ?? (props.edge.side === 'top' || props.edge.side === 'bottom');
@@ -169,39 +171,43 @@ export const EdgePanel = (props: EdgePanelProps) => {
     if (findFocus === 0) return;
     field.current?.select();
     setFindFocus(0);
-  }, [findFocus, setFindFocus]);
+  }, [ findFocus, setFindFocus ]);
 
   const rowListJSX = isFinding
     ? found.map((hit) => {
         return (
           <SettingRow
-            group={hit.group}
-            key={hit.row.key}
-            onChange={props.onChange}
-            row={hit.row}
-            settings={props.settings}
+            key = { hit.row.key }
+            group = { hit.group }
+            row = { hit.row }
+            settings = { props.settings }
+            onChange = { props.onChange }
           />
         );
       })
     : rowsOf(props.edge.id).map((row) => {
         return (
           <SettingRow
-            key={row.key}
-            onChange={props.onChange}
-            row={row}
-            settings={props.settings}
+            key = { row.key }
+            row = { row }
+            settings = { props.settings }
+            onChange = { props.onChange }
           />
         );
       });
 
   const findJSX = (
-    <div className={cn('flex items-center gap-2', isBand ? 'w-64' : '')}>
+    <div className = { cn('flex items-center gap-2', isBand ? 'w-64' : '') }>
       <input
-        aria-label='find a setting'
-        className='h-8 min-w-0 flex-1 rounded-md border border-key-line bg-fill px-2.5 text-ink text-sm placeholder:text-ink-muted'
-        id='setting-find'
-        onChange={(event) => setQuery(event.currentTarget.value)}
-        onKeyDown={(event) => {
+        ref = { field }
+        aria-label = 'find a setting'
+        className = 'h-8 min-w-0 flex-1 rounded-md border border-key-line bg-fill px-2.5 text-sm text-ink placeholder:text-ink-muted'
+        id = 'setting-find'
+        placeholder = { `find any of ${ settingCount } settings` }
+        type = 'search'
+        value = { query }
+        onChange = { (event) => setQuery(event.currentTarget.value) }
+        onKeyDown = { (event) => {
           if (event.key === 'Escape') {
             event.preventDefault();
             if (isFinding) setQuery('');
@@ -214,86 +220,82 @@ export const EdgePanel = (props: EdgePanelProps) => {
                 '[data-ring-row] input, [data-ring-row] button[role="switch"], [data-ring-row] button[data-slot="select-trigger"]',
               )
               ?.focus();
-        }}
-        placeholder={`find any of ${settingCount} settings`}
-        ref={field}
-        type='search'
-        value={query}
+        } }
       />
-      <Key keys='/' />
+      <Key keys = '/' />
     </div>
   );
   const toolsJSX = (
     <>
       <button
-        className='flex items-center gap-1.5 rounded-md px-1 py-0.5 text-ink-muted text-sm hover:bg-fill-on hover:text-ink'
-        onClick={props.actions.copySettings}
-        type='button'>
-        copy json <Key keys='y' />
+        className = 'flex items-center gap-1.5 rounded-md px-1 py-0.5 text-sm text-ink-muted hover:bg-fill-on hover:text-ink'
+        type = 'button'
+        onClick = { props.actions.copySettings }>
+        copy json <Key keys = 'y' />
       </button>
       <button
-        className='flex items-center gap-1.5 rounded-md px-1 py-0.5 text-ink-muted text-sm hover:bg-fill-on hover:text-ink'
-        onClick={props.actions.resetSettings}
-        type='button'>
-        reset <Key keys='r' />
+        className = 'flex items-center gap-1.5 rounded-md px-1 py-0.5 text-sm text-ink-muted hover:bg-fill-on hover:text-ink'
+        type = 'button'
+        onClick = { props.actions.resetSettings }>
+        reset <Key keys = 'r' />
       </button>
     </>
   );
 
   return (
     <section
-      aria-label={`${name} settings`}
-      className={cn(
+      aria-label = { `${ name } settings` }
+      data-ring-panel = { props.edge.id }
+      className = { cn(
         'glass absolute flex flex-col gap-3.5 px-4 pt-3 pb-3.5',
-        panelPlace[props.edge.side],
+        panelPlace[ props.edge.side ],
         props.className,
-      )}
-      data-ring-panel={props.edge.id}
-      onKeyDownCapture={handleRowKeys}>
-      <header className='flex flex-wrap items-center gap-2.5'>
-        <h2 className='font-semibold text-sm'>{name}</h2>
-        <Key keys={props.edge.key} />
-        <span className='whitespace-nowrap text-ink-muted text-sm'>
-          {isFinding
-            ? `${found.length} found`
-            : `${rowsOf(props.edge.id).length} settings`}
+      ) }
+      onKeyDownCapture = { handleRowKeys }>
+      <header className = 'flex flex-wrap items-center gap-2.5'>
+        <h2 className = 'text-sm font-semibold'>{ name }</h2>
+        <Key keys = { props.edge.key } />
+        <span className = 'text-sm whitespace-nowrap text-ink-muted'>
+          { isFinding
+            ? `${ found.length } found`
+            : `${ rowsOf(props.edge.id).length } settings` }
         </span>
-        {isBand ? findJSX : null}
-        <span className='flex-1' />
-        {isBand ? toolsJSX : null}
+        { isBand ? findJSX : null }
+        <span className = 'flex-1' />
+        { isBand ? toolsJSX : null }
         <button
-          aria-label={`fold the ${name} edge`}
-          className='flex items-center gap-1 rounded-md px-1 py-0.5 text-ink-muted hover:bg-fill-on hover:text-ink'
-          onClick={props.actions.foldRing}
-          type='button'>
-          <XIcon className='size-3.5' />
-          <Key keys='Escape' />
+          aria-label = { `fold the ${ name } edge` }
+          className = 'flex items-center gap-1 rounded-md px-1 py-0.5 text-ink-muted hover:bg-fill-on hover:text-ink'
+          type = 'button'
+          onClick = { props.actions.foldRing }>
+          <XIcon className = 'size-3.5' />
+          <Key keys = 'Escape' />
         </button>
       </header>
-      {isBand ? null : findJSX}
+      { isBand ? null : findJSX }
       <div
-        className={cn(
+        className = { cn(
           // the padding holds the rows' focus rings, width + offset, so the scroll box never cuts one
           '-mx-2 -mt-2 -mb-3 min-h-0 overflow-y-auto px-2 pt-2 pb-5 [mask-image:linear-gradient(to_bottom,black_calc(100%-20px),transparent)]',
           isBand
             ? 'grid grid-cols-[repeat(auto-fill,minmax(13rem,1fr))] gap-x-6 gap-y-4'
             : 'flex flex-col gap-3',
-        )}>
-        {rowListJSX}
-        {isFinding && found.length === 0 ? (
-          <p className='text-ink-muted text-sm'>
-            no setting is called «{query.trim()}»
+        ) }>
+        { rowListJSX }
+        { isFinding && found.length === 0 ? (
+          <p className = 'text-sm text-ink-muted'>
+            no setting is called «{ query.trim() }»
           </p>
-        ) : null}
+        ) : null }
       </div>
-      {isBand ? null : (
-        <footer className='flex flex-col gap-2.5'>
-          <p className='flex items-center gap-2 whitespace-nowrap text-ink-muted text-sm'>
-            <Key keys='↑↓' /> row <Key keys='←→' /> value
+      { isBand ? null : (
+        <footer className = 'flex flex-col gap-2.5'>
+          <p className = 'flex items-center gap-2 text-sm whitespace-nowrap text-ink-muted'>
+            <Key keys = '↑↓' /> row <Key keys = '←→' /> value
           </p>
-          <div className='flex items-center justify-between'>{toolsJSX}</div>
+          <div className = 'flex items-center justify-between'>{ toolsJSX }</div>
         </footer>
-      )}
+      ) }
     </section>
   );
 };
@@ -302,49 +304,47 @@ export const EdgePanel = (props: EdgePanelProps) => {
 export const FlatCard = (props: FlatCardProps) => {
   return (
     <section
-      aria-label='seed'
-      className={cn(
+      aria-label = 'seed'
+      className = { cn(
         'glass absolute top-4 left-1/2 flex w-[min(520px,calc(100%-664px))] -translate-x-1/2 flex-col gap-3 px-4 py-3.5',
         props.className,
-      )}>
-      <p className='text-sm'>
+      ) }>
+      <p className = 'text-sm'>
         a flat piece has only its seed. light, lens and atmosphere belong to lit
         scenes, so the ring stays folded.
       </p>
-      <div className='flex flex-wrap items-center gap-2'>
-        <label className='text-ink-muted text-sm' htmlFor='setting-seed'>
+      <div className = 'flex flex-wrap items-center gap-2'>
+        <label className = 'text-sm text-ink-muted' htmlFor = 'setting-seed'>
           seed
         </label>
         <NumberField
-          className='h-8 w-24 border-key-line bg-fill font-mono text-[12px] text-ink tabular-nums'
-          id='setting-seed'
-          max={9999}
-          min={1}
-          onValueChange={(seed) => props.onChange({ seed })}
-          step={1}
-          value={props.settings.seed}
+          className = 'h-8 w-24 border-key-line bg-fill font-mono text-[12px] text-ink tabular-nums'
+          id = 'setting-seed'
+          max = { 9999 }
+          min = { 1 }
+          step = { 1 }
+          value = { props.settings.seed }
+          onValueChange = { (seed) => props.onChange({ seed }) }
         />
         <button
-          className='flex h-8 items-center gap-1.5 rounded-md bg-fill px-2 text-sm hover:bg-fill-on'
-          onClick={props.actions.newSeed}
-          type='button'>
-          new seed <Key keys='e' />
+          className = 'flex h-8 items-center gap-1.5 rounded-md bg-fill px-2 text-sm hover:bg-fill-on'
+          type = 'button'
+          onClick = { props.actions.newSeed }>
+          new seed <Key keys = 'e' />
         </button>
-        <span className='flex-1' />
+        <span className = 'flex-1' />
         <button
-          className='flex items-center gap-1.5 rounded-md px-1 py-0.5 text-ink-muted text-sm hover:bg-fill-on hover:text-ink'
-          onClick={props.actions.copySettings}
-          type='button'>
-          copy json <Key keys='y' />
+          className = 'flex items-center gap-1.5 rounded-md px-1 py-0.5 text-sm text-ink-muted hover:bg-fill-on hover:text-ink'
+          type = 'button'
+          onClick = { props.actions.copySettings }>
+          copy json <Key keys = 'y' />
         </button>
       </div>
     </section>
   );
 };
 
-/* Helpers */
-
-const tabRow = ['top', 'left', 'right', 'bottom'] as const;
+const tabRow = [ 'top', 'left', 'right', 'bottom' ] as const;
 
 /**
  * where each folded edge sits: every chrome piece shares one frame, the
@@ -354,7 +354,7 @@ const tabRow = ['top', 'left', 'right', 'bottom'] as const;
  */
 const chipPlace = {
   bottom: 'bottom-4 left-1/2 h-12 w-[300px] -translate-x-1/2 px-3.5',
-  left: 'top-[calc(50%+(var(--tl)-var(--bl))/2)] left-4 h-[min(240px,calc(100%-56px-var(--tl)-var(--bl)))] w-12 -translate-y-1/2 flex-col overflow-hidden py-3',
+  left:   'top-[calc(50%+(var(--tl)-var(--bl))/2)] left-4 h-[min(240px,calc(100%-56px-var(--tl)-var(--bl)))] w-12 -translate-y-1/2 flex-col overflow-hidden py-3',
   right:
     'top-[calc(50%+(var(--tr)-var(--br))/2)] right-4 h-[min(240px,calc(100%-56px-var(--tr)-var(--br)))] w-12 -translate-y-1/2 flex-col overflow-hidden py-3',
   top: 'top-4 left-1/2 h-12 w-[300px] -translate-x-1/2 px-3.5',
@@ -370,38 +370,36 @@ const panelPlace = {
   top: 'top-4 left-[332px] right-[332px] max-h-[calc(100%-44px-max(var(--bl),var(--br)))]',
 } as const;
 
-/* Types */
-
 interface RingEdgesProps {
   actions: StudioActions;
-  piece: Piece;
+  piece:   Piece;
 }
 
 interface SideCardProps {
   piece: Piece;
-  ring: RingOpen;
+  ring:  RingOpen;
 }
 
 interface EdgeChipProps {
-  edge: (typeof edges)[number];
+  edge:    (typeof edges)[ number ];
   onPress: () => void;
   summary: readonly SummaryPart[];
 }
 
 interface EdgePanelProps {
-  actions: StudioActions;
+  actions:    StudioActions;
   /** where it sits, over the ring's own place for its side */
   className?: string;
-  edge: (typeof edges)[number];
+  edge:       (typeof edges)[ number ];
   /** a band lays its rows out in columns; by default the top and bottom edges are bands */
-  isBand?: boolean;
-  onChange: (patch: Partial<Settings>) => void;
-  settings: Settings;
+  isBand?:    boolean;
+  onChange:   (patch: Partial<Settings>) => void;
+  settings:   Settings;
 }
 
 interface FlatCardProps {
-  actions: StudioActions;
+  actions:    StudioActions;
   className?: string;
-  onChange: (patch: Partial<Settings>) => void;
-  settings: Settings;
+  onChange:   (patch: Partial<Settings>) => void;
+  settings:   Settings;
 }

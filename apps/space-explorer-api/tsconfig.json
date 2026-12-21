@@ -1,18 +1,8 @@
 {
-  "include": ["."],
+  "extends": "@workspace/typescript-config/base.json",
   "compilerOptions": {
-    "paths": {
-      "@/*": ["./src/*"],
-      "~/*": ["./.generated/*"]
-    },
-
-    "moduleResolution": "bundler",
-    "target": "esnext",
-    "lib": ["esnext"],
-    "skipLibCheck": true,
-    "sourceMap": true,
-    "outDir": "dist",
-    "jsx": "preserve",
-    "noEmit": true
-  }
+    "types": ["node"],
+    "paths": { "@/*": ["./src/*"], "~/*": ["./.generated/*"] }
+  },
+  "include": ["."]
 }

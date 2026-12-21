@@ -6,16 +6,16 @@ import { SessionRail } from './parts/session-rail';
 import { TaskGroup } from './parts/task-group';
 import { TicketsToday } from './parts/tickets-today';
 import {
-  type TaskState,
   residencyLayers,
   roadmap,
   session,
+  type TaskState,
   ticketsToday,
 } from './data';
 
 export const protoMeta = {
   question: 'session pulse — roadmap · tickets · context',
-  title: 'session progress board',
+  title:    'session progress board',
 };
 
 export const Proto = () => {
@@ -26,34 +26,34 @@ export const Proto = () => {
   });
 
   const groupListJSX = session.groups.map((group, index) => {
-    return <TaskGroup group={group} index={index} key={group.id} />;
+    return <TaskGroup key = { group.id } group = { group } index = { index } />;
   });
 
   return (
-    <div className='grid gap-10'>
-      <RoadmapList items={roadmap} />
+    <div className = 'grid gap-10'>
+      <RoadmapList items = { roadmap } />
 
       <Separator />
 
-      <TicketsToday tickets={ticketsToday} />
+      <TicketsToday tickets = { ticketsToday } />
 
       <Separator />
 
       <SessionRail
-        label={session.label}
-        startedAt={session.startedAt}
-        ticks={ticks}
+        label = { session.label }
+        startedAt = { session.startedAt }
+        ticks = { ticks }
       />
 
       <Separator />
 
-      <div className='grid gap-5 sm:grid-cols-2 lg:grid-cols-3'>
-        {groupListJSX}
+      <div className = 'grid gap-5 sm:grid-cols-2 lg:grid-cols-3'>
+        { groupListJSX }
       </div>
 
       <Separator />
 
-      <ContextResidency layers={residencyLayers} />
+      <ContextResidency layers = { residencyLayers } />
     </div>
   );
 };

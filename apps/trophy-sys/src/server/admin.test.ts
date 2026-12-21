@@ -19,9 +19,9 @@ import { type FailureCounter, failureCounterMemory } from './state.ts';
  */
 
 const CONFIG = {
-  email: 'owner@example.com',
+  email:    'owner@example.com',
   password: 'correct horse',
-  secret: 'test-secret',
+  secret:   'test-secret',
 };
 
 /** The cookie's value, as a browser would send it back. */
@@ -36,29 +36,29 @@ test('a cookie this secret signed verifies, and one it did not does not', () => 
 });
 
 test('a tampered signature is rejected', () => {
-  const [expiry, signature] = issue().split('.');
+  const [ expiry, signature ] = issue().split('.');
   // assert.ok, not expect: only the assertion signature narrows the type, and
   // the line below indexes into `signature`.
   assert.ok(expiry && signature);
 
   // One hex digit, flipped — same length, so only the compare can catch it.
-  const flipped = `${signature.slice(0, -1)}${signature.at(-1) === '0' ? '1' : '0'}`;
-  expect(sessionVerify(CONFIG, `${expiry}.${flipped}`)).toBe(false);
+  const flipped = `${ signature.slice(0, -1) }${ signature.at(-1) === '0' ? '1' : '0' }`;
+  expect(sessionVerify(CONFIG, `${ expiry }.${ flipped }`)).toBe(false);
 });
 
 test('a tampered expiry is rejected, because the expiry is what is signed', () => {
-  const [expiry, signature] = issue().split('.');
+  const [ expiry, signature ] = issue().split('.');
   const extended = Number(expiry) + 86_400_000;
-  expect(sessionVerify(CONFIG, `${extended}.${signature}`)).toBe(false);
+  expect(sessionVerify(CONFIG, `${ extended }.${ signature }`)).toBe(false);
 });
 
 test('an expired cookie is rejected even though its signature is genuine', () => {
   const past = Date.now() - 1000;
-  const [, genuine] = issue().split('.');
+  const [ , genuine ] = issue().split('.');
   expect(genuine).toBeTruthy();
   // The signature is not recomputed for `past`, so this only pins the clock
   // check; the pair above pins that a forged expiry cannot survive either.
-  expect(sessionVerify(CONFIG, `${past}.${genuine}`)).toBe(false);
+  expect(sessionVerify(CONFIG, `${ past }.${ genuine }`)).toBe(false);
 });
 
 /**
@@ -73,13 +73,13 @@ test('a malformed cookie is rejected without throwing', () => {
     '',
     'nonsense',
     '.',
-    `${Date.now() + 1000}.`,
-    `${Date.now() + 1000}.ab`,
-    `${Date.now() + 1000}.${'f'.repeat(500)}`,
-    `${Date.now() + 1000}.zzzz`,
-    `notanumber.${'f'.repeat(64)}`,
+    `${ Date.now() + 1000 }.`,
+    `${ Date.now() + 1000 }.ab`,
+    `${ Date.now() + 1000 }.${ 'f'.repeat(500) }`,
+    `${ Date.now() + 1000 }.zzzz`,
+    `notanumber.${ 'f'.repeat(64) }`,
   ])
-    expect(sessionVerify(CONFIG, cookie), `cookie: ${cookie}`).toBe(false);
+    expect(sessionVerify(CONFIG, cookie), `cookie: ${ cookie }`).toBe(false);
 });
 
 test('credentials compare case-insensitively on email and exactly on password', () => {
@@ -87,7 +87,7 @@ test('credentials compare case-insensitively on email and exactly on password', 
     credentialsMatch(CONFIG, '  OWNER@Example.com ', CONFIG.password),
   ).toBe(true);
   expect(credentialsMatch(CONFIG, CONFIG.email, 'Correct Horse')).toBe(false);
-  expect(credentialsMatch(CONFIG, CONFIG.email, `${CONFIG.password} `)).toBe(
+  expect(credentialsMatch(CONFIG, CONFIG.email, `${ CONFIG.password } `)).toBe(
     false,
   );
   // A non-string body field must answer false rather than reach the hash.
@@ -123,9 +123,7 @@ const guess = (failures: FailureCounter) =>
 const owner = (failures: FailureCounter) =>
   loginAttempt(CONFIG, CONFIG.email, CONFIG.password, failures);
 const guesses = async (failures: FailureCounter, count: number) => {
-  for (let attempt = 0; attempt < count; attempt += 1)
-    // biome-ignore lint/performance/noAwaitInLoops: a guess counts in order, one after the other
-    await guess(failures);
+  for (let attempt = 0; attempt < count; attempt += 1) await guess(failures);
 };
 
 afterEach(() => {
@@ -137,9 +135,8 @@ test('five wrong passwords lock the login, and the answer says for how long', as
 
   for (let attempt = 1; attempt < 5; attempt += 1)
     expect(
-      // biome-ignore lint/performance/noAwaitInLoops: each attempt is read in order
       await guess(failures),
-      `attempt ${attempt} should still be a plain rejection`,
+      `attempt ${ attempt } should still be a plain rejection`,
     ).toStrictEqual({ kind: 'rejected' });
 
   const locked = await guess(failures);
@@ -186,14 +183,13 @@ test('a slow trickle of wrong passwords cannot escalate the wait', async () => {
   // Five guesses, wait the minute out, again — the shape that used to ratchet
   // the lockout up a rung every round until it pinned at the cap.
   for (let round = 0; round < 3; round += 1) {
-    // biome-ignore lint/performance/noAwaitInLoops: each round waits out the one before
     await guesses(failures, 4);
     const result = await guess(failures);
     if (result.kind === 'locked') waits.push(result.retryAfterSeconds);
     vi.advanceTimersByTime(60_000);
   }
 
-  expect(waits, 'every cooldown stays one minute').toStrictEqual([60, 60, 60]);
+  expect(waits, 'every cooldown stays one minute').toStrictEqual([ 60, 60, 60 ]);
 });
 
 test('the cooldown expires on its own and the count starts over', async () => {
@@ -218,7 +214,7 @@ test('after a success the next five failures start the count over', async () => 
 
 test('a store that cannot clear still lets the owner in', async () => {
   const failures: FailureCounter = {
-    add: () => Promise.resolve({ count: 0, leftMs: 0 }),
+    add:   () => Promise.resolve({ count: 0, leftMs: 0 }),
     clear: () => Promise.reject(new Error('kv down')),
   };
   vi.spyOn(console, 'error').mockImplementation(() => undefined);

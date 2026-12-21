@@ -1,7 +1,7 @@
 export const session = {
   groups: [
     {
-      id: 'proto-lab',
+      id:    'proto-lab',
       state: 'done',
       tasks: [
         { minutes: 22, title: 'scaffold + frame' },
@@ -12,7 +12,7 @@ export const session = {
       title: 'proto-lab',
     },
     {
-      id: 'batch-1',
+      id:    'batch-1',
       state: 'done',
       tasks: [
         { minutes: 20, title: 'DOT-108' },
@@ -25,7 +25,7 @@ export const session = {
       title: 'batch 1 — dotfiles cc',
     },
     {
-      id: 'batch-3',
+      id:    'batch-3',
       state: 'done',
       tasks: [
         { minutes: 20, title: 'DOT-89' },
@@ -34,7 +34,7 @@ export const session = {
       title: 'batch 3 — dispatch side',
     },
     {
-      id: 'batch-2',
+      id:    'batch-2',
       state: 'in-flight',
       tasks: [
         { minutes: 20, title: 'DOT-64 — grill' },
@@ -43,7 +43,7 @@ export const session = {
       title: 'batch 2 — grill first',
     },
     {
-      id: 'after',
+      id:    'after',
       state: 'queued',
       tasks: [
         { minutes: 20, title: 'dot-73' },
@@ -53,7 +53,7 @@ export const session = {
       title: 'after',
     },
   ],
-  label: 'roadmap — parallel batches',
+  label:     'roadmap — parallel batches',
   startedAt: '14:02',
 } as const satisfies Session;
 
@@ -95,60 +95,59 @@ export const ticketsToday = [
 
 export const residencyLayers = [
   {
-    cost: 'always paid',
+    cost:  'always paid',
     items: [
       'system prompt + rules/',
       'claude.md chain — root → leaf',
       'skill names + descriptions',
     ],
-    tier: 'always-resident',
+    tier:  'always-resident',
     title: 'always resident',
-    when: 'loaded at session start, never unloaded',
+    when:  'loaded at session start, never unloaded',
   },
   {
-    cost: 'paid once per session',
-    items: ['skill bodies — SKILL.md'],
-    tier: 'on-invoke',
+    cost:  'paid once per session',
+    items: [ 'skill bodies — SKILL.md' ],
+    tier:  'on-invoke',
     title: 'on invoke · session-persistent',
-    when: 'loaded when the skill fires, then stays for the session',
+    when:  'loaded when the skill fires, then stays for the session',
   },
   {
-    cost: 'paid per use',
-    items: ['level-3 skill files', 'mcp deferred tools — via ToolSearch'],
-    tier: 'on-demand',
+    cost:  'paid per use',
+    items: [ 'level-3 skill files', 'mcp deferred tools — via ToolSearch' ],
+    tier:  'on-demand',
     title: 'on demand · transient',
-    when: 'fetched when needed, not carried',
+    when:  'fetched when needed, not carried',
   },
 ] as const satisfies readonly ResidencyLayer[];
 
-/* Types */
 interface Session {
-  groups: readonly Group[];
-  label: string;
+  groups:    readonly Group[];
+  label:     string;
   startedAt: string;
 }
 export interface Group {
-  id: string;
+  id:    string;
   state: TaskState;
   tasks: readonly Task[];
   title: string;
 }
 export interface Task {
   minutes: number;
-  title: string;
+  title:   string;
 }
 export interface ResidencyLayer {
-  cost: string;
+  cost:  string;
   items: readonly string[];
-  tier: 'always-resident' | 'on-demand' | 'on-invoke';
+  tier:  'always-resident' | 'on-demand' | 'on-invoke';
   title: string;
-  when: string;
+  when:  string;
 }
 export interface Ticket {
-  id: string;
+  id:     string;
   label?: string;
-  note?: string;
-  state: TicketState;
+  note?:  string;
+  state:  TicketState;
 }
 export type TicketState = 'created' | 'done' | 'in-progress' | 'touched';
 export interface RoadmapItem {

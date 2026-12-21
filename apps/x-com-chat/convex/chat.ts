@@ -9,7 +9,7 @@ export const seedFriends = mutation({
     // upsert by name so existing friend ids (referenced by chats.friendId)
     // survive re-seeding
     const existing = await ctx.db.query('friend').collect();
-    const existingByName = new Map(existing.map((f) => [f.name, f]));
+    const existingByName = new Map(existing.map((f) => [ f.name, f ]));
     const seedNames = new Set(friendList.map((f) => f.name));
 
     await Promise.all([
@@ -18,6 +18,7 @@ export const seedFriends = mutation({
         .map((f) => ctx.db.delete(f._id)),
       ...friendList.map((f) => {
         const current = existingByName.get(f.name);
+
         return current
           ? ctx.db.patch(current._id, f)
           : ctx.db.insert('friend', f);
@@ -26,9 +27,10 @@ export const seedFriends = mutation({
   },
 });
 
-const FRIEND_ORDER = ['Jacob', 'Sativa', 'Akira'];
+const FRIEND_ORDER = [ 'Jacob', 'Sativa', 'Akira' ];
 const friendRank = (name: string) => {
   const index = FRIEND_ORDER.indexOf(name);
+
   return index === -1 ? FRIEND_ORDER.length : index;
 };
 
@@ -42,7 +44,7 @@ export const getFriendList = query({
   },
 });
 export const getFriendById = query({
-  args: { friendId: v.string() },
+  args:    { friendId: v.string() },
   handler: async (ctx, args) => {
     // normalizeId: client-supplied strings must not throw on malformed ids
     const friendId = ctx.db.normalizeId('friend', args.friendId);
@@ -52,7 +54,7 @@ export const getFriendById = query({
 });
 
 export const getChatHistory = query({
-  args: { chatId: v.string() },
+  args:    { chatId: v.string() },
   handler: async (ctx, args) => {
     const chatId = ctx.db.normalizeId('chats', args.chatId);
 
@@ -62,8 +64,8 @@ export const getChatHistory = query({
 
 export const saveChatHistory = mutation({
   args: {
-    chatId: v.string(),
-    friendId: v.string(),
+    chatId:      v.string(),
+    friendId:    v.string(),
     messageList: SchemaMessageList,
   },
   handler: async (ctx, args) => {
@@ -77,11 +79,11 @@ export const saveChatHistory = mutation({
       const appended = args.messageList.filter((m) => !existingIds.has(m?.id));
 
       await ctx.db.patch(existingChat._id, {
-        messageList: [...existingChat.messageList, ...appended],
+        messageList: [ ...existingChat.messageList, ...appended ],
       });
     } else {
       await ctx.db.insert('chats', {
-        friendId: args.friendId,
+        friendId:    args.friendId,
         messageList: args.messageList,
       });
     }
@@ -90,7 +92,7 @@ export const saveChatHistory = mutation({
 
 export const initChat = mutation({
   args: {
-    chatId: v.optional(v.string()),
+    chatId:   v.optional(v.string()),
     friendId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
@@ -120,7 +122,7 @@ export const initChat = mutation({
 
     const newChatId = await ctx.db.insert('chats', {
       // chatId: nextChatId,
-      friendId: friend._id,
+      friendId:    friend._id,
       messageList: [],
     });
     const newChat = await ctx.db.get(newChatId);
@@ -131,7 +133,7 @@ export const initChat = mutation({
 
 export const getChatByFriend = mutation({
   args: {
-    chatId: v.string(),
+    chatId:   v.string(),
     friendId: v.string(),
   },
   handler: async (ctx, args) => {

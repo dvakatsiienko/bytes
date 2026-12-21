@@ -32,17 +32,18 @@ export const useStored = <Value extends string>(
     return raw && (allowed as readonly string[]).includes(raw)
       ? (raw as Value)
       : fallback;
-  }, [key, fallback, allowed]);
+  }, [ key, fallback, allowed ]);
 
   const value = useSyncExternalStore(subscribe, read);
 
   const store = useCallback(
     (next: Value) => {
       localStorage.setItem(KEY_PREFIX + key, next);
+
       for (const listener of listeners) listener();
     },
-    [key],
+    [ key ],
   );
 
-  return [value, store] as const;
+  return [ value, store ] as const;
 };

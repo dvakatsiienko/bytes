@@ -17,10 +17,10 @@ export const findOrCreateUser = async (email?: string | null) => {
   const validEmail = parsed.data;
 
   const user = await prismaClient.user.upsert({
-    create: { email: validEmail },
+    create:  { email: validEmail },
     include: { trips: true },
-    update: {},
-    where: { email: validEmail },
+    update:  {},
+    where:   { email: validEmail },
   });
 
   // token is derived from the email, not persisted — expose it as a computed field
@@ -30,7 +30,7 @@ export const findOrCreateUser = async (email?: string | null) => {
 const getUser = async (email: string) => {
   const user = await prismaClient.user.findUnique({
     include: { trips: true },
-    where: { email },
+    where:   { email },
   });
 
   if (user === null) {
@@ -41,19 +41,19 @@ const getUser = async (email: string) => {
 };
 
 export class UserAPI extends RESTDataSource {
+  private readonly userEmail: string | null;
+
   constructor(userEmail: string | null) {
     super();
 
     this.userEmail = userEmail;
   }
 
-  private readonly userEmail: string | null;
-
   async bookTrips(launchIds: string[]) {
     const email = this.validateAuth();
     const user = await getUser(email);
 
-    const uniqueIds = [...new Set(launchIds)];
+    const uniqueIds = [ ...new Set(launchIds) ];
 
     // upsert on the (userId, launchId) unique is atomic and idempotent: a
     // re-booked or concurrently double-clicked launch no-ops instead of racing
@@ -63,7 +63,7 @@ export class UserAPI extends RESTDataSource {
         prismaClient.trip.upsert({
           create: { launchId, userId: user.id },
           update: {},
-          where: { userId_launchId: { launchId, userId: user.id } },
+          where:  { userId_launchId: { launchId, userId: user.id } },
         }),
       ),
     );
@@ -89,7 +89,7 @@ export class UserAPI extends RESTDataSource {
 
     const trip = await prismaClient.trip.findFirst({
       select: { id: true },
-      where: { launchId, user: { email: this.userEmail } },
+      where:  { launchId, user: { email: this.userEmail } },
     });
 
     return trip !== null;

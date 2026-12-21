@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { page, userEvent } from 'vitest/browser';
 
 import { SaveBar } from '@/components/SaveBar.tsx';
 
@@ -113,10 +113,10 @@ test('an escape typed in a field on the page stays the field’s, and a fold giv
 
 test('the strip keeps seven days of the same width, an empty one flat', async () => {
   await renderBar(await weekOf(fixture(), OPTIONS));
-  const bars = [...document.querySelectorAll('[data-week-strip] rect')];
+  const bars = [ ...document.querySelectorAll('[data-week-strip] rect') ];
   expect(bars).toHaveLength(84);
   const saturday = bars.slice(12, 24).map((bar) => bar.getAttribute('height'));
-  expect(new Set(saturday)).toEqual(new Set(['2']));
+  expect(new Set(saturday)).toEqual(new Set([ '2' ]));
 });
 
 test('the opened week draws one bar a read, its height its minutes, and an empty day flat', async () => {
@@ -124,10 +124,10 @@ test('the opened week draws one bar a read, its height its minutes, and an empty
   await renderBar(await weekOf(fixture(short), OPTIONS));
   await userEvent.click(stripButton());
   const plotOf = (date: string) =>
-    document.querySelector(`[data-week-sheet] [data-day="${date}"]`);
-  const thursday = [...(plotOf('2026-12-03')?.querySelectorAll('i') ?? [])];
+    document.querySelector(`[data-week-sheet] [data-day="${ date }"]`);
+  const thursday = [ ...(plotOf('2026-12-03')?.querySelectorAll('i') ?? []) ];
   expect(thursday).toHaveLength(2);
-  const [long, brief] = thursday.map(
+  const [ long, brief ] = thursday.map(
     (bar) => bar.getBoundingClientRect().height,
   );
   expect(long).toBeGreaterThan(brief ?? 0);
@@ -137,10 +137,10 @@ test('the opened week draws one bar a read, its height its minutes, and an empty
 test('a week with no records file shows a flat strip and zeros, and logs no error', async () => {
   const error = vi.spyOn(console, 'error');
   await renderBar(await weekOf('', OPTIONS));
-  const heights = [...document.querySelectorAll('[data-week-strip] rect')].map(
+  const heights = [ ...document.querySelectorAll('[data-week-strip] rect') ].map(
     (bar) => bar.getAttribute('height'),
   );
-  expect(new Set(heights)).toEqual(new Set(['2']));
+  expect(new Set(heights)).toEqual(new Set([ '2' ]));
   expect(figures()).toEqual([
     '0 minlistened',
     '0 minsaved',
@@ -175,37 +175,39 @@ test('the strip says «this week» down to 1100; under 1000 «not read aloud» g
   await renderBar(await weekOf(fixture(), OPTIONS));
   const isShown = (selector: string) => {
     const element = document.querySelector<HTMLElement>(selector);
+
     return element ? getComputedStyle(element).display !== 'none' : false;
   };
   const shown = async (width: number) => {
     await page.viewport(width, 900);
-    return ['[data-week-strip]', '[data-fig=saved]', '[data-fig=cut]'].map(
+
+    return [ '[data-week-strip]', '[data-fig=saved]', '[data-fig=cut]' ].map(
       isShown,
     );
   };
   const stripWidth = () =>
     stripButton().querySelector('svg')?.getBoundingClientRect().width;
-  expect(await shown(1200)).toEqual([true, true, true]);
+  expect(await shown(1200)).toEqual([ true, true, true ]);
   expect(stripWidth()).toBe(263);
-  expect(await shown(1199)).toEqual([true, true, true]);
+  expect(await shown(1199)).toEqual([ true, true, true ]);
   expect(stripWidth()).toBe(150);
-  expect(await shown(1100)).toEqual([true, true, true]);
+  expect(await shown(1100)).toEqual([ true, true, true ]);
   expect(stripButton().textContent).toBe('this week');
   expect(isShown('[data-week-strip] > span')).toBe(true);
-  expect(await shown(1099)).toEqual([true, true, true]);
+  expect(await shown(1099)).toEqual([ true, true, true ]);
   expect(isShown('[data-week-strip] > span')).toBe(false);
-  expect(await shown(1000)).toEqual([true, true, true]);
-  expect(await shown(999)).toEqual([true, true, false]);
-  expect(await shown(800)).toEqual([true, true, false]);
-  expect(await shown(799)).toEqual([true, false, false]);
-  expect(await shown(599)).toEqual([false, false, false]);
+  expect(await shown(1000)).toEqual([ true, true, true ]);
+  expect(await shown(999)).toEqual([ true, true, false ]);
+  expect(await shown(800)).toEqual([ true, true, false ]);
+  expect(await shown(799)).toEqual([ true, false, false ]);
+  expect(await shown(599)).toEqual([ false, false, false ]);
 });
 
 test('a page newer than its server stops only the week, and save stays', async () => {
   const week = await weekOf(fixture(), OPTIONS);
   const stale = {
     ...week,
-    days: week.days.map(({ readMinutes: _, ...day }) => day),
+    days: week.days.map(({ readMinutes: _readMinutes, ...day }) => day),
   } as unknown as Week;
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   await renderBar(stale);
@@ -237,24 +239,25 @@ test('once a day counted, the cut names the day it counts from', async () => {
 
   // the week open, the bar's own hovers stay shut: the sheet already shows them
   await userEvent.hover(cutButton());
-  await new Promise((done) => setTimeout(done, 300));
+  await new Promise((done) => {
+    setTimeout(done, 300);
+  });
   expect(openPop()).toBe('');
 });
 
-/* Helpers */
 const OPTIONS = {
   nameOf: (id: string) => id.split('.').at(-1) ?? id,
-  now: NOW,
-  zone: 'Europe/Kyiv',
+  now:    NOW,
+  zone:   'Europe/Kyiv',
 };
 
 const line = (time: string, fields: Partial<ReadLine> = {}): ReadLine => ({
-  app: 'com.anthropic.Claude',
-  engines: ['kokoro'],
-  outcome: 'finished',
+  app:          'com.anthropic.Claude',
+  engines:      [ 'kokoro' ],
+  outcome:      'finished',
   secondsHeard: 120,
   time,
-  wordsHeard: 400,
+  wordsHeard:   400,
   ...fields,
 });
 
@@ -275,41 +278,42 @@ const fixture = (...more: ReadLine[]) =>
     .join('\n');
 
 const unspoken: Partial<ReadLine> = {
-  engines: [],
-  outcome: 'unspoken',
+  engines:      [],
+  outcome:      'unspoken',
   secondsHeard: 0,
-  wordsHeard: 0,
+  wordsHeard:   0,
 };
 
-const Bar = (props: { refusal?: string; week: Week }) => {
-  const [isOpen, setIsOpen] = useState(false);
+const Bar = (props: { refusal?: string | undefined; week: Week }) => {
+  const [ isOpen, setIsOpen ] = useState(false);
+
   return (
-    <div className='flex min-h-[700px] flex-col'>
-      <input aria-label='a field on the page' />
-      {/* the page sets the bar at its foot, as App's shell does */}
-      <span className='flex-1' />
+    <div className = 'flex min-h-[700px] flex-col'>
+      <input aria-label = 'a field on the page' />
+      { /* the page sets the bar at its foot, as App's shell does */ }
+      <span className = 'flex-1' />
       <SaveBar
-        count={0}
-        isWeekOpen={isOpen}
-        onReset={() => undefined}
-        onSave={() => undefined}
-        onWeek={setIsOpen}
-        refusal={props.refusal}
-        week={props.week}
+        count = { 0 }
+        isWeekOpen = { isOpen }
+        refusal = { props.refusal }
+        week = { props.week }
+        onReset = { () => undefined }
+        onSave = { () => undefined }
+        onWeek = { setIsOpen }
       />
     </div>
   );
 };
 
 const renderBar = (week: Week, refusal?: string) =>
-  render(<Bar refusal={refusal} week={week} />);
+  render(<Bar refusal = { refusal } week = { week } />);
 
 const stripButton = () =>
   document.querySelector<HTMLElement>('[data-week-strip]') as HTMLElement;
 
 // every open hover's text: the pointer a click left behind may hold another one open
 const openPop = () =>
-  [...document.querySelectorAll('[data-slot=tooltip-content][data-open]')]
+  [ ...document.querySelectorAll('[data-slot=tooltip-content][data-open]') ]
     .map((pop) => pop.textContent)
     .join(' | ');
 
@@ -317,17 +321,17 @@ const isOpen = () => document.querySelector('[data-week-sheet]') !== null;
 
 // each day's block sits in the page, hidden while its day is off
 const shownBlocks = () =>
-  [...document.querySelectorAll<HTMLElement>('[data-day-block]')].filter(
+  [ ...document.querySelectorAll<HTMLElement>('[data-day-block]') ].filter(
     (block) => block.checkVisibility(),
   );
 
-const blockDay = () => shownBlocks()[0]?.querySelector('b')?.textContent ?? '';
+const blockDay = () => shownBlocks()[ 0 ]?.querySelector('b')?.textContent ?? '';
 
 const sheetText = () =>
   document.querySelector('[data-week-sheet]')?.textContent ?? '';
 
 const figures = () =>
-  [...document.querySelectorAll('[data-fig]')].map((fig) => fig.textContent);
+  [ ...document.querySelectorAll('[data-fig]') ].map((fig) => fig.textContent);
 
 const colourOf = (element: Element | null | undefined) =>
   element ? getComputedStyle(element).color : 'none';
@@ -339,6 +343,7 @@ const mutedInk = () => {
   document.body.append(probe);
   const colour = colourOf(probe);
   probe.remove();
+
   return colour;
 };
 

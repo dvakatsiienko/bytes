@@ -12,7 +12,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-const [base, cmd, ...args] = process.argv.slice(2);
+const [ base, cmd, ...args ] = process.argv.slice(2);
 if (!(base && cmd)) {
   console.error('usage: with-port <base-port> <command> [args…]');
   process.exit(2);
@@ -29,7 +29,7 @@ function offsetFromTree(dir: string): number {
 const offset = Number(process.env.PORT_OFFSET ?? offsetFromTree(process.cwd()));
 const port = process.env.PORT ?? String(Number(base) + offset);
 const child = spawn(cmd, args, {
-  env: { ...process.env, PORT: port, PORT_OFFSET: String(offset) },
+  env:   { ...process.env, PORT: port, PORT_OFFSET: String(offset) },
   stdio: 'inherit',
 });
 child.on('exit', (code, signal) => process.exit(code ?? (signal ? 1 : 0)));

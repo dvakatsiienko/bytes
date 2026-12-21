@@ -108,9 +108,7 @@ two PSN round-trips; the library list itself is one call regardless of limit. Th
   `fetchGames`.
 - Web conventions (routing, theme, kit wiring, chrome): `src/web/AGENTS.md`. `components.json` and `vite.config.ts` dedupe wire the kit.
 - Server imports carry the `.ts` extension — node's native TS resolution requires it.
-- `biome.jsonc` is a nested (`root: false`) config extending the monorepo root. It turns off
-  `noImgElement` (a Next.js rule, meaningless in a Vite app) and allows the default export the
-  Vercel function needs. Do not delete it as redundant — without it `bun run lint` reports 4 errors.
+- `oxlint.config.ts` allows the default export the Vercel function needs; without it `bun run lint` goes red.
 - `vite.config.ts` keeps `.trophy-*.json` and `.steam-*.json` out of the dev watcher: an admin save
   writes those files locally and used to trigger a full page reload.
 

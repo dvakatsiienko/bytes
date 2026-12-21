@@ -10,14 +10,16 @@ vi.mock('playwright', () => ({
     launch: vi.fn(() => {
       const events = new EventEmitter();
       let isConnected = true;
+
       return Promise.resolve({
         close: () => {
           isConnected = false;
           events.emit('disconnected');
+
           return Promise.resolve();
         },
         isConnected: () => isConnected,
-        on: (name: string, listener: () => void) => events.on(name, listener),
+        on:          (name: string, listener: () => void) => events.on(name, listener),
       });
     }),
   },
@@ -48,12 +50,12 @@ test('a loop of a scene with no motion is refused, not shot as a still', async (
 
   await expect(
     shoot({
-      frames: 24,
+      frames:   24,
       load,
-      origin: 'http://localhost',
-      piece: 'workshop',
+      origin:   'http://localhost',
+      piece:    'workshop',
       settings: defaults,
-      time: 'night',
+      time:     'night',
     }),
   ).rejects.toThrow(NO_MOTION);
 });

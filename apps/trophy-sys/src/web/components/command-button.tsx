@@ -11,21 +11,19 @@ import type { ReactNode } from 'react';
  * not draw a box around every one of 258 lines.
  */
 export const CommandButton = (props: CommandButtonProps) => {
-  const tone = props.disabled ? TONE_DISABLED : TONE[props.tone ?? 'quiet'];
+  const tone = props.disabled ? TONE_DISABLED : TONE[ props.tone ?? 'quiet' ];
 
   return (
     <button
-      aria-label={props.ariaLabel}
-      className={`shrink-0 border px-3 py-1 text-[12px] uppercase tracking-[0.12em] transition-colors focus-visible:outline focus-visible:outline-orange ${tone} ${props.className ?? ''}`}
-      disabled={props.disabled}
-      onClick={props.onClick}
-      type={props.type ?? 'button'}>
-      {props.children}
+      aria-label = { props.ariaLabel }
+      className = { `shrink-0 border px-3 py-1 text-[12px] tracking-[0.12em] uppercase transition-colors focus-visible:outline focus-visible:outline-orange ${ tone } ${ props.className ?? '' }` }
+      disabled = { props.disabled }
+      type = { props.type ?? 'button' }
+      onClick = { props.onClick }>
+      { props.children }
     </button>
   );
 };
-
-/* Styles */
 
 /**
  * `bare` keeps a transparent border rather than dropping it, so the row does
@@ -42,14 +40,13 @@ const TONE = {
 /** No hover, no pointer — a dead control that still holds its own space. */
 const TONE_DISABLED = 'cursor-not-allowed border-line/40 text-mute/60';
 
-/* Types */
 interface CommandButtonProps {
   /** Names the action when the visible label carries the state instead. */
   ariaLabel?: string;
-  children: ReactNode;
+  children:   ReactNode;
   className?: string;
-  disabled?: boolean;
-  onClick?: () => void;
-  tone?: keyof typeof TONE;
-  type?: 'button' | 'submit';
+  disabled?:  boolean;
+  onClick?:   () => void;
+  tone?:      keyof typeof TONE;
+  type?:      'button' | 'submit';
 }

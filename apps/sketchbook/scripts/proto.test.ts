@@ -20,7 +20,7 @@ test('shift keeps the old page as a numbered archive', async () => {
   await copyFile(join(scriptsDir, 'proto.ts'), join(root, 'scripts/proto.ts'));
   await writeFile(join(root, 'src/protos/current-old-topic/index.tsx'), page);
 
-  execFileSync('node', [join(root, 'scripts/proto.ts'), 'shift', 'next'], {
+  execFileSync('node', [ join(root, 'scripts/proto.ts'), 'shift', 'next' ], {
     stdio: 'pipe',
   });
 
@@ -31,5 +31,4 @@ test('shift keeps the old page as a numbered archive', async () => {
   expect(archived).toBe(page);
 });
 
-/* Helpers */
 const scriptsDir = dirname(fileURLToPath(import.meta.url));

@@ -10,10 +10,10 @@ export const useStats = () => useQuery(statsOptions).data;
 const STATS_POLL_MS = 5000;
 
 const statsOptions = queryOptions({
-  queryFn: () => api.stats(),
-  queryKey: ['stats'],
-  refetchInterval: STATS_POLL_MS,
+  queryFn:              () => api.stats(),
+  queryKey:             [ 'stats' ],
+  refetchInterval:      STATS_POLL_MS,
   refetchOnWindowFocus: 'always',
-  retry: false,
-  staleTime: Number.POSITIVE_INFINITY,
+  retry:                false,
+  staleTime:            Number.POSITIVE_INFINITY,
 });

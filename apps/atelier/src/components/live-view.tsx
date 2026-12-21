@@ -21,86 +21,85 @@ import { StageCanvas } from './stage-canvas';
 export const LiveView = (props: LiveViewProps) => {
   const isPlaying = useAtomValue(isPlayingAtom);
   const setMotionFrame = useSetAtom(motionFrameAtom);
-  const [rendered, setRendered] = useState<string | null>(null);
-  const [progress, setProgress] = useState<{
-    done: number;
+  const [ rendered, setRendered ] = useState<string | null>(null);
+  const [ progress, setProgress ] = useState<{
+    done:  number;
     total: number;
   } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const spec = stageScenes[props.piece.id];
-  const aspectRatio = `${props.piece.size.w} / ${props.piece.size.h}`;
+  const [ error, setError ] = useState<string | null>(null);
+  const spec = stageScenes[ props.piece.id ];
+  const aspectRatio = `${ props.piece.size.w } / ${ props.piece.size.h }`;
 
   if (!spec) {
     devCrash('piece');
-    const label = `${props.piece.id}:${props.time}`;
+    const label = `${ props.piece.id }:${ props.time }`;
+
     return (
       <div
-        className='w-full'
-        data-rendered={rendered === label ? label : undefined}
-        data-testid='stage'
-        style={{ aspectRatio }}>
-        {/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: onLoad is the render signal, not an interaction */}
+        className = 'w-full'
+        data-rendered = { rendered === label ? label : undefined }
+        data-testid = 'stage'
+        style = {{ aspectRatio }}>
         <img
-          alt={props.piece.title}
-          className='block h-full w-full'
-          height={props.piece.size.h}
-          onLoad={() => setRendered(label)}
-          src={svgDataUrl(
+          alt = { props.piece.title }
+          className = 'block h-full w-full'
+          height = { props.piece.size.h }
+          width = { props.piece.size.w }
+          src = { svgDataUrl(
             pieceSvg(props.piece, props.time, props.settings.seed),
-          )}
-          width={props.piece.size.w}
+          ) }
+          onLoad = { () => setRendered(label) }
         />
       </div>
     );
   }
 
   const isDrawing = progress !== null && progress.done < progress.total;
+
   return (
     <div
-      className='relative w-full'
-      data-error={error ?? undefined}
-      data-rendered={rendered ?? undefined}
-      data-testid='stage'
-      style={{ aspectRatio }}>
+      className = 'relative w-full'
+      data-error = { error ?? undefined }
+      data-rendered = { rendered ?? undefined }
+      data-testid = 'stage'
+      style = {{ aspectRatio }}>
       <StageCanvas
-        isPlaying={isPlaying}
-        onError={setError}
-        onFrame={(t) => setMotionFrame(Math.floor(t * LOOP_FRAMES))}
-        onProgress={(done, total) => {
+        isPlaying = { isPlaying }
+        pieceId = { props.piece.id }
+        settings = { props.settings }
+        spec = { spec }
+        time = { props.time }
+        onError = { setError }
+        onFrame = { (t) => setMotionFrame(Math.floor(t * LOOP_FRAMES)) }
+        onProgress = { (done, total) => {
           setProgress({ done, total });
           if (done < total) setRendered(null);
-        }}
-        onRendered={(label) => {
+        } }
+        onRendered = { (label) => {
           setError(null);
           setRendered(label);
-        }}
-        pieceId={props.piece.id}
-        settings={props.settings}
-        spec={spec}
-        time={props.time}
+        } }
       />
-      {isDrawing ? (
+      { isDrawing ? (
         <Progress
-          aria-label='drawing the paper sheets'
-          className='absolute inset-x-8 bottom-6'
-          value={Math.round((progress.done / progress.total) * 100)}
+          aria-label = 'drawing the paper sheets'
+          className = 'absolute inset-x-8 bottom-6'
+          value = { Math.round((progress.done / progress.total) * 100) }
         />
-      ) : null}
-      {error ? (
+      ) : null }
+      { error ? (
         <p
-          className='absolute inset-x-4 bottom-4 rounded-md bg-popover p-3 text-destructive text-sm shadow-glass'
-          role='alert'>
-          the scene did not build: {error}
+          className = 'absolute inset-x-4 bottom-4 rounded-md bg-popover p-3 text-sm text-destructive shadow-glass'
+          role = 'alert'>
+          the scene did not build: { error }
         </p>
-      ) : null}
+      ) : null }
     </div>
   );
 };
 
-/* Types */
-
 interface LiveViewProps {
-  piece: Piece;
+  piece:    Piece;
   settings: Settings;
-  time: Time;
+  time:     Time;
 }

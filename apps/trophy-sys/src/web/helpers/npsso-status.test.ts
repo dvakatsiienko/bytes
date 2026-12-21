@@ -13,12 +13,12 @@ import { readoutBuild } from './npsso-status.ts';
 const DAY_MS = 86_400_000;
 
 const GRANT_NONE: GrantStatus = {
-  expiresIn: 0,
-  isRefused: false,
-  lifetimes: [],
-  mintedAt: null,
+  expiresIn:   0,
+  isRefused:   false,
+  lifetimes:   [],
+  mintedAt:    null,
   refreshedAt: null,
-  window: 0,
+  window:      0,
 };
 
 /** What PSN reports for a freshly minted grant: 863999s, ten days to the second. */
@@ -26,19 +26,19 @@ const GRANT_CLAIM = 863_999;
 
 const grantMake = (over: Partial<GrantStatus> = {}): GrantStatus => ({
   ...GRANT_NONE,
-  expiresIn: GRANT_CLAIM,
-  mintedAt: Date.now(),
+  expiresIn:   GRANT_CLAIM,
+  mintedAt:    Date.now(),
   refreshedAt: Date.now(),
-  window: GRANT_CLAIM,
+  window:      GRANT_CLAIM,
   ...over,
 });
 
 const statusMake = (over: Partial<NpssoStatus> = {}): NpssoStatus => ({
-  diedAt: null,
+  diedAt:    null,
   lifetimes: [],
-  refresh: GRANT_NONE,
-  savedAt: null,
-  source: 'store',
+  refresh:   GRANT_NONE,
+  savedAt:   null,
+  source:    'store',
   ...over,
 });
 
@@ -90,7 +90,7 @@ test('no measurement means no estimate at all', () => {
 
 test('one sample is named as one sample, and called a hint', () => {
   const readout = readoutBuild(
-    statusMake({ lifetimes: [25 * DAY_MS], savedAt: Date.now() - 10 * DAY_MS }),
+    statusMake({ lifetimes: [ 25 * DAY_MS ], savedAt: Date.now() - 10 * DAY_MS }),
   );
 
   expect(readout.notes, 'the sample count is never hidden').toContainEqual(
@@ -103,8 +103,8 @@ test('the estimate uses the shortest lifetime seen, not the average', () => {
   const status = statusMake({
     // An average would say 20 days left; the shortest says 10. Early is the
     // harmless direction to be wrong in.
-    lifetimes: [20 * DAY_MS, 40 * DAY_MS],
-    savedAt: Date.now() - 10 * DAY_MS,
+    lifetimes: [ 20 * DAY_MS, 40 * DAY_MS ],
+    savedAt:   Date.now() - 10 * DAY_MS,
   });
 
   expect(rowValue(status, 'shortest seen')).toBe('20 days');
@@ -113,8 +113,8 @@ test('the estimate uses the shortest lifetime seen, not the average', () => {
 
 test('an age past the shortest lifetime stops counting down', () => {
   const status = statusMake({
-    lifetimes: [20 * DAY_MS],
-    savedAt: Date.now() - 30 * DAY_MS,
+    lifetimes: [ 20 * DAY_MS ],
+    savedAt:   Date.now() - 30 * DAY_MS,
   });
 
   expect(rowValue(status, 'rough guess')).toBe('past the shortest seen');
@@ -122,9 +122,9 @@ test('an age past the shortest lifetime stops counting down', () => {
 
 test('a dead token says so, and drops the countdown', () => {
   const status = statusMake({
-    diedAt: Date.now(),
-    lifetimes: [20 * DAY_MS],
-    savedAt: Date.now() - 5 * DAY_MS,
+    diedAt:    Date.now(),
+    lifetimes: [ 20 * DAY_MS ],
+    savedAt:   Date.now() - 5 * DAY_MS,
   });
   const readout = readoutBuild(status);
 
@@ -166,7 +166,7 @@ test('the days left count down from the reading, not from now', () => {
   // raw would report ten and age the claim by every day since the cron looked.
   const status = statusMake({
     refresh: grantMake({
-      mintedAt: Date.now() - 6 * DAY_MS,
+      mintedAt:    Date.now() - 6 * DAY_MS,
       refreshedAt: Date.now() - 2 * DAY_MS,
     }),
   });
@@ -184,8 +184,8 @@ test('a countdown grant runs its days down and never outlives the window', () =>
   const status = statusMake({
     refresh: grantMake({
       // What a countdown reports on day 9: one day of the original ten.
-      expiresIn: GRANT_CLAIM - 9 * 86_400,
-      mintedAt: Date.now() - age,
+      expiresIn:   GRANT_CLAIM - 9 * 86_400,
+      mintedAt:    Date.now() - age,
       refreshedAt: Date.now(),
     }),
   });
@@ -259,7 +259,7 @@ test('an expired grant says so rather than printing negative days', () => {
 test('a refused grant reports the shortest lifetime, and no claim beside it', () => {
   const readout = readoutBuild(
     statusMake({
-      refresh: grantMake({ lifetimes: [12 * DAY_MS, 7 * DAY_MS] }),
+      refresh: grantMake({ lifetimes: [ 12 * DAY_MS, 7 * DAY_MS ] }),
     }),
   );
 
@@ -278,16 +278,16 @@ test('the grant adds exactly one row — this panel has been cut for growing', (
   // row: both sides holding it made the comparison pass at any row count.
   const { rows } = readoutBuild(
     statusMake({
-      lifetimes: [20 * DAY_MS],
-      refresh: grantMake({ lifetimes: [7 * DAY_MS] }),
-      savedAt: Date.now() - 3 * DAY_MS,
+      lifetimes: [ 20 * DAY_MS ],
+      refresh:   grantMake({ lifetimes: [ 7 * DAY_MS ] }),
+      savedAt:   Date.now() - 3 * DAY_MS,
     }),
   );
 
   expect(
     rows.map((row) => row.label),
     'the three npsso rows, then one grant row — paste first, then text',
-  ).toStrictEqual(['age', 'shortest seen', 'rough guess', 'grant']);
+  ).toStrictEqual([ 'age', 'shortest seen', 'rough guess', 'grant' ]);
 });
 
 afterEach(() => {
@@ -306,7 +306,7 @@ const grantLeft = (days: number) => {
   return statusMake({
     refresh: grantMake({
       expiresIn: days * 86_400,
-      mintedAt: Date.now() - (10 - days) * DAY_MS,
+      mintedAt:  Date.now() - (10 - days) * DAY_MS,
     }),
     savedAt: Date.now(),
   });

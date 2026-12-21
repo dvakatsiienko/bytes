@@ -6,33 +6,32 @@ import { ZoomBox } from './zoom-box';
 
 /** pixel inspection: the image in the zoom viewer, fitted when it opens */
 export const ZoomDialog = () => {
-  const [zoom, setZoom] = useAtom(zoomAtom);
+  const [ zoom, setZoom ] = useAtom(zoomAtom);
 
   return (
     <Dialog
-      onOpenChange={(open) => (open ? undefined : setZoom(null))}
-      open={zoom !== null}>
+      open = { zoom !== null }
+      onOpenChange = { (open) => (open ? undefined : setZoom(null)) }>
       <DialogContent
-        className='flex h-[90dvh] w-[94vw] max-w-none flex-col gap-3 p-3 sm:max-w-none'
-        data-viewer>
+        data-viewer
+        className = 'flex h-[90dvh] w-[94vw] max-w-none flex-col gap-3 p-3 sm:max-w-none'>
         <DialogTitle
-          className='truncate pr-8 font-normal text-sm'
-          title={zoom?.alt}>
-          {zoom?.alt}
+          className = 'truncate pr-8 text-sm font-normal'
+          title = { zoom?.alt }>
+          { zoom?.alt }
         </DialogTitle>
-        {zoom ? (
+        { zoom ? (
           <ZoomBox
-            className='min-h-0 flex-1 rounded-lg border border-foreground/15 bg-ground'
-            mode='viewer'>
-            {/* biome-ignore lint/correctness/useImageSize: any image can be zoomed; it draws at its own natural size on purpose */}
+            className = 'min-h-0 flex-1 rounded-lg border border-foreground/15 bg-ground'
+            mode = 'viewer'>
             <img
-              alt={zoom.alt}
-              className='max-w-none select-none'
-              draggable={false}
-              src={zoom.src}
+              alt = { zoom.alt }
+              className = 'max-w-none select-none'
+              draggable = { false }
+              src = { zoom.src }
             />
           </ZoomBox>
-        ) : null}
+        ) : null }
       </DialogContent>
     </Dialog>
   );

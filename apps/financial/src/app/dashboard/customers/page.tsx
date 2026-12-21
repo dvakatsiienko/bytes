@@ -11,7 +11,7 @@ const CustomersPage = async (props: NextPageProps) => {
 
   return (
     <section>
-      <CustomerTable customerList={customers} />
+      <CustomerTable customerList = { customers } />
     </section>
   );
 };

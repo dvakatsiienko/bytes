@@ -1,13 +1,13 @@
 import type { ReactNode } from 'react';
 import {
+  focusManager,
   QueryClient,
   QueryClientProvider,
-  focusManager,
 } from '@tanstack/react-query';
 import { afterEach, expect, test, vi } from 'vitest';
 import { renderHook } from 'vitest-browser-react';
 
-import { type Week, api } from '@/api.ts';
+import { api, type Week } from '@/api.ts';
 import { useStats } from '@/useStats.ts';
 
 afterEach(() => {
@@ -21,7 +21,7 @@ test('the week is asked on load, again every five seconds, and when the tab come
   const stats = vi.spyOn(api, 'stats').mockResolvedValue({} as Week);
   const client = new QueryClient();
   const wrapper = (props: { children: ReactNode }) => (
-    <QueryClientProvider client={client}>{props.children}</QueryClientProvider>
+    <QueryClientProvider client = { client }>{ props.children }</QueryClientProvider>
   );
   await renderHook(() => useStats(), { wrapper });
   await expect.poll(() => stats.mock.calls.length).toBe(1);

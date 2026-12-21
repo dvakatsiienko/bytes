@@ -4,25 +4,26 @@ import { move } from '@dnd-kit/helpers';
 import type { Config, Engine } from '@/api.ts';
 
 export const chainAfterDrag = (
-  chain: Config['chain'],
-  event: Parameters<typeof move>[1],
-): Config['chain'] => {
+  chain: Config[ 'chain' ],
+  event: Parameters<typeof move>[ 1 ],
+): Config[ 'chain' ] => {
   const before = Object.fromEntries(
-    Object.entries(chain).map(([lang, engines]) => [
+    Object.entries(chain).map(([ lang, engines ]) => [
       lang,
-      engines.map((engine) => `${lang}:${engine}`),
+      engines.map((engine) => `${ lang }:${ engine }`),
     ]),
   );
   const after = move(before, event);
   // a card stays in its column: one carried into another's changes two lengths
   if (
     Object.keys(before).some(
-      (lang) => after[lang]?.length !== before[lang]?.length,
+      (lang) => after[ lang ]?.length !== before[ lang ]?.length,
     )
   )
     return chain;
+
   return Object.fromEntries(
-    Object.entries(after).map(([lang, ids]) => [
+    Object.entries(after).map(([ lang, ids ]) => [
       lang,
       ids.map((id) => id.slice(lang.length + 1) as Engine),
     ]),
@@ -36,17 +37,17 @@ export const isDropUndone = (event: Drop, columnUnderPointer?: string) => {
   if (event.canceled) return true;
   // a key moves among its own cards alone, and its point does not scroll with the page
   if (activatorEvent?.type === 'keydown') return false;
+
   return columnUnderPointer
-    ? !String(source?.id).startsWith(`${columnUnderPointer}:`)
+    ? !String(source?.id).startsWith(`${ columnUnderPointer }:`)
     : !target;
 };
 
-/* Types */
 interface Drop {
-  canceled: boolean;
+  canceled:  boolean;
   operation: {
     activatorEvent?: { type: string } | null;
-    source: { id: string | number } | null;
-    target: { id: string | number } | null;
+    source:          { id: string | number } | null;
+    target:          { id: string | number } | null;
   };
 }

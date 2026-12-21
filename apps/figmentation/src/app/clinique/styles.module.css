@@ -26,27 +26,27 @@
 
 .layout-hero {
   grid-template-areas:
-    "breadcrumbs"
-    "image"
-    "description";
+    'breadcrumbs'
+    'image'
+    'description';
   grid-template-rows: auto 460px auto;
 
-  & [class~="image"] {
+  & [class~='image'] {
     grid-area: image;
   }
 
-  & [class~="breadcrumbs"] {
+  & [class~='breadcrumbs'] {
     grid-area: breadcrumbs;
   }
 
-  & [class~="description"] {
+  & [class~='description'] {
     grid-area: description;
   }
 
   @media (min-width: 640px) {
     grid-template-areas:
-      "image breadcrumbs"
-      "image description";
+      'image breadcrumbs'
+      'image description';
     grid-template-rows: max-content 1fr;
   }
 }

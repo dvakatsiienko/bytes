@@ -17,28 +17,28 @@ export const PLATINUM_MODE_ORDER = [
 ] as const satisfies readonly PlatinumMode[];
 
 export const GAME_SORT_LABEL: Record<GameSort, string> = {
-  name: 'name',
-  played: 'last played',
+  name:     'name',
+  played:   'last played',
   playtime: 'playtime',
 };
 
 export const GAME_SORT_HINT: Record<GameSort, string> = {
-  name: 'Alphabetical by title.',
-  played: 'Most recently played first — real play time, not last trophy.',
+  name:     'Alphabetical by title.',
+  played:   'Most recently played first — real play time, not last trophy.',
   playtime: 'Longest total playtime first. Unmatched titles sink to the end.',
 };
 
 export const PLATINUM_MODE_LABEL: Record<PlatinumMode, string> = {
   first: 'platinum first',
-  hide: 'hide platinumed',
-  last: 'platinum last',
+  hide:  'hide platinumed',
+  last:  'platinum last',
   mixed: 'platinum mixed in',
 };
 
 export const PLATINUM_MODE_HINT: Record<PlatinumMode, string> = {
   first: 'Platinumed titles on top, fully completed ones ahead of the rest.',
-  hide: 'Shows only what is still open.',
-  last: 'Platinumed titles at the bottom, out of the way.',
+  hide:  'Shows only what is still open.',
+  last:  'Platinumed titles at the bottom, out of the way.',
   mixed: 'One list, no split.',
 };
 
@@ -48,7 +48,7 @@ const platinumHas = (game: Game) => game.earned.platinum > 0;
 const rank = (game: Game) => (game.progress === 100 ? 0 : 1);
 
 const compare: Record<GameSort, (a: Game, b: Game) => number> = {
-  name: (a, b) => a.name.localeCompare(b.name),
+  name:   (a, b) => a.name.localeCompare(b.name),
   played: (a, b) =>
     (b.playedAt ?? b.lastPlayedAt).localeCompare(a.playedAt ?? a.lastPlayedAt),
   // Unmatched playtime sinks below a genuine zero.
@@ -60,7 +60,7 @@ export const gamesArrange = (
   sort: GameSort,
   platinum: PlatinumMode,
 ) => {
-  const sorted = [...games].sort(compare[sort]);
+  const sorted = [ ...games ].sort(compare[ sort ]);
 
   if (platinum === 'mixed') return sorted;
   if (platinum === 'hide') return sorted.filter((game) => !platinumHas(game));
@@ -73,6 +73,6 @@ export const gamesArrange = (
   const rest = sorted.filter((game) => !platinumHas(game));
 
   return platinum === 'first'
-    ? [...platinumed, ...rest]
-    : [...rest, ...platinumed];
+    ? [ ...platinumed, ...rest ]
+    : [ ...rest, ...platinumed ];
 };

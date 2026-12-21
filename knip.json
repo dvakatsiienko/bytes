@@ -3,6 +3,9 @@
   "ignoreWorkspaces": ["apps/sketchbook"],
   "ignoreBinaries": ["mdfind", "vercel"],
   "ignoreIssues": {
+    "apps/figmentation/src/app/tesla-landing/svg/{globe,questionmark,user}-svg.tsx": [
+      "exports"
+    ],
     "apps/atelier/art/templates/scene.ts": ["exports"],
     "apps/trophy-sys/src/web/components/{bar-rows,chart-legend}.tsx": ["types"],
     "apps/x-com-chat/src/components/ui/sidebar.tsx": ["exports"]
@@ -22,9 +25,6 @@
     },
     "apps/financial": {
       "ignoreDependencies": ["@tailwindcss/forms"]
-    },
-    "apps/space-explorer-api": {
-      "ignoreDependencies": ["@prisma/client"]
     },
     "apps/space-explorer-ui": {
       "ignore": ["src/graphql/generated/**"],

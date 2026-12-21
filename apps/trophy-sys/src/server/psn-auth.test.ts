@@ -3,27 +3,27 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { NPSSO_INVALID } from '../shared/types.ts';
 
 const store = vi.hoisted(() => ({
-  dead: 'D'.repeat(64),
+  dead:  'D'.repeat(64),
   grant: null as null | {
-    expiresIn: number;
-    mintedAt: number;
+    expiresIn:       number;
+    mintedAt:        number;
     mintedExpiresIn: number;
-    refreshedAt: number;
-    token: string;
+    refreshedAt:     number;
+    token:           string;
   },
-  live: 'L'.repeat(64),
-  npsso: '',
+  live:        'L'.repeat(64),
+  npsso:       '',
   /** Seconds PSN says the stored grant has left when it is refreshed. */
   refreshLeft: 0,
-  writeSafe: false,
+  writeSafe:   false,
 }));
 
 vi.mock('psn-api', () => ({
   exchangeAccessCodeForAuthTokens: vi.fn(() =>
     Promise.resolve({
-      accessToken: 'access',
-      expiresIn: 3600,
-      refreshToken: 'refresh',
+      accessToken:           'access',
+      expiresIn:             3600,
+      refreshToken:          'refresh',
       refreshTokenExpiresIn: 863_999,
     }),
   ),
@@ -40,9 +40,9 @@ vi.mock('psn-api', () => ({
     Promise.resolve(
       store.grant
         ? {
-            accessToken: 'refreshed',
-            expiresIn: 3600,
-            refreshToken: store.grant.token,
+            accessToken:           'refreshed',
+            expiresIn:             3600,
+            refreshToken:          store.grant.token,
             refreshTokenExpiresIn: store.refreshLeft,
           }
         : {},
@@ -54,11 +54,11 @@ vi.mock('./state.ts', () => ({
   get isAutoWriteSafe() {
     return store.writeSafe;
   },
-  npssoDeathRecord: vi.fn(),
-  npssoLoad: () => Promise.resolve(store.npsso),
+  npssoDeathRecord:        vi.fn(),
+  npssoLoad:               () => Promise.resolve(store.npsso),
   refreshGrantDeathRecord: vi.fn(),
-  refreshGrantLoad: () => Promise.resolve(store.grant),
-  refreshGrantSave: vi.fn(),
+  refreshGrantLoad:        () => Promise.resolve(store.grant),
+  refreshGrantSave:        vi.fn(),
 }));
 
 const { authGet, sessionReset } = await import('./auth.ts');
@@ -70,11 +70,11 @@ const DAY_S = 86_400;
 /** A stored grant minted `age` days ago, with `left` days PSN still claims. */
 const grantStore = (age: number, left: number) => {
   store.grant = {
-    expiresIn: left * DAY_S,
-    mintedAt: Date.now() - age * DAY_S * 1000,
+    expiresIn:       left * DAY_S,
+    mintedAt:        Date.now() - age * DAY_S * 1000,
     mintedExpiresIn: 863_999,
-    refreshedAt: Date.now(),
-    token: 'old-grant',
+    refreshedAt:     Date.now(),
+    token:           'old-grant',
   };
   store.refreshLeft = left * DAY_S;
 };
@@ -135,9 +135,9 @@ test('a grant with three days left is re-minted early from a live npsso', async 
   store.writeSafe = true;
 
   await expect(authGet()).resolves.toEqual({ accessToken: 'access' });
-  expect(vi.mocked(refreshGrantSave).mock.calls[0]?.[0]).toMatchObject({
+  expect(vi.mocked(refreshGrantSave).mock.calls[ 0 ]?.[ 0 ]).toMatchObject({
     expiresIn: 863_999,
-    token: 'refresh',
+    token:     'refresh',
   });
 });
 
@@ -147,7 +147,7 @@ test('a dead npsso found early is recorded, and the old grant keeps the app up',
 
   await expect(authGet()).resolves.toEqual({ accessToken: 'refreshed' });
   expect(npssoDeathRecord).toHaveBeenCalledWith(store.dead);
-  expect(vi.mocked(refreshGrantSave).mock.calls[0]?.[0]).toMatchObject({
+  expect(vi.mocked(refreshGrantSave).mock.calls[ 0 ]?.[ 0 ]).toMatchObject({
     token: 'old-grant',
   });
 });

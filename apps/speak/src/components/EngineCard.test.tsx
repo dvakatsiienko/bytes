@@ -1,23 +1,23 @@
 import type { ComponentProps } from 'react';
 import { expect, test, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { userEvent } from 'vitest/browser';
 
 import { EngineCard } from '@/components/EngineCard.tsx';
 
 import type { EngineEntry } from '@/api.ts';
 
 const SPEECHIFY: EngineEntry = {
-  id: 'speechify',
-  label: 'Speechify',
-  languages: ['en'],
-  voices: [],
+  id:        'speechify',
+  label:     'Speechify',
+  languages: [ 'en' ],
+  voices:    [],
 };
 const VOICES: [string, string][] = [
-  ['harper', 'Harper'],
-  ['geffen', 'Geffen'],
+  [ 'harper', 'Harper' ],
+  [ 'geffen', 'Geffen' ],
   // the daemon's own id for the mac's default voice
-  ['', 'Spoken Content voice (Siri)'],
+  [ '', 'Spoken Content voice (Siri)' ],
 ];
 const VOICE_BOX = /^speechify voice for en:/u;
 
@@ -72,7 +72,7 @@ test('the Siri voice shows its heart greyed, not supported yet', async () => {
 test('a setting moved back to its default, never saved, is no edit', async () => {
   const onSettings = vi.fn();
   const screen = await render(
-    <Card onSettings={onSettings} settings={{ gain: 1.5 }} />,
+    <Card settings = {{ gain: 1.5 }} onSettings = { onSettings } />,
   );
   await userEvent.tripleClick(
     screen.getByRole('spinbutton', { name: 'speechify gain' }),
@@ -84,7 +84,7 @@ test('a setting moved back to its default, never saved, is no edit', async () =>
 
 test("a card with no key asks for it in the wave's place and keeps its height", async () => {
   const screen = await render(
-    <Card look='light' status={{ state: 'no key' }} />,
+    <Card look = 'light' status = {{ state: 'no key' }} />,
   );
   const card = screen.container.querySelector('[data-engine]') as HTMLElement;
   const closed = card.getBoundingClientRect().height;
@@ -107,7 +107,7 @@ test("a card with no key asks for it in the wave's place and keeps its height", 
 test('a key typed and saved is sent once, then the field closes empty', async () => {
   const onKey = vi.fn(async () => undefined);
   const screen = await render(
-    <Card look='light' onKey={onKey} status={{ state: 'no key' }} />,
+    <Card look = 'light' status = {{ state: 'no key' }} onKey = { onKey } />,
   );
   await userEvent.click(screen.getByRole('button', { name: 'set key' }));
   await userEvent.keyboard('sk-123{Enter}');
@@ -125,9 +125,9 @@ test('a key typed and saved is sent once, then the field closes empty', async ()
 test('a key the daemon refuses keeps the field open', async () => {
   const screen = await render(
     <Card
-      look='light'
-      onKey={async () => 'the keychain did not take the key'}
-      status={{ state: 'no key' }}
+      look = 'light'
+      status = {{ state: 'no key' }}
+      onKey = { async () => 'the keychain did not take the key' }
     />,
   );
   await userEvent.click(screen.getByRole('button', { name: 'set key' }));
@@ -146,11 +146,11 @@ test.each([
         document.querySelector('form button[type=button]') as HTMLElement,
       ),
   ],
-  ['escape', () => userEvent.keyboard('{Escape}')],
+  [ 'escape', () => userEvent.keyboard('{Escape}') ],
 ])('%s sends no key and empties the field', async (_, leave) => {
   const onKey = vi.fn(async () => undefined);
   const screen = await render(
-    <Card look='light' onKey={onKey} status={{ state: 'no key' }} />,
+    <Card look = 'light' status = {{ state: 'no key' }} onKey = { onKey } />,
   );
   await userEvent.click(screen.getByRole('button', { name: 'set key' }));
   await userEvent.keyboard('sk-123');
@@ -164,7 +164,7 @@ test.each([
 });
 
 test('the drag handle leads the rail, its full width and 44 px tall', async () => {
-  const screen = await render(<Card look='light' rank={1} />);
+  const screen = await render(<Card look = 'light' rank = { 1 } />);
   const handle = screen
     .getByRole('button', { name: 'drag speechify to reorder' })
     .element()
@@ -180,7 +180,7 @@ test('the drag handle leads the rail, its full width and 44 px tall', async () =
 });
 
 test('↑ and ↓ sit at the rail’s foot, the handle at its top', async () => {
-  const screen = await render(<Card look='light' rank={1} />);
+  const screen = await render(<Card look = 'light' rank = { 1 } />);
   const handle = screen
     .getByRole('button', { name: 'drag speechify to reorder' })
     .element();
@@ -197,7 +197,7 @@ test('↑ and ↓ sit at the rail’s foot, the handle at its top', async () => 
 });
 
 test('a press in the drag handle’s corner lands on the handle', async () => {
-  const screen = await render(<Card look='light' rank={1} />);
+  const screen = await render(<Card look = 'light' rank = { 1 } />);
   const handle = screen
     .getByRole('button', { name: 'drag speechify to reorder' })
     .element();
@@ -208,7 +208,7 @@ test('a press in the drag handle’s corner lands on the handle', async () => {
 });
 
 test('■ keeps its place whether a preview plays or not', async () => {
-  const screen = await render(<Card look='light' status={{ state: 'live' }} />);
+  const screen = await render(<Card look = 'light' status = {{ state: 'live' }} />);
   const stop = screen.getByRole('button', { name: STOP });
   const wave = () =>
     document.querySelector('.text-wave')?.getBoundingClientRect().left;
@@ -216,16 +216,17 @@ test('■ keeps its place whether a preview plays or not', async () => {
 
   await expect.element(stop).toHaveAttribute('aria-disabled', 'true');
   await screen.rerender(
-    <Card look='light' playState='playing' status={{ state: 'live' }} />,
+    <Card look = 'light' playState = 'playing' status = {{ state: 'live' }} />,
   );
   await expect.element(stop).toHaveAttribute('aria-disabled', 'false');
   expect(wave()).toBe(before);
 });
 
 test('a setting’s word, its slider and its box share one centre line', async () => {
-  const screen = await render(<Card look='light' status={{ state: 'live' }} />);
+  const screen = await render(<Card look = 'light' status = {{ state: 'live' }} />);
   const middle = (element: Element | null | undefined) => {
     const box = element?.getBoundingClientRect();
+
     return box ? Math.round(box.top + box.height / 2) : Number.NaN;
   };
 
@@ -241,7 +242,6 @@ test('a setting’s word, its slider and its box share one centre line', async (
   );
 });
 
-/* Helpers */
 // ■'s name, with or without why it rests
 const STOP = /^stop speechify/u;
 const noop = () => undefined;
@@ -250,26 +250,26 @@ const Card = (props: Partial<ComponentProps<typeof EngineCard>>) => {
   return (
     <ul>
       <EngineCard
-        engine={SPEECHIFY}
-        isDown={false}
         isLast
-        lang='en'
-        look='lead'
-        onFavourite={noop}
-        onKey={async () => undefined}
-        onLeave={noop}
-        onMove={noop}
-        onPause={noop}
-        onPreview={noop}
-        onSettings={noop}
-        onStop={noop}
-        onVoice={noop}
-        rank={0}
-        saved={{}}
-        settings={{}}
-        voice='harper'
-        voiceOptions={VOICES}
-        {...props}
+        engine = { SPEECHIFY }
+        isDown = { false }
+        lang = 'en'
+        look = 'lead'
+        rank = { 0 }
+        saved = {{}}
+        settings = {{}}
+        voice = 'harper'
+        voiceOptions = { VOICES }
+        onFavourite = { noop }
+        onKey = { async () => undefined }
+        onLeave = { noop }
+        onMove = { noop }
+        onPause = { noop }
+        onPreview = { noop }
+        onSettings = { noop }
+        onStop = { noop }
+        onVoice = { noop }
+        { ...props }
       />
     </ul>
   );

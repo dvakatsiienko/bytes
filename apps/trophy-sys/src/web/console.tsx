@@ -2,7 +2,7 @@ import { type FormEvent, type ReactNode, useMemo, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 
 import type { Game } from '../shared/types.ts';
-import { NPSSO_URL, SETTINGS_DEFAULT, isNonGame } from '../shared/types.ts';
+import { isNonGame, NPSSO_URL, SETTINGS_DEFAULT } from '../shared/types.ts';
 import { Checkbox } from './components/checkbox.tsx';
 import { CommandButton } from './components/command-button.tsx';
 import { PlatformBadge } from './components/platform-badge.tsx';
@@ -33,9 +33,9 @@ export const ConsoleView = () => {
   const authed = session.data?.authed === true;
 
   return (
-    <div className='flex h-full flex-col gap-5 overflow-y-auto p-6'>
-      <AdminHeader authed={authed} />
-      {screenPick(session, authed)}
+    <div className = 'flex h-full flex-col gap-5 overflow-y-auto p-6'>
+      <AdminHeader isAuthed = { authed } />
+      { screenPick(session, authed) }
     </div>
   );
 };
@@ -51,44 +51,44 @@ const AdminHeader = (props: AdminHeaderProps) => {
   const tabListJSX = TABS.map((tab) => {
     return (
       <Link
-        activeProps={{ className: 'glow border-orange text-orange' }}
-        className='cursor-pointer border border-line px-3 py-1 text-[12px] text-dim uppercase tracking-[0.15em] transition-colors hover:border-dim hover:text-fg-soft focus-visible:outline focus-visible:outline-orange'
-        key={tab.to}
-        to={tab.to}>
-        {tab.label}
+        key = { tab.to }
+        activeProps = {{ className: 'glow border-orange text-orange' }}
+        className = 'cursor-pointer border border-line px-3 py-1 text-[12px] tracking-[0.15em] text-dim uppercase transition-colors hover:border-dim hover:text-fg-soft focus-visible:outline focus-visible:outline-orange'
+        to = { tab.to }>
+        { tab.label }
       </Link>
     );
   });
 
   return (
-    <div className='flex flex-wrap items-center gap-x-4 gap-y-2'>
-      <h1 className='text-lg'>
+    <div className = 'flex flex-wrap items-center gap-x-4 gap-y-2'>
+      <h1 className = 'text-lg'>
         <Link
-          className='glow inline-block cursor-pointer py-0.5 text-orange tracking-[0.3em] transition-colors hover:text-yellow focus-visible:outline focus-visible:outline-orange'
-          to='/library'>
+          className = 'glow inline-block cursor-pointer py-0.5 tracking-[0.3em] text-orange transition-colors hover:text-yellow focus-visible:outline focus-visible:outline-orange'
+          to = '/library'>
           TROPHY.SYS
         </Link>
       </h1>
 
-      <nav className='flex flex-wrap gap-1'>{tabListJSX}</nav>
+      <nav className = 'flex flex-wrap gap-1'>{ tabListJSX }</nav>
 
       <ThemeToggle />
 
-      {/* Session lives where the status string lives on every other route —
-          and a sign-out at the top of the page beats one below 258 rows. */}
-      {props.authed ? (
+      { /* Session lives where the status string lives on every other route —
+          and a sign-out at the top of the page beats one below 258 rows. */ }
+      { props.isAuthed ? (
         <CommandButton
-          className='ml-auto'
-          disabled={logout.isPending}
-          onClick={() => logout.mutate()}
-          tone='bare'>
-          {logout.isPending ? 'signing out…' : 'sign out'}
+          className = 'ml-auto'
+          disabled = { logout.isPending }
+          tone = 'bare'
+          onClick = { () => logout.mutate() }>
+          { logout.isPending ? 'signing out…' : 'sign out' }
         </CommandButton>
       ) : (
-        <span className='ml-auto text-[12px] text-dim uppercase tracking-[0.15em]'>
+        <span className = 'ml-auto text-[12px] tracking-[0.15em] text-dim uppercase'>
           authorization required
         </span>
-      )}
+      ) }
     </div>
   );
 };
@@ -99,8 +99,8 @@ const AdminHeader = (props: AdminHeaderProps) => {
  */
 const SignIn = (props: SignInProps) => {
   const login = useAdminLogin();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [ email, setEmail ] = useState('');
+  const [ password, setPassword ] = useState('');
 
   const error = login.error?.message ?? props.error;
 
@@ -113,42 +113,42 @@ const SignIn = (props: SignInProps) => {
     // Centred rather than parked top-left: signed out there is nothing else on
     // the page, and a 320px box in the corner of a 1280px void reads as a
     // rendering failure.
-    <div className='flex flex-1 items-start justify-center pt-6 sm:items-center sm:pt-0'>
+    <div className = 'flex flex-1 items-start justify-center pt-6 sm:items-center sm:pt-0'>
       <form
-        className='panel flex w-full max-w-88 flex-col gap-4 p-5'
-        onSubmit={submit}>
-        {/* Deliberately says nothing about what is behind it. The blurb here
+        className = 'panel flex w-full max-w-88 flex-col gap-4 p-5'
+        onSubmit = { submit }>
+        { /* Deliberately says nothing about what is behind it. The blurb here
             used to name the PSN token as the thing this console writes, which
             is precisely the sentence that turns a stumbled-upon page into a
-            worthwhile target. A signed-out screen owes a stranger no context. */}
-        <p className='panel-title'>sign in</p>
+            worthwhile target. A signed-out screen owes a stranger no context. */ }
+        <p className = 'panel-title'>sign in</p>
 
         <Field
-          autoComplete='username'
-          id='admin-email'
-          label='email'
-          onChange={setEmail}
-          type='email'
-          value={email}
+          autoComplete = 'username'
+          id = 'admin-email'
+          label = 'email'
+          type = 'email'
+          value = { email }
+          onChange = { setEmail }
         />
 
         <Field
-          autoComplete='current-password'
-          id='admin-password'
-          label='password'
-          onChange={setPassword}
-          type='password'
-          value={password}
+          autoComplete = 'current-password'
+          id = 'admin-password'
+          label = 'password'
+          type = 'password'
+          value = { password }
+          onChange = { setPassword }
         />
 
-        {error ? <Note tone='error'>{error}</Note> : null}
+        { error ? <Note tone = 'error'>{ error }</Note> : null }
 
         <CommandButton
-          className='mt-1'
-          disabled={login.isPending}
-          tone='primary'
-          type='submit'>
-          {login.isPending ? 'signing in…' : 'sign in'}
+          className = 'mt-1'
+          disabled = { login.isPending }
+          tone = 'primary'
+          type = 'submit'>
+          { login.isPending ? 'signing in…' : 'sign in' }
         </CommandButton>
       </form>
     </div>
@@ -157,13 +157,13 @@ const SignIn = (props: SignInProps) => {
 
 const AdminPanel = () => {
   return (
-    <div className='flex min-w-0 flex-col gap-5'>
-      {/* Two short forms side by side above the workhorse: at 1280px each was
-          previously a single field stretched across the full page. */}
-      {/* min-w-0: a grid item's min-width defaults to auto, so one long game
+    <div className = 'flex min-w-0 flex-col gap-5'>
+      { /* Two short forms side by side above the workhorse: at 1280px each was
+          previously a single field stretched across the full page. */ }
+      { /* min-w-0: a grid item's min-width defaults to auto, so one long game
           title stretches the column and then the page. Documented in this app's
-          CLAUDE.md after the activity heatmap did exactly that. */}
-      <div className='grid min-w-0 gap-5 lg:grid-cols-2'>
+          CLAUDE.md after the activity heatmap did exactly that. */ }
+      <div className = 'grid min-w-0 gap-5 lg:grid-cols-2'>
         <NpssoForm />
         <SettingsForm />
       </div>
@@ -179,7 +179,7 @@ const AdminPanel = () => {
  */
 const NpssoForm = () => {
   const save = useNpssoSave();
-  const [npsso, setNpsso] = useState('');
+  const [ npsso, setNpsso ] = useState('');
 
   const typed = npsso.trim().length;
   const isReady = typed === NPSSO_LENGTH;
@@ -191,46 +191,46 @@ const NpssoForm = () => {
   };
 
   return (
-    <form className='panel flex flex-col gap-3 p-5' onSubmit={submit}>
-      <p className='panel-title'>psn token</p>
+    <form className = 'panel flex flex-col gap-3 p-5' onSubmit = { submit }>
+      <p className = 'panel-title'>psn token</p>
 
-      {/* The paste box leads the panel: it is the one thing this panel exists
-          to do, and everything under it explains or measures that one act. */}
+      { /* The paste box leads the panel: it is the one thing this panel exists
+          to do, and everything under it explains or measures that one act. */ }
       <Field
-        autoComplete='off'
-        id='admin-npsso'
-        label='npsso'
-        onChange={setNpsso}
-        placeholder={`paste the ${NPSSO_LENGTH}-character token`}
-        spellCheck={false}
+        autoComplete = 'off'
+        id = 'admin-npsso'
+        label = 'npsso'
+        placeholder = { `paste the ${ NPSSO_LENGTH }-character token` }
+        shouldSpellCheck = { false }
+        value = { npsso }
         // The counter is the guard made visible: the submit stays dead until
         // it reads 64/64, so the number explains the dead button.
-        suffix={
+        suffix = {
           <span
-            className={`tabular-nums ${counterTone(typed, isReady)}`}
-            title='an NPSSO is exactly 64 characters'>
-            {typed}/{NPSSO_LENGTH}
+            className = { `tabular-nums ${ counterTone(typed, isReady) }` }
+            title = 'an NPSSO is exactly 64 characters'>
+            { typed }/{ NPSSO_LENGTH }
           </span>
         }
-        value={npsso}
+        onChange = { setNpsso }
       />
 
-      {npssoNote(save)}
+      { npssoNote(save) }
 
       <CommandButton
-        className='self-start'
-        disabled={save.isPending || !isReady}
-        tone='primary'
-        type='submit'>
-        {save.isPending ? 'saving…' : 'save token'}
+        className = 'self-start'
+        disabled = { save.isPending || !isReady }
+        tone = 'primary'
+        type = 'submit'>
+        { save.isPending ? 'saving…' : 'save token' }
       </CommandButton>
 
-      {/* The header carries this link too, but only while PSN is already
-          refusing — and this is the panel where the paste happens. */}
-      <p className='text-[12px] text-dim leading-relaxed'>
-        need a fresh one?{' '}
-        <LinkOut href={NPSSO_URL}>get a new NPSSO code</LinkOut> — sign in to
-        PSN first, then copy the {NPSSO_LENGTH} characters the page prints.
+      { /* The header carries this link too, but only while PSN is already
+          refusing — and this is the panel where the paste happens. */ }
+      <p className = 'text-[12px] leading-relaxed text-dim'>
+        need a fresh one?{ ' ' }
+        <LinkOut href = { NPSSO_URL }>get a new NPSSO code</LinkOut> — sign in to
+        PSN first, then copy the { NPSSO_LENGTH } characters the page prints.
       </p>
 
       <TokenReadout />
@@ -250,14 +250,14 @@ const TokenReadout = () => {
   const status = useNpssoStatus(true);
 
   if (status.isPending)
-    return <p className='text-[12px] text-dim'>reading token age…</p>;
+    return <p className = 'text-[12px] text-dim'>reading token age…</p>;
 
   // A failed readout must never look like a dead token — the panel's real job
   // is the paste box below it, and that still works.
   if (status.error || !status.data)
     return (
-      <p className='text-[12px] text-dim'>
-        token age unavailable — {status.error?.message ?? 'no answer'}
+      <p className = 'text-[12px] text-dim'>
+        token age unavailable — { status.error?.message ?? 'no answer' }
       </p>
     );
 
@@ -266,35 +266,35 @@ const TokenReadout = () => {
   const rowListJSX = readout.rows.map((row) => {
     return (
       <div
-        className='flex items-baseline justify-between gap-3 px-2.5 py-1'
-        key={row.label}>
-        <dt className='text-[12px] text-mute uppercase tracking-[0.14em]'>
-          {row.label}
+        key = { row.label }
+        className = 'flex items-baseline justify-between gap-3 px-2.5 py-1'>
+        <dt className = 'text-[12px] tracking-[0.14em] text-mute uppercase'>
+          { row.label }
         </dt>
-        <dd className={`text-[13px] tabular-nums ${row.tone}`}>{row.value}</dd>
+        <dd className = { `text-[13px] tabular-nums ${ row.tone }` }>{ row.value }</dd>
       </div>
     );
   });
 
   const noteListJSX = readout.notes.map((note) => {
     return (
-      <p className='text-[12px] text-dim leading-relaxed' key={note}>
-        {note}
+      <p key = { note } className = 'text-[12px] leading-relaxed text-dim'>
+        { note }
       </p>
     );
   });
 
   return (
-    <div className='flex flex-col gap-2'>
-      {readout.dead ? (
-        <Note tone={readout.dead.tone}>{readout.dead.text}</Note>
-      ) : null}
+    <div className = 'flex flex-col gap-2'>
+      { readout.dead ? (
+        <Note tone = { readout.dead.tone }>{ readout.dead.text }</Note>
+      ) : null }
 
-      <dl className='flex flex-col divide-y divide-line/60 border border-line'>
-        {rowListJSX}
+      <dl className = 'flex flex-col divide-y divide-line/60 border border-line'>
+        { rowListJSX }
       </dl>
 
-      {noteListJSX}
+      { noteListJSX }
     </div>
   );
 };
@@ -307,25 +307,25 @@ const SettingsForm = () => {
     settings.data?.effortHideUntouched ?? SETTINGS_DEFAULT.effortHideUntouched;
 
   return (
-    <section className='panel flex flex-col gap-3 p-5'>
-      <p className='panel-title'>settings</p>
+    <section className = 'panel flex flex-col gap-3 p-5'>
+      <p className = 'panel-title'>settings</p>
 
       <Checkbox
-        checked={hideUntouched}
-        disabled={settings.isPending || save.isPending}
-        label='hide 0-trophy games from the effort chart'
-        onChange={(next) => save.mutate({ effortHideUntouched: next })}
+        checked = { hideUntouched }
+        disabled = { settings.isPending || save.isPending }
+        label = 'hide 0-trophy games from the effort chart'
+        onChange = { (next) => save.mutate({ effortHideUntouched: next }) }
       />
 
-      {/* max-w-prose: at 1280px this paragraph ran the full page width, which
-          is roughly 150 characters a line — twice a readable measure. */}
-      <p className='max-w-prose text-[12px] text-dim leading-relaxed'>
+      { /* max-w-prose: at 1280px this paragraph ran the full page width, which
+          is roughly 150 characters a line — twice a readable measure. */ }
+      <p className = 'max-w-prose text-[12px] leading-relaxed text-dim'>
         the effort chart plots hours against completion. every title bought and
         never opened sits on the same 0% line, so hiding them turns the bar back
         into a scatter.
       </p>
 
-      {save.error ? <Note tone='error'>{save.error.message}</Note> : null}
+      { save.error ? <Note tone = 'error'>{ save.error.message }</Note> : null }
     </section>
   );
 };
@@ -337,42 +337,45 @@ const SettingsForm = () => {
 const GameList = () => {
   const games = useAdminGames(true);
   const save = useHiddenSave();
-  const [filter, setFilter] = useState('');
-  const [sort, setSort] = useState<GameSort>('hidden');
-  const [shown, setShown] = useState(PAGE);
+  const [ filter, setFilter ] = useState('');
+  const [ sort, setSort ] = useState<GameSort>('hidden');
+  const [ shown, setShown ] = useState(PAGE);
   // Which ids this page put in flight. One shared `isPending` would grey out
   // all 258 rows for a write that touches one of them.
   // A set, merged and un-merged per request: replacing it meant a second
   // toggle wiped the first row's pending mark, and clearing it on settle
   // unlocked rows whose own request was still in flight.
-  const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set());
+  const [ busyIds, setBusyIds ] = useState<ReadonlySet<string>>(new Set());
   // Which bulk write is in flight, by the `hide` it carries, or null for none.
-  const [bulkHide, setBulkHide] = useState<boolean | null>(null);
+  const [ bulkHide, setBulkHide ] = useState<boolean | null>(null);
 
-  const all = useMemo(() => games.data ?? [], [games.data]);
+  const all = useMemo(() => games.data ?? [], [ games.data ]);
   const hiddenIds = useMemo(
     () => all.filter((game) => game.hidden).map((game) => game.id),
-    [all],
+    [ all ],
   );
   // `|` splits the box into alternatives, which is what lets one preset stand
   // for several spellings. Each alternative is still a plain substring.
   const matched = useMemo(() => {
     const needles = needlesParse(filter);
     if (needles.length === 0) return all;
+
     return all.filter((game) => {
       const name = game.name.toLowerCase();
+
       return needles.some((needle) => name.includes(needle));
     });
-  }, [all, filter]);
+  }, [ all, filter ]);
 
   // `sort` is stable, so the plain order survives inside each group — and a
   // row that gets hidden moves to the top rather than resetting the view.
   const ordered = useMemo(() => {
     if (sort === 'plain') return matched;
-    return [...matched].sort(
+
+    return [ ...matched ].sort(
       (a, b) => Number(Boolean(b.hidden)) - Number(Boolean(a.hidden)),
     );
-  }, [matched, sort]);
+  }, [ matched, sort ]);
 
   const page = ordered.slice(0, shown);
 
@@ -380,14 +383,16 @@ const GameList = () => {
   // The server resolves each id against the auto-hide rule, so two fast toggles
   // compose instead of the second recomputing from a stale render.
   const hiddenApply = (ids: string[], hide: boolean, onDone?: () => void) => {
-    setBusyIds((busy) => new Set([...busy, ...ids]));
+    setBusyIds((busy) => new Set([ ...busy, ...ids ]));
     save.mutate(
       { hide, ids },
       {
         onSettled: () => {
           setBusyIds((busy) => {
             const next = new Set(busy);
+
             for (const id of ids) next.delete(id);
+
             return next;
           });
           onDone?.();
@@ -416,11 +421,11 @@ const GameList = () => {
   const presetListJSX = FILTER_PRESETS.map((preset) => {
     return (
       <CommandButton
-        className='border-transparent hover:border-line'
-        key={preset.label}
-        onClick={() => filterSet(preset.filter)}
-        tone='bare'>
-        {preset.label}
+        key = { preset.label }
+        className = 'border-transparent hover:border-line'
+        tone = 'bare'
+        onClick = { () => filterSet(preset.filter) }>
+        { preset.label }
       </CommandButton>
     );
   });
@@ -432,14 +437,14 @@ const GameList = () => {
   ].map((count) => {
     return (
       <span
-        className='flex items-baseline gap-1.5 px-2.5 py-1'
-        key={count.label}>
-        <span className='text-[12px] text-mute uppercase tracking-[0.14em]'>
-          {count.label}
+        key = { count.label }
+        className = 'flex items-baseline gap-1.5 px-2.5 py-1'>
+        <span className = 'text-[12px] tracking-[0.14em] text-mute uppercase'>
+          { count.label }
         </span>
         <span
-          className={`tabular-nums ${count.label === 'hidden' && count.value > 0 ? 'text-orange' : 'text-fg'}`}>
-          {count.value}
+          className = { `tabular-nums ${ count.label === 'hidden' && count.value > 0 ? 'text-orange' : 'text-fg' }` }>
+          { count.value }
         </span>
       </span>
     );
@@ -448,11 +453,11 @@ const GameList = () => {
   const rowListJSX = page.map((game, index) => {
     return (
       <GameRow
-        busy={busyIds.has(game.id)}
-        game={game}
-        index={index + 1}
-        key={game.id}
-        onToggle={() => hiddenApply([game.id], !game.hidden)}
+        key = { game.id }
+        game = { game }
+        index = { index + 1 }
+        isBusy = { busyIds.has(game.id) }
+        onToggle = { () => hiddenApply([ game.id ], !game.hidden) }
       />
     );
   });
@@ -460,118 +465,118 @@ const GameList = () => {
   const error = games.error ?? save.error;
 
   return (
-    <section className='panel flex min-h-0 flex-col'>
-      <span className='panel-title'>
-        games ·{' '}
-        {matched.length === all.length
+    <section className = 'panel flex min-h-0 flex-col'>
+      <span className = 'panel-title'>
+        games ·{ ' ' }
+        { matched.length === all.length
           ? all.length
-          : `${matched.length} / ${all.length}`}
+          : `${ matched.length } / ${ all.length }` }
       </span>
 
-      {/* The control bar is the library's: one bordered band across the top of
-          the panel, hairline-separated from the rows below it. */}
-      <div className='flex flex-col gap-2.5 border-line border-b px-3 py-2.5'>
-        <div className='flex flex-wrap items-center gap-2'>
+      { /* The control bar is the library's: one bordered band across the top of
+          the panel, hairline-separated from the rows below it. */ }
+      <div className = 'flex flex-col gap-2.5 border-b border-line px-3 py-2.5'>
+        <div className = 'flex flex-wrap items-center gap-2'>
           <input
-            className='hint min-w-0 flex-1 border border-line bg-bg-soft px-2 py-1 text-[12px] text-fg placeholder:text-dim focus:border-orange focus:outline-none sm:max-w-72'
-            data-hint='Filters by title as you type. `a|b` matches either.'
-            onChange={(event) => filterSet(event.target.value)}
-            placeholder='filter by name…'
-            type='search'
-            value={filter}
+            className = 'hint min-w-0 flex-1 border border-line bg-bg-soft px-2 py-1 text-[12px] text-fg placeholder:text-dim focus:border-orange focus:outline-none sm:max-w-72'
+            data-hint = 'Filters by title as you type. `a|b` matches either.'
+            placeholder = 'filter by name…'
+            type = 'search'
+            value = { filter }
+            onChange = { (event) => filterSet(event.target.value) }
           />
 
-          {/* Labelled, because two bare words floating beside a search box
-              read as results rather than as controls. */}
-          <div className='flex shrink-0 items-center border border-line px-1.5 py-0.5'>
-            <span className='px-1.5 text-[12px] text-mute uppercase tracking-[0.14em]'>
+          { /* Labelled, because two bare words floating beside a search box
+              read as results rather than as controls. */ }
+          <div className = 'flex shrink-0 items-center border border-line px-1.5 py-0.5'>
+            <span className = 'px-1.5 text-[12px] tracking-[0.14em] text-mute uppercase'>
               presets
             </span>
-            <span aria-hidden='true' className='text-line'>
+            <span aria-hidden = 'true' className = 'text-line'>
               •
             </span>
-            {presetListJSX}
+            { presetListJSX }
           </div>
         </div>
 
-        <div className='flex flex-wrap items-center gap-2'>
-          <div className='flex items-center divide-x divide-line/60 border border-line'>
-            {countListJSX}
+        <div className = 'flex flex-wrap items-center gap-2'>
+          <div className = 'flex items-center divide-x divide-line/60 border border-line'>
+            { countListJSX }
           </div>
 
-          <span className='ml-auto flex flex-wrap items-center gap-2'>
+          <span className = 'ml-auto flex flex-wrap items-center gap-2'>
             <CommandButton
-              disabled={bulkHide !== null || matched.length === 0}
-              onClick={() => bulkApply(true)}>
-              {bulkHide === true ? 'hiding…' : 'hide all matching'}
+              disabled = { bulkHide !== null || matched.length === 0 }
+              onClick = { () => bulkApply(true) }>
+              { bulkHide === true ? 'hiding…' : 'hide all matching' }
             </CommandButton>
             <CommandButton
-              disabled={bulkHide !== null || matched.length === 0}
-              onClick={() => bulkApply(false)}>
-              {bulkHide === false ? 'unhiding…' : 'unhide all matching'}
+              disabled = { bulkHide !== null || matched.length === 0 }
+              onClick = { () => bulkApply(false) }>
+              { bulkHide === false ? 'unhiding…' : 'unhide all matching' }
             </CommandButton>
             <SegmentedControl
-              label='row order'
-              name='admin-game-sort'
-              onChange={setSort}
-              options={SORT_OPTIONS}
-              value={sort}
+              label = 'row order'
+              name = 'admin-game-sort'
+              options = { SORT_OPTIONS }
+              value = { sort }
+              onChange = { setSort }
             />
           </span>
         </div>
       </div>
 
-      {error ? (
-        <div className='border-line border-b px-3 py-2'>
-          <Note tone='error'>{error.message}</Note>
+      { error ? (
+        <div className = 'border-b border-line px-3 py-2'>
+          <Note tone = 'error'>{ error.message }</Note>
         </div>
-      ) : null}
+      ) : null }
 
-      {/* The scroll box is a child of the panel, never the panel itself — the
-          panel title is absolutely positioned outside the border. */}
-      <div className='max-h-[55vh] min-h-0 overflow-y-auto'>
-        {/* table-fixed, and the widths ride the header cells rather than a
+      { /* The scroll box is a child of the panel, never the panel itself — the
+          panel title is absolutely positioned outside the border. */ }
+      <div className = 'max-h-[55vh] min-h-0 overflow-y-auto'>
+        { /* table-fixed, and the widths ride the header cells rather than a
             colgroup — a `col` cannot be hidden per breakpoint, and below 640px
             the index and platform columns have to go or the title truncates to
-            two characters. */}
-        <table className='w-full table-fixed'>
+            two characters. */ }
+        <table className = 'w-full table-fixed'>
           <thead>
-            <tr className='text-[12px] text-mute uppercase tracking-[0.14em]'>
-              {COLUMNS.map((column) => {
+            <tr className = 'text-[12px] tracking-[0.14em] text-mute uppercase'>
+              { COLUMNS.map((column) => {
                 return (
                   <th
-                    className={`sticky top-0 z-10 border-line border-b bg-bg-soft px-3 py-1.5 font-normal ${column.className}`}
-                    key={column.head}
-                    scope='col'>
-                    {column.head}
+                    key = { column.head }
+                    className = { `sticky top-0 z-10 border-b border-line bg-bg-soft px-3 py-1.5 font-normal ${ column.className }` }
+                    scope = 'col'>
+                    { column.head }
                   </th>
                 );
-              })}
+              }) }
             </tr>
           </thead>
 
           <tbody>
-            {rowListJSX.length > 0 ? (
+            { rowListJSX.length > 0 ? (
               rowListJSX
             ) : (
-              <EmptyRow filter={filter} onClear={() => filterSet('')} />
-            )}
+              <EmptyRow filter = { filter } onClear = { () => filterSet('') } />
+            ) }
           </tbody>
         </table>
       </div>
 
-      <div className='flex flex-wrap items-center gap-3 border-line border-t px-3 py-2'>
-        <p className='text-[12px] text-dim tabular-nums'>
-          showing {page.length} of {ordered.length}
+      <div className = 'flex flex-wrap items-center gap-3 border-t border-line px-3 py-2'>
+        <p className = 'text-[12px] text-dim tabular-nums'>
+          showing { page.length } of { ordered.length }
         </p>
 
-        {shown < ordered.length ? (
+        { shown < ordered.length ? (
           <CommandButton
-            className='ml-auto'
-            onClick={() => setShown((count) => count + PAGE)}>
-            show {Math.min(PAGE, ordered.length - shown)} more
+            className = 'ml-auto'
+            onClick = { () => setShown((count) => count + PAGE) }>
+            show { Math.min(PAGE, ordered.length - shown) } more
           </CommandButton>
-        ) : null}
+        ) : null }
       </div>
     </section>
   );
@@ -589,41 +594,41 @@ const GameRow = (props: GameRowProps) => {
 
   return (
     <tr
-      className={`border-line/60 border-b transition-colors last:border-b-0 ${
+      className = { `border-b border-line/60 transition-colors last:border-b-0 ${
         isHidden ? 'bg-bg-lift/40' : 'hover:bg-bg-soft'
-      }`}>
+      }` }>
       <td
-        className={`hidden border-l-2 px-3 py-1.5 text-right text-[12px] text-dim tabular-nums sm:table-cell ${
+        className = { `hidden border-l-2 px-3 py-1.5 text-right text-[12px] text-dim tabular-nums sm:table-cell ${
           isHidden ? 'border-l-orange' : 'border-l-transparent'
-        }`}>
-        {props.index}
+        }` }>
+        { props.index }
       </td>
 
       <td
-        className={`border-l-2 px-3 py-1.5 sm:border-l-0 ${
+        className = { `border-l-2 px-3 py-1.5 sm:border-l-0 ${
           isHidden ? 'border-l-orange' : 'border-l-transparent'
-        }`}>
+        }` }>
         <span
-          className={`block select-text truncate text-[13px] ${
+          title = { props.game.name }
+          className = { `block truncate text-[13px] select-text ${
             isHidden ? 'text-dim line-through' : 'text-fg-soft'
-          }`}
-          title={props.game.name}>
-          {props.game.name}
+          }` }>
+          { props.game.name }
         </span>
       </td>
 
-      <td className='hidden px-3 py-1.5 sm:table-cell'>
-        <PlatformBadge platform={props.game.platform} />
+      <td className = 'hidden px-3 py-1.5 sm:table-cell'>
+        <PlatformBadge platform = { props.game.platform } />
       </td>
 
-      <td className='px-3 py-1.5 text-right'>
+      <td className = 'px-3 py-1.5 text-right'>
         <CommandButton
-          ariaLabel={`${isHidden ? 'unhide' : 'hide'} ${props.game.name}`}
-          className={`w-30 whitespace-nowrap px-2 text-left ${stateTone(isHidden, props.busy, byRule)}`}
-          disabled={props.busy}
-          onClick={props.onToggle}
-          tone='bare'>
-          {stateLabel(isHidden, props.busy, byRule)}
+          ariaLabel = { `${ isHidden ? 'unhide' : 'hide' } ${ props.game.name }` }
+          className = { `w-30 px-2 text-left whitespace-nowrap ${ stateTone(isHidden, props.isBusy, byRule) }` }
+          disabled = { props.isBusy }
+          tone = 'bare'
+          onClick = { props.onToggle }>
+          { stateLabel(isHidden, props.isBusy, byRule) }
         </CommandButton>
       </td>
     </tr>
@@ -634,12 +639,12 @@ const GameRow = (props: GameRowProps) => {
 const EmptyRow = (props: EmptyRowProps) => {
   return (
     <tr>
-      <td className='px-3 py-12 text-center' colSpan={COLUMNS.length}>
-        <p className='text-dim'>
-          no title matches{' '}
-          <span className='select-text text-fg-soft'>«{props.filter}»</span>
+      <td className = 'px-3 py-12 text-center' colSpan = { COLUMNS.length }>
+        <p className = 'text-dim'>
+          no title matches{ ' ' }
+          <span className = 'text-fg-soft select-text'>«{ props.filter }»</span>
         </p>
-        <CommandButton className='mt-3' onClick={props.onClear}>
+        <CommandButton className = 'mt-3' onClick = { props.onClear }>
           clear filter
         </CommandButton>
       </td>
@@ -654,23 +659,23 @@ const EmptyRow = (props: EmptyRowProps) => {
  */
 const Field = (props: FieldProps) => {
   return (
-    <div className='flex flex-col gap-1.5'>
+    <div className = 'flex flex-col gap-1.5'>
       <label
-        className='flex items-baseline justify-between gap-2 text-[12px] text-mute uppercase tracking-[0.14em]'
-        htmlFor={props.id}>
-        {props.label}
-        {props.suffix}
+        className = 'flex items-baseline justify-between gap-2 text-[12px] tracking-[0.14em] text-mute uppercase'
+        htmlFor = { props.id }>
+        { props.label }
+        { props.suffix }
       </label>
 
       <input
-        autoComplete={props.autoComplete}
-        className='min-w-0 border border-line bg-bg-soft px-2 py-1.5 text-[13px] text-fg placeholder:text-dim focus:border-orange focus:outline-none'
-        id={props.id}
-        onChange={(event) => props.onChange(event.target.value)}
-        placeholder={props.placeholder}
-        spellCheck={props.spellCheck}
-        type={props.type ?? 'text'}
-        value={props.value}
+        autoComplete = { props.autoComplete }
+        className = 'min-w-0 border border-line bg-bg-soft px-2 py-1.5 text-[13px] text-fg placeholder:text-dim focus:border-orange focus:outline-none'
+        id = { props.id }
+        placeholder = { props.placeholder }
+        spellCheck = { props.shouldSpellCheck }
+        type = { props.type ?? 'text' }
+        value = { props.value }
+        onChange = { (event) => props.onChange(event.target.value) }
       />
     </div>
   );
@@ -680,11 +685,11 @@ const Field = (props: FieldProps) => {
 const LinkOut = (props: LinkOutProps) => {
   return (
     <a
-      className='text-orange underline transition-colors hover:text-yellow focus-visible:outline focus-visible:outline-orange'
-      href={props.href}
-      rel='noreferrer'
-      target='_blank'>
-      {props.children}
+      className = 'text-orange underline transition-colors hover:text-yellow focus-visible:outline focus-visible:outline-orange'
+      href = { props.href }
+      rel = 'noreferrer'
+      target = '_blank'>
+      { props.children }
     </a>
   );
 };
@@ -697,31 +702,27 @@ const LinkOut = (props: LinkOutProps) => {
 const Note = (props: NoteProps) => {
   return (
     <p
-      className={`flex select-text items-baseline gap-2 border px-2 py-1 text-[12px] ${NOTE_TONE[props.tone]}`}
-      role={props.tone === 'error' ? 'alert' : 'status'}>
-      <span aria-hidden='true' className='shrink-0'>
-        {NOTE_GLYPH[props.tone]}
+      className = { `flex items-baseline gap-2 border px-2 py-1 text-[12px] select-text ${ NOTE_TONE[ props.tone ] }` }
+      role = { props.tone === 'error' ? 'alert' : 'status' }>
+      <span aria-hidden = 'true' className = 'shrink-0'>
+        { NOTE_GLYPH[ props.tone ] }
       </span>
-      {props.children}
+      { props.children }
     </p>
   );
 };
 
-/* Styles */
-
 const NOTE_TONE = {
   error: 'border-red/40 bg-red/5 text-red',
-  ok: 'border-green/40 bg-green/5 text-green',
-  warn: 'border-yellow/40 bg-yellow/5 text-yellow',
+  ok:    'border-green/40 bg-green/5 text-green',
+  warn:  'border-yellow/40 bg-yellow/5 text-yellow',
 } as const satisfies Record<NoteTone, string>;
 
 const NOTE_GLYPH = {
   error: '[!]',
-  ok: '[✓]',
-  warn: '[~]',
+  ok:    '[✓]',
+  warn:  '[~]',
 } as const satisfies Record<NoteTone, string>;
-
-/* Helpers */
 
 /** Pending, signed in, signed out — one of three, never a guess. */
 const screenPick = (
@@ -730,19 +731,19 @@ const screenPick = (
 ) => {
   if (session.isPending)
     return (
-      <p className='flex flex-1 items-center justify-center text-dim'>
+      <p className = 'flex flex-1 items-center justify-center text-dim'>
         checking session…
       </p>
     );
   if (authed) return <AdminPanel />;
 
-  return <SignIn error={session.error?.message ?? null} />;
+  return <SignIn error = { session.error?.message ?? null } />;
 };
 
 const npssoNote = (save: ReturnType<typeof useNpssoSave>) => {
-  if (save.error) return <Note tone='error'>{save.error.message}</Note>;
+  if (save.error) return <Note tone = 'error'>{ save.error.message }</Note>;
   if (save.isSuccess)
-    return <Note tone='ok'>token saved — the app is refetching with it.</Note>;
+    return <Note tone = 'ok'>token saved — the app is refetching with it.</Note>;
 
   return null;
 };
@@ -817,14 +818,12 @@ const FILTER_PRESETS = [
   { filter: 'artbook|art book', label: 'artbooks' },
 ] as const;
 
-/* Types */
-
 type GameSort = 'hidden' | 'plain';
 
 type NoteTone = 'error' | 'ok' | 'warn';
 
 interface AdminHeaderProps {
-  authed: boolean;
+  isAuthed: boolean;
 }
 
 interface SignInProps {
@@ -832,37 +831,37 @@ interface SignInProps {
 }
 
 interface GameRowProps {
-  busy: boolean;
-  game: Game;
+  game:     Game;
   /** 1-based position in the visible page, not an id. */
-  index: number;
+  index:    number;
+  isBusy:   boolean;
   onToggle: () => void;
 }
 
 interface EmptyRowProps {
-  filter: string;
+  filter:  string;
   onClear: () => void;
 }
 
 interface FieldProps {
-  autoComplete?: string;
-  id: string;
-  label: string;
-  onChange: (value: string) => void;
-  placeholder?: string;
-  spellCheck?: boolean;
+  autoComplete?:     string;
+  id:                string;
+  label:             string;
+  onChange:          (value: string) => void;
+  placeholder?:      string;
+  shouldSpellCheck?: boolean;
   /** Right-aligned caption on the label line — a character counter, say. */
-  suffix?: ReactNode;
-  type?: 'email' | 'password' | 'text';
-  value: string;
+  suffix?:           ReactNode;
+  type?:             'email' | 'password' | 'text';
+  value:             string;
 }
 
 interface LinkOutProps {
   children: ReactNode;
-  href: string;
+  href:     string;
 }
 
 interface NoteProps {
   children: ReactNode;
-  tone: NoteTone;
+  tone:     NoteTone;
 }

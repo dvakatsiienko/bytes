@@ -9,9 +9,9 @@ import { clearLocalStorageAuthItems } from '@/utils';
 
 export const LogoutButton = (props: LogoutButtonProps) => {
   const navigate = useNavigate();
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [ isLoggingOut, setIsLoggingOut ] = useState(false);
 
-  const [logoutMutation] = useMutation(gql.LogoutDocument);
+  const [ logoutMutation ] = useMutation(gql.LogoutDocument);
 
   const logout = async () => {
     setIsLoggingOut(true);
@@ -22,7 +22,9 @@ export const LogoutButton = (props: LogoutButtonProps) => {
       logoutMutation().catch((error) =>
         console.error('Logout request failed:', error),
       ),
-      new Promise((resolve) => setTimeout(resolve, 3000)),
+      new Promise((resolve) => {
+        setTimeout(resolve, 3000);
+      }),
     ]);
 
     // clear auth BEFORE evicting: eviction re-triggers mounted watchers, and any
@@ -37,16 +39,15 @@ export const LogoutButton = (props: LogoutButtonProps) => {
 
   return (
     <button
-      className={props.className}
-      disabled={isLoggingOut}
-      onClick={logout}
-      type='button'>
-      {props.children}
+      className = { props.className }
+      disabled = { isLoggingOut }
+      type = 'button'
+      onClick = { logout }>
+      { props.children }
     </button>
   );
 };
 
-/* Types */
 interface LogoutButtonProps extends React.PropsWithChildren {
   className?: string;
 }

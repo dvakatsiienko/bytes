@@ -2,6 +2,7 @@
   "name": "x-com-chat",
   "version": "0.0.1",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "node ../../script/with-port.ts 3000 next dev --inspect",
     "dev:convex": "convex dev",
@@ -9,8 +10,9 @@
     "build:clean": "rimraf .next",
     "serve": "next start",
     "convex:seed": "convex run chat:seedFriends",
-    "lint": "biome lint",
-    "typecheck": "next typegen && tsc"
+    "lint": "oxlint && oxc-polish --check .",
+    "typecheck": "next typegen && tsc",
+    "format": "oxc-polish ."
   },
   "dependencies": {
     "@ai-sdk/groq": "4.0.99",
@@ -35,6 +37,7 @@
     "remark-gfm": "4.0.1"
   },
   "devDependencies": {
+    "@workspace/typescript-config": "workspace:*",
     "@tailwindcss/forms": "0.5.11",
     "@tailwindcss/turbopack": "4.3.5",
     "@tailwindcss/typography": "0.5.20",

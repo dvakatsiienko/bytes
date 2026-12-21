@@ -11,141 +11,142 @@ export const commandsOf = (
   const pieceCommands = actions.pieces.map((piece) => {
     return {
       group: 'pieces',
-      label: `open ${piece.id}`,
-      run: () => actions.goPiece(piece.id),
+      label: `open ${ piece.id }`,
+      run:   () => actions.goPiece(piece.id),
     } as const;
   });
   const edgeCommands = actions.isStage
     ? edges.map((edge) => {
         return {
           group: 'settings',
-          keys: edge.key,
-          label: `open or fold the ${edge.id} edge`,
-          run: () => actions.toggleEdge(edge.id),
+          keys:  edge.key,
+          label: `open or fold the ${ edge.id } edge`,
+          run:   () => actions.toggleEdge(edge.id),
         } as const;
       })
     : [];
+
   return [
     {
       group: 'bench',
-      keys: 'b',
+      keys:  'b',
       label: 'shoot this view',
-      run: actions.askShot,
+      run:   actions.askShot,
     },
     ...(actions.hasMotion
       ? [
           {
             group: 'bench',
             label: 'shoot a motion loop (animated webp)',
-            run: actions.askShotLoop,
+            run:   actions.askShotLoop,
           } as const,
         ]
       : []),
     {
       group: 'bench',
-      keys: 'c',
+      keys:  'c',
       label: 'copy image as png',
-      run: actions.copyImage,
+      run:   actions.copyImage,
     },
     {
       group: 'bench',
-      keys: 'z',
+      keys:  'z',
       label: 'zoom into the image',
-      run: actions.zoom,
+      run:   actions.zoom,
     },
     {
-      group: 'bench',
+      group:    'bench',
       inViewer: true,
-      keys: 'l',
-      label: 'back to the live view',
-      run: actions.goLive,
+      keys:     'l',
+      label:    'back to the live view',
+      run:      actions.goLive,
     },
     {
       group: 'takes',
-      keys: '[',
+      keys:  '[',
       label: 'previous take',
-      run: actions.previousTake,
+      run:   actions.previousTake,
     },
     { group: 'takes', keys: ']', label: 'next take', run: actions.nextTake },
     {
       group: 'takes',
-      keys: 'g',
+      keys:  'g',
       label: 'open or fold the film strip',
-      run: actions.toggleStrip,
+      run:   actions.toggleStrip,
     },
     {
       group: 'view',
-      keys: 'n',
+      keys:  'n',
       label: 'switch day and night',
-      run: actions.toggleTime,
+      run:   actions.toggleTime,
     },
     ...(actions.isPixelView
       ? [
           {
             group: 'view',
-            keys: 'x',
+            keys:  'x',
             label: 'show or hide the pixel grid',
-            run: actions.toggleGrid,
+            run:   actions.toggleGrid,
           } as const,
         ]
       : []),
     {
       group: 'view',
-      keys: 'w',
+      keys:  'w',
       label: 'cycle readme width',
-      run: actions.cycleReadme,
+      run:   actions.cycleReadme,
     },
     ...(actions.hasMotion
       ? [
           {
             group: 'view',
-            keys: 'm',
+            keys:  'm',
             label: actions.isPlaying ? 'stop motion' : 'play motion',
-            run: actions.togglePlay,
+            run:   actions.togglePlay,
           } as const,
         ]
       : []),
     {
       group: 'view',
-      keys: 't',
-      label: `switch light and dark (now ${actions.theme})`,
-      run: actions.toggleTheme,
+      keys:  't',
+      label: `switch light and dark (now ${ actions.theme })`,
+      run:   actions.toggleTheme,
     },
     ...edgeCommands,
     {
       group: 'settings',
-      keys: 'Escape',
+      keys:  'Escape',
       label: 'fold the ring',
-      run: actions.foldRing,
+      run:   actions.foldRing,
     },
     ...(actions.isStage
       ? [
           {
             group: 'settings',
-            keys: '/',
+            keys:  '/',
             label: 'find a setting',
-            run: actions.findSetting,
+            run:   actions.findSetting,
           } as const,
         ]
       : []),
     { group: 'settings', keys: 'e', label: 'new seed', run: actions.newSeed },
     {
       group: 'settings',
-      keys: 'y',
+      keys:  'y',
       label: 'copy all settings',
-      run: actions.copySettings,
+      run:   actions.copySettings,
     },
     {
       group: 'settings',
-      keys: 'r',
+      keys:  'r',
       label: 'reset settings to defaults',
-      run: actions.resetSettings,
+      run:   actions.resetSettings,
     },
     {
       group: 'pieces',
-      keys: 'p',
+      keys:  'p',
       label: 'open or fold the pieces list',
-      run: actions.togglePieces,
+      run:   actions.togglePieces,
     },
     ...pieceCommands,
   ];
@@ -162,14 +163,12 @@ export const commandGroups = [
   'pieces',
 ] as const;
 
-/* Types */
-
 export interface StudioCommand {
-  group: (typeof commandGroups)[number];
+  group:     (typeof commandGroups)[ number ];
   /** its bare key also works while the zoom viewer is open */
   inViewer?: true;
   /** a bare key, pressed outside any text field */
-  keys?: string;
-  label: string;
-  run: () => void;
+  keys?:     string;
+  label:     string;
+  run:       () => void;
 }

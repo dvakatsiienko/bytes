@@ -7,5 +7,6 @@
   frame.contentWindow.__boardKept = true;
   window.__boardLinkFrame = frame;
   link.click();
-  return `clicked ${link.getAttribute('href')}`;
+
+  return `clicked ${ link.getAttribute('href') }`;
 })();

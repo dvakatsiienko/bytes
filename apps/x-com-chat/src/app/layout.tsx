@@ -1,7 +1,7 @@
 import { ClerkProvider } from '@clerk/nextjs';
 import { BuildBadge } from '@ui/kit/components/build-badge';
 import { cn } from '@ui/kit/lib/utils';
-import { preloadQuery, preloadedQueryResult } from 'convex/nextjs';
+import { preloadedQueryResult, preloadQuery } from 'convex/nextjs';
 import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 
@@ -24,37 +24,37 @@ export default async function RootLayout(props: LayoutProps<'/'>) {
     <ConvexClientProvider>
       <ClerkProvider>
         <html
-          className={cn(
-            `${geistFontSans.variable} ${geistFontMono.variable} brand dark overscroll-none bg-background font-sans text-foreground`,
+          suppressHydrationWarning
+          lang = 'en' // ? next-themes injects «style» prop on the client
+          className = { cn(
+            `${ geistFontSans.variable } ${ geistFontMono.variable } brand dark overscroll-none bg-background font-sans text-foreground`,
             'brand:bg-linear-to-tl brand:from-gradient-layout-primary-1 brand:to-gradient-layout-primary-2',
-          )}
-          lang='en' // ? next-themes injects «style» prop on the client
-          suppressHydrationWarning>
-          {/* TODO migrate theme bg-gradient-layout */}
-          <body className='overscroll-none antialiased'>
+          ) }>
+          { /* TODO migrate theme bg-gradient-layout */ }
+          <body className = 'overscroll-none antialiased'>
             <ThemeProvider>
               <SidebarProvider>
                 <AppSidebar />
 
-                <section className='page-layout min-h-dvh'>
-                  <Header friendList={friendList}>
+                <section className = 'page-layout min-h-dvh'>
+                  <Header friendList = { friendList }>
                     <SidebarTrigger
-                      className={cn(
+                      className = { cn(
                         'sticky top-2 size-13',
                         'rounded-tl-none rounded-bl-none xl:rounded-md',
                         'bg-sidebar',
                         'brand:bg-gradient-layout-secondary-2',
                         'hover:text-link-hover active:text-link-active',
                         'shadow-lg',
-                      )}
+                      ) }
                     />
                   </Header>
 
-                  {props.children}
+                  { props.children }
                 </section>
               </SidebarProvider>
 
-              <JotaiDevtools open={false} position='top-left' />
+              <JotaiDevtools open = { false } position = 'top-left' />
               <BuildBadge />
             </ThemeProvider>
           </body>
@@ -64,21 +64,20 @@ export default async function RootLayout(props: LayoutProps<'/'>) {
   );
 }
 
-/* Helpers */
 const geistFontSans = Geist({
-  subsets: ['latin'],
+  subsets:  [ 'latin' ],
   variable: '--font-geist-sans',
 });
 
 const geistFontMono = Geist_Mono({
-  subsets: ['latin'],
+  subsets:  [ 'latin' ],
   variable: '--font-geist-mono',
 });
 
 export const metadata: Metadata = {
   description: 'A chat with alien friends.',
-  title: {
-    default: '👽 X-COM Chat — Discover Boundaries of Unknown',
+  title:       {
+    default:  '👽 X-COM Chat — Discover Boundaries of Unknown',
     template: '👽 X-COM Chat | %s',
   },
 };
@@ -87,6 +86,6 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: true,
-  viewportFit: 'cover',
-  width: 'device-width',
+  viewportFit:  'cover',
+  width:        'device-width',
 };

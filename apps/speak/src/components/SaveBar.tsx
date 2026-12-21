@@ -32,68 +32,65 @@ export const SaveBar = (props: SaveBarProps) => {
     if (!isOpen) return;
     const handleKey = (event: KeyboardEvent) => handleEscape(event);
     window.addEventListener('keydown', handleKey);
+
     return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen]);
+  }, [ isOpen ]);
 
   return (
     <footer
-      className={`relative z-30 flex h-14 items-center gap-2 border border-pill-line px-3 text-pill-ink ${isOpen ? 'rounded-b-[28px] border-t-transparent bg-pill' : 'rounded-[28px] bg-pill/95 has-data-popup-open:bg-pill'}`}
-      ref={footer}>
+      ref = { footer }
+      className = { `relative z-30 flex h-14 items-center gap-2 border border-pill-line px-3 text-pill-ink ${ isOpen ? 'rounded-b-[28px] border-t-transparent bg-pill' : 'rounded-[28px] bg-pill/95 has-data-popup-open:bg-pill' }` }>
       <button
-        className={savePillClass}
-        disabled={props.count === 0 || props.out !== undefined}
-        onClick={props.onSave}
-        type='button'>
+        className = { savePillClass }
+        disabled = { props.count === 0 || props.out !== undefined }
+        type = 'button'
+        onClick = { props.onSave }>
         save
       </button>
       <button
-        className={pillButtonClass}
-        disabled={props.count === 0}
-        onClick={props.onReset}
-        type='button'>
+        className = { pillButtonClass }
+        disabled = { props.count === 0 }
+        type = 'button'
+        onClick = { props.onReset }>
         reset
       </button>
-      <span
-        className={`min-w-0 select-text truncate px-2 text-sm ${problem ? 'font-semibold text-pill-bad' : 'text-pill-muted'}`}
-        role='status'
-        title={problem ?? countOf(props.count)}>
-        {problem ?? countOf(props.count)}
-      </span>
-      {props.week && (
+      <output
+        className = { `min-w-0 truncate px-2 text-sm select-text ${ problem ? 'font-semibold text-pill-bad' : 'text-pill-muted' }` }
+        title = { problem ?? countOf(props.count) }>
+        { problem ?? countOf(props.count) }
+      </output>
+      { props.week && (
         // the week alone stops on a throw (a page newer than its server); save and reset keep working
         <ErrorBoundary
-          FallbackComponent={WeekFallback}
-          onError={() => props.onWeek(false)}
-          resetKeys={[props.week]}>
+          FallbackComponent = { WeekFallback }
+          resetKeys = { [ props.week ] }
+          onError = { () => props.onWeek(false) }>
           <WeekFigures
-            isOpen={isOpen}
-            isStripAside={problem !== undefined}
-            onOpen={() => props.onWeek(!isOpen)}
-            week={props.week}
+            isOpen = { isOpen }
+            isStripAside = { problem !== undefined }
+            week = { props.week }
+            onOpen = { () => props.onWeek(!isOpen) }
           />
-          {isOpen && <WeekSheet onFold={fold} week={props.week} />}
+          { isOpen && <WeekSheet week = { props.week } onFold = { fold } /> }
         </ErrorBoundary>
-      )}
-      {/* biome-ignore lint/suspicious/noUndeclaredEnvVars: vite's own build flag, never read from the shell */}
-      {import.meta.env.DEV && <BuildBadge placement='inline' />}
+      ) }
+      { import.meta.env.DEV && <BuildBadge placement = 'inline' /> }
     </footer>
   );
 };
 
-/* Styles */
 // its own classes, not pillButtonClass plus overrides: two bg utilities on one element resolve by stylesheet order
 const savePillClass =
   'h-8 rounded-full border border-pill-accent bg-pill-accent px-3.5 text-sm font-semibold text-pill hover:brightness-110 disabled:opacity-50';
 
-/* Helpers */
 const WeekFallback = (props: FallbackProps) => {
   return (
-    <span className='ml-auto flex shrink-0 items-center gap-2 text-sm text-pill-muted'>
+    <span className = 'ml-auto flex shrink-0 items-center gap-2 text-sm text-pill-muted'>
       the week stopped drawing
       <button
-        className={pillButtonClass}
-        onClick={props.resetErrorBoundary}
-        type='button'>
+        className = { pillButtonClass }
+        type = 'button'
+        onClick = { props.resetErrorBoundary }>
         retry
       </button>
     </span>
@@ -102,19 +99,19 @@ const WeekFallback = (props: FallbackProps) => {
 
 const countOf = (count: number) => {
   if (count === 0) return 'no changes';
-  return count === 1 ? '1 change' : `${count} changes`;
+
+  return count === 1 ? '1 change' : `${ count } changes`;
 };
 
-/* Types */
 interface SaveBarProps {
-  count: number;
+  count:      number;
   isWeekOpen: boolean;
-  onReset: () => void;
-  onSave: () => void;
-  onWeek: (isOpen: boolean) => void;
+  onReset:    () => void;
+  onSave:     () => void;
+  onWeek:     (isOpen: boolean) => void;
   // a box's number out of its range, in words
-  out?: string;
-  refusal?: string;
+  out?:       string | undefined;
+  refusal?:   string | undefined;
   // none until the admin answered: the bar never shows a made-up zero
-  week?: Week;
+  week?:      Week | undefined;
 }

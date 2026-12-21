@@ -1,5 +1,5 @@
-@import "@ui/kit/globals.css";
-@import "@fontsource-variable/jetbrains-mono";
+@import '@ui/kit/globals.css';
+@import '@fontsource-variable/jetbrains-mono';
 
 /*
  * L1 — gruvbox-material, the palette trophy-sys and the sline statusline share.
@@ -72,8 +72,8 @@
 
 /* L3 — the palette steps shadcn has no word for. */
 @theme inline {
-  --font-sans: "JetBrains Mono Variable", ui-monospace, monospace;
-  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --font-sans: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 
   --color-bg-soft: var(--p-bg-soft);
   --color-bg-lift: var(--p-bg-lift);
@@ -100,7 +100,7 @@
   }
 
   button:not(:disabled),
-  [role="button"]:not([aria-disabled="true"]) {
+  [role='button']:not([aria-disabled='true']) {
     cursor: pointer;
   }
 
@@ -155,7 +155,7 @@
     inset: 0;
     z-index: 50;
     pointer-events: none;
-    content: "";
+    content: '';
     background: repeating-linear-gradient(
       to bottom,
       rgb(0 0 0 / var(--p-scanline)) 0px,

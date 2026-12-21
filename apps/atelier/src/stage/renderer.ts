@@ -10,9 +10,9 @@ import { cameraDistance } from './build.ts';
 import type { Look, Settings } from './settings.ts';
 
 const toneMappings: Record<Look, THREE.ToneMapping> = {
-  aces: THREE.ACESFilmicToneMapping,
-  agx: THREE.AgXToneMapping,
-  exact: THREE.NoToneMapping,
+  aces:    THREE.ACESFilmicToneMapping,
+  agx:     THREE.AgXToneMapping,
+  exact:   THREE.NoToneMapping,
   neutral: THREE.NeutralToneMapping,
 };
 
@@ -36,8 +36,8 @@ export const createRenderer = (
   const renderPass = new RenderPass(new THREE.Scene(), camera);
   const bokeh = new BokehPass(new THREE.Scene(), camera, {
     aperture: 0,
-    focus: cameraDistance,
-    maxblur: 0.004,
+    focus:    cameraDistance,
+    maxblur:  0.004,
   });
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0, 0.6, 0.78);
   composer.addPass(renderPass);
@@ -71,16 +71,17 @@ export const createRenderer = (
           : 0;
       bloom.strength = isNight ? settings.bloom : settings.bloom * 0.15;
       bloom.threshold = settings.bloomThreshold;
-      gl.toneMapping = toneMappings[settings.look];
+      gl.toneMapping = toneMappings[ settings.look ];
       gl.toneMappingExposure = settings.exposure;
     },
     dispose: () => composer.dispose(),
     /** one frame at loop time t ∈ [0, 1) */
-    render: (settings: Settings, t: number) => {
+    render:  (settings: Settings, t: number) => {
       if (!stage) return false;
       place(settings, t);
       stage.tick(t, settings);
       composer.render();
+
       return true;
     },
     setSize: (width: number, height: number, dpr: number) => {

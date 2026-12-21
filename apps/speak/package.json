@@ -14,9 +14,10 @@
     "daemon:test": "script/daemon-test.sh",
     "daemon:try": "script/daemon-try.sh",
     "kokoro:backup": "script/kokoro-backup.sh",
-    "lint": "biome lint",
+    "lint": "oxlint && oxc-polish --check .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "format": "oxc-polish ."
   },
   "dependencies": {
     "@dnd-kit/helpers": "0.5.4",
@@ -31,6 +32,7 @@
     "sonner": "2.0.8"
   },
   "devDependencies": {
+    "@workspace/typescript-config": "workspace:*",
     "@tailwindcss/vite": "4.3.5",
     "@vitejs/plugin-react": "6.3.1",
     "vite": "8.4.4"

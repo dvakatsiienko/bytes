@@ -14,9 +14,9 @@ import {
 
 const counts = (bronze: number) => ({
   bronze,
-  gold: 0,
+  gold:     0,
   platinum: 0,
-  silver: 0,
+  silver:   0,
 });
 
 test('the count share never rounds an unfinished title up to 100', () => {
@@ -35,7 +35,7 @@ const trophy = (at: string, grade: TrophyGrade): ArchivedTrophy => ({
   at,
   gameId: 'NPWR00000_00',
   grade,
-  name: grade,
+  name:   grade,
   rarity: 50,
 });
 
@@ -95,19 +95,19 @@ test('trophies tied on instant and grade keep the order they arrived in', () => 
   const second = { ...trophy(tied, 'bronze'), name: 'second' };
 
   expect(
-    [first, second].sort(trophyOrder).map((row) => row.name),
-  ).toStrictEqual(['first', 'second']);
+    [ first, second ].sort(trophyOrder).map((row) => row.name),
+  ).toStrictEqual([ 'first', 'second' ]);
 });
 
 const archiveAt = (
   syncedAt: string,
   newest: ArchivedTrophy,
 ): TrophyArchive => ({
-  failed: [],
-  games: 2,
+  failed:    [],
+  games:     2,
   remaining: [],
   syncedAt,
-  trophies: [
+  trophies:  [
     { ...trophy('2026-01-01T20:00:00Z', 'bronze'), gameId: 'NPWR11111_00' },
     newest,
   ],

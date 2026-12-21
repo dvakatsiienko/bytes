@@ -121,6 +121,9 @@ export const Aurora = (props: AuroraProps) => {
 
     const box = element.getBoundingClientRect();
 
+    // The draw closure in the effect above reads pointer.current at frame time, so this handler is
+    // meant to move it: it runs after render, never during, and the next draw sees the new light.
+    // oxlint-disable-next-line react/immutability
     pointer.current = {
       hover: 1,
       x:     (event.clientX - box.left) / box.width,

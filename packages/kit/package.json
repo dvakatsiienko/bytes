@@ -15,10 +15,10 @@
     ]
   },
   "scripts": {
-    "lint": "oxlint && oxc-polish --check src types *.ts *.json",
+    "lint": "oxlint && oxc-polish --check .",
     "typecheck": "tsc",
     "test": "vitest run",
-    "format": "oxc-polish src types *.ts *.json"
+    "format": "oxc-polish ."
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",

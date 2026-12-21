@@ -7,7 +7,6 @@ import { ShotView } from '@/components/shot-view';
 import { Studio } from '@/components/studio';
 
 import { trackModality } from '@/modality.ts';
-
 import '@/theme.css';
 
 trackModality();
@@ -28,10 +27,10 @@ if (rootNode) {
       ),
   }).render(
     shotPiece ? (
-      <ShotView pieceId={shotPiece} />
+      <ShotView pieceId = { shotPiece } />
     ) : (
-      <ErrorBoundary FallbackComponent={RootFallback}>
-        <QueryClientProvider client={new QueryClient()}>
+      <ErrorBoundary FallbackComponent = { RootFallback }>
+        <QueryClientProvider client = { new QueryClient() }>
           <Studio />
         </QueryClientProvider>
       </ErrorBoundary>

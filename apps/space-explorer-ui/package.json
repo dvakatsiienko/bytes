@@ -11,8 +11,9 @@
     "preview": "vite preview",
     "serve": "run-s build:clean build:vite preview",
     "graphql:codegen": "gql-gen -r dotenv/config --config \"./graphql-codegen.yml\"",
-    "lint": "biome lint",
-    "typecheck": "tsc --noEmit"
+    "lint": "oxlint && oxc-polish --check .",
+    "typecheck": "tsc --noEmit",
+    "format": "oxc-polish ."
   },
   "dependencies": {
     "@apollo/client": "4.3.11",
@@ -31,6 +32,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@workspace/typescript-config": "workspace:*",
     "@graphql-codegen/cli": "8.0.0",
     "@graphql-codegen/client-preset": "7.0.1",
     "@tailwindcss/vite": "4.3.5",

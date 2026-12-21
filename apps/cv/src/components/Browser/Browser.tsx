@@ -6,41 +6,41 @@ import { LinkActive } from './LinkActive';
 export const Browser = (props: BrowserProps) => {
   return (
     <section
-      className={cx(
+      className = { cx(
         '[--header-height:40px]',
         'browser max-h-[90dvh] w-full max-w-3xl',
         'rounded-xl shadow-2xl',
         props.className,
-      )}>
-      {/* todo look for better line height */}
+      ) }>
+      { /* todo look for better line height */ }
 
       <header
-        className={cx(
+        className = { cx(
           'h-(--header-height)',
           'relative gap-x-4 px-4',
           'grid grid-cols-[auto_1fr_auto] items-center justify-between',
           'rounded-t-xl bg-background-header',
-        )}>
-        <div className={cx('relative flex h-full w-max items-center gap-2')}>
-          <b className={dotCn({ intent: 'close' })} />
-          <b className={dotCn({ intent: 'minimize' })} />
-          <b className={dotCn({ intent: 'maximize' })} />
+        ) }>
+        <div className = { cx('relative flex h-full w-max items-center gap-2') }>
+          <b className = { dotCn({ intent: 'close' }) } />
+          <b className = { dotCn({ intent: 'minimize' }) } />
+          <b className = { dotCn({ intent: 'maximize' }) } />
         </div>
 
-        <nav className='mx-auto flex h-5 w-full max-w-40 items-center gap-x-4 rounded-sm bg-background'>
-          <LinkActive className={linkCn()} href='/'>
+        <nav className = 'mx-auto flex h-5 w-full max-w-40 items-center gap-x-4 rounded-sm bg-background'>
+          <LinkActive className = { linkCn() } href = '/'>
             cv
           </LinkActive>
-          <LinkActive className={linkCn()} href='/cover'>
+          <LinkActive className = { linkCn() } href = '/cover'>
             cover
           </LinkActive>
         </nav>
 
-        <ThemeSwitcher className='justify-self-end' />
+        <ThemeSwitcher className = 'justify-self-end' />
       </header>
 
       <section
-        className={cx(
+        className = { cx(
           'max-h-[calc(var(--browser-height)-var(--header-height))]',
           'rounded-b-xl px-4 pb-4 md:px-6',
           'bg-background',
@@ -52,19 +52,18 @@ export const Browser = (props: BrowserProps) => {
           'scrollbar-active:cursor-grabbing scrollbar-hover:cursor-grab',
 
           // 'scrollbar-thumb-slate-700 scrollbar-track-slate-300'
-        )}>
-        {props.children}
+        ) }>
+        { props.children }
       </section>
     </section>
   );
 };
 
-/* Styles */
 const dotCn = cva({
-  base: 'size-3 cursor-pointer rounded-full',
+  base:     'size-3 cursor-pointer rounded-full',
   variants: {
     intent: {
-      close: 'bg-red-500 hover:bg-red-600',
+      close:    'bg-red-500 hover:bg-red-600',
       maximize: 'bg-green-500 hover:bg-green-600',
       minimize: 'bg-yellow-500 hover:bg-yellow-600',
     },
@@ -74,7 +73,6 @@ const linkCn = cva({
   base: cx('h-min w-full rounded-md bg-background'),
 });
 
-/* Types */
 interface BrowserProps extends React.PropsWithChildren {
   className?: string;
 }

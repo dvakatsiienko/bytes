@@ -11,7 +11,7 @@ export const usdToCents = (input: string): number | null => {
 
   if (!USD_PATTERN.test(clean)) return null;
 
-  const [whole, fraction = ''] = clean.split('.');
+  const [ whole, fraction = '' ] = clean.split('.');
   const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
 
   return Number.isSafeInteger(cents) ? cents : null;
@@ -21,9 +21,9 @@ export const centsToUsd = (cents: number): string => {
   const whole = Math.floor(cents / 100);
   const fraction = String(cents % 100).padStart(2, '0');
 
-  return `${whole.toLocaleString('en-US')}.${fraction}`;
+  return `${ whole.toLocaleString('en-US') }.${ fraction }`;
 };
 
 export const formatCurrency = (cents: number) => {
-  return `$${centsToUsd(cents)}`;
+  return `$${ centsToUsd(cents) }`;
 };

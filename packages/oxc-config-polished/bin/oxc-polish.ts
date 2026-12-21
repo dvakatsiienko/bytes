@@ -43,7 +43,8 @@ if (positionals.length === 0) {
   process.exit(2);
 }
 
-const files = positionals.flatMap(filesOf);
+const ignores = new Map<string, Bun.Glob[]>();
+const files = (await Promise.all(positionals.map(filesOf))).flat();
 const homes = Map.groupBy(files, homeOf);
 
 if (files.length > 0) {
@@ -61,17 +62,23 @@ if (files.length > 0) {
   }
 }
 
-function filesOf(path: string) {
+async function filesOf(path: string) {
   const from = resolve(path);
-  const isFolder = statSync(from).isDirectory();
-  const found = isFolder
-    ? globSync('**/*', { cwd: from }).map((file) => join(from, file))
-    : [ from ];
-  const taken = found.filter(
-    (file) =>
-      (CODE.test(file) || PLAIN.test(file)) &&
-      !SKIPPED.test(relative(homeOf(file), file)),
-  );
+  const found = statSync(from).isDirectory() ? inside(from) : [ from ];
+  const taken: string[] = [];
+
+  for (const file of found) {
+    if (!CODE.test(file) && !PLAIN.test(file)) continue;
+
+    const home = homeOf(file);
+    const name = relative(home, file);
+
+    if (SKIPPED.test(name) || !existsSync(file)) continue;
+
+    const ignored = await ignoredBy(home);
+
+    if (!ignored.some((glob) => glob.match(name))) taken.push(file);
+  }
 
   if (taken.length === 0) {
     console.error(`nothing to polish in ${ path }`);
@@ -80,6 +87,37 @@ function filesOf(path: string) {
   }
 
   return taken;
+}
+
+// git knows what is ours: a folder's build output and downloads stay out
+function inside(folder: string) {
+  const listed = Bun.spawnSync(
+    [ 'git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard' ],
+    { cwd: folder },
+  );
+  const names = listed.success
+    ? listed.stdout.toString().split('\0').filter(Boolean)
+    : globSync('**/*', { cwd: folder });
+
+  return names.map((name) => join(folder, name));
+}
+
+async function ignoredBy(home: string) {
+  const known = ignores.get(home);
+
+  if (known) return known;
+
+  const own = join(home, 'oxfmt.config.ts');
+  const config: { ignorePatterns?: string[] } = existsSync(own)
+    ? (await import(own)).default
+    : format;
+  const globs = (config.ignorePatterns ?? []).map(
+    (pattern) => new Bun.Glob(pattern),
+  );
+
+  ignores.set(home, globs);
+
+  return globs;
 }
 
 function homeOf(file: string) {
@@ -124,6 +162,8 @@ function polish({ cwd, home, names, scratch }: Polish) {
   // the first round leaves lines for the second to space
   run(cwd, fixer, { canFail: true });
   run(cwd, formatter);
+  // a long file can need one more pass: a moved prop is spaced by the next one
+  run(cwd, fixer, { canFail: true });
   run(cwd, fixer);
 }
 

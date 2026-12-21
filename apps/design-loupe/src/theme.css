@@ -1,8 +1,8 @@
-@import "@ui/kit/globals.css";
-@import "@fontsource-variable/hanken-grotesk";
+@import '@ui/kit/globals.css';
+@import '@fontsource-variable/hanken-grotesk';
 
 @theme inline {
-  --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
+  --font-sans: 'Hanken Grotesk Variable', system-ui, sans-serif;
   --color-desk: var(--desk);
   --color-desk-ink: var(--desk-ink);
   --color-loupe: var(--loupe);
@@ -37,7 +37,7 @@
     @apply bg-background font-sans text-foreground antialiased;
   }
   button,
-  [role="button"],
+  [role='button'],
   a[href] {
     cursor: pointer;
   }

@@ -20,9 +20,8 @@ process.env.ADMIN_EMAIL = 'owner@example.com';
 process.env.ADMIN_PASSWORD = 'correct horse';
 process.env.ADMIN_SECRET = 'test-secret';
 
-const { ADMIN_COOKIE, adminConfig, cookieRead, sessionCookie } = await import(
-  './admin.ts'
-);
+const { ADMIN_COOKIE, adminConfig, cookieRead, sessionCookie } =
+  await import('./admin.ts');
 const { isStateWritable, stateBackend } = await import('./state.ts');
 const { routeResolve } = await import('./routes.ts');
 
@@ -38,14 +37,14 @@ const config = adminConfig();
 assert.ok(config, 'the admin trio was set above');
 
 const signedIn = {
-  cookie: `${ADMIN_COOKIE}=${cookieRead(sessionCookie(config, 'example.com'), ADMIN_COOKIE)}`,
-  host: 'example.com',
+  cookie: `${ ADMIN_COOKIE }=${ cookieRead(sessionCookie(config, 'example.com'), ADMIN_COOKIE) }`,
+  host:   'example.com',
 };
 
 const MENTIONS_KV = /KV/u;
 
 const post = (path: string, body: unknown = null, cookie?: string) =>
-  routeResolve(new URL(`https://example.com${path}`), 'POST', {
+  routeResolve(new URL(`https://example.com${ path }`), 'POST', {
     body,
     headers: { cookie, host: 'example.com' },
   });
@@ -64,7 +63,7 @@ test('a stats sync refuses with 501', async () => {
 test('a signed-in admin write refuses with 501 rather than pretending it saved', async () => {
   const hidden = await post(
     '/api/admin/hidden',
-    { ids: ['NPWR1_00'] },
+    { ids: [ 'NPWR1_00' ] },
     signedIn.cookie,
   );
   expect(hidden.status).toBe(501);
@@ -110,9 +109,9 @@ test('an unsigned request is turned away before the store is consulted', async (
  */
 test('every admin route answers 503 when the admin vars are missing', async () => {
   const saved = {
-    email: process.env.ADMIN_EMAIL,
+    email:    process.env.ADMIN_EMAIL,
     password: process.env.ADMIN_PASSWORD,
-    secret: process.env.ADMIN_SECRET,
+    secret:   process.env.ADMIN_SECRET,
   };
   delete process.env.ADMIN_EMAIL;
   delete process.env.ADMIN_PASSWORD;

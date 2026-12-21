@@ -2,17 +2,17 @@ import type { TrophyGrade } from '../../shared/types.ts';
 import { dayKey } from './stats.ts';
 
 export const GRADE_COLOR: Record<TrophyGrade, string> = {
-  bronze: 'text-bronze',
-  gold: 'text-gold',
+  bronze:   'text-bronze',
+  gold:     'text-gold',
   platinum: 'text-platinum',
-  silver: 'text-silver',
+  silver:   'text-silver',
 };
 
 export const GRADE_MARK: Record<TrophyGrade, string> = {
-  bronze: '●',
-  gold: '●',
+  bronze:   '●',
+  gold:     '●',
   platinum: '◆',
-  silver: '●',
+  silver:   '●',
 };
 
 /**
@@ -43,12 +43,13 @@ export const playtimeFormat = (seconds: number | null) => {
   if (seconds === null) return '—';
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.round((seconds % 3600) / 60);
-  return hours ? `${hours}h ${minutes}m` : `${minutes}m`;
+
+  return hours ? `${ hours }h ${ minutes }m` : `${ minutes }m`;
 };
 
 /** Coarser than playtimeFormat, and in hours — what an axis and a dot want. */
 export const hoursFormat = (hours: number) =>
-  hours < 1 ? `${Math.round(hours * 60)}m` : `${Math.round(hours)}h`;
+  hours < 1 ? `${ Math.round(hours * 60) }m` : `${ Math.round(hours) }h`;
 
 /**
  * Two colours only. Platinum is carried by the ◆ beside the title — a metre
@@ -62,5 +63,6 @@ export const barRender = (percent: number, width = 20) => {
   const filled = Math.round(
     (Math.min(100, Math.max(0, percent)) / 100) * width,
   );
+
   return '█'.repeat(filled) + '░'.repeat(width - filled);
 };

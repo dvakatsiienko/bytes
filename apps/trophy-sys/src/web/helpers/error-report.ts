@@ -12,9 +12,9 @@ export const errorReport = (error: unknown) => {
       : { message: String(error) };
 
   fetch('/api/client-error', {
-    body: JSON.stringify({ ...report, path: window.location.pathname }),
-    headers: { 'content-type': 'application/json' },
+    body:      JSON.stringify({ ...report, path: window.location.pathname }),
+    headers:   { 'content-type': 'application/json' },
     keepalive: true,
-    method: 'POST',
+    method:    'POST',
   }).catch(() => undefined);
 };

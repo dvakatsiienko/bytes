@@ -14,7 +14,7 @@ const prisma = new PrismaClient({ adapter });
 async function seed() {
   try {
     await seedUsers();
-    await prisma.customer.createMany({ data: customers });
+    await prisma.customer.createMany({ data: [ ...customers ] });
     await prisma.invoice.createMany({ data: invoices });
     await prisma.revenue.createMany({ data: revenue });
     console.info('✅ Seed succseeded.');
@@ -35,7 +35,6 @@ seed()
     process.exit(1);
   });
 
-/* Helpers */
 function seedUsers() {
   return Promise.all(users.map((user) => auth.api.signUpEmail({ body: user })));
 }

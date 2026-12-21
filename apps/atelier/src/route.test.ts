@@ -19,6 +19,6 @@ test.each(routes)(
 test('a take path without an id is the live view', () => {
   expect(parseRoute('/market/take')).toEqual({
     piece: 'market',
-    view: { kind: 'live' },
+    view:  { kind: 'live' },
   });
 });

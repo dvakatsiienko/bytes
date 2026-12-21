@@ -1,4 +1,4 @@
-import type { AuthTokensResponse, AuthorizationPayload } from 'psn-api';
+import type { AuthorizationPayload, AuthTokensResponse } from 'psn-api';
 import {
   exchangeAccessCodeForAuthTokens,
   exchangeNpssoForAccessCode,
@@ -17,10 +17,10 @@ import {
 } from './state.ts';
 
 interface Session {
-  auth: AuthorizationPayload;
+  auth:      AuthorizationPayload;
   expiresAt: number;
   /** The grant this session came from, carried so a refresh keeps its mint date. */
-  grant: RefreshGrant;
+  grant:     RefreshGrant;
 }
 
 let session: Session | null = null;
@@ -76,14 +76,14 @@ const sessionBuild = (
   const expiresIn = numberOr(tokens.refreshTokenExpiresIn, 0);
 
   return {
-    auth: { accessToken: tokens.accessToken },
+    auth:      { accessToken: tokens.accessToken },
     expiresAt: Date.now() + tokens.expiresIn * 1000,
-    grant: {
+    grant:     {
       expiresIn,
-      mintedAt: origin?.mintedAt ?? Date.now(),
+      mintedAt:        origin?.mintedAt ?? Date.now(),
       mintedExpiresIn: origin?.mintedExpiresIn ?? expiresIn,
-      refreshedAt: Date.now(),
-      token: tokens.refreshToken,
+      refreshedAt:     Date.now(),
+      token:           tokens.refreshToken,
     },
   };
 };
@@ -297,5 +297,6 @@ export const authGet = async (): Promise<AuthorizationPayload> => {
  */
 export const numberOr = (value: unknown, fallback: number) => {
   const parsed = Number(value);
+
   return Number.isFinite(parsed) ? parsed : fallback;
 };

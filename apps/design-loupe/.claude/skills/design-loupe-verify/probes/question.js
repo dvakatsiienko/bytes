@@ -7,5 +7,6 @@
   const select = getComputedStyle(question).userSelect;
   if (select === 'none') return 'not selectable';
   const jumps = row.querySelectorAll('a[href*="/ask/"]').length;
-  return `plain, ${jumps} jump links`;
+
+  return `plain, ${ jumps } jump links`;
 })();

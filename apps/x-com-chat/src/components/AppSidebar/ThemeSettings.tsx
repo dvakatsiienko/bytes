@@ -12,10 +12,10 @@ import { themeList } from './config';
 export const ThemeSettings = () => {
   const { theme, setTheme } = useTheme();
 
-  const [isMounted] = useIsMounted();
+  const [ isMounted ] = useIsMounted();
 
   const selectTheme = (value: string[]) => {
-    const [next] = value;
+    const [ next ] = value;
     if (!next || next === theme) return;
 
     setTheme(next);
@@ -26,9 +26,9 @@ export const ThemeSettings = () => {
       e?.preventDefault();
 
       const idx = themeList.findIndex((t) => t.value === theme);
-      const nextTheme = themeList[(idx + 1) % themeList.length];
+      const nextTheme = themeList[ (idx + 1) % themeList.length ];
 
-      setTheme(nextTheme.value);
+      if (nextTheme) setTheme(nextTheme.value);
     }
   });
 
@@ -40,28 +40,28 @@ export const ThemeSettings = () => {
   const settingItemCn = cn('place-self-end');
 
   return (
-    <section className='grid place-items-center'>
-      {isMounted && (
+    <section className = 'grid place-items-center'>
+      { isMounted && (
         <>
-          <span className={settingNameCn}>{theme} theme</span>
+          <span className = { settingNameCn }>{ theme } theme</span>
           <ToggleGroup
-            className={cn(settingGroupCn, 'mb-4')}
-            onValueChange={selectTheme}
-            value={theme ? [theme] : []}
-            variant='outline'>
-            {themeList.map((themeItem) => (
+            className = { cn(settingGroupCn, 'mb-4') }
+            value = { theme ? [ theme ] : [] }
+            variant = 'outline'
+            onValueChange = { selectTheme }>
+            { themeList.map((themeItem) => (
               <ToggleGroupItem
-                className={settingItemCn}
-                key={themeItem.value}
-                size='sm'
-                value={themeItem.value}
-                variant='outline'>
-                {themeItem.icon}
+                key = { themeItem.value }
+                className = { settingItemCn }
+                size = 'sm'
+                value = { themeItem.value }
+                variant = 'outline'>
+                { themeItem.icon }
               </ToggleGroupItem>
-            ))}
+            )) }
           </ToggleGroup>
         </>
-      )}
+      ) }
     </section>
   );
 };

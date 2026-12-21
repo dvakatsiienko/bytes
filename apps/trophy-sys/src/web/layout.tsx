@@ -21,53 +21,53 @@ export const Layout = () => {
   const statusJSX =
     error === NPSSO_INVALID ? (
       <>
-        PSN sign-in expired —{' '}
+        PSN sign-in expired —{ ' ' }
         <a
-          className='text-orange underline transition-colors hover:text-yellow focus-visible:outline focus-visible:outline-orange'
-          href={NPSSO_URL}
-          rel='noreferrer'
-          target='_blank'>
+          className = 'text-orange underline transition-colors hover:text-yellow focus-visible:outline focus-visible:outline-orange'
+          href = { NPSSO_URL }
+          rel = 'noreferrer'
+          target = '_blank'>
           Get new NPSSO code.
         </a>
       </>
     ) : (
-      (error ?? `${games.data?.length ?? 0} titles synced`)
+      (error ?? `${ games.data?.length ?? 0 } titles synced`)
     );
 
   return (
-    <div className='flex h-full flex-col gap-5 p-6'>
-      {/* Wrapping, because the row is a fixed set of controls plus a status
+    <div className = 'flex h-full flex-col gap-5 p-6'>
+      { /* Wrapping, because the row is a fixed set of controls plus a status
           string and there is no width at which truncating a tab is better than
-          a second line. */}
-      <div className='flex flex-wrap items-center gap-x-4 gap-y-2'>
-        <h1 className='text-lg'>
+          a second line. */ }
+      <div className = 'flex flex-wrap items-center gap-x-4 gap-y-2'>
+        <h1 className = 'text-lg'>
           <Link
-            className='glow inline-block cursor-pointer py-0.5 text-orange tracking-[0.3em] transition-colors hover:text-yellow focus-visible:outline focus-visible:outline-orange'
-            to='/'>
+            className = 'glow inline-block cursor-pointer py-0.5 tracking-[0.3em] text-orange transition-colors hover:text-yellow focus-visible:outline focus-visible:outline-orange'
+            to = '/'>
             TROPHY.SYS
           </Link>
         </h1>
 
-        <nav className='flex flex-wrap gap-1'>
-          {TABS.map((tab) => {
+        <nav className = 'flex flex-wrap gap-1'>
+          { TABS.map((tab) => {
             return (
               <Link
-                activeProps={{ className: 'border-orange text-orange' }}
-                className='cursor-pointer border border-line px-3 py-1 text-[12px] text-dim uppercase tracking-[0.15em] transition-colors hover:border-dim hover:text-fg-soft focus-visible:outline focus-visible:outline-orange'
-                key={tab.to}
-                to={tab.to}>
-                {tab.label}
+                key = { tab.to }
+                activeProps = {{ className: 'border-orange text-orange' }}
+                className = 'cursor-pointer border border-line px-3 py-1 text-[12px] tracking-[0.15em] text-dim uppercase transition-colors hover:border-dim hover:text-fg-soft focus-visible:outline focus-visible:outline-orange'
+                to = { tab.to }>
+                { tab.label }
               </Link>
             );
-          })}
+          }) }
         </nav>
 
         <ThemeToggle />
 
-        <span className='ml-auto text-[12px] text-dim'>{statusJSX}</span>
+        <span className = 'ml-auto text-[12px] text-dim'>{ statusJSX }</span>
       </div>
 
-      <ProfileBar profile={profile.data ?? null} />
+      <ProfileBar profile = { profile.data ?? null } />
 
       <Outlet />
     </div>

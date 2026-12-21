@@ -8,19 +8,19 @@ import type { TrophyGrade } from '../../shared/types.ts';
  * from the built stylesheet while `--p-blue` is not.
  */
 export const CHART_INK = {
-  axis: 'var(--p-dim)',
-  grid: 'var(--p-line)',
+  axis:    'var(--p-dim)',
+  grid:    'var(--p-line)',
   /**
    * The outline on a picked mark. Blue against the orange ramp so it reads as
    * a different kind of thing rather than a hotter value, and the outline's
    * presence carries the state on its own — colour is never the only cue.
    */
-  pick: 'var(--p-blue)',
+  pick:    'var(--p-blue)',
   /** The one accent hue every magnitude ramp and single-series chart uses. */
-  ring: 'var(--p-orange)',
+  ring:    'var(--p-orange)',
   surface: 'var(--p-bg-lift)',
   /** Label ink, lifted to full strength while its row is the active one. */
-  text: 'var(--p-fg)',
+  text:    'var(--p-fg)',
 } as const;
 
 /**
@@ -29,13 +29,13 @@ export const CHART_INK = {
  */
 export const BAR_TONE = {
   /** Finished: a 100% bucket, or a streak still alive today. */
-  done: 'var(--p-green)',
+  done:     'var(--p-green)',
   /** Work still owed. */
-  open: 'var(--p-yellow)',
+  open:     'var(--p-yellow)',
   /** A run that has ended. */
-  past: 'var(--p-orange)',
+  past:     'var(--p-orange)',
   /** Neither finished nor owed — a plain count. */
-  plain: 'var(--p-blue)',
+  plain:    'var(--p-blue)',
   /** A platinum, matching the ◆ the rest of the app already uses. */
   platinum: 'var(--p-platinum)',
 } as const;
@@ -58,10 +58,10 @@ export const TIER_TONE = [
 ] as const;
 
 export const GRADE_TONE: Record<TrophyGrade, string> = {
-  bronze: 'var(--p-bronze)',
-  gold: 'var(--p-gold)',
+  bronze:   'var(--p-bronze)',
+  gold:     'var(--p-gold)',
   platinum: 'var(--p-platinum)',
-  silver: 'var(--p-silver)',
+  silver:   'var(--p-silver)',
 };
 
 /**
@@ -80,7 +80,7 @@ export const EFFORT_SERIES = [
 ] as const;
 
 export const seriesColor = (hasPlatinum: boolean) =>
-  hasPlatinum ? EFFORT_SERIES[0].color : EFFORT_SERIES[1].color;
+  hasPlatinum ? EFFORT_SERIES[ 0 ].color : EFFORT_SERIES[ 1 ].color;
 
 /**
  * One square, one pitch, for every cell grid on the route.
@@ -101,9 +101,9 @@ export const GRID_STEP = GRID_CELL + 2;
 
 /** Shared by every axis on the route, so the tick ink never drifts apart. */
 export const AXIS_LABEL = {
-  fill: CHART_INK.axis,
+  fill:       CHART_INK.axis,
   /** Matches the chart labels: an axis tick is dense data, not fine print. */
-  fontSize: 12,
+  fontSize:   12,
   textAnchor: 'middle' as const,
 } as const;
 

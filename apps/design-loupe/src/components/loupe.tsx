@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { BuildBadge } from '@ui/kit/components/build-badge';
 
 import { AskPanel } from '@/components/ask-panel';
-import { Section, errorText } from '@/components/section';
+import { errorText, Section } from '@/components/section';
 import { Surface } from '@/components/surface';
 
 import { useJob } from '@/api.ts';
@@ -22,29 +22,29 @@ export const Loupe = () => {
   const isOtherJob = Boolean(jobName && route.job && route.job !== jobName);
   const target = isOtherJob ? overview : route;
   useEffect(() => {
-    if (isOtherJob && jobName) history.replaceState(null, '', `/${jobName}`);
-  }, [isOtherJob, jobName]);
+    if (isOtherJob && jobName) history.replaceState(null, '', `/${ jobName }`);
+  }, [ isOtherJob, jobName ]);
 
   useEffect(() => {
     if (!job.data) return;
     document.title = tabTitle(job.data.name, openCount);
     const icon = document.querySelector<HTMLLinkElement>('link[rel=icon]');
     if (icon)
-      icon.href = `data:image/svg+xml,${encodeURIComponent(faviconSvg(openCount))}`;
-  }, [job.data, openCount]);
+      icon.href = `data:image/svg+xml,${ encodeURIComponent(faviconSvg(openCount)) }`;
+  }, [ job.data, openCount ]);
 
-  if (job.isPending) return <main aria-busy className='h-dvh bg-desk' />;
+  if (job.isPending) return <main aria-busy className = 'h-dvh bg-desk' />;
   if (job.isError)
     return (
-      <main className='grid h-dvh place-items-center bg-desk p-6'>
+      <main className = 'grid h-dvh place-items-center bg-desk p-6'>
         <div
-          className='flex max-w-lg flex-col gap-2 rounded-xl border bg-card p-6'
-          role='alert'>
-          <h1 className='font-semibold text-xl'>loupe cannot read the job</h1>
-          <p className='select-all font-mono text-muted-foreground text-xs'>
-            {errorText(job.error)}
+          className = 'flex max-w-lg flex-col gap-2 rounded-xl border bg-card p-6'
+          role = 'alert'>
+          <h1 className = 'text-xl font-semibold'>loupe cannot read the job</h1>
+          <p className = 'font-mono text-xs text-muted-foreground select-all'>
+            { errorText(job.error) }
           </p>
-          <p className='text-muted-foreground text-sm'>
+          <p className = 'text-sm text-muted-foreground'>
             fix the file it names; the page reloads by itself when it changes
           </p>
         </div>
@@ -52,18 +52,18 @@ export const Loupe = () => {
     );
 
   return (
-    <main className='flex h-dvh min-h-0 overflow-hidden bg-desk'>
-      <div className='relative min-w-0 flex-1'>
-        <Section name='surface'>
-          <Surface job={job.data} target={target} />
+    <main className = 'flex h-dvh min-h-0 overflow-hidden bg-desk'>
+      <div className = 'relative min-w-0 flex-1'>
+        <Section name = 'surface'>
+          <Surface job = { job.data } target = { target } />
         </Section>
-        <div className='absolute top-3 left-3 rounded-lg border bg-background/90 px-1 shadow-sm empty:hidden'>
-          <BuildBadge placement='inline' />
+        <div className = 'absolute top-3 left-3 rounded-lg border bg-background/90 px-1 shadow-sm empty:hidden'>
+          <BuildBadge placement = 'inline' />
         </div>
       </div>
-      <aside className='flex w-[380px] shrink-0 flex-col border-l bg-background'>
-        <Section name='panel'>
-          <AskPanel job={job.data} openCount={openCount} target={target} />
+      <aside className = 'flex w-[380px] shrink-0 flex-col border-l bg-background'>
+        <Section name = 'panel'>
+          <AskPanel job = { job.data } openCount = { openCount } target = { target } />
         </Section>
       </aside>
     </main>

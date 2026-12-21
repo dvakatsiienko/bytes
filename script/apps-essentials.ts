@@ -16,7 +16,7 @@
  * (the `VERCEL_DEPLOY_HOOKS` repo secret, unreadable from a checkout).
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
@@ -27,40 +27,40 @@ const whitespace = /\s+/u;
 const codeBlock = /```[^\n]*\n(?<code>[\s\S]*?)```/gu;
 const bunRunCall = /\bbun run(?<argv>(?:[ \t]+[^\s|;&`]+)+)/gu;
 const scriptName = /^[a-z][\w:.-]*$/u;
-const bunRunFlagsWithValue = new Set(['--filter', '-F', '--cwd']);
+const bunRunFlagsWithValue = new Set([ '--filter', '-F', '--cwd' ]);
 
 const waivers: Record<string, Waiver> = {
   atelier: {
-    rows: ['launch-entry'],
+    rows:   [ 'launch-entry' ],
     ticket: 'BYT-111',
-    why: 'launchd serves it (x-atelier-live, :5180)',
+    why:    'launchd serves it (x-atelier-live, :5180)',
   },
   chords: {
-    rows: ['launch-entry'],
+    rows:   [ 'launch-entry' ],
     ticket: 'BYT-111',
-    why: 'launchd serves it (x-monitor-hotkey-live, :7373)',
+    why:    'launchd serves it (x-monitor-hotkey-live, :7373)',
   },
   speak: {
-    rows: ['launch-entry'],
+    rows:   [ 'launch-entry' ],
     ticket: 'BYT-111',
-    why: 'launchd serves it (x-speak-admin, :7386)',
+    why:    'launchd serves it (x-speak-admin, :7386)',
   },
   'trophy-sys': {
-    rows: ['FTR.md', 'PRODUCT.md', 'DESIGN.md'],
+    rows:   [ 'FTR.md', 'PRODUCT.md', 'DESIGN.md' ],
     ticket: 'BYT-86',
-    why: 'the redesign owns them, granular with dima',
+    why:    'the redesign owns them, granular with dima',
   },
 };
 
 const rows = [
   {
     gap: (app) => fileGap(app, 'AGENTS.md', 'the app memory file'),
-    id: 'AGENTS.md',
+    id:  'AGENTS.md',
   },
   { gap: (app) => fileGap(app, 'FTR.md', 'x:app-author-ftr'), id: 'FTR.md' },
   {
     gap: (app) => fileGap(app, 'GLOSSARY.md', 'domain-modeling'),
-    id: 'GLOSSARY.md',
+    id:  'GLOSSARY.md',
   },
   {
     gap: (app) =>
@@ -71,59 +71,59 @@ const rows = [
   },
   {
     gap: (app) => skillGap(app, 'run', '/run-skill-generator'),
-    id: 'run-skill',
+    id:  'run-skill',
   },
   {
     gap: (app) => skillGap(app, 'verify', 'x:app-setup-essentials'),
-    id: 'verify-skill',
+    id:  'verify-skill',
   },
   {
     gap: (app) => fileGap(app, 'PRODUCT.md', 'impeccable init'),
-    id: 'PRODUCT.md',
-    ui: true,
+    id:  'PRODUCT.md',
+    ui:  true,
   },
   {
     gap: (app) => fileGap(app, 'DESIGN.md', 'impeccable init'),
-    id: 'DESIGN.md',
-    ui: true,
+    id:  'DESIGN.md',
+    ui:  true,
   },
   {
     bytes: true,
-    gap: (app) =>
+    gap:   (app) =>
       read(join(root, 'GLOSSARY-MAP.md')).includes(
-        `apps/${app.name}/GLOSSARY.md`,
+        `apps/${ app.name }/GLOSSARY.md`,
       )
         ? undefined
-        : `no row linking apps/${app.name}/GLOSSARY.md`,
+        : `no row linking apps/${ app.name }/GLOSSARY.md`,
     id: 'root:GLOSSARY-MAP.md',
   },
   {
     bytes: true,
-    gap: (app) =>
-      read(join(root, 'AGENTS.md')).includes(`- \`${app.name}\` — `)
+    gap:   (app) =>
+      read(join(root, 'AGENTS.md')).includes(`- \`${ app.name }\` — `)
         ? undefined
         : 'no line in the app registry',
     id: 'root:AGENTS.md',
   },
   {
     bytes: true,
-    gap: (app) =>
-      read(join(root, 'README.md')).includes(`](apps/${app.name})`)
+    gap:   (app) =>
+      read(join(root, 'README.md')).includes(`](apps/${ app.name })`)
         ? undefined
-        : `no row with a [source](apps/${app.name}) link`,
+        : `no row with a [source](apps/${ app.name }) link`,
     id: 'root:README.md',
   },
   {
     bytes: true,
-    gap: (app) =>
-      readPackage(root).scripts?.[`dev:${app.pkg.name}`]
+    gap:   (app) =>
+      readPackage(root).scripts?.[ `dev:${ app.pkg.name }` ]
         ? undefined
-        : `no dev:${app.pkg.name ?? app.name} script`,
+        : `no dev:${ app.pkg.name ?? app.name } script`,
     id: 'root:package.json',
   },
   {
     bytes: true,
-    gap: (app) =>
+    gap:   (app) =>
       app.pkg.scripts?.dev?.includes('script/with-port.ts')
         ? undefined
         : 'the dev script does not start through script/with-port.ts <base>',
@@ -131,7 +131,7 @@ const rows = [
   },
   {
     bytes: true,
-    gap: (app) => {
+    gap:   (app) => {
       const launch: Launch = JSON.parse(
         read(join(root, '.claude/launch.json')) || '{}',
       );
@@ -143,18 +143,20 @@ const rows = [
             .split(whitespace)
             .includes(app.pkg.name ?? app.name),
       );
+
       return isLaunched ? undefined : 'no configuration in .claude/launch.json';
     },
     id: 'launch-entry',
   },
   {
-    bytes: true,
+    bytes:    true,
     deployed: 'vercel',
-    gap: (app) => {
+    gap:      (app) => {
       const file = read(join(app.dir, 'vercel.json'));
       if (!file) return 'no vercel.json, but the Deploy dropdown lists the app';
       const vercel: { git?: { deploymentEnabled?: unknown } } =
         JSON.parse(file);
+
       return vercel.git?.deploymentEnabled === false
         ? undefined
         : 'vercel.json lacks git.deploymentEnabled: false';
@@ -162,9 +164,9 @@ const rows = [
     id: 'vercel:git',
   },
   {
-    bytes: true,
+    bytes:    true,
     deployed: 'vercel',
-    gap: (app) =>
+    gap:      (app) =>
       isInDeployDropdown(app.name)
         ? undefined
         : 'not an option in the Deploy workflow dropdown',
@@ -174,7 +176,7 @@ const rows = [
 
 const { values } = parseArgs({
   options: {
-    app: { multiple: true, type: 'string' },
+    app:    { multiple: true, type: 'string' },
     staged: { type: 'boolean' },
   },
 });
@@ -192,28 +194,30 @@ if (apps.length === 0) process.exit(0);
 const gaps = apps.flatMap((app) =>
   gapsOf(app).map((gap) => ({ ...gap, app: app.name })),
 );
+
 for (const gap of gaps) {
   console.log(
-    `${gap.level === 'red' ? '🔴' : '🟡'} ${gap.app} ${gap.row} — ${gap.detail}`,
+    `${ gap.level === 'red' ? '🔴' : '🟡' } ${ gap.app } ${ gap.row } — ${ gap.detail }`,
   );
 }
 const redCount = gaps.filter((gap) => gap.level === 'red').length;
 const yellowCount = gaps.length - redCount;
 
 const waived = apps
-  .filter((app) => waivers[app.name])
+  .filter((app) => waivers[ app.name ])
   .map((app) => {
-    const { rows: waivedRows, ticket, why } = waivers[app.name];
+    const { rows: waivedRows, ticket, why } = waivers[ app.name ];
     const scope = waivedRows === '*' ? 'whole app' : waivedRows.join(', ');
-    return `${app.name} (${scope} — ${ticket}: ${why})`;
+
+    return `${ app.name } (${ scope } — ${ ticket }: ${ why })`;
   });
 console.log(
-  `${redCount ? '🔴' : '✅'} apps-essentials: ${apps.length} apps, ${redCount} red, ${yellowCount} yellow${waived.length ? `, waived: ${waived.join('; ')}` : ''}`,
+  `${ redCount ? '🔴' : '✅' } apps-essentials: ${ apps.length } apps, ${ redCount } red, ${ yellowCount } yellow${ waived.length ? `, waived: ${ waived.join('; ') }` : '' }`,
 );
 process.exit(redCount ? 1 : 0);
 
 function gapsOf(app: App): Gap[] {
-  const waiver = waivers[app.name];
+  const waiver = waivers[ app.name ];
   if (waiver?.rows === '*') return [];
   const isWaived = (id: RowId) => waiver?.rows.includes(id) ?? false;
 
@@ -224,20 +228,22 @@ function gapsOf(app: App): Gap[] {
     .filter((row) => !('deployed' in row) || row.deployed === app.deploy)
     .flatMap((row) => {
       const detail = row.gap(app);
+
       return detail ? [{ detail, level: 'red' as const, row: row.id }] : [];
     });
 
   const yellow: Gap[] = [
-    ...(['FTR.md', 'GLOSSARY.md'] as const)
+    ...([ 'FTR.md', 'GLOSSARY.md' ] as const)
       .filter((doc) => !isWaived(doc))
       .flatMap((doc) => {
         const moved = commitsSince(app, doc);
+
         return moved > staleAfterCommits
           ? [
               {
-                detail: `${moved} app commits since it last moved`,
-                level: 'yellow' as const,
-                row: doc,
+                detail: `${ moved } app commits since it last moved`,
+                level:  'yellow' as const,
+                row:    doc,
               },
             ]
           : [];
@@ -250,22 +256,22 @@ function gapsOf(app: App): Gap[] {
             detail:
               'no branch switcher (the branch name + a ⇆ jump between main and live worktrees, no commit sha) — a freebie on any branch, or main once the pr is closed; render `BuildBadge` from `@ui/kit/components/build-badge` and serve its endpoints from `@ui/kit/lib/build-server`',
             level: 'yellow' as const,
-            row: 'branch-badge' as const,
+            row:   'branch-badge' as const,
           },
         ]
       : []),
     ...unknownVerifyScripts(app).map((script) => ({
-      detail: `names «bun run ${script}», no package.json here has that script`,
-      level: 'yellow' as const,
-      row: 'verify-skill' as const,
+      detail: `names «bun run ${ script }», no package.json here has that script`,
+      level:  'yellow' as const,
+      row:    'verify-skill' as const,
     })),
   ];
 
-  return [...red, ...yellow];
+  return [ ...red, ...yellow ];
 }
 
 function fileGap(app: App, file: string, fix: string): string | undefined {
-  return exists(join(app.dir, file)) ? undefined : `missing — ${fix}`;
+  return exists(join(app.dir, file)) ? undefined : `missing — ${ fix }`;
 }
 
 function skillGap(
@@ -273,8 +279,9 @@ function skillGap(
   kind: 'run' | 'verify',
   fix: string,
 ): string | undefined {
-  const skill = `.claude/skills/${app.name}-${kind}/SKILL.md`;
-  return exists(join(app.dir, skill)) ? undefined : `no ${skill} — ${fix}`;
+  const skill = `.claude/skills/${ app.name }-${ kind }/SKILL.md`;
+
+  return exists(join(app.dir, skill)) ? undefined : `no ${ skill } — ${ fix }`;
 }
 
 /** App commits (docs and skills aside) since `doc` last moved; 0 while it is uncommitted. */
@@ -286,19 +293,20 @@ function commitsSince(app: App, doc: string): number {
     app.dir,
     'rev-list',
     '--count',
-    `${last}..HEAD`,
+    `${ last }..HEAD`,
     '--',
     '.',
     ':(exclude)*.md',
     ':(exclude).claude',
   );
+
   return Number(count) || 0;
 }
 
 /** Scripts a verify skill's code blocks call that neither the app nor its repo root defines. */
 function unknownVerifyScripts(app: App): string[] {
   const skill = read(
-    join(app.dir, `.claude/skills/${app.name}-verify/SKILL.md`),
+    join(app.dir, `.claude/skills/${ app.name }-verify/SKILL.md`),
   );
   const known = new Set([
     ...Object.keys(app.pkg.scripts ?? {}),
@@ -307,20 +315,22 @@ function unknownVerifyScripts(app: App): string[] {
         .scripts ?? {},
     ),
   ]);
-  const code = [...skill.matchAll(codeBlock)]
+  const code = [ ...skill.matchAll(codeBlock) ]
     .map((m) => m.groups?.code)
     .join('\n');
-  const called = [...code.matchAll(bunRunCall)]
+  const called = [ ...code.matchAll(bunRunCall) ]
     .map((m) => scriptOf((m.groups?.argv ?? '').trim().split(whitespace)))
     .filter((script): script is string => script !== undefined);
-  return [...new Set(called)].filter((script) => !known.has(script));
+
+  return [ ...new Set(called) ].filter((script) => !known.has(script));
 }
 
 /** The script a `bun run …` argv runs, or undefined for a file path or a flag-only call. */
 function scriptOf(argv: string[]): string | undefined {
   const token = argv.find(
-    (arg, i) => !(arg.startsWith('-') || bunRunFlagsWithValue.has(argv[i - 1])),
+    (arg, i) => !(arg.startsWith('-') || bunRunFlagsWithValue.has(argv[ i - 1 ])),
   );
+
   return token && scriptName.test(token) ? token : undefined;
 }
 
@@ -332,7 +342,7 @@ function toApp(arg: string): App {
       ? resolve(arg)
       : bytesApp;
   if (!exists(dir)) {
-    console.error(`apps-essentials: no app at ${dir}`);
+    console.error(`apps-essentials: no app at ${ dir }`);
     process.exit(2);
   }
   const pkg = readPackage(dir);
@@ -341,14 +351,15 @@ function toApp(arg: string): App {
   const isVercel =
     exists(join(dir, 'vercel.json')) ||
     (isInBytes(dir) && isInDeployDropdown(basename(dir)));
+
   return {
-    deploy: (['vercel', 'railway'] as const).find((host) =>
+    deploy: ([ 'vercel', 'railway' ] as const).find((host) =>
       host === 'vercel' ? isVercel : exists(join(dir, 'railway.json')),
     ),
     dir,
     isInBytes: isInBytes(dir),
-    isUi: 'react-dom' in deps,
-    name: basename(dir),
+    isUi:      'react-dom' in deps,
+    name:      basename(dir),
     pkg,
   };
 }
@@ -368,16 +379,17 @@ function stagedAppDirs(): string[] {
 function appDirsOf(paths: string): string[] {
   const names = paths
     .split('\n')
-    .map((path) => path.split('/')[1])
+    .map((path) => path.split('/')[ 1 ])
     .filter((name) => name && exists(join(root, 'apps', name)));
-  return [...new Set(names)].sort();
+
+  return [ ...new Set(names) ].sort();
 }
 
 function git(cwd: string, ...args: string[]): string {
   try {
-    return execFileSync('git', ['-C', cwd, ...args], {
+    return execFileSync('git', [ '-C', cwd, ...args ], {
       encoding: 'utf8',
-      stdio: 'pipe',
+      stdio:    'pipe',
     }).trim();
   } catch {
     return '';
@@ -389,7 +401,7 @@ function isInBytes(dir: string): boolean {
 }
 
 function isInDeployDropdown(name: string): boolean {
-  return new RegExp(`^\\s*- ${name}$`, 'mu').test(
+  return new RegExp(`^\\s*- ${ name }$`, 'mu').test(
     read(join(root, '.github/workflows/deploy.yml')),
   );
 }
@@ -397,19 +409,22 @@ function isInDeployDropdown(name: string): boolean {
 function exists(path: string): boolean {
   if (!index) return existsSync(path);
   const rel = relative(root, path);
-  return index.has(rel) || [...index].some((p) => p.startsWith(`${rel}/`));
+
+  return index.has(rel) || [ ...index ].some((p) => p.startsWith(`${ rel }/`));
 }
 
 function read(path: string): string {
   if (!index) return existsSync(path) ? readFileSync(path, 'utf8') : '';
   const rel = relative(root, path);
-  return index.has(rel) ? git(root, 'show', `:${rel}`) : '';
+
+  return index.has(rel) ? git(root, 'show', `:${ rel }`) : '';
 }
 
 function list(dir: string): string[] {
   if (!index) return existsSync(dir) ? readdirSync(dir) : [];
-  const rel = `${relative(root, dir)}/`;
-  return [...index]
+  const rel = `${ relative(root, dir) }/`;
+
+  return [ ...index ]
     .filter((p) => p.startsWith(rel) && !p.slice(rel.length).includes('/'))
     .map((p) => p.slice(rel.length));
 }
@@ -421,32 +436,32 @@ function readPackage(dir: string): Package {
 /* Types */
 
 type App = {
-  dir: string;
-  name: string;
-  pkg: Package;
+  dir:       string;
+  name:      string;
+  pkg:       Package;
   isInBytes: boolean;
-  isUi: boolean;
-  deploy: 'vercel' | 'railway' | undefined;
+  isUi:      boolean;
+  deploy:    'vercel' | 'railway' | undefined;
 };
 
 type Row = {
-  id: string;
-  gap: (app: App) => string | undefined;
-  ui?: true;
-  bytes?: true;
+  id:        string;
+  gap:       (app: App) => string | undefined;
+  ui?:       true;
+  bytes?:    true;
   deployed?: 'vercel';
 };
 
-type RowId = (typeof rows)[number]['id'] | 'branch-badge';
+type RowId = (typeof rows)[ number ][ 'id' ] | 'branch-badge';
 
 type Waiver = { rows: RowId[] | '*'; ticket: string; why: string };
 
 type Gap = { level: 'red' | 'yellow'; row: RowId; detail: string };
 
 type Package = {
-  name?: string;
-  scripts?: Record<string, string>;
-  dependencies?: Record<string, string>;
+  name?:            string;
+  scripts?:         Record<string, string>;
+  dependencies?:    Record<string, string>;
   devDependencies?: Record<string, string>;
 };
 

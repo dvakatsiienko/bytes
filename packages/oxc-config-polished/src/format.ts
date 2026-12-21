@@ -63,7 +63,11 @@ export const format = {
   quoteProps:      'as-needed',
   semi:            true,
   singleQuote:     true,
-  sortImports:     {
+  ignorePatterns:  [
+    '**/{.generated,_generated,generated}/**',
+    '**/next-env.d.ts',
+  ],
+  sortImports: {
     customGroups:    importGroups,
     groups:          importOrder,
     newlinesBetween: false,

@@ -9,10 +9,10 @@ export const Launches = () => {
   const { data, loading, error, fetchMore } = useQuery(gql.LaunchesDocument, {
     fetchPolicy: 'cache-and-network',
   });
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [ isLoadingMore, setIsLoadingMore ] = useState(false);
 
   const launchesListJSX = data?.launches.list.map((launch) => {
-    return <LaunchTile key={launch.id} launch={launch} />;
+    return <LaunchTile key = { launch.id } launch = { launch } />;
   });
 
   const fetchMoreLaunches = async () => {
@@ -29,26 +29,26 @@ export const Launches = () => {
 
   return (
     <>
-      <Header title='Upcoming launches' />
+      <Header title = 'Upcoming launches' />
 
-      {loading && !data ? <Loading /> : null}
-      {error && !data ? (
-        <p className='text-red' role='alert'>
-          Could not load launches: {error.message}
+      { loading && !data ? <Loading /> : null }
+      { error && !data ? (
+        <p className = 'text-red' role = 'alert'>
+          Could not load launches: { error.message }
         </p>
-      ) : null}
+      ) : null }
 
-      <div className='flex flex-col gap-6'>{launchesListJSX}</div>
+      <div className = 'flex flex-col gap-6'>{ launchesListJSX }</div>
 
-      {data?.launches.hasMore && isLoadingMore ? <Loading /> : null}
-      {data?.launches.hasMore && !isLoadingMore ? (
+      { data?.launches.hasMore && isLoadingMore ? <Loading /> : null }
+      { data?.launches.hasMore && !isLoadingMore ? (
         <Button
-          className='mt-8 self-center'
-          onClick={fetchMoreLaunches}
-          variant='outline'>
+          className = 'mt-8 self-center'
+          variant = 'outline'
+          onClick = { fetchMoreLaunches }>
           Load more
         </Button>
-      ) : null}
+      ) : null }
     </>
   );
 };

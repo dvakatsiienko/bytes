@@ -1,14 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { type VariantProps, cva } from 'cva';
+import { cva, type VariantProps } from 'cva';
 import { cn } from '@ui/kit/lib/utils';
 import NextImage, { type ImageProps as NextImageProps } from 'next/image';
 
 export const Image = (props: ImageProps) => {
   const {
     src,
-    mask = false,
+    hasMask = false,
     intent = 'card',
     classNameImage: imageClassName,
     classNamePicture: pictureClassName,
@@ -16,7 +16,7 @@ export const Image = (props: ImageProps) => {
     ...restProps
   } = props;
 
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [ isLoaded, setIsLoaded ] = useState(false);
 
   const handleLoad = () => setIsLoaded(true);
 
@@ -25,7 +25,7 @@ export const Image = (props: ImageProps) => {
 
   return (
     <section
-      className={containerCn({
+      className = { containerCn({
         className: cn(
           // todo change direction different from layout direction
           'bg-background',
@@ -34,34 +34,33 @@ export const Image = (props: ImageProps) => {
           containerClassName,
         ),
         intent,
-      })}>
-      <picture className={cn('relative grid', pictureClassName)}>
+      }) }>
+      <picture className = { cn('relative grid', pictureClassName) }>
         <NextImage
-          className={imageCn({
+          fill
+          src = { src ?? imageFallback }
+          className = { imageCn({
             className: cn('select-none', imageClassName, imgRounding),
             intent,
-            mask: isLoaded && mask,
-          })}
-          fill
-          onLoad={handleLoad}
-          src={src ?? imageFallback}
-          {...restProps}
+            mask:      isLoaded && hasMask,
+          }) }
+          onLoad = { handleLoad }
+          { ...restProps }
         />
 
-        {/* TODO test chadcn/skeleton */}
-        {!isLoaded && (
+        { /* TODO test chadcn/skeleton */ }
+        { !isLoaded && (
           <div
-            className={cn('absolute inset-0 bg-gradient-to-r', imgRounding)}
+            className = { cn('absolute inset-0 bg-gradient-to-r', imgRounding) }
           />
-        )}
+        ) }
       </picture>
     </section>
   );
 };
 
-/* Styles */
 const containerCn = cva({
-  base: '[--card-padding:--spacing(3)] [--card-radius:var(--radius-4xl)]',
+  base:     '[--card-padding:--spacing(3)] [--card-radius:var(--radius-4xl)]',
   variants: {
     intent: {
       /* ? correct rounding for container */
@@ -71,27 +70,25 @@ const containerCn = cva({
 });
 
 const imageCn = cva({
-  base: 'object-cover',
+  base:     'object-cover',
   variants: {
     intent: {
       card: 'outline outline-gray-900/10 -outline-offset-1 dark:outline-gray-100/10',
     },
     mask: {
-      true: ['dark:mask-l-from-0% dark:mask-l-to-100%'],
+      true: [ 'dark:mask-l-from-0% dark:mask-l-to-100%' ],
     },
   },
 });
 
-/* Helpers */
 const imageFallback = '/image-fb.png';
 
-/* Types */
 interface ImageProps extends Omit<NextImageProps, 'src'>, ImageCnProps {
-  classNameImage?: string;
-  classNamePicture?: string;
+  classNameImage?:    string;
+  classNamePicture?:  string;
+  hasMask?:           boolean;
   lassNameContainer?: string;
-  mask?: boolean;
-  src: string | null;
+  src:                string | null;
 }
 
-type ImageCnProps = VariantProps<typeof imageCn>;
+type ImageCnProps = Omit<VariantProps<typeof imageCn>, 'mask'>;

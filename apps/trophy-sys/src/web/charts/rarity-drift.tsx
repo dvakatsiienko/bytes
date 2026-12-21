@@ -1,4 +1,5 @@
 import type { MouseEvent as ReactMouseEvent } from 'react';
+import { motion } from 'motion/react';
 import { AxisBottom, AxisLeft } from '@visx/axis';
 import { GridRows } from '@visx/grid';
 import { Group } from '@visx/group';
@@ -6,7 +7,6 @@ import { ParentSize } from '@visx/responsive';
 import { scaleLinear } from '@visx/scale';
 import { LinePath } from '@visx/shape';
 import { useTooltip } from '@visx/tooltip';
-import { motion } from 'motion/react';
 
 import type { ArchivedTrophy } from '../../shared/types.ts';
 import type { ChartColumn } from '../components/chart-frame.tsx';
@@ -46,35 +46,35 @@ export const driftMonths = (trophies: ArchivedTrophy[]): DriftMonth[] => {
     const key = monthKey(new Date(trophy.at));
     const bucket = perMonth.get(key);
     if (bucket) bucket.push(trophy.rarity);
-    else perMonth.set(key, [trophy.rarity]);
+    else perMonth.set(key, [ trophy.rarity ]);
   }
 
-  const ordered = [...perMonth.entries()].sort(([a], [b]) =>
+  const ordered = [ ...perMonth.entries() ].sort(([ a ], [ b ]) =>
     a.localeCompare(b),
   );
 
-  return ordered.map(([label, rarities], index) => {
+  return ordered.map(([ label, rarities ], index) => {
     const pooled = ordered
       .slice(Math.max(index - WINDOW + 1, 0), index + 1)
-      .flatMap(([, values]) => values);
+      .flatMap(([ , values ]) => values);
 
     return {
-      count: rarities.length,
+      count:   rarities.length,
       index,
       label,
-      median: median(rarities),
-      rarest: Math.min(...rarities),
+      median:  median(rarities),
+      rarest:  Math.min(...rarities),
       rolling: median(pooled),
     };
   });
 };
 
 export const RarityDrift = (props: RarityDriftProps) => (
-  <div className='relative h-full min-h-64 w-full'>
+  <div className = 'relative h-full min-h-64 w-full'>
     <ParentSize>
-      {(size) =>
+      { (size) =>
         size.width > 0 ? (
-          <Plot height={size.height} months={props.months} width={size.width} />
+          <Plot height = { size.height } months = { props.months } width = { size.width } />
         ) : null
       }
     </ParentSize>
@@ -88,12 +88,12 @@ const Plot = (props: PlotProps) => {
   const innerHeight = Math.max(props.height - MARGIN.top - MARGIN.bottom, 1);
 
   const xScale = scaleLinear<number>({
-    domain: [0, Math.max(props.months.length - 1, 1)],
-    range: [0, innerWidth],
+    domain: [ 0, Math.max(props.months.length - 1, 1) ],
+    range:  [ 0, innerWidth ],
   });
   const yScale = scaleLinear<number>({
-    domain: [0, Math.max(...props.months.map((month) => month.median), 10)],
-    range: [innerHeight, 0],
+    domain: [ 0, Math.max(...props.months.map((month) => month.median), 10) ],
+    range:  [ innerHeight, 0 ],
   });
 
   const activeIndex = tooltip.tooltipData?.index ?? null;
@@ -101,168 +101,166 @@ const Plot = (props: PlotProps) => {
   const monthAt = (event: ReactMouseEvent<SVGRectElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
     const index = Math.round(xScale.invert(event.clientX - box.left));
-    return props.months[Math.min(Math.max(index, 0), props.months.length - 1)];
+
+    return props.months[ Math.min(Math.max(index, 0), props.months.length - 1) ];
   };
 
   const dotListJSX = props.months.map((month) => {
     return (
       <circle
-        cx={xScale(month.index)}
-        cy={yScale(month.median)}
-        fill={CHART_INK.ring}
+        key = { month.label }
+        cx = { xScale(month.index) }
+        cy = { yScale(month.median) }
+        fill = { CHART_INK.ring }
         // The single months sit behind the line as faint marks: they are the
         // evidence, the rolling line is the reading.
-        fillOpacity={month.index === activeIndex ? 1 : 0.35}
-        key={month.label}
-        r={month.index === activeIndex ? 4 : 2}
+        fillOpacity = { month.index === activeIndex ? 1 : 0.35 }
+        r = { month.index === activeIndex ? 4 : 2 }
       />
     );
   });
 
   return (
     <>
-      {/* aria-label rather than <title>: a <title> child is what browsers
-          render as their own native tooltip on hover. */}
+      { /* aria-label rather than <title>: a <title> child is what browsers
+          render as their own native tooltip on hover. */ }
       <svg
-        aria-label='Median global rarity of the trophies earned each month'
-        height={props.height}
-        role='img'
-        width={props.width}>
-        <Group left={MARGIN.left} top={MARGIN.top}>
+        aria-label = 'Median global rarity of the trophies earned each month'
+        height = { props.height }
+        role = 'img'
+        width = { props.width }>
+        <Group left = { MARGIN.left } top = { MARGIN.top }>
           <GridRows
-            height={innerHeight}
-            numTicks={4}
-            scale={yScale}
-            stroke={CHART_INK.grid}
-            strokeOpacity={0.3}
-            width={innerWidth}
+            height = { innerHeight }
+            numTicks = { 4 }
+            scale = { yScale }
+            stroke = { CHART_INK.grid }
+            strokeOpacity = { 0.3 }
+            width = { innerWidth }
           />
 
           <LinePath<DriftMonth>
-            data={props.months}
-            x={(month) => xScale(month.index)}
-            y={(month) => yScale(month.rolling)}>
-            {({ path }) => (
+            data = { props.months }
+            x = { (month) => xScale(month.index) }
+            y = { (month) => yScale(month.rolling) }>
+            { ({ path }) => (
               <motion.path
-                animate={{ pathLength: 1 }}
-                d={path(props.months) ?? ''}
-                fill='none'
-                initial={{ pathLength: 0 }}
-                stroke={CHART_INK.ring}
-                strokeWidth={2}
-                transition={{ duration: 0.7, ease: 'easeOut' }}
+                animate = {{ pathLength: 1 }}
+                d = { path(props.months) ?? '' }
+                fill = 'none'
+                initial = {{ pathLength: 0 }}
+                stroke = { CHART_INK.ring }
+                strokeWidth = { 2 }
+                transition = {{ duration: 0.7, ease: 'easeOut' }}
               />
-            )}
+            ) }
           </LinePath>
 
-          {dotListJSX}
+          { dotListJSX }
 
           <AxisLeft
-            numTicks={4}
-            scale={yScale}
-            stroke={CHART_INK.axis}
-            tickFormat={(value) => `${value}%`}
-            tickLabelProps={() => ({
+            numTicks = { 4 }
+            scale = { yScale }
+            stroke = { CHART_INK.axis }
+            tickFormat = { (value) => `${ value }%` }
+            tickStroke = { CHART_INK.axis }
+            tickLabelProps = { () => ({
               ...AXIS_LABEL,
-              dx: -4,
+              dx:         -4,
               textAnchor: 'end',
-            })}
-            tickStroke={CHART_INK.axis}
+            }) }
           />
           <AxisBottom
-            numTicks={monthTicks(innerWidth, props.months.length)}
-            scale={xScale}
-            stroke={CHART_INK.axis}
-            tickFormat={(value) =>
-              props.months[Math.round(Number(value))]?.label ?? ''
+            numTicks = { monthTicks(innerWidth, props.months.length) }
+            scale = { xScale }
+            stroke = { CHART_INK.axis }
+            tickLabelProps = { () => AXIS_LABEL }
+            tickStroke = { CHART_INK.axis }
+            top = { innerHeight }
+            tickFormat = { (value) =>
+              props.months[ Math.round(Number(value)) ]?.label ?? ''
             }
-            tickLabelProps={() => AXIS_LABEL}
-            tickStroke={CHART_INK.axis}
-            top={innerHeight}
           />
 
-          {/* Pointer-only enhancement: every reading is in the table view,
-              which is why it carries no role and no tab stop. */}
-          {/* biome-ignore lint/a11y/noStaticElementInteractions: duplicated in the table view */}
+          { /* Pointer-only enhancement: every reading is in the table view,
+              which is why it carries no role and no tab stop. */ }
           <rect
-            className='cursor-pointer'
-            fill='transparent'
-            height={innerHeight}
-            onMouseLeave={tooltip.hideTooltip}
-            onMouseMove={(event) => {
+            className = 'cursor-pointer'
+            fill = 'transparent'
+            height = { innerHeight }
+            width = { innerWidth }
+            onMouseLeave = { tooltip.hideTooltip }
+            onMouseMove = { (event) => {
               const month = monthAt(event);
               if (!month) return;
 
               tooltip.showTooltip({
                 tooltipData: month,
                 tooltipLeft: MARGIN.left + xScale(month.index),
-                tooltipTop: MARGIN.top + yScale(month.median),
+                tooltipTop:  MARGIN.top + yScale(month.median),
               });
-            }}
-            width={innerWidth}
+            } }
           />
         </Group>
       </svg>
 
-      {tooltip.tooltipOpen && tooltip.tooltipData && (
-        <TooltipLayer left={tooltip.tooltipLeft} top={tooltip.tooltipTop}>
+      { tooltip.tooltipOpen && tooltip.tooltipData && (
+        <TooltipLayer left = { tooltip.tooltipLeft } top = { tooltip.tooltipTop }>
           <ChartTooltip
-            rows={[
+            title = { tooltip.tooltipData.label }
+            rows = { [
               {
                 label: '3-month median',
-                value: `${tooltip.tooltipData.rolling.toFixed(1)}%`,
+                value: `${ tooltip.tooltipData.rolling.toFixed(1) }%`,
               },
               {
                 label: 'this month',
-                value: `${tooltip.tooltipData.median.toFixed(1)}%`,
+                value: `${ tooltip.tooltipData.median.toFixed(1) }%`,
               },
               {
                 label: 'rarest',
-                value: `${tooltip.tooltipData.rarest}%`,
+                value: `${ tooltip.tooltipData.rarest }%`,
               },
               { label: 'trophies', value: String(tooltip.tooltipData.count) },
-            ]}
-            title={tooltip.tooltipData.label}
+            ] }
           />
         </TooltipLayer>
-      )}
+      ) }
     </>
   );
 };
 
-/* Helpers */
 const MARGIN = {
   bottom: AXIS_BOTTOM,
-  left: AXIS_LEFT,
-  right: MONTH_AXIS_RIGHT,
-  top: 10,
+  left:   AXIS_LEFT,
+  right:  MONTH_AXIS_RIGHT,
+  top:    10,
 };
 
 export const RARITY_DRIFT_COLUMNS: ChartColumn<DriftMonth>[] = [
   { cell: (month) => month.label, head: 'month' },
   {
-    cell: (month) => `${month.rolling.toFixed(1)}%`,
-    head: '3-month median',
+    cell:      (month) => `${ month.rolling.toFixed(1) }%`,
+    head:      '3-month median',
     isNumeric: true,
   },
   {
-    cell: (month) => `${month.median.toFixed(1)}%`,
-    head: 'this month',
+    cell:      (month) => `${ month.median.toFixed(1) }%`,
+    head:      'this month',
     isNumeric: true,
   },
-  { cell: (month) => `${month.rarest}%`, head: 'rarest', isNumeric: true },
+  { cell: (month) => `${ month.rarest }%`, head: 'rarest', isNumeric: true },
   { cell: (month) => String(month.count), head: 'trophies', isNumeric: true },
 ];
 
-/* Types */
 export interface DriftMonth {
-  count: number;
-  index: number;
+  count:   number;
+  index:   number;
   /** `YYYY-MM`. */
-  label: string;
+  label:   string;
   /** Median global earn rate this month alone — lower means rarer. */
-  median: number;
-  rarest: number;
+  median:  number;
+  rarest:  number;
   /** Median over this month and the two before it, pooled. The line's value. */
   rolling: number;
 }
@@ -273,5 +271,5 @@ interface RarityDriftProps {
 
 interface PlotProps extends RarityDriftProps {
   height: number;
-  width: number;
+  width:  number;
 }

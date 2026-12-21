@@ -1,14 +1,14 @@
 import { expect, test } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { page, userEvent } from 'vitest/browser';
 
 import { Info } from '@/components/Info.tsx';
 
 test('a focus a mouse click moved shows no explanation', async () => {
   const screen = await render(
     <>
-      <button type='button'>open</button>
-      <Info text='how long the pill takes to fade' />
+      <button type = 'button'>open</button>
+      <Info text = 'how long the pill takes to fade' />
     </>,
   );
   await page.getByRole('button', { name: 'open' }).click();
@@ -18,7 +18,7 @@ test('a focus a mouse click moved shows no explanation', async () => {
 });
 
 test('a keyboard focus shows the explanation', async () => {
-  await render(<Info text='how long the pill takes to fade' />);
+  await render(<Info text = 'how long the pill takes to fade' />);
   await userEvent.tab();
 
   await expect
@@ -26,5 +26,4 @@ test('a keyboard focus shows the explanation', async () => {
     .toHaveTextContent('how long the pill takes to fade');
 });
 
-/* Helpers */
 const INFO = /^how long the pill takes to fade$/u;

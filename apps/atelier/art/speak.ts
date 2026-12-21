@@ -21,12 +21,13 @@ const trace = (
   jitter = 2,
 ) => {
   const out: Pt[] = [];
-  poly.forEach(([x1, y1], i) => {
-    const [x2, y2] = poly[(i + 1) % poly.length] as Pt;
+  poly.forEach(([ x1, y1 ], i) => {
+    const [ x2, y2 ] = poly[ (i + 1) % poly.length ] as Pt;
     const len = Math.hypot(x2 - x1, y2 - y1);
     const parts = Math.max(1, Math.round(len / step));
     const nx = -(y2 - y1) / len;
     const ny = (x2 - x1) / len;
+
     for (let k = 0; k < parts; k += 1) {
       const t = k / parts;
       const push = k === 0 ? 0 : (rand() - 0.5) * 2 * jitter;
@@ -36,23 +37,26 @@ const trace = (
       ]);
     }
   });
-  return `M${out.map(([x, y]) => `${n(x)} ${n(y)}`).join('L')}Z`;
+
+  return `M${ out.map(([ x, y ]) => `${ n(x) } ${ n(y) }`).join('L') }Z`;
 };
 
 /** a soft squircle with a fat tail pulled from its lower left */
 const bubble = (cx: number, cy: number, rx: number, ry: number): Pt[] => {
   const pts: Pt[] = [];
+
   for (let a = 0; a < 360; a += 6) {
     const t = (a * Math.PI) / 180;
     const c = Math.cos(t);
     const s = Math.sin(t);
-    if (a === 120) pts.push([cx - rx * 0.66, cy + ry * 1.62]);
+    if (a === 120) pts.push([ cx - rx * 0.66, cy + ry * 1.62 ]);
     else if (a < 96 || a > 144)
       pts.push([
         cx + rx * Math.sign(c) * Math.abs(c) ** 0.8,
         cy + ry * Math.sign(s) * Math.abs(s) ** 0.8,
       ]);
   }
+
   return pts;
 };
 
@@ -66,6 +70,7 @@ const band = (
 ): Pt[] => {
   const outer: Pt[] = [];
   const inner: Pt[] = [];
+
   for (let a = -sweep; a <= sweep; a += 4) {
     const t = (a * Math.PI) / 180;
     outer.push([
@@ -77,12 +82,13 @@ const band = (
       cy + (r - width / 2) * Math.sin(t),
     ]);
   }
-  return [...outer, ...inner.reverse()];
+
+  return [ ...outer, ...inner.reverse() ];
 };
 
 /** the sheet: a light rim peeking above, the shape, a soft shade under it */
 const sheet = (d: string, fill: string, time: string) =>
-  `<g filter="url(#speakLift-${time})"><path d="${d}" fill="${rim}" fill-opacity=".85" transform="translate(0 -5)"/><path d="${d}" fill="${fill}"/></g>`;
+  `<g filter="url(#speakLift-${ time })"><path d="${ d }" fill="${ rim }" fill-opacity=".85" transform="translate(0 -5)"/><path d="${ d }" fill="${ fill }"/></g>`;
 
 export const speak = (p: Palette, seed: number) => {
   const rand = seeded(seed || 7386);
@@ -90,9 +96,10 @@ export const speak = (p: Palette, seed: number) => {
   const talk = trace(bubble(172, 236, 108, 100), rand);
   const near = trace(band(172, 236, 172, 48, 40), rand, 10, 1.6);
   const far = trace(band(172, 236, 268, 48, 34), rand, 10, 1.6);
+
   return [
-    `<defs><filter id="speakLift-${time}" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="${shadow}" flood-opacity="${p.isNight ? 0.6 : 0.35}"/></filter></defs>`,
-    `<rect width="512" height="512" rx="112" fill="${tile[time]}"/>`,
+    `<defs><filter id="speakLift-${ time }" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="${ shadow }" flood-opacity="${ p.isNight ? 0.6 : 0.35 }"/></filter></defs>`,
+    `<rect width="512" height="512" rx="112" fill="${ tile[ time ] }"/>`,
     sheet(far, gold, time),
     sheet(near, gold, time),
     sheet(talk, paper, time),

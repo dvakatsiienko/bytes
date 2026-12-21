@@ -7,19 +7,20 @@ import { useSyncExternalStore } from 'react';
  * history.pushState, so the page and its board frames never reload.
  */
 export const parseRoute = (path: string): Route => {
-  const [, job = '', kind, rest = ''] = path.split('/');
+  const [ , job = '', kind, rest = '' ] = path.split('/');
   if (kind === 'ask' && ASK_NUMBER.test(rest))
-    return { ask: `ask-${rest}`, job, kind: 'ask' };
+    return { ask: `ask-${ rest }`, job, kind: 'ask' };
   if (kind === 'board' && rest)
     return { board: decodeURIComponent(rest), job, kind: 'board' };
+
   return { job, kind: 'overview' };
 };
 
 export const askPath = (job: string, askId: string) =>
-  `/${job}/ask/${askId.replace(ASK_PREFIX, '')}`;
+  `/${ job }/ask/${ askId.replace(ASK_PREFIX, '') }`;
 
 export const boardPath = (job: string, board: string) =>
-  `/${job}/board/${encodeURIComponent(board)}`;
+  `/${ job }/board/${ encodeURIComponent(board) }`;
 
 export const askIdOf = (route: Route) =>
   route.kind === 'ask' ? route.ask : undefined;
@@ -32,6 +33,7 @@ export const REFRAME_EVENT = 'loupe:reframe';
 export const navigate = (path: string) => {
   if (path === location.pathname) {
     window.dispatchEvent(new Event(REFRAME_EVENT));
+
     return;
   }
   history.pushState(null, '', path);
@@ -48,19 +50,16 @@ export const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
   navigate(event.currentTarget.pathname);
 };
 
-/* Helpers */
-
 const ASK_NUMBER = /^\d+$/u;
 const ASK_PREFIX = /^ask-/u;
 
 const subscribe = (onChange: () => void) => {
   window.addEventListener('popstate', onChange);
+
   return () => window.removeEventListener('popstate', onChange);
 };
 
 const read = () => location.pathname;
-
-/* Types */
 
 export type Route =
   | { kind: 'ask'; ask: string; job: string }

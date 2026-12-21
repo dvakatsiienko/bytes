@@ -1,20 +1,20 @@
 import { existsSync, watch } from 'node:fs';
+import type { FSWatcher } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join, relative, resolve, sep } from 'node:path';
 import type { Plugin, ViteDevServer } from 'vite';
 import { z } from 'zod';
 
 import {
-  InputError,
   boardsDirOf,
+  InputError,
   readAsks,
   readJob,
   reopenAsk,
   sendToDesigner,
   writeAnswer,
 } from './job.ts';
-import type { FSWatcher } from 'node:fs';
-import type { IncomingMessage, ServerResponse } from 'node:http';
 
 /**
  * design-loupe's local api on the vite dev server:
@@ -35,6 +35,7 @@ export const loupeApi = (options: LoupeOptions): Plugin => ({
     server.middlewares.use('/api', (req, res) => {
       if (!isTrustedRequest(req)) {
         send(res, 403, { error: 'writes come from the loupe page, as json' });
+
         return;
       }
       routeApi(jobDir, req, res).catch((error: unknown) => {
@@ -63,24 +64,24 @@ export const isTrustedRequest = (
 ) => {
   if (req.method === 'GET' || req.method === 'HEAD') return true;
   const { origin, host } = req.headers;
-  if (origin !== undefined && origin !== `http://${host}`) return false;
-  return (req.headers['content-type'] ?? '').startsWith('application/json');
+  if (origin !== undefined && origin !== `http://${ host }`) return false;
+
+  return (req.headers[ 'content-type' ] ?? '').startsWith('application/json');
 };
 
 /** a request path inside the boards folder, or null for anything that climbs out */
 export const boardPath = (boardsDir: string, urlPath: string) => {
-  const file = resolve(boardsDir, `.${decodeURIComponent(urlPath)}`);
-  return file.startsWith(`${boardsDir}${sep}`) ? file : null;
+  const file = resolve(boardsDir, `.${ decodeURIComponent(urlPath) }`);
+
+  return file.startsWith(`${ boardsDir }${ sep }`) ? file : null;
 };
 
 /** the canvas runtime lives beside the app, out of git: one copy serves every board */
 export const runtimeOf = (appDir: string) =>
   join(appDir, '.runtime/dc-runtime.js');
 
-/* Helpers */
-
 const answerBody = z.object({
-  id: z.string(),
+  id:   z.string(),
   note: z.string().max(2000),
   pick: z.number().int().nonnegative().nullable(),
 });
@@ -94,6 +95,7 @@ const routeApi = async (
   const path = new URL(req.url ?? '/', 'http://loupe').pathname;
   if (req.method === 'GET' && path === '/job') {
     send(res, 200, await readJob(jobDir));
+
     return;
   }
   if (req.method === 'POST' && path === '/answer') {
@@ -101,11 +103,13 @@ const routeApi = async (
     if (!body.success) throw new InputError('an answer is {id, pick, note}');
     await writeAnswer(jobDir, body.data);
     send(res, 200, { ok: true });
+
     return;
   }
   if (req.method === 'POST' && path === '/send') {
     await sendToDesigner(jobDir);
     send(res, 200, { ok: true });
+
     return;
   }
   if (req.method === 'POST' && path === '/reopen') {
@@ -113,19 +117,20 @@ const routeApi = async (
     if (!body.success) throw new InputError('a reopen is {id}');
     await reopenAsk(jobDir, body.data.id);
     send(res, 200, { ok: true });
+
     return;
   }
-  send(res, 404, { error: `no ${req.method} ${path}` });
+  send(res, 404, { error: `no ${ req.method } ${ path }` });
 };
 
 const types: Record<string, string> = {
-  '.css': 'text/css',
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript',
-  '.json': 'application/json',
-  '.png': 'image/png',
-  '.svg': 'image/svg+xml',
-  '.webp': 'image/webp',
+  '.css':   'text/css',
+  '.html':  'text/html; charset=utf-8',
+  '.js':    'text/javascript',
+  '.json':  'application/json',
+  '.png':   'image/png',
+  '.svg':   'image/svg+xml',
+  '.webp':  'image/webp',
   '.woff2': 'font/woff2',
 };
 
@@ -140,22 +145,25 @@ const serveBoard = async (
   if (path === '/support.js') {
     if (!existsSync(runtime)) {
       send(res, 404, {
-        error: `no runtime at ${runtime} — AGENTS.md: the runtime`,
+        error: `no runtime at ${ runtime } — AGENTS.md: the runtime`,
       });
+
       return;
     }
-    res.writeHead(200, { 'content-type': types['.js'] });
+    res.writeHead(200, { 'content-type': types[ '.js' ] });
     res.end(await readFile(runtime));
+
     return;
   }
   const file = boardPath(boardsDirOf(jobDir, await readAsks(jobDir)), path);
   if (!(file && existsSync(file))) {
-    send(res, 404, { error: `no board file ${path}` });
+    send(res, 404, { error: `no board file ${ path }` });
+
     return;
   }
   res.writeHead(200, {
     'cache-control': 'no-store',
-    'content-type': types[extname(file)] ?? 'application/octet-stream',
+    'content-type':  types[ extname(file) ] ?? 'application/octet-stream',
   });
   res.end(await readFile(file));
 };
@@ -202,6 +210,7 @@ const watchJob = (server: ViteDevServer, jobDir: string) => {
 
 const readBody = async (req: IncomingMessage): Promise<unknown> => {
   const chunks: Buffer[] = [];
+
   for await (const chunk of req) chunks.push(chunk as Buffer);
   try {
     return JSON.parse(Buffer.concat(chunks).toString('utf8'));
@@ -211,23 +220,22 @@ const readBody = async (req: IncomingMessage): Promise<unknown> => {
 };
 
 const send = (res: ServerResponse, status: number, body: unknown) => {
-  res.writeHead(status, { 'content-type': types['.json'] });
+  res.writeHead(status, { 'content-type': types[ '.json' ] });
   res.end(JSON.stringify(body));
 };
 
 const errorText = (error: unknown) => {
   if (error instanceof z.ZodError)
     return error.issues
-      .map((issue) => `${issue.path.join('.') || 'file'}: ${issue.message}`)
+      .map((issue) => `${ issue.path.join('.') || 'file' }: ${ issue.message }`)
       .join('; ');
+
   return error instanceof Error ? error.message : String(error);
 };
 
-/* Types */
-
 interface LoupeOptions {
   /** the job folder: asks.json, answers.json */
-  jobDir: string;
+  jobDir:  string;
   /** the canvas runtime every board loads as ./support.js */
   runtime: string;
 }

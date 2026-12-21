@@ -9,9 +9,10 @@
     "atelier:probe": "node scripts/atelier-probe.ts",
     "atelier:ship": "node scripts/atelier-ship.ts",
     "atelier:shot": "node scripts/atelier-shot.ts",
-    "lint": "biome lint",
+    "lint": "oxlint && oxc-polish --check .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "format": "oxc-polish ."
   },
   "dependencies": {
     "@fontsource-variable/azeret-mono": "5.3.1",
@@ -31,6 +32,7 @@
     "three": "0.187.0"
   },
   "devDependencies": {
+    "@workspace/typescript-config": "workspace:*",
     "@resvg/resvg-js": "2.6.2",
     "@tailwindcss/vite": "4.3.5",
     "@types/three": "0.187.0",

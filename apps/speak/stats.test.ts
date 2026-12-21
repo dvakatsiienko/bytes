@@ -1,24 +1,24 @@
 import { describe, expect, it } from 'vitest';
 
-import { type ReadLine, lastPartOf, weekOf } from './stats.ts';
+import { lastPartOf, type ReadLine, weekOf } from './stats.ts';
 
 const ZONE = 'Europe/Kyiv';
 // thursday 3 Dec 2026, 16:00 in Kyiv
 const NOW = Date.parse('2026-12-03T14:00:00Z');
 const NAMES: Record<string, string> = {
   'com.anthropic.claudefordesktop': 'Claude',
-  'com.google.Chrome': 'Google Chrome',
-  'com.tinyspeck.slackmacgap': 'Slack',
-  'com.todesktop.230313mzl4w4u92': 'Cursor',
+  'com.google.Chrome':              'Google Chrome',
+  'com.tinyspeck.slackmacgap':      'Slack',
+  'com.todesktop.230313mzl4w4u92':  'Cursor',
 };
 
 const line = (time: string, fields: Partial<ReadLine> = {}): ReadLine => ({
-  app: 'com.anthropic.claudefordesktop',
-  engines: ['kokoro'],
-  outcome: 'finished',
+  app:          'com.anthropic.claudefordesktop',
+  engines:      [ 'kokoro' ],
+  outcome:      'finished',
   secondsHeard: 60,
   time,
-  wordsHeard: 238,
+  wordsHeard:   238,
   ...fields,
 });
 
@@ -31,9 +31,10 @@ const week = (file: string, asked: string[] = []) =>
   weekOf(file, {
     nameOf: (id) => {
       asked.push(id);
-      return NAMES[id] ?? lastPartOf(id);
+
+      return NAMES[ id ] ?? lastPartOf(id);
     },
-    now: NOW,
+    now:  NOW,
     zone: ZONE,
   });
 
@@ -102,7 +103,7 @@ describe('the week from the read records', () => {
       ),
     );
     const bars = result.days.at(-2)?.bars;
-    expect(today(result)?.bars).toEqual([0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0]);
+    expect(today(result)?.bars).toEqual([ 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0 ]);
     expect(bars).toHaveLength(12);
     expect(bars?.at(-1)).toBe(0.5);
   });
@@ -112,29 +113,29 @@ describe('the week from the read records', () => {
       fileOf(
         line('2026-12-03T07:10:00Z', { secondsHeard: 60 }),
         line('2026-12-03T07:20:00Z', {
-          engines: [],
-          outcome: 'unspoken',
+          engines:      [],
+          outcome:      'unspoken',
           secondsHeard: 0,
-          wordsHeard: 0,
+          wordsHeard:   0,
         }),
         line('2026-12-03T07:50:00Z', { secondsHeard: 120 }),
       ),
     );
-    expect(today(result)?.readMinutes).toEqual([1, 2]);
-    expect(result.days[0]?.readMinutes).toEqual([]);
+    expect(today(result)?.readMinutes).toEqual([ 1, 2 ]);
+    expect(result.days[ 0 ]?.readMinutes).toEqual([]);
   });
 
   it('names the top four apps by reads, the rest and the socket read fold into «other»', async () => {
     const asked: string[] = [];
     const reads = [
-      ...new Array(5).fill('com.anthropic.claudefordesktop'),
-      ...new Array(4).fill('com.google.Chrome'),
-      ...new Array(3).fill('com.todesktop.230313mzl4w4u92'),
-      ...new Array(2).fill('com.tinyspeck.slackmacgap'),
+      ...Array.from({ length: 5 }, () => 'com.anthropic.claudefordesktop'),
+      ...Array.from({ length: 4 }, () => 'com.google.Chrome'),
+      ...Array.from({ length: 3 }, () => 'com.todesktop.230313mzl4w4u92'),
+      ...Array.from({ length: 2 }, () => 'com.tinyspeck.slackmacgap'),
       'org.example.Notes',
       null,
     ].map((app, index) =>
-      line(`2026-12-03T08:${String(index).padStart(2, '0')}:00Z`, { app }),
+      line(`2026-12-03T08:${ String(index).padStart(2, '0') }:00Z`, { app }),
     );
     const result = await week(fileOf(...reads, ...reads), asked);
     expect(result.apps).toEqual([
@@ -145,7 +146,7 @@ describe('the week from the read records', () => {
       { name: 'other', reads: 4 },
     ]);
     expect(asked.toSorted()).toEqual(
-      [...Object.keys(NAMES), 'org.example.Notes'].toSorted(),
+      [ ...Object.keys(NAMES), 'org.example.Notes' ].toSorted(),
     );
   });
 
@@ -156,10 +157,10 @@ describe('the week from the read records', () => {
   it('names a day’s longest read with its app and shows system as macOS', async () => {
     const result = await week(
       fileOf(
-        line('2026-12-03T08:00:00Z', { engines: ['kokoro'], secondsHeard: 60 }),
+        line('2026-12-03T08:00:00Z', { engines: [ 'kokoro' ], secondsHeard: 60 }),
         line('2026-12-03T08:05:00Z', {
-          app: 'com.google.Chrome',
-          engines: ['kokoro', 'system'],
+          app:          'com.google.Chrome',
+          engines:      [ 'kokoro', 'system' ],
           secondsHeard: 360,
         }),
       ),
@@ -169,8 +170,8 @@ describe('the week from the read records', () => {
         { name: 'kokoro', reads: 2 },
         { name: 'macOS', reads: 1 },
       ],
-      longest: { app: 'Google Chrome', minutes: 6 },
-      reads: 2,
+      longest:      { app: 'Google Chrome', minutes: 6 },
+      reads:        2,
       savedMinutes: 2,
     });
   });
@@ -179,10 +180,10 @@ describe('the week from the read records', () => {
     const result = await week(
       fileOf(
         line('2026-12-03T08:00:00Z', {
-          engines: [],
-          outcome: 'unspoken',
+          engines:      [],
+          outcome:      'unspoken',
           secondsHeard: 0,
-          wordsHeard: 0,
+          wordsHeard:   0,
         }),
       ),
     );
@@ -232,7 +233,7 @@ describe('the week from the read records', () => {
     const result = await week(
       fileOf(
         line('2026-11-01T08:00:00Z', {
-          app: 'org.example.Old',
+          app:      'org.example.Old',
           charsCut: {},
           timesCut: {},
         }),
@@ -241,7 +242,7 @@ describe('the week from the read records', () => {
       asked,
     );
     expect(result.firstCounted).toBe('2026-11-01');
-    expect(asked).toEqual(['com.anthropic.claudefordesktop']);
+    expect(asked).toEqual([ 'com.anthropic.claudefordesktop' ]);
   });
 
   it('reads a week written before the cut was counted as not counted, never zero', async () => {

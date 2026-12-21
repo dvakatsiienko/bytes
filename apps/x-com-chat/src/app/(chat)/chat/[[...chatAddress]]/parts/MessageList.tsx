@@ -1,8 +1,8 @@
 import { useRef } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Button } from '@ui/kit/components/button';
 import { cn } from '@ui/kit/lib/utils';
 import type { UIMessage as TMessage } from 'ai';
-import { AnimatePresence, motion } from 'motion/react';
 
 import { useScrollToBottom } from '@/hooks/useScrollToBottom';
 
@@ -10,7 +10,7 @@ import { Message } from './Message';
 
 // TODO review and simplify messages
 export const MessageList = (props: MessageListProps) => {
-  const [containerRef, endRef] = useScrollToBottom<
+  const [ containerRef, endRef ] = useScrollToBottom<
     HTMLUListElement,
     HTMLDivElement
   >();
@@ -20,79 +20,77 @@ export const MessageList = (props: MessageListProps) => {
 
   const promptSuggestionListJSX = promptSuggestionList.map((msg) => (
     <Button
-      key={msg.text + msg.emoji}
-      onClick={() => {
+      key = { msg.text + msg.emoji }
+      onClick = { () => {
         if (isChatInitRef.current) return;
 
         isChatInitRef.current = true;
 
         props.sendPromptSuggestion(msg.text);
         containerRef.current?.scrollTo({ behavior: 'smooth', top: 0 });
-      }}>
-      {msg.emoji} {msg.text}
+      } }>
+      { msg.emoji } { msg.text }
     </Button>
   ));
 
   const messageListJSX = props.messages.map((message, i) => (
     <Message
-      isLatestMessage={i === props.messages.length - 1}
-      key={message.id}
-      message={message}
-      status={props.status}
+      key = { message.id }
+      isLatestMessage = { i === props.messages.length - 1 }
+      message = { message }
+      status = { props.status }
     />
   ));
 
   return (
     <section
+      ref = { containerRef }
       // TODO connect croll-area
-      className={cn(
+      className = { cn(
         'grid overflow-y-auto py-8',
         'scrollbar-thin scrollbar-thumb-(--accent-6) [grid-area:chat]',
         props.className,
         {
-          'auto-rows-max': props.messages.length,
+          'auto-rows-max':     props.messages.length,
           'grid-rows-[1fr_0]': !props.messages.length,
         },
-      )}
-      ref={containerRef}>
-      <AnimatePresence mode='popLayout'>
-        {!(isChatInitRef.current || messageListJSX.length) && (
+      ) }>
+      <AnimatePresence mode = 'popLayout'>
+        { !(isChatInitRef.current || messageListJSX.length) && (
           <motion.div
-            className='mx-auto grid w-full max-w-sm place-content-center gap-4 self-center justify-self-center text-balance'
-            exit={{ opacity: 0 }}
-            key='empty'>
-            <h2 className='font-semibold text-xl sm:text-2xl'>
+            key = 'empty'
+            className = 'mx-auto grid w-full max-w-sm place-content-center gap-4 self-center justify-self-center text-balance'
+            exit = {{ opacity: 0 }}>
+            <h2 className = 'text-xl font-semibold sm:text-2xl'>
               👽 Welcome to X-COM Chat
             </h2>
-            <p className='text-lg'>
+            <p className = 'text-lg'>
               Here you can chat with friends. Each friend has its own
               personality and unique quirks.
             </p>
-            <p className='font flex font-semibold'>
-              Start chatting with {props.selectedFriendName}
+            <p className = 'font flex font-semibold'>
+              Start chatting with { props.selectedFriendName }
             </p>
-            {promptSuggestionListJSX}
+            { promptSuggestionListJSX }
           </motion.div>
-        )}
-        {!!messageListJSX.length && messageListJSX}
+        ) }
+        { !!messageListJSX.length && messageListJSX }
       </AnimatePresence>
-      <div className='h-0' ref={endRef} />
+      <div ref = { endRef } className = 'h-0' />
     </section>
   );
 };
 
-/* Helpers */
 const promptSuggestionList = [
   { emoji: '🤔', text: 'Tell me about yourself.' },
   { emoji: '💭', text: "Hi! What's on your mind?" },
   { emoji: '😅', text: 'Tell me some fun fact.' },
 ];
 
-/* Types */
 interface MessageListProps {
-  className?: string;
-  messages: TMessage[];
-  selectedFriendName: string;
+  className?:           string;
+  messages:             TMessage[];
+  selectedFriendName:   string;
   sendPromptSuggestion: (text: string) => void;
-  status: 'error' | 'submitted' | 'streaming' | 'ready';
+  status:               'error' | 'submitted' | 'streaming' | 'ready';
 }
