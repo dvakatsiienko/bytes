@@ -1,5 +1,3 @@
-// biome-ignore-all lint/style/noDefaultExport: prettier config file is default-exported
-
 /** @type {import("prettier").Config} */
 export default {
   tabWidth:        2,

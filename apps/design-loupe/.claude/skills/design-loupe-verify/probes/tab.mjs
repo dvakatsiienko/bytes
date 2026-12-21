@@ -42,7 +42,7 @@ const isThere = async () =>
 const tab = { code: 'Tab', key: 'Tab', windowsVirtualKeyCode: 9 };
 let count = 0;
 
-// biome-ignore lint/performance/noAwaitInLoops: each press moves the focus the next check reads
+// each press moves the focus the next check reads
 while (count < 40 && !(await isThere())) {
   await send('Input.dispatchKeyEvent', { ...tab, type: 'keyDown' });
   await send('Input.dispatchKeyEvent', { ...tab, type: 'keyUp' });

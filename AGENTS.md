@@ -25,7 +25,7 @@ Each app keeps its memory in its own AGENTS.md. A block a tool generates there (
 
 ## Shared packages
 
-`packages/`: `biome-config-polished` (the lint and format rules of the apps still on Biome), `oxc-config-polished` (their oxlint and oxfmt replacement, app by app: BYT-38), `prettier-config-polished` (legacy, migrating to biome), `kit` (the design system, § ui-kit), `typescript-config`, `utils`. `typescript-config` holds the TypeScript settings: `base.json`, `vite.json`, `next.json`; an app moves onto it with its oxc reformat.
+`packages/`: `oxc-config-polished` (the oxlint and oxfmt rules of every app; an app's own `oxlint.config.ts` and `oxfmt.config.ts` name its stylesheet), `biome-config-polished` (frame alone still installs it from npm, no app here), `prettier-config-polished` (legacy, published), `kit` (the design system, § ui-kit), `typescript-config`, `utils`. `typescript-config` holds the TypeScript settings: `base.json`, `vite.json`, `next.json`; every app extends one of them.
 
 ### operating this monorepo with agents — the baseline
 

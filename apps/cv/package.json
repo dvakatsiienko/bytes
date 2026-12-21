@@ -2,6 +2,7 @@
   "name": "cv",
   "version": "0.0.1",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "node ../../script/with-port.ts 3000 next dev --inspect",
     "dev:analyze": "next experimental-analyze",

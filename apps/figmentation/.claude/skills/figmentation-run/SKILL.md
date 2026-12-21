@@ -64,7 +64,7 @@ git branch -D codie/<slug>
 ## Check
 
 ```bash
-cd apps/figmentation && bun run typecheck && bun run lint   # tsc + biome, ~2 s; there is no test suite
+cd apps/figmentation && bun run typecheck && bun run lint   # tsc + oxlint, ~2 s; there is no test suite
 ```
 
 ## Gotchas

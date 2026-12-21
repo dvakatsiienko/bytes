@@ -2,6 +2,7 @@
   "name": "figmentation",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "node ../../script/with-port.ts 3000 next dev --inspect",
     "build": "next build",

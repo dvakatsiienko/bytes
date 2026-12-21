@@ -1,0 +1,5 @@
+# reformats only: `git config blame.ignoreRevsFile .git-blame-ignore-revs`, github reads it by itself
+# chords on oxlint and oxfmt
+c5e273925badd94d39a1c7f896e7fd3152f5ec0b
+# kit on oxlint and oxfmt
+394b873a219f198d939448844e37e6949967a45f

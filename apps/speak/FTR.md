@@ -253,7 +253,7 @@
   - and the flag holds after the box loses focus, until it takes a number in range or esc puts the last good one back
   - given a save the daemon refuses, then the bar says the daemon's reason in place of its count until the next edit, and the settings file keeps every byte
 - ⬜ save writes the settings file
-  - makes: `~/Library/Application Support/speak/config.json`, in biome's own format with its keys sorted; bytes stays clean
+  - makes: `~/Library/Application Support/speak/config.json`, in the formatter's own shape with its keys sorted; bytes stays clean
   - given an unsaved change
   - when the user presses save
   - then the file changes by exactly that edit, and a toast reads «saved · the daemon loaded it»

@@ -13,4 +13,10 @@ export default {
       rules: { 'import/no-default-export': 'off' },
     },
   ],
+  settings: {
+    ...lint.settings,
+    'better-tailwindcss': {
+      entryPoint: `${ import.meta.dirname }/src/web/theme.css`,
+    },
+  },
 };

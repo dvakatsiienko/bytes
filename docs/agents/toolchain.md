@@ -9,7 +9,7 @@ stays in those apps — one version, held by the shape test.** An app's manifest
 what its own code imports at runtime and what a filtered deploy must see.
 
 The shape of each, not the whole of either — **the manifests are the list**, and this file keeps no
-copy of one to go stale. Root looks like `typescript`, `vitest`, biome, turbo, `@types/*`,
+copy of one to go stale. Root looks like `typescript`, `vitest`, oxlint, oxfmt, turbo, `@types/*`,
 `tailwindcss` and `postcss`. Per app looks like `vite` and its plugins, the tailwind plugins a
 given app's stylesheets call, `prisma`, `@graphql-codegen/cli`.
 
@@ -66,9 +66,4 @@ be carrying a dependency it never loads.
 `@vitejs/plugin-react` without `oxc-transform-react` gets the peer-unresolved instance and
 `compiler: true` **degrades silently** — no error, just the slow path. Keep that pair together.
 
-📌 What a ROOT-ONLY tool trips is biome's `noUndeclaredDependencies`: a file inside an app that
-imports one resolves against the NEAREST manifest — the app's — and gets reported as undeclared,
-one level from where the tool deliberately lives. The answer is a scoped exemption in
-`biome-config-polished`, never a copy of the tool back into the app. Today only the vitest globs
-need it, because `vitest` is the root-only tool an app file imports. Keep the exemption list that
-short: one that nothing needs hides the next genuinely undeclared import until the build fails.
+📌 oxlint has no rule for an import missing from the nearest manifest; `bun run knip` names one.

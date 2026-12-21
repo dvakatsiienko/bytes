@@ -52,7 +52,7 @@ for (
   step += 1
 ) {
   const px = Math.max(-10, Math.min(10, -100 * Math.log2(target / scale)));
-  // biome-ignore lint/performance/noAwaitInLoops: each pinch reads the scale the previous one left
+  // each pinch reads the scale the previous one left
   await send('Input.dispatchMouseEvent', {
     deltaX:    0,
     deltaY:    px,

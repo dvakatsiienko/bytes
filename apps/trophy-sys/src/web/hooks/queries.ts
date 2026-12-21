@@ -285,19 +285,13 @@ export const useSettingsSave = () => {
 export const useHiddenSave = () => {
   const queryClient = useQueryClient();
 
-  // Generics are spelled out because `onError` sorts before `onMutate`, and
-  // the context type is inferred from whichever comes first.
-  return useMutation<HiddenLists, Error, HiddenFlip, HiddenContext>({
+  return useMutation({
     // The intent travels, not a finished set: the server owns the auto-hide
     // rule, so only it can tell which of the two lists an id belongs in.
-    mutationFn:  (flip) => apiPost<HiddenLists>('/admin/hidden', flip),
+    mutationFn: (flip: HiddenFlip) =>
+      apiPost<HiddenLists>('/admin/hidden', flip),
     mutationKey: HIDDEN_KEY,
-    onError:     (_error, _flip, context) => {
-      // Something newer is still in flight and owns the cache now.
-      if (queryClient.isMutating({ mutationKey: HIDDEN_KEY }) > 1) return;
-      queryClient.setQueryData(ADMIN_GAMES_KEY, context?.previous);
-    },
-    onMutate: async (flip) => {
+    onMutate:    async (flip) => {
       await queryClient.cancelQueries({ queryKey: ADMIN_GAMES_KEY });
 
       const previous = queryClient.getQueryData<Game[]>(ADMIN_GAMES_KEY);
@@ -310,6 +304,11 @@ export const useHiddenSave = () => {
       );
 
       return { previous };
+    },
+    onError: (_error, _flip, context) => {
+      // Something newer is still in flight and owns the cache now.
+      if (queryClient.isMutating({ mutationKey: HIDDEN_KEY }) > 1) return;
+      queryClient.setQueryData(ADMIN_GAMES_KEY, context?.previous);
     },
     onSuccess: () => appRefetch(queryClient),
   });
@@ -357,8 +356,3 @@ const appRefetch = (queryClient: QueryClient) =>
     predicate: (query) =>
       !(query.queryKey[ 0 ] === 'admin' && query.queryKey[ 1 ] === 'session'),
   });
-
-/** What `useHiddenSave`'s optimistic write hands its own rollback. */
-interface HiddenContext {
-  previous: Game[] | undefined;
-}
