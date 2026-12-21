@@ -232,7 +232,6 @@
       "devDependencies": {
         "@graphql-codegen/cli": "8.0.0",
         "@graphql-codegen/typescript": "7.0.2",
-        "@workspace/typescript-config": "workspace:*",
         "prisma": "7.10.1",
       },
     },

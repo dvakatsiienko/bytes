@@ -1,5 +1,6 @@
 {
-  "extends": "@workspace/typescript-config/base.json",
+  // stands alone: Railway installs this folder without the rest of bytes, and prisma and tsx read this file there.
+  // the strict shared base joins in tsconfig.check.json, for the type check
   "compilerOptions": {
     "types": ["node"],
     "paths": { "@/*": ["./src/*"], "~/*": ["./.generated/*"] }

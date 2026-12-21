@@ -12,7 +12,7 @@
     "prisma:generate": "prisma generate",
     "postinstall": "prisma generate",
     "lint": "oxlint && oxc-polish --check .",
-    "typecheck": "tsc",
+    "typecheck": "tsc -p tsconfig.check.json",
     "format": "oxc-polish ."
   },
   "dependencies": {
@@ -29,7 +29,6 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@workspace/typescript-config": "workspace:*",
     "@graphql-codegen/cli": "8.0.0",
     "@graphql-codegen/typescript": "7.0.2",
     "prisma": "7.10.1"
