@@ -177,7 +177,6 @@ export const toolListLLM = [
   },
 ];
 
-// TODO delete if not used
 export type ITool =
   | (typeof toolListCore)[ number ]
   | (typeof toolListState)[ number ]
