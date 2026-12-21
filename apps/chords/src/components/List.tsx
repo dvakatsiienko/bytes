@@ -32,7 +32,7 @@ interface ListRowProps {
   action?:  ReactNode;
   children: ReactNode;
   // Absent where the chord is already on screen, as under the selected-key header.
-  chord?:   string;
+  chord?:   string | undefined;
   color:    string;
   who?:     string;
 }

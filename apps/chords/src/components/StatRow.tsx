@@ -63,8 +63,8 @@ export const StatRow = (props: StatRowProps) => {
 
 interface StatRowProps {
   count:     number;
-  detail?:   string;
-  dotColor?: string;
+  detail?:   string | undefined;
+  dotColor?: string | undefined;
   // a mark before the label: an app's logo, or a blank slot that keeps a list's labels aligned
   icon?:     ReactNode;
   label:     string;

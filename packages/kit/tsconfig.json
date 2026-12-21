@@ -1,12 +1,6 @@
 {
-  "extends": "@workspace/typescript-config/react-library.json",
+  "extends": "@workspace/typescript-config/base.json",
+  "compilerOptions": { "lib": ["ES2025", "DOM"] },
   "include": ["."],
-  "exclude": ["node_modules", "dist"],
-  "compilerOptions": {
-    "noEmit": true,
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "declaration": false,
-    "declarationMap": false
-  }
+  "exclude": ["node_modules", "dist"]
 }

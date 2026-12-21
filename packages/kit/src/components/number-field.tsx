@@ -132,7 +132,7 @@ interface NumberFieldProps
     React.ComponentProps<'input'>,
     'value' | 'defaultValue' | 'onChange' | 'type' | 'min' | 'max' | 'step'
   > {
-  max?: number;
+  max?: number | undefined;
   min?: number;
   onValueChange: (value: number) => void;
   step?: number;
