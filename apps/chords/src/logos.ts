@@ -51,7 +51,6 @@ export const appLogo = (bundleId: string) => {
   return hasLogo(name) ? name : undefined;
 };
 
-/* Types */
 interface Mark {
   dark?:  string;
   light?: string;

@@ -374,7 +374,6 @@ const Knob = (props: KnobProps) => {
   );
 };
 
-/* Types */
 interface KnobProps {
   layer:   string;
   layers:  readonly string[];

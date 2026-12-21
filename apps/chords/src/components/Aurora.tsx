@@ -184,7 +184,6 @@ export const Aurora = (props: AuroraProps) => {
   );
 };
 
-/* Types */
 interface AuroraProps {
   // Which layer is showing; each layer gets its own field.
   seed: number;

@@ -49,7 +49,6 @@ export const Advisor = (props: AdvisorProps) => {
   );
 };
 
-/* Helpers */
 const OWNED_LAYERS = new Set([ 'hyper', '', 'ctrl+opt+cmd' ]);
 const FKEYS = new Set([
   'f1',
@@ -156,7 +155,6 @@ const advise = (
   return [ ...best.values() ].slice(0, 6);
 };
 
-/* Types */
 interface AdvisorProps {
   features: readonly FeatureStat[];
   hotkeys:  readonly Hotkey[];

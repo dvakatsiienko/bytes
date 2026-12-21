@@ -26,7 +26,6 @@ export const ListRow = (props: ListRowProps) => (
   </li>
 );
 
-/* Types */
 interface ListRowProps {
   // A trailing control, present only where the row can do something. A row read from another
   // app's own config carries none, because nothing here may write it.

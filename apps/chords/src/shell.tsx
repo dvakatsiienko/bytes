@@ -1,8 +1,4 @@
-/* Core */
-/* Components */
-
 import { BoardPage } from '@/board.tsx';
-/* Instruments */
 import { useStatsPrefetcher } from '@/queries.ts';
 import { navigate, useRoute } from '@/router.ts';
 import { StatsPage } from '@/stats.tsx';

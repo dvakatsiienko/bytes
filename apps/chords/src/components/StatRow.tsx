@@ -61,7 +61,6 @@ export const StatRow = (props: StatRowProps) => {
   );
 };
 
-/* Types */
 interface StatRowProps {
   count:     number;
   detail?:   string;

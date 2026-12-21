@@ -42,7 +42,6 @@ export const Chord = (props: ChordProps) => {
   );
 };
 
-/* Types */
 interface ChordProps {
   chord: string;
   size?: 'lg';

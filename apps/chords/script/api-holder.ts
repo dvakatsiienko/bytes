@@ -17,8 +17,6 @@ export const apiHolder = async (port: number): Promise<ApiHolder> => {
   }
 };
 
-/* Helpers */
-
 const holderOf = (status: number, body: unknown): ApiHolder => {
   if (typeof body !== 'object' || body === null) return 'other';
   // the daemon before its first scan
@@ -34,5 +32,4 @@ const isRefused = (error: unknown) =>
   error instanceof Error &&
   (error.cause as { code?: string } | undefined)?.code === 'ECONNREFUSED';
 
-/* Types */
 export type ApiHolder = 'daemon' | 'none' | 'other' | 'outdated';

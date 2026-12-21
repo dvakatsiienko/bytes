@@ -1,16 +1,12 @@
-/* Core */
-
 import { type ReactNode, useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
-/* Components */
 import { Advisor } from '@/components/Advisor.tsx';
 import { AppLogo } from '@/components/AppLogo.tsx';
 import { Info } from '@/components/Info.tsx';
 import { apiTrouble, Notice } from '@/components/Notice.tsx';
 import { StatRow } from '@/components/StatRow.tsx';
 
-/* Instruments */
 import {
   type Span,
   subscribeLive,
@@ -342,8 +338,6 @@ export const StatsPage = () => {
   );
 };
 
-/* Helpers */
-
 // «7d 412 ▲ 18%»: this week, and which way it moved from the week before
 const trendOf = (thisWeek: number, lastWeek: number) => {
   if (lastWeek === 0) return `7d ${ thisWeek.toLocaleString('en') }`;
@@ -459,7 +453,6 @@ const Tile = (props: TileProps) => (
   </div>
 );
 
-/* Types */
 interface Fold {
   open:   boolean;
   toggle: () => void;

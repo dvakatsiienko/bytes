@@ -25,11 +25,9 @@ export const readFramePorts = async (daemon: string): Promise<FramePorts> => {
   return { chordsDevPort, chordsPort };
 };
 
-/* Helpers */
 const isPort = (value: unknown) =>
   Number.isInteger(value) && Number(value) > 0 && Number(value) < 65_536;
 
-/* Types */
 interface FramePorts {
   chordsDevPort: number;
   chordsPort:    number;

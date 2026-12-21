@@ -1,12 +1,8 @@
-/* Core */
-
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { defaultPreset, Feedback } from '@dnd-kit/dom';
 import { DragDropProvider } from '@dnd-kit/react';
-/* Instruments */
 import { useQueryClient } from '@tanstack/react-query';
 
-/* Components */
 import { Aurora } from '@/components/Aurora.tsx';
 import { Board } from '@/components/Board.tsx';
 import { Chord } from '@/components/Kbd.tsx';
@@ -613,12 +609,10 @@ export const BoardPage = (props: BoardPageProps) => {
   );
 };
 
-/* Types */
 interface BoardPageProps {
   params: URLSearchParams;
 }
 
-/* Types */
 interface Pending {
   from:  Hotkey;
   key:   string;

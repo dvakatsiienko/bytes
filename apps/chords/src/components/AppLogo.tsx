@@ -64,7 +64,6 @@ export const AppLogo = (props: AppLogoProps) => {
   );
 };
 
-/* Helpers */
 export const hasLogo = (name: string) => markOf(name) !== undefined;
 
 // a name the page prints, else the app's bundle id (a mac app's icon), else the name as a mark
@@ -106,7 +105,6 @@ export const aliases: Record<string, string> = {
   'zoom.us':                       'zoom',
 };
 
-/* Types */
 interface AppLogoProps {
   // an app row's bundle id: a mac app's own icon is filed under it
   bundleId?: string;

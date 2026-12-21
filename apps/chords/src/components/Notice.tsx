@@ -34,7 +34,6 @@ export const apiTrouble = (message: string) =>
     ? 'the daemon is not answering'
     : message.toLowerCase();
 
-/* Types */
 interface NoticeProps {
   children: ReactNode;
   // Absent where there is nothing a second attempt could change.

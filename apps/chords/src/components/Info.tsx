@@ -38,7 +38,6 @@ export const Info = (props: InfoProps) => {
   );
 };
 
-/* Types */
 interface InfoProps {
   text: string;
 }

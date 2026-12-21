@@ -76,7 +76,6 @@ export const subscribeLive = (handlers: LiveHandlers) => {
   };
 };
 
-/* Types */
 // The wire shape of /api/stats. Declared here rather than imported from hotkeys/report.ts,
 // which reaches node:child_process through the app-name lookup and would drag node's types
 // into a tsconfig that only knows the browser.

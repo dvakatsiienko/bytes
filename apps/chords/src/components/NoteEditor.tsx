@@ -103,7 +103,6 @@ export const NoteEditor = (props: NoteEditorProps) => {
   );
 };
 
-/* Types */
 interface NoteEditorProps {
   chord:         string | null;
   notesMarkdown: () => string;
