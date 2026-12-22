@@ -1,3 +1,4 @@
+export { leaderTo } from './leader.ts';
 export {
   boundsOf,
   frameRect,

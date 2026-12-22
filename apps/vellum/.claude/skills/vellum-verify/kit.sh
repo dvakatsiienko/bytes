@@ -21,6 +21,7 @@
 #   pins <port>                 an ask whose pin, question or board goes away under him: what is stuck is named, a note goes as a
 #                               comment; starts and stops its own server
 #   bar <port>                  who listens, where each comment stands, what is not sent, a dead server; its own server
+#   line <port>                 the line from the panel to the open ask's spot, read in every frame of a drag at three zooms
 #   links <port>                the links an agent gets for dima, and an open page older than the server's; its own server
 #   long <port>                 40 answers and 30 comments in one send, as the designer's Monitor gets them; its own server, no browser
 #   loads <port> [/path…]       opens the first path, moves in page to the rest (default /speak /speak/ask/1),
@@ -671,7 +672,7 @@ case "${1:-}" in
     exit $((fails > 0))
     ;;
 
-  comments | presses | pins | long | bar | links)
+  comments | presses | pins | long | bar | links | line)
     port=${2:?port}
     probe=$1
     part() {
