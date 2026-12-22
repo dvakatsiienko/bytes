@@ -4,7 +4,7 @@ import type { AnswerInput, AskView, JobView } from '../../wire/index.ts';
 import { hasChoice, hasNotes, isLastOpen, isLocked } from '@/asks/ask-order.ts';
 import { useReadAsks } from '@/asks/client.ts';
 import { draftKey, draftOf, dropDraft, settleDraft } from '@/asks/drafts.ts';
-import { addPress } from '@/outbox';
+import { addPress, isPressed } from '@/outbox';
 
 /** every way an ask is saved: a pick, a tick, leaving the line, or leaving the ask */
 export const useSaveAnswer = (job: JobView, active: AskView | undefined) => {
@@ -16,31 +16,35 @@ export const useSaveAnswer = (job: JobView, active: AskView | undefined) => {
     const name = draftKey(jobName, ask);
     const typed = draftOf(name);
     if (typed && typed.text.trim() === '') dropDraft(name);
-    const draft = typed?.text.trim() ? typed : undefined;
+    const draft =
+      typed?.text.trim() && !isPressed(typed.key) ? typed : undefined;
     const { isReady, pick = null, sendNow } = change;
     if (pick === null && isReady === undefined && !draft) return;
     const option = typeof pick === 'number' ? ask.options[ pick ] : undefined;
     if (typeof pick === 'number' && option === undefined) return;
     const id = draft?.key ?? crypto.randomUUID();
-    addPress({
-      body: {
-        id:         ask.id,
-        isReady,
-        key:        id,
-        note:       draft?.text ?? '',
-        option,
-        pick,
-        question:   ask.question,
-        sawApplied: ask.applied?.in ?? '',
-        sendNow,
+    addPress(
+      {
+        board: ask.board,
+        body:  {
+          id:         ask.id,
+          isReady,
+          key:        id,
+          note:       draft?.text ?? '',
+          option,
+          pick,
+          question:   ask.question,
+          sawApplied: ask.applied?.in ?? '',
+          sendNow,
+        },
+        call: 'answer',
+        id,
+        job:  jobName,
+        says: saidOf(ask, change, option),
+        text: draft?.text,
       },
-      call: 'answer',
-      id,
-      job:  jobName,
-      says: saidOf(ask, change, option),
-      text: draft?.text,
-    });
-    if (draft) settleDraft(name, draft);
+      draft && (() => settleDraft(name, draft)),
+    );
   };
 
   const hasDraft = (ask: AskView) =>

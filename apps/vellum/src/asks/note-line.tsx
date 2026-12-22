@@ -2,11 +2,12 @@ import { useId } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { Textarea } from '@ui/kit/components/textarea';
 
-import type { AskView } from '../../wire/index.ts';
+import type { AskView, BoardView } from '../../wire/index.ts';
 import { hasChoice, hasNotes, isLocked, isSent } from '@/asks/ask-order.ts';
 import type { Draft } from '@/asks/drafts.ts';
-import { dropDraft } from '@/asks/drafts.ts';
+import { dropDraft, settleDraft } from '@/asks/drafts.ts';
 import { TickButton } from '@/asks/tick-button';
+import { addPress, noteAsComment } from '@/outbox';
 
 /**
  * The line under an ask, and its tick: Enter saves the words and ticks, leaving
@@ -92,20 +93,46 @@ export const NoteLine = (props: NoteLineProps) => {
 };
 
 /** words typed for a question the designer took away: his to copy, and only he throws them away */
-export const LeftDrafts = (props: { drafts: [string, Draft][] }) => {
+export const LeftDrafts = (props: {
+  boards: readonly BoardView[];
+  drafts: [string, Draft][];
+}) => {
   if (props.drafts.length === 0) return null;
   const draftListJSX = props.drafts.map(([ key, draft ]) => {
+    const { ask, board, job, question, text } = draft;
+    const hasBoard = props.boards.some(({ file }) => file === board);
+
     return (
       <li key = { key } className = 'flex flex-col gap-1 text-sm'>
         <p className = 'text-muted-foreground select-text'>{ draft.question }</p>
         <p className = 'whitespace-pre-wrap select-text'>{ draft.text }</p>
-        <Button
-          className = '-ml-2.5 self-start'
-          size = 'sm'
-          variant = 'ghost'
-          onClick = { () => dropDraft(key) }>
-          throw away
-        </Button>
+        <div className = '-ml-2.5 flex flex-wrap gap-1'>
+          { board !== undefined && hasBoard && text.trim() !== '' ? (
+            <Button
+              size = 'sm'
+              variant = 'ghost'
+              onClick = { () => {
+                addPress(
+                  {
+                    ...noteAsComment({
+                      ask,
+                      board,
+                      id: draft.key,
+                      question,
+                      text,
+                    }),
+                    job,
+                  },
+                  () => settleDraft(key, draft),
+                );
+              } }>
+              make it a comment on its board
+            </Button>
+          ) : null }
+          <Button size = 'sm' variant = 'ghost' onClick = { () => dropDraft(key) }>
+            throw away
+          </Button>
+        </div>
       </li>
     );
   });

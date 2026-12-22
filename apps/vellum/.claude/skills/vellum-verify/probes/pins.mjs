@@ -1,0 +1,258 @@
+// pins.mjs all <port> <job> <pid> <session> — an ask whose pin, question or board goes away under him, one `✅` or `🐞`
+// line a check, by real presses and the real command. It adds asks to the job and drops one of its boards.
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { app, drive } from './drive.mjs';
+
+const [ part, port, job, pid, session ] = process.argv.slice(2);
+if (!(part && port && job && pid && session)) {
+  console.error('pins: all <port> <job> <pid> <session>');
+  process.exit(2);
+}
+const {
+  ab,
+  button,
+  check,
+  js,
+  key,
+  move,
+  page,
+  panel,
+  pressButton,
+  rest,
+  tally,
+  type,
+  until,
+  view,
+} = drive(port, job, session);
+
+const asksPath = join(job, 'asks.json');
+const readAsks = () => JSON.parse(readFileSync(asksPath, 'utf8'));
+const boards = join(job, readAsks().boards);
+const edit = (path, change) =>
+  writeFileSync(path, change(readFileSync(path, 'utf8')));
+const editAsks = (change) => {
+  const asks = readAsks();
+  change(asks);
+  writeFileSync(asksPath, JSON.stringify(asks));
+};
+const round = () => {
+  const path = join(job, 'replies/round-1.jsonl');
+
+  return existsSync(path)
+    ? readFileSync(path, 'utf8')
+        .trim()
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => JSON.parse(line))
+    : [];
+};
+const sends = () => round().filter(({ kind }) => kind === 'sent').length;
+const words = () => panel().replaceAll(/\s+/g, ' ');
+const at = async (path) => {
+  move(path);
+  await rest(300);
+};
+const vellum = (...args) => {
+  const { stderr, stdout } = spawnSync('node', [ 'cli/vellum.ts', ...args ], {
+    cwd:      app,
+    encoding: 'utf8',
+  });
+
+  return stdout + stderr;
+};
+let said = '';
+const waiter = spawn('node', [ 'cli/vellum.ts', 'wait', job ], { cwd: app });
+waiter.stdout.on('data', (chunk) => {
+  said += chunk;
+});
+process.once('exit', () => waiter.kill('SIGKILL'));
+
+ab('close');
+ab('set', 'viewport', '1440', '900');
+ab('open', `${ page }/ask/1`);
+ab('wait', 'aside');
+await rest(700);
+
+// answered, then a save takes the pin of the last open one, and later of an answered one
+key('1');
+key('Enter');
+await until(
+  () => round().length,
+  (many) => many > 0,
+);
+const main = join(boards, readAsks().asks[ 0 ].board);
+const second = join(boards, readAsks().asks[ 1 ].board);
+edit(second, (html) => html.replace('id="ask-2"', 'id="was-2"'));
+await rest(3500);
+check(
+  'a save that takes the pin of the last open ask sends nothing by itself, and the bar says what does',
+  sends() === 0 &&
+    words().includes('nothing else is open: «send all» sends them'),
+  sends(),
+  words().slice(-500),
+);
+edit(second, (html) => html.replace('id="was-2"', 'id="ask-2"'));
+edit(main, (html) => html.replace('id="ask-1"', 'id="was-1"'));
+await rest(600);
+const waits = words();
+await at('/ask/2');
+key('1');
+key('Enter');
+await until(sends, (many) => many === 1);
+await until(
+  () => said,
+  (text) => text.includes('handed over'),
+);
+const announced = vellum('round', job);
+check(
+  'an answer whose pin went away: the bar, the handover and `round` name it, and it goes with the next send once the pin is back',
+  waits.includes('1 waits for its pin') &&
+    said.includes(
+      "stuck, dima's answer cannot be handed over: ask-1 (no pin on ",
+    ) &&
+    said.includes('ask-2@1') &&
+    !said.includes('ask-1@1') &&
+    announced.includes("stuck, dima's answer cannot be handed over: ask-1"),
+  waits.slice(-300),
+  said,
+  announced,
+);
+edit(main, (html) => html.replace('id="was-1"', 'id="ask-1"'));
+await rest(600);
+await pressButton('send all');
+await until(
+  () => said,
+  (text) => text.includes('ask-1@1'),
+);
+check('the pin back: «send all» hands it over', said.includes('ask-1@1'), said);
+
+// a question that goes away under typed words: in the line, and in a refused press
+const [ first ] = readAsks().asks;
+const asked = (id, question) => ({ ...first, id, question, round: undefined });
+editAsks(({ asks }) =>
+  asks.push(asked('ask-7', 'how thick?'), asked('ask-8', 'how tall?')),
+);
+edit(main, (html) =>
+  html
+    .replace('id="ask-1"', 'id="ask-1" ')
+    .replace(
+      '</x-dc>',
+      '<p id="ask-7">seven</p><p id="ask-8">eight</p></x-dc>',
+    ),
+);
+await rest(700);
+await at('/ask/7');
+ab('focus', 'aside textarea');
+type('half as thick');
+await rest(200);
+editAsks(({ asks }) => {
+  asks.find(({ id }) => id === 'ask-7').question = 'which colour?';
+});
+await until(words, (text) => text.includes('the question is gone'));
+const offered = button('make it a comment on its board') !== null;
+await pressButton('make it a comment on its board');
+const { comments } = await until(view, (job) => job.comments.length === 1);
+check(
+  'a note whose question changed goes as a comment on the same element with one press, its question with it',
+  offered &&
+    comments[ 0 ]?.words[ 0 ].text === 'on «how thick?»:\nhalf as thick' &&
+    comments[ 0 ].address.text === 'seven' &&
+    !words().includes('the question is gone'),
+  offered,
+  comments,
+);
+
+// pressed while asks.json is half written: held, not refused; and by then the question is another one
+const whole = readFileSync(asksPath, 'utf8');
+await at('/ask/8');
+writeFileSync(asksPath, whole.slice(0, 200));
+ab('focus', 'aside textarea');
+type('very tall');
+key('Escape');
+await until(words, (text) => text.includes('1 of yours not saved'));
+const held = words();
+writeFileSync(asksPath, whole.replace('how tall?', 'how wide?'));
+await until(words, (text) => text.includes('not done:'));
+const refused = words();
+const useless = [ button('press it again'), button('save the words alone') ];
+await pressButton('make it a comment on its board');
+const two = await until(view, (job) => job.comments.length === 2);
+check(
+  'a press on a half-written asks.json waits; refused since the question changed, it offers only what can work, and its words land as a comment',
+  held.includes('asks.json is not valid json') &&
+    !held.includes('not done') &&
+    refused.includes('asks something else now') &&
+    useless.every((one) => one === null) &&
+    two.comments[ 1 ]?.words[ 0 ].text === 'on «how tall?»:\nvery tall' &&
+    !words().includes('not saved'),
+  held.slice(-500),
+  refused.slice(-500),
+  useless,
+  two.comments.map((one) => one.words),
+);
+
+// its board leaves the canvas, then a board loses its file
+const canvas = join(boards, 'canvas.json');
+const third = readAsks().asks[ 2 ];
+edit(canvas, (text) => {
+  const json = JSON.parse(text);
+  delete json.boards[ third.board ];
+
+  return JSON.stringify(json);
+});
+await at(`/ask/${ third.id.slice(4) }`);
+await until(words, (text) => text.includes('its board is gone'));
+const gone = words();
+await at('/ask/1');
+await rest(500);
+const ring = js(() => document.querySelector('[data-ring]')?.dataset.ring);
+check(
+  'a board taken off the canvas: its ask says so, the page and the other asks stand',
+  gone.includes('its board is gone') &&
+    gone.includes('board gone') &&
+    ring === 'ask-1' &&
+    !js(() => document.body.innerText).includes('showing the last good'),
+  gone.slice(0, 600),
+  ring,
+);
+const other = Object.keys(JSON.parse(readFileSync(canvas, 'utf8')).boards).find(
+  (file) => !readAsks().asks.some(({ board }) => board === file),
+);
+rmSync(join(boards, other));
+await rest(700);
+const left = await view();
+check(
+  'a board with no file is left out, and the rest reads on',
+  left.boards.length > 0 && !left.boards.some(({ file }) => file === other),
+  left.error,
+);
+
+// a browser with no room: the words stay in their line too, until they land
+await at('/ask/1');
+js(() => {
+  Storage.prototype.setItem = () => {
+    throw new Error('full');
+  };
+});
+ab('focus', 'aside textarea');
+type('no room for this');
+key('Escape');
+await until(
+  () => round().filter(({ note }) => note === 'no room for this').length,
+  (many) => many === 1,
+);
+await rest(500);
+const line = js(() => document.querySelector('aside textarea')?.value);
+check(
+  'a browser with no room: the words land once, and leave the line then',
+  round().filter(({ note }) => note === 'no room for this').length === 1 &&
+    line === '',
+  line,
+);
+
+waiter.kill('SIGKILL');
+ab('close');
+tally('pins');

@@ -23,6 +23,7 @@ const jobOptions = (job: string) =>
     queryFn:     async () => ({
       brokenComments: [],
       comments:       [],
+      stuck:          [],
       unsentComments: 0,
       ...(await api<ServedJob>(jobApi(job))),
     }),
@@ -238,5 +239,5 @@ const HIDDEN_MS = 15_000;
 /** how soon a channel the server refused is asked for again */
 const REOPEN_MS = 2000;
 
-type NewFields = 'brokenComments' | 'comments' | 'unsentComments';
+type NewFields = 'brokenComments' | 'comments' | 'stuck' | 'unsentComments';
 type ServedJob = Omit<JobView, NewFields> & Partial<Pick<JobView, NewFields>>;

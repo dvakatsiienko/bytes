@@ -16,7 +16,6 @@ import { answerBody } from '../../wire/index.ts';
 import {
   claimPush,
   clearRounds,
-  closeRound,
   leftOf,
   markAsks,
   markDelivered,
@@ -243,25 +242,6 @@ describe('a handover', () => {
       note: 'half a thou',
       pick: null,
     });
-    expect(await printed()).toEqual([]);
-  });
-
-  it('is made when the last open ask loses its pin', async () => {
-    await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
-    pin('ask-1');
-    await closeRound(job);
-    expect(await printed()).toHaveLength(1);
-  });
-
-  it('is not made while a board is being rewritten', async () => {
-    writeFileSync(join(job, 'boards/b.dc.html'), '<p id="ask-1">pinned</p>');
-    writeAsks(1, [
-      { ...ask('ask-1', 'x or y?'), board: 'b.dc.html' },
-      ask('ask-2', 'and now?'),
-    ]);
-    await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
-    rmSync(join(job, 'boards/a.dc.html'));
-    await closeRound(job);
     expect(await printed()).toEqual([]);
   });
 });

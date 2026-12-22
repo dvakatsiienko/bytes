@@ -7,6 +7,7 @@ const lines = createDrafts<Draft>('unsaved-comments');
 export const useDrafts = lines.use;
 export const draftOf = lines.get;
 export const dropDraft = lines.drop;
+export const settleDraft = lines.settle;
 
 export const lineName = (
   job: string,

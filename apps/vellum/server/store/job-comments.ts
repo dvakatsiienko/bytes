@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 
 import type {
+  AskedWrite,
   CommentsRead,
   CommentView,
   CommentWrite,
@@ -20,7 +21,7 @@ import {
   writeComments,
 } from '../comments/index.ts';
 import type { Comment } from '../comments/index.ts';
-import { findInFile } from '../numbers/index.ts';
+import { addressOfPin, findInFile } from '../numbers/index.ts';
 import { readAsks } from './asks-file.ts';
 import { boardsDirOf, readBoard, readCanvas } from './boards.ts';
 import { inTurn } from './in-turn.ts';
@@ -35,11 +36,11 @@ const commentsPath = (jobDir: string) =>
 export const writeJobComments = (
   jobDir: string,
   author: string,
-  writes: readonly CommentWrite[],
+  writes: readonly AskedWrite[],
 ): Promise<Written[]> =>
   inTurn(jobDir, async () => {
     const opened = writes.flatMap((write) =>
-      write.kind === 'open' ? [ write.board ] : [],
+      'board' in write ? [ write.board ] : [],
     );
     if (opened.length > 0) {
       const { boards } = await readCanvas(await boardsOf(jobDir));
@@ -48,8 +49,25 @@ export const writeJobComments = (
         throw new InputError(`this job has no board ${ stranger }`);
     }
 
-    return writeComments(commentsPath(jobDir), author, writes);
+    return writeComments(
+      commentsPath(jobDir),
+      author,
+      await Promise.all(writes.map((write) => withAddress(jobDir, write))),
+    );
   });
+
+const withAddress = async (
+  jobDir: string,
+  write: AskedWrite,
+): Promise<CommentWrite> => {
+  if (write.kind !== 'open at pin') return write;
+  const { board, id, pin, text } = write;
+  const html = await readBoard(join(await boardsOf(jobDir), board));
+  const address = addressOfPin(html, pin);
+  if (!address) throw new InputError(`there is nothing on ${ board }`);
+
+  return { address, board, id, kind: 'open', text };
+};
 
 export const claimJobComments = (
   jobDir: string,

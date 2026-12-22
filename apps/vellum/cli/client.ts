@@ -31,7 +31,7 @@ const answerOf = async <T>(response: Response): Promise<T> => {
   throw response.status === 400 ? new InputError(error) : new Error(error);
 };
 
-/** resolves when the server lets go; while it holds, the server watches this job and closes its round */
+/** resolves when the server lets go */
 export const followJob = async (jobDir: string) => {
   const events = await reach(await jobUrl(jobDir, 'events'));
   if (!events.ok) await answerOf(events);

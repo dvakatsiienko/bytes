@@ -62,7 +62,16 @@ export const Panel = (props: PanelProps) => {
       { props.shows === 'asks' ? (
         <LeftNote job = { props.job } writingNow = { props.writingNow } />
       ) : null }
-      <UnsavedPresses job = { props.job.name } />
+      <UnsavedPresses
+        job = { props.job.name }
+        isGone = { ({ id, question }) =>
+          !props.job.asks.some(
+            (ask) =>
+              ask.id === id &&
+              (question === undefined || question === ask.question),
+          )
+        }
+      />
       <RoundBar job = { props.job } />
       <footer className = 'flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-5 py-2.5 text-xs text-muted-foreground [&_kbd]:text-foreground'>
         { props.shows === 'asks' ? (

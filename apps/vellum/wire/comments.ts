@@ -58,11 +58,20 @@ export const commentWrite = z.discriminatedUnion('kind', [
   z.object({ comment, id, kind: z.literal('looked'), saw }),
 ]);
 
+/** a note whose question is gone, as a comment: the server finds the element that still carries the ask's pin, or takes the whole board */
+const openAtPin = z.object({
+  board: z.string(),
+  id,
+  kind:  z.literal('open at pin'),
+  pin:   z.string(),
+  text:  words,
+});
+
 /** `dima`, or the agent's own name */
 const by = z.string().trim().toLowerCase().min(1).max(40);
 export const commentsBody = z.object({
   by,
-  writes: z.array(commentWrite).min(1),
+  writes: z.array(z.union([ openAtPin, commentWrite ])).min(1),
 });
 /** an agent takes every comment that waits for one */
 export const claimBody = z.object({ by });
@@ -73,6 +82,8 @@ export const readCommentsBody = z.object({
 });
 
 export type CommentWrite = z.infer<typeof commentWrite>;
+/** what one call may hold */
+export type AskedWrite = CommentWrite | z.infer<typeof openAtPin>;
 
 /** what became of one write; a refusal stops no other write of the call */
 export type Written =

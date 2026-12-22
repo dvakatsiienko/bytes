@@ -14,7 +14,12 @@ import type { HandedOver, JobView } from '../wire/index.ts';
 import { followJob, post, readFromServer } from './client.ts';
 import { describeHandedOver } from './comment-words.ts';
 import { oneAtATime } from './one-at-a-time.ts';
-import { describeHandover, shellWord, warnBroken } from './words.ts';
+import {
+  describeHandover,
+  describePinless,
+  shellWord,
+  warnBroken,
+} from './words.ts';
 
 /** one block per handover, until stopped */
 export const wait = async (jobDir: string) => {
@@ -34,10 +39,13 @@ export const wait = async (jobDir: string) => {
     const told = new Set<number>();
     const news = await blocksOf(log, [ ...shared, ...fresh ], jobDir, told);
     const again = await blocksOf(log, taken, jobDir, told);
+    const isStart = before === undefined;
+    const isTold = again.length + news.length > 0;
+    const job: Partial<JobView> =
+      isStart || isTold ? await readFromServer(jobDir) : {};
     const blocks = [
-      ...(before === undefined
-        ? await leftBefore(log, taken, jobDir, told)
-        : []),
+      ...describePinless(job, isTold),
+      ...(isStart ? await leftBefore(log, taken, jobDir, job, told) : []),
       ...again.map(
         (block) => `printed before, by another wait that still runs:\n${ block }`,
       ),
@@ -88,7 +96,7 @@ export const wait = async (jobDir: string) => {
   await holdServer(jobDir);
 };
 
-/** the server closes a round whose last open ask lost its pin, but only for a job somebody follows */
+/** a server that went away is started again: his page needs one to send to */
 const holdServer = async (jobDir: string) => {
   let said = '';
 
@@ -112,6 +120,7 @@ const leftBefore = async (
   log: Log,
   taken: Log[ 'handovers' ],
   jobDir: string,
+  { comments = [] }: Partial<JobView>,
   told: ReadonlySet<number>,
 ) => {
   // those are printed whole beside this line
@@ -122,7 +131,6 @@ const leftBefore = async (
   ).flatMap(({ name, thread }) =>
     thread.replies.some(({ id }) => again.has(id)) ? [] : [ name ],
   );
-  const { comments = [] }: Partial<JobView> = await readFromServer(jobDir);
   const numbers = comments.flatMap(({ claim, number, readBy, turn }) =>
     turn === 'agent' &&
     !claim &&

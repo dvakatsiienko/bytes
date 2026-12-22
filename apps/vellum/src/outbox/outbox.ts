@@ -1,12 +1,13 @@
 import type {
   AnswerInput,
-  CommentWrite,
+  AskedWrite,
   ReopenInput,
   SendInput,
   Written,
 } from '../../wire/index.ts';
 import { jobApi } from '../../wire/index.ts';
 import { isUnreachable, post } from '@/http';
+import { placeAfter } from '@/outbox/place.ts';
 
 /**
  * Every press that writes, kept in the browser from the press until the server
@@ -21,10 +22,11 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
   const unkept = new Map<string, Press>();
   /** the server has them, and the page has not read the job again yet */
   const landed: Press[] = [];
+  /** the words are in the browser twice until a press is kept, or done with */
+  const settles = new Map<string, () => void>();
   const held = new Map<string, string>();
   const sending = new Set<string>();
   const listeners = new Set<() => void>();
-  let count = 0;
 
   const read = (): readonly Press[] =>
     [ ...storedPresses(), ...unkept.values() ].toSorted((a, b) =>
@@ -43,16 +45,22 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
     for (const listener of listeners) listener();
   };
 
+  const settle = (place: string) => {
+    settles.get(place)?.();
+    settles.delete(place);
+  };
   const keep = (press: Press) => {
     try {
       localStorage.setItem(PREFIX + press.place, JSON.stringify(press));
       unkept.delete(press.place);
+      settle(press.place);
     } catch {
       unkept.set(press.place, press);
     }
   };
   const forget = ({ place }: Press) => {
     unkept.delete(place);
+    settle(place);
     try {
       localStorage.removeItem(PREFIX + place);
     } catch {
@@ -144,17 +152,11 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
   };
 
   return {
-    /** what he pressed: kept first, then sent */
-    add: (press: NewPress) => {
+    /** what he pressed: kept first, then sent; `onKept` lets go of the line its words came from */
+    add: (press: NewPress, onKept?: () => void) => {
       const at = Date.now();
-      const last = read().at(-1)?.place ?? '';
-      count += 1;
-      const place = [
-        // a clock set back must not put a new press before an old one
-        String(Math.max(at, Number.parseInt(last, 10) || 0)).padStart(15, '0'),
-        String(count).padStart(6, '0'),
-        press.id,
-      ].join('-');
+      const place = placeAfter(read().at(-1)?.place, at, press.id);
+      if (onKept) settles.set(place, onKept);
       keep({ ...press, at: new Date(at).toISOString(), place });
       tell();
       wake();
@@ -318,11 +320,13 @@ type OnLanded = (press: Press) => Promise<unknown>;
 
 type Call =
   | { body: AnswerInput; call: 'answer' }
-  | { body: { by: 'dima'; writes: CommentWrite[] }; call: 'comments' }
+  | { body: { by: 'dima'; writes: AskedWrite[] }; call: 'comments' }
   | { body: ReopenInput; call: 'reopen' }
   | { body: SendInput; call: 'send' };
 
 export type NewPress = Call & {
+  /** where the ask of an answer stands, so its note can still land there with the question gone */
+  board?:   string;
   id:       string;
   /** nothing he pressed himself, so it is neither counted nor asked about */
   isQuiet?: true;

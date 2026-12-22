@@ -58,6 +58,9 @@ them needs a fresh `start`.
   two servers of its own, on the port and the one above, and drives the real command.
   - red: `src/comments/comment-panel.tsx` `if (left?.isNew)` → `if (!left)` → `🐞 10c opened by its link`; `isInLine || ` taken out → `🐞 an agent resolves`;
     `src/board/bubbles.tsx` `onClick = { openInPlace }` → `onClick = { handleLinkClick }` → `🐞 10f forty on one board`
+- `$K pins 5299` — **a moved target says so**, and what goes away under him, 8 checks, about 15 s: a pin, a question, a board and its file, a half-written
+  `asks.json`, a browser with no room. It starts and stops its own server
+  - red: `server/store/job-view.ts` `threads.locked.has(thread)` → `false` → `🐞 an answer whose pin went away`; `src/http/index.ts` `503` → `599` → `🐞 a press on a half-written asks.json waits`
 - `$K presses 5297` — **a press is never lost**, 9 checks, about 45 s: a dead server and a closed page, two tabs, a server killed five times
   while thirty presses go out, a lost reply, a browser with no room, a frozen server, a frozen tab, a job that changed meanwhile. It starts and
   stops two servers of its own, on the port and the one above.

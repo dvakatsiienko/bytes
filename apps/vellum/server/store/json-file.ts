@@ -6,6 +6,9 @@ import { basename } from 'node:path';
 /** a mistake in what was asked for, as opposed to a broken file */
 export class InputError extends Error {}
 
+/** a file of the job reads as nothing right now: half written, or with a slip somebody has to fix */
+export class BrokenFileError extends Error {}
+
 export const readJson = async (path: string, fallback: unknown) => {
   if (!existsSync(path)) {
     if (fallback !== undefined) return fallback;
@@ -16,7 +19,7 @@ export const readJson = async (path: string, fallback: unknown) => {
   try {
     return JSON.parse(text) as unknown;
   } catch (error) {
-    throw new Error(
+    throw new BrokenFileError(
       `${ basename(path) } is not valid json: ${ error instanceof Error ? error.message : String(error) }`,
       { cause: error },
     );

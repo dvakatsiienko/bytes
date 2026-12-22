@@ -22,6 +22,9 @@
   - when vellum loads
   - then the ask says «target moved» and the view frames the whole board, never an empty zoom
   - and the ask is locked until the designer pins it again: no pick, no note, no reopen; it is left out of the open count, the bar, «send to designer» and «all answered», and an answer it already had stays on file, unsent
+  - and the designer is told: the next handover, a `wait` that starts and `vellum round` name the answer as stuck, and what to put back; it goes with dima's next send after that
+  - given an ask whose board left the canvas, or lost its file
+  - then that ask alone says «its board is gone»; the page, the other boards and the other asks stand
   - decision: a moved ask is locked, not answered blind (dima, 2026-10-02)
 - ✅ picking an answer
   - makes: a line in the reply log, `studio/jobs/<job>/replies/round-<n>.jsonl`: the ask id and its question, the pick by its words, the note, the tick, the board revision, the time
@@ -65,9 +68,11 @@
   - then the page says «4 of yours not saved» and names each with its time; the list of jobs says it too
   - and once the server is back they go by themselves, in the order he pressed over all tabs, each taken once; with the page closed they go when any page of vellum opens
   - given one that no longer fits: the options changed, the answer was applied, an agent said more, the question is gone
-  - then it stands on the page with the reason, and so does each later press that leans on it, the tick and the send included, until he presses them again, saves the words alone or throws them away; plain words are never held back
+  - then it stands on the page with the reason, and so does each later press that leans on it, the tick and the send included, until he presses them again, saves the words alone, makes them a comment when their question is gone, or throws them away; plain words are never held back
+  - given `asks.json` half written, or with a slip in it
+  - then a press waits, as with a dead server, and nothing is refused
   - given a browser with no room to keep them
-  - then the page says to stay open
+  - then the page says to stay open, and the words stay in their line too until they land
   - known limit: a press the server got and the page did not hear of is taken, also when he throws it away in between
 - ✅ typed words are never lost
   - given a line half typed
@@ -75,7 +80,7 @@
   - then the words are saved, or still in that ask's line, or under the ask as «not saved yet»; the list marks the ask
   - and the line keeps its focus while it saves, so a digit typed next picks nothing
   - given the new round dropped the question, or gave its id to another
-  - then the words show apart with their old question, until dima throws them away
+  - then the words show apart with their old question, until dima throws them away or makes them a comment with one press: on the element that still has the ask's pin, else on the whole board, with the old question in it
   - given an ask that loses its pin mid-line
   - then the words show on it as text, «kept and not saved», and are back in the line with the pin
 - ✅ a job file that breaks keeps the page
@@ -155,7 +160,9 @@
   - given the designer runs `vellum wait` and 2 asks are open
   - when dima ticks the first, then the last
   - then nothing wakes on the first; one block with both answers wakes the designer within 5 s of the last
-  - and the last open ask losing its pin closes the round too
+  - and a save of the designer's never hands anything over: the last open ask losing its pin leaves the ticked ones waiting, and the bar says «send all» sends them
+  - given the server died in the middle of a handover
+  - then its press, sent again by itself, finishes that same handover, its comments too
   - given a handover was made while no `wait` ran
   - then the next `wait` prints it at its start, every pick, every note in full, once
   - given a `wait` printed a handover, and a new session of the designer starts another

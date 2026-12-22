@@ -18,6 +18,7 @@ import {
   readJobComments,
   readJobLog,
   sendToDesigner,
+  writeAnswer,
   writeJobComments,
 } from './index.ts';
 
@@ -378,4 +379,72 @@ it('opens nothing on a board this job has not', async () => {
     ]),
   ).rejects.toThrow('no board');
   expect(existsSync(join(job, 'replies/comments.jsonl'))).toBe(false);
+});
+
+it('opens a note as a comment on the element that still has the pin of its ask, else on the whole board', async () => {
+  board(
+    '<helmet><style>p{}</style></helmet><main><p>see ask-1</p><p id="ask-1">Stop</p></main>',
+  );
+  const note = (pin: string) => ({
+    board: 'a.dc.html',
+    id:    newId(),
+    kind:  'open at pin' as const,
+    pin,
+    text:  'thinner',
+  });
+  await writeJobComments(job, 'dima', [ note('ask-1'), note('ask-2') ]);
+  const { comments } = await readJob(job);
+  expect(
+    comments.map(({ address, place }) => [ address.text, place.is ]),
+  ).toEqual([
+    [ 'Stop', 'here' ],
+    [ expect.stringContaining('see ask-1'), 'here' ],
+  ]);
+});
+
+it('finishes a handover that was cut short when its press comes again, a send and a last tick alike', async () => {
+  const path = join(job, 'replies/comments.jsonl');
+  const cut = () => {
+    const lines = readFileSync(path, 'utf8').trimEnd().split('\n');
+    expect(JSON.parse(lines.at(-1) ?? '')).toMatchObject({ kind: 'sent' });
+    writeFileSync(path, `${ lines.slice(0, -1).join('\n') }\n`);
+  };
+  await writeJobComments(job, 'dima', [ opening('one') ]);
+  await sendToDesigner(job, 'send-1');
+  cut();
+  await sendToDesigner(job, 'send-1');
+  expect((await readJob(job)).unsentComments).toBe(0);
+
+  board('<p id="ask-1">pinned</p>');
+  writeFileSync(
+    join(job, 'asks.json'),
+    JSON.stringify({
+      asks: [
+        {
+          board:    'a.dc.html',
+          id:       'ask-1',
+          kind:     'pick',
+          options:  [ 'x' ],
+          question: 'x?',
+        },
+      ],
+      boards: 'boards',
+      round:  1,
+    }),
+  );
+  await writeJobComments(job, 'dima', [ opening('two') ]);
+  const tick = { id: 'ask-1', isReady: true, key: 'tick-1', note: '', pick: 0 };
+  await writeAnswer(job, tick);
+  cut();
+  await writeAnswer(job, tick);
+  await writeAnswer(job, tick);
+  const { handovers } = await readJobLog(job);
+  const last = handovers.at(-1)?.handover ?? '';
+  expect([
+    (await readJob(job)).unsentComments,
+    new Set(handovers.map(({ handover }) => handover)).size,
+    (await readHandedOver(job, last)).comments.map(
+      ({ words }) => words[ 0 ]?.text,
+    ),
+  ]).toEqual([ 0, 2, [ 'two' ]]);
 });

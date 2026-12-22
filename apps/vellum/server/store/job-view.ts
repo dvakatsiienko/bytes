@@ -25,21 +25,30 @@ export const readJob = async (jobDir: string): Promise<JobView> => {
   const boardsDir = boardsDirOf(jobDir, asks);
   const canvas = await readCanvas(boardsDir);
 
-  const boards = await Promise.all(
+  const read = await Promise.all(
     Object.entries(canvas.boards).map(async ([ file, box ]) => {
-      const html = await readBoard(join(boardsDir, file));
+      const html = await readBoard(join(boardsDir, file)).catch(
+        (error: NodeJS.ErrnoException) => {
+          if (error.code === 'ENOENT') return undefined;
+          throw error;
+        },
+      );
 
-      return {
-        ...box,
-        file,
-        html,
-        name:  file.replace(boardSuffix, ''),
-        pins:  pinsOf(html),
-        rev:   revisionOf(html),
-        title: box.title ?? file,
-      };
+      return html === undefined
+        ? undefined
+        : {
+            ...box,
+            file,
+            html,
+            name:  file.replace(boardSuffix, ''),
+            pins:  pinsOf(html),
+            rev:   revisionOf(html),
+            title: box.title ?? file,
+          };
     }),
   );
+  // one that has no file is left out, and what is about it says so
+  const boards = read.filter((board) => board !== undefined);
 
   const moved = movedOf(
     asks,
@@ -47,11 +56,6 @@ export const readJob = async (jobDir: string): Promise<JobView> => {
     new Map(boards.map((board) => [ board.file, board.pins ])),
   );
   const askViews = asks.asks.map((ask): AskView => {
-    const board = boards.find((candidate) => candidate.file === ask.board);
-    if (!board)
-      throw new Error(
-        `${ ask.id } names board ${ ask.board }, which canvas.json lacks`,
-      );
     const thread = threadOf(log, ask, asks.round);
 
     return {
@@ -63,7 +67,8 @@ export const readJob = async (jobDir: string): Promise<JobView> => {
       state:    askStateOf(ask, asks, log),
     };
   });
-  const waiting = waitingThreads(log, threadsOfAsks(asks, log, moved));
+  const threads = threadsOfAsks(asks, log, moved);
+  const waiting = waitingThreads(log, threads);
   const current = new Map(
     asks.asks.map((ask) => [ threadOf(log, ask, asks.round), ask.id ]),
   );
@@ -85,11 +90,14 @@ export const readJob = async (jobDir: string): Promise<JobView> => {
       isPrinted: log.delivered.has(id),
       round,
     })),
+    stuck: waitingThreads(log, { ...threads, locked: new Set() }).flatMap(
+      (thread) =>
+        threads.locked.has(thread) ? (current.get(thread) ?? []) : [],
+    ),
     title:            canvas.title ?? basename(jobDir),
     unsent:           waiting.flatMap((thread) => current.get(thread) ?? []),
     unsentComments:   unsent,
     unsentFromBefore: waiting.filter((thread) => !current.has(thread)).length,
-    unsentMoved:      askViews.filter((ask) => ask.isMoved && ask.isStaged).length,
   };
 };
 

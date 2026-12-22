@@ -147,6 +147,8 @@ export interface JobView {
     isPrinted: boolean;
     round:     number;
   }[];
+  /** answers no handover can take: their asks have no pin, or no board */
+  stuck:            string[];
   title:            string;
   /** the asks changed since the last handover */
   unsent:           string[];
@@ -154,8 +156,6 @@ export interface JobView {
   unsentComments:   number;
   /** staged answers whose ask an earlier round held; the next handover takes them too */
   unsentFromBefore: number;
-  /** staged answers of moved asks; they wait for their pin */
-  unsentMoved:      number;
 }
 
 /** `GET /api/health`: which server this is, and which code it runs */

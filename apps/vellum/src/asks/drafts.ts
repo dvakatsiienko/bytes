@@ -19,7 +19,7 @@ export const draftKey = (job: string, ask: { id: string; question: string }) =>
 /** new words get a new key, so the server takes them even when an earlier try landed unheard */
 export const typeDraft = (
   job: string,
-  ask: { id: string; question: string },
+  ask: { board: string; id: string; question: string },
   text: string,
 ) => {
   const name = draftKey(job, ask);
@@ -27,6 +27,7 @@ export const typeDraft = (
   else
     notes.set(name, {
       ask:      ask.id,
+      board:    ask.board,
       job,
       key:      crypto.randomUUID(),
       question: ask.question,
@@ -36,6 +37,8 @@ export const typeDraft = (
 
 export interface Draft {
   ask:      string;
+  /** a draft from before this was kept has none */
+  board?:   string;
   job:      string;
   /** the id the saved line will carry */
   key:      string;

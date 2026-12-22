@@ -60,7 +60,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
 - `src/asks/` — the question list: the list, one ask, its note line, the round's status, the keys, the presses.
   `drafts.ts`: words typed and not saved yet, in localStorage under a key with no app name in it.
 - `src/comments/` — the comment list, one comment and its line, the line a click on a board opens, and the writes. `src/outbox/`: every press that writes is stored here first (localStorage, an entry a press) and sent from here, oldest first, by one tab at a time
-  under a lock; the lists draw what is in it as if it had landed. A new way to write goes through `addPress`, never a call of its own. `src/http/` (the calls) and `src/drafts/` (typed words in localStorage, a store a kind) serve both lists.
+  under a lock; the lists draw what is in it as if it had landed. A new way to write goes through `addPress`, never a call of its own. A server that answers 503 has a job file it cannot read right now: the press waits, and only a 400 refuses it. `src/http/` (the calls) and `src/drafts/` (typed words in localStorage, a store a kind) serve both lists.
 - `src/surface/` — pan and zoom; it is told which board to frame and knows no ask. `src/board/` — one board's frame
   and the ring on its pin; `frame.ts` alone reaches into the board's document, also for the element under the comment pointer; `bubbles.tsx`: the comments on it. `src/geometry/` — rects and zoom as plain functions. `src/nav/` — the path and moving along it.
 - `src/shell/` — the page itself: it finds the open ask and its pin, and holds the error boundaries and the tab.
@@ -101,6 +101,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
    `bun run vellum mark <job> ask-1@2 ask-4@1 applied v1.20`. What `wait` printed counts as read by itself. `ask-1@2` is the second
    version of ask-1 you were given; a bare `ask-1` means the last one. An ask dima changed since is named and not
    marked: read the next handover, and leave its pin on the board. Take a pin id off once its ask is applied.
+   «stuck» in a block, or from `vellum round`: he answered that ask and its pin or its board is gone, so put `id="ask-N"` back on the element.
    «taken back» in a block means: do not build that answer, the ask is open again.
 5. `bun run vellum replies <job>` — what dima said in this round, one short block an ask. `--new`, `--round <n>`,
    `--ask <ask-id>` and `--search <text>` look through every round, `--all` prints them all (for a retro).

@@ -1,7 +1,7 @@
 import type { CommentView, CommentWrite } from '../../wire/index.ts';
 import type { Draft } from '@/comments/drafts.ts';
-import { draftOf, dropDraft } from '@/comments/drafts.ts';
-import { addPress, unsavedOf, useOutbox } from '@/outbox';
+import { draftOf, dropDraft, settleDraft } from '@/comments/drafts.ts';
+import { addPress, isPressed, unsavedOf, useOutbox } from '@/outbox';
 
 /**
  * What dima says about comments. A line that is left more than once, by its
@@ -10,32 +10,45 @@ import { addPress, unsavedOf, useOutbox } from '@/outbox';
  */
 export const useWriteComment = (job: string) => {
   const outbox = useOutbox();
-  const write = (says: string, writes: CommentWrite[], isQuiet = false) => {
+  const write = (
+    says: string,
+    writes: CommentWrite[],
+    isQuiet = false,
+    onKept?: () => void,
+  ) => {
     const words = writes.flatMap((one) =>
       'text' in one && one.text !== '' ? [ one.text ] : [],
     );
-    addPress({
-      body: { by: 'dima', writes },
-      call: 'comments',
-      id:   writes[ 0 ]?.id ?? crypto.randomUUID(),
-      job,
-      says,
-      text: words.length > 0 ? words.join('\n') : undefined,
-      ...(isQuiet ? { isQuiet } : {}),
-    });
+    addPress(
+      {
+        body: { by: 'dima', writes },
+        call: 'comments',
+        id:   writes[ 0 ]?.id ?? crypto.randomUUID(),
+        job,
+        says,
+        text: words.length > 0 ? words.join('\n') : undefined,
+        ...(isQuiet ? { isQuiet } : {}),
+      },
+      onKept,
+    );
   };
 
   /** the words of a line, once it is left; false for an empty one, which says nothing */
   const saveLine = (name: string, kind?: Draft[ 'kind' ], saw?: number) => {
     const typed = draftOf(name);
     if (!typed) return false;
-    if (typed.text.trim() !== '') {
-      const draft = { ...typed, kind: kind ?? typed.kind };
-      write(saidOf(draft), [ writeOf(draft, saw) ]);
-    }
-    dropDraft(name);
+    if (typed.text.trim() === '') {
+      dropDraft(name);
 
-    return typed.text.trim() !== '';
+      return false;
+    }
+    const draft = { ...typed, kind: kind ?? typed.kind };
+    if (!isPressed(draft.key))
+      write(saidOf(draft), [ writeOf(draft, saw) ], false, () =>
+        settleDraft(name, draft),
+      );
+
+    return true;
   };
 
   const writes = outbox.presses.flatMap((press) =>

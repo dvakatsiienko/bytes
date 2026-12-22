@@ -48,7 +48,10 @@ export const AskList = (props: AskListProps) => {
           isCurrent = { isActive }
           job = { job.name }>
           <span className = 'font-mono'>{ ask.id }</span>
-          <StateChip ask = { ask } />
+          <StateChip
+            ask = { ask }
+            hasBoard = { job.boards.some(({ file }) => file === ask.board) }
+          />
           { isActive ? null : (
             <UnsavedMark
               hasError = { unsaved.asks.has(ask.id) }
@@ -86,6 +89,7 @@ export const AskList = (props: AskListProps) => {
   return (
     <>
       <LeftDrafts
+        boards = { job.boards }
         drafts = { Object.entries(drafts).filter(
           ([ key, draft ]) =>
             draft.job === jobName &&
@@ -108,11 +112,11 @@ const UnsavedMark = (props: { hasError: boolean; hasNote: boolean }) => {
   );
 };
 
-const StateChip = (props: { ask: AskView }) => {
+const StateChip = (props: { ask: AskView; hasBoard: boolean }) => {
   if (props.ask.isMoved && props.ask.state === 'open')
     return (
       <span className = 'rounded-sm border border-dashed px-1.5'>
-        target moved
+        { props.hasBoard ? 'target moved' : 'board gone' }
       </span>
     );
   const label = {

@@ -100,7 +100,7 @@ Six random letters and digits on each element of a board, in the board's own fil
 _Avoid_: id, stamp, key
 
 **Target moved**:
-The state of an ask whose pin is gone from its board's current revision. The ask is locked until the designer pins it again: it takes no answer and is left out of every count and handover.
+The state of an ask whose pin is gone from its board's current revision. The ask is locked until the designer pins it again: it takes no answer and is left out of every count and handover. An answer ticked before that is **stuck**: it goes with the next send after the pin is back, and the designer is told by name. An ask whose board left the canvas is locked the same way, «board gone».
 _Avoid_: broken, stale (alone)
 
 **Comment**:

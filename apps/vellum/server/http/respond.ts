@@ -3,7 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname } from 'node:path';
 import { z } from 'zod';
 
-import { InputError } from '../store/index.ts';
+import { BrokenFileError, InputError } from '../store/index.ts';
 
 const types: Record<string, string> = {
   '.css':   'text/css',
@@ -52,13 +52,22 @@ export const sendFile = async (
   return true;
 };
 
-/** a mistake in the request is a 400, a broken file or a bug a 500 */
+/** a mistake in the request is a 400, a file nobody can read right now a 503, a bug a 500 */
 export const sendError = (res: ServerResponse, error: unknown) => {
   if (res.headersSent) res.end();
   else
-    send(res, error instanceof InputError ? 400 : 500, {
+    send(res, statusOf(error), {
       error: errorText(error),
     });
+};
+
+const statusOf = (error: unknown) => {
+  if (error instanceof InputError) return 400;
+
+  // a body is checked before it gets here, so a wrong shape is a file's
+  return error instanceof BrokenFileError || error instanceof z.ZodError
+    ? 503
+    : 500;
 };
 
 export const errorText = (error: unknown) => {

@@ -18,6 +18,8 @@
 #                               side on two copies of its own, <port> and the one above; starts and stops its own servers
 #   presses <port>              what he presses while the server is dead, hangs or loses its reply, over two tabs and a closed page;
 #                               in two parts side by side, as comments
+#   pins <port>                 an ask whose pin, question or board goes away under him: what is stuck is named, a note goes as a
+#                               comment; starts and stops its own server
 #   loads <port> [/path…]       opens the first path, moves in page to the rest (default /speak /speak/ask/1),
 #                               counts each board iframe's loads; exit 1 when one loaded twice
 #   boards <port>               visits every board variant path, one `✅ /speak/board/<name>` line each
@@ -666,7 +668,7 @@ case "${1:-}" in
     exit $((fails > 0))
     ;;
 
-  comments | presses)
+  comments | presses | pins)
     port=${2:?port}
     probe=$1
     part() {
@@ -679,11 +681,10 @@ case "${1:-}" in
       "$0" stop "${again:-${pid}}" "${job}" >/dev/null
       return "${code}"
     }
-    if [ "${probe}" = comments ]; then parts=(talk boards); else parts=(gone hung); fi
-    part "${parts[0]}" "${port}" & first=$!
-    part "${parts[1]}" $((port + 1)) & second=$!
-    wait "${first}" || fails=1
-    wait "${second}" || fails=1
+    case "${probe}" in comments) parts=(talk boards) ;; presses) parts=(gone hung) ;; *) parts=(all) ;; esac
+    runs=()
+    for index in "${!parts[@]}"; do part "${parts[${index}]}" $((port + index)) & runs+=($!); done
+    for run in "${runs[@]}"; do wait "${run}" || fails=1; done
     exit "${fails}"
     ;;
 

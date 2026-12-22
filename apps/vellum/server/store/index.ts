@@ -18,7 +18,6 @@ export { readJob } from './job-view.ts';
 export {
   claimPush,
   clearRounds,
-  closeRound,
   markAsks,
   markDelivered,
   reopenAsk,
@@ -26,7 +25,7 @@ export {
   takeInOld,
   writeAnswer,
 } from './job-writes.ts';
-export { InputError } from './json-file.ts';
+export { BrokenFileError, InputError } from './json-file.ts';
 export { repliesDir } from './log-file.ts';
 export {
   handoversFor,

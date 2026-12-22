@@ -9,6 +9,9 @@ export const outbox = createOutbox();
 export const addPress = outbox.add;
 /** as it is this moment, for a press that comes before the page has drawn the one before it */
 export const outboxNow = outbox.read;
+/** these words were pressed already, and only stay in their line because the browser has no room */
+export const isPressed = (id: string) =>
+  outbox.read().presses.some((press) => press.id === id);
 export const useOutbox = () =>
   useSyncExternalStore(outbox.subscribe, outbox.read);
 

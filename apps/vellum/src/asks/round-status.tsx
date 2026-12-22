@@ -54,13 +54,12 @@ export const RoundBar = (props: { job: JobView }) => {
 };
 
 const RoundStatus = (props: { job: JobView }) => {
-  const { asks, round, sent, unsent, unsentFromBefore, unsentMoved } =
-    props.job;
+  const { asks, round, sent, stuck, unsent, unsentFromBefore } = props.job;
   const live = asks.filter((ask) => !isLocked(ask));
   const open = openCountOf(asks);
   const waiting =
-    unsentMoved > 0
-      ? `, ${ unsentMoved } ${ unsentMoved === 1 ? 'waits for its pin' : 'wait for their pins' }`
+    stuck.length > 0
+      ? `, ${ stuck.length } ${ stuck.length === 1 ? 'waits for its pin' : 'wait for their pins' }`
       : null;
   const last = sent.findLast((handover) => handover.round === round);
   if (last && stagedCountOf(props.job) === 0) {
@@ -96,9 +95,11 @@ const RoundStatus = (props: { job: JobView }) => {
         ? `, ${ unsentFromBefore } from the last round`
         : null }
       { waiting }
-      { unsent.length > 0 && open > 0 ? (
+      { unsent.length > 0 ? (
         <span className = 'block text-xs'>
-          they go with the last tick, or now with «send all»
+          { open > 0
+            ? 'they go with the last tick, or now with «send all»'
+            : 'nothing else is open: «send all» sends them' }
         </span>
       ) : null }
     </span>

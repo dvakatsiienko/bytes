@@ -3,10 +3,11 @@ import { askPath, NUMBER } from '../wire/index.ts';
 import type { NumberedBoards } from '../wire/index.ts';
 import { post, readFromServer } from './client.ts';
 import { origin } from './ensure-server.ts';
+import { describePinless } from './words.ts';
 
 /** checks the round, announces it, and prints the one push line to send */
 export const round = async (jobDir: string) => {
-  // read first: a bad board name or a broken file fails here, before anything is stamped
+  // read first: a broken file fails here, before anything is stamped
   const job = await readFromServer(jobDir);
   const cleared = job.asks.filter((ask) => ask.state === 'cleared');
   // beside the push line: an id given to another question under a cleared round would hide here
@@ -14,6 +15,10 @@ export const round = async (jobDir: string) => {
     console.error(
       `vellum: ${ cleared.length } ${ cleared.length === 1 ? 'ask reads' : 'asks read' } «cleared», dima does not see them as open: ${ cleared.map((ask) => ask.id).join(', ') }`,
     );
+
+  for (const line of describePinless(job, true))
+    console.error(`vellum: ${ line }`);
+
   // a moved ask is locked until it is re-pinned, so it is not one to push
   const open = job.asks.filter((ask) => ask.state === 'open' && !ask.isMoved);
   const [ first ] = open;

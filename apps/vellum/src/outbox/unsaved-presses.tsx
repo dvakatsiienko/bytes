@@ -1,6 +1,7 @@
 import { Button } from '@ui/kit/components/button';
 
 import { timeOf } from '@/clock';
+import { noteAsComment } from '@/outbox/note-as-comment.ts';
 import { groupOf, isStopped } from '@/outbox/outbox.ts';
 import type { Outbox, Press } from '@/outbox/outbox.ts';
 import { outbox, useOutbox } from '@/outbox/use-outbox.ts';
@@ -18,6 +19,7 @@ export const unsavedOf = ({ held, presses }: Outbox, job: string) =>
 export const UnsavedPresses = (props: {
   /** on a page that is not the job's own */
   isNamed?: boolean;
+  isGone?:  (ask: { id: string; question?: string | undefined }) => boolean;
   job:      string;
 }) => {
   const now = useOutbox();
@@ -28,7 +30,11 @@ export const UnsavedPresses = (props: {
 
   const groupListJSX = refused.map((press) => {
     const group = groupOf(unsaved, press);
-    const hasWords = asWords(press) !== press;
+    // no press on a question that is gone ever lands
+    const isGone =
+      press.call === 'answer' && props.isGone?.(press.body) === true;
+    const hasWords = !isGone && asWords(press) !== press;
+    const comment = isGone ? asComment(press) : undefined;
 
     return (
       <li key = { press.place } className = 'flex flex-col gap-1.5'>
@@ -37,18 +43,33 @@ export const UnsavedPresses = (props: {
           not done: { press.refused }
         </p>
         <div className = '-ml-2.5 flex flex-wrap gap-1'>
-          <Button
-            size = 'sm'
-            variant = 'ghost'
-            onClick = { () => outbox.pressAgain(press) }>
-            { group.length === 1 ? 'press it again' : 'press them again' }
-          </Button>
+          { isGone ? null : (
+            <Button
+              size = 'sm'
+              variant = 'ghost'
+              onClick = { () => outbox.pressAgain(press) }>
+              { group.length === 1 ? 'press it again' : 'press them again' }
+            </Button>
+          ) }
           { hasWords ? (
             <Button
               size = 'sm'
               variant = 'ghost'
               onClick = { () => outbox.pressAgain(press, asWords) }>
               save the words alone
+            </Button>
+          ) : null }
+          { comment ? (
+            <Button
+              size = 'sm'
+              variant = 'ghost'
+              onClick = { () =>
+                // the ones behind it go as they are
+                outbox.pressAgain(press, (one) =>
+                  one.place === press.place ? comment : one,
+                )
+              }>
+              make it a comment on its board
             </Button>
           ) : null }
           <Button
@@ -76,8 +97,8 @@ export const UnsavedPresses = (props: {
           <p className = 'text-muted-foreground' role = 'alert'>
             { now.held.get(props.job) } —{ ' ' }
             { now.isKept
-              ? 'they go by themselves once it is back; close this page, and they go when you open it again'
-              : 'the browser has no room to keep them, so leave this page open: they go once the server is back' }
+              ? 'they go by themselves once that is over; close this page, and they go when you open it again'
+              : 'the browser has no room to keep them, so leave this page open: they go once that is over' }
           </p>
           <Presses presses = { waiting } />
         </>
@@ -110,6 +131,23 @@ const Presses = (props: { presses: readonly Press[] }) => {
 
   return <ul className = 'flex flex-col gap-1'>{ pressListJSX }</ul>;
 };
+
+/** the words of a refused answer, for the board its question stood on */
+const asComment = ({ at, board, body, call, job, place }: Press) =>
+  call === 'answer' && board && body.note !== ''
+    ? {
+        ...noteAsComment({
+          ask:      body.id,
+          board,
+          id:       crypto.randomUUID(),
+          question: body.question ?? body.id,
+          text:     body.note,
+        }),
+        at,
+        job,
+        place,
+      }
+    : undefined;
 
 /** what he pressed can't be any more, and his words still can: a note under the ask, an answer under the comment */
 const asWords = (press: Press): Press => {

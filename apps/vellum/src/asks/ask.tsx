@@ -95,11 +95,20 @@ export const Ask = (props: AskProps) => {
       { props.ask.isMoved ? (
         <output className = 'flex gap-2 rounded-md border border-dashed px-3 py-2 text-sm'>
           <MapPinOffIcon aria-hidden className = 'mt-0.5 size-4 shrink-0' />
-          <span>
-            <span className = 'font-medium'>target moved</span> — the pinned
-            element is gone from this board's current version. The ask is locked
-            until the designer pins it again; the view shows the whole board
-          </span>
+          { props.board ? (
+            <span>
+              <span className = 'font-medium'>target moved</span> — the pinned
+              element is gone from this board's current version. The ask is
+              locked until the designer pins it again; the view shows the whole
+              board
+            </span>
+          ) : (
+            <span>
+              <span className = 'font-medium'>its board is gone</span> — the
+              designer took it away. The ask is locked until the board is back;
+              the others go on without it
+            </span>
+          ) }
         </output>
       ) : null }
       <ol className = 'flex flex-col gap-1.5'>

@@ -25,6 +25,7 @@ export {
   readCommentsBody,
 } from './comments.ts';
 export type {
+  AskedWrite,
   CommentsRead,
   CommentView,
   CommentWord,
