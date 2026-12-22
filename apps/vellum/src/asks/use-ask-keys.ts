@@ -4,7 +4,7 @@ import type { AskView } from '../../wire/index.ts';
 import { askIdOf, askPath, parseRoute } from '../../wire/index.ts';
 import { isLocked, isSent, stepAsk } from '@/asks/ask-order.ts';
 import { useReadJob } from '@/asks/client.ts';
-import { navigate } from '@/nav';
+import { letterOf, navigate } from '@/nav';
 
 /** `1`–`9` pick an option, `0` leaves it to the designer, Enter ticks, ⌘Enter sends now, `j` / `k` move between asks */
 export const useAskKeys = ({ jobName, pick, tick }: AskKeys) => {
@@ -40,11 +40,12 @@ export const useAskKeys = ({ jobName, pick, tick }: AskKeys) => {
 
         return;
       }
-      if (event.key === 'j' || event.key === 'k') {
+      const letter = letterOf(event);
+      if (letter === 'j' || letter === 'k') {
         const next = stepAsk(
           keys.asks,
           keys.active?.id,
-          event.key === 'j' ? 1 : -1,
+          letter === 'j' ? 1 : -1,
         );
         if (next) navigate(askPath(keys.job, next));
 

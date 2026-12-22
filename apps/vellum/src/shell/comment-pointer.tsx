@@ -4,6 +4,7 @@ import { Kbd } from '@ui/kit/components/kbd';
 import { MessageSquarePlusIcon } from 'lucide-react';
 
 import type { Spot } from '@/board';
+import { letterOf } from '@/nav';
 
 /** the pointer that comments: on with `c` or its button, off with either or Esc, and it stays on for the next one */
 export const useCommentPointer = () => {
@@ -18,7 +19,7 @@ export const useCommentPointer = () => {
       event.target instanceof HTMLInputElement
     )
       return;
-    if (event.key === 'c') toggle();
+    if (letterOf(event) === 'c') toggle();
     if (event.key === 'Escape') setIsPointing(false);
   });
   useEffect(() => {
