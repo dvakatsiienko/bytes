@@ -3,6 +3,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  unlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -393,7 +394,8 @@ it('opens a note as a comment on the element that still has the pin of its ask, 
     pin,
     text:  'thinner',
   });
-  await writeJobComments(job, 'dima', [ note('ask-1'), note('ask-2') ]);
+  const notes = [ note('ask-1'), note('ask-2') ];
+  const landed = await writeJobComments(job, 'dima', notes);
   const { comments } = await readJob(job);
   expect(
     comments.map(({ address, place }) => [ address.text, place.is ]),
@@ -401,6 +403,11 @@ it('opens a note as a comment on the element that still has the pin of its ask, 
     [ 'Stop', 'here' ],
     [ expect.stringContaining('see ask-1'), 'here' ],
   ]);
+
+  // sent again after a lost reply, with their board gone since
+  writeFileSync(join(job, 'boards/canvas.json'), '{"boards":{}}');
+  unlinkSync(join(job, 'boards/a.dc.html'));
+  expect(await writeJobComments(job, 'dima', notes)).toEqual(landed);
 });
 
 it('finishes a handover that was cut short when its press comes again, a send and a last tick alike', async () => {

@@ -99,6 +99,7 @@ const pendingCountOf = (presses: readonly Press[], job: JobView) =>
       !press.isQuiet &&
       !isStopped(press)
         ? press.body.writes.flatMap((write): (number | string)[] => {
+            if (write.kind === 'looked') return [];
             if (!('comment' in write)) return [ write.id ];
             const comment = job.comments.find(
               ({ number }) => number === write.comment,

@@ -460,6 +460,44 @@ const hung = async () => {
     picks('ask-1'),
     talked.words,
   );
+
+  // one that waits is thrown away by itself; the words alone of a refused one take no other ask's tick with them
+  await kill();
+  await at('/ask/3');
+  key('1');
+  await until(unsaved, (many) => many === 1);
+  await pressButton('throw away');
+  const none = await until(unsaved, (many) => many === 0);
+  await at('/ask/1');
+  ab('focus', 'aside textarea');
+  type('only my words');
+  js(() =>
+    document.querySelector('aside button[aria-pressed="false"]').click(),
+  );
+  await rest(150);
+  await at('/ask/2');
+  key('Enter');
+  await until(unsaved, (many) => many === 2);
+  asks.asks[ 0 ].options.reverse();
+  writeFileSync(path, JSON.stringify(asks));
+  const had = round().length;
+  await start();
+  await until(panel, (text) => text.includes('options changed'));
+  await pressButton('save the words alone');
+  await until(allSaved, (many) => many === 0);
+  const last = round().slice(had);
+  check(
+    'a press that waits can be thrown away; «save the words alone» saves the words and still ticks the other ask',
+    none === 0 &&
+      picks('ask-3').length === 0 &&
+      last.length === 2 &&
+      last[ 0 ].note === 'only my words' &&
+      !last[ 0 ].ready &&
+      last[ 1 ].ask === 'ask-2' &&
+      last[ 1 ].ready,
+    none,
+    last,
+  );
 };
 
 await (part === 'gone' ? gone() : hung());

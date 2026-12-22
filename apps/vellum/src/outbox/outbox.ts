@@ -182,8 +182,14 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
     start: (landing: OnLanded) => {
       onLanded = landing;
       isStarted = true;
-      const handleStorage = ({ key }: StorageEvent) => {
+      const handleStorage = ({ key, newValue }: StorageEvent) => {
         if (key !== null && !key.startsWith(PREFIX)) return;
+        // another tab is done with it, so what this one holds of it goes too
+        if (key !== null && newValue === null) {
+          const place = key.slice(PREFIX.length);
+          unkept.delete(place);
+          settle(place);
+        }
         tell();
         wake();
       };
@@ -277,8 +283,11 @@ export const groupOf = (presses: readonly Press[], { place }: Press) =>
 const leansOn = (later: Press, before: Press) =>
   later.call === 'send' ||
   (later.call === 'answer' && later.body.isReady === true) ||
-  (!isOnlyWords(later) &&
-    subjectsOf(later).some((one) => subjectsOf(before).includes(one)));
+  (!isOnlyWords(later) && isSameSubject(later, before));
+
+/** both are about one ask or one comment */
+export const isSameSubject = (one: Press, other: Press) =>
+  subjectsOf(one).some((subject) => subjectsOf(other).includes(subject));
 
 export const isOnlyWords = (press: Press) =>
   press.call === 'answer'

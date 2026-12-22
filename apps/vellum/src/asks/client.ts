@@ -171,7 +171,10 @@ const withPresses = (view: JobView, presses: readonly Press[]) =>
       ...job,
       asks,
       unsent:
-        isReady && !job.unsent.includes(id) ? [ ...job.unsent, id ] : job.unsent,
+        isReady || view.unsent.includes(id)
+          ? [ ...new Set([ ...job.unsent, id ]) ]
+          : // ticked and unticked before the server heard of either
+            job.unsent.filter((one) => one !== id),
     };
   }, view);
 

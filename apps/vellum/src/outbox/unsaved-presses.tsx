@@ -2,7 +2,12 @@ import { Button } from '@ui/kit/components/button';
 
 import { timeOf } from '@/clock';
 import { noteAsComment } from '@/outbox/note-as-comment.ts';
-import { groupOf, isOnlyWords, isStopped } from '@/outbox/outbox.ts';
+import {
+  groupOf,
+  isOnlyWords,
+  isSameSubject,
+  isStopped,
+} from '@/outbox/outbox.ts';
 import type { Outbox, Press } from '@/outbox/outbox.ts';
 import { outbox, useOutbox } from '@/outbox/use-outbox.ts';
 
@@ -57,9 +62,12 @@ export const UnsavedPresses = (props: {
               variant = 'ghost'
               onClick = { () =>
                 outbox.pressAgain(press, (one) => {
+                  if (one.call === 'send') return undefined;
+                  // what he did on another ask or comment leaned on nothing here
+                  if (one.place !== press.place && !isSameSubject(one, press))
+                    return one;
                   const words = asWords(one);
 
-                  // the tick and the send behind it go with what they leaned on
                   return isOnlyWords(words) ? words : undefined;
                 })
               }>
@@ -107,7 +115,7 @@ export const UnsavedPresses = (props: {
               ? 'they go by themselves once that is over; close this page, and they go when you open it again'
               : 'the browser has no room to keep them, so leave this page open: they go once that is over' }
           </p>
-          <Presses presses = { waiting } />
+          <Presses isWaiting presses = { waiting } />
         </>
       ) : null }
       { groupListJSX.length > 0 ? (
@@ -117,7 +125,11 @@ export const UnsavedPresses = (props: {
   );
 };
 
-const Presses = (props: { presses: readonly Press[] }) => {
+const Presses = (props: {
+  /** each can be thrown away by itself: what holds it up may never end */
+  isWaiting?: boolean;
+  presses:    readonly Press[];
+}) => {
   const pressListJSX = props.presses.map((press) => {
     return (
       <li key = { press.place } className = 'wrap-break-word'>
@@ -131,6 +143,16 @@ const Presses = (props: { presses: readonly Press[] }) => {
           <p className = 'whitespace-pre-wrap text-muted-foreground select-text'>
             { press.text }
           </p>
+        ) : null }
+        { props.isWaiting ? (
+          <Button
+            aria-label = { `throw away: ${ press.says }` }
+            className = '-ml-2.5 block'
+            size = 'sm'
+            variant = 'ghost'
+            onClick = { () => outbox.throwAway(press) }>
+            throw away
+          </Button>
         ) : null }
       </li>
     );

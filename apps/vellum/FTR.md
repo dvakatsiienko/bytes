@@ -68,9 +68,10 @@
   - then the page says «4 of yours not saved» and names each with its time; the list of jobs says it too
   - and once the server is back they go by themselves, in the order he pressed over all tabs, each taken once; with the page closed they go when any page of vellum opens
   - given one that no longer fits: the options changed, the answer was applied, an agent said more, the question is gone
-  - then it stands on the page with the reason, and so does each later press that leans on it, the tick and the send included, until he presses them again, saves the words alone, makes them a comment when their question is gone, or throws them away; plain words are never held back
+  - then it stands on the page with the reason, and so does each later press that leans on it, the tick and the send included, until he presses them again, saves the words alone (what he did on other asks goes too, the send does not), makes them a comment when their question is gone, or throws them away; plain words are never held back
   - given `asks.json` half written, or with a slip in it
   - then a press waits, as with a dead server, and nothing is refused
+  - and each press that waits can be thrown away by itself
   - given a browser with no room to keep them
   - then the page says to stay open, and the words stay in their line too until they land
   - known limit: a press the server got and the page did not hear of is taken, also when he throws it away in between
@@ -172,7 +173,7 @@
   - given a handover was made while no `wait` ran
   - then the next `wait` prints it at its start, every pick, every note in full, once
   - given a `wait` stopped in the middle of its print
-  - then the next one prints all of it again and says that it may be a repeat
+  - then the next one prints all of it again and says over that one, and over no newer one, that it may be a repeat
   - given a handover longer than a Monitor lets through at once (forty answers, thirty comments)
   - then it comes in parts, «part 1 of 6», cut between two answers or comments, a line too long for it folded with a `\` at its end, and its last line is the call that prints all of it again and marks nothing; past eight parts it says so, and the rest is in that call alone
   - given a `wait` printed a handover, and a new session of the designer starts another

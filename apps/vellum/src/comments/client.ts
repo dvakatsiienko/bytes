@@ -73,7 +73,10 @@ export const useWriteComment = (job: string) => {
         (press) =>
           press.call === 'comments' &&
           press.body.writes.some(
-            (one) => 'comment' in one && one.comment === number,
+            (one) =>
+              'comment' in one &&
+              one.kind !== 'looked' &&
+              one.comment === number,
           ),
       ),
     saveLine,

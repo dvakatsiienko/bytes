@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 
 import type {
+  Address,
   AskedWrite,
   CommentsRead,
   CommentView,
@@ -42,8 +43,15 @@ export const writeJobComments = (
   writes: readonly AskedWrite[],
 ): Promise<Written[]> =>
   inTurn(jobDir, async () => {
+    const { messages } = await readLog(commentsPath(jobDir));
+    // one that landed keeps its address: its board may be gone since
+    const landed = new Map(
+      messages.flatMap((line) =>
+        line.kind === 'open' ? [ [ line.id, line.address ] as const ] : [],
+      ),
+    );
     const opened = writes.flatMap((write) =>
-      'board' in write ? [ write.board ] : [],
+      'board' in write && !landed.has(write.id) ? [ write.board ] : [],
     );
     if (opened.length > 0) {
       const { boards } = await readCanvas(await boardsOf(jobDir));
@@ -55,17 +63,26 @@ export const writeJobComments = (
     return writeComments(
       commentsPath(jobDir),
       author,
-      await Promise.all(writes.map((write) => withAddress(jobDir, write))),
+      await Promise.all(
+        writes.map((write) => withAddress(jobDir, write, landed.get(write.id))),
+      ),
     );
   });
 
 const withAddress = async (
   jobDir: string,
   write: AskedWrite,
+  landed: Address | undefined,
 ): Promise<CommentWrite> => {
   if (write.kind !== 'open at pin') return write;
   const { board, id, pin, text } = write;
-  const html = await readBoard(join(await boardsOf(jobDir), board));
+  if (landed) return { address: landed, board, id, kind: 'open', text };
+  const html = await readBoard(join(await boardsOf(jobDir), board)).catch(
+    (error: NodeJS.ErrnoException) => {
+      if (error.code !== 'ENOENT') throw error;
+      throw new InputError(`${ board } has no file right now`);
+    },
+  );
   const address = addressOfPin(html, pin);
   if (!address) throw new InputError(`there is nothing on ${ board }`);
 

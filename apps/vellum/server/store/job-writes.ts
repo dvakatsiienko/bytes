@@ -69,7 +69,12 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
   // it landed: whatever changed in the job since refuses nothing
   if (heard && saysNoMore(input, standingOf(heard.thread.replies))) {
     if (standingOf(heard.thread.replies).ready)
-      await handOverIfLast(jobDir, asks, input);
+      await handOverIfLast(
+        jobDir,
+        asks,
+        input,
+        await movedOnDisk(jobDir, asks, before),
+      );
 
     return;
   }
@@ -145,7 +150,7 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
       },
     ]);
   } else if (!(input.sendNow || isKnown)) return;
-  if (ready) await handOverIfLast(jobDir, asks, input);
+  if (ready) await handOverIfLast(jobDir, asks, input, moved);
 };
 
 /** the tick that closes the last open ask hands the round over; the others wait for it, or for a send */
@@ -153,9 +158,10 @@ const handOverIfLast = async (
   jobDir: string,
   asks: Asks,
   input: AnswerInput,
+  /** read before the tick was written: a canvas half saved in between must not cost the handover */
+  moved: ReadonlySet<string>,
 ) => {
   const after = await readJobLog(jobDir);
-  const moved = await movedOnDisk(jobDir, asks, after);
   if (isRoundAnswered(asks, after, moved))
     await handOver(jobDir, asks, after, moved, 'all answered');
   else if (input.sendNow)
@@ -181,9 +187,9 @@ const saysNoMore = (
 ) =>
   (isReady === undefined || isReady === standing.ready) &&
   (pick === null ||
-    (pick === 'you decide'
-      ? standing.youDecide
-      : option !== undefined && option === standing.pick));
+    (pick === 'you decide' && standing.youDecide) ||
+    (pick === 'none' && standing.pick === null && !standing.youDecide) ||
+    (option !== undefined && option === standing.pick));
 
 /** he changes an answer that was built since he looked: he should know that first */
 const checkApplied = (
