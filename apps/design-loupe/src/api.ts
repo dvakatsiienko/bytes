@@ -25,8 +25,13 @@ export const useJob = () => {
   useEffect(() => {
     const refresh = () => queryClient.invalidateQueries({ queryKey: jobKey });
     import.meta.hot?.on('loupe:job', refresh);
+    // a change made before the channel stood was never heard
+    import.meta.hot?.on('vite:ws:connect', refresh);
 
-    return () => import.meta.hot?.off('loupe:job', refresh);
+    return () => {
+      import.meta.hot?.off('loupe:job', refresh);
+      import.meta.hot?.off('vite:ws:connect', refresh);
+    };
   }, [ queryClient ]);
 
   return useQuery(jobOptions);
