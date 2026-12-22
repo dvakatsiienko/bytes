@@ -69,8 +69,16 @@ One line dima adds to an ask's answer, with its time; notes stack oldest first a
 _Avoid_: comment, message
 
 **Draft**:
-Words typed in the note line and not saved yet, kept in the browser until the server has them. It belongs to the ask's question, not its id alone.
+Words typed in a line he has not left yet, kept in the browser; leaving the line or a press takes them along. It belongs to the ask's question, not its id alone.
 _Avoid_: unsent note
+
+**Press**:
+Anything dima does that writes: a pick, a tick, a hold, a reopen, a send, a word on a comment. It has an id of its own, so the server takes it once however often it is sent.
+_Avoid_: action, event, mutation
+
+**Not saved yet**:
+A press the server does not have: held up because nobody answers, or refused because the job changed since. It is kept in the browser, for all tabs, until it lands or he throws it away.
+_Avoid_: pending, offline, not sent (that is a comment the designer was not given)
 
 **Staged**:
 Saved and not handed over yet, ticked or not; only the ticked ones go.

@@ -1,60 +1,38 @@
 // comments.mjs talk|boards <port> <job> <pid> <session> — comments both ways, by real presses and the real command, one
 // `✅` or `🐞` line a check. talk: twenty comments, the batch, the handover, words taken back. boards: forty on one board,
 // an element that goes and comes back, a server that is down: it stops <pid> and starts one, whose pid it prints.
-import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { basename, join } from 'node:path';
+
+import { app, drive } from './drive.mjs';
 
 const [ part, port, job, pid, session ] = process.argv.slice(2);
 if (!([ 'talk', 'boards' ].includes(part) && port && job && pid && session)) {
   console.error('comments: talk|boards <port> <job> <pid> <session>');
   process.exit(2);
 }
-const app = join(import.meta.dirname, '../../../..');
-const url = `http://localhost:${ port }`;
-const page = `${ url }/${ basename(job) }`;
+const {
+  ab,
+  button,
+  check,
+  js,
+  key,
+  move,
+  page,
+  panel,
+  press,
+  pressButton,
+  rest,
+  serve,
+  tally,
+  type,
+  until,
+  view,
+  write: post,
+} = drive(port, job, session);
 
-const browser = 'agent-browser';
-const ab = (...args) =>
-  execFileSync(browser, [ '--session', session, ...args ], {
-    encoding: 'utf8',
-  }).trim();
-const js = (read, ...given) => {
-  const input = `(() => JSON.stringify((${ read })(...${ JSON.stringify(given) }) ?? null))()`;
-  const said = execFileSync(
-    browser,
-    [ '--session', session, 'eval', '--stdin' ],
-    { encoding: 'utf8', input },
-  );
-  const value = JSON.parse(said);
-
-  return typeof value === 'string' ? JSON.parse(value) : value;
-};
-const rest = (ms) =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
-/** the value once it is as wanted, or the last one after 5 s */
-const until = async (read, isWanted) => {
-  for (let tries = 0; tries < 25; tries += 1) {
-    const value = await read();
-    if (isWanted(value)) return value;
-    await rest(200);
-  }
-
-  return read();
-};
-const view = async () =>
-  (await fetch(`${ url }/api/jobs/${ basename(job) }`)).json();
-const post = async (call, body) =>
-  (
-    await fetch(`${ url }/api/jobs/${ basename(job) }/${ call }`, {
-      body:    JSON.stringify(body),
-      headers: { 'content-type': 'application/json' },
-      method:  'POST',
-    })
-  ).json();
 const vellum = (input, ...args) => {
   const { status, stderr, stdout } = spawnSync(
     'node',
@@ -87,37 +65,6 @@ const waiting = () => {
   };
 };
 
-const press = ([ x, y ]) => {
-  ab('mouse', 'move', String(x), String(y));
-  ab('mouse', 'down');
-  ab('mouse', 'up');
-};
-const button = (words) =>
-  js((text) => {
-    const found = [ ...document.querySelectorAll('button') ].find(
-      (one) => one.innerText.trim() === text && !one.disabled,
-    );
-    if (!found) return null;
-    const { height, width, x, y } = found.getBoundingClientRect();
-
-    return [ x + width / 2, y + height / 2 ];
-  }, words);
-const pressButton = async (words) => {
-  const at = await until(
-    () => button(words),
-    (found) => found !== null,
-  );
-  if (at) press(at);
-
-  return at !== null;
-};
-const key = (name) =>
-  js((pressed) => {
-    (document.activeElement ?? document.body).dispatchEvent(
-      new KeyboardEvent('keydown', { bubbles: true, key: pressed }),
-    );
-  }, name);
-const type = (words) => ab('keyboard', 'type', words);
 const go = async (path, ready) => {
   ab('open', `${ page }${ path }`);
   ab('wait', ready);
@@ -130,7 +77,6 @@ const groups = () =>
       title.innerText.replace(/\s+/g, ' '),
     ),
   );
-const panel = () => js(() => document.querySelector('aside').innerText);
 const bubbles = () =>
   js(() =>
     Object.fromEntries(
@@ -154,18 +100,6 @@ const isOpenLine = (path) =>
 
 const find = async (number) =>
   (await view()).comments.find((one) => one.number === number);
-
-let fails = 0;
-let checks = 0;
-const check = (name, isRight, ...seen) => {
-  checks += 1;
-  if (!isRight) fails += 1;
-  console.log(
-    isRight
-      ? `✅ ${ name }`
-      : `🐞 ${ name } — ${ JSON.stringify(seen).slice(0, 600) }`,
-  );
-};
 
 ab('set', 'viewport', '1440', '900');
 
@@ -684,14 +618,6 @@ const onBoards = async () => {
   // words typed to a server that is down
   process.kill(Number(pid));
   await rest(500);
-  const move = (to) =>
-    js(
-      (path) => {
-        history.pushState(null, '', path);
-        dispatchEvent(new PopStateEvent('popstate'));
-      },
-      `/${ basename(job) }${ to }`,
-    );
   // a tick stands in front of it in the queue
   move('/ask/1');
   await rest(300);
@@ -702,11 +628,11 @@ const onBoards = async () => {
   ab('focus', '[data-line]');
   type('said to nobody');
   ab('press', 'Enter');
-  await until(panel, (text) => text.includes('once the server is back'));
+  await until(panel, (text) => text.includes('2 of yours not saved'));
   const isSaid =
-    panel().includes('once the server is back') &&
+    panel().includes('2 of yours not saved') &&
     panel().includes('said to nobody');
-  // away and back: they are still on their way, so nothing offers to throw them away
+  // away and back: they are still on their way
   js(() => {
     history.pushState(null, '', '/');
     dispatchEvent(new PopStateEvent('popstate'));
@@ -714,17 +640,10 @@ const onBoards = async () => {
   await rest(300);
   move(`/comment/${ twin }`);
   await rest(500);
-  const isStillGoing =
-    panel().includes('said to nobody') && !panel().includes('throw away');
+  const isStillGoing = panel().includes('said to nobody');
   ab('focus', '[data-line]');
   type('and one more');
-  const child = spawn('node', [ 'server/main.ts' ], {
-    cwd:      app,
-    detached: true,
-    env:      { ...process.env, PORT: port, VELLUM_JOBS: dirname(job) },
-    stdio:    'ignore',
-  });
-  child.unref();
+  const again = serve();
   await rest(1000);
   const landed = await until(
     () => find(twin),
@@ -768,10 +687,9 @@ const onBoards = async () => {
     isListed,
     saved.words,
   );
-  console.log(`the server runs again, pid=${ child.pid }`);
+  console.log(`the server runs again, pid=${ again }`);
 };
 
 await (part === 'talk' ? talk() : onBoards());
 ab('close');
-console.log(`comments, ${ part }: ${ checks - fails } ✅ · ${ fails } 🐞`);
-process.exit(fails > 0 ? 1 : 0);
+tally(`comments, ${ part }`);

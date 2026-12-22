@@ -106,7 +106,7 @@ describe('a handover', () => {
   it('tells the designer an answer was taken back, words after it included', async () => {
     await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
     await sendToDesigner(job);
-    await reopenAsk(job, 'ask-1');
+    await reopenAsk(job, { id: 'ask-1' });
     await writeAnswer(job, { id: 'ask-1', note: 'not this', pick: null });
     await sendToDesigner(job);
     expect((await printed())[ 1 ]).toContain(
@@ -361,6 +361,45 @@ describe('the log', () => {
     ]);
   });
 
+  it('takes a press heard before no second time, and ends the handover it was cut from', async () => {
+    const tick = { id: 'ask-1', isReady: true, key: 'k1', note: '', pick: 0 };
+    await writeAnswer(job, tick);
+    await writeAnswer(job, { id: 'ask-1', key: 'k2', note: '', pick: 1 });
+    // newer words stand
+    await writeAnswer(job, tick);
+    expect((await firstAsk())?.answer?.picked).toBe('y');
+
+    const last = { ...tick, id: 'ask-2', key: 'k4' };
+    await writeAnswer(job, { ...tick, key: 'k3' });
+    await writeAnswer(job, last);
+    const path = join(job, 'replies/round-1.jsonl');
+    const lines = readFileSync(path, 'utf8').trim().split('\n');
+    // killed after the tick's line, before the handover's
+    writeFileSync(path, `${ lines.slice(0, -1).join('\n') }\n`);
+    expect(await printed()).toEqual([]);
+    await writeAnswer(job, last);
+    await writeAnswer(job, last);
+    expect(await printed()).toHaveLength(1);
+
+    await reopenAsk(job, { id: 'ask-1', key: 'k5' });
+    await reopenAsk(job, { id: 'ask-1', key: 'k5' });
+    await sendToDesigner(job, 'k6');
+    await sendToDesigner(job, 'k6');
+    expect(await printed()).toHaveLength(2);
+  });
+
+  it('asks again before it changes an answer that was applied since he looked', async () => {
+    const pick = { id: 'ask-1', isReady: true, note: '', pick: 0 };
+    await writeAnswer(job, pick);
+    await sendToDesigner(job);
+    await markAsks(job, { as: 'applied', asks: [ 'ask-1' ], version: 'v2' });
+    await expect(
+      writeAnswer(job, { ...pick, pick: 1, sawApplied: '' }),
+    ).rejects.toThrow('applied in v2 since');
+    await writeAnswer(job, { ...pick, pick: 1, sawApplied: 'v2' });
+    expect((await firstAsk())?.answer?.picked).toBe('y');
+  });
+
   it('reads what two servers wrote twice as said once', async () => {
     await writeAnswer(job, {
       id:      'ask-1',
@@ -516,7 +555,7 @@ describe('clearing', () => {
       pick:    null,
     });
     await sendToDesigner(job);
-    await reopenAsk(job, 'ask-1');
+    await reopenAsk(job, { id: 'ask-1' });
     await sendToDesigner(job);
 
     for (const { id } of (await readJobLog(job)).handovers)

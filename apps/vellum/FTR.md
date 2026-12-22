@@ -41,7 +41,7 @@
   - given one open ask is left
   - then its tick reads «send the round» and sends it, once; words half typed under another ask are saved first, keep that ask open and the round here
   - given the server is down
-  - then the page says the pick or the tick is not saved, in view and with no «saved» beside it, and it lands by itself once the server is back
+  - then the page says the pick or the tick is not saved, and it lands by itself once the server is back: see «a press is never lost»
   - given a pick and Enter that come faster than the page draws
   - then the tick is on that pick, never on the recommendation
   - decision: a pick is no answer yet, and the list behaves as orbit does (dima, 2026-11-23 and 2026-12-10); a hold let go late does nothing, as there
@@ -59,10 +59,20 @@
   - and a typed note is never dropped: a pressed option saves it with the pick, Enter saves and ticks, and leaving the line (another ask, Back, the list of jobs, «send all», a press on the boards) only saves it: the ask is open and no round is handed over
   - decision: five typed notes were lost because only Enter saved one (dima, 2026-12-10: «I worried that some of my replies didn't reach you and I spent a lot of time writing them»)
   - decision: an answer is the pick plus a thread of notes; a note never clears the pick, and a reopen keeps the notes (dima, 2026-10-02)
+- ✅ a press is never lost
+  - given a server that is down or hangs, or a page closed or reloaded in the middle
+  - when dima picks, ticks, holds, reopens, sends, resolves, takes back or writes
+  - then the page says «4 of yours not saved» and names each with its time; the list of jobs says it too
+  - and once the server is back they go by themselves, in the order he pressed over all tabs, each taken once; with the page closed they go when any page of vellum opens
+  - given one that no longer fits: the options changed, the answer was applied, an agent said more, the question is gone
+  - then it stands on the page with the reason, and so does each later press that leans on it, the tick and the send included, until he presses them again, saves the words alone or throws them away; plain words are never held back
+  - given a browser with no room to keep them
+  - then the page says to stay open
+  - known limit: a press the server got and the page did not hear of is taken, also when he throws it away in between
 - ✅ typed words are never lost
   - given a line half typed
   - when the page is reloaded, the server is stopped, or dima goes to another ask
-  - then the words are saved, or still in that ask's line; a failed save says so under the line, and the list marks the ask «a note is not saved»
+  - then the words are saved, or still in that ask's line, or under the ask as «not saved yet»; the list marks the ask
   - and the line keeps its focus while it saves, so a digit typed next picks nothing
   - given the new round dropped the question, or gave its id to another
   - then the words show apart with their old question, until dima throws them away
@@ -120,7 +130,6 @@
   - and its bubble sits on the element, also after a reload; the pointer stays on for the next one until Esc
   - and many bubbles stand side by side, each opened by one click with the view unmoved; a board zoomed far out shows their count
   - and words typed when the server is down go by themselves once it is back; words in a line whose page went away are kept, said beside the asks too, and saved by one press; none is saved twice
-  - known limit: while the server is down, words held in one tab and thrown away in another are still sent once it is back
   - decision: no send button (dima, 2026-11-22: «I want to leave a large amount of comments everywhere randomly»)
 - ✅ the comment list
   - given comments on a job

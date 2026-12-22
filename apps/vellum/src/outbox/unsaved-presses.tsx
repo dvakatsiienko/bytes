@@ -1,0 +1,143 @@
+import { Button } from '@ui/kit/components/button';
+
+import { timeOf } from '@/clock';
+import { groupOf, isStopped } from '@/outbox/outbox.ts';
+import type { Outbox, Press } from '@/outbox/outbox.ts';
+import { outbox, useOutbox } from '@/outbox/use-outbox.ts';
+
+/** what he pressed in a job and the server does not have: held up, or stopped; one just on its way is no news */
+export const unsavedOf = ({ held, presses }: Outbox, job: string) =>
+  presses.filter(
+    (press) =>
+      press.job === job &&
+      !press.isQuiet &&
+      (held.has(job) || isStopped(press)),
+  );
+
+/** they stand here until they land, or until he throws them away */
+export const UnsavedPresses = (props: {
+  /** on a page that is not the job's own */
+  isNamed?: boolean;
+  job:      string;
+}) => {
+  const now = useOutbox();
+  const unsaved = unsavedOf(now, props.job);
+  if (unsaved.length === 0) return null;
+  const waiting = unsaved.filter((press) => !isStopped(press));
+  const refused = unsaved.filter((press) => press.refused !== undefined);
+
+  const groupListJSX = refused.map((press) => {
+    const group = groupOf(unsaved, press);
+    const hasWords = asWords(press) !== press;
+
+    return (
+      <li key = { press.place } className = 'flex flex-col gap-1.5'>
+        <Presses presses = { group } />
+        <p className = 'text-destructive' role = 'alert'>
+          not done: { press.refused }
+        </p>
+        <div className = '-ml-2.5 flex flex-wrap gap-1'>
+          <Button
+            size = 'sm'
+            variant = 'ghost'
+            onClick = { () => outbox.pressAgain(press) }>
+            { group.length === 1 ? 'press it again' : 'press them again' }
+          </Button>
+          { hasWords ? (
+            <Button
+              size = 'sm'
+              variant = 'ghost'
+              onClick = { () => outbox.pressAgain(press, asWords) }>
+              save the words alone
+            </Button>
+          ) : null }
+          <Button
+            size = 'sm'
+            variant = 'ghost'
+            onClick = { () => outbox.throwAway(press) }>
+            throw away
+          </Button>
+        </div>
+      </li>
+    );
+  });
+
+  return (
+    <section
+      aria-label = 'not saved yet'
+      className = 'flex max-h-72 shrink-0 flex-col gap-2 overflow-y-auto border-t px-5 py-2.5 text-sm'
+      data-unsaved = { unsaved.length }>
+      <h2 className = 'font-medium text-destructive'>
+        { unsaved.length } of yours not saved
+        { props.isNamed ? ` in ${ props.job }` : null }
+      </h2>
+      { waiting.length > 0 ? (
+        <>
+          <p className = 'text-muted-foreground' role = 'alert'>
+            { now.held.get(props.job) } —{ ' ' }
+            { now.isKept
+              ? 'they go by themselves once it is back; close this page, and they go when you open it again'
+              : 'the browser has no room to keep them, so leave this page open: they go once the server is back' }
+          </p>
+          <Presses presses = { waiting } />
+        </>
+      ) : null }
+      { groupListJSX.length > 0 ? (
+        <ul className = 'flex flex-col gap-3'>{ groupListJSX }</ul>
+      ) : null }
+    </section>
+  );
+};
+
+const Presses = (props: { presses: readonly Press[] }) => {
+  const pressListJSX = props.presses.map((press) => {
+    return (
+      <li key = { press.place } className = 'wrap-break-word'>
+        <time
+          className = 'mr-2 text-xs text-muted-foreground tabular-nums'
+          dateTime = { press.at }>
+          { timeOf(press.at) }
+        </time>
+        { press.says }
+        { press.text ? (
+          <p className = 'whitespace-pre-wrap text-muted-foreground select-text'>
+            { press.text }
+          </p>
+        ) : null }
+      </li>
+    );
+  });
+
+  return <ul className = 'flex flex-col gap-1'>{ pressListJSX }</ul>;
+};
+
+/** what he pressed can't be any more, and his words still can: a note under the ask, an answer under the comment */
+const asWords = (press: Press): Press => {
+  if (press.call === 'answer') {
+    const { id, key, note, pick, question, isReady } = press.body;
+    const isMore = pick !== null || isReady !== undefined;
+
+    return note !== '' && isMore
+      ? {
+          ...press,
+          body: { id, key, note, pick: null, question },
+          says: `a note on ${ id }`,
+        }
+      : press;
+  }
+  if (press.call !== 'comments') return press;
+  const writes = press.body.writes.map((write) =>
+    write.kind === 'resolve' && write.text !== ''
+      ? {
+          comment: write.comment,
+          id:      write.id,
+          kind:    'reply' as const,
+          text:    write.text,
+        }
+      : write,
+  );
+
+  return writes.some((write, index) => write !== press.body.writes[ index ])
+    ? { ...press, body: { ...press.body, writes } }
+    : press;
+};

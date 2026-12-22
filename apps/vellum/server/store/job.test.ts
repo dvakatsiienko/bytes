@@ -152,7 +152,7 @@ describe("an ask's life", () => {
     await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
     await sendToDesigner(job);
     await markAsks(job, { as: 'applied', asks: [ 'ask-1' ], version: 'v2' });
-    await reopenAsk(job, 'ask-1');
+    await reopenAsk(job, { id: 'ask-1' });
     expect(await stateOf('ask-1')).toBe('open');
   });
 
@@ -160,7 +160,7 @@ describe("an ask's life", () => {
     await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
     await sendToDesigner(job);
     await markAsks(job, { as: 'applied', asks: [ 'ask-1' ], version: 'v2' });
-    await reopenAsk(job, 'ask-1');
+    await reopenAsk(job, { id: 'ask-1' });
     await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 1 });
     expect(await stateOf('ask-1')).toBe('answered');
   });
@@ -202,7 +202,7 @@ describe('notes', () => {
       note:    'keep this',
       pick:    0,
     });
-    await reopenAsk(job, 'ask-1');
+    await reopenAsk(job, { id: 'ask-1' });
     const [ ask ] = (await readJob(job)).asks;
     expect([ ask?.state, ask?.answer?.notes.length ]).toEqual([ 'open', 1 ]);
   });
@@ -220,7 +220,10 @@ describe('notes', () => {
       }),
     );
     expect((await readJob(job)).asks[ 0 ]?.answer?.notes).toEqual([
-      { at: '2026-10-02T12:00:00.000Z', text: 'old line' },
+      expect.objectContaining({
+        at:   '2026-10-02T12:00:00.000Z',
+        text: 'old line',
+      }),
     ]);
   });
 });
@@ -319,7 +322,7 @@ describe('a moved ask', () => {
   });
 
   it('cannot be reopened', async () => {
-    await expect(reopenAsk(job, 'ask-3')).rejects.toThrow('locked');
+    await expect(reopenAsk(job, { id: 'ask-3' })).rejects.toThrow('locked');
   });
 });
 

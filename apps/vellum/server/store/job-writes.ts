@@ -7,6 +7,7 @@ import type {
   Mark,
   Marked,
   NumberedBoards,
+  ReopenInput,
 } from '../../wire/index.ts';
 import { numberJob } from '../numbers/index.ts';
 import {
@@ -49,17 +50,27 @@ export const writeAnswer = (jobDir: string, input: AnswerInput) =>
 const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
   const asks = await readAsks(jobDir);
   const ask = asks.asks.find((candidate) => candidate.id === input.id);
+  const before = await readJobLog(jobDir);
+  const heard = heardIn(before, input.key);
+  const isReworded =
+    input.question !== undefined && input.question !== ask?.question;
+  // a press sent again after a lost reply must not undo a newer one; cut short before its handover, it goes on from there
+  if (
+    heard &&
+    (isReworded ||
+      before.sentReplies.has(heard.reply.id) ||
+      heard.thread.replies.at(-1) !== heard.reply)
+  )
+    return;
   if (!ask) throw new InputError(`no ask ${ input.id } in asks.json`);
-  if (input.question !== undefined && input.question !== ask.question)
+  if (isReworded)
     throw new InputError(
       `${ input.id } asks something else now — read it again, your words are still here`,
     );
   const option = optionOf(ask, input);
-  const before = await readJobLog(jobDir);
   const thread = threadOf(before, ask, asks.round);
-  // a save tried again after a lost reply: its note landed the first time
-  const isKnown =
-    thread?.replies.some((reply) => reply.id === input.key) === true;
+  const isKnown = heard !== undefined;
+  // its note landed the first time
   const note = isKnown ? '' : input.note.trim();
   if (
     input.pick === null &&
@@ -77,6 +88,9 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
     throw new InputError(
       `${ input.id }'s target moved — it is locked until the designer re-pins it`,
     );
+
+  if (!isKnown && (input.pick !== null || input.isReady !== undefined))
+    checkApplied(thread, input);
 
   const standing = standingOf(thread?.replies ?? []);
   const choice =
@@ -114,7 +128,7 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
         ...(choice.youDecide ? { youDecide: true } : {}),
       },
     ]);
-  } else if (!input.sendNow) return;
+  } else if (!(input.sendNow || isKnown)) return;
   if (!ready) return;
   // the tick that closes the last open ask hands the round over; the others wait for it, or for a send
   const after = await readJobLog(jobDir);
@@ -122,6 +136,28 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
     await handOver(jobDir, asks, after, moved, 'all answered');
   else if (input.sendNow)
     await handOver(jobDir, asks, after, moved, 'send to designer');
+};
+
+/** the line a press left when it was heard before */
+const heardIn = (log: JobLog, key: string | undefined) => {
+  if (key === undefined) return undefined;
+
+  for (const thread of log.threads) {
+    const reply = thread.replies.find(({ id }) => id === key);
+    if (reply) return { reply, thread };
+  }
+
+  return undefined;
+};
+
+/** he changes an answer that was built since he looked: he should know that first */
+const checkApplied = (
+  thread: Thread | undefined,
+  { id, sawApplied }: Pick<AnswerInput, 'id' | 'sawApplied'>,
+) => {
+  const version = thread?.applied?.in ?? '';
+  if (sawApplied !== undefined && version !== sawApplied)
+    throw new InputError(`${ id } was applied in ${ version } since`);
 };
 
 /** the words of the option the page names; null for none of them */
@@ -142,6 +178,7 @@ const handOver = async (
   log: JobLog,
   moved: ReadonlySet<string>,
   by: 'all answered' | 'send to designer',
+  handover: string = randomUUID(),
 ) => {
   const threads = waitingThreads(log, threadsOfAsks(asks, log, moved));
   const replies = threads.flatMap((thread) => stagedOf(log, thread));
@@ -150,7 +187,6 @@ const handOver = async (
     if (by === 'all answered') return false;
     if ((await countUnsentComments(jobDir)) === 0) return false;
   }
-  const handover = randomUUID();
   const versions = numbersOf(log, threads);
 
   // a file holds what became of its own replies, so an older round can be cleared alone
@@ -202,12 +238,15 @@ const numbersOf = (log: JobLog, threads: readonly Thread[]) => {
 };
 
 /** dima's «send all»: hands over every ticked ask since the last handover; the rest stay open */
-export const sendToDesigner = (jobDir: string) =>
+export const sendToDesigner = (jobDir: string, key?: string) =>
   inTurn(jobDir, async () => {
     const asks = await readAsks(jobDir);
     const log = await readJobLog(jobDir);
+    // heard before
+    if (log.handovers.some(({ handover }) => handover === key)) return;
     const moved = await movedOnDisk(jobDir, asks, log);
-    if (await handOver(jobDir, asks, log, moved, 'send to designer')) return;
+    if (await handOver(jobDir, asks, log, moved, 'send to designer', key))
+      return;
     const isUnticked = asks.asks.some((ask) => {
       const thread = threadOf(log, ask, asks.round);
 
@@ -244,10 +283,12 @@ export const closeRound = (jobDir: string) =>
   });
 
 /** reopening drops the pick, so the ask is open again and the designer's seen / applied no longer match; its notes stay */
-export const reopenAsk = (jobDir: string, id: string) =>
+export const reopenAsk = (jobDir: string, input: ReopenInput) =>
   inTurn(jobDir, async () => {
+    const { id, key } = input;
     const asks = await readAsks(jobDir);
     const log = await readJobLog(jobDir);
+    if (heardIn(log, key)) return;
     if ((await movedOnDisk(jobDir, asks, log)).has(id))
       throw new InputError(
         `${ id }'s target moved — it is locked until the designer re-pins it`,
@@ -255,10 +296,12 @@ export const reopenAsk = (jobDir: string, id: string) =>
     const ask = asks.asks.find((candidate) => candidate.id === id);
     if (!ask || [ 'cleared', 'open' ].includes(askStateOf(ask, asks, log)))
       throw new InputError(`${ id } has no answer to reopen`);
+    checkApplied(threadOf(log, ask, asks.round), input);
     await appendLog(jobDir, asks.round, [
       {
         ...lineOf('dima', asks.round),
         ask:      id,
+        id:       key ?? randomUUID(),
         kind:     'reopen',
         question: ask.question,
       },

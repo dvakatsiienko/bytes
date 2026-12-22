@@ -57,10 +57,10 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
 - `cli/` — the agents' side, a file a verb: `round`, `wait`, `mark`, `replies`, `comments`, `clear` (`bun run vellum --help`);
   `words.ts` is what it prints. It reads the job's files itself and writes only through the server (`client.ts`), which
   `ensure-server.ts` starts when it is down: the server of the checkout the command sits in, or the one `VELLUM_URL` names.
-- `src/asks/` — the question list: the list, one ask, its note line, the round's status, the keys, the saves.
+- `src/asks/` — the question list: the list, one ask, its note line, the round's status, the keys, the presses.
   `drafts.ts`: words typed and not saved yet, in localStorage under a key with no app name in it.
-- `src/comments/` — the comment list, one comment and its line, the line a click on a board opens, and the writes: each carries its
-  own id and is sent until the server has it. `src/http/` (the calls) and `src/drafts/` (typed words in localStorage, a store a kind) serve both lists.
+- `src/comments/` — the comment list, one comment and its line, the line a click on a board opens, and the writes. `src/outbox/`: every press that writes is stored here first (localStorage, an entry a press) and sent from here, oldest first, by one tab at a time
+  under a lock; the lists draw what is in it as if it had landed. A new way to write goes through `addPress`, never a call of its own. `src/http/` (the calls) and `src/drafts/` (typed words in localStorage, a store a kind) serve both lists.
 - `src/surface/` — pan and zoom; it is told which board to frame and knows no ask. `src/board/` — one board's frame
   and the ring on its pin; `frame.ts` alone reaches into the board's document, also for the element under the comment pointer; `bubbles.tsx`: the comments on it. `src/geometry/` — rects and zoom as plain functions. `src/nav/` — the path and moving along it.
 - `src/shell/` — the page itself: it finds the open ask and its pin, and holds the error boundaries and the tab.

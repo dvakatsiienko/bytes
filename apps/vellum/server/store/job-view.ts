@@ -100,7 +100,7 @@ const answerOf = (thread: Thread, ask: Ask): Answer => {
   return {
     notes: thread.replies.flatMap((reply) =>
       reply.kind === 'answer' && reply.note !== ''
-        ? [{ at: reply.at, text: reply.note }]
+        ? [{ at: reply.at, id: reply.id, text: reply.note }]
         : [],
     ),
     pick:   index === -1 ? null : index,

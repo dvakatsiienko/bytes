@@ -3,7 +3,7 @@ import { BuildBadge } from '@ui/kit/components/build-badge';
 
 import type { CommentView, JobView, Route } from '../../wire/index.ts';
 import { askIdOf, parseRoute } from '../../wire/index.ts';
-import { AskPanel, openCountOf, useJob } from '@/asks';
+import { AskPanel, openCountOf, useJob, useSendPresses } from '@/asks';
 import {
   CommentPanel,
   lineName,
@@ -23,6 +23,7 @@ import { Surface } from '@/surface';
 
 /** the boards on the left, the asks on the right; the path says which job, and which ask is open */
 export const Loupe = () => {
+  useSendPresses();
   const target = parseRoute(usePath());
   const job = useJob(target.job);
   const isGone = isMissing(job.error);
@@ -152,7 +153,6 @@ const Job = (props: JobProps) => {
         <Section name = 'panel'>
           <Panel
             job = { job }
-            write = { write }
             writingNow = { writingNow }
             shows = {
               target.kind === 'comment' || target.kind === 'comments'

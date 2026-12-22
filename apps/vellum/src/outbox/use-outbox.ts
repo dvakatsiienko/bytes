@@ -1,0 +1,19 @@
+import { useEffect, useEffectEvent, useSyncExternalStore } from 'react';
+
+import { createOutbox } from '@/outbox/outbox.ts';
+import type { Press } from '@/outbox/outbox.ts';
+
+/** this page's one outbox */
+export const outbox = createOutbox();
+
+export const addPress = outbox.add;
+/** as it is this moment, for a press that comes before the page has drawn the one before it */
+export const outboxNow = outbox.read;
+export const useOutbox = () =>
+  useSyncExternalStore(outbox.subscribe, outbox.read);
+
+/** the page sends for as long as it is open; `onLanded` ends once the job shows the press */
+export const useSending = (onLanded: (press: Press) => Promise<unknown>) => {
+  const handleLanded = useEffectEvent(onLanded);
+  useEffect(() => outbox.start((press) => handleLanded(press)), []);
+};

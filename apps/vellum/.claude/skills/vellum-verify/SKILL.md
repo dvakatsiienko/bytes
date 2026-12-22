@@ -51,13 +51,18 @@ them needs a fresh `start`.
   tick with words half typed in a second tab, an answer taken back, a long question whole at two widths. It adds three
   asks to the job, so it wants a fresh `start`.
   - red: `src/asks/use-hold.ts` `if (performance.now() - pressedAt < TAP_MS) on.tap()` → `on.tap()` → `🐞 5c a hold`;
-    `src/asks/use-save-answer.ts` `save(other, { isInsistent: true })` taken out → `🐞 5d the last tick`
+    `src/asks/use-save-answer.ts` `save(other)` in `tick` taken out → `🐞 5d the last tick`
 - `$K comments 5295` — **comments both ways**, 17 checks, about 40 s: twenty by hand on four boards, a batch claimed and
   answered, «needs you» and «resolved, new», the handover with picks and comments in one block, words changed and taken
   back, forty on one board, an element that goes and comes back, an answer typed to a dead server, words cut off with their page. It starts and stops
   two servers of its own, on the port and the one above, and drives the real command.
   - red: `src/comments/comment-panel.tsx` `if (left?.isNew)` → `if (!left)` → `🐞 10c opened by its link`; `isInLine || ` taken out → `🐞 an agent resolves`;
     `src/board/bubbles.tsx` `onClick = { openInPlace }` → `onClick = { handleLinkClick }` → `🐞 10f forty on one board`
+- `$K presses 5297` — **a press is never lost**, 9 checks, about 45 s: a dead server and a closed page, two tabs, a server killed five times
+  while thirty presses go out, a lost reply, a browser with no room, a frozen server, a frozen tab, a job that changed meanwhile. It starts and
+  stops two servers of its own, on the port and the one above.
+  - red: `src/outbox/outbox.ts` `localStorage.setItem(PREFIX + press.place, JSON.stringify(press))` taken out → `🐞 four presses to a dead server`;
+    `!isStopped(later) &&` → `false &&` → `🐞 his options turned round`
 - `$K server 5293` — **the server nobody starts**, 8 checks on two jobs of its own, one with a space in its name: a
   tree with no jobs folder, two commands at once, the list of jobs, a line left by the logo, a tab in the
   background, a job folder that comes back, older code. It starts and stops its own server, so it needs no `start`.

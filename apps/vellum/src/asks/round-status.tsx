@@ -10,8 +10,9 @@ import {
   isSent,
   openCountOf,
 } from '@/asks/ask-order.ts';
-import { useSendToDesigner } from '@/asks/client.ts';
-import { clockOf } from '@/asks/clock.ts';
+import { sendToDesigner } from '@/asks/client.ts';
+import { clockOf } from '@/clock';
+import { isStopped, useOutbox } from '@/outbox';
 
 /**
  * The round goes to the designer in one handover: by itself with the last tick,
@@ -19,7 +20,12 @@ import { clockOf } from '@/asks/clock.ts';
  * this round alone, and never calls something sent while a change still waits.
  */
 export const RoundBar = (props: { job: JobView }) => {
-  const sendToDesigner = useSendToDesigner(props.job.name);
+  const isSending = useOutbox().presses.some(
+    (press) =>
+      press.call === 'send' &&
+      press.job === props.job.name &&
+      !isStopped(press),
+  );
   const staged = stagedCountOf(props.job);
 
   return (
@@ -36,20 +42,13 @@ export const RoundBar = (props: { job: JobView }) => {
         </output>
         <Button
           className = 'ml-auto'
+          disabled = { staged + props.job.unsentComments === 0 || isSending }
           size = 'sm'
           variant = 'outline'
-          disabled = {
-            staged + props.job.unsentComments === 0 || sendToDesigner.isPending
-          }
-          onClick = { () => sendToDesigner.mutate() }>
+          onClick = { () => sendToDesigner(props.job.name) }>
           send all
         </Button>
       </div>
-      { sendToDesigner.error ? (
-        <p className = 'text-destructive' role = 'alert'>
-          not sent: { sendToDesigner.error.message }
-        </p>
-      ) : null }
     </div>
   );
 };

@@ -32,7 +32,13 @@ export type {
   HandedOver,
   Written,
 } from './comments.ts';
-export { answerBody, deliveredBody, markBody, reopenBody } from './messages.ts';
+export {
+  answerBody,
+  deliveredBody,
+  markBody,
+  reopenBody,
+  sendBody,
+} from './messages.ts';
 export type {
   Answer,
   AnswerInput,
@@ -45,6 +51,8 @@ export type {
   Mark,
   Marked,
   NumberedBoards,
+  ReopenInput,
+  SendInput,
 } from './messages.ts';
 export { isOnlyWrapping, NAMING, NOT_DRAWN, NUMBER } from './parts.ts';
 export type { Part } from './parts.ts';

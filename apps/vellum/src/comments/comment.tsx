@@ -6,7 +6,9 @@ import { MapPinOffIcon } from 'lucide-react';
 
 import type { CommentView, CommentWord, JobView } from '../../wire/index.ts';
 import { commentPath } from '../../wire/index.ts';
+import { timeOf } from '@/clock';
 import type { useWriteComment } from '@/comments/client.ts';
+import { sawOf } from '@/comments/client.ts';
 import { draftOf, dropDraft, lineName, typeLine } from '@/comments/drafts.ts';
 import { WordLine } from '@/comments/word-line';
 import { handleLinkClick } from '@/nav';
@@ -60,6 +62,7 @@ export const Comment = (props: CommentProps) => {
           </p>
           { isMoved ? <MovedNote comment = { comment } /> : null }
           <Words words = { comment.words } />
+          <UnsavedWords words = { write.unsavedWordsOf(comment.number) } />
           <Answer comment = { comment } job = { job.name } write = { write } />
         </div>
       ) : (
@@ -119,6 +122,17 @@ const Words = (props: { words: readonly CommentWord[] }) => {
   return <ol className = 'flex flex-col gap-2.5'>{ wordListJSX }</ol>;
 };
 
+const UnsavedWords = (props: { words: { id: string; text: string }[] }) => {
+  return props.words.map(({ id, text }) => {
+    return (
+      <div key = { id } className = 'text-sm wrap-break-word'>
+        <span className = 'text-xs text-destructive'>not saved yet</span>
+        <p className = 'whitespace-pre-wrap select-text'>{ text }</p>
+      </div>
+    );
+  });
+};
+
 /** his line under it, and what else he can do with it */
 const Answer = (
   props: Omit<CommentProps, 'isMoved' | 'isOpen' | 'job'> & { job: string },
@@ -147,8 +161,12 @@ const Answer = (
       );
     dropDraft(reword);
   }, [ canReword, isRewording, job, opening, reply, reword ]);
+  const saw = sawOf(comment);
+  const isActing = write.isActing(number);
   const does = (kind: 'reopen' | 'remove') => () =>
-    write.write({ comment: number, id: crypto.randomUUID(), kind });
+    write.write(`${ kind === 'reopen' ? 'reopen' : 'take back' } #${ number }`, [
+      { comment: number, id: crypto.randomUUID(), kind, saw },
+    ]);
 
   // read meanwhile, the line stays under his hands, and what he types is his answer
   if (isRewording) {
@@ -183,13 +201,16 @@ const Answer = (
   const save = () => write.saveLine(reply);
   // words typed already go with it, as its last ones
   const resolve = () => {
-    if (write.saveLine(reply, 'resolve')) return;
-    write.write({
-      comment: number,
-      id:      crypto.randomUUID(),
-      kind:    'resolve',
-      text:    '',
-    });
+    if (write.saveLine(reply, 'resolve', saw)) return;
+    write.write(`resolve #${ number }`, [
+      {
+        comment: number,
+        id:      crypto.randomUUID(),
+        kind:    'resolve',
+        saw,
+        text:    '',
+      },
+    ]);
   };
   const pressResolve = () => {
     resolve();
@@ -215,6 +236,7 @@ const Answer = (
       <div className = 'flex items-center gap-1.5'>
         { comment.state === 'open' ? (
           <Button
+            disabled = { isActing }
             size = 'sm'
             variant = 'outline'
             onClick = { pressResolve }
@@ -222,7 +244,11 @@ const Answer = (
             resolve
           </Button>
         ) : (
-          <Button size = 'sm' variant = 'outline' onClick = { does('reopen') }>
+          <Button
+            disabled = { isActing }
+            size = 'sm'
+            variant = 'outline'
+            onClick = { does('reopen') }>
             reopen
           </Button>
         ) }
@@ -240,7 +266,11 @@ const Answer = (
           </Button>
         ) : null }
         { comment.canRemove ? (
-          <Button size = 'sm' variant = 'ghost' onClick = { does('remove') }>
+          <Button
+            disabled = { isActing }
+            size = 'sm'
+            variant = 'ghost'
+            onClick = { does('remove') }>
             take back
           </Button>
         ) : null }
@@ -260,20 +290,6 @@ const DID = {
 const keepFocus = (event: MouseEvent) => event.preventDefault();
 
 const nameOf = (by: string) => (by === 'dima' ? 'you' : by);
-
-/** a comment outlives its day, so an older word says its date too */
-const timeOf = (at: string) => {
-  const date = new Date(at);
-  const time = date.toLocaleTimeString([], {
-    hour:      '2-digit',
-    hourCycle: 'h23',
-    minute:    '2-digit',
-  });
-
-  return date.toDateString() === new Date().toDateString()
-    ? time
-    : `${ date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) } ${ time }`;
-};
 
 interface CommentProps {
   comment: CommentView;

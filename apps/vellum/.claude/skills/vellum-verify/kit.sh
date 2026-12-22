@@ -16,6 +16,8 @@
 #                               an answer taken back; it adds three asks to the job, so it wants a fresh `start`
 #   comments <port>             comments both ways, spec lines 7 to 10f, by real presses and the real command, in two parts side by
 #                               side on two copies of its own, <port> and the one above; starts and stops its own servers
+#   presses <port>              what he presses while the server is dead, hangs or loses its reply, over two tabs and a closed page;
+#                               in two parts side by side, as comments
 #   loads <port> [/path…]       opens the first path, moves in page to the rest (default /speak /speak/ask/1),
 #                               counts each board iframe's loads; exit 1 when one loaded twice
 #   boards <port>               visits every board variant path, one `✅ /speak/board/<name>` line each
@@ -455,7 +457,7 @@ case "${1:-}" in
     line='textarea[aria-label^="add a note"]'
     held() { agent-browser get value "${line}" 2>/dev/null; }
     notes() { jq -r 'select(.kind == "answer").note' "${job}/replies/round-1.jsonl" 2>/dev/null | grep -cx "$1"; }
-    panel() { agent-browser get text aside | tr '\n' ' '; }
+    panel() { agent-browser get text aside | tr -s '\n ' ' '; }
     open() {
       agent-browser open "${url}/speak/ask/$1" >/dev/null
       agent-browser wait "${line}" >/dev/null
@@ -511,7 +513,7 @@ case "${1:-}" in
     sleep 0.6
     waiting=$(panel)
     go '/speak/ask/2'
-    dead=$(held)
+    dead="«$(held)» $(panel)"
     cd "${app}" || exit 2
     VELLUM_JOBS="$(dirname "${job}")" PORT="${port}" timeout 3600 node server/main.ts > "${job}/../dev.log" 2>&1 &
     pid=$!
@@ -525,12 +527,12 @@ case "${1:-}" in
       || fail 'a restarted server' "heard ${heard}, same tab $(agent-browser eval 'window.__sameTab === true')"
     sleep 1.5
     open 2
-    [[ "${said}" == *'not saved: the local server does not answer'* ]] && [[ "${marked}" == *'a note is not saved'* ]] \
-      && [ "${dead}" = '2 more' ] && [ -z "$(held)" ] && [ "$(notes '2 more')" = 1 ] && [ "$(api '.asks[1].state')" = answered ] \
-      && pass 'typed words: with the server dead the save says so, the list marks the ask, the words stay in the line, and the tick lands by itself, once, after the restart' \
-      || fail 'typed words, a dead server' "said «$(grep -o 'not saved[^.]*' <<< "${said}" | head -1)», line «${dead}» → «$(held)», $(notes '2 more') on file, ask-2 $(api '.asks[1].state')"
-    [[ "${waiting}" == *'not saved: the local server does not answer'* ]] && [[ "${waiting}" != *'saved, and no answer'* ]] \
-      && pass 'a pick with the server dead: the page says «not saved» and nowhere «saved»' \
+    [[ "${said}" == *'1 of yours not saved the local server does not answer'* ]] && [[ "${marked}" == *'your answer is not saved'* ]] \
+      && [[ "${dead}" == '«» '*'2 more'*'not saved yet'* ]] && [ -z "$(held)" ] && [ "$(notes '2 more')" = 1 ] && [ "$(api '.asks[1].state')" = answered ] \
+      && pass 'typed words: with the server dead the save says so, the list marks the ask, the words stand under the ask as not saved, and the tick lands by itself, once, after the restart' \
+      || fail 'typed words, a dead server' "said «$(grep -o 'not saved[^.]*' <<< "${said}" | head -1)», then «$(grep -o '.\{30\}not saved.\{20\}' <<< "${dead}" | tr '\n' ' ')», $(notes '2 more') on file, ask-2 $(api '.asks[1].state')"
+    [[ "${waiting}" == *'2 of yours not saved the local server does not answer'* ]] \
+      && pass 'a pick with the server dead: the page counts it as not saved' \
       || fail 'a pick with the server dead' "$(grep -o '[^.]*saved[^.]*' <<< "${waiting}" | head -2 | tr '\n' ' ')"
     agent-browser focus "${line}" >/dev/null
     agent-browser keyboard type 'left over' >/dev/null
@@ -647,22 +649,24 @@ case "${1:-}" in
     exit $((fails > 0))
     ;;
 
-  comments)
+  comments | presses)
     port=${2:?port}
+    probe=$1
     part() {
       started=$("$0" start "$2") || { echo "🐞 $1 — ${started}"; return 1; }
       read -r job _ pid <<<"$(sed -E 's/(job|port|pid)=//g' <<<"${started}")"
-      said=$(VELLUM_URL="http://localhost:$2" timeout 170 node "${kit}/probes/comments.mjs" "$1" "$2" "${job}" "${pid}" "verify-vellum-$2" 2>&1)
+      said=$(VELLUM_URL="http://localhost:$2" timeout 170 node "${kit}/probes/${probe}.mjs" "$1" "$2" "${job}" "${pid}" "verify-vellum-$2" 2>&1)
       code=$?
       printf '%s\n' "${said}"
       again=$(grep -oE 'pid=[0-9]+$' <<<"${said}" | cut -d= -f2)
       "$0" stop "${again:-${pid}}" "${job}" >/dev/null
       return "${code}"
     }
-    part talk "${port}" & talk=$!
-    part boards $((port + 1)) & boards=$!
-    wait "${talk}" || fails=1
-    wait "${boards}" || fails=1
+    if [ "${probe}" = comments ]; then parts=(talk boards); else parts=(gone hung); fi
+    part "${parts[0]}" "${port}" & first=$!
+    part "${parts[1]}" $((port + 1)) & second=$!
+    wait "${first}" || fails=1
+    wait "${second}" || fails=1
     exit "${fails}"
     ;;
 

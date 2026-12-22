@@ -3,17 +3,27 @@ import { useEffect } from 'react';
 import { jobPath } from '../../wire/index.ts';
 import { useJobs } from '@/asks';
 import { handleLinkClick } from '@/nav';
+import { unsavedOf, UnsavedPresses, useOutbox } from '@/outbox';
 import { errorText } from '@/shell/section';
 import { setTab } from '@/shell/tab.ts';
 
 /** the app's root: every job this server holds, also where a link to a job that is not there lands */
 export const JobList = (props: { missing?: string }) => {
   const jobs = useJobs();
+  const outbox = useOutbox();
   useEffect(() => {
     setTab('vellum', 0);
   }, []);
 
+  // a job that is gone, or not heard of while the server is down, has no line to say it on
+  const unlistedJobs = new Set(
+    outbox.presses.flatMap(({ job }) =>
+      jobs.data?.includes(job) ? [] : [ job ],
+    ),
+  );
   const jobListJSX = (jobs.data ?? []).map((job) => {
+    const unsaved = unsavedOf(outbox, job).length;
+
     return (
       <li key = { job }>
         <a
@@ -21,6 +31,11 @@ export const JobList = (props: { missing?: string }) => {
           href = { jobPath(job) }
           onClick = { handleLinkClick }>
           { job }
+          { unsaved > 0 ? (
+            <span className = 'ml-2 font-normal text-destructive tabular-nums'>
+              { unsaved } not saved yet
+            </span>
+          ) : null }
         </a>
       </li>
     );
@@ -48,6 +63,9 @@ export const JobList = (props: { missing?: string }) => {
           </p>
         ) : null }
         <ul className = '-mx-3'>{ jobListJSX }</ul>
+        { [ ...unlistedJobs ].map((job) => {
+          return <UnsavedPresses key = { job } isNamed job = { job } />;
+        }) }
       </div>
     </main>
   );

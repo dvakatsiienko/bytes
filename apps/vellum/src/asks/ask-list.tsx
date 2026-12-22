@@ -5,6 +5,7 @@ import type { AskView, JobView } from '../../wire/index.ts';
 import { Ask } from '@/asks/ask';
 import { AskLink } from '@/asks/ask-link';
 import { hasChoice } from '@/asks/ask-order.ts';
+import { useUnsavedAsks } from '@/asks/client.ts';
 import { draftKey, typeDraft, useDrafts } from '@/asks/drafts.ts';
 import { LeftDrafts } from '@/asks/note-line';
 import { useAskKeys } from '@/asks/use-ask-keys.ts';
@@ -19,10 +20,8 @@ export const AskList = (props: AskListProps) => {
   const drafts = useDrafts();
   const { active, job } = props;
   const jobName = job.name;
-  const { errors, isLast, pick, save, saving, tick, untick } = useSaveAnswer(
-    job,
-    active,
-  );
+  const { isLast, pick, save, tick, untick } = useSaveAnswer(job, active);
+  const unsaved = useUnsavedAsks(jobName);
   useAskKeys({ jobName, pick, tick });
 
   // the whole questions make a long list: an ask opened by a key shows its tick too
@@ -52,11 +51,8 @@ export const AskList = (props: AskListProps) => {
           <StateChip ask = { ask } />
           { isActive ? null : (
             <UnsavedMark
+              hasError = { unsaved.asks.has(ask.id) }
               hasNote = { draftKey(jobName, ask) in drafts }
-              hasError = {
-                draftKey(jobName, ask) in errors ||
-                saving.get(ask.id)?.why !== undefined
-              }
             />
           ) }
         </AskLink>
@@ -71,12 +67,11 @@ export const AskList = (props: AskListProps) => {
           <Ask
             ask = { ask }
             board = { job.boards.find((board) => board.file === ask.board) }
-            error = { errors[ draftKey(jobName, ask) ] }
             isLast = { isLast(ask) }
-            isSaving = { saving.has(ask.id) }
+            isUnsaved = { unsaved.asks.has(ask.id) }
             job = { job.name }
             line = { drafts[ draftKey(jobName, ask) ]?.text ?? '' }
-            retrying = { saving.get(ask.id)?.why }
+            unsavedNotes = { unsaved.ids }
             onLeave = { () => save(ask) }
             onPick = { (choice) => pick(ask, choice) }
             onTick = { (sendNow) => tick(ask, sendNow) }

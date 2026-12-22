@@ -4,6 +4,10 @@ import type { CommentView } from './comments.ts';
 
 /** what the page, the server and the command say to each other */
 
+const pressKey = z.string().min(1).optional();
+/** the board version he saw the answer applied in, '' for none: a press that waited for hours may meet a newer one */
+const sawApplied = z.string().optional();
+
 /** what dima says about one ask: a choice, a note, a tick, or all at once */
 export const answerBody = z.object({
   id:      z.string(),
@@ -13,8 +17,8 @@ export const answerBody = z.object({
    * picks are kept and close no round.
    */
   isReady: z.boolean().optional(),
-  /** made by the page: the same save tried again adds nothing */
-  key:     z.string().min(1).optional(),
+  /** made by the page, one a press: the same press heard twice does nothing the second time */
+  key:     pressKey,
   /** a note to add to the thread, or '' for none */
   note:    z.string(),
   /** the words of the picked option as the page showed them */
@@ -27,10 +31,16 @@ export const answerBody = z.object({
   ]),
   /** the question as the page showed it */
   question: z.string().optional(),
+  sawApplied,
   /** the ask goes to the designer now, and every ready one with it */
   sendNow:  z.boolean().optional(),
 });
-export const reopenBody = z.object({ id: z.string() });
+export const reopenBody = z.object({
+  id:  z.string(),
+  key: pressKey,
+  sawApplied,
+});
+export const sendBody = z.object({ key: pressKey });
 
 /** `ask-1` for the last answer the designer was given, `ask-1@2` for its second one */
 const askVersions = z.array(z.string()).min(1);
@@ -50,6 +60,8 @@ export const deliveredBody = z.object({
 });
 
 export type AnswerInput = z.infer<typeof answerBody>;
+export type ReopenInput = z.infer<typeof reopenBody>;
+export type SendInput = z.infer<typeof sendBody>;
 
 export type AskState = 'open' | 'answered' | 'seen' | 'applied' | 'cleared';
 
@@ -77,7 +89,7 @@ export interface Cleared {
 
 /** where an ask's answer stands now */
 export interface Answer {
-  notes:     { at: string; text: string }[];
+  notes:     { at: string; id: string; text: string }[];
   /** index into today's `options`; null for no pick, or one the designer took away */
   pick:      number | null;
   /** the picked option's words */

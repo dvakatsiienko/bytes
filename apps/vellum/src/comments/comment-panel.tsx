@@ -5,6 +5,7 @@ import { Kbd } from '@ui/kit/components/kbd';
 import type { CommentView, JobView } from '../../wire/index.ts';
 import { commentPath, commentsPath } from '../../wire/index.ts';
 import type { useWriteComment } from '@/comments/client.ts';
+import { sawOf } from '@/comments/client.ts';
 import { Comment } from '@/comments/comment';
 import { groupOf, groupsOf } from '@/comments/comment-order.ts';
 import type { Placed } from '@/comments/comment-order.ts';
@@ -56,7 +57,8 @@ export const CommentPanel = (props: CommentPanelProps) => {
   const leftRef = useRef(openComment);
   const lookedAt = useEffectEvent((number: number | undefined) => {
     const left = job.comments.find((comment) => comment.number === number);
-    if (left?.isNew) write.write(lookedOf(left));
+    if (left?.isNew)
+      write.write(`look at #${ left.number }`, [ lookedOf(left) ], true);
   });
   useEffect(() => {
     const left = leftRef.current;
@@ -157,7 +159,9 @@ export const CommentPanel = (props: CommentPanelProps) => {
                   className = '-my-1 -mr-2.5'
                   size = 'sm'
                   variant = 'ghost'
-                  onClick = { () => write.write(...comments.map(lookedOf)) }>
+                  onClick = { () =>
+                    write.write('seen all', comments.map(lookedOf))
+                  }>
                   seen all
                 </Button>
               ) : null }
@@ -189,10 +193,11 @@ const GROUPS = [
   { id: 'resolved', title: 'resolved' },
 ] as const;
 
-const lookedOf = ({ number }: CommentView) => ({
-  comment: number,
+const lookedOf = (comment: CommentView) => ({
+  comment: comment.number,
   id:      crypto.randomUUID(),
   kind:    'looked' as const,
+  saw:     sawOf(comment),
 });
 
 /** a line takes its own keys, a focused button or link its own Enter */
@@ -203,43 +208,23 @@ const isTaken = (target: EventTarget | null, key: string) =>
     (target instanceof HTMLAnchorElement ||
       target instanceof HTMLButtonElement));
 
-/** a write that did not land: held up, it goes by itself; refused, it says why */
-export const WriteProblem = (props: Pick<CommentPanelProps, 'write'>) => {
-  const { held, refused } = props.write;
-  if (!(held ?? refused)) return null;
-
-  return (
-    <p className = 'border-t px-5 py-2.5 text-sm text-destructive' role = 'alert'>
-      { held
-        ? `your comment is not saved: ${ held } — keep this page open, it is saved by itself once the server is back`
-        : `your comment is not saved: ${ refused }` }
-    </p>
-  );
-};
-
-/** the words of this job that are typed and not saved: no line open on screen holds them, and they are not going out right now, or something holds them up */
+/** the words of this job that are typed and not saved: no line open on screen holds them */
 const useLeftLines = (
   job: string,
   writingNow: readonly (string | undefined)[],
-  write: ReturnType<typeof useWriteComment>,
 ) =>
   Object.entries(useDrafts()).filter(
     ([ name, draft ]) =>
       draft.job === job &&
       draft.text.trim() !== '' &&
-      !writingNow.includes(name) &&
-      (!write.isOnTheWay(draft.key) || write.held !== undefined),
+      !writingNow.includes(name),
   );
 
 /** beside the asks: that there are such words, and the way to them */
 export const LeftNote = (
-  props: Pick<CommentPanelProps, 'job' | 'write' | 'writingNow'>,
+  props: Pick<CommentPanelProps, 'job' | 'writingNow'>,
 ) => {
-  const { length } = useLeftLines(
-    props.job.name,
-    [ props.writingNow ],
-    props.write,
-  );
+  const { length } = useLeftLines(props.job.name, [ props.writingNow ]);
   if (length === 0) return null;
 
   return (
@@ -253,13 +238,13 @@ export const LeftNote = (
   );
 };
 
-/** words a reload, a dead server or a refusal cut off: his to save or to throw away */
+/** words a reload cut off before he left their line: his to save or to throw away */
 const LeftLines = (props: {
   job:        JobView;
   write:      ReturnType<typeof useWriteComment>;
   writingNow: readonly (string | undefined)[];
 }) => {
-  const left = useLeftLines(props.job.name, props.writingNow, props.write);
+  const left = useLeftLines(props.job.name, props.writingNow);
   if (left.length === 0) return null;
   const lineListJSX = left.map(([ name, draft ]) => {
     const { to } = draft;
@@ -268,14 +253,6 @@ const LeftLines = (props: {
         ? props.job.comments.find(({ number }) => number === to.comment)
         : undefined;
     const { address } = 'comment' in to ? { address: comment?.address } : to;
-    // an agent resolved it first; the same words again, once they landed, are taken by their id
-    const isTooLate =
-      draft.kind === 'resolve' &&
-      comment?.state === 'resolved' &&
-      !comment.words.some(
-        ({ by, kind, text }) =>
-          by === 'dima' && kind === 'resolve' && text === draft.text.trim(),
-      );
 
     return (
       <li key = { name } className = 'flex flex-col gap-1 text-sm'>
@@ -284,31 +261,26 @@ const LeftLines = (props: {
           { address?.name }
         </p>
         <p className = 'whitespace-pre-wrap select-text'>{ draft.text }</p>
-        { props.write.isOnTheWay(draft.key) ? null : (
-          <div className = '-ml-2.5 flex gap-1'>
-            <Button
-              size = 'sm'
-              variant = 'ghost'
-              // resolved by an agent meanwhile: his words can still be said
-              onClick = { () =>
-                props.write.saveLine(name, isTooLate ? 'reply' : undefined)
-              }>
-              save
-            </Button>
-            <Button size = 'sm' variant = 'ghost' onClick = { () => dropDraft(name) }>
-              throw away
-            </Button>
-          </div>
-        ) }
+        <div className = '-ml-2.5 flex gap-1'>
+          <Button
+            size = 'sm'
+            variant = 'ghost'
+            onClick = { () => props.write.saveLine(name) }>
+            save
+          </Button>
+          <Button size = 'sm' variant = 'ghost' onClick = { () => dropDraft(name) }>
+            throw away
+          </Button>
+        </div>
       </li>
     );
   });
 
   return (
     <section
-      aria-label = 'comments not saved yet'
+      aria-label = 'typed and not saved'
       className = 'mx-5 mt-3 flex flex-col gap-2 rounded-md border border-dashed px-3 py-2'>
-      <h2 className = 'text-sm font-medium'>not saved yet</h2>
+      <h2 className = 'text-sm font-medium'>typed and not saved</h2>
       <ul className = 'flex flex-col gap-3'>{ lineListJSX }</ul>
     </section>
   );

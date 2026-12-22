@@ -33,6 +33,8 @@ const text = z.string().trim().max(20_000);
 const words = text.min(1);
 /** made by the writer: the same write tried again adds nothing */
 const id = z.string().min(1);
+/** how many words of agents dima saw on it as he pressed: a press that waited for hours may meet more */
+const saw = z.number().int().nonnegative().optional();
 
 /** the comments one handover took */
 export const handedOverBody = z.object({ handover: z.string() });
@@ -49,11 +51,11 @@ export const commentWrite = z.discriminatedUnion('kind', [
   z.object({ comment, id, kind: z.literal('reword'), text: words }),
   z.object({ comment, id, kind: z.literal('reply'), text: words }),
   /** `text` is '' for none */
-  z.object({ comment, id, kind: z.literal('resolve'), text }),
-  z.object({ comment, id, kind: z.literal('reopen') }),
-  z.object({ comment, id, kind: z.literal('remove') }),
+  z.object({ comment, id, kind: z.literal('resolve'), saw, text }),
+  z.object({ comment, id, kind: z.literal('reopen'), saw }),
+  z.object({ comment, id, kind: z.literal('remove'), saw }),
   /** dima opened what an agent resolved, and left it again */
-  z.object({ comment, id, kind: z.literal('looked') }),
+  z.object({ comment, id, kind: z.literal('looked'), saw }),
 ]);
 
 /** `dima`, or the agent's own name */

@@ -201,9 +201,15 @@ export const refusalOf = (
 
 const refusalOfDima = (
   comment: Comment,
-  { kind }: { kind: CommentWrite[ 'kind' ] },
+  write: Exclude<CommentWrite, { kind: 'open' }>,
 ) => {
+  const { kind } = write;
   const isResolved = comment.state === 'resolved';
+  if (hasMoreThan(comment, write)) {
+    const last = comment.words.findLast((word) => word.by !== DIMA);
+
+    return `${ last?.by } ${ last?.kind === 'resolve' ? 'resolved it' : 'said more' } since`;
+  }
   if (kind === 'resolve' && isResolved) return 'it is resolved already';
   if (kind === 'reopen' && !isResolved) return 'it is open already';
   if (kind === 'reword' && !canReword(comment))
@@ -217,6 +223,12 @@ const refusalOfDima = (
 
   return undefined;
 };
+
+/** an agent spoke after what he saw as he pressed */
+const hasMoreThan = ({ words }: Comment, write: CommentWrite) =>
+  'saw' in write &&
+  write.saw !== undefined &&
+  words.filter((word) => word.by !== DIMA).length > write.saw;
 
 const refusalOfAgent = (
   comment: Comment,
@@ -274,7 +286,9 @@ export const isSaid = (
 ) => {
   const last = comment.words.at(-1);
 
-  if (write.kind === 'looked') return !comment.isNew;
+  // resolved anew since he looked: that one is still news
+  if (write.kind === 'looked')
+    return !comment.isNew || hasMoreThan(comment, write);
 
   return (
     last !== undefined &&

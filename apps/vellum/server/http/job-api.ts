@@ -12,6 +12,7 @@ import {
   markBody,
   readCommentsBody,
   reopenBody,
+  sendBody,
 } from '../../wire/index.ts';
 import {
   claimJobComments,
@@ -59,14 +60,16 @@ export const routeJob = async (
 
       return send(res, 200, { ok: true });
     }
-    case 'POST send':
-      await sendToDesigner(job.dir);
+    case 'POST send': {
+      const { key } = asked(sendBody, await readBody(req));
+      await sendToDesigner(job.dir, key);
 
       return send(res, 200, { ok: true });
+    }
     case 'POST reopen': {
       const body = reopenBody.safeParse(await readBody(req));
       if (!body.success) throw new InputError('a reopen is {id}');
-      await reopenAsk(job.dir, body.data.id);
+      await reopenAsk(job.dir, body.data);
 
       return send(res, 200, { ok: true });
     }
