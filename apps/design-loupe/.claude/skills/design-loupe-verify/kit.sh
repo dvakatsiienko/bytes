@@ -23,6 +23,8 @@ app=$(git rev-parse --show-toplevel)/apps/design-loupe
 kit=$(cd "$(dirname "$0")" && pwd)
 # a browser per port, so runs on different ports go side by side
 export AGENT_BROWSER_SESSION="${AGENT_BROWSER_SESSION:-verify-design-loupe-${2:-5291}}"
+# a browser per port would pile up
+case "${1:-}" in probe | loads | boards) trap 'agent-browser close >/dev/null 2>&1' EXIT ;; esac
 fails=0
 
 checks=0
@@ -354,7 +356,7 @@ case "${1:-}" in
     keep="$(dirname "${job}")/asks.keep"
     cp -p "${job}/asks.json" "${keep}"
     # whatever happens below, the job gets its own asks.json back
-    trap 'cat "${keep}" > "${job}/asks.json"' EXIT
+    trap 'cat "${keep}" > "${job}/asks.json"; agent-browser close >/dev/null 2>&1' EXIT
     agent-browser set viewport 1440 900 >/dev/null
     agent-browser open "http://localhost:${port}/$(basename "${job}")" >/dev/null
     agent-browser wait 'aside li' >/dev/null

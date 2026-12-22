@@ -27,7 +27,7 @@ import { importAnswers } from './old-answers.ts';
 const askId = z.string().regex(/^ask-\d+$/u, 'an ask id is ask-<n>');
 
 const askSchema = z.object({
-  /** written before the log held it; the log takes it over at the import */
+  /** written before the log held it; still read, so an ask applied back then is never «moved» */
   applied:   z.object({ at: z.string(), in: z.string() }).optional(),
   board:     z.string(),
   id:        askId,
@@ -74,10 +74,21 @@ export const readAsks = async (jobDir: string) =>
 
 /** the job's log, folded; the first read of an older job turns its `answers.json` into one */
 export const readJobLog = async (jobDir: string): Promise<JobLog> => {
-  const { messages, ...files } =
-    (await readLog(jobDir)) ?? (await importOld(jobDir));
+  const found = await readLog(jobDir);
+  // said at every read, so a crash right after the import cannot leave it unsaid
+  if (found) await markImported(jobDir);
+  const { messages, ...files } = found ?? (await importOld(jobDir));
 
   return { ...foldLog(messages), ...files };
+};
+
+const markImported = async (jobDir: string) => {
+  const path = join(jobDir, importedFile);
+  if (existsSync(path) || !existsSync(join(jobDir, 'answers.json'))) return;
+  await writeFile(
+    path,
+    'answers.json is in replies/ now; while this file is here it is never read again\n',
+  );
 };
 
 /** beside `answers.json`: outside the folder he may delete and the file the designer rewrites */
@@ -88,17 +99,16 @@ const importOld = async (jobDir: string) => {
   const old = await readJson(join(jobDir, 'answers.json'), null);
   if (old === null) return nothing;
   // the log was here already, and somebody deleted it: it stays gone
-  if (existsSync(join(jobDir, importedFile))) return nothing;
+  if (existsSync(join(jobDir, importedFile)))
+    // or another process read it in a moment ago
+    return (await readLog(jobDir)) ?? nothing;
   const asks = await readAsks(jobDir);
   const messages = importAnswers(old, asks.asks, asks.round);
   await startLog(jobDir, messages).catch(async (error: unknown) => {
     // another process started it first
     if (!(await readLog(jobDir))) throw error;
   });
-  await writeFile(
-    join(jobDir, importedFile),
-    'answers.json is in replies/ now; while this file is here it is never read again\n',
-  );
+  await markImported(jobDir);
   // the round of today has its file, also when nothing was said in it yet
   await appendLog(jobDir, asks.round, []);
   const log = (await readLog(jobDir)) ?? nothing;
@@ -555,13 +565,18 @@ export const claimPush = async (jobDir: string) => {
   if (asks.pushed === asks.round)
     throw new InputError(`round ${ asks.round } was pushed already`);
   const log = await readJobLog(jobDir);
-  const reused = asks.asks.find(
-    (ask) =>
+  const reused = asks.asks.find((ask) => {
+    const last = log.threads.findLast((thread) => thread.ask === ask.id);
+
+    return (
       ask.round !== undefined &&
       ask.round < asks.round &&
-      log.threads.some((thread) => thread.ask === ask.id) &&
-      !threadOf(log, ask, asks.round),
-  );
+      last !== undefined &&
+      // an older thread belongs to an ask that had this id before
+      last.round >= ask.round &&
+      !threadOf(log, ask, asks.round)
+    );
+  });
   if (reused)
     throw new InputError(
       `${ reused.id } asks something new under an old round: give it a new id or drop its \`round\``,

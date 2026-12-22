@@ -85,6 +85,12 @@ try {
 async function round() {
   // readJob first: a bad board name or a broken file fails here, before anything is stamped
   const job = await readJob(jobDir);
+  const cleared = job.asks.filter((ask) => ask.state === 'cleared');
+  // beside the push line: an id given to another question under a cleared round would hide here
+  if (cleared.length > 0)
+    console.error(
+      `loupe: ${ cleared.length } ${ cleared.length === 1 ? 'ask reads' : 'asks read' } «cleared», dima does not see them as open: ${ cleared.map((ask) => ask.id).join(', ') }`,
+    );
   // a moved ask is locked until it is re-pinned, so it is not one to push
   const open = job.asks.filter((ask) => ask.state === 'open' && !ask.isMoved);
   const [ first ] = open;
@@ -93,12 +99,6 @@ async function round() {
       `nothing open in round ${ job.round }, so there is nothing to push`,
     );
   const asks = await claimPush(jobDir);
-  const cleared = clearedAsks(asks, await readJobLog(jobDir));
-  // beside the push line: an id given to another question under a cleared round would hide here
-  if (cleared.length > 0)
-    console.error(
-      `loupe: ${ cleared.length } ${ cleared.length === 1 ? 'ask reads' : 'asks read' } «cleared», dima does not see them as open: ${ cleared.map((ask) => ask.id).join(', ') }`,
-    );
   console.log(
     `${ job.name } · round ${ asks.round }: ${ open.length } ${ open.length === 1 ? 'ask' : 'asks' } → ${ origin }${ askPath(job.name, first.id) }`,
   );

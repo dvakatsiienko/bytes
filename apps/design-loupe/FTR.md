@@ -108,6 +108,10 @@
   - when it runs `loupe clear`, or dima deletes a round's file by hand
   - then that round stays, by name, the other finished one is gone, its asks read «cleared» and count nowhere, a round whose ask is still open and holds his replies stays too, and the next `wait` still prints what was not given
   - decision: a file per round, so clearing is as easy as deleting a file; no button on the page (dima, 2026-12-22)
+- ✅ an ask never hides under an old round
+  - given an ask whose id got another question and kept its old `round`
+  - when the designer runs `loupe round`
+  - then it is refused by name, with what to do; where the old round was cleared, the asks that read «cleared» are named instead
 - ✅ one push per round
   - given the designer writes a round of 4 asks
   - then exactly one push arrives
