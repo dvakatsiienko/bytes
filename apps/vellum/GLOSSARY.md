@@ -87,6 +87,10 @@ _Avoid_: archive, reset
 The highlight vellum draws over a pinned element when a deep link opens it; drawn by the app, never injected into the board.
 _Avoid_: focus ring, outline
 
+**Hidden number**:
+Six random letters and digits on each element of a board, in the board's own file (`data-vellum`), written by `vellum round` and never shown. The element keeps it for life, so a comment finds it again.
+_Avoid_: id, stamp, key
+
 **Target moved**:
 The state of an ask whose pin is gone from its board's current revision. The ask is locked until the designer pins it again: it takes no answer and is left out of every count and handover.
 _Avoid_: broken, stale (alone)

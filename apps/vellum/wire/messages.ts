@@ -59,6 +59,12 @@ export interface Marked {
   refused: { ask: string; why: string }[];
 }
 
+/** the boards that got hidden numbers when a round was announced, and the ones that could not */
+export interface NumberedBoards {
+  failed:  { board: string; why: string }[];
+  written: string[];
+}
+
 /** what a clear did: the rounds in the Trash, and the ones that stay with the reason */
 export interface Cleared {
   cleared: number[];

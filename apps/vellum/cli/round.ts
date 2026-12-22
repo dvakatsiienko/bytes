@@ -1,5 +1,6 @@
 import { InputError } from '../server/store/index.ts';
-import { askPath } from '../wire/index.ts';
+import { askPath, NUMBER } from '../wire/index.ts';
+import type { NumberedBoards } from '../wire/index.ts';
 import { post, readFromServer } from './client.ts';
 import { origin } from './ensure-server.ts';
 
@@ -20,7 +21,14 @@ export const round = async (jobDir: string) => {
     throw new InputError(
       `nothing open in round ${ job.round }, so there is nothing to push`,
     );
-  await post(jobDir, 'round');
+  const { failed, written } = await post<NumberedBoards>(jobDir, 'round');
+  if (written.length > 0)
+    console.error(
+      `vellum: hidden numbers written into ${ written.length > 4 ? `${ written.length } boards` : written.join(', ') }; read a board again before you edit it, and leave every ${ NUMBER } as it is`,
+    );
+
+  for (const { board, why } of failed)
+    console.error(`vellum: no hidden numbers in ${ board }: ${ why }`);
   console.log(
     `${ job.name } · round ${ job.round }: ${ open.length } ${ open.length === 1 ? 'ask' : 'asks' } → ${ origin }${ askPath(job.name, first.id) }`,
   );

@@ -62,9 +62,7 @@ export const routeJob = async (
       return send(res, 200, { ok: true });
     }
     case 'POST round':
-      await claimPush(job.dir);
-
-      return send(res, 200, { ok: true });
+      return send(res, 200, await claimPush(job.dir));
     case 'POST delivered': {
       const body = deliveredBody.safeParse(await readBody(req));
       if (!body.success) throw new InputError('a delivery is {sent, pid}');

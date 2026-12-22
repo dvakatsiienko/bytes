@@ -151,6 +151,18 @@
   - given an ask whose id got another question and kept its old `round`
   - when the designer runs `vellum round`
   - then it is refused by name, with what to do; where the old round was cleared, the asks that read «cleared» are named instead
+- ⬜ every element of a board has a hidden number
+  - makes: a `data-vellum` attribute on each tag a comment can point at, in the board's own file
+  - given boards with no numbers
+  - when the designer runs `vellum round`
+  - then each such tag has one, no two in a file share one, nothing else in the file changed, and the command names the boards to read again
+  - given a board a script wrote anew, all its numbers gone
+  - then each goes back where the element surely is, by the last round's copy, and never onto another one; the rest get new ones
+  - given a block copied with its numbers
+  - then the first one keeps them and the copy gets its own
+  - given the designer saves a board in that very moment
+  - then the save stays and gets its numbers; a board that is saved all the time is named and the round goes out
+  - decision: the machine writes the numbers, the designer never does (dima, 2026-11-23 and 2026-12-22)
 - ✅ nobody starts the server
   - given the server is down
   - when the designer runs `vellum round` on two jobs at once
