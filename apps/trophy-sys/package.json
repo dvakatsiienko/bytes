@@ -19,7 +19,7 @@
     "format": "oxc-polish ."
   },
   "dependencies": {
-    "@tanstack/react-query": "5.108.8",
+    "@tanstack/react-query": "5.108.9",
     "@tanstack/react-router": "1.171.0",
     "@ui/kit": "workspace:*",
     "@upstash/redis": "1.41.1",
