@@ -234,6 +234,11 @@ enum SpeakerTest {
                   "pill 1 | «read 1: chunk 1/4 (1 word)» | fish One. in 900 | start | «read 1: chunk 1/4: the sound output did not start» | «read 1: chunk 2/4» | fish Two. in 900 | «read 1: chunk 2/4: the sound output did not start» | drop ahead | rest | pill -")
         await row("an output that was only changing costs one sentence", { $0.chain = [.fish, .elevenlabs, .system]; $0.voices.script[.fish] = [.fails(EngineError.noOutput)] }, { $0.read("One. Two. Three.") },
                   "pill 1 | «read 1: chunk 1/3 (1 word)» | fish One. in 900 | start | «read 1: chunk 1/3: the sound output did not start» | «read 1: chunk 2/3» | fish Two. in 900 | «first audio: fish N ms» | ahead fish Three. | «read 1: chunk 3/3» | fish Three. in 3000 | drop ahead | rest | pill -")
+        await row("both pieces of one sentence are one", { $0.chain = [.fish, .system]; $0.voices.script[.fish] = [.fails(EngineError.noOutput), .fails(EngineError.noOutput)] }, { stage in
+            var pieces = Stage.chunks("One. Two. Three.")
+            pieces[1].isRestOfSentence = true
+            stage.read(pieces)
+        }, "pill 1 | «read 1: chunk 1/3 (1 word)» | fish One. in 900 | start | «read 1: chunk 1/3: the sound output did not start» | «read 1: chunk 2/3» | fish Two. in 900 | «read 1: chunk 2/3: the sound output did not start» | «read 1: chunk 3/3» | fish Three. in 900 | «first audio: fish N ms» | drop ahead | rest | pill -")
         await row("a quota refusal asks the provider", { $0.chain = [.elevenlabs, .system]; $0.voices.script[.elevenlabs] = [.fails(EngineError.quota("14 left"))] }, { $0.read("Hello.") },
                   "pill 1 | «read 1: chunk 1/1 (1 word)» | elevenlabs Hello. in 900 | start | «elevenlabs skipped: quota(\"14 left\"), off for 3600 s» | system Hello. | balances | «first audio: system N ms» | pill: elevenlabs is out of quota. system reads. | drop ahead | rest | pill -")
         let refused = { (stage: Stage) in

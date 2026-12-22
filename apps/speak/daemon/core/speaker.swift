@@ -367,7 +367,8 @@ final class Speaker: ReadTarget {
                         if case EngineError.noOutput = error {
                             write("\(part): the sound output did not start")
                             if engine.facts.isLocalServer { voices.serverAnswered(engine, hasRendered: false) }
-                            unheard += 1
+                            // a sentence cut in pieces is one
+                            if !chunk.isRestOfSentence || unheard == 0 { unheard += 1 }
                             break
                         }
                         let decision = handle(error, from: engine, isPreview: only != nil)
