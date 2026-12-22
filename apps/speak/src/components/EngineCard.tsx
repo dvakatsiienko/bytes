@@ -1,5 +1,4 @@
 import { type CSSProperties, type Ref, useState } from 'react';
-import { Slider } from '@ui/kit/components/slider';
 import { Switch } from '@ui/kit/components/switch';
 import {
   ArrowDown,
@@ -17,6 +16,7 @@ import { Hint } from '@/components/Hint.tsx';
 import { Info } from '@/components/Info.tsx';
 import { KeyRow } from '@/components/KeyRow.tsx';
 import { RangeBox } from '@/components/MsSetting.tsx';
+import { SettingSlider } from '@/components/SettingSlider.tsx';
 import { StateBadge } from '@/components/StateBadge.tsx';
 import { VoicePicker } from '@/components/VoicePicker.tsx';
 import { Wave } from '@/components/Wave.tsx';
@@ -410,14 +410,13 @@ const Control = (props: ControlProps) => {
       <span className = 'w-[42px] shrink-0'>
         <Info label = { props.label } text = { props.info } />
       </span>
-      <Slider
-        aria-label = { `${ props.name } slider` }
-        className = 'flex h-6 min-w-0 flex-1 items-center [&_[data-slot=slider-thumb]]:cursor-grab [&_[data-slot=slider-track]]:bg-muted-foreground/40'
-        max = { props.limit.maximum }
-        min = { props.limit.minimum }
+      <SettingSlider
+        className = 'flex-1 [&_[data-slot=slider-track]]:bg-muted-foreground/40'
+        limit = { props.limit }
+        name = { props.name }
         step = { props.step }
         value = { props.value }
-        onValueChange = { (value) => props.onChange(value as number) }
+        onChange = { props.onChange }
       />
       <RangeBox
         className = 'w-[54px]'

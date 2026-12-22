@@ -1,0 +1,75 @@
+import { once } from 'node:events';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeAll, expect, it } from 'vitest';
+
+import { jobApi } from '../../wire/index.ts';
+import { createVellum } from './index.ts';
+
+const root = mkdtempSync(join(tmpdir(), 'vellum-jobs-'));
+const vellum = createVellum({
+  dist:    join(root, 'dist'),
+  health:  { app: 'vellum', code: '', jobs: root, pid: 0, started: '' },
+  runtime: '',
+});
+const server = createServer(vellum.handle);
+let origin = '';
+
+beforeAll(async () => {
+  for (const job of [ 'cv', 'speak' ]) {
+    mkdirSync(join(root, job, 'boards'), { recursive: true });
+    writeFileSync(
+      join(root, job, 'boards/canvas.json'),
+      JSON.stringify({ boards: { 'a.dc.html': { h: 1, w: 1, x: 0, y: 0 } } }),
+    );
+    writeFileSync(join(root, job, 'boards/a.dc.html'), '<p id="ask-1"></p>');
+    writeFileSync(
+      join(root, job, 'asks.json'),
+      JSON.stringify({
+        asks: [
+          { board: 'a.dc.html', id: 'ask-1', kind: 'open', question: 'q?' },
+        ],
+        boards: 'boards',
+        round:  1,
+      }),
+    );
+  }
+  server.listen(0, 'localhost');
+  await once(server, 'listening');
+  origin = `http://localhost:${ (server.address() as AddressInfo).port }`;
+});
+
+afterAll(() => {
+  vellum.stop();
+  server.close();
+});
+
+it('saves an answer in the job it names, and tells the pages of that job', async () => {
+  const events = await fetch(`${ origin }${ jobApi('cv', 'events') }`);
+  const lines = events.body?.pipeThrough(new TextDecoderStream()).getReader();
+  // said on every connect
+  expect((await lines?.read())?.value).toContain('changed');
+
+  const saved = await fetch(`${ origin }${ jobApi('cv', 'answer') }`, {
+    body:    JSON.stringify({ id: 'ask-1', note: 'mine', pick: null }),
+    headers: { 'content-type': 'application/json' },
+    method:  'POST',
+  });
+  expect(saved.status).toBe(200);
+  expect((await lines?.read())?.value).toContain('changed');
+  expect(
+    readFileSync(join(root, 'cv/replies/round-1.jsonl'), 'utf8'),
+  ).toContain('mine');
+  const other = await (await fetch(`${ origin }${ jobApi('speak') }`)).json();
+  expect(other).toMatchObject({ asks: [{ state: 'open' }] });
+});
+
+it('knows no job outside its folder', async () => {
+  const climbed = await fetch(
+    `${ origin }/api/jobs/..%2F${ root.split('/').pop() }%2Fcv`,
+  );
+  expect(climbed.status).toBe(404);
+});

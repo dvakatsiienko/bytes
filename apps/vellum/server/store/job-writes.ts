@@ -1,0 +1,352 @@
+import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { basename, join } from 'node:path';
+
+import type { AnswerInput, Cleared, Mark } from '../../wire/index.ts';
+import {
+  askStateOf,
+  isRoundAnswered,
+  isRoundGone,
+  lockedOf,
+  movedOnDisk,
+} from './ask-state.ts';
+import { readAsks, stampRounds, writeAsks } from './asks-file.ts';
+import type { Asks } from './asks-file.ts';
+import { boardsDirOf, revisionOf } from './boards.ts';
+import { importOld, readJobLog } from './job-log.ts';
+import type { JobLog } from './job-log.ts';
+import { InputError } from './json-file.ts';
+import { appendLog, roundPath } from './log-file.ts';
+import {
+  readReplyOf,
+  stagedOf,
+  standingOf,
+  stateOf,
+  threadOf,
+  waitingThreads,
+} from './log.ts';
+
+/** every change dima or the designer makes to a job; each is lines added to the log */
+
+/** a job from before the log gets one; every other write does this first by itself */
+export const takeInOld = (jobDir: string) => inTurn(jobDir, async () => {});
+
+/** dima's answer to one ask: a pick, a note, or both; a pick must name an option, a note must say something */
+export const writeAnswer = (jobDir: string, input: AnswerInput) =>
+  inTurn(jobDir, () => writeAnswerNow(jobDir, input));
+
+const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
+  const asks = await readAsks(jobDir);
+  const ask = asks.asks.find((candidate) => candidate.id === input.id);
+  if (!ask) throw new InputError(`no ask ${ input.id } in asks.json`);
+  if (input.question !== undefined && input.question !== ask.question)
+    throw new InputError(
+      `${ input.id } asks something else now — read it again, your words are still here`,
+    );
+  const pick = input.pick === null ? null : ask.options[ input.pick ];
+  if (pick === undefined)
+    throw new InputError(`${ input.id } has no option ${ (input.pick ?? 0) + 1 }`);
+  if (pick !== null && input.option !== undefined && input.option !== pick)
+    throw new InputError(`${ input.id }'s options changed — pick again`);
+  const before = await readJobLog(jobDir);
+  const thread = threadOf(before, ask, asks.round);
+  const isAnswer = pick !== null || input.isAnswer !== false;
+  // a save tried again after a lost reply: its note landed the first time
+  const isKnown =
+    thread?.replies.some((reply) => reply.id === input.key) === true;
+  if (isKnown && !isAnswer) return;
+  const note = isKnown ? '' : input.note.trim();
+  const hasNotes = thread?.replies.some(
+    (reply) => reply.kind === 'answer' && reply.note !== '',
+  );
+  // Enter on the empty line makes the notes already saved the answer
+  if (pick === null && note === '' && !(isAnswer && hasNotes))
+    throw new InputError('an answer is an option, a note, or both');
+  if (askStateOf(ask, asks, before) === 'cleared')
+    throw new InputError(`${ input.id } belongs to a round that was cleared`);
+  const moved = await movedOnDisk(jobDir, asks, before);
+  if (moved.has(input.id))
+    throw new InputError(
+      `${ input.id }'s target moved — it is locked until the designer re-pins it`,
+    );
+  const standing = standingOf(thread?.replies ?? []);
+  if (
+    note === '' &&
+    standing.ready &&
+    (pick === null || pick === standing.pick)
+  )
+    return;
+
+  const html = await readFile(
+    join(boardsDirOf(jobDir, asks), ask.board),
+    'utf8',
+  );
+  await appendLog(jobDir, asks.round, [
+    {
+      ...lineOf('dima', asks.round),
+      ask:      ask.id,
+      id:       (isKnown ? undefined : input.key) ?? randomUUID(),
+      kind:     'answer',
+      note,
+      pick:     pick ?? standing.pick,
+      question: ask.question,
+      ready:    isAnswer || standing.ready,
+      rev:      revisionOf(html),
+    },
+  ]);
+  // the answer that closes the last open ask hands the round over; later changes wait for the next one
+  const after = await readJobLog(jobDir);
+  if (
+    stateOf(thread) === 'open' &&
+    isAnswer &&
+    isRoundAnswered(asks, after, moved)
+  )
+    await handOver(jobDir, asks, after, moved, 'all answered');
+};
+
+const handOver = async (
+  jobDir: string,
+  asks: Asks,
+  log: JobLog,
+  moved: ReadonlySet<string>,
+  by: 'all answered' | 'send to designer',
+) => {
+  const replies = waitingThreads(log, lockedOf(asks, log, moved)).flatMap(
+    (thread) => stagedOf(log, thread),
+  );
+  const handover = randomUUID();
+
+  // a file holds what became of its own replies, so an older round can be cleared alone
+  for (const [ round, own ] of Map.groupBy(replies, (reply) => reply.round))
+    await appendLog(jobDir, round, [
+      {
+        ...lineOf('dima', asks.round),
+        by,
+        handover,
+        kind:    'sent',
+        replies: own.map((reply) => reply.id),
+      },
+    ]);
+
+  return replies.length > 0;
+};
+
+/** dima's «send to designer»: hands over what changed since the last handover, open asks and all */
+export const sendToDesigner = (jobDir: string) =>
+  inTurn(jobDir, async () => {
+    const asks = await readAsks(jobDir);
+    const log = await readJobLog(jobDir);
+    const moved = await movedOnDisk(jobDir, asks, log);
+    if (!(await handOver(jobDir, asks, log, moved, 'send to designer')))
+      throw new InputError('nothing new to send since the last handover');
+  });
+
+/**
+ * The last open ask can close without an answer: its target moves, or the
+ * designer drops it. Runs after a job file changed, and hands the round over
+ * once.
+ */
+export const closeRound = (jobDir: string) =>
+  inTurn(jobDir, async () => {
+    const asks = await readAsks(jobDir);
+    const log = await readJobLog(jobDir);
+    const isClosed = log.handovers.some(
+      (handover) =>
+        handover.round === asks.round && handover.by === 'all answered',
+    );
+    if (isClosed) return;
+    const moved = await movedOnDisk(jobDir, asks, log);
+    if (isRoundAnswered(asks, log, moved))
+      await handOver(jobDir, asks, log, moved, 'all answered');
+  });
+
+/** reopening drops the pick, so the ask is open again and the designer's seen / applied no longer match; its notes stay */
+export const reopenAsk = (jobDir: string, id: string) =>
+  inTurn(jobDir, async () => {
+    const asks = await readAsks(jobDir);
+    const log = await readJobLog(jobDir);
+    if ((await movedOnDisk(jobDir, asks, log)).has(id))
+      throw new InputError(
+        `${ id }'s target moved — it is locked until the designer re-pins it`,
+      );
+    const ask = asks.asks.find((candidate) => candidate.id === id);
+    if (!ask || [ 'cleared', 'open' ].includes(askStateOf(ask, asks, log)))
+      throw new InputError(`${ id } has no answer to reopen`);
+    await appendLog(jobDir, asks.round, [
+      {
+        ...lineOf('dima', asks.round),
+        ask:      id,
+        kind:     'reopen',
+        question: ask.question,
+      },
+    ]);
+  });
+
+/** the designer's side: mark the answer it was given seen, or applied in a board version */
+export const markAsk = (jobDir: string, mark: Mark) =>
+  inTurn(jobDir, () => markNow(jobDir, mark));
+
+const markNow = async (jobDir: string, mark: Mark) => {
+  const asks = await readAsks(jobDir);
+  const log = await readJobLog(jobDir);
+  const wasCleared = asks.asks.some((ask) => isRoundGone(ask, asks, log));
+  const reply = readReplyOf(log, mark.id, wasCleared);
+  if (!reply)
+    throw new InputError(`${ mark.id } has no answer handed over to you yet`);
+  const line = {
+    ...lineOf('designer', asks.round),
+    ask:      mark.id,
+    question: reply.question,
+    reply:    reply.id,
+  };
+  await appendLog(jobDir, reply.round, [
+    mark.as === 'seen'
+      ? { ...line, kind: 'seen' }
+      : { ...line, kind: 'applied', version: mark.version },
+  ]);
+};
+
+/** `wait` printed this `sent` line; said beside it, and only once the words are out */
+export const markDelivered = (jobDir: string, sent: string, pid: number) =>
+  inTurn(jobDir, () => deliveredNow(jobDir, sent, pid));
+
+const deliveredNow = async (jobDir: string, sent: string, pid: number) => {
+  const { round } = await readAsks(jobDir);
+  const log = await readJobLog(jobDir);
+  const [ first ] = log.handovers.find(({ id }) => id === sent)?.replies ?? [];
+  const reply = log.threads
+    .flatMap((thread) => thread.replies)
+    .find(({ id }) => id === first);
+  // its round was cleared by hand meanwhile
+  if (!reply) return;
+  await appendLog(jobDir, reply.round, [
+    {
+      ...lineOf('designer', round),
+      kind: 'delivered',
+      pid,
+      sent,
+    },
+  ]);
+};
+
+/**
+ * The designer is done with the finished rounds: their files go to the bin. A
+ * round stays while a line in it cannot be read, a reply in it is not sent, no
+ * `wait` printed it, or its ask is still open. An open ask nobody answered moves on into this round.
+ */
+export const clearRounds = (jobDir: string, toBin: ToBin) =>
+  inTurn(jobDir, () => clearNow(jobDir, toBin));
+
+const clearNow = async (jobDir: string, toBin: ToBin): Promise<Cleared> => {
+  const asks = await readAsks(jobDir);
+  const log = await readJobLog(jobDir);
+  const finished = [ ...log.rounds ]
+    .filter((round) => round < asks.round)
+    .map((round) => {
+      const isHere = (reply: { round: number }) => reply.round === round;
+      const threads = log.threads.filter((thread) =>
+        thread.replies.some(isHere),
+      );
+      const staged = threads.find((thread) => stagedOf(log, thread).length > 0);
+      const undelivered = log.handovers.some(
+        ({ id, replies }) =>
+          !log.delivered.has(id) &&
+          threads.some((thread) =>
+            thread.replies.some((reply) => replies.includes(reply.id)),
+          ),
+      );
+      const open = asks.asks.find((ask) => {
+        const thread = threadOf(log, ask, asks.round);
+
+        return (
+          stateOf(thread) === 'open' && thread?.replies.some(isHere) === true
+        );
+      });
+      const name = basename(roundPath(jobDir, round));
+      const unread = log.broken.find((place) => place.startsWith(`${ name } `));
+      const why =
+        (unread && `${ unread } cannot be read, so a reply may be in it`) ??
+        (staged && `${ staged.ask } has a reply that is not sent yet`) ??
+        (undelivered ? 'it holds a handover no wait has printed' : undefined) ??
+        (open && `${ open.id } is still open and holds dima's replies`);
+
+      return { round, why };
+    });
+  const cleared = finished.filter(({ why }) => why === undefined);
+  // every ask knows its round before that round's file goes
+  const stamped = stampRounds(asks, log);
+  await writeAsks(jobDir, {
+    ...stamped,
+    asks: stamped.asks.map((ask) =>
+      askStateOf(ask, asks, log) === 'open'
+        ? { ...ask, round: asks.round }
+        : ask,
+    ),
+  });
+  if (cleared.length > 0)
+    await toBin(cleared.map(({ round }) => roundPath(jobDir, round)));
+
+  return {
+    cleared: cleared.map(({ round }) => round),
+    kept:    finished.flatMap(({ round, why }) => (why ? [{ round, why }] : [])),
+  };
+};
+
+const lineOf = (author: 'designer' | 'dima', round: number) => ({
+  at: new Date().toISOString(),
+  author,
+  id: randomUUID(),
+  round,
+});
+
+/** stamps the round as pushed, and its new asks with it; a second push for the same round is refused */
+export const claimPush = (jobDir: string) =>
+  inTurn(jobDir, () => claimNow(jobDir));
+
+const claimNow = async (jobDir: string) => {
+  const asks = await readAsks(jobDir);
+  if (asks.pushed === asks.round)
+    throw new InputError(`round ${ asks.round } was pushed already`);
+  const log = await readJobLog(jobDir);
+  const reused = asks.asks.find((ask) => {
+    const last = log.threads.findLast((thread) => thread.ask === ask.id);
+
+    return (
+      ask.round !== undefined &&
+      ask.round < asks.round &&
+      last !== undefined &&
+      // an older thread belongs to an ask that had this id before
+      last.round >= ask.round &&
+      !threadOf(log, ask, asks.round)
+    );
+  });
+  if (reused)
+    throw new InputError(
+      `${ reused.id } asks something new under an old round: give it a new id or drop its \`round\``,
+    );
+  // the file says «this round was here», also before anything is said in it
+  await appendLog(jobDir, asks.round, []);
+  const stamped = { ...stampRounds(asks, log), pushed: asks.round };
+  await writeAsks(jobDir, stamped);
+
+  return stamped;
+};
+
+let turn: Promise<unknown> = Promise.resolve();
+/**
+ * Every write reads the log first and decides from it; two at once would both
+ * see the round open. So they run one after another, dima's and the designer's alike.
+ */
+const inTurn = <T>(jobDir: string, write: () => Promise<T>): Promise<T> => {
+  const next = turn.then(async () => {
+    await importOld(jobDir);
+
+    return write();
+  });
+  turn = next.catch(() => undefined);
+
+  return next;
+};
+
+/** moves files to the Trash */
+type ToBin = (paths: string[]) => Promise<void>;

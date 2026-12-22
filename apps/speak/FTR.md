@@ -96,6 +96,8 @@
 - ✅ speed and gain per engine, each a slider and a number box, shared by every language
   - given 1.35 typed in a speed box, then the slider moves there; a number out of its range is refused, never clamped
   - given the macOS voice, then its card has both too: it plays through the same player as every voice
+  - given a saved gain of 2.6, when the user grabs the slider's thumb and moves, then the thumb goes with the pointer from the first pixel, the number moves in its own steps from 2.6, and the hand shows grabbing; let go, the thumb rests on the number. an arrow key moves one step. pill glide and pill flow do the same
+  - decision: «was 2.6» and a refused number's range stand between the slider and its box, in room kept for them, so the slider never changes its length under the hand
   - given any card, or pill glide and pill flow in the settings, then the setting's word, its slider's track and its number box share one centre line
 - 🔎 an «i» beside every setting explains it in one line: what it does, which way to move it, a value to try
   - when the user hovers or focuses the «i» beside pill flow

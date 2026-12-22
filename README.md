@@ -93,11 +93,11 @@ local only | [source](apps/atelier)
 
 <br clear="all">
 
-**design-loupe** — the designer's questions, pinned to live boards: one link lands on the spot, one key answers.
+**vellum** — the designer's questions, pinned to live boards: one link lands on the spot, one key answers.
 
-local only | [source](apps/design-loupe)
+local only | [source](apps/vellum)
 
-<details><summary>peek</summary><img src="assets/apps/design-loupe.webp" width="100%" alt="design-loupe: a speak board zoomed in with its header ringed in orange, the ask beside it with three outcome buttons"></details>
+<details><summary>peek</summary><img src="assets/apps/vellum.webp" width="100%" alt="vellum: a speak board zoomed in with its header ringed in orange, the ask beside it with three outcome buttons"></details>
 
 <br clear="all">
 

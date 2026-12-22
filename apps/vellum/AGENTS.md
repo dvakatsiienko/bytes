@@ -1,0 +1,101 @@
+# AGENTS.md — vellum, where the designer's asks reach dima
+
+**The problem it solves**: an agent with a question about a spot on a picture could only describe the spot in
+words, or send a screenshot with an arrow. dima then hunted for it on a big canvas, and his answers got lost on
+the way back. In vellum the question is pinned to the element itself: dima opens a link, lands on the exact spot
+with the question beside it, and answers in place. Every word he types is kept and reaches the agent.
+
+**How an agent uses it**: write the questions into the job's `asks.json`, `bun run vellum round <job>`, send him
+the one link it prints, `bun run vellum wait <job>`, and mark what you applied: § the designer's loop.
+
+Today it has one mode, the **loupe**: the designer's asks on a design job's boards. Local only: `bun run start`, no vercel project, no deploy. Scripts: `package.json`.
+
+## The authorities — read before changing
+
+- **`PRODUCT.md`** — the want, the users, the v1 cut and its out list. impeccable's file.
+- **`FTR.md` + `GLOSSARY.md`** — every feature with its check, and the words they use. Read your
+  section before changing what the app does.
+- **`DESIGN.md`** — the look. impeccable's file: never hand-edit it.
+- `docs/adr/0001-the-stack.md` — why iframes on a zoom surface; `0002-the-log.md` — why the
+  replies are lines, a file per round; `0003-a-server-of-its-own.md` — why the server is not vite's.
+
+## The shape
+
+- the log, `replies/round-<n>.jsonl` in the job, is the one truth of what was said: a line per reply (`answer`,
+  `reopen`), `sent` (a handover, naming the replies it took), `delivered` (a `wait` printed it), `seen` and
+  `applied`. Lines are only added; their order decides, never a time. A reply sits in the round it was said
+  in, and what became of it sits in the same file, so a finished round's file can be deleted alone.
+- `vellum round` makes the round's file and stamps each new ask with its `round` in `asks.json`; keep that
+  field when you rewrite the asks, and drop it when you give an id to another question. It is how an ask of a cleared round reads «cleared» and not «open».
+
+One folder a part, each with one door, its `index.ts`; an import goes to the door. `cli/`, `scripts/` and
+`server/main.ts` are where a program starts, so they have none, and `server/place.ts` is open to all three. The page (`src/`) imports `wire/`
+and its own folders, never `server/` or `cli/`, and inside `src/` only downwards: `shell` → `asks`, `surface` →
+`board` → `nav`, `geometry`.
+
+- `wire/` — what the page, the server and the command share: the link shapes, the request bodies, the views.
+- `server/store/` — a job on disk. `log.ts`: the log as plain functions (line shapes, the fold into threads, what is
+  staged, what a `wait` prints); `log-file.ts`: its files; `job-log.ts`: the job's log. An older job's `answers.json`
+  reads as a log too (`old-answers.ts`); the server alone turns it into one, once, which `.answers-imported` says; `asks-file.ts`:
+  the designer's `asks.json`; `boards.ts`: the boards folder it names (`canvas.json` + `*.dc.html`); `ask-state.ts`:
+  where each ask stands; `job-view.ts`: the job as the page shows it; `job-writes.ts`: every change dima or the designer makes.
+- `server/http/` — the server, as one request handler (`handler.ts` lists its paths): every call names its job,
+  `/api/jobs/<job>/…`, `/boards/<job>/<file>`. `jobs.ts`: which jobs there are, and the pages that listen to one;
+  `watch-job.ts`: a changed job file, told to those pages as a server-sent event; `guards.ts`: localhost's own names,
+  the page's own origin, json alone. `server/main.ts` listens, `server/place.ts` says where: this checkout's port and jobs.
+- `cli/` — the designer's side, a file a verb: `round`, `wait`, `mark`, `replies`, `clear` (`bun run vellum --help`);
+  `words.ts` is what it prints. It reads the job's files itself and writes only through the server (`client.ts`), which
+  `ensure-server.ts` starts when it is down: the server of the checkout the command sits in, or the one `VELLUM_URL` names.
+- `src/asks/` — the question list: the list, one ask, its note line, the round's status, the keys, the saves.
+  `drafts.ts`: words typed and not saved yet, in localStorage under a key with no app name in it.
+- `src/surface/` — pan and zoom; it is told which board to frame and knows no ask. `src/board/` — one board's frame
+  and the ring on its pin. `src/geometry/` — rects and zoom as plain functions. `src/nav/` — the path and moving along it.
+- `src/shell/` — the page itself: it finds the open ask and its pin, and holds the error boundaries and the tab.
+
+## The job and the runtime
+
+- **the server** is `bun run start`: `localhost:5181` plus the worktree's offset. It builds the page when it is older than its source and hands it out, so a later
+  page change shows after `bun run page:build` and a reload, with no restart; a server change needs one: `/api/health` tells which code runs, and the command says so when that
+  is older than the checkout; it never restarts a server. A command starts the server when it is down, its log in
+  `~/.local/state/vellum/`. Typed words
+  are kept per address, so the page dima uses stays on `localhost:5181`. `bun run dev` is vite on the port above it,
+  for work on the page: it passes `/api` and `/boards` to the server, which must run.
+- **the jobs** are the folders with an `asks.json` under `VELLUM_JOBS`, default `~/projects/studio/jobs`. A
+  worktree has no default and its server refuses to start without one: code that is not merged never writes a real round.
+  The test job is `fixtures/speak`: `bun run loupe:fixture` copies the studio speak boards into
+  `fixtures/speak/boards` (gitignored), plants the pins for `ask-1` and `ask-2`, and clears
+  `replies/`. Tests and sixth sense rounds use a copy of it, never the studio job.
+- **the runtime**: every board loads `./support.js`, the Claude Design runtime. It lives at
+  `.runtime/dc-runtime.js` (gitignored, ~190 kB), read from the canvas with `Artifact read <canvas
+  url>` and `path: artifact-type/dc-runtime.js`; `bun run worktree:seed` copies the main checkout's into a
+  new worktree. It is pinned per Design release; refresh it when
+  boards render wrong. Without it the boards are blank and `/boards/<job>/support.js` answers 404.
+
+## The designer's loop
+
+1. write `asks.json` in the job: `round`, `boards` (the take's project folder, relative to the
+   job), and the asks — `id` (`ask-N`), `board`, `kind`, `question`, `options`, `recommend`, `why`.
+   Mark each pin in its board's markup as `id="ask-N"` — «target moved» is read from the file's
+   text, so a pin the runtime adds later reads as moved.
+2. `bun run vellum round <job>` — checks the file, stamps the round, prints the one push line. Send it
+   with `PushNotification`, once. A second call for the same round exits 1.
+3. `bun run vellum wait <job>` under `Monitor` — one block per handover (the last open ask answered, or
+   dima's «send to designer»), never one per answer. A handover made while no `wait` ran is printed at the
+   next start; two waits at once both print, and a new one says again what a forgotten one took.
+4. `bun run vellum mark <job> ask-N seen`, then `bun run vellum mark <job> ask-N applied v1.20` once the
+   board changed. Take the pin id off the board when it is applied. A mark means the version you were given:
+   a change dima made since still shows as not sent.
+5. `bun run vellum replies <job>` — what dima said in this round, one short block an ask. `--new`, `--round <n>`,
+   `--ask <ask-id>` and `--search <text>` look through every round, `--all` prints them all (for a retro).
+6. `bun run vellum clear <job>` once a round is worked off: finished rounds go to the Trash, and one that holds
+   a reply you were not given, an open ask with replies, or a line that cannot be read, stays, by name.
+
+## Gotchas
+
+- **`agent-browser press <key>` sends ~480 keydowns**, and each one is an answer. Drive keys with
+  one dispatched `KeyboardEvent` (`vellum-run`).
+- a browser holds six connections to one address for all its tabs, and an event stream keeps one: a tab in the
+  background closes its own and asks every 15 s instead (`src/asks/client.ts`).
+- the wheel is ours, not the library's (ADR-0001): a pinch or ⌘-scroll zooms around the pointer, a
+  plain scroll pans. On a `react-zoom-pan-pinch` bump, check `setTransform` and `Virtualize` still
+  take the same arguments.

@@ -1,0 +1,62 @@
+import { existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+import { InputError } from '../server/store/index.ts';
+import { clear } from './clear.ts';
+import { origin, sayPlace } from './ensure-server.ts';
+import { mark } from './mark.ts';
+import { replies } from './replies.ts';
+import { round } from './round.ts';
+import { wait } from './wait.ts';
+
+const usage = `vellum <verb> <job dir> — the designer's side of vellum
+
+  round <job>                      check asks.json, stamp the round as pushed, print the one push
+                                   line to send (PushNotification); a second call for the same
+                                   round exits 1
+  wait <job>                       one block per handover — every open ask answered, or dima's
+                                   «send to designer» — until stopped; run it under Monitor, the session
+                                   wakes once per round, never per answer; a handover made while no
+                                   wait ran is printed first
+  replies <job> [filters]          what dima answered in this round, one short block an ask, every version,
+                                   newest first; a filter looks through every round:
+                                     --all           the whole history
+                                     --new           handed over, not marked seen or applied yet
+                                     --round <n>     said in that round
+                                     --ask <ask-id>  one ask
+                                     --search <text> in the questions, picks and notes
+  clear <job>                      move the finished rounds' files to the Trash; a round with a reply not sent
+                                   or not printed by a wait, an ask still open, or a line that cannot be
+                                   read is kept and named, exit 1
+  mark <job> <ask-id> seen         the designer read the answer
+  mark <job> <ask-id> applied <v>  the answer landed in board version <v> (e.g. v1.20)
+
+  the page and every write go through vellum's server at ${ origin }, started when it is down.
+  VELLUM_URL names another server, VELLUM_JOBS another folder of jobs.`;
+
+const verbs: Record<string, (jobDir: string, args: string[]) => Promise<void>> =
+  { clear, mark, replies, round, wait };
+
+const fail = (message: string, code = 2): never => {
+  console.error(`vellum: ${ message }`);
+  process.exit(code);
+};
+
+const [ name, jobArg, ...rest ] = process.argv.slice(2);
+if (!name || name === '--help' || name === '-h') {
+  console.log(usage);
+  process.exit(name ? 0 : 2);
+}
+const verb =
+  (Object.hasOwn(verbs, name) ? verbs[ name ] : undefined) ??
+  fail(`no verb ${ name } — vellum --help`);
+if (!jobArg) fail(`${ name } needs a job dir — vellum --help`);
+const jobDir = resolve(jobArg ?? '');
+await sayPlace();
+if (!existsSync(join(jobDir, 'asks.json'))) fail(`no asks.json in ${ jobDir }`);
+try {
+  await verb(jobDir, rest);
+} catch (error) {
+  if (error instanceof InputError) fail(error.message, 1);
+  fail(error instanceof Error ? error.message : String(error));
+}

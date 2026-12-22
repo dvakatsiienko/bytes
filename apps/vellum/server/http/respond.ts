@@ -1,0 +1,71 @@
+import { readFile } from 'node:fs/promises';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { extname } from 'node:path';
+import { z } from 'zod';
+
+import { InputError } from '../store/index.ts';
+
+const types: Record<string, string> = {
+  '.css':   'text/css',
+  '.html':  'text/html; charset=utf-8',
+  '.js':    'text/javascript',
+  '.json':  'application/json',
+  '.png':   'image/png',
+  '.svg':   'image/svg+xml',
+  '.webp':  'image/webp',
+  '.woff2': 'font/woff2',
+};
+
+export const readBody = async (req: IncomingMessage): Promise<unknown> => {
+  const chunks: Buffer[] = [];
+
+  for await (const chunk of req) chunks.push(chunk as Buffer);
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch (error) {
+    throw new InputError('the body is not json', { cause: error });
+  }
+};
+
+export const send = (res: ServerResponse, status: number, body: unknown) => {
+  res.writeHead(status, { 'content-type': types[ '.json' ] });
+  res.end(JSON.stringify(body));
+};
+
+/** a file as it is now; undefined when it is not there */
+export const sendFile = async (
+  res: ServerResponse,
+  file: string,
+  cache: string,
+) => {
+  const body = await readFile(file).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT' || error.code === 'EISDIR') return undefined;
+    throw error;
+  });
+  if (!body) return false;
+  res.writeHead(200, {
+    'cache-control': cache,
+    'content-type':  types[ extname(file) ] ?? 'application/octet-stream',
+  });
+  res.end(body);
+
+  return true;
+};
+
+/** a mistake in the request is a 400, a broken file or a bug a 500 */
+export const sendError = (res: ServerResponse, error: unknown) => {
+  if (res.headersSent) res.end();
+  else
+    send(res, error instanceof InputError ? 400 : 500, {
+      error: errorText(error),
+    });
+};
+
+export const errorText = (error: unknown) => {
+  if (error instanceof z.ZodError)
+    return error.issues
+      .map((issue) => `${ issue.path.join('.') || 'file' }: ${ issue.message }`)
+      .join('; ');
+
+  return error instanceof Error ? error.message : String(error);
+};
