@@ -16,8 +16,11 @@ let home = '';
 
 const write = (name: string, text: string) =>
   writeFileSync(join(home, name), text);
-const read = ({ config = STYLED as object, rest = [ 'oxfmt@1' ] } = {}) =>
-  readCleanFiles({ config, home, rest });
+const read = ({
+  config = STYLED as object,
+  mode = 'check' as 'check' | 'write',
+  rest = [ 'oxfmt@1' ],
+} = {}) => readCleanFiles({ config, home, mode, rest });
 
 beforeEach(() => {
   home = mkdtempSync(join(tmpdir(), 'clean-files-'));
@@ -52,10 +55,22 @@ test('a file saved while it was polished is not remembered as it reads now', () 
 test.each([
   [ 'the config', () => read({ config: { ...STYLED, printWidth: 100 } }) ],
   [ 'a version', () => read({ rest: [ 'oxfmt@2' ] }) ],
+  [ 'the mode', () => read({ mode: 'write' }) ],
   [
-    'an .editorconfig',
+    'an ignore file',
     () => {
-      write('.editorconfig', 'root = true\n');
+      write('.prettierignore', 'b.ts\n');
+
+      return read();
+    },
+  ],
+  [
+    'the installed Tailwind',
+    () => {
+      const folder = 'node_modules/tailwindcss';
+
+      mkdirSync(join(home, folder));
+      write(`${ folder }/package.json`, '{ "version": "4.0.0" }');
 
       return read();
     },
@@ -72,7 +87,22 @@ test.each([
   expect(readMoved()?.has(FILE)).toBe(false);
 });
 
-test('a stylesheet that cannot be read whole: nothing is remembered', () => {
-  write('theme.css', "@import './gone.css';\n");
-  expect(read()).toBe(null);
+test.each([
+  [
+    'a stylesheet whose import is gone',
+    'theme.css',
+    "@import './gone.css';\n",
+    STYLED,
+  ],
+  [ 'a plugin of our own', 'theme.css', "@plugin './plugin.js';\n", STYLED ],
+  [
+    'a js config, no stylesheet named',
+    'tailwind.config.js',
+    '',
+    { sortTailwindcss: true },
+  ],
+])('%s: nothing is remembered', (_, name, text, config) => {
+  write('plugin.js', "import './more.js';\n");
+  write(name, text);
+  expect(read({ config })).toBe(null);
 });

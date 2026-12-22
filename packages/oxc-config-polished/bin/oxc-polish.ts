@@ -68,6 +68,7 @@ if (files.length > 0) {
       const clean = readCleanFiles({
         config: await configOf(home),
         home,
+        mode:   values.check ? 'check' : 'write',
         rest:   TOOLS,
       });
       const names = inside
@@ -173,7 +174,14 @@ function polish({ cwd, home, names, scratch }: Polish) {
   const textOf = (name: string) => readFileSync(join(cwd, name), 'utf8');
   const before = new Map(names.map((name) => [ name, textOf(name) ]));
   const formatted = (some: string[]) =>
-    run(cwd, [ OXFMT, '--config', formatPath, ...some ]);
+    // the files left may all be ones `.prettierignore` hides
+    run(cwd, [
+      OXFMT,
+      '--no-error-on-unmatched-pattern',
+      '--config',
+      formatPath,
+      ...some,
+    ]);
   const looked = (some: string[], { canFail = false } = {}) => {
     const code = some.filter((name) => CODE.test(name));
 

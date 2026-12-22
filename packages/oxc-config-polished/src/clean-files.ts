@@ -1,6 +1,6 @@
 // remembers which files a home's formatter and look gave back as they came, so the next run skips them.
 // a file is skipped only while its own text and everything that decides how it is polished stay the same: the configs, the
-// versions of the tools, and for Tailwind's class order the stylesheet with all it imports
+// versions of the tools, the ignore files, and for Tailwind's class order the stylesheet with all it imports
 
 import {
   existsSync,
@@ -13,11 +13,15 @@ import { dirname, join } from 'node:path';
 
 const IMPORTED =
   /@(?:import|plugin|config|reference)\s+(?:url\()?["']([^"']+)["']/g;
+const JS_CONFIGS = [ 'js', 'cjs', 'mjs', 'ts' ].map(
+  (kind) => `tailwind.config.${ kind }`,
+);
 
 /** @returns null when nothing can be remembered safely: every file is then polished each time */
 export function readCleanFiles({
   config,
   home,
+  mode,
   rest,
 }: Setup): CleanFiles | null {
   const folder = above(home, 'node_modules');
@@ -27,11 +31,15 @@ export function readCleanFiles({
 
   const setup = hashOf([
     JSON.stringify(config),
-    ...editorConfigs(home),
+    ...settingsAbove(home),
     ...styles,
     ...rest,
   ]);
-  const path = join(folder, '.cache/oxc-polish', `${ hashOf([ home ]) }.json`);
+  const path = join(
+    folder,
+    '.cache/oxc-polish',
+    `${ hashOf([ home, mode ]) }.json`,
+  );
   const kept = readKept(path);
   const known = kept?.setup === setup ? kept.files : {};
 
@@ -90,39 +98,51 @@ function above(from: string, name: string) {
   }
 }
 
-// the formatter reads these too
-function editorConfigs(home: string) {
+// the formatter and the look read these too
+function settingsAbove(home: string) {
   const found: string[] = [];
 
   for (let dir = home; ; dir = dirname(dir)) {
-    const path = join(dir, '.editorconfig');
+    for (const name of [ '.editorconfig', '.eslintignore', '.prettierignore' ]) {
+      const path = join(dir, name);
 
-    if (existsSync(path)) found.push(readFileSync(path, 'utf8'));
+      if (existsSync(path)) found.push(path, readFileSync(path, 'utf8'));
+    }
     if (dirname(dir) === dir) return found;
   }
 }
 
-/** the text of the stylesheet the classes are sorted by and of all it imports; null when one of them cannot be read */
+/**
+ * @returns the text of all that decides the order of Tailwind's classes: its own version, then the stylesheet and what
+ * it imports. null when that cannot be read whole; a config or a plugin in js may import anything, so it counts as such
+ */
 function stylesOf(home: string, { sortTailwindcss: sorting }: Setup[ 'config' ]) {
-  const { config, stylesheet } =
-    typeof sorting === 'object'
-      ? sorting
-      : { config: undefined, stylesheet: undefined };
-  const left = [ stylesheet, config ]
-    .filter((path) => path !== undefined)
-    .map((path) => join(home, path));
+  if (!sorting) return [];
+  const { config = undefined, stylesheet = undefined } =
+    typeof sorting === 'object' ? sorting : {};
+  const isConfigFound = JS_CONFIGS.some((name) => above(home, name));
+
+  if (config || (!stylesheet && isConfigFound)) return null;
+  const left = stylesheet ? [ join(home, stylesheet) ] : [];
   const texts = new Map<string, string>();
 
   try {
+    texts.set('tailwindcss', installedTailwind(home));
+
     for (const path of left) {
       if (texts.has(path)) continue;
       const text = readFileSync(path, 'utf8');
-      const manifest = path.includes('/node_modules/')
+      const isInstalled = path.includes('/node_modules/');
+      const manifest = isInstalled
         ? above(dirname(path), 'package.json')
         : null;
 
       texts.set(path, text + (manifest ? readFileSync(manifest, 'utf8') : ''));
-      if (!path.endsWith('.css')) continue;
+      if (!path.endsWith('.css')) {
+        if (isInstalled) continue;
+
+        return null;
+      }
 
       for (const [ , name = '' ] of text.matchAll(IMPORTED))
         if (!/^(https?:)?\/\//.test(name))
@@ -133,6 +153,15 @@ function stylesOf(home: string, { sortTailwindcss: sorting }: Setup[ 'config' ])
   }
 
   return [ ...texts ].flat();
+}
+
+function installedTailwind(home: string) {
+  try {
+    return versionOf('tailwindcss', home);
+  } catch {
+    // none here: the formatter brings its own, and its version counts already
+    return 'none';
+  }
 }
 
 // a stylesheet's import may leave out `./`, and a package names its css under `style`
@@ -152,6 +181,8 @@ interface Setup {
     sortTailwindcss?: boolean | { config?: string; stylesheet?: string };
   };
   home: string;
+  /** each has its own list: a check polishes a copy, out of reach of the home's ignore files and its Tailwind */
+  mode: 'check' | 'write';
   /** all else that decides the outcome: the look, the tools' versions, how the command itself works */
   rest: string[];
 }
