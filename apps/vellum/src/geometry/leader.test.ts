@@ -20,6 +20,22 @@ describe('leaderTo', () => {
     expect(clear).not.toBe('');
   });
 
+  it('comes down a gap that opens onto the spot', () => {
+    const { quiet } = leaderTo({
+      ...given,
+      boards: [
+        { h: 346, w: 270, x: 626, y: 330 },
+        { h: 346, w: 234, x: 929, y: 330 },
+      ],
+      gap:   1038,
+      sheet: { h: 303, w: 395, x: 649, y: 696 },
+      spot:  { h: 140, w: 244, x: 704, y: 775 },
+      start: { x: 1064, y: 202 },
+    });
+    // on its own board alone
+    expect(quiet).toMatch(/^M9\d\d(?:\.\d+)? 696L\S+ 775$/u);
+  });
+
   it('goes over a board that leaves no room', () => {
     const wall = { h: 1200, w: 400, x: 500, y: -100 };
     const { end, quiet } = leaderTo({ ...given, boards: [ wall ] });
