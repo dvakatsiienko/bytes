@@ -16,18 +16,23 @@ export const leaderTo = ({
   start,
   view,
 }: LeaderInput): Leader => {
-  const { arrow, ends } = endsOf(spot, gap, view);
-  const avoided = [ ...boards, ...others ].filter((one) =>
-    isSeen(one, gap, view),
-  );
-  const lanes = [ sheet, ...avoided ]
-    .flatMap(({ h, y }) => [ y - LANE_FAR, y - LANE_NEAR, y + h + LANE_NEAR ])
-    .filter((y) => y >= EDGE && y <= view.h - EDGE);
-  const columns = [ sheet, ...avoided ]
-    .map(({ w, x }) => x + w + LANE_NEAR)
-    .filter((x) => x < gap - LANE_NEAR);
+  const { arrow, ends } = endsOf({ gap, spot, start, view });
+  const near = [ sheet, ...boards ].filter((one) => isSeen(one, gap, view));
+  const things = others.filter((one) => isSeen(one, gap, view));
+  // boards of a row share their edges, so many ways are one way
+  const lanes = unique(
+    [ ...near, ...things ].flatMap(({ h, y }) => [
+      y - LANE_FAR,
+      y - LANE_NEAR,
+      y + h + LANE_NEAR,
+    ]),
+  ).filter((y) => y >= EDGE && y <= view.h - EDGE);
+  const columns = unique(
+    near.flatMap(({ w, x }) => [ x - LANE_NEAR, x + w + LANE_NEAR ]),
+  ).filter((x) => x >= EDGE && x < gap - LANE_NEAR);
   const door = { x: gap, y: start.y };
-  const ways = ends.flatMap(({ from, x, y }) => {
+  const all = [ start.y, ...lanes ];
+  const plain = ends.flatMap(({ from, x, y }): Point[][] => {
     const end = { x, y };
     if (from === 'right')
       return [
@@ -35,7 +40,7 @@ export const leaderTo = ({
         ...columns
           .filter((column) => column > x)
           .flatMap((column) =>
-            [ start.y, ...lanes ].map((lane) => [
+            all.map((lane) => [
               door,
               { x: gap, y: lane },
               { x: column, y: lane },
@@ -44,40 +49,60 @@ export const leaderTo = ({
             ]),
           ),
       ];
+    // straight in where it comes from, or through a gap that opens onto the spot
+    const into = [
+      x,
+      ...(arrow === undefined
+        ? columns.filter((one) => one > spot.x && one < spot.x + spot.w)
+        : []),
+    ];
 
-    return [ start.y, ...lanes ]
-      .filter((lane) => (from === 'above' ? lane <= y : lane >= y))
-      .map((lane) => [ door, { x: gap, y: lane }, { x, y: lane }, end ]);
+    return into.flatMap((column) =>
+      lanesTo(from, y, all).map((lane) => [
+        door,
+        { x: gap, y: lane },
+        { x: column, y: lane },
+        { x: column, y },
+      ]),
+    );
   });
-  const costOf = (way: readonly Point[]) =>
-    way.slice(1).reduce((sum, point, index) => {
-      const before = way[ index ] ?? point;
-      const length = lengthOf(before, point);
-      const over = (rects: readonly Rect[]) =>
-        rects.reduce(
-          (all, rect) => all + length * shareOf(before, point, rect),
-          0,
-        );
-
-      return (
-        sum +
-        length +
-        (length > 0 ? TURN_COST : 0) +
-        over(boards) * OTHER_COST +
-        over(others) * OTHER_COST +
-        over([ sheet ]) * OWN_COST
-      );
-    }, 0);
-  const [ first, ...rest ] = ways;
-  const best = rest.reduce(
-    (cheapest, way) => {
-      const cost = costOf(way);
-
-      return cost < cheapest.cost ? { cost, way } : cheapest;
-    },
-    { cost: first ? costOf(first) : Infinity, way: first ?? [ door ] },
-  ).way;
-  const points = withCutTurns([ start, ...best ]);
+  const covers = {
+    boards: near.filter((one) => one !== sheet),
+    others: things,
+    sheet,
+  };
+  let best = cheapestOf(plain, covers, { cost: Infinity, way: [ door ] });
+  const isOver = best.way.some((to, index) =>
+    covers.boards.some(
+      (one) => coveredBy(best.way[ index - 1 ] ?? to, to, one) > 0,
+    ),
+  );
+  // one turn more may find a gap; they are many, so only then
+  if (isOver)
+    best = cheapestOf(
+      ends.flatMap(({ from, x, y }): Point[][] =>
+        from === 'right'
+          ? []
+          : lanesTo(from, y, all)
+              .toSorted((one, other) => Math.abs(one - y) - Math.abs(other - y))
+              .slice(0, NEAR_LANES)
+              .flatMap((last) =>
+                columns.flatMap((column) =>
+                  all.map((lane) => [
+                    door,
+                    { x: gap, y: lane },
+                    { x: column, y: lane },
+                    { x: column, y: last },
+                    { x, y: last },
+                    { x, y },
+                  ]),
+                ),
+              ),
+      ),
+      covers,
+      best,
+    );
+  const points = withCutTurns([ start, ...best.way ]);
   const end = points.at(-1) ?? door;
   const art = [ sheet, ...boards ];
 
@@ -89,8 +114,58 @@ export const leaderTo = ({
   };
 };
 
+/** the lanes on the side of the spot the line comes from */
+const lanesTo = (from: End[ 'from' ], y: number, lanes: readonly number[]) =>
+  lanes.filter((lane) => (from === 'above' ? lane <= y : lane >= y));
+
+const cheapestOf = (
+  ways: readonly (readonly Point[])[],
+  covers: Pick<LeaderInput, 'boards' | 'others' | 'sheet'>,
+  known: { cost: number; way: readonly Point[] },
+) => {
+  let best = known;
+
+  for (const way of ways) {
+    const cost = costOf(way, covers, best.cost);
+    if (cost < best.cost) best = { cost, way };
+  }
+
+  return best;
+};
+
+/** px of the way, and the px it covers made dearer; past `most` it is no use to go on */
+const costOf = (
+  way: readonly Point[],
+  { boards, others, sheet }: Pick<LeaderInput, 'boards' | 'others' | 'sheet'>,
+  most: number,
+) => {
+  let cost = 0;
+
+  for (let index = 1; index < way.length && cost < most; index += 1) {
+    const [ from, to ] = [ way[ index - 1 ], way[ index ] ];
+    if (!from || !to) break;
+    const length = lengthOf(from, to);
+    if (length === 0) continue;
+    cost += length + TURN_COST + coveredBy(from, to, sheet) * OWN_COST;
+
+    for (const rects of [ boards, others ])
+      for (const rect of rects) cost += coveredBy(from, to, rect) * OTHER_COST;
+  }
+
+  return cost;
+};
+
+const unique = (places: readonly number[]) => [
+  ...new Set(places.map(Math.round)),
+];
+
 /** where the line may end: on a side of the spot, or at the edge it lies behind */
-const endsOf = (spot: Rect, gap: number, view: Size) => {
+const endsOf = ({
+  gap,
+  spot,
+  start,
+  view,
+}: Pick<LeaderInput, 'gap' | 'spot' | 'start' | 'view'>) => {
   const right = spot.x + spot.w;
   const bottom = spot.y + spot.h;
   const isOut =
@@ -109,6 +184,12 @@ const endsOf = (spot: Rect, gap: number, view: Size) => {
       ] satisfies End[],
     };
   }
+  // it runs on under the panel, level with the lamp: the line is on it as soon as it is out
+  if (right > gap && start.y >= spot.y && start.y <= bottom)
+    return {
+      arrow: undefined,
+      ends:  [ { from: 'right', x: gap, y: start.y } satisfies End ],
+    };
   // the part of it he sees, and near its right end: the line comes from there
   const x = clamp(
     right - Math.min(INSET, spot.w / 2),
@@ -120,8 +201,6 @@ const endsOf = (spot: Rect, gap: number, view: Size) => {
   if (right <= gap) ends.push({ from: 'right', x: right, y });
   if (spot.y >= EDGE) ends.push({ from: 'above', x, y: spot.y });
   if (bottom <= view.h - EDGE) ends.push({ from: 'below', x, y: bottom });
-  // it fills the window from top to bottom and runs on under the panel: the line is on it already
-  if (ends.length === 0) ends.push({ from: 'right', x: gap, y });
 
   return { arrow: undefined, ends };
 };
@@ -161,13 +240,19 @@ const pathOf = (
       const spans = art
         .flatMap((rect) => spanOf(from, to, rect) ?? [])
         .toSorted((one, other) => one.enters - other.enters);
-      const cuts = [
-        ...new Set([
-          0,
-          1,
-          ...spans.flatMap(({ enters, leaves }) => [ enters, leaves ]),
-        ]),
-      ].toSorted((one, other) => one - other);
+      // a crumb of a pixel belongs to the piece before it
+      const crumb = CRUMB / Math.max(lengthOf(from, to), CRUMB);
+      const cuts = spans
+        .flatMap(({ enters, leaves }) => [ enters, leaves ])
+        .toSorted((one, other) => one - other)
+        .reduce(
+          (kept, cut) =>
+            cut - (kept.at(-1) ?? 0) > crumb && 1 - cut > crumb
+              ? [ ...kept, cut ]
+              : kept,
+          [ 0 ],
+        )
+        .concat(1);
 
       return cuts.slice(1).flatMap((leaves, at) => {
         const enters = cuts[ at ] ?? leaves;
@@ -175,7 +260,7 @@ const pathOf = (
         const isCovered = spans.some(
           (span) => span.enters <= middle && middle <= span.leaves,
         );
-        if (isCovered !== isOnArt) return [];
+        if (isCovered !== isOnArt || lengthOf(from, to) < 0.01) return [];
         const one = between(from, to, enters);
         const other = between(from, to, leaves);
 
@@ -205,10 +290,18 @@ const spanOf = (from: Point, to: Point, { h, w, x, y }: Rect) => {
 
   return enters < leaves ? { enters, leaves } : undefined;
 };
-const shareOf = (from: Point, to: Point, rect: Rect) => {
-  const span = spanOf(from, to, rect);
+/** px of a straight way that lie on a rect; asked thousands of times a move, so it makes nothing */
+const coveredBy = (from: Point, to: Point, { h, w, x, y }: Rect) => {
+  const across =
+    Math.min(x + w, Math.max(from.x, to.x)) -
+    Math.max(x, Math.min(from.x, to.x));
+  const down =
+    Math.min(y + h, Math.max(from.y, to.y)) -
+    Math.max(y, Math.min(from.y, to.y));
+  if (from.x === to.x)
+    return from.x > x && from.x < x + w && down > 0 ? down : 0;
 
-  return span ? span.leaves - span.enters : 0;
+  return from.y > y && from.y < y + h && across > 0 ? across : 0;
 };
 
 const between = (from: Point, to: Point, share: number) => ({
@@ -231,7 +324,10 @@ const LANE_NEAR = 8;
 const LANE_FAR = 30;
 /** from the spot's right end, when the line comes from above or below */
 const INSET = 16;
+/** the last turn is close to the spot, so this many of the nearest lanes are tried for it */
+const NEAR_LANES = 4;
 const CUT = 6;
+const CRUMB = 0.2;
 /** px of a longer way that one px over another board, or over its own, is worth */
 const OTHER_COST = 40;
 const OWN_COST = 12;

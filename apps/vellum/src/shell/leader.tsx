@@ -14,6 +14,7 @@ export const Leader = (props: { place: string }) => {
   const groupRef = useRef<SVGGElement>(null);
   useEffect(() => {
     let frame = 0;
+    let again: ReturnType<typeof setTimeout> | undefined;
     // a board far out of sight is no live frame, so its ring is gone: it is where it was on the board
     let last: Seen | undefined;
     const draw = () => {
@@ -22,6 +23,9 @@ export const Leader = (props: { place: string }) => {
       const group = groupRef.current;
       if (!group) return;
       last = seenNow(last);
+      clearTimeout(again);
+      // nothing moves when a board has loaded and its spot is gone from it
+      if (last?.loadsSince) again = setTimeout(draw, AGAIN_MS);
       const line = last && lineTo(last);
       group.toggleAttribute('hidden', !line);
       if (!line) return;
@@ -60,6 +64,7 @@ export const Leader = (props: { place: string }) => {
 
     return () => {
       cancelAnimationFrame(frame);
+      clearTimeout(again);
       panel.disconnect();
       window.removeEventListener(MOVED_EVENT, draw);
       window.removeEventListener('scroll', ask, true);
@@ -87,10 +92,17 @@ const seenNow = (last: Seen | undefined): Seen | undefined => {
     '[data-ring]:not([data-ring="pointed"], [data-ring="writing"])',
   );
   const sheet = ring?.closest('[data-board]');
-  if (!(ring && sheet))
-    return last?.sheet.isConnected && !last.sheet.querySelector('iframe')
-      ? last
+  if (!(ring && sheet)) {
+    if (!last?.sheet.isConnected) return undefined;
+    // on its way back into view the board loads first, and its ring comes after
+    const loadsSince = last.sheet.querySelector('iframe')
+      ? (last.loadsSince ?? performance.now())
       : undefined;
+
+    return loadsSince && performance.now() - loadsSince > LOADS_MS
+      ? undefined
+      : { ...last, loadsSince };
+  }
   const board = sheet.getBoundingClientRect();
   const box = ring.getBoundingClientRect();
 
@@ -155,8 +167,13 @@ const RING_PX = 5;
 /** how far beside the panel the line runs down */
 const GAP_PX = 6;
 
+/** a board that stands this long with no ring has none */
+const LOADS_MS = 4000;
+const AGAIN_MS = 250;
+
 interface Seen {
+  loadsSince?: number | undefined;
   /** its box as shares of the board's */
-  part:  Rect;
-  sheet: Element;
+  part:        Rect;
+  sheet:       Element;
 }
