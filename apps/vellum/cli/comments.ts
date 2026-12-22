@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { text as readAll } from 'node:stream/consumers';
-import { parseArgs } from 'node:util';
+import { isDeepStrictEqual, parseArgs } from 'node:util';
 
 import { findElements } from '../server/numbers/index.ts';
 import {
@@ -171,7 +171,7 @@ const open = async (jobDir: string, by: string, args: string[]) => {
     throw new Error(
       'comments <job> open --as <name> <board> <element> <your words>',
     );
-  const { boards } = await readFromServer(jobDir);
+  const { boards, comments: known } = await readFromServer(jobDir);
   const board = boards.find(({ file, name }) =>
     [ file, name ].includes(boardName),
   );
@@ -199,15 +199,25 @@ const open = async (jobDir: string, by: string, args: string[]) => {
         : `nothing on ${ board.name } matches «${ element }»`,
     );
   const { address } = only;
+  // as it comes back: a field with nothing in it is not sent
+  const sent: unknown = JSON.parse(JSON.stringify(address));
+  const closed = known.filter(
+    ({ address: at, board: on, state, words: [ first ] }) =>
+      state !== 'open' &&
+      isDeepStrictEqual(
+        [ first?.by, on, at, first?.text ],
+        [ by, board.file, sent, text ],
+      ),
+  ).length;
   const [ written ] = await post<Written[]>(jobDir, 'comments', {
     by,
     writes: [
       {
         address,
         board: board.file,
-        // the same words on the same element again, a call run twice, are the same comment
+        // the same words on the same element again, a call run twice, are the same comment until it is resolved
         id:    createHash('sha1')
-          .update(JSON.stringify([ by, board.file, address, text ]))
+          .update(JSON.stringify([ by, board.file, address, text, closed ]))
           .digest('hex'),
         kind: 'open',
         text,

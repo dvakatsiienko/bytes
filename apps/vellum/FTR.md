@@ -112,7 +112,7 @@
   - when a job file changes after it
   - then the page shows it by itself, with no reload; so it does for a job folder that went away and came back
 
-- ⬜ a comment on any element
+- ✅ a comment on any element
   - given a board on screen
   - when dima presses `c` or «comment» and clicks an element
   - then the element is framed as he points, a line opens beside it, and Enter or leaving the line saves the words; an empty line leaves nothing
@@ -120,14 +120,14 @@
   - and many bubbles stand side by side, each opened by one click with the view unmoved; a board zoomed far out shows their count
   - and words typed when the server is down or the page is reloaded are kept, and saved once
   - decision: no send button (dima, 2026-11-22: «I want to leave a large amount of comments everywhere randomly»)
-- ⬜ the comment list
+- ✅ the comment list
   - given comments on a job
   - when dima opens `/<job>/comments`, or one by its link `/<job>/comment/<n>`
   - then «needs you» stands first with its count, then «resolved, new», then the ones with the agents; the link frames the element
   - and he answers, resolves or reopens any of them, one an agent opened too; an answer on a resolved one opens it again
   - and one an agent resolved stays until he opened it and left it, or pressed «seen all»; the resolved ones show again on demand
   - and one no agent has read can be reworded, one no agent has answered can be taken back
-- ⬜ comments, both ways
+- ✅ comments, both ways
   - makes: a line for everything said, in `studio/jobs/<job>/replies/comments.jsonl`; no line is ever changed, and no clear takes the file
   - given comments dima left on elements of the boards
   - when he types more while an agent answers forty at once
@@ -163,19 +163,19 @@
   - when it runs the `mark` line the block ends on, or `vellum mark <job> ask-1@2 ask-2@1 applied v1.20`
   - then all ten are marked; an id that is not there, or an ask dima changed since that version, is named, and the others are marked still
   - decision: `ask-1@2` is the second version the designer was given, so an answer handed over twice is never marked for words it did not read (clio, 2026-12-22)
-- ⬜ comments go with the handover
+- ✅ comments go with the handover
   - given comments he wrote, answered, resolved, reopened or took back since the last handover
   - when he presses «send all», or the last tick sends the round
   - then `vellum wait` prints each of them whole beside the answers, once, and names the ones another agent resolved meanwhile
-  - and with no open ask the button sends the comments alone; before the press it says how many are not sent; one an agent resolved first is not counted
+  - and with no open ask the button sends the comments alone; before the press it says how many are not sent; one an agent answered or resolved first is not counted until he speaks again
   - decision: only his press or the last tick sends, an agent that lists them sends nothing (clio, 2026-12-22)
-- ⬜ any agent reads and answers the comments
+- ✅ any agent reads and answers the comments
   - given 20 open comments
   - when an agent runs `vellum comments <job> claim --as <name>`, then `answer` with a line each
   - then all 20 are its own for ten minutes, each printed with its element, its board and all that was said; the answers show on the page without a reload
   - and the same answers again add nothing; one it cannot answer is named, exit 1, and the others land
   - and `vellum comments <job> --as <name>` lists all that is open every time; one dima took back or resolved since is told once more
-  - and `open` leaves a comment of its own on the element it names; words that fit several elements list them
+  - and `open` leaves a comment of its own on the element it names, once however often it runs, anew after dima resolved it; words that fit several elements list them
   - decision: an agent says its name in every call, dima reads it under the words
 - ✅ the designer finds what dima said
   - when it runs `vellum replies`

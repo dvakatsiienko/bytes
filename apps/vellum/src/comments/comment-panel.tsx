@@ -92,7 +92,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
     });
 
   return (
-    <div className = 'min-h-0 flex-1 overflow-y-auto pb-2'>
+    <div className = 'min-h-0 flex-1 scroll-py-3 overflow-y-auto pb-2'>
       { job.brokenComments.length > 0 ? (
         <p className = 'px-5 pt-3 text-sm text-destructive' role = 'alert'>
           a comment cannot be read: { job.brokenComments.join(', ') }
@@ -141,7 +141,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
       { resolvedCount > 0 ? (
         <Button
           aria-pressed = { props.withResolved }
-          className = 'mx-2.5 mt-2 scroll-my-2'
+          className = 'mx-2.5 mt-2'
           size = 'sm'
           variant = 'ghost'
           onClick = { () => props.onShowResolved(!props.withResolved) }>

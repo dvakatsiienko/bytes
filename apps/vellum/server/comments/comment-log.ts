@@ -104,14 +104,18 @@ const change = (comment: Comment, line: Exclude<CommentLine, OpenLine>) => {
         comment.state = 'open';
         comment.isNew = false;
         dimaSpoke();
-      } else comment.claim = undefined;
+      } else {
+        comment.claim = undefined;
+        // his word was heard, so it has nothing left to send until he speaks again
+        comment.isUnsent = false;
+      }
       break;
     case 'resolve':
       comment.words.push(wordOf(line, 'resolve', line.text));
       comment.state = 'resolved';
       comment.isNew = !isDima;
       comment.claim = undefined;
-      // done before the designer heard of it: nothing is left to send
+      // likewise
       comment.isUnsent = false;
       comment.isDoneNews = !(isDima || line.author === DESIGNER);
       if (isDima) dimaSpoke();

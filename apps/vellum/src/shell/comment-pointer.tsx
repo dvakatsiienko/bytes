@@ -43,7 +43,7 @@ export const CommentPointer = (props: {
   const { isPointing, toggle } = props.pointer;
 
   return (
-    <div className = 'absolute top-3 right-3 z-10 flex items-center gap-2'>
+    <div className = 'absolute top-2 right-2 z-10 flex items-center gap-2 p-1'>
       { isPointing ? (
         <output className = 'rounded-lg border bg-background px-3 py-1.5 text-sm shadow-sm'>
           click what you mean; <Kbd>esc</Kbd> ends it

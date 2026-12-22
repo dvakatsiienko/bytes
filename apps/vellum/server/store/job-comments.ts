@@ -68,7 +68,10 @@ export const readHandedOver = async (
   jobDir: string,
   handover: string,
 ): Promise<HandedOver> => {
-  const sent = await readHandover(commentsPath(jobDir), handover);
+  // the round's line wakes a `wait` before the comments' line is down: ask only once that handover is over
+  const sent = await inTurn(jobDir, () =>
+    readHandover(commentsPath(jobDir), handover),
+  );
   const { comments } = await (sent && sent.comments.length > 0
     ? readJobComments(jobDir, DESIGNER, sent.comments)
     : { comments: [] });

@@ -307,9 +307,34 @@ it('hands his words on comments to the designer once, with no answer beside them
   await writeJobComments(job, 'dima', [ opening('blue') ]);
   await readJobComments(job, 'designer');
   expect((await readJob(job)).unsentComments).toBe(1);
+  // an agent's question hears it, his answer to that is new again
+  await claimJobComments(job, 'clio');
+  await say('clio', 'reply', 4, 'which blue?');
+  expect((await readJob(job)).unsentComments).toBe(0);
+  await say('dima', 'reply', 4, 'sky');
+  expect((await readJob(job)).unsentComments).toBe(1);
   const second = await sent();
   expect(second.comments).toMatchObject([{ number: 4 }]);
   expect(second.resolved).toEqual([]);
+});
+
+it('gives a wait that wakes on the first line of a handover its comments too', async () => {
+  const seen = new Set<string>();
+
+  for (let round = 1; round <= 20; round += 1) {
+    await writeJobComments(job, 'dima', [ opening(`word ${ round }`) ]);
+    const sending = sendToDesigner(job);
+    let id: string | undefined;
+
+    while (id === undefined)
+      id = (await readJobLog(job)).handovers.find(
+        ({ handover }) => !seen.has(handover),
+      )?.handover;
+    seen.add(id);
+    const { comments } = await readHandedOver(job, id);
+    expect(comments.map(({ number }) => number)).toEqual([ round ]);
+    await sending;
+  }
 });
 
 it('opens nothing on a board this job has not', async () => {
