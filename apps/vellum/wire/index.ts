@@ -3,6 +3,7 @@ export {
   askPath,
   boardFiles,
   boardPath,
+  jobPath,
   jobApi,
   parseRoute,
 } from './links.ts';

@@ -2,7 +2,7 @@ import { Kbd } from '@ui/kit/components/kbd';
 import { CornerDownLeftIcon, SearchIcon } from 'lucide-react';
 
 import type { JobView, Route } from '../../wire/index.ts';
-import { askIdOf } from '../../wire/index.ts';
+import { askIdOf, jobPath } from '../../wire/index.ts';
 import { AskList } from '@/asks/ask-list';
 import { RoundBar, RoundSummary } from '@/asks/round-status';
 import { handleLinkClick } from '@/nav';
@@ -31,7 +31,7 @@ export const AskPanel = (props: AskPanelProps) => {
           title = { props.job.title }>
           <a
             className = 'block truncate rounded-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
-            href = { `/${ encodeURIComponent(props.job.name) }` }
+            href = { jobPath(props.job.name) }
             onClick = { handleLinkClick }>
             { props.job.title }
           </a>

@@ -1,14 +1,16 @@
 import { useEffect } from 'react';
 
+import { jobPath } from '../../wire/index.ts';
 import { useJobs } from '@/asks';
 import { handleLinkClick } from '@/nav';
 import { errorText } from '@/shell/section';
+import { setTab } from '@/shell/tab.ts';
 
 /** the app's root: every job this server holds, also where a link to a job that is not there lands */
 export const JobList = (props: { missing?: string }) => {
   const jobs = useJobs();
   useEffect(() => {
-    document.title = 'vellum';
+    setTab('vellum', 0);
   }, []);
 
   const jobListJSX = (jobs.data ?? []).map((job) => {
@@ -16,7 +18,7 @@ export const JobList = (props: { missing?: string }) => {
       <li key = { job }>
         <a
           className = 'block rounded-md px-3 py-2 text-sm font-medium transition-colors outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
-          href = { `/${ encodeURIComponent(job) }` }
+          href = { jobPath(job) }
           onClick = { handleLinkClick }>
           { job }
         </a>

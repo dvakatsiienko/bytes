@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import {
   queryOptions,
   useMutation,
@@ -20,8 +20,6 @@ const jobOptions = (job: string) =>
     queryKey:                    jobKey(job),
     // once more for a half-written file, then say it: the next write to the job asks again anyway
     retry:                       (count, error) => count < 1 && !isMissing(error),
-    // a tab in the background has no channel, and its title still counts the open asks
-    refetchInterval:             () => (document.hidden ? HIDDEN_MS : false),
     refetchIntervalInBackground: true,
   });
 
@@ -32,29 +30,42 @@ const jobOptions = (job: string) =>
  */
 export const useJob = (job: string) => {
   const queryClient = useQueryClient();
+  const isHidden = useSyncExternalStore(onVisibility, () => document.hidden);
   useEffect(() => {
-    if (job === '') return;
-    let events: EventSource | undefined;
-    const refresh = () =>
-      queryClient.invalidateQueries({ queryKey: jobKey(job) });
+    if (job === '' || isHidden) return;
+    let events: EventSource;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const follow = () => {
-      events?.close();
-      events = undefined;
-      if (document.hidden) return;
       events = new EventSource(jobApi(job, 'events'));
       // the first line comes on every connect: a change made before it was never heard
-      events.addEventListener('message', refresh);
+      events.addEventListener('message', () =>
+        queryClient.invalidateQueries({ queryKey: jobKey(job) }),
+      );
+      // the browser connects again after a cut, but gives up on an answer that is no stream
+      events.addEventListener('error', () => {
+        if (events.readyState === EventSource.CLOSED)
+          timer = setTimeout(follow, REOPEN_MS);
+      });
     };
     follow();
-    document.addEventListener('visibilitychange', follow);
 
     return () => {
-      document.removeEventListener('visibilitychange', follow);
-      events?.close();
+      clearTimeout(timer);
+      events.close();
     };
-  }, [ job, queryClient ]);
+  }, [ job, isHidden, queryClient ]);
 
-  return useQuery(jobOptions(job));
+  return useQuery({
+    ...jobOptions(job),
+    // a tab in the background has no channel, and its title still counts the open asks
+    refetchInterval: isHidden ? HIDDEN_MS : false,
+  });
+};
+
+const onVisibility = (onChange: () => void) => {
+  document.addEventListener('visibilitychange', onChange);
+
+  return () => document.removeEventListener('visibilitychange', onChange);
 };
 
 /** the jobs this server holds, by name */
@@ -142,6 +153,8 @@ const errorOf = (body: unknown, status: number) =>
 
 /** a tab in the background asks this often */
 const HIDDEN_MS = 15_000;
+/** how soon a channel the server refused is asked for again */
+const REOPEN_MS = 2000;
 
 class MissingError extends Error {}
 

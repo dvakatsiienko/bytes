@@ -17,6 +17,7 @@ import {
   readJob,
   reopenAsk,
   sendToDesigner,
+  takeInOld,
   writeAnswer,
 } from '../store/index.ts';
 import { streamChanges } from './jobs.ts';
@@ -32,6 +33,8 @@ export const routeJob = async (
 ) => {
   switch (`${ req.method } ${ call }`) {
     case 'GET ':
+      await takeInOld(job.dir);
+
       return send(res, 200, await readJob(job.dir));
     case 'GET events':
       return streamChanges(job, res);

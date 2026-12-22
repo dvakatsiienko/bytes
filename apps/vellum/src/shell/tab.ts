@@ -3,6 +3,13 @@
 export const tabTitle = (job: string, open: number) =>
   open > 0 ? `(${ open }) ${ job } · vellum` : `${ job } · vellum`;
 
+export const setTab = (title: string, open: number) => {
+  document.title = title;
+  const icon = document.querySelector<HTMLLinkElement>('link[rel=icon]');
+  if (icon)
+    icon.href = `data:image/svg+xml,${ encodeURIComponent(faviconSvg(open)) }`;
+};
+
 /** the lens mark; with open asks a count badge sits on it, «9+» past nine */
 export const faviconSvg = (open: number) => {
   const lens =

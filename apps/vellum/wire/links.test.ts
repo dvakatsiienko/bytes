@@ -33,8 +33,9 @@ describe('the paths', () => {
   });
 
   it('read back what they write for a board', () => {
-    expect(parseRoute(boardPath('speak', 'T1 merge · admin'))).toMatchObject({
+    expect(parseRoute(boardPath('my job', 'T1 merge · admin'))).toMatchObject({
       board: 'T1 merge · admin',
+      job:   'my job',
     });
   });
 });

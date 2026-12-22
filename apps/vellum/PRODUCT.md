@@ -41,5 +41,5 @@ the canvas stays where dima explores and comments natively; vellum is where he d
 
 ## The cut — v1
 
-- in: every job in studio's jobs folder, listed at `/` · live boards on pan/zoom · a deep link `/<job>/ask/N` that zooms and rings · a moved target says so · the ask panel (question, outcome buttons, the recommendation and why, `1`–`4`, Enter, `j`/`k`, a text line) · the replies kept as lines, a file per round · open → answered → seen → applied · the open count in the tab title and favicon · one push per round, sent by the designer
+- in: every job in studio's jobs folder, listed at `/` · live boards on pan/zoom · a deep link `/<job>/ask/N` that zooms and rings · a moved target says so · the ask panel (question, outcome buttons, the recommendation and why, `1`–`4`, Enter, `j`/`k`, a text line) · the reply log: every reply a line, a file per round · open → answered → seen → applied · the open count in the tab title and favicon · one push per round, sent by the designer
 - out: tabs or filters over jobs · dima's own canvas threads · asks from clio or codie · any cloud store · mobile · editing boards · a pill or menubar presence

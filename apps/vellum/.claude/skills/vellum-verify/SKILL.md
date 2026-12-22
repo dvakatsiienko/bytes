@@ -47,6 +47,11 @@ them needs a fresh `start`.
   the desk, Enter, a dead server and a reused ask id, and an open page through a restart. It stops the server `<pid>` and starts its own, whose
   pid it prints: `stop` that one. It answers asks, so it wants a fresh `start`.
   - red: `src/asks/drafts.ts` `localStorage.setItem(STORE_KEY, raw)` taken out → `🐞 typed words, a reload — «»`
+- `$K server 5293` — **the server nobody starts**, 8 checks on two jobs of its own, one with a space in its name: a
+  tree with no jobs folder, two commands at once, the list of jobs, a line left by the logo, a tab in the
+  background, a job folder that comes back, older code. It starts and stops its own server, so it needs no `start`.
+  - red: `src/asks/client.ts` `isHidden ? HIDDEN_MS : false` → `false` → `🐞 a tab in the background`;
+    `src/asks/use-save-answer.ts` `() => () => saveLast()` → `() => () => {}` → `🐞 typed words, the list of jobs`
 - `$K broken 5291 <job>` — **a broken asks.json**: plants invalid json; an open page keeps its asks under a
   banner, a cold one says «loupe cannot read the job»; restores the file byte for byte (`cmp`) and waits for the asks to come back.
   - red: `src/shell/loupe.tsx` `if (!job.data)` → `if (job.isError)` — the open page loses its asks →

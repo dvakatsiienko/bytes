@@ -26,7 +26,7 @@ export const openJobs = (root: string) => {
   const find = async (name: string) => {
     const known = open.get(name);
     if (known && existsSync(known.dir)) return known;
-    known?.stop();
+    if (known) drop(known);
     open.delete(name);
     if (!(await names()).includes(name)) return undefined;
     // another request opened it while the folder was read
@@ -47,14 +47,17 @@ export const openJobs = (root: string) => {
     find,
     names,
     stop: () => {
-      for (const job of open.values()) {
-        job.stop();
-
-        for (const listener of job.listeners) listener.end();
-      }
+      for (const job of open.values()) drop(job);
       open.clear();
     },
   };
+};
+
+/** its pages are let go too, so they ask again and find the job that took its place */
+const drop = (job: OpenJob) => {
+  job.stop();
+
+  for (const listener of job.listeners) listener.end();
 };
 
 /** keeps the answer open: a line each time the job changes. The browser connects again by itself */

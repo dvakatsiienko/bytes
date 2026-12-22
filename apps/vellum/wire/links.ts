@@ -4,20 +4,32 @@
  * the command both write these links.
  */
 export const parseRoute = (path: string): Route => {
-  const [ , job = '', kind, rest = '' ] = path.split('/');
+  const [ , name = '', kind, rest = '' ] = path.split('/');
+  const job = textOf(name);
   if (kind === 'ask' && ASK_NUMBER.test(rest))
     return { ask: `ask-${ rest }`, job, kind: 'ask' };
   if (kind === 'board' && rest)
-    return { board: decodeURIComponent(rest), job, kind: 'board' };
+    return { board: textOf(rest), job, kind: 'board' };
 
   return { job, kind: 'overview' };
 };
 
+/** a part no link of ours would hold stays as it is, and names nothing */
+const textOf = (part: string) => {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return part;
+  }
+};
+
+export const jobPath = (job: string) => `/${ encodeURIComponent(job) }`;
+
 export const askPath = (job: string, askId: string) =>
-  `/${ job }/ask/${ askId.replace(ASK_PREFIX, '') }`;
+  `${ jobPath(job) }/ask/${ askId.replace(ASK_PREFIX, '') }`;
 
 export const boardPath = (job: string, board: string) =>
-  `/${ job }/board/${ encodeURIComponent(board) }`;
+  `${ jobPath(job) }/board/${ encodeURIComponent(board) }`;
 
 export const askIdOf = (route: Route) =>
   route.kind === 'ask' ? route.ask : undefined;

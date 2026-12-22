@@ -15,6 +15,8 @@
 #   loads <port> [/path…]       opens the first path, moves in page to the rest (default /speak /speak/ask/1),
 #                               counts each board iframe's loads; exit 1 when one loaded twice
 #   boards <port>               visits every board variant path, one `✅ /speak/board/<name>` line each
+#   server <port>               the server nobody starts, on two copies of the fixture: two commands at once, a tree
+#                               with no jobs folder, older code, the list of jobs, a tab in the background; starts and stops its own
 #   stop <pid> <job>    stops that server and trashes the copy
 # The checks print `✅` or `🐞` and exit 1 on any 🐞. Run from anywhere inside a checkout. Nothing here writes the studio job or fixtures/speak itself.
 set -uo pipefail
@@ -532,6 +534,95 @@ case "${1:-}" in
     [ "${checks}" -gt 0 ] || fail 'the variant path list' "the job on :${port} lists no boards"
     echo "boards: $((checks - fails)) ✅ · ${fails} 🐞"
     exit $((fails > 0))
+    ;;
+
+  server)
+    port=${2:?port}
+    if lsof -nP -iTCP:"${port}" -sTCP:LISTEN >/dev/null; then echo "kit: port ${port} is taken" >&2; exit 2; fi
+    [ -d "${app}/fixtures/speak/boards" ] || (cd "${app}" && node scripts/loupe-fixture.ts >/dev/null)
+    unset VELLUM_URL VELLUM_JOBS
+    export PORT="${port}"
+    root=$(mktemp -d)
+    for name in cv 'my speak'; do rsync -a --exclude answers.json --exclude replies "${app}/fixtures/speak/" "${root}/${name}/"; done
+    vellum() { (cd "${app}" && node cli/vellum.ts "$@"); }
+    listener() { lsof -nP -iTCP:"${port}" -sTCP:LISTEN -t | sort -u; }
+
+    # 🧭 nobody starts the server — a worktree with no jobs folder reads an old job and writes nothing
+    if [ -f "${app}/../../.git" ]; then
+      echo '{"answers":{"ask-1":{"at":"2026-10-02T12:00:00.000Z","pick":0,"rev":"a"}},"sent":[]}' > "${root}/cv/answers.json"
+      before=$(ls -A "${root}/cv"; shasum "${root}/cv/asks.json")
+      read=$(vellum replies "${root}/cv" 2>/dev/null)
+      vellum round "${root}/cv" >/dev/null 2>&1; code=$?
+      [[ "${read}" == *'ask-1, round 1'* ]] && [ "${code}" != 0 ] && [ -z "$(listener)" ] && [ "${before}" = "$(ls -A "${root}/cv"; shasum "${root}/cv/asks.json")" ] \
+        && pass 'no jobs folder: replies reads an old job, round is refused, and nothing is written or started' \
+        || fail 'no jobs folder' "exit ${code}, listener «$(listener)», «${read}», now $(ls -A "${root}/cv" | tr '\n' ' ')"
+      trash "${root}/cv/answers.json"
+    fi
+
+    # two commands at once on two jobs, the server down
+    export VELLUM_JOBS="${root}"
+    vellum round "${root}/cv" > "${root}/one" 2>/dev/null &
+    first=$!
+    vellum round "${root}/my speak" > "${root}/two" 2>/dev/null
+    wait "${first}"
+    [ "$(listener | wc -l | tr -d ' ')" = 1 ] && [ "$(jq -s -c 'map(.pushed)' "${root}/cv/asks.json" "${root}/my speak/asks.json")" = '[1,1]' ] \
+      && grep -q "/cv/ask/1" "${root}/one" && grep -q "/my%20speak/ask/1" "${root}/two" \
+      && pass 'two commands at once: one server, each round in its own job' \
+      || fail 'two commands at once' "$(listener | wc -l) servers, «$(cat "${root}/one")», «$(cat "${root}/two")»"
+
+    # 🧭 the list of jobs
+    agent-browser close >/dev/null 2>&1
+    agent-browser set viewport 1440 900 >/dev/null
+    agent-browser open "http://localhost:${port}/cv/ask/1" >/dev/null
+    agent-browser wait '[data-ring="ask-1"]' >/dev/null
+    line='textarea[aria-label^="add a note"]'
+    agent-browser focus "${line}" >/dev/null
+    agent-browser keyboard type 'left by the logo' >/dev/null
+    go '/'
+    agent-browser wait 'main li a' >/dev/null
+    names=$(agent-browser eval '[...document.querySelectorAll("main li a")].map((a) => a.textContent.trim()).join()' | tr -d '"')
+    [ "${names}" = 'cv,my speak' ] && [ "$(title)" = vellum ] && [ "$(js favicon)" != 2 ] \
+      && pass 'the list of jobs: both by name, and the tab drops the count of the job before' \
+      || fail 'the list of jobs' "«${names}», title «$(title)», favicon «$(js favicon)»"
+    [ "$(jq -r 'select(.kind == "answer").note' "${root}/cv/replies/round-1.jsonl")" = 'left by the logo' ] \
+      && pass 'typed words: a move to the list of jobs, with no blur, saves the note' \
+      || fail 'typed words, the list of jobs' "$(cat "${root}/cv/replies/round-1.jsonl")"
+    agent-browser find text 'my speak' click >/dev/null
+    agent-browser wait --text 'loupe' >/dev/null; sleep 1
+    [ "$(title)" = '(2) my speak · vellum' ] && pass 'a job with a space in its name opens from the list' || fail 'a job with a space' "title «$(title)»"
+
+    # 🧭 the open count — a tab in the background has no channel, and asks by itself
+    agent-browser eval '(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); return 1; })()' >/dev/null
+    sleep 1
+    curl -sf -X POST "localhost:${port}/api/jobs/my%20speak/answer" -H 'content-type: application/json' -d '{"id":"ask-1","pick":0,"note":""}' >/dev/null
+    sleep 2; soon=$(title); sleep 15
+    [ "${soon}" = '(2) my speak · vellum' ] && [ "$(title)" = '(1) my speak · vellum' ] \
+      && pass 'a tab in the background: its count follows within 15 s' \
+      || fail 'a tab in the background' "after 2 s «${soon}», after 17 s «$(title)»"
+
+    # a job that goes away and comes back is heard again
+    agent-browser eval '(() => { delete document.hidden; document.dispatchEvent(new Event("visibilitychange")); return 1; })()' >/dev/null
+    sleep 1
+    mv "${root}/my speak" "${root}/away"; curl -s "localhost:${port}/api/jobs/my%20speak" >/dev/null; sleep 3
+    mv "${root}/away" "${root}/my speak"; sleep 4
+    curl -sf -X POST "localhost:${port}/api/jobs/my%20speak/reopen" -H 'content-type: application/json' -d '{"id":"ask-1"}' >/dev/null; sleep 1
+    [ "$(title)" = '(2) my speak · vellum' ] && pass 'a job folder that goes away and comes back: the open page hears it again' \
+      || fail 'a job folder that came back' "title «$(title)»"
+    agent-browser close >/dev/null 2>&1
+
+    # older code: named, and left running
+    kill "$(listener)"
+    while [ -n "$(listener)" ]; do sleep 0.2; done
+    ROOT="${root}" node -e 'require("node:http").createServer((q, r) => r.end(JSON.stringify({ app: "vellum", code: "old", jobs: process.env.ROOT, pid: process.pid, started: "" }))).listen(process.env.PORT, "localhost")' &
+    old=$!
+    until [ -n "$(listener)" ]; do sleep 0.1; done
+    said=$(vellum mark "${root}/cv" ask-1 seen 2>&1)
+    [[ "${said}" == *'runs older code than this checkout'* ]] && [ "$(listener)" = "${old}" ] \
+      && pass 'older code: the command says so by name and restarts nothing' || fail 'older code' "«${said}», listener $(listener)"
+    kill "${old}"
+    trash "${root}"
+    echo "server: $((checks - fails)) ✅ · ${fails} 🐞"
+    [ "${fails}" = 0 ] || exit 1
     ;;
 
   stop)

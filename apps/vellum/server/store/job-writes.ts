@@ -13,7 +13,7 @@ import {
 import { readAsks, stampRounds, writeAsks } from './asks-file.ts';
 import type { Asks } from './asks-file.ts';
 import { boardsDirOf, revisionOf } from './boards.ts';
-import { readJobLog } from './job-log.ts';
+import { importOld, readJobLog } from './job-log.ts';
 import type { JobLog } from './job-log.ts';
 import { InputError } from './json-file.ts';
 import { appendLog, roundPath } from './log-file.ts';
@@ -28,9 +28,12 @@ import {
 
 /** every change dima or the designer makes to a job; each is lines added to the log */
 
+/** a job from before the log gets one; every other write does this first by itself */
+export const takeInOld = (jobDir: string) => inTurn(jobDir, async () => {});
+
 /** dima's answer to one ask: a pick, a note, or both; a pick must name an option, a note must say something */
 export const writeAnswer = (jobDir: string, input: AnswerInput) =>
-  inTurn(() => writeAnswerNow(jobDir, input));
+  inTurn(jobDir, () => writeAnswerNow(jobDir, input));
 
 const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
   const asks = await readAsks(jobDir);
@@ -130,7 +133,7 @@ const handOver = async (
 
 /** dima's «send to designer»: hands over what changed since the last handover, open asks and all */
 export const sendToDesigner = (jobDir: string) =>
-  inTurn(async () => {
+  inTurn(jobDir, async () => {
     const asks = await readAsks(jobDir);
     const log = await readJobLog(jobDir);
     const moved = await movedOnDisk(jobDir, asks, log);
@@ -144,7 +147,7 @@ export const sendToDesigner = (jobDir: string) =>
  * once.
  */
 export const closeRound = (jobDir: string) =>
-  inTurn(async () => {
+  inTurn(jobDir, async () => {
     const asks = await readAsks(jobDir);
     const log = await readJobLog(jobDir);
     const isClosed = log.handovers.some(
@@ -159,7 +162,7 @@ export const closeRound = (jobDir: string) =>
 
 /** reopening drops the pick, so the ask is open again and the designer's seen / applied no longer match; its notes stay */
 export const reopenAsk = (jobDir: string, id: string) =>
-  inTurn(async () => {
+  inTurn(jobDir, async () => {
     const asks = await readAsks(jobDir);
     const log = await readJobLog(jobDir);
     if ((await movedOnDisk(jobDir, asks, log)).has(id))
@@ -181,7 +184,7 @@ export const reopenAsk = (jobDir: string, id: string) =>
 
 /** the designer's side: mark the answer it was given seen, or applied in a board version */
 export const markAsk = (jobDir: string, mark: Mark) =>
-  inTurn(() => markNow(jobDir, mark));
+  inTurn(jobDir, () => markNow(jobDir, mark));
 
 const markNow = async (jobDir: string, mark: Mark) => {
   const asks = await readAsks(jobDir);
@@ -205,7 +208,7 @@ const markNow = async (jobDir: string, mark: Mark) => {
 
 /** `wait` printed this `sent` line; said beside it, and only once the words are out */
 export const markDelivered = (jobDir: string, sent: string, pid: number) =>
-  inTurn(() => deliveredNow(jobDir, sent, pid));
+  inTurn(jobDir, () => deliveredNow(jobDir, sent, pid));
 
 const deliveredNow = async (jobDir: string, sent: string, pid: number) => {
   const { round } = await readAsks(jobDir);
@@ -232,7 +235,7 @@ const deliveredNow = async (jobDir: string, sent: string, pid: number) => {
  * `wait` printed it, or its ask is still open. An open ask nobody answered moves on into this round.
  */
 export const clearRounds = (jobDir: string, toBin: ToBin) =>
-  inTurn(() => clearNow(jobDir, toBin));
+  inTurn(jobDir, () => clearNow(jobDir, toBin));
 
 const clearNow = async (jobDir: string, toBin: ToBin): Promise<Cleared> => {
   const asks = await readAsks(jobDir);
@@ -297,7 +300,8 @@ const lineOf = (author: 'designer' | 'dima', round: number) => ({
 });
 
 /** stamps the round as pushed, and its new asks with it; a second push for the same round is refused */
-export const claimPush = (jobDir: string) => inTurn(() => claimNow(jobDir));
+export const claimPush = (jobDir: string) =>
+  inTurn(jobDir, () => claimNow(jobDir));
 
 const claimNow = async (jobDir: string) => {
   const asks = await readAsks(jobDir);
@@ -333,8 +337,12 @@ let turn: Promise<unknown> = Promise.resolve();
  * Every write reads the log first and decides from it; two at once would both
  * see the round open. So they run one after another, dima's and the designer's alike.
  */
-const inTurn = <T>(write: () => Promise<T>): Promise<T> => {
-  const next = turn.then(write, write);
+const inTurn = <T>(jobDir: string, write: () => Promise<T>): Promise<T> => {
+  const next = turn.then(async () => {
+    await importOld(jobDir);
+
+    return write();
+  });
   turn = next.catch(() => undefined);
 
   return next;

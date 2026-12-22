@@ -1,12 +1,12 @@
-import { InputError, readJob } from '../server/store/index.ts';
+import { InputError } from '../server/store/index.ts';
 import { askPath } from '../wire/index.ts';
-import { post } from './client.ts';
+import { post, readFromServer } from './client.ts';
 import { origin } from './ensure-server.ts';
 
 /** checks the round, announces it, and prints the one push line to send */
 export const round = async (jobDir: string) => {
-  // readJob first: a bad board name or a broken file fails here, before anything is stamped
-  const job = await readJob(jobDir);
+  // read first: a bad board name or a broken file fails here, before anything is stamped
+  const job = await readFromServer(jobDir);
   const cleared = job.asks.filter((ask) => ask.state === 'cleared');
   // beside the push line: an id given to another question under a cleared round would hide here
   if (cleared.length > 0)

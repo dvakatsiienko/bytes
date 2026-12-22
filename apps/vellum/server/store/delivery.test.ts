@@ -2,6 +2,7 @@ import {
   appendFileSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -21,6 +22,7 @@ import {
   readJobLog,
   reopenAsk,
   sendToDesigner,
+  takeInOld,
   writeAnswer,
 } from './index.ts';
 import { appendLog, startLog } from './log-file.ts';
@@ -289,6 +291,10 @@ describe('the log', () => {
     });
     writeFileSync(join(job, 'answers.json'), old);
     const first = (await firstAsk())?.answer;
+    // the designer's command reads too, and it writes nothing
+    expect(readdirSync(job)).not.toContain('replies');
+    await takeInOld(job);
+    expect(readdirSync(job)).toContain('replies');
     // a second server that saw no log yet comes to start it too
     await startLog(job, []).catch(() => undefined);
     expect([
@@ -321,7 +327,7 @@ describe('an old answers.json', () => {
 
   it('keeps an ask open that waits since before the log', async () => {
     importOld({}, 3);
-    await readJob(job);
+    await takeInOld(job);
     const file = JSON.parse(readFileSync(join(job, 'asks.json'), 'utf8'));
     writeAsks(4, file.asks);
     expect((await readJob(job)).asks[ 1 ]?.state).toBe('open');
@@ -413,7 +419,7 @@ describe('clearing', () => {
         sent: [],
       }),
     );
-    await readJob(job);
+    await takeInOld(job);
     rmSync(join(job, 'replies'), { recursive: true });
     // the designer writes the next round from scratch, with no stamp left
     writeAsks(2, [ ask('ask-1', 'something new?') ]);

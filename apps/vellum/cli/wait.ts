@@ -1,22 +1,16 @@
 import { spawnSync } from 'node:child_process';
 import { watch } from 'node:fs';
 
-import {
-  handoversFor,
-  readJob,
-  readJobLog,
-  repliesDir,
-} from '../server/store/index.ts';
+import { handoversFor, readJobLog, repliesDir } from '../server/store/index.ts';
 import type { Delivery, Log } from '../server/store/index.ts';
-import { followJob, jobUrl, post } from './client.ts';
+import { followJob, post, readFromServer } from './client.ts';
 import { oneAtATime } from './one-at-a-time.ts';
 import { describeHandover, warnBroken } from './words.ts';
 
 /** one block per handover, until stopped */
 export const wait = async (jobDir: string) => {
-  const job = await readJob(jobDir);
-  // said now, not after his first answer
-  await jobUrl(jobDir, 'events');
+  // a job or a server that is not there is said now, not after his first answer
+  const job = await readFromServer(jobDir);
   console.error(`vellum: waiting on the next handover for ${ job.name }`);
   const printed = new Set<string>();
   /** printed, and the log does not say so yet */
@@ -50,6 +44,7 @@ export const wait = async (jobDir: string) => {
   // one check at a time: two fs events close together (a rename, asks.json right after a reply)
   // would both see the new handover before either marks it printed, and print it twice
   const checkOnce = oneAtATime(check);
+  let said = '';
   const checkSoon = () => {
     checkOnce().catch((error: unknown) => {
       // a half-written file retries; a bug in this script never hides behind the retry
@@ -57,6 +52,9 @@ export const wait = async (jobDir: string) => {
         console.error(`vellum: wait stopped — ${ error.message }`);
         process.exit(1);
       }
+      const message = error instanceof Error ? error.message : String(error);
+      if (message !== said) console.error(`vellum: trying again — ${ message }`);
+      said = message;
       setTimeout(checkSoon, RETRY_MS);
     });
   };

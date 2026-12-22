@@ -54,6 +54,11 @@ export const useSaveAnswer = (jobName: string, active: AskView | undefined) => {
     leftRef.current = active;
     if (left && left.id !== active?.id) saveLeft(left);
   }, [ active ]);
+  // the list of jobs, or another job, takes the whole panel away
+  const saveLast = useEffectEvent(() => {
+    if (leftRef.current) saveLeft(leftRef.current);
+  });
+  useEffect(() => () => saveLast(), []);
 
   return {
     /** why the last save of an ask failed, by its draft key */

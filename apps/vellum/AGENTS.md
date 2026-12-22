@@ -28,14 +28,15 @@ Today it has one mode, the **loupe**: the designer's asks on a design job's boar
 - `vellum round` makes the round's file and stamps each new ask with its `round` in `asks.json`; keep that
   field when you rewrite the asks, and drop it when you give an id to another question. It is how an ask of a cleared round reads «cleared» and not «open».
 
-One folder a part, each with one door, its `index.ts`; an import goes to the door. The page (`src/`) imports `wire/`
+One folder a part, each with one door, its `index.ts`; an import goes to the door. `cli/`, `scripts/` and
+`server/main.ts` are where a program starts, so they have none, and `server/place.ts` is open to all three. The page (`src/`) imports `wire/`
 and its own folders, never `server/` or `cli/`, and inside `src/` only downwards: `shell` → `asks`, `surface` →
 `board` → `nav`, `geometry`.
 
 - `wire/` — what the page, the server and the command share: the link shapes, the request bodies, the views.
 - `server/store/` — a job on disk. `log.ts`: the log as plain functions (line shapes, the fold into threads, what is
-  staged, what a `wait` prints); `log-file.ts`: its files; `job-log.ts`: the job's log, with an older job's
-  `answers.json` read once into it (`old-answers.ts`) and never again, which `.answers-imported` says; `asks-file.ts`:
+  staged, what a `wait` prints); `log-file.ts`: its files; `job-log.ts`: the job's log. An older job's `answers.json`
+  reads as a log too (`old-answers.ts`); the server alone turns it into one, once, which `.answers-imported` says; `asks-file.ts`:
   the designer's `asks.json`; `boards.ts`: the boards folder it names (`canvas.json` + `*.dc.html`); `ask-state.ts`:
   where each ask stands; `job-view.ts`: the job as the page shows it; `job-writes.ts`: every change dima or the designer makes.
 - `server/http/` — the server, as one request handler (`handler.ts` lists its paths): every call names its job,

@@ -5,9 +5,9 @@
 - makes: lines name what a feature leaves behind — a file, a take, a clipboard item
 - decision: lines record a choice and its reason
 
-## / — the boards and the ask panel
+## / — the loupe: the boards and the ask panel
 
-> purpose: a job's live boards on one pan/zoom surface, the open asks beside them
+> purpose: the loupe mode, the only one today: a job's live boards on one pan/zoom surface, the open asks beside them
 > states: an ask opened by link · target moved · a board made interactive · every ask answered
 
 - ✅ a deep link opens an ask at its pin
@@ -23,7 +23,7 @@
   - and the ask is locked until the designer pins it again: no pick, no note, no reopen; it is left out of the open count, the bar, «send to designer» and «all answered», and an answer it already had stays on file, unsent
   - decision: a moved ask is locked, not answered blind (dima, 2026-10-02)
 - ✅ answering an ask
-  - makes: a line in `studio/jobs/<job>/replies/round-<n>.jsonl`: the ask id and its question, the pick by its words, the note, the board revision, the time
+  - makes: a line in the reply log, `studio/jobs/<job>/replies/round-<n>.jsonl`: the ask id and its question, the pick by its words, the note, the board revision, the time
   - given an open pick ask
   - when dima presses Enter
   - then the recommended option is the answer and the ask shows «answered»; pressing `2` picks option 2
@@ -39,7 +39,7 @@
   - given an ask with option 2 picked
   - when dima adds a note, then another
   - then option 2 stays picked and both notes show under the ask, oldest first, each with its time
-  - and a typed note is never dropped: a pressed option saves it with the pick, Enter answers the ask with it, and leaving the line (another ask, Back, «send to designer», a press on the boards) only saves it: the ask stays open and no round is handed over
+  - and a typed note is never dropped: a pressed option saves it with the pick, Enter answers the ask with it, and leaving the line (another ask, Back, the list of jobs, «send to designer», a press on the boards) only saves it: the ask stays open and no round is handed over
   - decision: five typed notes were lost because only Enter saved one (dima, 2026-12-10: «I worried that some of my replies didn't reach you and I spent a lot of time writing them»)
   - decision: an answer is the pick plus a thread of notes; a note never clears the pick, and a reopen keeps the notes (dima, 2026-10-02)
 - ✅ typed words are never lost
@@ -64,6 +64,7 @@
   - given 3 open asks
   - then the tab reads `(3) speak · vellum` and the favicon carries 3
   - when all are answered, then the count is gone
+  - and a tab in the background follows within 15 s; the list of jobs carries no count
 - ✅ only nearby boards are live
   - given 20 boards
   - when dima pans
@@ -88,7 +89,7 @@
 - ✅ a restarted server is heard
   - given a board open while the server stops and starts again
   - when a job file changes after it
-  - then the page shows it by itself, with no reload
+  - then the page shows it by itself, with no reload; so it does for a job folder that went away and came back
 
 ## the designer's side
 
@@ -128,8 +129,9 @@
   - then one server starts, each round is announced in its own job, and the page is built from this checkout
   - given a server that runs older code than the checkout
   - then the command says so by name and restarts nothing
+  - and a page that does not build stops no command: the older page stays, by name
   - given a worktree
-  - then the command names its server and jobs folder first, and with no `VELLUM_JOBS` it writes nothing
+  - then the command names its server and jobs folder first, and with no `VELLUM_JOBS` it writes nothing, though `vellum replies` still reads any job
   - decision: a command talks to its own checkout's server, so code that is not merged never reaches a real round (tilde and clio, 2026-12-22)
 - ✅ one push per round
   - given the designer writes a round of 4 asks

@@ -24,13 +24,18 @@ export const origin = process.env.VELLUM_URL ?? `http://localhost:${ portOf() }`
 /** the server's health, once it answers; a server that runs is never restarted, only named when its code is old */
 export const ensureServer = async (): Promise<Health> => {
   const isOurs = process.env.VELLUM_URL === undefined;
-  if (isOurs && !isPageReady) {
-    buildPage();
-    isPageReady = true;
-  }
+  // before the port is asked: a tree with no offset of its own shares the main checkout's
+  if (isOurs && !jobsRootOf())
+    throw new Error(
+      'a worktree never touches the real jobs: set VELLUM_JOBS to a folder of copies',
+    );
   const running = await askHealth();
   if (running) {
-    if (isOurs) warnOld(running);
+    if (isOurs) {
+      if (!isPageLookedAt) buildPage();
+      isPageLookedAt = true;
+      warnOld(running);
+    }
 
     return running;
   }
@@ -40,13 +45,10 @@ export const ensureServer = async (): Promise<Health> => {
 };
 
 /** looked at once a command: a `wait` that runs for days asks for the server many times */
-let isPageReady = false;
+let isPageLookedAt = false;
 
 const start = async () => {
-  if (!jobsRootOf())
-    throw new Error(
-      'a worktree never touches the real jobs: set VELLUM_JOBS to a folder of copies',
-    );
+  buildPage();
   const logs = join(homedir(), '.local/state/vellum');
   mkdirSync(logs, { recursive: true });
   const logFile = join(logs, `server-${ portOf() }.log`);
@@ -107,7 +109,11 @@ const warnOld = (health: Health) => {
   );
 };
 
-/** the page dima opens is the one this checkout holds; a server that runs hands out a new one at once */
+/**
+ * The page dima opens is the one this checkout holds; a server that runs hands
+ * out a new one at once. One that does not build keeps the page before it: the
+ * designer's command does not wait for a half-done edit of the kit.
+ */
 const buildPage = () => {
   const stamp = join(appDir, 'dist/.code');
   if (existsSync(stamp) && readFileSync(stamp, 'utf8') === pageCode()) return;
@@ -115,8 +121,10 @@ const buildPage = () => {
     cwd:      appDir,
     encoding: 'utf8',
   });
-  if (built.status !== 0)
-    throw new Error(`the page does not build: ${ built.stderr.trim() }`);
+  if (built.status === 0) return;
+  const message = `the page does not build: ${ built.stderr.trim() }`;
+  if (!existsSync(join(appDir, 'dist/index.html'))) throw new Error(message);
+  console.error(`vellum: dima sees an older page, ${ message }`);
 };
 
 /** a worktree's command says first what it works on, so a copy is never taken for a real round */

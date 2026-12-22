@@ -6,7 +6,7 @@ import { AskPanel, isMissing, openCountOf, useJob } from '@/asks';
 import { usePath } from '@/nav';
 import { JobList } from '@/shell/job-list';
 import { errorText, Section } from '@/shell/section';
-import { faviconSvg, tabTitle } from '@/shell/tab.ts';
+import { setTab, tabTitle } from '@/shell/tab.ts';
 import { Surface } from '@/surface';
 
 /** the boards on the left, the asks on the right; the path says which job, and which ask is open */
@@ -17,10 +17,7 @@ export const Loupe = () => {
 
   useEffect(() => {
     if (!job.data) return;
-    document.title = tabTitle(job.data.name, openCount);
-    const icon = document.querySelector<HTMLLinkElement>('link[rel=icon]');
-    if (icon)
-      icon.href = `data:image/svg+xml,${ encodeURIComponent(faviconSvg(openCount)) }`;
+    setTab(tabTitle(job.data.name, openCount), openCount);
   }, [ job.data, openCount ]);
 
   if (target.job === '') return <JobList />;
@@ -82,7 +79,12 @@ export const Loupe = () => {
       </div>
       <aside className = 'flex w-[380px] shrink-0 flex-col border-l bg-background'>
         <Section name = 'panel'>
-          <AskPanel job = { job.data } target = { target } />
+          <AskPanel
+            // a job of its own: a line left open is saved in the job it was typed in
+            key = { job.data.name }
+            job = { job.data }
+            target = { target }
+          />
         </Section>
       </aside>
     </main>
