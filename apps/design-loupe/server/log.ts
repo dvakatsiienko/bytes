@@ -1,9 +1,10 @@
 import { z } from 'zod';
 
 /**
- * `messages.jsonl` as plain functions: one line per thing said about a job, in
- * the order it was said. Lines are only ever added, so an answer, its older
- * versions and what the designer was given are all read back from here. No
+ * The log as plain functions: one line per thing said about a job, in the order
+ * it was said, a file per round. Lines are only ever added, so an answer, its
+ * older versions and what the designer was given are all read back from here. A
+ * finished round's file can go, so no line needs another file to make sense. No
  * disk, no clock and no server in this file; `log-file.ts` owns those.
  */
 
@@ -12,6 +13,7 @@ const base = z.object({
   author: z.string(),
   /** unique; the page makes it, so a save tried again after a lost reply adds nothing */
   id:     z.string(),
+  /** the round it was said in */
   round:  z.number().int().positive(),
 });
 
@@ -26,9 +28,9 @@ const replySchema = z.discriminatedUnion('kind', [
     kind:  z.literal('answer'),
     /** '' for none */
     note:  z.string(),
-    /** the picked option's own words, or null for a note alone */
+    /** the pick in force, by the option's own words: a note repeats it, so the line reads whole alone */
     pick:  z.string().nullable(),
-    /** a pick or an Enter answers the ask; a note saved on leaving the line does not */
+    /** the ask is answered: by a pick or an Enter, never by a note saved on leaving the line */
     ready: z.boolean(),
     /** the board's revision */
     rev:   z.string(),
@@ -38,11 +40,12 @@ const replySchema = z.discriminatedUnion('kind', [
 
 const messageSchema = z.discriminatedUnion('kind', [
   ...replySchema.options,
-  /** a handover: these replies went to the designer, once for the whole round */
+  /** a handover: these replies went to the designer; one line in every file it took replies from */
   base.extend({
-    by:      z.enum([ 'all answered', 'send to designer' ]),
-    kind:    z.literal('sent'),
-    replies: z.array(z.string()),
+    by:       z.enum([ 'all answered', 'send to designer' ]),
+    handover: z.string(),
+    kind:     z.literal('sent'),
+    replies:  z.array(z.string()),
   }),
   /** `wait` printed that handover; its pid tells a wait still running from one that ended */
   base.extend({
@@ -59,16 +62,21 @@ const messageSchema = z.discriminatedUnion('kind', [
   }),
 ]);
 
-/** a line a crash cut short, or one from a newer version, is stepped over and counted */
-export const parseLog = (text: string) => {
+/** a line a crash cut short, or one from a newer version, is stepped over and named */
+export const parseLog = (files: readonly LogText[]) => {
   const seen = new Set<string>();
   const messages: Message[] = [];
-  const broken: number[] = [];
+  const broken: string[] = [];
+  const lines = files.flatMap(({ name, text }) =>
+    text
+      .split('\n')
+      .map((line, index) => ({ line, place: `${ name } line ${ index + 1 }` })),
+  );
 
-  for (const [ index, line ] of text.split('\n').entries()) {
+  for (const { line, place } of lines) {
     if (line.trim() === '') continue;
     const message = messageOf(line);
-    if (!message) broken.push(index + 1);
+    if (!message) broken.push(place);
     else if (!seen.has(message.id)) {
       seen.add(message.id);
       messages.push(message);
@@ -90,15 +98,12 @@ const messageOf = (line: string) => {
 const isSameAsk = (
   thread: Pick<Thread, 'question' | 'round'>,
   ask: { question: string; round: number },
-) =>
-  thread.question === ask.question ||
-  thread.question === '' ||
-  thread.round === ask.round;
+) => thread.question === ask.question || thread.round === ask.round;
 
 /** everything the log says, folded once: a thread per ask, the handovers, what was delivered */
 export const foldLog = (messages: readonly Message[]): Log => {
   const threads: Thread[] = [];
-  const handovers: Handover[] = [];
+  const handovers = new Map<string, Handover>();
   const delivered = new Map<string, number[]>();
   const sentReplies = new Set<string>();
   const lastThreadOf = (ask: string) =>
@@ -129,7 +134,14 @@ export const foldLog = (messages: readonly Message[]): Log => {
         if (message.replies.length > 0 && replies.length === 0) break;
 
         for (const id of replies) sentReplies.add(id);
-        handovers.push({ ...message, replies });
+        const { at, by, handover: id, round } = message;
+        handovers.set(id, {
+          at,
+          by,
+          id,
+          replies: [ ...(handovers.get(id)?.replies ?? []), ...replies ],
+          round,
+        });
         break;
       }
       case 'delivered':
@@ -153,7 +165,15 @@ export const foldLog = (messages: readonly Message[]): Log => {
     }
   }
 
-  return { delivered, handovers, sentReplies, threads };
+  return {
+    delivered,
+    // the files come round by round, and one handover can start in an older round's file
+    handovers: [ ...handovers.values() ].toSorted((a, b) =>
+      a.at < b.at ? -1 : 1,
+    ),
+    sentReplies,
+    threads,
+  };
 };
 
 /** the open ask's thread, or undefined when nothing was said about this question */
@@ -169,22 +189,13 @@ export const threadOf = (
     : undefined;
 };
 
-/** where a run of replies leaves the ask: the last pick, and whether it is answered */
+/** where a run of replies leaves the ask: the last line says it whole */
 export const standingOf = (replies: readonly Reply[]) => {
-  let pick: string | null = null;
-  let ready = false;
+  const last = replies.at(-1);
 
-  for (const reply of replies) {
-    if (reply.kind === 'reopen') {
-      pick = null;
-      ready = false;
-    } else {
-      pick = reply.pick ?? pick;
-      ready ||= reply.ready;
-    }
-  }
-
-  return { pick, ready };
+  return last?.kind === 'answer'
+    ? { pick: last.pick, ready: last.ready }
+    : { pick: null, ready: false };
 };
 
 /** the replies that wait for the next handover; a pick taken back before anyone heard of it is nothing to tell */
@@ -209,6 +220,7 @@ export const waitingThreads = (log: Log, locked: ReadonlySet<Thread>) =>
     (thread) => !locked.has(thread) && stagedOf(log, thread).length > 0,
   );
 
+/** what the thread alone says; a cleared round is told by its missing file, in `job.ts` */
 export const stateOf = (thread: Thread | undefined): AskState => {
   const last = thread?.replies.at(-1);
   if (!(thread && last && standingOf(thread.replies).ready)) return 'open';
@@ -264,8 +276,21 @@ export const handoversFor = (
 
 export type Message = z.infer<typeof messageSchema>;
 export type Reply = z.infer<typeof replySchema>;
-type Handover = Extract<Message, { kind: 'sent' }>;
-export type AskState = 'open' | 'answered' | 'seen' | 'applied';
+
+interface Handover {
+  at:      string;
+  by:      Extract<Message, { kind: 'sent' }>[ 'by' ];
+  id:      string;
+  replies: string[];
+  /** the round it was made in */
+  round:   number;
+}
+
+interface LogText {
+  name: string;
+  text: string;
+}
+export type AskState = 'open' | 'answered' | 'seen' | 'applied' | 'cleared';
 
 interface WaitMemory {
   /** delivered before this wait came; undefined until its first look */

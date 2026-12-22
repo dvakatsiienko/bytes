@@ -11,17 +11,21 @@ Local only: `bun run dev`, no vercel project, no deploy. Scripts: `package.json`
 - **`FTR.md` + `GLOSSARY.md`** — every feature with its check, and the words they use. Read your
   section before changing what the app does.
 - **`DESIGN.md`** — the look. impeccable's file: never hand-edit it.
-- `docs/adr/0001-the-stack.md` — why iframes on a zoom surface, why two json files.
+- `docs/adr/0001-the-stack.md` — why iframes on a zoom surface; `0002-the-log.md` — why the
+  replies are lines, a file per round.
 
 ## The shape
 
-- `messages.jsonl`, the log, is the one truth of what was said: a line per reply (`answer`, `reopen`), `sent`
-  (a handover, naming the replies it took), `delivered` (a `wait` printed it), `seen` and `applied`. Lines are
-  only added; the order of the lines decides, never a time. Read it with `bun run loupe replies`.
+- the log, `replies/round-<n>.jsonl` in the job, is the one truth of what was said: a line per reply (`answer`,
+  `reopen`), `sent` (a handover, naming the replies it took), `delivered` (a `wait` printed it), `seen` and
+  `applied`. Lines are only added; their order decides, never a time. A reply sits in the round it was said
+  in, and what became of it sits in the same file, so a finished round's file can be deleted alone.
+- `loupe round` makes the round's file and stamps each new ask with its `round` in `asks.json`; keep that
+  field when you rewrite the asks. It is how an ask of a cleared round reads «cleared» and not «open».
 - `server/log.ts` — the log as plain functions: its line shapes, the fold into threads, what is staged, what
   a `wait` prints. `server/log-file.ts` — the file itself. `server/replies.ts` — its words for the designer.
 - `server/old-answers.ts` — a job from before the log: its `answers.json` is read once, at the first read of
-  the job, and left as it was.
+  the job, and left as it was. It is read only while there is no `replies/` and no stamped ask.
 - `server/job.ts` — the job on disk: `asks.json` (the designer's), the log, the boards folder `asks.json`
   names (`canvas.json` + `*.dc.html`), and every change dima or the designer makes.
 - `src/drafts.ts` — words typed and not saved yet, in localStorage under a key with no app name in it.
@@ -30,14 +34,14 @@ Local only: `bun run dev`, no vercel project, no deploy. Scripts: `package.json`
   `loupe:job` hmr event.
 - `src/components/surface.tsx` + `board.tsx` — the pan / zoom surface, the boards, the ring.
 - `src/components/ask-panel.tsx` — the asks and the keys.
-- `scripts/loupe.ts` — the designer's side: `round`, `wait`, `mark`, `replies` (`bun run loupe --help`).
+- `scripts/loupe.ts` — the designer's side: `round`, `wait`, `mark`, `replies`, `clear` (`bun run loupe --help`).
 
 ## The job and the runtime
 
 - **the job dir** is `LOUPE_JOB` (relative to the app), default `~/projects/studio/jobs/speak`.
   The test job is `fixtures/speak`: `bun run loupe:fixture` copies the studio speak boards into
   `fixtures/speak/boards` (gitignored), plants the pins for `ask-1` and `ask-2`, and clears
-  `messages.jsonl`. Tests and sixth sense rounds use a copy of it, never the studio job.
+  `replies/`. Tests and sixth sense rounds use a copy of it, never the studio job.
 - **the runtime**: every board loads `./support.js`, the Claude Design runtime. It lives at
   `.runtime/dc-runtime.js` (gitignored, ~190 kB), read from the canvas with `Artifact read <canvas
   url>` and `path: artifact-type/dc-runtime.js`; `bun run worktree:seed` copies the main checkout's into a
@@ -58,8 +62,10 @@ Local only: `bun run dev`, no vercel project, no deploy. Scripts: `package.json`
 4. `bun run loupe mark <job> ask-N seen`, then `bun run loupe mark <job> ask-N applied v1.20` once the
    board changed. Take the pin id off the board when it is applied. A mark means the version you were given:
    a change dima made since still shows as not sent.
-5. `bun run loupe replies <job>` with `--new`, `--round <n>`, `--ask <ask-id>` or `--search <text>` — what
-   dima said, one short block an ask; never read the log whole.
+5. `bun run loupe replies <job>` — what dima said in this round, one short block an ask. `--new`, `--round <n>`,
+   `--ask <ask-id>` and `--search <text>` look through every round, `--all` prints them all (for a retro).
+6. `bun run loupe clear <job>` once a round is worked off: finished rounds go to the Trash, and one that holds
+   a reply you were not given stays, by name.
 
 ## Gotchas
 

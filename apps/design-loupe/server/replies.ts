@@ -14,25 +14,30 @@ export const describeHandover = (
     if (last === -1) return [];
     const { pick, ready } = standingOf(thread.replies.slice(0, last + 1));
     const replies = thread.replies.filter((reply) => given.has(reply.id));
-    const isTakenBack =
-      !ready && replies.some((reply) => reply.kind === 'reopen');
-    const picked = pick === null ? 'no pick' : `«${ pick }»`;
+    const isReopened = replies.some((reply) => reply.kind === 'reopen');
+    const picked = pick === null ? 'answered by its notes' : `«${ pick }»`;
+    const open = isReopened
+      ? 'reopened, no pick now'
+      : 'still open, a note only';
 
-    return [
-      [
-        `  ${ thread.ask }: ${ isTakenBack ? 'reopened, no pick now' : picked } — ${ questionOf(thread) }`,
+    return {
+      ready,
+      text: [
+        `  ${ thread.ask }: ${ ready ? picked : open } — ${ questionOf(thread) }`,
         ...replies.flatMap((reply) =>
           reply.kind === 'answer' && reply.note !== ''
             ? [ `    note: ${ indent(reply.note, 10) }` ]
             : [],
         ),
       ].join('\n'),
-    ];
+    };
   });
+  const count = answers.filter(({ ready }) => ready).length;
+  const open = answers.length - count;
 
   return [
-    `round ${ handover.round } handed over (${ handover.by }): ${ answers.length } ${ answers.length === 1 ? 'answer' : 'answers' }`,
-    ...answers,
+    `round ${ handover.round } handed over (${ handover.by }): ${ count } ${ count === 1 ? 'answer' : 'answers' }${ open > 0 ? `, ${ open } still open` : '' }`,
+    ...answers.map(({ text }) => text),
   ].join('\n');
 };
 

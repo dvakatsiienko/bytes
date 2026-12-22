@@ -11,6 +11,8 @@ import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
+  claimPush,
+  clearRounds,
   closeRound,
   markAsk,
   markDelivered,
@@ -40,7 +42,7 @@ const ask = (id: string, question: string, options = [ 'x', 'y' ]) => ({
   question,
 });
 
-const writeAsks = (round: number, asks: ReturnType<typeof ask>[]) =>
+const writeAsks = (round: number, asks: { id: string }[]) =>
   writeFileSync(
     join(job, 'asks.json'),
     JSON.stringify({ asks, boards: 'boards', round }),
@@ -163,12 +165,6 @@ describe('a pick', () => {
 });
 
 describe('a reused ask id', () => {
-  it('opens the new question without the old answer', async () => {
-    await writeAnswer(job, { id: 'ask-1', note: '', pick: 0 });
-    writeAsks(2, [ ask('ask-1', 'a new question?') ]);
-    expect((await firstAsk())?.state).toBe('open');
-  });
-
   it('hands over the old answer and the new one apart', async () => {
     await writeAnswer(job, { id: 'ask-1', note: 'old', pick: 0 });
     writeAsks(2, [ ask('ask-1', 'a new question?') ]);
@@ -179,7 +175,7 @@ describe('a reused ask id', () => {
   });
 });
 
-describe('messages.jsonl', () => {
+describe('the log', () => {
   it('takes a note saved again after a lost reply only once', async () => {
     const save = {
       id:       'ask-1',
@@ -207,7 +203,7 @@ describe('messages.jsonl', () => {
   it('reads what two servers wrote twice as said once', async () => {
     await writeAnswer(job, { id: 'ask-1', note: 'once', pick: 0 });
     await sendToDesigner(job);
-    const path = join(job, 'messages.jsonl');
+    const path = join(job, 'replies/round-1.jsonl');
     const [ reply, sent ] = readFileSync(path, 'utf8').trim().split('\n');
     appendFileSync(path, `${ reply }\n${ sent?.replace('"id":"', '"id":"2') }\n`);
     expect([
@@ -218,7 +214,7 @@ describe('messages.jsonl', () => {
 
   it('loses only the line a crash cut short', async () => {
     await writeAnswer(job, { id: 'ask-1', note: 'before', pick: null });
-    appendFileSync(join(job, 'messages.jsonl'), '{"kind":"answ');
+    appendFileSync(join(job, 'replies/round-1.jsonl'), '{"kind":"answ');
     await writeAnswer(job, { id: 'ask-1', note: 'after', pick: null });
     const notes = (await firstAsk())?.answer?.notes ?? [];
     expect(notes.map((note) => note.text)).toEqual([ 'before', 'after' ]);
@@ -240,7 +236,7 @@ describe('messages.jsonl', () => {
     });
     await Promise.all(
       Array.from({ length: 40 }, (_, index) =>
-        appendLog(job, [ line(`line-${ index }`) ]),
+        appendLog(job, 1, [ line(`line-${ index }`) ]),
       ),
     );
     expect((await readJobLog(job)).threads[ 0 ]?.replies).toHaveLength(40);
@@ -259,14 +255,70 @@ describe('messages.jsonl', () => {
       sent: [],
     });
     writeFileSync(join(job, 'answers.json'), old);
-    const first = await readJob(job);
+    const first = (await firstAsk())?.answer;
     // a second server that saw no log yet comes to start it too
-    await startLog(job, []);
+    await startLog(job, []).catch(() => undefined);
     expect([
-      await readJob(job),
+      (await firstAsk())?.answer,
       readFileSync(join(job, 'answers.json'), 'utf8'),
     ]).toEqual([ first, old ]);
-    expect(first.asks[ 0 ]?.answer).toMatchObject({ pick: 1 });
+    expect(first).toMatchObject({ pick: 1 });
+  });
+});
+
+describe('clearing', () => {
+  /** round 1 answered and handed over, round 2 asked; the bin is a plain delete here */
+  const finishRound = async () => {
+    await claimPush(job);
+    await writeAnswer(job, { id: 'ask-1', note: '', pick: 0 });
+    await writeAnswer(job, { id: 'ask-2', note: '', pick: 0 });
+    const file = JSON.parse(readFileSync(join(job, 'asks.json'), 'utf8'));
+    pin('ask-1', 'ask-2', 'ask-3');
+    writeAsks(2, [ ...file.asks, ask('ask-3', 'something new?') ]);
+  };
+  const clear = () =>
+    clearRounds(job, async (paths) => {
+      for (const path of paths) rmSync(path);
+    });
+  const states = async () => (await readJob(job)).asks.map((one) => one.state);
+
+  it('refuses a round no wait has printed', async () => {
+    await finishRound();
+    expect(await clear()).toEqual({
+      cleared: [],
+      kept:    [{ round: 1, why: 'it holds a handover no wait has printed' }],
+    });
+  });
+
+  it('leaves the old asks closed and the new one open', async () => {
+    await finishRound();
+    const [ handover ] = (await readJobLog(job)).handovers;
+    await markDelivered(job, handover?.id ?? '');
+    await clear();
+    expect(await states()).toEqual([ 'cleared', 'cleared', 'open' ]);
+  });
+
+  it('keeps an ask he never answered open', async () => {
+    await claimPush(job);
+    const file = JSON.parse(readFileSync(join(job, 'asks.json'), 'utf8'));
+    writeAsks(2, file.asks);
+    await clear();
+    expect(await states()).toEqual([ 'open', 'open' ]);
+  });
+
+  it('by hand never brings an old answers.json back', async () => {
+    writeFileSync(
+      join(job, 'answers.json'),
+      JSON.stringify({
+        answers: {
+          'ask-1': { at: '2026-10-02T12:00:00.000Z', pick: 0, rev: 'a' },
+        },
+        sent: [],
+      }),
+    );
+    await readJob(job);
+    rmSync(join(job, 'replies'), { recursive: true });
+    expect(await states()).toEqual([ 'open', 'open' ]);
   });
 });
 

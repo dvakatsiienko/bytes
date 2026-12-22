@@ -50,9 +50,9 @@ them needs a fresh `start`.
   - red: `loupe.tsx` `if (!job.data)` → `if (job.isError)` — the open page loses its asks →
     `🐞 … no banner, 0 asks`
 - `$K parallel 5291 <job> [n]` — **parallel POSTs**: n notes (default 8) posted to `ask-1` at once;
-  every one must answer 200 and land in `messages.jsonl`.
-  - red: `server/log-file.ts` `open(join(jobDir, logFile), 'a+')` → `'w+'` — each write empties the file →
-    `🐞 … <n> of 8 in messages.jsonl`, n below 8
+  every one must answer 200 and land in the round's file.
+  - red: `server/log-file.ts` `open(roundPath(jobDir, round), 'a+')` → `'w+'` — each write empties the file →
+    `🐞 … <n> of 8 in the log`, n below 8
 - `$K loads 5291 [/path…]` — **the iframe load counter**: opens the first path cold, moves in page
   to each next one (default `/speak /speak/ask/1`), and counts each board revision's iframe loads
   from resource timing (`probes/loads.js`); one loaded twice prints as `<file>?rev=<rev>×<n>`. A new

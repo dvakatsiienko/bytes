@@ -33,7 +33,7 @@ One thing dima said about an ask — a pick, a note, both at once, or a reopen �
 _Avoid_: entry, record
 
 **Log**:
-The job's `messages.jsonl`: every reply, handover, delivery, seen and applied, one line each, only ever added to. Everything the app shows is read from it.
+The job's `replies/round-<n>.jsonl` files: every reply, handover, delivery, seen and applied, one line each, only ever added to; a reply sits in the round it was said in. Everything the app shows is read from it.
 _Avoid_: history, archive, database
 
 **Answer**:
@@ -53,7 +53,11 @@ Saved and not handed over yet.
 _Avoid_: pending, queued
 
 **Ask states**:
-open → answered (not sent, then sent) → seen (the designer read it) → applied (its board changed); any ask can be reopened.
+open → answered (not sent, then sent) → seen (the designer read it) → applied (its board changed); any ask can be reopened. An ask whose round was cleared is «cleared»: neither open nor answered.
+
+**Clearing**:
+Moving a finished round's file to the Trash, by `loupe clear` or by hand. A round with a reply the designer was not given stays.
+_Avoid_: archive, reset
 
 **Ring**:
 The highlight design-loupe draws over a pinned element when a deep link opens it; drawn by the app, never injected into the board.

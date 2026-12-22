@@ -1,15 +1,20 @@
+import { execFile } from 'node:child_process';
 import { existsSync, readFileSync, watch } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { parseArgs } from 'node:util';
+import { parseArgs, promisify } from 'node:util';
 
 import {
   claimPush,
+  clearedAsks,
+  clearRounds,
   InputError,
   markAsk,
   markDelivered,
+  readAsks,
   readJob,
   readJobLog,
 } from '../server/job.ts';
+import { repliesDir } from '../server/log-file.ts';
 import { handoversFor } from '../server/log.ts';
 import {
   describeHandover,
@@ -28,11 +33,15 @@ const usage = `loupe <verb> <job dir> — the designer's side of design-loupe
                                    «send to designer» — until stopped; run it under Monitor, the session
                                    wakes once per round, never per answer; a handover made while no
                                    wait ran is printed first
-  replies <job> [filters]          what dima answered, one short block an ask, every version, newest first:
+  replies <job> [filters]          what dima answered in this round, one short block an ask, every version,
+                                   newest first; a filter looks through every round:
+                                     --all           the whole history
                                      --new           handed over, not marked seen or applied yet
                                      --round <n>     said in that round
                                      --ask <ask-id>  one ask
                                      --search <text> in the questions, picks and notes
+  clear <job>                      move the finished rounds' files to the Trash; a round with a reply not sent,
+                                   not printed by a wait, or an ask still open is kept and named, exit 1
   mark <job> <ask-id> seen         the designer read the answer
   mark <job> <ask-id> applied <v>  the answer landed in board version <v> (e.g. v1.20)
 
@@ -64,6 +73,7 @@ try {
   else if (verb === 'wait') await wait();
   else if (verb === 'mark') await mark();
   else if (verb === 'replies') await replies();
+  else if (verb === 'clear') await clear();
   else fail(`no verb ${ verb } — loupe --help`);
 } catch (error) {
   if (error instanceof InputError) fail(error.message, 1);
@@ -90,6 +100,8 @@ async function wait() {
   const job = await readJob(jobDir);
   console.error(`loupe: waiting on the next handover for ${ job.name }`);
   const printed = new Set<string>();
+  /** printed, and the log does not say so yet */
+  const unmarked = new Set<string>();
   let before: ReadonlySet<string> | undefined;
   const check = async () => {
     const log = await readJobLog(jobDir);
@@ -106,15 +118,20 @@ async function wait() {
       ),
     ];
     before = next.before;
-    if (blocks.length === 0) return;
     // one write per wake: Monitor turns lines that land together into one notification
-    await say(blocks.join('\n'));
+    if (blocks.length > 0) await say(blocks.join('\n'));
 
     for (const { id } of [ ...taken, ...shared, ...fresh ]) printed.add(id);
 
-    for (const { id } of fresh) await markDelivered(jobDir, id);
+    for (const { id } of fresh) unmarked.add(id);
+
+    // a mark that fails is tried again with the next check, and the block is not printed twice
+    for (const id of unmarked) {
+      await markDelivered(jobDir, id);
+      unmarked.delete(id);
+    }
   };
-  // one check at a time: two fs events close together (a rename, asks.json right after messages.jsonl)
+  // one check at a time: two fs events close together (a rename, asks.json right after a reply)
   // would both see the new handover before either marks it printed, and print it twice
   const checkOnce = oneAtATime(check);
   const checkSoon = () => {
@@ -127,8 +144,8 @@ async function wait() {
       setTimeout(checkSoon, RETRY_MS);
     });
   };
-  watch(jobDir, (_event, name) => {
-    if (name === 'messages.jsonl' || name === 'asks.json') checkSoon();
+  watch(jobDir, { recursive: true }, (_event, name) => {
+    if (name === 'asks.json' || name?.startsWith(repliesDir)) checkSoon();
   });
   checkSoon();
   // a held-open process: Monitor ends it
@@ -157,17 +174,16 @@ function isRunning(pid: number) {
   }
 }
 
-function warnBroken(lines: readonly number[]) {
-  if (lines.length > 0)
-    console.error(
-      `loupe: messages.jsonl line ${ lines.join(', ') } cannot be read and is skipped`,
-    );
+function warnBroken(places: readonly string[]) {
+  if (places.length > 0)
+    console.error(`loupe: ${ places.join(', ') } cannot be read and is skipped`);
 }
 
 async function replies() {
   const { values } = parseArgs({
     args:    rest,
     options: {
+      all:    { type: 'boolean' },
       ask:    { type: 'string' },
       new:    { type: 'boolean' },
       round:  { type: 'string' },
@@ -179,17 +195,42 @@ async function replies() {
     fail('--round takes a number');
   const log = await readJobLog(jobDir);
   warnBroken(log.broken);
+  const asks = await readAsks(jobDir);
+  const hasFilter = Object.keys(values).length > 0;
   const threads = findThreads(log, {
     ask:    values.ask,
     isNew:  values.new === true,
-    round,
+    round:  hasFilter ? round : asks.round,
     search: values.search,
   });
+  const gone = clearedAsks(asks, log).find((ask) => ask.id === values.ask);
+  if (gone)
+    console.log(`${ gone.id }, round ${ gone.round }, cleared — ${ gone.question }`);
+  else if (threads.length === 0)
+    console.log(
+      hasFilter
+        ? 'no replies match'
+        : `no replies in round ${ asks.round } yet — --all looks through every round`,
+    );
+  else
+    console.log(
+      threads.map((thread) => describeThread(log, thread)).join('\n\n'),
+    );
+}
+
+async function clear() {
+  const { cleared, kept } = await clearRounds(jobDir, async (paths) => {
+    await promisify(execFile)('trash', paths);
+  });
   console.log(
-    threads.length === 0
-      ? 'no replies match'
-      : threads.map((thread) => describeThread(log, thread)).join('\n\n'),
+    cleared.length > 0
+      ? `loupe: in the Trash now: ${ cleared.map((round) => `round ${ round }`).join(', ') }`
+      : 'loupe: nothing to clear',
   );
+  if (kept.length > 0)
+    throw new InputError(
+      kept.map(({ round, why }) => `round ${ round } stays: ${ why }`).join('; '),
+    );
 }
 
 async function mark() {

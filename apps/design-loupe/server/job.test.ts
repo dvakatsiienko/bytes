@@ -94,7 +94,9 @@ describe('readJob', () => {
 describe('writeAnswer', () => {
   it('records the pick with the board revision', async () => {
     await writeAnswer(job, { id: 'ask-1', note: '', pick: 1 });
-    const line = JSON.parse(readFileSync(join(job, 'messages.jsonl'), 'utf8'));
+    const line = JSON.parse(
+      readFileSync(join(job, 'replies/round-1.jsonl'), 'utf8'),
+    );
     expect(line).toMatchObject({
       pick: 'y',
       rev:  expect.stringMatching(shortHash),

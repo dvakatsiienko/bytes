@@ -16,6 +16,7 @@ import {
   sendToDesigner,
   writeAnswer,
 } from './job.ts';
+import { repliesDir } from './log-file.ts';
 
 /**
  * design-loupe's local api on the vite dev server:
@@ -225,7 +226,10 @@ const watchJob = (server: ViteDevServer, jobDir: string) => {
         : undefined;
   };
   const job = existsSync(jobDir)
-    ? watch(jobDir, (_event, file) => {
+    ? watch(jobDir, { recursive: true }, (_event, file) => {
+        // the takes live deeper in the same folder; only the job's own files and the log speak here
+        if (file?.includes(sep) && !file.startsWith(`${ repliesDir }${ sep }`))
+          return;
         announce();
         if (file === 'asks.json') {
           followBoards();
@@ -270,7 +274,7 @@ const errorText = (error: unknown) => {
 };
 
 interface LoupeOptions {
-  /** the job folder: asks.json, messages.jsonl */
+  /** the job folder: asks.json, replies/ */
   jobDir:  string;
   /** the canvas runtime every board loads as ./support.js */
   runtime: string;

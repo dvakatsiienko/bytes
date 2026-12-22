@@ -23,7 +23,7 @@
   - and the ask is locked until the designer pins it again: no pick, no note, no reopen; it is left out of the open count, the bar, «send to designer» and «all answered», and an answer it already had stays on file, unsent
   - decision: a moved ask is locked, not answered blind (dima, 2026-10-02)
 - ✅ answering an ask
-  - makes: a line in `studio/jobs/<job>/messages.jsonl`: the ask id and its question, the pick by its words, the note, the board revision, the time
+  - makes: a line in `studio/jobs/<job>/replies/round-<n>.jsonl`: the ask id and its question, the pick by its words, the note, the board revision, the time
   - given an open pick ask
   - when dima presses Enter
   - then the recommended option is the answer and the ask shows «answered»; pressing `2` picks option 2
@@ -35,7 +35,7 @@
   - then it selects as text, ready to copy or have read aloud; only the ask's header line and its board line jump the view
   - decision: a link never wraps a sentence (dima, 2026-10-02; x:guide-ui-ux)
 - ✅ notes on an ask
-  - makes: a line for every note in `messages.jsonl`, each with its time; nothing is overwritten
+  - makes: a line for every note in the round's file, each with its time; nothing is overwritten
   - given an ask with option 2 picked
   - when dima adds a note, then another
   - then option 2 stays picked and both notes show under the ask, oldest first, each with its time
@@ -49,6 +49,8 @@
   - and the line keeps its focus while it saves, so a digit typed next picks nothing
   - given the new round dropped the question, or gave its id to another
   - then the words show apart with their old question, until dima throws them away
+  - given an ask that loses its pin mid-line
+  - then the words show on it as text, «kept and not saved», and are back in the line with the pin
 - ✅ a job file that breaks keeps the page
   - given an open page
   - when `asks.json` cannot be read
@@ -81,7 +83,7 @@
 ## the designer's side
 
 - ✅ the designer wakes once per round: all answered, or send to designer
-  - makes: a `sent` line in `messages.jsonl`, one per handover, naming the replies it took
+  - makes: a `sent` line beside the replies it took, naming them
   - given the designer runs `loupe wait` and 2 asks are open
   - when dima answers the first, then the last
   - then nothing wakes on the first; one block with both answers wakes the designer within 5 s of the last
@@ -94,11 +96,18 @@
 - ✅ send to designer
   - given every ask was handed over, and dima adds a note after it
   - when he presses «send to designer» in the panel
-  - then the bar reads «1 of 2 answers staged» until the press (a moved ask is locked and left out), the press hands it over as one block, and the bar says «sent to the designer at HH:MM»; each answer still shows «answered» at once
+  - then the bar reads «1 of 2 answers staged» until the press (a moved ask is locked and left out), the press hands it over as one block, and the bar says «sent to the designer at HH:MM», with what is still open, waits for its pin, or was read; each answer still shows «answered» at once
   - and a reopen after a handover can be sent too; an open ask with a new note counts as changed, never as an answer
 - ✅ the designer finds what dima said
-  - when it runs `loupe replies` with `--new`, `--round`, `--ask` or `--search`
-  - then each ask is one short block: where it stands, its question, every version with its time, newest first
+  - when it runs `loupe replies`
+  - then this round's asks show, each one short block: where it stands, its question, every version with its time, newest first; `--new`, `--round`, `--ask` and `--search` look through every round, `--all` prints them all
+  - decision: old rounds go stale for the designer, so the current one is the default (dima, 2026-12-22)
+- ✅ finished rounds are cleared
+  - makes: the finished rounds' files in the Trash
+  - given three rounds, one of them holding a reply the designer was not given
+  - when it runs `loupe clear`, or dima deletes a round's file by hand
+  - then that round stays, by name, the other finished one is gone, its asks read «cleared» and count nowhere, and the next `wait` still prints what was not given
+  - decision: a file per round, so clearing is as easy as deleting a file; no button on the page (dima, 2026-12-22)
 - ✅ one push per round
   - given the designer writes a round of 4 asks
   - then exactly one push arrives

@@ -57,6 +57,7 @@ export const useReopen = () => {
 
   return useMutation({
     mutationFn:  (id: string) => post('/api/reopen', { id }),
+    scope:       { id: 'answers' },
     networkMode: 'always',
     onSettled:   () => {
       // not awaited: the save is over once the server has it
@@ -71,6 +72,8 @@ export const useSendToDesigner = () => {
 
   return useMutation({
     mutationFn:  () => post('/api/send', {}),
+    // behind the saves still on their way, so it takes them too
+    scope:       { id: 'answers' },
     networkMode: 'always',
     onSettled:   () => {
       // not awaited: the save is over once the server has it

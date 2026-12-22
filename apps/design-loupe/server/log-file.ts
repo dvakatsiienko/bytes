@@ -1,32 +1,64 @@
-import { link, open, readFile, unlink, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import {
+  mkdir,
+  open,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { parseLog } from './log.ts';
 import type { Message } from './log.ts';
 
-const logFile = 'messages.jsonl';
+/** the log on disk: `replies/round-<n>.jsonl` in the job's folder; a file or the whole folder may be deleted by hand */
+
+export const repliesDir = 'replies';
+const roundFile = /^round-(?<round>\d+)\.jsonl$/u;
+
+export const roundPath = (jobDir: string, round: number) =>
+  join(jobDir, repliesDir, `round-${ round }.jsonl`);
 
 export const readLog = async (jobDir: string) => {
-  const text = await readFile(join(jobDir, logFile), 'utf8').catch(
+  const names = await readdir(join(jobDir, repliesDir)).catch(
     (error: NodeJS.ErrnoException) => {
       if (error.code === 'ENOENT') return undefined;
       throw error;
     },
   );
+  if (!names) return undefined;
+  const rounds = names
+    .flatMap((name) =>
+      Number(roundFile.exec(name)?.groups?.round ?? Number.NaN),
+    )
+    .filter((round) => Number.isInteger(round))
+    .toSorted((a, b) => a - b);
+  const files = await Promise.all(
+    rounds.map(async (round) => ({
+      name: `round-${ round }.jsonl`,
+      // deleted since the folder was listed
+      text: await readFile(roundPath(jobDir, round), 'utf8').catch(() => ''),
+    })),
+  );
 
-  return text === undefined ? undefined : parseLog(text);
+  return { ...parseLog(files), rounds: new Set(rounds) };
 };
 
 /**
  * Adds the lines in one write, which the system never mixes with another
  * process's, and returns once they are on the disk itself. A line a crash cut
- * short gets its line end first, so it spoils nothing but itself.
+ * short gets its line end first, so it spoils nothing but itself. With no
+ * lines it only makes the round's file.
  */
 export const appendLog = async (
   jobDir: string,
+  round: number,
   messages: readonly Message[],
 ) => {
-  const handle = await open(join(jobDir, logFile), 'a+');
+  await mkdir(join(jobDir, repliesDir), { recursive: true });
+  const handle = await open(roundPath(jobDir, round), 'a+');
   try {
     const { size } = await handle.stat();
     const last = Buffer.alloc(1);
@@ -39,19 +71,20 @@ export const appendLog = async (
   }
 };
 
-/** starts the log with these lines, all or none; a log another process started first stays */
+/** starts the log with these lines, all files or none; a log another process started first stays */
 export const startLog = async (
   jobDir: string,
   messages: readonly Message[],
 ) => {
-  const path = join(jobDir, logFile);
-  const temp = `${ path }.${ process.pid }.${ crypto.randomUUID() }.tmp`;
-  await writeFile(temp, linesOf(messages));
-  await link(temp, path)
-    .catch((error: NodeJS.ErrnoException) => {
-      if (error.code !== 'EEXIST') throw error;
-    })
-    .finally(() => unlink(temp));
+  const temp = join(jobDir, `.${ repliesDir }-${ randomUUID() }`);
+  await mkdir(temp);
+
+  for (const [ round, lines ] of Map.groupBy(messages, ({ round }) => round))
+    await writeFile(join(temp, `round-${ round }.jsonl`), linesOf(lines));
+  await rename(temp, join(jobDir, repliesDir)).catch(async (error: unknown) => {
+    await rm(temp, { force: true, recursive: true });
+    throw error;
+  });
 };
 
 const linesOf = (messages: readonly Message[]) =>

@@ -3,8 +3,8 @@ import { z } from 'zod';
 import type { Message } from './log.ts';
 
 /**
- * `answers.json`, the file before `messages.jsonl`, turned into log lines. The
- * ids come from the content, so a second import of the same file adds nothing.
+ * `answers.json`, the file before the log, turned into log lines. Each line's
+ * `round` is the file it belongs in.
  */
 
 const answerSchema = z.object({
@@ -48,6 +48,7 @@ export const importAnswers = (
     const notes =
       answer.notes ??
       (answer.text?.trim() ? [{ at: answer.at ?? '', text: answer.text }] : []);
+    const applied = ask?.applied?.at;
     const lastNote = notes.at(-1);
     const isOneLine = lastNote !== undefined && lastNote.at === answer.at;
     const reply = (at: string, note: string, isAnswer: boolean) => ({
@@ -74,6 +75,12 @@ export const importAnswers = (
       ...(answer.at !== undefined && !isOneLine
         ? [ reply(answer.at, '', true) ]
         : []),
+      // applied, then changed: the older pick is not on file, the time it was applied is
+      ...(applied !== undefined &&
+      applied !== answer.at &&
+      !notes.some((note) => note.at === applied)
+        ? [{ ...reply(applied, '', false), ready: true }]
+        : []),
     ];
   });
   replies.sort((a, b) => (a.at < b.at ? -1 : 1));
@@ -84,12 +91,13 @@ export const importAnswers = (
 
     return [
       {
-        at:      sent.at,
-        author:  'dima',
-        by:      sent.by === 'send round' ? 'send to designer' : sent.by,
+        at:       sent.at,
+        author:   'dima',
+        by:       sent.by === 'send round' ? 'send to designer' : sent.by,
+        handover: id,
         id,
-        kind:    'sent',
-        replies: replies
+        kind:     'sent',
+        replies:  replies
           .filter(
             (reply) => reply.at <= sent.at && (index === 0 || reply.at > since),
           )
@@ -112,11 +120,9 @@ export const importAnswers = (
   const marks = asks.flatMap((ask): Message[] => {
     const at = file.answers[ ask.id ]?.at;
     if (at === undefined) return [];
-    // an ask applied in an earlier version keeps its «applied», whatever was added to it since
-    const appliedTo =
-      replies.find(
-        (reply) => reply.id === `import-${ ask.id }-${ ask.applied?.at }`,
-      ) ?? replies.find((reply) => reply.ask === ask.id);
+    const appliedTo = replies.find(
+      (reply) => reply.id === `import-${ ask.id }-${ ask.applied?.at }`,
+    );
     const mark = {
       ask:      ask.id,
       at,
@@ -137,6 +143,7 @@ export const importAnswers = (
               id:      `import-applied-${ ask.id }`,
               kind:    'applied' as const,
               reply:   appliedTo.id,
+              round:   appliedTo.round,
               version: ask.applied.in,
             },
           ]

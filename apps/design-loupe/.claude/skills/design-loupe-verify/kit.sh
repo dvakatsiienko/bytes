@@ -8,7 +8,7 @@
 #   probe <port> <name> [/path]   opens the page at the path, prints probes/<name>.js, shoots it
 #   broken <port> <job>         plants invalid json in asks.json: an open page keeps the last good version under a
 #                               banner, a cold one says «loupe cannot read the job»; restores the file byte for byte and waits for the asks to come back
-#   parallel <port> <job> [n]   posts n notes (default 8) to ask-1 at once; each must land in messages.jsonl
+#   parallel <port> <job> [n]   posts n notes (default 8) to ask-1 at once; each must land in the round's file
 #   typed <port> <job> <pid>    the words of a half-typed line through a reload, Back, a press on the desk, a
 #                               dead server and a reused ask id; it stops the server <pid> and starts a new one,
 #                               whose pid it prints
@@ -44,7 +44,7 @@ case "${1:-}" in
     [ -f "${app}/.runtime/dc-runtime.js" ] || { echo "kit: no .runtime/dc-runtime.js — bun run worktree:seed copies it from the main checkout; AGENTS.md: the runtime" >&2; exit 2; }
     [ -d "${app}/fixtures/speak/boards" ] || (cd "${app}" && node scripts/loupe-fixture.ts >/dev/null)
     job=$(mktemp -d)/speak
-    rsync -a --exclude answers.json --exclude messages.jsonl "${app}/fixtures/speak/" "${job}/"
+    rsync -a --exclude answers.json --exclude replies "${app}/fixtures/speak/" "${job}/"
     cd "${app}" || exit 2
     LOUPE_JOB="${job}" PORT="${port}" timeout 3600 node_modules/.bin/vite --bypass-lock > "${job}/../dev.log" 2>&1 &
     pid=$!
@@ -112,7 +112,7 @@ case "${1:-}" in
     go '/speak/ask/2'
     key 2
     sleep 1
-    picks="$(api '[.asks[0,1].answer.pick] | tojson') rev $(jq -r 'select(.kind == "answer").rev | length' "${job}/messages.jsonl" | sort -u | tr '\n' ' ')"
+    picks="$(api '[.asks[0,1].answer.pick] | tojson') rev $(jq -r 'select(.kind == "answer").rev | length' "${job}/replies/round-1.jsonl" | sort -u | tr '\n' ' ')"
     [ "${sent}" = 'sent from the ask-2 link' ] && [ "${early}" = '[]' ] && [ "${picks}" = '[0,1] rev 8 ' ] && agent-browser get text aside | grep -q 'answered' \
       && pass 'answering an ask: Enter → option 1, 2 → option 2, each with a board revision; Enter on a link answers nothing' \
       || fail 'answering an ask' "Enter on a link: «${sent}» → ${early}, answers ${picks}"
@@ -225,8 +225,9 @@ case "${1:-}" in
     # 🧭 the designer wakes once per round — nothing on one answer, one block when the last open ask is answered
     # the handovers made while no wait ran come first, each once
     log=$(mktemp)
-    behind=$(jq -s '[.[] | select(.kind == "sent")] | length' "${job}/messages.jsonl")
-    (cd "${app}" && timeout 60 node scripts/loupe.ts wait "${job}" >> "${log}" 2>&1) &
+    behind=$(jq -s '[.[] | select(.kind == "sent")] | length' "${job}/replies/round-1.jsonl")
+    (cd "${app}" && exec timeout 60 node scripts/loupe.ts wait "${job}" >> "${log}" 2>&1) &
+    waiter=$!
     sleep 1.5
     caught=$(grep -c 'handed over' "${log}")
     grep -q 'note: first note' "${log}" && grep -q 'note: second note' "${log}" && [ "${behind}" = 2 ] && [ "${caught}" = 2 ] \
@@ -242,7 +243,7 @@ case "${1:-}" in
     post answer '{"id":"ask-2","pick":0,"note":""}'
     while [ $(($(date +%s) - start)) -lt 5 ] && ! grep -q 'handed over' "${log}"; do sleep 0.2; done
     woke=$(($(date +%s) - start))
-    [ "${early}" = 0 ] && grep -q 'handed over (all answered): 2 answers' "${log}" && grep -q 'ask-1: no pick — ' "${log}" && grep -q 'note: kit probe' "${log}" \
+    [ "${early}" = 0 ] && grep -q 'handed over (all answered): 2 answers' "${log}" && grep -q 'ask-1: answered by its notes — ' "${log}" && grep -q 'note: kit probe' "${log}" \
       && pass "the designer wakes once per round: nothing on the first answer, one block of 2 answers ${woke} s after the last" \
       || fail 'the designer wakes once per round' "$(tr '\n' ' ' < "${log}" | cut -c1-240)"
 
@@ -265,9 +266,9 @@ case "${1:-}" in
     # 🧭 the designer wakes once per round — a handover that lands while asks.json is half-written prints once the file mends
     cp "${job}/asks.json" "${job}/asks.good"
     printf '{broken' > "${job}/asks.json"
-    jq -c 'select(.kind == "answer" and .ask == "ask-2") | .id = "kit-late"' "${job}/messages.jsonl" | tail -1 > "${job}/late"
-    echo '{"at":"2026-12-22T12:00:00.000Z","author":"dima","by":"send to designer","id":"kit-late-sent","kind":"sent","replies":["kit-late"],"round":1}' >> "${job}/late"
-    cat "${job}/late" >> "${job}/messages.jsonl"
+    jq -c 'select(.kind == "answer" and .ask == "ask-2") | .id = "kit-late"' "${job}/replies/round-1.jsonl" | tail -1 > "${job}/late"
+    echo '{"at":"2026-12-22T12:00:00.000Z","author":"dima","by":"send to designer","handover":"kit-late","id":"kit-late-sent","kind":"sent","replies":["kit-late"],"round":1}' >> "${job}/late"
+    cat "${job}/late" >> "${job}/replies/round-1.jsonl"
     sleep 1.5
     mv "${job}/asks.good" "${job}/asks.json"
     mended=$(date +%s)
@@ -283,6 +284,28 @@ case "${1:-}" in
       && [ "$(grep -c '^ask-' <<< "${found}")" = 1 ] && [[ "${found}" == ask-2* ]] \
       && pass 'loupe replies: ask-1 with its 4 versions and times, the reopen among them; --search finds a note of ask-2' \
       || fail 'loupe replies' "$(tr '\n' ' ' <<< "${versions}" | cut -c1-240) · found $(head -1 <<< "${found}")"
+
+    # 🧭 finished rounds are cleared — rounds 1 to 3; round 2's handover is one no wait printed
+    round() {
+      jq --argjson n "$1" '.round = $n | .asks += [{board: "Main.dc.html", id: "ask-1\($n)", kind: "pick", options: ["yes", "no"], question: "kit round \($n)?"}]' "${job}/asks.json" > "${job}/asks.next" && mv "${job}/asks.next" "${job}/asks.json"
+      sed -i '' "s/ id=\"ask-1\"/&><i id=\"ask-1$1\"><\/i/" "${job}/boards/Main.dc.html"
+      (cd "${app}" && PORT="${port}" node scripts/loupe.ts round "${job}" >/dev/null)
+    }
+    round 2
+    kill "${waiter}" 2>/dev/null
+    post answer '{"id":"ask-12","pick":0,"note":"said in round two"}'
+    round 3
+    post answer '{"id":"ask-13","pick":1,"note":"said in round three"}'
+    now=$(cd "${app}" && node scripts/loupe.ts replies "${job}" | grep -c '^ask-')
+    all=$(cd "${app}" && node scripts/loupe.ts replies "${job}" --all | grep -c '^ask-')
+    kept=$(cd "${app}" && node scripts/loupe.ts clear "${job}" 2>&1)
+    files=$(ls "${job}/replies" | tr '\n' ' ')
+    late=$(cd "${app}" && timeout 4 node scripts/loupe.ts wait "${job}" 2>/dev/null)
+    gone=$(cd "${app}" && node scripts/loupe.ts replies "${job}" --ask ask-2)
+    [ "${now} ${all}" = '1 4' ] && [ "${files}" = 'round-2.jsonl round-3.jsonl ' ] && [[ "${kept}" == *'round 2 stays: '* ]] \
+      && [[ "${late}" == *'said in round two'*'said in round three'* ]] && [[ "${gone}" == 'ask-2, round 1, cleared'* ]] && [ "$(api '[.asks[] | select(.state == "open" and (.isMoved | not))] | length')" = 0 ] \
+      && pass 'finished rounds: replies shows round 3 alone, clear bins round 1 and keeps round 2 by name, the next wait prints both, no old ask opens again' \
+      || fail 'finished rounds' "shown ${now} of ${all}, files ${files}, clear «${kept}», ask-2 «${gone}», wait «$(tr '\n' ' ' <<< "${late}" | cut -c1-200)»"
 
     agent-browser close >/dev/null 2>&1
     echo "ftr: $((checks - fails)) ✅ · ${fails} 🐞"
@@ -359,10 +382,10 @@ case "${1:-}" in
         -d "{\"id\":\"ask-1\",\"pick\":null,\"note\":\"${tag} ${i}\"}" &
     done; wait)
     ok=$(printf '%s\n' "${codes}" | grep -c '^200$')
-    landed=$(jq -s --arg tag "${tag}" '[.[] | select(.kind == "answer").note | select(startswith($tag))] | unique | length' "${job}/messages.jsonl")
+    landed=$(jq -s --arg tag "${tag}" '[.[] | select(.kind == "answer").note | select(startswith($tag))] | unique | length' "${job}/replies/round-1.jsonl")
     [ "${ok}" = "${n}" ] && [ "${landed}" = "${n}" ] \
-      && pass "parallel POSTs: ${n} notes posted at once, all ${n} in messages.jsonl" \
-      || fail 'parallel POSTs' "${ok} of ${n} answered 200, ${landed} of ${n} in messages.jsonl"
+      && pass "parallel POSTs: ${n} notes posted at once, all ${n} in the log" \
+      || fail 'parallel POSTs' "${ok} of ${n} answered 200, ${landed} of ${n} in the log"
     exit $((fails > 0))
     ;;
 
@@ -373,7 +396,7 @@ case "${1:-}" in
     url="http://localhost:${port}"
     line='textarea[aria-label^="add a note"]'
     held() { agent-browser get value "${line}" 2>/dev/null; }
-    notes() { jq -r 'select(.kind == "answer").note' "${job}/messages.jsonl" 2>/dev/null | grep -cx "$1"; }
+    notes() { jq -r 'select(.kind == "answer").note' "${job}/replies/round-1.jsonl" 2>/dev/null | grep -cx "$1"; }
     panel() { agent-browser get text aside | tr '\n' ' '; }
     open() {
       agent-browser open "${url}/speak/ask/$1" >/dev/null
