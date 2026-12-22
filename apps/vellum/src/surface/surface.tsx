@@ -144,8 +144,14 @@ export const Surface = (props: SurfaceProps) => {
     wrapper.addEventListener('scroll', handleScroll);
     // a window made smaller or larger keeps what is open in sight; the first call is the size it has
     let isFirst = true;
+    let again: ReturnType<typeof setTimeout> | undefined;
     const size = new ResizeObserver(() => {
-      if (!isFirst) frameRef.current(0);
+      if (!isFirst) {
+        frameRef.current(0);
+        // a glide on its way still ends where the old size put it
+        clearTimeout(again);
+        again = setTimeout(() => frameRef.current(0), GLIDE_MS + 20);
+      }
       isFirst = false;
     });
     size.observe(wrapper);
@@ -154,6 +160,7 @@ export const Surface = (props: SurfaceProps) => {
       wrapper.removeEventListener('wheel', handleWheel);
       wrapper.removeEventListener('scroll', handleScroll);
       size.disconnect();
+      clearTimeout(again);
     };
   }, [ wrapper ]);
 
@@ -227,6 +234,11 @@ export const Surface = (props: SurfaceProps) => {
       minScale = { MIN_SCALE }
       panning = {{ excluded: [ 'loupe-board-live', 'loupe-line' ] }}
       wheel = {{ disabled: true }}
+      velocityAnimation = {{
+        animationTime:    glideMs(),
+        disabled:         glideMs() === 0,
+        maxAnimationTime: GLIDE_MS,
+      }}
       onInit = { (ref) => {
         setWrapper(ref.instance.wrapperComponent);
         frameRef.current();
@@ -281,7 +293,8 @@ export const Surface = (props: SurfaceProps) => {
 
 /** the view travels fast enough to be followed and never waited for */
 const glideMs = () =>
-  matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
+  matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : GLIDE_MS;
+const GLIDE_MS = 200;
 
 /** a press that moved this far, in screen px, is still a click */
 const CLICK_SLOP = 4;

@@ -29,7 +29,7 @@ colors:
   ink: "#24211d"
   ink-dark: "#f0ede8"
   ink-muted: "#5f5a51"
-  ink-muted-dark: "#a8a199"
+  ink-muted-dark: "#b3aca4"
   primary: "#2c2925"
   primary-dark: "#ebe6de"
   primary-ink: "#f8f6f2"
@@ -147,7 +147,7 @@ components:
   answered-line:
     textColor: "{colors.ink-muted}"
     typography: "{typography.body}"
-    height: "36px"
+    padding: "8px 14px"
   board-title:
     textColor: "{colors.desk-ink}"
     typography: "{typography.body}"
@@ -161,14 +161,14 @@ components:
 
 boards lie on a stone-coloured desk, and one ceramic tool lies beside them. the slab is its body. a tile is the part raised for him, a well is pressed in and takes his words, a key sits low and sinks when it is picked. nothing shines.
 
-the tool has one lamp, and it is purple. it is lit where something waits for him, and a thin line runs from it to the spot on the board. everything else is warm stone and warm ink. a small lime mark says a thing is ready or sent.
+the tool has one lamp, and it is purple. it is lit where something waits for him, and a thin line runs from it to the spot on the board. everything else is warm stone and warm ink. a small lime mark says a thing is settled: ready, sent, or further on.
 
 the desk belongs to the boards, so loupe draws as little as it can on it: a title above each board, the ring, the comment bubbles, a small map. the page follows the system theme live. the boards keep their own colours in both themes, and so does the ring.
 
 **Key Characteristics:**
 - one material: a fine-grained matte ceramic, in warm stone by day and warm near-black by night
 - one lamp: purple means «waits for you»
-- small lime for ready and sent, and nothing else
+- small lime for what is settled, and nothing else
 - depth from tone and one soft shadow; wells go in, keys stay low
 - lines drawn on the boards keep their screen width at every zoom
 
@@ -182,7 +182,7 @@ warm stone and warm ink; the two hues are signals, never decoration.
 - **Ring Purple** (`ring-line`): the ring on the board and the bubble of the open comment. one value in both themes.
 
 ### Secondary
-- **Done Lime** (`done` / `done-dark`): a small round fill behind a check, for ready and sent.
+- **Done Lime** (`done` / `done-dark`): a small round mark with a check, for ready and sent. it stays when the ask is read or applied.
 - **Done Ink** (`done-ink`): the check on it, 11.3:1.
 
 ### Neutral
@@ -195,11 +195,11 @@ warm stone and warm ink; the two hues are signals, never decoration.
 - **Destructive** (`destructive`): words about what is not saved or cannot be read. text only, never a fill.
 
 ### Named Rules
-**The One Lamp Rule.** purple means «waits for you» and is the only lamp: the dot of the open ask or comment, the hairline to its spot, the ring, the lit tick, a job that waits. nothing else is purple.
+**The One Lamp Rule.** purple means «waits for you» and is the only lamp: the dot of the open ask or comment, the hairline to its spot, the ring, the lit tick, a job that waits. three named exceptions are just vellum's own colour: the favicon, the caret and the text selection. nothing else is purple.
 
 **The No Orange Rule.** there is no orange anywhere, in no mark, state or icon.
 
-**The Small Lime Rule.** lime is small and rare, only for «ready» and «sent». it is a fill with dark ink on it, never text on a light ground.
+**The Small Lime Rule.** lime is small and rare, only for «ready» and «sent», and it stays on an ask that is read or applied. it is a fill with dark ink on it, never text on a light ground.
 
 **The Never Mixed Rule.** purple and lime never meet in one mark. a thing waits or it is done.
 
@@ -233,16 +233,16 @@ numbers that change are tabular. a note line is 16px in a narrow window, so a ph
 
 the boards take the window; the slab stands over the desk at the right, 384px wide and 12px off the edges. top to bottom it holds the head, the two tabs in a well, the scrolling list and the foot. the desk is one: the boards run on under the slab, and the view is framed beside it. the map floats 12px from the bottom-left corner, the comment key stands by the slab.
 
-in the slab, text starts at 22px. a tile is 8px in from the slab and 14px inside, so its text starts on the same line. options are 8px apart, the parts of an open ask 14px. what scrolls fades out over 14px at both ends of the list. the note line and its tick stick to the foot of the open tile, always whole.
+in the slab, text starts at 22px. a tile is 8px in from the slab and 14px inside, so its text starts on the same line. options are 8px apart, the parts of an open ask 14px. what scrolls fades out over 14px at both ends of the list. the note line and its tick stick to the foot of the list, always whole, when the list is 240px or taller. in a shorter one they would cover the choices, so they scroll with the rest.
 
 under 768px the slab becomes the lower two thirds of the window, full width, with only its top corners round. the map and the line to the spot go away; the ring stays.
 
 the jobs page is a centred column up to 896px, with cards at least 250px wide and 16px apart. jobs that wait come first.
 
 ### Named Rules
-**The One Line When Answered Rule.** an answered ask is one 36px line: its mark, its id, the question cut short, his answer in ink.
+**The One Line When Answered Rule.** an answered ask is one 36px line: its mark, its id, the question, his answer in ink. his answer stands whole and the question gives way, cut short; only a long answer wraps to a second line.
 
-**The One Line Foot Rule.** at 390px the foot is one line: who listens becomes its mark alone, beside the count and «send all». only a server that is gone may take more.
+**The One Line Foot Rule.** the foot says the round's state in one line, «N comments not sent» joined to it. who listens is the line under it, and at 390px only its mark, beside the state and «send all». only a server that is gone may take more.
 
 ## Elevation & Depth
 
@@ -274,18 +274,18 @@ an ask's state is a shape before it is a colour: a lamp, an empty ring, a half-f
 
 ## Components
 
-motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the ring fades in over 160ms, the view glides in 200ms.
+motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the ring fades in over 160ms, the view glides in 200ms, and so does what is left of a drag.
 
 ### Named Rules
 **The Short Motion Rule.** motion takes at most 200ms. under reduced motion there is none but the tick's hold fill, because that fill shows time.
 
-**The Stops at the Edge Rule.** the line from the panel never crosses a board's art. it stops at the board's edge, level with the ring.
+**The Stops at the Edge Rule.** the line from the panel never crosses a board's art. it stops at the board's edge, level with the ring; when another board lies between, it stops beside the panel. it may run down the narrow strip beside the panel, whatever lies under it.
 
 ### The Lamp (signature)
 - an 8px purple dot with a 3px glow at 20%. one in the panel at a time: on what is open, or on what is next. on the jobs page, one on each job that waits.
 
 ### The Line
-- a 1.25px hairline out of the lamp, down the gap beside the slab, to a 3px dot at the board's edge. its turns are cut at 6px. nothing is drawn while either end is out of sight.
+- a 1.25px hairline out of the lamp, down the gap beside the slab, to a 3px dot at the board's edge, or beside the slab when another board is in the way. its turns are cut at 6px. nothing is drawn while either end is out of sight.
 
 ### The Ring (signature)
 - a 2.5px purple line 5px off the element, a 1.5px pale edge outside it (white at 90%), and one soft dark shadow. zoom-proof. an element that is gone draws no ring.
@@ -310,7 +310,7 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 ### Ask
 - **Open:** a tile, its question large, then options, why, notes, and the note line with its tick.
 - **Not answered:** flat on the slab, its question whole. hover lifts the tone, not the row.
-- **Answered:** one line.
+- **Answered:** one line. a read one says «read», an applied one the version it is in; the lime check stays. notes beside a pick are counted, «+ a note».
 
 ### Comment
 - the same tile and the same flat row. its mark is a small empty bubble, dark when his turn. on the board, a waiting one is filled with primary, the others are pale with a dark edge, the open one takes the ring's purple. a board too small for its bubbles shows one count.
@@ -333,7 +333,7 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 
 ### Don't:
 - **Don't** use orange, or a third signal hue.
-- **Don't** use purple for hover, brand, focus or a picked option.
+- **Don't** use purple for hover, focus or a picked option.
 - **Don't** write in lime, or put lime and purple in one mark.
 - **Don't** add shine, glass or a gradient on a lit key.
 - **Don't** draw over a board more than the ring and the bubbles.

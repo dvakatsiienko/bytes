@@ -5,7 +5,7 @@ import { MOVED_EVENT } from '@/board';
 /**
  * The hairline from what is open in the panel towards its spot: out of the lamp,
  * along the gap beside the panel, to the edge of the board level with the ring.
- * It never crosses a board, since that is what he judges. It is drawn by hand on every move of the view, so it never lags a frame behind it.
+ * It crosses no board on its way there, since that is what he judges. It is drawn by hand on every move of the view, so it never lags a frame behind it.
  */
 export const Leader = (props: { place: string }) => {
   const pathRef = useRef<SVGPathElement>(null);
@@ -31,17 +31,21 @@ export const Leader = (props: { place: string }) => {
       document.body,
       lamp?.closest('li'),
       lamp?.closest('aside'),
+      ...(lamp?.closest('[data-list]')?.children ?? []),
     ])
       if (box) panel.observe(box);
     ask();
     window.addEventListener(MOVED_EVENT, ask);
     window.addEventListener('scroll', ask, true);
+    // an ask that opens rises a little on its way
+    window.addEventListener('animationend', ask, true);
 
     return () => {
       cancelAnimationFrame(frame);
       panel.disconnect();
       window.removeEventListener(MOVED_EVENT, ask);
       window.removeEventListener('scroll', ask, true);
+      window.removeEventListener('animationend', ask, true);
     };
   }, [ props.place ]);
 
@@ -79,7 +83,21 @@ const lineNow = () => {
   )
     return null;
   // a board that runs on under the panel has no edge to stop at: the line ends level with the ring
-  const x = Math.min(gap, Math.max(sheet.right, to.right + RING_PX));
+  const edge = Math.min(gap, Math.max(sheet.right, to.right + RING_PX));
+  // another board lies between: the line stops beside the panel, level with the ring
+  const isBarred = [ ...document.querySelectorAll('[data-board]') ].some(
+    (one) => {
+      const box = one.getBoundingClientRect();
+
+      return (
+        box.left < gap - STRIP_PX &&
+        box.right > edge + 1 &&
+        box.top < y &&
+        box.bottom > y
+      );
+    },
+  );
+  const x = isBarred ? gap : edge;
   const drop = y - startY;
   const corner = Math.min(CORNER_PX, Math.abs(drop) / 2);
   const turn = Math.sign(drop) * corner;
@@ -101,3 +119,5 @@ const RING_PX = 5;
 /** how far beside the panel the line runs down */
 const GAP_PX = 6;
 const CORNER_PX = 6;
+/** a board this little out from under the panel is no board he looks at */
+const STRIP_PX = 40;

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { cn } from 'cn';
 import { CheckIcon } from 'lucide-react';
 
@@ -11,6 +11,7 @@ import { draftKey, typeDraft, useDrafts } from '@/asks/drafts.ts';
 import { LeftDrafts } from '@/asks/note-line';
 import { useAskKeys } from '@/asks/use-ask-keys.ts';
 import { useSaveAnswer } from '@/asks/use-save-answer.ts';
+import { useInSight } from '@/nav';
 
 /**
  * The round's asks, one open at a time. A question is text to read, copy or have
@@ -27,19 +28,7 @@ export const AskList = (props: AskListProps) => {
 
   // the whole questions make a long list: an ask opened by a key shows its tick too
   const activeRef = useRef<HTMLLIElement>(null);
-  const activeId = active?.id;
-  useEffect(() => {
-    const row = activeRef.current;
-    const list = row?.closest('[data-list]');
-    if (!activeId || !row || !list) return;
-    // a window he makes smaller keeps the open one in sight too
-    const sight = new ResizeObserver(() =>
-      row.scrollIntoView({ block: 'nearest' }),
-    );
-    sight.observe(list);
-
-    return () => sight.disconnect();
-  }, [ activeId ]);
+  useInSight(activeRef, active?.id);
 
   // with none open the lamp shows where to begin
   const next = active
@@ -82,14 +71,21 @@ export const AskList = (props: AskListProps) => {
           <span className = 'font-medium tabular-nums'>{ ask.id }</span>
           <span
             className = { cn(
-              'ml-auto',
-              // the empty ring says «open» already
-              (isBrief || word === 'open') && 'sr-only',
+              !isBrief && 'ml-auto',
+              // the mark says these three already
+              [ 'answered, sent', 'open', 'ready' ].includes(word) && 'sr-only',
               ask.state === 'open' &&
                 hasChoice(ask) &&
                 'font-medium text-foreground',
             ) }>
-            { word }
+            { isBrief && ask.applied ? (
+              <>
+                <span className = 'sr-only'>applied in </span>
+                { ask.applied.in }
+              </>
+            ) : (
+              word
+            ) }
           </span>
           { isActive ? null : (
             <UnsavedMark
@@ -104,7 +100,7 @@ export const AskList = (props: AskListProps) => {
           className = { cn(
             'select-text',
             isBrief
-              ? 'min-w-0 flex-1 truncate text-muted-foreground'
+              ? 'min-w-6 flex-1 truncate text-muted-foreground'
               : 'px-3.5 pb-3 wrap-break-word whitespace-pre-line',
             isActive &&
               'text-[17px]/6 font-semibold tracking-[-0.01em] text-pretty',
@@ -114,9 +110,12 @@ export const AskList = (props: AskListProps) => {
         </p>
         { isBrief ? (
           <span
-            className = 'max-w-[calc(100%-7.5rem)] shrink-0 text-right font-medium wrap-break-word select-text'
+            className = 'min-w-0 text-right font-medium wrap-break-word select-text'
             title = { `${ word }: ${ saidOf(ask) }` }>
             { saidOf(ask) }
+            <span className = 'font-normal text-muted-foreground'>
+              { notedOf(ask) }
+            </span>
           </span>
         ) : null }
         { isActive ? (
@@ -232,6 +231,14 @@ const saidOf = ({ answer }: AskView) => {
   if (answer.youDecide) return 'you decide';
 
   return answer.picked ?? answer.notes.at(-1)?.text ?? '';
+};
+
+/** that there are words beside the pick; the open ask shows them */
+const notedOf = ({ answer }: AskView) => {
+  const notes = answer?.notes.length ?? 0;
+  if (notes === 0 || !(answer?.youDecide || answer?.picked)) return '';
+
+  return notes === 1 ? ' + a note' : ` + ${ notes } notes`;
 };
 
 interface AskListProps {

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import type { JobView } from '../../wire/index.ts';
 import { jobPath } from '../../wire/index.ts';
@@ -27,22 +27,32 @@ export const JobList = (props: { missing?: string }) => {
     ),
   );
   const names = jobs.data ?? [];
-  const { isPending, views } = useJobGlances(names);
-  // drawn once all are read, so none moves under his pointer; the ones that wait first, the newest first
-  const order = isPending
-    ? []
-    : names
-        .map((job) => {
-          const view = views.get(job);
+  const { pending, views } = useJobGlances(names);
+  const isPending = pending.size > 0;
+  // drawn once all are read, so none moves under his pointer, and one that hangs holds back no other for long
+  const [ isLate, setIsLate ] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setIsLate(true), LATE_MS);
 
-          return { job, view, waits: view ? waitsOf(view) : '' };
-        })
-        .toSorted(
-          (a, b) =>
-            Number(b.waits !== '') - Number(a.waits !== '') ||
-            (b.view?.movedAt ?? '').localeCompare(a.view?.movedAt ?? ''),
-        );
+    return () => clearTimeout(timer);
+  }, []);
+  // the ones that wait first, the newest first
+  const order =
+    isPending && !isLate
+      ? []
+      : names
+          .map((job) => {
+            const view = views.get(job);
+
+            return { job, view, waits: view ? waitsOf(view) : '' };
+          })
+          .toSorted(
+            (a, b) =>
+              Number(b.waits !== '') - Number(a.waits !== '') ||
+              (b.view?.movedAt ?? '').localeCompare(a.view?.movedAt ?? ''),
+          );
   const jobListJSX = order.map(({ job, view, waits }) => {
+    const isReading = pending.has(job);
     const unsaved = unsavedOf(outbox, job).length;
 
     return (
@@ -65,7 +75,11 @@ export const JobList = (props: { missing?: string }) => {
               </>
             ) : (
               <span>
-                { view ? 'nothing waits for you' : 'it cannot be read' }
+                { view
+                  ? 'nothing waits for you'
+                  : isReading
+                    ? 'reading it'
+                    : 'it cannot be read' }
               </span>
             ) }
             { view?.movedAt ? (
@@ -125,6 +139,8 @@ export const JobList = (props: { missing?: string }) => {
     </main>
   );
 };
+
+const LATE_MS = 800;
 
 /** the board that waits for him, in front of the next one: a job is known by its picture before its name is read */
 const JobPicture = (props: { job: string; view: JobView | undefined }) => {

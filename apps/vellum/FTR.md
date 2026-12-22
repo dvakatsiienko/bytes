@@ -92,6 +92,7 @@
   - given an answered ask that was handed over
   - when a `wait` prints it to the designer, who then marks it applied
   - then the ask shows «read», by itself, then «applied in vN» with a link to its board
+  - and in the list its one line says «read», then «vN»
   - and until then it says «picked, not ticked», «ready» or «answered, sent»; a change made after the handover is never covered by a mark
 - ✅ the open count
   - given 3 open asks

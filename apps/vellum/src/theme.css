@@ -65,7 +65,7 @@
   --card: #2e2b28;
   --card-foreground: #f0ede8;
   --muted: #171514;
-  --muted-foreground: #a8a199;
+  --muted-foreground: #b3aca4;
   --primary: #ebe6de;
   --primary-foreground: #211e1b;
   --border: #35312e;
@@ -314,7 +314,7 @@
 .ask-list {
   container-type: size;
 }
-@container (min-height: 300px) {
+@container (min-height: 240px) {
   .note-bar {
     position: sticky;
     bottom: 0;

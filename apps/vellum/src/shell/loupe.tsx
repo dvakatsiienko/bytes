@@ -78,7 +78,7 @@ export const Loupe = () => {
 
 const Job = (props: JobProps) => {
   const { job, target } = props;
-  // said in the round's bar alone, beside what waits for it
+  // said in the panel alone, beside what waits for it
   const isServerGone = isUnreachable(props.problem);
   const askId = askIdOf(target);
   const ask = job.asks.find((candidate) => candidate.id === askId);
@@ -107,7 +107,7 @@ const Job = (props: JobProps) => {
   })();
 
   return (
-    <main className = 'loupe-desk relative flex h-dvh min-h-0 overflow-hidden max-md:flex-col'>
+    <main className = 'loupe-desk relative flex h-dvh min-h-0 overflow-clip max-md:flex-col'>
       <div className = 'relative min-w-0 flex-1 max-md:min-h-0'>
         { props.problem && !isServerGone ? (
           <p

@@ -63,10 +63,7 @@ export const RoundBar = (props: { isServerGone: boolean; job: JobView }) => {
         <output className = 'min-w-0'>
           <RoundStatus job = { props.job } />
           { comments > 0 ? (
-            <span className = 'tabular-nums md:block'>
-              <span className = 'md:hidden'>, </span>
-              { countOf(comments) } not sent
-            </span>
+            <span className = 'tabular-nums'>, { countOf(comments) } not sent</span>
           ) : null }
         </output>
         <Listening

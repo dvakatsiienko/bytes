@@ -130,7 +130,7 @@ export const Board = (props: BoardProps) => {
           <motion.div
             animate = {{ opacity: 1 }}
             className = 'loupe-ring pointer-events-none absolute'
-            data-ring = { props.pinId ?? props.openComment ?? 'pointed' }
+            data-ring = { props.pinId ?? (openBox ? props.openComment : 'pointed') }
             initial = {{ opacity: 0 }}
             transition = {{ duration: props.isPointing || isStill ? 0 : 0.16 }}
             style = {{

@@ -7,6 +7,8 @@ export const BoardPicture = (props: BoardPictureProps) => {
 
   return (
     <iframe
+      // a frame that only changes its address leaves a step for Back
+      key = { board.rev }
       aria-hidden
       inert
       className = 'pointer-events-none absolute top-0 left-0 block max-w-none origin-top-left border-0'

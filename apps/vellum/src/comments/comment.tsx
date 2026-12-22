@@ -12,15 +12,13 @@ import { sawOf } from '@/comments/client.ts';
 import { draftOf, dropDraft, lineName, typeLine } from '@/comments/drafts.ts';
 import { standingOf } from '@/comments/standing.ts';
 import { WordLine } from '@/comments/word-line';
-import { handleLinkClick } from '@/nav';
+import { handleLinkClick, useInSight } from '@/nav';
 
 /** one comment of the list; open, it shows all that was said and takes his answer */
 export const Comment = (props: CommentProps) => {
   const { comment, isMoved, isOpen, job, write } = props;
   const rowRef = useRef<HTMLLIElement>(null);
-  useEffect(() => {
-    if (isOpen) rowRef.current?.scrollIntoView({ block: 'nearest' });
-  }, [ isOpen ]);
+  useInSight(rowRef, isOpen);
   const board = job.boards.find(({ file }) => file === comment.board);
   const [ first, ...rest ] = comment.words;
   const last = rest.findLast(({ text }) => text !== '');
@@ -328,7 +326,11 @@ const keepFocus = (event: MouseEvent) => event.preventDefault();
 const shortName = (name: string) =>
   name
     .split(' › ')
-    .filter((part, index, parts) => !parts[ index - 1 ]?.endsWith(part))
+    .filter((part, index, parts) => {
+      const before = parts[ index - 1 ];
+
+      return !(before === part || before?.endsWith(`: ${ part }`));
+    })
     .join(' › ');
 
 const nameOf = (by: string) => (by === 'dima' ? 'you' : by);

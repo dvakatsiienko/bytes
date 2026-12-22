@@ -106,8 +106,8 @@ const onVisibility = (onChange: () => void) => {
 export const useJobGlances = (jobs: readonly string[]) =>
   useQueries({
     combine: (reads) => ({
-      isPending: reads.some((read) => read.isPending),
-      views:     new Map(reads.map(({ data }, index) => [ jobs[ index ], data ])),
+      pending: new Set(jobs.filter((_job, index) => reads[ index ]?.isPending)),
+      views:   new Map(reads.map(({ data }, index) => [ jobs[ index ], data ])),
     }),
     queries: jobs.map((job) => ({ ...jobOptions(job), staleTime: 5000 })),
   });

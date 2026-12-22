@@ -80,8 +80,8 @@ await rest(700);
 key('1');
 key('Enter');
 await until(
-  () => round().length,
-  (many) => many > 0,
+  () => round().some(({ ready }) => ready),
+  (isTicked) => isTicked,
 );
 const main = join(boards, readAsks().asks[ 0 ].board);
 const second = join(boards, readAsks().asks[ 1 ].board);
