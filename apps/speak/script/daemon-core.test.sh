@@ -89,6 +89,24 @@ is 'the core beside a part keeps the part' 'key-writes' "$(picks apps/speak/daem
 app; at=$root/app/script; rm "$at/daemon-swap.test.sh"
 is 'a part whose lines cannot be read: every part' "$every" "$(picks apps/speak/script/lib/daemon-scratch.sh)"
 
+# the whole run on stubs: each part writes down its name, and the one that is `red` fails
+app; ran=$root/ran; export ran red
+part='echo "$name" >>"$ran"; [ "$name" != "$red" ]'
+mkdir -p "$root/fake/.local/share/uv/tools/mlx-audio/bin"
+stub_file "$root/fake/swiftc" "for last in \"\$@\"; do :; done
+case \$last in build/*) name=\${last#build/}; printf '#!/bin/sh\nname=%s\n%s\n' \"\$name\" '$part' >\"\$last\"; chmod +x \"\$last\" ;; esac"
+stub_file "$root/fake/.local/share/uv/tools/mlx-audio/bin/python" "name=kokoro-queue; $part"
+for name in daemon-core daemon-swap daemon-try kokoro-backup; do stub_file "$root/app/script/$name.test.sh" "name=$name; $part"; done
+for red in none daemon-test $every; do
+    : >"$ran"
+    out=$(HOME="$root/fake" PATH="$root/fake:$PATH" "$root/app/script/daemon-test.sh" 2>&1); code=$?
+    if [ "$red" = none ]; then
+        is 'with no path every part runs, once' "daemon-test $every 0" "$(tr '\n' ' ' <"$ran")$code"
+    else
+        is "a red $red ends the run, named" "1 daemon-test: $red failed" "$code $(printf '%s\n' "$out" | tail -1)"
+    fi
+done
+
 # a commit's own files, in a repo of its own: the hook's git names the index, from the root
 repo() {
     rm -rf "$root/repo"
@@ -101,6 +119,11 @@ staged() { (cd "$root/repo" && at=apps/speak/script picks --staged); }
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX
 repo
 is 'nothing staged: every part' "$every" "$(staged)"
+printf ' ' >>"$root/repo/apps/speak/contract/wire.schema.json"; git -C "$root/repo" add -A
+is 'a contract staged alone: the core alone' '' "$(staged)"
+echo '# x' >>"$root/repo/apps/speak/script/lib/daemon-scratch.sh"; echo '// x' >>"$root/repo/apps/speak/daemon/keychain.swift"; git -C "$root/repo" add -A
+is 'a script staged beside a daemon file: the parts of both' 'key-writes daemon-core daemon-swap daemon-try kokoro-backup' "$(staged)"
+git -C "$root/repo" reset -q --hard
 echo '// x' >>"$root/repo/apps/speak/daemon/core/chain.swift"; echo x >"$root/repo/apps/speak/FTR.md"; git -C "$root/repo" add -A
 is 'a core file staged beside a doc: the core alone' '' "$(staged)"
 echo '// x' >>"$root/repo/apps/speak/daemon/keychain.swift"

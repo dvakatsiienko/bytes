@@ -71,12 +71,19 @@ picked() {
 covers() {
     set -f
     for own in $1; do
+        # a `*` here crosses a `/`, the shell's own never: a match stands in the same folder
         # shellcheck disable=SC2254
-        case $path in $own | $own/*) picks="$picks $name " is_named=1 ;; esac
+        case $path in
+            $own) [ "${path%/*}" = "${own%/*}" ] || continue ;;
+            "$own"/*) ;;
+            *) continue ;;
+        esac
+        picks="$picks $name " is_named=1
     done
     set +f
 }
-# a shell test, each script its lines name, and each those name in turn; never this one, which names them all
+# a shell test, each script its lines name, and each those name in turn, one named in a message too: a part
+# too many runs, never one too few. never this script, which names them all
 scripts_of() {
     seen='' next=$1
     while [ -n "$next" ]; do
@@ -107,6 +114,7 @@ while IFS= read -r path; do
     esac
     is_named=
     case $path in
+        core/*/*) ;;
         core/*.swift) is_named=1 ;;
         *) core; parts ;;
     esac

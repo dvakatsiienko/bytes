@@ -24,4 +24,7 @@ daemon/xpanel.swift|every
 daemon/test-panel/gone.swift|every
 daemon/test-panel/a b.swift|every
 daemon/core/notes.md|every
+daemon/core/sub/new.swift|every
+daemon/test/sub/new.swift|every
+daemon/core/|every
 src/App.tsx|every
