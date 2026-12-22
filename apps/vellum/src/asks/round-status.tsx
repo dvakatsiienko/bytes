@@ -119,6 +119,9 @@ const CommentsStatus = (props: { job: JobView; unsent: number }) => {
     ({ turn }) => turn === 'dima',
   ).length;
   const staged = stagedCountOf(props.job);
+  const last = props.job.sent.findLast(
+    ({ round }) => round === props.job.round,
+  );
   const isEmpty = props.job.comments.length === 0 && props.unsent === 0;
   if (isEmpty) return <span>no comments yet</span>;
 
@@ -136,6 +139,11 @@ const CommentsStatus = (props: { job: JobView; unsent: number }) => {
       { staged > 0
         ? `, ${ staged } ${ staged === 1 ? 'answer' : 'answers' } ready`
         : null }
+      { last && staged === 0 && props.unsent === 0 ? (
+        <>
+          , <Arrival job = { props.job } last = { last } />
+        </>
+      ) : null }
     </span>
   );
 };
@@ -219,24 +227,10 @@ const RoundStatus = (props: { job: JobView }) => {
       : null;
   const last = sent.findLast((handover) => handover.round === round);
   if (last && stagedCountOf(props.job) === 0) {
-    const isRead =
-      last.isPrinted &&
-      open === 0 &&
-      live.every((ask) => ask.state !== 'answered');
-
     return (
       <span>
         { last.isChange ? 'changed answer ' : null }
-        { !isRead && props.job.listens === 'no' ? (
-          'saved for the designer, read when it starts'
-        ) : (
-          <>
-            { isRead ? 'read by' : 'sent to' } the designer at{ ' ' }
-            <time dateTime = { (isRead && last.printedAt) || last.at }>
-              { clockOf((isRead && last.printedAt) || last.at) }
-            </time>
-          </>
-        ) }
+        <Arrival job = { props.job } last = { last } />
         { open > 0 ? `, ${ open } still open` : null }
         <Unticked asks = { live } />
         { waiting }
@@ -260,6 +254,24 @@ const RoundStatus = (props: { job: JobView }) => {
         : null }
       { waiting }
     </span>
+  );
+};
+
+/** where his last send is: with the designer, or kept for it */
+const Arrival = (props: { job: JobView; last: JobView[ 'sent' ][ number ] }) => {
+  const { job, last } = props;
+  const isRead =
+    last.isPrinted &&
+    job.asks.every((ask) => isLocked(ask) || ask.state !== 'answered');
+  if (!isRead && job.listens === 'no')
+    return 'saved for the designer, read when it starts';
+  const at = (isRead && last.printedAt) || last.at;
+
+  return (
+    <>
+      { isRead ? 'read by' : 'sent to' } the designer at{ ' ' }
+      <time dateTime = { at }>{ clockOf(at) }</time>
+    </>
   );
 };
 

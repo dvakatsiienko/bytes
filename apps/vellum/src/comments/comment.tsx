@@ -143,7 +143,8 @@ const MovedNote = (props: { comment: CommentView }) => {
       <span className = 'min-w-0 wrap-break-word'>
         <span className = 'font-medium'>moved</span>:{ ' ' }
         { place.is === 'moved' ? place.why : 'it is gone from the board' }. It was
-        on «{ (address.text || spokenName(address)).slice(0, 160) }»
+        on «
+        { (address.spoken || address.text || spokenName(address)).slice(0, 160) }»
       </span>
     </output>
   );
@@ -302,7 +303,7 @@ const Answer = (
         onSave = { save }
       />
       <div className = 'flex items-center gap-1.5'>
-        { isOwn ? null : comment.state === 'open' ? (
+        { isOwn && comment.state === 'open' ? null : comment.state === 'open' ? (
           <Button
             data-resolve
             className = 'key h-9 rounded-xl px-3.5'
@@ -353,17 +354,17 @@ const Answer = (
 };
 
 const placeholderOf = ({ canRemove, state }: CommentView) => {
-  if (canRemove) return 'add to it';
+  if (state !== 'open') return 'your answer opens it again';
 
-  return state === 'open' ? 'your answer' : 'your answer opens it again';
+  return canRemove ? 'add to it' : 'your answer';
 };
 
 const hintOf = ({ canRemove, state }: CommentView) => {
-  if (canRemove) return 'Enter saves it under your comment';
+  if (state !== 'open') return 'Enter saves your answer and opens it again';
 
-  return state === 'open'
-    ? 'Enter saves your answer'
-    : 'Enter saves your answer and opens it again';
+  return canRemove
+    ? 'Enter saves it under your comment'
+    : 'Enter saves your answer';
 };
 
 const DID = {

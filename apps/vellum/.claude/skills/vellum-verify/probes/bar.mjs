@@ -120,6 +120,9 @@ stands.push(
     (word) => word.startsWith('read'),
   ),
 );
+const arrived = await until(words, (text) =>
+  text.includes('read by the designer at'),
+);
 vellum('', 'comments', job, 'claim', '--as', 'clio');
 stands.push(
   await until(
@@ -186,6 +189,18 @@ check(
 
 // the round goes, then he leaves three more
 await write('answer', { id: 'ask-1', isReady: true, note: '', pick: 0 });
+await write('send', { key: randomUUID() });
+await at('');
+const partly = await until(words, (text) =>
+  /read by the designer at [\d:]+, 1 still open/.test(text),
+);
+check(
+  'the bar says that a send arrived: the comments under the comments, some of the answers while an ask is still open',
+  arrived.includes('read by the designer at') &&
+    /read by the designer at [\d:]+, 1 still open/.test(partly),
+  arrived.slice(-160),
+  partly.slice(-160),
+);
 await write('answer', { id: 'ask-2', isReady: true, note: '', pick: 0 });
 const before = await until(
   () => js(() => document.title),

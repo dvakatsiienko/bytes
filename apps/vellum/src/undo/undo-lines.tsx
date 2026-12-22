@@ -1,34 +1,13 @@
+import { useEffect } from 'react';
 import { Button } from '@ui/kit/components/button';
 
+import type { Offer } from '@/undo/offers.ts';
 import { endOffer, holdOffer, runOut, useOffers } from '@/undo/offers.ts';
 
 /** one line for each thing he can still have back */
 export const UndoLines = () => {
-  const offerListJSX = useOffers().map(({ id, says, undo }) => {
-    return (
-      <li
-        key = { id }
-        className = 'well arrive flex items-center gap-2 rounded-2xl py-1.5 pr-1.5 pl-3.5 text-sm'>
-        <span className = 'min-w-0 flex-1 truncate' title = { says }>
-          { says }
-        </span>
-        <Button
-          aria-label = { `undo: ${ says }` }
-          className = 'key h-8 rounded-xl px-3'
-          size = 'sm'
-          variant = 'ghost'
-          onBlur = { () => runOut(id) }
-          onClick = { () => {
-            endOffer(id);
-            undo();
-          } }
-          onFocus = { () => holdOffer(id) }
-          onPointerEnter = { () => holdOffer(id) }
-          onPointerLeave = { () => runOut(id) }>
-          undo
-        </Button>
-      </li>
-    );
+  const offerListJSX = useOffers().map((offer) => {
+    return <UndoLine key = { offer.id } offer = { offer } />;
   });
 
   // it stands empty too, or a screen reader would not hear the first line in it
@@ -39,5 +18,34 @@ export const UndoLines = () => {
       className = 'mx-2 mb-2 flex shrink-0 flex-col gap-1.5 empty:hidden'>
       { offerListJSX }
     </ul>
+  );
+};
+
+const UndoLine = (props: { offer: Offer }) => {
+  const { id, says, undo } = props.offer;
+  // taken away under his pointer, it says nothing of having been left
+  useEffect(() => () => runOut(id), [ id ]);
+
+  return (
+    <li className = 'well arrive flex items-center gap-2 rounded-2xl py-1.5 pr-1.5 pl-3.5 text-sm'>
+      <span className = 'min-w-0 flex-1 truncate' title = { says }>
+        { says }
+      </span>
+      <Button
+        aria-label = { `undo: ${ says }` }
+        className = 'key h-8 rounded-xl px-3'
+        size = 'sm'
+        variant = 'ghost'
+        onBlur = { () => runOut(id) }
+        onClick = { () => {
+          endOffer(id);
+          undo();
+        } }
+        onFocus = { () => holdOffer(id) }
+        onPointerEnter = { () => holdOffer(id) }
+        onPointerLeave = { () => runOut(id) }>
+        undo
+      </Button>
+    </li>
   );
 };

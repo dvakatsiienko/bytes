@@ -22,8 +22,6 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
   const unkept = new Map<string, Press>();
   /** the server has them, and the page has not read the job again yet */
   const landed: Press[] = [];
-  /** all that landed while this page is open: one thrown away must not come back on top of it */
-  const done: Press[] = [];
   /** the words are in the browser twice until a press is kept, or done with */
   const settles = new Map<string, () => void>();
   const held = new Map<string, string>();
@@ -99,13 +97,13 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
     try {
       const refused = await send(press);
       held.delete(job);
+      if (!refused) noteLanded(press);
       // thrown away while it was on its way
       if (!read().some(({ place }) => place === press.place)) return true;
       if (refused && !press.isQuiet) stop(refused.press, refused.why);
       else forget(press);
       if (!refused) {
         landed.push(press);
-        done.push(press);
         onLanded(press).finally(() => {
           landed.splice(landed.indexOf(press), 1);
           tell();
@@ -224,11 +222,8 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
         for (const one of thrown) {
           const isLate =
             !isStopped(one) &&
-            done.some(
-              (later) =>
-                later.job === one.job &&
-                later.place > one.place &&
-                isSameSubject(later, one),
+            subjectsOf(one).some(
+              (subject) => (landedOf(one.job)[ subject ] ?? '') > one.place,
             );
           keep(
             isLate
@@ -250,6 +245,29 @@ const PREFIX = 'unsent-press/';
 const RETRY_MS = 2000;
 /** longer than a call waits for its answer */
 const TURN_MS = 15_000;
+
+/** the newest press that landed on each ask and comment, from any tab: one thrown away must not come back on top of it */
+const landedOf = (job: string): Record<string, string> => {
+  try {
+    return JSON.parse(localStorage.getItem(LANDED + job) ?? '{}');
+  } catch {
+    return {};
+  }
+};
+/** only the tab whose turn it is writes here */
+const noteLanded = (press: Press) => {
+  const places = landedOf(press.job);
+
+  for (const subject of subjectsOf(press))
+    if ((places[ subject ] ?? '') < press.place) places[ subject ] = press.place;
+
+  try {
+    localStorage.setItem(LANDED + press.job, JSON.stringify(places));
+  } catch {
+    // full or blocked: an undo is then as sure as the browser lets it be
+  }
+};
+const LANDED = 'landed-press/';
 
 const storedPresses = () => {
   try {

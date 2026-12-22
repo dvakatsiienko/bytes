@@ -4,7 +4,7 @@ import { Button } from '@ui/kit/components/button';
 import { Kbd } from '@ui/kit/components/kbd';
 import { PanelRightCloseIcon, PanelRightOpenIcon } from 'lucide-react';
 
-import { isTyping, letterOf } from '@/nav';
+import { isTyping, letterOf, REFRAME_EVENT } from '@/nav';
 
 /** the panel put away with `p`, for the boards alone; whatever he opens next brings it back */
 export const useFold = (place: string) => {
@@ -28,9 +28,14 @@ export const useFold = (place: string) => {
       toggle();
   });
   useEffect(() => {
+    const unfold = () => setFoldedAt(undefined);
     window.addEventListener('keydown', handleKey);
+    window.addEventListener(REFRAME_EVENT, unfold);
 
-    return () => window.removeEventListener('keydown', handleKey);
+    return () => {
+      window.removeEventListener('keydown', handleKey);
+      window.removeEventListener(REFRAME_EVENT, unfold);
+    };
   }, []);
 
   return { isFolded, toggle };

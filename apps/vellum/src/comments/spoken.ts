@@ -1,10 +1,10 @@
 import type { Address } from '../../wire/index.ts';
 
 /** an element as he would call it: «stop button in header», never «header › svg» */
-export const spokenName = ({ kind, label, path, text }: Address) => {
-  // the words of all that stands in a part run into one another: its place says more
+export const spokenName = ({ kind, label, path, spoken, text }: Address) => {
+  // a part with much in it has no name in its words: its place says more
   const isGlued = label === '' && !READS.has(kind) && text.length > GLUED;
-  const words = isGlued ? '' : shortOf(label || text);
+  const words = isGlued ? '' : shortOf(label || spoken || text);
   const what = WORD[ kind ] ?? (/^h[1-6]$/u.test(kind) ? 'heading' : '');
   const isNamed = what === '' || words.toLowerCase().split(' ').includes(what);
   const thing = words

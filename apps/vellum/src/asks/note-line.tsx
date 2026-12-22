@@ -7,7 +7,7 @@ import { hasChoice, hasNotes, isLocked, isSent } from '@/asks/ask-order.ts';
 import type { Draft } from '@/asks/drafts.ts';
 import { dropDraft, restoreDraft, settleDraft } from '@/asks/drafts.ts';
 import { TickButton } from '@/asks/tick-button';
-import { addPress, noteAsComment } from '@/outbox';
+import { addPress, isPressed, noteAsComment } from '@/outbox';
 import { offerUndo } from '@/undo';
 
 /**
@@ -141,7 +141,7 @@ export const LeftDrafts = (props: {
             onClick = { () => {
               dropDraft(key);
               offerUndo(`thrown away: your words on ${ ask }`, () =>
-                restoreDraft(key, draft),
+                restoreDraft(key, draft, isPressed),
               );
             } }>
             throw away

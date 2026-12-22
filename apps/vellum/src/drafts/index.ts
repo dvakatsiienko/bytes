@@ -78,13 +78,23 @@ export const createDrafts = <Draft extends { key: string; text: string }>(
   return {
     drop,
     get:     (name: string): Draft | undefined => drafts[ name ],
-    /** thrown away and wanted again; what he typed there since stays, under it */
-    restore: (name: string, draft: Draft) => {
+    /** thrown away and wanted again; what he typed there since stays under it, unless a press has it already */
+    restore: (
+      name: string,
+      draft: Draft,
+      isPressed: (key: string) => boolean,
+    ) => {
       load();
       const typed = drafts[ name ];
       change([
         name,
-        typed ? { ...typed, text: `${ draft.text }\n${ typed.text }` } : draft,
+        typed && !isPressed(typed.key)
+          ? {
+              ...typed,
+              key:  crypto.randomUUID(),
+              text: `${ draft.text }\n${ typed.text }`,
+            }
+          : draft,
       ]);
     },
     set:    (name: string, draft: Draft) => change([ name, draft ]),

@@ -29,6 +29,7 @@ export const holdOffer = (id: string) => {
 };
 
 export const runOut = (id: string) => {
+  if (!offers.some((offer) => offer.id === id)) return;
   holdOffer(id);
   timers.set(
     id,
@@ -48,7 +49,7 @@ const subscribe = (listener: () => void) => {
 
 const OFFER_MS = 10_000;
 
-interface Offer {
+export interface Offer {
   id:   string;
   says: string;
   undo: () => void;

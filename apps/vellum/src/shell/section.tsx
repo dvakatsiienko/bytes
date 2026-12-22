@@ -31,7 +31,7 @@ export const RootFallback = (props: FallbackProps) => {
       <div
         className = 'slab flex max-w-lg flex-col gap-3 rounded-3xl p-7'
         role = 'alert'>
-        <h1 className = 'text-xl font-semibold'>loupe stopped drawing</h1>
+        <h1 className = 'text-xl font-semibold'>vellum stopped drawing</h1>
         <p className = 'font-mono text-xs text-muted-foreground select-all'>
           { errorText(props.error) }
         </p>

@@ -83,7 +83,7 @@ export const useSaveAnswer = (job: JobView, active: AskView | undefined) => {
     const ask = standing(pressed);
     const asks = readAsks();
     const isSaid = hasChoice(ask) || hasNotes(ask) || hasDraft(ask);
-    if (!isSaid && (ask.recommend === undefined || isUnread(ask))) return;
+    if (isUnread(ask) || (!isSaid && ask.recommend === undefined)) return;
     // the server sees no half-typed words: saved first, they keep their ask open and the round here
     if (isLastOpen(asks, ask, () => false))
       for (const other of asks)

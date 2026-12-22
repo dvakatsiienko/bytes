@@ -41,6 +41,7 @@ const offers = () =>
       (one) => one.innerText,
     ),
   );
+const decided = async () => (await view()).asks[ 0 ].answer?.youDecide;
 const pick = async (index) => (await view()).asks[ index ].answer?.pick;
 
 ab('set', 'viewport', '1440', '900');
@@ -105,6 +106,36 @@ check(
   !isFolded() &&
     (await path()) === 'ask/1' &&
     js(() => !document.querySelector('[data-leader]').hasAttribute('hidden')),
+);
+// he looks somewhere else on the boards, and puts the panel away there
+const viewNow = () =>
+  js(
+    () => document.querySelector('.react-transform-component').style.transform,
+  );
+js(() => {
+  document.querySelector('.react-transform-wrapper').dispatchEvent(
+    new WheelEvent('wheel', {
+      bubbles:    true,
+      cancelable: true,
+      clientX:    500,
+      clientY:    400,
+      deltaY:     2600,
+    }),
+  );
+});
+await rest(400);
+const looked = viewNow();
+key('p');
+await rest(800);
+const away = viewNow();
+key('p');
+await rest(800);
+check(
+  'a view he made by hand stays as the panel goes and comes',
+  looked === away && looked === viewNow(),
+  looked,
+  away,
+  viewNow(),
 );
 key('p');
 await rest(300);
@@ -181,6 +212,20 @@ check(
   back,
 );
 
+// the panel away, its open comment pressed on the board
+move(`/comment/${ mine?.number }`);
+await rest(800);
+key('p');
+await until(isFolded, (is) => is);
+await rest(500);
+js((number) => {
+  [ ...document.querySelectorAll('.loupe-bubble') ]
+    .find((one) => one.innerText.trim() === String(number))
+    .click();
+}, mine?.number);
+await rest(300);
+check('the bubble of the open comment brings the panel back', !isFolded());
+
 // a press thrown away while the server is gone, and wanted again
 move('/ask/1');
 await rest(600);
@@ -212,6 +257,38 @@ check(
   landed,
 );
 
+// thrown away, and a newer one landed since: it does not come back on top of it
+process.kill(again);
+await rest(500);
+key('1');
+await until(
+  () => js(() => document.querySelectorAll('[data-unsaved]').length),
+  (many) => many === 1,
+);
+await pressButton('throw away');
+await rest(200);
+key('0');
+await rest(200);
+const last = serve();
+await until(
+  () => decided().catch(() => undefined),
+  (now) => now === true,
+);
+await pressButton('undo');
+await rest(1500);
+check(
+  'one that something newer stands on already waits for him instead',
+  (await decided()) &&
+    js(() =>
+      document
+        .querySelector('[data-unsaved]')
+        ?.innerText.includes('saved already'),
+    ),
+  await pick(0),
+  js(() => document.querySelector('[data-unsaved]')?.innerText),
+);
+await pressButton('throw away');
+
 // an offer ends by itself
 await rest(600);
 move(`/comment/${ mine?.number }`);
@@ -224,11 +301,11 @@ await rest(10_500);
 states = (await view()).comments.map(({ number }) => number);
 check(
   'the offer ends by itself after ten seconds',
-  stood === 1 && offers().length === 0 && !states.includes(mine?.number),
+  stood > 0 && offers().length === 0 && !states.includes(mine?.number),
   stood,
   offers(),
   states,
 );
 ab('close');
-console.log(`pid=${ again }`);
+console.log(`pid=${ last }`);
 tally('undo');

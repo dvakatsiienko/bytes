@@ -10,4 +10,4 @@ export {
   spreadPoints,
   wheelView,
 } from './view.ts';
-export type { Rect, View } from './view.ts';
+export type { Rect, Size, View } from './view.ts';

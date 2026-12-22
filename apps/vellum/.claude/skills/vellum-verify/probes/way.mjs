@@ -13,6 +13,7 @@ const {
   ab,
   check,
   js,
+  move,
   page,
   press,
   pressButton,
@@ -102,7 +103,14 @@ const throughAsks = async () => {
     now,
   );
 
-  // Enter ticks, and the next one opens; a second Enter of the same hand answers nothing
+  // Enter ticks, and the next one opens; a second Enter of the same hand answers nothing, one picked before included
+  move('/ask/2');
+  await at('ask/2');
+  key('1');
+  await until(view, (job) => job.asks[ 1 ].answer?.pick === 0);
+  move('/ask/1');
+  await at('ask/1');
+  await rest(500);
   js(() => {
     for (const _ of [ 1, 2 ])
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));

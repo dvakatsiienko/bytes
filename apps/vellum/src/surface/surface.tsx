@@ -10,7 +10,7 @@ import {
 import type { BoardView, CommentView } from '../../wire/index.ts';
 import type { Spot } from '@/board';
 import { Board, MOVED_EVENT } from '@/board';
-import type { Rect, View } from '@/geometry';
+import type { Rect, Size, View } from '@/geometry';
 import {
   boundsOf,
   frameElement,
@@ -20,6 +20,7 @@ import {
   revealRect,
   wheelView,
 } from '@/geometry';
+import type { Reframe } from '@/nav';
 import { isInPlace, REFRAME_EVENT } from '@/nav';
 
 /**
@@ -42,21 +43,26 @@ export const Surface = (props: SurfaceProps) => {
   /** the element that is still to be shown: a board that loads has it later, and its fonts and pictures can push it away */
   const wantedRef = useRef<Wanted | undefined>(undefined);
 
-  const frameTarget = (box: Rect, view: View | undefined, ms: number) => {
-    const zoom = zoomRef.current;
-    const wrapper = zoom?.instance.wrapperComponent;
+  /** the view that shows an element in a surface of this size; nothing when it is in sight */
+  const viewOf = (box: Rect, view: View | undefined, size?: Size) => {
+    const wrapper = zoomRef.current?.instance.wrapperComponent;
     const board = props.boards.find(({ name }) => name === props.framed);
-    if (!(zoom && wrapper && board)) return undefined;
+    if (!(wrapper && board)) return null;
     const x = board.x - bounds.x;
     const y = board.y - bounds.y;
-    const next = frameElement(
+
+    return frameElement(
       { h: box.h, w: box.w, x: x + box.x, y: y + box.y },
       { h: board.h, w: board.w, x, y },
       view,
-      { h: wrapper.clientHeight, w: wrapper.clientWidth },
+      size ?? { h: wrapper.clientHeight, w: wrapper.clientWidth },
       coverOf(mapRef.current?.closest('.loupe-map'), wrapper),
     );
-    if (next) zoom.setTransform(next.x, next.y, next.scale, ms, 'easeOut');
+  };
+  const frameTarget = (box: Rect, view: View | undefined, ms: number) => {
+    const next = viewOf(box, view);
+    if (next)
+      zoomRef.current?.setTransform(next.x, next.y, next.scale, ms, 'easeOut');
 
     return next ?? view;
   };
@@ -94,7 +100,10 @@ export const Surface = (props: SurfaceProps) => {
     // a board out of reach is no live frame yet, so it comes first; one that is there tells at once
     boardFirstRef.current = setTimeout(
       () => {
-        if (!wanted.isShown) frameNow();
+        if (wanted.isShown) return;
+        frameNow();
+        // it is judged from the board it finds itself on, not from where he came
+        wanted.from = undefined;
       },
       from ? BOARD_FIRST_MS : 0,
     );
@@ -179,10 +188,13 @@ export const Surface = (props: SurfaceProps) => {
     );
   };
   /** the window has another size: what is open stays in sight */
-  const refit = () => {
+  const refit = (before: Size) => {
     const known = targetRef.current;
-    if (target && known?.key === target) frameTarget(known.box, viewNow(), 0);
-    else if (!isByHandRef.current) frameNow(0);
+    if (target && known?.key === target) {
+      // he had moved on to something else: that stays
+      if (isByHandRef.current && viewOf(known.box, viewNow(), before)) return;
+      frameTarget(known.box, viewNow(), 0);
+    } else if (!isByHandRef.current) frameNow(0);
   };
   const viewRef = useRef({ letGo, refit, showPlace });
   viewRef.current = { letGo, refit, showPlace };
@@ -232,12 +244,15 @@ export const Surface = (props: SurfaceProps) => {
     // a window made smaller or larger keeps what is open in sight; the first call is the size it has
     let isFirst = true;
     let again: ReturnType<typeof setTimeout> | undefined;
+    let last: Size = { h: wrapper.clientHeight, w: wrapper.clientWidth };
     const size = new ResizeObserver(() => {
+      const before = last;
+      last = { h: wrapper.clientHeight, w: wrapper.clientWidth };
       if (!isFirst) {
-        viewRef.current.refit();
+        viewRef.current.refit(before);
         // a glide on its way still ends where the old size put it
         clearTimeout(again);
-        again = setTimeout(() => viewRef.current.refit(), GLIDE_MS + 20);
+        again = setTimeout(() => viewRef.current.refit(last), GLIDE_MS + 20);
       }
       isFirst = false;
     });
@@ -253,7 +268,10 @@ export const Surface = (props: SurfaceProps) => {
 
   useEffect(() => {
     // asked for again, it is shown as if he came from nowhere
-    const handleReframe = () => viewRef.current.showPlace(undefined);
+    const handleReframe = (event: Event) => {
+      if (!(event as CustomEvent<Reframe>).detail.isInPlace)
+        viewRef.current.showPlace(undefined);
+    };
     window.addEventListener(REFRAME_EVENT, handleReframe);
 
     return () => window.removeEventListener(REFRAME_EVENT, handleReframe);

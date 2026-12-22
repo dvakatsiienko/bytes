@@ -12,6 +12,8 @@ import { withoutNumbers } from './number-board.ts';
  * place, what they were is noted. A number that was written in is no change.
  */
 export const noteLastRound = async (jobDir: string, round: number) => {
+  // an announcement that failed half way and is made again: the copies are this round's by now
+  if ((await notedOf(jobDir))?.round === round) return;
   const boards = Object.fromEntries(await copiedBoards(jobDir));
   await writeFile(
     join(copiesOf(jobDir), NOTE),
@@ -25,9 +27,7 @@ export const changesOf = async (
   round: number,
   boards: ReadonlyMap<string, string>,
 ) => {
-  const noted = await readFile(join(copiesOf(jobDir), NOTE), 'utf8')
-    .then((text) => note.parse(JSON.parse(text)))
-    .catch(() => undefined);
+  const noted = await notedOf(jobDir);
   const isNoted =
     noted?.round === round && Object.keys(noted.boards).length > 0;
   const before = isNoted
@@ -44,6 +44,11 @@ export const changesOf = async (
 
   return changes;
 };
+
+const notedOf = (jobDir: string) =>
+  readFile(join(copiesOf(jobDir), NOTE), 'utf8')
+    .then((text) => note.parse(JSON.parse(text)))
+    .catch(() => undefined);
 
 const copiedBoards = async (jobDir: string) => {
   const dir = copiesOf(jobDir);

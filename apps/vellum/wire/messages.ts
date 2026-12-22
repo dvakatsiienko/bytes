@@ -130,7 +130,7 @@ export interface AskView {
 }
 
 export interface BoardView {
-  /** against the round before; nothing in the first one, or from a server older than this */
+  /** against the round before, in the first one against the boards as it was announced; nothing from a server older than this */
   change?: 'changed' | 'new' | undefined;
   file:    string;
   h:       number;

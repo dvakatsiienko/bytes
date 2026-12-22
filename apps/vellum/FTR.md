@@ -130,7 +130,7 @@
 - ✅ the panel put away
   - given the panel beside the boards
   - when dima presses `p`, or its button
-  - then the boards have the whole window, the view stays, and no answer key works unseen; «panel» with what waits stands in the corner
+  - then the boards have the whole window, a view he made by hand stays and the overview fills the room, and no answer key works unseen; «panel» with what waits stands in the corner
   - and `p`, the button, `j`, or anything he opens brings it back as it was
 - ✅ a line ties the open ask or comment to its spot
   - given an open ask or comment

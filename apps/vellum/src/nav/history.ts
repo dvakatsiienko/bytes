@@ -7,12 +7,16 @@ import { useSyncExternalStore } from 'react';
  */
 export const usePath = () => useSyncExternalStore(subscribe, read);
 
-/** a link to the path already open moves nothing; this asks the surface to frame it again */
+/** a link to the path already open moves nothing; this tells the surface to frame it again, and the panel to show it */
 export const REFRAME_EVENT = 'loupe:reframe';
 
 export const navigate = (path: string, state: object | null = null) => {
   if (path === location.pathname) {
-    if (state === null) window.dispatchEvent(new Event(REFRAME_EVENT));
+    window.dispatchEvent(
+      new CustomEvent<Reframe>(REFRAME_EVENT, {
+        detail: { isInPlace: state === IN_PLACE },
+      }),
+    );
 
     return;
   }
@@ -57,6 +61,11 @@ const follow = (event: MouseEvent<HTMLAnchorElement>, state: object | null) => {
   event.preventDefault();
   navigate(event.currentTarget.pathname, state);
 };
+
+export interface Reframe {
+  /** pressed on the boards: he sees it already */
+  isInPlace: boolean;
+}
 
 const subscribe = (onChange: () => void) => {
   window.addEventListener('popstate', onChange);

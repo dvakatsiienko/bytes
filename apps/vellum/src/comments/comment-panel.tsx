@@ -18,6 +18,7 @@ import {
 import { agentNames, spokenName } from '@/comments/spoken.ts';
 import { waitsFor } from '@/comments/standing.ts';
 import { handleLinkClick, letterOf, navigate, UNREAD_MS } from '@/nav';
+import { isPressed } from '@/outbox';
 import { offerUndo } from '@/undo';
 
 /**
@@ -301,7 +302,7 @@ const LeftLines = (props: {
               dropDraft(name);
               offerUndo(
                 `thrown away: your words on ${ 'comment' in to ? `#${ to.comment }` : spokenName(to.address) }`,
-                () => restoreDraft(name, draft),
+                () => restoreDraft(name, draft, isPressed),
               );
             } }>
             throw away

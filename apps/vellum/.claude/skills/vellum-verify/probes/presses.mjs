@@ -404,6 +404,8 @@ const hung = async () => {
   type('and then some');
   await pressButton('tick');
   await at('/ask/2');
+  // sooner than he can have read it, a key answers nothing
+  await rest(500);
   key('Enter');
   await at('/comment/1');
   ab('focus', '[data-line]');

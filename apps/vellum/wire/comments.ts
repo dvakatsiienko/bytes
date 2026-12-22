@@ -22,6 +22,7 @@ const addressBody: z.ZodType<Address> = z.object({
   place:  z.number(),
   rival:  z.number(),
   shared: z.number(),
+  spoken: z.string().optional(),
   steps:  z.string(),
   text:   z.string(),
   twins:  z.number(),
