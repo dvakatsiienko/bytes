@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path';
 export const appDir = resolve(import.meta.dirname, '..');
 
 /** the main checkout's `.git` is a folder, a worktree's a file */
-const isWorktree = () => {
+export const isWorktree = () => {
   const git = join(appDir, '../../.git');
 
   return existsSync(git) && statSync(git).isFile();

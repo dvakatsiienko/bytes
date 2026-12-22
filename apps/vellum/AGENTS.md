@@ -36,8 +36,9 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
   `/api/jobs/<job>/…`, `/boards/<job>/<file>`. `jobs.ts`: which jobs there are, and the pages that listen to one;
   `watch-job.ts`: a changed job file, told to those pages as a server-sent event; `guards.ts`: localhost's own names,
   the page's own origin, json alone. `server/main.ts` listens, `server/place.ts` says where: this checkout's port and jobs.
-- `cli/vellum.ts` — the designer's side: `round`, `wait`, `mark`, `replies`, `clear` (`bun run vellum --help`);
-  `replies.ts` is its words for the designer.
+- `cli/` — the designer's side, a file a verb: `round`, `wait`, `mark`, `replies`, `clear` (`bun run vellum --help`);
+  `words.ts` is what it prints. It reads the job's files itself and writes only through the server (`client.ts`), which
+  `ensure-server.ts` starts when it is down: the server of the checkout the command sits in, or the one `VELLUM_URL` names.
 - `src/asks/` — the question list: the list, one ask, its note line, the round's status, the keys, the saves.
   `drafts.ts`: words typed and not saved yet, in localStorage under a key with no app name in it.
 - `src/surface/` — pan and zoom; it is told which board to frame and knows no ask. `src/board/` — one board's frame
@@ -47,7 +48,9 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
 ## The job and the runtime
 
 - **the server** is `bun run start`: `localhost:5181` plus the worktree's offset. It hands out the built page, so a
-  page change shows after `bun run page:build` and a reload, with no restart; a server change needs one. Typed words
+  page change shows after `bun run page:build` and a reload, with no restart; a server change needs one: `/api/health` tells which code runs, and the command says so when that
+  is older than the checkout; it never restarts a server. A command starts the server when it is down, its log in
+  `~/.local/state/vellum/`. Typed words
   are kept per address, so the page dima uses stays on `localhost:5181`. `bun run dev` is vite on the port above it,
   for work on the page: it passes `/api` and `/boards` to the server, which must run.
 - **the jobs** are the folders with an `asks.json` under `VELLUM_JOBS`, default `~/projects/studio/jobs`. A

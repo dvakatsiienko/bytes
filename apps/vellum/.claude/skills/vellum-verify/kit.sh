@@ -21,6 +21,8 @@ set -uo pipefail
 
 app=$(git rev-parse --show-toplevel)/apps/vellum
 kit=$(cd "$(dirname "$0")" && pwd)
+# the command talks to the kit's own server, and starts none
+case "${2:-}" in '' | *[!0-9]*) ;; *) export VELLUM_URL="http://localhost:${2}" ;; esac
 # a browser per port, so runs on different ports go side by side
 export AGENT_BROWSER_SESSION="${AGENT_BROWSER_SESSION:-verify-vellum-${2:-5291}}"
 # a browser per port would pile up
@@ -76,8 +78,8 @@ case "${1:-}" in
       || fail 'the open count' "title «$(title)», favicon «$(js favicon)»"
 
     # 🧭 one push per round — first, while every ask is open
-    first=$(cd "${app}" && PORT="${port}" node cli/vellum.ts round "${job}" 2>&1)
-    second=$(cd "${app}" && PORT="${port}" node cli/vellum.ts round "${job}" 2>&1)
+    first=$(cd "${app}" && node cli/vellum.ts round "${job}" 2>/dev/null)
+    second=$(cd "${app}" && node cli/vellum.ts round "${job}" 2>&1 | tail -1)
     code=$?
     [ "$(printf '%s\n' "${first}" | wc -l | tr -d ' ')" = 1 ] && [[ "${first}" == *"2 asks → http://localhost:${port}/speak/ask/1"* ]] && [ "${code}" = 1 ] \
       && pass "one push per round: «${first}», a second call refused" \
@@ -294,7 +296,7 @@ case "${1:-}" in
     round() {
       jq --argjson n "$1" '.round = $n | .asks += [{board: "Main.dc.html", id: "ask-1\($n)", kind: "pick", options: ["yes", "no"], question: "kit round \($n)?"}]' "${job}/asks.json" > "${job}/asks.next" && mv "${job}/asks.next" "${job}/asks.json"
       sed -i '' "s/ id=\"ask-1\"/&><i id=\"ask-1$1\"><\/i/" "${job}/boards/Main.dc.html"
-      (cd "${app}" && PORT="${port}" node cli/vellum.ts round "${job}" >/dev/null)
+      (cd "${app}" && node cli/vellum.ts round "${job}" >/dev/null)
     }
     round 2
     kill "${waiter}" 2>/dev/null

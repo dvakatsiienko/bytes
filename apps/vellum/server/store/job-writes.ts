@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
-import type { AnswerInput } from '../../wire/index.ts';
+import type { AnswerInput, Cleared, Mark } from '../../wire/index.ts';
 import {
   askStateOf,
   isRoundAnswered,
@@ -180,7 +180,10 @@ export const reopenAsk = (jobDir: string, id: string) =>
   });
 
 /** the designer's side: mark the answer it was given seen, or applied in a board version */
-export const markAsk = async (jobDir: string, mark: Mark) => {
+export const markAsk = (jobDir: string, mark: Mark) =>
+  inTurn(() => markNow(jobDir, mark));
+
+const markNow = async (jobDir: string, mark: Mark) => {
   const asks = await readAsks(jobDir);
   const log = await readJobLog(jobDir);
   const wasCleared = asks.asks.some((ask) => isRoundGone(ask, asks, log));
@@ -201,7 +204,10 @@ export const markAsk = async (jobDir: string, mark: Mark) => {
 };
 
 /** `wait` printed this `sent` line; said beside it, and only once the words are out */
-export const markDelivered = async (jobDir: string, sent: string) => {
+export const markDelivered = (jobDir: string, sent: string, pid: number) =>
+  inTurn(() => deliveredNow(jobDir, sent, pid));
+
+const deliveredNow = async (jobDir: string, sent: string, pid: number) => {
   const { round } = await readAsks(jobDir);
   const log = await readJobLog(jobDir);
   const [ first ] = log.handovers.find(({ id }) => id === sent)?.replies ?? [];
@@ -214,7 +220,7 @@ export const markDelivered = async (jobDir: string, sent: string) => {
     {
       ...lineOf('designer', round),
       kind: 'delivered',
-      pid:  process.pid,
+      pid,
       sent,
     },
   ]);
@@ -225,10 +231,10 @@ export const markDelivered = async (jobDir: string, sent: string) => {
  * round stays while a line in it cannot be read, a reply in it is not sent, no
  * `wait` printed it, or its ask is still open. An open ask nobody answered moves on into this round.
  */
-export const clearRounds = async (
-  jobDir: string,
-  toBin: (paths: string[]) => Promise<void>,
-) => {
+export const clearRounds = (jobDir: string, toBin: ToBin) =>
+  inTurn(() => clearNow(jobDir, toBin));
+
+const clearNow = async (jobDir: string, toBin: ToBin): Promise<Cleared> => {
   const asks = await readAsks(jobDir);
   const log = await readJobLog(jobDir);
   const finished = [ ...log.rounds ]
@@ -279,7 +285,7 @@ export const clearRounds = async (
 
   return {
     cleared: cleared.map(({ round }) => round),
-    kept:    finished.filter(({ why }) => why !== undefined),
+    kept:    finished.flatMap(({ round, why }) => (why ? [{ round, why }] : [])),
   };
 };
 
@@ -291,7 +297,9 @@ const lineOf = (author: 'designer' | 'dima', round: number) => ({
 });
 
 /** stamps the round as pushed, and its new asks with it; a second push for the same round is refused */
-export const claimPush = async (jobDir: string) => {
+export const claimPush = (jobDir: string) => inTurn(() => claimNow(jobDir));
+
+const claimNow = async (jobDir: string) => {
   const asks = await readAsks(jobDir);
   if (asks.pushed === asks.round)
     throw new InputError(`round ${ asks.round } was pushed already`);
@@ -323,7 +331,7 @@ export const claimPush = async (jobDir: string) => {
 let turn: Promise<unknown> = Promise.resolve();
 /**
  * Every write reads the log first and decides from it; two at once would both
- * see the round open. So the server's writes run one after another.
+ * see the round open. So they run one after another, dima's and the designer's alike.
  */
 const inTurn = <T>(write: () => Promise<T>): Promise<T> => {
   const next = turn.then(write, write);
@@ -332,7 +340,5 @@ const inTurn = <T>(write: () => Promise<T>): Promise<T> => {
   return next;
 };
 
-type Mark = { id: string } & (
-  | { as: 'seen' }
-  | { as: 'applied'; version: string }
-);
+/** moves files to the Trash */
+type ToBin = (paths: string[]) => Promise<void>;

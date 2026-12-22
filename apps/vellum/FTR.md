@@ -122,6 +122,15 @@
   - given an ask whose id got another question and kept its old `round`
   - when the designer runs `vellum round`
   - then it is refused by name, with what to do; where the old round was cleared, the asks that read «cleared» are named instead
+- ✅ nobody starts the server
+  - given the server is down
+  - when the designer runs `vellum round` on two jobs at once
+  - then one server starts, each round is announced in its own job, and the page is built from this checkout
+  - given a server that runs older code than the checkout
+  - then the command says so by name and restarts nothing
+  - given a worktree
+  - then the command names its server and jobs folder first, and with no `VELLUM_JOBS` it writes nothing
+  - decision: a command talks to its own checkout's server, so code that is not merged never reaches a real round (tilde and clio, 2026-12-22)
 - ✅ one push per round
   - given the designer writes a round of 4 asks
   - then exactly one push arrives

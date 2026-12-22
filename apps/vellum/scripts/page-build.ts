@@ -41,9 +41,19 @@ try {
     root:     appDir,
   });
   writeFileSync(join(temp, 'next/.code'), code);
-  if (existsSync(dist)) renameSync(dist, join(temp, 'last'));
-  renameSync(join(temp, 'next'), dist);
+  swapIn();
 } finally {
   rmSync(temp, { force: true, recursive: true });
 }
 console.log('page:build: dist/ is new');
+
+/** two builds can end at once: the later one moves the other's page away and takes its place */
+function swapIn(tries = 5) {
+  try {
+    if (existsSync(dist)) renameSync(dist, join(temp, `last-${ tries }`));
+    renameSync(join(temp, 'next'), dist);
+  } catch (error) {
+    if (tries === 0) throw error;
+    swapIn(tries - 1);
+  }
+}

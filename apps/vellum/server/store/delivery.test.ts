@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { describeHandover } from '../../cli/replies.ts';
+import { describeHandover } from '../../cli/words.ts';
 import {
   claimPush,
   clearRounds,
@@ -118,7 +118,7 @@ describe('a handover', () => {
     await writeAnswer(job, { id: 'ask-3', note: 'new', pick: 0 });
     // the wait saw the older round's part alone and marked it
     const [ part ] = (await readJobLog(job)).handovers;
-    await markDelivered(job, part?.id ?? '');
+    await markDelivered(job, part?.id ?? '', process.pid);
     const { fresh } = handoversFor(
       await readJobLog(job),
       { before: new Set(), printed: new Set([ part?.id ?? '' ]) },
@@ -355,7 +355,7 @@ describe('clearing', () => {
   it('leaves the old asks closed and the new one open', async () => {
     await finishRound();
     const [ handover ] = (await readJobLog(job)).handovers;
-    await markDelivered(job, handover?.id ?? '');
+    await markDelivered(job, handover?.id ?? '', process.pid);
     await clear();
     expect(await states()).toEqual([ 'cleared', 'cleared', 'open' ]);
   });
@@ -370,7 +370,7 @@ describe('clearing', () => {
     });
     await sendToDesigner(job);
     const [ handover ] = (await readJobLog(job)).handovers;
-    await markDelivered(job, handover?.id ?? '');
+    await markDelivered(job, handover?.id ?? '', process.pid);
     const file = JSON.parse(readFileSync(join(job, 'asks.json'), 'utf8'));
     writeAsks(2, file.asks);
     expect((await clear()).kept).toEqual([
@@ -381,7 +381,7 @@ describe('clearing', () => {
   it('keeps a round with a line it cannot read', async () => {
     await finishRound();
     const [ handover ] = (await readJobLog(job)).handovers;
-    await markDelivered(job, handover?.id ?? '');
+    await markDelivered(job, handover?.id ?? '', process.pid);
     appendFileSync(join(job, 'replies/round-1.jsonl'), '{"kind":"answer"\n');
     expect((await clear()).kept).toMatchObject([
       { round: 1, why: expect.stringContaining('cannot be read') },
@@ -426,7 +426,7 @@ describe('two waits at once', () => {
     await writeAnswer(job, { id: 'ask-1', note: '', pick: 0 });
     await sendToDesigner(job);
     const [ handover ] = (await readJobLog(job)).handovers;
-    await markDelivered(job, handover?.id ?? '');
+    await markDelivered(job, handover?.id ?? '', process.pid);
 
     return handover;
   };

@@ -19,6 +19,10 @@ import { send, sendError, sendFile } from './respond.ts';
  *   POST /api/jobs/<job>/answer      {id, pick, note, …} — dima's answer, or a note saved on leaving the line
  *   POST /api/jobs/<job>/reopen      {id} — drops the answer
  *   POST /api/jobs/<job>/send        {} — «send to designer»: hands the round's answers to the designer
+ *   POST /api/jobs/<job>/round       {} — the designer's round is announced, its new asks stamped
+ *   POST /api/jobs/<job>/delivered   {sent, pid} — a `wait` printed that handover
+ *   POST /api/jobs/<job>/mark        {id, as, version} — an answer is seen, or applied
+ *   POST /api/jobs/<job>/clear       {} — the finished rounds go to the Trash
  *   GET  /boards/<job>/<file>        a board file, its assets, and `support.js` (the runtime)
  *   GET  anything else               the built page
  *

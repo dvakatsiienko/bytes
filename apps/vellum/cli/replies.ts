@@ -1,122 +1,44 @@
-import { standingOf, stateOf } from '../server/store/index.ts';
-import type { Log, Reply, Thread } from '../server/store/index.ts';
+import { parseArgs } from 'node:util';
 
-/** the log in the designer's words: a handover as `wait` prints it, and the replies it asks for */
+import { clearedAsks, readAsks, readJobLog } from '../server/store/index.ts';
+import { describeThread, findThreads, warnBroken } from './words.ts';
 
-/** one handover, all its parts: every answer with its question, every note in full */
-export const describeHandover = (
-  log: Log,
-  parts: readonly Log[ 'handovers' ][ number ][],
-) => {
-  const given = new Set(parts.flatMap((part) => part.replies));
-  const answers = log.threads.flatMap((thread) => {
-    const last = thread.replies.findLastIndex((reply) => given.has(reply.id));
-    if (last === -1) return [];
-    const { pick, ready } = standingOf(thread.replies.slice(0, last + 1));
-    const replies = thread.replies.filter((reply) => given.has(reply.id));
-    const isReopened = replies.some((reply) => reply.kind === 'reopen');
-    const picked = pick === null ? 'answered by its notes' : `«${ pick }»`;
-    const open = isReopened
-      ? 'reopened, no pick now'
-      : 'still open, a note only';
-
-    return {
-      ready,
-      text: [
-        `  ${ thread.ask }: ${ ready ? picked : open } — ${ questionOf(thread) }`,
-        ...replies.flatMap((reply) =>
-          reply.kind === 'answer' && reply.note !== ''
-            ? [ `    note: ${ indent(reply.note, 10) }` ]
-            : [],
-        ),
-      ].join('\n'),
-    };
+/** what dima said, one short block an ask */
+export const replies = async (jobDir: string, filters: string[]) => {
+  const { values } = parseArgs({
+    args:    filters,
+    options: {
+      all:    { type: 'boolean' },
+      ask:    { type: 'string' },
+      new:    { type: 'boolean' },
+      round:  { type: 'string' },
+      search: { type: 'string' },
+    },
   });
-  const count = answers.filter(({ ready }) => ready).length;
-  const open = answers.length - count;
-
-  return [
-    `round ${ parts[ 0 ]?.round } handed over (${ parts[ 0 ]?.by }): ${ count } ${ count === 1 ? 'answer' : 'answers' }${ open > 0 ? `, ${ open } still open` : '' }`,
-    ...answers.map(({ text }) => text),
-  ].join('\n');
-};
-
-/** the threads a question to the log picks out; every given filter must hold */
-export const findThreads = (log: Log, filter: RepliesFilter) =>
-  log.threads.filter((thread) => {
-    if (filter.ask !== undefined && thread.ask !== filter.ask) return false;
-    if (
-      filter.round !== undefined &&
-      !thread.replies.some((reply) => reply.round === filter.round)
-    )
-      return false;
-    if (filter.isNew && !hasUnread(log, thread)) return false;
-    if (filter.search === undefined) return true;
-    const words = filter.search.toLowerCase();
-
-    return [
-      thread.question,
-      ...thread.replies.map((reply) =>
-        reply.kind === 'answer' ? `${ reply.pick ?? '' }\n${ reply.note }` : '',
-      ),
-    ].some((text) => text.toLowerCase().includes(words));
+  const round = values.round === undefined ? undefined : Number(values.round);
+  if (round !== undefined && !Number.isInteger(round))
+    throw new Error('--round takes a number');
+  const log = await readJobLog(jobDir);
+  warnBroken(log.broken);
+  const asks = await readAsks(jobDir);
+  const hasFilter = Object.keys(values).length > 0;
+  const threads = findThreads(log, {
+    ask:    values.ask,
+    isNew:  values.new === true,
+    round:  hasFilter ? round : asks.round,
+    search: values.search,
   });
-
-/** handed over after the version the designer last marked */
-const hasUnread = (log: Log, thread: Thread) => {
-  const marked = Math.max(
-    ...[ thread.seen, thread.applied?.reply ].map((id) =>
-      thread.replies.findIndex((reply) => reply.id === id),
-    ),
-  );
-
-  return thread.replies
-    .slice(marked + 1)
-    .some((reply) => log.sentReplies.has(reply.id));
+  const gone = clearedAsks(asks, log).find((ask) => ask.id === values.ask);
+  if (gone)
+    console.log(`${ gone.id }, round ${ gone.round }, cleared — ${ gone.question }`);
+  else if (threads.length === 0)
+    console.log(
+      hasFilter
+        ? 'no replies match'
+        : `no replies in round ${ asks.round } yet — --all looks through every round`,
+    );
+  else
+    console.log(
+      threads.map((thread) => describeThread(log, thread)).join('\n\n'),
+    );
 };
-
-/** one ask as a short block: where it stands, then every version, newest first */
-export const describeThread = (log: Log, thread: Thread) => {
-  const state = stateOf(thread);
-  const standing =
-    state === 'applied' ? `applied in ${ thread.applied?.in }` : state;
-
-  return [
-    `${ thread.ask }, round ${ thread.round }, ${ standing } — ${ questionOf(thread) }`,
-    ...thread.replies
-      .toReversed()
-      .map(
-        (reply) =>
-          `  ${ clockOf(reply.at) }  ${ describeReply(reply) }${ log.sentReplies.has(reply.id) ? '' : ' (not sent yet)' }`,
-      ),
-  ].join('\n');
-};
-
-const describeReply = (reply: Reply) => {
-  if (reply.kind === 'reopen') return 'reopened';
-  const note = reply.note === '' ? '' : `note: ${ indent(reply.note, 20) }`;
-  if (reply.pick === null) return note || 'the notes are the answer';
-
-  return `«${ reply.pick }»${ note && ` + ${ note }` }`;
-};
-
-const questionOf = (thread: Thread) =>
-  thread.question || '(its question is not on file)';
-
-const indent = (text: string, width: number) =>
-  text.replaceAll('\n', `\n${ ' '.repeat(width) }`);
-
-const clockOf = (at: string) => {
-  const date = new Date(at);
-
-  return Number.isNaN(date.getTime())
-    ? '(no time)       '
-    : date.toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' });
-};
-
-export interface RepliesFilter {
-  ask:    string | undefined;
-  isNew:  boolean;
-  round:  number | undefined;
-  search: string | undefined;
-}

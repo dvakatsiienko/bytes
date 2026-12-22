@@ -20,9 +20,32 @@ export const answerBody = z.object({
 });
 export const reopenBody = z.object({ id: z.string() });
 
+/** the designer's side: the answer it was given is seen, or applied in a board version */
+export const markBody = z.discriminatedUnion('as', [
+  z.object({ as: z.literal('seen'), id: z.string() }),
+  z.object({
+    as:      z.literal('applied'),
+    id:      z.string(),
+    version: z.string().min(1),
+  }),
+]);
+/** a `wait` printed this `sent` line; the pid is the waiting command's, never the server's */
+export const deliveredBody = z.object({
+  pid:  z.number().int().positive(),
+  sent: z.string(),
+});
+
 export type AnswerInput = z.infer<typeof answerBody>;
 
 export type AskState = 'open' | 'answered' | 'seen' | 'applied' | 'cleared';
+
+export type Mark = z.infer<typeof markBody>;
+
+/** what a clear did: the rounds in the Trash, and the ones that stay with the reason */
+export interface Cleared {
+  cleared: number[];
+  kept:    { round: number; why: string }[];
+}
 
 /** where an ask's answer stands now */
 export interface Answer {

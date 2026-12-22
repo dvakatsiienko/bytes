@@ -7,13 +7,15 @@ export {
   parseRoute,
 } from './links.ts';
 export type { Route } from './links.ts';
-export { answerBody, reopenBody } from './messages.ts';
+export { answerBody, deliveredBody, markBody, reopenBody } from './messages.ts';
 export type {
   Answer,
   AnswerInput,
   AskState,
   AskView,
   BoardView,
+  Cleared,
   Health,
   JobView,
+  Mark,
 } from './messages.ts';

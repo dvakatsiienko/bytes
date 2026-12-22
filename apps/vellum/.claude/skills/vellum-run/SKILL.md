@@ -78,7 +78,8 @@ recommendation, `"1"`–`"9"` pick an option, `"j"` / `"k"` step between asks. m
 curl -s -X POST localhost:$P/api/jobs/speak/reopen -H 'content-type: application/json' -d '{"id":"ask-2"}'
 curl -s -X POST localhost:$P/api/jobs/speak/answer -H 'content-type: application/json' -d '{"id":"ask-2","pick":null,"note":"fine by me"}'
 curl -s -X POST localhost:$P/api/jobs/speak/send -H 'content-type: application/json' -d '{}'
-PORT=$P bun run vellum round "$S/speak"
+export VELLUM_URL=http://localhost:$P   # the command talks to your server and starts none
+bun run vellum round "$S/speak"
 bun run vellum mark "$S/speak" ask-2 seen
 bun run vellum mark "$S/speak" ask-2 applied v1.20
 bun run vellum replies "$S/speak" --ask ask-2
