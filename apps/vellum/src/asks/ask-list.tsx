@@ -3,6 +3,7 @@ import { cn } from 'cn';
 import { CheckIcon } from 'lucide-react';
 
 import type { AskView, JobView } from '../../wire/index.ts';
+import { askPath } from '../../wire/index.ts';
 import { Ask } from '@/asks/ask';
 import { AskLink } from '@/asks/ask-link';
 import { hasChoice, isLocked, nextOpenAsk } from '@/asks/ask-order.ts';
@@ -11,12 +12,12 @@ import { draftKey, typeDraft, useDrafts } from '@/asks/drafts.ts';
 import { LeftDrafts } from '@/asks/note-line';
 import { useAskKeys } from '@/asks/use-ask-keys.ts';
 import { useSaveAnswer } from '@/asks/use-save-answer.ts';
-import { useInSight } from '@/nav';
+import { handleRowClick, useInSight } from '@/nav';
 
 /**
  * The round's asks, one open at a time. A question is text to read, copy or have
- * read aloud, so it is never inside a link: only an ask's header line and its
- * board line jump the view.
+ * read aloud, so it is never inside a link: a click anywhere on a closed row
+ * opens it, a drag over its words selects them.
  */
 export const AskList = (props: AskListProps) => {
   const drafts = useDrafts();
@@ -45,6 +46,8 @@ export const AskList = (props: AskListProps) => {
       !(isActive || ask.isMoved) && ask.state !== 'open' && saidOf(ask) !== '';
 
     return (
+      // by keyboard its link opens it
+      // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
       <li
         key = { ask.id }
         ref = { isActive ? activeRef : undefined }
@@ -52,9 +55,16 @@ export const AskList = (props: AskListProps) => {
         data-open = { isActive || undefined }
         className = { cn(
           'mx-2 rounded-2xl',
-          isActive ? 'tile arrive my-2' : 'transition-colors hover:bg-card/60',
+          isActive
+            ? 'tile arrive my-2'
+            : 'cursor-pointer transition-colors hover:bg-card/60',
           isBrief && 'flex items-start gap-2 py-2 pr-3.5 text-sm/5',
-        ) }>
+        ) }
+        onClick = {
+          isActive
+            ? undefined
+            : (event) => handleRowClick(event, askPath(jobName, ask.id))
+        }>
         <AskLink
           ask = { ask.id }
           isCurrent = { isActive }

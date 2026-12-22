@@ -34,7 +34,7 @@ writeFileSync(
 );
 // one long line, or a few short ones: both ways he types
 const noteOf = (index) =>
-  `${ index % 2 === 0 ? 'and a word more '.repeat(index) : 'a line\n'.repeat(index % 7) }end of note ${ index }`;
+  `${ index % 2 === 0 ? 'and a word more '.repeat(index) : 'a line\n'.repeat(index % 7) }\u001B]0;x\u0007\u009B2J\rend of note ${ index }`;
 const tick = (index) =>
   write('answer', {
     id:      names[ index ],
@@ -109,6 +109,11 @@ check(
 
 const folded = answers.join('').match(/bun run vellum mark [^]*?VERSION/)?.[ 0 ];
 const marked = run(folded.replace('VERSION', 'v9'));
+check(
+  'a note with codes for a terminal in it prints without them',
+  ledger()[ 0 ].includes(String.raw`\u001b`) &&
+    !/[^\P{Cc}\n\t]/u.test(answers.join('') + again),
+);
 check(
   'the mark line, folded over two, runs as it stands',
   folded.includes('\\\n') &&

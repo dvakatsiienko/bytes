@@ -11,7 +11,7 @@ import {
 } from '@/asks/ask-order.ts';
 import { useReadAsks } from '@/asks/client.ts';
 import { draftKey, draftOf, dropDraft, settleDraft } from '@/asks/drafts.ts';
-import { navigate } from '@/nav';
+import { navigate, UNREAD_MS } from '@/nav';
 import { addPress, isPressed } from '@/outbox';
 
 /** every way an ask is saved: a pick, a tick, leaving the line, or leaving the ask */
@@ -126,9 +126,6 @@ export const useSaveAnswer = (job: JobView, active: AskView | undefined) => {
     untick,
   };
 };
-
-/** nobody has read a question this soon after it opened */
-const UNREAD_MS = 400;
 
 /** the choice as the page shows it, so a tick means what he sees; null keeps one that is no option any more */
 const choiceOf = (ask: AskView) =>

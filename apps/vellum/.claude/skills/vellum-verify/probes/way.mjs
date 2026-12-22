@@ -9,11 +9,19 @@ if (!([ 'asks', 'comments' ].includes(part) && port && job && pid && session)) {
   console.error('way: asks|comments <port> <job> <pid> <session>');
   process.exit(2);
 }
-const { ab, check, js, page, press, rest, tally, type, until, view } = drive(
-  port,
-  job,
-  session,
-);
+const {
+  ab,
+  check,
+  js,
+  page,
+  press,
+  pressButton,
+  rest,
+  tally,
+  type,
+  until,
+  view,
+} = drive(port, job, session);
 
 const path = () => js(() => location.pathname.split('/').slice(2).join('/'));
 const at = (wanted) => until(path, (now) => now === wanted);
@@ -226,14 +234,7 @@ const throughComments = async () => {
   );
   const now = await settled();
   check('and its element is in sight', isInSight(now), now);
-  const resolve = js(() => {
-    const box = [ ...document.querySelectorAll('aside button') ]
-      .find((one) => one.innerText.trim() === 'resolve')
-      .getBoundingClientRect();
-
-    return [ box.x + box.width / 2, box.y + box.height / 2 ];
-  });
-  press(resolve);
+  await pressButton('resolve');
   check(
     'a resolve opens the next one too',
     (await at('comment/1')) === 'comment/1',

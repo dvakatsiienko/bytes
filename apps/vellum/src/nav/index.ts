@@ -1,5 +1,7 @@
 export {
   handleLinkClick,
+  handleRowClick,
+  IN_PLACE,
   isInPlace,
   leadOn,
   navigate,
@@ -8,4 +10,4 @@ export {
   usePath,
 } from './history.ts';
 export { useInSight } from './in-sight.ts';
-export { letterOf } from './keys.ts';
+export { isTyping, letterOf, UNREAD_MS } from './keys.ts';

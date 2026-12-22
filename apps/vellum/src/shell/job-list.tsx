@@ -11,6 +11,7 @@ import { unsavedOf, UnsavedPresses, useOutbox } from '@/outbox';
 import { Lens } from '@/shell/lens';
 import { errorText } from '@/shell/section';
 import { setTab } from '@/shell/tab.ts';
+import { UndoLines } from '@/undo';
 
 /** the app's root: every job this server holds, also where a link to a job that is not there lands */
 export const JobList = (props: { missing?: string }) => {
@@ -139,6 +140,7 @@ export const JobList = (props: { missing?: string }) => {
         <ul className = 'grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-4'>
           { jobListJSX }
         </ul>
+        <UndoLines />
         { [ ...unlistedJobs ].map((job) => {
           return <UnsavedPresses key = { job } isNamed job = { job } />;
         }) }

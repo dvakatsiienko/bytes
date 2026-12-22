@@ -21,6 +21,7 @@
 #   pins <port>                 an ask whose pin, question or board goes away under him: what is stuck is named, a note goes as a
 #                               comment; starts and stops its own server
 #   bar <port>                  who listens, where each comment stands, what is not sent, a dead server; its own server
+#   undo <port>                 a click anywhere on a closed row, the panel put away, `r`, and what he took back or threw away
 #   way <port>                  the way through a round: the next one that waits, the keys after a click on a board, where the
 #                               view goes, a job's bare link; two servers, <port> and the one above it
 #   line <port>                 the line from the panel to the open ask's spot, read in every frame of a drag at three zooms
@@ -677,7 +678,7 @@ case "${1:-}" in
     exit $((fails > 0))
     ;;
 
-  comments | presses | pins | long | bar | links | way | line)
+  comments | presses | pins | long | bar | links | way | line | undo)
     port=${2:?port}
     probe=$1
     part() {

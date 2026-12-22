@@ -58,6 +58,19 @@ const usage = `vellum <verb> <job dir> — the agents' side of vellum
 const verbs: Record<string, (jobDir: string, args: string[]) => Promise<void>> =
   { clear, comments, mark, replies, round, wait };
 
+// what he pasted or a board holds must not steer the terminal or the session that reads it, whichever line prints it
+for (const out of [ process.stdout, process.stderr ]) {
+  const write = out.write.bind(out) as (
+    text: unknown,
+    ...how: never[]
+  ) => boolean;
+  out.write = (text: unknown, ...how: never[]) =>
+    write(
+      typeof text === 'string' ? text.replaceAll(/[^\P{Cc}\n\t]/gu, '') : text,
+      ...how,
+    );
+}
+
 const fail = (message: string, code = 2): never => {
   console.error(`vellum: ${ message }`);
   process.exit(code);

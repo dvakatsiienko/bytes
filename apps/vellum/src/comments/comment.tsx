@@ -1,11 +1,12 @@
 import type { MouseEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@ui/kit/components/button';
+import { Kbd } from '@ui/kit/components/kbd';
 import { cn } from 'cn';
 import { MapPinOffIcon } from 'lucide-react';
 
 import type { CommentView, CommentWord, JobView } from '../../wire/index.ts';
-import { commentPath } from '../../wire/index.ts';
+import { commentPath, commentsPath } from '../../wire/index.ts';
 import { timeOf } from '@/clock';
 import type { useWriteComment } from '@/comments/client.ts';
 import { sawOf } from '@/comments/client.ts';
@@ -14,7 +15,13 @@ import { agentName, agentNames, spokenName } from '@/comments/spoken.ts';
 import { standingOf } from '@/comments/standing.ts';
 import { WordLine } from '@/comments/word-line';
 import { MiddleCut } from '@/middle-cut';
-import { handleLinkClick, useInSight } from '@/nav';
+import {
+  handleLinkClick,
+  handleRowClick,
+  IN_PLACE,
+  navigate,
+  useInSight,
+} from '@/nav';
 
 /** one comment of the list; open, it shows all that was said and takes his answer */
 export const Comment = (props: CommentProps) => {
@@ -28,13 +35,23 @@ export const Comment = (props: CommentProps) => {
   const standing = isUnsaved ? 'not saved yet' : standingOf(comment);
 
   return (
+    // by keyboard its link opens it
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
     <li
       ref = { rowRef }
       data-comment = { comment.number }
       className = { cn(
         'mx-2 rounded-2xl',
-        isOpen ? 'tile arrive my-2' : 'transition-colors hover:bg-card/60',
-      ) }>
+        isOpen
+          ? 'tile arrive my-2'
+          : 'cursor-pointer transition-colors hover:bg-card/60',
+      ) }
+      onClick = {
+        isOpen
+          ? undefined
+          : (event) =>
+              handleRowClick(event, commentPath(job.name, comment.number))
+      }>
       <a
         aria-current = { isOpen ? 'true' : undefined }
         className = 'flex items-center gap-2 rounded-t-2xl px-3.5 pt-3 pb-1 text-xs text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
@@ -210,9 +227,9 @@ const Answer = (
   const isActing = write.isActing(number);
   // nobody said a word to it yet: he has nothing to answer and nothing to settle, only to take back
   const isOwn = comment.canRemove;
-  const does = (kind: 'reopen' | 'remove') => () =>
-    write.write(`${ kind === 'reopen' ? 'reopen' : 'take back' } #${ number }`, [
-      { comment: number, id: crypto.randomUUID(), kind, saw },
+  const reopen = () =>
+    write.write(`reopen #${ number }`, [
+      { comment: number, id: crypto.randomUUID(), kind: 'reopen', saw },
     ]);
 
   // read meanwhile, the line stays under his hands, and what he types is his answer
@@ -227,6 +244,7 @@ const Answer = (
         <WordLine
           isFocused
           about = {{ ...about, kind: 'reword' }}
+          hint = 'Enter saves the new words'
           label = { `new words for comment ${ number }` }
           name = { reword }
           placeholder = 'your comment'
@@ -272,6 +290,7 @@ const Answer = (
     <div className = 'flex flex-col gap-2'>
       <WordLine
         about = { about }
+        hint = { hintOf(comment) }
         label = { `answer comment ${ number }` }
         name = { reply }
         placeholder = { placeholderOf(comment) }
@@ -285,19 +304,20 @@ const Answer = (
       <div className = 'flex items-center gap-1.5'>
         { isOwn ? null : comment.state === 'open' ? (
           <Button
+            data-resolve
             className = 'key h-9 rounded-xl px-3.5'
             disabled = { isActing }
             variant = 'ghost'
             onClick = { pressResolve }
             onMouseDown = { keepFocus }>
-            resolve
+            resolve <Kbd>r</Kbd>
           </Button>
         ) : (
           <Button
             className = 'key h-9 rounded-xl px-3.5'
             disabled = { isActing }
             variant = 'ghost'
-            onClick = { does('reopen') }>
+            onClick = { reopen }>
             reopen
           </Button>
         ) }
@@ -319,7 +339,11 @@ const Answer = (
             disabled = { isActing }
             size = 'sm'
             variant = 'ghost'
-            onClick = { does('remove') }>
+            onClick = { () => {
+              write.takeBack(comment);
+              // the boards stay where he looks
+              navigate(commentsPath(job), IN_PLACE);
+            } }>
             take back
           </Button>
         ) : null }
@@ -332,6 +356,14 @@ const placeholderOf = ({ canRemove, state }: CommentView) => {
   if (canRemove) return 'add to it';
 
   return state === 'open' ? 'your answer' : 'your answer opens it again';
+};
+
+const hintOf = ({ canRemove, state }: CommentView) => {
+  if (canRemove) return 'Enter saves it under your comment';
+
+  return state === 'open'
+    ? 'Enter saves your answer'
+    : 'Enter saves your answer and opens it again';
 };
 
 const DID = {

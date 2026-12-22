@@ -7,8 +7,10 @@ import { looseCommentsOf, openCountOf, RoundBar } from '@/asks';
 import { LeftNote, needsYou } from '@/comments';
 import { handleLinkClick } from '@/nav';
 import { UnsavedPresses } from '@/outbox';
+import { FoldButton } from '@/shell/fold';
 import { Keys } from '@/shell/keys';
 import { Lens } from '@/shell/lens';
+import { UndoLines } from '@/undo';
 
 /** the panel's frame: the job's name, the way between asks and comments, the round's bar and the keys */
 export const Panel = (props: PanelProps) => {
@@ -41,6 +43,7 @@ export const Panel = (props: PanelProps) => {
           round { props.job.round }
         </span>
         <Keys shows = { props.shows } />
+        <FoldButton onFold = { props.onFold } />
       </header>
       <nav
         aria-label = 'asks and comments'
@@ -63,6 +66,7 @@ export const Panel = (props: PanelProps) => {
       { props.shows === 'asks' ? (
         <LeftNote job = { props.job } writingNow = { props.writingNow } />
       ) : null }
+      <UndoLines />
       <UnsavedPresses
         isServerGone = { props.isServerGone }
         job = { props.job.name }
@@ -127,6 +131,7 @@ interface PanelProps {
   children:     ReactNode;
   isServerGone: boolean;
   job:          JobView;
+  onFold:       () => void;
   shows:        'asks' | 'comments';
   /** the line that is open on a board right now */
   writingNow:   string | undefined;

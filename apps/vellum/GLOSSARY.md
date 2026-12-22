@@ -20,6 +20,14 @@ _Avoid_: root, workspace
 The one program that writes a job and tells open pages what changed. Each checkout has its own; the page and the command only talk to it.
 _Avoid_: api, backend, dev server (that is vite, for work on the page)
 
+**Take back**:
+His own comment gone from the page, while no agent has answered it; an agent that read it is told. «undo» gives it back.
+_Avoid_: delete, remove
+
+**Throw away**:
+Words or a press of his that the server never got, gone from this browser. «undo» gives them back.
+_Avoid_: discard, dismiss
+
 **Board**:
 One artboard of a job, a `.dc.html` file, rendered live from the studio files.
 _Avoid_: frame, screen, comp

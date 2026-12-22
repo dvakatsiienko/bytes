@@ -26,6 +26,7 @@ const said = z.discriminatedUnion('kind', [
   others[ 3 ].extend(by),
   others[ 4 ].extend(by),
   others[ 5 ].extend(by),
+  others[ 6 ].extend(by),
 ]);
 export const commentLine = z.discriminatedUnion('kind', [
   ...said.options,
@@ -156,11 +157,27 @@ const change = (comment: Comment, line: Exclude<CommentLine, OpenLine>) => {
       if (isDima) dimaSpoke();
       break;
     case 'remove':
+      comment.before = {
+        behind:     comment.behind,
+        claim:      comment.claim,
+        isDoneNews: comment.isDoneNews,
+        isOwed:     comment.isOwed,
+        isUnlinked: comment.isUnlinked,
+        isUnsent:   comment.isUnsent,
+      };
       comment.state = 'taken back';
       comment.claim = undefined;
       dimaSpoke();
       // nobody saw it, so there is nothing to tell
       comment.isUnsent = comment.readers.size > 0;
+      break;
+    case 'restore':
+      comment.state =
+        comment.words.at(-1)?.kind === 'resolve' ? 'resolved' : 'open';
+      // nobody heard that it was gone, so nothing happened; else it is told anew
+      if (comment.before) Object.assign(comment, comment.before);
+      else dimaSpoke();
+      comment.before = undefined;
       break;
     case 'looked':
       comment.isNew = false;
@@ -169,6 +186,7 @@ const change = (comment: Comment, line: Exclude<CommentLine, OpenLine>) => {
       comment.claim = { at: line.at, by: line.author };
       break;
     case 'read':
+      comment.before = undefined;
       comment.readers.add(line.author);
       if (line.stale) comment.behind.add(line.author);
       else comment.behind.delete(line.author);
@@ -177,6 +195,7 @@ const change = (comment: Comment, line: Exclude<CommentLine, OpenLine>) => {
         comment.isUnsent = false;
       break;
     case 'sent':
+      comment.before = undefined;
       comment.isUnsent = false;
       break;
     case 'linked':
@@ -229,7 +248,10 @@ export const refusalOf = (
   author: string,
   now: number,
 ): string | undefined => {
-  if (comment.state === 'taken back') return 'dima took it back';
+  if (comment.state === 'taken back')
+    return author === DIMA && write.kind === 'restore'
+      ? undefined
+      : 'dima took it back';
 
   return author === DIMA
     ? refusalOfDima(comment, write)
@@ -249,6 +271,7 @@ const refusalOfDima = (
   }
   if (kind === 'resolve' && isResolved) return 'it is resolved already';
   if (kind === 'reopen' && !isResolved) return 'it is open already';
+  if (kind === 'restore') return 'it is there already';
   if (kind === 'reword' && !canReword(comment))
     return comment.words[ 0 ]?.by === DIMA
       ? 'an agent has read it, so say the rest in a reply'
@@ -273,7 +296,12 @@ const refusalOfAgent = (
   author: string,
   now: number,
 ) => {
-  if (kind === 'reword' || kind === 'remove' || kind === 'looked')
+  if (
+    kind === 'reword' ||
+    kind === 'remove' ||
+    kind === 'restore' ||
+    kind === 'looked'
+  )
     return 'only dima does that';
   if (comment.behind.has(author))
     return 'dima said more since you read it, so read it again first';
@@ -378,7 +406,14 @@ type OpenLine = Extract<CommentLine, { kind: 'open' }>;
 export type Comments = Map<number, Comment>;
 
 export interface Comment {
-  address:    CommentView[ 'address' ];
+  address: CommentView[ 'address' ];
+  /** he took it back and no agent was told yet: how it stood until then */
+  before?:
+    | Pick<
+        Comment,
+        'behind' | 'claim' | 'isDoneNews' | 'isOwed' | 'isUnlinked' | 'isUnsent'
+      >
+    | undefined;
   board:      string;
   claim:      { at: string; by: string } | undefined;
   /** another agent answered or resolved it, and the designer has not been told */

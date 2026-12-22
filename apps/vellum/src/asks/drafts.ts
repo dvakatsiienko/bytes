@@ -12,6 +12,7 @@ export const useDrafts = notes.use;
 export const draftOf = notes.get;
 export const dropDraft = notes.drop;
 export const settleDraft = notes.settle;
+export const restoreDraft = notes.restore;
 
 export const draftKey = (job: string, ask: { id: string; question: string }) =>
   `${ job }/${ ask.id }/${ ask.question }`;

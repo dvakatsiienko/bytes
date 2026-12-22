@@ -23,6 +23,7 @@ import {
 import { isMissing, isUnreachable } from '@/http';
 import { leadOn, usePath } from '@/nav';
 import { CommentPointer, useCommentPointer } from '@/shell/comment-pointer';
+import { UnfoldButton, useFold } from '@/shell/fold';
 import { JobList } from '@/shell/job-list';
 import { Leader } from '@/shell/leader';
 import { Panel } from '@/shell/panel';
@@ -36,11 +37,7 @@ export const Loupe = () => {
   const target = parseRoute(usePath());
   const job = useJob(target.job);
   const isGone = isMissing(job.error);
-  const openCount = job.data
-    ? openCountOf(job.data.asks) +
-      needsYou(job.data.comments) +
-      looseCommentsOf(job.data)
-    : 0;
+  const openCount = job.data ? waitingOf(job.data) : 0;
 
   useEffect(() => {
     if (!job.data || isGone) return;
@@ -118,6 +115,7 @@ const Job = (props: JobProps) => {
 
     return askId ?? framed ?? 'overview';
   })();
+  const { isFolded, toggle } = useFold(place);
 
   return (
     <main className = 'loupe-desk relative flex h-dvh min-h-0 overflow-clip max-md:flex-col'>
@@ -171,36 +169,43 @@ const Job = (props: JobProps) => {
         <div className = 'slab absolute top-3 left-3 rounded-xl px-1 empty:hidden'>
           <BuildBadge placement = 'inline' />
         </div>
-        <CommentPointer pointer = { pointer } />
+        <CommentPointer pointer = { pointer }>
+          { isFolded ? (
+            <UnfoldButton count = { waitingOf(job) } onUnfold = { toggle } />
+          ) : null }
+        </CommentPointer>
       </div>
-      <aside className = 'slab relative z-20 m-3 flex w-[384px] shrink-0 flex-col overflow-hidden rounded-3xl max-md:m-0 max-md:h-[66dvh] max-md:w-full max-md:rounded-b-none'>
-        <Section name = 'panel'>
-          <Panel
-            isServerGone = { isServerGone }
-            job = { job }
-            writingNow = { writingNow }
-            shows = {
-              target.kind === 'comment' || target.kind === 'comments'
-                ? 'comments'
-                : 'asks'
-            }>
-            { target.kind === 'comment' || target.kind === 'comments' ? (
-              <CommentPanel
-                isMoved = { isMoved }
-                job = { job }
-                openComment = { openComment }
-                withResolved = { withResolved }
-                write = { write }
-                writingNow = { writingNow }
-                onShowResolved = { setWithResolved }
-              />
-            ) : (
-              <AskPanel job = { job } target = { target } />
-            ) }
-          </Panel>
-        </Section>
-      </aside>
-      <Leader place = { place } />
+      { isFolded ? null : (
+        <aside className = 'slab relative z-20 m-3 flex w-[384px] shrink-0 flex-col overflow-hidden rounded-3xl max-md:m-0 max-md:h-[66dvh] max-md:w-full max-md:rounded-b-none'>
+          <Section name = 'panel'>
+            <Panel
+              isServerGone = { isServerGone }
+              job = { job }
+              writingNow = { writingNow }
+              shows = {
+                target.kind === 'comment' || target.kind === 'comments'
+                  ? 'comments'
+                  : 'asks'
+              }
+              onFold = { toggle }>
+              { target.kind === 'comment' || target.kind === 'comments' ? (
+                <CommentPanel
+                  isMoved = { isMoved }
+                  job = { job }
+                  openComment = { openComment }
+                  withResolved = { withResolved }
+                  write = { write }
+                  writingNow = { writingNow }
+                  onShowResolved = { setWithResolved }
+                />
+              ) : (
+                <AskPanel job = { job } target = { target } />
+              ) }
+            </Panel>
+          </Section>
+        </aside>
+      ) }
+      <Leader key = { String(isFolded) } place = { place } />
     </main>
   );
 };
@@ -211,6 +216,10 @@ interface JobProps {
   problem: Error | null;
   target:  Route;
 }
+
+/** all in a job that waits for him */
+const waitingOf = (job: JobView) =>
+  openCountOf(job.asks) + needsYou(job.comments) + looseCommentsOf(job);
 
 /** the surface swallows the press, so the note line would keep the focus and its words unsaved */
 const leaveLine = () => {

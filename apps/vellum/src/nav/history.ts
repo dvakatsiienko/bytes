@@ -36,13 +36,24 @@ export const openInPlace = (event: MouseEvent<HTMLAnchorElement>) =>
 
 export const isInPlace = () =>
   (history.state as Partial<typeof IN_PLACE> | null)?.isInPlace === true;
-const IN_PLACE = { isInPlace: true };
+export const IN_PLACE = { isInPlace: true };
+
+/** a closed row opens wherever it is clicked; its words are still his to select, and what is pressed in it keeps its own press */
+export const handleRowClick = (event: MouseEvent, path: string) => {
+  if (
+    isPlain(event) &&
+    !(event.target as Element).closest('a, button, textarea') &&
+    getSelection()?.isCollapsed !== false
+  )
+    navigate(path);
+};
+
+const isPlain = (event: MouseEvent) =>
+  event.button === 0 &&
+  !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
 
 const follow = (event: MouseEvent<HTMLAnchorElement>, state: object | null) => {
-  const isPlain =
-    event.button === 0 &&
-    !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
-  if (!isPlain) return;
+  if (!isPlain(event)) return;
   event.preventDefault();
   navigate(event.currentTarget.pathname, state);
 };

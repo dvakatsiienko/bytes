@@ -71,6 +71,10 @@ export const Keys = (props: { shows: 'asks' | 'comments' }) => {
                 </Kbd>
               </dt>
               <dd>answer</dd>
+              <dt>
+                <Kbd>r</Kbd>
+              </dt>
+              <dd>resolve</dd>
             </>
           ) }
           <dt>
@@ -81,6 +85,10 @@ export const Keys = (props: { shows: 'asks' | 'comments' }) => {
             <Kbd>c</Kbd>
           </dt>
           <dd>comment</dd>
+          <dt>
+            <Kbd>p</Kbd>
+          </dt>
+          <dd>hide or show the panel</dd>
           <dt>
             <Kbd>esc</Kbd>
           </dt>

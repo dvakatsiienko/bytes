@@ -22,6 +22,8 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
   const unkept = new Map<string, Press>();
   /** the server has them, and the page has not read the job again yet */
   const landed: Press[] = [];
+  /** all that landed while this page is open: one thrown away must not come back on top of it */
+  const done: Press[] = [];
   /** the words are in the browser twice until a press is kept, or done with */
   const settles = new Map<string, () => void>();
   const held = new Map<string, string>();
@@ -103,6 +105,7 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
       else forget(press);
       if (!refused) {
         landed.push(press);
+        done.push(press);
         onLanded(press).finally(() => {
           landed.splice(landed.indexOf(press), 1);
           tell();
@@ -209,10 +212,36 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
         listeners.delete(listener);
       };
     },
+    /** returns the way to have them again, each where it stood among the others */
     throwAway: (press: Press) => {
-      for (const one of groupOf(read(), press)) forget(one);
+      const thrown = groupOf(read(), press);
+
+      for (const one of thrown) forget(one);
       tell();
       wake();
+
+      return () => {
+        for (const one of thrown) {
+          const isLate =
+            !isStopped(one) &&
+            done.some(
+              (later) =>
+                later.job === one.job &&
+                later.place > one.place &&
+                isSameSubject(later, one),
+            );
+          keep(
+            isLate
+              ? {
+                  ...one,
+                  refused: 'what you pressed there later is saved already',
+                }
+              : one,
+          );
+        }
+        tell();
+        wake();
+      };
     },
   };
 };

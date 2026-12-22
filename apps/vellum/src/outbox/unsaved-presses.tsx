@@ -10,6 +10,7 @@ import {
 } from '@/outbox/outbox.ts';
 import type { Outbox, Press } from '@/outbox/outbox.ts';
 import { outbox, useOutbox } from '@/outbox/use-outbox.ts';
+import { offerUndo } from '@/undo';
 
 /** what he pressed in a job and the server does not have: held up, or stopped; one just on its way is no news */
 export const unsavedOf = ({ held, presses }: Outbox, job: string) =>
@@ -88,10 +89,7 @@ export const UnsavedPresses = (props: {
               make it a comment on its board
             </Button>
           ) : null }
-          <Button
-            size = 'sm'
-            variant = 'ghost'
-            onClick = { () => outbox.throwAway(press) }>
+          <Button size = 'sm' variant = 'ghost' onClick = { () => throwAway(press) }>
             throw away
           </Button>
         </div>
@@ -129,6 +127,9 @@ export const UnsavedPresses = (props: {
   );
 };
 
+const throwAway = (press: Press) =>
+  offerUndo(`thrown away: ${ press.says }`, outbox.throwAway(press));
+
 const Presses = (props: {
   /** each can be thrown away by itself: what holds it up may never end */
   isWaiting?: boolean;
@@ -154,7 +155,7 @@ const Presses = (props: {
             className = '-ml-2.5 block'
             size = 'sm'
             variant = 'ghost'
-            onClick = { () => outbox.throwAway(press) }>
+            onClick = { () => throwAway(press) }>
             throw away
           </Button>
         ) : null }

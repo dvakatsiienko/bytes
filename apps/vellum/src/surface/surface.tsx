@@ -79,6 +79,7 @@ export const Surface = (props: SurfaceProps) => {
   /** shows what the path opened: an element with its board around it, a board, or all of them */
   const showPlace = (from: View | undefined) => {
     wantedRef.current = undefined;
+    isByHandRef.current = false;
     clearTimeout(boardFirstRef.current);
     if (!target) return frameNow();
     const wanted = {
@@ -100,8 +101,11 @@ export const Surface = (props: SurfaceProps) => {
   };
   const boardFirstRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(boardFirstRef.current), []);
+  /** the view is one he made himself, and no board or place asked for since */
+  const isByHandRef = useRef(false);
   /** his own hand on the view ends all that would still move it */
   const letGo = () => {
+    isByHandRef.current = true;
     wantedRef.current = undefined;
     clearTimeout(boardFirstRef.current);
   };
@@ -178,7 +182,7 @@ export const Surface = (props: SurfaceProps) => {
   const refit = () => {
     const known = targetRef.current;
     if (target && known?.key === target) frameTarget(known.box, viewNow(), 0);
-    else frameNow(0);
+    else if (!isByHandRef.current) frameNow(0);
   };
   const viewRef = useRef({ letGo, refit, showPlace });
   viewRef.current = { letGo, refit, showPlace };

@@ -19,6 +19,7 @@ export const NewLine = (props: NewLineProps) => {
       </p>
       <WordLine
         isFocused
+        hint = 'Enter saves it, Shift Enter starts a new line'
         label = { `comment on ${ called }` }
         name = { name }
         placeholder = 'your comment'

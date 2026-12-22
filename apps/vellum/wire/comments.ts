@@ -59,6 +59,8 @@ export const commentWrite = z.discriminatedUnion('kind', [
   z.object({ comment, id, kind: z.literal('remove'), saw }),
   /** dima opened what an agent resolved, and left it again */
   z.object({ comment, id, kind: z.literal('looked'), saw }),
+  /** dima took it back and wants it after all */
+  z.object({ comment, id, kind: z.literal('restore') }),
 ]);
 
 /** a note whose question is gone, as a comment: the server finds the element that still carries the ask's pin, or takes the whole board */

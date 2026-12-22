@@ -93,7 +93,7 @@ const passKey = (frame: HTMLIFrameElement, event: KeyboardEvent) => {
   });
   if (!window.dispatchEvent(passed)) event.preventDefault();
 };
-const OWN_KEY = /^[cjk\d?]$/u;
+const OWN_KEY = /^[cjkpr\d?]$/u;
 const TYPED_IN =
   'input, textarea, select, [contenteditable]:not([contenteditable=false]), [role=textbox]';
 /** what answers Enter by itself */
