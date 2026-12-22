@@ -61,3 +61,11 @@ export type {
 export { isOnlyWrapping, NAMING, NOT_DRAWN, NUMBER } from './parts.ts';
 export type { Part } from './parts.ts';
 export type { Address, Found } from './address.ts';
+export { canvasEdit, KINDS, partId, partShapes } from './canvas.ts';
+export type {
+  Arrow,
+  CanvasEdit,
+  Kind,
+  Part as CanvasPart,
+  Placed,
+} from './canvas.ts';
