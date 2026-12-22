@@ -1,6 +1,6 @@
 # A schema-first Apollo Server over a public launch gateway, trips in a tracked sqlite file, on Railway
 
-space-explorer-api is an Apollo Server 5 app run with `tsx`, schema-first: `src/graphql/schema.graphql` is the source of truth and codegen writes the resolver types. Launches and rockets come from a REST data source over a public gateway, two cached GETs per request; users and trips live in sqlite through Prisma 7 (`better-sqlite3` adapter), the db file tracked in git. It deploys on Railway with `railway.json` pinning `npm start`, not on Vercel with the other apps, because it is a long-running node server. It was chosen as a small, real graphql demo — a 🐾 pet app, basic on purpose — that pairs with `space-explorer-ui`.
+space-explorer-api is an Apollo Server 6 app run with `tsx`, schema-first: `src/graphql/schema.graphql` is the source of truth and codegen writes the resolver types. Launches and rockets come from a REST data source over a public gateway, two cached GETs per request; users and trips live in sqlite through Prisma 7 (`better-sqlite3` adapter), the db file tracked in git. It deploys on Railway with `railway.json` pinning `npm start`, not on Vercel with the other apps, because it is a long-running node server. It was chosen as a small, real graphql demo — a 🐾 pet app, basic on purpose — that pairs with `space-explorer-ui`.
 
 ## Considered options
 

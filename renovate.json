@@ -11,11 +11,6 @@
       "description": "a bytes merge redeploys prod: the nightly patches pr merges only in dima's day, 07:00–18:59 Kyiv, wide on purpose: renovate wakes 6–8 h apart, and a wake that rebases a conflicted pr needs a second wake to merge. platformAutomerge off, or github queues the merge when the pr opens at night and the window is ignored (renovate's automergeSchedule docs)",
       "matchUpdateTypes": ["patch", "pin", "pinDigest", "digest"],
       "platformAutomerge": false
-    },
-    {
-      "allowedVersions": "<17",
-      "description": "graphql held on 16 in the space-explorer pair: @apollo/server 5.5.1 peers graphql ^16.11; lift this the day an @apollo/server release accepts 17 (2026-10-28)",
-      "matchPackageNames": ["graphql"]
     }
   ],
   "rebaseWhen": "conflicted"

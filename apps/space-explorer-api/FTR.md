@@ -63,6 +63,6 @@ no ui: the features are the graphql surface, and every check reads as what a cli
 ## scripts
 
 - ⬜ `bun run dev` serves the schema on `:4000` (plus the worktree offset), reloading on change
-- ⬜ `bun run graphql:codegen` regenerates the resolver types from `src/graphql/schema.graphql`
+- ✅ `bun run graphql:codegen` regenerates the resolver types from `src/graphql/schema.graphql`, formatted, so a second run changes nothing
 - ⬜ `bun run db:studio` opens prisma studio on the sqlite db
 - ⬜ `bun run start` is what railway runs in production

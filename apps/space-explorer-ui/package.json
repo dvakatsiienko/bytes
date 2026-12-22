@@ -9,7 +9,7 @@
     "build:clean": "rimraf dist",
     "preview": "vite preview",
     "serve": "run-s build:clean build preview",
-    "graphql:codegen": "gql-gen -r dotenv/config --config \"./graphql-codegen.yml\"",
+    "graphql:codegen": "gql-gen --config \"./graphql-codegen.yml\" && oxc-polish src/graphql/generated",
     "lint": "oxlint && oxc-polish --check .",
     "typecheck": "bun check --no-script",
     "format": "oxc-polish ."
@@ -22,7 +22,7 @@
     "@ui/kit": "workspace:*",
     "cva": "1.0.0-beta.12",
     "debug": "4.4.3",
-    "graphql": "16.15.0",
+    "graphql": "17.1.0",
     "lucide-react": "1.93.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
