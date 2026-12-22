@@ -151,8 +151,9 @@
       // packages that are not incremental.
       // $TURBO_DEFAULT$ already covers package.json, tsconfig.json and every
       // .ts/.tsx file; listing them again only made the config look tighter
-      // than it was.
-      "inputs": ["$TURBO_DEFAULT$"],
+      // than it was. The root manifest pins bun, the checker itself, and no
+      // other input sees that pin move: an old green would be replayed.
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/package.json"],
     },
 
     "prisma:generate": {
