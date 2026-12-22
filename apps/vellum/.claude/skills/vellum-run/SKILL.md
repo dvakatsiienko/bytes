@@ -94,6 +94,9 @@ curl -s localhost:$P/api/jobs/speak | jq -c '[.asks[] | {id, state}]'
   test it under a timeout: `(timeout 8 node cli/vellum.ts wait "$S/speak"; true) &`, then tick
   every open ask (or `curl -s -X POST localhost:$P/api/jobs/speak/send -H 'content-type: application/json' -d '{}'`)
   — it prints `round 1 handed over (all answered): 3 answers` and one `  ask-N: …` line each.
+- a comment by hand: open a board (`/speak/board/Main`), dispatch the key `c`, then `agent-browser mouse move|down|up` on an
+  element and `keyboard type` the words; Enter saves it. an agent's side, on the same server:
+  `bun run vellum comments "$S/speak" claim --as clio`, then `answer --as clio` with `#1 resolve done` lines on its input.
 - a write with a foreign `Origin` header, or without `content-type: application/json`, gets 403.
 
 ## 5. stop

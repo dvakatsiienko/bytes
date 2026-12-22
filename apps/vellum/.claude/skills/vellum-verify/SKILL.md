@@ -52,6 +52,12 @@ them needs a fresh `start`.
   asks to the job, so it wants a fresh `start`.
   - red: `src/asks/use-hold.ts` `if (performance.now() - pressedAt < TAP_MS) on.tap()` → `on.tap()` → `🐞 5c a hold`;
     `src/asks/use-save-answer.ts` `save(other, { isInsistent: true })` taken out → `🐞 5d the last tick`
+- `$K comments 5295` — **comments both ways**, 14 checks, about 40 s: twenty by hand on four boards, a batch claimed and
+  answered, «needs you» and «resolved, new», the handover with picks and comments in one block, words changed and taken
+  back, forty on one board, an element that goes and comes back, an answer typed to a dead server. It starts and stops
+  two servers of its own, on the port and the one above, and drives the real command.
+  - red: `src/comments/comment-panel.tsx` `if (left?.isNew)` → `if (!left)` → `🐞 10c opened by its link`;
+    `src/board/bubbles.tsx` `onClick = { openInPlace }` → `onClick = { handleLinkClick }` → `🐞 10f forty on one board`
 - `$K server 5293` — **the server nobody starts**, 8 checks on two jobs of its own, one with a space in its name: a
   tree with no jobs folder, two commands at once, the list of jobs, a line left by the logo, a tab in the
   background, a job folder that comes back, older code. It starts and stops its own server, so it needs no `start`.
@@ -81,13 +87,16 @@ them needs a fresh `start`.
 
 ## look — after the walk
 
-- **essentials**: `x:drive-browser` → `$K essentials 5291 /speak /speak/ask/2 /speak/ask/3` — the essentials
-  at 1280 and 390 on the overview, an ask and a moved target, with vellum's three allows:
+- **essentials**: `x:drive-browser` → `$K essentials 5291 /speak /speak/ask/2 /speak/ask/3 /speak/comments` — the essentials
+  at 1280 and 390 on the overview, an ask, a moved target and the comments, with vellum's allows:
   - `--allow 'covered=use T1 .* covered by|^… [0-9]+ more$'` — the surface is a canvas: a board that
     runs past the surface edge sits under the panel, and its cover's centre is the panel (at 390 the
     list overflows into a «… N more» line, the same case)
   - `--allow 'tab=«loupe»: jumps back up and left from'` — the boards come first, so the walk wraps
     once from the last board cover to the panel's wordmark
+  - `--allow 'tab=button «use T1 …'` — the boards' covers stand in the canvas file's order, not left to right
+  - `--allow 'covered=^a «comment …'` — a bubble past the surface edge sits under the panel, as its board does; under
+    another bubble or a board's cover it stays a fail
   - `--allow 'axe=target-size'` — axe counts those clipped covers as overlapping the ask rows; the
     pointer lands in the row (`$K probe 5291 target /speak/ask/2` prints `inLink: true`). An ask row
     under 24 px tall would be a real finding: read the probe's box.

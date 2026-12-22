@@ -37,7 +37,7 @@ The set of asks the designer writes at once; dima gets one push per round, and t
 _Avoid_: batch, phase
 
 **Handover**:
-The moment a round's answers go back to the designer, all at once: by itself when the last open ask is ticked, or early when dima sends. It takes every ready ask and leaves the others open; an ask its round dropped goes as it stands, since nobody can tick it any more. It names the replies it takes, so what was sent never depends on time.
+The moment a round's answers go back to the designer, all at once: by itself when the last open ask is ticked, or early when dima sends. It takes every ready ask and leaves the others open; an ask its round dropped goes as it stands, since nobody can tick it any more. It names the replies it takes, so what was sent never depends on time. The comments with a word of dima's not sent yet go with it; they never go by themselves, but his press can send them alone.
 _Avoid_: submit, push (the push is the designer's call to dima)
 
 **Reply**:
@@ -106,6 +106,22 @@ _Avoid_: status, assignee
 **Claim**:
 An agent's word that it is on a comment, so no other agent answers it. It ends with the answer, or after ten minutes.
 _Avoid_: lock, assign
+
+**Not sent**:
+A comment with a word or an act of dima's that no handover carried and no agent answered or resolved since. The button counts them.
+_Avoid_: unread, pending
+
+**Needs you**:
+The comments whose turn is dima's, first in the list and counted on its tab.
+_Avoid_: inbox, waiting (alone)
+
+**Resolved, new**:
+A comment an agent resolved that dima has not looked at. It keeps its place and its bubble until he opened it and left it, or pressed «seen all».
+_Avoid_: unread, done
+
+**Bubble**:
+A comment's number, drawn at the corner of its element, the same size at every zoom. A board zoomed far out shows one mark with their count instead.
+_Avoid_: pin (that is an ask's), marker, badge
 
 **Moved comment**:
 A comment whose element is not in the board any more. It keeps its words, sits on no other element, and is back on its own once that returns.

@@ -14,6 +14,8 @@
 #                               whose pid it prints
 #   ticks <port> <job>          the question list by real presses, spec lines 5a to 5e and 5h: pick, tick, hold, the last tick,
 #                               an answer taken back; it adds three asks to the job, so it wants a fresh `start`
+#   comments <port>             comments both ways, spec lines 7 to 10f, by real presses and the real command, in two parts side by
+#                               side on two copies of its own, <port> and the one above; starts and stops its own servers
 #   loads <port> [/path…]       opens the first path, moves in page to the rest (default /speak /speak/ask/1),
 #                               counts each board iframe's loads; exit 1 when one loaded twice
 #   boards <port>               visits every board variant path, one `✅ /speak/board/<name>` line each
@@ -381,12 +383,14 @@ case "${1:-}" in
       out=$(AGENT_BROWSER_SESSION="${session}" "${run}" "http://localhost:${port}${path}" --wait 'li a' \
         --allow 'covered=use T1 .* covered by|^… [0-9]+ more$' \
         --allow 'tab=«loupe»: jumps back up and left from' \
+        --allow 'tab=button «use T1 .*: jumps back up.* from button «use T1' \
+        --allow 'covered=^a «comment [0-9]+: .* covered by (?!a «comment |button[^ ]* «use )' \
         --allow 'axe=target-size' 2>&1) || status=1
       AGENT_BROWSER_SESSION="${session}" agent-browser close >/dev/null 2>&1
-      # the summary line, plus the console line when the view is red — it names the error
+      # the summary line, plus what a red view names
       last=$(printf '%s\n' "${out}" | tail -1)
       echo "${last}"
-      [[ "${last}" == 🔴* ]] && printf '%s\n' "${out}" | grep -i 'console' | head -3
+      [[ "${last}" == 🔴* ]] && printf '%s\n' "${out}" | grep -E '^  |onsole' | cut -c1-400 | head -6
     done
     exit "${status}"
     ;;
@@ -641,6 +645,25 @@ case "${1:-}" in
     agent-browser close >/dev/null 2>&1
     echo "ticks: $((checks - fails)) ✅ · ${fails} 🐞"
     exit $((fails > 0))
+    ;;
+
+  comments)
+    port=${2:?port}
+    part() {
+      started=$("$0" start "$2") || { echo "🐞 $1 — ${started}"; return 1; }
+      read -r job _ pid <<<"$(sed -E 's/(job|port|pid)=//g' <<<"${started}")"
+      said=$(VELLUM_URL="http://localhost:$2" timeout 170 node "${kit}/probes/comments.mjs" "$1" "$2" "${job}" "${pid}" "verify-vellum-$2" 2>&1)
+      code=$?
+      printf '%s\n' "${said}"
+      again=$(grep -oE 'pid=[0-9]+$' <<<"${said}" | cut -d= -f2)
+      "$0" stop "${again:-${pid}}" "${job}" >/dev/null
+      return "${code}"
+    }
+    part talk "${port}" & talk=$!
+    part boards $((port + 1)) & boards=$!
+    wait "${talk}" || fails=1
+    wait "${boards}" || fails=1
+    exit "${fails}"
     ;;
 
   loads)
