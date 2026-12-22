@@ -100,12 +100,29 @@ describe('a handover', () => {
     expect((await printed())[ 0 ]).toContain('ask-1: «x»');
   });
 
-  it('tells the designer an ask was reopened', async () => {
+  it('tells the designer an answer was taken back, words after it included', async () => {
     await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
     await sendToDesigner(job);
     await reopenAsk(job, 'ask-1');
+    await writeAnswer(job, { id: 'ask-1', note: 'not this', pick: null });
     await sendToDesigner(job);
-    expect((await printed())[ 1 ]).toContain('ask-1: reopened, no pick now');
+    expect((await printed())[ 1 ]).toContain(
+      'ask-1: taken back, open again — x or y?\n    note: not this',
+    );
+  });
+
+  it('says nothing of an answer unticked and ticked again', async () => {
+    const tick = { id: 'ask-1', isReady: true, note: '', pick: 0 };
+    await writeAnswer(job, tick);
+    await sendToDesigner(job);
+    await markAsk(job, { as: 'seen', id: 'ask-1' });
+    await writeAnswer(job, { ...tick, isReady: false });
+    expect((await readJob(job)).unsent).toEqual([ 'ask-1' ]);
+    await writeAnswer(job, tick);
+    expect([ (await readJob(job)).unsent, (await firstAsk())?.state ]).toEqual([
+      [],
+      'seen',
+    ]);
   });
 
   it('takes an answer whose pin was away during the last one', async () => {

@@ -19,7 +19,9 @@ export const isRoundGone = (ask: Ask, asks: Asks, log: JobLog) =>
 export const askStateOf = (ask: Ask, asks: Asks, log: JobLog): AskState => {
   const thread = threadOf(log, ask, asks.round);
 
-  return !thread && isRoundGone(ask, asks, log) ? 'cleared' : stateOf(thread);
+  return !thread && isRoundGone(ask, asks, log)
+    ? 'cleared'
+    : stateOf(log, thread);
 };
 
 /** the asks whose replies were cleared away: neither open nor answered, and nobody waits for them */

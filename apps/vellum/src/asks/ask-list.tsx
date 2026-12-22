@@ -1,8 +1,10 @@
+import { useEffect, useRef } from 'react';
 import { cn } from 'cn';
 
 import type { AskView, JobView } from '../../wire/index.ts';
 import { Ask } from '@/asks/ask';
 import { AskLink } from '@/asks/ask-link';
+import { hasChoice, isLastOpen } from '@/asks/ask-order.ts';
 import { draftKey, typeDraft, useDrafts } from '@/asks/drafts.ts';
 import { LeftDrafts } from '@/asks/note-line';
 import { useAskKeys } from '@/asks/use-ask-keys.ts';
@@ -17,10 +19,18 @@ export const AskList = (props: AskListProps) => {
   const drafts = useDrafts();
   const { active, job } = props;
   const jobName = job.name;
-  const { errors, save, savingId } = useSaveAnswer(jobName, active);
-  const pick = (ask: AskView, index: number) =>
-    save(ask, { index, isAnswer: true });
-  useAskKeys({ active, asks: job.asks, jobName, pick });
+  const { errors, hasDraft, pick, save, saving, tick, untick } = useSaveAnswer(
+    job,
+    active,
+  );
+  useAskKeys({ active, asks: job.asks, jobName, pick, tick });
+
+  // the whole questions make a long list: an ask opened by a key shows its tick too
+  const activeRef = useRef<HTMLLIElement>(null);
+  const activeId = active?.id;
+  useEffect(() => {
+    if (activeId) activeRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [ activeId ]);
 
   const askListJSX = job.asks.map((ask) => {
     const isActive = ask.id === active?.id;
@@ -28,6 +38,7 @@ export const AskList = (props: AskListProps) => {
     return (
       <li
         key = { ask.id }
+        ref = { isActive ? activeRef : undefined }
         className = { cn(
           'border-l-2',
           isActive ? 'border-loupe bg-muted/40' : 'border-transparent',
@@ -41,15 +52,18 @@ export const AskList = (props: AskListProps) => {
           <StateChip ask = { ask } />
           { isActive ? null : (
             <UnsavedMark
-              hasError = { draftKey(jobName, ask) in errors }
               hasNote = { draftKey(jobName, ask) in drafts }
+              hasError = {
+                draftKey(jobName, ask) in errors ||
+                saving.get(ask.id) !== undefined
+              }
             />
           ) }
         </AskLink>
         <p
           className = { cn(
-            'select-text px-5 pb-3 text-sm',
-            isActive ? 'font-medium' : 'line-clamp-2',
+            'px-5 pb-3 text-sm wrap-break-word whitespace-pre-line select-text',
+            isActive && 'font-medium',
           ) }>
           { ask.question }
         </p>
@@ -58,12 +72,16 @@ export const AskList = (props: AskListProps) => {
             ask = { ask }
             board = { job.boards.find((board) => board.file === ask.board) }
             error = { errors[ draftKey(jobName, ask) ] }
-            isSaving = { savingId === ask.id }
+            isLast = { isLastOpen(job.asks, ask, hasDraft) }
+            isSaving = { saving.has(ask.id) }
             job = { job.name }
             line = { drafts[ draftKey(jobName, ask) ]?.text ?? '' }
-            onNote = { (isAnswer) => save(ask, { isAnswer }) }
-            onPick = { (index) => pick(ask, index) }
+            retrying = { saving.get(ask.id) }
+            onLeave = { () => save(ask) }
+            onPick = { (choice) => pick(ask, choice) }
+            onTick = { (sendNow) => tick(ask, sendNow) }
             onType = { (text) => typeDraft(jobName, ask, text) }
+            onUntick = { () => untick(ask) }
           />
         ) : null }
       </li>
@@ -90,7 +108,7 @@ const UnsavedMark = (props: { hasError: boolean; hasNote: boolean }) => {
 
   return (
     <span className = 'text-destructive'>
-      { props.hasNote ? 'a note is not saved' : 'your pick is not saved' }
+      { props.hasNote ? 'a note is not saved' : 'your answer is not saved' }
     </span>
   );
 };
@@ -103,10 +121,10 @@ const StateChip = (props: { ask: AskView }) => {
       </span>
     );
   const label = {
-    answered: props.ask.isStaged ? 'answered, not sent' : 'answered, sent',
+    answered: props.ask.isStaged ? 'ready' : 'answered, sent',
     applied:  `applied in ${ props.ask.applied?.in }`,
     cleared:  'cleared',
-    open:     'open',
+    open:     hasChoice(props.ask) ? 'picked, not ticked' : 'open',
     seen:     'seen',
   }[ props.ask.state ];
 

@@ -80,7 +80,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
 2. `bun run vellum round <job>` — checks the file, stamps the round, prints the one push line. Send it
    with `PushNotification`, once. A second call for the same round exits 1.
 3. `bun run vellum wait <job>` under `Monitor` — one block per handover (the last open ask ticked, or
-   dima's «send to designer»), never one per answer; an ask not ticked stays. A handover made while no `wait` ran is printed at the
+   dima's «send all» or a held tick, «send to designer» in the block), never one per answer; an ask not ticked stays. A handover made while no `wait` ran is printed at the
    next start; two waits at once both print, and a new one says again what a forgotten one took.
 4. `bun run vellum mark <job> ask-N seen`, then `bun run vellum mark <job> ask-N applied v1.20` once the
    board changed. Take the pin id off the board when it is applied. A mark means the version you were given:

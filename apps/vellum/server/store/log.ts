@@ -199,32 +199,46 @@ export const standingOf = (replies: readonly Reply[]) => {
     : { pick: null, ready: false, youDecide: false };
 };
 
-/** the replies no handover took yet; a pick taken back before anyone heard of it is nothing to tell */
+/** where the last handover left the ask, as the designer knows it; undefined when none told of it */
+const toldOf = (log: Log, thread: Thread) => {
+  const last = thread.replies.findLastIndex((reply) =>
+    log.sentReplies.has(reply.id),
+  );
+  if (last !== -1) return standingOf(thread.replies.slice(0, last + 1));
+
+  // it takes back an answer whose round is gone
+  return thread.replies[ 0 ]?.kind === 'reopen'
+    ? { pick: null, ready: true, youDecide: false }
+    : undefined;
+};
+
+const isSameStanding = (a: Standing, b: Standing) =>
+  a.pick === b.pick && a.ready === b.ready && a.youDecide === b.youDecide;
+
+const hasNote = (replies: readonly Reply[]) =>
+  replies.some((reply) => reply.kind === 'answer' && reply.note !== '');
+
+/**
+ * The replies no handover took yet. What ends where the designer knows it is
+ * nothing to tell: a pick taken back before anyone heard of it, an answer
+ * unticked and ticked again.
+ */
 export const stagedOf = (log: Log, thread: Thread) => {
   const staged = thread.replies.filter(
     (reply) => !log.sentReplies.has(reply.id),
   );
-  const { pick, ready, youDecide } = standingOf(thread.replies);
-  const isNews =
-    isKnownToDesigner(log, thread) ||
-    ready ||
-    youDecide ||
-    pick !== null ||
-    staged.some((reply) => reply.kind === 'answer' && reply.note !== '');
+  const told = toldOf(log, thread) ?? standingOf([]);
 
-  return isNews ? staged : [];
+  return hasNote(staged) || !isSameStanding(told, standingOf(thread.replies))
+    ? staged
+    : [];
 };
 
-/** an earlier handover told of this ask, or the round that did is gone */
-const isKnownToDesigner = (log: Log, thread: Thread) =>
-  thread.replies[ 0 ]?.kind === 'reopen' ||
-  thread.replies.some((reply) => log.sentReplies.has(reply.id));
-
 /**
- * What the next handover takes: every ticked ask, and one reopened after the
- * designer heard its answer. An ask not ticked stays, with all that was said,
- * unless its round dropped it: he can't tick it any more, so it goes as it is.
- * A moved ask is locked and waits for its pin.
+ * What the next handover takes: every ticked ask, and one whose answer the
+ * designer has and dima took back. Any other ask not ticked stays, with all
+ * that was said, unless its round dropped it: he can't tick it any more, so it
+ * goes as it is. A moved ask is locked and waits for its pin.
  */
 export const waitingThreads = (log: Log, { current, locked }: ThreadsOfAsks) =>
   log.threads.filter(
@@ -233,16 +247,29 @@ export const waitingThreads = (log: Log, { current, locked }: ThreadsOfAsks) =>
       stagedOf(log, thread).length > 0 &&
       (!current.has(thread) ||
         standingOf(thread.replies).ready ||
-        (thread.replies.at(-1)?.kind === 'reopen' &&
-          isKnownToDesigner(log, thread))),
+        toldOf(log, thread)?.ready === true),
   );
 
 /** what the thread alone says; a cleared round is told by its missing file, in `job.ts` */
-export const stateOf = (thread: Thread | undefined): AskState => {
-  const last = thread?.replies.at(-1);
-  if (!(thread && last && standingOf(thread.replies).ready)) return 'open';
-  if (thread.applied?.reply === last.id) return 'applied';
-  if (thread.seen === last.id) return 'seen';
+export const stateOf = (log: Log, thread: Thread | undefined): AskState => {
+  if (!(thread && standingOf(thread.replies).ready)) return 'open';
+  // a mark holds while nothing new was said since: unticked and ticked again is nothing new
+  const isLatest = (id: string | undefined) => {
+    const index = thread.replies.findIndex((reply) => reply.id === id);
+    const since = thread.replies.slice(index + 1);
+
+    return (
+      index !== -1 &&
+      !hasNote(since) &&
+      !since.some((reply) => log.sentReplies.has(reply.id)) &&
+      isSameStanding(
+        standingOf(thread.replies.slice(0, index + 1)),
+        standingOf(thread.replies),
+      )
+    );
+  };
+  if (isLatest(thread.applied?.reply)) return 'applied';
+  if (isLatest(thread.seen)) return 'seen';
 
   return 'answered';
 };
@@ -304,6 +331,8 @@ export interface ThreadsOfAsks {
   /** the ones of moved asks */
   locked:  ReadonlySet<Thread>;
 }
+
+export type Standing = ReturnType<typeof standingOf>;
 
 interface LogText {
   name: string;

@@ -7,7 +7,7 @@ import { MapPinOffIcon } from 'lucide-react';
 import type { BoardView } from '../../wire/index.ts';
 import { boardPath } from '../../wire/index.ts';
 import { AskLink } from '@/asks/ask-link';
-import { isLocked } from '@/asks/ask-order.ts';
+import { isLocked, isSent } from '@/asks/ask-order.ts';
 import { useReopen } from '@/asks/client.ts';
 import { clockOf } from '@/asks/clock.ts';
 import { NoteLine } from '@/asks/note-line';
@@ -20,36 +20,16 @@ export const Ask = (props: AskProps) => {
   const lostPick = picked === null ? props.ask.answer?.picked : null;
 
   const optionListJSX = props.ask.options.map((option, index) => {
-    const isPicked = picked === index;
-
     return (
-      <li key = { option }>
-        <Button
-          aria-pressed = { isPicked }
-          className = 'h-auto w-full justify-start gap-2.5 py-2 text-left whitespace-normal'
-          disabled = { isLocked(props.ask) }
-          variant = { isPicked ? 'default' : 'outline' }
-          onClick = { () => props.onPick(index) }
-          // the press leaves the focus in the line, so its words go with the pick, in one save
-          onMouseDown = { (event) => event.preventDefault() }>
-          <Kbd
-            className = {
-              isPicked ? 'bg-primary-foreground/20 text-primary-foreground' : ''
-            }>
-            { index + 1 }
-          </Kbd>
-          <span className = 'flex-1'>{ option }</span>
-          { index === props.ask.recommend ? (
-            <span
-              className = { cn(
-                'shrink-0 text-xs',
-                isPicked ? 'text-primary-foreground/80' : 'text-loupe',
-              ) }>
-              recommended
-            </span>
-          ) : null }
-        </Button>
-      </li>
+      <Choice
+        key = { option }
+        digit = { index + 1 }
+        isDisabled = { isLocked(props.ask) }
+        isPicked = { picked === index }
+        isRecommended = { index === props.ask.recommend }
+        onPick = { () => props.onPick(index) }>
+        { option }
+      </Choice>
     );
   });
 
@@ -74,7 +54,7 @@ export const Ask = (props: AskProps) => {
         return <span>its round is over and its replies are cleared</span>;
       case 'answered':
         return props.ask.isStaged ? (
-          <span>not sent yet — it goes with the next handover</span>
+          <span>ready — it goes with the next handover</span>
         ) : (
           <span>sent — the designer has not read it yet</span>
         );
@@ -118,12 +98,20 @@ export const Ask = (props: AskProps) => {
           </span>
         </output>
       ) : null }
-      { props.ask.options.length > 0 ? (
-        <ol className = 'flex flex-col gap-1.5'>{ optionListJSX }</ol>
-      ) : null }
+      <ol className = 'flex flex-col gap-1.5'>
+        { optionListJSX }
+        <Choice
+          digit = { 0 }
+          isDisabled = { isLocked(props.ask) }
+          isPicked = { props.ask.answer?.youDecide === true }
+          onPick = { () => props.onPick('you decide') }>
+          you decide
+        </Choice>
+      </ol>
       { lostPick ? (
         <p className = 'text-sm'>
-          you picked «{ lostPick }», which is no longer an option
+          you picked «{ lostPick }», which is no longer an option; ticked, it
+          still goes in those words
         </p>
       ) : null }
       { props.ask.why ? (
@@ -140,15 +128,19 @@ export const Ask = (props: AskProps) => {
       <NoteLine
         ask = { props.ask }
         error = { props.error }
+        isLast = { props.isLast }
         isSaving = { props.isSaving }
         line = { props.line }
-        onNote = { props.onNote }
+        retrying = { props.retrying }
+        onLeave = { props.onLeave }
+        onTick = { props.onTick }
         onType = { props.onType }
+        onUntick = { props.onUntick }
       />
       { statusJSX && !props.ask.isMoved ? (
         <div className = 'flex items-center gap-2 text-sm text-muted-foreground'>
           { statusJSX }
-          { isLocked(props.ask) ? null : (
+          { isLocked(props.ask) || !isSent(props.ask) ? null : (
             <Button
               className = 'ml-auto'
               disabled = { reopen.isPending }
@@ -173,5 +165,49 @@ interface AskProps extends ComponentProps<typeof NoteLine> {
   board:  BoardView | undefined;
   /** the job's name, the first segment of every link */
   job:    string;
-  onPick: (index: number) => void;
+  onPick: (choice: number | 'you decide') => void;
+}
+
+/** one thing he can pick, with its key; pressed again it is taken back */
+const Choice = (props: ChoiceProps) => {
+  return (
+    <li>
+      <Button
+        aria-pressed = { props.isPicked }
+        className = 'h-auto w-full justify-start gap-2.5 py-2 text-left whitespace-normal'
+        disabled = { props.isDisabled }
+        variant = { props.isPicked ? 'default' : 'outline' }
+        onClick = { props.onPick }
+        // the press leaves the focus in the line, so its words go with the pick, in one save
+        onMouseDown = { (event) => event.preventDefault() }>
+        <Kbd
+          className = {
+            props.isPicked
+              ? 'bg-primary-foreground/20 text-primary-foreground'
+              : ''
+          }>
+          { props.digit }
+        </Kbd>
+        <span className = 'min-w-0 flex-1 wrap-break-word'>{ props.children }</span>
+        { props.isRecommended ? (
+          <span
+            className = { cn(
+              'shrink-0 text-xs',
+              props.isPicked ? 'text-primary-foreground/80' : 'text-loupe',
+            ) }>
+            recommended
+          </span>
+        ) : null }
+      </Button>
+    </li>
+  );
+};
+
+interface ChoiceProps {
+  children:       string;
+  digit:          number;
+  isDisabled:     boolean;
+  isPicked:       boolean;
+  isRecommended?: boolean;
+  onPick:         () => void;
 }

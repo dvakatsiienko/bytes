@@ -56,6 +56,10 @@ _Avoid_: vote, verdict
 Dima's word that an ask is answered: it makes the ask **ready**. A pick or a note alone leaves the ask open, and any change after the tick takes it off; the tick needs a pick, «you decide» or a note.
 _Avoid_: submit, confirm, approve
 
+**Taken back**:
+An answer the designer has and dima unticked, changed or reopened. It waits like a ready ask, and the designer is told once; ticked again unchanged, nothing is told.
+_Avoid_: revoked, cancelled
+
 **You decide**:
 A choice every ask has beside its options: dima leaves the pick to the designer. It is stored as a field of its own, never as an option's words.
 _Avoid_: skip, no answer
@@ -73,7 +77,7 @@ Saved and not handed over yet, ticked or not; only the ticked ones go.
 _Avoid_: pending, queued
 
 **Ask states**:
-open (a pick with no tick included) → answered (ticked: not sent, then sent) → seen (the designer read it) → applied (its board changed); any ask can be reopened. An ask whose round was cleared is «cleared»: neither open nor answered.
+open (a pick with no tick, or an answer taken back, included) → answered (ticked: not sent, then sent) → seen (the designer read it) → applied (its board changed); any ask can be reopened. An ask whose round was cleared is «cleared»: neither open nor answered.
 
 **Clearing**:
 Moving a finished round's file to the Trash, by `vellum clear` or by hand. A round stays while it holds a reply the designer was not given, or an open ask with replies.

@@ -81,7 +81,9 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
       (reply) => reply.kind === 'answer' && reply.note !== '',
     ) === true;
   if (ready && choice.pick === null && !choice.youDecide && !hasNotes)
-    throw new InputError(`${ input.id } has no pick and no note to tick`);
+    throw new InputError(
+      `${ input.id } has nothing to tick: no pick and no note`,
+    );
 
   if (isChanged || ready !== standing.ready) {
     const html = await readFile(
@@ -292,7 +294,8 @@ const clearNow = async (jobDir: string, toBin: ToBin): Promise<Cleared> => {
         const thread = threadOf(log, ask, asks.round);
 
         return (
-          stateOf(thread) === 'open' && thread?.replies.some(isHere) === true
+          stateOf(log, thread) === 'open' &&
+          thread?.replies.some(isHere) === true
         );
       });
       const name = basename(roundPath(jobDir, round));

@@ -2,11 +2,12 @@ import { useEffect, useSyncExternalStore } from 'react';
 import {
   queryOptions,
   useMutation,
+  useMutationState,
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
 
-import type { AnswerInput, JobView } from '../../wire/index.ts';
+import type { AnswerInput, AskView, JobView } from '../../wire/index.ts';
 import { jobApi } from '../../wire/index.ts';
 
 const jobKey = (job: string) => [ 'job', job ] as const;
@@ -77,19 +78,76 @@ const jobsOptions = queryOptions({
   queryKey:    [ 'jobs' ],
 });
 
+const answerKey = (job: string) => [ 'answer', job ] as const;
+
+/** a pick shows at once, so the next key reads it and not the page as it was */
 export const useAnswer = (job: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn:  (input: AnswerInput) => post(jobApi(job, 'answer'), input),
-    // one after another, so a pick lands after the note it follows
-    scope:       { id: 'answers' },
+    mutationFn: ({ input, isInsistent }: Save) =>
+      post(jobApi(job, 'answer'), input).catch((error: unknown) => {
+        throw isInsistent && error instanceof UnreachableError
+          ? new RetryError(error.message)
+          : error;
+      }),
+    mutationKey: answerKey(job),
     networkMode: 'always',
-    onSettled:   () => {
+    onMutate:    async ({ input }) => {
+      if (input.pick === null) return;
+      await queryClient.cancelQueries({ queryKey: jobKey(job) });
+      queryClient.setQueryData<JobView>(
+        jobKey(job),
+        (view) =>
+          view && {
+            ...view,
+            asks: view.asks.map((ask) =>
+              ask.id === input.id ? withChoice(ask, input.pick) : ask,
+            ),
+          },
+      );
+    },
+    onSettled: () => {
+      // an answer read between two saves would show the first one's page
+      if (queryClient.isMutating({ mutationKey: answerKey(job) }) > 1) return;
       // not awaited: the save is over once the server has it
       queryClient.invalidateQueries({ queryKey: jobKey(job) });
     },
+    retry:      (_count, error) => error instanceof RetryError,
+    retryDelay: RETRY_MS,
+    // one after another, so a pick lands after the note it follows
+    scope:      { id: 'answers' },
   });
+};
+
+const withChoice = (ask: AskView, choice: AnswerInput[ 'pick' ]): AskView => {
+  const pick = typeof choice === 'number' ? choice : null;
+  const picked = pick === null ? null : (ask.options[ pick ] ?? null);
+  const youDecide = choice === 'you decide';
+  const isSame =
+    picked === (ask.answer?.picked ?? null) &&
+    youDecide === (ask.answer?.youDecide ?? false);
+
+  return isSame
+    ? ask
+    : {
+        ...ask,
+        answer: { notes: ask.answer?.notes ?? [], pick, picked, youDecide },
+        state:  'open',
+      };
+};
+
+/** the asks with a save still on its way, and why it did not land yet */
+export const useSaving = (job: string) => {
+  const saves = useMutationState({
+    filters: { mutationKey: answerKey(job), status: 'pending' },
+    select:  ({ state }) => ({
+      id:  (state.variables as Save).input.id,
+      why: state.failureReason?.message,
+    }),
+  });
+
+  return new Map(saves.map(({ id, why }) => [ id, why ]));
 };
 
 export const useReopen = (job: string) => {
@@ -143,7 +201,9 @@ const post = async (path: string, body: unknown) => {
 
 const reach = (path: string, init?: RequestInit) =>
   fetch(path, init).catch((error: unknown) => {
-    throw new Error('the local server does not answer', { cause: error });
+    throw new UnreachableError('the local server does not answer', {
+      cause: error,
+    });
   });
 
 const errorOf = (body: unknown, status: number) =>
@@ -156,7 +216,21 @@ const HIDDEN_MS = 15_000;
 /** how soon a channel the server refused is asked for again */
 const REOPEN_MS = 2000;
 
+/** how soon a pick or a tick the server did not hear is sent again */
+const RETRY_MS = 2000;
+
 class MissingError extends Error {}
+
+class UnreachableError extends Error {}
+
+/** a save that is sent again until the server is back */
+class RetryError extends Error {}
+
+interface Save {
+  input:       AnswerInput;
+  /** sent again until the server has it; words alone wait in their line instead */
+  isInsistent: boolean;
+}
 
 /** the server has no such job, as opposed to one it cannot read */
 export const isMissing = (error: unknown) => error instanceof MissingError;

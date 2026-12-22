@@ -109,6 +109,12 @@ describe('writeAnswer', () => {
     ).rejects.toThrow('has no option 3');
   });
 
+  it('refuses a tick with nothing picked or written', async () => {
+    await expect(
+      writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: null }),
+    ).rejects.toThrow('nothing to tick');
+  });
+
   it('keeps every answer when answers arrive at once', async () => {
     await Promise.all([
       writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 }),

@@ -21,3 +21,26 @@ export const openCountOf = (
 /** no answer goes here: its pin is gone, or its round is cleared */
 export const isLocked = (ask: AskView) =>
   ask.isMoved || ask.state === 'cleared';
+
+/** an option picked, one the designer took away since included, or «you decide» */
+export const hasChoice = (ask: AskView) =>
+  ask.answer !== undefined &&
+  (ask.answer.picked !== null || ask.answer.youDecide);
+
+export const hasNotes = (ask: AskView) => (ask.answer?.notes.length ?? 0) > 0;
+
+/** ticked, and handed over since */
+export const isSent = (ask: AskView) => ask.state !== 'open' && !ask.isStaged;
+
+/** with this ask ticked no other is open, so its tick sends the round; words half typed under another hold it back */
+export const isLastOpen = (
+  asks: readonly AskView[],
+  ask: AskView,
+  hasDraft: (other: AskView) => boolean,
+) =>
+  asks.every(
+    (other) =>
+      other.id === ask.id ||
+      isLocked(other) ||
+      (other.state !== 'open' && !hasDraft(other)),
+  );

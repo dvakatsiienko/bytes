@@ -1,18 +1,23 @@
+import { useId } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { Textarea } from '@ui/kit/components/textarea';
 
 import type { AskView } from '../../wire/index.ts';
-import { isLocked } from '@/asks/ask-order.ts';
+import { hasChoice, hasNotes, isLocked, isSent } from '@/asks/ask-order.ts';
 import type { Draft } from '@/asks/drafts.ts';
 import { dropDraft } from '@/asks/drafts.ts';
+import { TickButton } from '@/asks/tick-button';
 
 /**
- * The line under an ask: Enter answers with the note, leaving it only saves the
- * note. On a locked ask the words typed so far stay, as text.
+ * The line under an ask, and its tick: Enter saves the words and ticks, leaving
+ * the line only saves them. On a locked ask the words typed so far stay, as text.
  */
 export const NoteLine = (props: NoteLineProps) => {
-  const hasNotes = (props.ask.answer?.notes.length ?? 0) > 0;
-  if (isLocked(props.ask))
+  const hintId = useId();
+  const { ask } = props;
+  const hasDraft = props.line.trim() !== '';
+  const canTick = hasDraft || hasChoice(ask) || hasNotes(ask);
+  if (isLocked(ask))
     return props.line ? (
       <p className = 'text-sm'>
         <span className = 'text-muted-foreground'>
@@ -22,55 +27,84 @@ export const NoteLine = (props: NoteLineProps) => {
       </p>
     ) : null;
 
+  const hint = (() => {
+    if (!canTick) {
+      if (ask.options.length === 0)
+        return 'nothing to tick yet: write your answer';
+
+      return ask.recommend === undefined
+        ? 'nothing to tick yet: pick an option or write a note'
+        : 'nothing to tick yet: pick, write a note, or press Enter for the recommended one';
+    }
+    if (ask.state !== 'open' && !hasDraft) return null;
+    if (props.isLast) return 'the last open ask: its tick sends the round';
+
+    return hasDraft ? null : 'saved, and no answer until you tick it';
+  })();
+
   return (
-    <>
+    <div className = 'flex flex-col gap-1.5'>
       <form
+        className = 'flex items-end gap-1.5'
         onSubmit = { (event) => {
           event.preventDefault();
-          props.onNote(true);
+          if (canTick) props.onTick(false);
         } }>
         <Textarea
-          aria-label = { `add a note to ${ props.ask.id }` }
-          className = 'min-h-9 resize-none'
+          aria-label = { `add a note to ${ ask.id }` }
+          className = 'min-h-9 min-w-0 flex-1 resize-none'
+          placeholder = { ask.options.length > 0 ? 'add a note' : 'your answer' }
           // read-only, never disabled: the focus stays, so the next digit is typed and picks nothing
           readOnly = { props.isSaving }
           rows = { 1 }
           value = { props.line }
-          placeholder = {
-            props.ask.options.length > 0
-              ? 'add a note — Enter answers with it'
-              : 'your answer — Enter to give it'
-          }
-          onBlur = { () => props.onNote(false) }
+          onBlur = { props.onLeave }
           onChange = { (event) => props.onType(event.target.value) }
           onKeyDown = { (event) => {
             if (event.key === 'Escape') event.currentTarget.blur();
             if (
-              event.key === 'Enter' &&
-              !event.shiftKey &&
-              !event.nativeEvent.isComposing
-            ) {
-              event.preventDefault();
-              if (!event.repeat) event.currentTarget.form?.requestSubmit();
-            }
+              event.key !== 'Enter' ||
+              event.shiftKey ||
+              event.nativeEvent.isComposing
+            )
+              return;
+            event.preventDefault();
+            if (event.repeat) return;
+            if (!(event.metaKey || event.ctrlKey))
+              event.currentTarget.form?.requestSubmit();
+            else if (canTick && (hasDraft || !isSent(ask))) props.onTick(true);
           } }
         />
+        <TickButton
+          ask = { ask }
+          canTick = { canTick }
+          hasDraft = { hasDraft }
+          hintId = { hintId }
+          isLast = { props.isLast }
+          onTick = { props.onTick }
+          onUntick = { props.onUntick }
+        />
       </form>
-      { props.error ? (
-        <p className = 'text-sm text-destructive' role = 'alert'>
-          not saved: { props.error }
-          { props.line
-            ? ' — your words stay in the line, Enter tries again'
-            : null }
-        </p>
-      ) : null }
-      { props.ask.state === 'open' && hasNotes && !props.line ? (
-        <p className = 'text-sm text-muted-foreground'>
-          saved, and the ask is still open — Enter in the line makes your note
-          the answer
-        </p>
-      ) : null }
-    </>
+      <p className = 'text-sm text-muted-foreground empty:hidden' id = { hintId }>
+        { hint }
+      </p>
+      <SaveProblem { ...props } />
+    </div>
+  );
+};
+
+const SaveProblem = (props: NoteLineProps) => {
+  if (!(props.error || props.retrying)) return null;
+
+  return (
+    <p className = 'text-sm text-destructive' role = 'alert'>
+      { props.retrying
+        ? `not saved: ${ props.retrying } — it is saved by itself once the server is back`
+        : `not saved: ${ props.error }` }
+      { props.line && !props.retrying
+        ? ' — your words stay in the line, Enter tries again'
+        : null }
+    </p>
   );
 };
 
@@ -109,9 +143,15 @@ interface NoteLineProps {
   ask:      AskView;
   /** why the last save of this ask failed */
   error:    string | undefined;
+  /** its tick sends the round */
+  isLast:   boolean;
   isSaving: boolean;
   /** the words typed and not saved yet */
   line:     string;
-  onNote:   (isAnswer: boolean) => void;
+  onLeave:  () => void;
+  onTick:   (sendNow: boolean) => void;
   onType:   (text: string) => void;
+  onUntick: () => void;
+  /** why the save on its way did not land yet; it is tried again by itself */
+  retrying: string | undefined;
 }
