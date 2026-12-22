@@ -193,6 +193,9 @@ export const Surface = (props: SurfaceProps) => {
           onPointerDown: (event) => {
             if (!(event.target as Element).closest('.loupe-board-live'))
               setLiveBoard(null);
+            // the surface swallows the press, so the note line would keep the focus and its words unsaved
+            if (document.activeElement instanceof HTMLTextAreaElement)
+              document.activeElement.blur();
           },
         }}>
         <div

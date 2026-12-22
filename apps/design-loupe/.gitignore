@@ -3,3 +3,5 @@
 # made by `bun run loupe:fixture` from the studio boards; answers are what a test run writes
 fixtures/*/boards/
 fixtures/*/answers.json
+fixtures/*/replies/
+fixtures/*/.answers-imported

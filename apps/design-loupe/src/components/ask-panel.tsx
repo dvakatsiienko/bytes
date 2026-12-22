@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Button } from '@ui/kit/components/button';
-import { Input } from '@ui/kit/components/input';
 import { Kbd } from '@ui/kit/components/kbd';
+import { Textarea } from '@ui/kit/components/textarea';
 import { cn } from 'cn';
 import {
   CheckIcon,
@@ -13,6 +13,15 @@ import {
 
 import type { AskView, BoardView, JobView } from '../../server/job.ts';
 import { useAnswer, useReopen, useSendToDesigner } from '@/api.ts';
+import type { Draft } from '@/drafts.ts';
+import {
+  draftKey,
+  draftOf,
+  dropDraft,
+  settleDraft,
+  typeDraft,
+  useDrafts,
+} from '@/drafts.ts';
 import type { Route } from '@/route.ts';
 import {
   askIdOf,
@@ -21,32 +30,71 @@ import {
   handleLinkClick,
   navigate,
 } from '@/route.ts';
-import { stepAsk } from '@/view.ts';
+import { openCountOf, stepAsk } from '@/view.ts';
 
 /**
  * The round's asks, one open at a time. Keys: `1`–`9` pick an option, Enter
  * takes the recommendation, `j` / `k` move between asks; in the note line,
- * Enter adds the note, and so does leaving it. A question is text to read, copy or have read aloud,
+ * Enter answers with the note, and leaving it only saves the note. A question is text to read, copy or have read aloud,
  * so it is never inside a link: only an ask's header line and its board line
  * jump the view.
  */
 export const AskPanel = (props: AskPanelProps) => {
   const answer = useAnswer();
+  const drafts = useDrafts();
+  const [ errors, setErrors ] = useState<Record<string, string>>({});
   const askId = askIdOf(props.target);
   const active = props.job.asks.find((ask) => ask.id === askId);
+  const jobName = props.job.name;
 
-  const pick = (
-    ask: AskView,
-    index: number,
-    note = '',
-    onSaved?: () => void,
-  ) => {
-    if (index < ask.options.length)
-      answer.mutate(
-        { id: ask.id, note, pick: index },
-        onSaved === undefined ? {} : { onSuccess: onSaved },
+  /** saves the line's words, with a pick or alone; they stay in the line until the server has them */
+  const save = (ask: AskView, how: { index?: number; isAnswer: boolean }) => {
+    const key = draftKey(jobName, ask);
+    const typed = draftOf(key);
+    if (typed && typed.text.trim() === '') dropDraft(key);
+    const draft = typed?.text.trim() ? typed : undefined;
+    const option = how.index === undefined ? undefined : ask.options[ how.index ];
+    if (how.index !== undefined && option === undefined) return;
+    const hasNotes = (ask.answer?.notes.length ?? 0) > 0;
+    const isEnterOnNotes =
+      how.isAnswer && hasNotes && ask.state === 'open' && !draft;
+    if (option === undefined && !draft && !isEnterOnNotes) return;
+    answer
+      .mutateAsync({
+        id:       ask.id,
+        isAnswer: how.isAnswer,
+        key:      draft?.key,
+        note:     draft?.text ?? '',
+        option,
+        pick:     how.index ?? null,
+        question: ask.question,
+      })
+      .then(
+        () => {
+          if (draft) settleDraft(key, draft);
+          setErrors(({ [ key ]: _solved, ...rest }) => rest);
+        },
+        (error: unknown) =>
+          setErrors((before) => ({
+            ...before,
+            [ key ]: error instanceof Error ? error.message : String(error),
+          })),
       );
   };
+  const pick = (ask: AskView, index: number) =>
+    save(ask, { index, isAnswer: true });
+
+  // Back, j, k or a link leaves the ask with no blur: its line is saved all the same
+  const leftRef = useRef(active);
+  const saveLeft = useEffectEvent((ask: AskView) =>
+    save(ask, { isAnswer: false }),
+  );
+  useEffect(() => {
+    const left = leftRef.current;
+    leftRef.current = active;
+    if (left && left.id !== active?.id) saveLeft(left);
+  }, [ active ]);
+
   const keysRef = useRef({
     active,
     asks: props.job.asks,
@@ -72,8 +120,8 @@ export const AskPanel = (props: AskPanelProps) => {
 
         return;
       }
-      // a moved ask is locked: no key answers it
-      if (!keys.active || keys.active.isMoved) return;
+      // a moved or a cleared ask is locked: no key answers it
+      if (!keys.active || isLocked(keys.active)) return;
       if (OPTION_KEY.test(event.key)) {
         keys.pick(keys.active, Number(event.key) - 1);
 
@@ -108,6 +156,12 @@ export const AskPanel = (props: AskPanelProps) => {
           job = { props.job.name }>
           <span className = 'font-mono'>{ ask.id }</span>
           <StateChip ask = { ask } />
+          { isActive ? null : (
+            <UnsavedMark
+              hasError = { draftKey(jobName, ask) in errors }
+              hasNote = { draftKey(jobName, ask) in drafts }
+            />
+          ) }
         </AskLink>
         <p
           className = { cn(
@@ -120,17 +174,13 @@ export const AskPanel = (props: AskPanelProps) => {
           <AskDetail
             ask = { ask }
             board = { props.job.boards.find((board) => board.file === ask.board) }
-            // a failed save shows on the ask it was for, never on the next one
-            error = { answer.variables?.id === ask.id ? answer.error : null }
-            isSaving = { answer.isPending }
+            error = { errors[ draftKey(jobName, ask) ] }
+            isSaving = { answer.isPending && answer.variables.id === ask.id }
             job = { props.job.name }
-            onNote = { (note, onSaved) =>
-              answer.mutate(
-                { id: ask.id, note, pick: null },
-                { onSuccess: onSaved },
-              )
-            }
-            onPick = { (index, note, onSaved) => pick(ask, index, note, onSaved) }
+            line = { drafts[ draftKey(jobName, ask) ]?.text ?? '' }
+            onNote = { (isAnswer) => save(ask, { isAnswer }) }
+            onPick = { (index) => pick(ask, index) }
+            onType = { (text) => typeDraft(jobName, ask, text) }
           />
         ) : null }
       </li>
@@ -162,15 +212,24 @@ export const AskPanel = (props: AskPanelProps) => {
       </header>
       { active ? null : (
         <div className = 'border-b px-5 py-4 text-sm text-muted-foreground'>
-          <RoundSummary asks = { props.job.asks.length } open = { props.openCount } />
+          <RoundSummary
+            asks = { props.job.asks.length }
+            isStaged = { stagedCountOf(props.job) > 0 }
+            open = { props.openCount }
+          />
         </div>
       ) }
-      <ol className = 'min-h-0 flex-1 overflow-y-auto py-1'>{ askListJSX }</ol>
-      <RoundBar
-        sent = { props.job.sent }
-        total = { props.job.asks.filter((ask) => !ask.isMoved).length }
-        unsent = { props.job.unsent }
-      />
+      <div className = 'min-h-0 flex-1 overflow-y-auto py-1'>
+        <LeftDrafts
+          drafts = { Object.entries(drafts).filter(
+            ([ key, draft ]) =>
+              draft.job === jobName &&
+              !props.job.asks.some((ask) => draftKey(jobName, ask) === key),
+          ) }
+        />
+        <ol>{ askListJSX }</ol>
+      </div>
+      <RoundBar job = { props.job } />
       <footer className = 'flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-5 py-2.5 text-xs text-muted-foreground [&_kbd]:text-foreground'>
         <span>
           <Kbd>1</Kbd>–<Kbd>9</Kbd> pick
@@ -194,14 +253,8 @@ export const AskPanel = (props: AskPanelProps) => {
 
 const AskDetail = (props: AskDetailProps) => {
   const reopen = useReopen();
-  const [ line, setLine ] = useState('');
   const picked = props.ask.answer?.pick ?? null;
-  // the typed words leave the line only once they are on disk
-  const clearLine = () => setLine('');
-  const saveLine = () => {
-    if (props.isSaving || line.trim() === '') return;
-    props.onNote(line, clearLine);
-  };
+  const lostPick = picked === null ? props.ask.answer?.picked : null;
 
   const optionListJSX = props.ask.options.map((option, index) => {
     const isPicked = picked === index;
@@ -211,10 +264,11 @@ const AskDetail = (props: AskDetailProps) => {
         <Button
           aria-pressed = { isPicked }
           className = 'h-auto w-full justify-start gap-2.5 py-2 text-left whitespace-normal'
-          data-pick-of = { props.ask.id }
-          disabled = { props.isSaving || props.ask.isMoved }
+          disabled = { isLocked(props.ask) }
           variant = { isPicked ? 'default' : 'outline' }
-          onClick = { () => props.onPick(index, line, clearLine) }>
+          onClick = { () => props.onPick(index) }
+          // the press leaves the focus in the line, so its words go with the pick, in one save
+          onMouseDown = { (event) => event.preventDefault() }>
           <Kbd
             className = {
               isPicked ? 'bg-primary-foreground/20 text-primary-foreground' : ''
@@ -238,7 +292,7 @@ const AskDetail = (props: AskDetailProps) => {
 
   const noteListJSX = (props.ask.answer?.notes ?? []).map((note) => {
     return (
-      <li key = { note.at } className = 'text-sm'>
+      <li key = { note.at } className = 'text-sm whitespace-pre-wrap'>
         <time
           className = 'mr-2 text-xs text-muted-foreground tabular-nums'
           dateTime = { note.at }>
@@ -253,8 +307,14 @@ const AskDetail = (props: AskDetailProps) => {
     switch (props.ask.state) {
       case 'open':
         return null;
+      case 'cleared':
+        return <span>its round is over and its replies are cleared</span>;
       case 'answered':
-        return <span>answered — waiting for the designer</span>;
+        return props.ask.isStaged ? (
+          <span>not sent yet — it goes with the next handover</span>
+        ) : (
+          <span>sent — the designer has not read it yet</span>
+        );
       case 'seen':
         return <span>seen by the designer</span>;
       case 'applied':
@@ -298,6 +358,11 @@ const AskDetail = (props: AskDetailProps) => {
       { props.ask.options.length > 0 ? (
         <ol className = 'flex flex-col gap-1.5'>{ optionListJSX }</ol>
       ) : null }
+      { lostPick ? (
+        <p className = 'text-sm'>
+          you picked «{ lostPick }», which is no longer an option
+        </p>
+      ) : null }
       { props.ask.why ? (
         <p className = 'text-sm text-muted-foreground'>
           <span className = 'text-foreground'>why the recommendation:</span>{ ' ' }
@@ -309,51 +374,81 @@ const AskDetail = (props: AskDetailProps) => {
           { noteListJSX }
         </ol>
       ) : null }
-      { props.ask.isMoved ? null : (
+      { isLocked(props.ask) && props.line ? (
+        <p className = 'text-sm'>
+          <span className = 'text-muted-foreground'>
+            your words, kept and not saved:
+          </span>{ ' ' }
+          <span className = 'whitespace-pre-wrap select-text'>{ props.line }</span>
+        </p>
+      ) : null }
+      { isLocked(props.ask) ? null : (
         <form
           onSubmit = { (event) => {
             event.preventDefault();
-            saveLine();
+            props.onNote(true);
           } }>
-          <Input
+          <Textarea
             aria-label = { `add a note to ${ props.ask.id }` }
-            disabled = { props.isSaving }
-            value = { line }
+            className = 'min-h-9 resize-none'
+            // read-only, never disabled: the focus stays, so the next digit is typed and picks nothing
+            readOnly = { props.isSaving }
+            rows = { 1 }
+            value = { props.line }
             placeholder = {
               props.ask.options.length > 0
-                ? 'add a note — saved with your pick, on Enter, or when you leave the line'
-                : 'your answer — saved on Enter, or when you leave the line'
+                ? 'add a note — Enter answers with it'
+                : 'your answer — Enter to give it'
             }
-            onBlur = { (event) => {
-              // a pick takes the note with it, in one save
-              const next = event.relatedTarget;
-              if (next instanceof HTMLElement && next.dataset.pickOf) return;
-              saveLine();
-            } }
-            onChange = { (event) => setLine(event.target.value) }
+            onBlur = { () => props.onNote(false) }
+            onChange = { (event) => props.onType(event.target.value) }
             onKeyDown = { (event) => {
               if (event.key === 'Escape') event.currentTarget.blur();
+              if (
+                event.key === 'Enter' &&
+                !event.shiftKey &&
+                !event.nativeEvent.isComposing
+              ) {
+                event.preventDefault();
+                if (!event.repeat) event.currentTarget.form?.requestSubmit();
+              }
             } }
           />
         </form>
       ) }
-      { props.error ? (
+      { props.error && !isLocked(props.ask) ? (
         <p className = 'text-sm text-destructive' role = 'alert'>
-          { props.error.message }
+          not saved: { props.error }
+          { props.line
+            ? ' — your words stay in the line, Enter tries again'
+            : null }
+        </p>
+      ) : null }
+      { props.ask.state === 'open' && noteListJSX.length > 0 && !props.line ? (
+        <p className = 'text-sm text-muted-foreground'>
+          saved, and the ask is still open — Enter in the line makes your note
+          the answer
         </p>
       ) : null }
       { statusJSX && !props.ask.isMoved ? (
         <div className = 'flex items-center gap-2 text-sm text-muted-foreground'>
           { statusJSX }
-          <Button
-            className = 'ml-auto'
-            disabled = { reopen.isPending }
-            size = 'sm'
-            variant = 'ghost'
-            onClick = { () => reopen.mutate(props.ask.id) }>
-            reopen
-          </Button>
+          { isLocked(props.ask) ? null : (
+            <Button
+              className = 'ml-auto'
+              disabled = { reopen.isPending }
+              size = 'sm'
+              variant = 'ghost'
+              onClick = { () => reopen.mutate(props.ask.id) }>
+              reopen
+            </Button>
+          ) }
         </div>
+      ) : null }
+      { reopen.error ? (
+        <p className = 'text-sm text-destructive' role = 'alert'>
+          not reopened: { reopen.error.message }
+        </p>
       ) : null }
     </div>
   );
@@ -380,59 +475,139 @@ const AskLink = (props: AskLinkProps) => {
   );
 };
 
-/**
- * The round goes to the designer in one handover: by itself once every ask is
- * answered, or now with «send to designer». Each answer shows «answered» at once;
- * the designer hears none of them until the handover.
- */
-const RoundBar = (props: RoundBarProps) => {
-  const sendToDesigner = useSendToDesigner();
-  const last = props.sent.at(-1);
+/** what did not reach the server on an ask he has left */
+const UnsavedMark = (props: { hasError: boolean; hasNote: boolean }) => {
+  if (!props.hasNote && !props.hasError) return null;
 
   return (
-    <output className = 'flex items-center gap-3 border-t px-5 py-2.5 text-sm text-muted-foreground'>
-      <RoundStatus
-        last = { last }
-        staged = { props.unsent.length }
-        total = { props.total }
-      />
-      <Button
-        className = 'ml-auto'
-        disabled = { props.unsent.length === 0 || sendToDesigner.isPending }
-        size = 'sm'
-        variant = 'outline'
-        onClick = { () => sendToDesigner.mutate() }>
-        send to designer
-      </Button>
-    </output>
+    <span className = 'text-destructive'>
+      { props.hasNote ? 'a note is not saved' : 'your pick is not saved' }
+    </span>
   );
 };
 
-const RoundStatus = (props: RoundStatusProps) => {
-  if (props.last && props.staged === 0)
+/** words typed for a question the designer took away: his to copy, and only he throws them away */
+const LeftDrafts = (props: { drafts: [string, Draft][] }) => {
+  if (props.drafts.length === 0) return null;
+  const draftListJSX = props.drafts.map(([ key, draft ]) => {
+    return (
+      <li key = { key } className = 'flex flex-col gap-1 text-sm'>
+        <p className = 'text-muted-foreground select-text'>{ draft.question }</p>
+        <p className = 'whitespace-pre-wrap select-text'>{ draft.text }</p>
+        <Button
+          className = '-ml-2.5 self-start'
+          size = 'sm'
+          variant = 'ghost'
+          onClick = { () => dropDraft(key) }>
+          throw away
+        </Button>
+      </li>
+    );
+  });
+
+  return (
+    <section
+      aria-label = 'notes without a question'
+      className = 'mx-5 my-3 flex flex-col gap-2 rounded-md border border-dashed px-3 py-2'>
+      <h2 className = 'text-sm font-medium'>
+        not sent: the question is gone from this round
+      </h2>
+      <ul className = 'flex flex-col gap-3'>{ draftListJSX }</ul>
+    </section>
+  );
+};
+
+/**
+ * The round goes to the designer in one handover: by itself once every ask is
+ * answered, or now with «send to designer». The bar speaks for this round
+ * alone, and never calls something sent while a change still waits.
+ */
+const RoundBar = (props: { job: JobView }) => {
+  const sendToDesigner = useSendToDesigner();
+  const staged = stagedCountOf(props.job);
+
+  return (
+    <div className = 'flex flex-col gap-1 border-t px-5 py-2.5 text-sm text-muted-foreground'>
+      <div className = 'flex items-center gap-3'>
+        <output>
+          <RoundStatus job = { props.job } />
+        </output>
+        <Button
+          className = 'ml-auto'
+          disabled = { staged === 0 || sendToDesigner.isPending }
+          size = 'sm'
+          variant = 'outline'
+          onClick = { () => sendToDesigner.mutate() }>
+          send to designer
+        </Button>
+      </div>
+      { sendToDesigner.error ? (
+        <p className = 'text-destructive' role = 'alert'>
+          not sent: { sendToDesigner.error.message }
+        </p>
+      ) : null }
+    </div>
+  );
+};
+
+const RoundStatus = (props: { job: JobView }) => {
+  const { asks, round, sent, unsent, unsentFromBefore, unsentMoved } =
+    props.job;
+  const live = asks.filter((ask) => !isLocked(ask));
+  const open = openCountOf(asks);
+  const waiting =
+    unsentMoved > 0
+      ? `, ${ unsentMoved } ${ unsentMoved === 1 ? 'waits for its pin' : 'wait for their pins' }`
+      : null;
+  const last = sent.findLast((handover) => handover.round === round);
+  if (last && stagedCountOf(props.job) === 0) {
+    const isRead = open === 0 && live.every((ask) => ask.state !== 'answered');
+
     return (
       <span>
         sent to the designer at{ ' ' }
-        <time dateTime = { props.last.at }>{ clockOf(props.last.at) }</time>
+        <time dateTime = { last.at }>{ clockOf(last.at) }</time>
+        { isRead ? ', and read' : null }
+        { open > 0 ? `, ${ open } still open` : null }
+        { waiting }
       </span>
     );
+  }
+  // a note or a reopen on an open ask goes out too, and is no answer
+  const staged = live.filter(
+    (ask) => unsent.includes(ask.id) && ask.state !== 'open',
+  ).length;
+  const changed = unsent.length - staged;
 
   return (
     <span className = 'tabular-nums'>
-      <span className = 'font-medium text-foreground'>{ props.staged }</span> of{ ' ' }
-      { props.total } { props.total === 1 ? 'answer' : 'answers' } staged
+      <span className = 'font-medium text-foreground'>{ staged }</span> of{ ' ' }
+      { live.length } { live.length === 1 ? 'answer' : 'answers' } staged
+      { changed > 0
+        ? `, ${ changed } open ${ changed === 1 ? 'ask' : 'asks' } changed`
+        : null }
+      { unsentFromBefore > 0
+        ? `, ${ unsentFromBefore } from the last round`
+        : null }
+      { waiting }
     </span>
   );
 };
 
 /** the panel's default with no ask open: what is left, or that nothing is */
-const RoundSummary = (props: { asks: number; open: number }) => {
+const RoundSummary = (props: {
+  asks:     number;
+  isStaged: boolean;
+  open:     number;
+}) => {
   if (props.asks === 0) return <p>no asks in this round yet</p>;
   if (props.open === 0)
     return (
       <p>
         <CheckIcon aria-hidden className = 'mr-1 inline size-4 text-loupe' />
-        every ask is answered — the designer wakes on each one
+        { props.isStaged
+          ? 'every ask is answered — «send to designer» hands over your last changes'
+          : 'every ask is answered' }
       </p>
     );
 
@@ -451,10 +626,13 @@ const StateChip = (props: { ask: AskView }) => {
         target moved
       </span>
     );
-  const label =
-    props.ask.state === 'applied'
-      ? `applied in ${ props.ask.applied?.in }`
-      : props.ask.state;
+  const label = {
+    answered: props.ask.isStaged ? 'answered, not sent' : 'answered, sent',
+    applied:  `applied in ${ props.ask.applied?.in }`,
+    cleared:  'cleared',
+    open:     'open',
+    seen:     'seen',
+  }[ props.ask.state ];
 
   return (
     <span
@@ -468,6 +646,11 @@ const StateChip = (props: { ask: AskView }) => {
     </span>
   );
 };
+
+const isLocked = (ask: AskView) => ask.isMoved || ask.state === 'cleared';
+
+const stagedCountOf = (job: JobView) =>
+  job.unsent.length + job.unsentFromBefore;
 
 const OPTION_KEY = /^[1-9]$/u;
 
@@ -495,25 +678,16 @@ interface AskPanelProps {
 interface AskDetailProps {
   ask:      AskView;
   board:    BoardView | undefined;
-  error:    Error | null;
+  /** why the last save of this ask failed */
+  error:    string | undefined;
   isSaving: boolean;
   /** the job's name, the first segment of every link */
   job:      string;
-  onNote:   (note: string, onSaved: () => void) => void;
-  onPick:   (index: number, note: string, onSaved: () => void) => void;
-}
-
-interface RoundBarProps {
-  sent:   JobView[ 'sent' ];
-  /** the live asks: a moved target is locked and left out */
-  total:  number;
-  unsent: string[];
-}
-
-interface RoundStatusProps {
-  last:   JobView[ 'sent' ][ number ] | undefined;
-  staged: number;
-  total:  number;
+  /** the words typed and not saved yet */
+  line:     string;
+  onNote:   (isAnswer: boolean) => void;
+  onPick:   (index: number) => void;
+  onType:   (text: string) => void;
 }
 
 interface AskLinkProps {

@@ -41,15 +41,18 @@ turned it red once — swap that line, run the check, put the line back. A chang
 proven the same way. `broken` and `parallel` write to the job, so `walk` runs first; a walk after
 them needs a fresh `start`.
 
-- `$K broken 5291 <job>` — **a broken asks.json**: plants invalid json, waits for «loupe cannot read
-  the job», restores the file byte for byte (`cmp`) and waits for the asks to come back.
-  - red: `loupe.tsx` `if (job.isError)` → `if (job.isError && !job.data)` — the page keeps the old
-    job → `🐞 … no alert · asks · the file same`
+- `$K typed 5291 <job> <pid>` — **typed words**: a half-typed line through a reload, another ask, a press on
+  the desk, Enter, a dead server and a reused ask id. It stops the server `<pid>` and starts its own, whose
+  pid it prints: `stop` that one. It answers asks, so it wants a fresh `start`.
+  - red: `drafts.ts` `localStorage.setItem(STORE_KEY, raw)` taken out → `🐞 typed words, a reload — «»`
+- `$K broken 5291 <job>` — **a broken asks.json**: plants invalid json; an open page keeps its asks under a
+  banner, a cold one says «loupe cannot read the job»; restores the file byte for byte (`cmp`) and waits for the asks to come back.
+  - red: `loupe.tsx` `if (!job.data)` → `if (job.isError)` — the open page loses its asks →
+    `🐞 … no banner, 0 asks`
 - `$K parallel 5291 <job> [n]` — **parallel POSTs**: n notes (default 8) posted to `ask-1` at once;
-  every one must answer 200 and land in `answers.json`.
-  - red: `server/job.ts` `inTurn(() => writeAnswerNow(jobDir, input))` → `writeAnswerNow(jobDir,
-    input)` — vite restarts the server on the swap, or `start` one after it → `🐞 … <n> of 8 in
-    answers.json`, n below 8 (1 and 2 seen)
+  every one must answer 200 and land in the round's file.
+  - red: `server/log-file.ts` `open(roundPath(jobDir, round), 'a+')` → `'w+'` — each write empties the file →
+    `🐞 … <n> of 8 in the log`, n below 8
 - `$K loads 5291 [/path…]` — **the iframe load counter**: opens the first path cold, moves in page
   to each next one (default `/speak /speak/ask/1`), and counts each board revision's iframe loads
   from resource timing (`probes/loads.js`); one loaded twice prints as `<file>?rev=<rev>×<n>`. A new

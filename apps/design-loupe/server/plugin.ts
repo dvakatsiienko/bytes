@@ -8,6 +8,7 @@ import { z } from 'zod';
 
 import {
   boardsDirOf,
+  closeRound,
   InputError,
   readAsks,
   readJob,
@@ -15,12 +16,13 @@ import {
   sendToDesigner,
   writeAnswer,
 } from './job.ts';
+import { repliesDir } from './log-file.ts';
 
 /**
  * design-loupe's local api on the vite dev server:
  *
  *   GET  /api/job              the job: boards, asks, answers, states
- *   POST /api/answer           {id, pick, text} — dima's answer
+ *   POST /api/answer           {id, pick, note, …} — dima's answer, or a note saved on leaving the line
  *   POST /api/reopen           {id} — drops the answer
  *   POST /api/send             {} — «send to designer»: hands the round's answers to the designer
  *   GET  /boards/<file>        a board file, its assets, and `support.js` (the runtime)
@@ -80,10 +82,16 @@ export const boardPath = (boardsDir: string, urlPath: string) => {
 export const runtimeOf = (appDir: string) =>
   join(appDir, '.runtime/dc-runtime.js');
 
+/** far above any typed note; it stops a pasted file */
+const NOTE_LIMIT = 20_000;
 const answerBody = z.object({
-  id:   z.string(),
-  note: z.string().max(2000),
-  pick: z.number().int().nonnegative().nullable(),
+  id:       z.string(),
+  isAnswer: z.boolean().optional(),
+  key:      z.string().min(1).optional(),
+  note:     z.string(),
+  option:   z.string().optional(),
+  pick:     z.number().int().nonnegative().nullable(),
+  question: z.string().optional(),
 });
 const reopenBody = z.object({ id: z.string() });
 
@@ -101,6 +109,11 @@ const routeApi = async (
   if (req.method === 'POST' && path === '/answer') {
     const body = answerBody.safeParse(await readBody(req));
     if (!body.success) throw new InputError('an answer is {id, pick, note}');
+    const { length } = body.data.note;
+    if (length > NOTE_LIMIT)
+      throw new InputError(
+        `a note holds up to ${ NOTE_LIMIT } characters, this one has ${ length }`,
+      );
     await writeAnswer(jobDir, body.data);
     send(res, 200, { ok: true });
 
@@ -182,6 +195,17 @@ const watchJob = (server: ViteDevServer, jobDir: string) => {
       80,
     );
   };
+  // the last open ask can lose its pin: looked at once the designer's writes have been quiet for a while
+  let quiet: ReturnType<typeof setTimeout> | undefined;
+  const closeRoundSoon = () => {
+    clearTimeout(quiet);
+    quiet = setTimeout(() => {
+      closeRound(jobDir).catch((error: unknown) => {
+        // a half-written asks.json: its next write asks again
+        server.config.logger.warn(`loupe: ${ errorText(error) }`);
+      });
+    }, QUIET_MS);
+  };
   // the boards folder comes from asks.json, so a new round can move it: re-read on every asks.json change
   let boards: { dir: string; handle: FSWatcher } | undefined;
   const followBoards = async () => {
@@ -192,21 +216,37 @@ const watchJob = (server: ViteDevServer, jobDir: string) => {
     boards?.handle.close();
     boards =
       dir && relative(jobDir, dir) !== '' && existsSync(dir)
-        ? { dir, handle: watch(dir, announce) }
+        ? {
+            dir,
+            handle: watch(dir, () => {
+              announce();
+              closeRoundSoon();
+            }),
+          }
         : undefined;
   };
   const job = existsSync(jobDir)
-    ? watch(jobDir, (_event, file) => {
+    ? watch(jobDir, { recursive: true }, (_event, file) => {
+        // the takes live deeper in the same folder; only the job's own files and the log speak here
+        if (file?.includes(sep) && !file.startsWith(`${ repliesDir }${ sep }`))
+          return;
         announce();
-        if (file === 'asks.json') followBoards();
+        if (file === 'asks.json') {
+          followBoards();
+          closeRoundSoon();
+        }
       })
     : undefined;
   followBoards();
+  if (job) closeRoundSoon();
   server.httpServer?.on('close', () => {
+    clearTimeout(quiet);
     job?.close();
     boards?.handle.close();
   });
 };
+
+const QUIET_MS = 2000;
 
 const readBody = async (req: IncomingMessage): Promise<unknown> => {
   const chunks: Buffer[] = [];
@@ -234,7 +274,7 @@ const errorText = (error: unknown) => {
 };
 
 interface LoupeOptions {
-  /** the job folder: asks.json, answers.json */
+  /** the job folder: asks.json, replies/ */
   jobDir:  string;
   /** the canvas runtime every board loads as ./support.js */
   runtime: string;
