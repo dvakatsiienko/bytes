@@ -299,6 +299,18 @@ it('hands his words on comments to the designer once, with no answer beside them
   expect((await readJob(job)).unsentComments).toBe(0);
   await expect(sendToDesigner(job)).rejects.toThrow('nothing new');
 
+  // the taken back one: a handover not printed yet tells it, so it is not told again
+  await writeJobComments(job, 'dima', [ opening('no') ]);
+  await sendToDesigner(job);
+  await readJobComments(job, 'clio');
+  await say('dima', 'remove', 4);
+  expect((await readJob(job)).unsentComments).toBe(1);
+  const late = (await readJobLog(job)).handovers.at(-1)?.handover ?? '';
+  expect((await readHandedOver(job, late)).comments).toMatchObject([
+    { number: 4, state: 'taken back' },
+  ]);
+  expect((await readJob(job)).unsentComments).toBe(0);
+
   // a wait that has not run yet keeps the round's file, and its mark lands
   await markDelivered(job, first.id, 1);
   expect((await readJobLog(job)).delivered.has(first.id)).toBe(true);
@@ -309,12 +321,12 @@ it('hands his words on comments to the designer once, with no answer beside them
   expect((await readJob(job)).unsentComments).toBe(1);
   // an agent's question hears it, his answer to that is new again
   await claimJobComments(job, 'clio');
-  await say('clio', 'reply', 4, 'which blue?');
+  await say('clio', 'reply', 5, 'which blue?');
   expect((await readJob(job)).unsentComments).toBe(0);
-  await say('dima', 'reply', 4, 'sky');
+  await say('dima', 'reply', 5, 'sky');
   expect((await readJob(job)).unsentComments).toBe(1);
   const second = await sent();
-  expect(second.comments).toMatchObject([{ number: 4 }]);
+  expect(second.comments).toMatchObject([{ number: 5 }]);
   expect(second.resolved).toEqual([]);
 });
 

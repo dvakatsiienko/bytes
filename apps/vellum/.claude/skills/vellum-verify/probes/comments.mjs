@@ -438,24 +438,22 @@ const talk = async () => {
   const { number: busy } = now.comments.at(-1);
   await openComment(busy);
   ab('focus', '[data-line]');
-  type('wait, ');
   answers('clio', `#${ busy } resolve done`);
   await until(panel, (text) => text.includes('clio resolved it'));
   await rest(300);
-  type('not that one');
+  type('wait, not that one');
   ab('press', 'Enter');
   const kept = await until(
     () => find(busy),
     ({ words }) => words.at(-1).by === 'dima',
   );
   check(
-    'an agent resolves a comment while he types under it: his line stays under his hands, and his words go whole, once',
+    'an agent resolves a comment while he is in its line: the line stays under his hands, and his words go whole, once',
     kept.words.map(({ text }) => text).join('|') ===
       'is this the right voice?|done|wait, not that one',
     kept.words,
   );
 
-  // line 10d: reword and take back
   const { address, board } = comments[ 0 ];
   const add = async (text) => {
     const [{ comment }] = await post('comments', {
@@ -465,6 +463,31 @@ const talk = async () => {
 
     return comment;
   };
+
+  // an agent reads the one he is putting in other words
+  const read1 = await add('make it rde');
+  await openComment(read1);
+  await pressButton('reword');
+  await rest(200);
+  js(() => document.activeElement.select());
+  type('make it ');
+  vellum('', 'comments', job, '--as', 'clio', String(read1));
+  await until(panel, (text) => text.includes('an agent has read it'));
+  await rest(300);
+  type('red');
+  ab('press', 'Enter');
+  const under = await until(
+    () => find(read1),
+    ({ words }) => words.length > 1,
+  );
+  check(
+    'an agent reads a comment while he puts it in other words: the line stays, and they go under it as his answer, whole',
+    under.words.map(({ kind, text }) => `${ kind } ${ text }`).join('|') ===
+      'open make it rde|reply make it red',
+    under.words,
+  );
+
+  // line 10d: reword and take back
   const fresh = await add('make it rde');
   await openComment(fresh);
   await pressButton('reword');
@@ -649,6 +672,16 @@ const onBoards = async () => {
   const isSaid =
     panel().includes('once the server is back') &&
     panel().includes('said to nobody');
+  // away and back: they are still on their way, so nothing offers to throw them away
+  js(() => {
+    history.pushState(null, '', '/');
+    dispatchEvent(new PopStateEvent('popstate'));
+  });
+  await rest(300);
+  move(`/comment/${ twin }`);
+  await rest(500);
+  const isStillGoing =
+    panel().includes('said to nobody') && !panel().includes('throw away');
   ab('focus', '[data-line]');
   type('and one more');
   const child = spawn('node', [ 'server/main.ts' ], {
@@ -666,9 +699,10 @@ const onBoards = async () => {
   check(
     'an answer typed while the server is down, behind a tick: the page says so, and both land by themselves, once',
     isSaid &&
+      isStillGoing &&
       (await view()).asks[ 0 ].state !== 'open' &&
       landed.words.filter(({ text }) => text === 'said to nobody').length === 1,
-    isSaid,
+    [ isSaid, isStillGoing ],
     landed.words,
   );
   // the line goes with its page, and he comes back to the asks

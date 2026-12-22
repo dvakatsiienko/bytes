@@ -20,8 +20,8 @@ import {
   jobKey,
   post,
   untilHeard,
-  useHeld,
-  WRITES,
+  useWriteNews,
+  writesOf,
 } from '@/http';
 
 const jobOptions = (job: string) =>
@@ -120,13 +120,13 @@ const answerKey = (job: string) => [ 'answer', job ] as const;
  */
 export const useAnswer = (job: string) => {
   const queryClient = useQueryClient();
-  const { say } = useHeld(job);
+  const { sayHeld } = useWriteNews(job);
 
   return useMutation({
     mutationFn: ({ input, isInsistent }: Save) => {
       const send = () => post(jobApi(job, 'answer'), input);
 
-      return isInsistent ? untilHeard(send, say) : send();
+      return isInsistent ? untilHeard(send, sayHeld) : send();
     },
     mutationKey: answerKey(job),
     networkMode: 'always',
@@ -139,12 +139,12 @@ export const useAnswer = (job: string) => {
     },
     // awaited: a tick counts as on its way until the job is read again
     onSettled: () => {
-      say(null);
+      sayHeld(null);
 
       return queryClient.invalidateQueries({ queryKey: jobKey(job) });
     },
     // so a pick lands after the note it follows
-    scope: WRITES,
+    scope: writesOf(job),
   });
 };
 
@@ -213,7 +213,7 @@ const usePending = (job: string) =>
  * land yet. The saves go one after another, so what holds the first holds them all.
  */
 export const useSaving = (job: string) => {
-  const { why } = useHeld(job);
+  const { held: why } = useWriteNews(job);
 
   return new Map(
     usePending(job).map((input) => [
@@ -228,7 +228,7 @@ export const useReopen = (job: string) => {
 
   return useMutation({
     mutationFn:  (id: string) => post(jobApi(job, 'reopen'), { id }),
-    scope:       WRITES,
+    scope:       writesOf(job),
     networkMode: 'always',
     onSettled:   () => {
       // not awaited: the save is over once the server has it
@@ -244,7 +244,7 @@ export const useSendToDesigner = (job: string) => {
   return useMutation({
     mutationFn:  () => post(jobApi(job, 'send'), {}),
     // behind the saves still on their way, so it takes them too
-    scope:       WRITES,
+    scope:       writesOf(job),
     networkMode: 'always',
     onSettled:   () => {
       // not awaited: the save is over once the server has it

@@ -132,12 +132,12 @@ const Answer = (
   const [ isRewording, setIsRewording ] = useState(
     () => draftOf(reword) !== undefined,
   );
-  // an agent read it while he was putting it in other words: they go under it instead of nowhere
+  // an agent read it before his new words landed: they go under it instead of nowhere
   const { canReword } = comment;
   const opening = comment.words[ 0 ]?.text;
   useEffect(() => {
     const draft = draftOf(reword);
-    if (canReword || !draft) return;
+    if (canReword || isRewording || !draft) return;
     const typed = draftOf(reply)?.text;
     if (draft.text.trim() !== opening)
       typeLine(
@@ -146,29 +146,37 @@ const Answer = (
         typed ? `${ typed }\n${ draft.text }` : draft.text,
       );
     dropDraft(reword);
-  }, [ canReword, job, opening, reply, reword ]);
+  }, [ canReword, isRewording, job, opening, reply, reword ]);
   const does = (kind: 'reopen' | 'remove') => () =>
     write.write({ comment: number, id: crypto.randomUUID(), kind });
 
-  if (isRewording && comment.canReword) {
+  // read meanwhile, the line stays under his hands, and what he types is his answer
+  if (isRewording) {
     const save = () => {
       if (draftOf(reword)?.text.trim() === opening) dropDraft(reword);
-      else write.saveLine(reword);
+      else write.saveLine(reword, canReword ? 'reword' : 'reply');
     };
 
     return (
-      <WordLine
-        isFocused
-        about = {{ ...about, kind: 'reword' }}
-        label = { `new words for comment ${ number }` }
-        name = { reword }
-        placeholder = 'your comment'
-        onLeave = { () => {
-          save();
-          setIsRewording(false);
-        } }
-        onSave = { save }
-      />
+      <div className = 'flex flex-col gap-1.5'>
+        <WordLine
+          isFocused
+          about = {{ ...about, kind: 'reword' }}
+          label = { `new words for comment ${ number }` }
+          name = { reword }
+          placeholder = 'your comment'
+          onLeave = { () => {
+            save();
+            setIsRewording(false);
+          } }
+          onSave = { save }
+        />
+        { canReword ? null : (
+          <output className = 'text-xs text-muted-foreground'>
+            an agent has read it, so this goes under it as your answer
+          </output>
+        ) }
+      </div>
     );
   }
 
@@ -182,6 +190,12 @@ const Answer = (
       kind:    'resolve',
       text:    '',
     });
+  };
+  const pressResolve = () => {
+    resolve();
+    // the press kept the focus in the line, and he is done with it
+    if (document.activeElement instanceof HTMLTextAreaElement)
+      document.activeElement.blur();
   };
 
   return (
@@ -203,7 +217,7 @@ const Answer = (
           <Button
             size = 'sm'
             variant = 'outline'
-            onClick = { resolve }
+            onClick = { pressResolve }
             onMouseDown = { keepFocus }>
             resolve
           </Button>

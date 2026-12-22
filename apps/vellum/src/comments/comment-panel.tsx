@@ -26,7 +26,8 @@ export const CommentPanel = (props: CommentPanelProps) => {
           lineName(job.name, 'reword', openComment),
         ];
   const drafts = useDrafts();
-  const isTyping = ownLines.some((name) => name in drafts);
+  const [ isInLine, setIsInLine ] = useState(false);
+  const isTyping = isInLine || ownLines.some((name) => name in drafts);
   // an agent may answer or resolve it at any moment
   const [ placed, setPlaced ] = useState<Placed | undefined>();
   const group = open && groupOf(open, props.withResolved);
@@ -113,7 +114,12 @@ export const CommentPanel = (props: CommentPanelProps) => {
     });
 
   return (
-    <div className = 'min-h-0 flex-1 scroll-py-3 overflow-y-auto pb-2'>
+    <div
+      className = 'min-h-0 flex-1 scroll-py-3 overflow-y-auto pb-2'
+      onBlur = { () => setIsInLine(false) }
+      onFocus = { ({ target }) =>
+        setIsInLine(target instanceof HTMLTextAreaElement)
+      }>
       { job.brokenComments.length > 0 ? (
         <p className = 'px-5 pt-3 text-sm text-destructive' role = 'alert'>
           a comment cannot be read: { job.brokenComments.join(', ') }
@@ -198,14 +204,14 @@ const isTaken = (target: EventTarget | null, key: string) =>
 
 /** a write that did not land: held up, it goes by itself; refused, it says why */
 export const WriteProblem = (props: Pick<CommentPanelProps, 'write'>) => {
-  const { error, held } = props.write;
-  if (!(held ?? error)) return null;
+  const { held, refused } = props.write;
+  if (!(held ?? refused)) return null;
 
   return (
     <p className = 'border-t px-5 py-2.5 text-sm text-destructive' role = 'alert'>
       { held
         ? `your comment is not saved: ${ held } — keep this page open, it is saved by itself once the server is back`
-        : `your comment is not saved: ${ error }` }
+        : `your comment is not saved: ${ refused }` }
     </p>
   );
 };
@@ -256,21 +262,25 @@ const LeftLines = (props: {
   if (left.length === 0) return null;
   const lineListJSX = left.map(([ name, draft ]) => {
     const { to } = draft;
-    const about =
+    const comment =
       'comment' in to
         ? props.job.comments.find(({ number }) => number === to.comment)
-        : to;
-    const isResolved =
+        : undefined;
+    const { address } = 'comment' in to ? { address: comment?.address } : to;
+    // an agent resolved it first; the same words again, once they landed, are taken by their id
+    const isTooLate =
       draft.kind === 'resolve' &&
-      about !== undefined &&
-      'state' in about &&
-      about.state === 'resolved';
+      comment?.state === 'resolved' &&
+      !comment.words.some(
+        ({ by, kind, text }) =>
+          by === 'dima' && kind === 'resolve' && text === draft.text.trim(),
+      );
 
     return (
       <li key = { name } className = 'flex flex-col gap-1 text-sm'>
         <p className = 'text-xs text-muted-foreground'>
           { 'comment' in to ? `#${ to.comment } ` : null }
-          { about?.address.name }
+          { address?.name }
         </p>
         <p className = 'whitespace-pre-wrap select-text'>{ draft.text }</p>
         { props.write.isOnTheWay(draft.key) ? null : (
@@ -280,7 +290,7 @@ const LeftLines = (props: {
               variant = 'ghost'
               // resolved by an agent meanwhile: his words can still be said
               onClick = { () =>
-                props.write.saveLine(name, isResolved ? 'reply' : undefined)
+                props.write.saveLine(name, isTooLate ? 'reply' : undefined)
               }>
               save
             </Button>

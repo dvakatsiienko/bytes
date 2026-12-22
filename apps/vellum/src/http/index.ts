@@ -10,24 +10,36 @@ import {
 /** the job in react-query's store; every write asks for it again */
 export const jobKey = (job: string) => [ 'job', job ] as const;
 
-/** all he writes goes in one line, one after another: a «send all» takes what he said just before it, comments too */
-export const WRITES = { id: 'writes' };
+/** all he writes in a job goes in one line, one after another: a «send all» takes what he said just before it, comments too */
+export const writesOf = (job: string) => ({ id: `writes/${ job }` });
 
-/** why the write in front is held up; it holds all that wait behind it, so they share the word. A write says it, nothing fetches it */
-export const useHeld = (job: string) => {
+/**
+ * Why the write in front is held up: it holds all that wait behind it, so they
+ * share the word. And why one was refused, until he writes again. A write says
+ * them, nothing fetches them, and they outlive the page's part that wrote.
+ */
+export const useWriteNews = (job: string) => {
+  const [ held, sayHeld ] = useNews('held', job);
+  const [ refused, sayRefused ] = useNews('refused', job);
+
+  return { held, refused, sayHeld, sayRefused };
+};
+
+const useNews = (kind: 'held' | 'refused', job: string) => {
   const queryClient = useQueryClient();
   const options = queryOptions<string | null>({
     initialData: null,
     queryFn:     skipToken,
-    queryKey:    [ 'held', job ],
+    queryKey:    [ kind, job ],
+    // initial data is no news: it must not go stale or be thrown away
+    gcTime:      Infinity,
   });
   const { data } = useQuery(options);
-
-  return {
-    say: (why: string | null) =>
-      queryClient.setQueryData(options.queryKey, why),
-    why: data ?? undefined,
+  const say = (why: string | null) => {
+    queryClient.setQueryData(options.queryKey, why);
   };
+
+  return [ data ?? undefined, say ] as const;
 };
 
 /**

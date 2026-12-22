@@ -1,5 +1,8 @@
-import { useRef } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useMutationState,
+  useQueryClient,
+} from '@tanstack/react-query';
 
 import type { CommentWrite, Written } from '../../wire/index.ts';
 import { jobApi } from '../../wire/index.ts';
@@ -10,7 +13,7 @@ import {
   moveDraft,
   settleDraft,
 } from '@/comments/drafts.ts';
-import { jobKey, post, untilHeard, useHeld, WRITES } from '@/http';
+import { jobKey, post, untilHeard, useWriteNews, writesOf } from '@/http';
 
 /**
  * What dima says about comments, one write after another, each sent until the
@@ -19,43 +22,57 @@ import { jobKey, post, untilHeard, useHeld, WRITES } from '@/http';
  */
 export const useWriteComment = (job: string) => {
   const queryClient = useQueryClient();
-  const { say, why } = useHeld(job);
-  const { error, isPending, mutateAsync } = useMutation({
+  const { held, refused, sayHeld, sayRefused } = useWriteNews(job);
+  const mutationKey = [ 'comments', job ];
+  const { mutateAsync } = useMutation({
     mutationFn: async (writes: readonly CommentWrite[]) => {
       const written = await untilHeard(
         () => post<Written[]>(jobApi(job, 'comments'), { by: 'dima', writes }),
-        say,
+        sayHeld,
       );
       const refused = written.flatMap((one) => ('why' in one ? one.why : []));
       if (refused.length > 0) throw new Error(refused.join(', '));
     },
+    mutationKey,
     networkMode: 'always',
     // awaited: what he wrote counts as on its way until the list shows it
     onSettled:   () => {
-      say(null);
+      sayHeld(null);
 
       return queryClient.invalidateQueries({ queryKey: jobKey(job) });
     },
-    scope: WRITES,
+    scope: writesOf(job),
   });
+  // asked of the queue itself: it outlives this page's part, and knows what another one put there
+  const pending = { mutationKey, status: 'pending' } as const;
+  const onTheWay = new Set(
+    useMutationState({
+      filters: pending,
+      select:  ({ state }) => idsOf(state.variables),
+    }).flat(),
+  );
   // a line is left more than once: by its press, its blur and its end; the words go once
-  const onTheWay = useRef(new Set<string>());
+  const isGoing = (key: string) =>
+    queryClient
+      .getMutationCache()
+      .findAll(pending)
+      .some(({ state }) => idsOf(state.variables).includes(key));
   const write = async (...writes: CommentWrite[]) => {
-    for (const { id } of writes) onTheWay.current.add(id);
+    sayRefused(null);
     try {
       await mutateAsync(writes);
 
       return true;
-    } catch {
-      // `error` says it
+    } catch (error) {
+      // the ones behind it go on, so it is said until he writes again
+      sayRefused(error instanceof Error ? error.message : String(error));
+
       return false;
-    } finally {
-      for (const { id } of writes) onTheWay.current.delete(id);
     }
   };
 
   const send = (name: string, draft: Draft) => {
-    if (onTheWay.current.has(draft.key)) return;
+    if (isGoing(draft.key)) return;
     write(writeOf(draft)).then((isSaved) => {
       if (isSaved) settleDraft(name, draft);
     });
@@ -83,13 +100,12 @@ export const useWriteComment = (job: string) => {
   };
 
   return {
-    /** why the last write was refused */
-    error:      error?.message,
     /** why the one on its way did not land yet */
-    held:       isPending ? why : undefined,
+    held:       onTheWay.size > 0 ? held : undefined,
     /** these words go out by themselves, now or once nothing holds them up */
-    isOnTheWay: (key: string) => isPending && onTheWay.current.has(key),
-    isPending,
+    isOnTheWay: (key: string) => onTheWay.has(key),
+    /** why a write was refused */
+    refused,
     saveLine,
     write,
   };
@@ -104,3 +120,6 @@ const writeOf = ({ key, kind, text, to }: Draft): CommentWrite =>
         text,
       }
     : { address: to.address, board: to.board, id: key, kind: 'open', text };
+
+const idsOf = (writes: unknown) =>
+  ((writes ?? []) as readonly CommentWrite[]).map(({ id }) => id);
