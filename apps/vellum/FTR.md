@@ -69,6 +69,10 @@
   - given 20 boards
   - when dima pans
   - then only the boards in view, plus one ring of neighbours, are live frames; the rest are placeholders
+- ✅ a click on the minimap goes there
+  - given any zoom
+  - when dima clicks a spot on the minimap, also with a hand that shakes a few px
+  - then that spot is the middle of the view, at the same zoom; a drag on it still pans
 - ✅ a board reached by Tab comes into view
   - given a board that sits half under the panel
   - when dima tabs onto it
