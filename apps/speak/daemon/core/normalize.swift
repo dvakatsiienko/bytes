@@ -29,6 +29,8 @@ final class CutCounter {
 
 struct Run: Equatable {
     var lang: Lang
+    // what a cyrillic part's own letters say it is
+    var toldLang: Lang?
     var spoken: SourcedText
     // a code block cut from the text: where it stood, and nothing to say
     var block: Range<Int>?
@@ -40,8 +42,9 @@ struct Run: Equatable {
         return run
     }
 
-    init(lang: Lang, spoken: SourcedText) {
+    init(lang: Lang, toldLang: Lang? = nil, spoken: SourcedText) {
         self.lang = lang
+        self.toldLang = toldLang
         self.spoken = spoken
     }
 
@@ -279,15 +282,32 @@ private func tidy(_ text: SourcedText) -> SourcedText {
     return t.replacing("^[,.…:;!?\\s]+|[,\\s]+$", "")
 }
 
-// a run changes language only on a letter; digits, spaces and punctuation stay with the run they sit in
+// the language a cyrillic part's own letters tell, if any does
+private func toldLang(_ text: String) -> Lang? {
+    let holds = { (letters: String) in text.range(of: letters, options: [.regularExpression, .caseInsensitive]) != nil }
+    return holds("[іїєґ]") ? .uk : holds("[ыэъё]") ? .ru : nil
+}
+
+// a cyrillic part no letter tells takes the language of the told one before it, else after it, else ukrainian
+private func withToldLangs(_ runs: [Run]) -> [Run] {
+    var near = runs.lazy.compactMap(\.toldLang).first ?? .uk
+    return runs.map { run in
+        guard run.lang != .en else { return run }
+        near = run.toldLang ?? near
+        var run = run
+        run.lang = near
+        return run
+    }
+}
+
+// a run changes language only on a letter; digits, spaces and punctuation stay with the run they sit in. a cyrillic one
+// is ukrainian until the whole read is known
 private func splitRuns(_ spoken: SourcedText) -> [Run] {
     let text = spoken.text
-    let cyrillicLang: Lang = text.range(of: "[іїєґ]", options: [.regularExpression, .caseInsensitive]) != nil ? .uk
-        : text.range(of: "[ыэъё]", options: [.regularExpression, .caseInsensitive]) != nil ? .ru : .uk
     var runs: [(lang: Lang, from: String.Index, hasLetter: Bool)] = []
     for index in text.indices {
         let char = text[index], scalar = char.unicodeScalars.first!
-        let lang: Lang? = char.isLetter ? (scalar.properties.isAlphabetic && (0x0400...0x052F).contains(scalar.value) ? cyrillicLang : .en) : nil
+        let lang: Lang? = char.isLetter ? (scalar.properties.isAlphabetic && (0x0400...0x052F).contains(scalar.value) ? .uk : .en) : nil
         guard let last = runs.last else {
             runs.append((lang ?? .en, index, lang != nil))
             continue
@@ -296,7 +316,11 @@ private func splitRuns(_ spoken: SourcedText) -> [Run] {
         if last.hasLetter { runs.append((lang, index, true)) } else { runs[runs.count - 1] = (lang, last.from, true) }
     }
     return runs.indices
-        .map { Run(lang: runs[$0].lang, spoken: spoken[runs[$0].from..<($0 + 1 < runs.count ? runs[$0 + 1].from : text.endIndex)].trimmed(.whitespacesAndNewlines)) }
+        .map {
+            var run = Run(lang: runs[$0].lang, spoken: spoken[runs[$0].from..<($0 + 1 < runs.count ? runs[$0 + 1].from : text.endIndex)].trimmed(.whitespacesAndNewlines))
+            if run.lang != .en { run.toldLang = toldLang(run.text) }
+            return run
+        }
         .filter { $0.text.contains { $0.isLetter || $0.isNumber } }
 }
 
@@ -347,14 +371,14 @@ func normalize(_ text: String, _ lists: WordLists = .shipped, _ cleaner: Cleaner
     let touched = nextMarker.flatMap { Int($0.prefix { $0.isNumber }) }
     let lines = cleaner.on(.lists) ? unglueLists(grabbed, touched: touched) : grabbed
     let selected = nextMarker.map { lines.replacing("\\n?\(NSRegularExpression.escapedPattern(for: $0))\\z", "") } ?? lines
-    guard cleaner.on(.codeBlocks) else { return clean(selected, lists, cleaner, counter) }
+    guard cleaner.on(.codeBlocks) else { return withToldLangs(clean(selected, lists, cleaner, counter)) }
     // a code block is cut whole and keeps its place between the runs around it
     var runs: [Run] = [], from = selected.text.startIndex
     for block in selected.text.ranges(of: try! Regex("```[\\s\\S]*?```|~~~[\\s\\S]*?~~~")) {
         runs += clean(selected[from..<block.lowerBound], lists, cleaner, counter) + [.codeBlock(selected[block].source)]
         from = block.upperBound
     }
-    return runs + clean(selected[from...], lists, cleaner, counter)
+    return withToldLangs(runs + clean(selected[from...], lists, cleaner, counter))
 }
 
 private func clean(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleaner, _ counter: CutCounter?) -> [Run] {
@@ -366,7 +390,7 @@ private func clean(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleaner, 
             var t = dictionary(isLatin ? cutLatin(run.spoken, lists, cleaner) : run.spoken, cleaner.dictionary, keeping: Cut.all(lists).flatMap { run.spoken.sources(of: $0.0, $0.1) }, &said)
             if isLatin { t = rewriteLatin(t, lists, cleaner) }
             t = tidy(cleaner.on(.symbols) ? symbols(t) : t)
-            return Run(lang: run.lang, spoken: t.replacing("[\(standIns)]") { g in said[Int(g[0].unicodeScalars.first!.value) - 0xE000] })
+            return Run(lang: run.lang, toldLang: run.toldLang, spoken: t.replacing("[\(standIns)]") { g in said[Int(g[0].unicodeScalars.first!.value) - 0xE000] })
         }
         .filter { !$0.text.isEmpty }
 }

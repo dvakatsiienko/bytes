@@ -17,6 +17,8 @@ struct Chunk {
     // a first sentence cut between two words: the quiet at the join is held to a word's own spacing
     var isWordCutAtEnd = false
     var isWordCutAtStart = false
+    // a later piece of the sentence before it: the voice that covers a sentence reads all its pieces
+    var isRestOfSentence = false
     // what the cleaner cut from the whole read, on its first chunk alone
     var cuts = CutCount()
 }
@@ -34,6 +36,8 @@ func lit(_ mark: Mark, in chunk: Chunk) -> Range<Int>? {
 
 enum EngineError: Error {
     case noKey, noVoice, noSound, status(Int), timeout
+    // too many asks at once: a wait, never an empty balance
+    case busy
     // the provider's own words, e.g. «you have 14 credits remaining, while 203 are required»
     case quota(String)
 }
@@ -88,16 +92,20 @@ func chunks(_ runs: [Run], cutsLead: (Lang) -> Bool = { _ in true }, grabbed: [U
             continue
         }
         // a rewritten end of one and start of the next may come from the same character: it is the first one's
+        var isRest = false
         let add = { (piece: SourcedText, seam: Seam) in
             let from = max(piece.source.lowerBound, result.last?.source.upperBound ?? 0)
             result.append(Chunk(
                 lang: run.lang, text: piece.text, source: from..<max(from, piece.source.upperBound), words: piece.words.map { SpokenWord(said: $0.said, source: $0.source) },
                 isCutAtEnd: seam == .comma, isCutAtStart: result.last?.isCutAtEnd == true,
                 isWordCutAtEnd: seam == .word, isWordCutAtStart: result.last?.isWordCutAtEnd == true,
+                isRestOfSentence: isRest,
             ))
+            isRest = true
         }
         for sentence in run.spoken.replacing("([.!?…;])\\s+", "$1\0").split(at: "\0") {
             var rest = sentence
+            isRest = false
             if result.isEmpty, let comma = firstPause(rest.text) {
                 add(rest[...comma], .comma)
                 rest = rest[rest.text.index(after: comma)...].trimmed(.whitespaces)
@@ -184,17 +192,16 @@ private func endOfOpening(_ text: String) -> String.Index {
     return text[half..<end].indices.last { pauses(text, at: $0) }.map(text.index(after:)) ?? text[...end].lastIndex(of: " ") ?? end
 }
 
-// `only` is --engine: one engine, no chain. the engine that played the read's first chunk leads every later one, so one
-// read keeps one voice
+// `only` is --engine: one engine, no chain. the lead a language has in this read goes first on each of its chunks
 func candidates(chain: [Lang: [Engine]], lang: Lang, only: Engine?, benched: [Engine: Date], lead: Engine?, now: Date) -> [Engine] {
     var result = speakers(chain: chain, lang: lang, only: only).filter { (benched[$0] ?? .distantPast) < now }
     if let lead, let at = result.firstIndex(of: lead) { result.insert(result.remove(at: at), at: 0) }
     return result
 }
 
-// a benched local server that may answer again beats a silent chunk: asked once every candidate failed
-func lastResorts(chain: [Lang: [Engine]], lang: Lang, only: Engine?, after candidates: [Engine]) -> [Engine] {
-    speakers(chain: chain, lang: lang, only: only).filter { $0.facts.isLocalServer && !candidates.contains($0) }
+// a local server that is benched, or was only slow, beats a silent chunk: waited for once every candidate failed
+func lastResorts(chain: [Lang: [Engine]], lang: Lang, only: Engine?, after candidates: [Engine], slow: Set<Engine> = []) -> [Engine] {
+    speakers(chain: chain, lang: lang, only: only).filter { $0.facts.isLocalServer && (!candidates.contains($0) || slow.contains($0)) }
 }
 
 private func speakers(chain: [Lang: [Engine]], lang: Lang, only: Engine?) -> [Engine] {
@@ -212,55 +219,81 @@ func firstAudioBudgetEnds(isPlaying: Bool, firstAudioMs: Int, now: ContinuousClo
     isPlaying ? nil : now + .milliseconds(firstAudioMs)
 }
 
+// the good voices of ukrainian and russian are all in the cloud, and past them there is the mac's own alone: they get as
+// long as a hang does (dima, 14 Dec: «a very ugly voice», after a 0.9 s miss)
+func firstAudioMs(_ saved: Int, for lang: Lang) -> Int { lang == .en ? saved : max(saved, 3000) }
+
 func isOnBudget(_ engine: Engine, lead: Engine?) -> Bool { engine.isCloud && engine != lead }
 
-enum FirstAudioWait: Equatable { case asLongAsItTakes, atMost(Duration), skip }
+enum FirstAudioWait: Equatable {
+    case asLongAsItTakes, atMost(Duration), skip
 
-// a local server, and the read's own voice, are not on the budget: only a hang hands their chunk on. far over kokoro's
-// 0.8 s for the longest chunk (24 Nov)
-private let hangWait = Duration.seconds(3)
+    // a local server, and the read's own voice, are not on the budget: only a hang hands their chunk on. far over
+    // kokoro's 0.8 s for the longest chunk (24 Nov)
+    static let hang = Duration.seconds(3)
+}
 
-// the last candidate has nothing to yield to, so it waits as long as it takes. a local server's and the lead's waits run from the
+// the last candidate that can speak has nothing to yield to, so it waits as long as it takes. a local server's and the lead's waits run from the
 // moment nothing plays, the budget from its chunk's start or, under sound, from that moment too
-func firstAudioWait(for engine: Engine, among candidates: [Engine], lead: Engine?, firstAudioMs: Int, budgetEnds: ContinuousClock.Instant?, now: ContinuousClock.Instant) -> FirstAudioWait {
+func firstAudioWait(for engine: Engine, among candidates: [Engine], lead: Engine?, firstAudioMs: Int, budgetEnds: ContinuousClock.Instant?, now: ContinuousClock.Instant, hang: Duration = FirstAudioWait.hang) -> FirstAudioWait {
     guard engine != candidates.last, !candidates.isEmpty else { return .asLongAsItTakes }
-    if engine.facts.isLocalServer { return .atMost(hangWait) }
+    if engine.facts.isLocalServer { return .atMost(hang) }
     guard engine.isCloud else { return .asLongAsItTakes }
-    if engine == lead { return .atMost(hangWait) }
+    if engine == lead { return .atMost(hang) }
     guard let budgetEnds else { return .atMost(.milliseconds(firstAudioMs)) }
     return budgetEnds > now ? .atMost(budgetEnds - now) : .skip
 }
 
 struct BenchDecision: Equatable {
-    // how long the engine sits out; nil costs only this chunk
+    // how long the engine sits out; nil costs only this sentence
     var seconds: TimeInterval?
+    // a local server that broke may answer the same sentence the next moment
+    var asksAgain = false
     // the provider's words for an empty balance
     var quota: String?
-    var restartsServer = false
+    // a local server that is down: off until it answers, and started again. ours to keep alive
+    var isDown = false
 }
 
-// quota or auth → an hour off; 5xx or offline → a minute off. a refused text costs only this chunk; a slow start and
-// a missing key only this press: benching on a slow start turned one miss into a minute of kokoro (dima, 2026-09-29).
-// a local server that ran out its wait hangs: a minute off, so the presses after it go past it
-func bench(for error: Error, from engine: Engine) -> BenchDecision {
+// how a local server failed: late, on this text alone, by breaking, or with nothing listening
+enum ServerFailure { case slow, refusedText, broke, gone }
+
+func serverFailure(_ error: Error) -> ServerFailure {
+    switch error {
+    case EngineError.timeout, URLError.timedOut: .slow
+    case EngineError.noSound, EngineError.noVoice: .refusedText
+    case EngineError.status(let code) where (400..<500).contains(code): .refusedText
+    case URLError.cannotConnectToHost: .gone
+    default: .broke
+    }
+}
+
+// a cloud engine: quota or auth → an hour off; 5xx or offline → a minute off. a refused text costs only this chunk; a
+// slow start and a missing key only this press: benching on a slow start turned one miss into a minute of kokoro (dima,
+// 2026-09-29). a local server is never off for being slow (FRM-774): it sits out once it is gone, or broke three times
+// in a row, `breaks` with this one
+func bench(for error: Error, from engine: Engine, breaks: Int = 1) -> BenchDecision {
+    if engine.facts.isLocalServer {
+        let failure = serverFailure(error)
+        let isOut = failure == .gone || failure == .broke && breaks >= 3
+        return BenchDecision(asksAgain: failure == .broke && !isOut, isDown: isOut)
+    }
     var decision = BenchDecision()
     decision.seconds = switch error {
-    case EngineError.timeout where engine.facts.isLocalServer: 60
-    case EngineError.noKey, EngineError.noVoice, EngineError.noSound, EngineError.timeout: nil
+    case EngineError.noKey, EngineError.noVoice, EngineError.noSound, EngineError.timeout, EngineError.busy: nil
     case EngineError.status(400), EngineError.status(422): nil
     case EngineError.status(let code) where [401, 402, 403, 429].contains(code): 3600
     case EngineError.quota: 3600
     default: 60
     }
     if case EngineError.quota(let message) = error { decision.quota = message }
-    // a local server is ours to keep alive: one that stops answering is started again
-    decision.restartsServer = engine.facts.isLocalServer && (error as? URLError)?.code == .cannotConnectToHost
     return decision
 }
 
 // a quota answer (elevenlabs says `quota_exceeded` in its json) is told apart from a plain status
 func engineError(status: Int, body: Data) -> EngineError {
     let detail = (try? JSONSerialization.jsonObject(with: body) as? [String: Any])?["detail"] as? [String: Any]
+    if detail?["code"] as? String == "concurrent_limit_exceeded" { return .busy }
     guard detail?["status"] as? String == "quota_exceeded" || detail?["code"] as? String == "quota_exceeded" else { return .status(status) }
     return .quota(detail?["message"] as? String ?? "out of quota")
 }

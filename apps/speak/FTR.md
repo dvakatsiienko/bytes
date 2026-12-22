@@ -42,6 +42,7 @@
 - ✅ a resting engine is one quiet line
   - given an engine in the chain that is benched or out of quota
   - then its card is one line: its badge, what is left, a meter running to «back <when>» and «in <how long>», and ▶ locked; no red or amber on it, and its mark sits on a grey tile
+  - given kokoro benched, its server down, then the line says «restarting» in place of the meter and «back <when>»
   - and the meter measures the whole wait: out of quota, elevenlabs the month to its refill and every other engine the daemon's hour; benched, the daemon's hour; so it only ever fills
   - when the user presses «controls», then its voice, speed and gain open under the line
 - ⬜ the cards, their labels, their languages and their voices are the daemon's catalogue
@@ -146,17 +147,43 @@
   - decision: a slider, not a fixed number — dima tuned it by feel over six rounds (70 → 1 ms)
 - ⬜ a voice that hangs or breaks off hands over once, and no sentence is read twice
   - given kokoro, or a cloud voice that began the read, answers nothing while nothing plays, then after 3 s the next voice of the chain reads the sentence, a cloud one on what its sentence has left of the first audio budget; the last of a chain is waited for
-  - given kokoro answered nothing for its 3 s, then it is benched for a minute and the presses in it start on the next voice at once; a preview of it, its warm-up or a sentence it speaks ends the bench; meanwhile a sentence no other voice of the chain speaks is still asked of it, for 3 s, or for as long as it takes once every voice is benched
+  - given a voice was late, then a text no other voice of the chain can speak waits for kokoro as long as it takes
   - given a cloud voice that did not begin the read gets a sentence while another plays, then its first audio budget runs from the moment nothing plays, one budget for every cloud voice of that sentence
   - given a cloud voice refuses one sentence (a 400 or a 422), or answers it with no sound, then the next voice reads on, and the next press asks the refuser again
   - given a voice breaks off in the middle of a sentence, then the read goes on with the next sentence, and no other voice starts that one again
   - given the daemon's main thread stuck for over a minute, then `status` no longer says speaking, so relaunch, rollback and try are open
+- ⬜ kokoro stays: a slow answer costs that sentence alone, and a cover voice reads it
+  - given kokoro is late on one sentence, the first, a middle or the last, then another voice reads that whole sentence, kokoro is asked for the next one while the cover plays, and the next press starts on kokoro
+  - given a sentence asked for in pieces, when kokoro is late on its first, then the cover reads them all; when kokoro already read a piece, then the cover reads the rest alone
+  - given ten sentences late in a row, then each is asked of kokoro and none turns it off
+  - given a cover voice, then it is asked for nothing past its sentence, so it spends no credits on the next
+  - given a read that ends or is stopped with covered sentences, then the log says how many and the silence before each
+  - kokoro's errors and what each costs, a preview's nothing (one that finds the server gone starts it, and benches nothing):
+    - its 3 s run out, or the request's own timeout → that sentence
+    - a refused text (a 4xx), or an answer with no sound → that sentence
+    - a 5xx or a lost connection → asked once more within the same 3 s, then that sentence; the third in a row benches it and its server is asked until it answers
+    - a refused connection → its server is started again, and it is benched at once
+  - given kokoro benched, then it is live again the moment its server says a word, never by the clock; one part asks, the server's own `revive`, 2 s after a failed try and up to a minute apart
+  - decision: a bounded silence beats one voice inside a sentence (clio, 22 Dec, on the piece kokoro was late on after it read the one before)
+- ⬜ a mixed read: each language keeps its own voice
+  - given «White bean is біла квасоля, the common one», then the voices go kokoro, elevenlabs, kokoro, and the next press starts on kokoro; the same when the text opens in ukrainian, and when elevenlabs is refused, the english is still kokoro's
+  - given a ukrainian or russian part, then the good voices of its chain have 3 s of quiet to begin between them, before the mac's own voice reads it, once; it is asked for while the part before it plays; the next such part asks the good voice again
+  - given a good voice refused (no quota, no key), then the next voice of that chain reads at once; given one that answers «too many asks at once», then that costs the sentence, never an hour
+  - given a cyrillic part, then its own letters tell the language (і ї є ґ, or ы э ъ ё); one with none of them takes the language of the told part before it, else after it, else ukrainian
+  - given a read that opens in english, then kokoro is asked first with nothing before it
+- ⬜ kokoro's server comes back by itself
+  - given its server is killed in a read, then the read goes on in another voice, the server is started again once, and the first press after it answers is kokoro's; until then one voice stands in, asked ahead as a lead is; a read that began while it was down keeps the voice that began it
+  - given it is stuck, then it is stopped and started once, and the log says so: stuck is three asks in a row silent, its cpu at rest while each waits and still at rest 10 s after the third, even when its health page answers, the asks of a server that is being brought back among them; never twice within a minute
+  - given it is only slow, its cpu burning, then it is never restarted
+  - given a process on its port that was not started with speak's exact words, then it is left alone; a server an older daemon started is speak's
+  - given `speak:try`, then no server is started, stopped or restarted
+  - then the log's line for the read counts the restarts
 - ⬜ speechify reads english after kokoro, its marks lit through the word map
   - given `SPEECHIFY_API_KEY` (1password `speechify-golden`), when kokoro is benched, then speechify reads the en text in harper; with no key, its card reads «no key» as any engine's
   - given the `voices` op, then it lists Harper, Beatrice, Imogen, Geffen and Carly, speechify's english staff picks (26 Nov)
   - given an answer, then each of its word marks lights the grabbed word it speaks; an answer with no marks plays with none
   - decision: the seed's en chain holds it after kokoro; dima's live chain gains it only by his own save (the admin chunk)
-- ⬜ the first audio budget, in ms, 100 to 3000
+- ⬜ the first audio budget, in ms, 100 to 3000: english's own; ukrainian and russian get 3 s
   - given the budget reads 900
   - when the user clears its box, or types 0
   - then the setting stays 900, and the box reads 900 again when the caret leaves it
@@ -495,6 +522,8 @@
   - given the macOS voice, then nothing is kept: its Spoken Content voice changes in System Settings
 - ⬜ `bun run --filter speak daemon:first-audio [reads] [since]` prints how soon his reads began to sound: each engine's median and 95th percentile, hot and cold apart
   - given the first read 5 minutes or more after the last one's end, or after the daemon's start, then it is cold; a kept sentence, a preview and the socket's read are in neither
+- ⬜ kokoro's server skips a queued sentence nobody waits for any more
+  - given a stopped read or a sentence given up, when its render has not begun, then it never begins and the server's log says «skipped: <n> letters, …»; the one that renders is waited out, and every sentence still wanted is rendered once, in order
 - ⬜ kokoro's server logs one line a render, a failed one too (it ends «failed after N ms»), in `~/.local/share/x-speak/kokoro.log`, numbers only: the letters, the wait for its worker, the model load and each segment's time, phonemes and seconds of sound; never a word of the text
 - ⬜ an engine's key in the macOS keychain wins over the key script's
   - given an item of service `x-speak` and account the engine's id, when the daemon starts, then that key is used and the log says «<engine> keychain»; with every key there the script is not run

@@ -44,6 +44,8 @@ swiftc -parse-as-library -swift-version 5 core/*.swift panel.swift test-panel/un
 # the set-key writer on a throwaway keychain made in the test's own folder
 swiftc -parse-as-library -swift-version 5 -suppress-warnings core/*.swift keychain.swift test-keychain/key-writes.swift -o build/key-writes
 ./build/key-writes
+# the queue of kokoro's server, on the tool's own python with its model stubbed: no server, no render
+PYTHONDONTWRITEBYTECODE=1 "$HOME/.local/share/uv/tools/mlx-audio/bin/python" test-kokoro/queue.test.py kokoro-marks.py 2>build/kokoro-queue.log
 ../script/daemon-core.test.sh
 ../script/daemon-swap.test.sh
 ../script/daemon-try.test.sh

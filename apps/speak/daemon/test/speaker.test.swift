@@ -26,7 +26,7 @@ enum SpeakerTest {
         await row("a chunk names its engine, once it spoke", named([:]), { $0.read("Hello. Bye.") },
                   "pill 1 | «read 1: chunk 1/2 (1 word)» | kokoro Hello. in 3000 | start | «first audio: kokoro N ms» | «read 1: chunk 1/2 → kokoro» | «read 1: chunk 2/2» | kokoro Bye. in 3000 | «read 1: chunk 2/2 → kokoro» | drop ahead | rest | pill -")
         await row("a chunk that was cut off is one voice's, and no other's", named([.kokoro: [.failsMidChunk(EngineError.status(500))]]), { $0.read("Hello.") },
-                  "pill 1 | «read 1: chunk 1/1 (1 word)» | kokoro Hello. in 3000 | start | «first audio: kokoro N ms» | «read 1: chunk 1/1 → kokoro, cut off» | «kokoro skipped: status(500), off for 60 s» | drop ahead | rest | pill -")
+                  "pill 1 | «read 1: chunk 1/1 (1 word)» | kokoro Hello. in 3000 | start | «first audio: kokoro N ms» | «read 1: chunk 1/1 → kokoro, cut off» | «kokoro skipped: status(500)» | drop ahead | rest | pill -")
         await row("a chunk stopped in its sound names its engine too", named([.kokoro: [.soundsOn]]), { stage in
             stage.read("Hello.")
             await settle()
@@ -49,16 +49,16 @@ enum SpeakerTest {
             stage.calls = []
             stage.speaker.silence()
         }, "«read 1: stopped» | drop ahead | stop | pill - | rest")
-        await row("a voice that failed unheard is not named", named([.kokoro: [.fails(EngineError.status(500))]]), { $0.read("Hello.") },
-                  "pill 1 | «read 1: chunk 1/1 (1 word)» | kokoro Hello. in 3000 | start | «kokoro skipped: status(500), off for 60 s» | system Hello. | «first audio: system N ms» | «read 1: chunk 1/1 → system» | drop ahead | rest | pill -")
+        await row("a voice that failed unheard is not named", named([.kokoro: [.fails(EngineError.status(400))]]), { $0.read("Hello.") },
+                  "pill 1 | «read 1: chunk 1/1 (1 word)» | kokoro Hello. in 3000 | start | «kokoro skipped: status(400)» | system Hello. | «first audio: system N ms» | «read 1: chunk 1/1 → system» | «read 1: 1 sentence covered, silence before each N ms» | drop ahead | rest | pill -")
         await row("nor one with nothing to say", named([.kokoro: [.saysNothing]]), { $0.read("….") },
                   "pill 1 | «read 1: chunk 1/1 (1 word)» | kokoro …. in 3000 | start | drop ahead | rest | pill -")
-        await row("an engine that fails before its first sound hands the chunk on", { $0.voices.script[.kokoro] = [.fails(EngineError.status(500))] }, { $0.read("Hello. Bye.") },
-                  "pill 1 | «read 1: chunk 1/2 (1 word)» | kokoro Hello. in 3000 | start | «kokoro skipped: status(500), off for 60 s» | system Hello. | «first audio: system N ms» | «read 1: chunk 2/2» | system Bye. | drop ahead | rest | pill -")
+        await row("an engine that fails before its first sound hands the chunk on", { $0.voices.script[.kokoro] = [.fails(EngineError.status(400))] }, { $0.read("Hello. Bye.") },
+                  "pill 1 | «read 1: chunk 1/2 (1 word)» | kokoro Hello. in 3000 | start | «kokoro skipped: status(400)» | system Hello. | «first audio: system N ms» | ahead kokoro Bye. | «read 1: chunk 2/2» | kokoro Bye. in 3000 | «read 1: 1 sentence covered, silence before each N ms» | drop ahead | rest | pill -")
         await row("an engine that fails after its first sound ends the chunk: no second voice reads it", { $0.voices.script[.kokoro] = [.failsMidChunk(EngineError.status(500))] }, { $0.read("Hello. Bye.") },
-                  "pill 1 | «read 1: chunk 1/2 (1 word)» | kokoro Hello. in 3000 | start | «first audio: kokoro N ms» | «kokoro skipped: status(500), off for 60 s» | «read 1: chunk 2/2» | system Bye. | drop ahead | rest | pill -")
+                  "pill 1 | «read 1: chunk 1/2 (1 word)» | kokoro Hello. in 3000 | start | «first audio: kokoro N ms» | «kokoro skipped: status(500)» | «read 1: chunk 2/2» | kokoro Bye. in 3000 | drop ahead | rest | pill -")
         await row("a stream that says «cancelled» on its own ends no read", { $0.voices.script[.kokoro] = [.fails(CancellationError())] }, { $0.read("Hello.") },
-                  "pill 1 | «read 1: chunk 1/1 (1 word)» | kokoro Hello. in 3000 | start | «kokoro skipped: timeout, off for 60 s» | system Hello. | «first audio: system N ms» | drop ahead | rest | pill -")
+                  "pill 1 | «read 1: chunk 1/1 (1 word)» | kokoro Hello. in 3000 | start | «kokoro skipped: timeout» | system Hello. | «first audio: system N ms» | «read 1: 1 sentence covered, silence before each N ms» | drop ahead | rest | pill -")
         // a code block's place: its sounds end one by one, by hand, so the transcript shows where the notice falls
         let block = Chunk(lang: .en, text: "", isCodeBlock: true), one = Chunk(lang: .en, text: "One."), two = Chunk(lang: .en, text: "Two.")
         let slowly = { (parts: [Chunk]) in { (stage: Stage) async in
@@ -100,10 +100,10 @@ enum SpeakerTest {
             stage.read("Hello.")
             await settle()
         }, "pill 1 | «read 1: chunk 1/1 (1 word)» | kokoro Hello. in 3000 | «read 1: stopped» | drop ahead | stop | pill - | rest")
-        await row("a read whose chunk 1 finds no voice rests the engine its ask started", { $0.voices.script = [.kokoro: [.fails(EngineError.status(500))], .fish: [.fails(EngineError.status(500))], .system: [.fails(EngineError.status(500))], .elevenlabs: [.fails(EngineError.status(500))]] }, { stage in
+        await row("a read whose chunk 1 finds no voice rests the engine its ask started", { $0.voices.script = [.kokoro: [.fails(EngineError.status(400))], .fish: [.fails(EngineError.status(500))], .system: [.fails(EngineError.status(500))], .elevenlabs: [.fails(EngineError.status(500))]] }, { stage in
             stage.read("Hello.")
             await settle()
-        }, "pill 1 | «read 1: chunk 1/1 (1 word)» | kokoro Hello. in 3000 | start | «kokoro skipped: status(500), off for 60 s» | system Hello. | «system skipped: status(500), off for 60 s» | drop ahead | rest | pill -")
+        }, "pill 1 | «read 1: chunk 1/1 (1 word)» | kokoro Hello. in 3000 | start | «kokoro skipped: status(400)» | system Hello. | «system skipped: status(500), off for 60 s» | drop ahead | rest | pill -")
         await row("a stop while the last sound plays ends it once", { $0.voices.script[.kokoro] = [.sounds] }, { stage in
             stage.read("Hello.")
             await settle()
@@ -137,42 +137,42 @@ enum SpeakerTest {
         await row("kokoro's hang takes none of the cloud's budget", { $0.chain = [.kokoro, .fish, .system]; $0.budget = 100; $0.voices.script[.kokoro] = [.failsLate(EngineError.timeout)] }, { stage in
             stage.read("Hello.")
             try? await Task.sleep(for: .milliseconds(300))
-        }, "pill 1 | «read 1: chunk 1/1 (1 word)» | kokoro Hello. in 3000 | start | «kokoro skipped: timeout, off for 60 s» | fish Hello. in 100 | «first audio: fish N ms» | drop ahead | rest | pill -")
+        }, "pill 1 | «read 1: chunk 1/1 (1 word)» | kokoro Hello. in 3000 | start | «kokoro skipped: timeout» | fish Hello. in 100 | «first audio: fish N ms» | «read 1: 1 sentence covered, silence before each N ms» | drop ahead | rest | pill -")
         await row("a hang under sound leaves the next engine its budget", { $0.chain = [.kokoro, .fish, .system]; $0.budget = 100; $0.voices.script[.kokoro] = [.sounds, .failsLate(EngineError.timeout)] }, { stage in
             stage.read("Hello. Bye.")
             await settle()
             stage.audio.endsNext()
             try? await Task.sleep(for: .milliseconds(300))
-        }, "pill 1 | «read 1: chunk 1/2 (1 word)» | kokoro Hello. in 3000 | start | speed 1.0 | play | sound | «first audio: kokoro N ms» | «read 1: chunk 2/2» | kokoro Bye. in 3000 | «kokoro skipped: timeout, off for 60 s» | fish Bye. in 100 | «voice switch: kokoro → fish mid-read» | drop ahead | rest | pill -")
+        }, "pill 1 | «read 1: chunk 1/2 (1 word)» | kokoro Hello. in 3000 | start | speed 1.0 | play | sound | «first audio: kokoro N ms» | «read 1: chunk 2/2» | kokoro Bye. in 3000 | «kokoro skipped: timeout» | fish Bye. in 100 | «read 1: 1 sentence covered, silence before each N ms» | drop ahead | rest | pill -")
         await row("a cloud lead's hang leaves the next engine its budget", { $0.chain = [.fish, .elevenlabs, .system]; $0.budget = 100; $0.voices.script[.fish] = [.plays, .failsLate(EngineError.timeout)] }, { stage in
             stage.read("Hello. Bye.")
             try? await Task.sleep(for: .milliseconds(300))
         }, "pill 1 | «read 1: chunk 1/2 (1 word)» | fish Hello. in 100 | start | «first audio: fish N ms» | ahead fish Bye. | «read 1: chunk 2/2» | fish Bye. in 3000 | «fish skipped: timeout» | elevenlabs Bye. in 100 | «voice switch: fish → elevenlabs mid-read» | drop ahead | rest | pill -")
-        await row("a cloud voice behind the read's own, under sound, gets the budget", { $0.chain = [.kokoro, .fish, .system]; $0.budget = 100; $0.voices.script[.kokoro] = [.sounds, .fails(EngineError.status(500))] }, { $0.read("Hello. Bye.") },
-                  "pill 1 | «read 1: chunk 1/2 (1 word)» | kokoro Hello. in 3000 | start | speed 1.0 | play | sound | «first audio: kokoro N ms» | «read 1: chunk 2/2» | kokoro Bye. in 3000 | «kokoro skipped: status(500), off for 60 s» | fish Bye. in 100 | «voice switch: kokoro → fish mid-read»")
-        await row("two cloud misses under sound share one budget, from the moment nothing plays", { $0.chain = [.kokoro, .fish, .elevenlabs, .system]; $0.budget = 100; $0.voices.script = [.kokoro: [.sounds, .fails(EngineError.status(500))], .fish: [.failsLate(EngineError.timeout)]] }, { stage in
+        await row("a cloud voice behind the read's own, under sound, gets the budget", { $0.chain = [.kokoro, .fish, .system]; $0.budget = 100; $0.voices.script[.kokoro] = [.sounds, .fails(EngineError.status(400))] }, { $0.read("Hello. Bye.") },
+                  "pill 1 | «read 1: chunk 1/2 (1 word)» | kokoro Hello. in 3000 | start | speed 1.0 | play | sound | «first audio: kokoro N ms» | «read 1: chunk 2/2» | kokoro Bye. in 3000 | «kokoro skipped: status(400)» | fish Bye. in 100")
+        await row("two cloud misses under sound share one budget, from the moment nothing plays", { $0.chain = [.kokoro, .fish, .elevenlabs, .system]; $0.budget = 100; $0.voices.script = [.kokoro: [.sounds, .fails(EngineError.status(400))], .fish: [.failsLate(EngineError.timeout)]] }, { stage in
             stage.read("Hello. Bye.")
             await settle()
             stage.calls = []
             stage.audio.endsNext()
             try? await Task.sleep(for: .milliseconds(300))
-        }, "«fish skipped: timeout» | system Bye. | «voice switch: kokoro → system mid-read» | drop ahead | rest | pill -")
-        await row("the output goes away under sound: the budget runs from there", { $0.chain = [.kokoro, .fish, .elevenlabs, .system]; $0.budget = 100; $0.voices.script = [.kokoro: [.sounds, .fails(EngineError.status(500))], .fish: [.failsLate(EngineError.timeout)]] }, { stage in
+        }, "«fish skipped: timeout» | system Bye. | «read 1: 1 sentence covered, silence before each N ms» | drop ahead | rest | pill -")
+        await row("the output goes away under sound: the budget runs from there", { $0.chain = [.kokoro, .fish, .elevenlabs, .system]; $0.budget = 100; $0.voices.script = [.kokoro: [.sounds, .fails(EngineError.status(400))], .fish: [.failsLate(EngineError.timeout)]] }, { stage in
             stage.read("Hello. Bye.")
             await settle()
             stage.audio.onGone("gone")
             await settle()
             stage.calls = []
             try? await Task.sleep(for: .milliseconds(300))
-        }, "«fish skipped: timeout» | system Bye. | «voice switch: kokoro → system mid-read» | drop ahead | rest | pill -")
-        await row("a stop before the read is not its quiet", { $0.chain = [.kokoro, .fish, .elevenlabs, .system]; $0.budget = 100; $0.voices.script = [.kokoro: [.sounds, .fails(EngineError.status(500))], .fish: [.fails(EngineError.status(500))]] }, { stage in
+        }, "«fish skipped: timeout» | system Bye. | «read 1: 1 sentence covered, silence before each N ms» | drop ahead | rest | pill -")
+        await row("a stop before the read is not its quiet", { $0.chain = [.kokoro, .fish, .elevenlabs, .system]; $0.budget = 100; $0.voices.script = [.kokoro: [.sounds, .fails(EngineError.status(400))], .fish: [.fails(EngineError.status(500))]] }, { stage in
             stage.speaker.silence()
             try? await Task.sleep(for: .milliseconds(150))
             stage.read("Hello. Bye.")
             await settle()
             stage.calls = [stage.calls.last { $0.hasPrefix("elevenlabs") } ?? "-"]
         }, "elevenlabs Bye. in 100")
-        await row("a pause in the quiet is not part of the budget", { $0.chain = [.kokoro, .fish, .elevenlabs, .system]; $0.budget = 900; $0.voices.script = [.kokoro: [.sounds, .fails(EngineError.status(500))], .fish: [.failsWhenTold(EngineError.status(500))]] }, { stage in
+        await row("a pause in the quiet is not part of the budget", { $0.chain = [.kokoro, .fish, .elevenlabs, .system]; $0.budget = 900; $0.voices.script = [.kokoro: [.sounds, .fails(EngineError.status(400))], .fish: [.failsWhenTold(EngineError.status(500))]] }, { stage in
             stage.read("Hello. Bye.")
             await settle()
             stage.audio.endsNext()
@@ -184,7 +184,7 @@ enum SpeakerTest {
             await settle()
             stage.calls = [stage.calls.contains { $0.hasPrefix("elevenlabs") } ? "asked" : "skipped"]
         }, "asked")
-        await row("a cloud miss under sound leaves the next one the whole budget", { $0.chain = [.kokoro, .fish, .elevenlabs, .system]; $0.budget = 100; $0.voices.script = [.kokoro: [.sounds, .fails(EngineError.status(500))], .fish: [.fails(EngineError.status(500))]] }, { stage in
+        await row("a cloud miss under sound leaves the next one the whole budget", { $0.chain = [.kokoro, .fish, .elevenlabs, .system]; $0.budget = 100; $0.voices.script = [.kokoro: [.sounds, .fails(EngineError.status(400))], .fish: [.fails(EngineError.status(500))]] }, { stage in
             stage.read("Hello. Bye.")
             await settle()
             stage.calls = [stage.calls.last { $0.hasPrefix("elevenlabs") } ?? "-"]
@@ -193,51 +193,43 @@ enum SpeakerTest {
             stage.read("Hello.")
             try? await Task.sleep(for: .milliseconds(300))
         }, "pill 1 | «read 1: chunk 1/1 (1 word)» | elevenlabs Hello. in 100 | start | «elevenlabs skipped: timeout» | system Hello. | «first audio: system N ms» | drop ahead | rest | pill -")
-        for (name, step) in [("refusal", Step.fails(EngineError.status(500))), ("hang", .failsLate(EngineError.timeout))] {
-            let words = name == "hang" ? "timeout, off for 60 s" : "status(500), off for 60 s"
+        for (name, step) in [("refusal", Step.fails(EngineError.status(400))), ("hang", .failsLate(EngineError.timeout))] {
+            let words = name == "hang" ? "timeout" : "status(400)"
             await row("a spent budget stays spent after kokoro's \(name)", { $0.chain = [.elevenlabs, .kokoro, .fish, .system]; $0.budget = 100; $0.voices.script = [.elevenlabs: [.failsLate(EngineError.timeout)], .kokoro: [step]] }, { stage in
                 stage.read("Hello.")
                 try? await Task.sleep(for: .milliseconds(450))
-            }, "pill 1 | «read 1: chunk 1/1 (1 word)» | ahead kokoro Hello. | elevenlabs Hello. in 100 | start | «elevenlabs skipped: timeout» | kokoro Hello. in 3000 | «kokoro skipped: \(words)» | system Hello. | «first audio: system N ms» | drop ahead | rest | pill -")
+            }, "pill 1 | «read 1: chunk 1/1 (1 word)» | ahead kokoro Hello. | elevenlabs Hello. in 100 | start | «elevenlabs skipped: timeout» | kokoro Hello. in 3000 | «kokoro skipped: \(words)» | system Hello. | «first audio: system N ms» | «read 1: 1 sentence covered, silence before each N ms» | drop ahead | rest | pill -")
         }
         await row("a press looks for the keys that were missing", plain, { $0.speaker.read(Stage.chunks("Hello."), from: "com.example.app", pressed: .now) },
                   "pill 1 | reload keys | «read 1: chunk 1/1 (1 word)» | kokoro Hello. in 3000 | start | «first audio: kokoro N ms» | drop ahead | rest | pill -")
         await row("a preview opens its own next chunk ahead, whatever the chain", plain, { _ = $0.speaker.preview("Hello there. Bye now.", with: .fish, settings: EngineConfig()) },
                   "drop ahead | stop | pill 1 | rest | «read 1: chunk 1/2 (2 words)» | fish Hello there. | start | «first audio: fish N ms» | ahead fish Bye now. | «read 1: chunk 2/2» | fish Bye now. | drop ahead | rest | pill -")
         await row("nothing is opened ahead in a language the engine does not lead", { $0.chain = [.fish, .system] }, { $0.read([Chunk(lang: .en, text: "Hello."), Chunk(lang: .uk, text: "Привіт.")]) },
-                  "pill 1 | «read 1: chunk 1/2 (1 word)» | fish Hello. in 900 | start | «first audio: fish N ms» | «read 1: chunk 2/2» | system Привіт. | «voice switch: fish → system mid-read» | drop ahead | rest | pill -")
-        await row("a hung kokoro costs its wait once: the next press goes past it", { $0.voices.script[.kokoro] = [.fails(EngineError.timeout)] }, { stage in
+                  "pill 1 | «read 1: chunk 1/2 (1 word)» | fish Hello. in 900 | start | «first audio: fish N ms» | «read 1: chunk 2/2» | system Привіт. | drop ahead | rest | pill -")
+        await row("a benched kokoro is asked once no other voice spoke", { $0.voices.script = [.kokoro: [.fails(URLError(.cannotConnectToHost))], .system: [.fails(EngineError.noVoice), .fails(EngineError.noVoice)]] }, { $0.read("Hello. Bye.") },
+                  "pill 1 | «read 1: chunk 1/2 (1 word)» | kokoro Hello. in 3000 | start | revive kokoro | «kokoro skipped: URLError, off until its server answers» | system Hello. | «system skipped: noVoice» | «read 1: chunk 2/2» | system Bye. | «system skipped: noVoice» | kokoro Bye. | «first audio: kokoro N ms» | drop ahead | rest | pill -")
+        await row("on the next press too", { $0.chain = [.kokoro, .fish]; $0.voices.script = [.kokoro: [.fails(URLError(.cannotConnectToHost))], .fish: [.fails(EngineError.noKey), .fails(EngineError.noKey)]] }, { stage in
             stage.read("Hello.")
             await settle()
             stage.calls = []
             stage.read("Bye.")
-        }, "pill 2 | «read 2: chunk 1/1 (1 word)» | system Bye. | start | «first audio: system N ms» | drop ahead | rest | pill -")
-        await row("a benched kokoro is asked once no other voice spoke", { $0.voices.script = [.kokoro: [.fails(EngineError.timeout)], .system: [.fails(EngineError.noVoice), .fails(EngineError.noVoice)]] }, { $0.read("Hello. Bye.") },
-                  "pill 1 | «read 1: chunk 1/2 (1 word)» | kokoro Hello. in 3000 | start | «kokoro skipped: timeout, off for 60 s» | system Hello. | «system skipped: noVoice» | «read 1: chunk 2/2» | system Bye. | «system skipped: noVoice» | kokoro Bye. in 3000 | «first audio: kokoro N ms» | drop ahead | rest | pill -")
-        await row("on the next press too", { $0.chain = [.kokoro, .fish]; $0.voices.script = [.kokoro: [.fails(EngineError.timeout)], .fish: [.fails(EngineError.noKey), .fails(EngineError.noKey)]] }, { stage in
-            stage.read("Hello.")
-            await settle()
-            stage.calls = []
-            stage.read("Bye.")
-        }, "pill 2 | «read 2: chunk 1/1 (1 word)» | fish Bye. | start | «fish skipped: noKey» | kokoro Bye. in 3000 | «first audio: kokoro N ms» | drop ahead | rest | pill -")
-        await row("every voice benched: kokoro is waited for", { $0.chain = [.kokoro, .fish]; $0.voices.script = [.kokoro: [.fails(EngineError.timeout)], .fish: [.fails(EngineError.status(500))]] }, { stage in
+        }, "pill 2 | «read 2: chunk 1/1 (1 word)» | fish Bye. | start | «fish skipped: noKey» | kokoro Bye. | «first audio: kokoro N ms» | drop ahead | rest | pill -")
+        await row("every voice benched: kokoro is waited for", { $0.chain = [.kokoro, .fish]; $0.voices.script = [.kokoro: [.fails(URLError(.cannotConnectToHost))], .fish: [.fails(EngineError.status(500))]] }, { stage in
             stage.read("Hello.")
             await settle()
             stage.calls = []
             stage.read("Bye.")
         }, "pill 2 | «read 2: chunk 1/1 (1 word)» | kokoro Bye. | start | «first audio: kokoro N ms» | drop ahead | rest | pill -")
-        await row("a benched kokoro that spoke leads the read, live again", { $0.chain = [.kokoro, .fish]; $0.voices.script = [.kokoro: [.fails(EngineError.timeout)], .fish: [.fails(EngineError.status(422)), .fails(EngineError.status(422))]] }, { stage in
+        await row("a benched kokoro that spoke leads the read, live again", { $0.chain = [.kokoro, .fish]; $0.voices.script = [.kokoro: [.fails(URLError(.cannotConnectToHost))], .fish: [.fails(EngineError.status(422)), .fails(EngineError.status(422))]] }, { stage in
             stage.read("Hello.")
             await settle()
             stage.calls = []
             stage.read("One. Two.")
-        }, "pill 2 | «read 2: chunk 1/2 (1 word)» | fish One. | start | «fish skipped: status(422)» | kokoro One. in 3000 | «first audio: kokoro N ms» | «read 2: chunk 2/2» | kokoro Two. in 3000 | drop ahead | rest | pill -")
-        await row("a kokoro whose wait ran out hands its chunk on", { $0.voices.script[.kokoro] = [.fails(EngineError.timeout)] }, { $0.read("Hello.") },
-                  "pill 1 | «read 1: chunk 1/1 (1 word)» | kokoro Hello. in 3000 | start | «kokoro skipped: timeout, off for 60 s» | system Hello. | «first audio: system N ms» | drop ahead | rest | pill -")
-        await row("a fall-through is said once a voice, not each chunk", { $0.voices.script[.kokoro] = [.fails(EngineError.quota("14 left"))] }, { $0.read("Hello. Bye.") },
-                  "pill 1 | «read 1: chunk 1/2 (1 word)» | kokoro Hello. in 3000 | start | «kokoro skipped: quota(\"14 left\"), off for 3600 s» | system Hello. | balances | «first audio: system N ms» | pill: kokoro is out of quota. system reads. | «read 1: chunk 2/2» | system Bye. | drop ahead | rest | pill -")
-        await row("a quota refusal asks the provider", { $0.voices.script[.kokoro] = [.fails(EngineError.quota("14 left"))] }, { $0.read("Hello.") },
-                  "pill 1 | «read 1: chunk 1/1 (1 word)» | kokoro Hello. in 3000 | start | «kokoro skipped: quota(\"14 left\"), off for 3600 s» | system Hello. | balances | «first audio: system N ms» | pill: kokoro is out of quota. system reads. | drop ahead | rest | pill -")
+        }, "pill 2 | «read 2: chunk 1/2 (1 word)» | fish One. | start | «fish skipped: status(422)» | kokoro One. | «first audio: kokoro N ms» | «read 2: chunk 2/2» | kokoro Two. in 3000 | drop ahead | rest | pill -")
+        await row("a fall-through is said once a voice, not each chunk", { $0.chain = [.elevenlabs, .system]; $0.voices.script[.elevenlabs] = [.fails(EngineError.quota("14 left"))] }, { $0.read("Hello. Bye.") },
+                  "pill 1 | «read 1: chunk 1/2 (1 word)» | elevenlabs Hello. in 900 | start | «elevenlabs skipped: quota(\"14 left\"), off for 3600 s» | system Hello. | balances | «first audio: system N ms» | pill: elevenlabs is out of quota. system reads. | «read 1: chunk 2/2» | system Bye. | drop ahead | rest | pill -")
+        await row("a quota refusal asks the provider", { $0.chain = [.elevenlabs, .system]; $0.voices.script[.elevenlabs] = [.fails(EngineError.quota("14 left"))] }, { $0.read("Hello.") },
+                  "pill 1 | «read 1: chunk 1/1 (1 word)» | elevenlabs Hello. in 900 | start | «elevenlabs skipped: quota(\"14 left\"), off for 3600 s» | system Hello. | balances | «first audio: system N ms» | pill: elevenlabs is out of quota. system reads. | drop ahead | rest | pill -")
         let refused = { (stage: Stage) in
             stage.chain = [.elevenlabs, .system]
             stage.voices.balance = [.elevenlabs: Balance(left: 150)]
@@ -316,9 +308,9 @@ enum SpeakerTest {
             stage.calls = [stage.speaker.health()["elevenlabs"]?.state.rawValue ?? "-"]
         }, "live")
         await row("kokoro's server gone is started again", { $0.voices.script[.kokoro] = [.fails(URLError(.cannotConnectToHost))] }, { $0.read("Hello.") },
-                  "pill 1 | «read 1: chunk 1/1 (1 word)» | kokoro Hello. in 3000 | start | restart kokoro | «kokoro skipped: URLError, off for 60 s» | system Hello. | «first audio: system N ms» | drop ahead | rest | pill -")
-        await row("every engine fails", { $0.voices.script = [.kokoro: [.fails(EngineError.timeout)], .system: [.fails(EngineError.noVoice)]] }, { $0.read("Hello.") },
-                  "pill 1 | «read 1: chunk 1/1 (1 word)» | kokoro Hello. in 3000 | start | «kokoro skipped: timeout, off for 60 s» | system Hello. | «system skipped: noVoice» | drop ahead | rest | pill -")
+                  "pill 1 | «read 1: chunk 1/1 (1 word)» | kokoro Hello. in 3000 | start | revive kokoro | «kokoro skipped: URLError, off until its server answers» | system Hello. | «first audio: system N ms» | drop ahead | rest | pill -")
+        await row("every engine fails", { $0.voices.script = [.kokoro: [.fails(EngineError.status(400))], .system: [.fails(EngineError.noVoice)]] }, { $0.read("Hello.") },
+                  "pill 1 | «read 1: chunk 1/1 (1 word)» | kokoro Hello. in 3000 | start | «kokoro skipped: status(400)» | system Hello. | «system skipped: noVoice» | drop ahead | rest | pill -")
         await row("a stop while an engine works: nothing after it", { $0.voices.script[.kokoro] = [.waits] }, { await $0.readThen("Hello. Bye.") { $0.silence() } },
                   "pill 1 | «read 1: chunk 1/2 (1 word)» | kokoro Hello. in 3000 | start | «read 1: stopped» | drop ahead | stop | pill - | rest")
         await row("a new read cuts the one that plays", { $0.voices.script[.kokoro] = [.waits] }, { await $0.readThen("Hello. Bye.") { $0.read(Stage.chunks("New."), from: "com.example.app", pressed: .now) } },
@@ -363,9 +355,9 @@ enum SpeakerTest {
                   "pill 1 | «read 1: chunk 1/1 (1 word)» | kokoro Hello. in 3000 gain 0.4 | start | «first audio: kokoro N ms» | drop ahead | rest | pill -")
         await row("a master volume on a preview's own gain", { $0.volume = 50 }, { _ = $0.speaker.preview("Hello.", with: .kokoro, settings: EngineConfig(gain: 3)) },
                   "drop ahead | stop | pill 1 | rest | «read 1: chunk 1/1 (1 word)» | kokoro Hello. gain 1.5 | start | «first audio: kokoro N ms» | drop ahead | rest | pill -")
-        await row("a preview of a failing engine falls to nobody", { $0.voices.script[.kokoro] = [.fails(EngineError.status(500))] }, { stage in
+        await row("a preview of a failing engine falls to nobody", { $0.voices.script[.kokoro] = [.fails(EngineError.status(400))] }, { stage in
             stage.speaker.preview("Sample.", with: .kokoro, settings: EngineConfig())
-        }, "drop ahead | stop | pill 1 | rest | «read 1: chunk 1/1 (1 word)» | kokoro Sample. | start | «kokoro skipped: status(500), off for 60 s» | drop ahead | rest | pill -")
+        }, "drop ahead | stop | pill 1 | rest | «read 1: chunk 1/1 (1 word)» | kokoro Sample. | start | «kokoro skipped: status(400)» | drop ahead | rest | pill -")
         await row("pause and resume reach the player", { $0.voices.script[.kokoro] = [.waits] }, { await $0.readThen("Hello.") { $0.togglePause(); $0.togglePause() } },
                   "pill 1 | «read 1: chunk 1/1 (1 word)» | kokoro Hello. in 3000 | start | pause | pill 1 paused | pill 1")
         await row("a chunk that lands under a pause waits for the resume", { $0.voices.script[.kokoro] = [.waits] }, { stage in
@@ -432,8 +424,8 @@ enum SpeakerTest {
         return check("health", [
             ("untouched", await state({ _ in }, { _ in }, .kokoro), "live"),
             ("a cloud engine with no key", await state({ $0.voices.keyless = [.fish] }, { _ in }, .fish), "no key"),
-            ("a failure benches", await state({ $0.voices.script[.kokoro] = [.fails(EngineError.status(500))] }, { $0.read("Hello.") }, .kokoro), "benched"),
-            ("a warm kokoro is live again", await state({ $0.voices.script[.kokoro] = [.fails(EngineError.status(500))] }, { $0.read("Hello."); await settle(); $0.speaker.serverIsWarm(of: .kokoro) }, .kokoro), "live"),
+            ("a failure benches", await state({ $0.voices.script[.kokoro] = [.fails(URLError(.cannotConnectToHost))] }, { $0.read("Hello.") }, .kokoro), "benched"),
+            ("a warm kokoro is live again", await state({ $0.voices.script[.kokoro] = [.fails(URLError(.cannotConnectToHost))] }, { $0.read("Hello."); await settle(); $0.speaker.serverIsWarm(of: .kokoro) }, .kokoro), "live"),
             ("a full balance ends no other bench", await state({ $0.chain = [.fish, .system]; $0.voices.balance = [.fish: Balance(left: 5)]; $0.voices.script[.fish] = [.fails(EngineError.status(500))] }, { stage in
                 stage.read("Hello.")
                 await settle()
@@ -461,7 +453,7 @@ enum SpeakerTest {
                 await stage.speaker.probeQuota()
                 _ = stage.speaker.preview("Hi.", with: .fish, settings: EngineConfig())
             }, .fish), "no quota $0"),
-            ("a sentence kept from before lifts no server's bench", await state({ $0.chain = [.kokoro]; $0.voices.script = [.kokoro: [.fails(EngineError.status(500)), .kept]] }, { stage in
+            ("a sentence kept from before lifts no server's bench", await state({ $0.chain = [.kokoro]; $0.voices.script = [.kokoro: [.fails(URLError(.cannotConnectToHost)), .kept]] }, { stage in
                 stage.read("Hello. Bye.")
             }, .kokoro), "benched"),
             ("a preview kept from before lifts no bench", await state({ $0.chain = [.fish, .system]; $0.voices.script[.fish] = [.fails(EngineError.status(402)), .kept] }, { stage in
@@ -543,8 +535,8 @@ enum SpeakerTest {
         }, "com.example.app 12 10.0 kokoro finished")
         await row("an end a moment early on the clock has every word", [.kokoro: [.soundsLasting(5)]], [short], { stage, wait in wait(4.6); stage.audio.endsNext() }, "com.example.app 4 4.6 kokoro finished")
         await row("stopped before a sound", [.kokoro: [.waits]], [sentence], { stage, wait in wait(2); stage.speaker.silence() }, "com.example.app 0 0.0  stopped")
-        await row("no engine spoke", [.kokoro: [.fails(EngineError.status(500))], .system: [.fails(EngineError.noVoice)]], [sentence], { _, _ in }, "com.example.app 0 0.0  unspoken")
-        await row("two engines, in the order they were heard", [.kokoro: [.soundsLasting(5), .fails(EngineError.status(500))], .system: [.soundsLasting(8)]], [short, sentence], { stage, wait in wait(9); stage.speaker.silence() }, "com.example.app 8 9.0 kokoro,system stopped")
+        await row("no engine spoke", [.kokoro: [.fails(EngineError.status(400))], .system: [.fails(EngineError.noVoice)]], [sentence], { _, _ in }, "com.example.app 0 0.0  unspoken")
+        await row("two engines, in the order they were heard", [.kokoro: [.soundsLasting(5), .fails(EngineError.status(400))], .system: [.soundsLasting(8)]], [short, sentence], { stage, wait in wait(9); stage.speaker.silence() }, "com.example.app 8 9.0 kokoro,system stopped")
         await row("a newer read takes over", [.kokoro: [.soundsLasting(20), .soundsLasting(20)]], [sentence], { stage, wait in
             wait(10); stage.read([sentence]); await settle(); wait(5); stage.speaker.silence()
         }, "com.example.app 4 10.0 kokoro overtaken | com.example.app 2 5.0 kokoro stopped")
@@ -1009,199 +1001,3 @@ enum SpeakerTest {
 }
 
 // the tasks in flight run until they wait on something
-@MainActor
-func settle() async {
-    for _ in 0..<40 { await Task.yield() }
-    try? await Task.sleep(for: .milliseconds(5))
-    for _ in 0..<40 { await Task.yield() }
-}
-
-// what happened, in order; it outlives its stage, for a late call
-@MainActor
-final class Calls { var made: [String] = [] }
-
-@MainActor
-final class Stage {
-    let log = Calls()
-    var chain: [Engine] = [.kokoro, .system]
-    var budget = 900
-    var volume = 100.0
-    var gain = 1.0
-    // the second hand a row moves; nil is the real one
-    final class Hand { var passed: Double? }
-    let hand = Hand()
-    private(set) var records: [ReadRecord] = []
-    let audio: PlantedAudio, voices: PlantedVoices, player: Player
-    let pill: PlantedPill
-    private(set) var speaker: Speaker!
-    var calls: [String] {
-        get { log.made }
-        set { log.made = newValue }
-    }
-
-    init() {
-        let log = log
-        let call = { (call: String) in log.made.append(call) }
-        audio = PlantedAudio(call)
-        voices = PlantedVoices(call)
-        let start = SuspendingClock.now
-        player = Player(device: audio, settling: .zero, now: { [hand] in hand.passed.map { start + .milliseconds(Int($0 * 1000)) } ?? .now }, log: { call("«\($0)»") })
-        voices.player = player
-        let pill = PlantedPill(call)
-        self.pill = pill
-        speaker = Speaker(
-            player: player, voices: voices, pill: pill,
-            settings: { [weak self] in Stage.config(self?.chain ?? [], self?.budget ?? 900, volume: self?.volume ?? 100, gain: self?.gain ?? 1) }, toChunks: { spokenChunks(of: $0, chain: $1.map(soloChain)) },
-            onRead: { [weak self] in self?.records.append($0) }, onPlay: { [weak self] in self?.playFile?.follow($0) }, log: { call("«\($0)»") }
-        )
-    }
-    // the play state's file, for the rows about it
-    var playFile: PlayStateFile?
-
-    // the lines that name a chunk's engine: asked for by the rows about them alone
-    var namesEngines = false
-    var namesEnds = false
-    var transcript: String {
-        calls.filter { namesEnds || !$0.hasPrefix("«read ") || !$0.hasSuffix(": ended»") }.filter { namesEngines || !$0.contains(" → ") || !$0.hasPrefix("«read ") }.joined(separator: " | ")
-            .replacingOccurrences(of: "silence: ([3-9][0-9][0-9]|[0-9]{4,}) ms", with: "silence: LONG", options: .regularExpression)
-            .replacingOccurrences(of: "[0-9]+ ms", with: "N ms", options: .regularExpression)
-            .replacingOccurrences(of: "in ([5-9][0-9]|100) ", with: "in 100 ", options: .regularExpression)
-            .replacingOccurrences(of: "in (8[0-9][0-9]|900)", with: "in 900", options: .regularExpression)
-            .replacingOccurrences(of: "skipped: [^«»]*-1004[^«»]*, off", with: "skipped: URLError, off", options: .regularExpression)
-    }
-
-    static func config(_ chain: [Engine], _ budget: Int, volume: Double, gain: Double) -> Config {
-        let names = chain.map { "\"\($0.rawValue)\"" }.joined(separator: ",")
-        return try! JSONDecoder().decode(Config.self, from: Data(#"{"chain":{"en":[\#(names)],"uk":["system"]},"firstAudioMs":\#(budget),"volume":\#(volume),"engines":{"kokoro":{"gain":\#(gain)}}}"#.utf8))
-    }
-    static func chunks(_ text: String) -> [Chunk] { text.split(separator: " ").map { Chunk(lang: .en, text: String($0)) } }
-    func read(_ text: String) { read(Stage.chunks(text)) }
-    func read(_ parts: [Chunk]) { speaker.read(parts, from: "com.example.app", pressed: .now); drop("reload keys") }
-    func readThen(_ text: String, _ act: (Speaker) -> Void) async {
-        read(text)
-        await settle()
-        act(speaker)
-        drop("reload keys")
-    }
-    private func drop(_ call: String) { calls.removeAll { $0 == call } }
-}
-
-enum Step { case plays, kept, waits, soundsLasting(Double, speed: Double = 1), fails(Error), failsMidChunk(Error), ignoresStop, sounds, saysNothing, failsLate(Error), failsWhenTold(Error), soundsOn, soundsIgnoringStop }
-
-@MainActor
-final class PlantedVoices: ChunkVoices {
-    // the next answers of an engine, in order; past them it plays
-    var script: [Engine: [Step]] = [:]
-    var keyless: Set<Engine> = []
-    var balance: [Engine: Balance] = [:]
-    // how long the next balance calls take, in order
-    var balanceWaits: [Duration] = []
-    var player: Player?
-    // the marks each sound brings
-    var marks: [Mark] = []
-    private var told: CheckedContinuation<Void, Never>?
-    func tellToFail() {
-        told?.resume()
-        told = nil
-    }
-    private let call: (String) -> Void
-    // runs as an ask goes out, before its answer's turn of main
-    var onAsk: () -> Void = {}
-    init(_ call: @escaping (String) -> Void) { self.call = call }
-
-    func speak(_ chunk: Chunk, with engine: Engine, settings: @escaping () -> EngineConfig, deadline: Duration?, onMarks: @escaping ([Mark]) -> Void, onAudio: @escaping (_ isCached: Bool) -> Void) async throws {
-        let wait = deadline.map { " in \($0.components.seconds * 1000 + $0.components.attoseconds / 1_000_000_000_000_000)" } ?? ""
-        let gain = settings().gain == 1 ? "" : " gain \(settings().gain)"
-        call("\(engine.rawValue) \(chunk.text)\(wait)\(gain)")
-        let step = script[engine].flatMap { $0.first } ?? .plays
-        if script[engine]?.isEmpty == false { script[engine]?.removeFirst() }
-        onAsk()
-        // a real engine's answer comes back on a later turn of main, never inside its ask
-        await Task.yield()
-        switch step {
-        case .plays: onAudio(false)
-        case .kept: onAudio(true)
-        case .fails(let error): throw error
-        case .failsMidChunk(let error):
-            onAudio(false)
-            throw error
-        case .sounds:
-            try player?.schedule(SpeakerTest.pcm, EngineConfig())
-            onAudio(false)
-            if !marks.isEmpty { onMarks(marks) }
-        case .soundsLasting(let seconds, let speed):
-            var settings = EngineConfig()
-            settings.speed = speed
-            try player?.schedule(Data(count: Int(seconds * 48000)), settings)
-            onAudio(false)
-        case .failsLate(let error):
-            try? await Task.sleep(for: .milliseconds(150))
-            throw error
-        case .failsWhenTold(let error):
-            await withCheckedContinuation { told = $0 }
-            throw error
-        case .soundsOn:
-            onAudio(false)
-            try await Task.sleep(for: .seconds(60))
-        case .soundsIgnoringStop:
-            onAudio(false)
-            try? await Task.sleep(for: .seconds(60))
-        case .ignoresStop: try? await Task.sleep(for: .seconds(60))
-        case .saysNothing: break
-        case .waits: try await Task.sleep(for: .seconds(60))
-        }
-    }
-    func openAhead(_ chunk: Chunk, with engine: Engine, settings: EngineConfig) { call("ahead \(engine.rawValue) \(chunk.text)") }
-    func dropAhead() { call("drop ahead") }
-    func hasKey(_ engine: Engine) -> Bool { !keyless.contains(engine) }
-    func reloadMissingKeys() { call("reload keys") }
-    func balances(_ settings: (Engine) -> EngineConfig) async -> [Engine: Balance] {
-        call("balances")
-        let asked = balance
-        if !balanceWaits.isEmpty { try? await Task.sleep(for: balanceWaits.removeFirst()) }
-        return asked
-    }
-    func restartServer(of engine: Engine) { call("restart \(engine.rawValue)") }
-}
-
-@MainActor
-final class PlantedAudio: AudioDevice {
-    private(set) var isRunning = false
-    private(set) var isPlaying = false
-    var refuses = false
-    var onGone: (String) -> Void = { _ in }
-    private var ends: [@MainActor () -> Void] = []
-    private let call: (String) -> Void
-    init(_ call: @escaping (String) -> Void) { self.call = call }
-
-    func start() throws {
-        call("start")
-        if refuses { throw EngineError.timeout }
-        isRunning = true
-    }
-    func play() { call("play"); isPlaying = true }
-    func pause() { call("pause"); isPlaying = false }
-    func stop() { call("stop"); isPlaying = false }
-    func rest() { call("rest"); isRunning = false; isPlaying = false }
-    func release() { call("release"); isRunning = false; isPlaying = false }
-    func setSpeed(_ speed: Double) { call("speed \(speed)") }
-    func schedule(_ pcm: Data, gain: Double, whenOver: @escaping @MainActor () -> Void) {
-        call("sound" + (gain == 1 ? "" : " gain \(gain)"))
-        ends.append(whenOver)
-    }
-    func endsNext() { if !ends.isEmpty { ends.removeFirst()() } }
-}
-
-@MainActor
-final class PlantedPill: SpeechPill {
-    private let call: (String) -> Void
-    init(_ call: @escaping (String) -> Void) { self.call = call }
-    func follow(_ playback: Playback) { call("pill \(playback.read.map(String.init) ?? "-")\(playback.isPaused ? " paused" : "")") }
-    func leave() { call("leave") }
-    func noticed(_ notice: PillModel.Notice) { call("pill: \(notice.line)") }
-    private(set) var queued: [String] = []
-    func queues(_ text: String, from start: Double) { queued.append("\(text) @\(String(format: "%.5f", start))") }
-    func heard(_ engine: Engine) {}
-    private(set) var lit: [String] = []
-    func lights(_ word: PillModel.Word, at start: Double) { lit.append("\(word.text) @\(String(format: "%.5f", start))") }
-}

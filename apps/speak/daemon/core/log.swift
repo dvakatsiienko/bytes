@@ -11,9 +11,11 @@ func ownerOnly(_ file: Int32) {
     if fstat(file, &now) == 0, now.st_mode & S_IFMT == S_IFREG { fchmod(file, 0o600) }
 }
 
-func elapsed(_ since: ContinuousClock.Instant) -> String {
-    let ms = (ContinuousClock.now - since).components
-    return "\(ms.seconds * 1000 + ms.attoseconds / 1_000_000_000_000_000) ms"
+func elapsed(_ since: ContinuousClock.Instant) -> String { milliseconds(.now - since) }
+
+func milliseconds(_ duration: Duration) -> String {
+    let parts = duration.components
+    return "\(parts.seconds * 1000 + parts.attoseconds / 1_000_000_000_000_000) ms"
 }
 
 func seconds(_ duration: Duration) -> String {

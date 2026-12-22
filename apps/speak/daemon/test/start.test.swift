@@ -230,8 +230,8 @@ enum StartTest {
         }, "")
         await row("two warm-ups at once are one", true, { kokoro, server in
             server.readyAfter = 3
-            async let first: Void = kokoro.warm()
-            async let second: Void = kokoro.warm()
+            async let first = kokoro.warm()
+            async let second = kokoro.warm()
             _ = await (first, second)
         }, "start | say Ready. af_sky | warm | «kokoro: warm»")
         return check("kokoro server", rows)
@@ -273,6 +273,8 @@ final class PlantedServer: LocalServer, Net {
     var hasNoMarks = false
     private(set) var looks = 0
     private var looksRunning = 0
+    let command: [String] = []
+    let listener: Int32? = nil
 
     init(_ calls: Calls) { self.calls = calls }
 
@@ -283,6 +285,10 @@ final class PlantedServer: LocalServer, Net {
         isRunning = true
         looksRunning = 0
     }
+
+    func command(of pid: Int32) -> [String]? { nil }
+    func cpuSeconds(of pid: Int32) -> Double? { nil }
+    func end(_ pid: Int32, isForced: Bool) {}
 
     nonisolated func open(_ request: URLRequest) async throws -> (status: Int, body: AsyncThrowingStream<Data, Error>) { throw EngineError.timeout }
 

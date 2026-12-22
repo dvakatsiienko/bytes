@@ -52,6 +52,45 @@ test('a chain at rest runs no animation', async () => {
   expect(document.getAnimations()).toEqual([]);
 });
 
+test('a benched engine with no time to come back says it restarts', async () => {
+  const status = live.status as Status;
+  const engines = {
+    ...status.engines,
+    fish:   { state: 'benched', until: '2099-01-01T00:00:00Z' },
+    kokoro: { state: 'benched' },
+  } satisfies Status[ 'engines' ];
+
+  await render(
+    <Chain
+      config = { live.config as Config }
+      engines = { live.voices.engines as EngineEntry[] }
+      isDown = { false }
+      lang = 'en'
+      sample = 'a line to hear'
+      sampleDefault = 'a line to hear'
+      saved = { live.config as Config }
+      status = {{ ...status, engines }}
+      title = 'english'
+      onChain = { noop }
+      onFavourite = { noop }
+      onKey = { async () => undefined }
+      onPause = { noop }
+      onPreview = { noop }
+      onSample = { noop }
+      onSettings = { noop }
+      onStop = { noop }
+      onVoice = { noop }
+    />,
+  );
+  const line = (engine: string) =>
+    document.querySelector(`[data-engine=${ engine }]`)?.textContent;
+
+  expect(line('kokoro')).toContain('restarting');
+  expect(line('kokoro')).not.toContain('back');
+  expect(line('fish')).toContain('back');
+  expect(line('fish')).not.toContain('restarting');
+});
+
 test('an off-the-line row keeps ▶ in place when its preview plays', async () => {
   const config = live.config as Config;
   const status = live.status as Status;

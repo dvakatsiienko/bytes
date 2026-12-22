@@ -113,14 +113,14 @@ enum ChainTest {
         let seconds = { (error: Error) in bench(for: error, from: .elevenlabs).seconds }
         let effects = { (error: Error, engine: Engine) in
             let decision = bench(for: error, from: engine)
-            return "\(decision.quota ?? "-") \(decision.restartsServer)"
+            return "\(decision.quota ?? "-") \(decision.isDown)"
         }
         return check("bench", [
             ("no key", seconds(EngineError.noKey), nil),
             ("no voice", seconds(EngineError.noVoice), nil),
             ("timeout", seconds(EngineError.timeout), nil),
-            ("a hung local server", bench(for: EngineError.timeout, from: .kokoro).seconds, 60),
             ("no sound", seconds(EngineError.noSound), nil),
+            ("too many asks at once", seconds(EngineError.busy), nil),
             ("404", seconds(EngineError.status(404)), 60),
             ("401", seconds(EngineError.status(401)), 3600),
             ("402", seconds(EngineError.status(402)), 3600),
@@ -157,6 +157,7 @@ enum ChainTest {
             ("the status key", read(401, #"{"detail":{"status":"quota_exceeded","message":"14 left"}}"#), #"quota("14 left")"#),
             ("the code key", read(401, #"{"detail":{"code":"quota_exceeded","message":"14 left"}}"#), #"quota("14 left")"#),
             ("no words of its own", read(401, #"{"detail":{"code":"quota_exceeded"}}"#), #"quota("out of quota")"#),
+            ("too many asks at once is no quota (22 Dec)", read(429, #"{"detail":{"type":"rate_limit_error","code":"concurrent_limit_exceeded","message":"Too many concurrent requests."}}"#), "busy"),
             ("another refusal", read(401, #"{"detail":{"status":"invalid_api_key"}}"#), "status(401)"),
             ("a detail that is a word", read(422, #"{"detail":"quota_exceeded"}"#), "status(422)"),
             ("not json", read(500, "oops"), "status(500)"),
