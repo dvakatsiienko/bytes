@@ -44,9 +44,9 @@ export const NoteLine = (props: NoteLineProps) => {
   })();
 
   return (
-    <div className = 'flex flex-col gap-1.5'>
+    <div className = 'note-bar -mx-3.5 -mb-3.5 flex flex-col gap-1.5 rounded-b-2xl px-3.5 pt-2 pb-3.5'>
       <form
-        className = 'flex items-end gap-1.5'
+        className = 'flex items-end gap-2'
         onSubmit = { (event) => {
           event.preventDefault();
           // with nothing said it takes the recommendation, when there is one
@@ -54,7 +54,7 @@ export const NoteLine = (props: NoteLineProps) => {
         } }>
         <Textarea
           aria-label = { `add a note to ${ ask.id }` }
-          className = 'min-h-9 min-w-0 flex-1 resize-none'
+          className = 'well min-h-11 min-w-0 flex-1 resize-none rounded-xl px-3 py-3'
           placeholder = { ask.options.length > 0 ? 'add a note' : 'your answer' }
           rows = { 1 }
           value = { props.line }
@@ -85,7 +85,7 @@ export const NoteLine = (props: NoteLineProps) => {
           onUntick = { props.onUntick }
         />
       </form>
-      <p className = 'text-sm text-muted-foreground empty:hidden' id = { hintId }>
+      <p className = 'text-xs text-muted-foreground empty:hidden' id = { hintId }>
         { hint }
       </p>
     </div>
@@ -140,7 +140,7 @@ export const LeftDrafts = (props: {
   return (
     <section
       aria-label = 'notes without a question'
-      className = 'mx-5 my-3 flex flex-col gap-2 rounded-md border border-dashed px-3 py-2'>
+      className = 'well mx-2 my-2 flex flex-col gap-2 rounded-2xl px-3.5 py-3'>
       <h2 className = 'text-sm font-medium'>
         not sent: the question is gone from this round
       </h2>

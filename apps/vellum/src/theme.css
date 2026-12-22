@@ -7,24 +7,92 @@
   --color-desk-ink: var(--desk-ink);
   --color-loupe: var(--loupe);
   --color-loupe-ink: var(--loupe-ink);
+  --color-done: var(--done);
+  --color-done-ink: var(--done-ink);
 }
 
-/* the desk is the surface the boards lie on; the loupe colour is the ring and
-   the one accent, loud enough to read over any board */
+/* one matte ceramic tool on a desk. the slab is its body, a tile the part that is raised for him,
+   a well is pressed in and takes words, a key is low and sinks when it is picked. nothing shines.
+   the loupe colour is the one lamp: it is on where he should look, and nowhere else */
 :root {
-  --desk: #e9e7e2;
-  /* 5.4:1 on the desk: board titles are 14px */
-  --desk-ink: #5f5c56;
-  /* 5.2:1 against white both ways: the open chip and the recommended tag are 12px text */
-  --loupe: #c2410c;
+  --desk: #cfcbc2;
+  --desk-ink: #4b473f;
+  --desk-dot: #bcb7ac;
+  /* a purple on the red side: the boards of speak have a blue one of their own. 6:1 on every part of the slab */
+  --loupe: oklch(0.49 0.22 314);
+  /* ready and sent, a small fill with dark ink on it; as text it would fail on the light slab */
+  --done: oklch(0.88 0.2 124);
+  --done-ink: #20260a;
   --loupe-ink: #ffffff;
+  /* the boards keep their colours in both themes, and so does what is drawn on them */
+  --ring-line: oklch(0.56 0.26 314);
+
+  --background: #f6f3ee;
+  --foreground: #24211d;
+  --card: #fffefc;
+  --card-foreground: #24211d;
+  --muted: #e3dfd6;
+  --muted-foreground: #5f5a51;
+  --primary: #2c2925;
+  --primary-foreground: #f8f6f2;
+  --border: #dcd8cf;
+  --input: #cfcabf;
+  --ring: #736d63;
+  --destructive: #b3251e;
+
+  --key: #fffefc;
+  --pressed: #dad5ca;
+  --edge-light: rgb(255 255 255 / 0.9);
+  --edge-dark: rgb(62 50 34 / 0.1);
+  --cast: 62 50 34;
+  --cast-slab: 0.38;
+  --cast-key: 0.22;
+  --sink: rgb(62 50 34 / 0.2);
+  --bevel: linear-gradient(rgb(255 255 255 / 0.5), rgb(62 50 34 / 0.05));
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .26 0 0 0 -.1'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url%28%23g%29'/%3E%3C/svg%3E");
 }
 
 .dark {
-  --desk: #121212;
-  --desk-ink: #8d8a84;
-  --loupe: #ff7a4d;
-  --loupe-ink: #1b0d07;
+  --desk: #0f0e0d;
+  --desk-ink: #97918a;
+  --desk-dot: #242220;
+  --loupe: oklch(0.76 0.16 314);
+  --loupe-ink: #1f0a28;
+  --done: oklch(0.88 0.19 124);
+
+  --background: #211f1d;
+  --foreground: #f0ede8;
+  --card: #2e2b28;
+  --card-foreground: #f0ede8;
+  --muted: #171514;
+  --muted-foreground: #b3aca4;
+  --primary: #ebe6de;
+  --primary-foreground: #211e1b;
+  --border: #35312e;
+  --input: #45403c;
+  --ring: #a39c92;
+  --destructive: #ff8a7d;
+
+  --key: #393531;
+  --pressed: #131110;
+  --edge-light: rgb(255 244 230 / 0.08);
+  --edge-dark: rgb(255 244 230 / 0.1);
+  --cast: 0 0 0;
+  --cast-slab: 0.55;
+  --cast-key: 0.3;
+  --sink: rgb(0 0 0 / 0.55);
+  --bevel: linear-gradient(rgb(255 244 230 / 0.05), rgb(0 0 0 / 0.1));
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .17 0 0 0 -.06'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url%28%23g%29'/%3E%3C/svg%3E");
+}
+
+/* on a plain monitor each grain is a whole pixel, so half of it says the same */
+@media (max-resolution: 1.4dppx) {
+  :root {
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .13 0 0 0 -.05'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url%28%23g%29'/%3E%3C/svg%3E");
+  }
+  .dark {
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .09 0 0 0 -.032'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url%28%23g%29'/%3E%3C/svg%3E");
+  }
 }
 
 @layer base {
@@ -34,7 +102,12 @@
     height: 100%;
   }
   body {
-    @apply bg-background font-sans text-foreground antialiased;
+    @apply bg-desk font-sans text-foreground antialiased;
+    accent-color: var(--loupe);
+    caret-color: var(--loupe);
+    scrollbar-color: color-mix(in srgb, var(--foreground) 22%, transparent)
+      transparent;
+    scrollbar-width: thin;
   }
   button,
   [role='button'],
@@ -50,6 +123,35 @@
   }
 }
 
+/* the boards run on under the slab: the view is framed beside it, the desk is one */
+.loupe-desk {
+  --dots: radial-gradient(var(--desk-dot) 1.1px, transparent 1.2px);
+  background: var(--grain) 0 0 / 120px var(--desk);
+}
+.loupe-desk:not(:has(.loupe-surface)) {
+  background:
+    var(--grain) 0 0 / 120px,
+    var(--dots) 0 0 / 22px 22px var(--desk);
+}
+.loupe-desk .loupe-surface {
+  overflow: visible !important;
+}
+/* the library's own grid travels with the boards; it stops at the edge of the view */
+.loupe-desk .loupe-surface [class*='infiniteGrid'] {
+  inset: 0 -420px 0 0;
+  background-image: var(--dots);
+}
+
+/* what scrolls goes under the parts around it, never against an edge */
+[data-list] {
+  mask-image: linear-gradient(
+    transparent,
+    black 14px,
+    black calc(100% - 14px),
+    transparent
+  );
+}
+
 /* the surface pans: a grab cursor, and the board covers stay grabbable */
 .loupe-surface {
   cursor: grab;
@@ -59,22 +161,181 @@
 }
 
 /* zoom-independent lines: the content element carries --zoom, set on every transform */
-.loupe-ring {
-  outline: calc(2.5px / var(--zoom, 1)) solid var(--loupe);
-  outline-offset: calc(2px / var(--zoom, 1));
-  box-shadow: 0 0 0 calc(6px / var(--zoom, 1))
-    color-mix(in srgb, var(--loupe) 22%, transparent);
+.loupe-ring::after {
+  content: '';
+  position: absolute;
+  inset: calc(-5px / var(--zoom, 1));
+  border: calc(2.5px / var(--zoom, 1)) solid var(--ring-line);
+  border-radius: inherit;
+  /* a pale edge, so it stands on any art, a violet one too */
+  outline: calc(1.5px / var(--zoom, 1)) solid rgb(255 255 255 / 0.9);
+  box-shadow: 0 calc(4px / var(--zoom, 1)) calc(16px / var(--zoom, 1))
+    calc(2px / var(--zoom, 1)) rgb(0 0 0 / 0.22);
 }
-/* a mark that keeps its size on screen, centred on its spot */
+/* a sheet on the desk */
+.loupe-sheet {
+  box-shadow:
+    0 0 0 calc(1px / var(--zoom, 1)) var(--edge-dark),
+    0 calc(2px / var(--zoom, 1)) calc(4px / var(--zoom, 1))
+      rgb(var(--cast) / 0.08),
+    0 calc(18px / var(--zoom, 1)) calc(36px / var(--zoom, 1))
+      calc(-14px / var(--zoom, 1)) rgb(var(--cast) / var(--cast-slab));
+}
+/* a mark that keeps its size on screen. its tip stands on the element's corner, so it covers none of it */
 .loupe-bubble {
+  transform: scale(calc(1 / var(--zoom, 1))) translate(0, -100%);
+  transform-origin: 0 0;
+}
+.loupe-crowd {
   transform: translate(-50%, -50%) scale(calc(1 / var(--zoom, 1)));
+}
+/* the hairline from what is open to its spot on the board */
+.loupe-leader {
+  fill: none;
+  stroke: var(--loupe);
+  stroke-width: 1.25;
 }
 .loupe-pointing,
 .loupe-pointing button {
   cursor: crosshair;
 }
 .loupe-board-live {
-  outline: calc(2px / var(--zoom, 1)) solid var(--ring);
+  outline: calc(2px / var(--zoom, 1)) solid var(--primary);
+}
+
+.slab {
+  background: var(--grain) 0 0 / 120px var(--background);
+  box-shadow:
+    inset 0 1px 0 var(--edge-light),
+    0 2px 4px rgb(var(--cast) / 0.1),
+    0 24px 48px -14px rgb(var(--cast) / var(--cast-slab));
+}
+.tile {
+  background: var(--grain) 0 0 / 120px var(--card);
+  box-shadow:
+    inset 0 1px 0 var(--edge-light),
+    0 1px 2px rgb(var(--cast) / 0.12),
+    0 10px 22px -10px rgb(var(--cast) / calc(var(--cast-slab) * 0.7));
+}
+.well {
+  background: var(--grain) 0 0 / 120px var(--muted);
+  border-color: transparent;
+  box-shadow:
+    inset 0 1px 2px var(--sink),
+    inset 0 0 0 1px color-mix(in srgb, var(--sink) 45%, transparent);
+}
+.key {
+  background:
+    var(--grain) 0 0 / 120px,
+    var(--bevel) var(--key);
+  border-color: transparent;
+  box-shadow:
+    inset 0 1px 0 var(--edge-light),
+    0 0 0 1px var(--edge-dark),
+    0 2px 4px -1px rgb(var(--cast) / var(--cast-key));
+  transition:
+    background-color 120ms ease-out,
+    box-shadow 120ms ease-out,
+    translate 120ms ease-out;
+  &:hover:not(:disabled) {
+    background:
+      var(--grain) 0 0 / 120px,
+      var(--bevel) color-mix(in srgb, var(--key) 94%, var(--foreground));
+  }
+  &:active:not(:disabled),
+  &[aria-pressed='true'] {
+    translate: 0 1px;
+  }
+  /* pressed in, a step deeper than a well */
+  &[aria-pressed='true'] {
+    background: var(--grain) 0 0 / 120px var(--pressed);
+    color: var(--foreground);
+    box-shadow:
+      inset 0 2px 4px var(--sink),
+      inset 0 0 0 1px var(--sink);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+/* the one key that is next */
+.key-lit:not([aria-pressed='true']):not(:disabled) {
+  background: var(--grain) 0 0 / 120px var(--loupe);
+  color: var(--loupe-ink);
+  box-shadow:
+    0 0 0 1px var(--edge-dark),
+    0 2px 4px -1px rgb(var(--cast) / var(--cast-key));
+  &:hover {
+    background: var(--grain) 0 0 / 120px
+      color-mix(in srgb, var(--loupe) 90%, var(--foreground));
+  }
+}
+[data-slot='kbd'] {
+  background: var(--card);
+  color: var(--muted-foreground);
+  box-shadow:
+    0 0 0 1px var(--edge-dark),
+    0 1.5px 0 var(--edge-dark);
+}
+.key [data-slot='kbd'] {
+  background: var(--muted);
+  box-shadow: inset 0 1px 1.5px var(--sink);
+}
+.key[aria-pressed='true'] [data-slot='kbd'] {
+  padding: 0;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: none;
+}
+.key-lit [data-slot='kbd'] {
+  background: color-mix(in srgb, currentcolor 18%, transparent);
+  color: inherit;
+  box-shadow: none;
+}
+/* the lamp: a lit point, and the ring of an ask that waits unlit */
+.lamp {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 999px;
+  background: var(--loupe);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--loupe) 20%, transparent);
+}
+
+/* a small sheet standing in a well */
+.sheet {
+  box-shadow:
+    0 0 0 1px var(--edge-dark),
+    0 6px 14px -4px rgb(var(--cast) / var(--cast-slab));
+}
+/* the line and its tick stay whole while a long question scrolls behind them; where the list is
+   short they would cover the choices, so there they scroll with the rest */
+.ask-list {
+  container-type: size;
+}
+@container (min-height: 240px) {
+  .note-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    background: var(--grain) 0 0 / 120px var(--card);
+  }
+  /* a choice reached by Tab comes out from behind it */
+  .ask-list ol .key {
+    scroll-margin-block: 0.5rem 8rem;
+  }
+}
+
+/* what opens comes in from a hair below, already readable */
+.arrive {
+  animation: arrive 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes arrive {
+  from {
+    opacity: 0.4;
+    translate: 0 4px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

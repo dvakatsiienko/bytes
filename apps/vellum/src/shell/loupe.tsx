@@ -22,6 +22,7 @@ import { isMissing, isUnreachable } from '@/http';
 import { usePath } from '@/nav';
 import { CommentPointer, useCommentPointer } from '@/shell/comment-pointer';
 import { JobList } from '@/shell/job-list';
+import { Leader } from '@/shell/leader';
 import { Panel } from '@/shell/panel';
 import { errorText, Section } from '@/shell/section';
 import { setTab, tabTitle } from '@/shell/tab.ts';
@@ -46,15 +47,15 @@ export const Loupe = () => {
 
   if (target.job === '') return <JobList />;
   if (isGone) return <JobList missing = { target.job } />;
-  if (job.isPending) return <main aria-busy className = 'h-dvh bg-desk' />;
+  if (job.isPending) return <main aria-busy className = 'loupe-desk h-dvh' />;
   if (!job.data)
     return (
-      <main className = 'grid h-dvh place-items-center bg-desk p-6'>
+      <main className = 'loupe-desk grid h-dvh place-items-center p-6'>
         <div
-          className = 'flex max-w-lg flex-col gap-2 rounded-xl border bg-card p-6'
+          className = 'slab flex max-w-lg flex-col gap-2 rounded-3xl p-7'
           role = 'alert'>
           <h1 className = 'text-xl font-semibold'>loupe cannot read the job</h1>
-          <p className = 'font-mono text-xs text-muted-foreground select-all'>
+          <p className = 'font-mono text-xs wrap-anywhere text-muted-foreground select-all'>
             { errorText(job.error) }
           </p>
           <p className = 'text-sm text-muted-foreground'>
@@ -77,7 +78,7 @@ export const Loupe = () => {
 
 const Job = (props: JobProps) => {
   const { job, target } = props;
-  // said in the round's bar alone, beside what waits for it
+  // said in the panel alone, beside what waits for it
   const isServerGone = isUnreachable(props.problem);
   const askId = askIdOf(target);
   const ask = job.asks.find((candidate) => candidate.id === askId);
@@ -106,11 +107,11 @@ const Job = (props: JobProps) => {
   })();
 
   return (
-    <main className = 'flex h-dvh min-h-0 overflow-hidden bg-desk'>
-      <div className = 'relative min-w-0 flex-1'>
+    <main className = 'loupe-desk relative flex h-dvh min-h-0 overflow-clip max-md:flex-col'>
+      <div className = 'relative min-w-0 flex-1 max-md:min-h-0'>
         { props.problem && !isServerGone ? (
           <p
-            className = 'absolute top-12 left-1/2 z-10 w-max max-w-[70%] -translate-x-1/2 rounded-lg border bg-background px-3 py-2 text-sm shadow-sm'
+            className = 'slab absolute top-12 left-1/2 z-10 w-max max-w-[70%] -translate-x-1/2 rounded-xl px-3.5 py-2.5 text-sm'
             role = 'alert'>
             <span className = 'font-medium'>showing the last good version</span>{ ' ' }
             <span className = 'text-muted-foreground'>
@@ -154,12 +155,12 @@ const Job = (props: JobProps) => {
             onSpot = { pointer.point }
           />
         </Section>
-        <div className = 'absolute top-3 left-3 rounded-lg border bg-background/90 px-1 shadow-sm empty:hidden'>
+        <div className = 'slab absolute top-3 left-3 rounded-xl px-1 empty:hidden'>
           <BuildBadge placement = 'inline' />
         </div>
         <CommentPointer pointer = { pointer } />
       </div>
-      <aside className = 'flex w-[380px] shrink-0 flex-col border-l bg-background'>
+      <aside className = 'slab relative z-20 m-3 flex w-[384px] shrink-0 flex-col overflow-hidden rounded-3xl max-md:m-0 max-md:h-[66dvh] max-md:w-full max-md:rounded-b-none'>
         <Section name = 'panel'>
           <Panel
             isServerGone = { isServerGone }
@@ -186,6 +187,7 @@ const Job = (props: JobProps) => {
           </Panel>
         </Section>
       </aside>
+      <Leader place = { place } />
     </main>
   );
 };

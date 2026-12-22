@@ -9,9 +9,9 @@ export const NewLine = (props: NewLineProps) => {
   const save = () => props.write.saveLine(name);
 
   return (
-    <div className = 'flex w-72 flex-col gap-1.5 rounded-lg border bg-background p-2 shadow-sm'>
+    <div className = 'slab arrive flex w-76 flex-col gap-1.5 rounded-2xl p-2'>
       <p
-        className = 'truncate px-0.5 text-xs text-muted-foreground'
+        className = 'truncate px-1.5 pt-1 text-xs text-muted-foreground'
         title = { props.address.name }>
         { props.address.name }
       </p>

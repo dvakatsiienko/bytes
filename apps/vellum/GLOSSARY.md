@@ -95,6 +95,10 @@ _Avoid_: archive, reset
 The highlight vellum draws over a pinned element when a deep link opens it; drawn by the app, never injected into the board.
 _Avoid_: focus ring, outline
 
+**Lamp**:
+The one purple dot of the panel: it is on what is open, or on the first thing that waits for dima, and on a job that waits. The ring and the line to it are its light.
+_Avoid_: dot, badge, highlight
+
 **Hidden number**:
 Six random letters and digits on each element of a board, in the board's own file (`data-vellum`), written by `vellum round` and never shown. The element keeps it for life, so a comment finds it again.
 _Avoid_: id, stamp, key

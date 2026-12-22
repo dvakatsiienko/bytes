@@ -1,15 +1,17 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { cn } from 'cn';
+import { CheckIcon } from 'lucide-react';
 
 import type { AskView, JobView } from '../../wire/index.ts';
 import { Ask } from '@/asks/ask';
 import { AskLink } from '@/asks/ask-link';
-import { hasChoice } from '@/asks/ask-order.ts';
+import { hasChoice, isLocked } from '@/asks/ask-order.ts';
 import { useUnsavedAsks } from '@/asks/client.ts';
 import { draftKey, typeDraft, useDrafts } from '@/asks/drafts.ts';
 import { LeftDrafts } from '@/asks/note-line';
 import { useAskKeys } from '@/asks/use-ask-keys.ts';
 import { useSaveAnswer } from '@/asks/use-save-answer.ts';
+import { useInSight } from '@/nav';
 
 /**
  * The round's asks, one open at a time. A question is text to read, copy or have
@@ -26,13 +28,23 @@ export const AskList = (props: AskListProps) => {
 
   // the whole questions make a long list: an ask opened by a key shows its tick too
   const activeRef = useRef<HTMLLIElement>(null);
-  const activeId = active?.id;
-  useEffect(() => {
-    if (activeId) activeRef.current?.scrollIntoView({ block: 'nearest' });
-  }, [ activeId ]);
+  useInSight(activeRef, active?.id);
+
+  // with none open the lamp shows where to begin
+  const next = active
+    ? undefined
+    : job.asks.find((ask) => ask.state === 'open' && !isLocked(ask));
 
   const askListJSX = job.asks.map((ask) => {
     const isActive = ask.id === active?.id;
+    const word = wordOf(
+      ask,
+      job.boards.some(({ file }) => file === ask.board),
+      ask.state === 'open' && job.unsent.includes(ask.id),
+    );
+    // done with: one line, his answer beside the question
+    const isBrief =
+      !(isActive || ask.isMoved) && ask.state !== 'open' && saidOf(ask) !== '';
 
     return (
       <li
@@ -41,20 +53,40 @@ export const AskList = (props: AskListProps) => {
         data-ask = { ask.id }
         data-open = { isActive || undefined }
         className = { cn(
-          'border-l-2',
-          isActive ? 'border-loupe bg-muted/40' : 'border-transparent',
+          'mx-2 rounded-2xl',
+          isActive ? 'tile arrive my-2' : 'transition-colors hover:bg-card/60',
+          isBrief && 'flex items-start gap-2 py-2 pr-3.5 text-sm/5',
         ) }>
         <AskLink
           ask = { ask.id }
-          className = 'flex items-center gap-2 px-5 pt-3 pb-1 text-xs text-muted-foreground hover:text-foreground'
           isCurrent = { isActive }
-          job = { job.name }>
-          <span className = 'font-mono'>{ ask.id }</span>
-          <StateChip
-            ask = { ask }
-            hasBoard = { job.boards.some(({ file }) => file === ask.board) }
-            isTakenBack = { ask.state === 'open' && job.unsent.includes(ask.id) }
-          />
+          job = { job.name }
+          className = { cn(
+            'flex items-center gap-2 px-3.5 text-xs text-muted-foreground hover:text-foreground',
+            isBrief
+              ? '-my-2 h-9 shrink-0 rounded-2xl pr-0'
+              : 'rounded-t-2xl pt-3 pb-1',
+          ) }>
+          <StateMark ask = { ask } isActive = { isActive } isNext = { ask === next } />
+          <span className = 'font-medium tabular-nums'>{ ask.id }</span>
+          <span
+            className = { cn(
+              !isBrief && 'ml-auto',
+              // the mark says these three already
+              [ 'answered, sent', 'open', 'ready' ].includes(word) && 'sr-only',
+              ask.state === 'open' &&
+                hasChoice(ask) &&
+                'font-medium text-foreground',
+            ) }>
+            { isBrief && ask.applied ? (
+              <>
+                <span className = 'sr-only'>applied in </span>
+                { ask.applied.in }
+              </>
+            ) : (
+              word
+            ) }
+          </span>
           { isActive ? null : (
             <UnsavedMark
               hasError = { unsaved.asks.has(ask.id) }
@@ -64,12 +96,28 @@ export const AskList = (props: AskListProps) => {
         </AskLink>
         <p
           data-question
+          title = { isBrief ? ask.question : undefined }
           className = { cn(
-            'px-5 pb-3 text-sm wrap-break-word whitespace-pre-line select-text',
-            isActive && 'font-medium',
+            'select-text',
+            isBrief
+              ? 'min-w-6 flex-1 truncate text-muted-foreground'
+              : 'px-3.5 pb-3 wrap-break-word whitespace-pre-line',
+            isActive &&
+              'text-[17px]/6 font-semibold tracking-[-0.01em] text-pretty',
+            !(isActive || isBrief) && 'pl-8.5 text-sm',
           ) }>
           { ask.question }
         </p>
+        { isBrief ? (
+          <span
+            className = 'min-w-0 text-right font-medium wrap-break-word select-text'
+            title = { `${ word }: ${ saidOf(ask) }` }>
+            { saidOf(ask) }
+            <span className = 'font-normal text-muted-foreground'>
+              { notedOf(ask) }
+            </span>
+          </span>
+        ) : null }
         { isActive ? (
           <Ask
             ask = { ask }
@@ -116,37 +164,81 @@ const UnsavedMark = (props: { hasError: boolean; hasNote: boolean }) => {
   );
 };
 
-const StateChip = (props: {
-  ask:         AskView;
-  hasBoard:    boolean;
-  /** the designer has an answer he took back, and was not told */
-  isTakenBack: boolean;
+/** where the ask stands, as a shape: lit, waiting, half done, done, or out of reach */
+const StateMark = (props: {
+  ask:      AskView;
+  isActive: boolean;
+  isNext:   boolean;
 }) => {
-  if (props.ask.isMoved && props.ask.state === 'open')
+  const { ask, isActive } = props;
+  if ((isActive || props.isNext) && !isLocked(ask))
     return (
-      <span className = 'rounded-sm border border-dashed px-1.5'>
-        { props.hasBoard ? 'target moved' : 'board gone' }
+      <span aria-hidden className = 'grid size-3 shrink-0 place-items-center'>
+        <span className = 'lamp' data-lamp = { isActive || undefined } />
       </span>
     );
-  const label = {
-    answered: props.ask.isStaged ? 'ready' : 'answered, sent',
-    applied:  `applied in ${ props.ask.applied?.in }`,
-    cleared:  'cleared',
-    open:     hasChoice(props.ask) ? 'picked, not ticked' : 'open',
-    read:     'read',
-  }[ props.ask.state ];
+  if (isLocked(ask))
+    return (
+      <span
+        aria-hidden
+        className = 'size-3 shrink-0 rounded-full border border-dashed border-current'
+      />
+    );
+  if (ask.state !== 'open')
+    return (
+      <span
+        aria-hidden
+        className = { cn(
+          '-mx-px grid size-3.5 shrink-0 place-items-center rounded-full',
+          ask.state === 'answered' && ask.isStaged
+            ? 'bg-primary text-done dark:bg-black/60'
+            : 'bg-done text-done-ink',
+        ) }>
+        <CheckIcon className = 'size-2.5' strokeWidth = { 4 } />
+      </span>
+    );
 
   return (
-    <span
-      className = { cn(
-        'rounded-sm px-1.5',
-        props.ask.state === 'open'
-          ? 'bg-loupe font-medium text-loupe-ink'
-          : 'bg-muted text-foreground',
-      ) }>
-      { props.isTakenBack ? 'taken back, not sent' : label }
+    <span aria-hidden className = 'grid size-3 shrink-0 place-items-center'>
+      <span
+        className = { cn(
+          'size-2.5 rounded-full border-[1.5px] border-foreground/70 text-foreground/70',
+          hasChoice(ask) &&
+            'bg-linear-to-t from-current from-50% to-transparent to-50%',
+        ) }
+      />
     </span>
   );
+};
+
+const wordOf = (ask: AskView, hasBoard: boolean, isTakenBack: boolean) => {
+  if (ask.isMoved && ask.state === 'open')
+    return hasBoard ? 'target moved' : 'board gone';
+  if (isTakenBack) return 'taken back, not sent';
+
+  return {
+    answered: ask.isStaged ? 'ready' : 'answered, sent',
+    applied:  `applied in ${ ask.applied?.in }`,
+    cleared:  'cleared',
+    open:     hasChoice(ask) ? 'picked, not ticked' : 'open',
+    read:     'read',
+  }[ ask.state ];
+};
+
+/** what he said, in as few words as it was: his pick, or his last note */
+const saidOf = ({ answer }: AskView) => {
+  if (!answer) return '';
+  if (answer.youDecide) return 'you decide';
+
+  return answer.picked ?? answer.notes.at(-1)?.text ?? '';
+};
+
+/** that there are words beside the pick; the open ask shows them */
+const notedOf = ({ answer }: AskView) => {
+  const notes = answer?.notes.length ?? 0;
+  if (notes === 0 || !(answer?.youDecide || answer?.picked)) return '';
+
+  return notes === 1 ? ' + a note' : ` + ${ notes } notes`;
 };
 
 interface AskListProps {

@@ -92,16 +92,23 @@
   - given an answered ask that was handed over
   - when a `wait` prints it to the designer, who then marks it applied
   - then the ask shows «read», by itself, then «applied in vN» with a link to its board
+  - and in the list its one line says «read», then «vN»
   - and until then it says «picked, not ticked», «ready» or «answered, sent»; a change made after the handover is never covered by a mark
 - ✅ the open count
   - given 3 open asks
   - then the tab reads `(3) speak · vellum` and the favicon carries 3
   - when all are answered, then the count is gone
-  - and a tab in the background follows within 15 s, or a minute once the browser slows it down; the list of jobs carries no count
+  - and a tab in the background follows within 15 s, or a minute once the browser slows it down; on the list of jobs the tab carries no count
 - ✅ only nearby boards are live
   - given 20 boards
   - when dima pans
   - then only the boards in view, plus one ring of neighbours, are live frames; the rest are placeholders
+- ✅ what is open stays in sight
+  - given an open ask, or none
+  - when dima makes the window smaller, down to 390 px, or larger
+  - then the question and its spot are both on screen, and the line with its tick is whole
+  - and an answered ask is one line, his answer whole beside the question; with nothing open the lamp sits on the first one that waits for him
+  - and every key stands behind `?`
 - ✅ a click on the minimap goes there
   - given any zoom
   - when dima clicks a spot on the minimap, also with a hand that shakes a few px
@@ -123,6 +130,8 @@
   - given the server's jobs folder holds two jobs
   - when dima opens `/`, or a link to a job that is not there
   - then every job shows by name, one click from its boards, and the missing one is named
+  - and each shows its board that waits for him, small and drawn for real, what waits there («5 asks, 3 comments») and when it last changed
+  - and the ones that wait come first, the newest first, and they alone carry the lamp
   - decision: the server holds every job, so no job is picked at its start; the logo leads here, the job's title to its overview
 - ✅ a restarted server is heard
   - given a board open while the server stops and starts again
@@ -184,13 +193,14 @@
   - decision: a pick is no answer yet, the tick makes it one (dima, 2026-11-23); a tick after the round was sent is the last one again, so it sends the change
 - ✅ who listens
   - given the page open and no `vellum wait` on the job
-  - then the bar says «nobody listens now: the designer gets it when it starts», and «the designer is listening» within seconds of a `wait`; another page never counts, and a server just started says neither for 5 s
+  - then the bar says «nobody listens now; it waits here» (the last words only while something waits), and «the designer is listening» within seconds of a `wait`; another page never counts, and a server just started says neither for 5 s
   - given the server dies
-  - then the bar alone says so within 5 s, and who starts it again: any agent's vellum command; the boards and the words stay
+  - then the bar says so within 5 s, and who starts it again: any agent's vellum command; the boards and the words stay
+  - and with something not saved, the block that names it says it instead, so it is said in one place
 - ✅ send all
   - given three asks ready, one picked and not ticked, one open
   - when dima presses «send all» in the panel (it was «send to designer» until the tick came)
-  - then the bar reads «3 of 5 ready, 1 picked, not ticked» until the press, with what sends them (a moved ask is locked and left out), the press hands the three over as one block, the other two stay, and the bar says «sent to the designer at HH:MM», with what is still open, waits for its pin, or was read
+  - then the bar reads «3 of 5 ready, 1 picked, not ticked» until the press (a moved ask is locked and left out), the button's title says what sends them, the press hands the three over as one block, the other two stay, and the bar says «sent to the designer at HH:MM», with what is still open, waits for its pin, or was read
   - and an answer the designer has and dima unticked, changed or reopened waits too: the bar says «1 taken back, not sent», it goes with whatever is sent next, and the designer reads «taken back»; ticked again unchanged, nothing is told; an ask picked or noted and not ticked stays open and is not sent
 - ✅ the designer marks many answers in one call
   - given ten answers handed over

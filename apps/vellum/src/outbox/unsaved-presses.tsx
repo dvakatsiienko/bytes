@@ -22,10 +22,11 @@ export const unsavedOf = ({ held, presses }: Outbox, job: string) =>
 
 /** they stand here until they land, or until he throws them away */
 export const UnsavedPresses = (props: {
+  isServerGone?: boolean;
   /** on a page that is not the job's own */
-  isNamed?: boolean;
-  isGone?:  (ask: { id: string; question?: string | undefined }) => boolean;
-  job:      string;
+  isNamed?:      boolean;
+  isGone?:       (ask: { id: string; question?: string | undefined }) => boolean;
+  job:           string;
 }) => {
   const now = useOutbox();
   const unsaved = unsavedOf(now, props.job);
@@ -101,7 +102,7 @@ export const UnsavedPresses = (props: {
   return (
     <section
       aria-label = 'not saved yet'
-      className = 'flex max-h-72 shrink-0 flex-col gap-2 overflow-y-auto border-t px-5 py-2.5 text-sm'
+      className = 'well mx-2 mb-2 flex max-h-72 shrink-0 flex-col gap-2 overflow-y-auto rounded-2xl px-3.5 py-3 text-sm max-md:max-h-44'
       data-unsaved = { unsaved.length }>
       <h2 className = 'font-medium text-destructive'>
         { unsaved.length } of yours not saved
@@ -110,10 +111,13 @@ export const UnsavedPresses = (props: {
       { waiting.length > 0 ? (
         <>
           <p className = 'text-muted-foreground' role = 'alert'>
-            { now.held.get(props.job) } —{ ' ' }
+            { props.isServerGone
+              ? "vellum's server is gone; any agent's vellum command starts it again"
+              : now.held.get(props.job) }
+            .{ ' ' }
             { now.isKept
-              ? 'they go by themselves once that is over; close this page, and they go when you open it again'
-              : 'the browser has no room to keep them, so leave this page open: they go once that is over' }
+              ? 'What you did is kept, also when you close this page, and goes by itself once that is over'
+              : 'The browser has no room to keep it, so leave this page open: it goes once that is over' }
           </p>
           <Presses isWaiting presses = { waiting } />
         </>

@@ -1,216 +1,341 @@
 ---
 name: vellum
-description: the designer's asks, pinned to live boards; one link lands on the spot, one key answers
+description: the designer's asks, pinned to live boards; one matte ceramic tool on a desk, one lamp for what waits
 colors:
-  loupe: "#c2410c"
+  loupe: "oklch(0.49 0.22 314)"
+  loupe-dark: "oklch(0.76 0.16 314)"
   loupe-ink: "#ffffff"
-  loupe-dark: "#ff7a4d"
-  loupe-ink-dark: "#1b0d07"
-  lens: "#e2552b"
-  lens-badge: "#1c1b19"
-  desk: "#e9e7e2"
-  desk-ink: "#6b6862"
-  desk-dark: "#121212"
-  desk-ink-dark: "#8d8a84"
-  panel: "oklch(1 0 0)"
-  panel-dark: "oklch(0.145 0 0)"
-  ink: "oklch(0.145 0 0)"
-  ink-muted: "oklch(0.556 0 0)"
-  muted: "oklch(0.97 0 0)"
-  hairline: "oklch(0.922 0 0)"
-  picked: "oklch(0.205 0 0)"
+  loupe-ink-dark: "#1f0a28"
+  ring-line: "oklch(0.56 0.26 314)"
+  done: "oklch(0.88 0.2 124)"
+  done-dark: "oklch(0.88 0.19 124)"
+  done-ink: "#20260a"
+  desk: "#cfcbc2"
+  desk-dark: "#0f0e0d"
+  desk-ink: "#4b473f"
+  desk-ink-dark: "#97918a"
+  desk-dot: "#bcb7ac"
+  desk-dot-dark: "#242220"
+  slab: "#f6f3ee"
+  slab-dark: "#211f1d"
+  tile: "#fffefc"
+  tile-dark: "#2e2b28"
+  well: "#e3dfd6"
+  well-dark: "#171514"
+  key: "#fffefc"
+  key-dark: "#393531"
+  pressed: "#dad5ca"
+  pressed-dark: "#131110"
+  ink: "#24211d"
+  ink-dark: "#f0ede8"
+  ink-muted: "#5f5a51"
+  ink-muted-dark: "#b3aca4"
+  primary: "#2c2925"
+  primary-dark: "#ebe6de"
+  primary-ink: "#f8f6f2"
+  primary-ink-dark: "#211e1b"
+  hairline: "#dcd8cf"
+  hairline-dark: "#35312e"
+  focus: "#736d63"
+  focus-dark: "#a39c92"
+  destructive: "#b3251e"
+  destructive-dark: "#ff8a7d"
 typography:
+  display:
+    fontFamily: "Hanken Grotesk Variable, system-ui, sans-serif"
+    fontSize: "30px"
+    fontWeight: 600
+    lineHeight: "36px"
+    letterSpacing: "-0.03em"
   headline:
     fontFamily: "Hanken Grotesk Variable, system-ui, sans-serif"
     fontSize: "20px"
     fontWeight: 600
-    lineHeight: 1.4
+    lineHeight: "28px"
   title:
+    fontFamily: "Hanken Grotesk Variable, system-ui, sans-serif"
+    fontSize: "17px"
+    fontWeight: 600
+    lineHeight: "24px"
+    letterSpacing: "-0.01em"
+  wordmark:
     fontFamily: "Hanken Grotesk Variable, system-ui, sans-serif"
     fontSize: "16px"
     fontWeight: 600
-    lineHeight: 1.5
+    lineHeight: "24px"
+    letterSpacing: "-0.01em"
   body:
     fontFamily: "Hanken Grotesk Variable, system-ui, sans-serif"
     fontSize: "14px"
     fontWeight: 400
-    lineHeight: 1.43
+    lineHeight: "20px"
   body-strong:
     fontFamily: "Hanken Grotesk Variable, system-ui, sans-serif"
     fontSize: "14px"
     fontWeight: 500
-    lineHeight: 1.43
+    lineHeight: "20px"
   label:
     fontFamily: "Hanken Grotesk Variable, system-ui, sans-serif"
     fontSize: "12px"
     fontWeight: 400
-    lineHeight: 1.33
-  id:
+    lineHeight: "16px"
+  mono:
     fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace"
     fontSize: "12px"
     fontWeight: 400
+    lineHeight: "16px"
 rounded:
   sm: "6px"
   md: "8px"
   lg: "10px"
   xl: "14px"
+  2xl: "18px"
+  3xl: "22px"
 spacing:
-  hair: "6px"
-  row: "12px"
-  gutter: "20px"
-  inset: "16px"
-  panel-width: "380px"
+  option-gap: "8px"
+  edge: "12px"
+  inset: "14px"
+  gutter: "22px"
+  panel-width: "384px"
 components:
-  ask-row:
+  slab:
+    backgroundColor: "{colors.slab}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.3xl}"
+    width: "384px"
+  tile:
+    backgroundColor: "{colors.tile}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.2xl}"
+    padding: "14px"
+  well:
+    backgroundColor: "{colors.well}"
     textColor: "{colors.ink}"
     typography: "{typography.body}"
-    padding: "12px 20px"
-  ask-row-active:
-    backgroundColor: "{colors.muted}"
+    rounded: "{rounded.xl}"
+    padding: "12px"
+  key:
+    backgroundColor: "{colors.key}"
     textColor: "{colors.ink}"
     typography: "{typography.body-strong}"
-    padding: "12px 20px"
-  chip-open:
+    rounded: "{rounded.xl}"
+    padding: "10px 14px 10px 12px"
+  key-picked:
+    backgroundColor: "{colors.pressed}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body-strong}"
+    rounded: "{rounded.xl}"
+    padding: "10px 14px 10px 12px"
+  key-lit:
     backgroundColor: "{colors.loupe}"
     textColor: "{colors.loupe-ink}"
-    typography: "{typography.label}"
-    rounded: "{rounded.sm}"
-    padding: "0 6px"
-  chip-settled:
-    backgroundColor: "{colors.muted}"
-    textColor: "{colors.ink}"
-    typography: "{typography.label}"
-    rounded: "{rounded.sm}"
-    padding: "0 6px"
-  option:
-    backgroundColor: "{colors.panel}"
-    textColor: "{colors.ink}"
     typography: "{typography.body-strong}"
-    rounded: "{rounded.lg}"
-    padding: "8px 10px"
-  option-picked:
-    backgroundColor: "{colors.picked}"
-    textColor: "{colors.panel}"
-    typography: "{typography.body-strong}"
-    rounded: "{rounded.lg}"
-    padding: "8px 10px"
+    rounded: "{rounded.xl}"
+    height: "44px"
+  lamp:
+    backgroundColor: "{colors.loupe}"
+    size: "8px"
+  done-mark:
+    backgroundColor: "{colors.done}"
+    textColor: "{colors.done-ink}"
+    size: "14px"
+  count:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.primary-ink}"
+    typography: "{typography.label}"
+    padding: "0 6px"
+  answered-line:
+    textColor: "{colors.ink-muted}"
+    typography: "{typography.body}"
+    padding: "8px 14px"
   board-title:
     textColor: "{colors.desk-ink}"
-    typography: "{typography.body-strong}"
+    typography: "{typography.body}"
 ---
 
 # Design System: vellum
 
 ## Overview
 
-**Creative North Star: "The Loupe on the Desk"**
+**Creative North Star: "One Matte Ceramic Tool on a Desk"**
 
-boards lie on a quiet warm-grey desk; the operator's eye goes where the loupe colour is. the whole page is neutral kit chrome plus one hot orange, and that orange always means «here, now, you»: the ring around the pinned element, the rail on the open ask, the open chip, the framed board in the minimap.
+boards lie on a stone-coloured desk, and one ceramic tool lies beside them. the slab is its body. a tile is the part raised for him, a well is pressed in and takes his words, a key sits low and sinks when it is picked. nothing shines.
 
-two regions, nothing else: the pan/zoom surface fills the left, the ask panel is a fixed 380px column on the right. the surface belongs to the boards, so loupe draws as little as it can on it: a title above each board, a ring, a minimap. the panel is dense and text-first, read top to bottom, driven by the keyboard.
+the tool has one lamp, and it is purple. it is lit where something waits for him, and a thin line runs from it to the spot on the board. everything else is warm stone and warm ink. a small lime mark says a thing is settled: ready, sent, or further on.
 
-the page follows the system scheme live. the desk and the loupe colour swap per scheme; the boards keep their own colours in both.
+the desk belongs to the boards, so loupe draws as little as it can on it: a title above each board, the ring, the comment bubbles, a small map. the page follows the system theme live. the boards keep their own colours in both themes, and so does the ring.
 
 **Key Characteristics:**
-- one chromatic accent, the loupe orange, on a neutral kit panel and a warm-grey desk
-- every control is a stock kit component; the app adds no variant
-- lines drawn on the surface are zoom-proof, the same screen width at every zoom
-- flat: depth is the desk below the boards, and one small shadow under each board
+- one material: a fine-grained matte ceramic, in warm stone by day and warm near-black by night
+- one lamp: purple means «waits for you»
+- small lime for what is settled, and nothing else
+- depth from tone and one soft shadow; wells go in, keys stay low
+- lines drawn on the boards keep their screen width at every zoom
 
 ## Colors
 
-neutral by default; colour is a pointer, never decoration.
+warm stone and warm ink; the two hues are signals, never decoration.
 
 ### Primary
-- **Loupe Orange** (`loupe` / `loupe-dark`): the ring, the active ask's left rail, the open chip, the brand glyph, the framed board in the minimap and its viewport border, the faint board hover wash (4%), text selection. light mode is a deep orange that holds 5.2:1 against white both ways, so 12px text on it or in it stays legible; dark mode lifts it to a brighter step for `#121212`.
-- **Loupe Ink** (`loupe-ink` / `loupe-ink-dark`): text on a loupe fill, the open chip and the selection.
-- **Lens Orange** (`lens`, with a `lens-badge` count dot): the favicon only. the tab icon keeps the brighter orange in both schemes, since it carries no small text; the dark badge holds the open count.
+- **Lamp Purple** (`loupe` / `loupe-dark`): the lamp of the open ask or comment, or of the next one when none is open; the line to its spot; the lit tick, and «send all» when no other tick is left to send the round; a job that waits. a purple on the red side, since the boards may carry a blue one of their own. on a tile it holds 7.1:1 in light and 6.2:1 in dark.
+- **Lamp Ink** (`loupe-ink` / `loupe-ink-dark`): the words on a lit key.
+- **Ring Purple** (`ring-line`): the ring on the board and the bubble of the open comment. one value in both themes.
+
+### Secondary
+- **Done Lime** (`done` / `done-dark`): a small round mark with a check, for ready and sent. it stays when the ask is read or applied.
+- **Done Ink** (`done-ink`): the check on it, 11.3:1.
 
 ### Neutral
-- **Warm Desk** (`desk` / `desk-dark`): the surface behind the boards, and the backdrop of every error state.
-- **Desk Ink** (`desk-ink` / `desk-ink-dark`): board titles and placeholder labels lying on the desk.
-- **Panel, Ink, Muted, Hairline, Picked**: kit's neutral shadcn tokens (`background`, `foreground`, `muted-foreground`, `muted`, `border`, `primary`), inherited unchanged. the picked option uses kit `primary`, near-black in light and near-white in dark, so a decision reads as settled, never as a loud accent.
+- **Desk, Desk Ink, Desk Dot** (`desk`, `desk-ink`, `desk-dot`): the surface under everything, the board titles lying on it, and its faint 22px dot grid.
+- **Slab, Tile, Well** (`slab`, `tile`, `well`): the three depths of the tool: its body, the raised part, the pressed-in part.
+- **Key, Pressed** (`key`, `pressed`): a key at rest and a picked one. pressed is a step deeper than a well.
+- **Ink, Muted Ink** (`ink`, `ink-muted`): ink holds 11:1 or more on every surface in light and 10.4:1 or more in dark; muted ink holds 4.7:1 or more.
+- **Primary** (`primary`, `primary-ink`): near-black in light, near-white in dark. the counts in the tabs, the check of a picked option, a bubble that waits for him, a live board's outline.
+- **Hairline, Focus** (`hairline`, `focus`): thin borders; the focus outline, a neutral and never the lamp.
+- **Destructive** (`destructive`): words about what is not saved or cannot be read. text only, never a fill.
 
 ### Named Rules
-**The One Loupe Rule.** the loupe orange is the only hue loupe owns. it marks where the operator should look, and nothing else. a second accent, or orange as a plain decoration, breaks the pointer.
+**The One Lamp Rule.** purple means «waits for you» and is the only lamp: the dot of the open ask or comment, the hairline to its spot, the ring, the lit tick, a job that waits. three named exceptions are just vellum's own colour: the favicon, the caret and the text selection. nothing else is purple.
 
-**The Desk Is Warm Rule.** the desk is a warm grey (`desk`), never a kit neutral, so the boards read as objects on a table and the panel reads as chrome.
+**The No Orange Rule.** there is no orange anywhere, in no mark, state or icon.
+
+**The Small Lime Rule.** lime is small and rare, only for «ready» and «sent», and it stays on an ask that is read or applied. it is a fill with dark ink on it, never text on a light ground.
+
+**The Never Mixed Rule.** purple and lime never meet in one mark. a thing waits or it is done.
+
+**The One Ring Rule.** the ring is one purple in both themes, with a pale edge, because the boards keep their own colours.
 
 ## Typography
 
 **Body Font:** Hanken Grotesk Variable (with system-ui)
-**Label/Mono Font:** kit mono, only for ask ids and error text
+**Label/Mono Font:** kit mono, only for error text
 
-**Character:** one plain grotesk at three sizes; hierarchy comes from weight and muted colour, never from size jumps.
+**Character:** one plain grotesk. the open question is the one large thing in the panel; the rest is told apart by weight and muted ink.
 
 ### Hierarchy
-- **Headline** (600, 20px): the full-page error cards, the job error and the root crash.
-- **Title** (600, 16px): the `loupe` wordmark in the panel header, and the in-region fallback headings.
-- **Body** (400, 14px): the question, the summary line, the why, the status line. inactive questions clamp to two lines.
-- **Body Strong** (500, 14px): the open question, option labels, board titles on the desk.
-- **Label** (400, 12px): chips, the board name under the open question, the round number (tabular), the key-hint footer, the `recommended` tag.
-- **Id** (mono 12px): `ask-N` in each row, and error text.
+- **Display** (600, 30px, -0.03em): the title of the jobs page.
+- **Headline** (600, 20px): the headings of the full-page errors.
+- **Title** (600, 17px on 24px, -0.01em): the open question, the opening words of the open comment, the summary with no ask open, a job's name.
+- **Wordmark** (600, 16px): «loupe» in the panel's head, and the heading of a part that stopped drawing.
+- **Body** (400, 14px): the other questions, the why, notes, the round's status, board titles on the desk.
+- **Body Strong** (500, 14px): keys, tabs, his answer in an answered line.
+- **Label** (400, 12px): ask ids, states, times, hints, «recommended». counts and bubble numbers go to 600.
+- **Mono** (400, 12px): error text.
+
+numbers that change are tabular. a note line is 16px in a narrow window, so a phone does not zoom into it.
 
 ### Named Rules
-**The Muted Second Line Rule.** a secondary fact sits in `muted-foreground` at the same or one smaller size; it never gets its own colour.
+**The One Large Question Rule.** only what is open is 17px semibold in the panel. a closed ask never competes with it.
+
+**The Muted Second Line Rule.** a second fact sits in muted ink at the same size or one smaller. it never gets its own colour.
 
 ## Layout
 
-a full-viewport row: the surface flexes, the panel is fixed at 380px with a hairline left border. the panel is a column of header, summary (hidden while an ask is open), a scrolling ask list and a key-hint footer, each split by a hairline.
+the boards take the window; the slab stands over the desk at the right, 384px wide and 12px off the edges. top to bottom it holds the head, the two tabs in a well, the scrolling list and the foot. the desk is one: the boards run on under the slab, and the view is framed beside it. the map floats 12px from the bottom-left corner, the comment key stands by the slab.
 
-the panel's rhythm: 20px side gutter on every block, 12px vertical in rows and the header, 12px gap inside the open ask, 6px between options. on the surface, boards sit at their canvas coordinates; the minimap floats 16px from the bottom-left corner. there is no responsive layout: the page is local and desktop only.
+in the slab, text starts at 22px. a tile is 8px in from the slab and 14px inside, so its text starts on the same line. options are 8px apart, the parts of an open ask 14px. what scrolls fades out over 14px at both ends of the list. the note line and its tick stick to the foot of the list, always whole, when the list is 240px or taller. in a shorter one they would cover the choices, so they scroll with the rest.
+
+under 768px the slab becomes the lower two thirds of the window, full width, with only its top corners round. the map and the line to the spot go away; the ring stays.
+
+the jobs page is a centred column up to 896px, with cards at least 250px wide and 16px apart. jobs that wait come first.
+
+### Named Rules
+**The One Line When Answered Rule.** an answered ask is one 36px line: its mark, its id, the question, his answer in ink. his answer stands whole and the question gives way, cut short; only a long answer wraps to a second line.
+
+**The One Line Foot Rule.** the foot says the round's state in one line, «N comments not sent» joined to it. who listens is the line under it, and at 390px only its mark, beside the state and «send all». only a server that is gone may take more.
 
 ## Elevation & Depth
 
-flat. depth is two layers: the desk below, the boards on it with a small ambient shadow (`shadow-sm`), and the minimap card with the same shadow. the panel has no shadow; a hairline separates it.
+depth is tone first: desk, slab, tile, going up; well and pressed key, going in. then one soft shadow, warm in light and black in dark, falling straight down, with a short contact shadow where a part stands. a faint light line on the top edge keeps a part from melting into the one under it.
+
+every ceramic part and the desk carry the same fine grain, a 180px tile drawn at 120px. an unlit key has a very faint tone from top to bottom; a lit one is flat.
+
+### Shadow Vocabulary
+- **Slab** (`0 2px 4px rgb(var(--cast) / 0.1), 0 24px 48px -14px rgb(var(--cast) / var(--cast-slab))`): the panel, the map, notices on the desk, the new comment's line.
+- **Tile** (`0 1px 2px rgb(var(--cast) / 0.12), 0 10px 22px -10px rgb(var(--cast) / calc(var(--cast-slab) * 0.7))`): the open ask or comment, the current tab, a job card, the keys list.
+- **Key** (`0 0 0 1px var(--edge-dark), 0 2px 4px -1px rgb(var(--cast) / var(--cast-key))`): low, about the height of a real key.
+- **Well** (`inset 0 1px 2px var(--sink)`, with a thin inner edge): a note line, the tabs' groove, a job's picture, a notice in the panel.
+- **Sheet**: a board on the desk, a thin edge and one soft shadow, zoom-proof.
 
 ### Named Rules
-**The Zoom-Proof Line Rule.** any line loupe draws over the boards divides its width by the current zoom (`--zoom`), so the ring is a 2.5px outline with a 2px gap and a 6px halo at 22% loupe, at every zoom. a live board's outline is 2px kit `ring`, by the same rule.
+**The Matte Rule.** a fine grain, low keys, wells that are pressed in. no shine, and no gradient on the lit key. depth comes from tone and one soft shadow.
+
+**The Half Grain Rule.** on a 1x screen the grain is half as strong, since each grain is a whole pixel there.
+
+**The Zoom-Proof Line Rule.** any line loupe draws on the boards divides its width by the current zoom (`--zoom`), so it is as wide on screen at every zoom.
 
 ## Shapes
 
-kit's radius scale (base 10px). chips are 6px, the minimap card 10px, option buttons and the input kit's 10px, error cards 14px. the ring takes the pinned element's own corner radius plus its gap, so it hugs the shape it marks. boards are square-cornered.
+soft and generous, and tighter the smaller the part: slab and job card 22px, tile 18px, keys and wells 14px, key caps 6px. lamps, marks and counts are round. boards are square: they are his work, not part of the tool.
+
+the ring takes the corner of the element it marks plus its 5px gap. a comment's bubble is a round drop with one sharp corner, bottom left, and that tip stands on the element's corner.
+
+an ask's state is a shape before it is a colour: a lamp, an empty ring, a half-filled ring for picked and not ticked, a dashed ring for out of reach, a check for done.
 
 ## Components
 
+motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the ring fades in over 160ms, the view glides in 200ms, and so does what is left of a drag.
+
+### Named Rules
+**The Short Motion Rule.** motion takes at most 200ms. under reduced motion there is none but the tick's hold fill, because that fill shows time.
+
+**The Stops at the Edge Rule.** the line from the panel never crosses a board's art. it stops at the board's edge, level with the ring; when another board lies between, it stops beside the panel. it may run down the narrow strip beside the panel, whatever lies under it.
+
+### The Lamp (signature)
+- an 8px purple dot with a 3px glow at 20%. one in the panel at a time: on what is open, or on what is next. on the jobs page, one on each job that waits.
+
+### The Line
+- a 1.25px hairline out of the lamp, down the gap beside the slab, to a 3px dot at the board's edge, or beside the slab when another board is in the way. its turns are cut at 6px. nothing is drawn while either end is out of sight.
+
 ### The Ring (signature)
-- **Style:** loupe outline, zoom-proof (see Elevation), with a soft loupe halo; it fades in over 0.25s.
-- **Placement:** over the pinned element's box inside the board, never inside the comp. a target missing from the board's current version draws no ring.
+- a 2.5px purple line 5px off the element, a 1.5px pale edge outside it (white at 90%), and one soft dark shadow. zoom-proof. an element that is gone draws no ring.
 
-### Ask Row
-- **Default:** id and state chip on a 12px label line, question below in body, 2px transparent left rail.
-- **Active:** the rail turns loupe, the row and its detail take `muted` at 40%, the question goes 500 and unclamped.
-- **Hover:** `muted` at 60%.
+### Keys
+- **Option:** full width, at least 44px high, left-aligned, its number first in a small pressed-in cap. «recommended» stands at the end in muted ink.
+- **Hover / press:** the tone darkens by 6%; a press moves it 1px down.
+- **Picked:** pressed in, a step deeper than a well; the number becomes a check on a primary cap. never purple.
+- **Lit:** the one key that is next, a flat purple with its own ink. it is lit only when it can be pressed.
+- **Quiet:** kit's ghost button, for reopen, reword and throw away.
+- **Focus:** a 2px neutral outline, 2px off.
 
-### State Chip
-- **open:** loupe fill, loupe ink, 500.
-- **answered / seen / applied in X:** kit `muted` fill, ink text.
-- **target moved:** no fill, a dashed hairline border. the open ask shows the same dashed treatment as a status box with a pin-off icon.
+### The Tick
+- 44px high, beside the note line. a tap makes the ask ready; a hold fills it over a second and sends it now. ticked, it goes pressed and its check sits on lime.
 
-### Options
-- **Style:** kit outline buttons, full width, left-aligned, a kit `Kbd` number first.
-- **Picked:** kit default (filled `primary`); the `Kbd` turns translucent primary-foreground.
-- **Recommended:** a 12px `recommended` tag at the end of the option.
+### Wells
+- note lines, 44px and growing with the words; the tabs' groove; a notice in the panel such as «target moved» or what is not saved yet.
 
-### Text Line
-- kit `Input`; Enter sends, Esc leaves it.
+### Tabs
+- two links in one well; the current one is a tile. a count of what waits is on primary; with nothing waiting, the total stands in plain muted ink.
 
-### Minimap
-- a kit-neutral card at 90% background, hairline border; boards drawn as muted blocks, the framed one in loupe, the viewport bordered in loupe.
+### Ask
+- **Open:** a tile, its question large, then options, why, notes, and the note line with its tick.
+- **Not answered:** flat on the slab, its question whole. hover lifts the tone, not the row.
+- **Answered:** one line. a read one says «read», an applied one the version it is in; the lime check stays. notes beside a pick are counted, «+ a note».
 
-### Board
-- a square card on the desk with a desk-ink title kept at screen size above it, capped to the board's on-screen width and truncated, so zoomed-out titles never overlap. off-screen boards are a titled placeholder; a click makes one live (2px ring outline), Esc returns it to a cover.
+### Comment
+- the same tile and the same flat row. its mark is a small empty bubble, dark when his turn. on the board, a waiting one is filled with primary, the others are pale with a dark edge, the open one takes the ring's purple. a board too small for its bubbles shows one count.
+
+### Job Card
+- a tile with a well for its picture: the board that waits, in front of the next one. under it the name, then a lamp and what waits, or «nothing waits for you».
+
+### Map
+- a small slab; boards as muted blocks, the framed one darker, the view bordered in ink. never purple.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** take every control from `packages/kit` as is: `Button`, `Input`, `Kbd`.
-- **Do** spend the loupe colour only where the operator should look next.
-- **Do** divide any line drawn on the surface by `--zoom`.
-- **Do** keep secondary text in `muted-foreground`, not a new colour.
+- **Do** build a new part from what is here: a slab, a tile, a well or a key.
+- **Do** light the lamp only on what waits for him.
+- **Do** say a state in shape and words too, never in colour alone.
+- **Do** take behaviour from `packages/kit`, and lay the material over it in the app.
+- **Do** divide any line drawn on the boards by `--zoom`.
+- **Do** give each new pair of colours a contrast check in both themes; muted text holds 4.7:1 or more.
 
 ### Don't:
-- **Don't** add a second accent hue, or use loupe orange as a background panel.
-- **Don't** add app variants to kit, or brand values to kit.
-- **Don't** add shadows beyond the small one under boards and the minimap.
-- **Don't** add a looping animation on the surface; motion is one-shot (the ring fade, the 420ms frame ease).
+- **Don't** use orange, or a third signal hue.
+- **Don't** use purple for hover, focus or a picked option.
+- **Don't** write in lime, or put lime and purple in one mark.
+- **Don't** add shine, glass or a gradient on a lit key.
+- **Don't** draw over a board more than the ring and the bubbles.
+- **Don't** let any motion run past 200ms, or loop.
+- **Don't** put brand values into kit.

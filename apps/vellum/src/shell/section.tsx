@@ -27,9 +27,9 @@ export const Section = (props: SectionProps) => {
 /** the last net, when a render fails outside both sections */
 export const RootFallback = (props: FallbackProps) => {
   return (
-    <main className = 'grid h-dvh place-items-center bg-desk p-6'>
+    <main className = 'loupe-desk grid h-dvh place-items-center p-6'>
       <div
-        className = 'flex max-w-lg flex-col gap-3 rounded-xl border bg-card p-6'
+        className = 'slab flex max-w-lg flex-col gap-3 rounded-3xl p-7'
         role = 'alert'>
         <h1 className = 'text-xl font-semibold'>loupe stopped drawing</h1>
         <p className = 'font-mono text-xs text-muted-foreground select-all'>

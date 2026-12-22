@@ -1,6 +1,8 @@
+import { useId } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { Kbd } from '@ui/kit/components/kbd';
-import { CheckIcon } from 'lucide-react';
+import { cn } from 'cn';
+import { CheckIcon, UnplugIcon } from 'lucide-react';
 
 import type { AskView, JobView } from '../../wire/index.ts';
 import {
@@ -12,7 +14,7 @@ import {
 } from '@/asks/ask-order.ts';
 import { sendToDesigner } from '@/asks/client.ts';
 import { clockOf } from '@/clock';
-import { isStopped, useOutbox } from '@/outbox';
+import { isStopped, unsavedOf, useOutbox } from '@/outbox';
 import type { Press } from '@/outbox';
 
 /**
@@ -21,7 +23,12 @@ import type { Press } from '@/outbox';
  * this round alone, and never calls something sent while a change still waits.
  */
 export const RoundBar = (props: { isServerGone: boolean; job: JobView }) => {
-  const { presses } = useOutbox();
+  const outbox = useOutbox();
+  const { presses } = outbox;
+  // the block of what is not saved says it already, right above
+  const isTold = unsavedOf(outbox, props.job.name).some(
+    (press) => !isStopped(press),
+  );
   const isSending = presses.some(
     (press) =>
       press.call === 'send' &&
@@ -35,33 +42,57 @@ export const RoundBar = (props: { isServerGone: boolean; job: JobView }) => {
   const canSend = staged + comments > 0;
   // no tick is left that would send them
   const isLast = canSend && openCountOf(props.job.asks) === 0;
+  const hint = (() => {
+    if (staged === 0) return undefined;
+
+    return isLast
+      ? 'nothing else is open: «send all» sends them'
+      : 'they go with the last tick, or now with «send all»';
+  })();
+  const hintId = useId();
 
   return (
-    <div className = 'flex flex-col gap-1 border-t px-5 py-2.5 text-sm text-muted-foreground'>
-      <div className = 'flex items-center gap-3'>
-        <output>
+    <div className = 'flex items-center gap-3 px-5.5 pt-3 pb-4 text-sm text-muted-foreground max-md:pb-3'>
+      { /* in a narrow window it is one line: who listens is its mark alone */ }
+      <div
+        className = { cn(
+          'flex min-w-0 flex-1 flex-col gap-0.5',
+          (!props.isServerGone || isTold) &&
+            'max-md:flex-row-reverse max-md:items-center max-md:justify-end max-md:gap-2',
+        ) }>
+        <output className = 'min-w-0'>
           <RoundStatus job = { props.job } />
           { comments > 0 ? (
-            <span className = 'block tabular-nums'>
-              { countOf(comments) } not sent
-            </span>
+            <span className = 'tabular-nums'>, { countOf(comments) } not sent</span>
           ) : null }
         </output>
-        <Button
-          className = 'ml-auto'
-          disabled = { !canSend || isSending }
-          size = 'sm'
-          variant = { isLast ? 'default' : 'outline' }
-          onClick = { () => sendToDesigner(props.job.name) }>
-          { staged === 0 && comments > 0
-            ? `send ${ countOf(comments) }`
-            : 'send all' }
-        </Button>
+        <Listening
+          isServerGone = { props.isServerGone }
+          isTold = { isTold }
+          listens = { props.job.listens }
+          // said and not sent, or sent and printed by nobody yet
+          isAwaited = {
+            canSend || props.job.sent.some(({ isPrinted }) => !isPrinted)
+          }
+        />
       </div>
-      <Listening
-        isServerGone = { props.isServerGone }
-        listens = { props.job.listens }
-      />
+      <Button
+        aria-describedby = { hintId }
+        disabled = { !canSend || isSending }
+        title = { hint }
+        variant = 'ghost'
+        className = { cn(
+          'key h-10 rounded-xl px-4 text-foreground',
+          isLast && 'key-lit',
+        ) }
+        onClick = { () => sendToDesigner(props.job.name) }>
+        { staged === 0 && comments > 0
+          ? `send ${ countOf(comments) }`
+          : 'send all' }
+      </Button>
+      <span className = 'sr-only' id = { hintId }>
+        { hint }
+      </span>
     </div>
   );
 };
@@ -93,21 +124,44 @@ const countOf = (comments: number) =>
 /** who gets it when he sends; with no server nobody can tell, and that comes first */
 const Listening = (props: {
   isServerGone: boolean;
+  isTold:       boolean;
   listens:      JobView[ 'listens' ];
+  /** the designer has something to get once it starts */
+  isAwaited:    boolean;
 }) => {
   if (props.isServerGone)
-    return (
-      <p className = 'text-destructive' data-listens = 'gone' role = 'alert'>
-        vellum's server is gone; any agent's vellum command starts it again.
-        What you press or type is kept here
+    return props.isTold ? null : (
+      <p
+        className = 'flex gap-2 text-xs text-destructive'
+        data-listens = 'gone'
+        role = 'alert'>
+        <UnplugIcon aria-hidden className = 'mt-0.5 size-3.5 shrink-0' />
+        <span>
+          vellum's server is gone; any agent's vellum command starts it again.
+          <span className = 'max-md:hidden'>
+            { ' ' }
+            What you press or type is kept here
+          </span>
+        </span>
       </p>
     );
   if (props.listens === 'yes')
-    return <p data-listens = 'yes'>the designer is listening</p>;
+    return (
+      <p className = 'flex items-center gap-2 text-xs' data-listens = 'yes'>
+        <span aria-hidden className = 'size-2 rounded-full bg-primary' />
+        <span className = 'max-md:sr-only'>the designer is listening</span>
+      </p>
+    );
 
   return props.listens === 'no' ? (
-    <p data-listens = 'no'>
-      nobody listens now: the designer gets it when it starts
+    <p className = 'flex items-center gap-2 text-xs' data-listens = 'no'>
+      <span
+        aria-hidden
+        className = 'size-2 shrink-0 rounded-full border border-current'
+      />
+      <span className = 'max-md:sr-only'>
+        nobody listens now{ props.isAwaited ? '; it waits here' : null }
+      </span>
     </p>
   ) : null;
 };
@@ -129,7 +183,7 @@ const RoundStatus = (props: { job: JobView }) => {
 
     return (
       <span>
-        sent to the designer at{ ' ' }
+        sent <span className = 'max-md:hidden'>to the designer </span>at{ ' ' }
         <time dateTime = { last.at }>{ clockOf(last.at) }</time>
         { isRead ? ', and read' : null }
         { open > 0 ? `, ${ open } still open` : null }
@@ -154,13 +208,6 @@ const RoundStatus = (props: { job: JobView }) => {
         ? `, ${ unsentFromBefore } from the last round`
         : null }
       { waiting }
-      { unsent.length > 0 ? (
-        <span className = 'block text-xs'>
-          { open > 0
-            ? 'they go with the last tick, or now with «send all»'
-            : 'nothing else is open: «send all» sends them' }
-        </span>
-      ) : null }
     </span>
   );
 };
@@ -188,16 +235,16 @@ export const RoundSummary = (props: { job: JobView }) => {
   if (open === 0)
     return (
       <p>
-        <CheckIcon aria-hidden className = 'mr-1 inline size-4 text-loupe' />
+        <CheckIcon aria-hidden className = 'mr-1.5 inline size-4' />
         { stagedCountOf(props.job) > 0
-          ? 'every ask is answered — «send all» hands over your last changes'
+          ? 'every ask is answered: «send all» hands over your last changes'
           : 'every ask is answered' }
       </p>
     );
 
   return (
     <p>
-      { open } open { open === 1 ? 'ask' : 'asks' } — press <Kbd>j</Kbd> to start
+      { open } open { open === 1 ? 'ask' : 'asks' }: press <Kbd>j</Kbd> to start
     </p>
   );
 };

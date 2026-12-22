@@ -1,276 +1,505 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-10-02T00:00:00Z",
+  "generatedAt": "2026-12-22T00:00:00Z",
   "title": "Design System: vellum",
   "extensions": {
     "colorMeta": {
       "loupe": {
         "role": "primary",
-        "displayName": "Loupe Orange",
-        "canonical": "#c2410c",
+        "displayName": "Lamp Purple",
+        "canonical": "oklch(0.49 0.22 314)",
         "tonalRamp": [
-          "oklch(25% 0.09 38)",
-          "oklch(35% 0.13 38)",
-          "oklch(45% 0.16 38)",
-          "oklch(55% 0.18 38)",
-          "oklch(63% 0.19 38)",
-          "oklch(72% 0.15 38)",
-          "oklch(83% 0.09 38)",
-          "oklch(94% 0.03 38)"
+          "oklch(15% 0.067 314)",
+          "oklch(27% 0.12 314)",
+          "oklch(39% 0.173 314)",
+          "oklch(51% 0.2 314)",
+          "oklch(63% 0.164 314)",
+          "oklch(75% 0.111 314)",
+          "oklch(86% 0.062 314)",
+          "oklch(95% 0.022 314)"
         ]
       },
       "loupe-dark": {
         "role": "primary",
-        "displayName": "Loupe Orange, dark scheme",
-        "canonical": "#ff7a4d"
+        "displayName": "Lamp Purple, dark theme",
+        "canonical": "oklch(0.76 0.16 314)"
       },
       "loupe-ink": {
         "role": "primary",
-        "displayName": "Loupe Ink",
+        "displayName": "Lamp Ink",
         "canonical": "#ffffff"
       },
       "loupe-ink-dark": {
         "role": "primary",
-        "displayName": "Loupe Ink, dark scheme",
-        "canonical": "#1b0d07"
+        "displayName": "Lamp Ink, dark theme",
+        "canonical": "#1f0a28"
+      },
+      "ring-line": {
+        "role": "primary",
+        "displayName": "Ring Purple",
+        "canonical": "oklch(0.56 0.26 314)"
+      },
+      "done": {
+        "role": "secondary",
+        "displayName": "Done Lime",
+        "canonical": "oklch(0.88 0.2 124)",
+        "tonalRamp": [
+          "oklch(15% 0.06 124)",
+          "oklch(27% 0.108 124)",
+          "oklch(39% 0.156 124)",
+          "oklch(51% 0.18 124)",
+          "oklch(63% 0.148 124)",
+          "oklch(75% 0.1 124)",
+          "oklch(86% 0.056 124)",
+          "oklch(95% 0.02 124)"
+        ]
+      },
+      "done-dark": {
+        "role": "secondary",
+        "displayName": "Done Lime, dark theme",
+        "canonical": "oklch(0.88 0.19 124)"
+      },
+      "done-ink": {
+        "role": "secondary",
+        "displayName": "Done Ink",
+        "canonical": "#20260a"
       },
       "desk": {
         "role": "neutral",
-        "displayName": "Warm Desk",
-        "canonical": "#e9e7e2",
+        "displayName": "Desk",
+        "canonical": "#cfcbc2",
         "tonalRamp": [
-          "oklch(18% 0.005 85)",
-          "oklch(28% 0.006 85)",
-          "oklch(40% 0.008 85)",
-          "oklch(52% 0.009 85)",
-          "oklch(64% 0.009 85)",
-          "oklch(76% 0.008 85)",
-          "oklch(92.5% 0.007 85)",
-          "oklch(97% 0.004 85)"
+          "oklch(15% 0.013 88)",
+          "oklch(27% 0.013 88)",
+          "oklch(39% 0.013 88)",
+          "oklch(51% 0.013 88)",
+          "oklch(63% 0.013 88)",
+          "oklch(75% 0.013 88)",
+          "oklch(86% 0.013 88)",
+          "oklch(95% 0.013 88)"
         ]
       },
       "desk-dark": {
         "role": "neutral",
-        "displayName": "Warm Desk, dark scheme",
-        "canonical": "#121212"
+        "displayName": "Desk, dark theme",
+        "canonical": "#0f0e0d"
       },
       "desk-ink": {
         "role": "neutral",
         "displayName": "Desk Ink",
-        "canonical": "#6b6862"
+        "canonical": "#4b473f"
       },
       "desk-ink-dark": {
         "role": "neutral",
-        "displayName": "Desk Ink, dark scheme",
-        "canonical": "#8d8a84"
+        "displayName": "Desk Ink, dark theme",
+        "canonical": "#97918a"
       },
-      "panel": {
+      "desk-dot": {
         "role": "neutral",
-        "displayName": "Panel (kit background)",
-        "canonical": "oklch(1 0 0)"
+        "displayName": "Desk Dot",
+        "canonical": "#bcb7ac"
       },
-      "panel-dark": {
+      "desk-dot-dark": {
         "role": "neutral",
-        "displayName": "Panel, dark scheme (kit background)",
-        "canonical": "oklch(0.145 0 0)"
+        "displayName": "Desk Dot, dark theme",
+        "canonical": "#242220"
+      },
+      "slab": {
+        "role": "neutral",
+        "displayName": "Slab",
+        "canonical": "#f6f3ee"
+      },
+      "slab-dark": {
+        "role": "neutral",
+        "displayName": "Slab, dark theme",
+        "canonical": "#211f1d"
+      },
+      "tile": {
+        "role": "neutral",
+        "displayName": "Tile",
+        "canonical": "#fffefc"
+      },
+      "tile-dark": {
+        "role": "neutral",
+        "displayName": "Tile, dark theme",
+        "canonical": "#2e2b28"
+      },
+      "well": {
+        "role": "neutral",
+        "displayName": "Well",
+        "canonical": "#e3dfd6"
+      },
+      "well-dark": {
+        "role": "neutral",
+        "displayName": "Well, dark theme",
+        "canonical": "#171514"
+      },
+      "key": {
+        "role": "neutral",
+        "displayName": "Key",
+        "canonical": "#fffefc"
+      },
+      "key-dark": {
+        "role": "neutral",
+        "displayName": "Key, dark theme",
+        "canonical": "#393531"
+      },
+      "pressed": {
+        "role": "neutral",
+        "displayName": "Pressed",
+        "canonical": "#dad5ca"
+      },
+      "pressed-dark": {
+        "role": "neutral",
+        "displayName": "Pressed, dark theme",
+        "canonical": "#131110"
       },
       "ink": {
         "role": "neutral",
-        "displayName": "Ink (kit foreground)",
-        "canonical": "oklch(0.145 0 0)"
+        "displayName": "Ink",
+        "canonical": "#24211d"
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Ink, dark theme",
+        "canonical": "#f0ede8"
       },
       "ink-muted": {
         "role": "neutral",
-        "displayName": "Muted Ink (kit muted-foreground)",
-        "canonical": "oklch(0.556 0 0)"
+        "displayName": "Muted Ink",
+        "canonical": "#5f5a51"
       },
-      "muted": {
+      "ink-muted-dark": {
         "role": "neutral",
-        "displayName": "Muted (kit muted)",
-        "canonical": "oklch(0.97 0 0)"
+        "displayName": "Muted Ink, dark theme",
+        "canonical": "#b3aca4"
+      },
+      "primary": {
+        "role": "neutral",
+        "displayName": "Primary",
+        "canonical": "#2c2925"
+      },
+      "primary-dark": {
+        "role": "neutral",
+        "displayName": "Primary, dark theme",
+        "canonical": "#ebe6de"
+      },
+      "primary-ink": {
+        "role": "neutral",
+        "displayName": "Primary Ink",
+        "canonical": "#f8f6f2"
+      },
+      "primary-ink-dark": {
+        "role": "neutral",
+        "displayName": "Primary Ink, dark theme",
+        "canonical": "#211e1b"
       },
       "hairline": {
         "role": "neutral",
-        "displayName": "Hairline (kit border)",
-        "canonical": "oklch(0.922 0 0)"
+        "displayName": "Hairline",
+        "canonical": "#dcd8cf"
       },
-      "picked": {
+      "hairline-dark": {
         "role": "neutral",
-        "displayName": "Picked (kit primary)",
-        "canonical": "oklch(0.205 0 0)"
+        "displayName": "Hairline, dark theme",
+        "canonical": "#35312e"
       },
-      "lens": {
-        "role": "primary",
-        "displayName": "Lens Orange (favicon only)",
-        "canonical": "#e2552b"
-      },
-      "lens-badge": {
+      "focus": {
         "role": "neutral",
-        "displayName": "Lens Badge (favicon count dot)",
-        "canonical": "#1c1b19"
+        "displayName": "Focus",
+        "canonical": "#736d63"
+      },
+      "focus-dark": {
+        "role": "neutral",
+        "displayName": "Focus, dark theme",
+        "canonical": "#a39c92"
+      },
+      "destructive": {
+        "role": "neutral",
+        "displayName": "Destructive",
+        "canonical": "#b3251e"
+      },
+      "destructive-dark": {
+        "role": "neutral",
+        "displayName": "Destructive, dark theme",
+        "canonical": "#ff8a7d"
       }
     },
     "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "the title of the jobs page."
+      },
       "headline": {
         "displayName": "Headline",
-        "purpose": "the full-page error cards."
+        "purpose": "the headings of the full-page errors."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "the loupe wordmark and section fallback headings."
+        "purpose": "the open question, an open comment, a job name."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "loupe in the panel head, a part that stopped drawing."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "questions, the summary, the why, the status line."
+        "purpose": "questions, the why, notes, status, board titles."
       },
       "body-strong": {
         "displayName": "Body Strong",
-        "purpose": "the open question, option labels, board titles."
+        "purpose": "keys, tabs, his answer."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "chips, the board name, round number, key hints, the recommended tag."
+        "purpose": "ids, states, times, hints."
       },
-      "id": {
-        "displayName": "Id",
-        "purpose": "ask-N in each row, and error text."
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "error text."
       }
     },
     "shadows": [
       {
-        "name": "board",
-        "value": "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
-        "purpose": "under each board and the minimap card; the only shadow."
+        "name": "slab",
+        "value": "inset 0 1px 0 var(--edge-light), 0 2px 4px rgb(var(--cast) / 0.1), 0 24px 48px -14px rgb(var(--cast) / var(--cast-slab))",
+        "purpose": "the panel, the map, notices on the desk."
       },
       {
-        "name": "ring-halo",
-        "value": "0 0 0 calc(6px / var(--zoom, 1)) color-mix(in srgb, var(--loupe) 22%, transparent)",
-        "purpose": "the soft halo around the ring, zoom-proof."
+        "name": "tile",
+        "value": "inset 0 1px 0 var(--edge-light), 0 1px 2px rgb(var(--cast) / 0.12), 0 10px 22px -10px rgb(var(--cast) / calc(var(--cast-slab) * 0.7))",
+        "purpose": "the open ask or comment, the current tab, a job card."
+      },
+      {
+        "name": "well",
+        "value": "inset 0 1px 2px var(--sink), inset 0 0 0 1px color-mix(in srgb, var(--sink) 45%, transparent)",
+        "purpose": "pressed in: note lines, the tabs groove, notices."
+      },
+      {
+        "name": "key",
+        "value": "inset 0 1px 0 var(--edge-light), 0 0 0 1px var(--edge-dark), 0 2px 4px -1px rgb(var(--cast) / var(--cast-key))",
+        "purpose": "a low key at rest."
+      },
+      {
+        "name": "key-pressed",
+        "value": "inset 0 2px 4px var(--sink), inset 0 0 0 1px var(--sink)",
+        "purpose": "a picked key."
+      },
+      {
+        "name": "sheet",
+        "value": "0 0 0 calc(1px / var(--zoom, 1)) var(--edge-dark), 0 calc(2px / var(--zoom, 1)) calc(4px / var(--zoom, 1)) rgb(var(--cast) / 0.08), 0 calc(18px / var(--zoom, 1)) calc(36px / var(--zoom, 1)) calc(-14px / var(--zoom, 1)) rgb(var(--cast) / var(--cast-slab))",
+        "purpose": "a board on the desk, zoom-proof."
+      },
+      {
+        "name": "ring",
+        "value": "0 calc(4px / var(--zoom, 1)) calc(16px / var(--zoom, 1)) calc(2px / var(--zoom, 1)) rgb(0 0 0 / 0.22)",
+        "purpose": "the soft dark under the ring, zoom-proof."
       }
     ],
     "motion": [
       {
+        "name": "press",
+        "value": "120ms ease-out",
+        "purpose": "a key goes down."
+      },
+      {
+        "name": "arrive",
+        "value": "160ms cubic-bezier(0.2, 0.8, 0.2, 1), up 4px",
+        "purpose": "what opens."
+      },
+      {
         "name": "ring-fade",
-        "value": "opacity 0 to 1, 0.25s",
-        "purpose": "the ring appears on a new pin."
+        "value": "160ms opacity",
+        "purpose": "the ring on a new spot; none under reduced motion."
       },
       {
-        "name": "frame-ease",
-        "value": "420ms easeOut",
-        "purpose": "the surface frames a new target (board or ask)."
+        "name": "glide",
+        "value": "200ms easeOut, 0 under reduced motion",
+        "purpose": "the view frames a new place, and a drag runs out."
       },
       {
-        "name": "row-colors",
-        "value": "transition-colors 150ms",
-        "purpose": "ask row hover."
+        "name": "hold-fill",
+        "value": "1000ms after a 100ms delay",
+        "purpose": "the tick held to send now; it shows time, so it stays under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "md",
+        "value": "768px"
       }
     ]
   },
   "components": [
     {
-      "name": "Ring",
-      "kind": "custom",
-      "description": "the zoom-proof loupe outline over a pinned element on a board.",
-      "html": "<div class=\"ds-ring-host\"><div class=\"ds-ring-pin\">pinned element</div></div>",
-      "css": ".ds-ring-host { --zoom: 1; padding: 24px; background: #e9e7e2; } .ds-ring-pin { padding: 10px 16px; border-radius: 10px; background: #1f1f1f; color: #fff; font: 500 14px 'Hanken Grotesk Variable', system-ui, sans-serif; outline: calc(2.5px / var(--zoom)) solid #c2410c; outline-offset: calc(2px / var(--zoom)); box-shadow: 0 0 0 calc(6px / var(--zoom)) color-mix(in srgb, #c2410c 22%, transparent); }"
-    },
-    {
-      "name": "Ask Row",
-      "kind": "custom",
-      "refersTo": "ask-row",
-      "description": "one ask in the panel list: id, state chip, question.",
-      "html": "<a class=\"ds-ask-row\" href=\"#\"><span class=\"ds-ask-meta\"><span class=\"ds-ask-id\">ask-1</span><span class=\"ds-chip-settled\">answered</span></span><span class=\"ds-ask-q\">the stats strip sits in a dark chrome footer. keep it dark, or let it sit on the page?</span></a>",
-      "css": ".ds-ask-row { display: flex; flex-direction: column; gap: 4px; padding: 12px 20px; border-left: 2px solid transparent; color: oklch(0.145 0 0); text-decoration: none; font: 400 14px/1.43 'Hanken Grotesk Variable', system-ui, sans-serif; transition: background-color 150ms; } .ds-ask-row:hover { background: color-mix(in oklab, oklch(0.97 0 0) 60%, transparent); } .ds-ask-row:focus-visible { outline: 2px solid oklch(0.708 0 0); outline-offset: -2px; } .ds-ask-meta { display: flex; align-items: center; gap: 8px; font-size: 12px; color: oklch(0.556 0 0); } .ds-ask-id { font-family: ui-monospace, Menlo, monospace; } .ds-chip-settled { padding: 0 6px; border-radius: 6px; background: oklch(0.97 0 0); color: oklch(0.145 0 0); }"
-    },
-    {
-      "name": "Ask Row, active",
-      "kind": "custom",
-      "refersTo": "ask-row-active",
-      "description": "the open ask: loupe rail, muted wash, strong question.",
-      "html": "<a class=\"ds-ask-row-active\" href=\"#\"><span class=\"ds-ask-meta\"><span class=\"ds-ask-id\">ask-2</span><span class=\"ds-chip-open\">open</span></span><span>at 1728 the header stretches the full width. hold it at the content width instead?</span></a>",
-      "css": ".ds-ask-row-active { display: flex; flex-direction: column; gap: 4px; padding: 12px 20px; border-left: 2px solid #c2410c; background: color-mix(in oklab, oklch(0.97 0 0) 40%, transparent); color: oklch(0.145 0 0); text-decoration: none; font: 500 14px/1.43 'Hanken Grotesk Variable', system-ui, sans-serif; } .ds-ask-row-active .ds-ask-meta { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 400; color: oklch(0.556 0 0); } .ds-ask-row-active .ds-ask-id { font-family: ui-monospace, Menlo, monospace; } .ds-chip-open { padding: 0 6px; border-radius: 6px; background: #c2410c; color: #fff; font-weight: 500; }"
-    },
-    {
-      "name": "Target Moved Chip",
-      "kind": "chip",
-      "description": "an open ask whose pinned element left the board.",
-      "html": "<span class=\"ds-chip-moved\">target moved</span>",
-      "css": ".ds-chip-moved { display: inline-block; padding: 0 6px; border-radius: 6px; border: 1px dashed oklch(0.922 0 0); color: oklch(0.556 0 0); font: 400 12px/1.33 'Hanken Grotesk Variable', system-ui, sans-serif; }"
-    },
-    {
       "name": "Option",
       "kind": "button",
-      "refersTo": "option",
-      "description": "one outcome of an ask: kit outline button, key number first.",
-      "html": "<button class=\"ds-option\"><kbd class=\"ds-kbd\">1</kbd><span class=\"ds-option-label\">hold the header at the content width</span><span class=\"ds-option-tag\">recommended</span></button>",
-      "css": ".ds-option { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 1px solid oklch(0.922 0 0); border-radius: 10px; background: oklch(1 0 0); color: oklch(0.145 0 0); text-align: left; font: 500 14px/1.43 'Hanken Grotesk Variable', system-ui, sans-serif; cursor: pointer; transition: all 150ms; } .ds-option:hover { background: oklch(0.97 0 0); } .ds-option:focus-visible { border-color: oklch(0.708 0 0); box-shadow: 0 0 0 3px color-mix(in oklab, oklch(0.708 0 0) 50%, transparent); outline: none; } .ds-option:active { transform: translateY(1px); } .ds-option-label { flex: 1; } .ds-option-tag { font-size: 12px; font-weight: 400; color: #c2410c; } .ds-kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 4px; background: oklch(0.97 0 0); color: oklch(0.556 0 0); font: 500 12px 'Hanken Grotesk Variable', system-ui, sans-serif; }"
+      "refersTo": "key",
+      "description": "one thing he can pick: a low matte key, its number first.",
+      "html": "<button class=\"ds-key\"><kbd class=\"ds-cap\">1</kbd><span>keep the small window</span><span class=\"ds-tag\">recommended</span></button>",
+      "css": ".ds-key { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 10px 14px 10px 12px; border: 0; border-radius: 14px; background: var(--grain) 0 0 / 120px, var(--bevel) var(--key); color: var(--foreground); font: 500 14px/20px 'Hanken Grotesk Variable', system-ui, sans-serif; text-align: left; cursor: pointer; box-shadow: inset 0 1px 0 var(--edge-light), 0 0 0 1px var(--edge-dark), 0 2px 4px -1px rgb(var(--cast) / var(--cast-key)); transition: background-color 120ms ease-out, box-shadow 120ms ease-out, translate 120ms ease-out; } .ds-key:hover { background: var(--grain) 0 0 / 120px, var(--bevel) color-mix(in srgb, var(--key) 94%, var(--foreground)); } .ds-key:active { translate: 0 1px; } .ds-key:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; } .ds-cap { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; border-radius: 6px; background: var(--muted); color: var(--muted-foreground); font: 500 12px 'Hanken Grotesk Variable', system-ui, sans-serif; box-shadow: inset 0 1px 1.5px var(--sink); } .ds-tag { margin-left: auto; color: var(--muted-foreground); font-size: 12px; font-weight: 400; }"
     },
     {
       "name": "Option, picked",
       "kind": "button",
-      "refersTo": "option-picked",
-      "description": "the chosen outcome: kit default (filled primary).",
-      "html": "<button class=\"ds-option-picked\" aria-pressed=\"true\"><kbd class=\"ds-kbd-picked\">2</kbd><span>stretch the header full width</span></button>",
-      "css": ".ds-option-picked { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 1px solid transparent; border-radius: 10px; background: oklch(0.205 0 0); color: oklch(0.985 0 0); text-align: left; font: 500 14px/1.43 'Hanken Grotesk Variable', system-ui, sans-serif; cursor: pointer; } .ds-option-picked:hover { background: color-mix(in oklab, oklch(0.205 0 0) 80%, transparent); } .ds-option-picked:focus-visible { box-shadow: 0 0 0 3px color-mix(in oklab, oklch(0.708 0 0) 50%, transparent); outline: none; } .ds-kbd-picked { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 4px; background: color-mix(in oklab, oklch(0.985 0 0) 20%, transparent); color: oklch(0.985 0 0); font: 500 12px 'Hanken Grotesk Variable', system-ui, sans-serif; }"
+      "refersTo": "key-picked",
+      "description": "pressed in, a step deeper than a well; its number is a check.",
+      "html": "<button class=\"ds-key ds-key-picked\" aria-pressed=\"true\"><kbd class=\"ds-cap\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg></kbd><span>no, bring the border back</span></button>",
+      "css": ".ds-key { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 10px 14px 10px 12px; border: 0; border-radius: 14px; background: var(--grain) 0 0 / 120px, var(--bevel) var(--key); color: var(--foreground); font: 500 14px/20px 'Hanken Grotesk Variable', system-ui, sans-serif; text-align: left; cursor: pointer; box-shadow: inset 0 1px 0 var(--edge-light), 0 0 0 1px var(--edge-dark), 0 2px 4px -1px rgb(var(--cast) / var(--cast-key)); transition: background-color 120ms ease-out, box-shadow 120ms ease-out, translate 120ms ease-out; } .ds-key:hover { background: var(--grain) 0 0 / 120px, var(--bevel) color-mix(in srgb, var(--key) 94%, var(--foreground)); } .ds-key:active { translate: 0 1px; } .ds-key:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; } .ds-cap { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; border-radius: 6px; background: var(--muted); color: var(--muted-foreground); font: 500 12px 'Hanken Grotesk Variable', system-ui, sans-serif; box-shadow: inset 0 1px 1.5px var(--sink); } .ds-tag { margin-left: auto; color: var(--muted-foreground); font-size: 12px; font-weight: 400; } .ds-key-picked, .ds-key-picked:hover { translate: 0 1px; background: var(--grain) 0 0 / 120px var(--pressed); box-shadow: inset 0 2px 4px var(--sink), inset 0 0 0 1px var(--sink); } .ds-key-picked .ds-cap { background: var(--primary); color: var(--primary-foreground); box-shadow: none; }"
     },
     {
-      "name": "Text Line",
+      "name": "Tick, lit",
+      "kind": "button",
+      "refersTo": "key-lit",
+      "description": "the one key that is next: flat purple, no gradient.",
+      "html": "<button class=\"ds-lit\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg>tick</button>",
+      "css": ".ds-lit { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 88px; height: 44px; border: 0; border-radius: 14px; background: var(--grain) 0 0 / 120px var(--loupe); color: var(--loupe-ink); font: 500 14px/20px 'Hanken Grotesk Variable', system-ui, sans-serif; cursor: pointer; box-shadow: 0 0 0 1px var(--edge-dark), 0 2px 4px -1px rgb(var(--cast) / var(--cast-key)); transition: translate 120ms ease-out; } .ds-lit:hover { background: var(--grain) 0 0 / 120px color-mix(in srgb, var(--loupe) 90%, var(--foreground)); } .ds-lit:active { translate: 0 1px; } .ds-lit:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }"
+    },
+    {
+      "name": "Note Line",
       "kind": "input",
-      "description": "kit Input for a free answer; Enter sends.",
-      "html": "<input class=\"ds-input\" placeholder=\"or say it in a line — Enter sends\" />",
-      "css": ".ds-input { width: 100%; height: 32px; padding: 4px 10px; border: 1px solid oklch(0.922 0 0); border-radius: 10px; background: transparent; color: oklch(0.145 0 0); font: 400 14px 'Hanken Grotesk Variable', system-ui, sans-serif; transition: box-shadow 150ms, border-color 150ms; } .ds-input::placeholder { color: oklch(0.556 0 0); } .ds-input:focus-visible { outline: none; border-color: oklch(0.708 0 0); box-shadow: 0 0 0 3px color-mix(in oklab, oklch(0.708 0 0) 50%, transparent); }"
+      "refersTo": "well",
+      "description": "a well that takes his words; it grows with them.",
+      "html": "<textarea class=\"ds-well\" rows=\"1\" placeholder=\"add a note\"></textarea>",
+      "css": ".ds-well { width: 100%; min-height: 44px; padding: 12px; border: 1px solid transparent; border-radius: 14px; resize: none; field-sizing: content; background: var(--grain) 0 0 / 120px var(--muted); color: var(--foreground); font: 400 14px/20px 'Hanken Grotesk Variable', system-ui, sans-serif; box-shadow: inset 0 1px 2px var(--sink), inset 0 0 0 1px color-mix(in srgb, var(--sink) 45%, transparent); } .ds-well::placeholder { color: var(--muted-foreground); } .ds-well:focus-visible { border-color: var(--ring); outline: none; }"
     },
     {
-      "name": "Board Title",
+      "name": "Open Ask",
+      "kind": "card",
+      "refersTo": "tile",
+      "description": "the tile raised for him: the lamp, the id, the large question.",
+      "html": "<div class=\"ds-tile\"><div class=\"ds-head\"><span class=\"ds-lamp\"></span>ask-5</div><p class=\"ds-question\">the settings open as a small window over the page. or should they get a page of their own?</p></div>",
+      "css": ".ds-tile { padding: 12px 14px; border-radius: 18px; background: var(--grain) 0 0 / 120px var(--card); color: var(--foreground); font-family: 'Hanken Grotesk Variable', system-ui, sans-serif; box-shadow: inset 0 1px 0 var(--edge-light), 0 1px 2px rgb(var(--cast) / 0.12), 0 10px 22px -10px rgb(var(--cast) / calc(var(--cast-slab) * 0.7)); } .ds-head { display: flex; align-items: center; gap: 10px; padding-bottom: 4px; color: var(--muted-foreground); font-size: 12px; font-weight: 500; } .ds-question { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em; } .ds-lamp { width: 8px; height: 8px; flex: none; border-radius: 999px; background: var(--loupe); box-shadow: 0 0 0 3px color-mix(in srgb, var(--loupe) 20%, transparent); }"
+    },
+    {
+      "name": "Answered Line",
       "kind": "custom",
-      "refersTo": "board-title",
-      "description": "the label lying on the desk above each board.",
-      "html": "<div class=\"ds-desk\"><span class=\"ds-board-title\">T1 merge · admin · 1728</span><div class=\"ds-board\"></div></div>",
-      "css": ".ds-desk { padding: 20px; background: #e9e7e2; } .ds-board-title { display: block; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding-bottom: 6px; color: #6b6862; font: 500 14px 'Hanken Grotesk Variable', system-ui, sans-serif; } .ds-board { height: 80px; background: oklch(1 0 0); box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1); }"
+      "refersTo": "answered-line",
+      "description": "an answered ask, sent: one line; his answer stands whole, the question gives way.",
+      "html": "<div class=\"ds-line\"><span class=\"ds-done\"><svg width=\"10\" height=\"10\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"/></svg></span><span class=\"ds-id\">ask-1</span><span class=\"ds-q\">the strip with the numbers sits in a dark footer. keep it dark?</span><span class=\"ds-a\">keep the dark footer</span></div>",
+      "css": ".ds-line { display: flex; align-items: flex-start; gap: 8px; padding: 8px 14px; border-radius: 18px; color: var(--muted-foreground); font: 400 14px/20px 'Hanken Grotesk Variable', system-ui, sans-serif; transition: background-color 150ms; } .ds-line:hover { background: color-mix(in srgb, var(--card) 60%, transparent); } .ds-done { display: grid; place-items: center; flex: none; width: 14px; height: 14px; margin-top: 3px; border-radius: 999px; background: var(--done); color: var(--done-ink); } .ds-id { flex: none; font-size: 12px; font-weight: 500; } .ds-q { flex: 1; min-width: 24px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .ds-a { min-width: 0; color: var(--foreground); font-weight: 500; text-align: right; overflow-wrap: break-word; }"
+    },
+    {
+      "name": "Tabs",
+      "kind": "nav",
+      "description": "asks and comments: a well with one raised tile.",
+      "html": "<nav class=\"ds-tabs\"><a class=\"ds-tab ds-tab-on\" href=\"#\" aria-current=\"page\">asks <span class=\"ds-count\">5</span></a><a class=\"ds-tab\" href=\"#\">comments <span class=\"ds-count\">3</span></a></nav>",
+      "css": ".ds-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--grain) 0 0 / 120px var(--muted); box-shadow: inset 0 1px 2px var(--sink), inset 0 0 0 1px color-mix(in srgb, var(--sink) 45%, transparent); } .ds-tab { display: flex; flex: 1; align-items: center; justify-content: center; gap: 6px; height: 32px; border-radius: 9px; color: var(--muted-foreground); font: 500 14px/20px 'Hanken Grotesk Variable', system-ui, sans-serif; text-decoration: none; } .ds-tab:hover { color: var(--foreground); } .ds-tab:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; } .ds-tab-on { background: var(--grain) 0 0 / 120px var(--card); color: var(--foreground); box-shadow: inset 0 1px 0 var(--edge-light), 0 1px 2px rgb(var(--cast) / 0.12); } .ds-count { min-width: 18px; padding: 0 6px; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); font-size: 12px; line-height: 18px; font-weight: 600; text-align: center; }"
+    },
+    {
+      "name": "Ring",
+      "kind": "custom",
+      "description": "the zoom-proof purple line around the element an ask is about.",
+      "html": "<div class=\"ds-desk\"><div class=\"ds-pin\">sample line</div></div>",
+      "css": ".ds-desk { --zoom: 1; padding: 28px; background: var(--grain) 0 0 / 120px var(--desk); } .ds-pin { position: relative; width: fit-content; padding: 10px 16px; border-radius: 10px; background: #1f1f1f; color: #fff; font: 500 14px 'Hanken Grotesk Variable', system-ui, sans-serif; } .ds-pin::after { content: ''; position: absolute; inset: calc(-5px / var(--zoom)); border: calc(2.5px / var(--zoom)) solid var(--ring-line); border-radius: 15px; outline: calc(1.5px / var(--zoom)) solid rgb(255 255 255 / 0.9); box-shadow: 0 4px 16px 2px rgb(0 0 0 / 0.22); }"
+    },
+    {
+      "name": "Lamp",
+      "kind": "custom",
+      "refersTo": "lamp",
+      "description": "a lit point: this waits for you.",
+      "html": "<p class=\"ds-waits\"><span class=\"ds-lamp\"></span>5 asks, 3 comments</p>",
+      "css": ".ds-waits { display: flex; align-items: center; gap: 12px; margin: 0; color: var(--foreground); font: 500 14px/20px 'Hanken Grotesk Variable', system-ui, sans-serif; } .ds-lamp { width: 8px; height: 8px; flex: none; border-radius: 999px; background: var(--loupe); box-shadow: 0 0 0 3px color-mix(in srgb, var(--loupe) 20%, transparent); }"
     }
   ],
   "narrative": {
-    "northStar": "The Loupe on the Desk",
-    "overview": "boards lie on a quiet warm-grey desk; the operator's eye goes where the loupe colour is. the whole page is neutral kit chrome plus one hot orange, and that orange always means «here, now, you»: the ring around the pinned element, the rail on the open ask, the open chip, the framed board in the minimap.\n\ntwo regions, nothing else: the pan/zoom surface fills the left, the ask panel is a fixed 380px column on the right. the surface belongs to the boards, so loupe draws as little as it can on it: a title above each board, a ring, a minimap. the panel is dense and text-first, read top to bottom, driven by the keyboard.\n\nthe page follows the system scheme live. the desk and the loupe colour swap per scheme; the boards keep their own colours in both.",
+    "northStar": "One Matte Ceramic Tool on a Desk",
+    "overview": "boards lie on a stone-coloured desk, and one ceramic tool lies beside them. the slab is its body. a tile is the part raised for him, a well is pressed in and takes his words, a key sits low and sinks when it is picked. nothing shines.\n\nthe tool has one lamp, and it is purple. it is lit where something waits for him, and a thin line runs from it to the spot on the board. everything else is warm stone and warm ink. a small lime mark says a thing is settled: ready, sent, or further on.\n\nthe desk belongs to the boards, so loupe draws as little as it can on it: a title above each board, the ring, the comment bubbles, a small map. the page follows the system theme live. the boards keep their own colours in both themes, and so does the ring.",
     "keyCharacteristics": [
-      "one chromatic accent, the loupe orange, on a neutral kit panel and a warm-grey desk",
-      "every control is a stock kit component; the app adds no variant",
-      "lines drawn on the surface are zoom-proof, the same screen width at every zoom",
-      "flat: depth is the desk below the boards, and one small shadow under each board"
+      "one material: a fine-grained matte ceramic, in warm stone by day and warm near-black by night",
+      "one lamp: purple means «waits for you»",
+      "small lime for what is settled, and nothing else",
+      "depth from tone and one soft shadow; wells go in, keys stay low",
+      "lines drawn on the boards keep their screen width at every zoom"
     ],
     "rules": [
       {
-        "name": "The One Loupe Rule",
-        "body": "the loupe orange is the only hue loupe owns. it marks where the operator should look, and nothing else. a second accent, or orange as a plain decoration, breaks the pointer.",
+        "name": "The One Lamp Rule",
+        "body": "purple means «waits for you» and is the only lamp: the dot of the open ask or comment, the hairline to its spot, the ring, the lit tick, a job that waits. three named exceptions are just vellum's own colour: the favicon, the caret and the text selection. nothing else is purple.",
         "section": "colors"
       },
       {
-        "name": "The Desk Is Warm Rule",
-        "body": "the desk is a warm grey (`desk`), never a kit neutral, so the boards read as objects on a table and the panel reads as chrome.",
+        "name": "The No Orange Rule",
+        "body": "there is no orange anywhere, in no mark, state or icon.",
         "section": "colors"
       },
       {
-        "name": "The Muted Second Line Rule",
-        "body": "a secondary fact sits in `muted-foreground` at the same or one smaller size; it never gets its own colour.",
+        "name": "The Small Lime Rule",
+        "body": "lime is small and rare, only for «ready» and «sent», and it stays on an ask that is read or applied. it is a fill with dark ink on it, never text on a light ground.",
+        "section": "colors"
+      },
+      {
+        "name": "The Never Mixed Rule",
+        "body": "purple and lime never meet in one mark. a thing waits or it is done.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Ring Rule",
+        "body": "the ring is one purple in both themes, with a pale edge, because the boards keep their own colours.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Large Question Rule",
+        "body": "only what is open is 17px semibold in the panel. a closed ask never competes with it.",
         "section": "typography"
       },
       {
-        "name": "The Zoom-Proof Line Rule",
-        "body": "any line loupe draws over the boards divides its width by the current zoom (`--zoom`), so the ring is a 2.5px outline with a 2px gap and a 6px halo at 22% loupe, at every zoom. a live board's outline is 2px kit `ring`, by the same rule.",
+        "name": "The Muted Second Line Rule",
+        "body": "a second fact sits in muted ink at the same size or one smaller. it never gets its own colour.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Line When Answered Rule",
+        "body": "an answered ask is one 36px line: its mark, its id, the question, his answer in ink. his answer stands whole and the question gives way, cut short; only a long answer wraps to a second line.",
+        "section": "layout"
+      },
+      {
+        "name": "The One Line Foot Rule",
+        "body": "the foot says the round's state in one line, «N comments not sent» joined to it. who listens is the line under it, and at 390px only its mark, beside the state and «send all». only a server that is gone may take more.",
+        "section": "layout"
+      },
+      {
+        "name": "The Matte Rule",
+        "body": "a fine grain, low keys, wells that are pressed in. no shine, and no gradient on the lit key. depth comes from tone and one soft shadow.",
         "section": "elevation"
+      },
+      {
+        "name": "The Half Grain Rule",
+        "body": "on a 1x screen the grain is half as strong, since each grain is a whole pixel there.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Zoom-Proof Line Rule",
+        "body": "any line loupe draws on the boards divides its width by the current zoom (`--zoom`), so it is as wide on screen at every zoom.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Short Motion Rule",
+        "body": "motion takes at most 200ms. under reduced motion there is none but the tick's hold fill, because that fill shows time.",
+        "section": "components"
+      },
+      {
+        "name": "The Stops at the Edge Rule",
+        "body": "the line from the panel never crosses a board's art. it stops at the board's edge, level with the ring; when another board lies between, it stops beside the panel. it may run down the narrow strip beside the panel, whatever lies under it.",
+        "section": "components"
       }
     ],
     "dos": [
-      "Do take every control from `packages/kit` as is: `Button`, `Input`, `Kbd`.",
-      "Do spend the loupe colour only where the operator should look next.",
-      "Do divide any line drawn on the surface by `--zoom`.",
-      "Do keep secondary text in `muted-foreground`, not a new colour."
+      "Do build a new part from what is here: a slab, a tile, a well or a key.",
+      "Do light the lamp only on what waits for him.",
+      "Do say a state in shape and words too, never in colour alone.",
+      "Do take behaviour from `packages/kit`, and lay the material over it in the app.",
+      "Do divide any line drawn on the boards by `--zoom`.",
+      "Do give each new pair of colours a contrast check in both themes; muted text holds 4.7:1 or more."
     ],
     "donts": [
-      "Don't add a second accent hue, or use loupe orange as a background panel.",
-      "Don't add app variants to kit, or brand values to kit.",
-      "Don't add shadows beyond the small one under boards and the minimap.",
-      "Don't add a looping animation on the surface; motion is one-shot (the ring fade, the 420ms frame ease)."
+      "Don't use orange, or a third signal hue.",
+      "Don't use purple for hover, focus or a picked option.",
+      "Don't write in lime, or put lime and purple in one mark.",
+      "Don't add shine, glass or a gradient on a lit key.",
+      "Don't draw over a board more than the ring and the bubbles.",
+      "Don't let any motion run past 200ms, or loop.",
+      "Don't put brand values into kit."
     ]
   }
 }

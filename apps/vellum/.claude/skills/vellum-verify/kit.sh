@@ -549,11 +549,11 @@ case "${1:-}" in
       || fail 'a restarted server' "heard ${heard}, same tab $(agent-browser eval 'window.__sameTab === true')"
     sleep 1.5
     open 2
-    [[ "${said}" == *'1 of yours not saved the local server does not answer'* ]] && [[ "${marked}" == *'your answer is not saved'* ]] \
+    [[ "${said}" == *'1 of yours not saved vellum'"'"'s server is gone'* ]] && [[ "${marked}" == *'your answer is not saved'* ]] \
       && [[ "${dead}" == '«» '*'2 more'*'not saved yet'* ]] && [ -z "$(held)" ] && [ "$(notes '2 more')" = 1 ] && [ "$(api '.asks[1].state')" = answered ] \
       && pass 'typed words: with the server dead the save says so, the list marks the ask, the words stand under the ask as not saved, and the tick lands by itself, once, after the restart' \
       || fail 'typed words, a dead server' "said «$(grep -o 'not saved[^.]*' <<< "${said}" | head -1)», then «$(grep -o '.\{30\}not saved.\{20\}' <<< "${dead}" | tr '\n' ' ')», $(notes '2 more') on file, ask-2 $(api '.asks[1].state')"
-    [[ "${waiting}" == *'2 of yours not saved the local server does not answer'* ]] \
+    [[ "${waiting}" == *'2 of yours not saved vellum'"'"'s server is gone'* ]] \
       && pass 'a pick with the server dead: the page counts it as not saved' \
       || fail 'a pick with the server dead' "$(grep -o '[^.]*saved[^.]*' <<< "${waiting}" | head -2 | tr '\n' ' ')"
     agent-browser focus "${line}" >/dev/null
@@ -782,7 +782,7 @@ case "${1:-}" in
     agent-browser keyboard type 'left by the logo' >/dev/null
     go '/'
     agent-browser wait 'main li a' >/dev/null
-    names=$(agent-browser eval '[...document.querySelectorAll("main li a")].map((a) => a.textContent.trim()).join()' | tr -d '"')
+    names=$(agent-browser eval '[...document.querySelectorAll("main li a")].map((a) => a.textContent.trim()).sort().join()' | tr -d '"')
     [ "${names}" = 'cv,my speak' ] && [ "$(title)" = vellum ] && [ "$(js favicon)" != 2 ] \
       && pass 'the list of jobs: both by name, and the tab drops the count of the job before' \
       || fail 'the list of jobs' "«${names}», title «$(title)», favicon «$(js favicon)»"

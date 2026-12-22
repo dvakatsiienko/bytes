@@ -1,0 +1,92 @@
+import { useEffect, useState } from 'react';
+import { Button } from '@ui/kit/components/button';
+import { Kbd } from '@ui/kit/components/kbd';
+import { CornerDownLeftIcon } from 'lucide-react';
+
+/** every key of the page, on demand: `?` or its button shows them, either or Esc puts them away */
+export const Keys = (props: { shows: 'asks' | 'comments' }) => {
+  const [ isOpen, setIsOpen ] = useState(false);
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsOpen(false);
+      if (
+        event.key !== '?' ||
+        event.repeat ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.target instanceof HTMLTextAreaElement
+      )
+        return;
+      setIsOpen((is) => !is);
+    };
+    window.addEventListener('keydown', handleKey);
+
+    return () => window.removeEventListener('keydown', handleKey);
+  }, []);
+
+  return (
+    <div className = 'relative ml-auto shrink-0'>
+      <Button
+        aria-expanded = { isOpen }
+        aria-label = 'keys'
+        className = 'size-7 rounded-lg p-0'
+        title = 'keys (?)'
+        variant = 'ghost'
+        // the press keeps no focus, so the next Enter goes to the open ask
+        onClick = { (event) => {
+          setIsOpen((is) => !is);
+          if (event.detail > 0) event.currentTarget.blur();
+        } }>
+        <Kbd>?</Kbd>
+      </Button>
+      { isOpen ? (
+        <dl className = 'tile arrive absolute top-9 right-0 z-10 grid w-64 grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2.5 rounded-2xl p-4 text-sm'>
+          { props.shows === 'asks' ? (
+            <>
+              <dt>
+                <Kbd>1</Kbd>–<Kbd>9</Kbd>
+              </dt>
+              <dd>
+                pick, <Kbd>0</Kbd> you decide
+              </dd>
+              <dt>
+                <Kbd>
+                  <CornerDownLeftIcon />
+                </Kbd>
+              </dt>
+              <dd>tick</dd>
+              <dt>
+                <Kbd>⌘</Kbd>{ ' ' }
+                <Kbd>
+                  <CornerDownLeftIcon />
+                </Kbd>
+              </dt>
+              <dd>send now, or hold the tick</dd>
+            </>
+          ) : (
+            <>
+              <dt>
+                <Kbd>
+                  <CornerDownLeftIcon />
+                </Kbd>
+              </dt>
+              <dd>answer</dd>
+            </>
+          ) }
+          <dt>
+            <Kbd>j</Kbd> <Kbd>k</Kbd>
+          </dt>
+          <dd>next, previous</dd>
+          <dt>
+            <Kbd>c</Kbd>
+          </dt>
+          <dd>comment</dd>
+          <dt>
+            <Kbd>esc</Kbd>
+          </dt>
+          <dd>back to panning</dd>
+        </dl>
+      ) : null }
+    </div>
+  );
+};

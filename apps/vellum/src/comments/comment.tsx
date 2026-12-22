@@ -12,15 +12,13 @@ import { sawOf } from '@/comments/client.ts';
 import { draftOf, dropDraft, lineName, typeLine } from '@/comments/drafts.ts';
 import { standingOf } from '@/comments/standing.ts';
 import { WordLine } from '@/comments/word-line';
-import { handleLinkClick } from '@/nav';
+import { handleLinkClick, useInSight } from '@/nav';
 
 /** one comment of the list; open, it shows all that was said and takes his answer */
 export const Comment = (props: CommentProps) => {
   const { comment, isMoved, isOpen, job, write } = props;
   const rowRef = useRef<HTMLLIElement>(null);
-  useEffect(() => {
-    if (isOpen) rowRef.current?.scrollIntoView({ block: 'nearest' });
-  }, [ isOpen ]);
+  useInSight(rowRef, isOpen);
   const board = job.boards.find(({ file }) => file === comment.board);
   const [ first, ...rest ] = comment.words;
   const last = rest.findLast(({ text }) => text !== '');
@@ -32,12 +30,12 @@ export const Comment = (props: CommentProps) => {
       ref = { rowRef }
       data-comment = { comment.number }
       className = { cn(
-        'border-l-2',
-        isOpen ? 'border-loupe bg-muted/40' : 'border-transparent',
+        'mx-2 rounded-2xl',
+        isOpen ? 'tile arrive my-2' : 'transition-colors hover:bg-card/60',
       ) }>
       <a
         aria-current = { isOpen ? 'true' : undefined }
-        className = 'flex items-center gap-2 rounded-sm px-5 pt-3 pb-1 text-xs text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
+        className = 'flex items-center gap-2 rounded-t-2xl px-3.5 pt-3 pb-1 text-xs text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
         draggable = { false }
         href = { commentPath(job.name, comment.number) }
         // a pointer click lets go of the focus, so the next Enter goes to the line
@@ -45,10 +43,31 @@ export const Comment = (props: CommentProps) => {
           handleLinkClick(event);
           if (event.detail > 0) event.currentTarget.blur();
         } }>
-        <span className = 'shrink-0 font-mono'>#{ comment.number }</span>
-        <span className = 'min-w-0 truncate' title = { comment.address.name }>
-          { comment.address.name }
+        <span aria-hidden className = 'grid size-3 shrink-0 place-items-center'>
+          { isOpen || props.isNext ? (
+            <span className = 'lamp' data-lamp = { isOpen || undefined } />
+          ) : (
+            <span
+              className = { cn(
+                'size-2.5 rounded-full rounded-bl-[2px] border-[1.5px]',
+                comment.turn === 'dima'
+                  ? 'border-foreground/70'
+                  : 'border-muted-foreground/40',
+              ) }
+            />
+          ) }
         </span>
+        <span className = 'shrink-0 font-medium tabular-nums'>
+          #{ comment.number }
+        </span>
+        <span className = 'min-w-0 truncate' title = { comment.address.name }>
+          { shortName(comment.address.name) }
+        </span>
+        { isOpen ? (
+          <span className = 'ml-auto max-w-[45%] shrink-0 truncate'>
+            on { board?.title ?? comment.board }
+          </span>
+        ) : null }
         { isMoved ? (
           <span className = 'shrink-0 rounded-sm border border-dashed px-1.5'>
             moved
@@ -63,17 +82,14 @@ export const Comment = (props: CommentProps) => {
         ) : null }
       </a>
       { isOpen ? (
-        <div className = 'flex flex-col gap-3 px-5 pb-4'>
-          <p className = 'text-xs text-muted-foreground'>
-            on { board?.title ?? comment.board }
-          </p>
+        <div className = 'flex flex-col gap-3.5 px-3.5 pt-1.5 pb-3.5'>
           { isMoved ? <MovedNote comment = { comment } /> : null }
           <Words words = { comment.words } />
           <UnsavedWords words = { write.unsavedWordsOf(comment.number) } />
           <Answer comment = { comment } job = { job.name } write = { write } />
         </div>
       ) : (
-        <div className = 'flex flex-col gap-1 px-5 pb-3 text-sm wrap-break-word'>
+        <div className = 'flex flex-col gap-1 pr-3.5 pb-3 pl-8.5 text-sm wrap-break-word'>
           <p className = 'line-clamp-3 whitespace-pre-line select-text'>
             { first?.text }
           </p>
@@ -93,10 +109,10 @@ const MovedNote = (props: { comment: CommentView }) => {
   const { address, place } = props.comment;
 
   return (
-    <output className = 'flex gap-2 rounded-md border border-dashed px-3 py-2 text-sm'>
+    <output className = 'well flex gap-2 rounded-xl px-3 py-2.5 text-sm'>
       <MapPinOffIcon aria-hidden className = 'mt-0.5 size-4 shrink-0' />
       <span className = 'min-w-0 wrap-break-word'>
-        <span className = 'font-medium'>moved</span> —{ ' ' }
+        <span className = 'font-medium'>moved</span>:{ ' ' }
         { place.is === 'moved' ? place.why : 'it is gone from the board' }. It was
         on «{ (address.text || address.label || address.name).slice(0, 160) }»
       </span>
@@ -111,22 +127,30 @@ const Words = (props: { words: readonly CommentWord[] }) => {
         // the lines are only ever added to
         // oxlint-disable-next-line react/no-array-index-key
         key = { index }
-        className = 'text-sm wrap-break-word'>
-        <span className = 'mr-2 text-xs text-muted-foreground'>
-          { nameOf(word.by) }
-          { DID[ word.kind ] }{ ' ' }
-          <time className = 'tabular-nums' dateTime = { word.at }>
+        className = 'flex flex-col gap-0.5 text-sm wrap-break-word'>
+        <span className = 'flex items-baseline gap-1.5 text-xs text-muted-foreground'>
+          <span className = 'font-semibold text-foreground'>
+            { nameOf(word.by) }
+          </span>
+          { DID[ word.kind ] }
+          <time className = 'ml-auto tabular-nums' dateTime = { word.at }>
             { timeOf(word.at) }
           </time>
         </span>
         { word.text ? (
-          <p className = 'whitespace-pre-wrap select-text'>{ word.text }</p>
+          <p
+            className = { cn(
+              'whitespace-pre-wrap select-text',
+              index === 0 && 'text-[17px]/6 font-semibold tracking-[-0.01em]',
+            ) }>
+            { word.text }
+          </p>
         ) : null }
       </li>
     );
   });
 
-  return <ol className = 'flex flex-col gap-2.5'>{ wordListJSX }</ol>;
+  return <ol className = 'flex flex-col gap-3.5'>{ wordListJSX }</ol>;
 };
 
 const UnsavedWords = (props: { words: { id: string; text: string }[] }) => {
@@ -142,7 +166,9 @@ const UnsavedWords = (props: { words: { id: string; text: string }[] }) => {
 
 /** his line under it, and what else he can do with it */
 const Answer = (
-  props: Omit<CommentProps, 'isMoved' | 'isOpen' | 'job'> & { job: string },
+  props: Omit<CommentProps, 'isMoved' | 'isNext' | 'isOpen' | 'job'> & {
+    job: string;
+  },
 ) => {
   const { comment, job, write } = props;
   const { number } = comment;
@@ -243,18 +269,18 @@ const Answer = (
       <div className = 'flex items-center gap-1.5'>
         { comment.state === 'open' ? (
           <Button
+            className = 'key h-9 rounded-xl px-3.5'
             disabled = { isActing }
-            size = 'sm'
-            variant = 'outline'
+            variant = 'ghost'
             onClick = { pressResolve }
             onMouseDown = { keepFocus }>
             resolve
           </Button>
         ) : (
           <Button
+            className = 'key h-9 rounded-xl px-3.5'
             disabled = { isActing }
-            size = 'sm'
-            variant = 'outline'
+            variant = 'ghost'
             onClick = { does('reopen') }>
             reopen
           </Button>
@@ -288,19 +314,32 @@ const Answer = (
 
 const DID = {
   open:    '',
-  reopen:  ' opened it again',
+  reopen:  'opened it again',
   reply:   '',
-  resolve: ' resolved it',
+  resolve: 'resolved it',
 } as const;
 
 /** the press leaves the focus in the line, so its words are not sent on their own first */
 const keepFocus = (event: MouseEvent) => event.preventDefault();
+
+/** «voice: Jessica › Jessica» says one name twice */
+const shortName = (name: string) =>
+  name
+    .split(' › ')
+    .filter((part, index, parts) => {
+      const before = parts[ index - 1 ];
+
+      return !(before === part || before?.endsWith(`: ${ part }`));
+    })
+    .join(' › ');
 
 const nameOf = (by: string) => (by === 'dima' ? 'you' : by);
 
 interface CommentProps {
   comment: CommentView;
   isMoved: boolean;
+  /** none is open, and this is the first that waits for him */
+  isNext:  boolean;
   isOpen:  boolean;
   job:     JobView;
   write:   ReturnType<typeof useWriteComment>;

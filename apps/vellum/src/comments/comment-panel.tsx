@@ -109,6 +109,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
           key = { comment.number }
           comment = { comment }
           isMoved = { props.isMoved(comment) }
+          isNext = { openComment === undefined && comment === groups.needsYou[ 0 ] }
           isOpen = { comment.number === openComment }
           job = { job }
           write = { write }
@@ -118,13 +119,14 @@ export const CommentPanel = (props: CommentPanelProps) => {
 
   return (
     <div
-      className = 'min-h-0 flex-1 scroll-py-3 overflow-y-auto pb-2'
+      data-list
+      className = 'min-h-0 flex-1 scroll-py-3 overflow-y-auto pb-3'
       onBlur = { () => setIsInLine(false) }
       onFocus = { ({ target }) =>
         setIsInLine(target instanceof HTMLTextAreaElement)
       }>
       { job.brokenComments.length > 0 ? (
-        <p className = 'px-5 pt-3 text-sm text-destructive' role = 'alert'>
+        <p className = 'px-5.5 pt-3 text-sm text-destructive' role = 'alert'>
           a comment cannot be read: { job.brokenComments.join(', ') }
         </p>
       ) : null }
@@ -134,12 +136,12 @@ export const CommentPanel = (props: CommentPanelProps) => {
         writingNow = { [ props.writingNow, ...ownLines ] }
       />
       { openComment !== undefined && !open ? (
-        <p className = 'px-5 pt-4 text-sm' role = 'alert'>
+        <p className = 'px-5.5 pt-4 text-sm' role = 'alert'>
           there is no comment { openComment } here; it may be one you took back
         </p>
       ) : null }
       { job.comments.length === 0 ? (
-        <p className = 'px-5 pt-4 text-sm text-muted-foreground'>
+        <p className = 'px-5.5 pt-4 text-sm text-muted-foreground'>
           no comments yet: press <Kbd>c</Kbd> and click anything on a board
         </p>
       ) : null }
@@ -150,8 +152,8 @@ export const CommentPanel = (props: CommentPanelProps) => {
 
         return comments.length === 0 ? null : (
           <Fragment key = { id }>
-            <div className = 'flex h-10 items-end justify-between px-5 pb-1 text-xs text-muted-foreground'>
-              <h2 className = 'font-medium'>
+            <div className = 'flex h-10 items-end justify-between px-5.5 pb-1 text-xs text-muted-foreground'>
+              <h2 className = 'font-semibold'>
                 { title } <span className = 'tabular-nums'>{ comments.length }</span>
               </h2>
               { id === 'resolvedNew' ? (
@@ -173,7 +175,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
       { resolvedCount > 0 ? (
         <Button
           aria-pressed = { props.withResolved }
-          className = 'mx-2.5 mt-2'
+          className = 'mx-3 mt-2'
           size = 'sm'
           variant = 'ghost'
           onClick = { () => props.onShowResolved(!props.withResolved) }>
@@ -229,7 +231,7 @@ export const LeftNote = (
 
   return (
     <a
-      className = 'border-t px-5 py-2.5 text-sm text-destructive outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
+      className = 'border-t px-5.5 py-2.5 text-sm text-destructive outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
       href = { commentsPath(props.job.name) }
       onClick = { handleLinkClick }>
       words on { length === 1 ? 'a comment are' : `${ length } comments are` } not
@@ -279,7 +281,7 @@ const LeftLines = (props: {
   return (
     <section
       aria-label = 'typed and not saved'
-      className = 'mx-5 mt-3 flex flex-col gap-2 rounded-md border border-dashed px-3 py-2'>
+      className = 'well mx-2 mt-2 flex flex-col gap-2 rounded-2xl px-3.5 py-3'>
       <h2 className = 'text-sm font-medium'>typed and not saved</h2>
       <ul className = 'flex flex-col gap-3'>{ lineListJSX }</ul>
     </section>
