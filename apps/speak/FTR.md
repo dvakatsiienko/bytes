@@ -165,6 +165,12 @@
     - a refused connection → its server is started again, and it is benched at once
   - given kokoro benched, then it is live again the moment its server says a word, never by the clock; one part asks, the server's own `revive`, 2 s after a failed try and up to a minute apart
   - decision: a bounded silence beats one voice inside a sentence (clio, 22 Dec, on the piece kokoro was late on after it read the one before)
+- ⬜ a mixed read: each language keeps its own voice
+  - given «White bean is біла квасоля, the common one», then the voices go kokoro, elevenlabs, kokoro, and the next press starts on kokoro; the same when the text opens in ukrainian, and when elevenlabs is refused, the english is still kokoro's
+  - given a ukrainian or russian part, then the good voices of its chain have 3 s of quiet to begin, a longer budget kept, before the mac's own voice reads it, once; it is asked for while the part before it plays; the next such part asks the good voice again
+  - given a good voice refused (no quota, no key), then the next voice of that chain reads at once; given one that answers «too many asks at once», then that costs the sentence, never an hour
+  - given a cyrillic part, then its own letters tell the language (і ї є ґ, or ы э ъ ё); one with none of them takes the language of the told part before it, else after it, else ukrainian
+  - given a read that opens in english, then kokoro is asked first with nothing before it
 - ⬜ kokoro's server comes back by itself
   - given its server is killed in a read, then the read goes on in another voice, the server is started again once, and the first press after it answers is kokoro's; a read that began while it was down keeps the voice that began it
   - given it is stuck, then it is stopped and started once, and the log says so: stuck is three asks in a row silent, its cpu at rest between them and still at rest 10 s after the third, even when its health page answers; never twice within a minute
@@ -177,7 +183,7 @@
   - given the `voices` op, then it lists Harper, Beatrice, Imogen, Geffen and Carly, speechify's english staff picks (26 Nov)
   - given an answer, then each of its word marks lights the grabbed word it speaks; an answer with no marks plays with none
   - decision: the seed's en chain holds it after kokoro; dima's live chain gains it only by his own save (the admin chunk)
-- ⬜ the first audio budget, in ms, 100 to 3000
+- ⬜ the first audio budget, in ms, 100 to 3000: english's own; ukrainian and russian get 3 s
   - given the budget reads 900
   - when the user clears its box, or types 0
   - then the setting stays 900, and the box reads 900 again when the caret leaves it

@@ -214,10 +214,10 @@ final class Speaker: ReadTarget {
             var isFirst = true
             // the engine the pill last said reads in the chain's first one's place
             var toldFellThrough: Engine?
-            // a cloud engine that missed chunk 1's budget never takes over mid-read once audio is playing
-            var lead: Engine?
-            // the lead, once it answered itself: one heard from before alone may still hang
-            var proven: Engine?
+            // each language's own: a cloud engine that missed its first chunk's budget never takes over mid-read
+            var leads: [Lang: Engine] = [:]
+            // a lead that answered itself: one heard from before alone may still hang
+            var proven: [Lang: Engine] = [:]
             // the voice that reads the rest of a sentence the local server was late on; the lead stays the server's
             var cover: Engine?
             // a preview asks an engine benched before it began
@@ -247,18 +247,19 @@ final class Speaker: ReadTarget {
                     for mark in marks { if let word = PillModel.word(mark, in: chunk) { self.pill.lights(word, at: start + mark.seconds) } }
                 }
                 if !chunk.isRestOfSentence { cover = nil }
-                let trusted = cover ?? proven
+                let lead = leads[chunk.lang]
+                let trusted = cover ?? proven[chunk.lang]
                 let engines = candidates(chain: saved().chain, lang: chunk.lang, only: only, benched: benched(), lead: cover ?? lead, now: Date())
                 let able = engines.filter { !$0.isCloud || voices.hasKey($0) }
                 if let server = rendersAhead(engines, lead: trusted, isPlaying: player.isPlaying) {
                     voices.openAhead(chunk, with: server, settings: settings(server))
                 }
-                let firstAudioMs = saved().firstAudioMs
+                let firstAudioMs = firstAudioMs(saved().firstAudioMs, for: chunk.lang)
                 let newBudget = { firstAudioBudgetEnds(isPlaying: self.player.isPlaying, firstAudioMs: firstAudioMs, now: .now) }
                 var budgetEnds = newBudget()
                 // the local server this chunk was taken from, not down: whoever reads it covers for it
                 var missed: Engine?
-                let server = lead.flatMap { lead in lastResorts(chain: saved().chain, lang: chunk.lang, only: only, after: []).first { $0 == lead } }
+                let server = lead?.facts.isLocalServer == true ? lead : nil
                 let covers = { (engine: Engine) in (server ?? (lead == nil ? missed : nil)).flatMap { $0 == engine ? nil : $0 } }
                 var line = engines
                 var slow: Set<Engine> = []
@@ -307,7 +308,7 @@ final class Speaker: ReadTarget {
                             self.tally?.heard(engine)
                             let server = covers(engine)
                             if server != nil, cover == nil { self.covered.append(silence) }
-                            if parts.indices.contains(index + 1) { self.openAhead(parts[index + 1], with: engine, coveringFor: server, only: only, benched: benched()) }
+                            if parts.indices.contains(index + 1) { self.openAhead(parts[index + 1], with: engine, of: chunk.lang, coveringFor: server, only: only, benched: benched(), leads: leads) }
                         }
                         // a voice may return normally from a stop
                         if Task.isCancelled { return stopped() }
@@ -320,11 +321,12 @@ final class Speaker: ReadTarget {
                         // a cloud voice with nothing to say, «…», leads nothing
                         if let server = covers(engine) {
                             cover = engine
-                            lead = server
-                        } else if isHeard || !engine.isCloud {
+                            leads[chunk.lang] = server
+                        // the mac's voice reads a ukrainian or russian chunk the good one missed, and leads no other
+                        } else if engine.isCloud ? isHeard : chunk.lang == .en {
                             if let lead, lead != engine { write("voice switch: \(lead.rawValue) → \(engine.rawValue) mid-read") }
-                            lead = engine
-                            if wasAsked { proven = engine } else if proven != engine { proven = nil }
+                            leads[chunk.lang] = engine
+                            if wasAsked { proven[chunk.lang] = engine } else if proven[chunk.lang] != engine { proven[chunk.lang] = nil }
                         }
                         if isHeard { write("\(part) → \(engine.rawValue)") }
                         break
@@ -370,14 +372,15 @@ final class Speaker: ReadTarget {
         return read
     }
 
-    // a streaming engine's own next chunk, only where it goes first on it too. a cover asks for the rest of its sentence
-    // alone; past it the server it covers for is asked, while the cover plays
-    private func openAhead(_ chunk: Chunk, with engine: Engine, coveringFor server: Engine?, only: Engine?, benched: [Engine: Date]) {
+    // the chunk after the one that sounds: a streaming engine's own, only where it goes first on it too. a cover asks for
+    // the rest of its sentence alone; past it the server it covers for is asked, while the cover plays. in another
+    // language, that one's lead is asked
+    private func openAhead(_ chunk: Chunk, with engine: Engine, of lang: Lang, coveringFor server: Engine?, only: Engine?, benched: [Engine: Date], leads: [Lang: Engine]) {
         guard !chunk.isCodeBlock else { return }
-        let next = chunk.isRestOfSentence ? engine : server ?? engine
-        guard next.facts.streams || next == server else { return }
-        let engines = candidates(chain: saved().chain, lang: chunk.lang, only: only, benched: benched, lead: next, now: Date())
-        if engines.first == next { voices.openAhead(chunk, with: next, settings: settings(next)) }
+        let mine = chunk.lang != lang ? nil : chunk.isRestOfSentence ? engine : server ?? engine
+        let first = candidates(chain: saved().chain, lang: chunk.lang, only: only, benched: benched, lead: mine ?? leads[chunk.lang], now: Date()).first
+        guard let first, first == mine ?? first, first.facts.streams || engine.facts.streams && first.facts.isLocalServer || first == server else { return }
+        voices.openAhead(chunk, with: first, settings: settings(first))
     }
 
     private func handle(_ error: Error, from engine: Engine, isPreview: Bool) -> BenchDecision {

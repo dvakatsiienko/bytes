@@ -36,6 +36,8 @@ func lit(_ mark: Mark, in chunk: Chunk) -> Range<Int>? {
 
 enum EngineError: Error {
     case noKey, noVoice, noSound, status(Int), timeout
+    // too many asks at once: a wait, never an empty balance
+    case busy
     // the provider's own words, e.g. «you have 14 credits remaining, while 203 are required»
     case quota(String)
 }
@@ -190,7 +192,7 @@ private func endOfOpening(_ text: String) -> String.Index {
     return text[half..<end].indices.last { pauses(text, at: $0) }.map(text.index(after:)) ?? text[...end].lastIndex(of: " ") ?? end
 }
 
-// `only` is --engine: one engine, no chain. the read's lead goes first on every chunk, so one read keeps one voice
+// `only` is --engine: one engine, no chain. the lead a language has in this read goes first on each of its chunks
 func candidates(chain: [Lang: [Engine]], lang: Lang, only: Engine?, benched: [Engine: Date], lead: Engine?, now: Date) -> [Engine] {
     var result = speakers(chain: chain, lang: lang, only: only).filter { (benched[$0] ?? .distantPast) < now }
     if let lead, let at = result.firstIndex(of: lead) { result.insert(result.remove(at: at), at: 0) }
@@ -216,6 +218,10 @@ func rendersAhead(_ candidates: [Engine], lead: Engine?, isPlaying: Bool) -> Eng
 func firstAudioBudgetEnds(isPlaying: Bool, firstAudioMs: Int, now: ContinuousClock.Instant) -> ContinuousClock.Instant? {
     isPlaying ? nil : now + .milliseconds(firstAudioMs)
 }
+
+// the good voices of ukrainian and russian are all in the cloud, and past them there is the mac's own alone: they get as
+// long as a hang does (dima, 14 Dec: «a very ugly voice», after a 0.9 s miss)
+func firstAudioMs(_ saved: Int, for lang: Lang) -> Int { lang == .en ? saved : max(saved, 3000) }
 
 func isOnBudget(_ engine: Engine, lead: Engine?) -> Bool { engine.isCloud && engine != lead }
 
@@ -274,7 +280,7 @@ func bench(for error: Error, from engine: Engine, breaks: Int = 1) -> BenchDecis
     }
     var decision = BenchDecision()
     decision.seconds = switch error {
-    case EngineError.noKey, EngineError.noVoice, EngineError.noSound, EngineError.timeout: nil
+    case EngineError.noKey, EngineError.noVoice, EngineError.noSound, EngineError.timeout, EngineError.busy: nil
     case EngineError.status(400), EngineError.status(422): nil
     case EngineError.status(let code) where [401, 402, 403, 429].contains(code): 3600
     case EngineError.quota: 3600
@@ -287,6 +293,7 @@ func bench(for error: Error, from engine: Engine, breaks: Int = 1) -> BenchDecis
 // a quota answer (elevenlabs says `quota_exceeded` in its json) is told apart from a plain status
 func engineError(status: Int, body: Data) -> EngineError {
     let detail = (try? JSONSerialization.jsonObject(with: body) as? [String: Any])?["detail"] as? [String: Any]
+    if detail?["code"] as? String == "concurrent_limit_exceeded" { return .busy }
     guard detail?["status"] as? String == "quota_exceeded" || detail?["code"] as? String == "quota_exceeded" else { return .status(status) }
     return .quota(detail?["message"] as? String ?? "out of quota")
 }

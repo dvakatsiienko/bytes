@@ -16,6 +16,8 @@ final class Calls { var made: [String] = [] }
 final class Stage {
     let log = Calls()
     var chain: [Engine] = [.kokoro, .system]
+    // the ukrainian and the russian one
+    var cyrillic: [Engine] = [.system]
     var budget = 900
     var volume = 100.0
     var gain = 1.0
@@ -43,7 +45,7 @@ final class Stage {
         self.pill = pill
         speaker = Speaker(
             player: player, voices: voices, pill: pill,
-            settings: { [weak self] in Stage.config(self?.chain ?? [], self?.budget ?? 900, volume: self?.volume ?? 100, gain: self?.gain ?? 1) }, toChunks: { spokenChunks(of: $0, chain: $1.map(soloChain)) },
+            settings: { [weak self] in Stage.config(self?.chain ?? [], cyrillic: self?.cyrillic ?? [], self?.budget ?? 900, volume: self?.volume ?? 100, gain: self?.gain ?? 1) }, toChunks: { spokenChunks(of: $0, chain: $1.map(soloChain)) },
             onRead: { [weak self] in self?.records.append($0) }, onPlay: { [weak self] in self?.playFile?.follow($0) }, log: { call("«\($0)»") }
         )
     }
@@ -62,9 +64,9 @@ final class Stage {
             .replacingOccurrences(of: "skipped: [^«»]*-1004[^«»]*, off", with: "skipped: URLError, off", options: .regularExpression)
     }
 
-    static func config(_ chain: [Engine], _ budget: Int, volume: Double, gain: Double) -> Config {
-        let names = chain.map { "\"\($0.rawValue)\"" }.joined(separator: ",")
-        return try! JSONDecoder().decode(Config.self, from: Data(#"{"chain":{"en":[\#(names)],"uk":["system"]},"firstAudioMs":\#(budget),"volume":\#(volume),"engines":{"kokoro":{"gain":\#(gain)}}}"#.utf8))
+    static func config(_ chain: [Engine], cyrillic: [Engine] = [.system], _ budget: Int, volume: Double, gain: Double) -> Config {
+        let names = { (chain: [Engine]) in chain.map { "\"\($0.rawValue)\"" }.joined(separator: ",") }
+        return try! JSONDecoder().decode(Config.self, from: Data(#"{"chain":{"en":[\#(names(chain))],"uk":[\#(names(cyrillic))],"ru":[\#(names(cyrillic))]},"firstAudioMs":\#(budget),"volume":\#(volume),"engines":{"kokoro":{"gain":\#(gain)}}}"#.utf8))
     }
     static func chunks(_ text: String) -> [Chunk] { text.split(separator: " ").map { Chunk(lang: .en, text: String($0)) } }
     func read(_ text: String) { read(Stage.chunks(text)) }

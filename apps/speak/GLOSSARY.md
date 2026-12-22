@@ -6,6 +6,7 @@
 - **number line** — the chain drawn top to bottom: a numeral per voice and a line between them, dashed past a skipped voice; it ends at «silence»
 - **big card** — the chain's first live voice, the one that reads the next F4; the only card in its brand's colour
 - **resting** — an engine in the chain that is benched or out of quota; its card is one quiet line until its time comes
+- **lead** — the voice a read asks first in one language; each language of a mixed read has its own
 - **off the line** — the engines outside a language's chain, drawn under its end as dashed rows
 - **voice** — the speaker an engine uses, chosen per language
 - **favourite** — a voice marked ♥ for an engine; favourites sort first in that engine's list; the daemon writes them on a heart, and no read asks them
@@ -14,7 +15,7 @@
 - **sample line** — the text ▶ speaks for a language's page; it is never saved
 - **preview** — the daemon speaking a sample line with a card's unsaved settings
 - **toast** — a short line that rises over the save bar to say what just happened (a save, a reset, a refusal) and fades; the save bar itself says whether edits wait, and names the daemon's refusal of a save until the next edit
-- **first audio budget** — how long a cloud engine may take to start speaking before the chain moves on
+- **first audio budget** — how long a cloud engine may take to start speaking before the chain moves on; 3 s for ukrainian and russian, whose good voices are all in the cloud
 - **benched** — an engine the daemon skips for a while after a quota, auth or network failure; kokoro only when its server is gone, stuck or broke three times in a row, never for being slow, and until the server answers
 - **restarting** — kokoro benched while its server is down: the card's word until the server answers
 - **stuck** — kokoro's server silent on three asks in a row with its cpu at rest; a slow one burns cpu and is only waited out
