@@ -5,6 +5,7 @@ import { userEvent } from 'vitest/browser';
 
 import { MsSetting, RangeBox, RangeReport } from '@/components/MsSetting.tsx';
 import { SaveBar } from '@/components/SaveBar.tsx';
+import { SettingSlider } from '@/components/SettingSlider.tsx';
 
 const BUDGET = { maximum: 3000, minimum: 100 };
 
@@ -141,7 +142,8 @@ test('the word, the slider and the box share one centre line', async () => {
 });
 
 test('a dragged thumb stays under the pointer, from the value it had', async () => {
-  const screen = await render(<Budget />);
+  const held: number[] = [];
+  const screen = await render(<GainSlider held = { held } />);
   const thumb = screen.container.querySelector('[data-slot=slider-thumb]')!;
   const centre = () => {
     const box = thumb.getBoundingClientRect();
@@ -169,6 +171,8 @@ test('a dragged thumb stays under the pointer, from the value it had', async () 
   await point('pointerup', start + 12);
 
   expect(Math.max(...offList)).toBeLessThan(1);
+  // the setting itself moved in its own steps alone
+  expect(new Set(held)).toEqual(new Set([ 2.6, 2.7, 2.8 ]));
 });
 
 // the budget's slider and box, holding their own value
@@ -181,9 +185,27 @@ const Budget = () => {
       label = 'budget'
       limit = { BUDGET }
       value = { value }
-      was = { 500 }
       onChange = { setValue }
     />
+  );
+};
+
+// a gain as a card draws it, slider and box
+const GainSlider = (props: { held: number[] }) => {
+  const [ value, setValue ] = useState(2.6);
+  props.held.push(value);
+  const shared = {
+    limit:    { maximum: 4, minimum: 0 },
+    onChange: setValue,
+    step:     0.1,
+    value,
+  };
+
+  return (
+    <div className = 'flex w-[350px] gap-2'>
+      <SettingSlider { ...shared } className = 'flex-1' name = 'gain' />
+      <RangeBox { ...shared } decimals = { 1 } label = 'gain' was = { 2.6 } />
+    </div>
   );
 };
 

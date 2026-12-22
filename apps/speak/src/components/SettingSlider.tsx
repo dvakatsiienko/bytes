@@ -16,17 +16,20 @@ export const SettingSlider = (props: SettingSliderProps) => {
     const handleEnd = () => setHeld(undefined);
     window.addEventListener('pointerup', handleEnd, letGo);
     window.addEventListener('pointercancel', handleEnd, letGo);
+    // a menu opened over a press swallows its release: the next move with no button down is the end of it
+    window.addEventListener(
+      'pointermove',
+      (event) => {
+        if (event.buttons === 0) handleEnd();
+      },
+      letGo,
+    );
 
     return () => letGo.abort();
   }, [ isHeld ]);
 
   const handleChange = (value: number, isPointer: boolean) => {
-    if (!isPointer) {
-      props.onChange(value);
-
-      return;
-    }
-    setHeld(value);
+    if (isPointer) setHeld(value);
     const { minimum } = props.limit;
     const steps = Math.round((value - minimum) / props.step);
     const setting = Number((minimum + steps * props.step).toFixed(2));
@@ -43,7 +46,8 @@ export const SettingSlider = (props: SettingSliderProps) => {
       value = { held ?? props.value }
       // on the way down, so a press on the track moves the thumb after it is held
       onPointerDownCapture = { (event) => {
-        if (event.button === 0) setHeld(props.value);
+        const isOnControl = event.target !== event.currentTarget;
+        if (event.button === 0 && isOnControl) setHeld(props.value);
       } }
       onValueChange = { (value, details) =>
         handleChange(
