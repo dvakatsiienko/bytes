@@ -17,7 +17,10 @@ export const numberBoard = (html: string, before?: string): Numbered => {
     last?.tags.flatMap(({ number }) => number?.value ?? []),
   );
   const hasNone = now.tags.every(({ number }) => !isNumber(number?.value));
-  const wanted = hasNone && last ? putBack(now, last) : settleTwins(now, last);
+  const wanted =
+    hasNone && last && before !== undefined
+      ? putBack(html, now, before, last)
+      : settleTwins(now, last);
   const used = new Set([ ...known, ...wanted.values() ]);
   const counts = { fresh: 0, kept: 0, putBack: 0 };
   let text = html;
@@ -40,18 +43,18 @@ export const numberBoard = (html: string, before?: string): Numbered => {
 };
 
 /** the whole file lost them: each goes back where the element surely is */
-const putBack = (now: Markup, last: Markup) => {
-  const tagOf = new Map(now.tags.map((tag) => [ tag.part, tag ]));
-  const pairs = pairUp(
-    last.tags.map(({ part }) => part),
-    now.tags.map(({ part }) => part),
-    now.body,
+const putBack = (html: string, now: Markup, before: string, last: Markup) => {
+  const bare = withoutNumbers(before);
+  // the same tags in the same order, only their places differ
+  const old = { html: bare, ...readMarkup(bare) };
+  const numbers = new Map(
+    old.tags.map((tag, index) => [ tag, last.tags[ index ]?.number?.value ]),
   );
   const wanted = new Map<Tag, string>();
 
-  for (const [ from, to ] of pairs) {
-    const tag = tagOf.get(to);
-    if (tag && from.number) wanted.set(tag, from.number);
+  for (const [ from, to ] of pairUp(old, { html, ...now })) {
+    const number = numbers.get(from);
+    if (number) wanted.set(to, number);
   }
 
   return wanted;

@@ -125,6 +125,12 @@ describe('a comment on a numbered board', () => {
       'moved',
     ],
     [
+      'is moved when that thing lies in no named part, as the old one did',
+      '<div n6><div>Work</div><div n2>TypeScript for nine</div></div>',
+      '<div n6><div>Contact</div><div n2>Write me a letter</div></div>',
+      'moved',
+    ],
+    [
       'stays with its row when the block is copied',
       list(...lines),
       list(...lines) + list(react, typescript.replace('nine', 'six'), vite),

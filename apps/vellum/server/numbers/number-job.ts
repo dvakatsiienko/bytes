@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { realpathSync } from 'node:fs';
+import { realpathSync, unlinkSync, writeFileSync } from 'node:fs';
 import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
@@ -30,12 +30,23 @@ export const numberJob = async (
         const copy = join(copies, name);
         const before = await readFile(copy, 'utf8').catch(() => undefined);
         let isChanged = false;
-        const text = await swapFile(join(boardsDir, name), (now) => {
-          const next = numberBoard(now, before).text;
-          isChanged = next !== now;
+        const text = await swapFile(
+          join(boardsDir, name),
+          (now) => {
+            const next = numberBoard(now, before).text;
+            isChanged = next !== now;
 
-          return next;
-        });
+            return next;
+          },
+          () => {
+            // what was numbered was half a save: the copy before it is the one to put back from
+            if (before === undefined) unlinkSync(copy);
+            else writeFileSync(copy, before);
+            console.warn(
+              `vellum: ${ name } was saved while its numbers went in; the save stands, the next round puts the numbers back`,
+            );
+          },
+        );
         if (text === undefined) throw new Error('it was being saved just then');
         if (isChanged) written.push(name);
         if (text !== before) await writeFile(copy, text);

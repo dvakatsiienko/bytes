@@ -324,6 +324,22 @@ describe('a moved ask', () => {
 });
 
 describe('claimPush', () => {
+  it('keeps what the designer saves in the asks while the boards get their numbers', async () => {
+    const path = join(job, 'asks.json');
+    const claim = claimPush(job);
+    await new Promise((resolve) => {
+      setTimeout(resolve, 40);
+    });
+    const asks = JSON.parse(readFileSync(path, 'utf8')) as { boards: string };
+    writeFileSync(path, JSON.stringify({ ...asks, asks: [] }));
+    await claim;
+
+    expect(JSON.parse(readFileSync(path, 'utf8'))).toMatchObject({
+      asks:   [],
+      pushed: 1,
+    });
+  });
+
   it('refuses a second push for the same round', async () => {
     await claimPush(job);
     await expect(claimPush(job)).rejects.toThrow('round 1 was pushed already');

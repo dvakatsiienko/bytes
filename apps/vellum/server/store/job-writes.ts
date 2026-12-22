@@ -417,6 +417,30 @@ export const claimPush = (jobDir: string) =>
 const claimNow = async (
   jobDir: string,
 ): Promise<NumberedBoards & { pushed: number }> => {
+  const { boards } = await claimable(jobDir);
+  // the asks matter more: whatever happens to the numbers, the round goes out
+  const numbered = await numberJob(
+    jobDir,
+    boardsDirOf(jobDir, { boards }),
+  ).catch((error: unknown): NumberedBoards => ({
+    failed:  [{ board: 'every board', why: String(error) }],
+    written: [],
+  }));
+  // read anew: the boards took a moment, and the designer may have saved the asks in it
+  const asks = await claimable(jobDir);
+  // the file says «this round was here», also before anything is said in it
+  await appendLog(jobDir, asks.round, []);
+  const stamped = {
+    ...stampRounds(asks, await readJobLog(jobDir)),
+    pushed: asks.round,
+  };
+  await writeAsks(jobDir, stamped);
+
+  return { ...numbered, pushed: stamped.pushed };
+};
+
+/** the asks of a round that can be announced, or the reason it can't */
+const claimable = async (jobDir: string) => {
   const asks = await readAsks(jobDir);
   if (asks.pushed === asks.round)
     throw new InputError(`round ${ asks.round } was pushed already`);
@@ -437,19 +461,8 @@ const claimNow = async (
     throw new InputError(
       `${ reused.id } asks something new under an old round: give it a new id or drop its \`round\``,
     );
-  // the file says «this round was here», also before anything is said in it
-  await appendLog(jobDir, asks.round, []);
-  const stamped = { ...stampRounds(asks, log), pushed: asks.round };
-  // the asks matter more: whatever happens to the numbers, the round goes out
-  const numbered = await numberJob(jobDir, boardsDirOf(jobDir, asks)).catch(
-    (error: unknown): NumberedBoards => ({
-      failed:  [{ board: 'every board', why: String(error) }],
-      written: [],
-    }),
-  );
-  await writeAsks(jobDir, stamped);
 
-  return { ...numbered, pushed: stamped.pushed };
+  return asks;
 };
 
 let turn: Promise<unknown> = Promise.resolve();

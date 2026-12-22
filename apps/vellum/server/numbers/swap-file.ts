@@ -19,11 +19,13 @@ import { basename, dirname, join } from 'node:path';
  * aside and the new one put in its place only if that place is still empty, so a
  * save that lands in between stays; the one moved aside is read again a moment
  * later, and a save that went into it is put back. Then it starts over, three
- * times at most; undefined when it gave up, with their file in place.
+ * times at most; undefined when it gave up, with their file in place. A save that
+ * takes seconds is put back too, after the return, and `onSlowSave` hears of it.
  */
 export const swapFile = async (
   path: string,
   change: (text: string) => string,
+  onSlowSave: () => void = () => {},
 ): Promise<string | undefined> => {
   const file = realpathSync(path);
 
@@ -34,8 +36,11 @@ export const swapFile = async (
     if (!Buffer.from(text).equals(bytes))
       throw new Error('it is not utf-8 text');
     const next = change(text);
-    if (next === text) return text;
-    if (await swapOnce(file, bytes, next)) return next;
+    if (next === text || text.trim() === '') {
+      // a program that opened it to write empties it first, and fills it in parts
+      await later(LATE_MS);
+      if (text !== '' && bytes.equals(await readFile(file))) return text;
+    } else if (await swapOnce(file, bytes, next, onSlowSave)) return next;
   }
 
   return undefined;
@@ -60,14 +65,23 @@ export const putBackLeft = (
       renameSync(path, file);
 
       return [ name ];
-    } else if (isSame(readFileSync(path, 'utf8'), readFileSync(file, 'utf8')))
+    } else if (
+      // a younger one is still watched for a slow save, below
+      Date.now() - statSync(path).ctimeMs > SLOW_MS * 2 &&
+      isSame(readFileSync(path, 'utf8'), readFileSync(file, 'utf8'))
+    )
       unlinkSync(path);
 
     return [];
   });
 const LEFT = /^\.(?<name>.+)\.[\da-f-]{36}\.(?<what>before|new)$/u;
 
-const swapOnce = async (file: string, seen: Buffer, next: string) => {
+const swapOnce = async (
+  file: string,
+  seen: Buffer,
+  next: string,
+  onSlowSave: () => void,
+) => {
   const beside = (what: string) =>
     join(dirname(file), `.${ basename(file) }.${ randomUUID() }.${ what }`);
   const made = beside('new');
@@ -86,18 +100,44 @@ const swapOnce = async (file: string, seen: Buffer, next: string) => {
   } finally {
     unlinkSync(made);
   }
-  await new Promise((resolve) => {
-    setTimeout(resolve, LATE_MS);
-  });
-  const isUntouched = seen.equals(await readFile(aside));
-  const isOurs = Buffer.from(next).equals(await readFile(file));
-  // a save went into the old file: it goes back, unless a newer one stands there already
-  if (isOurs && !isUntouched) renameSync(aside, file);
-  else unlinkSync(aside);
+  await later(LATE_MS);
+  if (!seen.equals(readFileSync(aside))) {
+    giveBack(aside, file, next);
 
-  return isOurs && isUntouched;
+    return false;
+  }
+  if (!Buffer.from(next).equals(readFileSync(file))) {
+    unlinkSync(aside);
+
+    return false;
+  }
+  // nobody waits for this: a save that takes seconds still goes into the old file, and is not lost
+  setTimeout(() => {
+    if (!existsSync(aside)) return;
+    if (seen.equals(readFileSync(aside))) unlinkSync(aside);
+    else {
+      giveBack(aside, file, next);
+      onSlowSave();
+    }
+  }, SLOW_MS).unref();
+
+  return true;
 };
+
+/** a save went into the old file: it goes back, unless a newer one stands there already */
+const giveBack = (aside: string, file: string, ours: string) => {
+  if (existsSync(file) && !Buffer.from(ours).equals(readFileSync(file)))
+    unlinkSync(aside);
+  else renameSync(aside, file);
+};
+
+const later = (ms: number) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 
 const TRIES = 3;
 /** a program that had the file open still writes into it for a moment */
 const LATE_MS = 150;
+/** and a slow one for longer */
+const SLOW_MS = 5000;

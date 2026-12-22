@@ -12,6 +12,7 @@ export const addressOf = (element: Part): Address => {
 
   return {
     ...signAddressOf(element, sharing),
+    beside: besideOf(element),
     number: element.number,
     shared: element.number ? sharing.length : 0,
   };
@@ -33,7 +34,7 @@ export const resolve = (body: Part, address: Address): Found => {
   if (sharing.length > 1 || address.shared > 1)
     return findBySigns(body, address, sharing);
 
-  return isStillItself(address, signsOf(only))
+  return isStillItself(address, only)
     ? { element: only }
     : { moved: 'another thing stands in its place' };
 };
@@ -41,9 +42,33 @@ export const resolve = (body: Part, address: Address): Found => {
 const withNumber = (body: Part, number: string) =>
   partsIn(body).filter((part) => part.number === number);
 
-const isStillItself = (address: SignAddress, signs: Signs) =>
-  agreeing(address, signs) > 0 ||
-  sharedWords(signs.text, address.text) >= ALMOST;
+/** one sign left is enough beside the number, and here «neither lies in a named part» is no sign: two strangers can say that */
+const isStillItself = (address: Address, element: Part) => {
+  const { label, path, text } = signsOf(element);
+  const beside = besideOf(element);
+
+  return (
+    (label !== '' && label === address.label) ||
+    (text !== '' && text === address.text) ||
+    (path.name !== '' && path.name === address.path.name) ||
+    (path.id !== '' && path.id === address.path.id) ||
+    sharedWords(text, address.text) >= ALMOST ||
+    (element.tag === address.kind &&
+      beside.tag === address.beside.tag &&
+      sharedWords(beside.words, address.beside.words) >= ALMOST)
+  );
+};
+
+/** the words around it with its own left out, so new words in an old place are seen as that */
+const besideOf = (element: Part) => {
+  const own = textOf(element);
+  const around = aroundPart(element).find((part) => textOf(part) !== own);
+
+  return {
+    tag:   around?.tag ?? '',
+    words: squash(textOf(around ?? null).replace(own, ' ')),
+  };
+};
 
 /**
  * An element by its signs alone. No class, style or position is read.
@@ -366,6 +391,8 @@ const SECTIONS = new Set([
 export type Found = { element: Part } | { moved: string };
 
 interface Address extends SignAddress {
+  /** the words around it, its own left out */
+  beside: { tag: string; words: string };
   number: string | undefined;
   /** how many elements carried that number, itself included */
   shared: number;

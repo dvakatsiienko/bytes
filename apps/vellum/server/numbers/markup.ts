@@ -19,10 +19,22 @@ export const readMarkup = (html: string): Markup => {
   const say = (words: string) => {
     for (const part of open) part.text += words;
   };
-  const close = (name: string, stopAt: ReadonlySet<string>) => {
-    const at = open.findLastIndex((part) => part.tag === name);
+  const tagOf = new Map<Part, Tag>();
+  /** `place` is where the text of what closes ends; its own closing tag, when it has one, ends at `end` */
+  const close = (
+    name: string,
+    stopAt: ReadonlySet<string>,
+    place: number,
+    end = place,
+  ) => {
+    const index = open.findLastIndex((part) => part.tag === name);
     const stop = open.findLastIndex((part) => stopAt.has(part.tag));
-    if (at > 0 && at > stop) open.length = at;
+    if (index <= 0 || index <= stop) return;
+
+    for (const part of open.splice(index)) {
+      const tag = tagOf.get(part);
+      if (tag) tag.end = part.tag === name ? end : place;
+    }
   };
   const bodyTag = /<body\b/iu.exec(html);
   let at = bodyTag?.index ?? 0;
@@ -49,8 +61,8 @@ export const readMarkup = (html: string): Markup => {
     }
     const tag = start.name.toLowerCase();
     if (start.slash) {
-      close(tag, new Set());
       at = after(html, '>', next + 1);
+      close(tag, new Set(), next, at);
       continue;
     }
     const nameEnd = next + 1 + start.name.length;
@@ -62,7 +74,7 @@ export const readMarkup = (html: string): Markup => {
     }
     if (isOnlyWrapping(tag)) continue;
     const ended = ENDS.find(([ opener ]) => opener.has(tag));
-    if (ended) for (const name of ended[ 1 ]) close(name, ended[ 2 ]);
+    if (ended) for (const name of ended[ 1 ]) close(name, ended[ 2 ], next);
     const parent = open.at(-1) ?? body;
     const part: Part = {
       attrs,
@@ -74,12 +86,25 @@ export const readMarkup = (html: string): Markup => {
     };
     parent.children.push(part);
     // a line inside a drawing is the drawing
-    if (!UNCLICKED.has(tag) && !open.some((one) => one.tag === 'svg'))
-      tags.push({ nameEnd, number, part });
+    if (!UNCLICKED.has(tag) && !open.some((one) => one.tag === 'svg')) {
+      const isLeaf = VOID.has(tag) || isClosed;
+      const mine = {
+        end:     isLeaf ? end : html.length,
+        nameEnd,
+        number,
+        openEnd: end,
+        part,
+        start:   next,
+      };
+      tags.push(mine);
+      tagOf.set(part, mine);
+    }
     if (tag === 'textarea') {
       // only words in there, whatever they look like
       at = skipTo(html, tag, end);
       part.text = html.slice(end, html.lastIndexOf('<', at - 1));
+      const mine = tagOf.get(part);
+      if (mine) mine.end = at;
     } else if (!VOID.has(tag) && !isClosed) open.push(part);
   }
 
@@ -214,9 +239,15 @@ export interface Markup {
 }
 
 export interface Tag {
+  /** where the element ends in the text, its closing tag included */
+  end:     number;
   /** where its name ends in the text: a number goes right behind it */
   nameEnd: number;
   /** the number it carries, and where that attribute stands */
   number:  { end: number; start: number; value: string } | undefined;
+  /** where the text of its opening tag ends */
+  openEnd: number;
   part:    Part;
+  /** where the element starts in the text */
+  start:   number;
 }
