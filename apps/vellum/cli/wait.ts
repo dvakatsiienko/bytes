@@ -46,17 +46,23 @@ export const wait = async (jobDir: string) => {
   const checkOnce = oneAtATime(check);
   let said = '';
   const checkSoon = () => {
-    checkOnce().catch((error: unknown) => {
-      // a half-written file retries; a bug in this script never hides behind the retry
-      if (error instanceof ReferenceError || error instanceof TypeError) {
-        console.error(`vellum: wait stopped — ${ error.message }`);
-        process.exit(1);
-      }
-      const message = error instanceof Error ? error.message : String(error);
-      if (message !== said) console.error(`vellum: trying again — ${ message }`);
-      said = message;
-      setTimeout(checkSoon, RETRY_MS);
-    });
+    checkOnce().then(
+      () => {
+        said = '';
+      },
+      (error: unknown) => {
+        // a half-written file retries; a bug in this script never hides behind the retry
+        if (error instanceof ReferenceError || error instanceof TypeError) {
+          console.error(`vellum: wait stopped — ${ error.message }`);
+          process.exit(1);
+        }
+        const message = error instanceof Error ? error.message : String(error);
+        if (message !== said)
+          console.error(`vellum: trying again — ${ message }`);
+        said = message;
+        setTimeout(checkSoon, RETRY_MS);
+      },
+    );
   };
   watch(jobDir, { recursive: true }, (_event, name) => {
     if (name === 'asks.json' || name?.startsWith(repliesDir)) checkSoon();
@@ -73,6 +79,7 @@ const holdServer = async (jobDir: string) => {
   for (;;) {
     try {
       await followJob(jobDir);
+      said = '';
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       if (message !== said) console.error(`vellum: ${ message }`);

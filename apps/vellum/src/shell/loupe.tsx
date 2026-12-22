@@ -13,15 +13,16 @@ import { Surface } from '@/surface';
 export const Loupe = () => {
   const target = parseRoute(usePath());
   const job = useJob(target.job);
+  const isGone = isMissing(job.error);
   const openCount = job.data ? openCountOf(job.data.asks) : 0;
 
   useEffect(() => {
-    if (!job.data) return;
+    if (!job.data || isGone) return;
     setTab(tabTitle(job.data.name, openCount), openCount);
-  }, [ job.data, openCount ]);
+  }, [ job.data, isGone, openCount ]);
 
   if (target.job === '') return <JobList />;
-  if (isMissing(job.error)) return <JobList missing = { target.job } />;
+  if (isGone) return <JobList missing = { target.job } />;
   if (job.isPending) return <main aria-busy className = 'h-dvh bg-desk' />;
   if (!job.data)
     return (

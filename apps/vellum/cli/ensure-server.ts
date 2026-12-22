@@ -32,8 +32,7 @@ export const ensureServer = async (): Promise<Health> => {
   const running = await askHealth();
   if (running) {
     if (isOurs) {
-      if (!isPageLookedAt) buildPage();
-      isPageLookedAt = true;
+      buildPage();
       warnOld(running);
     }
 
@@ -44,8 +43,11 @@ export const ensureServer = async (): Promise<Health> => {
   return start();
 };
 
-/** looked at once a command: a `wait` that runs for days asks for the server many times */
-let isPageLookedAt = false;
+/**
+ * The source a build was tried for: once a command, and again under a `wait`
+ * that runs for days when a merge brought a new page.
+ */
+let builtFor = '';
 
 const start = async () => {
   buildPage();
@@ -115,8 +117,11 @@ const warnOld = (health: Health) => {
  * designer's command does not wait for a half-done edit of the kit.
  */
 const buildPage = () => {
+  const code = pageCode();
+  if (builtFor === code) return;
+  builtFor = code;
   const stamp = join(appDir, 'dist/.code');
-  if (existsSync(stamp) && readFileSync(stamp, 'utf8') === pageCode()) return;
+  if (existsSync(stamp) && readFileSync(stamp, 'utf8') === code) return;
   const built = spawnSync(process.execPath, [ 'scripts/page-build.ts' ], {
     cwd:      appDir,
     encoding: 'utf8',

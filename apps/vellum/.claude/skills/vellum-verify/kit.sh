@@ -597,17 +597,17 @@ case "${1:-}" in
     curl -sf -X POST "localhost:${port}/api/jobs/my%20speak/answer" -H 'content-type: application/json' -d '{"id":"ask-1","pick":0,"note":""}' >/dev/null
     sleep 2; soon=$(title); sleep 15
     [ "${soon}" = '(2) my speak · vellum' ] && [ "$(title)" = '(1) my speak · vellum' ] \
-      && pass 'a tab in the background: its count follows within 15 s' \
+      && pass 'a tab that says it is hidden: it asks by itself, and its count follows within 15 s' \
       || fail 'a tab in the background' "after 2 s «${soon}», after 17 s «$(title)»"
 
     # a job that goes away and comes back is heard again
     agent-browser eval '(() => { delete document.hidden; document.dispatchEvent(new Event("visibilitychange")); return 1; })()' >/dev/null
     sleep 1
-    mv "${root}/my speak" "${root}/away"; curl -s "localhost:${port}/api/jobs/my%20speak" >/dev/null; sleep 3
-    mv "${root}/away" "${root}/my speak"; sleep 4
+    mv "${root}/my speak" "${root}/away"; sleep 3; away=$(title)
+    mv "${root}/away" "${root}/my speak"; sleep 4; back=$(title)
     curl -sf -X POST "localhost:${port}/api/jobs/my%20speak/reopen" -H 'content-type: application/json' -d '{"id":"ask-1"}' >/dev/null; sleep 1
-    [ "$(title)" = '(2) my speak · vellum' ] && pass 'a job folder that goes away and comes back: the open page hears it again' \
-      || fail 'a job folder that came back' "title «$(title)»"
+    [ "${away}" = vellum ] && [ "${back}" = '(1) my speak · vellum' ] && [ "$(title)" = '(2) my speak · vellum' ] && pass 'a job folder that goes away and comes back: the open page hears it again' \
+      || fail 'a job folder that came back' "titles «${away}», «${back}», «$(title)»"
     agent-browser close >/dev/null 2>&1
 
     # older code: named, and left running

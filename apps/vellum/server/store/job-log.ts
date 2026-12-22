@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { readAsks, stampRounds, writeAsks } from './asks-file.ts';
 import { readJson } from './json-file.ts';
-import { appendLog, readLog, startLog } from './log-file.ts';
+import { appendLog, readLog, repliesDir, startLog } from './log-file.ts';
 import { foldLog } from './log.ts';
 import type { Log } from './log.ts';
 import { importAnswers } from './old-answers.ts';
@@ -21,7 +21,9 @@ export const readJobLog = async (jobDir: string): Promise<JobLog> => {
 const readOld = async (jobDir: string) => {
   const nothing = { broken: [], messages: [], rounds: new Set<number>() };
   // the log was here already, and somebody deleted it: it stays gone
-  if (existsSync(join(jobDir, importedFile))) return nothing;
+  // or the server took the old file in a moment ago
+  if (existsSync(join(jobDir, importedFile)))
+    return (await readLog(jobDir)) ?? nothing;
   const old = await readJson(join(jobDir, 'answers.json'), null);
   if (old === null) return nothing;
   const asks = await readAsks(jobDir);
@@ -46,14 +48,13 @@ export const importOld = async (jobDir: string) => {
   )
     return;
 
-  // a log that is here already: a crash came right after the import, before it was said
-  if (!(await readLog(jobDir))) {
-    const { messages } = await readOld(jobDir);
-    await startLog(jobDir, messages);
-    const asks = await readAsks(jobDir);
-    await appendLog(jobDir, asks.round, []);
-    await writeAsks(jobDir, stampRounds(asks, foldLog(messages)));
-  }
+  // a log that is here already: a crash cut the import short, so what is left of it runs again
+  const log = (await readLog(jobDir)) ?? (await readOld(jobDir));
+  if (!existsSync(join(jobDir, repliesDir)))
+    await startLog(jobDir, log.messages);
+  const asks = await readAsks(jobDir);
+  await appendLog(jobDir, asks.round, []);
+  await writeAsks(jobDir, stampRounds(asks, foldLog(log.messages)));
   await writeFile(
     join(jobDir, importedFile),
     'answers.json is in replies/ now; while this file is here it is never read again\n',

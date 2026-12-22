@@ -64,7 +64,7 @@
   - given 3 open asks
   - then the tab reads `(3) speak · vellum` and the favicon carries 3
   - when all are answered, then the count is gone
-  - and a tab in the background follows within 15 s; the list of jobs carries no count
+  - and a tab in the background follows within 15 s, or a minute once the browser slows it down; the list of jobs carries no count
 - ✅ only nearby boards are live
   - given 20 boards
   - when dima pans
