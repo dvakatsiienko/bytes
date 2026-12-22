@@ -4,7 +4,7 @@ import { RotateCcwIcon, SearchXIcon } from 'lucide-react';
 import type { FallbackProps } from 'react-error-boundary';
 import { ErrorBoundary } from 'react-error-boundary';
 
-import { usePath } from '@/nav/route.ts';
+import { usePath } from '@/nav';
 import { devCrash, isDev } from '@/shell/dev-crash.ts';
 
 /** one region that fails alone: its fallback keeps the region's box, the other region keeps working */

@@ -6,6 +6,7 @@ import { extname, join, relative, resolve, sep } from 'node:path';
 import type { Plugin, ViteDevServer } from 'vite';
 import { z } from 'zod';
 
+import { answerBody, reopenBody } from '../../wire/index.ts';
 import {
   boardsDirOf,
   closeRound,
@@ -13,10 +14,10 @@ import {
   readAsks,
   readJob,
   reopenAsk,
+  repliesDir,
   sendToDesigner,
   writeAnswer,
-} from '../store/job.ts';
-import { repliesDir } from '../store/log-file.ts';
+} from '../store/index.ts';
 
 /**
  * vellum's local api on the vite dev server:
@@ -84,16 +85,6 @@ export const runtimeOf = (appDir: string) =>
 
 /** far above any typed note; it stops a pasted file */
 const NOTE_LIMIT = 20_000;
-const answerBody = z.object({
-  id:       z.string(),
-  isAnswer: z.boolean().optional(),
-  key:      z.string().min(1).optional(),
-  note:     z.string(),
-  option:   z.string().optional(),
-  pick:     z.number().int().nonnegative().nullable(),
-  question: z.string().optional(),
-});
-const reopenBody = z.object({ id: z.string() });
 
 const routeApi = async (
   jobDir: string,

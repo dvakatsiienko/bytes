@@ -1,5 +1,3 @@
-import type { AskView } from '../../server/store/job.ts';
-
 /** air around a framed board, in screen px */
 const FRAME_PAD = 48;
 /** how far past the viewport a board still counts as near and stays a live frame, in screen px */
@@ -110,40 +108,6 @@ export const revealRect = (
   return dx === 0 && dy === 0
     ? null
     : { scale: view.scale, x: view.x + dx, y: view.y + dy };
-};
-
-/** `j` / `k`: the next or previous ask, wrapping; from no ask, the first open one */
-export const stepAsk = (
-  asks: readonly Pick<AskView, 'id' | 'state'>[],
-  currentId: string | undefined,
-  direction: 1 | -1,
-) => {
-  const index = asks.findIndex((ask) => ask.id === currentId);
-  if (index === -1)
-    return (asks.find((ask) => ask.state === 'open') ?? asks[ 0 ])?.id;
-
-  return asks[ (index + direction + asks.length) % asks.length ]?.id;
-};
-
-/** a locked moved ask is not dima's to answer, so it is left out */
-export const openCountOf = (
-  asks: readonly Pick<AskView, 'isMoved' | 'state'>[],
-) => asks.filter((ask) => ask.state === 'open' && !ask.isMoved).length;
-
-export const tabTitle = (job: string, open: number) =>
-  open > 0 ? `(${ open }) ${ job } · vellum` : `${ job } · vellum`;
-
-/** the lens mark; with open asks a count badge sits on it, «9+» past nine */
-export const faviconSvg = (open: number) => {
-  const lens =
-    '<circle cx="13" cy="13" r="8.5" fill="none" stroke="#e2552b" stroke-width="3.5"/><path d="M19.5 19.5 28 28" stroke="#e2552b" stroke-width="4" stroke-linecap="round"/>';
-  // a dark disc with a white edge reads on a light and a dark tab bar alike
-  const badge =
-    open > 0
-      ? `<circle cx="23" cy="9" r="9" fill="#1c1b19" stroke="#fff" stroke-width="1.5"/><text x="23" y="13" font-family="system-ui,sans-serif" font-size="${ open > 9 ? 9 : 12 }" font-weight="700" text-anchor="middle" fill="#fff">${ open > 9 ? '9+' : open }</text>`
-      : '';
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${ lens }${ badge }</svg>`;
 };
 
 export interface Rect {

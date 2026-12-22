@@ -1,12 +1,12 @@
 import { useEffect } from 'react';
 import { BuildBadge } from '@ui/kit/components/build-badge';
 
-import { AskPanel } from '@/asks/ask-panel';
-import { useJob } from '@/asks/client.ts';
-import { faviconSvg, openCountOf, tabTitle } from '@/geometry/view.ts';
-import { parseRoute, usePath } from '@/nav/route.ts';
+import { askIdOf, parseRoute } from '../../wire/index.ts';
+import { AskPanel, openCountOf, useJob } from '@/asks';
+import { usePath } from '@/nav';
 import { errorText, Section } from '@/shell/section';
-import { Surface } from '@/surface/surface';
+import { faviconSvg, tabTitle } from '@/shell/tab.ts';
+import { Surface } from '@/surface';
 
 /** the boards on the left, the asks on the right; the path says which ask is open */
 const overview = { job: '', kind: 'overview' } as const;
@@ -50,6 +50,13 @@ export const Loupe = () => {
       </main>
     );
 
+  const askId = askIdOf(target);
+  const ask = job.data.asks.find((candidate) => candidate.id === askId);
+  const framed =
+    target.kind === 'board'
+      ? target.board
+      : job.data.boards.find((board) => board.file === ask?.board)?.name;
+
   return (
     <main className = 'flex h-dvh min-h-0 overflow-hidden bg-desk'>
       <div className = 'relative min-w-0 flex-1'>
@@ -64,7 +71,16 @@ export const Loupe = () => {
           </p>
         ) : null }
         <Section name = 'surface'>
-          <Surface job = { job.data } target = { target } />
+          <Surface
+            boards = { job.data.boards }
+            framed = { framed }
+            place = { askId ?? framed ?? 'overview' }
+            title = { job.data.title }
+            pin = {
+              ask && !ask.isMoved ? { board: ask.board, id: ask.id } : undefined
+            }
+            onPress = { leaveLine }
+          />
         </Section>
         <div className = 'absolute top-3 left-3 rounded-lg border bg-background/90 px-1 shadow-sm empty:hidden'>
           <BuildBadge placement = 'inline' />
@@ -72,9 +88,15 @@ export const Loupe = () => {
       </div>
       <aside className = 'flex w-[380px] shrink-0 flex-col border-l bg-background'>
         <Section name = 'panel'>
-          <AskPanel job = { job.data } openCount = { openCount } target = { target } />
+          <AskPanel job = { job.data } target = { target } />
         </Section>
       </aside>
     </main>
   );
+};
+
+/** the surface swallows the press, so the note line would keep the focus and its words unsaved */
+const leaveLine = () => {
+  if (document.activeElement instanceof HTMLTextAreaElement)
+    document.activeElement.blur();
 };

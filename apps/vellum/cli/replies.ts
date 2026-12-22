@@ -1,5 +1,5 @@
-import { standingOf, stateOf } from '../server/store/log.ts';
-import type { Log, Reply, Thread } from '../server/store/log.ts';
+import { standingOf, stateOf } from '../server/store/index.ts';
+import type { Log, Reply, Thread } from '../server/store/index.ts';
 
 /** the log in the designer's words: a handover as `wait` prints it, and the replies it asks for */
 

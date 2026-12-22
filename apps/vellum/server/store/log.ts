@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import type { AskState } from '../../wire/index.ts';
+
 /**
  * The log as plain functions: one line per thing said about a job, in the order
  * it was said, a file per round. Lines are only ever added, so an answer, its
@@ -280,7 +282,6 @@ interface LogText {
   name: string;
   text: string;
 }
-export type AskState = 'open' | 'answered' | 'seen' | 'applied' | 'cleared';
 
 interface WaitMemory {
   /** delivered before this wait came; undefined until its first look */

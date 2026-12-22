@@ -6,9 +6,9 @@ import {
   TransformWrapper,
 } from 'react-zoom-pan-pinch';
 
-import type { JobView } from '../../server/store/job.ts';
-import { Board } from '@/board/board';
-import type { Rect } from '@/geometry/view.ts';
+import type { BoardView } from '../../wire/index.ts';
+import { Board } from '@/board';
+import type { Rect } from '@/geometry';
 import {
   boundsOf,
   frameRect,
@@ -16,12 +16,11 @@ import {
   MIN_SCALE,
   revealRect,
   wheelView,
-} from '@/geometry/view.ts';
-import type { Route } from '@/nav/route.ts';
-import { askIdOf, REFRAME_EVENT } from '@/nav/route.ts';
+} from '@/geometry';
+import { REFRAME_EVENT } from '@/nav';
 
 /**
- * Every board of the job on one pan / zoom surface, placed where the canvas
+ * Every board it is given on one pan / zoom surface, placed where the canvas
  * places it. A board is a cover until clicked; a click makes it live (hover,
  * play), Esc or a click on the desk makes it a cover again.
  */
@@ -29,23 +28,15 @@ export const Surface = (props: SurfaceProps) => {
   const zoomRef = useRef<ReactZoomPanPinchContentRef>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const [ liveBoard, setLiveBoard ] = useState<string | null>(null);
-  const bounds = useMemo(() => boundsOf(props.job.boards), [ props.job.boards ]);
-
-  const askId = askIdOf(props.target);
-  const activeAsk = props.job.asks.find((ask) => ask.id === askId);
-  const framedBoard =
-    props.target.kind === 'board'
-      ? props.target.board
-      : props.job.boards.find((board) => board.file === activeAsk?.board)?.name;
+  const bounds = useMemo(() => boundsOf(props.boards), [ props.boards ]);
 
   // frames on a new target only: an answer refetches the job, and the view must not jump for it
-  const frameKey = askId ?? framedBoard ?? 'overview';
   const frameNow = () => {
     const zoom = zoomRef.current;
     const wrapper = zoom?.instance.wrapperComponent;
     if (!(zoom && wrapper)) return;
-    const board = props.job.boards.find(
-      (candidate) => candidate.name === framedBoard,
+    const board = props.boards.find(
+      (candidate) => candidate.name === props.framed,
     );
     const rect: Rect = board
       ? { h: board.h, w: board.w, x: board.x - bounds.x, y: board.y - bounds.y }
@@ -59,7 +50,7 @@ export const Surface = (props: SurfaceProps) => {
   const revealBoard = (name: string) => {
     const zoom = zoomRef.current;
     const wrapper = zoom?.instance.wrapperComponent;
-    const board = props.job.boards.find((candidate) => candidate.name === name);
+    const board = props.boards.find((candidate) => candidate.name === name);
     if (!(zoom && wrapper && board)) return;
     const { positionX, positionY, scale } = zoom.instance.state;
     const view = revealRect(
@@ -73,7 +64,7 @@ export const Surface = (props: SurfaceProps) => {
   frameRef.current = frameNow;
   useEffect(() => {
     frameRef.current();
-  }, [ frameKey ]);
+  }, [ props.place ]);
 
   // the library's wheel zoom adds to the scale (one notch could jump from 0.5 to the floor); this one multiplies
   const [ wrapper, setWrapper ] = useState<HTMLDivElement | null>(null);
@@ -128,19 +119,14 @@ export const Surface = (props: SurfaceProps) => {
     return () => window.removeEventListener('keydown', handleKey);
   }, [ liveBoard ]);
 
-  const boardListJSX = props.job.boards.map((board) => {
-    const pinId =
-      activeAsk && !activeAsk.isMoved && activeAsk.board === board.file
-        ? activeAsk.id
-        : undefined;
-
+  const boardListJSX = props.boards.map((board) => {
     return (
       <Board
         key = { board.file }
         board = { board }
         isLive = { liveBoard === board.name }
         left = { board.x - bounds.x }
-        pinId = { pinId }
+        pinId = { props.pin?.board === board.file ? props.pin.id : undefined }
         top = { board.y - bounds.y }
         onLive = { setLiveBoard }
         onReveal = { revealBoard }
@@ -148,8 +134,8 @@ export const Surface = (props: SurfaceProps) => {
     );
   });
 
-  const miniListJSX = props.job.boards.map((board) => {
-    const isFramed = board.name === framedBoard;
+  const miniListJSX = props.boards.map((board) => {
+    const isFramed = board.name === props.framed;
 
     return (
       <div
@@ -187,14 +173,12 @@ export const Surface = (props: SurfaceProps) => {
         infinite
         wrapperClass = 'loupe-surface !h-full !w-full'
         wrapperProps = {{
-          'aria-label':  `${ props.job.title } — the boards`,
+          'aria-label':  `${ props.title } — the boards`,
           // a press anywhere but on the live board, the desk past the boards included, ends it
           onPointerDown: (event) => {
             if (!(event.target as Element).closest('.loupe-board-live'))
               setLiveBoard(null);
-            // the surface swallows the press, so the note line would keep the focus and its words unsaved
-            if (document.activeElement instanceof HTMLTextAreaElement)
-              document.activeElement.blur();
+            props.onPress();
           },
         }}>
         <div
@@ -223,6 +207,14 @@ export const Surface = (props: SurfaceProps) => {
 };
 
 interface SurfaceProps {
-  job:    JobView;
-  target: Route;
+  boards:  readonly BoardView[];
+  /** the board to frame, by name; none frames them all */
+  framed:  string | undefined;
+  /** a press anywhere on the desk or a board */
+  onPress: () => void;
+  /** the element to ring, and the file of its board */
+  pin:     { board: string; id: string } | undefined;
+  /** what the path opened; a new one frames again */
+  place:   string;
+  title:   string;
 }

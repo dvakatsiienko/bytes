@@ -6,7 +6,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 
-import type { AnswerInput, JobView } from '../../server/store/job.ts';
+import type { AnswerInput, JobView } from '../../wire/index.ts';
 
 const jobKey = [ 'job' ] as const;
 

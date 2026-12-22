@@ -10,7 +10,7 @@ import {
   reopenAsk,
   sendToDesigner,
   writeAnswer,
-} from './job.ts';
+} from './index.ts';
 
 let job: string;
 const shortHash = /^[0-9a-f]{8}$/u;

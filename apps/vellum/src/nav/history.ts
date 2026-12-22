@@ -2,29 +2,9 @@ import type { MouseEvent } from 'react';
 import { useSyncExternalStore } from 'react';
 
 /**
- * The path is the place: `/speak/ask/2` opens an ask, `/speak/board/Main`
- * frames a board, anything else is the overview. Moving between them is
- * history.pushState, so the page and its board frames never reload.
+ * Moving between the places `wire/links.ts` names is history.pushState, so the
+ * page and its board frames never reload.
  */
-export const parseRoute = (path: string): Route => {
-  const [ , job = '', kind, rest = '' ] = path.split('/');
-  if (kind === 'ask' && ASK_NUMBER.test(rest))
-    return { ask: `ask-${ rest }`, job, kind: 'ask' };
-  if (kind === 'board' && rest)
-    return { board: decodeURIComponent(rest), job, kind: 'board' };
-
-  return { job, kind: 'overview' };
-};
-
-export const askPath = (job: string, askId: string) =>
-  `/${ job }/ask/${ askId.replace(ASK_PREFIX, '') }`;
-
-export const boardPath = (job: string, board: string) =>
-  `/${ job }/board/${ encodeURIComponent(board) }`;
-
-export const askIdOf = (route: Route) =>
-  route.kind === 'ask' ? route.ask : undefined;
-
 export const usePath = () => useSyncExternalStore(subscribe, read);
 
 /** a link to the path already open moves nothing; this asks the surface to frame it again */
@@ -50,9 +30,6 @@ export const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
   navigate(event.currentTarget.pathname);
 };
 
-const ASK_NUMBER = /^\d+$/u;
-const ASK_PREFIX = /^ask-/u;
-
 const subscribe = (onChange: () => void) => {
   window.addEventListener('popstate', onChange);
 
@@ -60,8 +37,3 @@ const subscribe = (onChange: () => void) => {
 };
 
 const read = () => location.pathname;
-
-export type Route =
-  | { kind: 'ask'; ask: string; job: string }
-  | { kind: 'board'; board: string; job: string }
-  | { kind: 'overview'; job: string };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { askPath, boardPath, parseRoute } from './route.ts';
+import { askPath, boardPath, parseRoute } from './links.ts';
 
 describe('parseRoute', () => {
   it('reads an ask path', () => {

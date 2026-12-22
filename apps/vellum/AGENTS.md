@@ -22,19 +22,26 @@ Local only: `bun run dev`, no vercel project, no deploy. Scripts: `package.json`
   in, and what became of it sits in the same file, so a finished round's file can be deleted alone.
 - `vellum round` makes the round's file and stamps each new ask with its `round` in `asks.json`; keep that
   field when you rewrite the asks, and drop it when you give an id to another question. It is how an ask of a cleared round reads «cleared» and not «open».
-- `server/store/log.ts` — the log as plain functions: its line shapes, the fold into threads, what is staged, what
-  a `wait` prints. `server/store/log-file.ts` — the file itself. `cli/replies.ts` — its words for the designer.
-- `server/store/old-answers.ts` — a job from before the log: its `answers.json` is read once, at the first read of
-  the job, and left as it was. `.answers-imported` beside it says so, and it is never read again.
-- `server/store/job.ts` — the job on disk: `asks.json` (the designer's), the log, the boards folder `asks.json`
-  names (`canvas.json` + `*.dc.html`), and every change dima or the designer makes.
-- `src/asks/drafts.ts` — words typed and not saved yet, in localStorage under a key with no app name in it.
+One folder a part, each with one door, its `index.ts`; an import goes to the door. The page (`src/`) imports `wire/`
+and its own folders, never `server/` or `cli/`, and inside `src/` only downwards: `shell` → `asks`, `surface` →
+`board` → `nav`, `geometry`.
+
+- `wire/` — what the page, the server and the command share: the link shapes, the request bodies, the views.
+- `server/store/` — a job on disk. `log.ts`: the log as plain functions (line shapes, the fold into threads, what is
+  staged, what a `wait` prints); `log-file.ts`: its files; `job-log.ts`: the job's log, with an older job's
+  `answers.json` read once into it (`old-answers.ts`) and never again, which `.answers-imported` says; `asks-file.ts`:
+  the designer's `asks.json`; `boards.ts`: the boards folder it names (`canvas.json` + `*.dc.html`); `ask-state.ts`:
+  where each ask stands; `job-view.ts`: the job as the page shows it; `job-writes.ts`: every change dima or the designer makes.
 - `server/http/plugin.ts` — the api on the vite dev server: `GET /api/job`, `POST /api/answer`,
   `POST /api/reopen`, `POST /api/send` («send to designer»), `GET /boards/<file>`. A job file change is pushed to the page as the
   `loupe:job` hmr event.
-- `src/surface/surface.tsx` + `src/board/board.tsx` — the pan / zoom surface, the boards, the ring.
-- `src/asks/ask-panel.tsx` — the asks and the keys.
-- `cli/vellum.ts` — the designer's side: `round`, `wait`, `mark`, `replies`, `clear` (`bun run vellum --help`).
+- `cli/vellum.ts` — the designer's side: `round`, `wait`, `mark`, `replies`, `clear` (`bun run vellum --help`);
+  `replies.ts` is its words for the designer.
+- `src/asks/` — the question list: the list, one ask, its note line, the round's status, the keys, the saves.
+  `drafts.ts`: words typed and not saved yet, in localStorage under a key with no app name in it.
+- `src/surface/` — pan and zoom; it is told which board to frame and knows no ask. `src/board/` — one board's frame
+  and the ring on its pin. `src/geometry/` — rects and zoom as plain functions. `src/nav/` — the path and moving along it.
+- `src/shell/` — the page itself: it finds the open ask and its pin, and holds the error boundaries and the tab.
 
 ## The job and the runtime
 

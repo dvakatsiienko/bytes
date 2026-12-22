@@ -44,10 +44,10 @@ them needs a fresh `start`.
 - `$K typed 5291 <job> <pid>` — **typed words**: a half-typed line through a reload, another ask, a press on
   the desk, Enter, a dead server and a reused ask id. It stops the server `<pid>` and starts its own, whose
   pid it prints: `stop` that one. It answers asks, so it wants a fresh `start`.
-  - red: `drafts.ts` `localStorage.setItem(STORE_KEY, raw)` taken out → `🐞 typed words, a reload — «»`
+  - red: `src/asks/drafts.ts` `localStorage.setItem(STORE_KEY, raw)` taken out → `🐞 typed words, a reload — «»`
 - `$K broken 5291 <job>` — **a broken asks.json**: plants invalid json; an open page keeps its asks under a
   banner, a cold one says «loupe cannot read the job»; restores the file byte for byte (`cmp`) and waits for the asks to come back.
-  - red: `loupe.tsx` `if (!job.data)` → `if (job.isError)` — the open page loses its asks →
+  - red: `src/shell/loupe.tsx` `if (!job.data)` → `if (job.isError)` — the open page loses its asks →
     `🐞 … no banner, 0 asks`
 - `$K parallel 5291 <job> [n]` — **parallel POSTs**: n notes (default 8) posted to `ask-1` at once;
   every one must answer 200 and land in the round's file.
@@ -59,12 +59,12 @@ them needs a fresh `start`.
   revision of a board is a new load, never a double. A check mid-walk reads the same probe with
   `js loads`. Chrome keeps 250 entries; a full buffer fails the check, since it can hide a second
   load (a view fills 46–65 today).
-  - red: `surface.tsx` `key={board.file}` → ``key={`${board.file}-${pinId}`}`` — a board remounts
+  - red: `src/surface/surface.tsx` `key={board.file}` → ``key={`${board.file}-${props.pin?.id}`}`` — a board remounts
     when the open ask changes → `🐞 … Main.dc.html?rev=<rev>×2`
 - `$K boards 5291` — **the variant path list**: visits every board path the job holds
   (`/speak/board/<name>`, 25 in the fixture — every board, not only the ones `walk` opens) in page,
   one line each, `✅` when that board is framed whole.
-  - red: `route.ts` `board: decodeURIComponent(rest)` → `.toLowerCase()` on it →
+  - red: `wire/links.ts` `board: decodeURIComponent(rest)` → `.toLowerCase()` on it →
     `🐞 /speak/board/Main — framed 0 boards`
 
 ## look — after the walk

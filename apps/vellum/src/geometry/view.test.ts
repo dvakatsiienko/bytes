@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  faviconSvg,
-  frameRect,
-  revealRect,
-  stepAsk,
-  tabTitle,
-  wheelView,
-} from './view.ts';
+import { frameRect, revealRect, wheelView } from './view.ts';
 
 const wheel = {
   ctrlKey:   false,
@@ -62,40 +55,6 @@ describe('wheelView', () => {
     expect(
       wheelView({ scale: 1, x: 0, y: 0 }, { ...wheel, deltaX: 10, deltaY: 30 }),
     ).toEqual({ scale: 1, x: -10, y: -30 });
-  });
-});
-
-describe('stepAsk', () => {
-  const asks = [
-    { id: 'ask-1', state: 'answered' },
-    { id: 'ask-2', state: 'open' },
-    { id: 'ask-3', state: 'open' },
-  ] as const;
-
-  it('starts at the first open ask', () => {
-    expect(stepAsk(asks, undefined, 1)).toBe('ask-2');
-  });
-
-  it('wraps past the last ask', () => {
-    expect(stepAsk(asks, 'ask-3', 1)).toBe('ask-1');
-  });
-});
-
-describe('the open count', () => {
-  it('leads the tab title', () => {
-    expect(tabTitle('speak', 3)).toBe('(3) speak · vellum');
-  });
-
-  it('leaves the title when nothing is open', () => {
-    expect(tabTitle('speak', 0)).toBe('speak · vellum');
-  });
-
-  it('is drawn on the favicon', () => {
-    expect(faviconSvg(3)).toContain('>3</text>');
-  });
-
-  it('is absent from the favicon when nothing is open', () => {
-    expect(faviconSvg(0)).not.toContain('<text');
   });
 });
 

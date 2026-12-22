@@ -22,7 +22,7 @@ import {
   reopenAsk,
   sendToDesigner,
   writeAnswer,
-} from './job.ts';
+} from './index.ts';
 import { appendLog, startLog } from './log-file.ts';
 import { handoversFor } from './log.ts';
 
