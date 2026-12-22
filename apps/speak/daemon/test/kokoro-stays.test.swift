@@ -39,7 +39,7 @@ enum KokoroStaysTest {
                 stage.read(parts)
                 await settle()
             }
-            let off = stage.calls.contains { $0.contains("off for") } ? ", benched" : ""
+            let off = stage.calls.contains { $0.contains(", off ") } ? ", benched" : ""
             rows.append((name, readers(stage) + off, want))
         }
         let next = Stage.chunks("Next.")
@@ -93,9 +93,9 @@ enum KokoroStaysTest {
             await settle()
             stage.read("Next.")
             await settle()
-            let restarts = stage.calls.filter { $0 == "restart kokoro" }.count
+            let restarts = stage.calls.filter { $0 == "revive kokoro" }.count
             let state = stage.speaker.health()["kokoro"]!.state.rawValue
-            rows.append((name, "\(readers(stage)), \(state)\(restarts > 0 ? ", restarts \(restarts)" : "")", want))
+            rows.append((name, "\(readers(stage)), \(state)\(restarts > 0 ? ", revived \(restarts)" : "")", want))
         }
         let status = { Step.fails(EngineError.status($0)) }, lost = Step.fails(URLError(.networkConnectionLost))
         await row("3 s run out", [.fails(EngineError.timeout)], "fish kokoro kokoro | kokoro, live")
@@ -106,10 +106,10 @@ enum KokoroStaysTest {
         await row("one 5xx: asked once more", [status(500)], "kokoro kokoro kokoro | kokoro, live")
         await row("one lost connection: asked once more", [lost], "kokoro kokoro kokoro | kokoro, live")
         await row("two in a row cost the sentence", [status(500), lost], "fish kokoro kokoro | kokoro, live")
-        await row("the third in a row benches", [status(500), lost, status(503)], "fish fish fish | fish, benched")
+        await row("the third in a row benches", [status(500), lost, status(503)], "fish fish fish | fish, benched, revived 1")
         await row("a sentence it spoke starts the count again", [status(500), status(500), .plays, status(500), status(500)], "fish kokoro fish | kokoro, live")
-        await row("a slow one between leaves the count", [status(500), status(500), slow, status(500)], "fish fish fish | fish, benched")
-        await row("a refused connection restarts and benches at once", [.fails(URLError(.cannotConnectToHost))], "fish fish fish | fish, benched, restarts 1")
+        await row("a slow one between leaves the count", [status(500), status(500), slow, status(500)], "fish fish fish | fish, benched, revived 1")
+        await row("a refused connection restarts and benches at once", [.fails(URLError(.cannotConnectToHost))], "fish fish fish | fish, benched, revived 1")
         await row("a sentence broken off in its middle is read by nobody again", [.failsMidChunk(EngineError.status(500))], "off kokoro kokoro | kokoro, live")
         for (name, step) in [("5xx", status(500)), ("hang", .fails(EngineError.timeout)), ("refused connection", .fails(URLError(.cannotConnectToHost)))] {
             let stage = stage([.kokoro: [step, step, step, step]])

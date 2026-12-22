@@ -42,6 +42,7 @@
 - ✅ a resting engine is one quiet line
   - given an engine in the chain that is benched or out of quota
   - then its card is one line: its badge, what is left, a meter running to «back <when>» and «in <how long>», and ▶ locked; no red or amber on it, and its mark sits on a grey tile
+  - given kokoro benched, its server down, then the line says «restarting» in place of the meter and «back <when>»
   - and the meter measures the whole wait: out of quota, elevenlabs the month to its refill and every other engine the daemon's hour; benched, the daemon's hour; so it only ever fills
   - when the user presses «controls», then its voice, speed and gain open under the line
 - ⬜ the cards, their labels, their languages and their voices are the daemon's catalogue
@@ -160,9 +161,17 @@
   - kokoro's errors and what each costs, a preview's nothing:
     - its 3 s run out, or the request's own timeout → that sentence
     - a refused text (a 4xx), or an answer with no sound → that sentence
-    - a 5xx or a lost connection → asked once more within the same 3 s, then that sentence; the third in a row benches it
+    - a 5xx or a lost connection → asked once more within the same 3 s, then that sentence; the third in a row benches it and its server is asked until it answers
     - a refused connection → its server is started again, and it is benched at once
+  - given kokoro benched, then it is live again the moment its server says a word, never by the clock; one part asks, the server's own `revive`, 2 s after a failed try and up to a minute apart
   - decision: a bounded silence beats one voice inside a sentence (clio, 22 Dec, on the piece kokoro was late on after it read the one before)
+- ⬜ kokoro's server comes back by itself
+  - given its server is killed in a read, then the read goes on in another voice, the server is started again once, and the first press after it answers is kokoro's; a read that began while it was down keeps the voice that began it
+  - given it is stuck, then it is stopped and started once, and the log says so: stuck is three asks in a row silent, its cpu at rest between them and still at rest 10 s after the third, even when its health page answers; never twice within a minute
+  - given it is only slow, its cpu burning, then it is never restarted
+  - given a process on its port that was not started with speak's exact words, then it is left alone; a server an older daemon started is speak's
+  - given `speak:try`, then no server is started, stopped or restarted
+  - then the log's line for the read counts the restarts
 - ⬜ speechify reads english after kokoro, its marks lit through the word map
   - given `SPEECHIFY_API_KEY` (1password `speechify-golden`), when kokoro is benched, then speechify reads the en text in harper; with no key, its card reads «no key» as any engine's
   - given the `voices` op, then it lists Harper, Beatrice, Imogen, Geffen and Carly, speechify's english staff picks (26 Nov)

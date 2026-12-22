@@ -219,19 +219,21 @@ func firstAudioBudgetEnds(isPlaying: Bool, firstAudioMs: Int, now: ContinuousClo
 
 func isOnBudget(_ engine: Engine, lead: Engine?) -> Bool { engine.isCloud && engine != lead }
 
-enum FirstAudioWait: Equatable { case asLongAsItTakes, atMost(Duration), skip }
+enum FirstAudioWait: Equatable {
+    case asLongAsItTakes, atMost(Duration), skip
 
-// a local server, and the read's own voice, are not on the budget: only a hang hands their chunk on. far over kokoro's
-// 0.8 s for the longest chunk (24 Nov)
-private let hangWait = Duration.seconds(3)
+    // a local server, and the read's own voice, are not on the budget: only a hang hands their chunk on. far over
+    // kokoro's 0.8 s for the longest chunk (24 Nov)
+    static let hang = Duration.seconds(3)
+}
 
 // the last candidate that can speak has nothing to yield to, so it waits as long as it takes. a local server's and the lead's waits run from the
 // moment nothing plays, the budget from its chunk's start or, under sound, from that moment too
-func firstAudioWait(for engine: Engine, among candidates: [Engine], lead: Engine?, firstAudioMs: Int, budgetEnds: ContinuousClock.Instant?, now: ContinuousClock.Instant) -> FirstAudioWait {
+func firstAudioWait(for engine: Engine, among candidates: [Engine], lead: Engine?, firstAudioMs: Int, budgetEnds: ContinuousClock.Instant?, now: ContinuousClock.Instant, hang: Duration = FirstAudioWait.hang) -> FirstAudioWait {
     guard engine != candidates.last, !candidates.isEmpty else { return .asLongAsItTakes }
-    if engine.facts.isLocalServer { return .atMost(hangWait) }
+    if engine.facts.isLocalServer { return .atMost(hang) }
     guard engine.isCloud else { return .asLongAsItTakes }
-    if engine == lead { return .atMost(hangWait) }
+    if engine == lead { return .atMost(hang) }
     guard let budgetEnds else { return .atMost(.milliseconds(firstAudioMs)) }
     return budgetEnds > now ? .atMost(budgetEnds - now) : .skip
 }
@@ -243,7 +245,8 @@ struct BenchDecision: Equatable {
     var asksAgain = false
     // the provider's words for an empty balance
     var quota: String?
-    var restartsServer = false
+    // a local server that is down: off until it answers, and started again. ours to keep alive
+    var isDown = false
 }
 
 // how a local server failed: late, on this text alone, by breaking, or with nothing listening
@@ -262,12 +265,12 @@ func serverFailure(_ error: Error) -> ServerFailure {
 // a cloud engine: quota or auth → an hour off; 5xx or offline → a minute off. a refused text costs only this chunk; a
 // slow start and a missing key only this press: benching on a slow start turned one miss into a minute of kokoro (dima,
 // 2026-09-29). a local server is never off for being slow (FRM-774): it sits out once it is gone, or broke three times
-// in a row, `breaks` with this one. a preview's failure takes nothing from the reads after it
-func bench(for error: Error, from engine: Engine, breaks: Int = 1, isPreview: Bool = false) -> BenchDecision {
+// in a row, `breaks` with this one
+func bench(for error: Error, from engine: Engine, breaks: Int = 1) -> BenchDecision {
     if engine.facts.isLocalServer {
         let failure = serverFailure(error)
         let isOut = failure == .gone || failure == .broke && breaks >= 3
-        return BenchDecision(seconds: isOut && !isPreview ? 60 : nil, asksAgain: failure == .broke && !isOut, restartsServer: failure == .gone)
+        return BenchDecision(asksAgain: failure == .broke && !isOut, isDown: isOut)
     }
     var decision = BenchDecision()
     decision.seconds = switch error {

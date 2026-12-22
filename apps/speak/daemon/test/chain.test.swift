@@ -113,7 +113,7 @@ enum ChainTest {
         let seconds = { (error: Error) in bench(for: error, from: .elevenlabs).seconds }
         let effects = { (error: Error, engine: Engine) in
             let decision = bench(for: error, from: engine)
-            return "\(decision.quota ?? "-") \(decision.restartsServer)"
+            return "\(decision.quota ?? "-") \(decision.isDown)"
         }
         return check("bench", [
             ("no key", seconds(EngineError.noKey), nil),

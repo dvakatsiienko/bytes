@@ -417,9 +417,9 @@ enum EnginesTest {
             calls.made = net.asked.map { line in line.split(separator: " ").filter { $0.contains("k-") }.joined() }
         }, "xi-api-key=k-elevenlabs | k-fish | k-speechify")
         await row("what it says of the keys", { voices, _, calls in calls.made = [Engine.elevenlabs, .kokoro, .system, .fish, .speechify].map { "\(voices.hasKey($0))" } }, "true | false | false | true | true")
-        await row("a server that stopped answering is warmed, and only its own", { voices, _, _ in
-            voices.restartServer(of: .fish)
-            voices.restartServer(of: .kokoro)
+        await row("a server that stopped answering is asked until it says its word, and only its own", { voices, _, _ in
+            voices.reviveServer(of: .fish)
+            voices.reviveServer(of: .kokoro)
             await settle()
         }, "say Ready. af_heart")
         missing = ["speechify"]

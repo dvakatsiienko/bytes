@@ -65,6 +65,8 @@ final class App {
     private func makeSpeaker() -> Speaker {
         let speaker = Speaker(player: player, voices: voices, pill: panel, settings: { [configStore] in configStore.current }, toChunks: toChunks, onRead: ReadRecords(path: paths.readRecord, log: log).add, onPlay: { [playState] in playState?.follow($0) }, log: log)
         kokoro.onWarm = { [weak speaker] in speaker?.serverIsWarm(of: .kokoro) }
+        kokoro.onDown = { [weak speaker] in speaker?.serverIsDown(of: .kokoro) }
+        kokoro.onRestart = { [weak speaker] in speaker?.serverRestarted() }
         audio.onLevels = { [panel] levels, spacing in panel.model.push(levels, spacing: spacing) }
         panel.position = { [player] in player.played.position }
         // the pill's volume and speed rows save like the page: the changed key over the version read
@@ -102,10 +104,10 @@ final class App {
         Task {
             let speaker = speaker
             // the one voice that needs no net waits for none
-            async let warm: Void = kokoro.warm()
+            async let warm = kokoro.warm()
             await keys.load()
             await speaker.probeQuota()
-            await warm
+            _ = await warm
         }
         let registered = hotkeys.register()
         // written by main's own loop, so a main that never runs leaves none

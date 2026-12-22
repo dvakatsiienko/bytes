@@ -207,7 +207,7 @@ enum SpeakerTest {
         await row("nothing is opened ahead in a language the engine does not lead", { $0.chain = [.fish, .system] }, { $0.read([Chunk(lang: .en, text: "Hello."), Chunk(lang: .uk, text: "Привіт.")]) },
                   "pill 1 | «read 1: chunk 1/2 (1 word)» | fish Hello. in 900 | start | «first audio: fish N ms» | «read 1: chunk 2/2» | system Привіт. | «voice switch: fish → system mid-read» | drop ahead | rest | pill -")
         await row("a benched kokoro is asked once no other voice spoke", { $0.voices.script = [.kokoro: [.fails(URLError(.cannotConnectToHost))], .system: [.fails(EngineError.noVoice), .fails(EngineError.noVoice)]] }, { $0.read("Hello. Bye.") },
-                  "pill 1 | «read 1: chunk 1/2 (1 word)» | kokoro Hello. in 3000 | start | restart kokoro | «kokoro skipped: URLError, off for 60 s» | system Hello. | «system skipped: noVoice» | «read 1: chunk 2/2» | system Bye. | «system skipped: noVoice» | kokoro Bye. | «first audio: kokoro N ms» | drop ahead | rest | pill -")
+                  "pill 1 | «read 1: chunk 1/2 (1 word)» | kokoro Hello. in 3000 | start | revive kokoro | «kokoro skipped: URLError, off until its server answers» | system Hello. | «system skipped: noVoice» | «read 1: chunk 2/2» | system Bye. | «system skipped: noVoice» | kokoro Bye. | «first audio: kokoro N ms» | drop ahead | rest | pill -")
         await row("on the next press too", { $0.chain = [.kokoro, .fish]; $0.voices.script = [.kokoro: [.fails(URLError(.cannotConnectToHost))], .fish: [.fails(EngineError.noKey), .fails(EngineError.noKey)]] }, { stage in
             stage.read("Hello.")
             await settle()
@@ -308,7 +308,7 @@ enum SpeakerTest {
             stage.calls = [stage.speaker.health()["elevenlabs"]?.state.rawValue ?? "-"]
         }, "live")
         await row("kokoro's server gone is started again", { $0.voices.script[.kokoro] = [.fails(URLError(.cannotConnectToHost))] }, { $0.read("Hello.") },
-                  "pill 1 | «read 1: chunk 1/1 (1 word)» | kokoro Hello. in 3000 | start | restart kokoro | «kokoro skipped: URLError, off for 60 s» | system Hello. | «first audio: system N ms» | drop ahead | rest | pill -")
+                  "pill 1 | «read 1: chunk 1/1 (1 word)» | kokoro Hello. in 3000 | start | revive kokoro | «kokoro skipped: URLError, off until its server answers» | system Hello. | «first audio: system N ms» | drop ahead | rest | pill -")
         await row("every engine fails", { $0.voices.script = [.kokoro: [.fails(EngineError.status(400))], .system: [.fails(EngineError.noVoice)]] }, { $0.read("Hello.") },
                   "pill 1 | «read 1: chunk 1/1 (1 word)» | kokoro Hello. in 3000 | start | «kokoro skipped: status(400)» | system Hello. | «system skipped: noVoice» | drop ahead | rest | pill -")
         await row("a stop while an engine works: nothing after it", { $0.voices.script[.kokoro] = [.waits] }, { await $0.readThen("Hello. Bye.") { $0.silence() } },
