@@ -52,44 +52,51 @@ test('a chain at rest runs no animation', async () => {
   expect(document.getAnimations()).toEqual([]);
 });
 
-test('a benched engine with no time to come back says it restarts', async () => {
-  const status = live.status as Status;
-  const engines = {
-    ...status.engines,
-    fish:   { state: 'benched', until: '2099-01-01T00:00:00Z' },
-    kokoro: { state: 'benched' },
-  } satisfies Status[ 'engines' ];
+test.each([
+  [ 'restarting', "can't read right now", {}],
+  [ "can't read right now", 'restarting', { note: "can't read right now" }],
+])(
+  'a benched engine with no time to come back says «%s»',
+  async (says, never, benched) => {
+    const status = live.status as Status;
+    const engines = {
+      ...status.engines,
+      fish:   { state: 'benched', until: '2099-01-01T00:00:00Z' },
+      kokoro: { state: 'benched', ...benched },
+    } satisfies Status[ 'engines' ];
 
-  await render(
-    <Chain
-      config = { live.config as Config }
-      engines = { live.voices.engines as EngineEntry[] }
-      isDown = { false }
-      lang = 'en'
-      sample = 'a line to hear'
-      sampleDefault = 'a line to hear'
-      saved = { live.config as Config }
-      status = {{ ...status, engines }}
-      title = 'english'
-      onChain = { noop }
-      onFavourite = { noop }
-      onKey = { async () => undefined }
-      onPause = { noop }
-      onPreview = { noop }
-      onSample = { noop }
-      onSettings = { noop }
-      onStop = { noop }
-      onVoice = { noop }
-    />,
-  );
-  const line = (engine: string) =>
-    document.querySelector(`[data-engine=${ engine }]`)?.textContent;
+    await render(
+      <Chain
+        config = { live.config as Config }
+        engines = { live.voices.engines as EngineEntry[] }
+        isDown = { false }
+        lang = 'en'
+        sample = 'a line to hear'
+        sampleDefault = 'a line to hear'
+        saved = { live.config as Config }
+        status = {{ ...status, engines }}
+        title = 'english'
+        onChain = { noop }
+        onFavourite = { noop }
+        onKey = { async () => undefined }
+        onPause = { noop }
+        onPreview = { noop }
+        onSample = { noop }
+        onSettings = { noop }
+        onStop = { noop }
+        onVoice = { noop }
+      />,
+    );
+    const line = (engine: string) =>
+      document.querySelector(`[data-engine=${ engine }]`)?.textContent;
 
-  expect(line('kokoro')).toContain('restarting');
-  expect(line('kokoro')).not.toContain('back');
-  expect(line('fish')).toContain('back');
-  expect(line('fish')).not.toContain('restarting');
-});
+    expect(line('kokoro')).toContain(says);
+    expect(line('kokoro')).not.toContain(never);
+    expect(line('kokoro')).not.toContain('back');
+    expect(line('fish')).toContain('back');
+    expect(line('fish')).not.toContain('restarting');
+  },
+);
 
 test('an off-the-line row keeps ▶ in place when its preview plays', async () => {
   const config = live.config as Config;
@@ -124,6 +131,44 @@ test('an off-the-line row keeps ▶ in place when its preview plays', async () =
 
   await screen.rerender(chain({ engine: 'speechify', isPaused: false }));
   expect(left(PAUSE_SPEECHIFY)).toBe(atRest);
+});
+
+test('an engine off the line never says «live», and still says what holds it back', async () => {
+  const badge = async (state: 'live' | 'no key') => {
+    const status = live.status as Status;
+    const screen = await render(
+      <Chain
+        config = { live.config as Config }
+        engines = { live.voices.engines as EngineEntry[] }
+        isDown = { false }
+        lang = 'en'
+        sample = 'a line to hear'
+        sampleDefault = 'a line to hear'
+        saved = { live.config as Config }
+        title = 'english'
+        status = {{
+          ...status,
+          engines: { ...status.engines, speechify: { state } },
+        }}
+        onChain = { noop }
+        onFavourite = { noop }
+        onKey = { async () => undefined }
+        onPause = { noop }
+        onPreview = { noop }
+        onSample = { noop }
+        onSettings = { noop }
+        onStop = { noop }
+        onVoice = { noop }
+      />,
+    );
+    const text = document.querySelector('[data-look=off]')?.textContent;
+    await screen.unmount();
+
+    return text;
+  };
+
+  expect(await badge('live')).not.toContain('live');
+  expect(await badge('no key')).toContain('no key');
 });
 
 test("every card stays inside the page's 552 px column", async () => {

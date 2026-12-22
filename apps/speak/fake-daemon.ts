@@ -106,8 +106,11 @@ const FIXTURES = {
     },
   },
   'a restarting kokoro': { health: { kokoro: { state: 'benched' } } },
-  'a chain of one':      { chain: { ru: [ 'system' ] } },
-  'a rejected save':     {
+  'a broken kokoro':     {
+    health: { kokoro: { note: "can't read right now", state: 'benched' } },
+  },
+  'a chain of one':  { chain: { ru: [ 'system' ] } },
+  'a rejected save': {
     refusesSave: 'config.json: gain 5.2 is out of range (0–4)',
   },
   'all live':           {},
@@ -217,6 +220,7 @@ const answerOf = (fixture: Fixture) => {
         return { ok: true };
       // the read a preview began, which `status` would name while it plays
       case 'preview':
+        if (!request.text?.trim()) return { error: 'preview: nothing to say' };
         read += 1;
         playing = read;
         playingSince = Date.now();
@@ -278,6 +282,7 @@ export interface Request {
   on?:      boolean;
   op:       string;
   patch?:   object;
+  text?:    string;
   version?: string;
   voice?:   string;
 }

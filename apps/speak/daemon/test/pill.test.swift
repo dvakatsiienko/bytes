@@ -16,6 +16,7 @@ enum PillTest {
             (.speedRow, #""openRow":{"control":"speed","value":1.25}"#),
             (.paused, #""isPaused":true,"isReading":true,"isStuck":false,"sentence":{\#(line),"word":{"isHeld":true,"offset":4,"text":"kettle"}}"#),
             (.fellThrough, #""notice":"fish is out of quota. kokoro reads.""#),
+            (.cannotRead, #""notice":"kokoro can't read right now. fish reads.""#),
             (.hover, #""hint":{"control":"stop","text":"stop F5"}"#),
             (.longLine, #"mown since the spring.","word":{"isHeld":false,"offset":59,"text":"railway"}"#),
             (.idleStuck, #"{"isPaused":false,"isReading":false,"isStuck":true}"#),
@@ -29,12 +30,12 @@ enum PillTest {
         return check("pill state", marks.map { fixture, mark in
             (fixture.rawValue, printed(fixture).contains(mark) ? mark : printed(fixture), mark)
         }) + check("pill states", [
-            ("the ten", marks.map(\.0.rawValue).joined(separator: " "), "reading volume-row speed-row paused fell-through hover long-line idle-stuck no-word-timings code-block"),
-            ("each its own", "\(Set(PillFixture.allCases.map(printed)).count)", "10"),
+            ("the eleven", marks.map(\.0.rawValue).joined(separator: " "), "reading volume-row speed-row paused fell-through cannot-read hover long-line idle-stuck no-word-timings code-block"),
+            ("each its own", "\(Set(PillFixture.allCases.map(printed)).count)", "11"),
             ("a row in two alone", PillFixture.allCases.filter { printed($0).contains("openRow") }.map(\.rawValue).joined(separator: " "), "volume-row speed-row"),
             ("a hint in one alone", PillFixture.allCases.filter { printed($0).contains("hint") }.map(\.rawValue).joined(separator: " "), "hover"),
-            ("no sentence", PillFixture.allCases.filter { !printed($0).contains("sentence") }.map(\.rawValue).joined(separator: " "), "fell-through idle-stuck code-block"),
-            ("an unknown one names the ten", "\(ArgumentsError.unknownPill("nope"))", "unknown pill «nope» — one of: reading, volume-row, speed-row, paused, fell-through, hover, long-line, idle-stuck, no-word-timings, code-block"),
+            ("no sentence", PillFixture.allCases.filter { !printed($0).contains("sentence") }.map(\.rawValue).joined(separator: " "), "fell-through cannot-read idle-stuck code-block"),
+            ("an unknown one names the eleven", "\(ArgumentsError.unknownPill("nope"))", "unknown pill «nope» — one of: reading, volume-row, speed-row, paused, fell-through, cannot-read, hover, long-line, idle-stuck, no-word-timings, code-block"),
             ("a word lit stands in its sentence", places.joined(separator: " "), ""),
         ]) + check("the sentence row", [
             ("a mark lights its word", "\(PillFixture.reading.model.sentence!.parts)", #"(heard: "The ", lit: "kettle", ahead: " clicks off and the room is quiet.")"#),
@@ -60,6 +61,10 @@ enum PillTest {
             ("past both starts, the last", shown(at: 5), "Two."),
             ("a notice stands over the sentences queued before it", shown(at: 0.01, notice: true, then: 5), "a code block. skipped."),
             ("a sentence queued after a notice takes its place", shown(at: 0.01, notice: true, queuedAfter: ("Three.", 4), then: 5), "Three."),
+            ("a second notice waits for its own sentence", twoNotices(at: 1), "fish is out of quota. kokoro reads."),
+            ("and takes the first one's place there", twoNotices(at: 2.1), "a code block. skipped."),
+            ("until the sentence after it", twoNotices(at: 4.1), "Three."),
+            ("a notice with nothing queued since the last takes its place at once", { var state = PillState(); state.noticed(.fellThrough(from: .fish, to: .kokoro)); state.noticed(.codeBlock); return state.notice!.line }(), "a code block. skipped."),
             ("a read's end clears what is queued", shown(at: 0.01, leave: true), "-"),
             ("a read started over one empties the line and keeps the row open", overRead(then: nil), "- lit: - row: open"),
             ("its own first sentence takes the line", overRead(then: 0.01), "Next. lit: - row: open"),
@@ -160,6 +165,19 @@ enum PillTest {
         state.queue("Next.", from: 0)
         if let position { state.advance(to: position) }
         return "\(state.sentence?.text ?? "-") lit: \(state.sentence?.word?.text ?? "-") row: \(state.hasSentenceRow ? "open" : "closed")"
+    }
+
+    // the second sentence is handed over, its notice with it, while the first one's notice still stands
+    private static func twoNotices(at position: Double) -> String {
+        var state = PillState()
+        state.queue("One.", from: 0)
+        state.noticed(.fellThrough(from: .fish, to: .kokoro))
+        state.advance(to: 0.1)
+        state.queue("Two.", from: 2)
+        state.noticed(.codeBlock)
+        state.queue("Three.", from: 4)
+        state.advance(to: position)
+        return state.notice?.line ?? state.sentence?.text ?? "-"
     }
 
     private static func shown(at position: Double, notice: Bool = false, queuedAfter: (String, Double)? = nil, then later: Double? = nil, leave: Bool = false) -> String {

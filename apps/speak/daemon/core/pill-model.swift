@@ -50,11 +50,13 @@ struct PillModel: Encodable, Equatable {
     enum Notice: Encodable, Equatable {
         case codeBlock
         case fellThrough(from: Engine, to: Engine)
+        case cannotRead(Engine, to: Engine)
 
         var line: String {
             switch self {
             case .codeBlock: "a code block. skipped."
             case .fellThrough(let from, let to): "\(from) is out of quota. \(to) reads."
+            case .cannotRead(let engine, let to): "\(engine) can't read right now. \(to) reads."
             }
         }
         func encode(to encoder: any Encoder) throws {
@@ -105,7 +107,7 @@ struct PillModel: Encodable, Equatable {
 
 // the states behind the pill's sealed boards, each one fixed: looked at and compared with no read
 enum PillFixture: String, CaseIterable {
-    case reading, volumeRow = "volume-row", speedRow = "speed-row", paused, fellThrough = "fell-through", hover
+    case reading, volumeRow = "volume-row", speedRow = "speed-row", paused, fellThrough = "fell-through", cannotRead = "cannot-read", hover
     case longLine = "long-line", idleStuck = "idle-stuck", noWordTimings = "no-word-timings", codeBlock = "code-block"
 
     var model: PillModel {
@@ -122,6 +124,9 @@ enum PillFixture: String, CaseIterable {
         case .fellThrough:
             model.sentence = nil
             model.notice = .fellThrough(from: .fish, to: .kokoro)
+        case .cannotRead:
+            model.sentence = nil
+            model.notice = .cannotRead(.kokoro, to: .fish)
         case .hover: model.hint = .init(control: .stop, text: "stop F5")
         case .longLine: model.sentence = .init(text: long, word: .init(text: "railway", offset: 59, isHeld: false))
         case .idleStuck: model = PillModel(isReading: false, isStuck: true)

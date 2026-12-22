@@ -339,6 +339,8 @@ enum EnginesTest {
             try await say(voices, "One.", .fish, calls)
             var faster = named
             (faster.speed, faster.gain) = (2, 3)
+            audio().endsNext()
+            await settle()
             try await voices.speak(chunk("One."), with: .fish, settings: { faster }, deadline: nil, onMarks: { _ in }) { _ in }
         }, "ask One. | sound | heard | speed 2.0 | sound gain 3.0")
         await row("another voice, model, language or engine is rendered", { voices, net, calls in
@@ -372,7 +374,11 @@ enum EnginesTest {
             audio().rest()
             calls.made = []
             try await say(voices, "One.", .fish, calls)
-        }, "noSound")
+        }, "noOutput")
+        await row("nor is one just rendered", { voices, _, calls in
+            audio().refuses = true
+            try await say(voices, "One.", .fish, calls)
+        }, "ask One. | noOutput")
         await row("the mac voice is never kept", { voices, _, calls in
             for _ in 0..<2 { try await say(voices, "One.", .system, calls) }
         }, "sound | heard | sound | heard")
@@ -418,16 +424,34 @@ enum EnginesTest {
         }, "xi-api-key=k-elevenlabs | k-fish | k-speechify")
         await row("what it says of the keys", { voices, _, calls in calls.made = [Engine.elevenlabs, .kokoro, .system, .fish, .speechify].map { "\(voices.hasKey($0))" } }, "true | false | false | true | true")
         await row("a server that stopped answering is asked until it says its word, and only its own", { voices, _, _ in
-            voices.reviveServer(of: .fish)
-            voices.reviveServer(of: .kokoro)
+            voices.reviveServer(of: .fish, isBroken: false)
+            voices.reviveServer(of: .kokoro, isBroken: false)
             await settle()
         }, "say Ready. af_heart")
         missing = ["speechify"]
+        await row("a refused key is read again behind the answer", { voices, net, calls in
+            net.status = 401
+            do { try await say(voices, "One.", .fish, calls) } catch { calls.made.append("\(error), \(later.asked) asked") }
+            await settle()
+            calls.made.append("\(later.asked) asked")
+        }, "ask One. | status(401), 1 asked | 2 asked")
+        for status in [401, 402, 403, 429] { await row("a \(status) to a key changed meanwhile is the old key's", { voices, net, calls in
+            net.status = status
+            voices.openAhead(chunk("One."), with: .fish, settings: named)
+            await settle()
+            later.prefix = "new-"
+            later.now += 61
+            voices.reloadKeys()
+            await settle()
+            do { try await say(voices, "One.", .fish, calls) } catch { calls.made.append("\(error)") }
+            await settle()
+            calls.made.append("\(later.asked) asked")
+        }, "ask One. | oldKey | 2 asked") }
         await row("a missing key is looked for", { voices, _, calls in
             calls.made.append("\(voices.hasKey(.speechify))")
             later.missing = []
             later.now += 61
-            voices.reloadMissingKeys()
+            voices.reloadKeys()
             await settle()
             calls.made.append("\(voices.hasKey(.speechify))")
         }, "false | true")

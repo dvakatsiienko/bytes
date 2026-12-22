@@ -8,7 +8,7 @@ import { WeekSheet } from '@/components/WeekSheet.tsx';
 
 import type { Week } from '@/api.ts';
 
-// pinned to the bottom: save and reset the draft, how many values wait to be saved, and the daemon's reason when it
+// pinned to the bottom: save and reset the draft, «unsaved» while a value waits to be saved, and the daemon's reason when it
 // refused the last save, until the next edit; a box holding a number out of its range says so here and keeps save off.
 // what happened otherwise is a toast. its right half is the week heard; a click on the strip grows the bar upward
 // into the week, which folds back on «fold» and on escape
@@ -55,9 +55,9 @@ export const SaveBar = (props: SaveBarProps) => {
         reset
       </button>
       <output
-        className = { `min-w-0 truncate px-2 text-sm select-text ${ problem ? 'font-semibold text-pill-bad' : 'text-pill-muted' }` }
-        title = { problem ?? countOf(props.count) }>
-        { problem ?? countOf(props.count) }
+        className = { `min-w-0 truncate px-2 text-sm select-text ${ messageClass(problem, props.count) }` }
+        title = { problem ?? unsavedOf(props.count) }>
+        { problem ?? unsavedOf(props.count) }
       </output>
       { props.week && (
         // the week alone stops on a throw (a page newer than its server); save and reset keep working
@@ -68,6 +68,7 @@ export const SaveBar = (props: SaveBarProps) => {
           <WeekFigures
             isOpen = { isOpen }
             isStripAside = { problem !== undefined }
+            isTold = { problem !== undefined || props.count > 0 }
             week = { props.week }
             onOpen = { () => props.onWeek(!isOpen) }
           />
@@ -97,10 +98,19 @@ const WeekFallback = (props: FallbackProps) => {
   );
 };
 
-const countOf = (count: number) => {
+const unsavedOf = (count: number) => {
   if (count === 0) return 'no changes';
 
-  return count === 1 ? '1 change' : `${ count } changes`;
+  return count === 1 ? 'unsaved' : `${ count } unsaved`;
+};
+
+// a phone has no room for «no changes» beside the week, and the dim save says it
+const messageClass = (problem: string | undefined, count: number) => {
+  if (problem) return 'font-semibold text-pill-bad';
+
+  return count > 0
+    ? 'font-semibold text-pill-ink'
+    : 'text-pill-muted max-[600px]:hidden';
 };
 
 interface SaveBarProps {

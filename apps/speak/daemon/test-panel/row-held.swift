@@ -25,11 +25,16 @@ enum RowHeld {
             60: { model.state.follow(.reading(2, isPaused: false)); Panel.fit(window, to: model) },
             70: { model.state.reads(.init(text: "The next read.")); Panel.fit(window, to: model) },
         ]
-        var tick = 0
+        var tick = 0, waited = 0
         var rest: Double?
         var moved: [String] = []
         Timer.scheduledTimer(withTimeInterval: 0.016, repeats: true) { timer in
             MainActor.assumeIsolated {
+                // the first layout may take longer than a tick on a busy mac
+                if rest == nil, waited < 120, rowTop(window, at: model.frames["stop"]?.frame) == nil {
+                    waited += 1
+                    return
+                }
                 tick += 1
                 steps[tick]?()
                 guard tick <= 85, let top = rowTop(window, at: model.frames["stop"]?.frame) else {

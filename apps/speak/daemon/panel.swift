@@ -48,14 +48,16 @@ final class PanelModel: ObservableObject {
         let value = control.clamped(value)
         if control == .volume { volume = value } else { speed = value }
         draft = Self.shown(value, control)
-        // a drag saves once it rests, not on every step of it; each control rests on its own, to the engine shown now
-        let engine = speedEngine
-        saving[control]?.invalidate()
-        saving[control] = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: false) { [weak self] _ in
-            MainActor.assumeIsolated { self?.onSet(control, value, engine) }
-        }
+        onSet(control, value, speedEngine)
     }
-    private var saving: [PillModel.OpenRow.Control: Timer] = [:]
+
+    // a value saved elsewhere while the pill is up: the next step starts from it
+    func saved(_ control: PillModel.OpenRow.Control, _ value: Double) {
+        // its own save coming back would wipe a number being typed
+        guard value != self.value(of: control) else { return }
+        if control == .volume { volume = value } else { speed = value }
+        if openRow == control { draft = Self.shown(value, control) }
+    }
 
     static func shown(_ value: Double, _ control: PillModel.OpenRow.Control) -> String {
         control == .volume ? String(format: "%g", (value * 10).rounded() / 10) : String(format: "%.2f", value)
@@ -615,6 +617,10 @@ final class Panel: SpeechPill {
         if let lead = model.speedEngine { model.speed = settings()[lead].speed }
         model.volume = settings().volume
         show()
+    }
+
+    func settingsChanged(from before: Config) {
+        for (control, value) in pillChanges(from: before, to: settings(), engine: model.speedEngine) { model.saved(control, value) }
     }
 
     func queues(_ text: String, from start: Double) {

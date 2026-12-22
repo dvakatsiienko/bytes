@@ -94,7 +94,7 @@ fixture «all live», `prefers-color-scheme: dark`, 1440, source `admin-night.dc
 fixture «all live», edit fish's gain, source `admin-unsaved.dc.html`
 1. the box is ringed and reads «was <old>»
 2. the en tab carries a dot; its hint «unsaved edits» shows on hover and on keyboard focus
-3. save is lit; the bar counts 1 change; a second edit counts 2; reset clears ring, dot and count
+3. save is lit; the bar says «unsaved», after a second edit «2 unsaved»; reset clears ring, dot and count
 
 ### T1 merge · admin · a rejected save
 

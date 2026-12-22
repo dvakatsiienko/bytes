@@ -301,9 +301,11 @@ export const EngineCard = (props: EngineCardProps) => {
                 <span className = 'text-muted-foreground'>{ rest.in }</span>
               </span>
             ) }
-            { !rest && props.status?.state === 'benched' && (
-              <b className = 'shrink-0 text-sm font-semibold'>restarting</b>
-            ) }
+            { !rest &&
+              props.status?.state === 'benched' &&
+              !props.status.note && (
+                <b className = 'shrink-0 text-sm font-semibold'>restarting</b>
+              ) }
             <button
               aria-expanded = { isOpen }
               className = 'inline-flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 text-sm hover:bg-border/40'

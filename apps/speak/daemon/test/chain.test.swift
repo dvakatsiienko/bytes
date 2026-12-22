@@ -121,6 +121,7 @@ enum ChainTest {
             ("timeout", seconds(EngineError.timeout), nil),
             ("no sound", seconds(EngineError.noSound), nil),
             ("too many asks at once", seconds(EngineError.busy), nil),
+            ("a key changed meanwhile", seconds(EngineError.oldKey), nil),
             ("404", seconds(EngineError.status(404)), 60),
             ("401", seconds(EngineError.status(401)), 3600),
             ("402", seconds(EngineError.status(402)), 3600),
@@ -134,6 +135,8 @@ enum ChainTest {
             ("a quota refusal", seconds(EngineError.quota("14 left")), 3600),
         ]) + check("bench effect", [
             ("a quota refusal carries the provider's words", effects(EngineError.quota("14 left"), .elevenlabs), "14 left false"),
+            ("fish's empty balance", effects(EngineError.status(402), .fish), "no api balance — top up at fish.audio false"),
+            ("another engine's 402, a voice its plan lacks", effects(EngineError.status(402), .elevenlabs), "- false"),
             ("kokoro's server gone", effects(URLError(.cannotConnectToHost), .kokoro), "- true"),
             ("kokoro slow", effects(URLError(.timedOut), .kokoro), "- false"),
             ("a cloud host gone", effects(URLError(.cannotConnectToHost), .fish), "- false"),

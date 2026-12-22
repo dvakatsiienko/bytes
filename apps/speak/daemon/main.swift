@@ -66,18 +66,14 @@ final class App {
         let speaker = Speaker(player: player, voices: voices, pill: panel, settings: { [configStore] in configStore.current }, toChunks: toChunks, onRead: ReadRecords(path: paths.readRecord, log: log).add, onPlay: { [playState] in playState?.follow($0) }, log: log)
         kokoro.onWarm = { [weak speaker] in speaker?.serverIsWarm(of: .kokoro) }
         kokoro.onDown = { [weak speaker] in speaker?.serverIsDown(of: .kokoro) }
-        kokoro.onRestart = { [weak speaker] in speaker?.serverRestarted() }
+        keys.onChange = { [weak speaker] in speaker?.keyChanged(of: $0) }
+        kokoro.onRestart = { [weak speaker] in speaker?.serverRestarted(of: .kokoro) }
+        kokoro.onBroken = { [weak speaker] in speaker?.serverIsBroken(of: .kokoro) }
         audio.onLevels = { [panel] levels, spacing in panel.model.push(levels, spacing: spacing) }
         panel.position = { [player] in player.played.position }
-        // the pill's volume and speed rows save like the page: the changed key over the version read
-        panel.model.onSet = { [configStore] control, value, engine in
-            let patch: Json? = switch control {
-            case .volume: .object(["volume": .number(value)])
-            // the engine the row showed when the value was set
-            case .speed: engine.map { .object(["engines": .object([$0.rawValue: .object(["speed": .number(value)])])]) }
-            }
-            do { _ = try configStore.save(patch, over: configStore.saved().version) } catch { log("pill: \(control.rawValue) \(value) not saved — \(error)") }
-        }
+        let saves = PillSaves(configStore)
+        panel.model.onSet = saves.set
+        configStore.onChange = { [panel] in panel.settingsChanged(from: $0) }
         // the same door as F4: idle it reads the selection, and a click that found none greys the ▶
         panel.model.onPause = { [unowned self, panel] in
             Task { if await !presses.playPressed() { panel.model.state.foundNothingToRead() } }

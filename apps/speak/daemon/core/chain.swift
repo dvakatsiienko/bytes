@@ -36,10 +36,23 @@ func lit(_ mark: Mark, in chunk: Chunk) -> Range<Int>? {
 
 enum EngineError: Error {
     case noKey, noVoice, noSound, status(Int), timeout
+    // it rendered, and the mac's sound output would not start
+    case noOutput
+    // refused with a key that was changed while it was asked
+    case oldKey
     // too many asks at once: a wait, never an empty balance
     case busy
     // the provider's own words, e.g. «you have 14 credits remaining, while 203 are required»
     case quota(String)
+
+    // said of the account behind the key
+    var isOfKey: Bool {
+        switch self {
+        case .quota: true
+        case .status(let code): [401, 402, 403, 429].contains(code)
+        default: false
+        }
+    }
 }
 
 // `chain` names each language's lead engine: only a local server's lead gets the word cut. none: every lead does
@@ -280,13 +293,13 @@ func bench(for error: Error, from engine: Engine, breaks: Int = 1) -> BenchDecis
     }
     var decision = BenchDecision()
     decision.seconds = switch error {
-    case EngineError.noKey, EngineError.noVoice, EngineError.noSound, EngineError.timeout, EngineError.busy: nil
+    case EngineError.noKey, EngineError.noVoice, EngineError.noSound, EngineError.timeout, EngineError.busy, EngineError.oldKey: nil
     case EngineError.status(400), EngineError.status(422): nil
-    case EngineError.status(let code) where [401, 402, 403, 429].contains(code): 3600
-    case EngineError.quota: 3600
+    case let refusal as EngineError where refusal.isOfKey: 3600
     default: 60
     }
     if case EngineError.quota(let message) = error { decision.quota = message }
+    if case EngineError.status(let code) = error, let empty = engine.facts.noBalance, code == empty.status { decision.quota = empty.note }
     return decision
 }
 

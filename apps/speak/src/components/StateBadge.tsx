@@ -7,7 +7,11 @@ export const StateBadge = (props: StateBadgeProps) => {
   return (
     <span
       className = { `shrink-0 rounded border border-current px-2 text-sm leading-5 whitespace-nowrap ${ (state && stateColour[ state ]) ?? 'text-muted-foreground' }` }
-      title = { props.state?.note && quotaTitle(props.state.note) }>
+      title = {
+        state === 'no quota' && props.state?.note
+          ? quotaTitle(props.state.note)
+          : props.state?.note
+      }>
       { state ?? 'unknown' }
     </span>
   );

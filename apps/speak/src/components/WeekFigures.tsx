@@ -18,7 +18,8 @@ import {
 
 // the save bar's right half: the week strip, listened, saved and cut. each grows its hover out of the bar; a click on
 // the strip opens the week. a refused save takes the strip's room; under 1100 wide the «this week» label goes, under
-// 1000 «not read aloud», under 800 «saved», under 600 all but «listened»
+// 1000 «not read aloud», under 800 «saved», under 600 all but
+// «listened», and that one too while the bar has something to say
 export const WeekFigures = (props: WeekFiguresProps) => {
   const cut = cutStateOf(props.week);
 
@@ -58,7 +59,11 @@ export const WeekFigures = (props: WeekFiguresProps) => {
         trigger = {
           // BarPop renders its children into this button, which names it
           // oxlint-disable-next-line jsx-a11y/control-has-associated-label
-          <button className = { figClass } data-fig = 'listened' type = 'button' />
+          <button
+            className = { `${ figClass } ${ props.isTold ? 'max-[600px]:hidden' : '' }` }
+            data-fig = 'listened'
+            type = 'button'
+          />
         }>
         <b className = { figValueClass }>{ minutesText(props.week.minutes) }</b>
         listened
@@ -311,6 +316,8 @@ interface WeekFiguresProps {
   isOpen:       boolean;
   // a refused save's message needs the room
   isStripAside: boolean;
+  // an unsaved edit or a refusal: on a phone it takes the figure's room too
+  isTold:       boolean;
   onOpen:       () => void;
   week:         Week;
 }

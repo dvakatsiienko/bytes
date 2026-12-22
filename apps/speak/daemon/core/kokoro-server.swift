@@ -34,14 +34,22 @@ final class KokoroServer {
     var onDown: () -> Void = {}
     // a down one was started again
     var onRestart: () -> Void = {}
+    // it answers and renders nothing, and gets no restart now
+    var onBroken: () -> Void = {}
     private var isWarming = false
     private var isReviving = false
     // asks in a row it was silent on with its cpu at rest, and that cpu
     private var silent: (asks: Int, pid: Int32, cpu: Double)?
     private var isLooking = false
     private var stuckAt: ContinuousClock.Instant?
+    // renders that failed in a row, its first words among them. a spell of them gets one restart and ends with a render
+    private var failed = 0
+    private var isSpellRestarted = false
+    private var restartedAt: ContinuousClock.Instant?
+    // the least time from any restart to one for a broken render
+    private let apart: Duration
 
-    init(_ server: any LocalServer, net: any Net, settings: @escaping () -> EngineConfig, mayStart: Bool, pause: Duration = .milliseconds(250), retry: Duration = .seconds(2), look: Duration = .seconds(10), log write: @escaping (String) -> Void) {
+    init(_ server: any LocalServer, net: any Net, settings: @escaping () -> EngineConfig, mayStart: Bool, pause: Duration = .milliseconds(250), retry: Duration = .seconds(2), look: Duration = .seconds(10), apart: Duration = .seconds(60), log write: @escaping (String) -> Void) {
         self.server = server
         self.net = net
         self.settings = settings
@@ -49,19 +57,37 @@ final class KokoroServer {
         self.pause = pause
         self.retry = retry
         self.look = look
+        self.apart = apart
         self.write = write
     }
 
     // the one part that polls a down server: tried until it says its word, never given up by the clock
-    func revive() async {
-        guard mayStart, !isReviving else { return }
+    func revive(isBroken: Bool = false) async {
+        guard mayStart else { return }
+        if isBroken { failed = max(failed, 3) }
+        guard !isReviving else { return }
         isReviving = true
         defer { isReviving = false }
         var wait = retry
+        await restartIfBroken()
         while await !warm() {
             try? await Task.sleep(for: wait)
             wait = min(wait * 2, retry * 30)
+            await restartIfBroken()
         }
+    }
+
+    // it said something: a spell of failed renders is over
+    func rendered() { (failed, isSpellRestarted) = (0, false) }
+
+    private func restartIfBroken() async {
+        if isSpellRestarted, failed > 0 { return onBroken() }
+        guard failed >= 3, let pid = server.listener else { return }
+        if let restartedAt, .now - restartedAt < apart { return onBroken() }
+        write("kokoro: \(failed) renders failed in a row — restarting its server, once")
+        (isSpellRestarted, failed) = (true, 0)
+        (stuckAt, restartedAt) = (.now, .now)
+        if await stop(pid) { onDown() }
     }
 
     // an ask it was silent on for the whole wait. a busy server spends cpu while it is asked, a stuck one none: three in
@@ -75,7 +101,7 @@ final class KokoroServer {
         Task {
             try? await Task.sleep(for: look)
             isLooking = false
-            await restartIfStuck(since: cpu)
+            await restartIfStuck(pid, since: cpu)
         }
     }
 
@@ -87,14 +113,14 @@ final class KokoroServer {
 
     func answered() { silent = nil }
 
-    // `before` is its cpu as the look began: an ask meanwhile counts its own cpu from later
-    private func restartIfStuck(since before: Double) async {
-        guard let silent, silent.asks >= 3, server.listener == silent.pid, let cpu = server.cpuSeconds(of: silent.pid), cpu - before < restingCpu else { return }
+    // `before` is that process's cpu as the look began: an ask meanwhile counts its own cpu from later
+    private func restartIfStuck(_ pid: Int32, since before: Double) async {
+        guard let silent, silent.asks >= 3, silent.pid == pid, server.listener == pid, let cpu = server.cpuSeconds(of: pid), cpu - before < restingCpu else { return }
         if let stuckAt, .now - stuckAt < .seconds(60) { return }
         stuckAt = .now
         self.silent = nil
         write("kokoro: stuck, \(silent.asks) asks unanswered and no cpu used — stopping its server")
-        guard await stop(silent.pid) else { return }
+        guard await stop(pid) else { return }
         onDown()
         await revive()
     }
@@ -142,10 +168,13 @@ final class KokoroServer {
             guard status == 200 else { throw EngineError.status(status) }
         } catch {
             write("kokoro: its first word failed — \(error)")
-            if serverFailure(error) == .slow { wasSilent() }
+            let failure = serverFailure(error)
+            failure == .slow ? wasSilent() : answered()
+            if failure == .broke { failed += 1 }
             return false
         }
         answered()
+        rendered()
         onWarm()
         write("kokoro: warm")
         return true
@@ -157,7 +186,10 @@ final class KokoroServer {
         if !server.isRunning, server.listener == nil {
             do {
                 try server.start(with: Kokoro.serverEnvironment)
+                // the one before it failed them
+                failed = 0
                 if isReviving {
+                    restartedAt = .now
                     write("kokoro: its server was down, started again")
                     onRestart()
                 }

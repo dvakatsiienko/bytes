@@ -42,8 +42,9 @@
 - ✅ a resting engine is one quiet line
   - given an engine in the chain that is benched or out of quota
   - then its card is one line: its badge, what is left, a meter running to «back <when>» and «in <how long>», and ▶ locked; no red or amber on it, and its mark sits on a grey tile
-  - given kokoro benched, its server down, then the line says «restarting» in place of the meter and «back <when>»
-  - and the meter measures the whole wait: out of quota, elevenlabs the month to its refill and every other engine the daemon's hour; benched, the daemon's hour; so it only ever fills
+  - given an engine out of quota whose provider names no refill date, then its line says what is wrong and no «back <when>»; the same with credits left but too few for one sentence, since it is tried again in an hour, never at the refill
+  - given kokoro benched, its server down, then the line says «restarting» in place of the meter and «back <when>»; its server up but failing every render with no restart on its way (its one restart spent, or one less than a minute ago), then it says «can't read right now» and never «restarting»
+  - and the meter measures the whole wait: out of quota, elevenlabs the month to its refill; benched, the daemon's hour; so it only ever fills
   - when the user presses «controls», then its voice, speed and gain open under the line
 - ⬜ the cards, their labels, their languages and their voices are the daemon's catalogue
   - given an engine the daemon's catalogue names and the page has no mark for, then its card carries a plain sound wave on the ink hue
@@ -69,6 +70,7 @@
 - ✅ a voice per engine and language
   - given the macOS voice card
   - then its list holds only installed female voices of that language, «Spoken Content voice (Siri)» for en, «best installed» for uk and ru
+  - when its list opens, then the highlight sits on the voice that is set, scrolled into view, and the arrows go on from it; on the first row when «only ♥ favourites» hides it
 - ✅ a ♥ on each voice marks it a favourite, per engine
   - makes: a `favourites` list per engine in the settings file
   - given the voice list of a card is open
@@ -105,12 +107,14 @@
   - and the heard part never runs back as the read's later chunks render: their sound is guessed from the seconds a letter took so far (dima, 3 Dec 17:04: it ran too fast, jumped back mid-read, then went on)
 - ✅ while a card plays, its ▶ becomes ⏸ and its ■ lights
   - given a card or an off-the-line row at rest, then its ■ sits beside ▶, greyed, so nothing in the row moves when a preview starts or stops; a card with no key shows no ■, its key field takes the room
+  - given a sample line with nothing to say, when its ▶ is pressed, then the daemon refuses it and stops nothing that plays
   - given a card's preview is speaking
   - when the user presses ⏸
   - then the speech pauses and the button reads ▶ (resume); ■ stops it, and the card shows ▶ again
   - the controls also return to ▶ when the speech ends on its own, when it never starts, and when another read takes over: the card plays exactly while the daemon names its read
 - ✅ a sample line per language, editable
 - ✅ a status badge per engine: live, benched, no key, or no quota; when a resting engine returns is its line's to say
+  - given an engine off the line that could speak, then its row wears no badge: «live» is the chain's; no key, no quota and benched are still said
 - 🧭 each provider card expresses its provider, and the controls read as part of the app
   - decision: dima, 2026-09-30 — «each card to represent the provider in a beautiful and expressive way»; the cards read heavy and the controls disconnected today. sharpened into given/when/then at the designer's pick
 - ⬜ an engine out of quota locks its ▶ and says so on the card
@@ -119,7 +123,7 @@
   - then each elevenlabs card's badge reads «no quota» in a quiet colour and its ▶ is disabled
   - and hovering the badge shows «<n> of <m> credits left, refills <date> — the chain skips it until then»
   - and the daemon benches it until that refill date, so a press never waits on its refusal
-  - given fish runs a paid model and its api balance is $0 → fish reads «no quota» the same way, benched for an hour
+  - given fish runs a paid model and its api balance is $0 → fish reads «no quota» the same way, benched for an hour; so it does once fish answers a sentence with 402, its empty balance
   - decision: quiet, not red — the chain already skips it; dima found the red line «a bit too much» (2026-09-29)
   - given the provider refuses a sentence over its balance, with credits left (150 for a sentence of 203), then the engine sits out an hour, and the badge keeps the provider's words for that hour while the balance stays the same
   - and the state clears when its time has passed (the hour, or the refill date), when the probe sees more credits than at the refusal, or after the engine's next success
@@ -160,9 +164,12 @@
   - given a read that ends or is stopped with covered sentences, then the log says how many and the silence before each
   - kokoro's errors and what each costs, a preview's nothing (one that finds the server gone starts it, and benches nothing):
     - its 3 s run out, or the request's own timeout → that sentence
-    - a refused text (a 4xx), or an answer with no sound → that sentence
-    - a 5xx or a lost connection → asked once more within the same 3 s, then that sentence; the third in a row benches it and its server is asked until it answers
+    - a refused text (a 4xx), or an answer with no sound → that sentence; kokoro's server says 400 only while it still says one plain word, so a broken model or voice is a 5xx
+    - a 5xx or a lost connection → asked once more within the same 3 s, then that sentence; the third in a row benches it, its server is stopped and started once, and asked until it renders; still failing after that, it stays benched and is asked again, up to a minute apart, with no second restart
     - a refused connection → its server is started again, and it is benched at once
+  - given the mac's sound output does not start, then no voice is blamed or asked in its place; the sentence is lost, and a second one in a row ends the read
+  - given a read in which another voice reads in a broken kokoro's place, then the pill says so once, «kokoro can't read right now. fish reads.», with the voice that reads; the next read says it again, a restart or a kokoro that healed says nothing
+    - given «<voice> is out of quota» due in the same read, then each is said once, at a sentence of its own; a read of one sentence says the quota alone
   - given kokoro benched, then it is live again the moment its server says a word, never by the clock; one part asks, the server's own `revive`, 2 s after a failed try and up to a minute apart
   - decision: a bounded silence beats one voice inside a sentence (clio, 22 Dec, on the piece kokoro was late on after it read the one before)
 - ⬜ a mixed read: each language keeps its own voice
@@ -174,6 +181,8 @@
 - ⬜ kokoro's server comes back by itself
   - given its server is killed in a read, then the read goes on in another voice, the server is started again once, and the first press after it answers is kokoro's; until then one voice stands in, asked ahead as a lead is; a read that began while it was down keeps the voice that began it
   - given it is stuck, then it is stopped and started once, and the log says so: stuck is three asks in a row silent, its cpu at rest while each waits and still at rest 10 s after the third, even when its health page answers, the asks of a server that is being brought back among them; never twice within a minute
+  - not held: a server that hangs before it opens its port is never seen as stuck, so nothing stops it; the log then repeats «server not answering yet» about once a minute with no «stuck» line after it, and the card stays on «restarting». the log read a week after the relaunch looks for it
+  - given it answers its page and fails three renders in a row, a preview, a refused text and a dead sound output not counted, then it is stopped and started once in that spell, a minute after any earlier restart at the soonest; one good render ends the spell, and a later spell gets its own
   - given it is only slow, its cpu burning, then it is never restarted
   - given a process on its port that was not started with speak's exact words, then it is left alone; a server an older daemon started is speak's
   - given `speak:try`, then no server is started, stopped or restarted
@@ -205,6 +214,7 @@
   - given a cloud engine with no key, then its card keeps its height, its ▶ is locked and «no api key · set key» sits in the wave's place
   - when «set key» is pressed, a key pasted and «save key» pressed, then the field closes and the card reads live with no restart; the key is in no reply, no toast, no log and not in config.json
   - given an item for that engine made by hand with no `-T`, when a key is saved, then the save is refused with the line that clears it, `security delete-generic-password -s x-speak -a <engine>`
+  - given a provider that answers 401, then the keys are read again behind that read, and a minute apart on the presses after it; another key than the refused one ends the engine's hour off, an empty balance's too, so the next press uses it; a refusal of a key changed while it was asked (401, 402, 403, 429, no quota) holds nothing against the new one, which is asked for the same sentence at once
   - when cancel or esc is pressed, then nothing is sent and the field opens empty next time
   - decision: a worktree's admin never sends a key to the live daemon, as it never saves; a key for the same engine replaces the one there
 - ✅ one waveform setting (thin by default; bars, wide, dots, curve, blocks) draws every card and the pill
@@ -267,8 +277,9 @@
 - ✅ an edited box is ringed and says what it was
   - given a saved gain of 2.7 on the fish card
   - when the user sets it to 1.5
-  - then the box is ringed in the accent and «was 2.7» sits beside it, save lights and the bar counts «1 change»; setting it back to 2.7 drops the ring and the count
+  - then the box is ringed in the accent and «was 2.7» sits beside it, save lights and the bar says «unsaved» beside it, «2 unsaved» for two; setting it back to 2.7 drops the ring and the count
   - given the macOS voice with no gain in the settings file, when the user sets it to 1.5 and back to 1.0, then the ring and the count drop too
+  - given a window 600 wide or less, then an unsaved edit or a refusal takes the week's figure's room in the bar, and is read whole; with neither the bar says nothing beside reset
 - ✅ a language tab with unsaved edits carries a dot
   - given an unsaved edit on the english page
   - then the «english» tab carries a dot, and hovering or focusing it shows «unsaved edits»
@@ -325,7 +336,7 @@
 
 ## x-speak — hotkey + pill
 
-> states: reading, the word highlight, paused, idle with stick on, a long line, no word timings, fell through to the next engine, the code block cue, hover tooltips, the volume row, the speed row, on a light and a dark desktop
+> states: reading, the word highlight, paused, idle with stick on, a long line, no word timings, fell through to the next engine, kokoro that can't read, the code block cue, hover tooltips, the volume row, the speed row, on a light and a dark desktop
 
 - ✅ F4 reads the selected text aloud, cutting off whatever plays
   - given text selected in any app
@@ -364,13 +375,21 @@
   - given selected text holding a path, a file link, a pid, a git hash or a long id
   - when the user presses F4
   - then the voice says «exa dot md» for `docs/test-drive/exa.md`, «a markdown file link», «pid», «a commit», «an id» — never a full path or the digits
-  - and a number after a file name is its line: `reminders.md:43` says «reminders dot md, line 43»
+  - and a number after a file name is its line: `reminders.md:43` says «reminders dot md, line 43», `src/app.tsx:42` «app dot tsx, line 42», `theme.css:42` «theme dot C S S, line 42»; after any other name it is a port, as `:3000` alone is
+  - decision: an ending speak does not know is a file's before a number of three digits or less, but for 80, 443 and a common domain's (com, net, org, io, dev, app, ai, co, uk) or a private host's (local, lan, prod, test, mail): `host.dev:8080`, `host.dev:22` and `server.lan:22` stay ports, `theme.css:1200` is read as one
+  - and a time is said as one: «10:30» says «10 30», «9:05» «9 oh 5», «10:00» «10 o'clock», «10:00am» «10am»; a pace («5:30/km») and an iso stamp's offset are left as they are
+  - and whole minutes are no hour: «took 3:00» says «took 3 minutes», «2:00 min» «2 minutes», «lasted 2:00 hours» «2 hours», «a 3:00 video» «a 3 minute video»; «at 3:00», «ran 10:00 to 11:00» and «the 3:00 video call» stay hours, «3 o'clock»
+  - decision: two numbers with two digits behind the colon are read as a time when they could be one, so a verse («3:16») and a score («21:14») are said the same way, «3 16»; «16:9», «3:2» and «25:70» are left to the voice
+  - and an address keeps its port: `localhost:3000/docs/readme.md` says «localhost port 3000 readme dot md»
+  - and a unit after a number takes its «/s»: «10 MB/s» says «10 megabytes per second»
+  - and names side by side are all said: «React/Next.js» says «React Next dot js», while `src/app.js` says «app dot js»
+  - decision: names, not a path, when every part opens on a capital and the last ends on «.js»; a `Components/Button.js` says its folder too, one word more
   - and a decade is never seconds: «'90s» says «nineties», «1990s» «nineteen nineties», while «90s» alone stays «90 seconds»
   - and a folder named like a version, a date or a ticket stays part of its path: `~/notes/v1.2/readme.md` says «readme dot md»
 - ⬜ each cleaner rule has a switch
   - given `{"cleaner": {"rules": {"paths": false}}}` in the settings file, when the next press reads `docs/test-drive/exa.md`, then the voice says the whole path, and every other rule reads as before
   - given no `cleaner` section, then every rule is on; given a rule name it does not know, then the load fails and names it
-  - the rules, in their order: `lists`, `codeBlocks`, `markdown`, `emoji`, `lineEnds`, `fileLinks`, `urls`, `paths`, `ids`, `dates`, `addresses`, `ticketIds`, `versions`, `units`, `codeNames`, `words`, `symbols`; `paths` runs a second time after `units`, for a bare «audio/video», «kb/s» and a path a port laid bare
+  - the rules, in their order: `lists`, `codeBlocks`, `markdown`, `emoji`, `lineEnds`, `fileLinks`, `urls`, `paths`, `ids`, `dates`, `addresses`, `ticketIds`, `versions`, `units`, `codeNames`, `words`, `symbols`; `paths` runs a second time after `units`, for a bare «audio/video»
   - decision: a daemon from before the switches loads a settings file that holds the section and reads with every rule on
 - ⬜ a word in the dictionary is said his way, on every engine
   - given `{"cleaner": {"dictionary": {"cc": "Claude Code"}}}` in the settings file, when the next press reads «ask cc now», then every engine hears «ask Claude Code now»
@@ -387,6 +406,7 @@
   - given a text that is only a block, then no engine is asked and the read ends as any read does; leading, trailing and two side-by-side blocks each keep their place; a stop before a block's turn tells nothing
   - given `codeBlocks` off, then the block's text is read as words, as before the rule
 - ⬜ a word is taught in a file, with no rebuild
+  - given a hand edit of it or of the settings file's dictionary, then the socket's next `read` says the new words, as the next press does
   - given a word that is not letters a–z alone (a digit, a sign, cyrillic), or a list it does not know, then it is a bad edit: a read would never say it
   - makes: nothing; `~/Library/Application Support/speak/word-lists.json` is dima's own, absent until he writes one
   - given `{"words": {"speechify": "speech if I"}, "letters": ["rtk"]}` in it, when the next press reads «rtk in Speechify», then the voice says «R T K in speech if I», and every word that ships is said as before
@@ -440,6 +460,8 @@
   - and ↑ / ↓ step the volume by 1, ⇧ by 4, ⌥ by 0.1; the speed by 0.01, ⇧ 0.04, ⌥ fine
   - and the app in front keeps its focus; Enter, esc or closing the row gives the keyboard back
   - and the next F4 keeps the value
+  - given the volume or the speed saved from the page while the pill is up, then the row shows it and the next step starts from it; a step not saved yet when the page saves the same value is dropped, a step made after it is kept; the pill's own save never touches a number being typed
+  - given a sentence still sounding when the next one has another speed, then it keeps its own to its end
   - decision: the row opens inside the body, the pill stays one body (the sealed design v1.26, dima 2026-11-23; was a popover per icon)
   - decision: the volume is a master level, a config key on top of each engine's gain (dima, 2026-10-01)
 - 🔎 the pill shows the sentence being read, the spoken word lit, in step with the audio
@@ -500,9 +522,9 @@
   - given the live daemon reading aloud, then it refuses in one line; given a live read that starts while it speaks, then it goes quiet within about a second
   - given no text, an empty one or one that opens with a dash and is not `--pill`, then it refuses in one line and starts nothing
   - decision: it is handed no cloud keys and never starts the kokoro server; with no kokoro running, the chain goes on to its next engine — a server started by a process that leaves would be nobody's, and the keys are the live daemon's (run on the built binary with kokoro's port denied by a sandbox; the macOS voice's sound after it was not heard)
-- ✅ `bun run speak:try --pill <state>` shows one of the pill's ten fixed states for 20 s, as far as today's pill draws it: `reading`, `volume-row`, `speed-row`, `paused`, `fell-through`, `hover`, `long-line`, `idle-stuck`, `no-word-timings`, `code-block`
+- ✅ `bun run speak:try --pill <state>` shows one of the pill's eleven fixed states for 20 s, as far as today's pill draws it: `reading`, `volume-row`, `speed-row`, `paused`, `fell-through`, `cannot-read`, `hover`, `long-line`, `idle-stuck`, `no-word-timings`, `code-block`
   - given `--print-model` beside it, then the state is printed as json and nothing is shown
-  - given a state it does not know, then it fails and names the ten
+  - given a state it does not know, then it fails and names the eleven
   - given the live daemon, reading or not, then it answers `status` before and after under the same pid, and the state makes no sound
 - ⬜ `bun run speak:kokoro-backup` (`kokoro:backup`) keeps the kokoro model and its voices, tries a new engine beside the live one, restarts the live server only on dima's tick, and rolls back
   - makes: `~/.local/share/x-speak/kokoro-backup/<date>`, the newest two, with the tool's clone of that date in `kokoro-tool/`; a candidate in `kokoro-candidate/`, and its sounds beside the live tool's in `kokoro-pairs/<old> to <new>/`

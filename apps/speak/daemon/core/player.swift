@@ -42,7 +42,9 @@ final class Player {
     private var coming: (letters: Int, from: Double)?
     // the share last told: a guess that changes as a chunk renders never moves the meter back
     private var told = 0.0
-    private var pending = 0
+    // the speed of each sound not over yet, in order: the one that plays keeps its own while the next is scheduled
+    private var speeds: [Double] = []
+    private var pending: Int { speeds.count }
     private var drainWaiters: [UUID: CheckedContinuation<Void, Never>] = [:]
     private var generation = 0
     // every buffer ever scheduled: a stop's delayed rest holds off once anything new was scheduled after it
@@ -121,8 +123,7 @@ final class Player {
 
     // with the engine's gain and speed
     func schedule(_ pcm: Data, _ settings: EngineConfig) throws {
-        device.setSpeed(settings.speed)
-        clock.setSpeed(settings.speed, at: now())
+        if speeds.allSatisfy({ $0 == settings.speed }) { setSpeed(settings.speed) }
         guard pcm.count > 1 else { return }
         if !device.isRunning { try device.start() }
         if !isPaused, !device.isPlaying { device.play() }
@@ -130,14 +131,15 @@ final class Player {
         silence = pending == 0 ? quietSince.map { .now - $0 } ?? .zero : .zero
         dryAt = nil
         quietSince = nil
-        pending += 1
+        speeds.append(settings.speed)
         sound += Double(pcm.count / 2) / 24000
         scheduled += 1
         if !isPaused { clock.runs(at: now()) }
         let scheduledIn = generation
         device.schedule(pcm, gain: settings.gain) { [weak self] in
             guard let self, self.generation == scheduledIn else { return }
-            self.pending -= 1
+            let over = self.speeds.removeFirst()
+            if let next = self.speeds.first, next != over { self.setSpeed(next) }
             if self.pending == 0 {
                 self.clock.holds(at: self.now())
                 self.dryAt = .now
@@ -145,6 +147,11 @@ final class Player {
                 self.releaseWaiters()
             }
         }
+    }
+
+    private func setSpeed(_ speed: Double) {
+        device.setSpeed(speed)
+        clock.setSpeed(speed, at: now())
     }
 
     func pause() {
@@ -186,7 +193,7 @@ final class Player {
         clock.holds(at: now())
         let head = dropped.reduce(played.position) { $0 + $1.upperBound - $1.lowerBound }
         if head < sound { dropped.append(head..<sound) }
-        pending = 0
+        speeds = []
         dryAt = nil
         quietSince = .now
         releaseWaiters()

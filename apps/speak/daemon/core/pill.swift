@@ -26,6 +26,8 @@ struct PillState: Equatable {
         let sentence: PillModel.Sentence
         // queued after the notice that stands: its sentence takes the notice's place
         var isAfterNotice = true
+        // its own notice, up with its sound while the one before stood
+        var notice: PillModel.Notice?
     }
 
     // a read that begins takes the pill
@@ -62,6 +64,10 @@ struct PillState: Equatable {
 
     mutating func showSample() { isSample = true }
     mutating func noticed(_ notice: PillModel.Notice) {
+        if self.notice != nil, ahead.last?.isAfterNotice == true {
+            ahead[ahead.count - 1].notice = notice
+            return
+        }
         self.notice = notice
         for index in ahead.indices { ahead[index].isAfterNotice = false }
     }
@@ -88,7 +94,7 @@ struct PillState: Equatable {
             // a sentence and its first word share a start: the sentence comes first
             if let next, mark.map({ next.start <= $0.start }) ?? true {
                 sentence = next.sentence
-                if next.isAfterNotice { notice = nil }
+                if next.isAfterNotice { notice = next.notice }
                 ahead.removeFirst()
             } else if let mark {
                 sentence?.word = mark.word

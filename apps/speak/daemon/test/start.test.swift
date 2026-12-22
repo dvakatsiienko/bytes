@@ -71,7 +71,7 @@ enum StartTest {
         }
         let press: @MainActor (Keys, PlantedRunner, TimeInterval) async -> Void = { keys, runner, seconds in
             runner.now += seconds
-            keys.reloadIfMissing()
+            keys.reloadIfNeeded()
             await settle()
         }
         let keychain = { (name: String, held: [Engine: String], act: @MainActor (Keys, PlantedRunner) async -> Void, want: String) in
@@ -137,6 +137,34 @@ enum StartTest {
             calls.made.append("\(runner.asked) still")
             await press(keys, runner, 1)
         }, "keys: elevenlabs ok, fish missing, speechify ok | held | keys: elevenlabs ok, fish missing, speechify ok | 2 still | keys: elevenlabs ok, fish missing, speechify ok | 3 asked")
+        await row("a refused key is read again at once, and one that changed is told", { keys, runner, calls in
+            keys.onChange = { calls.made.append("\($0.rawValue) changed") }
+            await keys.load()
+            runner.missing = ["elevenlabs", "speechify"]
+            runner.prefix = "new-"
+            keys.wasRefused(.fish)
+            calls.made.append(keys[.fish] ?? "-")
+            await settle()
+            calls.made = calls.made.filter { !$0.hasPrefix("keys: ") } + [keys[.fish] ?? "-"]
+            await press(keys, runner, 61)
+        }, "fish | fish changed | new-fish | 2 asked")
+        await row("one that stayed is looked for a minute later, not sooner, until it is accepted", { keys, runner, calls in
+            await keys.load()
+            keys.wasRefused(.fish)
+            await settle()
+            await press(keys, runner, 60)
+            await press(keys, runner, 1)
+            keys.wasAccepted(.fish)
+            await press(keys, runner, 61)
+            calls.made = []
+        }, "3 asked")
+        await row("a key the page sets in a refused one's place is told", { keys, runner, calls in
+            await keys.load()
+            keys.onChange = { calls.made.append("\($0.rawValue) changed") }
+            calls.made = []
+            keys.keep("mine", for: .fish)
+            keys.keep("mine", for: .fish)
+        }, "fish changed | 1 asked")
         await row("no press looks before the first load", { keys, runner, _ in await press(keys, runner, 600) }, "0 asked")
         // every keyed engine of the catalogue counts, however many there are
         let keyed = Engine.allCases.filter(\.isCloud)
@@ -163,7 +191,7 @@ enum StartTest {
         rows.append(("a fourth keyed engine's missing key is looked for", "\(four.asked) asked", "2 asked"))
         let none = Keys(run: nil, log: { _ in })
         await none.load()
-        none.reloadIfMissing()
+        none.reloadIfNeeded()
         rows.append(("no runner, no keys", keyed.compactMap { none[$0] }.joined(), ""))
         return check("keys", rows)
     }

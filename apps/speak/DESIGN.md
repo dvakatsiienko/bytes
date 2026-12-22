@@ -226,7 +226,7 @@ every other card shows its brand in its 24px mark alone, and a keyless or restin
 colour on the page at a time.
 
 **The Quiet Rest Rule.** a benched or out-of-quota card carries no amber and no red: a muted badge, a muted meter to
-«back <when>», a locked ▶.
+«back <when>», a locked ▶. a benched kokoro says «restarting» in the meter's place, or «can't read right now» as its note and no meter.
 
 **The Word First Rule.** every state reads as a word in a bordered badge; the colour only repeats it.
 
@@ -298,7 +298,7 @@ below, joined to the header by two inward 16px corners. the pill is one capsule.
   edits carries a 6px indigo dot and an «unsaved edits» bubble.
 - capsule buttons (settings, stop): 32px, a 1px white line at 22%, hover white at 8%; an open popover's trigger fills white at 16%.
 - save: a night-indigo capsule with glass-coloured 600 text, brightening on hover; reset a hairline capsule; then the
-  count («no changes», «3 changes») or, in bad and 600, why the save was refused. disabled controls take half opacity.
+  count («no changes», «unsaved», «3 unsaved») or, in bad and 600, why the save was refused. disabled controls take half opacity.
 
 ### Save bar's week
 - the bar's right half, after the status: the week strip, «listened», «saved», a 1px pill-line divider, «not read aloud». each
@@ -331,7 +331,7 @@ below, joined to the header by two inward 16px corners. the pill is one capsule.
 - **light card** (every other live voice): rail, head row (24px mark, 16 / 600 name, badge, the muted fact line, the «in
   the chain» switch), then the well: a 32px ▶, the wave, the voice, a 1px divider, speed and gain (a slider and a number box each).
 - **resting card** (benched, no quota): a transparent card with no fill, one 52px quiet line — the greyed mark, the
-  muted name and badge, the note, a 96 × 4 muted meter to «back <when> · in <how long>», a «controls» fold, the switch
+  muted name and badge, the note, a 96 × 4 muted meter to «back <when> · in <how long>» (kokoro's says «restarting» there, 14 / 600, no meter), a «controls» fold, the switch
   and a locked ▶. no amber, no red.
 - **no key**: the mark greys, ▶ locks, and the wave's place says «no api key» with «set key»; the field that opens
   keeps the card's height.

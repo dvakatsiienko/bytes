@@ -152,19 +152,19 @@ final class PlantedVoices: ChunkVoices {
     func openAhead(_ chunk: Chunk, with engine: Engine, settings: EngineConfig) { call("ahead \(engine.rawValue) \(chunk.text)") }
     func dropAhead() { call("drop ahead") }
     func hasKey(_ engine: Engine) -> Bool { !keyless.contains(engine) }
-    func reloadMissingKeys() { call("reload keys") }
+    func reloadKeys() { call("reload keys") }
     func balances(_ settings: (Engine) -> EngineConfig) async -> [Engine: Balance] {
         call("balances")
         let asked = balance
         if !balanceWaits.isEmpty { try? await Task.sleep(for: balanceWaits.removeFirst()) }
         return asked
     }
-    func reviveServer(of engine: Engine) { call("revive \(engine.rawValue)") }
+    func reviveServer(of engine: Engine, isBroken: Bool) { call("revive \(engine.rawValue)") }
     // each ask of a local server it was silent on, or answered
     private(set) var silences: [Bool] = []
     func serverIsAsked(_ engine: Engine) {}
     func serverWasSilent(_ engine: Engine) { silences.append(true) }
-    func serverAnswered(_ engine: Engine) { silences.append(false) }
+    func serverAnswered(_ engine: Engine, hasRendered: Bool) { silences.append(false) }
 }
 
 @MainActor

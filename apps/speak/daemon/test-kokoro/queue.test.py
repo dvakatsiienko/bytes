@@ -12,14 +12,14 @@ import numpy as np
 from fastapi import FastAPI
 
 rendered: list[str] = []
-started, free = threading.Event(), threading.Event()
+started, free, broken = threading.Event(), threading.Event(), threading.Event()
 
 
 def pipeline(text, voice, speed):
     rendered.append(text)
     started.set()
     free.wait(5)
-    if text == "breaks":
+    if text == "refused" or broken.is_set():
         raise ValueError("planted")
     yield SimpleNamespace(output=SimpleNamespace(audio=np.zeros(240)), phonemes=text, tokens=[])
 
@@ -64,8 +64,10 @@ async def turns():
 
 
 # `leaving` holds the places of the askers that go, in the order they go; `again` is asked once they went
-async def run(texts, leaving, again=()):
-    rendered.clear(), started.clear(), free.clear()
+async def run(texts, leaving, again=(), breaks=False):
+    rendered.clear(), started.clear(), free.clear(), broken.clear()
+    if breaks:
+        broken.set()
     askers = [Asker(texts[0])]
     await asyncio.to_thread(started.wait, 5)
     for text in texts[1:]:
@@ -95,7 +97,8 @@ ROWS = [
     ("two left, last to first", (["a", "b", "c", "d"], [2, 1]), "a | d → 200 200"),
     ("all left", (["a", "b", "c"], [0, 1, 2]), "a → "),
     ("left and asked again", (["a", "b", "c"], [1], ["b"]), "a | c | b → 200 200 200"),
-    ("a render that breaks holds up nobody", (["breaks", "b", "c"], [1]), "breaks | c → 400 200"),
+    ("a refused text holds up nobody, one plain word tells it", (["refused", "b", "c"], [1]), "refused | Ready. | c → 400 200"),
+    ("a broken model is no refused text", (["a", "b"], [], (), True), "a | Ready. | b | Ready. → 500 500"),
 ]
 
 

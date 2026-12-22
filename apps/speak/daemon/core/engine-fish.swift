@@ -3,7 +3,7 @@ import Foundation
 struct Fish: VoiceEngine {
     // its library is community clones, only as good as the uploaded clip; dima kept Sarah alone after a listen
     // (2026-09-29). s2 reads any language in her voice
-    static let facts = EngineFacts(label: "Fish", keyName: "FISH_API_KEY", streams: true, voices: [Voice(id: "933563129e564b19a115bedd57b7406a", name: "Sarah")])
+    static let facts = EngineFacts(label: "Fish", keyName: "FISH_API_KEY", streams: true, voices: [Voice(id: "933563129e564b19a115bedd57b7406a", name: "Sarah")], noBalance: (402, "no api balance — top up at fish.audio"))
     // no character cap, free until 2026-11-30 (fish's blog also names 08-31; a live call answered 200 on 2026-11-19);
     // after that its non-2xx drops the tier by itself
     private static let model = "s2.1-pro-free"

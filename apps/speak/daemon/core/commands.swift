@@ -52,10 +52,14 @@ func run(_ request: Request, with commands: any DaemonCommands) -> Reply {
         if let refusal = commands.setKey(trimmed, for: engine) { return .error(refusal) }
     // a text read as F4 reads a selection: the per-language chain, cutting off whatever plays (a mod's 🔊, FRM-381)
     case .read(let text):
+        // a hand edit of the settings, the dictionary among them, counts from this read on
+        _ = commands.reload()
         let parts = commands.chunks(of: text)
         guard !parts.isEmpty else { return .error("read: nothing to say") }
         commands.read(parts)
-    case .preview(let text, let engine, let settings): return .began(read: commands.preview(text, with: engine, settings: settings))
+    case .preview(let text, let engine, let settings):
+        guard commands.chunks(of: text).contains(where: { !$0.isCodeBlock }) else { return .error("preview: nothing to say") }
+        return .began(read: commands.preview(text, with: engine, settings: settings))
     }
     return .ok
 }

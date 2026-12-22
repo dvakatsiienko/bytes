@@ -14,6 +14,7 @@ const OPTIONS: [string, string][] = [
 const TRIGGER = /^voice:/u;
 const NOVA = /Nova/u;
 const BELLA = /Bella/u;
+const SKY = /Sky/u;
 
 test('favourites sit on top of the open list', async () => {
   const screen = await render(<Picker favourites = { [ 'af_sky' ] } />);
@@ -36,6 +37,33 @@ test('the picked voice is ticked', async () => {
   await expect
     .element(screen.getByRole('option', { name: BELLA }))
     .toHaveAttribute('data-checked', 'false');
+});
+
+test('the list opens on the set voice, and the arrows go on from it', async () => {
+  const screen = await render(<Picker favourites = { [ 'af_sky' ] } />);
+  await screen.getByRole('button', { name: TRIGGER }).click();
+
+  await expect
+    .element(screen.getByRole('option', { name: NOVA }))
+    .toHaveAttribute('data-selected', 'true');
+  await userEvent.keyboard('{ArrowUp}');
+  await expect
+    .element(screen.getByRole('option', { name: BELLA }))
+    .toHaveAttribute('data-selected', 'true');
+});
+
+test('a set voice the favourites hide leaves the first row highlighted', async () => {
+  const screen = await render(<Picker favourites = { [ 'af_sky' ] } />);
+  const trigger = screen.getByRole('button', { name: TRIGGER });
+  await trigger.click();
+  await screen.getByRole('switch').click();
+  await userEvent.keyboard('{Escape}');
+  await expect.element(screen.getByRole('switch')).not.toBeInTheDocument();
+  await trigger.click();
+
+  await expect
+    .element(screen.getByRole('option', { name: SKY }))
+    .toHaveAttribute('data-selected', 'true');
 });
 
 test('shift enter hearts the highlighted voice', async () => {

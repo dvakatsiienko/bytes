@@ -16,11 +16,12 @@
 - **preview** — the daemon speaking a sample line with a card's unsaved settings
 - **toast** — a short line that rises over the save bar to say what just happened (a save, a reset, a refusal) and fades; the save bar itself says whether edits wait, and names the daemon's refusal of a save until the next edit
 - **first audio budget** — how long a cloud engine may take to start speaking before the chain moves on; 3 s for ukrainian and russian, whose good voices are all in the cloud
-- **benched** — an engine the daemon skips for a while after a quota, auth or network failure; kokoro only when its server is gone, stuck or broke three times in a row, never for being slow, and until the server answers
-- **restarting** — kokoro benched while its server is down: the card's word until the server answers
+- **benched** — an engine the daemon skips for a while after a quota, auth or network failure; kokoro only when its server is gone, stuck or broke three times in a row, never for being slow, and until the server renders a word
+- **restarting** — kokoro benched while its server is down: the card's word until the server renders a word
+- **broken spell** — failed renders of kokoro in a row while its server answers: one restart, and the next good render ends it; still failing after that restart, or within a minute of an earlier one, the card says «can't read right now»
 - **stuck** — kokoro's server silent on three asks in a row, its cpu at rest while each waits; a slow one burns cpu and is only waited out
 - **cover voice** — the voice that reads one sentence kokoro was late on or failed; kokoro still leads the read and reads the next one
-- **no quota** — an engine its provider reports out of credits, found by the daemon's quota probe (at start, on a status older than 10 min, right after a refused request); benched until the provider's refill date (elevenlabs) or for an hour (fish's api balance), and cleared once that time passed, when the probe sees more than at the refusal, or when the engine next succeeds
+- **no quota** — an engine its provider reports out of credits, found by the daemon's quota probe (at start, on a status older than 10 min, right after a refused request); benched until the provider's refill date (elevenlabs) or for an hour (fish's api balance, or its 402), and cleared once that time passed, when the probe sees more than at the refusal, or when the engine next succeeds
 - **x-speak** — the resident daemon (`daemon/`) that owns the hotkeys (F4 reads, or pauses / resumes with nothing selected; ⇧F4 pauses / resumes; F5 stops), the engines and the settings file
 - **one output** — the daemon's audio engine, which every voice plays through
 - **playback** — what the daemon plays: nothing, or one numbered read, running or paused; the pill, the player and `status` all read it
@@ -50,5 +51,5 @@
 - **master volume** — one share, 0 to 100 percent, over every engine's gain
 - **kept sound** — a sentence's rendered sound, held in the daemon's memory to be heard again with no render
 - **hot / cold read** — a cold one is the first 5 minutes or more after the last one's end, or after the daemon's start; the rest are hot
-- **pill state** — one of the ten fixed things a pill can show, behind its sealed boards; a try run shows one or prints it
+- **pill state** — one of the eleven fixed things a pill can show, behind its sealed boards; a try run shows one or prints it
 - **try run** — one text spoken by a tree's own daemon build, beside the live daemon

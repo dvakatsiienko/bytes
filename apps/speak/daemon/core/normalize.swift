@@ -103,13 +103,28 @@ enum Cut {
     // never from inside a word or a url the url rule left
     static let path = "(?<![:/\\w.-])(?:~|\\.{1,2})?/?(?:[\\w.-]+/)+[\\w.-]*"
     static let date = "\\b(\\d{4})-(\\d{2})-(\\d{2})\\b"
+    // «10:30», «9:05:12», «10:00am»: a voice says a raw «10:00» as «ten zero zero». two digits after the colon, so «16:9»
+    // is none; nor is an iso stamp's offset («…T10:30:00+02:00») or a pace («5:30/km», «5:00 min/km»)
+    static let time = "(?<![\\w:.]|:\\d\\d\\+|:\\d\\d:\\d\\d-|T\\d\\d:\\d\\d(?::\\d\\d(?:\\.\\d{1,9})?)?[+-])([01]?\\d|2[0-3]):([0-5]\\d)(?::([0-5]\\d))?(?=\\s?([ap]\\.?m\\b)|(?!:?\\w|\\.\\d|\\s?min/|/(?:km|mi|mile|\\d+\\s?m)\\b))"
+    // whole minutes, never an hour of the day: «took 3:00», «2:00 min», «a 3:00 video»; not «at 3:00», a range, a pace, or a
+    // video with a noun after it, «the 3:00 video call»
+    static let lengthUnit = "\\s?(min(?:s|utes?)?|h(?:rs?|ours?)?)\\b(?!/)"
+    static let length = "(?<=\\b(?:took|takes|ran|lasts|lasted)\\s)(\\d{1,2}):00(?![:\\w/]|\\.\\d|\\s?[ap]\\.?m\\b|\\s?min/|\\s?(?:-|–|—|to|until|till)\\s?\\d{1,2}:\\d)(?:\(lengthUnit))?"
+        + "|(?<![\\w:.]|\\b(?:at|by|from|until|till|since|before|after)\\s)(\\d{1,2}):00(?:\(lengthUnit)"
+        + "|(?=\\s(?:video|timer)s?\\b\\s*(?:[^\\w\\s]|\\R|$|(?:and|or|is|was|on|of|about|from|that|to|for|in|by)\\b)))"
     static let ip = "\\b(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\b"
-    static let port = "(?<![\\w.-])([A-Za-z0-9][\\w.-]*):(\\d{2,5})\\b"
+    static let codeKinds = "ts|tsx|js|md|json|sh|py|swift|go|yaml|toml"
+    // the ending of a file name before its line: one of ours, or any that is no common domain's before a number too small
+    // for a port («theme.css:42», never «host.dev:8080» or «example.com:443»)
+    static let lineEnding = "\\.((?:\(codeKinds))(?=:\\d)|(?!(?:com|net|org|io|dev|app|ai|co|uk|local|lan|prod|test|mail):)[A-Za-z][A-Za-z0-9]{0,4}(?=:(?!(?:80|443)\\b)\\d{1,3}\\b))"
+    static let fileLine = "\\b(\\w+)\(lineEnding):(\\d+)\\b"
+    // a host has a letter or is an ip: two numbers alone are a time, a score or a ratio, and an iso stamp is a time too
+    static let port = "(?<![\\w.-])(?![\\w.-]*\(lineEnding):|\\d{4}-\\d{2}-\\d{2}T)((?=[\\w.-]*[A-Za-z]|\\d{1,3}(?:\\.\\d{1,3}){3}:)[A-Za-z0-9][\\w.-]*):(\\d{2,5})\\b"
     static let ticket = "\\b([A-Z]{2,6})-(\\d+)\\b"
     static let version = "\\bv?(\\d+(?:\\.\\d+){1,3})\\b"
-    static let fileName = "\\b\\w+\\.(?:ts|tsx|js|md|json|sh|py|swift|go|yaml|toml)\\b"
+    static let fileName = "\\b\\w+\\.(?:\(codeKinds))\\b"
     static func unit(_ lists: WordLists) -> String {
-        "(\\d)\\s?(\(lists.units.keys.sorted { $0.count > $1.count }.map(NSRegularExpression.escapedPattern).joined(separator: "|")))(?!\\w)"
+        "(\\d)\\s?(\(lists.units.keys.sorted { $0.count > $1.count }.map(NSRegularExpression.escapedPattern).joined(separator: "|")))(/s(?:ec)?)?(?!\\w)"
     }
     // a decade, never seconds: «'90s», «1990s»
     static let decade = "(?:['‘’](\\d)0|\\b(1[1-9]|20)(\\d)0)s\\b"
@@ -118,7 +133,7 @@ enum Cut {
     static func all(_ lists: WordLists) -> [(String, NSRegularExpression.Options, kind: String)] {
         [(fileLink, .caseInsensitive, "a link"), (url, .caseInsensitive, "a link"), (uuid, [], "an id"), (commit, [], "an id"), (token, [], "an id"),
          (pid, .caseInsensitive, "an id"), (path, [], "a path"), (date, [], "a date"), (ip, [], "an address"), (port, [], "an address"),
-         (ticket, [], "a ticket id"), (version, [], "a version"), (unit(lists), .caseInsensitive, "a unit"), (fileName, [], "a file name")]
+         (ticket, [], "a ticket id"), (version, [], "a version"), (unit(lists), .caseInsensitive, "a unit"), (fileLine, [], "a file name"), (fileName, [], "a file name")]
     }
 }
 
@@ -160,6 +175,8 @@ private func sentenceEndDropped(_ path: Substring) -> Substring {
 // a file name has a word before its extension («exa.md»), a version has digits («24.x»); a sentence end the line-break
 // rule put on the leaf is not an extension either
 private func isPath(_ path: Substring) -> Bool {
+    // «React/Next.js» is names side by side: every part opens on a capital and the last ends on «.js»
+    if path.range(of: "^(?:[A-Z][\\w.-]*/)+[A-Z][\\w-]*\\.js\\.?$", options: .regularExpression) != nil { return false }
     let parts = path.split(separator: "/").filter { !["~", ".", ".."].contains($0) }
     let hasExtension = parts.last?.range(of: "[A-Za-z][\\w-]*\\.[A-Za-z]\\w*\\.?$", options: .regularExpression) != nil
     return path.first.map { "~./".contains($0) } == true || path.hasSuffix("/") || hasExtension
@@ -181,6 +198,8 @@ private func cutLatin(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleane
     // a path says only its last part, before the rules that rewrite a version, a date, a ticket or an id, so a folder
     // named like one never breaks the path apart, as the count above takes a path before an id
     if cleaner.on(.paths) {
+        // «localhost:3000/docs/readme.md»: the path starts after the port, and the port is said
+        t = t.replacing("(\(Cut.port))/(?=\\w)", "$1 ")
         t = t.replacing(Cut.path) { g in
             let path = dropStop(g[0])
             guard isPath(path) else { return g[0] }
@@ -198,9 +217,24 @@ private func cutLatin(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleane
             return "\(months[month - 1]) \(day), \(g[1])"
         }
     }
+    if cleaner.on(.dates) {
+        t = t.replacing(Cut.length, .caseInsensitive) { g in
+            // the pattern takes any script's digits, «٣:00» among them
+            guard let count = Int(g[1].isEmpty ? g[3] : g[1]) else { return g[0] }
+            let unit = (g[2] + g[4]).lowercased().hasPrefix("h") ? "hour" : "minute"
+            // a video or a timer after it: «a 3 minute video»
+            return "\(count) \(unit)\(count == 1 || g[1].isEmpty && g[4].isEmpty ? "" : "s")"
+        }
+        t = t.replacing(Cut.time, .caseInsensitive) { g in
+            guard let number = Int(g[1]) else { return g[0] }
+            let hour = "\(number)", minute = g[2] == "00" ? "" : g[2].hasPrefix("0") ? " oh \(g[2].suffix(1))" : " \(g[2])"
+            if !g[3].isEmpty { return "\(hour) \(g[2]) \(g[3])" }
+            return hour + (minute.isEmpty && g[4].isEmpty ? " o'clock" : minute)
+        }
+    }
     if cleaner.on(.addresses) { t = t.replacing("\\b127\\.0\\.0\\.1\\b", "localhost") }
+    if cleaner.on(.addresses) { t = t.replacing(Cut.port, "$2 port $3").replacing("(?<=^|[\\s(]):(\\d{4,5})\\b", "port $1") }
     if cleaner.on(.addresses) { t = t.replacing(Cut.ip, "$1 dot $2 dot $3 dot $4") }
-    if cleaner.on(.addresses) { t = t.replacing(Cut.port, "$1 port $2") }
     if cleaner.on(.ticketIds) { t = t.replacing(Cut.ticket) { g in "\(spell(g[1])) \(g[2])" } }
     if cleaner.on(.versions) {
         t = t.replacing(Cut.version) { g in
@@ -210,9 +244,9 @@ private func cutLatin(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleane
         }
     }
     if cleaner.on(.units) { t = t.replacing(Cut.decade) { g in decade(g) } }
-    if cleaner.on(.units) { t = t.replacing(Cut.unit(lists), .caseInsensitive) { g in "\(g[1]) \(lists.units[g[2].lowercased()] ?? g[2])" } }
-    // a bare «audio/video» is two words, not a path; it waits for the units, so «kb/s» is said as one. a path the rules
-    // above laid bare («localhost:3000/docs/readme.md» once the port rule ran) still says its last part
+    if cleaner.on(.units) { t = t.replacing(Cut.unit(lists), .caseInsensitive) { g in "\(g[1]) \(lists.units[g[2].lowercased()] ?? g[2])\(g[3].isEmpty ? "" : " per second")" } }
+    // a bare «audio/video» is two words, not a path; it waits for the units, so «10 kb/s» is said as one. a path the rules
+    // above laid bare still says its last part
     if cleaner.on(.paths) {
         t = t.replacing(Cut.path) { g in
             let path = dropStop(g[0]), parts = pathParts(path)
@@ -229,8 +263,8 @@ private func pathParts(_ path: Substring) -> [Substring] {
 private func rewriteLatin(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleaner) -> SourcedText {
     var t = text
     // a number after a file name is its line: «reminders.md:43» reads «reminders dot md, line 43»
-    if cleaner.on(.codeNames) { t = t.replacing("\\b(\\w+)\\.(ts|tsx|js|md|json|sh|py|swift|go|yaml|toml):(\\d+)\\b", "$1 dot $2, line $3") }
-    if cleaner.on(.codeNames) { t = t.replacing("\\b(\\w+)\\.(ts|tsx|js|md|json|sh|py|swift|go|yaml|toml)\\b", "$1 dot $2") }
+    if cleaner.on(.codeNames) { t = t.replacing(Cut.fileLine, "$1 dot $2, line $3") }
+    if cleaner.on(.codeNames) { t = t.replacing("\\b(\\w+)\\.(\(Cut.codeKinds))\\b", "$1 dot $2") }
     if cleaner.on(.codeNames) { t = t.replacing("\\b(\\w+)\\.([a-z]+[A-Z]\\w*)\\b", "$1 dot $2") }
     if cleaner.on(.codeNames) { t = t.replacing("([A-Za-z]):([A-Za-z])", "$1 $2") }
     // «GitHub» taught as a word is one

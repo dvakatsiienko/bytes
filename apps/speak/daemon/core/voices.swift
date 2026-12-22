@@ -10,7 +10,7 @@ final class Voices: ChunkVoices {
     private var cache = SoundCache()
     // asked before its turn: the next chunk, whose wait for the first sound (0.5–3 s on fish's free tier) then hides
     // behind the audio, or a local server's render of this one, while a cloud engine races its deadline
-    private var ahead: [Engine: (text: String, key: SoundCache.Key?, pieces: Pieces)] = [:]
+    private var ahead: [Engine: (text: String, key: SoundCache.Key?, apiKey: String?, pieces: Pieces)] = [:]
 
     init(_ parts: EngineParts, player: Player, keys: Keys, servers: [Engine: KokoroServer]) {
         self.player = player
@@ -21,11 +21,14 @@ final class Voices: ChunkVoices {
 
     func voices(of engine: Engine) -> [Voice] { engines[engine]?.voices() ?? [] }
     func hasKey(_ engine: Engine) -> Bool { keys[engine] != nil }
-    func reloadMissingKeys() { keys.reloadIfMissing() }
-    func reviveServer(of engine: Engine) { Task { await servers[engine]?.revive() } }
+    func reloadKeys() { keys.reloadIfNeeded() }
+    func reviveServer(of engine: Engine, isBroken: Bool) { Task { await servers[engine]?.revive(isBroken: isBroken) } }
     func serverIsAsked(_ engine: Engine) { servers[engine]?.isAsked() }
     func serverWasSilent(_ engine: Engine) { servers[engine]?.wasSilent() }
-    func serverAnswered(_ engine: Engine) { servers[engine]?.answered() }
+    func serverAnswered(_ engine: Engine, hasRendered: Bool) {
+        servers[engine]?.answered()
+        if hasRendered { servers[engine]?.rendered() }
+    }
 
     func balances(_ settings: (Engine) -> EngineConfig) async -> [Engine: Balance] {
         await withTaskGroup(of: (Engine, Balance?).self) { group in
@@ -43,28 +46,31 @@ final class Voices: ChunkVoices {
     func openAhead(_ chunk: Chunk, with engine: Engine, settings: EngineConfig) {
         let key = SoundCache.Key(chunk, engine, settings)
         guard cache[key] == nil else { return }
-        ahead[engine] = (try? engines[engine]?.render(chunk, settings, key: keys[engine])).map { (chunk.text, key, $0) }
+        ahead[engine] = (try? engines[engine]?.render(chunk, settings, key: keys[engine])).map { (chunk.text, key, keys[engine], $0) }
     }
 
     func speak(_ chunk: Chunk, with engine: Engine, settings: @escaping () -> EngineConfig, deadline: Duration?, onMarks: @escaping ([Mark]) -> Void, onAudio: @escaping (_ isCached: Bool) -> Void) async throws {
         ahead = ahead.filter { $0.value.text == chunk.text }
         let key = SoundCache.Key(chunk, engine, settings())
         // a voice changed since is asked anew
-        let opened = ahead.removeValue(forKey: engine).flatMap { $0.key == key ? $0.pieces : nil }
+        let opened = ahead.removeValue(forKey: engine).flatMap { $0.key == key ? $0 : nil }
+        let apiKey = opened == nil ? keys[engine] : opened?.apiKey
         if let sound = cache[key] {
             let pieces = Pieces { line in
                 sound.forEach { line.yield($0) }
                 line.finish()
             }
+            try await play(pieces, of: chunk, into: player, settings: settings, deadline: deadline, onMarks: onMarks) { onAudio(true) }
+        } else if let pieces = try opened?.pieces ?? engines[engine]?.render(chunk, settings(), key: apiKey) {
             do {
-                try await play(pieces, of: chunk, into: player, settings: settings, deadline: deadline, onMarks: onMarks) { onAudio(true) }
-            } catch where !(error is CancellationError) {
-                // the output's failure, never the engine's: it was not asked
-                throw EngineError.noSound
+                let sound = try await play(pieces, of: chunk, into: player, settings: settings, deadline: deadline, onMarks: onMarks) { onAudio(false) }
+                cache.keep(sound, as: key)
+                keys.wasAccepted(engine)
+            } catch let refusal as EngineError where refusal.isOfKey {
+                guard apiKey == keys[engine] else { throw EngineError.oldKey }
+                if case .status(401) = refusal { keys.wasRefused(engine) }
+                throw refusal
             }
-        } else if let pieces = try opened ?? engines[engine]?.render(chunk, settings(), key: keys[engine]) {
-            let sound = try await play(pieces, of: chunk, into: player, settings: settings, deadline: deadline, onMarks: onMarks) { onAudio(false) }
-            cache.keep(sound, as: key)
         }
     }
 }

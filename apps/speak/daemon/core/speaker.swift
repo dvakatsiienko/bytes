@@ -11,14 +11,15 @@ protocol ChunkVoices: AnyObject {
     // what was asked ahead and not used yet
     func dropAhead()
     func hasKey(_ engine: Engine) -> Bool
-    func reloadMissingKeys()
+    // those missing, and those a provider refused
+    func reloadKeys()
     func balances(_ settings: (Engine) -> EngineConfig) async -> [Engine: Balance]
-    // a down server: started again until it answers
-    func reviveServer(of engine: Engine)
+    // a down server: started again until it answers. a broken one answers and renders nothing
+    func reviveServer(of engine: Engine, isBroken: Bool)
     // a local server's asks, and which it answered: three silent ones in a row may be a stuck one
     func serverIsAsked(_ engine: Engine)
     func serverWasSilent(_ engine: Engine)
-    func serverAnswered(_ engine: Engine)
+    func serverAnswered(_ engine: Engine, hasRendered: Bool)
 }
 
 @MainActor
@@ -53,6 +54,8 @@ final class Speaker: ReadTarget {
     private var skipUntil: [Engine: Date] = [:]
     // a local server's breaks in a row; a sentence it spoke or refused starts again
     private var breaks: [Engine: Int] = [:]
+    // up, and renders nothing, with no restart on its way
+    private var cannotRead: Set<Engine> = []
     // the silence before each sentence of this read another voice covered
     private var covered: [Duration] = []
     private var restarts = 0
@@ -78,14 +81,15 @@ final class Speaker: ReadTarget {
     // the admin asks every few seconds: a status older than 10 min refreshes the quota behind this answer
     func health() -> [String: Health] {
         if quotaProbedAt.map({ Date().timeIntervalSince($0) > 600 }) ?? true { Task { await probeQuota() } }
+        let stamp = { (date: Date) in ISO8601DateFormatter().string(from: date) }
         var result: [String: Health] = [:]
         for engine in Engine.allCases {
             let needsKey = engine.isCloud && !voices.hasKey(engine)
             let until = skipUntil[engine].flatMap { $0 > Date() ? $0 : nil }
             let hold = outOfQuota[engine].flatMap { $0.until > Date() ? $0 : nil }
             result[engine.rawValue] = needsKey ? Health(state: .noKey)
-                : hold.map { Health(state: .noQuota, note: $0.note) }
-                ?? until.map { Health(state: .benched, until: $0 == .distantFuture ? nil : ISO8601DateFormatter().string(from: $0)) } ?? Health(state: .live)
+                : hold.map { Health(state: .noQuota, until: $0.until == $0.refills ? stamp($0.until) : nil, note: $0.note) }
+                ?? until.map { Health(state: .benched, until: $0 == .distantFuture ? nil : stamp($0), note: cannotRead.contains(engine) ? "can't read right now" : nil) } ?? Health(state: .live)
         }
         return result
     }
@@ -104,11 +108,18 @@ final class Speaker: ReadTarget {
 
     // off until it answers, never by the clock
     func serverIsDown(of engine: Engine) { skipUntil[engine] = .distantFuture }
-    func serverRestarted() { if isSpeaking { restarts += 1 } }
+    // the refusal and the empty balance were the old key's
+    func keyChanged(of engine: Engine) { (skipUntil[engine], outOfQuota[engine]) = (nil, nil) }
+    func serverRestarted(of engine: Engine) {
+        cannotRead.remove(engine)
+        if isSpeaking { restarts += 1 }
+    }
+    func serverIsBroken(of engine: Engine) { cannotRead.insert(engine) }
     // the next sentence can use it
     func serverIsWarm(of engine: Engine) {
         skipUntil[engine] = nil
         breaks[engine] = nil
+        cannotRead.remove(engine)
     }
 
     private func happened(_ event: PlaybackEvent, letters: Int = 0) {
@@ -167,7 +178,7 @@ final class Speaker: ReadTarget {
         if isSpeaking { cut(.overtaken) } else { takeOrder() }
         tally = ReadTally(time: Date(), app: app, cuts: parts.map(\.cuts).reduce(CutCount(), +))
         speak(parts, only: nil, pressed: pressed)
-        voices.reloadMissingKeys()
+        voices.reloadKeys()
     }
 
     // the control socket's read: whatever sounds is cut, and no key is looked for
@@ -216,6 +227,7 @@ final class Speaker: ReadTarget {
             var isFirst = true
             // the engine the pill last said reads in the chain's first one's place
             var toldFellThrough: Engine?
+            var toldCannotRead = false
             // each language's own: a cloud engine that missed its first chunk's budget never takes over mid-read
             var leads: [Lang: Engine] = [:]
             // a lead that answered itself: one heard from before alone may still hang
@@ -226,6 +238,8 @@ final class Speaker: ReadTarget {
             var standIns: [Lang: Engine] = [:]
             // the piece before was a cover's: the sentence's later pieces are not counted again
             var hasCovered = false
+            // sentences in a row the sound output would not start for: no next voice would be heard either
+            var unheard = 0
             // a preview asks an engine benched before it began
             let ignored = only == nil ? [:] : skipUntil
             let benched = { self.skipUntil.filter { ignored[$0.key] != $0.value } }
@@ -310,9 +324,14 @@ final class Speaker: ReadTarget {
                                self.outOfQuota[first].map({ $0.until > Date() }) == true {
                                 self.pill.noticed(.fellThrough(from: first, to: engine))
                                 toldFellThrough = engine
+                            // one line at a time: due on the same sentence, this one waits for the next
+                            } else if only == nil, !toldCannotRead, let broken = self.saved().chain[chunk.lang]?.prefix(while: { $0 != engine }).first(where: { self.cannotRead.contains($0) && $0.speaks(chunk.lang) }) {
+                                self.pill.noticed(.cannotRead(broken, to: engine))
+                                toldCannotRead = true
                             }
                             isFirst = false
                             isHeard = true
+                            unheard = 0
                             wasAsked = !isCached
                             self.tally?.heard(engine)
                             let server = covers(engine)
@@ -326,7 +345,9 @@ final class Speaker: ReadTarget {
                         if wasAsked {
                             outOfQuota[engine] = nil
                             breaks[engine] = nil
-                            if engine.facts.isLocalServer { voices.serverAnswered(engine) }
+                            // a preview speaks for no read, good or bad
+                            if only == nil { cannotRead.remove(engine) }
+                            if engine.facts.isLocalServer { voices.serverAnswered(engine, hasRendered: only == nil) }
                         }
                         if isHeard, wasAsked, only != nil || engine.facts.isLocalServer { skipUntil[engine] = nil }
                         // a cloud voice with nothing to say, «…», leads nothing
@@ -348,9 +369,18 @@ final class Speaker: ReadTarget {
                         if isHeard { write("\(part) → \(engine.rawValue), cut off") }
                         // a stream cut off by its own deadline can say «cancelled»: the read goes on
                         let error = error is CancellationError ? EngineError.timeout : error
+                        if case EngineError.noOutput = error {
+                            write("\(part): the sound output did not start")
+                            if engine.facts.isLocalServer { voices.serverAnswered(engine, hasRendered: false) }
+                            // a sentence cut in pieces is one
+                            if !chunk.isRestOfSentence || unheard == 0 { unheard += 1 }
+                            break
+                        }
                         let decision = handle(error, from: engine, isPreview: only != nil)
                         // a chunk that was heard is never read again by the next engine
                         if isHeard { break }
+                        // its new key was not asked yet
+                        if case EngineError.oldKey = error { line.insert(engine, at: 0) }
                         if engine.facts.isLocalServer {
                             if decision.asksAgain, askedFirst == nil {
                                 askedFirst = asked
@@ -369,6 +399,8 @@ final class Speaker: ReadTarget {
                 }
                 tally?.ended(end: player.sound)
                 player.chunkEnded(letters: chunk.text.count)
+                // one may be an output that changes; two, and the rest would be asked for nobody
+                if unheard == 2 { break }
             }
             await player.drained()
             if !Task.isCancelled {
@@ -401,7 +433,7 @@ final class Speaker: ReadTarget {
             let failure = serverFailure(error)
             if failure == .broke { breaks[engine, default: 0] += 1 }
             if failure == .refusedText { breaks[engine] = nil }
-            failure == .slow ? voices.serverWasSilent(engine) : voices.serverAnswered(engine)
+            failure == .slow ? voices.serverWasSilent(engine) : voices.serverAnswered(engine, hasRendered: false)
         }
         // a preview's failure takes nothing from the reads after it
         let decision = bench(for: error, from: engine, breaks: isPreview ? 1 : breaks[engine] ?? 1)
@@ -414,7 +446,7 @@ final class Speaker: ReadTarget {
         if decision.isDown {
             if !isPreview { serverIsDown(of: engine) }
             // off the hot path
-            voices.reviveServer(of: engine)
+            voices.reviveServer(of: engine, isBroken: !isPreview && serverFailure(error) == .broke)
         }
         write("\(engine.rawValue) skipped: \(error)\(decision.isDown ? ", off until its server answers" : decision.seconds.map { ", off for \(Int($0)) s" } ?? "")")
         if case EngineError.status(let code) = error, let note = engine.type.refusalNote(status: code, model: settings(engine).model) { write(note) }
