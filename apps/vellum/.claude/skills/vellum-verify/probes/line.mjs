@@ -1,15 +1,21 @@
 // line.mjs all <port> <job> <pid> <session> [shots dir] — the line from the panel to the open ask's spot, read in every frame
 // while a real mouse drags the boards about, at three zooms. One `✅` or `🐞` line an ask.
+import { spawnSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { drive } from './drive.mjs';
+import { app, drive } from './drive.mjs';
 
 const [ part, port, job, pid, session, shots ] = process.argv.slice(2);
 if (!(part && port && job && pid && session)) {
   console.error('line: all <port> <job> <pid> <session> [shots dir]');
   process.exit(2);
 }
-const { ab, check, js, page, rest, tally, view } = drive(port, job, session);
+const { ab, check, js, page, rest, tally, until, view } = drive(
+  port,
+  job,
+  session,
+);
 
 /** reads the line once a frame, as it was painted, until `stopReading` */
 const startReading = () =>
@@ -266,6 +272,54 @@ for (const { id, isMoved } of asks) {
   );
   if (shots) ab('screenshot', join(shots, `${ id }.png`));
 }
+// a comment on an element the designer then takes away: its line goes with it, and nothing else has to move
+spawnSync(
+  'node',
+  [
+    'cli/vellum.ts',
+    'comments',
+    job,
+    'open',
+    '--as',
+    'clio',
+    'Main',
+    'Jessica',
+    'right?',
+  ],
+  { cwd: app },
+);
+const { boards: folder } = JSON.parse(
+  readFileSync(join(job, 'asks.json'), 'utf8'),
+);
+const main = join(job, folder, 'Main.dc.html');
+const html = readFileSync(main, 'utf8');
+const { comments } = await view();
+const { address, number } = comments.at(-1);
+const isTied = () =>
+  js(() => !document.querySelector('[data-leader]').hasAttribute('hidden'));
+ab('open', `${ page }/comment/${ number }`);
+ab('wait', '[data-ring]');
+await rest(900);
+const wasTied = isTied();
+writeFileSync(
+  main,
+  html
+    .replace(` data-vellum="${ address.number }"`, '')
+    .replaceAll('Jessica', 'Nobody'),
+);
+const isLeft = await until(isTied, (is) => !is);
+const isSaid = js(() =>
+  document.querySelector('aside').innerText.includes('moved'),
+);
+writeFileSync(main, html);
+check(
+  'a spot taken off its board takes its line along',
+  wasTied && !isLeft && isSaid,
+  wasTied,
+  isLeft,
+  isSaid,
+);
+
 // what one move of the view costs, all boards on screen
 ab('open', page);
 await rest(800);

@@ -45,7 +45,10 @@ export const Comment = (props: CommentProps) => {
         } }>
         <span aria-hidden className = 'grid size-3 shrink-0 place-items-center'>
           { isOpen || props.isNext ? (
-            <span className = 'lamp' data-lamp = { isOpen || undefined } />
+            <span
+              className = 'lamp'
+              data-lamp = { (isOpen && !isMoved) || undefined }
+            />
           ) : (
             <span
               className = { cn(
