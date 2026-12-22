@@ -42,7 +42,7 @@ const ask = (id: string, question: string, options = [ 'x', 'y' ]) => ({
   question,
 });
 
-const writeAsks = (round: number, asks: { id: string }[]) =>
+const writeAsks = (round: number, asks: object[]) =>
   writeFileSync(
     join(job, 'asks.json'),
     JSON.stringify({ asks, boards: 'boards', round }),
@@ -52,7 +52,9 @@ const writeAsks = (round: number, asks: { id: string }[]) =>
 const printed = async () => {
   const log = await readJobLog(job);
 
-  return log.handovers.map((handover) => describeHandover(log, handover));
+  return [
+    ...Map.groupBy(log.handovers, ({ handover }) => handover).values(),
+  ].map((parts) => describeHandover(log, parts));
 };
 
 const firstAsk = async () => (await readJob(job)).asks[ 0 ];
@@ -107,6 +109,22 @@ describe('a handover', () => {
     writeAsks(2, [ ask('ask-3', 'something new?') ]);
     await sendToDesigner(job);
     expect((await printed())[ 0 ]).toContain('ask-1: «y» — x or y?');
+  });
+
+  it('of two rounds is given whole when a wait reads between its parts', async () => {
+    await writeAnswer(job, { id: 'ask-1', note: 'old', pick: 0 });
+    pin('ask-3');
+    writeAsks(2, [ ask('ask-3', 'something new?') ]);
+    await writeAnswer(job, { id: 'ask-3', note: 'new', pick: 0 });
+    // the wait saw the older round's part alone and marked it
+    const [ part ] = (await readJobLog(job)).handovers;
+    await markDelivered(job, part?.id ?? '');
+    const { fresh } = handoversFor(
+      await readJobLog(job),
+      { before: new Set(), printed: new Set([ part?.id ?? '' ]) },
+      () => false,
+    );
+    expect(describeHandover(await readJobLog(job), fresh)).toContain('new');
   });
 
   it('is not made by a note saved on leaving the line', async () => {
@@ -263,6 +281,35 @@ describe('the log', () => {
       readFileSync(join(job, 'answers.json'), 'utf8'),
     ]).toEqual([ first, old ]);
     expect(first).toMatchObject({ pick: 1 });
+  });
+});
+
+describe('an old answers.json', () => {
+  const importOld = (answers: object, round = 1) => {
+    writeFileSync(
+      join(job, 'answers.json'),
+      JSON.stringify({ answers, sent: [] }),
+    );
+    writeAsks(round, [
+      {
+        ...ask('ask-1', 'x or y?'),
+        applied: { at: '2026-10-02T12:00:00.000Z', in: 'v2' },
+      },
+      ask('ask-2', 'and now?'),
+    ]);
+  };
+
+  it('keeps an ask open that was applied, then reopened', async () => {
+    importOld({ 'ask-1': { notes: [], pick: null, rev: 'a' } });
+    expect((await firstAsk())?.state).toBe('open');
+  });
+
+  it('keeps an ask open that waits since before the log', async () => {
+    importOld({}, 3);
+    await readJob(job);
+    const file = JSON.parse(readFileSync(join(job, 'asks.json'), 'utf8'));
+    writeAsks(4, file.asks);
+    expect((await readJob(job)).asks[ 1 ]?.state).toBe('open');
   });
 });
 

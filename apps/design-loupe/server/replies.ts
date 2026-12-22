@@ -3,12 +3,12 @@ import type { Log, Reply, Thread } from './log.ts';
 
 /** the log in the designer's words: a handover as `wait` prints it, and the replies it asks for */
 
-/** one handover: every answer with its question, every note in full */
+/** one handover, all its parts: every answer with its question, every note in full */
 export const describeHandover = (
   log: Log,
-  handover: Log[ 'handovers' ][ number ],
+  parts: readonly Log[ 'handovers' ][ number ][],
 ) => {
-  const given = new Set(handover.replies);
+  const given = new Set(parts.flatMap((part) => part.replies));
   const answers = log.threads.flatMap((thread) => {
     const last = thread.replies.findLastIndex((reply) => given.has(reply.id));
     if (last === -1) return [];
@@ -36,7 +36,7 @@ export const describeHandover = (
   const open = answers.length - count;
 
   return [
-    `round ${ handover.round } handed over (${ handover.by }): ${ count } ${ count === 1 ? 'answer' : 'answers' }${ open > 0 ? `, ${ open } still open` : '' }`,
+    `round ${ parts[ 0 ]?.round } handed over (${ parts[ 0 ]?.by }): ${ count } ${ count === 1 ? 'answer' : 'answers' }${ open > 0 ? `, ${ open } still open` : '' }`,
     ...answers.map(({ text }) => text),
   ].join('\n');
 };

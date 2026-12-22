@@ -21,7 +21,7 @@ Local only: `bun run dev`, no vercel project, no deploy. Scripts: `package.json`
   `applied`. Lines are only added; their order decides, never a time. A reply sits in the round it was said
   in, and what became of it sits in the same file, so a finished round's file can be deleted alone.
 - `loupe round` makes the round's file and stamps each new ask with its `round` in `asks.json`; keep that
-  field when you rewrite the asks. It is how an ask of a cleared round reads «cleared» and not «open».
+  field when you rewrite the asks, and drop it when you give an id to another question. It is how an ask of a cleared round reads «cleared» and not «open».
 - `server/log.ts` — the log as plain functions: its line shapes, the fold into threads, what is staged, what
   a `wait` prints. `server/log-file.ts` — the file itself. `server/replies.ts` — its words for the designer.
 - `server/old-answers.ts` — a job from before the log: its `answers.json` is read once, at the first read of

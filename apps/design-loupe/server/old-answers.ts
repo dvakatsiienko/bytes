@@ -76,7 +76,8 @@ export const importAnswers = (
         ? [ reply(answer.at, '', true) ]
         : []),
       // applied, then changed: the older pick is not on file, the time it was applied is
-      ...(applied !== undefined &&
+      ...(answer.at !== undefined &&
+      applied !== undefined &&
       applied !== answer.at &&
       !notes.some((note) => note.at === applied)
         ? [{ ...reply(applied, '', false), ready: true }]
@@ -106,13 +107,13 @@ export const importAnswers = (
       },
       // the designer worked from these long ago
       {
-        at:       sent.at,
-        author:   'designer',
-        handover: id,
-        id:       `import-delivered-${ sent.at }`,
-        kind:     'delivered',
-        pid:      0,
-        round:    sent.round,
+        at:     sent.at,
+        author: 'designer',
+        id:     `import-delivered-${ sent.at }`,
+        kind:   'delivered',
+        pid:    0,
+        round:  sent.round,
+        sent:   id,
       },
     ];
   });

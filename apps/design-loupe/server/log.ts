@@ -40,18 +40,20 @@ const replySchema = z.discriminatedUnion('kind', [
 
 const messageSchema = z.discriminatedUnion('kind', [
   ...replySchema.options,
-  /** a handover: these replies went to the designer; one line in every file it took replies from */
+  /** a handover, or its part in this file: a press that takes replies of two rounds writes one line in each */
   base.extend({
     by:       z.enum([ 'all answered', 'send to designer' ]),
+    /** shared by the parts of one press */
     handover: z.string(),
     kind:     z.literal('sent'),
     replies:  z.array(z.string()),
   }),
-  /** `wait` printed that handover; its pid tells a wait still running from one that ended */
+  /** `wait` printed that `sent` line; its pid tells a wait still running from one that ended */
   base.extend({
-    handover: z.string(),
-    kind:     z.literal('delivered'),
-    pid:      z.number().int(),
+    kind: z.literal('delivered'),
+    pid:  z.number().int(),
+    /** the id of the `sent` line */
+    sent: z.string(),
   }),
   /** the designer read an answer, or applied it; `reply` is the version it means */
   aboutAsk.extend({ kind: z.literal('seen'), reply: z.string() }),
@@ -103,7 +105,7 @@ const isSameAsk = (
 /** everything the log says, folded once: a thread per ask, the handovers, what was delivered */
 export const foldLog = (messages: readonly Message[]): Log => {
   const threads: Thread[] = [];
-  const handovers = new Map<string, Handover>();
+  const handovers: Handover[] = [];
   const delivered = new Map<string, number[]>();
   const sentReplies = new Set<string>();
   const lastThreadOf = (ask: string) =>
@@ -134,19 +136,12 @@ export const foldLog = (messages: readonly Message[]): Log => {
         if (message.replies.length > 0 && replies.length === 0) break;
 
         for (const id of replies) sentReplies.add(id);
-        const { at, by, handover: id, round } = message;
-        handovers.set(id, {
-          at,
-          by,
-          id,
-          replies: [ ...(handovers.get(id)?.replies ?? []), ...replies ],
-          round,
-        });
+        handovers.push({ ...message, replies });
         break;
       }
       case 'delivered':
-        delivered.set(message.handover, [
-          ...(delivered.get(message.handover) ?? []),
+        delivered.set(message.sent, [
+          ...(delivered.get(message.sent) ?? []),
           message.pid,
         ]);
         break;
@@ -167,10 +162,8 @@ export const foldLog = (messages: readonly Message[]): Log => {
 
   return {
     delivered,
-    // the files come round by round, and one handover can start in an older round's file
-    handovers: [ ...handovers.values() ].toSorted((a, b) =>
-      a.at < b.at ? -1 : 1,
-    ),
+    // the files come round by round, and a late part can sit in an older round's file
+    handovers: handovers.toSorted((a, b) => (a.at < b.at ? -1 : 1)),
     sentReplies,
     threads,
   };
@@ -205,6 +198,8 @@ export const stagedOf = (log: Log, thread: Thread) => {
   );
   const isNews =
     staged.length < thread.replies.length ||
+    // it takes back a pick whose round is gone
+    thread.replies[ 0 ]?.kind === 'reopen' ||
     standingOf(thread.replies).ready ||
     staged.some((reply) => reply.kind === 'answer' && reply.note !== '');
 
@@ -231,12 +226,14 @@ export const stateOf = (thread: Thread | undefined): AskState => {
 };
 
 /** the version the designer has read: never a reply still staged, or one no `wait` printed yet */
-export const readReplyOf = (log: Log, ask: string) => {
+export const readReplyOf = (log: Log, ask: string, wasCleared: boolean) => {
   const read = new Set(
     log.handovers
       .filter(
         (handover) =>
-          log.delivered.size === 0 || log.delivered.has(handover.id),
+          log.delivered.has(handover.id) ||
+          // nobody ever ran a wait: the designer reads by `loupe replies`
+          (log.delivered.size === 0 && !wasCleared),
       )
       .flatMap((handover) => handover.replies),
   );
@@ -277,14 +274,7 @@ export const handoversFor = (
 export type Message = z.infer<typeof messageSchema>;
 export type Reply = z.infer<typeof replySchema>;
 
-interface Handover {
-  at:      string;
-  by:      Extract<Message, { kind: 'sent' }>[ 'by' ];
-  id:      string;
-  replies: string[];
-  /** the round it was made in */
-  round:   number;
-}
+type Handover = Extract<Message, { kind: 'sent' }>;
 
 interface LogText {
   name: string;
@@ -309,7 +299,7 @@ export interface Thread {
 }
 
 export interface Log {
-  /** handover id → the pids of the waits that printed it */
+  /** a `sent` line's id → the pids of the waits that printed it */
   delivered:   ReadonlyMap<string, readonly number[]>;
   handovers:   readonly Handover[];
   sentReplies: ReadonlySet<string>;

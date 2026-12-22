@@ -433,14 +433,16 @@ const AskDetail = (props: AskDetailProps) => {
       { statusJSX && !props.ask.isMoved ? (
         <div className = 'flex items-center gap-2 text-sm text-muted-foreground'>
           { statusJSX }
-          <Button
-            className = 'ml-auto'
-            disabled = { reopen.isPending }
-            size = 'sm'
-            variant = 'ghost'
-            onClick = { () => reopen.mutate(props.ask.id) }>
-            reopen
-          </Button>
+          { isLocked(props.ask) ? null : (
+            <Button
+              className = 'ml-auto'
+              disabled = { reopen.isPending }
+              size = 'sm'
+              variant = 'ghost'
+              onClick = { () => reopen.mutate(props.ask.id) }>
+              reopen
+            </Button>
+          ) }
         </div>
       ) : null }
       { reopen.error ? (

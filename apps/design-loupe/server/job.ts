@@ -27,7 +27,7 @@ import { importAnswers } from './old-answers.ts';
 const askId = z.string().regex(/^ask-\d+$/u, 'an ask id is ask-<n>');
 
 const askSchema = z.object({
-  /** written before the log held it; read once, by the import */
+  /** applied once, so its missing pin is no «moved»; the log says what was applied, this outlives it */
   applied:   z.object({ at: z.string(), in: z.string() }).optional(),
   board:     z.string(),
   id:        askId,
@@ -92,10 +92,12 @@ const importOld = async (jobDir: string) => {
     // another process started it first
     if (!(await readLog(jobDir))) throw error;
   });
+  // the round of today has its file, also when nothing was said in it yet
+  await appendLog(jobDir, asks.round, []);
   const log = (await readLog(jobDir)) ?? nothing;
   await writeJson(
     join(jobDir, 'asks.json'),
-    stampRounds(asks, foldLog(log.messages)),
+    stampRounds(await readAsks(jobDir), foldLog(log.messages)),
   );
 
   return log;
@@ -144,6 +146,7 @@ const movedOf = (
       .filter(
         (ask) =>
           !(
+            ask.applied ||
             threadOf(log, ask, asks.round)?.applied ||
             isRoundGone(ask, asks, log) ||
             (pinsByFile.get(ask.board) ?? []).includes(ask.id)
@@ -435,7 +438,8 @@ export const reopenAsk = (jobDir: string, id: string) =>
 export const markAsk = async (jobDir: string, mark: Mark) => {
   const asks = await readAsks(jobDir);
   const log = await readJobLog(jobDir);
-  const reply = readReplyOf(log, mark.id);
+  const wasCleared = asks.asks.some((ask) => isRoundGone(ask, asks, log));
+  const reply = readReplyOf(log, mark.id, wasCleared);
   if (!reply)
     throw new InputError(`${ mark.id } has no answer handed over to you yet`);
   const line = {
@@ -451,32 +455,24 @@ export const markAsk = async (jobDir: string, mark: Mark) => {
   ]);
 };
 
-/** `wait` printed this handover; said only once the words are out */
-export const markDelivered = async (jobDir: string, handover: string) => {
+/** `wait` printed this `sent` line; said beside it, and only once the words are out */
+export const markDelivered = async (jobDir: string, sent: string) => {
   const { round } = await readAsks(jobDir);
   const log = await readJobLog(jobDir);
-
-  for (const file of filesOf(log, handover))
-    await appendLog(jobDir, file, [
-      {
-        ...lineOf('designer', round),
-        handover,
-        kind: 'delivered',
-        pid:  process.pid,
-      },
-    ]);
-};
-
-/** the round files a handover took replies from */
-const filesOf = (log: Log, handover: string) => {
-  const taken = log.handovers.find(({ id }) => id === handover);
-  const replies = log.threads.flatMap((thread) => thread.replies);
-
-  return new Set(
-    replies
-      .filter((reply) => taken?.replies.includes(reply.id))
-      .map((reply) => reply.round),
-  );
+  const [ first ] = log.handovers.find(({ id }) => id === sent)?.replies ?? [];
+  const reply = log.threads
+    .flatMap((thread) => thread.replies)
+    .find(({ id }) => id === first);
+  // its round was cleared by hand meanwhile
+  if (!reply) return;
+  await appendLog(jobDir, reply.round, [
+    {
+      ...lineOf('designer', round),
+      kind: 'delivered',
+      pid:  process.pid,
+      sent,
+    },
+  ]);
 };
 
 /**
@@ -512,14 +508,22 @@ export const clearRounds = async (
       return { round, why };
     });
   const cleared = finished.filter(({ why }) => why === undefined);
+  // an open ask moves on with what its old file said of it: applied once, its pin is gone on purpose
+  const movedOn = (ask: Ask): Ask => {
+    const reply = threadOf(log, ask, asks.round)?.applied;
+
+    return {
+      ...ask,
+      applied: reply ? { at: '', in: reply.in } : ask.applied,
+      round:   asks.round,
+    };
+  };
   // every ask knows its round before that round's file goes
   const stamped = stampRounds(asks, log);
   await writeJson(join(jobDir, 'asks.json'), {
     ...stamped,
     asks: stamped.asks.map((ask) =>
-      askStateOf(ask, asks, log) === 'open'
-        ? { ...ask, round: asks.round }
-        : ask,
+      askStateOf(ask, asks, log) === 'open' ? movedOn(ask) : ask,
     ),
   });
   if (cleared.length > 0)
@@ -590,7 +594,7 @@ const readJson = async (path: string, fallback: unknown) => {
 
 /** write then rename: a reader never sees half a file */
 const writeJson = async (path: string, value: unknown) => {
-  const temp = `${ path }.${ process.pid }.tmp`;
+  const temp = `${ path }.${ randomUUID() }.tmp`;
   await writeFile(temp, `${ JSON.stringify(value, null, 2) }\n`);
   await rename(temp, path);
 };

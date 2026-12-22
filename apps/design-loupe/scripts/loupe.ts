@@ -16,6 +16,7 @@ import {
 } from '../server/job.ts';
 import { repliesDir } from '../server/log-file.ts';
 import { handoversFor } from '../server/log.ts';
+import type { Log } from '../server/log.ts';
 import {
   describeHandover,
   describeThread,
@@ -41,7 +42,8 @@ const usage = `loupe <verb> <job dir> — the designer's side of design-loupe
                                      --ask <ask-id>  one ask
                                      --search <text> in the questions, picks and notes
   clear <job>                      move the finished rounds' files to the Trash; a round with a reply not sent,
-                                   not printed by a wait, or an ask still open is kept and named, exit 1
+                                   or not printed by a wait, is kept and named, exit 1; an open ask moves
+                                   on to the current round
   mark <job> <ask-id> seen         the designer read the answer
   mark <job> <ask-id> applied <v>  the answer landed in board version <v> (e.g. v1.20)
 
@@ -109,13 +111,10 @@ async function wait() {
     const next = handoversFor(log, { before, printed }, isRunning);
     const { fresh, shared, taken } = next;
     const blocks = [
-      ...taken.map(
-        (handover) =>
-          `printed before, by another wait that still runs:\n${ describeHandover(log, handover) }`,
+      ...blocksOf(log, taken).map(
+        (block) => `printed before, by another wait that still runs:\n${ block }`,
       ),
-      ...[ ...shared, ...fresh ].map((handover) =>
-        describeHandover(log, handover),
-      ),
+      ...blocksOf(log, [ ...shared, ...fresh ]),
     ];
     before = next.before;
     // one write per wake: Monitor turns lines that land together into one notification
@@ -152,6 +151,12 @@ async function wait() {
   await new Promise(() => {
     // never settles
   });
+}
+
+function blocksOf(log: Log, parts: Log[ 'handovers' ]) {
+  return [ ...Map.groupBy(parts, ({ handover }) => handover).values() ].map(
+    (handover) => describeHandover(log, handover),
+  );
 }
 
 /** resolves once the words are out of this process; a closed pipe fails here, and nothing is marked */
