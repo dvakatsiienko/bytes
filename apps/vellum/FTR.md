@@ -119,6 +119,7 @@
   - and its bubble sits on the element, also after a reload; the pointer stays on for the next one until Esc
   - and many bubbles stand side by side, each opened by one click with the view unmoved; a board zoomed far out shows their count
   - and words typed when the server is down go by themselves once it is back; words in a line whose page went away are kept, said beside the asks too, and saved by one press; none is saved twice
+  - known limit: while the server is down, words held in one tab and thrown away in another are still sent once it is back
   - decision: no send button (dima, 2026-11-22: «I want to leave a large amount of comments everywhere randomly»)
 - ✅ the comment list
   - given comments on a job
@@ -167,6 +168,7 @@
   - given comments he wrote, answered, resolved, reopened or took back since the last handover
   - when he presses «send all», or the last tick sends the round
   - then `vellum wait` prints each of them whole beside the answers, as it was when he sent it, once, and names the ones another agent resolved meanwhile
+  - and a second `wait` started beside one that still runs prints a comment both handovers took once, with the newest
   - and with no open ask the button sends the comments alone; before the press it says how many are not sent; one an agent answered or resolved first is not counted until he speaks again
   - decision: only his press or the last tick sends, an agent that lists them sends nothing (clio, 2026-12-22)
 - ✅ any agent reads and answers the comments
