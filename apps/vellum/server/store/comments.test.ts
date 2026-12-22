@@ -517,6 +517,7 @@ it('gives the designer his answer to its question, whoever speaks after', async 
   await say('clio', 'resolve', 2, 'done');
   await say('clio', 'reply', 3, 'how round?');
   await say('dima', 'reply', 3, 'a little');
+  expect((await readJob(job)).unsentComments).toBe(3);
   await readJobComments(job, 'clio');
   await say('clio', 'reply', 3, 'ok');
   expect((await readJob(job)).unsentComments).toBe(3);

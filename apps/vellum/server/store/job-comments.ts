@@ -180,6 +180,7 @@ export const commentViews = async (
 
     return !(
       comment &&
+      !comment.isOwed &&
       isAnswerToOther(
         { asker: askerOf(comment), words: comment.words },
         DESIGNER,

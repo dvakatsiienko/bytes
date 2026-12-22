@@ -357,6 +357,7 @@ export const viewOf = (
   canReword:  canReword(comment),
   claim:      claimOf(comment, now),
   isNew:      comment.isNew,
+  isOwed:     comment.isUnsent && comment.isOwed,
   isUnlinked: isUnlinked(comment),
   isUnsent:   comment.isUnsent,
   number:     comment.number,

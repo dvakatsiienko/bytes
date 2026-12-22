@@ -129,6 +129,8 @@ export interface CommentView {
   claim:      { by: string; until: string } | undefined;
   /** an agent resolved it, and dima has not looked yet */
   isNew:      boolean;
+  /** what waits for the next handover answers the designer, whoever he answered since */
+  isOwed:     boolean;
   /** the designer waits for his word on it, and no link told him so */
   isUnlinked: boolean;
   /** dima's words on it wait for the next handover */
