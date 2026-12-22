@@ -129,13 +129,18 @@ enum KokoroStaysTest {
             }
             rows.append(("a preview's \(name) counts for nothing", stage.speaker.health()["kokoro"]!.state.rawValue, "live"))
         }
-        let told = stage([.kokoro: [slow, .plays, slow, .plays, slow]])
-        told.read(Stage.chunks("One. Two. Three. Four."))
-        await settle()
-        told.read("Five.")
-        await settle()
-        rows.append(("the log counts each read's own", told.calls.filter { $0.contains("covered") }.joined(separator: " | ").replacingOccurrences(of: "[0-9]+ ms", with: "N ms", options: .regularExpression),
-                     "«read 1: 2 sentences covered, silence before each N ms, N ms» | «read 2: 1 sentence covered, silence before each N ms»"))
+        func tells(_ name: String, _ steps: [Step], _ reads: [[Chunk]], _ want: String) async {
+            let stage = stage([.kokoro: steps])
+            for parts in reads {
+                stage.read(parts)
+                await settle()
+            }
+            rows.append((name, stage.calls.filter { $0.contains("covered") }.joined(separator: " | ").replacingOccurrences(of: "[0-9]+ ms", with: "N ms", options: .regularExpression), want))
+        }
+        await tells("the log counts each read's own", [slow, .plays, slow, .plays, slow], [Stage.chunks("One. Two. Three. Four."), Stage.chunks("Five.")],
+                    "«read 1: 2 sentences covered, silence before each N ms, N ms» | «read 2: 1 sentence covered, silence before each N ms»")
+        await tells("a cut sentence covered whole counts once", [slow], [cut], "«read 1: 1 sentence covered, silence before each N ms»")
+        await tells("and so does one whose second piece alone was", [.plays, slow], [cut], "«read 1: 1 sentence covered, silence before each N ms»")
         return check("kokoro's costs", rows)
     }
 }

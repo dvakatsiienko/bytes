@@ -95,6 +95,11 @@ enum KokoroLifeTest {
             for _ in 0..<3 { kokoro.wasSilent() }
             machine.works()
         }, left)
+        await row("cpu used after the third, then asked once more", { kokoro, machine in
+            for _ in 0..<3 { kokoro.wasSilent() }
+            machine.works()
+            kokoro.isAsked()
+        }, left)
         await row("an answer after the third", { kokoro, _ in
             for _ in 0..<3 { kokoro.wasSilent() }
             kokoro.answered()

@@ -40,7 +40,7 @@ export const PlaybackSettings = (props: PlaybackSettingsProps) => {
           first audio budget
           <Info
             isBelow
-            text = 'how long a cloud voice gets to start before the next takes over. too many fallbacks → raise it. try 900'
+            text = 'how long a cloud voice gets to start in english before the next takes over; ukrainian and russian get 3 s. too many fallbacks → raise it. try 900'
           />
         </span>
         <span className = 'ml-auto flex items-center gap-2'>

@@ -224,7 +224,7 @@ final class Speaker: ReadTarget {
             var cover: Engine?
             // who reads while a language's lead, the local server, is down
             var standIns: [Lang: Engine] = [:]
-            // the sentence before the next piece was another's than its lead's: its later pieces are not counted again
+            // the piece before was a cover's: the sentence's later pieces are not counted again
             var hasCovered = false
             // a preview asks an engine benched before it began
             let ignored = only == nil ? [:] : skipUntil
@@ -316,8 +316,9 @@ final class Speaker: ReadTarget {
                             wasAsked = !isCached
                             self.tally?.heard(engine)
                             let server = covers(engine)
-                            if engine != lead, lead?.facts.isLocalServer == true || server != nil, !chunk.isRestOfSentence || !hasCovered { self.covered.append(silence) }
-                            hasCovered = engine != lead
+                            let isCover = engine != lead && (lead?.facts.isLocalServer == true || server != nil)
+                            if isCover, !chunk.isRestOfSentence || !hasCovered { self.covered.append(silence) }
+                            hasCovered = isCover
                             if parts.indices.contains(index + 1) { self.openAhead(parts[index + 1], with: engine, of: chunk.lang, coveringFor: server, only: only, benched: benched(), leads: leads) }
                         }
                         // a voice may return normally from a stop
