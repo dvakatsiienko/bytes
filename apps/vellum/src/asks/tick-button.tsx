@@ -32,10 +32,10 @@ export const TickButton = (props: TickButtonProps) => {
     <Button
       aria-describedby = { props.hintId }
       aria-pressed = { isTicked }
-      className = 'relative h-9 min-w-20 overflow-hidden'
+      className = 'key key-lit relative h-11 min-w-22 overflow-hidden rounded-xl'
       disabled = { !props.canTick }
       type = 'button'
-      variant = { isTicked ? 'default' : 'outline' }
+      variant = 'ghost'
       // the pointer's own press is told apart above; a key's click has no detail
       onClick = { (event) => {
         if (event.detail === 0) press();
@@ -49,7 +49,7 @@ export const TickButton = (props: TickButtonProps) => {
         aria-hidden
         className = 'absolute inset-0 origin-left scale-x-0 bg-current opacity-20'
       />
-      <CheckIcon aria-hidden className = { isTicked ? '' : 'opacity-40' } />
+      <CheckIcon aria-hidden className = { props.canTick ? '' : 'opacity-40' } />
       { label }
     </Button>
   );

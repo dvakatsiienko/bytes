@@ -14,6 +14,7 @@ import {
   useElementBox,
   useMarkBoxes,
 } from '@/board/frame.ts';
+import { MOVED_EVENT } from '@/board/moved.ts';
 import { NEAR_MARGIN } from '@/geometry';
 
 /**
@@ -36,6 +37,11 @@ export const Board = (props: BoardProps) => {
     openBox ??
     (props.isPointing ? hovered : null) ??
     props.line?.box;
+
+  // the line from the panel ends on the ring
+  useEffect(() => {
+    window.dispatchEvent(new Event(MOVED_EVENT));
+  }, [ ring ]);
 
   const tellDrawn = useEffectEvent(props.onDrawn);
   useEffect(() => {
@@ -87,7 +93,7 @@ export const Board = (props: BoardProps) => {
         </span>
       </KeepScale>
       <Virtualize
-        className = 'absolute inset-0 bg-background shadow-sm'
+        className = 'loupe-sheet absolute inset-0 bg-card'
         height = { props.board.h }
         margin = { NEAR_MARGIN }
         width = { props.board.w }
@@ -96,7 +102,7 @@ export const Board = (props: BoardProps) => {
         placeholder = {
           <div
             data-placeholder
-            className = 'absolute inset-0 grid place-items-center bg-background/60 shadow-sm'>
+            className = 'loupe-sheet absolute inset-0 grid place-items-center bg-card/60'>
             <KeepScale>
               <span className = 'text-sm text-desk-ink'>{ props.board.title }</span>
             </KeepScale>
@@ -125,10 +131,10 @@ export const Board = (props: BoardProps) => {
             className = 'loupe-ring pointer-events-none absolute'
             data-ring = { props.pinId ?? props.openComment ?? 'pointed' }
             initial = {{ opacity: 0 }}
-            transition = {{ duration: props.isPointing ? 0 : 0.25 }}
+            transition = {{ duration: props.isPointing ? 0 : 0.16 }}
             style = {{
-              // the ring stands 2 screen px off the pin, so its corner is the pin's corner plus that gap
-              borderRadius: `calc(${ ring.radius }px + 2px / var(--zoom, 1))`,
+              // the ring stands 3 screen px off the pin, so its corner is the pin's corner plus that gap
+              borderRadius: `calc(${ ring.radius }px + 3px / var(--zoom, 1))`,
               height:       ring.h,
               left:         ring.x,
               top:          ring.y,

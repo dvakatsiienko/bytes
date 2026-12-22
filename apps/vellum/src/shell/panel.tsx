@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Kbd } from '@ui/kit/components/kbd';
 import { cn } from 'cn';
-import { CornerDownLeftIcon, SearchIcon } from 'lucide-react';
+import { CornerDownLeftIcon } from 'lucide-react';
 
 import type { JobView } from '../../wire/index.ts';
 import { commentsPath, jobPath } from '../../wire/index.ts';
@@ -9,21 +9,18 @@ import { looseCommentsOf, openCountOf, RoundBar } from '@/asks';
 import { LeftNote, needsYou } from '@/comments';
 import { handleLinkClick } from '@/nav';
 import { UnsavedPresses } from '@/outbox';
+import { Lens } from '@/shell/lens';
 
 /** the panel's frame: the job's name, the way between asks and comments, the round's bar and the keys */
 export const Panel = (props: PanelProps) => {
   return (
     <div className = 'flex h-full min-h-0 flex-col'>
-      <header className = 'flex items-center gap-3 px-5 pt-3 pb-2'>
+      <header className = 'flex items-center gap-2.5 px-5.5 pt-4 pb-3'>
         <a
-          className = 'flex items-center gap-1.5 rounded-md text-base font-semibold hover:text-loupe'
+          className = 'flex items-center gap-2 rounded-md text-base font-semibold tracking-[-0.01em] transition-colors hover:text-loupe'
           href = '/'
           onClick = { handleLinkClick }>
-          <SearchIcon
-            aria-hidden
-            className = 'size-4 text-loupe'
-            strokeWidth = { 2.5 }
-          />
+          <Lens />
           loupe
         </a>
         <h1
@@ -40,7 +37,9 @@ export const Panel = (props: PanelProps) => {
           round { props.job.round }
         </span>
       </header>
-      <nav aria-label = 'asks and comments' className = 'flex gap-1 border-b px-3'>
+      <nav
+        aria-label = 'asks and comments'
+        className = 'well mx-3.5 flex gap-1 rounded-xl p-1'>
         <Tab
           count = { openCountOf(props.job.asks) }
           href = { jobPath(props.job.name) }
@@ -73,7 +72,7 @@ export const Panel = (props: PanelProps) => {
         }
       />
       <RoundBar isServerGone = { props.isServerGone } job = { props.job } />
-      <footer className = 'flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-5 py-2.5 text-xs text-muted-foreground [&_kbd]:text-foreground'>
+      <footer className = 'flex flex-wrap items-center gap-x-3 gap-y-1 px-5.5 pt-0.5 pb-4 text-xs text-muted-foreground max-md:hidden'>
         { props.shows === 'asks' ? (
           <>
             <span>
@@ -122,15 +121,13 @@ const Tab = (props: TabProps) => {
       aria-current = { props.isCurrent ? 'page' : undefined }
       href = { props.href }
       className = { cn(
-        '-mb-px flex items-center gap-1.5 border-b-2 px-2 py-2 text-sm font-medium transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
-        props.isCurrent
-          ? 'border-loupe text-foreground'
-          : 'border-transparent text-muted-foreground',
+        'flex h-8 flex-1 items-center justify-center gap-1.5 rounded-[9px] text-sm font-medium transition-colors outline-none hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+        props.isCurrent ? 'tile text-foreground' : 'text-muted-foreground',
       ) }
       onClick = { handleLinkClick }>
       { props.children }
       { props.count > 0 ? (
-        <span className = 'rounded-sm bg-loupe px-1.5 text-xs text-loupe-ink tabular-nums'>
+        <span className = 'min-w-4.5 rounded-full bg-loupe px-1.5 text-center text-xs/4.5 font-semibold text-loupe-ink tabular-nums'>
           { props.count }
         </span>
       ) : (

@@ -1,6 +1,7 @@
 import { Button } from '@ui/kit/components/button';
 import { Kbd } from '@ui/kit/components/kbd';
-import { CheckIcon } from 'lucide-react';
+import { cn } from 'cn';
+import { CheckIcon, UnplugIcon } from 'lucide-react';
 
 import type { AskView, JobView } from '../../wire/index.ts';
 import {
@@ -33,7 +34,8 @@ export const RoundBar = (props: { isServerGone: boolean; job: JobView }) => {
   const isLast = canSend && openCountOf(props.job.asks) === 0;
 
   return (
-    <div className = 'flex flex-col gap-1 border-t px-5 py-2.5 text-sm text-muted-foreground'>
+    <div className = 'flex flex-col gap-2 border-t px-5.5 pt-3.5 pb-3 text-sm text-muted-foreground'>
+      <Meter job = { props.job } />
       <div className = 'flex items-center gap-3'>
         <output>
           <RoundStatus job = { props.job } />
@@ -44,10 +46,12 @@ export const RoundBar = (props: { isServerGone: boolean; job: JobView }) => {
           ) : null }
         </output>
         <Button
-          className = 'ml-auto'
           disabled = { !canSend || isSending }
-          size = 'sm'
-          variant = { isLast ? 'default' : 'outline' }
+          variant = 'ghost'
+          className = { cn(
+            'key ml-auto h-9 rounded-xl px-3.5',
+            isLast && 'key-lit',
+          ) }
           onClick = { () => sendToDesigner(props.job.name) }>
           { staged === 0 && comments > 0
             ? `send ${ countOf(comments) }`
@@ -62,6 +66,31 @@ export const RoundBar = (props: { isServerGone: boolean; job: JobView }) => {
   );
 };
 
+/** the round at a glance, a mark an ask, in their order: what waits, what is ready, what is gone */
+const Meter = (props: { job: JobView }) => {
+  if (props.job.asks.length === 0) return null;
+  const markListJSX = props.job.asks.map((ask) => {
+    return (
+      <span
+        key = { ask.id }
+        className = { cn(
+          'h-1.5 flex-1 rounded-full transition-colors duration-150',
+          ask.state === 'open' && 'well',
+          ask.state === 'open' && hasChoice(ask) && 'bg-loupe!',
+          ask.state !== 'open' &&
+            (ask.isStaged ? 'bg-primary' : 'bg-muted-foreground/40'),
+        ) }
+      />
+    );
+  });
+
+  return (
+    <div aria-hidden className = 'flex gap-1'>
+      { markListJSX }
+    </div>
+  );
+};
+
 const countOf = (comments: number) =>
   `${ comments } ${ comments === 1 ? 'comment' : 'comments' }`;
 
@@ -72,16 +101,31 @@ const Listening = (props: {
 }) => {
   if (props.isServerGone)
     return (
-      <p className = 'text-destructive' data-listens = 'gone' role = 'alert'>
-        vellum's server is gone; any agent's vellum command starts it again.
-        What you press or type is kept here
+      <p
+        className = 'flex gap-2 text-destructive'
+        data-listens = 'gone'
+        role = 'alert'>
+        <UnplugIcon aria-hidden className = 'mt-0.5 size-4 shrink-0' />
+        <span>
+          vellum's server is gone; any agent's vellum command starts it again.
+          What you press or type is kept here
+        </span>
       </p>
     );
   if (props.listens === 'yes')
-    return <p data-listens = 'yes'>the designer is listening</p>;
+    return (
+      <p className = 'flex items-center gap-2 text-xs' data-listens = 'yes'>
+        <span aria-hidden className = 'size-2 rounded-full bg-primary' />
+        the designer is listening
+      </p>
+    );
 
   return props.listens === 'no' ? (
-    <p data-listens = 'no'>
+    <p className = 'flex items-center gap-2 text-xs' data-listens = 'no'>
+      <span
+        aria-hidden
+        className = 'size-2 shrink-0 rounded-full border border-current'
+      />
       nobody listens now: the designer gets it when it starts
     </p>
   ) : null;
@@ -130,7 +174,7 @@ const RoundStatus = (props: { job: JobView }) => {
         : null }
       { waiting }
       { unsent.length > 0 ? (
-        <span className = 'block text-xs'>
+        <span className = 'block text-xs text-balance'>
           { open > 0
             ? 'they go with the last tick, or now with «send all»'
             : 'nothing else is open: «send all» sends them' }

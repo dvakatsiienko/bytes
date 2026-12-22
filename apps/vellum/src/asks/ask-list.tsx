@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { cn } from 'cn';
+import { CheckIcon } from 'lucide-react';
 
 import type { AskView, JobView } from '../../wire/index.ts';
 import { Ask } from '@/asks/ask';
 import { AskLink } from '@/asks/ask-link';
-import { hasChoice } from '@/asks/ask-order.ts';
+import { hasChoice, isLocked } from '@/asks/ask-order.ts';
 import { useUnsavedAsks } from '@/asks/client.ts';
 import { draftKey, typeDraft, useDrafts } from '@/asks/drafts.ts';
 import { LeftDrafts } from '@/asks/note-line';
@@ -41,16 +42,17 @@ export const AskList = (props: AskListProps) => {
         data-ask = { ask.id }
         data-open = { isActive || undefined }
         className = { cn(
-          'border-l-2',
-          isActive ? 'border-loupe bg-muted/40' : 'border-transparent',
+          'mx-2 rounded-2xl',
+          isActive ? 'tile arrive my-2' : 'transition-colors hover:bg-card/60',
         ) }>
         <AskLink
           ask = { ask.id }
-          className = 'flex items-center gap-2 px-5 pt-3 pb-1 text-xs text-muted-foreground hover:text-foreground'
+          className = 'flex items-center gap-2 rounded-t-2xl px-3.5 pt-3 pb-1 text-xs text-muted-foreground hover:text-foreground'
           isCurrent = { isActive }
           job = { job.name }>
-          <span className = 'font-mono'>{ ask.id }</span>
-          <StateChip
+          <StateMark ask = { ask } isActive = { isActive } />
+          <span className = 'font-medium tabular-nums'>{ ask.id }</span>
+          <StateWord
             ask = { ask }
             hasBoard = { job.boards.some(({ file }) => file === ask.board) }
           />
@@ -64,8 +66,10 @@ export const AskList = (props: AskListProps) => {
         <p
           data-question
           className = { cn(
-            'px-5 pb-3 text-sm wrap-break-word whitespace-pre-line select-text',
-            isActive && 'font-medium',
+            'px-3.5 pb-3 wrap-break-word whitespace-pre-line select-text',
+            isActive
+              ? 'text-[17px]/6 font-semibold tracking-[-0.01em] text-pretty'
+              : 'pl-8.5 text-sm',
           ) }>
           { ask.question }
         </p>
@@ -115,28 +119,71 @@ const UnsavedMark = (props: { hasError: boolean; hasNote: boolean }) => {
   );
 };
 
-const StateChip = (props: { ask: AskView; hasBoard: boolean }) => {
-  if (props.ask.isMoved && props.ask.state === 'open')
+/** where the ask stands, as a shape: lit, waiting, half done, done, or out of reach */
+const StateMark = (props: { ask: AskView; isActive: boolean }) => {
+  const { ask, isActive } = props;
+  if (isActive && !isLocked(ask))
     return (
-      <span className = 'rounded-sm border border-dashed px-1.5'>
-        { props.hasBoard ? 'target moved' : 'board gone' }
+      <span aria-hidden className = 'grid size-3 place-items-center'>
+        <span data-lamp className = 'lamp' />
       </span>
     );
-  const label = {
-    answered: props.ask.isStaged ? 'ready' : 'answered, sent',
-    applied:  `applied in ${ props.ask.applied?.in }`,
-    cleared:  'cleared',
-    open:     hasChoice(props.ask) ? 'picked, not ticked' : 'open',
-    read:     'read',
-  }[ props.ask.state ];
+  if (isLocked(ask))
+    return (
+      <span
+        aria-hidden
+        className = 'size-3 rounded-full border border-dashed border-current'
+      />
+    );
+  if (ask.state !== 'open')
+    return (
+      <span
+        aria-hidden
+        className = { cn(
+          'grid size-3 place-items-center rounded-full',
+          ask.state === 'answered' && ask.isStaged
+            ? 'bg-primary text-primary-foreground'
+            : 'bg-muted-foreground/25 text-foreground',
+        ) }>
+        <CheckIcon className = 'size-2' strokeWidth = { 4 } />
+      </span>
+    );
+
+  return (
+    <span aria-hidden className = 'grid size-3 place-items-center'>
+      <span
+        className = { cn(
+          'size-2.5 rounded-full border-[1.5px] border-loupe',
+          hasChoice(ask) &&
+            'bg-linear-to-t from-loupe from-50% to-transparent to-50%',
+        ) }
+      />
+    </span>
+  );
+};
+
+const StateWord = (props: { ask: AskView; hasBoard: boolean }) => {
+  const label = (() => {
+    if (props.ask.isMoved && props.ask.state === 'open')
+      return props.hasBoard ? 'target moved' : 'board gone';
+
+    return {
+      answered: props.ask.isStaged ? 'ready' : 'answered, sent',
+      applied:  `applied in ${ props.ask.applied?.in }`,
+      cleared:  'cleared',
+      open:     hasChoice(props.ask) ? 'picked, not ticked' : 'open',
+      read:     'read',
+    }[ props.ask.state ];
+  })();
 
   return (
     <span
       className = { cn(
-        'rounded-sm px-1.5',
-        props.ask.state === 'open'
-          ? 'bg-loupe font-medium text-loupe-ink'
-          : 'bg-muted text-foreground',
+        'ml-auto',
+        props.ask.state === 'open' &&
+          hasChoice(props.ask) &&
+          !props.ask.isMoved &&
+          'font-medium text-loupe',
       ) }>
       { label }
     </span>

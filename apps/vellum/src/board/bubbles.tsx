@@ -57,10 +57,10 @@ export const Bubbles = (props: BubblesProps) => {
         tabIndex = { -1 }
         title = { comment.words[ 0 ]?.text }
         className = { cn(
-          'loupe-bubble absolute grid place-items-center rounded-full border text-xs font-semibold tabular-nums shadow-sm transition-colors',
+          'loupe-bubble absolute grid place-items-center rounded-full rounded-bl-[3px] border-2 text-xs font-semibold tabular-nums shadow-[0_3px_8px_-2px_rgb(0_0_0/0.35)] transition-colors',
           comment.turn === 'dima' || isOpen
-            ? 'border-loupe-ink bg-loupe text-loupe-ink'
-            : 'border-border bg-background text-foreground hover:bg-muted',
+            ? 'border-card bg-loupe text-loupe-ink'
+            : 'border-card bg-primary text-primary-foreground',
           isOpen ? 'z-11' : 'z-10',
         ) }
         style = {{
@@ -80,7 +80,7 @@ export const Bubbles = (props: BubblesProps) => {
       { isCrowd ? (
         <a
           aria-label = { `${ placed.length } comments on ${ board.title }` }
-          className = 'loupe-bubble absolute z-10 flex items-center gap-1 rounded-full border bg-background px-2 text-xs font-semibold tabular-nums shadow-sm transition-colors hover:bg-muted'
+          className = 'loupe-crowd absolute z-10 flex items-center gap-1 rounded-full border-2 border-card bg-primary px-2 text-xs font-semibold text-primary-foreground tabular-nums shadow-[0_3px_8px_-2px_rgb(0_0_0/0.35)]'
           draggable = { false }
           href = { boardPath(props.job, board.name) }
           style = {{ height: BUBBLE_PX, left: '50%', top: '50%' }}

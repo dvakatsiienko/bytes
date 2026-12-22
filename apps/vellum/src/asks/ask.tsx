@@ -84,16 +84,16 @@ export const Ask = (props: AskProps) => {
   })();
 
   return (
-    <div className = 'flex flex-col gap-3 px-5 pb-4'>
+    <div className = 'flex flex-col gap-3.5 px-3.5 pb-3.5'>
       <AskLink
         ask = { props.ask.id }
-        className = '-mt-1 self-start text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline'
+        className = '-mt-1.5 self-start text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline'
         isCurrent = { false }
         job = { props.job }>
         on { props.board?.title ?? props.ask.board }
       </AskLink>
       { props.ask.isMoved ? (
-        <output className = 'flex gap-2 rounded-md border border-dashed px-3 py-2 text-sm'>
+        <output className = 'well flex gap-2 rounded-xl px-3 py-2.5 text-sm'>
           <MapPinOffIcon aria-hidden className = 'mt-0.5 size-4 shrink-0' />
           { props.board ? (
             <span>
@@ -111,7 +111,7 @@ export const Ask = (props: AskProps) => {
           ) }
         </output>
       ) : null }
-      <ol className = 'flex flex-col gap-1.5'>
+      <ol className = 'flex flex-col gap-2'>
         { optionListJSX }
         <Choice
           digit = { 0 }
@@ -134,7 +134,7 @@ export const Ask = (props: AskProps) => {
         </p>
       ) : null }
       { noteListJSX.length > 0 ? (
-        <ol aria-label = 'notes' className = 'flex flex-col gap-1.5 border-l pl-3'>
+        <ol aria-label = 'notes' className = 'flex flex-col gap-1.5'>
           { noteListJSX }
         </ol>
       ) : null }
@@ -182,27 +182,20 @@ const Choice = (props: ChoiceProps) => {
     <li>
       <Button
         aria-pressed = { props.isPicked }
-        className = 'h-auto w-full justify-start gap-2.5 py-2 text-left whitespace-normal'
+        className = 'key h-auto min-h-11 w-full justify-start gap-3 rounded-xl py-2.5 pr-3.5 pl-3 text-left whitespace-normal'
         disabled = { props.isDisabled }
-        variant = { props.isPicked ? 'default' : 'outline' }
+        variant = 'ghost'
         onClick = { props.onPick }
         onKeyDown = { ignoreRepeat }
         // the press leaves the focus in the line, so its words go with the pick, in one save
         onMouseDown = { (event) => event.preventDefault() }>
-        <Kbd
-          className = {
-            props.isPicked
-              ? 'bg-primary-foreground/20 text-primary-foreground'
-              : ''
-          }>
-          { props.digit }
-        </Kbd>
+        <Kbd>{ props.digit }</Kbd>
         <span className = 'min-w-0 flex-1 wrap-break-word'>{ props.children }</span>
         { props.isRecommended ? (
           <span
             className = { cn(
               'shrink-0 text-xs',
-              props.isPicked ? 'text-primary-foreground/80' : 'text-loupe',
+              props.isPicked ? 'opacity-80' : 'text-muted-foreground',
             ) }>
             recommended
           </span>

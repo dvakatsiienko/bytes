@@ -44,17 +44,16 @@ export const CommentPointer = (props: {
   const { isPointing, toggle } = props.pointer;
 
   return (
-    <div className = 'absolute top-2 right-2 z-10 flex items-center gap-2 p-1'>
+    <div className = 'absolute top-3 right-2 z-10 flex items-center gap-2 p-1'>
       { isPointing ? (
-        <output className = 'rounded-lg border bg-background px-3 py-1.5 text-sm shadow-sm'>
+        <output className = 'slab arrive rounded-xl px-3.5 py-2 text-sm'>
           click what you mean; <Kbd>esc</Kbd> ends it
         </output>
       ) : null }
       <Button
         aria-pressed = { isPointing }
-        className = 'shadow-sm'
-        size = 'sm'
-        variant = { isPointing ? 'default' : 'outline' }
+        className = 'key h-9 rounded-xl px-3'
+        variant = 'ghost'
         // the press keeps the focus where it was, and the line that is open is left by the click
         onClick = { (event) => {
           toggle();

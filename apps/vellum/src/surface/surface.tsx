@@ -9,7 +9,7 @@ import {
 
 import type { BoardView, CommentView } from '../../wire/index.ts';
 import type { Spot } from '@/board';
-import { Board } from '@/board';
+import { Board, MOVED_EVENT } from '@/board';
 import type { Rect } from '@/geometry';
 import {
   boundsOf,
@@ -51,7 +51,7 @@ export const Surface = (props: SurfaceProps) => {
       h: wrapper.clientHeight,
       w: wrapper.clientWidth,
     });
-    zoom.setTransform(view.x, view.y, view.scale, 420, 'easeOut');
+    zoom.setTransform(view.x, view.y, view.scale, glideMs(), 'easeOut');
   };
   const revealBoard = (name: string) => {
     const zoom = zoomRef.current;
@@ -64,7 +64,8 @@ export const Surface = (props: SurfaceProps) => {
       { scale, x: positionX, y: positionY },
       { h: wrapper.clientHeight, w: wrapper.clientWidth },
     );
-    if (view) zoom.setTransform(view.x, view.y, view.scale, 300, 'easeOut');
+    if (view)
+      zoom.setTransform(view.x, view.y, view.scale, glideMs(), 'easeOut');
   };
 
   // the spot is read at the press: a hand that shakes moves the view, and the map refits to it under the pointer
@@ -97,7 +98,7 @@ export const Surface = (props: SurfaceProps) => {
       wrapper.clientWidth / 2 - press.x * scale,
       wrapper.clientHeight / 2 - press.y * scale,
       scale,
-      300,
+      glideMs(),
       'easeOut',
     );
   };
@@ -195,7 +196,7 @@ export const Surface = (props: SurfaceProps) => {
       <div
         key = { board.file }
         className = {
-          isFramed ? 'absolute bg-loupe' : 'absolute bg-muted-foreground/45'
+          isFramed ? 'absolute bg-loupe' : 'absolute bg-muted-foreground/40'
         }
         style = {{
           height: board.h,
@@ -223,6 +224,7 @@ export const Surface = (props: SurfaceProps) => {
       onTransform = { (_ref, state) => {
         contentRef.current?.style.setProperty('--zoom', String(state.scale));
         setZoomStep(Math.round(Math.log2(state.scale) * 4));
+        window.dispatchEvent(new Event(MOVED_EVENT));
       } }>
       <TransformComponent
         infinite
@@ -245,12 +247,13 @@ export const Surface = (props: SurfaceProps) => {
       </TransformComponent>
       <div
         // in a window this narrow it would lie over the panel
-        className = 'absolute bottom-4 left-4 overflow-hidden rounded-lg border bg-background/90 p-1.5 shadow-sm max-md:hidden'
+        className = 'slab loupe-map absolute bottom-3 left-3 overflow-hidden rounded-2xl p-2 max-md:hidden'
         onPointerDown = { handleMapPress }
         onPointerUp = { handleMapRelease }>
         <MiniMap
           borderColor = 'var(--loupe)'
           height = { 120 }
+          maskColor = 'color-mix(in srgb, var(--background) 45%, transparent)'
           width = { Math.round(
             Math.min(200, Math.max(80, (120 * bounds.w) / bounds.h)),
           ) }>
@@ -265,6 +268,10 @@ export const Surface = (props: SurfaceProps) => {
     </TransformWrapper>
   );
 };
+
+/** the view travels fast enough to be followed and never waited for */
+const glideMs = () =>
+  matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
 
 /** a press that moved this far, in screen px, is still a click */
 const CLICK_SLOP = 4;

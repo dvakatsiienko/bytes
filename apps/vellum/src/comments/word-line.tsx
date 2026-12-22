@@ -22,7 +22,7 @@ export const WordLine = (props: WordLineProps) => {
     <Textarea
       ref = { lineRef }
       aria-label = { props.label }
-      className = 'min-h-9 min-w-0 flex-1 resize-none bg-background'
+      className = 'well min-h-11 min-w-0 flex-1 resize-none rounded-xl px-3 py-3'
       data-line = { props.name }
       placeholder = { props.placeholder }
       rows = { 1 }

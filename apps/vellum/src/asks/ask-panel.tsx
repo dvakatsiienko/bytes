@@ -11,11 +11,13 @@ export const AskPanel = (props: AskPanelProps) => {
   return (
     <>
       { active ? null : (
-        <div className = 'border-b px-5 py-4 text-sm text-muted-foreground'>
+        <div className = 'px-5.5 pt-4 pb-1 text-[17px]/6 font-semibold tracking-[-0.01em]'>
           <RoundSummary job = { props.job } />
         </div>
       ) }
-      <div className = 'min-h-0 flex-1 overflow-y-auto py-1'>
+      <div
+        data-list
+        className = 'min-h-0 flex-1 scroll-py-2 overflow-y-auto pb-3'>
         <AskList active = { active } job = { props.job } />
       </div>
     </>

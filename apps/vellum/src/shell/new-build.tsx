@@ -49,12 +49,15 @@ export const NewBuild = () => {
   }, [ isOld ]);
 
   return isOld ? (
-    <output className = 'fixed top-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 rounded-lg border bg-background py-1.5 pr-1.5 pl-3 text-sm shadow-sm'>
+    <output className = 'slab fixed top-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 rounded-2xl py-1.5 pr-1.5 pl-3.5 text-sm'>
       <span>
         <span className = 'font-medium'>a new version is here</span>
         { hasWords ? '; your words stay in their line' : null }
       </span>
-      <Button size = 'sm' variant = 'outline' onClick = { () => location.reload() }>
+      <Button
+        className = 'key h-9 rounded-xl'
+        variant = 'ghost'
+        onClick = { () => location.reload() }>
         load it
       </Button>
     </output>

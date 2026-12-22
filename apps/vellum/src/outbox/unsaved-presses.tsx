@@ -86,7 +86,7 @@ export const UnsavedPresses = (props: {
   return (
     <section
       aria-label = 'not saved yet'
-      className = 'flex max-h-72 shrink-0 flex-col gap-2 overflow-y-auto border-t px-5 py-2.5 text-sm'
+      className = 'well mx-2 mb-2 flex max-h-72 shrink-0 flex-col gap-2 overflow-y-auto rounded-2xl px-3.5 py-3 text-sm'
       data-unsaved = { unsaved.length }>
       <h2 className = 'font-medium text-destructive'>
         { unsaved.length } of yours not saved
