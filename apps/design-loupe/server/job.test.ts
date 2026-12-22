@@ -94,10 +94,9 @@ describe('readJob', () => {
 describe('writeAnswer', () => {
   it('records the pick with the board revision', async () => {
     await writeAnswer(job, { id: 'ask-1', note: '', pick: 1 });
-    const answer = JSON.parse(readFileSync(join(job, 'answers.json'), 'utf8'))
-      .answers[ 'ask-1' ];
-    expect(answer).toMatchObject({
-      pick: 1,
+    const line = JSON.parse(readFileSync(join(job, 'messages.jsonl'), 'utf8'));
+    expect(line).toMatchObject({
+      pick: 'y',
       rev:  expect.stringMatching(shortHash),
     });
   });
@@ -124,18 +123,21 @@ describe('writeAnswer', () => {
 describe("an ask's life", () => {
   it('reads seen once the designer marks the answer seen', async () => {
     await writeAnswer(job, { id: 'ask-1', note: '', pick: 0 });
+    await sendToDesigner(job);
     await markAsk(job, { as: 'seen', id: 'ask-1' });
     expect(await stateOf('ask-1')).toBe('seen');
   });
 
   it('reads applied once the designer marks it applied', async () => {
     await writeAnswer(job, { id: 'ask-1', note: '', pick: 0 });
+    await sendToDesigner(job);
     await markAsk(job, { as: 'applied', id: 'ask-1', version: 'v2' });
     expect(await stateOf('ask-1')).toBe('applied');
   });
 
   it('reads open again after a reopen, even when it was applied', async () => {
     await writeAnswer(job, { id: 'ask-1', note: '', pick: 0 });
+    await sendToDesigner(job);
     await markAsk(job, { as: 'applied', id: 'ask-1', version: 'v2' });
     await reopenAsk(job, 'ask-1');
     expect(await stateOf('ask-1')).toBe('open');
@@ -143,6 +145,7 @@ describe("an ask's life", () => {
 
   it('reads answered for a new answer after an applied one', async () => {
     await writeAnswer(job, { id: 'ask-1', note: '', pick: 0 });
+    await sendToDesigner(job);
     await markAsk(job, { as: 'applied', id: 'ask-1', version: 'v2' });
     await reopenAsk(job, 'ask-1');
     await writeAnswer(job, { id: 'ask-1', note: '', pick: 1 });

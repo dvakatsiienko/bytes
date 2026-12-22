@@ -1,0 +1,117 @@
+import { standingOf, stateOf } from './log.ts';
+import type { Log, Reply, Thread } from './log.ts';
+
+/** the log in the designer's words: a handover as `wait` prints it, and the replies it asks for */
+
+/** one handover: every answer with its question, every note in full */
+export const describeHandover = (
+  log: Log,
+  handover: Log[ 'handovers' ][ number ],
+) => {
+  const given = new Set(handover.replies);
+  const answers = log.threads.flatMap((thread) => {
+    const last = thread.replies.findLastIndex((reply) => given.has(reply.id));
+    if (last === -1) return [];
+    const { pick } = standingOf(thread.replies.slice(0, last + 1));
+    const replies = thread.replies.filter((reply) => given.has(reply.id));
+    const isTakenBack =
+      pick === null && replies.some((reply) => reply.kind === 'reopen');
+    const picked = pick === null ? 'no pick' : `«${ pick }»`;
+
+    return [
+      [
+        `  ${ thread.ask }: ${ isTakenBack ? 'reopened, no pick now' : picked } — ${ questionOf(thread) }`,
+        ...replies.flatMap((reply) =>
+          reply.kind === 'answer' && reply.note !== ''
+            ? [ `    note: ${ indent(reply.note, 10) }` ]
+            : [],
+        ),
+      ].join('\n'),
+    ];
+  });
+
+  return [
+    `round ${ handover.round } handed over (${ handover.by }): ${ answers.length } ${ answers.length === 1 ? 'answer' : 'answers' }`,
+    ...answers,
+  ].join('\n');
+};
+
+/** the threads a question to the log picks out; every given filter must hold */
+export const findThreads = (log: Log, filter: RepliesFilter) =>
+  log.threads.filter((thread) => {
+    if (filter.ask !== undefined && thread.ask !== filter.ask) return false;
+    if (
+      filter.round !== undefined &&
+      !thread.replies.some((reply) => reply.round === filter.round)
+    )
+      return false;
+    if (filter.isNew && !hasUnread(log, thread)) return false;
+    if (filter.search === undefined) return true;
+    const words = filter.search.toLowerCase();
+
+    return [
+      thread.question,
+      ...thread.replies.map((reply) =>
+        reply.kind === 'answer' ? `${ reply.pick ?? '' }\n${ reply.note }` : '',
+      ),
+    ].some((text) => text.toLowerCase().includes(words));
+  });
+
+/** handed over after the version the designer last marked */
+const hasUnread = (log: Log, thread: Thread) => {
+  const marked = Math.max(
+    ...[ thread.seen, thread.applied?.reply ].map((id) =>
+      thread.replies.findIndex((reply) => reply.id === id),
+    ),
+  );
+
+  return thread.replies
+    .slice(marked + 1)
+    .some((reply) => log.sentReplies.has(reply.id));
+};
+
+/** one ask as a short block: where it stands, then every version, newest first */
+export const describeThread = (log: Log, thread: Thread) => {
+  const state = stateOf(thread);
+  const standing =
+    state === 'applied' ? `applied in ${ thread.applied?.in }` : state;
+
+  return [
+    `${ thread.ask }, round ${ thread.round }, ${ standing } — ${ questionOf(thread) }`,
+    ...thread.replies
+      .toReversed()
+      .map(
+        (reply) =>
+          `  ${ clockOf(reply.at) }  ${ describeReply(reply) }${ log.sentReplies.has(reply.id) ? '' : ' (not sent yet)' }`,
+      ),
+  ].join('\n');
+};
+
+const describeReply = (reply: Reply) => {
+  if (reply.kind === 'reopen') return 'reopened';
+  const note = reply.note === '' ? '' : `note: ${ indent(reply.note, 20) }`;
+  if (reply.pick === null) return note || 'the notes are the answer';
+
+  return `«${ reply.pick }»${ note && ` + ${ note }` }`;
+};
+
+const questionOf = (thread: Thread) =>
+  thread.question || '(its question is not on file)';
+
+const indent = (text: string, width: number) =>
+  text.replaceAll('\n', `\n${ ' '.repeat(width) }`);
+
+const clockOf = (at: string) => {
+  const date = new Date(at);
+
+  return Number.isNaN(date.getTime())
+    ? '(no time)       '
+    : date.toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' });
+};
+
+export interface RepliesFilter {
+  ask:    string | undefined;
+  isNew:  boolean;
+  round:  number | undefined;
+  search: string | undefined;
+}

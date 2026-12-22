@@ -1,20 +1,33 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { z } from 'zod';
 
+import { appendLog, readLog, startLog } from './log-file.ts';
+import {
+  foldLog,
+  readReplyOf,
+  stagedOf,
+  standingOf,
+  stateOf,
+  threadOf,
+  waitingThreads,
+} from './log.ts';
+import type { AskState, Log, Message, Thread } from './log.ts';
+import { importAnswers } from './old-answers.ts';
+
 /**
- * One job on disk: `asks.json` (the designer writes it), `answers.json` (only
- * design-loupe writes it) and the boards folder `asks.json` names, holding
- * `canvas.json` and the `.dc.html` boards. Two writers, two files: neither side
- * ever rewrites the other's file, so a write never races the other side.
+ * One job on disk: `asks.json` (the designer writes it), `messages.jsonl` (what
+ * was said about the asks, lines only ever added) and the boards folder
+ * `asks.json` names, holding `canvas.json` and the `.dc.html` boards. An
+ * `answers.json` from before the log is read once, into the log, and left alone.
  */
 
 const askId = z.string().regex(/^ask-\d+$/u, 'an ask id is ask-<n>');
 
 const askSchema = z.object({
-  /** the answer the designer applied, matched by its `at`, and the board version it landed in */
+  /** written before the log held it; read once, by the import */
   applied:   z.object({ at: z.string(), in: z.string() }).optional(),
   board:     z.string(),
   id:        askId,
@@ -23,7 +36,7 @@ const askSchema = z.object({
   question:  z.string(),
   /** index into `options` */
   recommend: z.number().int().nonnegative().optional(),
-  /** the `at` of the answer the designer read */
+  /** written before the log held it; read once, by the import */
   seen:      z.string().optional(),
   why:       z.string().optional(),
 });
@@ -36,64 +49,6 @@ const asksSchema = z.object({
   pushed: z.number().int().optional(),
   round:  z.number().int().positive(),
 });
-
-const noteSchema = z.object({ at: z.string(), text: z.string() });
-
-/**
- * An answer is the picked option plus a thread of notes; a note never clears
- * the pick and never replaces an earlier note. `at` is the time of the last
- * pick or note, and it is what the designer's seen / applied point at; a
- * reopen removes it (and the pick), so the ask reads open with its notes kept.
- */
-const answerSchema = z.preprocess(
-  // an answer written before notes had one `text` line: it becomes the first note
-  (value) =>
-    typeof value === 'object' &&
-    value !== null &&
-    'text' in value &&
-    !('notes' in value)
-      ? (({ text, ...rest }) => ({
-          ...rest,
-          notes:
-            typeof text === 'string' && text.trim()
-              ? [{ at: (rest as { at?: string }).at ?? '', text }]
-              : [],
-        }))(value as { text?: unknown })
-      : value,
-  z.object({
-    at:    z.string().optional(),
-    notes: z.array(noteSchema).default([]),
-    pick:  z.number().int().nonnegative().nullable(),
-    /** the board's revision at the last pick or note */
-    rev:   z.string(),
-  }),
-);
-
-/**
- * A handover: the moment a round's answers go to the designer, once for the
- * whole round — every open ask got its answer, or dima pressed «send to designer».
- * The designer's watch keys on these entries only, never on single answers.
- */
-const handoverSchema = z.object({
-  at: z.string(),
-  // «send round» was the button's first name; a file written then still reads
-  by: z
-    .enum([ 'all answered', 'send to designer', 'send round' ])
-    .transform((by) => (by === 'send round' ? 'send to designer' : by)),
-  round: z.number().int().positive(),
-});
-
-const answersSchema = z.preprocess(
-  // a file written before handovers was the answers record alone
-  (value) =>
-    typeof value === 'object' && value !== null && !('answers' in value)
-      ? { answers: value, sent: [] }
-      : value,
-  z.object({
-    answers: z.record(askId, answerSchema),
-    sent:    z.array(handoverSchema).default([]),
-  }),
-);
 
 const canvasSchema = z.object({
   boards: z.record(
@@ -112,34 +67,24 @@ const canvasSchema = z.object({
 const pinId = /\bid="(?<id>ask-\d+)"/gu;
 const boardSuffix = /\.dc\.html$/u;
 
-const askState = (ask: Ask, answer: Answer | undefined): AskState => {
-  if (!answer?.at) return 'open';
-  if (ask.applied?.at === answer.at) return 'applied';
-  if (ask.seen === answer.at) return 'seen';
-
-  return 'answered';
-};
-
 export const readAsks = async (jobDir: string) =>
   asksSchema.parse(await readJson(join(jobDir, 'asks.json'), undefined));
 
-export const readAnswers = async (jobDir: string) =>
-  answersSchema.parse(await readJson(join(jobDir, 'answers.json'), {}));
+/** the job's log, folded; the first read of an older job turns its `answers.json` into one */
+export const readJobLog = async (jobDir: string) => {
+  const { messages, broken } =
+    (await readLog(jobDir)) ?? (await importOld(jobDir));
 
-/**
- * The asks whose answer changed after the last handover: what the next one
- * will carry. A moved ask is locked — its answer stays on file but never
- * counts or goes out until the designer re-pins it.
- */
-const unsentOf = (file: AnswersFile, moved: ReadonlySet<string>) => {
-  const since = file.sent.at(-1)?.at ?? '';
+  return { ...foldLog(messages), broken };
+};
 
-  return Object.entries(file.answers)
-    .filter(
-      ([ id, answer ]) =>
-        !moved.has(id) && answer.at !== undefined && answer.at > since,
-    )
-    .map(([ id ]) => id);
+const importOld = async (jobDir: string) => {
+  const old = await readJson(join(jobDir, 'answers.json'), null);
+  if (old === null) return { broken: [], messages: [] };
+  const asks = await readAsks(jobDir);
+  await startLog(jobDir, importAnswers(old, asks.asks, asks.round));
+
+  return (await readLog(jobDir)) ?? { broken: [], messages: [] };
 };
 
 /**
@@ -148,20 +93,42 @@ const unsentOf = (file: AnswersFile, moved: ReadonlySet<string>) => {
  * designer marks the element again.
  */
 const movedOf = (
-  asks: readonly Ask[],
+  asks: Asks,
+  log: Log,
   pinsByFile: ReadonlyMap<string, readonly string[]>,
 ) =>
   new Set(
-    asks
+    asks.asks
       .filter(
         (ask) =>
-          !(ask.applied || (pinsByFile.get(ask.board) ?? []).includes(ask.id)),
+          !(
+            threadOf(log, ask, asks.round)?.applied ||
+            (pinsByFile.get(ask.board) ?? []).includes(ask.id)
+          ),
       )
       .map((ask) => ask.id),
   );
 
+/** the threads a handover leaves out: a moved ask's own */
+const lockedOf = (asks: Asks, log: Log, moved: ReadonlySet<string>) =>
+  new Set(
+    asks.asks
+      .filter((ask) => moved.has(ask.id))
+      .flatMap((ask) => threadOf(log, ask, asks.round) ?? []),
+  );
+
+/** every live ask is answered; a locked moved ask neither holds the round back nor joins it */
+const isRoundAnswered = (asks: Asks, log: Log, moved: ReadonlySet<string>) => {
+  const live = asks.asks.filter((ask) => !moved.has(ask.id));
+
+  return (
+    live.length > 0 &&
+    live.every((ask) => stateOf(threadOf(log, ask, asks.round)) !== 'open')
+  );
+};
+
 /** the same check from the files on disk, for the write paths */
-const movedOnDisk = async (jobDir: string, asks: Asks) => {
+const movedOnDisk = async (jobDir: string, asks: Asks, log: Log) => {
   const files = [ ...new Set(asks.asks.map((ask) => ask.board)) ];
   const entries = await Promise.all(
     files.map(async (file) => {
@@ -177,7 +144,7 @@ const movedOnDisk = async (jobDir: string, asks: Asks) => {
     }),
   );
 
-  return movedOf(asks.asks, new Map(entries));
+  return movedOf(asks, log, new Map(entries));
 };
 
 export const boardsDirOf = (jobDir: string, asks: Asks) =>
@@ -185,11 +152,8 @@ export const boardsDirOf = (jobDir: string, asks: Asks) =>
 
 /** the whole job as the page shows it; throws a readable error on a shape a person must fix */
 export const readJob = async (jobDir: string): Promise<JobView> => {
-  const [ asks, answersFile ] = await Promise.all([
-    readAsks(jobDir),
-    readAnswers(jobDir),
-  ]);
-  const { answers } = answersFile;
+  const asks = await readAsks(jobDir);
+  const log = await readJobLog(jobDir);
   const boardsDir = boardsDirOf(jobDir, asks);
   const canvas = canvasSchema.parse(
     await readJson(join(boardsDir, 'canvas.json'), undefined),
@@ -211,7 +175,8 @@ export const readJob = async (jobDir: string): Promise<JobView> => {
   );
 
   const moved = movedOf(
-    asks.asks,
+    asks,
+    log,
     new Map(boards.map((board) => [ board.file, board.pins ])),
   );
   const askViews = asks.asks.map((ask): AskView => {
@@ -220,25 +185,46 @@ export const readJob = async (jobDir: string): Promise<JobView> => {
       throw new Error(
         `${ ask.id } names board ${ ask.board }, which canvas.json lacks`,
       );
-    const answer = answers[ ask.id ];
-    const state = askState(ask, answer);
+    const thread = threadOf(log, ask, asks.round);
 
     return {
       ...ask,
-      answer,
-      isMoved: moved.has(ask.id),
-      state,
+      answer:   thread && answerOf(thread, ask),
+      applied:  thread?.applied && { in: thread.applied.in },
+      isMoved:  moved.has(ask.id),
+      isStaged: thread !== undefined && stagedOf(log, thread).length > 0,
+      state:    stateOf(thread),
     };
   });
+  const waiting = waitingThreads(log, lockedOf(asks, log, moved));
+  const current = new Map(
+    asks.asks.map((ask) => [ threadOf(log, ask, asks.round), ask.id ]),
+  );
 
   return {
-    asks:   askViews,
-    boards: boards.map(({ pins: _pins, ...board }) => board),
-    name:   basename(jobDir),
-    round:  asks.round,
-    sent:   answersFile.sent,
-    title:  canvas.title ?? basename(jobDir),
-    unsent: unsentOf(answersFile, moved),
+    asks:             askViews,
+    boards:           boards.map(({ pins: _pins, ...board }) => board),
+    name:             basename(jobDir),
+    round:            asks.round,
+    sent:             log.handovers.map(({ at, by, round }) => ({ at, by, round })),
+    title:            canvas.title ?? basename(jobDir),
+    unsent:           waiting.flatMap((thread) => current.get(thread) ?? []),
+    unsentFromBefore: waiting.filter((thread) => !current.has(thread)).length,
+  };
+};
+
+const answerOf = (thread: Thread, ask: Ask): Answer => {
+  const { pick } = standingOf(thread.replies);
+  const index = pick === null ? -1 : ask.options.indexOf(pick);
+
+  return {
+    notes: thread.replies.flatMap((reply) =>
+      reply.kind === 'answer' && reply.note !== ''
+        ? [{ at: reply.at, text: reply.note }]
+        : [],
+    ),
+    pick:   index === -1 ? null : index,
+    picked: pick,
   };
 };
 
@@ -250,90 +236,180 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
   const asks = await readAsks(jobDir);
   const ask = asks.asks.find((candidate) => candidate.id === input.id);
   if (!ask) throw new InputError(`no ask ${ input.id } in asks.json`);
-  if (input.pick !== null && input.pick >= ask.options.length)
-    throw new InputError(`${ input.id } has no option ${ input.pick + 1 }`);
-  const note = input.note.trim();
-  if (input.pick === null && note === '')
+  if (input.question !== undefined && input.question !== ask.question)
+    throw new InputError(
+      `${ input.id } asks something else now — read it again, your words are still here`,
+    );
+  const pick = input.pick === null ? null : ask.options[ input.pick ];
+  if (pick === undefined)
+    throw new InputError(`${ input.id } has no option ${ (input.pick ?? 0) + 1 }`);
+  if (pick !== null && input.option !== undefined && input.option !== pick)
+    throw new InputError(`${ input.id }'s options changed — pick again`);
+  const before = await readJobLog(jobDir);
+  const thread = threadOf(before, ask, asks.round);
+  const isAnswer = pick !== null || input.isAnswer !== false;
+  // a save tried again after a lost reply: its note landed the first time
+  const isKnown =
+    thread?.replies.some((reply) => reply.id === input.key) === true;
+  if (isKnown && !isAnswer) return;
+  const note = isKnown ? '' : input.note.trim();
+  const hasNotes = thread?.replies.some(
+    (reply) => reply.kind === 'answer' && reply.note !== '',
+  );
+  // Enter on the empty line makes the notes already saved the answer
+  if (pick === null && note === '' && !(isAnswer && hasNotes))
     throw new InputError('an answer is an option, a note, or both');
-  const moved = await movedOnDisk(jobDir, asks);
+  const moved = await movedOnDisk(jobDir, asks, before);
   if (moved.has(input.id))
     throw new InputError(
       `${ input.id }'s target moved — it is locked until the designer re-pins it`,
     );
+  const standing = standingOf(thread?.replies ?? []);
+  if (
+    note === '' &&
+    standing.ready &&
+    (pick === null || pick === standing.pick)
+  )
+    return;
 
   const html = await readFile(
     join(boardsDirOf(jobDir, asks), ask.board),
     'utf8',
   );
-  const file = await readAnswers(jobDir);
-  const { answers } = file;
-  const at = stamp();
-  const before = answers[ input.id ];
-  answers[ input.id ] = {
-    at,
-    notes: note
-      ? [ ...(before?.notes ?? []), { at, text: note }]
-      : (before?.notes ?? []),
-    pick: input.pick ?? before?.pick ?? null,
-    rev:  revisionOf(html),
-  };
+  await appendLog(jobDir, [
+    {
+      ...lineOf('dima', asks.round),
+      ask:      ask.id,
+      id:       (isKnown ? undefined : input.key) ?? randomUUID(),
+      kind:     'answer',
+      note,
+      pick,
+      question: ask.question,
+      ready:    isAnswer,
+      rev:      revisionOf(html),
+    },
+  ]);
   // the answer that closes the last open ask hands the round over; later changes wait for the next one
-  // «all answered» means every live ask; a locked moved ask neither holds the round back nor joins it
-  const isLastOpen =
-    !before?.at &&
-    asks.asks.every(
-      (candidate) => moved.has(candidate.id) || answers[ candidate.id ]?.at,
-    );
-  if (isLastOpen) file.sent.push({ at, by: 'all answered', round: asks.round });
-  await writeJson(join(jobDir, 'answers.json'), file);
+  const after = await readJobLog(jobDir);
+  if (
+    stateOf(thread) === 'open' &&
+    isAnswer &&
+    isRoundAnswered(asks, after, moved)
+  )
+    await handOver(jobDir, asks, after, moved, 'all answered');
+};
+
+const handOver = async (
+  jobDir: string,
+  asks: Asks,
+  log: Log,
+  moved: ReadonlySet<string>,
+  by: 'all answered' | 'send to designer',
+) => {
+  const replies = waitingThreads(log, lockedOf(asks, log, moved)).flatMap(
+    (thread) => stagedOf(log, thread).map((reply) => reply.id),
+  );
+  if (replies.length === 0) return false;
+  await appendLog(jobDir, [
+    { ...lineOf('dima', asks.round), by, kind: 'sent', replies },
+  ]);
+
+  return true;
 };
 
 /** dima's «send to designer»: hands over what changed since the last handover, open asks and all */
 export const sendToDesigner = (jobDir: string) =>
   inTurn(async () => {
-    const [ asks, file ] = await Promise.all([
-      readAsks(jobDir),
-      readAnswers(jobDir),
-    ]);
-    if (unsentOf(file, await movedOnDisk(jobDir, asks)).length === 0)
+    const asks = await readAsks(jobDir);
+    const log = await readJobLog(jobDir);
+    const moved = await movedOnDisk(jobDir, asks, log);
+    if (!(await handOver(jobDir, asks, log, moved, 'send to designer')))
       throw new InputError('nothing new to send since the last handover');
-    file.sent.push({
-      at:    stamp(),
-      by:    'send to designer',
-      round: asks.round,
-    });
-    await writeJson(join(jobDir, 'answers.json'), file);
   });
 
-/** reopening drops the pick and the answer's time, so the ask is open again and the designer's seen / applied no longer match; its notes stay */
+/**
+ * The last open ask can close without an answer: its target moves, or the
+ * designer drops it. Runs after a job file changed, and hands the round over
+ * once. A board that cannot be read right now is being rewritten, not moved.
+ */
+export const closeRound = (jobDir: string) =>
+  inTurn(async () => {
+    const asks = await readAsks(jobDir);
+    const log = await readJobLog(jobDir);
+    const isClosed = log.handovers.some(
+      (handover) =>
+        handover.round === asks.round && handover.by === 'all answered',
+    );
+    const areBoardsThere = asks.asks.every((ask) =>
+      existsSync(join(boardsDirOf(jobDir, asks), ask.board)),
+    );
+    if (isClosed || !areBoardsThere) return;
+    const moved = await movedOnDisk(jobDir, asks, log);
+    if (isRoundAnswered(asks, log, moved))
+      await handOver(jobDir, asks, log, moved, 'all answered');
+  });
+
+/** reopening drops the pick, so the ask is open again and the designer's seen / applied no longer match; its notes stay */
 export const reopenAsk = (jobDir: string, id: string) =>
   inTurn(async () => {
-    const [ asks, file ] = await Promise.all([
-      readAsks(jobDir),
-      readAnswers(jobDir),
-    ]);
-    if ((await movedOnDisk(jobDir, asks)).has(id))
+    const asks = await readAsks(jobDir);
+    const log = await readJobLog(jobDir);
+    if ((await movedOnDisk(jobDir, asks, log)).has(id))
       throw new InputError(
         `${ id }'s target moved — it is locked until the designer re-pins it`,
       );
-    const answer = file.answers[ id ];
-    if (!answer?.at) throw new InputError(`${ id } has no answer to reopen`);
-    file.answers[ id ] = { notes: answer.notes, pick: null, rev: answer.rev };
-    await writeJson(join(jobDir, 'answers.json'), file);
+    const ask = asks.asks.find((candidate) => candidate.id === id);
+    if (!ask || stateOf(threadOf(log, ask, asks.round)) === 'open')
+      throw new InputError(`${ id } has no answer to reopen`);
+    await appendLog(jobDir, [
+      {
+        ...lineOf('dima', asks.round),
+        ask:      id,
+        kind:     'reopen',
+        question: ask.question,
+      },
+    ]);
   });
 
-/** the designer's side: mark the current answer seen, or applied in a board version */
+/** the designer's side: mark the answer it was given seen, or applied in a board version */
 export const markAsk = async (jobDir: string, mark: Mark) => {
   const asks = await readAsks(jobDir);
-  const { answers } = await readAnswers(jobDir);
-  const ask = asks.asks.find((candidate) => candidate.id === mark.id);
-  if (!ask) throw new InputError(`no ask ${ mark.id } in asks.json`);
-  const at = answers[ mark.id ]?.at;
-  if (!at) throw new InputError(`${ mark.id } has no answer yet`);
-  if (mark.as === 'seen') ask.seen = at;
-  else ask.applied = { at, in: mark.version };
-  await writeJson(join(jobDir, 'asks.json'), asks);
+  const log = await readJobLog(jobDir);
+  const reply = readReplyOf(log, mark.id);
+  if (!reply)
+    throw new InputError(`${ mark.id } has no answer handed over to you yet`);
+  const line = {
+    ...lineOf('designer', asks.round),
+    ask:      mark.id,
+    question: reply.question,
+    reply:    reply.id,
+  };
+  await appendLog(jobDir, [
+    mark.as === 'seen'
+      ? { ...line, kind: 'seen' }
+      : { ...line, kind: 'applied', version: mark.version },
+  ]);
 };
+
+/** `wait` printed this handover; said only once the words are out */
+export const markDelivered = async (jobDir: string, handover: string) => {
+  const { round } = await readAsks(jobDir);
+  await appendLog(jobDir, [
+    {
+      ...lineOf('designer', round),
+      handover,
+      kind: 'delivered',
+      pid:  process.pid,
+    },
+  ]);
+};
+
+const lineOf = (author: 'designer' | 'dima', round: number) => ({
+  at: new Date().toISOString(),
+  author,
+  id: randomUUID(),
+  round,
+});
 
 /** stamps the round as pushed; a second push for the same round is refused */
 export const claimPush = async (jobDir: string) => {
@@ -355,31 +431,14 @@ export class InputError extends Error {}
 
 let turn: Promise<unknown> = Promise.resolve();
 /**
- * Every answers.json write is a read, a change and a write; two at once would
- * each read the old file and the later write would drop the earlier answer.
- * So the server's writes run one after another.
+ * Every write reads the log first and decides from it; two at once would both
+ * see the round open. So the server's writes run one after another.
  */
 const inTurn = <T>(write: () => Promise<T>): Promise<T> => {
   const next = turn.then(write, write);
   turn = next.catch(() => undefined);
 
   return next;
-};
-
-let lastStamp = '';
-/**
- * The time of a write, strictly after the previous one: a handover and the
- * next note can land in the same millisecond, and «changed since the last
- * handover» compares these strings. The writes already run one at a time.
- */
-const stamp = () => {
-  const now = new Date();
-  const last = lastStamp ? new Date(lastStamp) : undefined;
-  lastStamp = (
-    last && now <= last ? new Date(last.getTime() + 1) : now
-  ).toISOString();
-
-  return lastStamp;
 };
 
 const readJson = async (path: string, fallback: unknown) => {
@@ -400,16 +459,24 @@ const writeJson = async (path: string, value: unknown) => {
 
 type Asks = z.infer<typeof asksSchema>;
 type Ask = z.infer<typeof askSchema>;
-type Answer = z.infer<typeof answerSchema>;
-type AnswersFile = z.infer<typeof answersSchema>;
-type Handover = z.infer<typeof handoverSchema>;
 
-type AskState = 'open' | 'answered' | 'seen' | 'applied';
+/** where an ask's answer stands now */
+interface Answer {
+  notes:  { at: string; text: string }[];
+  /** index into today's `options`; null for no pick, or one the designer took away */
+  pick:   number | null;
+  /** the picked option's words */
+  picked: string | null;
+}
 
-export interface AskView extends Ask {
-  answer:  Answer | undefined;
-  isMoved: boolean;
-  state:   AskState;
+export interface AskView extends Omit<Ask, 'applied' | 'seen'> {
+  answer:   Answer | undefined;
+  /** the board version the answer landed in */
+  applied:  { in: string } | undefined;
+  isMoved:  boolean;
+  /** a change waits for the next handover */
+  isStaged: boolean;
+  state:    AskState;
 }
 
 export interface BoardView {
@@ -424,23 +491,33 @@ export interface BoardView {
 }
 
 export interface JobView {
-  asks:   AskView[];
-  boards: BoardView[];
-  name:   string;
-  round:  number;
+  asks:             AskView[];
+  boards:           BoardView[];
+  name:             string;
+  round:            number;
   /** every handover so far, oldest first */
-  sent:   Handover[];
-  title:  string;
+  sent:             Pick<Extract<Message, { kind: 'sent' }>, 'at' | 'by' | 'round'>[];
+  title:            string;
   /** the asks changed since the last handover */
-  unsent: string[];
+  unsent:           string[];
+  /** staged answers whose ask an earlier round held; the next handover takes them too */
+  unsentFromBefore: number;
 }
 
 export interface AnswerInput {
-  id:   string;
+  id:        string;
+  /** false when the note is only saved, on leaving the line; it answers nothing */
+  isAnswer?: boolean | undefined;
+  /** made by the page: the same save tried again adds nothing */
+  key?:      string | undefined;
   /** a note to add to the thread, or '' for none */
-  note: string;
+  note:      string;
   /** the option to pick, or null to keep the current pick */
-  pick: number | null;
+  pick:      number | null;
+  /** the words of the picked option as the page showed them */
+  option?:   string | undefined;
+  /** the question as the page showed it */
+  question?: string | undefined;
 }
 
 type Mark = { id: string } & (

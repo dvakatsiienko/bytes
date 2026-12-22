@@ -1,14 +1,21 @@
 import { existsSync, readFileSync, watch } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
 
-import type { AskView } from '../server/job.ts';
 import {
   claimPush,
   InputError,
   markAsk,
-  readAnswers,
+  markDelivered,
   readJob,
+  readJobLog,
 } from '../server/job.ts';
+import { handoversFor } from '../server/log.ts';
+import {
+  describeHandover,
+  describeThread,
+  findThreads,
+} from '../server/replies.ts';
 import { askPath } from '../src/route.ts';
 import { oneAtATime } from './one-at-a-time.ts';
 
@@ -19,7 +26,13 @@ const usage = `loupe <verb> <job dir> — the designer's side of design-loupe
                                    round exits 1
   wait <job>                       one block per handover — every open ask answered, or dima's
                                    «send to designer» — until stopped; run it under Monitor, the session
-                                   wakes once per round, never per answer
+                                   wakes once per round, never per answer; a handover made while no
+                                   wait ran is printed first
+  replies <job> [filters]          what dima answered, one short block an ask, every version, newest first:
+                                     --new           handed over, not marked seen or applied yet
+                                     --round <n>     said in that round
+                                     --ask <ask-id>  one ask
+                                     --search <text> in the questions, picks and notes
   mark <job> <ask-id> seen         the designer read the answer
   mark <job> <ask-id> applied <v>  the answer landed in board version <v> (e.g. v1.20)
 
@@ -50,6 +63,7 @@ try {
   if (verb === 'round') await round();
   else if (verb === 'wait') await wait();
   else if (verb === 'mark') await mark();
+  else if (verb === 'replies') await replies();
   else fail(`no verb ${ verb } — loupe --help`);
 } catch (error) {
   if (error instanceof InputError) fail(error.message, 1);
@@ -73,40 +87,35 @@ async function round() {
 }
 
 async function wait() {
-  // a handover already on file at start was read before; only the next ones wake the designer
-  let handled = (await readAnswers(jobDir)).sent.length;
   const job = await readJob(jobDir);
   console.error(`loupe: waiting on the next handover for ${ job.name }`);
-  // `handled` moves only after the block prints, so a read that fails mid-rewrite (the designer
-  // writing the next round) is retried, never skipped
+  const printed = new Set<string>();
+  let before: ReadonlySet<string> | undefined;
   const check = async () => {
-    const file = await readAnswers(jobDir);
-    if (file.sent.length <= handled) return;
-    const fresh = await readJob(jobDir);
-    const blocks = file.sent.slice(handled).map((handover, index) => {
-      const since = file.sent[ handled + index - 1 ]?.at ?? '';
-      const lineList = fresh.asks
-        // a moved ask is locked: its answer stays on file and never goes out
-        .filter((ask) => {
-          const at = ask.answer?.at;
-
-          return (
-            !ask.isMoved && at !== undefined && at > since && at <= handover.at
-          );
-        })
-        .map((ask) => `  ${ ask.id }: ${ describe(ask) }`);
-
-      return [
-        `round ${ handover.round } handed over (${ handover.by }): ${ lineList.length } ${ lineList.length === 1 ? 'answer' : 'answers' }`,
-        ...lineList,
-      ].join('\n');
-    });
+    const log = await readJobLog(jobDir);
+    warnBroken(log.broken);
+    const next = handoversFor(log, { before, printed }, isRunning);
+    const { fresh, shared, taken } = next;
+    const blocks = [
+      ...taken.map(
+        (handover) =>
+          `printed before, by another wait that still runs:\n${ describeHandover(log, handover) }`,
+      ),
+      ...[ ...shared, ...fresh ].map((handover) =>
+        describeHandover(log, handover),
+      ),
+    ];
+    before = next.before;
+    if (blocks.length === 0) return;
     // one write per wake: Monitor turns lines that land together into one notification
-    console.log(blocks.join('\n'));
-    handled = file.sent.length;
+    await say(blocks.join('\n'));
+
+    for (const { id } of [ ...taken, ...shared, ...fresh ]) printed.add(id);
+
+    for (const { id } of fresh) await markDelivered(jobDir, id);
   };
   // one check at a time: two fs events close together (a rename, asks.json right after answers.json)
-  // would both see the new handover before either marks it handled, and print it twice
+  // would both see the new handover before either marks it printed, and print it twice
   const checkOnce = oneAtATime(check);
   const checkSoon = () => {
     checkOnce().catch((error: unknown) => {
@@ -119,27 +128,68 @@ async function wait() {
     });
   };
   watch(jobDir, (_event, name) => {
-    if (name === 'answers.json' || name === 'asks.json') checkSoon();
+    if (name === 'messages.jsonl' || name === 'asks.json') checkSoon();
   });
+  checkSoon();
   // a held-open process: Monitor ends it
   await new Promise(() => {
     // never settles
   });
 }
 
-/** one answer in a handover: the pick, and the notes when there are any; a declaration, so it
- * exists before the verb dispatch above runs */
-function describe(ask: AskView) {
-  const { answer } = ask;
-  if (!answer) return 'no answer';
-  const pick =
-    answer.pick === null ? 'no pick' : `«${ ask.options[ answer.pick ] }»`;
-  const last = answer.notes.at(-1);
-  const notes = last
-    ? ` + ${ answer.notes.length } ${ answer.notes.length === 1 ? 'note' : 'notes' }, last «${ last.text }»`
-    : '';
+/** resolves once the words are out of this process; a closed pipe fails here, and nothing is marked */
+function say(text: string) {
+  return new Promise<void>((resolve, reject) => {
+    process.stdout.write(`${ text }\n`, (error) =>
+      error ? reject(error) : resolve(),
+    );
+  });
+}
 
-  return `${ pick }${ notes } (board rev ${ answer.rev })`;
+function isRunning(pid: number) {
+  if (pid === 0 || pid === process.pid) return false;
+  try {
+    process.kill(pid, 0);
+
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function warnBroken(lines: readonly number[]) {
+  if (lines.length > 0)
+    console.error(
+      `loupe: messages.jsonl line ${ lines.join(', ') } cannot be read and is skipped`,
+    );
+}
+
+async function replies() {
+  const { values } = parseArgs({
+    args:    rest,
+    options: {
+      ask:    { type: 'string' },
+      new:    { type: 'boolean' },
+      round:  { type: 'string' },
+      search: { type: 'string' },
+    },
+  });
+  const round = values.round === undefined ? undefined : Number(values.round);
+  if (round !== undefined && !Number.isInteger(round))
+    fail('--round takes a number');
+  const log = await readJobLog(jobDir);
+  warnBroken(log.broken);
+  const threads = findThreads(log, {
+    ask:    values.ask,
+    isNew:  values.new === true,
+    round,
+    search: values.search,
+  });
+  console.log(
+    threads.length === 0
+      ? 'no replies match'
+      : threads.map((thread) => describeThread(log, thread)).join('\n\n'),
+  );
 }
 
 async function mark() {

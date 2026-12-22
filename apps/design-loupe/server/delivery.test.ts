@@ -1,0 +1,269 @@
+import {
+  appendFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import {
+  closeRound,
+  markAsk,
+  markDelivered,
+  readJob,
+  readJobLog,
+  reopenAsk,
+  sendToDesigner,
+  writeAnswer,
+} from './job.ts';
+import { appendLog, startLog } from './log-file.ts';
+import { handoversFor } from './log.ts';
+import { describeHandover } from './replies.ts';
+
+let job: string;
+
+const pin = (...ids: string[]) =>
+  writeFileSync(
+    join(job, 'boards/a.dc.html'),
+    ids.map((id) => `<p id="${ id }">pinned</p>`).join(''),
+  );
+
+const ask = (id: string, question: string, options = [ 'x', 'y' ]) => ({
+  board: 'a.dc.html',
+  id,
+  kind:  'pick',
+  options,
+  question,
+});
+
+const writeAsks = (round: number, asks: ReturnType<typeof ask>[]) =>
+  writeFileSync(
+    join(job, 'asks.json'),
+    JSON.stringify({ asks, boards: 'boards', round }),
+  );
+
+/** what the designer reads: every handover so far, as `wait` prints it */
+const printed = async () => {
+  const log = await readJobLog(job);
+
+  return log.handovers.map((handover) => describeHandover(log, handover));
+};
+
+const firstAsk = async () => (await readJob(job)).asks[ 0 ];
+
+beforeEach(() => {
+  job = mkdtempSync(join(tmpdir(), 'loupe-delivery-'));
+  mkdirSync(join(job, 'boards'));
+  writeFileSync(
+    join(job, 'boards/canvas.json'),
+    JSON.stringify({ boards: { 'a.dc.html': { h: 1, w: 1, x: 0, y: 0 } } }),
+  );
+  pin('ask-1', 'ask-2');
+  writeAsks(1, [ ask('ask-1', 'x or y?'), ask('ask-2', 'and now?') ]);
+});
+
+describe('a handover', () => {
+  it('carries every note, not the last one alone', async () => {
+    await writeAnswer(job, { id: 'ask-1', note: 'first', pick: 0 });
+    await writeAnswer(job, { id: 'ask-1', note: 'second', pick: null });
+    await sendToDesigner(job);
+    expect(await printed()).toEqual([
+      'round 1 handed over (send to designer): 1 answer\n  ask-1: «x» — x or y?\n    note: first\n    note: second',
+    ]);
+  });
+
+  it('keeps what it said when the answer changes before it is read', async () => {
+    await writeAnswer(job, { id: 'ask-1', note: '', pick: 0 });
+    await sendToDesigner(job);
+    await writeAnswer(job, { id: 'ask-1', note: '', pick: 1 });
+    expect((await printed())[ 0 ]).toContain('ask-1: «x»');
+  });
+
+  it('tells the designer an ask was reopened', async () => {
+    await writeAnswer(job, { id: 'ask-1', note: '', pick: 0 });
+    await sendToDesigner(job);
+    await reopenAsk(job, 'ask-1');
+    await sendToDesigner(job);
+    expect((await printed())[ 1 ]).toContain('ask-1: reopened, no pick now');
+  });
+
+  it('takes an answer whose pin was away during the last one', async () => {
+    await writeAnswer(job, { id: 'ask-1', note: 'keep me', pick: 0 });
+    pin('ask-2');
+    await writeAnswer(job, { id: 'ask-2', note: '', pick: 0 });
+    pin('ask-1', 'ask-2');
+    expect((await readJob(job)).unsent).toEqual([ 'ask-1' ]);
+  });
+
+  it('takes a staged answer its round left behind, with its question', async () => {
+    await writeAnswer(job, { id: 'ask-1', note: '', pick: 1 });
+    pin('ask-3');
+    writeAsks(2, [ ask('ask-3', 'something new?') ]);
+    await sendToDesigner(job);
+    expect((await printed())[ 0 ]).toContain('ask-1: «y» — x or y?');
+  });
+
+  it('is not made by a note saved on leaving the line', async () => {
+    await writeAnswer(job, { id: 'ask-1', note: '', pick: 0 });
+    await writeAnswer(job, {
+      id:       'ask-2',
+      isAnswer: false,
+      note:     'half a thou',
+      pick:     null,
+    });
+    expect(await printed()).toEqual([]);
+  });
+
+  it('is made when the last open ask loses its pin', async () => {
+    await writeAnswer(job, { id: 'ask-1', note: '', pick: 0 });
+    pin('ask-1');
+    await closeRound(job);
+    expect(await printed()).toHaveLength(1);
+  });
+
+  it('is not made while a board is being rewritten', async () => {
+    writeFileSync(join(job, 'boards/b.dc.html'), '<p id="ask-1">pinned</p>');
+    writeAsks(1, [
+      { ...ask('ask-1', 'x or y?'), board: 'b.dc.html' },
+      ask('ask-2', 'and now?'),
+    ]);
+    await writeAnswer(job, { id: 'ask-1', note: '', pick: 0 });
+    rmSync(join(job, 'boards/a.dc.html'));
+    await closeRound(job);
+    expect(await printed()).toEqual([]);
+  });
+});
+
+describe('a mark', () => {
+  it('never covers a change the designer was not given', async () => {
+    await writeAnswer(job, { id: 'ask-1', note: '', pick: 0 });
+    await sendToDesigner(job);
+    await writeAnswer(job, { id: 'ask-1', note: '', pick: 1 });
+    await markAsk(job, { as: 'seen', id: 'ask-1' });
+    expect((await firstAsk())?.state).toBe('answered');
+  });
+});
+
+describe('a pick', () => {
+  it('names the same option after the designer reorders them', async () => {
+    await writeAnswer(job, { id: 'ask-1', note: '', pick: 0 });
+    writeAsks(1, [ ask('ask-1', 'x or y?', [ 'y', 'x' ]) ]);
+    expect((await firstAsk())?.answer?.pick).toBe(1);
+  });
+
+  it('is refused when its option changed under the click', async () => {
+    await expect(
+      writeAnswer(job, { id: 'ask-1', note: '', option: 'y', pick: 0 }),
+    ).rejects.toThrow('pick again');
+  });
+});
+
+describe('a reused ask id', () => {
+  it('opens the new question without the old answer', async () => {
+    await writeAnswer(job, { id: 'ask-1', note: '', pick: 0 });
+    writeAsks(2, [ ask('ask-1', 'a new question?') ]);
+    expect((await firstAsk())?.state).toBe('open');
+  });
+});
+
+describe('messages.jsonl', () => {
+  it('takes a save that is tried again only once', async () => {
+    const save = { id: 'ask-1', key: 'k1', note: 'once', pick: null };
+    await writeAnswer(job, save);
+    await writeAnswer(job, save);
+    expect((await firstAsk())?.answer?.notes).toHaveLength(1);
+  });
+
+  it('loses only the line a crash cut short', async () => {
+    await writeAnswer(job, { id: 'ask-1', note: 'before', pick: null });
+    appendFileSync(join(job, 'messages.jsonl'), '{"kind":"answ');
+    await writeAnswer(job, { id: 'ask-1', note: 'after', pick: null });
+    const notes = (await firstAsk())?.answer?.notes ?? [];
+    expect(notes.map((note) => note.text)).toEqual([ 'before', 'after' ]);
+  });
+
+  it('keeps every line when two writers add at once', async () => {
+    const line = (id: string) => ({
+      ask:      'ask-1',
+      at:       '2026-12-22T12:00:00.000Z',
+      author:   'dima',
+      id,
+      kind:     'answer' as const,
+      note:     'n'.repeat(5000),
+      pick:     null,
+      question: 'x or y?',
+      ready:    false,
+      rev:      'abcdef12',
+      round:    1,
+    });
+    await Promise.all(
+      Array.from({ length: 40 }, (_, index) =>
+        appendLog(job, [ line(`line-${ index }`) ]),
+      ),
+    );
+    expect((await readJobLog(job)).threads[ 0 ]?.replies).toHaveLength(40);
+  });
+
+  it('takes an old answers.json in once and leaves it as it was', async () => {
+    const old = JSON.stringify({
+      answers: {
+        'ask-1': {
+          at:    '2026-10-02T12:00:00.000Z',
+          notes: [{ at: '2026-10-02T11:00:00.000Z', text: 'old note' }],
+          pick:  1,
+          rev:   'abcdef12',
+        },
+      },
+      sent: [],
+    });
+    writeFileSync(join(job, 'answers.json'), old);
+    const first = await readJob(job);
+    // a second server that saw no log yet comes to start it too
+    await startLog(job, []);
+    expect([
+      await readJob(job),
+      readFileSync(join(job, 'answers.json'), 'utf8'),
+    ]).toEqual([ first, old ]);
+    expect(first.asks[ 0 ]?.answer).toMatchObject({ pick: 1 });
+  });
+});
+
+describe('two waits at once', () => {
+  const handOver = async () => {
+    await writeAnswer(job, { id: 'ask-1', note: '', pick: 0 });
+    await sendToDesigner(job);
+    const [ handover ] = (await readJobLog(job)).handovers;
+    await markDelivered(job, handover?.id ?? '');
+
+    return handover;
+  };
+
+  it('both print a handover, whoever marks it first', async () => {
+    const { before } = handoversFor(
+      await readJobLog(job),
+      { before: undefined, printed: new Set() },
+      () => true,
+    );
+    const handover = await handOver();
+    const { shared } = handoversFor(
+      await readJobLog(job),
+      { before, printed: new Set() },
+      () => true,
+    );
+    expect(shared).toEqual([ handover ]);
+  });
+
+  it('say again what a forgotten one took before the new one came', async () => {
+    const handover = await handOver();
+    const { taken } = handoversFor(
+      await readJobLog(job),
+      { before: undefined, printed: new Set() },
+      (pid) => pid === process.pid,
+    );
+    expect(taken).toEqual([ handover ]);
+  });
+});
