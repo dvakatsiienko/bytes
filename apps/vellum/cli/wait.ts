@@ -23,11 +23,15 @@ export const wait = async (jobDir: string) => {
     warnBroken(log.broken);
     const next = handoversFor(log, { before, printed }, isRunning);
     const { fresh, shared, taken } = next;
+    // both parts tell from one list, the newer one first, so a comment that is in both is printed once
+    const told = new Set<number>();
+    const news = await blocksOf(log, [ ...shared, ...fresh ], jobDir, told);
+    const again = await blocksOf(log, taken, jobDir, told);
     const blocks = [
-      ...(await blocksOf(log, taken, jobDir)).map(
+      ...again.map(
         (block) => `printed before, by another wait that still runs:\n${ block }`,
       ),
-      ...(await blocksOf(log, [ ...shared, ...fresh ], jobDir)),
+      ...news,
     ];
     before = next.before;
     // one write per wake: Monitor turns lines that land together into one notification
@@ -93,9 +97,13 @@ const holdServer = async (jobDir: string) => {
   }
 };
 
-const blocksOf = async (log: Log, parts: Log[ 'handovers' ], jobDir: string) => {
+const blocksOf = async (
+  log: Log,
+  parts: Log[ 'handovers' ],
+  jobDir: string,
+  told: Set<number>,
+) => {
   const blocks: string[] = [];
-  const told = new Set<number>();
 
   // the newest first: a comment two of them took is printed whole once, where his last word is
   for (const [ handover, own ] of [

@@ -76,7 +76,12 @@ const waiting = () => {
     said += part;
   });
 
-  return { said: () => said, stop: () => child.kill() };
+  // SIGKILL: a frozen one never reads a softer signal
+  return {
+    freeze: () => child.kill('SIGSTOP'),
+    said:   () => said,
+    stop:   () => child.kill('SIGKILL'),
+  };
 };
 
 const press = ([ x, y ]) => {
@@ -424,7 +429,30 @@ const talk = async () => {
     now.unsentComments,
     said,
   );
+
+  // the `wait` that printed it hangs, he says more, and a new `wait` tells both handovers
+  wait.freeze();
+  await post('comments', {
+    by:     'dima',
+    writes: [
+      { comment: theirs, id: randomUUID(), kind: 'reply', text: 'once more' },
+    ],
+  });
+  await post('send', {});
+  const later = waiting();
+  said = await until(later.said, (text) => text.includes('once more'));
+  check(
+    '10b a comment two handovers took is printed once, by a new `wait` beside one that hangs too',
+    said.split('yes it is').length === 2 &&
+      said.split('once more').length === 2,
+    said,
+  );
+  later.stop();
   wait.stop();
+  await post('comments', {
+    by:     'dima',
+    writes: [{ comment: theirs, id: randomUUID(), kind: 'resolve', text: '' }],
+  });
 
   byAgent();
   now = await view();
