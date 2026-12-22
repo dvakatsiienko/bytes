@@ -13,6 +13,7 @@ import type { Delivery, Log } from '../server/store/index.ts';
 import type { HandedOver, JobView } from '../wire/index.ts';
 import { followJob, post, readFromServer } from './client.ts';
 import { describeHandedOver } from './comment-words.ts';
+import { inParts } from './in-parts.ts';
 import { oneAtATime } from './one-at-a-time.ts';
 import {
   describeHandover,
@@ -43,17 +44,21 @@ export const wait = async (jobDir: string) => {
     const isTold = again.length + news.length > 0;
     const job: Partial<JobView> =
       isStart || isTold ? await readFromServer(jobDir) : {};
-    const blocks = [
+    const items = [
       ...describePinless(job, isTold),
       ...(isStart ? await leftBefore(log, taken, jobDir, job, told) : []),
-      ...again.map(
-        (block) => `printed before, by another wait that still runs:\n${ block }`,
-      ),
-      ...news,
+      ...again.flatMap((block) => [
+        'printed before, by another wait that still runs:',
+        ...block,
+      ]),
+      ...news.flat(),
     ];
     before = next.before;
-    // one write per wake: Monitor turns lines that land together into one notification
-    if (blocks.length > 0) await say(blocks.join('\n'));
+    if (items.length > 0)
+      await sayInParts(
+        items,
+        printAgain(jobDir, [ ...taken, ...shared, ...fresh ]),
+      );
 
     for (const { id } of [ ...taken, ...shared, ...fresh ]) printed.add(id);
 
@@ -159,7 +164,7 @@ const blocksOf = async (
   jobDir: string,
   told: Set<number>,
 ) => {
-  const blocks: string[] = [];
+  const blocks: string[][] = [];
 
   // the newest first: a comment two of them took is printed whole once, where his last word is
   for (const [ handover, own ] of [
@@ -172,11 +177,10 @@ const blocksOf = async (
     };
 
     for (const { number } of comments) told.add(number);
-    blocks.unshift(
-      [ describeHandover(log, own, jobDir), describeHandedOver(taken, jobDir) ]
-        .filter((text) => text !== '')
-        .join('\n'),
-    );
+    blocks.unshift([
+      ...describeHandover(log, own, jobDir),
+      ...describeHandedOver(taken, jobDir),
+    ]);
   }
 
   return blocks;
@@ -191,6 +195,23 @@ const handedOver = async (jobDir: string, handover: string) => {
     if (job.comments) throw error;
 
     return { comments: [], resolved: [] };
+  }
+};
+
+const printAgain = (jobDir: string, parts: Log[ 'handovers' ]) => {
+  const names = new Set(parts.map(({ handover }) => handover.slice(0, 8)));
+
+  return `all of it again, and nothing is marked by it: bun run vellum replies ${ shellWord(jobDir) } ${ [ ...names ].map((name) => `--handover ${ name }`).join(' ') }`;
+};
+
+/** Monitor makes one event of what lands within 200 ms, and a whole part is one event */
+const sayInParts = async (items: readonly string[], lastLine: string) => {
+  for (const [ index, part ] of inParts(items, lastLine).entries()) {
+    if (index > 0)
+      await new Promise((resolve) => {
+        setTimeout(resolve, PART_MS);
+      });
+    await say(part);
   }
 };
 
@@ -216,6 +237,7 @@ const isRunning = (delivery: Delivery) => {
   return started <= Date.parse(delivery.at);
 };
 
+const PART_MS = 400;
 /** how soon a failed read is tried again */
 const RETRY_MS = 500;
 /** how soon a server that went away is looked for again */

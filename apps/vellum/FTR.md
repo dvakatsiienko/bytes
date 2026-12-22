@@ -165,6 +165,8 @@
   - then its press, sent again by itself, finishes that same handover, its comments too
   - given a handover was made while no `wait` ran
   - then the next `wait` prints it at its start, every pick, every note in full, once
+  - given a handover longer than a Monitor lets through at once (forty answers, thirty comments)
+  - then it comes in parts, «part 1 of 6», cut between two answers or comments, a line too long for it folded with a `\` at its end, and its last line is the call that prints all of it again and marks nothing; past eight parts it says so, and the rest is in that call alone
   - given a `wait` printed a handover, and a new session of the designer starts another
   - then it says in one line which answers and comments were given before and are not applied or answered yet, with the calls that print them
   - given a new round replaced asks with staged answers
@@ -200,7 +202,7 @@
   - decision: an agent says its name in every call, dima reads it under the words
 - ✅ the designer finds what dima said
   - when it runs `vellum replies`
-  - then this round's asks show, each one short block: where it stands, its question, every version with its time, newest first; `--new`, `--round`, `--ask` and `--search` look through every round, `--all` prints them all
+  - then this round's asks show, each one short block: where it stands, its question, every version with its time, newest first; `--new`, `--round`, `--ask` and `--search` look through every round, `--all` prints them all; `--handover` prints one handover as `wait` did, its comments too
   - decision: old rounds go stale for the designer, so the current one is the default (dima, 2026-12-22)
 - ✅ finished rounds are cleared
   - makes: the finished rounds' files in the Trash

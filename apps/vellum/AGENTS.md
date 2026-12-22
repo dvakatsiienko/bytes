@@ -55,7 +55,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
   `watch-job.ts`: a changed job file, told to those pages as a server-sent event; `guards.ts`: localhost's own names,
   the page's own origin, json alone. `server/main.ts` listens, `server/place.ts` says where: this checkout's port and jobs.
 - `cli/` — the agents' side, a file a verb: `round`, `wait`, `mark`, `replies`, `comments`, `clear` (`bun run vellum --help`);
-  `words.ts` is what it prints. It reads the job's files itself and writes only through the server (`client.ts`), which
+  `words.ts` is what it prints, `in-parts.ts` cuts a long print for a Monitor, which drops the rest of a line past 500 characters of a print past 3,000, and of whole prints past a dozen in a row. It reads the job's files itself and writes only through the server (`client.ts`), which
   `ensure-server.ts` starts when it is down: the server of the checkout the command sits in, or the one `VELLUM_URL` names.
 - `src/asks/` — the question list: the list, one ask, its note line, the round's status, the keys, the presses.
   `drafts.ts`: words typed and not saved yet, in localStorage under a key with no app name in it.
@@ -103,6 +103,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
    marked: read the next handover, and leave its pin on the board. Take a pin id off once its ask is applied.
    «stuck» in a block, or from `vellum round`: he answered that ask and its pin or its board is gone, so put `id="ask-N"` back on the element.
    «taken back» in a block means: do not build that answer, the ask is open again.
+   A long one comes as «part 1 of 9»: read them all before you start. A `\` at a line's end means the next line goes on with it. If a part is missing, or the last one says «too long for here», run its last line.
 5. `bun run vellum replies <job>` — what dima said in this round, one short block an ask. `--new`, `--round <n>`,
    `--ask <ask-id>` and `--search <text>` look through every round, `--all` prints them all (for a retro).
 6. comments, dima's and yours: a handover's block brings the ones he sent, whole, and ends on the call that answers them. Any agent may read

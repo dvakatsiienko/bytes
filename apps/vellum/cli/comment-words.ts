@@ -65,7 +65,7 @@ bun run vellum comments ${ shellWord(jobDir) } answer --as ${ shellWord(by) } <<
 EOF`;
 };
 
-/** the comments a handover brought the designer, under its answers */
+/** the comments a handover brought the designer, under its answers, an item each */
 export const describeHandedOver = (
   { comments, resolved }: HandedOver,
   jobDir: string,
@@ -84,9 +84,7 @@ export const describeHandedOver = (
         `resolved by ${ by }, so the boards may have changed: ${ rangesOf(some.map(({ comment }) => comment)) }`,
     ),
     describeAnswering(jobDir, 'designer', comments),
-  ]
-    .filter((text) => text !== '')
-    .join('\n');
+  ].filter((text) => text !== '');
 };
 
 /** `#1 to #18, #20` */

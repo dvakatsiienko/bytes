@@ -59,7 +59,7 @@ const printed = async () => {
 
   return (
     [ ...Map.groupBy(log.handovers, ({ handover }) => handover).values() ]
-      .map((parts) => describeHandover(log, parts, 'job'))
+      .map((parts) => describeHandover(log, parts, 'job').join('\n'))
       // the mark line is run by the kit's walk
       .map((block) => block.replace(/\n {2}once a board.*$/u, ''))
   );
@@ -174,9 +174,9 @@ describe('a handover', () => {
       { before: new Set(), printed: new Set([ part?.id ?? '' ]) },
       () => false,
     );
-    expect(describeHandover(await readJobLog(job), fresh, 'job')).toContain(
-      'new',
-    );
+    expect(
+      describeHandover(await readJobLog(job), fresh, 'job').join('\n'),
+    ).toContain('new');
   });
 
   it('is not made by a page from before the tick, which keeps its picks', async () => {

@@ -20,6 +20,7 @@
 #                               in two parts side by side, as comments
 #   pins <port>                 an ask whose pin, question or board goes away under him: what is stuck is named, a note goes as a
 #                               comment; starts and stops its own server
+#   long <port>                 40 answers and 30 comments in one send, as the designer's Monitor gets them; its own server, no browser
 #   loads <port> [/path…]       opens the first path, moves in page to the rest (default /speak /speak/ask/1),
 #                               counts each board iframe's loads; exit 1 when one loaded twice
 #   boards <port>               visits every board variant path, one `✅ /speak/board/<name>` line each
@@ -668,7 +669,7 @@ case "${1:-}" in
     exit $((fails > 0))
     ;;
 
-  comments | presses | pins)
+  comments | presses | pins | long)
     port=${2:?port}
     probe=$1
     part() {

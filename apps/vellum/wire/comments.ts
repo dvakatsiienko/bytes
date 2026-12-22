@@ -36,8 +36,11 @@ const id = z.string().min(1);
 /** how many words of agents dima saw on it as he pressed: a press that waited for hours may meet more */
 const saw = z.number().int().nonnegative().optional();
 
-/** the comments one handover took */
-export const handedOverBody = z.object({ handover: z.string() });
+/** the comments one handover took; printed again, nothing of it is written down as read */
+export const handedOverBody = z.object({
+  handover: z.string(),
+  isAgain:  z.boolean().optional(),
+});
 
 /** what may be written about comments, by dima and by an agent alike; the store says who may do what */
 export const commentWrite = z.discriminatedUnion('kind', [

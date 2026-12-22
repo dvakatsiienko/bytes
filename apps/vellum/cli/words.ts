@@ -4,7 +4,7 @@ import type { AskView, JobView } from '../wire/index.ts';
 
 /** the log in the designer's words: a handover as `wait` prints it, and the replies it asks for */
 
-/** one handover, all its parts: every answer with its question, every note in full */
+/** one handover, all its parts: every answer with its question, every note in full, an item each */
 export const describeHandover = (
   log: Log,
   parts: readonly Log[ 'handovers' ][ number ][],
@@ -57,7 +57,7 @@ export const describeHandover = (
     };
   });
   const head = `round ${ parts[ 0 ]?.round } handed over (${ parts[ 0 ]?.by })`;
-  if (answers.length === 0) return `${ head }: comments alone`;
+  if (answers.length === 0) return [ `${ head }: comments alone` ];
   const count = answers.filter(({ ready }) => ready).length;
   const open = answers.length - count;
 
@@ -72,7 +72,7 @@ export const describeHandover = (
             .join(' ') } applied VERSION`,
         ]
       : []),
-  ].join('\n');
+  ];
 };
 
 /** the asks with no pin on their board: the answers no handover can take, and the open ones dima cannot answer */

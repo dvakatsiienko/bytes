@@ -107,9 +107,9 @@ export const routeJob = async (
       return send(res, 200, await readJobComments(job.dir, by, comments));
     }
     case 'POST comments/handed-over': {
-      const { handover } = asked(handedOverBody, await readBody(req));
+      const { handover, isAgain } = asked(handedOverBody, await readBody(req));
 
-      return send(res, 200, await readHandedOver(job.dir, handover));
+      return send(res, 200, await readHandedOver(job.dir, handover, isAgain));
     }
     case 'POST clear':
       return send(

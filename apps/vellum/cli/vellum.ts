@@ -26,6 +26,8 @@ const usage = `vellum <verb> <job dir> — the agents' side of vellum
                                      --round <n>     said in that round
                                      --ask <ask-id>  one ask
                                      --search <text> in the questions, picks and notes
+                                     --handover <id> one handover as wait printed it, its comments too;
+                                                     the last line of a long print is this call
   clear <job>                      move the finished rounds' files to the Trash; a round with a reply not sent
                                    or not printed by a wait, an ask still open, or a line that cannot be
                                    read is kept and named, exit 1

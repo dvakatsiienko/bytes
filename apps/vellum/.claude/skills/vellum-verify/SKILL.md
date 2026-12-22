@@ -61,6 +61,8 @@ them needs a fresh `start`.
 - `$K pins 5299` — **a moved target says so**, and what goes away under him, 8 checks, about 15 s: a pin, a question, a board and its file, a half-written
   `asks.json`, a browser with no room. It starts and stops its own server
   - red: `server/store/job-view.ts` `threads.locked.has(thread)` → `false` → `🐞 an answer whose pin went away`; `src/http/index.ts` `503` → `599` → `🐞 a press on a half-written asks.json waits`
+- `$K long 5298` — **a long handover**, 3 checks, about 10 s, no browser: 40 answers in one send, 30 long comments in another, no part that a
+  Monitor cuts, and the last line and the mark line run as printed
 - `$K presses 5297` — **a press is never lost**, 9 checks, about 45 s: a dead server and a closed page, two tabs, a server killed five times
   while thirty presses go out, a lost reply, a browser with no room, a frozen server, a frozen tab, a job that changed meanwhile. It starts and
   stops two servers of its own, on the port and the one above.

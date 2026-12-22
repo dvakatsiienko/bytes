@@ -163,12 +163,14 @@ export const unsentOf = (comments: Comments) =>
 /**
  * What one handover carried, for the agent it goes to: the comments, whole, and
  * the ones others had resolved meanwhile. Where dima said more since, it reads
- * as it did when he sent it: the rest is told with the next one, once.
+ * as it did when he sent it: the rest is told with the next one, once. Printed
+ * again it is not written down as read: whoever asks may not be that agent.
  */
 export const readHandover = async (
   path: string,
   author: string,
   handover: string,
+  isAgain = false,
 ) => {
   const { broken, comments, messages } = await readLog(path);
   const at = messages.findLastIndex(
@@ -183,25 +185,27 @@ export const readHandover = async (
   const now = new Date();
   const isUnread = ({ behind, readers }: Comment) =>
     !readers.has(author) || behind.has(author);
-  await tell(
-    path,
-    comments,
-    author,
-    now,
-    carried.filter((comment) => !isStale(comment) && isUnread(comment)),
-    [ 'read' ],
-  );
-  await tell(
-    path,
-    comments,
-    author,
-    now,
-    carried.filter(
-      (comment) => isStale(comment) && !comment.readers.has(author),
-    ),
-    [ 'read' ],
-    true,
-  );
+  if (!isAgain) {
+    await tell(
+      path,
+      comments,
+      author,
+      now,
+      carried.filter((comment) => !isStale(comment) && isUnread(comment)),
+      [ 'read' ],
+    );
+    await tell(
+      path,
+      comments,
+      author,
+      now,
+      carried.filter(
+        (comment) => isStale(comment) && !comment.readers.has(author),
+      ),
+      [ 'read' ],
+      true,
+    );
+  }
 
   return {
     broken,

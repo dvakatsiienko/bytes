@@ -1,0 +1,48 @@
+import { expect, it } from 'vitest';
+
+import { inParts } from './in-parts.ts';
+
+const again = 'all of it again: bun run vellum replies job --handover 1a2b3c4d';
+
+it('prints a short one as it is, in one part and with no call after it', () => {
+  expect(inParts([ 'round 1', '  ask-1@1: «x»' ], again)).toEqual([
+    'round 1\n  ask-1@1: «x»',
+  ]);
+});
+
+it('cuts a long one between two items, folds a long line, and loses no letter', () => {
+  const items = Array.from(
+    { length: 25 },
+    (_, index) =>
+      `  ask-${ index }@1: «x»\n    note: ${ 'some words of his '.repeat(index) }end ${ index }`,
+  );
+  const huge = `#1 on a board\n${ Array.from({ length: 60 }, (_, line) => `  line ${ line } ${ 'z'.repeat(90) }`).join('\n') }`;
+  const parts = inParts([ ...items, 'x'.repeat(1300), huge ], again);
+  const lines = parts.flatMap((part) => part.split('\n'));
+
+  expect(parts.every((part) => part.length < 2800)).toBe(true);
+  expect(lines.every((line) => line.length < 470)).toBe(true);
+  expect(parts.at(-1)?.endsWith(again)).toBe(true);
+
+  // every answer that fits a part stands whole in one
+  for (const [ index ] of items.entries())
+    expect(
+      parts.some(
+        (part) =>
+          part.includes(`ask-${ index }@1`) &&
+          part.split('\n').some((line) => line.endsWith(`end ${ index }`)),
+      ),
+    ).toBe(true);
+  const tooMany = inParts(Array(80).fill('y'.repeat(400)), again);
+  expect([ tooMany.length, tooMany.at(-1) ]).toEqual([
+    8,
+    `part 8 of 8\ntoo long for here, the rest is only in this call:\n${ again }`,
+  ]);
+  // unfolded, and with the parts' own lines out, it is what went in
+  expect(
+    lines
+      .filter((line) => !/^part \d+ of \d+$|goes on\)$/u.test(line))
+      .join('\n')
+      .replaceAll('\\\n', ''),
+  ).toBe([ ...items, 'x'.repeat(1300), huge, again ].join('\n'));
+});

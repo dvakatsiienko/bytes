@@ -89,10 +89,11 @@ export const readJobComments = (
 export const readHandedOver = async (
   jobDir: string,
   handover: string,
+  isAgain = false,
 ): Promise<HandedOver> => {
   // in its turn, since the round's line wakes a `wait` before the comments' line is down
   const { comments, done } = await asAgent(jobDir, DESIGNER, () =>
-    readHandover(commentsPath(jobDir), DESIGNER, handover),
+    readHandover(commentsPath(jobDir), DESIGNER, handover, isAgain),
   );
 
   return {
