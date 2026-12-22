@@ -84,3 +84,14 @@ export interface JobView {
   /** staged answers of moved asks; they wait for their pin */
   unsentMoved:      number;
 }
+
+/** `GET /api/health`: which server this is, and which code it runs */
+export interface Health {
+  app:     'vellum';
+  /** a hash of the server's source as it was at the start; another one on disk means a restart is due */
+  code:    string;
+  /** the folder that holds the jobs */
+  jobs:    string;
+  pid:     number;
+  started: string;
+}

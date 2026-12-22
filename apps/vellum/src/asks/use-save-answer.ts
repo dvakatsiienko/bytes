@@ -6,7 +6,7 @@ import { draftKey, draftOf, dropDraft, settleDraft } from '@/asks/drafts.ts';
 
 /** every way an ask is saved: a pick, an Enter, leaving the line, or leaving the ask */
 export const useSaveAnswer = (jobName: string, active: AskView | undefined) => {
-  const answer = useAnswer();
+  const answer = useAnswer(jobName);
   const [ errors, setErrors ] = useState<Record<string, string>>({});
 
   /** saves the line's words, with a pick or alone; they stay in the line until the server has them */

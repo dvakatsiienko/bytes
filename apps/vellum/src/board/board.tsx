@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { KeepScale, Virtualize } from 'react-zoom-pan-pinch';
 
 import type { BoardView } from '../../wire/index.ts';
+import { boardFiles } from '../../wire/index.ts';
 import { usePinRect } from '@/board/pin-rect.ts';
 import { NEAR_MARGIN } from '@/geometry';
 
@@ -17,7 +18,8 @@ export const Board = (props: BoardProps) => {
   const [ frame, setFrame ] = useState<HTMLIFrameElement | null>(null);
   const downAt = useRef<{ x: number; y: number } | null>(null);
   const pinRect = usePinRect(frame, props.pinId);
-  const src = `/boards/${ encodeURIComponent(props.board.file) }?rev=${ props.board.rev }`;
+  const home = boardFiles(props.job);
+  const src = `${ home }${ encodeURIComponent(props.board.file) }?rev=${ props.board.rev }`;
 
   // the comp's own links go nowhere here: the speak logo points at «/», which is vellum
   // itself, and a live board that followed it showed a second loupe inside the canvas
@@ -40,7 +42,7 @@ export const Board = (props: BoardProps) => {
       const doc = frame.contentDocument;
       if (!doc || doc.location.href === 'about:blank') return;
       // a frame that left its board anyway (a script, a redirect) is sent back to it
-      if (!doc.location.pathname.startsWith('/boards/')) {
+      if (!doc.location.pathname.startsWith(home)) {
         frame.src = src;
 
         return;
@@ -52,7 +54,7 @@ export const Board = (props: BoardProps) => {
     handleLoad();
 
     return () => frame.removeEventListener('load', handleLoad);
-  }, [ frame, src ]);
+  }, [ frame, home, src ]);
 
   // a live frame has the keyboard, so its own Esc must reach the surface too
   useEffect(() => {
@@ -176,6 +178,8 @@ export const Board = (props: BoardProps) => {
 interface BoardProps {
   board:    BoardView;
   isLive:   boolean;
+  /** the job's name: its boards are served under it */
+  job:      string;
   left:     number;
   /** a board name makes it live, null makes every board a cover again */
   onLive:   (board: string | null) => void;

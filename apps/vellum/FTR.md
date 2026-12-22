@@ -80,6 +80,16 @@
   - when dima clicks a board
   - then it takes hover and play; Esc returns to panning
 
+- ✅ the list of jobs
+  - given the server's jobs folder holds two jobs
+  - when dima opens `/`, or a link to a job that is not there
+  - then every job shows by name, one click from its boards, and the missing one is named
+  - decision: the server holds every job, so no job is picked at its start; the logo leads here, the job's title to its overview
+- ✅ a restarted server is heard
+  - given a board open while the server stops and starts again
+  - when a job file changes after it
+  - then the page shows it by itself, with no reload
+
 ## the designer's side
 
 - ✅ the designer wakes once per round: all answered, or send to designer

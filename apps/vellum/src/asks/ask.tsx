@@ -15,7 +15,7 @@ import { handleLinkClick } from '@/nav';
 
 /** one ask, open: its options, its notes and what became of the answer */
 export const Ask = (props: AskProps) => {
-  const reopen = useReopen();
+  const reopen = useReopen(props.job);
   const picked = props.ask.answer?.pick ?? null;
   const lostPick = picked === null ? props.ask.answer?.picked : null;
 

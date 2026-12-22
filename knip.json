@@ -18,7 +18,7 @@
       "ignoreDependencies": ["@tailwindcss/typography", "tailwind-scrollbar"]
     },
     "apps/vellum": {
-      "entry": [".claude/skills/*/probes/*.{js,mjs}"]
+      "entry": ["server/main.ts", ".claude/skills/*/probes/*.{js,mjs}"]
     },
     "apps/figmentation": {
       "ignoreDependencies": ["@tailwindcss/typography"]

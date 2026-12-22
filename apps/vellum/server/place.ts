@@ -1,0 +1,58 @@
+import { createHash } from 'node:crypto';
+import { existsSync, globSync, readFileSync, statSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+
+/** where this checkout's vellum lives: its port, its jobs, and what its code is */
+
+export const appDir = resolve(import.meta.dirname, '..');
+
+/** the main checkout's `.git` is a folder, a worktree's a file */
+const isWorktree = () => {
+  const git = join(appDir, '../../.git');
+
+  return existsSync(git) && statSync(git).isFile();
+};
+
+const offset = () => {
+  const file = join(appDir, '../../.worktree-offset');
+
+  return existsSync(file) ? Number(readFileSync(file, 'utf8')) || 0 : 0;
+};
+
+/** an explicit PORT wins, as in every bytes app */
+export const portOf = () => Number(process.env.PORT ?? 5181 + offset());
+
+/** undefined in a worktree that was given none: code that is not merged never writes a real round */
+export const jobsRootOf = () => {
+  if (process.env.VELLUM_JOBS) return resolve(process.env.VELLUM_JOBS);
+
+  return isWorktree() ? undefined : join(homedir(), 'projects/studio/jobs');
+};
+
+/** what the server runs, so a cli can tell that it is older than the files on disk */
+export const serverCode = () => hashOf([ 'server/**/*.ts', 'wire/**/*.ts' ]);
+
+/** what the page is built from, the kit's source with it */
+export const pageCode = () =>
+  hashOf([
+    'src/**/*.{css,ts,tsx}',
+    'wire/**/*.ts',
+    'public/*',
+    'index.html',
+    'package.json',
+    'vite.config.ts',
+    '../../packages/kit/src/**/*.{css,ts,tsx}',
+  ]);
+
+const hashOf = (globs: readonly string[]) => {
+  const hash = createHash('sha1');
+
+  for (const file of globs
+    .flatMap((glob) => globSync(glob, { cwd: appDir }))
+    .filter((name) => !/\.test\.tsx?$/u.test(name))
+    .toSorted())
+    hash.update(file).update(readFileSync(join(appDir, file)));
+
+  return hash.digest('hex').slice(0, 8);
+};

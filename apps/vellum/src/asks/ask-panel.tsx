@@ -29,7 +29,12 @@ export const AskPanel = (props: AskPanelProps) => {
         <h1
           className = 'min-w-0 truncate text-sm font-normal text-muted-foreground'
           title = { props.job.title }>
-          { props.job.title }
+          <a
+            className = 'block truncate rounded-sm outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
+            href = { `/${ encodeURIComponent(props.job.name) }` }
+            onClick = { handleLinkClick }>
+            { props.job.title }
+          </a>
         </h1>
         <span className = 'ml-auto shrink-0 text-xs text-muted-foreground tabular-nums'>
           round { props.job.round }

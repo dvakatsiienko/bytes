@@ -4,8 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node ../../script/with-port.ts 5181 vite",
+    "dev": "node ../../script/with-port.ts 5182 vite",
+    "start": "node ../../script/with-port.ts 5181 node server/main.ts",
     "loupe:fixture": "node scripts/loupe-fixture.ts",
+    "page:build": "node scripts/page-build.ts",
     "vellum": "node cli/vellum.ts",
     "lint": "oxlint && oxc-polish --check .",
     "typecheck": "bun check --no-script",

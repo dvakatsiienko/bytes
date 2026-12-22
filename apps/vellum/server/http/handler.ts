@@ -1,0 +1,120 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { join } from 'node:path';
+
+import type { Health } from '../../wire/index.ts';
+import { boardsDirOf, readAsks } from '../store/index.ts';
+import { decoded, isTrustedRequest, pathInside } from './guards.ts';
+import { routeJob } from './job-api.ts';
+import { openJobs } from './jobs.ts';
+import type { OpenJob } from './jobs.ts';
+import { send, sendError, sendFile } from './respond.ts';
+
+/**
+ * vellum's server, as one request handler:
+ *
+ *   GET  /api/health                 which server this is, and which code it runs
+ *   GET  /api/jobs                   the names of the jobs
+ *   GET  /api/jobs/<job>             the job: boards, asks, answers, states
+ *   GET  /api/jobs/<job>/events      a line each time the job changes
+ *   POST /api/jobs/<job>/answer      {id, pick, note, …} — dima's answer, or a note saved on leaving the line
+ *   POST /api/jobs/<job>/reopen      {id} — drops the answer
+ *   POST /api/jobs/<job>/send        {} — «send to designer»: hands the round's answers to the designer
+ *   GET  /boards/<job>/<file>        a board file, its assets, and `support.js` (the runtime)
+ *   GET  anything else               the built page
+ *
+ * Trust: the jobs folder comes from the server's own env, a job is one the
+ * folder lists, and a file must stay inside the folder it is asked from.
+ */
+export const createVellum = (options: VellumOptions) => {
+  const jobs = openJobs(options.health.jobs);
+
+  const route = async (req: IncomingMessage, res: ServerResponse) => {
+    const { pathname } = new URL(req.url ?? '/', 'http://vellum');
+    const [ , area = '', kind, name = '', ...rest ] = pathname.split('/');
+    if (area === 'api' && kind === 'health')
+      return send(res, 200, options.health);
+    if (area === 'api' && kind === 'jobs') {
+      if (name === '') return send(res, 200, await jobs.names());
+      const job = await jobs.find(decoded(name));
+      if (!job) return send(res, 404, { error: noJob(name) });
+
+      return routeJob(job, rest.join('/'), req, res);
+    }
+    if (area === 'api')
+      return send(res, 404, { error: `no ${ req.method } ${ pathname }` });
+    if (req.method !== 'GET')
+      return send(res, 404, { error: 'only the api takes a write' });
+    if (area === 'boards') {
+      const job = await jobs.find(decoded(kind ?? ''));
+      if (!job) return send(res, 404, { error: noJob(kind ?? '') });
+
+      return sendBoard(job, [ name, ...rest ].join('/'), options.runtime, res);
+    }
+
+    return sendPage(options.dist, pathname, res);
+  };
+
+  return {
+    handle: (req: IncomingMessage, res: ServerResponse) => {
+      if (!isTrustedRequest(req)) {
+        send(res, 403, {
+          error:
+            'this server answers on localhost, and takes writes from its own page alone, as json',
+        });
+
+        return;
+      }
+      route(req, res).catch((error: unknown) => sendError(res, error));
+    },
+    stop: jobs.stop,
+  };
+};
+
+const noJob = (name: string) => `no job named ${ decoded(name) }`;
+
+const sendBoard = async (
+  job: OpenJob,
+  path: string,
+  runtime: string,
+  res: ServerResponse,
+) => {
+  // every board loads the canvas runtime as ./support.js
+  if (path === 'support.js') {
+    if (!(await sendFile(res, runtime, 'no-cache')))
+      send(res, 404, {
+        error: `no runtime at ${ runtime } — AGENTS.md: the runtime`,
+      });
+
+    return;
+  }
+  const file = pathInside(boardsDirOf(job.dir, await readAsks(job.dir)), path);
+  if (!(file && (await sendFile(res, file, 'no-store'))))
+    send(res, 404, { error: `no board file ${ path }` });
+};
+
+/** a path with no file behind it is a place in the page */
+const sendPage = async (dist: string, path: string, res: ServerResponse) => {
+  const file = pathInside(dist, path);
+  const isAsset = path.startsWith('/assets/');
+  if (
+    file &&
+    // a built asset carries its hash in its name
+    (await sendFile(
+      res,
+      file,
+      isAsset ? 'max-age=31536000, immutable' : 'no-cache',
+    ))
+  )
+    return;
+  if (isAsset) return send(res, 404, { error: `no ${ path } in this build` });
+  if (!(await sendFile(res, join(dist, 'index.html'), 'no-cache')))
+    send(res, 503, { error: 'the page is not built: bun run page:build' });
+};
+
+interface VellumOptions {
+  /** the built page */
+  dist:    string;
+  health:  Health;
+  /** the canvas runtime every board loads as ./support.js; it lives beside the app, out of git */
+  runtime: string;
+}

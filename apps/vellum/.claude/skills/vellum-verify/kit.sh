@@ -10,7 +10,7 @@
 #                               banner, a cold one says «loupe cannot read the job»; restores the file byte for byte and waits for the asks to come back
 #   parallel <port> <job> [n]   posts n notes (default 8) to ask-1 at once; each must land in the round's file
 #   typed <port> <job> <pid>    the words of a half-typed line through a reload, Back, a press on the desk, a
-#                               dead server and a reused ask id; it stops the server <pid> and starts a new one,
+#                               dead server and a reused ask id, and an open page through a restart; it stops the server <pid> and starts a new one,
 #                               whose pid it prints
 #   loads <port> [/path…]       opens the first path, moves in page to the rest (default /speak /speak/ask/1),
 #                               counts each board iframe's loads; exit 1 when one loaded twice
@@ -34,8 +34,8 @@ js() { agent-browser eval "$(cat "${kit}/probes/$1.js")" | tr -d '\\' | sed -e '
 key() { agent-browser eval "(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: '$1' })); return 1; })()" >/dev/null; }
 # an in-page move, the way a link click makes one: pushState, then the popstate the route store hears
 go() { agent-browser eval "(() => { history.pushState(null, '', '$1'); dispatchEvent(new PopStateEvent('popstate')); return 1; })()" >/dev/null; sleep 1; }
-api() { curl -s "localhost:${port}/api/job" | jq -r "$1"; }
-post() { curl -s -X POST "localhost:${port}/api/$1" -H 'content-type: application/json' -d "$2" >/dev/null; }
+api() { curl -s "localhost:${port}/api/jobs/speak" | jq -r "$1"; }
+post() { curl -s -X POST "localhost:${port}/api/jobs/speak/$1" -H 'content-type: application/json' -d "$2" >/dev/null; }
 title() { agent-browser get title; }
 # one note through the open ask's own form, the way Enter in the note line sends it
 note() { agent-browser eval "(() => { const i = document.querySelector('textarea[aria-label^=\"add a note\"]'); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(i, '$1'); i.dispatchEvent(new Event('input', { bubbles: true })); i.form.requestSubmit(); return 1; })()" >/dev/null; sleep 1; }
@@ -49,10 +49,11 @@ case "${1:-}" in
     job=$(mktemp -d)/speak
     rsync -a --exclude answers.json --exclude replies "${app}/fixtures/speak/" "${job}/"
     cd "${app}" || exit 2
-    LOUPE_JOB="${job}" PORT="${port}" timeout 3600 node_modules/.bin/vite --bypass-lock > "${job}/../dev.log" 2>&1 &
+    node scripts/page-build.ts --if-stale >/dev/null || { echo "kit: the page does not build" >&2; exit 1; }
+    VELLUM_JOBS="$(dirname "${job}")" PORT="${port}" timeout 3600 node server/main.ts > "${job}/../dev.log" 2>&1 &
     pid=$!
-    for _ in $(seq 1 60); do curl -sf "localhost:${port}/api/job" >/dev/null && break; sleep 0.25; done
-    curl -sf "localhost:${port}/api/job" >/dev/null || { echo "kit: the server did not answer — ${job}/../dev.log" >&2; exit 1; }
+    for _ in $(seq 1 60); do curl -sf "localhost:${port}/api/jobs/speak" >/dev/null && break; sleep 0.25; done
+    curl -sf "localhost:${port}/api/jobs/speak" >/dev/null || { echo "kit: the server did not answer — ${job}/../dev.log" >&2; exit 1; }
     echo "job=${job} port=${port} pid=${pid}"
     ;;
 
@@ -156,7 +157,7 @@ case "${1:-}" in
     sleep 1.2
     locked=$(agent-browser eval "(() => { const row = document.querySelector('aside li.border-loupe'); const options = [...row.querySelectorAll('button[aria-pressed]')]; return [options.length > 0 && options.every((b) => b.disabled), !row.querySelector('textarea'), !row.textContent.includes('reopen')].join(' '); })()" | tr -d '"')
     picked=$(api '.asks[2].answer // null | tojson')
-    status=$(curl -s -o /dev/null -w '%{http_code}' -X POST "${url}/api/answer" -H 'content-type: application/json' -d '{"id":"ask-3","pick":0,"note":""}')
+    status=$(curl -s -o /dev/null -w '%{http_code}' -X POST "${url}/api/jobs/speak/answer" -H 'content-type: application/json' -d '{"id":"ask-3","pick":0,"note":""}')
     [ "${locked}" = 'true true true' ] && [ "${picked}" = null ] && [ "${status}" = 400 ] \
       && pass 'a moved ask is locked: 1 picks nothing, the options are off, no note line or reopen, and the api answers 400' \
       || fail 'a moved ask is locked' "ui «${locked}», on file ${picked}, api ${status}"
@@ -203,14 +204,15 @@ case "${1:-}" in
       && pass 'moving between asks and boards: one page marker held across every move of the walk' \
       || fail 'moving between asks and boards' 'the page reloaded'
 
-    # 🧭 a deep link opens an ask at its pin — a path naming another job lands on this job's overview
+    # 🧭 a deep link opens an ask at its pin — a path naming a job that is not there says so, over the list of jobs
     agent-browser open "${url}/nope/ask/1" >/dev/null
+    agent-browser wait 'main li a' >/dev/null
+    other=$(agent-browser eval "(() => document.querySelector('[role=alert]')?.textContent.trim() + ' ' + [...document.querySelectorAll('main li a')].map((a) => a.pathname).join(' '))()" | tr -d '"')
+    agent-browser click 'main li a' >/dev/null
     agent-browser wait 'aside li' >/dev/null
-    sleep 0.8
-    other=$(agent-browser eval "(() => location.pathname + ' ' + (document.querySelector('aside [aria-current]') ? 'open' : 'none'))()" | tr -d '"')
-    [ "${other}" = '/speak none' ] \
-      && pass 'another job in the path: /nope/ask/1 → /speak, no ask open' \
-      || fail 'another job in the path' "${other}"
+    [ "${other}" = 'no job named «nope» /speak' ] && [ "$(agent-browser get url)" = "${url}/speak" ] \
+      && pass 'a job that is not there: /nope/ask/1 says so over the list of jobs, and a click opens /speak' \
+      || fail 'a job that is not there' "${other}, then $(agent-browser get url)"
 
     # 🧭 a board reached by Tab comes into view — admin · 900 sits half under the panel at 1280
     agent-browser set viewport 1280 800 >/dev/null
@@ -327,7 +329,7 @@ case "${1:-}" in
       # the allows and their reasons: SKILL.md, «look»
       # and fresh per run: a reused session keeps the console errors of the last one
       session="${AGENT_BROWSER_SESSION}-essentials-$$-${n}"
-      out=$(AGENT_BROWSER_SESSION="${session}" "${run}" "http://localhost:${port}${path}" --wait 'aside li' \
+      out=$(AGENT_BROWSER_SESSION="${session}" "${run}" "http://localhost:${port}${path}" --wait 'li a' \
         --allow 'covered=use T1 .* covered by|^… [0-9]+ more$' \
         --allow 'tab=«loupe»: jumps back up and left from' \
         --allow 'axe=target-size' 2>&1) || status=1
@@ -381,7 +383,7 @@ case "${1:-}" in
     [[ "${n}" =~ ^[1-9][0-9]*$ ]] || { echo "kit: n is a count, not «${n}»" >&2; exit 2; }
     tag="parallel-$$"
     codes=$(for i in $(seq 1 "${n}"); do
-      curl -s -o /dev/null -w '%{http_code}\n' -X POST "localhost:${port}/api/answer" -H 'content-type: application/json' \
+      curl -s -o /dev/null -w '%{http_code}\n' -X POST "localhost:${port}/api/jobs/speak/answer" -H 'content-type: application/json' \
         -d "{\"id\":\"ask-1\",\"pick\":null,\"note\":\"${tag} ${i}\"}" &
     done; wait)
     ok=$(printf '%s\n' "${codes}" | grep -c '^200$')
@@ -455,9 +457,16 @@ case "${1:-}" in
     go '/speak/ask/2'
     dead=$(held)
     cd "${app}" || exit 2
-    LOUPE_JOB="${job}" PORT="${port}" timeout 3600 node_modules/.bin/vite --bypass-lock > "${job}/../dev.log" 2>&1 &
+    VELLUM_JOBS="$(dirname "${job}")" PORT="${port}" timeout 3600 node server/main.ts > "${job}/../dev.log" 2>&1 &
     pid=$!
-    for _ in $(seq 1 60); do curl -sf "localhost:${port}/api/job" >/dev/null && break; sleep 0.25; done
+    for _ in $(seq 1 60); do curl -sf "localhost:${port}/api/jobs/speak" >/dev/null && break; sleep 0.25; done
+    # the page that stood open all the while hears the new server, with no reload
+    agent-browser eval '(() => { window.__sameTab = true; return 1; })()' >/dev/null
+    jq '.asks[0].question = "said after the restart?"' "${job}/asks.json" > "${job}/asks.next" && mv "${job}/asks.next" "${job}/asks.json"
+    agent-browser wait --text 'said after the restart?' --timeout 8000 >/dev/null 2>&1 && heard=yes || heard=no
+    [ "${heard}" = yes ] && [ "$(agent-browser eval 'window.__sameTab === true')" = true ] \
+      && pass 'a restarted server: the open page shows the next change by itself' \
+      || fail 'a restarted server' "heard ${heard}, same tab $(agent-browser eval 'window.__sameTab === true')"
     open 2
     [[ "${said}" == *'not saved: the local server does not answer'* ]] && [[ "${marked}" == *'a note is not saved'* ]] \
       && [ "${dead}" = '2 more' ] && [ "$(held)" = '2 more' ] \

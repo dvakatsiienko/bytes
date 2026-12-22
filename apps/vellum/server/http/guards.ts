@@ -1,0 +1,39 @@
+import type { IncomingMessage } from 'node:http';
+import { resolve, sep } from 'node:path';
+
+import { InputError } from '../store/index.ts';
+
+/** another site can point its own name at this mac, and the browser then calls it same-origin: the name gives it away */
+const OWN_HOST = /^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/u;
+
+/**
+ * Any web page can send a request to localhost. A browser always sends Origin
+ * on a cross-site write, so only this server's own page (or a tool with no
+ * Origin) gets through; requiring json on top closes the no-Origin form posts.
+ */
+export const isTrustedRequest = (
+  req: Pick<IncomingMessage, 'headers' | 'method'>,
+) => {
+  const { origin, host } = req.headers;
+  if (!OWN_HOST.test(host ?? '')) return false;
+  if (req.method === 'GET' || req.method === 'HEAD') return true;
+  if (origin !== undefined && origin !== `http://${ host }`) return false;
+
+  return (req.headers[ 'content-type' ] ?? '').startsWith('application/json');
+};
+
+/** one part of a request path, as text */
+export const decoded = (part: string) => {
+  try {
+    return decodeURIComponent(part);
+  } catch (error) {
+    throw new InputError(`${ part } is no path`, { cause: error });
+  }
+};
+
+/** a request path inside a folder, or null for anything that climbs out */
+export const pathInside = (dir: string, urlPath: string) => {
+  const file = resolve(dir, `.${ sep }${ decoded(urlPath) }`);
+
+  return file.startsWith(`${ dir }${ sep }`) ? file : null;
+};

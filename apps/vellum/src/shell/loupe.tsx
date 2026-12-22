@@ -2,27 +2,18 @@ import { useEffect } from 'react';
 import { BuildBadge } from '@ui/kit/components/build-badge';
 
 import { askIdOf, parseRoute } from '../../wire/index.ts';
-import { AskPanel, openCountOf, useJob } from '@/asks';
+import { AskPanel, isMissing, openCountOf, useJob } from '@/asks';
 import { usePath } from '@/nav';
+import { JobList } from '@/shell/job-list';
 import { errorText, Section } from '@/shell/section';
 import { faviconSvg, tabTitle } from '@/shell/tab.ts';
 import { Surface } from '@/surface';
 
-/** the boards on the left, the asks on the right; the path says which ask is open */
-const overview = { job: '', kind: 'overview' } as const;
-
+/** the boards on the left, the asks on the right; the path says which job, and which ask is open */
 export const Loupe = () => {
-  const job = useJob();
-  const route = parseRoute(usePath());
+  const target = parseRoute(usePath());
+  const job = useJob(target.job);
   const openCount = job.data ? openCountOf(job.data.asks) : 0;
-
-  // one job per server: a path naming another job lands on this job's overview, never on its asks
-  const jobName = job.data?.name;
-  const isOtherJob = Boolean(jobName && route.job && route.job !== jobName);
-  const target = isOtherJob ? overview : route;
-  useEffect(() => {
-    if (isOtherJob && jobName) history.replaceState(null, '', `/${ jobName }`);
-  }, [ isOtherJob, jobName ]);
 
   useEffect(() => {
     if (!job.data) return;
@@ -32,6 +23,8 @@ export const Loupe = () => {
       icon.href = `data:image/svg+xml,${ encodeURIComponent(faviconSvg(openCount)) }`;
   }, [ job.data, openCount ]);
 
+  if (target.job === '') return <JobList />;
+  if (isMissing(job.error)) return <JobList missing = { target.job } />;
   if (job.isPending) return <main aria-busy className = 'h-dvh bg-desk' />;
   if (!job.data)
     return (
@@ -74,6 +67,7 @@ export const Loupe = () => {
           <Surface
             boards = { job.data.boards }
             framed = { framed }
+            job = { job.data.name }
             place = { askId ?? framed ?? 'overview' }
             title = { job.data.title }
             pin = {

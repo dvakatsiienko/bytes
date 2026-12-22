@@ -7,77 +7,106 @@ import {
 } from '@tanstack/react-query';
 
 import type { AnswerInput, JobView } from '../../wire/index.ts';
+import { jobApi } from '../../wire/index.ts';
 
-const jobKey = [ 'job' ] as const;
+const jobKey = (job: string) => [ 'job', job ] as const;
 
-const jobOptions = queryOptions({
-  // the server is this mac: a dropped wifi changes nothing
-  networkMode: 'always',
-  queryFn:     () => api<JobView>('/api/job'),
-  queryKey:    jobKey,
-  // once more for a half-written file, then say it: the next write to the job asks again anyway
-  retry:       1,
-});
+const jobOptions = (job: string) =>
+  queryOptions({
+    enabled:                     job !== '',
+    // the server is this mac: a dropped wifi changes nothing
+    networkMode:                 'always',
+    queryFn:                     () => api<JobView>(jobApi(job)),
+    queryKey:                    jobKey(job),
+    // once more for a half-written file, then say it: the next write to the job asks again anyway
+    retry:                       (count, error) => count < 1 && !isMissing(error),
+    // a tab in the background has no channel, and its title still counts the open asks
+    refetchInterval:             () => (document.hidden ? HIDDEN_MS : false),
+    refetchIntervalInBackground: true,
+  });
 
-/** the job, fetched again whenever the server sees a job file change */
-export const useJob = () => {
+/**
+ * The job, fetched again whenever the server sees one of its files change. The
+ * browser holds six connections to one address for all its tabs together, so a
+ * tab in the background gives its own back.
+ */
+export const useJob = (job: string) => {
   const queryClient = useQueryClient();
   useEffect(() => {
-    const refresh = () => queryClient.invalidateQueries({ queryKey: jobKey });
-    import.meta.hot?.on('loupe:job', refresh);
-    // a change made before the channel stood was never heard
-    import.meta.hot?.on('vite:ws:connect', refresh);
+    if (job === '') return;
+    let events: EventSource | undefined;
+    const refresh = () =>
+      queryClient.invalidateQueries({ queryKey: jobKey(job) });
+    const follow = () => {
+      events?.close();
+      events = undefined;
+      if (document.hidden) return;
+      events = new EventSource(jobApi(job, 'events'));
+      // the first line comes on every connect: a change made before it was never heard
+      events.addEventListener('message', refresh);
+    };
+    follow();
+    document.addEventListener('visibilitychange', follow);
 
     return () => {
-      import.meta.hot?.off('loupe:job', refresh);
-      import.meta.hot?.off('vite:ws:connect', refresh);
+      document.removeEventListener('visibilitychange', follow);
+      events?.close();
     };
-  }, [ queryClient ]);
+  }, [ job, queryClient ]);
 
-  return useQuery(jobOptions);
+  return useQuery(jobOptions(job));
 };
 
-export const useAnswer = () => {
+/** the jobs this server holds, by name */
+export const useJobs = () => useQuery(jobsOptions);
+
+const jobsOptions = queryOptions({
+  networkMode: 'always',
+  queryFn:     () => api<string[]>('/api/jobs'),
+  queryKey:    [ 'jobs' ],
+});
+
+export const useAnswer = (job: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn:  (input: AnswerInput) => post('/api/answer', input),
+    mutationFn:  (input: AnswerInput) => post(jobApi(job, 'answer'), input),
     // one after another, so a pick lands after the note it follows
     scope:       { id: 'answers' },
     networkMode: 'always',
     onSettled:   () => {
       // not awaited: the save is over once the server has it
-      queryClient.invalidateQueries({ queryKey: jobKey });
+      queryClient.invalidateQueries({ queryKey: jobKey(job) });
     },
   });
 };
 
-export const useReopen = () => {
+export const useReopen = (job: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn:  (id: string) => post('/api/reopen', { id }),
+    mutationFn:  (id: string) => post(jobApi(job, 'reopen'), { id }),
     scope:       { id: 'answers' },
     networkMode: 'always',
     onSettled:   () => {
       // not awaited: the save is over once the server has it
-      queryClient.invalidateQueries({ queryKey: jobKey });
+      queryClient.invalidateQueries({ queryKey: jobKey(job) });
     },
   });
 };
 
 /** «send to designer»: hands the round's answers to the designer now */
-export const useSendToDesigner = () => {
+export const useSendToDesigner = (job: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn:  () => post('/api/send', {}),
+    mutationFn:  () => post(jobApi(job, 'send'), {}),
     // behind the saves still on their way, so it takes them too
     scope:       { id: 'answers' },
     networkMode: 'always',
     onSettled:   () => {
       // not awaited: the save is over once the server has it
-      queryClient.invalidateQueries({ queryKey: jobKey });
+      queryClient.invalidateQueries({ queryKey: jobKey(job) });
     },
   });
 };
@@ -85,6 +114,7 @@ export const useSendToDesigner = () => {
 const api = async <T>(path: string): Promise<T> => {
   const response = await reach(path);
   const body: unknown = await response.json();
+  if (response.status === 404) throw new MissingError(errorOf(body, 404));
   if (!response.ok) throw new Error(errorOf(body, response.status));
 
   return body as T;
@@ -109,3 +139,11 @@ const errorOf = (body: unknown, status: number) =>
   typeof body === 'object' && body !== null && 'error' in body
     ? String(body.error)
     : `the server answered ${ status }`;
+
+/** a tab in the background asks this often */
+const HIDDEN_MS = 15_000;
+
+class MissingError extends Error {}
+
+/** the server has no such job, as opposed to one it cannot read */
+export const isMissing = (error: unknown) => error instanceof MissingError;

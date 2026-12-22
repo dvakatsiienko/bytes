@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { boardPath, isTrustedRequest } from './plugin.ts';
+import { isTrustedRequest, pathInside } from './guards.ts';
 
-describe('boardPath', () => {
+describe('pathInside', () => {
   it('serves a file inside the boards folder', () => {
-    expect(boardPath('/job/boards', '/Main.dc.html')).toBe(
+    expect(pathInside('/job/boards', '/Main.dc.html')).toBe(
       '/job/boards/Main.dc.html',
     );
   });
 
   it('refuses a path that climbs out, even encoded', () => {
-    expect(boardPath('/job/boards', '/..%2F..%2Fasks.json')).toBeNull();
+    expect(pathInside('/job/boards', '/..%2F..%2Fasks.json')).toBeNull();
   });
 });
 
@@ -32,6 +32,12 @@ describe('isTrustedRequest', () => {
         headers: { ...write, origin: 'http://evil.test' },
         method:  'POST',
       }),
+    ).toBe(false);
+  });
+
+  it('refuses a read under another name for this mac', () => {
+    expect(
+      isTrustedRequest({ headers: { host: 'evil.test:5181' }, method: 'GET' }),
     ).toBe(false);
   });
 

@@ -3,7 +3,7 @@
 The designer ends a round with its asks pinned to elements on its boards. dima opens a link, lands
 on the exact spot with the question beside it, and answers in place. The designer reads the answers.
 
-Local only: `bun run dev`, no vercel project, no deploy. Scripts: `package.json`.
+Local only: `bun run start`, no vercel project, no deploy. Scripts: `package.json`.
 
 ## The authorities — read before changing
 
@@ -32,9 +32,10 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
   `answers.json` read once into it (`old-answers.ts`) and never again, which `.answers-imported` says; `asks-file.ts`:
   the designer's `asks.json`; `boards.ts`: the boards folder it names (`canvas.json` + `*.dc.html`); `ask-state.ts`:
   where each ask stands; `job-view.ts`: the job as the page shows it; `job-writes.ts`: every change dima or the designer makes.
-- `server/http/plugin.ts` — the api on the vite dev server: `GET /api/job`, `POST /api/answer`,
-  `POST /api/reopen`, `POST /api/send` («send to designer»), `GET /boards/<file>`. A job file change is pushed to the page as the
-  `loupe:job` hmr event.
+- `server/http/` — the server, as one request handler (`handler.ts` lists its paths): every call names its job,
+  `/api/jobs/<job>/…`, `/boards/<job>/<file>`. `jobs.ts`: which jobs there are, and the pages that listen to one;
+  `watch-job.ts`: a changed job file, told to those pages as a server-sent event; `guards.ts`: localhost's own names,
+  the page's own origin, json alone. `server/main.ts` listens, `server/place.ts` says where: this checkout's port and jobs.
 - `cli/vellum.ts` — the designer's side: `round`, `wait`, `mark`, `replies`, `clear` (`bun run vellum --help`);
   `replies.ts` is its words for the designer.
 - `src/asks/` — the question list: the list, one ask, its note line, the round's status, the keys, the saves.
@@ -45,7 +46,12 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
 
 ## The job and the runtime
 
-- **the job dir** is `LOUPE_JOB` (relative to the app), default `~/projects/studio/jobs/speak`.
+- **the server** is `bun run start`: `localhost:5181` plus the worktree's offset. It hands out the built page, so a
+  page change shows after `bun run page:build` and a reload, with no restart; a server change needs one. Typed words
+  are kept per address, so the page dima uses stays on `localhost:5181`. `bun run dev` is vite on the port above it,
+  for work on the page: it passes `/api` and `/boards` to the server, which must run.
+- **the jobs** are the folders with an `asks.json` under `VELLUM_JOBS`, default `~/projects/studio/jobs`. A
+  worktree has no default and its server refuses to start without one: code that is not merged never writes a real round.
   The test job is `fixtures/speak`: `bun run loupe:fixture` copies the studio speak boards into
   `fixtures/speak/boards` (gitignored), plants the pins for `ask-1` and `ask-2`, and clears
   `replies/`. Tests and sixth sense rounds use a copy of it, never the studio job.
@@ -53,7 +59,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
   `.runtime/dc-runtime.js` (gitignored, ~190 kB), read from the canvas with `Artifact read <canvas
   url>` and `path: artifact-type/dc-runtime.js`; `bun run worktree:seed` copies the main checkout's into a
   new worktree. It is pinned per Design release; refresh it when
-  boards render wrong. Without it the boards are blank and `/boards/support.js` answers 404.
+  boards render wrong. Without it the boards are blank and `/boards/<job>/support.js` answers 404.
 
 ## The designer's loop
 
@@ -78,10 +84,8 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
 
 - **`agent-browser press <key>` sends ~480 keydowns**, and each one is an answer. Drive keys with
   one dispatched `KeyboardEvent` (`vellum-run`).
-- vite 8.4 refuses a second dev server of one project; the verify kit starts its own with `--bypass-lock`, on
-  its own port and job copy.
-- vite's own watcher would reload the page on any changed `.html`, and a board is html: the job is
-  watched with node's `fs.watch` instead, outside vite.
+- a browser holds six connections to one address for all its tabs, and an event stream keeps one: a tab in the
+  background closes its own and asks every 15 s instead (`src/asks/client.ts`).
 - the wheel is ours, not the library's (ADR-0001): a pinch or ⌘-scroll zooms around the pointer, a
   plain scroll pans. On a `react-zoom-pan-pinch` bump, check `setTransform` and `Virtualize` still
   take the same arguments.

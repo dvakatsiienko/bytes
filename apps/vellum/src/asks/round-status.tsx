@@ -13,7 +13,7 @@ import { clockOf } from '@/asks/clock.ts';
  * alone, and never calls something sent while a change still waits.
  */
 export const RoundBar = (props: { job: JobView }) => {
-  const sendToDesigner = useSendToDesigner();
+  const sendToDesigner = useSendToDesigner(props.job.name);
   const staged = stagedCountOf(props.job);
 
   return (

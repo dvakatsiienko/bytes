@@ -125,6 +125,7 @@ export const Surface = (props: SurfaceProps) => {
         key = { board.file }
         board = { board }
         isLive = { liveBoard === board.name }
+        job = { props.job }
         left = { board.x - bounds.x }
         pinId = { props.pin?.board === board.file ? props.pin.id : undefined }
         top = { board.y - bounds.y }
@@ -210,6 +211,7 @@ interface SurfaceProps {
   boards:  readonly BoardView[];
   /** the board to frame, by name; none frames them all */
   framed:  string | undefined;
+  job:     string;
   /** a press anywhere on the desk or a board */
   onPress: () => void;
   /** the element to ring, and the file of its board */
