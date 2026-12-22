@@ -536,6 +536,8 @@
   - given a tool whose marks route answers no word, then its check fails and no switch is taken
 - ⬜ kokoro's server loads its saved model and fetches nothing: a voice it has not saved is a failure, never a download
 - ✅ `bun run --filter speak daemon:test` runs the daemon's tests on the mac: the normalizer's golden cases, the argv parser, the settings' schema and store, the read path's rules, the presses, the socket's ops against `contract/wire.schema.json`, the pill and the meter, the core's imports, the module-level values, the places named outside `core/paths.swift`, the build's way back, the try run and kokoro's backup on stubs, after a typecheck of the whole daemon
+  - given a commit, then it runs the core's tests and the parts whose own files it changed; a file no part names runs every part, and so does a part that cannot be read
+  - given a part that fails, then the run stops and names it
 - ⬜ one master volume, `volume` in the settings file, 0 to 100 percent on top of every engine's gain
   - given 50 on an engine's gain of 0.8, then the sound is scaled by 0.4, a preview's too; given none named, then 100
   - given a value outside its range, then the save is refused
