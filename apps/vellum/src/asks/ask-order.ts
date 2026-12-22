@@ -56,6 +56,6 @@ export const isLastOpen = (
   asks.every(
     (other) =>
       other.id === ask.id ||
-      isLocked(other) ||
+      (isLocked(other) && !(other.isAway && other.state === 'open')) ||
       (other.state !== 'open' && !hasDraft(other)),
   );

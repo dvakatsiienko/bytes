@@ -53,6 +53,7 @@ export const AskList = (props: AskListProps) => {
           <StateChip
             ask = { ask }
             hasBoard = { job.boards.some(({ file }) => file === ask.board) }
+            isTakenBack = { ask.state === 'open' && job.unsent.includes(ask.id) }
           />
           { isActive ? null : (
             <UnsavedMark
@@ -115,7 +116,12 @@ const UnsavedMark = (props: { hasError: boolean; hasNote: boolean }) => {
   );
 };
 
-const StateChip = (props: { ask: AskView; hasBoard: boolean }) => {
+const StateChip = (props: {
+  ask:         AskView;
+  hasBoard:    boolean;
+  /** the designer has an answer he took back, and was not told */
+  isTakenBack: boolean;
+}) => {
   if (props.ask.isMoved && props.ask.state === 'open')
     return (
       <span className = 'rounded-sm border border-dashed px-1.5'>
@@ -138,7 +144,7 @@ const StateChip = (props: { ask: AskView; hasBoard: boolean }) => {
           ? 'bg-loupe font-medium text-loupe-ink'
           : 'bg-muted text-foreground',
       ) }>
-      { label }
+      { props.isTakenBack ? 'taken back, not sent' : label }
     </span>
   );
 };

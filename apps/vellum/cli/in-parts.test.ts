@@ -16,11 +16,15 @@ it('cuts a long one between two items, folds a long line, and loses no letter', 
     (_, index) =>
       `  ask-${ index }@1: «x»\n    note: ${ 'some words of his '.repeat(index) }end ${ index }`,
   );
+  // an odd start, so a cut by count would halve an emoji
+  const solid = `x${ '😀'.repeat(650) }`;
   const huge = `#1 on a board\n${ Array.from({ length: 60 }, (_, line) => `  line ${ line } ${ 'z'.repeat(90) }`).join('\n') }`;
-  const parts = inParts([ ...items, 'x'.repeat(1300), huge ], again);
+  const parts = inParts([ ...items, solid, huge ], again);
   const lines = parts.flatMap((part) => part.split('\n'));
 
-  expect(parts.every((part) => part.length < 2800)).toBe(true);
+  expect(parts.every((part) => part.length < 2800 && part.isWellFormed())).toBe(
+    true,
+  );
   expect(lines.every((line) => line.length < 470)).toBe(true);
   expect(parts.at(-1)?.endsWith(again)).toBe(true);
 
@@ -44,5 +48,5 @@ it('cuts a long one between two items, folds a long line, and loses no letter', 
       .filter((line) => !/^part \d+ of \d+$|goes on\)$/u.test(line))
       .join('\n')
       .replaceAll('\\\n', ''),
-  ).toBe([ ...items, 'x'.repeat(1300), huge, again ].join('\n'));
+  ).toBe([ ...items, solid, huge, again ].join('\n'));
 });

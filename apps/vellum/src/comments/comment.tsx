@@ -24,7 +24,8 @@ export const Comment = (props: CommentProps) => {
   const board = job.boards.find(({ file }) => file === comment.board);
   const [ first, ...rest ] = comment.words;
   const last = rest.findLast(({ text }) => text !== '');
-  const standing = standingOf(comment);
+  const isUnsaved = write.isUnsaved(comment.number);
+  const standing = isUnsaved ? 'not saved yet' : standingOf(comment);
 
   return (
     <li
@@ -54,7 +55,9 @@ export const Comment = (props: CommentProps) => {
           </span>
         ) : null }
         { standing ? (
-          <span data-standing className = 'ml-auto shrink-0'>
+          <span
+            data-standing
+            className = { cn('ml-auto shrink-0', isUnsaved && 'text-destructive') }>
             { standing }
           </span>
         ) : null }

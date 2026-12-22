@@ -14,10 +14,11 @@ export const describeComment = (comment: CommentView, reader?: string) => {
     if (state === 'resolved') return `resolved by ${ words.at(-1)?.by }`;
     if (turn === 'dima') return 'waits for dima';
 
-    if (asker !== undefined && asker !== reader)
+    if (isAnswerToOther(comment, reader ?? ''))
       return `${ asker } asked this, so it waits for ${ asker }`;
 
-    if (asker !== undefined) return 'waits for you: it answers your question';
+    if (asker !== undefined && asker === reader)
+      return 'waits for you: it answers your question';
 
     return claim
       ? `${ claim.by } is on it until ${ clockOf(claim.until).slice(-5) }`

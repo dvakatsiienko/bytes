@@ -67,6 +67,15 @@ export const useWriteComment = (job: string) => {
             one.kind === 'remove') &&
           one.comment === number,
       ),
+    /** something he pressed on it did not reach the server */
+    isUnsaved: (number: number) =>
+      unsavedOf(outbox, job).some(
+        (press) =>
+          press.call === 'comments' &&
+          press.body.writes.some(
+            (one) => 'comment' in one && one.comment === number,
+          ),
+      ),
     saveLine,
     /** his words under a comment that the server does not have */
     unsavedWordsOf: (number: number) =>

@@ -95,6 +95,9 @@ export const streamChanges = (
   });
   res.write(`retry: 500\n${ CHANGED }`);
   job.listeners.add(res);
+  // a stream with nothing to say for five minutes is cut by node's own fetch, and the page would say that nobody listens
+  const pulse = setInterval(() => res.write(':\n\n'), PULSE_MS);
+  res.on('close', () => clearInterval(pulse));
   res.on('close', () => job.listeners.delete(res));
   if (!isWait) return;
   job.waits.add(res);
@@ -107,6 +110,8 @@ export const streamChanges = (
 
 /** a `wait` finds a server that came back within 2 s: nobody is said to be away before that */
 const SETTLE_MS = 5000;
+
+const PULSE_MS = 60_000;
 
 const CHANGED = 'data: changed\n\n';
 

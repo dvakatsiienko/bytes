@@ -143,11 +143,19 @@ const withPresses = (view: JobView, presses: readonly Press[]) =>
   presses.reduce((job, press) => {
     if (press.call !== 'answer' && press.call !== 'reopen') return job;
 
+    const { id } = press.body;
+    const asks = job.asks.map((ask) =>
+      ask.id === id ? withPress(ask, press) : ask,
+    );
+    const isReady = asks.some(
+      (ask) => ask.id === id && ask.isStaged && ask.state === 'answered',
+    );
+
     return {
       ...job,
-      asks: job.asks.map((ask) =>
-        ask.id === press.body.id ? withPress(ask, press) : ask,
-      ),
+      asks,
+      unsent:
+        isReady && !job.unsent.includes(id) ? [ ...job.unsent, id ] : job.unsent,
     };
   }, view);
 

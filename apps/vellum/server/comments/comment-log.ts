@@ -97,6 +97,7 @@ const change = (comment: Comment, line: Exclude<CommentLine, OpenLine>) => {
   // an agent that read it before has something new to read
   const dimaSpoke = () => {
     comment.isDoneNews = false;
+    comment.isUnlinked = false;
     comment.isUnsent = true;
     comment.behind = new Set(comment.readers);
   };
@@ -114,10 +115,12 @@ const change = (comment: Comment, line: Exclude<CommentLine, OpenLine>) => {
         comment.isNew = false;
         dimaSpoke();
       } else {
-        comment.isUnlinked = line.author === DESIGNER;
+        // another agent's word after it leaves the designer's question as untold as it was
+        if (line.author === DESIGNER) comment.isUnlinked = true;
         comment.claim = undefined;
         comment.isDoneNews =
-          line.author !== DESIGNER && comment.words.at(-2)?.by === DIMA;
+          line.author !== DESIGNER &&
+          (comment.isDoneNews || comment.words.at(-2)?.by === DIMA);
         // his word was heard, so it has nothing left to send until he speaks again
         comment.isUnsent = false;
       }
@@ -185,11 +188,17 @@ export const turnOf = ({ state, words }: Comment): CommentView[ 'turn' ] => {
   return last?.by === DIMA || last?.kind === 'reopen' ? 'agent' : 'dima';
 };
 
-/** the agent dima's last word answers: it is that one's to read, whoever else is given it */
-export const askerOf = (comment: Comment) =>
-  turnOf(comment) === 'agent' && comment.words.at(-1)?.by === DIMA
-    ? comment.words.findLast(({ by }) => by !== DIMA)?.by
+/** the agent dima's last word answers; a reopen answers nobody, and one that resolved it asked nothing */
+export const askerOf = (comment: Comment) => {
+  const last = comment.words.at(-1);
+  if (turnOf(comment) !== 'agent' || last?.by !== DIMA || last.kind !== 'reply')
+    return undefined;
+  const asked = comment.words.findLast(({ by }) => by !== DIMA);
+
+  return asked?.kind === 'open' || asked?.kind === 'reply'
+    ? asked.by
     : undefined;
+};
 
 /** the claim that still holds; one with no word after it lapses */
 export const claimOf = ({ claim }: Comment, now: number) => {

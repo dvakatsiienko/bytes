@@ -6,6 +6,7 @@ import type { Health } from '../../wire/index.ts';
 import { useNoteDrafts } from '@/asks';
 import { useLineDrafts } from '@/comments';
 import { api } from '@/http';
+import { useOutbox } from '@/outbox';
 
 /**
  * The server hands out a newer page than this one. With no line open it is
@@ -22,11 +23,22 @@ export const NewBuild = () => {
   ];
   const hasWords = drafts.some(({ text }) => text.trim() !== '');
 
-  const loadWhenQuiet = useEffectEvent((lastTouch: number) => {
-    const isInLine = document.activeElement instanceof HTMLTextAreaElement;
-    if (hasWords || isInLine || Date.now() - lastTouch < QUIET_MS) return;
+  // a press the browser had no room for lives as long as this page does
+  const { isKept } = useOutbox();
+
+  const loadWhenQuiet = useEffectEvent(async (quietSince: () => number) => {
+    const isQuiet = () =>
+      !hasWords &&
+      isKept &&
+      !(document.activeElement instanceof HTMLTextAreaElement) &&
+      // his hands in a live board are never heard out here
+      !document.querySelector('.loupe-board-live') &&
+      Date.now() - quietSince() >= QUIET_MS;
     // once a build: a page that comes back old would load for ever
-    if (sessionStorage.getItem(LOADED) === next) return;
+    if (!isQuiet() || sessionStorage.getItem(LOADED) === next) return;
+    // the build is known from before; the server may be gone since, and a dead one hands out no page
+    const now = await api<Health>('/api/health').catch(() => undefined);
+    if (now?.page !== next || !isQuiet()) return;
     sessionStorage.setItem(LOADED, next ?? '');
     location.reload();
   });
@@ -39,7 +51,7 @@ export const NewBuild = () => {
 
     for (const name of TOUCHES) window.addEventListener(name, touch, true);
 
-    const timer = setInterval(() => loadWhenQuiet(lastTouch), 500);
+    const timer = setInterval(() => loadWhenQuiet(() => lastTouch), 500);
 
     return () => {
       clearInterval(timer);
@@ -53,6 +65,7 @@ export const NewBuild = () => {
       <span>
         <span className = 'font-medium'>a new version is here</span>
         { hasWords ? '; your words stay in their line' : null }
+        { isKept ? null : '; save what is not saved first' }
       </span>
       <Button size = 'sm' variant = 'outline' onClick = { () => location.reload() }>
         load it

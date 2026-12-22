@@ -6,13 +6,15 @@
  * prints past a dozen in a row (13 to 15 of 15 never came, 2026-12-22), so
  * what is longer than that is left to the last line, which prints it all.
  */
-export const inParts = (items: readonly string[], lastLine: string) => {
+export const inParts = (items: readonly string[], lastLine?: string) => {
   const whole = items.join('\n');
   if (whole.length <= ROOM && whole.split('\n').every(isShort)) return [ whole ];
   const parts: string[][] = [];
   let size = Infinity;
 
-  for (const piece of [ ...items, lastLine ].flatMap(piecesOf)) {
+  for (const piece of [ ...items, ...(lastLine ? [ lastLine ] : []) ].flatMap(
+    piecesOf,
+  )) {
     if (size + piece.length + 1 > ROOM) {
       parts.push([]);
       size = 0;
@@ -24,7 +26,10 @@ export const inParts = (items: readonly string[], lastLine: string) => {
   if (parts.length === 1) return [ parts.flat().join('\n') ];
   const left = parts.splice(PARTS - (parts.length > PARTS ? 1 : 0));
   if (left.length > 0)
-    parts.push([ 'too long for here, the rest is only in this call:', lastLine ]);
+    parts.push([
+      'too long for here, the rest is only in this call:',
+      ...(lastLine ? piecesOf(lastLine) : []),
+    ]);
 
   return parts.map((pieces, index) =>
     [ `part ${ index + 1 } of ${ parts.length }`, ...pieces ].join('\n'),
@@ -51,10 +56,14 @@ const folded = (line: string): string[] => {
   const space = line.lastIndexOf(' ', LINE);
   const indent = /^ */u.exec(line)?.[ 0 ] ?? '';
   // a word longer than a line is cut where the line ends
-  const at = space > indent.length ? space + 1 : LINE;
+  const at = space > indent.length ? space + 1 : wholeLetter(line, LINE);
 
   return [ `${ line.slice(0, at) }\\`, ...folded(line.slice(at)) ];
 };
+
+/** an emoji is two units long, and half of one is no letter */
+const wholeLetter = (line: string, at: number) =>
+  /[\uD800-\uDBFF]/.test(line[ at - 1 ] ?? '') ? at - 1 : at;
 
 const isShort = (line: string) => line.length <= LINE;
 

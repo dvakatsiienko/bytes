@@ -13,6 +13,7 @@ import {
 import { sendToDesigner } from '@/asks/client.ts';
 import { clockOf } from '@/clock';
 import { isStopped, useOutbox } from '@/outbox';
+import type { Press } from '@/outbox';
 
 /**
  * The round goes to the designer in one handover: by itself with the last tick,
@@ -20,14 +21,17 @@ import { isStopped, useOutbox } from '@/outbox';
  * this round alone, and never calls something sent while a change still waits.
  */
 export const RoundBar = (props: { isServerGone: boolean; job: JobView }) => {
-  const isSending = useOutbox().presses.some(
+  const { presses } = useOutbox();
+  const isSending = presses.some(
     (press) =>
       press.call === 'send' &&
       press.job === props.job.name &&
       !isStopped(press),
   );
   const staged = stagedCountOf(props.job);
-  const comments = props.job.unsentComments;
+  // «send all» takes what was said until now, also what the server has not heard yet
+  const comments =
+    props.job.unsentComments + pendingCountOf(presses, props.job);
   const canSend = staged + comments > 0;
   // no tick is left that would send them
   const isLast = canSend && openCountOf(props.job.asks) === 0;
@@ -61,6 +65,26 @@ export const RoundBar = (props: { isServerGone: boolean; job: JobView }) => {
     </div>
   );
 };
+
+/** the comments with words on their way that the server does not count yet */
+const pendingCountOf = (presses: readonly Press[], job: JobView) =>
+  new Set(
+    presses.flatMap((press) =>
+      press.call === 'comments' &&
+      press.job === job.name &&
+      !press.isQuiet &&
+      !isStopped(press)
+        ? press.body.writes.flatMap((write): (number | string)[] => {
+            if (!('comment' in write)) return [ write.id ];
+            const comment = job.comments.find(
+              ({ number }) => number === write.comment,
+            );
+
+            return comment?.isUnsent ? [] : [ write.comment ];
+          })
+        : [],
+    ),
+  ).size;
 
 const countOf = (comments: number) =>
   `${ comments } ${ comments === 1 ? 'comment' : 'comments' }`;

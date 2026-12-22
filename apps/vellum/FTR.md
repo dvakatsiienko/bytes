@@ -169,6 +169,8 @@
   - then its press, sent again by itself, finishes that same handover, its comments too
   - given a handover was made while no `wait` ran
   - then the next `wait` prints it at its start, every pick, every note in full, once
+  - given a `wait` stopped in the middle of its print
+  - then the next one prints all of it again and says that it may be a repeat
   - given a handover longer than a Monitor lets through at once (forty answers, thirty comments)
   - then it comes in parts, «part 1 of 6», cut between two answers or comments, a line too long for it folded with a `\` at its end, and its last line is the call that prints all of it again and marks nothing; past eight parts it says so, and the rest is in that call alone
   - given a `wait` printed a handover, and a new session of the designer starts another
@@ -260,4 +262,4 @@
   - decision: the link goes in the chat, no push tool (dima, W52)
 - ✅ a new build under an open page
   - given the page open while a newer one is built
-  - then it loads by itself once his hands have been still for 3 s; with words in a line it says «a new version is here», keeps them, and loads when he presses or has left the line
+  - then it loads by itself once his hands have been still for 3 s and no board is live, and only from a server that answers; with words in a line it says «a new version is here», keeps them, and loads when he presses or has left the line

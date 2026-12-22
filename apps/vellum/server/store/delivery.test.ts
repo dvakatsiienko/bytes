@@ -399,6 +399,20 @@ describe('the log', () => {
     expect(await printed()).toHaveLength(2);
   });
 
+  it('refuses no press that landed, whatever the designer changed since', async () => {
+    const press = {
+      id:     'ask-1',
+      key:    'landed',
+      note:   '',
+      option: 'x',
+      pick:   0,
+    };
+    await writeAnswer(job, press);
+    writeAsks(1, [ ask('ask-1', 'x or y?', [ 'x, but smaller', 'y' ]) ]);
+    pin();
+    await expect(writeAnswer(job, press)).resolves.toBeUndefined();
+  });
+
   it('asks again before it changes an answer that was applied since he looked', async () => {
     const pick = { id: 'ask-1', isReady: true, note: '', pick: 0 };
     await writeAnswer(job, pick);

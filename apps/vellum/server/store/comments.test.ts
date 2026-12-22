@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
+import { isAnswerToOther } from '../../wire/index.ts';
 import type { CommentWrite, Written } from '../../wire/index.ts';
 import {
   claimJobComments,
@@ -447,4 +448,48 @@ it('finishes a handover that was cut short when its press comes again, a send an
       ({ words }) => words[ 0 ]?.text,
     ),
   ]).toEqual([ 0, 2, [ 'two' ]]);
+});
+
+it('waits for an agent only over a question that agent opened', async () => {
+  const about = async () => {
+    const { comments } = await readJob(job);
+
+    return comments.map(({ asker, turn, words }) =>
+      isAnswerToOther({ asker, words }, 'designer') ? asker : turn,
+    );
+  };
+  await writeJobComments(job, 'dima', [ opening('thinner') ]);
+  await writeJobComments(job, 'clio', [ opening('which blue?') ]);
+  await writeJobComments(job, 'clio', [
+    opening('i made it blue'),
+    opening('and the edge red'),
+  ]);
+  await readJobComments(job, 'clio', [ 1 ]);
+  await say('clio', 'reply', 1, 'how thin?');
+  await say('dima', 'reply', 1, '2px');
+  await say('dima', 'reply', 2, 'the dark one');
+  await say('dima', 'resolve', 3);
+  await say('dima', 'reopen', 3);
+  await say('clio', 'resolve', 4, 'done');
+  await say('dima', 'reply', 4, 'not quite');
+  expect(await about()).toEqual([ 'agent', 'clio', 'agent', 'agent' ]);
+});
+
+it('keeps news for the designer when another agent says one word more', async () => {
+  const news = async (key: string) => {
+    await sendToDesigner(job, key);
+
+    return (await readHandedOver(job, key)).answered;
+  };
+  await writeJobComments(job, 'dima', [ opening('thinner') ]);
+  await writeJobComments(job, 'designer', [ opening('or red?') ]);
+  await readJobComments(job, 'clio', [ 1 ]);
+  await say('clio', 'reply', 1, 'how thin?');
+  await say('clio', 'reply', 1, '1 or 2 px?');
+  await say('clio', 'reply', 2, 'i would take red');
+  await writeJobComments(job, 'dima', [ opening('something to send') ]);
+  expect([
+    (await readJob(job)).comments.map(({ isUnlinked }) => isUnlinked),
+    await news('h1'),
+  ]).toEqual([[ false, true, false ], [{ by: 'clio', comment: 1 }]]);
 });

@@ -21,6 +21,7 @@ import { send, sendError, sendFile } from './respond.ts';
  *   POST /api/jobs/<job>/reopen      {id} — drops the answer
  *   POST /api/jobs/<job>/send        {} — «send to designer»: hands the round's answers to the designer
  *   POST /api/jobs/<job>/round       {} — the designer's round is announced, its new asks stamped
+ *   POST /api/jobs/<job>/printing    {sent, pid} — a `wait` begins to print that handover
  *   POST /api/jobs/<job>/delivered   {sent, pid} — a `wait` printed that handover
  *   POST /api/jobs/<job>/mark        {asks, as, version} — answers are seen, or applied; says which it could not mark
  *   POST /api/jobs/<job>/comments    {by, writes} — what dima or an agent says about elements; says which it could not take

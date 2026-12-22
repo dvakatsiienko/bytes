@@ -2,7 +2,7 @@ import { Button } from '@ui/kit/components/button';
 
 import { timeOf } from '@/clock';
 import { noteAsComment } from '@/outbox/note-as-comment.ts';
-import { groupOf, isStopped } from '@/outbox/outbox.ts';
+import { groupOf, isOnlyWords, isStopped } from '@/outbox/outbox.ts';
 import type { Outbox, Press } from '@/outbox/outbox.ts';
 import { outbox, useOutbox } from '@/outbox/use-outbox.ts';
 
@@ -55,7 +55,14 @@ export const UnsavedPresses = (props: {
             <Button
               size = 'sm'
               variant = 'ghost'
-              onClick = { () => outbox.pressAgain(press, asWords) }>
+              onClick = { () =>
+                outbox.pressAgain(press, (one) => {
+                  const words = asWords(one);
+
+                  // the tick and the send behind it go with what they leaned on
+                  return isOnlyWords(words) ? words : undefined;
+                })
+              }>
               save the words alone
             </Button>
           ) : null }
@@ -165,7 +172,7 @@ const asWords = (press: Press): Press => {
   }
   if (press.call !== 'comments') return press;
   const writes = press.body.writes.map((write) =>
-    write.kind === 'resolve' && write.text !== ''
+    (write.kind === 'resolve' || write.kind === 'reword') && write.text !== ''
       ? {
           comment: write.comment,
           id:      write.id,

@@ -1,19 +1,17 @@
 import type { CommentView } from '../../wire/index.ts';
+import { isAnswerToOther } from '../../wire/index.ts';
 
 /** where his last word on a comment is, in a word or two; nothing once it is his turn, or nobody's */
-export const standingOf = ({
-  asker,
-  claim,
-  isUnsent,
-  readBy,
-  turn,
-}: CommentView) => {
-  if (turn !== 'agent') return undefined;
+export const standingOf = (comment: CommentView) => {
+  const { asker, claim, isUnsent, readBy, turn } = comment;
+  // what he resolved or took back is still to tell
+  if (turn !== 'agent') return isUnsent ? 'not sent' : undefined;
   if (claim) return `${ claim.by } is on it`;
   // his answer to another agent's question is that one's to read, whoever else was given it
-  if (asker && asker !== 'designer')
+  if (asker && isAnswerToOther(comment, 'designer'))
     return readBy.includes(asker) ? `read by ${ asker }` : `waiting for ${ asker }`;
-  if (readBy.length > 0) return `read by ${ readBy.join(', ') }`;
+  // any agent may have read it, and the designer gets it with the next send all the same
+  if (isUnsent) return 'not sent';
 
-  return isUnsent ? 'not sent' : 'sent';
+  return readBy.length > 0 ? `read by ${ readBy.join(', ') }` : 'sent';
 };
