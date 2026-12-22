@@ -53,6 +53,8 @@ final class Player {
     private var dryAt: ContinuousClock.Instant?
     // since when nothing is scheduled, by itself or by a stop; a pause is not part of it
     private(set) var quietSince: ContinuousClock.Instant?
+    // how long nothing played before the last sound that broke a silence; none, when the next came in time
+    private(set) var silence = Duration.zero
 
     var isPlaying: Bool { pending > 0 }
 
@@ -125,6 +127,7 @@ final class Player {
         if !device.isRunning { try device.start() }
         if !isPaused, !device.isPlaying { device.play() }
         if pending == 0, let dryAt { write("silence: \(elapsed(dryAt)) mid-read") }
+        silence = pending == 0 ? quietSince.map { .now - $0 } ?? .zero : .zero
         dryAt = nil
         quietSince = nil
         pending += 1

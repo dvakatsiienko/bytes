@@ -146,11 +146,23 @@
   - decision: a slider, not a fixed number — dima tuned it by feel over six rounds (70 → 1 ms)
 - ⬜ a voice that hangs or breaks off hands over once, and no sentence is read twice
   - given kokoro, or a cloud voice that began the read, answers nothing while nothing plays, then after 3 s the next voice of the chain reads the sentence, a cloud one on what its sentence has left of the first audio budget; the last of a chain is waited for
-  - given kokoro answered nothing for its 3 s, then it is benched for a minute and the presses in it start on the next voice at once; a preview of it, its warm-up or a sentence it speaks ends the bench; meanwhile a sentence no other voice of the chain speaks is still asked of it, for 3 s, or for as long as it takes once every voice is benched
+  - given a voice was late, then a text no other voice of the chain can speak waits for kokoro as long as it takes
   - given a cloud voice that did not begin the read gets a sentence while another plays, then its first audio budget runs from the moment nothing plays, one budget for every cloud voice of that sentence
   - given a cloud voice refuses one sentence (a 400 or a 422), or answers it with no sound, then the next voice reads on, and the next press asks the refuser again
   - given a voice breaks off in the middle of a sentence, then the read goes on with the next sentence, and no other voice starts that one again
   - given the daemon's main thread stuck for over a minute, then `status` no longer says speaking, so relaunch, rollback and try are open
+- ⬜ kokoro stays: a slow answer costs that sentence alone, and a cover voice reads it
+  - given kokoro is late on one sentence, the first, a middle or the last, then another voice reads that whole sentence, kokoro is asked for the next one while the cover plays, and the next press starts on kokoro
+  - given a sentence asked for in pieces, when kokoro is late on its first, then the cover reads them all; when kokoro already read a piece, then the cover reads the rest alone
+  - given ten sentences late in a row, then each is asked of kokoro and none turns it off
+  - given a cover voice, then it is asked for nothing past its sentence, so it spends no credits on the next
+  - given a read that ends or is stopped with covered sentences, then the log says how many and the silence before each
+  - kokoro's errors and what each costs, a preview's nothing:
+    - its 3 s run out, or the request's own timeout → that sentence
+    - a refused text (a 4xx), or an answer with no sound → that sentence
+    - a 5xx or a lost connection → asked once more within the same 3 s, then that sentence; the third in a row benches it
+    - a refused connection → its server is started again, and it is benched at once
+  - decision: a bounded silence beats one voice inside a sentence (clio, 22 Dec, on the piece kokoro was late on after it read the one before)
 - ⬜ speechify reads english after kokoro, its marks lit through the word map
   - given `SPEECHIFY_API_KEY` (1password `speechify-golden`), when kokoro is benched, then speechify reads the en text in harper; with no key, its card reads «no key» as any engine's
   - given the `voices` op, then it lists Harper, Beatrice, Imogen, Geffen and Carly, speechify's english staff picks (26 Nov)

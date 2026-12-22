@@ -119,7 +119,6 @@ enum ChainTest {
             ("no key", seconds(EngineError.noKey), nil),
             ("no voice", seconds(EngineError.noVoice), nil),
             ("timeout", seconds(EngineError.timeout), nil),
-            ("a hung local server", bench(for: EngineError.timeout, from: .kokoro).seconds, 60),
             ("no sound", seconds(EngineError.noSound), nil),
             ("404", seconds(EngineError.status(404)), 60),
             ("401", seconds(EngineError.status(401)), 3600),

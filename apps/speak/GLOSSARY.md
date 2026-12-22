@@ -2,7 +2,7 @@
 
 - **engine** — a way to turn text into speech: elevenlabs, kokoro, fish, speechify, or the macOS voice
 - **catalogue** — the daemon's list of its engines: each one's label, languages and voices
-- **chain** — one language's engines in the order the daemon tries them; a failing engine hands the line to the next
+- **chain** — one language's engines in the order the daemon tries them; a failing engine hands the sentence to the next
 - **number line** — the chain drawn top to bottom: a numeral per voice and a line between them, dashed past a skipped voice; it ends at «silence»
 - **big card** — the chain's first live voice, the one that reads the next F4; the only card in its brand's colour
 - **resting** — an engine in the chain that is benched or out of quota; its card is one quiet line until its time comes
@@ -15,7 +15,8 @@
 - **preview** — the daemon speaking a sample line with a card's unsaved settings
 - **toast** — a short line that rises over the save bar to say what just happened (a save, a reset, a refusal) and fades; the save bar itself says whether edits wait, and names the daemon's refusal of a save until the next edit
 - **first audio budget** — how long a cloud engine may take to start speaking before the chain moves on
-- **benched** — an engine the daemon skips for a while after a quota, auth or network failure, or a hang of kokoro's server
+- **benched** — an engine the daemon skips for a while after a quota, auth or network failure; kokoro only when its server is gone or broke three times in a row, never for being slow
+- **cover voice** — the voice that reads one sentence kokoro was late on; kokoro still leads the read and reads the next one
 - **no quota** — an engine its provider reports out of credits, found by the daemon's quota probe (at start, on a status older than 10 min, right after a refused request); benched until the provider's refill date (elevenlabs) or for an hour (fish's api balance), and cleared once that time passed, when the probe sees more than at the refusal, or when the engine next succeeds
 - **x-speak** — the resident daemon (`daemon/`) that owns the hotkeys (F4 reads, or pauses / resumes with nothing selected; ⇧F4 pauses / resumes; F5 stops), the engines and the settings file
 - **one output** — the daemon's audio engine, which every voice plays through
