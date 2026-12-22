@@ -39,3 +39,5 @@ A file that came back unchanged is remembered in `node_modules/.cache/oxc-polish
 ## Publish
 
 The source manifest is private on purpose: `bun run build` writes `dist/`, and that folder is what npm gets.
+
+To release, raise `version` in `package.json`. Once that reaches `main`, the workflow `publish-oxc-config.yml` tests, builds and publishes it; npm trusts that file by its name, so no key and no approval is needed. A version npm already has is skipped.

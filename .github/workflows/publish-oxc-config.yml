@@ -1,0 +1,71 @@
+name: publish oxc-config-polished
+
+# a version bump that reaches main is the release: npm gets it with no key and no click.
+# npm trusts this file by its name (the package's npm page, «Trusted Publisher»), so renaming it breaks the release.
+on:
+  push:
+    branches: [main]
+    paths:
+      - packages/oxc-config-polished/package.json
+      - .github/workflows/publish-oxc-config.yml
+  workflow_dispatch:
+
+concurrency:
+  group: publish-oxc-config
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    # a hand-started run on another branch never publishes
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: packages/oxc-config-polished
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      - name: Is this version new
+        id: version
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          code="$(curl -sS -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/oxc-config-polished/$version")"
+          case "$code" in
+            200) echo "$version is on npm already, nothing to publish"; echo "new=false" >> "$GITHUB_OUTPUT" ;;
+            404) echo "$version is new"; echo "new=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "::error::npm answered $code for $version"; exit 1 ;;
+          esac
+
+      - name: Install
+        if: steps.version.outputs.new == 'true'
+        run: bun ci
+
+      - name: Test
+        if: steps.version.outputs.new == 'true'
+        run: bun run test
+
+      - name: Build
+        if: steps.version.outputs.new == 'true'
+        run: bun run build
+
+      - name: Publish
+        if: steps.version.outputs.new == 'true'
+        run: npm publish ./dist --access public
