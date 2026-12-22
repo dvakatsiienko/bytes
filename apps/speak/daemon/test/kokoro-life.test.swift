@@ -4,7 +4,7 @@ import Foundation
 
 @MainActor
 enum KokoroLifeTest {
-    static func failures() async -> Int { await readFailures() + stuckFailures() + reviveFailures() }
+    static func failures() async -> Int { await readFailures() + stuckFailures() + reviveFailures() + brokenFailures() }
 
     private static let ten = Stage.chunks("A. B. C. D. E. F. G. H. I. J.")
 
@@ -24,7 +24,7 @@ enum KokoroLifeTest {
             )
             kokoro.onWarm = { speaker.serverIsWarm(of: .kokoro) }
             kokoro.onDown = { speaker.serverIsDown(of: .kokoro) }
-            kokoro.onRestart = { speaker.serverRestarted() }
+            kokoro.onRestart = { speaker.serverRestarted(of: .kokoro) }
             let isOver = { (read: Int) in lines.contains("read \(read): ended") }
             speaker.read(ten, from: nil, pressed: .now)
             await until { isOver(1) }
@@ -142,6 +142,127 @@ enum KokoroLifeTest {
         return check("kokoro stuck", rows)
     }
 
+    // a server that answers its page and fails its renders: reads of one sentence, one after another, then its card
+    static func brokenFailures() async -> Int {
+        var rows: [(name: String, got: String, want: String)] = []
+        func row(_ name: String, mayStart: Bool = true, apart: Duration = .milliseconds(1), hasOutput: Bool = true, _ act: (PlantedMachine, (Int) async -> String, Speaker) async -> Void, _ want: String) async {
+            let machine = PlantedMachine()
+            var lines: [String] = [], cards: [String] = []
+            let audio = EndingAudio()
+            audio.refuses = !hasOutput
+            let player = Player(device: audio, settling: .zero, log: { _ in })
+            let kokoro = KokoroServer(machine, net: machine, settings: { EngineConfig() }, mayStart: mayStart, pause: .milliseconds(1), retry: .milliseconds(1), look: .milliseconds(20), apart: apart, log: { _ in })
+            let voices = Voices(EngineParts(net: machine, mac: PlantedMac()), player: player, keys: Keys(run: nil, log: { _ in }), servers: [.kokoro: kokoro])
+            let speaker = Speaker(player: player, voices: voices, pill: PlantedPill { _ in }, settings: { Stage.config([.kokoro, .system], 900, volume: 100, gain: 1) }, toChunks: { spokenChunks(of: $0, chain: $1.map(soloChain)) }, log: { lines.append($0) })
+            let card = {
+                let health = speaker.health()["kokoro"]!
+                let now = health.state == .live ? "live" : health.note ?? "restarting"
+                if cards.last != now { cards.append(now) }
+            }
+            kokoro.onWarm = { speaker.serverIsWarm(of: .kokoro); card() }
+            kokoro.onDown = { speaker.serverIsDown(of: .kokoro); card() }
+            kokoro.onRestart = { speaker.serverRestarted(of: .kokoro); card() }
+            kokoro.onBroken = { speaker.serverIsBroken(of: .kokoro); card() }
+            var read = 0
+            let reads = { (count: Int) async -> String in
+                var heard: [String] = []
+                for _ in 0..<count {
+                    read += 1
+                    let before = lines.count
+                    speaker.read([ten[read - 1]], from: nil, pressed: .now)
+                    // a preview takes a number of its own
+                    await until { lines.dropFirst(before).contains { $0.hasSuffix(": ended") } }
+                    heard += lines.dropFirst(before).filter { $0.contains(": chunk") && $0.contains(" → ") }.map { String($0.split(separator: " ").last!) }
+                }
+                return heard.joined(separator: " ")
+            }
+            await act(machine, reads, speaker)
+            card()
+            rows.append((name, "\(machine.told); \(cards.joined(separator: ", "))", want))
+        }
+        await row("a broken model: one restart over fifteen tries, then the card says so", { machine, reads, _ in
+            machine.breaks = .always
+            _ = await reads(3)
+            await until { machine.failed >= 15 }
+        }, "started 1, ended 1; restarting, can't read right now")
+        await row("one the restart heals reads the next sentence", { machine, reads, _ in
+            machine.breaks = .untilRestart
+            _ = await reads(2)
+            await until { machine.breaks == nil }
+            try? await Task.sleep(for: .milliseconds(30))
+            let heard = await reads(1)
+            rows.append(("and kokoro is heard again", heard, "kokoro"))
+        }, "started 1, ended 1; restarting, live")
+        let twice = { (machine: PlantedMachine, reads: (Int) async -> String, _: Speaker) async in
+            for _ in 0..<2 {
+                machine.breaks = .untilRestart
+                _ = await reads(2)
+                try? await Task.sleep(for: .milliseconds(60))
+                _ = await reads(1)
+            }
+        }
+        await row("a second spell later restarts again", twice, "started 2, ended 2; restarting, live, restarting, live")
+        await row("a second spell within the minute does not", apart: .seconds(60), twice, "started 1, ended 1; restarting, live, restarting")
+        await row("nor one within the minute after it was started for another reason", apart: .seconds(60), { machine, reads, _ in
+            machine.dies()
+            _ = await reads(1)
+            try? await Task.sleep(for: .milliseconds(30))
+            machine.breaks = .always
+            _ = await reads(3)
+            await until { machine.failed >= 15 }
+        }, "started 1, ended 0; restarting, live, restarting")
+        await row("a preview's failures count for nothing", { machine, _, speaker in
+            machine.breaks = .always
+            for _ in 0..<4 {
+                _ = speaker.preview("Sample.", with: .kokoro, settings: EngineConfig())
+                try? await Task.sleep(for: .milliseconds(20))
+            }
+        }, "started 0, ended 0; live")
+        await row("a preview that speaks ends no spell", { machine, reads, speaker in
+            (machine.breaks, machine.spares) = (.always, "Sample")
+            _ = await reads(2)
+            await until { machine.failed >= 10 }
+            _ = speaker.preview("Sample.", with: .kokoro, settings: EngineConfig())
+            try? await Task.sleep(for: .milliseconds(20))
+            _ = await reads(3)
+            await until { machine.failed >= 25 }
+        }, "started 1, ended 1; restarting, can't read right now, live, can't read right now")
+        await row("a dead sound output is no failure of kokoro's", hasOutput: false, { _, reads, _ in _ = await reads(4) }, "started 0, ended 0; live")
+        await row("nor do refused texts", { machine, reads, _ in
+            (machine.breaks, machine.failure) = (.always, 400)
+            _ = await reads(4)
+        }, "started 0, ended 0; live")
+        await row("two failures, a good render, two more", { machine, reads, _ in
+            for _ in 0..<2 {
+                machine.breaks = .always
+                _ = await reads(1)
+                machine.breaks = nil
+                _ = await reads(1)
+            }
+        }, "started 0, ended 0; live")
+        await row("a try run touches no server", mayStart: false, { machine, reads, _ in
+            machine.breaks = .always
+            _ = await reads(4)
+            try? await Task.sleep(for: .milliseconds(30))
+        }, "started 0, ended 0; restarting")
+        // its first words one by one: a status, or 0 for silence
+        for (name, isDead, words, want) in [
+            ("a new process answers for itself, not for the one before it", true, [0, 0], "started 1, ended 0"),
+            ("a failure between two silences is an answer", false, [0, 500, 0, 500, 0], "started 0, ended 0"),
+        ] {
+            let machine = PlantedMachine()
+            if isDead { machine.dies() }
+            machine.words = words
+            var isWarm = false
+            let kokoro = KokoroServer(machine, net: machine, settings: { EngineConfig() }, mayStart: true, pause: .milliseconds(1), retry: .milliseconds(4), look: .milliseconds(1), apart: .milliseconds(1), log: { _ in })
+            kokoro.onWarm = { isWarm = true }
+            await kokoro.revive(isBroken: isDead)
+            await until { isWarm }
+            rows.append((name, machine.told, want))
+        }
+        return check("kokoro broken", rows)
+    }
+
     static func reviveFailures() async -> Int {
         var rows: [(name: String, got: String, want: String)] = []
         func row(_ name: String, _ setup: (PlantedMachine) -> Void, _ want: String) async {
@@ -189,6 +310,15 @@ final class PlantedMachine: LocalServer, Net {
     // its health page hangs with it
     var isMute = false
     var refusals = 0
+    // its page answers and its renders fail
+    enum Break { case untilRestart, always }
+    var breaks: Break?
+    var failure = 500
+    // a text that renders all the same
+    var spares: String?
+    // what its next renders answer, 0 for silence
+    var words: [Int] = []
+    private(set) var failed = 0
     var onCommand: (() -> Void)?
     var onEnd: (() -> Void)?
     private var process: (pid: Int32, command: [String], listens: Bool)? = (100, PlantedMachine.ours, true)
@@ -222,6 +352,7 @@ final class PlantedMachine: LocalServer, Net {
         }
         started += 1
         (hangsAt, diesAt, isMute) = (nil, nil, false)
+        if breaks == .untilRestart { breaks = nil }
         process = (process.map { $0.pid + 1 } ?? 101, command, true)
     }
 
@@ -236,6 +367,16 @@ final class PlantedMachine: LocalServer, Net {
             return (200, Data())
         }
         renders += 1
+        if !words.isEmpty {
+            let word = words.removeFirst()
+            if word == 0 { throw URLError(.timedOut) }
+            return (word, Data())
+        }
+        let isSpared = spares.map { String(decoding: request.httpBody ?? Data(), as: UTF8.self).contains($0) } ?? false
+        if breaks != nil, !isSpared {
+            failed += 1
+            return (failure, Data())
+        }
         if let diesAt, renders >= diesAt {
             process = nil
             throw URLError(.networkConnectionLost)
@@ -258,7 +399,11 @@ final class EndingAudio: AudioDevice {
     private(set) var isRunning = false
     private(set) var isPlaying = false
     var onGone: (String) -> Void = { _ in }
-    func start() { isRunning = true }
+    var refuses = false
+    func start() throws {
+        if refuses { throw URLError(.cannotOpenFile) }
+        isRunning = true
+    }
     func play() { isPlaying = true }
     func pause() { isPlaying = false }
     func stop() { isPlaying = false }

@@ -106,8 +106,11 @@ const FIXTURES = {
     },
   },
   'a restarting kokoro': { health: { kokoro: { state: 'benched' } } },
-  'a chain of one':      { chain: { ru: [ 'system' ] } },
-  'a rejected save':     {
+  'a broken kokoro':     {
+    health: { kokoro: { note: "can't read right now", state: 'benched' } },
+  },
+  'a chain of one':  { chain: { ru: [ 'system' ] } },
+  'a rejected save': {
     refusesSave: 'config.json: gain 5.2 is out of range (0–4)',
   },
   'all live':           {},

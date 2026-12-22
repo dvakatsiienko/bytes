@@ -244,6 +244,15 @@
       ]
     },
     {
+      "in": "10:30: hello, 10:00: standup, 2026-12-22 10:17: done, 10:30:15: Image, never 10:30:99 or 10:30:15:20",
+      "out": [
+        [
+          "en",
+          "10 30: hello, 10 o'clock: standup, December 22, 2026 10 17: done, 10 30 15: Image, never 10:30:99 or 10:30:15:20"
+        ]
+      ]
+    },
+    {
       "in": "10:00am or 10:30 PM, it took 10:30:15",
       "out": [["en", "10am or 10 30 PM, it took 10 30 15"]]
     },

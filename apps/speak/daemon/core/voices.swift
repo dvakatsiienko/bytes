@@ -22,10 +22,13 @@ final class Voices: ChunkVoices {
     func voices(of engine: Engine) -> [Voice] { engines[engine]?.voices() ?? [] }
     func hasKey(_ engine: Engine) -> Bool { keys[engine] != nil }
     func reloadKeys() { keys.reloadIfNeeded() }
-    func reviveServer(of engine: Engine) { Task { await servers[engine]?.revive() } }
+    func reviveServer(of engine: Engine, isBroken: Bool) { Task { await servers[engine]?.revive(isBroken: isBroken) } }
     func serverIsAsked(_ engine: Engine) { servers[engine]?.isAsked() }
     func serverWasSilent(_ engine: Engine) { servers[engine]?.wasSilent() }
-    func serverAnswered(_ engine: Engine) { servers[engine]?.answered() }
+    func serverAnswered(_ engine: Engine, hasRendered: Bool) {
+        servers[engine]?.answered()
+        if hasRendered { servers[engine]?.rendered() }
+    }
 
     func balances(_ settings: (Engine) -> EngineConfig) async -> [Engine: Balance] {
         await withTaskGroup(of: (Engine, Balance?).self) { group in
@@ -57,12 +60,7 @@ final class Voices: ChunkVoices {
                 sound.forEach { line.yield($0) }
                 line.finish()
             }
-            do {
-                try await play(pieces, of: chunk, into: player, settings: settings, deadline: deadline, onMarks: onMarks) { onAudio(true) }
-            } catch where !(error is CancellationError) {
-                // the output's failure, never the engine's: it was not asked
-                throw EngineError.noSound
-            }
+            try await play(pieces, of: chunk, into: player, settings: settings, deadline: deadline, onMarks: onMarks) { onAudio(true) }
         } else if let pieces = try opened?.pieces ?? engines[engine]?.render(chunk, settings(), key: apiKey) {
             do {
                 let sound = try await play(pieces, of: chunk, into: player, settings: settings, deadline: deadline, onMarks: onMarks) { onAudio(false) }

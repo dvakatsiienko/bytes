@@ -43,7 +43,7 @@
   - given an engine in the chain that is benched or out of quota
   - then its card is one line: its badge, what is left, a meter running to «back <when>» and «in <how long>», and ▶ locked; no red or amber on it, and its mark sits on a grey tile
   - given an engine out of quota whose provider names no refill date, then its line says what is wrong and no «back <when>»; the same with credits left but too few for one sentence, since it is tried again in an hour, never at the refill
-  - given kokoro benched, its server down, then the line says «restarting» in place of the meter and «back <when>»
+  - given kokoro benched, its server down, then the line says «restarting» in place of the meter and «back <when>»; its server up but still failing every render after its one restart, then it says «can't read right now» and never «restarting»
   - and the meter measures the whole wait: out of quota, elevenlabs the month to its refill; benched, the daemon's hour; so it only ever fills
   - when the user presses «controls», then its voice, speed and gain open under the line
 - ⬜ the cards, their labels, their languages and their voices are the daemon's catalogue
@@ -165,7 +165,7 @@
   - kokoro's errors and what each costs, a preview's nothing (one that finds the server gone starts it, and benches nothing):
     - its 3 s run out, or the request's own timeout → that sentence
     - a refused text (a 4xx), or an answer with no sound → that sentence; kokoro's server says 400 only while it still says one plain word, so a broken model or voice is a 5xx
-    - a 5xx or a lost connection → asked once more within the same 3 s, then that sentence; the third in a row benches it and its server is asked until it answers
+    - a 5xx or a lost connection → asked once more within the same 3 s, then that sentence; the third in a row benches it, its server is stopped and started once, and asked until it renders; still failing after that, it stays benched and is asked again, up to a minute apart, with no second restart
     - a refused connection → its server is started again, and it is benched at once
   - given kokoro benched, then it is live again the moment its server says a word, never by the clock; one part asks, the server's own `revive`, 2 s after a failed try and up to a minute apart
   - decision: a bounded silence beats one voice inside a sentence (clio, 22 Dec, on the piece kokoro was late on after it read the one before)
@@ -179,6 +179,7 @@
   - given its server is killed in a read, then the read goes on in another voice, the server is started again once, and the first press after it answers is kokoro's; until then one voice stands in, asked ahead as a lead is; a read that began while it was down keeps the voice that began it
   - given it is stuck, then it is stopped and started once, and the log says so: stuck is three asks in a row silent, its cpu at rest while each waits and still at rest 10 s after the third, even when its health page answers, the asks of a server that is being brought back among them; never twice within a minute
   - not held: a server that hangs before it opens its port is never seen as stuck, so nothing stops it; the log then repeats «server not answering yet» about once a minute with no «stuck» line after it, and the card stays on «restarting». the log read a week after the relaunch looks for it
+  - given it answers its page and fails three renders in a row, a preview, a refused text and a dead sound output not counted, then it is stopped and started once in that spell, a minute after any earlier restart at the soonest; one good render ends the spell, and a later spell gets its own
   - given it is only slow, its cpu burning, then it is never restarted
   - given a process on its port that was not started with speak's exact words, then it is left alone; a server an older daemon started is speak's
   - given `speak:try`, then no server is started, stopped or restarted

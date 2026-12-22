@@ -67,7 +67,8 @@ final class App {
         kokoro.onWarm = { [weak speaker] in speaker?.serverIsWarm(of: .kokoro) }
         kokoro.onDown = { [weak speaker] in speaker?.serverIsDown(of: .kokoro) }
         keys.onChange = { [weak speaker] in speaker?.keyChanged(of: $0) }
-        kokoro.onRestart = { [weak speaker] in speaker?.serverRestarted() }
+        kokoro.onRestart = { [weak speaker] in speaker?.serverRestarted(of: .kokoro) }
+        kokoro.onBroken = { [weak speaker] in speaker?.serverIsBroken(of: .kokoro) }
         audio.onLevels = { [panel] levels, spacing in panel.model.push(levels, spacing: spacing) }
         panel.position = { [player] in player.played.position }
         let saves = PillSaves(configStore)

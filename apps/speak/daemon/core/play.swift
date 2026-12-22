@@ -23,7 +23,8 @@ func play(_ pieces: Pieces, of chunk: Chunk, into player: Player, settings: () -
         // checked on main, where a stop runs: a piece that lands after it never reaches the player
         try Task.checkCancellation()
         let settings = held ?? settings()
-        try player.schedule(piece.pcm, settings)
+        // the output's failure, never the engine's
+        do { try player.schedule(piece.pcm, settings) } catch { throw EngineError.noSound }
         if held == nil { onAudio() }
         if !piece.marks.isEmpty { onMarks(piece.marks) }
         held = settings

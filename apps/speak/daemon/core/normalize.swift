@@ -105,7 +105,7 @@ enum Cut {
     static let date = "\\b(\\d{4})-(\\d{2})-(\\d{2})\\b"
     // «10:30», «9:05:12», «10:00am»: a voice says a raw «10:00» as «ten zero zero». two digits after the colon, so «16:9»
     // is none; nor is an iso stamp's offset («…T10:30:00+02:00») or a pace («5:30/km»)
-    static let time = "(?<![\\w:.]|:\\d\\d\\+|:\\d\\d:\\d\\d-|T\\d\\d:\\d\\d(?::\\d\\d(?:\\.\\d{1,9})?)?[+-])([01]?\\d|2[0-3]):([0-5]\\d)(?::([0-5]\\d))?(?=\\s?([ap]\\.?m\\b)|(?![\\w:]|\\.\\d|/(?:km|mi|mile|\\d+\\s?m)\\b))"
+    static let time = "(?<![\\w:.]|:\\d\\d\\+|:\\d\\d:\\d\\d-|T\\d\\d:\\d\\d(?::\\d\\d(?:\\.\\d{1,9})?)?[+-])([01]?\\d|2[0-3]):([0-5]\\d)(?::([0-5]\\d))?(?=\\s?([ap]\\.?m\\b)|(?!:?\\w|\\.\\d|/(?:km|mi|mile|\\d+\\s?m)\\b))"
     static let ip = "\\b(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\b"
     static let codeKinds = "ts|tsx|js|md|json|sh|py|swift|go|yaml|toml"
     // the ending of a file name before its line: one of ours, or any that is no common domain's before a number too small

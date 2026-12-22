@@ -420,8 +420,8 @@ enum EnginesTest {
         }, "xi-api-key=k-elevenlabs | k-fish | k-speechify")
         await row("what it says of the keys", { voices, _, calls in calls.made = [Engine.elevenlabs, .kokoro, .system, .fish, .speechify].map { "\(voices.hasKey($0))" } }, "true | false | false | true | true")
         await row("a server that stopped answering is asked until it says its word, and only its own", { voices, _, _ in
-            voices.reviveServer(of: .fish)
-            voices.reviveServer(of: .kokoro)
+            voices.reviveServer(of: .fish, isBroken: false)
+            voices.reviveServer(of: .kokoro, isBroken: false)
             await settle()
         }, "say Ready. af_heart")
         missing = ["speechify"]

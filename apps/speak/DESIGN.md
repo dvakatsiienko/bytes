@@ -226,7 +226,7 @@ every other card shows its brand in its 24px mark alone, and a keyless or restin
 colour on the page at a time.
 
 **The Quiet Rest Rule.** a benched or out-of-quota card carries no amber and no red: a muted badge, a muted meter to
-«back <when>», a locked ▶. a benched kokoro says «restarting» in the meter's place.
+«back <when>», a locked ▶. a benched kokoro says «restarting» in the meter's place, or «can't read right now» as its note and no meter.
 
 **The Word First Rule.** every state reads as a word in a bordered badge; the colour only repeats it.
 

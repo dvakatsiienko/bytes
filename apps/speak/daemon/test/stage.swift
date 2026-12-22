@@ -159,12 +159,12 @@ final class PlantedVoices: ChunkVoices {
         if !balanceWaits.isEmpty { try? await Task.sleep(for: balanceWaits.removeFirst()) }
         return asked
     }
-    func reviveServer(of engine: Engine) { call("revive \(engine.rawValue)") }
+    func reviveServer(of engine: Engine, isBroken: Bool) { call("revive \(engine.rawValue)") }
     // each ask of a local server it was silent on, or answered
     private(set) var silences: [Bool] = []
     func serverIsAsked(_ engine: Engine) {}
     func serverWasSilent(_ engine: Engine) { silences.append(true) }
-    func serverAnswered(_ engine: Engine) { silences.append(false) }
+    func serverAnswered(_ engine: Engine, hasRendered: Bool) { silences.append(false) }
 }
 
 @MainActor
