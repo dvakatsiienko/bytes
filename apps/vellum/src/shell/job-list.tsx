@@ -1,8 +1,11 @@
 import { useEffect } from 'react';
 
+import type { JobView } from '../../wire/index.ts';
 import { jobPath } from '../../wire/index.ts';
-import { useJobGlance, useJobs } from '@/asks';
-import { boundsOf } from '@/geometry';
+import { looseCommentsOf, openCountOf, useJobGlances, useJobs } from '@/asks';
+import { BoardPicture } from '@/board';
+import { timeOf } from '@/clock';
+import { needsYou } from '@/comments';
 import { handleLinkClick } from '@/nav';
 import { unsavedOf, UnsavedPresses, useOutbox } from '@/outbox';
 import { Lens } from '@/shell/lens';
@@ -23,14 +26,30 @@ export const JobList = (props: { missing?: string }) => {
       jobs.data?.includes(job) ? [] : [ job ],
     ),
   );
-  const jobListJSX = (jobs.data ?? []).map((job) => {
+  const names = jobs.data ?? [];
+  const { isPending, views } = useJobGlances(names);
+  // drawn once all are read, so none moves under his pointer; the ones that wait first, the newest first
+  const order = isPending
+    ? []
+    : names
+        .map((job) => {
+          const view = views.get(job);
+
+          return { job, view, waits: view ? waitsOf(view) : '' };
+        })
+        .toSorted(
+          (a, b) =>
+            Number(b.waits !== '') - Number(a.waits !== '') ||
+            (b.view?.movedAt ?? '').localeCompare(a.view?.movedAt ?? ''),
+        );
+  const jobListJSX = order.map(({ job, view, waits }) => {
     const unsaved = unsavedOf(outbox, job).length;
 
     return (
       <li
         key = { job }
         className = 'tile group relative flex flex-col gap-3 rounded-3xl p-3 transition-[translate] duration-150 ease-out hover:-translate-y-0.5'>
-        <JobMap job = { job } />
+        <JobPicture job = { job } view = { view } />
         <div className = 'flex flex-col gap-0.5 px-2 pb-1.5'>
           <a
             className = 'text-[17px]/6 font-semibold tracking-[-0.01em] outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring'
@@ -38,6 +57,26 @@ export const JobList = (props: { missing?: string }) => {
             onClick = { handleLinkClick }>
             { job }
           </a>
+          <p className = 'flex items-center gap-2 text-sm text-muted-foreground tabular-nums'>
+            { waits ? (
+              <>
+                <span aria-hidden className = 'lamp mx-1' />
+                <span className = 'font-medium text-foreground'>{ waits }</span>
+              </>
+            ) : (
+              <span>
+                { view ? 'nothing waits for you' : 'it cannot be read' }
+              </span>
+            ) }
+            { view?.movedAt ? (
+              <time
+                className = 'ml-auto text-xs'
+                dateTime = { view.movedAt }
+                title = 'when something in it last changed'>
+                { timeOf(view.movedAt) }
+              </time>
+            ) : null }
+          </p>
           { unsaved > 0 ? (
             <span className = 'text-sm text-destructive tabular-nums'>
               { unsaved } not saved yet
@@ -50,7 +89,7 @@ export const JobList = (props: { missing?: string }) => {
 
   return (
     <main
-      aria-busy = { jobs.isPending }
+      aria-busy = { jobs.isPending || isPending }
       className = 'loupe-desk flex min-h-dvh flex-col items-center px-6 py-[12vh] max-md:py-8'>
       <div className = 'flex w-full max-w-4xl flex-col gap-6'>
         <header className = 'flex items-center gap-3'>
@@ -87,35 +126,58 @@ export const JobList = (props: { missing?: string }) => {
   );
 };
 
-/** the job's boards as they lie on its desk, small: a job is known by its shape before its name is read */
-const JobMap = (props: { job: string }) => {
-  const view = useJobGlance(props.job);
-  const boards = view?.boards ?? [];
-  const bounds = boundsOf(boards);
-  const boardListJSX = boards.map((board) => {
+/** the board that waits for him, in front of the next one: a job is known by its picture before its name is read */
+const JobPicture = (props: { job: string; view: JobView | undefined }) => {
+  const boards = props.view ? sheetsOf(props.view) : [];
+  const sheetListJSX = boards.map((board, index) => {
     return (
-      <rect
+      <div
         key = { board.file }
-        className = 'fill-card stroke-foreground/25'
-        height = { board.h }
-        rx = { bounds.w / 160 }
-        vectorEffect = 'non-scaling-stroke'
-        width = { board.w }
-        x = { board.x - bounds.x }
-        y = { board.y - bounds.y }
-      />
+        className = 'sheet absolute overflow-hidden rounded-t-lg bg-card'
+        style = {{
+          height: SHEET.h,
+          left:   SHEET.x + index * SHEET.shift,
+          top:    SHEET.y - index * SHEET.lift,
+          width:  SHEET.w,
+          zIndex: -index,
+        }}>
+        <BoardPicture board = { board } job = { props.job } width = { SHEET.w } />
+      </div>
     );
   });
 
   return (
-    <div className = 'well relative h-36 rounded-2xl p-4'>
-      <svg
-        aria-hidden
-        className = 'size-full overflow-visible'
-        preserveAspectRatio = 'xMidYMid meet'
-        viewBox = { `0 0 ${ bounds.w } ${ bounds.h }` }>
-        { boardListJSX }
-      </svg>
+    <div className = 'well relative isolate h-44 overflow-hidden rounded-2xl'>
+      { sheetListJSX }
     </div>
   );
+};
+/** the front sheet, and how far the one behind it looks out, in px */
+const SHEET = { h: 200, lift: 14, shift: 22, w: 236, x: 16, y: 32 };
+
+/** two are enough to know a job by, and a list of jobs stays light */
+const sheetsOf = ({ asks, boards, comments }: JobView) => {
+  const first =
+    asks.find((ask) => ask.state === 'open' && !ask.isMoved)?.board ??
+    comments.find(({ turn }) => turn === 'dima')?.board;
+  const front = boards.find(({ file }) => file === first) ?? boards[ 0 ];
+
+  return front
+    ? [ front, ...boards.filter((board) => board !== front).slice(0, 1) ]
+    : [];
+};
+
+/** what waits for him in a job, in words; nothing when nothing does */
+const waitsOf = (view: JobView) => {
+  const asks = openCountOf(view.asks);
+  const comments = needsYou(view.comments) + looseCommentsOf(view);
+
+  return [
+    asks > 0 ? `${ asks } ${ asks === 1 ? 'ask' : 'asks' }` : '',
+    comments > 0
+      ? `${ comments } ${ comments === 1 ? 'comment' : 'comments' }`
+      : '',
+  ]
+    .filter(Boolean)
+    .join(', ');
 };

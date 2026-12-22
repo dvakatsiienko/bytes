@@ -29,8 +29,22 @@ export const AskList = (props: AskListProps) => {
   const activeRef = useRef<HTMLLIElement>(null);
   const activeId = active?.id;
   useEffect(() => {
-    if (activeId) activeRef.current?.scrollIntoView({ block: 'nearest' });
+    const row = activeRef.current;
+    const list = row?.closest('[data-list]');
+    if (!activeId || !row || !list) return;
+    // a window he makes smaller keeps the open one in sight too
+    const sight = new ResizeObserver(() =>
+      row.scrollIntoView({ block: 'nearest' }),
+    );
+    sight.observe(list);
+
+    return () => sight.disconnect();
   }, [ activeId ]);
+
+  // with none open the lamp shows where to begin
+  const next = active
+    ? undefined
+    : job.asks.find((ask) => ask.state === 'open' && !isLocked(ask));
 
   const askListJSX = job.asks.map((ask) => {
     const isActive = ask.id === active?.id;
@@ -64,12 +78,13 @@ export const AskList = (props: AskListProps) => {
               ? 'h-full shrink-0 rounded-2xl pr-0'
               : 'rounded-t-2xl pt-3 pb-1',
           ) }>
-          <StateMark ask = { ask } isActive = { isActive } />
+          <StateMark ask = { ask } isActive = { isActive } isNext = { ask === next } />
           <span className = 'font-medium tabular-nums'>{ ask.id }</span>
           <span
             className = { cn(
               'ml-auto',
-              isBrief && 'sr-only',
+              // the empty ring says «open» already
+              (isBrief || word === 'open') && 'sr-only',
               ask.state === 'open' &&
                 hasChoice(ask) &&
                 'font-medium text-foreground',
@@ -151,12 +166,16 @@ const UnsavedMark = (props: { hasError: boolean; hasNote: boolean }) => {
 };
 
 /** where the ask stands, as a shape: lit, waiting, half done, done, or out of reach */
-const StateMark = (props: { ask: AskView; isActive: boolean }) => {
+const StateMark = (props: {
+  ask:      AskView;
+  isActive: boolean;
+  isNext:   boolean;
+}) => {
   const { ask, isActive } = props;
-  if (isActive && !isLocked(ask))
+  if ((isActive || props.isNext) && !isLocked(ask))
     return (
       <span aria-hidden className = 'grid size-3 shrink-0 place-items-center'>
-        <span data-lamp className = 'lamp' />
+        <span className = 'lamp' data-lamp = { isActive || undefined } />
       </span>
     );
   if (isLocked(ask))

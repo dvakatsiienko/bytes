@@ -1,3 +1,4 @@
+import { readdir, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
 import type { Answer, AskView, JobView } from '../../wire/index.ts';
@@ -13,6 +14,7 @@ import {
 } from './boards.ts';
 import { commentViews } from './job-comments.ts';
 import { readJobLog } from './job-log.ts';
+import { repliesDir } from './log-file.ts';
 import { stagedOf, standingOf, threadOf, waitingThreads } from './log.ts';
 import type { Thread } from './log.ts';
 
@@ -87,9 +89,17 @@ export const readJob = async (jobDir: string): Promise<JobView> => {
     boards:         boards.map(({ html: _html, pins: _pins, ...board }) => board),
     brokenComments: broken,
     comments,
-    name:           basename(jobDir),
-    round:          asks.round,
-    sent:           log.handovers.map(({ at, by, id, round }) => ({
+    movedAt:        await lastChangeOf([
+      join(jobDir, 'asks.json'),
+      join(boardsDir, 'canvas.json'),
+      ...boards.map(({ file }) => join(boardsDir, file)),
+      ...(await readdir(join(jobDir, repliesDir)).catch(() => [])).map((file) =>
+        join(jobDir, repliesDir, file),
+      ),
+    ]),
+    name:  basename(jobDir),
+    round: asks.round,
+    sent:  log.handovers.map(({ at, by, id, round }) => ({
       at,
       by,
       isPrinted: log.delivered.has(id),
@@ -104,6 +114,20 @@ export const readJob = async (jobDir: string): Promise<JobView> => {
     unsentComments:   unsent,
     unsentFromBefore: waiting.filter((thread) => !current.has(thread)).length,
   };
+};
+
+/** a file that went away since it was listed counts for nothing */
+const lastChangeOf = async (paths: readonly string[]) => {
+  const times = await Promise.all(
+    paths.map((path) =>
+      stat(path).then(
+        ({ mtimeMs }) => mtimeMs,
+        () => 0,
+      ),
+    ),
+  );
+
+  return new Date(Math.max(...times)).toISOString();
 };
 
 const answerOf = (thread: Thread, ask: Ask): Answer => {

@@ -37,7 +37,7 @@ export const Surface = (props: SurfaceProps) => {
   const bounds = useMemo(() => boundsOf(props.boards), [ props.boards ]);
 
   // frames on a new target only: an answer refetches the job, and the view must not jump for it
-  const frameNow = () => {
+  const frameNow = (ms = glideMs()) => {
     const zoom = zoomRef.current;
     const wrapper = zoom?.instance.wrapperComponent;
     if (!(zoom && wrapper)) return;
@@ -51,7 +51,7 @@ export const Surface = (props: SurfaceProps) => {
       h: wrapper.clientHeight,
       w: wrapper.clientWidth,
     });
-    zoom.setTransform(view.x, view.y, view.scale, glideMs(), 'easeOut');
+    zoom.setTransform(view.x, view.y, view.scale, ms, 'easeOut');
   };
   const revealBoard = (name: string) => {
     const zoom = zoomRef.current;
@@ -142,10 +142,18 @@ export const Surface = (props: SurfaceProps) => {
     const handleScroll = () => wrapper.scrollTo(0, 0);
     wrapper.addEventListener('wheel', handleWheel, { passive: false });
     wrapper.addEventListener('scroll', handleScroll);
+    // a window made smaller or larger keeps what is open in sight; the first call is the size it has
+    let isFirst = true;
+    const size = new ResizeObserver(() => {
+      if (!isFirst) frameRef.current(0);
+      isFirst = false;
+    });
+    size.observe(wrapper);
 
     return () => {
       wrapper.removeEventListener('wheel', handleWheel);
       wrapper.removeEventListener('scroll', handleScroll);
+      size.disconnect();
     };
   }, [ wrapper ]);
 

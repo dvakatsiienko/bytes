@@ -44,7 +44,8 @@ export const NoteLine = (props: NoteLineProps) => {
   })();
 
   return (
-    <div className = 'flex flex-col gap-1.5'>
+    // a long question scrolls behind it: the line and the tick are always whole
+    <div className = 'note-bar sticky bottom-0 z-10 -mx-3.5 -mb-3.5 flex flex-col gap-1.5 rounded-b-2xl px-3.5 pt-2 pb-3.5'>
       <form
         className = 'flex items-end gap-2'
         onSubmit = { (event) => {

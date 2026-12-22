@@ -109,6 +109,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
           key = { comment.number }
           comment = { comment }
           isMoved = { props.isMoved(comment) }
+          isNext = { openComment === undefined && comment === groups.needsYou[ 0 ] }
           isOpen = { comment.number === openComment }
           job = { job }
           write = { write }

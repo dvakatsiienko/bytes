@@ -85,6 +85,16 @@
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .17 0 0 0 -.06'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url%28%23g%29'/%3E%3C/svg%3E");
 }
 
+/* on a plain monitor each grain is a whole pixel, so half of it says the same */
+@media (max-resolution: 1.4dppx) {
+  :root {
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .13 0 0 0 -.05'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url%28%23g%29'/%3E%3C/svg%3E");
+  }
+  .dark {
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .09 0 0 0 -.032'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url%28%23g%29'/%3E%3C/svg%3E");
+  }
+}
+
 @layer base {
   html,
   body,
@@ -251,12 +261,14 @@
 }
 /* the one key that is next */
 .key-lit:not([aria-pressed='true']):not(:disabled) {
-  background:
-    var(--grain) 0 0 / 120px,
-    linear-gradient(rgb(255 255 255 / 0.1), rgb(0 0 0 / 0.1)) var(--loupe);
+  background: var(--grain) 0 0 / 120px var(--loupe);
   color: var(--loupe-ink);
+  box-shadow:
+    0 0 0 1px var(--edge-dark),
+    0 2px 4px -1px rgb(var(--cast) / var(--cast-key));
   &:hover {
-    background: color-mix(in srgb, var(--loupe) 90%, var(--foreground));
+    background: var(--grain) 0 0 / 120px
+      color-mix(in srgb, var(--loupe) 90%, var(--foreground));
   }
 }
 [data-slot='kbd'] {
@@ -289,6 +301,17 @@
   border-radius: 999px;
   background: var(--loupe);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--loupe) 20%, transparent);
+}
+
+/* a small sheet standing in a well */
+.sheet {
+  box-shadow:
+    0 0 0 1px var(--edge-dark),
+    0 6px 14px -4px rgb(var(--cast) / var(--cast-slab));
+}
+/* it stands on the tile it belongs to, and what scrolls goes under it */
+.note-bar {
+  background: var(--grain) 0 0 / 120px var(--card);
 }
 
 /* what opens comes in from a hair below, already readable */

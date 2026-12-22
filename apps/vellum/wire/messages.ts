@@ -149,6 +149,8 @@ export interface JobView {
   comments:       CommentView[];
   /** whether a `wait` runs for the designer; the server adds it, and right after its start it can't know */
   listens?:       'no' | 'unknown' | 'yes';
+  /** when a file of it last changed: a board, an ask, or something somebody said */
+  movedAt:        string;
   name:           string;
   round:          number;
   /** every handover so far, oldest first */

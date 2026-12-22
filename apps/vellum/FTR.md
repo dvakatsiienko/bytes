@@ -96,7 +96,7 @@
   - given 3 open asks
   - then the tab reads `(3) speak · vellum` and the favicon carries 3
   - when all are answered, then the count is gone
-  - and a tab in the background follows within 15 s, or a minute once the browser slows it down; the list of jobs carries no count
+  - and a tab in the background follows within 15 s, or a minute once the browser slows it down; on the list of jobs the tab carries no count
 - ✅ only nearby boards are live
   - given 20 boards
   - when dima pans
@@ -122,6 +122,8 @@
   - given the server's jobs folder holds two jobs
   - when dima opens `/`, or a link to a job that is not there
   - then every job shows by name, one click from its boards, and the missing one is named
+  - and each shows its board that waits for him, small and drawn for real, what waits there («5 asks, 3 comments») and when it last changed
+  - and the ones that wait come first, the newest first, and they alone carry the lamp
   - decision: the server holds every job, so no job is picked at its start; the logo leads here, the job's title to its overview
 - ✅ a restarted server is heard
   - given a board open while the server stops and starts again
@@ -183,7 +185,7 @@
   - decision: a pick is no answer yet, the tick makes it one (dima, 2026-11-23); a tick after the round was sent is the last one again, so it sends the change
 - ✅ who listens
   - given the page open and no `vellum wait` on the job
-  - then the bar says «nobody listens now: the designer gets it when it starts», and «the designer is listening» within seconds of a `wait`; another page never counts, and a server just started says neither for 5 s
+  - then the bar says «nobody listens now; it waits here», and «the designer is listening» within seconds of a `wait`; another page never counts, and a server just started says neither for 5 s
   - given the server dies
   - then the bar alone says so within 5 s, and who starts it again: any agent's vellum command; the boards and the words stay
 - ✅ send all

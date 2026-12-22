@@ -46,8 +46,8 @@ export const Comment = (props: CommentProps) => {
           if (event.detail > 0) event.currentTarget.blur();
         } }>
         <span aria-hidden className = 'grid size-3 shrink-0 place-items-center'>
-          { isOpen ? (
-            <span data-lamp className = 'lamp' />
+          { isOpen || props.isNext ? (
+            <span className = 'lamp' data-lamp = { isOpen || undefined } />
           ) : (
             <span
               className = { cn(
@@ -168,7 +168,9 @@ const UnsavedWords = (props: { words: { id: string; text: string }[] }) => {
 
 /** his line under it, and what else he can do with it */
 const Answer = (
-  props: Omit<CommentProps, 'isMoved' | 'isOpen' | 'job'> & { job: string },
+  props: Omit<CommentProps, 'isMoved' | 'isNext' | 'isOpen' | 'job'> & {
+    job: string;
+  },
 ) => {
   const { comment, job, write } = props;
   const { number } = comment;
@@ -334,6 +336,8 @@ const nameOf = (by: string) => (by === 'dima' ? 'you' : by);
 interface CommentProps {
   comment: CommentView;
   isMoved: boolean;
+  /** none is open, and this is the first that waits for him */
+  isNext:  boolean;
   isOpen:  boolean;
   job:     JobView;
   write:   ReturnType<typeof useWriteComment>;

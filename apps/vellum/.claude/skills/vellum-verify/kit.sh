@@ -782,7 +782,7 @@ case "${1:-}" in
     agent-browser keyboard type 'left by the logo' >/dev/null
     go '/'
     agent-browser wait 'main li a' >/dev/null
-    names=$(agent-browser eval '[...document.querySelectorAll("main li a")].map((a) => a.textContent.trim()).join()' | tr -d '"')
+    names=$(agent-browser eval '[...document.querySelectorAll("main li a")].map((a) => a.textContent.trim()).sort().join()' | tr -d '"')
     [ "${names}" = 'cv,my speak' ] && [ "$(title)" = vellum ] && [ "$(js favicon)" != 2 ] \
       && pass 'the list of jobs: both by name, and the tab drops the count of the job before' \
       || fail 'the list of jobs' "«${names}», title «$(title)», favicon «$(js favicon)»"

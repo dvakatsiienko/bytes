@@ -1,5 +1,10 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  queryOptions,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 
 import type { AskView, CommentView, JobView } from '../../wire/index.ts';
 import { jobApi } from '../../wire/index.ts';
@@ -23,6 +28,7 @@ const jobOptions = (job: string) =>
     queryFn:     async () => ({
       brokenComments: [],
       comments:       [],
+      movedAt:        '',
       stuck:          [],
       unsentComments: 0,
       ...(await api<ServedJob>(jobApi(job))),
@@ -96,9 +102,15 @@ const onVisibility = (onChange: () => void) => {
   return () => document.removeEventListener('visibilitychange', onChange);
 };
 
-/** a job read once, for a glance at it: no channel of its own, so a list of them stays cheap */
-export const useJobGlance = (job: string) =>
-  useQuery({ ...jobOptions(job), staleTime: 60_000 }).data;
+/** many jobs read once, for a glance at each: no channel of their own, so a list of them stays cheap */
+export const useJobGlances = (jobs: readonly string[]) =>
+  useQueries({
+    combine: (reads) => ({
+      isPending: reads.some((read) => read.isPending),
+      views:     new Map(reads.map(({ data }, index) => [ jobs[ index ], data ])),
+    }),
+    queries: jobs.map((job) => ({ ...jobOptions(job), staleTime: 5000 })),
+  });
 
 /** the jobs this server holds, by name */
 export const useJobs = () => useQuery(jobsOptions);
@@ -254,5 +266,10 @@ const HIDDEN_MS = 15_000;
 /** how soon a channel the server refused is asked for again */
 const REOPEN_MS = 2000;
 
-type NewFields = 'brokenComments' | 'comments' | 'stuck' | 'unsentComments';
+type NewFields =
+  | 'brokenComments'
+  | 'comments'
+  | 'movedAt'
+  | 'stuck'
+  | 'unsentComments';
 type ServedJob = Omit<JobView, NewFields> & Partial<Pick<JobView, NewFields>>;

@@ -48,11 +48,18 @@ export const RoundBar = (props: { isServerGone: boolean; job: JobView }) => {
 
   return (
     <div className = 'flex items-center gap-3 px-5.5 pt-3 pb-4 text-sm text-muted-foreground max-md:pb-3'>
-      <div className = 'flex min-w-0 flex-1 flex-col gap-0.5'>
-        <output>
+      { /* in a narrow window it is one line: who listens is its mark alone */ }
+      <div
+        className = { cn(
+          'flex min-w-0 flex-1 flex-col gap-0.5',
+          !props.isServerGone &&
+            'max-md:flex-row-reverse max-md:items-center max-md:justify-end max-md:gap-2',
+        ) }>
+        <output className = 'min-w-0 max-md:truncate'>
           <RoundStatus job = { props.job } />
           { comments > 0 ? (
-            <span className = 'block tabular-nums'>
+            <span className = 'tabular-nums md:block'>
+              <span className = 'md:hidden'>, </span>
               { countOf(comments) } not sent
             </span>
           ) : null }
@@ -128,7 +135,7 @@ const Listening = (props: {
     return (
       <p className = 'flex items-center gap-2 text-xs' data-listens = 'yes'>
         <span aria-hidden className = 'size-2 rounded-full bg-primary' />
-        the designer is listening
+        <span className = 'max-md:sr-only'>the designer is listening</span>
       </p>
     );
 
@@ -136,9 +143,9 @@ const Listening = (props: {
     <p className = 'flex items-center gap-2 text-xs' data-listens = 'no'>
       <span
         aria-hidden
-        className = 'mt-1 size-2 shrink-0 self-start rounded-full border border-current'
+        className = 'size-2 shrink-0 rounded-full border border-current'
       />
-      nobody listens now: the designer gets it when it starts
+      <span className = 'max-md:sr-only'>nobody listens now; it waits here</span>
     </p>
   ) : null;
 };
