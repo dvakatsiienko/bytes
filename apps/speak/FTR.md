@@ -178,6 +178,7 @@
 - ⬜ kokoro's server comes back by itself
   - given its server is killed in a read, then the read goes on in another voice, the server is started again once, and the first press after it answers is kokoro's; until then one voice stands in, asked ahead as a lead is; a read that began while it was down keeps the voice that began it
   - given it is stuck, then it is stopped and started once, and the log says so: stuck is three asks in a row silent, its cpu at rest while each waits and still at rest 10 s after the third, even when its health page answers, the asks of a server that is being brought back among them; never twice within a minute
+  - not held: a server that hangs before it opens its port is never seen as stuck, so nothing stops it; the log then repeats «server not answering yet» about once a minute with no «stuck» line after it, and the card stays on «restarting». the log read a week after the relaunch looks for it
   - given it is only slow, its cpu burning, then it is never restarted
   - given a process on its port that was not started with speak's exact words, then it is left alone; a server an older daemon started is speak's
   - given `speak:try`, then no server is started, stopped or restarted
