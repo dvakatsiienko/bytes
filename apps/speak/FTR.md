@@ -370,7 +370,10 @@
   - given selected text holding a path, a file link, a pid, a git hash or a long id
   - when the user presses F4
   - then the voice says «exa dot md» for `docs/test-drive/exa.md`, «a markdown file link», «pid», «a commit», «an id» — never a full path or the digits
-  - and a number after a file name is its line: `reminders.md:43` says «reminders dot md, line 43», `src/app.tsx:42` «app dot tsx, line 42»; after any other name it is a port
+  - and a number after a file name is its line: `reminders.md:43` says «reminders dot md, line 43», `src/app.tsx:42` «app dot tsx, line 42», `theme.css:42` «theme dot C S S, line 42»; after any other name it is a port, as `:3000` alone is
+  - decision: an ending speak does not know is a file's before a number of three digits or less, but for 80, 443 and a common domain's (com, net, org, io, dev, app, ai, co, local): `host.dev:8080` and `host.dev:22` stay ports, `theme.css:1200` is read as one
+  - and a time is said as one: «10:30» says «10 30», «9:05» «9 oh 5», «10:00» «10 o'clock», «10:00am» «10am»
+  - decision: two numbers with two digits behind the colon are read as a time when they could be one, so a verse («3:16») and a score («21:14») are said the same way, «3 16»; «16:9», «3:2» and «25:70» are left to the voice
   - and an address keeps its port: `localhost:3000/docs/readme.md` says «localhost port 3000 readme dot md»
   - and a unit after a number takes its «/s»: «10 MB/s» says «10 megabytes per second»
   - and names side by side are all said: «React/Next.js» says «React Next dot js», while `src/app.js` says «app dot js»

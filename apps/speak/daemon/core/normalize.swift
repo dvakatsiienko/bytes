@@ -103,10 +103,17 @@ enum Cut {
     // never from inside a word or a url the url rule left
     static let path = "(?<![:/\\w.-])(?:~|\\.{1,2})?/?(?:[\\w.-]+/)+[\\w.-]*"
     static let date = "\\b(\\d{4})-(\\d{2})-(\\d{2})\\b"
+    // «10:30», «9:05:12», «10:00am»: a voice says a raw «10:00» as «ten zero zero». two digits after the colon, so «16:9»
+    // is none
+    static let time = "(?<![\\w:.])([01]?\\d|2[0-3]):([0-5]\\d)(?::([0-5]\\d))?(?=\\s?([ap]\\.?m\\b)|(?![\\w:]|\\.\\d))"
     static let ip = "\\b(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\b"
     static let codeKinds = "ts|tsx|js|md|json|sh|py|swift|go|yaml|toml"
-    // a number after a file name is its line, never a port
-    static let port = "(?<![\\w.-])([A-Za-z0-9][\\w.-]*)(?<!\\.(?:\(codeKinds))):(\\d{2,5})\\b"
+    // the ending of a file name before its line: one of ours, or any that is no common domain's before a number too small
+    // for a port («theme.css:42», never «host.dev:8080» or «example.com:443»)
+    static let lineEnding = "\\.((?:\(codeKinds))(?=:\\d)|(?!(?:com|net|org|io|dev|app|ai|co|local):)[A-Za-z][A-Za-z0-9]{0,4}(?=:(?!(?:80|443)\\b)\\d{1,3}\\b))"
+    static let fileLine = "\\b(\\w+)\(lineEnding):(\\d+)\\b"
+    // a host has a letter or is an ip: two numbers alone are a time, a score or a ratio, and an iso stamp is a time too
+    static let port = "(?<![\\w.-])(?![\\w.-]*\(lineEnding):|\\d{4}-\\d{2}-\\d{2}T)((?=[\\w.-]*[A-Za-z]|\\d{1,3}(?:\\.\\d{1,3}){3}:)[A-Za-z0-9][\\w.-]*):(\\d{2,5})\\b"
     static let ticket = "\\b([A-Z]{2,6})-(\\d+)\\b"
     static let version = "\\bv?(\\d+(?:\\.\\d+){1,3})\\b"
     static let fileName = "\\b\\w+\\.(?:\(codeKinds))\\b"
@@ -120,7 +127,7 @@ enum Cut {
     static func all(_ lists: WordLists) -> [(String, NSRegularExpression.Options, kind: String)] {
         [(fileLink, .caseInsensitive, "a link"), (url, .caseInsensitive, "a link"), (uuid, [], "an id"), (commit, [], "an id"), (token, [], "an id"),
          (pid, .caseInsensitive, "an id"), (path, [], "a path"), (date, [], "a date"), (ip, [], "an address"), (port, [], "an address"),
-         (ticket, [], "a ticket id"), (version, [], "a version"), (unit(lists), .caseInsensitive, "a unit"), (fileName, [], "a file name")]
+         (ticket, [], "a ticket id"), (version, [], "a version"), (unit(lists), .caseInsensitive, "a unit"), (fileLine, [], "a file name"), (fileName, [], "a file name")]
     }
 }
 
@@ -204,9 +211,16 @@ private func cutLatin(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleane
             return "\(months[month - 1]) \(day), \(g[1])"
         }
     }
+    if cleaner.on(.dates) {
+        t = t.replacing(Cut.time, .caseInsensitive) { g in
+            let hour = "\(Int(g[1])!)", minute = g[2] == "00" ? "" : g[2].hasPrefix("0") ? " oh \(g[2].suffix(1))" : " \(g[2])"
+            if !g[3].isEmpty { return "\(hour) \(g[2]) \(g[3])" }
+            return hour + (minute.isEmpty && g[4].isEmpty ? " o'clock" : minute)
+        }
+    }
     if cleaner.on(.addresses) { t = t.replacing("\\b127\\.0\\.0\\.1\\b", "localhost") }
+    if cleaner.on(.addresses) { t = t.replacing(Cut.port, "$2 port $3").replacing("(?<=^|[\\s(]):(\\d{4,5})\\b", "port $1") }
     if cleaner.on(.addresses) { t = t.replacing(Cut.ip, "$1 dot $2 dot $3 dot $4") }
-    if cleaner.on(.addresses) { t = t.replacing(Cut.port, "$1 port $2") }
     if cleaner.on(.ticketIds) { t = t.replacing(Cut.ticket) { g in "\(spell(g[1])) \(g[2])" } }
     if cleaner.on(.versions) {
         t = t.replacing(Cut.version) { g in
@@ -235,7 +249,7 @@ private func pathParts(_ path: Substring) -> [Substring] {
 private func rewriteLatin(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleaner) -> SourcedText {
     var t = text
     // a number after a file name is its line: «reminders.md:43» reads «reminders dot md, line 43»
-    if cleaner.on(.codeNames) { t = t.replacing("\\b(\\w+)\\.(\(Cut.codeKinds)):(\\d+)\\b", "$1 dot $2, line $3") }
+    if cleaner.on(.codeNames) { t = t.replacing(Cut.fileLine, "$1 dot $2, line $3") }
     if cleaner.on(.codeNames) { t = t.replacing("\\b(\\w+)\\.(\(Cut.codeKinds))\\b", "$1 dot $2") }
     if cleaner.on(.codeNames) { t = t.replacing("\\b(\\w+)\\.([a-z]+[A-Z]\\w*)\\b", "$1 dot $2") }
     if cleaner.on(.codeNames) { t = t.replacing("([A-Za-z]):([A-Za-z])", "$1 $2") }
