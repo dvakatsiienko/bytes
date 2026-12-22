@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { act, useState } from 'react';
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { userEvent } from 'vitest/browser';
 
 import { MsSetting, RangeBox, RangeReport } from '@/components/MsSetting.tsx';
 import { SaveBar } from '@/components/SaveBar.tsx';
+import { SettingSlider } from '@/components/SettingSlider.tsx';
 
 const BUDGET = { maximum: 3000, minimum: 100 };
 
@@ -140,6 +141,40 @@ test('the word, the slider and the box share one centre line', async () => {
   expect(middle(screen.getByRole('spinbutton').element())).toBe(track);
 });
 
+test('a dragged thumb stays under the pointer, from the value it had', async () => {
+  const held: number[] = [];
+  const screen = await render(<GainSlider held = { held } />);
+  const thumb = screen.container.querySelector('[data-slot=slider-thumb]')!;
+  const centre = () => {
+    const box = thumb.getBoundingClientRect();
+
+    return box.left + box.width / 2;
+  };
+  const start = centre();
+  const point = (type: string, x: number) =>
+    act(() =>
+      thumb.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          buttons: type === 'pointerup' ? 0 : 1,
+          clientX: x,
+        }),
+      ),
+    );
+  await point('pointerdown', start);
+  const offList: number[] = [];
+
+  for (let moved = 1; moved <= 12; moved++) {
+    await point('pointermove', start + moved);
+    offList.push(Math.abs(centre() - start - moved));
+  }
+  await point('pointerup', start + 12);
+
+  expect(Math.max(...offList)).toBeLessThan(1);
+  // the setting itself moved in its own steps alone
+  expect(new Set(held)).toEqual(new Set([ 2.6, 2.7, 2.8 ]));
+});
+
 // the budget's slider and box, holding their own value
 const Budget = () => {
   const [ value, setValue ] = useState(500);
@@ -152,6 +187,25 @@ const Budget = () => {
       value = { value }
       onChange = { setValue }
     />
+  );
+};
+
+// a gain as a card draws it, slider and box
+const GainSlider = (props: { held: number[] }) => {
+  const [ value, setValue ] = useState(2.6);
+  props.held.push(value);
+  const shared = {
+    limit:    { maximum: 4, minimum: 0 },
+    onChange: setValue,
+    step:     0.1,
+    value,
+  };
+
+  return (
+    <div className = 'flex w-[350px] gap-2'>
+      <SettingSlider { ...shared } className = 'flex-1' name = 'gain' />
+      <RangeBox { ...shared } decimals = { 1 } label = 'gain' was = { 2.6 } />
+    </div>
   );
 };
 
