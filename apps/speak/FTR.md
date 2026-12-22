@@ -43,7 +43,7 @@
   - given an engine in the chain that is benched or out of quota
   - then its card is one line: its badge, what is left, a meter running to «back <when>» and «in <how long>», and ▶ locked; no red or amber on it, and its mark sits on a grey tile
   - given an engine out of quota whose provider names no refill date, then its line says what is wrong and no «back <when>»; the same with credits left but too few for one sentence, since it is tried again in an hour, never at the refill
-  - given kokoro benched, its server down, then the line says «restarting» in place of the meter and «back <when>»; its server up but still failing every render after its one restart, then it says «can't read right now» and never «restarting»
+  - given kokoro benched, its server down, then the line says «restarting» in place of the meter and «back <when>»; its server up but failing every render with no restart on its way (its one restart spent, or one less than a minute ago), then it says «can't read right now» and never «restarting»
   - and the meter measures the whole wait: out of quota, elevenlabs the month to its refill; benched, the daemon's hour; so it only ever fills
   - when the user presses «controls», then its voice, speed and gain open under the line
 - ⬜ the cards, their labels, their languages and their voices are the daemon's catalogue
@@ -168,6 +168,8 @@
     - a 5xx or a lost connection → asked once more within the same 3 s, then that sentence; the third in a row benches it, its server is stopped and started once, and asked until it renders; still failing after that, it stays benched and is asked again, up to a minute apart, with no second restart
     - a refused connection → its server is started again, and it is benched at once
   - given the mac's sound output does not start, then no voice is blamed or asked in its place; the sentence is lost, and a second one in a row ends the read
+  - given a read in which another voice reads in a broken kokoro's place, then the pill says so once, «kokoro can't read right now. fish reads.», with the voice that reads; the next read says it again, a restart or a kokoro that healed says nothing
+    - given «<voice> is out of quota» due in the same read, then each is said once, at a sentence of its own; a read of one sentence says the quota alone
   - given kokoro benched, then it is live again the moment its server says a word, never by the clock; one part asks, the server's own `revive`, 2 s after a failed try and up to a minute apart
   - decision: a bounded silence beats one voice inside a sentence (clio, 22 Dec, on the piece kokoro was late on after it read the one before)
 - ⬜ a mixed read: each language keeps its own voice
@@ -334,7 +336,7 @@
 
 ## x-speak — hotkey + pill
 
-> states: reading, the word highlight, paused, idle with stick on, a long line, no word timings, fell through to the next engine, the code block cue, hover tooltips, the volume row, the speed row, on a light and a dark desktop
+> states: reading, the word highlight, paused, idle with stick on, a long line, no word timings, fell through to the next engine, kokoro that can't read, the code block cue, hover tooltips, the volume row, the speed row, on a light and a dark desktop
 
 - ✅ F4 reads the selected text aloud, cutting off whatever plays
   - given text selected in any app
@@ -374,8 +376,9 @@
   - when the user presses F4
   - then the voice says «exa dot md» for `docs/test-drive/exa.md`, «a markdown file link», «pid», «a commit», «an id» — never a full path or the digits
   - and a number after a file name is its line: `reminders.md:43` says «reminders dot md, line 43», `src/app.tsx:42` «app dot tsx, line 42», `theme.css:42` «theme dot C S S, line 42»; after any other name it is a port, as `:3000` alone is
-  - decision: an ending speak does not know is a file's before a number of three digits or less, but for 80, 443 and a common domain's (com, net, org, io, dev, app, ai, co, local): `host.dev:8080` and `host.dev:22` stay ports, `theme.css:1200` is read as one
+  - decision: an ending speak does not know is a file's before a number of three digits or less, but for 80, 443 and a common domain's (com, net, org, io, dev, app, ai, co, uk) or a private host's (local, lan, prod, test, mail): `host.dev:8080`, `host.dev:22` and `server.lan:22` stay ports, `theme.css:1200` is read as one
   - and a time is said as one: «10:30» says «10 30», «9:05» «9 oh 5», «10:00» «10 o'clock», «10:00am» «10am»; a pace («5:30/km») and an iso stamp's offset are left as they are
+  - and whole minutes are no hour: «took 3:00» says «took 3 minutes», «2:00 min» «2 minutes», «lasted 2:00 hours» «2 hours», «a 3:00 video» «a 3 minute video»; «at 3:00», «ran 10:00 to 11:00» and «the 3:00 video call» stay hours, «3 o'clock»
   - decision: two numbers with two digits behind the colon are read as a time when they could be one, so a verse («3:16») and a score («21:14») are said the same way, «3 16»; «16:9», «3:2» and «25:70» are left to the voice
   - and an address keeps its port: `localhost:3000/docs/readme.md` says «localhost port 3000 readme dot md»
   - and a unit after a number takes its «/s»: «10 MB/s» says «10 megabytes per second»
@@ -519,9 +522,9 @@
   - given the live daemon reading aloud, then it refuses in one line; given a live read that starts while it speaks, then it goes quiet within about a second
   - given no text, an empty one or one that opens with a dash and is not `--pill`, then it refuses in one line and starts nothing
   - decision: it is handed no cloud keys and never starts the kokoro server; with no kokoro running, the chain goes on to its next engine — a server started by a process that leaves would be nobody's, and the keys are the live daemon's (run on the built binary with kokoro's port denied by a sandbox; the macOS voice's sound after it was not heard)
-- ✅ `bun run speak:try --pill <state>` shows one of the pill's ten fixed states for 20 s, as far as today's pill draws it: `reading`, `volume-row`, `speed-row`, `paused`, `fell-through`, `hover`, `long-line`, `idle-stuck`, `no-word-timings`, `code-block`
+- ✅ `bun run speak:try --pill <state>` shows one of the pill's eleven fixed states for 20 s, as far as today's pill draws it: `reading`, `volume-row`, `speed-row`, `paused`, `fell-through`, `cannot-read`, `hover`, `long-line`, `idle-stuck`, `no-word-timings`, `code-block`
   - given `--print-model` beside it, then the state is printed as json and nothing is shown
-  - given a state it does not know, then it fails and names the ten
+  - given a state it does not know, then it fails and names the eleven
   - given the live daemon, reading or not, then it answers `status` before and after under the same pid, and the state makes no sound
 - ⬜ `bun run speak:kokoro-backup` (`kokoro:backup`) keeps the kokoro model and its voices, tries a new engine beside the live one, restarts the live server only on dima's tick, and rolls back
   - makes: `~/.local/share/x-speak/kokoro-backup/<date>`, the newest two, with the tool's clone of that date in `kokoro-tool/`; a candidate in `kokoro-candidate/`, and its sounds beside the live tool's in `kokoro-pairs/<old> to <new>/`

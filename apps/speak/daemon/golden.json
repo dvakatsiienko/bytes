@@ -280,6 +280,77 @@
       ]
     },
     {
+      "in": "at 3:00, the call at 3:00 took 2:00, it took 10:30",
+      "out": [
+        [
+          "en",
+          "at 3 o'clock, the call at 3 o'clock took 2 minutes, it took 10 30"
+        ]
+      ]
+    },
+    {
+      "in": "it ran 1:00, lasts 12:00. a 3:00 video, the 5:00 timer and 2:00 min",
+      "out": [
+        [
+          "en",
+          "it ran 1 minute, lasts 12 minutes. a 3 minute video, the 5 minute timer and 2 minutes"
+        ]
+      ]
+    },
+    {
+      "in": "ran 5:00/km, ran at 3:00, took 3:00 pm, at 3:00 video starts, the 4:00 video call, the 6:00 minister, took 3:00:15",
+      "out": [
+        [
+          "en",
+          "ran 5:00/km, ran at 3 o'clock, took 3 pm, at 3 o'clock video starts, the 4 o'clock video call, the 6 o'clock minister, took 3 00 15"
+        ]
+      ]
+    },
+    {
+      "in": "it took 3:00 min, lasted 2:00 hours, ran 1:00 h",
+      "out": [["en", "it took 3 minutes, lasted 2 hours, ran 1 hour"]]
+    },
+    {
+      "in": "it ran 10:00 to 11:00, lasted 14:00-15:00 and took 5:00 min/km",
+      "out": [
+        [
+          "en",
+          "it ran 10 o'clock to 11 o'clock, lasted 14 o'clock-15 o'clock and took 5:00 min km"
+        ]
+      ]
+    },
+    {
+      "in": "the 10:00 video interview, my 3:00 video conference, a 3:00 video.",
+      "out": [
+        [
+          "en",
+          "the 10 o'clock video interview, my 3 o'clock video conference, a 3 minute video."
+        ]
+      ]
+    },
+    {
+      "in": "it took ٣:00 at ٣:30",
+      "out": [["en", "it took ٣:00 at ٣:30"]]
+    },
+    {
+      "in": "mail.ts:22, test.tsx:42 and app.test.ts:42",
+      "out": [
+        [
+          "en",
+          "mail dot ts, line 22, test dot tsx, line 42 and app.test dot ts, line 42"
+        ]
+      ]
+    },
+    {
+      "in": "server.lan:22, db.prod:22, app.test:42, smtp.mail:25, shop.co.uk:80, co.uk:443 and shop.co.uk:22",
+      "out": [
+        [
+          "en",
+          "server.lan port 22, db.prod port 22, app.test port 42, smtp.mail port 25, shop.co.uk port 80, co.uk port 443 and shop.co.uk port 22"
+        ]
+      ]
+    },
+    {
       "in": "10.0.0.5:80 and theme.css",
       "out": [["en", "10 dot 0 dot 0 dot 5 port 80 and theme.C S S"]]
     },

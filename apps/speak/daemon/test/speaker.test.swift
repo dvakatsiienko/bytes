@@ -524,6 +524,77 @@ enum SpeakerTest {
 
     static let pcm = Data(repeating: 0, count: 4)
 
+    // what the pill says of the voices a read could not use
+    static func noticeFailures() async -> Int {
+        var rows: [(name: String, got: String, want: String)] = []
+        func row(_ name: String, chain: [Engine] = [.kokoro, .fish, .system], isBroken: Bool = true, _ act: (Stage) async -> Void, _ want: String) async {
+            let stage = Stage()
+            stage.chain = chain
+            if isBroken {
+                stage.speaker.serverIsDown(of: .kokoro)
+                stage.speaker.serverIsBroken(of: .kokoro)
+            }
+            await act(stage)
+            await settle()
+            rows.append((name, stage.calls.filter { $0.hasPrefix("pill: ") }.map { String($0.dropFirst(6)) }.joined(separator: " | "), want))
+        }
+        let fishReads = "kokoro can't read right now. fish reads."
+        await row("two sentences of a broken kokoro: said once", { $0.read("One. Two.") }, fishReads)
+        await row("the next read says it again", { stage in
+            stage.read("One. Two.")
+            await settle()
+            stage.read("Three. Four.")
+        }, "\(fishReads) | \(fishReads)")
+        await row("the voice named is the one that reads", { stage in
+            stage.voices.script[.fish] = [.fails(EngineError.status(500))]
+            stage.read("One. Two.")
+        }, "kokoro can't read right now. system reads.")
+        await row("once a read, though the voice changes in it", { stage in
+            stage.voices.script[.fish] = [.plays, .fails(EngineError.status(500))]
+            stage.read("One. Two. Three.")
+        }, fishReads)
+        await row("found broken inside a read: said from that sentence on", isBroken: false, { stage in
+            stage.voices.script[.kokoro] = Array(repeating: .fails(EngineError.status(500)), count: 3)
+            var asks = 0
+            stage.voices.onAsk = {
+                asks += 1
+                // kokoro twice, fish, kokoro's third failure in a row, fish
+                if asks == 5 { stage.speaker.serverIsBroken(of: .kokoro) }
+            }
+            stage.read("One. Two. Three.")
+        }, fishReads)
+        await row("one that only restarts is quiet", isBroken: false, { stage in
+            stage.speaker.serverIsDown(of: .kokoro)
+            stage.read("One. Two.")
+        }, "")
+        await row("one restarted again is quiet", { stage in
+            stage.speaker.serverRestarted(of: .kokoro)
+            stage.read("One.")
+        }, "")
+        await row("one that healed reads, and says nothing", { stage in
+            stage.speaker.serverIsWarm(of: .kokoro)
+            stage.read("One. Two.")
+        }, "")
+        await row("a preview of another voice says nothing", { _ = $0.speaker.preview("Sample.", with: .fish, settings: EngineConfig()) }, "")
+        await row("a voice before it in the chain takes nobody's place", chain: [.fish, .kokoro, .system], { $0.read("One.") }, "")
+        await row("nor does one of a chain without it", { $0.read([Chunk(lang: .uk, text: "Привіт.")]) }, "")
+        await row("nor in a language kokoro does not speak, whatever the chain says", { stage in
+            stage.cyrillic = [.kokoro, .system]
+            stage.read([Chunk(lang: .uk, text: "Привіт.")])
+        }, "")
+        let noQuota = { (stage: Stage) in stage.voices.script[.fish] = [.fails(EngineError.quota("empty"))] }
+        await row("a voice before it out of quota: each said once", chain: [.fish, .kokoro, .system], { stage in
+            noQuota(stage)
+            stage.read("One. Two. Three.")
+        }, "fish is out of quota. system reads. | kokoro can't read right now. system reads.")
+        await row("another language's voice out of quota: each said once", { stage in
+            stage.cyrillic = [.elevenlabs, .system]
+            stage.voices.script[.elevenlabs] = [.fails(EngineError.quota("empty"))]
+            stage.read([Chunk(lang: .en, text: "One."), Chunk(lang: .uk, text: "Два."), Chunk(lang: .en, text: "Three.")])
+        }, "\(fishReads) | elevenlabs is out of quota. system reads.")
+        return check("the pill's notices", rows)
+    }
+
     // what a read leaves: one record, its numbers against numbers written here
     static func recordFailures() async -> Int {
         var rows: [(name: String, got: String, want: String)] = []

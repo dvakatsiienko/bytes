@@ -298,7 +298,7 @@ below, joined to the header by two inward 16px corners. the pill is one capsule.
   edits carries a 6px indigo dot and an «unsaved edits» bubble.
 - capsule buttons (settings, stop): 32px, a 1px white line at 22%, hover white at 8%; an open popover's trigger fills white at 16%.
 - save: a night-indigo capsule with glass-coloured 600 text, brightening on hover; reset a hairline capsule; then the
-  count («no changes», «3 changes») or, in bad and 600, why the save was refused. disabled controls take half opacity.
+  count («no changes», «unsaved», «3 unsaved») or, in bad and 600, why the save was refused. disabled controls take half opacity.
 
 ### Save bar's week
 - the bar's right half, after the status: the week strip, «listened», «saved», a 1px pill-line divider, «not read aloud». each

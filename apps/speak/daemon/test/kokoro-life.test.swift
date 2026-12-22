@@ -202,7 +202,7 @@ enum KokoroLifeTest {
             }
         }
         await row("a second spell later restarts again", twice, "started 2, ended 2; restarting, live, restarting, live")
-        await row("a second spell within the minute does not", apart: .seconds(60), twice, "started 1, ended 1; restarting, live, restarting")
+        await row("a second spell within the minute does not", apart: .seconds(60), twice, "started 1, ended 1; restarting, live, can't read right now")
         await row("nor one within the minute after it was started for another reason", apart: .seconds(60), { machine, reads, _ in
             machine.dies()
             _ = await reads(1)
@@ -210,7 +210,7 @@ enum KokoroLifeTest {
             machine.breaks = .always
             _ = await reads(3)
             await until { machine.failed >= 15 }
-        }, "started 1, ended 0; restarting, live, restarting")
+        }, "started 1, ended 0; restarting, live, can't read right now")
         await row("a preview's failures count for nothing", { machine, _, speaker in
             machine.breaks = .always
             for _ in 0..<4 {
@@ -224,6 +224,9 @@ enum KokoroLifeTest {
             await until { machine.failed >= 10 }
             _ = speaker.preview("Sample.", with: .kokoro, settings: EngineConfig())
             try? await Task.sleep(for: .milliseconds(20))
+            // the card is read as a try fails: two more, and one came after the preview
+            let seen = machine.failed
+            await until { machine.failed >= seen + 2 }
             _ = await reads(3)
             await until { machine.failed >= 25 }
         }, "started 1, ended 1; restarting, can't read right now, live, can't read right now")

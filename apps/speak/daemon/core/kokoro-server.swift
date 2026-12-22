@@ -34,7 +34,7 @@ final class KokoroServer {
     var onDown: () -> Void = {}
     // a down one was started again
     var onRestart: () -> Void = {}
-    // it answers and renders nothing, its one restart spent
+    // it answers and renders nothing, and gets no restart now
     var onBroken: () -> Void = {}
     private var isWarming = false
     private var isReviving = false
@@ -83,7 +83,7 @@ final class KokoroServer {
     private func restartIfBroken() async {
         if isSpellRestarted, failed > 0 { return onBroken() }
         guard failed >= 3, let pid = server.listener else { return }
-        if let restartedAt, .now - restartedAt < apart { return }
+        if let restartedAt, .now - restartedAt < apart { return onBroken() }
         write("kokoro: \(failed) renders failed in a row — restarting its server, once")
         (isSpellRestarted, failed) = (true, 0)
         (stuckAt, restartedAt) = (.now, .now)

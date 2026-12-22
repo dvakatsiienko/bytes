@@ -54,7 +54,7 @@ final class Speaker: ReadTarget {
     private var skipUntil: [Engine: Date] = [:]
     // a local server's breaks in a row; a sentence it spoke or refused starts again
     private var breaks: [Engine: Int] = [:]
-    // up, and still renders nothing after its restart
+    // up, and renders nothing, with no restart on its way
     private var cannotRead: Set<Engine> = []
     // the silence before each sentence of this read another voice covered
     private var covered: [Duration] = []
@@ -227,6 +227,7 @@ final class Speaker: ReadTarget {
             var isFirst = true
             // the engine the pill last said reads in the chain's first one's place
             var toldFellThrough: Engine?
+            var toldCannotRead = false
             // each language's own: a cloud engine that missed its first chunk's budget never takes over mid-read
             var leads: [Lang: Engine] = [:]
             // a lead that answered itself: one heard from before alone may still hang
@@ -323,6 +324,10 @@ final class Speaker: ReadTarget {
                                self.outOfQuota[first].map({ $0.until > Date() }) == true {
                                 self.pill.noticed(.fellThrough(from: first, to: engine))
                                 toldFellThrough = engine
+                            // one line at a time: due on the same sentence, this one waits for the next
+                            } else if only == nil, !toldCannotRead, let broken = self.saved().chain[chunk.lang]?.prefix(while: { $0 != engine }).first(where: { self.cannotRead.contains($0) && $0.speaks(chunk.lang) }) {
+                                self.pill.noticed(.cannotRead(broken, to: engine))
+                                toldCannotRead = true
                             }
                             isFirst = false
                             isHeard = true
