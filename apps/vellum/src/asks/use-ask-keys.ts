@@ -1,26 +1,36 @@
 import { useEffect, useRef } from 'react';
 
 import type { AskView } from '../../wire/index.ts';
-import { askPath } from '../../wire/index.ts';
+import { askIdOf, askPath, parseRoute } from '../../wire/index.ts';
 import { isLocked, isSent, stepAsk } from '@/asks/ask-order.ts';
+import { useReadJob } from '@/asks/client.ts';
 import { navigate } from '@/nav';
 
 /** `1`–`9` pick an option, `0` leaves it to the designer, Enter ticks, ⌘Enter sends now, `j` / `k` move between asks */
-export const useAskKeys = ({ active, asks, jobName, pick, tick }: AskKeys) => {
-  const keysRef = useRef({
-    active,
-    asks,
-    job: jobName,
-    pick,
-    tick,
-  });
-  keysRef.current = { active, asks, job: jobName, pick, tick };
+export const useAskKeys = ({ jobName, pick, tick }: AskKeys) => {
+  const readJob = useReadJob(jobName);
+  /** what the press means now, not what is drawn: `2` and Enter, or `j` and Enter, can come faster than the page draws */
+  const read = () => {
+    const { asks } = readJob();
+    const route = parseRoute(location.pathname);
+    const askId = route.job === jobName ? askIdOf(route) : undefined;
+
+    return {
+      active: asks.find((ask) => ask.id === askId),
+      asks,
+      job:    jobName,
+      pick,
+      tick,
+    };
+  };
+  const readRef = useRef(read);
+  readRef.current = read;
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
       // a held key repeats; one press is one answer
       if (event.repeat || event.altKey || isTyping(event.target)) return;
-      const keys = keysRef.current;
+      const keys = readRef.current();
       if (event.metaKey || event.ctrlKey) {
         if (event.key !== 'Enter' || !keys.active || isLocked(keys.active))
           return;
@@ -73,8 +83,6 @@ const isTyping = (target: EventTarget | null) =>
   (target instanceof HTMLElement && target.isContentEditable);
 
 interface AskKeys {
-  active:  AskView | undefined;
-  asks:    readonly AskView[];
   jobName: string;
   pick:    (ask: AskView, choice: number | 'you decide') => void;
   tick:    (ask: AskView, sendNow: boolean) => void;

@@ -59,7 +59,9 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
     note === '' &&
     !isKnown
   )
-    throw new InputError('an answer is an option, a note, or both');
+    throw new InputError(
+      'nothing in this answer: no option, no note and no tick; a page opened before the last update sends this, so reload it',
+    );
   if (askStateOf(ask, asks, before) === 'cleared')
     throw new InputError(`${ input.id } belongs to a round that was cleared`);
   const moved = await movedOnDisk(jobDir, asks, before);
@@ -170,7 +172,8 @@ const numbersOf = (log: JobLog, threads: readonly Thread[]) => {
 
   for (const { ask, replies } of threads) {
     const version =
-      (last.get(ask) ?? versionsOf(log, ask).at(-1)?.version ?? 0) + 1;
+      (last.get(ask) ??
+        Math.max(0, ...versionsOf(log, ask).map((one) => one.version))) + 1;
     last.set(ask, version);
     const reply = replies.at(-1);
     if (reply) numbers.set(reply.id, version);

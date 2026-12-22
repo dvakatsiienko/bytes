@@ -40,7 +40,9 @@
   - given one open ask is left
   - then its tick reads «send the round» and sends it, once; words half typed under another ask are saved first, keep that ask open and the round here
   - given the server is down
-  - then the page says the pick or the tick is not saved, and it lands by itself once the server is back
+  - then the page says the pick or the tick is not saved, in view and with no «saved» beside it, and it lands by itself once the server is back
+  - given a pick and Enter that come faster than the page draws
+  - then the tick is on that pick, never on the recommendation
   - decision: a pick is no answer yet, and the list behaves as orbit does (dima, 2026-11-23 and 2026-12-10); a hold let go late does nothing, as there
   - decision: a note alone can be ticked: 4 of his 31 cv answers were that (clio, 2026-12-22)
 - ✅ an ask's question is text

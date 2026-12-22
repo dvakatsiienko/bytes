@@ -23,7 +23,7 @@ export const AskList = (props: AskListProps) => {
     job,
     active,
   );
-  useAskKeys({ active, asks: job.asks, jobName, pick, tick });
+  useAskKeys({ jobName, pick, tick });
 
   // the whole questions make a long list: an ask opened by a key shows its tick too
   const activeRef = useRef<HTMLLIElement>(null);

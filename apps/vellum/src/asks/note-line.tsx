@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { Textarea } from '@ui/kit/components/textarea';
 
@@ -39,7 +39,9 @@ export const NoteLine = (props: NoteLineProps) => {
     if (ask.state !== 'open' && !hasDraft) return null;
     if (props.isLast) return 'the last open ask: its tick sends the round';
 
-    return hasDraft ? null : 'saved, and no answer until you tick it';
+    return hasDraft || props.error || props.retrying
+      ? null
+      : 'saved, and no answer until you tick it';
   })();
 
   return (
@@ -95,10 +97,19 @@ export const NoteLine = (props: NoteLineProps) => {
 };
 
 const SaveProblem = (props: NoteLineProps) => {
-  if (!(props.error || props.retrying)) return null;
+  const problemRef = useRef<HTMLParagraphElement>(null);
+  const hasProblem = Boolean(props.error ?? props.retrying);
+  // under the last ask of a long list it would show up below the edge
+  useEffect(() => {
+    if (hasProblem) problemRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [ hasProblem ]);
+  if (!hasProblem) return null;
 
   return (
-    <p className = 'text-sm text-destructive' role = 'alert'>
+    <p
+      ref = { problemRef }
+      className = 'scroll-mb-4 text-sm text-destructive'
+      role = 'alert'>
       { props.retrying
         ? `not saved: ${ props.retrying } — keep this page open, it is saved by itself once the server is back`
         : `not saved: ${ props.error }` }

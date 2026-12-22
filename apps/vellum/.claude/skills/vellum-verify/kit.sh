@@ -486,6 +486,9 @@ case "${1:-}" in
     said=$(panel)
     go '/speak/ask/1'
     marked=$(panel)
+    key 2
+    sleep 0.6
+    waiting=$(panel)
     go '/speak/ask/2'
     dead=$(held)
     cd "${app}" || exit 2
@@ -505,6 +508,9 @@ case "${1:-}" in
       && [ "${dead}" = '2 more' ] && [ -z "$(held)" ] && [ "$(notes '2 more')" = 1 ] && [ "$(api '.asks[1].state')" = answered ] \
       && pass 'typed words: with the server dead the save says so, the list marks the ask, the words stay in the line, and the tick lands by itself, once, after the restart' \
       || fail 'typed words, a dead server' "said «$(grep -o 'not saved[^.]*' <<< "${said}" | head -1)», line «${dead}» → «$(held)», $(notes '2 more') on file, ask-2 $(api '.asks[1].state')"
+    [[ "${waiting}" == *'not saved: the local server does not answer'* ]] && [[ "${waiting}" != *'saved, and no answer'* ]] \
+      && pass 'a pick with the server dead: the page says «not saved» and nowhere «saved»' \
+      || fail 'a pick with the server dead' "$(grep -o '[^.]*saved[^.]*' <<< "${waiting}" | head -2 | tr '\n' ' ')"
     agent-browser focus "${line}" >/dev/null
     agent-browser keyboard type 'left over' >/dev/null
 
@@ -566,7 +572,15 @@ case "${1:-}" in
       && pass '5b the tick: off with nothing said, and says why; a press reads «ready», again keeps the pick, Enter ticks, nothing is sent' \
       || fail '5b the tick' "«${off}» → ${ticked} → ${unticked} → ${again}, sent $(sends)"
 
-    hold 0.55; late="$(said 1) $(sends)"
+    # ask-6 recommends option 2: read a moment too early, the Enter would tick that, or ask-5
+    go '/speak/ask/5'
+    node "${kit}/probes/keys-busy.mjs" "$(agent-browser get cdp-url)" "${port}" 300 j 2 1 Enter
+    sleep 1; fast="$(said 6) $(said 5)"; press 1
+    [ "${fast}" = '["answered","left",false] ["open",null,null]' ] \
+      && pass '5b fast keys: j, 2, 1, Enter, all before the page draws once, tick option 1 of the next ask and nothing else' \
+      || fail '5b fast keys' "ask-6 and ask-5: ${fast}"
+
+    go '/speak/ask/1'; hold 0.55; late="$(said 1) $(sends)"
     go '/speak/ask/2'; press 0; press Enter
     go '/speak/ask/6'; press 1; six=$(bar)
     go '/speak/ask/4'; press 2; hold 1.4

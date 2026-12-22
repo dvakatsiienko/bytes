@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import type { AnswerInput, AskView, JobView } from '../../wire/index.ts';
 import { hasChoice, hasNotes, isLastOpen, isLocked } from '@/asks/ask-order.ts';
-import { useAnswer, useSaving } from '@/asks/client.ts';
+import { useAnswer, useReadJob, useSaving } from '@/asks/client.ts';
 import { draftKey, draftOf, dropDraft, settleDraft } from '@/asks/drafts.ts';
 
 /** every way an ask is saved: a pick, a tick, leaving the line, or leaving the ask */
@@ -10,6 +10,7 @@ export const useSaveAnswer = (job: JobView, active: AskView | undefined) => {
   const jobName = job.name;
   const answer = useAnswer(jobName);
   const saving = useSaving(jobName);
+  const readJob = useReadJob(jobName);
   const [ errors, setErrors ] = useState<Record<string, string>>({});
 
   /** the line's words go with every save; they stay in the line until the server has them */
@@ -53,21 +54,33 @@ export const useSaveAnswer = (job: JobView, active: AskView | undefined) => {
   const hasDraft = (ask: AskView) =>
     (draftOf(draftKey(jobName, ask))?.text.trim() ?? '') !== '';
 
-  const isTicking = (ask: AskView) => saving.get(ask.id)?.isTick === true;
   const isLast = (ask: AskView) =>
-    isLastOpen(job.asks, ask, hasDraft, isTicking);
+    isLastOpen(
+      job.asks,
+      ask,
+      hasDraft,
+      (other) => saving.get(other.id)?.isTick === true,
+    );
+
+  /** the ask with every press before this one in it; asked anew under the same id, it is another ask */
+  const standing = (ask: AskView) =>
+    readJob().asks.find(
+      (one) => one.id === ask.id && one.question === ask.question,
+    ) ?? ask;
 
   /** picks it, or takes the pick back when it is the one in force */
   const pick = (ask: AskView, choice: number | 'you decide') =>
-    save(ask, { pick: choiceOf(ask) === choice ? 'none' : choice });
+    save(ask, { pick: choiceOf(standing(ask)) === choice ? 'none' : choice });
 
   /** what stands is ready; with nothing said yet, the recommendation is */
-  const tick = (ask: AskView, sendNow: boolean) => {
+  const tick = (pressed: AskView, sendNow: boolean) => {
+    const ask = standing(pressed);
+    const { asks, isTicking } = readJob();
     const isSaid = hasChoice(ask) || hasNotes(ask) || hasDraft(ask);
     if (!isSaid && ask.recommend === undefined) return;
     // the server sees no half-typed words: saved first, they keep their ask open and the round here
-    if (isLastOpen(job.asks, ask, () => false, isTicking))
-      for (const other of job.asks)
+    if (isLastOpen(asks, ask, () => false, isTicking))
+      for (const other of asks)
         if (other.id !== ask.id && !isLocked(other) && hasDraft(other))
           save(other, { isInsistent: true });
 

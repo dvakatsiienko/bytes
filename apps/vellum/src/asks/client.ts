@@ -137,6 +137,28 @@ export const useAnswer = (job: string) => {
   });
 };
 
+/**
+ * The job as it stands this very moment, every pick on its way included. A key can
+ * land before the page has drawn the one before it, so a press never reads what is drawn.
+ */
+export const useReadJob = (job: string) => {
+  const queryClient = useQueryClient();
+
+  return () => {
+    const view = queryClient.getQueryData(jobOptions(job).queryKey);
+    const pending = queryClient
+      .getMutationCache()
+      .findAll({ mutationKey: answerKey(job), status: 'pending' })
+      .map(({ state }) => (state.variables as Save).input);
+
+    return {
+      asks:      view ? withPending(view, pending).asks : [],
+      isTicking: (ask: AskView) =>
+        pending.some(({ id, isReady }) => id === ask.id && isReady === true),
+    };
+  };
+};
+
 /** the job with the picks still on their way: whatever is read meanwhile, the next key sees what he picked */
 const withPending = (view: JobView, pending: readonly AnswerInput[]) =>
   pending.reduce(
