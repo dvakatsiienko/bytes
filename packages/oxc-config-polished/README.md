@@ -34,6 +34,8 @@ export default {
 
 `oxc-polish src` formats a folder, then applies the look; css and json get the formatter alone. `oxc-polish --check src` changes nothing and names each file that would move. Each file runs with the `oxfmt.config.ts` of its own package. The command runs on Bun.
 
+A file that came back unchanged is remembered in `node_modules/.cache/oxc-polish` and skipped until its text, a config, the stylesheet or a tool's version changes.
+
 ## Publish
 
 The source manifest is private on purpose: `bun run build` writes `dist/`, and that folder is what npm gets.
