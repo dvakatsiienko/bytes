@@ -1,4 +1,3 @@
-import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { z } from 'zod';
 
@@ -6,7 +5,7 @@ import type { Answer, AskView, JobView } from '../../wire/index.ts';
 import { askStateOf, movedOf, threadsOfAsks } from './ask-state.ts';
 import { readAsks } from './asks-file.ts';
 import type { Ask } from './asks-file.ts';
-import { boardsDirOf, pinsOf, revisionOf } from './boards.ts';
+import { boardsDirOf, pinsOf, readBoard, revisionOf } from './boards.ts';
 import { readJobLog } from './job-log.ts';
 import { readJson } from './json-file.ts';
 import { stagedOf, standingOf, threadOf, waitingThreads } from './log.ts';
@@ -39,7 +38,7 @@ export const readJob = async (jobDir: string): Promise<JobView> => {
 
   const boards = await Promise.all(
     Object.entries(canvas.boards).map(async ([ file, box ]) => {
-      const html = await readFile(join(boardsDir, file), 'utf8');
+      const html = await readBoard(join(boardsDir, file));
 
       return {
         ...box,

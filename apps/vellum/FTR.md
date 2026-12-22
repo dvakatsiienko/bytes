@@ -162,6 +162,9 @@
   - then the first one keeps them and the copy gets its own
   - given the designer saves a board in that very moment
   - then the save stays and gets its numbers; a board that is saved all the time is named and the round goes out
+  - given vellum is killed in the middle of a board
+  - then the board is back in its place, by name, once the job is opened or the next round runs; an open page never shows an error for it
+  - decision: `vellum clear` leaves the last round's copies, or the next round could put nothing back (tilde, 2026-12-22)
   - decision: the machine writes the numbers, the designer never does (dima, 2026-11-23 and 2026-12-22)
 - ✅ nobody starts the server
   - given the server is down

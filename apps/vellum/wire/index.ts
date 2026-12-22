@@ -1,4 +1,10 @@
-export { addressOf, findPart, signsOf } from './address.ts';
+export {
+  addressOf,
+  findBySigns,
+  resolve,
+  signAddressOf,
+  signsOf,
+} from './address.ts';
 export {
   askIdOf,
   askPath,

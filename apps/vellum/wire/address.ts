@@ -2,20 +2,63 @@ import { aroundPart, partsIn, rootOf } from './parts.ts';
 import type { Part } from './parts.ts';
 
 /**
- * Where a comment sits: an element of a board, kept by what a person would
- * call it, so it is found again in the board's next version. No class, style
- * or position is read.
+ * Where a comment sits: an element of a board, kept by its hidden number and by
+ * what a person would call it, so it is found again in the board's next version.
+ */
+export const addressOf = (element: Part): Address => {
+  const sharing = element.number
+    ? withNumber(rootOf(element), element.number)
+    : sameTag(element);
+
+  return {
+    ...signAddressOf(element, sharing),
+    number: element.number,
+    shared: element.number ? sharing.length : 0,
+  };
+};
+
+/**
+ * The element an address means in a later version of its board, or why nobody
+ * can tell. Its number says which tag; rows drawn from one tag share it, and
+ * the signs tell those apart. A number on a tag that has nothing left of the old
+ * element is another thing. With no number at all, the signs look everywhere.
+ */
+export const resolve = (body: Part, address: Address): Found => {
+  const { number } = address;
+  const isNumbered = partsIn(body).some((part) => part.number !== undefined);
+  if (!(number && isNumbered)) return findBySigns(body, address);
+  const sharing = withNumber(body, number);
+  const [ only ] = sharing;
+  if (!only) return { moved: 'it is gone from the board' };
+  if (sharing.length > 1 || address.shared > 1)
+    return findBySigns(body, address, sharing);
+
+  return isStillItself(address, signsOf(only))
+    ? { element: only }
+    : { moved: 'another thing stands in its place' };
+};
+
+const withNumber = (body: Part, number: string) =>
+  partsIn(body).filter((part) => part.number === number);
+
+const isStillItself = (address: SignAddress, signs: Signs) =>
+  agreeing(address, signs) > 0 ||
+  sharedWords(signs.text, address.text) >= ALMOST;
+
+/**
+ * An element by its signs alone. No class, style or position is read.
  *
  * Three signs, each on its own: the element's label, its text, and its path
  * (the named parts it lies in). Two that agree find it. Several that look the
  * same are told apart by what stands around them. Anything less is «moved»,
  * with the reason: a comment on the wrong element is worse than one that asks.
  */
-export const addressOf = (element: Part): Address => {
+export const signAddressOf = (
+  element: Part,
+  among: readonly Part[] = sameTag(element),
+): SignAddress => {
   const signs = signsOf(element);
-  const twins = sameTag(element).filter((other) =>
-    isTwin(signs, signsOf(other)),
-  );
+  const twins = among.filter((other) => isTwin(signs, signsOf(other)));
   const around = aroundOf(element, twins);
   const alike = twins.filter((twin) => aroundOf(twin, twins) === around);
 
@@ -27,7 +70,7 @@ export const addressOf = (element: Part): Address => {
     place: alike.indexOf(element),
     rival: Math.max(
       0,
-      ...sameTag(element)
+      ...among
         .filter(
           (other) =>
             other !== element && isSamePath(signs.path, signsOf(other).path),
@@ -38,12 +81,15 @@ export const addressOf = (element: Part): Address => {
   };
 };
 
-/** the same element in a later version of its board, or why nobody can tell */
-export const findPart = (body: Part, address: Address): Found => {
-  const all = (tagsOf(body).get(address.kind) ?? []).map((element) => ({
-    element,
-    signs: signsOf(element),
-  }));
+/** the one of these that has the address's signs, or why nobody can tell */
+export const findBySigns = (
+  body: Part,
+  address: SignAddress,
+  among: readonly Part[] = tagsOf(body).get(address.kind) ?? [],
+): Found => {
+  const all = among
+    .filter((element) => element.tag === address.kind)
+    .map((element) => ({ element, signs: signsOf(element) }));
   const agree = all.filter(({ signs }) => agreeing(address, signs) >= 2);
   // an exact twin of the old element beats one that shares two signs of three
   const exact = agree.filter(({ signs }) => isTwin(address, signs));
@@ -74,7 +120,7 @@ export const findPart = (body: Part, address: Address): Found => {
  */
 const byAlmostText = (
   all: readonly { element: Part; signs: Signs }[],
-  address: Address,
+  address: SignAddress,
 ): Found | undefined => {
   if (
     wordsOf(address.text).length < ALMOST_WORDS ||
@@ -119,7 +165,7 @@ const wordsOf = (text: string): string[] =>
 /** no label and no text agree: the place alone counts when nothing else could stand there */
 const byPathAlone = (
   all: readonly { element: Part; signs: Signs }[],
-  address: Address,
+  address: SignAddress,
 ): Found => {
   const gone = { moved: 'its words are gone, or somewhere else' };
   const isElsewhere = all.some(
@@ -183,7 +229,7 @@ const byTag = new WeakMap<Part, Map<string, Part[]>>();
 const sameTag = (element: Part) =>
   tagsOf(rootOf(element)).get(element.tag) ?? [];
 
-const agreeing = (address: Address, signs: Signs) =>
+const agreeing = (address: SignAddress, signs: Signs) =>
   Number(address.label !== '' && signs.label === address.label) +
   Number(LETTER.test(address.text) && signs.text === address.text) +
   Number(isSamePath(signs.path, address.path));
@@ -319,7 +365,13 @@ const SECTIONS = new Set([
 
 export type Found = { element: Part } | { moved: string };
 
-export interface Address extends Signs {
+interface Address extends SignAddress {
+  number: string | undefined;
+  /** how many elements carried that number, itself included */
+  shared: number;
+}
+
+export interface SignAddress extends Signs {
   /** how many of its twins have the same words around them, itself included */
   alike:  number;
   /** the words around it that tell it from its twins */

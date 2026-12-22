@@ -3,4 +3,4 @@
  * a comment finds its element again: written when a round is announced, put back
  * when a file lost them all, never shown.
  */
-export { numberJob } from './number-job.ts';
+export { numberJob, restoreBoards } from './number-job.ts';

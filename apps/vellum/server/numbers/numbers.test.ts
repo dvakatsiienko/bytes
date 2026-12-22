@@ -1,9 +1,21 @@
-import { mkdtempSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { addressOf, resolve } from '../../wire/index.ts';
+import type { Part } from '../../wire/index.ts';
+import { readMarkup } from './markup.ts';
 import { numberBoard } from './number-board.ts';
+import { restoreBoards } from './number-job.ts';
 import { swapFile } from './swap-file.ts';
 
 describe('the hidden numbers', () => {
@@ -75,6 +87,88 @@ describe('the hidden numbers', () => {
   });
 });
 
+describe('a comment on a numbered board', () => {
+  const lines = [
+    '<li n1>React for ten years</li>',
+    '<li n2>TypeScript for nine</li>',
+    '<li n3>Vite, since it came out</li>',
+  ] as const;
+  const [ react, typescript, vite ] = lines;
+  const list = (...rows: string[]) =>
+    `<h2 n9>Work</h2><ul n8>${ rows.join('') }</ul>`;
+  const loop = (...rows: string[]) =>
+    list(...rows.map((row) => row.replace(/ n\d/u, ' n5')));
+
+  it.each([
+    [
+      'follows it when two rows swap',
+      list(...lines),
+      list(typescript, react, vite),
+      'n2 TypeScript for nine',
+    ],
+    [
+      'follows it to other words in its place',
+      list(...lines),
+      list(react, '<li n2>Swift now</li>', vite),
+      'n2 Swift now',
+    ],
+    [
+      'is moved when a new row has the same words in its place',
+      list(...lines),
+      list(react, '<li n7>TypeScript for nine</li>', vite),
+      'moved',
+    ],
+    [
+      'is moved when its number sits on another thing',
+      list(...lines),
+      `${ list(react, vite) }<footer n4><p n2>Write to me</p></footer>`,
+      'moved',
+    ],
+    [
+      'stays with its row when the block is copied',
+      list(...lines),
+      list(...lines) + list(react, typescript.replace('nine', 'six'), vite),
+      'n2 TypeScript for nine',
+    ],
+    [
+      'keeps its row of a loop',
+      loop(...lines),
+      loop(vite, typescript, react),
+      'n5 TypeScript for nine',
+    ],
+    [
+      'is moved when its row of a loop is gone',
+      loop(...lines),
+      loop(react),
+      'moved',
+    ],
+  ])('%s', (_what, before, now, expected) => {
+    const [ was, is ] = [ before, now ].map(drawn);
+    const from = was?.find(({ text }) => text.startsWith('TypeScript'));
+    const found = from && resolve(rootOf(is), addressOf(from));
+    const said =
+      found && 'element' in found
+        ? `${ found.element.number } ${ found.element.text }`
+        : 'moved';
+
+    expect(said).toMatch(expected);
+  });
+});
+
+/** the elements a board draws, `n1` for `data-vellum="n1"` */
+const drawn = (html: string) =>
+  readMarkup(
+    `<body>${ html.replaceAll(/ (n\d)/gu, ' data-vellum="$1"') }</body>`,
+  ).tags.map(({ part }) => part);
+const rootOf = (parts: readonly Part[] | undefined): Part => {
+  let part = parts?.[ 0 ];
+
+  while (part?.parent) part = part.parent;
+  if (!part) throw new Error('an empty board');
+
+  return part;
+};
+
 describe('a board the designer saves while its numbers are written', () => {
   it.each([
     [
@@ -98,6 +192,31 @@ describe('a board the designer saves while its numbers are written', () => {
 
     expect(text).toBe('<p n>second</p>');
     expect(readFileSync(path, 'utf8')).toBe('<p n>second</p>');
+  });
+});
+
+describe('a board whose numbering was cut off half way', () => {
+  it('is back in its place', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'loupe-cut-'));
+    const path = join(dir, 'a.dc.html');
+    writeFileSync(path, '<p>mine</p>');
+    // the kill comes between the old file moving aside and the new one going in
+    const { signal } = spawnSync(process.execPath, [
+      '--input-type=module',
+      '-e',
+      `import fs from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
+fs.linkSync = () => process.kill(process.pid, 'SIGKILL');
+syncBuiltinESMExports();
+const { swapFile } = await import(${ JSON.stringify(new URL('./swap-file.ts', import.meta.url).href) });
+await swapFile(${ JSON.stringify(path) }, () => 'new');`,
+    ]);
+
+    expect(signal).toBe('SIGKILL');
+    expect(existsSync(path)).toBe(false);
+    restoreBoards(dir);
+    expect(readFileSync(path, 'utf8')).toBe('<p>mine</p>');
+    expect(readdirSync(dir)).toEqual([ 'a.dc.html' ]);
   });
 });
 

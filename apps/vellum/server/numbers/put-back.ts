@@ -1,5 +1,5 @@
 import type { Part } from '../../wire/index.ts';
-import { addressOf, findPart, signsOf } from '../../wire/index.ts';
+import { findBySigns, signAddressOf, signsOf } from '../../wire/index.ts';
 
 /**
  * The file came back without its numbers: written anew by a script, or saved by
@@ -19,7 +19,7 @@ export const pairUp = (
   const byRule = new Map<Part, Part>();
 
   for (const part of before) {
-    const found = findPart(body, addressOf(part));
+    const found = findBySigns(body, signAddressOf(part));
     if ('element' in found && known.has(found.element))
       byRule.set(part, found.element);
   }

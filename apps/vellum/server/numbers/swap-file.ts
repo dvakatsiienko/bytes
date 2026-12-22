@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 import {
   existsSync,
   linkSync,
+  readdirSync,
+  readFileSync,
   realpathSync,
   renameSync,
   statSync,
@@ -38,6 +40,32 @@ export const swapFile = async (
 
   return undefined;
 };
+
+/**
+ * A swap cut off half way, by a kill or a power cut, left the file under its
+ * other name: it goes back, and is named. With a file in its place the left one
+ * goes too, unless it holds something else than that file did.
+ */
+export const putBackLeft = (
+  dir: string,
+  isSame: (left: string, there: string) => boolean,
+): string[] =>
+  readdirSync(dir).flatMap((left) => {
+    const { name, what } = LEFT.exec(left)?.groups ?? {};
+    if (!name) return [];
+    const path = join(dir, left);
+    const file = join(dir, name);
+    if (what === 'new') unlinkSync(path);
+    else if (!existsSync(file)) {
+      renameSync(path, file);
+
+      return [ name ];
+    } else if (isSame(readFileSync(path, 'utf8'), readFileSync(file, 'utf8')))
+      unlinkSync(path);
+
+    return [];
+  });
+const LEFT = /^\.(?<name>.+)\.[\da-f-]{36}\.(?<what>before|new)$/u;
 
 const swapOnce = async (file: string, seen: Buffer, next: string) => {
   const beside = (what: string) =>

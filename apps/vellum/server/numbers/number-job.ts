@@ -5,8 +5,8 @@ import { basename, join } from 'node:path';
 
 import type { NumberedBoards } from '../../wire/index.ts';
 import { boardCopiesDir } from '../place.ts';
-import { numberBoard } from './number-board.ts';
-import { swapFile } from './swap-file.ts';
+import { numberBoard, withoutNumbers } from './number-board.ts';
+import { putBackLeft, swapFile } from './swap-file.ts';
 
 /**
  * Every board of a job gets its numbers, and is copied as it stands then: the
@@ -17,6 +17,7 @@ export const numberJob = async (
   jobDir: string,
   boardsDir: string,
 ): Promise<NumberedBoards> => {
+  restoreBoards(boardsDir);
   const copies = copiesOf(jobDir);
   await mkdir(copies, { recursive: true });
   const names = (await readdir(boardsDir)).filter(isBoard);
@@ -52,6 +53,17 @@ export const numberJob = async (
     if (!names.includes(name)) await unlink(join(copies, name));
 
   return { failed, written: written.toSorted() };
+};
+
+/** a board whose numbering was cut off half way is back in its place, by name */
+export const restoreBoards = (boardsDir: string) => {
+  for (const name of putBackLeft(
+    boardsDir,
+    (left, there) => withoutNumbers(left) === withoutNumbers(there),
+  ))
+    console.warn(
+      `vellum: put ${ name } back, its numbering was cut off half way`,
+    );
 };
 
 /** outside the job, so the designer's folder and its git hold only the boards */

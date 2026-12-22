@@ -1,9 +1,8 @@
-import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { AskState } from '../../wire/index.ts';
 import type { Ask, Asks } from './asks-file.ts';
-import { boardsDirOf, pinsOf } from './boards.ts';
+import { boardsDirOf, pinsOf, readBoard } from './boards.ts';
 import type { JobLog } from './job-log.ts';
 import { stateOf, threadOf } from './log.ts';
 import type { Log, ThreadsOfAsks } from './log.ts';
@@ -88,10 +87,9 @@ export const movedOnDisk = async (jobDir: string, asks: Asks, log: JobLog) => {
   const files = [ ...new Set(asks.asks.map((ask) => ask.board)) ];
   const entries = await Promise.all(
     files.map(async (file) => {
-      const html = await readFile(
-        join(boardsDirOf(jobDir, asks), file),
-        'utf8',
-      ).catch(() => undefined);
+      const html = await readBoard(join(boardsDirOf(jobDir, asks), file)).catch(
+        () => undefined,
+      );
 
       return [
         file,

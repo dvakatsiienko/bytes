@@ -3,6 +3,8 @@ import { readdir } from 'node:fs/promises';
 import type { ServerResponse } from 'node:http';
 import { join, sep } from 'node:path';
 
+import { restoreBoards } from '../numbers/index.ts';
+import { boardsDirOf, readAsks } from '../store/index.ts';
 import { watchJob } from './watch-job.ts';
 
 /**
@@ -29,6 +31,11 @@ export const openJobs = (root: string) => {
     if (known) drop(known);
     open.delete(name);
     if (!(await names()).includes(name)) return undefined;
+    await readAsks(join(root, name))
+      .then((asks) => restoreBoards(boardsDirOf(join(root, name), asks)))
+      .catch(() => {
+        // what is wrong with the job is said when it is read
+      });
     // another request opened it while the folder was read
     const raced = open.get(name);
     if (raced) return raced;

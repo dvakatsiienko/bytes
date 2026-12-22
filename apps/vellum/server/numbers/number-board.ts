@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 
-import { addressOf, findPart, NUMBER } from '../../wire/index.ts';
+import { findBySigns, NUMBER, signAddressOf } from '../../wire/index.ts';
 import { readMarkup } from './markup.ts';
 import type { Markup, Tag } from './markup.ts';
 import { pairUp } from './put-back.ts';
@@ -67,7 +67,7 @@ const settleTwins = (now: Markup, last: Markup | undefined) => {
 
   for (const [ number, tags ] of sharing) {
     const old = last?.tags.find((tag) => tag.number?.value === number);
-    const found = old && findPart(now.body, addressOf(old.part));
+    const found = old && findBySigns(now.body, signAddressOf(old.part));
     const keeper =
       tags.length === 1
         ? tags[ 0 ]
@@ -79,6 +79,10 @@ const settleTwins = (now: Markup, last: Markup | undefined) => {
 
   return wanted;
 };
+
+/** the board's text as the designer wrote it */
+export const withoutNumbers = (html: string) =>
+  html.replaceAll(new RegExp(` ${ NUMBER }="[^"]*"`, 'gu'), '');
 
 /** short and random, so one that is gone never comes back and no list of old ones is kept */
 const newNumber = (used: Set<string>): string => {

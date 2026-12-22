@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
 import type {
@@ -19,7 +18,7 @@ import {
 } from './ask-state.ts';
 import { readAsks, stampRounds, writeAsks } from './asks-file.ts';
 import type { Ask, Asks } from './asks-file.ts';
-import { boardsDirOf, revisionOf } from './boards.ts';
+import { boardsDirOf, readBoard, revisionOf } from './boards.ts';
 import { importOld, readJobLog } from './job-log.ts';
 import type { JobLog } from './job-log.ts';
 import { InputError } from './json-file.ts';
@@ -98,10 +97,7 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
     );
 
   if (isChanged || ready !== standing.ready) {
-    const html = await readFile(
-      join(boardsDirOf(jobDir, asks), ask.board),
-      'utf8',
-    );
+    const html = await readBoard(join(boardsDirOf(jobDir, asks), ask.board));
     await appendLog(jobDir, asks.round, [
       {
         ...lineOf('dima', asks.round),
