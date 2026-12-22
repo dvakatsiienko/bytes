@@ -63,5 +63,4 @@ writes from that pair only: a worktree's dev page (an offset port) on the live d
   `x:guide-ui-ux` for anything rendered. `DESIGN.md` binds on top of them for this app
 - the keyboard layout table in `src/keyboard.ts` carries a `oxfmt-ignore` line on purpose:
   one line per keyboard row, because the shape of that table is the keyboard
-- **a new mark** is fetched by art-kit's `logo.ts` into frame's `logos/marks`, then its file is copied to
-  `src/logos/` under the same name; the store stays in frame until frame folds into bytes (dima, 2026-11-23)
+- **a new mark** is fetched by art-kit's `logo.ts --store <this app>/src/logos`; the app keeps its own marks
