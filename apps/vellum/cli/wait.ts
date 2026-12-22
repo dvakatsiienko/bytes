@@ -39,13 +39,19 @@ export const wait = async (jobDir: string) => {
     const { fresh, shared, taken } = next;
     // both parts tell from one list, the newer one first, so a comment that is in both is printed once
     const told = new Set<number>();
-    const news = await blocksOf(log, [ ...shared, ...fresh ], jobDir, told);
-    const again = await blocksOf(log, taken, jobDir, told);
     /** a wait that is gone began to print it, and never said that it was out */
     const isCut = ({ id }: { id: string }) =>
       log.printing
         .get(id)
         ?.some((one) => one.pid !== process.pid && !isRunning(one)) === true;
+    const news = await blocksOf(
+      log,
+      [ ...shared, ...fresh ],
+      jobDir,
+      told,
+      new Set(fresh.flatMap((one) => (isCut(one) ? [ one.handover ] : []))),
+    );
+    const again = await blocksOf(log, taken, jobDir, told);
     const isStart = before === undefined;
     const isTold = again.length + news.length > 0;
     const job: Partial<JobView> =
@@ -57,9 +63,6 @@ export const wait = async (jobDir: string) => {
         'printed before, by another wait that still runs:',
         ...block,
       ]),
-      ...(fresh.some(isCut)
-        ? [ 'this may be a repeat: a wait was stopped while it printed it' ]
-        : []),
       ...news.flat(),
     ];
     before = next.before;
@@ -180,6 +183,7 @@ const blocksOf = async (
   parts: Log[ 'handovers' ],
   jobDir: string,
   told: Set<number>,
+  cut: ReadonlySet<string> = new Set(),
 ) => {
   const blocks: string[][] = [];
 
@@ -196,6 +200,9 @@ const blocksOf = async (
 
     for (const { number } of comments) told.add(number);
     blocks.unshift([
+      ...(cut.has(handover)
+        ? [ 'this may be a repeat: a wait was stopped while it printed it' ]
+        : []),
       ...describeHandover(log, own, jobDir),
       ...describeHandedOver(taken, jobDir),
     ]);

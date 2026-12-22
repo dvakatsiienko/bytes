@@ -411,6 +411,14 @@ describe('the log', () => {
     writeAsks(1, [ ask('ask-1', 'x or y?', [ 'x, but smaller', 'y' ]) ]);
     pin();
     await expect(writeAnswer(job, press)).resolves.toBeUndefined();
+
+    pin('ask-1');
+    const unpick = { id: 'ask-1', key: 'unpicked', note: '', pick: 'none' };
+    await writeAnswer(job, answerBody.parse(unpick));
+    pin();
+    await expect(
+      writeAnswer(job, answerBody.parse(unpick)),
+    ).resolves.toBeUndefined();
   });
 
   it('asks again before it changes an answer that was applied since he looked', async () => {
