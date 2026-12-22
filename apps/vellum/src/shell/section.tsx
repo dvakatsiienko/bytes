@@ -31,7 +31,7 @@ export const RootFallback = (props: FallbackProps) => {
       <div
         className = 'slab flex max-w-lg flex-col gap-3 rounded-3xl p-7'
         role = 'alert'>
-        <h1 className = 'text-xl font-semibold'>loupe stopped drawing</h1>
+        <h1 className = 'text-xl font-semibold'>vellum stopped drawing</h1>
         <p className = 'font-mono text-xs text-muted-foreground select-all'>
           { errorText(props.error) }
         </p>
@@ -40,7 +40,7 @@ export const RootFallback = (props: FallbackProps) => {
           size = 'sm'
           variant = 'outline'
           onClick = { () => location.reload() }>
-          reload loupe
+          reload vellum
         </Button>
       </div>
     </main>
@@ -61,7 +61,7 @@ const SectionFallback = (props: SectionFallbackProps) => {
       <div className = 'flex flex-col gap-1'>
         <p className = 'text-base font-semibold'>{ props.what } stopped drawing</p>
         <p className = 'text-sm text-muted-foreground'>
-          the rest of loupe still works
+          the rest of vellum still works
         </p>
       </div>
       <Button size = 'sm' variant = 'outline' onClick = { props.resetErrorBoundary }>

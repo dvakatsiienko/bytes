@@ -5,4 +5,5 @@
  */
 export { addressOfPin, findElements } from './find-elements.ts';
 export { findInFile } from './find-in-file.ts';
+export { changesOf, noteLastRound } from './last-round.ts';
 export { numberJob, restoreBoards } from './number-job.ts';

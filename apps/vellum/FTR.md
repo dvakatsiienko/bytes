@@ -13,16 +13,18 @@
 - ✅ a deep link opens an ask at its pin
   - given a job's boards and asks.json with 3 asks
   - when dima opens `/speak/ask/2`, cold or from another ask
-  - then the view zooms to its board and a ring frames the pin within 2 px, at zoom 0.37 and 2.0, in Chrome
+  - then the pin is in sight with its board around it, never closer than life size, and a ring frames it within 2 px, at zoom 0.37 and 2.0, in Chrome
+  - and when it is in sight already at a zoom he can read, the view stays; out of sight it comes at his zoom; the link pressed again shows it anew
   - and the ring follows its pin when the board's own layout moves: late fonts, a panel opened in a live board, a scroll
   - decision: the ring is drawn by the app over the board, never injected into the comp — the board stays the comp
   - decision: the link is a path (`/speak/ask/2`, `/speak/board/<name>`), the job in its first segment — an ask is a place (bytes AGENTS.md, url shape); moves are client-side, so the boards never reload (dima, 2026-10-02)
 - ✅ a moved target says so
   - given an ask whose pin is gone from its board
   - when vellum loads
-  - then the ask says «target moved» and the view frames the whole board, never an empty zoom
+  - then the ask says «the designer has to pin it again» and the view frames the whole board, never an empty zoom
   - and the ask is locked until the designer pins it again: no pick, no note, no reopen; it is left out of the open count, the bar, «send to designer» and «all answered», and an answer it already had stays on file, unsent
   - and the designer is told: the next handover, a `wait` that starts and `vellum round` name the answer as stuck, and what to put back; it goes with dima's next send after that
+  - and with every other ask answered the panel says «yours are all answered, 1 waits for the designer», and the ask says how to leave a word meanwhile: a comment
   - given an ask whose board left the canvas, or lost its file
   - then that ask alone says «its board is gone»; the page, the other boards and the other asks stand
   - decision: a moved ask is locked, not answered blind (dima, 2026-10-02)
@@ -39,6 +41,8 @@
   - when dima presses the tick beside the line, or Enter
   - then the ask reads «ready» and waits for the round; pressed again it is open, its pick and notes kept; any change takes the tick off
   - and with nothing picked or written the tick is off and says why, while Enter takes the recommendation and ticks it
+  - and the next ask that waits for him opens by itself, its element in sight; with none left the ticked one stays open
+  - and what he presses in the first 0.4 s there answers nothing: he has not read it
   - given the tick is held for 1.1 s, or ⌘Enter
   - then the ask is sent at once, and every ready one with it; let go after the fill shows, nothing happens
   - given one open ask is left
@@ -52,7 +56,8 @@
 - ✅ an ask's question is text
   - given an open ask
   - when dima selects or drags across its question
-  - then it shows whole, however long, and selects as text, ready to copy or have read aloud; only the ask's header line and its board line jump the view
+  - then it shows whole, however long, and selects as text, ready to copy or have read aloud
+  - and a click anywhere on a closed ask or comment opens it, a drag over its words only selects them
   - decision: a link never wraps a sentence (dima, 2026-10-02; x:guide-ui-ux)
 - ✅ notes on an ask
   - makes: a line for every note in the round's file, each with its time; nothing is overwritten
@@ -71,15 +76,21 @@
   - then it stands on the page with the reason, and so does each later press that leans on it, the tick and the send included, until he presses them again, saves the words alone (what he did on other asks goes too, the send does not), makes them a comment when their question is gone, or throws them away; plain words are never held back
   - given `asks.json` half written, or with a slip in it
   - then a press waits, as with a dead server, and nothing is refused
-  - and each press that waits can be thrown away by itself
+  - and each press that waits can be thrown away by itself, and «undo» puts it back where it stood
   - given a browser with no room to keep them
   - then the page says to stay open, and the words stay in their line too until they land
   - known limit: a press the server got and the page did not hear of is taken, also when he throws it away in between
+- ✅ what he throws away or takes back has an undo
+  - given words, a press or a comment of his own
+  - when dima presses «throw away» or «take back»
+  - then a line at the panel's foot names it with «undo» for ten seconds, longer under his pointer; each has a line of its own
+  - and a comment comes back as it was, its number and its place in the queue too; one an agent was told is gone meanwhile is told to it anew
+  - and a press comes back in its old order; one that something newer stands on already says so and waits for him
 - ✅ typed words are never lost
   - given a line half typed
   - when the page is reloaded, the server is stopped, or dima goes to another ask
   - then the words are saved, or still in that ask's line, or under the ask as «not saved yet»; the list marks the ask
-  - and the line keeps its focus while it saves, so a digit typed next picks nothing
+  - and Enter in it opens the next ask that waits; a digit still typed by the same hand picks nothing there
   - given the new round dropped the question, or gave its id to another
   - then the words show apart with their old question, until dima throws them away or makes them a comment with one press: on the element that still has the ask's pin, else on the whole board, with the old question in it
   - given an ask that loses its pin mid-line
@@ -87,7 +98,7 @@
 - ✅ a job file that breaks keeps the page
   - given an open page
   - when `asks.json` cannot be read
-  - then the last good version stays under a small banner naming the file; a cold open says «loupe cannot read the job»
+  - then the last good version stays under a small banner naming the file; a cold open says «vellum cannot read the job»
 - ✅ an ask's life is visible
   - given an answered ask that was handed over
   - when a `wait` prints it to the designer, who then marks it applied
@@ -98,7 +109,14 @@
   - given 3 open asks
   - then the tab reads `(3) speak · vellum` and the favicon carries 3
   - when all are answered, then the count is gone
+  - and the counts on «asks» and «comments» hold only what waits for him, and are gone at zero; a quiet dot on «comments» says that an agent resolved some since he looked
   - and a tab in the background follows within 15 s, or a minute once the browser slows it down; on the list of jobs the tab carries no count
+- ✅ what is new since the last round
+  - given a round that was announced before
+  - when the designer announces the next one with a board added and one changed
+  - then those two say «new» and «changed» beside their title, a dot when zoomed far out, and are framed on the minimap; the hidden numbers count for no change
+  - given the first round
+  - then a board changed after it was announced says «changed»
 - ✅ only nearby boards are live
   - given 20 boards
   - when dima pans
@@ -109,6 +127,11 @@
   - then the question and its spot are both on screen, and the line with its tick is whole
   - and an answered ask is one line, his answer whole beside the question; with nothing open the lamp sits on the first one that waits for him
   - and every key stands behind `?`
+- ✅ the panel put away
+  - given the panel beside the boards
+  - when dima presses `p`, or its button
+  - then the boards have the whole window, a view he made by hand stays and the overview fills the room, and no answer key works unseen; «panel» with what waits stands in the corner
+  - and `p`, the button, `j`, or anything he opens brings it back as it was
 - ✅ a line ties the open ask or comment to its spot
   - given an open ask or comment
   - when dima drags or zooms the boards, clicks the minimap, or scrolls the list
@@ -132,13 +155,15 @@
 - ✅ a board made interactive
   - when dima clicks a board
   - then it takes hover and play; Esc returns to panning
+  - and `c`, `j`, `k`, `p`, `r`, the digits and Enter still work, unless he types in the board, or Enter is on a button of its own
 
 - ✅ the list of jobs
   - given the server's jobs folder holds two jobs
   - when dima opens `/`, or a link to a job that is not there
-  - then every job shows by name, one click from its boards, and the missing one is named
+  - then every job shows by name and round, one click from the first thing in it that waits for him, and the missing one is named
   - and each shows its board that waits for him, small and drawn for real, what waits there («5 asks, 3 comments») and when it last changed
   - and the ones that wait come first, the newest first, and they alone carry the lamp
+  - and a job's bare link, `/<job>`, opens the first ask that waits, else the first comment that does, else the overview; inside the job the same path is the overview
   - decision: the server holds every job, so no job is picked at its start; the logo leads here, the job's title to its overview
 - ✅ a restarted server is heard
   - given a board open while the server stops and starts again
@@ -148,8 +173,9 @@
 - ✅ a comment on any element
   - given a board on screen
   - when dima presses `c` or «comment» and clicks an element
-  - then the element is framed as he points, a line opens beside it, and Enter or leaving the line saves the words; an empty line leaves nothing
+  - then the element is framed as he points, a line opens beside it, and Enter or leaving the line saves the words, which the line says under it; an empty line leaves nothing
   - and `c`, `j` and `k` work on a Ukrainian layout and with Caps Lock too
+  - and what he picked stays framed until he is done with the words, also with an ask open
   - and its bubble sits on the element, also after a reload; the pointer stays on for the next one until Esc
   - and many bubbles stand side by side, each opened by one click with the view unmoved; a board zoomed far out shows their count
   - and words typed when the server is down go by themselves once it is back; words in a line whose page went away are kept, said beside the asks too, and saved by one press; none is saved twice
@@ -157,10 +183,14 @@
 - ✅ the comment list
   - given comments on a job
   - when dima opens `/<job>/comments`, or one by its link `/<job>/comment/<n>`
-  - then «needs you» stands first with its count, then «resolved, new», then the ones with the agents; the link frames the element
+  - then «needs you» stands first with its count, then «resolved, new», then the ones «with the designer», or with whoever has them; the link frames the element
   - and he answers, resolves or reopens any of them, one an agent opened too; an answer on a resolved one opens it again
+  - and `r` resolves the open one
+  - and after Enter on an answer to one that waited for him, or a resolve, the next one that waits for him opens by itself
   - and one an agent resolved stays until he opened it and left it, or pressed «seen all»; the resolved ones show again on demand
-  - and one with a word of his says where that is, in a word or two: not sent, sent, read by designer, clio is on it, waiting for clio
+  - and one with a word of his says where that is, in a word or two: not sent, sent, read by the designer, clio is on it, waiting for clio
+  - and a row names the element as he would, «reset button in footer», and its board; a name too long loses its middle
+  - and his own comment with no answer yet offers «add to it» and «take back», nothing to answer or resolve
   - given his answer to a question clio opened
   - then it waits for clio until she has read it, whoever else was given it: it counts as nothing to send, the designer's block says «clio asked», and `comments --as clio` has it first
   - and one no agent has read can be reworded, one no agent has answered can be taken back
@@ -200,14 +230,14 @@
   - decision: a pick is no answer yet, the tick makes it one (dima, 2026-11-23); a tick after the round was sent is the last one again, so it sends the change
 - ✅ who listens
   - given the page open and no `vellum wait` on the job
-  - then the bar says «nobody listens now; it waits here» (the last words only while something waits), and «the designer is listening» within seconds of a `wait`; another page never counts, and a server just started says neither for 5 s
+  - then the bar says «nobody listens now; it waits here» while something waits for his press, and «the designer is listening» within seconds of a `wait`; another page never counts, and a server just started says neither for 5 s
   - given the server dies
   - then the bar says so within 5 s, and who starts it again: any agent's vellum command; the boards and the words stay
   - and with something not saved, the block that names it says it instead, so it is said in one place
-- ✅ send all
+- ✅ sending before the last tick
   - given three asks ready, one picked and not ticked, one open
-  - when dima presses «send all» in the panel (it was «send to designer» until the tick came)
-  - then the bar reads «3 of 5 ready, 1 picked, not ticked» until the press (a moved ask is locked and left out), the button's title says what sends them, the press hands the three over as one block, the other two stay, and the bar says «sent to the designer at HH:MM», with what is still open, waits for its pin, or was read
+  - when dima presses «send 3 now» in the panel; with nothing left open it is «send all»
+  - then the bar reads «3 of 5 ready, 1 picked, not ticked» until the press (a moved ask is locked and left out), the button's title says what sends them, the press hands the three over as one block, the other two stay, and the bar says in one line whether it arrived: «saved for the designer, read when it starts», «sent to the designer at HH:MM» or «read by the designer at HH:MM», a changed answer by that name, with what is still open or waits for its pin; under the comments it speaks of the comments
   - and an answer the designer has and dima unticked, changed or reopened waits too: the bar says «1 taken back, not sent», it goes with whatever is sent next, and the designer reads «taken back»; ticked again unchanged, nothing is told; an ask picked or noted and not ticked stays open and is not sent
 - ✅ the designer marks many answers in one call
   - given ten answers handed over
@@ -216,7 +246,7 @@
   - decision: `ask-1@2` is the second version the designer was given, so an answer handed over twice is never marked for words it did not read (clio, 2026-12-22)
 - ✅ comments go with the handover
   - given comments he wrote, answered, resolved, reopened or took back since the last handover
-  - when he presses «send all», or the last tick sends the round
+  - when he presses the send button, or the last tick sends the round
   - then `vellum wait` prints each of them whole beside the answers, as it was when he sent it, once, and names the ones another agent resolved meanwhile
   - and a second `wait` started beside one that still runs prints a comment both handovers took once, with the newest
   - and one line of the designer's block names the comments another agent answered or resolved since; his answer to the designer's own question stays «not sent» and goes whole, whoever spoke after it, and no other agent can claim it
@@ -233,6 +263,7 @@
 - ✅ the designer finds what dima said
   - when it runs `vellum replies`
   - then this round's asks show, each one short block: where it stands, its question, every version with its time, newest first; `--new`, `--round`, `--ask` and `--search` look through every round, `--all` prints them all; `--handover` prints one handover as `wait` did, its comments too
+  - and nothing the command prints carries a terminal's control characters, whatever he pasted
   - decision: old rounds go stale for the designer, so the current one is the default (dima, 2026-12-22)
 - ✅ finished rounds are cleared
   - makes: the finished rounds' files in the Trash

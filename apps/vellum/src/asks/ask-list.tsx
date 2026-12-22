@@ -3,20 +3,21 @@ import { cn } from 'cn';
 import { CheckIcon } from 'lucide-react';
 
 import type { AskView, JobView } from '../../wire/index.ts';
+import { askPath } from '../../wire/index.ts';
 import { Ask } from '@/asks/ask';
 import { AskLink } from '@/asks/ask-link';
-import { hasChoice, isLocked } from '@/asks/ask-order.ts';
+import { hasChoice, isLocked, nextOpenAsk } from '@/asks/ask-order.ts';
 import { useUnsavedAsks } from '@/asks/client.ts';
 import { draftKey, typeDraft, useDrafts } from '@/asks/drafts.ts';
 import { LeftDrafts } from '@/asks/note-line';
 import { useAskKeys } from '@/asks/use-ask-keys.ts';
 import { useSaveAnswer } from '@/asks/use-save-answer.ts';
-import { useInSight } from '@/nav';
+import { handleRowClick, useInSight } from '@/nav';
 
 /**
  * The round's asks, one open at a time. A question is text to read, copy or have
- * read aloud, so it is never inside a link: only an ask's header line and its
- * board line jump the view.
+ * read aloud, so it is never inside a link: a click anywhere on a closed row
+ * opens it, a drag over its words selects them.
  */
 export const AskList = (props: AskListProps) => {
   const drafts = useDrafts();
@@ -31,9 +32,7 @@ export const AskList = (props: AskListProps) => {
   useInSight(activeRef, active?.id);
 
   // with none open the lamp shows where to begin
-  const next = active
-    ? undefined
-    : job.asks.find((ask) => ask.state === 'open' && !isLocked(ask));
+  const next = active ? undefined : nextOpenAsk(job.asks);
 
   const askListJSX = job.asks.map((ask) => {
     const isActive = ask.id === active?.id;
@@ -47,6 +46,8 @@ export const AskList = (props: AskListProps) => {
       !(isActive || ask.isMoved) && ask.state !== 'open' && saidOf(ask) !== '';
 
     return (
+      // by keyboard its link opens it
+      // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
       <li
         key = { ask.id }
         ref = { isActive ? activeRef : undefined }
@@ -54,9 +55,16 @@ export const AskList = (props: AskListProps) => {
         data-open = { isActive || undefined }
         className = { cn(
           'mx-2 rounded-2xl',
-          isActive ? 'tile arrive my-2' : 'transition-colors hover:bg-card/60',
+          isActive
+            ? 'tile arrive my-2'
+            : 'cursor-pointer transition-colors hover:bg-card/60',
           isBrief && 'flex items-start gap-2 py-2 pr-3.5 text-sm/5',
-        ) }>
+        ) }
+        onClick = {
+          isActive
+            ? undefined
+            : (event) => handleRowClick(event, askPath(jobName, ask.id))
+        }>
         <AskLink
           ask = { ask.id }
           isCurrent = { isActive }
@@ -67,7 +75,7 @@ export const AskList = (props: AskListProps) => {
               ? '-my-2 h-9 shrink-0 rounded-2xl pr-0'
               : 'rounded-t-2xl pt-3 pb-1',
           ) }>
-          <StateMark ask = { ask } isActive = { isActive } isNext = { ask === next } />
+          <StateMark ask = { ask } isActive = { isActive } isNext = { ask.id === next } />
           <span className = 'font-medium tabular-nums'>{ ask.id }</span>
           <span
             className = { cn(
@@ -213,7 +221,9 @@ const StateMark = (props: {
 
 const wordOf = (ask: AskView, hasBoard: boolean, isTakenBack: boolean) => {
   if (ask.isMoved && ask.state === 'open')
-    return hasBoard ? 'target moved' : 'board gone';
+    return hasBoard
+      ? 'the designer has to pin it again'
+      : 'the designer took its board away';
   if (isTakenBack) return 'taken back, not sent';
 
   return {

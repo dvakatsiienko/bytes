@@ -1,6 +1,7 @@
 import type { MouseEvent, ReactNode } from 'react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
+import { cn } from 'cn';
 import { KeepScale, Virtualize } from 'react-zoom-pan-pinch';
 
 import type { Address, BoardView, CommentView } from '../../wire/index.ts';
@@ -16,6 +17,7 @@ import {
 } from '@/board/frame.ts';
 import { MOVED_EVENT } from '@/board/moved.ts';
 import { NEAR_MARGIN } from '@/geometry';
+import { MiddleCut } from '@/middle-cut';
 
 /**
  * One board at its canvas place. It is a live frame only while it is in view
@@ -33,11 +35,17 @@ export const Board = (props: BoardProps) => {
   const [ hovered, setHovered ] = useState<ElementBox | null>(null);
   const openBox =
     props.openComment === undefined ? undefined : boxes.get(props.openComment);
-  const ring =
-    pinRect ??
-    openBox ??
-    (props.isPointing ? hovered : null) ??
-    props.line?.box;
+  const ring = pinRect ?? openBox;
+  // what a click would take; what he writes on keeps a ring of its own until he is done with the words
+  const pointed = props.isPointing ? hovered : null;
+
+  // the box of the one before is still here for a moment after another ask opened
+  const pinTarget = pinRect?.id === props.pinId ? pinRect : undefined;
+  const target = props.pinId ? pinTarget : openBox;
+  const tellTarget = useEffectEvent(props.onTarget);
+  useEffect(() => {
+    if (target) tellTarget(props.pinId ?? String(props.openComment), target);
+  }, [ props.openComment, props.pinId, target ]);
 
   // the line from the panel ends on the ring
   useEffect(() => {
@@ -50,7 +58,7 @@ export const Board = (props: BoardProps) => {
   }, [ drawn ]);
 
   /** the element under the pointer, in board px; a key's click has no place, so it means the middle */
-  const pointed = (event: MouseEvent<HTMLElement>) => {
+  const spotAt = (event: MouseEvent<HTMLElement>) => {
     const cover = event.currentTarget.getBoundingClientRect();
     const scale = cover.width / props.board.w;
     const isKey = event.type === 'click' && event.detail === 0;
@@ -89,9 +97,26 @@ export const Board = (props: BoardProps) => {
         }}>
         <span
           data-title
-          className = 'block w-fit max-w-full truncate text-sm font-medium text-desk-ink'
-          title = { props.board.title }>
-          { props.board.title }
+          className = 'flex w-fit max-w-full items-center gap-1.5 text-sm font-medium text-desk-ink'>
+          <MiddleCut>{ props.board.title }</MiddleCut>
+          { props.board.change ? (
+            <span
+              data-change = { props.board.change }
+              title = { `${ props.board.change } since the last round` }
+              className = { cn(
+                'shrink-0 bg-desk-ink',
+                props.board.w * props.zoom < CHIP_PX
+                  ? 'size-1.5 rounded-full'
+                  : 'rounded-[4px] px-1.5 text-xs/4.5 text-background',
+              ) }>
+              <span
+                className = {
+                  props.board.w * props.zoom < CHIP_PX ? 'sr-only' : undefined
+                }>
+                { props.board.change }
+              </span>
+            </span>
+          ) : null }
         </span>
       </KeepScale>
       <Virtualize
@@ -128,22 +153,16 @@ export const Board = (props: BoardProps) => {
           width = { props.board.w }
         />
         { ring ? (
-          <motion.div
-            animate = {{ opacity: 1 }}
-            className = 'loupe-ring pointer-events-none absolute'
-            data-ring = { props.pinId ?? (openBox ? props.openComment : 'pointed') }
-            initial = {{ opacity: 0 }}
-            transition = {{ duration: props.isPointing || isStill ? 0 : 0.16 }}
-            style = {{
-              // the ring ends 5 screen px off the pin, so its corner is the pin's corner plus that gap
-              borderRadius: `calc(${ ring.radius }px + 5px / var(--zoom, 1))`,
-              height:       ring.h,
-              left:         ring.x,
-              top:          ring.y,
-              width:        ring.w,
-            }}
+          <Ring
+            box = { ring }
+            isStill = { isStill }
+            name = { props.pinId ?? String(props.openComment) }
           />
         ) : null }
+        { props.line ? (
+          <Ring isStill box = { props.line.box } name = 'writing' />
+        ) : null }
+        { pointed ? <Ring isStill box = { pointed } name = 'pointed' /> : null }
       </Virtualize>
       { props.isLive ? null : (
         <button
@@ -168,7 +187,7 @@ export const Board = (props: BoardProps) => {
 
               return;
             }
-            const { at, element, scale } = pointed(event);
+            const { at, element, scale } = spotAt(event);
             const isUp = event.clientY > innerHeight / 2;
             const near = LINE_NEAR_PX / scale;
             if (element)
@@ -198,7 +217,7 @@ export const Board = (props: BoardProps) => {
           onPointerLeave = { () => setHovered(null) }
           onPointerMove = { (event) => {
             if (props.isPointing)
-              setHovered(pointed(event).element?.box ?? null);
+              setHovered(spotAt(event).element?.box ?? null);
           } }
         />
       ) }
@@ -235,6 +254,31 @@ export const Board = (props: BoardProps) => {
   );
 };
 
+const Ring = (props: { box: ElementBox; isStill: boolean; name: string }) => {
+  const { box } = props;
+
+  return (
+    <motion.div
+      animate = {{ opacity: 1 }}
+      className = 'loupe-ring pointer-events-none absolute'
+      data-ring = { props.name }
+      initial = {{ opacity: 0 }}
+      transition = {{ duration: props.isStill ? 0 : 0.16 }}
+      style = {{
+        // the ring ends 5 screen px off the pin, so its corner is the pin's corner plus that gap
+        borderRadius: `calc(${ box.radius }px + 5px / var(--zoom, 1))`,
+        height:       box.h,
+        left:         box.x,
+        top:          box.y,
+        width:        box.w,
+      }}
+    />
+  );
+};
+
+/** a board narrower than this on screen has room for a dot, not for the word */
+const CHIP_PX = 200;
+
 /** how far from the press the line may open, in screen px */
 const LINE_NEAR_PX = 48;
 
@@ -257,6 +301,8 @@ interface BoardProps {
   /** keyboard focus landed on the board's cover */
   onReveal:    (board: string) => void;
   onSpot:      (spot: Spot) => void;
+  /** where the open ask's pin or the open comment's element is, in board px, each time that changes */
+  onTarget:    (key: string, box: ElementBox) => void;
   openComment: number | undefined;
   /** the open ask's pin on this board, ringed */
   pinId:       string | undefined;

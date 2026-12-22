@@ -8,6 +8,7 @@ export const useDrafts = lines.use;
 export const draftOf = lines.get;
 export const dropDraft = lines.drop;
 export const settleDraft = lines.settle;
+export const restoreDraft = lines.restore;
 
 export const lineName = (
   job: string,

@@ -4,7 +4,7 @@ import type { AskView } from '../../wire/index.ts';
 import { askIdOf, askPath, parseRoute } from '../../wire/index.ts';
 import { isLocked, isSent, stepAsk } from '@/asks/ask-order.ts';
 import { useReadAsks } from '@/asks/client.ts';
-import { letterOf, navigate } from '@/nav';
+import { isTyping, letterOf, navigate } from '@/nav';
 
 /** `1`–`9` pick an option, `0` leaves it to the designer, Enter ticks, ⌘Enter sends now, `j` / `k` move between asks */
 export const useAskKeys = ({ jobName, pick, tick }: AskKeys) => {
@@ -77,11 +77,6 @@ const OPTION_KEY = /^\d$/u;
 
 const isControl = (target: EventTarget | null) =>
   target instanceof HTMLAnchorElement || target instanceof HTMLButtonElement;
-
-const isTyping = (target: EventTarget | null) =>
-  target instanceof HTMLInputElement ||
-  target instanceof HTMLTextAreaElement ||
-  (target instanceof HTMLElement && target.isContentEditable);
 
 interface AskKeys {
   jobName: string;

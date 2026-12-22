@@ -34,6 +34,21 @@ export const groupsOf = (
   };
 };
 
+/** the next one that waits for him, below this one in the list and round again; none when nothing else does */
+export const nextNeedsYou = (
+  comments: readonly CommentView[],
+  current?: number,
+) => {
+  const waiting = groupsOf(comments, false).needsYou.filter(
+    ({ number }) => number !== current,
+  );
+
+  return (
+    waiting.find(({ number }) => current !== undefined && number < current) ??
+    waiting[ 0 ]
+  )?.number;
+};
+
 export const needsYou = (comments: readonly CommentView[]) =>
   comments.filter(({ turn }) => turn === 'dima').length;
 

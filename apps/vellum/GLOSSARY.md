@@ -20,6 +20,14 @@ _Avoid_: root, workspace
 The one program that writes a job and tells open pages what changed. Each checkout has its own; the page and the command only talk to it.
 _Avoid_: api, backend, dev server (that is vite, for work on the page)
 
+**Take back**:
+His own comment gone from the page, while no agent has answered it; an agent that read it is told. «undo» gives it back.
+_Avoid_: delete, remove
+
+**Throw away**:
+Words or a press of his that the server never got, gone from this browser. «undo» gives them back.
+_Avoid_: discard, dismiss
+
 **Board**:
 One artboard of a job, a `.dc.html` file, rendered live from the studio files.
 _Avoid_: frame, screen, comp
@@ -124,11 +132,11 @@ A comment with a word or an act of dima's that no handover carried and no agent 
 _Avoid_: unread, pending
 
 **Standing**:
-Where dima's last word on a comment is, in a word or two on its row: not sent, sent, read by designer, clio is on it, waiting for clio. Nothing stands there once it is his turn.
+Where dima's last word on a comment is, in a word or two on its row: not sent, sent, read by the designer, clio is on it, waiting for clio. Nothing stands there once it is his turn.
 _Avoid_: state, status
 
 **Listening**:
-A `wait` of the job runs right now, so a handover reaches the designer within seconds. With none the page says «nobody listens now», and the next `wait` gets it at its start.
+A `wait` of the job runs right now, so a handover reaches the designer within seconds. With none the page says «nobody listens now», or «saved for the designer» once it is sent, and the next `wait` gets it at its start.
 _Avoid_: online, connected
 
 **Needs you**:

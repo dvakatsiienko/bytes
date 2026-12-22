@@ -127,6 +127,17 @@ ab('set', 'viewport', '1440', '900');
 
 const gone = async () => {
   await say('dima', comment('one'), comment('two'), comment('three'));
+  // one with no answer yet has nothing to resolve
+  await write('comments/read', { by: 'clio' });
+  await say(
+    'clio',
+    ...[ 1, 2 ].map((number) => ({
+      comment: number,
+      id:      randomUUID(),
+      kind:    'reply',
+      text:    'which?',
+    })),
+  );
 
   // the plan's own replay
   await open('/ask/1');
@@ -152,20 +163,20 @@ const gone = async () => {
   await open('');
   await until(allSaved, (many) => many === 0);
   const [ one, two ] = round();
-  const [ , , , resolved, removed ] = comments();
+  const [ resolved, removed ] = comments().slice(6);
   check(
     'four presses to a dead server: the page counts them; closed and opened again, all four land once, in his order, with no press',
     count === 4 &&
       said.includes('also when you close this page') &&
       drawn[ 1 ] === 'true' &&
-      before.join() === '0,3' &&
+      before.join() === '0,6' &&
       round().length === 2 &&
       one.ask === 'ask-1' &&
       one.pick === 'put the strip on the page' &&
       !one.ready &&
       two.ask === 'ask-2' &&
       two.ready &&
-      comments().length === 5 &&
+      comments().length === 8 &&
       resolved.kind === 'resolve' &&
       removed.kind === 'remove' &&
       removed.comment === 3 &&
@@ -263,7 +274,9 @@ const gone = async () => {
   const written = comments().length;
   key('Enter');
   await rest(100);
-  await pressButton('send all');
+  // a tick leads on to the next ask
+  await at('/ask/1');
+  await pressButton('send …');
   await pressButton('reopen');
   await at('/comment/2');
   ab('focus', '[data-line]');
@@ -378,6 +391,8 @@ const hung = async () => {
 
   // the world changed while nobody heard him
   await say('dima', comment('one'), comment('two'));
+  await write('comments/read', { by: 'clio' });
+  await say('clio', { comment: 1, kind: 'reply', text: 'which?' });
   await open('/ask/1');
   await kill();
   ab('focus', 'aside textarea');
@@ -389,6 +404,8 @@ const hung = async () => {
   type('and then some');
   await pressButton('tick');
   await at('/ask/2');
+  // sooner than he can have read it, a key answers nothing
+  await rest(500);
   key('Enter');
   await at('/comment/1');
   ab('focus', '[data-line]');
@@ -431,7 +448,7 @@ const hung = async () => {
       said.includes("ask-1's options changed: pick again") &&
       said.includes('clio said more since') &&
       said.includes('done, thanks') &&
-      wordsOf(after.comments[ 0 ]) === 'one|one question first' &&
+      wordsOf(after.comments[ 0 ]) === 'one|which?|one question first' &&
       wordsOf(after.comments[ 1 ]) === 'two|fixed|a word of mine',
     stopped,
     said.slice(-700),

@@ -1,7 +1,15 @@
 import type { CommentView, CommentWrite } from '../../wire/index.ts';
 import type { Draft } from '@/comments/drafts.ts';
 import { draftOf, dropDraft, settleDraft } from '@/comments/drafts.ts';
-import { addPress, isPressed, unsavedOf, useOutbox } from '@/outbox';
+import { spokenName } from '@/comments/spoken.ts';
+import {
+  addPress,
+  isPressed,
+  throwAwayStopped,
+  unsavedOf,
+  useOutbox,
+} from '@/outbox';
+import { offerUndo } from '@/undo';
 
 /**
  * What dima says about comments. A line that is left more than once, by its
@@ -51,6 +59,21 @@ export const useWriteComment = (job: string) => {
     return true;
   };
 
+  const takeBack = (comment: CommentView) => {
+    const { number } = comment;
+    const id = crypto.randomUUID();
+    write(`take back #${ number }`, [
+      { comment: number, id, kind: 'remove', saw: sawOf(comment) },
+    ]);
+    offerUndo(`#${ number } is taken back`, () => {
+      // refused, it never went
+      if (!throwAwayStopped(id))
+        write(`#${ number } is wanted again`, [
+          { comment: number, id: crypto.randomUUID(), kind: 'restore' },
+        ]);
+    });
+  };
+
   const writes = outbox.presses.flatMap((press) =>
     press.call === 'comments' && press.job === job && !press.refused
       ? press.body.writes
@@ -65,6 +88,13 @@ export const useWriteComment = (job: string) => {
           (one.kind === 'resolve' ||
             one.kind === 'reopen' ||
             one.kind === 'remove') &&
+          one.comment === number,
+      ),
+    /** his answer to it, or its end, is on its way: it waits for him no more */
+    isAnswered: (number: number) =>
+      writes.some(
+        (one) =>
+          (one.kind === 'reply' || one.kind === 'resolve') &&
           one.comment === number,
       ),
     /** something he pressed on it did not reach the server */
@@ -94,6 +124,7 @@ export const useWriteComment = (job: string) => {
             )
           : [],
       ),
+    takeBack,
     write,
   };
 };
@@ -122,7 +153,7 @@ const writeOf = (
 };
 
 const saidOf = ({ kind, to }: Draft) => {
-  if (!('comment' in to)) return `a comment on ${ to.address.name }`;
+  if (!('comment' in to)) return `a comment on ${ spokenName(to.address) }`;
   const what = {
     open:    'an answer to',
     reply:   'an answer to',

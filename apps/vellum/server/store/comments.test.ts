@@ -83,13 +83,13 @@ const opening = (text: string, id = newId()): CommentWrite => ({
 
 const say = async (
   by: string,
-  kind: 'reopen' | 'remove' | 'reply' | 'resolve' | 'reword',
+  kind: 'reopen' | 'remove' | 'reply' | 'resolve' | 'restore' | 'reword',
   comment: number,
   text = '',
 ) => {
   const id = newId();
   const write =
-    kind === 'reopen' || kind === 'remove'
+    kind === 'reopen' || kind === 'remove' || kind === 'restore'
       ? { comment, id, kind }
       : { comment, id, kind, text };
   const [ written ] = await writeJobComments(job, by, [ write ]);
@@ -187,6 +187,38 @@ it('takes a removal or a reply that come at once, never both', async () => {
   expect(await writeJobComments(job, 'dima', [ opening('c') ])).toMatchObject([
     { comment: 3 },
   ]);
+});
+
+it('gives a comment back as it was, and tells it anew once an agent heard it was gone', async () => {
+  await writeJobComments(job, 'dima', [ opening('a') ]);
+  await sendToDesigner(job);
+  await readJobComments(job, 'designer');
+  const before = (await readJob(job)).comments;
+  await say('dima', 'remove', 1);
+  expect(await say('clio', 'restore', 1)).toBe('dima took it back');
+  expect(await say('dima', 'restore', 1)).toBe('taken');
+  expect((await readJob(job)).comments).toEqual(before);
+  expect((await readJob(job)).unsentComments).toBe(0);
+  expect(await say('dima', 'restore', 1)).toBe('it is there already');
+
+  await say('dima', 'remove', 1);
+  await readJobComments(job, 'designer');
+  await say('dima', 'restore', 1);
+  expect(await readJob(job)).toMatchObject({
+    comments:       [{ isUnsent: true, readBy: [], state: 'open' }],
+    unsentComments: 1,
+  });
+  expect(await say('designer', 'reply', 1, 'ok')).toContain('read it again');
+
+  // a refused answer tells it too
+  await readJobComments(job, 'designer');
+  await say('dima', 'remove', 1);
+  expect(await say('designer', 'reply', 1, 'ok')).toBe('dima took it back');
+  await say('dima', 'restore', 1);
+  expect(await readJob(job)).toMatchObject({
+    comments:       [{ isUnsent: true, readBy: [] }],
+    unsentComments: 1,
+  });
 });
 
 it('gives an agent only what waits for one, and one agent at a time', async () => {

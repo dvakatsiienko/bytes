@@ -163,7 +163,7 @@ boards lie on a stone-coloured desk, and one ceramic tool lies beside them. the 
 
 the tool has one lamp, and it is purple. it is lit where something waits for him, and a thin line runs from it to the spot on the board. everything else is warm stone and warm ink. a small lime mark says a thing is settled: ready, sent, or further on.
 
-the desk belongs to the boards, so loupe draws as little as it can on it: a title above each board, the ring, the comment bubbles, a small map. the page follows the system theme live. the boards keep their own colours in both themes, and so does the ring.
+the desk belongs to the boards, so vellum draws as little as it can on it: a title above each board, the ring, the comment bubbles, a small map. the page follows the system theme live. the boards keep their own colours in both themes, and so does the ring.
 
 **Key Characteristics:**
 - one material: a fine-grained matte ceramic, in warm stone by day and warm near-black by night
@@ -216,7 +216,7 @@ warm stone and warm ink; the two hues are signals, never decoration.
 - **Display** (600, 30px, -0.03em): the title of the jobs page.
 - **Headline** (600, 20px): the headings of the full-page errors.
 - **Title** (600, 17px on 24px, -0.01em): the open question, the opening words of the open comment, the summary with no ask open, a job's name.
-- **Wordmark** (600, 16px): «loupe» in the panel's head, and the heading of a part that stopped drawing.
+- **Wordmark** (600, 16px): «vellum» in the panel's head, «loupe», the mode, beside it in quiet ink, and the heading of a part that stopped drawing.
 - **Body** (400, 14px): the other questions, the why, notes, the round's status, board titles on the desk.
 - **Body Strong** (500, 14px): keys, tabs, his answer in an answered line.
 - **Label** (400, 12px): ask ids, states, times, hints, «recommended». counts and bubble numbers go to 600.
@@ -262,7 +262,7 @@ every ceramic part and the desk carry the same fine grain, a 180px tile drawn at
 
 **The Half Grain Rule.** on a 1x screen the grain is half as strong, since each grain is a whole pixel there.
 
-**The Zoom-Proof Line Rule.** any line loupe draws on the boards divides its width by the current zoom (`--zoom`), so it is as wide on screen at every zoom.
+**The Zoom-Proof Line Rule.** any line vellum draws on the boards divides its width by the current zoom (`--zoom`), so it is as wide on screen at every zoom.
 
 ## Shapes
 

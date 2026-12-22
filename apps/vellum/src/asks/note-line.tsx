@@ -5,9 +5,10 @@ import { Textarea } from '@ui/kit/components/textarea';
 import type { AskView, BoardView } from '../../wire/index.ts';
 import { hasChoice, hasNotes, isLocked, isSent } from '@/asks/ask-order.ts';
 import type { Draft } from '@/asks/drafts.ts';
-import { dropDraft, settleDraft } from '@/asks/drafts.ts';
+import { dropDraft, restoreDraft, settleDraft } from '@/asks/drafts.ts';
 import { TickButton } from '@/asks/tick-button';
-import { addPress, noteAsComment } from '@/outbox';
+import { addPress, isPressed, noteAsComment } from '@/outbox';
+import { offerUndo } from '@/undo';
 
 /**
  * The line under an ask, and its tick: Enter saves the words and ticks, leaving
@@ -38,9 +39,14 @@ export const NoteLine = (props: NoteLineProps) => {
         : 'nothing to tick yet: pick, write a note, or press Enter for the recommended one';
     }
     if (ask.state !== 'open' && !hasDraft) return null;
-    if (props.isLast) return 'the last open ask: its tick sends the round';
+    if (props.isLast)
+      return hasDraft
+        ? 'the last open ask: Enter saves this and sends the round'
+        : 'the last open ask: its tick sends the round';
 
-    return hasDraft ? null : 'no answer until you tick it';
+    return hasDraft
+      ? 'Enter saves this and ticks the ask'
+      : 'no answer until you tick it';
   })();
 
   return (
@@ -129,7 +135,15 @@ export const LeftDrafts = (props: {
               make it a comment on its board
             </Button>
           ) : null }
-          <Button size = 'sm' variant = 'ghost' onClick = { () => dropDraft(key) }>
+          <Button
+            size = 'sm'
+            variant = 'ghost'
+            onClick = { () => {
+              dropDraft(key);
+              offerUndo(`thrown away: your words on ${ ask }`, () =>
+                restoreDraft(key, draft, isPressed),
+              );
+            } }>
             throw away
           </Button>
         </div>

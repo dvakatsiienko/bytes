@@ -7,16 +7,26 @@ import { useSyncExternalStore } from 'react';
  */
 export const usePath = () => useSyncExternalStore(subscribe, read);
 
-/** a link to the path already open moves nothing; this asks the surface to frame it again */
+/** a link to the path already open moves nothing; this tells the surface to frame it again, and the panel to show it */
 export const REFRAME_EVENT = 'loupe:reframe';
 
 export const navigate = (path: string, state: object | null = null) => {
   if (path === location.pathname) {
-    if (state === null) window.dispatchEvent(new Event(REFRAME_EVENT));
+    window.dispatchEvent(
+      new CustomEvent<Reframe>(REFRAME_EVENT, {
+        detail: { isInPlace: state === IN_PLACE },
+      }),
+    );
 
     return;
   }
   history.pushState(state, '', path);
+  window.dispatchEvent(new PopStateEvent('popstate'));
+};
+
+/** a link that leads on by itself: Back goes to where he came from, not to it */
+export const leadOn = (path: string) => {
+  history.replaceState(null, '', path);
   window.dispatchEvent(new PopStateEvent('popstate'));
 };
 
@@ -30,16 +40,32 @@ export const openInPlace = (event: MouseEvent<HTMLAnchorElement>) =>
 
 export const isInPlace = () =>
   (history.state as Partial<typeof IN_PLACE> | null)?.isInPlace === true;
-const IN_PLACE = { isInPlace: true };
+export const IN_PLACE = { isInPlace: true };
+
+/** a closed row opens wherever it is clicked; its words are still his to select, and what is pressed in it keeps its own press */
+export const handleRowClick = (event: MouseEvent, path: string) => {
+  if (
+    isPlain(event) &&
+    !(event.target as Element).closest('a, button, textarea') &&
+    getSelection()?.isCollapsed !== false
+  )
+    navigate(path);
+};
+
+const isPlain = (event: MouseEvent) =>
+  event.button === 0 &&
+  !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
 
 const follow = (event: MouseEvent<HTMLAnchorElement>, state: object | null) => {
-  const isPlain =
-    event.button === 0 &&
-    !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
-  if (!isPlain) return;
+  if (!isPlain(event)) return;
   event.preventDefault();
   navigate(event.currentTarget.pathname, state);
 };
+
+export interface Reframe {
+  /** pressed on the boards: he sees it already */
+  isInPlace: boolean;
+}
 
 const subscribe = (onChange: () => void) => {
   window.addEventListener('popstate', onChange);

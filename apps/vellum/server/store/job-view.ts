@@ -2,6 +2,7 @@ import { readdir, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
 import type { Answer, AskView, JobView } from '../../wire/index.ts';
+import { changesOf } from '../numbers/index.ts';
 import { askStateOf, movedOf, threadsOfAsks } from './ask-state.ts';
 import { readAsks } from './asks-file.ts';
 import type { Ask } from './asks-file.ts';
@@ -79,14 +80,22 @@ export const readJob = async (jobDir: string): Promise<JobView> => {
   const current = new Map(
     asks.asks.map((ask) => [ threadOf(log, ask, asks.round), ask.id ]),
   );
+  const changes = await changesOf(
+    jobDir,
+    asks.round,
+    new Map(boards.map(({ file, html }) => [ file, html ])),
+  );
   const { broken, comments, unsent } = await commentViews(
     jobDir,
     new Map(boards.map(({ file, html }) => [ file, html ])),
   );
 
   return {
-    asks:           askViews,
-    boards:         boards.map(({ html: _html, pins: _pins, ...board }) => board),
+    asks:   askViews,
+    boards: boards.map(({ html: _html, pins: _pins, ...board }) => ({
+      ...board,
+      change: changes.get(board.file),
+    })),
     brokenComments: broken,
     comments,
     movedAt:        await lastChangeOf([
@@ -99,10 +108,12 @@ export const readJob = async (jobDir: string): Promise<JobView> => {
     ]),
     name:  basename(jobDir),
     round: asks.round,
-    sent:  log.handovers.map(({ at, by, id, round }) => ({
+    sent:  log.handovers.map(({ at, by, id, round, versions }) => ({
       at,
       by,
+      isChange:  Object.values(versions ?? {}).some((version) => version > 1),
       isPrinted: log.delivered.has(id),
+      printedAt: log.delivered.get(id)?.[ 0 ]?.at,
       round,
     })),
     stuck: waitingThreads(log, { ...threads, locked: new Set() }).flatMap(

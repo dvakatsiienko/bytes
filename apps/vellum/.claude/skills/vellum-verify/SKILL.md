@@ -64,9 +64,13 @@ them needs a fresh `start`.
   - red: `server/store/job-view.ts` `threads.locked.has(thread)` → `false` → `🐞 an answer whose pin went away`; `src/http/index.ts` `503` → `599` → `🐞 a press on a half-written asks.json waits`
 - `$K line 5299` — **the line from the panel to the spot**, 3 checks, about 25 s: read after every paint of a pinch, a drag, two glides and a scroll, at
   three zooms: one piece, ends on the ring, or on an arrow at the edge the spot lies behind. red: draw it in `requestAnimationFrame` on a move
-- `$K long 5298` — **a long handover**, 3 checks, about 10 s, no browser: 40 answers in one send, 30 long comments in another, no part that a
+- `$K undo 5299` — **what he throws away comes back**, and the list under his hand, 14 checks, about 40 s: a click and a drag on a
+  closed row, the panel put away and back, `r`, a comment taken back, a press thrown away, an offer that ends
+  - red: `src/nav/history.ts` `getSelection()?.isCollapsed !== false` → `true` → `🐞 a drag over a closed question`;
+    `server/comments/comment-log.ts` `Object.assign(comment, comment.before)` → `dimaSpoke()` turns the test «gives a comment back» red
+- `$K long 5298` — **a long handover**, 4 checks, about 10 s, no browser: 40 answers in one send, 30 long comments in another, no part that a
   Monitor cuts, and the last line and the mark line run as printed
-- `$K bar 5296` — **who listens**, and where his words are, 5 checks, about 20 s: a `wait` that starts and is killed, one comment from «not sent» to
+- `$K bar 5296` — **who listens**, and where his words are, 6 checks, about 20 s: a `wait` that starts and is killed, one comment from «not sent» to
   «clio is on it», an answer that waits for clio, three comments after the round, a dead server
   - red: `server/http/jobs.ts` `job.waits.add(res)` taken out → `🐞 who listens`; `server/comments/comment-log.ts` `askerOf` giving `undefined` → `🐞 his answer to clio`
 - `$K links 5295` — **one link per round**, and a new build under an open page, 3 checks, about 40 s
@@ -81,7 +85,7 @@ them needs a fresh `start`.
   - red: `src/asks/client.ts` `isHidden ? HIDDEN_MS : ` taken out → `🐞 a tab in the background`;
     `src/asks/use-save-answer.ts` `() => () => saveLast()` → `() => () => {}` → `🐞 typed words, the list of jobs`
 - `$K broken 5291 <job>` — **a broken asks.json**: plants invalid json; an open page keeps its asks under a
-  banner, a cold one says «loupe cannot read the job»; restores the file byte for byte (`cmp`) and waits for the asks to come back.
+  banner, a cold one says «vellum cannot read the job» (before step 47 «loupe cannot read the job»); restores the file byte for byte (`cmp`) and waits for the asks to come back.
   - red: `src/shell/loupe.tsx` `if (!job.data)` → `if (job.isError)` — the open page loses its asks →
     `🐞 … no banner, 0 asks`
 - `$K parallel 5291 <job> [n]` — **parallel POSTs**: n notes (default 8) posted to `ask-1` at once;

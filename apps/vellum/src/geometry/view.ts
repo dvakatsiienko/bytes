@@ -111,6 +111,75 @@ export const revealRect = (
 };
 
 /**
+ * The view that shows one element with the board around it, never closer than
+ * life size. null when it is in sight and can be read: his own zoom stays. One
+ * out of sight at a zoom he can read is brought to him at that zoom. `cover` is
+ * what lies over the surface, in screen px: nothing under it is in sight.
+ */
+export const frameElement = (
+  element: Rect,
+  board: Rect,
+  view: View | undefined,
+  viewport: Size,
+  cover?: Rect,
+): View | null => {
+  const pad = Math.min(EDGE, viewport.w / 5, viewport.h / 5);
+  const fit = Math.min(1, frameRect(element, viewport, pad).scale);
+  const isReadable =
+    view !== undefined && view.scale >= Math.min(READABLE, fit);
+  if (isReadable) {
+    const seen = {
+      h: element.h * view.scale,
+      w: element.w * view.scale,
+      x: view.x + element.x * view.scale,
+      y: view.y + element.y * view.scale,
+    };
+    const isInside =
+      seen.x >= SIGHT_PAD &&
+      seen.y >= SIGHT_PAD &&
+      seen.x + seen.w <= viewport.w - SIGHT_PAD &&
+      seen.y + seen.h <= viewport.h - SIGHT_PAD;
+    if (isInside && !(cover && isOver(seen, cover))) return null;
+  }
+  const scale = isReadable && view.scale <= fit ? view.scale : fit;
+  // the element in the middle, but no more desk than the pad while the board has more to show
+  const place = (
+    start: number,
+    size: number,
+    from: number,
+    all: number,
+    room: number,
+  ) => {
+    if (all * scale <= room - 2 * pad)
+      return room / 2 - (from + all / 2) * scale;
+    const middle = room / 2 - (start + size / 2) * scale;
+
+    return Math.min(
+      pad - from * scale,
+      Math.max(room - pad - (from + all) * scale, middle),
+    );
+  };
+
+  return {
+    scale,
+    x: place(element.x, element.w, board.x, board.w, viewport.w),
+    y: place(element.y, element.h, board.y, board.h, viewport.h),
+  };
+};
+/** the desk a framed element's board may leave at an edge, in screen px: more than the minimap is high */
+const EDGE = 160;
+/** from this zoom on a board's words can be read */
+const READABLE = 0.5;
+/** nearer to the edge than this is not in sight, in screen px */
+const SIGHT_PAD = 16;
+
+const isOver = (one: Rect, other: Rect) =>
+  one.x < other.x + other.w &&
+  other.x < one.x + one.w &&
+  one.y < other.y + other.h &&
+  other.y < one.y + one.h;
+
+/**
  * Where round marks of one size go so that none covers another: each keeps its
  * own point when that is free, else it takes the nearest free spot to the right,
  * then the rows below. The first of the list keeps its place.

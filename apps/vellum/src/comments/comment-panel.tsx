@@ -7,10 +7,19 @@ import { commentPath, commentsPath } from '../../wire/index.ts';
 import type { useWriteComment } from '@/comments/client.ts';
 import { sawOf } from '@/comments/client.ts';
 import { Comment } from '@/comments/comment';
-import { groupOf, groupsOf } from '@/comments/comment-order.ts';
+import { groupOf, groupsOf, nextNeedsYou } from '@/comments/comment-order.ts';
 import type { Placed } from '@/comments/comment-order.ts';
-import { dropDraft, lineName, useDrafts } from '@/comments/drafts.ts';
-import { handleLinkClick, letterOf, navigate } from '@/nav';
+import {
+  dropDraft,
+  lineName,
+  restoreDraft,
+  useDrafts,
+} from '@/comments/drafts.ts';
+import { agentNames, spokenName } from '@/comments/spoken.ts';
+import { waitsFor } from '@/comments/standing.ts';
+import { handleLinkClick, letterOf, navigate, UNREAD_MS } from '@/nav';
+import { isPressed } from '@/outbox';
+import { offerUndo } from '@/undo';
 
 /**
  * The job's comments, one open at a time: first what waits for his word, then
@@ -67,6 +76,8 @@ export const CommentPanel = (props: CommentPanelProps) => {
   }, [ openComment ]);
   useEffect(() => () => lookedAt(leftRef.current), []);
 
+  // the same hand must not resolve what opened by itself a moment ago
+  const openedAtRef = useRef(Number.NEGATIVE_INFINITY);
   const step = useEffectEvent((direction: 1 | -1) => {
     const index = order.findIndex(({ number }) => number === openComment);
     const next =
@@ -88,6 +99,8 @@ export const CommentPanel = (props: CommentPanelProps) => {
       const letter = letterOf(event);
       if (letter === 'j') step(1);
       if (letter === 'k') step(-1);
+      if (letter === 'r' && performance.now() - openedAtRef.current > UNREAD_MS)
+        document.querySelector<HTMLElement>('[data-resolve]')?.click();
       if (event.key === 'Enter') {
         const line = document.querySelector<HTMLTextAreaElement>(
           '[data-line*="/reply/"]',
@@ -113,6 +126,15 @@ export const CommentPanel = (props: CommentPanelProps) => {
           isOpen = { comment.number === openComment }
           job = { job }
           write = { write }
+          onDone = { () => {
+            const next = nextNeedsYou(
+              job.comments.filter(({ number }) => !write.isAnswered(number)),
+              comment.number,
+            );
+            if (next === undefined) return;
+            openedAtRef.current = performance.now();
+            navigate(commentPath(job.name, next));
+          } }
         />
       );
     });
@@ -154,7 +176,10 @@ export const CommentPanel = (props: CommentPanelProps) => {
           <Fragment key = { id }>
             <div className = 'flex h-10 items-end justify-between px-5.5 pb-1 text-xs text-muted-foreground'>
               <h2 className = 'font-semibold'>
-                { title } <span className = 'tabular-nums'>{ comments.length }</span>
+                { id === 'waiting'
+                  ? `with ${ agentNames(comments.map(waitsFor)) }`
+                  : title }{ ' ' }
+                <span className = 'tabular-nums'>{ comments.length }</span>
               </h2>
               { id === 'resolvedNew' ? (
                 <Button
@@ -191,7 +216,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
 const GROUPS = [
   { id: 'needsYou', title: 'needs you' },
   { id: 'resolvedNew', title: 'resolved, new' },
-  { id: 'waiting', title: 'with the agents' },
+  { id: 'waiting', title: 'with an agent' },
   { id: 'resolved', title: 'resolved' },
 ] as const;
 
@@ -270,7 +295,16 @@ const LeftLines = (props: {
             onClick = { () => props.write.saveLine(name) }>
             save
           </Button>
-          <Button size = 'sm' variant = 'ghost' onClick = { () => dropDraft(name) }>
+          <Button
+            size = 'sm'
+            variant = 'ghost'
+            onClick = { () => {
+              dropDraft(name);
+              offerUndo(
+                `thrown away: your words on ${ 'comment' in to ? `#${ to.comment }` : spokenName(to.address) }`,
+                () => restoreDraft(name, draft, isPressed),
+              );
+            } }>
             throw away
           </Button>
         </div>

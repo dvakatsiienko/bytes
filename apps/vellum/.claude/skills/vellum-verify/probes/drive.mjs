@@ -55,9 +55,19 @@ export const drive = (port, job, session) => {
   };
   const button = (words) =>
     js((text) => {
-      const found = [ ...document.querySelectorAll('button') ].find(
-        (one) => one.innerText.trim() === text && !one.disabled,
-      );
+      const found = [ ...document.querySelectorAll('button') ].find((one) => {
+        // the key drawn on a button is none of its words
+        const words = [ ...one.childNodes ]
+          .filter(({ nodeName }) => nodeName !== 'KBD')
+          .map(({ textContent }) => textContent)
+          .join('')
+          .trim();
+
+        return (
+          (text === 'send …' ? words.startsWith('send ') : words === text) &&
+          !one.disabled
+        );
+      });
       if (!found) return null;
       const { height, width, x, y } = found.getBoundingClientRect();
 

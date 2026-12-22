@@ -130,14 +130,16 @@ export interface AskView {
 }
 
 export interface BoardView {
-  file:  string;
-  h:     number;
-  name:  string;
-  rev:   string;
-  title: string;
-  w:     number;
-  x:     number;
-  y:     number;
+  /** against the round before, in the first one against the boards as it was announced; nothing from a server older than this */
+  change?: 'changed' | 'new' | undefined;
+  file:    string;
+  h:       number;
+  name:    string;
+  rev:     string;
+  title:   string;
+  w:       number;
+  x:       number;
+  y:       number;
 }
 
 export interface JobView {
@@ -155,11 +157,14 @@ export interface JobView {
   round:          number;
   /** every handover so far, oldest first */
   sent: {
-    at:        string;
-    by:        'all answered' | 'send to designer';
+    at:         string;
+    by:         'all answered' | 'send to designer';
+    /** it holds an answer the designer had in other words */
+    isChange?:  boolean;
     /** a `wait` gave it to the designer */
-    isPrinted: boolean;
-    round:     number;
+    isPrinted:  boolean;
+    printedAt?: string | undefined;
+    round:      number;
   }[];
   /** answers no handover can take: their asks have no pin, or no board */
   stuck:            string[];

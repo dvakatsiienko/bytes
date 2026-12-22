@@ -201,6 +201,22 @@ describe('a comment on a numbered board', () => {
 });
 
 /** the elements a board draws, `n1` for `data-vellum="n1"` */
+it('keeps the words of a part apart to show, and as they stand to find it by', () => {
+  const [ box, , , , plain ] = drawn(
+    '<div><b>3</b><b>fish</b><i>live</i>, now</div><p>free tier</p>',
+  );
+  expect(box && addressOf(box)).toMatchObject({
+    spoken: '3 fish live, now',
+    text:   '3fishlive, now',
+  });
+  // the words of a field are no words of the box around it
+  const [ form ] = drawn(
+    '<div><b>Notes</b><textarea>draft</textarea><i>save</i></div>',
+  );
+  expect(form && addressOf(form)).toMatchObject({ spoken: 'Notes save' });
+  expect(plain && addressOf(plain)).not.toHaveProperty('spoken');
+});
+
 const drawn = (html: string) =>
   readMarkup(
     `<body>${ html.replaceAll(/ (n\d)/gu, ' data-vellum="$1"') }</body>`,

@@ -88,7 +88,9 @@ export const Leader = (props: { place: string }) => {
 
 /** the ring as a part of its board; the one seen last while its board is no live frame */
 const seenNow = (last: Seen | undefined): Seen | undefined => {
-  const ring = document.querySelector('[data-ring]:not([data-ring="pointed"])');
+  const ring = document.querySelector(
+    '[data-ring]:not([data-ring="pointed"], [data-ring="writing"])',
+  );
   const sheet = ring?.closest('[data-board]');
   if (!(ring && sheet)) {
     if (!last?.sheet.isConnected) return undefined;

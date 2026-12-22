@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { Kbd } from '@ui/kit/components/kbd';
@@ -39,7 +40,8 @@ export const useCommentPointer = () => {
 };
 
 export const CommentPointer = (props: {
-  pointer: ReturnType<typeof useCommentPointer>;
+  children?: ReactNode;
+  pointer:   ReturnType<typeof useCommentPointer>;
 }) => {
   const { isPointing, toggle } = props.pointer;
 
@@ -63,6 +65,7 @@ export const CommentPointer = (props: {
         } }>
         <MessageSquarePlusIcon aria-hidden /> comment <Kbd>c</Kbd>
       </Button>
+      { props.children }
     </div>
   );
 };

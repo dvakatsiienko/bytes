@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useSyncExternalStore } from 'react';
 
-import { createOutbox } from '@/outbox/outbox.ts';
+import { createOutbox, isStopped } from '@/outbox/outbox.ts';
 import type { Press } from '@/outbox/outbox.ts';
 
 /** this page's one outbox */
@@ -9,6 +9,15 @@ export const outbox = createOutbox();
 export const addPress = outbox.add;
 /** as it is this moment, for a press that comes before the page has drawn the one before it */
 export const outboxNow = outbox.read;
+/** one press of these, by its id */
+export const throwAwayStopped = (id: string) => {
+  const press = outbox
+    .read()
+    .presses.find((one) => one.id === id && isStopped(one));
+  if (press) outbox.throwAway(press);
+
+  return press !== undefined;
+};
 /** these words were pressed already, and only stay in their line because the browser has no room */
 export const isPressed = (id: string) =>
   outbox.read().presses.some((press) => press.id === id);

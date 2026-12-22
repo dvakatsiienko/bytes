@@ -9,12 +9,14 @@ export const addressOf = (element: Part): Address => {
   const sharing = element.number
     ? withNumber(rootOf(element), element.number)
     : sameTag(element);
+  const spoken = spokenOf(element);
 
   return {
     ...signAddressOf(element, sharing),
     beside: besideOf(element),
     number: element.number,
     shared: element.number ? sharing.length : 0,
+    ...(spoken === textOf(element) ? {} : { spoken }),
   };
 };
 
@@ -375,6 +377,21 @@ const labelOf = (element: Part) => {
 const nameOf = (signs: Signs) => signs.label || short(signs.text) || signs.kind;
 
 const textOf = (element: Part | null) => squash(element?.text ?? '');
+/** «3», «fish» and «live» in one box are three words, not «3fishlive» */
+const spokenOf = (element: Part): string => {
+  const pieces: string[] = [];
+  let from = 0;
+
+  for (const child of element.children) {
+    const at = element.text.indexOf(child.text, from);
+    if (at === -1) continue;
+    pieces.push(element.text.slice(from, at), spokenOf(child));
+    from = at + child.text.length;
+  }
+  pieces.push(element.text.slice(from));
+
+  return squash(pieces.join(' ')).replaceAll(/ (?=[,.;:!?)])/gu, '');
+};
 const squash = (text: string) => text.replaceAll(/\s+/gu, ' ').trim();
 const short = (text: string) =>
   text.length > NAME_LENGTH ? `${ text.slice(0, NAME_LENGTH).trim() }…` : text;
@@ -408,6 +425,8 @@ export interface Address extends SignAddress {
   number?: string | undefined;
   /** how many elements carried that number, itself included */
   shared:  number;
+  /** its words with a space between its parts, where the text runs them into one another; to show, never to find it by */
+  spoken?: string | undefined;
 }
 
 export interface SignAddress extends Signs {

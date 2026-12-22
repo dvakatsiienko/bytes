@@ -68,7 +68,7 @@ export const describeHandover = (
       ? [
           `  once a board shows them: bun run vellum mark ${ shellWord(jobDir) } ${ answers
             .filter(({ ready }) => ready)
-            .map(({ name }) => name)
+            .map(({ name }) => shellWord(name))
             .join(' ') } applied VERSION`,
         ]
       : []),

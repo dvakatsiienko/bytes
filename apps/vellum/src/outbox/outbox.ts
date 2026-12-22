@@ -97,6 +97,7 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
     try {
       const refused = await send(press);
       held.delete(job);
+      if (!refused) noteLanded(press);
       // thrown away while it was on its way
       if (!read().some(({ place }) => place === press.place)) return true;
       if (refused && !press.isQuiet) stop(refused.press, refused.why);
@@ -209,10 +210,33 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
         listeners.delete(listener);
       };
     },
+    /** returns the way to have them again, each where it stood among the others */
     throwAway: (press: Press) => {
-      for (const one of groupOf(read(), press)) forget(one);
+      const thrown = groupOf(read(), press);
+
+      for (const one of thrown) forget(one);
       tell();
       wake();
+
+      return () => {
+        for (const one of thrown) {
+          const isLate =
+            !isStopped(one) &&
+            subjectsOf(one).some(
+              (subject) => (landedOf(one.job)[ subject ] ?? '') > one.place,
+            );
+          keep(
+            isLate
+              ? {
+                  ...one,
+                  refused: 'what you pressed there later is saved already',
+                }
+              : one,
+          );
+        }
+        tell();
+        wake();
+      };
     },
   };
 };
@@ -221,6 +245,29 @@ const PREFIX = 'unsent-press/';
 const RETRY_MS = 2000;
 /** longer than a call waits for its answer */
 const TURN_MS = 15_000;
+
+/** the newest press that landed on each ask and comment, from any tab: one thrown away must not come back on top of it */
+const landedOf = (job: string): Record<string, string> => {
+  try {
+    return JSON.parse(localStorage.getItem(LANDED + job) ?? '{}');
+  } catch {
+    return {};
+  }
+};
+/** only the tab whose turn it is writes here */
+const noteLanded = (press: Press) => {
+  const places = landedOf(press.job);
+
+  for (const subject of subjectsOf(press))
+    if ((places[ subject ] ?? '') < press.place) places[ subject ] = press.place;
+
+  try {
+    localStorage.setItem(LANDED + press.job, JSON.stringify(places));
+  } catch {
+    // full or blocked: an undo is then as sure as the browser lets it be
+  }
+};
+const LANDED = 'landed-press/';
 
 const storedPresses = () => {
   try {

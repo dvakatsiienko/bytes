@@ -103,14 +103,23 @@ const onVisibility = (onChange: () => void) => {
 };
 
 /** many jobs read once, for a glance at each: no channel of their own, so a list of them stays cheap */
-export const useJobGlances = (jobs: readonly string[]) =>
-  useQueries({
+export const useJobGlances = (jobs: readonly string[]) => {
+  const outbox = useOutbox();
+
+  return useQueries({
     combine: (reads) => ({
       pending: new Set(jobs.filter((_job, index) => reads[ index ]?.isPending)),
-      views:   new Map(reads.map(({ data }, index) => [ jobs[ index ], data ])),
+      views:   new Map(
+        reads.map(({ data }, index) => {
+          const job = jobs[ index ] ?? '';
+
+          return [ job, data && withPresses(data, pressesOf(outbox, job)) ];
+        }),
+      ),
     }),
     queries: jobs.map((job) => ({ ...jobOptions(job), staleTime: 5000 })),
   });
+};
 
 /** the jobs this server holds, by name */
 export const useJobs = () => useQuery(jobsOptions);
@@ -258,10 +267,16 @@ export const reopenAsk = (job: string, ask: AskView) => {
   });
 };
 
-/** «send all»: hands over what he said until now */
+/** hands over what he said until now, whatever is still open */
 export const sendToDesigner = (job: string) => {
   const id = crypto.randomUUID();
-  addPress({ body: { key: id }, call: 'send', id, job, says: 'send all' });
+  addPress({
+    body: { key: id },
+    call: 'send',
+    id,
+    job,
+    says: 'send what was ready',
+  });
 };
 
 /** a tab in the background asks this often */

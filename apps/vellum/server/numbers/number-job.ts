@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import {
   copyFileSync,
   existsSync,
@@ -6,17 +6,16 @@ import {
   readdirSync,
   readFileSync,
   readlinkSync,
-  realpathSync,
   renameSync,
   rmSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises';
-import { basename, dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 import type { NumberedBoards } from '../../wire/index.ts';
-import { boardCopiesDir } from '../place.ts';
+import { copiesOf, isBoard } from './copies.ts';
 import { numberBoard, withoutNumbers } from './number-board.ts';
 import { hashOf, putBackLeft, swapFile } from './swap-file.ts';
 
@@ -155,14 +154,3 @@ const FOUND = 'found';
 const isSameBoard = (text: string, path: string) =>
   existsSync(path) &&
   withoutNumbers(readFileSync(path, 'utf8')) === withoutNumbers(text);
-
-/** outside the job, so the designer's folder and its git hold only the boards */
-const copiesOf = (jobDir: string) => {
-  const path = realpathSync(jobDir);
-  const hash = createHash('sha1').update(path).digest('hex').slice(0, 8);
-
-  return join(boardCopiesDir(), `${ basename(path) }-${ hash }`);
-};
-
-const isBoard = (name: string) =>
-  name.endsWith('.dc.html') && !name.startsWith('.');

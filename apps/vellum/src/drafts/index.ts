@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react';
  * the server has them: a reload, Back or a dead server finds them here, and all
  * tabs share them.
  */
-export const createDrafts = <Draft extends { key: string }>(
+export const createDrafts = <Draft extends { key: string; text: string }>(
   storeKey: string,
 ) => {
   type Drafts = Readonly<Record<string, Draft>>;
@@ -77,7 +77,26 @@ export const createDrafts = <Draft extends { key: string }>(
 
   return {
     drop,
-    get:    (name: string): Draft | undefined => drafts[ name ],
+    get:     (name: string): Draft | undefined => drafts[ name ],
+    /** thrown away and wanted again; what he typed there since stays under it, unless a press has it already */
+    restore: (
+      name: string,
+      draft: Draft,
+      isPressed: (key: string) => boolean,
+    ) => {
+      load();
+      const typed = drafts[ name ];
+      change([
+        name,
+        typed && !isPressed(typed.key)
+          ? {
+              ...typed,
+              key:  crypto.randomUUID(),
+              text: `${ draft.text }\n${ typed.text }`,
+            }
+          : draft,
+      ]);
+    },
     set:    (name: string, draft: Draft) => change([ name, draft ]),
     /** the save landed: the words leave the line, unless he typed more meanwhile */
     settle: (name: string, saved: Draft) => {

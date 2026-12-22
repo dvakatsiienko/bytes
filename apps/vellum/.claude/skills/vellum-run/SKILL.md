@@ -23,7 +23,7 @@ lsof -nP -iTCP:$P -sTCP:LISTEN
 ```
 
 - `bun run loupe:fixture` needs `~/projects/studio/jobs/speak/takes/merge/project`; it plants `ask-1` and
-  `ask-2` and leaves `ask-3` with no pin, so `ask-3` reads «target moved». it also clears
+  `ask-2` and leaves `ask-3` with no pin, so `ask-3` reads «the designer has to pin it again». it also clears
   `fixtures/speak/replies/` under any server already running on it — so it runs only when the
   boards are missing.
 - `bun run start` alone takes `5181 + .worktree-offset`, and stops with «port … is taken» when another server

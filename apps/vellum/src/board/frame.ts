@@ -4,6 +4,7 @@ import type { Address, Part } from '../../wire/index.ts';
 import { addressOf, resolve } from '../../wire/index.ts';
 import { drawnParts, pointedAt } from '@/board/drawn.ts';
 import type { Rect } from '@/geometry';
+import { letterOf } from '@/nav';
 
 /**
  * A board's frame from the outside: everything vellum does to the document a
@@ -53,12 +54,13 @@ export const useBoardFrame = (
     });
   }, [ frame, home, src ]);
 
-  // a live frame has the keyboard, so its own Esc must reach the surface too
+  // a live frame has the keyboard, so Esc and vellum's own keys must get out of it too
   useEffect(() => {
     const view = frame?.contentWindow;
     if (!(isLive && frame && view)) return;
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') handleEscape();
+      else passKey(frame, event);
     };
     view.addEventListener('keydown', handleKey);
     frame.focus();
@@ -66,6 +68,36 @@ export const useBoardFrame = (
     return () => view.removeEventListener('keydown', handleKey);
   }, [ frame, isLive ]);
 };
+
+/** a key of vellum's own goes on to the page, unless the board took it or somebody types there */
+const passKey = (frame: HTMLIFrameElement, event: KeyboardEvent) => {
+  const { altKey, code, ctrlKey, key, metaKey, repeat, shiftKey } = event;
+  const isEnter = key === 'Enter';
+  if (
+    event.defaultPrevented ||
+    altKey ||
+    ((metaKey || ctrlKey) && !isEnter) ||
+    !(isEnter || OWN_KEY.test(letterOf(event))) ||
+    (isElementOf(frame, event.target) &&
+      event.target.closest(isEnter ? `${ TYPED_IN }, ${ PRESSED }` : TYPED_IN))
+  )
+    return;
+  const passed = new KeyboardEvent('keydown', {
+    cancelable: true,
+    code,
+    ctrlKey,
+    key,
+    metaKey,
+    repeat,
+    shiftKey,
+  });
+  if (!window.dispatchEvent(passed)) event.preventDefault();
+};
+const OWN_KEY = /^[cjkpr\d?]$/u;
+const TYPED_IN =
+  'input, textarea, select, [contenteditable]:not([contenteditable=false]), [role=textbox]';
+/** what answers Enter by itself */
+const PRESSED = 'a[href], button, summary, [role=button], [tabindex]';
 
 /**
  * The box of one element inside its board, in board px, and it follows the
@@ -77,7 +109,7 @@ export const useElementBox = (
   frame: HTMLIFrameElement | null,
   id: string | undefined,
 ) => {
-  const [ box, setBox ] = useState<ElementBox | null>(null);
+  const [ box, setBox ] = useState<(ElementBox & { id: string }) | null>(null);
 
   // a new revision remounts the frame (keyed by rev), so `frame` changes with it
   useEffect(() => {
@@ -90,7 +122,11 @@ export const useElementBox = (
     return onEveryLoad(frame, (doc) =>
       onEveryLayout(doc, () => {
         const next = boxOf(doc.getElementById(id));
-        setBox((previous) => (isSameBox(previous, next) ? previous : next));
+        setBox((previous) =>
+          isSameBox(previous, next) && previous?.id === (next ? id : undefined)
+            ? previous
+            : next && { ...next, id },
+        );
       }),
     );
   }, [ frame, id ]);

@@ -2,6 +2,7 @@ export {
   addPress,
   isPressed,
   outboxNow,
+  throwAwayStopped,
   useOutbox,
   useSending,
 } from './use-outbox.ts';
