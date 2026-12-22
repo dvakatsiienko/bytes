@@ -1,4 +1,4 @@
-import type { AskView } from '../../wire/index.ts';
+import type { AskView, JobView } from '../../wire/index.ts';
 
 /** `j` / `k`: the next or previous ask, wrapping; from no ask, the first open one */
 export const stepAsk = (
@@ -17,6 +17,13 @@ export const stepAsk = (
 export const openCountOf = (
   asks: readonly Pick<AskView, 'isMoved' | 'state'>[],
 ) => asks.filter((ask) => ask.state === 'open' && !ask.isMoved).length;
+
+/** with no ask open no tick will take them along, so the comments he left since are his to send */
+export const looseCommentsOf = ({
+  asks,
+  unsentComments,
+}: Pick<JobView, 'asks' | 'unsentComments'>) =>
+  openCountOf(asks) === 0 ? unsentComments : 0;
 
 /** a held key repeats, and a focused button takes each repeat as a press */
 export const ignoreRepeat = (event: {
@@ -40,16 +47,15 @@ export const hasNotes = (ask: AskView) => (ask.answer?.notes.length ?? 0) > 0;
 /** ticked, and handed over since */
 export const isSent = (ask: AskView) => ask.state !== 'open' && !ask.isStaged;
 
-/** with this ask ticked no other is open, so its tick sends the round; words half typed under another hold it back, a tick on its way does not */
+/** with this ask ticked no other is open, so its tick sends the round; words half typed under another hold it back */
 export const isLastOpen = (
   asks: readonly AskView[],
   ask: AskView,
   hasDraft: (other: AskView) => boolean,
-  isTicking: (other: AskView) => boolean,
 ) =>
   asks.every(
     (other) =>
       other.id === ask.id ||
-      isLocked(other) ||
-      ((other.state !== 'open' || isTicking(other)) && !hasDraft(other)),
+      (isLocked(other) && !(other.isAway && other.state === 'open')) ||
+      (other.state !== 'open' && !hasDraft(other)),
   );

@@ -22,9 +22,11 @@ export {
   commentsBody,
   commentWrite,
   handedOverBody,
+  isAnswerToOther,
   readCommentsBody,
 } from './comments.ts';
 export type {
+  AskedWrite,
   CommentsRead,
   CommentView,
   CommentWord,
@@ -32,8 +34,15 @@ export type {
   HandedOver,
   Written,
 } from './comments.ts';
-export { answerBody, deliveredBody, markBody, reopenBody } from './messages.ts';
+export {
+  answerBody,
+  deliveredBody,
+  markBody,
+  reopenBody,
+  sendBody,
+} from './messages.ts';
 export type {
+  Announced,
   Answer,
   AnswerInput,
   AskState,
@@ -45,6 +54,8 @@ export type {
   Mark,
   Marked,
   NumberedBoards,
+  ReopenInput,
+  SendInput,
 } from './messages.ts';
 export { isOnlyWrapping, NAMING, NOT_DRAWN, NUMBER } from './parts.ts';
 export type { Part } from './parts.ts';

@@ -39,6 +39,8 @@ export const commentLine = z.discriminatedUnion('kind', [
     /** as they were handed over: dima said more since, and the agent has that still to read */
     stale:    z.literal(true).optional(),
   }),
+  /** a link that leads to these went out */
+  z.object({ ...by, comments: some, kind: z.literal('linked') }),
   /** dima handed over all he had said on `comments`; `done` are the ones other agents resolved since the last handover */
   z.object({
     ...by,
@@ -67,7 +69,9 @@ export const addLine = (comments: Comments, line: CommentLine) => {
       isDoneNews: false,
       isNew:      false,
       behind:     new Set(),
+      isUnlinked: line.author === DESIGNER,
       isUnsent:   line.author === DIMA,
+      isOwed:     false,
       number:     line.comment,
       readers:    new Set(line.author === DIMA ? [] : [ line.author ]),
       state:      'open',
@@ -94,8 +98,18 @@ const change = (comment: Comment, line: Exclude<CommentLine, OpenLine>) => {
   // an agent that read it before has something new to read
   const dimaSpoke = () => {
     comment.isDoneNews = false;
+    comment.isUnlinked = false;
+    comment.isOwed =
+      (comment.isUnsent && comment.isOwed) ||
+      comment.words.findLast(({ by }) => by !== DIMA)?.by === DESIGNER;
     comment.isUnsent = true;
     comment.behind = new Set(comment.readers);
+  };
+
+  // his word was heard, so nothing is left to send until he speaks again; his answer to
+  // the designer is the designer's to hear, whoever speaks after it
+  const heardBy = (author: string) => {
+    if (author === DESIGNER || !comment.isOwed) comment.isUnsent = false;
   };
 
   switch (line.kind) {
@@ -111,9 +125,14 @@ const change = (comment: Comment, line: Exclude<CommentLine, OpenLine>) => {
         comment.isNew = false;
         dimaSpoke();
       } else {
+        // another agent's word after it leaves the designer's question as untold as it was
+        if (line.author === DESIGNER) comment.isUnlinked = true;
         comment.claim = undefined;
-        // his word was heard, so it has nothing left to send until he speaks again
-        comment.isUnsent = false;
+        heardBy(line.author);
+        comment.isDoneNews =
+          !comment.isUnsent &&
+          line.author !== DESIGNER &&
+          (comment.isDoneNews || comment.words.at(-2)?.by === DIMA);
       }
       break;
     case 'resolve':
@@ -121,9 +140,12 @@ const change = (comment: Comment, line: Exclude<CommentLine, OpenLine>) => {
       comment.state = 'resolved';
       comment.isNew = !isDima;
       comment.claim = undefined;
-      // likewise
-      comment.isUnsent = false;
-      comment.isDoneNews = !(isDima || line.author === DESIGNER);
+      heardBy(line.author);
+      comment.isDoneNews = !(
+        comment.isUnsent ||
+        isDima ||
+        line.author === DESIGNER
+      );
       if (isDima) dimaSpoke();
       break;
     case 'reopen':
@@ -157,6 +179,9 @@ const change = (comment: Comment, line: Exclude<CommentLine, OpenLine>) => {
     case 'sent':
       comment.isUnsent = false;
       break;
+    case 'linked':
+      comment.isUnlinked = false;
+      break;
     default:
       line satisfies never;
   }
@@ -174,6 +199,18 @@ export const turnOf = ({ state, words }: Comment): CommentView[ 'turn' ] => {
   const last = words.at(-1);
 
   return last?.by === DIMA || last?.kind === 'reopen' ? 'agent' : 'dima';
+};
+
+/** the agent dima's last word answers; a reopen answers nobody, and one that resolved it asked nothing */
+export const askerOf = (comment: Comment) => {
+  const last = comment.words.at(-1);
+  if (turnOf(comment) !== 'agent' || last?.by !== DIMA || last.kind !== 'reply')
+    return undefined;
+  const asked = comment.words.findLast(({ by }) => by !== DIMA);
+
+  return asked?.kind === 'open' || asked?.kind === 'reply'
+    ? asked.by
+    : undefined;
 };
 
 /** the claim that still holds; one with no word after it lapses */
@@ -201,9 +238,15 @@ export const refusalOf = (
 
 const refusalOfDima = (
   comment: Comment,
-  { kind }: { kind: CommentWrite[ 'kind' ] },
+  write: Exclude<CommentWrite, { kind: 'open' }>,
 ) => {
+  const { kind } = write;
   const isResolved = comment.state === 'resolved';
+  if (hasMoreThan(comment, write)) {
+    const last = comment.words.findLast((word) => word.by !== DIMA);
+
+    return `${ last?.by } ${ last?.kind === 'resolve' ? 'resolved it' : 'said more' } since`;
+  }
   if (kind === 'resolve' && isResolved) return 'it is resolved already';
   if (kind === 'reopen' && !isResolved) return 'it is open already';
   if (kind === 'reword' && !canReword(comment))
@@ -217,6 +260,12 @@ const refusalOfDima = (
 
   return undefined;
 };
+
+/** an agent spoke after what he saw as he pressed */
+const hasMoreThan = ({ words }: Comment, write: CommentWrite) =>
+  'saw' in write &&
+  write.saw !== undefined &&
+  words.filter((word) => word.by !== DIMA).length > write.saw;
 
 const refusalOfAgent = (
   comment: Comment,
@@ -274,7 +323,9 @@ export const isSaid = (
 ) => {
   const last = comment.words.at(-1);
 
-  if (write.kind === 'looked') return !comment.isNew;
+  // resolved anew since he looked: that one is still news
+  if (write.kind === 'looked')
+    return !comment.isNew || hasMoreThan(comment, write);
 
   return (
     last !== undefined &&
@@ -291,21 +342,29 @@ const canReword = ({ readers, state, words }: Comment) =>
 const canRemove = ({ state, words }: Comment) =>
   state !== 'taken back' && words.every((word) => word.by === DIMA);
 
+/** the designer waits for his word on it, and no link told him so */
+export const isUnlinked = (comment: Comment) =>
+  comment.isUnlinked && turnOf(comment) === 'dima';
+
 export const viewOf = (
   comment: Comment,
   now: number,
 ): Omit<CommentView, 'place'> => ({
-  address:   comment.address,
-  board:     comment.board,
-  canRemove: canRemove(comment),
-  canReword: canReword(comment),
-  claim:     claimOf(comment, now),
-  isNew:     comment.isNew,
-  isUnsent:  comment.isUnsent,
-  number:    comment.number,
-  state:     comment.state,
-  turn:      turnOf(comment),
-  words:     comment.words,
+  address:    comment.address,
+  asker:      askerOf(comment),
+  board:      comment.board,
+  canRemove:  canRemove(comment),
+  canReword:  canReword(comment),
+  claim:      claimOf(comment, now),
+  isNew:      comment.isNew,
+  isOwed:     comment.isUnsent && comment.isOwed,
+  isUnlinked: isUnlinked(comment),
+  isUnsent:   comment.isUnsent,
+  number:     comment.number,
+  readBy:     [ ...comment.readers ].filter((one) => !comment.behind.has(one)),
+  state:      comment.state,
+  turn:       turnOf(comment),
+  words:      comment.words,
 });
 
 export const DIMA = 'dima';
@@ -322,11 +381,15 @@ export interface Comment {
   address:    CommentView[ 'address' ];
   board:      string;
   claim:      { at: string; by: string } | undefined;
-  /** another agent resolved it, and the designer has not been told */
+  /** another agent answered or resolved it, and the designer has not been told */
   isDoneNews: boolean;
   isNew:      boolean;
   /** the agents that read it before dima's last word */
   behind:     Set<string>;
+  /** the designer said the last word, and no link told of it */
+  isUnlinked: boolean;
+  /** what he said and nobody sent answers the designer, so no other agent's word stands for it */
+  isOwed:     boolean;
   isUnsent:   boolean;
   number:     number;
   /** the agents that were ever given it */

@@ -81,12 +81,27 @@ describe('readJob', () => {
     expect(asks.map((ask) => ask.isMoved)).toEqual([ false, false, true ]);
   });
 
-  it('names a board canvas.json lacks', async () => {
+  it('reads on without a board that is gone: its ask alone is locked, and its answer is stuck', async () => {
+    await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
     const asks = JSON.parse(readFileSync(join(job, 'asks.json'), 'utf8'));
     asks.asks[ 0 ].board = 'gone.dc.html';
     writeFileSync(join(job, 'asks.json'), JSON.stringify(asks));
-    await expect(readJob(job)).rejects.toThrow(
-      'ask-1 names board gone.dc.html',
+    const view = await readJob(job);
+    expect([
+      view.asks.map((ask) => ask.isMoved),
+      view.stuck,
+      view.unsent,
+    ]).toEqual([[ true, false, true ], [ 'ask-1' ], []]);
+    // named, and its file is not there
+    const canvas = join(job, 'boards/canvas.json');
+    const { boards } = JSON.parse(readFileSync(canvas, 'utf8'));
+    const [ box ] = Object.values(boards);
+    writeFileSync(
+      canvas,
+      JSON.stringify({ boards: { ...boards, 'gone.dc.html': box } }),
+    );
+    expect((await readJob(job)).boards.map(({ file }) => file)).toEqual(
+      Object.keys(boards),
     );
   });
 });
@@ -134,11 +149,11 @@ describe('writeAnswer', () => {
 });
 
 describe("an ask's life", () => {
-  it('reads seen once the designer marks the answer seen', async () => {
+  it('reads read once the designer marks the answer seen', async () => {
     await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
     await sendToDesigner(job);
     await markAsks(job, { as: 'seen', asks: [ 'ask-1' ] });
-    expect(await stateOf('ask-1')).toBe('seen');
+    expect(await stateOf('ask-1')).toBe('read');
   });
 
   it('reads applied once the designer marks it applied', async () => {
@@ -152,7 +167,7 @@ describe("an ask's life", () => {
     await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
     await sendToDesigner(job);
     await markAsks(job, { as: 'applied', asks: [ 'ask-1' ], version: 'v2' });
-    await reopenAsk(job, 'ask-1');
+    await reopenAsk(job, { id: 'ask-1' });
     expect(await stateOf('ask-1')).toBe('open');
   });
 
@@ -160,7 +175,7 @@ describe("an ask's life", () => {
     await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
     await sendToDesigner(job);
     await markAsks(job, { as: 'applied', asks: [ 'ask-1' ], version: 'v2' });
-    await reopenAsk(job, 'ask-1');
+    await reopenAsk(job, { id: 'ask-1' });
     await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 1 });
     expect(await stateOf('ask-1')).toBe('answered');
   });
@@ -202,7 +217,7 @@ describe('notes', () => {
       note:    'keep this',
       pick:    0,
     });
-    await reopenAsk(job, 'ask-1');
+    await reopenAsk(job, { id: 'ask-1' });
     const [ ask ] = (await readJob(job)).asks;
     expect([ ask?.state, ask?.answer?.notes.length ]).toEqual([ 'open', 1 ]);
   });
@@ -220,7 +235,10 @@ describe('notes', () => {
       }),
     );
     expect((await readJob(job)).asks[ 0 ]?.answer?.notes).toEqual([
-      { at: '2026-10-02T12:00:00.000Z', text: 'old line' },
+      expect.objectContaining({
+        at:   '2026-10-02T12:00:00.000Z',
+        text: 'old line',
+      }),
     ]);
   });
 });
@@ -319,7 +337,7 @@ describe('a moved ask', () => {
   });
 
   it('cannot be reopened', async () => {
-    await expect(reopenAsk(job, 'ask-3')).rejects.toThrow('locked');
+    await expect(reopenAsk(job, { id: 'ask-3' })).rejects.toThrow('locked');
   });
 });
 

@@ -2,7 +2,7 @@ import { join } from 'node:path';
 
 import type { AskState } from '../../wire/index.ts';
 import type { Ask, Asks } from './asks-file.ts';
-import { boardsDirOf, pinsOf, readBoard } from './boards.ts';
+import { boardsDirOf, pinsOf, readBoard, readCanvas } from './boards.ts';
 import type { JobLog } from './job-log.ts';
 import { stateOf, threadOf } from './log.ts';
 import type { Log, ThreadsOfAsks } from './log.ts';
@@ -82,9 +82,15 @@ export const isRoundAnswered = (
   );
 };
 
-/** the same check from the files on disk, for the write paths; a board that is not there is being rewritten, so its asks stay put */
+/**
+ * The same check from the files on disk, for the write paths. A board that
+ * canvas.json names and that has no file is being rewritten, so its asks stay put.
+ */
 export const movedOnDisk = async (jobDir: string, asks: Asks, log: JobLog) => {
-  const files = [ ...new Set(asks.asks.map((ask) => ask.board)) ];
+  const { boards } = await readCanvas(boardsDirOf(jobDir, asks));
+  const files = [ ...new Set(asks.asks.map((ask) => ask.board)) ].filter((file) =>
+    Object.hasOwn(boards, file),
+  );
   const entries = await Promise.all(
     files.map(async (file) => {
       const html = await readBoard(join(boardsDirOf(jobDir, asks), file)).catch(

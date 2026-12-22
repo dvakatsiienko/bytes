@@ -82,14 +82,13 @@ curl -s -X POST localhost:$P/api/jobs/speak/answer -H 'content-type: application
 curl -s -X POST localhost:$P/api/jobs/speak/send -H 'content-type: application/json' -d '{}'
 export VELLUM_URL=http://localhost:$P   # the command talks to your server and starts none
 bun run vellum round "$S/speak"
-bun run vellum mark "$S/speak" ask-1 ask-2 seen
 bun run vellum mark "$S/speak" ask-2 applied v1.20
 bun run vellum replies "$S/speak" --ask ask-2
 curl -s localhost:$P/api/jobs/speak | jq -c '[.asks[] | {id, state}]'
 ```
 
-- `vellum round` prints the one push line and stamps the round; a second call exits 1 with «round 1 was
-  pushed already». a fresh copy of the fixture resets it.
+- `vellum round` prints the one line with its link and stamps the round; a second call exits 1 with «round 1 was
+  pushed already», or tells of the designer's comments no link told of yet. a fresh copy of the fixture resets it.
 - `vellum wait <job>` prints one block per handover and never exits — nothing for a single answer.
   test it under a timeout: `(timeout 8 node cli/vellum.ts wait "$S/speak"; true) &`, then tick
   every open ask (or `curl -s -X POST localhost:$P/api/jobs/speak/send -H 'content-type: application/json' -d '{}'`)

@@ -3,15 +3,15 @@ import { useEffect, useRef } from 'react';
 import type { AskView } from '../../wire/index.ts';
 import { askIdOf, askPath, parseRoute } from '../../wire/index.ts';
 import { isLocked, isSent, stepAsk } from '@/asks/ask-order.ts';
-import { useReadJob } from '@/asks/client.ts';
+import { useReadAsks } from '@/asks/client.ts';
 import { letterOf, navigate } from '@/nav';
 
 /** `1`–`9` pick an option, `0` leaves it to the designer, Enter ticks, ⌘Enter sends now, `j` / `k` move between asks */
 export const useAskKeys = ({ jobName, pick, tick }: AskKeys) => {
-  const readJob = useReadJob(jobName);
+  const readAsks = useReadAsks(jobName);
   /** what the press means now, not what is drawn: `2` and Enter, or `j` and Enter, can come faster than the page draws */
   const read = () => {
-    const { asks } = readJob();
+    const asks = readAsks();
     const route = parseRoute(location.pathname);
     const askId = route.job === jobName ? askIdOf(route) : undefined;
 

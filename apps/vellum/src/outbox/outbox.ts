@@ -1,0 +1,377 @@
+import type {
+  AnswerInput,
+  AskedWrite,
+  ReopenInput,
+  SendInput,
+  Written,
+} from '../../wire/index.ts';
+import { jobApi } from '../../wire/index.ts';
+import { isUnreachable, post } from '@/http';
+import { placeAfter } from '@/outbox/place.ts';
+
+/**
+ * Every press that writes, kept in the browser from the press until the server
+ * has it: a closed page, a dead server or a reload loses none. All tabs share
+ * it. One tab at a time sends, always the oldest press first, so an old press
+ * never lands on top of a newer one; a press heard twice is told by its id.
+ */
+export const createOutbox = (send = sendPress, locks = navigator.locks) => {
+  let isStarted = false;
+  let onLanded: OnLanded = async () => {};
+  /** no room in the browser, or it is blocked: these live as long as this page does */
+  const unkept = new Map<string, Press>();
+  /** the server has them, and the page has not read the job again yet */
+  const landed: Press[] = [];
+  /** the words are in the browser twice until a press is kept, or done with */
+  const settles = new Map<string, () => void>();
+  const held = new Map<string, string>();
+  const sending = new Set<string>();
+  const listeners = new Set<() => void>();
+
+  const read = (): readonly Press[] =>
+    [
+      // one that grew past the room the browser has is still in there as it was
+      ...storedPresses().filter(({ place }) => !unkept.has(place)),
+      ...unkept.values(),
+    ].toSorted((a, b) => (a.place < b.place ? -1 : 1));
+  const look = (): Outbox => ({
+    held:    new Map(held),
+    isKept:  unkept.size === 0,
+    landed:  [ ...landed ],
+    presses: read(),
+  });
+  let now = look();
+  const tell = () => {
+    now = look();
+
+    for (const listener of listeners) listener();
+  };
+
+  const settle = (place: string) => {
+    settles.get(place)?.();
+    settles.delete(place);
+  };
+  const keep = (press: Press) => {
+    try {
+      localStorage.setItem(PREFIX + press.place, JSON.stringify(press));
+      unkept.delete(press.place);
+      settle(press.place);
+    } catch {
+      unkept.set(press.place, press);
+    }
+  };
+  const forget = ({ place }: Press) => {
+    unkept.delete(place);
+    settle(place);
+    try {
+      localStorage.removeItem(PREFIX + place);
+    } catch {
+      // blocked: it was never in there
+    }
+  };
+
+  const nextOf = (job: string) =>
+    read().find((press) => press.job === job && !isStopped(press));
+
+  /** a refused press stops the ones behind it that lean on it: they were pressed by somebody who thought it had landed */
+  const stop = (press: Press, why: string) => {
+    const stopped = [ press ];
+    keep({ ...press, refused: why });
+
+    for (const later of read())
+      if (
+        later.place > press.place &&
+        later.job === press.job &&
+        !isStopped(later) &&
+        stopped.some((one) => leansOn(later, one))
+      ) {
+        stopped.push(later);
+        keep({ ...later, behind: press.place });
+      }
+  };
+
+  /** the oldest one, in this tab's turn; false when nobody answered */
+  const sendNext = async (job: string) => {
+    const press = nextOf(job);
+    if (!press) return true;
+    try {
+      const refused = await send(press);
+      held.delete(job);
+      // thrown away while it was on its way
+      if (!read().some(({ place }) => place === press.place)) return true;
+      if (refused && !press.isQuiet) stop(refused.press, refused.why);
+      else forget(press);
+      if (!refused) {
+        landed.push(press);
+        onLanded(press).finally(() => {
+          landed.splice(landed.indexOf(press), 1);
+          tell();
+        });
+      }
+
+      return true;
+    } catch (error) {
+      if (!isUnreachable(error)) throw error;
+      held.set(job, String((error as Error).message));
+
+      return false;
+    } finally {
+      tell();
+    }
+  };
+
+  /** a tab that was frozen in its turn must not hold the others for ever */
+  const inTurn = async (job: string) => {
+    const name = `vellum/outbox/${ job }`;
+    const wait = AbortSignal.timeout(TURN_MS);
+    try {
+      return await locks.request(name, { signal: wait }, () => sendNext(job));
+    } catch (error) {
+      if (!wait.aborted) throw error;
+
+      return locks.request(name, { steal: true }, () => sendNext(job));
+    }
+  };
+
+  const sendAll = async (job: string) => {
+    if (sending.has(job)) return;
+    sending.add(job);
+
+    while (isStarted && nextOf(job)) {
+      // another tab took the turn: this one waits for its next
+      const isHeard = await inTurn(job).catch(() => false);
+      if (!isHeard)
+        await new Promise((resolve) => {
+          setTimeout(resolve, RETRY_MS);
+        });
+    }
+    sending.delete(job);
+  };
+  const wake = () => {
+    if (!isStarted) return;
+
+    for (const job of new Set(read().map((press) => press.job))) sendAll(job);
+  };
+
+  return {
+    /** what he pressed: kept first, then sent; `onKept` lets go of the line its words came from */
+    add: (press: NewPress, onKept?: () => void) => {
+      const at = Date.now();
+      const place = placeAfter(read().at(-1)?.place, at, press.id);
+      if (onKept) settles.set(place, onKept);
+      keep({ ...press, at: new Date(at).toISOString(), place });
+      tell();
+      wake();
+    },
+    /** he wants a stopped one all the same, with all that stood behind it; what `how` makes nothing of is let go */
+    pressAgain: (
+      press: Press,
+      how: (one: Press) => Press | undefined = (one) => one,
+    ) => {
+      for (const one of groupOf(read(), press)) {
+        const { behind: _behind, refused: _refused, ...rest } = one;
+        const again = how(withoutSaw(rest));
+        if (again) keep(again);
+        else forget(one);
+      }
+      tell();
+      wake();
+    },
+    read:  () => now,
+    /** every page sends what any page left; returns the way to end it */
+    start: (landing: OnLanded) => {
+      onLanded = landing;
+      isStarted = true;
+      const handleStorage = ({ key, newValue }: StorageEvent) => {
+        if (key !== null && !key.startsWith(PREFIX)) return;
+        // another tab is done with it, so what this one holds of it goes too
+        if (key !== null && newValue === null) {
+          const place = key.slice(PREFIX.length);
+          unkept.delete(place);
+          settle(place);
+        }
+        tell();
+        wake();
+      };
+      window.addEventListener('storage', handleStorage);
+      tell();
+      wake();
+
+      return () => {
+        isStarted = false;
+        window.removeEventListener('storage', handleStorage);
+      };
+    },
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    throwAway: (press: Press) => {
+      for (const one of groupOf(read(), press)) forget(one);
+      tell();
+      wake();
+    },
+  };
+};
+
+const PREFIX = 'unsent-press/';
+const RETRY_MS = 2000;
+/** longer than a call waits for its answer */
+const TURN_MS = 15_000;
+
+const storedPresses = () => {
+  try {
+    return Object.keys(localStorage).flatMap((key) =>
+      key.startsWith(PREFIX) ? parsed(localStorage.getItem(key)) : [],
+    );
+  } catch {
+    return [];
+  }
+};
+
+const parsed = (text: string | null): Press[] => {
+  try {
+    const press: unknown = JSON.parse(text ?? '');
+
+    return typeof press === 'object' && press !== null && 'place' in press
+      ? [ press as Press ]
+      : [];
+  } catch {
+    return [];
+  }
+};
+
+/** tells what of it was refused, and why; throws only when nobody answered */
+const sendPress = async (press: Press): Promise<Refusal | undefined> => {
+  try {
+    const answer = await post(jobApi(press.job, press.call), press.body);
+    if (press.call !== 'comments') return undefined;
+    const whys = new Map(
+      (answer as Written[]).flatMap((one) =>
+        'why' in one ? [[ one.id, one.why ]] : [],
+      ),
+    );
+    if (whys.size === 0) return undefined;
+    // the others of the same press landed
+    const writes = press.body.writes.filter(({ id }) => whys.has(id));
+
+    return {
+      press: { ...press, body: { ...press.body, writes } },
+      why:   [ ...new Set(whys.values()) ].join(', '),
+    };
+  } catch (error) {
+    if (isUnreachable(error)) throw error;
+
+    return {
+      press,
+      why: error instanceof Error ? error.message : String(error),
+    };
+  }
+};
+
+export const isStopped = ({ behind, refused }: Press) =>
+  behind !== undefined || refused !== undefined;
+
+/** a stopped press and the ones that wait behind it */
+export const groupOf = (presses: readonly Press[], { place }: Press) =>
+  presses.filter((one) => one.place === place || one.behind === place);
+
+/** about the same ask or comment, or a press that may hand the round over: a send, and any tick; plain words lean on nothing */
+const leansOn = (later: Press, before: Press) =>
+  later.call === 'send' ||
+  (later.call === 'answer' && later.body.isReady === true) ||
+  (!isOnlyWords(later) && isSameSubject(later, before));
+
+/** both are about one ask or one comment */
+export const isSameSubject = (one: Press, other: Press) =>
+  subjectsOf(one).some((subject) => subjectsOf(other).includes(subject));
+
+export const isOnlyWords = (press: Press) =>
+  press.call === 'answer'
+    ? press.body.pick === null && press.body.isReady === undefined
+    : press.call === 'comments' &&
+      press.body.writes.every(({ kind }) => kind === 'reply');
+
+const subjectsOf = (press: Press): readonly (number | string)[] => {
+  switch (press.call) {
+    case 'answer':
+    case 'reopen':
+      return [ press.body.id ];
+    case 'comments':
+      return press.body.writes.flatMap((write) =>
+        'comment' in write ? [ write.comment ] : [],
+      );
+    case 'send':
+      return [];
+    default:
+      return press satisfies never;
+  }
+};
+
+/** he was told what changed, so the press no longer asks about it */
+const withoutSaw = (press: Press): Press => {
+  switch (press.call) {
+    case 'answer':
+      return { ...press, body: { ...press.body, sawApplied: undefined } };
+    case 'reopen':
+      return { ...press, body: { ...press.body, sawApplied: undefined } };
+    case 'comments': {
+      const writes = press.body.writes.map((write) =>
+        'saw' in write ? { ...write, saw: undefined } : write,
+      );
+
+      return { ...press, body: { ...press.body, writes } };
+    }
+    case 'send':
+      return press;
+    default:
+      return press satisfies never;
+  }
+};
+
+type OnLanded = (press: Press) => Promise<unknown>;
+
+type Call =
+  | { body: AnswerInput; call: 'answer' }
+  | { body: { by: 'dima'; writes: AskedWrite[] }; call: 'comments' }
+  | { body: ReopenInput; call: 'reopen' }
+  | { body: SendInput; call: 'send' };
+
+export type NewPress = Call & {
+  /** where the ask of an answer stands, so its note can still land there with the question gone */
+  board?:   string;
+  id:       string;
+  /** nothing he pressed himself, so it is neither counted nor asked about */
+  isQuiet?: true;
+  job:      string;
+  /** what he pressed, in words */
+  says:     string;
+  /** his own words in it */
+  text?:    string | undefined;
+};
+
+export type Press = NewPress & {
+  at:       string;
+  /** it waits for a refused one, by its place */
+  behind?:  string;
+  /** where it stands among all presses of all tabs */
+  place:    string;
+  refused?: string;
+};
+
+interface Refusal {
+  press: Press;
+  why:   string;
+}
+
+export interface Outbox {
+  /** why nothing goes out, by job */
+  held:    ReadonlyMap<string, string>;
+  /** a closed page loses none of them */
+  isKept:  boolean;
+  landed:  readonly Press[];
+  presses: readonly Press[];
+}

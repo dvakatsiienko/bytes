@@ -10,58 +10,115 @@ import {
   isSent,
   openCountOf,
 } from '@/asks/ask-order.ts';
-import { useSendToDesigner } from '@/asks/client.ts';
-import { clockOf } from '@/asks/clock.ts';
+import { sendToDesigner } from '@/asks/client.ts';
+import { clockOf } from '@/clock';
+import { isStopped, useOutbox } from '@/outbox';
+import type { Press } from '@/outbox';
 
 /**
  * The round goes to the designer in one handover: by itself with the last tick,
  * or now with «send all», which leaves the asks not ticked. The bar speaks for
  * this round alone, and never calls something sent while a change still waits.
  */
-export const RoundBar = (props: { job: JobView }) => {
-  const sendToDesigner = useSendToDesigner(props.job.name);
+export const RoundBar = (props: { isServerGone: boolean; job: JobView }) => {
+  const { presses } = useOutbox();
+  const isSending = presses.some(
+    (press) =>
+      press.call === 'send' &&
+      press.job === props.job.name &&
+      !isStopped(press),
+  );
   const staged = stagedCountOf(props.job);
+  // «send all» takes what was said until now, also what the server has not heard yet
+  const comments =
+    props.job.unsentComments + pendingCountOf(presses, props.job);
+  const canSend = staged + comments > 0;
+  // no tick is left that would send them
+  const isLast = canSend && openCountOf(props.job.asks) === 0;
 
   return (
     <div className = 'flex flex-col gap-1 border-t px-5 py-2.5 text-sm text-muted-foreground'>
       <div className = 'flex items-center gap-3'>
         <output>
           <RoundStatus job = { props.job } />
-          { props.job.unsentComments > 0 ? (
+          { comments > 0 ? (
             <span className = 'block tabular-nums'>
-              { props.job.unsentComments }{ ' ' }
-              { props.job.unsentComments === 1 ? 'comment' : 'comments' } not sent
+              { countOf(comments) } not sent
             </span>
           ) : null }
         </output>
         <Button
           className = 'ml-auto'
+          disabled = { !canSend || isSending }
           size = 'sm'
-          variant = 'outline'
-          disabled = {
-            staged + props.job.unsentComments === 0 || sendToDesigner.isPending
-          }
-          onClick = { () => sendToDesigner.mutate() }>
-          send all
+          variant = { isLast ? 'default' : 'outline' }
+          onClick = { () => sendToDesigner(props.job.name) }>
+          { staged === 0 && comments > 0
+            ? `send ${ countOf(comments) }`
+            : 'send all' }
         </Button>
       </div>
-      { sendToDesigner.error ? (
-        <p className = 'text-destructive' role = 'alert'>
-          not sent: { sendToDesigner.error.message }
-        </p>
-      ) : null }
+      <Listening
+        isServerGone = { props.isServerGone }
+        listens = { props.job.listens }
+      />
     </div>
   );
 };
 
+/** the comments with words on their way that the server does not count yet */
+const pendingCountOf = (presses: readonly Press[], job: JobView) =>
+  new Set(
+    presses.flatMap((press) =>
+      press.call === 'comments' &&
+      press.job === job.name &&
+      !press.isQuiet &&
+      !isStopped(press)
+        ? press.body.writes.flatMap((write): (number | string)[] => {
+            if (write.kind === 'looked') return [];
+            if (!('comment' in write)) return [ write.id ];
+            const comment = job.comments.find(
+              ({ number }) => number === write.comment,
+            );
+
+            return comment?.isUnsent ? [] : [ write.comment ];
+          })
+        : [],
+    ),
+  ).size;
+
+const countOf = (comments: number) =>
+  `${ comments } ${ comments === 1 ? 'comment' : 'comments' }`;
+
+/** who gets it when he sends; with no server nobody can tell, and that comes first */
+const Listening = (props: {
+  isServerGone: boolean;
+  listens:      JobView[ 'listens' ];
+}) => {
+  if (props.isServerGone)
+    return (
+      <p className = 'text-destructive' data-listens = 'gone' role = 'alert'>
+        vellum's server is gone; any agent's vellum command starts it again.
+        What you press or type is kept here
+      </p>
+    );
+  if (props.listens === 'yes')
+    return <p data-listens = 'yes'>the designer is listening</p>;
+
+  return props.listens === 'no' ? (
+    <p data-listens = 'no'>
+      nobody listens now: the designer gets it when it starts
+    </p>
+  ) : null;
+};
+
 const RoundStatus = (props: { job: JobView }) => {
-  const { asks, round, sent, unsent, unsentFromBefore, unsentMoved } =
-    props.job;
+  const { asks, round, sent, stuck, unsent, unsentFromBefore } = props.job;
   const live = asks.filter((ask) => !isLocked(ask));
   const open = openCountOf(asks);
   const waiting =
-    unsentMoved > 0
-      ? `, ${ unsentMoved } ${ unsentMoved === 1 ? 'waits for its pin' : 'wait for their pins' }`
+    stuck.length > 0
+      ? `, ${ stuck.length } ${ stuck.length === 1 ? 'waits for its pin' : 'wait for their pins' }`
       : null;
   const last = sent.findLast((handover) => handover.round === round);
   if (last && stagedCountOf(props.job) === 0) {
@@ -97,9 +154,11 @@ const RoundStatus = (props: { job: JobView }) => {
         ? `, ${ unsentFromBefore } from the last round`
         : null }
       { waiting }
-      { unsent.length > 0 && open > 0 ? (
+      { unsent.length > 0 ? (
         <span className = 'block text-xs'>
-          they go with the last tick, or now with «send all»
+          { open > 0
+            ? 'they go with the last tick, or now with «send all»'
+            : 'nothing else is open: «send all» sends them' }
         </span>
       ) : null }
     </span>

@@ -3,12 +3,14 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  unlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
+import { isAnswerToOther } from '../../wire/index.ts';
 import type { CommentWrite, Written } from '../../wire/index.ts';
 import {
   claimJobComments,
@@ -18,6 +20,7 @@ import {
   readJobComments,
   readJobLog,
   sendToDesigner,
+  writeAnswer,
   writeJobComments,
 } from './index.ts';
 
@@ -378,4 +381,153 @@ it('opens nothing on a board this job has not', async () => {
     ]),
   ).rejects.toThrow('no board');
   expect(existsSync(join(job, 'replies/comments.jsonl'))).toBe(false);
+});
+
+it('opens a note as a comment on the element that still has the pin of its ask, else on the whole board', async () => {
+  board(
+    '<helmet><style>p{}</style></helmet><main><p>see ask-1</p><p id="ask-1">Stop</p></main>',
+  );
+  const note = (pin: string) => ({
+    board: 'a.dc.html',
+    id:    newId(),
+    kind:  'open at pin' as const,
+    pin,
+    text:  'thinner',
+  });
+  const notes = [ note('ask-1'), note('ask-2') ];
+  const landed = await writeJobComments(job, 'dima', notes);
+  const { comments } = await readJob(job);
+  expect(
+    comments.map(({ address, place }) => [ address.text, place.is ]),
+  ).toEqual([
+    [ 'Stop', 'here' ],
+    [ expect.stringContaining('see ask-1'), 'here' ],
+  ]);
+
+  // sent again after a lost reply, with their board gone since
+  writeFileSync(join(job, 'boards/canvas.json'), '{"boards":{}}');
+  unlinkSync(join(job, 'boards/a.dc.html'));
+  expect(await writeJobComments(job, 'dima', notes)).toEqual(landed);
+});
+
+it('finishes a handover that was cut short when its press comes again, a send and a last tick alike', async () => {
+  const path = join(job, 'replies/comments.jsonl');
+  const cut = () => {
+    const lines = readFileSync(path, 'utf8').trimEnd().split('\n');
+    expect(JSON.parse(lines.at(-1) ?? '')).toMatchObject({ kind: 'sent' });
+    writeFileSync(path, `${ lines.slice(0, -1).join('\n') }\n`);
+  };
+  await writeJobComments(job, 'dima', [ opening('one') ]);
+  await sendToDesigner(job, 'send-1');
+  cut();
+  await sendToDesigner(job, 'send-1');
+  expect((await readJob(job)).unsentComments).toBe(0);
+
+  board('<p id="ask-1">pinned</p>');
+  writeFileSync(
+    join(job, 'asks.json'),
+    JSON.stringify({
+      asks: [
+        {
+          board:    'a.dc.html',
+          id:       'ask-1',
+          kind:     'pick',
+          options:  [ 'x' ],
+          question: 'x?',
+        },
+      ],
+      boards: 'boards',
+      round:  1,
+    }),
+  );
+  await writeJobComments(job, 'dima', [ opening('two') ]);
+  const tick = { id: 'ask-1', isReady: true, key: 'tick-1', note: '', pick: 0 };
+  await writeAnswer(job, tick);
+  cut();
+  await writeAnswer(job, tick);
+  await writeAnswer(job, tick);
+  const { handovers } = await readJobLog(job);
+  const last = handovers.at(-1)?.handover ?? '';
+  expect([
+    (await readJob(job)).unsentComments,
+    new Set(handovers.map(({ handover }) => handover)).size,
+    (await readHandedOver(job, last)).comments.map(
+      ({ words }) => words[ 0 ]?.text,
+    ),
+  ]).toEqual([ 0, 2, [ 'two' ]]);
+});
+
+it('waits for an agent only over a question that agent opened', async () => {
+  const about = async () => {
+    const { comments } = await readJob(job);
+
+    return comments.map(({ asker, turn, words }) =>
+      isAnswerToOther({ asker, words }, 'designer') ? asker : turn,
+    );
+  };
+  await writeJobComments(job, 'dima', [ opening('thinner') ]);
+  await writeJobComments(job, 'clio', [ opening('which blue?') ]);
+  await writeJobComments(job, 'clio', [
+    opening('i made it blue'),
+    opening('and the edge red'),
+  ]);
+  await readJobComments(job, 'clio', [ 1 ]);
+  await say('clio', 'reply', 1, 'how thin?');
+  await say('dima', 'reply', 1, '2px');
+  await say('dima', 'reply', 2, 'the dark one');
+  await say('dima', 'resolve', 3);
+  await say('dima', 'reopen', 3);
+  await say('clio', 'resolve', 4, 'done');
+  await say('dima', 'reply', 4, 'not quite');
+  expect(await about()).toEqual([ 'agent', 'clio', 'agent', 'agent' ]);
+});
+
+it('keeps news for the designer when another agent says one word more', async () => {
+  const news = async (key: string) => {
+    await sendToDesigner(job, key);
+
+    return (await readHandedOver(job, key)).answered;
+  };
+  await writeJobComments(job, 'dima', [ opening('thinner') ]);
+  await writeJobComments(job, 'designer', [ opening('or red?') ]);
+  await readJobComments(job, 'clio', [ 1 ]);
+  await say('clio', 'reply', 1, 'how thin?');
+  await say('clio', 'reply', 1, '1 or 2 px?');
+  await say('clio', 'reply', 2, 'i would take red');
+  await writeJobComments(job, 'dima', [ opening('something to send') ]);
+  expect([
+    (await readJob(job)).comments.map(({ isUnlinked }) => isUnlinked),
+    await news('h1'),
+  ]).toEqual([[ false, true, false ], [{ by: 'clio', comment: 1 }]]);
+});
+
+it('gives the designer his answer to its question, whoever speaks after', async () => {
+  await writeJobComments(job, 'designer', [
+    opening('wider?'),
+    opening('red?'),
+    opening('round?'),
+  ]);
+
+  for (const number of [ 1, 2, 3 ])
+    await say('dima', 'reply', number, `yes to ${ number }`);
+  expect((await claimJobComments(job, 'clio')).comments).toEqual([]);
+  await readJobComments(job, 'clio');
+  await say('clio', 'reply', 1, 'i agree');
+  await say('clio', 'reply', 1, 'and more');
+  await say('clio', 'resolve', 2, 'done');
+  await say('clio', 'reply', 3, 'how round?');
+  await say('dima', 'reply', 3, 'a little');
+  expect((await readJob(job)).unsentComments).toBe(3);
+  await readJobComments(job, 'clio');
+  await say('clio', 'reply', 3, 'ok');
+  expect((await readJob(job)).unsentComments).toBe(3);
+
+  await sendToDesigner(job, 'h1');
+  const { answered, comments, resolved } = await readHandedOver(job, 'h1');
+  expect([
+    comments.map(({ words }) => words[ 1 ]?.text),
+    answered,
+    resolved,
+    (await readJob(job)).unsentComments,
+  ]).toEqual([[ 'yes to 1', 'yes to 2', 'yes to 3' ], [], [], 0 ]);
 });

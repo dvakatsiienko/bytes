@@ -4,6 +4,10 @@ import type { CommentView } from './comments.ts';
 
 /** what the page, the server and the command say to each other */
 
+const pressKey = z.string().min(1).optional();
+/** the board version he saw the answer applied in, '' for none: a press that waited for hours may meet a newer one */
+const sawApplied = z.string().optional();
+
 /** what dima says about one ask: a choice, a note, a tick, or all at once */
 export const answerBody = z.object({
   id:      z.string(),
@@ -13,8 +17,8 @@ export const answerBody = z.object({
    * picks are kept and close no round.
    */
   isReady: z.boolean().optional(),
-  /** made by the page: the same save tried again adds nothing */
-  key:     z.string().min(1).optional(),
+  /** made by the page, one a press: the same press heard twice does nothing the second time */
+  key:     pressKey,
   /** a note to add to the thread, or '' for none */
   note:    z.string(),
   /** the words of the picked option as the page showed them */
@@ -27,14 +31,20 @@ export const answerBody = z.object({
   ]),
   /** the question as the page showed it */
   question: z.string().optional(),
+  sawApplied,
   /** the ask goes to the designer now, and every ready one with it */
   sendNow:  z.boolean().optional(),
 });
-export const reopenBody = z.object({ id: z.string() });
+export const reopenBody = z.object({
+  id:  z.string(),
+  key: pressKey,
+  sawApplied,
+});
+export const sendBody = z.object({ key: pressKey });
 
 /** `ask-1` for the last answer the designer was given, `ask-1@2` for its second one */
 const askVersions = z.array(z.string()).min(1);
-/** the designer's side: the answers it was given are seen, or applied in a board version */
+/** the designer's side: the answers it was given are applied in a board version; `seen` is for one that read them with no `wait`, whose print says it */
 export const markBody = z.discriminatedUnion('as', [
   z.object({ as: z.literal('seen'), asks: askVersions }),
   z.object({
@@ -50,8 +60,10 @@ export const deliveredBody = z.object({
 });
 
 export type AnswerInput = z.infer<typeof answerBody>;
+export type ReopenInput = z.infer<typeof reopenBody>;
+export type SendInput = z.infer<typeof sendBody>;
 
-export type AskState = 'open' | 'answered' | 'seen' | 'applied' | 'cleared';
+export type AskState = 'open' | 'answered' | 'read' | 'applied' | 'cleared';
 
 export type Mark = z.infer<typeof markBody>;
 
@@ -59,6 +71,14 @@ export type Mark = z.infer<typeof markBody>;
 export interface Marked {
   marked:  string[];
   refused: { ask: string; why: string }[];
+}
+
+/** what `vellum round` did: a round is announced once, and after that only comments no link told of */
+export interface Announced extends NumberedBoards {
+  /** the comments of the designer this link is the first to tell of */
+  comments: number[];
+  /** the asks were announced before */
+  isAgain:  boolean;
 }
 
 /** the boards that got hidden numbers when a round was announced, and the ones that could not */
@@ -77,7 +97,7 @@ export interface Cleared {
 
 /** where an ask's answer stands now */
 export interface Answer {
-  notes:     { at: string; text: string }[];
+  notes:     { at: string; id: string; text: string }[];
   /** index into today's `options`; null for no pick, or one the designer took away */
   pick:      number | null;
   /** the picked option's words */
@@ -93,6 +113,8 @@ export interface AskView {
   applied:    { in: string } | undefined;
   board:      string;
   id:         string;
+  /** its board is on the canvas and has no file: the round waits for it */
+  isAway?:    boolean;
   isMoved:    boolean;
   /** a change waits for the next handover */
   isStaged:   boolean;
@@ -125,6 +147,8 @@ export interface JobView {
   brokenComments: readonly string[];
   /** by number; the ones dima took back are left out */
   comments:       CommentView[];
+  /** whether a `wait` runs for the designer; the server adds it, and right after its start it can't know */
+  listens?:       'no' | 'unknown' | 'yes';
   name:           string;
   round:          number;
   /** every handover so far, oldest first */
@@ -135,20 +159,22 @@ export interface JobView {
     isPrinted: boolean;
     round:     number;
   }[];
+  /** answers no handover can take: their asks have no pin, or no board */
+  stuck:            string[];
   title:            string;
   /** the asks changed since the last handover */
   unsent:           string[];
-  /** the comments with a word of his that no handover carried */
+  /** the comments with a word of his for the designer that no handover carried */
   unsentComments:   number;
   /** staged answers whose ask an earlier round held; the next handover takes them too */
   unsentFromBefore: number;
-  /** staged answers of moved asks; they wait for their pin */
-  unsentMoved:      number;
 }
 
 /** `GET /api/health`: which server this is, and which code it runs */
 export interface Health {
   app:     'vellum';
+  /** the build of the page it hands out now; an open page of another one is old */
+  page?:   string;
   /** a hash of the server's source as it was at the start; another one on disk means a restart is due */
   code:    string;
   /** the folder that holds the jobs */

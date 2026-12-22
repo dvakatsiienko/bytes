@@ -8,14 +8,13 @@ import type { BoardView } from '../../wire/index.ts';
 import { boardPath } from '../../wire/index.ts';
 import { AskLink } from '@/asks/ask-link';
 import { ignoreRepeat, isLocked, isSent } from '@/asks/ask-order.ts';
-import { useReopen } from '@/asks/client.ts';
-import { clockOf } from '@/asks/clock.ts';
+import { reopenAsk } from '@/asks/client.ts';
 import { NoteLine } from '@/asks/note-line';
+import { clockOf } from '@/clock';
 import { handleLinkClick } from '@/nav';
 
 /** one ask, open: its options, its notes and what became of the answer */
 export const Ask = (props: AskProps) => {
-  const reopen = useReopen(props.job);
   const picked = props.ask.answer?.pick ?? null;
   const lostPick = picked === null ? props.ask.answer?.picked : null;
 
@@ -35,13 +34,16 @@ export const Ask = (props: AskProps) => {
 
   const noteListJSX = (props.ask.answer?.notes ?? []).map((note) => {
     return (
-      <li key = { note.at } className = 'text-sm whitespace-pre-wrap'>
+      <li key = { note.id } className = 'text-sm whitespace-pre-wrap'>
         <time
           className = 'mr-2 text-xs text-muted-foreground tabular-nums'
           dateTime = { note.at }>
           { clockOf(note.at) }
         </time>
         <span className = 'select-text'>{ note.text }</span>
+        { props.unsavedNotes.has(note.id) ? (
+          <span className = 'ml-2 text-xs text-destructive'>not saved yet</span>
+        ) : null }
       </li>
     );
   });
@@ -53,13 +55,15 @@ export const Ask = (props: AskProps) => {
       case 'cleared':
         return <span>its round is over and its replies are cleared</span>;
       case 'answered':
+        if (props.isUnsaved) return <span>ready — not saved yet</span>;
+
         return props.ask.isStaged ? (
           <span>ready — it goes with the next handover</span>
         ) : (
           <span>sent — the designer has not read it yet</span>
         );
-      case 'seen':
-        return <span>seen by the designer</span>;
+      case 'read':
+        return <span>read by the designer</span>;
       case 'applied':
         return (
           <span>
@@ -91,11 +95,20 @@ export const Ask = (props: AskProps) => {
       { props.ask.isMoved ? (
         <output className = 'flex gap-2 rounded-md border border-dashed px-3 py-2 text-sm'>
           <MapPinOffIcon aria-hidden className = 'mt-0.5 size-4 shrink-0' />
-          <span>
-            <span className = 'font-medium'>target moved</span> — the pinned
-            element is gone from this board's current version. The ask is locked
-            until the designer pins it again; the view shows the whole board
-          </span>
+          { props.board ? (
+            <span>
+              <span className = 'font-medium'>target moved</span> — the pinned
+              element is gone from this board's current version. The ask is
+              locked until the designer pins it again; the view shows the whole
+              board
+            </span>
+          ) : (
+            <span>
+              <span className = 'font-medium'>its board is gone</span> — the
+              designer took it away. The ask is locked until the board is back;
+              the others go on without it
+            </span>
+          ) }
         </output>
       ) : null }
       <ol className = 'flex flex-col gap-1.5'>
@@ -127,11 +140,8 @@ export const Ask = (props: AskProps) => {
       ) : null }
       <NoteLine
         ask = { props.ask }
-        error = { props.error }
         isLast = { props.isLast }
-        isSaving = { props.isSaving }
         line = { props.line }
-        retrying = { props.retrying }
         onLeave = { props.onLeave }
         onTick = { props.onTick }
         onType = { props.onType }
@@ -143,29 +153,27 @@ export const Ask = (props: AskProps) => {
           { isLocked(props.ask) || !isSent(props.ask) ? null : (
             <Button
               className = 'ml-auto'
-              disabled = { reopen.isPending }
               size = 'sm'
               variant = 'ghost'
-              onClick = { () => reopen.mutate(props.ask.id) }>
+              onClick = { () => reopenAsk(props.job, props.ask) }>
               reopen
             </Button>
           ) }
         </div>
-      ) : null }
-      { reopen.error ? (
-        <p className = 'text-sm text-destructive' role = 'alert'>
-          not reopened: { reopen.error.message }
-        </p>
       ) : null }
     </div>
   );
 };
 
 interface AskProps extends ComponentProps<typeof NoteLine> {
-  board:  BoardView | undefined;
+  board:        BoardView | undefined;
   /** the job's name, the first segment of every link */
-  job:    string;
-  onPick: (choice: number | 'you decide') => void;
+  job:          string;
+  onPick:       (choice: number | 'you decide') => void;
+  /** something he pressed on it did not reach the server */
+  isUnsaved:    boolean;
+  /** the ids of what the server does not have */
+  unsavedNotes: ReadonlySet<string>;
 }
 
 /** one thing he can pick, with its key; pressed again it is taken back */

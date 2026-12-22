@@ -33,9 +33,14 @@ const text = z.string().trim().max(20_000);
 const words = text.min(1);
 /** made by the writer: the same write tried again adds nothing */
 const id = z.string().min(1);
+/** how many words of agents dima saw on it as he pressed: a press that waited for hours may meet more */
+const saw = z.number().int().nonnegative().optional();
 
-/** the comments one handover took */
-export const handedOverBody = z.object({ handover: z.string() });
+/** the comments one handover took; printed again, nothing of it is written down as read */
+export const handedOverBody = z.object({
+  handover: z.string(),
+  isAgain:  z.boolean().optional(),
+});
 
 /** what may be written about comments, by dima and by an agent alike; the store says who may do what */
 export const commentWrite = z.discriminatedUnion('kind', [
@@ -49,18 +54,27 @@ export const commentWrite = z.discriminatedUnion('kind', [
   z.object({ comment, id, kind: z.literal('reword'), text: words }),
   z.object({ comment, id, kind: z.literal('reply'), text: words }),
   /** `text` is '' for none */
-  z.object({ comment, id, kind: z.literal('resolve'), text }),
-  z.object({ comment, id, kind: z.literal('reopen') }),
-  z.object({ comment, id, kind: z.literal('remove') }),
+  z.object({ comment, id, kind: z.literal('resolve'), saw, text }),
+  z.object({ comment, id, kind: z.literal('reopen'), saw }),
+  z.object({ comment, id, kind: z.literal('remove'), saw }),
   /** dima opened what an agent resolved, and left it again */
-  z.object({ comment, id, kind: z.literal('looked') }),
+  z.object({ comment, id, kind: z.literal('looked'), saw }),
 ]);
+
+/** a note whose question is gone, as a comment: the server finds the element that still carries the ask's pin, or takes the whole board */
+const openAtPin = z.object({
+  board: z.string(),
+  id,
+  kind:  z.literal('open at pin'),
+  pin:   z.string(),
+  text:  words,
+});
 
 /** `dima`, or the agent's own name */
 const by = z.string().trim().toLowerCase().min(1).max(40);
 export const commentsBody = z.object({
   by,
-  writes: z.array(commentWrite).min(1),
+  writes: z.array(z.union([ openAtPin, commentWrite ])).min(1),
 });
 /** an agent takes every comment that waits for one */
 export const claimBody = z.object({ by });
@@ -71,6 +85,8 @@ export const readCommentsBody = z.object({
 });
 
 export type CommentWrite = z.infer<typeof commentWrite>;
+/** what one call may hold */
+export type AskedWrite = CommentWrite | z.infer<typeof openAtPin>;
 
 /** what became of one write; a refusal stops no other write of the call */
 export type Written =
@@ -88,9 +104,11 @@ export interface CommentsRead {
 
 /** what a handover took along beside the answers */
 export interface HandedOver {
-  comments: CommentView[];
+  /** other agents answered these since the handover before it, and they wait for dima */
+  answered?: { by: string; comment: number }[];
+  comments:  CommentView[];
   /** other agents resolved these since the handover before it */
-  resolved: { by: string; comment: number }[];
+  resolved:  { by: string; comment: number }[];
 }
 
 export interface CommentWord {
@@ -101,22 +119,36 @@ export interface CommentWord {
 }
 
 export interface CommentView {
-  address:   Address;
-  board:     string;
-  canRemove: boolean;
-  canReword: boolean;
+  address:    Address;
+  /** his last word is an answer to this agent */
+  asker:      string | undefined;
+  board:      string;
+  canRemove:  boolean;
+  canReword:  boolean;
   /** the agent that is on it, until then */
-  claim:     { by: string; until: string } | undefined;
+  claim:      { by: string; until: string } | undefined;
   /** an agent resolved it, and dima has not looked yet */
-  isNew:     boolean;
+  isNew:      boolean;
+  /** what waits for the next handover answers the designer, whoever he answered since */
+  isOwed:     boolean;
+  /** the designer waits for his word on it, and no link told him so */
+  isUnlinked: boolean;
   /** dima's words on it wait for the next handover */
-  isUnsent:  boolean;
-  number:    number;
+  isUnsent:   boolean;
+  number:     number;
   /** where its element is in the board's file; only the drawn board knows an `unsure` one */
-  place:     { is: 'here' | 'unsure' } | { is: 'moved'; why: string };
-  state:     'open' | 'resolved' | 'taken back';
+  place:      { is: 'here' | 'unsure' } | { is: 'moved'; why: string };
+  /** the agents that were given all that is said on it */
+  readBy:     readonly string[];
+  state:      'open' | 'resolved' | 'taken back';
   /** whose word it waits for */
-  turn:      'agent' | 'dima' | 'nobody';
+  turn:       'agent' | 'dima' | 'nobody';
   /** what was said, oldest first; the first one opened it */
-  words:     CommentWord[];
+  words:      CommentWord[];
 }
+
+/** he answered a question another agent opened: that one hears it with no send, and nobody else has to act on it */
+export const isAnswerToOther = (
+  { asker, words: [ first ] }: Pick<CommentView, 'asker' | 'words'>,
+  reader: string,
+) => asker !== undefined && asker !== reader && first?.by !== 'dima';

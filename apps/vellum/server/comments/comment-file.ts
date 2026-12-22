@@ -3,15 +3,19 @@ import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 
 import type { CommentWrite, Written } from '../../wire/index.ts';
+import { isAnswerToOther } from '../../wire/index.ts';
 import { appendLines, parseLines } from '../lines/index.ts';
 import {
   addLine,
+  askerOf,
   claimOf,
   commentLine,
+  DESIGNER,
   DIMA,
   foldComments,
   isSaid,
   isSameWrite,
+  isUnlinked,
   nextNumber,
   refusalOf,
   turnOf,
@@ -92,7 +96,15 @@ export const claimComments = async (path: string, author: string) => {
   const mine = [ ...comments.values() ].filter((comment) => {
     const claim = claimOf(comment, now.getTime());
 
-    return turnOf(comment) === 'agent' && (!claim || claim.by === author);
+    return (
+      turnOf(comment) === 'agent' &&
+      // his answer to another agent's question is that one's
+      !isAnswerToOther(
+        { asker: askerOf(comment), words: comment.words },
+        author,
+      ) &&
+      (!claim || claim.by === author)
+    );
   });
   const lapsed = mine.flatMap(({ claim, number }) =>
     claim && claim.by !== author ? [{ by: claim.by, comment: number }] : [],
@@ -154,6 +166,26 @@ export const sendComments = async (path: string, handover: string) => {
   ]);
 };
 
+/** the designer's own words that wait for dima and that no link told of: one link goes out for all of them */
+export const linkComments = async (path: string) => {
+  const { comments } = await readLog(path);
+  const numbers = [ ...comments.values() ]
+    .filter(isUnlinked)
+    .map(({ number }) => number);
+  if (numbers.length > 0)
+    await appendLines(path, [
+      {
+        at:       new Date().toISOString(),
+        author:   DESIGNER,
+        comments: numbers,
+        id:       randomUUID(),
+        kind:     'linked',
+      } satisfies CommentLine,
+    ]);
+
+  return numbers;
+};
+
 /** the comments with a word of dima's that no handover carried */
 export const unsentOf = (comments: Comments) =>
   [ ...comments.values() ].flatMap(({ isUnsent, number }) =>
@@ -163,12 +195,14 @@ export const unsentOf = (comments: Comments) =>
 /**
  * What one handover carried, for the agent it goes to: the comments, whole, and
  * the ones others had resolved meanwhile. Where dima said more since, it reads
- * as it did when he sent it: the rest is told with the next one, once.
+ * as it did when he sent it: the rest is told with the next one, once. Printed
+ * again it is not written down as read: whoever asks may not be that agent.
  */
 export const readHandover = async (
   path: string,
   author: string,
   handover: string,
+  isAgain = false,
 ) => {
   const { broken, comments, messages } = await readLog(path);
   const at = messages.findLastIndex(
@@ -183,25 +217,27 @@ export const readHandover = async (
   const now = new Date();
   const isUnread = ({ behind, readers }: Comment) =>
     !readers.has(author) || behind.has(author);
-  await tell(
-    path,
-    comments,
-    author,
-    now,
-    carried.filter((comment) => !isStale(comment) && isUnread(comment)),
-    [ 'read' ],
-  );
-  await tell(
-    path,
-    comments,
-    author,
-    now,
-    carried.filter(
-      (comment) => isStale(comment) && !comment.readers.has(author),
-    ),
-    [ 'read' ],
-    true,
-  );
+  if (!isAgain) {
+    await tell(
+      path,
+      comments,
+      author,
+      now,
+      carried.filter((comment) => !isStale(comment) && isUnread(comment)),
+      [ 'read' ],
+    );
+    await tell(
+      path,
+      comments,
+      author,
+      now,
+      carried.filter(
+        (comment) => isStale(comment) && !comment.readers.has(author),
+      ),
+      [ 'read' ],
+      true,
+    );
+  }
 
   return {
     broken,

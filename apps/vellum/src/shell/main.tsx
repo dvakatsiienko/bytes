@@ -4,6 +4,7 @@ import { ErrorBoundary } from 'react-error-boundary';
 
 import { devCrash } from '@/shell/dev-crash.ts';
 import { Loupe } from '@/shell/loupe';
+import { NewBuild } from '@/shell/new-build';
 import { RootFallback } from '@/shell/section';
 import '@/theme.css';
 
@@ -36,6 +37,7 @@ if (rootNode) {
       <QueryClientProvider client = { new QueryClient() }>
         <RootCrash />
         <Loupe />
+        <NewBuild />
       </QueryClientProvider>
     </ErrorBoundary>,
   );

@@ -77,10 +77,7 @@ export const createDrafts = <Draft extends { key: string }>(
 
   return {
     drop,
-    get:  (name: string): Draft | undefined => drafts[ name ],
-    /** the words leave their line for a name of their own, in one write */
-    move: (from: string, to: string, draft: Draft) =>
-      change([ from, undefined ], [ to, draft ]),
+    get:    (name: string): Draft | undefined => drafts[ name ],
     set:    (name: string, draft: Draft) => change([ name, draft ]),
     /** the save landed: the words leave the line, unless he typed more meanwhile */
     settle: (name: string, saved: Draft) => {

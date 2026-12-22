@@ -1,0 +1,241 @@
+// bar.mjs all <port> <job> <pid> <session> — who listens, where each comment stands, what is not sent and a dead server, one
+// `✅` or `🐞` line a check. It stops <pid> and starts a server of its own, whose pid it prints.
+import { spawn, spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+
+import { app, drive } from './drive.mjs';
+
+const [ part, port, job, pid, session ] = process.argv.slice(2);
+if (!(part && port && job && pid && session)) {
+  console.error('bar: all <port> <job> <pid> <session>');
+  process.exit(2);
+}
+const {
+  ab,
+  button,
+  check,
+  js,
+  key,
+  move,
+  page,
+  panel,
+  pressButton,
+  rest,
+  serve,
+  tally,
+  type,
+  until,
+  view,
+  write,
+} = drive(port, job, session);
+
+let server = Number(pid);
+let waiter;
+process.once('exit', () => {
+  waiter?.kill('SIGKILL');
+  console.log(`the server runs again, pid=${ server }`);
+});
+let said = '';
+const wait = () => {
+  waiter = spawn('node', [ 'cli/vellum.ts', 'wait', job ], { cwd: app });
+  waiter.stdout.on('data', (chunk) => {
+    said += chunk;
+  });
+};
+const vellum = (input, ...args) =>
+  spawnSync('node', [ 'cli/vellum.ts', ...args ], {
+    cwd:      app,
+    encoding: 'utf8',
+    input,
+  }).stdout;
+const listens = () =>
+  js(() => document.querySelector('[data-listens]')?.dataset.listens ?? '');
+/** what the bar says once it says that, and how long it took */
+const heard = async (wanted) => {
+  const from = Date.now();
+
+  while (listens() !== wanted && Date.now() - from < 8000) await rest(100);
+
+  return listens() === wanted ? Date.now() - from : Infinity;
+};
+const standing = (number) =>
+  js(
+    (id) =>
+      document.querySelector(`[data-comment="${ id }"] [data-standing]`)
+        ?.innerText ?? '',
+    String(number),
+  );
+const at = async (path) => {
+  move(path);
+  await rest(300);
+};
+const words = () => panel().replaceAll(/\s+/g, ' ');
+const { board } = (await view()).asks[ 0 ];
+const comment = (text) => ({
+  board,
+  id:   randomUUID(),
+  kind: 'open at pin',
+  pin:  'ask-1',
+  text,
+});
+const say = (by, ...writes) => write('comments', { by, writes });
+
+ab('close');
+ab('set', 'viewport', '1440', '900');
+ab('open', page);
+ab('wait', 'aside');
+const early = listens();
+const nobody = await heard('no');
+wait();
+const somebody = await heard('yes');
+waiter.kill('SIGKILL');
+const gone = await heard('no');
+check(
+  'who listens: nobody, then the designer once a `wait` runs, then nobody, each within 5 s; an open page never counts',
+  [ '', 'no' ].includes(early) && nobody < 6000 && somebody < 5000 && gone < 5000,
+  early,
+  nobody,
+  somebody,
+  gone,
+);
+
+// the life of one comment
+await say('dima', comment('make it thinner'));
+await at('/comments');
+const stands = [ await until(() => standing(1), Boolean) ];
+wait();
+await heard('yes');
+waiter.kill('SIGSTOP');
+await pressButton('send 1 comment');
+stands.push(
+  await until(
+    () => standing(1),
+    (word) => word === 'sent',
+  ),
+);
+waiter.kill('SIGCONT');
+stands.push(
+  await until(
+    () => standing(1),
+    (word) => word.startsWith('read'),
+  ),
+);
+vellum('', 'comments', job, 'claim', '--as', 'clio');
+stands.push(
+  await until(
+    () => standing(1),
+    (word) => word.includes('is on it'),
+  ),
+);
+check(
+  'a comment says where it stands: not sent, sent, read by designer, clio is on it',
+  stands.join('|') === 'not sent|sent|read by designer|clio is on it',
+  stands,
+);
+
+// clio answers it, asks something of her own, and he answers that
+vellum('#1 reply how thin?\n', 'comments', job, 'answer', '--as', 'clio');
+const { comments } = await view();
+await say('dima', comment('and one for the designer'));
+await write('comments', {
+  by:     'clio',
+  writes: [
+    {
+      ...comment('which font?'),
+      address: comments[ 0 ].address,
+      kind:    'open',
+      pin:     undefined,
+    },
+  ],
+});
+await until(
+  () => words(),
+  (text) => text.includes('which font?'),
+);
+await at('/comment/3');
+ab('focus', '[data-line]');
+type('the round one');
+key('Escape');
+await until(() => standing(3), Boolean);
+said = '';
+await pressButton('send 1 comment');
+await until(
+  () => said,
+  (text) => text.includes('the round one'),
+);
+await rest(700);
+const waits = standing(3);
+const list = vellum('', 'comments', job, '--as', 'clio');
+const read = await until(
+  () => standing(3),
+  (word) => word.startsWith('read'),
+);
+check(
+  'his answer to clio waits for clio, also once the designer was given it; the designer is told whose it is, and what clio answered; her own list has it first',
+  waits === 'waiting for clio' &&
+    said.includes('clio asked this, so it waits for clio') &&
+    said.includes('answered by clio, and waiting for dima now: #1') &&
+    !/#3 (?:resolve|reply)/.test(said) &&
+    list.startsWith('#3 ') &&
+    read === 'read by clio',
+  waits,
+  said,
+  list.slice(0, 300),
+  read,
+);
+
+// the round goes, then he leaves three more
+await write('answer', { id: 'ask-1', isReady: true, note: '', pick: 0 });
+await write('answer', { id: 'ask-2', isReady: true, note: '', pick: 0 });
+const before = await until(
+  () => js(() => document.title),
+  (title) => title.startsWith('(1)'),
+);
+await say('dima', comment('a'), comment('b'), comment('c'));
+await until(
+  () => button('send 3 comments'),
+  (found) => found !== null,
+);
+const isSolid = js(
+  () =>
+    getComputedStyle(
+      [ ...document.querySelectorAll('aside button') ].find(
+        (one) => one.innerText === 'send 3 comments',
+      ),
+    ).backgroundColor,
+);
+const loud = js(() => document.title);
+await pressButton('send 3 comments');
+await until(
+  () => js(() => document.title),
+  (title) => title === before,
+);
+check(
+  'three comments after the round: the tab counts them, the button is solid and says «send 3 comments», and once sent all is quiet',
+  Number(/\d+/.exec(loud)?.[ 0 ]) === Number(/\d+/.exec(before)?.[ 0 ] ?? 0) + 3 &&
+    !/rgba\(0, 0, 0, 0\)|rgb\(255, 255, 255\)/.test(isSolid) &&
+    js(() => document.title) === before,
+  before,
+  loud,
+  isSolid,
+  js(() => document.title),
+);
+
+// the server dies
+waiter.kill('SIGKILL');
+process.kill(server, 'SIGTERM');
+const dead = await heard('gone');
+const other = js(() => document.querySelectorAll('[role=alert]').length);
+const count = js(() => document.body.innerText).includes('last good version');
+server = serve();
+const back = await until(listens, (word) => word !== 'gone');
+check(
+  'a dead server: the bar alone says so within 5 s, and it is gone once the server is back, with no «nobody listens» in its first seconds',
+  dead < 5000 && other === 1 && !count && back === '',
+  dead,
+  other,
+  count,
+  back,
+);
+ab('close');
+tally('bar');

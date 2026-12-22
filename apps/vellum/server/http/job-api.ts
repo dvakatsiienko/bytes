@@ -12,6 +12,7 @@ import {
   markBody,
   readCommentsBody,
   reopenBody,
+  sendBody,
 } from '../../wire/index.ts';
 import {
   claimJobComments,
@@ -29,7 +30,6 @@ import {
   writeAnswer,
   writeJobComments,
 } from '../store/index.ts';
-import { streamChanges } from './jobs.ts';
 import type { OpenJob } from './jobs.ts';
 import { errorText, readBody, send } from './respond.ts';
 
@@ -44,9 +44,10 @@ export const routeJob = async (
     case 'GET ':
       await takeInOld(job.dir);
 
-      return send(res, 200, await readJob(job.dir));
-    case 'GET events':
-      return streamChanges(job, res);
+      return send(res, 200, {
+        ...(await readJob(job.dir)),
+        listens: job.listens(),
+      });
     case 'POST answer': {
       const body = answerBody.safeParse(await readBody(req));
       if (!body.success) throw new InputError('an answer is {id, pick, note}');
@@ -59,14 +60,16 @@ export const routeJob = async (
 
       return send(res, 200, { ok: true });
     }
-    case 'POST send':
-      await sendToDesigner(job.dir);
+    case 'POST send': {
+      const { key } = asked(sendBody, await readBody(req));
+      await sendToDesigner(job.dir, key);
 
       return send(res, 200, { ok: true });
+    }
     case 'POST reopen': {
       const body = reopenBody.safeParse(await readBody(req));
       if (!body.success) throw new InputError('a reopen is {id}');
-      await reopenAsk(job.dir, body.data.id);
+      await reopenAsk(job.dir, body.data);
 
       return send(res, 200, { ok: true });
     }
@@ -76,6 +79,12 @@ export const routeJob = async (
       const body = deliveredBody.safeParse(await readBody(req));
       if (!body.success) throw new InputError('a delivery is {sent, pid}');
       await markDelivered(job.dir, body.data.sent, body.data.pid);
+
+      return send(res, 200, { ok: true });
+    }
+    case 'POST printing': {
+      const { pid, sent } = asked(deliveredBody, await readBody(req));
+      await markDelivered(job.dir, sent, pid, 'printing');
 
       return send(res, 200, { ok: true });
     }
@@ -104,9 +113,9 @@ export const routeJob = async (
       return send(res, 200, await readJobComments(job.dir, by, comments));
     }
     case 'POST comments/handed-over': {
-      const { handover } = asked(handedOverBody, await readBody(req));
+      const { handover, isAgain } = asked(handedOverBody, await readBody(req));
 
-      return send(res, 200, await readHandedOver(job.dir, handover));
+      return send(res, 200, await readHandedOver(job.dir, handover, isAgain));
     }
     case 'POST clear':
       return send(

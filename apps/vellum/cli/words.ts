@@ -1,9 +1,10 @@
 import { standingOf, stateOf, versionsOf } from '../server/store/index.ts';
 import type { Log, Reply, Thread } from '../server/store/index.ts';
+import type { AskView, JobView } from '../wire/index.ts';
 
 /** the log in the designer's words: a handover as `wait` prints it, and the replies it asks for */
 
-/** one handover, all its parts: every answer with its question, every note in full */
+/** one handover, all its parts: every answer with its question, every note in full, an item each */
 export const describeHandover = (
   log: Log,
   parts: readonly Log[ 'handovers' ][ number ][],
@@ -56,15 +57,50 @@ export const describeHandover = (
     };
   });
   const head = `round ${ parts[ 0 ]?.round } handed over (${ parts[ 0 ]?.by })`;
-  if (answers.length === 0) return `${ head }: comments alone`;
+  if (answers.length === 0) return [ `${ head }: comments alone` ];
   const count = answers.filter(({ ready }) => ready).length;
   const open = answers.length - count;
 
   return [
     `${ head }: ${ count } ${ count === 1 ? 'answer' : 'answers' }${ open > 0 ? `, ${ open } still open` : '' }`,
     ...answers.map(({ text }) => text),
-    `  read them? bun run vellum mark ${ shellWord(jobDir) } ${ answers.map(({ name }) => name).join(' ') } seen`,
-  ].join('\n');
+    ...(count > 0
+      ? [
+          `  once a board shows them: bun run vellum mark ${ shellWord(jobDir) } ${ answers
+            .filter(({ ready }) => ready)
+            .map(({ name }) => name)
+            .join(' ') } applied VERSION`,
+        ]
+      : []),
+  ];
+};
+
+/** the asks with no pin on their board: the answers no handover can take, and the open ones dima cannot answer */
+export const describePinless = (
+  { asks = [], boards = [], stuck = [] }: Partial<JobView>,
+  withOpen: boolean,
+) => {
+  const place = ({ board, id }: AskView) =>
+    boards.some(({ file }) => file === board)
+      ? `${ id } (no pin on ${ board })`
+      : `${ id } (the board ${ board } is gone)`;
+  const answered = asks.filter(({ id }) => stuck.includes(id));
+  const open = withOpen
+    ? asks.filter(({ isMoved, state }) => isMoved && state === 'open')
+    : [];
+
+  return [
+    ...(answered.length > 0
+      ? [
+          `stuck, dima's answer cannot be handed over: ${ answered.map(place).join(', ') } — put id="${ answered[ 0 ]?.id }" back on its element, and it goes with his next send`,
+        ]
+      : []),
+    ...(open.length > 0
+      ? [
+          `open, and dima cannot answer: ${ open.map(place).join(', ') } — it needs its id back on an element`,
+        ]
+      : []),
+  ];
 };
 
 /** a job's folder can hold a space, and the line is run as it stands */
@@ -82,7 +118,7 @@ export const findThreads = (log: Log, filter: RepliesFilter) =>
       !thread.replies.some((reply) => reply.round === filter.round)
     )
       return false;
-    if (filter.isNew && !hasUnread(log, thread)) return false;
+    if (filter.left && !filter.left.has(thread)) return false;
     if (filter.search === undefined) return true;
     const words = filter.search.toLowerCase();
 
@@ -95,19 +131,6 @@ export const findThreads = (log: Log, filter: RepliesFilter) =>
       ),
     ].some((text) => text.toLowerCase().includes(words));
   });
-
-/** handed over after the version the designer last marked */
-const hasUnread = (log: Log, thread: Thread) => {
-  const marked = Math.max(
-    ...[ thread.seen, thread.applied?.reply ].map((id) =>
-      thread.replies.findIndex((reply) => reply.id === id),
-    ),
-  );
-
-  return thread.replies
-    .slice(marked + 1)
-    .some((reply) => log.sentReplies.has(reply.id));
-};
 
 /** one ask as a short block: where it stands, then every version, newest first */
 export const describeThread = (log: Log, thread: Thread) => {
@@ -164,7 +187,8 @@ export const clockOf = (at: string) => {
 
 export interface RepliesFilter {
   ask:    string | undefined;
-  isNew:  boolean;
+  /** only these: what the designer was given and has not built */
+  left?:  ReadonlySet<Thread> | undefined;
   round:  number | undefined;
   search: string | undefined;
 }

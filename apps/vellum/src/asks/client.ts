@@ -1,28 +1,18 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import {
-  queryOptions,
-  useMutation,
-  useMutationState,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import type {
-  AnswerInput,
-  AskView,
-  CommentView,
-  JobView,
-} from '../../wire/index.ts';
+import type { AskView, CommentView, JobView } from '../../wire/index.ts';
 import { jobApi } from '../../wire/index.ts';
+import { api, isMissing, isUnreachable, jobKey } from '@/http';
 import {
-  api,
-  isMissing,
-  jobKey,
-  post,
-  untilHeard,
-  useWriteNews,
-  writesOf,
-} from '@/http';
+  addPress,
+  isStopped,
+  outboxNow,
+  unsavedOf,
+  useOutbox,
+  useSending,
+} from '@/outbox';
+import type { Press } from '@/outbox';
 
 const jobOptions = (job: string) =>
   queryOptions({
@@ -33,12 +23,14 @@ const jobOptions = (job: string) =>
     queryFn:     async () => ({
       brokenComments: [],
       comments:       [],
+      stuck:          [],
       unsentComments: 0,
       ...(await api<ServedJob>(jobApi(job))),
     }),
-    queryKey:                    jobKey(job),
+    queryKey: jobKey(job),
     // once more for a half-written file, then say it: the next write to the job asks again anyway
-    retry:                       (count, error) => count < 1 && !isMissing(error),
+    retry:    (count, error) =>
+      count < 1 && !isMissing(error) && !isUnreachable(error),
     refetchIntervalInBackground: true,
   });
 
@@ -62,6 +54,8 @@ export const useJob = (job: string) => {
       );
       // the browser connects again after a cut, but gives up on an answer that is no stream
       events.addEventListener('error', () => {
+        // the server went away: asked at once, so the page says so
+        queryClient.invalidateQueries({ queryKey: jobKey(job) });
         if (events.readyState === EventSource.CLOSED)
           timer = setTimeout(follow, REOPEN_MS);
       });
@@ -74,14 +68,14 @@ export const useJob = (job: string) => {
     };
   }, [ job, isHidden, queryClient ]);
 
-  const pending = usePending(job);
+  const outbox = useOutbox();
 
   return useQuery({
     ...jobOptions(job),
     // a tab in the background has no channel, and its title still counts the open asks
     refetchInterval: ({ state }) =>
       isHidden ? HIDDEN_MS : nextLapse(state.data?.comments ?? []),
-    select: (view) => withPending(view, pending),
+    select: (view) => withPresses(view, pressesOf(outbox, job)),
   });
 };
 
@@ -111,146 +105,147 @@ const jobsOptions = queryOptions({
   queryKey:    [ 'jobs' ],
 });
 
-const answerKey = (job: string) => [ 'answer', job ] as const;
-
-/**
- * Every save, one after another. One that ticks or picks is sent again until the
- * server has it: by a timer of its own, since react-query stops its retries in a
- * tab nobody looks at.
- */
-export const useAnswer = (job: string) => {
+/** every page sends what is still unsaved; the job shows a press before the outbox lets go of it */
+export const useSendPresses = () => {
   const queryClient = useQueryClient();
-  const { sayHeld } = useWriteNews(job);
+  useSending((press) => {
+    // the server can go away before the job is read again, and the next press must still know this one
+    queryClient.setQueryData(
+      jobOptions(press.job).queryKey,
+      (view) => view && withPresses(view, [ press ]),
+    );
 
-  return useMutation({
-    mutationFn: ({ input, isInsistent }: Save) => {
-      const send = () => post(jobApi(job, 'answer'), input);
-
-      return isInsistent ? untilHeard(send, sayHeld) : send();
-    },
-    mutationKey: answerKey(job),
-    networkMode: 'always',
-    // the server can go away before the job is read again, and the next tick must still mean this pick
-    onSuccess:   (_nothing, { input }) => {
-      queryClient.setQueryData(
-        jobOptions(job).queryKey,
-        (view) => view && withPending(view, [ input ]),
-      );
-    },
-    // awaited: a tick counts as on its way until the job is read again
-    onSettled: () => {
-      sayHeld(null);
-
-      return queryClient.invalidateQueries({ queryKey: jobKey(job) });
-    },
-    // so a pick lands after the note it follows
-    scope: writesOf(job),
+    return queryClient.invalidateQueries({ queryKey: jobKey(press.job) });
   });
 };
 
 /**
- * The job as it stands this very moment, every pick on its way included. A key can
+ * The asks as they stand this very moment, every press on its way included. A key can
  * land before the page has drawn the one before it, so a press never reads what is drawn.
  */
-export const useReadJob = (job: string) => {
+export const useReadAsks = (job: string) => {
   const queryClient = useQueryClient();
 
   return () => {
     const view = queryClient.getQueryData(jobOptions(job).queryKey);
-    const pending = queryClient
-      .getMutationCache()
-      .findAll({ mutationKey: answerKey(job), status: 'pending' })
-      .map(({ state }) => (state.variables as Save).input);
 
-    return {
-      asks:      view ? withPending(view, pending).asks : [],
-      isTicking: (ask: AskView) =>
-        pending.some(({ id, isReady }) => id === ask.id && isReady === true),
-    };
+    return view ? withPresses(view, pressesOf(outboxNow(), job)).asks : [];
   };
 };
 
-/** the job with the picks still on their way: whatever is read meanwhile, the next key sees what he picked */
-const withPending = (view: JobView, pending: readonly AnswerInput[]) =>
-  pending.reduce(
-    (job, input) =>
-      input.pick === null
-        ? job
-        : {
-            ...job,
-            asks: job.asks.map((ask) =>
-              ask.id === input.id ? withChoice(ask, input.pick) : ask,
-            ),
-          },
-    view,
-  );
+const pressesOf = (
+  { landed, presses }: ReturnType<typeof outboxNow>,
+  job: string,
+) => [ ...landed, ...presses ].filter((press) => press.job === job);
 
-const withChoice = (ask: AskView, choice: AnswerInput[ 'pick' ]): AskView => {
-  const pick = typeof choice === 'number' ? choice : null;
-  const picked = pick === null ? null : (ask.options[ pick ] ?? null);
-  const youDecide = choice === 'you decide';
+/** the job with what he pressed since it was read */
+const withPresses = (view: JobView, presses: readonly Press[]) =>
+  presses.reduce((job, press) => {
+    if (press.call !== 'answer' && press.call !== 'reopen') return job;
+
+    const { id } = press.body;
+    const asks = job.asks.map((ask) =>
+      ask.id === id ? withPress(ask, press) : ask,
+    );
+    const isReady = asks.some(
+      (ask) => ask.id === id && ask.isStaged && ask.state === 'answered',
+    );
+
+    return {
+      ...job,
+      asks,
+      unsent:
+        isReady || view.unsent.includes(id)
+          ? [ ...new Set([ ...job.unsent, id ]) ]
+          : // ticked and unticked before the server heard of either
+            job.unsent.filter((one) => one !== id),
+    };
+  }, view);
+
+const withPress = (
+  ask: AskView,
+  press: Extract<Press, { call: 'answer' | 'reopen' }>,
+): AskView => {
+  const before = ask.answer ?? NOTHING_SAID;
+  if (press.call === 'reopen')
+    return isStopped(press)
+      ? ask
+      : {
+          ...ask,
+          answer:   { ...NOTHING_SAID, notes: before.notes },
+          isStaged: true,
+          state:    'open',
+        };
+  const { isReady, note, pick, question } = press.body;
+  if (question !== ask.question) return ask;
+  const notes =
+    note.trim() === '' || before.notes.some(({ id }) => id === press.id)
+      ? before.notes
+      : [ ...before.notes, { at: press.at, id: press.id, text: note }];
+  // refused, it changed nothing; its words are still shown where he wrote them
+  if (isStopped(press))
+    return notes === before.notes
+      ? ask
+      : { ...ask, answer: { ...before, notes } };
+  const index = typeof pick === 'number' ? pick : null;
+  const choice =
+    pick === null
+      ? before
+      : {
+          pick:      index,
+          picked:    index === null ? null : (ask.options[ index ] ?? null),
+          youDecide: pick === 'you decide',
+        };
+  const isTicked = ask.state !== 'open';
   const isSame =
-    picked === (ask.answer?.picked ?? null) &&
-    youDecide === (ask.answer?.youDecide ?? false);
+    notes === before.notes &&
+    choice.picked === before.picked &&
+    choice.youDecide === before.youDecide;
+  const ready = isReady ?? (isTicked && isSame);
 
-  return isSame
+  return isSame && ready === isTicked
     ? ask
     : {
         ...ask,
-        answer: { notes: ask.answer?.notes ?? [], pick, picked, youDecide },
-        state:  'open',
+        answer:   { ...choice, notes },
+        isStaged: true,
+        state:    ready ? 'answered' : 'open',
       };
 };
+const NOTHING_SAID = { notes: [], pick: null, picked: null, youDecide: false };
 
-const usePending = (job: string) =>
-  useMutationState({
-    filters: { mutationKey: answerKey(job), status: 'pending' },
-    select:  ({ state }) => (state.variables as Save).input,
-  });
+/** the asks with something of his that the server does not have */
+export const useUnsavedAsks = (job: string) => {
+  const unsaved = unsavedOf(useOutbox(), job);
 
-/**
- * The asks with a save still on its way: whether it ticks, and why it did not
- * land yet. The saves go one after another, so what holds the first holds them all.
- */
-export const useSaving = (job: string) => {
-  const { held: why } = useWriteNews(job);
-
-  return new Map(
-    usePending(job).map((input) => [
-      input.id,
-      { isTick: input.isReady === true, why },
-    ]),
-  );
+  return {
+    asks: new Set(
+      unsaved.flatMap((press) =>
+        press.call === 'answer' || press.call === 'reopen'
+          ? [ press.body.id ]
+          : [],
+      ),
+    ),
+    ids: new Set(unsaved.map(({ id }) => id)),
+  };
 };
 
-export const useReopen = (job: string) => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn:  (id: string) => post(jobApi(job, 'reopen'), { id }),
-    scope:       writesOf(job),
-    networkMode: 'always',
-    onSettled:   () => {
-      // not awaited: the save is over once the server has it
-      queryClient.invalidateQueries({ queryKey: jobKey(job) });
-    },
+/** takes an answer back that the designer has */
+export const reopenAsk = (job: string, ask: AskView) => {
+  const id = crypto.randomUUID();
+  addPress({
+    body: { id: ask.id, key: id, sawApplied: ask.applied?.in ?? '' },
+    call: 'reopen',
+    id,
+    job,
+    says: `reopen ${ ask.id }`,
   });
 };
 
-/** «send to designer»: hands the round's answers to the designer now */
-export const useSendToDesigner = (job: string) => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn:  () => post(jobApi(job, 'send'), {}),
-    // behind the saves still on their way, so it takes them too
-    scope:       writesOf(job),
-    networkMode: 'always',
-    onSettled:   () => {
-      // not awaited: the save is over once the server has it
-      queryClient.invalidateQueries({ queryKey: jobKey(job) });
-    },
-  });
+/** «send all»: hands over what he said until now */
+export const sendToDesigner = (job: string) => {
+  const id = crypto.randomUUID();
+  addPress({ body: { key: id }, call: 'send', id, job, says: 'send all' });
 };
 
 /** a tab in the background asks this often */
@@ -258,11 +253,5 @@ const HIDDEN_MS = 15_000;
 /** how soon a channel the server refused is asked for again */
 const REOPEN_MS = 2000;
 
-type NewFields = 'brokenComments' | 'comments' | 'unsentComments';
+type NewFields = 'brokenComments' | 'comments' | 'stuck' | 'unsentComments';
 type ServedJob = Omit<JobView, NewFields> & Partial<Pick<JobView, NewFields>>;
-
-interface Save {
-  input:       AnswerInput;
-  /** sent again until the server has it; words alone wait in their line instead */
-  isInsistent: boolean;
-}

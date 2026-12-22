@@ -1,70 +1,60 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 
 import type { AnswerInput, AskView, JobView } from '../../wire/index.ts';
 import { hasChoice, hasNotes, isLastOpen, isLocked } from '@/asks/ask-order.ts';
-import { useAnswer, useReadJob, useSaving } from '@/asks/client.ts';
+import { useReadAsks } from '@/asks/client.ts';
 import { draftKey, draftOf, dropDraft, settleDraft } from '@/asks/drafts.ts';
+import { addPress, isPressed } from '@/outbox';
 
 /** every way an ask is saved: a pick, a tick, leaving the line, or leaving the ask */
 export const useSaveAnswer = (job: JobView, active: AskView | undefined) => {
   const jobName = job.name;
-  const answer = useAnswer(jobName);
-  const saving = useSaving(jobName);
-  const readJob = useReadJob(jobName);
-  const [ errors, setErrors ] = useState<Record<string, string>>({});
+  const readAsks = useReadAsks(jobName);
 
-  /** the line's words go with every save; they stay in the line until the server has them */
+  /** the line's words go with every press, and are the outbox's from then on */
   const save = (ask: AskView, change: Change = {}) => {
-    const key = draftKey(jobName, ask);
-    const typed = draftOf(key);
-    if (typed && typed.text.trim() === '') dropDraft(key);
-    const draft = typed?.text.trim() ? typed : undefined;
+    const name = draftKey(jobName, ask);
+    const typed = draftOf(name);
+    if (typed && typed.text.trim() === '') dropDraft(name);
+    const draft =
+      typed?.text.trim() && !isPressed(typed.key) ? typed : undefined;
     const { isReady, pick = null, sendNow } = change;
-    const isNoteOnly = pick === null && isReady === undefined;
-    if (isNoteOnly && !draft) return;
+    if (pick === null && isReady === undefined && !draft) return;
     const option = typeof pick === 'number' ? ask.options[ pick ] : undefined;
     if (typeof pick === 'number' && option === undefined) return;
-    answer
-      .mutateAsync({
-        input: {
-          id:       ask.id,
+    const id = draft?.key ?? crypto.randomUUID();
+    addPress(
+      {
+        board: ask.board,
+        body:  {
+          id:         ask.id,
           isReady,
-          key:      draft?.key,
-          note:     draft?.text ?? '',
+          key:        id,
+          note:       draft?.text ?? '',
           option,
           pick,
-          question: ask.question,
+          question:   ask.question,
+          sawApplied: ask.applied?.in ?? '',
           sendNow,
         },
-        isInsistent: change.isInsistent ?? !isNoteOnly,
-      })
-      .then(
-        () => {
-          if (draft) settleDraft(key, draft);
-          setErrors(({ [ key ]: _solved, ...rest }) => rest);
-        },
-        (error: unknown) =>
-          setErrors((before) => ({
-            ...before,
-            [ key ]: error instanceof Error ? error.message : String(error),
-          })),
-      );
+        call: 'answer',
+        id,
+        job:  jobName,
+        says: saidOf(ask, change, option),
+        text: draft?.text,
+      },
+      draft && (() => settleDraft(name, draft)),
+    );
   };
 
   const hasDraft = (ask: AskView) =>
     (draftOf(draftKey(jobName, ask))?.text.trim() ?? '') !== '';
 
-  const isLast = (ask: AskView) =>
-    isLastOpen(
-      job.asks,
-      ask,
-      hasDraft,
-      (other) => saving.get(other.id)?.isTick === true,
-    );
+  const isLast = (ask: AskView) => isLastOpen(job.asks, ask, hasDraft);
 
   /** the ask with every press before this one in it; asked anew under the same id, it is another ask */
   const standing = (ask: AskView) =>
-    readJob().asks.find(
+    readAsks().find(
       (one) => one.id === ask.id && one.question === ask.question,
     ) ?? ask;
 
@@ -75,14 +65,14 @@ export const useSaveAnswer = (job: JobView, active: AskView | undefined) => {
   /** what stands is ready; with nothing said yet, the recommendation is */
   const tick = (pressed: AskView, sendNow: boolean) => {
     const ask = standing(pressed);
-    const { asks, isTicking } = readJob();
+    const asks = readAsks();
     const isSaid = hasChoice(ask) || hasNotes(ask) || hasDraft(ask);
     if (!isSaid && ask.recommend === undefined) return;
     // the server sees no half-typed words: saved first, they keep their ask open and the round here
-    if (isLastOpen(asks, ask, () => false, isTicking))
+    if (isLastOpen(asks, ask, () => false))
       for (const other of asks)
         if (other.id !== ask.id && !isLocked(other) && hasDraft(other))
-          save(other, { isInsistent: true });
+          save(other);
 
     save(ask, {
       isReady: true,
@@ -108,13 +98,10 @@ export const useSaveAnswer = (job: JobView, active: AskView | undefined) => {
   useEffect(() => () => saveLast(), []);
 
   return {
-    /** why the last save of an ask failed, by its draft key */
-    errors,
     hasDraft,
     pick,
     save,
     isLast,
-    saving,
     tick,
     untick,
   };
@@ -124,9 +111,23 @@ export const useSaveAnswer = (job: JobView, active: AskView | undefined) => {
 const choiceOf = (ask: AskView) =>
   ask.answer?.youDecide ? 'you decide' : (ask.answer?.pick ?? null);
 
+/** the press in words, for the day it does not land */
+const saidOf = (
+  { id }: AskView,
+  { isReady, pick = null, sendNow }: Change,
+  option: string | undefined,
+) => {
+  const what = option === undefined ? id : `«${ option }» on ${ id }`;
+  if (sendNow) return `send ${ what } now`;
+  if (isReady !== undefined) return `${ isReady ? 'tick' : 'untick' } ${ what }`;
+  if (pick === 'none') return `take the pick off ${ id }`;
+  if (pick === 'you decide') return `«you decide» on ${ id }`;
+
+  return pick === null ? `a note on ${ id }` : `pick ${ what }`;
+};
+
 interface Change {
-  isInsistent?: boolean;
-  isReady?:     boolean;
-  pick?:        AnswerInput[ 'pick' ] | undefined;
-  sendNow?:     boolean | undefined;
+  isReady?: boolean;
+  pick?:    AnswerInput[ 'pick' ] | undefined;
+  sendNow?: boolean | undefined;
 }

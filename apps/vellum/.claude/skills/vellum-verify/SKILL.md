@@ -26,6 +26,7 @@ $K stop <pid> <job>
   reaches another one; `start` builds the page when it is older than its source.
 - `start` copies `fixtures/speak` without its answers, so every walk begins at three open asks. It
   never touches `fixtures/speak` itself or the studio job.
+- a check finds a part of the page by its `data-` mark or its words, never by a class: a new look must not turn it red.
 - the walk keys with one dispatched `KeyboardEvent` and pinches through CDP `Input`, never
   `agent-browser press` (~480 keydowns, each one an answer).
 - a new or changed ftr line gets its check in `walk` in the same commit, and a probe in `probes/`
@@ -47,17 +48,31 @@ them needs a fresh `start`.
   the desk, Enter, a dead server the tick outlives, and a reused ask id, and an open page through a restart. It stops the server `<pid>` and starts its own, whose
   pid it prints: `stop` that one. It answers asks, so it wants a fresh `start`.
   - red: `src/drafts/index.ts` `localStorage.setItem(storeKey, text)` taken out → `🐞 typed words, a reload — «»`
-- `$K ticks 5292 <job>` — **the question list by real presses**, 6 checks: pick and unpick, the tick, the hold, the last
+- `$K ticks 5292 <job>` — **the question list by real presses**, 7 checks: pick and unpick, the tick, the hold, the last
   tick with words half typed in a second tab, an answer taken back, a long question whole at two widths. It adds three
   asks to the job, so it wants a fresh `start`.
   - red: `src/asks/use-hold.ts` `if (performance.now() - pressedAt < TAP_MS) on.tap()` → `on.tap()` → `🐞 5c a hold`;
-    `src/asks/use-save-answer.ts` `save(other, { isInsistent: true })` taken out → `🐞 5d the last tick`
-- `$K comments 5295` — **comments both ways**, 17 checks, about 40 s: twenty by hand on four boards, a batch claimed and
+    `src/asks/use-save-answer.ts` `save(other)` in `tick` taken out → `🐞 5d the last tick`
+- `$K comments 5295` — **comments both ways**, 18 checks, about 40 s: twenty by hand on four boards, a batch claimed and
   answered, «needs you» and «resolved, new», the handover with picks and comments in one block, words changed and taken
   back, forty on one board, an element that goes and comes back, an answer typed to a dead server, words cut off with their page. It starts and stops
   two servers of its own, on the port and the one above, and drives the real command.
   - red: `src/comments/comment-panel.tsx` `if (left?.isNew)` → `if (!left)` → `🐞 10c opened by its link`; `isInLine || ` taken out → `🐞 an agent resolves`;
     `src/board/bubbles.tsx` `onClick = { openInPlace }` → `onClick = { handleLinkClick }` → `🐞 10f forty on one board`
+- `$K pins 5299` — **a moved target says so**, and what goes away under him, 8 checks, about 15 s: a pin, a question, a board and its file, a half-written
+  `asks.json`, a browser with no room. It starts and stops its own server
+  - red: `server/store/job-view.ts` `threads.locked.has(thread)` → `false` → `🐞 an answer whose pin went away`; `src/http/index.ts` `503` → `599` → `🐞 a press on a half-written asks.json waits`
+- `$K long 5298` — **a long handover**, 3 checks, about 10 s, no browser: 40 answers in one send, 30 long comments in another, no part that a
+  Monitor cuts, and the last line and the mark line run as printed
+- `$K bar 5296` — **who listens**, and where his words are, 5 checks, about 20 s: a `wait` that starts and is killed, one comment from «not sent» to
+  «clio is on it», an answer that waits for clio, three comments after the round, a dead server
+  - red: `server/http/jobs.ts` `job.waits.add(res)` taken out → `🐞 who listens`; `server/comments/comment-log.ts` `askerOf` giving `undefined` → `🐞 his answer to clio`
+- `$K links 5295` — **one link per round**, and a new build under an open page, 3 checks, about 40 s
+- `$K presses 5297` — **a press is never lost**, 9 checks, about 45 s: a dead server and a closed page, two tabs, a server killed five times
+  while thirty presses go out, a lost reply, a browser with no room, a frozen server, a frozen tab, a job that changed meanwhile. It starts and
+  stops two servers of its own, on the port and the one above.
+  - red: `src/outbox/outbox.ts` `localStorage.setItem(PREFIX + press.place, JSON.stringify(press))` taken out → `🐞 four presses to a dead server`;
+    `!isStopped(later) &&` → `false &&` → `🐞 his options turned round`
 - `$K server 5293` — **the server nobody starts**, 8 checks on two jobs of its own, one with a space in its name: a
   tree with no jobs folder, two commands at once, the list of jobs, a line left by the logo, a tab in the
   background, a job folder that comes back, older code. It starts and stops its own server, so it needs no `start`.

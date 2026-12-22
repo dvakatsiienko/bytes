@@ -1,12 +1,13 @@
-import { useEffect, useId, useRef } from 'react';
+import { useId } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { Textarea } from '@ui/kit/components/textarea';
 
-import type { AskView } from '../../wire/index.ts';
+import type { AskView, BoardView } from '../../wire/index.ts';
 import { hasChoice, hasNotes, isLocked, isSent } from '@/asks/ask-order.ts';
 import type { Draft } from '@/asks/drafts.ts';
-import { dropDraft } from '@/asks/drafts.ts';
+import { dropDraft, settleDraft } from '@/asks/drafts.ts';
 import { TickButton } from '@/asks/tick-button';
+import { addPress, noteAsComment } from '@/outbox';
 
 /**
  * The line under an ask, and its tick: Enter saves the words and ticks, leaving
@@ -39,9 +40,7 @@ export const NoteLine = (props: NoteLineProps) => {
     if (ask.state !== 'open' && !hasDraft) return null;
     if (props.isLast) return 'the last open ask: its tick sends the round';
 
-    return hasDraft || props.error || props.retrying
-      ? null
-      : 'saved, and no answer until you tick it';
+    return hasDraft ? null : 'no answer until you tick it';
   })();
 
   return (
@@ -57,8 +56,6 @@ export const NoteLine = (props: NoteLineProps) => {
           aria-label = { `add a note to ${ ask.id }` }
           className = 'min-h-9 min-w-0 flex-1 resize-none'
           placeholder = { ask.options.length > 0 ? 'add a note' : 'your answer' }
-          // read-only, never disabled: the focus stays, so the next digit is typed and picks nothing
-          readOnly = { props.isSaving }
           rows = { 1 }
           value = { props.line }
           onBlur = { props.onLeave }
@@ -91,50 +88,51 @@ export const NoteLine = (props: NoteLineProps) => {
       <p className = 'text-sm text-muted-foreground empty:hidden' id = { hintId }>
         { hint }
       </p>
-      <SaveProblem { ...props } />
     </div>
   );
 };
 
-const SaveProblem = (props: NoteLineProps) => {
-  const problemRef = useRef<HTMLParagraphElement>(null);
-  const hasProblem = Boolean(props.error ?? props.retrying);
-  // under the last ask of a long list it would show up below the edge
-  useEffect(() => {
-    if (hasProblem) problemRef.current?.scrollIntoView({ block: 'nearest' });
-  }, [ hasProblem ]);
-  if (!hasProblem) return null;
-
-  return (
-    <p
-      ref = { problemRef }
-      className = 'scroll-mb-4 text-sm text-destructive'
-      role = 'alert'>
-      { props.retrying
-        ? `not saved: ${ props.retrying } — keep this page open, it is saved by itself once the server is back`
-        : `not saved: ${ props.error }` }
-      { props.line && !props.retrying
-        ? ' — your words stay in the line, Enter tries again'
-        : null }
-    </p>
-  );
-};
-
 /** words typed for a question the designer took away: his to copy, and only he throws them away */
-export const LeftDrafts = (props: { drafts: [string, Draft][] }) => {
+export const LeftDrafts = (props: {
+  boards: readonly BoardView[];
+  drafts: [string, Draft][];
+}) => {
   if (props.drafts.length === 0) return null;
   const draftListJSX = props.drafts.map(([ key, draft ]) => {
+    const { ask, board, job, question, text } = draft;
+    const hasBoard = props.boards.some(({ file }) => file === board);
+
     return (
       <li key = { key } className = 'flex flex-col gap-1 text-sm'>
         <p className = 'text-muted-foreground select-text'>{ draft.question }</p>
         <p className = 'whitespace-pre-wrap select-text'>{ draft.text }</p>
-        <Button
-          className = '-ml-2.5 self-start'
-          size = 'sm'
-          variant = 'ghost'
-          onClick = { () => dropDraft(key) }>
-          throw away
-        </Button>
+        <div className = '-ml-2.5 flex flex-wrap gap-1'>
+          { board !== undefined && hasBoard && text.trim() !== '' ? (
+            <Button
+              size = 'sm'
+              variant = 'ghost'
+              onClick = { () => {
+                addPress(
+                  {
+                    ...noteAsComment({
+                      ask,
+                      board,
+                      id: draft.key,
+                      question,
+                      text,
+                    }),
+                    job,
+                  },
+                  () => settleDraft(key, draft),
+                );
+              } }>
+              make it a comment on its board
+            </Button>
+          ) : null }
+          <Button size = 'sm' variant = 'ghost' onClick = { () => dropDraft(key) }>
+            throw away
+          </Button>
+        </div>
       </li>
     );
   });
@@ -153,17 +151,12 @@ export const LeftDrafts = (props: { drafts: [string, Draft][] }) => {
 
 interface NoteLineProps {
   ask:      AskView;
-  /** why the last save of this ask failed */
-  error:    string | undefined;
   /** its tick sends the round */
   isLast:   boolean;
-  isSaving: boolean;
   /** the words typed and not saved yet */
   line:     string;
   onLeave:  () => void;
   onTick:   (sendNow: boolean) => void;
   onType:   (text: string) => void;
   onUntick: () => void;
-  /** why the save on its way did not land yet; it is tried again by itself */
-  retrying: string | undefined;
 }

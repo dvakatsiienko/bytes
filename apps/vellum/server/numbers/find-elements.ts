@@ -36,6 +36,14 @@ export const findElements = (html: string, said: string): FoundElement[] => {
   }));
 };
 
+/** the element that carries an ask's pin; with the pin gone, the whole board */
+export const addressOfPin = (html: string, pin: string) => {
+  const parts = allIn(readMarkup(html).body);
+  const part = parts.find(({ attrs }) => attrs.id === pin) ?? parts[ 0 ];
+
+  return part && addressOf(part);
+};
+
 /** a block copied by hand carries its number along */
 const isOwn = (parts: readonly Part[], part: Part) =>
   parts.filter(({ number }) => number === part.number).length === 1;

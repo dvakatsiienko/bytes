@@ -5,10 +5,10 @@ import { CornerDownLeftIcon, SearchIcon } from 'lucide-react';
 
 import type { JobView } from '../../wire/index.ts';
 import { commentsPath, jobPath } from '../../wire/index.ts';
-import { openCountOf, RoundBar } from '@/asks';
-import type { useWriteComment } from '@/comments';
-import { LeftNote, needsYou, WriteProblem } from '@/comments';
+import { looseCommentsOf, openCountOf, RoundBar } from '@/asks';
+import { LeftNote, needsYou } from '@/comments';
 import { handleLinkClick } from '@/nav';
+import { UnsavedPresses } from '@/outbox';
 
 /** the panel's frame: the job's name, the way between asks and comments, the round's bar and the keys */
 export const Panel = (props: PanelProps) => {
@@ -49,7 +49,7 @@ export const Panel = (props: PanelProps) => {
           asks
         </Tab>
         <Tab
-          count = { needsYou(props.job.comments) }
+          count = { needsYou(props.job.comments) + looseCommentsOf(props.job) }
           href = { commentsPath(props.job.name) }
           isCurrent = { props.shows === 'comments' }
           total = {
@@ -60,14 +60,19 @@ export const Panel = (props: PanelProps) => {
       </nav>
       { props.children }
       { props.shows === 'asks' ? (
-        <LeftNote
-          job = { props.job }
-          write = { props.write }
-          writingNow = { props.writingNow }
-        />
+        <LeftNote job = { props.job } writingNow = { props.writingNow } />
       ) : null }
-      <WriteProblem write = { props.write } />
-      <RoundBar job = { props.job } />
+      <UnsavedPresses
+        job = { props.job.name }
+        isGone = { ({ id, question }) =>
+          !props.job.asks.some(
+            (ask) =>
+              ask.id === id &&
+              (question === undefined || question === ask.question),
+          )
+        }
+      />
+      <RoundBar isServerGone = { props.isServerGone } job = { props.job } />
       <footer className = 'flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-5 py-2.5 text-xs text-muted-foreground [&_kbd]:text-foreground'>
         { props.shows === 'asks' ? (
           <>
@@ -147,10 +152,10 @@ interface TabProps {
 }
 
 interface PanelProps {
-  children:   ReactNode;
-  job:        JobView;
-  shows:      'asks' | 'comments';
-  write:      ReturnType<typeof useWriteComment>;
+  children:     ReactNode;
+  isServerGone: boolean;
+  job:          JobView;
+  shows:        'asks' | 'comments';
   /** the line that is open on a board right now */
-  writingNow: string | undefined;
+  writingNow:   string | undefined;
 }

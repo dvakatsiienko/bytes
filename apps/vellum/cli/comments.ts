@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { text as readAll } from 'node:stream/consumers';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 
@@ -10,9 +10,16 @@ import {
   readAsks,
   readBoard,
 } from '../server/store/index.ts';
-import type { CommentsRead, CommentWrite, Written } from '../wire/index.ts';
+import type {
+  CommentsRead,
+  CommentView,
+  CommentWrite,
+  Written,
+} from '../wire/index.ts';
+import { commentPath, commentsPath } from '../wire/index.ts';
 import { post, readFromServer } from './client.ts';
 import { describeAnswering, describeComment } from './comment-words.ts';
+import { origin } from './ensure-server.ts';
 import { warnBroken } from './words.ts';
 
 /** the comments on the boards, for any agent: read them, take them on, answer them, leave one */
@@ -56,12 +63,18 @@ const list = async (jobDir: string, by: string, names: string[]) => {
   const missing = numbers.filter(
     (number) => !read.comments.some((comment) => comment.number === number),
   );
-  if (read.comments.length > 0)
-    console.log(read.comments.map(describeComment).join('\n\n'));
+  if (read.comments.length > 0) console.log(described(read.comments, by));
   else if (missing.length === 0) console.log('no open comments');
   if (missing.length > 0)
     throw new InputError(`there is no comment #${ missing.join(', #') }`);
 };
+
+/** the answers to its own questions first */
+const described = (comments: readonly CommentView[], by: string) =>
+  comments
+    .toSorted((a, b) => Number(b.asker === by) - Number(a.asker === by))
+    .map((comment) => describeComment(comment, by))
+    .join('\n\n');
 
 /** «process comments»: every one that waits for an agent is this one's now */
 const claim = async (jobDir: string, by: string) => {
@@ -80,7 +93,7 @@ const claim = async (jobDir: string, by: string) => {
           `#${ comment } was ${ who }'s, who took it over ten minutes ago and never answered`,
       ),
       '',
-      read.comments.map(describeComment).join('\n\n'),
+      described(read.comments, by),
       '',
       describeAnswering(jobDir, by, read.comments),
     ].join('\n'),
@@ -107,9 +120,16 @@ const answer = async (jobDir: string, by: string) => {
   });
   if (kept.length > 0)
     console.log(
-      `vellum: ${ kept.map(({ comment, kind }) => `#${ comment } ${ DONE[ kind ] }`).join(', ') }`,
+      `vellum: ${ kept.map(({ comment, kind }) => `#${ comment } ${ DONE[ kind ] }`).join(', ') }: ${ linkTo(jobDir, kept.length === 1 ? kept[ 0 ]?.comment : undefined) }`,
     );
   if (refused.length > 0) throw new InputError(refused.join('\n        '));
+};
+
+/** what dima presses to see it: one comment, or the list of them */
+const linkTo = (jobDir: string, comment?: number) => {
+  const job = basename(jobDir);
+
+  return `${ origin }${ comment === undefined ? commentsPath(job) : commentPath(job, comment) }`;
 };
 
 /** a line that does not start a new answer goes on with the one above it */
@@ -232,7 +252,7 @@ const open = async (jobDir: string, by: string, args: string[]) => {
   });
   if (written && 'comment' in written)
     console.log(
-      `vellum: #${ written.comment } is on ${ board.name }, ${ address.name }; dima finds it under «needs you»`,
+      `vellum: #${ written.comment } is on ${ board.name }, ${ address.name }; dima finds it under «needs you»: ${ linkTo(jobDir, written.comment) }`,
     );
   else throw new InputError(`not opened: ${ written?.why }`);
 };

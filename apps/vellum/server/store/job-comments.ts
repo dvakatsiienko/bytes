@@ -1,16 +1,21 @@
 import { join } from 'node:path';
 
 import type {
+  Address,
+  AskedWrite,
   CommentsRead,
   CommentView,
   CommentWrite,
   HandedOver,
   Written,
 } from '../../wire/index.ts';
+import { isAnswerToOther } from '../../wire/index.ts';
 import {
+  askerOf,
   claimComments,
   DESIGNER,
   DIMA,
+  linkComments,
   readComments,
   readHandover,
   readLog,
@@ -20,7 +25,7 @@ import {
   writeComments,
 } from '../comments/index.ts';
 import type { Comment } from '../comments/index.ts';
-import { findInFile } from '../numbers/index.ts';
+import { addressOfPin, findInFile } from '../numbers/index.ts';
 import { readAsks } from './asks-file.ts';
 import { boardsDirOf, readBoard, readCanvas } from './boards.ts';
 import { inTurn } from './in-turn.ts';
@@ -35,11 +40,18 @@ const commentsPath = (jobDir: string) =>
 export const writeJobComments = (
   jobDir: string,
   author: string,
-  writes: readonly CommentWrite[],
+  writes: readonly AskedWrite[],
 ): Promise<Written[]> =>
   inTurn(jobDir, async () => {
+    const { messages } = await readLog(commentsPath(jobDir));
+    // one that landed keeps its address: its board may be gone since
+    const landed = new Map(
+      messages.flatMap((line) =>
+        line.kind === 'open' ? [ [ line.id, line.address ] as const ] : [],
+      ),
+    );
     const opened = writes.flatMap((write) =>
-      write.kind === 'open' ? [ write.board ] : [],
+      'board' in write && !landed.has(write.id) ? [ write.board ] : [],
     );
     if (opened.length > 0) {
       const { boards } = await readCanvas(await boardsOf(jobDir));
@@ -48,8 +60,34 @@ export const writeJobComments = (
         throw new InputError(`this job has no board ${ stranger }`);
     }
 
-    return writeComments(commentsPath(jobDir), author, writes);
+    return writeComments(
+      commentsPath(jobDir),
+      author,
+      await Promise.all(
+        writes.map((write) => withAddress(jobDir, write, landed.get(write.id))),
+      ),
+    );
   });
+
+const withAddress = async (
+  jobDir: string,
+  write: AskedWrite,
+  landed: Address | undefined,
+): Promise<CommentWrite> => {
+  if (write.kind !== 'open at pin') return write;
+  const { board, id, pin, text } = write;
+  if (landed) return { address: landed, board, id, kind: 'open', text };
+  const html = await readBoard(join(await boardsOf(jobDir), board)).catch(
+    (error: NodeJS.ErrnoException) => {
+      if (error.code !== 'ENOENT') throw error;
+      throw new InputError(`${ board } has no file right now`);
+    },
+  );
+  const address = addressOfPin(html, pin);
+  if (!address) throw new InputError(`there is nothing on ${ board }`);
+
+  return { address, board, id, kind: 'open', text };
+};
 
 export const claimJobComments = (
   jobDir: string,
@@ -71,26 +109,35 @@ export const readJobComments = (
 export const readHandedOver = async (
   jobDir: string,
   handover: string,
+  isAgain = false,
 ): Promise<HandedOver> => {
   // in its turn, since the round's line wakes a `wait` before the comments' line is down
   const { comments, done } = await asAgent(jobDir, DESIGNER, () =>
-    readHandover(commentsPath(jobDir), DESIGNER, handover),
+    readHandover(commentsPath(jobDir), DESIGNER, handover, isAgain),
   );
 
-  return {
-    comments,
-    resolved: done
-      .filter(({ state }) => state === 'resolved')
+  const doneBy = (state: Comment[ 'state' ]) =>
+    done
+      .filter((comment) => comment.state === state)
       .map(({ number, words }) => ({
         by:      words.at(-1)?.by ?? '',
         comment: number,
-      })),
+      }));
+
+  return {
+    answered: doneBy('open').filter(({ by }) => by !== DIMA),
+    comments,
+    resolved: doneBy('resolved'),
   };
 };
 
 /** inside the turn of the handover itself */
 export const sendJobComments = (jobDir: string, handover: string) =>
   sendComments(commentsPath(jobDir), handover);
+
+/** inside the turn of the round that is announced */
+export const linkJobComments = (jobDir: string) =>
+  linkComments(commentsPath(jobDir));
 
 export const countUnsentComments = async (jobDir: string) =>
   unsentOf((await readLog(commentsPath(jobDir))).comments).length;
@@ -128,7 +175,20 @@ export const commentViews = async (
     boards,
   );
 
-  return { broken, comments: views, unsent: unsentOf(comments).length };
+  const unsent = unsentOf(comments).filter((number) => {
+    const comment = comments.get(number);
+
+    return !(
+      comment &&
+      !comment.isOwed &&
+      isAnswerToOther(
+        { asker: askerOf(comment), words: comment.words },
+        DESIGNER,
+      )
+    );
+  });
+
+  return { broken, comments: views, unsent: unsent.length };
 };
 
 /** «moved» is worked out at every read and written nowhere, so an element that comes back has its comment back */

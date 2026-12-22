@@ -16,6 +16,13 @@
 #                               an answer taken back; it adds three asks to the job, so it wants a fresh `start`
 #   comments <port>             comments both ways, spec lines 7 to 10f, by real presses and the real command, in two parts side by
 #                               side on two copies of its own, <port> and the one above; starts and stops its own servers
+#   presses <port>              what he presses while the server is dead, hangs or loses its reply, over two tabs and a closed page;
+#                               in two parts side by side, as comments
+#   pins <port>                 an ask whose pin, question or board goes away under him: what is stuck is named, a note goes as a
+#                               comment; starts and stops its own server
+#   bar <port>                  who listens, where each comment stands, what is not sent, a dead server; its own server
+#   links <port>                the links an agent gets for dima, and an open page older than the server's; its own server
+#   long <port>                 40 answers and 30 comments in one send, as the designer's Monitor gets them; its own server, no browser
 #   loads <port> [/path…]       opens the first path, moves in page to the rest (default /speak /speak/ask/1),
 #                               counts each board iframe's loads; exit 1 when one loaded twice
 #   boards <port>               visits every board variant path, one `✅ /speak/board/<name>` line each
@@ -83,13 +90,13 @@ case "${1:-}" in
       && pass 'the open count: 2 live open asks (the moved one locked) → (2) speak · vellum, favicon 2' \
       || fail 'the open count' "title «$(title)», favicon «$(js favicon)»"
 
-    # 🧭 one push per round — first, while every ask is open
+    # 🧭 one link per round — first, while every ask is open
     first=$(cd "${app}" && node cli/vellum.ts round "${job}" 2>/dev/null)
     second=$(cd "${app}" && node cli/vellum.ts round "${job}" 2>&1 | tail -1)
     code=$?
     [ "$(printf '%s\n' "${first}" | wc -l | tr -d ' ')" = 1 ] && [[ "${first}" == *"2 asks → http://localhost:${port}/speak/ask/1"* ]] && [ "${code}" = 1 ] \
-      && pass "one push per round: «${first}», a second call refused" \
-      || fail 'one push per round' "first «${first}», second «${second}» (exit ${code})"
+      && pass "one link per round: «${first}», a second call refused" \
+      || fail 'one link per round' "first «${first}», second «${second}» (exit ${code})"
     # the numbers it wrote, against the boards the job was copied from; round 3 below puts lost ones back
     numbers=$(node "${kit}/probes/numbers.mjs" "${job}/boards" "${app}/fixtures/speak/boards")
 
@@ -160,24 +167,24 @@ case "${1:-}" in
     # 🧭 an ask's life is visible — a mark means the version handed over, so the staged notes go out first
     refused=$(cd "${app}" && node cli/vellum.ts mark "${job}" ask-2 seen 2>&1)
     sleep 1
-    covered=$(agent-browser get text aside | grep -c 'seen by the designer')
+    covered=$(agent-browser get text aside | grep -c 'read by the designer')
     key Enter
     sleep 1
     (cd "${app}" && node cli/vellum.ts mark "${job}" ask-2 seen >/dev/null)
     sleep 1
-    seen=$(agent-browser get text aside | grep -c 'seen by the designer')
+    seen=$(agent-browser get text aside | grep -c 'read by the designer')
     (cd "${app}" && node cli/vellum.ts mark "${job}" ask-2 applied v1.20 >/dev/null)
     sleep 1
     href=$(js applied)
     [ "${covered}" = 0 ] && [[ "${refused}" == *'ask-2 not marked: dima changed it since'* ]] && [ "${seen}" = 1 ] && [ "${href}" = '/speak/board/admin-1728' ] \
-      && pass "an ask's life is visible: a mark is refused over a note not sent; once sent, seen, then applied in v1.20 → ${href}" \
-      || fail "an ask's life is visible" "first mark «${refused}», seen ${seen}, applied link «${href}»"
+      && pass "an ask's life is visible: a mark is refused over a note not sent; once sent, read, then applied in v1.20 → ${href}" \
+      || fail "an ask's life is visible" "first mark «${refused}», read ${seen}, applied link «${href}»"
 
     # 🧭 a moved target says so — the moved ask is locked: a key picks nothing, its options are off, no note line
     go '/speak/ask/3'
     key 1
     sleep 1.2
-    locked=$(agent-browser eval "(() => { const row = document.querySelector('aside li.border-loupe'); const options = [...row.querySelectorAll('button[aria-pressed]')]; return [options.length > 0 && options.every((b) => b.disabled), !row.querySelector('textarea'), !row.textContent.includes('reopen')].join(' '); })()" | tr -d '"')
+    locked=$(agent-browser eval "(() => { const row = document.querySelector('[data-ask][data-open]'); const options = [...row.querySelectorAll('button[aria-pressed]')]; return [options.length > 0 && options.every((b) => b.disabled), !row.querySelector('textarea'), !row.textContent.includes('reopen')].join(' '); })()" | tr -d '"')
     picked=$(api '.asks[2].answer // null | tojson')
     status=$(curl -s -o /dev/null -w '%{http_code}' -X POST "${url}/api/jobs/speak/answer" -H 'content-type: application/json' -d '{"id":"ask-3","pick":0,"note":""}')
     [ "${locked}" = 'true true true' ] && [ "${picked}" = null ] && [ "${status}" = 400 ] \
@@ -285,13 +292,30 @@ case "${1:-}" in
       && pass "the designer wakes once per round: nothing on the first answer, one block of 2 answers ${woke} s after the last" \
       || fail 'the designer wakes once per round' "early ${early}: $(tr '\n' ' ' < "${log}" | cut -c1-240)"
 
+    # 🧭 a new session — one line of what the last one was given, never all of it again
+    kill "${waiter}" 2>/dev/null
+    sleep 0.3
+    : > "${log}.new"
+    (cd "${app}" && exec timeout 60 node cli/vellum.ts wait "${job}" >> "${log}.new" 2>&1) &
+    waiter=$!
+    sleep 2
+    left=$(grep 'given before, not applied or answered yet: ask-1@2, ask-2@3 — ' "${log}.new")
+    [ -n "${left}" ] && ! grep -q 'handed over' "${log}.new" && (cd "${app}" && eval "node cli/vellum.ts ${left##*bun run vellum }") 2>/dev/null | grep -q 'kit probe' \
+      && pass 'a wait of a new session: one line names what was given and not applied, and its call prints it' \
+      || fail 'a wait of a new session' "$(tr '\n' ' ' < "${log}.new" | cut -c1-400)"
+    kill "${waiter}" 2>/dev/null
+    (cd "${app}" && exec timeout 60 node cli/vellum.ts wait "${job}" >> "${log}" 2>&1) &
+    waiter=$!
+    sleep 1.5
+
     # 🧭 the designer marks many — the line the block ends on, run as it stands, with an id that is not there
-    line=$(grep -oE 'mark .* seen' "${log}" | tail -1)
-    many=$(cd "${app}" && eval "node cli/vellum.ts ${line/ seen/ ask-9 seen}" 2>&1)
+    read=$(api '[.asks[0,1].state] | tojson')
+    line=$(grep -oE 'mark .* applied VERSION' "${log}" | tail -1)
+    many=$(cd "${app}" && eval "node cli/vellum.ts ${line/ applied VERSION/ ask-9 applied v1.20}" 2>&1)
     states=$(api '[.asks[0,1].state] | tojson')
-    [ "${states}" = '["seen","seen"]' ] && [[ "${many}" == *'ask-1@2, ask-2@3 seen'*'ask-9 not marked: there is no such ask'* ]] \
-      && pass 'marks in one call: the line wait printed marks both by version, an unknown id is named' \
-      || fail 'marks in one call' "«${line}» → ${states}, «${many}»"
+    [ "${read}" = '["read","read"]' ] && [ "${states}" = '["applied","applied"]' ] && [[ "${many}" == *'ask-1@2, ask-2@3 applied in v1.20'*'ask-9 not marked: there is no such ask'* ]] \
+      && pass 'printed is read, with no command; the line wait printed marks both applied by version, an unknown id is named' \
+      || fail 'marks in one call' "«${line}», read ${read} → ${states}, «${many}»"
 
     # 🧭 send all — an answer taken back after the handover waits; «send all» tells it
     post answer '{"id":"ask-1","pick":null,"note":"after the handover"}'
@@ -455,7 +479,7 @@ case "${1:-}" in
     line='textarea[aria-label^="add a note"]'
     held() { agent-browser get value "${line}" 2>/dev/null; }
     notes() { jq -r 'select(.kind == "answer").note' "${job}/replies/round-1.jsonl" 2>/dev/null | grep -cx "$1"; }
-    panel() { agent-browser get text aside | tr '\n' ' '; }
+    panel() { agent-browser get text aside | tr -s '\n ' ' '; }
     open() {
       agent-browser open "${url}/speak/ask/$1" >/dev/null
       agent-browser wait "${line}" >/dev/null
@@ -511,7 +535,7 @@ case "${1:-}" in
     sleep 0.6
     waiting=$(panel)
     go '/speak/ask/2'
-    dead=$(held)
+    dead="«$(held)» $(panel)"
     cd "${app}" || exit 2
     VELLUM_JOBS="$(dirname "${job}")" PORT="${port}" timeout 3600 node server/main.ts > "${job}/../dev.log" 2>&1 &
     pid=$!
@@ -525,12 +549,12 @@ case "${1:-}" in
       || fail 'a restarted server' "heard ${heard}, same tab $(agent-browser eval 'window.__sameTab === true')"
     sleep 1.5
     open 2
-    [[ "${said}" == *'not saved: the local server does not answer'* ]] && [[ "${marked}" == *'a note is not saved'* ]] \
-      && [ "${dead}" = '2 more' ] && [ -z "$(held)" ] && [ "$(notes '2 more')" = 1 ] && [ "$(api '.asks[1].state')" = answered ] \
-      && pass 'typed words: with the server dead the save says so, the list marks the ask, the words stay in the line, and the tick lands by itself, once, after the restart' \
-      || fail 'typed words, a dead server' "said «$(grep -o 'not saved[^.]*' <<< "${said}" | head -1)», line «${dead}» → «$(held)», $(notes '2 more') on file, ask-2 $(api '.asks[1].state')"
-    [[ "${waiting}" == *'not saved: the local server does not answer'* ]] && [[ "${waiting}" != *'saved, and no answer'* ]] \
-      && pass 'a pick with the server dead: the page says «not saved» and nowhere «saved»' \
+    [[ "${said}" == *'1 of yours not saved the local server does not answer'* ]] && [[ "${marked}" == *'your answer is not saved'* ]] \
+      && [[ "${dead}" == '«» '*'2 more'*'not saved yet'* ]] && [ -z "$(held)" ] && [ "$(notes '2 more')" = 1 ] && [ "$(api '.asks[1].state')" = answered ] \
+      && pass 'typed words: with the server dead the save says so, the list marks the ask, the words stand under the ask as not saved, and the tick lands by itself, once, after the restart' \
+      || fail 'typed words, a dead server' "said «$(grep -o 'not saved[^.]*' <<< "${said}" | head -1)», then «$(grep -o '.\{30\}not saved.\{20\}' <<< "${dead}" | tr '\n' ' ')», $(notes '2 more') on file, ask-2 $(api '.asks[1].state')"
+    [[ "${waiting}" == *'2 of yours not saved the local server does not answer'* ]] \
+      && pass 'a pick with the server dead: the page counts it as not saved' \
       || fail 'a pick with the server dead' "$(grep -o '[^.]*saved[^.]*' <<< "${waiting}" | head -2 | tr '\n' ' ')"
     agent-browser focus "${line}" >/dev/null
     agent-browser keyboard type 'left over' >/dev/null
@@ -647,22 +671,23 @@ case "${1:-}" in
     exit $((fails > 0))
     ;;
 
-  comments)
+  comments | presses | pins | long | bar | links)
     port=${2:?port}
+    probe=$1
     part() {
       started=$("$0" start "$2") || { echo "🐞 $1 — ${started}"; return 1; }
       read -r job _ pid <<<"$(sed -E 's/(job|port|pid)=//g' <<<"${started}")"
-      said=$(VELLUM_URL="http://localhost:$2" timeout 170 node "${kit}/probes/comments.mjs" "$1" "$2" "${job}" "${pid}" "verify-vellum-$2" 2>&1)
+      said=$(VELLUM_URL="http://localhost:$2" timeout 170 node "${kit}/probes/${probe}.mjs" "$1" "$2" "${job}" "${pid}" "verify-vellum-$2" 2>&1)
       code=$?
       printf '%s\n' "${said}"
       again=$(grep -oE 'pid=[0-9]+$' <<<"${said}" | cut -d= -f2)
       "$0" stop "${again:-${pid}}" "${job}" >/dev/null
       return "${code}"
     }
-    part talk "${port}" & talk=$!
-    part boards $((port + 1)) & boards=$!
-    wait "${talk}" || fails=1
-    wait "${boards}" || fails=1
+    case "${probe}" in comments) parts=(talk boards) ;; presses) parts=(gone hung) ;; *) parts=(all) ;; esac
+    runs=()
+    for index in "${!parts[@]}"; do part "${parts[${index}]}" $((port + index)) & runs+=($!); done
+    for run in "${runs[@]}"; do wait "${run}" || fails=1; done
     exit "${fails}"
     ;;
 
