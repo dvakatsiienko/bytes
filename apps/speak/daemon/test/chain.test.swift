@@ -121,6 +121,7 @@ enum ChainTest {
             ("timeout", seconds(EngineError.timeout), nil),
             ("no sound", seconds(EngineError.noSound), nil),
             ("too many asks at once", seconds(EngineError.busy), nil),
+            ("a key changed meanwhile", seconds(EngineError.oldKey), nil),
             ("404", seconds(EngineError.status(404)), 60),
             ("401", seconds(EngineError.status(401)), 3600),
             ("402", seconds(EngineError.status(402)), 3600),

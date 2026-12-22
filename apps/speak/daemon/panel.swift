@@ -53,6 +53,8 @@ final class PanelModel: ObservableObject {
 
     // a value saved elsewhere while the pill is up: the next step starts from it
     func saved(_ control: PillModel.OpenRow.Control, _ value: Double) {
+        // its own save coming back would wipe a number being typed
+        guard value != self.value(of: control) else { return }
         if control == .volume { volume = value } else { speed = value }
         if openRow == control { draft = Self.shown(value, control) }
     }

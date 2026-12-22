@@ -100,6 +100,12 @@ enum KokoroLifeTest {
             machine.works()
             kokoro.isAsked()
         }, left)
+        await row("another server in its place, silent and at work", { kokoro, machine in
+            for _ in 0..<3 { kokoro.wasSilent() }
+            machine.isReplaced()
+            for _ in 0..<3 { kokoro.wasSilent() }
+            machine.works()
+        }, left)
         await row("an answer after the third", { kokoro, _ in
             for _ in 0..<3 { kokoro.wasSilent() }
             kokoro.answered()
@@ -195,6 +201,7 @@ final class PlantedMachine: LocalServer, Net {
     var listener: Int32? { process.flatMap { $0.listens ? $0.pid : nil } }
     func dies() { process = nil }
     func works() { cpu += 1 }
+    func isReplaced() { (process, cpu) = ((101, command, true), 1) }
     func runs(_ command: [String], listens: Bool = true) { process = (100, command, listens) }
 
     func command(of pid: Int32) -> [String]? {

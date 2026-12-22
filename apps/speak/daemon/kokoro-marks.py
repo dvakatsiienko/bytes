@@ -33,6 +33,11 @@ class MarksRequest(BaseModel):
     lang_code: str = "a"
 
 
+# this text alone does not render
+class Refused(Exception):
+    pass
+
+
 # one json line per segment: its sound as base64 s16le mono at the model's rate, and the words that begin in it, each
 # with its start and end in seconds from the first segment's start
 @server.app.post("/v1/audio/speech/marks")
@@ -48,8 +53,10 @@ async def speech_marks(payload: MarksRequest, request: Request):
         return Response(status_code=499)
     try:
         lines = await answer
+    except Refused as refusal:
+        raise HTTPException(status_code=400, detail=f"kokoro refused the text: {refusal}") from refusal
     except Exception as error:
-        raise HTTPException(status_code=400, detail=f"kokoro did not render: {error}") from error
+        raise HTTPException(status_code=500, detail=f"kokoro did not render: {error}") from error
     return Response("".join(lines), media_type="application/x-ndjson")
 
 
@@ -62,7 +69,6 @@ async def leaves(request: Request) -> None:
 def render(payload: MarksRequest, asked: float) -> list[str]:
     began = loaded = time.monotonic()
     lines, offset, segments = [], 0.0, []
-    failed = True
     try:
         model = server.model_provider.load_model(payload.model)
         pipeline = model._get_pipeline(payload.lang_code)
@@ -80,13 +86,24 @@ def render(payload: MarksRequest, asked: float) -> list[str]:
             offset += len(sound) / rate
             lines.append(json.dumps({"pcm": base64.b64encode(pcm).decode("ascii"), "rate": rate, "words": words}) + "\n")
             last = time.monotonic()
-        failed = False
+    except Exception as error:
+        segments.append(f"failed after {ms(time.monotonic() - began)} ms")
+        if speaks(payload):
+            raise Refused(str(error)) from error
+        raise
     finally:
-        if failed:
-            segments.append(f"failed after {ms(time.monotonic() - began)} ms")
         timed(len(payload.input), began - asked, loaded - began, segments)
         mx.clear_cache()
     return lines
+
+
+# whether the same model and voice say one plain word: they do → the text was at fault, they do not → the server is
+def speaks(payload: MarksRequest) -> bool:
+    try:
+        pipeline = server.model_provider.load_model(payload.model)._get_pipeline(payload.lang_code)
+        return any(np.array(result.output.audio).size for result in pipeline("Ready.", voice=payload.voice, speed=payload.speed))
+    except Exception:
+        return False
 
 
 # one line a render, numbers only, never a word of the text: how long it waited for the worker, loaded, and took per

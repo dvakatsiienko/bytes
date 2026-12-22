@@ -42,7 +42,7 @@
 - ✅ a resting engine is one quiet line
   - given an engine in the chain that is benched or out of quota
   - then its card is one line: its badge, what is left, a meter running to «back <when>» and «in <how long>», and ▶ locked; no red or amber on it, and its mark sits on a grey tile
-  - given an engine out of quota whose provider names no refill date, then its line says what is wrong and no «back <when>»
+  - given an engine out of quota whose provider names no refill date, then its line says what is wrong and no «back <when>»; the same with credits left but too few for one sentence, since it is tried again in an hour, never at the refill
   - given kokoro benched, its server down, then the line says «restarting» in place of the meter and «back <when>»
   - and the meter measures the whole wait: out of quota, elevenlabs the month to its refill; benched, the daemon's hour; so it only ever fills
   - when the user presses «controls», then its voice, speed and gain open under the line
@@ -70,7 +70,7 @@
 - ✅ a voice per engine and language
   - given the macOS voice card
   - then its list holds only installed female voices of that language, «Spoken Content voice (Siri)» for en, «best installed» for uk and ru
-  - when its list opens, then the highlight sits on the voice that is set, scrolled into view, and the arrows go on from it
+  - when its list opens, then the highlight sits on the voice that is set, scrolled into view, and the arrows go on from it; on the first row when «only ♥ favourites» hides it
 - ✅ a ♥ on each voice marks it a favourite, per engine
   - makes: a `favourites` list per engine in the settings file
   - given the voice list of a card is open
@@ -164,7 +164,7 @@
   - given a read that ends or is stopped with covered sentences, then the log says how many and the silence before each
   - kokoro's errors and what each costs, a preview's nothing (one that finds the server gone starts it, and benches nothing):
     - its 3 s run out, or the request's own timeout → that sentence
-    - a refused text (a 4xx), or an answer with no sound → that sentence
+    - a refused text (a 4xx), or an answer with no sound → that sentence; kokoro's server says 400 only while it still says one plain word, so a broken model or voice is a 5xx
     - a 5xx or a lost connection → asked once more within the same 3 s, then that sentence; the third in a row benches it and its server is asked until it answers
     - a refused connection → its server is started again, and it is benched at once
   - given kokoro benched, then it is live again the moment its server says a word, never by the clock; one part asks, the server's own `revive`, 2 s after a failed try and up to a minute apart
@@ -210,7 +210,7 @@
   - given a cloud engine with no key, then its card keeps its height, its ▶ is locked and «no api key · set key» sits in the wave's place
   - when «set key» is pressed, a key pasted and «save key» pressed, then the field closes and the card reads live with no restart; the key is in no reply, no toast, no log and not in config.json
   - given an item for that engine made by hand with no `-T`, when a key is saved, then the save is refused with the line that clears it, `security delete-generic-password -s x-speak -a <engine>`
-  - given a provider that answers 401, then the keys are read again behind that read, and a minute apart on the presses after it; another key than the refused one ends the engine's hour off, so the next press uses it
+  - given a provider that answers 401, then the keys are read again behind that read, and a minute apart on the presses after it; another key than the refused one ends the engine's hour off, an empty balance's too, so the next press uses it; a refusal of a key changed while it was asked (401, 402, 403, 429, no quota) holds nothing against the new one, which is asked for the same sentence at once
   - when cancel or esc is pressed, then nothing is sent and the field opens empty next time
   - decision: a worktree's admin never sends a key to the live daemon, as it never saves; a key for the same engine replaces the one there
 - ✅ one waveform setting (thin by default; bars, wide, dots, curve, blocks) draws every card and the pill
@@ -373,7 +373,7 @@
   - then the voice says «exa dot md» for `docs/test-drive/exa.md`, «a markdown file link», «pid», «a commit», «an id» — never a full path or the digits
   - and a number after a file name is its line: `reminders.md:43` says «reminders dot md, line 43», `src/app.tsx:42` «app dot tsx, line 42», `theme.css:42` «theme dot C S S, line 42»; after any other name it is a port, as `:3000` alone is
   - decision: an ending speak does not know is a file's before a number of three digits or less, but for 80, 443 and a common domain's (com, net, org, io, dev, app, ai, co, local): `host.dev:8080` and `host.dev:22` stay ports, `theme.css:1200` is read as one
-  - and a time is said as one: «10:30» says «10 30», «9:05» «9 oh 5», «10:00» «10 o'clock», «10:00am» «10am»
+  - and a time is said as one: «10:30» says «10 30», «9:05» «9 oh 5», «10:00» «10 o'clock», «10:00am» «10am»; a pace («5:30/km») and an iso stamp's offset are left as they are
   - decision: two numbers with two digits behind the colon are read as a time when they could be one, so a verse («3:16») and a score («21:14») are said the same way, «3 16»; «16:9», «3:2» and «25:70» are left to the voice
   - and an address keeps its port: `localhost:3000/docs/readme.md` says «localhost port 3000 readme dot md»
   - and a unit after a number takes its «/s»: «10 MB/s» says «10 megabytes per second»
@@ -455,7 +455,7 @@
   - and ↑ / ↓ step the volume by 1, ⇧ by 4, ⌥ by 0.1; the speed by 0.01, ⇧ 0.04, ⌥ fine
   - and the app in front keeps its focus; Enter, esc or closing the row gives the keyboard back
   - and the next F4 keeps the value
-  - given the volume or the speed saved from the page while the pill is up, then the row shows it and the next step starts from it; a step not saved yet when the page saves the same value is dropped
+  - given the volume or the speed saved from the page while the pill is up, then the row shows it and the next step starts from it; a step not saved yet when the page saves the same value is dropped, a step made after it is kept; the pill's own save never touches a number being typed
   - given a sentence still sounding when the next one has another speed, then it keeps its own to its end
   - decision: the row opens inside the body, the pill stays one body (the sealed design v1.26, dima 2026-11-23; was a popover per icon)
   - decision: the volume is a master level, a config key on top of each engine's gain (dima, 2026-10-01)

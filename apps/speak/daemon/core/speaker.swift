@@ -86,7 +86,7 @@ final class Speaker: ReadTarget {
             let until = skipUntil[engine].flatMap { $0 > Date() ? $0 : nil }
             let hold = outOfQuota[engine].flatMap { $0.until > Date() ? $0 : nil }
             result[engine.rawValue] = needsKey ? Health(state: .noKey)
-                : hold.map { Health(state: .noQuota, until: $0.refills.map(stamp), note: $0.note) }
+                : hold.map { Health(state: .noQuota, until: $0.until == $0.refills ? stamp($0.until) : nil, note: $0.note) }
                 ?? until.map { Health(state: .benched, until: $0 == .distantFuture ? nil : stamp($0)) } ?? Health(state: .live)
         }
         return result
@@ -106,8 +106,8 @@ final class Speaker: ReadTarget {
 
     // off until it answers, never by the clock
     func serverIsDown(of engine: Engine) { skipUntil[engine] = .distantFuture }
-    // the refusal was the old key's
-    func keyChanged(of engine: Engine) { skipUntil[engine] = nil }
+    // the refusal and the empty balance were the old key's
+    func keyChanged(of engine: Engine) { (skipUntil[engine], outOfQuota[engine]) = (nil, nil) }
     func serverRestarted() { if isSpeaking { restarts += 1 } }
     // the next sentence can use it
     func serverIsWarm(of engine: Engine) {
@@ -355,6 +355,8 @@ final class Speaker: ReadTarget {
                         let decision = handle(error, from: engine, isPreview: only != nil)
                         // a chunk that was heard is never read again by the next engine
                         if isHeard { break }
+                        // its new key was not asked yet
+                        if case EngineError.oldKey = error { line.insert(engine, at: 0) }
                         if engine.facts.isLocalServer {
                             if decision.asksAgain, askedFirst == nil {
                                 askedFirst = asked

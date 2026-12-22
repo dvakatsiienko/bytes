@@ -228,6 +228,8 @@ enum SpeakerTest {
         }, "pill 2 | «read 2: chunk 1/2 (1 word)» | fish One. | start | «fish skipped: status(422)» | kokoro One. | «first audio: kokoro N ms» | «read 2: chunk 2/2» | kokoro Two. in 3000 | drop ahead | rest | pill -")
         await row("a fall-through is said once a voice, not each chunk", { $0.chain = [.elevenlabs, .system]; $0.voices.script[.elevenlabs] = [.fails(EngineError.quota("14 left"))] }, { $0.read("Hello. Bye.") },
                   "pill 1 | «read 1: chunk 1/2 (1 word)» | elevenlabs Hello. in 900 | start | «elevenlabs skipped: quota(\"14 left\"), off for 3600 s» | system Hello. | balances | «first audio: system N ms» | pill: elevenlabs is out of quota. system reads. | «read 1: chunk 2/2» | system Bye. | drop ahead | rest | pill -")
+        await row("a refusal of the old key: the new one is asked at once, and leads on", { $0.chain = [.fish, .system]; $0.voices.script[.fish] = [.fails(EngineError.oldKey)] }, { $0.read("Hello. Bye.") },
+                  "pill 1 | «read 1: chunk 1/2 (1 word)» | fish Hello. in 900 | start | «fish skipped: oldKey» | fish Hello. in 900 | «first audio: fish N ms» | ahead fish Bye. | «read 1: chunk 2/2» | fish Bye. in 3000 | drop ahead | rest | pill -")
         await row("a quota refusal asks the provider", { $0.chain = [.elevenlabs, .system]; $0.voices.script[.elevenlabs] = [.fails(EngineError.quota("14 left"))] }, { $0.read("Hello.") },
                   "pill 1 | «read 1: chunk 1/1 (1 word)» | elevenlabs Hello. in 900 | start | «elevenlabs skipped: quota(\"14 left\"), off for 3600 s» | system Hello. | balances | «first audio: system N ms» | pill: elevenlabs is out of quota. system reads. | drop ahead | rest | pill -")
         let refused = { (stage: Stage) in
@@ -435,6 +437,8 @@ enum SpeakerTest {
             ("an answer that says the balance is empty", await state({ $0.chain = [.fish, .system]; $0.voices.script[.fish] = [.fails(EngineError.status(402))] }, { $0.read("Hello.") }, .fish), "no quota no api balance — top up at fish.audio"),
             ("a refused key", await state({ $0.chain = [.fish, .system]; $0.voices.script[.fish] = [.fails(EngineError.status(401))] }, { $0.read("Hello.") }, .fish), "benched, back"),
             ("a refused key, then another one", await state({ $0.chain = [.fish, .system]; $0.voices.script[.fish] = [.fails(EngineError.status(401))] }, { $0.read("Hello."); await settle(); $0.speaker.keyChanged(of: .fish) }, .fish), "live"),
+            ("out of quota, then another key", await state({ $0.chain = [.fish, .system]; $0.voices.script[.fish] = [.fails(EngineError.status(402))] }, { $0.read("Hello."); await settle(); $0.speaker.keyChanged(of: .fish) }, .fish), "live"),
+            ("too little for one sentence: an hour off, never «back» at the month's refill", await state({ $0.chain = [.elevenlabs, .system]; $0.voices.balance = [.elevenlabs: Balance(left: 150, refills: Date() + 2_000_000)]; $0.voices.script[.elevenlabs] = [.fails(EngineError.quota("needs 203"))] }, { $0.read("Hello.") }, .elevenlabs), "no quota needs 203"),
             ("an empty balance past its refill", await state({ $0.voices.balance = [.fish: Balance(left: 0, refills: Date() + 0.03, empty: "$0")] }, { stage in
                 await stage.speaker.probeQuota()
                 try? await Task.sleep(for: .milliseconds(60))

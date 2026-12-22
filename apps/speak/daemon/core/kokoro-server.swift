@@ -75,7 +75,7 @@ final class KokoroServer {
         Task {
             try? await Task.sleep(for: look)
             isLooking = false
-            await restartIfStuck(since: cpu)
+            await restartIfStuck(pid, since: cpu)
         }
     }
 
@@ -87,14 +87,14 @@ final class KokoroServer {
 
     func answered() { silent = nil }
 
-    // `before` is its cpu as the look began: an ask meanwhile counts its own cpu from later
-    private func restartIfStuck(since before: Double) async {
-        guard let silent, silent.asks >= 3, server.listener == silent.pid, let cpu = server.cpuSeconds(of: silent.pid), cpu - before < restingCpu else { return }
+    // `before` is that process's cpu as the look began: an ask meanwhile counts its own cpu from later
+    private func restartIfStuck(_ pid: Int32, since before: Double) async {
+        guard let silent, silent.asks >= 3, silent.pid == pid, server.listener == pid, let cpu = server.cpuSeconds(of: pid), cpu - before < restingCpu else { return }
         if let stuckAt, .now - stuckAt < .seconds(60) { return }
         stuckAt = .now
         self.silent = nil
         write("kokoro: stuck, \(silent.asks) asks unanswered and no cpu used — stopping its server")
-        guard await stop(silent.pid) else { return }
+        guard await stop(pid) else { return }
         onDown()
         await revive()
     }

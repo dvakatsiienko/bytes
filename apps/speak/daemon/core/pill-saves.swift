@@ -17,8 +17,8 @@ final class PillSaves {
     // a drag saves once it rests, not on every step of it
     private let rest: Duration
     private let write: (String) -> Void
-    // each control rests on its own; `over` is the saved value the first step was made on
-    private var waiting: [Control: (engine: Engine?, over: Double?, save: Task<Void, Never>)] = [:]
+    // each control rests on its own
+    private var waiting: [Control: Task<Void, Never>] = [:]
 
     init(_ store: ConfigStore, rest: Duration = .milliseconds(400), log write: @escaping (String) -> Void = log) {
         self.store = store
@@ -28,17 +28,16 @@ final class PillSaves {
 
     // `engine` is the one the speed row showed when the value was set
     func set(_ control: Control, _ value: Double, _ engine: Engine?) {
-        let before = waiting[control].flatMap { $0.engine == engine ? $0 : nil }
-        waiting[control]?.save.cancel()
-        let over = before.map(\.over) ?? saved(control, engine)
-        waiting[control] = (engine, over, Task {
+        waiting[control]?.cancel()
+        let over = saved(control, engine)
+        waiting[control] = Task {
             try? await Task.sleep(for: rest)
             if Task.isCancelled { return }
             waiting[control] = nil
             // the page saved another one meanwhile: the newest save stands
             guard saved(control, engine) == over else { return write("pill: \(control.rawValue) \(value) not saved — the page saved another") }
             save(control, value, engine)
-        })
+        }
     }
 
     private func saved(_ control: Control, _ engine: Engine?) -> Double? {

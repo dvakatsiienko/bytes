@@ -431,6 +431,18 @@ enum EnginesTest {
             await settle()
             calls.made.append("\(later.asked) asked")
         }, "ask One. | status(401), 1 asked | 2 asked")
+        for status in [401, 402, 403, 429] { await row("a \(status) to a key changed meanwhile is the old key's", { voices, net, calls in
+            net.status = status
+            voices.openAhead(chunk("One."), with: .fish, settings: named)
+            await settle()
+            later.prefix = "new-"
+            later.now += 61
+            voices.reloadKeys()
+            await settle()
+            do { try await say(voices, "One.", .fish, calls) } catch { calls.made.append("\(error)") }
+            await settle()
+            calls.made.append("\(later.asked) asked")
+        }, "ask One. | oldKey | 2 asked") }
         await row("a missing key is looked for", { voices, _, calls in
             calls.made.append("\(voices.hasKey(.speechify))")
             later.missing = []

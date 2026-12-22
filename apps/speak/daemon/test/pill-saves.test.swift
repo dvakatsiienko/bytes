@@ -26,6 +26,11 @@ enum PillSavesTest {
             pill.set(.volume, 81, .kokoro)
             page(#"{"volume":50}"#)
         }, "volume 50.0, kokoro 1.0, fish 1.0 | moved volume 50.0 | pill: volume 81.0 not saved — the page saved another")
+        await row("a step right after the page's save stands, though one waited", { pill, page in
+            pill.set(.volume, 81, .kokoro)
+            page(#"{"volume":50}"#)
+            pill.set(.volume, 51, .kokoro)
+        }, "volume 51.0, kokoro 1.0, fish 1.0 | moved volume 50.0, volume 51.0")
         await row("the page's save of another key drops no step", { pill, page in
             pill.set(.volume, 81, .kokoro)
             page(#"{"meterFlowMs":1,"engines":{"fish":{"speed":1.5}}}"#)
