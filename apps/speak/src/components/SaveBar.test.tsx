@@ -70,6 +70,25 @@ test('a refused save makes the strip step aside for its message', async () => {
   expect(document.querySelector('[data-fig=listened]')).not.toBeNull();
 });
 
+test('an unsaved edit and a refusal are read whole on a phone', async () => {
+  await page.viewport(414, 900);
+  const week = await weekOf(fixture(), OPTIONS);
+
+  for (const [ refusal, count, words ] of [
+    [ undefined, 1, 'unsaved' ],
+    [ undefined, 12, '12 unsaved' ],
+    [ 'fish gain is 5.2', 1, 'fish gain is 5.2' ],
+  ] as const) {
+    // oxlint-disable-next-line no-await-in-loop
+    const screen = await renderBar(week, refusal, count);
+    const message = document.querySelector('footer output') as HTMLElement;
+    expect(message.textContent).toBe(words);
+    expect(message.scrollWidth).toBeLessThanOrEqual(message.clientWidth);
+    // oxlint-disable-next-line no-await-in-loop
+    await screen.unmount();
+  }
+});
+
 test('an empty day reads «no reads» and unspoken reads stand in the muted ink', async () => {
   await renderBar(await weekOf(fixture(), OPTIONS));
   stripButton().focus();
@@ -284,7 +303,11 @@ const unspoken: Partial<ReadLine> = {
   wordsHeard:   0,
 };
 
-const Bar = (props: { refusal?: string | undefined; week: Week }) => {
+const Bar = (props: {
+  count?:   number | undefined;
+  refusal?: string | undefined;
+  week:     Week;
+}) => {
   const [ isOpen, setIsOpen ] = useState(false);
 
   return (
@@ -293,7 +316,7 @@ const Bar = (props: { refusal?: string | undefined; week: Week }) => {
       { /* the page sets the bar at its foot, as App's shell does */ }
       <span className = 'flex-1' />
       <SaveBar
-        count = { 0 }
+        count = { props.count ?? 0 }
         isWeekOpen = { isOpen }
         refusal = { props.refusal }
         week = { props.week }
@@ -305,8 +328,8 @@ const Bar = (props: { refusal?: string | undefined; week: Week }) => {
   );
 };
 
-const renderBar = (week: Week, refusal?: string) =>
-  render(<Bar refusal = { refusal } week = { week } />);
+const renderBar = (week: Week, refusal?: string, count?: number) =>
+  render(<Bar count = { count } refusal = { refusal } week = { week } />);
 
 const stripButton = () =>
   document.querySelector<HTMLElement>('[data-week-strip]') as HTMLElement;

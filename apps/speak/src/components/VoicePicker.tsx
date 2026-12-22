@@ -33,9 +33,10 @@ export const VoicePicker = (props: VoicePickerProps) => {
     isFavouritesOnly && hasFavourites
       ? sorted.filter(([ id ]) => isFavourite(id))
       : sorted;
-  const current =
-    props.options.find(([ id ]) => id === props.value)?.[ 1 ] ??
-    (props.value || 'default voice');
+  const picked = props.options.find(([ id ]) => id === props.value);
+  // the list opens on the voice that is set
+  const setItem = picked && itemOf(...picked);
+  const current = picked?.[ 1 ] ?? (props.value || 'default voice');
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'Enter' || !event.shiftKey) return;
@@ -60,7 +61,7 @@ export const VoicePicker = (props: VoicePickerProps) => {
         data-voice = { id }
         keywords = { [ id ] }
         title = { name }
-        value = { `${ name } ${ id }` }
+        value = { itemOf(id, name) }
         onSelect = { () => {
           props.onChange(id);
           setIsOpen(false);
@@ -134,7 +135,7 @@ export const VoicePicker = (props: VoicePickerProps) => {
         aria-label = { props.label }
         className = 'float dark w-(--anchor-width) min-w-64 gap-0 p-0'
         initialFocus = { search }>
-        <Command loop onKeyDown = { handleKeyDown }>
+        <Command loop defaultValue = { setItem ?? '' } onKeyDown = { handleKeyDown }>
           { /* the kit's Switch is the control, its input rendered inside */ }
           { /* oxlint-disable-next-line jsx-a11y/label-has-associated-control */ }
           <label
@@ -157,6 +158,9 @@ export const VoicePicker = (props: VoicePickerProps) => {
     </Popover>
   );
 };
+
+// a row's name to cmdk, which trims it
+const itemOf = (id: string, name: string) => `${ name } ${ id }`.trim();
 
 interface VoicePickerProps {
   favourites:  string[];

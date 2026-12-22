@@ -38,6 +38,19 @@ test('the picked voice is ticked', async () => {
     .toHaveAttribute('data-checked', 'false');
 });
 
+test('the list opens on the set voice, and the arrows go on from it', async () => {
+  const screen = await render(<Picker favourites = { [ 'af_sky' ] } />);
+  await screen.getByRole('button', { name: TRIGGER }).click();
+
+  await expect
+    .element(screen.getByRole('option', { name: NOVA }))
+    .toHaveAttribute('data-selected', 'true');
+  await userEvent.keyboard('{ArrowUp}');
+  await expect
+    .element(screen.getByRole('option', { name: BELLA }))
+    .toHaveAttribute('data-selected', 'true');
+});
+
 test('shift enter hearts the highlighted voice', async () => {
   const onFavourite = vi.fn();
   const screen = await render(

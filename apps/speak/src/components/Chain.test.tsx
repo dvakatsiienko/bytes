@@ -126,6 +126,44 @@ test('an off-the-line row keeps ▶ in place when its preview plays', async () =
   expect(left(PAUSE_SPEECHIFY)).toBe(atRest);
 });
 
+test('an engine off the line never says «live», and still says what holds it back', async () => {
+  const badge = async (state: 'live' | 'no key') => {
+    const status = live.status as Status;
+    const screen = await render(
+      <Chain
+        config = { live.config as Config }
+        engines = { live.voices.engines as EngineEntry[] }
+        isDown = { false }
+        lang = 'en'
+        sample = 'a line to hear'
+        sampleDefault = 'a line to hear'
+        saved = { live.config as Config }
+        title = 'english'
+        status = {{
+          ...status,
+          engines: { ...status.engines, speechify: { state } },
+        }}
+        onChain = { noop }
+        onFavourite = { noop }
+        onKey = { async () => undefined }
+        onPause = { noop }
+        onPreview = { noop }
+        onSample = { noop }
+        onSettings = { noop }
+        onStop = { noop }
+        onVoice = { noop }
+      />,
+    );
+    const text = document.querySelector('[data-look=off]')?.textContent;
+    await screen.unmount();
+
+    return text;
+  };
+
+  expect(await badge('live')).not.toContain('live');
+  expect(await badge('no key')).toContain('no key');
+});
+
 test("every card stays inside the page's 552 px column", async () => {
   // the narrowest window that keeps the wide rows: an off-the-line row's wave and words, the lead's three columns. the
   // page's column is 48 less

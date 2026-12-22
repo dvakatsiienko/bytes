@@ -70,6 +70,7 @@
 - ✅ a voice per engine and language
   - given the macOS voice card
   - then its list holds only installed female voices of that language, «Spoken Content voice (Siri)» for en, «best installed» for uk and ru
+  - when its list opens, then the highlight sits on the voice that is set, scrolled into view, and the arrows go on from it
 - ✅ a ♥ on each voice marks it a favourite, per engine
   - makes: a `favourites` list per engine in the settings file
   - given the voice list of a card is open
@@ -113,6 +114,7 @@
   - the controls also return to ▶ when the speech ends on its own, when it never starts, and when another read takes over: the card plays exactly while the daemon names its read
 - ✅ a sample line per language, editable
 - ✅ a status badge per engine: live, benched, no key, or no quota; when a resting engine returns is its line's to say
+  - given an engine off the line that could speak, then its row wears no badge: «live» is the chain's; no key, no quota and benched are still said
 - 🧭 each provider card expresses its provider, and the controls read as part of the app
   - decision: dima, 2026-09-30 — «each card to represent the provider in a beautiful and expressive way»; the cards read heavy and the controls disconnected today. sharpened into given/when/then at the designer's pick
 - ⬜ an engine out of quota locks its ▶ and says so on the card
@@ -270,8 +272,9 @@
 - ✅ an edited box is ringed and says what it was
   - given a saved gain of 2.7 on the fish card
   - when the user sets it to 1.5
-  - then the box is ringed in the accent and «was 2.7» sits beside it, save lights and the bar counts «1 change»; setting it back to 2.7 drops the ring and the count
+  - then the box is ringed in the accent and «was 2.7» sits beside it, save lights and the bar says «unsaved» beside it, «2 unsaved» for two; setting it back to 2.7 drops the ring and the count
   - given the macOS voice with no gain in the settings file, when the user sets it to 1.5 and back to 1.0, then the ring and the count drop too
+  - given a window 600 wide or less, then an unsaved edit or a refusal takes the week's figure's room in the bar, and is read whole; with neither the bar says nothing beside reset
 - ✅ a language tab with unsaved edits carries a dot
   - given an unsaved edit on the english page
   - then the «english» tab carries a dot, and hovering or focusing it shows «unsaved edits»

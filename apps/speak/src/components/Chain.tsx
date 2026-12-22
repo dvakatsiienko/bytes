@@ -98,7 +98,10 @@ export const Chain = (props: ChainProps) => {
         <h2 className = 'm-0 text-base font-semibold whitespace-nowrap text-muted-foreground'>
           { name }
         </h2>
-        <StateBadge state = { healthOf(entry.id) } />
+        { /* it reads nothing here, so «live» would lie; what would hold it back is still said */ }
+        { !isLive(healthOf(entry.id)) && (
+          <StateBadge state = { healthOf(entry.id) } />
+        ) }
         <span className = 'flex-1' />
         <span className = 'h-6 w-[132px] min-w-0 text-wave max-[599px]:hidden'>
           <Wave
