@@ -447,7 +447,15 @@ const readJson = async (path: string, fallback: unknown) => {
     throw new InputError(`no ${ basename(path) } at ${ path }`);
   }
 
-  return JSON.parse(await readFile(path, 'utf8')) as unknown;
+  const text = await readFile(path, 'utf8');
+  try {
+    return JSON.parse(text) as unknown;
+  } catch (error) {
+    throw new Error(
+      `${ basename(path) } is not valid json: ${ error instanceof Error ? error.message : String(error) }`,
+      { cause: error },
+    );
+  }
 };
 
 /** write then rename: a reader never sees half a file */

@@ -6,9 +6,12 @@
 #                       exit 1 on any 🐞
 #   essentials <port> [/path…]    x:drive-browser essentials at 1280 and 390, with the app's allows
 #   probe <port> <name> [/path]   opens the page at the path, prints probes/<name>.js, shoots it
-#   broken <port> <job>         plants invalid json in asks.json, waits for «loupe cannot read the job»,
-#                               restores the file byte for byte and waits for the asks to come back
-#   parallel <port> <job> [n]   posts n notes (default 8) to ask-1 at once; each must land in answers.json
+#   broken <port> <job>         plants invalid json in asks.json: an open page keeps the last good version under a
+#                               banner, a cold one says «loupe cannot read the job»; restores the file byte for byte and waits for the asks to come back
+#   parallel <port> <job> [n]   posts n notes (default 8) to ask-1 at once; each must land in messages.jsonl
+#   typed <port> <job> <pid>    the words of a half-typed line through a reload, Back, a press on the desk, a
+#                               dead server and a reused ask id; it stops the server <pid> and starts a new one,
+#                               whose pid it prints
 #   loads <port> [/path…]       opens the first path, moves in page to the rest (default /speak /speak/ask/1),
 #                               counts each board iframe's loads; exit 1 when one loaded twice
 #   boards <port>               visits every board variant path, one `✅ /speak/board/<name>` line each
@@ -32,7 +35,7 @@ api() { curl -s "localhost:${port}/api/job" | jq -r "$1"; }
 post() { curl -s -X POST "localhost:${port}/api/$1" -H 'content-type: application/json' -d "$2" >/dev/null; }
 title() { agent-browser get title; }
 # one note through the open ask's own form, the way Enter in the note line sends it
-note() { agent-browser eval "(() => { const i = document.querySelector('input[aria-label^=\"add a note\"]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, '$1'); i.dispatchEvent(new Event('input', { bubbles: true })); i.form.requestSubmit(); return 1; })()" >/dev/null; sleep 1; }
+note() { agent-browser eval "(() => { const i = document.querySelector('textarea[aria-label^=\"add a note\"]'); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(i, '$1'); i.dispatchEvent(new Event('input', { bubbles: true })); i.form.requestSubmit(); return 1; })()" >/dev/null; sleep 1; }
 
 case "${1:-}" in
   start)
@@ -41,9 +44,9 @@ case "${1:-}" in
     [ -f "${app}/.runtime/dc-runtime.js" ] || { echo "kit: no .runtime/dc-runtime.js — bun run worktree:seed copies it from the main checkout; AGENTS.md: the runtime" >&2; exit 2; }
     [ -d "${app}/fixtures/speak/boards" ] || (cd "${app}" && node scripts/loupe-fixture.ts >/dev/null)
     job=$(mktemp -d)/speak
-    rsync -a --exclude answers.json "${app}/fixtures/speak/" "${job}/"
+    rsync -a --exclude answers.json --exclude messages.jsonl "${app}/fixtures/speak/" "${job}/"
     cd "${app}" || exit 2
-    LOUPE_JOB="${job}" PORT="${port}" timeout 3600 node_modules/.bin/vite > "${job}/../dev.log" 2>&1 &
+    LOUPE_JOB="${job}" PORT="${port}" timeout 3600 node_modules/.bin/vite --bypass-lock > "${job}/../dev.log" 2>&1 &
     pid=$!
     for _ in $(seq 1 60); do curl -sf "localhost:${port}/api/job" >/dev/null && break; sleep 0.25; done
     curl -sf "localhost:${port}/api/job" >/dev/null || { echo "kit: the server did not answer — ${job}/../dev.log" >&2; exit 1; }
@@ -102,15 +105,15 @@ case "${1:-}" in
     # Enter on a focused link follows the link and answers nothing
     sent=$(js enter-on-link)
     sleep 1
-    early=$(jq -c '.answers | keys' "${job}/answers.json" 2>/dev/null || echo '[]')
+    early=$(api '[.asks[] | select(.answer) | .id] | tojson')
     agent-browser eval '(() => { document.activeElement?.blur(); return 1; })()' >/dev/null
     key Enter
     sleep 1
     go '/speak/ask/2'
     key 2
     sleep 1
-    picks=$(jq -c '.answers | [."ask-1".pick, ."ask-2".pick, (."ask-1".rev | length)]' "${job}/answers.json")
-    [ "${sent}" = 'sent from the ask-2 link' ] && [ "${early}" = '[]' ] && [ "${picks}" = '[0,1,8]' ] && agent-browser get text aside | grep -q 'answered' \
+    picks="$(api '[.asks[0,1].answer.pick] | tojson') rev $(jq -r 'select(.kind == "answer").rev | length' "${job}/messages.jsonl" | sort -u | tr '\n' ' ')"
+    [ "${sent}" = 'sent from the ask-2 link' ] && [ "${early}" = '[]' ] && [ "${picks}" = '[0,1] rev 8 ' ] && agent-browser get text aside | grep -q 'answered' \
       && pass 'answering an ask: Enter → option 1, 2 → option 2, each with a board revision; Enter on a link answers nothing' \
       || fail 'answering an ask' "Enter on a link: «${sent}» → ${early}, answers ${picks}"
 
@@ -123,29 +126,33 @@ case "${1:-}" in
     # 🧭 notes — a note keeps the pick, notes append oldest first with their time
     note 'first note'
     note 'second note'
-    thread=$(jq -c '.answers | [."ask-2".pick, [."ask-2".notes[].text], (."ask-2".notes | all(.at | length > 0))]' "${job}/answers.json")
+    thread=$(api '.asks[1].answer | [.pick, [.notes[].text], (.notes | all(.at | length > 0))] | tojson')
     shown=$(agent-browser get text 'aside ol[aria-label="notes"]' 2>/dev/null | tr '\n' ' ')
     [ "${thread}" = '[1,["first note","second note"],true]' ] && [[ "${shown}" == *'first note'*'second note'* ]] \
       && pass 'notes: two notes keep the pick (option 2) and stack oldest first, each with its time' \
       || fail 'notes' "answers ${thread}, panel «${shown}»"
 
-    # 🧭 an ask's life is visible
+    # 🧭 an ask's life is visible — a mark means the version handed over, so the staged notes go out first
+    (cd "${app}" && node scripts/loupe.ts mark "${job}" ask-2 seen >/dev/null)
+    sleep 1
+    covered=$(agent-browser get text aside | grep -c 'seen by the designer')
+    post send '{}'
     (cd "${app}" && node scripts/loupe.ts mark "${job}" ask-2 seen >/dev/null)
     sleep 1
     seen=$(agent-browser get text aside | grep -c 'seen by the designer')
     (cd "${app}" && node scripts/loupe.ts mark "${job}" ask-2 applied v1.20 >/dev/null)
     sleep 1
     href=$(js applied)
-    [ "${seen}" = 1 ] && [ "${href}" = '/speak/board/admin-1728' ] \
-      && pass "an ask's life is visible: seen, then applied in v1.20 → ${href}" \
+    [ "${covered}" = 0 ] && [ "${seen}" = 1 ] && [ "${href}" = '/speak/board/admin-1728' ] \
+      && pass "an ask's life is visible: a mark never covers a staged note; once sent, seen, then applied in v1.20 → ${href}" \
       || fail "an ask's life is visible" "seen ${seen}, applied link «${href}»"
 
     # 🧭 a moved target says so — the moved ask is locked: a key picks nothing, its options are off, no note line
     go '/speak/ask/3'
     key 1
     sleep 1.2
-    locked=$(agent-browser eval "(() => { const row = document.querySelector('aside li.border-loupe'); const options = [...row.querySelectorAll('button[aria-pressed]')]; return [options.length > 0 && options.every((b) => b.disabled), !row.querySelector('input'), !row.textContent.includes('reopen')].join(' '); })()" | tr -d '"')
-    picked=$(jq -c '.answers."ask-3" // null' "${job}/answers.json")
+    locked=$(agent-browser eval "(() => { const row = document.querySelector('aside li.border-loupe'); const options = [...row.querySelectorAll('button[aria-pressed]')]; return [options.length > 0 && options.every((b) => b.disabled), !row.querySelector('textarea'), !row.textContent.includes('reopen')].join(' '); })()" | tr -d '"')
+    picked=$(api '.asks[2].answer // null | tojson')
     status=$(curl -s -o /dev/null -w '%{http_code}' -X POST "${url}/api/answer" -H 'content-type: application/json' -d '{"id":"ask-3","pick":0,"note":""}')
     [ "${locked}" = 'true true true' ] && [ "${picked}" = null ] && [ "${status}" = 400 ] \
       && pass 'a moved ask is locked: 1 picks nothing, the options are off, no note line or reopen, and the api answers 400' \
@@ -216,9 +223,16 @@ case "${1:-}" in
       || fail 'a board reached by Tab comes into view' "after ${tabs} Tabs: ${seen}"
 
     # 🧭 the designer wakes once per round — nothing on one answer, one block when the last open ask is answered
+    # the handovers made while no wait ran come first, each once
     log=$(mktemp)
-    (cd "${app}" && timeout 40 node scripts/loupe.ts wait "${job}" > "${log}" 2>&1) &
+    behind=$(jq -s '[.[] | select(.kind == "sent")] | length' "${job}/messages.jsonl")
+    (cd "${app}" && timeout 60 node scripts/loupe.ts wait "${job}" >> "${log}" 2>&1) &
     sleep 1.5
+    caught=$(grep -c 'handed over' "${log}")
+    grep -q 'note: first note' "${log}" && grep -q 'note: second note' "${log}" && [ "${behind}" = 2 ] && [ "${caught}" = 2 ] \
+      && pass "a wait that was down: ${caught} handovers printed at its start, both notes in full" \
+      || fail 'a wait that was down' "${behind} on file, ${caught} printed: $(tr '\n' ' ' < "${log}" | cut -c1-240)"
+    : > "${log}"
     post reopen '{"id":"ask-1"}'
     post reopen '{"id":"ask-2"}'
     post answer '{"id":"ask-1","pick":null,"note":"kit probe"}'
@@ -228,7 +242,7 @@ case "${1:-}" in
     post answer '{"id":"ask-2","pick":0,"note":""}'
     while [ $(($(date +%s) - start)) -lt 5 ] && ! grep -q 'handed over' "${log}"; do sleep 0.2; done
     woke=$(($(date +%s) - start))
-    [ "${early}" = 0 ] && grep -q 'handed over (all answered): 2 answers' "${log}" && grep -q 'ask-1: no pick + 1 note, last «kit probe»' "${log}" \
+    [ "${early}" = 0 ] && grep -q 'handed over (all answered): 2 answers' "${log}" && grep -q 'ask-1: no pick — ' "${log}" && grep -q 'note: kit probe' "${log}" \
       && pass "the designer wakes once per round: nothing on the first answer, one block of 2 answers ${woke} s after the last" \
       || fail 'the designer wakes once per round' "$(tr '\n' ' ' < "${log}" | cut -c1-240)"
 
@@ -238,12 +252,12 @@ case "${1:-}" in
     waited=$(grep -c 'handed over' "${log}")
     agent-browser open "${url}/speak" >/dev/null
     agent-browser wait 'aside li' >/dev/null
-    bar=$(agent-browser get text 'aside [role=status]' | tr '\n' ' ')
+    bar=$(agent-browser get text 'aside output' | tr '\n' ' ')
     agent-browser eval "(() => { [...document.querySelectorAll('aside button')].find((b) => b.textContent === 'send to designer').click(); return 1; })()" >/dev/null
     sent=$(date +%s)
     while [ $(($(date +%s) - sent)) -lt 5 ] && ! grep -q 'send to designer' "${log}"; do sleep 0.2; done
     sleep 0.6
-    after=$(agent-browser get text 'aside [role=status]' | tr '\n' ' ')
+    after=$(agent-browser get text 'aside output' | tr '\n' ' ')
     [ "${waited}" = 1 ] && [[ "${bar}" == *'1 of 2 answers staged'* ]] && grep -q 'handed over (send to designer): 1 answer' "${log}" && [[ "${after}" == *'sent to the designer at '* ]] \
       && pass 'send to designer: a note after the handover waits («1 of 2 answers staged», the locked ask left out); the button hands it over as one block, and the bar says «sent to the designer at …»' \
       || fail 'send to designer' "handovers before the press ${waited}, bar «${bar}», log $(tr '\n' ' ' < "${log}" | cut -c1-200)"
@@ -251,8 +265,9 @@ case "${1:-}" in
     # 🧭 the designer wakes once per round — a handover that lands while asks.json is half-written prints once the file mends
     cp "${job}/asks.json" "${job}/asks.good"
     printf '{broken' > "${job}/asks.json"
-    jq '.answers."ask-2".at = "2099-01-01T00:00:00.000Z" | .sent += [{"at": "2099-01-01T00:00:00.001Z", "by": "send to designer", "round": 1}]' \
-      "${job}/answers.json" > "${job}/answers.next" && mv "${job}/answers.next" "${job}/answers.json"
+    jq -c 'select(.kind == "answer" and .ask == "ask-2") | .id = "kit-late"' "${job}/messages.jsonl" | tail -1 > "${job}/late"
+    echo '{"at":"2026-12-22T12:00:00.000Z","author":"dima","by":"send to designer","id":"kit-late-sent","kind":"sent","replies":["kit-late"],"round":1}' >> "${job}/late"
+    cat "${job}/late" >> "${job}/messages.jsonl"
     sleep 1.5
     mv "${job}/asks.good" "${job}/asks.json"
     mended=$(date +%s)
@@ -260,6 +275,14 @@ case "${1:-}" in
     [ "$(grep -c 'handed over' "${log}")" = 3 ] \
       && pass 'the designer wakes after a half-written asks.json: the handover prints once the file mends' \
       || fail 'a handover during a half-written asks.json' "$(tr '\n' ' ' < "${log}" | cut -c1-240)"
+
+    # 🧭 what dima said, found again — every version of one ask, and a note by one of its words
+    versions=$(cd "${app}" && node scripts/loupe.ts replies "${job}" --ask ask-1)
+    found=$(cd "${app}" && node scripts/loupe.ts replies "${job}" --search 'FIRST note')
+    [ "$(grep -cE '^  [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}  ' <<< "${versions}")" = 4 ] && grep -q reopened <<< "${versions}" \
+      && [ "$(grep -c '^ask-' <<< "${found}")" = 1 ] && [[ "${found}" == ask-2* ]] \
+      && pass 'loupe replies: ask-1 with its 4 versions and times, the reopen among them; --search finds a note of ask-2' \
+      || fail 'loupe replies' "$(tr '\n' ' ' <<< "${versions}" | cut -c1-240) · found $(head -1 <<< "${found}")"
 
     agent-browser close >/dev/null 2>&1
     echo "ftr: $((checks - fails)) ✅ · ${fails} 🐞"
@@ -312,13 +335,16 @@ case "${1:-}" in
     agent-browser open "http://localhost:${port}/$(basename "${job}")" >/dev/null
     agent-browser wait 'aside li' >/dev/null
     printf '{broken' > "${job}/asks.json"
-    shown=$(agent-browser wait --text 'loupe cannot read the job' --timeout 8000 >/dev/null 2>&1 && echo alert || echo 'no alert')
+    held=$(agent-browser wait --text 'showing the last good version' --timeout 12000 >/dev/null 2>&1 && echo banner || echo 'no banner')
+    held="${held}, $(agent-browser get count 'aside li') asks"
+    agent-browser open "http://localhost:${port}/$(basename "${job}")" >/dev/null
+    shown=$(agent-browser wait --text 'loupe cannot read the job' --timeout 12000 >/dev/null 2>&1 && echo alert || echo 'no alert')
     cat "${keep}" > "${job}/asks.json"
     back=$(agent-browser wait 'aside li' --timeout 8000 >/dev/null 2>&1 && echo asks || echo 'no asks')
     same=$(cmp -s "${keep}" "${job}/asks.json" && echo same || echo differs)
-    [ "${shown} · ${back} · ${same}" = 'alert · asks · same' ] \
-      && pass 'a broken asks.json: the page says «loupe cannot read the job», and the asks come back once the file is restored byte for byte' \
-      || fail 'a broken asks.json' "${shown} · ${back} · the file ${same}"
+    [ "${held} · ${shown} · ${back} · ${same}" = 'banner, 3 asks · alert · asks · same' ] \
+      && pass 'a broken asks.json: an open page keeps its 3 asks under a banner, a cold one says «loupe cannot read the job», and the asks come back once the file is restored byte for byte' \
+      || fail 'a broken asks.json' "${held} · ${shown} · ${back} · the file ${same}"
     exit $((fails > 0))
     ;;
 
@@ -333,10 +359,94 @@ case "${1:-}" in
         -d "{\"id\":\"ask-1\",\"pick\":null,\"note\":\"${tag} ${i}\"}" &
     done; wait)
     ok=$(printf '%s\n' "${codes}" | grep -c '^200$')
-    landed=$(jq --arg tag "${tag}" '[.answers."ask-1".notes[].text | select(startswith($tag))] | unique | length' "${job}/answers.json")
+    landed=$(jq -s --arg tag "${tag}" '[.[] | select(.kind == "answer").note | select(startswith($tag))] | unique | length' "${job}/messages.jsonl")
     [ "${ok}" = "${n}" ] && [ "${landed}" = "${n}" ] \
-      && pass "parallel POSTs: ${n} notes posted at once, all ${n} in answers.json" \
-      || fail 'parallel POSTs' "${ok} of ${n} answered 200, ${landed} of ${n} in answers.json"
+      && pass "parallel POSTs: ${n} notes posted at once, all ${n} in messages.jsonl" \
+      || fail 'parallel POSTs' "${ok} of ${n} answered 200, ${landed} of ${n} in messages.jsonl"
+    exit $((fails > 0))
+    ;;
+
+  typed)
+    port=${2:?port}
+    job=${3:?job}
+    pid=${4:?pid}
+    url="http://localhost:${port}"
+    line='textarea[aria-label^="add a note"]'
+    held() { agent-browser get value "${line}" 2>/dev/null; }
+    notes() { jq -r 'select(.kind == "answer").note' "${job}/messages.jsonl" 2>/dev/null | grep -cx "$1"; }
+    panel() { agent-browser get text aside | tr '\n' ' '; }
+    open() {
+      agent-browser open "${url}/speak/ask/$1" >/dev/null
+      agent-browser wait "${line}" >/dev/null
+      sleep 0.5
+    }
+    agent-browser close >/dev/null 2>&1
+    agent-browser set viewport 1440 900 >/dev/null
+
+    # 🧭 typed words — a reload keeps them in the line
+    open 1
+    agent-browser focus "${line}" >/dev/null
+    agent-browser keyboard type 'over a reload' >/dev/null
+    agent-browser reload >/dev/null
+    agent-browser wait "${line}" >/dev/null
+    [ "$(held)" = 'over a reload' ] && pass 'typed words: a reload keeps them in the line' || fail 'typed words, a reload' "«$(held)»"
+
+    # Back, a move with no blur, saves the note and leaves the ask open
+    go '/speak/ask/2'
+    sleep 0.6
+    [ "$(notes 'over a reload')" = 1 ] && [ "$(api '.asks[0].state')" = open ] \
+      && pass 'typed words: another ask, with no blur, saves the note; the ask stays open' \
+      || fail 'typed words, another ask' "$(notes 'over a reload') on file, ask-1 $(api '.asks[0].state')"
+
+    # a press on the empty desk
+    agent-browser focus "${line}" >/dev/null
+    agent-browser keyboard type 'then the desk' >/dev/null
+    agent-browser mouse move 6 890 >/dev/null
+    agent-browser mouse down >/dev/null
+    agent-browser mouse up >/dev/null
+    sleep 1
+    [ "$(notes 'then the desk')" = 1 ] && [ -z "$(held)" ] && pass 'typed words: a press on the desk saves the note' \
+      || fail 'typed words, the desk' "$(notes 'then the desk') on file, line «$(held)»"
+
+    # Enter keeps the focus, so a digit is typed and picks nothing
+    agent-browser focus "${line}" >/dev/null
+    agent-browser keyboard type 'an answer' >/dev/null
+    agent-browser eval "$(cat "${kit}/probes/enter-in-line.js")" >/dev/null
+    sleep 1
+    agent-browser keyboard type '2 more' >/dev/null
+    [ "$(held)" = '2 more' ] && [ "$(api '.asks[1] | [.state, .answer.pick] | tojson')" = '["answered",null]' ] \
+      && pass 'typed words: Enter answers with the note, keeps the focus, and a digit typed next picks nothing' \
+      || fail 'typed words, Enter' "line «$(held)», ask-2 $(api '.asks[1] | [.state, .answer.pick] | tojson')"
+
+    # the server dies: the save says so, the words stay, also on another ask and after the restart
+    kill "${pid}"
+    while lsof -nP -iTCP:"${port}" -sTCP:LISTEN >/dev/null; do sleep 0.2; done
+    agent-browser eval "$(cat "${kit}/probes/enter-in-line.js")" >/dev/null
+    sleep 1.5
+    said=$(panel)
+    go '/speak/ask/1'
+    marked=$(panel)
+    go '/speak/ask/2'
+    dead=$(held)
+    cd "${app}" || exit 2
+    LOUPE_JOB="${job}" PORT="${port}" timeout 3600 node_modules/.bin/vite --bypass-lock > "${job}/../dev.log" 2>&1 &
+    pid=$!
+    for _ in $(seq 1 60); do curl -sf "localhost:${port}/api/job" >/dev/null && break; sleep 0.25; done
+    open 2
+    [[ "${said}" == *'not saved: the local server does not answer'* ]] && [[ "${marked}" == *'a note is not saved'* ]] \
+      && [ "${dead}" = '2 more' ] && [ "$(held)" = '2 more' ] \
+      && pass 'typed words: with the server dead the save says so, the list marks the ask, and the words are in the line after the restart' \
+      || fail 'typed words, a dead server' "said «$(grep -o 'not saved[^.]*' <<< "${said}" | head -1)», line «${dead}» → «$(held)»"
+
+    # a new round gives the id to another question: the old words are not its own
+    jq '.round = 2 | .asks[1].question = "another question?"' "${job}/asks.json" > "${job}/asks.next" && mv "${job}/asks.next" "${job}/asks.json"
+    agent-browser wait --text 'another question?' >/dev/null
+    sleep 0.6
+    [ -z "$(held)" ] && [[ "$(panel)" == *'the question is gone from this round'*'2 more'* ]] \
+      && pass 'typed words: a reused id shows an empty line, and the old words sit apart with their question' \
+      || fail 'typed words, a reused id' "line «$(held)»"
+    agent-browser close >/dev/null 2>&1
+    echo "typed: $((checks - fails)) ✅ · ${fails} 🐞 · pid=${pid}"
     exit $((fails > 0))
     ;;
 

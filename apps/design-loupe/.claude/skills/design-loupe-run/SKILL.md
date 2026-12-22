@@ -13,18 +13,18 @@ design-loupe is a vite page plus a small json api on the same dev server. you dr
 
 the server reads and writes one job dir. `fixtures/speak` is shared with every other session in this
 tree, so a run of yours answers asks in someone else's test. copy it first, without its
-`answers.json`, so the copy starts with three open asks.
+`messages.jsonl`, so the copy starts with three open asks.
 
 ```bash
 [ -d fixtures/speak/boards ] || bun run loupe:fixture
-S=$(mktemp -d) && rsync -a --exclude answers.json fixtures/speak/ "$S/speak/"
+S=$(mktemp -d) && rsync -a --exclude messages.jsonl fixtures/speak/ "$S/speak/"
 P=5291
 lsof -nP -iTCP:$P -sTCP:LISTEN
 ```
 
 - `bun run loupe:fixture` needs `~/projects/studio/jobs/speak/takes/merge/project`; it plants `ask-1` and
   `ask-2` and leaves `ask-3` with no pin, so `ask-3` reads «target moved». it also clears
-  `fixtures/speak/answers.json` under any server already running on it — so it runs only when the
+  `fixtures/speak/messages.jsonl` under any server already running on it — so it runs only when the
   boards are missing.
 - `bun run dev` alone takes `5181 + .worktree-offset` (5191 in the BYT-116 tree) with `strictPort`, so it
   dies when codie's server holds that port. an explicit `PORT` wins. the `lsof` line must print
@@ -63,7 +63,7 @@ agent-browser screenshot "$S/ask-2.png"
 
 ```bash
 agent-browser eval '(() => { window.dispatchEvent(new KeyboardEvent("keydown", {key: "Enter"})); })()'
-sleep 1; jq -c '.answers."ask-2"' "$S/speak/answers.json"
+sleep 1; tail -1 "$S/speak/messages.jsonl"
 ```
 
 the panel listens on `window`, so a dispatched event is the real path. `Enter` takes the
@@ -76,9 +76,11 @@ recommendation, `"1"`–`"9"` pick an option, `"j"` / `"k"` step between asks. m
 ```bash
 curl -s -X POST localhost:$P/api/reopen -H 'content-type: application/json' -d '{"id":"ask-2"}'
 curl -s -X POST localhost:$P/api/answer -H 'content-type: application/json' -d '{"id":"ask-2","pick":null,"note":"fine by me"}'
+curl -s -X POST localhost:$P/api/send -H 'content-type: application/json' -d '{}'
 PORT=$P bun run loupe round "$S/speak"
 bun run loupe mark "$S/speak" ask-2 seen
 bun run loupe mark "$S/speak" ask-2 applied v1.20
+bun run loupe replies "$S/speak" --ask ask-2
 curl -s localhost:$P/api/job | jq -c '[.asks[] | {id, state}]'
 ```
 
@@ -103,7 +105,7 @@ done when `lsof -nP -iTCP:$P -sTCP:LISTEN` prints nothing. kill only the listene
 ## gotchas
 
 - 📌 **`agent-browser press <key>` sends ~480 keydowns** (counted: 477 for one `press x`, focus on
-  `BODY`). each one is an answer, so `answers.json` keeps getting rewritten, and the daemon hangs so
+  `BODY`). each one is an answer, so `messages.jsonl` keeps growing, and the daemon hangs so
   hard that the next `eval` and even `close` time out. after a hang: `agent-browser close` under a
   `timeout`, then a fresh `open` starts a new browser.
 - the first deep-link load after `bun run dev` starts can miss the ring at a fixed 2.5 s wait; it showed

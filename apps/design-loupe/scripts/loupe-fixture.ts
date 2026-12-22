@@ -12,7 +12,7 @@ const usage = `loupe:fixture [<take project dir>] — the test job, made from re
 
   copies a studio take's boards into fixtures/speak/boards (gitignored) and plants the pins
   fixtures/speak/asks.json points at: ask-1 and ask-2 get an element, ask-3 gets none, so it
-  reads «target moved». the studio files are never touched. it also clears answers.json, so
+  reads «target moved». the studio files are never touched. it also clears messages.jsonl, so
   every run starts from three open asks.
 
   default dir: ~/projects/studio/jobs/speak/takes/merge/project`;
@@ -40,7 +40,7 @@ const job = resolve(import.meta.dirname, '../fixtures/speak');
 const boards = join(job, 'boards');
 rmSync(boards, { force: true, recursive: true });
 cpSync(source, boards, { recursive: true });
-rmSync(join(job, 'answers.json'), { force: true });
+rmSync(join(job, 'messages.jsonl'), { force: true });
 
 for (const [ board, anchor, id ] of pins) {
   const file = join(boards, board);

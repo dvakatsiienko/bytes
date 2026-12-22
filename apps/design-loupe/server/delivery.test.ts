@@ -168,14 +168,52 @@ describe('a reused ask id', () => {
     writeAsks(2, [ ask('ask-1', 'a new question?') ]);
     expect((await firstAsk())?.state).toBe('open');
   });
+
+  it('hands over the old answer and the new one apart', async () => {
+    await writeAnswer(job, { id: 'ask-1', note: 'old', pick: 0 });
+    writeAsks(2, [ ask('ask-1', 'a new question?') ]);
+    await writeAnswer(job, { id: 'ask-1', note: 'new', pick: 1 });
+    expect(await printed()).toEqual([
+      'round 2 handed over (all answered): 2 answers\n  ask-1: «x» — x or y?\n    note: old\n  ask-1: «y» — a new question?\n    note: new',
+    ]);
+  });
 });
 
 describe('messages.jsonl', () => {
-  it('takes a save that is tried again only once', async () => {
-    const save = { id: 'ask-1', key: 'k1', note: 'once', pick: null };
+  it('takes a note saved again after a lost reply only once', async () => {
+    const save = {
+      id:       'ask-1',
+      isAnswer: false,
+      key:      'k1',
+      note:     'once',
+      pick:     null,
+    };
     await writeAnswer(job, save);
     await writeAnswer(job, save);
     expect((await firstAsk())?.answer?.notes).toHaveLength(1);
+  });
+
+  it('takes Enter on a note that landed unheard as the answer', async () => {
+    const save = { id: 'ask-1', key: 'k1', note: 'once', pick: null };
+    await writeAnswer(job, { ...save, isAnswer: false });
+    await writeAnswer(job, save);
+    const first = await firstAsk();
+    expect([ first?.state, first?.answer?.notes.length ]).toEqual([
+      'answered',
+      1,
+    ]);
+  });
+
+  it('reads what two servers wrote twice as said once', async () => {
+    await writeAnswer(job, { id: 'ask-1', note: 'once', pick: 0 });
+    await sendToDesigner(job);
+    const path = join(job, 'messages.jsonl');
+    const [ reply, sent ] = readFileSync(path, 'utf8').trim().split('\n');
+    appendFileSync(path, `${ reply }\n${ sent?.replace('"id":"', '"id":"2') }\n`);
+    expect([
+      (await printed()).length,
+      (await firstAsk())?.answer?.notes.length,
+    ]).toEqual([ 1, 1 ]);
   });
 
   it('loses only the line a crash cut short', async () => {

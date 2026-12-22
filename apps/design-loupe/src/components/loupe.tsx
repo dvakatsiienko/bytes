@@ -34,7 +34,7 @@ export const Loupe = () => {
   }, [ job.data, openCount ]);
 
   if (job.isPending) return <main aria-busy className = 'h-dvh bg-desk' />;
-  if (job.isError)
+  if (!job.data)
     return (
       <main className = 'grid h-dvh place-items-center bg-desk p-6'>
         <div
@@ -54,6 +54,16 @@ export const Loupe = () => {
   return (
     <main className = 'flex h-dvh min-h-0 overflow-hidden bg-desk'>
       <div className = 'relative min-w-0 flex-1'>
+        { job.isError ? (
+          <p
+            className = 'absolute top-12 left-1/2 z-10 w-max max-w-[70%] -translate-x-1/2 rounded-lg border bg-background px-3 py-2 text-sm shadow-sm'
+            role = 'alert'>
+            <span className = 'font-medium'>showing the last good version</span>{ ' ' }
+            <span className = 'text-muted-foreground'>
+              { errorText(job.error) }
+            </span>
+          </p>
+        ) : null }
         <Section name = 'surface'>
           <Surface job = { job.data } target = { target } />
         </Section>

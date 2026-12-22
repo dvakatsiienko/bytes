@@ -114,7 +114,7 @@ async function wait() {
 
     for (const { id } of fresh) await markDelivered(jobDir, id);
   };
-  // one check at a time: two fs events close together (a rename, asks.json right after answers.json)
+  // one check at a time: two fs events close together (a rename, asks.json right after messages.jsonl)
   // would both see the new handover before either marks it printed, and print it twice
   const checkOnce = oneAtATime(check);
   const checkSoon = () => {

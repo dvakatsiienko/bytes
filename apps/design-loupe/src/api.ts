@@ -11,8 +11,12 @@ import type { AnswerInput, JobView } from '../server/job.ts';
 const jobKey = [ 'job' ] as const;
 
 const jobOptions = queryOptions({
-  queryFn:  () => api<JobView>('/api/job'),
-  queryKey: jobKey,
+  // the server is this mac: a dropped wifi changes nothing
+  networkMode: 'always',
+  queryFn:     () => api<JobView>('/api/job'),
+  queryKey:    jobKey,
+  // once more for a half-written file, then say it: the next write to the job asks again anyway
+  retry:       1,
 });
 
 /** the job, fetched again whenever the server sees a job file change */
@@ -32,8 +36,14 @@ export const useAnswer = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (input: AnswerInput) => post('/api/answer', input),
-    onSettled:  () => queryClient.invalidateQueries({ queryKey: jobKey }),
+    mutationFn:  (input: AnswerInput) => post('/api/answer', input),
+    // one after another, so a pick lands after the note it follows
+    scope:       { id: 'answers' },
+    networkMode: 'always',
+    onSettled:   () => {
+      // not awaited: the save is over once the server has it
+      queryClient.invalidateQueries({ queryKey: jobKey });
+    },
   });
 };
 
@@ -41,8 +51,12 @@ export const useReopen = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string) => post('/api/reopen', { id }),
-    onSettled:  () => queryClient.invalidateQueries({ queryKey: jobKey }),
+    mutationFn:  (id: string) => post('/api/reopen', { id }),
+    networkMode: 'always',
+    onSettled:   () => {
+      // not awaited: the save is over once the server has it
+      queryClient.invalidateQueries({ queryKey: jobKey });
+    },
   });
 };
 
@@ -51,13 +65,17 @@ export const useSendToDesigner = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: () => post('/api/send', {}),
-    onSettled:  () => queryClient.invalidateQueries({ queryKey: jobKey }),
+    mutationFn:  () => post('/api/send', {}),
+    networkMode: 'always',
+    onSettled:   () => {
+      // not awaited: the save is over once the server has it
+      queryClient.invalidateQueries({ queryKey: jobKey });
+    },
   });
 };
 
 const api = async <T>(path: string): Promise<T> => {
-  const response = await fetch(path);
+  const response = await reach(path);
   const body: unknown = await response.json();
   if (!response.ok) throw new Error(errorOf(body, response.status));
 
@@ -65,7 +83,7 @@ const api = async <T>(path: string): Promise<T> => {
 };
 
 const post = async (path: string, body: unknown) => {
-  const response = await fetch(path, {
+  const response = await reach(path, {
     body:    JSON.stringify(body),
     headers: { 'content-type': 'application/json' },
     method:  'POST',
@@ -73,6 +91,11 @@ const post = async (path: string, body: unknown) => {
   if (!response.ok)
     throw new Error(errorOf(await response.json(), response.status));
 };
+
+const reach = (path: string, init?: RequestInit) =>
+  fetch(path, init).catch((error: unknown) => {
+    throw new Error('the local server does not answer', { cause: error });
+  });
 
 const errorOf = (body: unknown, status: number) =>
   typeof body === 'object' && body !== null && 'error' in body

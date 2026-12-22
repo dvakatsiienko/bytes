@@ -15,25 +15,29 @@ Local only: `bun run dev`, no vercel project, no deploy. Scripts: `package.json`
 
 ## The shape
 
-- `answers.json` is `{ "answers": { "ask-N": { at, pick, notes: [{ at, text }], rev } }, "sent": [{ round,
-  at, by }] }` — `sent` holds the handovers, `by` is «all answered» or «send to designer»; an older flat
-  file reads as answers with nothing sent.
-- `server/job.ts` — the job on disk: `asks.json` (the designer's), `answers.json` (only loupe
-  writes it), the boards folder `asks.json` names (`canvas.json` + `*.dc.html`). Each side writes
-  only its own file; the server queues its own writes.
+- `messages.jsonl`, the log, is the one truth of what was said: a line per reply (`answer`, `reopen`), `sent`
+  (a handover, naming the replies it took), `delivered` (a `wait` printed it), `seen` and `applied`. Lines are
+  only added; the order of the lines decides, never a time. Read it with `bun run loupe replies`.
+- `server/log.ts` — the log as plain functions: its line shapes, the fold into threads, what is staged, what
+  a `wait` prints. `server/log-file.ts` — the file itself. `server/replies.ts` — its words for the designer.
+- `server/old-answers.ts` — a job from before the log: its `answers.json` is read once, at the first read of
+  the job, and left as it was.
+- `server/job.ts` — the job on disk: `asks.json` (the designer's), the log, the boards folder `asks.json`
+  names (`canvas.json` + `*.dc.html`), and every change dima or the designer makes.
+- `src/drafts.ts` — words typed and not saved yet, in localStorage under a key with no app name in it.
 - `server/plugin.ts` — the api on the vite dev server: `GET /api/job`, `POST /api/answer`,
   `POST /api/reopen`, `POST /api/send` («send to designer»), `GET /boards/<file>`. A job file change is pushed to the page as the
   `loupe:job` hmr event.
 - `src/components/surface.tsx` + `board.tsx` — the pan / zoom surface, the boards, the ring.
 - `src/components/ask-panel.tsx` — the asks and the keys.
-- `scripts/loupe.ts` — the designer's side: `round`, `wait`, `mark` (`bun run loupe --help`).
+- `scripts/loupe.ts` — the designer's side: `round`, `wait`, `mark`, `replies` (`bun run loupe --help`).
 
 ## The job and the runtime
 
 - **the job dir** is `LOUPE_JOB` (relative to the app), default `~/projects/studio/jobs/speak`.
   The test job is `fixtures/speak`: `bun run loupe:fixture` copies the studio speak boards into
   `fixtures/speak/boards` (gitignored), plants the pins for `ask-1` and `ask-2`, and clears
-  `answers.json`. Tests and sixth sense rounds use a copy of it, never the studio job.
+  `messages.jsonl`. Tests and sixth sense rounds use a copy of it, never the studio job.
 - **the runtime**: every board loads `./support.js`, the Claude Design runtime. It lives at
   `.runtime/dc-runtime.js` (gitignored, ~190 kB), read from the canvas with `Artifact read <canvas
   url>` and `path: artifact-type/dc-runtime.js`; `bun run worktree:seed` copies the main checkout's into a
@@ -49,14 +53,20 @@ Local only: `bun run dev`, no vercel project, no deploy. Scripts: `package.json`
 2. `bun run loupe round <job>` — checks the file, stamps the round, prints the one push line. Send it
    with `PushNotification`, once. A second call for the same round exits 1.
 3. `bun run loupe wait <job>` under `Monitor` — one block per handover (the last open ask answered, or
-   dima's «send to designer»), never one per answer.
+   dima's «send to designer»), never one per answer. A handover made while no `wait` ran is printed at the
+   next start; two waits at once both print, and a new one says again what a forgotten one took.
 4. `bun run loupe mark <job> ask-N seen`, then `bun run loupe mark <job> ask-N applied v1.20` once the
-   board changed. Take the pin id off the board when it is applied.
+   board changed. Take the pin id off the board when it is applied. A mark means the version you were given:
+   a change dima made since still shows as not sent.
+5. `bun run loupe replies <job>` with `--new`, `--round <n>`, `--ask <ask-id>` or `--search <text>` — what
+   dima said, one short block an ask; never read the log whole.
 
 ## Gotchas
 
 - **`agent-browser press <key>` sends ~480 keydowns**, and each one is an answer. Drive keys with
   one dispatched `KeyboardEvent` (`design-loupe-run`).
+- vite 8.4 refuses a second dev server of one project; the verify kit starts its own with `--bypass-lock`, on
+  its own port and job copy.
 - vite's own watcher would reload the page on any changed `.html`, and a board is html: the job is
   watched with node's `fs.watch` instead, outside vite.
 - the wheel is ours, not the library's (ADR-0001): a pinch or ⌘-scroll zooms around the pointer, a

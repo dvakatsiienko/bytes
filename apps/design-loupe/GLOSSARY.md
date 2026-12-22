@@ -25,19 +25,35 @@ The set of asks the designer writes at once; dima gets one push per round, and t
 _Avoid_: batch, phase
 
 **Handover**:
-The moment a round's answers go back to the designer, all at once: by itself when the last open ask is answered, or early when dima presses «send to designer». A pick or a note after a handover waits for the next one.
+The moment a round's answers go back to the designer, all at once: by itself when the last open ask is answered, or early when dima presses «send to designer». It names the replies it takes, so what was sent never depends on time; a pick, a note or a reopen after it waits for the next one.
 _Avoid_: submit, push (the push is the designer's call to dima)
 
+**Reply**:
+One thing dima said about an ask — a pick, a note, both at once, or a reopen — one line in the log.
+_Avoid_: entry, record
+
+**Log**:
+The job's `messages.jsonl`: every reply, handover, delivery, seen and applied, one line each, only ever added to. Everything the app shows is read from it.
+_Avoid_: history, archive, database
+
 **Answer**:
-dima's reply to one ask — the option he picked plus a thread of notes — written to `answers.json` with the ask id and the board revision. A note never clears the pick.
+Where an ask's replies leave it — the option he picked, by its words, plus a thread of notes. A pick or an Enter answers an ask; a note saved on leaving the line does not. A note never clears the pick.
 _Avoid_: vote, verdict
 
 **Note**:
 One line dima adds to an ask's answer, with its time; notes stack oldest first and none is ever overwritten, a reopen included.
 _Avoid_: comment, message
 
+**Draft**:
+Words typed in the note line and not saved yet, kept in the browser until the server has them. It belongs to the ask's question, not its id alone.
+_Avoid_: unsent note
+
+**Staged**:
+Saved and not handed over yet.
+_Avoid_: pending, queued
+
 **Ask states**:
-open → answered → seen (the designer read it) → applied (its board changed); any ask can be reopened.
+open → answered (not sent, then sent) → seen (the designer read it) → applied (its board changed); any ask can be reopened.
 
 **Ring**:
 The highlight design-loupe draws over a pinned element when a deep link opens it; drawn by the app, never injected into the board.

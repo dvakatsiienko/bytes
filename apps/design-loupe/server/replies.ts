@@ -12,10 +12,10 @@ export const describeHandover = (
   const answers = log.threads.flatMap((thread) => {
     const last = thread.replies.findLastIndex((reply) => given.has(reply.id));
     if (last === -1) return [];
-    const { pick } = standingOf(thread.replies.slice(0, last + 1));
+    const { pick, ready } = standingOf(thread.replies.slice(0, last + 1));
     const replies = thread.replies.filter((reply) => given.has(reply.id));
     const isTakenBack =
-      pick === null && replies.some((reply) => reply.kind === 'reopen');
+      !ready && replies.some((reply) => reply.kind === 'reopen');
     const picked = pick === null ? 'no pick' : `«${ pick }»`;
 
     return [
