@@ -104,12 +104,14 @@ enum Cut {
     static let path = "(?<![:/\\w.-])(?:~|\\.{1,2})?/?(?:[\\w.-]+/)+[\\w.-]*"
     static let date = "\\b(\\d{4})-(\\d{2})-(\\d{2})\\b"
     static let ip = "\\b(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\b"
-    static let port = "(?<![\\w.-])([A-Za-z0-9][\\w.-]*):(\\d{2,5})\\b"
+    static let codeKinds = "ts|tsx|js|md|json|sh|py|swift|go|yaml|toml"
+    // a number after a file name is its line, never a port
+    static let port = "(?<![\\w.-])([A-Za-z0-9][\\w.-]*)(?<!\\.(?:\(codeKinds))):(\\d{2,5})\\b"
     static let ticket = "\\b([A-Z]{2,6})-(\\d+)\\b"
     static let version = "\\bv?(\\d+(?:\\.\\d+){1,3})\\b"
-    static let fileName = "\\b\\w+\\.(?:ts|tsx|js|md|json|sh|py|swift|go|yaml|toml)\\b"
+    static let fileName = "\\b\\w+\\.(?:\(codeKinds))\\b"
     static func unit(_ lists: WordLists) -> String {
-        "(\\d)\\s?(\(lists.units.keys.sorted { $0.count > $1.count }.map(NSRegularExpression.escapedPattern).joined(separator: "|")))(?!\\w)"
+        "(\\d)\\s?(\(lists.units.keys.sorted { $0.count > $1.count }.map(NSRegularExpression.escapedPattern).joined(separator: "|")))(/s(?:ec)?)?(?!\\w)"
     }
     // a decade, never seconds: «'90s», «1990s»
     static let decade = "(?:['‘’](\\d)0|\\b(1[1-9]|20)(\\d)0)s\\b"
@@ -160,6 +162,8 @@ private func sentenceEndDropped(_ path: Substring) -> Substring {
 // a file name has a word before its extension («exa.md»), a version has digits («24.x»); a sentence end the line-break
 // rule put on the leaf is not an extension either
 private func isPath(_ path: Substring) -> Bool {
+    // «React/Next.js» is names side by side: every part opens on a capital and the last ends on «.js»
+    if path.range(of: "^(?:[A-Z][\\w.-]*/)+[A-Z][\\w-]*\\.js\\.?$", options: .regularExpression) != nil { return false }
     let parts = path.split(separator: "/").filter { !["~", ".", ".."].contains($0) }
     let hasExtension = parts.last?.range(of: "[A-Za-z][\\w-]*\\.[A-Za-z]\\w*\\.?$", options: .regularExpression) != nil
     return path.first.map { "~./".contains($0) } == true || path.hasSuffix("/") || hasExtension
@@ -181,6 +185,8 @@ private func cutLatin(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleane
     // a path says only its last part, before the rules that rewrite a version, a date, a ticket or an id, so a folder
     // named like one never breaks the path apart, as the count above takes a path before an id
     if cleaner.on(.paths) {
+        // «localhost:3000/docs/readme.md»: the path starts after the port, and the port is said
+        t = t.replacing("(\(Cut.port))/(?=\\w)", "$1 ")
         t = t.replacing(Cut.path) { g in
             let path = dropStop(g[0])
             guard isPath(path) else { return g[0] }
@@ -210,9 +216,9 @@ private func cutLatin(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleane
         }
     }
     if cleaner.on(.units) { t = t.replacing(Cut.decade) { g in decade(g) } }
-    if cleaner.on(.units) { t = t.replacing(Cut.unit(lists), .caseInsensitive) { g in "\(g[1]) \(lists.units[g[2].lowercased()] ?? g[2])" } }
-    // a bare «audio/video» is two words, not a path; it waits for the units, so «kb/s» is said as one. a path the rules
-    // above laid bare («localhost:3000/docs/readme.md» once the port rule ran) still says its last part
+    if cleaner.on(.units) { t = t.replacing(Cut.unit(lists), .caseInsensitive) { g in "\(g[1]) \(lists.units[g[2].lowercased()] ?? g[2])\(g[3].isEmpty ? "" : " per second")" } }
+    // a bare «audio/video» is two words, not a path; it waits for the units, so «10 kb/s» is said as one. a path the rules
+    // above laid bare still says its last part
     if cleaner.on(.paths) {
         t = t.replacing(Cut.path) { g in
             let path = dropStop(g[0]), parts = pathParts(path)
@@ -229,8 +235,8 @@ private func pathParts(_ path: Substring) -> [Substring] {
 private func rewriteLatin(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cleaner) -> SourcedText {
     var t = text
     // a number after a file name is its line: «reminders.md:43» reads «reminders dot md, line 43»
-    if cleaner.on(.codeNames) { t = t.replacing("\\b(\\w+)\\.(ts|tsx|js|md|json|sh|py|swift|go|yaml|toml):(\\d+)\\b", "$1 dot $2, line $3") }
-    if cleaner.on(.codeNames) { t = t.replacing("\\b(\\w+)\\.(ts|tsx|js|md|json|sh|py|swift|go|yaml|toml)\\b", "$1 dot $2") }
+    if cleaner.on(.codeNames) { t = t.replacing("\\b(\\w+)\\.(\(Cut.codeKinds)):(\\d+)\\b", "$1 dot $2, line $3") }
+    if cleaner.on(.codeNames) { t = t.replacing("\\b(\\w+)\\.(\(Cut.codeKinds))\\b", "$1 dot $2") }
     if cleaner.on(.codeNames) { t = t.replacing("\\b(\\w+)\\.([a-z]+[A-Z]\\w*)\\b", "$1 dot $2") }
     if cleaner.on(.codeNames) { t = t.replacing("([A-Za-z]):([A-Za-z])", "$1 $2") }
     // «GitHub» taught as a word is one

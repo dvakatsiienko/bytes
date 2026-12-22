@@ -364,13 +364,17 @@
   - given selected text holding a path, a file link, a pid, a git hash or a long id
   - when the user presses F4
   - then the voice says «exa dot md» for `docs/test-drive/exa.md`, «a markdown file link», «pid», «a commit», «an id» — never a full path or the digits
-  - and a number after a file name is its line: `reminders.md:43` says «reminders dot md, line 43»
+  - and a number after a file name is its line: `reminders.md:43` says «reminders dot md, line 43», `src/app.tsx:42` «app dot tsx, line 42»; after any other name it is a port
+  - and an address keeps its port: `localhost:3000/docs/readme.md` says «localhost port 3000 readme dot md»
+  - and a unit after a number takes its «/s»: «10 MB/s» says «10 megabytes per second»
+  - and names side by side are all said: «React/Next.js» says «React Next dot js», while `src/app.js` says «app dot js»
+  - decision: names, not a path, when every part opens on a capital and the last ends on «.js»; a `Components/Button.js` says its folder too, one word more
   - and a decade is never seconds: «'90s» says «nineties», «1990s» «nineteen nineties», while «90s» alone stays «90 seconds»
   - and a folder named like a version, a date or a ticket stays part of its path: `~/notes/v1.2/readme.md` says «readme dot md»
 - ⬜ each cleaner rule has a switch
   - given `{"cleaner": {"rules": {"paths": false}}}` in the settings file, when the next press reads `docs/test-drive/exa.md`, then the voice says the whole path, and every other rule reads as before
   - given no `cleaner` section, then every rule is on; given a rule name it does not know, then the load fails and names it
-  - the rules, in their order: `lists`, `codeBlocks`, `markdown`, `emoji`, `lineEnds`, `fileLinks`, `urls`, `paths`, `ids`, `dates`, `addresses`, `ticketIds`, `versions`, `units`, `codeNames`, `words`, `symbols`; `paths` runs a second time after `units`, for a bare «audio/video», «kb/s» and a path a port laid bare
+  - the rules, in their order: `lists`, `codeBlocks`, `markdown`, `emoji`, `lineEnds`, `fileLinks`, `urls`, `paths`, `ids`, `dates`, `addresses`, `ticketIds`, `versions`, `units`, `codeNames`, `words`, `symbols`; `paths` runs a second time after `units`, for a bare «audio/video»
   - decision: a daemon from before the switches loads a settings file that holds the section and reads with every rule on
 - ⬜ a word in the dictionary is said his way, on every engine
   - given `{"cleaner": {"dictionary": {"cc": "Claude Code"}}}` in the settings file, when the next press reads «ask cc now», then every engine hears «ask Claude Code now»
