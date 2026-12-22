@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { frameRect, revealRect, wheelView } from './view.ts';
+import { frameRect, revealRect, spreadPoints, wheelView } from './view.ts';
 
 const wheel = {
   ctrlKey:   false,
@@ -80,6 +80,22 @@ describe('revealRect', () => {
       20,
     );
     expect(view).toEqual({ scale: 1, x: -120, y: 0 });
+  });
+
+  it('leaves no mark under another, and the first of them on its spot', () => {
+    const crowd = [
+      ...Array.from({ length: 30 }, () => ({ x: 0, y: 0 })),
+      ...Array.from({ length: 20 }, (_, index) => ({ x: index * 7, y: 3 })),
+    ];
+    const spots = spreadPoints(crowd, 28);
+    expect(spots).toHaveLength(crowd.length);
+    expect(spots[ 0 ]).toEqual({ x: 0, y: 0 });
+
+    for (const [ index, one ] of spots.entries())
+      for (const other of spots.slice(index + 1))
+        expect(
+          Math.hypot(one.x - other.x, one.y - other.y),
+        ).toBeGreaterThanOrEqual(28);
   });
 
   it('frames a board too big for the screen at this zoom', () => {

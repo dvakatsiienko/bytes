@@ -88,12 +88,13 @@ export const commentViews = async (
   jobDir: string,
   boards: ReadonlyMap<string, string | undefined>,
 ) => {
-  const { comments } = await readLog(commentsPath(jobDir));
-
-  return withPlaces(
+  const { broken, comments } = await readLog(commentsPath(jobDir));
+  const views = withPlaces(
     [ ...comments.values() ].filter(({ state }) => state !== 'taken back'),
     boards,
   );
+
+  return { broken, comments: views };
 };
 
 /** «moved» is worked out at every read and written nowhere, so an element that comes back has its comment back */

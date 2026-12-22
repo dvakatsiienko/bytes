@@ -1,3 +1,4 @@
 export { openCountOf } from './ask-order.ts';
 export { AskPanel } from './ask-panel';
-export { isMissing, useJob, useJobs } from './client.ts';
+export { RoundBar } from './round-status';
+export { useJob, useJobs } from './client.ts';

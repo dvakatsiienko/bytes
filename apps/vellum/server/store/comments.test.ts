@@ -136,9 +136,19 @@ it('adds nothing for a write that is tried again', async () => {
   expect(await writeJobComments(job, 'dima', [ open ])).toEqual(first);
   await claimJobComments(job, 'clio');
   await say('clio', 'reply', 1, 'which colour?');
-  const lines = lineCount();
+  // another write under a used id is no retry: it is refused, never lost in silence
+  await writeJobComments(job, 'dima', [ opening('two') ]);
+  const [ taken, refused ] = await writeJobComments(job, 'dima', [
+    { comment: 1, id: 'k', kind: 'reply', text: 'a' },
+    { comment: 2, id: 'k', kind: 'reply', text: 'a' },
+  ]);
+  expect(taken).toEqual({ comment: 1, id: 'k' });
+  expect(refused && whyOf(refused)).toContain('belongs to something');
+  await readJobComments(job, 'clio');
+  const lines = lineCount() + 1;
   // the same answer under a new id: the command was run twice
-  expect(await say('clio', 'reply', 1, 'which colour?')).toBe('taken');
+  expect(await say('clio', 'reply', 1, 'this colour?')).toBe('taken');
+  expect(await say('clio', 'reply', 1, 'this colour?')).toBe('taken');
   expect(lineCount()).toBe(lines);
 });
 
@@ -238,6 +248,23 @@ it('says moved while the element is gone, and finds it once it is back', async (
   expect(await placeNow()).toBe('moved');
   board('<main><p>new</p><button data-vellum="n1">Play</button></main>');
   expect(await placeNow()).toBe('here');
+});
+
+it('never gives a number again, also when its line is broken, and says which line', async () => {
+  await writeJobComments(job, 'dima', [ opening('a'), opening('b') ]);
+  const path = join(job, 'replies/comments.jsonl');
+  const [ first = '', second = '' ] = readFileSync(path, 'utf8').split('\n');
+  writeFileSync(path, `${ first }\n${ second.slice(0, 60) }\n`);
+  expect(await writeJobComments(job, 'dima', [ opening('c') ])).toMatchObject([
+    { comment: 3 },
+  ]);
+  expect(await readJob(job)).toMatchObject({
+    brokenComments: [ 'comments.jsonl line 2' ],
+    comments:       [{ number: 1 }, { number: 3 }],
+  });
+  expect(await writeJobComments(job, 'dima', [ opening('d') ])).toMatchObject([
+    { comment: 4 },
+  ]);
 });
 
 it('opens nothing on a board this job has not', async () => {

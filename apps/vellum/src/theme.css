@@ -65,6 +65,14 @@
   box-shadow: 0 0 0 calc(6px / var(--zoom, 1))
     color-mix(in srgb, var(--loupe) 22%, transparent);
 }
+/* a mark that keeps its size on screen, centred on its spot */
+.loupe-bubble {
+  transform: translate(-50%, -50%) scale(calc(1 / var(--zoom, 1)));
+}
+.loupe-pointing,
+.loupe-pointing button {
+  cursor: crosshair;
+}
 .loupe-board-live {
   outline: calc(2px / var(--zoom, 1)) solid var(--ring);
 }

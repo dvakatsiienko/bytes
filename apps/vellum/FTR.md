@@ -112,7 +112,22 @@
   - when a job file changes after it
   - then the page shows it by itself, with no reload; so it does for a job folder that went away and came back
 
-- 🧭 comments, both ways
+- ⬜ a comment on any element
+  - given a board on screen
+  - when dima presses `c` or «comment» and clicks an element
+  - then the element is framed as he points, a line opens beside it, and Enter or leaving the line saves the words; an empty line leaves nothing
+  - and its bubble sits on the element, also after a reload; the pointer stays on for the next one until Esc
+  - and many bubbles stand side by side, each opened by one click with the view unmoved; a board zoomed far out shows their count
+  - and words typed when the server is down or the page is reloaded are kept, and saved once
+  - decision: no send button (dima, 2026-11-22: «I want to leave a large amount of comments everywhere randomly»)
+- ⬜ the comment list
+  - given comments on a job
+  - when dima opens `/<job>/comments`, or one by its link `/<job>/comment/<n>`
+  - then «needs you» stands first with its count, then «resolved, new», then the ones with the agents; the link frames the element
+  - and he answers, resolves or reopens any of them, one an agent opened too; an answer on a resolved one opens it again
+  - and one an agent resolved stays until he opened it and left it, or pressed «seen all»; the resolved ones show again on demand
+  - and one no agent has read can be reworded, one no agent has answered can be taken back
+- ⬜ comments, both ways
   - makes: a line for everything said, in `studio/jobs/<job>/replies/comments.jsonl`; no line is ever changed, and no clear takes the file
   - given comments dima left on elements of the boards
   - when he types more while an agent answers forty at once

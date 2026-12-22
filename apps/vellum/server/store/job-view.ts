@@ -67,14 +67,16 @@ export const readJob = async (jobDir: string): Promise<JobView> => {
   const current = new Map(
     asks.asks.map((ask) => [ threadOf(log, ask, asks.round), ask.id ]),
   );
+  const { broken, comments } = await commentViews(
+    jobDir,
+    new Map(boards.map(({ file, html }) => [ file, html ])),
+  );
 
   return {
-    asks:     askViews,
-    boards:   boards.map(({ html: _html, pins: _pins, ...board }) => board),
-    comments: await commentViews(
-      jobDir,
-      new Map(boards.map(({ file, html }) => [ file, html ])),
-    ),
+    asks:             askViews,
+    boards:           boards.map(({ html: _html, pins: _pins, ...board }) => board),
+    brokenComments:   broken,
+    comments,
     name:             basename(jobDir),
     round:            asks.round,
     sent:             log.handovers.map(({ at, by, round }) => ({ at, by, round })),

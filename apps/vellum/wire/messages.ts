@@ -119,12 +119,14 @@ export interface BoardView {
 }
 
 export interface JobView {
-  asks:     AskView[];
-  boards:   BoardView[];
+  asks:           AskView[];
+  boards:         BoardView[];
+  /** the lines of the comments' file that nobody can read, by place */
+  brokenComments: readonly string[];
   /** by number; the ones dima took back are left out */
-  comments: CommentView[];
-  name:     string;
-  round:    number;
+  comments:       CommentView[];
+  name:           string;
+  round:          number;
   /** every handover so far, oldest first */
   sent: {
     at:    string;

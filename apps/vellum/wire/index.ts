@@ -10,6 +10,8 @@ export {
   askPath,
   boardFiles,
   boardPath,
+  commentPath,
+  commentsPath,
   jobPath,
   jobApi,
   parseRoute,

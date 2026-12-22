@@ -103,6 +103,8 @@ const change = (comment: Comment, line: Exclude<CommentLine, OpenLine>) => {
       comment.state = 'resolved';
       comment.isNew = !isDima;
       comment.claim = undefined;
+      // done before the designer heard of it: nothing is left to send
+      comment.isUnsent = false;
       if (isDima) dimaSpoke();
       break;
     case 'reopen':
@@ -216,6 +218,29 @@ const refusalOfAgent = (
     ? `${ last.by } answered it already`
     : undefined;
 };
+
+/** the number of the next comment: above every one a line names, and past the lines nobody can read, which may have held one */
+export const nextNumber = (lines: readonly CommentLine[], broken: number) => {
+  const opened = lines.filter(({ kind }) => kind === 'open').length;
+  const named = lines.flatMap((line) =>
+    'comments' in line ? line.comments : [ line.comment ],
+  );
+
+  return 1 + named.reduce((a, b) => Math.max(a, b), opened + broken);
+};
+
+/** a write tried again: its id, and all it says */
+export const isSameWrite = (
+  line: CommentLine,
+  write: CommentWrite,
+  author: string,
+) =>
+  line.author === author &&
+  line.kind === write.kind &&
+  (line.kind === 'open' ||
+    !('comment' in write) ||
+    line.comment === write.comment) &&
+  (!('text' in line) || !('text' in write) || line.text === write.text);
 
 /** the same words again from the same hand, sent under a new id: said already */
 export const isSaid = (

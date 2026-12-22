@@ -10,6 +10,8 @@ import {
   commentLine,
   foldComments,
   isSaid,
+  isSameWrite,
+  nextNumber,
   refusalOf,
   turnOf,
 } from './comment-log.ts';
@@ -38,7 +40,7 @@ export const writeComments = async (
   author: string,
   writes: readonly CommentWrite[],
 ): Promise<Written[]> => {
-  const { comments, messages } = await readLog(path);
+  const { broken, comments, messages } = await readLog(path);
   const now = new Date();
   const known = new Map(messages.map((line) => [ line.id, line ]));
   const added: CommentLine[] = [];
@@ -53,12 +55,12 @@ export const writeComments = async (
     const before = known.get(id);
     // tried again after a lost reply: it landed the first time
     if (before)
-      return 'comment' in before
+      return 'comment' in before && isSameWrite(before, write, author)
         ? { comment: before.comment, id }
-        : { id, why: 'this id belongs to something else' };
+        : { id, why: `the id ${ id } belongs to something said before` };
     const line = { at: now.toISOString(), author };
     if (write.kind === 'open') {
-      const number = Math.max(0, ...comments.keys()) + 1;
+      const number = nextNumber([ ...messages, ...added ], broken.length);
       add({ ...write, ...line, comment: number });
 
       return { comment: number, id };

@@ -1,13 +1,16 @@
 /**
  * The path is the place: `/speak/ask/2` opens an ask, `/speak/board/Main`
- * frames a board, anything else is the overview. The page and
+ * frames a board, `/speak/comments` lists the comments and `/speak/comment/5` opens one, anything else is the overview. The page and
  * the command both write these links.
  */
 export const parseRoute = (path: string): Route => {
   const [ , name = '', kind, rest = '' ] = path.split('/');
   const job = textOf(name);
-  if (kind === 'ask' && ASK_NUMBER.test(rest))
+  if (kind === 'ask' && ONLY_DIGITS.test(rest))
     return { ask: `ask-${ rest }`, job, kind: 'ask' };
+  if (kind === 'comment' && ONLY_DIGITS.test(rest))
+    return { comment: Number(rest), job, kind: 'comment' };
+  if (kind === 'comments') return { job, kind: 'comments' };
   if (kind === 'board' && rest)
     return { board: textOf(rest), job, kind: 'board' };
 
@@ -31,15 +34,22 @@ export const askPath = (job: string, askId: string) =>
 export const boardPath = (job: string, board: string) =>
   `${ jobPath(job) }/board/${ encodeURIComponent(board) }`;
 
+/** the list of comments, and one of them open on its element */
+export const commentsPath = (job: string) => `${ jobPath(job) }/comments`;
+export const commentPath = (job: string, comment: number) =>
+  `${ jobPath(job) }/comment/${ comment }`;
+
 export const askIdOf = (route: Route) =>
   route.kind === 'ask' ? route.ask : undefined;
 
-const ASK_NUMBER = /^\d+$/u;
+const ONLY_DIGITS = /^\d+$/u;
 const ASK_PREFIX = /^ask-/u;
 
 export type Route =
   | { kind: 'ask'; ask: string; job: string }
   | { kind: 'board'; board: string; job: string }
+  | { kind: 'comment'; comment: number; job: string }
+  | { kind: 'comments'; job: string }
   | { kind: 'overview'; job: string };
 
 /** the api of one job; `''` is the job itself */

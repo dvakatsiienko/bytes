@@ -10,8 +10,7 @@ import {
 
 import type { AnswerInput, AskView, JobView } from '../../wire/index.ts';
 import { jobApi } from '../../wire/index.ts';
-
-const jobKey = (job: string) => [ 'job', job ] as const;
+import { api, isMissing, jobKey, post, untilHeard } from '@/http';
 
 const jobOptions = (job: string) =>
   queryOptions({
@@ -102,20 +101,10 @@ export const useAnswer = (job: string) => {
     queryClient.setQueryData(heldOptions(job).queryKey, why);
 
   return useMutation({
-    mutationFn: async ({ input, isInsistent }: Save) => {
-      for (;;) {
-        try {
-          await post(jobApi(job, 'answer'), input);
+    mutationFn: ({ input, isInsistent }: Save) => {
+      const send = () => post(jobApi(job, 'answer'), input);
 
-          return;
-        } catch (error) {
-          if (!(isInsistent && error instanceof UnreachableError)) throw error;
-          say(error.message);
-          await new Promise((resolve) => {
-            setTimeout(resolve, RETRY_MS);
-          });
-        }
-      }
+      return isInsistent ? untilHeard(send, say) : send();
     },
     mutationKey: answerKey(job),
     networkMode: 'always',
@@ -242,54 +231,13 @@ export const useSendToDesigner = (job: string) => {
   });
 };
 
-const api = async <T>(path: string): Promise<T> => {
-  const response = await reach(path);
-  const body: unknown = await response.json();
-  if (response.status === 404) throw new MissingError(errorOf(body, 404));
-  if (!response.ok) throw new Error(errorOf(body, response.status));
-
-  return body as T;
-};
-
-const post = async (path: string, body: unknown) => {
-  const response = await reach(path, {
-    body:    JSON.stringify(body),
-    headers: { 'content-type': 'application/json' },
-    method:  'POST',
-  });
-  if (!response.ok)
-    throw new Error(errorOf(await response.json(), response.status));
-};
-
-const reach = (path: string, init?: RequestInit) =>
-  fetch(path, init).catch((error: unknown) => {
-    throw new UnreachableError('the local server does not answer', {
-      cause: error,
-    });
-  });
-
-const errorOf = (body: unknown, status: number) =>
-  typeof body === 'object' && body !== null && 'error' in body
-    ? String(body.error)
-    : `the server answered ${ status }`;
-
 /** a tab in the background asks this often */
 const HIDDEN_MS = 15_000;
 /** how soon a channel the server refused is asked for again */
 const REOPEN_MS = 2000;
-
-/** how soon a pick or a tick the server did not hear is sent again */
-const RETRY_MS = 2000;
-
-class MissingError extends Error {}
-
-class UnreachableError extends Error {}
 
 interface Save {
   input:       AnswerInput;
   /** sent again until the server has it; words alone wait in their line instead */
   isInsistent: boolean;
 }
-
-/** the server has no such job, as opposed to one it cannot read */
-export const isMissing = (error: unknown) => error instanceof MissingError;

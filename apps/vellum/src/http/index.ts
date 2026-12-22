@@ -1,0 +1,73 @@
+/** what the page asks of its server, and how it says that nobody answered */
+
+/** the job in react-query's store; every write asks for it again */
+export const jobKey = (job: string) => [ 'job', job ] as const;
+
+/**
+ * Sends again until the server has heard it, by a timer of its own, since
+ * react-query stops its retries in a tab nobody looks at. A refusal is an
+ * answer. `say` hears why it is held up.
+ */
+export const untilHeard = async <T>(
+  send: () => Promise<T>,
+  say: (why: string) => void,
+): Promise<T> => {
+  for (;;) {
+    try {
+      return await send();
+    } catch (error) {
+      if (!(error instanceof UnreachableError)) throw error;
+      say(error.message);
+      await new Promise((resolve) => {
+        setTimeout(resolve, RETRY_MS);
+      });
+    }
+  }
+};
+const RETRY_MS = 2000;
+
+export const api = async <T>(path: string): Promise<T> => {
+  const response = await reach(path);
+  const body: unknown = await response.json();
+  if (response.status === 404) throw new MissingError(errorOf(body, 404));
+  if (!response.ok) throw new Error(errorOf(body, response.status));
+
+  return body as T;
+};
+
+export const post = async <T = unknown>(
+  path: string,
+  body: unknown,
+): Promise<T> => {
+  const response = await reach(path, {
+    body:    JSON.stringify(body),
+    headers: { 'content-type': 'application/json' },
+    method:  'POST',
+  });
+  const answer: unknown = await response.json().catch(notHeard);
+  if (!response.ok) throw new Error(errorOf(answer, response.status));
+
+  return answer as T;
+};
+
+const reach = (path: string, init?: RequestInit) =>
+  fetch(path, init).catch(notHeard);
+
+/** nobody there, or gone in the middle of its answer */
+const notHeard = (error: unknown): never => {
+  throw new UnreachableError('the local server does not answer', {
+    cause: error,
+  });
+};
+
+const errorOf = (body: unknown, status: number) =>
+  typeof body === 'object' && body !== null && 'error' in body
+    ? String(body.error)
+    : `the server answered ${ status }`;
+
+class MissingError extends Error {}
+
+class UnreachableError extends Error {}
+
+/** the server has no such job, as opposed to one it cannot read */
+export const isMissing = (error: unknown) => error instanceof MissingError;
