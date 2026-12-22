@@ -14,6 +14,7 @@
   - given a job's boards and asks.json with 3 asks
   - when dima opens `/speak/ask/2`, cold or from another ask
   - then the view zooms to its board and a ring frames the pin within 2 px, at zoom 0.37 and 2.0, in Chrome
+  - and the ring follows its pin when the board's own layout moves: late fonts, a panel opened in a live board, a scroll
   - decision: the ring is drawn by the app over the board, never injected into the comp — the board stays the comp
   - decision: the link is a path (`/speak/ask/2`, `/speak/board/<name>`), the job in its first segment — an ask is a place (bytes AGENTS.md, url shape); moves are client-side, so the boards never reload (dima, 2026-10-02)
 - ✅ a moved target says so

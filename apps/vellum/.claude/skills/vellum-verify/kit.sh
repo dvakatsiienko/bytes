@@ -102,6 +102,15 @@ case "${1:-}" in
       && pass "a deep link opens an ask at its pin: ring within ${worst} px at zoom ${scales}(chrome)" \
       || fail 'a deep link opens an ask at its pin' "${ring}"
 
+    # the ring follows its pin when the board's own layout moves, long after the load
+    before=$(js pin-pushed)
+    sleep 0.8
+    ring=$(js ring)
+    delta=$(grep -oE 'delta=[0-9.]+' <<< "${ring}" | cut -d= -f2)
+    [ "${before}" = 'pushed 60' ] && awk "BEGIN{exit !(${delta:-99} <= 2)}" \
+      && pass "the ring follows its pin: 60 px down inside the board, ring within ${delta} px" \
+      || fail 'the ring follows its pin' "${before}, ${ring}"
+
     # 🧭 a moved target says so
     go '/speak/ask/3'
     sleep 0.6

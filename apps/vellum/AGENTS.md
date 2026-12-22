@@ -54,7 +54,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
 - `src/asks/` — the question list: the list, one ask, its note line, the round's status, the keys, the saves.
   `drafts.ts`: words typed and not saved yet, in localStorage under a key with no app name in it.
 - `src/surface/` — pan and zoom; it is told which board to frame and knows no ask. `src/board/` — one board's frame
-  and the ring on its pin. `src/geometry/` — rects and zoom as plain functions. `src/nav/` — the path and moving along it.
+  and the ring on its pin; `frame.ts` alone reaches into the board's document. `src/geometry/` — rects and zoom as plain functions. `src/nav/` — the path and moving along it.
 - `src/shell/` — the page itself: it finds the open ask and its pin, and holds the error boundaries and the tab.
 
 ## The job and the runtime
