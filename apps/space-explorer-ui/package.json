@@ -16,7 +16,7 @@
     "format": "oxc-polish ."
   },
   "dependencies": {
-    "@apollo/client": "4.3.11",
+    "@apollo/client": "4.3.12",
     "@fontsource-variable/jetbrains-mono": "5.3.1",
     "@graphql-typed-document-node/core": "3.3.0",
     "@hookform/resolvers": "7.0.22",
