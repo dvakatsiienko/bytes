@@ -404,10 +404,10 @@ export type Found = { element: Part } | { moved: string };
 
 export interface Address extends SignAddress {
   /** the words around it, its own left out */
-  beside: { tag: string; words: string };
-  number: string | undefined;
+  beside:  { tag: string; words: string };
+  number?: string | undefined;
   /** how many elements carried that number, itself included */
-  shared: number;
+  shared:  number;
 }
 
 export interface SignAddress extends Signs {

@@ -1,0 +1,283 @@
+import { z } from 'zod';
+
+import { commentWrite } from '../../wire/index.ts';
+import type {
+  CommentView,
+  CommentWord,
+  CommentWrite,
+} from '../../wire/index.ts';
+
+/**
+ * Comments as plain functions: a line for everything said or done, in the order
+ * it came, folded into where each comment stands, and the rules of who may do
+ * what. Lines are only ever added. No disk and no clock in here.
+ */
+
+const by = { at: z.string(), author: z.string(), id: z.string() };
+const some = z.array(z.number().int().positive());
+
+const [ open, ...others ] = commentWrite.options;
+const said = z.discriminatedUnion('kind', [
+  /** the server gives the number, and never the same one again */
+  open.extend({ ...by, comment: z.number().int().positive() }),
+  others[ 0 ].extend(by),
+  others[ 1 ].extend(by),
+  others[ 2 ].extend(by),
+  others[ 3 ].extend(by),
+  others[ 4 ].extend(by),
+  others[ 5 ].extend(by),
+]);
+export const commentLine = z.discriminatedUnion('kind', [
+  ...said.options,
+  /** an agent took these on */
+  z.object({ ...by, comments: some, kind: z.literal('claim') }),
+  /** an agent was given these to read, whole */
+  z.object({ ...by, comments: some, kind: z.literal('read') }),
+  /** dima handed over all he had said on these */
+  z.object({
+    ...by,
+    comments: some,
+    handover: z.string(),
+    kind:     z.literal('sent'),
+  }),
+]);
+
+export const foldComments = (lines: readonly CommentLine[]): Comments => {
+  const comments: Comments = new Map();
+
+  for (const line of lines) addLine(comments, line);
+
+  return comments;
+};
+
+/** one more line; it changes the comments it is about */
+export const addLine = (comments: Comments, line: CommentLine) => {
+  if (line.kind === 'open') {
+    comments.set(line.comment, {
+      address:  line.address,
+      board:    line.board,
+      claim:    undefined,
+      isNew:    false,
+      behind:   new Set(),
+      isUnsent: line.author === DIMA,
+      number:   line.comment,
+      readers:  new Set(line.author === DIMA ? [] : [ line.author ]),
+      state:    'open',
+      words:    [ wordOf(line, 'open', line.text) ],
+    });
+
+    return;
+  }
+  const about = 'comments' in line ? line.comments : [ line.comment ];
+
+  for (const number of about) {
+    const comment = comments.get(number);
+    if (comment) change(comment, line);
+  }
+};
+
+const change = (comment: Comment, line: Exclude<CommentLine, OpenLine>) => {
+  const isDima = line.author === DIMA;
+  // an agent that read it before has something new to read
+  const dimaSpoke = () => {
+    comment.isUnsent = true;
+    comment.behind = new Set(comment.readers);
+  };
+
+  switch (line.kind) {
+    case 'reword': {
+      const [ first ] = comment.words;
+      if (first) first.text = line.text;
+      break;
+    }
+    case 'reply':
+      comment.words.push(wordOf(line, 'reply', line.text));
+      if (isDima) {
+        comment.state = 'open';
+        comment.isNew = false;
+        dimaSpoke();
+      } else comment.claim = undefined;
+      break;
+    case 'resolve':
+      comment.words.push(wordOf(line, 'resolve', line.text));
+      comment.state = 'resolved';
+      comment.isNew = !isDima;
+      comment.claim = undefined;
+      if (isDima) dimaSpoke();
+      break;
+    case 'reopen':
+      comment.words.push(wordOf(line, 'reopen', ''));
+      comment.state = 'open';
+      comment.isNew = false;
+      if (isDima) dimaSpoke();
+      break;
+    case 'remove':
+      comment.state = 'taken back';
+      comment.claim = undefined;
+      dimaSpoke();
+      // nobody saw it, so there is nothing to tell
+      comment.isUnsent = comment.readers.size > 0;
+      break;
+    case 'looked':
+      comment.isNew = false;
+      break;
+    case 'claim':
+      comment.claim = { at: line.at, by: line.author };
+      break;
+    case 'read':
+      comment.readers.add(line.author);
+      comment.behind.delete(line.author);
+      break;
+    case 'sent':
+      comment.isUnsent = false;
+      break;
+    default:
+      line satisfies never;
+  }
+};
+
+const wordOf = (
+  line: { at: string; author: string },
+  kind: CommentWord[ 'kind' ],
+  text: string,
+): CommentWord => ({ at: line.at, by: line.author, kind, text });
+
+/** whose word a comment waits for; the list, the batch and the handover all ask here */
+export const turnOf = ({ state, words }: Comment): CommentView[ 'turn' ] => {
+  if (state !== 'open') return 'nobody';
+  const last = words.at(-1);
+
+  return last?.by === DIMA || last?.kind === 'reopen' ? 'agent' : 'dima';
+};
+
+/** the claim that still holds; one with no word after it lapses */
+export const claimOf = ({ claim }: Comment, now: number) => {
+  const until = claim ? Date.parse(claim.at) + CLAIM_MS : 0;
+
+  return claim && until > now
+    ? { by: claim.by, until: new Date(until).toISOString() }
+    : undefined;
+};
+
+/** why this write can't be; undefined when it can */
+export const refusalOf = (
+  comment: Comment,
+  write: Exclude<CommentWrite, { kind: 'open' }>,
+  author: string,
+  now: number,
+): string | undefined => {
+  if (comment.state === 'taken back') return 'dima took it back';
+
+  return author === DIMA
+    ? refusalOfDima(comment, write)
+    : refusalOfAgent(comment, write, author, now);
+};
+
+const refusalOfDima = (
+  comment: Comment,
+  { kind }: { kind: CommentWrite[ 'kind' ] },
+) => {
+  const isResolved = comment.state === 'resolved';
+  if (kind === 'resolve' && isResolved) return 'it is resolved already';
+  if (kind === 'reopen' && !isResolved) return 'it is open already';
+  if (kind === 'reword' && !canReword(comment))
+    return comment.words[ 0 ]?.by === DIMA
+      ? 'an agent has read it, so say the rest in a reply'
+      : 'an agent wrote it';
+  if (kind === 'remove' && !canRemove(comment))
+    return comment.words[ 0 ]?.by === DIMA
+      ? 'an agent answered it, so resolve it instead'
+      : 'an agent wrote it, so resolve it instead';
+
+  return undefined;
+};
+
+const refusalOfAgent = (
+  comment: Comment,
+  { kind }: { kind: CommentWrite[ 'kind' ] },
+  author: string,
+  now: number,
+) => {
+  if (kind === 'reword' || kind === 'remove' || kind === 'looked')
+    return 'only dima does that';
+  if (comment.behind.has(author))
+    return 'dima said more since you read it, so read it again first';
+  const isDimaIn = comment.words.some((word) => word.by === DIMA);
+  if (isDimaIn && !comment.readers.has(author)) return 'read it first';
+  if (kind === 'reopen')
+    return comment.state === 'open' ? 'it is open already' : undefined;
+  if (comment.state === 'resolved')
+    return `${ comment.words.at(-1)?.by } resolved it`;
+  const claim = claimOf(comment, now);
+  if (claim && claim.by !== author) return `${ claim.by } is on it`;
+  const last = comment.words.at(-1);
+
+  return last?.kind === 'reply' && last.by !== DIMA && last.by !== author
+    ? `${ last.by } answered it already`
+    : undefined;
+};
+
+/** the same words again from the same hand, sent under a new id: said already */
+export const isSaid = (
+  comment: Comment,
+  write: CommentWrite,
+  author: string,
+) => {
+  const last = comment.words.at(-1);
+
+  if (write.kind === 'looked') return !comment.isNew;
+
+  return (
+    last !== undefined &&
+    last.kind === write.kind &&
+    last.by === author &&
+    last.by !== DIMA &&
+    last.text === ('text' in write ? write.text : '')
+  );
+};
+
+const canReword = ({ readers, state, words }: Comment) =>
+  state !== 'taken back' && words[ 0 ]?.by === DIMA && readers.size === 0;
+
+const canRemove = ({ state, words }: Comment) =>
+  state !== 'taken back' && words.every((word) => word.by === DIMA);
+
+export const viewOf = (
+  comment: Comment,
+  now: number,
+): Omit<CommentView, 'place'> => ({
+  address:   comment.address,
+  board:     comment.board,
+  canRemove: canRemove(comment),
+  canReword: canReword(comment),
+  claim:     claimOf(comment, now),
+  isNew:     comment.isNew,
+  isUnsent:  comment.isUnsent,
+  number:    comment.number,
+  state:     comment.state,
+  turn:      turnOf(comment),
+  words:     comment.words,
+});
+
+export const DIMA = 'dima';
+const CLAIM_MS = 10 * 60_000;
+
+export type CommentLine = z.infer<typeof commentLine>;
+type OpenLine = Extract<CommentLine, { kind: 'open' }>;
+
+export type Comments = Map<number, Comment>;
+
+export interface Comment {
+  address:  CommentView[ 'address' ];
+  board:    string;
+  claim:    { at: string; by: string } | undefined;
+  isNew:    boolean;
+  /** the agents that read it before dima's last word */
+  behind:   Set<string>;
+  isUnsent: boolean;
+  number:   number;
+  /** the agents that were ever given it */
+  readers:  Set<string>;
+  state:    CommentView[ 'state' ];
+  words:    CommentWord[];
+}

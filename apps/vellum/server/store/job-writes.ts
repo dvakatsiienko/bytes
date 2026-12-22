@@ -19,7 +19,8 @@ import {
 import { readAsks, stampRounds, writeAsks } from './asks-file.ts';
 import type { Ask, Asks } from './asks-file.ts';
 import { boardsDirOf, readBoard, revisionOf } from './boards.ts';
-import { importOld, readJobLog } from './job-log.ts';
+import { inTurn } from './in-turn.ts';
+import { readJobLog } from './job-log.ts';
 import type { JobLog } from './job-log.ts';
 import { InputError } from './json-file.ts';
 import { appendLog, roundPath } from './log-file.ts';
@@ -464,22 +465,6 @@ const claimable = async (jobDir: string) => {
     );
 
   return asks;
-};
-
-let turn: Promise<unknown> = Promise.resolve();
-/**
- * Every write reads the log first and decides from it; two at once would both
- * see the round open. So they run one after another, dima's and the designer's alike.
- */
-const inTurn = <T>(jobDir: string, write: () => Promise<T>): Promise<T> => {
-  const next = turn.then(async () => {
-    await importOld(jobDir);
-
-    return write();
-  });
-  turn = next.catch(() => undefined);
-
-  return next;
 };
 
 /** moves files to the Trash */

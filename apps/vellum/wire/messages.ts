@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import type { CommentView } from './comments.ts';
+
 /** what the page, the server and the command say to each other */
 
 /** what dima says about one ask: a choice, a note, a tick, or all at once */
@@ -117,10 +119,12 @@ export interface BoardView {
 }
 
 export interface JobView {
-  asks:   AskView[];
-  boards: BoardView[];
-  name:   string;
-  round:  number;
+  asks:     AskView[];
+  boards:   BoardView[];
+  /** by number; the ones dima took back are left out */
+  comments: CommentView[];
+  name:     string;
+  round:    number;
   /** every handover so far, oldest first */
   sent: {
     at:    string;

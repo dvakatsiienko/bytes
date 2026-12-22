@@ -1,0 +1,112 @@
+import { z } from 'zod';
+
+import type { Address } from './address.ts';
+
+/** a comment on one element of a board, dima's or an agent's, and what is said under it */
+
+const addressBody: z.ZodType<Address> = z.object({
+  alike:   z.number(),
+  around:  z.string(),
+  beside:  z.object({ tag: z.string(), words: z.string() }),
+  isAlone: z.boolean(),
+  kind:    z.string(),
+  label:   z.string(),
+  name:    z.string(),
+  number:  z.string().optional(),
+  path:    z.object({
+    id:    z.string(),
+    name:  z.string(),
+    tags:  z.string(),
+    words: z.string(),
+  }),
+  place:  z.number(),
+  rival:  z.number(),
+  shared: z.number(),
+  steps:  z.string(),
+  text:   z.string(),
+  twins:  z.number(),
+});
+
+const comment = z.number().int().positive();
+/** far above any typed words; it stops a pasted file */
+const text = z.string().trim().max(20_000);
+const words = text.min(1);
+/** made by the writer: the same write tried again adds nothing */
+const id = z.string().min(1);
+
+/** what may be written about comments, by dima and by an agent alike; the store says who may do what */
+export const commentWrite = z.discriminatedUnion('kind', [
+  z.object({
+    address: addressBody,
+    board:   z.string(),
+    id,
+    kind:    z.literal('open'),
+    text:    words,
+  }),
+  z.object({ comment, id, kind: z.literal('reword'), text: words }),
+  z.object({ comment, id, kind: z.literal('reply'), text: words }),
+  /** `text` is '' for none */
+  z.object({ comment, id, kind: z.literal('resolve'), text }),
+  z.object({ comment, id, kind: z.literal('reopen') }),
+  z.object({ comment, id, kind: z.literal('remove') }),
+  /** dima opened what an agent resolved, and left it again */
+  z.object({ comment, id, kind: z.literal('looked') }),
+]);
+
+/** `dima`, or the agent's own name */
+const by = z.string().trim().toLowerCase().min(1).max(40);
+export const commentsBody = z.object({
+  by,
+  writes: z.array(commentWrite).min(1),
+});
+/** an agent takes every comment that waits for one */
+export const claimBody = z.object({ by });
+/** an agent reads: the comments it names, or all that are open */
+export const readCommentsBody = z.object({
+  by,
+  comments: z.array(comment).optional(),
+});
+
+export type CommentWrite = z.infer<typeof commentWrite>;
+
+/** what became of one write; a refusal stops no other write of the call */
+export type Written =
+  | { comment: number; id: string }
+  | { id: string; why: string };
+
+/** what an agent gets for a claim or a read */
+export interface CommentsRead {
+  /** the lines of the file that cannot be read, by place */
+  broken:   readonly string[];
+  comments: CommentView[];
+  /** the ones another agent was on for ten minutes and never answered */
+  lapsed:   readonly { by: string; comment: number }[];
+}
+
+export interface CommentWord {
+  at:   string;
+  by:   string;
+  kind: 'open' | 'reopen' | 'reply' | 'resolve';
+  text: string;
+}
+
+export interface CommentView {
+  address:   Address;
+  board:     string;
+  canRemove: boolean;
+  canReword: boolean;
+  /** the agent that is on it, until then */
+  claim:     { by: string; until: string } | undefined;
+  /** an agent resolved it, and dima has not looked yet */
+  isNew:     boolean;
+  /** dima's words on it wait for the next handover */
+  isUnsent:  boolean;
+  number:    number;
+  /** where its element is in the board's file; only the drawn board knows an `unsure` one */
+  place:     { is: 'here' | 'unsure' } | { is: 'moved'; why: string };
+  state:     'open' | 'resolved' | 'taken back';
+  /** whose word it waits for */
+  turn:      'agent' | 'dima' | 'nobody';
+  /** what was said, oldest first; the first one opened it */
+  words:     CommentWord[];
+}

@@ -112,6 +112,16 @@
   - when a job file changes after it
   - then the page shows it by itself, with no reload; so it does for a job folder that went away and came back
 
+- 🧭 comments, both ways
+  - makes: a line for everything said, in `studio/jobs/<job>/replies/comments.jsonl`; no line is ever changed, and no clear takes the file
+  - given comments dima left on elements of the boards
+  - when he types more while an agent answers forty at once
+  - then every word is kept, no two comments share a number, and a call sent twice adds nothing
+  - and two agents never answer the same one, and none answers past words of dima it has not read
+  - given an element gone from its board
+  - then its comment says «moved», and finds it again when the element is back
+  - decision: dima can reword a comment until an agent has read it, and take it back until one has answered it (clio, 2026-12-22)
+
 ## the designer's side
 
 - ✅ the designer wakes once per round: all answered, or send to designer

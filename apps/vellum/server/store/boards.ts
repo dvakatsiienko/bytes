@@ -1,11 +1,32 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
+import { z } from 'zod';
+
+import { readJson } from './json-file.ts';
 
 /** the boards folder `asks.json` names, and what is read out of a board's text */
 
 export const boardsDirOf = (jobDir: string, asks: { boards: string }) =>
   resolve(jobDir, asks.boards);
+
+const canvasSchema = z.object({
+  boards: z.record(
+    z.string(),
+    z.object({
+      h:     z.number(),
+      title: z.string().optional(),
+      w:     z.number(),
+      x:     z.number(),
+      y:     z.number(),
+    }),
+  ),
+  title: z.string().optional(),
+});
+
+/** which boards there are and where each stands on the canvas */
+export const readCanvas = async (boardsDir: string) =>
+  canvasSchema.parse(await readJson(join(boardsDir, 'canvas.json'), undefined));
 
 /** a board's text */
 export const readBoard = async (path: string) =>

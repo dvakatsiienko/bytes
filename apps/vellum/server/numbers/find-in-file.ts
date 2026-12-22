@@ -8,19 +8,22 @@ import { readMarkup } from './markup.ts';
  * file, so what the file can't tell is `unsure` and only the drawn board knows:
  * never «here» or «moved» where that one says the other.
  */
-export const findInFile = (html: string, address: Address): FoundInFile => {
+export const findInFile = (html: string) => {
   const { body, tags } = readMarkup(html);
-  const isTemplated = html.includes('{{') || IMPORT.test(html);
-  if (!isTemplated) return resolve(body, address);
-  if (!address.number) return { unsure: true };
-  const found = resolve(body, address);
-  if ('element' in found) return found;
-  const isGone =
-    !IMPORT.test(html) &&
-    tags.some(({ number }) => number) &&
-    tags.every(({ number }) => number?.value !== address.number);
+  const hasImports = IMPORT.test(html);
+  const isTemplated = hasImports || html.includes('{{');
+  const numbers = new Set(tags.flatMap(({ number }) => number?.value ?? []));
 
-  return isGone ? found : { unsure: true };
+  return (address: Address): FoundInFile => {
+    if (!isTemplated) return resolve(body, address);
+    if (!address.number) return { unsure: true };
+    const found = resolve(body, address);
+    if ('element' in found) return found;
+    const isGone =
+      !hasImports && numbers.size > 0 && !numbers.has(address.number);
+
+    return isGone ? found : { unsure: true };
+  };
 };
 
 const IMPORT = /<dc-import\b/iu;

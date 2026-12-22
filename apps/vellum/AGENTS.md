@@ -34,12 +34,17 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
 `board` → `nav`, `geometry`.
 
 - `wire/` — what the page, the server and the command share: the link shapes, the request bodies, the views, and how an element
-  of a board is found again (`parts.ts`, a board as a plain tree; `address.ts`, the rule: the hidden number first, if the element there still has something of the old one; with no number, or one that several share, two of label, text and path; else «moved»).
+  of a board is found again (`comments.ts`, a comment and what may be written about it; `parts.ts`, a board as a plain tree; `address.ts`, the rule: the hidden number first, if the element there still has something of the old one; with no number, or one that several share, two of label, text and path; else «moved»).
 - `server/store/` — a job on disk. `log.ts`: the log as plain functions (line shapes, the fold into threads, what is
   staged, what a `wait` prints); `log-file.ts`: its files; `job-log.ts`: the job's log. An older job's `answers.json`
   reads as a log too (`old-answers.ts`); the server alone turns it into one, once, which `.answers-imported` says; `asks-file.ts`:
   the designer's `asks.json`; `boards.ts`: the boards folder it names (`canvas.json` + `*.dc.html`); `ask-state.ts`:
   where each ask stands; `job-view.ts`: the job as the page shows it; `job-writes.ts`: every change dima or the designer makes.
+- `server/comments/` — what dima and the agents say about an element, both ways. `comment-log.ts`: the lines, the fold, whose
+  turn a comment is (`turnOf`, the one place that says it) and who may do what; `comment-file.ts`: one file of lines, read, decided on and added to. It
+  knows no job, so a canvas can hold its comments too. `store/job-comments.ts` gives it the job's file, `replies/comments.jsonl`, which no clear takes,
+  and says where each element is now. What an agent is shown is written down as read before the words leave, so dima can't reword behind its back.
+- `server/lines/` — a file of lines on disk: added in one write, read back with a broken line named. `store/in-turn.ts`: every write of a job, one after another.
 - `server/numbers/` — the hidden number of each element of a board, `data-vellum`, written into the board's file when a round is
   announced. `markup.ts` reads the file's tags; `number-board.ts` numbers one text; `put-back.ts` lines up a file that lost them all with
   the last round's copy (`~/.local/state/vellum/boards/`, or `.vellum/boards` beside copied jobs); `swap-file.ts` writes a file the

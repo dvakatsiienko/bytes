@@ -1,28 +1,35 @@
 import { execFile } from 'node:child_process';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { promisify } from 'node:util';
+import type { z } from 'zod';
 
 import {
   answerBody,
+  claimBody,
+  commentsBody,
   deliveredBody,
   markBody,
+  readCommentsBody,
   reopenBody,
 } from '../../wire/index.ts';
 import {
+  claimJobComments,
   claimPush,
   clearRounds,
   InputError,
   markAsks,
   markDelivered,
   readJob,
+  readJobComments,
   reopenAsk,
   sendToDesigner,
   takeInOld,
   writeAnswer,
+  writeJobComments,
 } from '../store/index.ts';
 import { streamChanges } from './jobs.ts';
 import type { OpenJob } from './jobs.ts';
-import { readBody, send } from './respond.ts';
+import { errorText, readBody, send } from './respond.ts';
 
 /** what can be asked of one job; `call` is what follows its name in the path */
 export const routeJob = async (
@@ -79,6 +86,21 @@ export const routeJob = async (
 
       return send(res, 200, await markAsks(job.dir, body.data));
     }
+    case 'POST comments': {
+      const { by, writes } = asked(commentsBody, await readBody(req));
+
+      return send(res, 200, await writeJobComments(job.dir, by, writes));
+    }
+    case 'POST comments/claim': {
+      const { by } = asked(claimBody, await readBody(req));
+
+      return send(res, 200, await claimJobComments(job.dir, by));
+    }
+    case 'POST comments/read': {
+      const { by, comments } = asked(readCommentsBody, await readBody(req));
+
+      return send(res, 200, await readJobComments(job.dir, by, comments));
+    }
     case 'POST clear':
       return send(
         res,
@@ -90,6 +112,14 @@ export const routeJob = async (
     default:
       return send(res, 404, { error: `a job has no ${ req.method } ${ call }` });
   }
+};
+
+/** the body as its shape says, or what is wrong with it */
+const asked = <Body>(shape: z.ZodType<Body>, body: unknown): Body => {
+  const { data, error } = shape.safeParse(body);
+  if (error) throw new InputError(errorText(error));
+
+  return data;
 };
 
 /** far above any typed note; it stops a pasted file */

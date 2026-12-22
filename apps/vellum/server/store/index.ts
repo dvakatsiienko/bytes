@@ -7,6 +7,11 @@
 export { clearedAsks } from './ask-state.ts';
 export { readAsks } from './asks-file.ts';
 export { askAgain, boardsDirOf } from './boards.ts';
+export {
+  claimJobComments,
+  readJobComments,
+  writeJobComments,
+} from './job-comments.ts';
 export { readJobLog } from './job-log.ts';
 export { readJob } from './job-view.ts';
 export {

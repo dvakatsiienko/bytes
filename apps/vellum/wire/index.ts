@@ -15,6 +15,19 @@ export {
   parseRoute,
 } from './links.ts';
 export type { Route } from './links.ts';
+export {
+  claimBody,
+  commentsBody,
+  commentWrite,
+  readCommentsBody,
+} from './comments.ts';
+export type {
+  CommentsRead,
+  CommentView,
+  CommentWord,
+  CommentWrite,
+  Written,
+} from './comments.ts';
 export { answerBody, deliveredBody, markBody, reopenBody } from './messages.ts';
 export type {
   Answer,

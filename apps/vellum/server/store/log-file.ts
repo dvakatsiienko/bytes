@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
   mkdir,
-  open,
   readdir,
   readFile,
   rename,
@@ -10,6 +9,7 @@ import {
 } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { appendLines, linesOf } from '../lines/index.ts';
 import { parseLog } from './log.ts';
 import type { Message } from './log.ts';
 
@@ -51,30 +51,12 @@ export const readLog = async (jobDir: string) => {
   return { ...parseLog(files), rounds: new Set(rounds) };
 };
 
-/**
- * Adds the lines in one write, which the system never mixes with another
- * process's, and returns once they are on the disk itself. A line a crash cut
- * short gets its line end first, so it spoils nothing but itself. With no
- * lines it only makes the round's file.
- */
-export const appendLog = async (
+/** adds the lines to the round's file; with no lines it only makes the file */
+export const appendLog = (
   jobDir: string,
   round: number,
   messages: readonly Message[],
-) => {
-  await mkdir(join(jobDir, repliesDir), { recursive: true });
-  const handle = await open(roundPath(jobDir, round), 'a+');
-  try {
-    const { size } = await handle.stat();
-    const last = Buffer.alloc(1);
-    if (size > 0) await handle.read(last, 0, 1, size - 1);
-    const isCut = size > 0 && last.toString() !== '\n';
-    await handle.appendFile(`${ isCut ? '\n' : '' }${ linesOf(messages) }`);
-    await handle.sync();
-  } finally {
-    await handle.close();
-  }
-};
+) => appendLines(roundPath(jobDir, round), messages);
 
 /** starts the log with these lines, all files or none; a log another process started first stays */
 export const startLog = async (
@@ -91,6 +73,3 @@ export const startLog = async (
     throw error;
   });
 };
-
-const linesOf = (messages: readonly Message[]) =>
-  messages.map((message) => `${ JSON.stringify(message) }\n`).join('');

@@ -57,7 +57,7 @@ Dima's word that an ask is answered: it makes the ask **ready**. A pick or a not
 _Avoid_: submit, confirm, approve
 
 **Taken back**:
-An answer the designer has and dima unticked, changed or reopened. It waits like a ready ask, and the designer is told once; ticked again unchanged, nothing is told.
+An answer the designer has and dima unticked, changed or reopened. It waits like a ready ask, and the designer is told once; ticked again unchanged, nothing is told. A comment is taken back when dima removes it before any agent answered; an agent that read it is told.
 _Avoid_: revoked, cancelled
 
 **You decide**:
@@ -94,3 +94,19 @@ _Avoid_: id, stamp, key
 **Target moved**:
 The state of an ask whose pin is gone from its board's current revision. The ask is locked until the designer pins it again: it takes no answer and is left out of every count and handover.
 _Avoid_: broken, stale (alone)
+
+**Comment**:
+Words on one element of a board, by dima or an agent, with the answers under it. It has a number of its own in the job, `#5`, never given out again, and it outlives the round.
+_Avoid_: ask (that is the designer's question with options), note, thread
+
+**Turn**:
+Whose word a comment waits for: an agent's after dima spoke or anybody reopened it, dima's after an agent spoke, nobody's once it is resolved.
+_Avoid_: status, assignee
+
+**Claim**:
+An agent's word that it is on a comment, so no other agent answers it. It ends with the answer, or after ten minutes.
+_Avoid_: lock, assign
+
+**Moved comment**:
+A comment whose element is not in the board any more. It keeps its words, sits on no other element, and is back on its own once that returns.
+_Avoid_: orphan, lost
