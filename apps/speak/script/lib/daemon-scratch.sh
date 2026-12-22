@@ -3,7 +3,7 @@
 set -u
 root=$(mktemp -d "${TMPDIR:-/tmp}/x-speak-test.XXXXXX") || exit 1
 # a run that is ended early leaves its stubs: a script it left behind would find the mac's own launchctl without them
-trap 'rm -rf "$root/a home" "$root/app" "$root/state"' EXIT
+trap 'rm -rf "$root/a home" "$root/app" "$root/state" "$root/repo"' EXIT
 fails=0
 count=0
 

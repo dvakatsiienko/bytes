@@ -126,6 +126,15 @@
       "out": [["en", "0.4 seconds warm, 3.7 seconds cold"]]
     },
     {
+      "in": "the '٩0s, the 19९0s, the '٠0s and the 20٠0s",
+      "out": [
+        [
+          "en",
+          "the nineties, the 19 nineties, the two thousands and the two thousands"
+        ]
+      ]
+    },
+    {
       "in": "music from the '90s and ‘80s, the 1990s and 2000s, a retry after 90s",
       "out": [
         [

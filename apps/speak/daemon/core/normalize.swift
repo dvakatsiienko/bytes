@@ -286,9 +286,11 @@ private func rewriteLatin(_ text: SourcedText, _ lists: WordLists, _ cleaner: Cl
 
 // «'90s» is «nineties», «1990s» «19 nineties», «2000s» «two thousands»
 private func decade(_ g: [String]) -> String {
-    let tens = ["0": "hundreds", "1": "tens", "2": "twenties", "3": "thirties", "4": "forties", "5": "fifties", "6": "sixties", "7": "seventies", "8": "eighties", "9": "nineties"]
-    if !g[1].isEmpty { return g[1] == "0" ? "two thousands" : tens[g[1]]! }
-    return g[2] == "20" && g[3] == "0" ? "two thousands" : "\(g[2]) \(tens[g[3]]!)"
+    let tens = ["hundreds", "tens", "twenties", "thirties", "forties", "fifties", "sixties", "seventies", "eighties", "nineties"]
+    // the pattern takes any script's digits, «'٩0s» among them
+    guard let digit = (g[1] + g[3]).first?.wholeNumberValue, tens.indices.contains(digit) else { return g[0] }
+    if g[1].isEmpty, g[2] != "20" || digit != 0 { return "\(g[2]) \(tens[digit])" }
+    return digit == 0 ? "two thousands" : tens[digit]
 }
 
 private func symbols(_ text: SourcedText) -> SourcedText {

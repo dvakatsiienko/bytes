@@ -43,12 +43,12 @@ pre-commit:
 
     # speak's daemon is swift, and linux ci has no swiftc: its tests (the
     # normalizer's golden cases, the core's rules, its scripts) run here, on the mac.
+    # called straight, never through bun: it asks git for the commit's own files from
+    # here. the parts they name run; the whole run comes before the merge. no `glob:`,
+    # as above: a file moved out of its folders would skip it. a commit that touches
+    # none of them ends in the script's first lines.
     - name: speak-daemon-test
-      glob:
-        - 'apps/speak/contract/**'
-        - 'apps/speak/daemon/**'
-        - 'apps/speak/script/**'
-      run: if command -v swiftc >/dev/null; then bun run --filter speak daemon:test; fi
+      run: if command -v swiftc >/dev/null; then apps/speak/script/daemon-test.sh --staged; fi
 
 pre-push:
   jobs:

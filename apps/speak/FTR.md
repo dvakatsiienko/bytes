@@ -378,6 +378,7 @@
   - and a number after a file name is its line: `reminders.md:43` says «reminders dot md, line 43», `src/app.tsx:42` «app dot tsx, line 42», `theme.css:42` «theme dot C S S, line 42»; after any other name it is a port, as `:3000` alone is
   - decision: an ending speak does not know is a file's before a number of three digits or less, but for 80, 443 and a common domain's (com, net, org, io, dev, app, ai, co, uk) or a private host's (local, lan, prod, test, mail): `host.dev:8080`, `host.dev:22` and `server.lan:22` stay ports, `theme.css:1200` is read as one
   - and a time is said as one: «10:30» says «10 30», «9:05» «9 oh 5», «10:00» «10 o'clock», «10:00am» «10am»; a pace («5:30/km») and an iso stamp's offset are left as they are
+  - and a number in another script's digits («'٩0s», «٣:30») is said by its rule or left to the voice; no rule ends the daemon on one
   - and whole minutes are no hour: «took 3:00» says «took 3 minutes», «2:00 min» «2 minutes», «lasted 2:00 hours» «2 hours», «a 3:00 video» «a 3 minute video»; «at 3:00», «ran 10:00 to 11:00» and «the 3:00 video call» stay hours, «3 o'clock»
   - decision: two numbers with two digits behind the colon are read as a time when they could be one, so a verse («3:16») and a score («21:14») are said the same way, «3 16»; «16:9», «3:2» and «25:70» are left to the voice
   - and an address keeps its port: `localhost:3000/docs/readme.md` says «localhost port 3000 readme dot md»
@@ -535,6 +536,10 @@
   - given a tool whose marks route answers no word, then its check fails and no switch is taken
 - ⬜ kokoro's server loads its saved model and fetches nothing: a voice it has not saved is a failure, never a download
 - ✅ `bun run --filter speak daemon:test` runs the daemon's tests on the mac: the normalizer's golden cases, the argv parser, the settings' schema and store, the read path's rules, the presses, the socket's ops against `contract/wire.schema.json`, the pill and the meter, the core's imports, the module-level values, the places named outside `core/paths.swift`, the build's way back, the try run and kokoro's backup on stubs, after a typecheck of the whole daemon
+  - given a commit, then it runs the core's tests and the parts whose own files it changed; a file no part names runs every part, a swift file straight in `daemon/` aside, and so does a part that cannot be read
+  - given a commit with no file of `contract/`, `daemon/` or `script/`, then none of them runs; one moved out of there still counts
+  - given a file of `daemon/test-*/` or a `script/*.test.sh` no part names, then the run fails and names it
+  - given a part that fails, then the run stops and names it
 - ⬜ one master volume, `volume` in the settings file, 0 to 100 percent on top of every engine's gain
   - given 50 on an engine's gain of 0.8, then the sound is scaled by 0.4, a preview's too; given none named, then 100
   - given a value outside its range, then the save is refused
