@@ -1,0 +1,125 @@
+import { spawnSync } from 'node:child_process';
+import { watch } from 'node:fs';
+
+import { handoversFor, readJobLog, repliesDir } from '../server/store/index.ts';
+import type { Delivery, Log } from '../server/store/index.ts';
+import { followJob, post, readFromServer } from './client.ts';
+import { oneAtATime } from './one-at-a-time.ts';
+import { describeHandover, warnBroken } from './words.ts';
+
+/** one block per handover, until stopped */
+export const wait = async (jobDir: string) => {
+  // a job or a server that is not there is said now, not after his first answer
+  const job = await readFromServer(jobDir);
+  console.error(`vellum: waiting on the next handover for ${ job.name }`);
+  const printed = new Set<string>();
+  /** printed, and the log does not say so yet */
+  const unmarked = new Set<string>();
+  let before: ReadonlySet<string> | undefined;
+  const check = async () => {
+    const log = await readJobLog(jobDir);
+    warnBroken(log.broken);
+    const next = handoversFor(log, { before, printed }, isRunning);
+    const { fresh, shared, taken } = next;
+    const blocks = [
+      ...blocksOf(log, taken).map(
+        (block) => `printed before, by another wait that still runs:\n${ block }`,
+      ),
+      ...blocksOf(log, [ ...shared, ...fresh ]),
+    ];
+    before = next.before;
+    // one write per wake: Monitor turns lines that land together into one notification
+    if (blocks.length > 0) await say(blocks.join('\n'));
+
+    for (const { id } of [ ...taken, ...shared, ...fresh ]) printed.add(id);
+
+    for (const { id } of fresh) unmarked.add(id);
+
+    // a mark that fails is tried again with the next check, and the block is not printed twice
+    for (const id of unmarked) {
+      await post(jobDir, 'delivered', { pid: process.pid, sent: id });
+      unmarked.delete(id);
+    }
+  };
+  // one check at a time: two fs events close together (a rename, asks.json right after a reply)
+  // would both see the new handover before either marks it printed, and print it twice
+  const checkOnce = oneAtATime(check);
+  let said = '';
+  const checkSoon = () => {
+    checkOnce().then(
+      () => {
+        said = '';
+      },
+      (error: unknown) => {
+        // a half-written file retries; a bug in this script never hides behind the retry
+        if (error instanceof ReferenceError || error instanceof TypeError) {
+          console.error(`vellum: wait stopped — ${ error.message }`);
+          process.exit(1);
+        }
+        const message = error instanceof Error ? error.message : String(error);
+        if (message !== said)
+          console.error(`vellum: trying again — ${ message }`);
+        said = message;
+        setTimeout(checkSoon, RETRY_MS);
+      },
+    );
+  };
+  watch(jobDir, { recursive: true }, (_event, name) => {
+    if (name === 'asks.json' || name?.startsWith(repliesDir)) checkSoon();
+  });
+  checkSoon();
+  // a held-open process: Monitor ends it
+  await holdServer(jobDir);
+};
+
+/** the server closes a round whose last open ask lost its pin, but only for a job somebody follows */
+const holdServer = async (jobDir: string) => {
+  let said = '';
+
+  for (;;) {
+    try {
+      await followJob(jobDir);
+      said = '';
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (message !== said) console.error(`vellum: ${ message }`);
+      said = message;
+    }
+    await new Promise((resolve) => {
+      setTimeout(resolve, HOLD_MS);
+    });
+  }
+};
+
+const blocksOf = (log: Log, parts: Log[ 'handovers' ]) => {
+  return [ ...Map.groupBy(parts, ({ handover }) => handover).values() ].map(
+    (handover) => describeHandover(log, handover),
+  );
+};
+
+/** resolves once the words are out of this process; a closed pipe fails here, and nothing is marked */
+const say = (text: string) => {
+  return new Promise<void>((resolve, reject) => {
+    process.stdout.write(`${ text }\n`, (error) =>
+      error ? reject(error) : resolve(),
+    );
+  });
+};
+
+/** the system gives a pid out again, so the program there must be older than the line that names it */
+const isRunning = (delivery: Delivery) => {
+  if (delivery.pid === 0 || delivery.pid === process.pid) return false;
+  const { stdout } = spawnSync(
+    'ps',
+    [ '-o', 'lstart=', '-p', String(delivery.pid) ],
+    { encoding: 'utf8', env: { ...process.env, LC_ALL: 'C' } },
+  );
+  const started = Date.parse(stdout.trim());
+
+  return started <= Date.parse(delivery.at);
+};
+
+/** how soon a failed read is tried again */
+const RETRY_MS = 500;
+/** how soon a server that went away is looked for again */
+const HOLD_MS = 2000;

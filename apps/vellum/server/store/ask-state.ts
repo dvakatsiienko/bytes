@@ -1,0 +1,95 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+import type { AskState } from '../../wire/index.ts';
+import type { Ask, Asks } from './asks-file.ts';
+import { boardsDirOf, pinsOf } from './boards.ts';
+import type { JobLog } from './job-log.ts';
+import { stateOf, threadOf } from './log.ts';
+import type { Log } from './log.ts';
+
+/** where each ask stands, read by the page's view and by every write alike */
+
+/** its round is over and that round's file is gone, so what was said about it is gone too */
+export const isRoundGone = (ask: Ask, asks: Asks, log: JobLog) =>
+  ask.round !== undefined &&
+  ask.round < asks.round &&
+  !log.rounds.has(ask.round);
+
+export const askStateOf = (ask: Ask, asks: Asks, log: JobLog): AskState => {
+  const thread = threadOf(log, ask, asks.round);
+
+  return !thread && isRoundGone(ask, asks, log) ? 'cleared' : stateOf(thread);
+};
+
+/** the asks whose replies were cleared away: neither open nor answered, and nobody waits for them */
+export const clearedAsks = (asks: Asks, log: JobLog) =>
+  asks.asks.filter((ask) => askStateOf(ask, asks, log) === 'cleared');
+
+/**
+ * Moved: the pin is gone from its board's current file. An applied ask loses
+ * its pin on purpose, so it is never moved, nor is one of a cleared round. A moved ask is locked until the
+ * designer marks the element again.
+ */
+export const movedOf = (
+  asks: Asks,
+  log: JobLog,
+  pinsByFile: ReadonlyMap<string, readonly string[]>,
+) =>
+  new Set(
+    asks.asks
+      .filter(
+        (ask) =>
+          !(
+            ask.applied ||
+            threadOf(log, ask, asks.round)?.applied ||
+            isRoundGone(ask, asks, log) ||
+            (pinsByFile.get(ask.board) ?? []).includes(ask.id)
+          ),
+      )
+      .map((ask) => ask.id),
+  );
+
+/** the threads a handover leaves out: a moved ask's own */
+export const lockedOf = (asks: Asks, log: Log, moved: ReadonlySet<string>) =>
+  new Set(
+    asks.asks
+      .filter((ask) => moved.has(ask.id))
+      .flatMap((ask) => threadOf(log, ask, asks.round) ?? []),
+  );
+
+/** every live ask is answered; a moved or a cleared one neither holds the round back nor joins it */
+export const isRoundAnswered = (
+  asks: Asks,
+  log: JobLog,
+  moved: ReadonlySet<string>,
+) => {
+  const live = asks.asks.filter(
+    (ask) => !moved.has(ask.id) && askStateOf(ask, asks, log) !== 'cleared',
+  );
+
+  return (
+    live.length > 0 &&
+    live.every((ask) => askStateOf(ask, asks, log) !== 'open')
+  );
+};
+
+/** the same check from the files on disk, for the write paths; a board that is not there is being rewritten, so its asks stay put */
+export const movedOnDisk = async (jobDir: string, asks: Asks, log: JobLog) => {
+  const files = [ ...new Set(asks.asks.map((ask) => ask.board)) ];
+  const entries = await Promise.all(
+    files.map(async (file) => {
+      const html = await readFile(
+        join(boardsDirOf(jobDir, asks), file),
+        'utf8',
+      ).catch(() => undefined);
+
+      return [
+        file,
+        html === undefined ? asks.asks.map((ask) => ask.id) : pinsOf(html),
+      ] as const;
+    }),
+  );
+
+  return movedOf(asks, log, new Map(entries));
+};

@@ -1,0 +1,638 @@
+#!/usr/bin/env bash
+# kit.sh <verb> — vellum's verify steps, one line per ftr check.
+#   start [port]        a private copy of fixtures/speak and a server on it (default 5291);
+#                       prints `job=<dir> port=<port> pid=<pid>` — keep them for walk and stop
+#   walk <port> <job>   drives every FTR.md line on that server and job: `✅ <line>` or `🐞 <line> — why`;
+#                       exit 1 on any 🐞
+#   essentials <port> [/path…]    x:drive-browser essentials at 1280 and 390, with the app's allows
+#   probe <port> <name> [/path]   opens the page at the path, prints probes/<name>.js, shoots it
+#   broken <port> <job>         plants invalid json in asks.json: an open page keeps the last good version under a
+#                               banner, a cold one says «loupe cannot read the job»; restores the file byte for byte and waits for the asks to come back
+#   parallel <port> <job> [n]   posts n notes (default 8) to ask-1 at once; each must land in the round's file
+#   typed <port> <job> <pid>    the words of a half-typed line through a reload, Back, a press on the desk, a
+#                               dead server and a reused ask id, and an open page through a restart; it stops the server <pid> and starts a new one,
+#                               whose pid it prints
+#   loads <port> [/path…]       opens the first path, moves in page to the rest (default /speak /speak/ask/1),
+#                               counts each board iframe's loads; exit 1 when one loaded twice
+#   boards <port>               visits every board variant path, one `✅ /speak/board/<name>` line each
+#   server <port>               the server nobody starts, on two copies of the fixture: two commands at once, a tree
+#                               with no jobs folder, older code, the list of jobs, a tab in the background; starts and stops its own
+#   stop <pid> <job>    stops that server and trashes the copy
+# The checks print `✅` or `🐞` and exit 1 on any 🐞. Run from anywhere inside a checkout. Nothing here writes the studio job or fixtures/speak itself.
+set -uo pipefail
+
+app=$(git rev-parse --show-toplevel)/apps/vellum
+kit=$(cd "$(dirname "$0")" && pwd)
+# the command talks to the kit's own server, and starts none
+case "${2:-}" in '' | *[!0-9]*) ;; *) export VELLUM_URL="http://localhost:${2}" ;; esac
+# a browser per port, so runs on different ports go side by side
+export AGENT_BROWSER_SESSION="${AGENT_BROWSER_SESSION:-verify-vellum-${2:-5291}}"
+# a browser per port would pile up
+case "${1:-}" in probe | loads | boards) trap 'agent-browser close >/dev/null 2>&1' EXIT ;; esac
+fails=0
+
+checks=0
+pass() { echo "✅ $1"; checks=$((checks + 1)); }
+fail() { echo "🐞 $1 — $2"; fails=$((fails + 1)); checks=$((checks + 1)); }
+js() { agent-browser eval "$(cat "${kit}/probes/$1.js")" | tr -d '\\' | sed -e 's/^"//' -e 's/"$//'; }
+key() { agent-browser eval "(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: '$1' })); return 1; })()" >/dev/null; }
+# an in-page move, the way a link click makes one: pushState, then the popstate the route store hears
+go() { agent-browser eval "(() => { history.pushState(null, '', '$1'); dispatchEvent(new PopStateEvent('popstate')); return 1; })()" >/dev/null; sleep 1; }
+api() { curl -s "localhost:${port}/api/jobs/speak" | jq -r "$1"; }
+post() { curl -s -X POST "localhost:${port}/api/jobs/speak/$1" -H 'content-type: application/json' -d "$2" >/dev/null; }
+title() { agent-browser get title; }
+# one note through the open ask's own form, the way Enter in the note line sends it
+note() { agent-browser eval "(() => { const i = document.querySelector('textarea[aria-label^=\"add a note\"]'); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(i, '$1'); i.dispatchEvent(new Event('input', { bubbles: true })); i.form.requestSubmit(); return 1; })()" >/dev/null; sleep 1; }
+
+case "${1:-}" in
+  start)
+    port=${2:-5291}
+    if lsof -nP -iTCP:"${port}" -sTCP:LISTEN >/dev/null; then echo "kit: port ${port} is taken" >&2; exit 2; fi
+    [ -f "${app}/.runtime/dc-runtime.js" ] || { echo "kit: no .runtime/dc-runtime.js — bun run worktree:seed copies it from the main checkout; AGENTS.md: the runtime" >&2; exit 2; }
+    [ -d "${app}/fixtures/speak/boards" ] || (cd "${app}" && node scripts/loupe-fixture.ts >/dev/null)
+    job=$(mktemp -d)/speak
+    rsync -a --exclude answers.json --exclude replies "${app}/fixtures/speak/" "${job}/"
+    cd "${app}" || exit 2
+    node scripts/page-build.ts --if-stale >/dev/null || { echo "kit: the page does not build" >&2; exit 1; }
+    VELLUM_JOBS="$(dirname "${job}")" PORT="${port}" timeout 3600 node server/main.ts > "${job}/../dev.log" 2>&1 &
+    pid=$!
+    for _ in $(seq 1 60); do curl -sf "localhost:${port}/api/jobs/speak" >/dev/null && break; sleep 0.25; done
+    curl -sf "localhost:${port}/api/jobs/speak" >/dev/null || { echo "kit: the server did not answer — ${job}/../dev.log" >&2; exit 1; }
+    echo "job=${job} port=${port} pid=${pid}"
+    ;;
+
+  walk)
+    port=${2:?port}
+    job=${3:?job}
+    url="http://localhost:${port}"
+    agent-browser close >/dev/null 2>&1
+    agent-browser set viewport 1440 900 >/dev/null
+
+    # 🧭 the open count — before anything is answered
+    # a cold load of the ask path: a fresh tab straight onto /speak/ask/2
+    agent-browser open "${url}/speak/ask/2" >/dev/null
+    agent-browser wait '[data-ring="ask-2"]' >/dev/null
+    sleep 1.5
+    js kept >/dev/null
+    # the fixture holds 3 asks; ask-3's target moved, so it is locked and left out of every count
+    [ "$(title)" = '(2) speak · vellum' ] && [ "$(js favicon)" = 2 ] \
+      && pass 'the open count: 2 live open asks (the moved one locked) → (2) speak · vellum, favicon 2' \
+      || fail 'the open count' "title «$(title)», favicon «$(js favicon)»"
+
+    # 🧭 one push per round — first, while every ask is open
+    first=$(cd "${app}" && node cli/vellum.ts round "${job}" 2>/dev/null)
+    second=$(cd "${app}" && node cli/vellum.ts round "${job}" 2>&1 | tail -1)
+    code=$?
+    [ "$(printf '%s\n' "${first}" | wc -l | tr -d ' ')" = 1 ] && [[ "${first}" == *"2 asks → http://localhost:${port}/speak/ask/1"* ]] && [ "${code}" = 1 ] \
+      && pass "one push per round: «${first}», a second call refused" \
+      || fail 'one push per round' "first «${first}», second «${second}» (exit ${code})"
+
+    # 🧭 a deep link opens an ask at its pin — at the framed zoom, then 0.37 and 2.0
+    ring=$(js ring)
+    for target in 0.37 2.0; do
+      node "${kit}/probes/pinch.mjs" "$(agent-browser get cdp-url)" "${port}" "${target}" >/dev/null
+      sleep 0.6
+      ring="${ring} | $(js ring)"
+    done
+    worst=$(printf '%s' "${ring}" | grep -oE 'delta=[0-9.]+' | cut -d= -f2 | sort -n | tail -1)
+    scales=$(printf '%s' "${ring}" | grep -oE 'scale=[0-9.]+' | cut -d= -f2 | tr '\n' ' ')
+    awk "BEGIN{exit !(${worst:-99} <= 2)}" \
+      && pass "a deep link opens an ask at its pin: ring within ${worst} px at zoom ${scales}(chrome)" \
+      || fail 'a deep link opens an ask at its pin' "${ring}"
+
+    # 🧭 a moved target says so
+    go '/speak/ask/3'
+    sleep 0.6
+    moved=$(js framed)
+    agent-browser get text aside | grep -q 'target moved' && [ "${moved}" = 'whole admin-900 no-ring' ] \
+      && pass 'a moved target says so: «target moved», the whole board framed, no ring' \
+      || fail 'a moved target says so' "${moved}"
+
+    # 🧭 answering an ask — Enter takes the recommendation, 2 picks option 2
+    go '/speak/ask/1'
+    # Enter on a focused link follows the link and answers nothing
+    sent=$(js enter-on-link)
+    sleep 1
+    early=$(api '[.asks[] | select(.answer) | .id] | tojson')
+    agent-browser eval '(() => { document.activeElement?.blur(); return 1; })()' >/dev/null
+    key Enter
+    sleep 1
+    go '/speak/ask/2'
+    key 2
+    sleep 1
+    picks="$(api '[.asks[0,1].answer.pick] | tojson') rev $(jq -r 'select(.kind == "answer").rev | length' "${job}/replies/round-1.jsonl" | sort -u | tr '\n' ' ')"
+    [ "${sent}" = 'sent from the ask-2 link' ] && [ "${early}" = '[]' ] && [ "${picks}" = '[0,1] rev 8 ' ] && agent-browser get text aside | grep -q 'answered' \
+      && pass 'answering an ask: Enter → option 1, 2 → option 2, each with a board revision; Enter on a link answers nothing' \
+      || fail 'answering an ask' "Enter on a link: «${sent}» → ${early}, answers ${picks}"
+
+    # 🧭 an ask's question is text — plain, selectable, outside every link
+    question=$(js question)
+    [ "${question}" = 'plain, 2 jump links' ] \
+      && pass 'the question is text: plain and selectable; the header and the board line are the 2 jumps' \
+      || fail 'the question is text' "${question}"
+
+    # 🧭 notes — a note keeps the pick, notes append oldest first with their time
+    note 'first note'
+    note 'second note'
+    thread=$(api '.asks[1].answer | [.pick, [.notes[].text], (.notes | all(.at | length > 0))] | tojson')
+    shown=$(agent-browser get text 'aside ol[aria-label="notes"]' 2>/dev/null | tr '\n' ' ')
+    [ "${thread}" = '[1,["first note","second note"],true]' ] && [[ "${shown}" == *'first note'*'second note'* ]] \
+      && pass 'notes: two notes keep the pick (option 2) and stack oldest first, each with its time' \
+      || fail 'notes' "answers ${thread}, panel «${shown}»"
+
+    # 🧭 an ask's life is visible — a mark means the version handed over, so the staged notes go out first
+    (cd "${app}" && node cli/vellum.ts mark "${job}" ask-2 seen >/dev/null)
+    sleep 1
+    covered=$(agent-browser get text aside | grep -c 'seen by the designer')
+    post send '{}'
+    (cd "${app}" && node cli/vellum.ts mark "${job}" ask-2 seen >/dev/null)
+    sleep 1
+    seen=$(agent-browser get text aside | grep -c 'seen by the designer')
+    (cd "${app}" && node cli/vellum.ts mark "${job}" ask-2 applied v1.20 >/dev/null)
+    sleep 1
+    href=$(js applied)
+    [ "${covered}" = 0 ] && [ "${seen}" = 1 ] && [ "${href}" = '/speak/board/admin-1728' ] \
+      && pass "an ask's life is visible: a mark never covers a staged note; once sent, seen, then applied in v1.20 → ${href}" \
+      || fail "an ask's life is visible" "seen ${seen}, applied link «${href}»"
+
+    # 🧭 a moved target says so — the moved ask is locked: a key picks nothing, its options are off, no note line
+    go '/speak/ask/3'
+    key 1
+    sleep 1.2
+    locked=$(agent-browser eval "(() => { const row = document.querySelector('aside li.border-loupe'); const options = [...row.querySelectorAll('button[aria-pressed]')]; return [options.length > 0 && options.every((b) => b.disabled), !row.querySelector('textarea'), !row.textContent.includes('reopen')].join(' '); })()" | tr -d '"')
+    picked=$(api '.asks[2].answer // null | tojson')
+    status=$(curl -s -o /dev/null -w '%{http_code}' -X POST "${url}/api/jobs/speak/answer" -H 'content-type: application/json' -d '{"id":"ask-3","pick":0,"note":""}')
+    [ "${locked}" = 'true true true' ] && [ "${picked}" = null ] && [ "${status}" = 400 ] \
+      && pass 'a moved ask is locked: 1 picks nothing, the options are off, no note line or reopen, and the api answers 400' \
+      || fail 'a moved ask is locked' "ui «${locked}», on file ${picked}, api ${status}"
+
+    # 🧭 the open count — gone once every live ask is answered
+    [ "$(title)" = 'speak · vellum' ] && [ "$(js favicon)" = 0 ] \
+      && pass 'the open count: every live ask answered → speak · vellum, no favicon count' \
+      || fail 'the open count, all answered' "title «$(title)», favicon «$(js favicon)»"
+
+    # 🧭 only nearby boards are live
+    go '/speak/board/admin-chain-of-one'
+    sleep 0.8
+    near=$(js frames)
+    live=$(printf '%s' "${near}" | cut -d' ' -f1)
+    [ "${live}" -ge 1 ] && [ "${live}" -lt 25 ] \
+      && pass "only nearby boards are live: ${near} of 25 when one board is framed" \
+      || fail 'only nearby boards are live' "${near}"
+
+    # 🧭 a board made interactive
+    agent-browser click '[data-board="admin-chain-of-one"] button' >/dev/null
+    sleep 0.4
+    on=$(js live)
+    agent-browser eval "$(cat "${kit}/probes/esc-in-board.js")" >/dev/null
+    sleep 0.4
+    off=$(js live)
+    [ "${on}" = 'auto' ] && [ "${off}" = 'none' ] \
+      && pass 'a board made interactive: a click → it takes the pointer; Esc inside it → panning' \
+      || fail 'a board made interactive' "after click «${on}», after Esc «${off}»"
+
+    # 🧭 a board's own links stay inside it — the comp's logo points at «/», vellum itself
+    agent-browser click '[data-board="admin-chain-of-one"] button' >/dev/null
+    sleep 0.4
+    clicked=$(js board-link)
+    sleep 1.5
+    frames=$(js board-page)
+    kept=$(js board-kept)
+    agent-browser eval "$(cat "${kit}/probes/esc-in-board.js")" >/dev/null
+    [ "${frames}" = 'every frame on its board' ] && [ "${kept}" = kept ] && [[ "${clicked}" == clicked* ]] \
+      && pass "a board's own links stay inside it: ${clicked}, the frame never left or reloaded" \
+      || fail "a board's own links stay inside it" "${clicked} → ${frames}, the board ${kept}"
+
+    # 🧭 a deep link opens an ask at its pin — moving between asks and boards never reloads the page
+    [ "$(js kept)" = kept ] \
+      && pass 'moving between asks and boards: one page marker held across every move of the walk' \
+      || fail 'moving between asks and boards' 'the page reloaded'
+
+    # 🧭 a deep link opens an ask at its pin — a path naming a job that is not there says so, over the list of jobs
+    agent-browser open "${url}/nope/ask/1" >/dev/null
+    agent-browser wait 'main li a' >/dev/null
+    other=$(agent-browser eval "(() => document.querySelector('[role=alert]')?.textContent.trim() + ' ' + [...document.querySelectorAll('main li a')].map((a) => a.pathname).join(' '))()" | tr -d '"')
+    agent-browser click 'main li a' >/dev/null
+    agent-browser wait 'aside li' >/dev/null
+    [ "${other}" = 'no job named «nope» /speak' ] && [ "$(agent-browser get url)" = "${url}/speak" ] \
+      && pass 'a job that is not there: /nope/ask/1 says so over the list of jobs, and a click opens /speak' \
+      || fail 'a job that is not there' "${other}, then $(agent-browser get url)"
+
+    # 🧭 a board reached by Tab comes into view — admin · 900 sits half under the panel at 1280
+    agent-browser set viewport 1280 800 >/dev/null
+    agent-browser open "${url}/speak/ask/2" >/dev/null
+    agent-browser wait '[data-ring="ask-2"]' >/dev/null
+    sleep 1
+    tabs=$(node "${kit}/probes/tab.mjs" "$(agent-browser get cdp-url)" "${port}" '[data-board="admin-900"] button')
+    sleep 0.6
+    seen=$(js onscreen)
+    agent-browser set viewport 1440 900 >/dev/null
+    [ "${seen}" = 'whole admin-900' ] \
+      && pass "a board reached by Tab comes into view: admin · 900 whole on screen after ${tabs} Tabs at 1280" \
+      || fail 'a board reached by Tab comes into view' "after ${tabs} Tabs: ${seen}"
+
+    # 🧭 the designer wakes once per round — nothing on one answer, one block when the last open ask is answered
+    # the handovers made while no wait ran come first, each once
+    log=$(mktemp)
+    behind=$(jq -s '[.[] | select(.kind == "sent")] | length' "${job}/replies/round-1.jsonl")
+    (cd "${app}" && exec timeout 60 node cli/vellum.ts wait "${job}" >> "${log}" 2>&1) &
+    waiter=$!
+    sleep 1.5
+    caught=$(grep -c 'handed over' "${log}")
+    grep -q 'note: first note' "${log}" && grep -q 'note: second note' "${log}" && [ "${behind}" = 2 ] && [ "${caught}" = 2 ] \
+      && pass "a wait that was down: ${caught} handovers printed at its start, both notes in full" \
+      || fail 'a wait that was down' "${behind} on file, ${caught} printed: $(tr '\n' ' ' < "${log}" | cut -c1-240)"
+    : > "${log}"
+    post reopen '{"id":"ask-1"}'
+    post reopen '{"id":"ask-2"}'
+    post answer '{"id":"ask-1","pick":null,"note":"kit probe"}'
+    sleep 2
+    early=$(grep -c 'handed over' "${log}")
+    start=$(date +%s)
+    post answer '{"id":"ask-2","pick":0,"note":""}'
+    while [ $(($(date +%s) - start)) -lt 5 ] && ! grep -q 'handed over' "${log}"; do sleep 0.2; done
+    woke=$(($(date +%s) - start))
+    [ "${early}" = 0 ] && grep -q 'handed over (all answered): 2 answers' "${log}" && grep -q 'ask-1: answered by its notes — ' "${log}" && grep -q 'note: kit probe' "${log}" \
+      && pass "the designer wakes once per round: nothing on the first answer, one block of 2 answers ${woke} s after the last" \
+      || fail 'the designer wakes once per round' "$(tr '\n' ' ' < "${log}" | cut -c1-240)"
+
+    # 🧭 send to designer — a change after the handover waits; «send to designer» hands it over
+    post answer '{"id":"ask-1","pick":null,"note":"after the handover"}'
+    sleep 2
+    waited=$(grep -c 'handed over' "${log}")
+    agent-browser open "${url}/speak" >/dev/null
+    agent-browser wait 'aside li' >/dev/null
+    bar=$(agent-browser get text 'aside output' | tr '\n' ' ')
+    agent-browser eval "(() => { [...document.querySelectorAll('aside button')].find((b) => b.textContent === 'send to designer').click(); return 1; })()" >/dev/null
+    sent=$(date +%s)
+    while [ $(($(date +%s) - sent)) -lt 5 ] && ! grep -q 'send to designer' "${log}"; do sleep 0.2; done
+    sleep 0.6
+    after=$(agent-browser get text 'aside output' | tr '\n' ' ')
+    [ "${waited}" = 1 ] && [[ "${bar}" == *'1 of 2 answers staged'* ]] && grep -q 'handed over (send to designer): 1 answer' "${log}" && [[ "${after}" == *'sent to the designer at '* ]] \
+      && pass 'send to designer: a note after the handover waits («1 of 2 answers staged», the locked ask left out); the button hands it over as one block, and the bar says «sent to the designer at …»' \
+      || fail 'send to designer' "handovers before the press ${waited}, bar «${bar}», log $(tr '\n' ' ' < "${log}" | cut -c1-200)"
+
+    # 🧭 the designer wakes once per round — a handover that lands while asks.json is half-written prints once the file mends
+    cp "${job}/asks.json" "${job}/asks.good"
+    printf '{broken' > "${job}/asks.json"
+    jq -c 'select(.kind == "answer" and .ask == "ask-2") | .id = "kit-late"' "${job}/replies/round-1.jsonl" | tail -1 > "${job}/late"
+    echo '{"at":"2026-12-22T12:00:00.000Z","author":"dima","by":"send to designer","handover":"kit-late","id":"kit-late-sent","kind":"sent","replies":["kit-late"],"round":1}' >> "${job}/late"
+    cat "${job}/late" >> "${job}/replies/round-1.jsonl"
+    sleep 1.5
+    mv "${job}/asks.good" "${job}/asks.json"
+    mended=$(date +%s)
+    while [ $(($(date +%s) - mended)) -lt 5 ] && [ "$(grep -c 'handed over' "${log}")" -lt 3 ]; do sleep 0.2; done
+    [ "$(grep -c 'handed over' "${log}")" = 3 ] \
+      && pass 'the designer wakes after a half-written asks.json: the handover prints once the file mends' \
+      || fail 'a handover during a half-written asks.json' "$(tr '\n' ' ' < "${log}" | cut -c1-240)"
+
+    # 🧭 what dima said, found again — every version of one ask, and a note by one of its words
+    versions=$(cd "${app}" && node cli/vellum.ts replies "${job}" --ask ask-1)
+    found=$(cd "${app}" && node cli/vellum.ts replies "${job}" --search 'FIRST note')
+    [ "$(grep -cE '^  [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}  ' <<< "${versions}")" = 4 ] && grep -q reopened <<< "${versions}" \
+      && [ "$(grep -c '^ask-' <<< "${found}")" = 1 ] && [[ "${found}" == ask-2* ]] \
+      && pass 'vellum replies: ask-1 with its 4 versions and times, the reopen among them; --search finds a note of ask-2' \
+      || fail 'vellum replies' "$(tr '\n' ' ' <<< "${versions}" | cut -c1-240) · found $(head -1 <<< "${found}")"
+
+    # 🧭 finished rounds are cleared — rounds 1 to 3; round 2's handover is one no wait printed
+    round() {
+      jq --argjson n "$1" '.round = $n | .asks += [{board: "Main.dc.html", id: "ask-1\($n)", kind: "pick", options: ["yes", "no"], question: "kit round \($n)?"}]' "${job}/asks.json" > "${job}/asks.next" && mv "${job}/asks.next" "${job}/asks.json"
+      sed -i '' "s/ id=\"ask-1\"/&><i id=\"ask-1$1\"><\/i/" "${job}/boards/Main.dc.html"
+      (cd "${app}" && node cli/vellum.ts round "${job}" >/dev/null)
+    }
+    round 2
+    kill "${waiter}" 2>/dev/null
+    post answer '{"id":"ask-12","pick":0,"note":"said in round two"}'
+    round 3
+    post answer '{"id":"ask-13","pick":1,"note":"said in round three"}'
+    now=$(cd "${app}" && node cli/vellum.ts replies "${job}" | grep -c '^ask-')
+    all=$(cd "${app}" && node cli/vellum.ts replies "${job}" --all | grep -c '^ask-')
+    kept=$(cd "${app}" && node cli/vellum.ts clear "${job}" 2>&1)
+    files=$(ls "${job}/replies" | tr '\n' ' ')
+    late=$(cd "${app}" && timeout 4 node cli/vellum.ts wait "${job}" 2>/dev/null)
+    gone=$(cd "${app}" && node cli/vellum.ts replies "${job}" --ask ask-2)
+    [ "${now} ${all}" = '1 4' ] && [ "${files}" = 'round-2.jsonl round-3.jsonl ' ] && [[ "${kept}" == *'round 2 stays: '* ]] \
+      && [[ "${late}" == *'said in round two'*'said in round three'* ]] && [[ "${gone}" == 'ask-2, round 1, cleared'* ]] && [ "$(api '[.asks[] | select(.state == "open" and (.isMoved | not))] | length')" = 0 ] \
+      && pass 'finished rounds: replies shows round 3 alone, clear bins round 1 and keeps round 2 by name, the next wait prints both, no old ask opens again' \
+      || fail 'finished rounds' "shown ${now} of ${all}, files ${files}, clear «${kept}», ask-2 «${gone}», wait «$(tr '\n' ' ' <<< "${late}" | cut -c1-200)»"
+
+    agent-browser close >/dev/null 2>&1
+    echo "ftr: $((checks - fails)) ✅ · ${fails} 🐞"
+    exit $((fails > 0))
+    ;;
+
+  essentials)
+    port=${2:?port}
+    shift 2
+    run="${HOME}/frame/home/.claude/plugin-x/skills/drive-browser/essentials/run.sh"
+    status=0
+    n=0
+    for path in "${@:-/speak/ask/2}"; do
+      # a fresh browser per view: the second view in a reused session carries the first one's focus and frames
+      n=$((n + 1))
+      # the allows and their reasons: SKILL.md, «look»
+      # and fresh per run: a reused session keeps the console errors of the last one
+      session="${AGENT_BROWSER_SESSION}-essentials-$$-${n}"
+      out=$(AGENT_BROWSER_SESSION="${session}" "${run}" "http://localhost:${port}${path}" --wait 'li a' \
+        --allow 'covered=use T1 .* covered by|^… [0-9]+ more$' \
+        --allow 'tab=«loupe»: jumps back up and left from' \
+        --allow 'axe=target-size' 2>&1) || status=1
+      AGENT_BROWSER_SESSION="${session}" agent-browser close >/dev/null 2>&1
+      # the summary line, plus the console line when the view is red — it names the error
+      last=$(printf '%s\n' "${out}" | tail -1)
+      echo "${last}"
+      [[ "${last}" == 🔴* ]] && printf '%s\n' "${out}" | grep -i 'console' | head -3
+    done
+    exit "${status}"
+    ;;
+
+  probe)
+    port=${2:?port}
+    agent-browser set viewport 1440 900 >/dev/null
+    agent-browser open "http://localhost:${port}${4:-/}" >/dev/null
+    sleep 2.5
+    js "${3:?probe name}"
+    agent-browser screenshot "${TMPDIR:-/tmp}/vellum-probe.png" >/dev/null
+    echo "shot: ${TMPDIR:-/tmp}/vellum-probe.png"
+    ;;
+
+  broken)
+    port=${2:?port}
+    job=${3:?job}
+    keep="$(dirname "${job}")/asks.keep"
+    cp -p "${job}/asks.json" "${keep}"
+    # whatever happens below, the job gets its own asks.json back
+    trap 'cat "${keep}" > "${job}/asks.json"; agent-browser close >/dev/null 2>&1' EXIT
+    agent-browser set viewport 1440 900 >/dev/null
+    agent-browser open "http://localhost:${port}/$(basename "${job}")" >/dev/null
+    agent-browser wait 'aside li' >/dev/null
+    printf '{broken' > "${job}/asks.json"
+    held=$(agent-browser wait --text 'showing the last good version' --timeout 12000 >/dev/null 2>&1 && echo banner || echo 'no banner')
+    held="${held}, $(agent-browser get count 'aside li') asks"
+    agent-browser open "http://localhost:${port}/$(basename "${job}")" >/dev/null
+    shown=$(agent-browser wait --text 'loupe cannot read the job' --timeout 12000 >/dev/null 2>&1 && echo alert || echo 'no alert')
+    cat "${keep}" > "${job}/asks.json"
+    back=$(agent-browser wait 'aside li' --timeout 8000 >/dev/null 2>&1 && echo asks || echo 'no asks')
+    same=$(cmp -s "${keep}" "${job}/asks.json" && echo same || echo differs)
+    [ "${held} · ${shown} · ${back} · ${same}" = 'banner, 3 asks · alert · asks · same' ] \
+      && pass 'a broken asks.json: an open page keeps its 3 asks under a banner, a cold one says «loupe cannot read the job», and the asks come back once the file is restored byte for byte' \
+      || fail 'a broken asks.json' "${held} · ${shown} · ${back} · the file ${same}"
+    exit $((fails > 0))
+    ;;
+
+  parallel)
+    port=${2:?port}
+    job=${3:?job}
+    n=${4:-8}
+    [[ "${n}" =~ ^[1-9][0-9]*$ ]] || { echo "kit: n is a count, not «${n}»" >&2; exit 2; }
+    tag="parallel-$$"
+    codes=$(for i in $(seq 1 "${n}"); do
+      curl -s -o /dev/null -w '%{http_code}\n' -X POST "localhost:${port}/api/jobs/speak/answer" -H 'content-type: application/json' \
+        -d "{\"id\":\"ask-1\",\"pick\":null,\"note\":\"${tag} ${i}\"}" &
+    done; wait)
+    ok=$(printf '%s\n' "${codes}" | grep -c '^200$')
+    landed=$(jq -s --arg tag "${tag}" '[.[] | select(.kind == "answer").note | select(startswith($tag))] | unique | length' "${job}/replies/round-1.jsonl")
+    [ "${ok}" = "${n}" ] && [ "${landed}" = "${n}" ] \
+      && pass "parallel POSTs: ${n} notes posted at once, all ${n} in the log" \
+      || fail 'parallel POSTs' "${ok} of ${n} answered 200, ${landed} of ${n} in the log"
+    exit $((fails > 0))
+    ;;
+
+  typed)
+    port=${2:?port}
+    job=${3:?job}
+    pid=${4:?pid}
+    url="http://localhost:${port}"
+    line='textarea[aria-label^="add a note"]'
+    held() { agent-browser get value "${line}" 2>/dev/null; }
+    notes() { jq -r 'select(.kind == "answer").note' "${job}/replies/round-1.jsonl" 2>/dev/null | grep -cx "$1"; }
+    panel() { agent-browser get text aside | tr '\n' ' '; }
+    open() {
+      agent-browser open "${url}/speak/ask/$1" >/dev/null
+      agent-browser wait "${line}" >/dev/null
+      sleep 0.5
+    }
+    agent-browser close >/dev/null 2>&1
+    agent-browser set viewport 1440 900 >/dev/null
+
+    # 🧭 typed words — a reload keeps them in the line
+    open 1
+    agent-browser focus "${line}" >/dev/null
+    agent-browser keyboard type 'over a reload' >/dev/null
+    agent-browser reload >/dev/null
+    agent-browser wait "${line}" >/dev/null
+    [ "$(held)" = 'over a reload' ] && pass 'typed words: a reload keeps them in the line' || fail 'typed words, a reload' "«$(held)»"
+
+    # Back, a move with no blur, saves the note and leaves the ask open
+    go '/speak/ask/2'
+    sleep 0.6
+    [ "$(notes 'over a reload')" = 1 ] && [ "$(api '.asks[0].state')" = open ] \
+      && pass 'typed words: another ask, with no blur, saves the note; the ask stays open' \
+      || fail 'typed words, another ask' "$(notes 'over a reload') on file, ask-1 $(api '.asks[0].state')"
+
+    # a press on the empty desk
+    agent-browser focus "${line}" >/dev/null
+    agent-browser keyboard type 'then the desk' >/dev/null
+    agent-browser mouse move 6 890 >/dev/null
+    agent-browser mouse down >/dev/null
+    agent-browser mouse up >/dev/null
+    sleep 1
+    [ "$(notes 'then the desk')" = 1 ] && [ -z "$(held)" ] && pass 'typed words: a press on the desk saves the note' \
+      || fail 'typed words, the desk' "$(notes 'then the desk') on file, line «$(held)»"
+
+    # Enter keeps the focus, so a digit is typed and picks nothing
+    agent-browser focus "${line}" >/dev/null
+    agent-browser keyboard type 'an answer' >/dev/null
+    agent-browser eval "$(cat "${kit}/probes/enter-in-line.js")" >/dev/null
+    sleep 1
+    agent-browser keyboard type '2 more' >/dev/null
+    [ "$(held)" = '2 more' ] && [ "$(api '.asks[1] | [.state, .answer.pick] | tojson')" = '["answered",null]' ] \
+      && pass 'typed words: Enter answers with the note, keeps the focus, and a digit typed next picks nothing' \
+      || fail 'typed words, Enter' "line «$(held)», ask-2 $(api '.asks[1] | [.state, .answer.pick] | tojson')"
+
+    # the server dies: the save says so, the words stay, also on another ask and after the restart
+    kill "${pid}"
+    while lsof -nP -iTCP:"${port}" -sTCP:LISTEN >/dev/null; do sleep 0.2; done
+    agent-browser eval "$(cat "${kit}/probes/enter-in-line.js")" >/dev/null
+    sleep 1.5
+    said=$(panel)
+    go '/speak/ask/1'
+    marked=$(panel)
+    go '/speak/ask/2'
+    dead=$(held)
+    cd "${app}" || exit 2
+    VELLUM_JOBS="$(dirname "${job}")" PORT="${port}" timeout 3600 node server/main.ts > "${job}/../dev.log" 2>&1 &
+    pid=$!
+    for _ in $(seq 1 60); do curl -sf "localhost:${port}/api/jobs/speak" >/dev/null && break; sleep 0.25; done
+    # the page that stood open all the while hears the new server, with no reload
+    agent-browser eval '(() => { window.__sameTab = true; return 1; })()' >/dev/null
+    jq '.asks[0].question = "said after the restart?"' "${job}/asks.json" > "${job}/asks.next" && mv "${job}/asks.next" "${job}/asks.json"
+    agent-browser wait --text 'said after the restart?' --timeout 8000 >/dev/null 2>&1 && heard=yes || heard=no
+    [ "${heard}" = yes ] && [ "$(agent-browser eval 'window.__sameTab === true')" = true ] \
+      && pass 'a restarted server: the open page shows the next change by itself' \
+      || fail 'a restarted server' "heard ${heard}, same tab $(agent-browser eval 'window.__sameTab === true')"
+    open 2
+    [[ "${said}" == *'not saved: the local server does not answer'* ]] && [[ "${marked}" == *'a note is not saved'* ]] \
+      && [ "${dead}" = '2 more' ] && [ "$(held)" = '2 more' ] \
+      && pass 'typed words: with the server dead the save says so, the list marks the ask, and the words are in the line after the restart' \
+      || fail 'typed words, a dead server' "said «$(grep -o 'not saved[^.]*' <<< "${said}" | head -1)», line «${dead}» → «$(held)»"
+
+    # a new round gives the id to another question: the old words are not its own
+    jq '.round = 2 | .asks[1].question = "another question?"' "${job}/asks.json" > "${job}/asks.next" && mv "${job}/asks.next" "${job}/asks.json"
+    agent-browser wait --text 'another question?' >/dev/null
+    sleep 0.6
+    [ -z "$(held)" ] && [[ "$(panel)" == *'the question is gone from this round'*'2 more'* ]] \
+      && pass 'typed words: a reused id shows an empty line, and the old words sit apart with their question' \
+      || fail 'typed words, a reused id' "line «$(held)»"
+    agent-browser close >/dev/null 2>&1
+    echo "typed: $((checks - fails)) ✅ · ${fails} 🐞 · pid=${pid}"
+    exit $((fails > 0))
+    ;;
+
+  loads)
+    port=${2:?port}
+    shift 2
+    # the first path opens cold, the rest are in-page moves: a board must survive both
+    [ $# -gt 0 ] || set -- /speak /speak/ask/1
+    visited="$*"
+    agent-browser set viewport 1440 900 >/dev/null
+    # the page holds still — the loads and the mounted frames read the same twice, 1 s apart, 15 s at most —
+    # before each move and before the count: boards mount in waves, and a reload comes after the first render
+    steady() {
+      local before="" now
+      for _ in $(seq 1 15); do
+        sleep 1
+        now="$(js loads) | $(js frames)"
+        [ "${now}" = "${before}" ] && [[ "${now}" != *'| 0 frames'* ]] && break
+        before=${now}
+      done
+      counts=${now%% | *}
+    }
+    agent-browser open "http://localhost:${port}$1" >/dev/null
+    steady
+    shift
+    for path in "$@"; do
+      go "${path}"
+      steady
+    done
+    [[ "${counts}" == *' boards' && "${counts}" != '0 boards' ]] \
+      && pass "iframe loads: ${counts} over ${visited}, each loaded once" \
+      || fail 'iframe loads' "${counts}"
+    exit $((fails > 0))
+    ;;
+
+  boards)
+    port=${2:?port}
+    agent-browser set viewport 1440 900 >/dev/null
+    agent-browser open "http://localhost:${port}/$(api .name)" >/dev/null
+    agent-browser wait 'aside li' >/dev/null
+    while read -r path name; do
+      go "${path}"
+      framed=$(js framed)
+      [[ "${framed}" == "whole ${name} "* ]] && pass "${path}" || fail "${path}" "${framed}"
+    done < <(api '.name as $job | .boards[] | "/\($job)/board/\(.name | @uri) \(.name)"')
+    [ "${checks}" -gt 0 ] || fail 'the variant path list' "the job on :${port} lists no boards"
+    echo "boards: $((checks - fails)) ✅ · ${fails} 🐞"
+    exit $((fails > 0))
+    ;;
+
+  server)
+    port=${2:?port}
+    if lsof -nP -iTCP:"${port}" -sTCP:LISTEN >/dev/null; then echo "kit: port ${port} is taken" >&2; exit 2; fi
+    [ -d "${app}/fixtures/speak/boards" ] || (cd "${app}" && node scripts/loupe-fixture.ts >/dev/null)
+    unset VELLUM_URL VELLUM_JOBS
+    export PORT="${port}"
+    root=$(mktemp -d)
+    for name in cv 'my speak'; do rsync -a --exclude answers.json --exclude replies "${app}/fixtures/speak/" "${root}/${name}/"; done
+    vellum() { (cd "${app}" && node cli/vellum.ts "$@"); }
+    listener() { lsof -nP -iTCP:"${port}" -sTCP:LISTEN -t | sort -u; }
+
+    # 🧭 nobody starts the server — a worktree with no jobs folder reads an old job and writes nothing
+    if [ -f "${app}/../../.git" ]; then
+      echo '{"answers":{"ask-1":{"at":"2026-10-02T12:00:00.000Z","pick":0,"rev":"a"}},"sent":[]}' > "${root}/cv/answers.json"
+      before=$(ls -A "${root}/cv"; shasum "${root}/cv/asks.json")
+      read=$(vellum replies "${root}/cv" 2>/dev/null)
+      vellum round "${root}/cv" >/dev/null 2>&1; code=$?
+      [[ "${read}" == *'ask-1, round 1'* ]] && [ "${code}" != 0 ] && [ -z "$(listener)" ] && [ "${before}" = "$(ls -A "${root}/cv"; shasum "${root}/cv/asks.json")" ] \
+        && pass 'no jobs folder: replies reads an old job, round is refused, and nothing is written or started' \
+        || fail 'no jobs folder' "exit ${code}, listener «$(listener)», «${read}», now $(ls -A "${root}/cv" | tr '\n' ' ')"
+      trash "${root}/cv/answers.json"
+    fi
+
+    # two commands at once on two jobs, the server down
+    export VELLUM_JOBS="${root}"
+    vellum round "${root}/cv" > "${root}/one" 2>/dev/null &
+    first=$!
+    vellum round "${root}/my speak" > "${root}/two" 2>/dev/null
+    wait "${first}"
+    [ "$(listener | wc -l | tr -d ' ')" = 1 ] && [ "$(jq -s -c 'map(.pushed)' "${root}/cv/asks.json" "${root}/my speak/asks.json")" = '[1,1]' ] \
+      && grep -q "/cv/ask/1" "${root}/one" && grep -q "/my%20speak/ask/1" "${root}/two" \
+      && pass 'two commands at once: one server, each round in its own job' \
+      || fail 'two commands at once' "$(listener | wc -l) servers, «$(cat "${root}/one")», «$(cat "${root}/two")»"
+
+    # 🧭 the list of jobs
+    agent-browser close >/dev/null 2>&1
+    agent-browser set viewport 1440 900 >/dev/null
+    agent-browser open "http://localhost:${port}/cv/ask/1" >/dev/null
+    agent-browser wait '[data-ring="ask-1"]' >/dev/null
+    line='textarea[aria-label^="add a note"]'
+    agent-browser focus "${line}" >/dev/null
+    agent-browser keyboard type 'left by the logo' >/dev/null
+    go '/'
+    agent-browser wait 'main li a' >/dev/null
+    names=$(agent-browser eval '[...document.querySelectorAll("main li a")].map((a) => a.textContent.trim()).join()' | tr -d '"')
+    [ "${names}" = 'cv,my speak' ] && [ "$(title)" = vellum ] && [ "$(js favicon)" != 2 ] \
+      && pass 'the list of jobs: both by name, and the tab drops the count of the job before' \
+      || fail 'the list of jobs' "«${names}», title «$(title)», favicon «$(js favicon)»"
+    [ "$(jq -r 'select(.kind == "answer").note' "${root}/cv/replies/round-1.jsonl")" = 'left by the logo' ] \
+      && pass 'typed words: a move to the list of jobs, with no blur, saves the note' \
+      || fail 'typed words, the list of jobs' "$(cat "${root}/cv/replies/round-1.jsonl")"
+    agent-browser find text 'my speak' click >/dev/null
+    agent-browser wait --text 'loupe' >/dev/null; sleep 1
+    [ "$(title)" = '(2) my speak · vellum' ] && pass 'a job with a space in its name opens from the list' || fail 'a job with a space' "title «$(title)»"
+
+    # 🧭 the open count — a tab in the background has no channel, and asks by itself
+    agent-browser eval '(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); return 1; })()' >/dev/null
+    sleep 1
+    curl -sf -X POST "localhost:${port}/api/jobs/my%20speak/answer" -H 'content-type: application/json' -d '{"id":"ask-1","pick":0,"note":""}' >/dev/null
+    sleep 2; soon=$(title); sleep 15
+    [ "${soon}" = '(2) my speak · vellum' ] && [ "$(title)" = '(1) my speak · vellum' ] \
+      && pass 'a tab that says it is hidden: it asks by itself, and its count follows within 15 s' \
+      || fail 'a tab in the background' "after 2 s «${soon}», after 17 s «$(title)»"
+
+    # a job that goes away and comes back is heard again
+    agent-browser eval '(() => { delete document.hidden; document.dispatchEvent(new Event("visibilitychange")); return 1; })()' >/dev/null
+    sleep 1
+    mv "${root}/my speak" "${root}/away"; sleep 3; away=$(title)
+    mv "${root}/away" "${root}/my speak"; sleep 4; back=$(title)
+    curl -sf -X POST "localhost:${port}/api/jobs/my%20speak/reopen" -H 'content-type: application/json' -d '{"id":"ask-1"}' >/dev/null; sleep 1
+    [ "${away}" = vellum ] && [ "${back}" = '(1) my speak · vellum' ] && [ "$(title)" = '(2) my speak · vellum' ] && pass 'a job folder that goes away and comes back: the open page hears it again' \
+      || fail 'a job folder that came back' "titles «${away}», «${back}», «$(title)»"
+    agent-browser close >/dev/null 2>&1
+
+    # older code: named, and left running
+    kill "$(listener)"
+    while [ -n "$(listener)" ]; do sleep 0.2; done
+    ROOT="${root}" node -e 'require("node:http").createServer((q, r) => r.end(JSON.stringify({ app: "vellum", code: "old", jobs: process.env.ROOT, pid: process.pid, started: "" }))).listen(process.env.PORT, "localhost")' &
+    old=$!
+    until [ -n "$(listener)" ]; do sleep 0.1; done
+    said=$(vellum mark "${root}/cv" ask-1 seen 2>&1)
+    [[ "${said}" == *'runs older code than this checkout'* ]] && [ "$(listener)" = "${old}" ] \
+      && pass 'older code: the command says so by name and restarts nothing' || fail 'older code' "«${said}», listener $(listener)"
+    kill "${old}"
+    trash "${root}"
+    echo "server: $((checks - fails)) ✅ · ${fails} 🐞"
+    [ "${fails}" = 0 ] || exit 1
+    ;;
+
+  stop)
+    kill "${2:?pid}" 2>/dev/null
+    trash "$(dirname "${3:?job}")"
+    echo "stopped ${2}, trashed $(dirname "${3}")"
+    ;;
+
+  *)
+    awk 'NR > 1 && !/^#/ { exit } NR > 1' "$0"
+    exit 2
+    ;;
+esac

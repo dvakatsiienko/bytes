@@ -111,30 +111,6 @@
         "tailwind-scrollbar": "4.0.2",
       },
     },
-    "apps/design-loupe": {
-      "name": "design-loupe",
-      "version": "0.0.0",
-      "dependencies": {
-        "@fontsource-variable/hanken-grotesk": "5.3.1",
-        "@tanstack/react-query": "5.108.9",
-        "@ui/kit": "workspace:*",
-        "cn": "0.5.2",
-        "lucide-react": "1.93.0",
-        "motion": "15.0.3",
-        "react": "19.3.1",
-        "react-dom": "19.3.1",
-        "react-error-boundary": "6.1.7",
-        "react-zoom-pan-pinch": "4.4.0",
-        "zod": "4.6.7",
-      },
-      "devDependencies": {
-        "@tailwindcss/vite": "4.3.5",
-        "@vitejs/plugin-react": "6.3.1",
-        "@workspace/typescript-config": "workspace:*",
-        "oxc-transform-react": "0.163.0",
-        "vite": "8.4.4",
-      },
-    },
     "apps/figmentation": {
       "name": "figmentation",
       "version": "0.0.0",
@@ -317,6 +293,30 @@
         "oxc-transform-react": "0.163.0",
         "shadcn": "4.24.1",
         "undici": "8.14.1",
+        "vite": "8.4.4",
+      },
+    },
+    "apps/vellum": {
+      "name": "vellum",
+      "version": "0.0.0",
+      "dependencies": {
+        "@fontsource-variable/hanken-grotesk": "5.3.1",
+        "@tanstack/react-query": "5.108.9",
+        "@ui/kit": "workspace:*",
+        "cn": "0.5.2",
+        "lucide-react": "1.93.0",
+        "motion": "15.0.3",
+        "react": "19.3.1",
+        "react-dom": "19.3.1",
+        "react-error-boundary": "6.1.7",
+        "react-zoom-pan-pinch": "4.4.0",
+        "zod": "4.6.7",
+      },
+      "devDependencies": {
+        "@tailwindcss/vite": "4.3.5",
+        "@vitejs/plugin-react": "6.3.1",
+        "@workspace/typescript-config": "workspace:*",
+        "oxc-transform-react": "0.163.0",
         "vite": "8.4.4",
       },
     },
@@ -2039,8 +2039,6 @@
 
     "dequal": ["dequal@2.0.3", "", {}, "sha512-0je+qPKHEMohvfRTCEo3CrPG6cAzAYgmzKyxRiYSSDkS6eGJdyVJm7WaYA5ECaAD9wLB2T4EEeymA5aFVcYXCA=="],
 
-    "design-loupe": ["design-loupe@workspace:apps/design-loupe"],
-
     "destr": ["destr@2.0.5", "", {}, "sha512-ugFTXCtDZunbzasqBxrK93Ik/DRYsO6S/fedkWEMKqt04xZ4csmnmwGDBAb07QWNaGMAmnTIemsYZCksjATwsA=="],
 
     "detect-indent": ["detect-indent@7.0.2", "", {}, "sha512-y+8xyqdGLL+6sh0tVeHcfP/QDd8gUgbasolJJpY7NgeQGSZ739bDtSiaiDgtoicy+mtYB81dKLxO9xRhCyIB3A=="],
@@ -3432,6 +3430,8 @@
     "validate-npm-package-name": ["validate-npm-package-name@7.0.2", "", {}, "sha512-hVDIBwsRruT73PbK7uP5ebUt+ezEtCmzZz3F59BSr2F6OVFnJ/6h8liuvdLrQ88Xmnk6/+xGGuq+pG9WwTuy3A=="],
 
     "vary": ["vary@1.1.2", "", {}, "sha512-BNGbWLfd0eUPabhkXUVm0j8uuvREyTh5ovRa/dyow/BqAbZJyC+5fU+IzQOzmAKzYqYRAISoRhdQr3eIZ/PXqg=="],
+
+    "vellum": ["vellum@workspace:apps/vellum"],
 
     "verkit": ["verkit@0.5.0", "", {}, "sha512-u4J1hr6Y+C/hit34GwL3eIcUf3wngT8TlYUjK7tk0jxydKLAq3sYvifjdTDA6U3KCKRcQCQDGf/srjxfZF3l7g=="],
 

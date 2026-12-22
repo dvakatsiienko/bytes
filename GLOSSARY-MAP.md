@@ -22,7 +22,7 @@ Each app in this monorepo is a bounded context. Per-app `GLOSSARY.md` files are 
   - contract: none yet
 - [atelier](./apps/atelier/GLOSSARY.md) — the fleet's art studio: pieces drawn as code, shot into takes, shipped to readmes
   - contract: none yet
-- [design-loupe](./apps/design-loupe/GLOSSARY.md) — where the designer's asks reach dima, pinned to elements on live boards
+- [vellum](./apps/vellum/GLOSSARY.md) — where the designer's asks reach dima, pinned to elements on live boards
   - contract: none yet
 - [speak](./apps/speak/GLOSSARY.md) — read-aloud on the mac: the x-speak daemon behind F4 and its voice admin
   - contract: none yet
