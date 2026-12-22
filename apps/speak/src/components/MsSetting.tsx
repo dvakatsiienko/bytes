@@ -7,9 +7,9 @@ import {
   useState,
 } from 'react';
 import { NumberField } from '@ui/kit/components/number-field';
-import { Slider } from '@ui/kit/components/slider';
 
 import { Info } from '@/components/Info.tsx';
+import { SettingSlider } from '@/components/SettingSlider.tsx';
 
 import type { Limit } from '@/limits.ts';
 
@@ -21,14 +21,13 @@ export const MsSetting = (props: MsSettingProps) => {
         { props.label }
         <Info isBelow text = { props.info } />
       </span>
-      <Slider
-        aria-label = { `${ props.label } slider` }
-        className = 'flex h-6 w-28 min-w-0 items-center lg:w-32 xl:w-40'
-        max = { props.limit.maximum }
-        min = { props.limit.minimum }
+      <SettingSlider
+        className = 'flex-1'
+        limit = { props.limit }
+        name = { props.label }
         step = { 1 }
         value = { props.value }
-        onValueChange = { (value) => props.onChange(value as number) }
+        onChange = { props.onChange }
       />
       <RangeBox { ...props } label = { `${ props.label } in ms` } />
       <span>ms</span>
@@ -40,7 +39,8 @@ export const MsSetting = (props: MsSettingProps) => {
 // flagged with its range, and names it in the save bar, which holds save off until the box takes a good number or esc
 // puts the last good one back; a blur leaves it so. the numbers passed on the way count for nothing then: the setting
 // goes back to what it held when the caret came in, so «2.» on the way to 5.2 is never saved. an edited box is ringed
-// and says what it was
+// and says what it was. the words' room beside the box is kept while they are not there, so a slider beside it never
+// changes its length under the hand that holds it
 export const RangeBox = (props: RangeBoxProps) => {
   const report = use(RangeReport);
   // the refused number, while it stands, and the setting's value it left: a reset of the page drops it
@@ -82,6 +82,18 @@ export const RangeBox = (props: RangeBoxProps) => {
 
   return (
     <>
+      <span className = 'w-15 shrink-0 text-right text-xs whitespace-nowrap tabular-nums'>
+        { isOut && (
+          <span className = 'font-semibold text-destructive'>
+            { props.limit.minimum }–{ props.limit.maximum }
+          </span>
+        ) }
+        { !isOut && isEdited && (
+          <span className = 'text-muted-foreground'>
+            was { props.was?.toFixed(decimals) }
+          </span>
+        ) }
+      </span>
       <NumberField
         aria-label = { props.label }
         // the range is the box's to tell, never the field's to clamp into
@@ -114,16 +126,6 @@ export const RangeBox = (props: RangeBoxProps) => {
           if (props.value !== atFocus.current) props.onChange(atFocus.current);
         } }
       />
-      { isOut && (
-        <span className = 'shrink-0 text-xs font-semibold whitespace-nowrap text-destructive tabular-nums'>
-          { props.limit.minimum }–{ props.limit.maximum }
-        </span>
-      ) }
-      { !isOut && isEdited && (
-        <span className = 'shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums'>
-          was { props.was?.toFixed(decimals) }
-        </span>
-      ) }
     </>
   );
 };

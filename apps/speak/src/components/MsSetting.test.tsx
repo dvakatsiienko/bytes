@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { act, useState } from 'react';
 import { expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { userEvent } from 'vitest/browser';
@@ -140,6 +140,37 @@ test('the word, the slider and the box share one centre line', async () => {
   expect(middle(screen.getByRole('spinbutton').element())).toBe(track);
 });
 
+test('a dragged thumb stays under the pointer, from the value it had', async () => {
+  const screen = await render(<Budget />);
+  const thumb = screen.container.querySelector('[data-slot=slider-thumb]')!;
+  const centre = () => {
+    const box = thumb.getBoundingClientRect();
+
+    return box.left + box.width / 2;
+  };
+  const start = centre();
+  const point = (type: string, x: number) =>
+    act(() =>
+      thumb.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          buttons: type === 'pointerup' ? 0 : 1,
+          clientX: x,
+        }),
+      ),
+    );
+  await point('pointerdown', start);
+  const offList: number[] = [];
+
+  for (let moved = 1; moved <= 12; moved++) {
+    await point('pointermove', start + moved);
+    offList.push(Math.abs(centre() - start - moved));
+  }
+  await point('pointerup', start + 12);
+
+  expect(Math.max(...offList)).toBeLessThan(1);
+});
+
 // the budget's slider and box, holding their own value
 const Budget = () => {
   const [ value, setValue ] = useState(500);
@@ -150,6 +181,7 @@ const Budget = () => {
       label = 'budget'
       limit = { BUDGET }
       value = { value }
+      was = { 500 }
       onChange = { setValue }
     />
   );
