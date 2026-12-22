@@ -22,7 +22,7 @@ const usage = `vellum <verb> <job dir> — the agents' side of vellum
   replies <job> [filters]          what dima answered in this round, one short block an ask, every version,
                                    newest first; a filter looks through every round:
                                      --all           the whole history
-                                     --new           handed over, not marked seen or applied yet
+                                     --new           given to the designer, and not applied yet
                                      --round <n>     said in that round
                                      --ask <ask-id>  one ask
                                      --search <text> in the questions, picks and notes

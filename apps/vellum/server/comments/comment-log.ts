@@ -317,6 +317,7 @@ export const viewOf = (
   isNew:     comment.isNew,
   isUnsent:  comment.isUnsent,
   number:    comment.number,
+  readBy:    [ ...comment.readers ].filter((one) => !comment.behind.has(one)),
   state:     comment.state,
   turn:      turnOf(comment),
   words:     comment.words,

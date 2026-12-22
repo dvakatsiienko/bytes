@@ -134,11 +134,11 @@ describe('writeAnswer', () => {
 });
 
 describe("an ask's life", () => {
-  it('reads seen once the designer marks the answer seen', async () => {
+  it('reads read once the designer marks the answer seen', async () => {
     await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
     await sendToDesigner(job);
     await markAsks(job, { as: 'seen', asks: [ 'ask-1' ] });
-    expect(await stateOf('ask-1')).toBe('seen');
+    expect(await stateOf('ask-1')).toBe('read');
   });
 
   it('reads applied once the designer marks it applied', async () => {

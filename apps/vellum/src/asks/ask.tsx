@@ -62,8 +62,8 @@ export const Ask = (props: AskProps) => {
         ) : (
           <span>sent — the designer has not read it yet</span>
         );
-      case 'seen':
-        return <span>seen by the designer</span>;
+      case 'read':
+        return <span>read by the designer</span>;
       case 'applied':
         return (
           <span>

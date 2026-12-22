@@ -1,6 +1,12 @@
 import { parseArgs } from 'node:util';
 
-import { clearedAsks, readAsks, readJobLog } from '../server/store/index.ts';
+import {
+  clearedAsks,
+  leftOf,
+  readAsks,
+  readJobLog,
+  threadsOfAsks,
+} from '../server/store/index.ts';
 import { describeThread, findThreads, warnBroken } from './words.ts';
 
 /** what dima said, one short block an ask */
@@ -23,8 +29,14 @@ export const replies = async (jobDir: string, filters: string[]) => {
   const asks = await readAsks(jobDir);
   const hasFilter = Object.keys(values).length > 0;
   const threads = findThreads(log, {
-    ask:    values.ask,
-    isNew:  values.new === true,
+    ask:  values.ask,
+    left: values.new
+      ? new Set(
+          leftOf(log, threadsOfAsks(asks, log, new Set())).map(
+            ({ thread }) => thread,
+          ),
+        )
+      : undefined,
     round:  hasFilter ? round : asks.round,
     search: values.search,
   });

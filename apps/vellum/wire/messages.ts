@@ -44,7 +44,7 @@ export const sendBody = z.object({ key: pressKey });
 
 /** `ask-1` for the last answer the designer was given, `ask-1@2` for its second one */
 const askVersions = z.array(z.string()).min(1);
-/** the designer's side: the answers it was given are seen, or applied in a board version */
+/** the designer's side: the answers it was given are applied in a board version; `seen` is for one that read them with no `wait`, whose print says it */
 export const markBody = z.discriminatedUnion('as', [
   z.object({ as: z.literal('seen'), asks: askVersions }),
   z.object({
@@ -63,7 +63,7 @@ export type AnswerInput = z.infer<typeof answerBody>;
 export type ReopenInput = z.infer<typeof reopenBody>;
 export type SendInput = z.infer<typeof sendBody>;
 
-export type AskState = 'open' | 'answered' | 'seen' | 'applied' | 'cleared';
+export type AskState = 'open' | 'answered' | 'read' | 'applied' | 'cleared';
 
 export type Mark = z.infer<typeof markBody>;
 

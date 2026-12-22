@@ -120,7 +120,7 @@ const StateChip = (props: { ask: AskView }) => {
     applied:  `applied in ${ props.ask.applied?.in }`,
     cleared:  'cleared',
     open:     hasChoice(props.ask) ? 'picked, not ticked' : 'open',
-    seen:     'seen',
+    read:     'read',
   }[ props.ask.state ];
 
   return (

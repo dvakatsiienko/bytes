@@ -63,7 +63,14 @@ export const describeHandover = (
   return [
     `${ head }: ${ count } ${ count === 1 ? 'answer' : 'answers' }${ open > 0 ? `, ${ open } still open` : '' }`,
     ...answers.map(({ text }) => text),
-    `  read them? bun run vellum mark ${ shellWord(jobDir) } ${ answers.map(({ name }) => name).join(' ') } seen`,
+    ...(count > 0
+      ? [
+          `  once a board shows them: bun run vellum mark ${ shellWord(jobDir) } ${ answers
+            .filter(({ ready }) => ready)
+            .map(({ name }) => name)
+            .join(' ') } applied VERSION`,
+        ]
+      : []),
   ].join('\n');
 };
 
@@ -82,7 +89,7 @@ export const findThreads = (log: Log, filter: RepliesFilter) =>
       !thread.replies.some((reply) => reply.round === filter.round)
     )
       return false;
-    if (filter.isNew && !hasUnread(log, thread)) return false;
+    if (filter.left && !filter.left.has(thread)) return false;
     if (filter.search === undefined) return true;
     const words = filter.search.toLowerCase();
 
@@ -95,19 +102,6 @@ export const findThreads = (log: Log, filter: RepliesFilter) =>
       ),
     ].some((text) => text.toLowerCase().includes(words));
   });
-
-/** handed over after the version the designer last marked */
-const hasUnread = (log: Log, thread: Thread) => {
-  const marked = Math.max(
-    ...[ thread.seen, thread.applied?.reply ].map((id) =>
-      thread.replies.findIndex((reply) => reply.id === id),
-    ),
-  );
-
-  return thread.replies
-    .slice(marked + 1)
-    .some((reply) => log.sentReplies.has(reply.id));
-};
 
 /** one ask as a short block: where it stands, then every version, newest first */
 export const describeThread = (log: Log, thread: Thread) => {
@@ -164,7 +158,8 @@ export const clockOf = (at: string) => {
 
 export interface RepliesFilter {
   ask:    string | undefined;
-  isNew:  boolean;
+  /** only these: what the designer was given and has not built */
+  left?:  ReadonlySet<Thread> | undefined;
   round:  number | undefined;
   search: string | undefined;
 }

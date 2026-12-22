@@ -17,13 +17,16 @@ import {
   claimPush,
   clearRounds,
   closeRound,
+  leftOf,
   markAsks,
   markDelivered,
+  readAsks,
   readJob,
   readJobLog,
   reopenAsk,
   sendToDesigner,
   takeInOld,
+  threadsOfAsks,
   writeAnswer,
 } from './index.ts';
 import { appendLog, startLog } from './log-file.ts';
@@ -59,7 +62,7 @@ const printed = async () => {
     [ ...Map.groupBy(log.handovers, ({ handover }) => handover).values() ]
       .map((parts) => describeHandover(log, parts, 'job'))
       // the mark line is run by the kit's walk
-      .map((block) => block.split('\n').slice(0, -1).join('\n'))
+      .map((block) => block.replace(/\n {2}once a board.*$/u, ''))
   );
 };
 
@@ -124,7 +127,7 @@ describe('a handover', () => {
     await writeAnswer(job, tick);
     expect([ (await readJob(job)).unsent, (await firstAsk())?.state ]).toEqual([
       [],
-      'seen',
+      'read',
     ]);
   });
 
@@ -277,7 +280,7 @@ describe('a mark', () => {
       marked,
       refused.map((one) => one.ask),
       (await readJob(job)).asks.map((one) => one.state),
-    ]).toEqual([[ 'ask-2@1' ], [ 'ask-1@1', 'ask-9' ], [ 'answered', 'seen' ]]);
+    ]).toEqual([[ 'ask-2@1' ], [ 'ask-1@1', 'ask-9' ], [ 'answered', 'read' ]]);
   });
 });
 
@@ -334,6 +337,33 @@ describe('a reused ask id', () => {
     expect(await printed()).toEqual([
       'round 2 handed over (all answered): 2 answers\n  ask-1@1: «x» — x or y?\n    note: old\n  ask-1@2: «y» — a new question?\n    note: new',
     ]);
+  });
+});
+
+describe('what is left for the designer', () => {
+  it('reads as read once printed, and is left until it is applied or taken back', async () => {
+    const left = async () => {
+      const log = await readJobLog(job);
+      const asks = await readAsks(job);
+
+      return leftOf(log, threadsOfAsks(asks, log, new Set())).map(
+        ({ name }) => name,
+      );
+    };
+    await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
+    await writeAnswer(job, { id: 'ask-2', isReady: true, note: '', pick: 0 });
+    const [ handover ] = (await readJobLog(job)).handovers;
+    expect([ await left(), (await firstAsk())?.state ]).toEqual([[], 'answered' ]);
+
+    await markDelivered(job, handover?.id ?? '', 1);
+    expect([ await left(), (await firstAsk())?.state ]).toEqual([
+      [ 'ask-1@1', 'ask-2@1' ],
+      'read',
+    ]);
+
+    await markAsks(job, { as: 'applied', asks: [ 'ask-1' ], version: 'v2' });
+    await reopenAsk(job, { id: 'ask-2' });
+    expect(await left()).toEqual([]);
   });
 });
 

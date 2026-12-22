@@ -84,8 +84,8 @@
   - then the last good version stays under a small banner naming the file; a cold open says «loupe cannot read the job»
 - ✅ an ask's life is visible
   - given an answered ask that was handed over
-  - when the designer marks it seen, then applied
-  - then the ask shows «seen», then «applied in vN» with a link to its board
+  - when a `wait` prints it to the designer, who then marks it applied
+  - then the ask shows «read», by itself, then «applied in vN» with a link to its board
   - and until then it says «picked, not ticked», «ready» or «answered, sent»; a change made after the handover is never covered by a mark
 - ✅ the open count
   - given 3 open asks
@@ -158,6 +158,8 @@
   - and the last open ask losing its pin closes the round too
   - given a handover was made while no `wait` ran
   - then the next `wait` prints it at its start, every pick, every note in full, once
+  - given a `wait` printed a handover, and a new session of the designer starts another
+  - then it says in one line which answers and comments were given before and are not applied or answered yet, with the calls that print them
   - given a new round replaced asks with staged answers
   - then the next handover takes them, with their old questions; one he picked and never ticked says so
   - given a page opened before the tick existed

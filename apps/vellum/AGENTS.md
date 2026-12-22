@@ -22,7 +22,7 @@ Today it has one mode, the **loupe**: the designer's asks on a design job's boar
 ## The shape
 
 - the log, `replies/round-<n>.jsonl` in the job, is the one truth of what was said: a line per reply (`answer`,
-  `reopen`), `sent` (a handover, naming the replies it took), `delivered` (a `wait` printed it), `seen` and
+  `reopen`), `sent` (a handover, naming the replies it took), `delivered` (a `wait` printed it, so it is read), `seen` (read with no `wait`) and
   `applied`. Lines are only added; their order decides, never a time. A reply sits in the round it was said
   in, and what became of it sits in the same file, so a finished round's file can be deleted alone.
 - `vellum round` makes the round's file and stamps each new ask with its `round` in `asks.json`; keep that
@@ -96,8 +96,9 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
 3. `bun run vellum wait <job>` under `Monitor` — one block per handover (the last open ask ticked, or
    dima's «send all» or a held tick, «send to designer» in the block), never one per answer; an ask not ticked stays. A handover made while no `wait` ran is printed at the
    next start; two waits at once both print, and a new one says again what a forgotten one took.
-4. mark what you were given, many asks in one call: run the `mark … seen` line the block ends on, then
-   `bun run vellum mark <job> ask-1@2 ask-4@1 applied v1.20` once the board changed. `ask-1@2` is the second
+   A `wait` that starts says in one line what was given before and is not applied or answered yet, and the calls that print it.
+4. once the board changed, mark what you applied, many asks in one call, with the line the block ends on:
+   `bun run vellum mark <job> ask-1@2 ask-4@1 applied v1.20`. What `wait` printed counts as read by itself. `ask-1@2` is the second
    version of ask-1 you were given; a bare `ask-1` means the last one. An ask dima changed since is named and not
    marked: read the next handover, and leave its pin on the board. Take a pin id off once its ask is applied.
    «taken back» in a block means: do not build that answer, the ask is open again.

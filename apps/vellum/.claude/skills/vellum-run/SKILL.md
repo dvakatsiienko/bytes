@@ -82,7 +82,6 @@ curl -s -X POST localhost:$P/api/jobs/speak/answer -H 'content-type: application
 curl -s -X POST localhost:$P/api/jobs/speak/send -H 'content-type: application/json' -d '{}'
 export VELLUM_URL=http://localhost:$P   # the command talks to your server and starts none
 bun run vellum round "$S/speak"
-bun run vellum mark "$S/speak" ask-1 ask-2 seen
 bun run vellum mark "$S/speak" ask-2 applied v1.20
 bun run vellum replies "$S/speak" --ask ask-2
 curl -s localhost:$P/api/jobs/speak | jq -c '[.asks[] | {id, state}]'

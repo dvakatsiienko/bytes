@@ -45,7 +45,7 @@ One thing dima said about an ask — a pick, a note, a tick, several at once, or
 _Avoid_: entry, record
 
 **Log**:
-The job's `replies/round-<n>.jsonl` files: every reply, handover, delivery, seen and applied, one line each, only ever added to; a reply sits in the round it was said in. Everything the app shows is read from it.
+The job's `replies/round-<n>.jsonl` files: every reply, handover, delivery and applied, one line each, only ever added to; a reply sits in the round it was said in. Everything the app shows is read from it.
 _Avoid_: history, archive, database
 
 **Answer**:
@@ -85,7 +85,7 @@ Saved and not handed over yet, ticked or not; only the ticked ones go.
 _Avoid_: pending, queued
 
 **Ask states**:
-open (a pick with no tick, or an answer taken back, included) → answered (ticked: not sent, then sent) → seen (the designer read it) → applied (its board changed); any ask can be reopened. An ask whose round was cleared is «cleared»: neither open nor answered.
+open (a pick with no tick, or an answer taken back, included) → answered (ticked: not sent, then sent) → read (a `wait` printed it for the designer) → applied (its board changed); any ask can be reopened. An ask whose round was cleared is «cleared»: neither open nor answered.
 
 **Clearing**:
 Moving a finished round's file to the Trash, by `vellum clear` or by hand. A round stays while it holds a reply the designer was not given, or an open ask with replies.

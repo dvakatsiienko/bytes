@@ -1,13 +1,20 @@
 import { spawnSync } from 'node:child_process';
 import { watch } from 'node:fs';
 
-import { handoversFor, readJobLog, repliesDir } from '../server/store/index.ts';
+import {
+  handoversFor,
+  leftOf,
+  readAsks,
+  readJobLog,
+  repliesDir,
+  threadsOfAsks,
+} from '../server/store/index.ts';
 import type { Delivery, Log } from '../server/store/index.ts';
 import type { HandedOver, JobView } from '../wire/index.ts';
 import { followJob, post, readFromServer } from './client.ts';
 import { describeHandedOver } from './comment-words.ts';
 import { oneAtATime } from './one-at-a-time.ts';
-import { describeHandover, warnBroken } from './words.ts';
+import { describeHandover, shellWord, warnBroken } from './words.ts';
 
 /** one block per handover, until stopped */
 export const wait = async (jobDir: string) => {
@@ -28,6 +35,9 @@ export const wait = async (jobDir: string) => {
     const news = await blocksOf(log, [ ...shared, ...fresh ], jobDir, told);
     const again = await blocksOf(log, taken, jobDir, told);
     const blocks = [
+      ...(before === undefined
+        ? await leftBefore(log, taken, jobDir, told)
+        : []),
       ...again.map(
         (block) => `printed before, by another wait that still runs:\n${ block }`,
       ),
@@ -95,6 +105,44 @@ const holdServer = async (jobDir: string) => {
       setTimeout(resolve, HOLD_MS);
     });
   }
+};
+
+/** a wait that starts can be a new session's: one line says what an older one was given and never finished */
+const leftBefore = async (
+  log: Log,
+  taken: Log[ 'handovers' ],
+  jobDir: string,
+  told: ReadonlySet<number>,
+) => {
+  // those are printed whole beside this line
+  const again = new Set(taken.flatMap(({ replies }) => replies));
+  const asks = leftOf(
+    log,
+    threadsOfAsks(await readAsks(jobDir), log, new Set()),
+  ).flatMap(({ name, thread }) =>
+    thread.replies.some(({ id }) => again.has(id)) ? [] : [ name ],
+  );
+  const { comments = [] }: Partial<JobView> = await readFromServer(jobDir);
+  const numbers = comments.flatMap(({ claim, number, readBy, turn }) =>
+    turn === 'agent' &&
+    !claim &&
+    readBy.includes('designer') &&
+    !told.has(number)
+      ? [ number ]
+      : [],
+  );
+  if (asks.length + numbers.length === 0) return [];
+  const job = shellWord(jobDir);
+  const calls = [
+    ...(asks.length > 0 ? [ `bun run vellum replies ${ job } --new` ] : []),
+    ...(numbers.length > 0
+      ? [ `bun run vellum comments ${ job } --as designer ${ numbers.join(' ') }` ]
+      : []),
+  ];
+
+  return [
+    `given before, not applied or answered yet: ${ [ ...asks, ...numbers.map((number) => `#${ number }`) ].join(', ') } — ${ calls.join('; ') }`,
+  ];
 };
 
 const blocksOf = async (

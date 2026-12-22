@@ -282,7 +282,7 @@ export const closeRound = (jobDir: string) =>
       await handOver(jobDir, asks, log, moved, 'all answered');
   });
 
-/** reopening drops the pick, so the ask is open again and the designer's seen / applied no longer match; its notes stay */
+/** reopening drops the pick, so the ask is open again and the designer's read / applied no longer match; its notes stay */
 export const reopenAsk = (jobDir: string, input: ReopenInput) =>
   inTurn(jobDir, async () => {
     const { id, key } = input;

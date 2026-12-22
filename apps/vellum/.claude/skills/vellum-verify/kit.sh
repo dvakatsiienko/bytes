@@ -162,18 +162,18 @@ case "${1:-}" in
     # 🧭 an ask's life is visible — a mark means the version handed over, so the staged notes go out first
     refused=$(cd "${app}" && node cli/vellum.ts mark "${job}" ask-2 seen 2>&1)
     sleep 1
-    covered=$(agent-browser get text aside | grep -c 'seen by the designer')
+    covered=$(agent-browser get text aside | grep -c 'read by the designer')
     key Enter
     sleep 1
     (cd "${app}" && node cli/vellum.ts mark "${job}" ask-2 seen >/dev/null)
     sleep 1
-    seen=$(agent-browser get text aside | grep -c 'seen by the designer')
+    seen=$(agent-browser get text aside | grep -c 'read by the designer')
     (cd "${app}" && node cli/vellum.ts mark "${job}" ask-2 applied v1.20 >/dev/null)
     sleep 1
     href=$(js applied)
     [ "${covered}" = 0 ] && [[ "${refused}" == *'ask-2 not marked: dima changed it since'* ]] && [ "${seen}" = 1 ] && [ "${href}" = '/speak/board/admin-1728' ] \
-      && pass "an ask's life is visible: a mark is refused over a note not sent; once sent, seen, then applied in v1.20 → ${href}" \
-      || fail "an ask's life is visible" "first mark «${refused}», seen ${seen}, applied link «${href}»"
+      && pass "an ask's life is visible: a mark is refused over a note not sent; once sent, read, then applied in v1.20 → ${href}" \
+      || fail "an ask's life is visible" "first mark «${refused}», read ${seen}, applied link «${href}»"
 
     # 🧭 a moved target says so — the moved ask is locked: a key picks nothing, its options are off, no note line
     go '/speak/ask/3'
@@ -287,13 +287,30 @@ case "${1:-}" in
       && pass "the designer wakes once per round: nothing on the first answer, one block of 2 answers ${woke} s after the last" \
       || fail 'the designer wakes once per round' "early ${early}: $(tr '\n' ' ' < "${log}" | cut -c1-240)"
 
+    # 🧭 a new session — one line of what the last one was given, never all of it again
+    kill "${waiter}" 2>/dev/null
+    sleep 0.3
+    : > "${log}.new"
+    (cd "${app}" && exec timeout 60 node cli/vellum.ts wait "${job}" >> "${log}.new" 2>&1) &
+    waiter=$!
+    sleep 2
+    left=$(grep 'given before, not applied or answered yet: ask-1@2, ask-2@3 — ' "${log}.new")
+    [ -n "${left}" ] && ! grep -q 'handed over' "${log}.new" && (cd "${app}" && eval "node cli/vellum.ts ${left##*bun run vellum }") 2>/dev/null | grep -q 'kit probe' \
+      && pass 'a wait of a new session: one line names what was given and not applied, and its call prints it' \
+      || fail 'a wait of a new session' "$(tr '\n' ' ' < "${log}.new" | cut -c1-400)"
+    kill "${waiter}" 2>/dev/null
+    (cd "${app}" && exec timeout 60 node cli/vellum.ts wait "${job}" >> "${log}" 2>&1) &
+    waiter=$!
+    sleep 1.5
+
     # 🧭 the designer marks many — the line the block ends on, run as it stands, with an id that is not there
-    line=$(grep -oE 'mark .* seen' "${log}" | tail -1)
-    many=$(cd "${app}" && eval "node cli/vellum.ts ${line/ seen/ ask-9 seen}" 2>&1)
+    read=$(api '[.asks[0,1].state] | tojson')
+    line=$(grep -oE 'mark .* applied VERSION' "${log}" | tail -1)
+    many=$(cd "${app}" && eval "node cli/vellum.ts ${line/ applied VERSION/ ask-9 applied v1.20}" 2>&1)
     states=$(api '[.asks[0,1].state] | tojson')
-    [ "${states}" = '["seen","seen"]' ] && [[ "${many}" == *'ask-1@2, ask-2@3 seen'*'ask-9 not marked: there is no such ask'* ]] \
-      && pass 'marks in one call: the line wait printed marks both by version, an unknown id is named' \
-      || fail 'marks in one call' "«${line}» → ${states}, «${many}»"
+    [ "${read}" = '["read","read"]' ] && [ "${states}" = '["applied","applied"]' ] && [[ "${many}" == *'ask-1@2, ask-2@3 applied in v1.20'*'ask-9 not marked: there is no such ask'* ]] \
+      && pass 'printed is read, with no command; the line wait printed marks both applied by version, an unknown id is named' \
+      || fail 'marks in one call' "«${line}», read ${read} → ${states}, «${many}»"
 
     # 🧭 send all — an answer taken back after the handover waits; «send all» tells it
     post answer '{"id":"ask-1","pick":null,"note":"after the handover"}'

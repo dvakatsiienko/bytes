@@ -322,8 +322,10 @@ const talk = async () => {
   await rest(1200);
   const open = vellum('', 'comments', job, '--as', 'designer').said;
   check(
-    '10b a second `wait` prints nothing, and the list still has all that is open',
-    wait.said() === '' &&
+    '10b a second `wait` says in one line what is still to do, and the list still has all that is open',
+    /^given before, not applied or answered yet: ask-1@1, #1, #\d+ — .*\n$/.test(
+      wait.said(),
+    ) &&
       open.includes('the left one') &&
       open.includes('not yet'),
     wait.said(),

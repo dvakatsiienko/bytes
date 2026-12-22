@@ -4,7 +4,7 @@
  * `asks.json` names, holding `canvas.json` and the `.dc.html` boards. An
  * `answers.json` from before the log is read once, into the log, and left alone.
  */
-export { clearedAsks } from './ask-state.ts';
+export { clearedAsks, threadsOfAsks } from './ask-state.ts';
 export { readAsks } from './asks-file.ts';
 export { askAgain, boardsDirOf, readBoard } from './boards.ts';
 export {
@@ -28,5 +28,11 @@ export {
 } from './job-writes.ts';
 export { InputError } from './json-file.ts';
 export { repliesDir } from './log-file.ts';
-export { handoversFor, standingOf, stateOf, versionsOf } from './log.ts';
+export {
+  handoversFor,
+  leftOf,
+  standingOf,
+  stateOf,
+  versionsOf,
+} from './log.ts';
 export type { Delivery, Log, Reply, Thread } from './log.ts';

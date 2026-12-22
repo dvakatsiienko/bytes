@@ -116,6 +116,8 @@ export interface CommentView {
   number:    number;
   /** where its element is in the board's file; only the drawn board knows an `unsure` one */
   place:     { is: 'here' | 'unsure' } | { is: 'moved'; why: string };
+  /** the agents that were given all that is said on it */
+  readBy:    readonly string[];
   state:     'open' | 'resolved' | 'taken back';
   /** whose word it waits for */
   turn:      'agent' | 'dima' | 'nobody';
