@@ -105,6 +105,7 @@
   - given any zoom
   - when dima clicks a spot on the minimap, also with a hand that shakes a few px
   - then that spot is the middle of the view, at the same zoom; a drag on it still pans
+  - and in a window under 768 px it is not drawn, since it would cover the panel's buttons
 - ✅ a board reached by Tab comes into view
   - given a board that sits half under the panel
   - when dima tabs onto it

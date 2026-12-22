@@ -38,6 +38,8 @@ export const AskList = (props: AskListProps) => {
       <li
         key = { ask.id }
         ref = { isActive ? activeRef : undefined }
+        data-ask = { ask.id }
+        data-open = { isActive || undefined }
         className = { cn(
           'border-l-2',
           isActive ? 'border-loupe bg-muted/40' : 'border-transparent',
@@ -60,6 +62,7 @@ export const AskList = (props: AskListProps) => {
           ) }
         </AskLink>
         <p
+          data-question
           className = { cn(
             'px-5 pb-3 text-sm wrap-break-word whitespace-pre-line select-text',
             isActive && 'font-medium',

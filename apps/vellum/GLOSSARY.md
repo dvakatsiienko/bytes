@@ -119,6 +119,14 @@ _Avoid_: lock, assign
 A comment with a word or an act of dima's that no handover carried and no agent answered or resolved since. The button counts them.
 _Avoid_: unread, pending
 
+**Standing**:
+Where dima's last word on a comment is, in a word or two on its row: not sent, sent, read by designer, clio is on it, waiting for clio. Nothing stands there once it is his turn.
+_Avoid_: state, status
+
+**Listening**:
+A `wait` of the job runs right now, so a handover reaches the designer within seconds. With none the page says «nobody listens now», and the next `wait` gets it at its start.
+_Avoid_: online, connected
+
 **Needs you**:
 The comments whose turn is dima's, first in the list and counted on its tab.
 _Avoid_: inbox, waiting (alone)

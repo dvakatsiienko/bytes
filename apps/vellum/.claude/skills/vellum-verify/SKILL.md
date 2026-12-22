@@ -26,6 +26,7 @@ $K stop <pid> <job>
   reaches another one; `start` builds the page when it is older than its source.
 - `start` copies `fixtures/speak` without its answers, so every walk begins at three open asks. It
   never touches `fixtures/speak` itself or the studio job.
+- a check finds a part of the page by its `data-` mark or its words, never by a class: a new look must not turn it red.
 - the walk keys with one dispatched `KeyboardEvent` and pinches through CDP `Input`, never
   `agent-browser press` (~480 keydowns, each one an answer).
 - a new or changed ftr line gets its check in `walk` in the same commit, and a probe in `probes/`
@@ -47,12 +48,12 @@ them needs a fresh `start`.
   the desk, Enter, a dead server the tick outlives, and a reused ask id, and an open page through a restart. It stops the server `<pid>` and starts its own, whose
   pid it prints: `stop` that one. It answers asks, so it wants a fresh `start`.
   - red: `src/drafts/index.ts` `localStorage.setItem(storeKey, text)` taken out → `🐞 typed words, a reload — «»`
-- `$K ticks 5292 <job>` — **the question list by real presses**, 6 checks: pick and unpick, the tick, the hold, the last
+- `$K ticks 5292 <job>` — **the question list by real presses**, 7 checks: pick and unpick, the tick, the hold, the last
   tick with words half typed in a second tab, an answer taken back, a long question whole at two widths. It adds three
   asks to the job, so it wants a fresh `start`.
   - red: `src/asks/use-hold.ts` `if (performance.now() - pressedAt < TAP_MS) on.tap()` → `on.tap()` → `🐞 5c a hold`;
     `src/asks/use-save-answer.ts` `save(other)` in `tick` taken out → `🐞 5d the last tick`
-- `$K comments 5295` — **comments both ways**, 17 checks, about 40 s: twenty by hand on four boards, a batch claimed and
+- `$K comments 5295` — **comments both ways**, 18 checks, about 40 s: twenty by hand on four boards, a batch claimed and
   answered, «needs you» and «resolved, new», the handover with picks and comments in one block, words changed and taken
   back, forty on one board, an element that goes and comes back, an answer typed to a dead server, words cut off with their page. It starts and stops
   two servers of its own, on the port and the one above, and drives the real command.

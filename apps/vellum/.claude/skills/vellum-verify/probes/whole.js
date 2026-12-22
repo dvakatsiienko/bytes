@@ -1,6 +1,6 @@
 // every question in the list shows all its words, inside the window: `whole`, or what is cut
 (() => {
-  const cut = [ ...document.querySelectorAll('aside li p.select-text') ].filter(
+  const cut = [ ...document.querySelectorAll('[data-question]') ].filter(
     (question) =>
       question.scrollHeight > question.clientHeight + 1 ||
       question.getBoundingClientRect().right > innerWidth,

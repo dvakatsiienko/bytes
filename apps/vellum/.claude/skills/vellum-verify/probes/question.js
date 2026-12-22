@@ -1,7 +1,7 @@
 // the open ask's question: plain selectable text outside every link, `plain` or what is wrong
 (() => {
-  const row = document.querySelector('aside li.border-loupe');
-  const question = row?.querySelector('p.select-text');
+  const row = document.querySelector('[data-ask][data-open]');
+  const question = row?.querySelector('[data-question]');
   if (!question) return 'no open question';
   if (question.closest('a')) return 'inside a link';
   const select = getComputedStyle(question).userSelect;

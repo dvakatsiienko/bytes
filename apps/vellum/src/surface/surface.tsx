@@ -244,7 +244,8 @@ export const Surface = (props: SurfaceProps) => {
         </div>
       </TransformComponent>
       <div
-        className = 'absolute bottom-4 left-4 overflow-hidden rounded-lg border bg-background/90 p-1.5 shadow-sm'
+        // in a window this narrow it would lie over the panel
+        className = 'absolute bottom-4 left-4 overflow-hidden rounded-lg border bg-background/90 p-1.5 shadow-sm max-md:hidden'
         onPointerDown = { handleMapPress }
         onPointerUp = { handleMapRelease }>
         <MiniMap
