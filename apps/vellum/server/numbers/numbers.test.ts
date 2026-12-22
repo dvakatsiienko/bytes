@@ -209,6 +209,11 @@ it('keeps the words of a part apart to show, and as they stand to find it by', (
     spoken: '3 fish live, now',
     text:   '3fishlive, now',
   });
+  // the words of a field are no words of the box around it
+  const [ form ] = drawn(
+    '<div><b>Notes</b><textarea>draft</textarea><i>save</i></div>',
+  );
+  expect(form && addressOf(form)).toMatchObject({ spoken: 'Notes save' });
   expect(plain && addressOf(plain)).not.toHaveProperty('spoken');
 });
 

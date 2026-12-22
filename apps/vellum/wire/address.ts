@@ -384,6 +384,7 @@ const spokenOf = (element: Part): string => {
 
   for (const child of element.children) {
     const at = element.text.indexOf(child.text, from);
+    if (at === -1) continue;
     pieces.push(element.text.slice(from, at), spokenOf(child));
     from = at + child.text.length;
   }
