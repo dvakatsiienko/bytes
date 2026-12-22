@@ -41,6 +41,11 @@ export const wait = async (jobDir: string) => {
     const told = new Set<number>();
     const news = await blocksOf(log, [ ...shared, ...fresh ], jobDir, told);
     const again = await blocksOf(log, taken, jobDir, told);
+    /** a wait that is gone began to print it, and never said that it was out */
+    const isCut = ({ id }: { id: string }) =>
+      log.printing
+        .get(id)
+        ?.some((one) => one.pid !== process.pid && !isRunning(one)) === true;
     const isStart = before === undefined;
     const isTold = again.length + news.length > 0;
     const job: Partial<JobView> =
@@ -52,9 +57,19 @@ export const wait = async (jobDir: string) => {
         'printed before, by another wait that still runs:',
         ...block,
       ]),
+      ...(fresh.some(isCut)
+        ? [ 'this may be a repeat: a wait was stopped while it printed it' ]
+        : []),
       ...news.flat(),
     ];
     before = next.before;
+
+    for (const { id } of fresh)
+      // only for the word «repeat», so an older server that has no such call stops nothing
+      if (!unmarked.has(id))
+        await post(jobDir, 'printing', { pid: process.pid, sent: id }).catch(
+          () => {},
+        );
     if (items.length > 0)
       await sayInParts(
         items,
@@ -205,13 +220,17 @@ const handedOver = async (
 };
 
 const printAgain = (jobDir: string, parts: Log[ 'handovers' ]) => {
+  if (parts.length === 0) return undefined;
   const names = new Set(parts.map(({ handover }) => handover.slice(0, 8)));
 
-  return `all of it again, and nothing is marked by it: bun run vellum replies ${ shellWord(jobDir) } ${ [ ...names ].map((name) => `--handover ${ name }`).join(' ') }`;
+  return `all of it again, and nothing is marked by it: bun run vellum replies ${ shellWord(jobDir) } ${ [ ...names ].map((name) => `--handover ${ shellWord(name) }`).join(' ') }`;
 };
 
 /** Monitor makes one event of what lands within 200 ms, and a whole part is one event */
-const sayInParts = async (items: readonly string[], lastLine: string) => {
+const sayInParts = async (
+  items: readonly string[],
+  lastLine: string | undefined,
+) => {
   for (const [ index, part ] of inParts(items, lastLine).entries()) {
     if (index > 0)
       await new Promise((resolve) => {

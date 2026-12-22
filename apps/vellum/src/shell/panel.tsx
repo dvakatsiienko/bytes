@@ -1,7 +1,5 @@
 import type { ReactNode } from 'react';
-import { Kbd } from '@ui/kit/components/kbd';
 import { cn } from 'cn';
-import { CornerDownLeftIcon } from 'lucide-react';
 
 import type { JobView } from '../../wire/index.ts';
 import { commentsPath, jobPath } from '../../wire/index.ts';
@@ -9,13 +7,14 @@ import { looseCommentsOf, openCountOf, RoundBar } from '@/asks';
 import { LeftNote, needsYou } from '@/comments';
 import { handleLinkClick } from '@/nav';
 import { UnsavedPresses } from '@/outbox';
+import { Keys } from '@/shell/keys';
 import { Lens } from '@/shell/lens';
 
 /** the panel's frame: the job's name, the way between asks and comments, the round's bar and the keys */
 export const Panel = (props: PanelProps) => {
   return (
     <div className = 'flex h-full min-h-0 flex-col'>
-      <header className = 'flex items-center gap-2.5 px-5.5 pt-4 pb-3'>
+      <header className = 'relative z-10 flex items-center gap-2.5 pt-3.5 pr-3.5 pb-3 pl-5.5'>
         <a
           className = 'flex items-center gap-2 rounded-md text-base font-semibold tracking-[-0.01em] transition-colors hover:text-loupe'
           href = '/'
@@ -33,9 +32,10 @@ export const Panel = (props: PanelProps) => {
             { props.job.title }
           </a>
         </h1>
-        <span className = 'ml-auto shrink-0 text-xs text-muted-foreground tabular-nums'>
+        <span className = 'shrink-0 text-xs text-muted-foreground tabular-nums'>
           round { props.job.round }
         </span>
+        <Keys shows = { props.shows } />
       </header>
       <nav
         aria-label = 'asks and comments'
@@ -72,44 +72,6 @@ export const Panel = (props: PanelProps) => {
         }
       />
       <RoundBar isServerGone = { props.isServerGone } job = { props.job } />
-      <footer className = 'flex flex-wrap items-center gap-x-3 gap-y-1 px-5.5 pt-0.5 pb-4 text-xs text-muted-foreground max-md:hidden'>
-        { props.shows === 'asks' ? (
-          <>
-            <span>
-              <Kbd>1</Kbd>–<Kbd>9</Kbd> pick
-            </span>
-            <span>
-              <Kbd>
-                <CornerDownLeftIcon />
-              </Kbd>{ ' ' }
-              tick
-            </span>
-            <span>
-              <Kbd>⌘</Kbd>{ ' ' }
-              <Kbd>
-                <CornerDownLeftIcon />
-              </Kbd>{ ' ' }
-              or hold the tick: send now
-            </span>
-          </>
-        ) : (
-          <span>
-            <Kbd>
-              <CornerDownLeftIcon />
-            </Kbd>{ ' ' }
-            answer
-          </span>
-        ) }
-        <span>
-          <Kbd>j</Kbd> <Kbd>k</Kbd> next, previous
-        </span>
-        <span>
-          <Kbd>c</Kbd> comment
-        </span>
-        <span>
-          <Kbd>esc</Kbd> back to panning
-        </span>
-      </footer>
     </div>
   );
 };
@@ -127,7 +89,7 @@ const Tab = (props: TabProps) => {
       onClick = { handleLinkClick }>
       { props.children }
       { props.count > 0 ? (
-        <span className = 'min-w-4.5 rounded-full bg-loupe px-1.5 text-center text-xs/4.5 font-semibold text-loupe-ink tabular-nums'>
+        <span className = 'min-w-4.5 rounded-full bg-primary px-1.5 text-center text-xs/4.5 font-semibold text-primary-foreground tabular-nums'>
           { props.count }
         </span>
       ) : (

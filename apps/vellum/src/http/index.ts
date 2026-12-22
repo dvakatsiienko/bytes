@@ -22,8 +22,9 @@ export const post = async <T = unknown>(
     method:  'POST',
   });
   const answer: unknown = await response.json().catch(notHeard);
-  // a file somebody is writing right now: nothing was refused
-  if (response.status === 503) throw new UnreachableError(errorOf(answer, 503));
+  // a file somebody is writing right now, a full disk, a job folder that is away: nothing was refused
+  if (response.status >= 500 || response.status === 404)
+    throw new UnreachableError(errorOf(answer, response.status));
   if (!response.ok) throw new Error(errorOf(answer, response.status));
 
   return answer as T;

@@ -7,6 +7,7 @@ import {
   readAsks,
   readJobLog,
   threadsOfAsks,
+  unprintedOf,
 } from '../server/store/index.ts';
 import type { Log } from '../server/store/index.ts';
 import type { HandedOver } from '../wire/index.ts';
@@ -39,15 +40,15 @@ export const replies = async (jobDir: string, filters: string[]) => {
   warnBroken(log.broken);
   if (values.handover) return printAgain(jobDir, log, values.handover);
   const asks = await readAsks(jobDir);
+  const today = threadsOfAsks(asks, log, new Set());
   const hasFilter = Object.keys(values).length > 0;
   const threads = findThreads(log, {
     ask:  values.ask,
     left: values.new
-      ? new Set(
-          leftOf(log, threadsOfAsks(asks, log, new Set())).map(
-            ({ thread }) => thread,
-          ),
-        )
+      ? new Set([
+          ...leftOf(log, today).map(({ thread }) => thread),
+          ...unprintedOf(log, today),
+        ])
       : undefined,
     round:  hasFilter ? round : asks.round,
     search: values.search,

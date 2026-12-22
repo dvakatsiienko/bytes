@@ -62,6 +62,12 @@ const messageSchema = z.discriminatedUnion('kind', [
     /** the id of the `sent` line */
     sent: z.string(),
   }),
+  /** `wait` began to print it; with no `delivered` after it, it was stopped on the way */
+  base.extend({
+    kind: z.literal('printing'),
+    pid:  z.number().int(),
+    sent: z.string(),
+  }),
   /** the designer read an answer, or applied it; `reply` is the version it means */
   aboutAsk.extend({ kind: z.literal('seen'), reply: z.string() }),
   aboutAsk.extend({
@@ -85,6 +91,7 @@ export const foldLog = (messages: readonly Message[]): Log => {
   const threads: Thread[] = [];
   const handovers: Handover[] = [];
   const delivered = new Map<string, Delivery[]>();
+  const printing = new Map<string, Delivery[]>();
   const sentReplies = new Set<string>();
   const lastThreadOf = (ask: string) =>
     threads.findLast((thread) => thread.ask === ask);
@@ -135,6 +142,12 @@ export const foldLog = (messages: readonly Message[]): Log => {
         ]);
         break;
       }
+      case 'printing':
+        printing.set(message.sent, [
+          ...(printing.get(message.sent) ?? []),
+          { at: message.at, pid: message.pid },
+        ]);
+        break;
       case 'seen':
       case 'applied': {
         const thread = threads.find((candidate) =>
@@ -154,6 +167,7 @@ export const foldLog = (messages: readonly Message[]): Log => {
     delivered,
     // the files come round by round, and a late part can sit in an older round's file
     handovers: handovers.toSorted((a, b) => (a.at < b.at ? -1 : 1)),
+    printing,
     sentReplies,
     threads,
   };
@@ -179,6 +193,18 @@ export const leftOf = (log: Log, { current }: Pick<ThreadsOfAsks, 'current'>) =>
       ? [{ name: `${ thread.ask }@${ version.version }`, thread }]
       : [];
   });
+
+/** sent, and no `wait` printed it: nobody was given it yet */
+export const unprintedOf = (
+  log: Log,
+  { current }: Pick<ThreadsOfAsks, 'current'>,
+) =>
+  log.threads.filter(
+    (thread) =>
+      current.has(thread) &&
+      stateOf(log, thread) === 'answered' &&
+      stagedOf(log, thread).length === 0,
+  );
 
 /** the open ask's thread, or undefined when nothing was said about this question */
 export const threadOf = (
@@ -394,6 +420,8 @@ export interface Thread {
 export interface Log {
   /** a `sent` line's id → the waits that printed it */
   delivered:   ReadonlyMap<string, readonly Delivery[]>;
+  /** by the `sent` line a `wait` began to print */
+  printing:    ReadonlyMap<string, readonly Delivery[]>;
   handovers:   readonly Handover[];
   sentReplies: ReadonlySet<string>;
   threads:     readonly Thread[];

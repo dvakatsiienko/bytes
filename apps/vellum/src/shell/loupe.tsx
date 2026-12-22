@@ -160,7 +160,7 @@ const Job = (props: JobProps) => {
         </div>
         <CommentPointer pointer = { pointer } />
       </div>
-      <aside className = 'slab relative z-20 m-3 flex w-[384px] shrink-0 flex-col overflow-hidden rounded-3xl max-md:m-0 max-md:h-[62dvh] max-md:w-full max-md:rounded-b-none'>
+      <aside className = 'slab relative z-20 m-3 flex w-[384px] shrink-0 flex-col overflow-hidden rounded-3xl max-md:m-0 max-md:h-[66dvh] max-md:w-full max-md:rounded-b-none'>
         <Section name = 'panel'>
           <Panel
             isServerGone = { isServerGone }

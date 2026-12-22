@@ -24,7 +24,8 @@ export const Comment = (props: CommentProps) => {
   const board = job.boards.find(({ file }) => file === comment.board);
   const [ first, ...rest ] = comment.words;
   const last = rest.findLast(({ text }) => text !== '');
-  const standing = standingOf(comment);
+  const isUnsaved = write.isUnsaved(comment.number);
+  const standing = isUnsaved ? 'not saved yet' : standingOf(comment);
 
   return (
     <li
@@ -44,9 +45,7 @@ export const Comment = (props: CommentProps) => {
           handleLinkClick(event);
           if (event.detail > 0) event.currentTarget.blur();
         } }>
-        <span
-          aria-hidden
-          className = 'grid size-3 shrink-0 place-items-center text-loupe'>
+        <span aria-hidden className = 'grid size-3 shrink-0 place-items-center'>
           { isOpen ? (
             <span data-lamp className = 'lamp' />
           ) : (
@@ -54,8 +53,8 @@ export const Comment = (props: CommentProps) => {
               className = { cn(
                 'size-2.5 rounded-full rounded-bl-[2px] border-[1.5px]',
                 comment.turn === 'dima'
-                  ? 'border-loupe'
-                  : 'border-muted-foreground/50',
+                  ? 'border-foreground/70'
+                  : 'border-muted-foreground/40',
               ) }
             />
           ) }
@@ -64,24 +63,28 @@ export const Comment = (props: CommentProps) => {
           #{ comment.number }
         </span>
         <span className = 'min-w-0 truncate' title = { comment.address.name }>
-          { comment.address.name }
+          { shortName(comment.address.name) }
         </span>
+        { isOpen ? (
+          <span className = 'ml-auto max-w-[45%] shrink-0 truncate'>
+            on { board?.title ?? comment.board }
+          </span>
+        ) : null }
         { isMoved ? (
           <span className = 'shrink-0 rounded-sm border border-dashed px-1.5'>
             moved
           </span>
         ) : null }
         { standing ? (
-          <span data-standing className = 'ml-auto shrink-0'>
+          <span
+            data-standing
+            className = { cn('ml-auto shrink-0', isUnsaved && 'text-destructive') }>
             { standing }
           </span>
         ) : null }
       </a>
       { isOpen ? (
-        <div className = 'flex flex-col gap-3.5 px-3.5 pb-3.5'>
-          <p className = '-mt-1 text-xs text-muted-foreground'>
-            on { board?.title ?? comment.board }
-          </p>
+        <div className = 'flex flex-col gap-3.5 px-3.5 pt-1.5 pb-3.5'>
           { isMoved ? <MovedNote comment = { comment } /> : null }
           <Words words = { comment.words } />
           <UnsavedWords words = { write.unsavedWordsOf(comment.number) } />
@@ -318,6 +321,13 @@ const DID = {
 
 /** the press leaves the focus in the line, so its words are not sent on their own first */
 const keepFocus = (event: MouseEvent) => event.preventDefault();
+
+/** «voice: Jessica › Jessica» says one name twice */
+const shortName = (name: string) =>
+  name
+    .split(' › ')
+    .filter((part, index, parts) => !parts[ index - 1 ]?.endsWith(part))
+    .join(' › ');
 
 const nameOf = (by: string) => (by === 'dima' ? 'you' : by);
 

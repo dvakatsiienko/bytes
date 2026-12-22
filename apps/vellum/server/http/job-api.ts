@@ -82,6 +82,12 @@ export const routeJob = async (
 
       return send(res, 200, { ok: true });
     }
+    case 'POST printing': {
+      const { pid, sent } = asked(deliveredBody, await readBody(req));
+      await markDelivered(job.dir, sent, pid, 'printing');
+
+      return send(res, 200, { ok: true });
+    }
     case 'POST mark': {
       const body = markBody.safeParse(await readBody(req));
       if (!body.success)

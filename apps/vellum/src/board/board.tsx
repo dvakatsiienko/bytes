@@ -133,8 +133,8 @@ export const Board = (props: BoardProps) => {
             initial = {{ opacity: 0 }}
             transition = {{ duration: props.isPointing ? 0 : 0.16 }}
             style = {{
-              // the ring stands 3 screen px off the pin, so its corner is the pin's corner plus that gap
-              borderRadius: `calc(${ ring.radius }px + 3px / var(--zoom, 1))`,
+              // the ring ends 5 screen px off the pin, so its corner is the pin's corner plus that gap
+              borderRadius: `calc(${ ring.radius }px + 5px / var(--zoom, 1))`,
               height:       ring.h,
               left:         ring.x,
               top:          ring.y,

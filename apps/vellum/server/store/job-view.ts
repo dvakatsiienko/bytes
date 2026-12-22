@@ -55,6 +55,10 @@ export const readJob = async (jobDir: string): Promise<JobView> => {
     log,
     new Map(boards.map((board) => [ board.file, board.pins ])),
   );
+  /** its file is being written anew: the server holds the round for it, so no tick may promise to send */
+  const isAway = (file: string) =>
+    Object.hasOwn(canvas.boards, file) &&
+    !boards.some((board) => board.file === file);
   const askViews = asks.asks.map((ask): AskView => {
     const thread = threadOf(log, ask, asks.round);
 
@@ -62,6 +66,7 @@ export const readJob = async (jobDir: string): Promise<JobView> => {
       ...ask,
       answer:   thread && answerOf(thread, ask),
       applied:  thread?.applied && { in: thread.applied.in },
+      isAway:   isAway(ask.board),
       isMoved:  moved.has(ask.id),
       isStaged: thread !== undefined && stagedOf(log, thread).length > 0,
       state:    askStateOf(ask, asks, log),

@@ -29,9 +29,11 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
   const listeners = new Set<() => void>();
 
   const read = (): readonly Press[] =>
-    [ ...storedPresses(), ...unkept.values() ].toSorted((a, b) =>
-      a.place < b.place ? -1 : 1,
-    );
+    [
+      // one that grew past the room the browser has is still in there as it was
+      ...storedPresses().filter(({ place }) => !unkept.has(place)),
+      ...unkept.values(),
+    ].toSorted((a, b) => (a.place < b.place ? -1 : 1));
   const look = (): Outbox => ({
     held:    new Map(held),
     isKept:  unkept.size === 0,
@@ -161,11 +163,16 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
       tell();
       wake();
     },
-    /** he wants a stopped one all the same, with all that stood behind it */
-    pressAgain: (press: Press, how = (one: Press) => one) => {
+    /** he wants a stopped one all the same, with all that stood behind it; what `how` makes nothing of is let go */
+    pressAgain: (
+      press: Press,
+      how: (one: Press) => Press | undefined = (one) => one,
+    ) => {
       for (const one of groupOf(read(), press)) {
         const { behind: _behind, refused: _refused, ...rest } = one;
-        keep(how(withoutSaw(rest)));
+        const again = how(withoutSaw(rest));
+        if (again) keep(again);
+        else forget(one);
       }
       tell();
       wake();
@@ -273,7 +280,7 @@ const leansOn = (later: Press, before: Press) =>
   (!isOnlyWords(later) &&
     subjectsOf(later).some((one) => subjectsOf(before).includes(one)));
 
-const isOnlyWords = (press: Press) =>
+export const isOnlyWords = (press: Press) =>
   press.call === 'answer'
     ? press.body.pick === null && press.body.isReady === undefined
     : press.call === 'comments' &&

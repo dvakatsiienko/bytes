@@ -96,6 +96,10 @@ const onVisibility = (onChange: () => void) => {
   return () => document.removeEventListener('visibilitychange', onChange);
 };
 
+/** a job read once, for a glance at it: no channel of its own, so a list of them stays cheap */
+export const useJobGlance = (job: string) =>
+  useQuery({ ...jobOptions(job), staleTime: 60_000 }).data;
+
 /** the jobs this server holds, by name */
 export const useJobs = () => useQuery(jobsOptions);
 
@@ -143,11 +147,19 @@ const withPresses = (view: JobView, presses: readonly Press[]) =>
   presses.reduce((job, press) => {
     if (press.call !== 'answer' && press.call !== 'reopen') return job;
 
+    const { id } = press.body;
+    const asks = job.asks.map((ask) =>
+      ask.id === id ? withPress(ask, press) : ask,
+    );
+    const isReady = asks.some(
+      (ask) => ask.id === id && ask.isStaged && ask.state === 'answered',
+    );
+
     return {
       ...job,
-      asks: job.asks.map((ask) =>
-        ask.id === press.body.id ? withPress(ask, press) : ask,
-      ),
+      asks,
+      unsent:
+        isReady && !job.unsent.includes(id) ? [ ...job.unsent, id ] : job.unsent,
     };
   }, view);
 

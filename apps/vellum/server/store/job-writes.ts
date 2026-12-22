@@ -66,6 +66,13 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
   // a press sent again after a lost reply must not undo a newer one; cut short before its handover, it goes on from there
   if (heard && (isReworded || heard.thread.replies.at(-1) !== heard.reply))
     return;
+  // it landed: whatever changed in the job since refuses nothing
+  if (heard && saysNoMore(input, standingOf(heard.thread.replies))) {
+    if (standingOf(heard.thread.replies).ready)
+      await handOverIfLast(jobDir, asks, input);
+
+    return;
+  }
   if (!ask) throw new InputError(`no ask ${ input.id } in asks.json`);
   if (isReworded)
     throw new InputError(
@@ -138,9 +145,17 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
       },
     ]);
   } else if (!(input.sendNow || isKnown)) return;
-  if (!ready) return;
-  // the tick that closes the last open ask hands the round over; the others wait for it, or for a send
+  if (ready) await handOverIfLast(jobDir, asks, input);
+};
+
+/** the tick that closes the last open ask hands the round over; the others wait for it, or for a send */
+const handOverIfLast = async (
+  jobDir: string,
+  asks: Asks,
+  input: AnswerInput,
+) => {
   const after = await readJobLog(jobDir);
+  const moved = await movedOnDisk(jobDir, asks, after);
   if (isRoundAnswered(asks, after, moved))
     await handOver(jobDir, asks, after, moved, 'all answered');
   else if (input.sendNow)
@@ -158,6 +173,17 @@ const heardIn = (log: JobLog, key: string | undefined) => {
 
   return undefined;
 };
+
+/** a press that landed can come again with more: the note was saved alone, and Enter ticks it */
+const saysNoMore = (
+  { isReady, option, pick }: AnswerInput,
+  standing: ReturnType<typeof standingOf>,
+) =>
+  (isReady === undefined || isReady === standing.ready) &&
+  (pick === null ||
+    (pick === 'you decide'
+      ? standing.youDecide
+      : option !== undefined && option === standing.pick));
 
 /** he changes an answer that was built since he looked: he should know that first */
 const checkApplied = (
@@ -371,10 +397,19 @@ const markNow = async (jobDir: string, mark: Mark): Promise<Marked> => {
 };
 
 /** `wait` printed this `sent` line; said beside it, and only once the words are out */
-export const markDelivered = (jobDir: string, sent: string, pid: number) =>
-  inTurn(jobDir, () => deliveredNow(jobDir, sent, pid));
+export const markDelivered = (
+  jobDir: string,
+  sent: string,
+  pid: number,
+  kind: 'delivered' | 'printing' = 'delivered',
+) => inTurn(jobDir, () => deliveredNow(jobDir, sent, pid, kind));
 
-const deliveredNow = async (jobDir: string, sent: string, pid: number) => {
+const deliveredNow = async (
+  jobDir: string,
+  sent: string,
+  pid: number,
+  kind: 'delivered' | 'printing',
+) => {
   const { round } = await readAsks(jobDir);
   const log = await readJobLog(jobDir);
   const handover = log.handovers.find(({ id }) => id === sent);
@@ -388,7 +423,7 @@ const deliveredNow = async (jobDir: string, sent: string, pid: number) => {
   await appendLog(jobDir, reply?.round ?? handover.round, [
     {
       ...lineOf('designer', round),
-      kind: 'delivered',
+      kind,
       pid,
       sent,
     },

@@ -1,8 +1,7 @@
 import type { ComponentProps } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { Kbd } from '@ui/kit/components/kbd';
-import { cn } from 'cn';
-import { MapPinOffIcon } from 'lucide-react';
+import { CheckIcon, MapPinOffIcon } from 'lucide-react';
 
 import type { BoardView } from '../../wire/index.ts';
 import { boardPath } from '../../wire/index.ts';
@@ -189,14 +188,16 @@ const Choice = (props: ChoiceProps) => {
         onKeyDown = { ignoreRepeat }
         // the press leaves the focus in the line, so its words go with the pick, in one save
         onMouseDown = { (event) => event.preventDefault() }>
-        <Kbd>{ props.digit }</Kbd>
+        <Kbd>
+          { props.isPicked ? (
+            <CheckIcon aria-hidden strokeWidth = { 3.5 } />
+          ) : (
+            props.digit
+          ) }
+        </Kbd>
         <span className = 'min-w-0 flex-1 wrap-break-word'>{ props.children }</span>
         { props.isRecommended ? (
-          <span
-            className = { cn(
-              'shrink-0 text-xs',
-              props.isPicked ? 'opacity-80' : 'text-muted-foreground',
-            ) }>
+          <span className = 'shrink-0 text-xs text-muted-foreground'>
             recommended
           </span>
         ) : null }

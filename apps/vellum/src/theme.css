@@ -7,25 +7,32 @@
   --color-desk-ink: var(--desk-ink);
   --color-loupe: var(--loupe);
   --color-loupe-ink: var(--loupe-ink);
+  --color-done: var(--done);
+  --color-done-ink: var(--done-ink);
 }
 
 /* one matte ceramic tool on a desk. the slab is its body, a tile the part that is raised for him,
    a well is pressed in and takes words, a key is low and sinks when it is picked. nothing shines.
    the loupe colour is the one lamp: it is on where he should look, and nowhere else */
 :root {
-  --desk: #dedbd4;
-  --desk-ink: #56524b;
-  --desk-dot: #c9c5bc;
-  /* 5:1 on every part of the slab: the lamp also lights 12px words */
-  --loupe: #bf3f0a;
+  --desk: #cfcbc2;
+  --desk-ink: #4b473f;
+  --desk-dot: #bcb7ac;
+  /* a purple on the red side: the boards of speak have a blue one of their own. 6:1 on every part of the slab */
+  --loupe: oklch(0.49 0.22 314);
+  /* ready and sent, a small fill with dark ink on it; as text it would fail on the light slab */
+  --done: oklch(0.88 0.2 124);
+  --done-ink: #20260a;
   --loupe-ink: #ffffff;
+  /* the boards keep their colours in both themes, and so does what is drawn on them */
+  --ring-line: oklch(0.56 0.26 314);
 
-  --background: #f4f2ed;
+  --background: #f6f3ee;
   --foreground: #24211d;
-  --card: #fdfcfa;
+  --card: #fffefc;
   --card-foreground: #24211d;
-  --muted: #e9e6df;
-  --muted-foreground: #645f57;
+  --muted: #e3dfd6;
+  --muted-foreground: #5f5a51;
   --primary: #2c2925;
   --primary-foreground: #f8f6f2;
   --border: #dcd8cf;
@@ -33,26 +40,31 @@
   --ring: #7a746a;
   --destructive: #b3251e;
 
+  --key: #fffefc;
+  --pressed: #dad5ca;
   --edge-light: rgb(255 255 255 / 0.9);
-  --edge-dark: rgb(62 50 34 / 0.13);
+  --edge-dark: rgb(62 50 34 / 0.1);
   --cast: 62 50 34;
-  --cast-slab: 0.2;
-  --cast-key: 0.09;
-  --sink: rgb(62 50 34 / 0.12);
+  --cast-slab: 0.38;
+  --cast-key: 0.22;
+  --sink: rgb(62 50 34 / 0.2);
+  --bevel: linear-gradient(rgb(255 255 255 / 0.5), rgb(62 50 34 / 0.05));
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .26 0 0 0 -.1'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url%28%23g%29'/%3E%3C/svg%3E");
 }
 
 .dark {
-  --desk: #121110;
+  --desk: #0f0e0d;
   --desk-ink: #97918a;
-  --desk-dot: #2a2826;
-  --loupe: #ff7f52;
-  --loupe-ink: #1b0d07;
+  --desk-dot: #242220;
+  --loupe: oklch(0.76 0.16 314);
+  --loupe-ink: #1f0a28;
+  --done: oklch(0.88 0.19 124);
 
-  --background: #1d1b1a;
+  --background: #211f1d;
   --foreground: #f0ede8;
-  --card: #282523;
+  --card: #2e2b28;
   --card-foreground: #f0ede8;
-  --muted: #151413;
+  --muted: #171514;
   --muted-foreground: #a8a199;
   --primary: #ebe6de;
   --primary-foreground: #211e1b;
@@ -61,12 +73,16 @@
   --ring: #a39c92;
   --destructive: #ff8a7d;
 
-  --edge-light: rgb(255 244 230 / 0.07);
+  --key: #393531;
+  --pressed: #131110;
+  --edge-light: rgb(255 244 230 / 0.08);
   --edge-dark: rgb(255 244 230 / 0.1);
   --cast: 0 0 0;
   --cast-slab: 0.55;
   --cast-key: 0.3;
-  --sink: rgb(0 0 0 / 0.45);
+  --sink: rgb(0 0 0 / 0.55);
+  --bevel: linear-gradient(rgb(255 244 230 / 0.05), rgb(0 0 0 / 0.1));
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .17 0 0 0 -.06'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url%28%23g%29'/%3E%3C/svg%3E");
 }
 
 @layer base {
@@ -100,10 +116,12 @@
 /* the boards run on under the slab: the view is framed beside it, the desk is one */
 .loupe-desk {
   --dots: radial-gradient(var(--desk-dot) 1.1px, transparent 1.2px);
-  background: var(--desk);
+  background: var(--grain) 0 0 / 120px var(--desk);
 }
 .loupe-desk:not(:has(.loupe-surface)) {
-  background: var(--dots) 0 0 / 22px 22px var(--desk);
+  background:
+    var(--grain) 0 0 / 120px,
+    var(--dots) 0 0 / 22px 22px var(--desk);
 }
 .loupe-desk .loupe-surface {
   overflow: visible !important;
@@ -133,11 +151,16 @@
 }
 
 /* zoom-independent lines: the content element carries --zoom, set on every transform */
-.loupe-ring {
-  outline: calc(2px / var(--zoom, 1)) solid var(--loupe);
-  outline-offset: calc(3px / var(--zoom, 1));
-  box-shadow: 0 calc(4px / var(--zoom, 1)) calc(18px / var(--zoom, 1))
-    calc(3px / var(--zoom, 1)) color-mix(in srgb, var(--loupe) 26%, transparent);
+.loupe-ring::after {
+  content: '';
+  position: absolute;
+  inset: calc(-5px / var(--zoom, 1));
+  border: calc(2.5px / var(--zoom, 1)) solid var(--ring-line);
+  border-radius: inherit;
+  /* a pale edge, so it stands on any art, a violet one too */
+  outline: calc(1.5px / var(--zoom, 1)) solid rgb(255 255 255 / 0.9);
+  box-shadow: 0 calc(4px / var(--zoom, 1)) calc(16px / var(--zoom, 1))
+    calc(2px / var(--zoom, 1)) rgb(0 0 0 / 0.22);
 }
 /* a sheet on the desk */
 .loupe-sheet {
@@ -171,64 +194,66 @@
 }
 
 .slab {
-  background: var(--background);
+  background: var(--grain) 0 0 / 120px var(--background);
   box-shadow:
     inset 0 1px 0 var(--edge-light),
-    0 0 0 1px var(--edge-dark),
-    0 2px 5px rgb(var(--cast) / 0.07),
-    0 22px 48px -16px rgb(var(--cast) / var(--cast-slab));
+    0 2px 4px rgb(var(--cast) / 0.1),
+    0 24px 48px -14px rgb(var(--cast) / var(--cast-slab));
 }
 .tile {
-  background: var(--card);
+  background: var(--grain) 0 0 / 120px var(--card);
   box-shadow:
     inset 0 1px 0 var(--edge-light),
-    0 0 0 1px var(--edge-dark),
-    0 1px 2px rgb(var(--cast) / 0.06),
-    0 10px 20px -12px rgb(var(--cast) / calc(var(--cast-slab) * 0.8));
+    0 1px 2px rgb(var(--cast) / 0.12),
+    0 10px 22px -10px rgb(var(--cast) / calc(var(--cast-slab) * 0.7));
 }
 .well {
-  background: var(--muted);
+  background: var(--grain) 0 0 / 120px var(--muted);
   border-color: transparent;
   box-shadow:
     inset 0 1px 2px var(--sink),
     inset 0 0 0 1px color-mix(in srgb, var(--sink) 45%, transparent);
 }
 .key {
-  background: var(--card);
+  background:
+    var(--grain) 0 0 / 120px,
+    var(--bevel) var(--key);
   border-color: transparent;
   box-shadow:
     inset 0 1px 0 var(--edge-light),
     0 0 0 1px var(--edge-dark),
-    0 1.5px 0 var(--edge-dark),
-    0 3px 6px -2px rgb(var(--cast) / var(--cast-key));
+    0 2px 4px -1px rgb(var(--cast) / var(--cast-key));
   transition:
     background-color 120ms ease-out,
     box-shadow 120ms ease-out,
     translate 120ms ease-out;
   &:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--card) 94%, var(--foreground));
+    background:
+      var(--grain) 0 0 / 120px,
+      var(--bevel) color-mix(in srgb, var(--key) 94%, var(--foreground));
   }
   &:active:not(:disabled),
   &[aria-pressed='true'] {
     translate: 0 1px;
   }
+  /* pressed in, a step deeper than a well */
   &[aria-pressed='true'] {
-    background: var(--primary);
-    color: var(--primary-foreground);
-    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.35);
+    background: var(--grain) 0 0 / 120px var(--pressed);
+    color: var(--foreground);
+    box-shadow:
+      inset 0 2px 4px var(--sink),
+      inset 0 0 0 1px var(--sink);
   }
   &:focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
 }
-.well:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 1px;
-}
 /* the one key that is next */
 .key-lit:not([aria-pressed='true']):not(:disabled) {
-  background: var(--loupe);
+  background:
+    var(--grain) 0 0 / 120px,
+    linear-gradient(rgb(255 255 255 / 0.1), rgb(0 0 0 / 0.1)) var(--loupe);
   color: var(--loupe-ink);
   &:hover {
     background: color-mix(in srgb, var(--loupe) 90%, var(--foreground));
@@ -245,7 +270,12 @@
   background: var(--muted);
   box-shadow: inset 0 1px 1.5px var(--sink);
 }
-.key[aria-pressed='true'] [data-slot='kbd'],
+.key[aria-pressed='true'] [data-slot='kbd'] {
+  padding: 0;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: none;
+}
 .key-lit [data-slot='kbd'] {
   background: color-mix(in srgb, currentcolor 18%, transparent);
   color: inherit;

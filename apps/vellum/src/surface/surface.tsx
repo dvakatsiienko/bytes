@@ -196,7 +196,9 @@ export const Surface = (props: SurfaceProps) => {
       <div
         key = { board.file }
         className = {
-          isFramed ? 'absolute bg-loupe' : 'absolute bg-muted-foreground/40'
+          isFramed
+            ? 'absolute bg-muted-foreground/60'
+            : 'absolute bg-muted-foreground/30'
         }
         style = {{
           height: board.h,
@@ -251,7 +253,7 @@ export const Surface = (props: SurfaceProps) => {
         onPointerDown = { handleMapPress }
         onPointerUp = { handleMapRelease }>
         <MiniMap
-          borderColor = 'var(--loupe)'
+          borderColor = 'var(--foreground)'
           height = { 120 }
           maskColor = 'color-mix(in srgb, var(--background) 45%, transparent)'
           width = { Math.round(

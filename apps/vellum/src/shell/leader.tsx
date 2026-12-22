@@ -3,9 +3,9 @@ import { useEffect, useRef } from 'react';
 import { MOVED_EVENT } from '@/board';
 
 /**
- * The hairline from what is open in the panel to its spot on the board: out of
- * the lamp, down the gap beside the panel, then level to the ring. It is drawn
- * by hand on every move of the view, so it never lags a frame behind it.
+ * The hairline from what is open in the panel towards its spot: out of the lamp,
+ * along the gap beside the panel, to the edge of the board level with the ring.
+ * It never crosses a board, since that is what he judges. It is drawn by hand on every move of the view, so it never lags a frame behind it.
  */
 export const Leader = (props: { place: string }) => {
   const pathRef = useRef<SVGPathElement>(null);
@@ -66,24 +66,29 @@ const lineNow = () => {
   const to = ring.getBoundingClientRect();
   const startX = from.x + from.width / 2 - LAMP_PX;
   const startY = from.y + from.height / 2;
-  const x = to.right + RING_PX;
+  const sheet = ring.closest('[data-board]')?.getBoundingClientRect();
   const y = to.y + to.height / 2;
   const gap = slab.x - GAP_PX;
   if (
+    !sheet ||
     startY < list.top ||
     startY > list.bottom ||
     y < 0 ||
     y > innerHeight ||
-    to.right < 0 ||
-    x > gap - CORNER_PX
+    to.right < 0
   )
     return null;
+  // a board that runs on under the panel has no edge to stop at: the line ends level with the ring
+  const x = Math.min(gap, Math.max(sheet.right, to.right + RING_PX));
   const drop = y - startY;
   const corner = Math.min(CORNER_PX, Math.abs(drop) / 2);
   const turn = Math.sign(drop) * corner;
 
   return {
-    d: `M${ startX } ${ startY }H${ gap + corner }L${ gap } ${ startY + turn }V${ y - turn }L${ gap - corner } ${ y }H${ x }`,
+    d:
+      x > gap - CORNER_PX
+        ? `M${ startX } ${ startY }H${ gap + corner }L${ gap } ${ startY + turn }V${ y }`
+        : `M${ startX } ${ startY }H${ gap + corner }L${ gap } ${ startY + turn }V${ y - turn }L${ gap - corner } ${ y }H${ x }`,
     x,
     y,
   };

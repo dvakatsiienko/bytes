@@ -58,10 +58,11 @@ export const Bubbles = (props: BubblesProps) => {
         title = { comment.words[ 0 ]?.text }
         className = { cn(
           'loupe-bubble absolute grid place-items-center rounded-full rounded-bl-[3px] border-2 text-xs font-semibold tabular-nums shadow-[0_3px_8px_-2px_rgb(0_0_0/0.35)] transition-colors',
-          comment.turn === 'dima' || isOpen
-            ? 'border-card bg-loupe text-loupe-ink'
-            : 'border-card bg-primary text-primary-foreground',
-          isOpen ? 'z-11' : 'z-10',
+          isOpen ? 'z-11 border-card bg-(--ring-line) text-white' : 'z-10',
+          !isOpen &&
+            (comment.turn === 'dima'
+              ? 'border-card bg-primary text-primary-foreground'
+              : 'border-primary/60 bg-card text-foreground'),
         ) }
         style = {{
           height: BUBBLE_PX,

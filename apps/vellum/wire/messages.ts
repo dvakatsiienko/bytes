@@ -113,6 +113,8 @@ export interface AskView {
   applied:    { in: string } | undefined;
   board:      string;
   id:         string;
+  /** its board is on the canvas and has no file: the round waits for it */
+  isAway?:    boolean;
   isMoved:    boolean;
   /** a change waits for the next handover */
   isStaged:   boolean;

@@ -1,4 +1,4 @@
-/** the loupe itself: a lens with its lit centre */
+/** the loupe itself: a lens and what it holds */
 export const Lens = (props: { className?: string }) => {
   return (
     <svg
@@ -13,7 +13,7 @@ export const Lens = (props: { className?: string }) => {
         strokeLinecap = 'round'
         strokeWidth = '2.6'
       />
-      <circle className = 'fill-loupe' cx = '8.5' cy = '8.5' r = '2.6' />
+      <circle cx = '8.5' cy = '8.5' fill = 'currentColor' r = '2.6' />
     </svg>
   );
 };

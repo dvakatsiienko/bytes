@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { Kbd } from '@ui/kit/components/kbd';
 import { cn } from 'cn';
@@ -14,6 +15,7 @@ import {
 import { sendToDesigner } from '@/asks/client.ts';
 import { clockOf } from '@/clock';
 import { isStopped, useOutbox } from '@/outbox';
+import type { Press } from '@/outbox';
 
 /**
  * The round goes to the designer in one handover: by itself with the last tick,
@@ -21,22 +23,32 @@ import { isStopped, useOutbox } from '@/outbox';
  * this round alone, and never calls something sent while a change still waits.
  */
 export const RoundBar = (props: { isServerGone: boolean; job: JobView }) => {
-  const isSending = useOutbox().presses.some(
+  const { presses } = useOutbox();
+  const isSending = presses.some(
     (press) =>
       press.call === 'send' &&
       press.job === props.job.name &&
       !isStopped(press),
   );
   const staged = stagedCountOf(props.job);
-  const comments = props.job.unsentComments;
+  // «send all» takes what was said until now, also what the server has not heard yet
+  const comments =
+    props.job.unsentComments + pendingCountOf(presses, props.job);
   const canSend = staged + comments > 0;
   // no tick is left that would send them
   const isLast = canSend && openCountOf(props.job.asks) === 0;
+  const hint = (() => {
+    if (staged === 0) return undefined;
+
+    return isLast
+      ? 'nothing else is open: «send all» sends them'
+      : 'they go with the last tick, or now with «send all»';
+  })();
+  const hintId = useId();
 
   return (
-    <div className = 'flex flex-col gap-2 border-t px-5.5 pt-3.5 pb-3 text-sm text-muted-foreground'>
-      <Meter job = { props.job } />
-      <div className = 'flex items-center gap-3'>
+    <div className = 'flex items-center gap-3 px-5.5 pt-3 pb-4 text-sm text-muted-foreground max-md:pb-3'>
+      <div className = 'flex min-w-0 flex-1 flex-col gap-0.5'>
         <output>
           <RoundStatus job = { props.job } />
           { comments > 0 ? (
@@ -45,51 +57,51 @@ export const RoundBar = (props: { isServerGone: boolean; job: JobView }) => {
             </span>
           ) : null }
         </output>
-        <Button
-          disabled = { !canSend || isSending }
-          variant = 'ghost'
-          className = { cn(
-            'key ml-auto h-9 rounded-xl px-3.5',
-            isLast && 'key-lit',
-          ) }
-          onClick = { () => sendToDesigner(props.job.name) }>
-          { staged === 0 && comments > 0
-            ? `send ${ countOf(comments) }`
-            : 'send all' }
-        </Button>
+        <Listening
+          isServerGone = { props.isServerGone }
+          listens = { props.job.listens }
+        />
       </div>
-      <Listening
-        isServerGone = { props.isServerGone }
-        listens = { props.job.listens }
-      />
-    </div>
-  );
-};
-
-/** the round at a glance, a mark an ask, in their order: what waits, what is ready, what is gone */
-const Meter = (props: { job: JobView }) => {
-  if (props.job.asks.length === 0) return null;
-  const markListJSX = props.job.asks.map((ask) => {
-    return (
-      <span
-        key = { ask.id }
+      <Button
+        aria-describedby = { hintId }
+        disabled = { !canSend || isSending }
+        title = { hint }
+        variant = 'ghost'
         className = { cn(
-          'h-1.5 flex-1 rounded-full transition-colors duration-150',
-          ask.state === 'open' && 'well',
-          ask.state === 'open' && hasChoice(ask) && 'bg-loupe!',
-          ask.state !== 'open' &&
-            (ask.isStaged ? 'bg-primary' : 'bg-muted-foreground/40'),
+          'key h-10 rounded-xl px-4 text-foreground',
+          isLast && 'key-lit',
         ) }
-      />
-    );
-  });
-
-  return (
-    <div aria-hidden className = 'flex gap-1'>
-      { markListJSX }
+        onClick = { () => sendToDesigner(props.job.name) }>
+        { staged === 0 && comments > 0
+          ? `send ${ countOf(comments) }`
+          : 'send all' }
+      </Button>
+      <span className = 'sr-only' id = { hintId }>
+        { hint }
+      </span>
     </div>
   );
 };
+
+/** the comments with words on their way that the server does not count yet */
+const pendingCountOf = (presses: readonly Press[], job: JobView) =>
+  new Set(
+    presses.flatMap((press) =>
+      press.call === 'comments' &&
+      press.job === job.name &&
+      !press.isQuiet &&
+      !isStopped(press)
+        ? press.body.writes.flatMap((write): (number | string)[] => {
+            if (!('comment' in write)) return [ write.id ];
+            const comment = job.comments.find(
+              ({ number }) => number === write.comment,
+            );
+
+            return comment?.isUnsent ? [] : [ write.comment ];
+          })
+        : [],
+    ),
+  ).size;
 
 const countOf = (comments: number) =>
   `${ comments } ${ comments === 1 ? 'comment' : 'comments' }`;
@@ -102,10 +114,10 @@ const Listening = (props: {
   if (props.isServerGone)
     return (
       <p
-        className = 'flex gap-2 text-destructive'
+        className = 'flex gap-2 text-xs text-destructive'
         data-listens = 'gone'
         role = 'alert'>
-        <UnplugIcon aria-hidden className = 'mt-0.5 size-4 shrink-0' />
+        <UnplugIcon aria-hidden className = 'mt-0.5 size-3.5 shrink-0' />
         <span>
           vellum's server is gone; any agent's vellum command starts it again.
           What you press or type is kept here
@@ -124,7 +136,7 @@ const Listening = (props: {
     <p className = 'flex items-center gap-2 text-xs' data-listens = 'no'>
       <span
         aria-hidden
-        className = 'size-2 shrink-0 rounded-full border border-current'
+        className = 'mt-1 size-2 shrink-0 self-start rounded-full border border-current'
       />
       nobody listens now: the designer gets it when it starts
     </p>
@@ -173,13 +185,6 @@ const RoundStatus = (props: { job: JobView }) => {
         ? `, ${ unsentFromBefore } from the last round`
         : null }
       { waiting }
-      { unsent.length > 0 ? (
-        <span className = 'block text-xs text-balance'>
-          { open > 0
-            ? 'they go with the last tick, or now with «send all»'
-            : 'nothing else is open: «send all» sends them' }
-        </span>
-      ) : null }
     </span>
   );
 };
@@ -207,7 +212,7 @@ export const RoundSummary = (props: { job: JobView }) => {
   if (open === 0)
     return (
       <p>
-        <CheckIcon aria-hidden className = 'mr-1 inline size-4 text-loupe' />
+        <CheckIcon aria-hidden className = 'mr-1.5 inline size-4' />
         { stagedCountOf(props.job) > 0
           ? 'every ask is answered — «send all» hands over your last changes'
           : 'every ask is answered' }

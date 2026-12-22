@@ -1,4 +1,5 @@
 import { Button } from '@ui/kit/components/button';
+import { cn } from 'cn';
 import { CheckIcon } from 'lucide-react';
 
 import type { AskView } from '../../wire/index.ts';
@@ -49,7 +50,13 @@ export const TickButton = (props: TickButtonProps) => {
         aria-hidden
         className = 'absolute inset-0 origin-left scale-x-0 bg-current opacity-20'
       />
-      <CheckIcon aria-hidden className = { props.canTick ? '' : 'opacity-40' } />
+      <CheckIcon
+        aria-hidden
+        className = { cn(
+          isTicked && 'rounded-full bg-done p-0.5 text-done-ink',
+          !props.canTick && 'opacity-40',
+        ) }
+      />
       { label }
     </Button>
   );

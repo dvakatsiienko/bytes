@@ -30,6 +30,7 @@ export { repliesDir } from './log-file.ts';
 export {
   handoversFor,
   leftOf,
+  unprintedOf,
   standingOf,
   stateOf,
   versionsOf,
