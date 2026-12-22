@@ -9,7 +9,7 @@ import { Comment } from '@/comments/comment';
 import { groupOf, groupsOf } from '@/comments/comment-order.ts';
 import type { Placed } from '@/comments/comment-order.ts';
 import { dropDraft, lineName, useDrafts } from '@/comments/drafts.ts';
-import { handleLinkClick, navigate } from '@/nav';
+import { handleLinkClick, letterOf, navigate } from '@/nav';
 
 /**
  * The job's comments, one open at a time: first what waits for his word, then
@@ -83,8 +83,9 @@ export const CommentPanel = (props: CommentPanelProps) => {
         isTaken(event.target, event.key)
       )
         return;
-      if (event.key === 'j') step(1);
-      if (event.key === 'k') step(-1);
+      const letter = letterOf(event);
+      if (letter === 'j') step(1);
+      if (letter === 'k') step(-1);
       if (event.key === 'Enter') {
         const line = document.querySelector<HTMLTextAreaElement>(
           '[data-line*="/reply/"]',
