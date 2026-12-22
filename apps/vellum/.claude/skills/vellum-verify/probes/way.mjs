@@ -256,6 +256,22 @@ const throughComments = async () => {
     comments.map(({ state, turn }) => [ state, turn ]),
   );
 
+  const copied = js(() => {
+    const range = document.createRange();
+    range.selectNodeContents(document.querySelector('[data-title]'));
+    getSelection().removeAllRanges();
+    getSelection().addRange(range);
+    const words = getSelection().toString();
+    getSelection().removeAllRanges();
+
+    return [ words, document.querySelector('[data-title] [title]').title ];
+  });
+  check(
+    'a name cut on screen is copied whole, once',
+    copied[ 0 ] === copied[ 1 ] && copied[ 1 ].length > 16,
+    copied,
+  );
+
   // the overview is still there, inside the job
   js(() => document.querySelector('aside h1 a').click());
   await rest(500);

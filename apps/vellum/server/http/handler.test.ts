@@ -1,5 +1,11 @@
 import { once } from 'node:events';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -72,4 +78,31 @@ it('knows no job outside its folder', async () => {
     `${ origin }/api/jobs/..%2F${ root.split('/').pop() }%2Fcv`,
   );
   expect(climbed.status).toBe(404);
+});
+
+it('serves and reads no board outside the jobs folder, by a link or by its path', async () => {
+  const outside = mkdtempSync(join(tmpdir(), 'vellum-outside-'));
+  writeFileSync(join(outside, 'canvas.json'), '{"boards":{}}');
+  writeFileSync(join(outside, 'secret.txt'), 'secret');
+  const asks = (boards: string) =>
+    JSON.stringify({ asks: [], boards, round: 1 });
+  mkdirSync(join(root, 'linked'));
+  symlinkSync(outside, join(root, 'linked/boards'));
+  writeFileSync(join(root, 'linked/asks.json'), asks('boards'));
+  mkdirSync(join(root, 'climbs'));
+  writeFileSync(join(root, 'climbs/asks.json'), asks(outside));
+  // another job's boards are no secret
+  mkdirSync(join(root, 'shares'));
+  writeFileSync(join(root, 'shares/asks.json'), asks('../cv/boards'));
+  symlinkSync(
+    join(outside, 'secret.txt'),
+    join(root, 'speak/boards/secret.txt'),
+  );
+  const get = async (path: string) => (await fetch(`${ origin }${ path }`)).status;
+
+  expect(await get('/boards/linked/secret.txt')).toBe(400);
+  expect(await get('/boards/climbs/secret.txt')).toBe(400);
+  expect(await get(jobApi('linked'))).toBe(400);
+  expect(await get('/boards/speak/secret.txt')).toBe(404);
+  expect(await get('/boards/shares/a.dc.html')).toBe(200);
 });

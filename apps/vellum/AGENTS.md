@@ -87,7 +87,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
 ## The designer's loop
 
 1. write `asks.json` in the job: `round`, `boards` (the take's project folder, relative to the
-   job), and the asks — `id` (`ask-N`), `board`, `kind`, `question`, `options`, `recommend`, `why`.
+   job, never outside the jobs folder), and the asks — `id` (`ask-N`), `board`, `kind`, `question`, `options`, `recommend`, `why`.
    Mark each pin in its board's markup as `id="ask-N"` — «target moved» is read from the file's
    text, so a pin the runtime adds later reads as moved.
 2. `bun run vellum round <job>` — checks the file, stamps the round, prints one line with one link. Write that line to dima in your

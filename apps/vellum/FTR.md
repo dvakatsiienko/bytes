@@ -124,7 +124,7 @@
 - ✅ what is open stays in sight
   - given an open ask, or none
   - when dima makes the window smaller, down to 390 px, or larger
-  - then the question and its spot are both on screen, and the line with its tick is whole
+  - then the question and its spot are both on screen, and the line with its tick is whole; on a phone of 390 by 844 four choices stand above it
   - and an answered ask is one line, his answer whole beside the question; with nothing open the lamp sits on the first one that waits for him
   - and every key stands behind `?`
 - ✅ the panel put away
@@ -165,6 +165,9 @@
   - and the ones that wait come first, the newest first, and they alone carry the lamp
   - and a job's bare link, `/<job>`, opens the first ask that waits, else the first comment that does, else the overview; inside the job the same path is the overview
   - decision: the server holds every job, so no job is picked at its start; the logo leads here, the job's title to its overview
+- ✅ nothing outside the jobs folder is served
+  - given a job whose boards folder, or a file in it, is a link that leads out of the jobs folder, or whose `asks.json` names such a path
+  - then it is refused, by name where the job is read, and no number is written there; another job's boards are fine
 - ✅ a restarted server is heard
   - given a board open while the server stops and starts again
   - when a job file changes after it
@@ -189,7 +192,7 @@
   - and after Enter on an answer to one that waited for him, or a resolve, the next one that waits for him opens by itself
   - and one an agent resolved stays until he opened it and left it, or pressed «seen all»; the resolved ones show again on demand
   - and one with a word of his says where that is, in a word or two: not sent, sent, read by the designer, clio is on it, waiting for clio
-  - and a row names the element as he would, «reset button in footer», and its board; a name too long loses its middle
+  - and a row names the element as he would, «reset button in footer», and its board; a name too long loses its middle on screen, and is copied and read aloud whole
   - and his own comment with no answer yet offers «add to it» and «take back», nothing to answer or resolve
   - given his answer to a question clio opened
   - then it waits for clio until she has read it, whoever else was given it: it counts as nothing to send, the designer's block says «clio asked», and `comments --as clio` has it first

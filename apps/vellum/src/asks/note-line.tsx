@@ -34,9 +34,17 @@ export const NoteLine = (props: NoteLineProps) => {
       if (ask.options.length === 0)
         return 'nothing to tick yet: write your answer';
 
-      return ask.recommend === undefined
-        ? 'nothing to tick yet: pick an option or write a note'
-        : 'nothing to tick yet: pick, write a note, or press Enter for the recommended one';
+      return ask.recommend === undefined ? (
+        'nothing to tick yet: pick an option or write a note'
+      ) : (
+        <>
+          nothing to tick yet: pick
+          <span className = 'max-md:hidden'>
+            , write a note, or press Enter for the recommended one
+          </span>
+          <span className = 'md:hidden'> one, or write a note</span>
+        </>
+      );
     }
     if (ask.state !== 'open' && !hasDraft) return null;
     if (props.isLast)

@@ -176,7 +176,7 @@ const Job = (props: JobProps) => {
         </CommentPointer>
       </div>
       { isFolded ? null : (
-        <aside className = 'slab relative z-20 m-3 flex w-[384px] shrink-0 flex-col overflow-hidden rounded-3xl max-md:m-0 max-md:h-[66dvh] max-md:w-full max-md:rounded-b-none'>
+        <aside className = 'slab relative z-20 m-3 flex w-[384px] shrink-0 flex-col overflow-hidden rounded-3xl max-md:m-0 max-md:h-[72dvh] max-md:w-full max-md:rounded-b-none'>
           <Section name = 'panel'>
             <Panel
               isServerGone = { isServerGone }

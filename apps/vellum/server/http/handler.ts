@@ -1,9 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import type { Health } from '../../wire/index.ts';
-import { askAgain, boardsDirOf, readAsks } from '../store/index.ts';
+import { askAgain, boardsDirOf, isInside, readAsks } from '../store/index.ts';
 import { decoded, isTrustedRequest, pathInside } from './guards.ts';
 import { routeJob } from './job-api.ts';
 import { openJobs, streamChanges } from './jobs.ts';
@@ -110,7 +110,13 @@ const sendBoard = async (
   const isSent = await askAgain(async () => {
     const file = pathInside(dir, path);
 
-    return (file && (await sendFile(res, file, 'no-store'))) || undefined;
+    return (
+      (file &&
+        // a link in the folder leads no further than the folder itself may
+        isInside(dirname(job.dir), file) &&
+        (await sendFile(res, file, 'no-store'))) ||
+      undefined
+    );
   });
   if (!isSent) send(res, 404, { error: `no board file ${ path }` });
 };
