@@ -67,7 +67,7 @@ export const readJob = async (jobDir: string): Promise<JobView> => {
   const current = new Map(
     asks.asks.map((ask) => [ threadOf(log, ask, asks.round), ask.id ]),
   );
-  const { broken, comments } = await commentViews(
+  const { broken, comments, unsent } = await commentViews(
     jobDir,
     new Map(boards.map(({ file, html }) => [ file, html ])),
   );
@@ -82,6 +82,7 @@ export const readJob = async (jobDir: string): Promise<JobView> => {
     sent:             log.handovers.map(({ at, by, round }) => ({ at, by, round })),
     title:            canvas.title ?? basename(jobDir),
     unsent:           waiting.flatMap((thread) => current.get(thread) ?? []),
+    unsentComments:   unsent,
     unsentFromBefore: waiting.filter((thread) => !current.has(thread)).length,
     unsentMoved:      askViews.filter((ask) => ask.isMoved && ask.isStaged).length,
   };

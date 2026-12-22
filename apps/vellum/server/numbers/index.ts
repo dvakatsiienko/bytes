@@ -3,5 +3,6 @@
  * a comment finds its element again: written when a round is announced, put back
  * when a file lost them all, never shown.
  */
+export { findElements } from './find-elements.ts';
 export { findInFile } from './find-in-file.ts';
 export { numberJob, restoreBoards } from './number-job.ts';

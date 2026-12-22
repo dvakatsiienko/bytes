@@ -6,9 +6,10 @@
  */
 export { clearedAsks } from './ask-state.ts';
 export { readAsks } from './asks-file.ts';
-export { askAgain, boardsDirOf } from './boards.ts';
+export { askAgain, boardsDirOf, readBoard } from './boards.ts';
 export {
   claimJobComments,
+  readHandedOver,
   readJobComments,
   writeJobComments,
 } from './job-comments.ts';

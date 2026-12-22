@@ -8,6 +8,7 @@ import {
   claimBody,
   commentsBody,
   deliveredBody,
+  handedOverBody,
   markBody,
   readCommentsBody,
   reopenBody,
@@ -19,6 +20,7 @@ import {
   InputError,
   markAsks,
   markDelivered,
+  readHandedOver,
   readJob,
   readJobComments,
   reopenAsk,
@@ -100,6 +102,11 @@ export const routeJob = async (
       const { by, comments } = asked(readCommentsBody, await readBody(req));
 
       return send(res, 200, await readJobComments(job.dir, by, comments));
+    }
+    case 'POST comments/handed-over': {
+      const { handover } = asked(handedOverBody, await readBody(req));
+
+      return send(res, 200, await readHandedOver(job.dir, handover));
     }
     case 'POST clear':
       return send(

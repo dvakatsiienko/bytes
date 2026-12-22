@@ -4,13 +4,18 @@ import type {
   CommentsRead,
   CommentView,
   CommentWrite,
+  HandedOver,
   Written,
 } from '../../wire/index.ts';
 import {
   claimComments,
+  DESIGNER,
   DIMA,
   readComments,
+  readHandover,
   readLog,
+  sendComments,
+  unsentOf,
   viewOf,
   writeComments,
 } from '../comments/index.ts';
@@ -58,6 +63,39 @@ export const readJobComments = (
     readComments(commentsPath(jobDir), author, numbers),
   );
 
+/** the comments a handover took, for the `wait` that prints it: whole, as they stand now, and read with that */
+export const readHandedOver = async (
+  jobDir: string,
+  handover: string,
+): Promise<HandedOver> => {
+  const sent = await readHandover(commentsPath(jobDir), handover);
+  const { comments } = await (sent && sent.comments.length > 0
+    ? readJobComments(jobDir, DESIGNER, sent.comments)
+    : { comments: [] });
+  const done = new Set(sent?.done);
+  const resolved =
+    done.size > 0
+      ? [ ...(await readLog(commentsPath(jobDir))).comments.values() ].filter(
+          ({ number, state }) => done.has(number) && state === 'resolved',
+        )
+      : [];
+
+  return {
+    comments,
+    resolved: resolved.map(({ number, words }) => ({
+      by:      words.at(-1)?.by ?? '',
+      comment: number,
+    })),
+  };
+};
+
+/** inside the turn of the handover itself */
+export const sendJobComments = (jobDir: string, handover: string) =>
+  sendComments(commentsPath(jobDir), handover);
+
+export const countUnsentComments = async (jobDir: string) =>
+  unsentOf((await readLog(commentsPath(jobDir))).comments).length;
+
 const asAgent = async (
   jobDir: string,
   author: string,
@@ -94,7 +132,7 @@ export const commentViews = async (
     boards,
   );
 
-  return { broken, comments: views };
+  return { broken, comments: views, unsent: unsentOf(comments).length };
 };
 
 /** «moved» is worked out at every read and written nowhere, so an element that comes back has its comment back */

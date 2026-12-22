@@ -3,13 +3,14 @@ import { join, resolve } from 'node:path';
 
 import { InputError } from '../server/store/index.ts';
 import { clear } from './clear.ts';
+import { comments } from './comments.ts';
 import { origin, sayPlace } from './ensure-server.ts';
 import { mark } from './mark.ts';
 import { replies } from './replies.ts';
 import { round } from './round.ts';
 import { wait } from './wait.ts';
 
-const usage = `vellum <verb> <job dir> — the designer's side of vellum
+const usage = `vellum <verb> <job dir> — the agents' side of vellum
 
   round <job>                      check asks.json, stamp the round as pushed, print the one push
                                    line to send (PushNotification); a second call for the same
@@ -33,11 +34,27 @@ const usage = `vellum <verb> <job dir> — the designer's side of vellum
   mark <job> <ask>… applied <v>    they landed in board version <v> (e.g. v1.20); an ask that cannot be
                                    marked is named, the others are marked, exit 1
 
+  comments <job> --as <name>       the comments on the boards, for any agent, by your own name; every open one, each
+                                   time, whole, with its element and whose word it waits for
+  comments <job> --as <name> 5 7   these, resolved ones too
+  comments <job> claim --as <name>
+                                   «process comments»: take on every one that waits for an agent, for ten
+                                   minutes; one another agent is on, or that waits for dima, is left out
+  comments <job> answer --as <name>
+                                   many answers in one call, lines on the standard input:
+                                     #5 resolve <what you did>
+                                     #7 reply <your question>, and it waits for dima
+                                     #8 reopen
+                                   the same call again adds nothing; a refused one is named, exit 1
+  comments <job> open --as <name> <board> <element> <words>
+                                   a comment of your own; <element> is its data-vellum number, its id or
+                                   words on it, and one that fits several lists them
+
   the page and every write go through vellum's server at ${ origin }, started when it is down.
   VELLUM_URL names another server, VELLUM_JOBS another folder of jobs.`;
 
 const verbs: Record<string, (jobDir: string, args: string[]) => Promise<void>> =
-  { clear, mark, replies, round, wait };
+  { clear, comments, mark, replies, round, wait };
 
 const fail = (message: string, code = 2): never => {
   console.error(`vellum: ${ message }`);

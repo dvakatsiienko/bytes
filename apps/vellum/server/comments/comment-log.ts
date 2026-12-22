@@ -33,10 +33,11 @@ export const commentLine = z.discriminatedUnion('kind', [
   z.object({ ...by, comments: some, kind: z.literal('claim') }),
   /** an agent was given these to read, whole */
   z.object({ ...by, comments: some, kind: z.literal('read') }),
-  /** dima handed over all he had said on these */
+  /** dima handed over all he had said on `comments`; `done` are the ones other agents resolved since the last handover */
   z.object({
     ...by,
     comments: some,
+    done:     some,
     handover: z.string(),
     kind:     z.literal('sent'),
   }),
@@ -54,20 +55,26 @@ export const foldComments = (lines: readonly CommentLine[]): Comments => {
 export const addLine = (comments: Comments, line: CommentLine) => {
   if (line.kind === 'open') {
     comments.set(line.comment, {
-      address:  line.address,
-      board:    line.board,
-      claim:    undefined,
-      isNew:    false,
-      behind:   new Set(),
-      isUnsent: line.author === DIMA,
-      number:   line.comment,
-      readers:  new Set(line.author === DIMA ? [] : [ line.author ]),
-      state:    'open',
-      words:    [ wordOf(line, 'open', line.text) ],
+      address:    line.address,
+      board:      line.board,
+      claim:      undefined,
+      isDoneNews: false,
+      isNew:      false,
+      behind:     new Set(),
+      isUnsent:   line.author === DIMA,
+      number:     line.comment,
+      readers:    new Set(line.author === DIMA ? [] : [ line.author ]),
+      state:      'open',
+      words:      [ wordOf(line, 'open', line.text) ],
     });
 
     return;
   }
+  if (line.kind === 'sent')
+    for (const number of line.done) {
+      const comment = comments.get(number);
+      if (comment) comment.isDoneNews = false;
+    }
   const about = 'comments' in line ? line.comments : [ line.comment ];
 
   for (const number of about) {
@@ -80,6 +87,7 @@ const change = (comment: Comment, line: Exclude<CommentLine, OpenLine>) => {
   const isDima = line.author === DIMA;
   // an agent that read it before has something new to read
   const dimaSpoke = () => {
+    comment.isDoneNews = false;
     comment.isUnsent = true;
     comment.behind = new Set(comment.readers);
   };
@@ -105,10 +113,12 @@ const change = (comment: Comment, line: Exclude<CommentLine, OpenLine>) => {
       comment.claim = undefined;
       // done before the designer heard of it: nothing is left to send
       comment.isUnsent = false;
+      comment.isDoneNews = !(isDima || line.author === DESIGNER);
       if (isDima) dimaSpoke();
       break;
     case 'reopen':
       comment.words.push(wordOf(line, 'reopen', ''));
+      comment.isDoneNews = false;
       comment.state = 'open';
       comment.isNew = false;
       if (isDima) dimaSpoke();
@@ -285,6 +295,8 @@ export const viewOf = (
 });
 
 export const DIMA = 'dima';
+/** the agent a handover goes to */
+export const DESIGNER = 'designer';
 const CLAIM_MS = 10 * 60_000;
 
 export type CommentLine = z.infer<typeof commentLine>;
@@ -293,16 +305,18 @@ type OpenLine = Extract<CommentLine, { kind: 'open' }>;
 export type Comments = Map<number, Comment>;
 
 export interface Comment {
-  address:  CommentView[ 'address' ];
-  board:    string;
-  claim:    { at: string; by: string } | undefined;
-  isNew:    boolean;
+  address:    CommentView[ 'address' ];
+  board:      string;
+  claim:      { at: string; by: string } | undefined;
+  /** another agent resolved it, and the designer has not been told */
+  isDoneNews: boolean;
+  isNew:      boolean;
   /** the agents that read it before dima's last word */
-  behind:   Set<string>;
-  isUnsent: boolean;
-  number:   number;
+  behind:     Set<string>;
+  isUnsent:   boolean;
+  number:     number;
   /** the agents that were ever given it */
-  readers:  Set<string>;
-  state:    CommentView[ 'state' ];
-  words:    CommentWord[];
+  readers:    Set<string>;
+  state:      CommentView[ 'state' ];
+  words:      CommentWord[];
 }

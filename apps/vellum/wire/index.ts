@@ -21,6 +21,7 @@ export {
   claimBody,
   commentsBody,
   commentWrite,
+  handedOverBody,
   readCommentsBody,
 } from './comments.ts';
 export type {
@@ -28,6 +29,7 @@ export type {
   CommentView,
   CommentWord,
   CommentWrite,
+  HandedOver,
   Written,
 } from './comments.ts';
 export { answerBody, deliveredBody, markBody, reopenBody } from './messages.ts';

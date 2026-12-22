@@ -54,7 +54,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
   `/api/jobs/<job>/…`, `/boards/<job>/<file>`. `jobs.ts`: which jobs there are, and the pages that listen to one;
   `watch-job.ts`: a changed job file, told to those pages as a server-sent event; `guards.ts`: localhost's own names,
   the page's own origin, json alone. `server/main.ts` listens, `server/place.ts` says where: this checkout's port and jobs.
-- `cli/` — the designer's side, a file a verb: `round`, `wait`, `mark`, `replies`, `clear` (`bun run vellum --help`);
+- `cli/` — the agents' side, a file a verb: `round`, `wait`, `mark`, `replies`, `comments`, `clear` (`bun run vellum --help`);
   `words.ts` is what it prints. It reads the job's files itself and writes only through the server (`client.ts`), which
   `ensure-server.ts` starts when it is down: the server of the checkout the command sits in, or the one `VELLUM_URL` names.
 - `src/asks/` — the question list: the list, one ask, its note line, the round's status, the keys, the saves.
@@ -103,7 +103,11 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
    «taken back» in a block means: do not build that answer, the ask is open again.
 5. `bun run vellum replies <job>` — what dima said in this round, one short block an ask. `--new`, `--round <n>`,
    `--ask <ask-id>` and `--search <text>` look through every round, `--all` prints them all (for a retro).
-6. `bun run vellum clear <job>` once a round is worked off: finished rounds go to the Trash, and one that holds
+6. comments, dima's and yours: a handover's block brings the ones he sent, whole, and ends on the call that answers them. Any agent may read
+   or answer them, each by its own name: `bun run vellum comments <job> --as <name>` lists all that is open, `claim` takes on every one that waits for an
+   agent («process comments»), `answer` takes many answers in one call, `open` leaves a comment of your own. Resolve what you did; a `reply` is a
+   question and leaves it open for dima. On a board made of a template `open` may name a spot the drawn board has not: then it reads «moved».
+7. `bun run vellum clear <job>` once a round is worked off: finished rounds go to the Trash, and one that holds
    a reply you were not given, an open ask with replies, or a line that cannot be read, stays, by name.
 
 ## Gotchas

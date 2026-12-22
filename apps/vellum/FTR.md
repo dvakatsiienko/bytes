@@ -163,6 +163,20 @@
   - when it runs the `mark` line the block ends on, or `vellum mark <job> ask-1@2 ask-2@1 applied v1.20`
   - then all ten are marked; an id that is not there, or an ask dima changed since that version, is named, and the others are marked still
   - decision: `ask-1@2` is the second version the designer was given, so an answer handed over twice is never marked for words it did not read (clio, 2026-12-22)
+- ⬜ comments go with the handover
+  - given comments he wrote, answered, resolved, reopened or took back since the last handover
+  - when he presses «send all», or the last tick sends the round
+  - then `vellum wait` prints each of them whole beside the answers, once, and names the ones another agent resolved meanwhile
+  - and with no open ask the button sends the comments alone; before the press it says how many are not sent; one an agent resolved first is not counted
+  - decision: only his press or the last tick sends, an agent that lists them sends nothing (clio, 2026-12-22)
+- ⬜ any agent reads and answers the comments
+  - given 20 open comments
+  - when an agent runs `vellum comments <job> claim --as <name>`, then `answer` with a line each
+  - then all 20 are its own for ten minutes, each printed with its element, its board and all that was said; the answers show on the page without a reload
+  - and the same answers again add nothing; one it cannot answer is named, exit 1, and the others land
+  - and `vellum comments <job> --as <name>` lists all that is open every time; one dima took back or resolved since is told once more
+  - and `open` leaves a comment of its own on the element it names; words that fit several elements list them
+  - decision: an agent says its name in every call, dima reads it under the words
 - ✅ the designer finds what dima said
   - when it runs `vellum replies`
   - then this round's asks show, each one short block: where it stands, its question, every version with its time, newest first; `--new`, `--round`, `--ask` and `--search` look through every round, `--all` prints them all

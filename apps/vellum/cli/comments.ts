@@ -1,0 +1,222 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { join } from 'node:path';
+import { text as readAll } from 'node:stream/consumers';
+import { parseArgs } from 'node:util';
+
+import { findElements } from '../server/numbers/index.ts';
+import {
+  boardsDirOf,
+  InputError,
+  readAsks,
+  readBoard,
+} from '../server/store/index.ts';
+import type { CommentsRead, CommentWrite, Written } from '../wire/index.ts';
+import { post, readFromServer } from './client.ts';
+import { describeAnswering, describeComment } from './comment-words.ts';
+import { warnBroken } from './words.ts';
+
+/** the comments on the boards, for any agent: read them, take them on, answer them, leave one */
+export const comments = async (jobDir: string, args: string[]) => {
+  const { positionals, values } = parseArgs({
+    allowPositionals: true,
+    args,
+    options:          { as: { type: 'string' } },
+  });
+  const by = values.as?.trim().toLowerCase();
+  if (!by || by === 'dima')
+    throw new Error(
+      'comments needs --as <your name>, e.g. --as clio: dima reads it under your words',
+    );
+  const [ verb = '', ...rest ] = positionals;
+
+  switch (verb) {
+    case 'claim':
+      return claim(jobDir, by);
+    case 'answer':
+      return answer(jobDir, by);
+    case 'open':
+      return open(jobDir, by, rest);
+    default:
+      return list(jobDir, by, positionals);
+  }
+};
+
+/** all that is open, every time; it uses up nothing */
+const list = async (jobDir: string, by: string, names: string[]) => {
+  const numbers = names.map((name) => Number(name.replace('#', '')));
+  if (numbers.some((number) => !Number.isInteger(number)))
+    throw new Error(
+      `comments <job> takes comment numbers, claim, answer or open, not ${ names.join(' ') }`,
+    );
+  const read = await post<CommentsRead>(jobDir, 'comments/read', {
+    by,
+    ...(numbers.length > 0 ? { comments: numbers } : {}),
+  });
+  warnBroken(read.broken);
+  const missing = numbers.filter(
+    (number) => !read.comments.some((comment) => comment.number === number),
+  );
+  if (read.comments.length > 0)
+    console.log(read.comments.map(describeComment).join('\n\n'));
+  else if (missing.length === 0) console.log('no open comments');
+  if (missing.length > 0)
+    throw new InputError(`there is no comment #${ missing.join(', #') }`);
+};
+
+/** «process comments»: every one that waits for an agent is this one's now */
+const claim = async (jobDir: string, by: string) => {
+  const read = await post<CommentsRead>(jobDir, 'comments/claim', { by });
+  warnBroken(read.broken);
+  if (read.comments.length === 0) {
+    console.log('no comment waits for an agent');
+
+    return;
+  }
+  console.log(
+    [
+      `${ read.comments.length } ${ read.comments.length === 1 ? 'comment is' : 'comments are' } yours for ten minutes; claim again to keep them longer`,
+      ...read.lapsed.map(
+        ({ by: who, comment }) =>
+          `#${ comment } was ${ who }'s, who took it over ten minutes ago and never answered`,
+      ),
+      '',
+      read.comments.map(describeComment).join('\n\n'),
+      '',
+      describeAnswering(jobDir, by, read.comments),
+    ].join('\n'),
+  );
+};
+
+/** many answers in one call, from the standard input: `#5 resolve …`, `#7 reply …`, `#8 reopen` */
+const answer = async (jobDir: string, by: string) => {
+  if (process.stdin.isTTY)
+    throw new Error(
+      `answer reads its lines from the standard input:\n${ ANSWER_SHAPE }`,
+    );
+  const writes = parseAnswers(await readAll(process.stdin));
+  if (writes.length === 0)
+    throw new Error(`nothing to answer:\n${ ANSWER_SHAPE }`);
+  const written = await post<Written[]>(jobDir, 'comments', { by, writes });
+  const refused = written.flatMap((one, index) =>
+    'why' in one ? [ `#${ writes[ index ]?.comment } not answered: ${ one.why }` ] : [],
+  );
+  const kept = writes.filter((_write, index) => {
+    const one = written[ index ];
+
+    return one !== undefined && 'comment' in one;
+  });
+  if (kept.length > 0)
+    console.log(
+      `vellum: ${ kept.map(({ comment, kind }) => `#${ comment } ${ DONE[ kind ] }`).join(', ') }`,
+    );
+  if (refused.length > 0) throw new InputError(refused.join('\n        '));
+};
+
+/** a line that does not start a new answer goes on with the one above it */
+export const parseAnswers = (input: string): AnswerWrite[] => {
+  const answers: {
+    comment: number;
+    kind:    AnswerWrite[ 'kind' ];
+    text:    string;
+  }[] = [];
+
+  for (const line of input.split('\n')) {
+    const start = ANSWER_START.exec(line)?.groups;
+    if (start) {
+      const kind = start.verb as AnswerWrite[ 'kind' ];
+      answers.push({
+        comment: Number(start.number),
+        kind,
+        text:    start.text ?? '',
+      });
+      continue;
+    }
+    const last = answers.at(-1);
+    if (last) last.text += `\n${ line }`;
+    else if (line.trim() !== '')
+      throw new Error(`this line answers no comment: ${ line }\n${ ANSWER_SHAPE }`);
+  }
+
+  return answers.map(({ comment, kind, text }) => {
+    const words = text.trim();
+    if (kind === 'reply' && words === '')
+      throw new Error(`#${ comment } reply has no words`);
+    if (kind === 'reopen' && words !== '')
+      throw new Error(
+        `#${ comment } reopen takes no words: reply says them, on an open one`,
+      );
+
+    return kind === 'reopen'
+      ? { comment, id: randomUUID(), kind }
+      : { comment, id: randomUUID(), kind, text: words };
+  });
+};
+const ANSWER_START =
+  /^\s*#(?<number>\d+)\s+(?<verb>resolve|reply|reopen)\b[ \t:]*(?<text>.*)$/u;
+const ANSWER_SHAPE = `  #5 resolve what you did
+  #7 reply your question
+  #8 reopen`;
+const DONE = { reopen: 'opened again', reply: 'answered', resolve: 'resolved' };
+
+type AnswerWrite = Extract<
+  CommentWrite,
+  { kind: 'reopen' | 'reply' | 'resolve' }
+>;
+
+/** an agent's own comment, on the element it means: by its hidden number, its id, or words on it */
+const open = async (jobDir: string, by: string, args: string[]) => {
+  const [ boardName, element, ...said ] = args;
+  const text = said.join(' ').trim();
+  if (!boardName || !element || text === '')
+    throw new Error(
+      'comments <job> open --as <name> <board> <element> <your words>',
+    );
+  const { boards } = await readFromServer(jobDir);
+  const board = boards.find(({ file, name }) =>
+    [ file, name ].includes(boardName),
+  );
+  if (!board)
+    throw new InputError(
+      `no board ${ boardName }; there are ${ boards.map(({ name }) => name).join(', ') }`,
+    );
+  const html = await readBoard(
+    join(boardsDirOf(jobDir, await readAsks(jobDir)), board.file),
+  );
+  const found = findElements(html, element);
+  const [ only ] = found;
+  if (!only || found.length > 1)
+    throw new InputError(
+      only
+        ? [
+            `${ found.length } elements on ${ board.name } match «${ element }»; name one by the number in front:`,
+            ...found
+              .slice(0, 20)
+              .map(({ address, handle }) => `  ${ handle }  ${ address.name }`),
+            ...(found.length > 20
+              ? [ '  … and more: say more of its words' ]
+              : []),
+          ].join('\n')
+        : `nothing on ${ board.name } matches «${ element }»`,
+    );
+  const { address } = only;
+  const [ written ] = await post<Written[]>(jobDir, 'comments', {
+    by,
+    writes: [
+      {
+        address,
+        board: board.file,
+        // the same words on the same element again, a call run twice, are the same comment
+        id:    createHash('sha1')
+          .update(JSON.stringify([ by, board.file, address, text ]))
+          .digest('hex'),
+        kind: 'open',
+        text,
+      } satisfies CommentWrite,
+    ],
+  });
+  if (written && 'comment' in written)
+    console.log(
+      `vellum: #${ written.comment } is on ${ board.name }, ${ address.name }; dima finds it under «needs you»`,
+    );
+  else throw new InputError(`not opened: ${ written?.why }`);
+};

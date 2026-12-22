@@ -8,6 +8,7 @@ import {
   addLine,
   claimOf,
   commentLine,
+  DIMA,
   foldComments,
   isSaid,
   isSameWrite,
@@ -130,6 +131,42 @@ export const readComments = async (
   );
 
   return { broken, comments: shown };
+};
+
+/** all dima said since the last handover goes with this one; false when there is nothing */
+export const sendComments = async (path: string, handover: string) => {
+  const { comments } = await readLog(path);
+  const numbers = unsentOf(comments);
+  const done = [ ...comments.values() ].flatMap(({ isDoneNews, number }) =>
+    isDoneNews ? [ number ] : [],
+  );
+  if (numbers.length + done.length === 0) return;
+  await appendLines(path, [
+    {
+      at:       new Date().toISOString(),
+      author:   DIMA,
+      comments: numbers,
+      done,
+      handover,
+      id:       randomUUID(),
+      kind:     'sent',
+    } satisfies CommentLine,
+  ]);
+};
+
+/** the comments with a word of dima's that no handover carried */
+export const unsentOf = (comments: Comments) =>
+  [ ...comments.values() ].flatMap(({ isUnsent, number }) =>
+    isUnsent ? [ number ] : [],
+  );
+
+/** what one handover carried: the comments, and the ones others had resolved meanwhile */
+export const readHandover = async (path: string, handover: string) => {
+  const { messages } = await readLog(path);
+
+  return messages.findLast(
+    (line) => line.kind === 'sent' && line.handover === handover,
+  ) as Extract<CommentLine, { kind: 'sent' }> | undefined;
 };
 
 const tell = async (

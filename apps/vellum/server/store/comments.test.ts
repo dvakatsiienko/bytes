@@ -12,8 +12,12 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { CommentWrite, Written } from '../../wire/index.ts';
 import {
   claimJobComments,
+  markDelivered,
+  readHandedOver,
   readJob,
   readJobComments,
+  readJobLog,
+  sendToDesigner,
   writeJobComments,
 } from './index.ts';
 
@@ -265,6 +269,47 @@ it('never gives a number again, also when its line is broken, and says which lin
   expect(await writeJobComments(job, 'dima', [ opening('d') ])).toMatchObject([
     { comment: 4 },
   ]);
+});
+
+it('hands his words on comments to the designer once, with no answer beside them', async () => {
+  await writeJobComments(job, 'designer', [ opening('is this right?') ]);
+  await writeJobComments(job, 'dima', [ opening('red'), opening('gone') ]);
+  await claimJobComments(job, 'clio');
+  await say('clio', 'resolve', 2, 'done');
+  await say('dima', 'remove', 3);
+  // his only act on this one is that he resolved it
+  await say('dima', 'resolve', 1);
+  expect((await readJob(job)).unsentComments).toBe(2);
+
+  const sent = async () => {
+    await sendToDesigner(job);
+    const handover = (await readJobLog(job)).handovers.at(-1);
+
+    return {
+      ...(await readHandedOver(job, handover?.handover ?? '')),
+      id: handover?.id ?? '',
+    };
+  };
+  const first = await sent();
+  expect(first.comments).toMatchObject([
+    { number: 1, state: 'resolved' },
+    { number: 3, state: 'taken back' },
+  ]);
+  expect(first.resolved).toEqual([{ by: 'clio', comment: 2 }]);
+  expect((await readJob(job)).unsentComments).toBe(0);
+  await expect(sendToDesigner(job)).rejects.toThrow('nothing new');
+
+  // a wait that has not run yet keeps the round's file, and its mark lands
+  await markDelivered(job, first.id, 1);
+  expect((await readJobLog(job)).delivered.has(first.id)).toBe(true);
+
+  // an agent reading them on its own sends nothing
+  await writeJobComments(job, 'dima', [ opening('blue') ]);
+  await readJobComments(job, 'designer');
+  expect((await readJob(job)).unsentComments).toBe(1);
+  const second = await sent();
+  expect(second.comments).toMatchObject([{ number: 4 }]);
+  expect(second.resolved).toEqual([]);
 });
 
 it('opens nothing on a board this job has not', async () => {

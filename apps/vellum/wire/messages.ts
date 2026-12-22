@@ -136,6 +136,8 @@ export interface JobView {
   title:            string;
   /** the asks changed since the last handover */
   unsent:           string[];
+  /** the comments with a word of his that no handover carried */
+  unsentComments:   number;
   /** staged answers whose ask an earlier round held; the next handover takes them too */
   unsentFromBefore: number;
   /** staged answers of moved asks; they wait for their pin */

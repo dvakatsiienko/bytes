@@ -6,8 +6,11 @@
 export {
   claimComments,
   readComments,
+  readHandover,
   readLog,
+  sendComments,
+  unsentOf,
   writeComments,
 } from './comment-file.ts';
-export { DIMA, viewOf } from './comment-log.ts';
+export { DESIGNER, DIMA, viewOf } from './comment-log.ts';
 export type { Comment } from './comment-log.ts';

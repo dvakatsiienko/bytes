@@ -34,6 +34,9 @@ const words = text.min(1);
 /** made by the writer: the same write tried again adds nothing */
 const id = z.string().min(1);
 
+/** the comments one handover took */
+export const handedOverBody = z.object({ handover: z.string() });
+
 /** what may be written about comments, by dima and by an agent alike; the store says who may do what */
 export const commentWrite = z.discriminatedUnion('kind', [
   z.object({
@@ -81,6 +84,13 @@ export interface CommentsRead {
   comments: CommentView[];
   /** the ones another agent was on for ten minutes and never answered */
   lapsed:   readonly { by: string; comment: number }[];
+}
+
+/** what a handover took along beside the answers */
+export interface HandedOver {
+  comments: CommentView[];
+  /** other agents resolved these since the handover before it */
+  resolved: { by: string; comment: number }[];
 }
 
 export interface CommentWord {
