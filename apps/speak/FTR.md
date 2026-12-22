@@ -378,6 +378,7 @@
   - and a number after a file name is its line: `reminders.md:43` says «reminders dot md, line 43», `src/app.tsx:42` «app dot tsx, line 42», `theme.css:42` «theme dot C S S, line 42»; after any other name it is a port, as `:3000` alone is
   - decision: an ending speak does not know is a file's before a number of three digits or less, but for 80, 443 and a common domain's (com, net, org, io, dev, app, ai, co, uk) or a private host's (local, lan, prod, test, mail): `host.dev:8080`, `host.dev:22` and `server.lan:22` stay ports, `theme.css:1200` is read as one
   - and a time is said as one: «10:30» says «10 30», «9:05» «9 oh 5», «10:00» «10 o'clock», «10:00am» «10am»; a pace («5:30/km») and an iso stamp's offset are left as they are
+  - and a number in another script's digits («'٩0s», «٣:30») is said by its rule or left to the voice; no rule ends the daemon on one
   - and whole minutes are no hour: «took 3:00» says «took 3 minutes», «2:00 min» «2 minutes», «lasted 2:00 hours» «2 hours», «a 3:00 video» «a 3 minute video»; «at 3:00», «ran 10:00 to 11:00» and «the 3:00 video call» stay hours, «3 o'clock»
   - decision: two numbers with two digits behind the colon are read as a time when they could be one, so a verse («3:16») and a score («21:14») are said the same way, «3 16»; «16:9», «3:2» and «25:70» are left to the voice
   - and an address keeps its port: `localhost:3000/docs/readme.md` says «localhost port 3000 readme dot md»

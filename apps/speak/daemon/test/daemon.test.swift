@@ -36,7 +36,7 @@ struct Case: Decodable {
 struct DaemonTest {
     @MainActor
     static func main() async throws {
-        var failed = try goldenFailures(CommandLine.arguments[1]) + DictionaryTest.failures(Case.load(CommandLine.arguments[1])) + sourceFailures() + growthFailures() + argvFailures() + PillTest.failures() + LitTimingTest.failures() + configFailures(CommandLine.arguments[2]) + PathsTest.failures() + SchemaTest.failures(CommandLine.arguments[3] + "/config.schema.json") + ConfigTest.failures() + StoreTest.failures() + ChainTest.failures() + WordListsTest.failures()
+        var failed = try goldenFailures(CommandLine.arguments[1]) + DictionaryTest.failures(Case.load(CommandLine.arguments[1])) + sourceFailures() + growthFailures() + otherDigitFailures() + argvFailures() + PillTest.failures() + LitTimingTest.failures() + configFailures(CommandLine.arguments[2]) + PathsTest.failures() + SchemaTest.failures(CommandLine.arguments[3] + "/config.schema.json") + ConfigTest.failures() + StoreTest.failures() + ChainTest.failures() + WordListsTest.failures()
         failed += try WireTest.failures(CommandLine.arguments[3] + "/wire.schema.json")
         failed += await PillSavesTest.failures() + SeamsTest.failures() + SpeakerTest.failures() + SpeakerTest.noticeFailures() + KokoroStaysTest.failures() + KokoroLifeTest.failures() + LanguagesTest.failures() + EnginesTest.failures() + StartTest.failures()
         exit(failed == 0 ? 0 : 1)
@@ -110,6 +110,33 @@ struct DaemonTest {
             ("8,000 line ends", grows({ String(repeating: "\n", count: $0) }, 8_000), "in step"),
             ("8,000 lines", grows({ String(repeating: "x\n", count: $0) }, 8_000), "in step"),
         ])
+    }
+
+    // a pattern's `\d` takes the digits of every script, and `Int` only ours: each rule over each of its digits in another
+    // one. a rule that trusts its match ends the daemon, and this run with it
+    static func otherDigitFailures() -> Int {
+        let texts = [
+            "1. merge", "one1. merge now2. sleep3. ", "at 10:30:15", "9:05 pm", "took 3:00 min", "a 12:00 video", "2026-12-22", "the '90s", "the 1990s",
+            "the 2000s", "10 MB/s", "v1.2.3", "127.0.0.1:3000", ":3000", "10.0.0.5", "FRM-774", "pid 4821", "theme.css:42", "app.ts:7", "host.dev:8080",
+            "3f2a9c1e-7b4d-4e8a-9c2f-1a2b3c4d5e6f", "4b5f70f8", "abc123456789012345", "docs/v1.2/x9.md", "file:///a1/b2.html", "https://x1.dev/a2", "#522", "24.x",
+        ]
+        var silent: [String] = []
+        for text in texts {
+            let scalars = text.unicodeScalars
+            let digits = scalars.indices.filter { ("0"..."9").contains(scalars[$0]) }
+            // arabic, devanagari, and one past the first plane
+            for zero in [0x0660, 0x0966, 0x1D7CE] as [UInt32] {
+                for changed in digits.map({ [$0] }) + [digits] {
+                    var other = String.UnicodeScalarView()
+                    for at in scalars.indices {
+                        other.append(changed.contains(at) ? Unicode.Scalar(zero + scalars[at].value - 48)! : scalars[at])
+                    }
+                    _ = normalize(String(other), nextMarker: "3. ", counting: CutCounter())
+                    if spokenChunks(of: String(other)).isEmpty { silent.append(String(other)) }
+                }
+            }
+        }
+        return check("another script's digits", [("each text is still said", silent.joined(separator: ", "), "")])
     }
 
     static func goldenFailures(_ path: String) throws -> Int {
