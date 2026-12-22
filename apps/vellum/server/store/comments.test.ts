@@ -195,7 +195,7 @@ it('gives a comment back as it was, and tells it anew once an agent heard it was
   await readJobComments(job, 'designer');
   const before = (await readJob(job)).comments;
   await say('dima', 'remove', 1);
-  expect(await say('designer', 'restore', 1)).toBe('dima took it back');
+  expect(await say('clio', 'restore', 1)).toBe('dima took it back');
   expect(await say('dima', 'restore', 1)).toBe('taken');
   expect((await readJob(job)).comments).toEqual(before);
   expect((await readJob(job)).unsentComments).toBe(0);
@@ -209,6 +209,16 @@ it('gives a comment back as it was, and tells it anew once an agent heard it was
     unsentComments: 1,
   });
   expect(await say('designer', 'reply', 1, 'ok')).toContain('read it again');
+
+  // a refused answer tells it too
+  await readJobComments(job, 'designer');
+  await say('dima', 'remove', 1);
+  expect(await say('designer', 'reply', 1, 'ok')).toBe('dima took it back');
+  await say('dima', 'restore', 1);
+  expect(await readJob(job)).toMatchObject({
+    comments:       [{ isUnsent: true, readBy: [] }],
+    unsentComments: 1,
+  });
 });
 
 it('gives an agent only what waits for one, and one agent at a time', async () => {

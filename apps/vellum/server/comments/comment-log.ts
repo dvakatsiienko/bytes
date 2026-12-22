@@ -191,7 +191,11 @@ const change = (comment: Comment, line: Exclude<CommentLine, OpenLine>) => {
       if (line.stale) comment.behind.add(line.author);
       else comment.behind.delete(line.author);
       // told already, by an earlier handover or a list: nothing is left to send
-      if (comment.state === 'taken back' && line.author === DESIGNER)
+      if (
+        comment.state === 'taken back' &&
+        line.author === DESIGNER &&
+        !line.stale
+      )
         comment.isUnsent = false;
       break;
     case 'sent':

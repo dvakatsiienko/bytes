@@ -74,7 +74,19 @@ export const writeComments = async (
     if (!comment) return { id, why: `there is no comment #${ write.comment }` };
     if (!isSaid(comment, write, author)) {
       const why = refusalOf(comment, write, author, now.getTime());
-      if (why !== undefined) return { id, why };
+      if (why !== undefined) {
+        // an agent that had it hears by the refusal that dima took it back; a list or a handover still says so in full
+        if (comment.before && comment.readers.has(author))
+          add({
+            ...line,
+            comments: [ comment.number ],
+            id:       randomUUID(),
+            kind:     'read',
+            stale:    true,
+          });
+
+        return { id, why };
+      }
       add({ ...write, ...line });
     }
 

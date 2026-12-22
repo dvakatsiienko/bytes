@@ -84,7 +84,7 @@ export const Comment = (props: CommentProps) => {
         </span>
         <MiddleCut>{ spokenName(comment.address) }</MiddleCut>
         { job.boards.length > 1 ? (
-          <MiddleCut className = 'ml-auto max-w-[40%] shrink-0 opacity-80'>
+          <MiddleCut className = 'ml-auto max-w-[40%] shrink-0'>
             { board?.title ?? comment.board }
           </MiddleCut>
         ) : null }
