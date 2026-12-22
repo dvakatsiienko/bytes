@@ -109,6 +109,13 @@
   - then the question and its spot are both on screen, and the line with its tick is whole
   - and an answered ask is one line, his answer whole beside the question; with nothing open the lamp sits on the first one that waits for him
   - and every key stands behind `?`
+- ✅ a line ties the open ask or comment to its spot
+  - given an open ask or comment
+  - when dima drags or zooms the boards, clicks the minimap, or scrolls the list
+  - then the line ends on the ring in every frame, never loose; a board between is gone round where there is room, and crossed thin and quiet where there is none
+  - and with the spot out of sight it ends at the window's edge on that side, in a small arrow
+  - and in a window under 768 px it is not drawn
+  - decision: it shows where the thing is, even over the art (dima, 2026-12-22, after a drag left it «kind of disconnected»)
 - ✅ a click on the minimap goes there
   - given any zoom
   - when dima clicks a spot on the minimap, also with a hand that shakes a few px

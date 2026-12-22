@@ -88,7 +88,8 @@ export const Board = (props: BoardProps) => {
           width:           `calc(${ props.board.w }px * var(--zoom, 1))`,
         }}>
         <span
-          className = 'block truncate text-sm font-medium text-desk-ink'
+          data-title
+          className = 'block w-fit max-w-full truncate text-sm font-medium text-desk-ink'
           title = { props.board.title }>
           { props.board.title }
         </span>

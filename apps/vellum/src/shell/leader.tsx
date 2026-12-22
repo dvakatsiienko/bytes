@@ -1,24 +1,45 @@
 import { useEffect, useRef } from 'react';
 
 import { MOVED_EVENT } from '@/board';
+import type { Rect } from '@/geometry';
+import { leaderTo } from '@/geometry';
 
 /**
- * The hairline from what is open in the panel towards its spot: out of the lamp,
- * along the gap beside the panel, to the edge of the board level with the ring.
- * It crosses no board on its way there, since that is what he judges. It is drawn by hand on every move of the view, so it never lags a frame behind it.
+ * The hairline from what is open in the panel to its spot: it ends on the ring,
+ * wherever a drag or a zoom takes it, and at the window's edge with an arrow when
+ * the ring is out of sight. Over a board it is thin and quiet. It is drawn by hand
+ * in the very move of the view, so it never lags a frame behind it.
  */
 export const Leader = (props: { place: string }) => {
-  const pathRef = useRef<SVGPathElement>(null);
-  const endRef = useRef<SVGCircleElement>(null);
+  const groupRef = useRef<SVGGElement>(null);
   useEffect(() => {
     let frame = 0;
+    let again: ReturnType<typeof setTimeout> | undefined;
+    // a board far out of sight is no live frame, so its ring is gone: it is where it was on the board
+    let last: Seen | undefined;
     const draw = () => {
+      cancelAnimationFrame(frame);
       frame = 0;
-      const line = lineNow();
-      pathRef.current?.setAttribute('d', line?.d ?? '');
-      endRef.current?.setAttribute('r', line ? '3' : '0');
-      endRef.current?.setAttribute('cx', String(line?.x ?? 0));
-      endRef.current?.setAttribute('cy', String(line?.y ?? 0));
+      const group = groupRef.current;
+      if (!group) return;
+      last = seenNow(last);
+      clearTimeout(again);
+      // nothing moves when a board has loaded and its spot is gone from it
+      if (last?.loadsSince) again = setTimeout(draw, AGAIN_MS);
+      const line = last && lineTo(last);
+      group.toggleAttribute('hidden', !line);
+      if (!line) return;
+      const [ clear, quiet, end, arrow ] = group.children;
+      clear?.setAttribute('d', line.clear);
+      quiet?.setAttribute('d', line.quiet);
+      end?.setAttribute('cx', String(line.end.x));
+      end?.setAttribute('cy', String(line.end.y));
+      end?.setAttribute('r', line.arrow ? '0' : '3');
+      arrow?.setAttribute('d', line.arrow ? 'M5 0L-4 -4.5V4.5Z' : '');
+      arrow?.setAttribute(
+        'transform',
+        `translate(${ line.end.x } ${ line.end.y }) rotate(${ ((line.arrow?.angle ?? 0) * 180) / Math.PI })`,
+      );
     };
     const ask = () => {
       frame ||= requestAnimationFrame(draw);
@@ -35,15 +56,17 @@ export const Leader = (props: { place: string }) => {
     ])
       if (box) panel.observe(box);
     ask();
-    window.addEventListener(MOVED_EVENT, ask);
+    // a glide moves the view inside a frame of its own: asking for the next one would come a frame late
+    window.addEventListener(MOVED_EVENT, draw);
     window.addEventListener('scroll', ask, true);
     // an ask that opens rises a little on its way
     window.addEventListener('animationend', ask, true);
 
     return () => {
       cancelAnimationFrame(frame);
+      clearTimeout(again);
       panel.disconnect();
-      window.removeEventListener(MOVED_EVENT, ask);
+      window.removeEventListener(MOVED_EVENT, draw);
       window.removeEventListener('scroll', ask, true);
       window.removeEventListener('animationend', ask, true);
     };
@@ -53,64 +76,87 @@ export const Leader = (props: { place: string }) => {
     <svg
       aria-hidden
       className = 'pointer-events-none absolute inset-0 z-30 size-full max-md:hidden'>
-      <path ref = { pathRef } className = 'loupe-leader' />
-      <circle ref = { endRef } className = 'fill-loupe' r = { 0 } />
+      <g ref = { groupRef } data-leader>
+        <path className = 'loupe-leader' />
+        <path className = 'loupe-leader loupe-leader-quiet' />
+        <circle className = 'fill-loupe' />
+        <path className = 'fill-loupe' />
+      </g>
     </svg>
   );
 };
 
-/** nothing while either end is out of sight: a line to nowhere says nothing */
-const lineNow = () => {
-  const lamp = document.querySelector('[data-lamp]');
+/** the ring as a part of its board; the one seen last while its board is no live frame */
+const seenNow = (last: Seen | undefined): Seen | undefined => {
   const ring = document.querySelector('[data-ring]:not([data-ring="pointed"])');
-  const slab = lamp?.closest('aside')?.getBoundingClientRect();
-  const list = lamp?.closest('[data-list]')?.getBoundingClientRect();
-  if (!lamp || !ring || !slab || !list) return null;
-  const from = lamp.getBoundingClientRect();
-  const to = ring.getBoundingClientRect();
-  const startX = from.x + from.width / 2 - LAMP_PX;
-  const startY = from.y + from.height / 2;
-  const sheet = ring.closest('[data-board]')?.getBoundingClientRect();
-  const y = to.y + to.height / 2;
-  const gap = slab.x - GAP_PX;
-  if (
-    !sheet ||
-    startY < list.top ||
-    startY > list.bottom ||
-    y < 0 ||
-    y > innerHeight ||
-    to.right < 0
-  )
-    return null;
-  // a board that runs on under the panel has no edge to stop at: the line ends level with the ring
-  const edge = Math.min(gap, Math.max(sheet.right, to.right + RING_PX));
-  // another board lies between: the line stops beside the panel, level with the ring
-  const isBarred = [ ...document.querySelectorAll('[data-board]') ].some(
-    (one) => {
-      const box = one.getBoundingClientRect();
+  const sheet = ring?.closest('[data-board]');
+  if (!(ring && sheet)) {
+    if (!last?.sheet.isConnected) return undefined;
+    // on its way back into view the board loads first, and its ring comes after
+    const loadsSince = last.sheet.querySelector('iframe')
+      ? (last.loadsSince ?? performance.now())
+      : undefined;
 
-      return (
-        box.left < gap - STRIP_PX &&
-        box.right > edge + 1 &&
-        box.top < y &&
-        box.bottom > y
-      );
-    },
-  );
-  const x = isBarred ? gap : edge;
-  const drop = y - startY;
-  const corner = Math.min(CORNER_PX, Math.abs(drop) / 2);
-  const turn = Math.sign(drop) * corner;
+    return loadsSince && performance.now() - loadsSince > LOADS_MS
+      ? undefined
+      : { ...last, loadsSince };
+  }
+  const board = sheet.getBoundingClientRect();
+  const box = ring.getBoundingClientRect();
 
   return {
-    d:
-      x > gap - CORNER_PX
-        ? `M${ startX } ${ startY }H${ gap + corner }L${ gap } ${ startY + turn }V${ y }`
-        : `M${ startX } ${ startY }H${ gap + corner }L${ gap } ${ startY + turn }V${ y - turn }L${ gap - corner } ${ y }H${ x }`,
-    x,
-    y,
+    part: {
+      h: box.height / board.height,
+      w: box.width / board.width,
+      x: (box.x - board.x) / board.width,
+      y: (box.y - board.y) / board.height,
+    },
+    sheet,
   };
 };
+
+const lineTo = ({ part, sheet }: Seen) => {
+  const lamp = document.querySelector('[data-lamp]');
+  const slab = lamp?.closest('aside')?.getBoundingClientRect();
+  const list = lamp?.closest('[data-list]')?.getBoundingClientRect();
+  if (!(lamp && slab && list)) return undefined;
+  const from = lamp.getBoundingClientRect();
+  const lampY = from.y + from.height / 2;
+  // scrolled away, its row is still up or down there: the line leaves the panel at that end of the list
+  const startY = Math.min(
+    list.bottom - LAMP_PX,
+    Math.max(list.top + LAMP_PX, lampY),
+  );
+  const board = rectOf(sheet);
+
+  return leaderTo({
+    boards: [ ...document.querySelectorAll('[data-board]') ]
+      .filter((one) => one !== sheet)
+      .map(rectOf),
+    gap:    slab.x - GAP_PX,
+    others: rectsOf('[data-title], .loupe-map, [data-over]'),
+    sheet:  board,
+    spot:   {
+      h: part.h * board.h + 2 * RING_PX,
+      w: part.w * board.w + 2 * RING_PX,
+      x: board.x + part.x * board.w - RING_PX,
+      y: board.y + part.y * board.h - RING_PX,
+    },
+    start: {
+      x: startY === lampY ? from.x + from.width / 2 - LAMP_PX : slab.x,
+      y: startY,
+    },
+    view: { h: innerHeight, w: innerWidth },
+  });
+};
+
+const rectOf = (element: Element): Rect => {
+  const { height, width, x, y } = element.getBoundingClientRect();
+
+  return { h: height, w: width, x, y };
+};
+const rectsOf = (selector: string) =>
+  [ ...document.querySelectorAll(selector) ].map(rectOf);
 
 /** the lamp's edge, its glow included */
 const LAMP_PX = 8;
@@ -118,6 +164,14 @@ const LAMP_PX = 8;
 const RING_PX = 5;
 /** how far beside the panel the line runs down */
 const GAP_PX = 6;
-const CORNER_PX = 6;
-/** a board this little out from under the panel is no board he looks at */
-const STRIP_PX = 40;
+
+/** a board that stands this long with no ring has none */
+const LOADS_MS = 4000;
+const AGAIN_MS = 250;
+
+interface Seen {
+  loadsSince?: number | undefined;
+  /** its box as shares of the board's */
+  part:        Rect;
+  sheet:       Element;
+}
