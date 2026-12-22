@@ -106,7 +106,7 @@
   - makes: the finished rounds' files in the Trash
   - given three rounds, one of them holding a reply the designer was not given
   - when it runs `loupe clear`, or dima deletes a round's file by hand
-  - then that round stays, by name, the other finished one is gone, its asks read «cleared» and count nowhere, an ask still open moves on with its notes, and the next `wait` still prints what was not given
+  - then that round stays, by name, the other finished one is gone, its asks read «cleared» and count nowhere, a round whose ask is still open and holds his replies stays too, and the next `wait` still prints what was not given
   - decision: a file per round, so clearing is as easy as deleting a file; no button on the page (dima, 2026-12-22)
 - ✅ one push per round
   - given the designer writes a round of 4 asks

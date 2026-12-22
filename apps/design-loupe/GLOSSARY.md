@@ -56,7 +56,7 @@ _Avoid_: pending, queued
 open → answered (not sent, then sent) → seen (the designer read it) → applied (its board changed); any ask can be reopened. An ask whose round was cleared is «cleared»: neither open nor answered.
 
 **Clearing**:
-Moving a finished round's file to the Trash, by `loupe clear` or by hand. A round with a reply the designer was not given stays.
+Moving a finished round's file to the Trash, by `loupe clear` or by hand. A round stays while it holds a reply the designer was not given, or an open ask with replies.
 _Avoid_: archive, reset
 
 **Ring**:

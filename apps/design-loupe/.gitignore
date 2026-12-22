@@ -4,3 +4,4 @@
 fixtures/*/boards/
 fixtures/*/answers.json
 fixtures/*/replies/
+fixtures/*/.answers-imported

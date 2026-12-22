@@ -183,6 +183,15 @@ describe('a pick', () => {
 });
 
 describe('a reused ask id', () => {
+  it('is refused by name when it kept its old round', async () => {
+    await claimPush(job);
+    await writeAnswer(job, { id: 'ask-1', note: '', pick: 0 });
+    writeAsks(2, [{ ...ask('ask-1', 'a new question?'), round: 1 }]);
+    await expect(claimPush(job)).rejects.toThrow(
+      'ask-1 asks something new under an old round',
+    );
+  });
+
   it('hands over the old answer and the new one apart', async () => {
     await writeAnswer(job, { id: 'ask-1', note: 'old', pick: 0 });
     writeAsks(2, [ ask('ask-1', 'a new question?') ]);
@@ -345,7 +354,7 @@ describe('clearing', () => {
     expect(await states()).toEqual([ 'cleared', 'cleared', 'open' ]);
   });
 
-  it('keeps an ask he never answered open, with the note he left on it', async () => {
+  it('keeps a round whose ask is open and holds his notes', async () => {
     await claimPush(job);
     await writeAnswer(job, {
       id:       'ask-1',
@@ -358,31 +367,17 @@ describe('clearing', () => {
     await markDelivered(job, handover?.id ?? '');
     const file = JSON.parse(readFileSync(join(job, 'asks.json'), 'utf8'));
     writeAsks(2, file.asks);
-    await clear();
-    const { asks, unsent } = await readJob(job);
-    expect(
-      asks.map((one) => [ one.state, one.answer?.notes.map(({ text }) => text) ]),
-    ).toEqual([
-      [ 'open', [ 'thinking about it' ]],
-      [ 'open', undefined ],
+    expect((await clear()).kept).toEqual([
+      { round: 1, why: "ask-1 is still open and holds dima's replies" },
     ]);
-    // the designer has the note already
-    expect(unsent).toEqual([]);
   });
 
-  it('never answers a reopened ask again with the old pick', async () => {
+  it('leaves an ask nobody answered open', async () => {
     await claimPush(job);
-    await writeAnswer(job, { id: 'ask-1', note: 'why', pick: 0 });
-    await sendToDesigner(job);
     const file = JSON.parse(readFileSync(join(job, 'asks.json'), 'utf8'));
     writeAsks(2, file.asks);
-    await reopenAsk(job, 'ask-1');
-    await sendToDesigner(job);
-
-    for (const { id } of (await readJobLog(job)).handovers)
-      await markDelivered(job, id);
-    expect((await clear()).cleared).toEqual([ 1 ]);
-    expect((await firstAsk())?.state).toBe('open');
+    await clear();
+    expect(await states()).toEqual([ 'open', 'open' ]);
   });
 
   it('by hand never brings an old answers.json back', async () => {
@@ -397,7 +392,9 @@ describe('clearing', () => {
     );
     await readJob(job);
     rmSync(join(job, 'replies'), { recursive: true });
-    expect(await states()).toEqual([ 'open', 'open' ]);
+    // the designer writes the next round from scratch, with no stamp left
+    writeAsks(2, [ ask('ask-1', 'something new?') ]);
+    expect((await readJobLog(job)).threads).toEqual([]);
   });
 });
 
@@ -431,7 +428,7 @@ describe('two waits at once', () => {
     const { taken } = handoversFor(
       await readJobLog(job),
       { before: undefined, printed: new Set() },
-      (pid) => pid === process.pid,
+      ({ pid }) => pid === process.pid,
     );
     expect(taken).toEqual([ handover ]);
   });

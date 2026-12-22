@@ -95,10 +95,7 @@ export const describeThread = (log: Log, thread: Thread) => {
 const describeReply = (reply: Reply) => {
   if (reply.kind === 'reopen') return 'reopened';
   const note = reply.note === '' ? '' : `note: ${ indent(reply.note, 20) }`;
-  if (reply.pick === null)
-    return (
-      note || (reply.ready ? 'the notes are the answer' : 'a pick taken back')
-    );
+  if (reply.pick === null) return note || 'the notes are the answer';
 
   return `«${ reply.pick }»${ note && ` + ${ note }` }`;
 };

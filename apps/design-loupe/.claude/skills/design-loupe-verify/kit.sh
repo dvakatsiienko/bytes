@@ -21,7 +21,8 @@ set -uo pipefail
 
 app=$(git rev-parse --show-toplevel)/apps/design-loupe
 kit=$(cd "$(dirname "$0")" && pwd)
-export AGENT_BROWSER_SESSION="${AGENT_BROWSER_SESSION:-verify-design-loupe}"
+# a browser per port, so runs on different ports go side by side
+export AGENT_BROWSER_SESSION="${AGENT_BROWSER_SESSION:-verify-design-loupe-${2:-5291}}"
 fails=0
 
 checks=0

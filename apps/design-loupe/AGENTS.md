@@ -25,7 +25,7 @@ Local only: `bun run dev`, no vercel project, no deploy. Scripts: `package.json`
 - `server/log.ts` — the log as plain functions: its line shapes, the fold into threads, what is staged, what
   a `wait` prints. `server/log-file.ts` — the file itself. `server/replies.ts` — its words for the designer.
 - `server/old-answers.ts` — a job from before the log: its `answers.json` is read once, at the first read of
-  the job, and left as it was. It is read only while there is no `replies/` and no stamped ask.
+  the job, and left as it was. `.answers-imported` beside it says so, and it is never read again.
 - `server/job.ts` — the job on disk: `asks.json` (the designer's), the log, the boards folder `asks.json`
   names (`canvas.json` + `*.dc.html`), and every change dima or the designer makes.
 - `src/drafts.ts` — words typed and not saved yet, in localStorage under a key with no app name in it.
@@ -65,7 +65,7 @@ Local only: `bun run dev`, no vercel project, no deploy. Scripts: `package.json`
 5. `bun run loupe replies <job>` — what dima said in this round, one short block an ask. `--new`, `--round <n>`,
    `--ask <ask-id>` and `--search <text>` look through every round, `--all` prints them all (for a retro).
 6. `bun run loupe clear <job>` once a round is worked off: finished rounds go to the Trash, and one that holds
-   a reply you were not given stays, by name.
+   a reply you were not given, or an open ask with replies, stays, by name.
 
 ## Gotchas
 

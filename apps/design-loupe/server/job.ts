@@ -14,7 +14,7 @@ import {
   threadOf,
   waitingThreads,
 } from './log.ts';
-import type { AskState, Log, Message, Thread } from './log.ts';
+import type { AskState, Log, Thread } from './log.ts';
 import { importAnswers } from './old-answers.ts';
 
 /**
@@ -80,18 +80,25 @@ export const readJobLog = async (jobDir: string): Promise<JobLog> => {
   return { ...foldLog(messages), ...files };
 };
 
+/** beside `answers.json`: outside the folder he may delete and the file the designer rewrites */
+const importedFile = '.answers-imported';
+
 const importOld = async (jobDir: string) => {
   const nothing = { broken: [], messages: [], rounds: new Set<number>() };
   const old = await readJson(join(jobDir, 'answers.json'), null);
   if (old === null) return nothing;
+  // the log was here already, and somebody deleted it: it stays gone
+  if (existsSync(join(jobDir, importedFile))) return nothing;
   const asks = await readAsks(jobDir);
-  // a stamped ask means the log was here and somebody deleted it: it stays gone
-  if (asks.asks.some((ask) => ask.round !== undefined)) return nothing;
   const messages = importAnswers(old, asks.asks, asks.round);
   await startLog(jobDir, messages).catch(async (error: unknown) => {
     // another process started it first
     if (!(await readLog(jobDir))) throw error;
   });
+  await writeFile(
+    join(jobDir, importedFile),
+    'answers.json is in replies/ now; while this file is here it is never read again\n',
+  );
   // the round of today has its file, also when nothing was said in it yet
   await appendLog(jobDir, asks.round, []);
   const log = (await readLog(jobDir)) ?? nothing;
@@ -477,8 +484,8 @@ export const markDelivered = async (jobDir: string, sent: string) => {
 
 /**
  * The designer is done with the finished rounds: their files go to the bin. A
- * round stays while a reply in it is not sent, or no `wait` printed it. An ask
- * still open moves on into this round with its notes, so it never goes with the file.
+ * round stays while a reply in it is not sent, no `wait` printed it, or its
+ * ask is still open. An open ask nobody answered moves on into this round.
  */
 export const clearRounds = async (
   jobDir: string,
@@ -501,26 +508,21 @@ export const clearRounds = async (
             thread.replies.some((reply) => replies.includes(reply.id)),
           ),
       );
+      const open = asks.asks.find((ask) => {
+        const thread = threadOf(log, ask, asks.round);
+
+        return (
+          stateOf(thread) === 'open' && thread?.replies.some(isHere) === true
+        );
+      });
       const why =
         (staged && `${ staged.ask } has a reply that is not sent yet`) ??
-        (undelivered ? 'it holds a handover no wait has printed' : undefined);
+        (undelivered ? 'it holds a handover no wait has printed' : undefined) ??
+        (open && `${ open.id } is still open and holds dima's replies`);
 
       return { round, why };
     });
   const cleared = finished.filter(({ why }) => why === undefined);
-  const carried = asks.asks
-    .filter((ask) => askStateOf(ask, asks, log) === 'open')
-    .flatMap((ask) => {
-      const thread = threadOf(log, ask, asks.round);
-
-      return thread
-        ? linesOfOpenAsk(log, thread, {
-            from: new Set(cleared.map(({ round }) => round)),
-            to:   asks.round,
-          })
-        : [];
-    });
-  if (carried.length > 0) await appendLog(jobDir, asks.round, carried);
   // every ask knows its round before that round's file goes
   const stamped = stampRounds(asks, log);
   await writeJson(join(jobDir, 'asks.json'), {
@@ -540,58 +542,6 @@ export const clearRounds = async (
   };
 };
 
-/**
- * What an open ask keeps when its round is cleared, as lines for the current
- * round's file: his notes, that they were handed over, and that it was applied
- * once. They come after what this round already said, so they carry no pick and
- * no answer. While the old file is there the ids match and nothing counts twice.
- */
-const linesOfOpenAsk = (
-  log: Log,
-  thread: Thread,
-  move: { from: ReadonlySet<number>; to: number },
-): Message[] => {
-  const replies = thread.replies.flatMap((reply) =>
-    reply.kind === 'answer' &&
-    move.from.has(reply.round) &&
-    (reply.note !== '' || reply.id === thread.applied?.reply)
-      ? [{ ...reply, pick: null, ready: false, round: move.to }]
-      : [],
-  );
-  const ids = new Set(replies.map((reply) => reply.id));
-
-  return [
-    ...replies,
-    ...log.handovers.flatMap((handover): Message[] => {
-      const own = handover.replies.filter((id) => ids.has(id));
-      if (own.length === 0) return [];
-      const sent = randomUUID();
-
-      return [
-        { ...handover, id: sent, replies: own },
-        {
-          ...lineOf('designer', handover.round),
-          kind: 'delivered',
-          pid:  0,
-          sent,
-        },
-      ];
-    }),
-    ...(thread.applied && ids.has(thread.applied.reply)
-      ? [
-          {
-            ...lineOf('designer', move.to),
-            ask:      thread.ask,
-            kind:     'applied' as const,
-            question: thread.question,
-            reply:    thread.applied.reply,
-            version:  thread.applied.in,
-          },
-        ]
-      : []),
-  ];
-};
-
 const lineOf = (author: 'designer' | 'dima', round: number) => ({
   at: new Date().toISOString(),
   author,
@@ -605,6 +555,17 @@ export const claimPush = async (jobDir: string) => {
   if (asks.pushed === asks.round)
     throw new InputError(`round ${ asks.round } was pushed already`);
   const log = await readJobLog(jobDir);
+  const reused = asks.asks.find(
+    (ask) =>
+      ask.round !== undefined &&
+      ask.round < asks.round &&
+      log.threads.some((thread) => thread.ask === ask.id) &&
+      !threadOf(log, ask, asks.round),
+  );
+  if (reused)
+    throw new InputError(
+      `${ reused.id } asks something new under an old round: give it a new id or drop its \`round\``,
+    );
   // the file says «this round was here», also before anything is said in it
   await appendLog(jobDir, asks.round, []);
   const stamped = { ...stampRounds(asks, log), pushed: asks.round };

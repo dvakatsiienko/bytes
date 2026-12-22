@@ -106,7 +106,7 @@ const isSameAsk = (
 export const foldLog = (messages: readonly Message[]): Log => {
   const threads: Thread[] = [];
   const handovers: Handover[] = [];
-  const delivered = new Map<string, number[]>();
+  const delivered = new Map<string, Delivery[]>();
   const sentReplies = new Set<string>();
   const lastThreadOf = (ask: string) =>
     threads.findLast((thread) => thread.ask === ask);
@@ -142,7 +142,7 @@ export const foldLog = (messages: readonly Message[]): Log => {
       case 'delivered':
         delivered.set(message.sent, [
           ...(delivered.get(message.sent) ?? []),
-          message.pid,
+          { at: message.at, pid: message.pid },
         ]);
         break;
       case 'seen':
@@ -253,7 +253,7 @@ export const readReplyOf = (log: Log, ask: string, wasCleared: boolean) => {
 export const handoversFor = (
   log: Log,
   wait: WaitMemory,
-  isRunning: (pid: number) => boolean,
+  isRunning: (delivery: Delivery) => boolean,
 ) => {
   const isFirst = wait.before === undefined;
   const before = wait.before ?? new Set(log.delivered.keys());
@@ -288,6 +288,12 @@ interface WaitMemory {
   printed: ReadonlySet<string>;
 }
 
+/** a wait that printed a handover, and when it said so */
+export interface Delivery {
+  at:  string;
+  pid: number;
+}
+
 /** all that was said about one ask, oldest first */
 export interface Thread {
   applied:  { in: string; reply: string } | undefined;
@@ -299,8 +305,8 @@ export interface Thread {
 }
 
 export interface Log {
-  /** a `sent` line's id → the pids of the waits that printed it */
-  delivered:   ReadonlyMap<string, readonly number[]>;
+  /** a `sent` line's id → the waits that printed it */
+  delivered:   ReadonlyMap<string, readonly Delivery[]>;
   handovers:   readonly Handover[];
   sentReplies: ReadonlySet<string>;
   threads:     readonly Thread[];

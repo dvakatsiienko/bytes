@@ -1,4 +1,4 @@
-import { execFile } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, watch } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs, promisify } from 'node:util';
@@ -16,7 +16,7 @@ import {
 } from '../server/job.ts';
 import { repliesDir } from '../server/log-file.ts';
 import { handoversFor } from '../server/log.ts';
-import type { Log } from '../server/log.ts';
+import type { Delivery, Log } from '../server/log.ts';
 import {
   describeHandover,
   describeThread,
@@ -42,8 +42,8 @@ const usage = `loupe <verb> <job dir> — the designer's side of design-loupe
                                      --ask <ask-id>  one ask
                                      --search <text> in the questions, picks and notes
   clear <job>                      move the finished rounds' files to the Trash; a round with a reply not sent,
-                                   or not printed by a wait, is kept and named, exit 1; an open ask moves
-                                   on to the current round
+                                   or not printed by a wait, or whose ask is still open, is kept and
+                                   named, exit 1
   mark <job> <ask-id> seen         the designer read the answer
   mark <job> <ask-id> applied <v>  the answer landed in board version <v> (e.g. v1.20)
 
@@ -93,6 +93,12 @@ async function round() {
       `nothing open in round ${ job.round }, so there is nothing to push`,
     );
   const asks = await claimPush(jobDir);
+  const cleared = clearedAsks(asks, await readJobLog(jobDir));
+  // beside the push line: an id given to another question under a cleared round would hide here
+  if (cleared.length > 0)
+    console.error(
+      `loupe: ${ cleared.length } ${ cleared.length === 1 ? 'ask reads' : 'asks read' } «cleared», dima does not see them as open: ${ cleared.map((ask) => ask.id).join(', ') }`,
+    );
   console.log(
     `${ job.name } · round ${ asks.round }: ${ open.length } ${ open.length === 1 ? 'ask' : 'asks' } → ${ origin }${ askPath(job.name, first.id) }`,
   );
@@ -168,15 +174,17 @@ function say(text: string) {
   });
 }
 
-function isRunning(pid: number) {
-  if (pid === 0 || pid === process.pid) return false;
-  try {
-    process.kill(pid, 0);
+/** the system gives a pid out again, so the program there must be older than the line that names it */
+function isRunning(delivery: Delivery) {
+  if (delivery.pid === 0 || delivery.pid === process.pid) return false;
+  const { stdout } = spawnSync(
+    'ps',
+    [ '-o', 'lstart=', '-p', String(delivery.pid) ],
+    { encoding: 'utf8', env: { ...process.env, LC_ALL: 'C' } },
+  );
+  const started = Date.parse(stdout.trim());
 
-    return true;
-  } catch {
-    return false;
-  }
+  return started <= Date.parse(delivery.at);
 }
 
 function warnBroken(places: readonly string[]) {
