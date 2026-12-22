@@ -31,15 +31,15 @@ export const openJobs = (root: string) => {
     if (known) drop(known);
     open.delete(name);
     if (!(await names()).includes(name)) return undefined;
-    await readAsks(join(root, name))
-      .then((asks) => restoreBoards(boardsDirOf(join(root, name), asks)))
+    const dir = join(root, name);
+    await readAsks(dir)
+      .then((asks) => restoreBoards(dir, boardsDirOf(dir, asks)))
       .catch(() => {
         // what is wrong with the job is said when it is read
       });
     // another request opened it while the folder was read
     const raced = open.get(name);
     if (raced) return raced;
-    const dir = join(root, name);
     const listeners = new Set<ServerResponse>();
     const stop = watchJob(dir, () => {
       for (const listener of listeners) listener.write(CHANGED);

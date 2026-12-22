@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
   chmodSync,
   existsSync,
@@ -22,10 +22,12 @@ import { basename, dirname, join } from 'node:path';
  * later, and a save that went into it is put back. Then it starts over, three
  * times at most; undefined when it gave up, with their file in place. A save that
  * takes seconds is put back too, after the return, and `onSlowSave` hears of it.
+ * No file is deleted that a program may still have open: `keep` gets it.
  */
 export const swapFile = async (
   path: string,
   change: (text: string) => string,
+  keep: Keep,
   onSlowSave: () => void = () => {},
 ): Promise<string | undefined> => {
   const file = realpathSync(path);
@@ -41,7 +43,7 @@ export const swapFile = async (
       // a program that opened it to write empties it first, and fills it in parts
       await later(LATE_MS);
       if (text !== '' && bytes.equals(await readFile(file))) return text;
-    } else if (await swapOnce(file, bytes, next, onSlowSave)) return next;
+    } else if (await swapOnce(file, bytes, next, keep, onSlowSave)) return next;
   }
 
   return undefined;
@@ -54,10 +56,10 @@ export const swapFile = async (
  * than anything that happened to the file; a file deleted since stays deleted.
  * The ones that went back are named.
  */
-export const putBackLeft = (dir: string): string[] =>
+export const putBackLeft = (dir: string, keep: Keep): string[] =>
   readdirSync(dir).flatMap((left) => {
-    const { name, what } = LEFT.exec(left)?.groups ?? {};
-    if (!name) return [];
+    const { hash, name, what } = LEFT.exec(left)?.groups ?? {};
+    if (!(name && hash)) return [];
     const path = join(dir, left);
     const file = join(dir, name);
     // a younger one is still watched for a slow save, below
@@ -69,20 +71,24 @@ export const putBackLeft = (dir: string): string[] =>
       : what === 'before';
     if (isBack) renameSync(path, file);
     // the new one may be the board itself by its second name: taking that away makes the board look younger than the save
-    else if (!isWatched || (what === 'new' && statSync(path).nlink === 1))
-      unlinkSync(path);
+    else if (what === 'new') {
+      if (!isWatched || statSync(path).nlink === 1) unlinkSync(path);
+    } else if (!isWatched) keep(path, name, hash);
 
     return isBack ? [ name ] : [];
   });
-const LEFT = /^\.(?<name>.+)\.[\da-f-]{36}\.(?<what>after|before|new)$/u;
+const LEFT =
+  /^\.(?<name>.+)\.[\da-f-]{36}\.(?<hash>[\da-f]{8})\.(?<what>after|before|new)$/u;
 
 const swapOnce = async (
   file: string,
   seen: Buffer,
   next: string,
+  keep: Keep,
   onSlowSave: () => void,
 ) => {
-  const left = join(dirname(file), `.${ basename(file) }.${ randomUUID() }`);
+  const name = basename(file);
+  const left = join(dirname(file), `.${ name }.${ randomUUID() }.${ hashOf(seen) }`);
   const made = `${ left }.new`;
   const before = `${ left }.before`;
   const aside = `${ left }.after`;
@@ -109,21 +115,21 @@ const swapOnce = async (
   renameSync(before, aside);
   await later(LATE_MS);
   if (!seen.equals(readFileSync(aside))) {
-    giveBack(aside, file, next);
+    giveBack({ aside, before, file, ours: Buffer.from(next) }, keep);
 
     return false;
   }
   if (!Buffer.from(next).equals(readFileSync(file))) {
-    unlinkSync(aside);
+    keep(aside, name, hashOf(seen));
 
     return false;
   }
   // nobody waits for this: a save that takes seconds still goes into the old file, and is not lost
   setTimeout(() => {
     if (!existsSync(aside)) return;
-    if (seen.equals(readFileSync(aside))) unlinkSync(aside);
+    if (seen.equals(readFileSync(aside))) keep(aside, name, hashOf(seen));
     else {
-      giveBack(aside, file, next);
+      giveBack({ aside, before, file, ours: Buffer.from(next) }, keep);
       onSlowSave();
     }
   }, SLOW_MS).unref();
@@ -132,11 +138,32 @@ const swapOnce = async (
 };
 
 /** a save went into the old file: it goes back, unless a newer one stands there already */
-const giveBack = (aside: string, file: string, ours: string) => {
-  if (existsSync(file) && !Buffer.from(ours).equals(readFileSync(file)))
-    unlinkSync(aside);
-  else renameSync(aside, file);
+const giveBack = (
+  swap: { aside: string; before: string; file: string; ours: Buffer },
+  keep: Keep,
+) => {
+  const { aside, before, file, ours } = swap;
+  const name = basename(file);
+  if (existsSync(file) && !ours.equals(readFileSync(file)))
+    return keep(aside, name, hashOf(readFileSync(aside)));
+  // under this name a kill here puts it back
+  renameSync(aside, before);
+  if (existsSync(file)) keep(file, name, hashOf(ours));
+  try {
+    linkSync(before, file);
+    unlinkSync(before);
+  } catch {
+    // one more save landed in between, and it is the newest
+    keep(before, name, hashOf(readFileSync(before)));
+  }
 };
+
+/** a short mark of what a file held when it was put away: another one later on means somebody wrote into it */
+export const hashOf = (bytes: Buffer) =>
+  createHash('sha1').update(bytes).digest('hex').slice(0, 8);
+
+/** takes the file at `path` out of the folder; `hash` is of what it holds as far as anybody knows */
+type Keep = (path: string, name: string, hash: string) => void;
 
 const later = (ms: number) =>
   new Promise((resolve) => {

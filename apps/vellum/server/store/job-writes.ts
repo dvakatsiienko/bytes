@@ -424,6 +424,7 @@ const claimNow = async (
     boardsDirOf(jobDir, { boards }),
   ).catch((error: unknown): NumberedBoards => ({
     failed:  [{ board: 'every board', why: String(error) }],
+    found:   [],
     written: [],
   }));
   // read anew: the boards took a moment, and the designer may have saved the asks in it

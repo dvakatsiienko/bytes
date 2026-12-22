@@ -163,6 +163,8 @@
   - then the one that reads as it did last round keeps them and the other gets its own; when nobody can tell the two apart, both get new ones
   - given the designer saves a board in that very moment
   - then the save stays and gets its numbers, one that takes seconds at the next round; a board that is saved all the time is named and the round goes out
+  - given a save that went into the board's old file after all, and is in no board
+  - then the next `vellum round` names the board and where that save lies
   - given vellum is killed in the middle of a board
   - then the board is back in its place, by name, once the job is opened or the next round runs; an open page never shows an error for it
   - decision: `vellum clear` leaves the last round's copies, or the next round could put nothing back (tilde, 2026-12-22)

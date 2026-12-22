@@ -22,10 +22,11 @@ export const round = async (jobDir: string) => {
       `nothing open in round ${ job.round }, so there is nothing to push`,
     );
   // a server from before the numbers says nothing of them
-  const { failed = [], written = [] } = await post<Partial<NumberedBoards>>(
-    jobDir,
-    'round',
-  );
+  const {
+    failed = [],
+    found = [],
+    written = [],
+  } = await post<Partial<NumberedBoards>>(jobDir, 'round');
   if (written.length > 0)
     console.error(
       `vellum: hidden numbers written into ${ written.length > 4 ? `${ written.length } boards` : written.join(', ') }; read a board again before you edit it, and leave every ${ NUMBER } as it is`,
@@ -33,6 +34,11 @@ export const round = async (jobDir: string) => {
 
   for (const { board, why } of failed)
     console.error(`vellum: no hidden numbers in ${ board }: ${ why }`);
+
+  for (const { board, path } of found)
+    console.error(
+      `vellum: a save of ${ board } came in while its numbers were written, and is not in the board: read ${ path }`,
+    );
   console.log(
     `${ job.name } · round ${ job.round }: ${ open.length } ${ open.length === 1 ? 'ask' : 'asks' } → ${ origin }${ askPath(job.name, first.id) }`,
   );

@@ -19,7 +19,7 @@ import { addressOf, resolve } from '../../wire/index.ts';
 import type { Part } from '../../wire/index.ts';
 import { readMarkup } from './markup.ts';
 import { numberBoard } from './number-board.ts';
-import { restoreBoards } from './number-job.ts';
+import { numberJob, restoreBoards } from './number-job.ts';
 import { swapFile } from './swap-file.ts';
 
 describe('the hidden numbers', () => {
@@ -235,15 +235,43 @@ describe('a board the designer saves while its numbers are written', () => {
     const path = join(mkdtempSync(join(tmpdir(), 'loupe-swap-')), 'a.dc.html');
     writeFileSync(path, '<p>first</p>');
     let isSaved = false;
-    const text = await swapFile(path, (now) => {
-      if (!isSaved) save(path, '<p>second</p>');
-      isSaved = true;
+    const text = await swapFile(
+      path,
+      (now) => {
+        if (!isSaved) save(path, '<p>second</p>');
+        isSaved = true;
 
-      return now.replace('<p>', '<p n>');
-    });
+        return now.replace('<p>', '<p n>');
+      },
+      unlinkSync,
+    );
 
     expect(text).toBe('<p n>second</p>');
     expect(readFileSync(path, 'utf8')).toBe('<p n>second</p>');
+  });
+});
+
+describe('a save that went into a file already put away', () => {
+  it('is named by the next round, with where it lies', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'loupe-found-'));
+    const path = join(dir, 'a.dc.html');
+    writeFileSync(path, '<body><p>first</p></body>');
+    const old = openSync(path, 'r+');
+    const round = numberJob(dir, dir);
+
+    while (!readFileSync(path, 'utf8').includes('data-vellum'))
+      await new Promise(setImmediate);
+    // two programs: one still writes into the old file, so it goes back, and one had just opened the new one
+    const ours = openSync(path, 'r+');
+    writeSync(old, '<body><p>other</p></body>');
+    expect((await round).found).toEqual([]);
+    writeSync(ours, '<body><p>last!');
+    const { found } = await numberJob(dir, dir);
+
+    expect(found.map(({ board }) => board)).toEqual([ 'a.dc.html' ]);
+    expect(readFileSync(found[ 0 ]?.path ?? '', 'utf8')).toContain('last!');
+    expect(readFileSync(path, 'utf8')).toContain('other');
+    expect((await numberJob(dir, dir)).found).toEqual([]);
   });
 });
 
@@ -261,12 +289,12 @@ import { syncBuiltinESMExports } from 'node:module';
 fs.linkSync = () => process.kill(process.pid, 'SIGKILL');
 syncBuiltinESMExports();
 const { swapFile } = await import(${ JSON.stringify(new URL('./swap-file.ts', import.meta.url).href) });
-await swapFile(${ JSON.stringify(path) }, () => 'new');`,
+await swapFile(${ JSON.stringify(path) }, () => 'new', () => {});`,
     ]);
 
     expect(signal).toBe('SIGKILL');
     expect(existsSync(path)).toBe(false);
-    restoreBoards(dir);
+    restoreBoards(dir, dir);
     expect(readFileSync(path, 'utf8')).toBe('<p>mine</p>');
     expect(readdirSync(dir)).toEqual([ 'a.dc.html' ]);
   });
@@ -282,7 +310,7 @@ await swapFile(${ JSON.stringify(path) }, () => 'new');`,
     // the process ends before anybody looks at the old files again
     vi.useFakeTimers({ toFake: [ 'setTimeout' ] });
     const swaps = [ slow, gone ].map((path) =>
-      swapFile(path, (now) => now.replace('<p>', '<p n>')),
+      swapFile(path, (now) => now.replace('<p>', '<p n>'), unlinkSync),
     );
 
     while (vi.getTimerCount() < 2) await new Promise(setImmediate);
@@ -297,7 +325,7 @@ await swapFile(${ JSON.stringify(path) }, () => 'new');`,
     closeSync(save);
     unlinkSync(gone);
     const later = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000);
-    restoreBoards(dir);
+    restoreBoards(dir, dir);
     later.mockRestore();
 
     expect(readdirSync(dir)).toEqual([ 'a.dc.html' ]);

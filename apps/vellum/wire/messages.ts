@@ -62,6 +62,8 @@ export interface Marked {
 /** the boards that got hidden numbers when a round was announced, and the ones that could not */
 export interface NumberedBoards {
   failed:  { board: string; why: string }[];
+  /** saves of the last round's moment that are in no board, and where each lies */
+  found:   { board: string; path: string }[];
   written: string[];
 }
 

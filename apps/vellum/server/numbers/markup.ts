@@ -65,7 +65,10 @@ export const readMarkup = (html: string): Markup => {
       continue;
     }
     const nameEnd = next + 1 + start.name.length;
-    const { attrs, end, isClosed, number } = readAttributes(html, nameEnd);
+    const { attrs, end, hasSlash, number } = readAttributes(html, nameEnd);
+    // `<div/>` closes nothing, `<path/>` does
+    const isDrawing = tag === 'svg' || open.some((one) => one.tag === 'svg');
+    const isClosed = hasSlash && isDrawing;
     at = end;
     if (NOT_DRAWN.has(tag)) {
       at = skipTo(html, tag, end);
@@ -153,7 +156,7 @@ const readAttributes = (html: string, from: number) => {
   return {
     attrs,
     end:      gt === -1 ? html.length : gt + 1,
-    isClosed: gt !== -1 && html[ gt - 1 ] === '/' && gt - 1 >= at - 1,
+    hasSlash: gt !== -1 && html[ gt - 1 ] === '/' && gt - 1 >= at - 1,
     number,
   };
 };

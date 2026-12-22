@@ -43,7 +43,8 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
 - `server/numbers/` — the hidden number of each element of a board, `data-vellum`, written into the board's file when a round is
   announced. `markup.ts` reads the file's tags; `number-board.ts` numbers one text; `put-back.ts` lines up a file that lost them all with
   the last round's copy (`~/.local/state/vellum/boards/`, or `.vellum/boards` beside copied jobs); `swap-file.ts` writes a file the
-  designer may be saving and loses no save.
+  designer may be saving; the file it took the place of is kept beside the copies until the next round, which names a save that
+  went into it (`found/`, never deleted).
 - `server/http/` — the server, as one request handler (`handler.ts` lists its paths): every call names its job,
   `/api/jobs/<job>/…`, `/boards/<job>/<file>`. `jobs.ts`: which jobs there are, and the pages that listen to one;
   `watch-job.ts`: a changed job file, told to those pages as a server-sent event; `guards.ts`: localhost's own names,
