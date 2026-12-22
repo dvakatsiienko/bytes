@@ -1,6 +1,6 @@
 {
   "name": "oxc-config-polished",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "description": "An oxlint and oxfmt config: the rules that catch mistakes, and a look no formatter offers",
   "keywords": [
     "oxc",
