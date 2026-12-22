@@ -71,6 +71,7 @@ export const addLine = (comments: Comments, line: CommentLine) => {
       behind:     new Set(),
       isUnlinked: line.author === DESIGNER,
       isUnsent:   line.author === DIMA,
+      isOwed:     false,
       number:     line.comment,
       readers:    new Set(line.author === DIMA ? [] : [ line.author ]),
       state:      'open',
@@ -98,8 +99,17 @@ const change = (comment: Comment, line: Exclude<CommentLine, OpenLine>) => {
   const dimaSpoke = () => {
     comment.isDoneNews = false;
     comment.isUnlinked = false;
+    comment.isOwed =
+      (comment.isUnsent && comment.isOwed) ||
+      comment.words.findLast(({ by }) => by !== DIMA)?.by === DESIGNER;
     comment.isUnsent = true;
     comment.behind = new Set(comment.readers);
+  };
+
+  // his word was heard, so nothing is left to send until he speaks again; his answer to
+  // the designer is the designer's to hear, whoever speaks after it
+  const heardBy = (author: string) => {
+    if (author === DESIGNER || !comment.isOwed) comment.isUnsent = false;
   };
 
   switch (line.kind) {
@@ -118,11 +128,11 @@ const change = (comment: Comment, line: Exclude<CommentLine, OpenLine>) => {
         // another agent's word after it leaves the designer's question as untold as it was
         if (line.author === DESIGNER) comment.isUnlinked = true;
         comment.claim = undefined;
+        heardBy(line.author);
         comment.isDoneNews =
+          !comment.isUnsent &&
           line.author !== DESIGNER &&
           (comment.isDoneNews || comment.words.at(-2)?.by === DIMA);
-        // his word was heard, so it has nothing left to send until he speaks again
-        comment.isUnsent = false;
       }
       break;
     case 'resolve':
@@ -130,9 +140,12 @@ const change = (comment: Comment, line: Exclude<CommentLine, OpenLine>) => {
       comment.state = 'resolved';
       comment.isNew = !isDima;
       comment.claim = undefined;
-      // likewise
-      comment.isUnsent = false;
-      comment.isDoneNews = !(isDima || line.author === DESIGNER);
+      heardBy(line.author);
+      comment.isDoneNews = !(
+        comment.isUnsent ||
+        isDima ||
+        line.author === DESIGNER
+      );
       if (isDima) dimaSpoke();
       break;
     case 'reopen':
@@ -374,6 +387,8 @@ export interface Comment {
   behind:     Set<string>;
   /** the designer said the last word, and no link told of it */
   isUnlinked: boolean;
+  /** what he said and nobody sent answers the designer, so no other agent's word stands for it */
+  isOwed:     boolean;
   isUnsent:   boolean;
   number:     number;
   /** the agents that were ever given it */

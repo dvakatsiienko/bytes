@@ -3,9 +3,11 @@ import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 
 import type { CommentWrite, Written } from '../../wire/index.ts';
+import { isAnswerToOther } from '../../wire/index.ts';
 import { appendLines, parseLines } from '../lines/index.ts';
 import {
   addLine,
+  askerOf,
   claimOf,
   commentLine,
   DESIGNER,
@@ -94,7 +96,15 @@ export const claimComments = async (path: string, author: string) => {
   const mine = [ ...comments.values() ].filter((comment) => {
     const claim = claimOf(comment, now.getTime());
 
-    return turnOf(comment) === 'agent' && (!claim || claim.by === author);
+    return (
+      turnOf(comment) === 'agent' &&
+      // his answer to another agent's question is that one's
+      !isAnswerToOther(
+        { asker: askerOf(comment), words: comment.words },
+        author,
+      ) &&
+      (!claim || claim.by === author)
+    );
   });
   const lapsed = mine.flatMap(({ claim, number }) =>
     claim && claim.by !== author ? [{ by: claim.by, comment: number }] : [],

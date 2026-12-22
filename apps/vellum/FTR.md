@@ -212,7 +212,7 @@
   - when he presses «send all», or the last tick sends the round
   - then `vellum wait` prints each of them whole beside the answers, as it was when he sent it, once, and names the ones another agent resolved meanwhile
   - and a second `wait` started beside one that still runs prints a comment both handovers took once, with the newest
-  - and one line of the designer's block names the comments another agent answered or resolved since
+  - and one line of the designer's block names the comments another agent answered or resolved since; his answer to the designer's own question stays «not sent» and goes whole, whoever spoke after it, and no other agent can claim it
   - and with no open ask the button sends the comments alone, is solid and says «send 3 comments», and the tab counts them; before the press it says how many are not sent; one an agent answered or resolved first is not counted until he speaks again
   - decision: only his press or the last tick sends, an agent that lists them sends nothing (clio, 2026-12-22)
 - ✅ any agent reads and answers the comments

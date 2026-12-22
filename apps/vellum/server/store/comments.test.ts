@@ -500,3 +500,33 @@ it('keeps news for the designer when another agent says one word more', async ()
     await news('h1'),
   ]).toEqual([[ false, true, false ], [{ by: 'clio', comment: 1 }]]);
 });
+
+it('gives the designer his answer to its question, whoever speaks after', async () => {
+  await writeJobComments(job, 'designer', [
+    opening('wider?'),
+    opening('red?'),
+    opening('round?'),
+  ]);
+
+  for (const number of [ 1, 2, 3 ])
+    await say('dima', 'reply', number, `yes to ${ number }`);
+  expect((await claimJobComments(job, 'clio')).comments).toEqual([]);
+  await readJobComments(job, 'clio');
+  await say('clio', 'reply', 1, 'i agree');
+  await say('clio', 'reply', 1, 'and more');
+  await say('clio', 'resolve', 2, 'done');
+  await say('clio', 'reply', 3, 'how round?');
+  await say('dima', 'reply', 3, 'a little');
+  await readJobComments(job, 'clio');
+  await say('clio', 'reply', 3, 'ok');
+  expect((await readJob(job)).unsentComments).toBe(3);
+
+  await sendToDesigner(job, 'h1');
+  const { answered, comments, resolved } = await readHandedOver(job, 'h1');
+  expect([
+    comments.map(({ words }) => words[ 1 ]?.text),
+    answered,
+    resolved,
+    (await readJob(job)).unsentComments,
+  ]).toEqual([[ 'yes to 1', 'yes to 2', 'yes to 3' ], [], [], 0 ]);
+});
