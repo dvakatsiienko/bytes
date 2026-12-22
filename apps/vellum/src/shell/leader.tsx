@@ -85,10 +85,17 @@ export const Leader = (props: { place: string }) => {
 const seenNow = (last: Seen | undefined): Seen | undefined => {
   const ring = document.querySelector('[data-ring]:not([data-ring="pointed"])');
   const sheet = ring?.closest('[data-board]');
-  if (!(ring && sheet))
-    return last?.sheet.isConnected && !last.sheet.querySelector('iframe')
-      ? last
+  if (!(ring && sheet)) {
+    if (!last?.sheet.isConnected) return undefined;
+    // on its way back into view the board loads first, and its ring comes after
+    const loadsSince = last.sheet.querySelector('iframe')
+      ? (last.loadsSince ?? performance.now())
       : undefined;
+
+    return loadsSince && performance.now() - loadsSince > LOADS_MS
+      ? undefined
+      : { ...last, loadsSince };
+  }
   const board = sheet.getBoundingClientRect();
   const box = ring.getBoundingClientRect();
 
@@ -153,8 +160,12 @@ const RING_PX = 5;
 /** how far beside the panel the line runs down */
 const GAP_PX = 6;
 
+/** a board that stands this long with no ring has none */
+const LOADS_MS = 4000;
+
 interface Seen {
+  loadsSince?: number | undefined;
   /** its box as shares of the board's */
-  part:  Rect;
-  sheet: Element;
+  part:        Rect;
+  sheet:       Element;
 }

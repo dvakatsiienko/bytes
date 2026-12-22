@@ -16,16 +16,20 @@ export const leaderTo = ({
   start,
   view,
 }: LeaderInput): Leader => {
-  const { arrow, ends } = endsOf(spot, gap, view);
-  const avoided = [ ...boards, ...others ].filter((one) =>
-    isSeen(one, gap, view),
+  const { arrow, ends } = endsOf({ gap, spot, start, view });
+  const near = [ sheet, ...boards ].filter((one) => isSeen(one, gap, view));
+  const things = others.filter((one) => isSeen(one, gap, view));
+  // boards of a row share their edges, so many ways are one way
+  const lanes = unique(
+    [ ...near, ...things ].flatMap(({ h, y }) => [
+      y - LANE_FAR,
+      y - LANE_NEAR,
+      y + h + LANE_NEAR,
+    ]),
+  ).filter((y) => y >= EDGE && y <= view.h - EDGE);
+  const columns = unique(near.map(({ w, x }) => x + w + LANE_NEAR)).filter(
+    (x) => x < gap - LANE_NEAR,
   );
-  const lanes = [ sheet, ...avoided ]
-    .flatMap(({ h, y }) => [ y - LANE_FAR, y - LANE_NEAR, y + h + LANE_NEAR ])
-    .filter((y) => y >= EDGE && y <= view.h - EDGE);
-  const columns = [ sheet, ...avoided ]
-    .map(({ w, x }) => x + w + LANE_NEAR)
-    .filter((x) => x < gap - LANE_NEAR);
   const door = { x: gap, y: start.y };
   const ways = ends.flatMap(({ from, x, y }) => {
     const end = { x, y };
@@ -49,35 +53,20 @@ export const leaderTo = ({
       .filter((lane) => (from === 'above' ? lane <= y : lane >= y))
       .map((lane) => [ door, { x: gap, y: lane }, { x, y: lane }, end ]);
   });
-  const costOf = (way: readonly Point[]) =>
-    way.slice(1).reduce((sum, point, index) => {
-      const before = way[ index ] ?? point;
-      const length = lengthOf(before, point);
-      const over = (rects: readonly Rect[]) =>
-        rects.reduce(
-          (all, rect) => all + length * shareOf(before, point, rect),
-          0,
-        );
+  let best: { cost: number; way: readonly Point[] } = {
+    cost: Infinity,
+    way:  [ door ],
+  };
 
-      return (
-        sum +
-        length +
-        (length > 0 ? TURN_COST : 0) +
-        over(boards) * OTHER_COST +
-        over(others) * OTHER_COST +
-        over([ sheet ]) * OWN_COST
-      );
-    }, 0);
-  const [ first, ...rest ] = ways;
-  const best = rest.reduce(
-    (cheapest, way) => {
-      const cost = costOf(way);
-
-      return cost < cheapest.cost ? { cost, way } : cheapest;
-    },
-    { cost: first ? costOf(first) : Infinity, way: first ?? [ door ] },
-  ).way;
-  const points = withCutTurns([ start, ...best ]);
+  for (const way of ways) {
+    const cost = costOf(
+      way,
+      { boards: near.filter((one) => one !== sheet), others: things, sheet },
+      best.cost,
+    );
+    if (cost < best.cost) best = { cost, way };
+  }
+  const points = withCutTurns([ start, ...best.way ]);
   const end = points.at(-1) ?? door;
   const art = [ sheet, ...boards ];
 
@@ -89,8 +78,40 @@ export const leaderTo = ({
   };
 };
 
+/** px of the way, and the px it covers made dearer; past `most` it is no use to go on */
+const costOf = (
+  way: readonly Point[],
+  { boards, others, sheet }: Pick<LeaderInput, 'boards' | 'others' | 'sheet'>,
+  most: number,
+) => {
+  let cost = 0;
+
+  for (let index = 1; index < way.length && cost < most; index += 1) {
+    const [ from, to ] = [ way[ index - 1 ], way[ index ] ];
+    if (!from || !to) break;
+    const length = lengthOf(from, to);
+    if (length === 0) continue;
+    cost += length + TURN_COST + shareOf(from, to, sheet) * length * OWN_COST;
+
+    for (const rects of [ boards, others ])
+      for (const rect of rects)
+        cost += shareOf(from, to, rect) * length * OTHER_COST;
+  }
+
+  return cost;
+};
+
+const unique = (places: readonly number[]) => [
+  ...new Set(places.map(Math.round)),
+];
+
 /** where the line may end: on a side of the spot, or at the edge it lies behind */
-const endsOf = (spot: Rect, gap: number, view: Size) => {
+const endsOf = ({
+  gap,
+  spot,
+  start,
+  view,
+}: Pick<LeaderInput, 'gap' | 'spot' | 'start' | 'view'>) => {
   const right = spot.x + spot.w;
   const bottom = spot.y + spot.h;
   const isOut =
@@ -109,6 +130,12 @@ const endsOf = (spot: Rect, gap: number, view: Size) => {
       ] satisfies End[],
     };
   }
+  // it runs on under the panel, level with the lamp: the line is on it as soon as it is out
+  if (right > gap && start.y >= spot.y && start.y <= bottom)
+    return {
+      arrow: undefined,
+      ends:  [ { from: 'right', x: gap, y: start.y } satisfies End ],
+    };
   // the part of it he sees, and near its right end: the line comes from there
   const x = clamp(
     right - Math.min(INSET, spot.w / 2),
@@ -120,8 +147,6 @@ const endsOf = (spot: Rect, gap: number, view: Size) => {
   if (right <= gap) ends.push({ from: 'right', x: right, y });
   if (spot.y >= EDGE) ends.push({ from: 'above', x, y: spot.y });
   if (bottom <= view.h - EDGE) ends.push({ from: 'below', x, y: bottom });
-  // it fills the window from top to bottom and runs on under the panel: the line is on it already
-  if (ends.length === 0) ends.push({ from: 'right', x: gap, y });
 
   return { arrow: undefined, ends };
 };
@@ -175,7 +200,7 @@ const pathOf = (
         const isCovered = spans.some(
           (span) => span.enters <= middle && middle <= span.leaves,
         );
-        if (isCovered !== isOnArt) return [];
+        if (isCovered !== isOnArt || lengthOf(from, to) < 0.01) return [];
         const one = between(from, to, enters);
         const other = between(from, to, leaves);
 
