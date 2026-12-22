@@ -55,7 +55,7 @@ export const Loupe = () => {
           className = 'slab flex max-w-lg flex-col gap-2 rounded-3xl p-7'
           role = 'alert'>
           <h1 className = 'text-xl font-semibold'>loupe cannot read the job</h1>
-          <p className = 'font-mono text-xs text-muted-foreground select-all'>
+          <p className = 'font-mono text-xs wrap-anywhere text-muted-foreground select-all'>
             { errorText(job.error) }
           </p>
           <p className = 'text-sm text-muted-foreground'>

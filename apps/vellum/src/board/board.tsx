@@ -1,6 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { KeepScale, Virtualize } from 'react-zoom-pan-pinch';
 
 import type { Address, BoardView, CommentView } from '../../wire/index.ts';
@@ -26,6 +26,7 @@ import { NEAR_MARGIN } from '@/geometry';
 export const Board = (props: BoardProps) => {
   // state, not a ref: the frame mounts only once Virtualize shows it, and what listens to it must follow
   const [ frame, setFrame ] = useState<HTMLIFrameElement | null>(null);
+  const isStill = useReducedMotion() === true;
   const downAt = useRef<{ x: number; y: number } | null>(null);
   const pinRect = useElementBox(frame, props.pinId);
   const { boxes, drawn } = useMarkBoxes(frame, props.comments);
@@ -131,7 +132,7 @@ export const Board = (props: BoardProps) => {
             className = 'loupe-ring pointer-events-none absolute'
             data-ring = { props.pinId ?? props.openComment ?? 'pointed' }
             initial = {{ opacity: 0 }}
-            transition = {{ duration: props.isPointing ? 0 : 0.16 }}
+            transition = {{ duration: props.isPointing || isStill ? 0 : 0.16 }}
             style = {{
               // the ring ends 5 screen px off the pin, so its corner is the pin's corner plus that gap
               borderRadius: `calc(${ ring.radius }px + 5px / var(--zoom, 1))`,
@@ -145,13 +146,13 @@ export const Board = (props: BoardProps) => {
       </Virtualize>
       { props.isLive ? null : (
         <button
-          className = 'absolute inset-0 cursor-grab bg-transparent transition-colors outline-none hover:bg-loupe/[0.04] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:cursor-grabbing'
+          className = 'absolute inset-0 cursor-grab bg-transparent transition-colors outline-none hover:bg-foreground/[0.04] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:cursor-grabbing'
           title = { props.isPointing ? undefined : props.board.title }
           type = 'button'
           aria-label = {
             props.isPointing
               ? `comment on ${ props.board.title }`
-              : `use ${ props.board.title } — hover and play; Esc returns to panning`
+              : `use ${ props.board.title } to hover and play; Esc returns to panning`
           }
           // a press that moves is a pan, never a click
           onClick = { (event) => {

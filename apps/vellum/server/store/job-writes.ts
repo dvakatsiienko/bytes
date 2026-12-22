@@ -81,7 +81,7 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
   if (!ask) throw new InputError(`no ask ${ input.id } in asks.json`);
   if (isReworded)
     throw new InputError(
-      `${ input.id } asks something else now — read it again, your words are still here`,
+      `${ input.id } asks something else now: read it again, your words are still here`,
     );
   const option = optionOf(ask, input);
   const thread = threadOf(before, ask, asks.round);
@@ -102,7 +102,7 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
   const moved = await movedOnDisk(jobDir, asks, before);
   if (moved.has(input.id))
     throw new InputError(
-      `${ input.id }'s target moved — it is locked until the designer re-pins it`,
+      `${ input.id }'s target moved: it is locked until the designer re-pins it`,
     );
 
   if (!isKnown && (input.pick !== null || input.isReady !== undefined))
@@ -208,7 +208,7 @@ const optionOf = (ask: Ask, input: AnswerInput) => {
   if (option === undefined)
     throw new InputError(`${ input.id } has no option ${ input.pick + 1 }`);
   if (input.option !== undefined && input.option !== option)
-    throw new InputError(`${ input.id }'s options changed — pick again`);
+    throw new InputError(`${ input.id }'s options changed: pick again`);
 
   return option;
 };
@@ -312,7 +312,7 @@ export const sendToDesigner = (jobDir: string, key?: string) =>
     });
     throw new InputError(
       isUnticked
-        ? 'your answers are saved and none is ticked — reload the page if it shows no tick'
+        ? 'your answers are saved and none is ticked: reload the page if it shows no tick'
         : 'nothing new to send since the last handover',
     );
   });
@@ -326,7 +326,7 @@ export const reopenAsk = (jobDir: string, input: ReopenInput) =>
     if (heardIn(log, key)) return;
     if ((await movedOnDisk(jobDir, asks, log)).has(id))
       throw new InputError(
-        `${ id }'s target moved — it is locked until the designer re-pins it`,
+        `${ id }'s target moved: it is locked until the designer re-pins it`,
       );
     const ask = asks.asks.find((candidate) => candidate.id === id);
     if (!ask || [ 'cleared', 'open' ].includes(askStateOf(ask, asks, log)))

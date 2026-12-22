@@ -54,12 +54,12 @@ export const Ask = (props: AskProps) => {
       case 'cleared':
         return <span>its round is over and its replies are cleared</span>;
       case 'answered':
-        if (props.isUnsaved) return <span>ready — not saved yet</span>;
+        if (props.isUnsaved) return <span>ready, not saved yet</span>;
 
         return props.ask.isStaged ? (
-          <span>ready — it goes with the next handover</span>
+          <span>ready: it goes with the next handover</span>
         ) : (
-          <span>sent — the designer has not read it yet</span>
+          <span>sent, the designer has not read it yet</span>
         );
       case 'read':
         return <span>read by the designer</span>;
@@ -96,14 +96,14 @@ export const Ask = (props: AskProps) => {
           <MapPinOffIcon aria-hidden className = 'mt-0.5 size-4 shrink-0' />
           { props.board ? (
             <span>
-              <span className = 'font-medium'>target moved</span> — the pinned
+              <span className = 'font-medium'>target moved</span>: the pinned
               element is gone from this board's current version. The ask is
               locked until the designer pins it again; the view shows the whole
               board
             </span>
           ) : (
             <span>
-              <span className = 'font-medium'>its board is gone</span> — the
+              <span className = 'font-medium'>its board is gone</span>: the
               designer took it away. The ask is locked until the board is back;
               the others go on without it
             </span>

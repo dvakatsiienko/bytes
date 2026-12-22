@@ -66,7 +66,7 @@ export const AskList = (props: AskListProps) => {
         className = { cn(
           'mx-2 rounded-2xl',
           isActive ? 'tile arrive my-2' : 'transition-colors hover:bg-card/60',
-          isBrief && 'flex h-9 items-center gap-2 pr-3.5 text-sm',
+          isBrief && 'flex items-start gap-2 py-2 pr-3.5 text-sm/5',
         ) }>
         <AskLink
           ask = { ask.id }
@@ -75,7 +75,7 @@ export const AskList = (props: AskListProps) => {
           className = { cn(
             'flex items-center gap-2 px-3.5 text-xs text-muted-foreground hover:text-foreground',
             isBrief
-              ? 'h-full shrink-0 rounded-2xl pr-0'
+              ? '-my-2 h-9 shrink-0 rounded-2xl pr-0'
               : 'rounded-t-2xl pt-3 pb-1',
           ) }>
           <StateMark ask = { ask } isActive = { isActive } isNext = { ask === next } />
@@ -114,7 +114,7 @@ export const AskList = (props: AskListProps) => {
         </p>
         { isBrief ? (
           <span
-            className = 'max-w-[45%] shrink-0 truncate font-medium select-text'
+            className = 'max-w-[calc(100%-7.5rem)] shrink-0 text-right font-medium wrap-break-word select-text'
             title = { `${ word }: ${ saidOf(ask) }` }>
             { saidOf(ask) }
           </span>

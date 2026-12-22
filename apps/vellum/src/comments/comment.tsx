@@ -114,7 +114,7 @@ const MovedNote = (props: { comment: CommentView }) => {
     <output className = 'well flex gap-2 rounded-xl px-3 py-2.5 text-sm'>
       <MapPinOffIcon aria-hidden className = 'mt-0.5 size-4 shrink-0' />
       <span className = 'min-w-0 wrap-break-word'>
-        <span className = 'font-medium'>moved</span> —{ ' ' }
+        <span className = 'font-medium'>moved</span>:{ ' ' }
         { place.is === 'moved' ? place.why : 'it is gone from the board' }. It was
         on «{ (address.text || address.label || address.name).slice(0, 160) }»
       </span>

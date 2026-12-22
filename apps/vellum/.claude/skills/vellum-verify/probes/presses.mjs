@@ -156,7 +156,7 @@ const gone = async () => {
   check(
     'four presses to a dead server: the page counts them; closed and opened again, all four land once, in his order, with no press',
     count === 4 &&
-      said.includes('close this page, and they go when you open it again') &&
+      said.includes('also when you close this page') &&
       drawn[ 1 ] === 'true' &&
       before.join() === '0,3' &&
       round().length === 2 &&
@@ -428,7 +428,7 @@ const hung = async () => {
       home.includes('4 not saved yet') &&
       round().length === lines + 1 &&
       round().at(-1).note === 'only on wide screens' &&
-      said.includes("ask-1's options changed — pick again") &&
+      said.includes("ask-1's options changed: pick again") &&
       said.includes('clio said more since') &&
       said.includes('done, thanks') &&
       wordsOf(after.comments[ 0 ]) === 'one|one question first' &&

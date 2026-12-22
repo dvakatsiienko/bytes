@@ -48,11 +48,11 @@ export const JobList = (props: { missing?: string }) => {
     return (
       <li
         key = { job }
-        className = 'tile group relative flex flex-col gap-3 rounded-3xl p-3 transition-[translate] duration-150 ease-out hover:-translate-y-0.5'>
+        className = 'tile group relative flex flex-col gap-3 rounded-3xl p-3 transition-[translate] duration-150 ease-out hover:-translate-y-0.5 has-focus-visible:-translate-y-0.5'>
         <JobPicture job = { job } view = { view } />
         <div className = 'flex flex-col gap-0.5 px-2 pb-1.5'>
           <a
-            className = 'text-[17px]/6 font-semibold tracking-[-0.01em] outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-ring'
+            className = 'self-start rounded-sm text-[17px]/6 font-semibold tracking-[-0.01em] outline-none after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid'
             href = { jobPath(job) }
             onClick = { handleLinkClick }>
             { job }
@@ -112,7 +112,7 @@ export const JobList = (props: { missing?: string }) => {
         ) : null }
         { jobs.data?.length === 0 ? (
           <p className = 'text-sm text-desk-ink'>
-            none yet — a job is a folder with an asks.json
+            none yet: a job is a folder with an asks.json
           </p>
         ) : null }
         <ul className = 'grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-4'>

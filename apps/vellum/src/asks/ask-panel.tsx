@@ -17,7 +17,7 @@ export const AskPanel = (props: AskPanelProps) => {
       ) }
       <div
         data-list
-        className = 'min-h-0 flex-1 scroll-py-2 overflow-y-auto pb-3'>
+        className = 'ask-list min-h-0 flex-1 scroll-py-2 overflow-y-auto pb-3'>
         <AskList active = { active } job = { props.job } />
       </div>
     </>

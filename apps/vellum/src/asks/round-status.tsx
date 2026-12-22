@@ -14,7 +14,7 @@ import {
 } from '@/asks/ask-order.ts';
 import { sendToDesigner } from '@/asks/client.ts';
 import { clockOf } from '@/clock';
-import { isStopped, useOutbox } from '@/outbox';
+import { isStopped, unsavedOf, useOutbox } from '@/outbox';
 import type { Press } from '@/outbox';
 
 /**
@@ -23,7 +23,12 @@ import type { Press } from '@/outbox';
  * this round alone, and never calls something sent while a change still waits.
  */
 export const RoundBar = (props: { isServerGone: boolean; job: JobView }) => {
-  const { presses } = useOutbox();
+  const outbox = useOutbox();
+  const { presses } = outbox;
+  // the block of what is not saved says it already, right above
+  const isTold = unsavedOf(outbox, props.job.name).some(
+    (press) => !isStopped(press),
+  );
   const isSending = presses.some(
     (press) =>
       press.call === 'send' &&
@@ -52,10 +57,10 @@ export const RoundBar = (props: { isServerGone: boolean; job: JobView }) => {
       <div
         className = { cn(
           'flex min-w-0 flex-1 flex-col gap-0.5',
-          !props.isServerGone &&
+          (!props.isServerGone || isTold) &&
             'max-md:flex-row-reverse max-md:items-center max-md:justify-end max-md:gap-2',
         ) }>
-        <output className = 'min-w-0 max-md:truncate'>
+        <output className = 'min-w-0'>
           <RoundStatus job = { props.job } />
           { comments > 0 ? (
             <span className = 'tabular-nums md:block'>
@@ -66,7 +71,12 @@ export const RoundBar = (props: { isServerGone: boolean; job: JobView }) => {
         </output>
         <Listening
           isServerGone = { props.isServerGone }
+          isTold = { isTold }
           listens = { props.job.listens }
+          // said and not sent, or sent and printed by nobody yet
+          isAwaited = {
+            canSend || props.job.sent.some(({ isPrinted }) => !isPrinted)
+          }
         />
       </div>
       <Button
@@ -117,10 +127,13 @@ const countOf = (comments: number) =>
 /** who gets it when he sends; with no server nobody can tell, and that comes first */
 const Listening = (props: {
   isServerGone: boolean;
+  isTold:       boolean;
   listens:      JobView[ 'listens' ];
+  /** the designer has something to get once it starts */
+  isAwaited:    boolean;
 }) => {
   if (props.isServerGone)
-    return (
+    return props.isTold ? null : (
       <p
         className = 'flex gap-2 text-xs text-destructive'
         data-listens = 'gone'
@@ -128,7 +141,10 @@ const Listening = (props: {
         <UnplugIcon aria-hidden className = 'mt-0.5 size-3.5 shrink-0' />
         <span>
           vellum's server is gone; any agent's vellum command starts it again.
-          What you press or type is kept here
+          <span className = 'max-md:hidden'>
+            { ' ' }
+            What you press or type is kept here
+          </span>
         </span>
       </p>
     );
@@ -146,7 +162,9 @@ const Listening = (props: {
         aria-hidden
         className = 'size-2 shrink-0 rounded-full border border-current'
       />
-      <span className = 'max-md:sr-only'>nobody listens now; it waits here</span>
+      <span className = 'max-md:sr-only'>
+        nobody listens now{ props.isAwaited ? '; it waits here' : null }
+      </span>
     </p>
   ) : null;
 };
@@ -168,7 +186,7 @@ const RoundStatus = (props: { job: JobView }) => {
 
     return (
       <span>
-        sent to the designer at{ ' ' }
+        sent <span className = 'max-md:hidden'>to the designer </span>at{ ' ' }
         <time dateTime = { last.at }>{ clockOf(last.at) }</time>
         { isRead ? ', and read' : null }
         { open > 0 ? `, ${ open } still open` : null }
@@ -222,14 +240,14 @@ export const RoundSummary = (props: { job: JobView }) => {
       <p>
         <CheckIcon aria-hidden className = 'mr-1.5 inline size-4' />
         { stagedCountOf(props.job) > 0
-          ? 'every ask is answered — «send all» hands over your last changes'
+          ? 'every ask is answered: «send all» hands over your last changes'
           : 'every ask is answered' }
       </p>
     );
 
   return (
     <p>
-      { open } open { open === 1 ? 'ask' : 'asks' } — press <Kbd>j</Kbd> to start
+      { open } open { open === 1 ? 'ask' : 'asks' }: press <Kbd>j</Kbd> to start
     </p>
   );
 };

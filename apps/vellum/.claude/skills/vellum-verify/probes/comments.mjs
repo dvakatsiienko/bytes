@@ -140,7 +140,14 @@ const talk = async () => {
     }, board);
 
     for (let one = 0; one < 5; one += 1) {
-      const spot = spots[ Math.floor((one * spots.length) / 5) ];
+      // the line that is still open lies over what is right below it, for a hand too
+      const spot = js(
+        (left) =>
+          left.find(
+            (at) => !document.elementFromPoint(...at)?.closest('.loupe-line'),
+          ),
+        spots.slice(Math.floor((one * spots.length) / 5)),
+      );
       const words = `${ board } ${ one }`;
       ab('mouse', 'move', ...spot.map(String));
       await rest(120);
@@ -558,8 +565,9 @@ const onBoards = async () => {
     );
   const still = viewAt();
   const drawn = Object.entries(bubbles()).filter(
-    // the board runs past the screen's lower edge
-    ([ number, { at }]) => numbers.includes(Number(number)) && at[ 1 ] < 885,
+    // the board runs past the screen's lower edge, and a mark stands over the top of its element
+    ([ number, { at }]) =>
+      numbers.includes(Number(number)) && at[ 1 ] > 0 && at[ 1 ] < 885,
   );
   const missed = [];
 

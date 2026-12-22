@@ -240,7 +240,7 @@ export const Surface = (props: SurfaceProps) => {
         infinite
         wrapperClass = { `loupe-surface !h-full !w-full ${ isPointing ? 'loupe-pointing' : '' }` }
         wrapperProps = {{
-          'aria-label':  `${ props.title } — the boards`,
+          'aria-label':  `${ props.title }, the boards`,
           // a press anywhere but on the live board, the desk past the boards included, ends it
           onPointerDown: (event) => {
             if (!(event.target as Element).closest('.loupe-board-live'))

@@ -30,7 +30,7 @@ export const Keys = (props: { shows: 'asks' | 'comments' }) => {
         aria-expanded = { isOpen }
         aria-label = 'keys'
         className = 'size-7 rounded-lg p-0'
-        title = 'keys — ?'
+        title = 'keys (?)'
         variant = 'ghost'
         // the press keeps no focus, so the next Enter goes to the open ask
         onClick = { (event) => {

@@ -16,7 +16,7 @@ export const Panel = (props: PanelProps) => {
     <div className = 'flex h-full min-h-0 flex-col'>
       <header className = 'relative z-10 flex items-center gap-2.5 pt-3.5 pr-3.5 pb-3 pl-5.5'>
         <a
-          className = 'flex items-center gap-2 rounded-md text-base font-semibold tracking-[-0.01em] transition-colors hover:text-loupe'
+          className = 'flex items-center gap-2 rounded-md text-base font-semibold tracking-[-0.01em] transition-colors hover:text-muted-foreground'
           href = '/'
           onClick = { handleLinkClick }>
           <Lens />
@@ -62,6 +62,7 @@ export const Panel = (props: PanelProps) => {
         <LeftNote job = { props.job } writingNow = { props.writingNow } />
       ) : null }
       <UnsavedPresses
+        isServerGone = { props.isServerGone }
         job = { props.job.name }
         isGone = { ({ id, question }) =>
           !props.job.asks.some(
@@ -83,7 +84,7 @@ const Tab = (props: TabProps) => {
       aria-current = { props.isCurrent ? 'page' : undefined }
       href = { props.href }
       className = { cn(
-        'flex h-8 flex-1 items-center justify-center gap-1.5 rounded-[9px] text-sm font-medium transition-colors outline-none hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
+        'flex h-8 flex-1 items-center justify-center gap-1.5 rounded-[9px] text-sm font-medium transition-colors outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring',
         props.isCurrent ? 'tile text-foreground' : 'text-muted-foreground',
       ) }
       onClick = { handleLinkClick }>

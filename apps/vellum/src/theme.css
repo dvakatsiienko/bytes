@@ -37,7 +37,7 @@
   --primary-foreground: #f8f6f2;
   --border: #dcd8cf;
   --input: #cfcabf;
-  --ring: #7a746a;
+  --ring: #736d63;
   --destructive: #b3251e;
 
   --key: #fffefc;
@@ -309,9 +309,22 @@
     0 0 0 1px var(--edge-dark),
     0 6px 14px -4px rgb(var(--cast) / var(--cast-slab));
 }
-/* it stands on the tile it belongs to, and what scrolls goes under it */
-.note-bar {
-  background: var(--grain) 0 0 / 120px var(--card);
+/* the line and its tick stay whole while a long question scrolls behind them; where the list is
+   short they would cover the choices, so there they scroll with the rest */
+.ask-list {
+  container-type: size;
+}
+@container (min-height: 300px) {
+  .note-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    background: var(--grain) 0 0 / 120px var(--card);
+  }
+  /* a choice reached by Tab comes out from behind it */
+  .ask-list ol .key {
+    scroll-margin-block: 0.5rem 8rem;
+  }
 }
 
 /* what opens comes in from a hair below, already readable */
