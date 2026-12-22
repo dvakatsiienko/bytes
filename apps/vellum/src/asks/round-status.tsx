@@ -65,7 +65,10 @@ const RoundStatus = (props: { job: JobView }) => {
       : null;
   const last = sent.findLast((handover) => handover.round === round);
   if (last && stagedCountOf(props.job) === 0) {
-    const isRead = open === 0 && live.every((ask) => ask.state !== 'answered');
+    const isRead =
+      last.isPrinted &&
+      open === 0 &&
+      live.every((ask) => ask.state !== 'answered');
 
     return (
       <span>

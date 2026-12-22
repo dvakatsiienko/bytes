@@ -129,9 +129,11 @@ export interface JobView {
   round:          number;
   /** every handover so far, oldest first */
   sent: {
-    at:    string;
-    by:    'all answered' | 'send to designer';
-    round: number;
+    at:        string;
+    by:        'all answered' | 'send to designer';
+    /** a `wait` gave it to the designer */
+    isPrinted: boolean;
+    round:     number;
   }[];
   title:            string;
   /** the asks changed since the last handover */

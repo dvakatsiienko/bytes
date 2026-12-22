@@ -3,7 +3,7 @@ import { watch } from 'node:fs';
 
 import { handoversFor, readJobLog, repliesDir } from '../server/store/index.ts';
 import type { Delivery, Log } from '../server/store/index.ts';
-import type { HandedOver } from '../wire/index.ts';
+import type { HandedOver, JobView } from '../wire/index.ts';
 import { followJob, post, readFromServer } from './client.ts';
 import { describeHandedOver } from './comment-words.ts';
 import { oneAtATime } from './one-at-a-time.ts';
@@ -101,11 +101,7 @@ const blocksOf = async (log: Log, parts: Log[ 'handovers' ], jobDir: string) => 
   for (const [ handover, own ] of [
     ...Map.groupBy(parts, ({ handover: id }) => id),
   ].toReversed()) {
-    const { comments, resolved } = await post<HandedOver>(
-      jobDir,
-      'comments/handed-over',
-      { handover },
-    );
+    const { comments, resolved } = await handedOver(jobDir, handover);
     const taken = {
       comments: comments.filter(({ number }) => !told.has(number)),
       resolved,
@@ -120,6 +116,18 @@ const blocksOf = async (log: Log, parts: Log[ 'handovers' ], jobDir: string) => 
   }
 
   return blocks;
+};
+
+const handedOver = async (jobDir: string, handover: string) => {
+  try {
+    return await post<HandedOver>(jobDir, 'comments/handed-over', { handover });
+  } catch (error) {
+    // a server older than this command has no comments and no such call: his answers go out all the same
+    const job: Partial<JobView> = await readFromServer(jobDir);
+    if (job.comments) throw error;
+
+    return { comments: [], resolved: [] };
+  }
 };
 
 /** resolves once the words are out of this process; a closed pipe fails here, and nothing is marked */

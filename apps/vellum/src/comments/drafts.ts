@@ -7,6 +7,7 @@ const lines = createDrafts<Draft>('unsaved-comments');
 export const useDrafts = lines.use;
 export const draftOf = lines.get;
 export const dropDraft = lines.drop;
+export const moveDraft = lines.move;
 export const settleDraft = lines.settle;
 
 export const lineName = (
@@ -29,6 +30,7 @@ export interface Draft {
   job:  string;
   /** the id the written line will carry */
   key:  string;
+  kind: 'open' | 'reply' | 'resolve' | 'reword';
   text: string;
   /** a new comment's place; without it a reload could not tell what it was about */
   to:   { address: Address; board: string } | { comment: number };

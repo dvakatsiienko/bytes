@@ -118,7 +118,7 @@
   - then the element is framed as he points, a line opens beside it, and Enter or leaving the line saves the words; an empty line leaves nothing
   - and its bubble sits on the element, also after a reload; the pointer stays on for the next one until Esc
   - and many bubbles stand side by side, each opened by one click with the view unmoved; a board zoomed far out shows their count
-  - and words typed when the server is down or the page is reloaded are kept, and saved once
+  - and words typed when the server is down go by themselves once it is back; words in a line whose page went away are kept, said beside the asks too, and saved by one press; none is saved twice
   - decision: no send button (dima, 2026-11-22: «I want to leave a large amount of comments everywhere randomly»)
 - ✅ the comment list
   - given comments on a job
@@ -166,14 +166,14 @@
 - ✅ comments go with the handover
   - given comments he wrote, answered, resolved, reopened or took back since the last handover
   - when he presses «send all», or the last tick sends the round
-  - then `vellum wait` prints each of them whole beside the answers, once, and names the ones another agent resolved meanwhile
+  - then `vellum wait` prints each of them whole beside the answers, as it was when he sent it, once, and names the ones another agent resolved meanwhile
   - and with no open ask the button sends the comments alone; before the press it says how many are not sent; one an agent answered or resolved first is not counted until he speaks again
   - decision: only his press or the last tick sends, an agent that lists them sends nothing (clio, 2026-12-22)
 - ✅ any agent reads and answers the comments
   - given 20 open comments
   - when an agent runs `vellum comments <job> claim --as <name>`, then `answer` with a line each
   - then all 20 are its own for ten minutes, each printed with its element, its board and all that was said; the answers show on the page without a reload
-  - and the same answers again add nothing; one it cannot answer is named, exit 1, and the others land
+  - and the same answers again add nothing; one it cannot answer is named, exit 1, and the others land; a line that starts with a number and no verb stops the call
   - and `vellum comments <job> --as <name>` lists all that is open every time; one dima took back or resolved since is told once more
   - and `open` leaves a comment of its own on the element it names, once however often it runs, anew after dima resolved it; words that fit several elements list them
   - decision: an agent says its name in every call, dima reads it under the words

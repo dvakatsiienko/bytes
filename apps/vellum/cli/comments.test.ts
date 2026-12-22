@@ -16,7 +16,7 @@ it('keeps every word of an answer with its own comment', () => {
         '#7 reply: which one?',
         '#8 reopen',
         '#9 resolve',
-        '#10 resolved nothing, so this line goes on',
+        ' #10 is another one, so this line goes on',
         '',
       ].join('\n'),
     ),
@@ -31,7 +31,7 @@ it('keeps every word of an answer with its own comment', () => {
     {
       comment: 9,
       kind:    'resolve',
-      text:    '#10 resolved nothing, so this line goes on',
+      text:    '#10 is another one, so this line goes on',
     },
   ]);
 });
@@ -39,5 +39,6 @@ it('keeps every word of an answer with its own comment', () => {
 it('says which words would be lost, and takes none of them', () => {
   expect(() => read('hello\n#5 resolve done')).toThrow('hello');
   expect(() => read('#5 reply\n#6 resolve done')).toThrow('#5');
+  expect(() => read('#5 resolve done\n#7 replied which one?')).toThrow('#7');
   expect(() => read('#5 reopen it is wrong')).toThrow('#5 reopen');
 });

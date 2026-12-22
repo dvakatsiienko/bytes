@@ -131,6 +131,10 @@ export const parseAnswers = (input: string): AnswerWrite[] => {
       });
       continue;
     }
+    if (NUMBER_START.test(line))
+      throw new Error(
+        `this line has no resolve, reply or reopen after its number: ${ line }\n${ ANSWER_SHAPE }\nwords of the answer above it start with a space`,
+      );
     const last = answers.at(-1);
     if (last) last.text += `\n${ line }`;
     else if (line.trim() !== '')
@@ -153,6 +157,8 @@ export const parseAnswers = (input: string): AnswerWrite[] => {
 };
 const ANSWER_START =
   /^\s*#(?<number>\d+)\s+(?<verb>resolve|reply|reopen)\b[ \t:]*(?<text>.*)$/u;
+/** meant for a comment, with a slip in the verb: never glued onto the one above */
+const NUMBER_START = /^#\d+\b/u;
 const ANSWER_SHAPE = `  #5 resolve what you did
   #7 reply your question
   #8 reopen`;

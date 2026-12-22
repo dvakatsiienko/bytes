@@ -106,7 +106,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
 6. comments, dima's and yours: a handover's block brings the ones he sent, whole, and ends on the call that answers them. Any agent may read
    or answer them, each by its own name: `bun run vellum comments <job> --as <name>` lists all that is open, `claim` takes on every one that waits for an
    agent («process comments»), `answer` takes many answers in one call, `open` leaves a comment of your own. Resolve what you did; a `reply` is a
-   question and leaves it open for dima. On a board made of a template `open` may name a spot the drawn board has not: then it reads «moved».
+   question and leaves it open for dima. A handover prints a comment as it was when he sent it, so an answer may be refused because he said more: read it again. On a board made of a template `open` may name a spot the drawn board has not: then it reads «moved».
 7. `bun run vellum clear <job>` once a round is worked off: finished rounds go to the Trash, and one that holds
    a reply you were not given, an open ask with replies, or a line that cannot be read, stays, by name.
 

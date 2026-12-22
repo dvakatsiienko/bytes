@@ -6,7 +6,7 @@ import { WordLine } from '@/comments/word-line';
 /** the line a click with the comment pointer opens, on the element itself */
 export const NewLine = (props: NewLineProps) => {
   const name = lineName(props.job, 'open', props.id);
-  const save = () => props.write.saveLine(name, 'open');
+  const save = () => props.write.saveLine(name);
 
   return (
     <div className = 'flex w-72 flex-col gap-1.5 rounded-lg border bg-background p-2 shadow-sm'>
@@ -21,8 +21,9 @@ export const NewLine = (props: NewLineProps) => {
         name = { name }
         placeholder = 'your comment'
         about = {{
-          job: props.job,
-          to:  { address: props.address, board: props.board },
+          job:  props.job,
+          kind: 'open',
+          to:   { address: props.address, board: props.board },
         }}
         onLeave = { () => {
           save();

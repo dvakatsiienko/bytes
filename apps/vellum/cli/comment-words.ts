@@ -24,6 +24,11 @@ export const describeComment = (comment: CommentView) => {
           `  moved: ${ place.why }. it was on «${ (address.text || address.label).slice(0, 200) }»`,
         ]
       : []),
+    ...(place.is === 'unsure'
+      ? [
+          '  its element is not in the file as it is drawn, so only the drawn board tells whether it is still there',
+        ]
+      : []),
     ...words.map(({ at, by, kind, text }) => {
       const did = {
         open:    '',
@@ -55,7 +60,7 @@ export const describeAnswering = (
       : '';
 
   return `answer them in one call, a line each (more lines below one belong to it):${ second }
-bun run vellum comments ${ shellWord(jobDir) } answer --as ${ by } <<'EOF'
+bun run vellum comments ${ shellWord(jobDir) } answer --as ${ shellWord(by) } <<'EOF'
 #${ one } resolve what you did${ other === undefined ? '' : `\n#${ other } reply your question, and it waits for dima` }
 EOF`;
 };

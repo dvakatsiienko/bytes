@@ -32,7 +32,13 @@ export const commentLine = z.discriminatedUnion('kind', [
   /** an agent took these on */
   z.object({ ...by, comments: some, kind: z.literal('claim') }),
   /** an agent was given these to read, whole */
-  z.object({ ...by, comments: some, kind: z.literal('read') }),
+  z.object({
+    ...by,
+    comments: some,
+    kind:     z.literal('read'),
+    /** as they were handed over: dima said more since, and the agent has that still to read */
+    stale:    z.literal(true).optional(),
+  }),
   /** dima handed over all he had said on `comments`; `done` are the ones other agents resolved since the last handover */
   z.object({
     ...by,
@@ -142,7 +148,8 @@ const change = (comment: Comment, line: Exclude<CommentLine, OpenLine>) => {
       break;
     case 'read':
       comment.readers.add(line.author);
-      comment.behind.delete(line.author);
+      if (line.stale) comment.behind.add(line.author);
+      else comment.behind.delete(line.author);
       break;
     case 'sent':
       comment.isUnsent = false;

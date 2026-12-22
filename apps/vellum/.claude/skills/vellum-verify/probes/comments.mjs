@@ -611,6 +611,8 @@ const onBoards = async () => {
   ab('press', 'Enter');
   await until(panel, (text) => text.includes('once the server is back'));
   const isSaid = panel().includes('once the server is back');
+  ab('focus', '[data-line]');
+  type('and one more');
   const child = spawn('node', [ 'server/main.ts' ], {
     cwd:      app,
     detached: true,
@@ -629,6 +631,35 @@ const onBoards = async () => {
       landed.words.filter(({ text }) => text === 'said to nobody').length === 1,
     isSaid,
     landed.words,
+  );
+  // the line goes with its page, and he comes back to the asks
+  ab('open', 'about:blank');
+  await go('/ask/1', 'aside');
+  const isNoted = panel().includes('words on a comment are not saved yet');
+  js(() =>
+    [ ...document.querySelectorAll('aside a') ]
+      .find((link) => link.innerText.startsWith('words on'))
+      ?.click(),
+  );
+  await rest(300);
+  const isListed = panel().includes('and one more');
+  await pressButton('save');
+  const saved = await until(
+    () => find(twin),
+    ({ words }) => words.some(({ text }) => text === 'and one more'),
+  );
+  await rest(400);
+  check(
+    'words in a line whose page went away: said beside the asks, listed whole, saved once by one press',
+    isNoted &&
+      isListed &&
+      saved.words.filter(({ text }) => text === 'and one more').length === 1 &&
+      saved.words.filter(({ text }) => text === 'said to nobody').length ===
+        1 &&
+      !panel().includes('not saved yet'),
+    isNoted,
+    isListed,
+    saved.words,
   );
   console.log(`the server runs again, pid=${ child.pid }`);
 };

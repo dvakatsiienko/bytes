@@ -7,7 +7,7 @@ import type { JobView } from '../../wire/index.ts';
 import { commentsPath, jobPath } from '../../wire/index.ts';
 import { openCountOf, RoundBar } from '@/asks';
 import type { useWriteComment } from '@/comments';
-import { needsYou, WriteProblem } from '@/comments';
+import { LeftNote, needsYou, WriteProblem } from '@/comments';
 import { handleLinkClick } from '@/nav';
 
 /** the panel's frame: the job's name, the way between asks and comments, the round's bar and the keys */
@@ -59,6 +59,13 @@ export const Panel = (props: PanelProps) => {
         </Tab>
       </nav>
       { props.children }
+      { props.shows === 'asks' ? (
+        <LeftNote
+          job = { props.job }
+          write = { props.write }
+          writingNow = { props.writingNow }
+        />
+      ) : null }
       <WriteProblem write = { props.write } />
       <RoundBar job = { props.job } />
       <footer className = 'flex flex-wrap items-center gap-x-3 gap-y-1 border-t px-5 py-2.5 text-xs text-muted-foreground [&_kbd]:text-foreground'>
@@ -140,8 +147,10 @@ interface TabProps {
 }
 
 interface PanelProps {
-  children: ReactNode;
-  job:      JobView;
-  shows:    'asks' | 'comments';
-  write:    ReturnType<typeof useWriteComment>;
+  children:   ReactNode;
+  job:        JobView;
+  shows:      'asks' | 'comments';
+  write:      ReturnType<typeof useWriteComment>;
+  /** the line that is open on a board right now */
+  writingNow: string | undefined;
 }

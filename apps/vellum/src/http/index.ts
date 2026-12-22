@@ -3,6 +3,9 @@
 /** the job in react-query's store; every write asks for it again */
 export const jobKey = (job: string) => [ 'job', job ] as const;
 
+/** all he writes goes in one line, one after another: a «send all» takes what he said just before it, comments too */
+export const WRITES = { id: 'writes' };
+
 /**
  * Sends again until the server has heard it, by a timer of its own, since
  * react-query stops its retries in a tab nobody looks at. A refusal is an

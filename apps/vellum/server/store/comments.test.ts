@@ -318,6 +318,28 @@ it('hands his words on comments to the designer once, with no answer beside them
   expect(second.resolved).toEqual([]);
 });
 
+it('tells words he added after a handover with the next one, once', async () => {
+  const textsOf = async (at: number) => {
+    const { handovers } = await readJobLog(job);
+    const { comments } = await readHandedOver(
+      job,
+      handovers.at(at)?.handover ?? '',
+    );
+
+    return comments.map(({ words }) => words.map(({ text }) => text));
+  };
+  await writeJobComments(job, 'dima', [ opening('red') ]);
+  await sendToDesigner(job);
+  // no wait ran yet, and he goes on
+  await say('dima', 'reply', 1, 'dark red');
+  expect(await textsOf(0)).toEqual([[ 'red' ]]);
+  expect(await say('designer', 'resolve', 1, 'done')).toContain('said more');
+  expect((await readJob(job)).unsentComments).toBe(1);
+  await sendToDesigner(job);
+  expect(await textsOf(1)).toEqual([[ 'red', 'dark red' ]]);
+  expect(await say('designer', 'resolve', 1, 'done')).toBe('taken');
+});
+
 it('gives a wait that wakes on the first line of a handover its comments too', async () => {
   const seen = new Set<string>();
 

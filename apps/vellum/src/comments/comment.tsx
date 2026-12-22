@@ -7,13 +7,7 @@ import { MapPinOffIcon } from 'lucide-react';
 import type { CommentView, CommentWord, JobView } from '../../wire/index.ts';
 import { commentPath } from '../../wire/index.ts';
 import type { useWriteComment } from '@/comments/client.ts';
-import {
-  draftOf,
-  dropDraft,
-  lineName,
-  settleDraft,
-  typeLine,
-} from '@/comments/drafts.ts';
+import { draftOf, dropDraft, lineName, typeLine } from '@/comments/drafts.ts';
 import { WordLine } from '@/comments/word-line';
 import { handleLinkClick } from '@/nav';
 
@@ -131,18 +125,26 @@ const Answer = (
 ) => {
   const { comment, job, write } = props;
   const { number } = comment;
-  const [ isRewording, setIsRewording ] = useState(false);
   const reply = lineName(job, 'reply', number);
   const reword = lineName(job, 'reword', number);
-  const about = { job, to: { comment: number } };
+  const about = { job, kind: 'reply', to: { comment: number } } as const;
+  // new words a reload cut off open their line again
+  const [ isRewording, setIsRewording ] = useState(
+    () => draftOf(reword) !== undefined,
+  );
   // an agent read it while he was putting it in other words: they go under it instead of nowhere
   const { canReword } = comment;
   const opening = comment.words[ 0 ]?.text;
   useEffect(() => {
     const draft = draftOf(reword);
     if (canReword || !draft) return;
-    if (draft.text !== opening && !draftOf(reply))
-      typeLine(reply, { job, to: draft.to }, draft.text);
+    const typed = draftOf(reply)?.text;
+    if (draft.text !== opening)
+      typeLine(
+        reply,
+        { job, kind: 'reply', to: draft.to },
+        typed ? `${ typed }\n${ draft.text }` : draft.text,
+      );
     dropDraft(reword);
   }, [ canReword, job, opening, reply, reword ]);
   const does = (kind: 'reopen' | 'remove') => () =>
@@ -151,13 +153,13 @@ const Answer = (
   if (isRewording && comment.canReword) {
     const save = () => {
       if (draftOf(reword)?.text === opening) dropDraft(reword);
-      else write.saveLine(reword, 'reword');
+      else write.saveLine(reword);
     };
 
     return (
       <WordLine
         isFocused
-        about = { about }
+        about = {{ ...about, kind: 'reword' }}
         label = { `new words for comment ${ number }` }
         name = { reword }
         placeholder = 'your comment'
@@ -170,22 +172,16 @@ const Answer = (
     );
   }
 
-  const save = () => write.saveLine(reply, 'reply');
+  const save = () => write.saveLine(reply);
   // words typed already go with it, as its last ones
   const resolve = () => {
-    const typed = draftOf(reply);
-    // Tab to the button left the line, so its words went ahead as an answer
-    const draft = typed && write.isOnTheWay(typed.key) ? undefined : typed;
-    write
-      .write({
-        comment: number,
-        id:      draft?.key ?? crypto.randomUUID(),
-        kind:    'resolve',
-        text:    draft?.text ?? '',
-      })
-      .then((isSaved) => {
-        if (isSaved && draft) settleDraft(reply, draft);
-      });
+    if (write.saveLine(reply, 'resolve')) return;
+    write.write({
+      comment: number,
+      id:      crypto.randomUUID(),
+      kind:    'resolve',
+      text:    '',
+    });
   };
 
   return (
@@ -221,7 +217,9 @@ const Answer = (
             size = 'sm'
             variant = 'ghost'
             onClick = { () => {
-              typeLine(reword, about, comment.words[ 0 ]?.text ?? '');
+              // words he typed before and that never landed stay
+              if (!draftOf(reword))
+                typeLine(reword, { ...about, kind: 'reword' }, opening ?? '');
               setIsRewording(true);
             } }>
             reword

@@ -8,16 +8,27 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 
-import type { AnswerInput, AskView, JobView } from '../../wire/index.ts';
+import type {
+  AnswerInput,
+  AskView,
+  CommentView,
+  JobView,
+} from '../../wire/index.ts';
 import { jobApi } from '../../wire/index.ts';
-import { api, isMissing, jobKey, post, untilHeard } from '@/http';
+import { api, isMissing, jobKey, post, untilHeard, WRITES } from '@/http';
 
 const jobOptions = (job: string) =>
   queryOptions({
-    enabled:                     job !== '',
+    enabled:     job !== '',
     // the server is this mac: a dropped wifi changes nothing
-    networkMode:                 'always',
-    queryFn:                     () => api<JobView>(jobApi(job)),
+    networkMode: 'always',
+    // a server older than this page knows no comments; it runs until somebody restarts it
+    queryFn:     async () => ({
+      brokenComments: [],
+      comments:       [],
+      unsentComments: 0,
+      ...(await api<ServedJob>(jobApi(job))),
+    }),
     queryKey:                    jobKey(job),
     // once more for a half-written file, then say it: the next write to the job asks again anyway
     retry:                       (count, error) => count < 1 && !isMissing(error),
@@ -61,9 +72,21 @@ export const useJob = (job: string) => {
   return useQuery({
     ...jobOptions(job),
     // a tab in the background has no channel, and its title still counts the open asks
-    refetchInterval: isHidden ? HIDDEN_MS : false,
-    select:          (view) => withPending(view, pending),
+    refetchInterval: ({ state }) =>
+      isHidden ? HIDDEN_MS : nextLapse(state.data?.comments ?? []),
+    select: (view) => withPending(view, pending),
   });
+};
+
+/** how long the first claim on a comment still holds: no file changes when it lapses */
+const nextLapse = (comments: readonly CommentView[]) => {
+  const ends = comments.flatMap(({ claim }) =>
+    claim ? [ Date.parse(claim.until) ] : [],
+  );
+
+  return ends.length > 0
+    ? Math.max(1000, Math.min(...ends) - Date.now() + 500)
+    : false;
 };
 
 const onVisibility = (onChange: () => void) => {
@@ -122,7 +145,7 @@ export const useAnswer = (job: string) => {
       return queryClient.invalidateQueries({ queryKey: jobKey(job) });
     },
     // so a pick lands after the note it follows
-    scope: { id: 'answers' },
+    scope: WRITES,
   });
 };
 
@@ -206,7 +229,7 @@ export const useReopen = (job: string) => {
 
   return useMutation({
     mutationFn:  (id: string) => post(jobApi(job, 'reopen'), { id }),
-    scope:       { id: 'answers' },
+    scope:       WRITES,
     networkMode: 'always',
     onSettled:   () => {
       // not awaited: the save is over once the server has it
@@ -222,7 +245,7 @@ export const useSendToDesigner = (job: string) => {
   return useMutation({
     mutationFn:  () => post(jobApi(job, 'send'), {}),
     // behind the saves still on their way, so it takes them too
-    scope:       { id: 'answers' },
+    scope:       WRITES,
     networkMode: 'always',
     onSettled:   () => {
       // not awaited: the save is over once the server has it
@@ -235,6 +258,9 @@ export const useSendToDesigner = (job: string) => {
 const HIDDEN_MS = 15_000;
 /** how soon a channel the server refused is asked for again */
 const REOPEN_MS = 2000;
+
+type NewFields = 'brokenComments' | 'comments' | 'unsentComments';
+type ServedJob = Omit<JobView, NewFields> & Partial<Pick<JobView, NewFields>>;
 
 interface Save {
   input:       AnswerInput;

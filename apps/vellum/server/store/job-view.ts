@@ -73,13 +73,18 @@ export const readJob = async (jobDir: string): Promise<JobView> => {
   );
 
   return {
-    asks:             askViews,
-    boards:           boards.map(({ html: _html, pins: _pins, ...board }) => board),
-    brokenComments:   broken,
+    asks:           askViews,
+    boards:         boards.map(({ html: _html, pins: _pins, ...board }) => board),
+    brokenComments: broken,
     comments,
-    name:             basename(jobDir),
-    round:            asks.round,
-    sent:             log.handovers.map(({ at, by, round }) => ({ at, by, round })),
+    name:           basename(jobDir),
+    round:          asks.round,
+    sent:           log.handovers.map(({ at, by, id, round }) => ({
+      at,
+      by,
+      isPrinted: log.delivered.has(id),
+      round,
+    })),
     title:            canvas.title ?? basename(jobDir),
     unsent:           waiting.flatMap((thread) => current.get(thread) ?? []),
     unsentComments:   unsent,

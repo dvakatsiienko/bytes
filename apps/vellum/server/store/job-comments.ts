@@ -51,44 +51,40 @@ export const writeJobComments = (
     return writeComments(commentsPath(jobDir), author, writes);
   });
 
-export const claimJobComments = (jobDir: string, author: string) =>
+export const claimJobComments = (
+  jobDir: string,
+  author: string,
+): Promise<CommentsRead> =>
   asAgent(jobDir, author, () => claimComments(commentsPath(jobDir), author));
 
 export const readJobComments = (
   jobDir: string,
   author: string,
   numbers?: readonly number[],
-) =>
-  asAgent(jobDir, author, () =>
-    readComments(commentsPath(jobDir), author, numbers),
-  );
+): Promise<CommentsRead> =>
+  asAgent(jobDir, author, async () => ({
+    ...(await readComments(commentsPath(jobDir), author, numbers)),
+    lapsed: [],
+  }));
 
-/** the comments a handover took, for the `wait` that prints it: whole, as they stand now, and read with that */
+/** the comments a handover took, for the `wait` that prints it, and read with that */
 export const readHandedOver = async (
   jobDir: string,
   handover: string,
 ): Promise<HandedOver> => {
-  // the round's line wakes a `wait` before the comments' line is down: ask only once that handover is over
-  const sent = await inTurn(jobDir, () =>
-    readHandover(commentsPath(jobDir), handover),
+  // in its turn, since the round's line wakes a `wait` before the comments' line is down
+  const { comments, done } = await asAgent(jobDir, DESIGNER, () =>
+    readHandover(commentsPath(jobDir), DESIGNER, handover),
   );
-  const { comments } = await (sent && sent.comments.length > 0
-    ? readJobComments(jobDir, DESIGNER, sent.comments)
-    : { comments: [] });
-  const done = new Set(sent?.done);
-  const resolved =
-    done.size > 0
-      ? [ ...(await readLog(commentsPath(jobDir))).comments.values() ].filter(
-          ({ number, state }) => done.has(number) && state === 'resolved',
-        )
-      : [];
 
   return {
     comments,
-    resolved: resolved.map(({ number, words }) => ({
-      by:      words.at(-1)?.by ?? '',
-      comment: number,
-    })),
+    resolved: done
+      .filter(({ state }) => state === 'resolved')
+      .map(({ number, words }) => ({
+        by:      words.at(-1)?.by ?? '',
+        comment: number,
+      })),
   };
 };
 
@@ -99,18 +95,15 @@ export const sendJobComments = (jobDir: string, handover: string) =>
 export const countUnsentComments = async (jobDir: string) =>
   unsentOf((await readLog(commentsPath(jobDir))).comments).length;
 
-const asAgent = async (
+const asAgent = async <Read extends AgentRead>(
   jobDir: string,
   author: string,
-  read: () => Promise<{
-    broken:   readonly string[];
-    comments: readonly Comment[];
-    lapsed?:  CommentsRead[ 'lapsed' ];
-  }>,
-): Promise<CommentsRead> => {
+  read: () => Promise<Read>,
+) => {
   if (author === DIMA)
     throw new InputError("that is an agent's call: say which agent you are");
-  const { broken, comments, lapsed = [] } = await inTurn(jobDir, read);
+  const found = await inTurn(jobDir, read);
+  const { comments } = found;
   const dir = await boardsOf(jobDir);
   const files = [ ...new Set(comments.map(({ board }) => board)) ];
   const boards = await Promise.all(
@@ -121,7 +114,7 @@ const asAgent = async (
     }),
   );
 
-  return { broken, comments: withPlaces(comments, new Map(boards)), lapsed };
+  return { ...found, comments: withPlaces(comments, new Map(boards)) };
 };
 
 /** the comments as the page shows them; one dima took back is not there any more */
@@ -171,3 +164,8 @@ const placeOf = (
 
 const boardsOf = async (jobDir: string) =>
   boardsDirOf(jobDir, await readAsks(jobDir));
+
+interface AgentRead {
+  broken:   readonly string[];
+  comments: readonly Comment[];
+}

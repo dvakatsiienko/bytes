@@ -3,13 +3,12 @@ import { Button } from '@ui/kit/components/button';
 import { Kbd } from '@ui/kit/components/kbd';
 
 import type { CommentView, JobView } from '../../wire/index.ts';
-import { commentPath } from '../../wire/index.ts';
+import { commentPath, commentsPath } from '../../wire/index.ts';
 import type { useWriteComment } from '@/comments/client.ts';
 import { Comment } from '@/comments/comment';
 import { groupsOf } from '@/comments/comment-order.ts';
-import type { Draft } from '@/comments/drafts.ts';
-import { dropDraft, useDrafts } from '@/comments/drafts.ts';
-import { navigate } from '@/nav';
+import { dropDraft, lineName, useDrafts } from '@/comments/drafts.ts';
+import { handleLinkClick, navigate } from '@/nav';
 
 /**
  * The job's comments, one open at a time: first what waits for his word, then
@@ -99,9 +98,17 @@ export const CommentPanel = (props: CommentPanelProps) => {
         </p>
       ) : null }
       <LeftLines
-        job = { job.name }
-        writingNow = { props.writingNow }
-        onSave = { (name) => write.saveLine(name, 'open') }
+        job = { job }
+        write = { write }
+        writingNow = {
+          openComment === undefined
+            ? [ props.writingNow ]
+            : [
+                props.writingNow,
+                lineName(job.name, 'reply', openComment),
+                lineName(job.name, 'reword', openComment),
+              ]
+        }
       />
       { openComment !== undefined && !open ? (
         <p className = 'px-5 pt-4 text-sm' role = 'alert'>
@@ -189,33 +196,69 @@ export const WriteProblem = (props: Pick<CommentPanelProps, 'write'>) => {
   );
 };
 
-/** words for a new comment that a reload or a dead server cut off: his to save or to throw away */
-const LeftLines = (props: {
-  job:        string;
-  onSave:     (name: string) => void;
-  writingNow: string | undefined;
-}) => {
-  const left = Object.entries(useDrafts()).filter(
-    (entry): entry is [string, Draft & { to: { board: string } }] => {
-      const [ name, draft ] = entry;
-
-      return (
-        draft.job === props.job &&
-        'board' in draft.to &&
-        name !== props.writingNow
-      );
-    },
+/** the words of this job that are typed and not saved: no line open on screen holds them, and they are not going out right now */
+const useLeftLines = (
+  job: string,
+  writingNow: readonly (string | undefined)[],
+  write: ReturnType<typeof useWriteComment>,
+) =>
+  Object.entries(useDrafts()).filter(
+    ([ name, draft ]) =>
+      draft.job === job &&
+      draft.text.trim() !== '' &&
+      !writingNow.includes(name) &&
+      !write.isOnTheWay(draft.key),
   );
+
+/** beside the asks: that there are such words, and the way to them */
+export const LeftNote = (
+  props: Pick<CommentPanelProps, 'job' | 'write' | 'writingNow'>,
+) => {
+  const { length } = useLeftLines(
+    props.job.name,
+    [ props.writingNow ],
+    props.write,
+  );
+  if (length === 0) return null;
+
+  return (
+    <a
+      className = 'border-t px-5 py-2.5 text-sm text-destructive outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
+      href = { commentsPath(props.job.name) }
+      onClick = { handleLinkClick }>
+      words on { length === 1 ? 'a comment are' : `${ length } comments are` } not
+      saved yet
+    </a>
+  );
+};
+
+/** words a reload, a dead server or a refusal cut off: his to save or to throw away */
+const LeftLines = (props: {
+  job:        JobView;
+  write:      ReturnType<typeof useWriteComment>;
+  writingNow: readonly (string | undefined)[];
+}) => {
+  const left = useLeftLines(props.job.name, props.writingNow, props.write);
   if (left.length === 0) return null;
   const lineListJSX = left.map(([ name, draft ]) => {
+    const { to } = draft;
+    const about =
+      'comment' in to
+        ? props.job.comments.find(({ number }) => number === to.comment)
+        : to;
+
     return (
       <li key = { name } className = 'flex flex-col gap-1 text-sm'>
         <p className = 'text-xs text-muted-foreground'>
-          { 'address' in draft.to ? draft.to.address.name : draft.to.board }
+          { 'comment' in to ? `#${ to.comment } ` : null }
+          { about?.address.name }
         </p>
         <p className = 'whitespace-pre-wrap select-text'>{ draft.text }</p>
         <div className = '-ml-2.5 flex gap-1'>
-          <Button size = 'sm' variant = 'ghost' onClick = { () => props.onSave(name) }>
+          <Button
+            size = 'sm'
+            variant = 'ghost'
+            onClick = { () => props.write.saveLine(name) }>
             save
           </Button>
           <Button size = 'sm' variant = 'ghost' onClick = { () => dropDraft(name) }>

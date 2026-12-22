@@ -80,6 +80,7 @@ const Job = (props: JobProps) => {
   const write = useWriteComment(job.name);
   const pointer = useCommentPointer();
   const { spot } = pointer;
+  const writingNow = spot && lineName(job.name, 'open', spot.id);
   const [ withResolved, setWithResolved ] = useState(false);
 
   // a board made of a template tells only once it is drawn whether an element is there
@@ -152,6 +153,7 @@ const Job = (props: JobProps) => {
           <Panel
             job = { job }
             write = { write }
+            writingNow = { writingNow }
             shows = {
               target.kind === 'comment' || target.kind === 'comments'
                 ? 'comments'
@@ -164,7 +166,7 @@ const Job = (props: JobProps) => {
                 openComment = { openComment }
                 withResolved = { withResolved }
                 write = { write }
-                writingNow = { spot && lineName(job.name, 'open', spot.id) }
+                writingNow = { writingNow }
                 onShowResolved = { setWithResolved }
               />
             ) : (

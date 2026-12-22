@@ -160,13 +160,56 @@ export const unsentOf = (comments: Comments) =>
     isUnsent ? [ number ] : [],
   );
 
-/** what one handover carried: the comments, and the ones others had resolved meanwhile */
-export const readHandover = async (path: string, handover: string) => {
-  const { messages } = await readLog(path);
-
-  return messages.findLast(
+/**
+ * What one handover carried, for the agent it goes to: the comments, whole, and
+ * the ones others had resolved meanwhile. Where dima said more since, it reads
+ * as it did when he sent it: the rest is told with the next one, once.
+ */
+export const readHandover = async (
+  path: string,
+  author: string,
+  handover: string,
+) => {
+  const { broken, comments, messages } = await readLog(path);
+  const at = messages.findLastIndex(
     (line) => line.kind === 'sent' && line.handover === handover,
-  ) as Extract<CommentLine, { kind: 'sent' }> | undefined;
+  );
+  const sent = messages[ at ];
+  if (sent?.kind !== 'sent') return { broken, comments: [], done: [] };
+  const then = foldComments(messages.slice(0, at + 1));
+  const carried = sent.comments.flatMap((number) => comments.get(number) ?? []);
+  const isStale = ({ isUnsent, state }: Comment) =>
+    isUnsent && state !== 'taken back';
+  const now = new Date();
+  const isUnread = ({ behind, readers }: Comment) =>
+    !readers.has(author) || behind.has(author);
+  await tell(
+    path,
+    comments,
+    author,
+    now,
+    carried.filter((comment) => !isStale(comment) && isUnread(comment)),
+    [ 'read' ],
+  );
+  await tell(
+    path,
+    comments,
+    author,
+    now,
+    carried.filter(
+      (comment) => isStale(comment) && !comment.readers.has(author),
+    ),
+    [ 'read' ],
+    true,
+  );
+
+  return {
+    broken,
+    comments: carried.map((comment) =>
+      isStale(comment) ? (then.get(comment.number) ?? comment) : comment,
+    ),
+    done: sent.done.flatMap((number) => comments.get(number) ?? []),
+  };
 };
 
 const tell = async (
@@ -176,6 +219,7 @@ const tell = async (
   now: Date,
   about: readonly Comment[],
   kinds: readonly ('claim' | 'read')[],
+  isStale = false,
 ) => {
   if (about.length === 0) return;
   const lines = kinds.map((kind) => ({
@@ -184,6 +228,7 @@ const tell = async (
     comments: about.map(({ number }) => number),
     id:       randomUUID(),
     kind,
+    ...(isStale ? { stale: true as const } : {}),
   }));
   await appendLines(path, lines);
 

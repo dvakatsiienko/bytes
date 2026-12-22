@@ -4,8 +4,13 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { CommentWrite, Written } from '../../wire/index.ts';
 import { jobApi } from '../../wire/index.ts';
 import type { Draft } from '@/comments/drafts.ts';
-import { draftOf, dropDraft, settleDraft } from '@/comments/drafts.ts';
-import { jobKey, post, untilHeard } from '@/http';
+import {
+  draftOf,
+  dropDraft,
+  moveDraft,
+  settleDraft,
+} from '@/comments/drafts.ts';
+import { jobKey, post, untilHeard, WRITES } from '@/http';
 
 /**
  * What dima says about comments, one write after another, each sent until the
@@ -31,7 +36,7 @@ export const useWriteComment = (job: string) => {
 
       return queryClient.invalidateQueries({ queryKey: jobKey(job) });
     },
-    scope: { id: 'comments' },
+    scope: WRITES,
   });
   // a line is left more than once: by its press, its blur and its end; the words go once
   const onTheWay = useRef(new Set<string>());
@@ -49,18 +54,32 @@ export const useWriteComment = (job: string) => {
     }
   };
 
-  /** the words of a line, once it is left; an empty one says nothing */
-  const saveLine = (name: string, kind: 'open' | 'reply' | 'reword') => {
-    const draft = draftOf(name);
-    if (!draft || onTheWay.current.has(draft.key)) return;
-    if (draft.text.trim() === '') {
-      dropDraft(name);
-
-      return;
-    }
-    write(writeOf(draft, kind)).then((isSaved) => {
+  const send = (name: string, draft: Draft) => {
+    if (onTheWay.current.has(draft.key)) return;
+    write(writeOf(draft)).then((isSaved) => {
       if (isSaved) settleDraft(name, draft);
     });
+  };
+
+  /** the words of a line, once it is left; false for an empty one, which says nothing */
+  const saveLine = (name: string, kind?: Draft[ 'kind' ]) => {
+    const typed = draftOf(name);
+    if (!typed) return false;
+    if (typed.text.trim() === '') {
+      dropDraft(name);
+
+      return false;
+    }
+    const draft = { ...typed, kind: kind ?? typed.kind };
+    const isAnswer = draft.kind === 'reply' || draft.kind === 'resolve';
+    const sentName = `${ name }/${ draft.key }`;
+    // an answer leaves its line as it is sent: words typed on in there are the next one, not this one again
+    if (isAnswer && !name.endsWith(draft.key)) {
+      moveDraft(name, sentName, draft);
+      send(sentName, draft);
+    } else send(name, draft);
+
+    return true;
   };
 
   return {
@@ -68,23 +87,21 @@ export const useWriteComment = (job: string) => {
     error:      error?.message,
     /** why the one on its way did not land yet */
     held:       isPending ? held : null,
-    /** a line's words are going out already, on their own */
-    isOnTheWay: (key: string) => onTheWay.current.has(key),
+    /** these words are going out right now, and nothing holds them up */
+    isOnTheWay: (key: string) =>
+      isPending && held === null && onTheWay.current.has(key),
     isPending,
     saveLine,
     write,
   };
 };
 
-const writeOf = (
-  { key, text, to }: Draft,
-  kind: 'open' | 'reply' | 'reword',
-): CommentWrite =>
+const writeOf = ({ key, kind, text, to }: Draft): CommentWrite =>
   'comment' in to
     ? {
         comment: to.comment,
         id:      key,
-        kind:    kind === 'reword' ? 'reword' : 'reply',
+        kind:    kind === 'open' ? 'reply' : kind,
         text,
       }
     : { address: to.address, board: to.board, id: key, kind: 'open', text };

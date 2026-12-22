@@ -12,9 +12,12 @@ export const createDrafts = <Draft extends { key: string }>(
   /** in a page with no localStorage left (full, or blocked) the words still live here */
   let raw = '{}';
   let drafts: Drafts = {};
+  /** the last write did not fit in localStorage, so what is there is older than this */
+  let isAhead = false;
   const listeners = new Set<() => void>();
 
   const load = () => {
+    if (isAhead) return;
     let next: string | null = null;
     try {
       next = localStorage.getItem(storeKey);
@@ -31,7 +34,9 @@ export const createDrafts = <Draft extends { key: string }>(
     raw = JSON.stringify(next);
     try {
       localStorage.setItem(storeKey, raw);
+      isAhead = false;
     } catch {
+      isAhead = true;
       // full or blocked: the words stay in this page until they are saved
     }
 
@@ -44,6 +49,8 @@ export const createDrafts = <Draft extends { key: string }>(
       load();
       listener();
     };
+    // and may have while nobody listened here
+    load();
     listeners.add(listener);
     window.addEventListener('storage', handleStorage);
 
@@ -53,19 +60,27 @@ export const createDrafts = <Draft extends { key: string }>(
     };
   };
 
-  const drop = (name: string) => {
-    const { [ name ]: _dropped, ...rest } = drafts;
-    store(rest);
+  /** every change starts from what is stored: another tab's words are in there */
+  const change = (next: (before: Drafts) => Drafts) => {
+    load();
+    store(next(drafts));
   };
+  const drop = (name: string) =>
+    change(({ [ name ]: _dropped, ...rest }) => rest);
 
   load();
 
   return {
     drop,
-    get:    (name: string): Draft | undefined => drafts[ name ],
-    set:    (name: string, draft: Draft) => store({ ...drafts, [ name ]: draft }),
+    get:  (name: string): Draft | undefined => drafts[ name ],
+    /** the words leave their line for a name of their own, in one write */
+    move: (from: string, to: string, draft: Draft) =>
+      change(({ [ from ]: _moved, ...rest }) => ({ ...rest, [ to ]: draft })),
+    set: (name: string, draft: Draft) =>
+      change((before) => ({ ...before, [ name ]: draft })),
     /** the save landed: the words leave the line, unless he typed more meanwhile */
     settle: (name: string, saved: Draft) => {
+      load();
       if (drafts[ name ]?.key === saved.key) drop(name);
     },
     use: () => useSyncExternalStore(subscribe, () => drafts),
