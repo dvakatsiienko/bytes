@@ -12,11 +12,15 @@ dima, 2026-10-02, in his words:
 
 ## Platform
 
-web, local only — shown in the designer's Code-tab Browser pane
+web
+
+## Operating Context
+
+local only, on dima's mac: no deploy, no login. dima opens a round's link in his browser; the designer sees the page in its Code-tab Browser pane and works through the command `bun run vellum`. one server holds every design job in `~/projects/studio/jobs`, and a command starts it when it is down.
 
 ## Stack
 
-vite + react + typescript inside the bytes monorepo, every control from `packages/kit`, motion.dev for motion. the surface is `react-zoom-pan-pinch` (zoom to an element, minimap, off-screen unmount); board frames follow tldraw's iframe recipe as a pattern, never its sdk. boards and asks are read from the studio files on disk, served from the app's own origin.
+react + typescript inside the bytes monorepo, every control from `packages/kit`, motion.dev for motion. vite builds the page; a small node server of the app's own hands it out with the jobs and the boards (ADR-0003). the surface is `react-zoom-pan-pinch` (zoom to an element, minimap, off-screen unmount); board frames follow tldraw's iframe recipe as a pattern, never its sdk. boards and asks are read from the studio files on disk, served from the app's own address.
 
 ## Users
 
@@ -25,7 +29,9 @@ vite + react + typescript inside the bytes monorepo, every control from `package
 
 ## Product Purpose
 
-the Claude Design canvas lets only a person open a comment, so a designer's questions get lost on a big canvas. vellum carries them the other way: the designer ends a round with its asks pinned to elements on its boards; dima clicks a link, lands on the exact spot with the question beside it, and answers in place.
+vellum exists because of one problem: an agent that wants to ask about a spot on a picture can only describe it in words, or draw an arrow on a screenshot. dima, 2026-11-22: «without your ability to put your own comments and precise spot at the whiteboard - you can only describe in words (bad) or in worst case, draw a screenshot with an arrow (meh, clunky). the whole problem and back-and-forths with designer.»
+
+its first mode is the loupe, for design work, and the only one built today (dima, 2026-11-26: a «view» or «mode» for designing work). the Claude Design canvas lets only a person open a comment, so a designer's questions get lost on a big canvas. vellum carries them the other way: the designer ends a round with its asks pinned to elements on its boards; dima clicks a link, lands on the exact spot with the question beside it, and answers in place.
 
 success: a design round costs dima minutes of deciding, not an hour of canvas juggling, and no ask is ever lost.
 
@@ -35,5 +41,5 @@ the canvas stays where dima explores and comments natively; vellum is where he d
 
 ## The cut — v1
 
-- in: one job (speak) · live boards on pan/zoom · a deep link `/<job>/ask/N` that zooms and rings · a moved target says so · the ask panel (question, outcome buttons, the recommendation and why, `1`–`4`, Enter, `j`/`k`, a text line) · the replies kept as lines, a file per round · open → answered → seen → applied · the open count in the tab title and favicon · one push per round, sent by the designer
-- out: several jobs, tabs or filters · dima's own canvas threads · asks from clio or codie · any cloud store · mobile · editing boards · a pill or menubar presence
+- in: every job in studio's jobs folder, listed at `/` · live boards on pan/zoom · a deep link `/<job>/ask/N` that zooms and rings · a moved target says so · the ask panel (question, outcome buttons, the recommendation and why, `1`–`4`, Enter, `j`/`k`, a text line) · the replies kept as lines, a file per round · open → answered → seen → applied · the open count in the tab title and favicon · one push per round, sent by the designer
+- out: tabs or filters over jobs · dima's own canvas threads · asks from clio or codie · any cloud store · mobile · editing boards · a pill or menubar presence

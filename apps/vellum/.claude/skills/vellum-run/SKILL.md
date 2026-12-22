@@ -35,11 +35,13 @@ lsof -nP -iTCP:$P -sTCP:LISTEN
 ## 2. start
 
 ```bash
-bun run page:build
 VELLUM_JOBS="$S" PORT=$P bun run start > "$S/dev.log" 2>&1 &
 for i in $(seq 1 40); do curl -sf localhost:$P/api/jobs/speak >/dev/null && break; sleep 0.25; done
 curl -s localhost:$P/api/jobs/speak | jq -c '{title, asks: [.asks[] | {id, state}]}'
 ```
+
+`bun run start` builds the page first when it is older than its source; a page change made while the server runs needs
+`bun run page:build` and a reload.
 
 done when the last line prints `"title":"speak — merge v1.19"` and three `open` asks.
 

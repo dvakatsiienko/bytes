@@ -22,6 +22,8 @@ $K walk 5291 <job>            # one line per ftr check, then `ftr: <n> ✅ · <m
 $K stop <pid> <job>
 ```
 
+- the kit sets `VELLUM_URL` to its own server for every verb that takes a port, so no command it runs starts or
+  reaches another one; `start` builds the page when it is older than its source.
 - `start` copies `fixtures/speak` without its answers, so every walk begins at three open asks. It
   never touches `fixtures/speak` itself or the studio job.
 - the walk keys with one dispatched `KeyboardEvent` and pinches through CDP `Input`, never
@@ -41,8 +43,8 @@ turned it red once — swap that line, run the check, put the line back. A chang
 proven the same way. `broken` and `parallel` write to the job, so `walk` runs first; a walk after
 them needs a fresh `start`.
 
-- `$K typed 5291 <job> <pid>` — **typed words**: a half-typed line through a reload, another ask, a press on
-  the desk, Enter, a dead server and a reused ask id. It stops the server `<pid>` and starts its own, whose
+- `$K typed 5291 <job> <pid>` — **typed words**, 7 checks: a half-typed line through a reload, another ask, a press on
+  the desk, Enter, a dead server and a reused ask id, and an open page through a restart. It stops the server `<pid>` and starts its own, whose
   pid it prints: `stop` that one. It answers asks, so it wants a fresh `start`.
   - red: `src/asks/drafts.ts` `localStorage.setItem(STORE_KEY, raw)` taken out → `🐞 typed words, a reload — «»`
 - `$K broken 5291 <job>` — **a broken asks.json**: plants invalid json; an open page keeps its asks under a

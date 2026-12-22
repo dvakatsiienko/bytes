@@ -4,9 +4,21 @@ Where the designer's questions reach dima: each one pinned to an element on a li
 
 ## Language
 
+**Loupe**:
+The mode of vellum for design work: a job's boards with the designer's asks beside them. The only mode there is today.
+_Avoid_: the app (that is vellum)
+
 **Job**:
-One app being designed in studio (`studio/jobs/<app>/`); its boards and asks belong to it.
+One app being designed in studio (`studio/jobs/<app>/`); its boards and asks belong to it. Every link and every call names its job.
 _Avoid_: project, canvas (as the general word)
+
+**Jobs folder**:
+The one folder whose jobs a server holds: studio's for the main checkout, a folder of copies for a worktree or a test.
+_Avoid_: root, workspace
+
+**Server**:
+The one program that writes a job and tells open pages what changed. Each checkout has its own; the page and the command only talk to it.
+_Avoid_: api, backend, dev server (that is vite, for work on the page)
 
 **Board**:
 One artboard of a job, a `.dc.html` file, rendered live from the studio files.

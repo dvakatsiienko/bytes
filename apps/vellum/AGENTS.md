@@ -1,9 +1,14 @@
 # AGENTS.md — vellum, where the designer's asks reach dima
 
-The designer ends a round with its asks pinned to elements on its boards. dima opens a link, lands
-on the exact spot with the question beside it, and answers in place. The designer reads the answers.
+**The problem it solves**: an agent with a question about a spot on a picture could only describe the spot in
+words, or send a screenshot with an arrow. dima then hunted for it on a big canvas, and his answers got lost on
+the way back. In vellum the question is pinned to the element itself: dima opens a link, lands on the exact spot
+with the question beside it, and answers in place. Every word he types is kept and reaches the agent.
 
-Local only: `bun run start`, no vercel project, no deploy. Scripts: `package.json`.
+**How an agent uses it**: write the questions into the job's `asks.json`, `bun run vellum round <job>`, send him
+the one link it prints, `bun run vellum wait <job>`, and mark what you applied: § the designer's loop.
+
+Today it has one mode, the **loupe**: the designer's asks on a design job's boards. Local only: `bun run start`, no vercel project, no deploy. Scripts: `package.json`.
 
 ## The authorities — read before changing
 
@@ -12,7 +17,7 @@ Local only: `bun run start`, no vercel project, no deploy. Scripts: `package.jso
   section before changing what the app does.
 - **`DESIGN.md`** — the look. impeccable's file: never hand-edit it.
 - `docs/adr/0001-the-stack.md` — why iframes on a zoom surface; `0002-the-log.md` — why the
-  replies are lines, a file per round.
+  replies are lines, a file per round; `0003-a-server-of-its-own.md` — why the server is not vite's.
 
 ## The shape
 
@@ -22,6 +27,7 @@ Local only: `bun run start`, no vercel project, no deploy. Scripts: `package.jso
   in, and what became of it sits in the same file, so a finished round's file can be deleted alone.
 - `vellum round` makes the round's file and stamps each new ask with its `round` in `asks.json`; keep that
   field when you rewrite the asks, and drop it when you give an id to another question. It is how an ask of a cleared round reads «cleared» and not «open».
+
 One folder a part, each with one door, its `index.ts`; an import goes to the door. The page (`src/`) imports `wire/`
 and its own folders, never `server/` or `cli/`, and inside `src/` only downwards: `shell` → `asks`, `surface` →
 `board` → `nav`, `geometry`.
@@ -47,7 +53,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
 
 ## The job and the runtime
 
-- **the server** is `bun run start`: `localhost:5181` plus the worktree's offset. It hands out the built page, so a
+- **the server** is `bun run start`: `localhost:5181` plus the worktree's offset. It builds the page when it is older than its source and hands it out, so a later
   page change shows after `bun run page:build` and a reload, with no restart; a server change needs one: `/api/health` tells which code runs, and the command says so when that
   is older than the checkout; it never restarts a server. A command starts the server when it is down, its log in
   `~/.local/state/vellum/`. Typed words
