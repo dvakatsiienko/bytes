@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
-import type { AnswerInput, Cleared, Mark } from '../../wire/index.ts';
+import type { AnswerInput, Cleared, Mark, Marked } from '../../wire/index.ts';
 import {
   askStateOf,
   isRoundAnswered,
@@ -18,11 +18,13 @@ import type { JobLog } from './job-log.ts';
 import { InputError } from './json-file.ts';
 import { appendLog, roundPath } from './log-file.ts';
 import {
+  isLatest,
   readReplyOf,
   stagedOf,
   standingOf,
   stateOf,
   threadOf,
+  versionsOf,
   waitingThreads,
 } from './log.ts';
 
@@ -217,28 +219,62 @@ export const reopenAsk = (jobDir: string, id: string) =>
     ]);
   });
 
-/** the designer's side: mark the answer it was given seen, or applied in a board version */
-export const markAsk = (jobDir: string, mark: Mark) =>
+/** the designer's side: mark answers it was given seen, or applied in a board version; one it can't mark stops no other */
+export const markAsks = (jobDir: string, mark: Mark) =>
   inTurn(jobDir, () => markNow(jobDir, mark));
 
-const markNow = async (jobDir: string, mark: Mark) => {
+const markNow = async (jobDir: string, mark: Mark): Promise<Marked> => {
   const asks = await readAsks(jobDir);
   const log = await readJobLog(jobDir);
   const wasCleared = asks.asks.some((ask) => isRoundGone(ask, asks, log));
-  const reply = readReplyOf(log, mark.id, wasCleared);
-  if (!reply)
-    throw new InputError(`${ mark.id } has no answer handed over to you yet`);
-  const line = {
-    ...lineOf('designer', asks.round),
-    ask:      mark.id,
-    question: reply.question,
-    reply:    reply.id,
-  };
-  await appendLog(jobDir, reply.round, [
-    mark.as === 'seen'
-      ? { ...line, kind: 'seen' }
-      : { ...line, kind: 'applied', version: mark.version },
-  ]);
+  const marked: string[] = [];
+  const refused: Marked[ 'refused' ] = [];
+
+  for (const name of new Set(mark.asks)) {
+    const [ ask = '', version ] = name.split('@');
+    const reply =
+      version === undefined
+        ? readReplyOf(log, ask, wasCleared)
+        : versionsOf(log, ask)[ Number(version) - 1 ]?.reply;
+    const thread = log.threads.find(({ replies }) =>
+      replies.some(({ id }) => id === reply?.id),
+    );
+    if (!(reply && thread)) {
+      const isKnown =
+        asks.asks.some(({ id }) => id === ask) ||
+        log.threads.some((one) => one.ask === ask);
+      const nothing =
+        version === undefined
+          ? 'no answer of it was handed over to you yet'
+          : `you were given no version ${ version } of it`;
+      refused.push({
+        ask: name,
+        why: isKnown ? nothing : 'there is no such ask',
+      });
+      continue;
+    }
+    if (!isLatest(log, thread, reply.id)) {
+      refused.push({
+        ask: name,
+        why: 'dima changed it since, so read the next handover first',
+      });
+      continue;
+    }
+    const line = {
+      ...lineOf('designer', asks.round),
+      ask,
+      question: reply.question,
+      reply:    reply.id,
+    };
+    await appendLog(jobDir, reply.round, [
+      mark.as === 'seen'
+        ? { ...line, kind: 'seen' }
+        : { ...line, kind: 'applied', version: mark.version },
+    ]);
+    marked.push(name);
+  }
+
+  return { marked, refused };
 };
 
 /** `wait` printed this `sent` line; said beside it, and only once the words are out */

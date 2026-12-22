@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import {
   claimPush,
-  markAsk,
+  markAsks,
   readJob,
   reopenAsk,
   sendToDesigner,
@@ -137,21 +137,21 @@ describe("an ask's life", () => {
   it('reads seen once the designer marks the answer seen', async () => {
     await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
     await sendToDesigner(job);
-    await markAsk(job, { as: 'seen', id: 'ask-1' });
+    await markAsks(job, { as: 'seen', asks: [ 'ask-1' ] });
     expect(await stateOf('ask-1')).toBe('seen');
   });
 
   it('reads applied once the designer marks it applied', async () => {
     await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
     await sendToDesigner(job);
-    await markAsk(job, { as: 'applied', id: 'ask-1', version: 'v2' });
+    await markAsks(job, { as: 'applied', asks: [ 'ask-1' ], version: 'v2' });
     expect(await stateOf('ask-1')).toBe('applied');
   });
 
   it('reads open again after a reopen, even when it was applied', async () => {
     await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
     await sendToDesigner(job);
-    await markAsk(job, { as: 'applied', id: 'ask-1', version: 'v2' });
+    await markAsks(job, { as: 'applied', asks: [ 'ask-1' ], version: 'v2' });
     await reopenAsk(job, 'ask-1');
     expect(await stateOf('ask-1')).toBe('open');
   });
@@ -159,7 +159,7 @@ describe("an ask's life", () => {
   it('reads answered for a new answer after an applied one', async () => {
     await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
     await sendToDesigner(job);
-    await markAsk(job, { as: 'applied', id: 'ask-1', version: 'v2' });
+    await markAsks(job, { as: 'applied', asks: [ 'ask-1' ], version: 'v2' });
     await reopenAsk(job, 'ask-1');
     await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 1 });
     expect(await stateOf('ask-1')).toBe('answered');

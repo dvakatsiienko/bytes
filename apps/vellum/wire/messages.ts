@@ -30,12 +30,14 @@ export const answerBody = z.object({
 });
 export const reopenBody = z.object({ id: z.string() });
 
-/** the designer's side: the answer it was given is seen, or applied in a board version */
+/** `ask-1` for the last answer the designer was given, `ask-1@2` for its second one */
+const askVersions = z.array(z.string()).min(1);
+/** the designer's side: the answers it was given are seen, or applied in a board version */
 export const markBody = z.discriminatedUnion('as', [
-  z.object({ as: z.literal('seen'), id: z.string() }),
+  z.object({ as: z.literal('seen'), asks: askVersions }),
   z.object({
     as:      z.literal('applied'),
-    id:      z.string(),
+    asks:    askVersions,
     version: z.string().min(1),
   }),
 ]);
@@ -50,6 +52,12 @@ export type AnswerInput = z.infer<typeof answerBody>;
 export type AskState = 'open' | 'answered' | 'seen' | 'applied' | 'cleared';
 
 export type Mark = z.infer<typeof markBody>;
+
+/** what a mark did: the asks it marked, and the ones it could not, each with the reason */
+export interface Marked {
+  marked:  string[];
+  refused: { ask: string; why: string }[];
+}
 
 /** what a clear did: the rounds in the Trash, and the ones that stay with the reason */
 export interface Cleared {

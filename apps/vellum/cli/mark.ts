@@ -1,12 +1,29 @@
+import { InputError } from '../server/store/index.ts';
+import type { Marked } from '../wire/index.ts';
 import { post } from './client.ts';
 
-/** `<ask-id> seen`, or `<ask-id> applied <version>` */
+/** `<ask>… seen`, or `<ask>… applied <version>`; an ask is `ask-1`, or `ask-1@2` as `wait` prints it */
 export const mark = async (jobDir: string, args: string[]) => {
-  const [ id, as, version ] = args;
-  if (!id || (as !== 'seen' && as !== 'applied'))
-    throw new Error('mark <job> <ask-id> seen | applied <version>');
+  const at = args.findIndex((arg) => arg === 'seen' || arg === 'applied');
+  const as = args[ at ];
+  const [ version, ...rest ] = args.slice(at + 1);
+  if (at < 1 || rest.length > 0 || (as === 'seen' && version))
+    throw new Error('mark <job> <ask>… seen | applied <version>');
   if (as === 'applied' && !version)
     throw new Error('applied needs the board version, e.g. v1.20');
-  await post(jobDir, 'mark', { as, id, version });
-  console.log(`vellum: ${ id } ${ as }${ version ? ` in ${ version }` : '' }`);
+  const { marked, refused } = await post<Marked>(jobDir, 'mark', {
+    as,
+    asks: args.slice(0, at),
+    version,
+  });
+  if (marked.length > 0)
+    console.log(
+      `vellum: ${ marked.join(', ') } ${ as }${ version ? ` in ${ version }` : '' }`,
+    );
+  if (refused.length > 0)
+    throw new InputError(
+      refused
+        .map(({ ask, why }) => `${ ask } not marked: ${ why }`)
+        .join('\n        '),
+    );
 };

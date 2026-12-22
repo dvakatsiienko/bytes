@@ -1,4 +1,4 @@
-import { standingOf, stateOf } from '../server/store/index.ts';
+import { standingOf, stateOf, versionsOf } from '../server/store/index.ts';
 import type { Log, Reply, Thread } from '../server/store/index.ts';
 
 /** the log in the designer's words: a handover as `wait` prints it, and the replies it asks for */
@@ -7,6 +7,7 @@ import type { Log, Reply, Thread } from '../server/store/index.ts';
 export const describeHandover = (
   log: Log,
   parts: readonly Log[ 'handovers' ][ number ][],
+  jobDir: string,
 ) => {
   const given = new Set(parts.flatMap((part) => part.replies));
   const answers = log.threads.flatMap((thread) => {
@@ -35,10 +36,17 @@ export const describeHandover = (
         ? taken
         : (open ?? 'still open, a note only');
 
+    const lastId = thread.replies[ last ]?.id;
+    const version = versionsOf(log, thread.ask).findIndex(
+      ({ reply }) => reply.id === lastId,
+    );
+    const name = `${ thread.ask }@${ version + 1 }`;
+
     return {
+      name,
       ready,
       text: [
-        `  ${ thread.ask }: ${ standing } — ${ questionOf(thread) }`,
+        `  ${ name }: ${ standing } — ${ questionOf(thread) }`,
         ...replies.flatMap((reply) =>
           reply.kind === 'answer' && reply.note !== ''
             ? [ `    note: ${ indent(reply.note, 10) }` ]
@@ -53,6 +61,7 @@ export const describeHandover = (
   return [
     `round ${ parts[ 0 ]?.round } handed over (${ parts[ 0 ]?.by }): ${ count } ${ count === 1 ? 'answer' : 'answers' }${ open > 0 ? `, ${ open } still open` : '' }`,
     ...answers.map(({ text }) => text),
+    `  read them? bun run vellum mark ${ jobDir } ${ answers.map(({ name }) => name).join(' ') } seen`,
   ].join('\n');
 };
 

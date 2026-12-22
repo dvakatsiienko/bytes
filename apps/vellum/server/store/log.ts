@@ -250,26 +250,44 @@ export const waitingThreads = (log: Log, { current, locked }: ThreadsOfAsks) =>
         toldOf(log, thread)?.ready === true),
   );
 
+/** nothing new was said since that reply; unticked and ticked again is nothing new */
+export const isLatest = (log: Log, thread: Thread, id: string | undefined) => {
+  const index = thread.replies.findIndex((reply) => reply.id === id);
+  const since = thread.replies.slice(index + 1);
+
+  return (
+    index !== -1 &&
+    !hasNote(since) &&
+    !since.some((reply) => log.sentReplies.has(reply.id)) &&
+    isSameStanding(
+      standingOf(thread.replies.slice(0, index + 1)),
+      standingOf(thread.replies),
+    )
+  );
+};
+
+/** what the designer was given of one ask, oldest first: a version a handover, as its last reply */
+export const versionsOf = (log: Log, ask: string) => {
+  const threads = log.threads.filter((thread) => thread.ask === ask);
+
+  return [
+    ...Map.groupBy(log.handovers, ({ handover }) => handover).values(),
+  ].flatMap((parts) => {
+    const given = new Set(parts.flatMap((part) => part.replies));
+
+    return threads.flatMap((thread) => {
+      const reply = thread.replies.findLast(({ id }) => given.has(id));
+
+      return reply ? [{ reply, thread }] : [];
+    });
+  });
+};
+
 /** what the thread alone says; a cleared round is told by its missing file, in `job.ts` */
 export const stateOf = (log: Log, thread: Thread | undefined): AskState => {
   if (!(thread && standingOf(thread.replies).ready)) return 'open';
-  // a mark holds while nothing new was said since: unticked and ticked again is nothing new
-  const isLatest = (id: string | undefined) => {
-    const index = thread.replies.findIndex((reply) => reply.id === id);
-    const since = thread.replies.slice(index + 1);
-
-    return (
-      index !== -1 &&
-      !hasNote(since) &&
-      !since.some((reply) => log.sentReplies.has(reply.id)) &&
-      isSameStanding(
-        standingOf(thread.replies.slice(0, index + 1)),
-        standingOf(thread.replies),
-      )
-    );
-  };
-  if (isLatest(thread.applied?.reply)) return 'applied';
-  if (isLatest(thread.seen)) return 'seen';
+  if (isLatest(log, thread, thread.applied?.reply)) return 'applied';
+  if (isLatest(log, thread, thread.seen)) return 'seen';
 
   return 'answered';
 };

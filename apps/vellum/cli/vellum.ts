@@ -14,8 +14,8 @@ const usage = `vellum <verb> <job dir> — the designer's side of vellum
   round <job>                      check asks.json, stamp the round as pushed, print the one push
                                    line to send (PushNotification); a second call for the same
                                    round exits 1
-  wait <job>                       one block per handover — every open ask answered, or dima's
-                                   «send to designer» — until stopped; run it under Monitor, the session
+  wait <job>                       one block per handover — the last open ask ticked, or dima's
+                                   «send all» or a held tick — until stopped; run it under Monitor, the session
                                    wakes once per round, never per answer; a handover made while no
                                    wait ran is printed first
   replies <job> [filters]          what dima answered in this round, one short block an ask, every version,
@@ -28,8 +28,10 @@ const usage = `vellum <verb> <job dir> — the designer's side of vellum
   clear <job>                      move the finished rounds' files to the Trash; a round with a reply not sent
                                    or not printed by a wait, an ask still open, or a line that cannot be
                                    read is kept and named, exit 1
-  mark <job> <ask-id> seen         the designer read the answer
-  mark <job> <ask-id> applied <v>  the answer landed in board version <v> (e.g. v1.20)
+  mark <job> <ask>… seen           the designer read these answers, any number in one call; <ask> is ask-1,
+                                   or ask-1@2 as wait prints it: the version you were given
+  mark <job> <ask>… applied <v>    they landed in board version <v> (e.g. v1.20); an ask that cannot be
+                                   marked is named, the others are marked, exit 1
 
   the page and every write go through vellum's server at ${ origin }, started when it is down.
   VELLUM_URL names another server, VELLUM_JOBS another folder of jobs.`;

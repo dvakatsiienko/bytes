@@ -17,7 +17,7 @@ import {
   claimPush,
   clearRounds,
   closeRound,
-  markAsk,
+  markAsks,
   markDelivered,
   readJob,
   readJobLog,
@@ -55,9 +55,12 @@ const writeAsks = (round: number, asks: object[]) =>
 const printed = async () => {
   const log = await readJobLog(job);
 
-  return [
-    ...Map.groupBy(log.handovers, ({ handover }) => handover).values(),
-  ].map((parts) => describeHandover(log, parts));
+  return (
+    [ ...Map.groupBy(log.handovers, ({ handover }) => handover).values() ]
+      .map((parts) => describeHandover(log, parts, 'job'))
+      // the mark line is run by the kit's walk
+      .map((block) => block.split('\n').slice(0, -1).join('\n'))
+  );
 };
 
 const firstAsk = async () => (await readJob(job)).asks[ 0 ];
@@ -89,7 +92,7 @@ describe('a handover', () => {
     });
     await sendToDesigner(job);
     expect(await printed()).toEqual([
-      'round 1 handed over (send to designer): 1 answer\n  ask-1: «x» — x or y?\n    note: first\n    note: second',
+      'round 1 handed over (send to designer): 1 answer\n  ask-1@1: «x» — x or y?\n    note: first\n    note: second',
     ]);
   });
 
@@ -97,7 +100,7 @@ describe('a handover', () => {
     await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
     await sendToDesigner(job);
     await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 1 });
-    expect((await printed())[ 0 ]).toContain('ask-1: «x»');
+    expect((await printed())[ 0 ]).toContain('ask-1@1: «x»');
   });
 
   it('tells the designer an answer was taken back, words after it included', async () => {
@@ -107,7 +110,7 @@ describe('a handover', () => {
     await writeAnswer(job, { id: 'ask-1', note: 'not this', pick: null });
     await sendToDesigner(job);
     expect((await printed())[ 1 ]).toContain(
-      'ask-1: taken back, open again — x or y?\n    note: not this',
+      'ask-1@2: taken back, open again — x or y?\n    note: not this',
     );
   });
 
@@ -115,7 +118,7 @@ describe('a handover', () => {
     const tick = { id: 'ask-1', isReady: true, note: '', pick: 0 };
     await writeAnswer(job, tick);
     await sendToDesigner(job);
-    await markAsk(job, { as: 'seen', id: 'ask-1' });
+    await markAsks(job, { as: 'seen', asks: [ 'ask-1' ] });
     await writeAnswer(job, { ...tick, isReady: false });
     expect((await readJob(job)).unsent).toEqual([ 'ask-1' ]);
     await writeAnswer(job, tick);
@@ -143,7 +146,7 @@ describe('a handover', () => {
     pin('ask-3');
     writeAsks(2, [ ask('ask-3', 'something new?') ]);
     await sendToDesigner(job);
-    expect((await printed())[ 0 ]).toContain('ask-1: «y» — x or y?');
+    expect((await printed())[ 0 ]).toContain('ask-1@1: «y» — x or y?');
   });
 
   it('of two rounds is given whole when a wait reads between its parts', async () => {
@@ -169,7 +172,9 @@ describe('a handover', () => {
       { before: new Set(), printed: new Set([ part?.id ?? '' ]) },
       () => false,
     );
-    expect(describeHandover(await readJobLog(job), fresh)).toContain('new');
+    expect(describeHandover(await readJobLog(job), fresh, 'job')).toContain(
+      'new',
+    );
   });
 
   it('is not made by a page from before the tick, which keeps its picks', async () => {
@@ -212,7 +217,7 @@ describe('a handover', () => {
     });
     expect([ await printed(), (await readJob(job)).unsent ]).toEqual([
       [
-        'round 1 handed over (send to designer): 2 answers\n  ask-1: «x» — x or y?\n  ask-3: you decide — and then?',
+        'round 1 handed over (send to designer): 2 answers\n  ask-1@1: «x» — x or y?\n  ask-3@1: you decide — and then?',
       ],
       [],
     ]);
@@ -223,7 +228,9 @@ describe('a handover', () => {
     pin('ask-3');
     writeAsks(2, [ ask('ask-3', 'something new?') ]);
     await sendToDesigner(job);
-    expect((await printed())[ 0 ]).toContain('ask-1: «y», picked and not ticked');
+    expect((await printed())[ 0 ]).toContain(
+      'ask-1@1: «y», picked and not ticked',
+    );
   });
 
   it('is not made by a note saved on leaving the line', async () => {
@@ -257,12 +264,20 @@ describe('a handover', () => {
 });
 
 describe('a mark', () => {
-  it('never covers a change the designer was not given', async () => {
+  it('takes many, and names the ones it cannot mark', async () => {
     await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
-    await sendToDesigner(job);
+    await writeAnswer(job, { id: 'ask-2', isReady: true, note: '', pick: 0 });
+    // a second version of it: the first one is old now
     await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 1 });
-    await markAsk(job, { as: 'seen', id: 'ask-1' });
-    expect((await firstAsk())?.state).toBe('answered');
+    const { marked, refused } = await markAsks(job, {
+      as:   'seen',
+      asks: [ 'ask-1@1', 'ask-9', 'ask-2@1' ],
+    });
+    expect([
+      marked,
+      refused.map((one) => one.ask),
+      (await readJob(job)).asks.map((one) => one.state),
+    ]).toEqual([[ 'ask-2@1' ], [ 'ask-1@1', 'ask-9' ], [ 'answered', 'seen' ]]);
   });
 });
 
@@ -317,7 +332,7 @@ describe('a reused ask id', () => {
       pick:    1,
     });
     expect(await printed()).toEqual([
-      'round 2 handed over (all answered): 2 answers\n  ask-1: «x» — x or y?\n    note: old\n  ask-1: «y» — a new question?\n    note: new',
+      'round 2 handed over (all answered): 2 answers\n  ask-1@1: «x» — x or y?\n    note: old\n  ask-1@2: «y» — a new question?\n    note: new',
     ]);
   });
 });
