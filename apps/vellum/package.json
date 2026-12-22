@@ -1,0 +1,35 @@
+{
+  "name": "vellum",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node ../../script/with-port.ts 5181 vite",
+    "loupe:fixture": "node scripts/loupe-fixture.ts",
+    "vellum": "node cli/vellum.ts",
+    "lint": "oxlint && oxc-polish --check .",
+    "typecheck": "bun check --no-script",
+    "test": "vitest run",
+    "format": "oxc-polish ."
+  },
+  "dependencies": {
+    "@fontsource-variable/hanken-grotesk": "5.3.1",
+    "@tanstack/react-query": "5.108.9",
+    "@ui/kit": "workspace:*",
+    "cn": "0.5.2",
+    "lucide-react": "1.93.0",
+    "motion": "15.0.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-error-boundary": "6.1.7",
+    "react-zoom-pan-pinch": "4.4.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@workspace/typescript-config": "workspace:*",
+    "@tailwindcss/vite": "4.3.5",
+    "@vitejs/plugin-react": "6.3.1",
+    "oxc-transform-react": "0.163.0",
+    "vite": "8.4.4"
+  }
+}

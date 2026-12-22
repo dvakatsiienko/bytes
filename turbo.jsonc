@@ -23,7 +23,7 @@
     "API_PORT",
     // atelier: points the take store at a scratch folder (tests, a verifier round)
     "ATELIER_TAKES_DIR",
-    // design-loupe: the job it serves (the test fixture, a verifier's copy)
+    // vellum: the job it serves (the test fixture, a verifier's copy)
     "LOUPE_JOB",
     // chords: a second daemon beside the live one — its port, its source, the build it serves (a test pair, a verifier round)
     "CHORDS_PORT",

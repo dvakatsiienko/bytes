@@ -44,9 +44,9 @@
       "url": "http://localhost:5173"
     },
     {
-      "name": "design-loupe",
+      "name": "vellum",
       "runtimeExecutable": "bun",
-      "runtimeArgs": ["run", "--filter", "design-loupe", "dev"],
+      "runtimeArgs": ["run", "--filter", "vellum", "dev"],
       "port": 5181,
       "url": "http://localhost:5181",
       "autoPort": false

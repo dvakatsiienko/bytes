@@ -1,7 +1,0 @@
-{
-  "extends": "@workspace/typescript-config/vite.json",
-  "compilerOptions": {
-    "paths": { "@/*": ["./src/*"] }
-  },
-  "include": ["src", "server", "scripts", "*.ts"]
-}

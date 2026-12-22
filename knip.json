@@ -17,7 +17,7 @@
     "apps/cv": {
       "ignoreDependencies": ["@tailwindcss/typography", "tailwind-scrollbar"]
     },
-    "apps/design-loupe": {
+    "apps/vellum": {
       "entry": [".claude/skills/*/probes/*.{js,mjs}"]
     },
     "apps/figmentation": {
