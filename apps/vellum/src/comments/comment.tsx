@@ -1,0 +1,284 @@
+import type { MouseEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Button } from '@ui/kit/components/button';
+import { cn } from 'cn';
+import { MapPinOffIcon } from 'lucide-react';
+
+import type { CommentView, CommentWord, JobView } from '../../wire/index.ts';
+import { commentPath } from '../../wire/index.ts';
+import type { useWriteComment } from '@/comments/client.ts';
+import { draftOf, dropDraft, lineName, typeLine } from '@/comments/drafts.ts';
+import { WordLine } from '@/comments/word-line';
+import { handleLinkClick } from '@/nav';
+
+/** one comment of the list; open, it shows all that was said and takes his answer */
+export const Comment = (props: CommentProps) => {
+  const { comment, isMoved, isOpen, job, write } = props;
+  const rowRef = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (isOpen) rowRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [ isOpen ]);
+  const board = job.boards.find(({ file }) => file === comment.board);
+  const [ first, ...rest ] = comment.words;
+  const last = rest.findLast(({ text }) => text !== '');
+
+  return (
+    <li
+      ref = { rowRef }
+      data-comment = { comment.number }
+      className = { cn(
+        'border-l-2',
+        isOpen ? 'border-loupe bg-muted/40' : 'border-transparent',
+      ) }>
+      <a
+        aria-current = { isOpen ? 'true' : undefined }
+        className = 'flex items-center gap-2 rounded-sm px-5 pt-3 pb-1 text-xs text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
+        draggable = { false }
+        href = { commentPath(job.name, comment.number) }
+        // a pointer click lets go of the focus, so the next Enter goes to the line
+        onClick = { (event) => {
+          handleLinkClick(event);
+          if (event.detail > 0) event.currentTarget.blur();
+        } }>
+        <span className = 'shrink-0 font-mono'>#{ comment.number }</span>
+        <span className = 'min-w-0 truncate' title = { comment.address.name }>
+          { comment.address.name }
+        </span>
+        { isMoved ? (
+          <span className = 'shrink-0 rounded-sm border border-dashed px-1.5'>
+            moved
+          </span>
+        ) : null }
+        { comment.claim ? (
+          <span className = 'ml-auto shrink-0'>{ comment.claim.by } is on it</span>
+        ) : null }
+      </a>
+      { isOpen ? (
+        <div className = 'flex flex-col gap-3 px-5 pb-4'>
+          <p className = 'text-xs text-muted-foreground'>
+            on { board?.title ?? comment.board }
+          </p>
+          { isMoved ? <MovedNote comment = { comment } /> : null }
+          <Words words = { comment.words } />
+          <Answer comment = { comment } job = { job.name } write = { write } />
+        </div>
+      ) : (
+        <div className = 'flex flex-col gap-1 px-5 pb-3 text-sm wrap-break-word'>
+          <p className = 'line-clamp-3 whitespace-pre-line select-text'>
+            { first?.text }
+          </p>
+          { last ? (
+            <p className = 'line-clamp-3 whitespace-pre-line text-muted-foreground select-text'>
+              { nameOf(last.by) }: { last.text }
+            </p>
+          ) : null }
+        </div>
+      ) }
+    </li>
+  );
+};
+
+/** the element is gone: what it was about is still said, in words */
+const MovedNote = (props: { comment: CommentView }) => {
+  const { address, place } = props.comment;
+
+  return (
+    <output className = 'flex gap-2 rounded-md border border-dashed px-3 py-2 text-sm'>
+      <MapPinOffIcon aria-hidden className = 'mt-0.5 size-4 shrink-0' />
+      <span className = 'min-w-0 wrap-break-word'>
+        <span className = 'font-medium'>moved</span> —{ ' ' }
+        { place.is === 'moved' ? place.why : 'it is gone from the board' }. It was
+        on «{ (address.text || address.label || address.name).slice(0, 160) }»
+      </span>
+    </output>
+  );
+};
+
+const Words = (props: { words: readonly CommentWord[] }) => {
+  const wordListJSX = props.words.map((word, index) => {
+    return (
+      <li
+        // the lines are only ever added to
+        // oxlint-disable-next-line react/no-array-index-key
+        key = { index }
+        className = 'text-sm wrap-break-word'>
+        <span className = 'mr-2 text-xs text-muted-foreground'>
+          { nameOf(word.by) }
+          { DID[ word.kind ] }{ ' ' }
+          <time className = 'tabular-nums' dateTime = { word.at }>
+            { timeOf(word.at) }
+          </time>
+        </span>
+        { word.text ? (
+          <p className = 'whitespace-pre-wrap select-text'>{ word.text }</p>
+        ) : null }
+      </li>
+    );
+  });
+
+  return <ol className = 'flex flex-col gap-2.5'>{ wordListJSX }</ol>;
+};
+
+/** his line under it, and what else he can do with it */
+const Answer = (
+  props: Omit<CommentProps, 'isMoved' | 'isOpen' | 'job'> & { job: string },
+) => {
+  const { comment, job, write } = props;
+  const { number } = comment;
+  const reply = lineName(job, 'reply', number);
+  const reword = lineName(job, 'reword', number);
+  const about = { job, kind: 'reply', to: { comment: number } } as const;
+  // new words a reload cut off open their line again
+  const [ isRewording, setIsRewording ] = useState(
+    () => draftOf(reword) !== undefined,
+  );
+  // an agent read it before his new words landed: they go under it instead of nowhere
+  const { canReword } = comment;
+  const opening = comment.words[ 0 ]?.text;
+  useEffect(() => {
+    const draft = draftOf(reword);
+    if (canReword || isRewording || !draft) return;
+    const typed = draftOf(reply)?.text;
+    if (draft.text.trim() !== opening)
+      typeLine(
+        reply,
+        { job, kind: 'reply', to: draft.to },
+        typed ? `${ typed }\n${ draft.text }` : draft.text,
+      );
+    dropDraft(reword);
+  }, [ canReword, isRewording, job, opening, reply, reword ]);
+  const does = (kind: 'reopen' | 'remove') => () =>
+    write.write({ comment: number, id: crypto.randomUUID(), kind });
+
+  // read meanwhile, the line stays under his hands, and what he types is his answer
+  if (isRewording) {
+    const save = () => {
+      if (draftOf(reword)?.text.trim() === opening) dropDraft(reword);
+      else write.saveLine(reword, canReword ? 'reword' : 'reply');
+    };
+
+    return (
+      <div className = 'flex flex-col gap-1.5'>
+        <WordLine
+          isFocused
+          about = {{ ...about, kind: 'reword' }}
+          label = { `new words for comment ${ number }` }
+          name = { reword }
+          placeholder = 'your comment'
+          onLeave = { () => {
+            save();
+            setIsRewording(false);
+          } }
+          onSave = { save }
+        />
+        { canReword ? null : (
+          <output className = 'text-xs text-muted-foreground'>
+            an agent has read it, so this goes under it as your answer
+          </output>
+        ) }
+      </div>
+    );
+  }
+
+  const save = () => write.saveLine(reply);
+  // words typed already go with it, as its last ones
+  const resolve = () => {
+    if (write.saveLine(reply, 'resolve')) return;
+    write.write({
+      comment: number,
+      id:      crypto.randomUUID(),
+      kind:    'resolve',
+      text:    '',
+    });
+  };
+  const pressResolve = () => {
+    resolve();
+    // the press kept the focus in the line, and he is done with it
+    if (document.activeElement instanceof HTMLTextAreaElement)
+      document.activeElement.blur();
+  };
+
+  return (
+    <div className = 'flex flex-col gap-2'>
+      <WordLine
+        about = { about }
+        label = { `answer comment ${ number }` }
+        name = { reply }
+        placeholder = {
+          comment.state === 'open'
+            ? 'your answer'
+            : 'your answer opens it again'
+        }
+        onLeave = { save }
+        onSave = { save }
+      />
+      <div className = 'flex items-center gap-1.5'>
+        { comment.state === 'open' ? (
+          <Button
+            size = 'sm'
+            variant = 'outline'
+            onClick = { pressResolve }
+            onMouseDown = { keepFocus }>
+            resolve
+          </Button>
+        ) : (
+          <Button size = 'sm' variant = 'outline' onClick = { does('reopen') }>
+            reopen
+          </Button>
+        ) }
+        { comment.canReword ? (
+          <Button
+            size = 'sm'
+            variant = 'ghost'
+            onClick = { () => {
+              // words he typed before and that never landed stay
+              if (!draftOf(reword))
+                typeLine(reword, { ...about, kind: 'reword' }, opening ?? '');
+              setIsRewording(true);
+            } }>
+            reword
+          </Button>
+        ) : null }
+        { comment.canRemove ? (
+          <Button size = 'sm' variant = 'ghost' onClick = { does('remove') }>
+            take back
+          </Button>
+        ) : null }
+      </div>
+    </div>
+  );
+};
+
+const DID = {
+  open:    '',
+  reopen:  ' opened it again',
+  reply:   '',
+  resolve: ' resolved it',
+} as const;
+
+/** the press leaves the focus in the line, so its words are not sent on their own first */
+const keepFocus = (event: MouseEvent) => event.preventDefault();
+
+const nameOf = (by: string) => (by === 'dima' ? 'you' : by);
+
+/** a comment outlives its day, so an older word says its date too */
+const timeOf = (at: string) => {
+  const date = new Date(at);
+  const time = date.toLocaleTimeString([], {
+    hour:      '2-digit',
+    hourCycle: 'h23',
+    minute:    '2-digit',
+  });
+
+  return date.toDateString() === new Date().toDateString()
+    ? time
+    : `${ date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) } ${ time }`;
+};
+
+interface CommentProps {
+  comment: CommentView;
+  isMoved: boolean;
+  isOpen:  boolean;
+  job:     JobView;
+  write:   ReturnType<typeof useWriteComment>;
+}

@@ -110,6 +110,44 @@ export const revealRect = (
     : { scale: view.scale, x: view.x + dx, y: view.y + dy };
 };
 
+/**
+ * Where round marks of one size go so that none covers another: each keeps its
+ * own point when that is free, else it takes the nearest free spot to the right,
+ * then the rows below. The first of the list keeps its place.
+ */
+export const spreadPoints = (
+  points: readonly Point[],
+  size: number,
+): Point[] => {
+  const placed: Point[] = [];
+  const isFree = (spot: Point) =>
+    placed.every(
+      (other) => Math.hypot(other.x - spot.x, other.y - spot.y) >= size,
+    );
+
+  for (const point of points) {
+    const spots = Array.from({ length: placed.length + 1 }, (_, index) => ({
+      x: point.x + (index % ROW) * size,
+      y: point.y + Math.floor(index / ROW) * size,
+    }));
+    placed.push(
+      spots.find(isFree) ?? {
+        x: point.x,
+        y: Math.max(...placed.map(({ y }) => y)) + size,
+      },
+    );
+  }
+
+  return placed;
+};
+/** marks side by side before a new row starts */
+const ROW = 6;
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
 export interface Rect {
   h: number;
   w: number;

@@ -1,0 +1,381 @@
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
+import type { CommentWrite, Written } from '../../wire/index.ts';
+import {
+  claimJobComments,
+  markDelivered,
+  readHandedOver,
+  readJob,
+  readJobComments,
+  readJobLog,
+  sendToDesigner,
+  writeJobComments,
+} from './index.ts';
+
+let job: string;
+let ids = 0;
+
+const board = (body: string) => {
+  writeFileSync(join(job, 'boards/a.dc.html'), body);
+};
+
+beforeEach(() => {
+  job = mkdtempSync(join(tmpdir(), 'vellum-comments-'));
+  mkdirSync(join(job, 'boards'));
+  writeFileSync(
+    join(job, 'boards/canvas.json'),
+    JSON.stringify({ boards: { 'a.dc.html': { h: 1, w: 1, x: 0, y: 0 } } }),
+  );
+  board('<main><button data-vellum="n1">Play</button></main>');
+  writeFileSync(
+    join(job, 'asks.json'),
+    JSON.stringify({ asks: [], boards: 'boards', round: 1 }),
+  );
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+const newId = () => {
+  ids += 1;
+
+  return `w${ ids }`;
+};
+
+const play = {
+  alike:   1,
+  around:  '',
+  beside:  { tag: '', words: '' },
+  isAlone: true,
+  kind:    'button',
+  label:   'Play',
+  name:    'button «Play»',
+  number:  'n1',
+  path:    { id: '', name: '', tags: 'main', words: '' },
+  place:   1,
+  rival:   0,
+  shared:  1,
+  steps:   'main',
+  text:    'Play',
+  twins:   1,
+};
+
+const opening = (text: string, id = newId()): CommentWrite => ({
+  address: play,
+  board:   'a.dc.html',
+  id,
+  kind:    'open',
+  text,
+});
+
+const say = async (
+  by: string,
+  kind: 'reopen' | 'remove' | 'reply' | 'resolve' | 'reword',
+  comment: number,
+  text = '',
+) => {
+  const id = newId();
+  const write =
+    kind === 'reopen' || kind === 'remove'
+      ? { comment, id, kind }
+      : { comment, id, kind, text };
+  const [ written ] = await writeJobComments(job, by, [ write ]);
+
+  return written && whyOf(written);
+};
+
+/** why it was refused, or `taken` */
+const whyOf = (written: Written) => ('why' in written ? written.why : 'taken');
+
+const numbers = ({ comments }: { comments: { number: number }[] }) =>
+  comments.map(({ number }) => number);
+
+const lineCount = () =>
+  readFileSync(join(job, 'replies/comments.jsonl'), 'utf8').trim().split('\n')
+    .length;
+
+it('keeps every word and one numbering when dima types while an agent answers forty', async () => {
+  await writeJobComments(
+    job,
+    'dima',
+    Array.from({ length: 40 }, (_, index) => opening(`c${ index + 1 }`)),
+  );
+  const { comments } = await claimJobComments(job, 'clio');
+  const answers = comments.map(({ number }): CommentWrite => ({
+    comment: number,
+    id:      newId(),
+    kind:    'resolve',
+    text:    `done ${ number }`,
+  }));
+
+  const [ , answered ] = await Promise.all([
+    writeJobComments(job, 'dima', [ opening('while you work') ]),
+    writeJobComments(job, 'clio', answers),
+    writeJobComments(job, 'dima', [ opening('and one more') ]),
+    say('dima', 'reply', 40, 'wait, also this'),
+  ]);
+
+  const after = await readJob(job);
+  expect(answered.every((written) => whyOf(written) === 'taken')).toBe(true);
+  expect(numbers(after)).toEqual(
+    Array.from({ length: 42 }, (_, index) => index + 1),
+  );
+  expect(after.comments.filter(({ isNew }) => isNew)).toHaveLength(39);
+  expect(after.comments[ 39 ]).toMatchObject({ state: 'open', turn: 'agent' });
+});
+
+it('adds nothing for a write that is tried again', async () => {
+  const open = opening('once');
+  const first = await writeJobComments(job, 'dima', [ open ]);
+  expect(await writeJobComments(job, 'dima', [ open ])).toEqual(first);
+  await claimJobComments(job, 'clio');
+  await say('clio', 'reply', 1, 'which colour?');
+  // another write under a used id is no retry: it is refused, never lost in silence
+  await writeJobComments(job, 'dima', [ opening('two') ]);
+  const [ taken, refused ] = await writeJobComments(job, 'dima', [
+    { comment: 1, id: 'k', kind: 'reply', text: 'a' },
+    { comment: 2, id: 'k', kind: 'reply', text: 'a' },
+  ]);
+  expect(taken).toEqual({ comment: 1, id: 'k' });
+  expect(refused && whyOf(refused)).toContain('belongs to something');
+  await readJobComments(job, 'clio');
+  const lines = lineCount() + 1;
+  // the same answer under a new id: the command was run twice
+  expect(await say('clio', 'reply', 1, 'this colour?')).toBe('taken');
+  expect(await say('clio', 'reply', 1, 'this colour?')).toBe('taken');
+  expect(lineCount()).toBe(lines);
+});
+
+it('takes a removal or a reply that come at once, never both', async () => {
+  await writeJobComments(job, 'dima', [ opening('a'), opening('b') ]);
+  await readJobComments(job, 'clio');
+
+  expect(
+    await Promise.all([
+      say('dima', 'remove', 1),
+      say('clio', 'reply', 1, 'late'),
+      say('clio', 'reply', 2, 'first'),
+      say('dima', 'remove', 2),
+    ]),
+  ).toEqual([
+    'taken',
+    'dima took it back',
+    'taken',
+    'an agent answered it, so resolve it instead',
+  ]);
+  expect(numbers(await readJob(job))).toEqual([ 2 ]);
+  // told once, and its number is not given out again
+  expect((await readJobComments(job, 'clio')).comments).toMatchObject([
+    { number: 1, state: 'taken back' },
+    { number: 2 },
+  ]);
+  expect(numbers(await readJobComments(job, 'clio'))).toEqual([ 2 ]);
+  await say('dima', 'reply', 2, 'ok');
+  expect(await writeJobComments(job, 'dima', [ opening('c') ])).toMatchObject([
+    { comment: 3 },
+  ]);
+});
+
+it('gives an agent only what waits for one, and one agent at a time', async () => {
+  await writeJobComments(job, 'dima', [ opening('a'), opening('b') ]);
+  await writeJobComments(job, 'clio', [ opening('look here') ]);
+
+  const batches = await Promise.all([
+    claimJobComments(job, 'clio'),
+    claimJobComments(job, 'designer'),
+  ]);
+  expect(batches.map(numbers)).toEqual([[ 1, 2 ], []]);
+  await readJobComments(job, 'designer');
+  expect(await say('designer', 'reply', 1, 'me too')).toBe('clio is on it');
+
+  await say('clio', 'resolve', 1, 'done');
+  await say('clio', 'reply', 2, 'which one?');
+  expect(numbers(await claimJobComments(job, 'designer'))).toEqual([]);
+  expect(await say('designer', 'reply', 2, 'this one')).toBe(
+    'clio answered it already',
+  );
+  await say('dima', 'reply', 2, 'the left one');
+  await say('dima', 'reply', 1, 'not quite');
+  expect(numbers(await claimJobComments(job, 'designer'))).toEqual([ 1, 2 ]);
+});
+
+it('frees a comment an agent took ten minutes ago and never answered', async () => {
+  await writeJobComments(job, 'dima', [ opening('a') ]);
+  await claimJobComments(job, 'clio');
+  vi.useFakeTimers({ now: Date.now() + 9 * 60_000, toFake: [ 'Date' ] });
+  expect(numbers(await claimJobComments(job, 'designer'))).toEqual([]);
+  vi.setSystemTime(Date.now() + 2 * 60_000);
+  expect(await claimJobComments(job, 'designer')).toMatchObject({
+    comments: [{ claim: { by: 'designer' }, number: 1 }],
+    lapsed:   [{ by: 'clio', comment: 1 }],
+  });
+});
+
+it('lets no agent answer past words of dima it has not read', async () => {
+  await writeJobComments(job, 'dima', [ opening('make it red') ]);
+  expect(await say('clio', 'resolve', 1, 'done')).toBe('read it first');
+  await claimJobComments(job, 'clio');
+  await say('dima', 'reply', 1, 'no, blue');
+  expect(await say('clio', 'resolve', 1, 'it is red')).toBe(
+    'dima said more since you read it, so read it again first',
+  );
+  await readJobComments(job, 'clio');
+  expect(await say('clio', 'resolve', 1, 'it is blue')).toBe('taken');
+});
+
+it('lets dima reword until an agent has read it, and keeps the old line', async () => {
+  await writeJobComments(job, 'dima', [ opening('rde') ]);
+  expect(await say('dima', 'reword', 1, 'red')).toBe('taken');
+  const { comments } = await readJobComments(job, 'clio');
+  expect(comments[ 0 ]?.words.map(({ text }) => text)).toEqual([ 'red' ]);
+  expect(await say('dima', 'reword', 1, 'blue')).toContain('has read it');
+  expect(readFileSync(join(job, 'replies/comments.jsonl'), 'utf8')).toContain(
+    'rde',
+  );
+});
+
+it('says moved while the element is gone, and finds it once it is back', async () => {
+  await writeJobComments(job, 'dima', [ opening('a') ]);
+  const placeNow = async () => (await readJob(job)).comments[ 0 ]?.place.is;
+  expect(await placeNow()).toBe('here');
+  board('<main><button data-vellum="n2">Stop</button></main>');
+  expect(await placeNow()).toBe('moved');
+  board('<main><p>new</p><button data-vellum="n1">Play</button></main>');
+  expect(await placeNow()).toBe('here');
+});
+
+it('never gives a number again, also when its line is broken, and says which line', async () => {
+  await writeJobComments(job, 'dima', [ opening('a'), opening('b') ]);
+  const path = join(job, 'replies/comments.jsonl');
+  const [ first = '', second = '' ] = readFileSync(path, 'utf8').split('\n');
+  writeFileSync(path, `${ first }\n${ second.slice(0, 60) }\n`);
+  expect(await writeJobComments(job, 'dima', [ opening('c') ])).toMatchObject([
+    { comment: 3 },
+  ]);
+  expect(await readJob(job)).toMatchObject({
+    brokenComments: [ 'comments.jsonl line 2' ],
+    comments:       [{ number: 1 }, { number: 3 }],
+  });
+  expect(await writeJobComments(job, 'dima', [ opening('d') ])).toMatchObject([
+    { comment: 4 },
+  ]);
+});
+
+it('hands his words on comments to the designer once, with no answer beside them', async () => {
+  await writeJobComments(job, 'designer', [ opening('is this right?') ]);
+  await writeJobComments(job, 'dima', [ opening('red'), opening('gone') ]);
+  await claimJobComments(job, 'clio');
+  await say('clio', 'resolve', 2, 'done');
+  await say('dima', 'remove', 3);
+  // his only act on this one is that he resolved it
+  await say('dima', 'resolve', 1);
+  expect((await readJob(job)).unsentComments).toBe(2);
+
+  const sent = async () => {
+    await sendToDesigner(job);
+    const handover = (await readJobLog(job)).handovers.at(-1);
+
+    return {
+      ...(await readHandedOver(job, handover?.handover ?? '')),
+      id: handover?.id ?? '',
+    };
+  };
+  const first = await sent();
+  expect(first.comments).toMatchObject([
+    { number: 1, state: 'resolved' },
+    { number: 3, state: 'taken back' },
+  ]);
+  expect(first.resolved).toEqual([{ by: 'clio', comment: 2 }]);
+  expect((await readJob(job)).unsentComments).toBe(0);
+  await expect(sendToDesigner(job)).rejects.toThrow('nothing new');
+
+  // the taken back one: a handover not printed yet tells it, so it is not told again
+  await writeJobComments(job, 'dima', [ opening('no') ]);
+  await sendToDesigner(job);
+  await readJobComments(job, 'clio');
+  await say('dima', 'remove', 4);
+  expect((await readJob(job)).unsentComments).toBe(1);
+  const late = (await readJobLog(job)).handovers.at(-1)?.handover ?? '';
+  expect((await readHandedOver(job, late)).comments).toMatchObject([
+    { number: 4, state: 'taken back' },
+  ]);
+  expect((await readJob(job)).unsentComments).toBe(0);
+
+  // a wait that has not run yet keeps the round's file, and its mark lands
+  await markDelivered(job, first.id, 1);
+  expect((await readJobLog(job)).delivered.has(first.id)).toBe(true);
+
+  // an agent reading them on its own sends nothing
+  await writeJobComments(job, 'dima', [ opening('blue') ]);
+  await readJobComments(job, 'designer');
+  expect((await readJob(job)).unsentComments).toBe(1);
+  // an agent's question hears it, his answer to that is new again
+  await claimJobComments(job, 'clio');
+  await say('clio', 'reply', 5, 'which blue?');
+  expect((await readJob(job)).unsentComments).toBe(0);
+  await say('dima', 'reply', 5, 'sky');
+  expect((await readJob(job)).unsentComments).toBe(1);
+  const second = await sent();
+  expect(second.comments).toMatchObject([{ number: 5 }]);
+  expect(second.resolved).toEqual([]);
+});
+
+it('tells words he added after a handover with the next one, once', async () => {
+  const textsOf = async (at: number) => {
+    const { handovers } = await readJobLog(job);
+    const { comments } = await readHandedOver(
+      job,
+      handovers.at(at)?.handover ?? '',
+    );
+
+    return comments.map(({ words }) => words.map(({ text }) => text));
+  };
+  await writeJobComments(job, 'dima', [ opening('red') ]);
+  await sendToDesigner(job);
+  // no wait ran yet, and he goes on
+  await say('dima', 'reply', 1, 'dark red');
+  expect(await textsOf(0)).toEqual([[ 'red' ]]);
+  expect(await say('designer', 'resolve', 1, 'done')).toContain('said more');
+  expect((await readJob(job)).unsentComments).toBe(1);
+  await sendToDesigner(job);
+  expect(await textsOf(1)).toEqual([[ 'red', 'dark red' ]]);
+  expect(await say('designer', 'resolve', 1, 'done')).toBe('taken');
+});
+
+it('gives a wait that wakes on the first line of a handover its comments too', async () => {
+  const seen = new Set<string>();
+
+  for (let round = 1; round <= 20; round += 1) {
+    await writeJobComments(job, 'dima', [ opening(`word ${ round }`) ]);
+    const sending = sendToDesigner(job);
+    let id: string | undefined;
+
+    while (id === undefined)
+      id = (await readJobLog(job)).handovers.find(
+        ({ handover }) => !seen.has(handover),
+      )?.handover;
+    seen.add(id);
+    const { comments } = await readHandedOver(job, id);
+    expect(comments.map(({ number }) => number)).toEqual([ round ]);
+    await sending;
+  }
+});
+
+it('opens nothing on a board this job has not', async () => {
+  await expect(
+    writeJobComments(job, 'dima', [
+      { ...opening('a'), board: '../asks.json' } as CommentWrite,
+    ]),
+  ).rejects.toThrow('no board');
+  expect(existsSync(join(job, 'replies/comments.jsonl'))).toBe(false);
+});

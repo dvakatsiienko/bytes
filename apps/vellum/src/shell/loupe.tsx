@@ -1,10 +1,22 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { BuildBadge } from '@ui/kit/components/build-badge';
 
+import type { CommentView, JobView, Route } from '../../wire/index.ts';
 import { askIdOf, parseRoute } from '../../wire/index.ts';
-import { AskPanel, isMissing, openCountOf, useJob } from '@/asks';
+import { AskPanel, openCountOf, useJob } from '@/asks';
+import {
+  CommentPanel,
+  lineName,
+  needsYou,
+  NewLine,
+  shownComments,
+  useWriteComment,
+} from '@/comments';
+import { isMissing } from '@/http';
 import { usePath } from '@/nav';
+import { CommentPointer, useCommentPointer } from '@/shell/comment-pointer';
 import { JobList } from '@/shell/job-list';
+import { Panel } from '@/shell/panel';
 import { errorText, Section } from '@/shell/section';
 import { setTab, tabTitle } from '@/shell/tab.ts';
 import { Surface } from '@/surface';
@@ -14,7 +26,9 @@ export const Loupe = () => {
   const target = parseRoute(usePath());
   const job = useJob(target.job);
   const isGone = isMissing(job.error);
-  const openCount = job.data ? openCountOf(job.data.asks) : 0;
+  const openCount = job.data
+    ? openCountOf(job.data.asks) + needsYou(job.data.comments)
+    : 0;
 
   useEffect(() => {
     if (!job.data || isGone) return;
@@ -41,56 +55,136 @@ export const Loupe = () => {
       </main>
     );
 
+  return (
+    // a job of its own: a line left open is saved in the job it was typed in
+    <Job
+      key = { job.data.name }
+      job = { job.data }
+      problem = { job.error }
+      target = { target }
+    />
+  );
+};
+
+const Job = (props: JobProps) => {
+  const { job, target } = props;
   const askId = askIdOf(target);
-  const ask = job.data.asks.find((candidate) => candidate.id === askId);
+  const ask = job.asks.find((candidate) => candidate.id === askId);
+  const openComment = target.kind === 'comment' ? target.comment : undefined;
+  const comment = job.comments.find(({ number }) => number === openComment);
+  const framedFile = ask?.board ?? comment?.board;
   const framed =
     target.kind === 'board'
       ? target.board
-      : job.data.boards.find((board) => board.file === ask?.board)?.name;
+      : job.boards.find((board) => board.file === framedFile)?.name;
+  const write = useWriteComment(job.name);
+  const pointer = useCommentPointer();
+  const { spot } = pointer;
+  const writingNow = spot && lineName(job.name, 'open', spot.id);
+  const [ withResolved, setWithResolved ] = useState(false);
+
+  // a board made of a template tells only once it is drawn whether an element is there
+  const [ drawn, setDrawn ] = useState<ReadonlyMap<number, boolean>>(new Map());
+  const isMoved = ({ number, place }: CommentView) =>
+    place.is === 'moved' ||
+    (place.is === 'unsure' && drawn.get(number) === false);
+  const place = (() => {
+    if (openComment !== undefined) return `comment-${ openComment }`;
+
+    return askId ?? framed ?? 'overview';
+  })();
 
   return (
     <main className = 'flex h-dvh min-h-0 overflow-hidden bg-desk'>
       <div className = 'relative min-w-0 flex-1'>
-        { job.isError ? (
+        { props.problem ? (
           <p
             className = 'absolute top-12 left-1/2 z-10 w-max max-w-[70%] -translate-x-1/2 rounded-lg border bg-background px-3 py-2 text-sm shadow-sm'
             role = 'alert'>
             <span className = 'font-medium'>showing the last good version</span>{ ' ' }
             <span className = 'text-muted-foreground'>
-              { errorText(job.error) }
+              { errorText(props.problem) }
             </span>
           </p>
         ) : null }
         <Section name = 'surface'>
           <Surface
-            boards = { job.data.boards }
+            boards = { job.boards }
+            comments = { shownComments(job.comments, openComment, withResolved) }
             framed = { framed }
-            job = { job.data.name }
-            place = { askId ?? framed ?? 'overview' }
-            title = { job.data.title }
+            isPointing = { pointer.isPointing }
+            job = { job.name }
+            openComment = { openComment }
+            place = { place }
+            title = { job.title }
+            line = {
+              spot && {
+                ...spot,
+                node: (
+                  <NewLine
+                    key = { spot.id }
+                    address = { spot.address }
+                    board = { spot.board }
+                    id = { spot.id }
+                    job = { job.name }
+                    write = { write }
+                    onClose = { () => pointer.leave(spot.id) }
+                  />
+                ),
+              }
+            }
             pin = {
               ask && !ask.isMoved ? { board: ask.board, id: ask.id } : undefined
             }
+            onDrawn = { (some) =>
+              setDrawn((before) => new Map([ ...before, ...some ]))
+            }
             onPress = { leaveLine }
+            onSpot = { pointer.point }
           />
         </Section>
         <div className = 'absolute top-3 left-3 rounded-lg border bg-background/90 px-1 shadow-sm empty:hidden'>
           <BuildBadge placement = 'inline' />
         </div>
+        <CommentPointer pointer = { pointer } />
       </div>
       <aside className = 'flex w-[380px] shrink-0 flex-col border-l bg-background'>
         <Section name = 'panel'>
-          <AskPanel
-            // a job of its own: a line left open is saved in the job it was typed in
-            key = { job.data.name }
-            job = { job.data }
-            target = { target }
-          />
+          <Panel
+            job = { job }
+            write = { write }
+            writingNow = { writingNow }
+            shows = {
+              target.kind === 'comment' || target.kind === 'comments'
+                ? 'comments'
+                : 'asks'
+            }>
+            { target.kind === 'comment' || target.kind === 'comments' ? (
+              <CommentPanel
+                isMoved = { isMoved }
+                job = { job }
+                openComment = { openComment }
+                withResolved = { withResolved }
+                write = { write }
+                writingNow = { writingNow }
+                onShowResolved = { setWithResolved }
+              />
+            ) : (
+              <AskPanel job = { job } target = { target } />
+            ) }
+          </Panel>
         </Section>
       </aside>
     </main>
   );
 };
+
+interface JobProps {
+  job:     JobView;
+  /** the job could not be read just now, and this is the last good one */
+  problem: Error | null;
+  target:  Route;
+}
 
 /** the surface swallows the press, so the note line would keep the focus and its words unsaved */
 const leaveLine = () => {

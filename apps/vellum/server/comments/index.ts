@@ -1,0 +1,16 @@
+/**
+ * The comments of one file of lines: what dima and the agents say about an
+ * element, both ways. It knows a comment's board and address and nothing of a
+ * job; whoever holds the file runs one call at a time.
+ */
+export {
+  claimComments,
+  readComments,
+  readHandover,
+  readLog,
+  sendComments,
+  unsentOf,
+  writeComments,
+} from './comment-file.ts';
+export { DESIGNER, DIMA, viewOf } from './comment-log.ts';
+export type { Comment } from './comment-log.ts';

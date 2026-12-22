@@ -27,12 +27,20 @@ export const RoundBar = (props: { job: JobView }) => {
       <div className = 'flex items-center gap-3'>
         <output>
           <RoundStatus job = { props.job } />
+          { props.job.unsentComments > 0 ? (
+            <span className = 'block tabular-nums'>
+              { props.job.unsentComments }{ ' ' }
+              { props.job.unsentComments === 1 ? 'comment' : 'comments' } not sent
+            </span>
+          ) : null }
         </output>
         <Button
           className = 'ml-auto'
-          disabled = { staged === 0 || sendToDesigner.isPending }
           size = 'sm'
           variant = 'outline'
+          disabled = {
+            staged + props.job.unsentComments === 0 || sendToDesigner.isPending
+          }
           onClick = { () => sendToDesigner.mutate() }>
           send all
         </Button>
@@ -57,7 +65,10 @@ const RoundStatus = (props: { job: JobView }) => {
       : null;
   const last = sent.findLast((handover) => handover.round === round);
   if (last && stagedCountOf(props.job) === 0) {
-    const isRead = open === 0 && live.every((ask) => ask.state !== 'answered');
+    const isRead =
+      last.isPrinted &&
+      open === 0 &&
+      live.every((ask) => ask.state !== 'answered');
 
     return (
       <span>

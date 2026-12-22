@@ -1,0 +1,236 @@
+import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { basename } from 'node:path';
+
+import type { CommentWrite, Written } from '../../wire/index.ts';
+import { appendLines, parseLines } from '../lines/index.ts';
+import {
+  addLine,
+  claimOf,
+  commentLine,
+  DIMA,
+  foldComments,
+  isSaid,
+  isSameWrite,
+  nextNumber,
+  refusalOf,
+  turnOf,
+} from './comment-log.ts';
+import type { Comment, CommentLine, Comments } from './comment-log.ts';
+
+/** the comments on disk: one file of lines; each call here reads it, decides, and adds lines at most once */
+
+export const readLog = async (path: string) => {
+  const text = await readFile(path, 'utf8').catch(
+    (error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return '';
+      throw error;
+    },
+  );
+  const { broken, messages } = parseLines(
+    [{ name: basename(path), text }],
+    commentLine,
+  );
+
+  return { broken, comments: foldComments(messages), messages };
+};
+
+/** many writes in one call, each taken or refused on its own, in their order */
+export const writeComments = async (
+  path: string,
+  author: string,
+  writes: readonly CommentWrite[],
+): Promise<Written[]> => {
+  const { broken, comments, messages } = await readLog(path);
+  const now = new Date();
+  const known = new Map(messages.map((line) => [ line.id, line ]));
+  const added: CommentLine[] = [];
+  const add = (line: CommentLine) => {
+    added.push(line);
+    known.set(line.id, line);
+    addLine(comments, line);
+  };
+
+  const written = writes.map((write): Written => {
+    const { id } = write;
+    const before = known.get(id);
+    // tried again after a lost reply: it landed the first time
+    if (before)
+      return 'comment' in before && isSameWrite(before, write, author)
+        ? { comment: before.comment, id }
+        : { id, why: `the id ${ id } belongs to something said before` };
+    const line = { at: now.toISOString(), author };
+    if (write.kind === 'open') {
+      const number = nextNumber([ ...messages, ...added ], broken.length);
+      add({ ...write, ...line, comment: number });
+
+      return { comment: number, id };
+    }
+    const comment = comments.get(write.comment);
+    if (!comment) return { id, why: `there is no comment #${ write.comment }` };
+    if (!isSaid(comment, write, author)) {
+      const why = refusalOf(comment, write, author, now.getTime());
+      if (why !== undefined) return { id, why };
+      add({ ...write, ...line });
+    }
+
+    return { comment: write.comment, id };
+  });
+  if (added.length > 0) await appendLines(path, added);
+
+  return written;
+};
+
+/**
+ * An agent takes on every comment that waits for one and that no other agent is
+ * on, and reads them with that. Its own ones come back too, so a batch that
+ * died goes on where it was.
+ */
+export const claimComments = async (path: string, author: string) => {
+  const { broken, comments } = await readLog(path);
+  const now = new Date();
+  const mine = [ ...comments.values() ].filter((comment) => {
+    const claim = claimOf(comment, now.getTime());
+
+    return turnOf(comment) === 'agent' && (!claim || claim.by === author);
+  });
+  const lapsed = mine.flatMap(({ claim, number }) =>
+    claim && claim.by !== author ? [{ by: claim.by, comment: number }] : [],
+  );
+  await tell(path, comments, author, now, mine, [ 'claim', 'read' ]);
+
+  return { broken, comments: mine, lapsed };
+};
+
+/**
+ * What an agent is shown counts as read from here on, before the words leave,
+ * so nothing can be reworded behind its back. Named ones come in any state;
+ * with none named, all open ones, and the ones it read that dima took back or
+ * resolved since.
+ */
+export const readComments = async (
+  path: string,
+  author: string,
+  numbers?: readonly number[],
+) => {
+  const { broken, comments } = await readLog(path);
+  const shown = [ ...comments.values() ].filter((comment) =>
+    numbers
+      ? numbers.includes(comment.number)
+      : comment.state === 'open' || comment.behind.has(author),
+  );
+  await tell(
+    path,
+    comments,
+    author,
+    new Date(),
+    shown.filter(
+      ({ behind, readers }) => !readers.has(author) || behind.has(author),
+    ),
+    [ 'read' ],
+  );
+
+  return { broken, comments: shown };
+};
+
+/** all dima said since the last handover goes with this one; false when there is nothing */
+export const sendComments = async (path: string, handover: string) => {
+  const { comments } = await readLog(path);
+  const numbers = unsentOf(comments);
+  const done = [ ...comments.values() ].flatMap(({ isDoneNews, number }) =>
+    isDoneNews ? [ number ] : [],
+  );
+  if (numbers.length + done.length === 0) return;
+  await appendLines(path, [
+    {
+      at:       new Date().toISOString(),
+      author:   DIMA,
+      comments: numbers,
+      done,
+      handover,
+      id:       randomUUID(),
+      kind:     'sent',
+    } satisfies CommentLine,
+  ]);
+};
+
+/** the comments with a word of dima's that no handover carried */
+export const unsentOf = (comments: Comments) =>
+  [ ...comments.values() ].flatMap(({ isUnsent, number }) =>
+    isUnsent ? [ number ] : [],
+  );
+
+/**
+ * What one handover carried, for the agent it goes to: the comments, whole, and
+ * the ones others had resolved meanwhile. Where dima said more since, it reads
+ * as it did when he sent it: the rest is told with the next one, once.
+ */
+export const readHandover = async (
+  path: string,
+  author: string,
+  handover: string,
+) => {
+  const { broken, comments, messages } = await readLog(path);
+  const at = messages.findLastIndex(
+    (line) => line.kind === 'sent' && line.handover === handover,
+  );
+  const sent = messages[ at ];
+  if (sent?.kind !== 'sent') return { broken, comments: [], done: [] };
+  const then = foldComments(messages.slice(0, at + 1));
+  const carried = sent.comments.flatMap((number) => comments.get(number) ?? []);
+  const isStale = ({ isUnsent, state }: Comment) =>
+    isUnsent && state !== 'taken back';
+  const now = new Date();
+  const isUnread = ({ behind, readers }: Comment) =>
+    !readers.has(author) || behind.has(author);
+  await tell(
+    path,
+    comments,
+    author,
+    now,
+    carried.filter((comment) => !isStale(comment) && isUnread(comment)),
+    [ 'read' ],
+  );
+  await tell(
+    path,
+    comments,
+    author,
+    now,
+    carried.filter(
+      (comment) => isStale(comment) && !comment.readers.has(author),
+    ),
+    [ 'read' ],
+    true,
+  );
+
+  return {
+    broken,
+    comments: carried.map((comment) =>
+      isStale(comment) ? (then.get(comment.number) ?? comment) : comment,
+    ),
+    done: sent.done.flatMap((number) => comments.get(number) ?? []),
+  };
+};
+
+const tell = async (
+  path: string,
+  comments: Comments,
+  author: string,
+  now: Date,
+  about: readonly Comment[],
+  kinds: readonly ('claim' | 'read')[],
+  isStale = false,
+) => {
+  if (about.length === 0) return;
+  const lines = kinds.map((kind) => ({
+    at:       now.toISOString(),
+    author,
+    comments: about.map(({ number }) => number),
+    id:       randomUUID(),
+    kind,
+    ...(isStale ? { stale: true as const } : {}),
+  }));
+  await appendLines(path, lines);
+
+  for (const line of lines) addLine(comments, line);
+};

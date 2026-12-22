@@ -48,6 +48,8 @@ const isStillItself = (address: Address, element: Part) => {
   const beside = besideOf(element);
 
   return (
+    // nothing to read on it, then or now: the number is all there ever was
+    (isBlank(address, address.beside) && isBlank(signsOf(element), beside)) ||
     (label !== '' && label === address.label) ||
     (text !== '' && text === address.text) ||
     (path.name !== '' && path.name === address.path.name) ||
@@ -58,6 +60,9 @@ const isStillItself = (address: Address, element: Part) => {
       sharedWords(beside.words, address.beside.words) >= ALMOST)
   );
 };
+
+const isBlank = ({ label, path, text }: Signs, beside: Address[ 'beside' ]) =>
+  `${ label }${ text }${ path.name }${ path.id }${ beside.words }` === '';
 
 /** the words around it with its own left out, so new words in an old place are seen as that */
 const besideOf = (element: Part) => {
@@ -120,7 +125,11 @@ export const findBySigns = (
   const exact = agree.filter(({ signs }) => isTwin(address, signs));
   const hits = exact.length > 0 ? exact : agree;
   if (hits.length === 0)
-    return byAlmostText(all, address) ?? byPathAlone(all, address);
+    return (
+      byAlmostText(all, address) ??
+      bySurroundings(all, address) ??
+      byPathAlone(all, address)
+    );
 
   if (address.twins === 1 && hits.length === 1 && hits[ 0 ])
     return { element: hits[ 0 ].element };
@@ -187,6 +196,23 @@ const sharedWords = (one: string, other: string) => {
 const wordsOf = (text: string): string[] =>
   text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 
+/** a bare number, a bar or an empty cell: as many as there were, among the same words, and it is the one that stands in its turn */
+const bySurroundings = (
+  all: readonly { element: Part; signs: Signs }[],
+  address: SignAddress,
+): Found | undefined => {
+  if (address.label !== '' || LETTER.test(address.text)) return undefined;
+  const elements = all
+    .filter(({ signs }) => isTwin(address, signs))
+    .map(({ element }) => element);
+  const near = elements.filter(
+    (element) => aroundOf(element, elements) === address.around,
+  );
+  const same = near.length === address.alike ? near[ address.place ] : undefined;
+
+  return same && { element: same };
+};
+
 /** no label and no text agree: the place alone counts when nothing else could stand there */
 const byPathAlone = (
   all: readonly { element: Part; signs: Signs }[],
@@ -199,20 +225,6 @@ const byPathAlone = (
       (address.text !== '' && signs.text === address.text),
   );
   if (isElsewhere) return gone;
-  // nothing to read on it: the words it stands in say which one it is
-  if (
-    nameOf(address) === address.kind &&
-    address.alike === 1 &&
-    address.around
-  ) {
-    const elements = all
-      .filter(({ signs }) => isTwin(address, signs))
-      .map(({ element }) => element);
-    const [ one, ...more ] = elements.filter(
-      (element) => aroundOf(element, elements) === address.around,
-    );
-    if (one && more.length === 0) return { element: one };
-  }
   if (!address.isAlone) return gone;
   const [ only, ...others ] = all.filter(
     ({ signs }) =>
@@ -390,12 +402,12 @@ const SECTIONS = new Set([
 
 export type Found = { element: Part } | { moved: string };
 
-interface Address extends SignAddress {
+export interface Address extends SignAddress {
   /** the words around it, its own left out */
-  beside: { tag: string; words: string };
-  number: string | undefined;
+  beside:  { tag: string; words: string };
+  number?: string | undefined;
   /** how many elements carried that number, itself included */
-  shared: number;
+  shared:  number;
 }
 
 export interface SignAddress extends Signs {

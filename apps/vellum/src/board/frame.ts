@@ -1,5 +1,8 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 
+import type { Address, Part } from '../../wire/index.ts';
+import { addressOf, resolve } from '../../wire/index.ts';
+import { drawnParts, pointedAt } from '@/board/drawn.ts';
 import type { Rect } from '@/geometry';
 
 /**
@@ -95,6 +98,132 @@ export const useElementBox = (
   return box;
 };
 
+/**
+ * The boxes of commented elements, in board px, and the comments whose element is
+ * not in the drawn board. The board is read again when its elements changed; the
+ * boxes follow every layout. Nothing is called gone before the runtime has drawn.
+ */
+export const useMarkBoxes = (
+  frame: HTMLIFrameElement | null,
+  marks: readonly Mark[],
+): Marked => {
+  const [ marked, setMarked ] = useState<Marked>(NOTHING);
+  const readMarks = useEffectEvent(() => marks);
+  // a comment's element never changes, so its number says enough
+  const numbers = marks.map(({ number }) => number).join(' ');
+
+  useEffect(() => {
+    if (!(numbers && frame)) {
+      setMarked(NOTHING);
+
+      return;
+    }
+
+    return onEveryLoad(frame, (doc) => {
+      const drawnBy = performance.now() + SETTLE_MS;
+      let found = new Map<number, Element | undefined>();
+      let isStale = true;
+      let readAt = 0;
+      const changes = new MutationObserver(() => {
+        isStale = true;
+      });
+      changes.observe(doc, EVERY_CHANGE);
+      const stop = onEveryLayout(doc, () => {
+        const now = performance.now();
+        const isDrawn = now >= drawnBy;
+        // a comp that animates its style changes in every frame, and its elements do not
+        if (isStale && (isDrawn ? now - readAt > READ_MS : true)) {
+          found = elementsOf(doc, readMarks());
+          isStale = false;
+          readAt = now;
+        }
+        const next: Marked = {
+          boxes: new Map(
+            [ ...found ].flatMap(([ number, element ]) => {
+              const box = boxOf(drawnAround(element));
+
+              return box ? [ [ number, box ] as const ] : [];
+            }),
+          ),
+          drawn: isDrawn
+            ? new Map(
+                [ ...found ].map(([ number, element ]) => [ number, !!element ]),
+              )
+            : NOTHING.drawn,
+        };
+        setMarked((before) => (isSameMarked(before, next) ? before : next));
+      });
+
+      return () => {
+        changes.disconnect();
+        stop?.();
+      };
+    });
+  }, [ frame, numbers ]);
+
+  return marked;
+};
+const NOTHING: Marked = { boxes: new Map(), drawn: new Map() };
+/** a board that changes all the time is read this often at most */
+const READ_MS = 200;
+
+/** a closed menu's row or a drawing's title takes no room, so what holds it stands for it */
+const drawnAround = (element: Element | undefined) => {
+  let one: Element | null = element ?? null;
+
+  while (one) {
+    const { height, width } = one.getBoundingClientRect();
+    if (width + height > 0) return one;
+    one = one.parentElement;
+  }
+
+  return null;
+};
+
+const elementsOf = (doc: Document, marks: readonly Mark[]) => {
+  const { body, elementOf } = drawnParts(doc);
+
+  return new Map(
+    marks.map(({ address, number }) => {
+      const found = resolve(body, address);
+
+      return [
+        number,
+        'element' in found ? elementOf.get(found.element) : undefined,
+      ];
+    }),
+  );
+};
+
+const isSameMarked = (one: Marked, other: Marked) =>
+  one.boxes.size === other.boxes.size &&
+  one.drawn.size === other.drawn.size &&
+  [ ...one.drawn ].every(([ number, is ]) => other.drawn.get(number) === is) &&
+  [ ...one.boxes ].every(([ number, box ]) =>
+    isSameBox(box, other.boxes.get(number) ?? null),
+  );
+
+/** the element a pointer means at a spot of the board, in board px; a cover board answers too */
+export const elementAt = (
+  frame: HTMLIFrameElement | null,
+  x: number,
+  y: number,
+): Pointed | undefined => {
+  const doc = frame?.contentDocument;
+  const hit = doc?.elementFromPoint(x, y);
+  if (!(doc && hit)) return undefined;
+  const { partOf } = drawnParts(doc);
+  let element: Element | null = pointedAt(hit);
+
+  while (element && !partOf.has(element)) element = element.parentElement;
+  const part = element && partOf.get(element);
+  const box = boxOf(element);
+
+  return part && box ? { box, part } : undefined;
+};
+
+export const addressAt = (pointed: Pointed): Address => addressOf(pointed.part);
+
 /** `attach` gets the board's document each time one is loaded, and its return runs before the next */
 const onEveryLoad = (
   frame: HTMLIFrameElement,
@@ -135,12 +264,7 @@ const onEveryLayout = (doc: Document, read: () => void) => {
     if (raf === 0) raf = requestAnimationFrame(step);
   };
   const changes = new MutationObserver(follow);
-  changes.observe(doc, {
-    attributes:    true,
-    characterData: true,
-    childList:     true,
-    subtree:       true,
-  });
+  changes.observe(doc, EVERY_CHANGE);
 
   // an image's load never gets as far as the window, a resize starts there
   for (const name of MOVERS) doc.addEventListener(name, follow, LISTEN);
@@ -156,6 +280,12 @@ const onEveryLayout = (doc: Document, read: () => void) => {
     view.removeEventListener('resize', follow);
     doc.fonts.removeEventListener('loadingdone', follow);
   };
+};
+const EVERY_CHANGE = {
+  attributes:    true,
+  characterData: true,
+  childList:     true,
+  subtree:       true,
 };
 const MOVERS = [
   'animationstart',
@@ -177,7 +307,7 @@ const isMoving = (doc: Document) =>
         effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY,
     );
 
-const boxOf = (element: HTMLElement | null): ElementBox | null => {
+const boxOf = (element: Element | null): ElementBox | null => {
   if (!element) return null;
   const { height, left, top, width } = element.getBoundingClientRect();
 
@@ -218,6 +348,23 @@ const SETTLE_MS = 1500;
 const MOVE_MS = 400;
 
 /** an element's box and corner radius, in board px */
-interface ElementBox extends Rect {
+export interface ElementBox extends Rect {
   radius: number;
+}
+
+/** a comment, as far as a board has to know it */
+export interface Mark {
+  address: Address;
+  number:  number;
+}
+
+interface Marked {
+  boxes: ReadonlyMap<number, ElementBox>;
+  /** whether the drawn board has the comment's element; empty until it is drawn */
+  drawn: ReadonlyMap<number, boolean>;
+}
+
+export interface Pointed {
+  box:  ElementBox;
+  part: Part;
 }

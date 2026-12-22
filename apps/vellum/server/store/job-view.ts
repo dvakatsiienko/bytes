@@ -1,29 +1,20 @@
 import { basename, join } from 'node:path';
-import { z } from 'zod';
 
 import type { Answer, AskView, JobView } from '../../wire/index.ts';
 import { askStateOf, movedOf, threadsOfAsks } from './ask-state.ts';
 import { readAsks } from './asks-file.ts';
 import type { Ask } from './asks-file.ts';
-import { boardsDirOf, pinsOf, readBoard, revisionOf } from './boards.ts';
+import {
+  boardsDirOf,
+  pinsOf,
+  readBoard,
+  readCanvas,
+  revisionOf,
+} from './boards.ts';
+import { commentViews } from './job-comments.ts';
 import { readJobLog } from './job-log.ts';
-import { readJson } from './json-file.ts';
 import { stagedOf, standingOf, threadOf, waitingThreads } from './log.ts';
 import type { Thread } from './log.ts';
-
-const canvasSchema = z.object({
-  boards: z.record(
-    z.string(),
-    z.object({
-      h:     z.number(),
-      title: z.string().optional(),
-      w:     z.number(),
-      x:     z.number(),
-      y:     z.number(),
-    }),
-  ),
-  title: z.string().optional(),
-});
 
 const boardSuffix = /\.dc\.html$/u;
 
@@ -32,9 +23,7 @@ export const readJob = async (jobDir: string): Promise<JobView> => {
   const asks = await readAsks(jobDir);
   const log = await readJobLog(jobDir);
   const boardsDir = boardsDirOf(jobDir, asks);
-  const canvas = canvasSchema.parse(
-    await readJson(join(boardsDir, 'canvas.json'), undefined),
-  );
+  const canvas = await readCanvas(boardsDir);
 
   const boards = await Promise.all(
     Object.entries(canvas.boards).map(async ([ file, box ]) => {
@@ -43,6 +32,7 @@ export const readJob = async (jobDir: string): Promise<JobView> => {
       return {
         ...box,
         file,
+        html,
         name:  file.replace(boardSuffix, ''),
         pins:  pinsOf(html),
         rev:   revisionOf(html),
@@ -77,15 +67,27 @@ export const readJob = async (jobDir: string): Promise<JobView> => {
   const current = new Map(
     asks.asks.map((ask) => [ threadOf(log, ask, asks.round), ask.id ]),
   );
+  const { broken, comments, unsent } = await commentViews(
+    jobDir,
+    new Map(boards.map(({ file, html }) => [ file, html ])),
+  );
 
   return {
-    asks:             askViews,
-    boards:           boards.map(({ pins: _pins, ...board }) => board),
-    name:             basename(jobDir),
-    round:            asks.round,
-    sent:             log.handovers.map(({ at, by, round }) => ({ at, by, round })),
+    asks:           askViews,
+    boards:         boards.map(({ html: _html, pins: _pins, ...board }) => board),
+    brokenComments: broken,
+    comments,
+    name:           basename(jobDir),
+    round:          asks.round,
+    sent:           log.handovers.map(({ at, by, id, round }) => ({
+      at,
+      by,
+      isPrinted: log.delivered.has(id),
+      round,
+    })),
     title:            canvas.title ?? basename(jobDir),
     unsent:           waiting.flatMap((thread) => current.get(thread) ?? []),
+    unsentComments:   unsent,
     unsentFromBefore: waiting.filter((thread) => !current.has(thread)).length,
     unsentMoved:      askViews.filter((ask) => ask.isMoved && ask.isStaged).length,
   };

@@ -19,7 +19,9 @@ import {
 import { readAsks, stampRounds, writeAsks } from './asks-file.ts';
 import type { Ask, Asks } from './asks-file.ts';
 import { boardsDirOf, readBoard, revisionOf } from './boards.ts';
-import { importOld, readJobLog } from './job-log.ts';
+import { inTurn } from './in-turn.ts';
+import { countUnsentComments, sendJobComments } from './job-comments.ts';
+import { readJobLog } from './job-log.ts';
 import type { JobLog } from './job-log.ts';
 import { InputError } from './json-file.ts';
 import { appendLog, roundPath } from './log-file.ts';
@@ -143,11 +145,22 @@ const handOver = async (
 ) => {
   const threads = waitingThreads(log, threadsOfAsks(asks, log, moved));
   const replies = threads.flatMap((thread) => stagedOf(log, thread));
+  if (replies.length === 0) {
+    // comments never go by themselves, only with the answers or by his press
+    if (by === 'all answered') return false;
+    if ((await countUnsentComments(jobDir)) === 0) return false;
+  }
   const handover = randomUUID();
   const versions = numbersOf(log, threads);
 
   // a file holds what became of its own replies, so an older round can be cleared alone
-  for (const [ round, own ] of Map.groupBy(replies, (reply) => reply.round))
+  // with comments alone it is a line of this round, so a `wait` hears of it all the same
+  const parts =
+    replies.length > 0
+      ? Map.groupBy(replies, (reply) => reply.round)
+      : new Map([[ asks.round, [] as typeof replies ]]);
+
+  for (const [ round, own ] of parts)
     await appendLog(jobDir, round, [
       {
         ...lineOf('dima', asks.round),
@@ -165,7 +178,10 @@ const handOver = async (
       },
     ]);
 
-  return replies.length > 0;
+  // after the round's line: cut short between the two, the comments stay unsent and can go again
+  await sendJobComments(jobDir, handover);
+
+  return true;
 };
 
 /** the next version of each ask in a handover, by its last reply; an id used again has two threads, so two numbers */
@@ -315,13 +331,15 @@ export const markDelivered = (jobDir: string, sent: string, pid: number) =>
 const deliveredNow = async (jobDir: string, sent: string, pid: number) => {
   const { round } = await readAsks(jobDir);
   const log = await readJobLog(jobDir);
-  const [ first ] = log.handovers.find(({ id }) => id === sent)?.replies ?? [];
+  const handover = log.handovers.find(({ id }) => id === sent);
+  // its round was cleared by hand meanwhile
+  if (!handover) return;
+  const [ first ] = handover.replies;
   const reply = log.threads
     .flatMap((thread) => thread.replies)
     .find(({ id }) => id === first);
-  // its round was cleared by hand meanwhile
-  if (!reply) return;
-  await appendLog(jobDir, reply.round, [
+  // the line goes beside its handover: in the file of its replies, or, with comments alone, of the round it was made in
+  await appendLog(jobDir, reply?.round ?? handover.round, [
     {
       ...lineOf('designer', round),
       kind: 'delivered',
@@ -357,11 +375,13 @@ const clearNow = async (jobDir: string, toBin: ToBin): Promise<Cleared> => {
         ),
       );
       const undelivered = log.handovers.some(
-        ({ id, replies }) =>
+        ({ id, replies, round: madeIn }) =>
           !log.delivered.has(id) &&
-          threads.some((thread) =>
-            thread.replies.some((reply) => replies.includes(reply.id)),
-          ),
+          (replies.length === 0
+            ? madeIn === round
+            : threads.some((thread) =>
+                thread.replies.some((reply) => replies.includes(reply.id)),
+              )),
       );
       const open = asks.asks.find((ask) => {
         const thread = threadOf(log, ask, asks.round);
@@ -424,6 +444,7 @@ const claimNow = async (
     boardsDirOf(jobDir, { boards }),
   ).catch((error: unknown): NumberedBoards => ({
     failed:  [{ board: 'every board', why: String(error) }],
+    found:   [],
     written: [],
   }));
   // read anew: the boards took a moment, and the designer may have saved the asks in it
@@ -463,22 +484,6 @@ const claimable = async (jobDir: string) => {
     );
 
   return asks;
-};
-
-let turn: Promise<unknown> = Promise.resolve();
-/**
- * Every write reads the log first and decides from it; two at once would both
- * see the round open. So they run one after another, dima's and the designer's alike.
- */
-const inTurn = <T>(jobDir: string, write: () => Promise<T>): Promise<T> => {
-  const next = turn.then(async () => {
-    await importOld(jobDir);
-
-    return write();
-  });
-  turn = next.catch(() => undefined);
-
-  return next;
 };
 
 /** moves files to the Trash */

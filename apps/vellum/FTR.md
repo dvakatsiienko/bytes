@@ -112,6 +112,31 @@
   - when a job file changes after it
   - then the page shows it by itself, with no reload; so it does for a job folder that went away and came back
 
+- ✅ a comment on any element
+  - given a board on screen
+  - when dima presses `c` or «comment» and clicks an element
+  - then the element is framed as he points, a line opens beside it, and Enter or leaving the line saves the words; an empty line leaves nothing
+  - and its bubble sits on the element, also after a reload; the pointer stays on for the next one until Esc
+  - and many bubbles stand side by side, each opened by one click with the view unmoved; a board zoomed far out shows their count
+  - and words typed when the server is down go by themselves once it is back; words in a line whose page went away are kept, said beside the asks too, and saved by one press; none is saved twice
+  - decision: no send button (dima, 2026-11-22: «I want to leave a large amount of comments everywhere randomly»)
+- ✅ the comment list
+  - given comments on a job
+  - when dima opens `/<job>/comments`, or one by its link `/<job>/comment/<n>`
+  - then «needs you» stands first with its count, then «resolved, new», then the ones with the agents; the link frames the element
+  - and he answers, resolves or reopens any of them, one an agent opened too; an answer on a resolved one opens it again
+  - and one an agent resolved stays until he opened it and left it, or pressed «seen all»; the resolved ones show again on demand
+  - and one no agent has read can be reworded, one no agent has answered can be taken back
+- ✅ comments, both ways
+  - makes: a line for everything said, in `studio/jobs/<job>/replies/comments.jsonl`; no line is ever changed, and no clear takes the file
+  - given comments dima left on elements of the boards
+  - when he types more while an agent answers forty at once
+  - then every word is kept, no two comments share a number, and a call sent twice adds nothing
+  - and two agents never answer the same one, and none answers past words of dima it has not read
+  - given an element gone from its board
+  - then its comment says «moved», and finds it again when the element is back
+  - decision: dima can reword a comment until an agent has read it, and take it back until one has answered it (clio, 2026-12-22)
+
 ## the designer's side
 
 - ✅ the designer wakes once per round: all answered, or send to designer
@@ -138,6 +163,20 @@
   - when it runs the `mark` line the block ends on, or `vellum mark <job> ask-1@2 ask-2@1 applied v1.20`
   - then all ten are marked; an id that is not there, or an ask dima changed since that version, is named, and the others are marked still
   - decision: `ask-1@2` is the second version the designer was given, so an answer handed over twice is never marked for words it did not read (clio, 2026-12-22)
+- ✅ comments go with the handover
+  - given comments he wrote, answered, resolved, reopened or took back since the last handover
+  - when he presses «send all», or the last tick sends the round
+  - then `vellum wait` prints each of them whole beside the answers, as it was when he sent it, once, and names the ones another agent resolved meanwhile
+  - and with no open ask the button sends the comments alone; before the press it says how many are not sent; one an agent answered or resolved first is not counted until he speaks again
+  - decision: only his press or the last tick sends, an agent that lists them sends nothing (clio, 2026-12-22)
+- ✅ any agent reads and answers the comments
+  - given 20 open comments
+  - when an agent runs `vellum comments <job> claim --as <name>`, then `answer` with a line each
+  - then all 20 are its own for ten minutes, each printed with its element, its board and all that was said; the answers show on the page without a reload
+  - and the same answers again add nothing; one it cannot answer is named, exit 1, and the others land; a line that starts with a number and no verb stops the call
+  - and `vellum comments <job> --as <name>` lists all that is open every time; one dima took back or resolved since is told once more
+  - and `open` leaves a comment of its own on the element it names, once however often it runs, anew after dima resolved it; words that fit several elements list them
+  - decision: an agent says its name in every call, dima reads it under the words
 - ✅ the designer finds what dima said
   - when it runs `vellum replies`
   - then this round's asks show, each one short block: where it stands, its question, every version with its time, newest first; `--new`, `--round`, `--ask` and `--search` look through every round, `--all` prints them all
@@ -163,6 +202,8 @@
   - then the one that reads as it did last round keeps them and the other gets its own; when nobody can tell the two apart, both get new ones
   - given the designer saves a board in that very moment
   - then the save stays and gets its numbers, one that takes seconds at the next round; a board that is saved all the time is named and the round goes out
+  - given a save that went into the board's old file after all, and is in no board
+  - then the next `vellum round` names the board and where that save lies
   - given vellum is killed in the middle of a board
   - then the board is back in its place, by name, once the job is opened or the next round runs; an open page never shows an error for it
   - decision: `vellum clear` leaves the last round's copies, or the next round could put nothing back (tilde, 2026-12-22)

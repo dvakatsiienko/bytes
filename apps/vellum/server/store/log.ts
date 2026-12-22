@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { AskState } from '../../wire/index.ts';
+import { parseLines } from '../lines/index.ts';
 
 /**
  * The log as plain functions: one line per thing said about a job, in the order
@@ -70,37 +71,8 @@ const messageSchema = z.discriminatedUnion('kind', [
   }),
 ]);
 
-/** a line a crash cut short, or one from a newer version, is stepped over and named */
-export const parseLog = (files: readonly LogText[]) => {
-  const seen = new Set<string>();
-  const messages: Message[] = [];
-  const broken: string[] = [];
-  const lines = files.flatMap(({ name, text }) =>
-    text
-      .split('\n')
-      .map((line, index) => ({ line, place: `${ name } line ${ index + 1 }` })),
-  );
-
-  for (const { line, place } of lines) {
-    if (line.trim() === '') continue;
-    const message = messageOf(line);
-    if (!message) broken.push(place);
-    else if (!seen.has(message.id)) {
-      seen.add(message.id);
-      messages.push(message);
-    }
-  }
-
-  return { broken, messages };
-};
-
-const messageOf = (line: string) => {
-  try {
-    return messageSchema.safeParse(JSON.parse(line)).data;
-  } catch {
-    return undefined;
-  }
-};
+export const parseLog = (files: Parameters<typeof parseLines>[ 0 ]) =>
+  parseLines(files, messageSchema);
 
 /** the same ask as far as a reply goes: a reworded question in one round is, a reused id in a later round is not */
 const isSameAsk = (
@@ -362,11 +334,6 @@ export interface ThreadsOfAsks {
 }
 
 export type Standing = ReturnType<typeof standingOf>;
-
-interface LogText {
-  name: string;
-  text: string;
-}
 
 interface WaitMemory {
   /** delivered before this wait came; undefined until its first look */

@@ -24,22 +24,23 @@ react + typescript inside the bytes monorepo, every control from `packages/kit`,
 
 ## Users
 
-- **dima** — the operator. he answers the designer's asks, one round at a time, without hunting a canvas.
-- **the designer** (a `~/projects/studio` session dima drives) — writes the asks, reads the answers, applies them.
+- **dima** — the operator. he answers the designer's asks, one round at a time, without hunting a canvas, and comments on any element.
+- **the designer** (a `~/projects/studio` session dima drives) — writes the asks, reads the answers and the comments, applies them.
+- **any other agent** — takes on dima's comments on its own, answers them, or leaves one.
 
 ## Product Purpose
 
 vellum exists because of one problem: an agent that wants to ask about a spot on a picture can only describe it in words, or draw an arrow on a screenshot. dima, 2026-11-22: «without your ability to put your own comments and precise spot at the whiteboard - you can only describe in words (bad) or in worst case, draw a screenshot with an arrow (meh, clunky). the whole problem and back-and-forths with designer.»
 
-its first mode is the loupe, for design work, and the only one built today (dima, 2026-11-26: a «view» or «mode» for designing work). the Claude Design canvas lets only a person open a comment, so a designer's questions get lost on a big canvas. vellum carries them the other way: the designer ends a round with its asks pinned to elements on its boards; dima clicks a link, lands on the exact spot with the question beside it, and answers in place.
+its first mode is the loupe, for design work, and the only one built today (dima, 2026-11-26: a «view» or «mode» for designing work). the Claude Design canvas lets only a person open a comment, so a designer's questions get lost on a big canvas. vellum carries them the other way: the designer ends a round with its asks pinned to elements on its boards; dima clicks a link, lands on the exact spot with the question beside it, and answers in place. his own words on an element go the same road back (dima, 2026-12-22: «the most important part of vellum is comments. They should work both ways»).
 
 success: a design round costs dima minutes of deciding, not an hour of canvas juggling, and no ask is ever lost.
 
 ## Positioning
 
-the canvas stays where dima explores and comments natively; vellum is where he decides. one link, one spot, one keystroke.
+the canvas stays where dima explores; vellum is where he decides and where he comments. one link, one spot, one keystroke.
 
 ## The cut — v1
 
-- in: every job in studio's jobs folder, listed at `/` · live boards on pan/zoom · a deep link `/<job>/ask/N` that zooms and rings · a moved target says so · the ask panel (question, outcome buttons, the recommendation and why, `1`–`4`, Enter, `j`/`k`, a text line) · the reply log: every reply a line, a file per round · open → answered → seen → applied · the open count in the tab title and favicon · one push per round, sent by the designer
-- out: tabs or filters over jobs · dima's own canvas threads · asks from clio or codie · any cloud store · mobile · editing boards · a pill or menubar presence
+- in: every job in studio's jobs folder, listed at `/` · live boards on pan/zoom · a deep link `/<job>/ask/N` that zooms and rings · a moved target says so · the ask panel (question, outcome buttons, the recommendation and why, `1`–`4`, Enter, `j`/`k`, a text line) · comments, both ways: dima or an agent leaves one on any element, the other answers under it, and dima's go to the designer with the round · the reply log: every reply a line, a file per round · open → answered → seen → applied · the open count in the tab title and favicon · one push per round, sent by the designer
+- out: tabs or filters over jobs · asks from clio or codie · any cloud store · mobile · editing boards · a pill or menubar presence

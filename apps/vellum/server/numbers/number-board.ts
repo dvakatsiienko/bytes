@@ -79,7 +79,7 @@ const settleTwins = (now: Markup, last: Markup | undefined) => {
 };
 
 /** the board's text as the designer wrote it */
-const withoutNumbers = (html: string) =>
+export const withoutNumbers = (html: string) =>
   html.replaceAll(new RegExp(` ${ NUMBER }="[^"]*"`, 'gu'), '');
 
 /** short and random, so one that is gone never comes back and no list of old ones is kept */

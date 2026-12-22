@@ -1,10 +1,15 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import {
+  copyFileSync,
   existsSync,
+  mkdirSync,
   readdirSync,
+  readFileSync,
   readlinkSync,
   realpathSync,
+  renameSync,
   rmSync,
+  unlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises';
@@ -12,8 +17,8 @@ import { basename, dirname, join, resolve } from 'node:path';
 
 import type { NumberedBoards } from '../../wire/index.ts';
 import { boardCopiesDir } from '../place.ts';
-import { numberBoard } from './number-board.ts';
-import { putBackLeft, swapFile } from './swap-file.ts';
+import { numberBoard, withoutNumbers } from './number-board.ts';
+import { hashOf, putBackLeft, swapFile } from './swap-file.ts';
 
 /**
  * Every board of a job gets its numbers, and is copied as it stands then: the
@@ -24,9 +29,10 @@ export const numberJob = async (
   jobDir: string,
   boardsDir: string,
 ): Promise<NumberedBoards> => {
-  restoreBoards(boardsDir);
+  restoreBoards(jobDir, boardsDir);
   const copies = copiesOf(jobDir);
   await mkdir(copies, { recursive: true });
+  const found = foundSaves(copies, boardsDir);
   const names = (await readdir(boardsDir)).filter(isBoard);
   const written: string[] = [];
   const failed: NumberedBoards[ 'failed' ] = [];
@@ -45,6 +51,7 @@ export const numberJob = async (
 
             return next;
           },
+          keeperOf(copies),
           () => {
             // what was numbered was half a save: the copy before it is the one to put back from
             if (before === undefined) rmSync(copy, { force: true });
@@ -67,14 +74,15 @@ export const numberJob = async (
   );
 
   // a board that is gone from the job needs no copy
-  for (const name of await readdir(copies))
+  for (const name of (await readdir(copies)).filter(isBoard))
     if (!names.includes(name)) await unlink(join(copies, name));
 
-  return { failed, written: written.toSorted() };
+  return { failed, found, written: written.toSorted() };
 };
 
 /** a board whose numbering was cut off half way is as the designer saved it last, and named */
-export const restoreBoards = (boardsDir: string) => {
+export const restoreBoards = (jobDir: string, boardsDir: string) => {
+  const keep = keeperOf(copiesOf(jobDir));
   // a linked board lies in another folder, and so does what a cut left of it
   const linked = readdirSync(boardsDir, { withFileTypes: true })
     .filter((entry) => entry.isSymbolicLink() && isBoard(entry.name))
@@ -83,11 +91,70 @@ export const restoreBoards = (boardsDir: string) => {
     )
     .filter((dir) => existsSync(dir));
 
-  for (const name of [ ...new Set([ boardsDir, ...linked ]) ].flatMap(putBackLeft))
+  for (const name of [ ...new Set([ boardsDir, ...linked ]) ].flatMap((dir) =>
+    putBackLeft(dir, keep),
+  ))
     console.warn(
       `vellum: put ${ name } back, its numbering was cut off half way`,
     );
 };
+
+/**
+ * A board's file that another one took the place of is put beside the copies
+ * until the next round, under what it held then. A program that still had it open
+ * may write into it, and that save is in no board: the next round finds it here.
+ */
+const keeperOf = (copies: string) => {
+  const dir = join(copies, KEPT);
+
+  return (path: string, name: string, hash: string) => {
+    mkdirSync(dir, { recursive: true });
+    const kept = join(dir, `${ hash }.${ randomUUID().slice(0, 8) }.${ name }`);
+    try {
+      renameSync(path, kept);
+    } catch {
+      // the job lies on another disk
+      copyFileSync(path, kept);
+      unlinkSync(path);
+    }
+  };
+};
+
+/** the saves that went into a file after it was put away; they stay, under a name of their own, and the rest go */
+const foundSaves = (
+  copies: string,
+  boardsDir: string,
+): NumberedBoards[ 'found' ] => {
+  const dir = join(copies, KEPT);
+  if (!existsSync(dir)) return [];
+
+  return readdirSync(dir).flatMap((kept) => {
+    const [ , hash, rest = '', board = '' ] =
+      /^([\da-f]{8})\.([\da-f]{8}\.(.+))$/u.exec(kept) ?? [];
+    if (!hash) return [];
+    const path = join(dir, kept);
+    const bytes = readFileSync(path);
+    const isKnown =
+      hashOf(bytes) === hash ||
+      isSameBoard(bytes.toString('utf8'), join(boardsDir, board));
+    if (isKnown) {
+      unlinkSync(path);
+
+      return [];
+    }
+    const lost = join(copies, FOUND, rest);
+    mkdirSync(join(copies, FOUND), { recursive: true });
+    renameSync(path, lost);
+
+    return [{ board, path: lost }];
+  });
+};
+const KEPT = 'kept';
+const FOUND = 'found';
+
+const isSameBoard = (text: string, path: string) =>
+  existsSync(path) &&
+  withoutNumbers(readFileSync(path, 'utf8')) === withoutNumbers(text);
 
 /** outside the job, so the designer's folder and its git hold only the boards */
 const copiesOf = (jobDir: string) => {

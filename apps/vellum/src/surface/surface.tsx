@@ -1,4 +1,4 @@
-import type { PointerEvent } from 'react';
+import type { PointerEvent, ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactZoomPanPinchContentRef } from 'react-zoom-pan-pinch';
 import {
@@ -7,7 +7,8 @@ import {
   TransformWrapper,
 } from 'react-zoom-pan-pinch';
 
-import type { BoardView } from '../../wire/index.ts';
+import type { BoardView, CommentView } from '../../wire/index.ts';
+import type { Spot } from '@/board';
 import { Board } from '@/board';
 import type { Rect } from '@/geometry';
 import {
@@ -18,7 +19,7 @@ import {
   revealRect,
   wheelView,
 } from '@/geometry';
-import { REFRAME_EVENT } from '@/nav';
+import { isInPlace, REFRAME_EVENT } from '@/nav';
 
 /**
  * Every board it is given on one pan / zoom surface, placed where the canvas
@@ -31,6 +32,8 @@ export const Surface = (props: SurfaceProps) => {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapPressRef = useRef<MapPress | null>(null);
   const [ liveBoard, setLiveBoard ] = useState<string | null>(null);
+  // the zoom in steps of a fifth: enough to say which bubbles touch, and no render for every wheel event
+  const [ zoomStep, setZoomStep ] = useState(0);
   const bounds = useMemo(() => boundsOf(props.boards), [ props.boards ]);
 
   // frames on a new target only: an answer refetches the job, and the view must not jump for it
@@ -101,8 +104,13 @@ export const Surface = (props: SurfaceProps) => {
   const frameRef = useRef(frameNow);
   frameRef.current = frameNow;
   useEffect(() => {
-    frameRef.current();
+    if (!isInPlace()) frameRef.current();
   }, [ props.place ]);
+
+  const { isPointing } = props;
+  useEffect(() => {
+    if (isPointing) setLiveBoard(null);
+  }, [ isPointing ]);
 
   // the library's wheel zoom adds to the scale (one notch could jump from 0.5 to the floor); this one multiplies
   const [ wrapper, setWrapper ] = useState<HTMLDivElement | null>(null);
@@ -162,13 +170,20 @@ export const Surface = (props: SurfaceProps) => {
       <Board
         key = { board.file }
         board = { board }
+        comments = { props.comments.filter((one) => one.board === board.file) }
         isLive = { liveBoard === board.name }
+        isPointing = { isPointing }
         job = { props.job }
         left = { board.x - bounds.x }
+        line = { props.line?.board === board.file ? props.line : undefined }
+        openComment = { props.openComment }
         pinId = { props.pin?.board === board.file ? props.pin.id : undefined }
         top = { board.y - bounds.y }
+        zoom = { 2 ** (zoomStep / 4) }
+        onDrawn = { props.onDrawn }
         onLive = { setLiveBoard }
         onReveal = { revealBoard }
+        onSpot = { props.onSpot }
       />
     );
   });
@@ -199,7 +214,7 @@ export const Surface = (props: SurfaceProps) => {
       limitToBounds = { false }
       maxScale = { MAX_SCALE }
       minScale = { MIN_SCALE }
-      panning = {{ excluded: [ 'loupe-board-live' ] }}
+      panning = {{ excluded: [ 'loupe-board-live', 'loupe-line' ] }}
       wheel = {{ disabled: true }}
       onInit = { (ref) => {
         setWrapper(ref.instance.wrapperComponent);
@@ -207,10 +222,11 @@ export const Surface = (props: SurfaceProps) => {
       } }
       onTransform = { (_ref, state) => {
         contentRef.current?.style.setProperty('--zoom', String(state.scale));
+        setZoomStep(Math.round(Math.log2(state.scale) * 4));
       } }>
       <TransformComponent
         infinite
-        wrapperClass = 'loupe-surface !h-full !w-full'
+        wrapperClass = { `loupe-surface !h-full !w-full ${ isPointing ? 'loupe-pointing' : '' }` }
         wrapperProps = {{
           'aria-label':  `${ props.title } — the boards`,
           // a press anywhere but on the live board, the desk past the boards included, ends it
@@ -261,15 +277,23 @@ interface MapPress {
 }
 
 interface SurfaceProps {
-  boards:  readonly BoardView[];
+  boards:      readonly BoardView[];
+  /** the ones that show a bubble */
+  comments:    readonly CommentView[];
   /** the board to frame, by name; none frames them all */
-  framed:  string | undefined;
-  job:     string;
+  framed:      string | undefined;
+  /** a click on a board picks an element for a comment */
+  isPointing:  boolean;
+  job:         string;
+  line:        (Spot & { node: ReactNode }) | undefined;
+  onDrawn:     (drawn: ReadonlyMap<number, boolean>) => void;
   /** a press anywhere on the desk or a board */
-  onPress: () => void;
+  onPress:     () => void;
+  onSpot:      (spot: Spot) => void;
+  openComment: number | undefined;
   /** the element to ring, and the file of its board */
-  pin:     { board: string; id: string } | undefined;
+  pin:         { board: string; id: string } | undefined;
   /** what the path opened; a new one frames again */
-  place:   string;
-  title:   string;
+  place:       string;
+  title:       string;
 }

@@ -10,24 +10,35 @@ export const usePath = () => useSyncExternalStore(subscribe, read);
 /** a link to the path already open moves nothing; this asks the surface to frame it again */
 export const REFRAME_EVENT = 'loupe:reframe';
 
-export const navigate = (path: string) => {
+export const navigate = (path: string, state: object | null = null) => {
   if (path === location.pathname) {
-    window.dispatchEvent(new Event(REFRAME_EVENT));
+    if (state === null) window.dispatchEvent(new Event(REFRAME_EVENT));
 
     return;
   }
-  history.pushState(null, '', path);
+  history.pushState(state, '', path);
   window.dispatchEvent(new PopStateEvent('popstate'));
 };
 
 /** a plain click stays in the page; a ⌘-click or a middle click still opens a tab */
-export const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>) => {
+export const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>) =>
+  follow(event, null);
+
+/** the same for what is pressed on the boards themselves: he sees it already, so the view stays */
+export const openInPlace = (event: MouseEvent<HTMLAnchorElement>) =>
+  follow(event, IN_PLACE);
+
+export const isInPlace = () =>
+  (history.state as Partial<typeof IN_PLACE> | null)?.isInPlace === true;
+const IN_PLACE = { isInPlace: true };
+
+const follow = (event: MouseEvent<HTMLAnchorElement>, state: object | null) => {
   const isPlain =
     event.button === 0 &&
     !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
   if (!isPlain) return;
   event.preventDefault();
-  navigate(event.currentTarget.pathname);
+  navigate(event.currentTarget.pathname, state);
 };
 
 const subscribe = (onChange: () => void) => {

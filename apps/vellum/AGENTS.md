@@ -30,31 +30,39 @@ Today it has one mode, the **loupe**: the designer's asks on a design job's boar
 
 One folder a part, each with one door, its `index.ts`; an import goes to the door. `cli/`, `scripts/` and
 `server/main.ts` are where a program starts, so they have none, and `server/place.ts` is open to all three. The page (`src/`) imports `wire/`
-and its own folders, never `server/` or `cli/`, and inside `src/` only downwards: `shell` → `asks`, `surface` →
+and its own folders, never `server/` or `cli/`, and inside `src/` only downwards: `shell` → `asks`, `comments`, `surface` →
 `board` → `nav`, `geometry`.
 
 - `wire/` — what the page, the server and the command share: the link shapes, the request bodies, the views, and how an element
-  of a board is found again (`parts.ts`, a board as a plain tree; `address.ts`, the rule: the hidden number first, if the element there still has something of the old one; with no number, or one that several share, two of label, text and path; else «moved»).
+  of a board is found again (`comments.ts`, a comment and what may be written about it; `parts.ts`, a board as a plain tree; `address.ts`, the rule: the hidden number first, if the element there still has something of the old one; with no number, or one that several share, two of label, text and path; else «moved»).
 - `server/store/` — a job on disk. `log.ts`: the log as plain functions (line shapes, the fold into threads, what is
   staged, what a `wait` prints); `log-file.ts`: its files; `job-log.ts`: the job's log. An older job's `answers.json`
   reads as a log too (`old-answers.ts`); the server alone turns it into one, once, which `.answers-imported` says; `asks-file.ts`:
   the designer's `asks.json`; `boards.ts`: the boards folder it names (`canvas.json` + `*.dc.html`); `ask-state.ts`:
   where each ask stands; `job-view.ts`: the job as the page shows it; `job-writes.ts`: every change dima or the designer makes.
+- `server/comments/` — what dima and the agents say about an element, both ways. `comment-log.ts`: the lines, the fold, whose
+  turn a comment is (`turnOf`, the one place that says it) and who may do what; `comment-file.ts`: one file of lines, read, decided on and added to. It
+  knows no job, so a canvas can hold its comments too. `store/job-comments.ts` gives it the job's file, `replies/comments.jsonl`, which no clear takes,
+  and says where each element is now. What an agent is shown is written down as read before the words leave, so dima can't reword behind its back.
+- `server/lines/` — a file of lines on disk: added in one write, read back with a broken line named. `store/in-turn.ts`: every write of a job, one after another.
 - `server/numbers/` — the hidden number of each element of a board, `data-vellum`, written into the board's file when a round is
   announced. `markup.ts` reads the file's tags; `number-board.ts` numbers one text; `put-back.ts` lines up a file that lost them all with
   the last round's copy (`~/.local/state/vellum/boards/`, or `.vellum/boards` beside copied jobs); `swap-file.ts` writes a file the
-  designer may be saving and loses no save.
+  designer may be saving; the file it took the place of is kept beside the copies until the next round, which names a save that
+  went into it (`found/`, never deleted).
 - `server/http/` — the server, as one request handler (`handler.ts` lists its paths): every call names its job,
   `/api/jobs/<job>/…`, `/boards/<job>/<file>`. `jobs.ts`: which jobs there are, and the pages that listen to one;
   `watch-job.ts`: a changed job file, told to those pages as a server-sent event; `guards.ts`: localhost's own names,
   the page's own origin, json alone. `server/main.ts` listens, `server/place.ts` says where: this checkout's port and jobs.
-- `cli/` — the designer's side, a file a verb: `round`, `wait`, `mark`, `replies`, `clear` (`bun run vellum --help`);
+- `cli/` — the agents' side, a file a verb: `round`, `wait`, `mark`, `replies`, `comments`, `clear` (`bun run vellum --help`);
   `words.ts` is what it prints. It reads the job's files itself and writes only through the server (`client.ts`), which
   `ensure-server.ts` starts when it is down: the server of the checkout the command sits in, or the one `VELLUM_URL` names.
 - `src/asks/` — the question list: the list, one ask, its note line, the round's status, the keys, the saves.
   `drafts.ts`: words typed and not saved yet, in localStorage under a key with no app name in it.
+- `src/comments/` — the comment list, one comment and its line, the line a click on a board opens, and the writes: each carries its
+  own id and is sent until the server has it. `src/http/` (the calls) and `src/drafts/` (typed words in localStorage, a store a kind) serve both lists.
 - `src/surface/` — pan and zoom; it is told which board to frame and knows no ask. `src/board/` — one board's frame
-  and the ring on its pin; `frame.ts` alone reaches into the board's document. `src/geometry/` — rects and zoom as plain functions. `src/nav/` — the path and moving along it.
+  and the ring on its pin; `frame.ts` alone reaches into the board's document, also for the element under the comment pointer; `bubbles.tsx`: the comments on it. `src/geometry/` — rects and zoom as plain functions. `src/nav/` — the path and moving along it.
 - `src/shell/` — the page itself: it finds the open ask and its pin, and holds the error boundaries and the tab.
 
 ## The job and the runtime
@@ -95,7 +103,11 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
    «taken back» in a block means: do not build that answer, the ask is open again.
 5. `bun run vellum replies <job>` — what dima said in this round, one short block an ask. `--new`, `--round <n>`,
    `--ask <ask-id>` and `--search <text>` look through every round, `--all` prints them all (for a retro).
-6. `bun run vellum clear <job>` once a round is worked off: finished rounds go to the Trash, and one that holds
+6. comments, dima's and yours: a handover's block brings the ones he sent, whole, and ends on the call that answers them. Any agent may read
+   or answer them, each by its own name: `bun run vellum comments <job> --as <name>` lists all that is open, `claim` takes on every one that waits for an
+   agent («process comments»), `answer` takes many answers in one call, `open` leaves a comment of your own. Resolve what you did; a `reply` is a
+   question and leaves it open for dima. A handover prints a comment as it was when he sent it, so an answer may be refused because he said more: read it again. On a board made of a template `open` may name a spot the drawn board has not: then it reads «moved».
+7. `bun run vellum clear <job>` once a round is worked off: finished rounds go to the Trash, and one that holds
    a reply you were not given, an open ask with replies, or a line that cannot be read, stays, by name.
 
 ## Gotchas

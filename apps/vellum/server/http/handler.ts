@@ -22,6 +22,10 @@ import { send, sendError, sendFile } from './respond.ts';
  *   POST /api/jobs/<job>/round       {} — the designer's round is announced, its new asks stamped
  *   POST /api/jobs/<job>/delivered   {sent, pid} — a `wait` printed that handover
  *   POST /api/jobs/<job>/mark        {asks, as, version} — answers are seen, or applied; says which it could not mark
+ *   POST /api/jobs/<job>/comments    {by, writes} — what dima or an agent says about elements; says which it could not take
+ *   POST /api/jobs/<job>/comments/claim        {by} — an agent takes on all that wait for one
+ *   POST /api/jobs/<job>/comments/read         {by, comments?} — an agent reads them, all open ones or the named
+ *   POST /api/jobs/<job>/comments/handed-over  {handover} — a `wait` asks for the comments of that handover
  *   POST /api/jobs/<job>/clear       {} — the finished rounds go to the Trash
  *   GET  /boards/<job>/<file>        a board file, its assets, and `support.js` (the runtime)
  *   GET  anything else               the built page

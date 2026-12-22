@@ -1,10 +1,19 @@
-import { useRef, useState } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { KeepScale, Virtualize } from 'react-zoom-pan-pinch';
 
-import type { BoardView } from '../../wire/index.ts';
+import type { Address, BoardView, CommentView } from '../../wire/index.ts';
 import { boardFiles } from '../../wire/index.ts';
-import { useBoardFrame, useElementBox } from '@/board/frame.ts';
+import { Bubbles } from '@/board/bubbles';
+import type { ElementBox } from '@/board/frame.ts';
+import {
+  addressAt,
+  elementAt,
+  useBoardFrame,
+  useElementBox,
+  useMarkBoxes,
+} from '@/board/frame.ts';
 import { NEAR_MARGIN } from '@/geometry';
 
 /**
@@ -18,6 +27,31 @@ export const Board = (props: BoardProps) => {
   const [ frame, setFrame ] = useState<HTMLIFrameElement | null>(null);
   const downAt = useRef<{ x: number; y: number } | null>(null);
   const pinRect = useElementBox(frame, props.pinId);
+  const { boxes, drawn } = useMarkBoxes(frame, props.comments);
+  const [ hovered, setHovered ] = useState<ElementBox | null>(null);
+  const openBox =
+    props.openComment === undefined ? undefined : boxes.get(props.openComment);
+  const ring =
+    pinRect ??
+    openBox ??
+    (props.isPointing ? hovered : null) ??
+    props.line?.box;
+
+  const tellDrawn = useEffectEvent(props.onDrawn);
+  useEffect(() => {
+    if (drawn.size > 0) tellDrawn(drawn);
+  }, [ drawn ]);
+
+  /** the element under the pointer, in board px; a key's click has no place, so it means the middle */
+  const pointed = (event: MouseEvent<HTMLElement>) => {
+    const cover = event.currentTarget.getBoundingClientRect();
+    const scale = cover.width / props.board.w;
+    const isKey = event.type === 'click' && event.detail === 0;
+    const x = isKey ? props.board.w / 2 : (event.clientX - cover.left) / scale;
+    const y = isKey ? props.board.h / 2 : (event.clientY - cover.top) / scale;
+
+    return { at: { x, y }, element: elementAt(frame, x, y), scale };
+  };
   const home = boardFiles(props.job);
   const src = `${ home }${ encodeURIComponent(props.board.file) }?rev=${ props.board.rev }`;
 
@@ -85,30 +119,34 @@ export const Board = (props: BoardProps) => {
           title = { props.board.title }
           width = { props.board.w }
         />
-        { pinRect ? (
+        { ring ? (
           <motion.div
             animate = {{ opacity: 1 }}
             className = 'loupe-ring pointer-events-none absolute'
-            data-ring = { props.pinId }
+            data-ring = { props.pinId ?? props.openComment ?? 'pointed' }
             initial = {{ opacity: 0 }}
-            transition = {{ duration: 0.25 }}
+            transition = {{ duration: props.isPointing ? 0 : 0.25 }}
             style = {{
               // the ring stands 2 screen px off the pin, so its corner is the pin's corner plus that gap
-              borderRadius: `calc(${ pinRect.radius }px + 2px / var(--zoom, 1))`,
-              height:       pinRect.h,
-              left:         pinRect.x,
-              top:          pinRect.y,
-              width:        pinRect.w,
+              borderRadius: `calc(${ ring.radius }px + 2px / var(--zoom, 1))`,
+              height:       ring.h,
+              left:         ring.x,
+              top:          ring.y,
+              width:        ring.w,
             }}
           />
         ) : null }
       </Virtualize>
       { props.isLive ? null : (
         <button
-          aria-label = { `use ${ props.board.title } — hover and play; Esc returns to panning` }
           className = 'absolute inset-0 cursor-grab bg-transparent transition-colors outline-none hover:bg-loupe/[0.04] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:cursor-grabbing'
-          title = { props.board.title }
+          title = { props.isPointing ? undefined : props.board.title }
           type = 'button'
+          aria-label = {
+            props.isPointing
+              ? `comment on ${ props.board.title }`
+              : `use ${ props.board.title } — hover and play; Esc returns to panning`
+          }
           // a press that moves is a pan, never a click
           onClick = { (event) => {
             const start = downAt.current;
@@ -117,7 +155,29 @@ export const Board = (props: BoardProps) => {
               Math.hypot(event.clientX - start.x, event.clientY - start.y) > 4
             )
               return;
-            props.onLive(props.board.name);
+            if (!props.isPointing) {
+              props.onLive(props.board.name);
+
+              return;
+            }
+            const { at, element, scale } = pointed(event);
+            const isUp = event.clientY > innerHeight / 2;
+            const near = LINE_NEAR_PX / scale;
+            if (element)
+              props.onSpot({
+                address: addressAt(element),
+                // beside the element, so its words stay in sight; a tall one has it near the press
+                at:      {
+                  x: at.x,
+                  y: isUp
+                    ? Math.max(element.box.y, at.y - near)
+                    : Math.min(element.box.y + element.box.h, at.y + near),
+                },
+                board:  props.board.file,
+                box:    element.box,
+                isLeft: event.clientX > innerWidth / 2,
+                isUp,
+              });
           } }
           // Tab onto a board half under the panel brings it on screen; a pointer press is not a reveal
           onFocus = { (event) => {
@@ -127,23 +187,84 @@ export const Board = (props: BoardProps) => {
           onPointerDown = { (event) => {
             downAt.current = { x: event.clientX, y: event.clientY };
           } }
+          onPointerLeave = { () => setHovered(null) }
+          onPointerMove = { (event) => {
+            if (props.isPointing)
+              setHovered(pointed(event).element?.box ?? null);
+          } }
         />
       ) }
+      <Bubbles
+        board = { props.board }
+        boxes = { boxes }
+        comments = { props.comments }
+        job = { props.job }
+        openComment = { props.openComment }
+        zoom = { props.zoom }
+      />
+      { props.line ? (
+        // it only keeps a press beside the words from leaving them; nothing here is a control
+        // oxlint-disable-next-line jsx-a11y/no-static-element-interactions
+        <div
+          className = { `loupe-line absolute z-20 ${ props.line.isUp ? 'pb-2' : 'pt-2' }` }
+          style = {{
+            left:            props.line.at.x,
+            top:             props.line.at.y,
+            transform:       `scale(calc(1 / var(--zoom, 1))) translate(${ props.line.isLeft ? '-100%' : '0' }, ${ props.line.isUp ? '-100%' : '0' })`,
+            transformOrigin: 'top left',
+          }}
+          // and one beside the words does not leave them
+          onMouseDown = { (event) => {
+            if (!(event.target instanceof HTMLTextAreaElement))
+              event.preventDefault();
+          } }
+          // a press in the line is no press on the boards, which would leave it
+          onPointerDown = { (event) => event.stopPropagation() }>
+          { props.line.node }
+        </div>
+      ) : null }
     </div>
   );
 };
 
+/** how far from the press the line may open, in screen px */
+const LINE_NEAR_PX = 48;
+
 interface BoardProps {
-  board:    BoardView;
-  isLive:   boolean;
+  board:       BoardView;
+  /** the ones to show on this board */
+  comments:    readonly CommentView[];
+  isLive:      boolean;
+  /** a click means «comment on this», not «play» */
+  isPointing:  boolean;
   /** the job's name: its boards are served under it */
-  job:      string;
-  left:     number;
+  job:         string;
+  left:        number;
+  /** where he is writing a new comment, and its line */
+  line:        (Spot & { node: ReactNode }) | undefined;
+  /** which comments the drawn board has the element of */
+  onDrawn:     (drawn: ReadonlyMap<number, boolean>) => void;
   /** a board name makes it live, null makes every board a cover again */
-  onLive:   (board: string | null) => void;
+  onLive:      (board: string | null) => void;
   /** keyboard focus landed on the board's cover */
-  onReveal: (board: string) => void;
+  onReveal:    (board: string) => void;
+  onSpot:      (spot: Spot) => void;
+  openComment: number | undefined;
   /** the open ask's pin on this board, ringed */
-  pinId:    string | undefined;
-  top:      number;
+  pinId:       string | undefined;
+  top:         number;
+  zoom:        number;
+}
+
+/** the element he pointed at for a new comment */
+export interface Spot {
+  address: Address;
+  /** where the line opens, in board px */
+  at:      { x: number; y: number };
+  /** the board's file */
+  board:   string;
+  box:     ElementBox;
+  /** which way the line opens, so it stays on the screen */
+  isLeft:  boolean;
+  isUp:    boolean;
 }

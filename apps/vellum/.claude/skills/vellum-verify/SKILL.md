@@ -46,16 +46,22 @@ them needs a fresh `start`.
 - `$K typed 5291 <job> <pid>` — **typed words**, 7 checks: a half-typed line through a reload, another ask, a press on
   the desk, Enter, a dead server the tick outlives, and a reused ask id, and an open page through a restart. It stops the server `<pid>` and starts its own, whose
   pid it prints: `stop` that one. It answers asks, so it wants a fresh `start`.
-  - red: `src/asks/drafts.ts` `localStorage.setItem(STORE_KEY, raw)` taken out → `🐞 typed words, a reload — «»`
+  - red: `src/drafts/index.ts` `localStorage.setItem(storeKey, text)` taken out → `🐞 typed words, a reload — «»`
 - `$K ticks 5292 <job>` — **the question list by real presses**, 6 checks: pick and unpick, the tick, the hold, the last
   tick with words half typed in a second tab, an answer taken back, a long question whole at two widths. It adds three
   asks to the job, so it wants a fresh `start`.
   - red: `src/asks/use-hold.ts` `if (performance.now() - pressedAt < TAP_MS) on.tap()` → `on.tap()` → `🐞 5c a hold`;
     `src/asks/use-save-answer.ts` `save(other, { isInsistent: true })` taken out → `🐞 5d the last tick`
+- `$K comments 5295` — **comments both ways**, 17 checks, about 40 s: twenty by hand on four boards, a batch claimed and
+  answered, «needs you» and «resolved, new», the handover with picks and comments in one block, words changed and taken
+  back, forty on one board, an element that goes and comes back, an answer typed to a dead server, words cut off with their page. It starts and stops
+  two servers of its own, on the port and the one above, and drives the real command.
+  - red: `src/comments/comment-panel.tsx` `if (left?.isNew)` → `if (!left)` → `🐞 10c opened by its link`; `isInLine || ` taken out → `🐞 an agent resolves`;
+    `src/board/bubbles.tsx` `onClick = { openInPlace }` → `onClick = { handleLinkClick }` → `🐞 10f forty on one board`
 - `$K server 5293` — **the server nobody starts**, 8 checks on two jobs of its own, one with a space in its name: a
   tree with no jobs folder, two commands at once, the list of jobs, a line left by the logo, a tab in the
   background, a job folder that comes back, older code. It starts and stops its own server, so it needs no `start`.
-  - red: `src/asks/client.ts` `isHidden ? HIDDEN_MS : false` → `false` → `🐞 a tab in the background`;
+  - red: `src/asks/client.ts` `isHidden ? HIDDEN_MS : ` taken out → `🐞 a tab in the background`;
     `src/asks/use-save-answer.ts` `() => () => saveLast()` → `() => () => {}` → `🐞 typed words, the list of jobs`
 - `$K broken 5291 <job>` — **a broken asks.json**: plants invalid json; an open page keeps its asks under a
   banner, a cold one says «loupe cannot read the job»; restores the file byte for byte (`cmp`) and waits for the asks to come back.
@@ -63,7 +69,7 @@ them needs a fresh `start`.
     `🐞 … no banner, 0 asks`
 - `$K parallel 5291 <job> [n]` — **parallel POSTs**: n notes (default 8) posted to `ask-1` at once;
   every one must answer 200 and land in the round's file.
-  - red: `server/store/log-file.ts` `open(roundPath(jobDir, round), 'a+')` → `'w+'` — each write empties the file →
+  - red: `server/lines/append-lines.ts` `open(path, 'a+')` → `'w+'` — each write empties the file →
     `🐞 … <n> of 8 in the log`, n below 8
 - `$K loads 5291 [/path…]` — **the iframe load counter**: opens the first path cold, moves in page
   to each next one (default `/speak /speak/ask/1`), and counts each board revision's iframe loads
@@ -81,13 +87,16 @@ them needs a fresh `start`.
 
 ## look — after the walk
 
-- **essentials**: `x:drive-browser` → `$K essentials 5291 /speak /speak/ask/2 /speak/ask/3` — the essentials
-  at 1280 and 390 on the overview, an ask and a moved target, with vellum's three allows:
+- **essentials**: `x:drive-browser` → `$K essentials 5291 /speak /speak/ask/2 /speak/ask/3 /speak/comments` — the essentials
+  at 1280 and 390 on the overview, an ask, a moved target and the comments, with vellum's allows:
   - `--allow 'covered=use T1 .* covered by|^… [0-9]+ more$'` — the surface is a canvas: a board that
     runs past the surface edge sits under the panel, and its cover's centre is the panel (at 390 the
     list overflows into a «… N more» line, the same case)
   - `--allow 'tab=«loupe»: jumps back up and left from'` — the boards come first, so the walk wraps
     once from the last board cover to the panel's wordmark
+  - `--allow 'tab=button «use T1 …'` — the boards' covers stand in the canvas file's order, not left to right
+  - `--allow 'covered=^a «comment …'` — a bubble past the surface edge sits under the panel, as its board does; under
+    another bubble or a board's cover it stays a fail
   - `--allow 'axe=target-size'` — axe counts those clipped covers as overlapping the ask rows; the
     pointer lands in the row (`$K probe 5291 target /speak/ask/2` prints `inLink: true`). An ask row
     under 24 px tall would be a real finding: read the probe's box.

@@ -3,7 +3,9 @@ import { watch } from 'node:fs';
 
 import { handoversFor, readJobLog, repliesDir } from '../server/store/index.ts';
 import type { Delivery, Log } from '../server/store/index.ts';
+import type { HandedOver, JobView } from '../wire/index.ts';
 import { followJob, post, readFromServer } from './client.ts';
+import { describeHandedOver } from './comment-words.ts';
 import { oneAtATime } from './one-at-a-time.ts';
 import { describeHandover, warnBroken } from './words.ts';
 
@@ -22,10 +24,10 @@ export const wait = async (jobDir: string) => {
     const next = handoversFor(log, { before, printed }, isRunning);
     const { fresh, shared, taken } = next;
     const blocks = [
-      ...blocksOf(log, taken, jobDir).map(
+      ...(await blocksOf(log, taken, jobDir)).map(
         (block) => `printed before, by another wait that still runs:\n${ block }`,
       ),
-      ...blocksOf(log, [ ...shared, ...fresh ], jobDir),
+      ...(await blocksOf(log, [ ...shared, ...fresh ], jobDir)),
     ];
     before = next.before;
     // one write per wake: Monitor turns lines that land together into one notification
@@ -91,10 +93,41 @@ const holdServer = async (jobDir: string) => {
   }
 };
 
-const blocksOf = (log: Log, parts: Log[ 'handovers' ], jobDir: string) => {
-  return [ ...Map.groupBy(parts, ({ handover }) => handover).values() ].map(
-    (handover) => describeHandover(log, handover, jobDir),
-  );
+const blocksOf = async (log: Log, parts: Log[ 'handovers' ], jobDir: string) => {
+  const blocks: string[] = [];
+  const told = new Set<number>();
+
+  // the newest first: a comment two of them took is printed whole once, where his last word is
+  for (const [ handover, own ] of [
+    ...Map.groupBy(parts, ({ handover: id }) => id),
+  ].toReversed()) {
+    const { comments, resolved } = await handedOver(jobDir, handover);
+    const taken = {
+      comments: comments.filter(({ number }) => !told.has(number)),
+      resolved,
+    };
+
+    for (const { number } of comments) told.add(number);
+    blocks.unshift(
+      [ describeHandover(log, own, jobDir), describeHandedOver(taken, jobDir) ]
+        .filter((text) => text !== '')
+        .join('\n'),
+    );
+  }
+
+  return blocks;
+};
+
+const handedOver = async (jobDir: string, handover: string) => {
+  try {
+    return await post<HandedOver>(jobDir, 'comments/handed-over', { handover });
+  } catch (error) {
+    // a server older than this command has no comments and no such call: his answers go out all the same
+    const job: Partial<JobView> = await readFromServer(jobDir);
+    if (job.comments) throw error;
+
+    return { comments: [], resolved: [] };
+  }
 };
 
 /** resolves once the words are out of this process; a closed pipe fails here, and nothing is marked */

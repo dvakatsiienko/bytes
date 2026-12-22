@@ -1,0 +1,56 @@
+import type { CommentView } from '../../wire/index.ts';
+
+/** where a comment stands in the list: what waits for him, what an agent resolved since he looked, the rest; a resolved one only when asked for */
+export const groupOf = (
+  { isNew, turn }: CommentView,
+  withResolved: boolean,
+): Group | undefined => {
+  if (isNew) return 'resolvedNew';
+  if (turn === 'nobody') return withResolved ? 'resolved' : undefined;
+
+  return turn === 'dima' ? 'needsYou' : 'waiting';
+};
+
+/** the newest first; the one he is typing in stays where it was, or its line would go from under his hands */
+export const groupsOf = (
+  comments: readonly CommentView[],
+  withResolved: boolean,
+  typing?: Placed,
+) => {
+  const newest = comments.toReversed();
+  const of = (group: Group) =>
+    newest.filter(
+      (comment) =>
+        (comment.number === typing?.number
+          ? typing.group
+          : groupOf(comment, withResolved)) === group,
+    );
+
+  return {
+    needsYou:    of('needsYou'),
+    resolved:    of('resolved'),
+    resolvedNew: of('resolvedNew'),
+    waiting:     of('waiting'),
+  };
+};
+
+export const needsYou = (comments: readonly CommentView[]) =>
+  comments.filter(({ turn }) => turn === 'dima').length;
+
+/** a resolved one he has looked at is off the boards and off the list, unless he opens it or asks for them all */
+export const shownComments = (
+  comments: readonly CommentView[],
+  open: number | undefined,
+  withResolved: boolean,
+) =>
+  comments.filter(
+    ({ isNew, number, state }) =>
+      state === 'open' || isNew || withResolved || number === open,
+  );
+
+type Group = 'needsYou' | 'resolved' | 'resolvedNew' | 'waiting';
+
+export interface Placed {
+  group:  Group | undefined;
+  number: number;
+}

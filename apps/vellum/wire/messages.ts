@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import type { CommentView } from './comments.ts';
+
 /** what the page, the server and the command say to each other */
 
 /** what dima says about one ask: a choice, a note, a tick, or all at once */
@@ -62,6 +64,8 @@ export interface Marked {
 /** the boards that got hidden numbers when a round was announced, and the ones that could not */
 export interface NumberedBoards {
   failed:  { board: string; why: string }[];
+  /** saves of the last round's moment that are in no board, and where each lies */
+  found:   { board: string; path: string }[];
   written: string[];
 }
 
@@ -115,19 +119,27 @@ export interface BoardView {
 }
 
 export interface JobView {
-  asks:   AskView[];
-  boards: BoardView[];
-  name:   string;
-  round:  number;
+  asks:           AskView[];
+  boards:         BoardView[];
+  /** the lines of the comments' file that nobody can read, by place */
+  brokenComments: readonly string[];
+  /** by number; the ones dima took back are left out */
+  comments:       CommentView[];
+  name:           string;
+  round:          number;
   /** every handover so far, oldest first */
   sent: {
-    at:    string;
-    by:    'all answered' | 'send to designer';
-    round: number;
+    at:        string;
+    by:        'all answered' | 'send to designer';
+    /** a `wait` gave it to the designer */
+    isPrinted: boolean;
+    round:     number;
   }[];
   title:            string;
   /** the asks changed since the last handover */
   unsent:           string[];
+  /** the comments with a word of his that no handover carried */
+  unsentComments:   number;
   /** staged answers whose ask an earlier round held; the next handover takes them too */
   unsentFromBefore: number;
   /** staged answers of moved asks; they wait for their pin */

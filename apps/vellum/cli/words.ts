@@ -55,18 +55,20 @@ export const describeHandover = (
       ].join('\n'),
     };
   });
+  const head = `round ${ parts[ 0 ]?.round } handed over (${ parts[ 0 ]?.by })`;
+  if (answers.length === 0) return `${ head }: comments alone`;
   const count = answers.filter(({ ready }) => ready).length;
   const open = answers.length - count;
 
   return [
-    `round ${ parts[ 0 ]?.round } handed over (${ parts[ 0 ]?.by }): ${ count } ${ count === 1 ? 'answer' : 'answers' }${ open > 0 ? `, ${ open } still open` : '' }`,
+    `${ head }: ${ count } ${ count === 1 ? 'answer' : 'answers' }${ open > 0 ? `, ${ open } still open` : '' }`,
     ...answers.map(({ text }) => text),
     `  read them? bun run vellum mark ${ shellWord(jobDir) } ${ answers.map(({ name }) => name).join(' ') } seen`,
   ].join('\n');
 };
 
 /** a job's folder can hold a space, and the line is run as it stands */
-const shellWord = (text: string) =>
+export const shellWord = (text: string) =>
   /^[\w./@-]+$/u.test(text)
     ? text
     : `'${ text.replaceAll("'", String.raw`'\''`) }'`;
@@ -149,10 +151,10 @@ const describeReply = (reply: Reply) => {
 const questionOf = (thread: Thread) =>
   thread.question || '(its question is not on file)';
 
-const indent = (text: string, width: number) =>
+export const indent = (text: string, width: number) =>
   text.replaceAll('\n', `\n${ ' '.repeat(width) }`);
 
-const clockOf = (at: string) => {
+export const clockOf = (at: string) => {
   const date = new Date(at);
 
   return Number.isNaN(date.getTime())
