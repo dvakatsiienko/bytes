@@ -29,5 +29,6 @@ export type {
   Marked,
   NumberedBoards,
 } from './messages.ts';
-export { NAMING, NUMBER } from './parts.ts';
+export { isOnlyWrapping, NAMING, NOT_DRAWN, NUMBER } from './parts.ts';
 export type { Part } from './parts.ts';
+export type { Address, Found } from './address.ts';

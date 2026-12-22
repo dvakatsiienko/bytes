@@ -1,5 +1,5 @@
 import type { Part } from '../../wire/index.ts';
-import { NAMING, NUMBER } from '../../wire/index.ts';
+import { isOnlyWrapping, NAMING, NOT_DRAWN, NUMBER } from '../../wire/index.ts';
 
 /**
  * Reads a board's file as a tree of the elements it draws, each with the place
@@ -164,13 +164,6 @@ const readAttributes = (html: string, from: number) => {
 const isNaming = (name: string): name is (typeof NAMING)[ number ] =>
   (NAMING as readonly string[]).includes(name);
 
-/** the template's own tags: what stands inside them is drawn, they are not */
-const isOnlyWrapping = (tag: string) =>
-  tag === 'body' ||
-  tag === 'x-dc' ||
-  tag.startsWith('sc-') ||
-  tag === 'dc-import';
-
 const after = (html: string, mark: string, from: number) => {
   const at = html.indexOf(mark, from);
 
@@ -187,13 +180,6 @@ const skipTo = (html: string, tag: string, from: number) => {
 const TAG_START = /<(?<slash>\/?)(?<name>[a-z][^\s/>]*)/iuy;
 const ATTRIBUTE =
   /[\s/]*(?<name>[^\s/>=][^\s/>=]*)(?:\s*=\s*(?:"(?<double>[^"]*)"|'(?<single>[^']*)'|(?<bare>[^\s"'>][^\s>]*)))?/uy;
-const NOT_DRAWN = new Set([
-  'helmet',
-  'noscript',
-  'script',
-  'style',
-  'template',
-]);
 const UNCLICKED = new Set([ 'br', 'wbr' ]);
 const VOID = new Set([
   'area',

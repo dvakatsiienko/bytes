@@ -26,6 +26,22 @@ export const NAMING = [
   'title',
 ] as const;
 
+/** the template's own tags: what stands inside them is drawn, they are not */
+export const isOnlyWrapping = (tag: string) =>
+  tag === 'body' ||
+  tag === 'x-dc' ||
+  tag.startsWith('sc-') ||
+  tag === 'dc-import';
+
+/** nothing of these is ever seen, their words included */
+export const NOT_DRAWN: ReadonlySet<string> = new Set([
+  'helmet',
+  'noscript',
+  'script',
+  'style',
+  'template',
+]);
+
 /** every element of a tree in the order of its markup, the root left out */
 export const partsIn = (root: Part): readonly Part[] => {
   const known = inside.get(root);
