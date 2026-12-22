@@ -83,7 +83,9 @@ done <"$here/lib/daemon-picks.txt"
 is 'no path picks every part' "$every" "$(picks)"
 is 'an empty one too' "$every" "$(picks '')"
 is 'two files pick the parts of both' 'key-writes kokoro-queue' "$(picks apps/speak/daemon/keychain.swift apps/speak/daemon/kokoro-marks.py)"
-is 'one no part names beside one that is: every part' "$every" "$(picks apps/speak/daemon/keychain.swift apps/speak/daemon/main.swift)"
+is 'one no part names beside one that is: every part' "$every" "$(picks apps/speak/daemon/keychain.swift apps/speak/src/App.tsx)"
+is 'a shell file beside a part keeps the part' 'key-writes' "$(picks apps/speak/daemon/main.swift apps/speak/daemon/keychain.swift)"
+is 'a file of that name at the root is no shell file: every part' "$every" "$(picks main.swift)"
 is 'the core beside a part keeps the part' 'key-writes' "$(picks apps/speak/daemon/keychain.swift apps/speak/daemon/core/chain.swift)"
 
 app; at=$root/app/script; rm "$at/daemon-swap.test.sh"
@@ -107,6 +109,13 @@ for red in none daemon-test $every; do
     fi
 done
 
+# a test no part names would never run, and the whole run would end green without it
+for file in test-panel/new.swift test-new/new.swift test-panel/sub/new.swift test-kokoro/new.test.py ../script/new.test.sh; do
+    app; mkdir -p "$(dirname "$root/app/daemon/$file")"; echo '// x' >"$root/app/daemon/$file"
+    out=$(HOME="$root/fake" PATH="$root/fake:$PATH" "$root/app/script/daemon-test.sh" apps/speak/daemon/core/chain.swift 2>&1); code=$?
+    is "${file} that no part names fails the run, named" "1 daemon-test: no part runs $file" "$code $(printf '%s\n' "$out" | tail -1)"
+done
+
 # a commit's own files, in a repo of its own: the hook's git names the index, from the root
 repo() {
     rm -rf "$root/repo"
@@ -118,7 +127,14 @@ repo() {
 staged() { (cd "$root/repo" && at=apps/speak/script picks --staged); }
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX
 repo
-is 'nothing staged: every part' "$every" "$(staged)"
+# the hook asks at every commit of the repo: nothing of the three folders is no part, the core's neither
+hook() { (cd "$root/repo" && apps/speak/script/daemon-test.sh --names --staged 2>&1; echo "exit $?"); }
+is 'nothing staged: no part at all' 'exit 0' "$(hook)"
+echo x >"$root/repo/apps/speak/FTR.md"; echo x >"$root/repo/main.swift"; git -C "$root/repo" add -A
+is 'files of other folders alone: no part at all' 'exit 0' "$(hook)"
+cp "$root/repo/.git/index" "$root/index"; echo broken >"$root/repo/.git/index"
+is 'an index git cannot read refuses the commit' 'exit 128' "$(hook | tail -1)"
+mv "$root/index" "$root/repo/.git/index"; git -C "$root/repo" reset -q --hard
 printf ' ' >>"$root/repo/apps/speak/contract/wire.schema.json"; git -C "$root/repo" add -A
 is 'a contract staged alone: the core alone' '' "$(staged)"
 echo '# x' >>"$root/repo/apps/speak/script/lib/daemon-scratch.sh"; echo '// x' >>"$root/repo/apps/speak/daemon/keychain.swift"; git -C "$root/repo" add -A

@@ -18,9 +18,10 @@ script/lib/daemon-installed.sh|daemon-swap daemon-try kokoro-backup
 script/lib/daemon-scratch.sh|daemon-core daemon-swap daemon-try kokoro-backup
 script/daemon-test.sh|every
 script/tokens-contrast.sh|every
-daemon/main.swift|every
+daemon/main.swift|
+daemon/pill-run.swift|
 daemon/panel.swift.orig|every
-daemon/xpanel.swift|every
+daemon/xpanel.swift|
 daemon/test-panel/gone.swift|every
 daemon/test-panel/a b.swift|every
 daemon/core/notes.md|every

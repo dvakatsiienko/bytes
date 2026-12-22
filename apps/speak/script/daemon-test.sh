@@ -3,8 +3,9 @@
 # golden.json, the argv parser, the settings file, the read path, the seams. those run always; the pill's, the
 # keychain's, kokoro's queue and the scripts' own on stubs join when a file they name changed. mac only (swiftc).
 # usage: script/daemon-test.sh                  every part, before a merge and a build
-#        script/daemon-test.sh <changed path…>  a path from the repo's root; one no part names runs every part
-#        script/daemon-test.sh --staged         the paths of the commit being made
+#        script/daemon-test.sh <changed path…>  a path from the repo's root; one no part names runs every part,
+#                                               but a swift file straight in daemon/ the core's
+#        script/daemon-test.sh --staged         the paths of the commit being made, nothing when none is of the daemon
 #        script/daemon-test.sh --names …        the parts it would run, one a line, and runs none
 set -eu
 names=
@@ -12,6 +13,7 @@ if [ "${1:-}" = --names ]; then names=1; shift; fi
 # asked for where the commit's hook stands: git may name the commit's index from there
 if [ "${1:-}" = --staged ]; then
     changed=$(git diff --cached --name-only --no-renames -- ':/apps/speak/contract' ':/apps/speak/daemon' ':/apps/speak/script')
+    [ -n "$changed" ] || exit 0
 else
     changed=$(for path in "$@"; do printf '%s\n' "$path"; done)
 fi
@@ -55,6 +57,7 @@ python() { # name, its script, what that is handed
 }
 shell() { # name
     name=$1
+    [ "$step" != own ] || { covers "../script/$name.test.sh"; return; }
     if [ "$step" != run ]; then
         [ -r "../script/$name.test.sh" ] || is_unread=1
         covers "$(scripts_of "$name.test.sh")"
@@ -111,11 +114,15 @@ while IFS= read -r path; do
     case $path in
         apps/speak/daemon/*) path=${path#apps/speak/daemon/} ;;
         apps/speak/*) path=../${path#apps/speak/} ;;
+        *) path=../../../$path ;;
     esac
     is_named=
     case $path in
         core/*/*) ;;
         core/*.swift) is_named=1 ;;
+        */*) core; parts ;;
+        # the mac's own files: no part compiles most of them, the greps and the typecheck below always read them
+        *.swift) is_named=1; parts ;;
         *) core; parts ;;
     esac
     [ -n "$is_named" ] || { picks=all; break; }
@@ -131,6 +138,11 @@ if [ -n "$names" ]; then core; parts; exit; fi
 # shellcheck disable=SC2086
 [ "$picks" = all ] || echo "daemon-test: this change's own parts, the whole run comes before the merge: $(printf '%s\n' $picks | sort -u | tr '\n' ' ')"
 
+# a test no part names never runs, and the run would end green without it
+# shellcheck disable=SC2044
+for path in $(find test-*/ ../script/*.test.sh -type f ! -name '.*' ! -name '*.pyc'); do
+    (is_named='' step=own; parts; [ -n "$is_named" ]) || { echo "daemon-test: no part runs $path" >&2; exit 1; }
+done
 # the core decides without the mac, so its tests can build all of it: Foundation is the one module it may import
 for module in $(swiftc -frontend -emit-imported-modules core/*.swift -module-name core -o -); do
     [ "$module" = Foundation ] || { echo "daemon-test: daemon/core imports $module" >&2; exit 1; }
