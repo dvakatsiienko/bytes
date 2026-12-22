@@ -69,8 +69,8 @@ agent-browser eval '(() => { window.dispatchEvent(new KeyboardEvent("keydown", {
 sleep 1; tail -1 "$S/speak/replies/round-1.jsonl"
 ```
 
-the panel listens on `window`, so a dispatched event is the real path. `Enter` takes the
-recommendation, `"1"`–`"9"` pick an option, `"j"` / `"k"` step between asks. move to another ask with
+the panel listens on `window`, so a dispatched event is the real path. `Enter` ticks the
+pick, or takes the recommendation with nothing picked; `"1"`–`"9"` pick an option, `"0"` is «you decide», `"j"` / `"k"` step between asks. move to another ask with
 `agent-browser eval '(() => { history.pushState(null, "", "/speak/ask/1"); dispatchEvent(new PopStateEvent("popstate")); })()'`
 — an in-page move, the way a link makes one; `open` on a new path reloads the page.
 
@@ -78,11 +78,11 @@ recommendation, `"1"`–`"9"` pick an option, `"j"` / `"k"` step between asks. m
 
 ```bash
 curl -s -X POST localhost:$P/api/jobs/speak/reopen -H 'content-type: application/json' -d '{"id":"ask-2"}'
-curl -s -X POST localhost:$P/api/jobs/speak/answer -H 'content-type: application/json' -d '{"id":"ask-2","pick":null,"note":"fine by me"}'
+curl -s -X POST localhost:$P/api/jobs/speak/answer -H 'content-type: application/json' -d '{"id":"ask-2","isReady":true,"pick":null,"note":"fine by me"}'   # no isReady: saved, not ticked
 curl -s -X POST localhost:$P/api/jobs/speak/send -H 'content-type: application/json' -d '{}'
 export VELLUM_URL=http://localhost:$P   # the command talks to your server and starts none
 bun run vellum round "$S/speak"
-bun run vellum mark "$S/speak" ask-2 seen
+bun run vellum mark "$S/speak" ask-1 ask-2 seen
 bun run vellum mark "$S/speak" ask-2 applied v1.20
 bun run vellum replies "$S/speak" --ask ask-2
 curl -s localhost:$P/api/jobs/speak | jq -c '[.asks[] | {id, state}]'
@@ -91,7 +91,7 @@ curl -s localhost:$P/api/jobs/speak | jq -c '[.asks[] | {id, state}]'
 - `vellum round` prints the one push line and stamps the round; a second call exits 1 with «round 1 was
   pushed already». a fresh copy of the fixture resets it.
 - `vellum wait <job>` prints one block per handover and never exits — nothing for a single answer.
-  test it under a timeout: `(timeout 8 node cli/vellum.ts wait "$S/speak"; true) &`, then answer
+  test it under a timeout: `(timeout 8 node cli/vellum.ts wait "$S/speak"; true) &`, then tick
   every open ask (or `curl -s -X POST localhost:$P/api/jobs/speak/send -H 'content-type: application/json' -d '{}'`)
   — it prints `round 1 handed over (all answered): 3 answers` and one `  ask-N: …` line each.
 - a write with a foreign `Origin` header, or without `content-type: application/json`, gets 403.
