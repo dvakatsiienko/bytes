@@ -139,7 +139,7 @@ const Answer = (
     const draft = draftOf(reword);
     if (canReword || !draft) return;
     const typed = draftOf(reply)?.text;
-    if (draft.text !== opening)
+    if (draft.text.trim() !== opening)
       typeLine(
         reply,
         { job, kind: 'reply', to: draft.to },
@@ -152,7 +152,7 @@ const Answer = (
 
   if (isRewording && comment.canReword) {
     const save = () => {
-      if (draftOf(reword)?.text === opening) dropDraft(reword);
+      if (draftOf(reword)?.text.trim() === opening) dropDraft(reword);
       else write.saveLine(reword);
     };
 

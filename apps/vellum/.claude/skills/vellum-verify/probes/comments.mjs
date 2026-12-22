@@ -434,6 +434,27 @@ const talk = async () => {
     now.comments.length,
   );
 
+  // an agent resolves the one he is typing in
+  const { number: busy } = now.comments.at(-1);
+  await openComment(busy);
+  ab('focus', '[data-line]');
+  type('wait, ');
+  answers('clio', `#${ busy } resolve done`);
+  await until(panel, (text) => text.includes('clio resolved it'));
+  await rest(300);
+  type('not that one');
+  ab('press', 'Enter');
+  const kept = await until(
+    () => find(busy),
+    ({ words }) => words.at(-1).by === 'dima',
+  );
+  check(
+    'an agent resolves a comment while he types under it: his line stays under his hands, and his words go whole, once',
+    kept.words.map(({ text }) => text).join('|') ===
+      'is this the right voice?|done|wait, not that one',
+    kept.words,
+  );
+
   // line 10d: reword and take back
   const { address, board } = comments[ 0 ];
   const add = async (text) => {
@@ -606,11 +627,28 @@ const onBoards = async () => {
   // words typed to a server that is down
   process.kill(Number(pid));
   await rest(500);
+  const move = (to) =>
+    js(
+      (path) => {
+        history.pushState(null, '', path);
+        dispatchEvent(new PopStateEvent('popstate'));
+      },
+      `/${ basename(job) }${ to }`,
+    );
+  // a tick stands in front of it in the queue
+  move('/ask/1');
+  await rest(300);
+  key('Enter');
+  await rest(300);
+  move(`/comment/${ twin }`);
+  await rest(300);
   ab('focus', '[data-line]');
   type('said to nobody');
   ab('press', 'Enter');
   await until(panel, (text) => text.includes('once the server is back'));
-  const isSaid = panel().includes('once the server is back');
+  const isSaid =
+    panel().includes('once the server is back') &&
+    panel().includes('said to nobody');
   ab('focus', '[data-line]');
   type('and one more');
   const child = spawn('node', [ 'server/main.ts' ], {
@@ -626,8 +664,9 @@ const onBoards = async () => {
     ({ words }) => words.some(({ text }) => text === 'said to nobody'),
   );
   check(
-    'an answer typed while the server is down: the page says so, and it lands by itself, once',
+    'an answer typed while the server is down, behind a tick: the page says so, and both land by themselves, once',
     isSaid &&
+      (await view()).asks[ 0 ].state !== 'open' &&
       landed.words.filter(({ text }) => text === 'said to nobody').length === 1,
     isSaid,
     landed.words,

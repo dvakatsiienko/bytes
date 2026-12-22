@@ -12,12 +12,18 @@ export const createDrafts = <Draft extends { key: string }>(
   /** in a page with no localStorage left (full, or blocked) the words still live here */
   let raw = '{}';
   let drafts: Drafts = {};
-  /** the last write did not fit in localStorage, so what is there is older than this */
-  let isAhead = false;
+  /** what this page changed and could not store: it stands over what is stored, by name */
+  const ahead = new Map<string, Draft | undefined>();
   const listeners = new Set<() => void>();
 
+  const withAhead = (stored: Drafts): Drafts =>
+    Object.fromEntries(
+      Object.entries({ ...stored, ...Object.fromEntries(ahead) }).flatMap(
+        ([ name, draft ]) => (draft ? [[ name, draft ]] : []),
+      ),
+    );
+
   const load = () => {
-    if (isAhead) return;
     let next: string | null = null;
     try {
       next = localStorage.getItem(storeKey);
@@ -26,17 +32,22 @@ export const createDrafts = <Draft extends { key: string }>(
     }
     if (next === null || next === raw) return;
     raw = next;
-    drafts = parsed(next) as Drafts;
+    drafts = withAhead(parsed(next) as Drafts);
   };
 
-  const store = (next: Drafts) => {
-    drafts = next;
-    raw = JSON.stringify(next);
+  /** every change starts from what is stored: another tab's words are in there */
+  const change = (...changes: (readonly [string, Draft | undefined])[]) => {
+    load();
+
+    for (const [ name, draft ] of changes) ahead.set(name, draft);
+
+    drafts = withAhead(drafts);
+    const text = JSON.stringify(drafts);
     try {
-      localStorage.setItem(storeKey, raw);
-      isAhead = false;
+      localStorage.setItem(storeKey, text);
+      raw = text;
+      ahead.clear();
     } catch {
-      isAhead = true;
       // full or blocked: the words stay in this page until they are saved
     }
 
@@ -60,13 +71,7 @@ export const createDrafts = <Draft extends { key: string }>(
     };
   };
 
-  /** every change starts from what is stored: another tab's words are in there */
-  const change = (next: (before: Drafts) => Drafts) => {
-    load();
-    store(next(drafts));
-  };
-  const drop = (name: string) =>
-    change(({ [ name ]: _dropped, ...rest }) => rest);
+  const drop = (name: string) => change([ name, undefined ]);
 
   load();
 
@@ -75,9 +80,8 @@ export const createDrafts = <Draft extends { key: string }>(
     get:  (name: string): Draft | undefined => drafts[ name ],
     /** the words leave their line for a name of their own, in one write */
     move: (from: string, to: string, draft: Draft) =>
-      change(({ [ from ]: _moved, ...rest }) => ({ ...rest, [ to ]: draft })),
-    set: (name: string, draft: Draft) =>
-      change((before) => ({ ...before, [ name ]: draft })),
+      change([ from, undefined ], [ to, draft ]),
+    set:    (name: string, draft: Draft) => change([ name, draft ]),
     /** the save landed: the words leave the line, unless he typed more meanwhile */
     settle: (name: string, saved: Draft) => {
       load();

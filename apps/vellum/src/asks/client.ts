@@ -1,7 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import {
   queryOptions,
-  skipToken,
   useMutation,
   useMutationState,
   useQuery,
@@ -15,7 +14,15 @@ import type {
   JobView,
 } from '../../wire/index.ts';
 import { jobApi } from '../../wire/index.ts';
-import { api, isMissing, jobKey, post, untilHeard, WRITES } from '@/http';
+import {
+  api,
+  isMissing,
+  jobKey,
+  post,
+  untilHeard,
+  useHeld,
+  WRITES,
+} from '@/http';
 
 const jobOptions = (job: string) =>
   queryOptions({
@@ -105,13 +112,6 @@ const jobsOptions = queryOptions({
 });
 
 const answerKey = (job: string) => [ 'answer', job ] as const;
-/** why the save in front is held up; the save writes it, nothing fetches it */
-const heldOptions = (job: string) =>
-  queryOptions<string | null>({
-    initialData: null,
-    queryFn:     skipToken,
-    queryKey:    [ 'held', job ],
-  });
 
 /**
  * Every save, one after another. One that ticks or picks is sent again until the
@@ -120,8 +120,7 @@ const heldOptions = (job: string) =>
  */
 export const useAnswer = (job: string) => {
   const queryClient = useQueryClient();
-  const say = (why: string | null) =>
-    queryClient.setQueryData(heldOptions(job).queryKey, why);
+  const { say } = useHeld(job);
 
   return useMutation({
     mutationFn: ({ input, isInsistent }: Save) => {
@@ -214,12 +213,12 @@ const usePending = (job: string) =>
  * land yet. The saves go one after another, so what holds the first holds them all.
  */
 export const useSaving = (job: string) => {
-  const { data: why } = useQuery(heldOptions(job));
+  const { why } = useHeld(job);
 
   return new Map(
     usePending(job).map((input) => [
       input.id,
-      { isTick: input.isReady === true, why: why ?? undefined },
+      { isTick: input.isReady === true, why },
     ]),
   );
 };

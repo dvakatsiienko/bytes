@@ -52,7 +52,7 @@ them needs a fresh `start`.
   asks to the job, so it wants a fresh `start`.
   - red: `src/asks/use-hold.ts` `if (performance.now() - pressedAt < TAP_MS) on.tap()` → `on.tap()` → `🐞 5c a hold`;
     `src/asks/use-save-answer.ts` `save(other, { isInsistent: true })` taken out → `🐞 5d the last tick`
-- `$K comments 5295` — **comments both ways**, 15 checks, about 40 s: twenty by hand on four boards, a batch claimed and
+- `$K comments 5295` — **comments both ways**, 16 checks, about 40 s: twenty by hand on four boards, a batch claimed and
   answered, «needs you» and «resolved, new», the handover with picks and comments in one block, words changed and taken
   back, forty on one board, an element that goes and comes back, an answer typed to a dead server, words cut off with their page. It starts and stops
   two servers of its own, on the port and the one above, and drives the real command.

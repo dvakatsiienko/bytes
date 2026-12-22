@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import type { CommentWrite, Written } from '../../wire/index.ts';
@@ -10,7 +10,7 @@ import {
   moveDraft,
   settleDraft,
 } from '@/comments/drafts.ts';
-import { jobKey, post, untilHeard, WRITES } from '@/http';
+import { jobKey, post, untilHeard, useHeld, WRITES } from '@/http';
 
 /**
  * What dima says about comments, one write after another, each sent until the
@@ -19,12 +19,12 @@ import { jobKey, post, untilHeard, WRITES } from '@/http';
  */
 export const useWriteComment = (job: string) => {
   const queryClient = useQueryClient();
-  const [ held, setHeld ] = useState<string | null>(null);
+  const { say, why } = useHeld(job);
   const { error, isPending, mutateAsync } = useMutation({
     mutationFn: async (writes: readonly CommentWrite[]) => {
       const written = await untilHeard(
         () => post<Written[]>(jobApi(job, 'comments'), { by: 'dima', writes }),
-        setHeld,
+        say,
       );
       const refused = written.flatMap((one) => ('why' in one ? one.why : []));
       if (refused.length > 0) throw new Error(refused.join(', '));
@@ -32,7 +32,7 @@ export const useWriteComment = (job: string) => {
     networkMode: 'always',
     // awaited: what he wrote counts as on its way until the list shows it
     onSettled:   () => {
-      setHeld(null);
+      say(null);
 
       return queryClient.invalidateQueries({ queryKey: jobKey(job) });
     },
@@ -86,10 +86,9 @@ export const useWriteComment = (job: string) => {
     /** why the last write was refused */
     error:      error?.message,
     /** why the one on its way did not land yet */
-    held:       isPending ? held : null,
-    /** these words are going out right now, and nothing holds them up */
-    isOnTheWay: (key: string) =>
-      isPending && held === null && onTheWay.current.has(key),
+    held:       isPending ? why : undefined,
+    /** these words go out by themselves, now or once nothing holds them up */
+    isOnTheWay: (key: string) => isPending && onTheWay.current.has(key),
     isPending,
     saveLine,
     write,

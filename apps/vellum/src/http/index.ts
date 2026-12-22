@@ -1,3 +1,10 @@
+import {
+  queryOptions,
+  skipToken,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+
 /** what the page asks of its server, and how it says that nobody answered */
 
 /** the job in react-query's store; every write asks for it again */
@@ -5,6 +12,23 @@ export const jobKey = (job: string) => [ 'job', job ] as const;
 
 /** all he writes goes in one line, one after another: a «send all» takes what he said just before it, comments too */
 export const WRITES = { id: 'writes' };
+
+/** why the write in front is held up; it holds all that wait behind it, so they share the word. A write says it, nothing fetches it */
+export const useHeld = (job: string) => {
+  const queryClient = useQueryClient();
+  const options = queryOptions<string | null>({
+    initialData: null,
+    queryFn:     skipToken,
+    queryKey:    [ 'held', job ],
+  });
+  const { data } = useQuery(options);
+
+  return {
+    say: (why: string | null) =>
+      queryClient.setQueryData(options.queryKey, why),
+    why: data ?? undefined,
+  };
+};
 
 /**
  * Sends again until the server has heard it, by a timer of its own, since

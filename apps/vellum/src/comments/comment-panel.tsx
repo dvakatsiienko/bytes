@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useEffectEvent, useRef } from 'react';
+import { Fragment, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { Kbd } from '@ui/kit/components/kbd';
 
@@ -6,7 +6,8 @@ import type { CommentView, JobView } from '../../wire/index.ts';
 import { commentPath, commentsPath } from '../../wire/index.ts';
 import type { useWriteComment } from '@/comments/client.ts';
 import { Comment } from '@/comments/comment';
-import { groupsOf } from '@/comments/comment-order.ts';
+import { groupOf, groupsOf } from '@/comments/comment-order.ts';
+import type { Placed } from '@/comments/comment-order.ts';
 import { dropDraft, lineName, useDrafts } from '@/comments/drafts.ts';
 import { handleLinkClick, navigate } from '@/nav';
 
@@ -16,14 +17,35 @@ import { handleLinkClick, navigate } from '@/nav';
  */
 export const CommentPanel = (props: CommentPanelProps) => {
   const { job, openComment, write } = props;
-  const groups = groupsOf(job.comments, props.withResolved);
+  const open = job.comments.find(({ number }) => number === openComment);
+  const ownLines =
+    openComment === undefined
+      ? []
+      : [
+          lineName(job.name, 'reply', openComment),
+          lineName(job.name, 'reword', openComment),
+        ];
+  const drafts = useDrafts();
+  const isTyping = ownLines.some((name) => name in drafts);
+  // an agent may answer or resolve it at any moment
+  const [ placed, setPlaced ] = useState<Placed | undefined>();
+  const group = open && groupOf(open, props.withResolved);
+  if (
+    open &&
+    (placed?.number !== open.number || (!isTyping && placed.group !== group))
+  )
+    setPlaced({ group, number: open.number });
+  const groups = groupsOf(
+    job.comments,
+    props.withResolved,
+    isTyping ? placed : undefined,
+  );
   const order = [
     ...groups.needsYou,
     ...groups.resolvedNew,
     ...groups.waiting,
     ...groups.resolved,
   ];
-  const open = job.comments.find(({ number }) => number === openComment);
   const isListed = open !== undefined && order.includes(open);
   const resolvedCount = job.comments.filter(
     ({ isNew, state }) => state === 'resolved' && !isNew,
@@ -100,15 +122,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
       <LeftLines
         job = { job }
         write = { write }
-        writingNow = {
-          openComment === undefined
-            ? [ props.writingNow ]
-            : [
-                props.writingNow,
-                lineName(job.name, 'reply', openComment),
-                lineName(job.name, 'reword', openComment),
-              ]
-        }
+        writingNow = { [ props.writingNow, ...ownLines ] }
       />
       { openComment !== undefined && !open ? (
         <p className = 'px-5 pt-4 text-sm' role = 'alert'>
@@ -196,7 +210,7 @@ export const WriteProblem = (props: Pick<CommentPanelProps, 'write'>) => {
   );
 };
 
-/** the words of this job that are typed and not saved: no line open on screen holds them, and they are not going out right now */
+/** the words of this job that are typed and not saved: no line open on screen holds them, and they are not going out right now, or something holds them up */
 const useLeftLines = (
   job: string,
   writingNow: readonly (string | undefined)[],
@@ -207,7 +221,7 @@ const useLeftLines = (
       draft.job === job &&
       draft.text.trim() !== '' &&
       !writingNow.includes(name) &&
-      !write.isOnTheWay(draft.key),
+      (!write.isOnTheWay(draft.key) || write.held !== undefined),
   );
 
 /** beside the asks: that there are such words, and the way to them */
@@ -246,6 +260,11 @@ const LeftLines = (props: {
       'comment' in to
         ? props.job.comments.find(({ number }) => number === to.comment)
         : to;
+    const isResolved =
+      draft.kind === 'resolve' &&
+      about !== undefined &&
+      'state' in about &&
+      about.state === 'resolved';
 
     return (
       <li key = { name } className = 'flex flex-col gap-1 text-sm'>
@@ -254,17 +273,22 @@ const LeftLines = (props: {
           { about?.address.name }
         </p>
         <p className = 'whitespace-pre-wrap select-text'>{ draft.text }</p>
-        <div className = '-ml-2.5 flex gap-1'>
-          <Button
-            size = 'sm'
-            variant = 'ghost'
-            onClick = { () => props.write.saveLine(name) }>
-            save
-          </Button>
-          <Button size = 'sm' variant = 'ghost' onClick = { () => dropDraft(name) }>
-            throw away
-          </Button>
-        </div>
+        { props.write.isOnTheWay(draft.key) ? null : (
+          <div className = '-ml-2.5 flex gap-1'>
+            <Button
+              size = 'sm'
+              variant = 'ghost'
+              // resolved by an agent meanwhile: his words can still be said
+              onClick = { () =>
+                props.write.saveLine(name, isResolved ? 'reply' : undefined)
+              }>
+              save
+            </Button>
+            <Button size = 'sm' variant = 'ghost' onClick = { () => dropDraft(name) }>
+              throw away
+            </Button>
+          </div>
+        ) }
       </li>
     );
   });
