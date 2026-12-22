@@ -11,7 +11,7 @@ from datetime import datetime
 
 import mlx.core as mx
 import numpy as np
-from fastapi import HTTPException, Response
+from fastapi import HTTPException, Request, Response
 from pydantic import BaseModel
 
 from mlx_audio import server
@@ -36,12 +36,27 @@ class MarksRequest(BaseModel):
 # one json line per segment: its sound as base64 s16le mono at the model's rate, and the words that begin in it, each
 # with its start and end in seconds from the first segment's start
 @server.app.post("/v1/audio/speech/marks")
-async def speech_marks(payload: MarksRequest):
+async def speech_marks(payload: MarksRequest, request: Request):
+    asked = time.monotonic()
+    job = worker.submit(render, payload, asked)
+    answer, left = asyncio.wrap_future(job), asyncio.create_task(leaves(request))
+    await asyncio.wait({answer, left}, return_when=asyncio.FIRST_COMPLETED)
+    left.cancel()
+    # one that renders cannot be dropped, so it is waited out
+    if not answer.done() and job.cancel():
+        log(f"skipped: {len(payload.input)} letters, its asker left after {ms(time.monotonic() - asked)} ms in the queue")
+        return Response(status_code=499)
     try:
-        lines = await asyncio.wrap_future(worker.submit(render, payload, time.monotonic()))
+        lines = await answer
     except Exception as error:
         raise HTTPException(status_code=400, detail=f"kokoro did not render: {error}") from error
     return Response("".join(lines), media_type="application/x-ndjson")
+
+
+# the body is read by now, so the next message is the asker's leaving
+async def leaves(request: Request) -> None:
+    while (await request.receive())["type"] != "http.disconnect":
+        pass
 
 
 def render(payload: MarksRequest, asked: float) -> list[str]:
@@ -79,9 +94,13 @@ def render(payload: MarksRequest, asked: float) -> list[str]:
 # 695 ms at one time and 180 ms at another, all of it the model's own render; three compiles beside it moved nothing,
 # and neither did MLX's buffer cache (FRM-732)
 def timed(letters: int, waited: float, loading: float, segments: list[str]) -> None:
-    stamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
     memory = f"cache {mx.get_cache_memory() >> 20} MB, active {mx.get_active_memory() >> 20} MB"
-    print(f"{stamp} render: {letters} letters, waited {ms(waited)} ms, load {ms(loading)} ms, {memory}, {'; '.join(segments) or 'no segment'}", file=sys.stderr, flush=True)
+    log(f"render: {letters} letters, waited {ms(waited)} ms, load {ms(loading)} ms, {memory}, {'; '.join(segments) or 'no segment'}")
+
+
+def log(line: str) -> None:
+    stamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
+    print(f"{stamp} {line}", file=sys.stderr, flush=True)
 
 
 def ms(seconds: float) -> int:
