@@ -10,9 +10,10 @@ import {
 import type { BoardView, CommentView } from '../../wire/index.ts';
 import type { Spot } from '@/board';
 import { Board, MOVED_EVENT } from '@/board';
-import type { Rect } from '@/geometry';
+import type { Rect, View } from '@/geometry';
 import {
   boundsOf,
+  frameElement,
   frameRect,
   MAX_SCALE,
   MIN_SCALE,
@@ -36,6 +37,75 @@ export const Surface = (props: SurfaceProps) => {
   const [ zoomStep, setZoomStep ] = useState(0);
   const bounds = useMemo(() => boundsOf(props.boards), [ props.boards ]);
 
+  const target = props.pin?.id ?? props.openComment?.toString();
+  const targetRef = useRef<Target | undefined>(undefined);
+  /** the element that is still to be shown: a board that loads has it later, and its fonts and pictures can push it away */
+  const wantedRef = useRef<Wanted | undefined>(undefined);
+
+  const frameTarget = (box: Rect, view: View | undefined, ms: number) => {
+    const zoom = zoomRef.current;
+    const wrapper = zoom?.instance.wrapperComponent;
+    const board = props.boards.find(({ name }) => name === props.framed);
+    if (!(zoom && wrapper && board)) return undefined;
+    const x = board.x - bounds.x;
+    const y = board.y - bounds.y;
+    const next = frameElement(
+      { h: box.h, w: box.w, x: x + box.x, y: y + box.y },
+      { h: board.h, w: board.w, x, y },
+      view,
+      { h: wrapper.clientHeight, w: wrapper.clientWidth },
+      coverOf(mapRef.current?.closest('.loupe-map'), wrapper),
+    );
+    if (next) zoom.setTransform(next.x, next.y, next.scale, ms, 'easeOut');
+
+    return next ?? view;
+  };
+  const viewNow = (): View | undefined => {
+    const state = zoomRef.current?.instance.state;
+
+    return (
+      state && { scale: state.scale, x: state.positionX, y: state.positionY }
+    );
+  };
+  const handleTarget = (key: string, box: Rect) => {
+    targetRef.current = { box, key };
+    const wanted = wantedRef.current;
+    if (wanted?.key !== key || performance.now() > wanted.until) return;
+    // measured from where the view is going: on its way there it has a zoom nobody chose
+    wanted.from = frameTarget(box, wanted.from, glideMs());
+    wanted.isShown = true;
+  };
+
+  /** shows what the path opened: an element with its board around it, a board, or all of them */
+  const showPlace = (from: View | undefined) => {
+    wantedRef.current = undefined;
+    clearTimeout(boardFirstRef.current);
+    if (!target) return frameNow();
+    const wanted = {
+      from,
+      isShown: false,
+      key:     target,
+      until:   performance.now() + WANTED_MS,
+    };
+    wantedRef.current = wanted;
+    if (targetRef.current?.key === target)
+      return handleTarget(target, targetRef.current.box);
+    // a board out of reach is no live frame yet, so it comes first; one that is there tells at once
+    boardFirstRef.current = setTimeout(
+      () => {
+        if (!wanted.isShown) frameNow();
+      },
+      from ? BOARD_FIRST_MS : 0,
+    );
+  };
+  const boardFirstRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(boardFirstRef.current), []);
+  /** his own hand on the view ends all that would still move it */
+  const letGo = () => {
+    wantedRef.current = undefined;
+    clearTimeout(boardFirstRef.current);
+  };
+
   // frames on a new target only: an answer refetches the job, and the view must not jump for it
   const frameNow = (ms = glideMs()) => {
     const zoom = zoomRef.current;
@@ -58,6 +128,7 @@ export const Surface = (props: SurfaceProps) => {
     const wrapper = zoom?.instance.wrapperComponent;
     const board = props.boards.find((candidate) => candidate.name === name);
     if (!(zoom && wrapper && board)) return;
+    letGo();
     const { positionX, positionY, scale } = zoom.instance.state;
     const view = revealRect(
       { h: board.h, w: board.w, x: board.x - bounds.x, y: board.y - bounds.y },
@@ -71,6 +142,7 @@ export const Surface = (props: SurfaceProps) => {
   // the spot is read at the press: a hand that shakes moves the view, and the map refits to it under the pointer
   const handleMapPress = (event: PointerEvent) => {
     const map = mapRef.current;
+    letGo();
     if (!map || event.button !== 0) return;
     const box = map.getBoundingClientRect();
     const scale = box.width / bounds.w;
@@ -102,10 +174,20 @@ export const Surface = (props: SurfaceProps) => {
       'easeOut',
     );
   };
-  const frameRef = useRef(frameNow);
-  frameRef.current = frameNow;
+  /** the window has another size: what is open stays in sight */
+  const refit = () => {
+    const known = targetRef.current;
+    if (target && known?.key === target) frameTarget(known.box, viewNow(), 0);
+    else frameNow(0);
+  };
+  const viewRef = useRef({ letGo, refit, showPlace });
+  viewRef.current = { letGo, refit, showPlace };
+  const isPlacedRef = useRef(false);
   useEffect(() => {
-    if (!isInPlace()) frameRef.current();
+    // the surface places itself once it stands
+    if (!isPlacedRef.current) return;
+    if (isInPlace()) viewRef.current.letGo();
+    else viewRef.current.showPlace(viewNow());
   }, [ props.place ]);
 
   const { isPointing } = props;
@@ -121,6 +203,7 @@ export const Surface = (props: SurfaceProps) => {
       const zoom = zoomRef.current;
       if (!zoom) return;
       event.preventDefault();
+      viewRef.current.letGo();
       const box = wrapper.getBoundingClientRect();
       const { positionX, positionY, scale } = zoom.instance.state;
       const view = wheelView(
@@ -147,10 +230,10 @@ export const Surface = (props: SurfaceProps) => {
     let again: ReturnType<typeof setTimeout> | undefined;
     const size = new ResizeObserver(() => {
       if (!isFirst) {
-        frameRef.current(0);
+        viewRef.current.refit();
         // a glide on its way still ends where the old size put it
         clearTimeout(again);
-        again = setTimeout(() => frameRef.current(0), GLIDE_MS + 20);
+        again = setTimeout(() => viewRef.current.refit(), GLIDE_MS + 20);
       }
       isFirst = false;
     });
@@ -165,7 +248,8 @@ export const Surface = (props: SurfaceProps) => {
   }, [ wrapper ]);
 
   useEffect(() => {
-    const handleReframe = () => frameRef.current();
+    // asked for again, it is shown as if he came from nowhere
+    const handleReframe = () => viewRef.current.showPlace(undefined);
     window.addEventListener(REFRAME_EVENT, handleReframe);
 
     return () => window.removeEventListener(REFRAME_EVENT, handleReframe);
@@ -200,6 +284,7 @@ export const Surface = (props: SurfaceProps) => {
         onLive = { setLiveBoard }
         onReveal = { revealBoard }
         onSpot = { props.onSpot }
+        onTarget = { handleTarget }
       />
     );
   });
@@ -241,7 +326,8 @@ export const Surface = (props: SurfaceProps) => {
       }}
       onInit = { (ref) => {
         setWrapper(ref.instance.wrapperComponent);
-        frameRef.current();
+        isPlacedRef.current = true;
+        viewRef.current.showPlace(undefined);
       } }
       onTransform = { (_ref, state) => {
         contentRef.current?.style.setProperty('--zoom', String(state.scale));
@@ -255,6 +341,7 @@ export const Surface = (props: SurfaceProps) => {
           'aria-label':  `${ props.title }, the boards`,
           // a press anywhere but on the live board, the desk past the boards included, ends it
           onPointerDown: (event) => {
+            letGo();
             if (!(event.target as Element).closest('.loupe-board-live'))
               setLiveBoard(null);
             props.onPress();
@@ -296,6 +383,23 @@ const glideMs = () =>
   matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : GLIDE_MS;
 const GLIDE_MS = 200;
 
+/** a board that loads, its late fonts and pictures: so long its element is still brought into sight */
+const WANTED_MS = 4000;
+/** a board that is live already tells where its element is in less than this */
+const BOARD_FIRST_MS = 60;
+
+/** where something lies over the surface, in its own px; nothing when it is not drawn */
+const coverOf = (
+  over: Element | null | undefined,
+  surface: Element,
+): Rect | undefined => {
+  const box = over?.getBoundingClientRect();
+  if (!box || box.width === 0) return undefined;
+  const { left, top } = surface.getBoundingClientRect();
+
+  return { h: box.height, w: box.width, x: box.left - left, y: box.top - top };
+};
+
 /** a press that moved this far, in screen px, is still a click */
 const CLICK_SLOP = 4;
 
@@ -305,6 +409,20 @@ interface MapPress {
   pointY: number;
   x:      number;
   y:      number;
+}
+
+/** the open ask's pin or the open comment's element, and its box in board px */
+interface Target {
+  box: Rect;
+  key: string;
+}
+
+interface Wanted {
+  /** his view when he asked for it, then the one it got; none when it is shown from anew */
+  from:    View | undefined;
+  isShown: boolean;
+  key:     string;
+  until:   number;
 }
 
 interface SurfaceProps {

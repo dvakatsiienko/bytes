@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { frameRect, revealRect, spreadPoints, wheelView } from './view.ts';
+import {
+  frameElement,
+  frameRect,
+  revealRect,
+  spreadPoints,
+  wheelView,
+} from './view.ts';
 
 const wheel = {
   ctrlKey:   false,
@@ -30,6 +36,46 @@ describe('frameRect on a surface narrower than its pad', () => {
     expect(
       frameRect({ h: 900, w: 1440, x: 0, y: 0 }, { h: 800, w: 10 }, 48).scale,
     ).toBeGreaterThan(0);
+  });
+});
+
+describe('frameElement', () => {
+  const board = { h: 900, w: 1440, x: 2000, y: 0 };
+  const button = { h: 40, w: 120, x: 2030, y: 830 };
+  const viewport = { h: 900, w: 1000 };
+  const seenAt = ({
+    scale,
+    x,
+    y,
+  }: {
+    scale: number;
+    x:     number;
+    y:     number;
+  }) => ({
+    bottom: y + (button.y + button.h) * scale,
+    left:   x + button.x * scale,
+  });
+
+  it('shows a small one at life size, with the board around it', () => {
+    const view = frameElement(button, board, undefined, viewport);
+    expect(view).toEqual({ scale: 1, x: 160 - 2000, y: 900 - 160 - 900 });
+  });
+
+  it('leaves his zoom alone when it is in sight, and not when something lies over it', () => {
+    const view = { scale: 0.6, x: -1190, y: 200 };
+    const map = { h: 150, w: 220, x: 0, y: 740 };
+    expect(frameElement(button, board, view, viewport)).toBeNull();
+    const low = { ...view, y: 270 };
+    expect(frameElement(button, board, low, viewport)).toBeNull();
+    const next = frameElement(button, board, low, viewport, map);
+    expect(next?.scale).toBe(0.6);
+    expect(seenAt(next ?? low).bottom).toBeLessThan(map.y);
+  });
+
+  it('comes nearer from a zoom nobody can read at', () => {
+    expect(
+      frameElement(button, board, { scale: 0.1, x: 0, y: 0 }, viewport)?.scale,
+    ).toBe(1);
   });
 });
 

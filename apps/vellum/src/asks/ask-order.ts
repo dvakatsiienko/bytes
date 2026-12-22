@@ -13,6 +13,18 @@ export const stepAsk = (
   return asks[ (index + direction + asks.length) % asks.length ]?.id;
 };
 
+/** the next one that waits for him, after this one and round again; none when nothing else does */
+export const nextOpenAsk = (
+  asks: readonly Pick<AskView, 'id' | 'isMoved' | 'state'>[],
+  currentId?: string,
+) => {
+  const at = asks.findIndex((ask) => ask.id === currentId) + 1;
+
+  return [ ...asks.slice(at), ...asks.slice(0, at) ].find(
+    (ask) => ask.id !== currentId && ask.state === 'open' && !ask.isMoved,
+  )?.id;
+};
+
 /** a locked moved ask is not dima's to answer, so it is left out */
 export const openCountOf = (
   asks: readonly Pick<AskView, 'isMoved' | 'state'>[],

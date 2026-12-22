@@ -67,6 +67,13 @@ export const useWriteComment = (job: string) => {
             one.kind === 'remove') &&
           one.comment === number,
       ),
+    /** his answer to it, or its end, is on its way: it waits for him no more */
+    isAnswered: (number: number) =>
+      writes.some(
+        (one) =>
+          (one.kind === 'reply' || one.kind === 'resolve') &&
+          one.comment === number,
+      ),
     /** something he pressed on it did not reach the server */
     isUnsaved: (number: number) =>
       unsavedOf(outbox, job).some(

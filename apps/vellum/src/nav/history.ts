@@ -20,6 +20,12 @@ export const navigate = (path: string, state: object | null = null) => {
   window.dispatchEvent(new PopStateEvent('popstate'));
 };
 
+/** a link that leads on by itself: Back goes to where he came from, not to it */
+export const leadOn = (path: string) => {
+  history.replaceState(null, '', path);
+  window.dispatchEvent(new PopStateEvent('popstate'));
+};
+
 /** a plain click stays in the page; a ⌘-click or a middle click still opens a tab */
 export const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>) =>
   follow(event, null);

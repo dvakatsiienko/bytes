@@ -21,6 +21,8 @@
 #   pins <port>                 an ask whose pin, question or board goes away under him: what is stuck is named, a note goes as a
 #                               comment; starts and stops its own server
 #   bar <port>                  who listens, where each comment stands, what is not sent, a dead server; its own server
+#   way <port>                  the way through a round: the next one that waits, the keys after a click on a board, where the
+#                               view goes, a job's bare link; two servers, <port> and the one above it
 #   links <port>                the links an agent gets for dima, and an open page older than the server's; its own server
 #   long <port>                 40 answers and 30 comments in one send, as the designer's Monitor gets them; its own server, no browser
 #   loads <port> [/path…]       opens the first path, moves in page to the rest (default /speak /speak/ask/1),
@@ -513,15 +515,17 @@ case "${1:-}" in
     [ "$(notes 'then the desk')" = 1 ] && [ -z "$(held)" ] && pass 'typed words: a press on the desk saves the note' \
       || fail 'typed words, the desk' "$(notes 'then the desk') on file, line «$(held)»"
 
-    # Enter keeps the focus, so a digit is typed and picks nothing
+    # Enter leads on to the next ask, and a digit the same hand still types picks nothing there
     agent-browser focus "${line}" >/dev/null
     agent-browser keyboard type 'an answer' >/dev/null
-    agent-browser eval "$(cat "${kit}/probes/enter-in-line.js")" >/dev/null
+    agent-browser eval "$(cat "${kit}/probes/enter-in-line.js"); window.dispatchEvent(new KeyboardEvent('keydown', { key: '2' }));" >/dev/null
     sleep 1
+    [[ "$(agent-browser get url)" == */speak/ask/1 ]] && [ "$(api '[.asks[] | [.state, .answer.pick]] | .[0:2] | tojson')" = '[["open",null],["answered",null]]' ] \
+      && pass 'typed words: Enter answers with the note and opens the next ask, and a digit typed right after it picks nothing' \
+      || fail 'typed words, Enter' "$(agent-browser get url), $(api '[.asks[] | [.state, .answer.pick]] | tojson')"
+    go '/speak/ask/2'
+    agent-browser focus "${line}" >/dev/null
     agent-browser keyboard type '2 more' >/dev/null
-    [ "$(held)" = '2 more' ] && [ "$(api '.asks[1] | [.state, .answer.pick] | tojson')" = '["answered",null]' ] \
-      && pass 'typed words: Enter answers with the note, keeps the focus, and a digit typed next picks nothing' \
-      || fail 'typed words, Enter' "line «$(held)», ask-2 $(api '.asks[1] | [.state, .answer.pick] | tojson')"
 
     # the server dies: the save says so, the words stay, also on another ask and after the restart
     kill "${pid}"
@@ -611,7 +615,8 @@ case "${1:-}" in
       && pass '5a a pick: 1 picks, 1 again unpicks, 2 moves it; the ask stays open, nothing is sent' \
       || fail '5a a pick' "${one} ${none} ${two}"
 
-    hold 0.02; ticked="$(said 1) $(tick)"; hold 0.02; unticked=$(said 1); press Enter; again=$(said 1)
+    # a tick opens the next ask, so the ticked one is opened again to read it
+    hold 0.02; go '/speak/ask/1'; ticked="$(said 1) $(tick)"; hold 0.02; unticked=$(said 1); press Enter; again=$(said 1)
     [[ "${off}" == 'tick, off, nothing to tick yet'* ]] && [ "${ticked}" = '["answered","put the strip on the page",false] ready, on, ' ] \
       && [ "${unticked}" = "${two}" ] && [[ "${again}" == '["answered"'* ]] && [ "$(sends)" = 0 ] \
       && pass '5b the tick: off with nothing said, and says why; a press reads «ready», again keeps the pick, Enter ticks, nothing is sent' \
@@ -620,7 +625,7 @@ case "${1:-}" in
     # ask-6 recommends option 2: read a moment too early, the Enter would tick that, or ask-5
     go '/speak/ask/5'
     node "${kit}/probes/keys-busy.mjs" "$(agent-browser get cdp-url)" "${port}" 300 j 2 1 Enter
-    sleep 1; fast="$(said 6) $(said 5)"; press 1
+    sleep 1; fast="$(said 6) $(said 5)"; go '/speak/ask/6'; press 1
     [ "${fast}" = '["answered","left",false] ["open",null,null]' ] \
       && pass '5b fast keys: j, 2, 1, Enter, all before the page draws once, tick option 1 of the next ask and nothing else' \
       || fail '5b fast keys' "ask-6 and ask-5: ${fast}"
@@ -671,7 +676,7 @@ case "${1:-}" in
     exit $((fails > 0))
     ;;
 
-  comments | presses | pins | long | bar | links)
+  comments | presses | pins | long | bar | links | way)
     port=${2:?port}
     probe=$1
     part() {
@@ -684,7 +689,7 @@ case "${1:-}" in
       "$0" stop "${again:-${pid}}" "${job}" >/dev/null
       return "${code}"
     }
-    case "${probe}" in comments) parts=(talk boards) ;; presses) parts=(gone hung) ;; *) parts=(all) ;; esac
+    case "${probe}" in comments) parts=(talk boards) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; *) parts=(all) ;; esac
     runs=()
     for index in "${!parts[@]}"; do part "${parts[${index}]}" $((port + index)) & runs+=($!); done
     for run in "${runs[@]}"; do wait "${run}" || fails=1; done

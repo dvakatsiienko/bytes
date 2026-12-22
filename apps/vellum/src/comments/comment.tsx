@@ -86,7 +86,12 @@ export const Comment = (props: CommentProps) => {
           { isMoved ? <MovedNote comment = { comment } /> : null }
           <Words words = { comment.words } />
           <UnsavedWords words = { write.unsavedWordsOf(comment.number) } />
-          <Answer comment = { comment } job = { job.name } write = { write } />
+          <Answer
+            comment = { comment }
+            job = { job.name }
+            write = { write }
+            onDone = { props.onDone }
+          />
         </div>
       ) : (
         <div className = 'flex flex-col gap-1 pr-3.5 pb-3 pl-8.5 text-sm wrap-break-word'>
@@ -250,6 +255,7 @@ const Answer = (
     // the press kept the focus in the line, and he is done with it
     if (document.activeElement instanceof HTMLTextAreaElement)
       document.activeElement.blur();
+    props.onDone();
   };
 
   return (
@@ -263,6 +269,10 @@ const Answer = (
             ? 'your answer'
             : 'your answer opens it again'
         }
+        // more words on one that waits for an agent end nothing
+        onEnter = { () => {
+          if (comment.turn === 'dima') props.onDone();
+        } }
         onLeave = { save }
         onSave = { save }
       />
@@ -342,5 +352,7 @@ interface CommentProps {
   isNext:  boolean;
   isOpen:  boolean;
   job:     JobView;
+  /** he answered or resolved it */
+  onDone:  () => void;
   write:   ReturnType<typeof useWriteComment>;
 }

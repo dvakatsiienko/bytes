@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { BuildBadge } from '@ui/kit/components/build-badge';
 
 import type { CommentView, JobView, Route } from '../../wire/index.ts';
-import { askIdOf, parseRoute } from '../../wire/index.ts';
+import { askIdOf, askPath, commentPath, parseRoute } from '../../wire/index.ts';
 import {
   AskPanel,
   looseCommentsOf,
+  nextOpenAsk,
   openCountOf,
   useJob,
   useSendPresses,
@@ -15,11 +16,12 @@ import {
   lineName,
   needsYou,
   NewLine,
+  nextNeedsYou,
   shownComments,
   useWriteComment,
 } from '@/comments';
 import { isMissing, isUnreachable } from '@/http';
-import { usePath } from '@/nav';
+import { leadOn, usePath } from '@/nav';
 import { CommentPointer, useCommentPointer } from '@/shell/comment-pointer';
 import { JobList } from '@/shell/job-list';
 import { Leader } from '@/shell/leader';
@@ -94,6 +96,17 @@ const Job = (props: JobProps) => {
   const { spot } = pointer;
   const writingNow = spot && lineName(job.name, 'open', spot.id);
   const [ withResolved, setWithResolved ] = useState(false);
+
+  // a job's bare link leads to the first that waits for him; inside the job the same path is the overview
+  const arrive = useEffectEvent(() => {
+    if (target.kind !== 'overview') return;
+    const firstAsk = nextOpenAsk(job.asks);
+    const firstComment = nextNeedsYou(job.comments);
+    if (firstAsk) leadOn(askPath(job.name, firstAsk));
+    else if (firstComment !== undefined)
+      leadOn(commentPath(job.name, firstComment));
+  });
+  useEffect(() => arrive(), []);
 
   // a board made of a template tells only once it is drawn whether an element is there
   const [ drawn, setDrawn ] = useState<ReadonlyMap<number, boolean>>(new Map());

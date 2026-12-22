@@ -31,11 +31,13 @@ export const JobList = (props: { missing?: string }) => {
   const isPending = pending.size > 0;
   // drawn once all are read, so none moves under his pointer, and one that hangs holds back no other for long
   const [ isLate, setIsLate ] = useState(false);
+  const hasNames = names.length > 0;
   useEffect(() => {
+    if (!hasNames) return;
     const timer = setTimeout(() => setIsLate(true), LATE_MS);
 
     return () => clearTimeout(timer);
-  }, []);
+  }, [ hasNames ]);
   // the ones that wait first, the newest first
   const order =
     isPending && !isLate
@@ -67,6 +69,11 @@ export const JobList = (props: { missing?: string }) => {
             onClick = { handleLinkClick }>
             { job }
           </a>
+          { view ? (
+            <span className = 'absolute right-5 text-xs/6 text-muted-foreground tabular-nums'>
+              round { view.round }
+            </span>
+          ) : null }
           <p className = 'flex items-center gap-2 text-sm text-muted-foreground tabular-nums'>
             { waits ? (
               <>

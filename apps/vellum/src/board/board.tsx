@@ -39,6 +39,14 @@ export const Board = (props: BoardProps) => {
     (props.isPointing ? hovered : null) ??
     props.line?.box;
 
+  // the box of the one before is still here for a moment after another ask opened
+  const pinTarget = pinRect?.id === props.pinId ? pinRect : undefined;
+  const target = props.pinId ? pinTarget : openBox;
+  const tellTarget = useEffectEvent(props.onTarget);
+  useEffect(() => {
+    if (target) tellTarget(props.pinId ?? String(props.openComment), target);
+  }, [ props.openComment, props.pinId, target ]);
+
   // the line from the panel ends on the ring
   useEffect(() => {
     window.dispatchEvent(new Event(MOVED_EVENT));
@@ -256,6 +264,8 @@ interface BoardProps {
   /** keyboard focus landed on the board's cover */
   onReveal:    (board: string) => void;
   onSpot:      (spot: Spot) => void;
+  /** where the open ask's pin or the open comment's element is, in board px, each time that changes */
+  onTarget:    (key: string, box: ElementBox) => void;
   openComment: number | undefined;
   /** the open ask's pin on this board, ringed */
   pinId:       string | undefined;

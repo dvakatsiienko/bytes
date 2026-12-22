@@ -1,6 +1,7 @@
 export {
   handleLinkClick,
   isInPlace,
+  leadOn,
   navigate,
   openInPlace,
   REFRAME_EVENT,

@@ -13,7 +13,8 @@
 - ✅ a deep link opens an ask at its pin
   - given a job's boards and asks.json with 3 asks
   - when dima opens `/speak/ask/2`, cold or from another ask
-  - then the view zooms to its board and a ring frames the pin within 2 px, at zoom 0.37 and 2.0, in Chrome
+  - then the pin is in sight with its board around it, never closer than life size, and a ring frames it within 2 px, at zoom 0.37 and 2.0, in Chrome
+  - and when it is in sight already at a zoom he can read, the view stays; out of sight it comes at his zoom; the link pressed again shows it anew
   - and the ring follows its pin when the board's own layout moves: late fonts, a panel opened in a live board, a scroll
   - decision: the ring is drawn by the app over the board, never injected into the comp — the board stays the comp
   - decision: the link is a path (`/speak/ask/2`, `/speak/board/<name>`), the job in its first segment — an ask is a place (bytes AGENTS.md, url shape); moves are client-side, so the boards never reload (dima, 2026-10-02)
@@ -39,6 +40,8 @@
   - when dima presses the tick beside the line, or Enter
   - then the ask reads «ready» and waits for the round; pressed again it is open, its pick and notes kept; any change takes the tick off
   - and with nothing picked or written the tick is off and says why, while Enter takes the recommendation and ticks it
+  - and the next ask that waits for him opens by itself, its element in sight; with none left the ticked one stays open
+  - and what he presses in the first 0.4 s there answers nothing: he has not read it
   - given the tick is held for 1.1 s, or ⌘Enter
   - then the ask is sent at once, and every ready one with it; let go after the fill shows, nothing happens
   - given one open ask is left
@@ -79,7 +82,7 @@
   - given a line half typed
   - when the page is reloaded, the server is stopped, or dima goes to another ask
   - then the words are saved, or still in that ask's line, or under the ask as «not saved yet»; the list marks the ask
-  - and the line keeps its focus while it saves, so a digit typed next picks nothing
+  - and Enter in it opens the next ask that waits; a digit still typed by the same hand picks nothing there
   - given the new round dropped the question, or gave its id to another
   - then the words show apart with their old question, until dima throws them away or makes them a comment with one press: on the element that still has the ask's pin, else on the whole board, with the old question in it
   - given an ask that loses its pin mid-line
@@ -125,13 +128,15 @@
 - ✅ a board made interactive
   - when dima clicks a board
   - then it takes hover and play; Esc returns to panning
+  - and `c`, `j`, `k`, the digits and Enter still work, unless he types in the board, or Enter is on a button of its own
 
 - ✅ the list of jobs
   - given the server's jobs folder holds two jobs
   - when dima opens `/`, or a link to a job that is not there
-  - then every job shows by name, one click from its boards, and the missing one is named
+  - then every job shows by name and round, one click from the first thing in it that waits for him, and the missing one is named
   - and each shows its board that waits for him, small and drawn for real, what waits there («5 asks, 3 comments») and when it last changed
   - and the ones that wait come first, the newest first, and they alone carry the lamp
+  - and a job's bare link, `/<job>`, opens the first ask that waits, else the first comment that does, else the overview; inside the job the same path is the overview
   - decision: the server holds every job, so no job is picked at its start; the logo leads here, the job's title to its overview
 - ✅ a restarted server is heard
   - given a board open while the server stops and starts again
@@ -152,6 +157,7 @@
   - when dima opens `/<job>/comments`, or one by its link `/<job>/comment/<n>`
   - then «needs you» stands first with its count, then «resolved, new», then the ones with the agents; the link frames the element
   - and he answers, resolves or reopens any of them, one an agent opened too; an answer on a resolved one opens it again
+  - and after Enter on an answer to one that waited for him, or a resolve, the next one that waits for him opens by itself
   - and one an agent resolved stays until he opened it and left it, or pressed «seen all»; the resolved ones show again on demand
   - and one with a word of his says where that is, in a word or two: not sent, sent, read by designer, clio is on it, waiting for clio
   - given his answer to a question clio opened

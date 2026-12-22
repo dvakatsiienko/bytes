@@ -1,5 +1,6 @@
 export {
   boundsOf,
+  frameElement,
   frameRect,
   MAX_SCALE,
   MIN_SCALE,
@@ -8,4 +9,4 @@ export {
   spreadPoints,
   wheelView,
 } from './view.ts';
-export type { Rect } from './view.ts';
+export type { Rect, View } from './view.ts';

@@ -1,9 +1,17 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 
 import type { AnswerInput, AskView, JobView } from '../../wire/index.ts';
-import { hasChoice, hasNotes, isLastOpen, isLocked } from '@/asks/ask-order.ts';
+import { askPath } from '../../wire/index.ts';
+import {
+  hasChoice,
+  hasNotes,
+  isLastOpen,
+  isLocked,
+  nextOpenAsk,
+} from '@/asks/ask-order.ts';
 import { useReadAsks } from '@/asks/client.ts';
 import { draftKey, draftOf, dropDraft, settleDraft } from '@/asks/drafts.ts';
+import { navigate } from '@/nav';
 import { addPress, isPressed } from '@/outbox';
 
 /** every way an ask is saved: a pick, a tick, leaving the line, or leaving the ask */
@@ -58,16 +66,24 @@ export const useSaveAnswer = (job: JobView, active: AskView | undefined) => {
       (one) => one.id === ask.id && one.question === ask.question,
     ) ?? ask;
 
-  /** picks it, or takes the pick back when it is the one in force */
-  const pick = (ask: AskView, choice: number | 'you decide') =>
-    save(ask, { pick: choiceOf(standing(ask)) === choice ? 'none' : choice });
+  // a tick opens the next ask by itself, and what the same hand still presses or types must not answer that one unread
+  const openedRef = useRef({ at: 0, id: '' });
+  const isUnread = ({ id }: AskView) =>
+    id === openedRef.current.id &&
+    performance.now() - openedRef.current.at < UNREAD_MS;
 
-  /** what stands is ready; with nothing said yet, the recommendation is */
+  /** picks it, or takes the pick back when it is the one in force */
+  const pick = (ask: AskView, choice: number | 'you decide') => {
+    if (isUnread(ask)) return;
+    save(ask, { pick: choiceOf(standing(ask)) === choice ? 'none' : choice });
+  };
+
+  /** what stands is ready; with nothing said yet, the recommendation is. Then the next one that waits for him opens */
   const tick = (pressed: AskView, sendNow: boolean) => {
     const ask = standing(pressed);
     const asks = readAsks();
     const isSaid = hasChoice(ask) || hasNotes(ask) || hasDraft(ask);
-    if (!isSaid && ask.recommend === undefined) return;
+    if (!isSaid && (ask.recommend === undefined || isUnread(ask))) return;
     // the server sees no half-typed words: saved first, they keep their ask open and the round here
     if (isLastOpen(asks, ask, () => false))
       for (const other of asks)
@@ -79,6 +95,10 @@ export const useSaveAnswer = (job: JobView, active: AskView | undefined) => {
       pick:    isSaid ? choiceOf(ask) : ask.recommend,
       sendNow: sendNow || undefined,
     });
+    const next = nextOpenAsk(readAsks(), ask.id);
+    if (!next) return;
+    openedRef.current = { at: performance.now(), id: next };
+    navigate(askPath(jobName, next));
   };
 
   const untick = (ask: AskView) => save(ask, { isReady: false });
@@ -106,6 +126,9 @@ export const useSaveAnswer = (job: JobView, active: AskView | undefined) => {
     untick,
   };
 };
+
+/** nobody has read a question this soon after it opened */
+const UNREAD_MS = 400;
 
 /** the choice as the page shows it, so a tick means what he sees; null keeps one that is no option any more */
 const choiceOf = (ask: AskView) =>

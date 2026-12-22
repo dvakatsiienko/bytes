@@ -7,7 +7,7 @@ import { commentPath, commentsPath } from '../../wire/index.ts';
 import type { useWriteComment } from '@/comments/client.ts';
 import { sawOf } from '@/comments/client.ts';
 import { Comment } from '@/comments/comment';
-import { groupOf, groupsOf } from '@/comments/comment-order.ts';
+import { groupOf, groupsOf, nextNeedsYou } from '@/comments/comment-order.ts';
 import type { Placed } from '@/comments/comment-order.ts';
 import { dropDraft, lineName, useDrafts } from '@/comments/drafts.ts';
 import { handleLinkClick, letterOf, navigate } from '@/nav';
@@ -113,6 +113,13 @@ export const CommentPanel = (props: CommentPanelProps) => {
           isOpen = { comment.number === openComment }
           job = { job }
           write = { write }
+          onDone = { () => {
+            const next = nextNeedsYou(
+              job.comments.filter(({ number }) => !write.isAnswered(number)),
+              comment.number,
+            );
+            if (next !== undefined) navigate(commentPath(job.name, next));
+          } }
         />
       );
     });

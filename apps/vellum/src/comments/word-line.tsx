@@ -40,7 +40,10 @@ export const WordLine = (props: WordLineProps) => {
         )
           return;
         event.preventDefault();
-        if (!event.repeat) event.currentTarget.blur();
+        if (event.repeat) return;
+        const hasWords = event.currentTarget.value.trim() !== '';
+        event.currentTarget.blur();
+        if (hasWords) props.onEnter?.();
       } }
     />
   );
@@ -51,6 +54,8 @@ interface WordLineProps {
   isFocused?:  boolean;
   label:       string;
   name:        string;
+  /** Enter saved words: he is done here, and not on his way elsewhere */
+  onEnter?:    () => void;
   /** he left the line; its words are saved then */
   onLeave:     () => void;
   /** the line is going away with words in it */

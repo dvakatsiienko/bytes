@@ -5,7 +5,7 @@ import { CheckIcon } from 'lucide-react';
 import type { AskView, JobView } from '../../wire/index.ts';
 import { Ask } from '@/asks/ask';
 import { AskLink } from '@/asks/ask-link';
-import { hasChoice, isLocked } from '@/asks/ask-order.ts';
+import { hasChoice, isLocked, nextOpenAsk } from '@/asks/ask-order.ts';
 import { useUnsavedAsks } from '@/asks/client.ts';
 import { draftKey, typeDraft, useDrafts } from '@/asks/drafts.ts';
 import { LeftDrafts } from '@/asks/note-line';
@@ -31,9 +31,7 @@ export const AskList = (props: AskListProps) => {
   useInSight(activeRef, active?.id);
 
   // with none open the lamp shows where to begin
-  const next = active
-    ? undefined
-    : job.asks.find((ask) => ask.state === 'open' && !isLocked(ask));
+  const next = active ? undefined : nextOpenAsk(job.asks);
 
   const askListJSX = job.asks.map((ask) => {
     const isActive = ask.id === active?.id;
@@ -67,7 +65,7 @@ export const AskList = (props: AskListProps) => {
               ? '-my-2 h-9 shrink-0 rounded-2xl pr-0'
               : 'rounded-t-2xl pt-3 pb-1',
           ) }>
-          <StateMark ask = { ask } isActive = { isActive } isNext = { ask === next } />
+          <StateMark ask = { ask } isActive = { isActive } isNext = { ask.id === next } />
           <span className = 'font-medium tabular-nums'>{ ask.id }</span>
           <span
             className = { cn(

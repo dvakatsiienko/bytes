@@ -263,6 +263,8 @@ const gone = async () => {
   const written = comments().length;
   key('Enter');
   await rest(100);
+  // a tick leads on to the next ask
+  await at('/ask/1');
   await pressButton('send all');
   await pressButton('reopen');
   await at('/comment/2');
