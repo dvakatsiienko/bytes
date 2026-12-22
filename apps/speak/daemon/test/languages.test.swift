@@ -39,12 +39,13 @@ enum LanguagesTest {
             for text in texts {
                 stage.read(spokenChunks(of: text))
                 await settle()
+                if script.values.joined().contains(where: { if case .failsLate = $0 { true } else { false } }) { try? await Task.sleep(for: .milliseconds(200)) }
             }
             // each voice as it speaks, and each wait a cyrillic part was given
             let heard = stage.calls.compactMap { call -> String? in
                 if call.hasPrefix("«read "), call.contains(" → ") { return String(call.dropLast().split(separator: " ").last!) }
                 let isCyrillic = call.unicodeScalars.contains { (0x0400...0x04FF).contains($0.value) }
-                return isCyrillic && !call.hasPrefix("ahead") ? call.range(of: "in [0-9]+$", options: .regularExpression).map { "(\(call[$0]))".replacingOccurrences(of: "299[0-9]", with: "3000", options: .regularExpression) } : nil
+                return isCyrillic && !call.hasPrefix("ahead") ? call.range(of: "in [0-9]+$", options: .regularExpression).map { "(\(call[$0]))".replacingOccurrences(of: "299[0-9]", with: "3000", options: .regularExpression).replacingOccurrences(of: "28[0-9][0-9]", with: "28NN", options: .regularExpression) } : nil
             }
             rows.append((name, heard.joined(separator: " "), want))
         }
@@ -60,6 +61,8 @@ enum LanguagesTest {
         await row("a key that is missing", [.elevenlabs: [.fails(EngineError.noKey)]], [ukrainian], "kokoro (in 3000) system kokoro")
         await row("one miss leaves the good voice its next part", [.elevenlabs: [after(3500)]], ["One біла two біла three"], "kokoro (in 3000) system kokoro (in 3000) elevenlabs kokoro")
         await row("kokoro slow on the english after the phrase", [.kokoro: [.plays, after(4000)]], [ukrainian + ". Next."], "kokoro (in 3000) elevenlabs fish kokoro")
+        let two: [Engine] = [.elevenlabs, .fish, .system]
+        await row("two good voices share the 3 s, the read's own voice among them", [.elevenlabs: [.plays, .failsLate(EngineError.timeout)], .fish: [after(2900)]], cyrillic: two, ["біла two біла"], "(in 3000) elevenlabs kokoro (in 3000) (in 28NN) system")
         await row("a phrase the mac's voice alone speaks", [:], cyrillic: [.system], [ukrainian], "kokoro system kokoro")
         let stage = Stage()
         stage.chain = [.kokoro, .fish, .system]

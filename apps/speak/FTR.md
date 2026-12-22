@@ -158,7 +158,7 @@
   - given ten sentences late in a row, then each is asked of kokoro and none turns it off
   - given a cover voice, then it is asked for nothing past its sentence, so it spends no credits on the next
   - given a read that ends or is stopped with covered sentences, then the log says how many and the silence before each
-  - kokoro's errors and what each costs, a preview's nothing:
+  - kokoro's errors and what each costs, a preview's nothing (one that finds the server gone starts it, and benches nothing):
     - its 3 s run out, or the request's own timeout → that sentence
     - a refused text (a 4xx), or an answer with no sound → that sentence
     - a 5xx or a lost connection → asked once more within the same 3 s, then that sentence; the third in a row benches it and its server is asked until it answers
@@ -167,13 +167,13 @@
   - decision: a bounded silence beats one voice inside a sentence (clio, 22 Dec, on the piece kokoro was late on after it read the one before)
 - ⬜ a mixed read: each language keeps its own voice
   - given «White bean is біла квасоля, the common one», then the voices go kokoro, elevenlabs, kokoro, and the next press starts on kokoro; the same when the text opens in ukrainian, and when elevenlabs is refused, the english is still kokoro's
-  - given a ukrainian or russian part, then the good voices of its chain have 3 s of quiet to begin, a longer budget kept, before the mac's own voice reads it, once; it is asked for while the part before it plays; the next such part asks the good voice again
+  - given a ukrainian or russian part, then the good voices of its chain have 3 s of quiet to begin between them, before the mac's own voice reads it, once; it is asked for while the part before it plays; the next such part asks the good voice again
   - given a good voice refused (no quota, no key), then the next voice of that chain reads at once; given one that answers «too many asks at once», then that costs the sentence, never an hour
   - given a cyrillic part, then its own letters tell the language (і ї є ґ, or ы э ъ ё); one with none of them takes the language of the told part before it, else after it, else ukrainian
   - given a read that opens in english, then kokoro is asked first with nothing before it
 - ⬜ kokoro's server comes back by itself
-  - given its server is killed in a read, then the read goes on in another voice, the server is started again once, and the first press after it answers is kokoro's; a read that began while it was down keeps the voice that began it
-  - given it is stuck, then it is stopped and started once, and the log says so: stuck is three asks in a row silent, its cpu at rest between them and still at rest 10 s after the third, even when its health page answers; never twice within a minute
+  - given its server is killed in a read, then the read goes on in another voice, the server is started again once, and the first press after it answers is kokoro's; until then one voice stands in, asked ahead as a lead is; a read that began while it was down keeps the voice that began it
+  - given it is stuck, then it is stopped and started once, and the log says so: stuck is three asks in a row silent, its cpu at rest while each waits and still at rest 10 s after the third, even when its health page answers, the asks of a server that is being brought back among them; never twice within a minute
   - given it is only slow, its cpu burning, then it is never restarted
   - given a process on its port that was not started with speak's exact words, then it is left alone; a server an older daemon started is speak's
   - given `speak:try`, then no server is started, stopped or restarted

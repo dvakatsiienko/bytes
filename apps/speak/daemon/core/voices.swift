@@ -23,6 +23,7 @@ final class Voices: ChunkVoices {
     func hasKey(_ engine: Engine) -> Bool { keys[engine] != nil }
     func reloadMissingKeys() { keys.reloadIfMissing() }
     func reviveServer(of engine: Engine) { Task { await servers[engine]?.revive() } }
+    func serverIsAsked(_ engine: Engine) { servers[engine]?.isAsked() }
     func serverWasSilent(_ engine: Engine) { servers[engine]?.wasSilent() }
     func serverAnswered(_ engine: Engine) { servers[engine]?.answered() }
 

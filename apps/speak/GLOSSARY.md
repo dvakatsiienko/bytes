@@ -18,8 +18,8 @@
 - **first audio budget** — how long a cloud engine may take to start speaking before the chain moves on; 3 s for ukrainian and russian, whose good voices are all in the cloud
 - **benched** — an engine the daemon skips for a while after a quota, auth or network failure; kokoro only when its server is gone, stuck or broke three times in a row, never for being slow, and until the server answers
 - **restarting** — kokoro benched while its server is down: the card's word until the server answers
-- **stuck** — kokoro's server silent on three asks in a row with its cpu at rest; a slow one burns cpu and is only waited out
-- **cover voice** — the voice that reads one sentence kokoro was late on; kokoro still leads the read and reads the next one
+- **stuck** — kokoro's server silent on three asks in a row, its cpu at rest while each waits; a slow one burns cpu and is only waited out
+- **cover voice** — the voice that reads one sentence kokoro was late on or failed; kokoro still leads the read and reads the next one
 - **no quota** — an engine its provider reports out of credits, found by the daemon's quota probe (at start, on a status older than 10 min, right after a refused request); benched until the provider's refill date (elevenlabs) or for an hour (fish's api balance), and cleared once that time passed, when the probe sees more than at the refusal, or when the engine next succeeds
 - **x-speak** — the resident daemon (`daemon/`) that owns the hotkeys (F4 reads, or pauses / resumes with nothing selected; ⇧F4 pauses / resumes; F5 stops), the engines and the settings file
 - **one output** — the daemon's audio engine, which every voice plays through

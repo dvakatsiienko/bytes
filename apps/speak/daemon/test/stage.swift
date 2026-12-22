@@ -162,6 +162,7 @@ final class PlantedVoices: ChunkVoices {
     func reviveServer(of engine: Engine) { call("revive \(engine.rawValue)") }
     // each ask of a local server it was silent on, or answered
     private(set) var silences: [Bool] = []
+    func serverIsAsked(_ engine: Engine) {}
     func serverWasSilent(_ engine: Engine) { silences.append(true) }
     func serverAnswered(_ engine: Engine) { silences.append(false) }
 }

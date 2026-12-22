@@ -57,7 +57,6 @@ final class KokoroServer {
         guard mayStart, !isReviving else { return }
         isReviving = true
         defer { isReviving = false }
-        onDown()
         var wait = retry
         while await !warm() {
             try? await Task.sleep(for: wait)
@@ -65,8 +64,8 @@ final class KokoroServer {
         }
     }
 
-    // an ask it was silent on for the whole wait. a busy server spends cpu between two of them, a stuck one none: three
-    // in a row at rest, and still at rest a look later, is stuck, whatever its health page says (FRM-774)
+    // an ask it was silent on for the whole wait. a busy server spends cpu while it is asked, a stuck one none: three in
+    // a row at rest, and still at rest a look later, is stuck, whatever its health page says (FRM-774)
     func wasSilent() {
         guard mayStart, let pid = server.listener, let cpu = server.cpuSeconds(of: pid) else { return answered() }
         let isAtRest = silent.map { $0.pid == pid && cpu - $0.cpu < restingCpu } ?? false
@@ -80,6 +79,12 @@ final class KokoroServer {
         }
     }
 
+    // its cpu counts from here: what an idle one used since the last silence is no work
+    func isAsked() {
+        guard let pid = silent?.pid, let cpu = server.cpuSeconds(of: pid) else { return }
+        silent?.cpu = cpu
+    }
+
     func answered() { silent = nil }
 
     private func restartIfStuck() async {
@@ -89,6 +94,7 @@ final class KokoroServer {
         self.silent = nil
         write("kokoro: stuck, \(silent.asks) asks unanswered and no cpu used — stopping its server")
         guard await stop(silent.pid) else { return }
+        onDown()
         await revive()
     }
 
@@ -124,13 +130,18 @@ final class KokoroServer {
             guard mayStart, await starts() else { return false }
         }
         // one word, so the model is loaded before a press asks for it
+        isAsked()
         do {
-            var (status, _) = try await net.whole(Kokoro.request("Ready.", settings()))
+            var word = try Kokoro.request("Ready.", settings())
+            // its model may still load
+            word.timeoutInterval = 20
+            var (status, _) = try await net.whole(word)
             // a server an older x-speak started has no marks route; its reads go to the plain one
             if status == 404 { (status, _) = try await net.whole(Kokoro.plainRequest("Ready.", settings())) }
             guard status == 200 else { throw EngineError.status(status) }
         } catch {
             write("kokoro: its first word failed — \(error)")
+            if serverFailure(error) == .slow { wasSilent() }
             return false
         }
         answered()
@@ -141,6 +152,7 @@ final class KokoroServer {
 
     // answers once it is up. one still loading is waited for again, never joined by a second
     private func starts() async -> Bool {
+        isAsked()
         if !server.isRunning, server.listener == nil {
             do {
                 try server.start(with: Kokoro.serverEnvironment)
@@ -162,6 +174,7 @@ final class KokoroServer {
             try? await Task.sleep(for: pause)
         }
         write("kokoro: server not answering yet")
+        wasSilent()
         return false
     }
 

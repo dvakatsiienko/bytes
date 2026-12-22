@@ -68,7 +68,7 @@ enum KokoroStaysTest {
             stage.voices.keyless = keyless
             stage.read(parts)
             await settle()
-            rows.append((name, asks(stage).replacingOccurrences(of: "in (8[0-9][0-9]|900)", with: "in 900", options: .regularExpression), want))
+            rows.append((name, asks(stage).replacingOccurrences(of: "in (8[0-9][0-9]|900)", with: "in 900", options: .regularExpression).replacingOccurrences(of: "in 299[0-9]", with: "in 3000", options: .regularExpression), want))
         }
         let two = Stage.chunks("One. Two.")
         await row("kokoro first, nothing before it", [:], two, "kokoro One. in 3000 | kokoro Two. in 3000")
@@ -81,6 +81,16 @@ enum KokoroStaysTest {
                   "kokoro One. in 3000 | fish One. in 900 | system One. | kokoro One.")
         await row("a text it refused is not asked again", [.kokoro: [.fails(EngineError.status(400))], .fish: [.fails(EngineError.status(422))], .system: [.fails(EngineError.noVoice)]], [two[0]],
                   "kokoro One. in 3000 | fish One. in 900 | system One.")
+        await row("its server dies on the first sentence: the cover leads the read", [.kokoro: [.fails(URLError(.networkConnectionLost)), .fails(URLError(.cannotConnectToHost))]], two,
+                  "kokoro One. in 3000 | kokoro One. in 3000 | fish One. in 900 | ahead fish Two. | fish Two. in 3000")
+        await row("its server gone in the read: the voice that stands in is steady, and asks ahead", [.kokoro: [.plays, .fails(URLError(.cannotConnectToHost))], .fish: [.plays, .after(1500)]], Stage.chunks("One. Two. Three. Four."),
+                  "kokoro One. in 3000 | kokoro Two. in 3000 | fish Two. in 900 | ahead fish Three. | fish Three. in 3000 | ahead fish Four. | fish Four. in 3000")
+        // a break 150 ms in: the second ask gets what is left of the one wait
+        let late = stage([.kokoro: [.failsLate(EngineError.status(500))]])
+        late.read("One.")
+        try? await Task.sleep(for: .milliseconds(250))
+        let waits = asks(late).matches(of: #/in (\d+)/#).map { Int($0.output.1)! }
+        rows.append(("a late break: its second ask gets what is left of the 3 s", "\(waits.count) \(waits.first ?? 0) \((2500...2850).contains(waits.last ?? 0))", "2 3000 true"))
         return check("kokoro's asks", rows)
     }
 

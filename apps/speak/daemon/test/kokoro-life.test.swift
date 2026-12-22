@@ -33,16 +33,32 @@ enum KokoroLifeTest {
             await until { isOver(2) }
             let heard = { (read: Int) in lines.filter { $0.hasPrefix("read \(read): chunk") && $0.contains(" → ") }.map { String($0.split(separator: " ").last!) } }
             let first = heard(1)
-            rows.append((name, "\(first.count) heard, \(first[0]) first, then \(heard(2).joined()); \(machine.told)", want))
+            let counted = lines.contains { $0.hasPrefix("read 1: ") && $0.hasSuffix("kokoro's server restarted 1×") } ? ", counted" : ""
+            rows.append((name, "\(first.count) heard, \(first[0]) first, then \(heard(2).joined()); \(machine.told)\(counted)", want))
+            // each silence the log tells: kokoro's wait at the most, and what the cover took to begin
+            let silences = lines.filter { $0.contains("silence before each") }.flatMap { $0.matches(of: #/(\d+) ms/#).map { Int($0.output.1)! } }
+            if name.hasPrefix("slow every time") { rows.append(("ten silences, each the wait and no more", "\(silences.count) \(silences.allSatisfy { (15..<60).contains($0) })", "11 true")) }
         }
         await row("it lives", { _ in }, "10 heard, kokoro first, then kokoro; started 0, ended 0")
-        await row("killed in a read", { $0.diesAt = 3 }, "10 heard, kokoro first, then kokoro; started 1, ended 0")
-        await row("killed before a read", { $0.dies() }, "10 heard, system first, then kokoro; started 1, ended 0")
-        await row("its renders hang while its health page answers", { $0.hangsAt = 2 }, "10 heard, kokoro first, then kokoro; started 1, ended 1")
-        await row("the same, and it does not hear the first signal", { $0.hangsAt = 2; $0.isDeaf = true }, "10 heard, kokoro first, then kokoro; started 1, ended 2")
+        await row("killed in a read", { $0.diesAt = 3 }, "10 heard, kokoro first, then kokoro; started 1, ended 0, counted")
+        await row("killed before a read", { $0.dies() }, "10 heard, system first, then kokoro; started 1, ended 0, counted")
+        await row("its renders hang while its health page answers", { $0.hangsAt = 2 }, "10 heard, kokoro first, then kokoro; started 1, ended 1, counted")
+        await row("the same, and it does not hear the first signal", { $0.hangsAt = 2; $0.isDeaf = true }, "10 heard, kokoro first, then kokoro; started 1, ended 2, counted")
         await row("slow every time with its cpu burning", { $0.isSlow = true }, "10 heard, system first, then system; started 0, ended 0")
         await row("a try run, killed", mayStart: false, { $0.diesAt = 3 }, "10 heard, kokoro first, then system; started 0, ended 0")
         await row("a try run, hung", mayStart: false, { $0.hangsAt = 2 }, "10 heard, kokoro first, then system; started 0, ended 0")
+        let machine = PlantedMachine()
+        machine.dies()
+        let kokoro = KokoroServer(machine, net: machine, settings: { EngineConfig() }, mayStart: true, pause: .milliseconds(1), log: { _ in })
+        let player = Player(device: EndingAudio(), settling: .zero, log: { _ in })
+        let voices = Voices(EngineParts(net: machine, mac: PlantedMac()), player: player, keys: Keys(run: nil, log: { _ in }), servers: [.kokoro: kokoro])
+        var states: [String] = []
+        let speaker = Speaker(player: player, voices: voices, pill: PlantedPill { _ in }, settings: { Stage.config([.kokoro, .system], 900, volume: 100, gain: 1) }, toChunks: { spokenChunks(of: $0, chain: $1.map(soloChain)) }, log: { _ in })
+        kokoro.onDown = { speaker.serverIsDown(of: .kokoro) }
+        kokoro.onRestart = { states.append(speaker.health()["kokoro"]!.state.rawValue) }
+        _ = speaker.preview("Sample.", with: .kokoro, settings: EngineConfig())
+        await until { !states.isEmpty }
+        rows.append(("a preview of a dead one starts it, and benches nothing", "\(states.joined()); \(machine.told)", "live; started 1, ended 0"))
         return check("kokoro's life in a read", rows)
     }
 
@@ -56,16 +72,25 @@ enum KokoroLifeTest {
             try? await Task.sleep(for: .milliseconds(50))
             rows.append((name, machine.told, want))
         }
-        let silences = { (count: Int) in { (kokoro: KokoroServer, _: PlantedMachine) async in for _ in 0..<count { kokoro.wasSilent() } } }
+        // an ask, its silence, and what the server did meanwhile
+        let ask = { (kokoro: KokoroServer, during: () -> Void) in
+            kokoro.isAsked()
+            during()
+            kokoro.wasSilent()
+        }
+        let silences = { (count: Int) in { (kokoro: KokoroServer, _: PlantedMachine) async in for _ in 0..<count { ask(kokoro, {}) } } }
         let ended = "started 1, ended 1", left = "started 0, ended 0"
         await row("three asks silent, its cpu at rest", silences(3), ended)
         await row("two asks silent", silences(2), left)
         await row("an answer between them", { kokoro, _ in
             kokoro.wasSilent(); kokoro.wasSilent(); kokoro.answered(); kokoro.wasSilent()
         }, left)
-        await row("cpu used between the asks", { kokoro, machine in
-            for _ in 0..<3 { kokoro.wasSilent(); machine.works() }
+        await row("cpu used while it is asked", { kokoro, machine in
+            for _ in 0..<3 { ask(kokoro, machine.works) }
         }, left)
+        await row("asks far apart: an idle server's own cpu between them is no work", { kokoro, machine in
+            for _ in 0..<3 { machine.works(); ask(kokoro, {}) }
+        }, ended)
         await row("cpu used after the third", { kokoro, machine in
             for _ in 0..<3 { kokoro.wasSilent() }
             machine.works()
@@ -112,18 +137,20 @@ enum KokoroLifeTest {
             let machine = PlantedMachine()
             var told: [String] = []
             setup(machine)
-            let kokoro = KokoroServer(machine, net: machine, settings: { EngineConfig() }, mayStart: true, pause: .milliseconds(1), retry: .milliseconds(1), log: { _ in })
-            kokoro.onDown = { told.append("down") }
+            let kokoro = KokoroServer(machine, net: machine, settings: { EngineConfig() }, mayStart: true, pause: .milliseconds(1), retry: .milliseconds(1), look: .milliseconds(5), log: { _ in })
+            kokoro.onDown = { told.append("stuck") }
             kokoro.onRestart = { told.append("restarted") }
             kokoro.onWarm = { told.append("warm") }
-            async let first: Void = kokoro.revive()
-            async let second: Void = kokoro.revive()
-            _ = await (first, second)
+            let asks = [Task { await kokoro.revive() }, Task { await kokoro.revive() }]
+            await until { told.contains("warm") }
+            asks.forEach { $0.cancel() }
             rows.append((name, told.joined(separator: " "), want))
         }
-        await row("down: started once, though asked for twice", { $0.dies() }, "down restarted warm")
-        await row("one that will not start is tried again", { $0.dies(); $0.refusals = 3 }, "down restarted warm")
-        await row("one that answers again by itself is not started", { _ in }, "down warm")
+        await row("down: started once, though asked for twice", { $0.dies() }, "restarted warm")
+        await row("one that will not start is tried again", { $0.dies(); $0.refusals = 3 }, "restarted warm")
+        await row("one that answers again by itself is not started", { _ in }, "warm")
+        await row("one that hangs on its word is stuck: stopped and started", { $0.hangsAt = 1; $0.timesOut = true }, "stuck restarted warm")
+        await row("one whose health page hangs too", { $0.hangsAt = 1; $0.timesOut = true; $0.isMute = true }, "stuck restarted warm")
         return check("kokoro revived", rows)
     }
 }
@@ -146,6 +173,10 @@ final class PlantedMachine: LocalServer, Net {
     var hangsAt: Int?
     var isSlow = false
     var isDeaf = false
+    // a hung ask ends by its own timeout
+    var timesOut = false
+    // its health page hangs with it
+    var isMute = false
     var refusals = 0
     var onCommand: (() -> Void)?
     var onEnd: (() -> Void)?
@@ -178,7 +209,7 @@ final class PlantedMachine: LocalServer, Net {
             throw EngineError.timeout
         }
         started += 1
-        (hangsAt, diesAt) = (nil, nil)
+        (hangsAt, diesAt, isMute) = (nil, nil, false)
         process = (process.map { $0.pid + 1 } ?? 101, command, true)
     }
 
@@ -188,13 +219,19 @@ final class PlantedMachine: LocalServer, Net {
     private func answer(_ request: URLRequest) async throws -> (status: Int, body: Data) {
         await Task.yield()
         guard listener != nil else { throw URLError(.cannotConnectToHost) }
-        if request.url?.lastPathComponent == "docs" { return (200, Data()) }
+        if request.url?.lastPathComponent == "docs" {
+            if isMute { throw URLError(.timedOut) }
+            return (200, Data())
+        }
         renders += 1
         if let diesAt, renders >= diesAt {
             process = nil
             throw URLError(.networkConnectionLost)
         }
-        if let hangsAt, renders >= hangsAt { try await Task.sleep(for: .seconds(60)) }
+        if let hangsAt, renders >= hangsAt {
+            if timesOut { throw URLError(.timedOut) }
+            try await Task.sleep(for: .seconds(60))
+        }
         if isSlow {
             cpu += 1
             try await Task.sleep(for: .seconds(60))

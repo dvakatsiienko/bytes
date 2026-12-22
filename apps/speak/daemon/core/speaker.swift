@@ -15,6 +15,8 @@ protocol ChunkVoices: AnyObject {
     func balances(_ settings: (Engine) -> EngineConfig) async -> [Engine: Balance]
     // a down server: started again until it answers
     func reviveServer(of engine: Engine)
+    // a local server's asks, and which it answered: three silent ones in a row may be a stuck one
+    func serverIsAsked(_ engine: Engine)
     func serverWasSilent(_ engine: Engine)
     func serverAnswered(_ engine: Engine)
 }
@@ -220,6 +222,10 @@ final class Speaker: ReadTarget {
             var proven: [Lang: Engine] = [:]
             // the voice that reads the rest of a sentence the local server was late on; the lead stays the server's
             var cover: Engine?
+            // who reads while a language's lead, the local server, is down
+            var standIns: [Lang: Engine] = [:]
+            // the sentence before the next piece was another's than its lead's: its later pieces are not counted again
+            var hasCovered = false
             // a preview asks an engine benched before it began
             let ignored = only == nil ? [:] : skipUntil
             let benched = { self.skipUntil.filter { ignored[$0.key] != $0.value } }
@@ -248,8 +254,10 @@ final class Speaker: ReadTarget {
                 }
                 if !chunk.isRestOfSentence { cover = nil }
                 let lead = leads[chunk.lang]
-                let trusted = cover ?? proven[chunk.lang]
-                let engines = candidates(chain: saved().chain, lang: chunk.lang, only: only, benched: benched(), lead: cover ?? lead, now: Date())
+                let isDown = { (engine: Engine) in (benched()[engine] ?? .distantPast) > Date() }
+                let standIn = lead.map(isDown) == true ? standIns[chunk.lang] : nil
+                let trusted = cover ?? standIn ?? proven[chunk.lang]
+                let engines = candidates(chain: saved().chain, lang: chunk.lang, only: only, benched: benched(), lead: cover ?? standIn ?? lead, now: Date())
                 let able = engines.filter { !$0.isCloud || voices.hasKey($0) }
                 if let server = rendersAhead(engines, lead: trusted, isPlaying: player.isPlaying) {
                     voices.openAhead(chunk, with: server, settings: settings(server))
@@ -260,7 +268,7 @@ final class Speaker: ReadTarget {
                 // the local server this chunk was taken from, not down: whoever reads it covers for it
                 var missed: Engine?
                 let server = lead?.facts.isLocalServer == true ? lead : nil
-                let covers = { (engine: Engine) in (server ?? (lead == nil ? missed : nil)).flatMap { $0 == engine ? nil : $0 } }
+                let covers = { (engine: Engine) in (server ?? (lead == nil ? missed : nil)).flatMap { $0 == engine || isDown($0) ? nil : $0 } }
                 var line = engines
                 var slow: Set<Engine> = []
                 var isLastResort = false
@@ -289,6 +297,7 @@ final class Speaker: ReadTarget {
                         if deadline! <= .zero { continue }
                     }
                     let asked = ContinuousClock.now
+                    if engine.facts.isLocalServer, only == nil { voices.serverIsAsked(engine) }
                     let stopped = { if isHeard { self.write("\(part) → \(engine.rawValue), stopped") } }
                     do {
                         try await voices.speak(chunk, with: engine, settings: { self.settings(engine) }, deadline: deadline, onMarks: lights) { isCached in
@@ -307,7 +316,8 @@ final class Speaker: ReadTarget {
                             wasAsked = !isCached
                             self.tally?.heard(engine)
                             let server = covers(engine)
-                            if server != nil, cover == nil { self.covered.append(silence) }
+                            if engine != lead, lead?.facts.isLocalServer == true || server != nil, !chunk.isRestOfSentence || !hasCovered { self.covered.append(silence) }
+                            hasCovered = engine != lead
                             if parts.indices.contains(index + 1) { self.openAhead(parts[index + 1], with: engine, of: chunk.lang, coveringFor: server, only: only, benched: benched(), leads: leads) }
                         }
                         // a voice may return normally from a stop
@@ -322,6 +332,8 @@ final class Speaker: ReadTarget {
                         if let server = covers(engine) {
                             cover = engine
                             leads[chunk.lang] = server
+                        } else if let server, server != engine {
+                            standIns[chunk.lang] = engine
                         // the mac's voice reads a ukrainian or russian chunk the good one missed, and leads no other
                         } else if engine.isCloud ? isHeard : chunk.lang == .en {
                             if let lead, lead != engine { write("voice switch: \(lead.rawValue) → \(engine.rawValue) mid-read") }
@@ -343,11 +355,11 @@ final class Speaker: ReadTarget {
                                 askedFirst = asked
                                 line.insert(engine, at: 0)
                             }
-                            if !decision.isDown { missed = engine }
+                            missed = decision.isDown ? nil : engine
                             if deadline != nil, serverFailure(error) == .slow { slow.insert(engine) }
                         }
                         // a wait that was never the cloud's budget takes none of it and gives none back
-                        if !isOnBudget(engine, lead: trusted) {
+                        if chunk.lang == .en ? !isOnBudget(engine, lead: trusted) : !engine.isCloud {
                             budgetEnds = budgetEnds.map { $0 + (.now - asked) } ?? newBudget()
                         } else if budgetEnds == nil {
                             budgetEnds = player.quietSince.map { $0 + .milliseconds(firstAudioMs) }
