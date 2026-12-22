@@ -1,0 +1,69 @@
+import { Button } from '@ui/kit/components/button';
+import { CheckIcon } from 'lucide-react';
+
+import type { AskView } from '../../wire/index.ts';
+import { ignoreRepeat, isSent } from '@/asks/ask-order.ts';
+import { useHold } from '@/asks/use-hold.ts';
+
+/** the tick beside the line: a tap makes the ask ready or takes that back, a hold sends it now */
+export const TickButton = (props: TickButtonProps) => {
+  // words in the line are not in the answer yet, so the next press ticks them too
+  const isTicked = props.ask.state !== 'open' && !props.hasDraft;
+  const isDone = isSent(props.ask) && !props.hasDraft;
+  const press = () => (isTicked ? props.onUntick() : props.onTick(false));
+  const { fillRef, handlePointerDown } = useHold(
+    JSON.stringify([ props.ask.id, props.ask.state, props.ask.answer ]),
+    {
+      // the designer has it already
+      hold: () => {
+        if (!isDone) props.onTick(true);
+      },
+      tap: press,
+    },
+  );
+  const label = (() => {
+    if (isDone) return 'sent';
+    if (isTicked) return 'ready';
+
+    return props.isLast ? 'send the round' : 'tick';
+  })();
+
+  return (
+    <Button
+      aria-describedby = { props.hintId }
+      aria-pressed = { isTicked }
+      className = 'relative h-9 min-w-20 overflow-hidden'
+      disabled = { !props.canTick }
+      type = 'button'
+      variant = { isTicked ? 'default' : 'outline' }
+      // the pointer's own press is told apart above; a key's click has no detail
+      onClick = { (event) => {
+        if (event.detail === 0) press();
+      } }
+      onKeyDown = { ignoreRepeat }
+      // the press leaves the focus in the line, so its words go with the tick, in one save
+      onMouseDown = { (event) => event.preventDefault() }
+      onPointerDown = { handlePointerDown }>
+      <span
+        ref = { fillRef }
+        aria-hidden
+        className = 'absolute inset-0 origin-left scale-x-0 bg-current opacity-20'
+      />
+      <CheckIcon aria-hidden className = { isTicked ? '' : 'opacity-40' } />
+      { label }
+    </Button>
+  );
+};
+
+export interface TickButtonProps {
+  ask:      AskView;
+  /** something is picked or written */
+  canTick:  boolean;
+  hasDraft: boolean;
+  /** the line that says why the tick is off */
+  hintId:   string;
+  /** its tick sends the round */
+  isLast:   boolean;
+  onTick:   (sendNow: boolean) => void;
+  onUntick: () => void;
+}

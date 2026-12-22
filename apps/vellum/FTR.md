@@ -22,24 +22,40 @@
   - then the ask says «target moved» and the view frames the whole board, never an empty zoom
   - and the ask is locked until the designer pins it again: no pick, no note, no reopen; it is left out of the open count, the bar, «send to designer» and «all answered», and an answer it already had stays on file, unsent
   - decision: a moved ask is locked, not answered blind (dima, 2026-10-02)
-- ✅ answering an ask
-  - makes: a line in the reply log, `studio/jobs/<job>/replies/round-<n>.jsonl`: the ask id and its question, the pick by its words, the note, the board revision, the time
-  - given an open pick ask
-  - when dima presses Enter
-  - then the recommended option is the answer and the ask shows «answered»; pressing `2` picks option 2
+- ✅ picking an answer
+  - makes: a line in the reply log, `studio/jobs/<job>/replies/round-<n>.jsonl`: the ask id and its question, the pick by its words, the note, the tick, the board revision, the time
+  - given an open ask
+  - when dima presses an option, or its key `1` to `9`
+  - then it is picked, pressed again it is unpicked, another one moves the pick; the ask stays open and nothing is sent
+  - and «you decide», key `0`, is a choice on every ask, and reaches the designer in those words
   - and the pick stays on the same option when the designer reorders them; one whose option is gone still shows its words
   - decision: buttons name the outcome («use header A»), never approve/reject — prior art: approve/reject confuses reviewers
+- ✅ ticking an answer
+  - given a pick, «you decide» or a note
+  - when dima presses the tick beside the line, or Enter
+  - then the ask reads «ready» and waits for the round; pressed again it is open, its pick and notes kept; any change takes the tick off
+  - and with nothing picked or written the tick is off and says why, while Enter takes the recommendation and ticks it
+  - given the tick is held for 1.1 s, or ⌘Enter
+  - then the ask is sent at once, and every ready one with it; let go after the fill shows, nothing happens
+  - given one open ask is left
+  - then its tick reads «send the round» and sends it, once; words half typed under another ask are saved first, keep that ask open and the round here
+  - given the server is down
+  - then the page says the pick or the tick is not saved, in view and with no «saved» beside it, and it lands by itself once the server is back
+  - given a pick and Enter that come faster than the page draws
+  - then the tick is on that pick, never on the recommendation
+  - decision: a pick is no answer yet, and the list behaves as orbit does (dima, 2026-11-23 and 2026-12-10); a hold let go late does nothing, as there
+  - decision: a note alone can be ticked: 4 of his 31 cv answers were that (clio, 2026-12-22)
 - ✅ an ask's question is text
   - given an open ask
   - when dima selects or drags across its question
-  - then it selects as text, ready to copy or have read aloud; only the ask's header line and its board line jump the view
+  - then it shows whole, however long, and selects as text, ready to copy or have read aloud; only the ask's header line and its board line jump the view
   - decision: a link never wraps a sentence (dima, 2026-10-02; x:guide-ui-ux)
 - ✅ notes on an ask
   - makes: a line for every note in the round's file, each with its time; nothing is overwritten
   - given an ask with option 2 picked
   - when dima adds a note, then another
   - then option 2 stays picked and both notes show under the ask, oldest first, each with its time
-  - and a typed note is never dropped: a pressed option saves it with the pick, Enter answers the ask with it, and leaving the line (another ask, Back, the list of jobs, «send to designer», a press on the boards) only saves it: the ask stays open and no round is handed over
+  - and a typed note is never dropped: a pressed option saves it with the pick, Enter saves and ticks, and leaving the line (another ask, Back, the list of jobs, «send all», a press on the boards) only saves it: the ask is open and no round is handed over
   - decision: five typed notes were lost because only Enter saved one (dima, 2026-12-10: «I worried that some of my replies didn't reach you and I spent a lot of time writing them»)
   - decision: an answer is the pick plus a thread of notes; a note never clears the pick, and a reopen keeps the notes (dima, 2026-10-02)
 - ✅ typed words are never lost
@@ -59,7 +75,7 @@
   - given an answered ask that was handed over
   - when the designer marks it seen, then applied
   - then the ask shows «seen», then «applied in vN» with a link to its board
-  - and until then it says «answered, not sent» or «answered, sent»; a change made after the handover is never covered by a mark
+  - and until then it says «picked, not ticked», «ready» or «answered, sent»; a change made after the handover is never covered by a mark
 - ✅ the open count
   - given 3 open asks
   - then the tab reads `(3) speak · vellum` and the favicon carries 3
@@ -69,6 +85,10 @@
   - given 20 boards
   - when dima pans
   - then only the boards in view, plus one ring of neighbours, are live frames; the rest are placeholders
+- ✅ a click on the minimap goes there
+  - given any zoom
+  - when dima clicks a spot on the minimap, also with a hand that shakes a few px
+  - then that spot is the middle of the view, at the same zoom; a drag on it still pans
 - ✅ a board reached by Tab comes into view
   - given a board that sits half under the panel
   - when dima tabs onto it
@@ -96,19 +116,27 @@
 - ✅ the designer wakes once per round: all answered, or send to designer
   - makes: a `sent` line beside the replies it took, naming them
   - given the designer runs `vellum wait` and 2 asks are open
-  - when dima answers the first, then the last
+  - when dima ticks the first, then the last
   - then nothing wakes on the first; one block with both answers wakes the designer within 5 s of the last
   - and the last open ask losing its pin closes the round too
   - given a handover was made while no `wait` ran
   - then the next `wait` prints it at its start, every pick, every note in full, once
   - given a new round replaced asks with staged answers
-  - then the next handover takes them, with their old questions
+  - then the next handover takes them, with their old questions; one he picked and never ticked says so
+  - given a page opened before the tick existed
+  - then its picks and notes are kept, each ask stays open, and no round is handed over by them
   - decision: the designer reads a round as one batch, never one answer at a time (dima, 2026-10-02)
-- ✅ send to designer
-  - given every ask was handed over, and dima adds a note after it
-  - when he presses «send to designer» in the panel
-  - then the bar reads «1 of 2 answers staged» until the press (a moved ask is locked and left out), the press hands it over as one block, and the bar says «sent to the designer at HH:MM», with what is still open, waits for its pin, or was read; each answer still shows «answered» at once
-  - and a reopen after a handover can be sent too; an open ask with a new note counts as changed, never as an answer
+  - decision: a pick is no answer yet, the tick makes it one (dima, 2026-11-23); a tick after the round was sent is the last one again, so it sends the change
+- ✅ send all
+  - given three asks ready, one picked and not ticked, one open
+  - when dima presses «send all» in the panel (it was «send to designer» until the tick came)
+  - then the bar reads «3 of 5 ready, 1 picked, not ticked» until the press, with what sends them (a moved ask is locked and left out), the press hands the three over as one block, the other two stay, and the bar says «sent to the designer at HH:MM», with what is still open, waits for its pin, or was read
+  - and an answer the designer has and dima unticked, changed or reopened waits too: the bar says «1 taken back, not sent», it goes with whatever is sent next, and the designer reads «taken back»; ticked again unchanged, nothing is told; an ask picked or noted and not ticked stays open and is not sent
+- ✅ the designer marks many answers in one call
+  - given ten answers handed over
+  - when it runs the `mark` line the block ends on, or `vellum mark <job> ask-1@2 ask-2@1 applied v1.20`
+  - then all ten are marked; an id that is not there, or an ask dima changed since that version, is named, and the others are marked still
+  - decision: `ask-1@2` is the second version the designer was given, so an answer handed over twice is never marked for words it did not read (clio, 2026-12-22)
 - ✅ the designer finds what dima said
   - when it runs `vellum replies`
   - then this round's asks show, each one short block: where it stands, its question, every version with its time, newest first; `--new`, `--round`, `--ask` and `--search` look through every round, `--all` prints them all

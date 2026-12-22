@@ -22,10 +22,10 @@ export const wait = async (jobDir: string) => {
     const next = handoversFor(log, { before, printed }, isRunning);
     const { fresh, shared, taken } = next;
     const blocks = [
-      ...blocksOf(log, taken).map(
+      ...blocksOf(log, taken, jobDir).map(
         (block) => `printed before, by another wait that still runs:\n${ block }`,
       ),
-      ...blocksOf(log, [ ...shared, ...fresh ]),
+      ...blocksOf(log, [ ...shared, ...fresh ], jobDir),
     ];
     before = next.before;
     // one write per wake: Monitor turns lines that land together into one notification
@@ -91,9 +91,9 @@ const holdServer = async (jobDir: string) => {
   }
 };
 
-const blocksOf = (log: Log, parts: Log[ 'handovers' ]) => {
+const blocksOf = (log: Log, parts: Log[ 'handovers' ], jobDir: string) => {
   return [ ...Map.groupBy(parts, ({ handover }) => handover).values() ].map(
-    (handover) => describeHandover(log, handover),
+    (handover) => describeHandover(log, handover, jobDir),
   );
 };
 

@@ -44,9 +44,14 @@ proven the same way. `broken` and `parallel` write to the job, so `walk` runs fi
 them needs a fresh `start`.
 
 - `$K typed 5291 <job> <pid>` — **typed words**, 7 checks: a half-typed line through a reload, another ask, a press on
-  the desk, Enter, a dead server and a reused ask id, and an open page through a restart. It stops the server `<pid>` and starts its own, whose
+  the desk, Enter, a dead server the tick outlives, and a reused ask id, and an open page through a restart. It stops the server `<pid>` and starts its own, whose
   pid it prints: `stop` that one. It answers asks, so it wants a fresh `start`.
   - red: `src/asks/drafts.ts` `localStorage.setItem(STORE_KEY, raw)` taken out → `🐞 typed words, a reload — «»`
+- `$K ticks 5292 <job>` — **the question list by real presses**, 6 checks: pick and unpick, the tick, the hold, the last
+  tick with words half typed in a second tab, an answer taken back, a long question whole at two widths. It adds three
+  asks to the job, so it wants a fresh `start`.
+  - red: `src/asks/use-hold.ts` `if (performance.now() - pressedAt < TAP_MS) on.tap()` → `on.tap()` → `🐞 5c a hold`;
+    `src/asks/use-save-answer.ts` `save(other, { isInsistent: true })` taken out → `🐞 5d the last tick`
 - `$K server 5293` — **the server nobody starts**, 8 checks on two jobs of its own, one with a space in its name: a
   tree with no jobs folder, two commands at once, the list of jobs, a line left by the logo, a tab in the
   background, a job folder that comes back, older code. It starts and stops its own server, so it needs no `start`.

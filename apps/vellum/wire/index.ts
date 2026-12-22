@@ -19,4 +19,5 @@ export type {
   Health,
   JobView,
   Mark,
+  Marked,
 } from './messages.ts';

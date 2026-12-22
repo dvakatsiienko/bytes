@@ -12,7 +12,7 @@ import {
   claimPush,
   clearRounds,
   InputError,
-  markAsk,
+  markAsks,
   markDelivered,
   readJob,
   reopenAsk,
@@ -75,10 +75,11 @@ export const routeJob = async (
     case 'POST mark': {
       const body = markBody.safeParse(await readBody(req));
       if (!body.success)
-        throw new InputError('a mark is {id, as, and a version for «applied»}');
-      await markAsk(job.dir, body.data);
+        throw new InputError(
+          'a mark is {asks, as, and a version for «applied»}',
+        );
 
-      return send(res, 200, { ok: true });
+      return send(res, 200, await markAsks(job.dir, body.data));
     }
     case 'POST clear':
       return send(

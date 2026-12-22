@@ -1,3 +1,4 @@
+import type { PointerEvent } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactZoomPanPinchContentRef } from 'react-zoom-pan-pinch';
 import {
@@ -27,6 +28,8 @@ import { REFRAME_EVENT } from '@/nav';
 export const Surface = (props: SurfaceProps) => {
   const zoomRef = useRef<ReactZoomPanPinchContentRef>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<HTMLDivElement>(null);
+  const mapPressRef = useRef<MapPress | null>(null);
   const [ liveBoard, setLiveBoard ] = useState<string | null>(null);
   const bounds = useMemo(() => boundsOf(props.boards), [ props.boards ]);
 
@@ -59,6 +62,41 @@ export const Surface = (props: SurfaceProps) => {
       { h: wrapper.clientHeight, w: wrapper.clientWidth },
     );
     if (view) zoom.setTransform(view.x, view.y, view.scale, 300, 'easeOut');
+  };
+
+  // the spot is read at the press: a hand that shakes moves the view, and the map refits to it under the pointer
+  const handleMapPress = (event: PointerEvent) => {
+    const map = mapRef.current;
+    if (!map || event.button !== 0) return;
+    const box = map.getBoundingClientRect();
+    const scale = box.width / bounds.w;
+    mapPressRef.current = {
+      pointX: event.clientX,
+      pointY: event.clientY,
+      x:      (event.clientX - box.left) / scale,
+      y:      (event.clientY - box.top) / scale,
+    };
+  };
+  // the library reads any move at all as a drag, so a click with an unsteady hand never reached a click of its own
+  const handleMapRelease = (event: PointerEvent) => {
+    const press = mapPressRef.current;
+    mapPressRef.current = null;
+    const zoom = zoomRef.current;
+    const wrapper = zoom?.instance.wrapperComponent;
+    if (!(press && zoom && wrapper)) return;
+    const moved = Math.hypot(
+      event.clientX - press.pointX,
+      event.clientY - press.pointY,
+    );
+    if (moved > CLICK_SLOP) return;
+    const { scale } = zoom.instance.state;
+    zoom.setTransform(
+      wrapper.clientWidth / 2 - press.x * scale,
+      wrapper.clientHeight / 2 - press.y * scale,
+      scale,
+      300,
+      'easeOut',
+    );
   };
   const frameRef = useRef(frameNow);
   frameRef.current = frameNow;
@@ -189,7 +227,10 @@ export const Surface = (props: SurfaceProps) => {
           { boardListJSX }
         </div>
       </TransformComponent>
-      <div className = 'absolute bottom-4 left-4 overflow-hidden rounded-lg border bg-background/90 p-1.5 shadow-sm'>
+      <div
+        className = 'absolute bottom-4 left-4 overflow-hidden rounded-lg border bg-background/90 p-1.5 shadow-sm'
+        onPointerDown = { handleMapPress }
+        onPointerUp = { handleMapRelease }>
         <MiniMap
           borderColor = 'var(--loupe)'
           height = { 120 }
@@ -197,6 +238,7 @@ export const Surface = (props: SurfaceProps) => {
             Math.min(200, Math.max(80, (120 * bounds.w) / bounds.h)),
           ) }>
           <div
+            ref = { mapRef }
             className = 'relative'
             style = {{ height: bounds.h, width: bounds.w }}>
             { miniListJSX }
@@ -206,6 +248,17 @@ export const Surface = (props: SurfaceProps) => {
     </TransformWrapper>
   );
 };
+
+/** a press that moved this far, in screen px, is still a click */
+const CLICK_SLOP = 4;
+
+/** a press on the minimap: where the pointer was, and the spot of the canvas under it */
+interface MapPress {
+  pointX: number;
+  pointY: number;
+  x:      number;
+  y:      number;
+}
 
 interface SurfaceProps {
   boards:  readonly BoardView[];

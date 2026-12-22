@@ -6,7 +6,7 @@ import type { Ask, Asks } from './asks-file.ts';
 import { boardsDirOf, pinsOf } from './boards.ts';
 import type { JobLog } from './job-log.ts';
 import { stateOf, threadOf } from './log.ts';
-import type { Log } from './log.ts';
+import type { Log, ThreadsOfAsks } from './log.ts';
 
 /** where each ask stands, read by the page's view and by every write alike */
 
@@ -19,7 +19,9 @@ export const isRoundGone = (ask: Ask, asks: Asks, log: JobLog) =>
 export const askStateOf = (ask: Ask, asks: Asks, log: JobLog): AskState => {
   const thread = threadOf(log, ask, asks.round);
 
-  return !thread && isRoundGone(ask, asks, log) ? 'cleared' : stateOf(thread);
+  return !thread && isRoundGone(ask, asks, log)
+    ? 'cleared'
+    : stateOf(log, thread);
 };
 
 /** the asks whose replies were cleared away: neither open nor answered, and nobody waits for them */
@@ -50,13 +52,20 @@ export const movedOf = (
       .map((ask) => ask.id),
   );
 
-/** the threads a handover leaves out: a moved ask's own */
-export const lockedOf = (asks: Asks, log: Log, moved: ReadonlySet<string>) =>
-  new Set(
-    asks.asks
-      .filter((ask) => moved.has(ask.id))
-      .flatMap((ask) => threadOf(log, ask, asks.round) ?? []),
-  );
+/** the threads of today's asks, and the moved ones among them, which no handover takes */
+export const threadsOfAsks = (
+  asks: Asks,
+  log: Log,
+  moved: ReadonlySet<string>,
+): ThreadsOfAsks => {
+  const threadsOf = (some: readonly Ask[]) =>
+    new Set(some.flatMap((ask) => threadOf(log, ask, asks.round) ?? []));
+
+  return {
+    current: threadsOf(asks.asks),
+    locked:  threadsOf(asks.asks.filter((ask) => moved.has(ask.id))),
+  };
+};
 
 /** every live ask is answered; a moved or a cleared one neither holds the round back nor joins it */
 export const isRoundAnswered = (

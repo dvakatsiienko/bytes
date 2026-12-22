@@ -2,30 +2,42 @@ import { z } from 'zod';
 
 /** what the page, the server and the command say to each other */
 
-/** dima's answer to one ask: a pick, a note, or both */
+/** what dima says about one ask: a choice, a note, a tick, or all at once */
 export const answerBody = z.object({
-  id:       z.string(),
-  /** false when the note is only saved, on leaving the line; it answers nothing */
-  isAnswer: z.boolean().optional(),
+  id:      z.string(),
+  /**
+   * The tick: true makes the ask ready, false takes that back. Left out, any
+   * change opens the ask; a page from before the tick never sends it, so its
+   * picks are kept and close no round.
+   */
+  isReady: z.boolean().optional(),
   /** made by the page: the same save tried again adds nothing */
-  key:      z.string().min(1).optional(),
+  key:     z.string().min(1).optional(),
   /** a note to add to the thread, or '' for none */
-  note:     z.string(),
+  note:    z.string(),
   /** the words of the picked option as the page showed them */
-  option:   z.string().optional(),
-  /** the option to pick, or null to keep the current pick */
-  pick:     z.number().int().nonnegative().nullable(),
+  option:  z.string().optional(),
+  /** the option to pick, one of the two words, or null to keep the current choice */
+  pick:    z.union([
+    z.number().int().nonnegative(),
+    z.enum([ 'none', 'you decide' ]),
+    z.null(),
+  ]),
   /** the question as the page showed it */
   question: z.string().optional(),
+  /** the ask goes to the designer now, and every ready one with it */
+  sendNow:  z.boolean().optional(),
 });
 export const reopenBody = z.object({ id: z.string() });
 
-/** the designer's side: the answer it was given is seen, or applied in a board version */
+/** `ask-1` for the last answer the designer was given, `ask-1@2` for its second one */
+const askVersions = z.array(z.string()).min(1);
+/** the designer's side: the answers it was given are seen, or applied in a board version */
 export const markBody = z.discriminatedUnion('as', [
-  z.object({ as: z.literal('seen'), id: z.string() }),
+  z.object({ as: z.literal('seen'), asks: askVersions }),
   z.object({
     as:      z.literal('applied'),
-    id:      z.string(),
+    asks:    askVersions,
     version: z.string().min(1),
   }),
 ]);
@@ -41,6 +53,12 @@ export type AskState = 'open' | 'answered' | 'seen' | 'applied' | 'cleared';
 
 export type Mark = z.infer<typeof markBody>;
 
+/** what a mark did: the asks it marked, and the ones it could not, each with the reason */
+export interface Marked {
+  marked:  string[];
+  refused: { ask: string; why: string }[];
+}
+
 /** what a clear did: the rounds in the Trash, and the ones that stay with the reason */
 export interface Cleared {
   cleared: number[];
@@ -49,11 +67,13 @@ export interface Cleared {
 
 /** where an ask's answer stands now */
 export interface Answer {
-  notes:  { at: string; text: string }[];
+  notes:     { at: string; text: string }[];
   /** index into today's `options`; null for no pick, or one the designer took away */
-  pick:   number | null;
+  pick:      number | null;
   /** the picked option's words */
-  picked: string | null;
+  picked:    string | null;
+  /** he leaves the choice to the designer */
+  youDecide: boolean;
 }
 
 /** an ask as the page shows it */

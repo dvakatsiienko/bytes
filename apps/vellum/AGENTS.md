@@ -79,12 +79,14 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
    text, so a pin the runtime adds later reads as moved.
 2. `bun run vellum round <job>` — checks the file, stamps the round, prints the one push line. Send it
    with `PushNotification`, once. A second call for the same round exits 1.
-3. `bun run vellum wait <job>` under `Monitor` — one block per handover (the last open ask answered, or
-   dima's «send to designer»), never one per answer. A handover made while no `wait` ran is printed at the
+3. `bun run vellum wait <job>` under `Monitor` — one block per handover (the last open ask ticked, or
+   dima's «send all» or a held tick, «send to designer» in the block), never one per answer; an ask not ticked stays. A handover made while no `wait` ran is printed at the
    next start; two waits at once both print, and a new one says again what a forgotten one took.
-4. `bun run vellum mark <job> ask-N seen`, then `bun run vellum mark <job> ask-N applied v1.20` once the
-   board changed. Take the pin id off the board when it is applied. A mark means the version you were given:
-   a change dima made since still shows as not sent.
+4. mark what you were given, many asks in one call: run the `mark … seen` line the block ends on, then
+   `bun run vellum mark <job> ask-1@2 ask-4@1 applied v1.20` once the board changed. `ask-1@2` is the second
+   version of ask-1 you were given; a bare `ask-1` means the last one. An ask dima changed since is named and not
+   marked: read the next handover, and leave its pin on the board. Take a pin id off once its ask is applied.
+   «taken back» in a block means: do not build that answer, the ask is open again.
 5. `bun run vellum replies <job>` — what dima said in this round, one short block an ask. `--new`, `--round <n>`,
    `--ask <ask-id>` and `--search <text>` look through every round, `--all` prints them all (for a retro).
 6. `bun run vellum clear <job>` once a round is worked off: finished rounds go to the Trash, and one that holds

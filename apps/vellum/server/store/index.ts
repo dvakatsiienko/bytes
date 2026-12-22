@@ -13,7 +13,7 @@ export {
   claimPush,
   clearRounds,
   closeRound,
-  markAsk,
+  markAsks,
   markDelivered,
   reopenAsk,
   sendToDesigner,
@@ -22,5 +22,5 @@ export {
 } from './job-writes.ts';
 export { InputError } from './json-file.ts';
 export { repliesDir } from './log-file.ts';
-export { handoversFor, standingOf, stateOf } from './log.ts';
+export { handoversFor, standingOf, stateOf, versionsOf } from './log.ts';
 export type { Delivery, Log, Reply, Thread } from './log.ts';

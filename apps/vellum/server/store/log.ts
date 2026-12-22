@@ -27,15 +27,17 @@ const aboutAsk = base.extend({
 
 const replySchema = z.discriminatedUnion('kind', [
   aboutAsk.extend({
-    kind:  z.literal('answer'),
+    kind:      z.literal('answer'),
     /** '' for none */
-    note:  z.string(),
+    note:      z.string(),
     /** the pick in force, by the option's own words: a note repeats it, so the line reads whole alone */
-    pick:  z.string().nullable(),
-    /** the ask is answered: by a pick or an Enter, never by a note saved on leaving the line */
-    ready: z.boolean(),
+    pick:      z.string().nullable(),
+    /** ticked: the ask is answered; a pick or a note without the tick leaves it open */
+    ready:     z.boolean(),
     /** the board's revision */
-    rev:   z.string(),
+    rev:       z.string(),
+    /** he leaves the choice to the designer; a field of its own, so no option can be mistaken for it */
+    youDecide: z.boolean().optional(),
   }),
   aboutAsk.extend({ kind: z.literal('reopen') }),
 ]);
@@ -49,6 +51,8 @@ const messageSchema = z.discriminatedUnion('kind', [
     handover: z.string(),
     kind:     z.literal('sent'),
     replies:  z.array(z.string()),
+    /** an ask's last reply in here → the version number `wait` prints; written down, so a cleared round shifts none */
+    versions: z.record(z.string(), z.number().int().positive()).optional(),
   }),
   /** `wait` printed that `sent` line; its pid tells a wait still running from one that ended */
   base.extend({
@@ -189,40 +193,112 @@ export const standingOf = (replies: readonly Reply[]) => {
   const last = replies.at(-1);
 
   return last?.kind === 'answer'
-    ? { pick: last.pick, ready: last.ready }
-    : { pick: null, ready: false };
+    ? {
+        pick:      last.pick,
+        ready:     last.ready,
+        youDecide: last.youDecide === true,
+      }
+    : { pick: null, ready: false, youDecide: false };
 };
 
-/** the replies that wait for the next handover; a pick taken back before anyone heard of it is nothing to tell */
+/** where the last handover left the ask, as the designer knows it; undefined when none told of it */
+const toldOf = (log: Log, thread: Thread) => {
+  const last = thread.replies.findLastIndex((reply) =>
+    log.sentReplies.has(reply.id),
+  );
+  if (last !== -1) return standingOf(thread.replies.slice(0, last + 1));
+
+  // it takes back an answer whose round is gone
+  return thread.replies[ 0 ]?.kind === 'reopen'
+    ? { pick: null, ready: true, youDecide: false }
+    : undefined;
+};
+
+const isSameStanding = (a: Standing, b: Standing) =>
+  a.pick === b.pick && a.ready === b.ready && a.youDecide === b.youDecide;
+
+const hasNote = (replies: readonly Reply[]) =>
+  replies.some((reply) => reply.kind === 'answer' && reply.note !== '');
+
+/**
+ * The replies no handover took yet. What ends where the designer knows it is
+ * nothing to tell: a pick taken back before anyone heard of it, an answer
+ * unticked and ticked again.
+ */
 export const stagedOf = (log: Log, thread: Thread) => {
   const staged = thread.replies.filter(
     (reply) => !log.sentReplies.has(reply.id),
   );
-  const isNews =
-    staged.length < thread.replies.length ||
-    // it takes back a pick whose round is gone
-    thread.replies[ 0 ]?.kind === 'reopen' ||
-    standingOf(thread.replies).ready ||
-    staged.some((reply) => reply.kind === 'answer' && reply.note !== '');
+  const told = toldOf(log, thread) ?? standingOf([]);
 
-  return isNews ? staged : [];
+  return hasNote(staged) || !isSameStanding(told, standingOf(thread.replies))
+    ? staged
+    : [];
 };
 
 /**
- * What the next handover takes: every thread with something staged, also one
- * whose ask a new round dropped. A moved ask is locked and waits for its pin.
+ * What the next handover takes: every ticked ask, and one whose answer the
+ * designer has and dima took back. Any other ask not ticked stays, with all
+ * that was said, unless its round dropped it: he can't tick it any more, so it
+ * goes as it is. A moved ask is locked and waits for its pin.
  */
-export const waitingThreads = (log: Log, locked: ReadonlySet<Thread>) =>
+export const waitingThreads = (log: Log, { current, locked }: ThreadsOfAsks) =>
   log.threads.filter(
-    (thread) => !locked.has(thread) && stagedOf(log, thread).length > 0,
+    (thread) =>
+      !locked.has(thread) &&
+      stagedOf(log, thread).length > 0 &&
+      (!current.has(thread) ||
+        standingOf(thread.replies).ready ||
+        toldOf(log, thread)?.ready === true),
   );
 
+/** nothing new was said since that reply; unticked and ticked again is nothing new */
+export const isLatest = (log: Log, thread: Thread, id: string | undefined) => {
+  const index = thread.replies.findIndex((reply) => reply.id === id);
+  const since = thread.replies.slice(index + 1);
+
+  return (
+    index !== -1 &&
+    !hasNote(since) &&
+    !since.some((reply) => log.sentReplies.has(reply.id)) &&
+    isSameStanding(
+      standingOf(thread.replies.slice(0, index + 1)),
+      standingOf(thread.replies),
+    )
+  );
+};
+
+/** what the designer was given of one ask, oldest first: a version a handover, as its last reply */
+export const versionsOf = (log: Log, ask: string) => {
+  const threads = log.threads.filter((thread) => thread.ask === ask);
+  const versions: { reply: Reply; version: number }[] = [];
+
+  for (const parts of Map.groupBy(
+    log.handovers,
+    ({ handover }) => handover,
+  ).values()) {
+    const given = new Set(parts.flatMap((part) => part.replies));
+
+    for (const thread of threads) {
+      const reply = thread.replies.findLast(({ id }) => given.has(id));
+      if (!reply) continue;
+      const written = parts
+        .map((part) => part.versions?.[ reply.id ])
+        .find((version) => version !== undefined);
+      // a line from before the numbers were written counts on from the one before
+      const version = written ?? (versions.at(-1)?.version ?? 0) + 1;
+      versions.push({ reply, version });
+    }
+  }
+
+  return versions;
+};
+
 /** what the thread alone says; a cleared round is told by its missing file, in `job.ts` */
-export const stateOf = (thread: Thread | undefined): AskState => {
-  const last = thread?.replies.at(-1);
-  if (!(thread && last && standingOf(thread.replies).ready)) return 'open';
-  if (thread.applied?.reply === last.id) return 'applied';
-  if (thread.seen === last.id) return 'seen';
+export const stateOf = (log: Log, thread: Thread | undefined): AskState => {
+  if (!(thread && standingOf(thread.replies).ready)) return 'open';
+  if (isLatest(log, thread, thread.applied?.reply)) return 'applied';
+  if (isLatest(log, thread, thread.seen)) return 'seen';
 
   return 'answered';
 };
@@ -277,6 +353,15 @@ export type Message = z.infer<typeof messageSchema>;
 export type Reply = z.infer<typeof replySchema>;
 
 type Handover = Extract<Message, { kind: 'sent' }>;
+
+/** the threads of the asks in today's `asks.json` */
+export interface ThreadsOfAsks {
+  current: ReadonlySet<Thread>;
+  /** the ones of moved asks */
+  locked:  ReadonlySet<Thread>;
+}
+
+export type Standing = ReturnType<typeof standingOf>;
 
 interface LogText {
   name: string;

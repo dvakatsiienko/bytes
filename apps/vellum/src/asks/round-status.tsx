@@ -2,15 +2,21 @@ import { Button } from '@ui/kit/components/button';
 import { Kbd } from '@ui/kit/components/kbd';
 import { CheckIcon } from 'lucide-react';
 
-import type { JobView } from '../../wire/index.ts';
-import { isLocked, openCountOf } from '@/asks/ask-order.ts';
+import type { AskView, JobView } from '../../wire/index.ts';
+import {
+  hasChoice,
+  hasNotes,
+  isLocked,
+  isSent,
+  openCountOf,
+} from '@/asks/ask-order.ts';
 import { useSendToDesigner } from '@/asks/client.ts';
 import { clockOf } from '@/asks/clock.ts';
 
 /**
- * The round goes to the designer in one handover: by itself once every ask is
- * answered, or now with «send to designer». The bar speaks for this round
- * alone, and never calls something sent while a change still waits.
+ * The round goes to the designer in one handover: by itself with the last tick,
+ * or now with «send all», which leaves the asks not ticked. The bar speaks for
+ * this round alone, and never calls something sent while a change still waits.
  */
 export const RoundBar = (props: { job: JobView }) => {
   const sendToDesigner = useSendToDesigner(props.job.name);
@@ -28,7 +34,7 @@ export const RoundBar = (props: { job: JobView }) => {
           size = 'sm'
           variant = 'outline'
           onClick = { () => sendToDesigner.mutate() }>
-          send to designer
+          send all
         </Button>
       </div>
       { sendToDesigner.error ? (
@@ -59,28 +65,49 @@ const RoundStatus = (props: { job: JobView }) => {
         <time dateTime = { last.at }>{ clockOf(last.at) }</time>
         { isRead ? ', and read' : null }
         { open > 0 ? `, ${ open } still open` : null }
+        <Unticked asks = { live } />
         { waiting }
       </span>
     );
   }
-  // a note or a reopen on an open ask goes out too, and is no answer
-  const staged = live.filter(
+  // the designer has an answer he took back, and has to hear it
+  const ready = live.filter(
     (ask) => unsent.includes(ask.id) && ask.state !== 'open',
   ).length;
-  const changed = unsent.length - staged;
+  const takenBack = unsent.length - ready;
 
   return (
     <span className = 'tabular-nums'>
-      <span className = 'font-medium text-foreground'>{ staged }</span> of{ ' ' }
-      { live.length } { live.length === 1 ? 'answer' : 'answers' } staged
-      { changed > 0
-        ? `, ${ changed } open ${ changed === 1 ? 'ask' : 'asks' } changed`
-        : null }
+      <span className = 'font-medium text-foreground'>{ ready }</span> of{ ' ' }
+      { live.filter((ask) => !isSent(ask)).length } ready
+      { takenBack > 0 ? `, ${ takenBack } taken back, not sent` : null }
+      <Unticked asks = { live.filter((ask) => !unsent.includes(ask.id)) } />
       { unsentFromBefore > 0
         ? `, ${ unsentFromBefore } from the last round`
         : null }
       { waiting }
+      { unsent.length > 0 && open > 0 ? (
+        <span className = 'block text-xs'>
+          they go with the last tick, or now with «send all»
+        </span>
+      ) : null }
     </span>
+  );
+};
+
+/** what he said and did not tick: it stays here, whatever is sent */
+const Unticked = (props: { asks: readonly AskView[] }) => {
+  const open = props.asks.filter((ask) => ask.state === 'open');
+  const picked = open.filter(hasChoice).length;
+  const noted = open.filter((ask) => !hasChoice(ask) && hasNotes(ask));
+
+  return (
+    <>
+      { picked > 0 ? `, ${ picked } picked, not ticked` : null }
+      { noted.length > 0
+        ? `, a note on ${ noted.map((ask) => ask.id).join(', ') }, not ticked`
+        : null }
+    </>
   );
 };
 
@@ -93,7 +120,7 @@ export const RoundSummary = (props: { job: JobView }) => {
       <p>
         <CheckIcon aria-hidden className = 'mr-1 inline size-4 text-loupe' />
         { stagedCountOf(props.job) > 0
-          ? 'every ask is answered — «send to designer» hands over your last changes'
+          ? 'every ask is answered — «send all» hands over your last changes'
           : 'every ask is answered' }
       </p>
     );

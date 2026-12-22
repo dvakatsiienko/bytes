@@ -1,4 +1,4 @@
-import { standingOf, stateOf } from '../server/store/index.ts';
+import { standingOf, stateOf, versionsOf } from '../server/store/index.ts';
 import type { Log, Reply, Thread } from '../server/store/index.ts';
 
 /** the log in the designer's words: a handover as `wait` prints it, and the replies it asks for */
@@ -7,23 +7,46 @@ import type { Log, Reply, Thread } from '../server/store/index.ts';
 export const describeHandover = (
   log: Log,
   parts: readonly Log[ 'handovers' ][ number ][],
+  jobDir: string,
 ) => {
   const given = new Set(parts.flatMap((part) => part.replies));
   const answers = log.threads.flatMap((thread) => {
     const last = thread.replies.findLastIndex((reply) => given.has(reply.id));
     if (last === -1) return [];
-    const { pick, ready } = standingOf(thread.replies.slice(0, last + 1));
+    const now = standingOf(thread.replies.slice(0, last + 1));
+    const before = standingOf(
+      thread.replies.slice(
+        0,
+        thread.replies.findIndex((reply) => given.has(reply.id)),
+      ),
+    );
     const replies = thread.replies.filter((reply) => given.has(reply.id));
-    const isReopened = replies.some((reply) => reply.kind === 'reopen');
-    const picked = pick === null ? 'answered by its notes' : `«${ pick }»`;
-    const open = isReopened
-      ? 'reopened, no pick now'
-      : 'still open, a note only';
+    const { ready } = now;
+    const choice = choiceOf(now);
+    const open = choice ? `${ choice }, picked and not ticked` : undefined;
+    const isTakenBack =
+      before.ready || replies.some((reply) => reply.kind === 'reopen');
+    const taken =
+      open && choice !== choiceOf(before)
+        ? `taken back, now ${ open }`
+        : 'taken back, open again';
+    const standing = ready
+      ? (choice ?? 'answered by its notes')
+      : isTakenBack
+        ? taken
+        : (open ?? 'still open, a note only');
+
+    const lastId = thread.replies[ last ]?.id;
+    const version = versionsOf(log, thread.ask).find(
+      ({ reply }) => reply.id === lastId,
+    );
+    const name = `${ thread.ask }@${ version?.version }`;
 
     return {
+      name,
       ready,
       text: [
-        `  ${ thread.ask }: ${ ready ? picked : open } — ${ questionOf(thread) }`,
+        `  ${ name }: ${ standing } — ${ questionOf(thread) }`,
         ...replies.flatMap((reply) =>
           reply.kind === 'answer' && reply.note !== ''
             ? [ `    note: ${ indent(reply.note, 10) }` ]
@@ -38,8 +61,15 @@ export const describeHandover = (
   return [
     `round ${ parts[ 0 ]?.round } handed over (${ parts[ 0 ]?.by }): ${ count } ${ count === 1 ? 'answer' : 'answers' }${ open > 0 ? `, ${ open } still open` : '' }`,
     ...answers.map(({ text }) => text),
+    `  read them? bun run vellum mark ${ shellWord(jobDir) } ${ answers.map(({ name }) => name).join(' ') } seen`,
   ].join('\n');
 };
+
+/** a job's folder can hold a space, and the line is run as it stands */
+const shellWord = (text: string) =>
+  /^[\w./@-]+$/u.test(text)
+    ? text
+    : `'${ text.replaceAll("'", String.raw`'\''`) }'`;
 
 /** the threads a question to the log picks out; every given filter must hold */
 export const findThreads = (log: Log, filter: RepliesFilter) =>
@@ -57,7 +87,9 @@ export const findThreads = (log: Log, filter: RepliesFilter) =>
     return [
       thread.question,
       ...thread.replies.map((reply) =>
-        reply.kind === 'answer' ? `${ reply.pick ?? '' }\n${ reply.note }` : '',
+        reply.kind === 'answer'
+          ? `${ choiceOf(reply) ?? '' }\n${ reply.note }`
+          : '',
       ),
     ].some((text) => text.toLowerCase().includes(words));
   });
@@ -77,7 +109,7 @@ const hasUnread = (log: Log, thread: Thread) => {
 
 /** one ask as a short block: where it stands, then every version, newest first */
 export const describeThread = (log: Log, thread: Thread) => {
-  const state = stateOf(thread);
+  const state = stateOf(log, thread);
   const standing =
     state === 'applied' ? `applied in ${ thread.applied?.in }` : state;
 
@@ -92,12 +124,26 @@ export const describeThread = (log: Log, thread: Thread) => {
   ].join('\n');
 };
 
+/** the pick in its own words; undefined for none */
+const choiceOf = (said: {
+  pick:       string | null;
+  youDecide?: boolean | undefined;
+}) => {
+  if (said.youDecide) return 'you decide';
+
+  return said.pick === null ? undefined : `«${ said.pick }»`;
+};
+
 const describeReply = (reply: Reply) => {
   if (reply.kind === 'reopen') return 'reopened';
   const note = reply.note === '' ? '' : `note: ${ indent(reply.note, 20) }`;
-  if (reply.pick === null) return note || 'the notes are the answer';
+  const choice = choiceOf(reply);
+  if (!choice)
+    return (
+      note || (reply.ready ? 'the notes are the answer' : 'no pick, not ticked')
+    );
 
-  return `«${ reply.pick }»${ note && ` + ${ note }` }`;
+  return `${ choice }${ reply.ready ? '' : ', not ticked' }${ note && ` + ${ note }` }`;
 };
 
 const questionOf = (thread: Thread) =>

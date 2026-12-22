@@ -57,7 +57,14 @@ export const AskPanel = (props: AskPanelProps) => {
           <Kbd>
             <CornerDownLeftIcon />
           </Kbd>{ ' ' }
-          recommended
+          tick
+        </span>
+        <span>
+          <Kbd>⌘</Kbd>{ ' ' }
+          <Kbd>
+            <CornerDownLeftIcon />
+          </Kbd>{ ' ' }
+          or hold the tick: send now
         </span>
         <span>
           <Kbd>j</Kbd> <Kbd>k</Kbd> next, previous
