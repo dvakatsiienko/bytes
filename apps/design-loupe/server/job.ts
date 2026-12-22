@@ -494,8 +494,8 @@ export const markDelivered = async (jobDir: string, sent: string) => {
 
 /**
  * The designer is done with the finished rounds: their files go to the bin. A
- * round stays while a reply in it is not sent, no `wait` printed it, or its
- * ask is still open. An open ask nobody answered moves on into this round.
+ * round stays while a line in it cannot be read, a reply in it is not sent, no
+ * `wait` printed it, or its ask is still open. An open ask nobody answered moves on into this round.
  */
 export const clearRounds = async (
   jobDir: string,
@@ -525,7 +525,10 @@ export const clearRounds = async (
           stateOf(thread) === 'open' && thread?.replies.some(isHere) === true
         );
       });
+      const name = basename(roundPath(jobDir, round));
+      const unread = log.broken.find((place) => place.startsWith(`${ name } `));
       const why =
+        (unread && `${ unread } cannot be read, so a reply may be in it`) ??
         (staged && `${ staged.ask } has a reply that is not sent yet`) ??
         (undelivered ? 'it holds a handover no wait has printed' : undefined) ??
         (open && `${ open.id } is still open and holds dima's replies`);

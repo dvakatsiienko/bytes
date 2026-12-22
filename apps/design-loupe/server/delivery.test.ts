@@ -378,6 +378,23 @@ describe('clearing', () => {
     ]);
   });
 
+  it('keeps a round with a line it cannot read', async () => {
+    await finishRound();
+    const [ handover ] = (await readJobLog(job)).handovers;
+    await markDelivered(job, handover?.id ?? '');
+    appendFileSync(join(job, 'replies/round-1.jsonl'), '{"kind":"answer"\n');
+    expect((await clear()).kept).toMatchObject([
+      { round: 1, why: expect.stringContaining('cannot be read') },
+    ]);
+  });
+
+  it('never takes a round it cannot open for an empty one', async () => {
+    await finishRound();
+    rmSync(join(job, 'replies/round-1.jsonl'));
+    mkdirSync(join(job, 'replies/round-1.jsonl'));
+    await expect(readJobLog(job)).rejects.toThrow('EISDIR');
+  });
+
   it('leaves an ask nobody answered open', async () => {
     await claimPush(job);
     const file = JSON.parse(readFileSync(join(job, 'asks.json'), 'utf8'));

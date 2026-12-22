@@ -38,8 +38,13 @@ export const readLog = async (jobDir: string) => {
   const files = await Promise.all(
     rounds.map(async (round) => ({
       name: `round-${ round }.jsonl`,
-      // deleted since the folder was listed
-      text: await readFile(roundPath(jobDir, round), 'utf8').catch(() => ''),
+      text: await readFile(roundPath(jobDir, round), 'utf8').catch(
+        (error: NodeJS.ErrnoException) => {
+          // deleted since the folder was listed
+          if (error.code === 'ENOENT') return '';
+          throw error;
+        },
+      ),
     })),
   );
 

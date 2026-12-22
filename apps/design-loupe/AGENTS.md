@@ -65,7 +65,7 @@ Local only: `bun run dev`, no vercel project, no deploy. Scripts: `package.json`
 5. `bun run loupe replies <job>` — what dima said in this round, one short block an ask. `--new`, `--round <n>`,
    `--ask <ask-id>` and `--search <text>` look through every round, `--all` prints them all (for a retro).
 6. `bun run loupe clear <job>` once a round is worked off: finished rounds go to the Trash, and one that holds
-   a reply you were not given, or an open ask with replies, stays, by name.
+   a reply you were not given, an open ask with replies, or a line that cannot be read, stays, by name.
 
 ## Gotchas
 

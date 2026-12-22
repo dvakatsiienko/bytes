@@ -41,9 +41,9 @@ const usage = `loupe <verb> <job dir> — the designer's side of design-loupe
                                      --round <n>     said in that round
                                      --ask <ask-id>  one ask
                                      --search <text> in the questions, picks and notes
-  clear <job>                      move the finished rounds' files to the Trash; a round with a reply not sent,
-                                   or not printed by a wait, or whose ask is still open, is kept and
-                                   named, exit 1
+  clear <job>                      move the finished rounds' files to the Trash; a round with a reply not sent
+                                   or not printed by a wait, an ask still open, or a line that cannot be
+                                   read is kept and named, exit 1
   mark <job> <ask-id> seen         the designer read the answer
   mark <job> <ask-id> applied <v>  the answer landed in board version <v> (e.g. v1.20)
 
