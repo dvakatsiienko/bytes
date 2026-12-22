@@ -3,7 +3,13 @@ import { BuildBadge } from '@ui/kit/components/build-badge';
 
 import type { CommentView, JobView, Route } from '../../wire/index.ts';
 import { askIdOf, parseRoute } from '../../wire/index.ts';
-import { AskPanel, openCountOf, useJob, useSendPresses } from '@/asks';
+import {
+  AskPanel,
+  looseCommentsOf,
+  openCountOf,
+  useJob,
+  useSendPresses,
+} from '@/asks';
 import {
   CommentPanel,
   lineName,
@@ -12,7 +18,7 @@ import {
   shownComments,
   useWriteComment,
 } from '@/comments';
-import { isMissing } from '@/http';
+import { isMissing, isUnreachable } from '@/http';
 import { usePath } from '@/nav';
 import { CommentPointer, useCommentPointer } from '@/shell/comment-pointer';
 import { JobList } from '@/shell/job-list';
@@ -28,7 +34,9 @@ export const Loupe = () => {
   const job = useJob(target.job);
   const isGone = isMissing(job.error);
   const openCount = job.data
-    ? openCountOf(job.data.asks) + needsYou(job.data.comments)
+    ? openCountOf(job.data.asks) +
+      needsYou(job.data.comments) +
+      looseCommentsOf(job.data)
     : 0;
 
   useEffect(() => {
@@ -69,6 +77,8 @@ export const Loupe = () => {
 
 const Job = (props: JobProps) => {
   const { job, target } = props;
+  // said in the round's bar alone, beside what waits for it
+  const isServerGone = isUnreachable(props.problem);
   const askId = askIdOf(target);
   const ask = job.asks.find((candidate) => candidate.id === askId);
   const openComment = target.kind === 'comment' ? target.comment : undefined;
@@ -98,7 +108,7 @@ const Job = (props: JobProps) => {
   return (
     <main className = 'flex h-dvh min-h-0 overflow-hidden bg-desk'>
       <div className = 'relative min-w-0 flex-1'>
-        { props.problem ? (
+        { props.problem && !isServerGone ? (
           <p
             className = 'absolute top-12 left-1/2 z-10 w-max max-w-[70%] -translate-x-1/2 rounded-lg border bg-background px-3 py-2 text-sm shadow-sm'
             role = 'alert'>
@@ -152,6 +162,7 @@ const Job = (props: JobProps) => {
       <aside className = 'flex w-[380px] shrink-0 flex-col border-l bg-background'>
         <Section name = 'panel'>
           <Panel
+            isServerGone = { isServerGone }
             job = { job }
             writingNow = { writingNow }
             shows = {

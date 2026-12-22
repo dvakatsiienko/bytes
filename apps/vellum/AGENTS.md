@@ -90,11 +90,12 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
    job), and the asks — `id` (`ask-N`), `board`, `kind`, `question`, `options`, `recommend`, `why`.
    Mark each pin in its board's markup as `id="ask-N"` — «target moved» is read from the file's
    text, so a pin the runtime adds later reads as moved.
-2. `bun run vellum round <job>` — checks the file, stamps the round, prints the one push line. Send it
-   with `PushNotification`, once. A second call for the same round exits 1. It writes a hidden number, `data-vellum`, into every
+2. `bun run vellum round <job>` — checks the file, stamps the round, prints one line with one link. Write that line to dima in your
+   chat, once. It goes out with your comments alone too, and a second call for the same round tells of your comments no link told of yet; with none it exits 1. It writes a hidden number, `data-vellum`, into every
    element of the boards: read a board again before you edit it, leave the numbers as they are, add none yourself.
 3. `bun run vellum wait <job>` under `Monitor` — one block per handover (the last open ask ticked, or
-   dima's «send all» or a held tick, «send to designer» in the block), never one per answer; an ask not ticked stays. A handover made while no `wait` ran is printed at the
+   dima's «send all» or a held tick, «send to designer» in the block), never one per answer; an ask not ticked stays. A Monitor ends after 30 minutes at most and says so: start the same one again,
+   every time, as long as the round is open. dima's page shows whether a `wait` runs. A handover made while no `wait` ran is printed at the
    next start; two waits at once both print, and a new one says again what a forgotten one took.
    A `wait` that starts says in one line what was given before and is not applied or answered yet, and the calls that print it.
 4. once the board changed, mark what you applied, many asks in one call, with the line the block ends on:

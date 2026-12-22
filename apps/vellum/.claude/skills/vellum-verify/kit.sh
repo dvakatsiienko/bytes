@@ -20,6 +20,8 @@
 #                               in two parts side by side, as comments
 #   pins <port>                 an ask whose pin, question or board goes away under him: what is stuck is named, a note goes as a
 #                               comment; starts and stops its own server
+#   bar <port>                  who listens, where each comment stands, what is not sent, a dead server; its own server
+#   links <port>                the links an agent gets for dima, and an open page older than the server's; its own server
 #   long <port>                 40 answers and 30 comments in one send, as the designer's Monitor gets them; its own server, no browser
 #   loads <port> [/path…]       opens the first path, moves in page to the rest (default /speak /speak/ask/1),
 #                               counts each board iframe's loads; exit 1 when one loaded twice
@@ -88,13 +90,13 @@ case "${1:-}" in
       && pass 'the open count: 2 live open asks (the moved one locked) → (2) speak · vellum, favicon 2' \
       || fail 'the open count' "title «$(title)», favicon «$(js favicon)»"
 
-    # 🧭 one push per round — first, while every ask is open
+    # 🧭 one link per round — first, while every ask is open
     first=$(cd "${app}" && node cli/vellum.ts round "${job}" 2>/dev/null)
     second=$(cd "${app}" && node cli/vellum.ts round "${job}" 2>&1 | tail -1)
     code=$?
     [ "$(printf '%s\n' "${first}" | wc -l | tr -d ' ')" = 1 ] && [[ "${first}" == *"2 asks → http://localhost:${port}/speak/ask/1"* ]] && [ "${code}" = 1 ] \
-      && pass "one push per round: «${first}», a second call refused" \
-      || fail 'one push per round' "first «${first}», second «${second}» (exit ${code})"
+      && pass "one link per round: «${first}», a second call refused" \
+      || fail 'one link per round' "first «${first}», second «${second}» (exit ${code})"
     # the numbers it wrote, against the boards the job was copied from; round 3 below puts lost ones back
     numbers=$(node "${kit}/probes/numbers.mjs" "${job}/boards" "${app}/fixtures/speak/boards")
 
@@ -669,7 +671,7 @@ case "${1:-}" in
     exit $((fails > 0))
     ;;
 
-  comments | presses | pins | long)
+  comments | presses | pins | long | bar | links)
     port=${2:?port}
     probe=$1
     part() {

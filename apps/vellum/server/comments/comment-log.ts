@@ -39,6 +39,8 @@ export const commentLine = z.discriminatedUnion('kind', [
     /** as they were handed over: dima said more since, and the agent has that still to read */
     stale:    z.literal(true).optional(),
   }),
+  /** a link that leads to these went out */
+  z.object({ ...by, comments: some, kind: z.literal('linked') }),
   /** dima handed over all he had said on `comments`; `done` are the ones other agents resolved since the last handover */
   z.object({
     ...by,
@@ -67,6 +69,7 @@ export const addLine = (comments: Comments, line: CommentLine) => {
       isDoneNews: false,
       isNew:      false,
       behind:     new Set(),
+      isUnlinked: line.author === DESIGNER,
       isUnsent:   line.author === DIMA,
       number:     line.comment,
       readers:    new Set(line.author === DIMA ? [] : [ line.author ]),
@@ -111,7 +114,10 @@ const change = (comment: Comment, line: Exclude<CommentLine, OpenLine>) => {
         comment.isNew = false;
         dimaSpoke();
       } else {
+        comment.isUnlinked = line.author === DESIGNER;
         comment.claim = undefined;
+        comment.isDoneNews =
+          line.author !== DESIGNER && comment.words.at(-2)?.by === DIMA;
         // his word was heard, so it has nothing left to send until he speaks again
         comment.isUnsent = false;
       }
@@ -157,6 +163,9 @@ const change = (comment: Comment, line: Exclude<CommentLine, OpenLine>) => {
     case 'sent':
       comment.isUnsent = false;
       break;
+    case 'linked':
+      comment.isUnlinked = false;
+      break;
     default:
       line satisfies never;
   }
@@ -175,6 +184,12 @@ export const turnOf = ({ state, words }: Comment): CommentView[ 'turn' ] => {
 
   return last?.by === DIMA || last?.kind === 'reopen' ? 'agent' : 'dima';
 };
+
+/** the agent dima's last word answers: it is that one's to read, whoever else is given it */
+export const askerOf = (comment: Comment) =>
+  turnOf(comment) === 'agent' && comment.words.at(-1)?.by === DIMA
+    ? comment.words.findLast(({ by }) => by !== DIMA)?.by
+    : undefined;
 
 /** the claim that still holds; one with no word after it lapses */
 export const claimOf = ({ claim }: Comment, now: number) => {
@@ -305,22 +320,28 @@ const canReword = ({ readers, state, words }: Comment) =>
 const canRemove = ({ state, words }: Comment) =>
   state !== 'taken back' && words.every((word) => word.by === DIMA);
 
+/** the designer waits for his word on it, and no link told him so */
+export const isUnlinked = (comment: Comment) =>
+  comment.isUnlinked && turnOf(comment) === 'dima';
+
 export const viewOf = (
   comment: Comment,
   now: number,
 ): Omit<CommentView, 'place'> => ({
-  address:   comment.address,
-  board:     comment.board,
-  canRemove: canRemove(comment),
-  canReword: canReword(comment),
-  claim:     claimOf(comment, now),
-  isNew:     comment.isNew,
-  isUnsent:  comment.isUnsent,
-  number:    comment.number,
-  readBy:    [ ...comment.readers ].filter((one) => !comment.behind.has(one)),
-  state:     comment.state,
-  turn:      turnOf(comment),
-  words:     comment.words,
+  address:    comment.address,
+  asker:      askerOf(comment),
+  board:      comment.board,
+  canRemove:  canRemove(comment),
+  canReword:  canReword(comment),
+  claim:      claimOf(comment, now),
+  isNew:      comment.isNew,
+  isUnlinked: isUnlinked(comment),
+  isUnsent:   comment.isUnsent,
+  number:     comment.number,
+  readBy:     [ ...comment.readers ].filter((one) => !comment.behind.has(one)),
+  state:      comment.state,
+  turn:       turnOf(comment),
+  words:      comment.words,
 });
 
 export const DIMA = 'dima';
@@ -337,11 +358,13 @@ export interface Comment {
   address:    CommentView[ 'address' ];
   board:      string;
   claim:      { at: string; by: string } | undefined;
-  /** another agent resolved it, and the designer has not been told */
+  /** another agent answered or resolved it, and the designer has not been told */
   isDoneNews: boolean;
   isNew:      boolean;
   /** the agents that read it before dima's last word */
   behind:     Set<string>;
+  /** the designer said the last word, and no link told of it */
+  isUnlinked: boolean;
   isUnsent:   boolean;
   number:     number;
   /** the agents that were ever given it */

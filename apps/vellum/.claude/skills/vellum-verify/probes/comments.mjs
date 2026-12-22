@@ -353,7 +353,7 @@ const talk = async () => {
   type('yes it is');
   await pressButton('resolve');
   now = await until(view, ({ unsentComments: count }) => count === 1);
-  await pressButton('send all');
+  await pressButton('send 1 comment');
   said = await until(wait.said, (text) => text.includes('yes it is'));
   check(
     '10b a comment an agent left, twice the same call, is there once; he resolves it with his words, and it goes alone',

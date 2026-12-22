@@ -12,6 +12,7 @@ import { watchJob } from './watch-job.ts';
  * the folder lists, and a link that leads out of the folder is no job.
  */
 export const openJobs = (root: string) => {
+  const started = Date.now();
   /** a job is watched from the first request that names it, until the server stops */
   const open = new Map<string, OpenJob>();
   const names = async () => {
@@ -41,10 +42,25 @@ export const openJobs = (root: string) => {
     const raced = open.get(name);
     if (raced) return raced;
     const listeners = new Set<ServerResponse>();
-    const stop = watchJob(dir, () => {
+    const waits = new Set<ServerResponse>();
+    const tell = () => {
       for (const listener of listeners) listener.write(CHANGED);
-    });
-    const job = { dir, listeners, stop };
+    };
+    const stop = watchJob(dir, tell);
+    const job: OpenJob = {
+      dir,
+      listeners,
+      listens: () => {
+        if (waits.size > 0) return 'yes';
+
+        return Date.now() - started < SETTLE_MS ? 'unknown' : 'no';
+      },
+      stop,
+      tell,
+      waits,
+    };
+    // a page that asked too early hears who listens after all
+    setTimeout(tell, Math.max(0, started + SETTLE_MS - Date.now())).unref();
     open.set(name, job);
 
     return job;
@@ -68,7 +84,11 @@ const drop = (job: OpenJob) => {
 };
 
 /** keeps the answer open: a line each time the job changes. The browser connects again by itself */
-export const streamChanges = (job: OpenJob, res: ServerResponse) => {
+export const streamChanges = (
+  job: OpenJob,
+  res: ServerResponse,
+  isWait: boolean,
+) => {
   res.writeHead(200, {
     'cache-control': 'no-store',
     'content-type':  'text/event-stream',
@@ -76,12 +96,28 @@ export const streamChanges = (job: OpenJob, res: ServerResponse) => {
   res.write(`retry: 500\n${ CHANGED }`);
   job.listeners.add(res);
   res.on('close', () => job.listeners.delete(res));
+  if (!isWait) return;
+  job.waits.add(res);
+  job.tell();
+  res.on('close', () => {
+    job.waits.delete(res);
+    job.tell();
+  });
 };
+
+/** a `wait` finds a server that came back within 2 s: nobody is said to be away before that */
+const SETTLE_MS = 5000;
 
 const CHANGED = 'data: changed\n\n';
 
 export interface OpenJob {
   dir:       string;
   listeners: Set<ServerResponse>;
+  /** whether a `wait` runs for the designer */
+  listens:   () => 'no' | 'unknown' | 'yes';
   stop:      () => void;
+  /** every page and every `wait` that follows it reads it again */
+  tell:      () => void;
+  /** the ones of the listeners that are a `wait` */
+  waits:     Set<ServerResponse>;
 }

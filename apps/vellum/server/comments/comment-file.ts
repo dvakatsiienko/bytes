@@ -8,10 +8,12 @@ import {
   addLine,
   claimOf,
   commentLine,
+  DESIGNER,
   DIMA,
   foldComments,
   isSaid,
   isSameWrite,
+  isUnlinked,
   nextNumber,
   refusalOf,
   turnOf,
@@ -152,6 +154,26 @@ export const sendComments = async (path: string, handover: string) => {
       kind:     'sent',
     } satisfies CommentLine,
   ]);
+};
+
+/** the designer's own words that wait for dima and that no link told of: one link goes out for all of them */
+export const linkComments = async (path: string) => {
+  const { comments } = await readLog(path);
+  const numbers = [ ...comments.values() ]
+    .filter(isUnlinked)
+    .map(({ number }) => number);
+  if (numbers.length > 0)
+    await appendLines(path, [
+      {
+        at:       new Date().toISOString(),
+        author:   DESIGNER,
+        comments: numbers,
+        id:       randomUUID(),
+        kind:     'linked',
+      } satisfies CommentLine,
+    ]);
+
+  return numbers;
 };
 
 /** the comments with a word of dima's that no handover carried */

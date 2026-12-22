@@ -8,10 +8,13 @@ import type {
   HandedOver,
   Written,
 } from '../../wire/index.ts';
+import { isAnswerToOther } from '../../wire/index.ts';
 import {
+  askerOf,
   claimComments,
   DESIGNER,
   DIMA,
+  linkComments,
   readComments,
   readHandover,
   readLog,
@@ -96,20 +99,28 @@ export const readHandedOver = async (
     readHandover(commentsPath(jobDir), DESIGNER, handover, isAgain),
   );
 
-  return {
-    comments,
-    resolved: done
-      .filter(({ state }) => state === 'resolved')
+  const doneBy = (state: Comment[ 'state' ]) =>
+    done
+      .filter((comment) => comment.state === state)
       .map(({ number, words }) => ({
         by:      words.at(-1)?.by ?? '',
         comment: number,
-      })),
+      }));
+
+  return {
+    answered: doneBy('open').filter(({ by }) => by !== DIMA),
+    comments,
+    resolved: doneBy('resolved'),
   };
 };
 
 /** inside the turn of the handover itself */
 export const sendJobComments = (jobDir: string, handover: string) =>
   sendComments(commentsPath(jobDir), handover);
+
+/** inside the turn of the round that is announced */
+export const linkJobComments = (jobDir: string) =>
+  linkComments(commentsPath(jobDir));
 
 export const countUnsentComments = async (jobDir: string) =>
   unsentOf((await readLog(commentsPath(jobDir))).comments).length;
@@ -147,7 +158,19 @@ export const commentViews = async (
     boards,
   );
 
-  return { broken, comments: views, unsent: unsentOf(comments).length };
+  const unsent = unsentOf(comments).filter((number) => {
+    const comment = comments.get(number);
+
+    return !(
+      comment &&
+      isAnswerToOther(
+        { asker: askerOf(comment), words: comment.words },
+        DESIGNER,
+      )
+    );
+  });
+
+  return { broken, comments: views, unsent: unsent.length };
 };
 
 /** «moved» is worked out at every read and written nowhere, so an element that comes back has its comment back */

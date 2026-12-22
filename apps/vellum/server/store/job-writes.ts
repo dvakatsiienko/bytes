@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { basename, join } from 'node:path';
 
 import type {
+  Announced,
   AnswerInput,
   Cleared,
   Mark,
@@ -21,7 +22,11 @@ import { readAsks, stampRounds, writeAsks } from './asks-file.ts';
 import type { Ask, Asks } from './asks-file.ts';
 import { boardsDirOf, readBoard, revisionOf } from './boards.ts';
 import { inTurn } from './in-turn.ts';
-import { countUnsentComments, sendJobComments } from './job-comments.ts';
+import {
+  countUnsentComments,
+  linkJobComments,
+  sendJobComments,
+} from './job-comments.ts';
 import { readJobLog } from './job-log.ts';
 import type { JobLog } from './job-log.ts';
 import { InputError } from './json-file.ts';
@@ -471,13 +476,21 @@ const lineOf = (author: 'designer' | 'dima', round: number) => ({
   round,
 });
 
-/** stamps the round as pushed, and its new asks with it, and puts the hidden numbers in its boards; a second push for the same round is refused */
+/**
+ * Announces the round: its new asks are stamped with it, and its boards get their
+ * hidden numbers. A second call is refused, unless the designer has said something
+ * in a comment since: then the link goes out for that alone.
+ */
 export const claimPush = (jobDir: string) =>
   inTurn(jobDir, () => claimNow(jobDir));
 
-const claimNow = async (
-  jobDir: string,
-): Promise<NumberedBoards & { pushed: number }> => {
+const claimNow = async (jobDir: string): Promise<Announced> => {
+  const { pushed, round } = await readAsks(jobDir);
+  if (pushed === round) {
+    const comments = await linkJobComments(jobDir);
+    if (comments.length > 0)
+      return { comments, failed: [], found: [], isAgain: true, written: [] };
+  }
   const { boards } = await claimable(jobDir);
   // the asks matter more: whatever happens to the numbers, the round goes out
   const numbered = await numberJob(
@@ -498,14 +511,20 @@ const claimNow = async (
   };
   await writeAsks(jobDir, stamped);
 
-  return { ...numbered, pushed: stamped.pushed };
+  return {
+    ...numbered,
+    comments: await linkJobComments(jobDir),
+    isAgain:  false,
+  };
 };
 
 /** the asks of a round that can be announced, or the reason it can't */
 const claimable = async (jobDir: string) => {
   const asks = await readAsks(jobDir);
   if (asks.pushed === asks.round)
-    throw new InputError(`round ${ asks.round } was pushed already`);
+    throw new InputError(
+      `round ${ asks.round } was pushed already, and no comment of yours waits for dima since`,
+    );
   const log = await readJobLog(jobDir);
   const reused = asks.asks.find((ask) => {
     const last = log.threads.findLast((thread) => thread.ask === ask.id);

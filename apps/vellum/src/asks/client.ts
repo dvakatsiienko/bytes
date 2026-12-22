@@ -3,7 +3,7 @@ import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { AskView, CommentView, JobView } from '../../wire/index.ts';
 import { jobApi } from '../../wire/index.ts';
-import { api, isMissing, jobKey } from '@/http';
+import { api, isMissing, isUnreachable, jobKey } from '@/http';
 import {
   addPress,
   isStopped,
@@ -27,9 +27,10 @@ const jobOptions = (job: string) =>
       unsentComments: 0,
       ...(await api<ServedJob>(jobApi(job))),
     }),
-    queryKey:                    jobKey(job),
+    queryKey: jobKey(job),
     // once more for a half-written file, then say it: the next write to the job asks again anyway
-    retry:                       (count, error) => count < 1 && !isMissing(error),
+    retry:    (count, error) =>
+      count < 1 && !isMissing(error) && !isUnreachable(error),
     refetchIntervalInBackground: true,
   });
 
@@ -53,6 +54,8 @@ export const useJob = (job: string) => {
       );
       // the browser connects again after a cut, but gives up on an answer that is no stream
       events.addEventListener('error', () => {
+        // the server went away: asked at once, so the page says so
+        queryClient.invalidateQueries({ queryKey: jobKey(job) });
         if (events.readyState === EventSource.CLOSED)
           timer = setTimeout(follow, REOPEN_MS);
       });

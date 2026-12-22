@@ -73,6 +73,14 @@ export interface Marked {
   refused: { ask: string; why: string }[];
 }
 
+/** what `vellum round` did: a round is announced once, and after that only comments no link told of */
+export interface Announced extends NumberedBoards {
+  /** the comments of the designer this link is the first to tell of */
+  comments: number[];
+  /** the asks were announced before */
+  isAgain:  boolean;
+}
+
 /** the boards that got hidden numbers when a round was announced, and the ones that could not */
 export interface NumberedBoards {
   failed:  { board: string; why: string }[];
@@ -137,6 +145,8 @@ export interface JobView {
   brokenComments: readonly string[];
   /** by number; the ones dima took back are left out */
   comments:       CommentView[];
+  /** whether a `wait` runs for the designer; the server adds it, and right after its start it can't know */
+  listens?:       'no' | 'unknown' | 'yes';
   name:           string;
   round:          number;
   /** every handover so far, oldest first */
@@ -152,7 +162,7 @@ export interface JobView {
   title:            string;
   /** the asks changed since the last handover */
   unsent:           string[];
-  /** the comments with a word of his that no handover carried */
+  /** the comments with a word of his for the designer that no handover carried */
   unsentComments:   number;
   /** staged answers whose ask an earlier round held; the next handover takes them too */
   unsentFromBefore: number;
@@ -161,6 +171,8 @@ export interface JobView {
 /** `GET /api/health`: which server this is, and which code it runs */
 export interface Health {
   app:     'vellum';
+  /** the build of the page it hands out now; an open page of another one is old */
+  page?:   string;
   /** a hash of the server's source as it was at the start; another one on disk means a restart is due */
   code:    string;
   /** the folder that holds the jobs */

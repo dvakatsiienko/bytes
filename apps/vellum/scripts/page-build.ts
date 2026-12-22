@@ -37,6 +37,8 @@ try {
       // one script: a page opened before a swap never asks for a part that is gone
       rolldownOptions:       { output: { codeSplitting: false } },
     },
+    // an open page compares it with the one the server hands out
+    define:   { 'import.meta.env.VITE_PAGE_CODE': JSON.stringify(code) },
     logLevel: 'warn',
     root:     appDir,
   });

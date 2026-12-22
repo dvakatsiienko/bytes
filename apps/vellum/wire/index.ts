@@ -22,6 +22,7 @@ export {
   commentsBody,
   commentWrite,
   handedOverBody,
+  isAnswerToOther,
   readCommentsBody,
 } from './comments.ts';
 export type {
@@ -41,6 +42,7 @@ export {
   sendBody,
 } from './messages.ts';
 export type {
+  Announced,
   Answer,
   AnswerInput,
   AskState,

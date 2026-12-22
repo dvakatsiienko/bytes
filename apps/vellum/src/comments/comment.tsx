@@ -10,6 +10,7 @@ import { timeOf } from '@/clock';
 import type { useWriteComment } from '@/comments/client.ts';
 import { sawOf } from '@/comments/client.ts';
 import { draftOf, dropDraft, lineName, typeLine } from '@/comments/drafts.ts';
+import { standingOf } from '@/comments/standing.ts';
 import { WordLine } from '@/comments/word-line';
 import { handleLinkClick } from '@/nav';
 
@@ -23,6 +24,7 @@ export const Comment = (props: CommentProps) => {
   const board = job.boards.find(({ file }) => file === comment.board);
   const [ first, ...rest ] = comment.words;
   const last = rest.findLast(({ text }) => text !== '');
+  const standing = standingOf(comment);
 
   return (
     <li
@@ -51,8 +53,10 @@ export const Comment = (props: CommentProps) => {
             moved
           </span>
         ) : null }
-        { comment.claim ? (
-          <span className = 'ml-auto shrink-0'>{ comment.claim.by } is on it</span>
+        { standing ? (
+          <span data-standing className = 'ml-auto shrink-0'>
+            { standing }
+          </span>
         ) : null }
       </a>
       { isOpen ? (

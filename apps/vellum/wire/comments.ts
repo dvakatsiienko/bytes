@@ -104,9 +104,11 @@ export interface CommentsRead {
 
 /** what a handover took along beside the answers */
 export interface HandedOver {
-  comments: CommentView[];
+  /** other agents answered these since the handover before it, and they wait for dima */
+  answered?: { by: string; comment: number }[];
+  comments:  CommentView[];
   /** other agents resolved these since the handover before it */
-  resolved: { by: string; comment: number }[];
+  resolved:  { by: string; comment: number }[];
 }
 
 export interface CommentWord {
@@ -117,24 +119,34 @@ export interface CommentWord {
 }
 
 export interface CommentView {
-  address:   Address;
-  board:     string;
-  canRemove: boolean;
-  canReword: boolean;
+  address:    Address;
+  /** his last word is an answer to this agent */
+  asker:      string | undefined;
+  board:      string;
+  canRemove:  boolean;
+  canReword:  boolean;
   /** the agent that is on it, until then */
-  claim:     { by: string; until: string } | undefined;
+  claim:      { by: string; until: string } | undefined;
   /** an agent resolved it, and dima has not looked yet */
-  isNew:     boolean;
+  isNew:      boolean;
+  /** the designer waits for his word on it, and no link told him so */
+  isUnlinked: boolean;
   /** dima's words on it wait for the next handover */
-  isUnsent:  boolean;
-  number:    number;
+  isUnsent:   boolean;
+  number:     number;
   /** where its element is in the board's file; only the drawn board knows an `unsure` one */
-  place:     { is: 'here' | 'unsure' } | { is: 'moved'; why: string };
+  place:      { is: 'here' | 'unsure' } | { is: 'moved'; why: string };
   /** the agents that were given all that is said on it */
-  readBy:    readonly string[];
-  state:     'open' | 'resolved' | 'taken back';
+  readBy:     readonly string[];
+  state:      'open' | 'resolved' | 'taken back';
   /** whose word it waits for */
-  turn:      'agent' | 'dima' | 'nobody';
+  turn:       'agent' | 'dima' | 'nobody';
   /** what was said, oldest first; the first one opened it */
-  words:     CommentWord[];
+  words:      CommentWord[];
 }
+
+/** he answered a question another agent opened: that one hears it with no send, and nobody else has to act on it */
+export const isAnswerToOther = (
+  { asker, words: [ first ] }: Pick<CommentView, 'asker' | 'words'>,
+  reader: string,
+) => asker !== undefined && asker !== reader && first?.by !== 'dima';

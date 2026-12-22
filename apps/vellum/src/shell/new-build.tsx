@@ -1,0 +1,77 @@
+import { useEffect, useEffectEvent } from 'react';
+import { queryOptions, useQuery } from '@tanstack/react-query';
+import { Button } from '@ui/kit/components/button';
+
+import type { Health } from '../../wire/index.ts';
+import { useNoteDrafts } from '@/asks';
+import { useLineDrafts } from '@/comments';
+import { api } from '@/http';
+
+/**
+ * The server hands out a newer page than this one. With no line open it is
+ * loaded by itself, in a quiet moment; words in a line are his, so it only says so.
+ */
+export const NewBuild = () => {
+  const health = useQuery(healthOptions);
+  const next = health.data?.page;
+  // vite's own server gives a page no code
+  const isOld = Boolean(OWN && next && next !== OWN);
+  const drafts = [
+    ...Object.values(useNoteDrafts()),
+    ...Object.values(useLineDrafts()),
+  ];
+  const hasWords = drafts.some(({ text }) => text.trim() !== '');
+
+  const loadWhenQuiet = useEffectEvent((lastTouch: number) => {
+    const isInLine = document.activeElement instanceof HTMLTextAreaElement;
+    if (hasWords || isInLine || Date.now() - lastTouch < QUIET_MS) return;
+    // once a build: a page that comes back old would load for ever
+    if (sessionStorage.getItem(LOADED) === next) return;
+    sessionStorage.setItem(LOADED, next ?? '');
+    location.reload();
+  });
+  useEffect(() => {
+    if (!isOld) return;
+    let lastTouch = Date.now();
+    const touch = () => {
+      lastTouch = Date.now();
+    };
+
+    for (const name of TOUCHES) window.addEventListener(name, touch, true);
+
+    const timer = setInterval(() => loadWhenQuiet(lastTouch), 500);
+
+    return () => {
+      clearInterval(timer);
+
+      for (const name of TOUCHES) window.removeEventListener(name, touch, true);
+    };
+  }, [ isOld ]);
+
+  return isOld ? (
+    <output className = 'fixed top-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 rounded-lg border bg-background py-1.5 pr-1.5 pl-3 text-sm shadow-sm'>
+      <span>
+        <span className = 'font-medium'>a new version is here</span>
+        { hasWords ? '; your words stay in their line' : null }
+      </span>
+      <Button size = 'sm' variant = 'outline' onClick = { () => location.reload() }>
+        load it
+      </Button>
+    </output>
+  ) : null;
+};
+
+const ASK_MS = 10_000;
+const healthOptions = queryOptions({
+  networkMode:                 'always',
+  queryFn:                     () => api<Health>('/api/health'),
+  queryKey:                    [ 'health' ],
+  refetchInterval:             ASK_MS,
+  refetchIntervalInBackground: true,
+  retry:                       false,
+});
+const OWN: unknown = import.meta.env.VITE_PAGE_CODE;
+const LOADED = 'loaded-for-build';
+/** nothing is taken from under his hands */
+const QUIET_MS = 3000;
+const TOUCHES = [ 'keydown', 'pointerdown', 'pointermove', 'wheel' ] as const;

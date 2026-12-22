@@ -1,16 +1,23 @@
 import type { CommentView, HandedOver } from '../wire/index.ts';
+import { isAnswerToOther } from '../wire/index.ts';
 import { clockOf, indent, shellWord } from './words.ts';
 
 /** comments as an agent reads them */
 
 /** one comment whole: its element, all that was said, and whose word it waits for */
-export const describeComment = (comment: CommentView) => {
-  const { address, board, claim, number, place, state, turn, words } = comment;
+export const describeComment = (comment: CommentView, reader?: string) => {
+  const { address, asker, board, claim, number, place, state, turn, words } =
+    comment;
   const standing = (() => {
     if (state === 'taken back')
       return 'taken back by dima: drop it, there is nothing to answer';
     if (state === 'resolved') return `resolved by ${ words.at(-1)?.by }`;
     if (turn === 'dima') return 'waits for dima';
+
+    if (asker !== undefined && asker !== reader)
+      return `${ asker } asked this, so it waits for ${ asker }`;
+
+    if (asker !== undefined) return 'waits for you: it answers your question';
 
     return claim
       ? `${ claim.by } is on it until ${ clockOf(claim.until).slice(-5) }`
@@ -50,7 +57,9 @@ export const describeAnswering = (
   comments: readonly CommentView[],
 ) => {
   const [ one, other ] = comments
-    .filter(({ turn }) => turn === 'agent')
+    .filter(
+      (comment) => comment.turn === 'agent' && !isAnswerToOther(comment, by),
+    )
     .map(({ number }) => number);
   if (one === undefined) return '';
 
@@ -67,10 +76,14 @@ EOF`;
 
 /** the comments a handover brought the designer, under its answers, an item each */
 export const describeHandedOver = (
-  { comments, resolved }: HandedOver,
+  { answered = [], comments, resolved }: HandedOver,
   jobDir: string,
 ) => {
-  const byAgent = Map.groupBy(resolved, ({ by }) => by);
+  const news = (some: HandedOver[ 'resolved' ], what: (by: string) => string) =>
+    [ ...Map.groupBy(some, ({ by }) => by) ].map(
+      ([ by, own ]) =>
+        `${ what(by) }: ${ rangesOf(own.map(({ comment }) => comment)) }`,
+    );
 
   return [
     ...(comments.length > 0
@@ -78,11 +91,12 @@ export const describeHandedOver = (
           `${ comments.length } ${ comments.length === 1 ? 'comment' : 'comments' }:`,
         ]
       : []),
-    ...comments.map(describeComment),
-    ...[ ...byAgent ].map(
-      ([ by, some ]) =>
-        `resolved by ${ by }, so the boards may have changed: ${ rangesOf(some.map(({ comment }) => comment)) }`,
+    ...comments.map((comment) => describeComment(comment, 'designer')),
+    ...news(
+      resolved,
+      (by) => `resolved by ${ by }, so the boards may have changed`,
     ),
+    ...news(answered, (by) => `answered by ${ by }, and waiting for dima now`),
     describeAnswering(jobDir, 'designer', comments),
   ].filter((text) => text !== '');
 };

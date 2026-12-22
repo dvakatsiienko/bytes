@@ -12,9 +12,9 @@ import { wait } from './wait.ts';
 
 const usage = `vellum <verb> <job dir> — the agents' side of vellum
 
-  round <job>                      check asks.json, stamp the round as pushed, print the one push
-                                   line to send (PushNotification); a second call for the same
-                                   round exits 1
+  round <job>                      check asks.json, announce the round, print one line with one link: write it
+                                   to dima in your chat. it goes out with comments alone too; a second call for
+                                   the same round tells of your comments no link told of yet, or exits 1
   wait <job>                       one block per handover — the last open ask ticked, or dima's
                                    «send all» or a held tick — until stopped; run it under Monitor, the session
                                    wakes once per round, never per answer; a handover made while no

@@ -63,6 +63,10 @@ them needs a fresh `start`.
   - red: `server/store/job-view.ts` `threads.locked.has(thread)` → `false` → `🐞 an answer whose pin went away`; `src/http/index.ts` `503` → `599` → `🐞 a press on a half-written asks.json waits`
 - `$K long 5298` — **a long handover**, 3 checks, about 10 s, no browser: 40 answers in one send, 30 long comments in another, no part that a
   Monitor cuts, and the last line and the mark line run as printed
+- `$K bar 5296` — **who listens**, and where his words are, 5 checks, about 20 s: a `wait` that starts and is killed, one comment from «not sent» to
+  «clio is on it», an answer that waits for clio, three comments after the round, a dead server
+  - red: `server/http/jobs.ts` `job.waits.add(res)` taken out → `🐞 who listens`; `server/comments/comment-log.ts` `askerOf` giving `undefined` → `🐞 his answer to clio`
+- `$K links 5295` — **one link per round**, and a new build under an open page, 3 checks, about 40 s
 - `$K presses 5297` — **a press is never lost**, 9 checks, about 45 s: a dead server and a closed page, two tabs, a server killed five times
   while thirty presses go out, a lost reply, a browser with no room, a frozen server, a frozen tab, a job that changed meanwhile. It starts and
   stops two servers of its own, on the port and the one above.

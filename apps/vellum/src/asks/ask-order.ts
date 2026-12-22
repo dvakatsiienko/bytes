@@ -1,4 +1,4 @@
-import type { AskView } from '../../wire/index.ts';
+import type { AskView, JobView } from '../../wire/index.ts';
 
 /** `j` / `k`: the next or previous ask, wrapping; from no ask, the first open one */
 export const stepAsk = (
@@ -17,6 +17,13 @@ export const stepAsk = (
 export const openCountOf = (
   asks: readonly Pick<AskView, 'isMoved' | 'state'>[],
 ) => asks.filter((ask) => ask.state === 'open' && !ask.isMoved).length;
+
+/** with no ask open no tick will take them along, so the comments he left since are his to send */
+export const looseCommentsOf = ({
+  asks,
+  unsentComments,
+}: Pick<JobView, 'asks' | 'unsentComments'>) =>
+  openCountOf(asks) === 0 ? unsentComments : 0;
 
 /** a held key repeats, and a focused button takes each repeat as a press */
 export const ignoreRepeat = (event: {

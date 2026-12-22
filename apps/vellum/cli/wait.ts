@@ -11,6 +11,7 @@ import {
 } from '../server/store/index.ts';
 import type { Delivery, Log } from '../server/store/index.ts';
 import type { HandedOver, JobView } from '../wire/index.ts';
+import { isAnswerToOther } from '../wire/index.ts';
 import { followJob, post, readFromServer } from './client.ts';
 import { describeHandedOver } from './comment-words.ts';
 import { inParts } from './in-parts.ts';
@@ -136,12 +137,13 @@ const leftBefore = async (
   ).flatMap(({ name, thread }) =>
     thread.replies.some(({ id }) => again.has(id)) ? [] : [ name ],
   );
-  const numbers = comments.flatMap(({ claim, number, readBy, turn }) =>
-    turn === 'agent' &&
-    !claim &&
-    readBy.includes('designer') &&
-    !told.has(number)
-      ? [ number ]
+  const numbers = comments.flatMap((comment) =>
+    comment.turn === 'agent' &&
+    !comment.claim &&
+    comment.readBy.includes('designer') &&
+    !isAnswerToOther(comment, 'designer') &&
+    !told.has(comment.number)
+      ? [ comment.number ]
       : [],
   );
   if (asks.length + numbers.length === 0) return [];
@@ -170,8 +172,9 @@ const blocksOf = async (
   for (const [ handover, own ] of [
     ...Map.groupBy(parts, ({ handover: id }) => id),
   ].toReversed()) {
-    const { comments, resolved } = await handedOver(jobDir, handover);
+    const { answered, comments, resolved } = await handedOver(jobDir, handover);
     const taken = {
+      answered: answered ?? [],
       comments: comments.filter(({ number }) => !told.has(number)),
       resolved,
     };
@@ -186,7 +189,10 @@ const blocksOf = async (
   return blocks;
 };
 
-const handedOver = async (jobDir: string, handover: string) => {
+const handedOver = async (
+  jobDir: string,
+  handover: string,
+): Promise<HandedOver> => {
   try {
     return await post<HandedOver>(jobDir, 'comments/handed-over', { handover });
   } catch (error) {

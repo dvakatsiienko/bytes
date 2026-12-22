@@ -33,12 +33,12 @@ The element an ask points at, marked `id="ask-N"` in its board; the id comes off
 _Avoid_: anchor, marker
 
 **Round**:
-The set of asks the designer writes at once; dima gets one push per round, and the designer gets the answers back in handovers.
+The set of asks the designer writes at once; dima gets one link per round, in the chat, and the designer gets the answers back in handovers.
 _Avoid_: batch, phase
 
 **Handover**:
 The moment a round's answers go back to the designer, all at once: by itself when the last open ask is ticked, or early when dima sends. It takes every ready ask and leaves the others open; an ask its round dropped goes as it stands, since nobody can tick it any more. It names the replies it takes, so what was sent never depends on time. The comments with a word of dima's not sent yet go with it; they never go by themselves, but his press can send them alone.
-_Avoid_: submit, push (the push is the designer's call to dima)
+_Avoid_: submit, push
 
 **Reply**:
 One thing dima said about an ask — a pick, a note, a tick, several at once, or a reopen — one line in the log.

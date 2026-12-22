@@ -142,6 +142,9 @@
   - then «needs you» stands first with its count, then «resolved, new», then the ones with the agents; the link frames the element
   - and he answers, resolves or reopens any of them, one an agent opened too; an answer on a resolved one opens it again
   - and one an agent resolved stays until he opened it and left it, or pressed «seen all»; the resolved ones show again on demand
+  - and one with a word of his says where that is, in a word or two: not sent, sent, read by designer, clio is on it, waiting for clio
+  - given his answer to a question clio opened
+  - then it waits for clio until she has read it, whoever else was given it: it counts as nothing to send, the designer's block says «clio asked», and `comments --as clio` has it first
   - and one no agent has read can be reworded, one no agent has answered can be taken back
 - ✅ comments, both ways
   - makes: a line for everything said, in `studio/jobs/<job>/replies/comments.jsonl`; no line is ever changed, and no clear takes the file
@@ -175,6 +178,11 @@
   - then its picks and notes are kept, each ask stays open, and no round is handed over by them
   - decision: the designer reads a round as one batch, never one answer at a time (dima, 2026-10-02)
   - decision: a pick is no answer yet, the tick makes it one (dima, 2026-11-23); a tick after the round was sent is the last one again, so it sends the change
+- ✅ who listens
+  - given the page open and no `vellum wait` on the job
+  - then the bar says «nobody listens now: the designer gets it when it starts», and «the designer is listening» within seconds of a `wait`; another page never counts, and a server just started says neither for 5 s
+  - given the server dies
+  - then the bar alone says so within 5 s, and who starts it again: any agent's vellum command; the boards and the words stay
 - ✅ send all
   - given three asks ready, one picked and not ticked, one open
   - when dima presses «send all» in the panel (it was «send to designer» until the tick came)
@@ -190,7 +198,8 @@
   - when he presses «send all», or the last tick sends the round
   - then `vellum wait` prints each of them whole beside the answers, as it was when he sent it, once, and names the ones another agent resolved meanwhile
   - and a second `wait` started beside one that still runs prints a comment both handovers took once, with the newest
-  - and with no open ask the button sends the comments alone; before the press it says how many are not sent; one an agent answered or resolved first is not counted until he speaks again
+  - and one line of the designer's block names the comments another agent answered or resolved since
+  - and with no open ask the button sends the comments alone, is solid and says «send 3 comments», and the tab counts them; before the press it says how many are not sent; one an agent answered or resolved first is not counted until he speaks again
   - decision: only his press or the last tick sends, an agent that lists them sends nothing (clio, 2026-12-22)
 - ✅ any agent reads and answers the comments
   - given 20 open comments
@@ -241,6 +250,13 @@
   - given a worktree
   - then the command names its server and jobs folder first, and with no `VELLUM_JOBS` it writes nothing, though `vellum replies` still reads any job
   - decision: a command talks to its own checkout's server, so code that is not merged never reaches a real round (tilde and clio, 2026-12-22)
-- ✅ one push per round
+- ✅ one link per round
   - given the designer writes a round of 4 asks
-  - then exactly one push arrives
+  - then `vellum round` prints one line with one link, for the chat with dima, and a second call is refused
+  - given the designer left comments or questions after it, or a round has comments and no asks
+  - then `vellum round` prints one link for all of them, the ones no link told of yet
+  - and an agent's own comment or answer prints the link that opens it
+  - decision: the link goes in the chat, no push tool (dima, W52)
+- ✅ a new build under an open page
+  - given the page open while a newer one is built
+  - then it loads by itself once his hands have been still for 3 s; with words in a line it says «a new version is here», keeps them, and loads when he presses or has left the line

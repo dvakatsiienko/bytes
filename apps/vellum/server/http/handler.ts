@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 
@@ -5,17 +6,17 @@ import type { Health } from '../../wire/index.ts';
 import { askAgain, boardsDirOf, readAsks } from '../store/index.ts';
 import { decoded, isTrustedRequest, pathInside } from './guards.ts';
 import { routeJob } from './job-api.ts';
-import { openJobs } from './jobs.ts';
+import { openJobs, streamChanges } from './jobs.ts';
 import type { OpenJob } from './jobs.ts';
 import { send, sendError, sendFile } from './respond.ts';
 
 /**
  * vellum's server, as one request handler:
  *
- *   GET  /api/health                 which server this is, and which code it runs
+ *   GET  /api/health                 which server this is, which code it runs, and which build of the page it hands out
  *   GET  /api/jobs                   the names of the jobs
  *   GET  /api/jobs/<job>             the job: boards, asks, answers, states
- *   GET  /api/jobs/<job>/events      a line each time the job changes
+ *   GET  /api/jobs/<job>/events      a line each time the job changes; `?wait` says that a `vellum wait` follows it
  *   POST /api/jobs/<job>/answer      {id, pick, note, …} — dima's answer, or a note saved on leaving the line
  *   POST /api/jobs/<job>/reopen      {id} — drops the answer
  *   POST /api/jobs/<job>/send        {} — «send to designer»: hands the round's answers to the designer
@@ -37,14 +38,23 @@ export const createVellum = (options: VellumOptions) => {
   const jobs = openJobs(options.health.jobs);
 
   const route = async (req: IncomingMessage, res: ServerResponse) => {
-    const { pathname } = new URL(req.url ?? '/', 'http://vellum');
+    const { pathname, searchParams } = new URL(req.url ?? '/', 'http://vellum');
     const [ , area = '', kind, name = '', ...rest ] = pathname.split('/');
     if (area === 'api' && kind === 'health')
-      return send(res, 200, options.health);
+      return send(res, 200, {
+        ...options.health,
+        page: await readFile(join(options.dist, '.code'), 'utf8').catch(
+          () => '',
+        ),
+      });
     if (area === 'api' && kind === 'jobs') {
       if (name === '') return send(res, 200, await jobs.names());
       const job = await jobs.find(decoded(name));
       if (!job) return send(res, 404, { error: noJob(name) });
+
+      // `events` is followed by a `wait` and by any page alike, and only the first is the designer
+      if (rest.join('/') === 'events' && req.method === 'GET')
+        return streamChanges(job, res, searchParams.has('wait'));
 
       return routeJob(job, rest.join('/'), req, res);
     }

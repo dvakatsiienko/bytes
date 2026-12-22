@@ -30,7 +30,6 @@ import {
   writeAnswer,
   writeJobComments,
 } from '../store/index.ts';
-import { streamChanges } from './jobs.ts';
 import type { OpenJob } from './jobs.ts';
 import { errorText, readBody, send } from './respond.ts';
 
@@ -45,9 +44,10 @@ export const routeJob = async (
     case 'GET ':
       await takeInOld(job.dir);
 
-      return send(res, 200, await readJob(job.dir));
-    case 'GET events':
-      return streamChanges(job, res);
+      return send(res, 200, {
+        ...(await readJob(job.dir)),
+        listens: job.listens(),
+      });
     case 'POST answer': {
       const body = answerBody.safeParse(await readBody(req));
       if (!body.success) throw new InputError('an answer is {id, pick, note}');

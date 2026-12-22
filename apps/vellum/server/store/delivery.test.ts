@@ -297,7 +297,8 @@ describe('a reused ask id', () => {
   it('is taken again in the round after, while it waits for its answer', async () => {
     await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
     writeAsks(3, [{ ...ask('ask-1', 'a new question?'), round: 2 }]);
-    await expect(claimPush(job)).resolves.toMatchObject({ pushed: 3 });
+    await claimPush(job);
+    expect((await readAsks(job)).pushed).toBe(3);
   });
 
   it('hands over the old answer and the new one apart', async () => {
