@@ -110,7 +110,7 @@
   - given 3 open asks
   - then the tab reads `(3) speak · vellum` and the favicon carries 3
   - when all are answered, then the count is gone
-  - and a press on «asks» or «comments» opens the first that waits for him there; with nothing waiting the view stays where he looks
+  - and a press on «asks» or «comments» opens the first that waits for him there, a comment only his press will send too; with nothing waiting the view stays where he looks
   - and the counts on «asks» and «comments» hold only what waits for him, and are gone at zero; a quiet dot on «comments» says that an agent resolved some since he looked
   - and a tab in the background follows within 15 s, or a minute once the browser slows it down; on the list of jobs the tab carries no count
 - ✅ what is new since the last round

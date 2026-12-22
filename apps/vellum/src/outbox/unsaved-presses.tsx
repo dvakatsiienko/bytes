@@ -26,8 +26,13 @@ export const UnsavedPresses = (props: {
   isServerGone?: boolean;
   /** on a page that is not the job's own */
   isNamed?:      boolean;
-  isGone?:       (ask: { id: string; question?: string | undefined }) => boolean;
-  job:           string;
+  /** where the ask of a press is now; `moved` has no pin, and takes a comment alone */
+  placeOf?: (ask: {
+    id:        string;
+    question?: string | undefined;
+  }) => 'gone' | 'here' | 'moved';
+  job:    string;
+  round?: number;
 }) => {
   const now = useOutbox();
   const unsaved = unsavedOf(now, props.job);
@@ -38,10 +43,13 @@ export const UnsavedPresses = (props: {
   const groupListJSX = refused.map((press) => {
     const group = groupOf(unsaved, press);
     // no press on a question that is gone ever lands
-    const isGone =
-      press.call === 'answer' && props.isGone?.(press.body) === true;
+    const place =
+      press.call === 'answer' ? props.placeOf?.(press.body) : 'here';
+    const isGone = place === 'gone' || place === 'moved';
     const hasWords = !isGone && asWords(press) !== press;
-    const comment = isGone ? asComment(press) : undefined;
+    const comment = isGone
+      ? asComment(press, place === 'moved' ? props.round : undefined)
+      : undefined;
 
     return (
       <li key = { press.place } className = 'flex flex-col gap-1.5'>
@@ -167,7 +175,10 @@ const Presses = (props: {
 };
 
 /** the words of a refused answer, for the board its question stood on */
-const asComment = ({ at, board, body, call, job, place }: Press) =>
+const asComment = (
+  { at, board, body, call, job, place }: Press,
+  round: number | undefined,
+) =>
   call === 'answer' && board && body.note !== ''
     ? {
         ...noteAsComment({
@@ -175,6 +186,7 @@ const asComment = ({ at, board, body, call, job, place }: Press) =>
           board,
           id:       crypto.randomUUID(),
           question: body.question ?? body.id,
+          round,
           text:     body.note,
         }),
         at,

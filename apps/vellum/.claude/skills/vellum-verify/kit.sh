@@ -188,7 +188,7 @@ case "${1:-}" in
     go '/speak/ask/3'
     key 1
     sleep 1.2
-    locked=$(agent-browser eval "(() => { const row = document.querySelector('[data-ask][data-open]'); const options = [...row.querySelectorAll('button[aria-pressed]')]; return [options.length > 0 && options.every((b) => b.disabled), !row.querySelector('form') && !!row.querySelector('textarea[aria-label^=answer]'), !row.textContent.includes('reopen')].join(' '); })()" | tr -d '"')
+    locked=$(agent-browser eval "(() => { const row = document.querySelector('[data-ask][data-open]'); const options = [...row.querySelectorAll('button[aria-pressed]')]; return [options.length > 0 && options.every((b) => b.disabled), !row.querySelector('form button') && !!row.querySelector('textarea[aria-label^=answer]'), !row.textContent.includes('reopen')].join(' '); })()" | tr -d '"')
     picked=$(api '.asks[2].answer // null | tojson')
     status=$(curl -s -o /dev/null -w '%{http_code}' -X POST "${url}/api/jobs/speak/answer" -H 'content-type: application/json' -d '{"id":"ask-3","pick":0,"note":""}')
     [ "${locked}" = 'true true true' ] && [ "${picked}" = null ] && [ "${status}" = 400 ] \

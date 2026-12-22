@@ -9,7 +9,7 @@ import {
   jobPath,
 } from '../../wire/index.ts';
 import { looseCommentsOf, nextOpenAsk, openCountOf, RoundBar } from '@/asks';
-import { LeftNote, needsYou, nextNeedsYou } from '@/comments';
+import { LeftNote, needsYou } from '@/comments';
 import { handleLinkClick, openInPlace } from '@/nav';
 import { UnsavedPresses } from '@/outbox';
 import { FoldButton } from '@/shell/fold';
@@ -20,7 +20,7 @@ import { UndoLines } from '@/undo';
 /** the panel's frame: the job's name, the way between asks and comments, the round's bar and the keys */
 export const Panel = (props: PanelProps) => {
   const ask = nextOpenAsk(props.job.asks);
-  const comment = nextNeedsYou(props.job.comments);
+  const { nextComment: comment } = props;
 
   return (
     <div className = 'flex h-full min-h-0 flex-col'>
@@ -84,13 +84,17 @@ export const Panel = (props: PanelProps) => {
       <UnsavedPresses
         isServerGone = { props.isServerGone }
         job = { props.job.name }
-        isGone = { ({ id, question }) =>
-          !props.job.asks.some(
-            (ask) =>
-              ask.id === id &&
-              (question === undefined || question === ask.question),
-          )
-        }
+        round = { props.job.round }
+        placeOf = { ({ id, question }) => {
+          const ask = props.job.asks.find(
+            (one) =>
+              one.id === id &&
+              (question === undefined || question === one.question),
+          );
+          if (!ask) return 'gone';
+
+          return ask.isMoved ? 'moved' : 'here';
+        } }
       />
       <RoundBar
         isServerGone = { props.isServerGone }
@@ -147,6 +151,8 @@ interface PanelProps {
   children:     ReactNode;
   isServerGone: boolean;
   job:          JobView;
+  /** the first that waits for his word */
+  nextComment:  number | undefined;
   onFold:       () => void;
   shows:        'asks' | 'comments';
   /** the line that is open on a board right now */

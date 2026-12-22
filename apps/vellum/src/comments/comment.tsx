@@ -6,7 +6,12 @@ import { cn } from 'cn';
 import { MapPinOffIcon } from 'lucide-react';
 
 import type { CommentView, CommentWord, JobView } from '../../wire/index.ts';
-import { askPath, commentPath, commentsPath } from '../../wire/index.ts';
+import {
+  askPath,
+  commentPath,
+  commentsPath,
+  isSaidOn,
+} from '../../wire/index.ts';
 import { timeOf } from '@/clock';
 import type { useWriteComment } from '@/comments/client.ts';
 import { sawOf } from '@/comments/client.ts';
@@ -113,12 +118,7 @@ export const Comment = (props: CommentProps) => {
         <div className = 'flex flex-col gap-3.5 px-3.5 pt-1.5 pb-3.5'>
           { comment.ask ? (
             <p className = 'text-sm text-muted-foreground select-text'>
-              <a
-                className = 'mr-1.5 rounded-sm font-medium text-foreground underline underline-offset-2 outline-none hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring'
-                href = { askPath(job.name, comment.ask.id) }
-                onClick = { handleLinkClick }>
-                { comment.ask.id }
-              </a>
+              <AskName ask = { comment.ask } job = { job } />
               { comment.ask.question }
             </p>
           ) : null }
@@ -145,6 +145,25 @@ export const Comment = (props: CommentProps) => {
         </div>
       ) }
     </li>
+  );
+};
+
+/** the way to the ask it answers, while that one still asks the same: an id is used again */
+const AskName = (props: {
+  ask: NonNullable<CommentView[ 'ask' ]>;
+  job: JobView;
+}) => {
+  const { ask, job } = props;
+  const isThere = job.asks.some((one) => isSaidOn(ask, one, job.round));
+  if (!isThere) return <span className = 'mr-1.5'>{ ask.id }</span>;
+
+  return (
+    <a
+      className = 'mr-1.5 rounded-sm font-medium text-foreground underline underline-offset-2 outline-none hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring'
+      href = { askPath(job.name, ask.id) }
+      onClick = { handleLinkClick }>
+      { ask.id }
+    </a>
   );
 };
 

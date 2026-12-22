@@ -91,6 +91,18 @@ it('serves and reads no board outside the jobs folder, by a link or by its path'
   writeFileSync(join(root, 'linked/asks.json'), asks('boards'));
   mkdirSync(join(root, 'climbs'));
   writeFileSync(join(root, 'climbs/asks.json'), asks(outside));
+  // the folder is its own, and a board in it is not: it is neither read nor numbered
+  mkdirSync(join(root, 'strays/boards'), { recursive: true });
+  writeFileSync(join(root, 'strays/asks.json'), asks('boards'));
+  writeFileSync(
+    join(root, 'strays/boards/canvas.json'),
+    '{"boards":{"b.dc.html":{"h":1,"w":1,"x":0,"y":0}}}',
+  );
+  writeFileSync(join(outside, 'b.dc.html'), '<main><p>hers</p></main>');
+  symlinkSync(
+    join(outside, 'b.dc.html'),
+    join(root, 'strays/boards/b.dc.html'),
+  );
   // another job's boards are no secret
   mkdirSync(join(root, 'shares'));
   writeFileSync(join(root, 'shares/asks.json'), asks('../cv/boards'));
@@ -103,6 +115,16 @@ it('serves and reads no board outside the jobs folder, by a link or by its path'
   expect(await get('/boards/linked/secret.txt')).toBe(400);
   expect(await get('/boards/climbs/secret.txt')).toBe(400);
   expect(await get(jobApi('linked'))).toBe(400);
+  expect(await get(jobApi('strays'))).toBe(400);
+  const round = await fetch(`${ origin }${ jobApi('strays', 'round') }`, {
+    body:    '{}',
+    headers: { 'content-type': 'application/json' },
+    method:  'POST',
+  });
+  expect(round.status).toBe(400);
+  expect(readFileSync(join(outside, 'b.dc.html'), 'utf8')).toBe(
+    '<main><p>hers</p></main>',
+  );
   expect(await get('/boards/speak/secret.txt')).toBe(404);
   expect(await get('/boards/shares/a.dc.html')).toBe(200);
 });

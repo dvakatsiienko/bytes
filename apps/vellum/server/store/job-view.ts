@@ -151,7 +151,7 @@ const answerOf = (log: Log, thread: Thread, ask: Ask): Answer => {
   const { pick, youDecide } = standingOf(thread.replies);
   const index = pick === null ? -1 : ask.options.indexOf(pick);
   const sent = lastSentOf(log, thread);
-  // one the designer took away since has no button to mark
+  // -1 for his notes alone, or for one the designer took away since
   const sentIndex = ask.options.findIndex((option) => option === sent?.pick);
 
   return {
@@ -162,7 +162,7 @@ const answerOf = (log: Log, thread: Thread, ask: Ask): Answer => {
     ),
     pick:     index === -1 ? null : index,
     picked:   pick,
-    sentPick: sent?.youDecide ? 'you decide' : sentIndex,
+    sentPick: sent?.youDecide ? 'you decide' : sent && sentIndex,
     youDecide,
   };
 };
