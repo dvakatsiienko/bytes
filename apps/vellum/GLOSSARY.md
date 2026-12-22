@@ -37,11 +37,11 @@ The set of asks the designer writes at once; dima gets one push per round, and t
 _Avoid_: batch, phase
 
 **Handover**:
-The moment a round's answers go back to the designer, all at once: by itself when the last open ask is answered, or early when dima presses «send to designer». It names the replies it takes, so what was sent never depends on time; a pick, a note or a reopen after it waits for the next one.
+The moment a round's answers go back to the designer, all at once: by itself when the last open ask is ticked, or early when dima sends. It takes every ready ask and leaves the others open; an ask its round dropped goes as it stands, since nobody can tick it any more. It names the replies it takes, so what was sent never depends on time.
 _Avoid_: submit, push (the push is the designer's call to dima)
 
 **Reply**:
-One thing dima said about an ask — a pick, a note, both at once, or a reopen — one line in the log.
+One thing dima said about an ask — a pick, a note, a tick, several at once, or a reopen — one line in the log.
 _Avoid_: entry, record
 
 **Log**:
@@ -49,8 +49,16 @@ The job's `replies/round-<n>.jsonl` files: every reply, handover, delivery, seen
 _Avoid_: history, archive, database
 
 **Answer**:
-Where an ask's replies leave it — the option he picked, by its words, plus a thread of notes. A pick or an Enter answers an ask; a note saved on leaving the line does not. A note never clears the pick.
+Where an ask's replies leave it — the option he picked, by its words, or «you decide», plus a thread of notes. It counts once the ask is ticked. A note never clears the pick.
 _Avoid_: vote, verdict
+
+**Tick**:
+Dima's word that an ask is answered: it makes the ask **ready**. A pick or a note alone leaves the ask open, and any change after the tick takes it off; the tick needs a pick, «you decide» or a note.
+_Avoid_: submit, confirm, approve
+
+**You decide**:
+A choice every ask has beside its options: dima leaves the pick to the designer. It is stored as a field of its own, never as an option's words.
+_Avoid_: skip, no answer
 
 **Note**:
 One line dima adds to an ask's answer, with its time; notes stack oldest first and none is ever overwritten, a reopen included.
@@ -61,11 +69,11 @@ Words typed in the note line and not saved yet, kept in the browser until the se
 _Avoid_: unsent note
 
 **Staged**:
-Saved and not handed over yet.
+Saved and not handed over yet, ticked or not; only the ticked ones go.
 _Avoid_: pending, queued
 
 **Ask states**:
-open → answered (not sent, then sent) → seen (the designer read it) → applied (its board changed); any ask can be reopened. An ask whose round was cleared is «cleared»: neither open nor answered.
+open (a pick with no tick included) → answered (ticked: not sent, then sent) → seen (the designer read it) → applied (its board changed); any ask can be reopened. An ask whose round was cleared is «cleared»: neither open nor answered.
 
 **Clearing**:
 Moving a finished round's file to the Trash, by `vellum clear` or by hand. A round stays while it holds a reply the designer was not given, or an open ask with replies.

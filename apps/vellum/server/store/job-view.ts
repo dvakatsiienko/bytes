@@ -3,7 +3,7 @@ import { basename, join } from 'node:path';
 import { z } from 'zod';
 
 import type { Answer, AskView, JobView } from '../../wire/index.ts';
-import { askStateOf, lockedOf, movedOf } from './ask-state.ts';
+import { askStateOf, movedOf, threadsOfAsks } from './ask-state.ts';
 import { readAsks } from './asks-file.ts';
 import type { Ask } from './asks-file.ts';
 import { boardsDirOf, pinsOf, revisionOf } from './boards.ts';
@@ -74,7 +74,7 @@ export const readJob = async (jobDir: string): Promise<JobView> => {
       state:    askStateOf(ask, asks, log),
     };
   });
-  const waiting = waitingThreads(log, lockedOf(asks, log, moved));
+  const waiting = waitingThreads(log, threadsOfAsks(asks, log, moved));
   const current = new Map(
     asks.asks.map((ask) => [ threadOf(log, ask, asks.round), ask.id ]),
   );
@@ -93,7 +93,7 @@ export const readJob = async (jobDir: string): Promise<JobView> => {
 };
 
 const answerOf = (thread: Thread, ask: Ask): Answer => {
-  const { pick } = standingOf(thread.replies);
+  const { pick, youDecide } = standingOf(thread.replies);
   const index = pick === null ? -1 : ask.options.indexOf(pick);
 
   return {
@@ -104,5 +104,6 @@ const answerOf = (thread: Thread, ask: Ask): Answer => {
     ),
     pick:   index === -1 ? null : index,
     picked: pick,
+    youDecide,
   };
 };

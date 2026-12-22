@@ -12,18 +12,21 @@ export const describeHandover = (
   const answers = log.threads.flatMap((thread) => {
     const last = thread.replies.findLastIndex((reply) => given.has(reply.id));
     if (last === -1) return [];
-    const { pick, ready } = standingOf(thread.replies.slice(0, last + 1));
+    const { pick, ready, youDecide } = standingOf(
+      thread.replies.slice(0, last + 1),
+    );
     const replies = thread.replies.filter((reply) => given.has(reply.id));
     const isReopened = replies.some((reply) => reply.kind === 'reopen');
-    const picked = pick === null ? 'answered by its notes' : `«${ pick }»`;
-    const open = isReopened
+    const choice = youDecide ? 'you decide' : pick && `«${ pick }»`;
+    const nothing = isReopened
       ? 'reopened, no pick now'
       : 'still open, a note only';
+    const open = choice ? `${ choice }, picked and not ticked` : nothing;
 
     return {
       ready,
       text: [
-        `  ${ thread.ask }: ${ ready ? picked : open } — ${ questionOf(thread) }`,
+        `  ${ thread.ask }: ${ ready ? (choice ?? 'answered by its notes') : open } — ${ questionOf(thread) }`,
         ...replies.flatMap((reply) =>
           reply.kind === 'answer' && reply.note !== ''
             ? [ `    note: ${ indent(reply.note, 10) }` ]
@@ -95,9 +98,15 @@ export const describeThread = (log: Log, thread: Thread) => {
 const describeReply = (reply: Reply) => {
   if (reply.kind === 'reopen') return 'reopened';
   const note = reply.note === '' ? '' : `note: ${ indent(reply.note, 20) }`;
-  if (reply.pick === null) return note || 'the notes are the answer';
+  const choice = reply.youDecide
+    ? 'you decide'
+    : reply.pick && `«${ reply.pick }»`;
+  if (!choice)
+    return (
+      note || (reply.ready ? 'the notes are the answer' : 'no pick, not ticked')
+    );
 
-  return `«${ reply.pick }»${ note && ` + ${ note }` }`;
+  return `${ choice }${ reply.ready ? '' : ', not ticked' }${ note && ` + ${ note }` }`;
 };
 
 const questionOf = (thread: Thread) =>

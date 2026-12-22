@@ -97,22 +97,25 @@
 
 ## the designer's side
 
-- ✅ the designer wakes once per round: all answered, or send to designer
+- ⬜ the designer wakes once per round: all answered, or send to designer
   - makes: a `sent` line beside the replies it took, naming them
   - given the designer runs `vellum wait` and 2 asks are open
-  - when dima answers the first, then the last
+  - when dima ticks the first, then the last
   - then nothing wakes on the first; one block with both answers wakes the designer within 5 s of the last
   - and the last open ask losing its pin closes the round too
   - given a handover was made while no `wait` ran
   - then the next `wait` prints it at its start, every pick, every note in full, once
   - given a new round replaced asks with staged answers
-  - then the next handover takes them, with their old questions
+  - then the next handover takes them, with their old questions; one he picked and never ticked says so
+  - given a page opened before the tick existed
+  - then its picks and notes are kept, each ask stays open, and no round is handed over by them
   - decision: the designer reads a round as one batch, never one answer at a time (dima, 2026-10-02)
-- ✅ send to designer
+  - decision: a pick is no answer yet, the tick makes it one (dima, 2026-11-23); a tick after the round was sent is the last one again, so it sends the change
+- ⬜ send to designer
   - given every ask was handed over, and dima adds a note after it
   - when he presses «send to designer» in the panel
   - then the bar reads «1 of 2 answers staged» until the press (a moved ask is locked and left out), the press hands it over as one block, and the bar says «sent to the designer at HH:MM», with what is still open, waits for its pin, or was read; each answer still shows «answered» at once
-  - and a reopen after a handover can be sent too; an open ask with a new note counts as changed, never as an answer
+  - and a reopen after a handover can be sent too; an ask picked or noted and not ticked stays open and is not sent
 - ✅ the designer finds what dima said
   - when it runs `vellum replies`
   - then this round's asks show, each one short block: where it stands, its question, every version with its time, newest first; `--new`, `--round`, `--ask` and `--search` look through every round, `--all` prints them all

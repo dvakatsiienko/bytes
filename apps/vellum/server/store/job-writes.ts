@@ -7,11 +7,11 @@ import {
   askStateOf,
   isRoundAnswered,
   isRoundGone,
-  lockedOf,
   movedOnDisk,
+  threadsOfAsks,
 } from './ask-state.ts';
 import { readAsks, stampRounds, writeAsks } from './asks-file.ts';
-import type { Asks } from './asks-file.ts';
+import type { Ask, Asks } from './asks-file.ts';
 import { boardsDirOf, revisionOf } from './boards.ts';
 import { importOld, readJobLog } from './job-log.ts';
 import type { JobLog } from './job-log.ts';
@@ -31,7 +31,7 @@ import {
 /** a job from before the log gets one; every other write does this first by itself */
 export const takeInOld = (jobDir: string) => inTurn(jobDir, async () => {});
 
-/** dima's answer to one ask: a pick, a note, or both; a pick must name an option, a note must say something */
+/** what dima says about one ask: a choice, a note, a tick; a pick must name an option, a tick needs something to tick */
 export const writeAnswer = (jobDir: string, input: AnswerInput) =>
   inTurn(jobDir, () => writeAnswerNow(jobDir, input));
 
@@ -43,24 +43,19 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
     throw new InputError(
       `${ input.id } asks something else now — read it again, your words are still here`,
     );
-  const pick = input.pick === null ? null : ask.options[ input.pick ];
-  if (pick === undefined)
-    throw new InputError(`${ input.id } has no option ${ (input.pick ?? 0) + 1 }`);
-  if (pick !== null && input.option !== undefined && input.option !== pick)
-    throw new InputError(`${ input.id }'s options changed — pick again`);
+  const option = optionOf(ask, input);
   const before = await readJobLog(jobDir);
   const thread = threadOf(before, ask, asks.round);
-  const isAnswer = pick !== null || input.isAnswer !== false;
   // a save tried again after a lost reply: its note landed the first time
   const isKnown =
     thread?.replies.some((reply) => reply.id === input.key) === true;
-  if (isKnown && !isAnswer) return;
   const note = isKnown ? '' : input.note.trim();
-  const hasNotes = thread?.replies.some(
-    (reply) => reply.kind === 'answer' && reply.note !== '',
-  );
-  // Enter on the empty line makes the notes already saved the answer
-  if (pick === null && note === '' && !(isAnswer && hasNotes))
+  if (
+    input.pick === null &&
+    input.isReady === undefined &&
+    note === '' &&
+    !isKnown
+  )
     throw new InputError('an answer is an option, a note, or both');
   if (askStateOf(ask, asks, before) === 'cleared')
     throw new InputError(`${ input.id } belongs to a round that was cleared`);
@@ -69,39 +64,64 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
     throw new InputError(
       `${ input.id }'s target moved — it is locked until the designer re-pins it`,
     );
-  const standing = standingOf(thread?.replies ?? []);
-  if (
-    note === '' &&
-    standing.ready &&
-    (pick === null || pick === standing.pick)
-  )
-    return;
 
-  const html = await readFile(
-    join(boardsDirOf(jobDir, asks), ask.board),
-    'utf8',
-  );
-  await appendLog(jobDir, asks.round, [
-    {
-      ...lineOf('dima', asks.round),
-      ask:      ask.id,
-      id:       (isKnown ? undefined : input.key) ?? randomUUID(),
-      kind:     'answer',
-      note,
-      pick:     pick ?? standing.pick,
-      question: ask.question,
-      ready:    isAnswer || standing.ready,
-      rev:      revisionOf(html),
-    },
-  ]);
-  // the answer that closes the last open ask hands the round over; later changes wait for the next one
+  const standing = standingOf(thread?.replies ?? []);
+  const choice =
+    input.pick === null
+      ? standing
+      : { pick: option, youDecide: input.pick === 'you decide' };
+  const isChanged =
+    note !== '' ||
+    choice.pick !== standing.pick ||
+    choice.youDecide !== standing.youDecide;
+  const ready = input.isReady ?? (standing.ready && !isChanged);
+  const hasNotes =
+    note !== '' ||
+    thread?.replies.some(
+      (reply) => reply.kind === 'answer' && reply.note !== '',
+    ) === true;
+  if (ready && choice.pick === null && !choice.youDecide && !hasNotes)
+    throw new InputError(`${ input.id } has no pick and no note to tick`);
+
+  if (isChanged || ready !== standing.ready) {
+    const html = await readFile(
+      join(boardsDirOf(jobDir, asks), ask.board),
+      'utf8',
+    );
+    await appendLog(jobDir, asks.round, [
+      {
+        ...lineOf('dima', asks.round),
+        ask:      ask.id,
+        id:       (isKnown ? undefined : input.key) ?? randomUUID(),
+        kind:     'answer',
+        note,
+        pick:     choice.pick,
+        question: ask.question,
+        ready,
+        rev:      revisionOf(html),
+        ...(choice.youDecide ? { youDecide: true } : {}),
+      },
+    ]);
+  } else if (!input.sendNow) return;
+  if (!ready) return;
+  // the tick that closes the last open ask hands the round over; the others wait for it, or for a send
   const after = await readJobLog(jobDir);
-  if (
-    stateOf(thread) === 'open' &&
-    isAnswer &&
-    isRoundAnswered(asks, after, moved)
-  )
+  if (isRoundAnswered(asks, after, moved))
     await handOver(jobDir, asks, after, moved, 'all answered');
+  else if (input.sendNow)
+    await handOver(jobDir, asks, after, moved, 'send to designer');
+};
+
+/** the words of the option the page names; null for none of them */
+const optionOf = (ask: Ask, input: AnswerInput) => {
+  if (typeof input.pick !== 'number') return null;
+  const option = ask.options[ input.pick ];
+  if (option === undefined)
+    throw new InputError(`${ input.id } has no option ${ input.pick + 1 }`);
+  if (input.option !== undefined && input.option !== option)
+    throw new InputError(`${ input.id }'s options changed — pick again`);
+
+  return option;
 };
 
 const handOver = async (
@@ -111,7 +131,7 @@ const handOver = async (
   moved: ReadonlySet<string>,
   by: 'all answered' | 'send to designer',
 ) => {
-  const replies = waitingThreads(log, lockedOf(asks, log, moved)).flatMap(
+  const replies = waitingThreads(log, threadsOfAsks(asks, log, moved)).flatMap(
     (thread) => stagedOf(log, thread),
   );
   const handover = randomUUID();
@@ -131,14 +151,27 @@ const handOver = async (
   return replies.length > 0;
 };
 
-/** dima's «send to designer»: hands over what changed since the last handover, open asks and all */
+/** dima's «send all»: hands over every ticked ask since the last handover; the rest stay open */
 export const sendToDesigner = (jobDir: string) =>
   inTurn(jobDir, async () => {
     const asks = await readAsks(jobDir);
     const log = await readJobLog(jobDir);
     const moved = await movedOnDisk(jobDir, asks, log);
-    if (!(await handOver(jobDir, asks, log, moved, 'send to designer')))
-      throw new InputError('nothing new to send since the last handover');
+    if (await handOver(jobDir, asks, log, moved, 'send to designer')) return;
+    const isUnticked = asks.asks.some((ask) => {
+      const thread = threadOf(log, ask, asks.round);
+
+      return (
+        !moved.has(ask.id) &&
+        thread !== undefined &&
+        stagedOf(log, thread).length > 0
+      );
+    });
+    throw new InputError(
+      isUnticked
+        ? 'your answers are saved and none is ticked — reload the page if it shows no tick'
+        : 'nothing new to send since the last handover',
+    );
   });
 
 /**

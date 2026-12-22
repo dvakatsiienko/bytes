@@ -24,7 +24,7 @@ export const useSaveAnswer = (jobName: string, active: AskView | undefined) => {
     answer
       .mutateAsync({
         id:       ask.id,
-        isAnswer: how.isAnswer,
+        isReady:  how.isAnswer || undefined,
         key:      draft?.key,
         note:     draft?.text ?? '',
         option,
