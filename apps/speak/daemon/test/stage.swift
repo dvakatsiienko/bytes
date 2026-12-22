@@ -152,7 +152,7 @@ final class PlantedVoices: ChunkVoices {
     func openAhead(_ chunk: Chunk, with engine: Engine, settings: EngineConfig) { call("ahead \(engine.rawValue) \(chunk.text)") }
     func dropAhead() { call("drop ahead") }
     func hasKey(_ engine: Engine) -> Bool { !keyless.contains(engine) }
-    func reloadMissingKeys() { call("reload keys") }
+    func reloadKeys() { call("reload keys") }
     func balances(_ settings: (Engine) -> EngineConfig) async -> [Engine: Balance] {
         call("balances")
         let asked = balance

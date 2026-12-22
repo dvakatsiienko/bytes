@@ -20,7 +20,7 @@
 - **restarting** — kokoro benched while its server is down: the card's word until the server answers
 - **stuck** — kokoro's server silent on three asks in a row, its cpu at rest while each waits; a slow one burns cpu and is only waited out
 - **cover voice** — the voice that reads one sentence kokoro was late on or failed; kokoro still leads the read and reads the next one
-- **no quota** — an engine its provider reports out of credits, found by the daemon's quota probe (at start, on a status older than 10 min, right after a refused request); benched until the provider's refill date (elevenlabs) or for an hour (fish's api balance), and cleared once that time passed, when the probe sees more than at the refusal, or when the engine next succeeds
+- **no quota** — an engine its provider reports out of credits, found by the daemon's quota probe (at start, on a status older than 10 min, right after a refused request); benched until the provider's refill date (elevenlabs) or for an hour (fish's api balance, or its 402), and cleared once that time passed, when the probe sees more than at the refusal, or when the engine next succeeds
 - **x-speak** — the resident daemon (`daemon/`) that owns the hotkeys (F4 reads, or pauses / resumes with nothing selected; ⇧F4 pauses / resumes; F5 stops), the engines and the settings file
 - **one output** — the daemon's audio engine, which every voice plays through
 - **playback** — what the daemon plays: nothing, or one numbered read, running or paused; the pill, the player and `status` all read it

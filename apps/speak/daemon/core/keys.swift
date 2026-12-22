@@ -15,6 +15,10 @@ final class Keys {
     private var isLoading = false
     // kept while a load reads the keychain: that read is older, so it never puts the replaced key back
     private var keptDuringLoad: Set<Engine> = []
+    // keys their provider answered 401 to
+    private var refused: Set<Engine> = []
+    // an engine has another key than the one it had
+    var onChange: (Engine) -> Void = { _ in }
     private let names: [(Engine, String)]
 
     init(
@@ -33,7 +37,7 @@ final class Keys {
 
     // a key just written to the keychain, in use from now on with no reload
     func keep(_ key: String, for engine: Engine) {
-        values[engine] = key
+        set(key, for: engine)
         inKeychain.insert(engine)
         if isLoading { keptDuringLoad.insert(engine) }
     }
@@ -51,14 +55,14 @@ final class Keys {
         // the keychain may wait on a lock, so never on main
         let own = await Task.detached { [keychain] in engines.map { keychain?($0) } }.value
         for case (let engine, let value?) in zip(engines, own) where !keptDuringLoad.contains(engine) {
-            values[engine] = value
+            set(value, for: engine)
             inKeychain.insert(engine)
         }
         if let run, inKeychain.count < engines.count {
             do {
                 let output = try await run("printf '%s\\0' " + names.map { "\"${\($0.1)}\"" }.joined(separator: " "))
                 for (value, engine) in zip(output.split(separator: "\0", omittingEmptySubsequences: false), engines) where !value.isEmpty && !inKeychain.contains(engine) {
-                    values[engine] = String(value)
+                    set(String(value), for: engine)
                 }
             } catch {
                 write("keys: not loaded — \(error)")
@@ -68,8 +72,23 @@ final class Keys {
         write("keys: " + engines.map { "\($0.rawValue) \(values[$0] == nil ? "missing" : inKeychain.contains($0) ? "keychain" : "ok")" }.joined(separator: ", "))
     }
 
-    func reloadIfMissing() {
-        guard values.count < names.count, let loadedAt, now().timeIntervalSince(loadedAt) > 60 else { return }
+    // a missing one, or a refused one that may have been changed since
+    func reloadIfNeeded() {
+        guard values.count < names.count || !refused.isEmpty, let loadedAt, now().timeIntervalSince(loadedAt) > 60 else { return }
         Task { await load() }
+    }
+
+    func wasRefused(_ engine: Engine) {
+        refused.insert(engine)
+        Task { await load() }
+    }
+
+    func wasAccepted(_ engine: Engine) { refused.remove(engine) }
+
+    private func set(_ key: String, for engine: Engine) {
+        let before = values.updateValue(key, forKey: engine)
+        guard before != nil, before != key else { return }
+        refused.remove(engine)
+        onChange(engine)
     }
 }

@@ -134,6 +134,8 @@ enum ChainTest {
             ("a quota refusal", seconds(EngineError.quota("14 left")), 3600),
         ]) + check("bench effect", [
             ("a quota refusal carries the provider's words", effects(EngineError.quota("14 left"), .elevenlabs), "14 left false"),
+            ("fish's empty balance", effects(EngineError.status(402), .fish), "no api balance — top up at fish.audio false"),
+            ("another engine's 402, a voice its plan lacks", effects(EngineError.status(402), .elevenlabs), "- false"),
             ("kokoro's server gone", effects(URLError(.cannotConnectToHost), .kokoro), "- true"),
             ("kokoro slow", effects(URLError(.timedOut), .kokoro), "- false"),
             ("a cloud host gone", effects(URLError(.cannotConnectToHost), .fish), "- false"),

@@ -21,7 +21,7 @@ final class Voices: ChunkVoices {
 
     func voices(of engine: Engine) -> [Voice] { engines[engine]?.voices() ?? [] }
     func hasKey(_ engine: Engine) -> Bool { keys[engine] != nil }
-    func reloadMissingKeys() { keys.reloadIfMissing() }
+    func reloadKeys() { keys.reloadIfNeeded() }
     func reviveServer(of engine: Engine) { Task { await servers[engine]?.revive() } }
     func serverIsAsked(_ engine: Engine) { servers[engine]?.isAsked() }
     func serverWasSilent(_ engine: Engine) { servers[engine]?.wasSilent() }
@@ -63,8 +63,14 @@ final class Voices: ChunkVoices {
                 throw EngineError.noSound
             }
         } else if let pieces = try opened ?? engines[engine]?.render(chunk, settings(), key: keys[engine]) {
-            let sound = try await play(pieces, of: chunk, into: player, settings: settings, deadline: deadline, onMarks: onMarks) { onAudio(false) }
-            cache.keep(sound, as: key)
+            do {
+                let sound = try await play(pieces, of: chunk, into: player, settings: settings, deadline: deadline, onMarks: onMarks) { onAudio(false) }
+                cache.keep(sound, as: key)
+                keys.wasAccepted(engine)
+            } catch EngineError.status(401) {
+                keys.wasRefused(engine)
+                throw EngineError.status(401)
+            }
         }
     }
 }

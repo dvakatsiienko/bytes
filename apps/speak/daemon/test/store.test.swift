@@ -234,7 +234,7 @@ enum StoreTest {
 }
 
 @MainActor
-private final class Scratch {
+final class Scratch {
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent("x-speak-store-\(UUID().uuidString)")
     var lines: [String] = []
     private var stamp = Date(timeIntervalSince1970: 1_000_000)

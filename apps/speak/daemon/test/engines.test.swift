@@ -339,6 +339,8 @@ enum EnginesTest {
             try await say(voices, "One.", .fish, calls)
             var faster = named
             (faster.speed, faster.gain) = (2, 3)
+            audio().endsNext()
+            await settle()
             try await voices.speak(chunk("One."), with: .fish, settings: { faster }, deadline: nil, onMarks: { _ in }) { _ in }
         }, "ask One. | sound | heard | speed 2.0 | sound gain 3.0")
         await row("another voice, model, language or engine is rendered", { voices, net, calls in
@@ -423,11 +425,17 @@ enum EnginesTest {
             await settle()
         }, "say Ready. af_heart")
         missing = ["speechify"]
+        await row("a refused key is read again behind the answer", { voices, net, calls in
+            net.status = 401
+            do { try await say(voices, "One.", .fish, calls) } catch { calls.made.append("\(error), \(later.asked) asked") }
+            await settle()
+            calls.made.append("\(later.asked) asked")
+        }, "ask One. | status(401), 1 asked | 2 asked")
         await row("a missing key is looked for", { voices, _, calls in
             calls.made.append("\(voices.hasKey(.speechify))")
             later.missing = []
             later.now += 61
-            voices.reloadMissingKeys()
+            voices.reloadKeys()
             await settle()
             calls.made.append("\(voices.hasKey(.speechify))")
         }, "false | true")

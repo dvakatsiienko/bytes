@@ -63,10 +63,7 @@ final class SocketCommands: DaemonCommands {
 
     func chunks(of text: String) -> [Chunk] { toChunks(text) }
 
-    func read(_ parts: [Chunk]) {
-        configStore.refresh()
-        speaker.readGiven(parts)
-    }
+    func read(_ parts: [Chunk]) { speaker.readGiven(parts) }
 
     func preview(_ text: String, with engine: Engine, settings: EngineConfig?) -> Int {
         speaker.preview(text, with: engine, settings: settings ?? configStore.current[engine])

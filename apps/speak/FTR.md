@@ -42,8 +42,9 @@
 - ✅ a resting engine is one quiet line
   - given an engine in the chain that is benched or out of quota
   - then its card is one line: its badge, what is left, a meter running to «back <when>» and «in <how long>», and ▶ locked; no red or amber on it, and its mark sits on a grey tile
+  - given an engine out of quota whose provider names no refill date, then its line says what is wrong and no «back <when>»
   - given kokoro benched, its server down, then the line says «restarting» in place of the meter and «back <when>»
-  - and the meter measures the whole wait: out of quota, elevenlabs the month to its refill and every other engine the daemon's hour; benched, the daemon's hour; so it only ever fills
+  - and the meter measures the whole wait: out of quota, elevenlabs the month to its refill; benched, the daemon's hour; so it only ever fills
   - when the user presses «controls», then its voice, speed and gain open under the line
 - ⬜ the cards, their labels, their languages and their voices are the daemon's catalogue
   - given an engine the daemon's catalogue names and the page has no mark for, then its card carries a plain sound wave on the ink hue
@@ -105,6 +106,7 @@
   - and the heard part never runs back as the read's later chunks render: their sound is guessed from the seconds a letter took so far (dima, 3 Dec 17:04: it ran too fast, jumped back mid-read, then went on)
 - ✅ while a card plays, its ▶ becomes ⏸ and its ■ lights
   - given a card or an off-the-line row at rest, then its ■ sits beside ▶, greyed, so nothing in the row moves when a preview starts or stops; a card with no key shows no ■, its key field takes the room
+  - given a sample line with nothing to say, when its ▶ is pressed, then the daemon refuses it and stops nothing that plays
   - given a card's preview is speaking
   - when the user presses ⏸
   - then the speech pauses and the button reads ▶ (resume); ■ stops it, and the card shows ▶ again
@@ -119,7 +121,7 @@
   - then each elevenlabs card's badge reads «no quota» in a quiet colour and its ▶ is disabled
   - and hovering the badge shows «<n> of <m> credits left, refills <date> — the chain skips it until then»
   - and the daemon benches it until that refill date, so a press never waits on its refusal
-  - given fish runs a paid model and its api balance is $0 → fish reads «no quota» the same way, benched for an hour
+  - given fish runs a paid model and its api balance is $0 → fish reads «no quota» the same way, benched for an hour; so it does once fish answers a sentence with 402, its empty balance
   - decision: quiet, not red — the chain already skips it; dima found the red line «a bit too much» (2026-09-29)
   - given the provider refuses a sentence over its balance, with credits left (150 for a sentence of 203), then the engine sits out an hour, and the badge keeps the provider's words for that hour while the balance stays the same
   - and the state clears when its time has passed (the hour, or the refill date), when the probe sees more credits than at the refusal, or after the engine's next success
@@ -205,6 +207,7 @@
   - given a cloud engine with no key, then its card keeps its height, its ▶ is locked and «no api key · set key» sits in the wave's place
   - when «set key» is pressed, a key pasted and «save key» pressed, then the field closes and the card reads live with no restart; the key is in no reply, no toast, no log and not in config.json
   - given an item for that engine made by hand with no `-T`, when a key is saved, then the save is refused with the line that clears it, `security delete-generic-password -s x-speak -a <engine>`
+  - given a provider that answers 401, then the keys are read again behind that read, and a minute apart on the presses after it; another key than the refused one ends the engine's hour off, so the next press uses it
   - when cancel or esc is pressed, then nothing is sent and the field opens empty next time
   - decision: a worktree's admin never sends a key to the live daemon, as it never saves; a key for the same engine replaces the one there
 - ✅ one waveform setting (thin by default; bars, wide, dots, curve, blocks) draws every card and the pill
@@ -391,6 +394,7 @@
   - given a text that is only a block, then no engine is asked and the read ends as any read does; leading, trailing and two side-by-side blocks each keep their place; a stop before a block's turn tells nothing
   - given `codeBlocks` off, then the block's text is read as words, as before the rule
 - ⬜ a word is taught in a file, with no rebuild
+  - given a hand edit of it or of the settings file's dictionary, then the socket's next `read` says the new words, as the next press does
   - given a word that is not letters a–z alone (a digit, a sign, cyrillic), or a list it does not know, then it is a bad edit: a read would never say it
   - makes: nothing; `~/Library/Application Support/speak/word-lists.json` is dima's own, absent until he writes one
   - given `{"words": {"speechify": "speech if I"}, "letters": ["rtk"]}` in it, when the next press reads «rtk in Speechify», then the voice says «R T K in speech if I», and every word that ships is said as before
@@ -444,6 +448,8 @@
   - and ↑ / ↓ step the volume by 1, ⇧ by 4, ⌥ by 0.1; the speed by 0.01, ⇧ 0.04, ⌥ fine
   - and the app in front keeps its focus; Enter, esc or closing the row gives the keyboard back
   - and the next F4 keeps the value
+  - given the volume or the speed saved from the page while the pill is up, then the row shows it and the next step starts from it; a step not saved yet when the page saves the same value is dropped
+  - given a sentence still sounding when the next one has another speed, then it keeps its own to its end
   - decision: the row opens inside the body, the pill stays one body (the sealed design v1.26, dima 2026-11-23; was a popover per icon)
   - decision: the volume is a master level, a config key on top of each engine's gain (dima, 2026-10-01)
 - 🔎 the pill shows the sentence being read, the spoken word lit, in step with the audio

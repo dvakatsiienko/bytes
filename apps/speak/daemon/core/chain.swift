@@ -287,6 +287,7 @@ func bench(for error: Error, from engine: Engine, breaks: Int = 1) -> BenchDecis
     default: 60
     }
     if case EngineError.quota(let message) = error { decision.quota = message }
+    if case EngineError.status(let code) = error, let empty = engine.facts.noBalance, code == empty.status { decision.quota = empty.note }
     return decision
 }
 

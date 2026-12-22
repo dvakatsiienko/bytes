@@ -11,7 +11,8 @@ protocol ChunkVoices: AnyObject {
     // what was asked ahead and not used yet
     func dropAhead()
     func hasKey(_ engine: Engine) -> Bool
-    func reloadMissingKeys()
+    // those missing, and those a provider refused
+    func reloadKeys()
     func balances(_ settings: (Engine) -> EngineConfig) async -> [Engine: Balance]
     // a down server: started again until it answers
     func reviveServer(of engine: Engine)
@@ -78,14 +79,15 @@ final class Speaker: ReadTarget {
     // the admin asks every few seconds: a status older than 10 min refreshes the quota behind this answer
     func health() -> [String: Health] {
         if quotaProbedAt.map({ Date().timeIntervalSince($0) > 600 }) ?? true { Task { await probeQuota() } }
+        let stamp = { (date: Date) in ISO8601DateFormatter().string(from: date) }
         var result: [String: Health] = [:]
         for engine in Engine.allCases {
             let needsKey = engine.isCloud && !voices.hasKey(engine)
             let until = skipUntil[engine].flatMap { $0 > Date() ? $0 : nil }
             let hold = outOfQuota[engine].flatMap { $0.until > Date() ? $0 : nil }
             result[engine.rawValue] = needsKey ? Health(state: .noKey)
-                : hold.map { Health(state: .noQuota, note: $0.note) }
-                ?? until.map { Health(state: .benched, until: $0 == .distantFuture ? nil : ISO8601DateFormatter().string(from: $0)) } ?? Health(state: .live)
+                : hold.map { Health(state: .noQuota, until: $0.refills.map(stamp), note: $0.note) }
+                ?? until.map { Health(state: .benched, until: $0 == .distantFuture ? nil : stamp($0)) } ?? Health(state: .live)
         }
         return result
     }
@@ -104,6 +106,8 @@ final class Speaker: ReadTarget {
 
     // off until it answers, never by the clock
     func serverIsDown(of engine: Engine) { skipUntil[engine] = .distantFuture }
+    // the refusal was the old key's
+    func keyChanged(of engine: Engine) { skipUntil[engine] = nil }
     func serverRestarted() { if isSpeaking { restarts += 1 } }
     // the next sentence can use it
     func serverIsWarm(of engine: Engine) {
@@ -167,7 +171,7 @@ final class Speaker: ReadTarget {
         if isSpeaking { cut(.overtaken) } else { takeOrder() }
         tally = ReadTally(time: Date(), app: app, cuts: parts.map(\.cuts).reduce(CutCount(), +))
         speak(parts, only: nil, pressed: pressed)
-        voices.reloadMissingKeys()
+        voices.reloadKeys()
     }
 
     // the control socket's read: whatever sounds is cut, and no key is looked for

@@ -32,6 +32,8 @@ final class ConfigStore {
     private var lastError: String?
     private var hasLoaded = false
     private(set) var current = Config.fallback
+    // the settings in use changed, from which ones
+    var onChange: (Config) -> Void = { _ in }
 
     var path: String { url.path }
     // a link stays a link: its target is the file that is read and renamed over
@@ -111,11 +113,13 @@ final class ConfigStore {
     }
 
     private func adopt(_ config: Config) {
+        let before = current
         current = config
         lastError = nil
         hasLoaded = true
         write("config: loaded \(url.path) — \(config.summary)")
         if !config.skipped.isEmpty { write("config: no engine named \(config.skipped.map { "«\($0)»" }.joined(separator: ", ")) in this build, skipped; the others load as named") }
+        onChange(before)
     }
 
     private func onDisk() throws -> (data: Data, json: Json, config: Config) {

@@ -217,6 +217,7 @@ const answerOf = (fixture: Fixture) => {
         return { ok: true };
       // the read a preview began, which `status` would name while it plays
       case 'preview':
+        if (!request.text?.trim()) return { error: 'preview: nothing to say' };
         read += 1;
         playing = read;
         playingSince = Date.now();
@@ -278,6 +279,7 @@ export interface Request {
   on?:      boolean;
   op:       string;
   patch?:   object;
+  text?:    string;
   version?: string;
   voice?:   string;
 }

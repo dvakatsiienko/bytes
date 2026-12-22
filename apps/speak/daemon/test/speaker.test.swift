@@ -269,7 +269,7 @@ enum SpeakerTest {
         await row("the mac voice leads, a word heard or not", { $0.chain = [.fish, .system]; $0.voices.script = [.fish: [.fails(EngineError.timeout)], .system: [.saysNothing]] }, { $0.read("… Hello.") },
                   "pill 1 | «read 1: chunk 1/2 (1 word)» | fish … in 900 | start | «fish skipped: timeout» | system … | «read 1: chunk 2/2» | system Hello. | «first audio: system N ms» | drop ahead | rest | pill -")
         await row("a refusal's own note is logged", { $0.chain = [.fish, .system]; $0.voices.script[.fish] = [.fails(EngineError.status(402))] }, { $0.read("Hello.") },
-                  "pill 1 | «read 1: chunk 1/1 (1 word)» | fish Hello. in 900 | start | «fish skipped: status(402), off for 3600 s» | «⚠️ FISH REFUSED s2.1-pro-free (402): the free tier may have ended; the chain falls through for an hour; check fish.audio» | system Hello. | «first audio: system N ms» | drop ahead | rest | pill -")
+                  "pill 1 | «read 1: chunk 1/1 (1 word)» | fish Hello. in 900 | start | «fish skipped: status(402), off for 3600 s» | «⚠️ FISH REFUSED s2.1-pro-free (402): the free tier may have ended; the chain falls through for an hour; check fish.audio» | system Hello. | balances | «first audio: system N ms» | pill: fish is out of quota. system reads. | drop ahead | rest | pill -")
         await row("of two balance calls at once the newer one's answer stays", { stage in
             stage.voices.balance = [.fish: Balance(left: 0, empty: "$0")]
             stage.voices.balanceWaits = [.milliseconds(60)]
@@ -419,7 +419,7 @@ enum SpeakerTest {
             await act(stage)
             await settle()
             let health = stage.speaker.health()[engine.rawValue]
-            return [health?.state.rawValue, health?.note].compactMap { $0 }.joined(separator: " ")
+            return [health.map { $0.state.rawValue + ($0.until == nil ? "" : ", back") }, health?.note].compactMap { $0 }.joined(separator: " ")
         }
         return check("health", [
             ("untouched", await state({ _ in }, { _ in }, .kokoro), "live"),
@@ -430,13 +430,16 @@ enum SpeakerTest {
                 stage.read("Hello.")
                 await settle()
                 await stage.speaker.probeQuota()
-            }, .fish), "benched"),
+            }, .fish), "benched, back"),
             ("an empty balance", await state({ $0.voices.balance = [.fish: Balance(left: 0, empty: "$0")] }, { await $0.speaker.probeQuota() }, .fish), "no quota $0"),
+            ("an answer that says the balance is empty", await state({ $0.chain = [.fish, .system]; $0.voices.script[.fish] = [.fails(EngineError.status(402))] }, { $0.read("Hello.") }, .fish), "no quota no api balance — top up at fish.audio"),
+            ("a refused key", await state({ $0.chain = [.fish, .system]; $0.voices.script[.fish] = [.fails(EngineError.status(401))] }, { $0.read("Hello.") }, .fish), "benched, back"),
+            ("a refused key, then another one", await state({ $0.chain = [.fish, .system]; $0.voices.script[.fish] = [.fails(EngineError.status(401))] }, { $0.read("Hello."); await settle(); $0.speaker.keyChanged(of: .fish) }, .fish), "live"),
             ("an empty balance past its refill", await state({ $0.voices.balance = [.fish: Balance(left: 0, refills: Date() + 0.03, empty: "$0")] }, { stage in
                 await stage.speaker.probeQuota()
                 try? await Task.sleep(for: .milliseconds(60))
             }, .fish), "live"),
-            ("an empty balance before its refill", await state({ $0.voices.balance = [.fish: Balance(left: 0, refills: Date() + 60, empty: "$0")] }, { await $0.speaker.probeQuota() }, .fish), "no quota $0"),
+            ("an empty balance before its refill", await state({ $0.voices.balance = [.fish: Balance(left: 0, refills: Date() + 60, empty: "$0")] }, { await $0.speaker.probeQuota() }, .fish), "no quota, back $0"),
             ("a balance that came back", await state({ $0.voices.balance = [.fish: Balance(left: 0, empty: "$0")] }, { stage in
                 await stage.speaker.probeQuota()
                 stage.voices.balance = [.fish: Balance(left: 5)]
@@ -456,12 +459,12 @@ enum SpeakerTest {
             ("a sentence kept from before lifts no server's bench", await state({ $0.chain = [.kokoro]; $0.voices.script = [.kokoro: [.fails(URLError(.cannotConnectToHost)), .kept]] }, { stage in
                 stage.read("Hello. Bye.")
             }, .kokoro), "benched"),
-            ("a preview kept from before lifts no bench", await state({ $0.chain = [.fish, .system]; $0.voices.script[.fish] = [.fails(EngineError.status(402)), .kept] }, { stage in
+            ("a preview kept from before lifts no bench", await state({ $0.chain = [.fish, .system]; $0.voices.script[.fish] = [.fails(EngineError.status(403)), .kept] }, { stage in
                 stage.read("Hello.")
                 await settle()
                 _ = stage.speaker.preview("Hi.", with: .fish, settings: EngineConfig())
-            }, .fish), "benched"),
-            ("a preview that was asked and spoke does", await state({ $0.chain = [.fish, .system]; $0.voices.script[.fish] = [.fails(EngineError.status(402))] }, { stage in
+            }, .fish), "benched, back"),
+            ("a preview that was asked and spoke does", await state({ $0.chain = [.fish, .system]; $0.voices.script[.fish] = [.fails(EngineError.status(403))] }, { stage in
                 stage.read("Hello.")
                 await settle()
                 _ = stage.speaker.preview("Hi.", with: .fish, settings: EngineConfig())
@@ -869,6 +872,32 @@ enum SpeakerTest {
             Task { await player.drained(); stage.calls.append("over") }.cancel()
         }, "speed 1.0 | start | play | sound | over")
         await row("drained with nothing scheduled", { player, _, stage in await player.drained(); stage.calls.append("drained") }, "drained")
+        await row("a sound keeps its speed to its end, whatever is scheduled behind it", { player, audio, stage in
+            for speed in [1, 1.5, 1.5, 1] {
+                var settings = EngineConfig()
+                settings.speed = speed
+                try player.schedule(pcm, settings)
+            }
+            for _ in 0..<3 {
+                stage.calls.append("sound ends")
+                audio.endsNext()
+                await settle()
+            }
+        }, "speed 1.0 | start | play | sound | sound | sound | sound | sound ends | speed 1.5 | sound ends | sound ends | speed 1.0")
+        await row("a late sound after a stop never restarts the output, which rests", { _, audio, _ in
+            let player = Player(device: audio, settling: .milliseconds(20), log: { _ in })
+            let (pieces, line) = Pieces.makeStream()
+            // the line ends when its reader goes, sooner or later
+            line.onTermination = nil
+            let reading = Task { _ = try await play(pieces, of: Chunk(lang: .en, text: "Hi"), into: player, settings: { EngineConfig() }, deadline: nil) {} }
+            line.yield(Rendered(pcm: pcm))
+            await settle()
+            line.yield(Rendered(pcm: pcm))
+            reading.cancel()
+            player.stop()
+            _ = await reading.result
+            try? await Task.sleep(for: .milliseconds(60))
+        }, "speed 1.0 | start | play | sound | stop | rest")
         await row("a gap mid-read is named", { player, audio, _ in
             try player.schedule(pcm, EngineConfig())
             audio.endsNext()
@@ -973,12 +1002,12 @@ enum SpeakerTest {
             try player.schedule(pcm, at(1)); try player.schedule(pcm, at(1))
             wait(2); audio.endsNext(); await settle(); wait(2); audio.endsNext(); await settle(); wait(9)
         }, "4.0 4.0")
-        await row("a speed changed on the way counts from there", { player, _, wait in
+        await row("a speed changed on the way counts once its sound begins", { player, audio, wait in
             try player.schedule(pcm, at(1))
             wait(4)
             try player.schedule(pcm, at(2))
-            wait(3)
-        }, "7.0 10.0")
+            wait(1); audio.endsNext(); await settle(); wait(2)
+        }, "7.0 9.0")
         await row("a speed set in a gap runs nothing", { player, audio, wait in
             try player.schedule(pcm, at(1))
             wait(1); audio.endsNext(); await settle(); wait(5)

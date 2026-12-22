@@ -30,6 +30,8 @@ struct EngineFacts {
     // a server on this mac the daemon keeps alive, which answers a chunk whole
     var isLocalServer = false
     var voices: [Voice] = []
+    // the status it answers an empty balance with, when it is no other refusal's, and what its card says then
+    var noBalance: (status: Int, note: String)?
 }
 
 // a voice one can pick; no language: it speaks every one its engine does
