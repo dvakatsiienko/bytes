@@ -1,5 +1,6 @@
 import { once } from 'node:events';
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -9,7 +10,7 @@ import {
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 
 import { jobApi } from '../../wire/index.ts';
@@ -103,6 +104,28 @@ it('serves and reads no board outside the jobs folder, by a link or by its path'
     join(outside, 'b.dc.html'),
     join(root, 'strays/boards/b.dc.html'),
   );
+  // an ask names its board by itself, and one that is applied is not looked for in the canvas
+  mkdirSync(join(root, 'asks-out/boards'), { recursive: true });
+  writeFileSync(join(root, 'asks-out/boards/canvas.json'), '{"boards":{}}');
+  writeFileSync(
+    join(root, 'asks-out/asks.json'),
+    JSON.stringify({
+      asks: [
+        {
+          applied: { at: '', in: 'v1' },
+          board:   relative(
+            join(root, 'asks-out/boards'),
+            join(outside, 'b.dc.html'),
+          ),
+          id:       'ask-1',
+          kind:     'open',
+          question: '?',
+        },
+      ],
+      boards: 'boards',
+      round:  1,
+    }),
+  );
   // another job's boards are no secret
   mkdirSync(join(root, 'shares'));
   writeFileSync(join(root, 'shares/asks.json'), asks('../cv/boards'));
@@ -122,6 +145,13 @@ it('serves and reads no board outside the jobs folder, by a link or by its path'
     method:  'POST',
   });
   expect(round.status).toBe(400);
+  const answer = await fetch(`${ origin }${ jobApi('asks-out', 'answer') }`, {
+    body:    JSON.stringify({ id: 'ask-1', note: 'hers', pick: null }),
+    headers: { 'content-type': 'application/json' },
+    method:  'POST',
+  });
+  expect(answer.status).toBe(503);
+  expect(existsSync(join(root, 'asks-out/replies'))).toBe(false);
   expect(readFileSync(join(outside, 'b.dc.html'), 'utf8')).toBe(
     '<main><p>hers</p></main>',
   );

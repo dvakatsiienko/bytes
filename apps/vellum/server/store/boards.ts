@@ -49,14 +49,17 @@ const realOf = (path: string): string => {
   }
 };
 
+/** a board's name, wherever one is written down: with no path in it, it can lead to no other folder */
+export const boardFile = z
+  .string()
+  .refine(
+    (file) => !file.includes('/'),
+    'a board lies in the boards folder itself',
+  );
+
 const canvasSchema = z.object({
   boards: z.record(
-    z
-      .string()
-      .refine(
-        (file) => !file.split('/').includes('..'),
-        'a board lies in the boards folder',
-      ),
+    boardFile,
     z.object({
       h:     z.number(),
       title: z.string().optional(),
