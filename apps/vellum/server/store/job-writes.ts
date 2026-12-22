@@ -10,7 +10,7 @@ import type {
   NumberedBoards,
   ReopenInput,
 } from '../../wire/index.ts';
-import { numberJob } from '../numbers/index.ts';
+import { noteLastRound, numberJob } from '../numbers/index.ts';
 import {
   askStateOf,
   isRoundAnswered,
@@ -533,6 +533,8 @@ const claimNow = async (jobDir: string): Promise<Announced> => {
       return { comments, failed: [], found: [], isAgain: true, written: [] };
   }
   const { boards } = await claimable(jobDir);
+  // before the copies become this round's
+  await noteLastRound(jobDir, round).catch(() => undefined);
   // the asks matter more: whatever happens to the numbers, the round goes out
   const numbered = await numberJob(
     jobDir,

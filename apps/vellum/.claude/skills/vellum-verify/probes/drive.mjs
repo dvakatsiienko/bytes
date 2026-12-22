@@ -56,7 +56,10 @@ export const drive = (port, job, session) => {
   const button = (words) =>
     js((text) => {
       const found = [ ...document.querySelectorAll('button') ].find(
-        (one) => one.innerText.trim() === text && !one.disabled,
+        (one) =>
+          (text === 'send …'
+            ? one.innerText.trim().startsWith('send ')
+            : one.innerText.trim() === text) && !one.disabled,
       );
       if (!found) return null;
       const { height, width, x, y } = found.getBoundingClientRect();

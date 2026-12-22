@@ -267,10 +267,16 @@ export const reopenAsk = (job: string, ask: AskView) => {
   });
 };
 
-/** «send all»: hands over what he said until now */
+/** hands over what he said until now, whatever is still open */
 export const sendToDesigner = (job: string) => {
   const id = crypto.randomUUID();
-  addPress({ body: { key: id }, call: 'send', id, job, says: 'send all' });
+  addPress({
+    body: { key: id },
+    call: 'send',
+    id,
+    job,
+    says: 'send what was ready',
+  });
 };
 
 /** a tab in the background asks this often */

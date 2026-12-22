@@ -57,9 +57,9 @@ export const Ask = (props: AskProps) => {
         if (props.isUnsaved) return <span>ready, not saved yet</span>;
 
         return props.ask.isStaged ? (
-          <span>ready: it goes with the next handover</span>
+          <span>ready: it goes with the next send</span>
         ) : (
-          <span>sent, the designer has not read it yet</span>
+          <span>sent</span>
         );
       case 'read':
         return <span>read by the designer</span>;
@@ -97,9 +97,9 @@ export const Ask = (props: AskProps) => {
           { props.board ? (
             <span>
               <span className = 'font-medium'>target moved</span>: the pinned
-              element is gone from this board's current version. The ask is
-              locked until the designer pins it again; the view shows the whole
-              board
+              element is gone from this board's current version, so the designer
+              has to pin it again. To say something about it now, press{ ' ' }
+              <Kbd>c</Kbd> and click the board
             </span>
           ) : (
             <span>

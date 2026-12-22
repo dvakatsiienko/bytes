@@ -128,8 +128,8 @@ stands.push(
   ),
 );
 check(
-  'a comment says where it stands: not sent, sent, read by designer, clio is on it',
-  stands.join('|') === 'not sent|sent|read by designer|clio is on it',
+  'a comment says where it stands: not sent, sent, read by the designer, clio is on it',
+  stands.join('|') === 'not sent|sent|read by the designer|clio is on it',
   stands,
 );
 

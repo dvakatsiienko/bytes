@@ -10,8 +10,10 @@ import { timeOf } from '@/clock';
 import type { useWriteComment } from '@/comments/client.ts';
 import { sawOf } from '@/comments/client.ts';
 import { draftOf, dropDraft, lineName, typeLine } from '@/comments/drafts.ts';
+import { agentName, agentNames, spokenName } from '@/comments/spoken.ts';
 import { standingOf } from '@/comments/standing.ts';
 import { WordLine } from '@/comments/word-line';
+import { MiddleCut } from '@/middle-cut';
 import { handleLinkClick, useInSight } from '@/nav';
 
 /** one comment of the list; open, it shows all that was said and takes his answer */
@@ -60,13 +62,11 @@ export const Comment = (props: CommentProps) => {
         <span className = 'shrink-0 font-medium tabular-nums'>
           #{ comment.number }
         </span>
-        <span className = 'min-w-0 truncate' title = { comment.address.name }>
-          { shortName(comment.address.name) }
-        </span>
-        { isOpen ? (
-          <span className = 'ml-auto max-w-[45%] shrink-0 truncate'>
-            on { board?.title ?? comment.board }
-          </span>
+        <MiddleCut>{ spokenName(comment.address) }</MiddleCut>
+        { job.boards.length > 1 ? (
+          <MiddleCut className = 'ml-auto max-w-[40%] shrink-0 opacity-80'>
+            { board?.title ?? comment.board }
+          </MiddleCut>
         ) : null }
         { isMoved ? (
           <span className = 'shrink-0 rounded-sm border border-dashed px-1.5'>
@@ -76,7 +76,11 @@ export const Comment = (props: CommentProps) => {
         { standing ? (
           <span
             data-standing
-            className = { cn('ml-auto shrink-0', isUnsaved && 'text-destructive') }>
+            className = { cn(
+              'shrink-0',
+              job.boards.length > 1 || 'ml-auto',
+              isUnsaved && 'text-destructive',
+            ) }>
             { standing }
           </span>
         ) : null }
@@ -119,7 +123,7 @@ const MovedNote = (props: { comment: CommentView }) => {
       <span className = 'min-w-0 wrap-break-word'>
         <span className = 'font-medium'>moved</span>:{ ' ' }
         { place.is === 'moved' ? place.why : 'it is gone from the board' }. It was
-        on «{ (address.text || address.label || address.name).slice(0, 160) }»
+        on «{ (address.text || spokenName(address)).slice(0, 160) }»
       </span>
     </output>
   );
@@ -201,6 +205,8 @@ const Answer = (
   }, [ canReword, isRewording, job, opening, reply, reword ]);
   const saw = sawOf(comment);
   const isActing = write.isActing(number);
+  // nobody said a word to it yet: he has nothing to answer and nothing to settle, only to take back
+  const isOwn = comment.canRemove;
   const does = (kind: 'reopen' | 'remove') => () =>
     write.write(`${ kind === 'reopen' ? 'reopen' : 'take back' } #${ number }`, [
       { comment: number, id: crypto.randomUUID(), kind, saw },
@@ -229,7 +235,8 @@ const Answer = (
         />
         { canReword ? null : (
           <output className = 'text-xs text-muted-foreground'>
-            an agent has read it, so this goes under it as your answer
+            { agentNames(comment.readBy) || 'an agent' } has read it, so this goes
+            under it as your answer
           </output>
         ) }
       </div>
@@ -264,11 +271,7 @@ const Answer = (
         about = { about }
         label = { `answer comment ${ number }` }
         name = { reply }
-        placeholder = {
-          comment.state === 'open'
-            ? 'your answer'
-            : 'your answer opens it again'
-        }
+        placeholder = { placeholderOf(comment) }
         // more words on one that waits for an agent end nothing
         onEnter = { () => {
           if (comment.turn === 'dima') props.onDone();
@@ -277,7 +280,7 @@ const Answer = (
         onSave = { save }
       />
       <div className = 'flex items-center gap-1.5'>
-        { comment.state === 'open' ? (
+        { isOwn ? null : comment.state === 'open' ? (
           <Button
             className = 'key h-9 rounded-xl px-3.5'
             disabled = { isActing }
@@ -322,6 +325,12 @@ const Answer = (
   );
 };
 
+const placeholderOf = ({ canRemove, state }: CommentView) => {
+  if (canRemove) return 'add to it';
+
+  return state === 'open' ? 'your answer' : 'your answer opens it again';
+};
+
 const DID = {
   open:    '',
   reopen:  'opened it again',
@@ -332,18 +341,7 @@ const DID = {
 /** the press leaves the focus in the line, so its words are not sent on their own first */
 const keepFocus = (event: MouseEvent) => event.preventDefault();
 
-/** «voice: Jessica › Jessica» says one name twice */
-const shortName = (name: string) =>
-  name
-    .split(' › ')
-    .filter((part, index, parts) => {
-      const before = parts[ index - 1 ];
-
-      return !(before === part || before?.endsWith(`: ${ part }`));
-    })
-    .join(' › ');
-
-const nameOf = (by: string) => (by === 'dima' ? 'you' : by);
+const nameOf = (by: string) => (by === 'dima' ? 'you' : agentName(by));
 
 interface CommentProps {
   comment: CommentView;

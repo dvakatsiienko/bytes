@@ -1,6 +1,7 @@
 import type { CommentView, CommentWrite } from '../../wire/index.ts';
 import type { Draft } from '@/comments/drafts.ts';
 import { draftOf, dropDraft, settleDraft } from '@/comments/drafts.ts';
+import { spokenName } from '@/comments/spoken.ts';
 import { addPress, isPressed, unsavedOf, useOutbox } from '@/outbox';
 
 /**
@@ -129,7 +130,7 @@ const writeOf = (
 };
 
 const saidOf = ({ kind, to }: Draft) => {
-  if (!('comment' in to)) return `a comment on ${ to.address.name }`;
+  if (!('comment' in to)) return `a comment on ${ spokenName(to.address) }`;
   const what = {
     open:    'an answer to',
     reply:   'an answer to',

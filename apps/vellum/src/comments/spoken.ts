@@ -1,0 +1,55 @@
+import type { Address } from '../../wire/index.ts';
+
+/** an element as he would call it: «stop button in header», never «header › svg» */
+export const spokenName = ({ kind, label, path, text }: Address) => {
+  // the words of all that stands in a part run into one another: its place says more
+  const isGlued = label === '' && !READS.has(kind) && text.length > GLUED;
+  const words = isGlued ? '' : shortOf(label || text);
+  const what = WORD[ kind ] ?? (/^h[1-6]$/u.test(kind) ? 'heading' : '');
+  const isNamed = what === '' || words.toLowerCase().split(' ').includes(what);
+  const thing = words
+    ? `${ words }${ isNamed ? '' : ` ${ what }` }`
+    : what || (path.name ? 'a part' : 'a part of the board');
+  const place = shortOf(path.name);
+  // «voice: Jessica», and in it «Jessica»: one name is enough
+  if (words !== '' && (place === words || place.endsWith(`: ${ words }`)))
+    return place;
+
+  if (thing === 'a part') return `a part of ${ place }`;
+
+  return place ? `${ thing } in ${ place }` : thing;
+};
+
+/** «stopF5» is a word and the key beside it */
+const shortOf = (words: string) => {
+  const apart = words.replaceAll(/(\p{Ll})(?=\p{Lu}\d)/gu, '$1 ');
+
+  return apart.length > LONG ? `${ apart.slice(0, LONG).trim() }…` : apart;
+};
+const LONG = 40;
+const GLUED = 24;
+/** what holds one run of words */
+const READS = new Set(
+  'a b blockquote button code em h1 h2 h3 h4 h5 h6 i label li p strong td th'.split(
+    ' ',
+  ),
+);
+
+const WORD: Readonly<Record<string, string>> = {
+  a:        'link',
+  button:   'button',
+  canvas:   'picture',
+  img:      'picture',
+  input:    'field',
+  path:     'icon',
+  select:   'list',
+  svg:      'icon',
+  textarea: 'field',
+};
+
+/** an agent as the page calls it, everywhere */
+export const agentName = (by: string) =>
+  by === 'designer' ? 'the designer' : by;
+
+export const agentNames = (all: readonly string[]) =>
+  [ ...new Set(all) ].map(agentName).join(' and ');

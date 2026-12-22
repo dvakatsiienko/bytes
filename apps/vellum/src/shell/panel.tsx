@@ -20,8 +20,13 @@ export const Panel = (props: PanelProps) => {
           href = '/'
           onClick = { handleLinkClick }>
           <Lens />
-          loupe
+          vellum
         </a>
+        <span
+          className = '-ml-1 shrink-0 text-sm text-muted-foreground'
+          title = 'the mode: questions and comments on a job’s boards'>
+          loupe
+        </span>
         <h1
           className = 'min-w-0 truncate text-sm font-normal text-muted-foreground'
           title = { props.job.title }>
@@ -43,17 +48,14 @@ export const Panel = (props: PanelProps) => {
         <Tab
           count = { openCountOf(props.job.asks) }
           href = { jobPath(props.job.name) }
-          isCurrent = { props.shows === 'asks' }
-          total = { props.job.asks.length }>
+          isCurrent = { props.shows === 'asks' }>
           asks
         </Tab>
         <Tab
           count = { needsYou(props.job.comments) + looseCommentsOf(props.job) }
           href = { commentsPath(props.job.name) }
           isCurrent = { props.shows === 'comments' }
-          total = {
-            props.job.comments.filter(({ state }) => state === 'open').length
-          }>
+          news = { props.job.comments.filter(({ isNew }) => isNew).length }>
           comments
         </Tab>
       </nav>
@@ -72,7 +74,11 @@ export const Panel = (props: PanelProps) => {
           )
         }
       />
-      <RoundBar isServerGone = { props.isServerGone } job = { props.job } />
+      <RoundBar
+        isServerGone = { props.isServerGone }
+        job = { props.job }
+        shows = { props.shows }
+      />
     </div>
   );
 };
@@ -93,11 +99,17 @@ const Tab = (props: TabProps) => {
         <span className = 'min-w-4.5 rounded-full bg-primary px-1.5 text-center text-xs/4.5 font-semibold text-primary-foreground tabular-nums'>
           { props.count }
         </span>
-      ) : (
-        <span className = 'text-xs font-normal text-muted-foreground tabular-nums empty:hidden'>
-          { props.total || null }
+      ) : null }
+      { props.news ? (
+        <span
+          className = 'size-1.5 rounded-full bg-current'
+          data-news = { props.news }
+          title = { `${ props.news } resolved since you looked` }>
+          <span className = 'sr-only'>
+            , { props.news } resolved since you looked
+          </span>
         </span>
-      ) }
+      ) : null }
     </a>
   );
 };
@@ -107,8 +119,8 @@ interface TabProps {
   count:     number;
   href:      string;
   isCurrent: boolean;
-  /** all that is there, said while nothing waits for him */
-  total:     number;
+  /** what an agent resolved since he looked: news, and nothing he must do */
+  news?:     number;
 }
 
 interface PanelProps {

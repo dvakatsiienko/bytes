@@ -10,6 +10,8 @@ import { Comment } from '@/comments/comment';
 import { groupOf, groupsOf, nextNeedsYou } from '@/comments/comment-order.ts';
 import type { Placed } from '@/comments/comment-order.ts';
 import { dropDraft, lineName, useDrafts } from '@/comments/drafts.ts';
+import { agentNames } from '@/comments/spoken.ts';
+import { waitsFor } from '@/comments/standing.ts';
 import { handleLinkClick, letterOf, navigate } from '@/nav';
 
 /**
@@ -161,7 +163,10 @@ export const CommentPanel = (props: CommentPanelProps) => {
           <Fragment key = { id }>
             <div className = 'flex h-10 items-end justify-between px-5.5 pb-1 text-xs text-muted-foreground'>
               <h2 className = 'font-semibold'>
-                { title } <span className = 'tabular-nums'>{ comments.length }</span>
+                { id === 'waiting'
+                  ? `with ${ agentNames(comments.map(waitsFor)) }`
+                  : title }{ ' ' }
+                <span className = 'tabular-nums'>{ comments.length }</span>
               </h2>
               { id === 'resolvedNew' ? (
                 <Button
@@ -198,7 +203,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
 const GROUPS = [
   { id: 'needsYou', title: 'needs you' },
   { id: 'resolvedNew', title: 'resolved, new' },
-  { id: 'waiting', title: 'with the agents' },
+  { id: 'waiting', title: 'with an agent' },
   { id: 'resolved', title: 'resolved' },
 ] as const;
 

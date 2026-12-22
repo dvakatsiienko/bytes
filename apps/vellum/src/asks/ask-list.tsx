@@ -211,7 +211,9 @@ const StateMark = (props: {
 
 const wordOf = (ask: AskView, hasBoard: boolean, isTakenBack: boolean) => {
   if (ask.isMoved && ask.state === 'open')
-    return hasBoard ? 'target moved' : 'board gone';
+    return hasBoard
+      ? 'the designer has to pin it again'
+      : 'the designer took its board away';
   if (isTakenBack) return 'taken back, not sent';
 
   return {

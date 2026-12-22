@@ -19,10 +19,10 @@ import type { Press } from '@/outbox';
 
 /**
  * The round goes to the designer in one handover: by itself with the last tick,
- * or now with «send all», which leaves the asks not ticked. The bar speaks for
+ * or now with its button, which leaves the asks not ticked. The bar speaks for
  * this round alone, and never calls something sent while a change still waits.
  */
-export const RoundBar = (props: { isServerGone: boolean; job: JobView }) => {
+export const RoundBar = (props: RoundBarProps) => {
   const outbox = useOutbox();
   const { presses } = outbox;
   // the block of what is not saved says it already, right above
@@ -36,18 +36,20 @@ export const RoundBar = (props: { isServerGone: boolean; job: JobView }) => {
       !isStopped(press),
   );
   const staged = stagedCountOf(props.job);
-  // «send all» takes what was said until now, also what the server has not heard yet
+  // the button takes what was said until now, also what the server has not heard yet
   const comments =
     props.job.unsentComments + pendingCountOf(presses, props.job);
   const canSend = staged + comments > 0;
   // no tick is left that would send them
   const isLast = canSend && openCountOf(props.job.asks) === 0;
+  const hasGone =
+    !canSend && props.job.sent.some(({ round }) => round === props.job.round);
   const hint = (() => {
     if (staged === 0) return undefined;
 
     return isLast
       ? 'nothing else is open: «send all» sends them'
-      : 'they go with the last tick, or now with «send all»';
+      : 'they go with the last tick, or now with this button';
   })();
   const hintId = useId();
 
@@ -61,15 +63,24 @@ export const RoundBar = (props: { isServerGone: boolean; job: JobView }) => {
             'max-md:flex-row-reverse max-md:items-center max-md:justify-end max-md:gap-2',
         ) }>
         <output className = 'min-w-0'>
-          <RoundStatus job = { props.job } />
-          { comments > 0 ? (
-            <span className = 'tabular-nums'>, { countOf(comments) } not sent</span>
-          ) : null }
+          { props.shows === 'comments' ? (
+            <CommentsStatus job = { props.job } unsent = { comments } />
+          ) : (
+            <>
+              <RoundStatus job = { props.job } />
+              { comments > 0 ? (
+                <span className = 'tabular-nums'>
+                  , { countOf(comments) } not sent
+                </span>
+              ) : null }
+            </>
+          ) }
         </output>
         <Listening
           isServerGone = { props.isServerGone }
           isTold = { isTold }
-          listens = { props.job.listens }
+          // once it is sent, one line says whether it arrived, and who listens is in it
+          listens = { hasGone ? undefined : props.job.listens }
           // said and not sent, or sent and printed by nobody yet
           isAwaited = {
             canSend || props.job.sent.some(({ isPrinted }) => !isPrinted)
@@ -86,14 +97,46 @@ export const RoundBar = (props: { isServerGone: boolean; job: JobView }) => {
           isLast && 'key-lit',
         ) }
         onClick = { () => sendToDesigner(props.job.name) }>
-        { staged === 0 && comments > 0
-          ? `send ${ countOf(comments) }`
-          : 'send all' }
+        { hasGone ? 'sent' : nameOf(staged, comments, isLast || !canSend) }
       </Button>
       <span className = 'sr-only' id = { hintId }>
         { hint }
       </span>
     </div>
+  );
+};
+
+/** «all» only when nothing stays behind */
+const nameOf = (staged: number, comments: number, isAll: boolean) => {
+  if (staged === 0 && comments > 0) return `send ${ countOf(comments) }`;
+
+  return isAll ? 'send all' : `send ${ staged + comments } now`;
+};
+
+/** under the comments the bar speaks of them */
+const CommentsStatus = (props: { job: JobView; unsent: number }) => {
+  const waiting = props.job.comments.filter(
+    ({ turn }) => turn === 'dima',
+  ).length;
+  const staged = stagedCountOf(props.job);
+  const isEmpty = props.job.comments.length === 0 && props.unsent === 0;
+  if (isEmpty) return <span>no comments yet</span>;
+
+  return (
+    <span className = 'tabular-nums'>
+      { waiting > 0 ? (
+        <>
+          <span className = 'font-medium text-foreground'>{ waiting }</span>{ ' ' }
+          { waiting === 1 ? 'waits' : 'wait' } for you
+        </>
+      ) : (
+        'none waits for you'
+      ) }
+      { props.unsent > 0 ? `, ${ props.unsent } not sent` : null }
+      { staged > 0
+        ? `, ${ staged } ${ staged === 1 ? 'answer' : 'answers' } ready`
+        : null }
+    </span>
   );
 };
 
@@ -183,9 +226,17 @@ const RoundStatus = (props: { job: JobView }) => {
 
     return (
       <span>
-        sent <span className = 'max-md:hidden'>to the designer </span>at{ ' ' }
-        <time dateTime = { last.at }>{ clockOf(last.at) }</time>
-        { isRead ? ', and read' : null }
+        { last.isChange ? 'changed answer ' : null }
+        { !isRead && props.job.listens === 'no' ? (
+          'saved for the designer, read when it starts'
+        ) : (
+          <>
+            { isRead ? 'read by' : 'sent to' } the designer at{ ' ' }
+            <time dateTime = { (isRead && last.printedAt) || last.at }>
+              { clockOf((isRead && last.printedAt) || last.at) }
+            </time>
+          </>
+        ) }
         { open > 0 ? `, ${ open } still open` : null }
         <Unticked asks = { live } />
         { waiting }
@@ -231,23 +282,41 @@ const Unticked = (props: { asks: readonly AskView[] }) => {
 /** the panel's default with no ask open: what is left, or that nothing is */
 export const RoundSummary = (props: { job: JobView }) => {
   const open = openCountOf(props.job.asks);
+  const locked = props.job.asks.filter(
+    ({ isMoved, state }) => isMoved && state === 'open',
+  ).length;
   if (props.job.asks.length === 0) return <p>no asks in this round yet</p>;
   if (open === 0)
     return (
       <p>
         <CheckIcon aria-hidden className = 'mr-1.5 inline size-4' />
+        { locked > 0 ? 'yours are all answered' : 'every ask is answered' }
+        { locked > 0
+          ? `, ${ locked } ${ locked === 1 ? 'waits' : 'wait' } for the designer`
+          : null }
         { stagedCountOf(props.job) > 0
-          ? 'every ask is answered: «send all» hands over your last changes'
-          : 'every ask is answered' }
+          ? ': «send all» sends your last changes'
+          : null }
       </p>
     );
 
   return (
     <p>
       { open } open { open === 1 ? 'ask' : 'asks' }: press <Kbd>j</Kbd> to start
+      { locked > 0 ? (
+        <span className = 'block text-sm font-normal text-muted-foreground'>
+          { locked } more { locked === 1 ? 'waits' : 'wait' } for the designer
+        </span>
+      ) : null }
     </p>
   );
 };
+
+interface RoundBarProps {
+  isServerGone: boolean;
+  job:          JobView;
+  shows:        'asks' | 'comments';
+}
 
 const stagedCountOf = (job: JobView) =>
   job.unsent.length + job.unsentFromBefore;

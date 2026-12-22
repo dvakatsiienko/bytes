@@ -305,6 +305,9 @@ export const Surface = (props: SurfaceProps) => {
           left:   board.x - bounds.x,
           top:    board.y - bounds.y,
           width:  board.w,
+          ...(board.change && {
+            boxShadow: `inset 0 0 0 ${ bounds.w / 130 }px var(--foreground)`,
+          }),
         }}
       />
     );

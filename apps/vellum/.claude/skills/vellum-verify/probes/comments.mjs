@@ -296,7 +296,7 @@ const talk = async () => {
   });
   await go('/ask/2', 'aside');
   const isTold = panel().includes('2 comments not sent');
-  await pressButton('send all');
+  await pressButton('send 3 now');
   let said = await until(wait.said, (text) => text.includes('not yet'));
   await rest(600);
   said = wait.said();

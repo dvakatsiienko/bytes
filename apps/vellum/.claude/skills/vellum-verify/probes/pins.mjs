@@ -212,7 +212,7 @@ const ring = js(() => document.querySelector('[data-ring]')?.dataset.ring);
 check(
   'a board taken off the canvas: its ask says so, the page and the other asks stand',
   gone.includes('its board is gone') &&
-    gone.includes('board gone') &&
+    gone.includes('the designer took its board away') &&
     ring === 'ask-1' &&
     !js(() => document.body.innerText).includes('showing the last good'),
   gone.slice(0, 600),
