@@ -23,6 +23,8 @@
 #   bar <port>                  who listens, where each comment stands, what is not sent, a dead server; its own server
 #   way <port>                  the way through a round: the next one that waits, the keys after a click on a board, where the
 #                               view goes, a job's bare link; two servers, <port> and the one above it
+||||||| a373fc65
+#   line <port>                 the line from the panel to the open ask's spot, read in every frame of a drag at three zooms
 #   links <port>                the links an agent gets for dima, and an open page older than the server's; its own server
 #   long <port>                 40 answers and 30 comments in one send, as the designer's Monitor gets them; its own server, no browser
 #   loads <port> [/path…]       opens the first path, moves in page to the rest (default /speak /speak/ask/1),
@@ -676,7 +678,9 @@ case "${1:-}" in
     exit $((fails > 0))
     ;;
 
-  comments | presses | pins | long | bar | links | way)
+  comments | presses | pins | long | bar | links | way | line)
+||||||| a373fc65
+  comments | presses | pins | long | bar | links)
     port=${2:?port}
     probe=$1
     part() {

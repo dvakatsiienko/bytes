@@ -279,13 +279,13 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 ### Named Rules
 **The Short Motion Rule.** motion takes at most 200ms. under reduced motion there is none but the tick's hold fill, because that fill shows time.
 
-**The Stops at the Edge Rule.** the line from the panel never crosses a board's art. it stops at the board's edge, level with the ring; when another board lies between, it stops beside the panel. it may run down the narrow strip beside the panel, whatever lies under it.
+**The Always Tied Rule.** the line from the panel always ends on its ring, in every frame of a drag, a glide or a zoom. it goes round a board that lies between, through the free gap; with no gap on screen it goes over it. over any board, its own too, it is thin and quiet, and takes the shortest side. a ring out of sight has a small arrow at the edge it lies behind.
 
 ### The Lamp (signature)
 - an 8px purple dot with a 3px glow at 20%. one in the panel at a time: on what is open, or on what is next. on the jobs page, one on each job that waits.
 
 ### The Line
-- a 1.25px hairline out of the lamp, down the gap beside the slab, to a 3px dot at the board's edge, or beside the slab when another board is in the way. its turns are cut at 6px. nothing is drawn while either end is out of sight.
+- a 1.25px hairline out of the lamp, through the gaps between the boards, to a 3px dot on the ring; over a board it is 1px at 55 %. its turns are cut at 6px. with the lamp's row scrolled away it leaves the slab at that end of the list.
 
 ### The Ring (signature)
 - a 2.5px purple line 5px off the element, a 1.5px pale edge outside it (white at 90%), and one soft dark shadow. zoom-proof. an element that is gone draws no ring.
