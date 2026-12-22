@@ -23,6 +23,12 @@ const offset = () => {
 /** an explicit PORT wins, as in every bytes app */
 export const portOf = () => Number(process.env.PORT ?? 5181 + offset());
 
+/** the last round's boards; a server on copied jobs keeps them beside those, never in the real place */
+export const boardCopiesDir = () =>
+  process.env.VELLUM_JOBS
+    ? join(resolve(process.env.VELLUM_JOBS), '.vellum/boards')
+    : join(homedir(), '.local/state/vellum/boards');
+
 /** undefined in a worktree that was given none: code that is not merged never writes a real round */
 export const jobsRootOf = () => {
   if (process.env.VELLUM_JOBS) return resolve(process.env.VELLUM_JOBS);

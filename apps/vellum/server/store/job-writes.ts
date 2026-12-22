@@ -1,8 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
-import type { AnswerInput, Cleared, Mark, Marked } from '../../wire/index.ts';
+import type {
+  AnswerInput,
+  Cleared,
+  Mark,
+  Marked,
+  NumberedBoards,
+} from '../../wire/index.ts';
+import { numberJob } from '../numbers/index.ts';
 import {
   askStateOf,
   isRoundAnswered,
@@ -12,7 +18,7 @@ import {
 } from './ask-state.ts';
 import { readAsks, stampRounds, writeAsks } from './asks-file.ts';
 import type { Ask, Asks } from './asks-file.ts';
-import { boardsDirOf, revisionOf } from './boards.ts';
+import { boardsDirOf, readBoard, revisionOf } from './boards.ts';
 import { importOld, readJobLog } from './job-log.ts';
 import type { JobLog } from './job-log.ts';
 import { InputError } from './json-file.ts';
@@ -91,10 +97,7 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
     );
 
   if (isChanged || ready !== standing.ready) {
-    const html = await readFile(
-      join(boardsDirOf(jobDir, asks), ask.board),
-      'utf8',
-    );
+    const html = await readBoard(join(boardsDirOf(jobDir, asks), ask.board));
     await appendLog(jobDir, asks.round, [
       {
         ...lineOf('dima', asks.round),
@@ -407,11 +410,37 @@ const lineOf = (author: 'designer' | 'dima', round: number) => ({
   round,
 });
 
-/** stamps the round as pushed, and its new asks with it; a second push for the same round is refused */
+/** stamps the round as pushed, and its new asks with it, and puts the hidden numbers in its boards; a second push for the same round is refused */
 export const claimPush = (jobDir: string) =>
   inTurn(jobDir, () => claimNow(jobDir));
 
-const claimNow = async (jobDir: string) => {
+const claimNow = async (
+  jobDir: string,
+): Promise<NumberedBoards & { pushed: number }> => {
+  const { boards } = await claimable(jobDir);
+  // the asks matter more: whatever happens to the numbers, the round goes out
+  const numbered = await numberJob(
+    jobDir,
+    boardsDirOf(jobDir, { boards }),
+  ).catch((error: unknown): NumberedBoards => ({
+    failed:  [{ board: 'every board', why: String(error) }],
+    written: [],
+  }));
+  // read anew: the boards took a moment, and the designer may have saved the asks in it
+  const asks = await claimable(jobDir);
+  // the file says «this round was here», also before anything is said in it
+  await appendLog(jobDir, asks.round, []);
+  const stamped = {
+    ...stampRounds(asks, await readJobLog(jobDir)),
+    pushed: asks.round,
+  };
+  await writeAsks(jobDir, stamped);
+
+  return { ...numbered, pushed: stamped.pushed };
+};
+
+/** the asks of a round that can be announced, or the reason it can't */
+const claimable = async (jobDir: string) => {
   const asks = await readAsks(jobDir);
   if (asks.pushed === asks.round)
     throw new InputError(`round ${ asks.round } was pushed already`);
@@ -432,12 +461,8 @@ const claimNow = async (jobDir: string) => {
     throw new InputError(
       `${ reused.id } asks something new under an old round: give it a new id or drop its \`round\``,
     );
-  // the file says «this round was here», also before anything is said in it
-  await appendLog(jobDir, asks.round, []);
-  const stamped = { ...stampRounds(asks, log), pushed: asks.round };
-  await writeAsks(jobDir, stamped);
 
-  return stamped;
+  return asks;
 };
 
 let turn: Promise<unknown> = Promise.resolve();

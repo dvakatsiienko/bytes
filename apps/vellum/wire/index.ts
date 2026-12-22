@@ -1,4 +1,11 @@
 export {
+  addressOf,
+  findBySigns,
+  resolve,
+  signAddressOf,
+  signsOf,
+} from './address.ts';
+export {
   askIdOf,
   askPath,
   boardFiles,
@@ -20,4 +27,7 @@ export type {
   JobView,
   Mark,
   Marked,
+  NumberedBoards,
 } from './messages.ts';
+export { NAMING, NUMBER } from './parts.ts';
+export type { Part } from './parts.ts';

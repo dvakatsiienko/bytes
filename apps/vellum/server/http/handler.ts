@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 
 import type { Health } from '../../wire/index.ts';
-import { boardsDirOf, readAsks } from '../store/index.ts';
+import { askAgain, boardsDirOf, readAsks } from '../store/index.ts';
 import { decoded, isTrustedRequest, pathInside } from './guards.ts';
 import { routeJob } from './job-api.ts';
 import { openJobs } from './jobs.ts';
@@ -91,9 +91,13 @@ const sendBoard = async (
 
     return;
   }
-  const file = pathInside(boardsDirOf(job.dir, await readAsks(job.dir)), path);
-  if (!(file && (await sendFile(res, file, 'no-store'))))
-    send(res, 404, { error: `no board file ${ path }` });
+  const dir = boardsDirOf(job.dir, await readAsks(job.dir));
+  const isSent = await askAgain(async () => {
+    const file = pathInside(dir, path);
+
+    return (file && (await sendFile(res, file, 'no-store'))) || undefined;
+  });
+  if (!isSent) send(res, 404, { error: `no board file ${ path }` });
 };
 
 /** a path with no file behind it is a place in the page */

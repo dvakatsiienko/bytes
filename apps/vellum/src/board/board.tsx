@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { KeepScale, Virtualize } from 'react-zoom-pan-pinch';
 
 import type { BoardView } from '../../wire/index.ts';
 import { boardFiles } from '../../wire/index.ts';
-import { usePinRect } from '@/board/pin-rect.ts';
+import { useBoardFrame, useElementBox } from '@/board/frame.ts';
 import { NEAR_MARGIN } from '@/geometry';
 
 /**
@@ -14,61 +14,19 @@ import { NEAR_MARGIN } from '@/geometry';
  * board is clicked, so a drag over it pans the surface.
  */
 export const Board = (props: BoardProps) => {
-  // state, not a ref: the frame mounts only once Virtualize shows it, and the effects must follow it
+  // state, not a ref: the frame mounts only once Virtualize shows it, and what listens to it must follow
   const [ frame, setFrame ] = useState<HTMLIFrameElement | null>(null);
   const downAt = useRef<{ x: number; y: number } | null>(null);
-  const pinRect = usePinRect(frame, props.pinId);
+  const pinRect = useElementBox(frame, props.pinId);
   const home = boardFiles(props.job);
   const src = `${ home }${ encodeURIComponent(props.board.file) }?rev=${ props.board.rev }`;
 
-  // the comp's own links go nowhere here: the speak logo points at «/», which is vellum
-  // itself, and a live board that followed it showed a second loupe inside the canvas
-  useEffect(() => {
-    if (!frame) return;
-    // the frame's own Element: a node inside the board is never an instance of this page's Element
-    const block = (event: Event) => {
-      // a window carries its realm's constructors; the dom typings list them on globalThis only
-      const view = frame.contentWindow as (Window & typeof globalThis) | null;
-      if (
-        view &&
-        event.target instanceof view.Element &&
-        event.target.closest('a[href], form')
-      )
-        event.preventDefault();
-    };
-    const handleLoad = () => {
-      // the iframe element is a DOM node kept in state, not React state: the `frame.src` below sets the DOM property, never a value React renders from
-      // oxlint-disable-next-line react/immutability
-      const doc = frame.contentDocument;
-      if (!doc || doc.location.href === 'about:blank') return;
-      // a frame that left its board anyway (a script, a redirect) is sent back to it
-      if (!doc.location.pathname.startsWith(home)) {
-        frame.src = src;
-
-        return;
-      }
-      doc.addEventListener('click', block, true);
-      doc.addEventListener('submit', block, true);
-    };
-    frame.addEventListener('load', handleLoad);
-    handleLoad();
-
-    return () => frame.removeEventListener('load', handleLoad);
-  }, [ frame, home, src ]);
-
-  // a live frame has the keyboard, so its own Esc must reach the surface too
-  useEffect(() => {
-    const view = frame?.contentWindow;
-    if (!(props.isLive && frame && view)) return;
-    const onLive = props.onLive;
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onLive(null);
-    };
-    view.addEventListener('keydown', handleKey);
-    frame.focus();
-
-    return () => view.removeEventListener('keydown', handleKey);
-  }, [ frame, props.isLive, props.onLive ]);
+  useBoardFrame(frame, {
+    home,
+    isLive:   props.isLive,
+    onEscape: () => props.onLive(null),
+    src,
+  });
 
   return (
     <div

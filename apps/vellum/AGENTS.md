@@ -33,12 +33,17 @@ One folder a part, each with one door, its `index.ts`; an import goes to the doo
 and its own folders, never `server/` or `cli/`, and inside `src/` only downwards: `shell` → `asks`, `surface` →
 `board` → `nav`, `geometry`.
 
-- `wire/` — what the page, the server and the command share: the link shapes, the request bodies, the views.
+- `wire/` — what the page, the server and the command share: the link shapes, the request bodies, the views, and how an element
+  of a board is found again (`parts.ts`, a board as a plain tree; `address.ts`, the rule: the hidden number first, if the element there still has something of the old one; with no number, or one that several share, two of label, text and path; else «moved»).
 - `server/store/` — a job on disk. `log.ts`: the log as plain functions (line shapes, the fold into threads, what is
   staged, what a `wait` prints); `log-file.ts`: its files; `job-log.ts`: the job's log. An older job's `answers.json`
   reads as a log too (`old-answers.ts`); the server alone turns it into one, once, which `.answers-imported` says; `asks-file.ts`:
   the designer's `asks.json`; `boards.ts`: the boards folder it names (`canvas.json` + `*.dc.html`); `ask-state.ts`:
   where each ask stands; `job-view.ts`: the job as the page shows it; `job-writes.ts`: every change dima or the designer makes.
+- `server/numbers/` — the hidden number of each element of a board, `data-vellum`, written into the board's file when a round is
+  announced. `markup.ts` reads the file's tags; `number-board.ts` numbers one text; `put-back.ts` lines up a file that lost them all with
+  the last round's copy (`~/.local/state/vellum/boards/`, or `.vellum/boards` beside copied jobs); `swap-file.ts` writes a file the
+  designer may be saving and loses no save.
 - `server/http/` — the server, as one request handler (`handler.ts` lists its paths): every call names its job,
   `/api/jobs/<job>/…`, `/boards/<job>/<file>`. `jobs.ts`: which jobs there are, and the pages that listen to one;
   `watch-job.ts`: a changed job file, told to those pages as a server-sent event; `guards.ts`: localhost's own names,
@@ -49,7 +54,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
 - `src/asks/` — the question list: the list, one ask, its note line, the round's status, the keys, the saves.
   `drafts.ts`: words typed and not saved yet, in localStorage under a key with no app name in it.
 - `src/surface/` — pan and zoom; it is told which board to frame and knows no ask. `src/board/` — one board's frame
-  and the ring on its pin. `src/geometry/` — rects and zoom as plain functions. `src/nav/` — the path and moving along it.
+  and the ring on its pin; `frame.ts` alone reaches into the board's document. `src/geometry/` — rects and zoom as plain functions. `src/nav/` — the path and moving along it.
 - `src/shell/` — the page itself: it finds the open ask and its pin, and holds the error boundaries and the tab.
 
 ## The job and the runtime
@@ -78,7 +83,8 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
    Mark each pin in its board's markup as `id="ask-N"` — «target moved» is read from the file's
    text, so a pin the runtime adds later reads as moved.
 2. `bun run vellum round <job>` — checks the file, stamps the round, prints the one push line. Send it
-   with `PushNotification`, once. A second call for the same round exits 1.
+   with `PushNotification`, once. A second call for the same round exits 1. It writes a hidden number, `data-vellum`, into every
+   element of the boards: read a board again before you edit it, leave the numbers as they are, add none yourself.
 3. `bun run vellum wait <job>` under `Monitor` — one block per handover (the last open ask ticked, or
    dima's «send all» or a held tick, «send to designer» in the block), never one per answer; an ask not ticked stays. A handover made while no `wait` ran is printed at the
    next start; two waits at once both print, and a new one says again what a forgotten one took.

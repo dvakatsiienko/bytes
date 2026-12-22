@@ -88,6 +88,8 @@ case "${1:-}" in
     [ "$(printf '%s\n' "${first}" | wc -l | tr -d ' ')" = 1 ] && [[ "${first}" == *"2 asks → http://localhost:${port}/speak/ask/1"* ]] && [ "${code}" = 1 ] \
       && pass "one push per round: «${first}», a second call refused" \
       || fail 'one push per round' "first «${first}», second «${second}» (exit ${code})"
+    # the numbers it wrote, against the boards the job was copied from; round 3 below puts lost ones back
+    numbers=$(node "${kit}/probes/numbers.mjs" "${job}/boards" "${app}/fixtures/speak/boards")
 
     # 🧭 a deep link opens an ask at its pin — at the framed zoom, then 0.37 and 2.0
     ring=$(js ring)
@@ -101,6 +103,14 @@ case "${1:-}" in
     awk "BEGIN{exit !(${worst:-99} <= 2)}" \
       && pass "a deep link opens an ask at its pin: ring within ${worst} px at zoom ${scales}(chrome)" \
       || fail 'a deep link opens an ask at its pin' "${ring}"
+
+    # the ring follows its pin when the board's own layout moves, long after the load
+    before=$(js pin-pushed)
+    ring=$(js ring)
+    delta=$(grep -oE 'delta=[0-9.]+' <<< "${ring}" | cut -d= -f2)
+    [ "${before}" = 'pushed 60' ] && awk "BEGIN{exit !(${delta:-99} <= 2)}" \
+      && pass "the ring follows its pin: 60 px down in a slow second inside the board, ring within ${delta} px" \
+      || fail 'the ring follows its pin' "${before}, ${ring}"
 
     # 🧭 a moved target says so
     go '/speak/ask/3'
@@ -331,7 +341,14 @@ case "${1:-}" in
     round 2
     kill "${waiter}" 2>/dev/null
     post answer '{"id":"ask-12","isReady":true,"pick":0,"note":"said in round two"}'
+    cp "${job}/boards/admin-900.dc.html" "${job}/numbered"
+    node "${kit}/probes/numbers.mjs" "${job}/boards" strip admin-900.dc.html
+    lost=$(grep -c data-vellum "${job}/boards/admin-900.dc.html")
     round 3
+    back=$(cmp "${job}/numbered" "${job}/boards/admin-900.dc.html" 2>&1 && echo same)
+    [[ "${numbers}" == *' boards, '* ]] && [ "${lost} ${back}" = '0 same' ] \
+      && pass "hidden numbers: ${numbers}, each once in its file and nothing else changed; a board that lost them all has the same ones after the next round" \
+      || fail 'hidden numbers' "${numbers}; after the loss ${lost} left, then «${back}»"
     post answer '{"id":"ask-13","isReady":true,"pick":1,"note":"said in round three"}'
     now=$(cd "${app}" && node cli/vellum.ts replies "${job}" | grep -c '^ask-')
     all=$(cd "${app}" && node cli/vellum.ts replies "${job}" --all | grep -c '^ask-')
