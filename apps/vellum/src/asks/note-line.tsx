@@ -48,7 +48,8 @@ export const NoteLine = (props: NoteLineProps) => {
         className = 'flex items-end gap-1.5'
         onSubmit = { (event) => {
           event.preventDefault();
-          if (canTick) props.onTick(false);
+          // with nothing said it takes the recommendation, when there is one
+          props.onTick(false);
         } }>
         <Textarea
           aria-label = { `add a note to ${ ask.id }` }
@@ -72,7 +73,7 @@ export const NoteLine = (props: NoteLineProps) => {
             if (event.repeat) return;
             if (!(event.metaKey || event.ctrlKey))
               event.currentTarget.form?.requestSubmit();
-            else if (canTick && (hasDraft || !isSent(ask))) props.onTick(true);
+            else if (hasDraft || !isSent(ask)) props.onTick(true);
           } }
         />
         <TickButton
@@ -99,7 +100,7 @@ const SaveProblem = (props: NoteLineProps) => {
   return (
     <p className = 'text-sm text-destructive' role = 'alert'>
       { props.retrying
-        ? `not saved: ${ props.retrying } — it is saved by itself once the server is back`
+        ? `not saved: ${ props.retrying } — keep this page open, it is saved by itself once the server is back`
         : `not saved: ${ props.error }` }
       { props.line && !props.retrying
         ? ' — your words stay in the line, Enter tries again'

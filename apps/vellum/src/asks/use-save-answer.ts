@@ -9,6 +9,7 @@ import { draftKey, draftOf, dropDraft, settleDraft } from '@/asks/drafts.ts';
 export const useSaveAnswer = (job: JobView, active: AskView | undefined) => {
   const jobName = job.name;
   const answer = useAnswer(jobName);
+  const saving = useSaving(jobName);
   const [ errors, setErrors ] = useState<Record<string, string>>({});
 
   /** the line's words go with every save; they stay in the line until the server has them */
@@ -52,6 +53,10 @@ export const useSaveAnswer = (job: JobView, active: AskView | undefined) => {
   const hasDraft = (ask: AskView) =>
     (draftOf(draftKey(jobName, ask))?.text.trim() ?? '') !== '';
 
+  const isTicking = (ask: AskView) => saving.get(ask.id)?.isTick === true;
+  const isLast = (ask: AskView) =>
+    isLastOpen(job.asks, ask, hasDraft, isTicking);
+
   /** picks it, or takes the pick back when it is the one in force */
   const pick = (ask: AskView, choice: number | 'you decide') =>
     save(ask, { pick: choiceOf(ask) === choice ? 'none' : choice });
@@ -61,7 +66,7 @@ export const useSaveAnswer = (job: JobView, active: AskView | undefined) => {
     const isSaid = hasChoice(ask) || hasNotes(ask) || hasDraft(ask);
     if (!isSaid && ask.recommend === undefined) return;
     // the server sees no half-typed words: saved first, they keep their ask open and the round here
-    if (isLastOpen(job.asks, ask, () => false))
+    if (isLastOpen(job.asks, ask, () => false, isTicking))
       for (const other of job.asks)
         if (other.id !== ask.id && !isLocked(other) && hasDraft(other))
           save(other, { isInsistent: true });
@@ -95,7 +100,8 @@ export const useSaveAnswer = (job: JobView, active: AskView | undefined) => {
     hasDraft,
     pick,
     save,
-    saving: useSaving(jobName),
+    isLast,
+    saving,
     tick,
     untick,
   };

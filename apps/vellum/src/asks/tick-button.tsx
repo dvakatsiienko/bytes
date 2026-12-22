@@ -2,7 +2,7 @@ import { Button } from '@ui/kit/components/button';
 import { CheckIcon } from 'lucide-react';
 
 import type { AskView } from '../../wire/index.ts';
-import { isSent } from '@/asks/ask-order.ts';
+import { ignoreRepeat, isSent } from '@/asks/ask-order.ts';
 import { useHold } from '@/asks/use-hold.ts';
 
 /** the tick beside the line: a tap makes the ask ready or takes that back, a hold sends it now */
@@ -11,13 +11,16 @@ export const TickButton = (props: TickButtonProps) => {
   const isTicked = props.ask.state !== 'open' && !props.hasDraft;
   const isDone = isSent(props.ask) && !props.hasDraft;
   const press = () => (isTicked ? props.onUntick() : props.onTick(false));
-  const { fillRef, handlePointerDown } = useHold({
-    // the designer has it already
-    hold: () => {
-      if (!isDone) props.onTick(true);
+  const { fillRef, handlePointerDown } = useHold(
+    JSON.stringify([ props.ask.id, props.ask.state, props.ask.answer ]),
+    {
+      // the designer has it already
+      hold: () => {
+        if (!isDone) props.onTick(true);
+      },
+      tap: press,
     },
-    tap: press,
-  });
+  );
   const label = (() => {
     if (isDone) return 'sent';
     if (isTicked) return 'ready';
@@ -37,6 +40,7 @@ export const TickButton = (props: TickButtonProps) => {
       onClick = { (event) => {
         if (event.detail === 0) press();
       } }
+      onKeyDown = { ignoreRepeat }
       // the press leaves the focus in the line, so its words go with the tick, in one save
       onMouseDown = { (event) => event.preventDefault() }
       onPointerDown = { handlePointerDown }>

@@ -4,12 +4,13 @@ import type { PointerEvent } from 'react';
 /**
  * A press that tells a tap from a hold, by orbit's own numbers: a short delay,
  * then the fill. Let go before the fill shows, it is a tap; held to its end, it
- * sends; let go in between, he changed his mind and nothing happens.
+ * sends; let go in between, he changed his mind and nothing happens. So does
+ * another pick mid-hold: `holding` says what the press is about.
  */
-export const useHold = (on: HoldActs) => {
+export const useHold = (holding: string, on: HoldActs) => {
   const fillRef = useRef<HTMLSpanElement>(null);
   const stopRef = useRef<() => void>(undefined);
-  useEffect(() => () => stopRef.current?.(), []);
+  useEffect(() => () => stopRef.current?.(), [ holding ]);
 
   const handlePointerDown = (event: PointerEvent<HTMLButtonElement>) => {
     if (event.button !== 0) return;

@@ -51,6 +51,8 @@ const messageSchema = z.discriminatedUnion('kind', [
     handover: z.string(),
     kind:     z.literal('sent'),
     replies:  z.array(z.string()),
+    /** an ask's last reply in here → the version number `wait` prints; written down, so a cleared round shifts none */
+    versions: z.record(z.string(), z.number().int().positive()).optional(),
   }),
   /** `wait` printed that `sent` line; its pid tells a wait still running from one that ended */
   base.extend({
@@ -269,18 +271,27 @@ export const isLatest = (log: Log, thread: Thread, id: string | undefined) => {
 /** what the designer was given of one ask, oldest first: a version a handover, as its last reply */
 export const versionsOf = (log: Log, ask: string) => {
   const threads = log.threads.filter((thread) => thread.ask === ask);
+  const versions: { reply: Reply; version: number }[] = [];
 
-  return [
-    ...Map.groupBy(log.handovers, ({ handover }) => handover).values(),
-  ].flatMap((parts) => {
+  for (const parts of Map.groupBy(
+    log.handovers,
+    ({ handover }) => handover,
+  ).values()) {
     const given = new Set(parts.flatMap((part) => part.replies));
 
-    return threads.flatMap((thread) => {
+    for (const thread of threads) {
       const reply = thread.replies.findLast(({ id }) => given.has(id));
+      if (!reply) continue;
+      const written = parts
+        .map((part) => part.versions?.[ reply.id ])
+        .find((version) => version !== undefined);
+      // a line from before the numbers were written counts on from the one before
+      const version = written ?? (versions.at(-1)?.version ?? 0) + 1;
+      versions.push({ reply, version });
+    }
+  }
 
-      return reply ? [{ reply, thread }] : [];
-    });
-  });
+  return versions;
 };
 
 /** what the thread alone says; a cleared round is told by its missing file, in `job.ts` */

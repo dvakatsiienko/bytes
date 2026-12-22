@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import {
   queryOptions,
+  skipToken,
   useMutation,
   useMutationState,
   useQuery,
@@ -56,10 +57,13 @@ export const useJob = (job: string) => {
     };
   }, [ job, isHidden, queryClient ]);
 
+  const pending = usePending(job);
+
   return useQuery({
     ...jobOptions(job),
     // a tab in the background has no channel, and its title still counts the open asks
     refetchInterval: isHidden ? HIDDEN_MS : false,
+    select:          (view) => withPending(view, pending),
   });
 };
 
@@ -79,46 +83,74 @@ const jobsOptions = queryOptions({
 });
 
 const answerKey = (job: string) => [ 'answer', job ] as const;
+/** why the save in front is held up; the save writes it, nothing fetches it */
+const heldOptions = (job: string) =>
+  queryOptions<string | null>({
+    initialData: null,
+    queryFn:     skipToken,
+    queryKey:    [ 'held', job ],
+  });
 
-/** a pick shows at once, so the next key reads it and not the page as it was */
+/**
+ * Every save, one after another. One that ticks or picks is sent again until the
+ * server has it: by a timer of its own, since react-query stops its retries in a
+ * tab nobody looks at.
+ */
 export const useAnswer = (job: string) => {
   const queryClient = useQueryClient();
+  const say = (why: string | null) =>
+    queryClient.setQueryData(heldOptions(job).queryKey, why);
 
   return useMutation({
-    mutationFn: ({ input, isInsistent }: Save) =>
-      post(jobApi(job, 'answer'), input).catch((error: unknown) => {
-        throw isInsistent && error instanceof UnreachableError
-          ? new RetryError(error.message)
-          : error;
-      }),
+    mutationFn: async ({ input, isInsistent }: Save) => {
+      for (;;) {
+        try {
+          await post(jobApi(job, 'answer'), input);
+
+          return;
+        } catch (error) {
+          if (!(isInsistent && error instanceof UnreachableError)) throw error;
+          say(error.message);
+          await new Promise((resolve) => {
+            setTimeout(resolve, RETRY_MS);
+          });
+        }
+      }
+    },
     mutationKey: answerKey(job),
     networkMode: 'always',
-    onMutate:    async ({ input }) => {
-      if (input.pick === null) return;
-      await queryClient.cancelQueries({ queryKey: jobKey(job) });
-      queryClient.setQueryData<JobView>(
-        jobKey(job),
-        (view) =>
-          view && {
-            ...view,
-            asks: view.asks.map((ask) =>
+    // the server can go away before the job is read again, and the next tick must still mean this pick
+    onSuccess:   (_nothing, { input }) => {
+      queryClient.setQueryData(
+        jobOptions(job).queryKey,
+        (view) => view && withPending(view, [ input ]),
+      );
+    },
+    // awaited: a tick counts as on its way until the job is read again
+    onSettled: () => {
+      say(null);
+
+      return queryClient.invalidateQueries({ queryKey: jobKey(job) });
+    },
+    // so a pick lands after the note it follows
+    scope: { id: 'answers' },
+  });
+};
+
+/** the job with the picks still on their way: whatever is read meanwhile, the next key sees what he picked */
+const withPending = (view: JobView, pending: readonly AnswerInput[]) =>
+  pending.reduce(
+    (job, input) =>
+      input.pick === null
+        ? job
+        : {
+            ...job,
+            asks: job.asks.map((ask) =>
               ask.id === input.id ? withChoice(ask, input.pick) : ask,
             ),
           },
-      );
-    },
-    onSettled: () => {
-      // an answer read between two saves would show the first one's page
-      if (queryClient.isMutating({ mutationKey: answerKey(job) }) > 1) return;
-      // not awaited: the save is over once the server has it
-      queryClient.invalidateQueries({ queryKey: jobKey(job) });
-    },
-    retry:      (_count, error) => error instanceof RetryError,
-    retryDelay: RETRY_MS,
-    // one after another, so a pick lands after the note it follows
-    scope:      { id: 'answers' },
-  });
-};
+    view,
+  );
 
 const withChoice = (ask: AskView, choice: AnswerInput[ 'pick' ]): AskView => {
   const pick = typeof choice === 'number' ? choice : null;
@@ -137,17 +169,25 @@ const withChoice = (ask: AskView, choice: AnswerInput[ 'pick' ]): AskView => {
       };
 };
 
-/** the asks with a save still on its way, and why it did not land yet */
-export const useSaving = (job: string) => {
-  const saves = useMutationState({
+const usePending = (job: string) =>
+  useMutationState({
     filters: { mutationKey: answerKey(job), status: 'pending' },
-    select:  ({ state }) => ({
-      id:  (state.variables as Save).input.id,
-      why: state.failureReason?.message,
-    }),
+    select:  ({ state }) => (state.variables as Save).input,
   });
 
-  return new Map(saves.map(({ id, why }) => [ id, why ]));
+/**
+ * The asks with a save still on its way: whether it ticks, and why it did not
+ * land yet. The saves go one after another, so what holds the first holds them all.
+ */
+export const useSaving = (job: string) => {
+  const { data: why } = useQuery(heldOptions(job));
+
+  return new Map(
+    usePending(job).map((input) => [
+      input.id,
+      { isTick: input.isReady === true, why: why ?? undefined },
+    ]),
+  );
 };
 
 export const useReopen = (job: string) => {
@@ -222,9 +262,6 @@ const RETRY_MS = 2000;
 class MissingError extends Error {}
 
 class UnreachableError extends Error {}
-
-/** a save that is sent again until the server is back */
-class RetryError extends Error {}
 
 interface Save {
   input:       AnswerInput;

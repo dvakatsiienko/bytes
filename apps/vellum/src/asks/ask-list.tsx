@@ -4,7 +4,7 @@ import { cn } from 'cn';
 import type { AskView, JobView } from '../../wire/index.ts';
 import { Ask } from '@/asks/ask';
 import { AskLink } from '@/asks/ask-link';
-import { hasChoice, isLastOpen } from '@/asks/ask-order.ts';
+import { hasChoice } from '@/asks/ask-order.ts';
 import { draftKey, typeDraft, useDrafts } from '@/asks/drafts.ts';
 import { LeftDrafts } from '@/asks/note-line';
 import { useAskKeys } from '@/asks/use-ask-keys.ts';
@@ -19,7 +19,7 @@ export const AskList = (props: AskListProps) => {
   const drafts = useDrafts();
   const { active, job } = props;
   const jobName = job.name;
-  const { errors, hasDraft, pick, save, saving, tick, untick } = useSaveAnswer(
+  const { errors, isLast, pick, save, saving, tick, untick } = useSaveAnswer(
     job,
     active,
   );
@@ -55,7 +55,7 @@ export const AskList = (props: AskListProps) => {
               hasNote = { draftKey(jobName, ask) in drafts }
               hasError = {
                 draftKey(jobName, ask) in errors ||
-                saving.get(ask.id) !== undefined
+                saving.get(ask.id)?.why !== undefined
               }
             />
           ) }
@@ -72,11 +72,11 @@ export const AskList = (props: AskListProps) => {
             ask = { ask }
             board = { job.boards.find((board) => board.file === ask.board) }
             error = { errors[ draftKey(jobName, ask) ] }
-            isLast = { isLastOpen(job.asks, ask, hasDraft) }
+            isLast = { isLast(ask) }
             isSaving = { saving.has(ask.id) }
             job = { job.name }
             line = { drafts[ draftKey(jobName, ask) ]?.text ?? '' }
-            retrying = { saving.get(ask.id) }
+            retrying = { saving.get(ask.id)?.why }
             onLeave = { () => save(ask) }
             onPick = { (choice) => pick(ask, choice) }
             onTick = { (sendNow) => tick(ask, sendNow) }

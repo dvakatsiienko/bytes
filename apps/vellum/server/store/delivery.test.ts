@@ -529,6 +529,31 @@ describe('clearing', () => {
     ]);
   });
 
+  it('never renumbers the versions the designer was given', async () => {
+    await finishRound();
+    const [ first ] = (await readJobLog(job)).handovers;
+    const old = await printed();
+    writeAsks(2, [ ask('ask-1', 'a new question?') ]);
+    await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 1 });
+    await markDelivered(job, first?.id ?? '', process.pid);
+    expect((await clear()).cleared).toEqual([ 1 ]);
+    expect([ old[ 0 ], (await printed())[ 0 ] ]).toEqual([
+      expect.stringContaining('ask-1@1: «x»'),
+      expect.stringContaining('ask-1@2: «y»'),
+    ]);
+  });
+
+  it('keeps the round an answer ticked again still leans on', async () => {
+    await finishRound();
+    const [ handover ] = (await readJobLog(job)).handovers;
+    await markDelivered(job, handover?.id ?? '', process.pid);
+    const tick = { id: 'ask-1', isReady: true, note: '', pick: null };
+    await writeAnswer(job, { ...tick, isReady: false });
+    await writeAnswer(job, tick);
+    await clear();
+    expect((await readJob(job)).unsent).toEqual([]);
+  });
+
   it('keeps a round with a line it cannot read', async () => {
     await finishRound();
     const [ handover ] = (await readJobLog(job)).handovers;

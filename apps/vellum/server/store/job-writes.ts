@@ -27,6 +27,7 @@ import {
   versionsOf,
   waitingThreads,
 } from './log.ts';
+import type { Thread } from './log.ts';
 
 /** every change dima or the designer makes to a job; each is lines added to the log */
 
@@ -135,10 +136,10 @@ const handOver = async (
   moved: ReadonlySet<string>,
   by: 'all answered' | 'send to designer',
 ) => {
-  const replies = waitingThreads(log, threadsOfAsks(asks, log, moved)).flatMap(
-    (thread) => stagedOf(log, thread),
-  );
+  const threads = waitingThreads(log, threadsOfAsks(asks, log, moved));
+  const replies = threads.flatMap((thread) => stagedOf(log, thread));
   const handover = randomUUID();
+  const versions = numbersOf(log, threads);
 
   // a file holds what became of its own replies, so an older round can be cleared alone
   for (const [ round, own ] of Map.groupBy(replies, (reply) => reply.round))
@@ -147,12 +148,35 @@ const handOver = async (
         ...lineOf('dima', asks.round),
         by,
         handover,
-        kind:    'sent',
-        replies: own.map((reply) => reply.id),
+        kind:     'sent',
+        replies:  own.map((reply) => reply.id),
+        versions: Object.fromEntries(
+          own.flatMap(({ id }) => {
+            const version = versions.get(id);
+
+            return version === undefined ? [] : [[ id, version ]];
+          }),
+        ),
       },
     ]);
 
   return replies.length > 0;
+};
+
+/** the next version of each ask in a handover, by its last reply; an id used again has two threads, so two numbers */
+const numbersOf = (log: JobLog, threads: readonly Thread[]) => {
+  const numbers = new Map<string, number>();
+  const last = new Map<string, number>();
+
+  for (const { ask, replies } of threads) {
+    const version =
+      (last.get(ask) ?? versionsOf(log, ask).at(-1)?.version ?? 0) + 1;
+    last.set(ask, version);
+    const reply = replies.at(-1);
+    if (reply) numbers.set(reply.id, version);
+  }
+
+  return numbers;
 };
 
 /** dima's «send all»: hands over every ticked ask since the last handover; the rest stay open */
@@ -235,7 +259,8 @@ const markNow = async (jobDir: string, mark: Mark): Promise<Marked> => {
     const reply =
       version === undefined
         ? readReplyOf(log, ask, wasCleared)
-        : versionsOf(log, ask)[ Number(version) - 1 ]?.reply;
+        : versionsOf(log, ask).find((one) => one.version === Number(version))
+            ?.reply;
     const thread = log.threads.find(({ replies }) =>
       replies.some(({ id }) => id === reply?.id),
     );
@@ -319,6 +344,12 @@ const clearNow = async (jobDir: string, toBin: ToBin): Promise<Cleared> => {
         thread.replies.some(isHere),
       );
       const staged = threads.find((thread) => stagedOf(log, thread).length > 0);
+      // unticked and ticked again later is nothing to tell, and only this file says what was told
+      const leaned = threads.find((thread) =>
+        thread.replies.some(
+          (reply) => reply.round > round && !log.sentReplies.has(reply.id),
+        ),
+      );
       const undelivered = log.handovers.some(
         ({ id, replies }) =>
           !log.delivered.has(id) &&
@@ -340,6 +371,8 @@ const clearNow = async (jobDir: string, toBin: ToBin): Promise<Cleared> => {
         (unread && `${ unread } cannot be read, so a reply may be in it`) ??
         (staged && `${ staged.ask } has a reply that is not sent yet`) ??
         (undelivered ? 'it holds a handover no wait has printed' : undefined) ??
+        (leaned &&
+          `${ leaned.ask } was touched again in a later round, and its answer is in here`) ??
         (open && `${ open.id } is still open and holds dima's replies`);
 
       return { round, why };

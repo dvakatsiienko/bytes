@@ -37,10 +37,10 @@ export const describeHandover = (
         : (open ?? 'still open, a note only');
 
     const lastId = thread.replies[ last ]?.id;
-    const version = versionsOf(log, thread.ask).findIndex(
+    const version = versionsOf(log, thread.ask).find(
       ({ reply }) => reply.id === lastId,
     );
-    const name = `${ thread.ask }@${ version + 1 }`;
+    const name = `${ thread.ask }@${ version?.version }`;
 
     return {
       name,
@@ -61,9 +61,15 @@ export const describeHandover = (
   return [
     `round ${ parts[ 0 ]?.round } handed over (${ parts[ 0 ]?.by }): ${ count } ${ count === 1 ? 'answer' : 'answers' }${ open > 0 ? `, ${ open } still open` : '' }`,
     ...answers.map(({ text }) => text),
-    `  read them? bun run vellum mark ${ jobDir } ${ answers.map(({ name }) => name).join(' ') } seen`,
+    `  read them? bun run vellum mark ${ shellWord(jobDir) } ${ answers.map(({ name }) => name).join(' ') } seen`,
   ].join('\n');
 };
+
+/** a job's folder can hold a space, and the line is run as it stands */
+const shellWord = (text: string) =>
+  /^[\w./@-]+$/u.test(text)
+    ? text
+    : `'${ text.replaceAll("'", String.raw`'\''`) }'`;
 
 /** the threads a question to the log picks out; every given filter must hold */
 export const findThreads = (log: Log, filter: RepliesFilter) =>

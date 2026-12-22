@@ -7,7 +7,7 @@ import { MapPinOffIcon } from 'lucide-react';
 import type { BoardView } from '../../wire/index.ts';
 import { boardPath } from '../../wire/index.ts';
 import { AskLink } from '@/asks/ask-link';
-import { isLocked, isSent } from '@/asks/ask-order.ts';
+import { ignoreRepeat, isLocked, isSent } from '@/asks/ask-order.ts';
 import { useReopen } from '@/asks/client.ts';
 import { clockOf } from '@/asks/clock.ts';
 import { NoteLine } from '@/asks/note-line';
@@ -178,6 +178,7 @@ const Choice = (props: ChoiceProps) => {
         disabled = { props.isDisabled }
         variant = { props.isPicked ? 'default' : 'outline' }
         onClick = { props.onPick }
+        onKeyDown = { ignoreRepeat }
         // the press leaves the focus in the line, so its words go with the pick, in one save
         onMouseDown = { (event) => event.preventDefault() }>
         <Kbd
