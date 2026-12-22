@@ -98,6 +98,12 @@ describe('the hidden numbers', () => {
       '<ul><li><em>New</em><b>Zod</b></li><li><b class="x">Zod</b></li></ul>',
       'li',
     ],
+    [
+      'the next card, that says the same under another picture',
+      '<section><h2>Work</h2><div><img src="1.png"><a>Read more</a></div><div><img src="2.png"><a>Read more</a></div></section>',
+      '<section><h2>Work</h2><div class="b"><img src="2.png"><a class="b">Read more</a></div><div class="b"><img src="3.png"><a class="b">Read more</a></div></section>',
+      'div',
+    ],
   ])('do not go to %s', (_what, was, is, tag) => {
     const before = numberBoard(`<body>${ was }</body>`);
     const after = numberBoard(`<body>${ is }</body>`, before);
@@ -218,6 +224,13 @@ describe('a board the designer saves while its numbers are written', () => {
       },
     ],
     [ 'in place', (path: string, text: string) => writeFileSync(path, text) ],
+    [
+      'a moment later, by a program that had it open',
+      (path: string, text: string) => {
+        const file = openSync(path, 'r+');
+        setTimeout(() => writeSync(file, text), 50);
+      },
+    ],
   ])('keeps that save, made %s', async (_how, save) => {
     const path = join(mkdtempSync(join(tmpdir(), 'loupe-swap-')), 'a.dc.html');
     writeFileSync(path, '<p>first</p>');
@@ -276,6 +289,10 @@ await swapFile(${ JSON.stringify(path) }, () => 'new');`,
     await vi.advanceTimersByTimeAsync(200);
     await Promise.all(swaps);
     vi.useRealTimers();
+    // some disks count time in steps
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
     writeSync(save, '<p>whole</p>');
     closeSync(save);
     unlinkSync(gone);

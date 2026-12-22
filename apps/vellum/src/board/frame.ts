@@ -166,13 +166,14 @@ const MOVERS = [
 ] as const;
 const LISTEN = { capture: true, passive: true };
 
-/** something is on its way and will arrive; a spinner that turns for ever is not */
+/** something is on its way and will arrive; a spinner that turns for ever is not, nor what a scroll moves */
 const isMoving = (doc: Document) =>
   doc
     .getAnimations()
     .some(
-      ({ effect, playState }) =>
+      ({ effect, playState, timeline }) =>
         playState === 'running' &&
+        timeline === doc.timeline &&
         effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY,
     );
 

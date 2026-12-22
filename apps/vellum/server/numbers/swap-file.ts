@@ -68,7 +68,9 @@ export const putBackLeft = (dir: string): string[] =>
         statSync(path).mtimeMs > statSync(file).ctimeMs
       : what === 'before';
     if (isBack) renameSync(path, file);
-    else if (what === 'new' || !isWatched) unlinkSync(path);
+    // the new one may be the board itself by its second name: taking that away makes the board look younger than the save
+    else if (!isWatched || (what === 'new' && statSync(path).nlink === 1))
+      unlinkSync(path);
 
     return isBack ? [ name ] : [];
   });
@@ -86,6 +88,11 @@ const swapOnce = async (
   const aside = `${ left }.after`;
   writeFileSync(made, next);
   chmodSync(made, statSync(file).mode);
+  if (!seen.equals(readFileSync(file))) {
+    unlinkSync(made);
+
+    return false;
+  }
   // two calls with nothing between them: for that long the file is not there
   renameSync(file, before);
   try {

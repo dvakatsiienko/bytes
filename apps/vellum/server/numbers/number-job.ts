@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import {
+  existsSync,
   readdirSync,
   readlinkSync,
   realpathSync,
@@ -79,7 +80,8 @@ export const restoreBoards = (boardsDir: string) => {
     .filter((entry) => entry.isSymbolicLink() && isBoard(entry.name))
     .map(({ name }) =>
       dirname(resolve(boardsDir, readlinkSync(join(boardsDir, name)))),
-    );
+    )
+    .filter((dir) => existsSync(dir));
 
   for (const name of [ ...new Set([ boardsDir, ...linked ]) ].flatMap(putBackLeft))
     console.warn(

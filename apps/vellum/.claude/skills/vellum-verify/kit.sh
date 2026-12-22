@@ -106,10 +106,9 @@ case "${1:-}" in
 
     # the ring follows its pin when the board's own layout moves, long after the load
     before=$(js pin-pushed)
-    sleep 1.4
     ring=$(js ring)
     delta=$(grep -oE 'delta=[0-9.]+' <<< "${ring}" | cut -d= -f2)
-    [ "${before}" = pushed ] && awk "BEGIN{exit !(${delta:-99} <= 2)}" \
+    [ "${before}" = 'pushed 60' ] && awk "BEGIN{exit !(${delta:-99} <= 2)}" \
       && pass "the ring follows its pin: 60 px down in a slow second inside the board, ring within ${delta} px" \
       || fail 'the ring follows its pin' "${before}, ${ring}"
 

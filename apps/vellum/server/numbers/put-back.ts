@@ -19,10 +19,11 @@ export const pairUp = (before: Source, now: Source): Map<Tag, Tag> => {
   const old = sidesOf(before);
   const its = sidesOf(now);
   const pairs = new Map<Tag, Tag>();
-  const taken = new Set<Tag>();
+  /** the same pairs, from the new side */
+  const taken = new Map<Tag, Tag>();
   const pair = (from: Tag, to: Tag) => {
     pairs.set(from, to);
-    taken.add(to);
+    taken.set(to, from);
   };
 
   for (const from of before.tags) {
@@ -68,19 +69,29 @@ export const pairUp = (before: Source, now: Source): Map<Tag, Tag> => {
 
     return pairs.get(tag) === other;
   };
-  const holdsTheSame = (from: Part, to: Part) => {
-    const kept = from.children.flatMap((part) => {
-      const tag = old.tagOf.get(part);
+  const newOf = (part: Part | undefined) => {
+    const tag = part && old.tagOf.get(part);
 
-      return (tag && pairs.get(tag)) ?? [];
-    });
-    const inside = kept.filter(({ part }) => part.parent === to);
-
-    return inside.length * 2 > kept.length;
+    return tag && pairs.get(tag)?.part;
   };
+  const oldOf = (part: Part | undefined) => {
+    const tag = part && its.tagOf.get(part);
+
+    return tag && taken.get(tag)?.part;
+  };
+  /** what lies in one of them, or beside it, is known to be with another: two cards may read the same and hold other pictures */
+  const isElsewhere = (from: Part, to: Part) =>
+    from.children.some((part) => (newOf(part)?.parent ?? to) !== to) ||
+    to.children.some((part) => (oldOf(part)?.parent ?? from) !== from) ||
+    ([ -1, 1 ] as const).some(
+      (step) =>
+        (newOf(old.beside(from, step))?.parent ?? to.parent) !== to.parent ||
+        (oldOf(its.beside(to, step))?.parent ?? from.parent) !== from.parent,
+    );
   const isInPlace = (from: Part, to: Part) => {
     const words = isSameWords(signsOf(from), signsOf(to));
-    if (words >= ENOUGH_WORDS || holdsTheSame(from, to)) return true;
+    if (isElsewhere(from, to)) return false;
+    if (words >= ENOUGH_WORDS || from.children.some(newOf)) return true;
     const sides = ([ -1, 1 ] as const).map(
       (step) => [ old.beside(from, step), its.beside(to, step) ] as const,
     );
