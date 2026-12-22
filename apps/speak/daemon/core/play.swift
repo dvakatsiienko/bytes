@@ -24,7 +24,7 @@ func play(_ pieces: Pieces, of chunk: Chunk, into player: Player, settings: () -
         try Task.checkCancellation()
         let settings = held ?? settings()
         // the output's failure, never the engine's
-        do { try player.schedule(piece.pcm, settings) } catch { throw EngineError.noSound }
+        do { try player.schedule(piece.pcm, settings) } catch { throw EngineError.noOutput }
         if held == nil { onAudio() }
         if !piece.marks.isEmpty { onMarks(piece.marks) }
         held = settings

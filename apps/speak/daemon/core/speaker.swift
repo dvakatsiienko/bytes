@@ -237,6 +237,8 @@ final class Speaker: ReadTarget {
             var standIns: [Lang: Engine] = [:]
             // the piece before was a cover's: the sentence's later pieces are not counted again
             var hasCovered = false
+            // sentences in a row the sound output would not start for: no next voice would be heard either
+            var unheard = 0
             // a preview asks an engine benched before it began
             let ignored = only == nil ? [:] : skipUntil
             let benched = { self.skipUntil.filter { ignored[$0.key] != $0.value } }
@@ -324,6 +326,7 @@ final class Speaker: ReadTarget {
                             }
                             isFirst = false
                             isHeard = true
+                            unheard = 0
                             wasAsked = !isCached
                             self.tally?.heard(engine)
                             let server = covers(engine)
@@ -361,6 +364,12 @@ final class Speaker: ReadTarget {
                         if isHeard { write("\(part) → \(engine.rawValue), cut off") }
                         // a stream cut off by its own deadline can say «cancelled»: the read goes on
                         let error = error is CancellationError ? EngineError.timeout : error
+                        if case EngineError.noOutput = error {
+                            write("\(part): the sound output did not start")
+                            if engine.facts.isLocalServer { voices.serverAnswered(engine, hasRendered: false) }
+                            unheard += 1
+                            break
+                        }
                         let decision = handle(error, from: engine, isPreview: only != nil)
                         // a chunk that was heard is never read again by the next engine
                         if isHeard { break }
@@ -384,6 +393,8 @@ final class Speaker: ReadTarget {
                 }
                 tally?.ended(end: player.sound)
                 player.chunkEnded(letters: chunk.text.count)
+                // one may be an output that changes; two, and the rest would be asked for nobody
+                if unheard == 2 { break }
             }
             await player.drained()
             if !Task.isCancelled {

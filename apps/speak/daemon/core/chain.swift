@@ -36,6 +36,8 @@ func lit(_ mark: Mark, in chunk: Chunk) -> Range<Int>? {
 
 enum EngineError: Error {
     case noKey, noVoice, noSound, status(Int), timeout
+    // it rendered, and the mac's sound output would not start
+    case noOutput
     // refused with a key that was changed while it was asked
     case oldKey
     // too many asks at once: a wait, never an empty balance

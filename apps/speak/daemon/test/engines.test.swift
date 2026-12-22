@@ -374,7 +374,11 @@ enum EnginesTest {
             audio().rest()
             calls.made = []
             try await say(voices, "One.", .fish, calls)
-        }, "noSound")
+        }, "noOutput")
+        await row("nor is one just rendered", { voices, _, calls in
+            audio().refuses = true
+            try await say(voices, "One.", .fish, calls)
+        }, "ask One. | noOutput")
         await row("the mac voice is never kept", { voices, _, calls in
             for _ in 0..<2 { try await say(voices, "One.", .system, calls) }
         }, "sound | heard | sound | heard")

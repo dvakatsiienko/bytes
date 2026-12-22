@@ -167,6 +167,7 @@
     - a refused text (a 4xx), or an answer with no sound → that sentence; kokoro's server says 400 only while it still says one plain word, so a broken model or voice is a 5xx
     - a 5xx or a lost connection → asked once more within the same 3 s, then that sentence; the third in a row benches it, its server is stopped and started once, and asked until it renders; still failing after that, it stays benched and is asked again, up to a minute apart, with no second restart
     - a refused connection → its server is started again, and it is benched at once
+  - given the mac's sound output does not start, then no voice is blamed or asked in its place; the sentence is lost, and a second one in a row ends the read
   - given kokoro benched, then it is live again the moment its server says a word, never by the clock; one part asks, the server's own `revive`, 2 s after a failed try and up to a minute apart
   - decision: a bounded silence beats one voice inside a sentence (clio, 22 Dec, on the piece kokoro was late on after it read the one before)
 - ⬜ a mixed read: each language keeps its own voice
