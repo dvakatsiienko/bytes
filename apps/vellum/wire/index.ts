@@ -18,6 +18,7 @@ export {
 } from './links.ts';
 export type { Route } from './links.ts';
 export {
+  answeredIn,
   claimBody,
   commentsBody,
   commentWrite,

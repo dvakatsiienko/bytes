@@ -44,13 +44,21 @@ export const RoundBar = (props: RoundBarProps) => {
   const isLast = canSend && openCountOf(props.job.asks) === 0;
   const hasGone =
     !canSend && props.job.sent.some(({ round }) => round === props.job.round);
+  // what goes is that he took an answer back, and nothing else
+  const isTakeBack =
+    comments === 0 && staged > 0 && staged === takenBackOf(props.job);
   const hint = (() => {
     if (staged === 0) return undefined;
+    if (isTakeBack)
+      return 'the designer hears that the answer is taken back; a new one goes with its tick';
 
     return isLast
       ? 'nothing else is open: «send all» sends them'
       : 'they go with the last tick, or now with this button';
   })();
+  const name = isTakeBack
+    ? 'send «taken back»'
+    : nameOf(staged, comments, isLast || !canSend);
   const hintId = useId();
 
   return (
@@ -77,14 +85,12 @@ export const RoundBar = (props: RoundBarProps) => {
           ) }
         </output>
         <Listening
+          isAwaited = { canSend }
+          isSaved = { props.job.sent.some(({ isPrinted }) => !isPrinted) }
           isServerGone = { props.isServerGone }
           isTold = { isTold }
           // once it is sent, one line says whether it arrived, and who listens is in it
           listens = { hasGone ? undefined : props.job.listens }
-          // said and not sent, or sent and printed by nobody yet
-          isAwaited = {
-            canSend || props.job.sent.some(({ isPrinted }) => !isPrinted)
-          }
         />
       </div>
       <Button
@@ -97,7 +103,7 @@ export const RoundBar = (props: RoundBarProps) => {
           isLast && 'key-lit',
         ) }
         onClick = { () => sendToDesigner(props.job.name) }>
-        { hasGone ? 'sent' : nameOf(staged, comments, isLast || !canSend) }
+        { hasGone ? 'sent' : name }
       </Button>
       <span className = 'sr-only' id = { hintId }>
         { hint }
@@ -119,6 +125,8 @@ const CommentsStatus = (props: { job: JobView; unsent: number }) => {
     ({ turn }) => turn === 'dima',
   ).length;
   const staged = stagedCountOf(props.job);
+  const takenBack = takenBackOf(props.job);
+  const ready = staged - takenBack;
   const last = props.job.sent.findLast(
     ({ round }) => round === props.job.round,
   );
@@ -136,8 +144,11 @@ const CommentsStatus = (props: { job: JobView; unsent: number }) => {
         'none waits for you'
       ) }
       { props.unsent > 0 ? `, ${ props.unsent } not sent` : null }
-      { staged > 0
-        ? `, ${ staged } ${ staged === 1 ? 'answer' : 'answers' } ready`
+      { ready > 0
+        ? `, ${ ready } ${ ready === 1 ? 'answer' : 'answers' } ready`
+        : null }
+      { takenBack > 0
+        ? `, ${ takenBack } ${ takenBack === 1 ? 'answer' : 'answers' } taken back`
         : null }
       { last && staged === 0 && props.unsent === 0 ? (
         <>
@@ -177,8 +188,10 @@ const Listening = (props: {
   isServerGone: boolean;
   isTold:       boolean;
   listens:      JobView[ 'listens' ];
-  /** the designer has something to get once it starts */
+  /** said and not sent */
   isAwaited:    boolean;
+  /** sent before, and the designer has yet to get it */
+  isSaved:      boolean;
 }) => {
   if (props.isServerGone)
     return props.isTold ? null : (
@@ -211,7 +224,9 @@ const Listening = (props: {
         className = 'size-2 shrink-0 rounded-full border border-current'
       />
       <span className = 'max-md:sr-only'>
-        nobody listens now{ props.isAwaited ? '; it waits here' : null }
+        { props.isSaved
+          ? 'what you sent is saved'
+          : `nobody listens now${ props.isAwaited ? '; it waits here' : '' }` }
       </span>
     </p>
   ) : null;
@@ -238,10 +253,8 @@ const RoundStatus = (props: { job: JobView }) => {
     );
   }
   // the designer has an answer he took back, and has to hear it
-  const ready = live.filter(
-    (ask) => unsent.includes(ask.id) && ask.state !== 'open',
-  ).length;
-  const takenBack = unsent.length - ready;
+  const takenBack = takenBackOf(props.job);
+  const ready = unsent.length - takenBack;
 
   return (
     <span className = 'tabular-nums'>
@@ -264,7 +277,7 @@ const Arrival = (props: { job: JobView; last: JobView[ 'sent' ][ number ] }) => 
     last.isPrinted &&
     job.asks.every((ask) => isLocked(ask) || ask.state !== 'answered');
   if (!isRead && job.listens === 'no')
-    return 'saved for the designer, read when it starts';
+    return 'saved. the designer gets it when they are back';
   const at = (isRead && last.printedAt) || last.at;
 
   return (
@@ -329,6 +342,11 @@ interface RoundBarProps {
   job:          JobView;
   shows:        'asks' | 'comments';
 }
+
+/** answers the designer has and he took back: it has to hear that */
+const takenBackOf = ({ asks, unsent }: JobView) =>
+  asks.filter(({ id, state }) => state === 'open' && unsent.includes(id))
+    .length;
 
 const stagedCountOf = (job: JobView) =>
   job.unsent.length + job.unsentFromBefore;

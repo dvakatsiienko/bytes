@@ -12,13 +12,43 @@ import { offerUndo } from '@/undo';
 
 /**
  * The line under an ask, and its tick: Enter saves the words and ticks, leaving
- * the line only saves them. On a locked ask the words typed so far stay, as text.
+ * the line only saves them. An ask with no pin
+ * takes no answer, so its line writes a comment that belongs to it; any other locked one only keeps the words typed so far.
  */
 export const NoteLine = (props: NoteLineProps) => {
   const hintId = useId();
   const { ask } = props;
   const hasDraft = props.line.trim() !== '';
   const canTick = hasDraft || hasChoice(ask) || hasNotes(ask);
+  if (ask.isMoved && props.hasBoard)
+    return (
+      <div className = 'flex flex-col gap-1.5'>
+        <Textarea
+          aria-describedby = { hintId }
+          aria-label = { `answer ${ ask.id } in a comment` }
+          className = 'well min-h-11 resize-none rounded-xl px-3 py-3'
+          placeholder = 'your answer, as a comment'
+          rows = { 1 }
+          value = { props.line }
+          onBlur = { props.onLeave }
+          onChange = { (event) => props.onType(event.target.value) }
+          onKeyDown = { (event) => {
+            if (
+              event.key !== 'Escape' &&
+              (event.key !== 'Enter' ||
+                event.shiftKey ||
+                event.nativeEvent.isComposing)
+            )
+              return;
+            event.preventDefault();
+            event.currentTarget.blur();
+          } }
+        />
+        <p className = 'text-xs text-muted-foreground' id = { hintId }>
+          Enter saves it as a comment that stays with this ask
+        </p>
+      </div>
+    );
   if (isLocked(ask))
     return props.line ? (
       <p className = 'text-sm'>
@@ -173,6 +203,8 @@ export const LeftDrafts = (props: {
 
 interface NoteLineProps {
   ask:      AskView;
+  /** its board is on the canvas */
+  hasBoard: boolean;
   /** its tick sends the round */
   isLast:   boolean;
   /** the words typed and not saved yet */

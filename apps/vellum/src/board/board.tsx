@@ -67,6 +67,7 @@ export const Board = (props: BoardProps) => {
 
     return { at: { x, y }, element: elementAt(frame, x, y), scale };
   };
+  const width = props.board.w * props.zoom;
   const home = boardFiles(props.job);
   const src = `${ home }${ encodeURIComponent(props.board.file) }?rev=${ props.board.rev }`;
 
@@ -93,26 +94,33 @@ export const Board = (props: BoardProps) => {
         // the title keeps its screen size but never runs wider than its board, so zoomed out they never overlap
         style = {{
           transformOrigin: 'bottom left',
-          width:           `calc(${ props.board.w }px * var(--zoom, 1))`,
+          width:           `calc(${ props.board.w }px * var(--zoom, 1) - ${ TITLE_GAP_PX }px)`,
         }}>
         <span
           data-title
           className = 'flex w-fit max-w-full items-center gap-1.5 text-sm font-medium text-desk-ink'>
-          <MiddleCut>{ props.board.title }</MiddleCut>
+          { /* too narrow for any word of it: the board's hover says it */ }
+          <MiddleCut
+            className = { width < WORD_PX ? 'invisible' : undefined }
+            short = {
+              width < props.board.title.length * LETTER_PX &&
+              props.shortTitle !== props.board.title
+                ? props.shortTitle
+                : undefined
+            }>
+            { props.board.title }
+          </MiddleCut>
           { props.board.change ? (
             <span
               data-change = { props.board.change }
               title = { `${ props.board.change } since the last round` }
               className = { cn(
                 'shrink-0 bg-desk-ink',
-                props.board.w * props.zoom < CHIP_PX
+                width < CHIP_PX
                   ? 'size-1.5 rounded-full'
                   : 'rounded-[4px] px-1.5 text-xs/4.5 text-background',
               ) }>
-              <span
-                className = {
-                  props.board.w * props.zoom < CHIP_PX ? 'sr-only' : undefined
-                }>
+              <span className = { width < CHIP_PX ? 'sr-only' : undefined }>
                 { props.board.change }
               </span>
             </span>
@@ -276,6 +284,13 @@ const Ring = (props: { box: ElementBox; isStill: boolean; name: string }) => {
   );
 };
 
+/** between one name and the next, in screen px */
+const TITLE_GAP_PX = 8;
+/** a letter of a name, about */
+const LETTER_PX = 7.5;
+/** room for a short word */
+const WORD_PX = 40;
+
 /** a board narrower than this on screen has room for a dot, not for the word */
 const CHIP_PX = 200;
 
@@ -306,6 +321,8 @@ interface BoardProps {
   openComment: number | undefined;
   /** the open ask's pin on this board, ringed */
   pinId:       string | undefined;
+  /** what tells its title from the others', for a board too narrow for all of it */
+  shortTitle:  string | undefined;
   top:         number;
   zoom:        number;
 }

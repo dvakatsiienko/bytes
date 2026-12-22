@@ -136,11 +136,11 @@ Where dima's last word on a comment is, in a word or two on its row: not sent, s
 _Avoid_: state, status
 
 **Listening**:
-A `wait` of the job runs right now, so a handover reaches the designer within seconds. With none the page says «nobody listens now», or «saved for the designer» once it is sent, and the next `wait` gets it at its start.
+A `wait` of the job runs right now, so a handover reaches the designer within seconds. With none the page says «nobody listens now», or «saved» once it is sent, and the next `wait` gets it at its start.
 _Avoid_: online, connected
 
 **Needs you**:
-The comments whose turn is dima's, first in the list and counted on its tab.
+The comments whose turn is dima's, in the list right after what he has not sent, and counted on its tab.
 _Avoid_: inbox, waiting (alone)
 
 **Resolved, new**:

@@ -24,7 +24,8 @@
   - then the ask says «the designer has to pin it again» and the view frames the whole board, never an empty zoom
   - and the ask is locked until the designer pins it again: no pick, no note, no reopen; it is left out of the open count, the bar, «send to designer» and «all answered», and an answer it already had stays on file, unsent
   - and the designer is told: the next handover, a `wait` that starts and `vellum round` name the answer as stuck, and what to put back; it goes with dima's next send after that
-  - and with every other ask answered the panel says «yours are all answered, 1 waits for the designer», and the ask says how to leave a word meanwhile: a comment
+  - and with every other ask answered the panel says «yours are all answered, 1 waits for the designer», and the ask has a line for his answer
+  - and what he writes there is a comment that belongs to the ask: the ask says «you answered in #3» with the way there, and the designer reads it under the ask, with its question; the ask stays open until it is pinned and ticked
   - given an ask whose board left the canvas, or lost its file
   - then that ask alone says «its board is gone»; the page, the other boards and the other asks stand
   - decision: a moved ask is locked, not answered blind (dima, 2026-10-02)
@@ -109,6 +110,7 @@
   - given 3 open asks
   - then the tab reads `(3) speak · vellum` and the favicon carries 3
   - when all are answered, then the count is gone
+  - and a press on «asks» or «comments» opens the first that waits for him there; with nothing waiting the view stays where he looks
   - and the counts on «asks» and «comments» hold only what waits for him, and are gone at zero; a quiet dot on «comments» says that an agent resolved some since he looked
   - and a tab in the background follows within 15 s, or a minute once the browser slows it down; on the list of jobs the tab carries no count
 - ✅ what is new since the last round
@@ -117,6 +119,11 @@
   - then those two say «new» and «changed» beside their title, a dot when zoomed far out, and are framed on the minimap; the hidden numbers count for no change
   - given the first round
   - then a board changed after it was announced says «changed»
+- ✅ a board's name far out
+  - given boards whose names begin alike, «T1 merge · admin · night»
+  - when dima zooms out until a name has no room above its board
+  - then it shows only what tells it from the others, «night», and never touches the next one; the hover and a copy give the whole name
+  - and two that would read the same keep their whole names, cut in the middle; a board under 40 px wide shows none
 - ✅ only nearby boards are live
   - given 20 boards
   - when dima pans
@@ -186,7 +193,7 @@
 - ✅ the comment list
   - given comments on a job
   - when dima opens `/<job>/comments`, or one by its link `/<job>/comment/<n>`
-  - then «needs you» stands first with its count, then «resolved, new», then the ones «with the designer», or with whoever has them; the link frames the element
+  - then «not sent yet» stands first, then «needs you» with its count, then «resolved, new», then the ones «with the designer», or with whoever has them; the link frames the element
   - and he answers, resolves or reopens any of them, one an agent opened too; an answer on a resolved one opens it again
   - and `r` resolves the open one
   - and after Enter on an answer to one that waited for him, or a resolve, the next one that waits for him opens by itself
@@ -233,15 +240,15 @@
   - decision: a pick is no answer yet, the tick makes it one (dima, 2026-11-23); a tick after the round was sent is the last one again, so it sends the change
 - ✅ who listens
   - given the page open and no `vellum wait` on the job
-  - then the bar says «nobody listens now; it waits here» while something waits for his press, and «the designer is listening» within seconds of a `wait`; another page never counts, and a server just started says neither for 5 s
+  - then the bar says «nobody listens now; it waits here» while something waits for his press, «what you sent is saved» once a send lies there that no `wait` printed, and «the designer is listening» within seconds of a `wait`; another page never counts, and a server just started says neither for 5 s
   - given the server dies
   - then the bar says so within 5 s, and who starts it again: any agent's vellum command; the boards and the words stay
   - and with something not saved, the block that names it says it instead, so it is said in one place
 - ✅ sending before the last tick
   - given three asks ready, one picked and not ticked, one open
   - when dima presses «send 3 now» in the panel; with nothing left open it is «send all»
-  - then the bar reads «3 of 5 ready, 1 picked, not ticked» until the press (a moved ask is locked and left out), the button's title says what sends them, the press hands the three over as one block, the other two stay, and the bar says in one line whether it arrived: «saved for the designer, read when it starts», «sent to the designer at HH:MM» or «read by the designer at HH:MM», a changed answer by that name, with what is still open or waits for its pin; under the comments it speaks of the comments
-  - and an answer the designer has and dima unticked, changed or reopened waits too: the bar says «1 taken back, not sent», it goes with whatever is sent next, and the designer reads «taken back»; ticked again unchanged, nothing is told; an ask picked or noted and not ticked stays open and is not sent
+  - then the bar reads «3 of 5 ready, 1 picked, not ticked» until the press (a moved ask is locked and left out), the button's title says what sends them, the press hands the three over as one block, the other two stay, and the bar says in one line whether it arrived: «saved. the designer gets it when they are back», «sent to the designer at HH:MM» or «read by the designer at HH:MM», a changed answer by that name, with what is still open or waits for its pin; under the comments it speaks of the comments
+  - and an answer the designer has and dima unticked, changed or reopened waits too: the bar says «1 taken back, not sent», with nothing else to send the one button says «send «taken back»», the option the designer has is marked «you sent this», it goes with whatever is sent next, and the designer reads «taken back»; ticked again unchanged, nothing is told; an ask picked or noted and not ticked stays open and is not sent
 - ✅ the designer marks many answers in one call
   - given ten answers handed over
   - when it runs the `mark` line the block ends on, or `vellum mark <job> ask-1@2 ask-2@1 applied v1.20`

@@ -283,6 +283,16 @@ export const waitingThreads = (log: Log, { current, locked }: ThreadsOfAsks) =>
         toldOf(log, thread)?.ready === true),
   );
 
+/** the last answer the designer was given, also when he took it back since */
+export const lastSentOf = (log: Log, thread: Thread) => {
+  const given = versionsOf(log, thread.ask).findLast(
+    ({ reply }) =>
+      reply.kind === 'answer' && reply.ready && thread.replies.includes(reply),
+  );
+
+  return given && standingOf([ given.reply ]);
+};
+
 /** nothing new was said since that reply; unticked and ticked again is nothing new */
 export const isLatest = (log: Log, thread: Thread, id: string | undefined) => {
   const index = thread.replies.findIndex((reply) => reply.id === id);

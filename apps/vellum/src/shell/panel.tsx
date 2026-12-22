@@ -2,10 +2,15 @@ import type { ReactNode } from 'react';
 import { cn } from 'cn';
 
 import type { JobView } from '../../wire/index.ts';
-import { commentsPath, jobPath } from '../../wire/index.ts';
-import { looseCommentsOf, openCountOf, RoundBar } from '@/asks';
-import { LeftNote, needsYou } from '@/comments';
-import { handleLinkClick } from '@/nav';
+import {
+  askPath,
+  commentPath,
+  commentsPath,
+  jobPath,
+} from '../../wire/index.ts';
+import { looseCommentsOf, nextOpenAsk, openCountOf, RoundBar } from '@/asks';
+import { LeftNote, needsYou, nextNeedsYou } from '@/comments';
+import { handleLinkClick, openInPlace } from '@/nav';
 import { UnsavedPresses } from '@/outbox';
 import { FoldButton } from '@/shell/fold';
 import { Keys } from '@/shell/keys';
@@ -14,6 +19,9 @@ import { UndoLines } from '@/undo';
 
 /** the panel's frame: the job's name, the way between asks and comments, the round's bar and the keys */
 export const Panel = (props: PanelProps) => {
+  const ask = nextOpenAsk(props.job.asks);
+  const comment = nextNeedsYou(props.job.comments);
+
   return (
     <div className = 'flex h-full min-h-0 flex-col'>
       <header className = 'relative z-10 flex items-center gap-2.5 pt-3.5 pr-3.5 pb-3 pl-5.5'>
@@ -50,15 +58,21 @@ export const Panel = (props: PanelProps) => {
         className = 'well mx-3.5 flex gap-1 rounded-xl p-1'>
         <Tab
           count = { openCountOf(props.job.asks) }
-          href = { jobPath(props.job.name) }
-          isCurrent = { props.shows === 'asks' }>
+          href = { ask ? askPath(props.job.name, ask) : jobPath(props.job.name) }
+          isCurrent = { props.shows === 'asks' }
+          isPlace = { ask !== undefined }>
           asks
         </Tab>
         <Tab
           count = { needsYou(props.job.comments) + looseCommentsOf(props.job) }
-          href = { commentsPath(props.job.name) }
           isCurrent = { props.shows === 'comments' }
-          news = { props.job.comments.filter(({ isNew }) => isNew).length }>
+          isPlace = { comment !== undefined }
+          news = { props.job.comments.filter(({ isNew }) => isNew).length }
+          href = {
+            comment === undefined
+              ? commentsPath(props.job.name)
+              : commentPath(props.job.name, comment)
+          }>
           comments
         </Tab>
       </nav>
@@ -87,7 +101,7 @@ export const Panel = (props: PanelProps) => {
   );
 };
 
-/** a place of its own, so Back works; the count is what waits for him there */
+/** it opens the first that waits for him there; with none the view stays where he looks. The count is what waits */
 const Tab = (props: TabProps) => {
   return (
     <a
@@ -97,7 +111,7 @@ const Tab = (props: TabProps) => {
         'flex h-8 flex-1 items-center justify-center gap-1.5 rounded-[9px] text-sm font-medium transition-colors outline-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring',
         props.isCurrent ? 'tile text-foreground' : 'text-muted-foreground',
       ) }
-      onClick = { handleLinkClick }>
+      onClick = { props.isPlace ? handleLinkClick : openInPlace }>
       { props.children }
       { props.count > 0 ? (
         <span className = 'min-w-4.5 rounded-full bg-primary px-1.5 text-center text-xs/4.5 font-semibold text-primary-foreground tabular-nums'>
@@ -123,6 +137,8 @@ interface TabProps {
   count:     number;
   href:      string;
   isCurrent: boolean;
+  /** the link leads to one thing on a board */
+  isPlace:   boolean;
   /** what an agent resolved since he looked: news, and nothing he must do */
   news?:     number;
 }

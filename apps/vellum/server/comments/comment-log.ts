@@ -65,6 +65,7 @@ export const addLine = (comments: Comments, line: CommentLine) => {
   if (line.kind === 'open') {
     comments.set(line.comment, {
       address:    line.address,
+      ask:        line.ask,
       board:      line.board,
       claim:      undefined,
       isDoneNews: false,
@@ -383,6 +384,7 @@ export const viewOf = (
   now: number,
 ): Omit<CommentView, 'place'> => ({
   address:    comment.address,
+  ask:        comment.ask,
   asker:      askerOf(comment),
   board:      comment.board,
   canRemove:  canRemove(comment),
@@ -411,6 +413,7 @@ export type Comments = Map<number, Comment>;
 
 export interface Comment {
   address: CommentView[ 'address' ];
+  ask:     CommentView[ 'ask' ];
   /** he took it back and no agent was told yet: how it stood until then */
   before?:
     | Pick<

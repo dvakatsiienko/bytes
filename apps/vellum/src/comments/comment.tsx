@@ -6,7 +6,7 @@ import { cn } from 'cn';
 import { MapPinOffIcon } from 'lucide-react';
 
 import type { CommentView, CommentWord, JobView } from '../../wire/index.ts';
-import { commentPath, commentsPath } from '../../wire/index.ts';
+import { askPath, commentPath, commentsPath } from '../../wire/index.ts';
 import { timeOf } from '@/clock';
 import type { useWriteComment } from '@/comments/client.ts';
 import { sawOf } from '@/comments/client.ts';
@@ -82,7 +82,11 @@ export const Comment = (props: CommentProps) => {
         <span className = 'shrink-0 font-medium tabular-nums'>
           #{ comment.number }
         </span>
-        <MiddleCut>{ spokenName(comment.address) }</MiddleCut>
+        <MiddleCut>
+          { comment.ask
+            ? `your answer to ${ comment.ask.id }`
+            : spokenName(comment.address) }
+        </MiddleCut>
         { job.boards.length > 1 ? (
           <MiddleCut className = 'ml-auto max-w-[40%] shrink-0'>
             { board?.title ?? comment.board }
@@ -107,6 +111,17 @@ export const Comment = (props: CommentProps) => {
       </a>
       { isOpen ? (
         <div className = 'flex flex-col gap-3.5 px-3.5 pt-1.5 pb-3.5'>
+          { comment.ask ? (
+            <p className = 'text-sm text-muted-foreground select-text'>
+              <a
+                className = 'mr-1.5 rounded-sm font-medium text-foreground underline underline-offset-2 outline-none hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring'
+                href = { askPath(job.name, comment.ask.id) }
+                onClick = { handleLinkClick }>
+                { comment.ask.id }
+              </a>
+              { comment.ask.question }
+            </p>
+          ) : null }
           { isMoved ? <MovedNote comment = { comment } /> : null }
           <Words words = { comment.words } />
           <UnsavedWords words = { write.unsavedWordsOf(comment.number) } />

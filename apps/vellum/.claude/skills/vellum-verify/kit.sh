@@ -184,15 +184,15 @@ case "${1:-}" in
       && pass "an ask's life is visible: a mark is refused over a note not sent; once sent, read, then applied in v1.20 → ${href}" \
       || fail "an ask's life is visible" "first mark «${refused}», read ${seen}, applied link «${href}»"
 
-    # 🧭 a moved target says so — the moved ask is locked: a key picks nothing, its options are off, no note line
+    # 🧭 a moved target says so — the moved ask is locked: a key picks nothing, its options are off, its line writes a comment
     go '/speak/ask/3'
     key 1
     sleep 1.2
-    locked=$(agent-browser eval "(() => { const row = document.querySelector('[data-ask][data-open]'); const options = [...row.querySelectorAll('button[aria-pressed]')]; return [options.length > 0 && options.every((b) => b.disabled), !row.querySelector('textarea'), !row.textContent.includes('reopen')].join(' '); })()" | tr -d '"')
+    locked=$(agent-browser eval "(() => { const row = document.querySelector('[data-ask][data-open]'); const options = [...row.querySelectorAll('button[aria-pressed]')]; return [options.length > 0 && options.every((b) => b.disabled), !row.querySelector('form') && !!row.querySelector('textarea[aria-label^=answer]'), !row.textContent.includes('reopen')].join(' '); })()" | tr -d '"')
     picked=$(api '.asks[2].answer // null | tojson')
     status=$(curl -s -o /dev/null -w '%{http_code}' -X POST "${url}/api/jobs/speak/answer" -H 'content-type: application/json' -d '{"id":"ask-3","pick":0,"note":""}')
     [ "${locked}" = 'true true true' ] && [ "${picked}" = null ] && [ "${status}" = 400 ] \
-      && pass 'a moved ask is locked: 1 picks nothing, the options are off, no note line or reopen, and the api answers 400' \
+      && pass 'a moved ask is locked: 1 picks nothing, the options are off, no tick or reopen, its line writes a comment, and the api answers 400' \
       || fail 'a moved ask is locked' "ui «${locked}», on file ${picked}, api ${status}"
 
     # 🧭 the open count — gone once every live ask is answered
@@ -328,7 +328,7 @@ case "${1:-}" in
     agent-browser open "${url}/speak" >/dev/null
     agent-browser wait 'aside li' >/dev/null
     bar=$(agent-browser get text 'aside output' | tr '\n' ' ')
-    agent-browser eval "(() => { [...document.querySelectorAll('aside button')].find((b) => b.textContent === 'send 1 now').click(); return 1; })()" >/dev/null
+    agent-browser eval "(() => { [...document.querySelectorAll('aside button')].find((b) => b.textContent === 'send «taken back»').click(); return 1; })()" >/dev/null
     sent=$(date +%s)
     while [ $(($(date +%s) - sent)) -lt 5 ] && ! grep -q 'send to designer' "${log}"; do sleep 0.2; done
     sleep 0.6

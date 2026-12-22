@@ -1,7 +1,14 @@
 import type { NewPress } from '@/outbox/outbox.ts';
 
-/** a note whose question is gone goes to the element it was asked about, with that question, since nothing else tells it */
-export const noteAsComment = ({ ask, board, id, question, text }: LeftNote) =>
+/** a note its ask cannot take goes to the element it was asked about: tied to the ask while that stands, else with the question, since nothing else tells it */
+export const noteAsComment = ({
+  ask,
+  board,
+  id,
+  isAsked,
+  question,
+  text,
+}: LeftNote) =>
   ({
     body: {
       by:     'dima',
@@ -11,7 +18,9 @@ export const noteAsComment = ({ ask, board, id, question, text }: LeftNote) =>
           id,
           kind: 'open at pin',
           pin:  ask,
-          text: `on «${ question }»:\n${ text }`,
+          ...(isAsked
+            ? { ask: { id: ask, question }, text }
+            : { text: `on «${ question }»:\n${ text }` }),
         },
       ],
     },
@@ -26,6 +35,8 @@ interface LeftNote {
   board:    string;
   /** the id the written line will carry */
   id:       string;
+  /** the ask is still there with this question, and has no pin */
+  isAsked?: boolean;
   question: string;
   text:     string;
 }

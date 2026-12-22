@@ -26,7 +26,7 @@ export const TickButton = (props: TickButtonProps) => {
     if (isDone) return 'sent';
     if (isTicked) return 'ready';
 
-    return props.isLast ? 'send the round' : 'tick';
+    return props.isLast && props.canTick ? 'send the round' : 'tick';
   })();
 
   return (

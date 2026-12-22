@@ -6,8 +6,18 @@ import { clockOf, indent, shellWord } from './words.ts';
 
 /** one comment whole: its element, all that was said, and whose word it waits for */
 export const describeComment = (comment: CommentView, reader?: string) => {
-  const { address, asker, board, claim, number, place, state, turn, words } =
-    comment;
+  const {
+    address,
+    ask,
+    asker,
+    board,
+    claim,
+    number,
+    place,
+    state,
+    turn,
+    words,
+  } = comment;
   const standing = (() => {
     if (state === 'taken back')
       return 'taken back by dima: drop it, there is nothing to answer';
@@ -26,6 +36,11 @@ export const describeComment = (comment: CommentView, reader?: string) => {
   })();
 
   return [
+    ...(ask
+      ? [
+          `${ ask.id }, answered in a comment since its pin was gone — ${ ask.question }`,
+        ]
+      : []),
     `#${ number } on ${ board.replace(BOARD_SUFFIX, '') }: ${ address.name }${ address.number ? ` (data-vellum=${ address.number })` : '' }`,
     ...(place.is === 'moved'
       ? [

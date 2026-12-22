@@ -12,7 +12,7 @@ import {
 import { useReadAsks } from '@/asks/client.ts';
 import { draftKey, draftOf, dropDraft, settleDraft } from '@/asks/drafts.ts';
 import { navigate, UNREAD_MS } from '@/nav';
-import { addPress, isPressed } from '@/outbox';
+import { addPress, isPressed, noteAsComment } from '@/outbox';
 
 /** every way an ask is saved: a pick, a tick, leaving the line, or leaving the ask */
 export const useSaveAnswer = (job: JobView, active: AskView | undefined) => {
@@ -26,6 +26,26 @@ export const useSaveAnswer = (job: JobView, active: AskView | undefined) => {
     if (typed && typed.text.trim() === '') dropDraft(name);
     const draft =
       typed?.text.trim() && !isPressed(typed.key) ? typed : undefined;
+    // locked, it takes no answer: his words are a comment that belongs to it
+    if (ask.isMoved) {
+      if (draft && job.boards.some(({ file }) => file === ask.board))
+        addPress(
+          {
+            ...noteAsComment({
+              ask:      ask.id,
+              board:    ask.board,
+              id:       draft.key,
+              isAsked:  true,
+              question: ask.question,
+              text:     draft.text,
+            }),
+            job: jobName,
+          },
+          () => settleDraft(name, draft),
+        );
+
+      return;
+    }
     const { isReady, pick = null, sendNow } = change;
     if (pick === null && isReady === undefined && !draft) return;
     const option = typeof pick === 'number' ? ask.options[ pick ] : undefined;

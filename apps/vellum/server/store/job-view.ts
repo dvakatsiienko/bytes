@@ -16,8 +16,14 @@ import {
 import { commentViews } from './job-comments.ts';
 import { readJobLog } from './job-log.ts';
 import { repliesDir } from './log-file.ts';
-import { stagedOf, standingOf, threadOf, waitingThreads } from './log.ts';
-import type { Thread } from './log.ts';
+import {
+  lastSentOf,
+  stagedOf,
+  standingOf,
+  threadOf,
+  waitingThreads,
+} from './log.ts';
+import type { Log, Thread } from './log.ts';
 
 const boardSuffix = /\.dc\.html$/u;
 
@@ -67,7 +73,7 @@ export const readJob = async (jobDir: string): Promise<JobView> => {
 
     return {
       ...ask,
-      answer:   thread && answerOf(thread, ask),
+      answer:   thread && answerOf(log, thread, ask),
       applied:  thread?.applied && { in: thread.applied.in },
       isAway:   isAway(ask.board),
       isMoved:  moved.has(ask.id),
@@ -141,9 +147,12 @@ const lastChangeOf = async (paths: readonly string[]) => {
   return new Date(Math.max(...times)).toISOString();
 };
 
-const answerOf = (thread: Thread, ask: Ask): Answer => {
+const answerOf = (log: Log, thread: Thread, ask: Ask): Answer => {
   const { pick, youDecide } = standingOf(thread.replies);
   const index = pick === null ? -1 : ask.options.indexOf(pick);
+  const sent = lastSentOf(log, thread);
+  // one the designer took away since has no button to mark
+  const sentIndex = ask.options.findIndex((option) => option === sent?.pick);
 
   return {
     notes: thread.replies.flatMap((reply) =>
@@ -151,8 +160,9 @@ const answerOf = (thread: Thread, ask: Ask): Answer => {
         ? [{ at: reply.at, id: reply.id, text: reply.note }]
         : [],
     ),
-    pick:   index === -1 ? null : index,
-    picked: pick,
+    pick:     index === -1 ? null : index,
+    picked:   pick,
+    sentPick: sent?.youDecide ? 'you decide' : sentIndex,
     youDecide,
   };
 };

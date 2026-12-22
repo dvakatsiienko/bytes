@@ -1,5 +1,6 @@
 import { standingOf, stateOf, versionsOf } from '../server/store/index.ts';
 import type { Log, Reply, Thread } from '../server/store/index.ts';
+import { answeredIn } from '../wire/index.ts';
 import type { AskView, JobView } from '../wire/index.ts';
 
 /** the log in the designer's words: a handover as `wait` prints it, and the replies it asks for */
@@ -77,13 +78,19 @@ export const describeHandover = (
 
 /** the asks with no pin on their board: the answers no handover can take, and the open ones dima cannot answer */
 export const describePinless = (
-  { asks = [], boards = [], stuck = [] }: Partial<JobView>,
+  { asks = [], boards = [], comments = [], stuck = [] }: Partial<JobView>,
   withOpen: boolean,
 ) => {
-  const place = ({ board, id }: AskView) =>
-    boards.some(({ file }) => file === board)
-      ? `${ id } (no pin on ${ board })`
-      : `${ id } (the board ${ board } is gone)`;
+  const place = (ask: AskView) => {
+    const { board, id } = ask;
+    const said = answeredIn(ask, comments)
+      .map((number) => `, he answered in #${ number }`)
+      .join('');
+
+    return boards.some(({ file }) => file === board)
+      ? `${ id } (no pin on ${ board }${ said })`
+      : `${ id } (the board ${ board } is gone${ said })`;
+  };
   const answered = asks.filter(({ id }) => stuck.includes(id));
   const open = withOpen
     ? asks.filter(({ isMoved, state }) => isMoved && state === 'open')

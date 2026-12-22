@@ -6,7 +6,12 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 
-import type { AskView, CommentView, JobView } from '../../wire/index.ts';
+import type {
+  Answer,
+  AskView,
+  CommentView,
+  JobView,
+} from '../../wire/index.ts';
 import { jobApi } from '../../wire/index.ts';
 import { api, isMissing, isUnreachable, jobKey } from '@/http';
 import {
@@ -197,7 +202,11 @@ const withPress = (
       ? ask
       : {
           ...ask,
-          answer:   { ...NOTHING_SAID, notes: before.notes },
+          answer: {
+            ...NOTHING_SAID,
+            notes:    before.notes,
+            sentPick: before.sentPick,
+          },
           isStaged: true,
           state:    'open',
         };
@@ -232,12 +241,17 @@ const withPress = (
     ? ask
     : {
         ...ask,
-        answer:   { ...choice, notes },
+        answer:   { ...choice, notes, sentPick: before.sentPick },
         isStaged: true,
         state:    ready ? 'answered' : 'open',
       };
 };
-const NOTHING_SAID = { notes: [], pick: null, picked: null, youDecide: false };
+const NOTHING_SAID: Answer = {
+  notes:     [],
+  pick:      null,
+  picked:    null,
+  youDecide: false,
+};
 
 /** the asks with something of his that the server does not have */
 export const useUnsavedAsks = (job: string) => {
