@@ -345,12 +345,44 @@ describe('clearing', () => {
     expect(await states()).toEqual([ 'cleared', 'cleared', 'open' ]);
   });
 
-  it('keeps an ask he never answered open', async () => {
+  it('keeps an ask he never answered open, with the note he left on it', async () => {
     await claimPush(job);
+    await writeAnswer(job, {
+      id:       'ask-1',
+      isAnswer: false,
+      note:     'thinking about it',
+      pick:     null,
+    });
+    await sendToDesigner(job);
+    const [ handover ] = (await readJobLog(job)).handovers;
+    await markDelivered(job, handover?.id ?? '');
     const file = JSON.parse(readFileSync(join(job, 'asks.json'), 'utf8'));
     writeAsks(2, file.asks);
     await clear();
-    expect(await states()).toEqual([ 'open', 'open' ]);
+    const { asks, unsent } = await readJob(job);
+    expect(
+      asks.map((one) => [ one.state, one.answer?.notes.map(({ text }) => text) ]),
+    ).toEqual([
+      [ 'open', [ 'thinking about it' ]],
+      [ 'open', undefined ],
+    ]);
+    // the designer has the note already
+    expect(unsent).toEqual([]);
+  });
+
+  it('never answers a reopened ask again with the old pick', async () => {
+    await claimPush(job);
+    await writeAnswer(job, { id: 'ask-1', note: 'why', pick: 0 });
+    await sendToDesigner(job);
+    const file = JSON.parse(readFileSync(join(job, 'asks.json'), 'utf8'));
+    writeAsks(2, file.asks);
+    await reopenAsk(job, 'ask-1');
+    await sendToDesigner(job);
+
+    for (const { id } of (await readJobLog(job)).handovers)
+      await markDelivered(job, id);
+    expect((await clear()).cleared).toEqual([ 1 ]);
+    expect((await firstAsk())?.state).toBe('open');
   });
 
   it('by hand never brings an old answers.json back', async () => {

@@ -14,7 +14,7 @@ import {
   threadOf,
   waitingThreads,
 } from './log.ts';
-import type { AskState, Log, Thread } from './log.ts';
+import type { AskState, Log, Message, Thread } from './log.ts';
 import { importAnswers } from './old-answers.ts';
 
 /**
@@ -27,7 +27,7 @@ import { importAnswers } from './old-answers.ts';
 const askId = z.string().regex(/^ask-\d+$/u, 'an ask id is ask-<n>');
 
 const askSchema = z.object({
-  /** applied once, so its missing pin is no «moved»; the log says what was applied, this outlives it */
+  /** written before the log held it; the log takes it over at the import */
   applied:   z.object({ at: z.string(), in: z.string() }).optional(),
   board:     z.string(),
   id:        askId,
@@ -478,7 +478,7 @@ export const markDelivered = async (jobDir: string, sent: string) => {
 /**
  * The designer is done with the finished rounds: their files go to the bin. A
  * round stays while a reply in it is not sent, or no `wait` printed it. An ask
- * still open moves on into this round, so it never goes with the file.
+ * still open moves on into this round with its notes, so it never goes with the file.
  */
 export const clearRounds = async (
   jobDir: string,
@@ -508,22 +508,27 @@ export const clearRounds = async (
       return { round, why };
     });
   const cleared = finished.filter(({ why }) => why === undefined);
-  // an open ask moves on with what its old file said of it: applied once, its pin is gone on purpose
-  const movedOn = (ask: Ask): Ask => {
-    const reply = threadOf(log, ask, asks.round)?.applied;
+  const carried = asks.asks
+    .filter((ask) => askStateOf(ask, asks, log) === 'open')
+    .flatMap((ask) => {
+      const thread = threadOf(log, ask, asks.round);
 
-    return {
-      ...ask,
-      applied: reply ? { at: '', in: reply.in } : ask.applied,
-      round:   asks.round,
-    };
-  };
+      return thread
+        ? linesOfOpenAsk(log, thread, {
+            from: new Set(cleared.map(({ round }) => round)),
+            to:   asks.round,
+          })
+        : [];
+    });
+  if (carried.length > 0) await appendLog(jobDir, asks.round, carried);
   // every ask knows its round before that round's file goes
   const stamped = stampRounds(asks, log);
   await writeJson(join(jobDir, 'asks.json'), {
     ...stamped,
     asks: stamped.asks.map((ask) =>
-      askStateOf(ask, asks, log) === 'open' ? movedOn(ask) : ask,
+      askStateOf(ask, asks, log) === 'open'
+        ? { ...ask, round: asks.round }
+        : ask,
     ),
   });
   if (cleared.length > 0)
@@ -533,6 +538,58 @@ export const clearRounds = async (
     cleared: cleared.map(({ round }) => round),
     kept:    finished.filter(({ why }) => why !== undefined),
   };
+};
+
+/**
+ * What an open ask keeps when its round is cleared, as lines for the current
+ * round's file: his notes, that they were handed over, and that it was applied
+ * once. They come after what this round already said, so they carry no pick and
+ * no answer. While the old file is there the ids match and nothing counts twice.
+ */
+const linesOfOpenAsk = (
+  log: Log,
+  thread: Thread,
+  move: { from: ReadonlySet<number>; to: number },
+): Message[] => {
+  const replies = thread.replies.flatMap((reply) =>
+    reply.kind === 'answer' &&
+    move.from.has(reply.round) &&
+    (reply.note !== '' || reply.id === thread.applied?.reply)
+      ? [{ ...reply, pick: null, ready: false, round: move.to }]
+      : [],
+  );
+  const ids = new Set(replies.map((reply) => reply.id));
+
+  return [
+    ...replies,
+    ...log.handovers.flatMap((handover): Message[] => {
+      const own = handover.replies.filter((id) => ids.has(id));
+      if (own.length === 0) return [];
+      const sent = randomUUID();
+
+      return [
+        { ...handover, id: sent, replies: own },
+        {
+          ...lineOf('designer', handover.round),
+          kind: 'delivered',
+          pid:  0,
+          sent,
+        },
+      ];
+    }),
+    ...(thread.applied && ids.has(thread.applied.reply)
+      ? [
+          {
+            ...lineOf('designer', move.to),
+            ask:      thread.ask,
+            kind:     'applied' as const,
+            question: thread.question,
+            reply:    thread.applied.reply,
+            version:  thread.applied.in,
+          },
+        ]
+      : []),
+  ];
 };
 
 const lineOf = (author: 'designer' | 'dima', round: number) => ({
