@@ -21,7 +21,11 @@ export const round = async (jobDir: string) => {
     throw new InputError(
       `nothing open in round ${ job.round }, so there is nothing to push`,
     );
-  const { failed, written } = await post<NumberedBoards>(jobDir, 'round');
+  // a server from before the numbers says nothing of them
+  const { failed = [], written = [] } = await post<Partial<NumberedBoards>>(
+    jobDir,
+    'round',
+  );
   if (written.length > 0)
     console.error(
       `vellum: hidden numbers written into ${ written.length > 4 ? `${ written.length } boards` : written.join(', ') }; read a board again before you edit it, and leave every ${ NUMBER } as it is`,

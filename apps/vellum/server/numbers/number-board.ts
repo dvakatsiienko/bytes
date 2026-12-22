@@ -10,7 +10,7 @@ import { pairUp } from './put-back.ts';
  * stays for the element's whole life; nothing but that attribute is touched.
  * `before` is the same board as the last round left it.
  */
-export const numberBoard = (html: string, before?: string): Numbered => {
+export const numberBoard = (html: string, before?: string): string => {
   const now = readMarkup(html);
   const last = before === undefined ? undefined : readMarkup(before);
   const known = new Set(
@@ -22,16 +22,11 @@ export const numberBoard = (html: string, before?: string): Numbered => {
       ? putBack(html, now, before, last)
       : settleTwins(now, last);
   const used = new Set([ ...known, ...wanted.values() ]);
-  const counts = { fresh: 0, kept: 0, putBack: 0 };
   let text = html;
 
   // from the end, so the places before it stay true
   for (const tag of now.tags.toReversed()) {
-    const kept = wanted.get(tag);
-    if (kept === undefined) counts.fresh += 1;
-    else if (hasNone) counts.putBack += 1;
-    else counts.kept += 1;
-    const number = kept ?? newNumber(used);
+    const number = wanted.get(tag) ?? newNumber(used);
     if (number === tag.number?.value) continue;
     const attribute = `${ NUMBER }="${ number }"`;
     text = tag.number
@@ -39,7 +34,7 @@ export const numberBoard = (html: string, before?: string): Numbered => {
       : `${ text.slice(0, tag.nameEnd) } ${ attribute }${ text.slice(tag.nameEnd) }`;
   }
 
-  return { ...counts, text };
+  return text;
 };
 
 /** the whole file lost them: each goes back where the element surely is */
@@ -84,7 +79,7 @@ const settleTwins = (now: Markup, last: Markup | undefined) => {
 };
 
 /** the board's text as the designer wrote it */
-export const withoutNumbers = (html: string) =>
+const withoutNumbers = (html: string) =>
   html.replaceAll(new RegExp(` ${ NUMBER }="[^"]*"`, 'gu'), '');
 
 /** short and random, so one that is gone never comes back and no list of old ones is kept */
@@ -103,10 +98,3 @@ const isNumber = (value: string | undefined) =>
 const LENGTH = 6;
 const LETTERS = 'abcdefghijklmnopqrstuvwxyz0123456789';
 const SHAPE = /^[a-z][a-z0-9]{5}$/u;
-
-export interface Numbered {
-  fresh:   number;
-  kept:    number;
-  putBack: number;
-  text:    string;
-}

@@ -1,15 +1,19 @@
 import { spawnSync } from 'node:child_process';
 import {
+  closeSync,
   existsSync,
   mkdtempSync,
+  openSync,
   readdirSync,
   readFileSync,
   renameSync,
+  unlinkSync,
   writeFileSync,
+  writeSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { addressOf, resolve } from '../../wire/index.ts';
 import type { Part } from '../../wire/index.ts';
@@ -20,12 +24,12 @@ import { swapFile } from './swap-file.ts';
 
 describe('the hidden numbers', () => {
   it('change nothing else in a board, and nothing at all the second time', () => {
-    const board = `<!doctype html><body><x-dc><helmet><style>a>b{}</style></helmet>
+    const board = `<!doctype html><script>"<body><b>code</b>"</script><body><x-dc><helmet><style>a>b{}</style></helmet>
 <!-- <i>not</i> <u>drawn</u> --><h1 title="a > b">Work</h1>
 <sc-for list="{{rows}}" as="row"><li class='x'>{{row.name}}</li></sc-for>
 <svg><path d="M0"/></svg><IMG src=a.png><p>1 < 2</p></x-dc>
 <script>"<b>code</b>"</script></body>`;
-    const { text } = numberBoard(board);
+    const text = numberBoard(board);
 
     expect(text.replaceAll(/ data-vellum="[a-z][a-z0-9]{5}"/gu, '')).toBe(
       board,
@@ -38,7 +42,7 @@ describe('the hidden numbers', () => {
       'p',
     ]);
     expect(new Set(numbered(text).map(([ , number ]) => number)).size).toBe(5);
-    expect(numberBoard(text, text).text).toBe(text);
+    expect(numberBoard(text, text)).toBe(text);
   });
 
   it('go back to a board written anew without them, and never onto another element', () => {
@@ -52,7 +56,7 @@ describe('the hidden numbers', () => {
         row('TypeScript', 9),
         row('Vite', 8),
       ]),
-    ).text;
+    );
     // a year on, with a new row in front
     const now = numberBoard(
       page('Years with', [
@@ -62,7 +66,7 @@ describe('the hidden numbers', () => {
         row('Vite', 9),
       ]),
       before,
-    ).text;
+    );
     const [ was, is ] = [ before, now ].map(placesOf);
     const back = [ ...(is ?? []) ].filter(([ number ]) => was?.has(number));
 
@@ -75,12 +79,41 @@ describe('the hidden numbers', () => {
     ).toEqual([]);
   });
 
+  it.each([
+    [
+      'a line far from where the old one was',
+      '<section><h2>About</h2><p>Ten years of React</p><img src="a.png"><a href="/x">More</a></section>',
+      '<section><h2>About</h2><img src="a.png"><a href="/x">More</a><p>Write me a letter</p></section>',
+      'p',
+    ],
+    [
+      'the same count in a row of another name',
+      '<section id="s"><h2>Years</h2><b>React</b><i>10</i><b>Vue</b></section>',
+      '<section id="s"><h2>Years</h2><em>AI</em><br><i>10</i><b>Vue</b></section>',
+      'i',
+    ],
+    [
+      'a row that lost the words that told it from this one',
+      '<ul><li><b>Zod</b></li><li><i>2</i><b>Zod</b></li></ul>',
+      '<ul><li><em>New</em><b>Zod</b></li><li><b class="x">Zod</b></li></ul>',
+      'li',
+    ],
+  ])('do not go to %s', (_what, was, is, tag) => {
+    const before = numberBoard(`<body>${ was }</body>`);
+    const after = numberBoard(`<body>${ is }</body>`, before);
+    const [ , first = '' ] =
+      numbered(before).find(([ name ]) => name === tag) ?? [];
+
+    expect(first).not.toBe('');
+    expect(after).not.toContain(first);
+  });
+
   it('stay with the element when its block is copied', () => {
     const card = '<section><h2>Bio</h2><p>Ten years</p></section>';
-    const before = numberBoard(`<body>${ card }<footer>end</footer></body>`).text;
+    const before = numberBoard(`<body>${ card }<footer>end</footer></body>`);
     const block = /<section.*<\/section>/u.exec(before)?.[ 0 ] ?? '';
     const copy = block.replace('Bio', 'Life').replace('Ten', 'Two');
-    const after = numberBoard(before.replace(block, copy + block), before).text;
+    const after = numberBoard(before.replace(block, copy + block), before);
 
     expect(after).toContain(block);
     expect(new Set(numbered(after).map(([ , number ]) => number)).size).toBe(7);
@@ -223,6 +256,35 @@ await swapFile(${ JSON.stringify(path) }, () => 'new');`,
     restoreBoards(dir);
     expect(readFileSync(path, 'utf8')).toBe('<p>mine</p>');
     expect(readdirSync(dir)).toEqual([ 'a.dc.html' ]);
+  });
+
+  it('gets the end of a slow save, and stays deleted once it was deleted', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'loupe-cut-'));
+    const [ slow, gone ] = [ 'a.dc.html', 'b.dc.html' ].map((name) =>
+      join(dir, name),
+    ) as [string, string];
+
+    for (const path of [ slow, gone ]) writeFileSync(path, '<p>half</p>');
+    const save = openSync(slow, 'a');
+    // the process ends before anybody looks at the old files again
+    vi.useFakeTimers({ toFake: [ 'setTimeout' ] });
+    const swaps = [ slow, gone ].map((path) =>
+      swapFile(path, (now) => now.replace('<p>', '<p n>')),
+    );
+
+    while (vi.getTimerCount() < 2) await new Promise(setImmediate);
+    await vi.advanceTimersByTimeAsync(200);
+    await Promise.all(swaps);
+    vi.useRealTimers();
+    writeSync(save, '<p>whole</p>');
+    closeSync(save);
+    unlinkSync(gone);
+    const later = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000);
+    restoreBoards(dir);
+    later.mockRestore();
+
+    expect(readdirSync(dir)).toEqual([ 'a.dc.html' ]);
+    expect(readFileSync(slow, 'utf8')).toBe('<p>half</p><p>whole</p>');
   });
 });
 

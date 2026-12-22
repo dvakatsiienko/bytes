@@ -7,7 +7,7 @@ import type { Rect } from '@/geometry';
  * board runs in, and all it reads there. The frame is of this page's origin.
  */
 
-/** a board stays itself: its links lead nowhere, and its keys reach vellum while it is live */
+/** a board stays itself: its links lead nowhere, and its Esc reaches vellum while it is live */
 export const useBoardFrame = (
   frame: HTMLIFrameElement | null,
   options: {
@@ -124,9 +124,12 @@ const onEveryLayout = (doc: Document, read: () => void) => {
   let movingUntil = performance.now() + SETTLE_MS;
   const step = () => {
     read();
-    raf = performance.now() < movingUntil ? requestAnimationFrame(step) : 0;
+    raf =
+      performance.now() < movingUntil || isMoving(doc)
+        ? requestAnimationFrame(step)
+        : 0;
   };
-  // a change starts a transition as often as not, so it is followed for as long as one lasts
+  // a change starts a transition as often as not, and `step` goes on for as long as one lasts
   const follow = () => {
     movingUntil = Math.max(movingUntil, performance.now() + MOVE_MS);
     if (raf === 0) raf = requestAnimationFrame(step);
@@ -154,8 +157,24 @@ const onEveryLayout = (doc: Document, read: () => void) => {
     doc.fonts.removeEventListener('loadingdone', follow);
   };
 };
-const MOVERS = [ 'load', 'pointerover', 'scroll', 'transitionrun' ] as const;
+const MOVERS = [
+  'animationstart',
+  'load',
+  'pointerover',
+  'scroll',
+  'transitionrun',
+] as const;
 const LISTEN = { capture: true, passive: true };
+
+/** something is on its way and will arrive; a spinner that turns for ever is not */
+const isMoving = (doc: Document) =>
+  doc
+    .getAnimations()
+    .some(
+      ({ effect, playState }) =>
+        playState === 'running' &&
+        effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY,
+    );
 
 const boxOf = (element: HTMLElement | null): ElementBox | null => {
   if (!element) return null;
@@ -194,7 +213,7 @@ const isElementOf = (
 
 /** after a load: the runtime's own render and late fonts */
 const SETTLE_MS = 1500;
-/** after a change: about as long as a comp's transition */
+/** after a change: time enough for a transition to start */
 const MOVE_MS = 400;
 
 /** an element's box and corner radius, in board px */

@@ -36,8 +36,7 @@ export const readMarkup = (html: string): Markup => {
       if (tag) tag.end = part.tag === name ? end : place;
     }
   };
-  const bodyTag = /<body\b/iu.exec(html);
-  let at = bodyTag?.index ?? 0;
+  let at = bodyAt(html);
 
   while (at < html.length) {
     const next = html.indexOf('<', at);
@@ -109,6 +108,22 @@ export const readMarkup = (html: string): Markup => {
   }
 
   return { body, tags };
+};
+
+/** a script or a comment of the head may hold the word too */
+const bodyAt = (html: string) => {
+  const mark =
+    /<!--|<(?<raw>noscript|script|style|template|title)\b|<body\b/giu;
+
+  for (let match = mark.exec(html); match; match = mark.exec(html)) {
+    const { raw } = match.groups ?? {};
+    if (raw) mark.lastIndex = skipTo(html, raw, mark.lastIndex);
+    else if (match[ 0 ] === '<!--')
+      mark.lastIndex = after(html, '-->', mark.lastIndex);
+    else return match.index;
+  }
+
+  return 0;
 };
 
 /** the attributes from the tag's name to its `>`; a `>` inside quotes ends nothing */

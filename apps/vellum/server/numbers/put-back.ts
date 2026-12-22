@@ -11,7 +11,8 @@ import type { Markup, Tag } from './markup.ts';
  *    element, and so is everything in it. A bare number or a coloured bar is
  *    no such mark: «10» is React's this year and TypeScript's the next.
  * 2. An element that changed goes by the strict rule, unless another one looks
- *    more like it, or two would land on one spot.
+ *    more like it, or two would land on one spot. Something beside it must have
+ *    stayed too, or something in it; on both sides when its own words did not.
  * 3. What stands there many times goes with its parent and both its neighbours.
  */
 export const pairUp = (before: Source, now: Source): Map<Tag, Tag> => {
@@ -37,13 +38,12 @@ export const pairUp = (before: Source, now: Source): Map<Tag, Tag> => {
   }
 
   const byRule = before.tags.flatMap((from): [Tag, Tag][] => {
-    if (pairs.has(from)) return [];
+    if (pairs.has(from) || its.byWhole.has(old.whole(from))) return [];
     const found = findBySigns(now.body, signAddressOf(from.part));
     const to = 'element' in found ? its.tagOf.get(found.element) : undefined;
 
     return to &&
       !taken.has(to) &&
-      !its.byWhole.has(old.whole(from)) &&
       !old.byWhole.has(its.whole(to)) &&
       (old.opening(from) === its.opening(to) ||
         !(
@@ -55,9 +55,6 @@ export const pairUp = (before: Source, now: Source): Map<Tag, Tag> => {
   });
   const claims = Map.groupBy(byRule, ([ , to ]) => to);
 
-  for (const [ from, to ] of byRule)
-    if (claims.get(to)?.length === 1) pair(from, to);
-
   const isPair = (
     from: Part | null | undefined,
     to: Part | null | undefined,
@@ -65,13 +62,47 @@ export const pairUp = (before: Source, now: Source): Map<Tag, Tag> => {
     if (!(from && to)) return !from && !to;
     if (!(from.parent && to.parent)) return !from.parent && !to.parent;
     const tag = old.tagOf.get(from);
+    const other = its.tagOf.get(to);
+    // a tag with no number of its own, a `br` or one of the template's, is told by its name alone
+    if (!(tag && other)) return !tag && !other && from.tag === to.tag;
 
-    return tag !== undefined && pairs.get(tag) === its.tagOf.get(to);
+    return pairs.get(tag) === other;
+  };
+  const holdsTheSame = (from: Part, to: Part) => {
+    const kept = from.children.flatMap((part) => {
+      const tag = old.tagOf.get(part);
+
+      return (tag && pairs.get(tag)) ?? [];
+    });
+    const inside = kept.filter(({ part }) => part.parent === to);
+
+    return inside.length * 2 > kept.length;
+  };
+  const isInPlace = (from: Part, to: Part) => {
+    const words = isSameWords(signsOf(from), signsOf(to));
+    if (words >= ENOUGH_WORDS || holdsTheSame(from, to)) return true;
+    const sides = ([ -1, 1 ] as const).map(
+      (step) => [ old.beside(from, step), its.beside(to, step) ] as const,
+    );
+    const stayed = sides.filter(([ one, other ]) => isPair(one, other));
+
+    return (
+      stayed.length >= (words > 0 ? 1 : 2) &&
+      (stayed.some(([ one ]) => one) || isPair(from.parent, to.parent))
+    );
   };
 
   // one placed may be the neighbour the next one needs
   for (let placed = -1; placed !== pairs.size;) {
     placed = pairs.size;
+
+    for (const [ from, to ] of byRule)
+      if (
+        claims.get(to)?.length === 1 &&
+        !(pairs.has(from) || taken.has(to)) &&
+        isInPlace(from.part, to.part)
+      )
+        pair(from, to);
 
     for (const from of before.tags) {
       if (pairs.has(from)) continue;
@@ -79,8 +110,8 @@ export const pairUp = (before: Source, now: Source): Map<Tag, Tag> => {
         (tag) =>
           !taken.has(tag) &&
           isPair(from.part.parent, tag.part.parent) &&
-          isPair(beside(from.part, -1), beside(tag.part, -1)) &&
-          isPair(beside(from.part, 1), beside(tag.part, 1)),
+          isPair(old.beside(from.part, -1), its.beside(tag.part, -1)) &&
+          isPair(old.beside(from.part, 1), its.beside(tag.part, 1)),
       );
       if (to && more.length === 0) pair(from, to);
     }
@@ -93,8 +124,18 @@ const sidesOf = ({ html, tags }: Source) => {
   const whole = (tag: Tag) => html.slice(tag.start, tag.end);
   const opening = (tag: Tag) => html.slice(tag.start, tag.openEnd);
   const byWhole = Map.groupBy(tags, whole);
+  const places = new Map<Part, number>();
+  const placeOf = (part: Part) => {
+    if (!places.has(part))
+      for (const [ index, one ] of (part.parent?.children ?? []).entries())
+        places.set(one, index);
+
+    return places.get(part) ?? 0;
+  };
 
   return {
+    beside: (part: Part, step: 1 | -1) =>
+      part.parent?.children[ placeOf(part) + step ],
     byWhole,
     isMany:   (tag: Tag) => (byWhole.get(whole(tag))?.length ?? 0) > 1,
     opening,
@@ -106,11 +147,12 @@ const sidesOf = ({ html, tags }: Source) => {
   };
 };
 
-const beside = (part: Part, step: 1 | -1) => {
-  const row = part.parent?.children ?? [];
-
-  return row[ row.indexOf(part) + step ];
-};
+const isSameWords = (one: Words, other: Words) =>
+  one.label === other.label && one.text === other.text
+    ? (`${ one.label } ${ one.text }`.match(/\p{L}+/gu)?.length ?? 0)
+    : 0;
+const ENOUGH_WORDS = 3;
+type Words = Pick<ReturnType<typeof signsOf>, 'label' | 'text'>;
 
 /** it has words, a picture, or an address of its own */
 const isTelling = ({ part }: Tag, whole: string) =>

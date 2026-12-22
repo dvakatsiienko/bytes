@@ -1,11 +1,17 @@
 import { createHash } from 'node:crypto';
-import { realpathSync, unlinkSync, writeFileSync } from 'node:fs';
+import {
+  readdirSync,
+  readlinkSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises';
-import { basename, join } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 
 import type { NumberedBoards } from '../../wire/index.ts';
 import { boardCopiesDir } from '../place.ts';
-import { numberBoard, withoutNumbers } from './number-board.ts';
+import { numberBoard } from './number-board.ts';
 import { putBackLeft, swapFile } from './swap-file.ts';
 
 /**
@@ -33,14 +39,14 @@ export const numberJob = async (
         const text = await swapFile(
           join(boardsDir, name),
           (now) => {
-            const next = numberBoard(now, before).text;
+            const next = numberBoard(now, before);
             isChanged = next !== now;
 
             return next;
           },
           () => {
             // what was numbered was half a save: the copy before it is the one to put back from
-            if (before === undefined) unlinkSync(copy);
+            if (before === undefined) rmSync(copy, { force: true });
             else writeFileSync(copy, before);
             console.warn(
               `vellum: ${ name } was saved while its numbers went in; the save stands, the next round puts the numbers back`,
@@ -66,12 +72,16 @@ export const numberJob = async (
   return { failed, written: written.toSorted() };
 };
 
-/** a board whose numbering was cut off half way is back in its place, by name */
+/** a board whose numbering was cut off half way is as the designer saved it last, and named */
 export const restoreBoards = (boardsDir: string) => {
-  for (const name of putBackLeft(
-    boardsDir,
-    (left, there) => withoutNumbers(left) === withoutNumbers(there),
-  ))
+  // a linked board lies in another folder, and so does what a cut left of it
+  const linked = readdirSync(boardsDir, { withFileTypes: true })
+    .filter((entry) => entry.isSymbolicLink() && isBoard(entry.name))
+    .map(({ name }) =>
+      dirname(resolve(boardsDir, readlinkSync(join(boardsDir, name)))),
+    );
+
+  for (const name of [ ...new Set([ boardsDir, ...linked ]) ].flatMap(putBackLeft))
     console.warn(
       `vellum: put ${ name } back, its numbering was cut off half way`,
     );

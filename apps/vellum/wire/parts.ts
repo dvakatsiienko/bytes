@@ -1,7 +1,6 @@
 /**
- * A board as a plain tree of its elements. The server reads it from the file,
- * the page from the drawn board, and both ask it the same questions, so the two
- * can't drift apart.
+ * A board as a plain tree of its elements, so the rule that finds an element
+ * again needs no browser and can't differ between the readers that ask it.
  */
 export interface Part {
   /** the attributes that name an element: `aria-label`, `alt`, `title`, `id` and the like */

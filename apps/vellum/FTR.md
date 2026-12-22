@@ -152,7 +152,7 @@
   - given an ask whose id got another question and kept its old `round`
   - when the designer runs `vellum round`
   - then it is refused by name, with what to do; where the old round was cleared, the asks that read «cleared» are named instead
-- ⬜ every element of a board has a hidden number
+- ✅ every element of a board has a hidden number
   - makes: a `data-vellum` attribute on each tag a comment can point at, in the board's own file
   - given boards with no numbers
   - when the designer runs `vellum round`
@@ -160,9 +160,9 @@
   - given a board a script wrote anew, all its numbers gone
   - then each goes back where the element surely is, by the last round's copy, and never onto another one; the rest get new ones
   - given a block copied with its numbers
-  - then the first one keeps them and the copy gets its own
+  - then the one that reads as it did last round keeps them and the other gets its own; when nobody can tell the two apart, both get new ones
   - given the designer saves a board in that very moment
-  - then the save stays and gets its numbers; a board that is saved all the time is named and the round goes out
+  - then the save stays and gets its numbers, one that takes seconds at the next round; a board that is saved all the time is named and the round goes out
   - given vellum is killed in the middle of a board
   - then the board is back in its place, by name, once the job is opened or the next round runs; an open page never shows an error for it
   - decision: `vellum clear` leaves the last round's copies, or the next round could put nothing back (tilde, 2026-12-22)
