@@ -11,6 +11,8 @@ it('drops what a title shares, and never leaves two boards one name', () => {
       'T1 merge · phone · night',
       'T1 merge · phone · 900 · open',
       'badge',
+      'T2 — list — day',
+      'T2 — page',
     ]),
   ).toEqual([
     'T1 merge · admin · night',
@@ -19,5 +21,7 @@ it('drops what a title shares, and never leaves two boards one name', () => {
     'T1 merge · phone · night',
     '900 · open',
     'badge',
+    'list — day',
+    'page',
   ]);
 });

@@ -10,9 +10,12 @@ export const shortTitles = (titles: readonly string[]) => {
       at === index ? 0 : sharedCount(own, other),
     );
 
-    return own
-      .slice(Math.min(Math.max(0, ...shared), own.length - 1))
-      .join(' · ');
+    // cut from the title itself, so what is left keeps its own marks between the parts
+    return (titles[ index ] ?? '').slice(
+      own
+        .slice(0, Math.min(Math.max(0, ...shared), own.length - 1))
+        .reduce((at, part) => at + part.length + ' · '.length, 0),
+    );
   });
 
   return titles.map((title, index) => {
