@@ -8,7 +8,7 @@
     "loupe": "node scripts/loupe.ts",
     "loupe:fixture": "node scripts/loupe-fixture.ts",
     "lint": "oxlint && oxc-polish --check .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check --no-script",
     "test": "vitest run",
     "format": "oxc-polish ."
   },

@@ -8,7 +8,7 @@
     "build": "next build",
     "serve": "next start",
     "lint": "oxlint && oxc-polish --check .",
-    "typecheck": "tsc",
+    "typecheck": "bun check --no-script",
     "format": "oxc-polish ."
   },
   "dependencies": {

@@ -7,7 +7,7 @@
     "dev": "port=$(node script/dev-port.ts) && exec node ../../script/with-port.ts $port node script/dev.ts",
     "chords:build": "vite build",
     "lint": "oxlint && oxc-polish --check .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check --no-script",
     "test": "vitest run",
     "format": "oxc-polish ."
   },

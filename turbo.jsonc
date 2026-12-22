@@ -143,8 +143,8 @@
       "dependsOn": ["transit", "prisma:generate"],
       "description": "Checks TypeScript code for errors",
       // No `outputs` on purpose. Four apps set `incremental: true` and write
-      // tsconfig.tsbuildinfo, so caching it looks free — it is not worth it:
-      // turbo restores outputs only on a cache HIT, and on a hit tsc never runs,
+      // tsconfig.bun-check.tsbuildinfo, so caching it looks free — it is not worth it:
+      // turbo restores outputs only on a cache HIT, and on a hit the check never runs,
       // so the restored file is not read. On a MISS nothing is restored, so a
       // cold CI run always typechecks from scratch either way. Declaring the
       // glob only earned five "no output files found" warnings from the

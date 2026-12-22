@@ -11,7 +11,7 @@
     "serve": "next start",
     "convex:seed": "convex run chat:seedFriends",
     "lint": "oxlint && oxc-polish --check .",
-    "typecheck": "next typegen && tsc",
+    "typecheck": "next typegen && bun check --no-script",
     "format": "oxc-polish ."
   },
   "dependencies": {

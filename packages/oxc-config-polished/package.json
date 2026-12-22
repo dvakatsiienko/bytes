@@ -38,7 +38,7 @@
   "scripts": {
     "build": "bun script/build.ts",
     "lint": "oxlint && oxc-polish --check .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check --no-script",
     "format": "oxc-polish ."
   },
   "dependencies": {

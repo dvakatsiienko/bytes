@@ -10,7 +10,7 @@
     "atelier:ship": "node scripts/atelier-ship.ts",
     "atelier:shot": "node scripts/atelier-shot.ts",
     "lint": "oxlint && oxc-polish --check .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check --no-script",
     "test": "vitest run",
     "format": "oxc-polish ."
   },

@@ -14,7 +14,7 @@
     "preview": "vite preview",
     "trophies": "node --env-file=.env --env-file-if-exists=.env.local --env-file-if-exists=.env.dev.local src/server/cli.ts",
     "lint": "oxlint && oxc-polish --check .",
-    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.server.json",
+    "typecheck": "bun check --no-script",
     "test": "vitest run",
     "format": "oxc-polish ."
   },

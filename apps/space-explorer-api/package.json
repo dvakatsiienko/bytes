@@ -12,7 +12,7 @@
     "prisma:generate": "prisma generate",
     "postinstall": "prisma generate",
     "lint": "oxlint && oxc-polish --check .",
-    "typecheck": "tsc -p tsconfig.check.json",
+    "typecheck": "bun check --no-script -p tsconfig.check.json",
     "format": "oxc-polish ."
   },
   "dependencies": {

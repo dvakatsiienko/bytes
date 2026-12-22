@@ -63,7 +63,7 @@ git worktree remove .claude/worktrees/<slug>
 cv has no test suite. The check is the typecheck:
 
 ```bash
-cd apps/cv && bun run typecheck        # tsc, ~1 s, exit 0
+cd apps/cv && bun run typecheck        # bun check, under 1 s, exit 0
 ```
 
 ## Gotchas

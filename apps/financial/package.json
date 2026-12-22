@@ -16,7 +16,7 @@
     "prisma:generate": "prisma generate",
     "postinstall": "prisma generate",
     "lint": "oxlint && oxc-polish --check .",
-    "typecheck": "tsc",
+    "typecheck": "bun check --no-script",
     "test": "vitest run",
     "format": "oxc-polish ."
   },

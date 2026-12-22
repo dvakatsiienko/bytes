@@ -15,7 +15,7 @@
     "daemon:try": "script/daemon-try.sh",
     "kokoro:backup": "script/kokoro-backup.sh",
     "lint": "oxlint && oxc-polish --check .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check --no-script",
     "test": "vitest run",
     "format": "oxc-polish ."
   },

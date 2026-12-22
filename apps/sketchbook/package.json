@@ -12,7 +12,7 @@
     "proto:new": "node scripts/proto.ts new",
     "proto:shift": "node scripts/proto.ts shift",
     "lint": "oxlint && oxc-polish --check .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check --no-script",
     "test": "vitest run",
     "format": "oxc-polish ."
   },

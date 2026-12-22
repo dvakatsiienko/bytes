@@ -5,14 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "node ../../script/with-port.ts 5173 vite",
-    "build": "run-p typecheck build:vite",
+    "build": "vite build",
     "build:clean": "rimraf dist",
-    "build:vite": "vite build",
     "preview": "vite preview",
-    "serve": "run-s build:clean build:vite preview",
+    "serve": "run-s build:clean build preview",
     "graphql:codegen": "gql-gen -r dotenv/config --config \"./graphql-codegen.yml\"",
     "lint": "oxlint && oxc-polish --check .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "bun check --no-script",
     "format": "oxc-polish ."
   },
   "dependencies": {

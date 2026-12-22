@@ -63,7 +63,7 @@ git worktree remove .claude/worktrees/<slug> && git branch -d codie/<slug>   # w
 
 ## Test
 
-No test suite. The gate is `cd apps/x-com-chat && bun run typecheck` (next typegen + tsc, ~1.3 s).
+No test suite. The gate is `cd apps/x-com-chat && bun run typecheck` (next typegen + bun check, ~1 s).
 
 ## Gotchas
 

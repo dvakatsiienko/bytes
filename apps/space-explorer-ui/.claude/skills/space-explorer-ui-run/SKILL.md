@@ -65,7 +65,7 @@ git worktree remove .claude/worktrees/<slug> && git branch -d codie/<slug>
 ## Test
 
 ```bash
-cd apps/space-explorer-ui && bun run typecheck   # no unit tests in this app; tsc ~1 s
+cd apps/space-explorer-ui && bun run typecheck   # no unit tests in this app; bun check, under 1 s
 ```
 
 ## Gotchas

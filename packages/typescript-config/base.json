@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
   "compilerOptions": {
-    // nothing is compiled here: vite, next and bun run the source, tsc only checks it
+    // nothing is compiled here: vite, next and bun run the source, `bun check` only checks it
     "noEmit": true,
     "target": "ESNext",
     // a bundler resolves the imports; json and `.ts` paths included

@@ -60,7 +60,7 @@ git worktree remove .claude/worktrees/<slug>
 ## Test
 
 ```bash
-cd apps/space-explorer-api && bun run typecheck   # tsc, ~1 s; the app has no test suite
+cd apps/space-explorer-api && bun run typecheck   # bun check, under 1 s; the app has no test suite
 ```
 
 ## The db — read before any write
