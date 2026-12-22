@@ -86,5 +86,5 @@
 ## scripts
 
 - ⬜ `bun run dev` serves the app on `:5173` (plus the worktree offset), talking to the api on `:4000`
-- ✅ `bun run graphql:codegen` regenerates the typed documents, formatted, so a second run changes nothing; it needs the api running
+- ✅ `bun run graphql:codegen` regenerates the typed documents, and a second run changes nothing; it needs the api running
 - ⬜ `bun run build` builds, `bun run preview` serves the build

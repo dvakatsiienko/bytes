@@ -7,11 +7,11 @@
   "futureFlags": { "affectedUsingTaskInputs": true },
   // The one root file that changes what an install PRODUCES without appearing
   // in any package: `bunfig.toml` (the linker, exact pins, the release-age
-  // gate). turbo's built-in globals cover the root manifest (with its
-  // `trustedDependencies`), the lockfile and this file, not this one, so
-  // without this key a commit touching only it marks nothing affected, and the
-  // very commit repairing a broken Vercel build would deploy nothing and exit
-  // 0 green. Measured for pnpm's two files on BYT-84; it also fixes task hashing.
+  // gate). turbo's built-in globals cover the root manifest's dependencies
+  // and `trustedDependencies` (a moved bun pin alone changes no hash), the
+  // lockfile and this file, not this one, so without this key a commit touching
+  // only it marks nothing affected, and the very commit repairing a broken
+  // Vercel build would deploy nothing and exit 0 green. Measured for pnpm's two files on BYT-84; it also fixes task hashing.
   "globalDependencies": ["bunfig.toml"],
   // Declaring this list makes turbo strip every OTHER env var from task
   // environments, so anything the tasks genuinely need must be named here.

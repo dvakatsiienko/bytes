@@ -12,7 +12,7 @@ policies, optimistic ui). demo status.
 
 - **codegen needs the api running on `localhost:4000`** — `bun run graphql:codegen` combines the
   remote schema with `src/graphql/schema/client-schema.graphql`; generated types land in
-  `src/graphql/index.tsx` — never hand-edit that file
+  `src/graphql/generated/` — never hand-edit it
 - apollo link chain: `logger → error → auth → http` (`src/lib/apollo/links/`); the auth link
   reads the token from localStorage; cache field policies in `src/lib/apollo/typePolicies.ts`
 - react 19 + react-router-dom 7, tailwind v4 (`src/theme.css` `@theme` tokens) + cva,

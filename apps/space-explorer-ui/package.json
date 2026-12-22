@@ -9,7 +9,7 @@
     "build:clean": "rimraf dist",
     "preview": "vite preview",
     "serve": "run-s build:clean build preview",
-    "graphql:codegen": "gql-gen --config \"./graphql-codegen.yml\" && oxc-polish src/graphql/generated",
+    "graphql:codegen": "gql-gen --config \"./graphql-codegen.yml\"",
     "lint": "oxlint && oxc-polish --check .",
     "typecheck": "bun check --no-script",
     "format": "oxc-polish ."
