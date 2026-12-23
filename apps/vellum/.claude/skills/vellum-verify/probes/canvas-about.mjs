@@ -4,7 +4,7 @@
  * folder. Exit 1 on a miss.
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -221,6 +221,62 @@ try {
     whole.view,
   );
 
+  // from inside one, by the cross
+  await pressOn(idOf.herdr);
+  await inkey('Enter');
+  const crossAt = () =>
+    js(() => {
+      const { bottom, left, right, top } = document
+        .querySelector('[aria-label="let go of this part"]')
+        .getBoundingClientRect();
+
+      return [ left, top, right, bottom ];
+    });
+  const steps = js(() => history.length);
+  press(middleOf(crossAt()));
+  const stepped = await settled();
+  press(middleOf(stepped.close.box));
+  await settled();
+  const on = js(() => document.activeElement?.matches('[data-drawing]'));
+  check(
+    'its cross goes where Esc goes and leaves nothing for Back to open again, and the next key is for the drawing',
+    stepped.picked?.id === idOf.herdr &&
+      js(() => history.length) === steps &&
+      on,
+    stepped,
+    steps,
+    on,
+  );
+  await open('/canvas/mods');
+  await pressOn(idOf.guard);
+  await inkey('f');
+  const bare = await inkey('Escape');
+  check(
+    'the whole stands in the middle again once the card is gone',
+    bare.view === whole.view && !bare.card,
+    bare.view,
+    whole.view,
+  );
+  await pressOn(idOf.herdr);
+  press(
+    middleOf(
+      js(() => {
+        const { bottom, left, right, top } = document
+          .querySelector('.react-flow__node [data-fold]')
+          .getBoundingClientRect();
+
+        return [ left, top, right, bottom ];
+      }),
+    ),
+  );
+  const shut = await settled();
+  check(
+    'the last level closed by its own key gives the whole back, with no card',
+    shut.parts === 9 && !shut.card && shut.view === whole.view,
+    shut,
+    whole.view,
+  );
+
   ab('screenshot', join(tmpdir(), `vellum-about-whole-${ port }.png`));
   await pressOn(idOf.herdr);
   await inkey('x');
@@ -272,7 +328,21 @@ try {
           ...document.querySelectorAll('.react-flow__node [data-id^="b"]'),
         ].map((one) => one.getBoundingClientRect());
 
+        const tiles = [
+          ...document.querySelectorAll('.react-flow__node .part-closed'),
+        ].map((one) => one.closest('[data-id]').getBoundingClientRect());
+
         return {
+          // a level's own marks stand on its right top corner
+          onTiles: marks.filter((mark) =>
+            tiles.some(
+              ({ bottom, left, right, top }) =>
+                mark.left > left &&
+                mark.right < right - 30 &&
+                mark.top > top + 2 &&
+                mark.bottom < bottom,
+            ),
+          ).length,
           lies: marks.flatMap((mark) =>
             words
               .filter(
@@ -301,10 +371,14 @@ try {
     );
   }
   check(
-    'no comment mark lies on the words of an arrow',
+    'no comment mark lies on the words of an arrow, on another part or on a closed level',
     covers.every(
-      ({ lies, marks, onParts, words }) =>
-        lies.length === 0 && onParts === 0 && marks > 9 && words > 3,
+      ({ lies, marks, onParts, onTiles, words }) =>
+        lies.length === 0 &&
+        onParts === 0 &&
+        onTiles === 0 &&
+        marks > 9 &&
+        words > 3,
     ),
     covers,
   );
@@ -378,6 +452,49 @@ try {
       .map((one) => one.textContent),
   );
   check('at 390 no word of the map is cut', cut.length === 0, cut);
+  // a board far taller than the window, with words about it
+  mkdirSync(join(root, 'jobs/own/takes'), { recursive: true });
+  const boards = { 'a.dc.html': { h: 2160, title: 'a', w: 1440, x: 0, y: 0 } };
+
+  for (const [ file, text ] of [
+    [ 'takes/a.dc.html', '<!doctype html><body>a page</body>' ],
+    [ 'takes/canvas.json', JSON.stringify({ boards }) ],
+    [ 'asks.json', JSON.stringify({ asks: [], boards: 'takes', round: 1 }) ],
+  ])
+    writeFileSync(join(root, 'jobs/own', file), text);
+  const canvas = (...args) =>
+    execFileSync(process.execPath, [ 'cli/vellum.ts', 'canvas', ...args ], {
+      cwd:      app,
+      encoding: 'utf8',
+      env,
+      stdio:    [ 'pipe', 'pipe', 'ignore' ],
+      ...(args.at(-1) === '-' ? { input: 'box a: a\nbox b: b' } : {}),
+    });
+  canvas('tall', 'draw', 'frame', '-');
+  canvas('tall', 'add', 'board', '--board', 'own/a.dc.html', 'a page');
+  const about = 'what this page shows him, and where each answer goes';
+  canvas('tall', 'change', 'd1', '--about', about);
+  ab('set', 'viewport', '375', '667');
+  const tall = await open('/canvas/tall/d1');
+  await rest(500);
+  const hidden = js(() =>
+    [ ...document.querySelectorAll('main button, main a[href]') ]
+      .filter((one) => /wake it|open in the loupe/u.test(one.innerText))
+      .map((one) => {
+        const { height, width, x, y } = one.getBoundingClientRect();
+        const top = document.elementFromPoint(x + width / 2, y + height / 2);
+
+        return one.contains(top);
+      }),
+  );
+  check(
+    'in a small window the card leaves the keys of a tall board free',
+    tall.card && String(hidden) === 'true,true',
+    tall,
+    hidden,
+  );
+  ab('screenshot', join(tmpdir(), `vellum-about-tall-${ port }.png`));
+
   ab('set', 'viewport', '1440', '900');
   await open(`/canvas/mods/${ idOf.stash }`);
   ab('screenshot', join(tmpdir(), `vellum-about-${ port }.png`));

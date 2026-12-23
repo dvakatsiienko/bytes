@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { Kbd } from '@ui/kit/components/kbd';
 import { useViewportStore, ViewportPortal } from '@xyflow/react';
+import { cn } from 'cn';
 import { CornerDownLeftIcon } from 'lucide-react';
 
 import type { BoardOnCanvas } from '../../wire/index.ts';
@@ -178,7 +179,13 @@ export const BoardBar = (props: BoardBarProps) => {
 
   return (
     <div
-      className = 'slab absolute z-10 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-2xl p-1 text-sm [--under:3.75rem] max-md:[--under:8rem]'
+      className = { cn(
+        'slab absolute z-10 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-2xl p-1 text-sm [--under:3.75rem]',
+        // in a narrow window the card stands below, and this over it
+        props.isCovered
+          ? 'max-md:[--under:calc(32dvh+11.5rem)]'
+          : 'max-md:[--under:8rem]',
+      ) }
       style = {{
         // half of what stands in it
         left: `clamp(min(50%, ${ isAwake ? 14 : 5 }rem), ${ x + (rect.x + rect.w / 2) * zoom }px, max(50%, calc(100% - ${ isAwake ? 14 : 5 }rem)))`,
@@ -247,13 +254,15 @@ interface AwakeSheetProps {
 
 interface BoardBarProps {
   /** none once an agent took the part of the awake one away */
-  board:   BoardOnCanvas | undefined;
+  board:     BoardOnCanvas | undefined;
   /** this part, for the way back from the loupe */
-  from:    { canvas: string; comments: number; part: string };
-  isAwake: boolean;
-  onLetGo: () => void;
-  onWake:  () => void;
-  rect:    Rect;
+  from:      { canvas: string; comments: number; part: string };
+  isAwake:   boolean;
+  /** the card of the picked part stands over the drawing */
+  isCovered: boolean;
+  onLetGo:   () => void;
+  onWake:    () => void;
+  rect:      Rect;
   /** why it did not wake */
-  why:     string | undefined;
+  why:       string | undefined;
 }

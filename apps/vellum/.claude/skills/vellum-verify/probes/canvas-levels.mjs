@@ -219,17 +219,19 @@ try {
   await pressPart('s1', 'title');
   const shutBoth = await inkey('x');
   check(
-    'its own key closes one, `x` the one that is picked, and every place is the old one',
+    'its own key closes one, `x` the one that is picked, and with the last one every place is the old one, the view too',
     shut.picked === 's2' &&
       Object.keys(shut.parts).length === 18 &&
-      JSON.stringify(shutBoth.places) === JSON.stringify(closed.places),
+      JSON.stringify(shutBoth.places) === JSON.stringify(closed.places) &&
+      // the last one: back at the whole, with nothing picked
+      shutBoth.picked === null &&
+      shutBoth.view === closed.view,
     shut.picked,
     Object.keys(shut.parts).length,
     shutBoth,
   );
 
-  await pressPart('s1', 'middle');
-  await inkey('x');
+  await open('/canvas/map/s1');
   const inside = await inkey('Enter');
   const out = await inkey('Escape');
   check(

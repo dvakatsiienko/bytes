@@ -240,7 +240,7 @@ try {
       moved.view === zoomed.view &&
       JSON.stringify(left.box) === JSON.stringify(zoomed.box) &&
       left.src === woken.src &&
-      panned.focus === 'BODY' &&
+      panned.focus === 'SECTION' &&
       isAgain.focus === 'IFRAME' &&
       said.is === 'saved' &&
       gone.is === 'saved' &&

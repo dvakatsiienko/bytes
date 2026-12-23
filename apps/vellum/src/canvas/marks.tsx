@@ -4,7 +4,7 @@ import { useViewportStore, ViewportPortal } from '@xyflow/react';
 
 import type { Route, Seen } from '../../layout/index.ts';
 import { linesIn } from '../../layout/index.ts';
-import { commentPath, kindOf } from '../../wire/index.ts';
+import { commentPath, isLevel, kindOf } from '../../wire/index.ts';
 import type { CanvasSpot, CommentView } from '../../wire/index.ts';
 import { Bubble, BUBBLE_PX } from '@/board';
 import type { Rect } from '@/geometry';
@@ -32,6 +32,14 @@ export const Marks = memo((props: MarksProps) => {
           route.words ? [ scaled(route.words, zoom) ] : [],
         );
   const taken: Point[] = [];
+  // on another part, or on a closed level, a mark would be read as said of that one
+  const tiles = [ ...props.rects ].flatMap(([ id, rect ]) => {
+    const part = props.seen.parts.get(id);
+
+    return kindOf(id) === 'section' && !(isLevel(part) && !props.open.has(id))
+      ? []
+      : [{ id, rect: scaled(rect, zoom) }];
+  });
   const placed = [ ...groups.values() ].flatMap((comments) => {
     const spot = comments[ 0 ]?.spot;
     const at = spot && markAt(props, spot);
@@ -46,12 +54,11 @@ export const Marks = memo((props: MarksProps) => {
     const isLeftward = part !== undefined;
     const from = offWords({ x: at.x * zoom, y: at.y * zoom }, row.length, {
       isLeftward,
-      // on another part it would be read as said of that one
+      // an arrow's own mark stands by its words, so by a tile too
+      isFree: 'part' in spot && part === undefined,
       others: () =>
-        [ ...props.rects ].flatMap(([ id, rect ]) =>
-          kindOf(id) === 'section' || ('part' in spot && id === spot.part)
-            ? []
-            : [ scaled(rect, zoom) ],
+        tiles.flatMap(({ id, rect }) =>
+          'part' in spot && id === spot.part ? [] : [ rect ],
         ),
       taken,
       words,
@@ -148,7 +155,7 @@ const STEP = BUBBLE_PX + 2;
 const offWords = (
   at: Point,
   count: number,
-  { isLeftward, others, taken, words }: Around,
+  { isFree, isLeftward, others, taken, words }: Around,
 ): Point => {
   const boxAt = (from: Point): Rect => ({
     h: BUBBLE_PX,
@@ -161,7 +168,18 @@ const offWords = (
 
     return !all.some((one) => isOver(box, one));
   };
-  if (isClearOf(at, words)) return at;
+  const stood = taken.map(({ x, y }) => ({
+    h: BUBBLE_PX,
+    w: BUBBLE_PX,
+    x,
+    y: y - BUBBLE_PX,
+  }));
+  if (
+    isClearOf(at, words) &&
+    isClearOf(at, stood) &&
+    !(isFree && !isClearOf(at, others()))
+  )
+    return at;
   const own = boxAt(at);
   const reach = {
     h: own.h + 4 * STEP,
@@ -169,22 +187,23 @@ const offWords = (
     x: own.x - 2 * STEP,
     y: own.y - 2 * STEP,
   };
-  const near = [
-    ...words,
-    ...others(),
-    ...taken.map(({ x, y }) => ({
-      h: BUBBLE_PX,
-      w: BUBBLE_PX,
-      x,
-      y: y - BUBBLE_PX,
-    })),
-  ].filter((one) => isOver(reach, one));
+  const nearOf = (all: readonly Rect[]) =>
+    all.filter((one) => isOver(reach, one));
+  const [ said, marks ] = [ nearOf(words), nearOf(stood) ];
 
-  return (
-    NEAR.map(([ x, y ]) => ({ x: at.x + x, y: at.y + y })).find((from) =>
-      isClearOf(from, near),
-    ) ?? at
-  );
+  // with no room for all of it, an arrow's words come first
+  for (const near of [
+    [ ...said, ...marks, ...nearOf(others()) ],
+    [ ...said, ...marks ],
+    said,
+  ]) {
+    const free = NEAR.map(([ x, y ]) => ({ x: at.x + x, y: at.y + y })).find(
+      (from) => isClearOf(from, near),
+    );
+    if (free) return free;
+  }
+
+  return at;
 };
 const isOver = (one: Rect, other: Rect) =>
   one.x < other.x + other.w &&
@@ -278,6 +297,8 @@ interface MarksProps {
   home:        string;
   /** it is said on what a closed level holds */
   isAway:      (spot: CanvasSpot) => boolean;
+  /** the levels that are open */
+  open:        ReadonlySet<string>;
   openComment: number | undefined;
   rects:       ReadonlyMap<string, Rect>;
   routes:      ReadonlyMap<string, Route>;
@@ -285,6 +306,8 @@ interface MarksProps {
 }
 
 interface Around {
+  /** no part is its own: it lies on none */
+  isFree:     boolean;
   /** it grows to the left from where it begins */
   isLeftward: boolean;
   others:     () => readonly Rect[];

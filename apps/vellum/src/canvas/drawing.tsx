@@ -152,6 +152,8 @@ export const Drawing = (props: DrawingProps) => {
   const pressRef = useRef<Press>(undefined);
   /** what he did himself to the levels: that one stays where it is and comes into view, or all of the drawing does */
   const didRef = useRef<{ level: string } | 'all'>(undefined);
+  /** he had a place of his own when he opened the first of the levels that are open */
+  const fromPlaceRef = useRef(false);
   /** what he saw last, for what stands elsewhere now */
   const lastRef = useRef({ file, rects });
   const [ refused, setRefused ] = useState<string>();
@@ -237,14 +239,12 @@ export const Drawing = (props: DrawingProps) => {
     );
   };
   const openLevel = (id: string) => {
+    if (open.size === 0) fromPlaceRef.current = shownRef.current === 'place';
     didRef.current = { level: id };
     keepOpenLevels(name, drawing, [ ...open, id ]);
   };
   /** closes these, but none over a comment he has open or writes: which one that is */
-  const closeLevels = (
-    ids: readonly string[],
-    did: NonNullable<typeof didRef.current>,
-  ) => {
+  const closeLevels = (ids: readonly string[], level?: string) => {
     const isHeld = (id: string) => {
       const left = new Set([ ...open ].filter((one) => one !== id));
       const then = seenWith(file, left);
@@ -264,24 +264,30 @@ export const Drawing = (props: DrawingProps) => {
         : `${ file.get(first)?.text || first } stays open: ${ line ? 'you write a comment in it' : 'a comment in it is open' }`,
     );
     if (left.size === open.size) return;
-    didRef.current = did;
+    // the last one closed: he is back at the whole he began with, but for a place he had found himself
+    const isWhole =
+      level === undefined ||
+      (left.size === 0 && !fromPlaceRef.current && !awake);
+    didRef.current = isWhole ? 'all' : { level };
     // what he picked goes with it, so the level itself is picked; and no link holds it open any more
     const over =
       selected === undefined
         ? undefined
         : closedOver(file, seenWith(file, left), left, { part: selected });
     // the whole has nothing picked in it, and so no card over it
-    if (did === 'all' && selected !== undefined) leadOn(canvasPath(name));
+    if (isWhole && selected !== undefined) leadOn(canvasPath(name));
     else
       leadOn(over === undefined ? location.pathname : canvasPath(name, over));
     keepOpenLevels(name, drawing, left);
   };
-  const closeLevel = (id: string) => closeLevels([ id ], { level: id });
+  const closeLevel = (id: string) => closeLevels([ id ], id);
   const closeAll = () => {
     // the whole is what he asked for, and no board stands over that
     if (awake) letBoardGo();
-    closeLevels([ ...open ], 'all');
+    closeLevels([ ...open ]);
     fit();
+    // its button rests now, and a key pressed next is for the drawing
+    deskRef.current?.focus({ preventScroll: true });
   };
   const fit = (ms?: number) => {
     shownRef.current = 'all';
@@ -434,8 +440,13 @@ export const Drawing = (props: DrawingProps) => {
   const showBeside = useEffectEvent(() => {
     if (shownRef.current === 'part') show();
   });
+  /** it went: the whole has all of the window again */
+  const showWhole = useEffectEvent(() => {
+    if (shownRef.current === 'all' && !picture) goTo(wholeView());
+  });
   useEffect(() => {
     if (props.isCovered) showBeside();
+    else showWhole();
   }, [ props.isCovered ]);
 
   /** the same link once more: a level he closed since opens again */
@@ -778,6 +789,7 @@ export const Drawing = (props: DrawingProps) => {
       <BoardBar
         board = { boards?.[ barId ] }
         isAwake = { awake !== undefined }
+        isCovered = { props.isCovered === true }
         rect = { barRect }
         why = { why?.id === barId ? why.says : undefined }
         from = {{
@@ -808,10 +820,12 @@ export const Drawing = (props: DrawingProps) => {
   return (
     <section
       ref = { deskRef }
+      data-drawing
       aria-label = { `${ name }, a drawing` }
-      className = 'drawing absolute inset-0'
+      className = 'drawing absolute inset-0 outline-none'
       data-picture = { isDrawn ? 'drawn' : undefined }
       data-pointing = { props.onPoint ? '' : undefined }
+      tabIndex = { -1 }
       onPointerDown = { handlePress }
       onPointerUp = { handleRelease }>
       <Heads />
@@ -852,6 +866,7 @@ export const Drawing = (props: DrawingProps) => {
               comments = { talk.comments }
               home = { canvasHome(name) }
               isAway = { isAway }
+              open = { open }
               openComment = { talk.openComment }
               rects = { rects }
               routes = { routes }
