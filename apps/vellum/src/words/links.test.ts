@@ -53,7 +53,33 @@ it.each([
     [
       {
         'https://github.com/dvakatsiienko/bytes/pull/262#issuecomment-12345678901234567890':
-          'github.com/…/262#issue…1234567890',
+          'github.com/…/262#issuecom…8901234567890',
+      },
+    ],
+  ],
+  [
+    'open `localhost:5181/boards/a.html` now',
+    [
+      'open `',
+      { 'http://localhost:5181/boards/a.html': 'localhost:5181/boards/a.html' },
+      '` now',
+    ],
+  ],
+  // a word that names another site would mislead
+  [
+    '[https://github.com](https://evil.dev/x) [see](https://evil.dev/x)',
+    [
+      { 'https://evil.dev/x': 'evil.dev/x' },
+      ' ',
+      { 'https://evil.dev/x': 'see' },
+    ],
+  ],
+  [
+    'https://uk.wikipedia.org/wiki/%D0%A0%D0%B8%D1%84',
+    [
+      {
+        'https://uk.wikipedia.org/wiki/%D0%A0%D0%B8%D1%84':
+          'uk.wikipedia.org/wiki/Риф',
       },
     ],
   ],
@@ -83,10 +109,26 @@ it.each([
   'nothttp and http alone',
   'src/asks/ask.tsx:136, try.html, note-line.tsx, e.g. this',
   'he@x.com, me.and@site.dev or node.config.ts',
+  'kit.sh/words.mjs, Claude.app/Contents, process.env.dev or object.me',
+  'john.me+tag@example.com, сайтexample.com',
   'the logo.ai file, Vellum.app and README.md',
   'round 12:30, localhost alone, x.com.ts',
 ])('leaves what is no web address as it was: %s', (text) => {
   expect(seen(text)).toEqual([ text ]);
+});
+
+it('reads a long text with no space in it at once', () => {
+  const from = performance.now();
+
+  for (const text of [
+    `https://a.com/${ ')'.repeat(40_000) }`,
+    '[a]('.repeat(10_000),
+    'a.'.repeat(20_000),
+    'a-'.repeat(20_000),
+    'x'.repeat(40_000),
+  ])
+    linksIn(text);
+  expect(performance.now() - from).toBeLessThan(500);
 });
 
 /** plain words as they are, a link as its address and what he sees of it */

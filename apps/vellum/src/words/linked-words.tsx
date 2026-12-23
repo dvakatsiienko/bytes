@@ -32,17 +32,6 @@ export const LinkedWords = (props: { children: string }) => {
                   .closest('[data-folded]')
                   ?.scrollTo({ behavior: 'instant', top: 0 });
               } }
-              // selected alone and copied it is the whole address; among other words it stays as he sees it
-              onCopy = { (event) => {
-                const selected = getSelection();
-                if (
-                  !event.currentTarget.contains(selected?.anchorNode ?? null) ||
-                  !event.currentTarget.contains(selected?.focusNode ?? null)
-                )
-                  return;
-                event.preventDefault();
-                event.clipboardData.setData('text/plain', href);
-              } }
               // the focus stays where it is, so half-typed words are not saved by it and the next Enter is no link's
               onMouseDown = { (event) => event.preventDefault() }>
               { words.slice(0, endOf(words)) }

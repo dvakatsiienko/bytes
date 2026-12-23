@@ -7,6 +7,7 @@ import { devCrash } from '@/shell/dev-crash.ts';
 import { NewBuild } from '@/shell/new-build';
 import { Page } from '@/shell/page';
 import { RootFallback } from '@/shell/section';
+import { copyWholeLinks } from '@/words';
 import '@/theme.css';
 
 // kit themes by the .dark class; loupe follows the system, live
@@ -19,6 +20,7 @@ darkQuery.addEventListener('change', applyTheme);
 // a store that is blocked or gone has nothing to sweep
 sweepPictures().catch(() => {});
 guardDrops(window);
+copyWholeLinks();
 
 const RootCrash = () => {
   devCrash('root');

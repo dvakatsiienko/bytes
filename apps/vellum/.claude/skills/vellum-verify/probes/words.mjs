@@ -101,6 +101,7 @@ const links = (within) =>
 
         return {
           at:     [ x + width / 2, y + height / 2 ],
+          box:    [ x, y, x + width, y + height ],
           href:   one.href,
           rel:    one.rel,
           target: one.target,
@@ -403,39 +404,39 @@ js(() =>
 await rest(700);
 ab('open', `${ page }/ask/1`);
 await shown('[data-ask=ask-1]');
+await rest(800);
 const mine = links('[data-ask=ask-1] [aria-label=notes]');
-const copied = js(() => {
-  const one = document.querySelector('[aria-label=notes] [data-link]');
-  const copy = () => {
-    const data = new DataTransfer();
-    one.dispatchEvent(
-      new ClipboardEvent('copy', {
-        bubbles:       true,
-        cancelable:    true,
-        clipboardData: data,
-      }),
-    );
-
-    return data.getData('text/plain');
-  };
-  getSelection().selectAllChildren(one);
-  const read = getSelection().toString();
-  const alone = copy();
-  getSelection().selectAllChildren(one.closest('li'));
-
-  return { alone, more: copy(), read };
+const box = mine[ 0 ]?.box ?? [ 0, 0, 0, 0 ];
+js(() => {
+  document.addEventListener('copy', (event) => {
+    window.copied = event.defaultPrevented
+      ? event.clipboardData.getData('text/plain')
+      : 'as it stands';
+  });
 });
+/** what a real copy takes after a real drag */
+const copyOf = async (from, to) => {
+  const read = await selected(from, 1, to);
+  js(() => document.execCommand('copy'));
+
+  return { read, took: js(() => window.copied) };
+};
+const [ fromX, top, toX, bottom ] = box;
+const middle = (top + bottom) / 2;
+const byItself = await copyOf([ fromX - 2, middle ], [ toX + 12, middle ]);
+const among = await copyOf([ fromX - 20, middle ], [ toX + 12, middle ]);
 check(
   'plain text in the box, a link once the note is given; read aloud it is short, copied alone it is whole',
   typed === 3 &&
     mine.length === 1 &&
     mine[ 0 ].text === `localhost:${ port }/…/mine/here.html` &&
-    copied.read === mine[ 0 ].text &&
-    copied.alone === `${ url }/none/of/mine/here.html` &&
-    copied.more === '',
+    byItself.read.trim() === mine[ 0 ].text &&
+    byItself.took === `${ url }/none/of/mine/here.html` &&
+    among.took === 'as it stands',
   typed,
   mine,
-  copied,
+  byItself,
+  among,
 );
 
 tally('words');
