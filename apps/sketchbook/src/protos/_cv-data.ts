@@ -18,7 +18,7 @@ export const linkList = [
     href:  'https://www.linkedin.com/in/dmytro-vakatsiienko-a20271100',
     label: 'linkedin',
   },
-  { href: 'https://t.me/shining1488', label: 'telegram' },
+  { href: 'https://t.me/shining1477', label: 'telegram' },
   {
     href:  'https://drive.google.com/open?id=1hlhqwEpXVNv_0f8y2R93nGn6bVNE1hmv&usp=drive_fs',
     label: 'full cv',
