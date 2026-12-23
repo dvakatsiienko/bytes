@@ -25,7 +25,10 @@ export const Keys = (props: { shows: 'asks' | 'canvas' | 'comments' }) => {
         event.repeat ||
         event.metaKey ||
         event.ctrlKey ||
-        event.target instanceof HTMLTextAreaElement
+        event.target instanceof HTMLTextAreaElement ||
+        // over the page: the keys would open unseen under it
+        (event.target instanceof Element &&
+          event.target.closest('[role=dialog]'))
       )
         return;
       setIsOpen((is) => !is);

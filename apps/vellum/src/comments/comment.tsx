@@ -44,7 +44,11 @@ export const Comment = (props: CommentProps) => {
   const board = job.boards.find(({ file }) => file === comment.board);
   const [ first, ...rest ] = comment.words;
   const last = rest.findLast(({ text }) => text !== '');
-  const pictureCount = (last ?? first)?.pictures?.length ?? 0;
+  const pictureCount = countIn(comment.words);
+  // those that stand in place of words say their number there
+  const namedCount = countIn(
+    [ first, last ].filter((word) => word && typedIn(word) === ''),
+  );
   const isUnsaved = write.isUnsaved(comment.number);
   const standing = isUnsaved ? 'not saved yet' : standingOf(comment);
 
@@ -93,7 +97,8 @@ export const Comment = (props: CommentProps) => {
             'min-w-0 text-[17px]/6 font-semibold tracking-[-0.01em] wrap-anywhere select-text',
             isOpen ? 'whitespace-pre-wrap' : 'line-clamp-3 whitespace-pre-line',
           ) }>
-          { first?.text }
+          { first &&
+            (typedIn(first) || <PictureCount count = { countIn([ first ]) } />) }
         </p>
       </div>
       { /* drawn last, and before the line he answers in for the Tab key */ }
@@ -165,10 +170,10 @@ export const Comment = (props: CommentProps) => {
       { !isOpen && last ? (
         <p className = 'mt-1 line-clamp-3 pr-3.5 pl-16 text-sm wrap-break-word whitespace-pre-line text-muted-foreground select-text'>
           { nameOf(last.by) }:{ ' ' }
-          { typedIn(last) || <PictureCount count = { pictureCount } /> }
+          { typedIn(last) || <PictureCount count = { countIn([ last ]) } /> }
         </p>
       ) : null }
-      { !isOpen && pictureCount > 0 && (!last || typedIn(last)) ? (
+      { !isOpen && pictureCount > namedCount ? (
         <p className = 'mt-1 pr-3.5 pl-16 text-sm text-muted-foreground'>
           <PictureCount count = { pictureCount } />
         </p>
@@ -408,7 +413,7 @@ const Answer = (
                 typeLine(
                   reword,
                   { ...about, kind: 'reword' },
-                  opening?.text ?? '',
+                  opening ? typedIn(opening) : '',
                   opening?.pictures,
                 );
               setIsRewording(true);
@@ -480,8 +485,12 @@ const DID = {
 
 /** nothing in the line is new */
 const isAsSaid = (draft: Draft, word: CommentWord | undefined) =>
-  draft.text.trim() === word?.text &&
-  (draft.pictures ?? []).join() === (word?.pictures ?? []).join();
+  word !== undefined &&
+  draft.text.trim() === typedIn(word) &&
+  (draft.pictures ?? []).join() === (word.pictures ?? []).join();
+
+const countIn = (words: readonly (CommentWord | undefined)[]) =>
+  words.reduce((count, word) => count + (word?.pictures?.length ?? 0), 0);
 
 /** the press leaves the focus in the line, so its words are not sent on their own first */
 const keepFocus = (event: MouseEvent) => event.preventDefault();

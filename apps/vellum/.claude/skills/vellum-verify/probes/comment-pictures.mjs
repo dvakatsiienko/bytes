@@ -334,7 +334,10 @@ if (part === 'line') {
           ?.tagName,
         isDrawn: naturalWidth > 0 && width > 0 && height > 0,
         isOpen:  Boolean(box),
-        path:    location.pathname,
+        keys:    document
+          .querySelector('[aria-label=keys]')
+          .getAttribute('aria-expanded'),
+        path: location.pathname,
       };
     });
   const small = () =>
@@ -358,9 +361,14 @@ if (part === 'line') {
     }, name);
   const tabs = ab('tab');
   press(small());
-  const opened = await until(large, (now) => now.isDrawn);
+  // a key goes where the focus is, and that moves in a moment after it is drawn
+  const opened = await until(
+    large,
+    (now) => now.isDrawn && now.focus === 'DIV',
+  );
   key('j');
   key('c');
+  key('?');
   await rest(200);
   const still = large();
   key('Escape');
@@ -377,6 +385,7 @@ if (part === 'line') {
     opened.isOpen &&
       opened.fits &&
       still.isOpen &&
+      still.keys === 'false' &&
       still.path === opened.path &&
       !closed.isOpen &&
       line2.focus === 'TEXTAREA' &&
@@ -418,6 +427,60 @@ if (part === 'line') {
       rows[ 1 ].endsWith('you: these two\n2 pictures'),
     wordless,
     rows,
+  );
+
+  await write('comments', {
+    by:     'designer',
+    writes: [
+      { comment: first, id: randomUUID(), kind: 'reply', text: 'thank you' },
+    ],
+  });
+  const place = (await view()).comments.find((one) => one.number === first);
+  // one he opened with a picture and no words, as the page writes it
+  const [{ comment: own }] = await write('comments', {
+    by:     'dima',
+    writes: [
+      {
+        address:  place.address,
+        board:    place.board,
+        id:       randomUUID(),
+        kind:     'open',
+        pictures: [ said.pictures[ 0 ] ],
+        text:     'see the picture',
+      },
+    ],
+  });
+  ab('open', `${ page }/comments`);
+  await until(
+    () => rowOf(own),
+    (text) => text !== '',
+  );
+  await until(
+    () => rowOf(first),
+    (text) => text.includes('thank you'),
+  );
+  const answered = rowOf(first);
+  const topic = js(
+    (one) => document.querySelector(`[data-comment="${ one }"]`).innerText.trim(),
+    own,
+  );
+  ab('open', `${ page }/comment/${ own }`);
+  ab('wait', '[data-comment] button');
+  js(() =>
+    [ ...document.querySelectorAll('button') ]
+      .find(({ innerText }) => innerText.trim() === 'reword')
+      .click(),
+  );
+  const anew = await withPictures(1);
+  check(
+    'an agent answered: the closed comment still says how many he added; one he opened with a picture alone is called by it, and its new words start empty',
+    answered.endsWith('thank you\n2 pictures') &&
+      topic.match(/1 picture/gu)?.length === 1 &&
+      !topic.startsWith(`#${ own }\n\nsee the picture`) &&
+      anew.words === '',
+    answered,
+    topic,
+    anew,
   );
 
   const left = await ask('And after a reload?');
