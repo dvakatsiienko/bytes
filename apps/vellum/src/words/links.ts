@@ -17,7 +17,7 @@ export const linksIn = (text: string): WordPart[] => {
     // nothing to press
     if (words?.trim() === '') continue;
     const at = isNamed ? index + start.length : index;
-    const rest = text.slice(at, isNamed ? at + LONGEST : undefined);
+    const rest = text.slice(at);
     const address = isNamed ? inBrackets(rest) : bareIn(rest);
     const href = address === undefined ? undefined : webAddress(address);
     if (address === undefined || href === undefined) continue;
@@ -75,6 +75,8 @@ const inBrackets = (rest: string) => {
     if (letter !== '(' && letter !== ')') return undefined;
     depth += letter === '(' ? 1 : -1;
     if (depth === 0) return rest.slice(0, index);
+    // no address holds that many
+    if (depth > DEEPEST) return undefined;
   }
 
   return undefined;
@@ -147,8 +149,8 @@ const shortOf = (href: string) => {
   // three letters less are no gain
   return short.length > whole.length - 4 ? whole : short;
 };
-/** a named address longer than this is no link, so many open brackets take no time */
-const LONGEST = 2000;
+/** brackets inside brackets: past this it is no address, so a text full of open ones takes no time */
+const DEEPEST = 5;
 const SHORT = 32;
 /** a page's own name stays whole up to this: it is what tells two of them apart */
 const LAST = 26;
