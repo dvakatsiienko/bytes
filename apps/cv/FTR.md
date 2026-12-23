@@ -44,5 +44,13 @@
 
 ## scripts
 
+- ✅ `bun run content:write` makes the site's words anew
+  - makes: `src/content.ts`, from dima's private cv source and the start dates in his career note
+  - given a field in either file that the script's list does not hold, then nothing is written and the field is named
+  - given a name the source keeps off the site, then the site's own words stand in its place
+  - decision: bytes is public and the source is private, so the script holds a list of what may pass, never of what may not
+- ✅ `bun run content:check` turns red when a word was forgotten
+  - given a word changed in the source and not here, an unlisted field in `src/content.ts`, or a hidden name anywhere in the repo, then it exits 1 and says which
+  - given a machine without the source, then it says so and passes
 - ⬜ `bun run dev:analyze` opens next's bundle analyzer
 - ⬜ `bun run dev:vc` runs the site under `vercel dev`

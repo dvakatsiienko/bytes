@@ -13,6 +13,8 @@ A visit-card site. Two routes:
 - UI wrapped in a macOS-style browser frame component (`src/components/Browser/`)
 - custom SVG tech icons in `src/app/parts/svg/`
 - Tool categories config in `src/app/parts/toolConfig.tsx`
+- `src/content.ts` is written by `bun run content:write` from dima's private cv source on this mac, never by hand;
+  `bun run content:check` (also a pre-push job) is red when it is behind. a new field starts in `script/content-schema.ts`
 - External links centralized in `src/links.ts`
 - `next build` type-checks; `bun run typecheck` runs the same check on demand
 

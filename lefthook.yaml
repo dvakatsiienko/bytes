@@ -52,6 +52,12 @@ pre-commit:
 
 pre-push:
   jobs:
+    # cv's words come from dima's private cv source on this mac, so ci cannot see one that is behind.
+    # the script compares nothing where that file is absent.
+    - name: cv-content
+      files: git diff --name-only origin/main...HEAD
+      glob: 'apps/cv/**'
+      run: node apps/cv/script/content.ts check
     # Typecheck only what moved since origin/main, so a kit consumer that
     # breaks under vercel's install never leaves the machine.
     - name: typecheck-changed

@@ -12,6 +12,14 @@ _Avoid_: shell, chrome, layout
 The block of personal facts at the top of the cv: name, contacts, location, role, languages.
 _Avoid_: header, bio, about
 
+**Content file**:
+`src/content.ts`: every word of the site and its pdf, written by a script and never by hand.
+_Avoid_: data, copy, texts
+
+**Hidden name**:
+A name dima's own pdf says and the public site may not; the source lists it with the words that stand instead.
+_Avoid_: secret, nda word
+
 **Tool**:
 One technology dima uses, shown as an icon chip.
 _Avoid_: skill, tech, badge

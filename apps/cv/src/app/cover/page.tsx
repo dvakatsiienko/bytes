@@ -4,6 +4,7 @@ import Link from 'next/link';
 
 import { ExternalLink } from '@/elements/ExternalLink';
 
+import { content } from '@/content';
 import { EMAIL_TO } from '@/frags';
 import {
   ADDRESS_CV_FULL,
@@ -21,12 +22,12 @@ export default function CoverPage() {
       <hr />
 
       <p>
-        I bring <b>{ yearsSince(STARTED.career) } years</b> of{ ' ' }
-        <b>frontend development</b> experience, with deep expertise in{ ' ' }
-        <b>React ({ yearsSince(STARTED.react) } years)</b>,{ ' ' }
-        <b>Next.js ({ yearsSince(STARTED.nextjs) } years)</b>,{ ' ' }
-        <b>TypeScript ({ yearsSince(STARTED.typescript) } years)</b> and{ ' ' }
-        <b>Tailwind ({ yearsSince(STARTED.tailwind) } years)</b>.{ ' ' }
+        I bring <b>{ yearsWith('React') } years</b> of <b>frontend development</b>{ ' ' }
+        experience, with deep expertise in{ ' ' }
+        <b>React ({ yearsWith('React') } years)</b>,{ ' ' }
+        <b>Next.js ({ yearsWith('Next.js') } years)</b>,{ ' ' }
+        <b>TypeScript ({ yearsWith('TypeScript') } years)</b> and{ ' ' }
+        <b>Tailwind ({ yearsWith('Tailwind') } years)</b>.{ ' ' }
         <Link href = { `/#${ LINK_ID_CV_TOOLS }` }>See more tools I use</Link>. I’ve
         delivered many successful projects, focusing on high-quality
         functionality, clean UI/UX, and simplicity — challenges included.
@@ -61,21 +62,15 @@ export default function CoverPage() {
   );
 }
 
-// from dima's career note, his source of truth for dates
-const STARTED = {
-  career:     '2016-12-01',
-  nextjs:     '2018-05-16',
-  react:      '2016-12-01',
-  tailwind:   '2023-05-01',
-  typescript: '2016-12-01',
-} as const;
-
 /** full years only: a year counts once it has passed */
-const yearsSince = (start: string) =>
-  Temporal.PlainDate.from(start).until(
-    Temporal.Now.plainDateISO('Europe/Kyiv'),
-    { largestUnit: 'years' },
-  ).years;
+const yearsWith = (name: string) => {
+  const today = Temporal.Now.plainDateISO('Europe/Kyiv');
+  const since = content.years.find((year) => year.name === name)?.since;
+
+  return Temporal.PlainDate.from(since ?? today).until(today, {
+    largestUnit: 'years',
+  }).years;
+};
 
 // the page is static: a daily refresh moves the years with no deploy
 export const revalidate = 86_400;

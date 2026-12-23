@@ -1,0 +1,73 @@
+/**
+ * the site's words, from dima's private files on this mac into `src/content.ts`.
+ *   node script/content.ts write   makes the file anew
+ *   node script/content.ts check   exit 1 when it is behind its source, holds an unlisted field, or a hidden name is in the repo
+ * a machine without the source has nothing to compare: `check` says so and passes.
+ */
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
+import { parse } from 'yaml';
+
+import { buildContent } from './content-build.ts';
+import { contentSchema, sourceSchema } from './content-schema.ts';
+
+const SOURCE = join(homedir(), 'projects/lookout/cv/cv-source.yaml');
+const CAREER_NOTE = join(
+  homedir(),
+  "Library/Mobile Documents/iCloud~md~obsidian/Documents/Obsidian Dima's Vault/job/my career path.md",
+);
+const APP = join(import.meta.dirname, '..');
+const TARGET = join(APP, 'src/content.ts');
+
+const verb = process.argv[ 2 ];
+if (verb !== 'write' && verb !== 'check') {
+  console.error('usage: content.ts write | check');
+  process.exit(2);
+}
+if (!existsSync(SOURCE)) {
+  console.log('content: no cv-source.yaml on this machine, nothing to compare');
+  process.exit(verb === 'check' ? 0 : 1);
+}
+
+const rawSource: unknown = parse(readFileSync(SOURCE, 'utf8'));
+const fresh = buildContent(rawSource, readFileSync(CAREER_NOTE, 'utf8'));
+
+if (verb === 'write') {
+  writeFileSync(
+    TARGET,
+    `// written by script/content.ts from dima's cv source: change a word there, then \`bun run content:write\`
+import type { Content } from '../script/content-schema';
+
+export const content: Content = ${ JSON.stringify(fresh, null, 2) };
+`,
+  );
+  execFileSync(join(APP, '../../node_modules/.bin/oxc-polish'), [ TARGET ]);
+  console.log('content: written');
+} else {
+  const { content } = (await import(TARGET)) as { content: unknown };
+  const problems: string[] = [];
+  const parsed = contentSchema.safeParse(content);
+  if (!parsed.success) problems.push(parsed.error.message);
+  if (!isDeepStrictEqual(content, fresh)) {
+    problems.push(
+      'src/content.ts is behind cv-source.yaml: bun run content:write',
+    );
+  }
+  const { site_hides } = sourceSchema.parse(rawSource);
+
+  for (const word of site_hides.flatMap((hide) => hide.words)) {
+    const { stdout: hits } = spawnSync(
+      'git',
+      [ 'grep', '--untracked', '-ilF', '-e', word, '--', ':/' ],
+      { cwd: APP, encoding: 'utf8' },
+    );
+    if (hits) problems.push(`a name the site hides stands in:\n${ hits }`);
+  }
+
+  for (const problem of problems) console.error(`content: ${ problem }`);
+  if (problems.length > 0) process.exit(1);
+  console.log('content: up to date');
+}
