@@ -24,7 +24,6 @@ const SETTINGS = {
   Record<keyof typeof schema.properties, true>;
 const ENGINE = {
   favourites: true,
-  gain:       true,
   model:      true,
   speed:      true,
   voice:      true,

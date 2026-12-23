@@ -38,7 +38,7 @@ enum SeamsTest {
             ("reload", plain(#"{"op":"reload"}"#), #"{"ok":true} | reload"#),
             ("reload with a bad file", ask(#"{"op":"reload"}"#) { $0.reloadError = "config.json: not readable" }, #"{"error":"config.json: not readable"} | reload"#),
             ("config", plain(#"{"op":"config"}"#), settings + " | config"),
-            ("save", plain(#"{"op":"save","version":"v1","patch":{"engines":{"fish":{"gain":2,"model":null}}}}"#), settings + #" | save {"engines":{"fish":{"gain":2,"model":null}}} v1"#),
+            ("save", plain(#"{"op":"save","version":"v1","patch":{"engines":{"fish":{"model":null,"speed":2}}}}"#), settings + #" | save {"engines":{"fish":{"model":null,"speed":2}}} v1"#),
             ("save with nothing", plain(#"{"op":"save"}"#), settings + " | save - -"),
             ("a refused save", ask(#"{"op":"save"}"#) { $0.refusal = .stale }, #"{"error":"the settings changed since this page read them","stale":true} | save - -"#),
             ("heart", plain(#"{"op":"heart","engine":"fish","voice":"x","on":true}"#), settings + " | heart fish x true"),
@@ -64,7 +64,7 @@ enum SeamsTest {
             ("set-key for an engine it does not know", plain(#"{"op":"set-key","engine":"nope","key":"k1"}"#), "set-key needs engine and key"),
             ("read with no text", plain(#"{"op":"read"}"#), "read needs text"),
             ("read with an empty text", plain(#"{"op":"read","text":""}"#), #"{"error":"read: nothing to say"} | reload"#),
-            ("preview", plain(#"{"op":"preview","engine":"kokoro","text":"Hi","settings":{"gain":2}}"#), #"{"ok":true,"read":7} | preview kokoro Hi 2.0"#),
+            ("preview", plain(#"{"op":"preview","engine":"kokoro","text":"Hi","settings":{"speed":2}}"#), #"{"ok":true,"read":7} | preview kokoro Hi 2.0"#),
             ("preview of an empty text", plain(#"{"op":"preview","engine":"kokoro","text":" \n"}"#), #"{"error":"preview: nothing to say"}"#),
             ("preview of marks alone", plain(#"{"op":"preview","engine":"kokoro","text":"… ✨"}"#), #"{"error":"preview: nothing to say"}"#),
             ("preview of a code block alone", plain(#"{"op":"preview","engine":"kokoro","text":"```\nlet a\n```"}"#), #"{"error":"preview: nothing to say"}"#),
@@ -524,7 +524,7 @@ class Recorder: DaemonCommands {
     func setKey(_ key: String, for engine: Engine) -> String? { calls.append("set-key \(engine.rawValue) \(key)"); return keyRefusal }
     func read(_ parts: [Chunk]) { calls.append("read " + parts.map(\.text).joined(separator: "/")) }
     func preview(_ text: String, with engine: Engine, settings: EngineConfig?) -> Int {
-        calls.append("preview \(engine.rawValue) \(text) \(settings.map { "\($0.gain)" } ?? "saved")")
+        calls.append("preview \(engine.rawValue) \(text) \(settings.map { "\($0.speed)" } ?? "saved")")
         return 7
     }
 }

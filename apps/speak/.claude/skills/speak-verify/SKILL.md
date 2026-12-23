@@ -26,7 +26,7 @@ the page AND the state behind it: a drag or a save is proven by the ranks the pa
    the same over a fake daemon's socket (`bun run admin <socket>`); without one a save answers «a worktree never saves …»
 7. **preview** — ▶ on the kokoro card: the status line reads «▶ kokoro · en» and the daemon log gets a
    `first audio: kokoro` line
-8. **«i»** — every setting has one (budget, glide, flow, speed, gain); focusing it shows its one line; the
+8. **«i»** — every setting has one (budget, glide, flow, speed); focusing it shows its one line; the
    playback panel's open below the «i», clear of the header
 9. **favourites** — open elevenlabs's voice list, ♡ Lily: she moves to the top as ♥; tick «only ♥ favourites»:
    only Lily stays; focus her row, Enter: the button reads «♥ Lily» and holds focus; Esc on a reopened list closes
@@ -67,7 +67,7 @@ keychain); each board's shot sits beside its source under `~/projects/studio/job
 fixture «all live», 1440 wide, source `Main.dc.html`
 1. the column is 1120 wide and centred; the header is one 46 px capsule: logo linking home, language tabs (text only), settings, stop
 2. the chain matches the config's en chain in order; elevenlabs is the big card: colour field 232 wide, name 24 / 700, «reads the next F4», a 48 px ▶
-3. every other live engine is a light card: rail with ↑ ↓ and a drag handle, head row, well with ▶, wave, voice, speed and gain each a 24 px tall slider with a number box
+3. every other live engine is a light card: rail with ↑ ↓ and a drag handle, head row, well with ▶, wave, voice, speed a 24 px tall slider with a number box, and no gain row
 4. numerals 28 / 700 on a 56 px track; the line ends in a dot and «past the <last voice>, silence. off the line:», then dashed rows that keep ▶
 5. kept from the old list: ↓ on the first card makes it second and keeps focus on its ↓; a keyboard drag (space, ArrowDown, space) and esc-cancel; a mouse drag; save lights after each
 
@@ -80,7 +80,7 @@ fixture «all live», 1728 wide, source `admin-1728.dc.html`
 
 fixture «all live», 900 wide, source `admin-900.dc.html`
 1. the column is the window minus 48 px; no horizontal scroll
-2. the big card's field is a 64 px band across the card's top; a well stacks (wave row, then speed and gain side by side)
+2. the big card's field is a 64 px band across the card's top; a well stacks (wave row, then speed)
 3. at 900 × 700 with five voices, the page scrolls and the save bar stays pinned at the bottom, cards keep their size
 
 ### T1 merge · admin · night
@@ -91,7 +91,7 @@ fixture «all live», `prefers-color-scheme: dark`, 1440, source `admin-night.dc
 
 ### T1 merge · admin · unsaved edits (save lit)
 
-fixture «all live», edit fish's gain, source `admin-unsaved.dc.html`
+fixture «all live», edit fish's speed, source `admin-unsaved.dc.html`
 1. the box is ringed and reads «was <old>»
 2. the en tab carries a dot; its hint «unsaved edits» shows on hover and on keyboard focus
 3. save is lit; the bar says «unsaved», after a second edit «2 unsaved»; reset clears ring, dot and count
@@ -99,8 +99,8 @@ fixture «all live», edit fish's gain, source `admin-unsaved.dc.html`
 ### T1 merge · admin · a rejected save
 
 fixture «a rejected save», source `admin-rejected.dc.html`
-1. 5.2 typed into fish's 0–4 gain box: the box is flagged with its range, save sends nothing (the fake logs no `PUT`)
-2. a save the fake refuses: the bar says why, in the daemon's words («fish gain is 5.2, the range is 0 to 4» on the board)
+1. 5.2 typed into fish's 0.5–3 speed box: the box is flagged with its range, save sends nothing (the fake logs no `PUT`)
+2. a save the fake refuses: the bar says why, in the daemon's words («fish gain is 5.2, the range is 0 to 4» on the board, drawn before the gain row left; the page says speed, 0.5 to 3)
 3. `GET /api/config` returns the config unchanged
 4. kept from the old list: `PUT /api/config` with no version and with a stale version each answer their line, the config file `cmp`s equal
 

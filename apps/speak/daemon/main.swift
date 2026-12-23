@@ -5,7 +5,7 @@
 //        x-speak --pill <state> [--print-model]   one fixed state of the pill, shown or printed
 import AppKit
 
-// the one value that hands each part what it needs. chain, voices, speed, gain and the first-audio budget live in
+// the one value that hands each part what it needs. chain, voices, speed and the first-audio budget live in
 // the settings file (core/config-store.swift), read again on the next F4 after a hand edit
 @MainActor
 final class App {
@@ -20,7 +20,9 @@ final class App {
     private(set) lazy var panel = Panel(settings: { [configStore] in configStore.current })
     private lazy var audio = MacAudio()
     private lazy var player = Player(device: audio, log: log)
-    private lazy var voices = Voices(EngineParts(net: net, mac: MacRender()), player: player, keys: keys, servers: [.kokoro: kokoro])
+    private lazy var voices = Voices(EngineParts(net: net, mac: MacRender()), player: player, keys: keys, servers: [.kokoro: kokoro], loudness: loudness)
+    // a one-shot finds none: the live daemon's file is that daemon's
+    private lazy var loudness = VoiceLoudness(path: arguments.text.isEmpty ? paths.voiceLoudness : nil, find: findPush, log: log)
     private(set) lazy var speaker = makeSpeaker()
     // the daemon's alone: a one-shot leaves the live daemon's file as it is
     private lazy var playState = arguments.text.isEmpty ? PlayStateFile(path: paths.playState, log: log) : nil
@@ -63,7 +65,7 @@ final class App {
     }
 
     private func makeSpeaker() -> Speaker {
-        let speaker = Speaker(player: player, voices: voices, pill: panel, settings: { [configStore] in configStore.current }, toChunks: toChunks, onRead: ReadRecords(path: paths.readRecord, log: log).add, onPlay: { [playState] in playState?.follow($0) }, log: log)
+        let speaker = Speaker(player: player, voices: voices, pill: panel, settings: { [configStore] in configStore.current }, loudness: loudness, toChunks: toChunks, onRead: ReadRecords(path: paths.readRecord, log: log).add, onPlay: { [playState] in playState?.follow($0) }, log: log)
         kokoro.onWarm = { [weak speaker] in speaker?.serverIsWarm(of: .kokoro) }
         kokoro.onDown = { [weak speaker] in speaker?.serverIsDown(of: .kokoro) }
         keys.onChange = { [weak speaker] in speaker?.keyChanged(of: $0) }
@@ -73,7 +75,11 @@ final class App {
         panel.position = { [player] in player.played.position }
         let saves = PillSaves(configStore)
         panel.model.onSet = saves.set
-        configStore.onChange = { [panel] in panel.settingsChanged(from: $0) }
+        audio.setVolume(configStore.current.volume / 100)
+        configStore.onChange = { [panel, audio, configStore] in
+            panel.settingsChanged(from: $0)
+            audio.setVolume(configStore.current.volume / 100)
+        }
         // the same door as F4: idle it reads the selection, and a click that found none greys the ▶
         panel.model.onPause = { [unowned self, panel] in
             Task { if await !presses.playPressed() { panel.model.state.foundNothingToRead() } }

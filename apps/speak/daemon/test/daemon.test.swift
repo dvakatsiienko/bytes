@@ -47,12 +47,12 @@ struct DaemonTest {
     static func configFailures(_ shipped: String) throws -> Int {
         let fixture = FileManager.default.temporaryDirectory.appendingPathComponent("x-speak-test-\(ProcessInfo.processInfo.processIdentifier).json")
         defer { try? FileManager.default.removeItem(at: fixture) }
-        try Data(#"{"chain":{"en":["kokoro"]},"firstAudioMs":900,"engines":{"elevenlabs":{"voice":{"en":"Jessica","*":"Sarah"},"gain":1.2},"system":{}}}"#.utf8).write(to: fixture)
+        try Data(#"{"chain":{"en":["kokoro"]},"firstAudioMs":900,"engines":{"elevenlabs":{"voice":{"en":"Jessica","*":"Sarah"}},"system":{}}}"#.utf8).write(to: fixture)
         let good = ConfigStore(fixture)
         let missing = ConfigStore(URL(fileURLWithPath: "/nonexistent/x-speak/config.json"))
         let cases: [(name: String, passes: Bool)] = [
             ("the fixture loads", good.refresh() == nil),
-            ("the summary prints every voice, speed and gain", good.current.summary == "elevenlabs: voice *=Sarah,en=Jessica, speed 1.0, gain 1.2; system: voice -, speed 1.0, gain 1.0"),
+            ("the summary prints every voice and speed", good.current.summary == "elevenlabs: voice *=Sarah,en=Jessica, speed 1.0; system: voice -, speed 1.0"),
             ("a missing file is an error the admin can show", missing.refresh() == "config.json: not readable"),
             ("the missing file's error stays on the next press", missing.refresh() == "config.json: not readable"),
             ("the shipped config.json loads", ConfigStore(URL(fileURLWithPath: shipped)).refresh() == nil),

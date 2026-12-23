@@ -269,8 +269,7 @@
         "voice": {
           "en": "af_heart",
           "*": "af_heart"
-        },
-        "gain": 2
+        }
       },
       "fish": {
         "favourites": ["933563129e564b19a115bedd57b7406a"],
@@ -278,8 +277,7 @@
         "model": "s2.1-pro-free",
         "voice": {
           "*": "933563129e564b19a115bedd57b7406a"
-        },
-        "gain": 2.7
+        }
       },
       "system": {
         "oneOutput": true,
@@ -296,8 +294,7 @@
         "voice": {
           "en": "cgSgspJ2msm6clMCkdW9",
           "*": "EXAVITQu4vr4xnSDxMaL"
-        },
-        "gain": 1.2
+        }
       }
     },
     "meterFlowMs": 70,

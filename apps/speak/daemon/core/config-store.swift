@@ -68,7 +68,8 @@ final class ConfigStore {
     // what the page edits; a file that does not load is a reason, never settings
     func saved() throws -> SavedSettings {
         let (data, json, _) = try onDisk()
-        return SavedSettings(config: json, version: mark(data), was: mark(data))
+        // without what the next save takes out, or the page counts it as an edit of its own for good
+        return SavedSettings(config: json.withoutGains, version: mark(data), was: mark(data))
     }
 
     // the changed keys alone, over the version they were made on
@@ -92,7 +93,7 @@ final class ConfigStore {
 
     private func put(_ patch: Json, over old: Data) throws -> SavedSettings {
         let before: Json = try decoded(old)
-        let after = before.patched(by: patch)
+        let after = before.patched(by: patch).withoutGains
         let data = Data((after.text() + "\n").utf8)
         let config: Config = try decoded(data)
         // a save never adds a name no engine answers to: a typo on the page is refused, a removed engine only loads past
@@ -139,5 +140,13 @@ final class ConfigStore {
     // the bytes' fnv-1a: two files with one mark are the same file for a page
     private func mark(_ data: Data) -> String {
         String(data.reduce(0xcbf2_9ce4_8422_2325 as UInt64) { ($0 ^ UInt64($1)) &* 0x100_0000_01b3 }, radix: 16)
+    }
+}
+
+private extension Json {
+    // a loudness set by hand, from before each voice had its own: read past at a load, gone at the next save
+    var withoutGains: Json {
+        guard case .object(let engines)? = self["engines"] else { return self }
+        return patched(by: .object(["engines": .object(engines.filter { $0.value["gain"] != nil }.mapValues { _ in .object(["gain": .null]) })]))
     }
 }

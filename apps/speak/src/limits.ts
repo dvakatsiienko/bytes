@@ -7,7 +7,6 @@ const engine = schema.$defs.settings.properties;
 
 export const LIMITS = {
   firstAudioMs: properties.firstAudioMs,
-  gain:         engine.gain,
   meterFlowMs:  properties.meterFlowMs,
   meterGlideMs: properties.meterGlideMs,
   speed:        engine.speed,

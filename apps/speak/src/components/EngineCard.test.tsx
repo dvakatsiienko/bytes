@@ -72,14 +72,14 @@ test('the Siri voice shows its heart greyed, not supported yet', async () => {
 test('a setting moved back to its default, never saved, is no edit', async () => {
   const onSettings = vi.fn();
   const screen = await render(
-    <Card settings = {{ gain: 1.5 }} onSettings = { onSettings } />,
+    <Card settings = {{ speed: 1.5 }} onSettings = { onSettings } />,
   );
   await userEvent.tripleClick(
-    screen.getByRole('spinbutton', { name: 'speechify gain' }),
+    screen.getByRole('spinbutton', { name: 'speechify speed' }),
   );
   await userEvent.keyboard('1');
 
-  expect(onSettings).toHaveBeenLastCalledWith({ gain: undefined });
+  expect(onSettings).toHaveBeenLastCalledWith({ speed: undefined });
 });
 
 test("a card with no key asks for it in the wave's place and keeps its height", async () => {
@@ -238,7 +238,7 @@ test('a setting’s word, its slider and its box share one centre line', async (
     expect(middle(row?.querySelector('input:not([type=range])'))).toBe(track);
   }
   expect(screen.container.querySelectorAll('[data-slot=slider]').length).toBe(
-    2,
+    1,
   );
 });
 

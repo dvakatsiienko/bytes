@@ -35,8 +35,8 @@
   - given the lead is benched, then the next live voice holds the big card
   - given a window under 1000 wide, then the field lies down as a 64 px band across the card's top
 - ✅ a card's voice sits in its top row, and its wave fills the row after ▶ ■
-  - given a card under the big one, then its voice picker sits at the right of its top row, just before «in the chain», its name whole when the row has room, and its wave runs from ■ to the speed and gain whatever the voice's name
-  - given a resting card's controls open, then its picker joins its one line, and the well holds only ▶ ■, the wave, speed and gain
+  - given a card under the big one, then its voice picker sits at the right of its top row, just before «in the chain», its name whole when the row has room, and its wave runs from ■ to the speed whatever the voice's name
+  - given a resting card's controls open, then its picker joins its one line, and the well holds only ▶ ■, the wave and speed
   - given a card too narrow for its top row, then the picker and the switch wrap together under the name
   - decision: the picker leaves the well so the wave keeps the whole row (dima, 3 Dec 16:43, his shots of a half-row wave beside «Spoken Content voice (Siri)»)
 - ✅ a resting engine is one quiet line
@@ -45,7 +45,7 @@
   - given an engine out of quota whose provider names no refill date, then its line says what is wrong and no «back <when>»; the same with credits left but too few for one sentence, since it is tried again in an hour, never at the refill
   - given kokoro benched, its server down, then the line says «restarting» in place of the meter and «back <when>»; its server up but failing every render with no restart on its way (its one restart spent, or one less than a minute ago), then it says «can't read right now» and never «restarting»
   - and the meter measures the whole wait: out of quota, elevenlabs the month to its refill; benched, the daemon's hour; so it only ever fills
-  - when the user presses «controls», then its voice, speed and gain open under the line
+  - when the user presses «controls», then its voice and speed open under the line
 - ⬜ the cards, their labels, their languages and their voices are the daemon's catalogue
   - given an engine the daemon's catalogue names and the page has no mark for, then its card carries a plain sound wave on the ink hue
   - given a chain names an engine the page's catalogue lacks, then it draws a bare card by its id, so every rank is true and it can be switched off
@@ -56,7 +56,7 @@
 - ✅ a toggle puts an engine in or out of a chain
   - given an engine outside the en chain
   - when the user ticks «in the en chain»
-  - then its card joins the end of the chain with its voice, speed and gain controls
+  - then its card joins the end of the chain with its voice and speed controls
 - ✅ ↑ / ↓ move a card one place
   - when the user presses ↓ on the first card
   - then it becomes the second card, and focus stays on its ↓
@@ -93,12 +93,15 @@
   - decision: the board's list has no search; it stays for elevenlabs' long lists (clio's call, 1 Dec)
 - ⬜ ⇧↵ hearts the highlighted voice
   - given a voice list is open and a voice is highlighted, when the user presses ⇧↵, then its ♥ turns on or off and the list stays open; on «best installed», nothing happens
-- ✅ speed and gain per engine, each a slider and a number box, shared by every language
+- ✅ a speed per engine, a slider and a number box, shared by every language
   - given 1.35 typed in a speed box, then the slider moves there; a number out of its range is refused, never clamped
-  - given the macOS voice, then its card has both too: it plays through the same player as every voice
-  - given a saved gain of 2.6, when the user grabs the slider's thumb and moves, then the thumb goes with the pointer from the first pixel, the number moves in its own steps from 2.6, and the hand shows grabbing; let go, the thumb rests on the number. an arrow key moves one step. pill glide and pill flow do the same
-  - decision: «was 2.6» and a refused number's range stand between the slider and its box, in room kept for them, so the slider never changes its length under the hand
+  - given the macOS voice, then its card has it too: it plays through the same player as every voice
+  - given a saved speed of 1.35, when the user grabs the slider's thumb and moves, then the thumb goes with the pointer from the first pixel, the number moves in its own steps from 1.35, and the hand shows grabbing; let go, the thumb rests on the number. an arrow key moves one step. pill glide and pill flow do the same
+  - decision: «was 1.35» and a refused number's range stand between the slider and its box, in room kept for them, so the slider never changes its length under the hand
   - given any card, or pill glide and pill flow in the settings, then the setting's word, its slider's track and its number box share one centre line
+- ⬜ no loudness is set by hand: the gain row is gone from every card
+  - given a settings file that still holds a gain, then it loads, the gain is not heard, and the next save or ♥ takes it out and changes nothing else of his
+  - decision: gain stays inside, found by speak, since engines differ in loudness; as a knob it could only push a voice into distortion (dima, 23 Dec, FRM-787)
 - 🔎 an «i» beside every setting explains it in one line: what it does, which way to move it, a value to try
   - when the user hovers or focuses the «i» beside pill flow
   - then «how fast the wave travels outward. too fast → raise it first. try 70» shows, below the «i»
@@ -277,10 +280,10 @@
 > states: clean, unsaved (save lit), rejected
 
 - ✅ an edited box is ringed and says what it was
-  - given a saved gain of 2.7 on the fish card
+  - given a saved speed of 1.2 on the fish card
   - when the user sets it to 1.5
-  - then the box is ringed in the accent and «was 2.7» sits beside it, save lights and the bar says «unsaved» beside it, «2 unsaved» for two; setting it back to 2.7 drops the ring and the count
-  - given the macOS voice with no gain in the settings file, when the user sets it to 1.5 and back to 1.0, then the ring and the count drop too
+  - then the box is ringed in the accent and «was 1.2» sits beside it, save lights and the bar says «unsaved» beside it, «2 unsaved» for two; setting it back to 1.2 drops the ring and the count
+  - given the macOS voice with no speed in the settings file, when the user sets it to 1.5 and back to 1.0, then the ring and the count drop too
   - given a window 600 wide or less, then an unsaved edit or a refusal takes the week's figure's room in the bar, and is read whole; with neither the bar says nothing beside reset
 - ✅ a language tab with unsaved edits carries a dot
   - given an unsaved edit on the english page
@@ -289,7 +292,7 @@
   - given the default sample line, then its reset at the line's end is dim and disabled
   - when the user edits the line, then the reset is live, its hint «back to the default line», and pressing it puts the default line back
 - ✅ a number out of its range is flagged before any save, and a refused save says why in the bar
-  - given 5.2 typed into a gain box (0–4), then the box is flagged with «0–4», the bar reads «fish gain is 5.2, the range is 0 to 4» and save is off, even when «2.» passed on the way
+  - given 5.2 typed into a speed box (0.5–3), then the box is flagged with «0.5–3», the bar reads «fish speed is 5.2, the range is 0.5 to 3» and save is off, even when «2.» passed on the way
   - and the flag holds after the box loses focus, until it takes a number in range or esc puts the last good one back
   - given a save the daemon refuses, then the bar says the daemon's reason in place of its count until the next edit, and the settings file keeps every byte
 - ⬜ save writes the settings file
@@ -466,7 +469,7 @@
   - given the volume or the speed saved from the page while the pill is up, then the row shows it and the next step starts from it; a step not saved yet when the page saves the same value is dropped, a step made after it is kept; the pill's own save never touches a number being typed
   - given a sentence still sounding when the next one has another speed, then it keeps its own to its end
   - decision: the row opens inside the body, the pill stays one body (the sealed design v1.26, dima 2026-11-23; was a popover per icon)
-  - decision: the volume is a master level, a config key on top of each engine's gain (dima, 2026-10-01)
+  - decision: the volume is a master level, a config key over every voice's own loudness (dima, 2026-10-01)
 - 🔎 the pill shows the sentence being read, the spoken word lit, in step with the audio
   - given speech playing through kokoro, elevenlabs, speechify or the macOS voice
   - ✅ and each chunk's sentence comes up as its sound starts
@@ -542,11 +545,23 @@
   - given a commit with no file of `contract/`, `daemon/` or `script/`, then none of them runs; one moved out of there still counts
   - given a file of `daemon/test-*/` or a `script/*.test.sh` no part names, then the run fails and names it
   - given a part that fails, then the run stops and names it
-- ⬜ one master volume, `volume` in the settings file, 0 to 100 percent on top of every engine's gain
-  - given 50 on an engine's gain of 0.8, then the sound is scaled by 0.4, a preview's too; given none named, then 100
+- ⬜ one master volume, `volume` in the settings file, 0 to 100 percent over every voice
+  - given 50, then every voice's sound is halved after the limiter, a preview's too, so they stay equally loud; given none named, then 100
+  - given a new volume while a read plays, then it is heard at once
   - given a value outside its range, then the save is refused
+- ⬜ loud speech stays clean
+  - given any voice at volume 100, then no peak passes −1 dB and none is cut flat, a steady 200 Hz tone gains under 1 % of harmonics, and a word after a shout is as loud as alone
+  - given a read at any speed, paused, resumed or stopped, then its sound comes 5 ms later than with no limiter and nothing else of its timing moves
+  - decision: Apple's peak limiter at 48 kHz, after the speed stage, then a fixed step down; what it replaced cut each sample past the top, 8 times a minute at a gain of 2.6 on dima's own reads (FRM-787)
+- ⬜ every voice is equally loud
+  - given the same lines by each voice of the chain, at volume 100, then each reads at −16 LUFS, within 1 dB; kokoro at a gain of 2.6 was −17.5
+  - given a voice the table does not hold, then it starts at the least push its engine's voices need, or with one or two of them measured the least of all, never too loud; past 30 s of its speech its own push is found with no sound, used from the next read on and kept across a restart; inside a read its loudness never changes
+  - makes: `~/Library/Application Support/speak/voice-loudness.json`, the pushes voices found by themselves
+  - decision: one push a voice, no meter that rides it up and down, since that is what makes a voice pump (clio, 23 Dec)
+- ✅ `apps/speak/script/loudness.sh <engine>/<voice> …` prints each voice's push, loudness and peak, and how hard the limiter works, with no sound; `--pair` writes the old cut and the limiter at the same loudness, for an ear
+  - makes: `~/.local/share/x-speak/loudness-lines`, ten rendered lines a voice, asked for once
 - ⬜ a sentence read again by the same engine, voice and model begins at once
-  - given a sentence that was read whole, when it is read again, then its sound comes from memory, the engine is not asked and the log says «first audio: … ms, kept»; another speed or gain still comes from memory, another voice, model, language or engine does not
+  - given a sentence that was read whole, when it is read again, then its sound comes from memory, the engine is not asked and the log says «first audio: … ms, kept»; another speed or volume still comes from memory, another voice, model, language or engine does not
   - given more than 32 MB of sound, then the oldest goes first; given a restart, then nothing is kept; no file but the press line holds audio or text of it
   - given the macOS voice, then nothing is kept: its Spoken Content voice changes in System Settings
 - ⬜ `bun run --filter speak daemon:first-audio [reads] [since]` prints how soon his reads began to sound: each engine's median and 95th percentile, hot and cold apart
@@ -573,6 +588,6 @@
   - given a chunk's sound came whole, then a line names its engine (a local voice's comes before it is heard); given its voice broke off in mid-chunk, then the line says «cut off» and no other voice reads that chunk; given it was stopped while its sound still came, then «stopped»
 - ⬜ x-speak takes `--config <config.json>` (a one-shot's settings; the daemon's have one place) and `--keys-run <script>`
   - given the daemon started with `--config <path>` alone
-  - then it stays up as the daemon, logs «config: loaded <the full path>» with each engine's voices, speed and gain, and speaks nothing
+  - then it stays up as the daemon, logs «config: loaded <the full path>» with each engine's voices and speed, and speaks nothing
   - and with no `--config`, an empty one or a flag it does not know, it exits at once with one usage line
   - and a config file that is not there logs «running on the built-in defaults» with the full path

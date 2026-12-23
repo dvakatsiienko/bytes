@@ -3,7 +3,7 @@ import Foundation
 // the sound of the sentences read last, in memory alone, so one read twice is rendered once. it holds no text: a sentence
 // is its hash, and the process's own seed makes that hash mean nothing outside it
 struct SoundCache {
-    // everything that changes a render; the speed and the gain are the player's
+    // everything that changes a render; the speed and the loudness are the player's
     struct Key: Hashable {
         private let sentence: Int
         private let lang: Lang

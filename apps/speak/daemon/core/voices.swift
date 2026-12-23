@@ -6,16 +6,18 @@ final class Voices: ChunkVoices {
     private let player: Player
     private let keys: Keys
     private let servers: [Engine: KokoroServer]
+    private let loudness: VoiceLoudness
     private let engines: [Engine: any VoiceEngine]
     private var cache = SoundCache()
     // asked before its turn: the next chunk, whose wait for the first sound (0.5–3 s on fish's free tier) then hides
     // behind the audio, or a local server's render of this one, while a cloud engine races its deadline
     private var ahead: [Engine: (text: String, key: SoundCache.Key?, apiKey: String?, pieces: Pieces)] = [:]
 
-    init(_ parts: EngineParts, player: Player, keys: Keys, servers: [Engine: KokoroServer]) {
+    init(_ parts: EngineParts, player: Player, keys: Keys, servers: [Engine: KokoroServer], loudness: VoiceLoudness) {
         self.player = player
         self.keys = keys
         self.servers = servers
+        self.loudness = loudness
         engines = Dictionary(uniqueKeysWithValues: Engine.allCases.map { ($0, $0.type.init(parts)) })
     }
 
@@ -51,7 +53,9 @@ final class Voices: ChunkVoices {
 
     func speak(_ chunk: Chunk, with engine: Engine, settings: @escaping () -> EngineConfig, deadline: Duration?, onMarks: @escaping ([Mark]) -> Void, onAudio: @escaping (_ isCached: Bool) -> Void) async throws {
         ahead = ahead.filter { $0.value.text == chunk.text }
-        let key = SoundCache.Key(chunk, engine, settings())
+        // the voice that is asked, whatever is saved while it speaks
+        let asked = settings()
+        let key = SoundCache.Key(chunk, engine, asked)
         // a voice changed since is asked anew
         let opened = ahead.removeValue(forKey: engine).flatMap { $0.key == key ? $0 : nil }
         let apiKey = opened == nil ? keys[engine] : opened?.apiKey
@@ -61,10 +65,11 @@ final class Voices: ChunkVoices {
                 line.finish()
             }
             try await play(pieces, of: chunk, into: player, settings: settings, deadline: deadline, onMarks: onMarks) { onAudio(true) }
-        } else if let pieces = try opened?.pieces ?? engines[engine]?.render(chunk, settings(), key: apiKey) {
+        } else if let pieces = try opened?.pieces ?? engines[engine]?.render(chunk, asked, key: apiKey) {
             do {
                 let sound = try await play(pieces, of: chunk, into: player, settings: settings, deadline: deadline, onMarks: onMarks) { onAudio(false) }
                 cache.keep(sound, as: key)
+                loudness.rendered(sound, by: engine, chunk.lang, asked)
                 keys.wasAccepted(engine)
             } catch let refusal as EngineError where refusal.isOfKey {
                 guard apiKey == keys[engine] else { throw EngineError.oldKey }

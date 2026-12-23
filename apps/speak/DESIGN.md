@@ -200,7 +200,7 @@ a warm-neutral paper and a near-black night, one indigo voice, two quiet state h
 ### Neutral
 - **Paper** / **Night**: the page ground.
 - **Surface** (`paper-surface`, `night-surface`): an engine card, the sample line, a voice box.
-- **Well** (`paper-well`, `night-well`): the rounded tray inside a card that holds ▶, the wave, the voice, speed and gain.
+- **Well** (`paper-well`, `night-well`): the rounded tray inside a card that holds ▶, the wave, the voice and speed.
 - **Ink** / **Muted**: text and values / labels, ranks, fact lines, a resting card's name.
 - **Line** (`paper-line`, `night-line`): every border and divider, 1px; dashed on a voice outside the chain.
 - **Wave at rest** (`paper-wave`, `night-wave`): every still wave on the page.
@@ -265,7 +265,7 @@ solid between live voices and dashed past a skipped one, cards 8px apart. the ch
 
 inside a card: a 36px rail (the drag handle at its top, ↑ and ↓ at its foot; a resting card's holds the handle alone,
 centred), then the head row and the well. the big card puts a 232px brand
-field 6px into the card, then the name row, the fact line and a 48px ▶, the voice box (208) and speed and gain. under
+field 6px into the card, then the name row, the fact line and a 48px ▶, the voice box (208) and speed. under
 1000px the field lies down as a 64px band across the card's top and a well stacks its two halves. the scale is 4px-based:
 4, 8, 12, 16, with 6 and 10 inside controls.
 
@@ -329,7 +329,7 @@ below, joined to the header by two inward 16px corners. the pill is one capsule.
 - **big card** (the first live voice, «reads the next F4»): rail, brand field with the white mark top-left and the wave
   in white, the 24 / 700 name, a badge, a 48px ▶ in the page's ink.
 - **light card** (every other live voice): rail, head row (24px mark, 16 / 600 name, badge, the muted fact line, the «in
-  the chain» switch), then the well: a 32px ▶, the wave, the voice, a 1px divider, speed and gain (a slider and a number box each).
+  the chain» switch), then the well: a 32px ▶, the wave, the voice, a 1px divider, speed (a slider and a number box).
 - **resting card** (benched, no quota): a transparent card with no fill, one 52px quiet line — the greyed mark, the
   muted name and badge, the note, a 96 × 4 muted meter to «back <when> · in <how long>» (kokoro's says «restarting» there, 14 / 600, no meter), a «controls» fold, the switch
   and a locked ▶. no amber, no red.

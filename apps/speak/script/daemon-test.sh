@@ -30,6 +30,8 @@ parts() {
     built unpin-leaves 'core/*.swift panel.swift test-panel/unpin-leaves.swift'
     # the set-key writer on a throwaway keychain made in the test's own folder
     built key-writes '-suppress-warnings core/*.swift keychain.swift test-keychain/key-writes.swift'
+    # a loud voice stays clean: the limiter's peak and its harmonics, into memory
+    built limiter 'core/*.swift speech-graph.swift test-audio/limiter.swift'
     # the queue of kokoro's server, on the tool's own python with its model stubbed: no server, no render
     python kokoro-queue test-kokoro/queue.test.py kokoro-marks.py
     shell daemon-core

@@ -10,6 +10,8 @@ struct Paths {
     var settings: String { support + "/config.json" }
     // dima's words and apps over what ships
     var wordLists: String { support + "/word-lists.json" }
+    // how hard a voice the table does not name is pushed, found as it read
+    var voiceLoudness: String { support + "/voice-loudness.json" }
     var controlSocket: String { state + "/control.sock" }
     // one line per read
     var readRecord: String { state + "/reads.jsonl" }

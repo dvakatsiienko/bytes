@@ -2,11 +2,9 @@ import AVFoundation
 
 @MainActor
 final class MacAudio: AudioDevice {
-    private let engine = AVAudioEngine()
-    private let node = AVAudioPlayerNode()
-    // speed without a pitch shift, applied on playback so no engine re-renders for it
-    private let pace = AVAudioUnitTimePitch()
-    private let format = AVAudioFormat(standardFormatWithSampleRate: 24000, channels: 1)!
+    private let graph = SpeechGraph(AVAudioEngine())
+    private var engine: AVAudioEngine { graph.engine }
+    private var node: AVAudioPlayerNode { graph.node }
 
     var isRunning: Bool { engine.isRunning }
     var isPlaying: Bool { node.isPlaying }
@@ -15,10 +13,6 @@ final class MacAudio: AudioDevice {
     var onLevels: (([Float], TimeInterval) -> Void)?
 
     init() {
-        engine.attach(node)
-        engine.attach(pace)
-        engine.connect(node, to: pace, format: format)
-        engine.connect(pace, to: engine.mainMixerNode, format: format)
         // coreaudio hands the tap 100 ms buffers whatever size is asked (4800 frames at 48 kHz, measured with 512 and
         // 1024), so one reading per buffer fed the meter 10 times a second. each buffer is cut into 10 ms windows
         // instead, and the meter plays them out over the buffer's span: ~100 readings a second
@@ -55,24 +49,12 @@ final class MacAudio: AudioDevice {
     func rest() { engine.pause() }
     func release() { engine.stop() }
 
-    func setSpeed(_ speed: Double) {
-        pace.rate = Float(speed)
-        // at 1× the speed stage is skipped, so its buffering adds nothing to pause, resume or the first sample
-        pace.bypass = speed == 1
-    }
+    func setVolume(_ volume: Double) { graph.setVolume(volume) }
+    func setSpeed(_ speed: Double) { graph.setSpeed(speed) }
 
     func schedule(_ pcm: Data, gain: Double, whenOver: @escaping @MainActor () -> Void) {
-        let frames = pcm.count / 2
-        let gain = Float(gain)
-        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(frames))!
-        buffer.frameLength = AVAudioFrameCount(frames)
-        let out = buffer.floatChannelData![0]
-        pcm.withUnsafeBytes { raw in
-            let samples = raw.bindMemory(to: Int16.self)
-            for i in 0..<frames { out[i] = max(-1, min(1, Float(Int16(littleEndian: samples[i])) / 32768 * gain)) }
-        }
         // «consumed» comes ~0.3 s before the last sample is heard: a read ended on it lost its tail, which then opened
         // the next read (measured: 121 ms cut, 83 ms of it at the next start)
-        node.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { _ in Task { @MainActor in whenOver() } }
+        node.scheduleBuffer(graph.buffer(pcm, gain: gain), completionCallbackType: .dataPlayedBack) { _ in Task { @MainActor in whenOver() } }
     }
 }

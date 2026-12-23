@@ -20,7 +20,8 @@ final class Stage {
     var cyrillic: [Engine] = [.system]
     var budget = 900
     var volume = 100.0
-    var gain = 1.0
+    // kokoro's: heart is pushed by nothing, bella four times
+    var voice = "af_heart"
     // the second hand a row moves; nil is the real one
     final class Hand { var passed: Double? }
     let hand = Hand()
@@ -45,7 +46,7 @@ final class Stage {
         self.pill = pill
         speaker = Speaker(
             player: player, voices: voices, pill: pill,
-            settings: { [weak self] in Stage.config(self?.chain ?? [], cyrillic: self?.cyrillic ?? [], self?.budget ?? 900, volume: self?.volume ?? 100, gain: self?.gain ?? 1) }, toChunks: { spokenChunks(of: $0, chain: $1.map(soloChain)) },
+            settings: { [weak self] in Stage.config(self?.chain ?? [], cyrillic: self?.cyrillic ?? [], self?.budget ?? 900, volume: self?.volume ?? 100, voice: self?.voice ?? "") }, loudness: VoiceLoudness(measured: ["kokoro/af_heart": 0, "kokoro/af_bella": 20 * log10(4)]), toChunks: { spokenChunks(of: $0, chain: $1.map(soloChain)) },
             onRead: { [weak self] in self?.records.append($0) }, onPlay: { [weak self] in self?.playFile?.follow($0) }, log: { call("«\($0)»") }
         )
     }
@@ -64,9 +65,9 @@ final class Stage {
             .replacingOccurrences(of: "skipped: [^«»]*-1004[^«»]*, off", with: "skipped: URLError, off", options: .regularExpression)
     }
 
-    static func config(_ chain: [Engine], cyrillic: [Engine] = [.system], _ budget: Int, volume: Double, gain: Double) -> Config {
+    static func config(_ chain: [Engine], cyrillic: [Engine] = [.system], _ budget: Int, volume: Double = 100, voice: String = "af_heart") -> Config {
         let names = { (chain: [Engine]) in chain.map { "\"\($0.rawValue)\"" }.joined(separator: ",") }
-        return try! JSONDecoder().decode(Config.self, from: Data(#"{"chain":{"en":[\#(names(chain))],"uk":[\#(names(cyrillic))],"ru":[\#(names(cyrillic))]},"firstAudioMs":\#(budget),"volume":\#(volume),"engines":{"kokoro":{"gain":\#(gain)}}}"#.utf8))
+        return try! JSONDecoder().decode(Config.self, from: Data(#"{"chain":{"en":[\#(names(chain))],"uk":[\#(names(cyrillic))],"ru":[\#(names(cyrillic))]},"firstAudioMs":\#(budget),"volume":\#(volume),"engines":{"kokoro":{"voice":{"*":"\#(voice)"}}}}"#.utf8))
     }
     static func chunks(_ text: String) -> [Chunk] { text.split(separator: " ").map { Chunk(lang: .en, text: String($0)) } }
     func read(_ text: String) { read(Stage.chunks(text)) }
@@ -105,7 +106,7 @@ final class PlantedVoices: ChunkVoices {
 
     func speak(_ chunk: Chunk, with engine: Engine, settings: @escaping () -> EngineConfig, deadline: Duration?, onMarks: @escaping ([Mark]) -> Void, onAudio: @escaping (_ isCached: Bool) -> Void) async throws {
         let wait = deadline.map { " in \($0.components.seconds * 1000 + $0.components.attoseconds / 1_000_000_000_000_000)" } ?? ""
-        let gain = settings().gain == 1 ? "" : " gain \(settings().gain)"
+        let gain = settings().gain == 1 ? "" : String(format: " gain %.2f", settings().gain)
         call("\(engine.rawValue) \(chunk.text)\(wait)\(gain)")
         let step = script[engine].flatMap { $0.first } ?? .plays
         if script[engine]?.isEmpty == false { script[engine]?.removeFirst() }
