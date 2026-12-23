@@ -1,0 +1,387 @@
+// asking.mjs job|canvas <port> <job> <pid> <session> — a comment that asks him: tick, replay, a next round, one `✅` or `🐞` line
+// a check, on a job's boards or on a drawing. It stops <pid> and starts servers of its own, and ends them.
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, join } from 'node:path';
+
+import { app, drive } from './drive.mjs';
+
+const [ part, port, job, pid, session ] = process.argv.slice(2);
+if (!([ 'canvas', 'job' ].includes(part) && port && job && pid && session)) {
+  console.error('asking: job|canvas <port> <job> <pid> <session>');
+  process.exit(2);
+}
+const root = mkdtempSync(join(tmpdir(), 'vellum-asking-'));
+mkdirSync(join(root, 'repo'));
+process.env.VELLUM_REPOS = join(root, 'repo');
+process.env.VELLUM_DATA = join(root, 'data');
+const {
+  ab,
+  button,
+  check,
+  js,
+  key,
+  press,
+  pressButton,
+  rest,
+  serve,
+  tally,
+  type,
+  until,
+} = drive(port, job, session);
+process.kill(Number(pid));
+await rest(500);
+let server = serve();
+// a check that throws leaves no server behind, and no browser with his words in it
+process.on('exit', () => {
+  try {
+    process.kill(server);
+    ab('close');
+  } catch {
+    // gone already
+  }
+});
+const url = `http://localhost:${ port }`;
+const isUp = () =>
+  fetch(`${ url }/api/health`).then(
+    () => true,
+    () => false,
+  );
+await until(isUp, Boolean);
+
+const isCanvas = part === 'canvas';
+const home = isCanvas ? 'canvas/map' : basename(job);
+const api = `${ url }/api/${ isCanvas ? 'canvases/map' : `jobs/${ home }` }`;
+const agent = isCanvas ? 'clio' : 'designer';
+const vellum = (args, input = '') =>
+  execFileSync(process.execPath, [ 'cli/vellum.ts', ...args ], {
+    cwd:      app,
+    encoding: 'utf8',
+    env:      { ...process.env, VELLUM_JOBS: dirname(job), VELLUM_URL: url },
+    input,
+    stdio:    'pipe',
+  });
+const desk = isCanvas ? [ 'canvas', 'map', 'comments' ] : [ 'comments', job ];
+if (isCanvas)
+  vellum([
+    'canvas',
+    'map',
+    'draw',
+    'repo',
+    'layout/samples/two-sections.parts',
+  ]);
+let spot = 0;
+/** opened by the agent; gives its number */
+const ask = (words, ...flags) => {
+  spot += 40;
+  const where = isCanvas ? [ `${ spot },40` ] : [ 'Main', 'Jessica' ];
+  const said = vellum([
+    ...desk,
+    'open',
+    '--as',
+    agent,
+    ...flags,
+    ...where,
+    words,
+  ]);
+
+  return Number(/#(\d+) is on/u.exec(said)?.[ 1 ]);
+};
+const answer = (...lines) =>
+  vellum([ ...desk, 'answer', '--as', agent ], lines.join('\n'));
+const list = (...numbers) =>
+  vellum([ ...desk, '--as', agent, ...numbers.map(String) ]);
+const of = async (number) =>
+  (await (await fetch(api)).json()).comments.find(
+    (one) => one.number === number,
+  );
+const stands = (number, is) =>
+  until(
+    () => of(number),
+    (one) => one?.asks?.is === is,
+  );
+const open = async (number) => {
+  ab('open', `${ url }/${ home }/comment/${ number }`);
+  await until(
+    () => row(number),
+    (found) => found?.isOpen,
+  );
+  // what opened a moment ago takes no answer yet
+  await rest(500);
+};
+/** one comment of the list, as he sees it */
+const row = (number) =>
+  js((one) => {
+    const found = document.querySelector(`[data-comment="${ one }"]`);
+    const tick = found?.querySelector('[data-tick]');
+
+    return (
+      found && {
+        hasReplay: found.querySelector('[data-replay]') !== null,
+        isOpen:    found.querySelector('textarea') !== null,
+        isReplay:  found.querySelector('[data-replay]')?.ariaPressed === 'true',
+        isTicked:  tick?.ariaPressed === 'true',
+        line:      found.querySelector('textarea')?.value,
+        standing:  found.querySelector('[data-standing]')?.textContent,
+        tick:      tick?.textContent,
+      }
+    );
+  }, number);
+const command = (name) =>
+  js((pressed) => {
+    (document.activeElement ?? document.body).dispatchEvent(
+      new KeyboardEvent('keydown', {
+        bubbles: true,
+        key:     pressed,
+        metaKey: true,
+      }),
+    );
+  }, name);
+const inLine = () =>
+  js(() => document.querySelector('[data-line*="/reply/"]').focus());
+const SEND = isCanvas ? 'call an agent' : 'send …';
+const handedOver = async () =>
+  (await (await fetch(api)).json()).unsent === 0 ||
+  (await (await fetch(api)).json()).unsentComments === 0;
+
+// 6e-2: a plain comment
+const plain = ask('The margin is 24 px now.');
+await open(plain);
+const plainRow = row(plain);
+key('Enter');
+check(
+  'a plain comment has no tick, and Enter goes to its line',
+  plainRow.tick === undefined &&
+    !plainRow.hasReplay &&
+    js(() => document.activeElement?.dataset.line?.includes('/reply/')),
+  plainRow,
+);
+
+// 6e-1: tick, reload, send, a next round
+const first = ask('Shall the name be bigger?', '--pick', 'yes, 20 px');
+await open(first);
+inLine();
+type('only on the phone');
+key('Enter');
+const now = row(first) ?? {};
+check(
+  'a tick by Enter shows at once',
+  now.standing?.startsWith('ticked') || now.isTicked,
+  now,
+);
+await stands(first, 'ticked');
+await open(first);
+const back = row(first);
+check(
+  'his tick and his words are there after a reload',
+  back.tick?.startsWith('ready') &&
+    back.line === '' &&
+    (await of(first)).words.filter(({ by }) => by === 'dima').length === 1,
+  back,
+);
+await pressButton(SEND);
+await until(handedOver, Boolean);
+const read = list(first);
+check(
+  'the agent reads «ticked», what it says yes to, and his words, once',
+  read.includes('ticked, yes to «yes, 20 px»: do it, then resolve it') &&
+    read.split('only on the phone').length === 2 &&
+    read.includes('dima ticked it'),
+  read,
+);
+answer(`#${ first } reply And the colour?`, `#${ first } pick blue`);
+await stands(first, 'open');
+await open(first);
+key('a');
+await stands(first, 'replay');
+await open(first);
+key('a');
+const bare = await stands(first, 'open');
+check(
+  '`a` twice before an agent read it leaves no trace',
+  bare.words.length === 3,
+  bare,
+);
+await rest(500);
+key('a');
+const again = await stands(first, 'replay');
+check(
+  'a next round stands under the same number, and `a` asks for one more',
+  again.asks.pick === 'blue' &&
+    again.words.length === 4 &&
+    list(first).includes('replay: reply with the next round'),
+  again,
+);
+await pressButton(SEND);
+await until(handedOver, Boolean);
+
+// what is not a tick
+const second = ask('Is the shadow too strong?', '--ask');
+await open(second);
+const tickAt = () =>
+  js((one) => {
+    const { height, width, x, y } = document
+      .querySelector(`[data-comment="${ one }"] [data-tick]`)
+      .getBoundingClientRect();
+
+    return [ x + width / 2, y + height / 2 ];
+  }, second);
+const hold = async (ms) => {
+  const [ x, y ] = tickAt();
+  ab('mouse', 'move', String(x), String(y));
+  ab('mouse', 'down');
+  await rest(ms);
+  ab('mouse', 'up');
+};
+await hold(600);
+await rest(300);
+check(
+  'a hold let go late does nothing',
+  (await of(second)).words.length === 1,
+  await of(second),
+);
+inLine();
+type('hm, a little');
+js(() => document.activeElement.blur());
+const left = await until(
+  () => of(second),
+  (one) => one.words.length === 2,
+);
+await rest(300);
+check(
+  'words left in the line are kept, and are no answer until the tick',
+  left.asks.is === 'open' &&
+    left.turn === 'dima' &&
+    row(second).standing === 'not ticked' &&
+    button(SEND) === null,
+  left,
+  row(second),
+);
+await hold(1300);
+const held = await stands(second, 'ticked');
+await until(handedOver, Boolean);
+check(
+  'a hold ticks and sends at once',
+  held.asks.is === 'ticked' && (await handedOver()),
+  held,
+);
+await open(second);
+press(tickAt());
+const undone = await stands(second, 'open');
+check(
+  'taken back after it was sent, the agent hears of it',
+  undone.isUnsent && list(second).includes('dima took his answer back'),
+  undone,
+);
+await open(second);
+command('Enter');
+await stands(second, 'ticked');
+await until(handedOver, Boolean);
+check('⌘Enter ticks and sends', await handedOver(), await of(second));
+
+// a key out of a live board is no answer of his
+const third = ask('Keep the footer?', '--pick', 'keep it');
+await open(third);
+js(() => {
+  const frame = document.createElement('iframe');
+  frame.id = 'probe';
+  document.body.append(frame);
+  frame.focus();
+  frame.contentWindow.focus();
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }));
+});
+await rest(400);
+const inFrame = js(() => document.activeElement.id);
+check(
+  'a key while a board has the focus answers nothing',
+  inFrame === 'probe' && (await of(third)).words.length === 1,
+  inFrame,
+  await of(third),
+);
+
+// 6e-4: by keys alone, two that ask with a remark between them
+list(first, second, third, plain);
+answer(...[ first, second, third, plain ].map((one) => `#${ one } resolve done`));
+const [ a, remark, b ] = [
+  ask('Shall I cut the log?', '--ask'),
+  ask('I moved the clock.'),
+  ask('Shall I keep the old name?', '--pick', 'keep it'),
+];
+await open(b);
+key('Enter');
+await stands(b, 'ticked');
+await rest(500);
+const next = js(() => location.pathname);
+key('j');
+await rest(500);
+if (!js(() => location.pathname).endsWith(`/${ a }`)) key('j');
+await rest(500);
+key('Enter');
+const both = [ await stands(b, 'ticked'), await stands(a, 'ticked') ];
+check(
+  'two answered by keys alone, and he typed no word',
+  both.every(
+    ({ asks, words }) => asks.is === 'ticked' && words[ 1 ].text === '',
+  ) &&
+    (await of(remark)).words.length === 1 &&
+    next.endsWith(`/${ remark }`),
+  next,
+  both,
+);
+
+// 6e-3: a dead server between the tick and the send, and a second tab
+const fourth = ask('Shall I ship it?', '--pick', 'ship it');
+await open(fourth);
+process.kill(server);
+await until(isUp, (is) => !is);
+key('Enter');
+await rest(300);
+const kept = row(fourth);
+await pressButton(SEND);
+ab('tab', 'new', `${ url }/none`);
+server = serve();
+await until(isUp, Boolean);
+ab('open', `${ url }/${ home }/comment/${ fourth }`);
+await stands(fourth, 'ticked');
+await until(handedOver, Boolean);
+await rest(1500);
+const landed = await of(fourth);
+check(
+  'a tick and a send to a dead server both land, once, also with a second tab',
+  kept.standing === 'ticked, not saved yet' &&
+    landed.asks.is === 'ticked' &&
+    landed.words.length === 2 &&
+    (await handedOver()),
+  kept,
+  landed,
+);
+
+// a tick on the round before
+// the other tab would send it: a fresh browser has one
+ab('close');
+list(fourth);
+answer(`#${ fourth } reply Shall I tell everybody?`, `#${ fourth } pick tell them`);
+await stands(fourth, 'open');
+await open(fourth);
+ab('network', 'route', '**/comments', '--abort');
+key('Enter');
+await rest(300);
+answer(`#${ fourth } reply Or wait a day?`, `#${ fourth } pick wait`);
+ab('network', 'unroute');
+await rest(3000);
+const late = await of(fourth);
+const told = js(
+  () => document.querySelector('[data-unsaved]')?.innerText ?? '',
+);
+check(
+  'a tick pressed on the round before is refused in words, and not pressed again on the new one',
+  late.asks.is === 'open' &&
+    told.includes('said more since') &&
+    !told.includes('press it again'),
+  late,
+  told,
+);
+
+tally(`asking, ${ part }`);

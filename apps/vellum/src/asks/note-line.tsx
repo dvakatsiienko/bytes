@@ -6,8 +6,8 @@ import type { AskView, BoardView } from '../../wire/index.ts';
 import { hasChoice, hasNotes, isLocked, isSent } from '@/asks/ask-order.ts';
 import type { Draft } from '@/asks/drafts.ts';
 import { dropDraft, restoreDraft, settleDraft } from '@/asks/drafts.ts';
-import { TickButton } from '@/asks/tick-button';
 import { addPress, isPressed, noteAsComment } from '@/outbox';
+import { TickButton } from '@/tick';
 import { offerUndo } from '@/undo';
 
 /**
@@ -20,6 +20,9 @@ export const NoteLine = (props: NoteLineProps) => {
   const { ask } = props;
   const hasDraft = props.line.trim() !== '';
   const canTick = hasDraft || hasChoice(ask) || hasNotes(ask);
+  // he took it back and said nothing new: what sends is the button that tells it
+  const isTakenBack =
+    ask.answer?.sentPick !== undefined && !(hasChoice(ask) || hasDraft);
   // the one line for both, so a pin that comes back while he types leaves it under his hands
   const isComment = ask.isMoved && props.hasBoard;
   if (isLocked(ask) && !isComment)
@@ -108,11 +111,12 @@ export const NoteLine = (props: NoteLineProps) => {
         />
         { isComment ? null : (
           <TickButton
-            ask = { ask }
             canTick = { canTick }
-            hasDraft = { hasDraft }
             hintId = { hintId }
-            isLast = { props.isLast }
+            holding = { JSON.stringify([ ask.id, ask.state, ask.answer ]) }
+            isRoundEnd = { props.isLast && canTick && !isTakenBack }
+            isSent = { isSent(ask) && !hasDraft }
+            isTicked = { ask.state !== 'open' && !hasDraft }
             onTick = { props.onTick }
             onUntick = { props.onUntick }
           />

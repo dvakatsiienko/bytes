@@ -5,7 +5,7 @@ import { Kbd } from '@ui/kit/components/kbd';
 import type { CommentView } from '../../wire/index.ts';
 import { commentPath, commentsPath } from '../../wire/index.ts';
 import type { useWriteComment } from '@/comments/client.ts';
-import { sawOf } from '@/comments/client.ts';
+import { asksNow, sawOf } from '@/comments/client.ts';
 import { Comment } from '@/comments/comment';
 import { groupOf, groupsOf, nextNeedsYou } from '@/comments/comment-order.ts';
 import type { Placed } from '@/comments/comment-order.ts';
@@ -22,7 +22,7 @@ import { agentNames } from '@/comments/spoken.ts';
 import { ANY_AGENT, waitsFor } from '@/comments/standing.ts';
 import { Refusals } from '@/comments/word-line';
 import { handleLinkClick, letterOf, navigate, UNREAD_MS } from '@/nav';
-import { isPressed } from '@/outbox';
+import { isPressed, outboxNow } from '@/outbox';
 import { AddedPictures } from '@/pictures';
 import { offerUndo } from '@/undo';
 
@@ -84,6 +84,39 @@ export const CommentPanel = (props: CommentPanelProps) => {
 
   // the same hand must not resolve what opened by itself a moment ago
   const openedAtRef = useRef(Number.NEGATIVE_INFINITY);
+  const openNext = (after: number) => {
+    const next = nextNeedsYou(
+      job.comments.filter((comment) => !write.isAnswered(comment)),
+      after,
+    );
+    if (next === undefined) return;
+    openedAtRef.current = performance.now();
+    navigate(commentPath(job.name, next));
+  };
+  const answerAsk = (
+    comment: CommentView,
+    is: 'off' | 'replay' | 'tick',
+    sendNow: boolean,
+  ) => {
+    write.mark(comment, is, sendNow);
+    if (is === 'off') return;
+    // the same hand must not take it back when no other one opens
+    openedAtRef.current = performance.now();
+    openNext(comment.number);
+  };
+  /** Enter on an open one that asks; true when it is no key for his line */
+  const pressTick = useEffectEvent((sendNow: boolean) => {
+    if (open?.asks === undefined || open.state !== 'open') return false;
+    const asks = asksNow(outboxNow(), job.name, open);
+    // an answer in his name comes from the page itself, never out of a live board
+    if (document.activeElement instanceof HTMLIFrameElement) return true;
+    if (performance.now() - openedAtRef.current < UNREAD_MS) return true;
+    if (asks?.is === 'open' || sendNow) answerAsk(open, 'tick', sendNow);
+    else if (open.isUnsent || open.turn === 'dima')
+      answerAsk(open, 'off', false);
+
+    return true;
+  });
   const step = useEffectEvent((direction: 1 | -1) => {
     const index = order.findIndex(({ number }) => number === openComment);
     const next =
@@ -94,20 +127,30 @@ export const CommentPanel = (props: CommentPanelProps) => {
   });
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
-      if (
-        event.repeat ||
-        event.altKey ||
-        event.metaKey ||
-        event.ctrlKey ||
-        isTaken(event.target, event.key)
-      )
+      if (event.repeat || event.altKey || isTaken(event.target, event.key))
         return;
+      if (event.metaKey || event.ctrlKey) {
+        if (event.key === 'Enter' && pressTick(true)) event.preventDefault();
+
+        return;
+      }
       const letter = letterOf(event);
       if (letter === 'j') step(1);
       if (letter === 'k') step(-1);
       if (letter === 'r' && performance.now() - openedAtRef.current > UNREAD_MS)
         document.querySelector<HTMLElement>('[data-resolve]')?.click();
+      if (
+        letter === 'a' &&
+        !(document.activeElement instanceof HTMLIFrameElement) &&
+        performance.now() - openedAtRef.current > UNREAD_MS
+      )
+        document.querySelector<HTMLElement>('[data-replay]')?.click();
       if (event.key === 'Enter') {
+        if (pressTick(false)) {
+          event.preventDefault();
+
+          return;
+        }
         const line = document.querySelector<HTMLTextAreaElement>(
           '[data-line*="/reply/"]',
         );
@@ -132,15 +175,8 @@ export const CommentPanel = (props: CommentPanelProps) => {
           isOpen = { comment.number === openComment }
           job = { job }
           write = { write }
-          onDone = { () => {
-            const next = nextNeedsYou(
-              job.comments.filter(({ number }) => !write.isAnswered(number)),
-              comment.number,
-            );
-            if (next === undefined) return;
-            openedAtRef.current = performance.now();
-            navigate(commentPath(job.name, next));
-          } }
+          onDone = { () => openNext(comment.number) }
+          onMark = { answerAsk }
         />
       );
     });

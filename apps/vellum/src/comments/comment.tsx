@@ -1,9 +1,9 @@
 import type { MouseEvent } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { Kbd } from '@ui/kit/components/kbd';
 import { cn } from 'cn';
-import { MapPinOffIcon } from 'lucide-react';
+import { CheckIcon, MapPinOffIcon, RotateCcwIcon } from 'lucide-react';
 
 import type { CommentView, CommentWord } from '../../wire/index.ts';
 import {
@@ -17,24 +17,33 @@ import { isAdding, useAdding } from '@/comments/adding.ts';
 import type { useWriteComment } from '@/comments/client.ts';
 import { sawOf } from '@/comments/client.ts';
 import type { CommentHome, Draft } from '@/comments/drafts.ts';
-import { draftOf, dropDraft, lineName, typeLine } from '@/comments/drafts.ts';
+import {
+  draftOf,
+  dropDraft,
+  isEmpty,
+  lineName,
+  typeLine,
+  useDrafts,
+} from '@/comments/drafts.ts';
 import {
   agentName,
   agentNames,
   spokenName,
   typedIn,
 } from '@/comments/spoken.ts';
-import { standingOf } from '@/comments/standing.ts';
+import { standingWith } from '@/comments/standing.ts';
 import { WordLine } from '@/comments/word-line';
 import { MiddleCut } from '@/middle-cut';
 import {
   handleLinkClick,
   handleRowClick,
   IN_PLACE,
+  leaveLine,
   navigate,
   useInSight,
 } from '@/nav';
 import { AddedPictures, PictureCount } from '@/pictures';
+import { ignoreRepeat, TickButton } from '@/tick';
 
 /** one comment of the list: its topic first, what it is on last; open, it shows all that was said and takes his answer */
 export const Comment = (props: CommentProps) => {
@@ -50,7 +59,8 @@ export const Comment = (props: CommentProps) => {
     [ first, last ].filter((word) => word && typedIn(word) === ''),
   );
   const isUnsaved = write.isUnsaved(comment.number);
-  const standing = isUnsaved ? 'not saved yet' : standingOf(comment);
+  const asks = write.asksOf(comment);
+  const standing = standingWith(comment, asks, isUnsaved);
 
   return (
     // by keyboard its link opens it
@@ -144,6 +154,7 @@ export const Comment = (props: CommentProps) => {
       { isOpen ? (
         <div className = 'flex flex-col gap-3.5 px-3.5 pt-1.5'>
           { first ? <SaidBy className = 'pl-12.5' word = { first } /> : null }
+          { first ? <AgentsPick word = { first } /> : null }
           { first?.pictures ? (
             <AddedPictures isSaved home = { job.name } names = { first.pictures } />
           ) : null }
@@ -160,10 +171,12 @@ export const Comment = (props: CommentProps) => {
           />
           { isMoved ? <MovedNote comment = { comment } /> : null }
           <Answer
+            asks = { asks }
             comment = { comment }
             job = { job.name }
             write = { write }
             onDone = { props.onDone }
+            onMark = { props.onMark }
           />
         </div>
       ) : null }
@@ -225,7 +238,7 @@ const MovedNote = (props: { comment: CommentView }) => {
 };
 
 const SaidBy = (props: { className?: string; word: CommentWord }) => {
-  const { at, by, kind } = props.word;
+  const { at, by, kind, mark } = props.word;
 
   return (
     <p
@@ -234,10 +247,23 @@ const SaidBy = (props: { className?: string; word: CommentWord }) => {
         props.className,
       ) }>
       <span className = 'font-semibold text-foreground'>{ nameOf(by) }</span>
-      { DID[ kind ] }
+      { mark ? MARKED[ mark ] : DID[ kind ] }
       <time className = 'ml-auto tabular-nums' dateTime = { at }>
         { timeOf(at) }
       </time>
+    </p>
+  );
+};
+
+/** what a tick says yes to */
+const AgentsPick = (props: { word: CommentWord }) => {
+  const { by, pick } = props.word;
+  if (pick === undefined) return null;
+
+  return (
+    <p data-pick className = 'text-sm wrap-anywhere'>
+      <span className = 'text-muted-foreground'>{ nameOf(by) } would take:</span>{ ' ' }
+      <span className = 'select-text'>{ pick }</span>
     </p>
   );
 };
@@ -256,6 +282,7 @@ const Words = (props: { home: string; words: readonly CommentWord[] }) => {
         { typedIn(word) ? (
           <p className = 'whitespace-pre-wrap select-text'>{ word.text }</p>
         ) : null }
+        <AgentsPick word = { word } />
         { word.pictures ? (
           <AddedPictures isSaved home = { props.home } names = { word.pictures } />
         ) : null }
@@ -286,10 +313,11 @@ const UnsavedWords = (props: {
 /** his line under it, and what else he can do with it */
 const Answer = (
   props: Omit<CommentProps, 'isMoved' | 'isNext' | 'isOpen' | 'job'> & {
-    job: string;
+    asks: CommentView[ 'asks' ];
+    job:  string;
   },
 ) => {
-  const { comment, job, write } = props;
+  const { asks, comment, job, write } = props;
   const { number } = comment;
   const reply = lineName(job, 'reply', number);
   const reword = lineName(job, 'reword', number);
@@ -302,6 +330,9 @@ const Answer = (
   const { canReword } = comment;
   const [ opening ] = comment.words;
   const { count: adding } = useAdding(reword);
+  const hintId = useId();
+  const { count: replyAdding } = useAdding(reply);
+  const drafts = useDrafts();
   useEffect(() => {
     const draft = draftOf(reword);
     // one that waits for a picture is saved by itself
@@ -360,6 +391,12 @@ const Answer = (
   }
 
   const save = () => write.saveLine(reply);
+  const isAsking = asks !== undefined && comment.state === 'open';
+  const isLineEmpty = isEmpty(drafts[ reply ]) && replyAdding === 0;
+  const answer = (is: 'off' | 'replay' | 'tick', sendNow = false) => {
+    props.onMark(comment, is, sendNow);
+    if (is !== 'off') leaveLine();
+  };
   const pressResolve = () => {
     write.resolve(number, saw);
     // the press kept the focus in the line, and he is done with it
@@ -372,23 +409,71 @@ const Answer = (
     <div className = 'flex flex-col gap-2'>
       <WordLine
         about = { about }
-        hint = { hintOf(comment) }
+        hintId = { hintId }
         label = { `answer comment ${ number }` }
         name = { reply }
-        placeholder = { placeholderOf(comment) }
+        placeholder = { isAsking ? 'add a note' : placeholderOf(comment) }
+        beside = {
+          isAsking ? (
+            <TickButton
+              canTick
+              hintId = { hintId }
+              holding = { JSON.stringify([ number, asks.is, saw ]) }
+              isTicked = { asks.is === 'ticked' && isLineEmpty }
+              isSent = {
+                asks.is === 'ticked' && isLineEmpty && isHeard(comment, asks)
+              }
+              onTick = { (sendNow) => answer('tick', sendNow) }
+              onUntick = { () => answer('off') }
+            />
+          ) : null
+        }
+        hint = {
+          isAsking ? askingHintOf(comment, asks, isLineEmpty) : hintOf(comment)
+        }
         // more words on one that waits for an agent end nothing
         onEnter = { () => {
-          if (comment.turn === 'dima') props.onDone();
+          if (comment.turn === 'dima' && !isAsking) props.onDone();
         } }
         onLeave = { save }
         onSave = { save }
+        onSubmit = {
+          isAsking
+            ? (sendNow) => {
+                // a second Enter in the empty line takes nothing back
+                if (asks.is === 'open' || !isLineEmpty || sendNow)
+                  props.onMark(comment, 'tick', sendNow);
+              }
+            : undefined
+        }
       />
       <div className = 'flex flex-wrap items-center gap-1.5'>
+        { isAsking ? (
+          <Button
+            data-replay
+            aria-pressed = { asks.is === 'replay' && isLineEmpty }
+            className = 'key h-9 rounded-xl px-3.5'
+            title = 'ask for another round, with your words when there are some'
+            variant = 'ghost'
+            onClick = { () =>
+              answer(asks.is === 'replay' && isLineEmpty ? 'off' : 'replay')
+            }
+            onKeyDown = { ignoreRepeat }
+            onMouseDown = { keepFocus }>
+            { asks.is === 'replay' && isLineEmpty ? (
+              <CheckIcon aria-hidden />
+            ) : (
+              <RotateCcwIcon aria-hidden />
+            ) }
+            replay <Kbd>a</Kbd>
+          </Button>
+        ) : null }
         { isOwn && comment.state === 'open' ? null : comment.state === 'open' ? (
           <Button
             data-resolve
-            className = 'key h-9 rounded-xl px-3.5'
+            className = { isAsking ? undefined : 'key h-9 rounded-xl px-3.5' }
             disabled = { isActing }
+            size = { isAsking ? 'sm' : undefined }
             variant = 'ghost'
             onClick = { pressResolve }
             onMouseDown = { keepFocus }>
@@ -476,6 +561,35 @@ const hintOf = ({ canRemove, state }: CommentView) => {
     : 'Enter saves your answer';
 };
 
+/** an agent was given his last word on it, so it can't be unsaid */
+const isHeard = (
+  { asks, isUnsent, readBy, spot }: CommentView,
+  now: NonNullable<CommentView[ 'asks' ]>,
+) => asks?.is === now.is && (spot ? readBy.length > 0 : !isUnsent);
+
+const askingHintOf = (
+  comment: CommentView,
+  asks: NonNullable<CommentView[ 'asks' ]>,
+  isLineEmpty: boolean,
+) => {
+  const { is, pick } = asks;
+  if (!isLineEmpty) return 'Enter saves this and ticks it';
+  if (is === 'open')
+    return pick === undefined
+      ? 'Enter or the tick says yes'
+      : 'Enter or the tick says yes to what is proposed';
+  if (isHeard(comment, asks)) return 'an agent has your answer';
+
+  return comment.spot
+    ? 'ready: any agent can read it now'
+    : 'ready: it goes with the next send';
+};
+
+const MARKED = {
+  off:    'took the answer back',
+  replay: 'asked for another round',
+  tick:   'ticked it',
+} as const;
 const DID = {
   open:    '',
   reopen:  'opened it again',
@@ -510,5 +624,11 @@ interface CommentProps {
   job:     CommentHome;
   /** he answered or resolved it */
   onDone:  () => void;
-  write:   ReturnType<typeof useWriteComment>;
+  /** he answered one that asks, or took that back */
+  onMark: (
+    comment: CommentView,
+    is: 'off' | 'replay' | 'tick',
+    sendNow: boolean,
+  ) => void;
+  write: ReturnType<typeof useWriteComment>;
 }

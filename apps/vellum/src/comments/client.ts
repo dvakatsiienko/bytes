@@ -3,6 +3,7 @@ import type {
   CommentView,
   CommentWrite,
 } from '../../wire/index.ts';
+import { wordsOfMark } from '../../wire/index.ts';
 import { forgetRefusals, isPutOff } from '@/comments/adding.ts';
 import type { Draft } from '@/comments/drafts.ts';
 import {
@@ -17,6 +18,9 @@ import { PICTURE_ALONE } from '@/comments/spoken.ts';
 import {
   addPress,
   isPressed,
+  isStopped,
+  outboxNow,
+  pressSend,
   throwAwayStopped,
   unsavedOf,
   useOutbox,
@@ -54,7 +58,7 @@ export const useWriteComment = (job: string) => {
   };
 
   /** the words of a line, once it is left; false for an empty one, which says nothing */
-  const saveNow = (name: string, kind?: Draft[ 'kind' ], saw?: number) => {
+  const saveNow = (name: string, kind?: Draft[ 'kind' ], ends: Ending = {}) => {
     const typed = draftOf(name);
     if (!typed) return false;
     forgetRefusals(name);
@@ -65,8 +69,11 @@ export const useWriteComment = (job: string) => {
     }
     const draft = { ...typed, kind: kind ?? typed.kind };
     if (!isPressed(draft.key))
-      write(saidOf(draft), [ writeOf(draft, saw) ], false, () =>
-        settleDraft(name, draft),
+      write(
+        ends.mark ? markSaid(ends.mark, draft) : saidOf(draft),
+        [ writeOf(draft, ends) ],
+        false,
+        () => settleDraft(name, draft),
       );
 
     return true;
@@ -79,7 +86,7 @@ export const useWriteComment = (job: string) => {
   const resolve = (number: number, saw: number) => {
     const name = lineName(job, 'reply', number);
     const end = () => {
-      if (!saveNow(name, 'resolve', saw))
+      if (!saveNow(name, 'resolve', { saw }))
         write(`resolve #${ number }`, [
           {
             comment: number,
@@ -89,6 +96,40 @@ export const useWriteComment = (job: string) => {
             text:    '',
           },
         ]);
+    };
+    if (!isPutOff(name, { do: end, isEnd: true })) end();
+  };
+
+  /** his answer to one that asks: words typed already go with it, and a hold hands it over at once */
+  const mark = (comment: CommentView, is: Mark, sendNow = false) => {
+    const { number } = comment;
+    const name = lineName(job, 'reply', number);
+    const saw = sawOf(comment);
+    const end = () => {
+      // taking it back leaves the line as it is
+      if (is === 'off' || !saveNow(name, 'reply', { mark: is, saw })) {
+        const id = crypto.randomUUID();
+        addPress({
+          body: {
+            by:     'dima',
+            writes: [
+              {
+                comment: number,
+                id,
+                kind:    'reply',
+                mark:    is,
+                saw,
+                text:    wordsOfMark(is, comment.asks?.pick),
+              },
+            ],
+          },
+          call: 'comments',
+          id,
+          job,
+          says: markSaid(is, { to: { comment: number } }),
+        });
+      }
+      if (sendNow) pressSend(job, 'send what was ready');
     };
     if (!isPutOff(name, { do: end, isEnd: true })) end();
   };
@@ -115,6 +156,7 @@ export const useWriteComment = (job: string) => {
   );
 
   return {
+    asksOf:   (comment: CommentView) => asksNow(outbox, job, comment),
     /** a resolve, a reopen or a take back of it is on its way: a second press would be refused */
     isActing: (number: number) =>
       writes.some(
@@ -125,11 +167,12 @@ export const useWriteComment = (job: string) => {
           one.comment === number,
       ),
     /** his answer to it, or its end, is on its way: it waits for him no more */
-    isAnswered: (number: number) =>
+    isAnswered: (comment: CommentView) =>
+      (asksNow(outboxNow(), job, comment)?.is ?? 'open') !== 'open' ||
       writes.some(
         (one) =>
-          (one.kind === 'reply' || one.kind === 'resolve') &&
-          one.comment === number,
+          (one.kind === 'resolve' || (one.kind === 'reply' && !comment.asks)) &&
+          one.comment === comment.number,
       ),
     /** something he pressed on it did not reach the server */
     isUnsaved: (number: number) =>
@@ -143,6 +186,7 @@ export const useWriteComment = (job: string) => {
               one.comment === number,
           ),
       ),
+    mark,
     resolve,
     saveLine,
     /** his words under a comment that the server does not have */
@@ -170,13 +214,35 @@ export const useWriteComment = (job: string) => {
   };
 };
 
+/** what he answered on one that asks, his presses on their way included: a key can come before the page has drawn the one before it */
+export const asksNow = (
+  { landed, presses }: ReturnType<typeof outboxNow>,
+  job: string,
+  { asks, number }: CommentView,
+) =>
+  asks &&
+  [ ...landed, ...presses ]
+    .flatMap((press) =>
+      press.call === 'comments' && press.job === job && !isStopped(press)
+        ? press.body.writes
+        : [],
+    )
+    .reduce(
+      (now, one) =>
+        one.kind === 'reply' && one.comment === number
+          ? { ...now, is: MARKED[ one.mark ?? 'off' ] }
+          : now,
+      asks,
+    );
+const MARKED = { off: 'open', replay: 'replay', tick: 'ticked' } as const;
+
 /** how much agents have said on it, as he sees it: the server asks him again when it is more */
 export const sawOf = ({ words }: CommentView) =>
   words.filter(({ by }) => by !== 'dima').length;
 
 const writeOf = (
   { key, kind, pictures, text: typed, to }: Draft,
-  saw: number | undefined,
+  { mark, saw }: Ending,
 ): CanvasWrite | CommentWrite => {
   // an older build reads a comment with no words as a broken line
   const text = typed.trim() === '' && pictures?.length ? PICTURE_ALONE : typed;
@@ -201,8 +267,23 @@ const writeOf = (
 
   return kind === 'resolve'
     ? { ...about, kind, saw }
-    : { ...about, kind: kind === 'open' ? 'reply' : kind };
+    : {
+        ...about,
+        kind: kind === 'open' ? 'reply' : kind,
+        ...(mark ? { mark, saw } : {}),
+      };
 };
+
+const markSaid = (is: Mark, { to }: Pick<Draft, 'to'>) =>
+  `${ { off: 'take the answer back on', replay: 'another round on', tick: 'tick' }[ is ] } ${ calledIn(to) }`;
+
+type Mark = 'off' | 'replay' | 'tick';
+
+/** what goes with the words of a line, when he does more than leave it */
+interface Ending {
+  mark?: Mark;
+  saw?:  number;
+}
 
 const saidOf = ({ kind, to }: Draft) => {
   if (!('comment' in to)) return `a comment on ${ calledIn(to) }`;

@@ -61,7 +61,7 @@ export const UnsavedPresses = (props: {
           not done: { press.refused }
         </p>
         <div className = '-ml-2.5 flex flex-wrap gap-1'>
-          { isGone ? null : (
+          { isGone || isMark(press) ? null : (
             <Button
               size = 'sm'
               variant = 'ghost'
@@ -145,6 +145,13 @@ export const UnsavedPresses = (props: {
     </section>
   );
 };
+
+/** a tick is a yes to what he read: refused, the question changed, and he ticks the new one himself */
+const isMark = (press: Press) =>
+  press.call === 'comments' &&
+  press.body.writes.some(
+    (write) => write.kind === 'reply' && write.mark !== undefined,
+  );
 
 const throwAway = (press: Press) =>
   offerUndo(`thrown away: ${ press.says }`, outbox.throwAway(press));
@@ -272,7 +279,10 @@ const asWords = (press: Press): Press => {
   }
   if (press.call !== 'comments') return press;
   const writes = press.body.writes.map((write) =>
-    (write.kind === 'resolve' || write.kind === 'reword') && write.text !== ''
+    ((write.kind === 'resolve' || write.kind === 'reword') &&
+      write.text !== '') ||
+    // with no words of his own the text is the mark said in words
+    (write.kind === 'reply' && write.mark && press.text !== undefined)
       ? {
           comment:  write.comment,
           id:       write.id,

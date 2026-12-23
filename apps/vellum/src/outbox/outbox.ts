@@ -366,7 +366,9 @@ export const isOnlyWords = (press: Press) =>
   press.call === 'answer'
     ? press.body.pick === null && press.body.isReady === undefined
     : press.call === 'comments' &&
-      press.body.writes.every(({ kind }) => kind === 'reply');
+      press.body.writes.every(
+        (write) => write.kind === 'reply' && write.mark === undefined,
+      );
 
 const subjectsOf = (press: Press): readonly (number | string)[] => {
   switch (press.call) {
@@ -423,7 +425,13 @@ export const onTheWayOf = (
               ({ number }) => number === write.comment,
             );
 
-            return comment?.isUnsent ? [] : [ write.comment ];
+            // words beside a question go with their tick alone
+            const isWaiting =
+              comment?.asks &&
+              write.kind === 'reply' &&
+              (write.mark ?? 'off') === 'off';
+
+            return comment?.isUnsent || isWaiting ? [] : [ write.comment ];
           })
         : [],
     ),

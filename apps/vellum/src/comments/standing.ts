@@ -35,3 +35,23 @@ export const standingOf = (comment: CommentView) => {
 
   return readBy.length > 0 ? `read by ${ agentNames(readBy) }` : 'sent';
 };
+
+/** the same with what he answered on one that asks in front; words with no tick are no answer, and that is said */
+export const standingWith = (
+  comment: CommentView,
+  asks: CommentView[ 'asks' ],
+  isUnsaved: boolean,
+) => {
+  const standing = isUnsaved ? 'not saved yet' : standingOf(comment);
+  if (!asks || comment.state !== 'open') return standing;
+  if (asks.is !== 'open')
+    return [
+      asks.is,
+      isUnsaved || comment.turn === 'agent' ? standing : undefined,
+    ]
+      .filter(Boolean)
+      .join(', ');
+  const last = comment.words.at(-1);
+
+  return standing ?? (last?.by === 'dima' ? 'not ticked' : undefined);
+};
