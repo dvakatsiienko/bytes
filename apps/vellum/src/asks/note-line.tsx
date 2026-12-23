@@ -65,9 +65,9 @@ export const NoteLine = (props: NoteLineProps) => {
   })();
 
   return (
-    <div className = 'note-bar -mx-3.5 -mb-3.5 flex flex-col gap-1.5 rounded-b-2xl px-3.5 pt-2 pb-3.5'>
+    <div className = 'note-bar -mx-3.5 -mb-3.5 flex flex-col gap-1.5 rounded-b-2xl px-3.5 pt-2 pb-3.5 max-md:pt-1 max-md:pb-2'>
       <form
-        className = 'flex flex-col gap-2'
+        className = 'flex flex-col gap-2 max-md:gap-1'
         onSubmit = { (event) => {
           event.preventDefault();
           // with nothing said it takes the recommendation, when there is one
@@ -75,7 +75,7 @@ export const NoteLine = (props: NoteLineProps) => {
         } }>
         <Textarea
           aria-describedby = { hintId }
-          className = 'well max-h-[min(12.5rem,30dvh)] min-h-11 resize-none rounded-xl px-3 py-3 max-md:max-h-[18dvh]'
+          className = 'well max-h-[min(12.5rem,30dvh)] min-h-11 resize-none rounded-xl px-3 py-3 max-md:max-h-[18dvh] max-md:min-h-10 max-md:py-2'
           placeholder = { placeholder }
           rows = { 1 }
           value = { props.line }

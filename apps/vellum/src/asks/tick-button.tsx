@@ -40,7 +40,7 @@ export const TickButton = (props: TickButtonProps) => {
     <Button
       aria-describedby = { props.hintId }
       aria-pressed = { isTicked }
-      className = 'key key-lit relative h-11 min-w-22 overflow-hidden rounded-xl'
+      className = 'key key-lit relative h-11 min-w-22 overflow-hidden rounded-xl max-md:h-10'
       disabled = { !props.canTick }
       type = 'button'
       variant = 'ghost'
