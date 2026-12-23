@@ -243,7 +243,10 @@ try {
     link === '/own/board/one' &&
       loupe.path === link &&
       drawn === 'one.dc.html' &&
-      filesIn(jobs).join() === before.join() &&
+      // vellum's own folder beside copied jobs, with the key of its boards' addresses
+      filesIn(jobs)
+        .filter((file) => !file.startsWith(join(jobs, '.vellum')))
+        .join() === before.join() &&
       filesIn(join(root, 'frame')).length === 1 &&
       !texts.some((file) => readFileSync(file, 'utf8').includes(TOKEN)),
     link,

@@ -21,7 +21,7 @@ export const TickButton = (props: TickButtonProps) => {
     if (isSent) return 'sent';
     if (isTicked) return 'ready';
 
-    return props.sends ?? 'tick';
+    return props.sends ?? props.says ?? 'tick';
   })();
 
   return (
@@ -64,7 +64,7 @@ export const TickButton = (props: TickButtonProps) => {
         ) }
       />
       { label }
-      { label === 'tick' ? <Kbd>⏎</Kbd> : null }
+      { isSent || isTicked || props.sends ? null : <Kbd>⏎</Kbd> }
     </Button>
   );
 };
@@ -83,6 +83,8 @@ export interface TickButtonProps {
   isTicked:   boolean;
   onTick:     (sendNow: boolean) => void;
   onUntick:   () => void;
+  /** what the tick means, where nothing beside it says so */
+  says?:      string | undefined;
   /** what a tap sends already, in the button's own words */
   sends?:     string | undefined;
 }
