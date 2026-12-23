@@ -29,7 +29,25 @@ export const depthOf = (parts: Parts, id: string) => {
 };
 
 /** where an arrow starts and ends: on the two sides with the most room between them, in one straight line when both reach it */
-export const endsOf = (from: End, to: End, spread: number): Ends => {
+export const endsOf = (one: End, other: End, spread: number): Ends =>
+  endsBetween(edgeToward(one, other), edgeToward(other, one), spread);
+
+/** a section joined to a part in it: the arrow runs inside, from the edge that is nearest to the part */
+const edgeToward = (outer: End, inner: End): End => {
+  const left = inner.x - outer.x;
+  const top = inner.y - outer.y;
+  const right = outer.x + outer.w - (inner.x + inner.w);
+  const bottom = outer.y + outer.h - (inner.y + inner.h);
+  const near = Math.min(left, top, right, bottom);
+  if (near < 0) return outer;
+  if (near === left) return { ...outer, w: 0 };
+  if (near === right) return { ...outer, w: 0, x: outer.x + outer.w };
+  if (near === top) return { ...outer, h: 0 };
+
+  return { ...outer, h: 0, y: outer.y + outer.h };
+};
+
+const endsBetween = (from: End, to: End, spread: number): Ends => {
   const right = to.x - (from.x + from.w);
   const left = from.x - (to.x + to.w);
   const down = to.y - (from.y + from.h);

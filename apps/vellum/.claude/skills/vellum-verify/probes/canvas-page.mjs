@@ -16,6 +16,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { serveCanvas } from './canvas-server.mjs';
 import { app, drive } from './drive.mjs';
 
 const port = Number(process.argv[ 2 ]);
@@ -33,31 +34,14 @@ const one = drive(port, join(root, 'jobs/none'), `canvas-page-${ port }`);
 const two = drive(port, join(root, 'jobs/none'), `canvas-page-${ port }-two`);
 const { ab, check, js, key, press, rest, until } = one;
 
-const serve = async () => {
-  const child = spawn(process.execPath, [ 'server/main.ts' ], {
-    cwd: app,
-    env: {
-      ...process.env,
-      PORT:         String(port),
-      VELLUM_DATA:  join(root, 'data'),
-      VELLUM_JOBS:  join(root, 'jobs'),
-      VELLUM_REPOS: `${ join(root, 'frame') }:${ join(root, 'bytes') }`,
-    },
-    stdio: 'ignore',
+const serve = () =>
+  serveCanvas({
+    ...process.env,
+    PORT:         String(port),
+    VELLUM_DATA:  join(root, 'data'),
+    VELLUM_JOBS:  join(root, 'jobs'),
+    VELLUM_REPOS: `${ join(root, 'frame') }:${ join(root, 'bytes') }`,
   });
-
-  for (let tries = 0; tries < 100; tries += 1) {
-    if (
-      await fetch(`${ url }/api/health`).then(
-        () => true,
-        () => false,
-      )
-    )
-      return child;
-    await rest(50);
-  }
-  throw new Error(`no server on ${ port }`);
-};
 const kill = (child) =>
   new Promise((resolve) => {
     child.on('exit', resolve);
@@ -216,6 +200,92 @@ const lookPart = async () => {
       pressed,
     );
   }
+
+  // presses that come while the view still travels: each counts
+  ab('set', 'viewport', '1440', '900');
+  await open('/canvas/map');
+  const quick = async (name, times, shiftKey = false) => {
+    const where = () => {
+      const { a, e } = new DOMMatrix(
+        document.querySelector('.react-flow__viewport').style.transform,
+      );
+
+      return { x: e, zoom: a };
+    };
+    const before = js(where);
+    js(
+      (pressed, count, isShift) => {
+        let left = count;
+        const timer = setInterval(() => {
+          window.dispatchEvent(
+            new KeyboardEvent('keydown', { key: pressed, shiftKey: isShift }),
+          );
+          left -= 1;
+          if (left === 0) clearInterval(timer);
+        }, 33);
+      },
+      name,
+      times,
+      shiftKey,
+    );
+    await rest(times * 33 + 500);
+    const after = js(where);
+
+    return { by: after.x - before.x, ratio: after.zoom / before.zoom };
+  };
+  const zoomed = await quick('-', 4);
+  const slid = await quick('ArrowRight', 10, true);
+  check(
+    'keys pressed faster than the view travels: four «-» are four steps, ten ⇧→ are ten',
+    Math.abs(zoomed.ratio - 0.8 ** 4) < 0.01 && Math.abs(slid.by + 1200) < 2,
+    zoomed,
+    slid,
+  );
+
+  await post('', { name: 'kinds', repo: 'frame' });
+  await edit('kinds', {
+    does: 'add',
+    kind: 'board',
+    part: { at: [ 0, 0 ], board: 'demo/a.dc.html', size: [ 240, 96 ], text: '' },
+  });
+  await box('kinds', [ 400, 0 ], 'small', { size: [ 4, 4 ] });
+  await open('/canvas/kinds');
+  const kinds = js(() => {
+    const small = document
+      .querySelector('.react-flow__node[data-id="b1"] > [data-id]')
+      .getBoundingClientRect();
+    const zoom = new DOMMatrix(
+      getComputedStyle(document.querySelector('.react-flow__viewport'))
+        .transform,
+    ).a;
+
+    return {
+      board: document.querySelector('.react-flow__node[data-id="d1"]')
+        .innerText,
+      frames: document.querySelectorAll('iframe').length,
+      link:   document.querySelector('.react-flow__attribution a')?.href ?? '',
+      small:  [ small.width / zoom, small.height / zoom ],
+    };
+  });
+  check(
+    "a design board is a box with its name, a small part is as small as its file says, the library's link is there",
+    kinds.board.includes('demo/a.dc.html') &&
+      kinds.frames === 0 &&
+      kinds.small.every((side) => Math.abs(side - 4) < 0.5) &&
+      kinds.link.includes('reactflow'),
+    kinds,
+  );
+  await edit('kinds', { does: 'delete', part: 'b1' });
+  await edit('kinds', { does: 'delete', part: 'd1' });
+  const bare = await until(
+    () => js(() => document.querySelector('.drawing').innerText),
+    (words) => words.includes('nothing is drawn here yet'),
+  );
+  check(
+    'the last part deleted under an open page: it says that nothing is drawn',
+    bare.includes('nothing is drawn here yet'),
+    bare,
+  );
 
   // his own place, zoom and part, while an agent draws; two windows, since one behind the other asks more slowly
   ab('set', 'viewport', '1440', '900');

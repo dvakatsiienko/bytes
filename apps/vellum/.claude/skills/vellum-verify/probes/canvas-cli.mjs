@@ -4,13 +4,14 @@
  * commands at once with the server killed under them, three times; a server
  * that dies with the edit in the log; 20 commands with no server up. All in its own temp folder. Exit 1 on a miss.
  */
-import { execFile, spawn } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer, request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { readCanvas } from '../../../../server/canvas/canvas-file.ts';
+import { serveCanvas } from './canvas-server.mjs';
 
 const app = join(import.meta.dirname, '../../../..');
 const port = Number(process.argv[ 2 ]);
@@ -47,23 +48,7 @@ const rest = (ms) =>
   new Promise((resolve) => {
     setTimeout(resolve, ms);
   });
-const serve = async () => {
-  const child = spawn(process.execPath, [ 'server/main.ts' ], {
-    cwd:   app,
-    env,
-    stdio: 'ignore',
-  });
-
-  for (let tries = 0; tries < 100; tries += 1) {
-    const isUp = await fetch(`${ url }/api/health`).then(
-      () => true,
-      () => false,
-    );
-    if (isUp) return child;
-    await rest(50);
-  }
-  throw new Error(`no server on ${ port }`);
-};
+const serve = () => serveCanvas(env);
 const kill = (child) =>
   new Promise((resolve) => {
     child.on('exit', resolve);

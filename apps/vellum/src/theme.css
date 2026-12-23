@@ -336,6 +336,17 @@
   pointer-events: visibleStroke;
   cursor: pointer;
 }
+.drawing .react-flow__attribution {
+  padding: 4px 8px;
+  background: transparent;
+  font-size: 12px;
+}
+.drawing .react-flow__attribution a {
+  color: var(--desk-ink);
+}
+.drawing .react-flow__attribution a:hover {
+  text-decoration: underline;
+}
 .drawing .arrow {
   stroke: var(--desk-ink);
   stroke-width: 1.5;

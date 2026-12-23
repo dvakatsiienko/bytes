@@ -50,6 +50,8 @@ export const Drawing = (props: DrawingProps) => {
   const rects = useMemo(() => rectsOf(parts), [ parts ]);
   const deskRef = useRef<HTMLElement>(null);
   const flowRef = useRef<ReactFlowInstance<PartNode, ArrowEdge>>(undefined);
+  /** where the view travels to, or stands: a press that comes on the way counts from there */
+  const goalRef = useRef<View>(undefined);
   /** the first view is worked out before anything is drawn, so the drawing never jumps into its place */
   const [ first, setFirst ] = useState<View>();
   /** he moved the view himself, and asked for no part since */
@@ -67,16 +69,18 @@ export const Drawing = (props: DrawingProps) => {
     w: deskRef.current?.clientWidth ?? 1,
   });
   const viewNow = (): View | undefined => {
+    if (goalRef.current) return goalRef.current;
     const view = flowRef.current?.getViewport();
 
     return view && { scale: view.zoom, x: view.x, y: view.y };
   };
   const goTo = (view: View | null, ms = glideMs()) => {
-    if (view)
-      flowRef.current?.setViewport(
-        { x: view.x, y: view.y, zoom: view.scale },
-        { duration: ms },
-      );
+    if (!view) return;
+    goalRef.current = view;
+    flowRef.current?.setViewport(
+      { x: view.x, y: view.y, zoom: view.scale },
+      { duration: ms },
+    );
   };
   const wholeView = () => frameDrawing(all, sizeNow());
   /** the view that shows what is selected; none when it is in sight, or is not there */
@@ -301,7 +305,7 @@ export const Drawing = (props: DrawingProps) => {
       onPointerDown = { handlePress }
       onPointerUp = { handleRelease }>
       <Heads />
-      { first ? (
+      { first && !isEmpty ? (
         <ReactFlow
           disableKeyboardA11y
           panOnScroll
@@ -322,16 +326,18 @@ export const Drawing = (props: DrawingProps) => {
           nodeTypes = { nodeTypes }
           panActivationKeyCode = { null }
           panOnScrollSpeed = { 1 }
-          proOptions = {{ hideAttribution: true }}
           selectionKeyCode = { null }
           zIndexMode = 'manual'
           zoomOnDoubleClick = { false }
           onInit = { (flow) => {
             flowRef.current = flow;
+            goalRef.current = undefined;
           } }
-          onMoveStart = { (event) => {
+          onMove = { (event) => {
             // a glide of ours has no event
-            if (event) isByHandRef.current = true;
+            if (!event) return;
+            isByHandRef.current = true;
+            goalRef.current = undefined;
           } }>
           <Background color = 'var(--desk-dot)' gap = { 22 } size = { 2.2 } />
           <ZoomBar
@@ -388,7 +394,6 @@ const glideMs = () =>
 const READABLE = 12 / 14;
 /** what is looked at as a whole needs no zoom of its own */
 const LEAST: Partial<Record<ReturnType<typeof kindOf>, number>> = {
-  board:   0,
   section: 0,
 };
 const ZOOM_STEP = 1.25;

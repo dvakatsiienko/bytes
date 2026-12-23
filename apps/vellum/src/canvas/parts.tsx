@@ -12,7 +12,6 @@ import {
 import { cn } from 'cn';
 
 import type { Arrow, Placed } from '../../wire/index.ts';
-import { boardFiles } from '../../wire/index.ts';
 import type { Ends, WordsPlace } from '@/canvas/place.ts';
 
 /** how each kind of part looks. The library draws a part anew whenever anything moves, unless it is memo */
@@ -64,12 +63,18 @@ const Selected = () => {
 
 const Shape = (props: ShapeProps) => {
   const { isSelected, part } = props.data;
+  const [ w, h ] = part.size;
 
   return (
     <div
-      className = { cn('relative flex w-full px-4 py-2.5', props.className) }
+      className = { cn('relative flex w-full', props.className) }
       data-id = { props.id }
-      style = {{ minHeight: part.size[ 1 ] }}>
+      style = {{
+        // as large as the file says, however small; what he picked grows with its words
+        [ isSelected ? 'minHeight' : 'height' ]: h,
+        paddingBlock:                            Math.min(PAD, Math.max(0, (h - LINE) / 2)),
+        paddingInline:                           props.id.startsWith('t') ? 0 : Math.min(16, w / 5),
+      }}>
       { props.children }
       { isSelected ? <Selected /> : null }
       { /* the library draws no arrow to a part without one; where it ends is ours */ }
@@ -137,7 +142,7 @@ const Text = memo((props: NodeProps<PartNode>) => {
   const { isSelected, part } = props.data;
 
   return (
-    <Shape { ...props } className = 'items-start rounded-lg px-0 text-desk-ink'>
+    <Shape { ...props } className = 'items-start rounded-lg text-desk-ink'>
       <Words height = { part.size[ 1 ] } isSelected = { isSelected } part = { part } />
     </Shape>
   );
@@ -160,25 +165,20 @@ const Section = memo((props: NodeProps<PartNode>) => {
   );
 });
 
-/** a design board stands in its frame at life size, and takes no press */
+/** a design board goes by its name for now; the board itself comes with the design boards' own step */
 const Board = memo((props: NodeProps<PartNode>) => {
-  const { part } = props.data;
+  const { isSelected, part } = props.data;
   const board = 'board' in part ? part.board : '';
-  const [ job = '', ...file ] = board.split('/');
 
   return (
-    <Shape { ...props } className = 'part overflow-clip rounded-none p-0'>
-      <iframe
-        aria-hidden
-        inert
-        className = 'pointer-events-none size-full border-0'
-        loading = 'lazy'
-        sandbox = 'allow-scripts allow-same-origin'
-        src = { `${ boardFiles(job) }${ encodeURIComponent(file.join('/')) }` }
-        style = {{ height: part.size[ 1 ] }}
-        tabIndex = { -1 }
-        title = { part.text || board }
+    <Shape { ...props } className = 'part flex-col items-start rounded-md'>
+      <Words
+        className = 'font-medium'
+        height = { part.size[ 1 ] - LINE }
+        isSelected = { isSelected }
+        part = {{ ...part, text: part.text || board }}
       />
+      <span className = 'text-xs/5 text-muted-foreground'>design board</span>
     </Shape>
   );
 });
