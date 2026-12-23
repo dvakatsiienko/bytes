@@ -53,11 +53,15 @@ export const openAwake = (runtime: string) => {
   };
 };
 
-/** changes with each save; '' for a file that is not there */
+/** changes with each save; '' for a file that is not there, or that nobody can look at: a link that leads to itself */
 export const stampOf = (file: string) => {
-  const found = statSync(file, { throwIfNoEntry: false });
+  try {
+    const { mtimeMs, size } = statSync(file);
 
-  return found ? `${ found.mtimeMs } ${ found.size }` : '';
+    return `${ mtimeMs } ${ size }`;
+  } catch {
+    return '';
+  }
 };
 
 /** what each answer under a key says: `host` is the server's own, checked before */
@@ -107,7 +111,8 @@ export const withOurLine = (html: string, host: string) => {
   return `${ html.slice(0, at) }${ line }${ html.slice(at) }`;
 };
 
-const beforeHtml = /^(?:\s|\uFEFF|<!--.*?-->)*<!doctype[^>]*>/isu;
+// each comment ends at its first end, else a row of them is tried in every way there is
+const beforeHtml = /^(?:\s|<!--(?:(?!-->).)*-->)*<!doctype[^>]*>/isu;
 
 /** runs in the board. The page can't look in, so it is told: Esc was pressed, and the board has its fonts and moves no more */
 const inBoard = ([ page = '', esc = '', drawn = '' ]: string[]) => {

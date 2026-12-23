@@ -195,11 +195,12 @@ const sendBoard = async (
 const sendPage = async (dist: string, path: string, res: ServerResponse) => {
   const file = pathInside(dist, path);
   const page = join(dist, 'index.html');
+  // the page by its own file name is the page too, and has its lock; the disk takes INDEX.HTML for it
+  const isPage = path.toLowerCase().endsWith('.html');
   const isAsset = path.startsWith('/assets/');
   if (
     file &&
-    // the page by its own file name is the page too, and has its lock
-    file !== page &&
+    !isPage &&
     // a built asset carries its hash in its name
     (await sendFile(
       res,

@@ -28,7 +28,12 @@ import {
   kindOf,
 } from '../../wire/index.ts';
 import { AwakeSheet, BoardBar, sheetOf, useAwake } from '@/canvas/awake';
-import { pictureUrl, useInView, useSystemTheme } from '@/canvas/boards.ts';
+import {
+  idsInView,
+  pictureUrl,
+  useInView,
+  useSystemTheme,
+} from '@/canvas/boards.ts';
 import { useBoards } from '@/canvas/client.ts';
 import type { Point } from '@/canvas/marks';
 import { LineHolder, Marks, middleOf, pointOf } from '@/canvas/marks';
@@ -474,7 +479,13 @@ export const Drawing = (props: DrawingProps) => {
       />
     ) : null;
   const isDrawn = usePictureDrawn(
-    picture && (boardRects.size === 0 || isPictured(boards, theme))
+    picture &&
+      isPictured(
+        // one outside of it is not asked for, so its picture may never come
+        idsInView(boardRects, picture, { h: innerHeight, w: innerWidth }),
+        boards,
+        theme,
+      )
       ? edges.length
       : undefined,
     picture !== undefined,
@@ -569,7 +580,7 @@ const usePictureDrawn = (arrows: number | undefined, isAsked: boolean) => {
   const [ isDrawn, setIsDrawn ] = useState(false);
   useEffect(() => {
     if (!isAsked) return;
-    // a board out of the picture gets none of its own, and one may never come
+    // the picture of a board may never come
     const late = setTimeout(() => setIsDrawn(true), LONGEST_MS);
 
     return () => clearTimeout(late);
@@ -598,16 +609,21 @@ const usePictureDrawn = (arrows: number | undefined, isAsked: boolean) => {
   return isDrawn;
 };
 
-const LONGEST_MS = 20_000;
-/** every board that is there has the picture of this theme */
+/** a call of the browser that waits for it ends after 20 s, and began before this page did */
+const LONGEST_MS = 15_000;
+/** each of these boards that is there has the picture of this theme */
 const isPictured = (
+  ids: readonly string[],
   boards: Readonly<Record<string, BoardOnCanvas>> | undefined,
   theme: Theme,
 ) =>
-  boards !== undefined &&
-  Object.values(boards).every(
-    (one) => 'why' in one || one.pictures[ theme ] !== undefined,
-  );
+  ids.length === 0 ||
+  (boards !== undefined &&
+    ids.every((id) => {
+      const board = boards[ id ];
+
+      return !board || 'why' in board || board.pictures[ theme ] !== undefined;
+    }));
 
 /**
  * What was made of a part last time, while all it was made from is the same: an

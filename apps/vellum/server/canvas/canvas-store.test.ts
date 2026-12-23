@@ -149,6 +149,17 @@ it('never gives the number of a part that only a hand or a parts file put there,
       await open().edit({ does: 'undo', id: `last-back-${ index }` }),
     ).toMatchObject({ is: 'saved', part: 'b1' });
   }
+
+  // and a part moved on the other drawing says nothing of where it belongs
+  write(box('b1'));
+  await open().edit({ does: 'delete', id: 'sole', part: 'b1' });
+  write(box('b4'));
+  await open().edit({ at: [ 40, 40 ], does: 'move', id: 'b4-on', part: 'b4' });
+
+  for (const edit of [ undefined, 'sole' ])
+    expect(
+      await open().edit({ does: 'undo', edit, id: `sole-${ edit }` }),
+    ).toMatchObject({ is: 'refused' });
 });
 
 it('gives back the last delete, once, also after a restart', async () => {

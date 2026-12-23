@@ -2,7 +2,11 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
 /** one command to a browser with no window; a call that is stopped halfway closes nothing, so the browser goes by itself after a minute */
-export const browse = async (session: string, args: readonly string[]) => {
+export const browse = async (
+  session: string,
+  args: readonly string[],
+  timeout = 20_000,
+) => {
   // a tool of the mac, no package of this repo
   const browser = 'agent-browser';
   // a setting of the shell could mean a browser that is open on his screen
@@ -22,7 +26,7 @@ export const browse = async (session: string, args: readonly string[]) => {
       'false',
       ...args,
     ],
-    { env, timeout: 20_000 },
+    { env, timeout },
   ).catch((error: NodeJS.ErrnoException & { stderr?: string }) => {
     throw new Error(
       error.code === 'ENOENT'

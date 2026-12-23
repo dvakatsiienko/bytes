@@ -30,6 +30,25 @@ export const pictureUrl = (
     : `${ canvasApi(name, `boards/${ id }/${ shown }.png`) }?at=${ at }`;
 };
 
+/** the boards that are in the window, if only by an edge */
+export const idsInView = (
+  boards: ReadonlyMap<string, Rect>,
+  view: View,
+  size: Size,
+) =>
+  [ ...boards ]
+    .filter(([ , { h, w, x, y }]) => {
+      const [ left, top ] = [ x * view.scale + view.x, y * view.scale + view.y ];
+
+      return (
+        left < size.w &&
+        top < size.h &&
+        left + w * view.scale > 0 &&
+        top + h * view.scale > 0
+      );
+    })
+    .map(([ id ]) => id);
+
 /** tells the server, while he looks, which design boards are in his window */
 export const useInView = (
   name: string,
@@ -40,18 +59,7 @@ export const useInView = (
   const tell = useEffectEvent(() => {
     const { size, view } = see();
     if (document.hidden || !view) return;
-    const ids = [ ...boards ]
-      .filter(([ , { h, w, x, y }]) => {
-        const [ left, top ] = [ x * view.scale + view.x, y * view.scale + view.y ];
-
-        return (
-          left < size.w &&
-          top < size.h &&
-          left + w * view.scale > 0 &&
-          top + h * view.scale > 0
-        );
-      })
-      .map(([ id ]) => id);
+    const ids = idsInView(boards, view, size);
     // as many as the server takes in one call
     if (ids.length > 0) tellInView(name, ids.slice(0, 200), theme);
   });

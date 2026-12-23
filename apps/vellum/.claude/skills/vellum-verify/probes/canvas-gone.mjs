@@ -241,7 +241,7 @@ try {
     Object.entries(seen.boards).every(
       ([ id, { at }]) => at === first.boards[ id ].at,
     );
-  const gone = await until(now, (seen) => all(seen, isGone));
+  const gone = await until(now, (seen) => all(seen, isGone) && same(seen));
   check(
     'two files and a job that go: each board keeps its picture, its place, its arrows and its comment, and says since when, with no reload',
     all(gone, isGone) && same(gone),
@@ -264,7 +264,7 @@ try {
   await rest(1100);
   server = await serve();
   open();
-  const again = await until(now, (seen) => all(seen, isGone));
+  const again = await until(now, (seen) => all(seen, isGone) && same(seen));
   const sinceThen = await said();
   check(
     'and so after a restart, since the same moment',
@@ -278,7 +278,7 @@ try {
   renameSync(join(away, 'low'), join(jobs, 'own/takes/low.dc.html'));
   renameSync(join(away, 'other'), join(jobs, 'other'));
   const isBack = ({ gone: is, picture }) => is === undefined && picture;
-  const back = await until(now, (seen) => all(seen, isBack));
+  const back = await until(now, (seen) => all(seen, isBack) && same(seen));
   check('each comes back by itself', all(back, isBack) && same(back), back);
   const old = (await said()).d3.pictures.light;
   cpSync(join(jobs, 'other/takes'), join(jobs, 'other/v2'), {
@@ -303,7 +303,7 @@ try {
   await rest(300);
   server = await serve(join(root, 'none'));
   open();
-  const lacking = await until(now, (seen) => all(seen, isGone));
+  const lacking = await until(now, (seen) => all(seen, isGone) && same(seen));
   await post(`${ canvas }/edit`, {
     does: 'add',
     id:   'x4',

@@ -298,7 +298,7 @@
   - then it is a picture again, its address is dead, and he is back where he was, unless he moved the view meanwhile
   - and with the comment pointer on, a press on it means a comment on its part, and it runs on
   - given boards in view
-  - then each gets a picture of its whole page, light or dark as he looks, one after another, nine within 30 s; one that never rests is taken as it is after 8 s
+  - then each gets a picture of its whole page, light or dark as he looks, one after another, nine within 30 s; one that never rests is taken as it is after 8 s; one whose script runs on for ever holds up the rest once, half a minute at most, and gets its next turn later each time
   - given a stylesheet two of them share is saved ten times in 10 s
   - then each of the two gets one new picture and the others none; the old one stays until the new one is whole, over a killed server too
   - given a board that had a picture, its file or its job gone, or a server without the job

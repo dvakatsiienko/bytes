@@ -21,7 +21,7 @@ export const openPictures = (awake: ReturnType<typeof openAwake>) => {
   const inTurn = createTurns();
   /** by its file */
   const watched = new Map<string, Watched>();
-  const session = `vellum-boards-${ process.pid }-${ randomUUID().slice(0, 4) }`;
+  let session = newSession();
   let waiting = 0;
   let timer: ReturnType<typeof setInterval> | undefined;
 
@@ -30,20 +30,25 @@ export const openPictures = (awake: ReturnType<typeof openAwake>) => {
     const key = awake.wake(board);
     const made = `${ one.path }.new.png`;
     let asked: Asked = new Map();
+    const ask = (args: string[]) => browse(session, args, STEP_MS);
     try {
       await mkdir(join(one.path, '..'), { recursive: true });
       const scale = Math.min(1, MOST_PX / Math.max(board.w, board.h));
-      await browse(session, [
+      await ask([
         'set',
         'viewport',
         ...[ Math.round(board.w), Math.round(board.h), scale ].map(String),
       ]);
-      await browse(session, [ 'set', 'media', theme ]);
-      await browse(session, [ 'open', `${ origin }/awake/${ key }/` ]);
-      await browse(session, [ 'wait', '[data-board="drawn"]' ]);
-      await browse(session, [ 'screenshot', made ]);
+      await ask([ 'set', 'media', theme ]);
+      await ask([ 'open', `${ origin }/awake/${ key }/` ]);
+      await ask([ 'wait', '[data-board="drawn"]' ]);
+      await ask([ 'screenshot', made ]);
     } catch (error) {
       await rm(made, { force: true });
+      // a page that runs on in there would hold up every board after it
+      const stuck = session;
+      session = newSession();
+      void browse(stuck, [ 'close' ]).catch(() => undefined);
       throw error;
     } finally {
       asked = awake.sleep(key);
@@ -80,7 +85,12 @@ export const openPictures = (awake: ReturnType<typeof openAwake>) => {
       })
         .catch((error: unknown) => {
           // said once, and tried again when a file changes or after a while
-          one.failed = { at: Date.now(), now: one.now };
+          const { failed, now: is } = one;
+          one.failed = {
+            at:    Date.now(),
+            now:   is,
+            times: failed?.now === is ? failed.times + 1 : 1,
+          };
           console.error(
             `vellum: ${ one.board.job }/${ one.board.file }: ${ error instanceof Error ? error.message : String(error) }`,
           );
@@ -129,6 +139,9 @@ export const openPictures = (awake: ReturnType<typeof openAwake>) => {
   };
 };
 
+const newSession = () =>
+  `vellum-boards-${ process.pid }-${ randomUUID().slice(0, 4) }`;
+
 /** its files, and since when they are as they are; true when the picture shows something older */
 const isDue = (one: Watched, now: number) => {
   const { board, taken } = one;
@@ -140,7 +153,11 @@ const isDue = (one: Watched, now: number) => {
     one.now = is;
     one.since = now;
   }
-  if (one.failed?.now === is && now - one.failed.at < AGAIN_MS) return false;
+  if (
+    one.failed?.now === is &&
+    now - one.failed.at < AGAIN_MS * 2 ** (one.failed.times - 1)
+  )
+    return false;
   if (!taken) return true;
   const was = [
     taken.page,
@@ -202,10 +219,13 @@ const writeTaken = (path: string, taken: Taken) =>
 
 /** the long side of a picture; it is shown far smaller */
 const MOST_PX = 2400;
+/** a board that never loads is taken as it is after 8 s; one that lets nothing through by now is given up */
+const STEP_MS = 12_000;
 const LOOK_MS = 1000;
 const STILL_MS = 5000;
 /** a page tells what he looks at more often than this */
 const IN_VIEW_MS = 15_000;
+/** and twice as long each time after: a board that never gives one takes its turn from the others */
 const AGAIN_MS = 60_000;
 
 /** what a picture was taken of */
@@ -227,7 +247,7 @@ interface Seen {
 
 interface Watched extends Seen {
   /** the last try that gave no picture, and what its files were */
-  failed?:   { at: number; now: string };
+  failed?:   { at: number; now: string; times: number };
   isWaiting: boolean;
   /** its files and its size, as they were at the last look */
   now:       string;

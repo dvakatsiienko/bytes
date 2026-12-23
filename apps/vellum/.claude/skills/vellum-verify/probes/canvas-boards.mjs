@@ -2,15 +2,24 @@
  * A design board on a canvas is locked in: `node canvas-boards.mjs <port>`. A board
  * that tries to call vellum, read the page round it, another job and what he said,
  * reach the web, open a window and lead its page away; with a listener on the next
- * port that must hear nothing. All in its own temp folder. Exit 1 on a miss.
+ * port that must hear nothing. Then boards that would stop the server or hold up
+ * the pictures of the others. All in its own temp folder. Exit 1 on a miss.
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import {
+  mkdirSync,
+  mkdtempSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer, request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { serveCanvas } from './canvas-server.mjs';
-import { drive } from './drive.mjs';
+import { app, drive } from './drive.mjs';
 
 const port = Number(process.argv[ 2 ]);
 if (!port) {
@@ -112,6 +121,15 @@ const own = job('own', {
 writeFileSync(join(own, 'own.css'), 'body{color:rgb(1,2,3)}');
 writeFileSync(join(own, 'own.js'), 'window.isOwn = true');
 job('other', { 'o.dc.html': '<p>private</p>' });
+const stuck = job('stuck', {
+  'loop.dc.html':
+    '<!doctype html><script>addEventListener("load", () => { for (;;); })</script>',
+  // no doctype after so many comments: each may be read in one way alone
+  'many.dc.html': `${ '<!--a-->'.repeat(40) }<div>many</div>`,
+  'plain.dc.html':
+    '<!doctype html><link rel="stylesheet" href="a.css"><p>plain</p>',
+});
+writeFileSync(join(stuck, 'a.css'), 'p{color:red}');
 mkdirSync(join(root, 'frame/vellum'), { recursive: true });
 
 const heard = [];
@@ -144,13 +162,14 @@ try {
   await new Promise((resolve) => {
     listener.listen(port + 1, '127.0.0.1', resolve);
   });
-  server = await serveCanvas({
+  const env = {
     ...process.env,
     PORT:         String(port),
     VELLUM_DATA:  join(root, 'data'),
     VELLUM_JOBS:  jobs,
     VELLUM_REPOS: join(root, 'frame'),
-  });
+  };
+  server = await serveCanvas(env);
   await post('', {
     draw: 'board b own/b.dc.html: the hostile one\nboard c own/c.dc.html: the climber\nboard o own/o.dc.html: the odd one\nboard r own/r.dc.html: the long way round\nbox d: beside it\n',
     name: 'map',
@@ -290,6 +309,64 @@ try {
     'no path leads out of its folder',
     got.every((code) => code === 404 || code === 400),
     got,
+  );
+
+  await post('', { draw: 'box a: alone\n', name: 'far', repo: 'frame' });
+  await post('/far/edit', {
+    does: 'add',
+    id:   'far-1',
+    kind: 'board',
+    part: { at: [ 9000, 6000 ], board: 'own/o.dc.html', text: 'far away' },
+  });
+  const asked = performance.now();
+  const picture = await new Promise((resolve) => {
+    execFile(
+      process.execPath,
+      [ 'cli/vellum.ts', 'canvas', 'far', 'picture', 'b1' ],
+      { cwd: app, env: { ...env, VELLUM_URL: url } },
+      (error, out, err) => resolve({ code: error?.code ?? 0, err, out }),
+    );
+  });
+  const ms = Math.round(performance.now() - asked);
+  check(
+    `a picture of one part waits for no board outside of it: ${ ms } ms`,
+    picture.code === 0 && ms < 8000,
+    picture,
+  );
+
+  await post('', {
+    draw: 'board a stuck/loop.dc.html: runs on for ever\nboard b stuck/many.dc.html: many comments\nboard c stuck/plain.dc.html: plain\n',
+    name: 'stuck',
+    repo: 'frame',
+  });
+  const pictured = async () => {
+    await post('/stuck/boards/in-view', {
+      ids:   [ 'd1', 'd2', 'd3' ],
+      theme: 'light',
+    });
+    const all = await (await fetch(`${ url }/api/canvases/stuck/boards`)).json();
+
+    return [ 'd2', 'd3' ].filter((it) => all[ it ].pictures.light);
+  };
+  const began = performance.now();
+  let have = [];
+
+  while (have.length < 2 && performance.now() - began < 45_000) {
+    have = await pictured();
+    await rest(500);
+  }
+  const waited = Math.round((performance.now() - began) / 1000);
+  check(
+    `a board that runs on for ever holds up the others once, and not for good: ${ waited } s`,
+    have.length === 2,
+    have,
+  );
+  renameSync(join(stuck, 'a.css'), join(stuck, 'was.css'));
+  symlinkSync('a.css', join(stuck, 'a.css'));
+  await rest(3500);
+  check(
+    'a file of a board that becomes a link to itself does not stop the server',
+    (await pictured().catch(() => [])).length === 2,
   );
 } catch (error) {
   check('the check itself ran to its end', false, String(error));
