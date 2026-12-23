@@ -171,6 +171,13 @@ export const Drawing = (props: DrawingProps) => {
     );
   };
   const wholeView = () => frameDrawing(all, sizeNow());
+  /** the window less what stands over it beside the picked part */
+  const freeSize = (): Size => {
+    const { h, w } = sizeNow();
+    if (!props.isCovered) return { h, w };
+
+    return w < NARROW ? { h: h * 0.6, w } : { h, w: w - ABOUT_PX };
+  };
   /** the view that shows what is selected; none when it is in sight, or is not there */
   const partView = (from: View | undefined) => {
     if (!target) return null;
@@ -179,7 +186,7 @@ export const Drawing = (props: DrawingProps) => {
         rect,
         all,
         from,
-        sizeNow(),
+        freeSize(),
         // pressed on the drawing: he sees it already, so his zoom stays
         from && isInPlace() ? from.scale : least,
       );
@@ -192,7 +199,7 @@ export const Drawing = (props: DrawingProps) => {
     const rect = boxOf(parts, rects, routes, part);
     if (!rect) return null;
     const kind = kindOf(part);
-    const whole = fitOf(rect, sizeNow());
+    const whole = fitOf(rect, freeSize());
     // too long to be seen whole: its longest piece, by the middle
     if (kind === 'arrow' && whole < MIN_SCALE) {
       const middle = middleOf(routes.get(part));
@@ -796,6 +803,8 @@ export const Drawing = (props: DrawingProps) => {
           { line ? <LineHolder at = { line.at }>{ line.node }</LineHolder> : null }
           { picture ? null : (
             <ZoomBar
+              canClose = { hasLevels ? open.size > 0 : undefined }
+              onCloseAll = { closeAll }
               onFit = { () => fit() }
               onZoom = { (isIn) => zoomBy(isIn ? ZOOM_STEP : 1 / ZOOM_STEP) }
             />
@@ -931,6 +940,10 @@ const boxOf = (
 const glideMs = () =>
   matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
 
+/** the card with more about a part and its air, in screen px; in a narrow window it stands below */
+const ABOUT_PX = 336;
+const NARROW = 768;
+
 /** words of 14 px are 12 px on screen */
 const READABLE = 12 / 14;
 const ZOOM_STEP = 1.25;
@@ -1009,17 +1022,19 @@ export interface Pointed {
 
 interface DrawingProps {
   /** which of the drawings that had this name it is */
-  drawing:   number;
+  drawing:    number;
+  /** more about the picked part stands over it */
+  isCovered?: boolean;
   /** the line he writes a new comment in */
-  line?:     (Pointed & { node: ReactNode }) | undefined;
-  name:      string;
+  line?:      (Pointed & { node: ReactNode }) | undefined;
+  name:       string;
   /** the comment pointer is on: a press means a spot, and picks nothing */
-  onPoint?:  ((pointed: Pointed) => void) | undefined;
-  parts:     Readonly<Record<string, CanvasPart>>;
+  onPoint?:   ((pointed: Pointed) => void) | undefined;
+  parts:      Readonly<Record<string, CanvasPart>>;
   /** where a picture needs it: nothing but the drawing then, and it says when it is all there */
-  picture?:  PictureView | undefined;
+  picture?:   PictureView | undefined;
   /** the part the path names, which may be gone */
-  selected?: string | undefined;
+  selected?:  string | undefined;
   /** what is said on it; a picture is free of it */
   talk?: {
     comments:    readonly CommentView[];

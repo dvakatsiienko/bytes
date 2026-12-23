@@ -23,6 +23,7 @@ import {
 import { isMissing, isUnreachable } from '@/http';
 import { forgetDrawing, handleLinkClick } from '@/nav';
 import { unsavedOf, useOutbox } from '@/outbox';
+import { aboutIn, AboutPart } from '@/shell/about-part';
 import { CanvasList } from '@/shell/canvas-list';
 import { CanvasPanel } from '@/shell/canvas-panel';
 import { CommentPointer, useCommentPointer } from '@/shell/comment-pointer';
@@ -87,6 +88,7 @@ const Desk = (props: DeskProps) => {
     Object.keys(parts ?? {}).length > 0,
   );
   const { spot } = pointer;
+  const about = aboutIn(parts, props.selected);
   const writingNow = spot && lineName(home.name, 'open', spot.id);
   const [ withResolved, setWithResolved ] = useState(false);
   const shown = useMemo(
@@ -160,6 +162,7 @@ const Desk = (props: DeskProps) => {
           <Section name = 'drawing'>
             <Drawing
               drawing = { view.drawing }
+              isCovered = { about !== undefined && isFolded }
               name = { props.name }
               parts = { parts }
               selected = { props.selected }
@@ -198,8 +201,21 @@ const Desk = (props: DeskProps) => {
         ) : null }
         <Notices error = { error } selected = { props.selected } view = { view } />
       </div>
+      { about && isFolded ? (
+        // over the drawing, so nothing moves as he walks from part to part
+        <aside
+          data-about
+          className = 'slab absolute top-18 right-3 z-10 flex max-h-[calc(100dvh-6rem)] w-80 flex-col overflow-hidden rounded-3xl max-md:inset-x-3 max-md:top-auto max-md:bottom-18 max-md:max-h-[40dvh] max-md:w-auto'>
+          <AboutPart name = { props.name } part = { about } />
+        </aside>
+      ) : null }
       { isFolded ? null : (
         <aside className = 'slab relative z-20 m-3 flex w-[384px] shrink-0 flex-col overflow-hidden rounded-3xl max-md:m-0 max-md:h-[56dvh] max-md:w-full max-md:rounded-b-none'>
+          { about ? (
+            <div className = 'flex max-h-[45%] shrink-0 flex-col border-b'>
+              <AboutPart name = { props.name } part = { about } />
+            </div>
+          ) : null }
           <Section name = 'comments'>
             <CanvasPanel
               arrival = { view?.arrival }

@@ -1,6 +1,11 @@
 import { Button } from '@ui/kit/components/button';
 import { useViewportStore } from '@xyflow/react';
-import { MaximizeIcon, MinusIcon, PlusIcon } from 'lucide-react';
+import {
+  ChevronsDownUpIcon,
+  MaximizeIcon,
+  MinusIcon,
+  PlusIcon,
+} from 'lucide-react';
 
 /** the zoom by hand, for a mouse with no wheel and for a phone; each has its key too */
 export const ZoomBar = (props: ZoomBarProps) => {
@@ -37,11 +42,25 @@ export const ZoomBar = (props: ZoomBarProps) => {
         onClick = { props.onFit }>
         <MaximizeIcon />
       </Button>
+      { props.canClose === undefined ? null : (
+        <Button
+          aria-label = 'close all that is open'
+          className = 'size-9 rounded-xl max-md:size-11'
+          disabled = { !props.canClose }
+          title = 'close all that is open (shift x)'
+          variant = 'ghost'
+          onClick = { props.onCloseAll }>
+          <ChevronsDownUpIcon />
+        </Button>
+      ) }
     </div>
   );
 };
 
 interface ZoomBarProps {
-  onFit:  () => void;
-  onZoom: (isIn: boolean) => void;
+  /** something is open; none in a drawing where nothing opens */
+  canClose:   boolean | undefined;
+  onCloseAll: () => void;
+  onFit:      () => void;
+  onZoom:     (isIn: boolean) => void;
 }
