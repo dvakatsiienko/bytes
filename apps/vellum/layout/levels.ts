@@ -2,6 +2,7 @@ import { isArrow, isLevel, isPlaced } from '../wire/index.ts';
 import type { Arrow, CanvasPart, Placed } from '../wire/index.ts';
 import { faultsOf, sayFault } from './check.ts';
 import type { Fault } from './check.ts';
+import { titleSize } from './part-size.ts';
 import { MARGIN } from './place-parts.ts';
 import type { Pair } from './place-parts.ts';
 
@@ -18,8 +19,16 @@ export const MOST_PARTS = 9;
 export const seenWith = (parts: Parts, open: ReadonlySet<string>): Seen => {
   const held = heldBy(parts);
   // most drawings have none, and each edit asks
-  if (![ ...parts.values() ].some(isLevel)) return { bundles: new Map(), parts };
+  if (![ ...parts.values() ].some(isLevel))
+    return {
+      bundles: new Map(),
+      drawnAs: (id) => id,
+      fileAt:  (_section, at) => at,
+      parts,
+      seenAt:  (_section, at) => at,
+    };
   const seen = new Map<string, CanvasPart>();
+  const stretches = new Map<string | undefined, Stretch>();
 
   /** puts what sits in one section in its place; how far each of its sides was stretched */
   const place = (section: string | undefined): Stretch => {
@@ -38,8 +47,8 @@ export const seenWith = (parts: Parts, open: ReadonlySet<string>): Seen => {
             ]
           : [
               // its own edge moves with what stands in it, and by as much
-              inside.along(w),
-              inside.down(h),
+              inside.along.to(w),
+              inside.down.to(h),
             ]) as Pair,
       };
     });
@@ -55,19 +64,28 @@ export const seenWith = (parts: Parts, open: ReadonlySet<string>): Seen => {
     const reach: Pair = [ 0, 0 ];
 
     for (const { id, part, size } of own) {
-      const at: Pair = [ along(part.at[ 0 ]), down(part.at[ 1 ]) ];
+      const at: Pair = [ along.to(part.at[ 0 ]), down.to(part.at[ 1 ]) ];
       seen.set(id, { ...part, at, size });
       reach[ 0 ] = Math.max(reach[ 0 ], at[ 0 ] + size[ 0 ]);
       reach[ 1 ] = Math.max(reach[ 1 ], at[ 1 ] + size[ 1 ]);
     }
 
-    return { along, down, reach };
+    const stretch = { along, down, reach };
+    stretches.set(section, stretch);
+
+    return stretch;
   };
   place(undefined);
-  const { arrows, bundles } = seenArrows(parts, seen);
+  const { arrows, bundles, drawnAs } = seenArrows(parts, seen);
 
   return {
     bundles,
+    drawnAs,
+    fileAt: (section, [ x, y ]) => {
+      const { along, down } = stretches.get(section) ?? {};
+
+      return [ along?.from(x) ?? x, down?.from(y) ?? y ];
+    },
     // in the order of the drawing itself
     parts: new Map(
       [ ...parts.keys() ].flatMap((id) => {
@@ -76,6 +94,11 @@ export const seenWith = (parts: Parts, open: ReadonlySet<string>): Seen => {
         return part ? [ [ id, part ] as const ] : [];
       }),
     ),
+    seenAt: (section, [ x, y ]) => {
+      const { along, down } = stretches.get(section) ?? {};
+
+      return [ along?.to(x) ?? x, down?.to(y) ?? y ];
+    },
   };
 };
 
@@ -83,7 +106,7 @@ export const seenWith = (parts: Parts, open: ReadonlySet<string>): Seen => {
  * Where a place on one axis goes once some spans on it are longer. Only a longer span moves what comes after it, and two over each other
  * move it once. What came after a part still does, so nothing lies on another that did not before.
  */
-const stretched = (spans: readonly Span[]) => {
+const stretched = (spans: readonly Span[]): Axis => {
   const longer = spans.filter(({ is, was }) => is > was);
   const edges = [
     ...new Set(longer.flatMap(({ from, was }) => [ from, from + was ])),
@@ -103,10 +126,27 @@ const stretched = (spans: readonly Span[]) => {
     );
   }
 
-  return (at: number) => {
-    const edge = edges.findLast((one) => one <= at);
+  const nowOf = (edge: number) => now.get(edge) ?? edge;
 
-    return edge === undefined ? at : (now.get(edge) ?? edge) + at - edge;
+  return {
+    from: (at) => {
+      const index = edges.findLastIndex((one) => nowOf(one) <= at);
+      const [ edge, after ] = [ edges[ index ], edges[ index + 1 ] ];
+      if (edge === undefined) return at;
+      const is = edge + at - nowOf(edge);
+
+      // room that is there only while it is open: the nearer end of it
+      return after === undefined || is < after
+        ? is
+        : nowOf(after) - at < at - (nowOf(edge) + after - edge)
+          ? after
+          : after - 1;
+    },
+    to: (at) => {
+      const edge = edges.findLast((one) => one <= at);
+
+      return edge === undefined ? at : nowOf(edge) + at - edge;
+    },
   };
 };
 
@@ -148,6 +188,7 @@ const seenArrows = (parts: Parts, seen: Parts) => {
 
   const arrows = new Map<string, Arrow>();
   const bundles = new Map<string, readonly string[]>();
+  const headOf = new Map<string, string>();
 
   for (const { arrow, ids } of alike.values()) {
     const [ first = '' ] = ids;
@@ -156,9 +197,21 @@ const seenArrows = (parts: Parts, seen: Parts) => {
       ids.length > 1 ? { ...arrow, text: `${ ids.length } arrows` } : arrow,
     );
     if (ids.length > 1) bundles.set(first, ids);
+
+    for (const id of ids) headOf.set(id, first);
   }
 
-  return { arrows, bundles };
+  return {
+    arrows,
+    bundles,
+    drawnAs: (id: string) => {
+      const part = parts.get(id);
+
+      return part && isArrow(part)
+        ? (headOf.get(id) ?? endOf(part.from))
+        : endOf(id);
+    },
+  };
 };
 
 /** the levels a part sits in, the outermost first: to be seen it needs them open */
@@ -174,6 +227,15 @@ export const levelsAround = (parts: Parts, id: string) => {
   return around;
 };
 
+/** the levels that have to be open for all of it to be seen: a level itself too, and both ends of an arrow */
+export const levelsFor = (parts: Parts, id: string): string[] => {
+  const part = parts.get(id);
+  if (part && isArrow(part))
+    return [ part.from, part.to ].flatMap((end) => levelsAround(parts, end));
+
+  return [ ...levelsAround(parts, id), ...(isLevel(part) ? [ id ] : []) ];
+};
+
 /** all that sits in a section, at any depth, and in no arrow */
 export const insideOf = (parts: Parts, section: string) => {
   const held = heldBy(parts);
@@ -183,6 +245,17 @@ export const insideOf = (parts: Parts, section: string) => {
   return all(section);
 };
 
+/** how large a section is that shows all it holds */
+export const openSize = (parts: Parts, id: string, title: string): Pair => {
+  const [ wide, high ] = titleSize(title);
+  const own = heldBy(parts).get(id) ?? [];
+
+  return [
+    Math.max(wide, ...own.map(([ , { at, size }]) => at[ 0 ] + size[ 0 ] + MARGIN)),
+    Math.max(high, ...own.map(([ , { at, size }]) => at[ 1 ] + size[ 1 ] + MARGIN)),
+  ];
+};
+
 /** what reads badly however it is looked at: closed, each level open alone, and all of them open */
 export const faultsSeen = (parts: Parts): Fault[] => {
   const levels = [ ...parts ].flatMap(([ id, part ]) =>
@@ -190,7 +263,7 @@ export const faultsSeen = (parts: Parts): Fault[] => {
   );
   const ways = [
     new Set<string>(),
-    ...levels.map((id) => new Set([ ...levelsAround(parts, id), id ])),
+    ...levels.map((id) => new Set(levelsFor(parts, id))),
     ...(levels.length > 1 ? [ new Set(levels) ] : []),
   ];
   const all = new Map<string, Fault>();
@@ -232,9 +305,15 @@ interface Span {
   was:  number;
 }
 
+/** the way between a place in the file and where it is seen, on one axis */
+interface Axis {
+  from: (seen: number) => number;
+  to:   (at: number) => number;
+}
+
 interface Stretch {
-  along: (x: number) => number;
-  down:  (y: number) => number;
+  along: Axis;
+  down:  Axis;
   /** the far corner of all that stands in it */
   reach: Pair;
 }
@@ -242,5 +321,10 @@ interface Stretch {
 export interface Seen {
   /** the arrows that stand for several, by the one that is drawn */
   bundles: ReadonlyMap<string, readonly string[]>;
+  /** the part that stands for this one: itself, the arrow it is drawn as, or the closed level it is in */
+  drawnAs: (id: string) => string;
+  /** a spot from the corner of a section, or of the canvas: where it is in the file, and where it is seen */
+  fileAt:  (section: string | undefined, at: Pair) => Pair;
   parts:   Parts;
+  seenAt:  (section: string | undefined, at: Pair) => Pair;
 }

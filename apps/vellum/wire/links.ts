@@ -121,20 +121,22 @@ export const canvasesPath = `/${ CANVAS }`;
 export const canvasPath = (name: string, part?: string) =>
   `${ canvasesPath }/${ encodeURIComponent(name) }${ part === undefined ? '' : `/${ part }` }`;
 
-/** a canvas with nothing over it, put where a picture of it needs it: `?picture=<x>,<y>,<scale>` */
-export const picturePath = (name: string, { scale, x, y }: PictureView) =>
-  `${ canvasPath(name) }?picture=${ [ x, y, scale ].join() }`;
+/** a canvas with nothing over it, put where a picture of it needs it: `?picture=<x>,<y>,<scale>`, and `&open=s1,s2` */
+export const picturePath = (name: string, { open, scale, x, y }: PictureView) =>
+  `${ canvasPath(name) }?picture=${ [ x, y, scale ].join() }${ open.length > 0 ? `&open=${ open.join() }` : '' }`;
 export const pictureIn = (search: string): PictureView | undefined => {
-  const [ x, y, scale ] = (new URLSearchParams(search).get('picture') ?? '')
-    .split(',')
-    .map(Number);
+  const asked = new URLSearchParams(search);
+  const [ x, y, scale ] = (asked.get('picture') ?? '').split(',').map(Number);
+  const open = asked.get('open')?.split(',') ?? [];
 
   return x !== undefined && y !== undefined && scale !== undefined && scale > 0
-    ? { scale, x, y }
+    ? { open, scale, x, y }
     : undefined;
 };
 
 export interface PictureView {
+  /** the levels it shows open */
+  open:  readonly string[];
   scale: number;
   x:     number;
   y:     number;

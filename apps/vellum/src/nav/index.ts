@@ -9,6 +9,7 @@ export {
   handleLinkClick,
   handleRowClick,
   IN_PLACE,
+  isByLink,
   isInPlace,
   isPlain,
   leadOn,

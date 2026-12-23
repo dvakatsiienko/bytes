@@ -732,7 +732,7 @@ case "${1:-}" in
     port=${2:?port}
     (cd "${app}" && node scripts/page-build.ts --if-stale >/dev/null) || { echo 'kit: the page does not build' >&2; exit 1; }
     runs=()
-    for run in "cli ${port}" "page $((port + 1)) look" "page $((port + 2)) git" 'kills 10' "words $((port + 3))" "draw $((port + 4))" "comments $((port + 5))" "talk $((port + 6))" "boards $((port + 7))" "pictures $((port + 9))" "awake $((port + 10))" "gone $((port + 11))"; do
+    for run in "cli ${port}" "page $((port + 1)) look" "page $((port + 2)) git" 'kills 10' "words $((port + 3))" "draw $((port + 4))" "comments $((port + 5))" "talk $((port + 6))" "boards $((port + 7))" "pictures $((port + 9))" "awake $((port + 10))" "gone $((port + 11))" "levels $((port + 12))"; do
       read -ra args <<<"${run}"
       timeout 170 node "${kit}/probes/canvas-${args[0]}.mjs" "${args[@]:1}" & runs+=($!)
     done

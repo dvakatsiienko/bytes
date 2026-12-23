@@ -1,5 +1,13 @@
-import type { CanvasPart } from '../../wire/index.ts';
-import { isArrow, isPlaced, kindOf } from '../../wire/index.ts';
+import { levelsAround, levelsFor } from '../../layout/index.ts';
+import type { Seen } from '../../layout/index.ts';
+import type { CanvasPart, CanvasSpot } from '../../wire/index.ts';
+import {
+  isArrow,
+  isLevel,
+  isPlaced,
+  kindOf,
+  placeOf,
+} from '../../wire/index.ts';
 import type { Rect } from '@/geometry';
 
 /** how deep a part lies and which part a key leads to, as plain functions */
@@ -80,6 +88,70 @@ export const partNear = (
     })
     .toSorted(([ , a ], [ , b ]) => far(a) - far(b))[ 0 ]?.[ 0 ];
 };
+
+/** the levels that have to be open for what the path leads to; an arrow he pressed is in sight already, on the edge of a closed one */
+export const neededFor = (
+  parts: Parts,
+  target: CanvasSpot | undefined,
+  isByLink: boolean,
+) => {
+  if (!target) return [];
+  if (!('part' in target))
+    return target.in === undefined ? [] : levelsFor(parts, target.in);
+  if (isByLink) return levelsFor(parts, target.part);
+
+  return kindOf(target.part) === 'arrow'
+    ? []
+    : levelsAround(parts, target.part);
+};
+
+/** the closed level a spot is away in; none for what is in sight */
+export const closedOver = (
+  parts: Parts,
+  { drawnAs }: Seen,
+  open: ReadonlySet<string>,
+  spot: CanvasSpot,
+) => {
+  const id = 'part' in spot ? spot.part : spot.in;
+  if (id === undefined) return undefined;
+  const shown = drawnAs(id);
+  if (shown !== id) return kindOf(shown) === 'arrow' ? undefined : shown;
+
+  return !('part' in spot) && isLevel(parts.get(id)) && !open.has(id)
+    ? id
+    : undefined;
+};
+
+/**
+ * The part that stays where he sees it while others move aside: the one nearest to the middle of his window. One an edit put
+ * elsewhere is no hold, since that is a change he is meant to see.
+ */
+export const holdOf = (
+  before: { file: Parts; rects: ReadonlyMap<string, Rect> },
+  now: { file: Parts; rects: ReadonlyMap<string, Rect> },
+  middle: { x: number; y: number },
+) => {
+  const far = ({ h, w, x, y }: Rect) =>
+    Math.hypot(
+      Math.max(x - middle.x, 0, middle.x - x - w),
+      Math.max(y - middle.y, 0, middle.y - y - h),
+    );
+  let hold: string | undefined;
+  let least = Number.POSITIVE_INFINITY;
+
+  for (const [ id, rect ] of before.rects) {
+    // a section grows, so its corner says nothing of what he looks at
+    const away = far(rect) + (kindOf(id) === 'section' ? SECTION_LAST : 0);
+    if (away >= least || !now.rects.has(id)) continue;
+    const [ was, is ] = [ placeOf(before.file, id), placeOf(now.file, id) ];
+    if (was[ 0 ] !== is[ 0 ] || was[ 1 ] !== is[ 1 ]) continue;
+    least = away;
+    hold = id;
+  }
+
+  return hold;
+};
+const SECTION_LAST = 1e9;
 
 /** a part as a person calls it */
 export const nameOf = (parts: Parts, id: string) => {

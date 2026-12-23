@@ -7,7 +7,9 @@ export {
   faultsSeen,
   insideOf,
   levelsAround,
+  levelsFor,
   MOST_PARTS,
+  openSize,
   seenWith,
   tooFull,
 } from './levels.ts';

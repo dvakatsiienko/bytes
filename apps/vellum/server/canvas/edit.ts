@@ -1,5 +1,9 @@
 import {
+  closedSize,
   digParts,
+  faultsSeen,
+  openSize,
+  sayFault,
   sizeFor,
   spotFor,
   tidyParts,
@@ -9,6 +13,7 @@ import {
 import type { Shapes } from '../../layout/index.ts';
 import {
   isArrow,
+  isLevel,
   isPlaced,
   kindOf,
   partId,
@@ -67,11 +72,13 @@ export const applyEdit = (
         isPlaced(part) &&
         sizeFor('board', { board, text: String(next.text ?? '') }, shapes);
 
-      return putPart(
-        canvas,
-        id,
-        sized && 'size' in sized ? { ...next, size: sized.size } : next,
-      );
+      return putPart(canvas, id, {
+        ...next,
+        ...(sized && 'size' in sized ? { size: sized.size } : {}),
+        ...('level' in set && !('size' in set) && isPlaced(part)
+          ? { size: sizeAsLevel(canvas, id, next) }
+          : {}),
+      });
     }
     case 'move': {
       const { at, part: id } = edit;
@@ -87,13 +94,15 @@ export const applyEdit = (
       const [ left, top ] = into === undefined ? [ 0, 0 ] : placeOf(canvas, into);
       const { in: _from, pin: _pin, ...rest } = part;
 
-      return putPart(canvas, id, {
+      const moved = putPart(canvas, id, {
         ...rest,
         at: at ?? [ x - left, y - top ],
         // told only its section, nobody said where: a pin it had was for its old one
         ...(at ? { pin: true } : {}),
         ...(into === undefined ? {} : { in: into }),
       });
+
+      return at ? unlessOnAnother(canvas, moved) : moved;
     }
     case 'delete': {
       if (!canvas.has(edit.part)) return missing(edit.part);
@@ -302,7 +311,10 @@ const putNew = (
   if (!size) {
     const sized =
       kind === 'section'
-        ? { size: roomFor(text) }
+        ? {
+            size:
+              'level' in part && part.level ? closedSize(text) : roomFor(text),
+          }
         : sizeFor(kind, part, shapes);
     if ('lines' in sized) return refused(tooLong('it', kind, sized.lines));
     ({ size } = sized);
@@ -315,6 +327,33 @@ const putNew = (
     size,
   });
 };
+/** a section that begins to open and close is a tile from then on; one that stops has room for all it holds */
+const sizeAsLevel = (
+  canvas: Canvas,
+  id: string,
+  next: Readonly<Record<string, unknown>>,
+) => {
+  const text = String(next.text ?? '');
+
+  return next.level === true ? closedSize(text) : openSize(canvas, id, text);
+};
+
+/**
+ * With levels a part stands aside on the screen, and in the file it does not. So what a place of one's own lays on another,
+ * closed or open, would show only later: that one is refused by name.
+ */
+const unlessOnAnother = (canvas: Canvas, moved: Applied): Applied => {
+  if ('refused' in moved || ![ ...canvas.values() ].some(isLevel)) return moved;
+  const before = new Set(faultsSeen(canvas).map((one) => sayFault(one)));
+  const fault = faultsSeen(moved.canvas).find(
+    (one) =>
+      (one.is === 'on each other' || one.is === 'on a section') &&
+      !before.has(sayFault(one)),
+  );
+
+  return fault ? refused(`there ${ sayFault(fault) }`) : moved;
+};
+
 /** a new section has room for a first part */
 const roomFor = (title: string): [number, number] => [
   Math.max(titleSize(title)[ 0 ], 272),

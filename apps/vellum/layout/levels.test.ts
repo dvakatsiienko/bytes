@@ -88,6 +88,27 @@ it('moves what stands beside an open level aside, lays nothing on another, and g
   }
 });
 
+it('finds the way back from a spot he sees to its place in the file, and shows it where he pressed', () => {
+  const canvas = filled();
+  const { fileAt, seenAt } = seenWith(canvas, new Set([ 's1', 's3' ]));
+
+  for (let x = -40; x < 900; x += 37)
+    for (let y = -40; y < 700; y += 41) {
+      const seen = seenAt(undefined, [ x, y ]);
+      expect(fileAt(undefined, seen)).toEqual([ x, y ]);
+    }
+});
+
+it('refuses a place that lays a part on another, by both names', () => {
+  expect(
+    applyEdit(
+      filled(),
+      { at: [ 0, 0 ], does: 'move', id: 'on', part: 'b1' },
+      highest,
+    ),
+  ).toEqual({ refused: 'there b1 lies on s1 and is not in it' });
+});
+
 it('ends an arrow into a closed level on it, and draws those that run alike as one with their number', () => {
   const canvas = filled();
   const { bundles, parts } = seenWith(canvas, new Set());
