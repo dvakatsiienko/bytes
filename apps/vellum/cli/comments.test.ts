@@ -15,6 +15,8 @@ it('keeps every word of an answer with its own comment', () => {
         "and it's bold",
         '',
         '  #12 is only a colour here',
+        '  #8 resolve was the wrong way',
+        '\t#8 reopen would be too',
         '#7 reply: which one?',
         '#7 pick the red one',
         '#8 reopen',
@@ -27,7 +29,7 @@ it('keeps every word of an answer with its own comment', () => {
     {
       comment: 5,
       kind:    'resolve',
-      text:    'done, it is "red" & 120%\nand it\'s bold\n\n  #12 is only a colour here',
+      text:    'done, it is "red" & 120%\nand it\'s bold\n\n  #12 is only a colour here\n  #8 resolve was the wrong way\n\t#8 reopen would be too',
     },
     {
       asks:    { pick: 'the red one' },

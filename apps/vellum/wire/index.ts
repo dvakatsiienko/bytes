@@ -41,8 +41,10 @@ export {
   commentWrite,
   handedOverBody,
   isAnswerToOther,
+  isForAsker,
   isSaidOn,
   readCommentsBody,
+  waitsForSend,
   wordsOfMark,
 } from './comments.ts';
 export type {

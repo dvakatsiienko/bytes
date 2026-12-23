@@ -1,17 +1,15 @@
 import type { CommentView } from '../../wire/index.ts';
-import { isAnswerToOther } from '../../wire/index.ts';
+import { isForAsker } from '../../wire/index.ts';
 import { agentName, agentNames } from '@/comments/spoken.ts';
 
 /** the agent a comment waits for */
 export const waitsFor = (comment: CommentView) => {
-  const { asker, claim, isOwed, spot } = comment;
+  const { asker, claim, spot } = comment;
   if (claim) return claim.by;
   // on a canvas any agent may take it
   if (spot) return asker ?? ANY_AGENT;
 
-  return asker && !isOwed && isAnswerToOther(comment, 'designer')
-    ? asker
-    : 'designer';
+  return asker && isForAsker(comment) ? asker : 'designer';
 };
 
 export const ANY_AGENT = 'any agent';
@@ -19,11 +17,10 @@ export const NOT_SENT = 'not sent';
 
 /** where his last word on a comment is, in a word or two; nothing once it is his turn, or nobody's */
 export const standingOf = (comment: CommentView) => {
-  const { asker, claim, isOwed, isUnsent, readBy, spot, turn } = comment;
+  const { asker, claim, isUnsent, readBy, spot, turn } = comment;
   // what he resolved or took back is still to tell
-  const isOthers =
-    asker !== undefined && !isOwed && isAnswerToOther(comment, 'designer');
-  if (turn !== 'agent' && !(isOthers && isUnsent && !spot))
+  const isOthers = asker !== undefined && isForAsker(comment);
+  if (turn !== 'agent' && !(isOthers && isUnsent))
     return isUnsent && !spot ? NOT_SENT : undefined;
   if (claim) return `${ agentName(claim.by) } is on it`;
   // on a canvas nothing is held back: an agent may read it at any moment

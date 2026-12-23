@@ -15,6 +15,7 @@ import {
   calledIn,
   draftOf,
   dropDraft,
+  isAsSaid,
   isEmpty,
   lineName,
   restoreDraft,
@@ -394,7 +395,17 @@ const LeftLines = (props: {
           <Button
             size = 'sm'
             variant = 'ghost'
-            onClick = { () => props.write.saveLine(name) }>
+            onClick = { () => {
+              const isReword = draft.kind === 'reword';
+              if (isReword && isAsSaid(draft, comment?.words[ 0 ]))
+                dropDraft(name);
+              // read meanwhile, new words for it go under it
+              else
+                props.write.saveLine(
+                  name,
+                  isReword && !comment?.canReword ? 'reply' : undefined,
+                );
+            } }>
             save
           </Button>
           <Button

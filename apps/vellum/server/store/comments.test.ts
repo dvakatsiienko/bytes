@@ -332,7 +332,8 @@ it('hands his words on comments to the designer once, with no answer beside them
   ]);
   expect(first.resolved).toEqual([{ by: 'clio', comment: 2 }]);
   expect((await readJob(job)).unsentComments).toBe(0);
-  await expect(sendToDesigner(job)).rejects.toThrow('nothing new');
+  await sendToDesigner(job);
+  expect((await readJobLog(job)).handovers).toHaveLength(1);
 
   // the taken back one: a handover not printed yet tells it, so it is not told again
   await writeJobComments(job, 'dima', [ opening('no') ]);
@@ -517,6 +518,28 @@ it('waits for an agent only over a question that agent opened', async () => {
   await say('clio', 'resolve', 4, 'done');
   await say('dima', 'reply', 4, 'not quite');
   expect(await about()).toEqual([ 'agent', 'clio', 'agent', 'agent' ]);
+});
+
+it('leaves his answer to another agent out of every send', async () => {
+  await writeJobComments(job, 'clio', [ opening('which blue?') ]);
+  await say('dima', 'reply', 1, 'the dark one');
+  await sendToDesigner(job, 'h1');
+  expect((await readJobLog(job)).handovers).toEqual([]);
+  await writeJobComments(job, 'dima', [ opening('thinner') ]);
+  await sendToDesigner(job, 'h2');
+  expect([
+    (await readJob(job)).unsentComments,
+    (await readHandedOver(job, 'h2')).comments.map(({ number }) => number),
+    (await claimJobComments(job, 'clio')).comments[ 0 ]?.number,
+  ]).toEqual([ 0, [ 2 ], 1 ]);
+  // the designer asked first, so it hears him whoever asked on in the middle
+  await writeJobComments(job, 'designer', [ opening('A or B?') ]);
+  await say('clio', 'reply', 3, 'and which blue?');
+  await say('dima', 'reply', 3, 'B, the dark one');
+  await sendToDesigner(job, 'h3');
+  expect((await readHandedOver(job, 'h3')).comments).toMatchObject([
+    { number: 3 },
+  ]);
 });
 
 it('keeps news for the designer when another agent says one word more', async () => {

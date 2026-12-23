@@ -36,10 +36,7 @@ export const WordLine = (props: WordLineProps) => {
   const isOver = useFilesOver();
   const { count: adding } = useAdding(name);
   const [ away, setAway ] = useState(0);
-  const waitForHim = () => {
-    holdLine(name);
-    setAway(Date.now());
-  };
+  const waitForHim = () => setAway(Date.now());
   useEffect(() => {
     // the view is still on its way there: the browser must not scroll to the line by itself
     if (isFocused) lineRef.current?.focus({ preventScroll: true });
@@ -132,6 +129,7 @@ export const WordLine = (props: WordLineProps) => {
             return;
           event.preventDefault();
           if (event.repeat) return;
+          holdLine(name);
           const isSaid = !isEmpty(draftOf(name)) || isAdding(name);
           // his words go with what Enter does, in one save, so before the line is left
           if (props.onSubmit?.(event.metaKey || event.ctrlKey) === false)

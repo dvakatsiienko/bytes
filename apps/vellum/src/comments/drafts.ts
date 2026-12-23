@@ -1,10 +1,17 @@
-import type { Address, CanvasSpot, JobView } from '../../wire/index.ts';
-import { spokenName } from '@/comments/spoken.ts';
+import type {
+  Address,
+  CanvasSpot,
+  CommentWord,
+  JobView,
+} from '../../wire/index.ts';
+import { spokenName, typedIn } from '@/comments/spoken.ts';
 import { createDrafts } from '@/drafts';
 import { plainWords } from '@/words';
 
 /** the words typed in a comment's line and not saved yet: a new comment, a reply, or new words for an old one */
 const lines = createDrafts<Draft>('unsaved-comments');
+
+const TYPED_HERE = 'typed-here';
 
 export const useDrafts = lines.use;
 export const useIsKept = lines.useIsKept;
@@ -33,17 +40,46 @@ export const typeLine = (
     lines.set(name, { ...about, key, pictures, text });
   }
 };
-const typedHere = new Map<string, string>();
 
-/** he was in this line here: what it holds is this tab's to save, also what stood in it before a reload */
+/** he said it here: what the line holds is this tab's to save, whoever typed it */
 export const holdLine = (name: string) => {
   const draft = draftOf(name);
   if (draft) typedHere.set(name, draft.key);
 };
 
-/** all tabs share a line: false once another one typed in it after this */
-export const isTypedHere = (name: string) =>
-  draftOf(name)?.key === typedHere.get(name);
+/** all tabs share a line: false in one that only shows it, and once another one typed in it after this */
+export const isTypedHere = (name: string) => {
+  const draft = draftOf(name);
+
+  // with no words in it there is nothing of another tab's: a picture may be on its way in
+  return !draft || draft.key === typedHere.get(name);
+};
+
+/**
+ * The last words this tab typed in each line, by their key. A page that goes leaves them to the next one of its tab, and
+ * that one takes them away: a tab that was doubled, and one that was killed, leave nothing.
+ */
+const typedHere = (() => {
+  try {
+    const left = sessionStorage.getItem(TYPED_HERE) ?? '[]';
+    sessionStorage.removeItem(TYPED_HERE);
+
+    return new Map<string, string>(JSON.parse(left));
+  } catch {
+    return new Map<string, string>();
+  }
+})();
+// back from the browser's own store of pages it still knows them
+window.addEventListener('pageshow', ({ persisted }) => {
+  if (persisted) sessionStorage.removeItem(TYPED_HERE);
+});
+window.addEventListener('pagehide', () => {
+  try {
+    sessionStorage.setItem(TYPED_HERE, JSON.stringify([ ...typedHere ]));
+  } catch {
+    // full or blocked: the words wait under «typed and not saved»
+  }
+});
 
 /** it goes to what the line holds by now: he may have typed on while it was on its way in */
 export const addPicture = (
@@ -68,6 +104,12 @@ export const takeOutPicture = (name: string, picture: string) => {
 
 export const isEmpty = (draft: Draft | undefined) =>
   !draft || (draft.text.trim() === '' && !draft.pictures?.length);
+
+/** nothing in the line is new */
+export const isAsSaid = (draft: Draft, word: CommentWord | undefined) =>
+  word !== undefined &&
+  draft.text.trim() === typedIn(word) &&
+  (draft.pictures ?? []).join() === (word.pictures ?? []).join();
 
 /** what a line is about, in words; one under a comment has that one's number alone */
 export const calledIn = (to: Draft[ 'to' ]) => {

@@ -78,6 +78,10 @@ them needs a fresh `start`.
   - red: `src/drafts/index.ts` `channel?.postMessage(` taken out → `🐞 and the first follows the second`; `isTakenBack = true` with `before.clear()` above it → `🐞 and what the disk held stands beside it`
 - `$K locked 5961` — **a board can't act as vellum**, 10 checks, about 40 s: its own script tries to read and to write in the loupe, in the list of jobs and in a tab, tells false
   keys and places, leads its frame away, and four boards stand over a restart. A check looks into a board with `inBoard` (`probes/drive.mjs`), never from the page.
+- `$K two-hands 5991` — **his words between two hands**, 11 checks in four parts side by side, about 50 s: a double press on the last tick, a second tab on
+  his half sentence, a cut line of his answers, «send all» after it is all sent, another agent's question, a refused tick with an answer behind it
+  - red: `src/asks/use-save-answer.ts` `if (!isJustTicked(ask))` taken out → `🐞 a double click on the last tick`; `src/comments/client.ts` `isTypedHere(name) && saveLine(name, kind)`
+    → `saveLine(name, kind)` → `🐞 a second tab that leaves by j`; `src/outbox/outbox.ts` `|| isToAsker(comment, write)` taken out → `🐞 his answer to another agent`
 - `$K edit 5951` — **a note he gave, changed**, 16 checks, about 30 s: before and after the designer read it, half changed over a reload, rubbed out,
   «keep the old words», a note alone and «you decide», a long one, words pasted just after the tick and too late
   - red: `src/asks/use-after-tick.ts` `if (performance.now() - ticked.at > LATE_MS) return;` taken out → `🐞 after five seconds a paste`; `src/asks/ask-order.ts` `isOwnAnswer` → `false` → `🐞 a note with no option, ticked`

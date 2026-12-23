@@ -46,6 +46,7 @@ export const UnsavedPresses = (props: {
 
   const groupListJSX = refused.map((press) => {
     const group = groupOf(unsaved, press);
+    const hasSend = group.some(({ call }) => call === 'send');
     // no press on a question that is gone ever lands
     const place =
       press.call === 'answer' ? props.placeOf?.(press.body) : 'here';
@@ -109,8 +110,25 @@ export const UnsavedPresses = (props: {
               make it a comment on its board
             </Button>
           ) : null }
+          { isMark(press) && group.length > 1 ? (
+            <Button
+              size = 'sm'
+              variant = 'ghost'
+              onClick = { () =>
+                offerUndo(
+                  `thrown away: ${ press.says }${ hasSend ? ', and the send behind it' : '' }`,
+                  outbox.throwAwayAlone(press),
+                )
+              }>
+              { hasSend
+                ? 'throw away the first one and the send'
+                : 'throw away the first one alone' }
+            </Button>
+          ) : null }
           <Button size = 'sm' variant = 'ghost' onClick = { () => throwAway(press) }>
-            throw away
+            { isMark(press) && group.length > 1
+              ? 'throw away all of them'
+              : 'throw away' }
           </Button>
         </div>
       </li>

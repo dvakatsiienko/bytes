@@ -9,9 +9,7 @@ import type {
   HandedOver,
   Written,
 } from '../../wire/index.ts';
-import { isAnswerToOther } from '../../wire/index.ts';
 import {
-  askerOf,
   claimComments,
   commentPictureIn,
   DESIGNER,
@@ -185,20 +183,7 @@ export const commentViews = async (
     boards,
   );
 
-  const unsent = unsentOf(comments).filter((number) => {
-    const comment = comments.get(number);
-
-    return !(
-      comment &&
-      !comment.isOwed &&
-      isAnswerToOther(
-        { asker: askerOf(comment), words: comment.words },
-        DESIGNER,
-      )
-    );
-  });
-
-  return { broken, comments: views, unsent: unsent.length };
+  return { broken, comments: views, unsent: unsentOf(comments).length };
 };
 
 /** «moved» is worked out at every read and written nowhere, so an element that comes back has its comment back */

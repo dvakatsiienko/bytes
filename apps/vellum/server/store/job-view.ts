@@ -106,6 +106,7 @@ export const readJob = async (
       change: changes.get(board.file),
     })),
     brokenComments: broken,
+    brokenReplies:  log.broken,
     comments,
     movedAt:        await lastChangeOf(jobDir, [
       join(jobDir, 'asks.json'),

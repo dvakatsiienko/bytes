@@ -360,8 +360,13 @@ describe('handovers', () => {
     expect(await sentBy()).toEqual([ 'send to designer' ]);
   });
 
-  it('refuse «send to designer» with nothing new', async () => {
-    await expect(sendToDesigner(job)).rejects.toThrow('nothing new to send');
+  it('take «send to designer» with nothing new as done, and refuse it over answers with no tick', async () => {
+    await sendToDesigner(job);
+    expect(await sentBy()).toEqual([]);
+    await writeAnswer(job, { id: 'ask-1', note: '', pick: 0 });
+    await expect(sendToDesigner(job)).rejects.toThrow('none is ticked');
+    await sendToDesigner(job, 'hold', true);
+    expect(await sentBy()).toEqual([]);
   });
 });
 

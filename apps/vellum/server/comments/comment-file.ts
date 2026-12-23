@@ -3,7 +3,11 @@ import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 
 import type { CommentWrite, Written } from '../../wire/index.ts';
-import { isAnswerToOther, PICTURE_GONE } from '../../wire/index.ts';
+import {
+  isAnswerToOther,
+  PICTURE_GONE,
+  waitsForSend,
+} from '../../wire/index.ts';
 import { appendLines, parseLines } from '../lines/index.ts';
 import {
   addLine,
@@ -235,10 +239,12 @@ export const markPrinted = (path: string, author: string, handover: string) =>
     } satisfies CommentLine,
   ]);
 
-/** the comments with a word of dima's that no handover carried */
+/** the comments with a word of dima's that the next handover carries */
 export const unsentOf = (comments: Comments) =>
-  [ ...comments.values() ].flatMap(({ isUnsent, number }) =>
-    isUnsent ? [ number ] : [],
+  [ ...comments.values() ].flatMap((comment) =>
+    waitsForSend({ ...comment, asker: askerOf(comment) })
+      ? [ comment.number ]
+      : [],
   );
 
 /**

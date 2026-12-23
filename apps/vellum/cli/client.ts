@@ -25,7 +25,7 @@ export const readFromServer = async (jobDir: string): Promise<JobView> =>
   answerOf(await reach(await jobUrl(jobDir)));
 
 const answerOf = async <T>(response: Response): Promise<T> => {
-  const answer: unknown = await response.json();
+  const answer: unknown = await response.json().catch(goneAway);
   if (response.ok) return answer as T;
   const error = (answer as { error: string }).error;
   throw response.status === 400 ? new InputError(error) : new Error(error);
@@ -56,6 +56,9 @@ const jobUrl = async (jobDir: string, call = '') => {
 };
 
 const reach = (url: string, init?: RequestInit) =>
-  fetch(url, init).catch((error: unknown) => {
-    throw new Error('the server went away', { cause: error });
-  });
+  fetch(url, init).catch(goneAway);
+
+/** before it answered, or in the middle of its answer: a `wait` tries again on both */
+const goneAway = (error: unknown): never => {
+  throw new Error('the server went away', { cause: error });
+};

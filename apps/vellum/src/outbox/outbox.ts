@@ -7,7 +7,12 @@ import type {
   SendInput,
   Written,
 } from '../../wire/index.ts';
-import { addedPicture, homeApi } from '../../wire/index.ts';
+import {
+  addedPicture,
+  homeApi,
+  isForAsker,
+  waitsForSend,
+} from '../../wire/index.ts';
 import { isUnreachable, post, put, UnreachableError } from '@/http';
 import { placeAfter } from '@/outbox/place.ts';
 import { keptPicture, letGoOf } from '@/pictures';
@@ -178,7 +183,8 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
         const { behind: _behind, refused: _refused, ...rest } = one;
         // one that only waited was never told of anything
         const again = how(isStopped(one) ? withoutSaw(rest) : rest);
-        if (again) keep(again);
+        if (again)
+          keep(one.place === press.place ? again : notOverLater(again));
         else forget(one);
       }
       tell();
@@ -216,6 +222,25 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
         listeners.delete(listener);
       };
     },
+    /** a stopped one alone: what stood behind it goes on, but for a send, which was to take this one along. Returns the way to have it again */
+    throwAwayAlone: (press: Press) => {
+      const thrown: Press[] = [];
+
+      for (const one of groupOf(read(), press)) {
+        const { behind: _behind, ...rest } = one;
+        if (one.place === press.place || one.call === 'send') {
+          thrown.push(one);
+          forget(one);
+        } else keep(notOverLater(rest));
+      }
+      tell();
+      wake();
+
+      return () => {
+        for (const one of thrown) keep(one);
+        tell();
+      };
+    },
     /** returns the way to have them again, each where it stood among the others */
     throwAway: (press: Press) => {
       const thrown = groupOf(read(), press);
@@ -225,21 +250,8 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
       wake();
 
       return () => {
-        for (const one of thrown) {
-          const isLate =
-            !isStopped(one) &&
-            subjectsOf(one).some(
-              (subject) => (landedOf(one.job)[ subject ] ?? '') > one.place,
-            );
-          keep(
-            isLate
-              ? {
-                  ...one,
-                  refused: 'what you pressed there later is saved already',
-                }
-              : one,
-          );
-        }
+        for (const one of thrown)
+          keep(isStopped(one) ? one : notOverLater(one));
         tell();
         wake();
       };
@@ -274,6 +286,14 @@ const noteLanded = (press: Press) => {
   }
 };
 const LANDED = 'landed-press/';
+
+/** one that stood still while a later one on the same thing landed: it asks him first, or old words lie over new ones */
+const notOverLater = (press: Press): Press =>
+  subjectsOf(press).some(
+    (subject) => (landedOf(press.job)[ subject ] ?? '') > press.place,
+  )
+    ? { ...press, refused: 'what you pressed there later is saved already' }
+    : press;
 
 const storedPresses = () => {
   try {
@@ -434,11 +454,34 @@ export const onTheWayOf = (
               write.kind === 'reply' &&
               (write.mark ?? 'off') === 'off';
 
-            return comment?.isUnsent || isWaiting ? [] : [ write.comment ];
+            return (comment && waitsForSend(comment)) ||
+              isWaiting ||
+              isToAsker(comment, write)
+              ? []
+              : [ write.comment ];
           })
         : [],
     ),
   ).size;
+
+/** once it lands it answers another agent's question, and no send takes that */
+const isToAsker = (
+  comment: CommentView | undefined,
+  { kind }: AskedWrite | CanvasWrite,
+) => {
+  const last = comment?.words.findLast(({ by }) => by !== 'dima');
+
+  return (
+    comment !== undefined &&
+    kind === 'reply' &&
+    (last?.kind === 'open' || last?.kind === 'reply') &&
+    isForAsker({
+      ...comment,
+      asker:  last.by,
+      isOwed: comment.isUnsent && comment.isOwed,
+    })
+  );
+};
 
 type OnLanded = (press: Press) => Promise<unknown>;
 

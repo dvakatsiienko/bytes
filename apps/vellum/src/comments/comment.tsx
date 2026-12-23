@@ -21,11 +21,13 @@ import { timeOf } from '@/clock';
 import { isAdding, useAdding } from '@/comments/adding.ts';
 import type { useWriteComment } from '@/comments/client.ts';
 import { sawOf } from '@/comments/client.ts';
-import type { CommentHome, Draft } from '@/comments/drafts.ts';
+import type { CommentHome } from '@/comments/drafts.ts';
 import {
   draftOf,
   dropDraft,
+  isAsSaid,
   isEmpty,
+  isTypedHere,
   lineName,
   typeLine,
   useDrafts,
@@ -385,6 +387,8 @@ const Answer = (
     const draft = draftOf(reword);
     // one that waits for a picture is saved by itself
     if (canReword || isRewording || adding > 0 || !draft) return;
+    // another tab has them under his hands
+    if (!isTypedHere(reword)) return;
     const typed = draftOf(reply);
     if (!isAsSaid(draft, opening))
       typeLine(
@@ -407,6 +411,8 @@ const Answer = (
   // read meanwhile, the line stays under his hands, and what he types is his answer
   if (isRewording) {
     const save = () => {
+      // another tab has them under his hands
+      if (!isTypedHere(reword)) return;
       const draft = draftOf(reword);
       if (draft && !isAdding(reword) && isAsSaid(draft, opening))
         dropDraft(reword);
@@ -424,6 +430,8 @@ const Answer = (
           name = { reword }
           placeholder = 'your comment'
           onLeave = { () => {
+            // words of a tab that is gone stay in sight until he saves them or goes on
+            if (!isTypedHere(reword)) return;
             save();
             setIsRewording(false);
           } }
@@ -439,7 +447,7 @@ const Answer = (
     );
   }
 
-  const save = () => write.saveLine(reply);
+  const save = () => write.saveTyped(reply);
   // on one that asks, words are an answer only with his tick: left, they stay in the line
   const leave = asks ? () => {} : save;
   const isAsking = asks !== undefined && comment.state === 'open';
@@ -678,12 +686,6 @@ const didOf = ({ isAnswer, kind, mark }: CommentWord) => {
 
   return mark ? MARKED[ mark ] : DID[ kind ];
 };
-
-/** nothing in the line is new */
-const isAsSaid = (draft: Draft, word: CommentWord | undefined) =>
-  word !== undefined &&
-  draft.text.trim() === typedIn(word) &&
-  (draft.pictures ?? []).join() === (word.pictures ?? []).join();
 
 const countIn = (words: readonly (CommentWord | undefined)[]) =>
   words.reduce((count, word) => count + (word?.pictures?.length ?? 0), 0);

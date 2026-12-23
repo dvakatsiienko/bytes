@@ -31,6 +31,8 @@
 #   undo <port>                 a click anywhere on a closed row, the panel put away, `r`, and what he took back or threw away
 #   edit <port>                 a note he gave, changed: before and after the designer read it, rubbed out, put back; a note alone and
 #                               «you decide»; words pasted after the tick
+#   two-hands <port>            a double press on the last tick, a second tab on his half sentence, a cut line of his answers, «send all»
+#                               after it is all sent, another agent's question, a refused tick with an answer behind it; in four parts side by side
 #   locked <port>               a board's own script against vellum: in the loupe, in the list of jobs, in a tab; what it tells falsely, where it
 #                               leads itself, a restart under four open boards, and the ring on every ask and comment; in three parts side by side
 #   way <port>                  the way through a round: the next one that waits, the keys after a click on a board, where the
@@ -706,7 +708,7 @@ case "${1:-}" in
     exit $((fails > 0))
     ;;
 
-  asking | comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | edit | full | words | locked)
+  asking | comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | edit | full | words | locked | two-hands)
     port=${2:?port}
     probe=$1
     part() {
@@ -721,7 +723,7 @@ case "${1:-}" in
       "$0" stop "${again:-${pid}}" "${job}" >/dev/null
       return "${code}"
     }
-    case "${probe}" in asking) parts=(job canvas) ;; comments) parts=(talk boards) ;; comment-pictures) parts=(line lost) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; locked) parts=(tells takes leaves rings) ;; edit) parts=(given late) ;; full) parts=(tabs disk late) ;; *) parts=(all) ;; esac
+    case "${probe}" in asking) parts=(job canvas) ;; comments) parts=(talk boards) ;; comment-pictures) parts=(line lost) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; locked) parts=(tells takes leaves rings) ;; two-hands) parts=(tick tabs lines others later) ;; edit) parts=(given late) ;; full) parts=(tabs disk late) ;; *) parts=(all) ;; esac
     runs=()
     for index in "${!parts[@]}"; do part "${parts[${index}]}" $((port + index)) & runs+=($!); done
     for run in "${runs[@]}"; do wait "${run}" || fails=1; done
