@@ -660,6 +660,9 @@ describe('the log', () => {
     });
     const notes = (await firstAsk())?.answer?.notes ?? [];
     expect(notes.map((note) => note.text)).toEqual([ 'before', 'after' ]);
+    expect((await readJob(job)).brokenReplies).toEqual([
+      'round-1.jsonl line 2',
+    ]);
   });
 
   it('keeps every line when two writers add at once', async () => {

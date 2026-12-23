@@ -160,6 +160,8 @@ export interface JobView {
   boards:         BoardView[];
   /** the lines of the comments' file that nobody can read, by place */
   brokenComments: readonly string[];
+  /** the same of the rounds' files */
+  brokenReplies:  readonly string[];
   /** by number; the ones dima took back are left out */
   comments:       CommentView[];
   /** whether a `wait` runs for the designer; the server adds it, and right after its start it can't know */
