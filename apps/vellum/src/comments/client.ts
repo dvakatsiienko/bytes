@@ -11,6 +11,7 @@ import {
   draftOf,
   dropDraft,
   isEmpty,
+  isTypedHere,
   lineName,
   settleDraft,
 } from '@/comments/drafts.ts';
@@ -93,6 +94,10 @@ export const useWriteComment = (job: string) => {
   /** the same, once every picture on its way into the line is there */
   const saveLine = (name: string, kind?: Draft[ 'kind' ]) =>
     isPutOff(name, { do: () => saveNow(name, kind) }) || saveNow(name, kind);
+
+  /** he only left the line: words another tab typed are still under his hands there, or nobody's */
+  const saveTyped = (name: string, kind?: Draft[ 'kind' ]) =>
+    isTypedHere(name) && saveLine(name, kind);
 
   /** words typed already go with it, as its last ones */
   const resolve = (number: number, saw: number) => {
@@ -201,6 +206,7 @@ export const useWriteComment = (job: string) => {
     mark,
     resolve,
     saveLine,
+    saveTyped,
     /** his words under a comment that the server does not have */
     unsavedWordsOf: (number: number) =>
       unsavedOf(outbox, job).flatMap((press) =>

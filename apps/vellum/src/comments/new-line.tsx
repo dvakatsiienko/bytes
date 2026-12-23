@@ -7,7 +7,7 @@ import { WordLine } from '@/comments/word-line';
 export const NewLine = (props: NewLineProps) => {
   const name = lineName(props.job, 'open', props.id);
   const called = calledIn(props.to);
-  const save = () => props.write.saveLine(name);
+  const save = () => props.write.saveTyped(name);
 
   return (
     <div className = 'slab arrive flex w-76 flex-col gap-1.5 rounded-2xl p-2'>

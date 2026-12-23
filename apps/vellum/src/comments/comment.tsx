@@ -26,6 +26,7 @@ import {
   draftOf,
   dropDraft,
   isEmpty,
+  isTypedHere,
   lineName,
   typeLine,
   useDrafts,
@@ -385,6 +386,8 @@ const Answer = (
     const draft = draftOf(reword);
     // one that waits for a picture is saved by itself
     if (canReword || isRewording || adding > 0 || !draft) return;
+    // another tab has them under his hands
+    if (!isTypedHere(reword)) return;
     const typed = draftOf(reply);
     if (!isAsSaid(draft, opening))
       typeLine(
@@ -410,7 +413,7 @@ const Answer = (
       const draft = draftOf(reword);
       if (draft && !isAdding(reword) && isAsSaid(draft, opening))
         dropDraft(reword);
-      else write.saveLine(reword, canReword ? 'reword' : 'reply');
+      else write.saveTyped(reword, canReword ? 'reword' : 'reply');
     };
 
     return (
@@ -439,7 +442,7 @@ const Answer = (
     );
   }
 
-  const save = () => write.saveLine(reply);
+  const save = () => write.saveTyped(reply);
   // on one that asks, words are an answer only with his tick: left, they stay in the line
   const leave = asks ? () => {} : save;
   const isAsking = asks !== undefined && comment.state === 'open';

@@ -394,7 +394,15 @@ const LeftLines = (props: {
           <Button
             size = 'sm'
             variant = 'ghost'
-            onClick = { () => props.write.saveLine(name) }>
+            onClick = { () =>
+              props.write.saveLine(
+                name,
+                // read meanwhile, new words for it go under it
+                draft.kind === 'reword' && !comment?.canReword
+                  ? 'reply'
+                  : undefined,
+              )
+            }>
             save
           </Button>
           <Button
