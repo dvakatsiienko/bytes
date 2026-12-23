@@ -7,7 +7,12 @@ import type {
   SendInput,
   Written,
 } from '../../wire/index.ts';
-import { addedPicture, homeApi } from '../../wire/index.ts';
+import {
+  addedPicture,
+  homeApi,
+  isForAsker,
+  waitsForSend,
+} from '../../wire/index.ts';
 import { isUnreachable, post, put, UnreachableError } from '@/http';
 import { placeAfter } from '@/outbox/place.ts';
 import { keptPicture, letGoOf } from '@/pictures';
@@ -449,11 +454,34 @@ export const onTheWayOf = (
               write.kind === 'reply' &&
               (write.mark ?? 'off') === 'off';
 
-            return comment?.isUnsent || isWaiting ? [] : [ write.comment ];
+            return (comment && waitsForSend(comment)) ||
+              isWaiting ||
+              isToAsker(comment, write)
+              ? []
+              : [ write.comment ];
           })
         : [],
     ),
   ).size;
+
+/** once it lands it answers another agent's question, and no send takes that */
+const isToAsker = (
+  comment: CommentView | undefined,
+  { kind }: AskedWrite | CanvasWrite,
+) => {
+  const last = comment?.words.findLast(({ by }) => by !== 'dima');
+
+  return (
+    comment !== undefined &&
+    kind === 'reply' &&
+    (last?.kind === 'open' || last?.kind === 'reply') &&
+    isForAsker({
+      ...comment,
+      asker:  last.by,
+      isOwed: comment.isUnsent && comment.isOwed,
+    })
+  );
+};
 
 type OnLanded = (press: Press) => Promise<unknown>;
 

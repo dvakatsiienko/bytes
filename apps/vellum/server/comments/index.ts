@@ -15,14 +15,7 @@ export {
   unsentOf,
   writeComments,
 } from './comment-file.ts';
-export {
-  arrivalOf,
-  askerOf,
-  DESIGNER,
-  DIMA,
-  doneBy,
-  viewOf,
-} from './comment-log.ts';
+export { arrivalOf, DESIGNER, DIMA, doneBy, viewOf } from './comment-log.ts';
 export { openCommentPictures, commentPictureIn } from './comment-pictures.ts';
 export type { CommentPictures } from './comment-pictures.ts';
 export type { Comment } from './comment-log.ts';

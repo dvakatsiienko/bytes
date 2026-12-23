@@ -250,7 +250,7 @@
   - decision: the topic first and the element last, since the element's line hid the question (dima, 2026-12-23)
   - and his own comment with no answer yet offers «add to it» and «take back», nothing to answer or resolve
   - given his answer to a question clio opened
-  - then it waits for clio until she has read it, whoever else was given it: it counts as nothing to send, the designer's block says «clio asked», and `comments --as clio` has it first
+  - then it waits for clio until she has read it, whoever else was given it: it counts as nothing to send, no send takes it, and `comments --as clio` has it first; one that owes the designer an answer too still goes
   - and one no agent has read can be reworded, one no agent has answered can be taken back
 - ✅ a comment that asks him takes orbit's answers
   - makes: a line for each tick, replay or taking back, beside his other words on the comment

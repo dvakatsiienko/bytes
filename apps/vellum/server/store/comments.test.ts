@@ -520,6 +520,20 @@ it('waits for an agent only over a question that agent opened', async () => {
   expect(await about()).toEqual([ 'agent', 'clio', 'agent', 'agent' ]);
 });
 
+it('leaves his answer to another agent out of every send', async () => {
+  await writeJobComments(job, 'clio', [ opening('which blue?') ]);
+  await say('dima', 'reply', 1, 'the dark one');
+  await sendToDesigner(job, 'h1');
+  expect((await readJobLog(job)).handovers).toEqual([]);
+  await writeJobComments(job, 'dima', [ opening('thinner') ]);
+  await sendToDesigner(job, 'h2');
+  expect([
+    (await readJob(job)).unsentComments,
+    (await readHandedOver(job, 'h2')).comments.map(({ number }) => number),
+    (await claimJobComments(job, 'clio')).comments[ 0 ]?.number,
+  ]).toEqual([ 0, [ 2 ], 1 ]);
+});
+
 it('keeps news for the designer when another agent says one word more', async () => {
   const news = async (key: string) => {
     await sendToDesigner(job, key);
