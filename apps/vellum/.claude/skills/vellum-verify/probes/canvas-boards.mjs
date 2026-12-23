@@ -346,7 +346,7 @@ try {
     });
     const all = await (await fetch(`${ url }/api/canvases/stuck/boards`)).json();
 
-    return [ 'd2', 'd3' ].filter((it) => all[ it ].pictures.light);
+    return [ 'd1', 'd2', 'd3' ].filter((it) => all[ it ].pictures.light);
   };
   const began = performance.now();
   let have = [];
@@ -362,21 +362,25 @@ try {
     have,
   );
   writeFileSync(join(stuck, 'loop.dc.html'), '<!doctype html><p>mended</p>');
-  const mended = await until(async () => {
-    await pictured();
-    const { d1 } = await (
-      await fetch(`${ url }/api/canvases/stuck/boards`)
-    ).json();
+  const saved = performance.now();
+  let mended = false;
 
-    return d1.pictures.light;
-  }, Boolean);
-  check('and once it is mended it has its picture, with no wait', mended);
+  while (!mended && performance.now() - saved < 30_000) {
+    await rest(500);
+    mended = (await pictured()).includes('d1');
+  }
+  const mendedIn = Math.round((performance.now() - saved) / 1000);
+  // a try that failed is made again after a minute, a save ends that wait
+  check(
+    `and once it is mended it has its picture, before the next try was due: ${ mendedIn } s`,
+    mended,
+  );
   renameSync(join(stuck, 'a.css'), join(stuck, 'was.css'));
   symlinkSync('a.css', join(stuck, 'a.css'));
   await rest(3500);
   check(
     'a file of a board that becomes a link to itself does not stop the server',
-    (await pictured().catch(() => [])).length === 2,
+    (await pictured().catch(() => [])).length === 3,
   );
 } catch (error) {
   check('the check itself ran to its end', false, String(error));
