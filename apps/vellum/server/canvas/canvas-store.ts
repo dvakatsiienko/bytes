@@ -17,7 +17,7 @@ import {
   undoableFor,
 } from './edit-log.ts';
 import type { Edits, NewEdit } from './edit-log.ts';
-import { applyEdit, applyUndo, isIn, looseArrows } from './edit.ts';
+import { applyEdit, applyUndo, drawingOf, isIn, looseArrows } from './edit.ts';
 import type { Highest } from './edit.ts';
 import { createVersions } from './versions.ts';
 import { besideOf, swapIf } from './write-whole.ts';
@@ -136,7 +136,8 @@ export const createCanvasStore = ({
     create: (draw: (highest: Highest) => Canvas = () => new Map()) =>
       inTurn(async () => {
         const { edits } = await readEdits(log);
-        const text = textOf(draw(givenBut(edits, await versions.highest())));
+        const above = givenBut(edits, await versions.highest());
+        const text = textOf(draw(above));
         await mkdir(dirname(file), { recursive: true });
         const isMade = await swapIf(
           file,
@@ -146,7 +147,8 @@ export const createCanvasStore = ({
           async () => {
             const hadOne =
               edits.size > 0 || (await versions.last()) !== undefined;
-            if (hadOne && textNow(file) === undefined) await logDrawnAnew(log);
+            if (hadOne && textNow(file) === undefined)
+              await logDrawnAnew(log, above);
           },
         );
         if (isMade) await versions.see(text, 'other');
@@ -225,15 +227,15 @@ export const createCanvasStore = ({
         const newer = read.is === 'newer' ? read.canvas : undefined;
         const drawn = newer ?? (last.is === 'good' ? last.canvas : undefined);
 
-        const { broken, since } = await readEdits(log);
+        const { broken, drawnAbove } = await readEdits(log);
 
         return {
           broken,
+          drawing: drawingOf(drawn ?? new Map(), drawnAbove),
           drawn,
-          isLast: read.is !== 'good' && !newer,
-          loose:  drawn ? looseArrows(drawn) : [],
-          since,
-          why:    read.is === 'good' ? undefined : whyNot(read),
+          isLast:  read.is !== 'good' && !newer,
+          loose:   drawn ? looseArrows(drawn) : [],
+          why:     read.is === 'good' ? undefined : whyNot(read),
         };
       }),
     /** once, when a server starts */

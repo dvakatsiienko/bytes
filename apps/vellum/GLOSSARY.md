@@ -128,7 +128,7 @@ An agent's word that it is on a comment, so no other agent answers it. It ends w
 _Avoid_: lock, assign
 
 **Not sent**:
-A comment with a word or an act of dima's that no handover carried and no agent answered or resolved since. The button counts them.
+A comment with a word or an act of dima's that no handover carried and no agent answered or resolved since. The button counts them. On a canvas nothing waits for a send, so there it is «new».
 _Avoid_: unread, pending
 
 **Standing**:
@@ -136,7 +136,7 @@ Where dima's last word on a comment is, in a word or two on its row: not sent, s
 _Avoid_: state, status
 
 **Listening**:
-A `wait` of the job or the canvas runs right now, so a handover reaches its agent within seconds. With none the page says «nobody listens now», or «saved» once it is sent, and the next `wait` gets it at its start.
+A `wait` of the job or the canvas runs right now, so a handover reaches its agent within seconds; on a canvas dima makes one with «call an agent». With none the page says «nobody listens now», or «saved» once it is sent, and the next `wait` gets it at its start.
 _Avoid_: online, connected
 
 **Needs you**:

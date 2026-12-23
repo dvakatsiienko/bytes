@@ -89,7 +89,7 @@ const open = async (
   );
 };
 
-/** a block each time dima sends, until stopped; all he said since the one before is in it */
+/** a block each time dima calls, until stopped; all he said since the one before is in it */
 export const waitOnCanvas = async ({ call, name }: Asking, by: string) => {
   /** what needs no print any more; nothing yet as it starts */
   let known: string[] | undefined;
@@ -104,12 +104,12 @@ export const waitOnCanvas = async ({ call, name }: Asking, by: string) => {
     known = printed;
 
     for (const { handover, ...handed } of fresh) {
-      await sayInParts(
-        inParts(
-          describeHandedOver(handed, callOf(name), by, 'the drawing'),
-          `all that is open: ${ callOf(name) } --as ${ by }`,
-        ),
-      );
+      const items = describeHandedOver(handed, callOf(name), by, 'the drawing');
+      // a later one tells all of it
+      if (items.length > 0)
+        await sayInParts(
+          inParts(items, `all that is open: ${ callOf(name) } --as ${ by }`),
+        );
       printed.push(handover);
       // said only now: a wait that dies while it prints prints it again
       await call(canvasApi(name, 'printed'), { by, handover });
@@ -117,7 +117,7 @@ export const waitOnCanvas = async ({ call, name }: Asking, by: string) => {
   });
   const { brokenComments } = await call<CanvasView>(canvasApi(name));
   warnBroken(brokenComments);
-  console.error(`vellum: waiting for what dima sends on ${ name }`);
+  console.error(`vellum: waiting until dima calls on ${ name }`);
   let said = '';
 
   for (;;) {

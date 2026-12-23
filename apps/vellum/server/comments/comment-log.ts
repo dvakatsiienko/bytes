@@ -71,6 +71,7 @@ export const addLine = (comments: Comments, line: CommentLine) => {
       ask:        line.ask,
       board:      line.board,
       claim:      undefined,
+      drawing:    line.drawing ?? 0,
       isDoneNews: false,
       isNew:      false,
       behind:     new Set(),
@@ -198,11 +199,12 @@ const change = (
       comment.readers.add(line.author);
       if (line.stale) comment.behind.add(line.author);
       else comment.behind.delete(line.author);
-      // told already, by an earlier handover or a list: nothing is left to send
+      // told already, by an earlier handover or a list: nothing is left to send. a canvas has no
+      // designer, so there it is all who had read it
       if (
         comment.state === 'taken back' &&
-        line.author === DESIGNER &&
-        !line.stale
+        !line.stale &&
+        (line.author === DESIGNER || comment.behind.size === 0)
       )
         comment.isUnsent = false;
       break;
@@ -446,6 +448,8 @@ export interface Comment {
     | undefined;
   board:      string;
   claim:      { at: string; by: string } | undefined;
+  /** which of the drawings that had the canvas's name it was said on */
+  drawing:    number;
   /** another agent answered or resolved it, and the designer has not been told */
   isDoneNews: boolean;
   isNew:      boolean;

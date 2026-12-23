@@ -44,7 +44,7 @@ export const openCanvasComments = (
   const asAgent = async <Read extends { comments: readonly Comment[] }>(
     author: string,
     read: () => Promise<Read>,
-  ) => {
+  ): Promise<Omit<Read, 'comments'> & { comments: CommentView[] }> => {
     if (author === DIMA)
       throw new InputError("that is an agent's call: say which agent you are");
     const found = await inTurn(read);
@@ -66,19 +66,24 @@ export const openCanvasComments = (
       const { messages } = await readLog(path);
       const { all, fresh } = handoversOf(messages, known);
       const handovers: CanvasHandovers[ 'fresh' ] = [];
+      const told = new Set<number>();
 
-      for (const handover of fresh) {
+      // the newest first: a comment two of them took is told once, where his last word is
+      for (const handover of fresh.toReversed()) {
         const { comments, done } = await asAgent(author, () =>
           readHandover(path, author, handover),
         );
         const isOther = ({ by }: { by: string }) =>
           by !== author && by !== DIMA;
-        handovers.push({
-          answered: doneBy(done, 'open').filter(isOther),
-          comments,
+        const others = done.filter(({ number }) => !told.has(number));
+        handovers.unshift({
+          answered: doneBy(others, 'open').filter(isOther),
+          comments: comments.filter(({ number }) => !told.has(number)),
           handover,
-          resolved: doneBy(done, 'resolved').filter(isOther),
+          resolved: doneBy(others, 'resolved').filter(isOther),
         });
+
+        for (const { number } of [ ...comments, ...done ]) told.add(number);
       }
 
       return { all, fresh: handovers };
@@ -104,10 +109,15 @@ export const openCanvasComments = (
           await sendComments(path, handover);
       }),
     view: async (now: Drawn): Promise<CanvasComments> => {
-      const { broken, comments } = await inTurn(() => readLog(path));
+      const { broken, comments, messages } = await inTurn(() => readLog(path));
+      const last = messages.findLast((line) => line.kind === 'sent');
+      const printed = messages.find(
+        (line) => line.kind === 'printed' && line.handover === last?.handover,
+      );
 
       return {
         brokenComments: [ ...broken ],
+        called:         last && { at: last.at, readAt: printed?.at },
         comments:       withPlaces(
           [ ...comments.values() ].filter(({ state }) => state !== 'taken back'),
           now,
@@ -127,7 +137,7 @@ export const openCanvasComments = (
             line.kind === 'open' ? [ [ line.id, line ] as const ] : [],
           ),
         );
-        const { drawn: canvas = new Map() } = await drawnNow();
+        const { drawing, drawn: canvas = new Map() } = await drawnNow();
         const addressed = writes.map((write): CommentWrite => {
           if (write.kind !== 'open') return write;
           const known = landed.get(write.id);
@@ -142,7 +152,7 @@ export const openCanvasComments = (
                 : `there is no ${ anchorOf(write.spot) } here`,
             );
 
-          return { ...write, address, board: sayPlace(write.spot) };
+          return { ...write, address, board: sayPlace(write.spot), drawing };
         });
         await mkdir(dirname(path), { recursive: true });
 
@@ -154,7 +164,7 @@ export const openCanvasComments = (
 /** whether it still has its place is worked out at each read and written nowhere, so a part that comes back has its comments back */
 const withPlaces = (
   comments: readonly Comment[],
-  { drawn: canvas = new Map(), since }: Drawn,
+  { drawing, drawn: canvas = new Map() }: Drawn,
 ): CommentView[] => {
   const now = Date.now();
 
@@ -162,10 +172,9 @@ const withPlaces = (
     const view = viewOf(comment, now);
     // an empty spot of the canvas has no id to lose, so it goes with the drawing it was said on
     const isOfOld =
-      since !== undefined &&
       comment.spot !== undefined &&
       anchorOf(comment.spot) === undefined &&
-      (comment.words[ 0 ]?.at ?? '') < since;
+      comment.drawing !== drawing;
     // the words the part has now
     const address =
       comment.spot && !isOfOld ? addressOn(canvas, comment.spot) : undefined;
@@ -187,9 +196,9 @@ const withPlaces = (
 };
 
 interface Drawn {
-  drawn?: Canvas | undefined;
-  /** when it was made, under a name that had a drawing before */
-  since?: string | undefined;
+  /** which of the drawings that had this name it is, from 0 */
+  drawing: number;
+  drawn?:  Canvas | undefined;
 }
 
 /** the part a comment holds to; none is the canvas itself */

@@ -26,6 +26,9 @@ it('an arrow runs straight with nothing on its way, and round what stands there'
 
   expect(wayOf(row)).toEqual(straight);
   expect(wayOf({ ...row, b3: box(200, 30) })).toEqual(straight);
+  // nearer to a section's edge than this it reads as part of it
+  const beside = wayOf({ ...row, s1: box(150, 28, { size: [ 200, 200 ] }) });
+  expect(beside).not.toEqual(straight);
   // a section around it is under it; its title is not
   expect(wayOf({ ...row, s1: box(150, -50, { size: [ 200, 200 ] }) })).toEqual(
     straight,

@@ -269,7 +269,9 @@
   - given a drawing open, and `c` or «comment» pressed
   - when he presses a part, an arrow, a section's title or an empty spot, writes and presses `⏎`
   - then the line says in words what it is on, that is lit while he writes, and the comment stands there as a mark of the same size at every zoom; a press elsewhere saves the words, and `esc` ends the pointer
-  - and any agent can read, answer and resolve it at once, with no send; «send 2 comments» only wakes the one that waits
+  - and any agent can read, answer and resolve it at once, with no send; «call an agent» only wakes the one that listens
+  - and one line answers whether it arrived: «3 new, any agent can read them», then «an agent was called at 05:27», «nobody listens now. the next agent who comes reads them as they stand» or «read by an agent at 05:28»; words he changed before they were read need no new call
+  - and «copy link» on an open comment copies its address
   - and a mark, `p` or «list» opens the list beside the drawing, with a job's own turns and keys; opened by its link or from the list a comment's place is framed, opened by its mark his zoom stays; `esc` or a press on the bare desk lets go of it
   - and one whose part or section was deleted stays in the list, marked «gone», with no mark on the drawing, until an undo brings it back
   - and words the server does not have open the list by themselves, are named there and land once it is back

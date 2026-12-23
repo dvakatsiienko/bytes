@@ -220,6 +220,18 @@ export const highestOf = (
   return highest;
 };
 
+/**
+ * Which of the drawings that had this name one is, from 0: git can bring an old one back at any time. A new one's numbers
+ * are all above the ones before it, so a part with a lower one tells; one with no parts is the newest.
+ */
+export const drawingOf = (canvas: Canvas, drawnAbove: readonly Highest[]) => {
+  const next = drawnAbove.findIndex((above) =>
+    [ ...canvas.keys() ].some((id) => numberOf(id) <= (above[ kindOf(id) ] ?? 0)),
+  );
+
+  return next < 0 ? drawnAbove.length : next;
+};
+
 /** never one that was given before, also when its part is gone; an arrow in the file can still name one that is */
 const nextNumber = (canvas: Canvas, kind: Kind, highest: Highest) => {
   const named = [ ...canvas.values() ]

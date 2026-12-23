@@ -99,7 +99,12 @@ it('never gives the number of a part that only a hand or a parts file put there,
   write(box('b1'), box('b2'));
   const store = open();
   await store.read();
+  // one drawn in its place is another drawing, with no edit made on either, until git brings the first back
+  rmSync(file);
+  await store.create();
+  expect((await store.read()).drawing).toBe(1);
   write(box('b1'));
+  expect((await store.read()).drawing).toBe(0);
   expect(await store.edit(add('mine'))).toMatchObject({ part: 'b3' });
   await store.edit({ does: 'delete', id: 'gone', part: 'b3' });
   // deleted to be drawn anew

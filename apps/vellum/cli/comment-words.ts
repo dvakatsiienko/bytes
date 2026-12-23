@@ -18,6 +18,7 @@ export const describeComment = (comment: CommentView, reader?: string) => {
     turn,
     words,
   } = comment;
+  const was = address.text || address.label;
   const standing = (() => {
     if (state === 'taken back')
       return 'taken back by dima: drop it, there is nothing to answer';
@@ -44,7 +45,7 @@ export const describeComment = (comment: CommentView, reader?: string) => {
     `#${ number } on ${ board.replace(BOARD_SUFFIX, '') }: ${ oneLine(address.name, MOST_NAME) }${ address.number ? ` (data-vellum=${ address.number })` : '' }`,
     ...(place.is === 'moved'
       ? [
-          `  moved: ${ place.why }. it was on «${ oneLine(address.text || address.label, MOST_NAME) }»`,
+          `  moved: ${ place.why }${ was ? `. it was on «${ oneLine(was, MOST_NAME) }»` : '' }`,
         ]
       : []),
     ...(place.is === 'unsure'

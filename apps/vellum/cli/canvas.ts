@@ -61,7 +61,7 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
   ${ CANVAS } <name> comments --as <name> [5 7]
                                    what is said on it, every open comment or these; and claim, answer (lines on the
                                    standard input) and open <id|x,y> <words>, as with comments <job>
-  ${ CANVAS } <name> wait --as <name>   a block each time dima presses send, until stopped; run it under Monitor
+  ${ CANVAS } <name> wait --as <name>   a block each time dima calls an agent, until stopped; run it under Monitor
   ${ CANVAS } <name> kept               the drawings a checkout or a hand replaced, and what gives one back
   ${ CANVAS } <name> give-back <n>      that one again
                                    an edit prints one line with the part's id and the edit's own. what reads

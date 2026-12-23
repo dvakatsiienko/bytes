@@ -343,7 +343,7 @@ const Answer = (
         onLeave = { save }
         onSave = { save }
       />
-      <div className = 'flex items-center gap-1.5'>
+      <div className = 'flex flex-wrap items-center gap-1.5'>
         { isOwn && comment.state === 'open' ? null : comment.state === 'open' ? (
           <Button
             data-resolve
@@ -389,8 +389,31 @@ const Answer = (
             take back
           </Button>
         ) : null }
+        <CopyLink path = { commentPath(job, number) } />
       </div>
     </div>
+  );
+};
+
+/** its address, for whoever he wants to show it to */
+const CopyLink = (props: { path: string }) => {
+  const [ isCopied, setIsCopied ] = useState(false);
+
+  return (
+    <Button
+      size = 'sm'
+      variant = 'ghost'
+      onBlur = { () => setIsCopied(false) }
+      onClick = { () => {
+        navigator.clipboard
+          .writeText(new URL(props.path, location.href).href)
+          .then(
+            () => setIsCopied(true),
+            () => setIsCopied(false),
+          );
+      } }>
+      <span aria-live = 'polite'>{ isCopied ? 'link copied' : 'copy link' }</span>
+    </Button>
   );
 };
 

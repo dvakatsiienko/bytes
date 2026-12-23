@@ -7,13 +7,14 @@ export const waitsFor = (comment: CommentView) => {
   const { asker, claim, isOwed, spot } = comment;
   if (claim) return claim.by;
   // on a canvas any agent may take it
-  if (spot) return asker ?? 'an agent';
+  if (spot) return asker ?? ANY_AGENT;
 
   return asker && !isOwed && isAnswerToOther(comment, 'designer')
     ? asker
     : 'designer';
 };
 
+export const ANY_AGENT = 'any agent';
 export const NOT_SENT = 'not sent';
 
 /** where his last word on a comment is, in a word or two; nothing once it is his turn, or nobody's */

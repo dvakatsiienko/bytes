@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { z } from 'zod';
 
-import { canvasEdit, canvasPart, partId } from '../../wire/index.ts';
+import { canvasEdit, canvasPart, KINDS, partId } from '../../wire/index.ts';
 import type { CanvasEdit } from '../../wire/index.ts';
 import { appendLines, parseLines } from '../lines/index.ts';
 import { highestOf } from './edit.ts';
@@ -43,8 +43,12 @@ const lineSchema = z.discriminatedUnion('kind', [
     kind: z.literal('dropped'),
     why:  z.string(),
   }),
-  /** a new drawing under a name that had one: no edit before is about it, only their numbers stay taken */
-  z.object({ ...line, kind: z.literal('drawn anew') }),
+  /** a new drawing under a name that had one: no edit before is about it, only their numbers, `above` which all of its own are, stay taken */
+  z.object({
+    ...line,
+    above: z.partialRecord(z.enum(Object.values(KINDS)), z.number()),
+    kind:  z.literal('drawn anew'),
+  }),
 ]);
 
 /** what is known of every edit, and the lines nobody can read: such an edit, sent again, is a new one */
@@ -56,7 +60,7 @@ export const readEdits = async (path: string): Promise<EditLog> => {
     },
   );
   const edits = new Map<string, Edit>();
-  let since: string | undefined;
+  const drawnAbove: Highest[] = [];
   const { broken, messages } = parseLines(
     [{ name: basename(path), text }],
     lineSchema,
@@ -64,7 +68,7 @@ export const readEdits = async (path: string): Promise<EditLog> => {
 
   for (const said of messages) {
     if (said.kind === 'drawn anew') {
-      since = said.at;
+      drawnAbove.push(said.above);
 
       for (const [ id, edit ] of edits)
         edits.set(
@@ -95,13 +99,13 @@ export const readEdits = async (path: string): Promise<EditLog> => {
     );
   }
 
-  return { broken, edits, since };
+  return { broken, drawnAbove, edits };
 };
 
 export const logEdit = (path: string, edit: NewEdit) =>
   append(path, { ...edit, kind: 'edit' });
-export const logDrawnAnew = (path: string) =>
-  append(path, { kind: 'drawn anew' });
+export const logDrawnAnew = (path: string, above: Highest) =>
+  append(path, { above, kind: 'drawn anew' });
 export const logDone = (path: string, edit: string) =>
   append(path, { edit, kind: 'done' });
 export const logDropped = (path: string, edit: string, why: string) =>
@@ -169,10 +173,10 @@ const append = (path: string, said: object) =>
 export type Edits = ReadonlyMap<string, Edit>;
 
 interface EditLog {
-  broken: readonly string[];
-  edits:  Edits;
-  /** when the drawing was made, under a name that had one before */
-  since:  string | undefined;
+  broken:     readonly string[];
+  /** for each drawing after the first of this name, the highest numbers there were before it */
+  drawnAbove: readonly Highest[];
+  edits:      Edits;
 }
 
 export interface NewEdit {

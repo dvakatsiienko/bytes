@@ -148,7 +148,9 @@ const isClear = (desk: Desk, asked: Asked, corners: readonly Point[]) =>
       desk.words
         .near(line, WORDS_CLEAR)
         .every((words) => !isOn(line, words, WORDS_CLEAR)) &&
-      desk.edges.near(line, APART).every((edge) => !isAlong(line, edge)) &&
+      desk.edges
+        .near(line, OFF_EDGE)
+        .every((edge) => !isAlong(line, edge, OFF_EDGE)) &&
       desk.lines
         .near(line, APART)
         .every((other) => isFork(other, asked.arrow) || !isAlong(line, other))
@@ -196,11 +198,34 @@ const findWay = (
     );
     // two ends nearer than their straight pieces are long: shorter ones have room
     if (way && isFolded(way)) folded ??= way;
-    else if (way) return way;
+    else if (way) return withoutJogs(desk, asked, way);
   }
 
   return folded;
 };
+/** a small step right at an end reads as a slip: the arrow leaves or comes a little further along that side instead */
+const withoutJogs = (desk: Desk, asked: Asked, found: Point[]) => {
+  let way = found;
+
+  for (const end of [ asked.from, asked.to ]) {
+    const [ at, a, b, next, ...rest ] =
+      end === asked.from ? way : way.toReversed();
+    if (!at || !a || !b || !next || end.isRound) continue;
+    const isUp = at.x === a.x;
+    const [ jog, long, off ] = isUp
+      ? [ b.x - a.x, end.w, b.x - end.x - end.w / 2 ]
+      : [ b.y - a.y, end.h, b.y - end.y - end.h / 2 ];
+    // a longer one is a turn, and past the side's straight part no arrow ends
+    if (Math.abs(jog) > JOG || Math.abs(off) > long / 2 - CORNER) continue;
+    const moved = isUp ? { x: b.x, y: at.y } : { x: at.x, y: b.y };
+    const straight = tidied([ moved, next, ...rest ]);
+    const turned = end === asked.from ? straight : straight.toReversed();
+    if (isClear(desk, asked, turned)) way = turned;
+  }
+
+  return way;
+};
+const JOG = 16;
 /** it goes back beside itself */
 const isFolded = (way: readonly Point[]) =>
   way.slice(3).some((d, index) => {
@@ -330,7 +355,7 @@ const searchIn = (
   for (const one of foreign) charge(one, 0, (length) => length);
 
   /** a step along a line, nearer than two lines may be, and a step over it */
-  const chargeLine = (line: Line, along: number, over: number) => {
+  const chargeLine = (line: Line, along: number, over: number, off = APART) => {
     const isFlat = line.h === 0;
     const [ own, other ] = isFlat ? [ ys, xs ] : [ xs, ys ];
     const [ at, start, end ] = isFlat
@@ -341,8 +366,8 @@ const searchIn = (
       isFlat ? mine * nx + its : its * nx + mine;
 
     for (
-      let mine = firstPast(own, at - APART);
-      mine < own.length && (own[ mine ] ?? 0) < at + APART;
+      let mine = firstPast(own, at - off);
+      mine < own.length && (own[ mine ] ?? 0) < at + off;
       mine += 1
     )
       for (
@@ -363,8 +388,10 @@ const searchIn = (
       overStep[ spot(before, its) ] = (overStep[ spot(before, its) ] ?? 0) + over;
   };
 
-  for (const edge of desk.edges.near(area, 0))
+  for (const edge of desk.edges.near(area, 0)) {
     chargeLine(edge, isStrict ? Infinity : LIE, 0);
+    chargeLine(edge, HUG, 0, OFF_EDGE);
+  }
 
   for (const line of desk.lines.near(area, 0))
     if (!isFork(line, arrow)) chargeLine(line, isStrict ? Infinity : LIE, OVER);
@@ -621,15 +648,15 @@ export const isOn = (line: Rect, { h, w, x, y }: Rect, off: number) =>
   line.y + line.h > y - off;
 
 /** two lines that run together, for longer than a crossing does */
-export const isAlong = (one: Rect, other: Rect) => {
+export const isAlong = (one: Rect, other: Rect, off = APART) => {
   const wide =
     Math.min(one.x + one.w, other.x + other.w) - Math.max(one.x, other.x);
   const high =
     Math.min(one.y + one.h, other.y + other.h) - Math.max(one.y, other.y);
 
   return (
-    (one.h === 0 && other.h === 0 && wide > 0 && -high < APART) ||
-    (one.w === 0 && other.w === 0 && high > 0 && -wide < APART)
+    (one.h === 0 && other.h === 0 && wide > 0 && -high < off) ||
+    (one.w === 0 && other.w === 0 && high > 0 && -wide < off)
   );
 };
 
@@ -763,6 +790,8 @@ const NEAR = 4;
 const CLEAR = 8;
 /** two lines nearer than this read as one */
 const APART = 6;
+/** a line nearer than this to a section's edge reads as part of it; in a narrow place it may still be */
+const OFF_EDGE = 12;
 /** lines beside a part an arrow may take, from the nearest on */
 const LANES = [ 12, 22, 32 ];
 /** among more parts than this one line beside each is choice enough, and nobody waits */
@@ -774,6 +803,7 @@ const CORNER = 18;
 const TURN = 36;
 const OVER = 48;
 const OFF_MIDDLE = 0.6;
+const HUG = 100;
 const LIE = 2000;
 const WORDS_LINE = 16;
 const BESIDE = 5;

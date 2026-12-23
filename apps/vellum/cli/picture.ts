@@ -7,6 +7,7 @@ import { promisify } from 'node:util';
 
 import { linesIn, rectsOf, routesOf } from '../layout/index.ts';
 import type { Rect } from '../layout/index.ts';
+import { InputError } from '../server/errors.ts';
 import { isArrow, kindOf, picturePath } from '../wire/index.ts';
 import type { CanvasPart } from '../wire/index.ts';
 
@@ -68,14 +69,21 @@ const areaOf = (parts: Parts, id: string | undefined): Rect => {
   );
   const part = id === undefined ? undefined : parts.get(id);
   if (id === undefined || !part) return all;
-  if (isArrow(part))
+  if (isArrow(part)) {
+    const way = ways.get(id);
+    if (!way)
+      throw new InputError(
+        `${ id } is not drawn: ${ part.from } or ${ part.to } is gone`,
+      );
+
     return grown(
       around([
-        ...(ways.get(id) ?? []),
+        ...way,
         ...[ part.from, part.to ].flatMap((end) => rects.get(end) ?? []),
       ]),
       AIR,
     );
+  }
   const own = around([ rects.get(id) ?? all ]);
 
   // no further than the drawing itself

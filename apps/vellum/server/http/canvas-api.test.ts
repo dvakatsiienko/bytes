@@ -261,6 +261,24 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
   });
   expect((await handovers()).fresh).toEqual([]);
 
+  // two sends nobody waited for tell a comment once, with the newer; one that is gone, and known to be, is no news
+  await says('dima', { comment: 2, id: 'r-2', kind: 'reply', text: 'and' });
+  await call(canvasApi('said', 'send'), { key: 'second' });
+  await says('dima', { comment: 2, id: 'r-3', kind: 'reply', text: 'also' });
+  await says('dima', { comment: 3, id: 'r-4', kind: 'reply', text: 'this' });
+  await call(canvasApi('said', 'send'), { key: 'third' });
+  expect(
+    (await handovers()).fresh.map(({ comments }) =>
+      comments.map(({ number }) => number),
+    ),
+  ).toEqual([[], [ 2, 3 ]]);
+  const unsent = async () =>
+    ((await call(canvasApi('said'))).said as { unsent: number }).unsent;
+  await says('dima', { comment: 2, id: 'r-5', kind: 'remove' });
+  expect(await unsent()).toBe(1);
+  await list();
+  expect(await unsent()).toBe(0);
+
   const { said, status } = await call(canvasApi('said', 'comments'), {
     by:     'dima',
     writes: [{ id: 'c-9', kind: 'open', spot: { part: 'b9' }, text: 'x' }],
@@ -270,9 +288,20 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
     { error: 'what you meant is gone from the drawing' },
   ]);
 
-  // another drawing under the old name: nothing said on the first one sits on it
+  // another drawing under the old name: nothing said on the first one sits on it, nor the other way round once git brings that one back
+  const first = readFileSync(fileOf('said'), 'utf8');
+  const whys = async () => (await list()).map(([ , why ]) => why);
   unlinkSync(fileOf('said'));
   await make('said', 'frame');
-  expect((await list()).map(([ , why ]) => why)).toContain('its drawing is gone');
-  expect((await list()).map(([ , why ]) => why)).not.toContain(undefined);
+  expect(await whys()).toContain('its drawing is gone');
+  expect(await whys()).not.toContain(undefined);
+  await add('box', { text: 'new' });
+  await says('dima', {
+    id:   'c-new',
+    kind: 'open',
+    spot: { at: [ 9, 9 ] },
+    text: 'on the new one',
+  });
+  writeFileSync(fileOf('said'), first);
+  expect(await whys()).toEqual([ undefined, undefined, 'its drawing is gone' ]);
 });

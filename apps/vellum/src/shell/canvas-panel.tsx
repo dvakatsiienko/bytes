@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { Button } from '@ui/kit/components/button';
 
 import type { CanvasView } from '../../wire/index.ts';
+import { Arrival } from '@/arrival';
 import type { CommentHome, useWriteComment } from '@/comments';
 import { CommentPanel, needsYou } from '@/comments';
 import {
@@ -35,7 +36,8 @@ export const CanvasPanel = (props: CanvasPanelProps) => {
       />
       <UndoLines />
       <UnsavedPresses isServerGone = { props.isServerGone } job = { home.name } />
-      <SendBar
+      <CallBar
+        called = { props.called }
         home = { home }
         isServerGone = { props.isServerGone }
         listens = { props.listens }
@@ -45,9 +47,12 @@ export const CanvasPanel = (props: CanvasPanelProps) => {
   );
 };
 
-/** any agent may read a comment at once; «send» wakes the one that waits, with all that is new */
-const SendBar = (
-  props: Pick<CanvasPanelProps, 'home' | 'isServerGone' | 'listens' | 'unsent'>,
+/** any agent may read a comment at once; the button wakes the one that waits, with all that is new */
+const CallBar = (
+  props: Pick<
+    CanvasPanelProps,
+    'called' | 'home' | 'isServerGone' | 'listens' | 'unsent'
+  >,
 ) => {
   const { comments, name } = props.home;
   const { presses } = useOutbox();
@@ -58,40 +63,57 @@ const SendBar = (
   const waiting = needsYou(comments);
   const hintId = useId();
   const hint =
-    'wakes the agent that waits on this canvas, with all you said since the last send';
+    'wakes the agent that listens, with all you said since the last call; any agent can read it without';
+
+  const arrivedJSX = (() => {
+    if (props.unsent > 0)
+      return `${ props.unsent } new, any agent can read ${ props.unsent === 1 ? 'it' : 'them' }${ props.listens === 'yes' ? ', and one listens now' : '' }`;
+    if (props.called)
+      return (
+        <Arrival
+          at = { props.called.at }
+          isMissed = { props.listens === 'no' }
+          readAt = { props.called.readAt }
+          to = 'agent'
+        />
+      );
+    if (props.listens === 'unknown') return null;
+
+    return props.listens === 'yes'
+      ? 'an agent is listening'
+      : 'nobody listens now';
+  })();
 
   return (
     <div className = 'flex items-center gap-3 px-5.5 pt-3 pb-4 text-sm text-muted-foreground max-md:pb-3'>
       <div className = 'flex min-w-0 flex-1 flex-col gap-0.5'>
-        <output className = 'tabular-nums'>
-          { waiting > 0 ? (
-            <>
-              <span className = 'font-medium text-foreground'>{ waiting }</span>{ ' ' }
-              { waiting === 1 ? 'waits' : 'wait' } for you
-            </>
-          ) : comments.length > 0 ? (
-            'none waits for you'
-          ) : (
-            'no comments yet'
+        <output className = 'flex flex-col gap-0.5 tabular-nums'>
+          <span>
+            { waiting > 0 ? (
+              <>
+                <span className = 'font-medium text-foreground'>{ waiting }</span>{ ' ' }
+                { waiting === 1 ? 'waits' : 'wait' } for you
+              </>
+            ) : comments.length > 0 ? (
+              'none waits for you'
+            ) : (
+              'no comments yet'
+            ) }
+          </span>
+          { props.isServerGone || arrivedJSX === null ? null : (
+            <span className = 'flex gap-2 text-xs' data-listens = { props.listens }>
+              <span
+                aria-hidden
+                className = {
+                  props.listens === 'yes'
+                    ? 'mt-1 size-2 shrink-0 rounded-full bg-primary'
+                    : 'mt-1 size-2 shrink-0 rounded-full border border-current'
+                }
+              />
+              <span>{ arrivedJSX }</span>
+            </span>
           ) }
         </output>
-        { props.isServerGone || props.listens === 'unknown' ? null : (
-          <p
-            className = 'flex items-center gap-2 text-xs'
-            data-listens = { props.listens }>
-            <span
-              aria-hidden
-              className = {
-                props.listens === 'yes'
-                  ? 'size-2 shrink-0 rounded-full bg-primary'
-                  : 'size-2 shrink-0 rounded-full border border-current'
-              }
-            />
-            { props.listens === 'yes'
-              ? 'an agent is listening'
-              : 'nobody listens now' }
-          </p>
-        ) }
       </div>
       <Button
         aria-describedby = { hintId }
@@ -99,10 +121,8 @@ const SendBar = (
         disabled = { fresh === 0 || isSending }
         title = { hint }
         variant = 'ghost'
-        onClick = { () => pressSend(name, 'send the new comments') }>
-        { fresh === 0
-          ? 'send'
-          : `send ${ fresh } ${ fresh === 1 ? 'comment' : 'comments' }` }
+        onClick = { () => pressSend(name, 'call an agent') }>
+        call an agent
       </Button>
       <span className = 'sr-only' id = { hintId }>
         { hint }
@@ -111,7 +131,10 @@ const SendBar = (
   );
 };
 
-interface CanvasPanelProps extends Pick<CanvasView, 'listens' | 'unsent'> {
+interface CanvasPanelProps extends Pick<
+  CanvasView,
+  'called' | 'listens' | 'unsent'
+> {
   home:           CommentHome;
   isServerGone:   boolean;
   onFold:         () => void;

@@ -5,6 +5,7 @@ import { cn } from 'cn';
 import { CheckIcon, UnplugIcon } from 'lucide-react';
 
 import type { AskView, JobView } from '../../wire/index.ts';
+import { Arrival } from '@/arrival';
 import {
   hasChoice,
   hasNotes,
@@ -13,7 +14,6 @@ import {
   openCountOf,
 } from '@/asks/ask-order.ts';
 import { sendToDesigner } from '@/asks/client.ts';
-import { clockOf } from '@/clock';
 import { isStopped, onTheWayOf, unsavedOf, useOutbox } from '@/outbox';
 
 /**
@@ -150,7 +150,7 @@ const CommentsStatus = (props: { job: JobView; unsent: number }) => {
         : null }
       { last && staged === 0 && props.unsent === 0 ? (
         <>
-          , <Arrival job = { props.job } last = { last } />
+          , <LastSend job = { props.job } last = { last } />
         </>
       ) : null }
     </span>
@@ -222,7 +222,7 @@ const RoundStatus = (props: { job: JobView }) => {
     return (
       <span>
         { last.isChange ? 'changed answer ' : null }
-        <Arrival job = { props.job } last = { last } />
+        <LastSend job = { props.job } last = { last } />
         { open > 0 ? `, ${ open } still open` : null }
         <Unticked asks = { live } />
         { waiting }
@@ -248,20 +248,19 @@ const RoundStatus = (props: { job: JobView }) => {
 };
 
 /** where his last send is: with the designer, or kept for it */
-const Arrival = (props: { job: JobView; last: JobView[ 'sent' ][ number ] }) => {
+const LastSend = (props: { job: JobView; last: JobView[ 'sent' ][ number ] }) => {
   const { job, last } = props;
   const isRead =
     last.isPrinted &&
     job.asks.every((ask) => isLocked(ask) || ask.state !== 'answered');
-  if (!isRead && job.listens === 'no')
-    return 'saved. the designer gets it when they are back';
-  const at = (isRead && last.printedAt) || last.at;
 
   return (
-    <>
-      { isRead ? 'read by' : 'sent to' } the designer at{ ' ' }
-      <time dateTime = { at }>{ clockOf(at) }</time>
-    </>
+    <Arrival
+      at = { last.at }
+      isMissed = { job.listens === 'no' }
+      readAt = { isRead ? (last.printedAt ?? last.at) : undefined }
+      to = 'designer'
+    />
   );
 };
 

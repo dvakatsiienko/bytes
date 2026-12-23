@@ -386,14 +386,24 @@ try {
   );
 
   const { unsent } = await view();
-  const isPressed = await pressButton('send …');
+  const fresh = await look();
+  const isPressed = await pressButton('call an agent');
   const sent = await until(view, (seen) => seen.unsent === 0);
+  const missed = await until(look, ({ list }) => list?.includes('called at'));
+  const { all } = await post('/map/handovers', { by: 'kit' });
+  await post('/map/printed', { by: 'kit', handover: all.at(-1) });
+  const told = await until(look, ({ list }) => list?.includes('read by an'));
   check(
-    '«send» counts what is new and hands it over',
-    unsent > 0 && isPressed && sent.unsent === 0,
+    'one line answers whether his words arrived: new and to be read, called with nobody there, read at a time',
+    fresh.list.includes(`${ unsent } new, any agent can read`) &&
+      isPressed &&
+      sent.unsent === 0 &&
+      /called at \d\d:\d\d, nobody listens now/u.test(missed.list) &&
+      /read by an agent at \d\d:\d\d/u.test(told.list),
     unsent,
-    isPressed,
-    sent.unsent,
+    fresh.list,
+    missed.list,
+    told.list,
   );
 
   // two tabs share the words he types, and a tab with nothing to say stays as it is

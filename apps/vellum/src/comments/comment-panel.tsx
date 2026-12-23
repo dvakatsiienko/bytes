@@ -18,7 +18,7 @@ import {
   useDrafts,
 } from '@/comments/drafts.ts';
 import { agentNames } from '@/comments/spoken.ts';
-import { waitsFor } from '@/comments/standing.ts';
+import { ANY_AGENT, waitsFor } from '@/comments/standing.ts';
 import { handleLinkClick, letterOf, navigate, UNREAD_MS } from '@/nav';
 import { isPressed } from '@/outbox';
 import { offerUndo } from '@/undo';
@@ -180,7 +180,10 @@ export const CommentPanel = (props: CommentPanelProps) => {
             <div className = 'flex h-10 items-end justify-between px-5.5 pb-1 text-xs text-muted-foreground'>
               <h2 className = 'font-semibold'>
                 { id === 'waiting'
-                  ? `with ${ agentNames(comments.map(waitsFor)) }`
+                  ? // on a canvas none has it yet: whoever comes may take it
+                    comments.every((one) => waitsFor(one) === ANY_AGENT)
+                    ? `for ${ ANY_AGENT }`
+                    : `with ${ agentNames(comments.map(waitsFor)) }`
                   : title }{ ' ' }
                 <span className = 'tabular-nums'>{ comments.length }</span>
               </h2>

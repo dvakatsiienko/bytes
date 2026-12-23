@@ -95,6 +95,8 @@ export const commentWrite = z.discriminatedUnion('kind', [
     address: addressBody,
     ask:     askSaidOn.optional(),
     board:   z.string(),
+    /** which of the drawings that had the canvas's name, from 0; the server says it */
+    drawing: z.number().int().optional(),
     id,
     kind:    z.literal('open'),
     /** on a canvas; `address` and `board` say it in words then */
@@ -195,6 +197,8 @@ export interface HandedOver {
 export interface CanvasComments {
   /** lines of their file that nobody can read */
   brokenComments: string[];
+  /** when he last called an agent, and when one read all he had said by then */
+  called?:        { at: string; readAt?: string | undefined } | undefined;
   comments:       CommentView[];
   /** how many hold words of his that he has not sent */
   unsent:         number;
