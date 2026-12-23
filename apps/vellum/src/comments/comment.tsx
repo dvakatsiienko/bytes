@@ -103,7 +103,7 @@ export const Comment = (props: CommentProps) => {
           if (event.detail > 0) event.currentTarget.blur();
         } }>
         <span className = 'sr-only'>
-          comment { comment.number }: { first?.text.slice(0, 120) }
+          comment { comment.number }: { shortOf(first?.text ?? '') }
         </span>
         <MiddleCut>
           { comment.ask
@@ -456,6 +456,10 @@ const DID = {
 const keepFocus = (event: MouseEvent) => event.preventDefault();
 
 const nameOf = (by: string) => (by === 'dima' ? 'you' : agentName(by));
+
+/** its first words, and no half one at the end */
+const shortOf = (text: string) =>
+  /^.{0,120}(?!\S)/su.exec(text)?.[ 0 ] || text.slice(0, 120);
 
 interface CommentProps {
   comment: CommentView;
