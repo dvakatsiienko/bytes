@@ -328,17 +328,18 @@ await lineIs('no tick yet');
 ab('tab', 't1');
 await typeHere('older, ');
 ab('tab', 't2');
+// it has heard what the first one typed, with the cursor behind it
 ab('focus', 'aside textarea');
 type('newer, ');
 await rest(400);
 ab('tab', 'close');
 ab('tab', 't1');
 ab('reload');
-const newest = await lineIs('newer, no tick yet');
+const newest = await lineIs('older, no tick yetnewer, ');
 await rest(500);
 check(
   'words another tab typed since are not put back to older ones by a reload',
-  newest === 'newer, no tick yet' && (await lineIs(newest)) === newest,
+  newest === 'older, no tick yetnewer, ' && (await lineIs(newest)) === newest,
   newest,
 );
 js(() => {

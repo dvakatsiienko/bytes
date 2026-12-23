@@ -70,6 +70,8 @@ them needs a fresh `start`.
   - red: `server/store/job-view.ts` `threads.locked.has(thread)` → `false` → `🐞 an answer whose pin went away`; `src/http/index.ts` `503` → `599` → `🐞 a press on a half-written asks.json waits`
 - `$K line 5299` — **the line from the panel to the spot**, 3 checks, about 25 s: read after every paint of a pinch, a drag, two glides and a scroll, at
   three zooms: one piece, ends on the ring, or on an arrow at the edge the spot lies behind. red: draw it in `requestAnimationFrame` on a move
+- `$K full 5941` — **a browser with no room left**, 23 checks, about 35 s: one job in two tabs, words an earlier or older page left on the disk, a disk that is slow or never answers
+  - red: `src/drafts/index.ts` `channel?.postMessage(` taken out → `🐞 and the first follows the second`; `isTakenBack = true` with `before.clear()` above it → `🐞 and what the disk held stands beside it`
 - `$K undo 5299` — **what he throws away comes back**, and the list under his hand, 14 checks, about 40 s: a click and a drag on a
   closed row, the panel put away and back, `r`, a comment taken back, a press thrown away, an offer that ends
   - red: `src/nav/history.ts` `getSelection()?.isCollapsed !== false` → `true` → `🐞 a drag over a closed question`;

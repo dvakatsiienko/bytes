@@ -25,6 +25,7 @@
 #   pins <port>                 an ask whose pin, question or board goes away under him: what is stuck is named, a note goes as a
 #                               comment; starts and stops its own server
 #   bar <port>                  who listens, where each comment stands, what is not sent, a dead server; its own server
+#   full <port>                 a browser with no room left: two tabs on one job, words an older build left, a disk slow or silent
 #   undo <port>                 a click anywhere on a closed row, the panel put away, `r`, and what he took back or threw away
 #   way <port>                  the way through a round: the next one that waits, the keys after a click on a board, where the
 #                               view goes, a job's bare link; two servers, <port> and the one above it
@@ -701,7 +702,7 @@ case "${1:-}" in
     exit $((fails > 0))
     ;;
 
-  comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | words)
+  comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | full | words)
     port=${2:?port}
     probe=$1
     part() {
@@ -714,7 +715,7 @@ case "${1:-}" in
       "$0" stop "${again:-${pid}}" "${job}" >/dev/null
       return "${code}"
     }
-    case "${probe}" in comments) parts=(talk boards) ;; comment-pictures) parts=(line lost) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; *) parts=(all) ;; esac
+    case "${probe}" in comments) parts=(talk boards) ;; comment-pictures) parts=(line lost) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; full) parts=(tabs disk late) ;; *) parts=(all) ;; esac
     runs=()
     for index in "${!parts[@]}"; do part "${parts[${index}]}" $((port + index)) & runs+=($!); done
     for run in "${runs[@]}"; do wait "${run}" || fails=1; done
@@ -874,8 +875,10 @@ case "${1:-}" in
     ;;
 
   stop)
-    kill "${2:?pid}" 2>/dev/null
-    trash "$(dirname "${3:?job}")"
+    # a start that failed prints no job: its words must not name what goes to the trash
+    [[ "${2:?pid}" =~ ^[0-9]+$ && "${3:?job}" == /*/tmp.*/speak ]] || { echo "kit: stop wants the pid and the job that start printed" >&2; exit 2; }
+    kill "${2}" 2>/dev/null
+    trash "$(dirname "${3}")"
     echo "stopped ${2}, trashed $(dirname "${3}")"
     ;;
 
