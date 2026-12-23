@@ -43,7 +43,7 @@
   - then the ask reads «ready» and waits for the round; pressed again it is open, its pick and notes kept; any change takes the tick off
   - and with nothing picked or written the tick is off and says why, while Enter takes the recommendation and ticks it
   - and the next ask that waits for him opens by itself, its element in sight; with none left the ticked one stays open
-  - and what he presses in the first 0.4 s there answers nothing: he has not read it
+  - and what he presses in the first 0.4 s there answers nothing: he has not read it; where none opens, a second press that soon after the tick takes nothing back
   - given the tick is held for 1.1 s, or ⌘Enter
   - then the ask is sent at once, and every ready one with it; let go after the fill shows, nothing happens
   - given one open ask is left
