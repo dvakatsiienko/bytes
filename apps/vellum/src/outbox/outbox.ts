@@ -223,16 +223,20 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
     },
     /** a stopped one alone: what stood behind it goes on, but for a send, which was to take this one along. Returns the way to have it again */
     throwAwayAlone: (press: Press) => {
+      const thrown: Press[] = [];
+
       for (const one of groupOf(read(), press)) {
         const { behind: _behind, ...rest } = one;
-        if (one.place === press.place || one.call === 'send') forget(one);
-        else keep(rest);
+        if (one.place === press.place || one.call === 'send') {
+          thrown.push(one);
+          forget(one);
+        } else keep(rest);
       }
       tell();
       wake();
 
       return () => {
-        keep(press);
+        for (const one of thrown) keep(one);
         tell();
       };
     },

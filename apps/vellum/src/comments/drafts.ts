@@ -1,5 +1,10 @@
-import type { Address, CanvasSpot, JobView } from '../../wire/index.ts';
-import { spokenName } from '@/comments/spoken.ts';
+import type {
+  Address,
+  CanvasSpot,
+  CommentWord,
+  JobView,
+} from '../../wire/index.ts';
+import { spokenName, typedIn } from '@/comments/spoken.ts';
 import { createDrafts } from '@/drafts';
 import { plainWords } from '@/words';
 
@@ -99,6 +104,12 @@ export const takeOutPicture = (name: string, picture: string) => {
 
 export const isEmpty = (draft: Draft | undefined) =>
   !draft || (draft.text.trim() === '' && !draft.pictures?.length);
+
+/** nothing in the line is new */
+export const isAsSaid = (draft: Draft, word: CommentWord | undefined) =>
+  word !== undefined &&
+  draft.text.trim() === typedIn(word) &&
+  (draft.pictures ?? []).join() === (word.pictures ?? []).join();
 
 /** what a line is about, in words; one under a comment has that one's number alone */
 export const calledIn = (to: Draft[ 'to' ]) => {

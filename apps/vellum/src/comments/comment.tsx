@@ -21,10 +21,11 @@ import { timeOf } from '@/clock';
 import { isAdding, useAdding } from '@/comments/adding.ts';
 import type { useWriteComment } from '@/comments/client.ts';
 import { sawOf } from '@/comments/client.ts';
-import type { CommentHome, Draft } from '@/comments/drafts.ts';
+import type { CommentHome } from '@/comments/drafts.ts';
 import {
   draftOf,
   dropDraft,
+  isAsSaid,
   isEmpty,
   isTypedHere,
   lineName,
@@ -410,10 +411,12 @@ const Answer = (
   // read meanwhile, the line stays under his hands, and what he types is his answer
   if (isRewording) {
     const save = () => {
+      // another tab has them under his hands
+      if (!isTypedHere(reword)) return;
       const draft = draftOf(reword);
       if (draft && !isAdding(reword) && isAsSaid(draft, opening))
         dropDraft(reword);
-      else write.saveTyped(reword, canReword ? 'reword' : 'reply');
+      else write.saveLine(reword, canReword ? 'reword' : 'reply');
     };
 
     return (
@@ -681,12 +684,6 @@ const didOf = ({ isAnswer, kind, mark }: CommentWord) => {
 
   return mark ? MARKED[ mark ] : DID[ kind ];
 };
-
-/** nothing in the line is new */
-const isAsSaid = (draft: Draft, word: CommentWord | undefined) =>
-  word !== undefined &&
-  draft.text.trim() === typedIn(word) &&
-  (draft.pictures ?? []).join() === (word.pictures ?? []).join();
 
 const countIn = (words: readonly (CommentWord | undefined)[]) =>
   words.reduce((count, word) => count + (word?.pictures?.length ?? 0), 0);

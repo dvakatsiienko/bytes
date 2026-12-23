@@ -140,6 +140,13 @@ const opened = async (text, by = 'designer', asks) => {
 };
 const unsaved = () =>
   js(() => document.querySelector('[data-unsaved]')?.innerText ?? '');
+/** the calls that wait in the browser */
+const waiting = () =>
+  js(() =>
+    Object.keys(localStorage)
+      .filter((one) => one.startsWith('unsent-press/'))
+      .map((one) => JSON.parse(localStorage.getItem(one)).call),
+  );
 const count = (text, word) => text.split(word).length - 1;
 
 ab('set', 'viewport', '1440', '900');
@@ -258,6 +265,60 @@ const parts = {
         !read('comments.jsonl').includes('cut off here'),
       beside,
       left(),
+    );
+
+    // his own comment, opened for new words with none typed yet
+    const own = await opened('my own words', 'dima');
+    const isWaiting = () => count(left(), 'my own words') > 0;
+    await go(`/comment/${ own }`, `[data-comment="${ own }"]`);
+    const [ his ] = tabs();
+    await pressButton('reword');
+    await rest(300);
+    ab('tab', 'new', `${ page }/comment/${ own }`);
+    ab('wait', '[data-line]');
+    await rest(700);
+    const passing = tabs().find((tab) => tab !== his);
+    js(() => document.activeElement.blur());
+    await rest(300);
+    key('j');
+    await rest(600);
+    ab('tab', his);
+    const stays = lineOf(own);
+    check(
+      'a second tab that passes by leaves his comment in the line he rewords it in',
+      stays === 'my own words',
+      stays,
+    );
+    ab('tab', 'close', his);
+    ab('tab', passing);
+    // an agent reads it, so new words would go under it
+    spawnSync('node', [ 'cli/vellum.ts', 'comments', job, '--as', 'designer' ], {
+      cwd: app,
+    });
+    await go('/comments', 'aside');
+    const wasLeft = isWaiting();
+    js(() =>
+      [
+        ...document.querySelectorAll(
+          '[aria-label="typed and not saved"] li button',
+        ),
+      ]
+        .find(
+          (one) =>
+            one.innerText.trim() === 'save' &&
+            one.closest('li').innerText.includes('my own words'),
+        )
+        ?.click(),
+    );
+    await rest(800);
+    check(
+      'an old comment left open for new words, with none typed, is not said twice',
+      wasLeft &&
+        !isWaiting() &&
+        count(read('comments.jsonl'), 'my own words') === 1,
+      wasLeft,
+      left(),
+      read('comments.jsonl').split('\n').slice(-3),
     );
   },
 
@@ -389,6 +450,13 @@ const parts = {
     await rest(200);
     ab('click', TICK);
     await rest(500);
+    // the bar's own, and not the tick of the last open ask
+    js(() =>
+      [ ...document.querySelectorAll('aside button') ]
+        .findLast((one) => one.innerText.startsWith('send '))
+        ?.click(),
+    );
+    await rest(300);
     // the agent spoke meanwhile: its line is in the file before the server is back
     const now = JSON.stringify({
       at:      new Date().toISOString(),
@@ -403,6 +471,20 @@ const parts = {
     await start();
     const refused = await until(unsaved, (text) => text.includes('not done'));
     await pressButton('throw away the first one alone');
+    await rest(200);
+    const gone = waiting();
+    await pressButton('undo');
+    await rest(200);
+    const again = waiting();
+    check(
+      'a send that went with it comes back with «undo»',
+      !gone.includes('send') &&
+        again.includes('send') &&
+        again.includes('comments'),
+      gone,
+      again,
+    );
+    await pressButton('throw away all of them');
     await until(
       () => count(read('round-1.jsonl'), 'a note behind it'),
       (many) => many > 0,
