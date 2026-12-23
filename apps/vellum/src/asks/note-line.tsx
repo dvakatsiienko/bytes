@@ -68,7 +68,7 @@ export const NoteLine = (props: NoteLineProps) => {
       if (!hasDraft)
         return 'change your note: the old one stands until you tick';
       const stands = props.edited.isSent
-        ? 'changed, not sent: the designer has your old words'
+        ? 'changed, not sent: what you sent before still counts'
         : 'changed, not ticked: your old words stand';
 
       return props.isLast ? `${ stands }. Enter sends the new ones` : stands;
@@ -110,7 +110,11 @@ export const NoteLine = (props: NoteLineProps) => {
           }
           onChange = { (event) => props.onType(event.target.value) }
           onKeyDown = { (event) => {
-            if (event.key === 'Escape') event.currentTarget.blur();
+            if (event.key === 'Escape') {
+              event.currentTarget.blur();
+              // nothing in it is changed yet, so nothing is thrown away
+              if (props.edited && !hasDraft) props.onPutBack();
+            }
             if (
               event.key !== 'Enter' ||
               event.shiftKey ||
@@ -136,9 +140,10 @@ export const NoteLine = (props: NoteLineProps) => {
           { isComment ? null : (
             <TickButton
               ask = { ask }
-              canTick = { canTick }
+              canTick = { canTick && !(props.edited && !hasDraft) }
               hasDraft = { hasDraft }
               hintId = { hintId }
+              isEditing = { props.edited !== undefined }
               isLast = { props.isLast }
               onTick = { props.onTick }
               onUntick = { props.onUntick }

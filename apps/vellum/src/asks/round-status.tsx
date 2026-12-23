@@ -202,7 +202,7 @@ const Listening = (props: {
       />
       <span className = 'max-md:sr-only'>
         { props.isSaved
-          ? 'what you sent is saved'
+          ? `what you sent ${ props.isAwaited ? 'before is saved, the rest is not sent yet' : 'is saved' }`
           : `nobody listens now${ props.isAwaited ? '; it waits here' : '' }` }
       </span>
     </p>

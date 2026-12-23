@@ -206,7 +206,9 @@ if (part === 'given') {
     opened.join('|') === 'mine: keep both, and the strip|true|true' &&
       half[ 0 ] === 'read' &&
       half[ 1 ].length === 1 &&
-      half[ 2 ].includes('changed, not sent: the designer has your old words') &&
+      half[ 2 ].includes(
+        'changed, not sent: what you sent before still counts',
+      ) &&
       half[ 2 ].includes('not ticked: your words on ask-10') &&
       back === 'mine: keep both, and the strip. no, only the strip',
     opened,
