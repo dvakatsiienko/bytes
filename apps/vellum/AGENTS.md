@@ -47,7 +47,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
   and says where each element is now. What an agent is shown is written down as read before the words leave, so dima can't reword behind its back.
 - `server/canvas/` — a drawing in one file of a repo, `<repo>/vellum/<name>.canvas.json`, which git changes when it likes. `canvas-file.ts` (its text, a part a line) and `edit.ts` (what an edit makes of the parts) touch no disk;
   `canvas-store.ts` is one canvas: an edit goes into `edit-log.ts`'s lines first, then into the file (`write-whole.ts`), then gets a mark, so a death anywhere loses none and puts none there twice; `versions.ts` keeps what a checkout or a hand
-  replaced; `canvases.ts` finds one by its name in the repos. The log and the kept drawings lie in `~/.local/share/vellum/canvases/<repo>/<name>/`, never in a repo: both are public.
+  replaced; `canvases.ts` finds one by its name in the repos. git may put a link there at any moment, so every look at the file and every write asks `isLink` again. The log and the kept drawings lie in `~/.local/share/vellum/canvases/<repo>/<name>/`, never in a repo: both are public.
 - `server/inside.ts` — the one rule for links: a job's file, or a board it names, goes through `inJobs` right before each open, a file among the board copies through `inCopies`. A new read or write of a job does the same.
 - `server/lines/` — a file of lines on disk: added in one write, read back with a broken line named. `store/in-turn.ts`: every write of a job, one after another.
 - `server/numbers/` — the hidden number of each element of a board, `data-vellum`, written into the board's file when a round is

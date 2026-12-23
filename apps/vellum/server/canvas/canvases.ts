@@ -66,7 +66,7 @@ export const openCanvases = ({ data, repos }: Places) => {
         why: `there is no repo ${ repo } here: ${ places.map((one) => one.repo).join(', ') }`,
       };
     if (isLinked(place.path, fileIn(place.path, name)))
-      return { why: `the ${ FOLDER } folder of ${ repo } is a link` };
+      return { why: `${ name } in ${ repo } is a link, or lies behind one` };
     const [ taken ] = inRepos(name);
     if (taken) return { why: `${ name } is in ${ taken.repo } already` };
     const canvas = await open(place, name);

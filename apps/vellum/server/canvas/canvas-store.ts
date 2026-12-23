@@ -42,8 +42,13 @@ export const createCanvasStore = ({
   };
 
   // git may put a link there between any two looks
-  const readOnce = async (): Promise<Looked> =>
-    isLink() ? { is: 'link' } : readFileOnce(file);
+  const readOnce = async (): Promise<Looked> => {
+    if (isLink()) return { is: 'link' };
+    const read = await readFileOnce(file);
+
+    // one that came while it was read: what was read may lie outside
+    return isLink() ? { is: 'link' } : read;
+  };
 
   /** what the file holds; a good one somebody else wrote is seen, and what it took the place of is kept */
   const look = async (): Promise<Looked> => {
