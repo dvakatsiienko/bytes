@@ -15,7 +15,7 @@ import type {
   CanvasWrite,
   Written,
 } from '../wire/index.ts';
-import { describeHandedOver } from './comment-words.ts';
+import { describeHandedOver, hintOnTopic } from './comment-words.ts';
 import { runComments } from './comments.ts';
 import type { CommentDesk } from './comments.ts';
 import { ensureServer, origin } from './ensure-server.ts';
@@ -85,7 +85,7 @@ const open = async (
   if (!written || 'why' in written)
     throw new InputError(`not opened: ${ written?.why }`);
   console.log(
-    `vellum: #${ written.comment } is on ${ sayPlace(spot) }: ${ desk.link(written.comment) }`,
+    `vellum: #${ written.comment } is on ${ sayPlace(spot) }: ${ desk.link(written.comment) }${ hintOnTopic(text) }`,
   );
 };
 

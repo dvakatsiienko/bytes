@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 
+import { hintOnTopic } from './comment-words.ts';
 import { parseAnswers } from './comments.ts';
 
 const read = (input: string) =>
@@ -42,3 +43,21 @@ it('says which words would be lost, and takes none of them', () => {
   expect(() => read('#5 resolve done\n#7 replied which one?')).toThrow('#7');
   expect(() => read('#5 reopen it is wrong')).toThrow('#5 reopen');
 });
+
+// the hint is all that keeps a question out of the small print, and one on a good comment teaches agents to pass it by
+it.each([
+  [ 'The log is full. Shall I cut it?', true ],
+  [ 'The log is full\n\nShall I cut it?', true ],
+  [ 'It reads «full.» Shall I cut it?', true ],
+  [ 'Shall I cut the log? It is full.', false ],
+  [ 'Shall I cut it? Or is it in use?', false ],
+  [ 'Shall I cut it, e.g. the old half?', false ],
+  [ 'The log is full\nand slow, shall I cut it?', false ],
+  [ 'It is cut. See localhost:5181/a?b=1', false ],
+  [ 'It is cut.', false ],
+])(
+  'tells an agent of a question that is not its first sentence: %j',
+  (text, isTold) => {
+    expect(hintOnTopic(text) !== '').toBe(isTold);
+  },
+);

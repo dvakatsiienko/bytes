@@ -21,6 +21,7 @@ import { post, readFromServer } from './client.ts';
 import {
   describeAnswering,
   describeComment,
+  hintOnTopic,
   jobCall,
 } from './comment-words.ts';
 import { origin } from './ensure-server.ts';
@@ -280,7 +281,7 @@ const open = async (
   });
   if (written && 'comment' in written)
     console.log(
-      `vellum: #${ written.comment } is on ${ board.name }, ${ address.name }; dima finds it under «needs you»: ${ desk.link(written.comment) }`,
+      `vellum: #${ written.comment } is on ${ board.name }, ${ address.name }; dima finds it under «needs you»: ${ desk.link(written.comment) }${ hintOnTopic(text) }`,
     );
   else throw new InputError(`not opened: ${ written?.why }`);
 };

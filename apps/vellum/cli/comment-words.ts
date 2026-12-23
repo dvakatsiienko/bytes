@@ -142,3 +142,17 @@ const rangesOf = (numbers: readonly number[]) => {
 /** the rest of an element's words stands in its board or canvas */
 const MOST_NAME = 300;
 const BOARD_SUFFIX = /\.dc\.html$/u;
+
+/** dima reads a comment's first words large and the rest later, so a question further down is easy to miss */
+export const hintOnTopic = (text: string) => {
+  // «e.g. this» and «1. that» end no sentence, and a line may end in the middle of one
+  const [ first = '', ...rest ] = text
+    .trim()
+    .split(/(?<=(?:\p{L}{2}\.|[!?…])["»”')]*)\s+|\s*\n\s*\n\s*/u);
+
+  return !isQuestion(first) && rest.some(isQuestion)
+    ? '\n        hint: your question is not the first sentence, and dima sees that one first; next time begin with it'
+    : '';
+};
+/** not the one inside an address */
+const isQuestion = (sentence: string) => /\?(?!\w)/u.test(sentence);

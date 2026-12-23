@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- the tip, at 2 30, is the point a comment is pinned to: theme.css says the same two numbers -->
+  <path d="M3.5 28.5L9.46 10.08A9.5 9.5 0 1 1 21.72 21.94Z" fill="#fff" stroke="#1b1a18" stroke-width="3.5" stroke-linejoin="round" stroke-opacity=".55"/>
+  <path d="M3.5 28.5L9.46 10.08A9.5 9.5 0 1 1 21.72 21.94Z" fill="#a62bd6" stroke="#fff" stroke-width="1.75" stroke-linejoin="round"/>
+  <path d="M18.5 9v8M14.5 13h8" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+</svg>

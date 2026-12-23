@@ -2,7 +2,13 @@ import { useEffect, useState } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { Kbd } from '@ui/kit/components/kbd';
 import { cn } from 'cn';
-import { CornerDownLeftIcon, MoveIcon } from 'lucide-react';
+import {
+  ArrowDownIcon,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ArrowUpIcon,
+  CornerDownLeftIcon,
+} from 'lucide-react';
 
 /** every key of the page, on demand: `?` or its button shows them, either or Esc puts them away */
 export const Keys = (props: { shows: 'asks' | 'canvas' | 'comments' }) => {
@@ -30,7 +36,12 @@ export const Keys = (props: { shows: 'asks' | 'canvas' | 'comments' }) => {
   }, [ isOpen ]);
 
   return (
-    <div className = 'relative ml-auto shrink-0'>
+    // on a drawing the list hangs from the whole head, which can be shorter than it
+    <div
+      className = { cn(
+        'ml-auto shrink-0',
+        props.shows === 'canvas' || 'relative',
+      ) }>
       <Button
         aria-expanded = { isOpen }
         aria-label = 'keys'
@@ -47,8 +58,10 @@ export const Keys = (props: { shows: 'asks' | 'canvas' | 'comments' }) => {
       { isOpen ? (
         <dl
           className = { cn(
-            'tile arrive absolute right-0 z-10 grid w-64 grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2.5 rounded-2xl p-4 text-sm',
-            props.shows === 'canvas' ? 'top-12' : 'top-9',
+            'tile arrive absolute z-10 grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2.5 rounded-2xl p-4 text-sm',
+            props.shows === 'canvas'
+              ? 'top-14 left-0 max-h-[calc(100dvh-5.5rem)] w-72 overflow-y-auto max-md:max-h-[calc(44dvh-5.5rem)]'
+              : 'top-9 right-0 w-64',
           ) }>
           { props.shows === 'canvas' ? <CanvasKeys /> : null }
           { props.shows === 'asks' ? (
@@ -118,28 +131,21 @@ const CanvasKeys = () => {
   return (
     <>
       <dt>
-        <Kbd>
-          <MoveIcon />
-        </Kbd>
+        <ArrowKeys />
       </dt>
-      <dd>to the part beside</dd>
+      <dd>pick the next part that way</dd>
       <dt>
-        <Kbd>
-          <CornerDownLeftIcon />
-        </Kbd>
+        <Kbd>enter</Kbd>
       </dt>
-      <dd>into a section, or wake a board</dd>
+      <dd>go inside the picked section, or start the picked design board</dd>
       <dt>
         <Kbd>esc</Kbd>
       </dt>
-      <dd>let the board go, out of a section</dd>
-      <dt>
-        <Kbd>⇧</Kbd>{ ' ' }
-        <Kbd>
-          <MoveIcon />
-        </Kbd>
+      <dd>come back out, or stop the board</dd>
+      <dt className = 'flex items-center gap-1.5'>
+        <Kbd>shift</Kbd> <ArrowKeys />
       </dt>
-      <dd>move the view</dd>
+      <dd>move the view that way</dd>
       <dt>
         <Kbd>+</Kbd> <Kbd>-</Kbd>
       </dt>
@@ -165,5 +171,26 @@ const CanvasKeys = () => {
       </dt>
       <dd>resolve the open one</dd>
     </>
+  );
+};
+
+/** as they lie on the keyboard: one four-way cross reads as «move the mouse» */
+const ArrowKeys = () => {
+  return (
+    <span className = 'inline-grid grid-cols-3 gap-0.5 *:h-4 *:min-w-4 *:px-0'>
+      <span className = 'sr-only'>arrow keys</span>
+      <Kbd className = 'col-start-2'>
+        <ArrowUpIcon />
+      </Kbd>
+      <Kbd className = 'col-start-1'>
+        <ArrowLeftIcon />
+      </Kbd>
+      <Kbd>
+        <ArrowDownIcon />
+      </Kbd>
+      <Kbd>
+        <ArrowRightIcon />
+      </Kbd>
+    </span>
   );
 };

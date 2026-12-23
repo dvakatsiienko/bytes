@@ -28,6 +28,8 @@
   --loupe-ink: #ffffff;
   /* the boards keep their colours in both themes, and so does what is drawn on them */
   --ring-line: oklch(0.56 0.26 314);
+  /* the bubble it leaves, and its tip is the point it pins */
+  --comment-cursor: url('./comment-cursor.svg') 2 30, crosshair;
 
   --background: #f6f3ee;
   --foreground: #24211d;
@@ -205,7 +207,7 @@
 }
 .loupe-pointing,
 .loupe-pointing button {
-  cursor: crosshair;
+  cursor: var(--comment-cursor);
 }
 .loupe-board-live {
   outline: calc(2px / var(--zoom, 1)) solid var(--primary);
@@ -381,7 +383,7 @@
     [data-id],
     span
   ) {
-  cursor: crosshair;
+  cursor: var(--comment-cursor);
 }
 .drawing[data-pointing]
   :is(
