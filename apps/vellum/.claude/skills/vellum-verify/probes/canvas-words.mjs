@@ -2,7 +2,7 @@
  * How wide words are with no page, against the page: `node canvas-words.mjs <port>`.
  * the table's own letters and fonts, 200 lines of words on one line each, and 300
  * parts of the sizes the layout gives them, drawn: no word cut, none past its
- * edge. And the four sample drawings: each arrow runs on the page as `routesOf` says.
+ * edge. And the sample drawings, each level closed: each arrow runs on the page as `routesOf` says.
  * In its own temp folder. Exit 1 on a miss.
  */
 import {
@@ -20,6 +20,7 @@ import {
   drawParts,
   FACES,
   routesOf,
+  seenWith,
   sizeFor,
   widthOf,
 } from '../../../../layout/index.ts';
@@ -31,6 +32,7 @@ import {
   openPage,
   widthsOn,
 } from '../../../../scripts/words-measure.ts';
+import { textOf } from '../../../../server/canvas/canvas-file.ts';
 import { serveCanvas } from './canvas-server.mjs';
 import { app, drive } from './drive.mjs';
 
@@ -239,9 +241,9 @@ try {
     const name = sample.replace('.parts', '');
     writeFileSync(
       join(root, 'frame/vellum', `${ name }.canvas.json`),
-      JSON.stringify({ ...Object.fromEntries(canvas), version: 1 }),
+      textOf(canvas),
     );
-    const routes = [ ...routesOf(canvas) ];
+    const routes = [ ...routesOf(seenWith(canvas, new Set()).parts) ];
     ab('open', `http://localhost:${ port }/canvas/${ name }`);
     const seen = await until(
       () =>

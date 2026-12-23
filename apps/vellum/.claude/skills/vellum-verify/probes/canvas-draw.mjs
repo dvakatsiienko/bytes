@@ -1,6 +1,6 @@
 /**
  * A drawing from a parts file, by the real command: `node canvas-draw.mjs <port>`.
- * The four samples with no server up; a file that can't be laid out, a name that
+ * The samples with no server up; a file that can't be laid out, a name that
  * is taken; a server killed in the middle, twelve times: there whole or not there;
  * a drawing changed by hand, tidied and taken back, with two windows open; the words' size when all of it is in sight;
  * pictures of it, light and dark. All in its own temp folder. Exit 1 on a miss.
