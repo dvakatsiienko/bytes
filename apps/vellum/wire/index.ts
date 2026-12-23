@@ -114,6 +114,7 @@ export {
   partId,
   partShapes,
   placeOf,
+  tilesIn,
   sleepBody,
   inViewBody,
   themeName,

@@ -177,6 +177,18 @@ export const isPlaced = (part: Part | undefined): part is Placed =>
 export const isLevel = (part: Part | undefined): part is Section =>
   part !== undefined && 'level' in part && part.level === true;
 
+/** the levels that show nothing of what they hold, so each is one thing like a box: no arrow runs over it */
+export const tilesIn = (canvas: ReadonlyMap<string, Part>) => {
+  const tiles = new Set<string>();
+
+  for (const [ id, part ] of canvas) if (isLevel(part)) tiles.add(id);
+  if (tiles.size > 0)
+    for (const part of canvas.values())
+      if (isPlaced(part) && part.in !== undefined) tiles.delete(part.in);
+
+  return tiles;
+};
+
 /** where a part stands on the whole canvas */
 export const placeOf = (
   canvas: ReadonlyMap<string, Part>,
