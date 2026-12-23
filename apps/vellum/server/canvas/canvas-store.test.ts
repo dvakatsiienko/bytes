@@ -211,3 +211,24 @@ it('writes a file the way the next edit leaves it alone', async () => {
   const read = readCanvas(now());
   expect(read.is === 'good' && textOf(read.canvas)).toBe(now());
 });
+
+it('gives back an arrow that had lost its other end before the delete', async () => {
+  write('"a1": {"from":"b1","to":"b9"},', box('b1'));
+  const before = now();
+  const store = open();
+  await store.edit({ does: 'delete', id: 'gone', part: 'b1' });
+  expect(await store.edit({ does: 'undo', id: 'back' })).toMatchObject({
+    is: 'saved',
+  });
+  expect(now()).toBe(before);
+});
+
+it('keeps a drawing that was wiped before anybody read it, and names a line of its log nobody can read', async () => {
+  const drawn = now();
+  await open().start();
+  write(box('b1', 'wiped'));
+  expect((await open().versions()).map(({ text }) => text)).toEqual([ drawn ]);
+  const log = join(root, 'store/map/edits.jsonl');
+  writeFileSync(log, '{"kind":"edit","asked":\n');
+  expect((await open().read()).broken).toEqual([ 'edits.jsonl line 1' ]);
+});

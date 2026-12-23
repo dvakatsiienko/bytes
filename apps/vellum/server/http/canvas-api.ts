@@ -27,12 +27,13 @@ export const routeCanvas = async (
 
   switch (`${ req.method } ${ rest.join('/') }`) {
     case 'GET ': {
-      const { drawn, loose, why } = await store.read();
+      const { broken, drawn, loose, why } = await store.read();
 
       return send(res, 200, {
+        broken: [ ...broken ],
         loose,
         name,
-        parts: drawn && Object.fromEntries(drawn),
+        parts:  drawn && Object.fromEntries(drawn),
         repo,
         why,
       } satisfies CanvasView);

@@ -26,6 +26,7 @@ const lineSchema = z.discriminatedUnion('kind', [
         after:  canvasPart.optional(),
         before: canvasPart.optional(),
         id:     partId,
+        lost:   z.array(partId).optional(),
       }),
     ),
     kind:   z.literal('edit'),
@@ -44,7 +45,8 @@ const lineSchema = z.discriminatedUnion('kind', [
   }),
 ]);
 
-export const readEdits = async (path: string): Promise<Edits> => {
+/** what is known of every edit, and the lines nobody can read: such an edit, sent again, is a new one */
+export const readEdits = async (path: string): Promise<EditLog> => {
   const text = await readFile(path, 'utf8').catch(
     (error: NodeJS.ErrnoException) => {
       if (error.code === 'ENOENT') return '';
@@ -52,9 +54,12 @@ export const readEdits = async (path: string): Promise<Edits> => {
     },
   );
   const edits = new Map<string, Edit>();
+  const { broken, messages } = parseLines(
+    [{ name: basename(path), text }],
+    lineSchema,
+  );
 
-  for (const said of parseLines([{ name: basename(path), text }], lineSchema)
-    .messages) {
+  for (const said of messages) {
     if (said.kind === 'edit') {
       const { asked, changes, part, undoes } = said;
       edits.set(asked.id, { asked, changes, is: 'open', part, undoes });
@@ -70,7 +75,7 @@ export const readEdits = async (path: string): Promise<Edits> => {
     );
   }
 
-  return edits;
+  return { broken, edits };
 };
 
 export const logEdit = (path: string, edit: NewEdit) =>
@@ -121,6 +126,11 @@ const append = (path: string, said: object) =>
   ]);
 
 export type Edits = ReadonlyMap<string, Edit>;
+
+interface EditLog {
+  broken: readonly string[];
+  edits:  Edits;
+}
 
 export interface NewEdit {
   asked:   CanvasEdit;

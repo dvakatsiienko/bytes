@@ -78,7 +78,15 @@ export const applyEdit = (
       return done(
         canvas,
         edit.part,
-        [ ...gone ].map((id) => ({ before: canvas.get(id), id })),
+        [ ...gone ].map((id) => {
+          const before = canvas.get(id);
+          const lost =
+            before && isArrow(before)
+              ? [ before.from, before.to ].filter((end) => !canvas.has(end))
+              : [];
+
+          return { before, id, ...(lost.length > 0 ? { lost } : {}) };
+        }),
       );
     }
     default:
@@ -95,13 +103,17 @@ export const applyUndo = (
   const back = new Map(
     taken.flatMap(({ before, id }) => (before ? [ [ id, before ] as const ] : [])),
   );
+  // an end that was gone before the delete too: the arrow stood that way, and may again
+  const wasLost = new Set(taken.flatMap(({ lost = [] }) => lost));
   const doubled = [ ...back.keys() ].find((id) => canvas.has(id));
   if (doubled) return refused(`${ doubled } is there already`);
   const next = new Map([ ...canvas, ...back ]);
 
   for (const [ id, one ] of back) {
     const needs = isArrow(one) ? [ one.from, one.to ] : [ one.in ];
-    const lost = needs.find((need) => need !== undefined && !next.has(need));
+    const lost = needs.find(
+      (need) => need !== undefined && !next.has(need) && !wasLost.has(need),
+    );
     if (lost) return refused(`${ lost } is gone, and ${ id } needs it`);
   }
 
@@ -232,6 +244,8 @@ export interface Change {
   after?:  Part | undefined;
   before?: Part | undefined;
   id:      string;
+  /** the ends of a deleted arrow that were not there any more */
+  lost?:   readonly string[] | undefined;
 }
 
 export type Applied =

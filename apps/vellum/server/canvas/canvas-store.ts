@@ -49,6 +49,7 @@ export const createCanvasStore = ({ dir, file, onStep = () => {} }: Place) => {
       await later(STEP_MS);
       read = await readFileOnce(file);
     }
+    if (read.is === 'good') await versions.see(read.text, 'other');
 
     return read;
   };
@@ -69,13 +70,12 @@ export const createCanvasStore = ({ dir, file, onStep = () => {} }: Place) => {
         return { is: 'refused', why };
       }
       if (isIn(read.canvas, now.changes)) {
-        // somebody may have changed more than the edit since: then what they took the place of is kept
-        await finish(id, read.text, 'other');
+        await logDone(log, id);
 
         return saved(now);
       }
-      await versions.see(read.text, 'other');
-      const made = make(read.canvas, edit.asked, await readEdits(log));
+      const { edits } = await readEdits(log);
+      const made = make(read.canvas, edit.asked, edits);
       if ('refused' in made) {
         await logDropped(log, id, made.refused);
 
@@ -93,7 +93,9 @@ export const createCanvasStore = ({ dir, file, onStep = () => {} }: Place) => {
       );
       if (!isSwapped) continue;
       await onStep('after the swap');
-      await finish(id, text, 'us');
+      await logDone(log, id);
+      await onStep('after the mark');
+      await versions.see(text, 'us');
 
       return saved(now);
     }
@@ -103,16 +105,14 @@ export const createCanvasStore = ({ dir, file, onStep = () => {} }: Place) => {
     return { is: 'refused', why };
   };
 
-  const finish = async (id: string, text: string, by: 'other' | 'us') => {
-    await logDone(log, id);
-    await onStep('after the mark');
-    await versions.see(text, by);
-  };
+  /** the edits a death left between the log and the mark land first, oldest first; the log as it is after that */
+  const settled = async () => {
+    const { edits } = await readEdits(log);
+    const open = [ ...edits.values() ].filter(({ is }) => is === 'open');
 
-  /** the edits a death left between the log and the mark, oldest first */
-  const settle = async () => {
-    for (const edit of (await readEdits(log)).values())
-      if (edit.is === 'open') await land(edit, false);
+    for (const edit of open) await land(edit, false);
+
+    return open.length > 0 ? (await readEdits(log)).edits : edits;
   };
 
   return {
@@ -133,8 +133,7 @@ export const createCanvasStore = ({ dir, file, onStep = () => {} }: Place) => {
       }),
     edit: (asked: CanvasEdit): Promise<Landed> =>
       inTurn(async () => {
-        await settle();
-        const edits = await readEdits(log);
+        const edits = await settled();
         const known = edits.get(asked.id);
         if (known) {
           if (!isDeepStrictEqual(known.asked, asked))
@@ -189,21 +188,22 @@ export const createCanvasStore = ({ dir, file, onStep = () => {} }: Place) => {
     read: () =>
       inTurn(async () => {
         const read = await look();
-        if (read.is === 'good') await versions.see(read.text, 'other');
         const last = readCanvas((await versions.last()) ?? '');
         const drawn = last.is === 'good' ? last.canvas : undefined;
 
         return {
+          broken: (await readEdits(log)).broken,
           drawn,
-          loose: drawn ? looseArrows(drawn) : [],
-          why:   read.is === 'good' ? undefined : whyNot(read),
+          loose:  drawn ? looseArrows(drawn) : [],
+          why:    read.is === 'good' ? undefined : whyNot(read),
         };
       }),
     /** once, when a server starts */
     start: () =>
       inTurn(async () => {
         await rm(besideOf(file), { force: true });
-        await settle();
+        await look();
+        await settled();
       }),
     versions: () =>
       inTurn(async () => {

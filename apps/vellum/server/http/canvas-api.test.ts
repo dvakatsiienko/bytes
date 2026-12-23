@@ -91,7 +91,7 @@ it('has a name once in all its repos, and opens none that a checkout doubled', a
 });
 
 it('writes through no link, and to no path', async () => {
-  const outside = join(root, 'outside.canvas.json');
+  const outside = join(root, 'frame/outside.canvas.json');
   writeFileSync(outside, readFileSync(fileOf('map')));
   symlinkSync(outside, fileOf('link'));
   const cut = {
@@ -100,9 +100,7 @@ it('writes through no link, and to no path', async () => {
     part: 'b1',
   };
   expect((await call(canvasApi('link', 'edit'), cut)).status).toBe(400);
-  expect((await call(canvasApi('../../outside', 'edit'), cut)).status).toBe(
-    404,
-  );
+  expect((await call(canvasApi('../outside', 'edit'), cut)).status).toBe(404);
   expect((await make('../up', 'frame')).status).toBe(400);
   expect(readFileSync(outside)).toEqual(readFileSync(fileOf('map')));
 });

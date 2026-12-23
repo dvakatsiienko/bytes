@@ -85,7 +85,13 @@ const list = async () => {
 };
 
 const show = async (name: string) => {
-  const { loose, parts, repo, why } = await call<CanvasView>(canvasApi(name));
+  const { broken, loose, parts, repo, why } = await call<CanvasView>(
+    canvasApi(name),
+  );
+  if (broken.length > 0)
+    console.error(
+      `vellum: an edit that can't be read in the log of ${ name }, ${ broken.join(', ') }: sent again with its id it lands twice`,
+    );
   const lost = new Map(loose.map((one) => [ one.id, one.lost ]));
   if (parts)
     console.log(
