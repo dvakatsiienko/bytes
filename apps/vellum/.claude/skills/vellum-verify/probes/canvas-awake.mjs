@@ -222,6 +222,9 @@ try {
   writeFileSync(join(takes, 'a.dc.html'), `${ page('a') }<!-- saved -->`);
   await rest(1500);
   const moved = now();
+  // he was beside it since: one press, and it is his again
+  press([ moved.box.x + 300, moved.box.y + 300 ]);
+  const isAgain = await until(now, (one) => one.focus === 'IFRAME');
   wheel([ moved.box.x + 300, moved.box.y + 300 ], -9000);
   await until(now, (one) => one.heard?.scroll === 0);
   const gone = await edit({ does: 'delete', id: 'two', part: a });
@@ -237,6 +240,8 @@ try {
       moved.view === zoomed.view &&
       JSON.stringify(left.box) === JSON.stringify(zoomed.box) &&
       left.src === woken.src &&
+      panned.focus === 'BODY' &&
+      isAgain.focus === 'IFRAME' &&
       said.is === 'saved' &&
       gone.is === 'saved' &&
       still.heard?.words === 'kept!',

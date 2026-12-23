@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
 
-import { boardFiles, canvasName } from '../../wire/index.ts';
+import { boardFiles, canvasName, LED_HERE } from '../../wire/index.ts';
 import type { Health } from '../../wire/index.ts';
 import {
   findBoard,
@@ -171,7 +171,7 @@ export const createVellum = (options: VellumOptions) => {
       );
     }
 
-    return sendPage(options.dist, pathname, res);
+    return sendPage(options.dist, pathname, req, res);
   };
 
   return {
@@ -199,7 +199,12 @@ export const createVellum = (options: VellumOptions) => {
 const noJob = (name: string) => `no job named ${ decoded(name) }`;
 
 /** a path with no file behind it is a place in the page */
-const sendPage = async (dist: string, path: string, res: ServerResponse) => {
+const sendPage = async (
+  dist: string,
+  path: string,
+  req: IncomingMessage,
+  res: ServerResponse,
+) => {
   const file = pathInside(dist, path);
   const page = join(dist, 'index.html');
   // the page by its own file name is the page too, and has its lock, however the path is written; the disk takes INDEX.HTML for it
@@ -221,6 +226,8 @@ const sendPage = async (dist: string, path: string, res: ServerResponse) => {
   // led to this page itself, it would have its file opened here with vellum's rights
   const isSent = await sendFile(res, page, 'no-cache', {
     'content-security-policy': "frame-src 'self'; frame-ancestors 'none'",
+    // another page led the tab here, maybe on a key of his that was meant for it: the page can't see that itself
+    ...(isAskedFromElsewhere(req) ? { 'server-timing': LED_HERE } : {}),
   });
   if (!isSent)
     send(res, 503, { error: 'the page is not built: bun run page:build' });

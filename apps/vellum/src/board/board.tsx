@@ -35,10 +35,10 @@ export const Board = (props: BoardProps) => {
     elementAt,
     pin: pinRect,
   } = useBoardFrame(frame, {
-    isLive:   props.isLive,
-    marks:    props.comments,
-    onEscape: () => props.onLive(null),
-    pinId:    props.pinId,
+    isLive:  props.isLive,
+    marks:   props.comments,
+    onLeave: () => props.onLive(null),
+    pinId:   props.pinId,
     src,
   });
   const [ hovered, setHovered ] = useState<ElementBox | null>(null);

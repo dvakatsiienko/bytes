@@ -21,6 +21,7 @@ import {
   useIsKept,
 } from '@/comments/drafts.ts';
 import { NOT_KEPT } from '@/drafts';
+import { onceLeft } from '@/nav';
 import { AddedPictures, hasFiles, pastedFiles, useFilesOver } from '@/pictures';
 import { backFromLink, isOffToLink } from '@/words';
 
@@ -83,7 +84,7 @@ export const WordLine = (props: WordLineProps) => {
         // the field stays the page's own while another window is in front
         if (document.activeElement !== event.target) {
           backFromLink();
-          props.onLeave();
+          onceLeft(event.target, props.onLeave);
         } else if (!isOffToLink()) waitForHim();
       } }
       onDragOver = { (event) => {
