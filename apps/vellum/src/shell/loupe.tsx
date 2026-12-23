@@ -182,6 +182,18 @@ const Job = (props: JobProps) => {
               isServerGone = { isServerGone }
               job = { job }
               writingNow = { writingNow }
+              // one he answered just now waits for him no more, also before the server heard
+              nextComment = {
+                nextNeedsYou(
+                  job.comments.filter(
+                    ({ number }) => !write.isAnswered(number),
+                  ),
+                ) ??
+                // nothing else will send these, so they wait for his press
+                (looseCommentsOf(job) > 0
+                  ? job.comments.find(({ isUnsent }) => isUnsent)?.number
+                  : undefined)
+              }
               shows = {
                 target.kind === 'comment' || target.kind === 'comments'
                   ? 'comments'

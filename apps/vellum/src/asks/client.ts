@@ -177,15 +177,20 @@ const withPresses = (view: JobView, presses: readonly Press[]) =>
     const asks = job.asks.map((ask) =>
       ask.id === id ? withPress(ask, press) : ask,
     );
-    const isReady = asks.some(
-      (ask) => ask.id === id && ask.isStaged && ask.state === 'answered',
-    );
+    const now = asks.find((ask) => ask.id === id);
+    const isReady = now?.isStaged === true && now.state === 'answered';
+    // the designer was given an answer, and has not heard yet that he took it back
+    const isTakenBack =
+      now?.state === 'open' &&
+      now.answer?.sentPick !== undefined &&
+      (view.unsent.includes(id) ||
+        view.asks.some((ask) => ask.id === id && ask.state !== 'open'));
 
     return {
       ...job,
       asks,
       unsent:
-        isReady || view.unsent.includes(id)
+        isReady || isTakenBack
           ? [ ...new Set([ ...job.unsent, id ]) ]
           : // ticked and unticked before the server heard of either
             job.unsent.filter((one) => one !== id),

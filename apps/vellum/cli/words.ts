@@ -78,12 +78,18 @@ export const describeHandover = (
 
 /** the asks with no pin on their board: the answers no handover can take, and the open ones dima cannot answer */
 export const describePinless = (
-  { asks = [], boards = [], comments = [], stuck = [] }: Partial<JobView>,
+  {
+    asks = [],
+    boards = [],
+    comments = [],
+    round = 0,
+    stuck = [],
+  }: Partial<JobView>,
   withOpen: boolean,
 ) => {
   const place = (ask: AskView) => {
     const { board, id } = ask;
-    const said = answeredIn(ask, comments)
+    const said = answeredIn(ask, { comments, round })
       .map((number) => `, he answered in #${ number }`)
       .join('');
 

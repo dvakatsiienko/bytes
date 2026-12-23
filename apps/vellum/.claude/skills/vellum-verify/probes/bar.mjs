@@ -201,7 +201,12 @@ check(
   arrived.slice(-160),
   partly.slice(-160),
 );
-await write('answer', { id: 'ask-2', isReady: true, note: '', pick: 0 });
+await write('answer', {
+  id:      'ask-2',
+  isReady: true,
+  note:    'as it was',
+  pick:    0,
+});
 const before = await until(
   () => js(() => document.title),
   (title) => title.startsWith('(1)'),

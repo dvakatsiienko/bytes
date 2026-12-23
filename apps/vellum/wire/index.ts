@@ -26,6 +26,7 @@ export {
   commentWrite,
   handedOverBody,
   isAnswerToOther,
+  isSaidOn,
   readCommentsBody,
 } from './comments.ts';
 export type {

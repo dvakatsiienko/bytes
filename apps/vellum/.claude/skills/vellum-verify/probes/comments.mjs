@@ -695,7 +695,11 @@ const onBoards = async () => {
       !panel().includes('not saved yet'),
     isNoted,
     isListed,
-    saved.words,
+    // seen red once in 30 runs, «said to nobody» there twice: the ids and what the browser still held tell where the second came from
+    readFileSync(join(job, 'replies/comments.jsonl'), 'utf8')
+      .split('\n')
+      .slice(-4),
+    js(() => ({ ...localStorage })),
   );
   console.log(`the server runs again, pid=${ again }`);
 };

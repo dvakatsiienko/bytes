@@ -110,7 +110,10 @@ describe('a handover', () => {
     await sendToDesigner(job);
     await reopenAsk(job, { id: 'ask-1' });
     await writeAnswer(job, { id: 'ask-1', note: 'not this', pick: null });
+    const theyHave = async () => (await firstAsk())?.answer?.sentPick;
+    expect(await theyHave()).toBe(0);
     await sendToDesigner(job);
+    expect(await theyHave()).toBeUndefined();
     expect((await printed())[ 1 ]).toContain(
       'ask-1@2: taken back, open again — x or y?\n    note: not this',
     );

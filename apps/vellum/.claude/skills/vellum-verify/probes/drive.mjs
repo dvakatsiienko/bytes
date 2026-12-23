@@ -98,7 +98,7 @@ export const drive = (port, job, session) => {
     console.log(
       isRight
         ? `✅ ${ name }`
-        : `🐞 ${ name } — ${ JSON.stringify(seen).slice(0, 600) }`,
+        : `🐞 ${ name } — ${ JSON.stringify(seen).slice(0, 3000) }`,
     );
   };
 

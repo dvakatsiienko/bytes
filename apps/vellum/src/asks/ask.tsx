@@ -17,7 +17,7 @@ export const Ask = (props: AskProps) => {
   const picked = props.ask.answer?.pick ?? null;
   const lostPick = picked === null ? props.ask.answer?.picked : null;
 
-  // while he changes it, the one the designer has is marked
+  // while he changes it, the one he sent last is marked
   const sentPick = isSent(props.ask) ? undefined : props.ask.answer?.sentPick;
 
   const optionListJSX = props.ask.options.map((option, index) => {

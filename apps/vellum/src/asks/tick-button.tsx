@@ -3,7 +3,7 @@ import { cn } from 'cn';
 import { CheckIcon } from 'lucide-react';
 
 import type { AskView } from '../../wire/index.ts';
-import { ignoreRepeat, isSent } from '@/asks/ask-order.ts';
+import { hasChoice, ignoreRepeat, isSent } from '@/asks/ask-order.ts';
 import { useHold } from '@/asks/use-hold.ts';
 
 /** the tick beside the line: a tap makes the ask ready or takes that back, a hold sends it now */
@@ -26,7 +26,14 @@ export const TickButton = (props: TickButtonProps) => {
     if (isDone) return 'sent';
     if (isTicked) return 'ready';
 
-    return props.isLast && props.canTick ? 'send the round' : 'tick';
+    // he took it back and said nothing new: what sends is the button that tells it
+    const isTakenBack =
+      props.ask.answer?.sentPick !== undefined &&
+      !(hasChoice(props.ask) || props.hasDraft);
+
+    return props.isLast && props.canTick && !isTakenBack
+      ? 'send the round'
+      : 'tick';
   })();
 
   return (

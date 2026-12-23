@@ -36,7 +36,7 @@ export const AskList = (props: AskListProps) => {
 
   const askListJSX = job.asks.map((ask) => {
     const isActive = ask.id === active?.id;
-    const said = answeredIn(ask, job.comments);
+    const said = answeredIn(ask, job);
     const word = wordOf(
       ask,
       said,
@@ -228,7 +228,7 @@ const wordOf = (
   hasBoard: boolean,
   isTakenBack: boolean,
 ) => {
-  if (ask.isMoved && ask.state === 'open' && said.length > 0)
+  if (ask.isMoved && said.length > 0)
     return `you answered in ${ said.map((number) => `#${ number }`).join(', ') }`;
   if (ask.isMoved && ask.state === 'open')
     return hasBoard

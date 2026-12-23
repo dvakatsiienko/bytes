@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { z } from 'zod';
 
+import { boardFile } from './boards.ts';
 import { readJson, writeJson } from './json-file.ts';
 import { threadOf } from './log.ts';
 import type { Log } from './log.ts';
@@ -12,7 +13,7 @@ const askId = z.string().regex(/^ask-\d+$/u, 'an ask id is ask-<n>');
 const askSchema = z.object({
   /** written before the log held it; still read, so an ask applied back then is never «moved» */
   applied:   z.object({ at: z.string(), in: z.string() }).optional(),
-  board:     z.string(),
+  board:     boardFile,
   id:        askId,
   kind:      z.enum([ 'pick', 'confirm', 'compare', 'open' ]),
   options:   z.array(z.string()).max(9).default([]),

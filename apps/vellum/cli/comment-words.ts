@@ -38,7 +38,7 @@ export const describeComment = (comment: CommentView, reader?: string) => {
   return [
     ...(ask
       ? [
-          `${ ask.id }, answered in a comment since its pin was gone — ${ ask.question }`,
+          `${ ask.id }, answered in a comment since its pin was gone — ${ indent(ask.question, 2) }`,
         ]
       : []),
     `#${ number } on ${ board.replace(BOARD_SUFFIX, '') }: ${ address.name }${ address.number ? ` (data-vellum=${ address.number })` : '' }`,

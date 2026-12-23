@@ -5,7 +5,7 @@ export const noteAsComment = ({
   ask,
   board,
   id,
-  isAsked,
+  round,
   question,
   text,
 }: LeftNote) =>
@@ -18,8 +18,8 @@ export const noteAsComment = ({
           id,
           kind: 'open at pin',
           pin:  ask,
-          ...(isAsked
-            ? { ask: { id: ask, question }, text }
+          ...(round !== undefined
+            ? { ask: { id: ask, question, round }, text }
             : { text: `on «${ question }»:\n${ text }` }),
         },
       ],
@@ -35,8 +35,8 @@ interface LeftNote {
   board:    string;
   /** the id the written line will carry */
   id:       string;
-  /** the ask is still there with this question, and has no pin */
-  isAsked?: boolean;
+  /** the ask is still there and has no pin: the round it is asked in */
+  round?:   number | undefined;
   question: string;
   text:     string;
 }

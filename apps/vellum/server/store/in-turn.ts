@@ -1,4 +1,5 @@
 import { importOld } from './job-log.ts';
+import { checkReplies } from './log-file.ts';
 
 let turn: Promise<unknown> = Promise.resolve();
 /**
@@ -10,6 +11,7 @@ export const inTurn = <T>(
   write: () => Promise<T>,
 ): Promise<T> => {
   const next = turn.then(async () => {
+    checkReplies(jobDir);
     await importOld(jobDir);
 
     return write();

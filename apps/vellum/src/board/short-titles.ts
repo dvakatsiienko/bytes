@@ -1,7 +1,8 @@
 /**
- * Boards of one family begin alike, «T1 merge · admin · night», and far out only
- * the end has room. Each title loses the leading parts another one shares, and
- * keeps them where two would read the same without.
+ * Far out a board has room for a word or two. Boards of one family begin alike,
+ * «T1 merge · admin · night»: such a title loses the leading parts another one
+ * shares, and keeps them where two would read the same without. One that begins
+ * like no other, «T7 columns · busy day · light», is told by its first part.
  */
 export const shortTitles = (titles: readonly string[]) => {
   const parts = titles.map((title) => title.split(SEPARATOR));
@@ -10,9 +11,15 @@ export const shortTitles = (titles: readonly string[]) => {
       at === index ? 0 : sharedCount(own, other),
     );
 
-    return own
-      .slice(Math.min(Math.max(0, ...shared), own.length - 1))
-      .join(' · ');
+    const cut = Math.min(Math.max(0, ...shared), own.length - 1);
+    if (cut === 0) return own[ 0 ] ?? '';
+
+    // from the title itself, so what is left keeps its own marks between the parts
+    return (titles[ index ] ?? '').slice(
+      own
+        .slice(0, cut)
+        .reduce((at, part) => at + part.length + ' · '.length, 0),
+    );
   });
 
   return titles.map((title, index) => {
