@@ -61,6 +61,7 @@ const edit = (name, asked) => {
 
   return post(`/${ name }/edit`, { id: `e${ edits }`, ...asked });
 };
+const LONG = 'more words than a box can hold '.repeat(10).trim();
 const box = (name, at, text, more = {}) =>
   edit(name, {
     does: 'add',
@@ -343,6 +344,72 @@ const lookPart = async () => {
     farX,
     farY,
   );
+
+  // what a link opens on, and what stays when he lets go of it
+  await post('', { name: 'far', repo: 'frame' });
+  await box('far', [ 0, 3000 ], 'one end');
+  await box('far', [ 3000, 0 ], LONG);
+  await arrow('far', 'b1', 'b2');
+  await open('/canvas/far/a1');
+  const line = js(() => {
+    const path = document.querySelector('.react-flow__edge-path');
+    const at = path.getScreenCTM();
+
+    return Array.from({ length: 201 }, (_, step) =>
+      path
+        .getPointAtLength((path.getTotalLength() * step) / 200)
+        .matrixTransform(at),
+    ).filter(({ x, y }) => x > 0 && y > 0 && x < innerWidth && y < innerHeight)
+      .length;
+  });
+  check(
+    'a link to a long arrow: all of its line is in sight',
+    line === 201,
+    line,
+  );
+  await open('/canvas/far/b2');
+  const opened = look();
+  key('?');
+  key('Escape');
+  const kept = look();
+  key('Escape');
+  await rest(300);
+  ab('set', 'viewport', '1340', '900');
+  await rest(300);
+  const let_go = look();
+  check(
+    'esc puts the keys away and his part stays; the next one lets go of it, and a narrower window keeps his place',
+    kept.selected === 'b2' &&
+      let_go.selected !== 'b2' &&
+      let_go.view === opened.view,
+    opened,
+    kept,
+    let_go,
+  );
+  ab('mouse', 'move', ...middleOf('b2').map(String));
+  await rest(100);
+  const hint = js(
+    () => document.querySelector('[data-id="b2"] span[title]')?.title ?? '',
+  );
+  check(
+    'words that are cut show whole on a hover, after a link to them too',
+    hint === LONG,
+    hint,
+  );
+  await open('/canvas/later');
+  await post('', { name: 'later', repo: 'frame' });
+  await box('later', [ 0, 0 ], 'made after');
+  const tab = await until(
+    () => js(() => document.title),
+    (title) => title === 'later · vellum',
+    15_000,
+  );
+  check(
+    'a drawing made under its open link: the tab has its name',
+    tab === 'later · vellum',
+    tab,
+  );
+  ab('set', 'viewport', '1440', '900');
 
   // his own place, zoom and part, while an agent draws; two windows, since one behind the other asks more slowly
   ab('set', 'viewport', '1440', '900');

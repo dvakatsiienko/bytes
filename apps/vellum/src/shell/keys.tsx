@@ -9,7 +9,11 @@ export const Keys = (props: { shows: 'asks' | 'canvas' | 'comments' }) => {
   const [ isOpen, setIsOpen ] = useState(false);
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsOpen(false);
+      if (event.key === 'Escape' && isOpen) {
+        setIsOpen(false);
+        // this press was for the keys, and for nothing under them
+        event.stopImmediatePropagation();
+      }
       if (
         event.key !== '?' ||
         event.repeat ||
@@ -20,10 +24,10 @@ export const Keys = (props: { shows: 'asks' | 'canvas' | 'comments' }) => {
         return;
       setIsOpen((is) => !is);
     };
-    window.addEventListener('keydown', handleKey);
+    window.addEventListener('keydown', handleKey, true);
 
-    return () => window.removeEventListener('keydown', handleKey);
-  }, []);
+    return () => window.removeEventListener('keydown', handleKey, true);
+  }, [ isOpen ]);
 
   return (
     <div className = 'relative ml-auto shrink-0'>

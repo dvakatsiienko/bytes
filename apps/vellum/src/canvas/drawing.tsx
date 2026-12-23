@@ -59,8 +59,8 @@ export const Drawing = (props: DrawingProps) => {
   const goalRef = useRef<View>(undefined);
   /** the first view is worked out before anything is drawn, so the drawing never jumps into its place */
   const [ first, setFirst ] = useState<View>();
-  /** he moved the view himself, and asked for no part since */
-  const isByHandRef = useRef(false);
+  /** what the view was last put on: all of the drawing, the selected part, or a place he found himself */
+  const shownRef = useRef<'all' | 'part' | 'place'>('all');
   const pressRef = useRef<{ id: string | undefined; x: number; y: number }>(
     undefined,
   );
@@ -93,22 +93,33 @@ export const Drawing = (props: DrawingProps) => {
     const rect =
       selected === undefined ? undefined : rectOf(parts, rects, selected);
     if (!rect || selected === undefined) return null;
-    // a section comes as large as the window lets all of it be, its words may stay small
-    const least =
-      kindOf(selected) === 'section'
-        ? Math.min(READABLE, fitOf(rect, sizeNow()))
-        : READABLE;
+    const whole = fitOf(rect, sizeNow());
+    // the middle of an arrow is on its line, whatever way it goes
+    if (kindOf(selected) === 'arrow' && whole < MIN_SCALE) {
+      const middle = {
+        h: 1,
+        w: 1,
+        x: rect.x + rect.w / 2,
+        y: rect.y + rect.h / 2,
+      };
+
+      return showPart(middle, all, from, sizeNow(), READABLE);
+    }
+    // a section and an arrow come as large as the window lets all of them be, their words may stay small
+    const least = [ 'arrow', 'section' ].includes(kindOf(selected))
+      ? Math.min(READABLE, whole)
+      : READABLE;
 
     return showPart(rect, all, from, sizeNow(), least);
   };
   const fit = (ms?: number) => {
-    isByHandRef.current = false;
+    shownRef.current = 'all';
     goTo(wholeView(), ms);
   };
   const zoomBy = (factor: number) => {
     const view = viewNow();
     if (!view) return;
-    isByHandRef.current = true;
+    shownRef.current = 'place';
     const { h, w } = sizeNow();
     const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, view.scale * factor));
     const ratio = scale / view.scale;
@@ -120,27 +131,26 @@ export const Drawing = (props: DrawingProps) => {
   };
 
   const isEmpty = rects.size === 0;
-  const place = useEffectEvent((ms?: number) => {
-    goTo(partView(undefined) ?? wholeView(), ms);
-  });
+  // once all is deleted, what is drawn next may stand anywhere
   const start = useEffectEvent(() => {
-    // once all is deleted, what is drawn next may stand anywhere
-    if (isEmpty) isByHandRef.current = false;
-    setFirst(isEmpty ? undefined : (partView(undefined) ?? wholeView()));
+    const view = partView(undefined);
+    shownRef.current = view ? 'part' : 'all';
+    setFirst(isEmpty ? undefined : (view ?? wholeView()));
   });
   useLayoutEffect(() => start(), [ isEmpty ]);
 
   const show = useEffectEvent(() => {
     const view = partView(viewNow());
     if (!view) return;
-    isByHandRef.current = false;
+    shownRef.current = 'part';
     goTo(view);
   });
   useEffect(() => show(), [ selected ]);
 
   const refit = useEffectEvent(() => {
-    // what he found himself stays where it is
-    if (!isByHandRef.current) place(0);
+    if (shownRef.current === 'all') goTo(wholeView(), 0);
+    // a part he let go of leaves the view where it is, as a place he found himself does
+    if (shownRef.current === 'part') goTo(partView(undefined), 0);
   });
   useEffect(() => {
     const desk = deskRef.current;
@@ -172,7 +182,7 @@ export const Drawing = (props: DrawingProps) => {
   const pan = (way: Way) => {
     const view = viewNow();
     if (!view) return;
-    isByHandRef.current = true;
+    shownRef.current = 'place';
     const [ x, y ] = STEPS[ way ];
     goTo({ scale: view.scale, x: view.x - x, y: view.y - y });
   };
@@ -249,7 +259,7 @@ export const Drawing = (props: DrawingProps) => {
   const handleMove = (event: unknown) => {
     // a glide of ours has no event
     if (!event) return;
-    isByHandRef.current = true;
+    shownRef.current = 'place';
     goalRef.current = undefined;
   };
   const nodes = useMemo(

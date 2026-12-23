@@ -23,19 +23,18 @@ const Words = (props: WordsProps) => {
 
   return (
     <span
-      ref = { (words) => {
-        // what is cut shows whole on a hover too
-        if (words)
-          words.title =
-            words.scrollHeight > words.clientHeight + 1 ? part.text : '';
-      } }
       style = {{ WebkitLineClamp: isSelected ? 'none' : lines }}
       className = { cn(
         'line-clamp-1 w-full text-sm/5 wrap-anywhere whitespace-pre-line',
         // a part he picked gives its words to be selected; on any other a drag moves the desk
         isSelected && TO_SELECT,
         props.className,
-      ) }>
+      ) }
+      // what is cut shows whole on a hover too
+      onPointerEnter = { ({ currentTarget: words }) => {
+        words.title =
+          words.scrollHeight > words.clientHeight + 1 ? part.text : '';
+      } }>
       { props.children ?? part.text }
     </span>
   );

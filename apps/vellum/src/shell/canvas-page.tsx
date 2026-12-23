@@ -15,7 +15,9 @@ import { setTab } from '@/shell/tab.ts';
 export const CanvasPage = (props: CanvasPageProps) => {
   const canvas = useCanvas(props.name);
   const { data: view, error } = canvas;
-  useEffect(() => setTab(`${ props.name } · vellum`, 0), [ props.name ]);
+  const isMade = view !== undefined;
+  // the list that stood here while there was none gave the tab its own name
+  useEffect(() => setTab(`${ props.name } · vellum`, 0), [ isMade, props.name ]);
 
   if (canvas.isPending) return <main aria-busy className = 'loupe-desk h-dvh' />;
   // one that was drawn a moment ago stays, and what became of it is said over it

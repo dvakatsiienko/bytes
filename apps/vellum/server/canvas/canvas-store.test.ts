@@ -197,6 +197,57 @@ it('gives back a drawing a checkout wiped, and what stood there since', async ()
   expect(now()).toBe(drawn);
 });
 
+it('goes through no link that comes in the middle of a read or an edit', async () => {
+  write(box('b1'));
+  await open().read();
+  write(box('b1', 'outside'));
+  const linked = (isLink: () => boolean, onStep?: (step: Step) => void) =>
+    createCanvasStore({ dir: join(root, 'store/map'), file, isLink, onStep });
+
+  // it came while the file was read
+  let looks = 0;
+  const { drawn, why } = await linked(() => (looks += 1) > 1).read();
+  expect([ drawn?.get('b1')?.text, why ]).toEqual([
+    'b1',
+    expect.stringContaining('link') as string,
+  ]);
+
+  // at any look an edit takes, up to the one right before the new text is in its place
+  for (let at = 1; at <= 6; at += 1) {
+    let asked = 0;
+    let isWritten = false;
+    const store = linked(
+      () => (asked += 1) >= at,
+      (step) => {
+        // the new text stands beside the file now, and the link was not there yet
+        if (step === 'before the swap') isWritten = asked >= at;
+      },
+    );
+    expect(await store.edit(add(`at-${ at }`))).toMatchObject({ is: 'refused' });
+    expect([ texts(), isWritten ]).toEqual([[ 'b1 outside' ], false ]);
+  }
+
+  const after = (looks: number) => {
+    let asked = 0;
+
+    return () => (asked += 1) > looks;
+  };
+
+  const [ kept ] = await open().versions();
+  expect(kept?.text).toContain('"b1"');
+
+  for (const looks of [ 2, 3 ])
+    expect(
+      await linked(after(looks)).giveBack(kept?.name ?? ''),
+    ).toHaveProperty('refused');
+  expect(texts()).toEqual([ 'b1 outside' ]);
+  rmSync(file);
+
+  for (const looks of [ 0, 1 ])
+    expect(await linked(after(looks)).create()).toBe(false);
+  expect(readdirSync(join(root, 'repo'))).toEqual([]);
+});
+
 it('keeps twenty drawings, none twice', async () => {
   const store = open();
 
