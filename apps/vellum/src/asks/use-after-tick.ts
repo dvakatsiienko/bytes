@@ -7,12 +7,14 @@ import { useReadAsks } from '@/asks/client.ts';
 import {
   draftKey,
   draftOf,
+  dropDraft,
   editNote,
   lineOf,
   typeDraft,
 } from '@/asks/drafts.ts';
 import { focusLineOf } from '@/asks/focus-line.ts';
 import { isTyping, navigate } from '@/nav';
+import { isPressed } from '@/outbox';
 
 /**
  * Dictated words can come after his Enter, when the next ask is open and no line has the focus, and a paste into nothing is
@@ -42,9 +44,15 @@ export const useAfterTick = (job: string) => {
         );
       if (!ask || isLocked(ask)) return;
       event.preventDefault();
-      const draft = draftOf(draftKey(job, ask));
-      if (ticked.note && !draft) editNote(job, ask, ticked.note, text);
-      else {
+      const name = draftKey(job, ask);
+      // with no room in the browser a ticked line stays until it lands: its words are the note already
+      const typed = draftOf(name);
+      if (typed && isPressed(typed.key)) dropDraft(name);
+      const draft = draftOf(name);
+      const isInNote =
+        ticked.note && !draft && editNote(job, ask, ticked.note, text);
+      // the server let go of a note that says what the one before it said
+      if (!isInNote) {
         const line = lineOf(ask, draft);
         typeDraft(job, ask, line.trim() === '' ? text : `${ line }\n${ text }`);
       }
