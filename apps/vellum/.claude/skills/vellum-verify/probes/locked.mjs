@@ -32,9 +32,10 @@ const MAIN = '[data-board="Main"] iframe';
 const path = () => js(() => location.pathname);
 const said = () =>
   existsSync(join(job, 'replies'))
-    ? readdirSync(join(job, 'replies')).map((file) =>
-        readFileSync(join(job, 'replies', file), 'utf8'),
-      )
+    ? readdirSync(join(job, 'replies'))
+        .map((file) => readFileSync(join(job, 'replies', file), 'utf8'))
+        // a round makes its file with nothing in it
+        .filter(Boolean)
     : [];
 const errors = () => ab('errors');
 
@@ -132,7 +133,6 @@ if (part === 'tells') {
       messages,
     );
   const box = { h: 10, radius: 0, w: 10, x: 5, y: 5 };
-  const place = ring();
   // which question the page waits for now: a wrong line is refused for its shape, and not for coming late
   inBoard(MAIN, () => {
     addEventListener('message', ({ data }) => {
@@ -144,6 +144,14 @@ if (part === 'tells') {
   move('/ask/1');
   await rest(900);
   const watch = inBoard(MAIN, () => globalThis.asked);
+  let place;
+  // the way there has an end of its own: the ring stands once it reads the same twice
+  await until(() => {
+    const before = place;
+    place = ring();
+
+    return place !== null && JSON.stringify(before) === JSON.stringify(place);
+  }, Boolean);
   const boxes = (more) => ({
     drawn: [],
     is:    'boxes',
@@ -239,12 +247,30 @@ if (part === 'tells') {
   await rest(800);
   press(middle);
   await rest(500);
+  // the page's own clock: a key sent from out here may come after the second of rest
+  js(() => {
+    const press = (key, code) =>
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          bubbles:    true,
+          cancelable: true,
+          code,
+          key,
+        }),
+      );
+    const look = setInterval(() => {
+      if (document.querySelector('.loupe-board-live')) return;
+      clearInterval(look);
+      setTimeout(() => {
+        window.isTyped = true;
+        press('2', 'Digit2');
+        press('Enter', 'Enter');
+      }, 300);
+    }, 20);
+  });
   tell(keyOf('j', 'KeyJ'), keyOf('Escape'));
-  await rest(300);
-  const isLetGo = js(() => !document.querySelector('.loupe-board-live'));
-  real('2');
-  real('Enter');
-  await rest(500);
+  await rest(800);
+  const isLetGo = js(() => window.isTyped === true);
   const isUnsaid = said().length === 0;
   await rest(1200);
   real('2');
@@ -523,24 +549,24 @@ if (part === 'rings') {
     const ring = Math.max(
       ...wanted.map((edge, index) => Math.abs(edge - now.ring[ index ])),
     );
-    const [ left, top, right, bottom ] = now.bubble ?? [];
+    const [ left, , , bottom ] = now.bubble ?? [];
 
     return {
       bubble: now.bubble
-        ? Math.hypot(
-            (left + right) / 2 - wanted[ 2 ],
-            (top + bottom) / 2 - wanted[ 1 ],
-          )
+        ? // it hangs by its lower left corner
+          Math.hypot(left - wanted[ 2 ], bottom - wanted[ 1 ])
         : 0,
       ring,
     };
   };
-  const ringsAt = async (when) => {
+  const ringsAt = async (when, change) => {
     const all = [];
 
     for (const spot of spots) {
       move(spot.at);
       await rest(700);
+      // a board far from here is not drawn, so each is changed as he comes to it
+      if (change) await change(`[data-board="${ spot.board }"] iframe`);
 
       for (const scale of [ 0.37, 2 ]) {
         zoomTo(scale);
@@ -558,20 +584,25 @@ if (part === 'rings') {
   await arrive();
   await ringsAt('');
 
-  for (const board of new Set(spots.map((spot) => spot.board)))
-    inBoard(`[data-board="${ board }"] iframe`, () => {
-      const style = document.createElement('style');
-      style.textContent =
-        'html{overflow:auto;height:100%}body{min-height:160vh}*{font-family:late,serif!important}';
-      document.head.append(style);
-      scrollTo(0, 70);
-      setTimeout(async () => {
-        document.fonts.add(
-          await new FontFace('late', 'local("Courier New")').load(),
-        );
-      }, 1500);
-    });
-  await rest(2600);
-  await ringsAt(', after a scroll in the board and a font that came late');
+  await ringsAt(
+    ', after a scroll in the board and a font that came late',
+    async (frame) => {
+      inBoard(frame, () => {
+        if (window.isChanged) return;
+        window.isChanged = true;
+        const style = document.createElement('style');
+        style.textContent =
+          'html{overflow:auto;height:100%}body{min-height:160vh}*{font-family:late,serif!important}';
+        document.head.append(style);
+        scrollTo(0, 70);
+        setTimeout(async () => {
+          document.fonts.add(
+            await new FontFace('late', 'local("Courier New")').load(),
+          );
+        }, 600);
+      });
+      await rest(1400);
+    },
+  );
 }
 tally(`locked ${ part }`);
