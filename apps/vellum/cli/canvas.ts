@@ -1,13 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
-import {
-  faultsSeen,
-  MOST_PARTS,
-  sayFault,
-  saysOfDig,
-  tooFull,
-} from '../layout/index.ts';
+import { faultsSeen, MOST_PARTS, sayFault, tooFull } from '../layout/index.ts';
 import { InputError } from '../server/errors.ts';
 import { dataDirOf, reposOf } from '../server/place.ts';
 import {
@@ -53,8 +47,8 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
                                      about you: more words           shown beside the drawing once you is picked
                                    with a level in it at most ${ MOST_PARTS } parts stand in the top view and in each level and section
   ${ CANVAS } <name> dig <level> <file> draws a parts file into a level of it, as one edit: a name that is an id there means
-                                   that part, which keeps its id, place and comments; what the file leaves out stays and
-                                   is named; «gone b4» takes one away; an arrow may end on any id of the canvas.
+                                   that part, which keeps its id and comments and moves only to make room; what the file
+                                   leaves out stays and is named; «gone b4» takes one away; an arrow may end on any id of the canvas.
                                    it prints the link that opens the level: send dima that one
   ${ CANVAS } <name> check              what reads badly in it, exit 1 when something does
   ${ CANVAS } <name> tidy [section]     lays it all out anew, or one section, in the order it is read now: ids, words and
@@ -350,12 +344,11 @@ const dig = async (
       `dig: which level, and which parts file? ${ CANVAS } <name> dig <level> <file>`,
     );
   const text = textIn(file);
-  const before = await partsNow(name);
   const asked = { does: 'dig', draw: text, id: again ?? newId(), part: level };
-  await edit(name, 'dig', asked);
-  const after = await partsNow(name);
-  if (process.exitCode === 3 || !before || !after) return;
-  const { left, made } = saysOfDig(text, level, before, after);
+  const landed = await edit(name, 'dig', asked);
+  if (landed?.is !== 'saved') return;
+  // a server older than this command says nothing of them
+  const { left, made } = landed.dug ?? { left: [], made: [] };
   console.log(
     [
       ...made.map(({ id, name: called }) => `${ id } ${ called }`),
@@ -544,7 +537,7 @@ const edit = async (name: string, verb: string, asked: Asked) => {
               : `${ what } is tidy already`,
         );
 
-        return;
+        return landed;
       }
       // a tidy of a large drawing moves hundreds
       const more =
@@ -558,7 +551,7 @@ const edit = async (name: string, verb: string, asked: Asked) => {
         `${ which } ${ DONE[ verb ] }${ verb === 'move' && isLoose ? ' and no longer pinned' : '' }, edit ${ id }${ parts ? faultsNear(before, parts, part) : '' }`,
       );
 
-      return;
+      return landed;
     }
     case 'refused':
       throw new InputError(`not saved: ${ landed.why }`);
@@ -568,9 +561,9 @@ const edit = async (name: string, verb: string, asked: Asked) => {
       );
       process.exitCode = 3;
 
-      return;
+      return landed;
     default:
-      landed satisfies never;
+      return landed satisfies never;
   }
 };
 

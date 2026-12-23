@@ -23,6 +23,7 @@ import {
 } from '../../wire/index.ts';
 import type {
   CanvasEdit,
+  Dug,
   Kind,
   CanvasPart as Part,
   Placed,
@@ -76,7 +77,10 @@ export const applyEdit = (
       const made = putPart(canvas, id, {
         ...next,
         ...(sized && 'size' in sized ? { size: sized.size } : {}),
-        ...('level' in set && !('size' in set) && isPlaced(part)
+        ...('level' in set &&
+        (next.level === true) !== isLevel(part) &&
+        !('size' in set) &&
+        isPlaced(part)
           ? { size: sizeAsLevel(canvas, id, next) }
           : {}),
       });
@@ -192,18 +196,24 @@ export const applyEdit = (
         shapes,
       );
       if ('refused' in dug) return dug;
+      const { left, made } = dug;
 
-      return done(
-        canvas,
-        edit.part,
-        [ ...new Set([ ...canvas.keys(), ...dug.canvas.keys() ]) ].flatMap((id) => {
-          const [ before, after ] = [ canvas.get(id), dug.canvas.get(id) ];
-          const isSame =
-            before && after && jsonOf(id, before) === jsonOf(id, after);
+      return {
+        ...done(
+          canvas,
+          edit.part,
+          [ ...new Set([ ...canvas.keys(), ...dug.canvas.keys() ]) ].flatMap(
+            (id) => {
+              const [ before, after ] = [ canvas.get(id), dug.canvas.get(id) ];
+              const isSame =
+                before && after && jsonOf(id, before) === jsonOf(id, after);
 
-          return isSame ? [] : [{ after, before, id }];
-        }),
-      );
+              return isSame ? [] : [{ after, before, id }];
+            },
+          ),
+        ),
+        dug: { left, made },
+      };
     }
     case 'free': {
       if (edit.part !== undefined && !canvas.has(edit.part))
@@ -367,6 +377,8 @@ const putNew = (
     ({ size } = sized);
   }
 
+  // a tile has nothing in it yet, so it is drawn round nothing
+  const isAround = kind === 'section' && !('level' in part && part.level);
   const made = putPart(canvas, id, {
     ...part,
     at: at ?? spotFor(canvas, section, size),
@@ -374,9 +386,7 @@ const putNew = (
     size,
   });
 
-  return at
-    ? unlessOnAnother(canvas, made, kind === 'section' ? id : undefined)
-    : made;
+  return at ? unlessOnAnother(canvas, made, isAround ? id : undefined) : made;
 };
 /** a section that begins to open and close is a tile from then on; one that stops has room for all it holds */
 const sizeAsLevel = (
@@ -467,7 +477,7 @@ const done = (
   canvas: Canvas,
   part: string | undefined,
   changes: readonly Change[],
-): Applied => {
+): Done => {
   const next = new Map(canvas);
 
   for (const { after, id } of changes)
@@ -497,11 +507,13 @@ export interface Change {
   lost?:   readonly string[] | undefined;
 }
 
-export type Applied =
-  | {
-      canvas:  Canvas;
-      changes: readonly Change[];
-      /** the part it was asked for; none is the whole canvas */
-      part?:   string | undefined;
-    }
-  | { refused: string };
+export type Applied = Done | { refused: string };
+
+interface Done {
+  canvas:  Canvas;
+  changes: readonly Change[];
+  /** what a dig made of the names of its file */
+  dug?:    Dug | undefined;
+  /** the part it was asked for; none is the whole canvas */
+  part?:   string | undefined;
+}

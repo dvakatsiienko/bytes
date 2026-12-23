@@ -22,9 +22,9 @@ export const findBoard = async (
   const [ job = '', file = '', ...rest ] = says.split('/');
   if (job === '' || file === '' || rest.length > 0)
     return { why: `${ says } names no board: it is <job>/<file>` };
-  const jobDir = await dirOf(job);
-  if (jobDir === undefined) return { why: `there is no job ${ job } here` };
   try {
+    const jobDir = await dirOf(job);
+    if (jobDir === undefined) return { why: `there is no job ${ job } here` };
     const dir = boardsDirOf(jobDir, await readAsks(jobDir));
     // the job's own folder holds what he said in it, and a board can read all of the folder it lies in
     if (dirname(realOf(dir)) === realOf(dirname(jobDir)))

@@ -14,6 +14,7 @@ export {
   isByLink,
   isInPlace,
   isPlain,
+  isSeenBefore,
   leadOn,
   navigate,
   openInPlace,

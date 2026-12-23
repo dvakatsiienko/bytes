@@ -384,6 +384,30 @@ it.each([
   },
 );
 
+it('tells each of two digs the ids of its own names, and the same again when one is sent twice', async () => {
+  write(
+    '"s1": {"at":[0,0],"level":true,"size":[240,72],"text":"one"},',
+    '"s2": {"at":[400,0],"level":true,"size":[240,72],"text":"two"},',
+  );
+  const store = open();
+  const dig = (part: string, name: string) =>
+    store.edit({ does: 'dig', draw: `box ${ name }: ${ name }`, id: name, part });
+  const both = await Promise.all([ dig('s1', 'list'), dig('s2', 'other') ]);
+  const dug = [
+    { left: [], made: [{ id: 'b1', name: 'list' }] },
+    { left: [], made: [{ id: 'b2', name: 'other' }] },
+  ];
+  expect(both).toMatchObject(dug.map((one) => ({ dug: one })));
+  expect(
+    await open().edit({
+      does: 'dig',
+      draw: 'box list: list',
+      id:   'list',
+      part: 's1',
+    }),
+  ).toMatchObject({ dug: dug[ 0 ] });
+});
+
 it('refuses an id that stands for another edit', async () => {
   const store = open();
   await store.edit(add('one'));

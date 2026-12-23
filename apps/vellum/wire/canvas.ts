@@ -25,6 +25,8 @@ const FAR = 1_000_000;
 const length = z.number().int().min(-FAR).max(FAR);
 const side = z.number().int().min(4).max(FAR);
 export const MOST_LETTERS = 4000;
+/** the letters of a design board's name, its job in front */
+export const MOST_BOARD = 400;
 const words = z.string().max(MOST_LETTERS);
 
 /** what a part is about, for the panel beside the drawing */
@@ -55,7 +57,7 @@ export const partShapes = {
   board: z.strictObject({
     ...placed,
     /** the design board it shows, `<job>/<file>` */
-    board: z.string().max(400),
+    board: z.string().max(MOST_BOARD),
   }),
   box: z.strictObject({
     ...placed,
@@ -208,11 +210,21 @@ export const placeOf = (
   return [ x, y ];
 };
 
+/** what a dig made of the names of its file */
+export const dug = z.object({
+  /** what the level held and the file does not name: it stays */
+  left: z.array(partId).readonly(),
+  /** each new name with the id it got, in the order of the lines */
+  made: z.array(z.object({ id: partId, name: z.string() })).readonly(),
+});
+export type Dug = z.infer<typeof dug>;
+
 /** what became of an edit */
 export type Landed =
   | {
       /** what went or came with the part: a section's insides, the arrows */
       also:  string[];
+      dug?:  Dug | undefined;
       edit:  string;
       is:    'saved';
       /** none when it was about the whole canvas */

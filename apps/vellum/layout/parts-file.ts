@@ -1,4 +1,4 @@
-import { MOST_LETTERS } from '../wire/index.ts';
+import { MOST_BOARD, MOST_LETTERS } from '../wire/index.ts';
 import type { Arrow, Kind } from '../wire/index.ts';
 
 /**
@@ -124,6 +124,11 @@ export const readPartsFile = (
         kind === 'board'
           ? 'a board says which one it shows: «board name job/file.dc.html: its words»'
           : `a ${ part.kind } shows no board`,
+      );
+    if (board !== undefined && board.length > MOST_BOARD)
+      return refused(
+        index,
+        `the name of a board has at most ${ MOST_BOARD } letters, and this one has ${ board.length }`,
       );
     if (words.length > MOST_LETTERS) return refused(index, tooMany(words));
     names.set(name, index);

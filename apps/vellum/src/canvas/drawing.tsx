@@ -10,13 +10,7 @@ import type { PointerEvent, ReactNode } from 'react';
 import type { ReactFlowInstance } from '@xyflow/react';
 import { Background, ConnectionMode, ReactFlow } from '@xyflow/react';
 
-import {
-  levelsAround,
-  linesIn,
-  rectsOf,
-  routesOf,
-  seenWith,
-} from '../../layout/index.ts';
+import { linesIn, rectsOf, routesOf, seenWith } from '../../layout/index.ts';
 import type { Route, Seen } from '../../layout/index.ts';
 import type {
   BoardOnCanvas,
@@ -56,6 +50,8 @@ import {
   closedOver,
   depthOf,
   holdOf,
+  isPutElsewhere,
+  levelsHolding,
   nameOf,
   neededFor,
   partBeside,
@@ -76,6 +72,7 @@ import {
 import {
   isByLink,
   isInPlace,
+  isSeenBefore,
   isTyping,
   leadOn,
   leaveLine,
@@ -104,15 +101,15 @@ export const Drawing = (props: DrawingProps) => {
   const stored = useOpenLevels(name, drawing);
   const needed = neededFor(file, target, isByLink()).join(' ');
   /** what the path needed is stored by now: from then on it is open or closed as his other tabs say, but never over a comment */
-  const [ kept, setKept ] = useState('');
   const neededBy = `${ needed } for ${ JSON.stringify(target) }`;
+  const [ kept, setKept ] = useState(isSeenBefore() ? neededBy : '');
   const openIds = (
     picture?.open ?? [
       ...new Set([
         ...stored,
         ...(neededBy === kept && !opened ? [] : needed.split(' ')),
         // never closed over a line he writes
-        ...neededFor(file, line?.spot, true),
+        ...neededFor(file, line?.spot, false),
       ]),
     ]
   )
@@ -326,6 +323,7 @@ export const Drawing = (props: DrawingProps) => {
   useLayoutEffect(() => start(), [ isEmpty ]);
 
   const keepNeeded = useEffectEvent(() => {
+    if (neededBy === kept && !opened) return;
     const now = openLevelsNow(name, drawing);
     const more = needed.split(' ').filter((id) => id && !now.includes(id));
     if (!picture && more.length > 0)
@@ -339,30 +337,47 @@ export const Drawing = (props: DrawingProps) => {
     lastRef.current = { file, rects };
     didRef.current = undefined;
     const view = viewNow();
-    // the board he is in stands over the drawing, where it was
-    if (last.rects === rects || !view || awake || picture) return;
+    if (last.rects === rects || !view || picture) return;
     const { h, w } = sizeNow();
-    const id =
-      typeof did === 'object'
-        ? did.level
-        : holdOf(
-            last,
-            { file, rects },
-            {
-              x: (w / 2 - view.x) / view.scale,
-              y: (h / 2 - view.y) / view.scale,
-            },
-          );
-    const [ was, is ] = [ last.rects.get(id ?? ''), rects.get(id ?? '') ];
-    if (was && is && (was.x !== is.x || was.y !== is.y))
-      goTo(
-        {
-          scale: view.scale,
-          x:     view.x + (was.x - is.x) * view.scale,
-          y:     view.y + (was.y - is.y) * view.scale,
-        },
-        0,
-      );
+    /** the view in which this part, or the one nearest to its middle, stands where it stood */
+    const held = (from: View, part?: string) => {
+      const id =
+        part ??
+        holdOf(
+          last,
+          { file, rects },
+          {
+            x: (w / 2 - from.x) / from.scale,
+            y: (h / 2 - from.y) / from.scale,
+          },
+        );
+      const [ was, now ] = [ last.rects.get(id ?? ''), rects.get(id ?? '') ];
+
+      return was && now && (was.x !== now.x || was.y !== now.y)
+        ? {
+            scale: from.scale,
+            x:     from.x + (was.x - now.x) * from.scale,
+            y:     from.y + (was.y - now.y) * from.scale,
+          }
+        : undefined;
+    };
+    if (awake) {
+      // the board he is in stands over the drawing, where it was; the view he comes back to goes along
+      const before = beforeRef.current;
+      const isPut = isPutElsewhere(last.file, file, awake.id);
+      if (before)
+        beforeRef.current = {
+          // fitted anew it would be another view: the drawing is larger or smaller now
+          shown: before.shown === 'all' ? 'place' : before.shown,
+          view:  held(before.view, isPut ? undefined : awake.id) ?? before.view,
+        };
+
+      return;
+    }
+    const id = typeof did === 'object' ? did.level : undefined;
+    const is = rects.get(id ?? '');
+    const next = held(view, id);
+    if (next) goTo(next, 0);
     if (did === 'all') return fit();
     if (!did || !is) return;
     shownRef.current = 'part';
@@ -476,7 +491,7 @@ export const Drawing = (props: DrawingProps) => {
         const at = picked ?? (target && sectionIn(target));
         const level =
           at !== undefined &&
-          [ ...levelsAround(file, at), at ].findLast((id) => open.has(id));
+          [ ...levelsHolding(file, at), at ].findLast((id) => open.has(id));
         if (level) closeLevel(level);
 
         return;
@@ -494,7 +509,11 @@ export const Drawing = (props: DrawingProps) => {
         }
         if (selected !== undefined && kindOf(selected) === 'board' && !isTaken)
           return wakeBoard(selected);
-        if (selected === undefined || !rect || isTaken) return;
+        if (isTaken) return;
+        // closed over what he picked, in another tab maybe: it opens, and what he picked is in sight again
+        if (lit !== undefined && lit !== selected && isLevel(file.get(lit)))
+          return openLevel(lit);
+        if (selected === undefined || !rect) return;
         // in a closed one nothing is seen yet, but where each stands in it is known
         const isClosed = isLevel(file.get(selected)) && !open.has(selected);
         const within = isClosed

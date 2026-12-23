@@ -1,9 +1,9 @@
-import { isArrow, isLevel, isPlaced } from '../wire/index.ts';
+import { isArrow, isLevel, isPlaced, kindOf } from '../wire/index.ts';
 import type { Arrow, CanvasPart, Placed } from '../wire/index.ts';
 import { faultsOf, sayFault } from './check.ts';
 import type { Fault } from './check.ts';
-import { titleSize } from './part-size.ts';
-import { MARGIN } from './place-parts.ts';
+import { LETTERS, titleSize } from './part-size.ts';
+import { MARGIN, onGrid } from './place-parts.ts';
 import type { Pair } from './place-parts.ts';
 import { routesOf } from './routes.ts';
 
@@ -31,24 +31,37 @@ export const seenWith = (parts: Parts, open: ReadonlySet<string>): Seen => {
   const seen = new Map<string, CanvasPart>();
   const stretches = new Map<string | undefined, Stretch>();
 
-  /** puts what sits in one section in its place; how far each of its sides was stretched */
-  const place = (section: string | undefined): Stretch => {
+  /**
+   * Puts what sits in one section in its place, and says how far each of its sides was stretched. Open levels make the
+   * drawing larger, so at «fit all» its letters get smaller: what stands in the top view is then drawn so many times larger,
+   * with room for letters that can still be read.
+   */
+  const place = (section: string | undefined, times = 1): Stretch => {
     const own = (held.get(section) ?? []).map(([ id, part ]) => {
-      if (isLevel(part) && !open.has(id)) return { id, part, size: part.size };
-      const inside = place(id);
       const [ w, h ] = part.size;
+      if (kindOf(id) !== 'section' || (isLevel(part) && !open.has(id)))
+        return {
+          id,
+          part,
+          size: (times === 1
+            ? part.size
+            : [ onGrid(w * times), onGrid(h * times) ]) as Pair,
+        };
+      const inside = place(id);
+      // what it holds may be narrow, and its title is read too
+      const least = times === 1 ? 0 : onGrid(titleSize(part.text)[ 0 ] * times);
 
       return {
         id,
         part,
         size: (isLevel(part)
           ? [
-              Math.max(w, inside.reach[ 0 ] + MARGIN),
+              Math.max(w, least, inside.reach[ 0 ] + MARGIN),
               Math.max(h, inside.reach[ 1 ] + MARGIN),
             ]
           : [
               // its own edge moves with what stands in it, and by as much
-              inside.along.to(w),
+              Math.max(least, inside.along.to(w)),
               inside.down.to(h),
             ]) as Pair,
       };
@@ -76,7 +89,27 @@ export const seenWith = (parts: Parts, open: ReadonlySet<string>): Seen => {
 
     return stretch;
   };
-  place(undefined);
+  let { reach } = place(undefined);
+  const corner = ([ 0, 1 ] as const).map((axis) =>
+    Math.min(...(held.get(undefined) ?? []).map(([ , { at }]) => at[ axis ])),
+  ) as Pair;
+
+  // larger parts make the drawing larger in turn, and by less each time
+  for (let times = 1, tries = 0; open.size > 0 && tries < 8; tries += 1) {
+    const smaller = Math.max(
+      1,
+      (reach[ 0 ] - corner[ 0 ]) / ROOM[ 0 ],
+      (reach[ 1 ] - corner[ 1 ]) / ROOM[ 1 ],
+    );
+    // the page's letters are whole px
+    const next = Math.min(
+      MOST_TIMES,
+      Math.ceil(LEAST_SEEN * smaller * SPARE) / LETTERS,
+    );
+    if (next <= times) break;
+    times = next;
+    ({ reach } = place(undefined, times));
+  }
   const { arrows, bundles, drawnAs } = seenArrows(parts, seen);
 
   return {
@@ -119,6 +152,13 @@ const sameAside = (part: Placed, at: Pair, size: Pair): Placed => {
   return made;
 };
 const aside = new WeakMap<Placed, Placed>();
+
+/** letters this high on his screen can be read */
+export const LEAST_SEEN = 11;
+/** what a window of 1,440 by 900 leaves for a whole drawing, its pads and the bars over it taken off */
+const ROOM = [ 1340, 740 ] as const;
+const MOST_TIMES = 3;
+const SPARE = 1.01;
 
 /**
  * Where a place on one axis goes once some spans on it are longer. Only a longer span moves what comes after it, and two over each other

@@ -321,7 +321,7 @@
   - makes: a section that is a level, `level` in a parts file or `--level yes`; the file holds it closed
   - given a map of nine tiles, two of them levels
   - when an agent runs `vellum canvas <name> dig <level> <file>`
-  - then the parts of the file stand in that level, in one edit and one `undo`, and the answer has their ids and the link that opens it; a name that is an id there means that part, which keeps its id, place, link and comments; what the file leaves out stays and is named, and `gone b4` takes one away
+  - then the parts of the file stand in that level, in one edit and one `undo`, and the answer has their ids and the link that opens it; a name that is an id there means that part, which keeps its id, link and comments, and moves only to make room, never when it is pinned; what the file leaves out stays and is named, and `gone b4` takes one away
   - and a tenth part in the top view, a level or a section of such a drawing is refused by `draw` and `dig`, by name; a single edit only says so
   - and a dig is not taken back while a later part sits in it or a later arrow ends on it: the answer names that one
   - when he presses a closed level, or `⏎` on it
@@ -330,7 +330,8 @@
   - and a closed one says how much it holds, «9 parts, 1 comment»; an arrow to a part in it ends on it, and those that run alike are one, «3 arrows»
   - and a link to a part, an arrow or a comment in it opens what it needs; a level with a comment he has open, or writes, stays open and says why
   - and a dig into a closed one changes its count alone; into an open one the part at the middle of his window stays within 2 px
-  - and with nine levels of nine open and all in sight their titles are 11 px or more
+  - and with some or all of nine levels open and all in sight on 1,440 by 900, each title of the top view is 11 px or more: what stands beside the open ones is drawn larger for it, and has its own size back once they are closed
+  - and a dig while a board of the drawing is awake leaves that board where it was, once he lets it go
   - and `picture` shows the levels closed, `picture <level>` that one open; `check` looks at them closed and open; in a drawing with levels a place on another part is refused, a part that leaves a level with no place gets a free one, and a level that stops being one moves what stands beside it aside
   - decision: the file has the closed places alone, so opening writes nothing (clio, 2026-12-23)
 - ✅ a drawing changed by hand is tidied

@@ -1,12 +1,13 @@
 export { rectsOf } from './arrows.ts';
 export type { Rect } from './arrows.ts';
 export { faultsOf, sayFault } from './check.ts';
-export { digParts, saysOfDig } from './dig-parts.ts';
+export { digParts } from './dig-parts.ts';
 export { drawParts } from './draw-parts.ts';
 export {
   besideGrown,
   crowdsSeen,
   faultsSeen,
+  LEAST_SEEN,
   levelsAround,
   levelsFor,
   MOST_PARTS,

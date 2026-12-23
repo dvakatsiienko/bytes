@@ -192,7 +192,7 @@ A section that opens and closes. Closed it is one tile that says how much it hol
 _Avoid_: group, layer, folder, collapsed section
 
 **Dig**:
-To draw a parts file into one level of a canvas that is there. What was in it keeps its id, its comments and its place.
+To draw a parts file into one level of a canvas that is there. What was in it keeps its id and its comments, and moves only to make room.
 _Avoid_: expand, zoom in, merge
 
 **Fault**:

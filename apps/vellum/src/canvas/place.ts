@@ -100,9 +100,23 @@ export const neededFor = (
     return target.in === undefined ? [] : levelsFor(parts, target.in);
   if (isByLink) return levelsFor(parts, target.part);
 
-  return kindOf(target.part) === 'arrow'
-    ? []
-    : levelsAround(parts, target.part);
+  return levelsHolding(parts, target.part);
+};
+
+/** the open levels a part in sight stands in; an arrow stands in those that hold both its ends */
+export const levelsHolding = (parts: Parts, id: string) => {
+  const part = parts.get(id);
+  if (!part || !isArrow(part)) return levelsAround(parts, id);
+  const others = levelsAround(parts, part.to);
+
+  return levelsAround(parts, part.from).filter((one) => others.includes(one));
+};
+
+/** an edit gave it another place in the file: he is meant to see that */
+export const isPutElsewhere = (before: Parts, now: Parts, id: string) => {
+  const [ was, is ] = [ placeOf(before, id), placeOf(now, id) ];
+
+  return was[ 0 ] !== is[ 0 ] || was[ 1 ] !== is[ 1 ];
 };
 
 /** the closed level a spot is away in; none for what is in sight */
@@ -137,11 +151,7 @@ export const holdOf = (
       Math.max(x - middle.x, 0, middle.x - x - w),
       Math.max(y - middle.y, 0, middle.y - y - h),
     );
-  const isPutElsewhere = (id: string) => {
-    const [ was, is ] = [ placeOf(before.file, id), placeOf(now.file, id) ];
-
-    return was[ 0 ] !== is[ 0 ] || was[ 1 ] !== is[ 1 ];
-  };
+  const isPut = (id: string) => isPutElsewhere(before.file, now.file, id);
   const nearest = (ids: readonly string[]) => {
     let hold: string | undefined;
     let least = Number.POSITIVE_INFINITY;
@@ -160,14 +170,13 @@ export const holdOf = (
     return hold;
   };
   const both = [ ...before.rects.keys() ].filter((id) => now.rects.has(id));
-  const still = (ids: readonly string[]) =>
-    ids.filter((id) => !isPutElsewhere(id));
+  const still = (ids: readonly string[]) => ids.filter((id) => !isPut(id));
   const level = both
     .filter(
       (id) =>
         isLevel(before.file.get(id)) &&
         far(before.rects.get(id) as Rect) === 0 &&
-        !isPutElsewhere(id),
+        !isPut(id),
     )
     .toSorted((a, b) => depthOf(before.file, b) - depthOf(before.file, a))[ 0 ];
   if (level === undefined) return nearest(still(both));

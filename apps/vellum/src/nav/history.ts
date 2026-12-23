@@ -43,6 +43,16 @@ export const isByLink = () =>
   !isInPlace() && (history.state as Partial<typeof LED> | null)?.isLed !== true;
 const LED = { isLed: true };
 
+/** this page was here before: a reload, or Back from another site. A link he follows inside it is new */
+export const isSeenBefore = () => {
+  const [ start ] = performance.getEntriesByType(
+    'navigation',
+  ) as PerformanceNavigationTiming[];
+
+  return start?.type !== 'navigate' && location.pathname === firstPath;
+};
+const firstPath = location.pathname;
+
 export const isInPlace = () =>
   (history.state as Partial<typeof IN_PLACE> | null)?.isInPlace === true;
 export const IN_PLACE = { isInPlace: true };

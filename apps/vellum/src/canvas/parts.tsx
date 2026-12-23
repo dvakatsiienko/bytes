@@ -11,7 +11,12 @@ import {
 import { cn } from 'cn';
 import { ChevronDownIcon, ChevronRightIcon } from 'lucide-react';
 
-import { largestLetters, LETTERS, saysBoard } from '../../layout/index.ts';
+import {
+  largestLetters,
+  LEAST_SEEN,
+  LETTERS,
+  saysBoard,
+} from '../../layout/index.ts';
 import type { Route } from '../../layout/index.ts';
 import { kindOf } from '../../wire/index.ts';
 import type { Arrow, Placed } from '../../wire/index.ts';
@@ -79,8 +84,6 @@ const useTopSize = (isTop: boolean | undefined, mostOf: () => number) => {
 /** the room at each side of a part's words, in canvas px */
 const sidePadOf = (id: string, w: number) =>
   kindOf(id) === 'text' ? 0 : Math.min(16, w / 5);
-/** in screen px */
-const LEAST_SEEN = 11;
 const sayWhole = (words: HTMLElement, text: string) => {
   words.title = words.scrollHeight > words.clientHeight + 1 ? text : '';
 };
