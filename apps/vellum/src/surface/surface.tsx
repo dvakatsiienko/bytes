@@ -9,7 +9,7 @@ import {
 
 import type { BoardView, CommentView } from '../../wire/index.ts';
 import type { Spot } from '@/board';
-import { Board, MOVED_EVENT } from '@/board';
+import { Board, MOVED_EVENT, shortTitles } from '@/board';
 import type { Rect, Size, View } from '@/geometry';
 import {
   boundsOf,
@@ -37,6 +37,11 @@ export const Surface = (props: SurfaceProps) => {
   // the zoom in steps of a fifth: enough to say which bubbles touch, and no render for every wheel event
   const [ zoomStep, setZoomStep ] = useState(0);
   const bounds = useMemo(() => boundsOf(props.boards), [ props.boards ]);
+
+  const shorts = useMemo(
+    () => shortTitles(props.boards.map(({ title }) => title)),
+    [ props.boards ],
+  );
 
   const target = props.pin?.id ?? props.openComment?.toString();
   const targetRef = useRef<Target | undefined>(undefined);
@@ -287,7 +292,7 @@ export const Surface = (props: SurfaceProps) => {
     return () => window.removeEventListener('keydown', handleKey);
   }, [ liveBoard ]);
 
-  const boardListJSX = props.boards.map((board) => {
+  const boardListJSX = props.boards.map((board, index) => {
     return (
       <Board
         key = { board.file }
@@ -300,6 +305,7 @@ export const Surface = (props: SurfaceProps) => {
         line = { props.line?.board === board.file ? props.line : undefined }
         openComment = { props.openComment }
         pinId = { props.pin?.board === board.file ? props.pin.id : undefined }
+        shortTitle = { shorts[ index ] }
         top = { board.y - bounds.y }
         zoom = { 2 ** (zoomStep / 4) }
         onDrawn = { props.onDrawn }

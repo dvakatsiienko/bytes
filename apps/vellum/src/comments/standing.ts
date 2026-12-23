@@ -12,18 +12,20 @@ export const waitsFor = (comment: CommentView) => {
     : 'designer';
 };
 
+export const NOT_SENT = 'not sent';
+
 /** where his last word on a comment is, in a word or two; nothing once it is his turn, or nobody's */
 export const standingOf = (comment: CommentView) => {
   const { asker, claim, isOwed, isUnsent, readBy, turn } = comment;
   // what he resolved or took back is still to tell
-  if (turn !== 'agent') return isUnsent ? 'not sent' : undefined;
+  if (turn !== 'agent') return isUnsent ? NOT_SENT : undefined;
   if (claim) return `${ agentName(claim.by) } is on it`;
   // his answer to another agent's question is that one's to read, whoever else was given it;
   // one the designer still has to get comes first
   if (asker && !isOwed && isAnswerToOther(comment, 'designer'))
     return readBy.includes(asker) ? `read by ${ asker }` : `waiting for ${ asker }`;
   // any agent may have read it, and the designer gets it with the next send all the same
-  if (isUnsent) return 'not sent';
+  if (isUnsent) return NOT_SENT;
 
   return readBy.length > 0 ? `read by ${ agentNames(readBy) }` : 'sent';
 };

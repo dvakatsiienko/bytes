@@ -426,14 +426,19 @@ it('opens a note as a comment on the element that still has the pin of its ask, 
     pin,
     text:  'thinner',
   });
-  const notes = [ note('ask-1'), note('ask-2') ];
+  const ask = { id: 'ask-2', question: 'how thick?', round: 1 };
+  const notes = [ note('ask-1'), { ...note('ask-2'), ask }];
   const landed = await writeJobComments(job, 'dima', notes);
   const { comments } = await readJob(job);
   expect(
-    comments.map(({ address, place }) => [ address.text, place.is ]),
+    comments.map(({ address, ask: about, place }) => [
+      address.text,
+      place.is,
+      about,
+    ]),
   ).toEqual([
-    [ 'Stop', 'here' ],
-    [ expect.stringContaining('see ask-1'), 'here' ],
+    [ 'Stop', 'here', undefined ],
+    [ expect.stringContaining('see ask-1'), 'here', ask ],
   ]);
 
   // sent again after a lost reply, with their board gone since

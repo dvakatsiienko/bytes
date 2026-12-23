@@ -4,7 +4,7 @@ import { Kbd } from '@ui/kit/components/kbd';
 import { CheckIcon, MapPinOffIcon } from 'lucide-react';
 
 import type { BoardView } from '../../wire/index.ts';
-import { boardPath } from '../../wire/index.ts';
+import { boardPath, commentPath } from '../../wire/index.ts';
 import { AskLink } from '@/asks/ask-link';
 import { ignoreRepeat, isLocked, isSent } from '@/asks/ask-order.ts';
 import { reopenAsk } from '@/asks/client.ts';
@@ -17,6 +17,9 @@ export const Ask = (props: AskProps) => {
   const picked = props.ask.answer?.pick ?? null;
   const lostPick = picked === null ? props.ask.answer?.picked : null;
 
+  // while he changes it, the one he sent last is marked
+  const sentPick = isSent(props.ask) ? undefined : props.ask.answer?.sentPick;
+
   const optionListJSX = props.ask.options.map((option, index) => {
     return (
       <Choice
@@ -25,6 +28,7 @@ export const Ask = (props: AskProps) => {
         isDisabled = { isLocked(props.ask) }
         isPicked = { picked === index }
         isRecommended = { index === props.ask.recommend }
+        isSent = { sentPick === index }
         onPick = { () => props.onPick(index) }>
         { option }
       </Choice>
@@ -98,8 +102,7 @@ export const Ask = (props: AskProps) => {
             <span>
               <span className = 'font-medium'>target moved</span>: the pinned
               element is gone from this board's current version, so the designer
-              has to pin it again. To say something about it now, press{ ' ' }
-              <Kbd>c</Kbd> and click the board
+              has to pin it again. You can answer below meanwhile
             </span>
           ) : (
             <span>
@@ -110,12 +113,14 @@ export const Ask = (props: AskProps) => {
           ) }
         </output>
       ) : null }
+      <AnsweredIn job = { props.job } numbers = { props.answeredIn } />
       <ol className = 'flex flex-col gap-2'>
         { optionListJSX }
         <Choice
           digit = { 0 }
           isDisabled = { isLocked(props.ask) }
           isPicked = { props.ask.answer?.youDecide === true }
+          isSent = { sentPick === 'you decide' }
           onPick = { () => props.onPick('you decide') }>
           you decide
         </Choice>
@@ -139,6 +144,7 @@ export const Ask = (props: AskProps) => {
       ) : null }
       <NoteLine
         ask = { props.ask }
+        hasBoard = { props.board !== undefined }
         isLast = { props.isLast }
         line = { props.line }
         onLeave = { props.onLeave }
@@ -164,7 +170,9 @@ export const Ask = (props: AskProps) => {
   );
 };
 
-interface AskProps extends ComponentProps<typeof NoteLine> {
+interface AskProps extends Omit<ComponentProps<typeof NoteLine>, 'hasBoard'> {
+  /** the comments he answered it in */
+  answeredIn:   readonly number[];
   board:        BoardView | undefined;
   /** the job's name, the first segment of every link */
   job:          string;
@@ -174,6 +182,24 @@ interface AskProps extends ComponentProps<typeof NoteLine> {
   /** the ids of what the server does not have */
   unsavedNotes: ReadonlySet<string>;
 }
+
+/** he wrote it as a comment while the ask had no pin: the way to those words */
+const AnsweredIn = (props: { job: string; numbers: readonly number[] }) => {
+  if (props.numbers.length === 0) return null;
+  const linkListJSX = props.numbers.map((number) => {
+    return (
+      <a
+        key = { number }
+        className = 'ml-1 rounded-sm font-medium underline underline-offset-2 outline-none hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring'
+        href = { commentPath(props.job, number) }
+        onClick = { handleLinkClick }>
+        #{ number }
+      </a>
+    );
+  });
+
+  return <p className = 'text-sm'>you answered in{ linkListJSX }</p>;
+};
 
 /** one thing he can pick, with its key; pressed again it is taken back */
 const Choice = (props: ChoiceProps) => {
@@ -196,9 +222,9 @@ const Choice = (props: ChoiceProps) => {
           ) }
         </Kbd>
         <span className = 'min-w-0 flex-1 wrap-break-word'>{ props.children }</span>
-        { props.isRecommended ? (
+        { props.isSent || props.isRecommended ? (
           <span className = 'shrink-0 text-xs text-muted-foreground'>
-            recommended
+            { props.isSent ? 'you sent this' : 'recommended' }
           </span>
         ) : null }
       </Button>
@@ -212,5 +238,7 @@ interface ChoiceProps {
   isDisabled:     boolean;
   isPicked:       boolean;
   isRecommended?: boolean;
+  /** the designer has this one, and he is changing it */
+  isSent:         boolean;
   onPick:         () => void;
 }

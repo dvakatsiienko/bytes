@@ -22,7 +22,7 @@ import { isPressed } from '@/outbox';
 import { offerUndo } from '@/undo';
 
 /**
- * The job's comments, one open at a time: first what waits for his word, then
+ * The job's comments, one open at a time: first what he said and did not send, then what waits for his word, then
  * what an agent resolved since he looked, then what waits for an agent.
  */
 export const CommentPanel = (props: CommentPanelProps) => {
@@ -52,6 +52,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
     isTyping ? placed : undefined,
   );
   const order = [
+    ...groups.unsent,
     ...groups.needsYou,
     ...groups.resolvedNew,
     ...groups.waiting,
@@ -82,7 +83,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
     const index = order.findIndex(({ number }) => number === openComment);
     const next =
       index === -1
-        ? order[ 0 ]
+        ? (groups.needsYou[ 0 ] ?? order[ 0 ])
         : order[ (index + direction + order.length) % order.length ];
     if (next) navigate(commentPath(job.name, next.number));
   });
@@ -214,6 +215,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
 };
 
 const GROUPS = [
+  { id: 'unsent', title: 'not sent yet' },
   { id: 'needsYou', title: 'needs you' },
   { id: 'resolvedNew', title: 'resolved, new' },
   { id: 'waiting', title: 'with an agent' },

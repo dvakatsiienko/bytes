@@ -1,18 +1,65 @@
 import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, realpathSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { basename, dirname, join, resolve, sep } from 'node:path';
 import { z } from 'zod';
 
-import { readJson } from './json-file.ts';
+import { InputError, readJson } from './json-file.ts';
 
 /** the boards folder `asks.json` names, and what is read out of a board's text */
 
-export const boardsDirOf = (jobDir: string, asks: { boards: string }) =>
-  resolve(jobDir, asks.boards);
+/** it may lie in another job, and never outside their folder: all in it is served, and its boards get numbers written in */
+export const boardsDirOf = (jobDir: string, asks: { boards: string }) => {
+  const dir = resolve(jobDir, asks.boards);
+  const jobs = dirname(resolve(jobDir));
+  if (!isInside(jobs, dir))
+    throw new InputError(
+      `asks.json: boards «${ asks.boards }» leads out of the jobs folder`,
+    );
+  const links = existsSync(dir)
+    ? readdirSync(dir, { withFileTypes: true }).filter((entry) =>
+        entry.isSymbolicLink(),
+      )
+    : [];
+  const stray = links.find(
+    ({ name }) => IS_OURS.test(name) && !isInside(jobs, join(dir, name)),
+  );
+  if (stray)
+    throw new InputError(
+      `${ stray.name } is a link that leads out of the jobs folder`,
+    );
+
+  return dir;
+};
+
+/** what is read here and written into; any other file is only served, and looked at then */
+const IS_OURS = /\.dc\.html$|^canvas\.json$/u;
+
+/** where the links in both lead; a path that is not there yet goes by its nearest folder that is */
+export const isInside = (outer: string, path: string) =>
+  realOf(path).startsWith(`${ realOf(outer) }${ sep }`);
+
+const realOf = (path: string): string => {
+  try {
+    return realpathSync(path);
+  } catch {
+    const parent = dirname(path);
+
+    return parent === path ? path : join(realOf(parent), basename(path));
+  }
+};
+
+/** a board's name, wherever one is written down: with no path in it, it can lead to no other folder */
+export const boardFile = z
+  .string()
+  .refine(
+    (file) => !file.includes('/'),
+    'a board lies in the boards folder itself',
+  );
 
 const canvasSchema = z.object({
   boards: z.record(
-    z.string(),
+    boardFile,
     z.object({
       h:     z.number(),
       title: z.string().optional(),

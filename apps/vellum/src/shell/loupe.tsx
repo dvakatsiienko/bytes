@@ -176,12 +176,24 @@ const Job = (props: JobProps) => {
         </CommentPointer>
       </div>
       { isFolded ? null : (
-        <aside className = 'slab relative z-20 m-3 flex w-[384px] shrink-0 flex-col overflow-hidden rounded-3xl max-md:m-0 max-md:h-[66dvh] max-md:w-full max-md:rounded-b-none'>
+        <aside className = 'slab relative z-20 m-3 flex w-[384px] shrink-0 flex-col overflow-hidden rounded-3xl max-md:m-0 max-md:h-[72dvh] max-md:w-full max-md:rounded-b-none'>
           <Section name = 'panel'>
             <Panel
               isServerGone = { isServerGone }
               job = { job }
               writingNow = { writingNow }
+              // one he answered just now waits for him no more, also before the server heard
+              nextComment = {
+                nextNeedsYou(
+                  job.comments.filter(
+                    ({ number }) => !write.isAnswered(number),
+                  ),
+                ) ??
+                // nothing else will send these, so they wait for his press
+                (looseCommentsOf(job) > 0
+                  ? job.comments.find(({ isUnsent }) => isUnsent)?.number
+                  : undefined)
+              }
               shows = {
                 target.kind === 'comment' || target.kind === 'comments'
                   ? 'comments'

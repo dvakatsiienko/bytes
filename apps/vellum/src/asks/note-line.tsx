@@ -12,14 +12,17 @@ import { offerUndo } from '@/undo';
 
 /**
  * The line under an ask, and its tick: Enter saves the words and ticks, leaving
- * the line only saves them. On a locked ask the words typed so far stay, as text.
+ * the line only saves them. An ask with no pin takes no answer, so its line writes
+ * a comment that belongs to it; any other locked one only keeps the words typed so far.
  */
 export const NoteLine = (props: NoteLineProps) => {
   const hintId = useId();
   const { ask } = props;
   const hasDraft = props.line.trim() !== '';
   const canTick = hasDraft || hasChoice(ask) || hasNotes(ask);
-  if (isLocked(ask))
+  // the one line for both, so a pin that comes back while he types leaves it under his hands
+  const isComment = ask.isMoved && props.hasBoard;
+  if (isLocked(ask) && !isComment)
     return props.line ? (
       <p className = 'text-sm'>
         <span className = 'text-muted-foreground'>
@@ -30,13 +33,23 @@ export const NoteLine = (props: NoteLineProps) => {
     ) : null;
 
   const hint = (() => {
+    if (isComment)
+      return 'Enter saves it as a comment that stays with this ask';
     if (!canTick) {
       if (ask.options.length === 0)
         return 'nothing to tick yet: write your answer';
 
-      return ask.recommend === undefined
-        ? 'nothing to tick yet: pick an option or write a note'
-        : 'nothing to tick yet: pick, write a note, or press Enter for the recommended one';
+      return ask.recommend === undefined ? (
+        'nothing to tick yet: pick an option or write a note'
+      ) : (
+        <>
+          nothing to tick yet: pick
+          <span className = 'max-md:hidden'>
+            , write a note, or press Enter for the recommended one
+          </span>
+          <span className = 'md:hidden'> one, or write a note</span>
+        </>
+      );
     }
     if (ask.state !== 'open' && !hasDraft) return null;
     if (props.isLast)
@@ -49,6 +62,12 @@ export const NoteLine = (props: NoteLineProps) => {
       : 'no answer until you tick it';
   })();
 
+  const placeholder = (() => {
+    if (isComment) return 'your answer, as a comment';
+
+    return ask.options.length > 0 ? 'add a note' : 'your answer';
+  })();
+
   return (
     <div className = 'note-bar -mx-3.5 -mb-3.5 flex flex-col gap-1.5 rounded-b-2xl px-3.5 pt-2 pb-3.5'>
       <form
@@ -56,14 +75,19 @@ export const NoteLine = (props: NoteLineProps) => {
         onSubmit = { (event) => {
           event.preventDefault();
           // with nothing said it takes the recommendation, when there is one
-          props.onTick(false);
+          if (!isComment) props.onTick(false);
         } }>
         <Textarea
-          aria-label = { `add a note to ${ ask.id }` }
+          aria-describedby = { hintId }
           className = 'well min-h-11 min-w-0 flex-1 resize-none rounded-xl px-3 py-3'
-          placeholder = { ask.options.length > 0 ? 'add a note' : 'your answer' }
+          placeholder = { placeholder }
           rows = { 1 }
           value = { props.line }
+          aria-label = {
+            isComment
+              ? `answer ${ ask.id } in a comment`
+              : `add a note to ${ ask.id }`
+          }
           onBlur = { props.onLeave }
           onChange = { (event) => props.onType(event.target.value) }
           onKeyDown = { (event) => {
@@ -76,20 +100,23 @@ export const NoteLine = (props: NoteLineProps) => {
               return;
             event.preventDefault();
             if (event.repeat) return;
-            if (!(event.metaKey || event.ctrlKey))
+            if (isComment) event.currentTarget.blur();
+            else if (!(event.metaKey || event.ctrlKey))
               event.currentTarget.form?.requestSubmit();
             else if (hasDraft || !isSent(ask)) props.onTick(true);
           } }
         />
-        <TickButton
-          ask = { ask }
-          canTick = { canTick }
-          hasDraft = { hasDraft }
-          hintId = { hintId }
-          isLast = { props.isLast }
-          onTick = { props.onTick }
-          onUntick = { props.onUntick }
-        />
+        { isComment ? null : (
+          <TickButton
+            ask = { ask }
+            canTick = { canTick }
+            hasDraft = { hasDraft }
+            hintId = { hintId }
+            isLast = { props.isLast }
+            onTick = { props.onTick }
+            onUntick = { props.onUntick }
+          />
+        ) }
       </form>
       <p className = 'text-xs text-muted-foreground empty:hidden' id = { hintId }>
         { hint }
@@ -165,6 +192,8 @@ export const LeftDrafts = (props: {
 
 interface NoteLineProps {
   ask:      AskView;
+  /** its board is on the canvas */
+  hasBoard: boolean;
   /** its tick sends the round */
   isLast:   boolean;
   /** the words typed and not saved yet */

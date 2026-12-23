@@ -6,7 +6,12 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 
-import type { AskView, CommentView, JobView } from '../../wire/index.ts';
+import type {
+  Answer,
+  AskView,
+  CommentView,
+  JobView,
+} from '../../wire/index.ts';
 import { jobApi } from '../../wire/index.ts';
 import { api, isMissing, isUnreachable, jobKey } from '@/http';
 import {
@@ -172,15 +177,20 @@ const withPresses = (view: JobView, presses: readonly Press[]) =>
     const asks = job.asks.map((ask) =>
       ask.id === id ? withPress(ask, press) : ask,
     );
-    const isReady = asks.some(
-      (ask) => ask.id === id && ask.isStaged && ask.state === 'answered',
-    );
+    const now = asks.find((ask) => ask.id === id);
+    const isReady = now?.isStaged === true && now.state === 'answered';
+    // the designer was given an answer, and has not heard yet that he took it back
+    const isTakenBack =
+      now?.state === 'open' &&
+      now.answer?.sentPick !== undefined &&
+      (view.unsent.includes(id) ||
+        view.asks.some((ask) => ask.id === id && ask.state !== 'open'));
 
     return {
       ...job,
       asks,
       unsent:
-        isReady || view.unsent.includes(id)
+        isReady || isTakenBack
           ? [ ...new Set([ ...job.unsent, id ]) ]
           : // ticked and unticked before the server heard of either
             job.unsent.filter((one) => one !== id),
@@ -197,7 +207,11 @@ const withPress = (
       ? ask
       : {
           ...ask,
-          answer:   { ...NOTHING_SAID, notes: before.notes },
+          answer: {
+            ...NOTHING_SAID,
+            notes:    before.notes,
+            sentPick: before.sentPick,
+          },
           isStaged: true,
           state:    'open',
         };
@@ -232,12 +246,17 @@ const withPress = (
     ? ask
     : {
         ...ask,
-        answer:   { ...choice, notes },
+        answer:   { ...choice, notes, sentPick: before.sentPick },
         isStaged: true,
         state:    ready ? 'answered' : 'open',
       };
 };
-const NOTHING_SAID = { notes: [], pick: null, picked: null, youDecide: false };
+const NOTHING_SAID: Answer = {
+  notes:     [],
+  pick:      null,
+  picked:    null,
+  youDecide: false,
+};
 
 /** the asks with something of his that the server does not have */
 export const useUnsavedAsks = (job: string) => {

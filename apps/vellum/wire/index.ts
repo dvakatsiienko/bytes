@@ -18,11 +18,13 @@ export {
 } from './links.ts';
 export type { Route } from './links.ts';
 export {
+  answeredIn,
   claimBody,
   commentsBody,
   commentWrite,
   handedOverBody,
   isAnswerToOther,
+  isSaidOn,
   readCommentsBody,
 } from './comments.ts';
 export type {

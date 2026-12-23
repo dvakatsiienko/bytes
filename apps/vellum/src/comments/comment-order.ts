@@ -1,14 +1,18 @@
 import type { CommentView } from '../../wire/index.ts';
+import { NOT_SENT, standingOf } from '@/comments/standing.ts';
 
-/** where a comment stands in the list: what waits for him, what an agent resolved since he looked, the rest; a resolved one only when asked for */
+/** where a comment stands in the list: what he said and did not send, what waits for him, what an agent resolved since he looked, the rest; a resolved one only when asked for */
 export const groupOf = (
-  { isNew, turn }: CommentView,
+  comment: CommentView,
   withResolved: boolean,
 ): Group | undefined => {
+  const { isNew, turn } = comment;
   if (isNew) return 'resolvedNew';
   if (turn === 'nobody') return withResolved ? 'resolved' : undefined;
 
-  return turn === 'dima' ? 'needsYou' : 'waiting';
+  if (turn === 'dima') return 'needsYou';
+
+  return standingOf(comment) === NOT_SENT ? 'unsent' : 'waiting';
 };
 
 /** the newest first; the one he is typing in stays where it was, or its line would go from under his hands */
@@ -30,6 +34,7 @@ export const groupsOf = (
     needsYou:    of('needsYou'),
     resolved:    of('resolved'),
     resolvedNew: of('resolvedNew'),
+    unsent:      of('unsent'),
     waiting:     of('waiting'),
   };
 };
@@ -63,7 +68,7 @@ export const shownComments = (
       state === 'open' || isNew || withResolved || number === open,
   );
 
-type Group = 'needsYou' | 'resolved' | 'resolvedNew' | 'waiting';
+type Group = 'needsYou' | 'resolved' | 'resolvedNew' | 'unsent' | 'waiting';
 
 export interface Placed {
   group:  Group | undefined;

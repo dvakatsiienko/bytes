@@ -3,7 +3,7 @@ import { cn } from 'cn';
 import { CheckIcon } from 'lucide-react';
 
 import type { AskView, JobView } from '../../wire/index.ts';
-import { askPath } from '../../wire/index.ts';
+import { answeredIn, askPath } from '../../wire/index.ts';
 import { Ask } from '@/asks/ask';
 import { AskLink } from '@/asks/ask-link';
 import { hasChoice, isLocked, nextOpenAsk } from '@/asks/ask-order.ts';
@@ -36,8 +36,10 @@ export const AskList = (props: AskListProps) => {
 
   const askListJSX = job.asks.map((ask) => {
     const isActive = ask.id === active?.id;
+    const said = answeredIn(ask, job);
     const word = wordOf(
       ask,
+      said,
       job.boards.some(({ file }) => file === ask.board),
       ask.state === 'open' && job.unsent.includes(ask.id),
     );
@@ -128,6 +130,7 @@ export const AskList = (props: AskListProps) => {
         ) : null }
         { isActive ? (
           <Ask
+            answeredIn = { said }
             ask = { ask }
             board = { job.boards.find((board) => board.file === ask.board) }
             isLast = { isLast(ask) }
@@ -219,7 +222,14 @@ const StateMark = (props: {
   );
 };
 
-const wordOf = (ask: AskView, hasBoard: boolean, isTakenBack: boolean) => {
+const wordOf = (
+  ask: AskView,
+  said: readonly number[],
+  hasBoard: boolean,
+  isTakenBack: boolean,
+) => {
+  if (ask.isMoved && said.length > 0)
+    return `you answered in ${ said.map((number) => `#${ number }`).join(', ') }`;
   if (ask.isMoved && ask.state === 'open')
     return hasBoard
       ? 'the designer has to pin it again'

@@ -194,6 +194,44 @@ check(
   two.comments.map((one) => one.words),
 );
 
+// an ask with no pin takes his answer as a comment that stays with it
+edit(main, (html) => html.replace('id="ask-8"', 'id="was-8"'));
+await until(words, (text) => text.includes('target moved'));
+ab('focus', 'aside [data-open] textarea');
+type('as wide ');
+// the designer pins it again under his hands, and takes the pin off once more: his keys stay in the line
+edit(main, (html) => html.replace('id="was-8"', 'id="ask-8"'));
+await until(words, (text) => !text.includes('target moved'));
+type('as 2 ');
+edit(main, (html) => html.replace('id="ask-8"', 'id="was-8"'));
+await until(words, (text) => text.includes('target moved'));
+type('rows');
+const { answer: early } = (await view()).asks.find(({ id }) => id === 'ask-8');
+key('Enter');
+const tied = await until(words, (text) => text.includes('you answered in #3'));
+await at('/ask/1');
+const row = js(
+  () => document.querySelector('[data-ask="ask-8"]').innerText,
+).replaceAll(/\s+/g, ' ');
+await pressButton('send …');
+await until(
+  () => said,
+  (text) => text.includes('as wide as 2 rows'),
+);
+check(
+  'an answer to an ask with no pin: the ask and its row say «you answered in #3», and the designer reads it under the ask',
+  tied.includes('you answered in #3') &&
+    row.includes('you answered in #3') &&
+    early === undefined &&
+    /ask-8, answered in a comment since its pin was gone — how wide\?\n#3 on [^\n]+\n.*as wide as 2 rows/s.test(
+      said,
+    ) &&
+    /ask-8 \(no pin on [^)]+, he answered in #3\)/.test(said),
+  tied.slice(0, 400),
+  row,
+  said.slice(-900),
+);
+
 // its board leaves the canvas, then a board loses its file
 const canvas = join(boards, 'canvas.json');
 const third = readAsks().asks[ 2 ];

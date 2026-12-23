@@ -201,7 +201,12 @@ check(
   arrived.slice(-160),
   partly.slice(-160),
 );
-await write('answer', { id: 'ask-2', isReady: true, note: '', pick: 0 });
+await write('answer', {
+  id:      'ask-2',
+  isReady: true,
+  note:    'as it was',
+  pick:    0,
+});
 const before = await until(
   () => js(() => document.title),
   (title) => title.startsWith('(1)'),
@@ -236,8 +241,58 @@ check(
   js(() => document.title),
 );
 
-// the server dies
+// nobody listens: what is sent is kept, and one line says so
 waiter.kill('SIGKILL');
+await heard('no');
+await at('/ask/2');
+await pressButton('reopen');
+await until(words, (text) => text.includes('1 taken back, not sent'));
+const senders = js(() =>
+  [ ...document.querySelectorAll('aside button') ]
+    .map((one) => one.innerText)
+    .filter((text) => text.startsWith('send')),
+);
+const marked = js(() =>
+  [ ...document.querySelectorAll('aside [data-open] ol button') ]
+    .filter((one) => one.innerText.includes('you sent this'))
+    .map((one) => one.innerText.replaceAll(/\s+/g, ' ')),
+);
+check(
+  'a reopened answer: one button sends, it says what goes, and the pick the designer has is marked',
+  senders.join() === 'send «taken back»' &&
+    marked.length === 1 &&
+    marked[ 0 ].startsWith('1 '),
+  senders,
+  marked,
+);
+await pressButton('send «taken back»');
+const kept = await until(words, (text) => text.includes('saved.'));
+await say('dima', comment('one more'));
+await at('/comments');
+const more = await until(words, (text) => text.includes('not sent yet'));
+const heads = js(() =>
+  [ ...document.querySelectorAll('aside h2') ].map((one) =>
+    one.innerText.replace(/\s*\d+$/, ''),
+  ),
+);
+check(
+  'sent with nobody there: «saved. the designer gets it when they are back», and no «nobody listens» beside it, also once more waits',
+  kept.includes('saved. the designer gets it when they are back') &&
+    !kept.includes('nobody listens') &&
+    more.includes('what you sent is saved') &&
+    !more.includes('nobody listens'),
+  kept.slice(-200),
+  more.slice(-200),
+);
+check(
+  'a comment nobody sent stands first, under «not sent yet»',
+  heads[ 0 ] === 'not sent yet' && heads.length > 1,
+  heads,
+);
+await pressButton('send 1 comment');
+await until(words, (text) => text.includes('saved.'));
+
+// the server dies
 process.kill(server, 'SIGTERM');
 const dead = await heard('gone');
 const other = js(() => document.querySelectorAll('[role=alert]').length);

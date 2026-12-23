@@ -10,7 +10,7 @@ export const spokenName = ({ kind, label, path, spoken, text }: Address) => {
   const thing = words
     ? `${ words }${ isNamed ? '' : ` ${ what }` }`
     : what || (path.name ? 'a part' : 'a part of the board');
-  const place = shortOf(path.name);
+  const place = PLACE[ path.name ] ?? shortOf(path.name);
   // «voice: Jessica», and in it «Jessica»: one name is enough
   if (words !== '' && (place === words || place.endsWith(`: ${ words }`)))
     return place;
@@ -45,6 +45,12 @@ const WORD: Readonly<Record<string, string>> = {
   select:   'list',
   svg:      'icon',
   textarea: 'field',
+};
+
+/** a part with no name of its own is called by its tag, and nobody says «aside» */
+const PLACE: Readonly<Record<string, string>> = {
+  aside: 'side panel',
+  nav:   'menu',
 };
 
 /** an agent as the page calls it, everywhere */

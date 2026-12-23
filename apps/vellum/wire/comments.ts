@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { Address } from './address.ts';
+import type { JobView } from './messages.ts';
 
 /** a comment on one element of a board, dima's or an agent's, and what is said under it */
 
@@ -43,10 +44,18 @@ export const handedOverBody = z.object({
   isAgain:  z.boolean().optional(),
 });
 
+/** the ask it was written from, one dima could not answer in place: its pin was gone. An id can be used again, so its question tells which; reworded in the round he answered it in, it is the same one still */
+const askSaidOn = z.object({
+  id:       z.string().max(40),
+  question: z.string().max(20_000),
+  round:    z.number().int(),
+});
+
 /** what may be written about comments, by dima and by an agent alike; the store says who may do what */
 export const commentWrite = z.discriminatedUnion('kind', [
   z.object({
     address: addressBody,
+    ask:     askSaidOn.optional(),
     board:   z.string(),
     id,
     kind:    z.literal('open'),
@@ -66,6 +75,7 @@ export const commentWrite = z.discriminatedUnion('kind', [
 
 /** a note whose question is gone, as a comment: the server finds the element that still carries the ask's pin, or takes the whole board */
 const openAtPin = z.object({
+  ask:   askSaidOn.optional(),
   board: z.string(),
   id,
   kind:  z.literal('open at pin'),
@@ -114,6 +124,8 @@ export interface HandedOver {
   resolved:  { by: string; comment: number }[];
 }
 
+type AskSaidOn = z.infer<typeof askSaidOn>;
+
 export interface CommentWord {
   at:   string;
   by:   string;
@@ -123,6 +135,8 @@ export interface CommentWord {
 
 export interface CommentView {
   address:    Address;
+  /** the ask it answers: he wrote it from there while the ask had no pin */
+  ask:        AskSaidOn | undefined;
   /** his last word is an answer to this agent */
   asker:      string | undefined;
   board:      string;
@@ -149,6 +163,24 @@ export interface CommentView {
   /** what was said, oldest first; the first one opened it */
   words:      CommentWord[];
 }
+
+/** the ask a comment was written from is this one, in the round the job is in now */
+export const isSaidOn = (
+  about: AskSaidOn | undefined,
+  ask: { id: string; question: string },
+  round: number,
+) =>
+  about?.id === ask.id &&
+  (about.question === ask.question || about.round === round);
+
+/** the comments that answer this ask, by number */
+export const answeredIn = (
+  ask: { id: string; question: string },
+  { comments, round }: Pick<JobView, 'comments' | 'round'>,
+) =>
+  comments.flatMap(({ ask: about, number }) =>
+    isSaidOn(about, ask, round) ? [ number ] : [],
+  );
 
 /** he answered a question another agent opened: that one hears it with no send, and nobody else has to act on it */
 export const isAnswerToOther = (

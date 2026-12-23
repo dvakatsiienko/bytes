@@ -227,6 +227,65 @@ const throughComments = async () => {
       ],
       { cwd: app },
     );
+  // far out a name says what tells its board from the others
+  await go('/comments');
+  const names = js(() =>
+    [ ...document.querySelectorAll('[data-title]') ]
+      .map((title) => {
+        const [ , head, tail ] = title.querySelector('[title]').children;
+        const { left, right, top } = title.getBoundingClientRect();
+
+        return {
+          drawn: head.textContent + tail.textContent,
+          isShown:
+            getComputedStyle(title.querySelector('[title]')).visibility ===
+            'visible',
+          left,
+          right,
+          top,
+          whole: title.querySelector('[title]').title,
+        };
+      })
+      .filter(({ isShown }) => isShown),
+  );
+  const isApart = names.every((one) =>
+    names.every(
+      (other) =>
+        other === one ||
+        Math.abs(other.top - one.top) > 8 ||
+        other.left >= one.right + 6 ||
+        one.left >= other.right + 6,
+    ),
+  );
+  check(
+    'far out a board’s name says only what differs, and no two run together',
+    names.some(({ drawn, whole }) => drawn === '900' && whole !== '900') &&
+      isApart,
+    names.slice(0, 8),
+  );
+
+  // a tab leads to what waits there, and leaves the view where nothing does
+  const tab = (at) =>
+    press(
+      js((index) => {
+        const { height, width, x, y } = document
+          .querySelectorAll('aside nav a')
+          [ index ].getBoundingClientRect();
+
+        return [ x + width / 2, y + height / 2 ];
+      }, at),
+    );
+  tab(0);
+  const asked = await at('ask/1');
+  tab(1);
+  const told = await until(path, (one) => one.startsWith('comment/'));
+  check(
+    'a tab opens the first that waits for him there',
+    asked === 'ask/1' && told === 'comment/3',
+    asked,
+    told,
+  );
+
   await go('/comments');
   key('j');
   const first = await until(path, (one) => one.startsWith('comment/'));
@@ -254,6 +313,46 @@ const throughComments = async () => {
     'and both words landed',
     comments[ 2 ]?.turn === 'agent' && comments[ 1 ]?.state === 'resolved',
     comments.map(({ state, turn }) => [ state, turn ]),
+  );
+
+  const copied = js(() => {
+    const range = document.createRange();
+    range.selectNodeContents(document.querySelector('[data-title]'));
+    getSelection().removeAllRanges();
+    getSelection().addRange(range);
+    const words = getSelection().toString();
+    getSelection().removeAllRanges();
+
+    return [ words, document.querySelector('[data-title] [title]').title ];
+  });
+  check(
+    'a name cut on screen is copied whole, once',
+    copied[ 0 ] === copied[ 1 ] && copied[ 1 ].length > 16,
+    copied,
+  );
+
+  await pressButton('resolve');
+  await until(view, (job) => job.comments.every(({ turn }) => turn !== 'dima'));
+  await rest(500);
+  const viewAt = () =>
+    js(
+      () =>
+        document.querySelector('.react-transform-component').style.transform,
+    );
+  tab(0);
+  await at('ask/1');
+  await settled();
+  const closer = viewAt();
+  tab(1);
+  await at('comments');
+  await settled();
+  const stayed = viewAt();
+  check(
+    'a tab with nothing waiting leaves the view where it is',
+    (await path()) === 'comments' && stayed === closer,
+    await path(),
+    closer,
+    stayed,
   );
 
   // the overview is still there, inside the job

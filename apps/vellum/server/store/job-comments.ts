@@ -75,8 +75,8 @@ const withAddress = async (
   landed: Address | undefined,
 ): Promise<CommentWrite> => {
   if (write.kind !== 'open at pin') return write;
-  const { board, id, pin, text } = write;
-  if (landed) return { address: landed, board, id, kind: 'open', text };
+  const { ask, board, id, pin, text } = write;
+  if (landed) return { address: landed, ask, board, id, kind: 'open', text };
   const html = await readBoard(join(await boardsOf(jobDir), board)).catch(
     (error: NodeJS.ErrnoException) => {
       if (error.code !== 'ENOENT') throw error;
@@ -86,7 +86,7 @@ const withAddress = async (
   const address = addressOfPin(html, pin);
   if (!address) throw new InputError(`there is nothing on ${ board }`);
 
-  return { address, board, id, kind: 'open', text };
+  return { address, ask, board, id, kind: 'open', text };
 };
 
 export const claimJobComments = (
