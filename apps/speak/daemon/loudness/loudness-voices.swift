@@ -1,7 +1,8 @@
 // measures voices through the daemon's own graph, into memory: no sound, no daemon. script/loudness.sh runs it
 // usage: loudness-voices <lines folder> [<engine>/<voice> …]      each voice's push, and what the limiter does with it
 //        loudness-voices --render <lines folder> <kokoro port> <engine>/<voice> …   the lines a voice has no sound of yet
-import Foundation
+//        loudness-voices --pair <sound.pcm> <its push> <the old gain> <folder>   old.wav and new.wav, equally loud, for an ear
+import AVFoundation
 
 // hard starts and a shout; under 500 characters, a cloud voice is asked for them once
 private let english = [
@@ -37,6 +38,9 @@ struct LoudnessVoices {
             if arguments.first == "--render", arguments.count > 3, let port = Int(arguments[2]) {
                 for voice in arguments[3...] { await renderLines(of: voice, into: arguments[1], port: port) }
                 return
+            }
+            if arguments.first == "--pair", arguments.count == 5, let push = Double(arguments[2]), let old = Double(arguments[3]) {
+                return try pair(of: Data(contentsOf: URL(fileURLWithPath: arguments[1])), push: push, old: old, in: arguments[4])
             }
             guard !arguments.isEmpty else { throw Refused(description: "usage: loudness-voices <lines folder> [<engine>/<voice> …]") }
             let folder = arguments.removeFirst()
@@ -91,31 +95,57 @@ struct LoudnessVoices {
             let from = shout.count + gap.count
             return 10 * log10(power(after[from..<from + word.count]) / power(alone[from..<from + word.count]))
         }
-        print(String(format: "%@: push %.1f dB, %.1f LUFS, peak %.2f dB, flat pairs %d, pressed over 1 dB %.1f %% and over 3 dB %.1f %% of its speech, after a shout %.2f dB at worst",
-                     name, push, loudness(of: heard) ?? 0, peak, try flatPairs(speech, gain),
+        let flat = try flatPairs(speech, gain)
+        print(String(format: "%@: push %.1f dB, %.1f LUFS, peak %.2f dB, flat pairs %d (cut the old way, %d), pressed over 1 dB %.1f %% and over 3 dB %.1f %% of its speech, after a shout %.2f dB at worst",
+                     name, push, loudness(of: heard) ?? 0, peak, flat.now, flat.cut,
                      try pressed(speech, gain, by: 1), try pressed(speech, gain, by: 3), drops.min() ?? 0))
+    }
+
+    // the old player's flat cut against the limiter; the louder one is turned down, or the ear picks it for that alone
+    private static func pair(of speech: Data, push: Double, old gain: Double, in folder: String) throws {
+        let new = try rendered(speech, gain: pow(10, push / 20)), old = try rendered(cut(speech, at: gain), gain: 1).map { $0 / SpeechGraph.ceiling }
+        guard let newLevel = loudness(of: new), let oldLevel = loudness(of: old) else { throw Refused(description: "no speech in it") }
+        let level = min(newLevel, oldLevel)
+        for (name, sound, own) in [("old", old, oldLevel), ("new", new, newLevel)] {
+            let turn = Float(pow(10, (level - own) / 20))
+            let format = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1)!
+            let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(sound.count))!
+            buffer.frameLength = AVAudioFrameCount(sound.count)
+            for at in sound.indices { buffer.floatChannelData![0][at] = sound[at] * turn }
+            try AVAudioFile(forWriting: URL(fileURLWithPath: "\(folder)/\(name).wav"), settings: format.settings).write(from: buffer)
+            print(String(format: "%@: %.1f LUFS as played, %.1f in the file", name, own, level))
+        }
+    }
+
+    // full scale is where the old player cut
+    private static func cut(_ speech: Data, at gain: Double) -> Data {
+        speech.withUnsafeBytes { raw in
+            raw.bindMemory(to: Int16.self).reduce(into: Data()) { cut, sample in
+                withUnsafeBytes(of: Int16(max(-32767, min(32767, Double(sample) * gain)))) { cut.append(contentsOf: $0) }
+            }
+        }
     }
 
     private static func power(_ sound: ArraySlice<Float>) -> Double { sound.reduce(0) { $0 + Double($1) * Double($1) } / Double(sound.count) }
 
-    // two samples in a row at the top that the voice itself sent apart: a peak cut flat
-    private static func flatPairs(_ speech: Data, _ gain: Double) throws -> Int {
-        let held = try rendered(speech, gain: gain, rate: 24000), sent = Array(speech.withUnsafeBytes { $0.bindMemory(to: Int16.self) })
-        let top = held.map(abs).max() ?? 0, delay = 120
-        return (1..<sent.count).filter { at in
-            abs(held[at + delay]) > top * 0.98 && abs(held[at + delay] - held[at + delay - 1]) < 1e-5 && sent[at] != sent[at - 1]
-        }.count
+    // two samples in a row at the top are a peak cut flat
+    // and how many there are when the top is cut, the old way
+    private static func flatPairs(_ speech: Data, _ gain: Double) throws -> (now: Int, cut: Int) {
+        let held = try rendered(speech, gain: gain), free = try rendered(speech, gain: 0.5)
+        let top = held.map(abs).max() ?? 0
+        let pairs = { (sound: [Float]) in zip(sound, sound.dropFirst()).filter { abs($0) > top * 0.98 && $0 == $1 }.count }
+        return (pairs(held), pairs(free.map { max(-top, min(top, $0 * Float(gain / 0.5))) }))
     }
 
     // the share of 10 ms windows of speech the limiter holds down by more than `limit` dB
     private static func pressed(_ speech: Data, _ gain: Double, by limit: Double) throws -> Double {
-        let free = try rendered(speech, gain: 0.5, rate: 24000), held = try rendered(speech, gain: gain, rate: 24000)
+        let free = try rendered(speech, gain: 0.5), held = try rendered(speech, gain: gain)
         var speaks = 0, isHeld = 0
-        for from in stride(from: 0, to: free.count - 240, by: 240) {
-            let plain = power(free[from..<from + 240]) * pow(gain / 0.5, 2)
+        for from in stride(from: 0, to: free.count - 480, by: 480) {
+            let plain = power(free[from..<from + 480]) * pow(gain / 0.5, 2)
             guard plain > 1e-3 else { continue }
             speaks += 1
-            if 10 * log10(plain / power(held[from..<from + 240])) > limit { isHeld += 1 }
+            if 10 * log10(plain / power(held[from..<from + 480])) > limit { isHeld += 1 }
         }
         return 100 * Double(isHeld) / Double(max(1, speaks))
     }

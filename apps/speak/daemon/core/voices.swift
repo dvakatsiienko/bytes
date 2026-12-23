@@ -6,16 +6,18 @@ final class Voices: ChunkVoices {
     private let player: Player
     private let keys: Keys
     private let servers: [Engine: KokoroServer]
+    private let loudness: VoiceLoudness
     private let engines: [Engine: any VoiceEngine]
     private var cache = SoundCache()
     // asked before its turn: the next chunk, whose wait for the first sound (0.5–3 s on fish's free tier) then hides
     // behind the audio, or a local server's render of this one, while a cloud engine races its deadline
     private var ahead: [Engine: (text: String, key: SoundCache.Key?, apiKey: String?, pieces: Pieces)] = [:]
 
-    init(_ parts: EngineParts, player: Player, keys: Keys, servers: [Engine: KokoroServer]) {
+    init(_ parts: EngineParts, player: Player, keys: Keys, servers: [Engine: KokoroServer], loudness: VoiceLoudness) {
         self.player = player
         self.keys = keys
         self.servers = servers
+        self.loudness = loudness
         engines = Dictionary(uniqueKeysWithValues: Engine.allCases.map { ($0, $0.type.init(parts)) })
     }
 
@@ -65,6 +67,7 @@ final class Voices: ChunkVoices {
             do {
                 let sound = try await play(pieces, of: chunk, into: player, settings: settings, deadline: deadline, onMarks: onMarks) { onAudio(false) }
                 cache.keep(sound, as: key)
+                loudness.rendered(sound, by: engine, chunk.lang, settings())
                 keys.wasAccepted(engine)
             } catch let refusal as EngineError where refusal.isOfKey {
                 guard apiKey == keys[engine] else { throw EngineError.oldKey }

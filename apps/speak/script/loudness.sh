@@ -3,6 +3,7 @@
 # a voice's lines are rendered once and kept: kokoro on a server of its own from a clone of the tool, a cloud voice
 # on its free or paid balance, under 500 characters a voice.
 # usage: script/loudness.sh <engine>/<voice> …      kokoro/af_heart, fish/<id>, system/uk (its best installed voice)
+#        script/loudness.sh --pair <sound.pcm> <its push> <the old gain> <folder>   the old cut and the limiter, for an ear
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/lib/daemon-installed.sh"
@@ -13,6 +14,7 @@ mkdir -p "$lines" "$here/../daemon/build"
 cd "$here/../daemon"
 swiftc -O -parse-as-library -swift-version 5 -suppress-warnings core/*.swift live-net.swift mac-render.swift speech-graph.swift loudness/*.swift -o build/loudness-voices
 
+[ "$1" != --pair ] || exec build/loudness-voices "$@"
 kokoro='' cloud='' mac=''
 for voice in "$@"; do
     [ ! -f "$lines/$(echo "$voice" | tr / -)-9.pcm" ] || continue

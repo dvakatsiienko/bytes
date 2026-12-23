@@ -44,6 +44,7 @@ final class Speaker: ReadTarget {
     private let voices: any ChunkVoices
     private let pill: any SpeechPill
     private let saved: () -> Config
+    private let loudness: VoiceLoudness
     private let toChunks: (String, Engine?) -> [Chunk]
     private let onRead: (ReadRecord) -> Void
     private let onPlay: (Playback) -> Void
@@ -72,9 +73,12 @@ final class Speaker: ReadTarget {
     // a preview's unsaved card settings, in force for that one job
     private var draft: (engine: Engine, settings: EngineConfig)?
 
-    private func settings(_ engine: Engine) -> EngineConfig {
-        var settings = draft.flatMap { $0.engine == engine ? $0.settings : nil } ?? saved()[engine]
-        settings.gain *= saved().volume / 100
+    private func settings(_ engine: Engine) -> EngineConfig { draft.flatMap { $0.engine == engine ? $0.settings : nil } ?? saved()[engine] }
+
+    // and how loud this voice plays: every voice alike, under the master volume
+    private func settings(_ engine: Engine, for lang: Lang) -> EngineConfig {
+        var settings = settings(engine)
+        settings.gain = loudness.gain(of: engine, lang, settings) * saved().volume / 100
         return settings
     }
 
@@ -94,11 +98,12 @@ final class Speaker: ReadTarget {
         return result
     }
 
-    init(player: Player, voices: any ChunkVoices, pill: any SpeechPill, settings saved: @escaping () -> Config, toChunks: @escaping (String, Engine?) -> [Chunk], onRead: @escaping (ReadRecord) -> Void = { _ in }, onPlay: @escaping (Playback) -> Void = { _ in }, hang: Duration = FirstAudioWait.hang, log write: @escaping (String) -> Void) {
+    init(player: Player, voices: any ChunkVoices, pill: any SpeechPill, settings saved: @escaping () -> Config, loudness: VoiceLoudness, toChunks: @escaping (String, Engine?) -> [Chunk], onRead: @escaping (ReadRecord) -> Void = { _ in }, onPlay: @escaping (Playback) -> Void = { _ in }, hang: Duration = FirstAudioWait.hang, log write: @escaping (String) -> Void) {
         self.player = player
         self.voices = voices
         self.pill = pill
         self.saved = saved
+        self.loudness = loudness
         self.toChunks = toChunks
         self.onRead = onRead
         self.onPlay = onPlay
@@ -222,6 +227,7 @@ final class Speaker: ReadTarget {
     func speak(_ parts: [Chunk], only: Engine?, pressed: ContinuousClock.Instant) -> Int {
         reads += 1
         let read = reads
+        loudness.readBegins()
         happened(.began(read), letters: parts.filter { !$0.isCodeBlock }.reduce(0) { $0 + $1.text.count })
         job = Task {
             var isFirst = true
@@ -274,7 +280,7 @@ final class Speaker: ReadTarget {
                 let engines = candidates(chain: saved().chain, lang: chunk.lang, only: only, benched: benched(), lead: cover ?? standIn ?? lead, now: Date())
                 let able = engines.filter { !$0.isCloud || voices.hasKey($0) }
                 if let server = rendersAhead(engines, lead: trusted, isPlaying: player.isPlaying) {
-                    voices.openAhead(chunk, with: server, settings: settings(server))
+                    voices.openAhead(chunk, with: server, settings: settings(server, for: chunk.lang))
                 }
                 let firstAudioMs = firstAudioMs(saved().firstAudioMs, for: chunk.lang)
                 let newBudget = { firstAudioBudgetEnds(isPlaying: self.player.isPlaying, firstAudioMs: firstAudioMs, now: .now) }
@@ -314,7 +320,7 @@ final class Speaker: ReadTarget {
                     if engine.facts.isLocalServer, only == nil { voices.serverIsAsked(engine) }
                     let stopped = { if isHeard { self.write("\(part) → \(engine.rawValue), stopped") } }
                     do {
-                        try await voices.speak(chunk, with: engine, settings: { self.settings(engine) }, deadline: deadline, onMarks: lights) { isCached in
+                        try await voices.speak(chunk, with: engine, settings: { self.settings(engine, for: chunk.lang) }, deadline: deadline, onMarks: lights) { isCached in
                             let silence = isFirst ? .now - pressed : self.player.silence
                             if isFirst { self.write("first audio: \(engine.rawValue) \(elapsed(pressed))\(isCached ? ", kept" : "")") }
                             if !isHeard { self.player.chunkBegan(letters: chunk.text.count, from: start) }
@@ -425,7 +431,7 @@ final class Speaker: ReadTarget {
         let mine = chunk.lang != lang ? nil : chunk.isRestOfSentence ? engine : server ?? engine
         let first = candidates(chain: saved().chain, lang: chunk.lang, only: only, benched: benched, lead: mine ?? leads[chunk.lang], now: Date()).first
         guard let first, first == mine ?? first, first.facts.streams || engine.facts.streams && first.facts.isLocalServer || first == server else { return }
-        voices.openAhead(chunk, with: first, settings: settings(first))
+        voices.openAhead(chunk, with: first, settings: settings(first, for: chunk.lang))
     }
 
     private func handle(_ error: Error, from engine: Engine, isPreview: Bool) -> BenchDecision {

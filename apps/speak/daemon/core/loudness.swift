@@ -42,7 +42,7 @@ private let speechLoudness = -16.0
 // so the push is found through it, never from the voice alone
 func push(for speech: Data, heard: (_ push: Double) throws -> [Float]) rethrows -> Double? {
     var push = 0.0
-    for _ in 0..<8 {
+    for _ in 0..<30 {
         guard let level = loudness(of: try heard(push)) else { return nil }
         let miss = speechLoudness - level
         push = min(24, push + miss)

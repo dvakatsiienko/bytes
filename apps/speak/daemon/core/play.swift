@@ -51,6 +51,14 @@ private let quietFrame = 240, quietLevel: Int16 = 328
 extension Rendered {
     var seconds: Double { Double(pcm.count / 2) / 24000 }
 
+    // its quiet frames left out
+    var spokenSeconds: Double {
+        let samples = pcm.withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }
+        return Double(stride(from: 0, to: samples.count, by: quietFrame).filter { from in
+            samples[from..<min(samples.count, from + quietFrame)].contains { $0 <= -quietLevel || $0 >= quietLevel }
+        }.count) * 0.01
+    }
+
     func marksMoved(by seconds: Double) -> Rendered {
         Rendered(pcm: pcm, marks: marks.map { Mark(range: $0.range, seconds: max(0, $0.seconds + seconds)) })
     }

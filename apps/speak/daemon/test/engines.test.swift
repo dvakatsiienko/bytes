@@ -290,7 +290,7 @@ enum EnginesTest {
             let keys = Keys(run: { try await runner.run($0) }, now: { runner.now }, log: { _ in })
             await keys.load()
             later = runner
-            let voices = Voices(EngineParts(net: net, mac: PlantedMac()), player: player, keys: keys, servers: [.kokoro: KokoroServer(server, net: server, settings: { EngineConfig() }, mayStart: true, log: { _ in })])
+            let voices = Voices(EngineParts(net: net, mac: PlantedMac()), player: player, keys: keys, servers: [.kokoro: KokoroServer(server, net: server, settings: { EngineConfig() }, mayStart: true, log: { _ in })], loudness: VoiceLoudness(measured: [:]))
             do { try await act(voices, net, calls) } catch { calls.made.append("\(error)") }
             await settle()
             rows.append((name, calls.made.filter { !["start", "play", "speed 1.0"].contains($0) }.joined(separator: " | "), want))

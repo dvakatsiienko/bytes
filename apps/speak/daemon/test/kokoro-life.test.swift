@@ -17,9 +17,9 @@ enum KokoroLifeTest {
             var lines: [String] = []
             let player = Player(device: EndingAudio(), settling: .zero, log: { _ in })
             let kokoro = KokoroServer(machine, net: machine, settings: { EngineConfig() }, mayStart: mayStart, pause: .milliseconds(1), retry: .milliseconds(2), look: .milliseconds(20), log: { lines.append($0) })
-            let voices = Voices(EngineParts(net: machine, mac: PlantedMac()), player: player, keys: Keys(run: nil, log: { _ in }), servers: [.kokoro: kokoro])
+            let voices = Voices(EngineParts(net: machine, mac: PlantedMac()), player: player, keys: Keys(run: nil, log: { _ in }), servers: [.kokoro: kokoro], loudness: VoiceLoudness(measured: [:]))
             let speaker = Speaker(
-                player: player, voices: voices, pill: PlantedPill { _ in }, settings: { Stage.config([.kokoro, .system], 900, volume: 100, gain: 1) },
+                player: player, voices: voices, pill: PlantedPill { _ in }, settings: { Stage.config([.kokoro, .system], 900) }, loudness: VoiceLoudness(measured: [:]),
                 toChunks: { spokenChunks(of: $0, chain: $1.map(soloChain)) }, hang: .milliseconds(20), log: { lines.append($0) }
             )
             kokoro.onWarm = { speaker.serverIsWarm(of: .kokoro) }
@@ -51,9 +51,9 @@ enum KokoroLifeTest {
         machine.dies()
         let kokoro = KokoroServer(machine, net: machine, settings: { EngineConfig() }, mayStart: true, pause: .milliseconds(1), log: { _ in })
         let player = Player(device: EndingAudio(), settling: .zero, log: { _ in })
-        let voices = Voices(EngineParts(net: machine, mac: PlantedMac()), player: player, keys: Keys(run: nil, log: { _ in }), servers: [.kokoro: kokoro])
+        let voices = Voices(EngineParts(net: machine, mac: PlantedMac()), player: player, keys: Keys(run: nil, log: { _ in }), servers: [.kokoro: kokoro], loudness: VoiceLoudness(measured: [:]))
         var states: [String] = []
-        let speaker = Speaker(player: player, voices: voices, pill: PlantedPill { _ in }, settings: { Stage.config([.kokoro, .system], 900, volume: 100, gain: 1) }, toChunks: { spokenChunks(of: $0, chain: $1.map(soloChain)) }, log: { _ in })
+        let speaker = Speaker(player: player, voices: voices, pill: PlantedPill { _ in }, settings: { Stage.config([.kokoro, .system], 900) }, loudness: VoiceLoudness(measured: [:]), toChunks: { spokenChunks(of: $0, chain: $1.map(soloChain)) }, log: { _ in })
         kokoro.onDown = { speaker.serverIsDown(of: .kokoro) }
         kokoro.onRestart = { states.append(speaker.health()["kokoro"]!.state.rawValue) }
         _ = speaker.preview("Sample.", with: .kokoro, settings: EngineConfig())
@@ -152,8 +152,8 @@ enum KokoroLifeTest {
             audio.refuses = !hasOutput
             let player = Player(device: audio, settling: .zero, log: { _ in })
             let kokoro = KokoroServer(machine, net: machine, settings: { EngineConfig() }, mayStart: mayStart, pause: .milliseconds(1), retry: .milliseconds(1), look: .milliseconds(20), apart: apart, log: { _ in })
-            let voices = Voices(EngineParts(net: machine, mac: PlantedMac()), player: player, keys: Keys(run: nil, log: { _ in }), servers: [.kokoro: kokoro])
-            let speaker = Speaker(player: player, voices: voices, pill: PlantedPill { _ in }, settings: { Stage.config([.kokoro, .system], 900, volume: 100, gain: 1) }, toChunks: { spokenChunks(of: $0, chain: $1.map(soloChain)) }, log: { lines.append($0) })
+            let voices = Voices(EngineParts(net: machine, mac: PlantedMac()), player: player, keys: Keys(run: nil, log: { _ in }), servers: [.kokoro: kokoro], loudness: VoiceLoudness(measured: [:]))
+            let speaker = Speaker(player: player, voices: voices, pill: PlantedPill { _ in }, settings: { Stage.config([.kokoro, .system], 900) }, loudness: VoiceLoudness(measured: [:]), toChunks: { spokenChunks(of: $0, chain: $1.map(soloChain)) }, log: { lines.append($0) })
             let card = {
                 let health = speaker.health()["kokoro"]!
                 let now = health.state == .live ? "live" : health.note ?? "restarting"
