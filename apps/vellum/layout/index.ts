@@ -3,6 +3,8 @@ export type { Rect } from './arrows.ts';
 export { faultsOf, sayFault } from './check.ts';
 export { drawParts } from './draw-parts.ts';
 export { saysBoard, sizeFor, titleSize } from './part-size.ts';
+export type { Shapes } from './part-size.ts';
+export { boardsNamedIn } from './parts-file.ts';
 export { readOrder } from './reading-order.ts';
 export { spotFor, spotOf, tidyParts, tooLong } from './tidy.ts';
 export { linesIn, routesOf } from './routes.ts';

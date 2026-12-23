@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 
 import { isPlaced } from '../wire/index.ts';
 import type { CanvasPart } from '../wire/index.ts';
-import { drawParts, rectsOf, routesOf } from './index.ts';
+import { drawParts, rectsOf, routesOf, tidyParts } from './index.ts';
 import { placeParts } from './place-parts.ts';
 import type { Group, Pair, Part } from './place-parts.ts';
 import { randomFrom } from './random.ts';
@@ -106,6 +106,29 @@ it('gives the parts of a row one height, and an arrow room for its words', () =>
   expect(a?.h).toBe(b?.h);
   // straight, and not round the part it goes to
   expect(routesOf(canvas).get('a1')?.corners).toHaveLength(2);
+});
+
+it('gives a design board its page’s own shape, whatever stands beside it, and keeps it once the page is gone', () => {
+  const shapes = new Map([
+    [ 'app/wide', [ 1440, 900 ]],
+    [ 'app/high', [ 900, 1200 ]],
+  ] as const);
+  const made = drawParts(
+    'board a app/wide: one\nboard b app/high: two\nbox c: three',
+    {},
+    shapes,
+  );
+  if ('refused' in made) throw new Error(made.refused);
+  const sizes = (canvas: ReadonlyMap<string, CanvasPart>) =>
+    [ ...canvas.values() ].map((part) => ('size' in part ? part.size : []));
+  const own = [
+    [ 320, 240 ],
+    [ 320, 468 ],
+    [ 120, 52 ],
+  ];
+  expect(sizes(made.canvas)).toEqual(own);
+  const tidied = tidyParts(made.canvas);
+  expect('canvas' in tidied && sizes(tidied.canvas)).toEqual(own);
 });
 
 it('goes round what stands where a hand put it', () => {

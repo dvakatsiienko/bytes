@@ -280,6 +280,9 @@
 - 🧭 a design board stands in the drawing, and one press wakes it
   - given a board part `<job>/<file>`
   - then vellum says which board it is, or why there is none: no such job, no such board, a job with no folder of its own for its boards; and it writes nothing in the job
+  - given it is drawn, added with no size, or tidied
+  - then the part has its page's own shape under its title, within 320 by 480, whatever stands beside it; one whose board is away keeps the shape it had
+  - and it goes by its name until its picture is there, and then shows it whole, light or dark as he looks
   - given a board that is awake and whose script is hostile
   - then it reaches no call of vellum, no other job, not the page round it, loads nothing from the web but the fonts and the runtime's scripts, keeps nothing, opens no window, leads neither the page nor itself away, and in a tab of its own it does not run
   - and what no browser can stop, a prerender link and WebRTC, could tell the web what stands in the board's own folder, and nothing else

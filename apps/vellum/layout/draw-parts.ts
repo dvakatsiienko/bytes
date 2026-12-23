@@ -3,6 +3,7 @@ import type { CanvasPart, Kind } from '../wire/index.ts';
 import { inBestGaps } from './best-gaps.ts';
 import { sayFault } from './check.ts';
 import { sizeFor, titleSize } from './part-size.ts';
+import type { Shapes } from './part-size.ts';
 import { readPartsFile } from './parts-file.ts';
 import type { Item, Tree } from './parts-file.ts';
 import { placeParts } from './place-parts.ts';
@@ -13,6 +14,7 @@ import { tooLong } from './tidy.ts';
 export const drawParts = (
   text: string,
   highest: Partial<Record<Kind, number>> = {},
+  shapes: Shapes = new Map(),
 ): Drawn => {
   const file = readPartsFile(text);
   if ('refused' in file) return file;
@@ -29,7 +31,7 @@ export const drawParts = (
   const sizeOf = (item: Item): Pair => {
     const { inner, kind, name, text: words } = item;
     if (kind === 'section' || inner) return titleSize(words);
-    const sized = sizeFor(kind, item);
+    const sized = sizeFor(kind, item, shapes);
     if ('size' in sized) return sized.size;
     wrong.push(
       `line ${ item.index + 1 }: ${ tooLong(name, item.look ?? kind, sized.lines) }`,
@@ -50,7 +52,8 @@ export const drawParts = (
 
           return {
             id,
-            size: sizeOf(item),
+            isShaped: shapes.has(item.board ?? ''),
+            size:     sizeOf(item),
             ...(item.inner ? { inner: groupOf(item.inner, id) } : {}),
           };
         }),

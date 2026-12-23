@@ -9,7 +9,10 @@ import type { Lines } from './words-width.ts';
 export const sizeFor = (
   kind: Exclude<Kind, 'arrow' | 'section'>,
   part: Worded,
+  shapes: Shapes = new Map(),
 ): Sized => {
+  const shape = kind === 'board' && shapes.get(part.board ?? '');
+  if (shape) return aroundPage(wordsOf(kind, part), shape);
   const words = wordsOf(kind, part);
   const pad = kind === 'text' ? 0 : PAD;
   const most = kind === 'text' ? Number.POSITIVE_INFINITY : MOST_LINES;
@@ -37,6 +40,27 @@ export const sizeFor = (
 
   return { size: [ w, high + 2 * PAD ] };
 };
+
+/** a design board has its page's own shape under its title, the whole of it */
+const aroundPage = (
+  words: Lines,
+  [ wide, high ]: readonly [number, number],
+): Sized => {
+  let title = LINE;
+
+  for (;;) {
+    const most = PAGE[ 1 ] - title - 2 * TEXT_PAD;
+    const scale = Math.min(PAGE[ 0 ] / wide, most / high);
+    const w = Math.max(NARROWEST, onGrid(wide * scale));
+    const { lines } = linesOf(words, w - 2 * PAD);
+    if (lines > MOST_LINES) return { lines };
+    if (lines * LINE <= title)
+      return { size: [ w, onGrid(high * scale) + title + 2 * TEXT_PAD ] };
+    title = lines * LINE;
+  }
+};
+/** the most a board takes, its title and its page */
+const PAGE = [ 320, 480 ] as const;
 
 /** the least a section takes, by its title; what it holds makes it larger */
 export const titleSize = (text: string): [number, number] => [
@@ -113,4 +137,6 @@ interface Worded {
   look?:  string | undefined;
   text:   string;
 }
+/** how wide and how high the page of each design board is, by the words that name it; none for one that is not there */
+export type Shapes = ReadonlyMap<string, readonly [number, number]>;
 export type Sized = { lines: number } | { size: [number, number] };

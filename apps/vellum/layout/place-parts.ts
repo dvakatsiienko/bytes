@@ -31,6 +31,7 @@ const fillGroup = (
   const sized = (part: Part): Sized => ({
     id:        part.id,
     isSection: part.inner !== undefined,
+    isShaped:  part.isShaped,
     size:      turn(sizeOf(part, gap, widest, places)),
   });
   const pins = group.pinned.map((part) => {
@@ -133,15 +134,24 @@ const inRows = (row: readonly Sized[], next: number, most: number) => {
   return rows;
 };
 
-/** one height a row: the parts share theirs, and so do the sections beside them */
+/** one height a row: the parts share theirs, and so do the sections beside them; what has a shape of its own keeps it */
 const alike = (row: readonly Sized[]): Sized[] =>
-  row.map((part) => ({
-    ...part,
-    size: [
-      part.size[ 0 ],
-      acrossOf(row.filter(({ isSection }) => isSection === part.isSection)),
-    ],
-  }));
+  row.map((part) =>
+    part.isShaped
+      ? part
+      : {
+          ...part,
+          size: [
+            part.size[ 0 ],
+            acrossOf(
+              row.filter(
+                ({ isSection, isShaped }) =>
+                  isSection === part.isSection && !isShaped,
+              ),
+            ),
+          ],
+        },
+  );
 
 const acrossOf = (row: readonly Sized[]) =>
   Math.max(...row.map(({ size }) => size[ 1 ]));
@@ -180,10 +190,12 @@ export interface Group {
   rows:   Part[][];
 }
 export interface Part {
-  id:     string;
-  inner?: Group;
+  id:        string;
+  inner?:    Group;
+  /** a picture is in it: it is never made as high as what stands beside it */
+  isShaped?: boolean | undefined;
   /** by its words alone; a section is at least as large as its title */
-  size:   Pair;
+  size:      Pair;
 }
 export interface Place {
   at:   Pair;
@@ -194,5 +206,6 @@ export type Pair = [number, number];
 interface Sized {
   id:        string;
   isSection: boolean;
+  isShaped:  boolean | undefined;
   size:      Pair;
 }

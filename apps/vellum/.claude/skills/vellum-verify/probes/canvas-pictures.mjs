@@ -2,8 +2,8 @@
  * The pictures of the design boards on a canvas: `node canvas-pictures.mjs <port>`.
  * Nine boards, among them one that never rests, one with a broken script and one
  * 6,000 px high; a stylesheet two of them share, saved ten times; a file that was
- * missing; a server killed while a picture is taken. No page, only the server and
- * its own hidden browser. All in its own temp folder. Exit 1 on a miss.
+ * missing; a server killed while a picture is taken. Then the page,
+ * where each comes by itself. All in its own temp folder. Exit 1 on a miss.
  */
 import { spawnSync } from 'node:child_process';
 import {
@@ -26,7 +26,11 @@ if (!port) {
 }
 const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-pictures-'));
 const takes = join(root, 'jobs/own/takes');
-const { check, rest, tally, until } = drive(port, join(root, 'none'), 'none');
+const { ab, check, js, rest, tally, until } = drive(
+  port,
+  join(root, 'none'),
+  `canvas-pictures-${ port }`,
+);
 const browser = 'agent-browser';
 const url = `http://localhost:${ port }/api/canvases`;
 const canvas = `${ url }/map`;
@@ -232,6 +236,48 @@ try {
       readdirSync(join(root, 'frame'), { recursive: true }).length === 2,
     readdirSync(join(root, 'frame'), { recursive: true }),
   );
+  // the page itself: it tells what is in view, and each name gives way to its picture
+  await post('', {
+    draw: Object.keys(boards)
+      .map((file, n) => `board b${ n } own/${ file }: board ${ file }`)
+      .join('\n'),
+    name: 'seen',
+    repo: 'frame',
+  });
+  const opened = Date.now();
+  ab('set', 'viewport', '1440', '900');
+  ab('open', `http://localhost:${ port }/canvas/seen`);
+  const drawn = () =>
+    js(() => ({
+      names:    document.querySelectorAll('.react-flow__node-board').length,
+      pictures: [ ...document.querySelectorAll('.react-flow__node img') ]
+        .filter((image) => image.complete && image.naturalWidth > 0)
+        .map((image) => {
+          const { height, width } = image.getBoundingClientRect();
+
+          return Math.abs(
+            width / height / (image.naturalWidth / image.naturalHeight) - 1,
+          );
+        }),
+    }));
+  const atFirst = await until(drawn, ({ names }) => names === 9);
+  let there = atFirst;
+
+  while (there.pictures.length < 9 && Date.now() - opened < 30_000) {
+    ab('mouse', 'wheel', '4');
+    await rest(200);
+    there = drawn();
+  }
+  check(
+    `on the page nine names give way to their pictures while it pans, each in its page’s own shape: ${ ((Date.now() - opened) / 1000).toFixed(1) } s`,
+    atFirst.names === 9 &&
+      there.pictures.length === 9 &&
+      // the high one stands in a part no narrower than its title needs
+      there.pictures.filter((off) => off < 0.03).length >= 8,
+    atFirst,
+    there,
+  );
+  ab('close');
   await rest(2500);
   const open = spawnSync(browser, [ 'session', 'list' ], {
     encoding: 'utf8',

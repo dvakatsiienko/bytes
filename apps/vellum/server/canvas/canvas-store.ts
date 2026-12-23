@@ -3,6 +3,7 @@ import { mkdir, readFile, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
+import type { Shapes } from '../../layout/index.ts';
 import type { CanvasEdit, Landed } from '../../wire/index.ts';
 import { createTurns } from '../turns.ts';
 import { besideOf, swapIf } from '../write-whole.ts';
@@ -33,6 +34,7 @@ export const createCanvasStore = ({
   file,
   isLink = () => false,
   onStep = () => {},
+  shapeOf = () => Promise.resolve(undefined),
 }: Place) => {
   const log = join(dir, 'edits.jsonl');
   const versions = createVersions(dir);
@@ -65,6 +67,19 @@ export const createCanvasStore = ({
     return read;
   };
 
+  const shapesFor = async (canvas: Canvas, asked: CanvasEdit) => {
+    const named = [
+      ...canvas.values(),
+      ...(asked.does === 'add' ? [ asked.part ] : []),
+    ].flatMap((part) =>
+      'board' in part && typeof part.board === 'string' ? [ part.board ] : [],
+    );
+
+    return asked.does === 'add' || asked.does === 'tidy'
+      ? shapesOf(named, shapeOf)
+      : new Map();
+  };
+
   /** puts an edit that is in the log into the file, unless it is there; done over when the file changed under it */
   const land = async (edit: NewEdit, isNew: boolean): Promise<Landed> => {
     const { id } = edit.asked;
@@ -91,6 +106,7 @@ export const createCanvasStore = ({
         edit.asked,
         edits,
         await versions.highest(),
+        await shapesFor(read.canvas, edit.asked),
       );
       if ('refused' in made) {
         await logDropped(log, id, made.refused);
@@ -177,7 +193,13 @@ export const createCanvasStore = ({
         }
         const read = await look();
         if (read.is !== 'good') return { is: 'refused', why: whyNot(read) };
-        const made = make(read.canvas, asked, edits, await versions.highest());
+        const made = make(
+          read.canvas,
+          asked,
+          edits,
+          await versions.highest(),
+          await shapesFor(read.canvas, asked),
+        );
         if ('refused' in made) return { is: 'refused', why: made.refused };
         await onStep('before the log');
         await logEdit(log, made.edit);
@@ -262,14 +284,37 @@ const saved = ({ asked, changes, part }: NewEdit): Landed => ({
   part,
 });
 
+/** the page of each board that is there */
+export const shapesOf = async (
+  named: readonly string[],
+  shapeOf: ShapeOf,
+): Promise<Shapes> =>
+  new Map(
+    (
+      await Promise.all(
+        [ ...new Set(named) ].map(async (says) => {
+          const shape = await shapeOf(says);
+
+          return shape ? [ [ says, shape ] as const ] : [];
+        }),
+      )
+    ).flat(),
+  );
+
 const make = (
   canvas: Canvas,
   asked: CanvasEdit,
   edits: Edits,
   seen: Highest,
+  shapes: Shapes,
 ): { canvas: Canvas; edit: NewEdit } | { refused: string } => {
   if (asked.does !== 'undo') {
-    const made = applyEdit(canvas, asked, givenBut(edits, seen, asked.id));
+    const made = applyEdit(
+      canvas,
+      asked,
+      givenBut(edits, seen, asked.id),
+      shapes,
+    );
 
     return 'refused' in made
       ? made
@@ -363,11 +408,13 @@ export type Step =
 
 interface Place {
   /** this canvas's own folder in the store: its log and its kept drawings */
-  dir:     string;
-  file:    string;
+  dir:      string;
+  file:     string;
   /** a link stands where the file or its folder should: nothing goes through one */
-  isLink?: (() => boolean) | undefined;
-  onStep?: ((step: Step) => Promise<void> | void) | undefined;
+  isLink?:  (() => boolean) | undefined;
+  onStep?:  ((step: Step) => Promise<void> | void) | undefined;
+  /** how large the page of a design board is; the store knows no job */
+  shapeOf?: ShapeOf;
 }
 
 export type Looked =
@@ -376,3 +423,7 @@ export type Looked =
   | (CanvasRead & { text: string });
 
 type GivenBack = { parts: number } | { refused: string };
+
+export type ShapeOf = (
+  says: string,
+) => Promise<readonly [number, number] | undefined>;

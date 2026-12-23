@@ -179,33 +179,48 @@ const Section = memo((props: NodeProps<PartNode>) => {
   );
 });
 
-/** a design board goes by its name for now; the board itself comes with the design boards' own step */
+/** a design board: its title, and under it the picture of its whole page; its name alone until there is one, or where it is too low for both */
 const Board = memo((props: NodeProps<PartNode>) => {
-  const { isSelected, part } = props.data;
+  const { image, isSelected, part } = props.data;
   const board = 'board' in part ? part.board : '';
+  const [ , high ] = part.size;
+  const isShown = image !== undefined && high >= LEAST_SHOWN;
 
   // on a low one its name takes all the room
-  const isBare = part.size[ 1 ] < 2 * (PAD + LINE) || saysBoard(part);
+  const isBare = isShown || high < 2 * (PAD + LINE) || saysBoard(part);
 
   return (
     <Shape
       { ...props }
       className = { cn(
         'part flex-col items-start rounded-md',
-        isBare && 'justify-center',
+        isBare && !isShown && 'justify-center',
       ) }>
       <Words
-        className = 'font-medium'
-        height = { part.size[ 1 ] - (isBare ? 0 : LINE) }
+        className = 'shrink-0 font-medium'
+        height = { high - (isBare ? 0 : LINE) }
         isSelected = { isSelected }
         part = {{ ...part, text: part.text || board }}
       />
+      { isShown ? (
+        <span className = 'relative -mx-4 mt-2.5 -mb-2.5 min-h-0 flex-1 self-stretch overflow-hidden rounded-b-md border-t border-(--edge-dark)'>
+          <img
+            alt = ''
+            className = 'absolute inset-0 size-full object-contain object-top'
+            decoding = 'async'
+            draggable = { false }
+            src = { image }
+          />
+        </span>
+      ) : null }
       { isBare ? null : (
         <span className = 'text-xs/5 text-muted-foreground'>design board</span>
       ) }
     </Shape>
   );
 });
+/** its title and a strip of the page under it, in canvas px */
+const LEAST_SHOWN = 100;
 
 const Line = memo((props: EdgeProps<ArrowEdge>) => {
   const { data, id } = props;
@@ -306,7 +321,12 @@ export const nodeTypes = {
 };
 export const edgeTypes = { arrow: Line };
 
-export type PartNode = Node<{ isSelected: boolean; part: Placed }>;
+export type PartNode = Node<{
+  /** the picture of a design board, once there is one */
+  image?:     string | undefined;
+  isSelected: boolean;
+  part:       Placed;
+}>;
 export type ArrowEdge = Edge<{
   arrow:      Arrow;
   /** it is selected, or ends on what is */

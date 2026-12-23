@@ -25,6 +25,8 @@ import {
   isPlaced,
   kindOf,
 } from '../../wire/index.ts';
+import { pictureUrl, useInView, useSystemTheme } from '@/canvas/boards.ts';
+import { useBoards } from '@/canvas/client.ts';
 import type { Point } from '@/canvas/marks';
 import { LineHolder, Marks, middleOf, pointOf } from '@/canvas/marks';
 import type { ArrowEdge, PartNode } from '@/canvas/parts';
@@ -70,6 +72,12 @@ export const Drawing = (props: DrawingProps) => {
     [ props.parts ],
   );
   const rects = useMemo(() => rectsOf(parts), [ parts ]);
+  const boardRects = useMemo(
+    () => new Map([ ...rects ].filter(([ id ]) => kindOf(id) === 'board')),
+    [ rects ],
+  );
+  const boards = useBoards(name, boardRects.size > 0);
+  const theme = useSystemTheme();
   const routes = useMemo(() => routesOf(parts, rects), [ parts, rects ]);
   const deskRef = useRef<HTMLElement>(null);
   const flowRef = useRef<ReactFlowInstance<PartNode, ArrowEdge>>(undefined);
@@ -159,6 +167,11 @@ export const Drawing = (props: DrawingProps) => {
       y: h / 2 - (h / 2 - view.y) * ratio,
     });
   };
+
+  useInView(name, boardRects, theme, !picture, () => ({
+    size: sizeNow(),
+    view: viewNow(),
+  }));
 
   const isEmpty = rects.size === 0;
   // once all is deleted, what is drawn next may stand anywhere
@@ -325,6 +338,10 @@ export const Drawing = (props: DrawingProps) => {
         if (!isPlaced(part)) return [];
         const kind = kindOf(id);
         const isSelected = id === lit;
+        const image =
+          kind === 'board'
+            ? pictureUrl(name, id, boards?.[ id ], theme)
+            : undefined;
         const zIndex =
           kind === 'section'
             ? depthOf(parts, id)
@@ -333,8 +350,8 @@ export const Drawing = (props: DrawingProps) => {
               : OVER_ARROWS;
 
         return [
-          sameNode(part, [ id, rect, isSelected, zIndex ], () => ({
-            data:     { isSelected, part },
+          sameNode(part, [ id, rect, isSelected, zIndex, image ], () => ({
+            data:     { image, isSelected, part },
             height:   rect.h,
             id,
             position: { x: rect.x, y: rect.y },
@@ -344,7 +361,7 @@ export const Drawing = (props: DrawingProps) => {
           })),
         ];
       }),
-    [ lit, parts, rects ],
+    [ boards, lit, name, parts, rects, theme ],
   );
   const edges = useMemo(() => {
     // one with an end that is not there is named beside the drawing
@@ -372,7 +389,10 @@ export const Drawing = (props: DrawingProps) => {
       ];
     });
   }, [ lit, parts, routes ]);
-  const isDrawn = usePictureDrawn(picture ? edges.length : undefined);
+  const isDrawn = usePictureDrawn(
+    // what is known of the boards says which of them have a picture
+    picture && (boardRects.size === 0 || boards) ? edges.length : undefined,
+  );
 
   return (
     <section
@@ -455,7 +475,12 @@ const usePictureDrawn = (arrows: number | undefined) => {
       if (document.querySelectorAll('.react-flow__edge').length < arrows)
         frame = requestAnimationFrame(look);
       else
-        void document.fonts.ready.then(() => {
+        void Promise.all([
+          document.fonts.ready,
+          ...[ ...document.images ].map((image) =>
+            image.decode().catch(() => undefined),
+          ),
+        ]).then(() => {
           frame = requestAnimationFrame(() => setIsDrawn(true));
         });
     };

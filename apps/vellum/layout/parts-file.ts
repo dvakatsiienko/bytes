@@ -152,6 +152,20 @@ const PART =
 const tooMany = (words: string) =>
   `its words are ${ words.length } letters, and one part holds ${ MOST_LETTERS }`;
 
+/** the design boards a parts file names, so what is known of each can be looked up before it is drawn */
+export const boardsNamedIn = (text: string) => {
+  const file = readPartsFile(text);
+  const named = ({ rows }: Tree): string[] =>
+    rows
+      .flat()
+      .flatMap(({ board, inner }) => [
+        ...(board === undefined ? [] : [ board ]),
+        ...(inner ? named(inner) : []),
+      ]);
+
+  return 'refused' in file ? [] : named(file.root);
+};
+
 /** `\n` typed as two letters begins a new line */
 const wordsOf = (typed: string) =>
   typed.trim().replaceAll(String.raw`\n`, '\n');

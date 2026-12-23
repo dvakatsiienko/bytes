@@ -5,6 +5,7 @@ import {
   titleSize,
   tooLong,
 } from '../../layout/index.ts';
+import type { Shapes } from '../../layout/index.ts';
 import {
   isArrow,
   isPlaced,
@@ -32,6 +33,7 @@ export const applyEdit = (
   canvas: Canvas,
   edit: Exclude<CanvasEdit, { does: 'undo' }>,
   highest: Highest,
+  shapes: Shapes = new Map(),
 ): Applied => {
   switch (edit.does) {
     case 'add': {
@@ -42,7 +44,7 @@ export const applyEdit = (
 
       return edit.kind === 'arrow'
         ? putPart(canvas, id, edit.part)
-        : putNew(canvas, id, edit.kind, edit.part);
+        : putNew(canvas, id, edit.kind, edit.part, shapes);
     }
     case 'change': {
       const { part: id, set } = edit;
@@ -111,7 +113,7 @@ export const applyEdit = (
       const { part: section } = edit;
       if (section !== undefined && !canvas.has(section))
         return missing(section);
-      const made = tidyParts(canvas, section);
+      const made = tidyParts(canvas, section, shapes);
       if ('refused' in made) return made;
 
       return done(
@@ -261,13 +263,16 @@ const putNew = (
   id: string,
   kind: Exclude<Kind, 'arrow'>,
   part: Omit<Placed, 'at' | 'size'> & Unplaced,
+  shapes: Shapes,
 ): Applied => {
   const { at, in: section, text } = part;
   if (section !== undefined && !canvas.has(section)) return missing(section);
   let { size } = part;
   if (!size) {
     const sized =
-      kind === 'section' ? { size: roomFor(text) } : sizeFor(kind, part);
+      kind === 'section'
+        ? { size: roomFor(text) }
+        : sizeFor(kind, part, shapes);
     if ('lines' in sized) return refused(tooLong('it', kind, sized.lines));
     ({ size } = sized);
   }

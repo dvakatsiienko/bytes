@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 
 import { canvasName } from '../../wire/index.ts';
 import type { Health } from '../../wire/index.ts';
-import { openAwake, openPictures } from '../awake/index.ts';
+import { findBoard, openAwake, openPictures } from '../awake/index.ts';
 import { openCanvases } from '../canvas/index.ts';
 import { isInside } from '../inside.ts';
 import { askAgain, boardsDirOf, readAsks } from '../store/index.ts';
@@ -67,7 +67,14 @@ import { send, sendError, sendFile } from './respond.ts';
  */
 export const createVellum = (options: VellumOptions) => {
   const jobs = openJobs(options.health.jobs);
-  const canvases = openCanvases(options.canvases);
+  const canvases = openCanvases({
+    ...options.canvases,
+    shapeOf: async (says) => {
+      const board = await findBoard(jobs.dirOf, says);
+
+      return 'why' in board ? undefined : [ board.w, board.h ];
+    },
+  });
   const news = openCanvasNews(options.canvases.repos);
   const awake = openAwake(options.runtime);
   const pictures = openPictures(awake);
@@ -208,7 +215,7 @@ const sendPage = async (dist: string, path: string, res: ServerResponse) => {
 };
 
 interface VellumOptions {
-  canvases: Parameters<typeof openCanvases>[ 0 ];
+  canvases: Omit<Parameters<typeof openCanvases>[ 0 ], 'shapeOf'>;
   /** the built page */
   dist:     string;
   health:   Omit<Health, 'canvases'>;
