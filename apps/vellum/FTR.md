@@ -54,6 +54,8 @@
   - then the tick is on that pick, never on the recommendation
   - decision: a pick is no answer yet, and the list behaves as orbit does (dima, 2026-11-23 and 2026-12-10); a hold let go late does nothing, as there
   - decision: a note alone can be ticked: 4 of his 31 cv answers were that (clio, 2026-12-22)
+  - and a note ticked with no option lights «you decide» by itself, and the designer reads «his own answer», never that it may decide; pressed again it goes dark and the ask is open
+  - decision: his note with no option is «you decide» and «should be picked along with that automatically» (dima, 2026-12-23)
 - ✅ an ask's question is text
   - given an open ask
   - when dima selects or drags across its question
@@ -86,8 +88,14 @@
   - and words saved with no tick, by an older build or by a tick he took back, stand in the line again, his to change; what he makes of them takes their place, and what the designer has stays as it was
   - and no send takes a note with no tick, whichever press makes it; one left on an answer the designer has takes that answer back, and the designer hears «taken back» without the words
   - and a browser with no room keeps them all the same, in its other store; when that has none either the line says so in red and the page asks before a reload
+  - and with one job open in two tabs, each shows the words last typed in the other, and the newest stay whatever is typed or closed after
+  - and a line that stood in both stores shows the newer one; where nobody can tell, or he typed before the other was read, both stand in it, one under the other
   - and words that wait under one ask keep the round here when he ticks the last other one
+  - and a note he gave stands as text, whole, with its links, and «edit» puts it in the line; the old words stand until he ticks the new ones, «keep the old words» leaves them with an undo, and the page says which of the two the designer has
+  - and the designer reads the change once, «note, changed, before it was «…»», or «note taken away: «…»»; the file keeps every word he gave it
+  - and words pasted within five seconds after his tick, with no line in focus, go to the note he just ticked, not ticked yet, and that ask opens again: dictated words can come late
   - and a long note keeps its shape: the line is as wide as the panel, grows to about nine lines and scrolls from there, the tick under it and the question in sight
+  - decision: he wants a way to edit the notes he sent (dima, 2026-12-23)
   - decision: leaving a line saved it as a note, and he read that as ticked; now only a tick applies it (dima, 2026-12-23)
   - decision: five typed notes were lost because only Enter saved one (dima, 2026-12-10: «I worried that some of my replies didn't reach you and I spent a lot of time writing them»)
   - decision: an answer is the pick plus a thread of notes; a note never clears the pick, and a reopen keeps the notes (dima, 2026-10-02)
