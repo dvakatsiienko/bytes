@@ -28,3 +28,6 @@ const opened = (name: string, table: string) =>
     request.addEventListener('success', () => resolve(request.result));
     request.addEventListener('error', () => reject(request.error));
   });
+
+/** typed words that localStorage had no room for, by their store and line. It outlives the app's name, so the name is not in it */
+export const onWordsDisk = createDisk('unsaved-words', 'words');

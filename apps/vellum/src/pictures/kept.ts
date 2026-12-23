@@ -1,5 +1,5 @@
 import { kindOfPicture, MOST_BYTES } from '../../wire/index.ts';
-import { createDisk } from '@/disk';
+import { createDisk, onWordsDisk } from '@/disk';
 
 /**
  * The pictures dima added to words that the server does not have yet. Each is
@@ -53,14 +53,20 @@ export const letGoOf = (names: readonly string[]) =>
 /** what he took out of a line or threw away stays for an undo; a week later it goes, unless a line or a press names it */
 export const sweepPictures = async () => {
   const names = await inStore('readonly', (store) => store.getAllKeys());
+  // a line can stand there alone
+  const lines = JSON.stringify(
+    await onWordsDisk('readonly', (store) => store.getAll()),
+  );
 
   for (const name of names.map(String)) {
     const kept = (await inStore('readonly', (store) => store.get(name))) as
       | Kept
       | undefined;
-    const isNamed = Object.keys(localStorage).some((key) =>
-      localStorage.getItem(key)?.includes(name),
-    );
+    const isNamed =
+      lines.includes(name) ||
+      Object.keys(localStorage).some((key) =>
+        localStorage.getItem(key)?.includes(name),
+      );
     if (kept && !isNamed && kept.at < Date.now() - WEEK_MS)
       await letGoOf([ name ]);
   }

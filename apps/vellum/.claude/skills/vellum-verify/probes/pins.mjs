@@ -322,6 +322,25 @@ check(
   quiet,
   found,
 );
+// a second tab that knows of none in the other store has the line after them
+ab('tab', 'new', `${ page }/ask/2`);
+await lineIs('no tick yet');
+ab('tab', 't1');
+await typeHere('older, ');
+ab('tab', 't2');
+ab('focus', 'aside textarea');
+type('newer, ');
+await rest(400);
+ab('tab', 'close');
+ab('tab', 't1');
+ab('reload');
+const newest = await lineIs('newer, no tick yet');
+await rest(500);
+check(
+  'words another tab typed since are not put back to older ones by a reload',
+  newest === 'newer, no tick yet' && (await lineIs(newest)) === newest,
+  newest,
+);
 js(() => {
   IDBFactory.prototype.open = () => {
     throw new Error('blocked');

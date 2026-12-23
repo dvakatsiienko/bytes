@@ -22,8 +22,8 @@ export const describeHandover = (
     const now = standingOf(thread.replies.slice(0, last + 1));
     // a note of his line that no handover took says nothing of what the designer knows
     const first = thread.replies.findIndex((reply) => given.has(reply.id));
-    const told = thread.replies.findLastIndex(
-      (reply, index) => index < first && givenBefore.has(reply.id),
+    const told = thread.replies.findLastIndex((reply) =>
+      givenBefore.has(reply.id),
     );
     const before = standingOf(
       thread.replies.slice(0, told === -1 ? first : told + 1),

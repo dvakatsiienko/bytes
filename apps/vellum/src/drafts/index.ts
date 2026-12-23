@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-import { createDisk } from '../disk/index.ts';
+import { onWordsDisk } from '../disk/index.ts';
 
 /**
  * Words typed and not saved yet, kept in the browser from the first key until
@@ -22,8 +22,12 @@ export const createDrafts = <
   const listeners = new Set<() => void>();
   /** neither store took what he typed last: it lives as long as this page does */
   let isKept = true;
-  /** the names with a line on the disk; one undefined there was thrown away since localStorage had room */
-  const spilled = new Set<string>();
+  /** how many changes are on their way to the disk, and not there yet */
+  let spilling = 0;
+  /** lines he changed in this page: what the disk holds of them is older */
+  const touched = new Set<string>();
+  /** lines localStorage took, so that the disk must not give an older one back, whichever tab put it there */
+  const stale = new Set<string>();
   let writes = Promise.resolve();
   const tell = () => {
     for (const listener of listeners) listener();
@@ -52,17 +56,24 @@ export const createDrafts = <
   const change = (...changes: (readonly [string, Draft | undefined])[]) => {
     load();
 
-    for (const [ name, draft ] of changes) ahead.set(name, draft);
+    for (const [ name, draft ] of changes) {
+      ahead.set(name, draft);
+      touched.add(name);
+    }
 
     drafts = withAhead(drafts);
     const text = JSON.stringify(drafts);
     try {
       localStorage.setItem(storeKey, text);
       raw = text;
+
+      for (const name of ahead.keys()) stale.add(name);
+
       ahead.clear();
       isKept = true;
-      if (spilled.size > 0) writes = writes.then(clear);
+      writes = writes.then(clear);
     } catch {
+      spilling += 1;
       writes = writes.then(spill);
     }
     tell();
@@ -71,47 +82,45 @@ export const createDrafts = <
   /** in turn, so an older word never lands on a newer one; what was typed meanwhile goes with the first that runs */
   const spill = async () => {
     const lines = [ ...ahead ];
-    if (lines.length === 0) return;
     try {
-      for (const [ name, draft ] of lines) {
-        spilled.add(name);
-        await onDisk('readwrite', (store) =>
+      for (const [ name, draft ] of lines)
+        await onWordsDisk('readwrite', (store) =>
           store.put(draft ?? null, [ storeKey, name ]),
         );
-      }
       isKept = true;
     } catch {
-      isKept = ahead.size === 0;
+      // one thrown away is no loss
+      isKept = ![ ...ahead.values() ].some(Boolean);
     }
+    spilling -= 1;
     tell();
   };
 
-  /** localStorage has them all again */
   const clear = async () => {
-    for (const name of spilled) {
-      if (ahead.has(name)) continue;
-      spilled.delete(name);
-      await onDisk('readwrite', (store) =>
-        store.delete([ storeKey, name ]),
-      ).catch(() => {});
+    for (const name of stale) {
+      stale.delete(name);
+      if (!ahead.has(name))
+        await onWordsDisk('readwrite', (store) =>
+          store.delete([ storeKey, name ]),
+        ).catch(() => {});
     }
   };
 
   /** what an earlier page had no room for */
   const takeBack = async () => {
-    const names = (await onDisk('readonly', (store) =>
+    const names = (await onWordsDisk('readonly', (store) =>
       store.getAllKeys(IDBKeyRange.bound([ storeKey ], [ storeKey, []])),
     )) as [string, string][];
     const lines: [string, Draft | undefined][] = [];
 
     for (const [ , name ] of names) {
-      const draft = (await onDisk('readonly', (store) =>
+      const draft = (await onWordsDisk('readonly', (store) =>
         store.get([ storeKey, name ]),
       )) as Draft | null | undefined;
-      spilled.add(name);
-      if (!ahead.has(name)) lines.push([ name, draft ?? undefined ]);
+      lines.push([ name, draft ?? undefined ]);
     }
-    if (lines.length > 0) change(...lines);
+    const older = lines.filter(([ name ]) => !touched.has(name));
+    if (older.length > 0) change(...older);
   };
 
   const subscribe = (listener: () => void) => {
@@ -138,7 +147,7 @@ export const createDrafts = <
   if ('indexedDB' in globalThis) {
     writes = takeBack().catch(() => {});
     window.addEventListener('beforeunload', (event) => {
-      if (!isKept) event.preventDefault();
+      if (!isKept || spilling > 0) event.preventDefault();
     });
   }
 
@@ -180,9 +189,6 @@ export const createDrafts = <
 /** beside a line with words that no store took */
 export const NOT_KEPT =
   'your browser has no room to keep these words: a reload loses them. Save them with Enter, or copy them';
-
-// it outlives the app's name, so the name is not in it
-const onDisk = createDisk('unsaved-words', 'words');
 
 const parsed = (text: string): object => {
   try {
