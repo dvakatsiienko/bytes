@@ -231,11 +231,18 @@ it('follows every link of a job, whatever its name, and opens nothing outside', 
   };
   const jobs = {
     'out-answers': { 'answers.json': join(outside, 'answers.json') },
-    'out-asks':    { 'asks.json': secret },
-    'out-board':   { 'boards/b.html': secret },
-    'out-canvas':  { 'boards/canvas.json': join(outside, 'canvas.json') },
+    'out-circle':  { 'answers.json': 'answers.json' },
+    // too long to look up in one piece, and the system follows it all the same
+    'out-long':    {
+      'answers.json': `${ './'.repeat(490) }hop`,
+      hop:            join(outside, 'made'),
+    },
+    'out-slash':  { 'answers.json': 'hop/', hop: join(outside, 'made') },
+    'out-asks':   { 'asks.json': secret },
+    'out-board':  { 'boards/b.html': secret },
+    'out-canvas': { 'boards/canvas.json': join(outside, 'canvas.json') },
     // two steps, and nothing at the end: a write would make it
-    'out-dead':    { hop: join(outside, 'made'), '.answers-imported': 'hop' },
+    'out-dead':   { hop: join(outside, 'made'), '.answers-imported': 'hop' },
   };
 
   for (const [ name, links ] of Object.entries(jobs)) {
@@ -249,7 +256,23 @@ it('follows every link of a job, whatever its name, and opens nothing outside', 
 
   // a link that stays inside is as good as a file
   make('in-board', { 'boards/b.html': '../../cv/boards/a.dc.html' });
-  expect((await fetch(`${ origin }${ jobApi('in-board') }`)).status).toBe(200);
+  const inner = await fetch(`${ origin }${ jobApi('in-board') }`);
+  expect(await inner.json()).toMatchObject({ boards: [{ file: 'b.html' }] });
+
+  // so is one to a folder in there that is not made yet: what he says lands at its end
+  const shared = make('in-replies', {
+    'boards/b.html': '../../cv/boards/a.dc.html',
+    replies:         '../cv/shared-replies',
+  });
+  const answered = await fetch(`${ origin }${ jobApi('in-replies', 'answer') }`, {
+    body:    JSON.stringify({ id: 'ask-1', note: 'kept', pick: null }),
+    headers: { 'content-type': 'application/json' },
+    method:  'POST',
+  });
+  expect(answered.status).toBe(200);
+  expect(readFileSync(join(shared, 'replies/round-1.jsonl'), 'utf8')).toContain(
+    'kept',
+  );
 
   // a line of the comments names a board by its path: his words are read, that board is not
   const named = make('out-comment', {});

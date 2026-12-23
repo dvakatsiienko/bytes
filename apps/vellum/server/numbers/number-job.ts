@@ -131,18 +131,20 @@ const foundSaves = (
   const dir = inCopies(join(copies, KEPT));
   if (!existsSync(dir)) return [];
 
-  return readdirSync(dir).flatMap((kept) => {
+  // what is kept is a file; a link was put there by somebody else
+  const files = readdirSync(dir, { withFileTypes: true }).filter((entry) =>
+    entry.isFile(),
+  );
+
+  return files.flatMap(({ name: kept }) => {
     const [ , hash, rest = '', board = '' ] =
       /^([\da-f]{8})\.([\da-f]{8}\.(.+))$/u.exec(kept) ?? [];
     if (!hash) return [];
-    const path = inCopies(join(dir, kept));
+    const path = join(dir, kept);
     const bytes = readFileSync(path);
     const isKnown =
       hashOf(bytes) === hash ||
-      isSameBoard(
-        bytes.toString('utf8'),
-        inJobs(jobDir, join(boardsDir, board)),
-      );
+      isSameBoard(jobDir, bytes.toString('utf8'), join(boardsDir, board));
     if (isKnown) {
       unlinkSync(path);
 
@@ -158,6 +160,7 @@ const foundSaves = (
 const KEPT = 'kept';
 const FOUND = 'found';
 
-const isSameBoard = (text: string, path: string) =>
+const isSameBoard = (jobDir: string, text: string, path: string) =>
+  isInside(dirname(resolve(jobDir)), path) &&
   existsSync(path) &&
   withoutNumbers(readFileSync(path, 'utf8')) === withoutNumbers(text);

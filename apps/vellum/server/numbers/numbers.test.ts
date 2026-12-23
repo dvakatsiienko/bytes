@@ -2,11 +2,13 @@ import { spawnSync } from 'node:child_process';
 import {
   closeSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   openSync,
   readdirSync,
   readFileSync,
   renameSync,
+  symlinkSync,
   unlinkSync,
   writeFileSync,
   writeSync,
@@ -17,6 +19,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { addressOf, resolve } from '../../wire/index.ts';
 import type { Part } from '../../wire/index.ts';
+import { copiesOf } from './copies.ts';
 import { readMarkup } from './markup.ts';
 import { numberBoard } from './number-board.ts';
 import { numberJob, restoreBoards } from './number-job.ts';
@@ -289,6 +292,20 @@ describe('a save that went into a file already put away', () => {
     expect(readFileSync(path, 'utf8')).toContain('other');
     expect((await numberJob(dir, dir)).found).toEqual([]);
   });
+});
+
+it('writes no copy of a board through a link that leads out of the copies', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'loupe-copy-'));
+  const outside = join(mkdtempSync(join(tmpdir(), 'loupe-out-')), 'theirs');
+  writeFileSync(outside, 'theirs');
+  writeFileSync(join(dir, 'a.dc.html'), '<p>mine</p>');
+  mkdirSync(copiesOf(dir), { recursive: true });
+  symlinkSync(outside, join(copiesOf(dir), 'a.dc.html'));
+
+  expect(await numberJob(dir, dir)).toMatchObject({
+    failed: [{ board: 'a.dc.html' }],
+  });
+  expect(readFileSync(outside, 'utf8')).toBe('theirs');
 });
 
 describe('a board whose numbering was cut off half way', () => {

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { realpathSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 
 import { within } from '../inside.ts';
 import { boardCopiesDir } from '../place.ts';
@@ -14,8 +14,13 @@ export const copiesOf = (jobDir: string) => {
 };
 
 /** a file among the copies, read and written there alone */
-export const inCopies = (path: string) =>
-  within(boardCopiesDir(), path, 'the kept boards');
+export const inCopies = (path: string) => {
+  const jobs = process.env.VELLUM_JOBS;
+  // beside copied jobs they lie in the jobs folder, where a link may stand in their way too
+  if (jobs) within(resolve(jobs), boardCopiesDir(), 'the jobs folder');
+
+  return within(boardCopiesDir(), path, 'the kept boards');
+};
 
 export const isBoard = (name: string) =>
   name.endsWith('.dc.html') && !name.startsWith('.');

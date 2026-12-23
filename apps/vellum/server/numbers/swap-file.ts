@@ -57,7 +57,10 @@ export const swapFile = async (
  * The ones that went back are named.
  */
 export const putBackLeft = (dir: string, keep: Keep): string[] =>
-  readdirSync(dir).flatMap((left) => {
+  readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const { name: left } = entry;
+    // a swap leaves files; what a link of that name leads to is not ours
+    if (!entry.isFile()) return [];
     const { hash, name, what } = LEFT.exec(left)?.groups ?? {};
     if (!(name && hash)) return [];
     const path = join(dir, left);

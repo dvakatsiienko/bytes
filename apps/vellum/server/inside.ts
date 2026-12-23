@@ -33,12 +33,14 @@ export const isInside = (outer: string, path: string) =>
   realOf(path).startsWith(`${ realOf(outer) }${ sep }`);
 
 /** where a path leads, also one with nothing there yet: a write through a dead link makes the file at its end */
-const realOf = (path: string): string => {
+export const realOf = (given: string): string => {
+  // `hop/` asks for what lies behind hop, and hop itself may be the dead link
+  const path = given.replace(/(?<=.)\/+$/u, '');
   try {
-    return realpathSync(path);
+    // the system's own: a link typed in other casing leads to the same name
+    return realpathSync.native(path);
   } catch (error) {
-    // links that lead round in a circle
-    if ((error as NodeJS.ErrnoException).code === 'ELOOP') throw error;
+    checkGone(error, path);
     const target = linkAt(path);
     const parent = dirname(path);
     if (target !== undefined)
@@ -52,7 +54,20 @@ const realOf = (path: string): string => {
 const linkAt = (path: string) => {
   try {
     return readlinkSync(path);
-  } catch {
+  } catch (error) {
+    // it is there, and no link
+    if ((error as NodeJS.ErrnoException).code !== 'EINVAL')
+      checkGone(error, path);
+
     return undefined;
   }
+};
+
+/** nothing there is an answer; a circle of links, a path too long to look up or a closed folder is none, so it is refused */
+const checkGone = (error: unknown, path: string) => {
+  const { code = '' } = error as NodeJS.ErrnoException;
+  if (![ 'ENOENT', 'ENOTDIR' ].includes(code))
+    throw new InputError(`nobody can tell where ${ path } leads: ${ code }`, {
+      cause: error,
+    });
 };

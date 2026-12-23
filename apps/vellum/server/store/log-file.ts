@@ -9,7 +9,7 @@ import {
 } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { inJobs } from '../inside.ts';
+import { inJobs, realOf } from '../inside.ts';
 import { appendLines, linesOf } from '../lines/index.ts';
 import { parseLog } from './log.ts';
 import type { Message } from './log.ts';
@@ -69,8 +69,10 @@ export const startLog = async (
 
   for (const [ round, lines ] of Map.groupBy(messages, ({ round }) => round))
     await writeFile(join(temp, `round-${ round }.jsonl`), linesOf(lines));
-  await rename(temp, join(jobDir, repliesDir)).catch(async (error: unknown) => {
-    await rm(temp, { force: true, recursive: true });
-    throw error;
-  });
+  await rename(temp, realOf(inJobs(jobDir, join(jobDir, repliesDir)))).catch(
+    async (error: unknown) => {
+      await rm(temp, { force: true, recursive: true });
+      throw error;
+    },
+  );
 };
