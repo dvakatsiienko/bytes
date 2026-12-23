@@ -1,5 +1,5 @@
 // the arrows' way, by ends that face each other first and by a search round what stands between where that fails
-import { isArrow, isPlaced, kindOf } from '../wire/index.ts';
+import { isArrow, isPlaced, kindOf, tilesIn } from '../wire/index.ts';
 import type { Arrow, CanvasPart } from '../wire/index.ts';
 import { cornersOf, endsOf, isRound, rectsOf, spreadsOf } from './arrows.ts';
 import type { Point, Rect } from './arrows.ts';
@@ -92,8 +92,10 @@ const layDesk = (parts: Parts, rects: ReadonlyMap<string, Rect>): Desk => {
   const edges = shelf<Line>();
   const sections = shelf<Solid>();
 
+  const tiles = tilesIn(parts);
+
   for (const [ id, rect ] of rects) {
-    if (kindOf(id) !== 'section') {
+    if (kindOf(id) !== 'section' || tiles.has(id)) {
       solids.add({ ...rect, id });
       continue;
     }

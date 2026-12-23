@@ -5,6 +5,7 @@ import { applyEdit, applyUndo } from '../server/canvas/edit.ts';
 import { isPlaced } from '../wire/index.ts';
 import type { CanvasEdit, CanvasPart } from '../wire/index.ts';
 import { rectsOf } from './arrows.ts';
+import { faultsOf } from './check.ts';
 import { drawParts } from './draw-parts.ts';
 import { faultsSeen, seenWith } from './levels.ts';
 
@@ -121,6 +122,39 @@ it('ends an arrow into a closed level on it, and draws those that run alike as o
   expect(bundles.size).toBe(0);
   expect([ ...again.bundles.values() ].map((ids) => ids.length)).toEqual([ 2 ]);
   expect(seenWith(more, new Set([ 's1' ])).bundles.size).toBe(0);
+});
+
+it('leads no arrow over a closed level', () => {
+  const row = (at: [number, number], more = {}): CanvasPart => ({
+    at,
+    size: [ 240, 72 ],
+    text: 'words',
+    ...more,
+  });
+  const parts = new Map<string, CanvasPart>([
+    [ 'b1', row([ 0, 0 ]) ],
+    [ 's1', row([ 340, 0 ], { level: true }) ],
+    [ 'b2', row([ 680, 0 ]) ],
+    [ 'b3', row([ 36, 56 ], { in: 's1' }) ],
+    [ 'a1', { from: 'b1', to: 'b2' }],
+  ]);
+  const closed = seenWith(parts, new Set()).parts;
+  expect(faultsOf(closed)).toEqual([]);
+  // told a way straight through, the check says so
+  const through = new Map([
+    [
+      'a1',
+      {
+        corners: [
+          { x: 240, y: 36 },
+          { x: 680, y: 36 },
+        ],
+      },
+    ],
+  ]);
+  expect(faultsOf(closed, through)).toEqual([
+    { is: 'behind a part', parts: [ 'a1', 's1' ] },
+  ]);
 });
 
 it('digs a level again and keeps each id and place: only the changed words differ', () => {

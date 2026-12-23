@@ -1,4 +1,4 @@
-import { isArrow, isPlaced, kindOf } from '../wire/index.ts';
+import { isArrow, isPlaced, kindOf, tilesIn } from '../wire/index.ts';
 import type { CanvasPart } from '../wire/index.ts';
 import { rectsOf } from './arrows.ts';
 import type { Rect } from './arrows.ts';
@@ -25,10 +25,12 @@ export const faultsOf = (
 ): Fault[] => {
   const rects = rectsOf(parts);
   const placed = [ ...rects ];
+  const tiles = tilesIn(parts);
+  const isAround = (id: string) => kindOf(id) === 'section' && !tiles.has(id);
   const titles = placed.flatMap(([ id, rect ]) => {
     const part = parts.get(id);
 
-    return kindOf(id) === 'section' && isPlaced(part) && part.text !== ''
+    return isAround(id) && isPlaced(part) && part.text !== ''
       ? [ [ id, titleOf(rect, part.text) ] as const ]
       : [];
   });
@@ -51,7 +53,7 @@ export const faultsOf = (
         .map(([ section ]): Fault => fault('over a title', id, section)),
       ...cutWords(parts, id, rect),
     ]),
-    ...arrowFaults(parts, routes, rects, titles),
+    ...arrowFaults(parts, routes, rects, titles, isAround),
   ];
 };
 
@@ -118,10 +120,11 @@ const arrowFaults = (
   routes: ReadonlyMap<string, Route>,
   rects: ReadonlyMap<string, Rect>,
   titles: readonly Named[],
+  isAround: (id: string) => boolean,
 ): Fault[] => {
-  const solid = [ ...rects ].filter(([ id ]) => kindOf(id) !== 'section');
+  const solid = [ ...rects ].filter(([ id ]) => !isAround(id));
   const edges = [ ...rects ]
-    .filter(([ id ]) => kindOf(id) === 'section')
+    .filter(([ id ]) => isAround(id))
     .flatMap(([ id, rect ]) => edgesOf(rect).map((edge): Named => [ id, edge ]));
   const runs = [ ...routes ].flatMap(([ id, { corners, words }]) => {
     const arrow = parts.get(id);
