@@ -69,6 +69,13 @@ it('gives back nothing of a delete when a part of it has nowhere to go', () => {
   });
 });
 
+it('says what is wrong with a file in one line, whatever a key of it holds', () => {
+  for (const slip of [ '"b1\\nb2": 1,', '"b1": {"at": [0, 0], "x\\ny": 1},' ]) {
+    const read = readCanvas([ '{', slip, '"version": 1', '}' ].join('\n'));
+    expect(read.is === 'broken' && read.why).toMatch(/^line 2: .+$/u);
+  }
+});
+
 it('changes one line of the file for any part that comes or goes', () => {
   const twelve = drawn(
     ...Array.from({ length: 12 }, (_, index) => box(`b${ index + 1 }`)),

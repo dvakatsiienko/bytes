@@ -1,9 +1,8 @@
-import { existsSync, lstatSync, readdirSync, realpathSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { existsSync, lstatSync, readdirSync } from 'node:fs';
+import { basename, join } from 'node:path';
 
 import { canvasName } from '../../wire/index.ts';
 import type { CanvasEntry } from '../../wire/index.ts';
-import { InputError } from '../errors.ts';
 import { createCanvasStore } from './canvas-store.ts';
 
 /**
@@ -25,10 +24,13 @@ export const openCanvases = ({ data, repos }: Places) => {
 
   const open = async ({ path, repo }: Repo, name: string) => {
     const file = fileIn(path, name);
-    checkLinks(path, file);
     const known = stores.get(file);
     if (known) return known;
-    const store = createCanvasStore({ dir: dirOf(repo, name), file });
+    const store = createCanvasStore({
+      dir:    dirOf(repo, name),
+      file,
+      isLink: () => isLinked(path, file),
+    });
     const canvas = { name, repo, store };
     stores.set(file, canvas);
     // it runs before any call: everything of a store is one after another
@@ -63,6 +65,8 @@ export const openCanvases = ({ data, repos }: Places) => {
       return {
         why: `there is no repo ${ repo } here: ${ places.map((one) => one.repo).join(', ') }`,
       };
+    if (isLinked(place.path, fileIn(place.path, name)))
+      return { why: `the ${ FOLDER } folder of ${ repo } is a link` };
     const [ taken ] = inRepos(name);
     if (taken) return { why: `${ name } is in ${ taken.repo } already` };
     const canvas = await open(place, name);
@@ -114,14 +118,10 @@ export const openCanvases = ({ data, repos }: Places) => {
 };
 
 /** git can hold a link as well as a file, and a drawing is never written through one */
-const checkLinks = (repo: string, file: string) => {
-  const dir = dirname(file);
-  if (
-    lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink() ||
-    (existsSync(dir) && realpathSync(dir) !== join(realpathSync(repo), FOLDER))
-  )
-    throw new InputError(`${ file } is a link, and no drawing`);
-};
+const isLinked = (repo: string, file: string) =>
+  [ file, join(repo, FOLDER) ].some((path) =>
+    lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink(),
+  );
 
 /** none where no folder is, or a file has its name; git may take it away this moment */
 const namesIn = (dir: string) => {

@@ -151,7 +151,7 @@ const describePart = (id: string, part: CanvasPart) => {
   const more = [
     part.in && ` in ${ part.in }`,
     'look' in part && part.look && ` ${ part.look }`,
-    'board' in part && ` shows ${ part.board }`,
+    'board' in part && ` shows ${ JSON.stringify(part.board) }`,
   ];
 
   return `${ id } at ${ part.at.join() } size ${ part.size.join() }${ more.filter(Boolean).join('') }${ text }`;

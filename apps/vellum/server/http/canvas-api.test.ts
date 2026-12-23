@@ -4,7 +4,9 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  renameSync,
   symlinkSync,
+  unlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { createServer } from 'node:http';
@@ -105,7 +107,7 @@ it('writes through no link, and to no path', async () => {
     id:   'cut',
     part: 'b1',
   };
-  expect((await call(canvasApi('link', 'edit'), cut)).status).toBe(400);
+  expect((await call(canvasApi('link', 'edit'), cut)).said.is).toBe('refused');
   expect((await call(canvasApi('../outside', 'edit'), cut)).status).toBe(404);
   expect((await make('../up', 'frame')).status).toBe(400);
   // the name an edit is written under before it takes the file's place
@@ -115,6 +117,25 @@ it('writes through no link, and to no path', async () => {
   expect((await call(canvasApi('map', 'edit'), word)).said.is).toBe('saved');
   expect(readFileSync(outside, 'utf8')).toBe(before);
   expect(readFileSync(fileOf('map'), 'utf8')).toContain('"in"');
+
+  // a checkout puts a link where the folder was, while an edit waits for the file to come back
+  const folder = join(root, 'frame/vellum');
+  const other = join(root, 'other');
+  renameSync(folder, other);
+  const elsewhere = readFileSync(join(other, 'map.canvas.json'), 'utf8');
+  const late = call(canvasApi('map', 'edit'), {
+    ...word,
+    id:  'late',
+    set: { text: 'late' },
+  });
+  await new Promise((resolve) => {
+    setTimeout(resolve, 100);
+  });
+  symlinkSync(other, folder);
+  expect((await late).said.is).toBe('refused');
+  expect(readFileSync(join(other, 'map.canvas.json'), 'utf8')).toBe(elsewhere);
+  unlinkSync(folder);
+  renameSync(other, folder);
 });
 
 it('draws nothing where no place of its own was given', async () => {

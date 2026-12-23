@@ -8,13 +8,14 @@ export const writeWhole = async (path: string, text: string) => {
   await rename(made, path);
 };
 
-/** the same, but the last look and the swap have nothing between them; false when `isStill` says no */
+/** the same, but only while `isStill` says so, before anything is written and again at the end: the last look and the swap have nothing between them; false when `isStill` says no */
 export const swapIf = async (
   path: string,
   text: string,
   isStill: () => boolean,
   beforeLook: () => Promise<void> | void,
 ) => {
+  if (!isStill()) return false;
   const made = await makeBeside(path, text);
   await beforeLook();
   if (!isStill()) {

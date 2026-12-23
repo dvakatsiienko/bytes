@@ -25,7 +25,12 @@ import { besideOf, swapIf } from './write-whole.ts';
  * is in the file, so a death anywhere loses none and puts none there twice.
  * Everything runs one after another; one server may hold a canvas, never two.
  */
-export const createCanvasStore = ({ dir, file, onStep = () => {} }: Place) => {
+export const createCanvasStore = ({
+  dir,
+  file,
+  isLink = () => false,
+  onStep = () => {},
+}: Place) => {
   const log = join(dir, 'edits.jsonl');
   const versions = createVersions(dir);
   let turn: Promise<unknown> = Promise.resolve();
@@ -36,9 +41,13 @@ export const createCanvasStore = ({ dir, file, onStep = () => {} }: Place) => {
     return next;
   };
 
+  // git may put a link there between any two looks
+  const readOnce = async (): Promise<Looked> =>
+    isLink() ? { is: 'link' } : readFileOnce(file);
+
   /** what the file holds; a good one somebody else wrote is seen, and what it took the place of is kept */
   const look = async (): Promise<Looked> => {
-    let read = await readFileOnce(file);
+    let read = await readOnce();
 
     // it may be half written this moment, or away between git's delete and its write
     for (
@@ -47,7 +56,7 @@ export const createCanvasStore = ({ dir, file, onStep = () => {} }: Place) => {
       waited += STEP_MS
     ) {
       await later(STEP_MS);
-      read = await readFileOnce(file);
+      read = await readOnce();
     }
     if (read.is === 'good') await versions.see(read.text, 'other');
 
@@ -88,7 +97,7 @@ export const createCanvasStore = ({ dir, file, onStep = () => {} }: Place) => {
       const isSwapped = await swapIf(
         file,
         text,
-        () => textNow(file) === read.text,
+        () => !isLink() && textNow(file) === read.text,
         () => onStep('before the swap'),
       );
       if (!isSwapped) continue;
@@ -124,7 +133,7 @@ export const createCanvasStore = ({ dir, file, onStep = () => {} }: Place) => {
         const isMade = await swapIf(
           file,
           text,
-          () => textNow(file) === undefined,
+          () => !isLink() && textNow(file) === undefined,
           () => {},
         );
         if (isMade) await versions.see(text, 'other');
@@ -160,7 +169,8 @@ export const createCanvasStore = ({ dir, file, onStep = () => {} }: Place) => {
     giveBack: (name: string): Promise<GivenBack> =>
       inTurn(async () => {
         const read = await look();
-        if (read.is === 'newer') return { refused: whyNot(read) };
+        if (read.is === 'newer' || read.is === 'link')
+          return { refused: whyNot(read) };
         // it could not be kept as it is
         if (read.is === 'broken' && read.why === NO_TEXT)
           return { refused: `${ whyNot(read) }: move it away first` };
@@ -180,7 +190,7 @@ export const createCanvasStore = ({ dir, file, onStep = () => {} }: Place) => {
         const isSwapped = await swapIf(
           file,
           version.text,
-          () => textNow(file) === now,
+          () => !isLink() && textNow(file) === now,
           () => onStep('before the swap'),
         );
         if (!isSwapped)
@@ -208,7 +218,7 @@ export const createCanvasStore = ({ dir, file, onStep = () => {} }: Place) => {
     /** once, when a server starts */
     start: () =>
       inTurn(async () => {
-        await rm(besideOf(file), { force: true });
+        if (!isLink()) await rm(besideOf(file), { force: true });
         await look();
         await settled();
       }),
@@ -280,7 +290,8 @@ const textNow = (file: string) => {
   }
 };
 
-const isUnfinished = ({ is }: Looked) => is !== 'good' && is !== 'newer';
+const isUnfinished = ({ is }: Looked) =>
+  is === 'gone' || is === 'empty' || is === 'broken';
 
 /** why no edit goes in, in words */
 const whyNot = (read: Looked) => {
@@ -289,6 +300,8 @@ const whyNot = (read: Looked) => {
       return 'the file changed this moment: send it again';
     case 'gone':
       return 'its file is gone';
+    case 'link':
+      return 'its file is a link, or lies behind one';
     case 'empty':
       return 'its file is empty';
     case 'broken':
@@ -321,9 +334,14 @@ interface Place {
   /** this canvas's own folder in the store: its log and its kept drawings */
   dir:     string;
   file:    string;
+  /** a link stands where the file or its folder should: nothing goes through one */
+  isLink?: (() => boolean) | undefined;
   onStep?: ((step: Step) => Promise<void> | void) | undefined;
 }
 
-export type Looked = { is: 'gone' } | (CanvasRead & { text: string });
+export type Looked =
+  | { is: 'gone' }
+  | { is: 'link' }
+  | (CanvasRead & { text: string });
 
 type GivenBack = { parts: number } | { refused: string };

@@ -182,7 +182,11 @@ export const numberOf = (id: string) => Number(id.slice(1));
 const byId = (a: string, b: string) =>
   a.slice(0, 1) === b.slice(0, 1) ? numberOf(a) - numberOf(b) : a < b ? -1 : 1;
 
-const broken = (why: string): CanvasRead => ({ is: 'broken', why });
+/** the words of a file somebody else wrote stand in it, and an agent reads each line it gets as ours */
+const broken = (why: string): CanvasRead => ({
+  is:  'broken',
+  why: why.replaceAll(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ').slice(0, 300),
+});
 
 export type Canvas = ReadonlyMap<string, Part>;
 
