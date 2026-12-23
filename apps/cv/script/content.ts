@@ -81,9 +81,10 @@ export const content: Content = ${ JSON.stringify(fresh, null, 2) };
 
 /** a git hook hands down its own GIT_DIR, and with it `:/` would mean this folder, not the repo */
 function git(...argv: string[]) {
-  const env = Object.fromEntries(
-    Object.entries(process.env).filter(([ name ]) => !name.startsWith('GIT_')),
-  );
+  const env = { ...process.env };
+
+  for (const name of Object.keys(env))
+    if (name.startsWith('GIT_')) delete env[ name ];
   const { status, stderr, stdout } = spawnSync('git', argv, {
     cwd:      APP,
     encoding: 'utf8',
