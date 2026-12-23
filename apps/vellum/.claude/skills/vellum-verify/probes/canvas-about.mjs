@@ -257,7 +257,21 @@ try {
     bare.view,
     whole.view,
   );
-  await pressOn(idOf.herdr);
+  // with a hand that shakes: the library takes that for a drag
+  const [ x, y ] = middleOf(
+    js((part) => {
+      const { bottom, left, right, top } = document
+        .querySelector(`.react-flow__node [data-id="${ part }"]`)
+        .getBoundingClientRect();
+
+      return [ left, top, right, bottom ];
+    }, idOf.herdr),
+  );
+  ab('mouse', 'move', String(x), String(y));
+  ab('mouse', 'down');
+  ab('mouse', 'move', String(x + 3), String(y));
+  ab('mouse', 'up');
+  await settled();
   press(
     middleOf(
       js(() => {

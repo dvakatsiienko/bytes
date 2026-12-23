@@ -31,7 +31,7 @@ export const Marks = memo((props: MarksProps) => {
       : [ ...props.routes.values() ].flatMap((route) =>
           route.words ? [ scaled(route.words, zoom) ] : [],
         );
-  const taken: Point[] = [];
+  const taken: Rect[] = [];
   // on another part, or on a closed level, a mark would be read as said of that one
   const tiles = [ ...props.rects ].flatMap(([ id, rect ]) => {
     const part = props.seen.parts.get(id);
@@ -56,11 +56,9 @@ export const Marks = memo((props: MarksProps) => {
       isLeftward,
       // an arrow's own mark stands by its words, so by a tile too
       isFree: 'part' in spot && part === undefined,
-      others: () =>
-        tiles.flatMap(({ id, rect }) =>
-          'part' in spot && id === spot.part ? [] : [ rect ],
-        ),
+      own:    'part' in spot ? spot.part : undefined,
       taken,
+      tiles,
       words,
     });
 
@@ -69,7 +67,15 @@ export const Marks = memo((props: MarksProps) => {
       x: from.x + (isLeftward ? -index : index) * STEP,
       y: from.y,
     }));
-    taken.push(...marks);
+    // as far from the next as one mark is from another
+    taken.push(
+      ...marks.map(({ x, y }) => ({
+        h: BUBBLE_PX + 4,
+        w: STEP,
+        x,
+        y: y - STEP,
+      })),
+    );
 
     return marks;
   });
@@ -155,7 +161,7 @@ const STEP = BUBBLE_PX + 2;
 const offWords = (
   at: Point,
   count: number,
-  { isFree, isLeftward, others, taken, words }: Around,
+  { isFree, isLeftward, own, taken, tiles, words }: Around,
 ): Point => {
   const boxAt = (from: Point): Rect => ({
     h: BUBBLE_PX,
@@ -168,38 +174,29 @@ const offWords = (
 
     return !all.some((one) => isOver(box, one));
   };
-  const stood = taken.map(({ x, y }) => ({
-    h: BUBBLE_PX,
-    w: BUBBLE_PX,
-    x,
-    y: y - BUBBLE_PX,
-  }));
-  if (
-    isClearOf(at, words) &&
-    isClearOf(at, stood) &&
-    !(isFree && !isClearOf(at, others()))
-  )
-    return at;
-  const own = boxAt(at);
+  const { h, w, x, y } = boxAt(at);
   const reach = {
-    h: own.h + 4 * STEP,
-    w: own.w + 4 * STEP,
-    x: own.x - 2 * STEP,
-    y: own.y - 2 * STEP,
+    h: h + 4 * STEP,
+    w: w + 4 * STEP,
+    x: x - 2 * STEP,
+    y: y - 2 * STEP,
   };
-  const nearOf = (all: readonly Rect[]) =>
-    all.filter((one) => isOver(reach, one));
-  const [ said, marks ] = [ nearOf(words), nearOf(stood) ];
+  const isNear = (one: Rect) => isOver(reach, one);
+  // every mark is worked out at each step of a zoom, so only what is near is looked at twice
+  const said = words.filter(isNear);
+  const marks = [ ...said, ...taken.filter(isNear) ];
+  const isFine = isClearOf(at, marks);
+  if (isFine && !isFree) return at;
+  const others = tiles.filter(({ id, rect }) => id !== own && isNear(rect));
+  const all = [ ...marks, ...others.map(({ rect }) => rect) ];
+  if (isFine && isClearOf(at, all)) return at;
 
   // with no room for all of it, an arrow's words come first
-  for (const near of [
-    [ ...said, ...marks, ...nearOf(others()) ],
-    [ ...said, ...marks ],
-    said,
-  ]) {
-    const free = NEAR.map(([ x, y ]) => ({ x: at.x + x, y: at.y + y })).find(
-      (from) => isClearOf(from, near),
-    );
+  for (const near of [ all, marks, said ]) {
+    const free = NEAR.map(([ left, top ]) => ({
+      x: at.x + left,
+      y: at.y + top,
+    })).find((from) => isClearOf(from, near));
     if (free) return free;
   }
 
@@ -310,8 +307,11 @@ interface Around {
   isFree:     boolean;
   /** it grows to the left from where it begins */
   isLeftward: boolean;
-  others:     () => readonly Rect[];
+  /** the part they are said of */
+  own:        string | undefined;
   /** the marks that stand already */
-  taken:      readonly Point[];
+  taken:      readonly Rect[];
+  /** what is one thing to look at: a part, or a level that is closed */
+  tiles:      readonly { id: string; rect: Rect }[];
   words:      readonly Rect[];
 }

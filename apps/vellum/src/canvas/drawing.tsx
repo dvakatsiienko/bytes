@@ -152,7 +152,7 @@ export const Drawing = (props: DrawingProps) => {
   const pressRef = useRef<Press>(undefined);
   /** what he did himself to the levels: that one stays where it is and comes into view, or all of the drawing does */
   const didRef = useRef<{ level: string } | 'all'>(undefined);
-  /** he had a place of his own when he opened the first of the levels that are open */
+  /** he had a place of his own when the first of the levels that are open came open, by a press or a link */
   const fromPlaceRef = useRef(false);
   /** what he saw last, for what stands elsewhere now */
   const lastRef = useRef({ file, rects });
@@ -239,7 +239,6 @@ export const Drawing = (props: DrawingProps) => {
     );
   };
   const openLevel = (id: string) => {
-    if (open.size === 0) fromPlaceRef.current = shownRef.current === 'place';
     didRef.current = { level: id };
     keepOpenLevels(name, drawing, [ ...open, id ]);
   };
@@ -360,6 +359,12 @@ export const Drawing = (props: DrawingProps) => {
     setKept(neededBy);
   });
   useEffect(() => keepNeeded(), [ neededBy ]);
+
+  const hasOpen = open.size > 0;
+  // before what comes open is brought into view
+  useEffect(() => {
+    if (hasOpen) fromPlaceRef.current = shownRef.current === 'place';
+  }, [ hasOpen ]);
 
   const hold = useEffectEvent(() => {
     const [ last, did ] = [ lastRef.current, didRef.current ];
@@ -618,8 +623,9 @@ export const Drawing = (props: DrawingProps) => {
               event.target instanceof Element &&
               event.target.closest('.part-section > span, .part-closed') !==
                 null,
-            x: event.clientX,
-            y: event.clientY,
+            shown: shownRef.current,
+            x:     event.clientX,
+            y:     event.clientY,
           }
         : undefined;
   };
@@ -629,6 +635,8 @@ export const Drawing = (props: DrawingProps) => {
     if (!press || press.id === ELSEWHERE) return;
     const moved = Math.hypot(event.clientX - press.x, event.clientY - press.y);
     if (moved > CLICK_SLOP) return;
+    // a hand that shook moved the drawing by a px or two: that is no place he went to
+    shownRef.current = press.shown;
     if (!props.onPoint) {
       if (awake) {
         if (press.id === awake.id) return;
@@ -1099,6 +1107,8 @@ type Press =
       /** the key of an open level that closes it */
       isOnFold:  boolean;
       isOnTitle: boolean;
+      /** what the view was on before it */
+      shown:     'all' | 'awake' | 'part' | 'place';
       x:         number;
       y:         number;
     }
