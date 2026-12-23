@@ -23,6 +23,7 @@
 #   pins <port>                 an ask whose pin, question or board goes away under him: what is stuck is named, a note goes as a
 #                               comment; starts and stops its own server
 #   bar <port>                  who listens, where each comment stands, what is not sent, a dead server; its own server
+#   full <port>                 a browser with no room left: two tabs on one job, words an older build left, a disk slow or silent
 #   undo <port>                 a click anywhere on a closed row, the panel put away, `r`, and what he took back or threw away
 #   way <port>                  the way through a round: the next one that waits, the keys after a click on a board, where the
 #                               view goes, a job's bare link; two servers, <port> and the one above it
@@ -699,7 +700,7 @@ case "${1:-}" in
     exit $((fails > 0))
     ;;
 
-  comments | comment-pictures | presses | pins | long | bar | links | way | line | undo)
+  comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | full)
     port=${2:?port}
     probe=$1
     part() {
@@ -712,7 +713,7 @@ case "${1:-}" in
       "$0" stop "${again:-${pid}}" "${job}" >/dev/null
       return "${code}"
     }
-    case "${probe}" in comments) parts=(talk boards) ;; comment-pictures) parts=(line lost) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; *) parts=(all) ;; esac
+    case "${probe}" in comments) parts=(talk boards) ;; comment-pictures) parts=(line lost) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; full) parts=(tabs disk) ;; *) parts=(all) ;; esac
     runs=()
     for index in "${!parts[@]}"; do part "${parts[${index}]}" $((port + index)) & runs+=($!); done
     for run in "${runs[@]}"; do wait "${run}" || fails=1; done

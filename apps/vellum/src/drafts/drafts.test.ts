@@ -18,7 +18,7 @@ it('keeps the words another tab typed when this one writes', () => {
   here.set('one', { key: '1', text: '' });
   there.set('two', { key: '2', text: '' });
   here.drop('nothing');
-  expect(JSON.parse(stored.get('lines') ?? '')).toEqual({
+  expect(JSON.parse(stored.get('lines') ?? '')).toMatchObject({
     one: { key: '1', text: '' },
     two: { key: '2', text: '' },
   });

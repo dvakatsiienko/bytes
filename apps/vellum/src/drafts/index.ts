@@ -7,38 +7,44 @@ import { onWordsDisk } from '../disk/index.ts';
  * the server has them: a reload, Back or a dead server finds them here, and all
  * tabs share them. With no room in localStorage they go to IndexedDB, which has
  * room of its own; when that takes none either, the page says so beside the line.
+ * A line carries the time of its last change, so the newest wins wherever it lies.
  */
-export const createDrafts = <
-  Draft extends { key: string; pictures?: readonly string[]; text: string },
->(
-  storeKey: string,
-) => {
-  type Drafts = Readonly<Record<string, Draft>>;
+export const createDrafts = <Draft extends Words>(storeKey: string) => {
+  type Stored = Draft & Timed;
+  type Drafts = Readonly<Record<string, Stored>>;
   /** in a page with no localStorage left (full, or blocked) the words still live here */
   let raw = '{}';
+  let stored: Drafts = {};
   let drafts: Drafts = {};
-  /** what this page changed and could not store: it stands over what is stored, by name */
-  const ahead = new Map<string, Draft | undefined>();
+  /** lines localStorage has no room for, of every tab: they stand over what it holds, by name */
+  const ahead = new Map<string, Line<Stored>>();
+  /** lines the disk does not know yet, each with the time of its change: to be put there, or to go from there */
+  const toDisk = new Map<string, number>();
+  /** how a line stood before he changed it here, while what an earlier page left on the disk is not read yet */
+  const before = new Map<string, Stored | undefined>();
+  let isTakenBack = false;
+  let isWriting = false;
+  /** the disk took nothing the last time */
+  let isRefused = false;
   const listeners = new Set<() => void>();
-  /** neither store took what he typed last: it lives as long as this page does */
-  let isKept = true;
-  /** how many changes are on their way to the disk, and not there yet */
-  let spilling = 0;
-  /** lines he changed in this page: what the disk holds of them is older */
-  const touched = new Set<string>();
-  /** lines localStorage took, so that the disk must not give an older one back, whichever tab put it there */
-  const stale = new Set<string>();
-  let writes = Promise.resolve();
+  let channel: BroadcastChannel | undefined;
+
+  const show = () => {
+    for (const [ name, { at }] of ahead)
+      if ((stored[ name ]?.at ?? 0) > at) ahead.delete(name);
+
+    drafts = Object.fromEntries(
+      Object.entries({
+        ...stored,
+        ...Object.fromEntries(
+          [ ...ahead ].map(([ name, { draft }]) => [ name, draft ]),
+        ),
+      }).flatMap(([ name, draft ]) => (draft ? [[ name, draft ]] : [])),
+    );
+  };
   const tell = () => {
     for (const listener of listeners) listener();
   };
-
-  const withAhead = (stored: Drafts): Drafts =>
-    Object.fromEntries(
-      Object.entries({ ...stored, ...Object.fromEntries(ahead) }).flatMap(
-        ([ name, draft ]) => (draft ? [[ name, draft ]] : []),
-      ),
-    );
 
   const load = () => {
     let next: string | null = null;
@@ -49,78 +55,152 @@ export const createDrafts = <
     }
     if (next === null || next === raw) return;
     raw = next;
-    drafts = withAhead(parsed(next) as Drafts);
+    stored = parsed(next) as Drafts;
+    show();
   };
 
   /** every change starts from what is stored: another tab's words are in there */
   const change = (...changes: (readonly [string, Draft | undefined])[]) => {
     load();
+    keep(
+      changes.map(([ name, draft ]) => {
+        if (!isTakenBack && !before.has(name)) before.set(name, drafts[ name ]);
+        const last = ahead.get(name)?.at ?? drafts[ name ]?.at ?? 0;
+        // a clock set back makes no new word an old one
+        const at = Math.max(Date.now(), last + 1);
 
-    for (const [ name, draft ] of changes) {
-      ahead.set(name, draft);
-      touched.add(name);
+        return [ name, { at, draft: draft && { ...draft, at } }];
+      }),
+    );
+  };
+
+  const keep = (lines: [string, Line<Stored>][]) => {
+    for (const [ name, line ] of lines) {
+      ahead.set(name, line);
+      toDisk.set(name, line.at);
     }
 
-    drafts = withAhead(drafts);
+    show();
     const text = JSON.stringify(drafts);
+    let isStored = false;
     try {
       localStorage.setItem(storeKey, text);
-      raw = text;
+      isStored = true;
+    } catch {
+      // no room: they go to the disk
+    }
+    channel?.postMessage({
+      isStored,
+      lines: isStored ? [ ...ahead ] : lines,
+    } satisfies News<Stored>);
 
-      for (const name of ahead.keys()) stale.add(name);
+    if (isStored) {
+      raw = text;
+      stored = drafts;
+
+      for (const [ name, { at }] of ahead) toDisk.set(name, at);
 
       ahead.clear();
-      isKept = true;
-      writes = writes.then(clear);
-    } catch {
-      spilling += 1;
-      writes = writes.then(spill);
     }
+    void write();
     tell();
   };
 
-  /** in turn, so an older word never lands on a newer one; what was typed meanwhile goes with the first that runs */
-  const spill = async () => {
-    const lines = [ ...ahead ];
+  /** another tab changed them; what it has no room for, no other event tells */
+  const hear = ({ isStored, lines }: News<Stored>) => {
+    for (const [ name, line ] of lines) {
+      const own = ahead.get(name)?.at ?? 0;
+      if (own > line.at) continue;
+      if (isStored) ahead.delete(name);
+      else ahead.set(name, line);
+    }
+
+    load();
+    show();
+    tell();
+  };
+
+  /** one at a time; what is typed meanwhile goes in the next round. What the disk refused waits for the next change */
+  const write = async () => {
+    if (isWriting) return;
+    isWriting = true;
     try {
-      for (const [ name, draft ] of lines)
-        await onWordsDisk('readwrite', (store) =>
-          store.put(draft ?? null, [ storeKey, name ]),
-        );
-      isKept = true;
+      if (!isTakenBack) await takeBack();
+
+      while (toDisk.size > 0) {
+        for (const [ name, at ] of toDisk) {
+          await writeLine(name, at);
+          if (toDisk.get(name) === at) toDisk.delete(name);
+        }
+      }
+      isRefused = false;
     } catch {
-      // one thrown away is no loss
-      isKept = ![ ...ahead.values() ].some(Boolean);
+      isRefused = true;
     }
-    spilling -= 1;
+    isWriting = false;
     tell();
   };
 
-  const clear = async () => {
-    for (const name of stale) {
-      stale.delete(name);
-      if (!ahead.has(name))
-        await onWordsDisk('readwrite', (store) =>
-          store.delete([ storeKey, name ]),
-        ).catch(() => {});
-    }
-  };
+  /** never over a newer one of another tab */
+  const writeLine = (name: string, at: number) =>
+    onWordsDisk('readwrite', (store) => {
+      const place = [ storeKey, name ];
+      const there = store.get(place) as IDBRequest<OnDisk<Stored>>;
+      there.addEventListener('success', () => {
+        if ((there.result?.at ?? 0) > at) return;
+        const line = ahead.get(name);
+        if (line) store.put(line.draft ?? { at: line.at, isGone: true }, place);
+        else store.delete(place);
+      });
+
+      return there;
+    });
 
   /** what an earlier page had no room for */
   const takeBack = async () => {
     const names = (await onWordsDisk('readonly', (store) =>
       store.getAllKeys(IDBKeyRange.bound([ storeKey ], [ storeKey, []])),
     )) as [string, string][];
-    const lines: [string, Draft | undefined][] = [];
+    const found: [string, OnDisk<Stored>][] = [];
 
-    for (const [ , name ] of names) {
-      const draft = (await onWordsDisk('readonly', (store) =>
-        store.get([ storeKey, name ]),
-      )) as Draft | null | undefined;
-      lines.push([ name, draft ?? undefined ]);
-    }
-    const older = lines.filter(([ name ]) => !touched.has(name));
-    if (older.length > 0) change(...older);
+    for (const [ , name ] of names)
+      found.push([
+        name,
+        (await onWordsDisk('readonly', (store) =>
+          store.get([ storeKey, name ]),
+        )) as OnDisk<Stored>,
+      ]);
+
+    load();
+    isTakenBack = true;
+    const lines = found.flatMap(([ name, there ]): [string, Line<Stored>][] => {
+      const now = drafts[ name ];
+      const isChanged = before.has(name);
+      const was = isChanged ? before.get(name) : now;
+      const order = orderOf(there, was);
+      if (order === 'older') {
+        toDisk.set(name, Math.max(was?.at ?? 0, toDisk.get(name) ?? 0));
+
+        return [];
+      }
+      const at = Math.max(Date.now(), (now?.at ?? 0) + 1);
+      if (!there || 'isGone' in there) {
+        if (order === 'newer' && was && !isChanged)
+          return [[ name, { at: there?.at ?? at, draft: undefined }]];
+        toDisk.set(name, Math.max(there?.at ?? 0, toDisk.get(name) ?? 0));
+
+        return [];
+      }
+      if (!now || (order === 'newer' && !isChanged)) {
+        const time = there.at ?? at;
+
+        return [[ name, { at: time, draft: { ...there, at: time } }]];
+      }
+
+      return [[ name, { at, draft: { ...bothOf(there, now), at } }]];
+    });
+    before.clear();
+    if (lines.length > 0) keep(lines);
   };
 
   const subscribe = (listener: () => void) => {
@@ -141,13 +221,21 @@ export const createDrafts = <
   };
 
   const drop = (name: string) => change([ name, undefined ]);
+  /** words that stand in this page alone; a line thrown away is no loss */
+  const isAlone = () =>
+    [ ...toDisk.keys() ].some((name) => ahead.get(name)?.draft);
+  const isKept = () => !(isRefused && isAlone());
 
   load();
   // blocked: there is nothing to take back
   if ('indexedDB' in globalThis) {
-    writes = takeBack().catch(() => {});
+    channel = new BroadcastChannel(storeKey);
+    channel.addEventListener('message', (event) =>
+      hear(event.data as News<Stored>),
+    );
+    void write();
     window.addEventListener('beforeunload', (event) => {
-      if (!isKept || spilling > 0) event.preventDefault();
+      if (isAlone()) event.preventDefault();
     });
   }
 
@@ -164,14 +252,7 @@ export const createDrafts = <
       const typed = drafts[ name ];
       change([
         name,
-        typed && !isPressed(typed.key)
-          ? {
-              ...typed,
-              key:      crypto.randomUUID(),
-              pictures: [ ...(draft.pictures ?? []), ...(typed.pictures ?? []) ],
-              text:     `${ draft.text }\n${ typed.text }`.trim(),
-            }
-          : draft,
+        typed && !isPressed(typed.key) ? joined(draft, typed) : draft,
       ]);
     },
     set:    (name: string, draft: Draft) => change([ name, draft ]),
@@ -182,7 +263,7 @@ export const createDrafts = <
     },
     use:       () => useSyncExternalStore(subscribe, () => drafts),
     /** false: a reload takes what he typed last */
-    useIsKept: () => useSyncExternalStore(subscribe, () => isKept),
+    useIsKept: () => useSyncExternalStore(subscribe, isKept),
   };
 };
 
@@ -199,3 +280,53 @@ const parsed = (text: string): object => {
     return {};
   }
 };
+
+/** a line on the disk against how it stood here; a page of an older build wrote no time, so there nobody can tell */
+const orderOf = (there: Timed | null | undefined, was: Timed | undefined) => {
+  if (!was) return 'newer';
+  if (!there?.at || !was.at) return 'unknown';
+
+  return there.at > was.at ? 'newer' : 'older';
+};
+
+const joined = <Draft extends Words>(first: Draft, second: Draft): Draft => ({
+  ...second,
+  key:      crypto.randomUUID(),
+  pictures: [
+    ...new Set([ ...(first.pictures ?? []), ...(second.pictures ?? []) ]),
+  ],
+  text: `${ first.text }\n${ second.text }`.trim(),
+});
+
+/** two states of one line, and both may hold words the other has not */
+const bothOf = <Draft extends Words>(there: Draft, here: Draft): Draft => {
+  const both = joined(there, here);
+  if (here.text.startsWith(there.text)) return { ...both, text: here.text };
+  if (there.text.startsWith(here.text)) return { ...both, text: there.text };
+
+  return both;
+};
+
+interface Words {
+  key:       string;
+  pictures?: readonly string[];
+  text:      string;
+}
+
+interface Timed {
+  at?: number;
+}
+
+interface Line<Draft> {
+  at:    number;
+  /** none: thrown away, or saved */
+  draft: Draft | undefined;
+}
+
+interface News<Draft> {
+  /** localStorage has them, else they are on their way to the disk */
+  isStored: boolean;
+  lines:    [string, Line<Draft>][];
+}
+/** null: thrown away, by a page of an older build */
+type OnDisk<Draft> = (Timed & { isGone: true }) | Draft | null | undefined;
