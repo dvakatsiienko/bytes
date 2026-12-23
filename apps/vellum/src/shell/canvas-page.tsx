@@ -88,7 +88,8 @@ const Desk = (props: DeskProps) => {
     Object.keys(parts ?? {}).length > 0,
   );
   const { spot } = pointer;
-  const about = aboutIn(parts, props.selected);
+  // the line he writes a comment in may stand where the card does
+  const about = spot ? undefined : aboutIn(parts, props.selected);
   const writingNow = spot && lineName(home.name, 'open', spot.id);
   const [ withResolved, setWithResolved ] = useState(false);
   const shown = useMemo(

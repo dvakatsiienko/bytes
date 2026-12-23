@@ -177,17 +177,32 @@ try {
     !left.card && !left.picked && left.parts === 14,
     left,
   );
+  // with a part inside one picked, too
   await pressOn(idOf.herdr);
+  await inkey('Enter');
   press(middleOf((await settled()).close.box));
   const back = await settled();
   check(
     'one press beside the zoom closes all of it and shows the whole',
-    back.parts === 9 && back.close.isOff && back.view === whole.view,
+    back.parts === 9 &&
+      back.close.isOff &&
+      !back.card &&
+      back.view === whole.view,
     back,
     whole.view,
   );
 
   ab('screenshot', join(tmpdir(), `vellum-about-whole-${ port }.png`));
+  await pressOn(idOf.herdr);
+  await inkey('x');
+  const again = await pressOn(idOf.herdr);
+  check(
+    'a level closed and opened again stands beside its card too',
+    again.parts === 13 && isApart(again),
+    again,
+  );
+  await inkey('Escape');
+
   ab('set', 'viewport', '390', '844');
   const phone = await open(`/canvas/mods/${ idOf.redact }`);
   check(

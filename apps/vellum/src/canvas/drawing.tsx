@@ -262,7 +262,10 @@ export const Drawing = (props: DrawingProps) => {
       selected === undefined
         ? undefined
         : closedOver(file, seenWith(file, left), left, { part: selected });
-    leadOn(over === undefined ? location.pathname : canvasPath(name, over));
+    // the whole has nothing picked in it, and so no card over it
+    if (did === 'all' && selected !== undefined) leadOn(canvasPath(name));
+    else
+      leadOn(over === undefined ? location.pathname : canvasPath(name, over));
     keepOpenLevels(name, drawing, left);
   };
   const closeLevel = (id: string) => closeLevels([ id ], { level: id });
@@ -287,7 +290,7 @@ export const Drawing = (props: DrawingProps) => {
       if (!isDone) letBoardGo();
     });
     shownRef.current = 'awake';
-    goTo(fillView(sheet, sizeNow()));
+    goTo(fillView(sheet, freeSize()));
   };
   const letBoardGo = () => {
     letGo();
@@ -378,8 +381,8 @@ export const Drawing = (props: DrawingProps) => {
         is,
         all,
         viewNow(),
-        sizeNow(),
-        Math.min(READABLE, fitOf(is, sizeNow())),
+        freeSize(),
+        Math.min(READABLE, fitOf(is, freeSize())),
       ),
     );
   });
@@ -398,6 +401,13 @@ export const Drawing = (props: DrawingProps) => {
     goTo(view);
   });
   useEffect(() => show(), [ selected, talk?.openComment ]);
+  /** the card came over the part he looks at */
+  const showBeside = useEffectEvent(() => {
+    if (shownRef.current === 'part') show();
+  });
+  useEffect(() => {
+    if (props.isCovered) showBeside();
+  }, [ props.isCovered ]);
 
   /** the same link once more: a level he closed since opens again */
   const reopen = useEffectEvent(() => {
@@ -411,7 +421,7 @@ export const Drawing = (props: DrawingProps) => {
     if (picture) return;
     if (shownRef.current === 'all') goTo(wholeView(), 0);
     if (shownRef.current === 'awake' && awake)
-      goTo(fillView(awake.sheet, sizeNow()), 0);
+      goTo(fillView(awake.sheet, freeSize()), 0);
     // a part he let go of leaves the view where it is, as a place he found himself does
     if (shownRef.current === 'part') goTo(partView(viewNow()), 0);
   });
