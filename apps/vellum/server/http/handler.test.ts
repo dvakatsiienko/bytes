@@ -249,8 +249,12 @@ it('follows every link of a job, whatever its name, and opens nothing outside', 
     const dir = make(name, links);
     if (name === 'out-dead') writeFileSync(join(dir, 'answers.json'), '{}');
     const read = await fetch(`${ origin }${ jobApi(name) }`);
-    expect([ name, read.status ]).toEqual([ name, 400 ]);
-    expect(await read.text()).not.toContain('SECRET');
+    const text = await read.text();
+    expect({ name, status: read.status, text }).toMatchObject({
+      name,
+      status: 400,
+    });
+    expect(text).not.toContain('SECRET');
     expect(existsSync(join(dir, 'replies'))).toBe(false);
   }
 

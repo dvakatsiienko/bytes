@@ -33,7 +33,9 @@ export const isInside = (outer: string, path: string) =>
   realOf(path).startsWith(`${ realOf(outer) }${ sep }`);
 
 /** where a path leads, also one with nothing there yet: a write through a dead link makes the file at its end */
-export const realOf = (given: string): string => {
+export const realOf = (given: string, steps = 0): string => {
+  if (steps > MOST_STEPS)
+    throw new InputError(`the links at ${ given } lead round in a circle`);
   // `hop/` asks for what lies behind hop, and hop itself may be the dead link
   const path = given.replace(/(?<=.)\/+$/u, '');
   try {
@@ -45,11 +47,16 @@ export const realOf = (given: string): string => {
     const parent = dirname(path);
     if (target !== undefined)
       // as the system reads it, a `..` counts from where the link before it led
-      return realOf(isAbsolute(target) ? target : `${ parent }${ sep }${ target }`);
+      return realOf(
+        isAbsolute(target) ? target : `${ parent }${ sep }${ target }`,
+        steps + 1,
+      );
 
-    return parent === path ? path : join(realOf(parent), basename(path));
+    return parent === path ? path : join(realOf(parent, steps), basename(path));
   }
 };
+/** the system itself gives up after 32 links here, 40 on linux */
+const MOST_STEPS = 40;
 
 const linkAt = (path: string) => {
   try {
