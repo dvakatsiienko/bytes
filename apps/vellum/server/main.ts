@@ -51,6 +51,7 @@ server.on('error', (error: NodeJS.ErrnoException) =>
   stop(error.code === 'EADDRINUSE' ? `port ${ port } is taken` : error.message),
 );
 // by name, as the links have it: typed words are kept by the browser for this very address
-server.listen(port, 'localhost', () =>
-  console.log(`vellum: http://localhost:${ port }, jobs in ${ jobs }`),
-);
+server.listen(port, 'localhost', () => {
+  console.log(`vellum: http://localhost:${ port }, jobs in ${ jobs }`);
+  vellum.start();
+});

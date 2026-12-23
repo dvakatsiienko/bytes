@@ -60,7 +60,10 @@ export const partShapes = {
 export const canvasPart = z.union(Object.values(partShapes));
 
 /** made by the one who asks: the same edit sent again is done once */
-const id = z.string().min(1).max(80);
+const id = z
+  .string()
+  .max(80)
+  .regex(/^[\w-]+$/u, 'is letters, digits, - and _');
 
 const adding = <K extends Kind>(kind: K) =>
   z.object({

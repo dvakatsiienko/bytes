@@ -25,9 +25,10 @@ export default defineConfig({
   server: {
     port,
     proxy: {
-      '/api/health': toServer,
-      '/api/jobs':   toServer,
-      '/boards':     toServer,
+      '/api/canvases': toServer,
+      '/api/health':   toServer,
+      '/api/jobs':     toServer,
+      '/boards':       toServer,
     },
     strictPort: true,
     watch:      { ignored: [ '**/fixtures/**', '**/.runtime/**', '**/dist/**' ] },

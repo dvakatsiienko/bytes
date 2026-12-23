@@ -20,9 +20,8 @@ export const openCanvases = ({ data, repos }: Places) => {
     join(data ?? '', 'canvases', repo, name);
 
   const inRepos = (name: string) =>
-    places.filter(({ path }) =>
-      lstatSync(fileIn(path, name), { throwIfNoEntry: false }),
-    );
+    // as the folder has it: this mac's disk would open Map for map, and a link says one of them
+    places.filter(({ path }) => namesIn(join(path, FOLDER)).includes(name));
 
   const open = async ({ path, repo }: Repo, name: string) => {
     const file = fileIn(path, name);
@@ -54,24 +53,33 @@ export const openCanvases = ({ data, repos }: Places) => {
     return place ? open(place, name) : { why: `there is no canvas ${ name }` };
   };
 
-  return {
-    create: async (
-      name: string,
-      repo: string,
-    ): Promise<Canvas | { why: string }> => {
-      if (data === undefined || repos.length === 0) return { why: NOWHERE };
-      const place = places.find((one) => one.repo === repo);
-      if (!place)
-        return {
-          why: `there is no repo ${ repo } here: ${ places.map((one) => one.repo).join(', ') }`,
-        };
-      const [ taken ] = inRepos(name);
-      if (taken) return { why: `${ name } is in ${ taken.repo } already` };
-      const canvas = await open(place, name);
+  const create = async (
+    name: string,
+    repo: string,
+  ): Promise<Canvas | { why: string }> => {
+    if (data === undefined || repos.length === 0) return { why: NOWHERE };
+    const place = places.find((one) => one.repo === repo);
+    if (!place)
+      return {
+        why: `there is no repo ${ repo } here: ${ places.map((one) => one.repo).join(', ') }`,
+      };
+    const [ taken ] = inRepos(name);
+    if (taken) return { why: `${ name } is in ${ taken.repo } already` };
+    const canvas = await open(place, name);
 
-      return (await canvas.store.create())
-        ? canvas
-        : { why: `${ name } is in ${ repo } already` };
+    return (await canvas.store.create())
+      ? canvas
+      : { why: `${ name } is in ${ repo } already` };
+  };
+  /** the look for the name and the new file, one canvas after another: two at once would both find it free */
+  let turn: Promise<unknown> = Promise.resolve();
+
+  return {
+    create: (name: string, repo: string) => {
+      const made = turn.then(() => create(name, repo));
+      turn = made.catch(() => undefined);
+
+      return made;
     },
     find,
     list: (): CanvasEntry[] => {
@@ -117,21 +125,27 @@ const checkLinks = (repo: string, file: string) => {
 
 const namesIn = (dir: string) =>
   existsSync(dir)
-    ? readdirSync(dir).flatMap((file) => {
-        const name = file.slice(0, -ENDING.length);
-
-        return file.endsWith(ENDING) && canvasName.safeParse(name).success
-          ? [ name ]
-          : [];
-      })
+    ? readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+        entry.isDirectory() ? [] : (canvasNameOf(entry.name) ?? []),
+      )
     : [];
+
+/** the canvas a file of the folder holds, if it holds one */
+export const canvasNameOf = (file: string) => {
+  const name = file.slice(0, -ENDING.length);
+
+  return file.endsWith(ENDING) && canvasName.safeParse(name).success
+    ? name
+    : undefined;
+};
 
 const twice = (name: string, found: readonly Repo[]) =>
   `${ name } is in ${ found.map(({ repo }) => repo).join(' and in ') }: rename one of the two files`;
 
 const NOWHERE =
   'this server draws no canvas: a worktree needs VELLUM_REPOS and VELLUM_DATA, folders of its own';
-const FOLDER = 'vellum';
+/** the folder of a repo its drawings lie in */
+export const FOLDER = 'vellum';
 const ENDING = '.canvas.json';
 
 interface Places {

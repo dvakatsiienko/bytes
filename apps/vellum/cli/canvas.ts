@@ -38,6 +38,7 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
 export const canvas = async (args: string[]) => {
   const { flags, words } = split(args);
   const [ name, verb, ...rest ] = words;
+  checkTaken(verb, rest, flags);
   await ensureServer();
   if (name === undefined) return list();
 
@@ -134,6 +135,33 @@ const kept = async (name: string) => {
   );
 };
 
+/** what a verb has no use for is said, never dropped: he reads «changed» and believes it */
+const checkTaken = (
+  verb: string | undefined,
+  rest: readonly string[],
+  flags: Flags,
+) => {
+  const kind = verb === 'add' ? rest[ 0 ] : undefined;
+  const asked = [ verb, kind ].filter(Boolean).join(' ');
+  const taken = TAKEN[ asked ] ?? TAKEN[ verb ?? '' ] ?? { flags: [] };
+  const flag = FLAGS.find(
+    (one) => flags[ one ] !== undefined && !taken.flags.includes(one),
+  );
+  if (flag)
+    throw new Error(
+      `${ asked || 'a list' } takes no --${ flag }${ flag === 'in' && verb === 'change' ? ': move puts a part in a section' : '' }`,
+    );
+  const extra = taken.words === undefined ? undefined : rest[ taken.words ];
+  if (extra !== undefined)
+    throw new Error(`${ asked } has no use for «${ extra }»`);
+  if (
+    (verb === 'change' || verb === 'move') &&
+    rest.length < 2 &&
+    FLAGS.every((one) => one === 'edit' || flags[ one ] === undefined)
+  )
+    throw new Error(`${ verb } ${ rest[ 0 ] ?? '' }: to what?`);
+};
+
 /** the edit as the server takes it; what is wrong with a value the server says, by its own rules */
 const editOf = (verb: string, rest: readonly string[], flags: Flags) => {
   const [ first = '', ...more ] = rest;
@@ -165,7 +193,7 @@ const editOf = (verb: string, rest: readonly string[], flags: Flags) => {
       };
     }
     case 'change': {
-      const { edit: _edit, in: _in, size, ...others } = flags;
+      const { edit: _edit, size, ...others } = flags;
       const text = textOf(more);
       const set = Object.fromEntries(
         Object.entries(others).map(([ field, value ]) => [
@@ -316,4 +344,24 @@ const FLAGS = [
   'size',
   'to',
 ] as const;
+/** the flags of each verb, and how many words after it when they are counted; the server knows which fields a changed part has */
+const TAKEN: Record<
+  string,
+  { flags: readonly (typeof FLAGS)[ number ][]; words?: number }
+> = {
+  add:           { flags: FLAGS },
+  'add arrow':   { flags: [ 'edit', 'line' ] },
+  'add board':   { flags: [ 'board', 'edit', 'in', 'size' ] },
+  'add box':     { flags: [ 'edit', 'in', 'look', 'size' ] },
+  'add circle':  { flags: [ 'edit', 'in', 'size' ] },
+  'add section': { flags: [ 'edit', 'in', 'size' ] },
+  'add text':    { flags: [ 'edit', 'in', 'size' ] },
+  change:        { flags: FLAGS.filter((one) => one !== 'in') },
+  delete:        { flags: [ 'edit' ], words: 1 },
+  'give-back':   { flags: [], words: 1 },
+  kept:          { flags: [], words: 0 },
+  move:          { flags: [ 'edit', 'in' ], words: 2 },
+  new:           { flags: [], words: 1 },
+  undo:          { flags: [ 'edit' ], words: 1 },
+};
 type Flags = Partial<Record<(typeof FLAGS)[ number ], string>>;

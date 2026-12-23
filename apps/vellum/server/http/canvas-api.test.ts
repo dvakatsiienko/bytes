@@ -82,7 +82,13 @@ it('has a name once in all its repos, and opens none that a checkout doubled', a
     status: 400,
   });
   expect(existsSync(fileOf('twin', 'bytes'))).toBe(false);
-  mkdirSync(join(root, 'bytes/vellum'));
+  // both at once look before either has written
+  const both = await Promise.all([
+    make('race', 'frame'),
+    make('race', 'bytes'),
+  ]);
+  expect(both.map(({ status }) => status)).toEqual([ 200, 400 ]);
+  mkdirSync(join(root, 'bytes/vellum'), { recursive: true });
   writeFileSync(fileOf('twin', 'bytes'), readFileSync(fileOf('twin')));
   expect(await call(canvasApi('twin'))).toMatchObject({
     said:   { error: expect.stringContaining('frame and in bytes') as string },

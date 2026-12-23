@@ -1,0 +1,28 @@
+import type { ServerResponse } from 'node:http';
+
+/** keeps the answer open: a line each time something changes. The browser connects again by itself */
+export const openStream = (
+  listeners: Set<ServerResponse>,
+  res: ServerResponse,
+) => {
+  res.writeHead(200, {
+    'cache-control': 'no-store',
+    'content-type':  'text/event-stream',
+  });
+  res.write(`retry: 500\n${ CHANGED }`);
+  listeners.add(res);
+  // a stream with nothing to say for five minutes is cut by node's own fetch, and the page would say that nobody listens
+  const pulse = setInterval(() => res.write(':\n\n'), PULSE_MS);
+  res.on('close', () => {
+    clearInterval(pulse);
+    listeners.delete(res);
+  });
+};
+
+export const tellAll = (listeners: ReadonlySet<ServerResponse>) => {
+  for (const listener of listeners) listener.write(CHANGED);
+};
+
+const PULSE_MS = 60_000;
+
+const CHANGED = 'data: changed\n\n';

@@ -2,10 +2,12 @@ import { readFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { dirname, join } from 'node:path';
 
+import { canvasName } from '../../wire/index.ts';
 import type { Health } from '../../wire/index.ts';
 import { openCanvases } from '../canvas/index.ts';
 import { askAgain, boardsDirOf, isInside, readAsks } from '../store/index.ts';
 import { routeCanvas } from './canvas-api.ts';
+import { openCanvasNews } from './canvas-news.ts';
 import { decoded, isTrustedRequest, pathInside } from './guards.ts';
 import { routeJob } from './job-api.ts';
 import { openJobs, streamChanges } from './jobs.ts';
@@ -34,6 +36,7 @@ import { send, sendError, sendFile } from './respond.ts';
  *   GET  /api/canvases               the canvases, by name and repo
  *   POST /api/canvases               {name, repo} — a new, empty one
  *   GET  /api/canvases/<name>        its parts, and what is wrong with its file
+ *   GET  /api/canvases/<name>/events  a line each time its file changes, comes or goes
  *   POST /api/canvases/<name>/edit   one change; says whether it is saved, refused or not known
  *   GET  /api/canvases/<name>/kept   the drawings git or a hand replaced
  *   POST /api/canvases/<name>/give-back  {name} — one of them again
@@ -47,7 +50,7 @@ import { send, sendError, sendFile } from './respond.ts';
 export const createVellum = (options: VellumOptions) => {
   const jobs = openJobs(options.health.jobs);
   const canvases = openCanvases(options.canvases);
-  canvases.start();
+  const news = openCanvasNews(options.canvases.repos);
 
   const route = async (req: IncomingMessage, res: ServerResponse) => {
     const { pathname, searchParams } = new URL(req.url ?? '/', 'http://vellum');
@@ -70,8 +73,13 @@ export const createVellum = (options: VellumOptions) => {
 
       return routeJob(job, rest.join('/'), req, res);
     }
-    if (area === 'api' && kind === 'canvases')
+    if (area === 'api' && kind === 'canvases') {
+      const canvas = canvasName.safeParse(decoded(name));
+      if (rest.join('/') === 'events' && req.method === 'GET' && canvas.success)
+        return news.listen(canvas.data, res);
+
       return routeCanvas(canvases, [ name, ...rest ].map(decoded), req, res);
+    }
     if (area === 'api')
       return send(res, 404, { error: `no ${ req.method } ${ pathname }` });
     if (req.method !== 'GET')
@@ -98,7 +106,12 @@ export const createVellum = (options: VellumOptions) => {
       }
       route(req, res).catch((error: unknown) => sendError(res, error));
     },
-    stop: jobs.stop,
+    /** once it listens: a second server finds the port taken, and must not have touched a drawing before */
+    start: canvases.start,
+    stop:  () => {
+      jobs.stop();
+      news.stop();
+    },
   };
 };
 

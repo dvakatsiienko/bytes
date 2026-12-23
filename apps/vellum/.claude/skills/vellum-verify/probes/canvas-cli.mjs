@@ -2,7 +2,7 @@
  * The canvas command against a real server: `node canvas-cli.mjs <port>`. A
  * canvas of 12 parts, one edit of each kind and how much is typed for it; 20
  * commands at once with the server killed under them, three times; a server
- * that dies with the edit in the log. All in its own temp folder. Exit 1 on a miss.
+ * that dies with the edit in the log; 20 commands with no server up. All in its own temp folder. Exit 1 on a miss.
  */
 import { execFile, spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -23,8 +23,9 @@ const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-cli-'));
 for (const dir of [ 'frame', 'bytes', 'jobs' ]) mkdirSync(join(root, dir));
 const file = join(root, 'frame/vellum/map.canvas.json');
 const url = `http://localhost:${ port }`;
+const { VELLUM_URL: _others, ...inherited } = process.env;
 const env = {
-  ...process.env,
+  ...inherited,
   PORT:         String(port),
   VELLUM_DATA:  join(root, 'data'),
   VELLUM_JOBS:  join(root, 'jobs'),
@@ -68,12 +69,27 @@ const kill = (child) =>
     child.on('exit', resolve);
     child.kill('SIGKILL');
   });
+/** a server a command started is no child of this script; its health said its pid */
+const processOf = (pid) => ({
+  kill: () => process.kill(pid, 'SIGKILL'),
+  on:   (_event, resolve) => {
+    const timer = setInterval(() => {
+      try {
+        process.kill(pid, 0);
+      } catch {
+        clearInterval(timer);
+        resolve();
+      }
+    }, 20);
+  },
+});
+/** `to` null: the server of its own port, which it starts when none is up */
 const vellum = (args, to = url) =>
   new Promise((resolve) => {
     execFile(
       process.execPath,
       [ 'cli/vellum.ts', ...args ],
-      { cwd: app, env: { ...env, VELLUM_URL: to } },
+      { cwd: app, env: { ...env, ...(to && { VELLUM_URL: to }) } },
       (error, out, err) =>
         resolve({ code: error?.code ?? 0, err: err.trim(), out: out.trim() }),
     );
@@ -210,6 +226,51 @@ try {
       parts().filter(([ , { text }]) => text === 'said once').length === 1,
     first,
     second,
+  );
+
+  // what a verb can't use is said and nothing is sent
+  const before = readFileSync(file, 'utf8');
+  const useless = [
+    [ 'change', 'b1', '--in', 's1' ],
+    [ 'change', 'b1' ],
+    [ 'move', 'b1', '--size', '300,80' ],
+    [ 'add', 'box', '0,0', 'two', '--line', 'dashed' ],
+    [ 'delete', 'b1', 'b2' ],
+  ];
+  const told = [];
+
+  for (const args of useless)
+    told.push(await vellum([ 'canvas', 'map', ...args ]));
+  check(
+    'a flag or a word a verb has no use for: refused by name, the file the same',
+    told.every(({ code, out }) => code !== 0 && out === '') &&
+      readFileSync(file, 'utf8') === before,
+    told,
+  );
+
+  // with no server up each command starts one: the port lets one in, and the others touch nothing
+  const starts = [];
+
+  for (let time = 0; time < 3; time += 1) {
+    await kill(server);
+    const all = await Promise.all(
+      Array.from({ length: 20 }, (_, n) =>
+        vellum(
+          [ 'canvas', 'map', 'add', 'box', `${ n },${ time }`, `start ${ time }` ],
+          null,
+        ),
+      ),
+    );
+    const { pid } = await fetch(`${ url }/api/health`).then((one) => one.json());
+    server = processOf(pid);
+    starts.push(
+      `${ all.filter(({ code }) => code === 0).length } saved, ${ parts().filter(([ , { text }]) => text === `start ${ time }`).length } in the file`,
+    );
+  }
+  check(
+    `20 commands at once with no server up, three times: ${ starts.join('; ') }`,
+    starts.every((one) => one === '20 saved, 20 in the file'),
+    starts,
   );
 } finally {
   await kill(server);
