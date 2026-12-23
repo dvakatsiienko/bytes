@@ -64,7 +64,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
   `watch-job.ts`: a changed job file, told to those pages as a server-sent event; `guards.ts`: localhost's own names,
   the page's own origin, json alone. `server/main.ts` listens, `server/place.ts` says where: this checkout's port and jobs.
 - `cli/` — the agents' side, a file a verb: `round`, `wait`, `mark`, `replies`, `comments`, `clear`, and `canvas`, which draws (`bun run vellum --help`);
-  `words.ts` is what it prints (`vellum.ts` takes the control characters out of every print), `in-parts.ts` cuts a long print for a Monitor, which drops the rest of a line past 500 characters, the end of a print past 3,000, and whole prints past a dozen in a row. It reads the job's files itself and writes only through the server (`client.ts`), which
+  `picture.ts` shoots a canvas's page in a browser with no window (`agent-browser`, a tool of the mac); `words.ts` is what it prints (`vellum.ts` takes the control characters out of every print), `in-parts.ts` cuts a long print for a Monitor, which drops the rest of a line past 500 characters, the end of a print past 3,000, and whole prints past a dozen in a row. It reads the job's files itself and writes only through the server (`client.ts`), which
   `ensure-server.ts` starts when it is down: the server of the checkout the command sits in, or the one `VELLUM_URL` names.
 - `src/asks/` — the question list: the list, one ask, its note line, the round's status, the keys, the presses.
   `drafts.ts`: words typed and not saved yet, in localStorage under a key with no app name in it.
@@ -131,7 +131,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
 
 Write a parts file in your scratch, a line a part with no place and no size, and `bun run vellum canvas <name> draw bytes <file>` lays it out as a new canvas or names what is wrong; `bun run vellum --help` has the
 file's words, `layout/samples/` four of them. It draws once: from then on change the canvas by one command a part (`add`, `change`, `move`, `delete`). An `add` with no x,y finds a spot, and `canvas <name> tidy` lays all of it out anew, as one edit that `undo` takes back; a part you gave an x,y is pinned and stays, until `free`. `bun run vellum canvas <name>` prints the parts and the link for dima.
-What reads badly after an edit stands in its answer, «a1 runs behind b4», and `canvas <name> check` lists all of it. Commit the file yourself.
+What reads badly after an edit stands in its answer, «a1 runs behind b4», and `canvas <name> check` lists all of it. `canvas <name> picture [id] [light|dark]` prints the path of a png of it: look at it before you send him the link. Commit the file yourself.
 
 ## Gotchas
 

@@ -2,9 +2,10 @@
  * A drawing from a parts file, by the real command: `node canvas-draw.mjs <port>`.
  * The four samples with no server up; a file that can't be laid out, a name that
  * is taken; a server killed in the middle, twelve times: there whole or not there;
- * a drawing changed by hand, tidied and taken back, with two windows open; the words' size when all of it is in sight. All in its own temp folder. Exit 1 on a miss.
+ * a drawing changed by hand, tidied and taken back, with two windows open; the words' size when all of it is in sight;
+ * pictures of it, light and dark. All in its own temp folder. Exit 1 on a miss.
  */
-import { execFile } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
@@ -16,6 +17,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { rectsOf } from '../../../../layout/index.ts';
 import { readCanvas } from '../../../../server/canvas/canvas-file.ts';
 import { serveCanvas } from './canvas-server.mjs';
 import { app, drive } from './drive.mjs';
@@ -282,12 +284,109 @@ try {
     );
     if (!(14 * zoom >= 11 && 12 * zoom >= 10)) small.push([ name, zoom ]);
   }
-  ab('close');
   check(
     'the words are large enough to read when all of it is in sight at 1,440 by 900',
     small.length === 0,
     small,
   );
+
+  // what the pictures show is read from their own pixels, by the parts of the file
+  const front = () =>
+    process.platform === 'darwin'
+      ? execFileSync('lsappinfo', [ 'front' ], { encoding: 'utf8' }).trim()
+      : '';
+  const atFront = front();
+  const fronts = new Set();
+  const watching = setInterval(() => fronts.add(front()), 100);
+  const taken = [];
+
+  for (const asked of [[], [ 'dark' ], [ 's1' ], [ 'b1', 'dark' ]]) {
+    const start = performance.now();
+    const said = await vellum([ 'two-sections', 'picture', ...asked ]);
+    taken.push({ ...said, asked, ms: performance.now() - start });
+  }
+  clearInterval(watching);
+  const drawing = readCanvas(textOf('two-sections')).canvas;
+  const whole = rectsOf(drawing);
+  // nothing of this drawing reaches further out than its parts
+  const corner = [ 'x', 'y' ].map(
+    (side) => Math.min(...[ ...whole.values() ].map((one) => one[ side ])) - 48,
+  );
+  ab('open', `${ url }/canvas`);
+  const off = [];
+
+  for (const { asked, out } of taken.slice(0, 2)) {
+    const png = existsSync(out) ? readFileSync(out).toString('base64') : '';
+    const inside = [ ...whole ].filter(([ id ]) => id.startsWith('b'));
+    js((data) => {
+      globalThis.picture = undefined;
+      const image = new Image();
+      image.addEventListener('load', () => {
+        const canvas = new OffscreenCanvas(image.width, image.height);
+        const ink = canvas.getContext('2d');
+        ink.drawImage(image, 0, 0);
+        globalThis.picture = { ink, w: image.width };
+      });
+      image.src = `data:image/png;base64,${ data }`;
+    }, png);
+    await until(
+      () => js(() => globalThis.picture?.w ?? 0),
+      (wide) => wide > 0,
+    );
+    const right =
+      Math.max(...[ ...whole.values() ].map(({ w, x }) => x + w)) + 48;
+    const steps = js(
+      (parts, [ left, top ], end) => {
+        const { ink, w } = globalThis.picture;
+        const sharp = w / (end - left);
+        const at = (x, y) =>
+          [
+            ...ink.getImageData((x - left) * sharp, (y - top) * sharp, 1, 1)
+              .data,
+          ].slice(0, 3);
+
+        // from just outside its left edge to just inside
+        return parts.map(([ id, { h, x, y }]) => {
+          const [ out, own ] = [ at(x - 5, y + h * 0.7), at(x + 5, y + h * 0.7) ];
+
+          return [
+            id,
+            Math.max(...own.map((one, index) => Math.abs(one - out[ index ]))),
+          ];
+        });
+      },
+      inside,
+      corner,
+      right,
+    );
+    off.push(
+      ...steps.filter(([ , step ]) => step < 8).map((one) => [ asked, one ]),
+    );
+  }
+  check(
+    `pictures of all, a section and a part, light and dark: each a png within 5 s, ${ Math.round(Math.max(...taken.map(({ ms }) => ms))) } ms at most, its path alone, every box where the file has it, the window in front stays`,
+    taken.every(
+      ({ code, err, ms, out }) =>
+        code === 0 &&
+        !err.includes('px high') &&
+        ms < 5000 &&
+        /^\/\S+\.png$/u.test(out) &&
+        readFileSync(out).subarray(1, 4).toString() === 'PNG',
+    ) &&
+      off.length === 0 &&
+      [ ...fronts ].every((one) => one === atFront),
+    taken,
+    off,
+    [ atFront, ...fronts ],
+  );
+  const none = await vellum([ 'two-sections', 'picture', 'b99' ]);
+  check(
+    'a picture of a part that is not there: refused by its name, and no path',
+    none.code === 1 && none.out === '' && none.err.includes('there is no b99'),
+    none,
+  );
+
+  ab('close');
 
   // a big one takes longest, so a kill meets it in the middle
   const big = Array.from(

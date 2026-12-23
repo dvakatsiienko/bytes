@@ -12,7 +12,7 @@ import { Background, ConnectionMode, ReactFlow } from '@xyflow/react';
 
 import { linesIn, rectsOf, routesOf } from '../../layout/index.ts';
 import type { Route } from '../../layout/index.ts';
-import type { CanvasPart } from '../../wire/index.ts';
+import type { CanvasPart, PictureView } from '../../wire/index.ts';
 import { canvasPath, isArrow, isPlaced, kindOf } from '../../wire/index.ts';
 import type { ArrowEdge, PartNode } from '@/canvas/parts';
 import { edgeTypes, Heads, nodeTypes } from '@/canvas/parts';
@@ -36,7 +36,7 @@ import { isTyping, leadOn, letterOf, REFRAME_EVENT } from '@/nav';
  * an agent changes shows while he looks, and his place, zoom and part stay.
  */
 export const Drawing = (props: DrawingProps) => {
-  const { name, selected } = props;
+  const { name, picture, selected } = props;
   const parts: Parts = useMemo(
     () => new Map(Object.entries(props.parts)),
     [ props.parts ],
@@ -124,7 +124,7 @@ export const Drawing = (props: DrawingProps) => {
   const isEmpty = rects.size === 0;
   // once all is deleted, what is drawn next may stand anywhere
   const start = useEffectEvent(() => {
-    const view = partView(undefined);
+    const view = picture ?? partView(undefined);
     shownRef.current = view ? 'part' : 'all';
     setFirst(isEmpty ? undefined : (view ?? wholeView()));
   });
@@ -139,6 +139,7 @@ export const Drawing = (props: DrawingProps) => {
   useEffect(() => show(), [ selected ]);
 
   const refit = useEffectEvent(() => {
+    if (picture) return;
     if (shownRef.current === 'all') goTo(wholeView(), 0);
     // a part he let go of leaves the view where it is, as a place he found himself does
     if (shownRef.current === 'part') goTo(partView(undefined), 0);
@@ -308,12 +309,14 @@ export const Drawing = (props: DrawingProps) => {
       ];
     });
   }, [ parts, routes, selected ]);
+  const isDrawn = usePictureDrawn(picture ? edges.length : undefined);
 
   return (
     <section
       ref = { deskRef }
       aria-label = { `${ name }, a drawing` }
       className = 'drawing absolute inset-0'
+      data-picture = { isDrawn ? 'drawn' : undefined }
       onPointerDown = { handlePress }
       onPointerUp = { handleRelease }>
       <Heads />
@@ -338,6 +341,7 @@ export const Drawing = (props: DrawingProps) => {
           nodeTypes = { nodeTypes }
           panActivationKeyCode = { null }
           panOnScrollSpeed = { 1 }
+          proOptions = {{ hideAttribution: picture !== undefined }}
           selectionKeyCode = { null }
           zIndexMode = 'manual'
           zoomOnDoubleClick = { false }
@@ -348,10 +352,12 @@ export const Drawing = (props: DrawingProps) => {
           onMove = { handleMove }
           onMoveStart = { handleMove }>
           <Background color = 'var(--desk-dot)' gap = { 22 } size = { 2.2 } />
-          <ZoomBar
-            onFit = { () => fit() }
-            onZoom = { (isIn) => zoomBy(isIn ? ZOOM_STEP : 1 / ZOOM_STEP) }
-          />
+          { picture ? null : (
+            <ZoomBar
+              onFit = { () => fit() }
+              onZoom = { (isIn) => zoomBy(isIn ? ZOOM_STEP : 1 / ZOOM_STEP) }
+            />
+          ) }
         </ReactFlow>
       ) : (
         <p className = 'absolute inset-0 grid place-items-center p-6 text-sm text-desk-ink'>
@@ -363,6 +369,28 @@ export const Drawing = (props: DrawingProps) => {
       </p>
     </section>
   );
+};
+
+/** the library draws the arrows after it measured the parts, and the letters come last: a picture waits for both */
+const usePictureDrawn = (arrows: number | undefined) => {
+  const [ isDrawn, setIsDrawn ] = useState(false);
+  useEffect(() => {
+    if (arrows === undefined) return;
+    let frame = 0;
+    const look = () => {
+      if (document.querySelectorAll('.react-flow__edge').length < arrows)
+        frame = requestAnimationFrame(look);
+      else
+        void document.fonts.ready.then(() => {
+          frame = requestAnimationFrame(() => setIsDrawn(true));
+        });
+    };
+    frame = requestAnimationFrame(look);
+
+    return () => cancelAnimationFrame(frame);
+  }, [ arrows ]);
+
+  return isDrawn;
 };
 
 /**
@@ -456,8 +484,10 @@ const STEPS: Record<Way, readonly [number, number]> = {
 const isWay = (key: string): key is Way => key in STEPS;
 
 interface DrawingProps {
-  name:     string;
-  parts:    Readonly<Record<string, CanvasPart>>;
+  name:      string;
+  parts:     Readonly<Record<string, CanvasPart>>;
+  /** where a picture needs it: nothing but the drawing then, and it says when it is all there */
+  picture?:  PictureView | undefined;
   /** the part the path names, which may be gone */
-  selected: string | undefined;
+  selected?: string | undefined;
 }

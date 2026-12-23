@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 
 import type { CanvasView } from '../../wire/index.ts';
-import { canvasesPath, canvasPath } from '../../wire/index.ts';
+import { canvasesPath, canvasPath, pictureIn } from '../../wire/index.ts';
 import { Drawing, useCanvas } from '@/canvas';
 import { isMissing, isUnreachable } from '@/http';
 import { handleLinkClick } from '@/nav';
@@ -24,6 +24,13 @@ export const CanvasPage = (props: CanvasPageProps) => {
   if (!view && isMissing(error))
     return <CanvasList missing = { errorText(error) } />;
   const parts = view?.parts;
+  const picture = pictureIn(location.search);
+  if (picture && parts)
+    return (
+      <main className = 'loupe-desk relative h-dvh overflow-clip'>
+        <Drawing name = { props.name } parts = { parts } picture = { picture } />
+      </main>
+    );
 
   return (
     <main className = 'loupe-desk relative h-dvh overflow-clip'>

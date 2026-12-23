@@ -14,6 +14,8 @@ export {
   canvasApi,
   canvasesPath,
   canvasPath,
+  pictureIn,
+  picturePath,
   commentPath,
   commentsPath,
   jobPath,
@@ -66,6 +68,7 @@ export type {
 export { isOnlyWrapping, NAMING, NOT_DRAWN, NUMBER } from './parts.ts';
 export type { Part } from './parts.ts';
 export type { Address, Found } from './address.ts';
+export type { PictureView } from './links.ts';
 export {
   canvasEdit,
   canvasName,

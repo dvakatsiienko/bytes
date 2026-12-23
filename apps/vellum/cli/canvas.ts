@@ -14,6 +14,7 @@ import type {
   Landed,
 } from '../wire/index.ts';
 import { ensureServer, origin } from './ensure-server.ts';
+import { takePicture } from './picture.ts';
 
 /** a drawing for dima, one short command a change; the server alone writes the file */
 
@@ -36,6 +37,9 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
   ${ CANVAS } <name> tidy [section]     lays it all out anew, or one section, in the order it is read now: ids, words and
                                    arrows stay. a part you gave an x,y is pinned: it stays, and the rest goes round it
   ${ CANVAS } <name> free <id>|all      takes the pin off, so the next tidy may move it
+  ${ CANVAS } <name> picture [id] [light|dark]
+                                   a png of it as dima sees it, or of one section, arrow or part with what stands
+                                   around it, for you to look at; it prints the file's path
   ${ CANVAS } <name> add <kind> [x,y] <words>
                                    box, circle, text, section or board; with no x,y after the last one there, else
                                    its left top corner at x,y, and pinned. in a section (--in s1) that counts from
@@ -94,6 +98,8 @@ export const canvas = async (args: string[]) => {
 
       return;
     }
+    case 'picture':
+      return picture(name, rest);
     case 'kept':
       return kept(name);
     case 'give-back': {
@@ -236,6 +242,30 @@ const draw = async (name: string, repo: string, file: string | undefined) => {
     ].join('\n'),
   );
 };
+
+const picture = async (name: string, asked: readonly string[]) => {
+  const themes = asked.filter((one) => one === 'dark' || one === 'light');
+  const [ id, more ] = asked.filter((one) => one !== 'dark' && one !== 'light');
+  if (more !== undefined || themes.length > 1)
+    throw new Error('picture: one part at most, and light or dark');
+  const { parts: all, why } = await call<CanvasView>(canvasApi(name));
+  const parts = new Map(Object.entries(all ?? {}));
+  if (parts.size === 0) throw new InputError(why ?? `${ name } holds no part`);
+  if (id !== undefined && !parts.has(id))
+    throw new InputError(`there is no ${ id } in ${ name }`);
+  const { file, letters } = await takePicture(origin, {
+    id,
+    name,
+    parts,
+    theme: themes[ 0 ] ?? 'light',
+  });
+  console.log(file);
+  if (letters < READABLE_PX)
+    console.error(
+      `vellum: its words are ${ letters } px high, too small to read: take one section or part`,
+    );
+};
+const READABLE_PX = 10;
 
 const kept = async (name: string) => {
   const drawings = await call<KeptDrawing[]>(canvasApi(name, 'kept'));
@@ -505,6 +535,7 @@ const TAKEN: Record<
   free:          { flags: [ 'edit' ], words: 1 },
   'give-back':   { flags: [], words: 1 },
   kept:          { flags: [], words: 0 },
+  picture:       { flags: [], words: 2 },
   move:          { flags: [ 'edit', 'in' ], words: 2 },
   new:           { flags: [], words: 1 },
   tidy:          { flags: [ 'edit' ], words: 1 },

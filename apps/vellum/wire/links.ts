@@ -81,3 +81,22 @@ export const canvasesPath = `/${ CANVAS }`;
 /** a canvas, or one part of it */
 export const canvasPath = (name: string, part?: string) =>
   `${ canvasesPath }/${ encodeURIComponent(name) }${ part === undefined ? '' : `/${ part }` }`;
+
+/** a canvas with nothing over it, put where a picture of it needs it: `?picture=<x>,<y>,<scale>` */
+export const picturePath = (name: string, { scale, x, y }: PictureView) =>
+  `${ canvasPath(name) }?picture=${ [ x, y, scale ].join() }`;
+export const pictureIn = (search: string): PictureView | undefined => {
+  const [ x, y, scale ] = (new URLSearchParams(search).get('picture') ?? '')
+    .split(',')
+    .map(Number);
+
+  return x !== undefined && y !== undefined && scale !== undefined && scale > 0
+    ? { scale, x, y }
+    : undefined;
+};
+
+export interface PictureView {
+  scale: number;
+  x:     number;
+  y:     number;
+}
