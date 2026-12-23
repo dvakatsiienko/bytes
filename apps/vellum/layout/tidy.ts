@@ -133,12 +133,14 @@ const tidyOnce = (parts: Parts, section?: string): Tidied => {
   const before = new Set(
     section === undefined ? [] : faultsOf(parts).map((one) => sayFault(one)),
   );
-  /** an arrow has no place of its own, so it is laid out anew when both its ends are */
+  /** an arrow has no place of its own: it is laid out anew when both its ends are, and one of them can move */
   const isLaid = (id: string, places: ReadonlyMap<string, unknown>) => {
     const part = parts.get(id);
 
     return part && isArrow(part)
-      ? places.has(part.from) && places.has(part.to)
+      ? places.has(part.from) &&
+          places.has(part.to) &&
+          !(kept.has(part.from) && kept.has(part.to))
       : places.has(id);
   };
   const isStuck = (one: Fault) => one.parts.every((id) => kept.has(id));

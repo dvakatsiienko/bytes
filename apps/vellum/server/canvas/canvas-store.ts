@@ -142,12 +142,13 @@ export const createCanvasStore = ({
           file,
           text,
           () => !isLink() && textNow(file) === undefined,
-          () => {},
+          // before the file: a death between the two costs only the undos of a drawing that is gone
+          async () => {
+            if (edits.size > 0 && textNow(file) === undefined)
+              await logDrawnAnew(log);
+          },
         );
-        if (isMade) {
-          if (edits.size > 0) await logDrawnAnew(log);
-          await versions.see(text, 'other');
-        }
+        if (isMade) await versions.see(text, 'other');
 
         return isMade;
       }),

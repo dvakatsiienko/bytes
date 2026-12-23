@@ -460,7 +460,7 @@ const edit = async (name: string, verb: string, asked: Asked) => {
       const more =
         also.length > MANY_IDS ? countOf(also.length) : also.join(' ');
       const which = [ part, more ].filter(Boolean).join(' with ');
-      const parts = verb === 'delete' ? undefined : await partsNow(name);
+      const parts = await partsNow(name);
       const was = part === undefined ? undefined : before?.get(part);
       const is = part === undefined ? undefined : parts?.get(part);
       const isLoose = isPlaced(was) && was.pin && isPlaced(is) && !is.pin;

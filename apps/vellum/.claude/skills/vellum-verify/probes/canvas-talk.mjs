@@ -67,9 +67,11 @@ const look = () =>
       return { h, w, x, y };
     };
     const line = document.querySelector('[data-line*="/open/"]');
+    // not there yet on a page that still loads
+    const desk = document.querySelector('.drawing');
 
     return {
-      desk:  boxOf(document.querySelector('.drawing')),
+      desk:  desk && boxOf(desk),
       focus: document.activeElement?.dataset?.line ?? null,
       line:  line && {
         ...boxOf(line.closest('.slab')),
