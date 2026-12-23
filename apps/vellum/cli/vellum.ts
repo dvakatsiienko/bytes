@@ -51,7 +51,8 @@ const usage = `vellum <verb> <job dir> — the agents' side of vellum
                                    the same call again adds nothing; a refused one is named, exit 1
   comments <job> open --as <name> <board> <element> <words>
                                    a comment of your own; <element> is its data-vellum number, its id or
-                                   words on it, and one that fits several lists them
+                                   words on it, and one that fits several lists them. begin with your
+                                   question: dima sees the first words, large, before anything else
 
 ${ canvasUsage }
 
