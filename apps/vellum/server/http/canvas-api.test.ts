@@ -364,11 +364,18 @@ it('runs a design board under a key of its own, with the files of its folder alo
   });
   const { said } = await call(canvasApi('boards', 'boards'));
   expect(said).toEqual({
-    d1: { file: 'a.dc.html', h: 9, job: 'one', title: 'a.dc.html', w: 9 },
-    d2: { why: 'one has no board gone.dc.html' },
+    d1: {
+      file:     'a.dc.html',
+      h:        9,
+      job:      'one',
+      title:    'a.dc.html',
+      w:        9,
+      pictures: {},
+    },
+    d2: { why: 'one has no board gone.dc.html', pictures: {} },
     // his answers lie there too
-    d3: { why: 'bare has no folder of its own for its boards' },
-    d4: { why: 'there is no job nowhere here' },
+    d3: { why: 'bare has no folder of its own for its boards', pictures: {} },
+    d4: { why: 'there is no job nowhere here', pictures: {} },
   });
 
   for (const id of [ 'd2', 'd3', 'd4', 'b1' ])
@@ -382,7 +389,9 @@ it('runs a design board under a key of its own, with the files of its folder alo
       headers: { 'sec-fetch-dest': dest },
     });
   const framed = await get('a.dc.html', 'iframe');
-  expect(await framed.text()).toMatch(/^<head><script>.*<\/script><\/head>a$/u);
+  expect(await framed.text()).toMatch(
+    /^<script>.*<\/script><head><\/head>a$/su,
+  );
   expect(framed.headers.get('content-security-policy')).toContain(
     'sandbox allow-scripts;',
   );

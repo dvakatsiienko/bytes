@@ -4,14 +4,19 @@ import { dirname, join } from 'node:path';
 
 import { canvasName } from '../../wire/index.ts';
 import type { Health } from '../../wire/index.ts';
-import { openAwake } from '../awake/index.ts';
+import { openAwake, openPictures } from '../awake/index.ts';
 import { openCanvases } from '../canvas/index.ts';
 import { isInside } from '../inside.ts';
 import { askAgain, boardsDirOf, readAsks } from '../store/index.ts';
 import { sendAwake } from './awake-api.ts';
 import { routeCanvas } from './canvas-api.ts';
 import { openCanvasNews } from './canvas-news.ts';
-import { decoded, isTrustedRequest, pathInside } from './guards.ts';
+import {
+  decoded,
+  isAskedFromElsewhere,
+  isTrustedRequest,
+  pathInside,
+} from './guards.ts';
 import { routeJob } from './job-api.ts';
 import { openJobs, streamChanges } from './jobs.ts';
 import type { OpenJob } from './jobs.ts';
@@ -49,6 +54,9 @@ import { send, sendError, sendFile } from './respond.ts';
  *   GET  /api/canvases/<name>/boards         the design board each board part means, or why there is none
  *   POST /api/canvases/<name>/boards/wake    {id} — that board runs, under a key of its own
  *   POST /api/canvases/<name>/boards/sleep   {key} — and the key is dead
+ *   POST /api/canvases/<name>/boards/in-view {ids, theme} — he looks at them, so their pictures are kept new
+ *   GET  /api/canvases/<name>/boards/<id>/<theme>.png   a board's picture
+ *   GET  /awake/<key>/               the page a picture of it is taken in
  *   GET  /awake/<key>/<file>         a file of a board that runs on a canvas, locked: `awake/awake.ts`
  *   GET  /boards/<job>/<file>        a board file, its assets, and `support.js` (the runtime)
  *   GET  anything else               the built page
@@ -62,10 +70,13 @@ export const createVellum = (options: VellumOptions) => {
   const canvases = openCanvases(options.canvases);
   const news = openCanvasNews(options.canvases.repos);
   const awake = openAwake(options.runtime);
+  const pictures = openPictures(awake);
 
   const route = async (req: IncomingMessage, res: ServerResponse) => {
     const { pathname, searchParams } = new URL(req.url ?? '/', 'http://vellum');
     const [ , area = '', kind, name = '', ...rest ] = pathname.split('/');
+    if ([ 'api', 'boards' ].includes(area) && isAskedFromElsewhere(req))
+      return send(res, 403, { error: 'only vellum’s own page asks for that' });
     if (area === 'api' && kind === 'health')
       return send(res, 200, {
         ...options.health,
@@ -91,7 +102,7 @@ export const createVellum = (options: VellumOptions) => {
         return news.listen(canvas.data, res, searchParams.has('wait'));
 
       return routeCanvas(
-        { awake, canvases, jobs, news },
+        { awake, canvases, jobs, news, pictures },
         [ name, ...rest ].map(decoded),
         req,
         res,
@@ -136,6 +147,7 @@ export const createVellum = (options: VellumOptions) => {
     stop:  () => {
       jobs.stop();
       news.stop();
+      pictures.stop();
     },
   };
 };

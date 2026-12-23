@@ -5,6 +5,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import type { CanvasEdit, Landed } from '../../wire/index.ts';
 import { createTurns } from '../turns.ts';
+import { besideOf, swapIf } from '../write-whole.ts';
 import { readCanvas, textOf } from './canvas-file.ts';
 import type { Canvas, CanvasRead } from './canvas-file.ts';
 import {
@@ -20,7 +21,6 @@ import type { Edits, NewEdit } from './edit-log.ts';
 import { applyEdit, applyUndo, drawingOf, isIn, looseArrows } from './edit.ts';
 import type { Highest } from './edit.ts';
 import { createVersions } from './versions.ts';
-import { besideOf, swapIf } from './write-whole.ts';
 
 /**
  * One canvas on disk. The file is git's: whoever changes it is right, and an

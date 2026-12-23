@@ -44,7 +44,10 @@ export const findBoard = async (
 /** where a job lies, if the server has it */
 type JobDir = (job: string) => Promise<string | undefined>;
 
-export type FoundBoard = Extract<BoardOnCanvas, { file: string }> & {
+export type FoundBoard = Omit<
+  Extract<BoardOnCanvas, { file: string }>,
+  'pictures'
+> & {
   /** the folder it lies in: all its files, and nothing beside them, are its own */
   dir: string;
 };

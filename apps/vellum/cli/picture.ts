@@ -1,12 +1,11 @@
-import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { promisify } from 'node:util';
 
 import { linesIn, rectsOf, routesOf } from '../layout/index.ts';
 import type { Rect } from '../layout/index.ts';
+import { browse } from '../server/browser.ts';
 import { InputError } from '../server/errors.ts';
 import { isArrow, kindOf, picturePath } from '../wire/index.ts';
 import type { CanvasPart } from '../wire/index.ts';
@@ -33,8 +32,6 @@ export const takePicture = async (
 
   try {
     await browse(session, [
-      '--headed',
-      'false',
       '--color-scheme',
       theme,
       'set',
@@ -118,33 +115,6 @@ const common = (one: Rect, other: Rect): Rect => {
     x,
     y,
   };
-};
-
-/** a call that is stopped halfway closes nothing, so the browser goes by itself after a minute */
-const browse = async (session: string, args: readonly string[]) => {
-  // a tool of the mac, no package of this repo
-  const browser = 'agent-browser';
-  // a setting of the shell could mean a browser that is open on his screen
-  const env = Object.fromEntries(
-    Object.entries(process.env).filter(
-      ([ name ]) => !name.startsWith('AGENT_BROWSER_'),
-    ),
-  );
-  await promisify(execFile)(
-    browser,
-    [ '--session', session, '--idle-timeout', '1m', ...args ],
-    {
-      env,
-      timeout: 20_000,
-    },
-  ).catch((error: NodeJS.ErrnoException & { stderr?: string }) => {
-    throw new Error(
-      error.code === 'ENOENT'
-        ? 'a picture needs agent-browser: brew install agent-browser'
-        : `no picture: ${ error.stderr?.trim() || error.message }`,
-      { cause: error },
-    );
-  });
 };
 
 /** the long side of a picture; a larger one is made smaller by whoever looks at it, and its words go */

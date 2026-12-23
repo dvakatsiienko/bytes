@@ -43,6 +43,7 @@ export const openCanvases = ({ data, repos }: Places) => {
         () => store.read(),
       ),
       name,
+      picturesDir: join(dirOf(repo, name), 'boards'),
       repo,
       store,
     };
@@ -208,8 +209,10 @@ interface Repo {
 }
 
 export interface Canvas {
-  comments: ReturnType<typeof openCanvasComments>;
-  name:     string;
-  repo:     string;
-  store:    ReturnType<typeof createCanvasStore>;
+  comments:    ReturnType<typeof openCanvasComments>;
+  name:        string;
+  /** of its design boards */
+  picturesDir: string;
+  repo:        string;
+  store:       ReturnType<typeof createCanvasStore>;
 }

@@ -231,9 +231,19 @@ export interface KeptDrawing {
 }
 
 /** the design board a part of a canvas means, or why there is none */
-export type BoardOnCanvas =
+export type BoardOnCanvas = (
   | { file: string; h: number; job: string; title: string; w: number }
-  | { why: string };
+  | { why: string }
+) & {
+  /** the pictures there are of it, each by when it was taken */
+  pictures: Partial<Record<Theme, number>>;
+};
+
+const theme = z.enum([ 'dark', 'light' ]);
+export type Theme = z.infer<typeof theme>;
+/** the boards he has in view, told again while he looks: only of these a picture is taken */
+export const inViewBody = z.object({ ids: z.array(partId).max(200), theme });
+export const themeName = theme;
 
 /** a board runs only while he uses it: woken by the id of its part, let go by its key */
 export const wakeBody = z.object({ id: partId });
@@ -247,3 +257,4 @@ export interface AwakeBoard {
 
 /** all a board that is awake can say to the page round it */
 export const ESC_FROM_BOARD = 'vellum: esc';
+export const DRAWN_IN_BOARD = 'vellum: drawn';

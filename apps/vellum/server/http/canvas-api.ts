@@ -7,26 +7,28 @@ import {
   claimBody,
   giveBackBody,
   handoversBody,
+  inViewBody,
   newCanvasBody,
   printedBody,
   readCommentsBody,
   sendBody,
   sleepBody,
+  themeName,
   wakeBody,
 } from '../../wire/index.ts';
 import type { AwakeBoard, CanvasView, KeptDrawing } from '../../wire/index.ts';
-import { findBoard } from '../awake/index.ts';
-import type { openAwake } from '../awake/index.ts';
+import { findBoard, pathOf } from '../awake/index.ts';
+import type { openAwake, openPictures } from '../awake/index.ts';
 import type { openCanvases } from '../canvas/index.ts';
 import { InputError } from '../store/index.ts';
 import { boardsOn } from './awake-api.ts';
 import type { openCanvasNews } from './canvas-news.ts';
 import type { openJobs } from './jobs.ts';
-import { asked, readBody, send } from './respond.ts';
+import { asked, readBody, send, sendFile } from './respond.ts';
 
 /** what can be asked of the canvases; `path` is what follows `/api/canvases`. The page and the command edit by the same call */
 export const routeCanvas = async (
-  { awake, canvases, jobs, news }: Rooms,
+  { awake, canvases, jobs, news, pictures }: Rooms,
   [ name = '', ...rest ]: readonly string[],
   req: IncomingMessage,
   res: ServerResponse,
@@ -45,13 +47,32 @@ export const routeCanvas = async (
   }
   const canvas = await canvases.find(name);
   if ('why' in canvas) return send(res, 404, { error: canvas.why });
-  const { comments, repo, store } = canvas;
+  const { comments, picturesDir, repo, store } = canvas;
   /** every page and every `wait` on it reads it again */
   const told = <T>(said: T) => {
     news.tell(name);
 
     return said;
   };
+
+  const [ area, id = '', file = '' ] = rest;
+  if (req.method === 'GET' && area === 'boards' && file !== '') {
+    const theme = themeName.safeParse(file.replace(/\.png$/u, ''));
+    const part = (await store.read()).drawn?.get(id);
+    const isSent =
+      theme.success &&
+      part !== undefined &&
+      'board' in part &&
+      (await sendFile(
+        res,
+        pathOf(picturesDir, part.board, theme.data),
+        // its address says when it was taken
+        'max-age=31536000, immutable',
+      ));
+    if (!isSent) send(res, 404, { error: `no picture of ${ id }` });
+
+    return;
+  }
 
   switch (`${ req.method } ${ rest.join('/') }`) {
     case 'GET ': {
@@ -80,7 +101,11 @@ export const routeCanvas = async (
       return send(
         res,
         200,
-        await boardsOn((await store.read()).drawn ?? new Map(), jobs),
+        await boardsOn(
+          (await store.read()).drawn ?? new Map(),
+          jobs,
+          picturesDir,
+        ),
       );
     case 'POST boards/wake': {
       const { id } = asked(wakeBody, await readBody(req));
@@ -95,6 +120,26 @@ export const routeCanvas = async (
         file: board.file,
         key:  awake.wake(board),
       } satisfies AwakeBoard);
+    }
+    case 'POST boards/in-view': {
+      const { ids, theme } = asked(inViewBody, await readBody(req));
+      const { drawn } = await store.read();
+      await Promise.all(
+        ids.map(async (id) => {
+          const part = drawn?.get(id);
+          if (!part || !('board' in part)) return;
+          const board = await findBoard(jobs.dirOf, part.board);
+          if ('why' in board) return;
+          await pictures.inView(picturesDir, part.board, {
+            board,
+            onNew:  () => news.tell(name),
+            origin: `http://${ req.headers.host }`,
+            theme,
+          });
+        }),
+      );
+
+      return send(res, 200, { ok: true });
     }
     case 'POST boards/sleep':
       awake.sleep(asked(sleepBody, await readBody(req)).key);
@@ -170,4 +215,5 @@ interface Rooms {
   canvases: ReturnType<typeof openCanvases>;
   jobs:     ReturnType<typeof openJobs>;
   news:     ReturnType<typeof openCanvasNews>;
+  pictures: ReturnType<typeof openPictures>;
 }

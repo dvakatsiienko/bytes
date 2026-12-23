@@ -1,0 +1,214 @@
+import { createHash, randomUUID } from 'node:crypto';
+import { mkdir, readFile, rename, rm } from 'node:fs/promises';
+import { join } from 'node:path';
+
+import type { Theme } from '../../wire/index.ts';
+import { browse } from '../browser.ts';
+import { createTurns } from '../turns.ts';
+import { writeWhole } from '../write-whole.ts';
+import { stampOf } from './awake.ts';
+import type { Asked, openAwake } from './awake.ts';
+import type { FoundBoard } from './find-board.ts';
+
+/**
+ * The pictures of design boards, light and dark apart, kept beside a canvas's
+ * edits and never in a repo. One is taken only while its board is in view: the
+ * first at once, a new one when a file the board asked for was saved and all of
+ * them have been still for a while. A picture stays until the new one is whole.
+ */
+export const openPictures = (awake: ReturnType<typeof openAwake>) => {
+  const inTurn = createTurns();
+  /** by its file */
+  const watched = new Map<string, Watched>();
+  const session = `vellum-boards-${ process.pid }-${ randomUUID().slice(0, 4) }`;
+  let waiting = 0;
+  let timer: ReturnType<typeof setInterval> | undefined;
+
+  const take = async (one: Watched) => {
+    const { board, origin, theme } = one;
+    const key = awake.wake(board);
+    const made = `${ one.path }.new.png`;
+    let asked: Asked = new Map();
+    try {
+      await mkdir(join(one.path, '..'), { recursive: true });
+      const scale = Math.min(1, MOST_PX / Math.max(board.w, board.h));
+      await browse(session, [
+        'set',
+        'viewport',
+        ...[ Math.round(board.w), Math.round(board.h), scale ].map(String),
+      ]);
+      await browse(session, [ 'set', 'media', theme ]);
+      await browse(session, [ 'open', `${ origin }/awake/${ key }/` ]);
+      await browse(session, [ 'wait', '[data-board="drawn"]' ]);
+      await browse(session, [ 'screenshot', made ]);
+    } catch (error) {
+      await rm(made, { force: true });
+      throw error;
+    } finally {
+      asked = awake.sleep(key);
+    }
+    const of: Taken = {
+      at:    Date.now(),
+      asked: Object.fromEntries(asked),
+      size:  sizeOf(board),
+    };
+    // a death between the two only has it taken again
+    await rename(made, one.path);
+    await writeTaken(one.path, of);
+    one.taken = of;
+  };
+
+  const look = () => {
+    const now = Date.now();
+
+    for (const [ path, one ] of watched) {
+      if (one.isWaiting) continue;
+      if (now > one.until) {
+        watched.delete(path);
+        continue;
+      }
+      if (!isDue(one, now)) continue;
+      one.isWaiting = true;
+      waiting += 1;
+      inTurn(() => take(one))
+        .then(one.onNew, (error: unknown) => {
+          // said once, and tried again when a file changes or after a while
+          one.failed = { at: Date.now(), now: one.now };
+          console.error(
+            `vellum: ${ one.board.job }/${ one.board.file }: ${ error instanceof Error ? error.message : String(error) }`,
+          );
+        })
+        .finally(() => {
+          one.isWaiting = false;
+          waiting -= 1;
+          // a board that never rests would run on in there
+          if (waiting === 0)
+            inTurn(async () => {
+              if (waiting === 0)
+                await browse(session, [ 'close' ]).catch(() => undefined);
+            });
+        });
+    }
+    if (watched.size === 0) {
+      clearInterval(timer);
+      timer = undefined;
+    }
+  };
+
+  return {
+    /** he looks at it now, and tells so again while he does */
+    inView: async (dir: string, says: string, seen: Seen) => {
+      const path = pathOf(dir, says, seen.theme);
+      const known = watched.get(path);
+      const until = Date.now() + IN_VIEW_MS;
+      if (known) Object.assign(known, seen, { until });
+      else {
+        const taken = await readTaken(path);
+        if (!watched.has(path))
+          watched.set(path, {
+            ...seen,
+            isWaiting: false,
+            now:       '',
+            path,
+            since:     0,
+            taken,
+            until,
+          });
+      }
+      timer ??= setInterval(look, LOOK_MS).unref();
+      look();
+    },
+    stop: () => clearInterval(timer),
+  };
+};
+
+/** its files, and since when they are as they are; true when the picture shows something older */
+const isDue = (one: Watched, now: number) => {
+  const { board, taken } = one;
+  const files = Object.keys(taken?.asked ?? {});
+  const stamps = files.map((file) => `${ file } ${ stampOf(file) }`);
+  const is = [ sizeOf(board), ...stamps ].join('\n');
+  if (is !== one.now) {
+    one.now = is;
+    one.since = now;
+  }
+  if (one.failed?.now === is && now - one.failed.at < AGAIN_MS) return false;
+  if (!taken) return true;
+  const was = [
+    taken.size,
+    ...files.map((file) => `${ file } ${ taken.asked[ file ] }`),
+  ].join('\n');
+
+  return is !== was && now - one.since >= STILL_MS;
+};
+
+const sizeOf = ({ h, w }: FoundBoard) => `${ w } ${ h }`;
+
+/** where a picture lies: by the words of the part, so two parts that show one board share it, and a board that is gone keeps it */
+export const pathOf = (dir: string, says: string, theme: Theme) =>
+  join(
+    dir,
+    `${ createHash('sha1').update(says).digest('hex').slice(0, 16) }-${ theme }.png`,
+  );
+
+/** when each picture of a board was taken */
+export const picturesOf = async (dir: string, says: string) =>
+  Object.fromEntries(
+    (
+      await Promise.all(
+        ([ 'dark', 'light' ] as const).map(async (theme) => {
+          const taken = await readTaken(pathOf(dir, says, theme));
+
+          return taken ? [ [ theme, taken.at ] as const ] : [];
+        }),
+      )
+    ).flat(),
+  );
+
+/** a picture with no such file, or one nobody can read, is taken again */
+const readTaken = async (path: string): Promise<Taken | undefined> => {
+  try {
+    return JSON.parse(await readFile(`${ path }.json`, 'utf8')) as Taken;
+  } catch {
+    return undefined;
+  }
+};
+const writeTaken = (path: string, taken: Taken) =>
+  writeWhole(`${ path }.json`, JSON.stringify(taken));
+
+/** the long side of a picture; it is shown far smaller */
+const MOST_PX = 2400;
+const LOOK_MS = 1000;
+const STILL_MS = 5000;
+/** a page tells what he looks at more often than this */
+const IN_VIEW_MS = 15_000;
+const AGAIN_MS = 60_000;
+
+/** what a picture was taken of */
+interface Taken {
+  asked: Record<string, string>;
+  at:    number;
+  size:  string;
+}
+
+interface Seen {
+  board:  FoundBoard;
+  /** the canvas's pages are told */
+  onNew:  () => void;
+  /** this server, as the browser reaches it */
+  origin: string;
+  theme:  Theme;
+}
+
+interface Watched extends Seen {
+  /** the last try that gave no picture, and what its files were */
+  failed?:   { at: number; now: string };
+  isWaiting: boolean;
+  /** its files and its size, as they were at the last look */
+  now:       string;
+  path:      string;
+  /** since when `now` is so */
+  since:     number;
+  taken:     Taken | undefined;
+  until:     number;
+}

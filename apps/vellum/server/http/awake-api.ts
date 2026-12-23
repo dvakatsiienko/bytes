@@ -2,7 +2,13 @@ import { readFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import type { BoardOnCanvas, CanvasPart } from '../../wire/index.ts';
-import { findBoard, lockOf, withEsc } from '../awake/index.ts';
+import {
+  findBoard,
+  lockOf,
+  picturesOf,
+  pictureStage,
+  withOurLine,
+} from '../awake/index.ts';
 import type { FoundBoard, openAwake } from '../awake/index.ts';
 import { decoded } from './guards.ts';
 import type { openJobs } from './jobs.ts';
@@ -12,15 +18,19 @@ import { send, sendFile } from './respond.ts';
 export const boardsOn = async (
   parts: ReadonlyMap<string, CanvasPart>,
   jobs: Jobs,
+  picturesDir: string,
 ): Promise<Record<string, BoardOnCanvas>> =>
   Object.fromEntries(
     await Promise.all(
       [ ...parts ].flatMap(([ id, part ]) =>
         'board' in part
           ? [
-              findBoard(jobs.dirOf, part.board).then((found) => [
+              Promise.all([
+                findBoard(jobs.dirOf, part.board),
+                picturesOf(picturesDir, part.board),
+              ]).then(([ found, pictures ]) => [
                 id,
-                'why' in found ? found : shownOf(found),
+                { ...('why' in found ? found : shownOf(found)), pictures },
               ]),
             ]
           : [],
@@ -29,7 +39,7 @@ export const boardsOn = async (
   );
 
 /** where a disk path is no page's business */
-const shownOf = ({ file, h, job, title, w }: FoundBoard): BoardOnCanvas => ({
+const shownOf = ({ file, h, job, title, w }: FoundBoard) => ({
   file,
   h,
   job,
@@ -48,6 +58,18 @@ export const sendAwake = async (
   const { host = '' } = req.headers;
   const lock = lockOf(host, key, runtime);
   const dest = req.headers[ 'sec-fetch-dest' ];
+  const board = awake.boardOf(key);
+  if (path.join('') === '' && board) {
+    const { headers, html } = pictureStage(host, key, board);
+    res.writeHead(200, {
+      ...headers,
+      'cache-control': 'no-store',
+      'content-type':  'text/html; charset=utf-8',
+    });
+    res.end(html);
+
+    return;
+  }
   // in a tab of its own nothing would stop it from leading that tab away; in a frame the page round it does
   if (dest === 'document')
     return send(res, 403, { error: 'a board on a canvas opens only there' });
@@ -61,7 +83,7 @@ export const sendAwake = async (
           'cache-control': 'no-store',
           'content-type':  'text/html; charset=utf-8',
         });
-        res.end(withEsc(html, host));
+        res.end(withOurLine(html, host));
 
         return;
       }

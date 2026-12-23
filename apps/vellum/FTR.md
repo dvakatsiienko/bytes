@@ -281,10 +281,15 @@
   - given a board part `<job>/<file>`
   - then vellum says which board it is, or why there is none: no such job, no such board, a job with no folder of its own for its boards; and it writes nothing in the job
   - given a board that is awake and whose script is hostile
-  - then it reaches no call of vellum, no other job, not the page round it, not the web but the fonts and the runtime's scripts, keeps nothing, opens no window, leads neither the page nor itself away, and in a tab of its own it does not run
+  - then it reaches no call of vellum, no other job, not the page round it, loads nothing from the web but the fonts and the runtime's scripts, keeps nothing, opens no window, leads neither the page nor itself away, and in a tab of its own it does not run
+  - and what no browser can stop, a prerender link and WebRTC, could tell the web what stands in the board's own folder, and nothing else
   - and it looks as in the loupe, and Esc pressed in it reaches the page
   - given it is let go
   - then its address is dead
+  - given boards in view
+  - then each gets a picture of its whole page, light or dark as he looks, one after another, nine within 30 s; one that never rests is taken as it is after 8 s
+  - given a stylesheet two of them share is saved ten times in 10 s
+  - then each of the two gets one new picture and the others none; the old one stays until the new one is whole, over a killed server too
   - decision: locked in on a canvas only, the loupe's boards stay as they are until their own piece (clio, 2026-12-23)
 - ✅ no edit is lost, and none lands twice
   - given 20 edits at once and the server killed among them

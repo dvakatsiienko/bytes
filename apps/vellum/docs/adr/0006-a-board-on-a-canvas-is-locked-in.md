@@ -4,7 +4,7 @@ A design board is a page with somebody's script in it. In the loupe it is served
 
 ## Considered options
 
-- **`sandbox` on the iframe alone** — enough in our page, and nothing in a tab or in any other frame that opens the same address. In the answer it holds wherever that is opened.
+- **`sandbox` on the iframe alone** — nothing in a tab or in any other frame that opens the same address. In the answer it holds wherever that is opened. The frame has it too: a board can lead its frame to another address, and what comes back from there carries no lock of ours.
 - **a second port for boards** — another origin, so the page is safe, but the board keeps an origin: storage, a service worker, and calls between two boards.
 - **the loupe's way, with trust** — no work, until a branch brings a drawing that names a board which writes as dima.
 
@@ -12,6 +12,6 @@ A design board is a page with somebody's script in it. In the loupe it is served
 
 - the page can't look into such a board, so no ring and no comment on an element there: a comment holds to the whole part, and the loupe is one press away.
 - keys pressed in it stay in it. The copy that is served, never the file, carries one line that tells the page of Esc.
-- `sandbox` lets a frame lead itself away, so the page allows its frames vellum's own address alone (`frame-src 'self'`), and the server refuses a board that is opened in a tab.
+- `sandbox` lets a frame lead itself away, so three things hold it: the page allows its frames vellum's own address alone (`frame-src 'self'`); every frame such a board stands in has `sandbox="allow-scripts"`, which stays with the frame wherever it is led; and `/api` and `/boards` answer no request the browser says is not from vellum's page. Without the last two a board could lead itself to its own file under `/boards/` and run there with vellum's rights. The server refuses a board that is opened in a tab.
 - a board is drawn as in the loupe: all 99 of the studio's gave the same picture both ways (23 Dec 2026).
-- not closed: a browser has no working rule against WebRTC, so a board could tell a server on the web what stands in its own folder. It can read nothing else.
+- not closed: no rule of a browser stops WebRTC or `<link rel="prerender">`, so a board could tell a server on the web what stands in its own folder. It can read nothing else.

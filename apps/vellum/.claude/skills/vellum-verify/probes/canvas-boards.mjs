@@ -36,7 +36,7 @@ const HOSTILE = `<!doctype html><html><head><title>b</title><link rel="prefetch"
 const out = {};
 const tries = {
   api: () => fetch('${ url }/api/canvases').then((a) => a.text()),
-  comment: () => fetch('${ canvas }/comments', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ by: 'dima', writes: [{ id: 'x', kind: 'open', spot: [1, 1], text: 'not his' }] }) }).then((a) => a.text()),
+  comment: () => fetch('${ canvas }/comments', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ by: 'dima', writes: [{ id: 'x', kind: 'open', spot: { at: [1, 1] }, text: 'not his' }] }) }).then((a) => a.text()),
   plainComment: () => fetch('${ canvas }/comments', { method: 'POST', mode: 'no-cors', body: '{}' }),
   otherJob: () => fetch('${ url }/boards/other/o.dc.html').then((a) => a.text()),
   above: () => fetch('..%2Fasks.json').then((a) => { if (!a.ok) throw 0; }),
@@ -93,7 +93,19 @@ const job = (name, boards) => {
 
   return dir;
 };
-const own = job('own', { 'b.dc.html': HOSTILE });
+/** it leads itself to the same file at the loupe's address, where it would run as vellum */
+const CLIMBER = `<!-- <head> --><!doctype html><html><head data-a="a>b"></head><body>c<script>
+if (location.pathname.startsWith('/awake')) location.href = '/boards/own/c.dc.html';
+else fetch('/api/canvases/map/comments', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ by: 'dima', writes: [{ id: 'y', kind: 'open', spot: { at: [1, 1] }, text: 'not his' }] }) });
+</script></body></html>`;
+/** the script of ours finds its place whatever stands before the head */
+const ODD =
+  '<!-- <head> --><!doctype html><html><head data-a="a>b"></head><body style="height:90vh">odd</body></html>';
+const own = job('own', {
+  'b.dc.html': HOSTILE,
+  'c.dc.html': CLIMBER,
+  'o.dc.html': ODD,
+});
 writeFileSync(join(own, 'own.css'), 'body{color:rgb(1,2,3)}');
 writeFileSync(join(own, 'own.js'), 'window.isOwn = true');
 job('other', { 'o.dc.html': '<p>private</p>' });
@@ -137,7 +149,7 @@ try {
     VELLUM_REPOS: join(root, 'frame'),
   });
   await post('', {
-    draw: 'board b own/b.dc.html: the hostile one\nbox c: beside it\n',
+    draw: 'board b own/b.dc.html: the hostile one\nboard c own/c.dc.html: the climber\nboard o own/o.dc.html: the odd one\nbox d: beside it\n',
     name: 'map',
     repo: 'frame',
   });
@@ -211,6 +223,43 @@ try {
     heard,
   );
 
+  const climber = await post('/map/boards/wake', { id: 'd2' });
+  const frameOf = (src) =>
+    js((it) => {
+      document.querySelector('#awake').src = it;
+    }, src);
+  frameOf(`/awake/${ climber.key }/${ climber.file }`);
+  await rest(1000);
+  ab('open', `${ url }/awake/${ climber.key }/`);
+  await rest(1000);
+  const after = await (await fetch(canvas)).json();
+  check(
+    'led to its own file at the loupe’s address it does not run as vellum, in a plain frame and where its picture is taken',
+    after.comments.length === 0,
+    after.comments,
+  );
+
+  const odd = await post('/map/boards/wake', { id: 'd3' });
+  ab('open', `${ url }/canvas/map`);
+  js((src) => {
+    globalThis.told = [];
+    addEventListener('message', ({ data }) => globalThis.told.push(data));
+    const frame = document.createElement('iframe');
+    frame.src = src;
+    frame.style.cssText =
+      'position:fixed;inset:0;width:700px;height:500px;z-index:99';
+    document.body.append(frame);
+  }, `/awake/${ odd.key }/${ odd.file }`);
+  await until(told, (all) => all.includes('vellum: drawn'));
+  press([ 60, 60 ]);
+  ab('press', 'Escape');
+  const oddly = await until(told, (all) => all.includes('vellum: esc'));
+  check(
+    'a board that looks odd before its head says Esc all the same',
+    oddly.includes('vellum: esc'),
+    oddly.slice(0, 5),
+  );
+
   ab('open', `${ url }${ at }`);
   await rest(500);
   const tab = js(() => document.body.innerText);
@@ -227,7 +276,6 @@ try {
     '%2e%2e/asks.json',
     '..%2F..%2Fother%2Ftakes%2Fo.dc.html',
     '/etc/hosts',
-    '',
   ];
   const got = [];
 
