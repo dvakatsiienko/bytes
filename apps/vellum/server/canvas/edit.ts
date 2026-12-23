@@ -2,6 +2,7 @@ import {
   isArrow,
   isPlaced,
   kindOf,
+  partId,
   partShapes,
   placeOf,
 } from '../../wire/index.ts';
@@ -24,7 +25,9 @@ export const applyEdit = (
     case 'add': {
       const id = `${ letterOf(edit.kind) }${ nextNumber(canvas, edit.kind, highest) }`;
 
-      return putPart(canvas, id, edit.part);
+      return partId.safeParse(id).success
+        ? putPart(canvas, id, edit.part)
+        : refused(`${ id } is past the last number a part can have`);
     }
     case 'change': {
       const { part: id, set } = edit;

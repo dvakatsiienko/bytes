@@ -32,17 +32,22 @@ export const watchCanvases = (
       const ino = statSync(dir, { throwIfNoEntry: false })?.ino;
       if (ino === folder?.ino) return;
       folder?.handle.close();
-      folder =
-        ino === undefined
-          ? undefined
-          : {
-              handle: watch(dir, (_event, file) => {
-                const name = file === null ? undefined : canvasNameOf(file);
-                if (file === null || name) announce(name);
-              }),
-              ino,
-            };
+      const handle = ino === undefined ? undefined : watchFolder();
+      folder = handle && ino !== undefined ? { handle, ino } : undefined;
       announce();
+    };
+    const watchFolder = () => {
+      try {
+        return watch(dir, (_event, file) => {
+          const name = file === null ? undefined : canvasNameOf(file);
+          if (file === null || name) announce(name);
+        });
+      } catch (error) {
+        // git took it away since the look; the repo above tells when it is back
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+
+        return undefined;
+      }
     };
     const above = watch(repo, (_event, file) => {
       if (file === null || file === FOLDER) follow();

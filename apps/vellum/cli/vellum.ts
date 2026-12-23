@@ -85,26 +85,31 @@ if (!name || name === '--help' || name === '-h') {
   console.log(usage);
   process.exit(name ? 0 : 2);
 }
-if (name === CANVAS) {
+const runVerb = async (name: string) => {
+  const verb =
+    (Object.hasOwn(verbs, name) ? verbs[ name ] : undefined) ??
+    fail(`no verb ${ name } — vellum --help`);
+  if (!jobArg) fail(`${ name } needs a job dir — vellum --help`);
+  const jobDir = resolve(jobArg ?? '');
   await sayPlace();
+  if (!existsSync(join(jobDir, 'asks.json'))) fail(`no asks.json in ${ jobDir }`);
   try {
-    await canvas(process.argv.slice(3));
+    await verb(jobDir, rest);
   } catch (error) {
     if (error instanceof InputError) fail(error.message, 1);
     fail(error instanceof Error ? error.message : String(error));
   }
-  process.exit(process.exitCode ?? 0);
-}
-const verb =
-  (Object.hasOwn(verbs, name) ? verbs[ name ] : undefined) ??
-  fail(`no verb ${ name } — vellum --help`);
-if (!jobArg) fail(`${ name } needs a job dir — vellum --help`);
-const jobDir = resolve(jobArg ?? '');
-await sayPlace();
-if (!existsSync(join(jobDir, 'asks.json'))) fail(`no asks.json in ${ jobDir }`);
-try {
-  await verb(jobDir, rest);
-} catch (error) {
-  if (error instanceof InputError) fail(error.message, 1);
-  fail(error instanceof Error ? error.message : String(error));
-}
+};
+
+if (name === CANVAS) {
+  await sayPlace();
+  // no exit by hand: a reader at a pipe would get the first 64 kB of a long list and no word of the rest
+  try {
+    await canvas(process.argv.slice(3));
+  } catch (error) {
+    console.error(
+      `vellum: ${ error instanceof Error ? error.message : String(error) }`,
+    );
+    process.exitCode = error instanceof InputError ? 1 : 2;
+  }
+} else await runVerb(name);

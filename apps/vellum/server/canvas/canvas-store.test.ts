@@ -7,7 +7,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { beforeEach, expect, it } from 'vitest';
 
 import type { CanvasEdit } from '../../wire/index.ts';
@@ -185,8 +185,14 @@ it('gives back a drawing a checkout wiped, and what stood there since', async ()
   expect(now()).toBe(drawn);
   expect((await store.versions())[ 0 ]?.text).toContain('other branch');
 
-  // a branch without it: nothing took its place, and it is there to give back all the same
-  rmSync(file);
+  // bytes no text holds can't be kept, so they are not written over
+  const bytes = Buffer.from([ 0x7b, 0xe9, 0x7d ]);
+  writeFileSync(file, bytes);
+  expect(await store.giveBack('last')).toHaveProperty('refused');
+  expect(readFileSync(file)).toEqual(bytes);
+
+  // a branch without it, and git takes the empty folder too: it is there to give back all the same
+  rmSync(dirname(file), { recursive: true });
   expect(await store.giveBack('last')).toEqual({ parts: 2 });
   expect(now()).toBe(drawn);
 });

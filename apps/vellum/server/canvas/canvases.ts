@@ -123,12 +123,19 @@ const checkLinks = (repo: string, file: string) => {
     throw new InputError(`${ file } is a link, and no drawing`);
 };
 
-const namesIn = (dir: string) =>
-  existsSync(dir)
-    ? readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
-        entry.isDirectory() ? [] : (canvasNameOf(entry.name) ?? []),
-      )
-    : [];
+/** none where no folder is, or a file has its name; git may take it away this moment */
+const namesIn = (dir: string) => {
+  try {
+    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory() ? [] : (canvasNameOf(entry.name) ?? []),
+    );
+  } catch (error) {
+    const { code = '' } = error as NodeJS.ErrnoException;
+    if (![ 'ENOENT', 'ENOTDIR' ].includes(code)) throw error;
+
+    return [];
+  }
+};
 
 /** the canvas a file of the folder holds, if it holds one */
 export const canvasNameOf = (file: string) => {

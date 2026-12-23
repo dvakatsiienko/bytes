@@ -161,6 +161,9 @@ export const createCanvasStore = ({ dir, file, onStep = () => {} }: Place) => {
       inTurn(async () => {
         const read = await look();
         if (read.is === 'newer') return { refused: whyNot(read) };
+        // it could not be kept as it is
+        if (read.is === 'broken' && read.why === NO_TEXT)
+          return { refused: `${ whyNot(read) }: move it away first` };
         const now = 'text' in read ? read.text : undefined;
         const version = (await versions.list(now)).find(
           (one) => one.name === name,
@@ -172,6 +175,8 @@ export const createCanvasStore = ({ dir, file, onStep = () => {} }: Place) => {
         if (last !== undefined && last !== now && last !== version.text)
           await versions.keep(last);
         if (now?.trim()) await versions.keep(now);
+        // git takes the folder away with its last drawing
+        await mkdir(dirname(file), { recursive: true });
         const isSwapped = await swapIf(
           file,
           version.text,
@@ -262,8 +267,9 @@ const readFileOnce = async (file: string): Promise<Looked> => {
   // written back it would not be the same file
   return Buffer.from(text).equals(bytes)
     ? { ...readCanvas(text), text }
-    : { is: 'broken', text, why: 'it is not utf-8 text' };
+    : { is: 'broken', text, why: NO_TEXT };
 };
+const NO_TEXT = 'it is not utf-8 text';
 
 const textNow = (file: string) => {
   try {

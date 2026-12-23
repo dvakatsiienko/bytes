@@ -111,6 +111,8 @@ it('never gives a number again, of a part that is gone or that only an arrow sti
     ).part;
   expect(add(drawn(box('b2')), { box: 7 })).toBe('b8');
   expect(add(drawn(box('b2'), arrow('a1', 'b2', 'b9')))).toBe('b10');
+  // the file would not be read again with a longer one in it
+  expect(() => add(drawn(box('b999999999')))).toThrow('last number');
 });
 
 it('keeps an arrow whose end is missing through every other edit', () => {
