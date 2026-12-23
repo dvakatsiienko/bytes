@@ -54,7 +54,7 @@ jobs:
       # the same identity as the assist lane and as any other Claude app on the
       # repo, so «who said this» is unanswerable from a thread.
       - id: reviewer
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3
         with:
           app-id: ${{ inputs.app-id }}
           private-key: ${{ secrets.X_REVIEWER_CC_PRIVATE_KEY }}
