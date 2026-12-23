@@ -26,9 +26,11 @@ const words = z.string().max(4000);
 
 const placed = {
   /** from the corner of the section it sits in, else from the canvas's own */
-  at:   z.tuple([ length, length ]),
+  at:   z.tuple([ length, length ], { error: 'is two whole numbers, like 40,80' }),
   in:   sectionId.optional(),
-  size: z.tuple([ side, side ]),
+  size: z.tuple([ side, side ], {
+    error: 'is two whole numbers of 4 or more, like 240,72',
+  }),
   text: words,
 };
 
@@ -69,13 +71,19 @@ const adding = <K extends Kind>(kind: K) =>
   });
 
 /** one change to one canvas, the cli's and the page's alike */
-export const canvasEdit = z.union([
-  adding('arrow'),
-  adding('board'),
-  adding('box'),
-  adding('circle'),
-  adding('section'),
-  adding('text'),
+export const canvasEdit = z.discriminatedUnion('does', [
+  z.discriminatedUnion(
+    'kind',
+    [
+      adding('arrow'),
+      adding('board'),
+      adding('box'),
+      adding('circle'),
+      adding('section'),
+      adding('text'),
+    ],
+    { error: `is none of ${ Object.values(KINDS).join(', ') }` },
+  ),
   z.object({
     does: z.literal('change'),
     id,
@@ -97,6 +105,17 @@ export const canvasEdit = z.union([
   z.object({ does: z.literal('undo'), edit: id.optional(), id }),
 ]);
 
+/** a canvas's name, and so its file's: `<repo>/vellum/<name>.canvas.json` */
+export const canvasName = z
+  .string()
+  .regex(
+    /^[a-z0-9][a-z0-9-]{0,59}$/u,
+    'a canvas name is lower-case letters, digits and hyphens',
+  );
+
+export const newCanvasBody = z.object({ name: canvasName, repo: z.string() });
+export const giveBackBody = z.object({ name: z.string() });
+
 export type Kind = (typeof KINDS)[ keyof typeof KINDS ];
 export type CanvasEdit = z.infer<typeof canvasEdit>;
 export type Arrow = z.infer<(typeof partShapes)[ 'arrow' ]>;
@@ -104,3 +123,45 @@ export type Placed = z.infer<
   (typeof partShapes)[ 'board' | 'box' | 'circle' | 'section' | 'text' ]
 >;
 export type Part = Arrow | Placed;
+
+/** what became of an edit */
+export type Landed =
+  | {
+      /** what went or came with the part: a section's insides, the arrows */
+      also: string[];
+      edit: string;
+      is:   'saved';
+      part: string;
+    }
+  /** it is not in the file and never will be */
+  | { is: 'refused'; why: string }
+  /** a death came between, and the file can't tell right now */
+  | { is: 'unknown'; why: string };
+
+/** a canvas as the page draws it and the command prints it */
+export interface CanvasView {
+  /** arrows with an end that is not there: in the file, and not drawn */
+  loose: { id: string; lost: string }[];
+  name:  string;
+  /** the last good drawing; none when there never was one here */
+  parts: Record<string, Part> | undefined;
+  repo:  string;
+  /** why the file holds no drawing now, so no edit goes in */
+  why?:  string | undefined;
+}
+
+/** one line of the list of canvases */
+export interface CanvasEntry {
+  name: string;
+  repo: string;
+  /** its name is taken twice, so it opens nowhere */
+  why?: string | undefined;
+}
+
+/** a drawing that was replaced from outside, and can be given back */
+export interface KeptDrawing {
+  at:    string;
+  name:  string;
+  /** none in one that was broken */
+  parts: number | undefined;
+}

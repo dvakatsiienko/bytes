@@ -1,9 +1,16 @@
 import { existsSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import { createVellum } from './http/index.ts';
-import { appDir, jobsRootOf, portOf, serverCode } from './place.ts';
+import {
+  appDir,
+  dataDirOf,
+  jobsRootOf,
+  portOf,
+  reposOf,
+  serverCode,
+} from './place.ts';
 
 /** vellum's server on localhost: this checkout's port, this checkout's jobs */
 
@@ -20,9 +27,16 @@ const jobs =
   );
 if (!existsSync(jobs)) stop(`no jobs folder at ${ jobs }`);
 
+const repos = reposOf();
+if (new Set(repos.map((repo) => basename(repo))).size < repos.length)
+  stop(
+    'two repos of VELLUM_REPOS have one name, and a canvas says its repo by it',
+  );
+
 const vellum = createVellum({
-  dist:   join(appDir, 'dist'),
-  health: {
+  canvases: { data: dataDirOf(), repos },
+  dist:     join(appDir, 'dist'),
+  health:   {
     app:     'vellum',
     code:    serverCode(),
     jobs,

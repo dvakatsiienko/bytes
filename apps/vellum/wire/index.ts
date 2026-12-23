@@ -10,6 +10,8 @@ export {
   askPath,
   boardFiles,
   boardPath,
+  canvasApi,
+  canvasPath,
   commentPath,
   commentsPath,
   jobPath,
@@ -61,11 +63,24 @@ export type {
 export { isOnlyWrapping, NAMING, NOT_DRAWN, NUMBER } from './parts.ts';
 export type { Part } from './parts.ts';
 export type { Address, Found } from './address.ts';
-export { canvasEdit, canvasPart, KINDS, partId, partShapes } from './canvas.ts';
+export {
+  canvasEdit,
+  canvasName,
+  canvasPart,
+  giveBackBody,
+  KINDS,
+  newCanvasBody,
+  partId,
+  partShapes,
+} from './canvas.ts';
 export type {
   Arrow,
   CanvasEdit,
+  CanvasEntry,
+  CanvasView,
+  KeptDrawing,
   Kind,
+  Landed,
   Part as CanvasPart,
   Placed,
 } from './canvas.ts';

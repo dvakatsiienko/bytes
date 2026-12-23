@@ -3,7 +3,9 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { dirname, join } from 'node:path';
 
 import type { Health } from '../../wire/index.ts';
+import { openCanvases } from '../canvas/index.ts';
 import { askAgain, boardsDirOf, isInside, readAsks } from '../store/index.ts';
+import { routeCanvas } from './canvas-api.ts';
 import { decoded, isTrustedRequest, pathInside } from './guards.ts';
 import { routeJob } from './job-api.ts';
 import { openJobs, streamChanges } from './jobs.ts';
@@ -29,14 +31,23 @@ import { send, sendError, sendFile } from './respond.ts';
  *   POST /api/jobs/<job>/comments/read         {by, comments?} — an agent reads them, all open ones or the named
  *   POST /api/jobs/<job>/comments/handed-over  {handover} — a `wait` asks for the comments of that handover
  *   POST /api/jobs/<job>/clear       {} — the finished rounds go to the Trash
+ *   GET  /api/canvases               the canvases, by name and repo
+ *   POST /api/canvases               {name, repo} — a new, empty one
+ *   GET  /api/canvases/<name>        its parts, and what is wrong with its file
+ *   POST /api/canvases/<name>/edit   one change; says whether it is saved, refused or not known
+ *   GET  /api/canvases/<name>/kept   the drawings git or a hand replaced
+ *   POST /api/canvases/<name>/give-back  {name} — one of them again
  *   GET  /boards/<job>/<file>        a board file, its assets, and `support.js` (the runtime)
  *   GET  anything else               the built page
  *
  * Trust: the jobs folder comes from the server's own env, a job is one the
- * folder lists, and a file must stay inside the folder it is asked from.
+ * folder lists, and a file must stay inside the folder it is asked from. The
+ * repos come from the env too, and a canvas is a name in them, never a path.
  */
 export const createVellum = (options: VellumOptions) => {
   const jobs = openJobs(options.health.jobs);
+  const canvases = openCanvases(options.canvases);
+  canvases.start();
 
   const route = async (req: IncomingMessage, res: ServerResponse) => {
     const { pathname, searchParams } = new URL(req.url ?? '/', 'http://vellum');
@@ -59,6 +70,8 @@ export const createVellum = (options: VellumOptions) => {
 
       return routeJob(job, rest.join('/'), req, res);
     }
+    if (area === 'api' && kind === 'canvases')
+      return routeCanvas(canvases, [ name, ...rest ].map(decoded), req, res);
     if (area === 'api')
       return send(res, 404, { error: `no ${ req.method } ${ pathname }` });
     if (req.method !== 'GET')
@@ -141,9 +154,10 @@ const sendPage = async (dist: string, path: string, res: ServerResponse) => {
 };
 
 interface VellumOptions {
+  canvases: Parameters<typeof openCanvases>[ 0 ];
   /** the built page */
-  dist:    string;
-  health:  Health;
+  dist:     string;
+  health:   Health;
   /** the canvas runtime every board loads as ./support.js; it lives beside the app, out of git */
-  runtime: string;
+  runtime:  string;
 }

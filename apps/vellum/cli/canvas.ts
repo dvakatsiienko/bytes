@@ -1,0 +1,313 @@
+import { randomInt } from 'node:crypto';
+
+import { InputError } from '../server/store/index.ts';
+import { canvasApi, canvasPath } from '../wire/index.ts';
+import type {
+  CanvasEntry,
+  CanvasPart,
+  CanvasView,
+  KeptDrawing,
+  Landed,
+} from '../wire/index.ts';
+import { ensureServer, origin } from './ensure-server.ts';
+
+/** a drawing for dima, one short command a change; the server alone writes the file */
+
+/** the word itself, in this one place */
+export const CANVAS = 'canvas';
+
+export const canvasUsage = `  ${ CANVAS }                           the drawings, by name and repo
+  ${ CANVAS } <name>                    its parts, a line each, and the link for dima
+  ${ CANVAS } <name> new <repo>         a new one, in frame or bytes: <repo>/vellum/<name>.canvas.json
+  ${ CANVAS } <name> add <kind> <x,y> <words>
+                                   box, circle, text, section or board, its left top corner at x,y; in a section
+                                   (--in s1) that counts from the section's corner. --size 240,72 is the default
+  ${ CANVAS } <name> add arrow <from> <to> [words]
+  ${ CANVAS } <name> change <id> [words]
+                                   and for add and change: --size w,h; --look card|pill for a box; --board <job>/<file>
+                                   for a board; --line dashed|plain|two-way, --from, --to for an arrow; none takes one off
+  ${ CANVAS } <name> move <id> [x,y] [--in s2|none]
+                                   with no x,y it stays where it is on the screen, and only its section changes
+  ${ CANVAS } <name> delete <id>        with all that sits in it, and every arrow on them
+  ${ CANVAS } <name> undo [edit]        gives back the last delete, or the one of that edit
+  ${ CANVAS } <name> kept               the drawings a checkout or a hand replaced, and what gives one back
+  ${ CANVAS } <name> give-back <n>      that one again
+                                   an edit prints one line with the part's id and the edit's own. «unknown» means the
+                                   server went away under it: the same command with --edit <id> is safe to run again`;
+
+export const canvas = async (args: string[]) => {
+  const { flags, words } = split(args);
+  const [ name, verb, ...rest ] = words;
+  await ensureServer();
+  if (name === undefined) return list();
+
+  switch (verb) {
+    case undefined:
+      return show(name);
+    case 'new': {
+      const { repo } = await call<{ repo: string }>('/api/canvases', {
+        name,
+        repo: rest[ 0 ] ?? '',
+      });
+      console.log(`${ name } is new in ${ repo }: ${ linkTo(name) }`);
+
+      return;
+    }
+    case 'kept':
+      return kept(name);
+    case 'give-back': {
+      const { parts } = await call<{ parts: number }>(
+        canvasApi(name, 'give-back'),
+        { name: rest[ 0 ] ?? '' },
+      );
+      console.log(`${ name } is back, ${ countOf(parts) }: ${ linkTo(name) }`);
+
+      return;
+    }
+    default: {
+      const id = flags.edit ?? newId();
+      const asked = editOf(verb, rest, flags);
+
+      return edit(name, verb, { ...asked, id });
+    }
+  }
+};
+
+const list = async () => {
+  const all = await call<CanvasEntry[]>('/api/canvases');
+  console.log(
+    all
+      .map(
+        ({ name, repo, why }) => `${ name } in ${ repo }${ why ? `: ${ why }` : '' }`,
+      )
+      .join('\n') || 'no canvas yet',
+  );
+};
+
+const show = async (name: string) => {
+  const { loose, parts, repo, why } = await call<CanvasView>(canvasApi(name));
+  const lost = new Map(loose.map((one) => [ one.id, one.lost ]));
+  if (parts)
+    console.log(
+      [
+        `${ name } in ${ repo }, ${ countOf(Object.keys(parts).length) }: ${ linkTo(name) }`,
+        ...Object.entries(parts).map(
+          ([ id, part ]) =>
+            `${ describePart(id, part) }${ lost.has(id) ? `, not drawn: there is no ${ lost.get(id) }` : '' }`,
+        ),
+      ].join('\n'),
+    );
+  if (why)
+    throw new InputError(
+      `${ why }${ parts ? '; this is the last good drawing, and no edit goes in' : '' }`,
+    );
+};
+
+const describePart = (id: string, part: CanvasPart) => {
+  const text = part.text ? ` ${ JSON.stringify(part.text) }` : '';
+  if ('from' in part)
+    return `${ id } ${ part.from } → ${ part.to }${ part.line ? ` ${ part.line }` : '' }${ text }`;
+  const more = [
+    part.in && ` in ${ part.in }`,
+    'look' in part && part.look && ` ${ part.look }`,
+    'board' in part && ` shows ${ part.board }`,
+  ];
+
+  return `${ id } at ${ part.at.join() } size ${ part.size.join() }${ more.filter(Boolean).join('') }${ text }`;
+};
+
+const kept = async (name: string) => {
+  const drawings = await call<KeptDrawing[]>(canvasApi(name, 'kept'));
+  console.log(
+    drawings
+      .map(
+        ({ at, name: which, parts }) =>
+          `${ which }: ${ parts === undefined ? 'broken' : countOf(parts) }, from ${ at } — ${ CANVAS } ${ name } give-back ${ which }`,
+      )
+      .join('\n') || 'nothing was replaced from outside',
+  );
+};
+
+/** the edit as the server takes it; what is wrong with a value the server says, by its own rules */
+const editOf = (verb: string, rest: readonly string[], flags: Flags) => {
+  const [ first = '', ...more ] = rest;
+
+  switch (verb) {
+    case 'add': {
+      if (first === 'arrow') {
+        const [ from, to, ...words ] = more;
+
+        return {
+          does: 'add',
+          kind: first,
+          part: { from, line: flags.line, text: textOf(words), to },
+        };
+      }
+      const [ at = '', ...words ] = more;
+
+      return {
+        does: 'add',
+        kind: first,
+        part: {
+          at:    pairOf(at),
+          board: flags.board,
+          in:    flags.in,
+          look:  flags.look,
+          size:  pairOf(flags.size ?? '240,72'),
+          text:  words.join(' '),
+        },
+      };
+    }
+    case 'change': {
+      const { edit: _edit, in: _in, size, ...others } = flags;
+      const text = textOf(more);
+      const set = Object.fromEntries(
+        Object.entries(others).map(([ field, value ]) => [
+          field,
+          value === 'none' ? null : value,
+        ]),
+      );
+
+      return {
+        does: 'change',
+        part: first,
+        set:  {
+          ...set,
+          ...(size === undefined ? {} : { size: pairOf(size) }),
+          ...(text === undefined ? {} : { text }),
+        },
+      };
+    }
+    case 'move': {
+      const [ at ] = more;
+
+      return {
+        at:   at === undefined ? undefined : pairOf(at),
+        does: 'move',
+        in:   flags.in === 'none' ? null : flags.in,
+        part: first,
+      };
+    }
+    case 'delete':
+      return { does: 'delete', part: first };
+    case 'undo':
+      return { does: 'undo', edit: first === '' ? undefined : first };
+    default:
+      throw new Error(`${ CANVAS } has no ${ verb } — vellum --help`);
+  }
+};
+
+const edit = async (name: string, verb: string, asked: { id: string }) => {
+  const landed = await call<Landed>(canvasApi(name, 'edit'), asked).catch(
+    (error: unknown): Landed => {
+      if (error instanceof InputError) throw error;
+
+      return { is: 'unknown', why: (error as Error).message };
+    },
+  );
+
+  switch (landed.is) {
+    case 'saved': {
+      const also =
+        landed.also.length > 0 ? ` with ${ landed.also.join(' ') }` : '';
+      console.log(`${ landed.part }${ also } ${ DONE[ verb ] }, edit ${ landed.edit }`);
+
+      return;
+    }
+    case 'refused':
+      throw new InputError(`not saved: ${ landed.why }`);
+    case 'unknown':
+      console.log(
+        `unknown, edit ${ asked.id }: ${ landed.why }. run it again with --edit ${ asked.id }`,
+      );
+      process.exitCode = 3;
+
+      return;
+    default:
+      landed satisfies never;
+  }
+};
+
+const DONE: Record<string, string> = {
+  add:    'added',
+  change: 'changed',
+  delete: 'deleted',
+  move:   'moved',
+  undo:   'back',
+};
+
+const call = async <T>(path: string, body?: object): Promise<T> => {
+  const response = await fetch(
+    `${ origin }${ path }`,
+    body && {
+      body:    JSON.stringify(body),
+      headers: { 'content-type': 'application/json' },
+      method:  'POST',
+    },
+  ).catch((error: unknown) => {
+    throw new Error('the server went away', { cause: error });
+  });
+  const answer: unknown = await response.json().catch((error: unknown) => {
+    throw new Error('the server went away', { cause: error });
+  });
+  if (response.ok) return answer as T;
+  const { error } = answer as { error: string };
+  throw response.status < 500 ? new InputError(error) : new Error(error);
+};
+
+const linkTo = (name: string) => `${ origin }${ canvasPath(name) }`;
+
+const countOf = (parts: number) => `${ parts } ${ parts === 1 ? 'part' : 'parts' }`;
+
+/** `40,80`; what is no pair of numbers goes as it is, and is refused by its name */
+const pairOf = (text: string) =>
+  /^-?\d+,-?\d+$/u.test(text) ? text.split(',').map(Number) : text;
+
+const textOf = (words: readonly string[]) =>
+  words.length > 0 ? words.join(' ') : undefined;
+
+/** short to read back and to type; a canvas has some thousand edits at most, of 2 billion ids */
+const newId = () =>
+  Array.from({ length: 6 }, () => LETTERS[ randomInt(LETTERS.length) ]).join('');
+const LETTERS = 'abcdefghijkmnpqrstuvwxyz23456789';
+
+/** by hand, since a place may start with a minus; after `--` all is words */
+const split = (args: readonly string[]) => {
+  const flags: Flags = {};
+  const words: string[] = [];
+
+  for (let at = 0; at < args.length; at += 1) {
+    const arg = args[ at ] ?? '';
+    if (arg === '--') {
+      words.push(...args.slice(at + 1));
+      break;
+    }
+    if (!arg.startsWith('--')) {
+      words.push(arg);
+      continue;
+    }
+    const flag = FLAGS.find((one) => arg === `--${ one }`);
+    const value = args[ at + 1 ];
+    if (!flag || value === undefined)
+      throw new Error(
+        flag
+          ? `${ arg } needs a value`
+          : `no ${ arg } — vellum --help; words that start with -- go after a --`,
+      );
+    flags[ flag ] = value;
+    at += 1;
+  }
+
+  return { flags, words };
+};
+const FLAGS = [
+  'board',
+  'edit',
+  'from',
+  'in',
+  'line',
+  'look',
+  'size',
+  'to',
+] as const;
+type Flags = Partial<Record<(typeof FLAGS)[ number ], string>>;

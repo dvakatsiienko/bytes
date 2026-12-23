@@ -63,6 +63,7 @@ it.each<Step>([
   await store.start();
   expect(texts()).toEqual([ 'b1 b1', 'b2 new' ]);
   expect(await store.edit(add('new'))).toEqual({
+    also: [],
     edit: 'new',
     is:   'saved',
     part: 'b2',
@@ -99,6 +100,7 @@ it('gives back the last delete, once, also after a restart', async () => {
   const store = open();
   await store.edit({ does: 'delete', id: 'gone', part: 'b2' });
   expect(await open().edit({ does: 'undo', id: 'back' })).toMatchObject({
+    also: [ 'a1' ],
     part: 'b2',
   });
   expect(texts()).toEqual([ 'b1 b1', 'b2 b2', 'a1 undefined' ].toSorted());
@@ -131,9 +133,9 @@ it.each([
     write(box('b1'), '"a1": {"from":"b1","to":"b7"},');
     await open().read();
     writeFileSync(file, held);
-    const { drawn, file: found, loose } = await open().read();
-    expect([ found.is === 'good', drawn?.size, loose ]).toEqual([
-      false,
+    const { drawn, loose, why: slip } = await open().read();
+    expect([ slip?.includes(why), drawn?.size, loose ]).toEqual([
+      true,
       2,
       [{ id: 'a1', lost: 'b7' }],
     ]);

@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { InputError } from '../server/store/index.ts';
+import { canvas, CANVAS, canvasUsage } from './canvas.ts';
 import { clear } from './clear.ts';
 import { comments } from './comments.ts';
 import { origin, sayPlace } from './ensure-server.ts';
@@ -52,8 +53,11 @@ const usage = `vellum <verb> <job dir> — the agents' side of vellum
                                    a comment of your own; <element> is its data-vellum number, its id or
                                    words on it, and one that fits several lists them
 
+${ canvasUsage }
+
   the page and every write go through vellum's server at ${ origin }, started when it is down.
-  VELLUM_URL names another server, VELLUM_JOBS another folder of jobs.`;
+  VELLUM_URL names another server, VELLUM_JOBS another folder of jobs,
+  VELLUM_REPOS other repos with drawings, VELLUM_DATA another place for their edits.`;
 
 const verbs: Record<string, (jobDir: string, args: string[]) => Promise<void>> =
   { clear, comments, mark, replies, round, wait };
@@ -80,6 +84,16 @@ const [ name, jobArg, ...rest ] = process.argv.slice(2);
 if (!name || name === '--help' || name === '-h') {
   console.log(usage);
   process.exit(name ? 0 : 2);
+}
+if (name === CANVAS) {
+  await sayPlace();
+  try {
+    await canvas(process.argv.slice(3));
+  } catch (error) {
+    if (error instanceof InputError) fail(error.message, 1);
+    fail(error instanceof Error ? error.message : String(error));
+  }
+  process.exit(process.exitCode ?? 0);
 }
 const verb =
   (Object.hasOwn(verbs, name) ? verbs[ name ] : undefined) ??

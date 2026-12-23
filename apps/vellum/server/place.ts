@@ -36,6 +36,23 @@ export const jobsRootOf = () => {
   return isWorktree() ? undefined : join(homedir(), 'projects/studio/jobs');
 };
 
+/** the repos whose drawings it serves and writes; none in a worktree that was given none, for the same reason */
+export const reposOf = () => {
+  if (process.env.VELLUM_REPOS)
+    return process.env.VELLUM_REPOS.split(':').map((repo) => resolve(repo));
+
+  return isWorktree()
+    ? []
+    : [ join(homedir(), 'frame'), resolve(appDir, '../..') ];
+};
+
+/** the edits and the kept drawings; a public repo holds neither */
+export const dataDirOf = () => {
+  if (process.env.VELLUM_DATA) return resolve(process.env.VELLUM_DATA);
+
+  return isWorktree() ? undefined : join(homedir(), '.local/share/vellum');
+};
+
 /** what the server runs, so a cli can tell that it is older than the files on disk */
 export const serverCode = () => hashOf([ 'server/**/*.ts', 'wire/**/*.ts' ]);
 

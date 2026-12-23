@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { readFile, rm } from 'node:fs/promises';
-import { join } from 'node:path';
+import { mkdir, readFile, rm } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
-import type { CanvasEdit } from '../../wire/index.ts';
+import type { CanvasEdit, Landed } from '../../wire/index.ts';
 import { readCanvas, textOf } from './canvas-file.ts';
 import type { Canvas, CanvasRead } from './canvas-file.ts';
 import {
@@ -72,7 +72,7 @@ export const createCanvasStore = ({ dir, file, onStep = () => {} }: Place) => {
         // somebody may have changed more than the edit since: then what they took the place of is kept
         await finish(id, read.text, 'other');
 
-        return { edit: id, is: 'saved', part: now.part };
+        return saved(now);
       }
       await versions.see(read.text, 'other');
       const made = make(read.canvas, edit.asked, await readEdits(log));
@@ -95,7 +95,7 @@ export const createCanvasStore = ({ dir, file, onStep = () => {} }: Place) => {
       await onStep('after the swap');
       await finish(id, text, 'us');
 
-      return { edit: id, is: 'saved', part: now.part };
+      return saved(now);
     }
     const why = 'the file changes faster than an edit gets in';
     await logDropped(log, id, why);
@@ -116,6 +116,21 @@ export const createCanvasStore = ({ dir, file, onStep = () => {} }: Place) => {
   };
 
   return {
+    /** an empty one, where no file is; false when there is one after all */
+    create: () =>
+      inTurn(async () => {
+        await mkdir(dirname(file), { recursive: true });
+        const text = textOf(new Map());
+        const isMade = await swapIf(
+          file,
+          text,
+          () => textNow(file) === undefined,
+          () => {},
+        );
+        if (isMade) await versions.see(text, 'other');
+
+        return isMade;
+      }),
     edit: (asked: CanvasEdit): Promise<Landed> =>
       inTurn(async () => {
         await settle();
@@ -127,8 +142,7 @@ export const createCanvasStore = ({ dir, file, onStep = () => {} }: Place) => {
               is:  'refused',
               why: `${ asked.id } is the id of another edit`,
             };
-          if (known.is === 'done')
-            return { edit: asked.id, is: 'saved', part: known.part };
+          if (known.is === 'done') return saved(known);
           if (known.is === 'dropped') return { is: 'refused', why: known.why };
 
           return { is: 'unknown', why: whyNot(await look()) };
@@ -179,7 +193,11 @@ export const createCanvasStore = ({ dir, file, onStep = () => {} }: Place) => {
         const last = readCanvas((await versions.last()) ?? '');
         const drawn = last.is === 'good' ? last.canvas : undefined;
 
-        return { drawn, file: read, loose: drawn ? looseArrows(drawn) : [] };
+        return {
+          drawn,
+          loose: drawn ? looseArrows(drawn) : [],
+          why:   read.is === 'good' ? undefined : whyNot(read),
+        };
       }),
     /** once, when a server starts */
     start: () =>
@@ -195,6 +213,13 @@ export const createCanvasStore = ({ dir, file, onStep = () => {} }: Place) => {
       }),
   };
 };
+
+const saved = ({ asked, changes, part }: NewEdit): Landed => ({
+  also: changes.flatMap(({ id }) => (id === part ? [] : [ id ])),
+  edit: asked.id,
+  is:   'saved',
+  part,
+});
 
 const make = (
   canvas: Canvas,
@@ -292,12 +317,5 @@ interface Place {
 }
 
 export type Looked = { is: 'gone' } | (CanvasRead & { text: string });
-
-export type Landed =
-  | { edit: string; is: 'saved'; part: string }
-  /** it is not in the file and never will be */
-  | { is: 'refused'; why: string }
-  /** a death came between, and the file can't tell right now */
-  | { is: 'unknown'; why: string };
 
 type GivenBack = { parts: number } | { refused: string };

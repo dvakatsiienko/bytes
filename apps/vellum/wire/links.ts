@@ -59,3 +59,11 @@ export const jobApi = (job: string, call = '') =>
 /** where a job's board files are served: the boards ask for their assets beside them */
 export const boardFiles = (job: string) =>
   `/boards/${ encodeURIComponent(job) }/`;
+
+/** the api of one canvas; `''` is the canvas itself */
+export const canvasApi = (name: string, call = '') =>
+  `/api/canvases/${ encodeURIComponent(name) }${ call && `/${ call }` }`;
+
+/** a canvas, or one part of it */
+export const canvasPath = (name: string, part?: string) =>
+  `/canvas/${ encodeURIComponent(name) }${ part === undefined ? '' : `/${ part }` }`;

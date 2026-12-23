@@ -1,0 +1,219 @@
+/**
+ * The canvas command against a real server: `node canvas-cli.mjs <port>`. A
+ * canvas of 12 parts, one edit of each kind and how much is typed for it; 20
+ * commands at once with the server killed under them, three times; a server
+ * that dies with the edit in the log. All in its own temp folder. Exit 1 on a miss.
+ */
+import { execFile, spawn } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createServer, request } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { readCanvas } from '../../../../server/canvas/canvas-file.ts';
+
+const app = join(import.meta.dirname, '../../../..');
+const port = Number(process.argv[ 2 ]);
+if (!port) {
+  console.error('canvas-cli: <port>');
+  process.exit(2);
+}
+const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-cli-'));
+
+for (const dir of [ 'frame', 'bytes', 'jobs' ]) mkdirSync(join(root, dir));
+const file = join(root, 'frame/vellum/map.canvas.json');
+const url = `http://localhost:${ port }`;
+const env = {
+  ...process.env,
+  PORT:         String(port),
+  VELLUM_DATA:  join(root, 'data'),
+  VELLUM_JOBS:  join(root, 'jobs'),
+  VELLUM_REPOS: `${ join(root, 'frame') }:${ join(root, 'bytes') }`,
+};
+
+let misses = 0;
+let checks = 0;
+const check = (what, isGood, ...saw) => {
+  checks += 1;
+  if (!isGood) misses += 1;
+  console.log(
+    isGood
+      ? `✅ ${ what }`
+      : `🐞 ${ what } — ${ JSON.stringify(saw).slice(0, 1500) }`,
+  );
+};
+const rest = (ms) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+const serve = async () => {
+  const child = spawn(process.execPath, [ 'server/main.ts' ], {
+    cwd:   app,
+    env,
+    stdio: 'ignore',
+  });
+
+  for (let tries = 0; tries < 100; tries += 1) {
+    const isUp = await fetch(`${ url }/api/health`).then(
+      () => true,
+      () => false,
+    );
+    if (isUp) return child;
+    await rest(50);
+  }
+  throw new Error(`no server on ${ port }`);
+};
+const kill = (child) =>
+  new Promise((resolve) => {
+    child.on('exit', resolve);
+    child.kill('SIGKILL');
+  });
+const vellum = (args, to = url) =>
+  new Promise((resolve) => {
+    execFile(
+      process.execPath,
+      [ 'cli/vellum.ts', ...args ],
+      { cwd: app, env: { ...env, VELLUM_URL: to } },
+      (error, out, err) =>
+        resolve({ code: error?.code ?? 0, err: err.trim(), out: out.trim() }),
+    );
+  });
+const parts = () => {
+  const read = readCanvas(readFileSync(file, 'utf8'));
+
+  return read.is === 'good' ? [ ...read.canvas ] : [];
+};
+const editIn = (out) => / edit (?<id>[a-z0-9]+)/u.exec(out)?.groups?.id;
+
+let server = await serve();
+try {
+  await vellum([ 'canvas', 'map', 'new', 'frame' ]);
+
+  for (let n = 0; n < 12; n += 1)
+    await vellum([
+      'canvas',
+      'map',
+      'add',
+      'box',
+      `${ (n % 4) * 304 },${ Math.floor(n / 4) * 136 }`,
+      `part ${ n }`,
+    ]);
+
+  const typed = [
+    [
+      [ 'canvas', 'map', 'add', 'box', '1216,136', '--size', '240,72' ],
+      'the new one',
+    ],
+    [[ 'canvas', 'map', 'change', 'b12', '--look', 'pill' ], 'other words' ],
+    [[ 'canvas', 'map', 'move', 'b12', '1216,272' ]],
+    [
+      [ 'canvas', 'map', 'add', 'arrow', 'b1', 'b2', '--line', 'dashed' ],
+      'sends',
+    ],
+    [[ 'canvas', 'map', 'delete', 'b3' ]],
+  ];
+  const said = [];
+
+  for (const [ args, words ] of typed)
+    said.push(await vellum(words === undefined ? args : [ ...args, words ]));
+  const longest = Math.max(...typed.map(([ args ]) => args.join(' ').length));
+  check(
+    `five kinds of edit, one command each, at most ${ longest } characters typed, one line back with both ids`,
+    longest <= 60 &&
+      said.every(
+        ({ code, out }) =>
+          code === 0 && /^[a-z]\d+ .*edit [a-z0-9]+$/u.test(out),
+      ) &&
+      parts().length === 13,
+    said,
+  );
+
+  // many commands at once, and the server gone in the middle of them
+  const gone = [];
+
+  for (const after of [ 3, 8, 14 ]) {
+    const running = Array.from({ length: 20 }, (_, n) => {
+      const words = `at once ${ after } ${ n }`;
+      const args = [ 'canvas', 'map', 'add', 'box', `${ n },${ after }`, words ];
+
+      return vellum(args).then((one) => ({ ...one, args, words }));
+    });
+    // once so many of them are in
+    const until = parts().length + after;
+
+    while (parts().length < until) await rest(1);
+    await kill(server);
+    const all = await Promise.all(running);
+    server = await serve();
+    // before anything is sent again: what a start alone makes of it
+    await vellum([ 'canvas', 'map' ]);
+    const count = (words) =>
+      parts().filter(([ , { text }]) => text === words).length;
+    const isRight = all.every(({ out, words }) =>
+      out.startsWith('unknown')
+        ? count(words) <= 1
+        : count(words) === (out ? 1 : 0),
+    );
+    const unknown = all.filter(({ out }) => out.startsWith('unknown'));
+    const again = await Promise.all(
+      unknown.map(({ args, out }) =>
+        vellum([ ...args.slice(0, -1), '--edit', editIn(out), args.at(-1) ]),
+      ),
+    );
+    gone.push({
+      isRight:
+        isRight &&
+        again.every(({ code }) => code === 0) &&
+        unknown.every(({ words }) => count(words) === 1),
+      refused: all.filter(({ out }) => out === '').length,
+      saved:
+        all.length -
+        unknown.length -
+        all.filter(({ out }) => out === '').length,
+      unknown: unknown.length,
+    });
+  }
+  check(
+    `20 commands at once, the server killed under them, three times: a saved one is in once, one never sent is not, an unknown one is in once after the same command: ${ gone.map(({ refused, saved, unknown }) => `${ saved } saved, ${ unknown } unknown, ${ refused } never sent`).join('; ') }`,
+    gone.every(
+      ({ isRight, saved, unknown }) => isRight && saved > 0 && unknown > 0,
+    ),
+    gone,
+  );
+
+  // the server takes the edit and its answer never comes
+  const deaf = createServer((req, res) => {
+    const onward = request(
+      `${ url }${ req.url }`,
+      {
+        headers: { ...req.headers, host: `localhost:${ port }` },
+        method:  req.method,
+      },
+      (answer) => {
+        if (req.url.endsWith('/edit')) return req.socket.destroy();
+        res.writeHead(answer.statusCode, answer.headers);
+        answer.pipe(res);
+      },
+    );
+    req.pipe(onward);
+  }).listen(0, 'localhost');
+  await rest(50);
+  const lost = [ 'canvas', 'map', 'add', 'text', '0,900', 'said once' ];
+  const first = await vellum(lost, `http://localhost:${ deaf.address().port }`);
+  const second = await vellum([ ...lost, '--edit', editIn(first.out) ?? 'none' ]);
+  deaf.close();
+  check(
+    'a line that drops: «unknown» with the edit’s id, exit 3, and the same command with it adds nothing',
+    first.out.startsWith('unknown, edit ') &&
+      first.code === 3 &&
+      second.code === 0 &&
+      parts().filter(([ , { text }]) => text === 'said once').length === 1,
+    first,
+    second,
+  );
+} finally {
+  await kill(server);
+  rmSync(root, { recursive: true });
+}
+console.log(`canvas: ${ checks - misses } ✅ · ${ misses } 🐞`);
+process.exit(misses === 0 ? 0 : 1);
