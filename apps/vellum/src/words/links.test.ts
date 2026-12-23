@@ -65,11 +65,11 @@ it.each([
       '` now',
     ],
   ],
-  // a word that names another site would mislead
+  // a word that names another site would mislead: the real one stands beside it
   [
     '[https://github.com](https://evil.dev/x) [see](https://evil.dev/x)',
     [
-      { 'https://evil.dev/x': 'evil.dev/x' },
+      { 'https://evil.dev/x': 'https://github.com (evil.dev)' },
       ' ',
       { 'https://evil.dev/x': 'see' },
     ],
@@ -104,11 +104,76 @@ it.each([
   '/github.com',
   'x@github.com',
   'g\u0456thub.com',
-  '\u202Emoc.buhtig',
-])('shows where it leads and not the word: %s', (word) => {
+  'https://github.com@evil.example',
+  'paypal.de, evil.example',
+  'github\u2024com',
+  'github\uFF0Ecom',
+  'github·com',
+  'github .com',
+  'git\u200Bhub\u200B.\u200Bcom',
+  'github.com.evil.example',
+  'evil.example.com',
+  '10.0.0.1',
+  'localhost:5181',
+])('says where it leads beside a word that names another site: %s', (word) => {
   expect(seen(`[${ word }](https://evil.example/x)`)).toEqual([
-    { 'https://evil.example/x': 'evil.example/x' },
+    { 'https://evil.example/x': `${ word } (evil.example)` },
   ]);
+});
+
+it('lets no mark turn the site beside a word round', () => {
+  expect(seen('[\u202Emoc.buhtig](https://evil.example/x)')).toEqual([
+    { 'https://evil.example/x': 'moc.buhtig (evil.example)' },
+  ]);
+});
+
+it.each([
+  'before/after',
+  'ask.tsx:136',
+  'v1.20',
+  'wait… then',
+  'e.g. this',
+  'www.x.dev',
+  'X.dev/a',
+  'the x.dev page.',
+])('keeps the words of an agent: %s', (word) => {
+  expect(seen(`[${ word }](https://x.dev/a)`)).toEqual([
+    { 'https://x.dev/a': word },
+  ]);
+});
+
+const [ A, B ] = [
+  { 'https://x.dev/a': 'x.dev/a' },
+  { 'https://x.dev/b': 'x.dev/b' },
+];
+it.each([
+  [ 'https://x.dev/a,https://x.dev/b', [ A, ',', B ]],
+  [ 'https://x.dev/a;https://x.dev/b|', [ A, ';', B, '|' ]],
+  [ 'https://x.dev/a—and', [ A, '—and' ]],
+  [ '‘https://x.dev/a’s', [ '‘', A, '’s' ]],
+  [ '„https://x.dev/a“, https://x.dev/b→c', [ '„', A, '“, ', B, '→c' ]],
+  [ '(https://x.dev/a)and', [ '(', A, ')and' ]],
+  [ '[https://x.dev/a]and', [ '[', A, ']and' ]],
+  [ '_https://x.dev/a_, **https://x.dev/b**', [ '_', A, '_, **', B, '**' ]],
+  [
+    'https://x.dev/a_ https://x.dev/a,b?u=https://y.dev',
+    [
+      { 'https://x.dev/a_': 'x.dev/a_' },
+      ' ',
+      { 'https://x.dev/a,b?u=https://y.dev': 'x.dev/a,b?u=https://y.dev' },
+    ],
+  ],
+  [
+    'my-app.vercel.app/x, 192.168.1.5:5181/x but 192.168.1.5',
+    [
+      { 'http://my-app.vercel.app/x': 'my-app.vercel.app/x' },
+      ', ',
+      { 'http://192.168.1.5:5181/x': '192.168.1.5:5181/x' },
+      ' but 192.168.1.5',
+    ],
+  ],
+])('ends a bare address where it ends: %s', (text, parts) => {
+  expect(seen(text)).toEqual(parts);
 });
 
 it.each([
@@ -140,6 +205,8 @@ it('reads a long text with no space in it at once', () => {
     'a.'.repeat(20_000),
     'a-'.repeat(20_000),
     'x'.repeat(40_000),
+    `[${ '1.'.repeat(20_000) }](https://x.dev)`,
+    'https://a.com/,'.repeat(3000),
   ])
     linksIn(text);
   expect(performance.now() - from).toBeLessThan(500);

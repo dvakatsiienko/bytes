@@ -18,13 +18,13 @@ export const linksIn = (text: string): WordPart[] => {
     if (words?.trim() === '') continue;
     const at = isNamed ? index + start.length : index;
     const rest = text.slice(at);
-    const address = isNamed ? inBrackets(rest) : bareIn(rest);
+    const address = isNamed ? inBrackets(rest) : bareIn(rest, text[ index - 1 ]);
     const href = address === undefined ? undefined : webAddress(address);
     if (address === undefined || href === undefined) continue;
     if (isNamed)
       add(index, index + start.length + address.length + 1, {
         href,
-        words: isMisleading(words, href) ? shortOf(href) : words.trim(),
+        words: named(words, href),
       });
     else add(index, index + address.length, { href, words: shortOf(href) });
   }
@@ -33,21 +33,34 @@ export const linksIn = (text: string): WordPart[] => {
   return parts;
 };
 
-/**
- * A word that reads like an address, and is not one of the site it leads to: then he sees where it leads. Any dot, slash
- * or @ in it counts, and so does a mark that turns the reading way round: a list of endings would leak.
- */
-const isMisleading = (words: string, href: string) => {
-  const { host } = new URL(href);
-  const named = linksIn(words).flatMap((one) =>
-    one.href ? [ new URL(one.href).host ] : [],
-  );
-  if (TURNS.test(words)) return true;
-  if (named.length > 0) return named.some((one) => one !== host);
+/** an agent's words stay; when they name a site that is not the one they lead to, the real one stands beside them */
+const named = (said: string, href: string) => {
+  // a mark that turns the reading way round would turn the site beside them too
+  const words = said.replaceAll(TURNS, '').trim();
+  const { hostname } = new URL(href);
 
-  return /[\p{L}\p{N}]\.\p{L}|[/@]/u.test(words);
+  return sitesIn(words).every((site) => site === bareSite(hostname))
+    ? words
+    : `${ words } (${ bareSite(hostname) })`;
 };
-const TURNS = /[\p{Cc}\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/u;
+const TURNS = /[\p{Cc}\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu;
+
+/** every site that words name as he reads them: with no mark he can't see, and with whatever looks like a dot as one */
+const sitesIn = (words: string) =>
+  words
+    .normalize('NFKC')
+    .replaceAll(/[\p{Default_Ignorable_Code_Point}\p{Cf}]/gu, '')
+    .replaceAll(DOTS, '.')
+    .split(/[^\p{L}\p{N}\p{M}_.-]+|\.{2,}/u)
+    .map((name) => name.replaceAll(/^[_.-]+|[_.-]+$/gu, ''))
+    .filter((name) => IS_SITE.test(name) && !NO_SITE.test(name))
+    .map((name) => bareSite(URL.parse(`http://${ name }`)?.hostname ?? name));
+const DOTS = /[·•‧∙⋅。۔܂ꓸ]|\s\.(?=\p{L}{2})/gu;
+const IS_SITE = /^localhost$|^\d+(?:\.\d+){3}$|\.\p{L}[\p{L}\p{N}\p{M}-]+$/iu;
+/** no site ends in one of these */
+const NO_SITE =
+  /\.(?:css|gif|html?|jpe?g|jsonl?|jsx?|mjs|pdf|png|svg|swift|toml|tsx?|txt|webp|ya?ml)$/iu;
+const bareSite = (host: string) => host.replace(/^www\./u, '');
 
 /** the same as he sees it, where no link can stand */
 export const plainWords = (text: string) =>
@@ -63,16 +76,18 @@ const NAME = String.raw`(?:[a-z\d](?:[a-z\d-]*[a-z\d])?\.)+`;
 const PORT = String.raw`(?::\d{2,5})`;
 const SITE = [
   String.raw`(?:localhost|127\.0\.0\.1|\[::1\])${ PORT }`,
+  String.raw`\d{1,3}(?:\.\d{1,3}){3}${ PORT }`,
+  String.raw`${ NAME }vercel\.app${ PORT }?`,
   String.raw`www\.${ NAME }[a-z]{2,}${ PORT }?`,
   String.raw`${ NAME }(?:com|org|net|ua|uk|eu|edu|gov)${ PORT }?`,
   String.raw`${ NAME }(?:ai|be|cc|co|de|design|dev|gg|io|is|it|me|tv|us|xyz)(?:${ PORT }|(?=\/[^\s]))`,
 ].join('|');
 /** it ends there: no longer name, no mail address, no second dot of a file's name */
-const SITE_END = String.raw`(?![\p{L}\p{N}_-]|\.[\p{L}\p{N}_]|:\d|[\w.+-]*@)`;
+const SITE_END = String.raw`(?![\p{L}\p{N}-]|_[\p{L}\p{N}_]|\.[\p{L}\p{N}_]|:\d|[\w.+-]*@)`;
 
 /** `[words](`, or where a bare address begins; one that goes on from a word, a path or a mail address is none */
 const START = new RegExp(
-  String.raw`\[([^[\]\n]+)\]\(|\bhttps?:\/\/|(?<![\p{L}\p{N}_@/.:-])(?:${ SITE })${ SITE_END }`,
+  String.raw`\[([^[\]\n]+)\]\(|(?<![\p{L}\p{N}])https?:\/\/|(?<![\p{L}\p{N}@/.:-]|[\p{L}\p{N}]_)(?:${ SITE })${ SITE_END }`,
   'giu',
 );
 const BARE_SITE = new RegExp(`^(?:${ SITE })${ SITE_END }`, 'iu');
@@ -92,21 +107,34 @@ const inBrackets = (rest: string) => {
   return undefined;
 };
 
-/** an address in a sentence ends before the sentence's own marks, and before a bracket it did not open */
-const bareIn = (rest: string) => {
-  const address = /^[^\s<>«»"“”`]+/u.exec(rest)?.[ 0 ] ?? '';
-  let extra = address.split(')').length - address.split('(').length;
+/**
+ * An address in a sentence ends before the sentence's own marks, before a bracket it did not open, before the next
+ * address, and before a mark no address is written with: a dash, a quote. One set apart, `_https://…_`, ends before that mark.
+ */
+const bareIn = (rest: string, before = '') => {
+  const run = /^[^\s<>"`]+/u.exec(rest)?.[ 0 ] ?? '';
+  const address = run.slice(0, STOP.exec(run)?.index);
   let end = address.length;
+  const open = { '(': 0, '[': 0 };
 
-  for (;;) {
-    const last = address[ end - 1 ] ?? '';
-    const isUnopened = last === ')' && extra > 0;
-    if (last === '' || !(isUnopened || ".,;:!?'*]…".includes(last)))
-      return address.slice(0, end);
-    if (isUnopened) extra -= 1;
-    end -= 1;
+  for (const { 0: mark, index } of address.matchAll(/[()[\]]/gu)) {
+    if (mark === '(' || mark === '[') open[ mark ] += 1;
+    else if (open[ mark === ')' ? '(' : '[' ] === 0) {
+      end = index;
+      break;
+    } else open[ mark === ')' ? '(' : '[' ] -= 1;
   }
+
+  while (
+    end > 0 &&
+    (".,;:!?'*|".includes(address[ end - 1 ] ?? '') ||
+      ('_~'.includes(before) && before !== '' && address[ end - 1 ] === before))
+  )
+    end -= 1;
+
+  return address.slice(0, end);
 };
+const STOP = /[,;.|]+https?:\/\/|(?![\p{ASCII}])[\p{P}\p{S}]/iu;
 
 const webAddress = (address: string) => {
   if (/^https?:\/\//iu.test(address)) return URL.parse(address)?.href;
@@ -138,7 +166,7 @@ const readable = ({ hash, host, pathname, search }: URL) => {
 /** the site and the end of the way, the middle left out: two pages of one site stay apart */
 const shortOf = (href: string) => {
   const { hash, host, pathname, search } = readable(new URL(href));
-  const site = host.replace(/^www\./u, '');
+  const site = bareSite(host);
   const way = pathname === '/' && search + hash === '' ? '' : pathname;
   const whole = site + way + search + hash;
   if (whole.length <= SHORT) return whole;

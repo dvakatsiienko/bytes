@@ -36,10 +36,12 @@ const UndoLine = (props: { offer: Offer }) => {
         { plainWords(says) }
       </span>
       <Button
-        aria-label = { undo ? `undo: ${ says }` : `ok: ${ says }` }
         className = 'key h-8 rounded-xl px-3'
         size = 'sm'
         variant = 'ghost'
+        aria-label = {
+          undo ? `undo: ${ plainWords(says) }` : `ok: ${ plainWords(says) }`
+        }
         onBlur = { () => runOut(id) }
         onClick = { () => {
           endOffer(id);

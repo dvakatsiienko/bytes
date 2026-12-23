@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import {
   Tooltip,
   TooltipContent,
@@ -6,6 +7,7 @@ import {
 import { ArrowUpRightIcon } from 'lucide-react';
 
 import { linksIn } from '@/words/links.ts';
+import { pressLink } from '@/words/press-link.ts';
 
 /** words of an agent or of his: a web address in them is a link to a new tab, and it answers nothing */
 export const LinkedWords = (props: { children: string }) => {
@@ -35,7 +37,8 @@ export const LinkedWords = (props: { children: string }) => {
                   ?.scrollTo({ behavior: 'instant', top: 0 });
               } }
               // the focus stays where it is, so half-typed words are not saved by it and the next Enter is no link's
-              onMouseDown = { (event) => event.preventDefault() }>
+              onMouseDown = { keepFocus }
+              onPointerDown = { pressLink }>
               { words.slice(0, endOf(words)) }
               { /* the arrow never stands alone on a line */ }
               <span className = 'whitespace-nowrap'>
@@ -49,11 +52,15 @@ export const LinkedWords = (props: { children: string }) => {
             </a>
           }
         />
-        <TooltipContent className = 'wrap-anywhere'>{ href }</TooltipContent>
+        <TooltipContent className = 'wrap-anywhere' onMouseDown = { keepFocus }>
+          { href }
+        </TooltipContent>
       </Tooltip>
     );
   });
 };
+
+const keepFocus = (event: MouseEvent) => event.preventDefault();
 
 /** where its last word begins, or the last letters of a long one */
 const endOf = (words: string) =>

@@ -338,6 +338,114 @@ const selected = async (from, count, to = from) => {
 
   return js(() => getSelection().toString());
 };
+/** the ends of a link and of the words round it */
+const ends = (within) =>
+  js((one) => {
+    const link = document.querySelector(`${ one } [data-link]`);
+    const [ box ] = link.getClientRects();
+    const row = link.parentElement.getBoundingClientRect();
+
+    return {
+      after: [ Math.min(box.right + 60, row.right - 4), box.y + box.height / 2 ],
+      first: [ box.x + 1, box.y + box.height / 2 ],
+      last:  [ box.x + box.width / 2, box.y + box.height / 2 ],
+      start: [ row.x + 1, box.y + box.height / 2 ],
+    };
+  }, within);
+
+for (const [ name, at, within ] of [
+  [ 'an open question', '/ask/1', '[data-ask=ask-1] [data-question]' ],
+  [ 'a closed question', '/ask/2', '[data-ask=ask-1] [data-question]' ],
+  [ 'a closed comment', '/comments', `[data-comment="${ near }"] [data-topic]` ],
+]) {
+  ab('open', `${ page }${ at }`);
+  await shown(within);
+  await rest(900);
+  const spots = ends(within);
+  const drags = {
+    on:     await selected(spots.first, 1, spots.after),
+    // oxlint-disable-next-line sort-keys
+    back:   await selected(spots.last, 1, spots.start),
+    inside: await selected(spots.first, 1, spots.last),
+  };
+  check(
+    `a drag that starts on a link selects from there and opens nothing: ${ name }`,
+    /^(?:try|near) \S/u.test(drags.on) &&
+      /\S (?:t|n)/u.test(drags.back) &&
+      drags.inside.length > 0 &&
+      tabs().length === 1 &&
+      (await path()).endsWith(at),
+    spots,
+    drags,
+    tabs().length,
+    await path(),
+  );
+}
+
+// the hint over a closed comment
+await rest(300);
+const [ resting ] = links(`[data-comment="${ near }"]`);
+js(() => getSelection().empty());
+ab('mouse', 'move', '5', '5');
+ab('mouse', 'move', ...resting.at.map(String));
+await until(hint, Boolean);
+await rest(300);
+press(
+  js(() => {
+    const { height, width, x, y } = document
+      .querySelector('[data-slot=tooltip-content]')
+      .getBoundingClientRect();
+
+    return [ x + width / 2, y + height / 2 ];
+  }),
+);
+await rest(500);
+check(
+  'a press on the hint opens nothing',
+  tabs().length === 1 && (await path()).endsWith('/comments'),
+  await path(),
+);
+
+/** he goes to another window and stays: headless keeps its page in front, so the blur is said by hand and his 30 s are cut */
+const goAway = async () => {
+  js(() => {
+    const real = window.setTimeout;
+    window.setTimeout = (run, ms, ...given) =>
+      real(run, ms === 30_000 ? 300 : ms, ...given);
+    document.activeElement.dispatchEvent(
+      new FocusEvent('focusout', { bubbles: true }),
+    );
+  });
+  await rest(1200);
+};
+const wordsOf = async (number) =>
+  (await view()).comments.find((one) => one.number === number).words.length;
+ab('open', `${ page }/comment/${ near }`);
+await shown(`[data-comment="${ near }"]`);
+await rest(700);
+js(
+  (one) => document.querySelector(`[data-comment="${ one }"] textarea`).focus(),
+  near,
+);
+type('half a th');
+press(links(`[data-comment="${ near }"]`)[ 0 ].at);
+const offTo = await newTab();
+await goAway();
+const offWords = await wordsOf(near);
+ab('open', `${ page }/comment/${ comment }`);
+await shown(row);
+await rest(700);
+js((one) => document.querySelector(`${ one } textarea`).focus(), row);
+await goAway();
+check(
+  'off to the page of a link, his half-typed words wait; off to another window they are saved as before',
+  isAlone(offTo, '/none/near') &&
+    offWords === 1 &&
+    (await wordsOf(comment)) === 2,
+  offTo,
+  offWords,
+  await wordsOf(comment),
+);
 const cardIn = (within) =>
   js((one) => {
     const card = document.querySelector(`${ one } fieldset`);

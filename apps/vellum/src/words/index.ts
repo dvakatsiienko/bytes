@@ -1,4 +1,5 @@
 export { copyWholeLinks } from './copy-link.ts';
 export { LinkedWords } from './linked-words';
 export { plainWords } from './links.ts';
+export { isOffToLink } from './press-link.ts';
 export { WordCard } from './word-card';
