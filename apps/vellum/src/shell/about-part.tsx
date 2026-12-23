@@ -27,7 +27,7 @@ export const AboutPart = (props: AboutPartProps) => {
         </a>
       </div>
       <p className = 'text-sm/6 wrap-anywhere whitespace-pre-line'>
-        <LinkedWords text = { part.description ?? '' } />
+        <LinkedWords>{ part.description ?? '' }</LinkedWords>
       </p>
     </section>
   );
