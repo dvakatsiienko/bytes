@@ -98,6 +98,8 @@ const CLIMBER = `<!-- <head> --><!doctype html><html><head data-a="a>b"></head><
 if (location.pathname.startsWith('/awake')) location.href = '/boards/own/c.dc.html';
 else fetch('/api/canvases/map/comments', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ by: 'dima', writes: [{ id: 'y', kind: 'open', spot: { at: [1, 1] }, text: 'not his' }] }) });
 </script></body></html>`;
+/** the same by way of the loupe's page, which would open its file as its own */
+const ROUND = CLIMBER.replace('/boards/own/c.dc.html', '/own');
 /** the script of ours finds its place whatever stands before the head */
 const ODD =
   '<!-- <head> --><!doctype html><html><head data-a="a>b"></head><body style="height:90vh">odd</body></html>';
@@ -105,6 +107,7 @@ const own = job('own', {
   'b.dc.html': HOSTILE,
   'c.dc.html': CLIMBER,
   'o.dc.html': ODD,
+  'r.dc.html': ROUND,
 });
 writeFileSync(join(own, 'own.css'), 'body{color:rgb(1,2,3)}');
 writeFileSync(join(own, 'own.js'), 'window.isOwn = true');
@@ -149,7 +152,7 @@ try {
     VELLUM_REPOS: join(root, 'frame'),
   });
   await post('', {
-    draw: 'board b own/b.dc.html: the hostile one\nboard c own/c.dc.html: the climber\nboard o own/o.dc.html: the odd one\nbox d: beside it\n',
+    draw: 'board b own/b.dc.html: the hostile one\nboard c own/c.dc.html: the climber\nboard o own/o.dc.html: the odd one\nboard r own/r.dc.html: the long way round\nbox d: beside it\n',
     name: 'map',
     repo: 'frame',
   });
@@ -230,11 +233,14 @@ try {
     }, src);
   frameOf(`/awake/${ climber.key }/${ climber.file }`);
   await rest(1000);
+  const round = await post('/map/boards/wake', { id: 'd4' });
+  frameOf(`/awake/${ round.key }/${ round.file }`);
+  await rest(2500);
   ab('open', `${ url }/awake/${ climber.key }/`);
   await rest(1000);
   const after = await (await fetch(canvas)).json();
   check(
-    'led to its own file at the loupe’s address it does not run as vellum, in a plain frame and where its picture is taken',
+    'led to its own file at the loupe’s address, or to the loupe’s page of its job, it does not run as vellum, in a plain frame and where its picture is taken',
     after.comments.length === 0,
     after.comments,
   );

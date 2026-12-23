@@ -206,9 +206,10 @@ const sendPage = async (dist: string, path: string, res: ServerResponse) => {
   )
     return;
   if (isAsset) return send(res, 404, { error: `no ${ path } in this build` });
-  // a board can lead its own frame away, and the page round it is what stops that
+  // a board can lead its own frame away, and the page round it is what stops that;
+  // led to this page itself, it would have its file opened here with vellum's rights
   const isSent = await sendFile(res, join(dist, 'index.html'), 'no-cache', {
-    'content-security-policy': "frame-src 'self'",
+    'content-security-policy': "frame-src 'self'; frame-ancestors 'none'",
   });
   if (!isSent)
     send(res, 503, { error: 'the page is not built: bun run page:build' });

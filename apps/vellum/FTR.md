@@ -287,8 +287,14 @@
   - then it reaches no call of vellum, no other job, not the page round it, loads nothing from the web but the fonts and the runtime's scripts, keeps nothing, opens no window, leads neither the page nor itself away, and in a tab of its own it does not run
   - and what no browser can stop, a prerender link and WebRTC, could tell the web what stands in the board's own folder, and nothing else
   - and it looks as in the loupe, and Esc pressed in it reaches the page
-  - given it is let go
-  - then its address is dead
+  - given a board he pressed, which wakes none
+  - when he presses «wake it» under it, or Enter
+  - then it fills the window and has the pointer and the keys, one board at a time; one that is not there says why instead
+  - given words typed in it, then the canvas panned and zoomed round it, and an agent that moves its part, saves its file or deletes the part
+  - then it runs on in its place with his words, and nothing it does moves the canvas
+  - when he presses Esc, «let it go», or beside it
+  - then it is a picture again, its address is dead, and he is back where he was, unless he moved the view meanwhile
+  - and with the comment pointer on, a press on it means a comment on its part, and it runs on
   - given boards in view
   - then each gets a picture of its whole page, light or dark as he looks, one after another, nine within 30 s; one that never rests is taken as it is after 8 s
   - given a stylesheet two of them share is saved ten times in 10 s

@@ -128,11 +128,11 @@ const CanvasKeys = () => {
           <CornerDownLeftIcon />
         </Kbd>
       </dt>
-      <dd>into a section</dd>
+      <dd>into a section, or wake a board</dd>
       <dt>
         <Kbd>esc</Kbd>
       </dt>
-      <dd>out of it, then nothing selected</dd>
+      <dd>let the board go, out of a section</dd>
       <dt>
         <Kbd>⇧</Kbd>{ ' ' }
         <Kbd>

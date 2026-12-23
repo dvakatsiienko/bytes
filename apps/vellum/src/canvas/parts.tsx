@@ -220,7 +220,7 @@ const Board = memo((props: NodeProps<PartNode>) => {
   );
 });
 /** its title and a strip of the page under it, in canvas px */
-const LEAST_SHOWN = 100;
+const LEAST_SHOWN = 60;
 
 const Line = memo((props: EdgeProps<ArrowEdge>) => {
   const { data, id } = props;

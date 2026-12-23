@@ -25,6 +25,7 @@ import {
   isPlaced,
   kindOf,
 } from '../../wire/index.ts';
+import { AwakeSheet, BoardBar, sheetOf, useAwake } from '@/canvas/awake';
 import { pictureUrl, useInView, useSystemTheme } from '@/canvas/boards.ts';
 import { useBoards } from '@/canvas/client.ts';
 import type { Point } from '@/canvas/marks';
@@ -37,6 +38,7 @@ import { ZoomBar } from '@/canvas/zoom-bar';
 import type { Rect, Size, View } from '@/geometry';
 import {
   boundsOf,
+  fillView,
   fitOf,
   frameDrawing,
   MAX_SCALE,
@@ -78,6 +80,7 @@ export const Drawing = (props: DrawingProps) => {
   );
   const boards = useBoards(name, boardRects.size > 0);
   const theme = useSystemTheme();
+  const { awake, letGo, wake, why } = useAwake(name);
   const routes = useMemo(() => routesOf(parts, rects), [ parts, rects ]);
   const deskRef = useRef<HTMLElement>(null);
   const flowRef = useRef<ReactFlowInstance<PartNode, ArrowEdge>>(undefined);
@@ -86,7 +89,11 @@ export const Drawing = (props: DrawingProps) => {
   /** the first view is worked out before anything is drawn, so the drawing never jumps into its place */
   const [ first, setFirst ] = useState<View>();
   /** what the view was last put on: all of the drawing, the selected part, or a place he found himself */
-  const shownRef = useRef<'all' | 'part' | 'place'>('all');
+  const shownRef = useRef<'all' | 'awake' | 'part' | 'place'>('all');
+  /** his place before he woke a board: he is back there once it is let go */
+  const beforeRef = useRef<{ shown: 'all' | 'part' | 'place'; view: View }>(
+    undefined,
+  );
   const pressRef = useRef<Press>(undefined);
 
   const pick = (id: string | undefined) => {
@@ -154,6 +161,30 @@ export const Drawing = (props: DrawingProps) => {
     shownRef.current = 'all';
     goTo(wholeView(), ms);
   };
+  const wakeBoard = (id: string) => {
+    const board = boards?.[ id ];
+    const rect = rects.get(id);
+    if (!board || !('file' in board) || !rect || awake?.id === id) return;
+    const view = viewNow();
+    if (view && shownRef.current !== 'awake')
+      beforeRef.current = { shown: shownRef.current, view };
+    const sheet = sheetOf(rect, board);
+    const image = pictureUrl(name, id, board, theme);
+    void wake({ ...board, id, image, sheet }).then((isDone) => {
+      if (!isDone) letBoardGo();
+    });
+    shownRef.current = 'awake';
+    goTo(fillView(sheet, sizeNow()));
+  };
+  const letBoardGo = () => {
+    letGo();
+    const before = beforeRef.current;
+    beforeRef.current = undefined;
+    // a place he went to meanwhile is his
+    if (!before || shownRef.current !== 'awake') return;
+    shownRef.current = before.shown;
+    goTo(before.view);
+  };
   const zoomBy = (factor: number) => {
     const view = viewNow();
     if (!view) return;
@@ -173,7 +204,8 @@ export const Drawing = (props: DrawingProps) => {
     view: viewNow(),
   }));
 
-  const isEmpty = rects.size === 0;
+  // a board he is in stays, whatever becomes of the drawing
+  const isEmpty = rects.size === 0 && !awake;
   // once all is deleted, what is drawn next may stand anywhere
   const start = useEffectEvent(() => {
     const view = picture ?? partView(undefined);
@@ -193,6 +225,8 @@ export const Drawing = (props: DrawingProps) => {
   const refit = useEffectEvent(() => {
     if (picture) return;
     if (shownRef.current === 'all') goTo(wholeView(), 0);
+    if (shownRef.current === 'awake' && awake)
+      goTo(fillView(awake.sheet, sizeNow()), 0);
     // a part he let go of leaves the view where it is, as a place he found himself does
     if (shownRef.current === 'part') goTo(partView(viewNow()), 0);
   });
@@ -266,6 +300,8 @@ export const Drawing = (props: DrawingProps) => {
 
           return box && props.onPoint({ at: box, spot: { part: selected } });
         }
+        if (selected !== undefined && kindOf(selected) === 'board' && !isTaken)
+          return wakeBoard(selected);
         const inner =
           rect && !isTaken && partNear(parts, rects, rect, selected);
         if (inner) pick(inner);
@@ -275,6 +311,7 @@ export const Drawing = (props: DrawingProps) => {
       case 'Escape': {
         // this one ends the pointing
         if (props.onPoint) return;
+        if (awake) return letBoardGo();
         const part = selected === undefined ? undefined : parts.get(selected);
 
         return pick(isPlaced(part) ? part.in : undefined);
@@ -316,7 +353,16 @@ export const Drawing = (props: DrawingProps) => {
     if (!press || press.id === ELSEWHERE) return;
     const moved = Math.hypot(event.clientX - press.x, event.clientY - press.y);
     if (moved > CLICK_SLOP) return;
-    if (!props.onPoint) return pick(press.id);
+    if (!props.onPoint) {
+      if (awake) {
+        if (press.id === awake.id) return;
+        letBoardGo();
+        // beside it is no part: he only leaves the board
+        if (press.id === undefined) return;
+      }
+
+      return pick(press.id);
+    }
     const point = flowRef.current?.screenToFlowPosition(press);
     if (point)
       props.onPoint({
@@ -338,6 +384,7 @@ export const Drawing = (props: DrawingProps) => {
         if (!isPlaced(part)) return [];
         const kind = kindOf(id);
         const isSelected = id === lit;
+        const isAwake = id === awake?.id;
         const image =
           kind === 'board'
             ? pictureUrl(name, id, boards?.[ id ], theme)
@@ -350,18 +397,24 @@ export const Drawing = (props: DrawingProps) => {
               : OVER_ARROWS;
 
         return [
-          sameNode(part, [ id, rect, isSelected, zIndex, image ], () => ({
-            data:     { image, isSelected, part },
-            height:   rect.h,
-            id,
-            position: { x: rect.x, y: rect.y },
-            type:     kind,
-            width:    rect.w,
-            zIndex,
-          })),
+          sameNode(
+            part,
+            [ id, rect, isSelected, zIndex, image, isAwake ],
+            () => ({
+              data:     { image, isSelected, part },
+              height:   rect.h,
+              id,
+              position: { x: rect.x, y: rect.y },
+              // the board itself stands in its place
+              style:    isAwake ? { visibility: 'hidden' } : {},
+              type:     kind,
+              width:    rect.w,
+              zIndex,
+            }),
+          ),
         ];
       }),
-    [ boards, lit, name, parts, rects, theme ],
+    [ awake?.id, boards, lit, name, parts, rects, theme ],
   );
   const edges = useMemo(() => {
     // one with an end that is not there is named beside the drawing
@@ -389,6 +442,24 @@ export const Drawing = (props: DrawingProps) => {
       ];
     });
   }, [ lit, parts, routes ]);
+  const barId = awake?.id ?? selected;
+  const barRect = awake?.sheet ?? rects.get(selected ?? '');
+  const barJSX =
+    barId !== undefined &&
+    barRect &&
+    boards?.[ barId ] &&
+    !picture &&
+    !line &&
+    !props.onPoint ? (
+      <BoardBar
+        board = { boards[ barId ] }
+        isAwake = { awake !== undefined }
+        rect = { barRect }
+        why = { why?.id === barId ? why.says : undefined }
+        onLetGo = { letBoardGo }
+        onWake = { () => wakeBoard(barId) }
+      />
+    ) : null;
   const isDrawn = usePictureDrawn(
     // what is known of the boards says which of them have a picture
     picture && (boardRects.size === 0 || boards) ? edges.length : undefined,
@@ -445,6 +516,14 @@ export const Drawing = (props: DrawingProps) => {
               routes = { routes }
             />
           ) : null }
+          { awake ? (
+            <AwakeSheet
+              awake = { awake }
+              canPress = { !props.onPoint }
+              onEscape = { letBoardGo }
+            />
+          ) : null }
+          { barJSX }
           { line ? <LineHolder at = { line.at }>{ line.node }</LineHolder> : null }
           { picture ? null : (
             <ZoomBar
@@ -459,7 +538,11 @@ export const Drawing = (props: DrawingProps) => {
         </p>
       ) }
       <p aria-live = 'polite' className = 'sr-only'>
-        { lit === undefined ? '' : nameOf(parts, lit) }
+        { awake
+          ? `${ awake.title } is awake, Esc lets it go`
+          : lit === undefined
+            ? ''
+            : nameOf(parts, lit) }
       </p>
     </section>
   );

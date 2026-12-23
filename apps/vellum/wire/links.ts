@@ -101,6 +101,10 @@ export const homeApi = (home: string, call: string) => {
 export const boardFiles = (job: string) =>
   `/boards/${ encodeURIComponent(job) }/`;
 
+/** a file of a board that is awake on a canvas, under the key of that wake */
+export const awakePath = (key: string, file: string) =>
+  `/awake/${ key }/${ encodeURIComponent(file) }`;
+
 /** the api of one canvas; `''` is the canvas itself */
 export const canvasApi = (name: string, call = '') =>
   `/api/canvases/${ encodeURIComponent(name) }${ call && `/${ call }` }`;

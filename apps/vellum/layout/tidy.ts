@@ -39,10 +39,14 @@ export const tidyParts = (
   return made;
 };
 const AGAIN = 3;
-/** a board that never had a page is no higher than its words */
-const NO_PAGE = 160;
 /** each look at so many takes a second */
 const MANY_PARTS = 600;
+/** a board that never had a page is as large as its words */
+const isSizedByWords = (part: Placed, size: Placed[ 'size' ]) => {
+  const sized = sizeFor('board', part);
+
+  return 'size' in sized && sized.size.join() === size.join();
+};
 const isSame = (one: Parts, other: Parts) =>
   [ ...one ].every(([ id, part ]) => {
     const its = other.get(id);
@@ -89,7 +93,8 @@ const tidyOnce = (
     }
     // a design board that is not there now keeps the shape its page had
     const isThere = 'board' in part && shapes.has(part.board);
-    const isAway = 'board' in part && !isThere && part.size[ 1 ] > NO_PAGE;
+    const isAway =
+      'board' in part && !isThere && !isSizedByWords(part, part.size);
     if (
       kind === 'arrow' ||
       ((part.pin || isAway) && !isCutAt(kind, part, part.size))

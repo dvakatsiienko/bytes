@@ -112,9 +112,10 @@ it('gives a design board its page’s own shape, whatever stands beside it, and 
   const shapes = new Map([
     [ 'app/wide', [ 1440, 900 ]],
     [ 'app/high', [ 900, 1200 ]],
+    [ 'app/low', [ 1440, 420 ]],
   ] as const);
   const made = drawParts(
-    'board a app/wide: one\nboard b app/high: two\nbox c: three',
+    'board a app/wide: one\nboard b app/high: two\nboard d app/low: low\nbox c: three',
     {},
     shapes,
   );
@@ -124,6 +125,7 @@ it('gives a design board its page’s own shape, whatever stands beside it, and 
   const own = [
     [ 320, 240 ],
     [ 320, 468 ],
+    [ 320, 136 ],
     [ 120, 52 ],
   ];
   expect(sizes(made.canvas)).toEqual(own);

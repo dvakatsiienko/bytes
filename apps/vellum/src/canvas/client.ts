@@ -1,6 +1,7 @@
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type {
+  AwakeBoard,
   BoardOnCanvas,
   CanvasEntry,
   CanvasView,
@@ -66,6 +67,17 @@ export const tellInView = (
   post(canvasApi(name, 'boards/in-view'), { ids, theme }).catch(() => {
     // a server that is away is said elsewhere, and this is told again soon
   });
+
+/** a key of its own for one wake of a board */
+export const wakeBoard = (name: string, id: string) =>
+  post<AwakeBoard>(canvasApi(name, 'boards/wake'), { id });
+/** the key is dead from now on, also when it is the page that goes */
+export const sleepBoard = (name: string, key: string) =>
+  post(canvasApi(name, 'boards/sleep'), { key }, { keepalive: true }).catch(
+    () => {
+      // the keys of a server that is away died with it
+    },
+  );
 
 const canvasesOptions = queryOptions({
   networkMode: 'always',

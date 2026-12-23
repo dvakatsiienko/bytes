@@ -8,6 +8,7 @@ export {
 export {
   askIdOf,
   askPath,
+  awakePath,
   boardFiles,
   boardPath,
   CANVAS,

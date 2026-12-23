@@ -181,6 +181,14 @@ const isOver = (one: Rect, other: Rect) =>
   one.y < other.y + other.h &&
   other.y < one.y + one.h;
 
+/** a rect in the middle, as large as the window has room for */
+export const fillView = (rect: Rect, viewport: Size): View =>
+  middleOf(
+    rect,
+    viewport,
+    Math.min(MAX_SCALE, Math.max(MIN_SCALE, fitOf(rect, viewport))),
+  );
+
 /** a whole drawing in the middle, never larger than life */
 export const frameDrawing = (all: Rect, viewport: Size): View =>
   middleOf(

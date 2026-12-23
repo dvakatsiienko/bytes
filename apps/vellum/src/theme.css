@@ -361,6 +361,17 @@
 .drawing .arrow-selected {
   stroke-width: 2.5;
 }
+/* the board he is in: over all parts, under the marks */
+.awake {
+  z-index: 3500;
+  /* never hidden: that can be scrolled, and the board tries */
+  overflow: clip;
+  pointer-events: all;
+}
+/* a drag that began beside it goes on over it: a frame takes every move for itself */
+.drawing:active:not(:has(iframe:active)) .awake iframe {
+  pointer-events: none !important;
+}
 /* the comment pointer: what a press would take has a ring, and the bare desk is a spot too */
 .drawing[data-pointing]
   :is(
