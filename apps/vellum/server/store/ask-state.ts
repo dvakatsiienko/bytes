@@ -87,15 +87,16 @@ export const isRoundAnswered = (
  * canvas.json names and that has no file is being rewritten, so its asks stay put.
  */
 export const movedOnDisk = async (jobDir: string, asks: Asks, log: JobLog) => {
-  const { boards } = await readCanvas(boardsDirOf(jobDir, asks));
+  const { boards } = await readCanvas(jobDir, boardsDirOf(jobDir, asks));
   const files = [ ...new Set(asks.asks.map((ask) => ask.board)) ].filter((file) =>
     Object.hasOwn(boards, file),
   );
   const entries = await Promise.all(
     files.map(async (file) => {
-      const html = await readBoard(join(boardsDirOf(jobDir, asks), file)).catch(
-        () => undefined,
-      );
+      const html = await readBoard(
+        jobDir,
+        join(boardsDirOf(jobDir, asks), file),
+      ).catch(() => undefined);
 
       return [
         file,

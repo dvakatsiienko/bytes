@@ -3,7 +3,7 @@ import { basename, dirname, join } from 'node:path';
 
 import { canvasName } from '../../wire/index.ts';
 import type { CanvasEntry } from '../../wire/index.ts';
-import { InputError } from '../store/index.ts';
+import { InputError } from '../errors.ts';
 import { createCanvasStore } from './canvas-store.ts';
 
 /**

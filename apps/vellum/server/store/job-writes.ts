@@ -10,6 +10,7 @@ import type {
   NumberedBoards,
   ReopenInput,
 } from '../../wire/index.ts';
+import { InputError } from '../errors.ts';
 import { noteLastRound, numberJob } from '../numbers/index.ts';
 import {
   askStateOf,
@@ -29,7 +30,6 @@ import {
 } from './job-comments.ts';
 import { readJobLog } from './job-log.ts';
 import type { JobLog } from './job-log.ts';
-import { InputError } from './json-file.ts';
 import { appendLog, roundPath } from './log-file.ts';
 import {
   isLatest,
@@ -130,6 +130,7 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
 
   if (isChanged || ready !== standing.ready) {
     const html = await readBoard(
+      jobDir,
       join(boardsDirOf(jobDir, asks), ask.board),
     ).catch((error: NodeJS.ErrnoException) => {
       if (error.code !== 'ENOENT') throw error;

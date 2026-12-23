@@ -37,7 +37,9 @@ const makeBeside = async (path: string, text: string) => {
     (found) => found.mode,
     () => undefined,
   );
-  const handle = await open(made, 'w');
+  // what stands there may be a link git brought: it goes, and what it leads to stays
+  await rm(made, { force: true });
+  const handle = await open(made, 'wx');
   try {
     await handle.writeFile(text);
     await handle.sync();

@@ -206,6 +206,7 @@ const open = async (jobDir: string, by: string, args: string[]) => {
       `no board ${ boardName }; there are ${ boards.map(({ name }) => name).join(', ') }`,
     );
   const html = await readBoard(
+    jobDir,
     join(boardsDirOf(jobDir, await readAsks(jobDir)), board.file),
   );
   const found = findElements(html, element);

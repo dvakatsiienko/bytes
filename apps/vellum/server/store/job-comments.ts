@@ -25,16 +25,17 @@ import {
   writeComments,
 } from '../comments/index.ts';
 import type { Comment } from '../comments/index.ts';
+import { InputError } from '../errors.ts';
+import { inJobs } from '../inside.ts';
 import { addressOfPin, findInFile } from '../numbers/index.ts';
 import { readAsks } from './asks-file.ts';
 import { boardsDirOf, readBoard, readCanvas } from './boards.ts';
 import { inTurn } from './in-turn.ts';
-import { InputError } from './json-file.ts';
 import { repliesDir } from './log-file.ts';
 
 /** a job's comments: one file beside its rounds, since an open comment outlives a round and no clear takes it */
 const commentsPath = (jobDir: string) =>
-  join(jobDir, repliesDir, 'comments.jsonl');
+  inJobs(jobDir, join(jobDir, repliesDir, 'comments.jsonl'));
 
 /** what dima or an agent says in one call; a comment can only be opened on a board of this job */
 export const writeJobComments = (
@@ -54,7 +55,7 @@ export const writeJobComments = (
       'board' in write && !landed.has(write.id) ? [ write.board ] : [],
     );
     if (opened.length > 0) {
-      const { boards } = await readCanvas(await boardsOf(jobDir));
+      const { boards } = await readCanvas(jobDir, await boardsOf(jobDir));
       const stranger = opened.find((board) => !Object.hasOwn(boards, board));
       if (stranger !== undefined)
         throw new InputError(`this job has no board ${ stranger }`);
@@ -77,12 +78,13 @@ const withAddress = async (
   if (write.kind !== 'open at pin') return write;
   const { ask, board, id, pin, text } = write;
   if (landed) return { address: landed, ask, board, id, kind: 'open', text };
-  const html = await readBoard(join(await boardsOf(jobDir), board)).catch(
-    (error: NodeJS.ErrnoException) => {
-      if (error.code !== 'ENOENT') throw error;
-      throw new InputError(`${ board } has no file right now`);
-    },
-  );
+  const html = await readBoard(
+    jobDir,
+    join(await boardsOf(jobDir), board),
+  ).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== 'ENOENT') throw error;
+    throw new InputError(`${ board } has no file right now`);
+  });
   const address = addressOfPin(html, pin);
   if (!address) throw new InputError(`there is nothing on ${ board }`);
 
@@ -155,7 +157,9 @@ const asAgent = async <Read extends AgentRead>(
   const files = [ ...new Set(comments.map(({ board }) => board)) ];
   const boards = await Promise.all(
     files.map(async (file) => {
-      const html = await readBoard(join(dir, file)).catch(() => undefined);
+      const html = await readBoard(jobDir, join(dir, file)).catch(
+        () => undefined,
+      );
 
       return [ file, html ] as const;
     }),

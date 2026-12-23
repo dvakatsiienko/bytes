@@ -1,6 +1,8 @@
 import { mkdir, open } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
+import { realOf } from '../inside.ts';
+
 /**
  * Adds the lines in one write, which the system never mixes with another
  * process's, and returns once they are on the disk itself. A line a crash cut
@@ -8,8 +10,10 @@ import { dirname } from 'node:path';
  * lines it only makes the file.
  */
 export const appendLines = async (path: string, lines: readonly object[]) => {
-  await mkdir(dirname(path), { recursive: true });
-  const handle = await open(path, 'a+');
+  // a link to a folder that is not there yet: the folder is made where it leads
+  const end = realOf(path);
+  await mkdir(dirname(end), { recursive: true });
+  const handle = await open(end, 'a+');
   try {
     const { size } = await handle.stat();
     const last = Buffer.alloc(1);

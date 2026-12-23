@@ -108,7 +108,13 @@ it('writes through no link, and to no path', async () => {
   expect((await call(canvasApi('link', 'edit'), cut)).status).toBe(400);
   expect((await call(canvasApi('../outside', 'edit'), cut)).status).toBe(404);
   expect((await make('../up', 'frame')).status).toBe(400);
-  expect(readFileSync(outside)).toEqual(readFileSync(fileOf('map')));
+  // the name an edit is written under before it takes the file's place
+  symlinkSync(outside, join(root, 'frame/vellum/.map.canvas.json.new'));
+  const before = readFileSync(outside, 'utf8');
+  const word = { does: 'change', id: 'word', part: 'b1', set: { text: 'in' } };
+  expect((await call(canvasApi('map', 'edit'), word)).said.is).toBe('saved');
+  expect(readFileSync(outside, 'utf8')).toBe(before);
+  expect(readFileSync(fileOf('map'), 'utf8')).toContain('"in"');
 });
 
 it('draws nothing where no place of its own was given', async () => {

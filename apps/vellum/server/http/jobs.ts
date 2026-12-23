@@ -1,8 +1,9 @@
-import { existsSync, realpathSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import type { ServerResponse } from 'node:http';
-import { join, sep } from 'node:path';
+import { join } from 'node:path';
 
+import { isInside } from '../inside.ts';
 import { restoreBoards } from '../numbers/index.ts';
 import { boardsDirOf, readAsks } from '../store/index.ts';
 import { openStream, tellAll } from './stream.ts';
@@ -16,20 +17,18 @@ export const openJobs = (root: string) => {
   const started = Date.now();
   /** a job is watched from the first request that names it, until the server stops */
   const open = new Map<string, OpenJob>();
-  const names = async () => {
-    const real = realpathSync(root);
-
-    return (await readdir(root))
+  const names = async () =>
+    (await readdir(root))
       .filter(
         (name) =>
           existsSync(join(root, name, 'asks.json')) &&
-          realpathSync(join(root, name)).startsWith(`${ real }${ sep }`),
+          isInside(root, join(root, name)),
       )
       .toSorted();
-  };
   const find = async (name: string) => {
     const known = open.get(name);
-    if (known && existsSync(known.dir)) return known;
+    if (known && existsSync(known.dir) && isInside(root, known.dir))
+      return known;
     if (known) drop(known);
     open.delete(name);
     if (!(await names()).includes(name)) return undefined;
