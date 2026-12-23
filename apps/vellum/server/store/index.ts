@@ -4,9 +4,10 @@
  * `asks.json` names, holding `canvas.json` and the `.dc.html` boards. An
  * `answers.json` from before the log is read once, into the log, and left alone.
  */
+export { BrokenFileError, InputError } from '../errors.ts';
 export { clearedAsks, threadsOfAsks } from './ask-state.ts';
 export { readAsks } from './asks-file.ts';
-export { askAgain, boardsDirOf, isInside, readBoard } from './boards.ts';
+export { askAgain, boardsDirOf, readBoard } from './boards.ts';
 export {
   claimJobComments,
   readHandedOver,
@@ -25,7 +26,6 @@ export {
   takeInOld,
   writeAnswer,
 } from './job-writes.ts';
-export { BrokenFileError, InputError } from './json-file.ts';
 export { repliesDir } from './log-file.ts';
 export {
   handoversFor,

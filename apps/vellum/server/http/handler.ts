@@ -3,7 +3,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { dirname, join } from 'node:path';
 
 import type { Health } from '../../wire/index.ts';
-import { askAgain, boardsDirOf, isInside, readAsks } from '../store/index.ts';
+import { isInside } from '../inside.ts';
+import { askAgain, boardsDirOf, readAsks } from '../store/index.ts';
 import { decoded, isTrustedRequest, pathInside } from './guards.ts';
 import { routeJob } from './job-api.ts';
 import { openJobs, streamChanges } from './jobs.ts';

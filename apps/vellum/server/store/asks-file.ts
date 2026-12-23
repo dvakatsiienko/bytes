@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { z } from 'zod';
 
+import { inJobs } from '../inside.ts';
 import { boardFile } from './boards.ts';
 import { readJson, writeJson } from './json-file.ts';
 import { threadOf } from './log.ts';
@@ -37,10 +38,12 @@ const asksSchema = z.object({
 });
 
 export const readAsks = async (jobDir: string) =>
-  asksSchema.parse(await readJson(join(jobDir, 'asks.json'), undefined));
+  asksSchema.parse(
+    await readJson(inJobs(jobDir, join(jobDir, 'asks.json')), undefined),
+  );
 
 export const writeAsks = (jobDir: string, asks: Asks) =>
-  writeJson(join(jobDir, 'asks.json'), asks);
+  writeJson(inJobs(jobDir, join(jobDir, 'asks.json')), asks);
 
 /** every ask gets the round that first asked it, so it can tell a cleared round from an open question */
 export const stampRounds = (asks: Asks, log: Log): Asks => ({

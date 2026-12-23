@@ -174,8 +174,9 @@
   - and a job's bare link, `/<job>`, opens the first ask that waits, else the first comment that does, else the overview; inside the job the same path is the overview
   - decision: the server holds every job, so no job is picked at its start; the logo leads here, the job's title to its overview
 - ✅ nothing outside the jobs folder is served or written
-  - given a job whose boards folder, or a file in it, is a link that leads out of the jobs folder, or whose `asks.json` names such a path, for the folder or for one ask's board, or whose `replies`, or a file in it, is such a link
-  - then it is refused, by name where the job is read, and no number is written there; another job's boards are fine
+  - given a job with a link that leads out of the jobs folder, whatever the file is called and however many links it takes, a dead one too, or a job whose `asks.json` or comments name such a path
+  - then what lies behind it is neither read nor written, by the server or by the command, and where the job is read the link is named; another job's boards are fine
+  - and a job's folder that is changed for such a link while the server runs is no job from then on
 - ✅ a restarted server is heard
   - given a board open while the server stops and starts again
   - when a job file changes after it

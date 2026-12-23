@@ -15,7 +15,8 @@ import { mkdir, readdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 
 import type { NumberedBoards } from '../../wire/index.ts';
-import { copiesOf, isBoard } from './copies.ts';
+import { inJobs, isInside } from '../inside.ts';
+import { copiesOf, inCopies, isBoard } from './copies.ts';
 import { numberBoard, withoutNumbers } from './number-board.ts';
 import { hashOf, putBackLeft, swapFile } from './swap-file.ts';
 
@@ -31,7 +32,7 @@ export const numberJob = async (
   restoreBoards(jobDir, boardsDir);
   const copies = copiesOf(jobDir);
   await mkdir(copies, { recursive: true });
-  const found = foundSaves(copies, boardsDir);
+  const found = foundSaves(jobDir, copies, boardsDir);
   const names = (await readdir(boardsDir)).filter(isBoard);
   const written: string[] = [];
   const failed: NumberedBoards[ 'failed' ] = [];
@@ -39,11 +40,11 @@ export const numberJob = async (
   await Promise.all(
     names.map(async (name) => {
       try {
-        const copy = join(copies, name);
+        const copy = inCopies(join(copies, name));
         const before = await readFile(copy, 'utf8').catch(() => undefined);
         let isChanged = false;
         const text = await swapFile(
-          join(boardsDir, name),
+          inJobs(jobDir, join(boardsDir, name)),
           (now) => {
             const next = numberBoard(now, before);
             isChanged = next !== now;
@@ -88,7 +89,9 @@ export const restoreBoards = (jobDir: string, boardsDir: string) => {
     .map(({ name }) =>
       dirname(resolve(boardsDir, readlinkSync(join(boardsDir, name)))),
     )
-    .filter((dir) => existsSync(dir));
+    .filter(
+      (dir) => existsSync(dir) && isInside(dirname(resolve(jobDir)), dir),
+    );
 
   for (const name of [ ...new Set([ boardsDir, ...linked ]) ].flatMap((dir) =>
     putBackLeft(dir, keep),
@@ -104,7 +107,7 @@ export const restoreBoards = (jobDir: string, boardsDir: string) => {
  * may write into it, and that save is in no board: the next round finds it here.
  */
 const keeperOf = (copies: string) => {
-  const dir = join(copies, KEPT);
+  const dir = inCopies(join(copies, KEPT));
 
   return (path: string, name: string, hash: string) => {
     mkdirSync(dir, { recursive: true });
@@ -121,27 +124,31 @@ const keeperOf = (copies: string) => {
 
 /** the saves that went into a file after it was put away; they stay, under a name of their own, and the rest go */
 const foundSaves = (
+  jobDir: string,
   copies: string,
   boardsDir: string,
 ): NumberedBoards[ 'found' ] => {
-  const dir = join(copies, KEPT);
+  const dir = inCopies(join(copies, KEPT));
   if (!existsSync(dir)) return [];
 
   return readdirSync(dir).flatMap((kept) => {
     const [ , hash, rest = '', board = '' ] =
       /^([\da-f]{8})\.([\da-f]{8}\.(.+))$/u.exec(kept) ?? [];
     if (!hash) return [];
-    const path = join(dir, kept);
+    const path = inCopies(join(dir, kept));
     const bytes = readFileSync(path);
     const isKnown =
       hashOf(bytes) === hash ||
-      isSameBoard(bytes.toString('utf8'), join(boardsDir, board));
+      isSameBoard(
+        bytes.toString('utf8'),
+        inJobs(jobDir, join(boardsDir, board)),
+      );
     if (isKnown) {
       unlinkSync(path);
 
       return [];
     }
-    const lost = join(copies, FOUND, rest);
+    const lost = inCopies(join(copies, FOUND, rest));
     mkdirSync(join(copies, FOUND), { recursive: true });
     renameSync(path, lost);
 

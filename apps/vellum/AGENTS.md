@@ -29,7 +29,7 @@ Today it has one mode, the **loupe**: the designer's asks on a design job's boar
   field when you rewrite the asks, and drop it when you give an id to another question. It is how an ask of a cleared round reads «cleared» and not «open».
 
 One folder a part, each with one door, its `index.ts`; an import goes to the door. `cli/`, `scripts/` and
-`server/main.ts` are where a program starts, so they have none, and `server/place.ts` is open to all three. The page (`src/`) imports `wire/`
+`server/main.ts` are where a program starts, so they have none; `server/place.ts`, `server/errors.ts` and `server/inside.ts` are open to all three. The page (`src/`) imports `wire/`
 and its own folders, never `server/` or `cli/`, and inside `src/` only downwards: `shell` → `asks`, `comments`, `surface` →
 `outbox`, `board` → `undo`, `nav`, `geometry`.
 
@@ -44,6 +44,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
   turn a comment is (`turnOf`, the one place that says it) and who may do what; `comment-file.ts`: one file of lines, read, decided on and added to. It
   knows no job, so a canvas can hold its comments too. `store/job-comments.ts` gives it the job's file, `replies/comments.jsonl`, which no clear takes,
   and says where each element is now. What an agent is shown is written down as read before the words leave, so dima can't reword behind its back.
+- `server/inside.ts` — the one rule for links: a job's file, or a board it names, goes through `inJobs` right before each open, a file among the board copies through `inCopies`. A new read or write of a job does the same.
 - `server/lines/` — a file of lines on disk: added in one write, read back with a broken line named. `store/in-turn.ts`: every write of a job, one after another.
 - `server/numbers/` — the hidden number of each element of a board, `data-vellum`, written into the board's file when a round is
   announced. `markup.ts` reads the file's tags; `number-board.ts` numbers one text; `put-back.ts` lines up a file that lost them all with
