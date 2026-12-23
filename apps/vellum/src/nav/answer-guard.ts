@@ -39,8 +39,14 @@ export const onceLeft = (field: Element, save: () => void) => {
     if (takenAt < lostAt && document.activeElement !== field) save();
   }, TAKEN_MS);
 };
-/** while a key of his that leaves a line does so */
+/** while a press or a key of his moves the focus: it does so at once or not at all, so a press that leaves it in the line is none */
 let isLeaving = false;
+const leaveNow = () => {
+  isLeaving = true;
+  setTimeout(() => {
+    isLeaving = false;
+  });
+};
 let takenAt = Number.NEGATIVE_INFINITY;
 /** a board he is not in took the focus: its page ends here and now and a new one starts, and his line has the focus back */
 const takeBack = (frame: HTMLIFrameElement, field: HTMLElement | undefined) => {
@@ -89,6 +95,16 @@ export const guardAnswers = () => {
     },
     true,
   );
+
+  // what he presses next may send what is in the line, so its words are saved before that
+  for (const name of [ 'pointerdown', 'mousedown' ])
+    window.addEventListener(
+      name,
+      ({ isTrusted }) => {
+        if (isTrusted) leaveNow();
+      },
+      true,
+    );
 
   for (const name of PRESS)
     window.addEventListener(
@@ -142,11 +158,7 @@ export const guardAnswers = () => {
       // Enter on a button is a click with no pointer before it
       if (event.isTrusted) {
         isPressHeld = false;
-        // a key leaves the line at once or not at all
-        isLeaving = canLeave(event);
-        setTimeout(() => {
-          isLeaving = false;
-        });
+        if (canLeave(event)) leaveNow();
       }
       if (!held || isTyping(event.target)) return;
       if (event.isTrusted && (event.key === 'Tab' || event.key === 'Escape')) {
