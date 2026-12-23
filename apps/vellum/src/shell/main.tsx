@@ -3,8 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { ErrorBoundary } from 'react-error-boundary';
 
 import { devCrash } from '@/shell/dev-crash.ts';
-import { Loupe } from '@/shell/loupe';
 import { NewBuild } from '@/shell/new-build';
+import { Page } from '@/shell/page';
 import { RootFallback } from '@/shell/section';
 import '@/theme.css';
 
@@ -36,7 +36,7 @@ if (rootNode) {
     <ErrorBoundary FallbackComponent = { RootFallback }>
       <QueryClientProvider client = { new QueryClient() }>
         <RootCrash />
-        <Loupe />
+        <Page />
         <NewBuild />
       </QueryClientProvider>
     </ErrorBoundary>,

@@ -1,16 +1,16 @@
 # vellum
 
-Where the designer's questions reach dima: each one pinned to an element on a live board, answered in place.
+Where the designer's questions reach dima, each one pinned to an element on a live board and answered in place, and where an agent draws him how something works.
 
 ## Language
 
 **Loupe**:
-The mode of vellum for design work: a job's boards with the designer's asks beside them. The only mode there is today.
+The mode of vellum for design work: a job's boards with the designer's asks beside them.
 _Avoid_: the app (that is vellum)
 
 **Job**:
 One app being designed in studio (`studio/jobs/<app>/`); its boards and asks belong to it. Every link and every call names its job.
-_Avoid_: project, canvas (as the general word)
+_Avoid_: project, canvas (that is a drawing)
 
 **Jobs folder**:
 The one folder whose jobs a server holds: studio's for the main checkout, a folder of copies for a worktree or a test.
@@ -154,3 +154,27 @@ _Avoid_: pin (that is an ask's), marker, badge
 **Moved comment**:
 A comment whose element is not in the board any more. It keeps its words, sits on no other element, and is back on its own once that returns.
 _Avoid_: orphan, lost
+
+**Canvas**:
+A drawing an agent makes for dima, one file in a repo: parts and the arrows between them. It has a name of its own across all repos, and belongs to no job.
+_Avoid_: board (that is a designer's artboard), diagram, map
+
+**Part**:
+Anything on a canvas: a box, a circle, a text, a section, a design board or an arrow. Its id, `b4`, says its kind and is its own for good.
+_Avoid_: node, element (that is on a board), shape
+
+**Section**:
+A part that holds other parts. They move with it and go with it.
+_Avoid_: group, frame, container
+
+**Edit**:
+One change to a canvas by one command, with an id of its own, so it lands once however often it is sent.
+_Avoid_: press (that is dima's), operation
+
+**Loose arrow**:
+An arrow with an end that is not there. It stays in the file and is named, not drawn.
+_Avoid_: broken arrow, orphan
+
+**Kept drawing**:
+A canvas as it was before git or a hand replaced it, one of the last twenty; it can be given back.
+_Avoid_: backup, version (that is the file's format)

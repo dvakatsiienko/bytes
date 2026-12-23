@@ -8,7 +8,7 @@ import { timeOf } from '@/clock';
 import { needsYou } from '@/comments';
 import { handleLinkClick } from '@/nav';
 import { unsavedOf, UnsavedPresses, useOutbox } from '@/outbox';
-import { Lens } from '@/shell/lens';
+import { ListHead } from '@/shell/list-head';
 import { errorText } from '@/shell/section';
 import { setTab } from '@/shell/tab.ts';
 import { UndoLines } from '@/undo';
@@ -114,10 +114,7 @@ export const JobList = (props: { missing?: string }) => {
       aria-busy = { jobs.isPending || isPending }
       className = 'loupe-desk flex min-h-dvh flex-col items-center px-6 py-[12vh] max-md:py-8'>
       <div className = 'flex w-full max-w-4xl flex-col gap-6'>
-        <header className = 'flex items-center gap-3'>
-          <Lens className = 'size-8' />
-          <h1 className = 'text-3xl font-semibold tracking-[-0.03em]'>jobs</h1>
-        </header>
+        <ListHead shows = 'jobs' />
         { props.missing === undefined ? null : (
           <p
             className = 'slab self-start rounded-2xl px-4 py-3 text-sm'

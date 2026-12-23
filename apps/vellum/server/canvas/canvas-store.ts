@@ -1,0 +1,352 @@
+import { readFileSync } from 'node:fs';
+import { mkdir, readFile, rm } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
+
+import type { CanvasEdit, Landed } from '../../wire/index.ts';
+import { readCanvas, textOf } from './canvas-file.ts';
+import type { Canvas, CanvasRead } from './canvas-file.ts';
+import {
+  deleteFor,
+  givenBut,
+  logDone,
+  logDropped,
+  logEdit,
+  readEdits,
+} from './edit-log.ts';
+import type { Edits, NewEdit } from './edit-log.ts';
+import { applyEdit, applyUndo, isIn, looseArrows } from './edit.ts';
+import { createVersions } from './versions.ts';
+import { besideOf, swapIf } from './write-whole.ts';
+
+/**
+ * One canvas on disk. The file is git's: whoever changes it is right, and an
+ * edit goes on top of what it holds. The log is ours: an edit is in it before it
+ * is in the file, so a death anywhere loses none and puts none there twice.
+ * Everything runs one after another; one server may hold a canvas, never two.
+ */
+export const createCanvasStore = ({
+  dir,
+  file,
+  isLink = () => false,
+  onStep = () => {},
+}: Place) => {
+  const log = join(dir, 'edits.jsonl');
+  const versions = createVersions(dir);
+  let turn: Promise<unknown> = Promise.resolve();
+  const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
+    const next = turn.then(work);
+    turn = next.catch(() => undefined);
+
+    return next;
+  };
+
+  // git may put a link there between any two looks
+  const readOnce = async (): Promise<Looked> => {
+    if (isLink()) return { is: 'link' };
+    const read = await readFileOnce(file);
+
+    // one that came while it was read: what was read may lie outside
+    return isLink() ? { is: 'link' } : read;
+  };
+
+  /** what the file holds; a good one somebody else wrote is seen, and what it took the place of is kept */
+  const look = async (): Promise<Looked> => {
+    let read = await readOnce();
+
+    // it may be half written this moment, or away between git's delete and its write
+    for (
+      let waited = 0;
+      waited < LATE_MS && isUnfinished(read);
+      waited += STEP_MS
+    ) {
+      await later(STEP_MS);
+      read = await readOnce();
+    }
+    if (read.is === 'good') await versions.see(read.text, 'other');
+
+    return read;
+  };
+
+  /** puts an edit that is in the log into the file, unless it is there; done over when the file changed under it */
+  const land = async (edit: NewEdit, isNew: boolean): Promise<Landed> => {
+    const { id } = edit.asked;
+    let now = edit;
+
+    for (let tries = 0; tries < TRIES; tries += 1) {
+      const read = await look();
+      if (read.is !== 'good') {
+        const why = whyNot(read);
+        // one from before a death may be in it: that is told once the file can be read
+        if (!isNew) return { is: 'unknown', why };
+        await logDropped(log, id, why);
+
+        return { is: 'refused', why };
+      }
+      if (isIn(read.canvas, now.changes)) {
+        await logDone(log, id);
+
+        return saved(now);
+      }
+      const { edits } = await readEdits(log);
+      const made = make(read.canvas, edit.asked, edits);
+      if ('refused' in made) {
+        await logDropped(log, id, made.refused);
+
+        return { is: 'refused', why: made.refused };
+      }
+      if (!isDeepStrictEqual(made.edit.changes, now.changes))
+        await logEdit(log, made.edit);
+      now = made.edit;
+      const text = textOf(made.canvas);
+      const isSwapped = await swapIf(
+        file,
+        text,
+        () => !isLink() && textNow(file) === read.text,
+        () => onStep('before the swap'),
+      );
+      if (!isSwapped) continue;
+      await onStep('after the swap');
+      await logDone(log, id);
+      await onStep('after the mark');
+      await versions.see(text, 'us');
+
+      return saved(now);
+    }
+    const why = 'the file changes faster than an edit gets in';
+    await logDropped(log, id, why);
+
+    return { is: 'refused', why };
+  };
+
+  /** the edits a death left between the log and the mark land first, oldest first; the log as it is after that */
+  const settled = async () => {
+    const { edits } = await readEdits(log);
+    const open = [ ...edits.values() ].filter(({ is }) => is === 'open');
+
+    for (const edit of open) await land(edit, false);
+
+    return open.length > 0 ? (await readEdits(log)).edits : edits;
+  };
+
+  return {
+    /** an empty one, where no file is; false when there is one after all */
+    create: () =>
+      inTurn(async () => {
+        await mkdir(dirname(file), { recursive: true });
+        const text = textOf(new Map());
+        const isMade = await swapIf(
+          file,
+          text,
+          () => !isLink() && textNow(file) === undefined,
+          () => {},
+        );
+        if (isMade) await versions.see(text, 'other');
+
+        return isMade;
+      }),
+    edit: (asked: CanvasEdit): Promise<Landed> =>
+      inTurn(async () => {
+        const edits = await settled();
+        const known = edits.get(asked.id);
+        if (known) {
+          if (!isDeepStrictEqual(known.asked, asked))
+            return {
+              is:  'refused',
+              why: `${ asked.id } is the id of another edit`,
+            };
+          if (known.is === 'done') return saved(known);
+          if (known.is === 'dropped') return { is: 'refused', why: known.why };
+
+          return { is: 'unknown', why: whyNot(await look()) };
+        }
+        const read = await look();
+        if (read.is !== 'good') return { is: 'refused', why: whyNot(read) };
+        const made = make(read.canvas, asked, edits);
+        if ('refused' in made) return { is: 'refused', why: made.refused };
+        await onStep('before the log');
+        await logEdit(log, made.edit);
+        await onStep('after the log');
+
+        return land(made.edit, true);
+      }),
+    /** puts a kept drawing into the file; what stood there is kept, so this can be taken back too */
+    giveBack: (name: string): Promise<GivenBack> =>
+      inTurn(async () => {
+        const read = await look();
+        if (read.is === 'newer' || read.is === 'link')
+          return { refused: whyNot(read) };
+        // it could not be kept as it is
+        if (read.is === 'broken' && read.why === NO_TEXT)
+          return { refused: `${ whyNot(read) }: move it away first` };
+        const now = 'text' in read ? read.text : undefined;
+        const version = (await versions.list(now)).find(
+          (one) => one.name === name,
+        );
+        if (!version) return { refused: `there is no kept drawing ${ name }` };
+        if (version.parts === undefined)
+          return { refused: `${ name } was broken when it was put away` };
+        const last = await versions.last();
+        if (last !== undefined && last !== now && last !== version.text)
+          await versions.keep(last);
+        if (now?.trim()) await versions.keep(now);
+        // git takes the folder away with its last drawing
+        await mkdir(dirname(file), { recursive: true });
+        const isSwapped = await swapIf(
+          file,
+          version.text,
+          () => !isLink() && textNow(file) === now,
+          () => onStep('before the swap'),
+        );
+        if (!isSwapped)
+          return { refused: 'the file changed this moment: look again' };
+        await versions.see(version.text, 'us');
+
+        return { parts: version.parts };
+      }),
+    /** the file, and what is drawn of it: the last good drawing while it holds none that can be read */
+    read: () =>
+      inTurn(async () => {
+        const read = await look();
+        const last = readCanvas((await versions.last()) ?? '');
+        const newer = read.is === 'newer' ? read.canvas : undefined;
+        const drawn = newer ?? (last.is === 'good' ? last.canvas : undefined);
+
+        return {
+          broken: (await readEdits(log)).broken,
+          drawn,
+          isLast: read.is !== 'good' && !newer,
+          loose:  drawn ? looseArrows(drawn) : [],
+          why:    read.is === 'good' ? undefined : whyNot(read),
+        };
+      }),
+    /** once, when a server starts */
+    start: () =>
+      inTurn(async () => {
+        if (!isLink()) await rm(besideOf(file), { force: true });
+        await look();
+        await settled();
+      }),
+    versions: () =>
+      inTurn(async () => {
+        const read = await look();
+
+        return versions.list('text' in read ? read.text : undefined);
+      }),
+  };
+};
+
+const saved = ({ asked, changes, part }: NewEdit): Landed => ({
+  also: changes.flatMap(({ id }) => (id === part ? [] : [ id ])),
+  edit: asked.id,
+  is:   'saved',
+  part,
+});
+
+const make = (
+  canvas: Canvas,
+  asked: CanvasEdit,
+  edits: Edits,
+): { canvas: Canvas; edit: NewEdit } | { refused: string } => {
+  if (asked.does !== 'undo') {
+    const made = applyEdit(canvas, asked, givenBut(edits, asked.id));
+
+    return 'refused' in made
+      ? made
+      : {
+          canvas: made.canvas,
+          edit:   { asked, changes: made.changes, part: made.part },
+        };
+  }
+  const taken = deleteFor(edits, asked);
+  if ('refused' in taken) return taken;
+  const { asked: undone, changes, part } = taken.found;
+  const made = applyUndo(canvas, part, changes);
+
+  return 'refused' in made
+    ? made
+    : {
+        canvas: made.canvas,
+        edit:   { asked, changes: made.changes, part, undoes: undone.id },
+      };
+};
+
+const readFileOnce = async (file: string): Promise<Looked> => {
+  const bytes = await readFile(file).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT') return undefined;
+    throw error;
+  });
+  if (!bytes) return { is: 'gone' };
+  const text = bytes.toString('utf8');
+
+  // written back it would not be the same file
+  return Buffer.from(text).equals(bytes)
+    ? { ...readCanvas(text), text }
+    : { is: 'broken', text, why: NO_TEXT };
+};
+const NO_TEXT = 'it is not utf-8 text';
+
+const textNow = (file: string) => {
+  try {
+    return readFileSync(file, 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    throw error;
+  }
+};
+
+const isUnfinished = ({ is }: Looked) =>
+  is === 'gone' || is === 'empty' || is === 'broken';
+
+/** why no edit goes in, in words */
+const whyNot = (read: Looked) => {
+  switch (read.is) {
+    case 'good':
+      return 'the file changed this moment: send it again';
+    case 'gone':
+      return 'its file is gone';
+    case 'link':
+      return 'its file is a link, or lies behind one';
+    case 'empty':
+      return 'its file is empty';
+    case 'broken':
+      return `its file is broken: ${ read.why }`;
+    case 'newer':
+      return `its file is of version ${ read.version }, newer than this vellum`;
+    default:
+      return read satisfies never;
+  }
+};
+
+const later = (ms: number) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
+const TRIES = 5;
+const LATE_MS = 300;
+const STEP_MS = 50;
+
+/** where a check may stop a server or change the file under it */
+export type Step =
+  | 'after the log'
+  | 'after the mark'
+  | 'after the swap'
+  | 'before the log'
+  | 'before the swap';
+
+interface Place {
+  /** this canvas's own folder in the store: its log and its kept drawings */
+  dir:     string;
+  file:    string;
+  /** a link stands where the file or its folder should: nothing goes through one */
+  isLink?: (() => boolean) | undefined;
+  onStep?: ((step: Step) => Promise<void> | void) | undefined;
+}
+
+export type Looked =
+  | { is: 'gone' }
+  | { is: 'link' }
+  | (CanvasRead & { text: string });
+
+type GivenBack = { parts: number } | { refused: string };

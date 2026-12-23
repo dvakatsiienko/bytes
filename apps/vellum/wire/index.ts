@@ -10,13 +10,17 @@ export {
   askPath,
   boardFiles,
   boardPath,
+  CANVAS,
+  canvasApi,
+  canvasesPath,
+  canvasPath,
   commentPath,
   commentsPath,
   jobPath,
   jobApi,
   parseRoute,
 } from './links.ts';
-export type { Route } from './links.ts';
+export type { JobRoute } from './links.ts';
 export {
   answeredIn,
   claimBody,
@@ -62,3 +66,30 @@ export type {
 export { isOnlyWrapping, NAMING, NOT_DRAWN, NUMBER } from './parts.ts';
 export type { Part } from './parts.ts';
 export type { Address, Found } from './address.ts';
+export {
+  canvasEdit,
+  canvasName,
+  canvasPart,
+  giveBackBody,
+  isArrow,
+  isPlaced,
+  kindOf,
+  KINDS,
+  newCanvasBody,
+  partId,
+  partShapes,
+  placeOf,
+} from './canvas.ts';
+export type {
+  Arrow,
+  CanvasEdit,
+  CanvasEntry,
+  CanvasView,
+  KeptDrawing,
+  Kind,
+  Landed,
+  Part as CanvasPart,
+  Placed,
+} from './canvas.ts';
+export { arrowsOf, rectsOf, tanglesOf } from './arrows.ts';
+export type { ArrowEnds, Rect, Tangle } from './arrows.ts';

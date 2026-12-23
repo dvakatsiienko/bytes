@@ -21,9 +21,10 @@ import { createVellum } from './index.ts';
 
 const root = mkdtempSync(join(tmpdir(), 'vellum-jobs-'));
 const vellum = createVellum({
-  dist:    join(root, 'dist'),
-  health:  { app: 'vellum', code: '', jobs: root, pid: 0, started: '' },
-  runtime: '',
+  canvases: { data: undefined, repos: [] },
+  dist:     join(root, 'dist'),
+  health:   { app: 'vellum', code: '', jobs: root, pid: 0, started: '' },
+  runtime:  '',
 });
 const server = createServer(vellum.handle);
 let origin = '';

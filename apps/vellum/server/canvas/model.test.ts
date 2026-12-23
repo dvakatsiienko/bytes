@@ -1,0 +1,184 @@
+import { expect, it } from 'vitest';
+
+import type { CanvasEdit } from '../../wire/index.ts';
+import { placeOf } from '../../wire/index.ts';
+import { readCanvas, textOf } from './canvas-file.ts';
+import type { Canvas } from './canvas-file.ts';
+import { applyEdit, applyUndo } from './edit.ts';
+import type { Change } from './edit.ts';
+
+type Asked = CanvasEdit extends infer E
+  ? E extends { does: 'undo' }
+    ? never
+    : E extends CanvasEdit
+      ? Omit<E, 'id'>
+      : never
+  : never;
+
+const edit = (canvas: Canvas, asked: Asked, highest = {}) => {
+  const applied = applyEdit(
+    canvas,
+    { ...asked, id: 'e' } as Exclude<CanvasEdit, { does: 'undo' }>,
+    highest,
+  );
+  if ('refused' in applied) throw new Error(applied.refused);
+
+  return applied;
+};
+const drawn = (...lines: string[]) => {
+  const read = readCanvas([ '{', ...lines, '"version": 1', '}' ].join('\n'));
+  if (read.is !== 'good') throw new Error(JSON.stringify(read));
+
+  return read.canvas;
+};
+const box = (id: string, more = '') =>
+  `"${ id }": {"at": [40, 80], "size": [240, 72], "text": "${ id }"${ more }},`;
+const arrow = (id: string, from: string, to: string) =>
+  `"${ id }": {"from": "${ from }", "to": "${ to }"},`;
+
+/** a box with two arrows, in a section that sits in another */
+const nested = () =>
+  drawn(
+    box('s1'),
+    box('s2', ', "in": "s1"'),
+    box('b1', ', "in": "s2"'),
+    box('b2'),
+    arrow('a1', 'b1', 'b2'),
+    arrow('a2', 'b2', 'b1'),
+  );
+const undone = (canvas: Canvas, taken: readonly Change[]) =>
+  applyUndo(canvas, 's1', taken);
+
+it('gives back a delete whole: what sat in it, its arrows, their ids and places', () => {
+  const before = nested();
+  const { canvas, changes } = edit(before, { does: 'delete', part: 's1' });
+  expect([ ...canvas.keys() ]).toEqual([ 'b2' ]);
+  const back = undone(canvas, changes);
+  expect('canvas' in back && textOf(back.canvas)).toBe(textOf(before));
+});
+
+it('gives back nothing of a delete when a part of it has nowhere to go', () => {
+  const { canvas, changes } = edit(nested(), { does: 'delete', part: 's1' });
+  const { canvas: less } = edit(canvas, { does: 'delete', part: 'b2' });
+  expect(undone(less, changes)).toEqual({
+    refused: 'b2 is gone, and a1 needs it',
+  });
+  // a checkout brought another b1 meanwhile
+  expect(undone(new Map([ ...canvas, ...drawn(box('b1')) ]), changes)).toEqual({
+    refused: 'b1 is there already',
+  });
+});
+
+it('says what is wrong with a file in one line, whatever a key of it holds', () => {
+  for (const slip of [ '"b1\\nb2": 1,', '"b1": {"at": [0, 0], "x\\ny": 1},' ]) {
+    const read = readCanvas([ '{', slip, '"version": 1', '}' ].join('\n'));
+    expect(read.is === 'broken' && read.why).toMatch(/^line 2: .+$/u);
+  }
+});
+
+it('changes one line of the file for any part that comes or goes', () => {
+  const twelve = drawn(
+    ...Array.from({ length: 12 }, (_, index) => box(`b${ index + 1 }`)),
+  );
+  const lines = (canvas: Canvas) => textOf(canvas).split('\n');
+  const odd = (from: string[], other: string[]) =>
+    from.filter((line) => !other.includes(line)).length;
+
+  for (const [ asked, came, went ] of [
+    [
+      {
+        does: 'add',
+        kind: 'box',
+        part: { at: [ 0, 0 ], size: [ 240, 72 ], text: 'last' },
+      },
+      1,
+      0,
+    ],
+    [{ does: 'delete', part: 'b1' }, 0, 1 ],
+    [{ does: 'delete', part: 'b12' }, 0, 1 ],
+  ] as const) {
+    const next = lines(edit(twelve, asked as Asked).canvas);
+    expect([ odd(next, lines(twelve)), odd(lines(twelve), next) ]).toEqual([
+      came,
+      went,
+    ]);
+  }
+});
+
+it('never gives a number again, of a part that is gone or that only an arrow still names', () => {
+  const add = (canvas: Canvas, highest = {}) =>
+    edit(
+      canvas,
+      {
+        does: 'add',
+        kind: 'box',
+        part: { at: [ 0, 0 ], size: [ 240, 72 ], text: '' },
+      },
+      highest,
+    ).part;
+  expect(add(drawn(box('b2')), { box: 7 })).toBe('b8');
+  expect(add(drawn(box('b2'), arrow('a1', 'b2', 'b9')))).toBe('b10');
+  // the file would not be read again with a longer one in it
+  expect(() => add(drawn(box('b999999999')))).toThrow('last number');
+});
+
+it('keeps an arrow whose end is missing through every other edit', () => {
+  const canvas = drawn(box('b1'), arrow('a1', 'b1', 'b9'));
+  const next = edit(canvas, {
+    does: 'change',
+    part: 'b1',
+    set:  { text: 'new' },
+  });
+  expect(next.canvas.get('a1')).toEqual({ from: 'b1', to: 'b9' });
+});
+
+it('keeps a part where it is on the screen when it goes into another section', () => {
+  const canvas = nested();
+  const out = edit(canvas, { does: 'move', in: null, part: 'b1' }).canvas;
+  expect(placeOf(out, 'b1')).toEqual(placeOf(canvas, 'b1'));
+  expect(out.get('b1')).toMatchObject({ at: [ 120, 240 ] });
+});
+
+it.each<[string, Asked, string]>([
+  [
+    'an arrow to nothing',
+    { does: 'add', kind: 'arrow', part: { from: 'b1', to: 'b7' } },
+    'there is no b7',
+  ],
+  [
+    'a section in what sits in it, two levels down',
+    { does: 'move', in: 's2', part: 's1' },
+    's1 cannot sit inside itself',
+  ],
+  [
+    'a field no part has',
+    { does: 'change', part: 'b1', set: { colour: 'red' } },
+    'colour',
+  ],
+])('refuses %s by name', (_what, asked, why) => {
+  expect(() => edit(nested(), asked)).toThrow(why);
+});
+
+it.each([
+  [
+    'a number twice after a merge',
+    [ box('b13'), box('b2'), box('b13') ],
+    'b13 stands twice, on lines 2 and 4',
+  ],
+  [ 'a kind it does not know', [ box('b1'), box('x1') ], 'line 3: x1' ],
+  [
+    'a section that is not there',
+    [ box('b1', ', "in": "s4"') ],
+    'line 2: b1 sits in s4',
+  ],
+  [
+    'sections in one another',
+    [ box('s1', ', "in": "s2"'), box('s2', ', "in": "s1"') ],
+    'line 2: s1 sits inside itself',
+  ],
+  [ 'a merge that nobody ended', [ '<<<<<<< HEAD', box('b1') ], 'line 2' ],
+])('names the place of %s', (_what, lines, why) => {
+  const read = readCanvas([ '{', ...lines, '"version": 1', '}' ].join('\n'));
+  expect(read).toMatchObject({ is: 'broken' });
+  expect(read.is === 'broken' && read.why).toContain(why);
+});

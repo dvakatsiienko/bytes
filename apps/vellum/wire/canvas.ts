@@ -1,0 +1,199 @@
+import { z } from 'zod';
+
+/** a canvas: parts with an id each, drawn from one file in a repo */
+
+/** the letter of a part's id says its kind, so the two can never disagree */
+export const KINDS = {
+  a: 'arrow',
+  b: 'box',
+  c: 'circle',
+  d: 'board',
+  s: 'section',
+  t: 'text',
+} as const;
+
+export const partId = z
+  .string()
+  .regex(/^[abcdst][1-9]\d{0,8}$/u, 'is no part id, like b4');
+const sectionId = z
+  .string()
+  .regex(/^s[1-9]\d{0,8}$/u, 'is no section id, like s1');
+
+const FAR = 1_000_000;
+const length = z.number().int().min(-FAR).max(FAR);
+const side = z.number().int().min(4).max(FAR);
+const words = z.string().max(4000);
+
+const placed = {
+  /** from the corner of the section it sits in, else from the canvas's own */
+  at:   z.tuple([ length, length ], { error: 'is two whole numbers, like 40,80' }),
+  in:   sectionId.optional(),
+  size: z.tuple([ side, side ], {
+    error: 'is two whole numbers of 4 or more, like 240,72',
+  }),
+  text: words,
+};
+
+/** every field a part may have; one that is not here makes the file broken, so a slip is named and never dropped */
+export const partShapes = {
+  arrow: z.strictObject({
+    from: partId,
+    /** none is one-way */
+    line: z.enum([ 'dashed', 'plain', 'two-way' ]).optional(),
+    text: words.optional(),
+    to:   partId,
+  }),
+  board: z.strictObject({
+    ...placed,
+    /** the design board it shows, `<job>/<file>` */
+    board: z.string().max(400),
+  }),
+  box: z.strictObject({
+    ...placed,
+    look: z.enum([ 'card', 'pill' ]).optional(),
+  }),
+  circle:  z.strictObject(placed),
+  section: z.strictObject(placed),
+  text:    z.strictObject(placed),
+} as const satisfies Record<Kind, z.ZodType>;
+
+export const canvasPart = z.union(Object.values(partShapes));
+
+/** made by the one who asks: the same edit sent again is done once */
+const id = z
+  .string()
+  .max(80)
+  .regex(/^[\w-]+$/u, 'is letters, digits, - and _');
+
+const adding = <K extends Kind>(kind: K) =>
+  z.object({
+    id,
+    does: z.literal('add'),
+    kind: z.literal(kind),
+    part: partShapes[ kind ],
+  });
+
+/** one change to one canvas, the cli's and the page's alike */
+export const canvasEdit = z.discriminatedUnion('does', [
+  z.discriminatedUnion(
+    'kind',
+    [
+      adding('arrow'),
+      adding('board'),
+      adding('box'),
+      adding('circle'),
+      adding('section'),
+      adding('text'),
+    ],
+    { error: `is none of ${ Object.values(KINDS).join(', ') }` },
+  ),
+  z.object({
+    does: z.literal('change'),
+    id,
+    part: partId,
+    /** only what is named changes; null takes a field off */
+    set:  z.record(z.string(), z.json()),
+  }),
+  z.object({
+    /** with none it stays where it is on the screen, whatever it sits in then */
+    at:   placed.at.optional(),
+    does: z.literal('move'),
+    id,
+    /** null takes it out of every section */
+    in:   sectionId.nullable().optional(),
+    part: partId,
+  }),
+  z.object({ does: z.literal('delete'), id, part: partId }),
+  /** gives back what a delete took: the last one, or the one with this edit id */
+  z.object({ does: z.literal('undo'), edit: id.optional(), id }),
+]);
+
+/** a canvas's name, and so its file's: `<repo>/vellum/<name>.canvas.json` */
+export const canvasName = z
+  .string()
+  .regex(
+    /^[a-z0-9][a-z0-9-]{0,59}$/u,
+    'a canvas name is lower-case letters, digits and hyphens',
+  );
+
+export const newCanvasBody = z.object({ name: canvasName, repo: z.string() });
+export const giveBackBody = z.object({ name: z.string() });
+
+export type Kind = (typeof KINDS)[ keyof typeof KINDS ];
+export type CanvasEdit = z.infer<typeof canvasEdit>;
+export type Arrow = z.infer<(typeof partShapes)[ 'arrow' ]>;
+export type Placed = z.infer<
+  (typeof partShapes)[ 'board' | 'box' | 'circle' | 'section' | 'text' ]
+>;
+export type Part = Arrow | Placed;
+
+export const kindOf = (id: string): Kind =>
+  KINDS[ id.slice(0, 1) as keyof typeof KINDS ];
+export const isArrow = (part: Part): part is Arrow => 'from' in part;
+export const isPlaced = (part: Part | undefined): part is Placed =>
+  part !== undefined && !isArrow(part);
+
+/** where a part stands on the whole canvas */
+export const placeOf = (
+  canvas: ReadonlyMap<string, Part>,
+  id: string,
+): [number, number] => {
+  let x = 0;
+  let y = 0;
+
+  for (let at: string | undefined = id; at !== undefined;) {
+    const part = canvas.get(at);
+    if (!isPlaced(part)) break;
+    x += part.at[ 0 ];
+    y += part.at[ 1 ];
+    at = part.in;
+  }
+
+  return [ x, y ];
+};
+
+/** what became of an edit */
+export type Landed =
+  | {
+      /** what went or came with the part: a section's insides, the arrows */
+      also: string[];
+      edit: string;
+      is:   'saved';
+      part: string;
+    }
+  /** it is not in the file and never will be */
+  | { is: 'refused'; why: string }
+  /** a death came between, and the file can't tell right now */
+  | { is: 'unknown'; why: string };
+
+/** a canvas as the page draws it and the command prints it */
+export interface CanvasView {
+  /** the places in its edit log that nobody can read: such an edit, sent again, lands twice */
+  broken: string[];
+  /** the parts are the last good drawing, and not what the file holds */
+  isLast: boolean;
+  /** arrows with an end that is not there: in the file, and not drawn */
+  loose:  { id: string; lost: string }[];
+  name:   string;
+  /** none when there never was a drawing here */
+  parts:  Record<string, Part> | undefined;
+  repo:   string;
+  /** why the file holds no drawing now, so no edit goes in */
+  why?:   string | undefined;
+}
+
+/** one line of the list of canvases */
+export interface CanvasEntry {
+  name: string;
+  repo: string;
+  /** its name is taken twice, so it opens nowhere */
+  why?: string | undefined;
+}
+
+/** a drawing that was replaced from outside, and can be given back */
+export interface KeptDrawing {
+  at:    string;
+  name:  string;
+  /** none in one that was broken */
+  parts: number | undefined;
+}

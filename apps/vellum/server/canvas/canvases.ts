@@ -1,0 +1,173 @@
+import { existsSync, lstatSync, readdirSync } from 'node:fs';
+import { basename, join } from 'node:path';
+
+import { canvasName } from '../../wire/index.ts';
+import type { CanvasEntry } from '../../wire/index.ts';
+import { createCanvasStore } from './canvas-store.ts';
+
+/**
+ * The canvases of the repos, `<repo>/vellum/<name>.canvas.json`. A name is one
+ * canvas in all of them, since a link says no repo; one that two hold opens
+ * neither. A request names a canvas and never a path.
+ */
+export const openCanvases = ({ data, repos }: Places) => {
+  const stores = new Map<string, Canvas>();
+  const places = repos.map((path) => ({ path, repo: basename(path) }));
+  const fileIn = (path: string, name: string) =>
+    join(path, FOLDER, `${ name }${ ENDING }`);
+  const dirOf = (repo: string, name: string) =>
+    join(data ?? '', 'canvases', repo, name);
+
+  const inRepos = (name: string) =>
+    // as the folder has it: this mac's disk would open Map for map, and a link says one of them
+    places.filter(({ path }) => namesIn(join(path, FOLDER)).includes(name));
+
+  const open = async ({ path, repo }: Repo, name: string) => {
+    const file = fileIn(path, name);
+    const known = stores.get(file);
+    if (known) return known;
+    const store = createCanvasStore({
+      dir:    dirOf(repo, name),
+      file,
+      isLink: () => isLinked(path, file),
+    });
+    const canvas = { name, repo, store };
+    stores.set(file, canvas);
+    // it runs before any call: everything of a store is one after another
+    await store.start();
+
+    return canvas;
+  };
+
+  /** the canvas, or why there is none by that name */
+  const find = async (name: string): Promise<Canvas | { why: string }> => {
+    if (data === undefined || repos.length === 0) return { why: NOWHERE };
+    if (!canvasName.safeParse(name).success)
+      return { why: `${ name } is no canvas name` };
+    const found = inRepos(name);
+    if (found.length > 1) return { why: twice(name, found) };
+    // its file went with a branch: what it was is still here
+    const [ place ] =
+      found.length > 0
+        ? found
+        : places.filter(({ repo }) => existsSync(dirOf(repo, name)));
+
+    return place ? open(place, name) : { why: `there is no canvas ${ name }` };
+  };
+
+  const create = async (
+    name: string,
+    repo: string,
+  ): Promise<Canvas | { why: string }> => {
+    if (data === undefined || repos.length === 0) return { why: NOWHERE };
+    const place = places.find((one) => one.repo === repo);
+    if (!place)
+      return {
+        why: `there is no repo ${ repo } here: ${ places.map((one) => one.repo).join(', ') }`,
+      };
+    if (isLinked(place.path, fileIn(place.path, name)))
+      return { why: `${ name } in ${ repo } is a link, or lies behind one` };
+    const [ taken ] = inRepos(name);
+    if (taken) return { why: `${ name } is in ${ taken.repo } already` };
+    const canvas = await open(place, name);
+
+    return (await canvas.store.create())
+      ? canvas
+      : { why: `${ name } is in ${ repo } already` };
+  };
+  /** the look for the name and the new file, one canvas after another: two at once would both find it free */
+  let turn: Promise<unknown> = Promise.resolve();
+
+  return {
+    create: (name: string, repo: string) => {
+      const made = turn.then(() => create(name, repo));
+      turn = made.catch(() => undefined);
+
+      return made;
+    },
+    find,
+    list: (): CanvasEntry[] => {
+      const all = places.flatMap(({ path, repo }) =>
+        namesIn(join(path, FOLDER)).map((name) => ({ name, repo })),
+      );
+
+      return all
+        .map(({ name, repo }) => {
+          const found = inRepos(name);
+
+          return {
+            name,
+            repo,
+            ...(found.length > 1 ? { why: twice(name, found) } : {}),
+          };
+        })
+        .toSorted((a, b) => (a.name < b.name ? -1 : 1));
+    },
+    /** when the server starts: an edit a death cut off lands now, not when somebody looks */
+    start: async () => {
+      if (data === undefined) return;
+
+      for (const { path, repo } of places)
+        for (const name of namesIn(join(path, FOLDER)))
+          if (existsSync(dirOf(repo, name)))
+            await open({ path, repo }, name).catch((error: unknown) =>
+              console.error(`vellum: canvas ${ name }: ${ String(error) }`),
+            );
+    },
+  };
+};
+
+/** git can hold a link as well as a file, and a drawing is never written through one */
+const isLinked = (repo: string, file: string) =>
+  [ file, join(repo, FOLDER) ].some((path) =>
+    lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink(),
+  );
+
+/** none where no folder is, or a file has its name; git may take it away this moment */
+const namesIn = (dir: string) => {
+  try {
+    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+      entry.isDirectory() ? [] : (canvasNameOf(entry.name) ?? []),
+    );
+  } catch (error) {
+    const { code = '' } = error as NodeJS.ErrnoException;
+    if (![ 'ENOENT', 'ENOTDIR' ].includes(code)) throw error;
+
+    return [];
+  }
+};
+
+/** the canvas a file of the folder holds, if it holds one */
+export const canvasNameOf = (file: string) => {
+  const name = file.slice(0, -ENDING.length);
+
+  return file.endsWith(ENDING) && canvasName.safeParse(name).success
+    ? name
+    : undefined;
+};
+
+const twice = (name: string, found: readonly Repo[]) =>
+  `${ name } is in ${ found.map(({ repo }) => repo).join(' and in ') }: rename one of the two files`;
+
+const NOWHERE =
+  'this server draws no canvas: a worktree needs VELLUM_REPOS and VELLUM_DATA, folders of its own';
+/** the folder of a repo its drawings lie in */
+export const FOLDER = 'vellum';
+const ENDING = '.canvas.json';
+
+interface Places {
+  /** undefined: nowhere to keep an edit, so none is taken */
+  data:  string | undefined;
+  repos: readonly string[];
+}
+
+interface Repo {
+  path: string;
+  repo: string;
+}
+
+export interface Canvas {
+  name:  string;
+  repo:  string;
+  store: ReturnType<typeof createCanvasStore>;
+}

@@ -1,13 +1,17 @@
 export { leaderTo } from './leader.ts';
 export {
   boundsOf,
+  fitOf,
+  frameDrawing,
   frameElement,
   frameRect,
   MAX_SCALE,
   MIN_SCALE,
   NEAR_MARGIN,
   revealRect,
+  showPart,
   spreadPoints,
   wheelView,
 } from './view.ts';
-export type { Rect, Size, View } from './view.ts';
+export type { Rect } from '../../wire/index.ts';
+export type { Size, View } from './view.ts';

@@ -1,4 +1,4 @@
-import type { JobView, Route } from '../../wire/index.ts';
+import type { JobRoute, JobView } from '../../wire/index.ts';
 import { askIdOf } from '../../wire/index.ts';
 import { AskList } from '@/asks/ask-list';
 import { RoundSummary } from '@/asks/round-status';
@@ -26,5 +26,5 @@ export const AskPanel = (props: AskPanelProps) => {
 
 interface AskPanelProps {
   job:    JobView;
-  target: Route;
+  target: JobRoute;
 }

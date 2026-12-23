@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { isInside } from '../inside.ts';
 import { restoreBoards } from '../numbers/index.ts';
 import { boardsDirOf, readAsks } from '../store/index.ts';
+import { openStream, tellAll } from './stream.ts';
 import { watchJob } from './watch-job.ts';
 
 /**
@@ -42,9 +43,7 @@ export const openJobs = (root: string) => {
     if (raced) return raced;
     const listeners = new Set<ServerResponse>();
     const waits = new Set<ServerResponse>();
-    const tell = () => {
-      for (const listener of listeners) listener.write(CHANGED);
-    };
+    const tell = () => tellAll(listeners);
     const stop = watchJob(dir, tell);
     const job: OpenJob = {
       dir,
@@ -82,22 +81,13 @@ const drop = (job: OpenJob) => {
   for (const listener of job.listeners) listener.end();
 };
 
-/** keeps the answer open: a line each time the job changes. The browser connects again by itself */
+/** a page or a `wait` hears each change of the job */
 export const streamChanges = (
   job: OpenJob,
   res: ServerResponse,
   isWait: boolean,
 ) => {
-  res.writeHead(200, {
-    'cache-control': 'no-store',
-    'content-type':  'text/event-stream',
-  });
-  res.write(`retry: 500\n${ CHANGED }`);
-  job.listeners.add(res);
-  // a stream with nothing to say for five minutes is cut by node's own fetch, and the page would say that nobody listens
-  const pulse = setInterval(() => res.write(':\n\n'), PULSE_MS);
-  res.on('close', () => clearInterval(pulse));
-  res.on('close', () => job.listeners.delete(res));
+  openStream(job.listeners, res);
   if (!isWait) return;
   job.waits.add(res);
   job.tell();
@@ -109,10 +99,6 @@ export const streamChanges = (
 
 /** a `wait` finds a server that came back within 2 s: nobody is said to be away before that */
 const SETTLE_MS = 5000;
-
-const PULSE_MS = 60_000;
-
-const CHANGED = 'data: changed\n\n';
 
 export interface OpenJob {
   dir:       string;

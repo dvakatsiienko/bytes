@@ -181,13 +181,15 @@ export interface JobView {
 
 /** `GET /api/health`: which server this is, and which code it runs */
 export interface Health {
-  app:     'vellum';
+  app:      'vellum';
+  /** the repos whose drawings it writes, and where it keeps their edits */
+  canvases: { data?: string | undefined; repos: readonly string[] };
   /** the build of the page it hands out now; an open page of another one is old */
-  page?:   string;
+  page?:    string;
   /** a hash of the server's source as it was at the start; another one on disk means a restart is due */
-  code:    string;
+  code:     string;
   /** the folder that holds the jobs */
-  jobs:    string;
-  pid:     number;
-  started: string;
+  jobs:     string;
+  pid:      number;
+  started:  string;
 }

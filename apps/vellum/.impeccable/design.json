@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-22T00:00:00Z",
+  "generatedAt": "2026-12-23T00:00:00Z",
   "title": "Design System: vellum",
   "extensions": {
     "colorMeta": {
@@ -103,6 +103,16 @@
         "role": "neutral",
         "displayName": "Desk Dot, dark theme",
         "canonical": "#242220"
+      },
+      "tray": {
+        "role": "neutral",
+        "displayName": "Tray",
+        "canonical": "#c3beb3"
+      },
+      "tray-dark": {
+        "role": "neutral",
+        "displayName": "Tray, dark theme",
+        "canonical": "#1b1917"
       },
       "slab": {
         "role": "neutral",
@@ -400,6 +410,14 @@
       "description": "a lit point: this waits for you.",
       "html": "<p class=\"ds-waits\"><span class=\"ds-lamp\"></span>5 asks, 3 comments</p>",
       "css": ".ds-waits { display: flex; align-items: center; gap: 12px; margin: 0; color: var(--foreground); font: 500 14px/20px 'Hanken Grotesk Variable', system-ui, sans-serif; } .ds-lamp { width: 8px; height: 8px; flex: none; border-radius: 999px; background: var(--loupe); box-shadow: 0 0 0 3px color-mix(in srgb, var(--loupe) 20%, transparent); }"
+    },
+    {
+      "name": "Part in a section",
+      "kind": "custom",
+      "refersTo": "part",
+      "description": "two parts of a drawing and the arrow between them, in a tray cut into the desk.",
+      "html": "<div class=\"ds-tray\"><b>a section</b><div class=\"ds-row\"><span class=\"ds-part\">a hook</span><svg width=\"64\" height=\"12\" aria-hidden=\"true\"><path d=\"M0 6H58\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><path d=\"M54 1.5 64 6 54 10.5 56 6Z\" fill=\"currentColor\"/></svg><span class=\"ds-part\">the asks file</span></div></div>",
+      "css": ".ds-tray { display: grid; gap: 12px; width: fit-content; padding: 10px 16px 20px; border-radius: 22px; background: var(--tray); color: var(--desk-ink); font: 600 14px/20px 'Hanken Grotesk Variable', system-ui, sans-serif; box-shadow: inset 0 0 0 1px var(--edge-dark); } .ds-row { display: flex; align-items: center; } .ds-part { padding: 10px 16px; border-radius: 14px; background: var(--card); color: var(--card-foreground); font-weight: 500; box-shadow: 0 0 0 1px var(--edge-dark), 0 2px 0 1px rgb(var(--cast) / calc(var(--cast-key) * 0.4)); }"
     }
   ],
   "narrative": {

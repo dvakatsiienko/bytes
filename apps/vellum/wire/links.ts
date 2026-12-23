@@ -1,10 +1,15 @@
 /**
  * The path is the place: `/speak/ask/2` opens an ask, `/speak/board/Main`
- * frames a board, `/speak/comments` lists the comments and `/speak/comment/5` opens one, anything else is the overview. The page and
+ * frames a board, `/speak/comments` lists the comments and `/speak/comment/5` opens one, anything else is the overview.
+ * `/canvas` lists the canvases, `/canvas/map` is one and `/canvas/map/b4` a part of it, so no job can be named canvas. The page and
  * the command both write these links.
  */
 export const parseRoute = (path: string): Route => {
   const [ , name = '', kind, rest = '' ] = path.split('/');
+  if (name === CANVAS)
+    return kind
+      ? { canvas: textOf(kind), kind: 'canvas', part: rest || undefined }
+      : { kind: 'canvases' };
   const job = textOf(name);
   if (kind === 'ask' && ONLY_DIGITS.test(rest))
     return { ask: `ask-${ rest }`, job, kind: 'ask' };
@@ -45,7 +50,15 @@ export const askIdOf = (route: Route) =>
 const ONLY_DIGITS = /^\d+$/u;
 const ASK_PREFIX = /^ask-/u;
 
+/** the first part of a canvas's path, and so no job's name */
+export const CANVAS = 'canvas';
+
 export type Route =
+  | { canvas: string; kind: 'canvas'; part: string | undefined }
+  | { kind: 'canvases' }
+  | JobRoute;
+
+export type JobRoute =
   | { kind: 'ask'; ask: string; job: string }
   | { kind: 'board'; board: string; job: string }
   | { kind: 'comment'; comment: number; job: string }
@@ -59,3 +72,12 @@ export const jobApi = (job: string, call = '') =>
 /** where a job's board files are served: the boards ask for their assets beside them */
 export const boardFiles = (job: string) =>
   `/boards/${ encodeURIComponent(job) }/`;
+
+/** the api of one canvas; `''` is the canvas itself */
+export const canvasApi = (name: string, call = '') =>
+  `/api/canvases/${ encodeURIComponent(name) }${ call && `/${ call }` }`;
+
+export const canvasesPath = `/${ CANVAS }`;
+/** a canvas, or one part of it */
+export const canvasPath = (name: string, part?: string) =>
+  `${ canvasesPath }/${ encodeURIComponent(name) }${ part === undefined ? '' : `/${ part }` }`;

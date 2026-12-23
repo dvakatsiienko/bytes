@@ -7,7 +7,7 @@
 
 ## / — the loupe: the boards and the ask panel
 
-> purpose: the loupe mode, the only one today: a job's live boards on one pan/zoom surface, the open asks beside them
+> purpose: the loupe mode: a job's live boards on one pan/zoom surface, the open asks beside them
 > states: an ask opened by link · target moved · a board made interactive · every ask answered
 
 - ✅ a deep link opens an ask at its pin
@@ -215,6 +215,52 @@
   - given an element gone from its board
   - then its comment says «moved», and finds it again when the element is back
   - decision: dima can reword a comment until an agent has read it, and take it back until one has answered it (clio, 2026-12-22)
+
+## /canvas — a drawing an agent makes
+
+> purpose: a picture of how something works, drawn by an agent with short commands and looked at by dima while it grows
+> states: the list of canvases · a drawing · a part of it selected · the last good drawing, once its file is gone or broken · nothing drawn yet
+
+- ✅ an agent draws with one short command a change
+  - makes: `<repo>/vellum/<name>.canvas.json` in frame or bytes, a part a line, for the agent to commit
+  - given a canvas of 12 parts
+  - when it adds, changes, moves, connects or deletes one with `vellum canvas <name> …`
+  - then the command is 60 characters or fewer, the part's words aside, and the answer is one line with the part's id and the edit's
+  - and an arrow nobody can follow is told of in the answer to any edit that touches it, and in the list: «runs behind b4», «lies on a2»
+  - and a name taken in the other repo, an arrow to a part that is not there, an unknown kind, a part inside itself or a flag the verb has no use for is refused with the reason, and the file stays
+  - decision: an agent gives each part its place; vellum lays nothing out yet
+- ✅ the drawing is live
+  - given a canvas open in two windows
+  - when an agent changes it
+  - then both show it within a second, and his place, his zoom and his selected part stay
+- ✅ he looks, and nothing he does changes the file
+  - given a drawing open, by mouse or by keys alone
+  - then a drag, the wheel or `⇧` with an arrow key pans, a pinch, `+` and `-` zoom, `f` fits it all, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it
+  - and the words of a selected part can be selected by mouse, to copy or have read aloud; on a phone a drag there still moves the drawing
+  - and Backspace, a double-click and a drag on a part leave the file byte for byte as it was
+  - and at 1,440 px twelve parts fit with words of 11 px or more; at 390 one press brings a part's words to 12 or more, in light and dark
+  - and a drawing of 2,000 parts pans and zooms at the screen's own speed, with an edit a second too
+  - decision: drawing by hand is a step of its own later (spec, slice 8)
+- ✅ a part has its link
+  - given `/canvas/<name>/<part>`
+  - then the page opens with that part selected and in sight; one that was deleted is said, and nothing is selected
+- ✅ no edit is lost, and none lands twice
+  - given 20 edits at once and the server killed among them
+  - then each one the command called saved is in the file once, one it called not saved is not, and one cut off says «unknown» with its id: the same command with `--edit <id>` is safe to run again
+- ✅ git may change the file at any time
+  - given an open canvas
+  - when a checkout, a merge or a hand changes its file, breaks it or takes it away
+  - then the page shows the new state within 2 s, or says what is wrong and where, over the last good drawing; the command says the same, and no edit writes the old state back or touches a broken file
+  - and an arrow with an end that is not there is named and not drawn, and stays in the file through every later edit
+  - and a file of a newer version is named, shown as far as it can be read, and never written
+  - decision: an outside change that lands between the server's look and its write, some milliseconds, is written over and is not among the kept ones; closing it would hide the file for 150 ms an edit
+  - decision: a server that dies between the write and its own mark, with a checkout before its next start, puts that one edit into the checked-out file
+- ✅ what went comes back
+  - when an agent runs `undo`, or `give-back` with a name that `kept` lists
+  - then a deleted part is back with its insides, its arrows and their old ids, or it is refused with the reason and nothing is; and any of the last 20 drawings that git or a hand replaced can be given back
+- ✅ all canvases
+  - given `/canvas`, one press from the jobs and back
+  - then every canvas of both repos is there by its name; a name both repos have is said and opens nowhere
 
 ## the designer's side
 

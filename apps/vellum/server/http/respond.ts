@@ -27,6 +27,14 @@ export const readBody = async (req: IncomingMessage): Promise<unknown> => {
   }
 };
 
+/** the body as its shape says, or what is wrong with it */
+export const asked = <Body>(shape: z.ZodType<Body>, body: unknown): Body => {
+  const { data, error } = shape.safeParse(body);
+  if (error) throw new InputError(errorText(error));
+
+  return data;
+};
+
 export const send = (res: ServerResponse, status: number, body: unknown) => {
   res.writeHead(status, { 'content-type': types[ '.json' ] });
   res.end(JSON.stringify(body));
@@ -70,7 +78,7 @@ const statusOf = (error: unknown) => {
     : 500;
 };
 
-export const errorText = (error: unknown) => {
+const errorText = (error: unknown) => {
   if (error instanceof z.ZodError)
     return error.issues
       .map((issue) => `${ issue.path.join('.') || 'file' }: ${ issue.message }`)

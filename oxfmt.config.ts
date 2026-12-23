@@ -11,6 +11,8 @@ export default {
     '.claude/**',
     '.cursor/**',
     '.vscode/**',
+    // one part a line, in vellum's own order
+    '**/*.canvas.json',
   ],
   sortTailwindcss: false,
 };

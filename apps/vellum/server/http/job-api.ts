@@ -1,7 +1,6 @@
 import { execFile } from 'node:child_process';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { promisify } from 'node:util';
-import type { z } from 'zod';
 
 import {
   answerBody,
@@ -31,7 +30,7 @@ import {
   writeJobComments,
 } from '../store/index.ts';
 import type { OpenJob } from './jobs.ts';
-import { errorText, readBody, send } from './respond.ts';
+import { asked, readBody, send } from './respond.ts';
 
 /** what can be asked of one job; `call` is what follows its name in the path */
 export const routeJob = async (
@@ -128,14 +127,6 @@ export const routeJob = async (
     default:
       return send(res, 404, { error: `a job has no ${ req.method } ${ call }` });
   }
-};
-
-/** the body as its shape says, or what is wrong with it */
-const asked = <Body>(shape: z.ZodType<Body>, body: unknown): Body => {
-  const { data, error } = shape.safeParse(body);
-  if (error) throw new InputError(errorText(error));
-
-  return data;
 };
 
 /** far above any typed note; it stops a pasted file */
