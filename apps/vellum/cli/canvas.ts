@@ -1,10 +1,9 @@
 import { randomInt } from 'node:crypto';
 
-import { tanglesOf } from '../layout/index.ts';
-import type { Tangle } from '../layout/index.ts';
+import { faultsOf, sayFault } from '../layout/index.ts';
 import { InputError } from '../server/errors.ts';
 import { dataDirOf, reposOf } from '../server/place.ts';
-import { canvasApi, canvasPath, isArrow, isPlaced } from '../wire/index.ts';
+import { canvasApi, canvasPath, isArrow } from '../wire/index.ts';
 import type {
   CanvasEntry,
   CanvasPart,
@@ -122,14 +121,17 @@ const show = async (name: string) => {
     );
   const lost = new Map(loose.map((one) => [ one.id, one.lost ]));
   if (parts) {
-    const tangles = tanglesOf(new Map(Object.entries(parts)));
     console.log(
       [
         `${ name } in ${ repo }, ${ countOf(Object.keys(parts).length) }: ${ linkTo(name) }`,
         ...Object.entries(parts).map(
           ([ id, part ]) =>
-            `${ describePart(id, part) }${ lost.has(id) ? `, not drawn: there is no ${ lost.get(id) }` : '' }${ describeTangle(tangles.get(id)) }`,
+            `${ describePart(id, part) }${ lost.has(id) ? `, not drawn: there is no ${ lost.get(id) }` : '' }`,
         ),
+        // a lost end is said on its arrow's own line
+        ...faultsOf(new Map(Object.entries(parts)))
+          .filter(({ is }) => is !== 'with no end')
+          .map((fault) => `reads badly: ${ sayFault(fault) }`),
       ].join('\n'),
     );
   }
@@ -152,44 +154,23 @@ const describePart = (id: string, part: CanvasPart) => {
   return `${ id } at ${ part.at.join() } size ${ part.size.join() }${ more.filter(Boolean).join('') }${ text }`;
 };
 
-/** a line nobody can follow is said, so the one who drew it moves a part */
-const describeTangle = (tangle: Tangle | undefined) =>
-  [
-    ...(tangle?.behind.length
-      ? [ `runs behind ${ tangle.behind.join(' ') }` ]
-      : []),
-    ...(tangle?.along.length ? [ `lies on ${ tangle.along.join(' ') }` ] : []),
-  ]
-    .map((one) => `, ${ one }`)
-    .join('');
-
-/** what the edit made of the arrows it touched: its own, and with a part those that end on it or run behind it, or on what sits in it */
-const tanglesNear = async (name: string, id: string) => {
+/** what reads badly now of the part an edit was about: itself, what sits in it, and the arrows that end on it */
+const faultsNear = async (name: string, id: string) => {
   // the edit is in, whatever comes of this look
   const view = await call<CanvasView>(canvasApi(name)).catch(() => undefined);
   const parts = new Map(Object.entries(view?.parts ?? {}));
   const isTouched = (one: string): boolean => {
     const part = parts.get(one);
+    if (one === id) return true;
+    if (part && isArrow(part))
+      return isTouched(part.from) || isTouched(part.to);
 
-    return (
-      one === id ||
-      (isPlaced(part) && part.in !== undefined && isTouched(part.in))
-    );
+    return part?.in !== undefined && isTouched(part.in);
   };
 
-  return [ ...tanglesOf(parts) ]
-    .flatMap(([ arrow, tangle ]) => {
-      if (arrow === id) return describeTangle(tangle);
-      const part = parts.get(arrow);
-      const near = [
-        ...tangle.behind,
-        ...(part && isArrow(part) ? [ part.from, part.to ] : []),
-      ];
-
-      return near.some(isTouched)
-        ? describeTangle(tangle).replace(', ', `, ${ arrow } `)
-        : [];
-    })
+  return faultsOf(parts)
+    .filter(({ parts: ones }) => ones.some(isTouched))
+    .map((fault) => `, ${ sayFault(fault) }`)
     .join('');
 };
 
@@ -315,7 +296,7 @@ const edit = async (name: string, verb: string, asked: { id: string }) => {
       const also =
         landed.also.length > 0 ? ` with ${ landed.also.join(' ') }` : '';
       console.log(
-        `${ landed.part }${ also } ${ DONE[ verb ] }, edit ${ landed.edit }${ verb === 'delete' ? '' : await tanglesNear(name, landed.part) }`,
+        `${ landed.part }${ also } ${ DONE[ verb ] }, edit ${ landed.edit }${ verb === 'delete' ? '' : await faultsNear(name, landed.part) }`,
       );
 
       return;

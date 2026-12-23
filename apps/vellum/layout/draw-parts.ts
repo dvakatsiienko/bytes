@@ -1,5 +1,7 @@
 import { KINDS } from '../wire/index.ts';
 import type { CanvasPart, Kind } from '../wire/index.ts';
+import { faultsOf, sayFault } from './check.ts';
+import type { Fault } from './check.ts';
 import { MOST_LINES, sizeFor } from './part-size.ts';
 import { readPartsFile } from './parts-file.ts';
 import type { Item, Tree } from './parts-file.ts';
@@ -54,32 +56,66 @@ export const drawParts = (text: string): Drawn => {
   });
   const group = groupOf(file.root);
   if (wrong.length > 0) return { refused: wrong.join('\n') };
-  const places = placeParts(group, [ 64, 64 ]);
-  const canvas = new Map<string, CanvasPart>();
+  const canvasAt = (gap: Pair) => {
+    const places = placeParts(group, gap);
+    const canvas = new Map<string, CanvasPart>();
 
-  for (const { board, in: section, look, name, text: words } of items) {
-    const id = ids.get(name) ?? '';
-    const place = places.get(id);
-    if (!place) continue;
-    canvas.set(id, {
-      ...place,
-      text: words,
-      ...(section ? { in: section } : {}),
-      ...(look ? { look } : {}),
-      ...(board ? { board } : {}),
-    });
+    for (const { board, in: section, look, name, text: words } of items) {
+      const id = ids.get(name) ?? '';
+      const place = places.get(id);
+      if (!place) continue;
+      canvas.set(id, {
+        ...place,
+        text: words,
+        ...(section ? { in: section } : {}),
+        ...(look ? { look } : {}),
+        ...(board ? { board } : {}),
+      });
+    }
+
+    for (const [ id, arrow ] of arrows) canvas.set(id, arrow);
+
+    return canvas;
+  };
+  const called = new Map([ ...ids ].map(([ name, id ]) => [ id, name ]));
+  const arrows = file.arrows.map(({ from, line, text: words, to }) => {
+    const id = idFor('arrow');
+    called.set(id, `the arrow from ${ from } to ${ to }`);
+
+    return [
+      id,
+      {
+        from: ids.get(from) ?? '',
+        to:   ids.get(to) ?? '',
+        ...(line ? { line } : {}),
+        ...(words ? { text: words } : {}),
+      },
+    ] as const;
+  });
+  let faults: Fault[] = [];
+
+  // the narrowest gaps in which every arrow and its words find room
+  for (const gap of GAPS) {
+    const canvas = canvasAt(gap);
+    faults = faultsOf(canvas);
+    if (faults.length === 0) return { canvas, ids };
   }
 
-  for (const { from, line, text: words, to } of file.arrows)
-    canvas.set(idFor('arrow'), {
-      from: ids.get(from) ?? '',
-      to:   ids.get(to) ?? '',
-      ...(line ? { line } : {}),
-      ...(words ? { text: words } : {}),
-    });
-
-  return { canvas, ids };
+  return {
+    refused: `it can't be laid out well: ${ faults.map((one) => sayFault(one, (id) => called.get(id) ?? id)).join('; ') }`,
+  };
 };
+
+const GAPS: readonly Pair[] = [
+  [ 64, 64 ],
+  [ 96, 64 ],
+  [ 96, 96 ],
+  [ 128, 64 ],
+  [ 128, 96 ],
+  [ 176, 96 ],
+  [ 176, 128 ],
+  [ 240, 160 ],
+];
 
 const LETTERS = Object.fromEntries(
   Object.entries(KINDS).map(([ letter, kind ]) => [ kind, letter ]),

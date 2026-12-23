@@ -54,12 +54,14 @@ export const dataDirOf = () => {
 };
 
 /** what the server runs, so a cli can tell that it is older than the files on disk */
-export const serverCode = () => hashOf([ 'server/**/*.ts', 'wire/**/*.ts' ]);
+export const serverCode = () =>
+  hashOf([ 'layout/**/*.ts', 'server/**/*.ts', 'wire/**/*.ts' ]);
 
 /** what the page is built from, the kit's source with it */
 export const pageCode = () =>
   hashOf([
     'src/**/*.{css,ts,tsx}',
+    'layout/**/*.ts',
     'wire/**/*.ts',
     'public/*',
     'index.html',

@@ -1,4 +1,4 @@
-import type { Kind, Placed } from '../wire/index.ts';
+import type { Kind } from '../wire/index.ts';
 import { GRID } from './place-parts.ts';
 import { linesOf } from './words-width.ts';
 import type { Lines } from './words-width.ts';
@@ -8,7 +8,7 @@ import type { Lines } from './words-width.ts';
 /** the place its words need, on the 4 px grid; more lines than a part may hold say how many there would be */
 export const sizeFor = (
   kind: Exclude<Kind, 'arrow' | 'section'>,
-  part: Pick<Placed, 'text'> & { board?: string; look?: string },
+  part: Worded,
 ): Sized => {
   const words = wordsOf(kind, part);
   const pad = kind === 'text' ? 0 : PAD;
@@ -57,11 +57,22 @@ const aroundWords = (
   }
 };
 
-/** a part's words in the letters the page gives them */
-const wordsOf = (
+/** the page draws so many whole lines of a part's words, and here that is not all of them */
+export const isCutAt = (
   kind: Kind,
-  { board = '', look, text }: { board?: string; look?: string; text: string },
-): Lines => {
+  part: Worded,
+  [ w, h ]: readonly [number, number],
+) => {
+  const pad = kind === 'text' ? 0 : Math.min(PAD, w / 5);
+  // a low board has no line that says it is one
+  const own = kind === 'board' && h >= 2 * (TEXT_PAD + LINE) ? LINE : 0;
+  const most = Math.max(1, Math.floor((h - own - 2 * TEXT_PAD) / LINE));
+
+  return linesOf(wordsOf(kind, part), w - 2 * pad).lines > most;
+};
+
+/** a part's words in the letters the page gives them */
+const wordsOf = (kind: Kind, { board = '', look, text }: Worded): Lines => {
   const lines = (text || board).split('\n');
 
   return lines.map((line, index) => {
@@ -83,4 +94,10 @@ const WIDTHS = [ 200, 240, 280 ];
 const EASY_LINES = 2;
 export const MOST_LINES = 6;
 
+/** what of a part says how many words it has, and in which letters */
+interface Worded {
+  board?: string | undefined;
+  look?:  string | undefined;
+  text:   string;
+}
 export type Sized = { lines: number } | { size: [number, number] };

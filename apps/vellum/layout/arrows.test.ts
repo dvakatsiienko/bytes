@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
 import type { CanvasPart as Part } from '../wire/index.ts';
-import { rectsOf, routesOf, tanglesOf } from './index.ts';
+import { faultsOf, rectsOf, routesOf, sayFault } from './index.ts';
 
 const box = (x: number, y: number, more = {}): Part => ({
   at:   [ x, y ],
@@ -35,18 +35,17 @@ it('an arrow runs straight with nothing on its way, and round what stands there'
 
   const round = canvasOf({ ...row, b3: box(200, 0) });
   expect(routesOf(round).get('a1')?.corners.length).toBeGreaterThan(2);
-  expect(tanglesOf(round).size).toBe(0);
+  expect(faultsOf(round)).toEqual([]);
   // walled in on all sides it runs behind, and is told of
   const walls = {
-    b3: box(-60, -60, { size: [ 220, 20 ] }),
-    b4: box(-60, 60, { size: [ 220, 20 ] }),
-    b5: box(-60, -40, { size: [ 20, 100 ] }),
-    b6: box(140, -40, { size: [ 20, 100 ] }),
+    b3: box(-60, -64, { size: [ 224, 24 ] }),
+    b4: box(-60, 60, { size: [ 224, 24 ] }),
+    b5: box(-60, -40, { size: [ 24, 100 ] }),
+    b6: box(140, -40, { size: [ 24, 100 ] }),
   };
-  expect(tanglesOf(canvasOf({ ...row, ...walls })).get('a1')).toEqual({
-    along:  [],
-    behind: [ 'b6' ],
-  });
+  expect(
+    faultsOf(canvasOf({ ...row, ...walls })).map((one) => sayFault(one)),
+  ).toEqual([ 'a1 runs behind b6' ]);
 });
 
 it('there and back are two lines, and only a fork shares one', () => {
@@ -57,7 +56,7 @@ it('there and back are two lines, and only a fork shares one', () => {
     a2: { from: 'b2', to: 'b1' },
     a3: { from: 'b1', to: 'b2' },
   };
-  expect(tanglesOf(canvasOf(pair)).size).toBe(0);
+  expect(faultsOf(canvasOf(pair))).toEqual([]);
   const ways = [ 'a1', 'a2', 'a3' ].map((id) =>
     JSON.stringify(wayOf(pair, id)?.toSorted()),
   );
@@ -118,7 +117,7 @@ it('goes round every part of 100 random drawings, twice the same', () => {
       ];
       if (from !== to) parts.set(`a${ index }`, { from, to });
     }
-    expect([ run, [ ...tanglesOf(parts) ]]).toEqual([ run, []]);
+    expect([ run, faultsOf(parts) ]).toEqual([ run, []]);
     if (run % 50 === 0)
       expect([ ...routesOf(parts) ]).toEqual([ ...routesOf(new Map(parts)) ]);
   }

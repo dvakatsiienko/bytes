@@ -1,7 +1,6 @@
 export { rectsOf } from './arrows.ts';
 export type { Rect } from './arrows.ts';
-export { tanglesOf } from './check.ts';
-export type { Tangle } from './check.ts';
+export { faultsOf, sayFault } from './check.ts';
 export { drawParts } from './draw-parts.ts';
 export { sizeFor } from './part-size.ts';
 export { linesIn, routesOf } from './routes.ts';

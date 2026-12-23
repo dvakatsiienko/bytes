@@ -38,32 +38,50 @@ export const routesOf = (
     ];
   });
   const routes = new Map<string, Route>();
-  const take = (asked: Asked, corners: Point[]) => {
-    const { arrow, id } = asked;
+  const take = (asked: Asked) => {
+    let route: Route | undefined;
 
-    for (const line of linesIn(corners)) desk.lines.add({ ...line, arrow });
-    const words = arrow.text ? wordsBeside(desk, asked, corners) : undefined;
-    if (words) desk.words.add(words);
-    routes.set(id, { corners, ...(words ? { words } : {}) });
+    // the first way whose words have room beside it, else the best one
+    for (const corners of waysOf(desk, asked)) {
+      const words = asked.arrow.text
+        ? wordsBeside(desk, asked, corners)
+        : undefined;
+      const next = { corners, ...(words ? { words } : {}) };
+      route ??= next;
+      if (words?.isFree === false) continue;
+      route = next;
+      break;
+    }
+    if (!route) return;
+
+    for (const line of linesIn(route.corners))
+      desk.lines.add({ ...line, arrow: asked.arrow });
+    if (route.words) desk.words.add(route.words);
+    routes.set(asked.id, route);
   };
 
   // the straight ones first: no other arrow bends them
   for (const asked of arrows)
     if (asked.direct.length === 2 && isClear(desk, asked, asked.direct))
-      take(asked, asked.direct);
+      take(asked);
 
-  for (const asked of arrows) {
-    if (routes.has(asked.id)) continue;
-    take(
-      asked,
-      isClear(desk, asked, asked.direct)
-        ? asked.direct
-        : (findWay(desk, asked) ?? asked.direct),
-    );
-  }
+  for (const asked of arrows) if (!routes.has(asked.id)) take(asked);
 
   return routes;
 };
+
+/** the ways an arrow may take, the best first; the later ones are for words that find no room beside it */
+function* waysOf(desk: Desk, asked: Asked): Generator<Point[]> {
+  if (isClear(desk, asked, asked.direct)) yield asked.direct;
+  yield findWay(desk, asked, TRIES) ?? asked.direct;
+
+  for (const from of SIDES)
+    for (const to of SIDES) {
+      const way = findWay(desk, asked, NEARBY, [ from, to ]);
+      if (way) yield way;
+    }
+}
+const SIDES = [ 0, 1, 2, 3 ];
 
 /** all that is on the desk before the arrows, near things found fast */
 const layDesk = (parts: Parts, rects: ReadonlyMap<string, Rect>): Desk => {
@@ -77,11 +95,8 @@ const layDesk = (parts: Parts, rects: ReadonlyMap<string, Rect>): Desk => {
       continue;
     }
     sections.add({ ...rect, id });
-    const { h, w, x, y } = rect;
-    edges.add({ h: 0, w, x, y });
-    edges.add({ h: 0, w, x, y: y + h });
-    edges.add({ h, w: 0, x, y });
-    edges.add({ h, w: 0, x: x + w, y });
+
+    for (const edge of edgesOf(rect)) edges.add(edge);
     const part = parts.get(id);
     if (isPlaced(part) && part.text !== '')
       solids.add({ ...titleOf(rect, part.text), id: `${ id } title` });
@@ -96,8 +111,15 @@ const layDesk = (parts: Parts, rects: ReadonlyMap<string, Rect>): Desk => {
   };
 };
 
+export const edgesOf = ({ h, w, x, y }: Rect): Rect[] => [
+  { h: 0, w, x, y },
+  { h: 0, w, x, y: y + h },
+  { h, w: 0, x, y },
+  { h, w: 0, x: x + w, y },
+];
+
 /** where a section's title stands, as the page draws it */
-const titleOf = ({ w, x, y }: Rect, title: string): Rect => {
+export const titleOf = ({ w, x, y }: Rect, title: string): Rect => {
   const pad = Math.min(16, w / 5);
 
   return {
@@ -150,26 +172,43 @@ export const areFork = (one: Arrow, other: Arrow) =>
   one.line === other.line;
 
 /** the shortest way with few turns, over the lines that run beside parts; none when the ends are walled in */
-const findWay = (desk: Desk, asked: Asked): Point[] | undefined => {
+const findWay = (
+  desk: Desk,
+  asked: Asked,
+  tries: typeof TRIES,
+  sides?: readonly [number, number],
+): Point[] | undefined => {
   const { from, to } = asked;
   const both = around([ from, to ], 0);
 
-  for (const [ reach, stub, isStrict ] of TRIES) {
-    const way = searchIn(desk, asked, around([ both ], reach), stub, isStrict);
+  for (const [ reach, stub, isStrict ] of tries) {
+    const way = searchIn(
+      desk,
+      asked,
+      around([ both ], reach),
+      stub,
+      isStrict,
+      sides,
+    );
     if (way) return way;
   }
 
   return undefined;
 };
 /** how far round the two ends, how long an arrow leaves its part straight, and whether it may lie on another when all else fails */
-const TRIES = [
+const TRIES: readonly (readonly [
+  reach: number,
+  stub: number,
+  isStrict: boolean,
+])[] = [
   [ 160, 20, true ],
   [ 600, 20, true ],
   [ 600, 12, true ],
   [ 3000, 12, true ],
   [ 600, 12, false ],
   [ 3000, 12, false ],
-] as const;
+];
+const NEARBY = [[ 160, 12, true ]] as const;
 
 const searchIn = (
   desk: Desk,
@@ -177,6 +216,7 @@ const searchIn = (
   area: Rect,
   stub: number,
   isStrict: boolean,
+  sides?: readonly [number, number],
 ): Point[] | undefined => {
   const { arrow, from, to } = asked;
   const solids = desk.solids
@@ -191,8 +231,8 @@ const searchIn = (
       !isWithin(from, one) &&
       !isWithin(to, one),
   );
-  const starts = portsOf(from, to, stub);
-  const goals = portsOf(to, from, stub);
+  const starts = portsOf(from, to, stub, sides?.[ 0 ]);
+  const goals = portsOf(to, from, stub, sides?.[ 1 ]);
   const beside = [ ...solids, ...walls, ...sections ];
   const lanes = LANES.slice(0, beside.length > MANY ? 1 : LANES.length);
   const xs = marks(
@@ -400,13 +440,13 @@ const searchIn = (
 };
 
 /** where an arrow may leave a part or come to it: the middle of a side first, then beside it */
-const portsOf = (end: End, other: End, stub: number): Port[] => {
+const portsOf = (end: End, other: End, stub: number, only?: number): Port[] => {
   // the other lies in it: it goes from the inner side of the edge
   const isInside = isWithin(other, end);
   const middle = { x: end.x + end.w / 2, y: end.y + end.h / 2 };
   const facing = { x: other.x + other.w / 2, y: other.y + other.h / 2 };
 
-  return ([ 0, 1, 2, 3 ] as const).flatMap((side) => {
+  return (only === undefined ? SIDES : [ only ]).flatMap((side) => {
     const isFlat = side === 1 || side === 3;
     const [ long, deep ] = isFlat ? [ end.w, end.h ] : [ end.h, end.w ];
     const reach = Math.max(0, long / 2 - (end.isRound ? long / 6 : CORNER));
@@ -449,72 +489,65 @@ const wordsBeside = (
   { arrow }: Asked,
   corners: readonly Point[],
 ): Words => {
-  const text = arrow.text ?? '';
-  const pieces = linesIn(corners);
-  const spots = [ ONE_LINE, 110, 72 ].flatMap((widest) => {
-    const {
-      isBroken,
-      lines,
-      widest: long,
-    } = linesOf(
-      text.split('\n').map((line) => ({ face: 'arrow', text: line })),
-      widest,
-    );
-    if (isBroken && widest !== ONE_LINE) return [];
-    const [ w, h ] = [ Math.ceil(long) + 1, lines * WORDS_LINE ];
+  const words = (arrow.text ?? '')
+    .split('\n')
+    .map((text) => ({ face: 'arrow', text }) as const);
+  // the longest piece has the most room
+  const pieces = linesIn(corners).toSorted((a, b) => b.w + b.h - (a.w + a.h));
+  const shapes = WORDS_WIDE.flatMap((wide, index) => {
+    const { isBroken, lines, widest } = linesOf(words, wide);
 
-    // the longest piece has the most room
-    return pieces
-      .toSorted((a, b) => b.w + b.h - (a.w + a.h))
-      .flatMap((piece) =>
-        [ 0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9 ].flatMap(
-          (share): Words[] => {
-            const [ x, y ] = [
-              piece.x + piece.w * share,
-              piece.y + piece.h * share,
-            ];
-            if (piece.h === 0)
-              return piece.w < w
-                ? []
-                : [
-                    { align: 'center', h, w, x: x - w / 2, y: y - BESIDE - h },
-                    { align: 'center', h, w, x: x - w / 2, y: y + BESIDE },
-                  ];
-
-            return piece.h < h
-              ? []
-              : [
-                  { align: 'left', h, w, x: x + BESIDE + 2, y: y - h / 2 },
-                  { align: 'right', h, w, x: x - BESIDE - 2 - w, y: y - h / 2 },
-                ];
-          },
-        ),
-      );
+    return isBroken && index > 0
+      ? []
+      : [{ h: lines * WORDS_LINE, isBroken, w: Math.ceil(widest) + 1 }];
   });
-  const isFree = (words: Words, isOverEdges: boolean) =>
-    desk.solids.near(words, 2).every((solid) => !isOn(words, solid, 2)) &&
-    desk.words.near(words, 4).every((other) => !isOn(words, other, 4)) &&
-    desk.lines.near(words, 2).every((line) => !isOn(line, words, 2)) &&
-    (isOverEdges ||
-      desk.edges.near(words, 2).every((edge) => !isOn(edge, words, 2)));
-  const free =
-    spots.find((spot) => isFree(spot, false)) ??
-    spots.find((spot) => isFree(spot, true));
-  if (free) return free;
-  const [ first ] = pieces.toSorted((a, b) => b.w + b.h - (a.w + a.h));
-  const { lines, widest } = linesOf([{ face: 'arrow', text }], ONE_LINE);
-  const [ w, h ] = [ Math.ceil(widest) + 1, lines * WORDS_LINE ];
+  const spotsAt = (
+    { h: high, w: wide, x: left, y: top }: Rect,
+    shape: (typeof shapes)[ number ],
+    share: number,
+  ): Words[] => {
+    const { h, w } = shape;
+    const [ x, y ] = [ left + wide * share, top + high * share ];
 
-  return (
-    spots[ 0 ] ?? {
-      align: 'center',
-      h,
-      w,
-      x:     (first?.x ?? 0) + (first?.w ?? 0) / 2 - w / 2,
-      y:     (first?.y ?? 0) + (first?.h ?? 0) / 2 - BESIDE - h,
-    }
+    return high === 0
+      ? [
+          { ...shape, align: 'center', x: x - w / 2, y: y - BESIDE - h },
+          { ...shape, align: 'center', x: x - w / 2, y: y + BESIDE },
+        ]
+      : [
+          { ...shape, align: 'left', x: x + BESIDE + 2, y: y - h / 2 },
+          { ...shape, align: 'right', x: x - BESIDE - 2 - w, y: y - h / 2 },
+        ];
+  };
+  const spots = shapes.flatMap((shape) =>
+    pieces
+      .filter(({ h, w }) => (h === 0 ? w >= shape.w : h >= shape.h))
+      .flatMap((piece) =>
+        SHARES.flatMap((share) => spotsAt(piece, shape, share)),
+      ),
   );
+  const isFree = (one: Words) =>
+    desk.solids.near(one, 2).length === 0 &&
+    desk.words.near(one, 4).length === 0 &&
+    desk.lines.near(one, 2).length === 0 &&
+    pieces.every((piece) => !isOn(piece, one, 2));
+  const free = spots.filter(isFree);
+  const best = free.find((one) => desk.edges.near(one, 2).length === 0);
+  if (best) return { ...best, isFree: true };
+  const [ longest ] = pieces;
+  const [ shape ] = shapes;
+  const middle = longest && shape && spotsAt(longest, shape, 0.5)[ 0 ];
+
+  return {
+    ...(free[ 0 ] ?? spots[ 0 ] ?? middle ?? NOWHERE),
+    isFree: false,
+  };
 };
+const NOWHERE = { align: 'center', h: 0, w: 0, x: 0, y: 0 } as const;
+/** the words of an arrow on one line, else on more */
+const WORDS_WIDE = [ 160, 110, 72 ];
+/** where along a piece they may stand, its middle first */
+const SHARES = [ 0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9 ];
 
 /** each straight piece as a rect with no width */
 export const linesIn = (corners: readonly Point[]): Rect[] =>
@@ -633,7 +666,7 @@ const shelf = <One extends Rect>(): Shelf<One> => {
     },
     near: (rect, off) => {
       const [ x1, x2, y1, y2 ] = spread(rect, off);
-      const isNear = (one: One) => isOn(one, rect, off + 0.001);
+      const isNear = (one: One) => isOn(one, rect, off);
       if ((x2 - x1 + 1) * (y2 - y1 + 1) > all.length) return all.filter(isNear);
       const found = new Set(wide.filter(isNear));
 
@@ -713,7 +746,6 @@ const TURN = 36;
 const OVER = 48;
 const OFF_MIDDLE = 0.6;
 const LIE = 2000;
-const ONE_LINE = 160;
 const WORDS_LINE = 16;
 const BESIDE = 5;
 
@@ -725,7 +757,11 @@ export interface Route {
 }
 
 interface Words extends Rect {
-  align: 'center' | 'left' | 'right';
+  align:     'center' | 'left' | 'right';
+  /** one of them stands on two lines: it is wider than an arrow's words may be */
+  isBroken?: boolean;
+  /** it stands on nothing */
+  isFree?:   boolean;
 }
 
 interface Asked {
