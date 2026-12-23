@@ -134,7 +134,7 @@
   - when dima makes the window smaller, down to 390 px, or larger
   - then the question and its spot are both on screen, and the line with its tick is whole; on a phone of 390 by 844 four choices stand above it
   - and an answered ask is one line, his answer whole beside the question; with nothing open the lamp sits on the first one that waits for him
-  - and every key stands behind `?`
+  - and every key stands behind `?`, in plain words, the arrow keys drawn as they lie on the keyboard
 - ✅ the panel put away
   - given the panel beside the boards
   - when dima presses `p`, or its button
@@ -189,6 +189,7 @@
   - and `c`, `j` and `k` work on a Ukrainian layout and with Caps Lock too
   - and what he picked stays framed until he is done with the words, also with an ask open
   - and its bubble sits on the element, also after a reload; the pointer stays on for the next one until Esc
+  - and while it is on, the cursor is a comment mark, on a canvas too: what lies under its tip gets the comment, at every zoom
   - and many bubbles stand side by side, each opened by one click with the view unmoved; a board zoomed far out shows their count
   - and words typed when the server is down go by themselves once it is back; words in a line whose page went away are kept, said beside the asks too, and saved by one press; none is saved twice
   - decision: no send button (dima, 2026-11-22: «I want to leave a large amount of comments everywhere randomly»)
