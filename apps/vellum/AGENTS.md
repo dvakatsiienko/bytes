@@ -19,7 +19,7 @@ Two things live in it: the **loupe**, the designer's asks on a design job's boar
 - `docs/adr/0001-the-stack.md` — why iframes on a zoom surface; `0002-the-log.md` — why the
   replies are lines, a file per round; `0003-a-server-of-its-own.md` — why the server is not vite's;
   `0004-a-canvas-is-gits-file.md` — why a drawing sits in a repo and its log does not; `0005-a-layout-of-our-own.md` — why
-  no layout library, and why no arrow's way is saved.
+  no layout library, and why no arrow's way is saved; `0006-a-board-on-a-canvas-is-locked-in.md` — why a board there can't do what it can in the loupe.
 
 ## The shape
 
@@ -53,6 +53,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
 - `server/canvas/` — a drawing in one file of a repo, `<repo>/vellum/<name>.canvas.json`, which git changes when it likes. `canvas-file.ts` (its text, a part a line) and `edit.ts` (what an edit makes of the parts) touch no disk;
   `canvas-store.ts` is one canvas: an edit goes into `edit-log.ts`'s lines first, then into the file (`write-whole.ts`), then gets a mark, so a death anywhere loses none and puts none there twice; `versions.ts` keeps what a checkout or a hand
   replaced; `canvas-comments.ts`: what is said on its parts and empty spots, by the rules of `server/comments/`, with no round: an agent reads each word at once, and his «call an agent» only wakes its `wait`; an empty spot belongs to one drawing of the name (`drawingOf`), a part by its number to one too; `canvases.ts` finds one by its name in the repos; `says.ts` is its line in the list. git may put a link there at any moment, so every look at the file and every write asks `isLink` again. The log and the kept drawings lie in `~/.local/share/vellum/canvases/<repo>/<name>/`, never in a repo: both are public.
+- `server/awake/` — a design board that runs on a canvas, locked in (ADR-0006). `find-board.ts`: which board a part means, or why none, and it writes nothing in the job; `awake.ts`: the key of each wake, the files it opens, and what every answer under it says the board may do. `http/awake-api.ts` sends them. The page lets its frames show vellum's own address alone, and the lock needs that too.
 - `server/inside.ts` — the one rule for links: a job's file, or a board it names, goes through `inJobs` right before each open, a file among the board copies through `inCopies`. A new read or write of a job does the same.
 - `server/lines/` — a file of lines on disk: added in one write, read back with a broken line named. `store/in-turn.ts`: every write of a job, one after another.
 - `server/numbers/` — the hidden number of each element of a board, `data-vellum`, written into the board's file when a round is

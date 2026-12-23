@@ -229,3 +229,21 @@ export interface KeptDrawing {
   /** none in one that was broken */
   parts: number | undefined;
 }
+
+/** the design board a part of a canvas means, or why there is none */
+export type BoardOnCanvas =
+  | { file: string; h: number; job: string; title: string; w: number }
+  | { why: string };
+
+/** a board runs only while he uses it: woken by the id of its part, let go by its key */
+export const wakeBody = z.object({ id: partId });
+export const sleepBody = z.object({ key: z.string() });
+
+export interface AwakeBoard {
+  file: string;
+  /** it is served under it, and only until it sleeps */
+  key:  string;
+}
+
+/** all a board that is awake can say to the page round it */
+export const ESC_FROM_BOARD = 'vellum: esc';

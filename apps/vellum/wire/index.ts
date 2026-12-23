@@ -88,6 +88,7 @@ export {
   canvasEdit,
   canvasName,
   canvasPart,
+  ESC_FROM_BOARD,
   giveBackBody,
   isArrow,
   isPlaced,
@@ -98,9 +99,13 @@ export {
   partId,
   partShapes,
   placeOf,
+  sleepBody,
+  wakeBody,
 } from './canvas.ts';
 export type {
   Arrow,
+  AwakeBoard,
+  BoardOnCanvas,
   CanvasEdit,
   CanvasEntry,
   CanvasView,

@@ -277,6 +277,15 @@
   - and words the server does not have open the list by themselves, are named there and land once it is back
   - and a comment on an empty spot of the canvas belongs to the drawing he saw as he pressed it, however late his words land: with another drawn under the name it says «its drawing is gone», until git brings the first one back; one that came back with none of its first parts, or with no part at all, is taken for the newest
   - decision: a picture an agent takes shows no comments (codie, open for dima)
+- 🧭 a design board stands in the drawing, and one press wakes it
+  - given a board part `<job>/<file>`
+  - then vellum says which board it is, or why there is none: no such job, no such board, a job with no folder of its own for its boards; and it writes nothing in the job
+  - given a board that is awake and whose script is hostile
+  - then it reaches no call of vellum, no other job, not the page round it, not the web but the fonts and the runtime's scripts, keeps nothing, opens no window, leads neither the page nor itself away, and in a tab of its own it does not run
+  - and it looks as in the loupe, and Esc pressed in it reaches the page
+  - given it is let go
+  - then its address is dead
+  - decision: locked in on a canvas only, the loupe's boards stay as they are until their own piece (clio, 2026-12-23)
 - ✅ no edit is lost, and none lands twice
   - given 20 edits at once and the server killed among them
   - then each one the command called saved is in the file once, one it called not saved is not, and one cut off says «unknown» with its id: the same command with `--edit <id>` is safe to run again

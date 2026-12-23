@@ -331,3 +331,64 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
     undefined,
   ]);
 });
+
+it('runs a design board under a key of its own, with the files of its folder alone', async () => {
+  const asks = { asks: [], round: 1 };
+  const list = { boards: { 'a.dc.html': { h: 9, w: 9, x: 0, y: 0 } } };
+  const put = (path: string, said: unknown) =>
+    writeFileSync(
+      join(root, path),
+      typeof said === 'string' ? said : JSON.stringify(said),
+    );
+
+  for (const [ job, boards ] of [
+    [ 'one', 'takes' ],
+    [ 'bare', '.' ],
+  ] as const) {
+    mkdirSync(join(root, job, boards), { recursive: true });
+    put(`${ job }/asks.json`, { ...asks, boards });
+    put(`${ job }/${ boards }/canvas.json`, list);
+    put(`${ job }/${ boards }/a.dc.html`, '<head></head>a');
+  }
+  symlinkSync(join(root, 'one/asks.json'), join(root, 'one/takes/linked.json'));
+  await call('/api/canvases', {
+    draw: [
+      'board a one/a.dc.html: a',
+      'board b one/gone.dc.html: b',
+      'board c bare/a.dc.html: c',
+      'board d nowhere/a.dc.html: d',
+      'box e: e',
+    ].join('\n'),
+    name: 'boards',
+    repo: 'frame',
+  });
+  const { said } = await call(canvasApi('boards', 'boards'));
+  expect(said).toEqual({
+    d1: { file: 'a.dc.html', h: 9, job: 'one', title: 'a.dc.html', w: 9 },
+    d2: { why: 'one has no board gone.dc.html' },
+    // his answers lie there too
+    d3: { why: 'bare has no folder of its own for its boards' },
+    d4: { why: 'there is no job nowhere here' },
+  });
+
+  for (const id of [ 'd2', 'd3', 'd4', 'b1' ])
+    expect(
+      (await call(canvasApi('boards', 'boards/wake'), { id })).status,
+    ).toBe(400);
+  const { key } = (await call(canvasApi('boards', 'boards/wake'), { id: 'd1' }))
+    .said;
+  const get = (file: string, dest = 'empty') =>
+    fetch(`${ origin }/awake/${ key }/${ file }`, {
+      headers: { 'sec-fetch-dest': dest },
+    });
+  const framed = await get('a.dc.html', 'iframe');
+  expect(await framed.text()).toMatch(/^<head><script>.*<\/script><\/head>a$/u);
+  expect(framed.headers.get('content-security-policy')).toContain(
+    'sandbox allow-scripts;',
+  );
+  expect(await (await get('a.dc.html')).text()).toBe('<head></head>a');
+  expect((await get('a.dc.html', 'document')).status).toBe(403);
+  expect((await get('linked.json')).status).toBe(404);
+  await call(canvasApi('boards', 'boards/sleep'), { key });
+  expect((await get('a.dc.html')).status).toBe(404);
+});

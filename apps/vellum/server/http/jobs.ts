@@ -25,14 +25,17 @@ export const openJobs = (root: string) => {
           isInside(root, join(root, name)),
       )
       .toSorted();
+  /** where it lies, with nothing opened, watched or put right in it */
+  const dirOf = async (name: string) =>
+    (await names()).includes(name) ? join(root, name) : undefined;
   const find = async (name: string) => {
     const known = open.get(name);
     if (known && existsSync(known.dir) && isInside(root, known.dir))
       return known;
     if (known) drop(known);
     open.delete(name);
-    if (!(await names()).includes(name)) return undefined;
-    const dir = join(root, name);
+    const dir = await dirOf(name);
+    if (dir === undefined) return undefined;
     await readAsks(dir)
       .then((asks) => restoreBoards(dir, boardsDirOf(dir, asks)))
       .catch(() => {
@@ -61,6 +64,7 @@ export const openJobs = (root: string) => {
   };
 
   return {
+    dirOf,
     find,
     names,
     stop: () => {

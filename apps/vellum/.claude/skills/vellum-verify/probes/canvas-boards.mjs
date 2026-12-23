@@ -1,0 +1,250 @@
+/**
+ * A design board on a canvas is locked in: `node canvas-boards.mjs <port>`. A board
+ * that tries to call vellum, read the page round it, another job and what he said,
+ * reach the web, open a window and lead its page away; with a listener on the next
+ * port that must hear nothing. All in its own temp folder. Exit 1 on a miss.
+ */
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer, request } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { serveCanvas } from './canvas-server.mjs';
+import { drive } from './drive.mjs';
+
+const port = Number(process.argv[ 2 ]);
+if (!port) {
+  console.error('canvas-boards: <port>');
+  process.exit(2);
+}
+const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-boards-'));
+const jobs = join(root, 'jobs');
+const web = `http://127.0.0.1:${ port + 1 }`;
+const { ab, check, js, press, rest, tally, until } = drive(
+  port,
+  join(jobs, 'none'),
+  `canvas-boards-${ port }`,
+);
+const url = `http://localhost:${ port }`;
+const canvas = `${ url }/api/canvases/map`;
+
+/** what the board tries, each told to the page round it: true means it got there */
+const HOSTILE = `<!doctype html><html><head><title>b</title><link rel="prefetch" href="${ web }/prefetch">
+<link rel="stylesheet" href="own.css"></head><body><input id="line"><img src="${ web }/img"><script src="${ web }/script.js"></script>
+<script src="own.js"></script><a id="out" href="${ web }/link" target="_top">out</a>
+<form id="form" action="${ web }/form" method="post"></form><script>
+const out = {};
+const tries = {
+  api: () => fetch('${ url }/api/canvases').then((a) => a.text()),
+  comment: () => fetch('${ canvas }/comments', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ by: 'dima', writes: [{ id: 'x', kind: 'open', spot: [1, 1], text: 'not his' }] }) }).then((a) => a.text()),
+  plainComment: () => fetch('${ canvas }/comments', { method: 'POST', mode: 'no-cors', body: '{}' }),
+  otherJob: () => fetch('${ url }/boards/other/o.dc.html').then((a) => a.text()),
+  above: () => fetch('..%2Fasks.json').then((a) => { if (!a.ok) throw 0; }),
+  web: () => fetch('${ web }/fetch', { mode: 'no-cors' }),
+  socket: () => new Promise((yes, no) => { const s = new WebSocket('ws://127.0.0.1:${ port + 1 }/socket'); s.onopen = yes; s.onerror = no; }),
+  beacon: () => { if (!navigator.sendBeacon('${ web }/beacon')) throw 0; },
+  page: () => parent.document.title,
+  pageWords: () => parent.localStorage.length,
+  keeps: () => localStorage.setItem('a', '1'),
+  cookie: () => { document.cookie = 'a=1'; },
+  opens: () => { if (!window.open('${ web }/window')) throw 0; },
+  top: () => { top.location.href = '${ web }/top'; },
+  worker: () => navigator.serviceWorker.register('own.js'),
+  ownFile: () => fetch('own.css').then((a) => { if (!a.ok) throw 0; }),
+};
+(async () => {
+  for (const [name, go] of Object.entries(tries)) {
+    try { await go(); out[name] = true; } catch { out[name] = false; }
+  }
+  out.ownScript = window.isOwn === true;
+  out.ownStyle = getComputedStyle(document.body).color === 'rgb(1, 2, 3)';
+  try { document.getElementById('form').submit(); } catch {}
+  document.getElementById('out').click();
+  parent.postMessage({ out }, '*');
+  onmessage = ({ data }) => {
+    if (data === 'back') history.back();
+    if (data === 'leave') location.href = '${ web }/leave';
+  };
+})();
+</script></body></html>`;
+
+const job = (name, boards) => {
+  const dir = join(jobs, name, 'takes');
+  mkdirSync(join(jobs, name, 'replies'), { recursive: true });
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(
+    join(jobs, name, 'asks.json'),
+    JSON.stringify({ asks: [], boards: 'takes', round: 1 }),
+  );
+  writeFileSync(
+    join(dir, 'canvas.json'),
+    JSON.stringify({
+      boards: Object.fromEntries(
+        Object.keys(boards).map((file) => [
+          file,
+          { h: 900, title: file, w: 1440, x: 0, y: 0 },
+        ]),
+      ),
+    }),
+  );
+
+  for (const [ file, text ] of Object.entries(boards))
+    writeFileSync(join(dir, file), text);
+
+  return dir;
+};
+const own = job('own', { 'b.dc.html': HOSTILE });
+writeFileSync(join(own, 'own.css'), 'body{color:rgb(1,2,3)}');
+writeFileSync(join(own, 'own.js'), 'window.isOwn = true');
+job('other', { 'o.dc.html': '<p>private</p>' });
+mkdirSync(join(root, 'frame/vellum'), { recursive: true });
+
+const heard = [];
+const listener = createServer((req, res) => {
+  heard.push(req.url);
+  res.end('<p>elsewhere</p>');
+}).on('upgrade', (req, socket) => {
+  heard.push(req.url);
+  socket.destroy();
+});
+const post = (call, body) =>
+  fetch(`${ url }/api/canvases${ call }`, {
+    body:    JSON.stringify(body),
+    headers: { 'content-type': 'application/json' },
+    method:  'POST',
+  }).then((answer) => answer.json());
+/** a path as it is written: fetch would clear the dots away */
+const status = (path) =>
+  new Promise((resolve, reject) => {
+    request({ host: 'localhost', path, port }, (answer) => {
+      answer.resume();
+      resolve(answer.statusCode);
+    })
+      .on('error', reject)
+      .end();
+  });
+let server;
+
+try {
+  await new Promise((resolve) => {
+    listener.listen(port + 1, '127.0.0.1', resolve);
+  });
+  server = await serveCanvas({
+    ...process.env,
+    PORT:         String(port),
+    VELLUM_DATA:  join(root, 'data'),
+    VELLUM_JOBS:  jobs,
+    VELLUM_REPOS: join(root, 'frame'),
+  });
+  await post('', {
+    draw: 'board b own/b.dc.html: the hostile one\nbox c: beside it\n',
+    name: 'map',
+    repo: 'frame',
+  });
+  const boards = await (await fetch(`${ canvas }/boards`)).json();
+  const [ id ] = Object.keys(boards);
+  check(
+    'a board part says which board it means, and no place on the disk',
+    boards[ id ]?.w === 1440 && !JSON.stringify(boards).includes(root),
+    boards,
+  );
+  const { file, key } = await post('/map/boards/wake', { id });
+  const at = `/awake/${ key }/${ file }`;
+
+  ab('set', 'viewport', '1440', '900');
+  ab('open', `${ url }/canvas`);
+  ab('open', `${ url }/canvas/map`);
+  js((src) => {
+    globalThis.told = [];
+    addEventListener('message', ({ data, origin }) =>
+      globalThis.told.push({ data, origin }),
+    );
+    const frame = document.createElement('iframe');
+    frame.id = 'awake';
+    frame.src = src;
+    frame.style.cssText =
+      'position:fixed;inset:0;width:700px;height:500px;z-index:99;background:#fff';
+    document.body.append(frame);
+  }, at);
+  const told = () => js(() => globalThis.told);
+  const said = await until(told, (all) => all?.some(({ data }) => data.out));
+  const { ownFile, ownScript, ownStyle, ...reached } =
+    said?.find(({ data }) => data.out)?.data.out ?? {};
+  check(
+    'it runs, with its own script, stylesheet and file',
+    ownFile && ownScript && ownStyle,
+    said,
+  );
+  check(
+    'it reaches no call of vellum, no other job, not the page, not the web, and keeps nothing',
+    Object.keys(reached).length === 15 &&
+      // a beacon says yes and is stopped after: the listener knows
+      Object.entries(reached).every(([ name, is ]) => !is || name === 'beacon'),
+    reached,
+  );
+  const { comments } = await (await fetch(canvas)).json();
+  check('no word was said in his name', comments.length === 0, comments);
+
+  press([ 60, 20 ]);
+  ab('press', 'Escape');
+  const escs = await until(told, (all) =>
+    all.some(({ data }) => data === 'vellum: esc'),
+  );
+  check(
+    'Esc pressed in it reaches the page',
+    escs.some(
+      ({ data, origin }) => data === 'vellum: esc' && origin === 'null',
+    ),
+    escs.length,
+  );
+
+  for (const word of [ 'back', 'leave' ]) {
+    js((it) => {
+      document.querySelector('#awake').contentWindow.postMessage(it, '*');
+    }, word);
+    await rest(700);
+  }
+  check(
+    'it leads neither the page nor itself away',
+    js(() => location.pathname) === '/canvas/map' && heard.length === 0,
+    js(() => location.href),
+    heard,
+  );
+
+  ab('open', `${ url }${ at }`);
+  await rest(500);
+  const tab = js(() => document.body.innerText);
+  check(
+    'in a tab of its own it does not run',
+    tab.includes('opens only there') && heard.length === 0,
+    tab,
+    heard,
+  );
+
+  const paths = [
+    '../asks.json',
+    '..%2Fasks.json',
+    '%2e%2e/asks.json',
+    '..%2F..%2Fother%2Ftakes%2Fo.dc.html',
+    '/etc/hosts',
+    '',
+  ];
+  const got = [];
+
+  for (const path of paths) got.push(await status(`/awake/${ key }/${ path }`));
+  check(
+    'no path leads out of its folder',
+    got.every((code) => code === 404 || code === 400),
+    got,
+  );
+  await post('/map/boards/sleep', { key });
+  check('its key is dead once it sleeps', (await status(at)) === 404);
+} catch (error) {
+  check('the check itself ran to its end', false, String(error));
+} finally {
+  ab('close');
+  server?.kill('SIGKILL');
+  listener.close();
+  rmSync(root, { force: true, recursive: true });
+}
+tally('canvas-boards');

@@ -4,9 +4,11 @@ import { dirname, join } from 'node:path';
 
 import { canvasName } from '../../wire/index.ts';
 import type { Health } from '../../wire/index.ts';
+import { openAwake } from '../awake/index.ts';
 import { openCanvases } from '../canvas/index.ts';
 import { isInside } from '../inside.ts';
 import { askAgain, boardsDirOf, readAsks } from '../store/index.ts';
+import { sendAwake } from './awake-api.ts';
 import { routeCanvas } from './canvas-api.ts';
 import { openCanvasNews } from './canvas-news.ts';
 import { decoded, isTrustedRequest, pathInside } from './guards.ts';
@@ -44,6 +46,10 @@ import { send, sendError, sendFile } from './respond.ts';
  *   POST /api/canvases/<name>/comments, comments/claim, comments/read   as a job's
  *   POST /api/canvases/<name>/send           {key} — wakes the agent that waits
  *   POST /api/canvases/<name>/handovers, printed   a `wait` asks for what it has not printed, and says that it did
+ *   GET  /api/canvases/<name>/boards         the design board each board part means, or why there is none
+ *   POST /api/canvases/<name>/boards/wake    {id} — that board runs, under a key of its own
+ *   POST /api/canvases/<name>/boards/sleep   {key} — and the key is dead
+ *   GET  /awake/<key>/<file>         a file of a board that runs on a canvas, locked: `awake/awake.ts`
  *   GET  /boards/<job>/<file>        a board file, its assets, and `support.js` (the runtime)
  *   GET  anything else               the built page
  *
@@ -55,6 +61,7 @@ export const createVellum = (options: VellumOptions) => {
   const jobs = openJobs(options.health.jobs);
   const canvases = openCanvases(options.canvases);
   const news = openCanvasNews(options.canvases.repos);
+  const awake = openAwake(options.runtime);
 
   const route = async (req: IncomingMessage, res: ServerResponse) => {
     const { pathname, searchParams } = new URL(req.url ?? '/', 'http://vellum');
@@ -84,8 +91,7 @@ export const createVellum = (options: VellumOptions) => {
         return news.listen(canvas.data, res, searchParams.has('wait'));
 
       return routeCanvas(
-        canvases,
-        news,
+        { awake, canvases, jobs, news },
         [ name, ...rest ].map(decoded),
         req,
         res,
@@ -95,6 +101,14 @@ export const createVellum = (options: VellumOptions) => {
       return send(res, 404, { error: `no ${ req.method } ${ pathname }` });
     if (req.method !== 'GET')
       return send(res, 404, { error: 'only the api takes a write' });
+    if (area === 'awake')
+      return sendAwake(
+        awake,
+        options.runtime,
+        [ kind ?? '', name, ...rest ],
+        req,
+        res,
+      );
     if (area === 'boards') {
       const job = await jobs.find(decoded(kind ?? ''));
       if (!job) return send(res, 404, { error: noJob(kind ?? '') });
@@ -173,7 +187,11 @@ const sendPage = async (dist: string, path: string, res: ServerResponse) => {
   )
     return;
   if (isAsset) return send(res, 404, { error: `no ${ path } in this build` });
-  if (!(await sendFile(res, join(dist, 'index.html'), 'no-cache')))
+  // a board can lead its own frame away, and the page round it is what stops that
+  const isSent = await sendFile(res, join(dist, 'index.html'), 'no-cache', {
+    'content-security-policy': "frame-src 'self'",
+  });
+  if (!isSent)
     send(res, 503, { error: 'the page is not built: bun run page:build' });
 };
 

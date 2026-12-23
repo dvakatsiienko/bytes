@@ -45,6 +45,7 @@ export const sendFile = async (
   res: ServerResponse,
   file: string,
   cache: string,
+  headers: Record<string, string> = {},
 ) => {
   const body = await readFile(file).catch((error: NodeJS.ErrnoException) => {
     if (error.code === 'ENOENT' || error.code === 'EISDIR') return undefined;
@@ -52,6 +53,7 @@ export const sendFile = async (
   });
   if (!body) return false;
   res.writeHead(200, {
+    ...headers,
     'cache-control': cache,
     'content-type':  types[ extname(file) ] ?? 'application/octet-stream',
   });

@@ -11,17 +11,22 @@ import {
   printedBody,
   readCommentsBody,
   sendBody,
+  sleepBody,
+  wakeBody,
 } from '../../wire/index.ts';
-import type { CanvasView, KeptDrawing } from '../../wire/index.ts';
+import type { AwakeBoard, CanvasView, KeptDrawing } from '../../wire/index.ts';
+import { findBoard } from '../awake/index.ts';
+import type { openAwake } from '../awake/index.ts';
 import type { openCanvases } from '../canvas/index.ts';
 import { InputError } from '../store/index.ts';
+import { boardsOn } from './awake-api.ts';
 import type { openCanvasNews } from './canvas-news.ts';
+import type { openJobs } from './jobs.ts';
 import { asked, readBody, send } from './respond.ts';
 
 /** what can be asked of the canvases; `path` is what follows `/api/canvases`. The page and the command edit by the same call */
 export const routeCanvas = async (
-  canvases: ReturnType<typeof openCanvases>,
-  news: ReturnType<typeof openCanvasNews>,
+  { awake, canvases, jobs, news }: Rooms,
   [ name = '', ...rest ]: readonly string[],
   req: IncomingMessage,
   res: ServerResponse,
@@ -71,6 +76,30 @@ export const routeCanvas = async (
         200,
         await store.edit(asked(canvasEdit, await readBody(req))),
       );
+    case 'GET boards':
+      return send(
+        res,
+        200,
+        await boardsOn((await store.read()).drawn ?? new Map(), jobs),
+      );
+    case 'POST boards/wake': {
+      const { id } = asked(wakeBody, await readBody(req));
+      const part = (await store.read()).drawn?.get(id);
+      // a caller names a part of the drawing, so nothing runs that is not drawn there
+      if (!part || !('board' in part))
+        throw new InputError(`${ id } is no board of ${ name }`);
+      const board = await findBoard(jobs.dirOf, part.board);
+      if ('why' in board) throw new InputError(board.why);
+
+      return send(res, 200, {
+        file: board.file,
+        key:  awake.wake(board),
+      } satisfies AwakeBoard);
+    }
+    case 'POST boards/sleep':
+      awake.sleep(asked(sleepBody, await readBody(req)).key);
+
+      return send(res, 200, { ok: true });
     case 'GET kept':
       return send(
         res,
@@ -135,3 +164,10 @@ export const routeCanvas = async (
       });
   }
 };
+
+interface Rooms {
+  awake:    ReturnType<typeof openAwake>;
+  canvases: ReturnType<typeof openCanvases>;
+  jobs:     ReturnType<typeof openJobs>;
+  news:     ReturnType<typeof openCanvasNews>;
+}
