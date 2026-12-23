@@ -1,14 +1,10 @@
 import { randomInt } from 'node:crypto';
 
+import { tanglesOf } from '../layout/index.ts';
+import type { Tangle } from '../layout/index.ts';
 import { InputError } from '../server/errors.ts';
 import { dataDirOf, reposOf } from '../server/place.ts';
-import {
-  canvasApi,
-  canvasPath,
-  isArrow,
-  isPlaced,
-  tanglesOf,
-} from '../wire/index.ts';
+import { canvasApi, canvasPath, isArrow, isPlaced } from '../wire/index.ts';
 import type {
   CanvasEntry,
   CanvasPart,
@@ -16,7 +12,6 @@ import type {
   Health,
   KeptDrawing,
   Landed,
-  Tangle,
 } from '../wire/index.ts';
 import { ensureServer, origin } from './ensure-server.ts';
 

@@ -1,7 +1,7 @@
-import { isArrow, isPlaced, kindOf, placeOf } from './canvas.ts';
-import type { Part } from './canvas.ts';
+import { isArrow, isPlaced, kindOf, placeOf } from '../wire/index.ts';
+import type { CanvasPart as Part } from '../wire/index.ts';
 
-/** where the parts of a drawing stand and how its arrows run: the page draws them so, and the command tells of a line nobody can follow */
+/** where the parts of a drawing stand, and the way an arrow takes with nothing between its two ends */
 
 /** every part but the arrows, on the canvas's own ground; the smallest are drawn large enough to be seen and hit */
 export const rectsOf = (parts: Parts): ReadonlyMap<string, Rect> =>
@@ -19,33 +19,8 @@ export const rectsOf = (parts: Parts): ReadonlyMap<string, Rect> =>
 
 const SEEN = 24;
 
-/** every arrow whose two ends are there, and where it runs */
-export const arrowsOf = (
-  parts: Parts,
-  rects: ReadonlyMap<string, Rect>,
-): ReadonlyMap<string, ArrowRun> => {
-  const spreads = spreadsOf(parts);
-
-  return new Map(
-    [ ...parts ].flatMap(([ id, arrow ]) => {
-      if (!isArrow(arrow)) return [];
-      const from = rects.get(arrow.from);
-      const to = rects.get(arrow.to);
-      if (!from || !to) return [];
-      const spread = spreads.get(id) ?? 0;
-      const ends = endsOf(
-        { ...from, isRound: isRound(parts, arrow.from) },
-        { ...to, isRound: isRound(parts, arrow.to) },
-        spread,
-      );
-
-      return [ [ id, { ends, spread }] as const ];
-    }),
-  );
-};
-
 /** a circle's side has one point on its edge, and so has a pill's end */
-const isRound = (parts: Parts, id: string) => {
+export const isRound = (parts: Parts, id: string) => {
   const part = parts.get(id);
 
   return (
@@ -54,7 +29,7 @@ const isRound = (parts: Parts, id: string) => {
   );
 };
 
-/** the corners of an arrow's line, as `getSmoothStepPath` of the library draws it between two sides that face each other */
+/** the corners of a line between two sides that face each other */
 export const cornersOf = ({ from, to }: ArrowEnds): Point[] => {
   const isAcross = from.side === 'left' || from.side === 'right';
   const way = from.side === 'right' || from.side === 'bottom' ? STUB : -STUB;
@@ -80,90 +55,11 @@ export const cornersOf = ({ from, to }: ArrowEnds): Point[] => {
       isAcross ? { x: along, y: across } : { x: across, y: along },
   );
 };
-/** the library's own: a line leaves a part straight for so long */
+/** a line leaves a part straight for so long */
 const STUB = 20;
 
-/**
- * The arrows that read wrong: one that runs behind a part it does not join, and one that lies on another for a
- * stretch. A section is drawn under every arrow. Arrows that leave one part together, or come to one together, read as a fork.
- */
-export const tanglesOf = (parts: Parts): ReadonlyMap<string, Tangle> => {
-  const rects = rectsOf(parts);
-  const solid = [ ...rects ].filter(([ id ]) => kindOf(id) !== 'section');
-  const runs = [ ...arrowsOf(parts, rects) ].flatMap(([ id, { ends }]) => {
-    const arrow = parts.get(id);
-
-    return arrow && isArrow(arrow)
-      ? [{ arrow, id, pieces: piecesOf(cornersOf(ends)) }]
-      : [];
-  });
-
-  return new Map(
-    runs.flatMap(({ arrow, id, pieces }) => {
-      const behind = solid
-        .filter(
-          ([ part, rect ]) =>
-            part !== arrow.from &&
-            part !== arrow.to &&
-            pieces.some((piece) => isUnder(piece, rect)),
-        )
-        .map(([ part ]) => part);
-      const along = runs
-        .filter(
-          (other) =>
-            other.id !== id &&
-            other.arrow.from !== arrow.from &&
-            other.arrow.to !== arrow.to &&
-            pieces.some((piece) =>
-              other.pieces.some((one) => isAlong(piece, one)),
-            ),
-        )
-        .map((other) => other.id);
-
-      return behind.length + along.length > 0
-        ? [ [ id, { along, behind }] as const ]
-        : [];
-    }),
-  );
-};
-
-/** each straight piece as a rect with no width */
-const piecesOf = (corners: readonly Point[]): Rect[] =>
-  corners.slice(1).map((to, index) => {
-    const from = corners[ index ] ?? to;
-
-    return {
-      h: Math.abs(to.y - from.y),
-      w: Math.abs(to.x - from.x),
-      x: Math.min(from.x, to.x),
-      y: Math.min(from.y, to.y),
-    };
-  });
-
-/** a line that only touches an edge is beside the part */
-const isUnder = (piece: Rect, { h, w, x, y }: Rect) =>
-  piece.x < x + w &&
-  piece.x + piece.w > x &&
-  piece.y < y + h &&
-  piece.y + piece.h > y;
-
-const isAlong = (one: Rect, other: Rect) => {
-  const wide =
-    Math.min(one.x + one.w, other.x + other.w) - Math.max(one.x, other.x);
-  const high =
-    Math.min(one.y + one.h, other.y + other.h) - Math.max(one.y, other.y);
-
-  return (
-    (one.h === 0 && other.h === 0 && wide > STRETCH && -high < APART) ||
-    (one.w === 0 && other.w === 0 && high > STRETCH && -wide < APART)
-  );
-};
-/** two lines nearer than this read as one, once they run together for longer than a crossing does */
-const APART = 6;
-const STRETCH = 12;
-
 /** where an arrow starts and ends: on the two sides with the most room between them, in one straight line when both reach it */
-const endsOf = (one: End, other: End, spread: number): ArrowEnds =>
+export const endsOf = (one: End, other: End, spread: number): ArrowEnds =>
   endsBetween(edgeToward(one, other), edgeToward(other, one), spread);
 
 /** a section joined to a part in it: the arrow runs inside, from the nearest edge that leaves it room */
@@ -230,7 +126,7 @@ const GAP = 20;
 const CORNER = 18;
 
 /** arrows that join the same two parts run beside each other: how far each one is from the middle, in steps */
-const spreadsOf = (parts: Parts): ReadonlyMap<string, number> => {
+export const spreadsOf = (parts: Parts): ReadonlyMap<string, number> => {
   const pairs = new Map<string, string[]>();
 
   for (const [ id, part ] of parts) {
@@ -253,7 +149,8 @@ interface Spot {
   x:    number;
   y:    number;
 }
-export interface ArrowEnds {
+
+interface ArrowEnds {
   from: Spot;
   to:   Spot;
 }
@@ -278,18 +175,7 @@ export interface Rect {
   y: number;
 }
 
-interface Point {
+export interface Point {
   x: number;
   y: number;
-}
-export interface ArrowRun {
-  ends:   ArrowEnds;
-  /** how far from the middle of its pair, in steps */
-  spread: number;
-}
-export interface Tangle {
-  /** the arrows it lies on for a stretch */
-  along:  string[];
-  /** the parts it runs behind */
-  behind: string[];
 }

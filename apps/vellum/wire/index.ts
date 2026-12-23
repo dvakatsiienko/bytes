@@ -91,5 +91,3 @@ export type {
   Part as CanvasPart,
   Placed,
 } from './canvas.ts';
-export { arrowsOf, rectsOf, tanglesOf } from './arrows.ts';
-export type { ArrowEnds, Rect, Tangle } from './arrows.ts';

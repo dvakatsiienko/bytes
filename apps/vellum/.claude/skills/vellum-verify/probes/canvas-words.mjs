@@ -2,13 +2,27 @@
  * How wide words are with no page, against the page: `node canvas-words.mjs <port>`.
  * the table's own letters and fonts, 200 lines of words on one line each, and 300
  * parts of the sizes the layout gives them, drawn: no word cut, none past its
- * edge. In its own temp folder. Exit 1 on a miss.
+ * edge. And the four sample drawings: each arrow runs on the page as `routesOf` says.
+ * In its own temp folder. Exit 1 on a miss.
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { FACES, sizeFor, widthOf } from '../../../../layout/index.ts';
+import {
+  drawParts,
+  FACES,
+  routesOf,
+  sizeFor,
+  widthOf,
+} from '../../../../layout/index.ts';
 import { FONTS, LETTERS } from '../../../../layout/widths.ts';
 import {
   ALL_LETTERS,
@@ -17,7 +31,7 @@ import {
   widthsOn,
 } from '../../../../scripts/words-measure.ts';
 import { serveCanvas } from './canvas-server.mjs';
-import { drive } from './drive.mjs';
+import { app, drive } from './drive.mjs';
 
 const port = Number(process.argv[ 2 ]);
 if (!port) {
@@ -221,6 +235,67 @@ try {
     cut.length,
     cut.slice(0, 6),
   );
+
+  for (const sample of readdirSync(join(app, 'layout/samples'))) {
+    const { canvas } = drawParts(
+      readFileSync(join(app, 'layout/samples', sample), 'utf8'),
+    );
+    const name = sample.replace('.parts', '');
+    writeFileSync(
+      join(root, 'frame/vellum', `${ name }.canvas.json`),
+      JSON.stringify({ ...Object.fromEntries(canvas), version: 1 }),
+    );
+    const routes = [ ...routesOf(canvas) ];
+    ab('open', `http://localhost:${ port }/canvas/${ name }`);
+    const seen = await until(
+      () =>
+        js(() =>
+          [ ...document.querySelectorAll('.react-flow__edge') ].map((edge) => {
+            const { id } = edge.dataset;
+            const words = document.querySelector(
+              `.react-flow__edgelabel-renderer [data-id="${ id }"]`,
+            );
+            const d = edge
+              .querySelector('.react-flow__edge-path')
+              .getAttribute('d');
+            // its corners are the first point, the one each bend turns round, and the last
+            const corners = [
+              ...d.matchAll(
+                /[MQ](?<x>[-\d.]+) (?<y>[-\d.]+)|L(?<lastX>[-\d.]+) (?<lastY>[-\d.]+)$/gu,
+              ),
+            ].map(
+              ({ groups }) =>
+                `${ groups.x ?? groups.lastX },${ groups.y ?? groups.lastY }`,
+            );
+
+            return [
+              id,
+              corners.join(' '),
+              words
+                ? [ words.offsetHeight, words.scrollWidth - words.offsetWidth ]
+                : null,
+            ];
+          }),
+        ),
+      (edges) => edges.length === routes.length,
+    );
+    const said = routes.map(([ id, { corners }]) => [
+      id,
+      corners.map(({ x, y }) => `${ x },${ y }`).join(' '),
+    ]);
+    const wrong = said.filter(([ id, way ]) => {
+      const [ , drawn, words ] = seen.find(([ one ]) => one === id) ?? [];
+      const asked = routes.find(([ one ]) => one === id)[ 1 ].words;
+
+      return drawn !== way || (words && (words[ 0 ] > asked.h || words[ 1 ] > 0));
+    });
+    check(
+      `${ name }: ${ routes.length } arrows run on the page as the command says, their words in the room they were given`,
+      seen.length === routes.length && wrong.length === 0,
+      wrong,
+      seen,
+    );
+  }
   if (process.argv[ 3 ]) ab('screenshot', process.argv[ 3 ]);
 } finally {
   ab('close');

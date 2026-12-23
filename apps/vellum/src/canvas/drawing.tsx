@@ -10,25 +10,14 @@ import type { PointerEvent } from 'react';
 import type { ReactFlowInstance } from '@xyflow/react';
 import { Background, ConnectionMode, ReactFlow } from '@xyflow/react';
 
+import { linesIn, rectsOf, routesOf } from '../../layout/index.ts';
+import type { Route } from '../../layout/index.ts';
 import type { CanvasPart } from '../../wire/index.ts';
-import {
-  arrowsOf,
-  canvasPath,
-  isArrow,
-  isPlaced,
-  kindOf,
-  rectsOf,
-} from '../../wire/index.ts';
+import { canvasPath, isArrow, isPlaced, kindOf } from '../../wire/index.ts';
 import type { ArrowEdge, PartNode } from '@/canvas/parts';
 import { edgeTypes, Heads, nodeTypes } from '@/canvas/parts';
 import type { Parts, Way } from '@/canvas/place.ts';
-import {
-  depthOf,
-  nameOf,
-  partBeside,
-  partNear,
-  wordsAt,
-} from '@/canvas/place.ts';
+import { depthOf, nameOf, partBeside, partNear } from '@/canvas/place.ts';
 import { ZoomBar } from '@/canvas/zoom-bar';
 import type { Rect, Size, View } from '@/geometry';
 import {
@@ -53,6 +42,7 @@ export const Drawing = (props: DrawingProps) => {
     [ props.parts ],
   );
   const rects = useMemo(() => rectsOf(parts), [ parts ]);
+  const routes = useMemo(() => routesOf(parts, rects), [ parts, rects ]);
   const deskRef = useRef<HTMLElement>(null);
   const flowRef = useRef<ReactFlowInstance<PartNode, ArrowEdge>>(undefined);
   /** where the view travels to, or stands: a press that comes on the way counts from there */
@@ -91,19 +81,20 @@ export const Drawing = (props: DrawingProps) => {
   /** the view that shows what is selected; none when it is in sight, or is not there */
   const partView = (from: View | undefined) => {
     const rect =
-      selected === undefined ? undefined : rectOf(parts, rects, selected);
+      selected === undefined
+        ? undefined
+        : boxOf(parts, rects, routes, selected);
     if (!rect || selected === undefined) return null;
     const whole = fitOf(rect, sizeNow());
-    // the middle of an arrow is on its line, whatever way it goes
+    // too long to be seen whole: its longest piece, by the middle
     if (kindOf(selected) === 'arrow' && whole < MIN_SCALE) {
-      const middle = {
-        h: 1,
-        w: 1,
-        x: rect.x + rect.w / 2,
-        y: rect.y + rect.h / 2,
-      };
-
-      return showPart(middle, all, from, sizeNow(), READABLE);
+      return showPart(
+        middleOf(routes.get(selected)) ?? rect,
+        all,
+        from,
+        sizeNow(),
+        READABLE,
+      );
     }
     // a section and an arrow come as large as the window lets all of them be, their words may stay small
     const least = [ 'arrow', 'section' ].includes(kindOf(selected))
@@ -292,23 +283,21 @@ export const Drawing = (props: DrawingProps) => {
   );
   const edges = useMemo(() => {
     // one with an end that is not there is named beside the drawing
-    return [ ...arrowsOf(parts, rects) ].flatMap(([ id, run ]): ArrowEdge[] => {
+    return [ ...routes ].flatMap(([ id, route ]): ArrowEdge[] => {
       const arrow = parts.get(id);
       if (!arrow || !isArrow(arrow)) return [];
-      const { ends, spread } = run;
       const isSelected = id === selected;
       const isLit =
         isSelected || arrow.from === selected || arrow.to === selected;
 
       return [
-        sameEdge(arrow, [ id, ends, spread, isLit, isSelected ], () => ({
+        sameEdge(arrow, [ id, route, isLit, isSelected ], () => ({
           data: {
             arrow,
-            ends,
             isLit,
             isSelected,
-            words: wordsAt(ends, spread),
-            z:     isLit ? OVER_ALL + 1 : OVER_ARROWS + 1,
+            route,
+            z: isLit ? OVER_ALL + 1 : OVER_ARROWS + 1,
           },
           id,
           source: arrow.from,
@@ -318,7 +307,7 @@ export const Drawing = (props: DrawingProps) => {
         })),
       ];
     });
-  }, [ parts, rects, selected ]);
+  }, [ parts, routes, selected ]);
 
   return (
     <section
@@ -407,13 +396,39 @@ const idAt = (target: EventTarget) => {
 /** on the zoom bar, say: no press on the drawing */
 const ELSEWHERE = '';
 
-/** an arrow is as large as what it joins */
-const rectOf = (parts: Parts, rects: ReadonlyMap<string, Rect>, id: string) => {
+/** an arrow is as large as its way and what it joins */
+const boxOf = (
+  parts: Parts,
+  rects: ReadonlyMap<string, Rect>,
+  routes: ReadonlyMap<string, Route>,
+  id: string,
+) => {
   const part = parts.get(id);
   if (!part || !isArrow(part)) return rects.get(id);
-  const ends = [ part.from, part.to ].flatMap((end) => rects.get(end) ?? []);
+  const route = routes.get(id);
 
-  return ends.length === 2 ? boundsOf(ends) : undefined;
+  return (
+    route &&
+    boundsOf([
+      ...linesIn(route.corners),
+      ...[ part.from, part.to ].flatMap((end) => rects.get(end) ?? []),
+    ])
+  );
+};
+
+const middleOf = (route: Route | undefined) => {
+  const [ longest ] = linesIn(route?.corners ?? []).toSorted(
+    (a, b) => b.w + b.h - (a.w + a.h),
+  );
+
+  return (
+    longest && {
+      h: 1,
+      w: 1,
+      x: longest.x + longest.w / 2,
+      y: longest.y + longest.h / 2,
+    }
+  );
 };
 
 /** the view travels fast enough to be followed and never waited for */

@@ -30,14 +30,16 @@ Two things live in it: the **loupe**, the designer's asks on a design job's boar
   field when you rewrite the asks, and drop it when you give an id to another question. It is how an ask of a cleared round reads «cleared» and not «open».
 
 One folder a part, each with one door, its `index.ts`; an import goes to the door. `cli/`, `scripts/` and
-`server/main.ts` are where a program starts, so they have none; `server/place.ts`, `server/errors.ts` and `server/inside.ts` are open to all three. The page (`src/`) imports `wire/`
+`server/main.ts` are where a program starts, so they have none; `server/place.ts`, `server/errors.ts` and `server/inside.ts` are open to all three. The page (`src/`) imports `wire/`, `layout/`
 and its own folders, never `server/` or `cli/`, and inside `src/` only downwards: `shell` → `asks`, `comments`, `surface`, `canvas` →
 `outbox`, `board` → `undo`, `nav`, `geometry`.
 
 - `wire/` — what the page, the server and the command share: the link shapes, the request bodies, the views, and how an element
-  of a board is found again (`comments.ts`, a comment and what may be written about it; `parts.ts`, a board as a plain tree; `address.ts`, the rule: the hidden number first, if the element there still has something of the old one; with no number, or one that several share, two of label, text and path; else «moved»). `canvas.ts`: a canvas's parts and what an edit may ask; `arrows.ts`: where its parts stand and its arrows run, so the command can say what the page would draw badly.
-- `layout/` — how large a part is and where it stands, worked out with no page, for the command and the server. `words-width.ts`: how much room words need, from `widths.ts`, a table of the
+  of a board is found again (`comments.ts`, a comment and what may be written about it; `parts.ts`, a board as a plain tree; `address.ts`, the rule: the hidden number first, if the element there still has something of the old one; with no number, or one that several share, two of label, text and path; else «moved»). `canvas.ts`: a canvas's parts and what an edit may ask.
+- `layout/` — how large a part is, where it stands and how the arrows run, worked out with no page, for the page, the command and the server alike. `words-width.ts`: how much room words need, from `widths.ts`, a table of the
   page's own letters; `scripts/words-measure.ts <url>` makes it again after a new font or size, and the kit's `canvas` holds it against the page, so a macOS that draws wider letters reads red. `part-size.ts`: a part's size from its words.
+  `parts-file.ts`: a drawing as an agent writes it by hand, a line a part; `place-parts.ts`: rows, columns and sections; `draw-parts.ts` makes a canvas of both. `routes.ts`: each arrow's way round the parts and the place of its words; it
+  stands in no file and is worked out anew on every change, so 2,000 parts take 10 ms and a new rule there is timed first. `check.ts`: what reads badly in a drawing.
 - `server/store/` — a job on disk. `log.ts`: the log as plain functions (line shapes, the fold into threads, what is
   staged, what a `wait` prints); `log-file.ts`: its files; `job-log.ts`: the job's log. An older job's `answers.json`
   reads as a log too (`old-answers.ts`); the server alone turns it into one, once, which `.answers-imported` says; `asks-file.ts`:
@@ -132,8 +134,7 @@ Give each part its place, about 64 px from the next. An answer that says «runs 
 
 ## Gotchas
 
-- React Flow puts each arrow where its own measured handles are, and draws none to a node without one: a part has one hidden handle, and `parts.tsx` draws the line between the ends `arrowsOf` gives.
-  `cornersOf` repeats the library's path for the command; a test holds the two together on a bump.
+- React Flow puts each arrow where its own measured handles are, and draws none to a node without one: a part has one hidden handle, and `parts.tsx` draws the line `routesOf` gives.
 - a blurred shadow or a grain on a canvas's part is drawn anew at every step of a zoom: with 2,000 parts that was a frame of 109 ms. A node or edge object made anew draws its part anew, so `drawing.tsx` keeps them.
 
 - **`agent-browser press <key>` sends ~480 keydowns**, and each one is an answer. Drive keys with

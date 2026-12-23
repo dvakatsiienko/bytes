@@ -1,4 +1,4 @@
-import type { Rect } from '../../wire/index.ts';
+import type { Rect } from '../../layout/index.ts';
 
 /** air around a framed board, in screen px */
 const FRAME_PAD = 48;

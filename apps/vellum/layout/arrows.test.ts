@@ -1,0 +1,125 @@
+import { expect, it } from 'vitest';
+
+import type { CanvasPart as Part } from '../wire/index.ts';
+import { rectsOf, routesOf, tanglesOf } from './index.ts';
+
+const box = (x: number, y: number, more = {}): Part => ({
+  at:   [ x, y ],
+  size: [ 100, 40 ],
+  text: '',
+  ...more,
+});
+const canvasOf = (parts: Record<string, Part>) =>
+  new Map(Object.entries(parts));
+const wayOf = (parts: Record<string, Part>, id = 'a1') =>
+  routesOf(canvasOf(parts))
+    .get(id)
+    ?.corners.map(({ x, y }) => [ x, y ]);
+
+it('an arrow runs straight with nothing on its way, and round what stands there', () => {
+  const row = { a1: { from: 'b1', to: 'b2' }, b1: box(0, 0), b2: box(400, 0) };
+  const straight = [
+    [ 100, 20 ],
+    [ 400, 20 ],
+  ];
+
+  expect(wayOf(row)).toEqual(straight);
+  expect(wayOf({ ...row, b3: box(200, 30) })).toEqual(straight);
+  // a section around it is under it; its title is not
+  expect(wayOf({ ...row, s1: box(150, -50, { size: [ 200, 200 ] }) })).toEqual(
+    straight,
+  );
+  expect(
+    wayOf({ ...row, s1: box(150, 0, { size: [ 200, 200 ], text: 'title' }) }),
+  ).not.toEqual(straight);
+
+  const round = canvasOf({ ...row, b3: box(200, 0) });
+  expect(routesOf(round).get('a1')?.corners.length).toBeGreaterThan(2);
+  expect(tanglesOf(round).size).toBe(0);
+  // walled in on all sides it runs behind, and is told of
+  const walls = {
+    b3: box(-60, -60, { size: [ 220, 20 ] }),
+    b4: box(-60, 60, { size: [ 220, 20 ] }),
+    b5: box(-60, -40, { size: [ 20, 100 ] }),
+    b6: box(140, -40, { size: [ 20, 100 ] }),
+  };
+  expect(tanglesOf(canvasOf({ ...row, ...walls })).get('a1')).toEqual({
+    along:  [],
+    behind: [ 'b6' ],
+  });
+});
+
+it('there and back are two lines, and only a fork shares one', () => {
+  const parts = { b1: box(0, 0), b2: box(400, 0), b3: box(400, 200) };
+  const pair = {
+    ...parts,
+    a1: { from: 'b1', to: 'b2' },
+    a2: { from: 'b2', to: 'b1' },
+    a3: { from: 'b1', to: 'b2' },
+  };
+  expect(tanglesOf(canvasOf(pair)).size).toBe(0);
+  const ways = [ 'a1', 'a2', 'a3' ].map((id) =>
+    JSON.stringify(wayOf(pair, id)?.toSorted()),
+  );
+  expect(new Set(ways).size).toBe(3);
+
+  const fork = {
+    ...parts,
+    a1: { from: 'b1', to: 'b2' },
+    a2: { from: 'b1', to: 'b3' },
+  };
+  expect(wayOf(fork, 'a2')?.[ 0 ]).toEqual(wayOf(fork)?.[ 0 ]);
+  // a dashed line would not show on a whole one
+  const mixed = {
+    ...fork,
+    a2: { from: 'b1', line: 'dashed', to: 'b3' } as const,
+  };
+  expect(wayOf(mixed, 'a2')?.[ 0 ]).not.toEqual(wayOf(mixed)?.[ 0 ]);
+});
+
+it('goes round every part of 100 random drawings, twice the same', () => {
+  // the same drawings on every run
+  let seed = 64;
+  const random = (below: number) => {
+    seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
+
+    return Math.floor((seed / 2_147_483_648) * below);
+  };
+
+  for (let run = 0; run < 100; run += 1) {
+    const parts = new Map<string, Part>();
+
+    for (let tries = 0; tries < 24; tries += 1) {
+      const part = box(4 * random(300), 4 * random(200), {
+        size: [ 120 + 4 * random(50), 52 + 20 * random(6) ],
+      });
+      const id = `${ random(5) === 0 ? 'c' : 'b' }${ tries + 1 }`;
+      const next = new Map([ ...parts, [ id, part ]]);
+      const rects = [ ...rectsOf(next).values() ];
+      const mine = rects.at(-1);
+      const isFree = rects
+        .slice(0, -1)
+        .every(
+          (one) =>
+            mine &&
+            (one.x + one.w + 32 <= mine.x ||
+              mine.x + mine.w + 32 <= one.x ||
+              one.y + one.h + 32 <= mine.y ||
+              mine.y + mine.h + 32 <= one.y),
+        );
+      if (isFree) parts.set(id, part);
+    }
+    const ids = [ ...parts.keys() ];
+
+    for (let index = 1; index <= 10; index += 1) {
+      const [ from = '', to = '' ] = [
+        ids[ random(ids.length) ],
+        ids[ random(ids.length) ],
+      ];
+      if (from !== to) parts.set(`a${ index }`, { from, to });
+    }
+    expect([ run, [ ...tanglesOf(parts) ]]).toEqual([ run, []]);
+    if (run % 50 === 0)
+      expect([ ...routesOf(parts) ]).toEqual([ ...routesOf(new Map(parts)) ]);
+  }
+});

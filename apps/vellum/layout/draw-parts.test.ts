@@ -2,9 +2,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 
-import { isPlaced, rectsOf } from '../wire/index.ts';
+import { isPlaced } from '../wire/index.ts';
 import type { CanvasPart } from '../wire/index.ts';
-import { drawParts } from './index.ts';
+import { drawParts, rectsOf } from './index.ts';
 import { placeParts } from './place-parts.ts';
 import type { Group, Pair, Part } from './place-parts.ts';
 

@@ -1,8 +1,8 @@
-import type { ArrowEnds, CanvasPart } from '../../wire/index.ts';
+import type { CanvasPart } from '../../wire/index.ts';
 import { isArrow, isPlaced, kindOf } from '../../wire/index.ts';
 import type { Rect } from '@/geometry';
 
-/** how deep a part lies, where an arrow's words go and which part a key leads to, as plain functions */
+/** how deep a part lies and which part a key leads to, as plain functions */
 
 /** how many sections a part sits in: it is drawn over each of them */
 export const depthOf = (parts: Parts, id: string) => {
@@ -15,32 +15,6 @@ export const depthOf = (parts: Parts, id: string) => {
 
   return depth;
 };
-
-/** where an arrow's words go: beside its middle, so the line itself stays whole */
-export const wordsAt = (
-  { from, to }: ArrowEnds,
-  spread: number,
-): WordsPlace => {
-  const isAcross = from.side === 'left' || from.side === 'right';
-  const wide = Math.abs(to.x - from.x);
-  const high = Math.abs(to.y - from.y);
-  const x = (from.x + to.x) / 2;
-  const y = (from.y + to.y) / 2;
-  // over the higher end of a small step, under the lower one
-  const off = high < JOG ? high / 2 : 0;
-  // the piece in the middle stands upright
-  if (isAcross ? high >= JOG : wide < JOG)
-    return { side: spread < 0 ? 'left' : 'right', width: 160, x, y };
-
-  return {
-    side:  spread > 0 ? 'below' : 'above',
-    width: Math.max(48, isAcross ? wide - 8 : 160),
-    x,
-    y:     spread > 0 ? y + off : y - off,
-  };
-};
-/** a step in a line smaller than this is no piece of its own */
-const JOG = 32;
 
 /** the part an arrow key leads to: the nearest one past that edge, the straight way before the slanted one */
 export const partBeside = (
@@ -119,10 +93,3 @@ export const nameOf = (parts: Parts, id: string) => {
 
 export type Parts = ReadonlyMap<string, CanvasPart>;
 export type Way = 'ArrowDown' | 'ArrowLeft' | 'ArrowRight' | 'ArrowUp';
-export interface WordsPlace {
-  side:  'above' | 'below' | 'left' | 'right';
-  /** they wrap at this, in canvas px */
-  width: number;
-  x:     number;
-  y:     number;
-}
