@@ -177,6 +177,7 @@ export const Comment = (props: CommentProps) => {
           <Answer
             asks = { asks }
             comment = { comment }
+            isUnread = { props.isUnread }
             job = { job.name }
             write = { write }
             onDone = { props.onDone }
@@ -447,6 +448,8 @@ const Answer = (
     if (props.onMark(comment, is, sendNow) && is !== 'off') leaveLine();
   };
   const pressResolve = () => {
+    // the second press of a double click on the one before
+    if (props.isUnread()) return;
     write.resolve(number, saw);
     // the press kept the focus in the line, and he is done with it
     if (document.activeElement instanceof HTMLTextAreaElement)
@@ -689,14 +692,16 @@ const shortOf = (text: string) =>
   /^.{0,120}(?!\S)/su.exec(text)?.[ 0 ] || text.slice(0, 120);
 
 interface CommentProps {
-  comment: CommentView;
-  isMoved: boolean;
+  comment:  CommentView;
+  isMoved:  boolean;
   /** none is open, and this is the first that waits for him */
-  isNext:  boolean;
-  isOpen:  boolean;
-  job:     CommentHome;
+  isNext:   boolean;
+  isOpen:   boolean;
+  /** it opened by itself a moment ago: a press now was meant for another one */
+  isUnread: () => boolean;
+  job:      CommentHome;
   /** he answered or resolved it */
-  onDone:  () => void;
+  onDone:   () => void;
   /** he answered one that asks, or took that back; false when the press came too soon to count */
   onMark: (
     comment: CommentView,

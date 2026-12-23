@@ -403,6 +403,18 @@ check(
 
 await open(third);
 const twice = tickAt(third);
+// the second press may land on the next one's «resolve», the moment that stands there
+js((next) => {
+  new MutationObserver((_, watch) => {
+    const found = document.querySelector(
+      `[data-comment="${ next }"] [data-resolve]`,
+    );
+    if (!found) return;
+    watch.disconnect();
+    window.pressedResolve = true;
+    found.click();
+  }).observe(document.body, { childList: true, subtree: true });
+}, plain);
 press(twice);
 press(twice);
 await stands(third, 'ticked');
@@ -410,8 +422,10 @@ await rest(600);
 check(
   'a double click ticks one, and takes nothing back',
   (await of(third)).asks.is === 'ticked' &&
+    js(() => window.pressedResolve) === true &&
     (await of(plain)).words.length === 1,
   await of(third),
+  await of(plain),
 );
 await open(third);
 inLine();

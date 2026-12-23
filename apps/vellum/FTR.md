@@ -251,7 +251,7 @@
   - and «replay», key `a`, asks for another round, with his words or none; the agent's next question stands under the same number, with its own pick, and what he said to the one before is no answer to it
   - and what he says on one an agent resolved opens it again for an agent, ticked or not
   - and words he left in the line with no tick stay there, through a reload too, and its row says «words, not ticked»: no file has them, the comment still waits for him, and no send takes them
-  - and the next one that waits for him opens by itself, and a press in the first 0.4 s of that one, or of the list, answers nothing, nor one that comes that soon after the agent said more: his words stay in the line
+  - and the next one that waits for him opens by itself, and a press in the first 0.4 s of that one, or of the list, answers and resolves nothing, nor one that comes that soon after the agent said more: his words stay in the line
   - and a key pressed while a live board has the focus, or while a board on the drawing is awake, answers nothing
   - given a dead server, a reload or a second tab between the tick and the send
   - then both land, once, in their order
