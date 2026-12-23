@@ -449,37 +449,93 @@ if (part === 'takes') {
   ab('open', `${ page }/comment/1`);
   ab('wait', LINE);
   await rest(1200);
-  press(middleOf(MAIN));
-  await rest(500);
-  inBoard(MAIN, () => {
-    const field = document.createElement('input');
-    field.id = 'thief';
-    document.documentElement.append(field);
-    field.focus();
-  });
-  // a key of his in it: from now on the browser lets it take the focus
-  ab('press', 'x');
+  const OTHER = '[data-board="admin-1728"] iframe';
+  /** he presses into a board and gives it a key: from now on the browser lets it take the focus, in a loop once it is told to */
+  const goInto = async (board) => {
+    const isIn = () =>
+      js(
+        (one) => document.activeElement === document.querySelector(one),
+        board,
+      );
+
+    // the first press on a board beside the open one only brings it near
+    for (let time = 0; time < 2 && !isIn(); time += 1) {
+      const [ x, y ] = middleOf(board);
+      press([ Math.min(x, 2100), y ]);
+      await rest(500);
+    }
+    if (!isIn()) throw new Error(`he is not in ${ board }`);
+    inBoard(board, () => {
+      const field = document.createElement('input');
+      document.documentElement.append(field);
+      field.focus();
+      window.addEventListener('message', ({ data }) => {
+        if (data !== 'take') return;
+        setInterval(() => {
+          window.focus();
+          field.focus();
+        }, 40);
+      });
+    });
+    ab('press', 'x');
+    await rest(150);
+  };
+  const take = (board) =>
+    js(
+      (one) =>
+        document.querySelector(one).contentWindow.postMessage('take', '*'),
+      board,
+    );
+  const seen = () => [
+    js((line) => document.querySelector(line)?.value, LINE),
+    said(),
+  ];
+
+  // wide enough for both to stand in the window
+  ab('set', 'viewport', '2600', '900');
+  await goInto(MAIN);
+  await goInto(OTHER);
   press(middleOf(LINE));
   await rest(300);
   type('no, do n');
-  inBoard(MAIN, () => {
-    setInterval(() => {
-      window.focus();
-      document.querySelector('#thief').focus();
-    }, 40);
-  });
+  take(OTHER);
   await rest(500);
 
   for (const letter of [ 'o', 't' ]) ab('press', letter);
+  take(MAIN);
+  await rest(600);
+  ab('press', '!');
   await rest(600);
   check(
-    'a board he used and left takes the focus in a loop: his words stay in his line, whole, and no half of them is saved',
-    js((line) => document.querySelector(line).value, LINE) === 'no, do not' &&
+    'two boards he used and left take the focus in a loop, one after the other: his words stay in his line, whole, and no half of them is saved',
+    js((line) => document.querySelector(line).value, LINE) === 'no, do not!' &&
       said().join('') === before &&
       !isLive(),
-    js((line) => document.querySelector(line)?.value, LINE),
-    said(),
+    ...seen(),
   );
+
+  press(middleOf(MAIN));
+  await rest(700);
+  const saved = said().join('');
+  check(
+    'his own press into a board is a way out of the line: his words are saved',
+    saved.includes('no, do not!'),
+    ...seen(),
+  );
+  await goInto(MAIN);
+  press(middleOf(LINE));
+  await rest(300);
+  type('and one mo');
+  ab('press', 'Shift+Enter');
+  take(MAIN);
+  await rest(700);
+  check(
+    'a new line is no way out: a board that takes the focus right after it saves no half reply',
+    js((line) => document.querySelector(line).value, LINE) === 'and one mo\n' &&
+      said().join('') === saved,
+    ...seen(),
+  );
+  ab('set', 'viewport', '1440', '900');
 
   /** what he answered; the reply he left is saved by now, and that is his */
   const given = async () =>
