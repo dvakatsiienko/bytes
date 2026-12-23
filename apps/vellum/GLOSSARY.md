@@ -69,7 +69,7 @@ An answer the designer has and dima unticked, changed or reopened. It waits like
 _Avoid_: revoked, cancelled
 
 **You decide**:
-A choice every ask has beside its options: dima leaves the pick to the designer. It is stored as a field of its own, never as an option's words.
+A choice every ask has beside its options: dima leaves the pick to the designer. With a note and no option it is his own answer, and the designer reads it as that. It is stored as a field of its own, never as an option's words.
 _Avoid_: skip, no answer
 
 **Note**:

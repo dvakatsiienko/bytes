@@ -121,7 +121,11 @@ export const useSaveAnswer = (
     if (isUnread(ask)) return;
     const now = standing(ask);
     // his note lit it: taken back, the ask is open and the note stays
-    if (choice === 'you decide' && isOwnAnswer(now))
+    const inLine = draftOf(draftKey(jobName, now));
+    const isRubbedOut =
+      lineOf(now, inLine).trim() === '' &&
+      notesBeside(now, inLine).length === 0;
+    if (choice === 'you decide' && isOwnAnswer(now) && !isRubbedOut)
       save(now, { isReady: false });
     else save(ask, { pick: choiceOf(now) === choice ? 'none' : choice });
   };
@@ -132,8 +136,7 @@ export const useSaveAnswer = (
     const asks = readAsks();
     const name = draftKey(jobName, ask);
     // opened to change and left as it was: there is nothing new in it
-    if (editedIn(ask, draftOf(name)).length > 0 && !hasWords(ask))
-      dropDraft(name);
+    if (editedIn(ask, draftOf(name)) && !hasWords(ask)) dropDraft(name);
     const draft = typedOn(ask);
     const inLine = draftOf(name);
     const isSaid =

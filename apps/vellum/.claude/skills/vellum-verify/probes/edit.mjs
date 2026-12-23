@@ -299,6 +299,46 @@ if (part === 'given') {
     said.slice(-300),
   );
 
+  await at(13);
+  add('one');
+  key('Enter');
+  await rest(500);
+  await at(13);
+  await pressButton('send …');
+  await heard(13, 1);
+  await at(13);
+  add('two');
+  key('Enter');
+  await rest(500);
+  await at(13);
+  js(() => document.activeElement.blur());
+  key('0');
+  await rest(500);
+  const again = line()[ 0 ];
+  add(' more');
+  await pressButton('edit');
+  await rest(300);
+  const both = [ line()[ 0 ], given() ];
+  js(() => document.activeElement.blur());
+  key('2');
+  await rest(500);
+  const kept = button('keep the old words') !== null;
+  key('Enter');
+  await rest(500);
+  await at(13);
+  check(
+    '«edit» with other words in the line: each stands once; an option picked in between keeps the way back',
+    again === 'two' &&
+      both[ 0 ] === 'one\ntwo more' &&
+      both[ 1 ].length === 0 &&
+      kept &&
+      JSON.stringify(await notes(13)) === JSON.stringify([ 'one\ntwo more' ]),
+    again,
+    both,
+    kept,
+    await notes(13),
+  );
+
   await at(12);
   js((sel) => {
     const one = document.querySelector(sel);

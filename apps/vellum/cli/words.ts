@@ -32,16 +32,20 @@ export const describeHandover = (
     );
     const until = thread.replies.slice(0, last + 1);
     const since = thread.replies.slice(0, told === -1 ? first : told + 1);
+    // a note he took back with its tick was left out of what went
+    const hasNotes = (said: readonly Reply[]) =>
+      notesIn(said.filter(({ id }) => given.has(id) || givenBefore.has(id)))
+        .length > 0;
     const now = standingOf(until);
     const before = standingOf(since);
     const replies = thread.replies.filter((reply) => given.has(reply.id));
     const { ready } = now;
-    const choice = choiceOf(now, notesIn(until).length > 0);
+    const choice = choiceOf(now, hasNotes(until));
     const open = choice ? `${ choice }, picked and not ticked` : undefined;
     const isTakenBack =
       before.ready || replies.some((reply) => reply.kind === 'reopen');
     const taken =
-      open && choice !== choiceOf(before, notesIn(since).length > 0)
+      open && choice !== choiceOf(before, hasNotes(since))
         ? `taken back, now ${ open }`
         : 'taken back, open again';
     const standing = ready
@@ -101,7 +105,9 @@ const describeNote = (log: Log, thread: Thread, reply: Reply) => {
   return [
     `    note${ before && `, changed, before it was ${ before }` }: ${ indent(note, 10) }`,
     ...(isChangedSince(log, thread, reply)
-      ? [ '    he changed this note since: a later handover has the new words' ]
+      ? [
+          '    he changed or took away this note since: a later handover says how',
+        ]
       : []),
   ];
 };

@@ -165,14 +165,8 @@ export const foldLog = (messages: readonly Message[]): Log => {
     }
   }
 
-  const handoverOf = new Map(
-    handovers.flatMap(({ handover, replies }) =>
-      replies.map((id) => [ id, handover ] as const),
-    ),
-  );
-
   for (const thread of threads)
-    thread.replies = withoutNotes(thread.replies, handoverOf);
+    thread.replies = withoutNotes(thread.replies, messages);
 
   return {
     delivered,
@@ -186,48 +180,75 @@ export const foldLog = (messages: readonly Message[]): Log => {
 
 /**
  * Words he changed before any handover took them were never said: they go, and only the new ones are left. Words the
- * designer has stay as he said them, and `over` keeps their names: that is what makes the new ones a change to tell of.
+ * designer had by then stay as he said them, and `over` keeps their names: that is what makes the new ones a change to tell of.
  */
 const withoutNotes = (
   replies: readonly Reply[],
-  handoverOf: ReadonlyMap<string, string>,
+  messages: readonly Message[],
 ) => {
+  if (!replies.some((reply) => reply.kind === 'answer' && reply.over))
+    return [ ...replies ];
+  /** where each reply stands in the log, and where the handover that took it first */
+  const saidAt = new Map<string, number>();
+  const sentAt = new Map<string, number>();
+
+  for (const [ index, message ] of messages.entries())
+    if (message.kind === 'sent') {
+      for (const id of message.replies)
+        if (!sentAt.has(id)) sentAt.set(id, index);
+    } else if ('id' in message) saidAt.set(message.id, index);
+
   const unsaid = new Set<string>();
-  /** what each one changes of the words the designer has */
-  const changes = new Map<string, readonly string[]>();
+  const changed = new Map<string, Reply & { kind: 'answer' }>();
 
   for (const reply of replies) {
-    if (reply.kind !== 'answer' || !reply.over) continue;
-    changes.set(
-      reply.id,
-      reply.over.flatMap((id) => {
-        const handover = handoverOf.get(id);
-        if (handover !== undefined && handover !== handoverOf.get(reply.id))
-          return [ id ];
-        unsaid.add(id);
+    if (reply.kind !== 'answer') continue;
+    // the words between were never heard: these change the ones before them
+    const over = (reply.over ?? []).flatMap((id) => {
+      if ((sentAt.get(id) ?? Infinity) < (saidAt.get(reply.id) ?? 0))
+        return [ id ];
+      unsaid.add(id);
 
-        // the words between were never heard: these change the ones before them
-        return changes.get(id) ?? [];
-      }),
-    );
+      return changed.get(id)?.over ?? [];
+    });
+    const [ first, ...more ] = over;
+    const isAsBefore =
+      first !== undefined &&
+      more.length === 0 &&
+      changed.get(first)?.note === reply.note;
+    changed.set(reply.id, {
+      ...reply,
+      note: isAsBefore ? '' : reply.note,
+      ...(reply.over && { over: isAsBefore ? [] : over }),
+    });
   }
 
   return replies.map((reply) => {
-    if (reply.kind !== 'answer') return reply;
-    if (unsaid.has(reply.id)) return { ...reply, note: '', over: [] };
+    const now = changed.get(reply.id);
+    if (!now) return reply;
 
-    return reply.over
-      ? { ...reply, over: [ ...(changes.get(reply.id) ?? []) ] }
-      : reply;
+    return unsaid.has(reply.id) ? { ...now, note: '', over: [] } : now;
   });
 };
 
-/** the notes in force: none that later words took the place of */
+/** the notes in force, each in the place of the ones it changed */
 export const notesIn = (replies: readonly Reply[]) => {
-  const answers = replies.filter((reply) => reply.kind === 'answer');
-  const over = new Set(answers.flatMap((reply) => reply.over ?? []));
+  const notes: (Reply & { kind: 'answer' })[] = [];
 
-  return answers.filter(({ id, note }) => note !== '' && !over.has(id));
+  for (const reply of replies) {
+    if (reply.kind !== 'answer') continue;
+    const at = notes.findIndex(({ id }) => reply.over?.includes(id));
+
+    for (const id of reply.over ?? []) {
+      const old = notes.findIndex((note) => note.id === id);
+      if (old !== -1) notes.splice(old, 1);
+    }
+
+    if (reply.note !== '')
+      notes.splice(at === -1 ? notes.length : at, 0, reply);
+  }
+
+  return notes;
 };
 
 /** words that change ones the designer has, or take them away */

@@ -288,7 +288,7 @@ describe('a handover', () => {
     await sendToDesigner(job);
     const [ , ...changes ] = await printed();
     expect(changes).toEqual([
-      'round 1 handed over (send to designer): 1 answer\n  ask-1@2: his own answer — x or y?\n    note, changed, before it was «told»: told anew\n    he changed this note since: a later handover has the new words',
+      'round 1 handed over (send to designer): 1 answer\n  ask-1@2: his own answer — x or y?\n    note, changed, before it was «told»: told anew\n    he changed or took away this note since: a later handover says how',
       'round 1 handed over (send to designer): 1 answer\n  ask-1@3: «y» — x or y?\n    note taken away: «told anew»',
     ]);
     const log = await readJobLog(job);
@@ -297,6 +297,38 @@ describe('a handover', () => {
         reply.kind === 'answer' && reply.note ? [ reply.note ] : [],
       ),
     ).toEqual([ 'told', 'told anew' ]);
+  });
+
+  it('never tells words he changed before a send, nor a change he took back', async () => {
+    const say = async (note: string, isReady = true) =>
+      writeAnswer(job, {
+        id:   'ask-1',
+        isReady,
+        note,
+        over: note
+          ? (await firstAsk())?.answer?.notes.map(({ id }) => id)
+          : undefined,
+        pick: null,
+      });
+    await say('told');
+    await sendToDesigner(job);
+    await say('never said');
+    await say('new');
+    await say('', false);
+    await sendToDesigner(job);
+    await say('');
+    await sendToDesigner(job);
+    await say('newer');
+    await say('new');
+    await expect(sendToDesigner(job)).rejects.toThrow('nothing new');
+    const all = (await printed()).join('\n');
+    expect(all).not.toContain('never said');
+    expect(all.split('\n').filter((line) => line.includes('ask-1@'))).toEqual([
+      expect.stringContaining('ask-1@1: his own answer'),
+      expect.stringContaining('ask-1@2: taken back, open again'),
+      expect.stringContaining('ask-1@3: his own answer'),
+    ]);
+    expect(all).toContain('note, changed, before it was «told»: new');
   });
 
   it('is not made by a note saved on leaving the line', async () => {

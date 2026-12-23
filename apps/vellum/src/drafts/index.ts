@@ -321,7 +321,11 @@ const orderOf = (
 };
 
 const joined = <Draft extends Words>(first: Draft, second: Draft): Draft => ({
+  ...first,
   ...second,
+  ...(first.over && {
+    over: [ ...new Set([ ...first.over, ...(second.over ?? []) ]) ],
+  }),
   key:      crypto.randomUUID(),
   pictures: [
     ...new Set([ ...(first.pictures ?? []), ...(second.pictures ?? []) ]),
@@ -340,6 +344,8 @@ const bothOf = <Draft extends Words>(there: Draft, here: Draft): Draft => {
 
 interface Words {
   key:       string;
+  /** what these words take the place of */
+  over?:     readonly string[];
   pictures?: readonly string[];
   text:      string;
 }

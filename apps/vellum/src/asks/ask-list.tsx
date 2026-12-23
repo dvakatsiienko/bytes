@@ -158,7 +158,7 @@ export const AskList = (props: AskListProps) => {
             answeredIn = { said }
             ask = { ask }
             board = { job.boards.find((board) => board.file === ask.board) }
-            edited = { editedIn(ask, draft)[ 0 ] }
+            edited = { editedIn(ask, draft) }
             isLast = { isLast(ask) }
             isUnsaved = { unsaved.asks.has(ask.id) }
             isUnticked = { isUnticked(ask, draft) }
