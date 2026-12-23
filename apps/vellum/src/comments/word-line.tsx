@@ -127,7 +127,8 @@ export const WordLine = (props: WordLineProps) => {
           if (event.repeat) return;
           const isSaid = !isEmpty(draftOf(name)) || isAdding(name);
           // his words go with what Enter does, in one save, so before the line is left
-          props.onSubmit?.(event.metaKey || event.ctrlKey);
+          if (props.onSubmit?.(event.metaKey || event.ctrlKey) === false)
+            return;
           event.currentTarget.blur();
           if (isSaid) props.onEnter?.();
         } }
@@ -204,7 +205,7 @@ interface WordLineProps {
   onLeave:      () => void;
   /** the line is going away with words in it */
   onSave:       () => void;
-  /** Enter does more than save */
-  onSubmit?:    ((withCommand: boolean) => void) | undefined;
+  /** Enter does more than save; false when it did not count, and then he stays in the line */
+  onSubmit?:    ((withCommand: boolean) => boolean) | undefined;
   placeholder:  string;
 }

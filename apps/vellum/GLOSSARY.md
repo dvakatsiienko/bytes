@@ -136,7 +136,7 @@ A picture dima put with his words on a comment. It has a name of its own, a file
 _Avoid_: attachment, image, picture (alone: that is also a board's or a canvas's)
 
 **Turn**:
-Whose word a comment waits for: an agent's after dima spoke or anybody reopened it, dima's after an agent spoke, nobody's once it is resolved. One that asks waits for dima until he ticks it or wants a replay, whatever he wrote.
+Whose word a comment waits for: an agent's after dima spoke or anybody reopened it, dima's after an agent spoke, nobody's once it is resolved. One that asks waits for dima until he ticks it or wants a replay, whatever he wrote; one he opened again after it was resolved waits for an agent.
 _Avoid_: status, assignee
 
 **Claim**:

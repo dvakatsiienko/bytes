@@ -105,17 +105,20 @@ export const CommentPanel = (props: CommentPanelProps) => {
     openedAtRef.current = performance.now();
     navigate(commentPath(job.name, next));
   };
+  /** false when nothing was answered: he has not read what he pressed on */
   const answerAsk = (
     comment: CommentView,
     is: 'off' | 'replay' | 'tick',
     sendNow: boolean,
   ) => {
-    if (isUnread()) return;
+    if (isUnread()) return false;
     write.mark(comment, is, sendNow);
-    if (is === 'off') return;
+    if (is === 'off') return true;
     // the same hand must not take it back when no other one opens
     openedAtRef.current = performance.now();
     openNext(comment.number);
+
+    return true;
   };
   /** Enter on an open one that asks; true when it is no key for his line */
   const pressTick = useEffectEvent((sendNow: boolean) => {

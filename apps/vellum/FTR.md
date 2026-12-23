@@ -217,14 +217,15 @@
   - then it reads «ready» at once, his words in the line go with it, and it goes with the next send; the same press takes it back, with no trace while no agent was told
   - and a hold of 1.1 s, or ⌘Enter, sends it at once; a hold let go late does nothing
   - and «replay», key `a`, asks for another round, with his words or none; the agent's next question stands under the same number, with its own pick, and what he said to the one before is no answer to it
-  - and what he says on one an agent resolved opens it again for that agent, ticked or not
+  - and what he says on one an agent resolved opens it again for an agent, ticked or not
   - and words he left in the line with no tick are kept and say «not ticked»: the comment still waits for him, and no send takes them
-  - and the next one that waits for him opens by itself, and a press in its first 0.4 s answers nothing, nor one that comes that soon after the agent said more
+  - and the next one that waits for him opens by itself, and a press in its first 0.4 s answers nothing, nor one that comes that soon after the agent said more: his words stay in the line
   - and a key pressed while a live board has the focus, or while a board on the drawing is awake, answers nothing
   - given a dead server, a reload or a second tab between the tick and the send
   - then both land, once, in their order
   - given a tick on its way when the agent asks anew
   - then it is refused in words, the send behind it waits too, his words can still be saved alone, and nothing presses it again on the new question
+  - and no other agent starts a next round over an answer the one that asked has not read, unless it claims the comment
   - and a comment opened as a plain one, by an older build too, has no tick, and Enter goes to its line
   - decision: only the agent says that it asks, never a «?» (dima's tick, 2026-12-23)
   - decision: a tick here is no part of the round, which still goes with its last ask; «resolve» stays, to close a question with no answer (codie, 2026-12-23)

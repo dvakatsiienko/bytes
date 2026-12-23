@@ -73,14 +73,15 @@ if (isCanvas)
   ]);
 let spot = 0;
 /** opened by the agent; gives its number */
-const ask = (words, ...flags) => {
+const ask = (words, ...flags) => askAs(agent, words, ...flags);
+const askAs = (author, words, ...flags) => {
   spot += 40;
   const where = isCanvas ? [ `${ spot },40` ] : [ 'Main', 'Jessica' ];
   const said = vellum([
     ...desk,
     'open',
     '--as',
-    agent,
+    author,
     ...flags,
     ...where,
     words,
@@ -289,6 +290,79 @@ check(
   '⌘Enter on one that is sent already says no error',
   js(() => document.querySelector('[data-unsaved]')) === null,
   js(() => document.querySelector('[data-unsaved]')?.innerText ?? ''),
+);
+
+const errorSaid = () =>
+  js(() => document.querySelector('[data-unsaved]')?.innerText ?? '');
+const others = askAs('clio', 'Is the log too long?', '--ask');
+await open(others);
+command('Enter');
+await stands(others, 'ticked');
+await until(handedOver, Boolean);
+await open(others);
+command('Enter');
+await rest(700);
+check(
+  'the same on one that another agent asked and has not read',
+  errorSaid() === '' && (await of(others)).words.length === 2,
+  errorSaid(),
+  await of(others),
+);
+
+// the line, empty again after a replay
+const round = ask('Is the grid too wide?', '--pick', 'yes, 8 columns');
+await open(round);
+key('a');
+await stands(round, 'replay');
+await open(round);
+inLine();
+command('Enter');
+await until(handedOver, Boolean);
+await rest(300);
+const wanted = await of(round);
+check(
+  '⌘Enter in the empty line sends the replay as a replay',
+  wanted.asks.is === 'replay' && wanted.words.length === 2 && !wanted.isUnsent,
+  wanted,
+);
+
+// Enter while a new question lands under his hands
+const shifting = ask('Is it too dark?', '--ask');
+await open(shifting);
+inLine();
+type('a bit');
+js((one) => {
+  const found = document.querySelector(`[data-comment="${ one }"]`);
+  const watch = new MutationObserver(() => {
+    if (!found.innerText.includes('Or too light?')) return;
+    watch.disconnect();
+    setTimeout(() => {
+      const line = found.querySelector('textarea');
+      line.dispatchEvent(
+        new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }),
+      );
+      window.pressedOn = found.innerText;
+    }, 100);
+  });
+  watch.observe(found, { characterData: true, childList: true, subtree: true });
+}, shifting);
+answer(`#${ shifting } reply Or too light?`);
+const pressedOn = await until(() => js(() => window.pressedOn), Boolean);
+await rest(500);
+const unread = { line: row(shifting).line, words: (await of(shifting)).words };
+check(
+  'Enter on a question that came that moment answers nothing, and his words stay in the line',
+  pressedOn?.includes('Or too light?') &&
+    unread.line === 'a bit' &&
+    unread.words.length === 2,
+  unread,
+);
+key('Enter');
+const readNow = await stands(shifting, 'ticked');
+check(
+  'the next Enter ticks it with them',
+  readNow.words.at(-1).text === 'a bit' && readNow.words.at(-1).mark === 'tick',
+  readNow,
 );
 
 // a key out of a live board is no answer of his

@@ -433,7 +433,7 @@
     "rules": [
       {
         "name": "The One Lamp Rule",
-        "body": "purple means «waits for you» and is the only lamp: the dot of the open ask or comment, the hairline to its spot, the ring, the lit tick, a job that waits. three named exceptions are just vellum's own colour: the favicon, the caret and the text selection. nothing else is purple.",
+        "body": "purple means «waits for you» and is the only lamp: the dot of the open or next ask, the number's mark of the open or next comment, the hairline to its spot, the ring, the tick that sends the round, a job that waits. three named exceptions are just vellum's own colour: the favicon, the caret and the text selection. nothing else is purple.",
         "section": "colors"
       },
       {

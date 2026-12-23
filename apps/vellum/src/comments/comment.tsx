@@ -414,8 +414,7 @@ const Answer = (
   const isAsking = asks !== undefined && comment.state === 'open';
   const isLineEmpty = isEmpty(drafts[ reply ]) && replyAdding === 0;
   const answer = (is: 'off' | 'replay' | 'tick', sendNow = false) => {
-    props.onMark(comment, is, sendNow);
-    if (is !== 'off') leaveLine();
+    if (props.onMark(comment, is, sendNow) && is !== 'off') leaveLine();
   };
   const pressResolve = () => {
     write.resolve(number, saw);
@@ -448,11 +447,18 @@ const Answer = (
             ? (sendNow) => {
                 // a second Enter in the empty line takes nothing back
                 if (
-                  asks.is !== 'ticked' ||
-                  !isLineEmpty ||
-                  (sendNow && !isHeard(comment, asks))
+                  isLineEmpty &&
+                  (sendNow ? isHeard(comment, asks) : asks.is === 'ticked')
                 )
-                  props.onMark(comment, 'tick', sendNow);
+                  return true;
+
+                return props.onMark(
+                  comment,
+                  sendNow && isLineEmpty && asks.is === 'replay'
+                    ? 'replay'
+                    : 'tick',
+                  sendNow,
+                );
               }
             : undefined
         }
@@ -650,11 +656,11 @@ interface CommentProps {
   job:     CommentHome;
   /** he answered or resolved it */
   onDone:  () => void;
-  /** he answered one that asks, or took that back */
+  /** he answered one that asks, or took that back; false when the press came too soon to count */
   onMark: (
     comment: CommentView,
     is: 'off' | 'replay' | 'tick',
     sendNow: boolean,
-  ) => void;
+  ) => boolean;
   write: ReturnType<typeof useWriteComment>;
 }

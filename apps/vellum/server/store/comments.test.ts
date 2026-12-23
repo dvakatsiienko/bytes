@@ -680,6 +680,35 @@ it('sends what he says on a question after an agent heard, settled or shared it'
     comments:       [{ state: 'open', turn: 'agent' }],
     unsentComments: 1,
   });
+  await sent();
+  await say('dima', 'reply', 1, 'and the shadow');
+  // taken back, his tick leaves the words he said before it to be told
+  await mark('tick', 'yes', 2);
+  await mark('off', 'not yet, I take that back', 2);
+  expect(await readJob(job)).toMatchObject({ unsentComments: 1 });
+  await mark('tick', 'yes', 2);
+  await sent();
+  await mark('off', 'not yet, I take that back', 2);
+  await mark('tick', 'yes', 2);
+  // the designer was told just that
+  expect(await readJob(job)).toMatchObject({ unsentComments: 0 });
+});
+
+it('keeps a tick the designer has not read from another agent’s next round', async () => {
+  await ask('Bigger?', 'yes');
+  await mark('tick', 'yes: yes');
+  await readJobComments(job, 'clio');
+  const reply = async () => {
+    const [ written ] = await writeJobComments(job, 'clio', [
+      { comment: 1, id: newId(), kind: 'reply', text: 'And the colour?' },
+    ]);
+
+    return written && whyOf(written);
+  };
+  expect(await reply()).toContain('dima answered designer');
+  await sent();
+  await readJobComments(job, 'designer');
+  expect(await reply()).toBe('taken');
 });
 
 it('never makes a tick of his the business of an agent that did not ask', async () => {

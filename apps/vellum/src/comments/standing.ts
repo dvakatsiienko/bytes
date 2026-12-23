@@ -39,18 +39,21 @@ export const standingOf = (comment: CommentView) => {
   return readBy.length > 0 ? `read by ${ agentNames(readBy) }` : 'sent';
 };
 
-/** an agent was given his answer to what it asked, so taking it back is news to it */
+/** his answer went out, or the agent that asked read it: a send has nothing to add, and taking it back is news */
 export const isHeard = (
   comment: CommentView,
   now: NonNullable<CommentView[ 'asks' ]>,
 ) => {
-  const { asker, asks, isOwed, isUnsent, readBy, spot } = comment;
+  const { asker, asks, isUnsent, readBy, spot } = comment;
   if (asks?.is !== now.is || now.is === 'open') return false;
   if (spot) return readBy.length > 0;
 
-  return asker && !isOwed && isAnswerToOther(comment, 'designer')
-    ? readBy.includes(asker)
-    : !isUnsent;
+  return (
+    !isUnsent ||
+    (waitsFor(comment) !== 'designer' &&
+      asker !== undefined &&
+      readBy.includes(asker))
+  );
 };
 
 /** the same with what he answered on one that asks in front; words with no tick are no answer, and that is said */

@@ -191,7 +191,7 @@ the desk belongs to the boards, so vellum draws as little as it can on it: a tit
 warm stone and warm ink; the two hues are signals, never decoration.
 
 ### Primary
-- **Lamp Purple** (`loupe` / `loupe-dark`): the lamp of the open ask or comment, or of the next one when none is open; the line to its spot; the lit tick, and «send all» when no other tick is left to send the round; a job that waits. a purple on the red side, since the boards may carry a blue one of their own. on a tile it holds 7.1:1 in light and 6.2:1 in dark.
+- **Lamp Purple** (`loupe` / `loupe-dark`): the lamp of the open ask, or of the next one when none is open; the line to its spot; the tick that sends the round, and «send all» when no other tick is left to send the round; a job that waits. a purple on the red side, since the boards may carry a blue one of their own. on a tile it holds 7.1:1 in light and 6.2:1 in dark.
 - **Lamp Ink** (`loupe-ink` / `loupe-ink-dark`): the words on a lit key.
 - **Ring Purple** (`ring-line`): the ring on the board and the bubble of the open comment. one value in both themes.
 
@@ -210,7 +210,7 @@ warm stone and warm ink; the two hues are signals, never decoration.
 - **Destructive** (`destructive`): words about what is not saved or cannot be read. text only, never a fill.
 
 ### Named Rules
-**The One Lamp Rule.** purple means «waits for you» and is the only lamp: the dot of the open ask or comment, the hairline to its spot, the ring, the lit tick, a job that waits. three named exceptions are just vellum's own colour: the favicon, the caret and the text selection. nothing else is purple.
+**The One Lamp Rule.** purple means «waits for you» and is the only lamp: the dot of the open or next ask, the number's mark of the open or next comment, the hairline to its spot, the ring, the tick that sends the round, a job that waits. three named exceptions are just vellum's own colour: the favicon, the caret and the text selection. nothing else is purple.
 
 **The No Orange Rule.** there is no orange anywhere, in no mark, state or icon.
 
@@ -298,7 +298,7 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 **The Always Tied Rule.** the line from the panel always ends on its ring, in every frame of a drag, a glide or a zoom. it goes round a board that lies between, through the free gap; with no gap on screen it goes over it. over any board, its own too, it is thin and quiet, and takes the shortest side. a ring out of sight has a small arrow at the edge it lies behind.
 
 ### The Lamp (signature)
-- an 8px purple dot with a 3px glow at 20%. one in the panel at a time: on what is open, or on what is next. on the jobs page, one on each job that waits.
+- an 8px purple dot with a 3px glow at 20%; for a comment, its number's mark instead. one in the panel at a time: on what is open, or on what is next. on the jobs page, one on each job that waits.
 
 ### The Line
 - a 1.25px hairline out of the lamp, through the gaps between the boards, to a 3px dot on the ring; over a board it is 1px at 55 %. its turns are cut at 6px. with the lamp's row scrolled away it leaves the slab at that end of the list.
@@ -329,7 +329,7 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 - **Answered:** one line. a read one says «read», an applied one the version it is in; the lime check stays. notes beside a pick are counted, «+ a note».
 
 ### Comment
-- the same tile and the same flat row. its mark is a small empty bubble, dark when his turn. on the board, a waiting one is filled with primary, the others are pale with a dark edge, the open one takes the ring's purple. a board too small for its bubbles shows one count.
+- the same tile and the same flat row. its mark is the small drop with its number, drawn as on the board, at the start of its first line: the ring's purple when it is open or next, dark when it is his turn, a pale outline otherwise. on the board, a waiting one is filled with primary, the others are pale with a dark edge, the open one takes the ring's purple. a board too small for its bubbles shows one count. one that asks has tick and replay as one pair side by side under its note line, 36px high, in the same look.
 
 ### Job Card
 - a tile with a well for its picture: the board that waits, in front of the next one. under it the name, then a lamp and what waits, or «nothing waits for you».

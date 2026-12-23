@@ -476,7 +476,7 @@ if (part === 'line') {
     'an agent answered: the closed comment still says how many he added; one he opened with a picture alone is called by it, and its new words start empty',
     answered.endsWith('thank you\n2 pictures') &&
       topic.match(/1 picture/gu)?.length === 1 &&
-      !topic.startsWith(`#${ own }\n\nsee the picture`) &&
+      !/^\d+\s*see the picture/u.test(topic) &&
       anew.words === '',
     answered,
     topic,

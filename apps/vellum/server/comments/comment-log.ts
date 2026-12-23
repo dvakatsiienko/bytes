@@ -272,14 +272,11 @@ const markAs = (
     !line.pictures?.length;
   const hasNewWords = comment.unmarked && unmark(comment, comment.unmarked);
   const is = MARKED[ mark ];
-  // what an agent settled and he says is not is that agent's to take up, ticked or not
+  // what an agent settled and he says is not is an agent's to take up, ticked or not
   if (comment.state === 'resolved') comment.isReopened = true;
   comment.state = 'open';
-  if (isBare && comment.asks?.is === is && (is === 'open' || !hasNewWords)) {
-    comment.isUnsent ||= comment.isReopened;
-
+  if (isBare && comment.asks?.is === is && (is === 'open' || !hasNewWords))
     return;
-  }
 
   // what he had said before and nobody sent still goes
   const wasUnsent = comment.isUnsent || comment.isReopened;
@@ -310,6 +307,8 @@ const unmark = (
     delete last.mark;
     comment.behind = behind;
     comment.readAt = readAt;
+    // on one he opened again his words are told with no tick too
+    comment.isUnsent ||= comment.isReopened;
   } else comment.words.pop();
   comment.asks = { ...comment.asks, is };
   comment.unmarked = undefined;
@@ -464,6 +463,16 @@ const refusalOfAgent = (
     return `${ comment.words.at(-1)?.by } resolved it`;
   const claim = claimOf(comment, now);
   if (claim && claim.by !== author) return `${ claim.by } is on it`;
+  // a next round would wipe his answer before the one that asked has it
+  const asker = isMarked(comment) ? askerOf(comment) : undefined;
+  if (
+    kind === 'reply' &&
+    !claim &&
+    asker !== undefined &&
+    asker !== author &&
+    comment.behind.has(asker)
+  )
+    return `dima answered ${ asker }, who has not read it yet; claim it first to take it over`;
   const last = comment.words.at(-1);
 
   return last?.kind === 'reply' && last.by !== DIMA && last.by !== author
