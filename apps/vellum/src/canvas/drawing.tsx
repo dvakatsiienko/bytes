@@ -105,19 +105,23 @@ export const Drawing = (props: DrawingProps) => {
   const needed = neededFor(file, target, isByLink()).join(' ');
   /** what the path needed is stored by now: from then on it is open or closed as his other tabs say, but never over a comment */
   const [ kept, setKept ] = useState('');
+  const neededBy = `${ needed } for ${ JSON.stringify(target) }`;
   const openIds = (
     picture?.open ?? [
       ...new Set([
         ...stored,
-        ...(needed === kept && !opened && !line ? [] : needed.split(' ')),
+        ...(neededBy === kept && !opened ? [] : needed.split(' ')),
+        // never closed over a line he writes
+        ...neededFor(file, line?.spot, true),
       ]),
     ]
   )
     .filter(Boolean)
     .join(' ');
   const open = useMemo(
-    () => new Set(openIds === '' ? [] : openIds.split(' ')),
-    [ openIds ],
+    // one that is gone, or is a level no more, is not open
+    () => new Set(openIds.split(' ').filter((id) => isLevel(file.get(id)))),
+    [ file, openIds ],
   );
   const seen = useMemo(() => seenWith(file, open), [ file, open ]);
   /** as he sees them */
@@ -326,9 +330,9 @@ export const Drawing = (props: DrawingProps) => {
     const more = needed.split(' ').filter((id) => id && !now.includes(id));
     if (!picture && more.length > 0)
       keepOpenLevels(name, drawing, [ ...now, ...more ]);
-    setKept(needed);
+    setKept(neededBy);
   });
-  useEffect(() => keepNeeded(), [ needed ]);
+  useEffect(() => keepNeeded(), [ neededBy ]);
 
   const hold = useEffectEvent(() => {
     const [ last, did ] = [ lastRef.current, didRef.current ];

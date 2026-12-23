@@ -272,6 +272,10 @@ it('lays nothing on another when a part leaves a level, or a level stops being o
   expect(
     crowd(edited({ does: 'change', part: 's1', set: { level: null } })),
   ).toEqual([]);
+  // into one from beside it, where the kept place would be outside of it
+  const inside = edited({ does: 'move', in: 's1', part: 'b1' }).get('b1');
+  expect(inside).toMatchObject({ in: 's1' });
+  expect(isPlaced(inside) && Math.min(...inside.at)).toBeGreaterThanOrEqual(0);
   // and one that holds nothing yet
   expect(
     applyEdit(

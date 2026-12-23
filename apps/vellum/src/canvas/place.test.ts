@@ -47,4 +47,20 @@ it('holds what he looks at in an open level, never the neighbour that a dig move
     s1: level,
   });
   expect(holdOf(filled, one, middle)).toBe('b2');
+
+  // a section in it moved with all it holds is one that moved
+  const withSection = (at: [number, number]) =>
+    seenAs({
+      b2: row.b2,
+      b4: box([ 16, 56 ], { in: 's2' }),
+      b5: box([ 16, 120 ], { in: 's2' }),
+      s1: level,
+      s2: box(at, { in: 's1', size: [ 200, 200 ] }),
+    });
+  expect(
+    holdOf(withSection([ 200, 56 ]), withSection([ 200, 600 ]), {
+      x: 260,
+      y: 120,
+    }),
+  ).toBe('b2');
 });
