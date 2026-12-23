@@ -194,11 +194,14 @@ try {
       globalThis.told.push({ data, origin }),
     );
     const frame = document.createElement('iframe');
-    frame.id = 'awake';
+    globalThis.awakeFrame = frame;
     frame.src = src;
     frame.style.cssText =
       'position:fixed;inset:0;width:700px;height:500px;z-index:99;background:#fff';
-    document.body.append(frame);
+    // out of the page's sight: vellum put no such frame there, and starts one anew that takes the focus
+    const host = document.createElement('div');
+    host.attachShadow({ mode: 'open' }).append(frame);
+    document.body.append(host);
   }, at);
   const told = () => js(() => globalThis.told);
   const said = await until(told, (all) => all?.some(({ data }) => data.out));
@@ -234,7 +237,7 @@ try {
 
   for (const word of [ 'back', 'leave' ]) {
     js((it) => {
-      document.querySelector('#awake').contentWindow.postMessage(it, '*');
+      globalThis.awakeFrame.contentWindow.postMessage(it, '*');
     }, word);
     await rest(700);
   }
@@ -248,7 +251,7 @@ try {
   const climber = await post('/map/boards/wake', { id: 'd2' });
   const frameOf = (src) =>
     js((it) => {
-      document.querySelector('#awake').src = it;
+      globalThis.awakeFrame.src = it;
     }, src);
   frameOf(`/awake/${ climber.key }/${ climber.file }`);
   await rest(1000);
@@ -273,7 +276,10 @@ try {
     frame.src = src;
     frame.style.cssText =
       'position:fixed;inset:0;width:700px;height:500px;z-index:99';
-    document.body.append(frame);
+    // out of the page's sight: vellum put no such frame there, and starts one anew that takes the focus
+    const host = document.createElement('div');
+    host.attachShadow({ mode: 'open' }).append(frame);
+    document.body.append(host);
   }, `/awake/${ odd.key }/${ odd.file }`);
   await until(told, (all) => all.includes('vellum: drawn'));
   press([ 60, 60 ]);

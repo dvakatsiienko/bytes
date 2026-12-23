@@ -1,5 +1,7 @@
 import {
   isArrow,
+  isLevel,
+  isPlaced,
   kindOf,
   KINDS,
   partId,
@@ -13,7 +15,14 @@ import type { Kind, CanvasPart as Part } from '../../wire/index.ts';
  * too, changes that line alone. No disk in here.
  */
 
-const VERSION = 1;
+const VERSION = 2;
+/** a drawing with nothing newer in it keeps the version it had, and so its bytes */
+const versionOf = (canvas: Canvas) =>
+  [ ...canvas.values() ].some(
+    (part) => isLevel(part) || (isPlaced(part) && part.description),
+  )
+    ? VERSION
+    : 1;
 
 export const textOf = (canvas: Canvas) =>
   [
@@ -21,7 +30,7 @@ export const textOf = (canvas: Canvas) =>
     ...[ ...canvas ]
       .toSorted(([ a ], [ b ]) => byId(a, b))
       .map(([ id, part ]) => `${ JSON.stringify(id) }: ${ jsonOf(id, part) },`),
-    `"version": ${ VERSION }`,
+    `"version": ${ versionOf(canvas) }`,
     '}',
     '',
   ].join('\n');
@@ -123,6 +132,8 @@ const isJson = (text: string) => {
   }
 };
 
+/** no drawing of anybody's, and few enough for a function that calls itself once a section */
+const DEEPEST = 100;
 const nestingSlip = (canvas: Canvas, id: string, part: Part) => {
   if (isArrow(part)) {
     const end = [ part.from, part.to ].find((one) => kindOf(one) === 'arrow');
@@ -133,6 +144,7 @@ const nestingSlip = (canvas: Canvas, id: string, part: Part) => {
 
   for (let at = part.in; at !== undefined;) {
     if (around.has(at)) return 'sits inside itself';
+    if (around.size > DEEPEST) return `sits more than ${ DEEPEST } sections deep`;
     around.add(at);
     const section = canvas.get(at);
     if (!section) return `sits in ${ at }, which is not there`;

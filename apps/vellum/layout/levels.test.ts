@@ -1,0 +1,433 @@
+import { expect, it } from 'vitest';
+
+import { textOf } from '../server/canvas/canvas-file.ts';
+import { applyEdit, applyUndo } from '../server/canvas/edit.ts';
+import { isPlaced } from '../wire/index.ts';
+import type { CanvasEdit, CanvasPart } from '../wire/index.ts';
+import { rectsOf } from './arrows.ts';
+import { faultsOf } from './check.ts';
+import { drawParts } from './draw-parts.ts';
+import { faultsSeen, seenWith } from './levels.ts';
+
+const NINE = `level one: first
+level two: second
+box three
+next
+box four
+level five: fifth
+box six
+next
+box seven
+box eight
+level nine: ninth
+one -> two: asks
+five -> six`;
+const INSIDE = Array.from({ length: 9 }, (_, index) =>
+  index % 3 === 0 && index > 0
+    ? `next\nbox p${ index }: part ${ index }`
+    : `box p${ index }: part ${ index }`,
+).join('\n');
+
+const drawn = (text: string) => {
+  const made = drawParts(text);
+  if ('refused' in made) throw new Error(made.refused);
+
+  return made.canvas;
+};
+const highest = { arrow: 90, box: 90, section: 90 };
+const dig = (canvas: Parts, part: string, draw: string) =>
+  applyEdit(canvas, { does: 'dig', draw, id: 'dig', part }, highest);
+const dug = (canvas: Parts, part: string, draw: string) => {
+  const made = dig(canvas, part, draw);
+  if ('refused' in made) throw new Error(made.refused);
+
+  return made;
+};
+const filled = () => {
+  let canvas = drawn(NINE);
+  let from = 0;
+
+  for (const id of [ 's1', 's2', 's3', 's4' ]) {
+    from += 10;
+    const made = applyEdit(
+      canvas,
+      {
+        does: 'dig',
+        draw: `${ INSIDE }\np0 -> p1\np3 -> b1: tells`,
+        id,
+        part: id,
+      },
+      { arrow: from * 2, box: from },
+    );
+    if ('refused' in made) throw new Error(made.refused);
+    ({ canvas } = made);
+  }
+
+  return canvas;
+};
+
+it('moves what stands beside an open level aside, lays nothing on another, and gives every place back', () => {
+  const canvas = filled();
+  const closed = seenWith(canvas, new Set());
+  expect([ ...closed.parts.values() ].filter(isPlaced)).toHaveLength(9);
+  expect(faultsSeen(canvas)).toEqual([]);
+
+  for (const open of [[ 's1' ], [ 's1', 's3' ], [ 's1', 's2', 's3', 's4' ]]) {
+    const { parts } = seenWith(canvas, new Set(open));
+    const rects = [ ...rectsOf(parts) ].filter(
+      ([ id ]) => (parts.get(id) as { in?: string }).in === undefined,
+    );
+
+    for (const [ index, [ , a ]] of rects.entries())
+      for (const [ , b ] of rects.slice(index + 1))
+        expect(
+          a.x + a.w <= b.x ||
+            b.x + b.w <= a.x ||
+            a.y + a.h <= b.y ||
+            b.y + b.h <= a.y,
+        ).toBe(true);
+  }
+});
+
+it('gives what stands beside many open levels room for letters he can read, all of it in his window', () => {
+  const canvas = filled();
+  const open = new Set([ 's1', 's2', 's3', 's4' ]);
+  const { parts } = seenWith(canvas, open);
+  const top = [ ...parts ].flatMap(([ id, part ]) =>
+    isPlaced(part) && part.in === undefined ? [ [ id, part ] as const ] : [],
+  );
+  const zoom = Math.min(
+    ...(
+      [
+        [ 0, 1344 ],
+        [ 1, 748 ],
+      ] as const
+    ).map(
+      ([ axis, room ]) =>
+        room /
+        (Math.max(...top.map(([ , { at, size }]) => at[ axis ] + size[ axis ])) -
+          Math.min(...top.map(([ , { at }]) => at[ axis ]))),
+    ),
+  );
+
+  for (const [ id, { size }] of top.filter(([ one ]) => !open.has(one)))
+    for (const axis of [ 0, 1 ] as const)
+      expect(
+        (size[ axis ] / (canvas.get(id) as (typeof top)[ 0 ][ 1 ]).size[ axis ]) *
+          14 *
+          zoom,
+      ).toBeGreaterThanOrEqual(11);
+});
+
+it('puts a mark where he pressed beside parts that are drawn larger, and draws none larger for where the drawing lies', () => {
+  const canvas = filled();
+  const { fileAt, seenAt } = seenWith(
+    canvas,
+    new Set([ 's1', 's2', 's3', 's4' ]),
+  );
+
+  for (let x = 0; x < 3000; x += 37) {
+    const [ back ] = seenAt(undefined, fileAt(undefined, [ x, 0 ]));
+    const [ again ] = seenAt(undefined, fileAt(undefined, [ back, 0 ]));
+    expect(again).toBeCloseTo(back);
+  }
+  const far = (from: number): Parts =>
+    new Map([
+      [ 's1', { at: [ from, 0 ], level: true, size: [ 240, 72 ], text: 'a' }],
+      [ 'b1', { at: [ from + 400, 0 ], size: [ 200, 60 ], text: 'b' }],
+    ]);
+  const widthOf = (from: number) =>
+    (seenWith(far(from), new Set([ 's1' ])).parts.get('b1') as { size: number[] })
+      .size[ 0 ];
+  expect([ widthOf(0), widthOf(-3000), widthOf(9000) ]).toEqual([ 200, 200, 200 ]);
+});
+
+it('finds the way back from a spot he sees to its place in the file, and shows it where he pressed', () => {
+  const canvas = filled();
+  const { fileAt, seenAt } = seenWith(canvas, new Set([ 's1', 's3' ]));
+
+  for (let x = -40; x < 900; x += 37)
+    for (let y = -40; y < 700; y += 41) {
+      const seen = seenAt(undefined, [ x, y ]);
+      expect(fileAt(undefined, seen)).toEqual([ x, y ]);
+    }
+});
+
+it('refuses a place that lays a part on another, by both names', () => {
+  expect(
+    applyEdit(
+      filled(),
+      { at: [ 0, 0 ], does: 'move', id: 'on', part: 'b1' },
+      highest,
+    ),
+  ).toEqual({ refused: 'there b1 lies on s1 and is not in it' });
+});
+
+it('lays no new level on a part, and leaves a section that is none already as large as it is', () => {
+  const canvas = drawn(NINE);
+  const { at } = canvas.get('b1') as { at: [number, number] };
+  const on = (level: boolean) =>
+    applyEdit(
+      canvas,
+      {
+        does: 'add',
+        id:   'on',
+        kind: 'section',
+        part: {
+          at:   [ at[ 0 ] + 8, at[ 1 ] ],
+          text: 'store',
+          ...(level ? { level } : {}),
+        },
+      },
+      highest,
+    );
+  const alone: Parts = new Map([
+    [ 'b1', { at: [ 0, 0 ], size: [ 200, 60 ], text: 'alone' }],
+  ]);
+  expect(
+    applyEdit(
+      alone,
+      {
+        does: 'add',
+        id:   'first',
+        kind: 'section',
+        part: { at: [ 0, 0 ], level: true, text: 'a' },
+      },
+      highest,
+    ),
+  ).toMatchObject({ refused: expect.stringContaining('b1') as string });
+  expect(on(true)).toMatchObject({
+    refused: expect.stringContaining('b1') as string,
+  });
+  const made = on(false);
+  if ('refused' in made) throw new Error(made.refused);
+  expect(
+    applyEdit(
+      made.canvas,
+      { does: 'change', id: 'none', part: 's91', set: { level: null } },
+      highest,
+    ),
+  ).toMatchObject({ changes: [{ after: made.canvas.get('s91') }] });
+});
+
+it('gives a level room for its whole title beside its sign, and names one that has too little', () => {
+  const canvas = drawn(
+    'level board: the board: what waits for him\nbox b: other',
+  );
+  const [ w ] = (canvas.get('s1') as { size: [number, number] }).size;
+  expect(faultsSeen(canvas)).toEqual([]);
+  const narrow = new Map([
+    ...canvas,
+    [ 's1', { ...canvas.get('s1'), size: [ w - 40, 72 ] } as CanvasPart ],
+  ]);
+  expect(faultsSeen(narrow)).toMatchObject([
+    { is: 'words cut', parts: [ 's1' ] },
+  ]);
+});
+
+it('ends an arrow into a closed level on it, and draws those that run alike as one with their number', () => {
+  const canvas = filled();
+  const { bundles, parts } = seenWith(canvas, new Set());
+  // each of the four levels tells box three
+  expect(
+    [ ...parts.values() ].filter((part) => 'to' in part && part.to === 'b1'),
+  ).toHaveLength(4);
+  const more = dug(canvas, 's1', 'b11 -> b1: again').canvas;
+  const again = seenWith(more, new Set());
+  expect(bundles.size).toBe(0);
+  expect([ ...again.bundles.values() ].map((ids) => ids.length)).toEqual([ 2 ]);
+  expect(seenWith(more, new Set([ 's1' ])).bundles.size).toBe(0);
+});
+
+it('leads no arrow over a closed level', () => {
+  const row = (at: [number, number], more = {}): CanvasPart => ({
+    at,
+    size: [ 240, 72 ],
+    text: 'words',
+    ...more,
+  });
+  const parts = new Map<string, CanvasPart>([
+    [ 'b1', row([ 0, 0 ]) ],
+    [ 's1', row([ 340, 0 ], { level: true }) ],
+    [ 'b2', row([ 680, 0 ]) ],
+    [ 'b3', row([ 36, 56 ], { in: 's1' }) ],
+    [ 'a1', { from: 'b1', to: 'b2' }],
+  ]);
+  const closed = seenWith(parts, new Set()).parts;
+  expect(faultsOf(closed)).toEqual([]);
+  // told a way straight through, the check says so
+  const through = new Map([
+    [
+      'a1',
+      {
+        corners: [
+          { x: 240, y: 36 },
+          { x: 680, y: 36 },
+        ],
+      },
+    ],
+  ]);
+  expect(faultsOf(closed, through)).toEqual([
+    { is: 'behind a part', parts: [ 'a1', 's1' ] },
+  ]);
+});
+
+it('digs a level again and keeps each id and place: only the changed words differ', () => {
+  const first = dug(drawn(NINE), 's1', INSIDE).canvas;
+  const inside = [ ...first ].flatMap(([ id, part ]) =>
+    isPlaced(part) && part.in === 's1' ? [{ id, text: part.text }] : [],
+  );
+  const again = dug(
+    first,
+    's1',
+    inside
+      .slice(1)
+      .map(({ id, text }, index) => `box ${ id }: ${ index < 2 ? 'other' : text }`)
+      .join('\n'),
+  );
+  const lines = textOf(first).split('\n');
+  expect(
+    textOf(again.canvas)
+      .split('\n')
+      .filter((line, index) => line !== lines[ index ]),
+  ).toHaveLength(2);
+  expect(applyUndo(again.canvas, 's1', again.changes)).toMatchObject({
+    canvas: first,
+  });
+});
+
+it('refuses the tenth part of a level by name, and swaps one for one in one edit', () => {
+  const full = dug(drawn(NINE), 's1', INSIDE).canvas;
+  const [ old = '' ] = [ ...full ].flatMap(([ id, part ]) =>
+    isPlaced(part) && part.in === 's1' ? [ id ] : [],
+  );
+  expect(dig(full, 's1', 'box more')).toMatchObject({
+    refused: expect.stringContaining('would hold 10 parts') as string,
+  });
+  expect(drawParts(`${ NINE }\nbox ten`)).toMatchObject({
+    refused: expect.stringContaining('the top view would hold 10') as string,
+  });
+  const swapped = dug(full, 's1', `gone ${ old }\nbox more`).canvas;
+  expect(swapped.has(old)).toBe(false);
+  expect(swapped.size).toBe(full.size);
+});
+
+it.each([
+  [ 'an arrow to an arrow', 'b11 -> a1', 'no part a1' ],
+  [ 'an arrow to one that goes', 'gone b11\nb12 -> b11', 'no part b11' ],
+  [ 'one that goes and is drawn', 'gone b11\nbox b11: anew', 'goes by this' ],
+  [ 'more of a part, with no words', 'about b11:', 'says nothing about it' ],
+  [ 'a wrap of one that is there', 'section w: wrap\n  box b11', '--in puts it' ],
+  [ 'a level said as a section', 'section s11: other', 's11 is a level' ],
+  [ 'a section said as a level', 'level s12: other', 's12 is a section' ],
+  [
+    'a board with too long a name',
+    `board d ${ 'j'.repeat(395) }/a.html`,
+    'at most 400',
+  ],
+])('refuses in a dig, and saves nothing of it: %s', (_what, draw, why) => {
+  const canvas = nested();
+  expect(dig(canvas, 's1', draw)).toMatchObject({
+    refused: expect.stringContaining(why) as string,
+  });
+});
+
+it('keeps two arrows of one dig that run the same way, and says one anew that was there', () => {
+  const canvas = dug(nested(), 's1', 'b11 -> b12: one\nb11 -> b12: two').canvas;
+  const wordsIn = (parts: Parts) =>
+    [ ...parts.values() ].flatMap((part) =>
+      'to' in part && part.from === 'b11' ? [ part.text ] : [],
+    );
+  expect(wordsIn(canvas)).toEqual([ 'one', 'two' ]);
+  expect(wordsIn(dug(canvas, 's1', 'b11 -> b12: anew').canvas)).toEqual([
+    'anew',
+    'two',
+  ]);
+});
+
+it('takes no dig back while a later part sits in it or ends on it', () => {
+  const made = dug(drawn(NINE), 's1', 'section g: group\n  box c: gamma');
+  const later = (edit: CanvasEdit) => {
+    const added = applyEdit(
+      made.canvas,
+      edit as Exclude<CanvasEdit, { does: 'undo' }>,
+      highest,
+    );
+    if ('refused' in added) throw new Error(added.refused);
+
+    return applyUndo(added.canvas, 's1', made.changes);
+  };
+  expect(
+    later({
+      does: 'add',
+      id:   'in',
+      kind: 'box',
+      part: { in: 's91', text: 'l' },
+    }),
+  ).toEqual({ refused: 'b92 sits in s91, which would go: delete b92 first' });
+  expect(
+    later({
+      does: 'add',
+      id:   'on',
+      kind: 'arrow',
+      part: { from: 'b1', to: 'b91' },
+    }),
+  ).toEqual({ refused: 'a91 ends on b91, which would go: delete a91 first' });
+});
+
+it('lays nothing on another when a part leaves a level, or a level stops being one', () => {
+  const canvas = filled();
+  const crowd = (parts: Parts) =>
+    faultsSeen(parts).filter(({ is }) => is.startsWith('on '));
+  const edited = (edit: object) => {
+    const made = applyEdit(
+      canvas,
+      { id: 'one', ...edit } as Exclude<CanvasEdit, { does: 'undo' }>,
+      highest,
+    );
+    if ('refused' in made) throw new Error(made.refused);
+
+    return made.canvas;
+  };
+  expect(crowd(edited({ does: 'move', in: null, part: 'b11' }))).toEqual([]);
+  expect(
+    crowd(edited({ does: 'change', part: 's1', set: { level: null } })),
+  ).toEqual([]);
+  // into one from beside it, where the kept place would be outside of it
+  const inside = edited({ does: 'move', in: 's1', part: 'b1' }).get('b1');
+  expect(inside).toMatchObject({ in: 's1' });
+  expect(isPlaced(inside) && Math.min(...inside.at)).toBeGreaterThanOrEqual(0);
+  // and one that holds nothing yet
+  expect(
+    applyEdit(
+      drawn(NINE),
+      { does: 'change', id: 'no', part: 's1', set: { level: null } },
+      highest,
+    ),
+  ).toMatchObject({ part: 's1' });
+});
+
+it('digs into a level while the top view holds too much already', () => {
+  const canvas = new Map(drawn(NINE));
+  canvas.set('b80', { at: [ 0, 2000 ], size: [ 240, 72 ], text: 'the tenth' });
+  expect(dug(canvas, 's1', 'box one').canvas.size).toBe(canvas.size + 1);
+});
+
+/** a level that holds b11, b12, a level s11 and a section s12 with a part in each */
+const nested = () => {
+  const made = applyEdit(
+    drawn(NINE),
+    {
+      does: 'dig',
+      draw: 'box one: 1\nbox two: 2\nnext\nlevel in: 3\n  box three: 4\nsection open: 5\n  box four: 6',
+      id:   'nested',
+      part: 's1',
+    },
+    { arrow: 10, box: 10, section: 10 },
+  );
+  if ('refused' in made) throw new Error(made.refused);
+
+  return made.canvas;
+};
+
+type Parts = ReadonlyMap<string, CanvasPart>;

@@ -1,4 +1,10 @@
 import {
+  besideGrown,
+  closedSize,
+  crowdsSeen,
+  digParts,
+  openSize,
+  sayFault,
   sizeFor,
   spotFor,
   tidyParts,
@@ -8,6 +14,7 @@ import {
 import type { Shapes } from '../../layout/index.ts';
 import {
   isArrow,
+  isLevel,
   isPlaced,
   kindOf,
   partId,
@@ -16,6 +23,7 @@ import {
 } from '../../wire/index.ts';
 import type {
   CanvasEdit,
+  Dug,
   Kind,
   CanvasPart as Part,
   Placed,
@@ -66,11 +74,31 @@ export const applyEdit = (
         isPlaced(part) &&
         sizeFor('board', { board, text: String(next.text ?? '') }, shapes);
 
-      return putPart(
-        canvas,
-        id,
-        sized && 'size' in sized ? { ...next, size: sized.size } : next,
-      );
+      const made = putPart(canvas, id, {
+        ...next,
+        ...(sized && 'size' in sized ? { size: sized.size } : {}),
+        ...('level' in set &&
+        (next.level === true) !== isLevel(part) &&
+        !('size' in set) &&
+        isPlaced(part)
+          ? { size: sizeAsLevel(canvas, id, next) }
+          : {}),
+      });
+      if ('refused' in made || !isLevel(part)) return made;
+      const after = made.canvas.get(id);
+      if (!isPlaced(after) || isLevel(after)) return made;
+
+      // it shows all it holds from now on, so what stands beside it stands aside in the file too
+      return done(canvas, id, [
+        ...made.changes,
+        ...[ ...besideGrown(canvas, id, after.size) ].flatMap(([ one, moved ]) => {
+          const before = canvas.get(one);
+
+          return one === id || before === moved
+            ? []
+            : [{ after: moved, before, id: one }];
+        }),
+      ]);
     }
     case 'move': {
       const { at, part: id } = edit;
@@ -86,13 +114,35 @@ export const applyEdit = (
       const [ left, top ] = into === undefined ? [ 0, 0 ] : placeOf(canvas, into);
       const { in: _from, pin: _pin, ...rest } = part;
 
-      return putPart(canvas, id, {
+      const moved = putPart(canvas, id, {
         ...rest,
         at: at ?? [ x - left, y - top ],
         // told only its section, nobody said where: a pin it had was for its old one
         ...(at ? { pin: true } : {}),
         ...(into === undefined ? {} : { in: into }),
       });
+
+      const held = unlessOnAnother(canvas, moved);
+      if (at || 'refused' in moved) return held;
+      if (!('refused' in held) && !sticksOut(moved.canvas, id)) return held;
+
+      // nobody said where, and there it would lie on another or beside its section: the next free spot
+      const spot = unlessOnAnother(
+        canvas,
+        putPart(canvas, id, {
+          ...rest,
+          at: spotFor(
+            new Map([ ...canvas ].filter(([ one ]) => one !== id)),
+            into,
+            part.size,
+          ),
+          ...(into === undefined ? {} : { in: into }),
+        }),
+      );
+
+      return 'refused' in spot
+        ? refused(`${ spot.refused }: say where, as x,y`)
+        : spot;
     }
     case 'delete': {
       if (!canvas.has(edit.part)) return missing(edit.part);
@@ -137,6 +187,34 @@ export const applyEdit = (
         }),
       );
     }
+    case 'dig': {
+      const dug = digParts(
+        canvas,
+        edit.part,
+        edit.draw,
+        everGiven(canvas, highest),
+        shapes,
+      );
+      if ('refused' in dug) return dug;
+      const { left, made } = dug;
+
+      return {
+        ...done(
+          canvas,
+          edit.part,
+          [ ...new Set([ ...canvas.keys(), ...dug.canvas.keys() ]) ].flatMap(
+            (id) => {
+              const [ before, after ] = [ canvas.get(id), dug.canvas.get(id) ];
+              const isSame =
+                before && after && jsonOf(id, before) === jsonOf(id, after);
+
+              return isSame ? [] : [{ after, before, id }];
+            },
+          ),
+        ),
+        dug: { left, made },
+      };
+    }
     case 'free': {
       if (edit.part !== undefined && !canvas.has(edit.part))
         return missing(edit.part);
@@ -177,6 +255,17 @@ export const applyUndo = (
   // an end that was gone before the delete too: the arrow stood that way, and may again
   const wasLost = new Set(taken.flatMap(({ lost = [] }) => lost));
   const next = new Map([ ...canvas, ...back ]);
+  const gone = new Set(taken.flatMap(({ before, id }) => (before ? [] : [ id ])));
+
+  for (const [ id, one ] of next) {
+    if (gone.has(id)) continue;
+    const needs = isArrow(one) ? [ one.from, one.to ] : [ one.in ];
+    const lost = needs.find((need) => need !== undefined && gone.has(need));
+    if (lost)
+      return refused(
+        `${ id } ${ isArrow(one) ? 'ends on' : 'sits in' } ${ lost }, which would go: delete ${ id } first`,
+      );
+  }
 
   for (const [ id, one ] of back) {
     const needs = isArrow(one) ? [ one.from, one.to ] : [ one.in ];
@@ -244,16 +333,15 @@ export const drawingOf = (canvas: Canvas, drawnAbove: readonly Highest[]) => {
 };
 
 /** never one that was given before, also when its part is gone; an arrow in the file can still name one that is */
-const nextNumber = (canvas: Canvas, kind: Kind, highest: Highest) => {
-  const named = [ ...canvas.values() ]
-    .flatMap((part) => (isArrow(part) ? [ part.from, part.to ] : []))
-    .filter((id) => kindOf(id) === kind)
-    .map(numberOf);
-
-  return (
-    1 + Math.max(0, highestOf(canvas.keys(), highest)[ kind ] ?? 0, ...named)
+const nextNumber = (canvas: Canvas, kind: Kind, highest: Highest) =>
+  1 + (everGiven(canvas, highest)[ kind ] ?? 0);
+const everGiven = (canvas: Canvas, highest: Highest) =>
+  highestOf(
+    [ ...canvas ].flatMap(([ id, part ]) =>
+      isArrow(part) ? [ id, part.from, part.to ] : [ id ],
+    ),
+    highest,
   );
-};
 
 /** the part itself, and all that sits in it at any depth */
 const isInside = (canvas: Canvas, id: string, outer: string) => {
@@ -280,19 +368,83 @@ const putNew = (
   if (!size) {
     const sized =
       kind === 'section'
-        ? { size: roomFor(text) }
+        ? {
+            size:
+              'level' in part && part.level ? closedSize(text) : roomFor(text),
+          }
         : sizeFor(kind, part, shapes);
     if ('lines' in sized) return refused(tooLong('it', kind, sized.lines));
     ({ size } = sized);
   }
 
-  return putPart(canvas, id, {
+  // a tile has nothing in it yet, so it is drawn round nothing
+  const isAround = kind === 'section' && !('level' in part && part.level);
+  const made = putPart(canvas, id, {
     ...part,
     at: at ?? spotFor(canvas, section, size),
     ...(at ? { pin: true } : {}),
     size,
   });
+
+  return at ? unlessOnAnother(canvas, made, isAround ? id : undefined) : made;
 };
+/** a section that begins to open and close is a tile from then on; one that stops has room for all it holds */
+const sizeAsLevel = (
+  canvas: Canvas,
+  id: string,
+  next: Readonly<Record<string, unknown>>,
+) => {
+  const text = String(next.text ?? '');
+
+  if (next.level === true) return closedSize(text);
+  const [ wide, high ] = openSize(canvas, id, text);
+  const [ least, low ] = roomFor(text);
+
+  return [ Math.max(wide, least), Math.max(high, low) ];
+};
+
+/**
+ * With levels a part stands aside on the screen, and in the file it does not. So what a place of one's own lays on another,
+ * closed or open, would show only later: that one is refused by name.
+ */
+const unlessOnAnother = (
+  canvas: Canvas,
+  moved: Applied,
+  /** a section drawn round parts that are there, which move into it next */
+  around?: string,
+): Applied => {
+  if ('refused' in moved || ![ ...moved.canvas.values() ].some(isLevel))
+    return moved;
+  const before = new Set(crowdsSeen(canvas).map((one) => sayFault(one)));
+  const fault = crowdsSeen(moved.canvas).find(
+    (one) =>
+      !before.has(sayFault(one)) &&
+      !(one.is === 'on a section' && one.parts[ 1 ] === around),
+  );
+
+  return fault ? refused(`there ${ sayFault(fault) }`) : moved;
+};
+
+/** in a drawing with levels, where a part beside its closed level is seen by nobody */
+const sticksOut = (canvas: Canvas, id: string) => {
+  const part = canvas.get(id);
+  const around = isPlaced(part) && part.in ? canvas.get(part.in) : undefined;
+  if (
+    !isPlaced(part) ||
+    !isPlaced(around) ||
+    ![ ...canvas.values() ].some(isLevel)
+  )
+    return false;
+  const [[ x, y ], [ w, h ]] = [ part.at, part.size ];
+
+  return (
+    x < 0 ||
+    y < 0 ||
+    // a level is as large as what it holds
+    (!isLevel(around) && (x + w > around.size[ 0 ] || y + h > around.size[ 1 ]))
+  );
+};
+
 /** a new section has room for a first part */
 const roomFor = (title: string): [number, number] => [
   Math.max(titleSize(title)[ 0 ], 272),
@@ -326,7 +478,7 @@ const done = (
   canvas: Canvas,
   part: string | undefined,
   changes: readonly Change[],
-): Applied => {
+): Done => {
   const next = new Map(canvas);
 
   for (const { after, id } of changes)
@@ -356,11 +508,13 @@ export interface Change {
   lost?:   readonly string[] | undefined;
 }
 
-export type Applied =
-  | {
-      canvas:  Canvas;
-      changes: readonly Change[];
-      /** the part it was asked for; none is the whole canvas */
-      part?:   string | undefined;
-    }
-  | { refused: string };
+export type Applied = Done | { refused: string };
+
+interface Done {
+  canvas:  Canvas;
+  changes: readonly Change[];
+  /** what a dig made of the names of its file */
+  dug?:    Dug | undefined;
+  /** the part it was asked for; none is the whole canvas */
+  part?:   string | undefined;
+}
