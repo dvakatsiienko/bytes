@@ -119,7 +119,7 @@ export const AskList = (props: AskListProps) => {
           className = { cn(
             'select-text',
             isBrief
-              ? 'min-w-6 flex-1 truncate text-muted-foreground'
+              ? 'min-w-[45%] flex-1 truncate text-muted-foreground'
               : 'px-3.5 pb-3 wrap-break-word whitespace-pre-line',
             isActive &&
               'text-[17px]/6 font-semibold tracking-[-0.01em] text-pretty',
