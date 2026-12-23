@@ -291,9 +291,10 @@ try {
   );
 
   // what the pictures show is read from their own pixels, by the parts of the file
+  const tool = 'lsappinfo';
   const front = () =>
     process.platform === 'darwin'
-      ? execFileSync('lsappinfo', [ 'front' ], { encoding: 'utf8' }).trim()
+      ? execFileSync(tool, [ 'front' ], { encoding: 'utf8' }).trim()
       : '';
   const atFront = front();
   const fronts = new Set();

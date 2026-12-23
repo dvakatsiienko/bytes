@@ -73,12 +73,12 @@ export const applyEdit = (
         return refused(`${ id } cannot sit inside itself`);
       const [ x, y ] = placeOf(canvas, id);
       const [ left, top ] = into === undefined ? [ 0, 0 ] : placeOf(canvas, into);
-      const { in: _from, ...rest } = part;
+      const { in: _from, pin: _pin, ...rest } = part;
 
       return putPart(canvas, id, {
         ...rest,
         at: at ?? [ x - left, y - top ],
-        // told only its section, nobody said where
+        // told only its section, nobody said where: a pin it had was for its old one
         ...(at ? { pin: true } : {}),
         ...(into === undefined ? {} : { in: into }),
       });

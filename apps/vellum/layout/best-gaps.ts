@@ -23,7 +23,7 @@ export const inBestGaps = <Laid extends { canvas: Parts }>(
   let best: { laid: Laid; loops: number } | undefined;
   let faults: Fault[] = [];
 
-  for (const gap of GAPS) {
+  for (const [ index, gap ] of GAPS.entries()) {
     const laid = layAt(gap);
     const routes = routesOf(laid.canvas);
     const found = faultsOf(laid.canvas, routes).filter((one) =>
@@ -31,17 +31,20 @@ export const inBestGaps = <Laid extends { canvas: Parts }>(
     );
     if (found.length > 0) {
       faults = found;
-      if (isHopeless(found)) break;
+      // each look at a large drawing takes seconds, and the server does nothing else then
+      if (isHopeless(found) || (routes.size > MANY_ARROWS && index >= FEW))
+        break;
       continue;
     }
     const loops = [ ...routes.values() ].filter(({ isLoop }) => isLoop).length;
     if (!best || loops < best.loops) best = { laid, loops };
-    // each look at a large drawing takes a second
     if (loops === 0 || routes.size > MANY_ARROWS) break;
   }
 
   return best ? { laid: best.laid } : { faults };
 };
 const MANY_ARROWS = 150;
+/** so many wider gaps are tried for it */
+const FEW = 2;
 
 type Parts = ReadonlyMap<string, CanvasPart>;

@@ -23,9 +23,9 @@ import { readOrder } from './reading-order.ts';
 export const tidyParts = (parts: Parts, section?: string): Tidied => {
   let made = tidyOnce(parts, section);
 
-  // rows that went round a pinned part may read in another order now: a second tidy finds nothing left to do
+  // the new places may read in another order now, round a pinned part above all: a second tidy finds nothing left to do
   for (let again = 0; again < AGAIN && 'canvas' in made; again += 1) {
-    if (![ ...parts.values() ].some((part) => isPlaced(part) && part.pin)) break;
+    if (parts.size > MANY_PARTS) break;
     const next = tidyOnce(made.canvas, section);
     if ('refused' in next || isSame(next.canvas, made.canvas)) break;
     made = next;
@@ -34,6 +34,8 @@ export const tidyParts = (parts: Parts, section?: string): Tidied => {
   return made;
 };
 const AGAIN = 3;
+/** each look at so many takes a second */
+const MANY_PARTS = 600;
 const isSame = (one: Parts, other: Parts) =>
   [ ...one ].every(([ id, part ]) => {
     const its = other.get(id);
@@ -160,7 +162,7 @@ const tidyOnce = (parts: Parts, section?: string): Tidied => {
     refused:
       stuck.length > 0
         ? `${ stuck.map((one) => sayFault(one)).join('; ') }, and what a hand put in its place stays there: move it, or free it`
-        : `it can't be laid out well: ${ laid.faults.map((one) => sayFault(one)).join('; ') }`,
+        : `${ section === undefined ? "it can't be laid out well" : `${ section } alone can't be laid out well, so tidy the whole canvas` }: ${ laid.faults.map((one) => sayFault(one)).join('; ') }`,
   };
 };
 

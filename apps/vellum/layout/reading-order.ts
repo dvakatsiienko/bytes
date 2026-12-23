@@ -1,9 +1,9 @@
 import type { Rect } from './arrows.ts';
-import { GRID } from './place-parts.ts';
+import { GAPS, GRID } from './place-parts.ts';
 
 /**
  * The order a hand-changed drawing is read in, from the places its parts have: rows from left to right, or columns from
- * top to bottom. A drawing that was laid out reads as it was written.
+ * top to bottom. A drawing that was laid out reads as it was written, but for a few that look the same both ways.
  */
 export const readOrder = (spots: readonly Spot[]): Order => {
   const across = lanesOf(spots);
@@ -43,6 +43,11 @@ const lanesOf = (spots: readonly Spot[]): Read => {
   const middle = (start + Math.max(...spans.map((one) => one.end))) / 2;
 
   return {
+    // the layout leaves more room between two rows
+    close: lanes.filter(
+      (lane, index) =>
+        index > 0 && lane.start - lanes[ index - 1 ]!.end < LEAST_GAP,
+    ).length,
     // two of one row that stand over each other
     mixed: sum(
       (row) =>
@@ -79,9 +84,13 @@ const lanesOf = (spots: readonly Spot[]): Read => {
   };
 };
 
+/** a little under the narrowest one, since a hand is not exact */
+const LEAST_GAP = GAPS[ 0 ][ 0 ] - 8;
+
 const isBetter = (one: Read, other: Read) =>
   (one.mixed - other.mixed ||
     one.uneven - other.uneven ||
+    one.close - other.close ||
     one.off - other.off ||
     one.rows.length - other.rows.length) < 0;
 
@@ -105,6 +114,7 @@ interface Order {
 }
 
 interface Read {
+  close:  number;
   mixed:  number;
   off:    number;
   rows:   string[][];

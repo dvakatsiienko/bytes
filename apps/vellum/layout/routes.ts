@@ -183,6 +183,7 @@ const findWay = (
 ): Point[] | undefined => {
   const { from, to } = asked;
   const both = around([ from, to ], 0);
+  let folded: Point[] | undefined;
 
   for (const [ reach, stub, isStrict ] of tries) {
     const way = searchIn(
@@ -193,11 +194,25 @@ const findWay = (
       isStrict,
       sides,
     );
-    if (way) return way;
+    // two ends nearer than their straight pieces are long: shorter ones have room
+    if (way && isFolded(way)) folded ??= way;
+    else if (way) return way;
   }
 
-  return undefined;
+  return folded;
 };
+/** it goes back beside itself */
+const isFolded = (way: readonly Point[]) =>
+  way.slice(3).some((d, index) => {
+    const [ a, b, c ] = way.slice(index) as [Point, Point, Point];
+    const [ out, back ] = [ b.x - a.x + (b.y - a.y), d.x - c.x + (d.y - c.y) ];
+    const apart = Math.abs(c.x - b.x) + Math.abs(c.y - b.y);
+    // the pieces before and after a turn lie the same way
+    const isBack = (a.x === b.x) === (c.x === d.x) && out * back < 0;
+
+    return isBack && apart < FOLD;
+  });
+const FOLD = 12;
 /** how far round the two ends, how long an arrow leaves its part straight, and whether it may lie on another when all else fails */
 const TRIES: readonly (readonly [
   reach: number,

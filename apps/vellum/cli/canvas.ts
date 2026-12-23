@@ -100,15 +100,16 @@ export const canvas = async (args: string[]) => {
       const { parts, why } = await call<CanvasView>(canvasApi(name));
       if (!parts) throw new InputError(why ?? `${ name } holds no drawing`);
       const faults = faultsOf(new Map(Object.entries(parts)));
+      const last = why ? `, the last good drawing: ${ why }` : '';
       if (faults.length > 0)
         throw new InputError(
           [
-            `${ faults.length } ${ faults.length === 1 ? 'thing reads' : 'things read' } badly in ${ name }`,
+            `${ faults.length } ${ faults.length === 1 ? 'thing reads' : 'things read' } badly in ${ name }${ last }`,
             ...faults.map((fault) => sayFault(fault)),
           ].join('\n'),
         );
       console.log(
-        `nothing reads badly in ${ name }, ${ countOf(Object.keys(parts).length) }${ why ? `, the last good drawing: ${ why }` : '' }`,
+        `nothing reads badly in ${ name }, ${ countOf(Object.keys(parts).length) }${ last }`,
       );
 
       return;

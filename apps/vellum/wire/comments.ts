@@ -31,7 +31,7 @@ const addressBody: z.ZodType<Address> = z.object({
 });
 
 /** where a comment on a canvas sits: on a part or an arrow, or on an empty spot, from the corner of its section or of the canvas */
-export const canvasSpot = z.union([
+const canvasSpot = z.union([
   z.strictObject({ part: partId }),
   z.strictObject({
     at: z.tuple([ z.number(), z.number() ]),
