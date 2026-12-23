@@ -366,7 +366,9 @@ export const isOnlyWords = (press: Press) =>
   press.call === 'answer'
     ? press.body.pick === null && press.body.isReady === undefined
     : press.call === 'comments' &&
-      press.body.writes.every(({ kind }) => kind === 'reply');
+      press.body.writes.every(
+        (write) => write.kind === 'reply' && write.mark === undefined,
+      );
 
 const subjectsOf = (press: Press): readonly (number | string)[] => {
   switch (press.call) {
@@ -384,7 +386,7 @@ const subjectsOf = (press: Press): readonly (number | string)[] => {
   }
 };
 
-/** he was told what changed, so the press no longer asks about it */
+/** he was told what changed, so the press no longer asks about it; a tick is a yes to what he read then, and to nothing later */
 const withoutSaw = (press: Press): Press => {
   switch (press.call) {
     case 'answer':
@@ -393,7 +395,9 @@ const withoutSaw = (press: Press): Press => {
       return { ...press, body: { ...press.body, sawApplied: undefined } };
     case 'comments': {
       const writes = press.body.writes.map((write) =>
-        'saw' in write ? { ...write, saw: undefined } : write,
+        'saw' in write && !('mark' in write && write.mark)
+          ? { ...write, saw: undefined }
+          : write,
       );
 
       return { ...press, body: { ...press.body, writes } };
@@ -423,7 +427,14 @@ export const onTheWayOf = (
               ({ number }) => number === write.comment,
             );
 
-            return comment?.isUnsent ? [] : [ write.comment ];
+            // words beside a question that waits for him go with their tick alone
+            const isWaiting =
+              comment?.asks?.is === 'open' &&
+              comment.turn === 'dima' &&
+              write.kind === 'reply' &&
+              (write.mark ?? 'off') === 'off';
+
+            return comment?.isUnsent || isWaiting ? [] : [ write.comment ];
           })
         : [],
     ),

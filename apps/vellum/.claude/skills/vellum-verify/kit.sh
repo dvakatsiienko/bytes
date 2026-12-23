@@ -18,6 +18,8 @@
 #                               side on two copies of its own, <port> and the one above; starts and stops its own servers
 #   comment-pictures <port>     the pictures he adds to his words: dropped, pasted, taken out, refused, a dead server, a full browser; in two
 #                               parts side by side, as comments
+#   asking <port>               a comment that asks him: tick, replay, hold, a next round, a dead server; on a job and on a drawing,
+#                               side by side
 #   words <port>                web links in a question, its why, a note, a comment and on a drawing: a press, the keys, a hover, a copy, the
 #                               fold, and the card of a why; its own server
 #   presses <port>              what he presses while the server is dead, hangs or loses its reply, over two tabs and a closed page;
@@ -704,10 +706,12 @@ case "${1:-}" in
     exit $((fails > 0))
     ;;
 
-  comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | edit | full | words)
+  asking | comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | edit | full | words)
     port=${2:?port}
     probe=$1
     part() {
+      # one that died left its browser open, with his words in it
+      AGENT_BROWSER_SESSION="verify-vellum-$2" agent-browser close >/dev/null 2>&1 || true
       started=$("$0" start "$2") || { echo "🐞 $1 — ${started}"; return 1; }
       read -r job _ pid <<<"$(sed -E 's/(job|port|pid)=//g' <<<"${started}")"
       said=$(VELLUM_URL="http://localhost:$2" timeout 170 node "${kit}/probes/${probe}.mjs" "$1" "$2" "${job}" "${pid}" "verify-vellum-$2" 2>&1)
@@ -717,7 +721,7 @@ case "${1:-}" in
       "$0" stop "${again:-${pid}}" "${job}" >/dev/null
       return "${code}"
     }
-    case "${probe}" in comments) parts=(talk boards) ;; comment-pictures) parts=(line lost) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; edit) parts=(given late) ;; full) parts=(tabs disk late) ;; *) parts=(all) ;; esac
+    case "${probe}" in asking) parts=(job canvas) ;; comments) parts=(talk boards) ;; comment-pictures) parts=(line lost) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; edit) parts=(given late) ;; full) parts=(tabs disk late) ;; *) parts=(all) ;; esac
     runs=()
     for index in "${!parts[@]}"; do part "${parts[${index}]}" $((port + index)) & runs+=($!); done
     for run in "${runs[@]}"; do wait "${run}" || fails=1; done

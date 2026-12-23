@@ -80,6 +80,37 @@ const saw = z.number().int().nonnegative().optional();
 /** dima's, by name; the server has each before the words come. An older build reads the words alone */
 const pictures = z.array(pictureName).optional();
 
+/** an agent asks him: he can tick it, ask for another round, or write. Its own pick is what a tick says yes to */
+const asks = z.object({
+  pick: z
+    .string()
+    .trim()
+    .min(1)
+    .max(300)
+    .refine((pick) => !UNSEEN.test(pick.replaceAll(IN_EMOJI, '')), {
+      message:
+        'it holds a mark that nobody can see, so he could not tell what he ticks',
+    })
+    .optional(),
+});
+const UNSEEN = /[\p{Cf}\p{Default_Ignorable_Code_Point}]/u;
+/** these two make an emoji whole */
+const IN_EMOJI = /\u200D|\uFE0F/gu;
+/** his word on one that asks; `off` takes the last one back */
+const mark = z.enum([ 'tick', 'replay', 'off' ]);
+
+/** a mark with no words of his: an older build reads these as his answer */
+export const wordsOfMark = (
+  is: z.infer<typeof mark>,
+  pick: string | undefined,
+) => {
+  if (is === 'tick') return pick === undefined ? 'yes' : `yes: ${ pick }`;
+
+  return is === 'replay'
+    ? 'another round, please'
+    : 'not yet, I take that back';
+};
+
 /** the comments one handover took; printed again, nothing of it is written down as read */
 export const handedOverBody = z.object({
   handover: z.string(),
@@ -98,6 +129,7 @@ export const commentWrite = z.discriminatedUnion('kind', [
   z.object({
     address: addressBody,
     ask:     askSaidOn.optional(),
+    asks:    asks.optional(),
     board:   z.string(),
     /** which of the drawings that had the canvas's name, from 0; the server says it */
     drawing: z.number().int().optional(),
@@ -110,7 +142,17 @@ export const commentWrite = z.discriminatedUnion('kind', [
   }),
   /** with no `pictures` it keeps the ones it has */
   z.object({ comment, id, kind: z.literal('reword'), pictures, text: words }),
-  z.object({ comment, id, kind: z.literal('reply'), pictures, text: words }),
+  z.object({
+    /** an agent's next round on one that asks, with its new pick */
+    asks: asks.optional(),
+    comment,
+    id,
+    kind: z.literal('reply'),
+    mark: mark.optional(),
+    pictures,
+    saw,
+    text: words,
+  }),
   /** `text` is '' for none */
   z.object({ comment, id, kind: z.literal('resolve'), pictures, saw, text }),
   z.object({ comment, id, kind: z.literal('reopen'), saw }),
@@ -145,6 +187,7 @@ export const canvasCommentsBody = z.object({
     .array(
       z.discriminatedUnion('kind', [
         z.object({
+          asks:    asks.optional(),
           /** the drawing he saw as he pressed the spot: another may have its name once the words land. An agent names none and means the one that is there */
           drawing: z.number().int().min(0).optional(),
           id,
@@ -230,6 +273,12 @@ export interface CommentWord {
   at:        string;
   by:        string;
   kind:      'open' | 'reopen' | 'reply' | 'resolve';
+  /** his word on what was asked; `text` is '' when he said nothing beside it */
+  mark?:     z.infer<typeof mark> | undefined;
+  /** the agent proposed nothing, so his tick is no yes: his words with it, or before it, are the answer */
+  isAnswer?: boolean | undefined;
+  /** an agent's own pick, for what it asks here */
+  pick?:     string | undefined;
   /** by name for the page, by path for an agent */
   pictures?: readonly string[] | undefined;
   text:      string;
@@ -239,6 +288,8 @@ export interface CommentView {
   address:    Address;
   /** the ask it answers: he wrote it from there while the ask had no pin */
   ask:        AskSaidOn | undefined;
+  /** an agent asks him something here, and where his answer stands; none is a plain comment */
+  asks?:      { is: 'open' | 'replay' | 'ticked'; pick?: string | undefined };
   /** his last word is an answer to this agent */
   asker:      string | undefined;
   board:      string;

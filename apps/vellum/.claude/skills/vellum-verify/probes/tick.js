@@ -4,7 +4,11 @@
   const hint = document.getElementById(button.getAttribute('aria-describedby'));
 
   return [
-    button.textContent,
+    // the key drawn on it is none of its words
+    [ ...button.childNodes ]
+      .filter(({ nodeName }) => nodeName !== 'KBD')
+      .map(({ textContent }) => textContent)
+      .join(''),
     button.disabled ? 'off' : 'on',
     hint.textContent,
   ].join(', ');

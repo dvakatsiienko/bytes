@@ -476,7 +476,7 @@ if (part === 'line') {
     'an agent answered: the closed comment still says how many he added; one he opened with a picture alone is called by it, and its new words start empty',
     answered.endsWith('thank you\n2 pictures') &&
       topic.match(/1 picture/gu)?.length === 1 &&
-      !topic.startsWith(`#${ own }\n\nsee the picture`) &&
+      !/^\d+\s*see the picture/u.test(topic) &&
       anew.words === '',
     answered,
     topic,
@@ -567,6 +567,8 @@ if (part === 'line') {
   for (const act of [ 'resolve', 'away' ]) {
     const next = await ask(`And ${ act }?`);
     open(next);
+    // «resolve» takes no press in the first 0.4 s of a page: no hand is that fast, this one is
+    await rest(500);
     press(await lineAt());
     type('with it');
     pasteLarge(act);

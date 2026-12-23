@@ -14,6 +14,7 @@ import type {
   Landed,
 } from '../wire/index.ts';
 import { canvasComments, waitOnCanvas } from './canvas-comments.ts';
+import { asksOf } from './comments.ts';
 import { ensureServer, origin } from './ensure-server.ts';
 import { takePicture } from './picture.ts';
 import { warnBroken } from './words.ts';
@@ -62,7 +63,7 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
   ${ CANVAS } <name> comments --as <name> [5 7]
                                    what is said on it, every open comment or these; and claim, answer (lines on the
                                    standard input) and open <id|x,y> <words>, your question
-                                   first, as with comments <job>
+                                   first, --ask or --pick when he can tick it, as with comments <job>
   ${ CANVAS } <name> wait --as <name>   a block each time dima calls an agent, until stopped; run it under Monitor
   ${ CANVAS } <name> kept               the drawings a checkout or a hand replaced, and what gives one back
   ${ CANVAS } <name> give-back <n>      that one again
@@ -120,6 +121,7 @@ export const canvas = async (args: string[]) => {
     }
     case 'comments':
       return canvasComments({ call, name }, by(), {
+        asks:    asksOf({ ask: flags.ask !== undefined, pick: flags.pick }),
         section: flags.in,
         words:   rest,
       });
@@ -560,6 +562,10 @@ const split = (args: readonly string[]) => {
       continue;
     }
     const flag = FLAGS.find((one) => arg === `--${ one }`);
+    if (flag === 'ask') {
+      flags.ask = '';
+      continue;
+    }
     const value = args[ at + 1 ];
     if (!flag || value === undefined)
       throw new Error(
@@ -575,21 +581,25 @@ const split = (args: readonly string[]) => {
 };
 const FLAGS = [
   'as',
+  'ask',
   'board',
   'edit',
   'from',
   'in',
   'line',
   'look',
+  'pick',
   'size',
   'to',
 ] as const;
+/** what goes with words, and never with a part */
+const SPOKEN: readonly (typeof FLAGS)[ number ][] = [ 'as', 'ask', 'pick' ];
 /** the flags of each verb, and how many words after it when they are counted; the server knows which fields a changed part has */
 const TAKEN: Record<
   string,
   { flags: readonly (typeof FLAGS)[ number ][]; words?: number }
 > = {
-  add:           { flags: FLAGS.filter((one) => one !== 'as') },
+  add:           { flags: FLAGS.filter((one) => !SPOKEN.includes(one)) },
   'add arrow':   { flags: [ 'edit', 'line' ] },
   'add board':   { flags: [ 'board', 'edit', 'in', 'size' ] },
   'add box':     { flags: [ 'edit', 'in', 'look', 'size' ] },
@@ -597,18 +607,20 @@ const TAKEN: Record<
   'add section': { flags: [ 'edit', 'in', 'size' ] },
   'add text':    { flags: [ 'edit', 'in', 'size' ] },
   check:         { flags: [], words: 0 },
-  change:        { flags: FLAGS.filter((one) => one !== 'as' && one !== 'in') },
-  comments:      { flags: [ 'as', 'in' ] },
-  delete:        { flags: [ 'edit' ], words: 1 },
-  draw:          { flags: [], words: 2 },
-  free:          { flags: [ 'edit' ], words: 1 },
-  'give-back':   { flags: [], words: 1 },
-  kept:          { flags: [], words: 0 },
-  picture:       { flags: [], words: 2 },
-  move:          { flags: [ 'edit', 'in' ], words: 2 },
-  new:           { flags: [], words: 1 },
-  tidy:          { flags: [ 'edit' ], words: 1 },
-  undo:          { flags: [ 'edit' ], words: 1 },
-  wait:          { flags: [ 'as' ], words: 0 },
+  change:        {
+    flags: FLAGS.filter((one) => !SPOKEN.includes(one) && one !== 'in'),
+  },
+  comments:    { flags: [ 'as', 'ask', 'in', 'pick' ] },
+  delete:      { flags: [ 'edit' ], words: 1 },
+  draw:        { flags: [], words: 2 },
+  free:        { flags: [ 'edit' ], words: 1 },
+  'give-back': { flags: [], words: 1 },
+  kept:        { flags: [], words: 0 },
+  picture:     { flags: [], words: 2 },
+  move:        { flags: [ 'edit', 'in' ], words: 2 },
+  new:         { flags: [], words: 1 },
+  tidy:        { flags: [ 'edit' ], words: 1 },
+  undo:        { flags: [ 'edit' ], words: 1 },
+  wait:        { flags: [ 'as' ], words: 0 },
 };
 type Flags = Partial<Record<(typeof FLAGS)[ number ], string>>;

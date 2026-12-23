@@ -21,6 +21,7 @@ import { post, readFromServer } from './client.ts';
 import {
   describeAnswering,
   describeComment,
+  hintOnAsking,
   hintOnTopic,
   jobCall,
 } from './comment-words.ts';
@@ -32,7 +33,11 @@ export const comments = async (jobDir: string, args: string[]) => {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
     args,
-    options:          { as: { type: 'string' } },
+    options:          {
+      as:   { type: 'string' },
+      ask:  { type: 'boolean' },
+      pick: { type: 'string' },
+    },
   });
   const by = values.as?.trim().toLowerCase();
   if (!by || by === 'dima')
@@ -40,7 +45,7 @@ export const comments = async (jobDir: string, args: string[]) => {
       'comments needs --as <your name>, e.g. --as clio: dima reads it under your words',
     );
 
-  return runComments(deskOf(jobDir), by, positionals);
+  return runComments(deskOf(jobDir), by, positionals, asksOf(values));
 };
 
 const deskOf = (jobDir: string): CommentDesk => {
@@ -51,7 +56,7 @@ const deskOf = (jobDir: string): CommentDesk => {
 
       return `${ origin }${ comment === undefined ? commentsPath(job) : commentPath(job, comment) }`;
     },
-    open: (by, args) => open(jobDir, desk, by, args),
+    open: (by, args, asks) => open(jobDir, desk, by, args, asks),
     post: (call, body) => post(jobDir, call, body),
   };
 
@@ -63,8 +68,13 @@ export const runComments = (
   desk: CommentDesk,
   by: string,
   positionals: string[],
+  asks?: Asks,
 ) => {
   const [ verb = '', ...rest ] = positionals;
+  if (asks && verb !== 'open')
+    throw new Error(
+      '--ask and --pick go with open; the pick of a next round is a line of answer: #7 pick <yours>',
+    );
 
   switch (verb) {
     case 'claim':
@@ -72,10 +82,23 @@ export const runComments = (
     case 'answer':
       return answer(desk, by);
     case 'open':
-      return desk.open(by, rest);
+      return desk.open(by, rest, asks);
     default:
       return list(desk, by, positionals);
   }
+};
+
+/** `--pick` says what the agent would take, so it asks too */
+export const asksOf = (flags: {
+  ask?:  boolean | undefined;
+  pick?: string | undefined;
+}): Asks | undefined => {
+  if (flags.pick === undefined) return flags.ask ? {} : undefined;
+  const pick = flags.pick.trim();
+  if (pick === '' || pick.includes('\n'))
+    throw new Error('--pick is your own answer to what you ask, in one line');
+
+  return { pick };
 };
 
 /** all that is open, every time; it uses up nothing */
@@ -130,7 +153,7 @@ const claim = async (desk: CommentDesk, by: string) => {
   );
 };
 
-/** many answers in one call, from the standard input: `#5 resolve …`, `#7 reply …`, `#8 reopen` */
+/** many answers in one call, from the standard input: `#5 resolve …`, `#7 reply …`, `#7 pick …`, `#8 reopen` */
 const answer = async (desk: CommentDesk, by: string) => {
   if (process.stdin.isTTY)
     throw new Error(
@@ -160,11 +183,23 @@ export const parseAnswers = (input: string): AnswerWrite[] => {
   const answers: {
     comment: number;
     kind:    AnswerWrite[ 'kind' ];
+    pick?:   string;
     text:    string;
   }[] = [];
 
   for (const line of input.split('\n')) {
     const start = ANSWER_START.exec(line)?.groups;
+    if (start?.verb === 'pick') {
+      const about = answers.at(-1);
+      const pick = start.text?.trim();
+      if (about?.comment !== Number(start.number) || about.kind !== 'reply')
+        throw new Error(
+          `a pick goes right under the reply it belongs to: ${ line }\n${ ANSWER_SHAPE }`,
+        );
+      if (!pick) throw new Error(`#${ start.number } pick has no words`);
+      about.pick = pick;
+      continue;
+    }
     if (start) {
       const kind = start.verb as AnswerWrite[ 'kind' ];
       answers.push({
@@ -176,15 +211,17 @@ export const parseAnswers = (input: string): AnswerWrite[] => {
     }
     if (NUMBER_START.test(line))
       throw new Error(
-        `this line has no resolve, reply or reopen after its number: ${ line }\n${ ANSWER_SHAPE }\nwords of the answer above it start with a space`,
+        `this line has no resolve, reply, pick or reopen after its number: ${ line }\n${ ANSWER_SHAPE }\nwords of the answer above it start with a space`,
       );
     const last = answers.at(-1);
+    if (last?.pick !== undefined && line.trim() !== '')
+      throw new Error(`a pick is one line, and this one is after it: ${ line }`);
     if (last) last.text += `\n${ line }`;
     else if (line.trim() !== '')
       throw new Error(`this line answers no comment: ${ line }\n${ ANSWER_SHAPE }`);
   }
 
-  return answers.map(({ comment, kind, text }) => {
+  return answers.map(({ comment, kind, pick, text }) => {
     const words = text.trim();
     if (kind === 'reply' && words === '')
       throw new Error(`#${ comment } reply has no words`);
@@ -195,15 +232,22 @@ export const parseAnswers = (input: string): AnswerWrite[] => {
 
     return kind === 'reopen'
       ? { comment, id: randomUUID(), kind }
-      : { comment, id: randomUUID(), kind, text: words };
+      : {
+          ...(pick === undefined ? {} : { asks: { pick } }),
+          comment,
+          id:   randomUUID(),
+          kind,
+          text: words,
+        };
   });
 };
 const ANSWER_START =
-  /^\s*#(?<number>\d+)\s+(?<verb>resolve|reply|reopen)\b[ \t:]*(?<text>.*)$/u;
+  /^\s*#(?<number>\d+)\s+(?<verb>resolve|reply|reopen|pick)\b[ \t:]*(?<text>.*)$/u;
 /** meant for a comment, with a slip in the verb: never glued onto the one above */
 const NUMBER_START = /^#\d+\b/u;
 const ANSWER_SHAPE = `  #5 resolve what you did
   #7 reply your question
+  #7 pick what you would take, when #7 was opened with --ask
   #8 reopen`;
 const DONE = { reopen: 'opened again', reply: 'answered', resolve: 'resolved' };
 
@@ -218,6 +262,7 @@ const open = async (
   desk: CommentDesk,
   by: string,
   args: string[],
+  asks: Asks | undefined,
 ) => {
   const [ boardName, element, ...said ] = args;
   const text = said.join(' ').trim();
@@ -269,6 +314,7 @@ const open = async (
     writes: [
       {
         address,
+        ...(asks ? { asks } : {}),
         board: board.file,
         // the same words on the same element again, a call run twice, are the same comment until it is resolved
         id:    createHash('sha1')
@@ -279,11 +325,31 @@ const open = async (
       } satisfies CommentWrite,
     ],
   });
+  if (written && 'comment' in written) checkAsks(known, written.comment, asks);
   if (written && 'comment' in written)
     console.log(
-      `vellum: #${ written.comment } is on ${ board.name }, ${ address.name }; dima finds it under «needs you»: ${ desk.link(written.comment) }${ hintOnTopic(text) }`,
+      `vellum: #${ written.comment } is on ${ board.name }, ${ address.name }; dima finds it under «needs you»: ${ desk.link(written.comment) }${ hintOnTopic(text) }${ asks ? '' : hintOnAsking(text) }`,
     );
   else throw new InputError(`not opened: ${ written?.why }`);
+};
+
+type Asks = NonNullable<Extract<CommentWrite, { kind: 'open' }>[ 'asks' ]>;
+
+/** the same words again are the same comment: a flag added to them would be lost in silence */
+export const checkAsks = (
+  known: readonly CommentView[],
+  number: number,
+  asks: Asks | undefined,
+) => {
+  const before = known.find((comment) => comment.number === number);
+  if (
+    before &&
+    ((before.asks === undefined) !== (asks === undefined) ||
+      before.words[ 0 ]?.pick !== asks?.pick)
+  )
+    throw new InputError(
+      `#${ number } is open with these words already, ${ before.asks ? 'with another --ask or --pick' : 'as a plain comment' }: resolve it and open it again`,
+    );
 };
 
 /** where comments lie, and how they are reached */
@@ -292,6 +358,6 @@ export interface CommentDesk {
   call: string;
   /** what dima presses to see it: one comment, or the list of them */
   link: (comment?: number) => string;
-  open: (by: string, args: string[]) => Promise<void>;
+  open: (by: string, args: string[], asks: Asks | undefined) => Promise<void>;
   post: <T>(call: string, body: object) => Promise<T>;
 }

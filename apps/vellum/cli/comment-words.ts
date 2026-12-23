@@ -10,6 +10,7 @@ export const describeComment = (comment: CommentView, reader?: string) => {
     address,
     ask,
     asker,
+    asks,
     board,
     claim,
     number,
@@ -23,10 +24,26 @@ export const describeComment = (comment: CommentView, reader?: string) => {
     if (state === 'taken back')
       return 'taken back by dima: drop it, there is nothing to answer';
     if (state === 'resolved') return `resolved by ${ words.at(-1)?.by }`;
-    if (turn === 'dima') return 'waits for dima';
+    if (turn === 'dima') {
+      if (!asks) return 'waits for dima';
 
-    if (isAnswerToOther(comment, reader ?? ''))
-      return `${ asker } asked this, so it waits for ${ asker }`;
+      return words.at(-1)?.by === 'dima'
+        ? 'open: waits for dima, and his words are no answer until he ticks it'
+        : 'open: waits for dima';
+    }
+    const isOthers = isAnswerToOther(comment, reader ?? '');
+    const elses = isOthers
+      ? `${ asker } asked this, so it waits for ${ asker }`
+      : claim && claim.by !== reader
+        ? `${ claim.by } is on it until ${ clockOf(claim.until).slice(-5) }`
+        : undefined;
+    // «no, leave it» comes with a tick too, so his words say what to do
+    if (asks?.is === 'ticked' && words.at(-1)?.isAnswer)
+      return `answered: ${ elses ?? 'do what his words say, then resolve it' }`;
+    if (asks && asks.is !== 'open')
+      return `${ SAYS[ asks.is ](asks.pick) }: ${ elses ?? NEXT[ asks.is ] }`;
+
+    if (elses !== undefined) return elses;
 
     if (asker !== undefined && asker === reader)
       return 'waits for you: it answers your question';
@@ -53,21 +70,48 @@ export const describeComment = (comment: CommentView, reader?: string) => {
           '  its element is not in the file as it is drawn, so only the drawn board tells whether it is still there',
         ]
       : []),
-    ...words.flatMap(({ at, by, kind, pictures = [], text }) => {
-      const did = {
-        open:    '',
-        reopen:  ' opened it again',
-        reply:   '',
-        resolve: ' resolved it',
-      }[ kind ];
+    ...words.flatMap(
+      ({ at, by, isAnswer, kind, mark, pick, pictures = [], text }) => {
+        const did = mark
+          ? MARKED[ mark === 'tick' && isAnswer ? 'answer' : mark ]
+          : {
+              open:    '',
+              reopen:  ' opened it again',
+              reply:   '',
+              resolve: ' resolved it',
+            }[ kind ];
 
-      return [
-        `  ${ clockOf(at) }  ${ by }${ did }${ text ? `: ${ indent(text, 20) }` : '' }`,
-        ...pictures.map((path) => `${ ' '.repeat(20) }picture: ${ path }`),
-      ];
-    }),
+        return [
+          `  ${ clockOf(at) }  ${ by }${ did }${ text ? `: ${ indent(text, 20) }` : '' }`,
+          ...(pick === undefined
+            ? []
+            : [
+                `${ ' '.repeat(20) }${ by } would take: ${ oneLine(pick, MOST_NAME) }`,
+              ]),
+          ...pictures.map((path) => `${ ' '.repeat(20) }picture: ${ path }`),
+        ];
+      },
+    ),
     `  ${ standing }`,
   ].join('\n');
+};
+
+const MARKED = {
+  answer: ' answered',
+  off:    ' took his answer back',
+  replay: ' wants another round',
+  tick:   ' ticked it',
+};
+const SAYS = {
+  replay: () => 'replay',
+  ticked: (pick: string | undefined) =>
+    pick === undefined
+      ? 'ticked'
+      : `ticked, yes to «${ oneLine(pick, MOST_NAME) }»`,
+};
+const NEXT = {
+  replay: 'reply with the next round, and its pick',
+  ticked: 'do it, then resolve it',
 };
 
 /** the command that reads and answers the comments of a job */
@@ -80,11 +124,27 @@ export const describeAnswering = (
   by: string,
   comments: readonly CommentView[],
 ) => {
-  const [ one, other ] = comments
-    .filter(
-      (comment) => comment.turn === 'agent' && !isAnswerToOther(comment, by),
-    )
+  const waiting = comments.filter(
+    (comment) =>
+      comment.turn === 'agent' &&
+      !isAnswerToOther(comment, by) &&
+      (!comment.claim || comment.claim.by === by),
+  );
+  const nextRounds = waiting.flatMap(({ asks, number }) =>
+    asks?.is === 'replay'
+      ? [
+          `#${ number } reply your next question\n#${ number } pick what you would take`,
+        ]
+      : [],
+  );
+  const [ one, other ] = waiting
+    .filter(({ asks }) => asks?.is !== 'replay')
     .map(({ number }) => number);
+  if (nextRounds.length > 0)
+    return `answer them in one call, a line each (more lines below one belong to it):
+${ call } answer --as ${ shellWord(by) } <<'EOF'
+${ [ ...(one === undefined ? [] : [ `#${ one } resolve what you did` ]), ...nextRounds ].join('\n') }
+EOF`;
   if (one === undefined) return '';
 
   const second =
@@ -157,5 +217,10 @@ export const hintOnTopic = (text: string) => {
     ? '\n        hint: your question is not the first sentence, and dima sees that one first; next time begin with it'
     : '';
 };
+/** he can only tick what an agent says it asks, and nobody guesses that from its words */
+export const hintOnAsking = (text: string) =>
+  text.split(/\s+/u).some((word) => /\?["»”')]*$/u.test(word))
+    ? '\n        hint: it reads like a question; next time --ask, or --pick "<yours>", lets dima answer it with one tick'
+    : '';
 /** not the one inside an address */
 const isQuestion = (sentence: string) => /\?(?!\w)/u.test(sentence);

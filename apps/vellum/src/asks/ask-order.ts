@@ -37,14 +37,6 @@ export const looseCommentsOf = ({
 }: Pick<JobView, 'asks' | 'unsentComments'>) =>
   openCountOf(asks) === 0 ? unsentComments : 0;
 
-/** a held key repeats, and a focused button takes each repeat as a press */
-export const ignoreRepeat = (event: {
-  preventDefault: () => void;
-  repeat:         boolean;
-}) => {
-  if (event.repeat) event.preventDefault();
-};
-
 /** no answer goes here: its pin is gone, or its round is cleared */
 export const isLocked = (ask: AskView) =>
   ask.isMoved || ask.state === 'cleared';

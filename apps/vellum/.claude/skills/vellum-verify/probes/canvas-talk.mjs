@@ -721,7 +721,7 @@ try {
     () =>
       js(() =>
         [ ...document.querySelectorAll('[data-comment]') ].map((row) => ({
-          first: row.innerText.split('\n').filter(Boolean)[ 1 ],
+          first: row.innerText.split('\n').find(Boolean),
           isLast:
             Math.abs(
               row.querySelector(':scope > a').getBoundingClientRect().bottom -

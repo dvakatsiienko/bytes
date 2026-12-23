@@ -61,7 +61,7 @@ Where an ask's replies leave it — the option he picked, by its words, or «you
 _Avoid_: vote, verdict
 
 **Tick**:
-Dima's word that an ask is answered: it makes the ask **ready**. A pick or a note alone leaves the ask open, and any change after the tick takes it off; the tick needs a pick, «you decide» or a note.
+Dima's word that an ask is answered: it makes the ask **ready**. A pick or a note alone leaves the ask open, and any change after the tick takes it off; the tick needs a pick, «you decide» or a note. On a comment that asks it is a yes, to the agent's pick when it has one, and needs nothing else; with no pick and words of his beside it, those words are the answer.
 _Avoid_: submit, confirm, approve
 
 **Taken back**:
@@ -104,7 +104,7 @@ The highlight vellum draws over a pinned element when a deep link opens it; draw
 _Avoid_: focus ring, outline
 
 **Lamp**:
-The one purple dot of the panel: it is on what is open, or on the first thing that waits for dima, and on a job that waits. The ring and the line to it are its light.
+The one purple mark of the panel, a dot on an ask, its number on a comment: it is on what is open, or on the first thing that waits for dima, and on a job that waits. The ring and the line to it are its light.
 _Avoid_: dot, badge, highlight
 
 **Hidden number**:
@@ -123,12 +123,20 @@ _Avoid_: title, subject
 Words on one element of a board, or on a part or an empty spot of a canvas, by dima or an agent, with the answers under it. It has a number of its own in the job or the canvas, `#5`, never given out again, and it outlives the round.
 _Avoid_: ask (that is the designer's question with options), note, thread
 
+**Comment that asks**:
+An agent's comment it opened as a question to dima, with its own pick or none. He ticks it, asks for a replay, or writes; the agent's next question stands under the same number.
+_Avoid_: ask (that is the designer's, with options), poll
+
+**Replay**:
+Dima's word that a comment that asks needs another round: the question comes back changed, with his words in mind.
+_Avoid_: retry, reject, no
+
 **Added picture**:
 A picture dima put with his words on a comment. It has a name of its own, a file beside the comments, and is safe in the browser until the server has it.
 _Avoid_: attachment, image, picture (alone: that is also a board's or a canvas's)
 
 **Turn**:
-Whose word a comment waits for: an agent's after dima spoke or anybody reopened it, dima's after an agent spoke, nobody's once it is resolved.
+Whose word a comment waits for: an agent's after dima spoke or anybody reopened it, dima's after an agent spoke, nobody's once it is resolved. One that asks waits for dima until he ticks it or wants a replay, whatever he wrote; one he opened again after it was resolved waits for an agent.
 _Avoid_: status, assignee
 
 **Claim**:

@@ -97,7 +97,18 @@ export const Keys = (props: { shows: 'asks' | 'canvas' | 'comments' }) => {
                   <CornerDownLeftIcon />
                 </Kbd>
               </dt>
-              <dd>answer</dd>
+              <dd>answer; on a question, tick</dd>
+              <dt>
+                <Kbd>a</Kbd>
+              </dt>
+              <dd>replay: another round of a question</dd>
+              <dt>
+                <Kbd>⌘</Kbd>{ ' ' }
+                <Kbd>
+                  <CornerDownLeftIcon />
+                </Kbd>
+              </dt>
+              <dd>tick and send now, or hold the tick</dd>
               <dt>
                 <Kbd>r</Kbd>
               </dt>
@@ -169,6 +180,10 @@ const CanvasKeys = () => {
         <Kbd>j</Kbd> <Kbd>k</Kbd>
       </dt>
       <dd>next, previous comment</dd>
+      <dt className = 'flex items-center gap-1.5'>
+        <Kbd>enter</Kbd> <Kbd>a</Kbd>
+      </dt>
+      <dd>on an open question: tick it, or ask for another round</dd>
       <dt>
         <Kbd>r</Kbd>
       </dt>

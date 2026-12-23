@@ -233,13 +233,34 @@
   - and after Enter on an answer to one that waited for him, or a resolve, the next one that waits for him opens by itself
   - and one an agent resolved stays until he opened it and left it, or pressed «seen all»; the resolved ones show again on demand
   - and one with a word of his says where that is, in a word or two: not sent, sent, read by the designer, clio is on it, waiting for clio
-  - and a comment begins with its topic, the words that opened it, in the largest letters of the list, three lines of them until it is open; its number stands by its mark, and on a canvas it is the same
+  - and a comment begins with its topic, the words that opened it, in the largest letters of the list, three lines of them until it is open; its number stands in its mark, drawn as on the board, and on a canvas it is the same
   - and what it is on stands last, small, as the link to it: the element as he would name it, «reset button in footer», its board, «moved» or «gone», and where his word is; a name too long loses its middle on screen, and is copied and read aloud whole
+  - decision: the number in the mark and the mark in the first line, so nothing stands empty under it; no line of help under the answer; tick and replay side by side under the line, one look, the tick lit only when its tap sends the round (dima, 2026-12-23)
   - decision: the topic first and the element last, since the element's line hid the question (dima, 2026-12-23)
   - and his own comment with no answer yet offers «add to it» and «take back», nothing to answer or resolve
   - given his answer to a question clio opened
   - then it waits for clio until she has read it, whoever else was given it: it counts as nothing to send, the designer's block says «clio asked», and `comments --as clio` has it first
   - and one no agent has read can be reworded, one no agent has answered can be taken back
+- ✅ a comment that asks him takes orbit's answers
+  - makes: a line for each tick, replay or taking back, beside his other words on the comment
+  - given an agent's comment that it opened as a question, on a board or on a drawing, with what the agent would take or without
+  - when dima presses «tick», or Enter
+  - then it reads «ready» at once, his words in the line go with it, and it goes with the next send; the same press takes it back, with no trace while no agent was told
+  - and a hold of 1.1 s, or ⌘Enter, sends it at once; a hold let go late does nothing
+  - and where the agent proposed nothing, a tick on words of his, typed with it or said before, reads «answered» on the page, and the agent is told to do what they say
+  - and «replay», key `a`, asks for another round, with his words or none; the agent's next question stands under the same number, with its own pick, and what he said to the one before is no answer to it
+  - and what he says on one an agent resolved opens it again for an agent, ticked or not
+  - and words he left in the line with no tick stay there, on one he ticked before too, through a reload too, and its row says «words, not ticked» and the bar names it, «not ticked: your words on #3», under the asks and on a drawing too: no file has them, the comment still waits for him, and no send takes them
+  - and the next one that waits for him opens by itself, and a press in the first 0.4 s of that one, or of the list, answers and resolves nothing, nor one that comes that soon after the agent said more: his words stay in the line
+  - and a key pressed while a live board has the focus, or while a board on the drawing is awake, answers nothing
+  - given a dead server, a reload or a second tab between the tick and the send
+  - then both land, once, in their order
+  - given a tick on its way when the agent asks anew
+  - then it is refused in words, the send behind it waits too, his words can still be saved alone, and nothing presses it again on the new question
+  - and no other agent starts a next round over an answer the one that asked has not read; it may resolve it
+  - and a comment opened as a plain one, by an older build too, has no tick, and Enter goes to its line
+  - decision: only the agent says that it asks, never a «?» (dima's tick, 2026-12-23)
+  - decision: a tick here is no part of the round, which still goes with its last ask; «resolve» stays, to close a question with no answer (codie, 2026-12-23)
 - ✅ his own pictures with his words
   - makes: a file a picture, in `studio/jobs/<job>/replies/pictures/`, or beside a canvas's comments in `~/.local/share/vellum/canvases/<repo>/<name>/pictures/`; no clear takes one
   - given a line for a comment, on a board or a drawing: a new one, an answer, new words
@@ -428,6 +449,7 @@
   - and the same answers again add nothing; one it cannot answer is named, exit 1, and the others land; a line that starts with a number and no verb stops the call
   - and `vellum comments <job> --as <name>` lists all that is open every time; one dima took back or resolved since is told once more
   - and `open` leaves a comment of its own on the element it names, once however often it runs, anew after dima resolved it; words that fit several elements list them; its help says to begin with the question, and one that asks only further down is opened all the same, with a hint
+  - and `--ask`, or `--pick` with what it would take, lets dima tick it; a list prints «open», «ticked» or «replay» beside his words and what to do next, and a `pick` line under a `reply` is the next round's own; a tick resolves nothing, the agent does once it is done
   - decision: an agent says its name in every call, dima reads it under the words
 - ✅ the designer finds what dima said
   - when it runs `vellum replies`

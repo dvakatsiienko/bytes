@@ -42,6 +42,7 @@ export {
   isAnswerToOther,
   isSaidOn,
   readCommentsBody,
+  wordsOfMark,
 } from './comments.ts';
 export type {
   AskedWrite,

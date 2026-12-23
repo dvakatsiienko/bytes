@@ -48,12 +48,16 @@ const usage = `vellum <verb> <job dir> — the agents' side of vellum
                                    many answers in one call, lines on the standard input:
                                      #5 resolve <what you did>
                                      #7 reply <your question>, and it waits for dima
+                                     #7 pick <what you would take>, the next round of one opened with --ask
                                      #8 reopen
                                    the same call again adds nothing; a refused one is named, exit 1
   comments <job> open --as <name> <board> <element> <words>
                                    a comment of your own; <element> is its data-vellum number, its id or
                                    words on it, and one that fits several lists them. begin with your
                                    question: dima sees the first words, large, before anything else
+      … --ask                      it asks him: he can tick it or press «replay», another round. --pick "<yours>"
+                                   says what you would take, and a tick is a yes to that. a list prints where
+                                   it stands: open, ticked, answered or replay. resolve one once you did what he ticked
 
 ${ canvasUsage }
 

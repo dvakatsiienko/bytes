@@ -6,16 +6,12 @@ import { CheckIcon, MapPinOffIcon } from 'lucide-react';
 import type { BoardView } from '../../wire/index.ts';
 import { boardPath, commentPath } from '../../wire/index.ts';
 import { AskLink } from '@/asks/ask-link';
-import {
-  ignoreRepeat,
-  isLocked,
-  isOwnAnswer,
-  isSent,
-} from '@/asks/ask-order.ts';
+import { isLocked, isOwnAnswer, isSent } from '@/asks/ask-order.ts';
 import { reopenAsk } from '@/asks/client.ts';
 import { NoteLine } from '@/asks/note-line';
 import { clockOf } from '@/clock';
 import { handleLinkClick } from '@/nav';
+import { ignoreRepeat } from '@/tick';
 import { LinkedWords, plainWords, WordCard } from '@/words';
 
 /** one ask, open: its options, its notes and what became of the answer */

@@ -67,6 +67,8 @@ export const writeComments = async (
         : { id, why: `the id ${ id } belongs to something said before` };
     if (author !== DIMA && picturesIn(write).length > 0)
       return { id, why: 'only dima adds pictures' };
+    if (author === DIMA && 'asks' in write && write.asks)
+      return { id, why: 'only an agent asks for a tick' };
     if (!picturesIn(write).every(hasPicture)) return { id, why: PICTURE_GONE };
     const line = { at: now.toISOString(), author };
     if (write.kind === 'open') {

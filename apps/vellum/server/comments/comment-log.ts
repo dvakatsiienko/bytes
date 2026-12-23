@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { commentWrite } from '../../wire/index.ts';
+import { commentWrite, wordsOfMark } from '../../wire/index.ts';
 import type {
   CanvasArrival,
   CommentView,
@@ -70,6 +70,7 @@ export const addLine = (comments: Comments, line: CommentLine) => {
     comments.set(line.comment, {
       address:    line.address,
       ask:        line.ask,
+      asks:       line.asks && { is: 'open', pick: line.asks.pick },
       board:      line.board,
       claim:      undefined,
       drawing:    line.drawing ?? 0,
@@ -78,13 +79,20 @@ export const addLine = (comments: Comments, line: CommentLine) => {
       behind:     new Set(),
       isUnlinked: line.author === DESIGNER,
       isUnsent:   line.author === DIMA,
+      isMarkTold: false,
+      isReopened: false,
       isOwed:     false,
       number:     line.comment,
       readAt:     undefined,
       readers:    new Set(line.author === DIMA ? [] : [ line.author ]),
       spot:       line.spot,
       state:      'open',
-      words:      [ wordOf(line, 'open', line.text, line.pictures) ],
+      words:      [
+        {
+          ...wordOf(line, 'open', line.text, line.pictures),
+          ...(line.asks?.pick === undefined ? {} : { pick: line.asks.pick }),
+        },
+      ],
     });
 
     return;
@@ -135,7 +143,22 @@ const change = (
       break;
     }
     case 'reply':
-      comment.words.push(wordOf(line, 'reply', line.text, line.pictures));
+      if (isDima && comment.asks) {
+        comment.isNew = false;
+        markAs(comment, comment.asks, line, dimaSpoke);
+        break;
+      }
+      comment.words.push({
+        ...wordOf(line, 'reply', line.text, line.pictures),
+        ...(line.asks?.pick === undefined ? {} : { pick: line.asks.pick }),
+      });
+      // its next round: what he said to the one before is no answer to this one
+      if (comment.asks) {
+        comment.asks = { is: 'open', pick: line.asks?.pick };
+        comment.isMarkTold = false;
+        comment.isReopened = false;
+        comment.unmarked = undefined;
+      }
       if (isDima) {
         comment.state = 'open';
         comment.isNew = false;
@@ -152,6 +175,10 @@ const change = (
       }
       break;
     case 'resolve':
+      if (comment.asks) comment.asks = { ...comment.asks, is: 'open' };
+      comment.isMarkTold = false;
+      comment.isReopened = false;
+      comment.unmarked = undefined;
       comment.words.push(wordOf(line, 'resolve', line.text, line.pictures));
       comment.state = 'resolved';
       comment.isNew = !isDima;
@@ -167,20 +194,13 @@ const change = (
     case 'reopen':
       comment.words.push(wordOf(line, 'reopen', ''));
       comment.isDoneNews = false;
+      comment.isReopened = isDima;
       comment.state = 'open';
       comment.isNew = false;
       if (isDima) dimaSpoke();
       break;
     case 'remove':
-      comment.before = {
-        behind:     comment.behind,
-        claim:      comment.claim,
-        isDoneNews: comment.isDoneNews,
-        isOwed:     comment.isOwed,
-        isUnlinked: comment.isUnlinked,
-        isUnsent:   comment.isUnsent,
-        readAt:     comment.readAt,
-      };
+      comment.before = standOf(comment);
       comment.state = 'taken back';
       comment.claim = undefined;
       dimaSpoke();
@@ -203,6 +223,8 @@ const change = (
       break;
     case 'read':
       comment.before = undefined;
+      comment.unmarked = undefined;
+      if (!line.stale) comment.isMarkTold = isMarked(comment);
       comment.readers.add(line.author);
       if (line.stale) comment.behind.add(line.author);
       else {
@@ -220,6 +242,8 @@ const change = (
       break;
     case 'sent':
       comment.before = undefined;
+      comment.unmarked = undefined;
+      comment.isMarkTold = isMarked(comment);
       comment.isUnsent = false;
       break;
     case 'linked':
@@ -229,6 +253,92 @@ const change = (
       line satisfies never;
   }
 };
+
+/**
+ * His word on a comment that asks. Only a tick or a replay is an answer: words
+ * alone wait beside the question, and take the mark off, since they change what
+ * he said. A mark that no agent was told of leaves no trace once it is off.
+ */
+const markAs = (
+  comment: Comment,
+  { pick }: Asks,
+  line: Extract<CommentLine, { kind: 'reply' }>,
+  dimaSpoke: () => void,
+) => {
+  const { mark = 'off' } = line;
+  const isBare =
+    line.mark !== undefined &&
+    line.text === wordsOfMark(mark, pick) &&
+    !line.pictures?.length;
+  const hasNewWords = comment.unmarked && unmark(comment, comment.unmarked);
+  const is = MARKED[ mark ];
+  // what an agent settled and he says is not is an agent's to take up, ticked or not
+  if (comment.state === 'resolved') comment.isReopened = true;
+  comment.state = 'open';
+  if (isBare && comment.asks?.is === is && (is === 'open' || !hasNewWords))
+    return;
+
+  // what he had said before and nobody sent still goes
+  const wasUnsent = comment.isUnsent || comment.isReopened;
+  comment.unmarked = {
+    is:    comment.asks?.is ?? 'open',
+    stand: standOf(comment),
+  };
+  const isTakenBack = is === 'open' && isMarked(comment);
+  // his words on this question, said before or with a tick he took back
+  const hasSaid = comment.words
+    .slice(comment.words.findLastIndex(({ by }) => by !== DIMA) + 1)
+    .some(({ pictures, text }) => text !== '' || pictures?.length);
+  comment.words.push({
+    ...wordOf(line, 'reply', isBare ? '' : line.text, line.pictures),
+    ...(is !== 'open' || isTakenBack ? { mark } : {}),
+    ...(is === 'ticked' && pick === undefined && (!isBare || hasSaid)
+      ? { isAnswer: true }
+      : {}),
+  });
+  comment.asks = { is, pick };
+  dimaSpoke();
+  comment.isUnsent = is !== 'open' || comment.isMarkTold || wasUnsent;
+};
+
+/** back to before his last mark; the words he said with it stay, and then it is true */
+const unmark = (
+  comment: Comment,
+  { is, stand }: NonNullable<Comment[ 'unmarked' ]>,
+) => {
+  const { behind, readAt } = comment;
+  const last = comment.words.at(-1);
+  const hasWords = last !== undefined && last.text !== '';
+  Object.assign(comment, stand);
+  if (hasWords) {
+    delete last.mark;
+    delete last.isAnswer;
+    comment.behind = behind;
+    comment.readAt = readAt;
+    // on one he opened again his words are told with no tick too
+    comment.isUnsent ||= comment.isReopened;
+  } else comment.words.pop();
+  comment.asks = { ...comment.asks, is };
+  comment.unmarked = undefined;
+
+  return hasWords;
+};
+
+const isMarked = ({ asks }: Comment) =>
+  asks !== undefined && asks.is !== 'open';
+
+const MARKED = { off: 'open', replay: 'replay', tick: 'ticked' } as const;
+
+const standOf = (comment: Comment) => ({
+  behind:     comment.behind,
+  claim:      comment.claim,
+  isDoneNews: comment.isDoneNews,
+  isMarkTold: comment.isMarkTold,
+  isOwed:     comment.isOwed,
+  isUnlinked: comment.isUnlinked,
+  isUnsent:   comment.isUnsent,
+  readAt:     comment.readAt,
+});
 
 const wordOf = (
   line: { at: string; author: string },
@@ -244,9 +354,13 @@ const wordOf = (
 });
 
 /** whose word a comment waits for; the list, the batch and the handover all ask here */
-export const turnOf = ({ state, words }: Comment): CommentView[ 'turn' ] => {
+export const turnOf = (comment: Comment): CommentView[ 'turn' ] => {
+  const { asks, state, words } = comment;
   if (state !== 'open') return 'nobody';
   const last = words.at(-1);
+  // words of his beside a question are no answer until he marks it
+  if (asks && !comment.isReopened && last?.kind !== 'reopen')
+    return isMarked(comment) ? 'agent' : 'dima';
 
   return last?.by === DIMA || last?.kind === 'reopen' ? 'agent' : 'dima';
 };
@@ -254,8 +368,11 @@ export const turnOf = ({ state, words }: Comment): CommentView[ 'turn' ] => {
 /** the agent dima's last word answers; a reopen answers nobody, and one that resolved it asked nothing */
 export const askerOf = (comment: Comment) => {
   const last = comment.words.at(-1);
-  if (turnOf(comment) !== 'agent' || last?.by !== DIMA || last.kind !== 'reply')
-    return undefined;
+  // a tick he took back is that agent's to hear, though it is his turn again
+  const isTold =
+    turnOf(comment) === 'agent' ||
+    (comment.asks !== undefined && comment.isUnsent);
+  if (!isTold || last?.by !== DIMA || last.kind !== 'reply') return undefined;
   const asked = comment.words.findLast(({ by }) => by !== DIMA);
 
   return asked?.kind === 'open' || asked?.kind === 'reply'
@@ -300,6 +417,12 @@ const refusalOfDima = (
 
     return `${ last?.by } ${ last?.kind === 'resolve' ? 'resolved it' : 'said more' } since`;
   }
+  if (write.kind === 'reply' && write.mark !== undefined) {
+    if (!comment.asks) return 'it asks nothing';
+    if (write.saw === undefined)
+      return 'it does not say which question it answers';
+    if (isResolved) return 'it is resolved already';
+  }
   if (kind === 'resolve' && isResolved) return 'it is resolved already';
   if (kind === 'reopen' && !isResolved) return 'it is open already';
   if (kind === 'restore') return 'it is there already';
@@ -323,10 +446,14 @@ const hasMoreThan = ({ words }: Comment, write: CommentWrite) =>
 
 const refusalOfAgent = (
   comment: Comment,
-  { kind }: { kind: CommentWrite[ 'kind' ] },
+  write: Exclude<CommentWrite, { kind: 'open' }>,
   author: string,
   now: number,
 ) => {
+  const { kind } = write;
+  if (kind === 'reply' && write.mark !== undefined) return 'only dima ticks';
+  if (kind === 'reply' && write.asks && !comment.asks)
+    return 'it was not opened with --ask, so it takes no pick';
   if (
     kind === 'reword' ||
     kind === 'remove' ||
@@ -344,6 +471,15 @@ const refusalOfAgent = (
     return `${ comment.words.at(-1)?.by } resolved it`;
   const claim = claimOf(comment, now);
   if (claim && claim.by !== author) return `${ claim.by } is on it`;
+  // a next round would wipe his answer before the one that asked has it
+  const asker = isMarked(comment) ? askerOf(comment) : undefined;
+  if (
+    kind === 'reply' &&
+    asker !== undefined &&
+    asker !== author &&
+    comment.behind.has(asker)
+  )
+    return `dima answered ${ asker }, who has not read it yet: resolve it if it is done, or leave it to ${ asker }`;
   const last = comment.words.at(-1);
 
   return last?.kind === 'reply' && last.by !== DIMA && last.by !== author
@@ -399,7 +535,9 @@ export const isSaid = (
     last.kind === write.kind &&
     last.by === author &&
     last.by !== DIMA &&
-    last.text === ('text' in write ? write.text : '')
+    last.text === ('text' in write ? write.text : '') &&
+    // the same question with another pick is a new round
+    !('asks' in write && write.asks?.pick !== last.pick)
   );
 };
 
@@ -428,6 +566,7 @@ export const viewOf = (
 ): Omit<CommentView, 'place'> => ({
   address:    comment.address,
   ask:        comment.ask,
+  ...(comment.asks ? { asks: comment.asks } : {}),
   asker:      askerOf(comment),
   board:      comment.board,
   canRemove:  canRemove(comment),
@@ -446,8 +585,21 @@ export const viewOf = (
 });
 
 /** no agent has read his last word, however it could have: a list, a claim or a `wait` */
-const isUnread = ({ behind, readers, state }: Comment) =>
-  readers.size === behind.size && (state !== 'taken back' || readers.size > 0);
+const isUnread = (comment: Comment) => {
+  const { asks, behind, isUnsent, readers, state, words } = comment;
+  // words beside a question that he has not ticked wait for him, not for an agent
+  if (
+    asks &&
+    !isUnsent &&
+    turnOf(comment) === 'dima' &&
+    words.at(-1)?.mark !== 'off'
+  )
+    return false;
+
+  return (
+    readers.size === behind.size && (state !== 'taken back' || readers.size > 0)
+  );
+};
 
 /** did what he said arrive, by what was read and not by who was called */
 export const arrivalOf = (
@@ -478,22 +630,20 @@ type OpenLine = Extract<CommentLine, { kind: 'open' }>;
 
 export type Comments = Map<number, Comment>;
 
+type Asks = NonNullable<CommentView[ 'asks' ]>;
+
 export interface Comment {
-  address: CommentView[ 'address' ];
-  ask:     CommentView[ 'ask' ];
+  address:    CommentView[ 'address' ];
+  ask:        CommentView[ 'ask' ];
+  asks:       Asks | undefined;
   /** he took it back and no agent was told yet: how it stood until then */
-  before?:
-    | Pick<
-        Comment,
-        | 'behind'
-        | 'claim'
-        | 'isDoneNews'
-        | 'isOwed'
-        | 'isUnlinked'
-        | 'isUnsent'
-        | 'readAt'
-      >
-    | undefined;
+  before?:    ReturnType<typeof standOf> | undefined;
+  /** how it stood before his last mark or words, while no agent was told of them */
+  unmarked?:  { is: Asks[ 'is' ]; stand: ReturnType<typeof standOf> } | undefined;
+  /** an agent was told that he ticked it or wants another round, so taking that back is news too */
+  isMarkTold: boolean;
+  /** he opened it again after it was resolved: it waits for an agent whatever he ticks */
+  isReopened: boolean;
   board:      string;
   claim:      { at: string; by: string } | undefined;
   /** which of the drawings that had the canvas's name it was said on */

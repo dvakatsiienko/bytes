@@ -30,7 +30,8 @@ export const WordLine = (props: WordLineProps) => {
   const { pictures = [], text = '' } = useDrafts()[ name ] ?? {};
   const isKept = useIsKept();
   const lineRef = useRef<HTMLTextAreaElement>(null);
-  const hintId = useId();
+  const ownId = useId();
+  const hintId = props.hintId ?? ownId;
   const isOver = useFilesOver();
   const { count: adding } = useAdding(name);
   const [ away, setAway ] = useState(0);
@@ -131,6 +132,9 @@ export const WordLine = (props: WordLineProps) => {
           event.preventDefault();
           if (event.repeat) return;
           const isSaid = !isEmpty(draftOf(name)) || isAdding(name);
+          // his words go with what Enter does, in one save, so before the line is left
+          if (props.onSubmit?.(event.metaKey || event.ctrlKey) === false)
+            return;
           event.currentTarget.blur();
           if (isSaid) props.onEnter?.();
         } }
@@ -155,7 +159,13 @@ export const WordLine = (props: WordLineProps) => {
           { NOT_KEPT }
         </p>
       ) : null }
-      <p className = 'px-1.5 text-xs text-muted-foreground' id = { hintId }>
+      <p
+        id = { hintId }
+        className = { cn(
+          'px-1.5 text-xs text-muted-foreground',
+          // under a comment of the list the keys are known, and it is read aloud alone
+          props.isHintQuiet && !isOver && adding === 0 && 'sr-only',
+        ) }>
         { isOver
           ? 'drop your picture here'
           : adding > 0
@@ -190,17 +200,23 @@ export const Refusals = (props: { name: string }) => {
 const AWAY_MS = 30_000;
 
 interface WordLineProps {
-  about:       Omit<Draft, 'key' | 'pictures' | 'text'>;
+  about:        Omit<Draft, 'key' | 'pictures' | 'text'>;
   /** what Enter does here */
-  hint:        string;
-  isFocused?:  boolean;
-  label:       string;
-  name:        string;
+  hint:         string;
+  /** so that something else may be described by the hint too */
+  hintId?:      string;
+  /** seen only while a picture is on its way in */
+  isHintQuiet?: boolean;
+  isFocused?:   boolean;
+  label:        string;
+  name:         string;
   /** Enter saved words: he is done here, and not on his way elsewhere */
-  onEnter?:    () => void;
+  onEnter?:     () => void;
   /** he left the line; its words are saved then */
-  onLeave:     () => void;
+  onLeave:      () => void;
   /** the line is going away with words in it */
-  onSave:      () => void;
-  placeholder: string;
+  onSave:       () => void;
+  /** Enter does more than save; false when it did not count, and then he stays in the line */
+  onSubmit?:    ((withCommand: boolean) => boolean) | undefined;
+  placeholder:  string;
 }

@@ -11,9 +11,9 @@ import {
   settleDraft,
   useIsKept,
 } from '@/asks/drafts.ts';
-import { TickButton } from '@/asks/tick-button';
 import { NOT_KEPT } from '@/drafts';
 import { addPress, isPressed, noteAsComment } from '@/outbox';
+import { TickButton } from '@/tick';
 import { offerUndo } from '@/undo';
 import { LinkedWords } from '@/words';
 
@@ -27,8 +27,17 @@ export const NoteLine = (props: NoteLineProps) => {
   const isKept = useIsKept();
   const { ask } = props;
   const hasDraft = props.isUnticked;
+  const isAsGiven = !(hasDraft || props.edited);
   const canTick =
     props.line.trim() !== '' || hasChoice(ask) || props.notes.length > 0;
+  // he took it back and said nothing new: what sends is the button that tells it
+  const isTakenBack =
+    ask.answer?.sentPick !== undefined && !(hasChoice(ask) || hasDraft);
+  const sends = (() => {
+    if (!props.isLast || !canTick || isTakenBack) return undefined;
+
+    return ask.state === 'open' ? 'send the round' : 'send the change';
+  })();
   // the one line for both, so a pin that comes back while he types leaves it under his hands
   const isComment = ask.isMoved && props.hasBoard;
   if (isLocked(ask) && !isComment)
@@ -139,12 +148,12 @@ export const NoteLine = (props: NoteLineProps) => {
         <div className = 'flex items-center gap-3 empty:hidden'>
           { isComment ? null : (
             <TickButton
-              ask = { ask }
-              canTick = { canTick && !(props.edited && !hasDraft) }
-              hasDraft = { hasDraft }
+              canTick = { canTick && (hasDraft || !props.edited) }
               hintId = { hintId }
-              isEditing = { props.edited !== undefined }
-              isLast = { props.isLast }
+              holding = { JSON.stringify([ ask.id, ask.state, ask.answer ]) }
+              isSent = { isSent(ask) && isAsGiven }
+              isTicked = { ask.state !== 'open' && isAsGiven }
+              sends = { sends }
               onTick = { props.onTick }
               onUntick = { props.onUntick }
             />
