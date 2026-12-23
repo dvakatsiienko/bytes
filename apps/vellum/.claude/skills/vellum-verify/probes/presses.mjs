@@ -146,6 +146,8 @@ const gone = async () => {
   await at('/ask/2');
   key('Enter');
   await at('/comment/1');
+  // one that opened by itself takes no «resolve» in its first moment
+  await rest(500);
   await pressButton('resolve');
   await at('/comment/3');
   await pressButton('take back');
