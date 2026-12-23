@@ -33,6 +33,7 @@ import type { JobLog } from './job-log.ts';
 import { appendLog, roundPath } from './log-file.ts';
 import {
   isLatest,
+  isTakenBackByNote,
   notesIn,
   readReplyOf,
   stagedOf,
@@ -219,12 +220,13 @@ const optionOf = (ask: Ask, input: AnswerInput) => {
 const handOver = async (
   jobDir: string,
   asks: Asks,
-  log: JobLog,
+  before: JobLog,
   moved: ReadonlySet<string>,
   by: 'all answered' | 'send to designer',
   /** the press's own id, or that of a handover that was cut short */
   handover?: string,
 ) => {
+  const log = await withTakenBack(jobDir, asks, before, moved);
   const all = threadsOfAsks(asks, log, moved);
   const threads = waitingThreads(log, all);
   const replies = threads.flatMap((thread) => takenFrom(log, thread, all));
@@ -265,6 +267,27 @@ const handOver = async (
   await sendJobComments(jobDir, name);
 
   return true;
+};
+
+/** the log, with a line of its own for each answer a note alone took back */
+const withTakenBack = async (
+  jobDir: string,
+  asks: Asks,
+  log: JobLog,
+  moved: ReadonlySet<string>,
+) => {
+  const all = threadsOfAsks(asks, log, moved);
+  const lines = waitingThreads(log, all).flatMap((thread) => {
+    const last = thread.replies.at(-1);
+
+    return last?.kind === 'answer' && isTakenBackByNote(log, thread, all)
+      ? [{ ...last, ...lineOf('dima', asks.round), note: '', over: undefined }]
+      : [];
+  });
+  if (lines.length === 0) return log;
+  await appendLog(jobDir, asks.round, lines);
+
+  return readJobLog(jobDir);
 };
 
 /** its press came again: whatever a server that died in the middle left behind goes now, under the same name */

@@ -1,10 +1,8 @@
 import type { AskView } from '../../wire/index.ts';
-import { isLocked } from '@/asks/ask-order.ts';
 import { createDrafts } from '@/drafts';
 
 /**
- * What he said on an ask stands in its line, and changing it there makes a draft: words not ticked yet, that go with its tick
- * and with nothing else. Until then what he gave before stands. The key carries the question:
+ * The words typed under an ask and not ticked yet: they go with its tick and with nothing else. The key carries the question:
  * an id used again for another question never shows the old words as its own.
  */
 
@@ -12,6 +10,7 @@ import { createDrafts } from '@/drafts';
 const notes = createDrafts<Draft>('unsaved-notes');
 
 export const useDrafts = notes.use;
+export const useIsKept = notes.useIsKept;
 export const draftOf = notes.get;
 export const dropDraft = notes.drop;
 export const settleDraft = notes.settle;
@@ -25,9 +24,8 @@ export const typeDraft = (job: string, ask: AskView, text: string) => {
   const name = draftKey(job, ask);
   const before = draftOf(name);
   const over = before ? before.over : inLine(ask).map(({ id }) => id);
-  // as they were, there is nothing to tick; words he rubbed out must not come again
-  if (text === lineOf(ask, undefined) && isAllInLine(ask, over))
-    dropDraft(name);
+  // the words he had back and rubbed out must not come again
+  if (text === '' && !over?.length && inLine(ask).length === 0) dropDraft(name);
   else
     notes.set(name, {
       ask:      ask.id,
@@ -48,35 +46,46 @@ export const emptyDraft = (name: string, draft: Draft, ask: AskView) => {
   else dropDraft(name);
 };
 
-/** what he said on an ask he can answer; one the server refused is not among them */
+/** notes of an open ask that the server has and no handover took: said with no tick, or taken back, they are his to change */
 const inLine = (ask: AskView) =>
-  isLocked(ask)
-    ? []
-    : (ask.answer?.notes ?? []).filter(({ isSent }) => isSent !== undefined);
+  ask.state === 'open' && !ask.isMoved
+    ? (ask.answer?.notes ?? []).filter(({ isSent }) => isSent === false)
+    : [];
 
-const isAllInLine = (ask: AskView, over: readonly string[] = []) => {
-  const now = inLine(ask);
+/** the given note he changes in the line */
+export const editedIn = (ask: AskView, draft: Draft | undefined) =>
+  (ask.answer?.notes ?? []).filter(
+    ({ id, isSent }) =>
+      draft?.over?.includes(id) && (isSent || ask.state !== 'open'),
+  );
 
-  return now.length === over.length && now.every(({ id }) => over.includes(id));
+/** a note he gave comes back into the line, before what he typed there already; what he gave stands until his tick */
+export const editNote = (
+  job: string,
+  ask: AskView,
+  id: string,
+  more = draftOf(draftKey(job, ask))?.text ?? '',
+) => {
+  const note = ask.answer?.notes.find((one) => one.id === id);
+  if (!note) return;
+  notes.set(draftKey(job, ask), {
+    ask:      ask.id,
+    board:    ask.board,
+    job,
+    key:      crypto.randomUUID(),
+    over:     [ id ],
+    question: ask.question,
+    text:     more.trim() === '' ? note.text : `${ note.text }\n${ more }`,
+  });
 };
 
-/** words in the line that wait for his tick: typed, said with no tick, or a given note he rubbed out */
+/** words in the line that wait for his tick: typed, said with no tick, or a given note that is not as it was */
 export const isUnticked = (ask: AskView, draft: Draft | undefined) => {
-  if (draft)
-    return draft.text.trim() !== '' || (ask.state !== 'open' && !isLocked(ask));
+  const [ edited ] = editedIn(ask, draft);
+  if (edited && !ask.isMoved) return draft?.text !== edited.text;
 
-  return (
-    ask.state === 'open' &&
-    inLine(ask).some(({ isSent, text }) => !isSent && text.trim() !== '')
-  );
+  return lineOf(ask, draft).trim() !== '';
 };
-
-/** the designer has a note that these words would change */
-export const isGivenChanged = (ask: AskView, draft: Draft | undefined) =>
-  draft?.over !== undefined &&
-  (ask.answer?.notes ?? []).some(
-    ({ id, isSent }) => isSent === true && draft.over?.includes(id),
-  );
 
 /** what stands in the line of an ask */
 export const lineOf = (ask: AskView, draft: Draft | undefined) =>

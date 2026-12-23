@@ -60,6 +60,21 @@
   - then it shows whole, however long, and selects as text, ready to copy or have read aloud
   - and a click anywhere on a closed ask or comment opens it, a drag over its words only selects them
   - decision: a link never wraps a sentence (dima, 2026-10-02; x:guide-ui-ux)
+- ✅ a link opens beside vellum
+  - given `[try](https://…)`, a bare web address or one with no `http` in front, `localhost:5181/boards/cv/try.html`, in a question, its why, a note he gave, a comment, an answer or a resolve line, on a board or on a drawing
+  - then the first shows as the one word, the others as the site and the end of the way, the middle left out; under a resting mouse, or with the focus, the whole address shows
+  - when dima presses it, or Enter on it
+  - then it opens in a new tab that knows nothing of vellum, and nothing is picked, ticked or opened; words he half typed on a comment stay in their line
+  - and a file's name stays text, `ask.tsx:136` or `try.html`, and so does an address that is not http or https; an agent reads the words as they were written
+  - and what he selects and has read aloud is the short words; the link selected alone and copied is the whole address
+  - and one behind the three lines of a closed comment comes into sight with the focus
+  - decision: every link everywhere in vellum is short, pretty and opens a new tab (dima, 2026-12-23)
+  - decision: an option is a button, so an address in one is short text and no link; a part of a drawing keeps its words as they are, since they make its size (codie, 2026-12-23)
+- ✅ why an agent recommends it stands in a card of its own
+  - given a question with a why
+  - then those words stand in a thin outline, its name «why» in the line
+  - when dima selects there, by a double or a triple press or a drag over the edge
+  - then he gets the words and never the name, so a read aloud begins with them; a screen reader still says the name
 - ✅ notes on an ask
   - makes: a line in the round's file for every note he ticks, with its time; nothing is overwritten
   - given an ask with option 2 picked
@@ -67,6 +82,8 @@
   - then the words stand in that ask's line as he left them, no file has them, and the list and the bar say «not ticked» with the ask's name
   - and the tick or Enter takes them, with the pick; a second note goes under the first, each with its time
   - and words saved with no tick, by an older build or by a tick he took back, stand in the line again, his to change; what he makes of them takes their place, and what the designer has stays as it was
+  - and no send takes a note with no tick, whichever press makes it; one left on an answer the designer has takes that answer back, and the designer hears «taken back» without the words
+  - and a browser with no room keeps them all the same, in its other store; when that has none either the line says so in red and the page asks before a reload
   - and words that wait under one ask keep the round here when he ticks the last other one
   - and a long note keeps its shape: the line is as wide as the panel, grows to about nine lines and scrolls from there, the tick under it and the question in sight
   - decision: leaving a line saved it as a note, and he read that as ticked; now only a tick applies it (dima, 2026-12-23)

@@ -4,7 +4,14 @@ import type { AskView } from '../../wire/index.ts';
 import { askPath } from '../../wire/index.ts';
 import { isLocked } from '@/asks/ask-order.ts';
 import { useReadAsks } from '@/asks/client.ts';
-import { draftKey, draftOf, lineOf, typeDraft } from '@/asks/drafts.ts';
+import {
+  draftKey,
+  draftOf,
+  editNote,
+  lineOf,
+  typeDraft,
+} from '@/asks/drafts.ts';
+import { focusLineOf } from '@/asks/focus-line.ts';
 import { isTyping, navigate } from '@/nav';
 
 /**
@@ -13,7 +20,11 @@ import { isTyping, navigate } from '@/nav';
  */
 export const useAfterTick = (job: string) => {
   const readAsks = useReadAsks(job);
-  const tickedRef = useRef<{ ask: AskView; at: number }>(undefined);
+  const tickedRef = useRef<{
+    ask:  AskView;
+    at:   number;
+    note: string | undefined;
+  }>(undefined);
   const readRef = useRef(readAsks);
   readRef.current = readAsks;
 
@@ -31,8 +42,12 @@ export const useAfterTick = (job: string) => {
         );
       if (!ask || isLocked(ask)) return;
       event.preventDefault();
-      const line = lineOf(ask, draftOf(draftKey(job, ask)));
-      typeDraft(job, ask, line.trim() === '' ? text : `${ line }\n${ text }`);
+      const draft = draftOf(draftKey(job, ask));
+      if (ticked.note && !draft) editNote(job, ask, ticked.note, text);
+      else {
+        const line = lineOf(ask, draft);
+        typeDraft(job, ask, line.trim() === '' ? text : `${ line }\n${ text }`);
+      }
       navigate(askPath(job, ask.id));
       focusLineOf(ask.id);
     };
@@ -41,19 +56,9 @@ export const useAfterTick = (job: string) => {
     return () => window.removeEventListener('paste', handlePaste);
   }, [ job ]);
 
-  return (ask: AskView) => {
-    tickedRef.current = { ask, at: performance.now() };
+  return (ask: AskView, note: string | undefined) => {
+    tickedRef.current = { ask, at: performance.now(), note };
   };
 };
-
-/** the page draws the ask first; the cursor stands after the last word */
-const focusLineOf = (ask: string) =>
-  requestAnimationFrame(() => {
-    const line = document.querySelector<HTMLTextAreaElement>(
-      `[data-ask="${ CSS.escape(ask) }"] textarea`,
-    );
-    line?.focus();
-    line?.setSelectionRange(line.value.length, line.value.length);
-  });
 
 const LATE_MS = 5000;

@@ -6,6 +6,7 @@ import { handleLinkClick } from '@/nav';
 import { ListHead } from '@/shell/list-head';
 import { errorText } from '@/shell/section';
 import { setTab } from '@/shell/tab.ts';
+import { LinkedWords } from '@/words';
 
 /** every drawing in the repos this server knows, also where a link to one that is not there lands */
 export const CanvasList = (props: { missing?: string }) => {
@@ -29,7 +30,12 @@ export const CanvasList = (props: { missing?: string }) => {
             { name }
           </a>
         ) }
-        { says ? <span className = 'text-sm wrap-anywhere'>{ says }</span> : null }
+        { says ? (
+          // over the link that covers the whole tile
+          <span className = 'text-sm wrap-anywhere [&_a]:relative [&_a]:z-1'>
+            <LinkedWords>{ says }</LinkedWords>
+          </span>
+        ) : null }
         <span className = 'text-sm text-muted-foreground'>in { repo }</span>
         { why ? <span className = 'text-sm text-destructive'>{ why }</span> : null }
       </li>

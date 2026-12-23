@@ -293,6 +293,77 @@ check(
   line,
 );
 
+// typed, with no tick: they go to the store that has room, and a reload finds them
+const lineIs = (text) =>
+  until(
+    () => js(() => document.querySelector('aside textarea')?.value ?? null),
+    (value) => value === text,
+  );
+const typeHere = async (text) => {
+  js(() => {
+    Storage.prototype.setItem = () => {
+      throw new Error('full');
+    };
+  });
+  ab('focus', 'aside textarea');
+  type(text);
+  await rest(400);
+};
+const isTold = () => words().includes('your browser has no room to keep');
+await at('/ask/2');
+await typeHere('no tick yet');
+const quiet = isTold();
+ab('reload');
+const found = await lineIs('no tick yet');
+ab('reload');
+check(
+  'a browser with no room: words with no tick stand after a reload, and after one more once there is room',
+  !quiet && found === 'no tick yet' && (await lineIs(found)) === found,
+  quiet,
+  found,
+);
+// a second tab that knows of none in the other store has the line after them
+ab('tab', 'new', `${ page }/ask/2`);
+await lineIs('no tick yet');
+ab('tab', 't1');
+await typeHere('older, ');
+ab('tab', 't2');
+ab('focus', 'aside textarea');
+type('newer, ');
+await rest(400);
+ab('tab', 'close');
+ab('tab', 't1');
+ab('reload');
+const newest = await lineIs('newer, no tick yet');
+await rest(500);
+check(
+  'words another tab typed since are not put back to older ones by a reload',
+  newest === 'newer, no tick yet' && (await lineIs(newest)) === newest,
+  newest,
+);
+js(() => {
+  IDBFactory.prototype.open = () => {
+    throw new Error('blocked');
+  };
+});
+await typeHere(', and more');
+const told = [
+  isTold(),
+  js(() => !dispatchEvent(new Event('beforeunload', { cancelable: true }))),
+];
+key('Enter');
+await until(
+  () => round().filter(({ note }) => note?.includes('and more')).length,
+  (many) => many === 1,
+);
+check(
+  'a browser that keeps nothing says so beside the line, and asks before a reload; Enter still gives the words',
+  told.every(Boolean) &&
+    round().filter(({ note }) => note?.includes('and more')).length === 1 &&
+    !isTold(),
+  told,
+  words(),
+);
 waiter.kill('SIGKILL');
 ab('close');
 tally('pins');

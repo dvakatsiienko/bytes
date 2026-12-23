@@ -18,23 +18,25 @@ export const describeHandover = (
   jobDir: string,
 ) => {
   const given = new Set(parts.flatMap((part) => part.replies));
+  const at = log.handovers.findIndex(({ id }) => id === parts[ 0 ]?.id);
+  const givenBefore = new Set(
+    log.handovers.slice(0, Math.max(at, 0)).flatMap(({ replies }) => replies),
+  );
   const answers = log.threads.flatMap((thread) => {
     const last = thread.replies.findLastIndex((reply) => given.has(reply.id));
     if (last === -1) return [];
-    const until = thread.replies.slice(0, last + 1);
-    const since = thread.replies.slice(
-      0,
-      thread.replies.findIndex((reply) => given.has(reply.id)),
+    // a note of his line that no handover took says nothing of what the designer knows
+    const first = thread.replies.findIndex((reply) => given.has(reply.id));
+    const told = thread.replies.findLastIndex((reply) =>
+      givenBefore.has(reply.id),
     );
+    const until = thread.replies.slice(0, last + 1);
+    const since = thread.replies.slice(0, told === -1 ? first : told + 1);
     const now = standingOf(until);
     const before = standingOf(since);
     const replies = thread.replies.filter((reply) => given.has(reply.id));
     const { ready } = now;
     const choice = choiceOf(now, notesIn(until).length > 0);
-    const notes = replies
-      .filter((reply) => reply.kind === 'answer')
-      .filter(({ note }) => note !== '');
-    const isChanged = replies.some(isEdit);
     const open = choice ? `${ choice }, picked and not ticked` : undefined;
     const isTakenBack =
       before.ready || replies.some((reply) => reply.kind === 'reopen');
@@ -59,13 +61,7 @@ export const describeHandover = (
       ready,
       text: [
         `  ${ name }: ${ standing } — ${ questionOf(thread) }`,
-        ...notes.map(
-          (reply) =>
-            `    note${ isChanged ? ', changed, in place of what he wrote before' : '' }: ${ indent(reply.note, 10) }${ isChangedSince(log, thread, reply) ? '\n    (he changed this note since: a later handover has the new words)' : '' }`,
-        ),
-        ...(isChanged && notes.length === 0
-          ? [ '    note: taken away, what he wrote before counts no more' ]
-          : []),
+        ...replies.flatMap((reply) => describeNote(log, thread, reply)),
       ].join('\n'),
     };
   });
@@ -86,6 +82,34 @@ export const describeHandover = (
         ]
       : []),
   ];
+};
+
+/** a note as the designer reads it: a changed one by that name, with the words it knew it by */
+const describeNote = (log: Log, thread: Thread, reply: Reply) => {
+  if (reply.kind !== 'answer') return [];
+  const { note, over = [] } = reply;
+  const before = thread.replies
+    .flatMap((one) =>
+      one.kind === 'answer' && over.includes(one.id)
+        ? [ `«${ startOf(one.note) }»` ]
+        : [],
+    )
+    .join(', ');
+  if (note === '')
+    return before === '' ? [] : [ `    note taken away: ${ before }` ];
+
+  return [
+    `    note${ before && `, changed, before it was ${ before }` }: ${ indent(note, 10) }`,
+    ...(isChangedSince(log, thread, reply)
+      ? [ '    he changed this note since: a later handover has the new words' ]
+      : []),
+  ];
+};
+
+const startOf = (note: string) => {
+  const line = note.replaceAll(/\s+/gu, ' ');
+
+  return line.length > 60 ? `${ line.slice(0, 59) }…` : line;
 };
 
 /** the designer was given other words in its place */

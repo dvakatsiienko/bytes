@@ -11,7 +11,8 @@ import { useUnsavedAsks } from '@/asks/client.ts';
 import {
   draftKey,
   dropDraft,
-  isGivenChanged,
+  editedIn,
+  editNote,
   isUnticked,
   lineOf,
   notesBeside,
@@ -19,6 +20,7 @@ import {
   typeDraft,
   useDrafts,
 } from '@/asks/drafts.ts';
+import { focusLineOf } from '@/asks/focus-line.ts';
 import { LeftDrafts } from '@/asks/note-line';
 import { useAfterTick } from '@/asks/use-after-tick.ts';
 import { useAskKeys } from '@/asks/use-ask-keys.ts';
@@ -26,6 +28,7 @@ import { useSaveAnswer } from '@/asks/use-save-answer.ts';
 import { handleRowClick, useInSight } from '@/nav';
 import { isPressed } from '@/outbox';
 import { offerUndo } from '@/undo';
+import { LinkedWords, plainWords } from '@/words';
 
 /**
  * The round's asks, one open at a time. A question is text to read, copy or have
@@ -134,13 +137,17 @@ export const AskList = (props: AskListProps) => {
               'text-[17px]/6 font-semibold tracking-[-0.01em] text-pretty',
             !(isActive || isBrief) && 'pl-8.5 text-sm',
           ) }>
-          { ask.question }
+          { isBrief ? (
+            plainWords(ask.question)
+          ) : (
+            <LinkedWords>{ ask.question }</LinkedWords>
+          ) }
         </p>
         { isBrief ? (
           <span
             className = 'min-w-0 text-right font-medium wrap-break-word select-text'
             title = { `${ word }: ${ saidOf(ask) }` }>
-            { saidOf(ask) }
+            { plainWords(saidOf(ask)) }
             <span className = 'font-normal text-muted-foreground'>
               { notedOf(ask) }
             </span>
@@ -151,7 +158,7 @@ export const AskList = (props: AskListProps) => {
             answeredIn = { said }
             ask = { ask }
             board = { job.boards.find((board) => board.file === ask.board) }
-            isGivenChanged = { isGivenChanged(ask, draft) }
+            edited = { editedIn(ask, draft)[ 0 ] }
             isLast = { isLast(ask) }
             isUnsaved = { unsaved.asks.has(ask.id) }
             isUnticked = { isUnticked(ask, draft) }
@@ -160,10 +167,15 @@ export const AskList = (props: AskListProps) => {
             notes = { notesBeside(ask, draft) }
             unsavedNotes = { unsaved.ids }
             onComment = { () => comment(ask) }
+            onEdit = { (note) => {
+              editNote(jobName, ask, note);
+              focusLineOf(ask.id);
+            } }
             onPick = { (choice) => pick(ask, choice) }
             onPutBack = { () => {
               if (!draft) return;
               dropDraft(draftKey(jobName, ask));
+              if (!isUnticked(ask, draft)) return;
               offerUndo(`your change on ${ ask.id } is thrown away`, () =>
                 restoreDraft(draftKey(jobName, ask), draft, isPressed),
               );

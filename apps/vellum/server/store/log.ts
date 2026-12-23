@@ -193,24 +193,33 @@ const withoutNotes = (
   handoverOf: ReadonlyMap<string, string>,
 ) => {
   const unsaid = new Set<string>();
-  const changed = replies.map((reply) => {
-    if (reply.kind !== 'answer' || !reply.over) return reply;
-    const given = reply.over.filter((id) => {
-      const handover = handoverOf.get(id);
+  /** what each one changes of the words the designer has */
+  const changes = new Map<string, readonly string[]>();
 
-      return handover !== undefined && handover !== handoverOf.get(reply.id);
-    });
+  for (const reply of replies) {
+    if (reply.kind !== 'answer' || !reply.over) continue;
+    changes.set(
+      reply.id,
+      reply.over.flatMap((id) => {
+        const handover = handoverOf.get(id);
+        if (handover !== undefined && handover !== handoverOf.get(reply.id))
+          return [ id ];
+        unsaid.add(id);
 
-    for (const id of reply.over) if (!given.includes(id)) unsaid.add(id);
+        // the words between were never heard: these change the ones before them
+        return changes.get(id) ?? [];
+      }),
+    );
+  }
 
-    return { ...reply, over: given };
+  return replies.map((reply) => {
+    if (reply.kind !== 'answer') return reply;
+    if (unsaid.has(reply.id)) return { ...reply, note: '', over: [] };
+
+    return reply.over
+      ? { ...reply, over: [ ...(changes.get(reply.id) ?? []) ] }
+      : reply;
   });
-
-  return changed.map((reply) =>
-    reply.kind === 'answer' && unsaid.has(reply.id)
-      ? { ...reply, note: '' }
-      : reply,
-  );
 };
 
 /** the notes in force: none that later words took the place of */
@@ -336,20 +345,32 @@ export const waitingThreads = (log: Log, { current, locked }: ThreadsOfAsks) =>
         toldOf(log, thread)?.ready === true),
   );
 
+const isUnticked = (
+  thread: Thread,
+  { current }: Pick<ThreadsOfAsks, 'current'>,
+) => current.has(thread) && !standingOf(thread.replies).ready;
+
+/** a note alone took the answer back, and no note goes without a tick: a line with no words has to tell it */
+export const isTakenBackByNote = (
+  log: Log,
+  thread: Thread,
+  asks: Pick<ThreadsOfAsks, 'current'>,
+) => {
+  const last = stagedOf(log, thread).at(-1);
+
+  return isUnticked(thread, asks) && last !== undefined && hasWords(last);
+};
+
 /** what a handover takes of one: an answer taken back goes without the notes under it, which are in his line again */
 export const takenFrom = (
   log: Log,
   thread: Thread,
-  { current }: Pick<ThreadsOfAsks, 'current'>,
+  asks: Pick<ThreadsOfAsks, 'current'>,
 ) => {
   const staged = stagedOf(log, thread);
 
-  return current.has(thread) && !standingOf(thread.replies).ready
-    ? staged.filter(
-        (reply, index) =>
-          // the last one is what takes it back, and an older build put a note in it
-          index === staged.length - 1 || !hasWords(reply),
-      )
+  return isUnticked(thread, asks)
+    ? staged.filter((reply) => !hasWords(reply))
     : staged;
 };
 

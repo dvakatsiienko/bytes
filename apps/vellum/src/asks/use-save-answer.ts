@@ -14,6 +14,8 @@ import type { Draft } from '@/asks/drafts.ts';
 import {
   draftKey,
   draftOf,
+  dropDraft,
+  editedIn,
   emptyDraft,
   isUnticked,
   lineOf,
@@ -26,7 +28,7 @@ import { addPress, isPressed, noteAsComment } from '@/outbox';
 /** every way an ask is saved: a pick, a tick, and for one with no pin a comment. The words of the line go with the tick alone */
 export const useSaveAnswer = (
   job: JobView,
-  onTicked: (ask: AskView) => void,
+  onTicked: (ask: AskView, note: string | undefined) => void,
 ) => {
   const jobName = job.name;
   const readAsks = useReadAsks(jobName);
@@ -128,8 +130,12 @@ export const useSaveAnswer = (
   const tick = (pressed: AskView, sendNow: boolean) => {
     const ask = standing(pressed);
     const asks = readAsks();
+    const name = draftKey(jobName, ask);
+    // opened to change and left as it was: there is nothing new in it
+    if (editedIn(ask, draftOf(name)).length > 0 && !hasWords(ask))
+      dropDraft(name);
     const draft = typedOn(ask);
-    const inLine = draftOf(draftKey(jobName, ask));
+    const inLine = draftOf(name);
     const isSaid =
       hasChoice(ask) ||
       lineOf(ask, inLine).trim() !== '' ||
@@ -153,7 +159,7 @@ export const useSaveAnswer = (
       },
       draft,
     );
-    onTicked(ask);
+    onTicked(ask, draft?.text.trim() ? draft.key : undefined);
     const next = nextOpenAsk(readAsks(), ask.id);
     if (!next) return;
     openedRef.current = { at: performance.now(), id: next };

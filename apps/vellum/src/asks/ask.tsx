@@ -16,6 +16,7 @@ import { reopenAsk } from '@/asks/client.ts';
 import { NoteLine } from '@/asks/note-line';
 import { clockOf } from '@/clock';
 import { handleLinkClick } from '@/nav';
+import { LinkedWords, plainWords, WordCard } from '@/words';
 
 /** one ask, open: its options, its notes and what became of the answer */
 export const Ask = (props: AskProps) => {
@@ -48,10 +49,24 @@ export const Ask = (props: AskProps) => {
           dateTime = { note.at }>
           { clockOf(note.at) }
         </time>
-        <span className = 'select-text'>{ note.text }</span>
+        <span className = 'wrap-anywhere select-text'>
+          <LinkedWords>{ note.text }</LinkedWords>
+        </span>
         { props.unsavedNotes.has(note.id) ? (
           <span className = 'ml-2 text-xs text-destructive'>not saved yet</span>
         ) : null }
+        { isLocked(props.ask) ||
+        props.edited ||
+        note.isSent === undefined ? null : (
+          <Button
+            aria-label = { `edit your note: ${ note.text.slice(0, 60) }` }
+            className = '-my-1 ml-1 h-7 px-2 text-xs text-muted-foreground'
+            size = 'sm'
+            variant = 'ghost'
+            onClick = { () => props.onEdit(note.id) }>
+            edit
+          </Button>
+        ) }
       </li>
     );
   });
@@ -92,7 +107,8 @@ export const Ask = (props: AskProps) => {
   })();
 
   return (
-    <div className = 'flex flex-col gap-3.5 px-3.5 pb-3.5'>
+    // a link the Tab key reaches comes to rest over the note's bar, not under it
+    <div className = 'flex flex-col gap-3.5 px-3.5 pb-3.5 [&_[data-link]]:scroll-mb-40'>
       <AskLink
         ask = { props.ask.id }
         className = '-mt-1.5 self-start text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline'
@@ -134,16 +150,11 @@ export const Ask = (props: AskProps) => {
       </ol>
       { lostPick ? (
         <p className = 'text-sm'>
-          you picked «{ lostPick }», which is no longer an option; ticked, it
-          still goes in those words
+          you picked «<LinkedWords>{ lostPick }</LinkedWords>», which is no longer
+          an option; ticked, it still goes in those words
         </p>
       ) : null }
-      { props.ask.why ? (
-        <p className = 'text-sm text-muted-foreground'>
-          <span className = 'text-foreground'>why the recommendation:</span>{ ' ' }
-          { props.ask.why }
-        </p>
-      ) : null }
+      { props.ask.why ? <WordCard name = 'why'>{ props.ask.why }</WordCard> : null }
       { noteListJSX.length > 0 ? (
         <ol aria-label = 'notes' className = 'flex flex-col gap-1.5'>
           { noteListJSX }
@@ -151,8 +162,8 @@ export const Ask = (props: AskProps) => {
       ) : null }
       <NoteLine
         ask = { props.ask }
+        edited = { props.edited }
         hasBoard = { props.board !== undefined }
-        isGivenChanged = { props.isGivenChanged }
         isLast = { props.isLast }
         isUnticked = { props.isUnticked }
         line = { props.line }
@@ -187,6 +198,8 @@ interface AskProps extends Omit<ComponentProps<typeof NoteLine>, 'hasBoard'> {
   board:        BoardView | undefined;
   /** the job's name, the first segment of every link */
   job:          string;
+  /** a note he gave goes back into the line, to be changed */
+  onEdit:       (note: string) => void;
   onPick:       (choice: number | 'you decide') => void;
   /** something he pressed on it did not reach the server */
   isUnsaved:    boolean;
@@ -232,7 +245,16 @@ const Choice = (props: ChoiceProps) => {
             props.digit
           ) }
         </Kbd>
-        <span className = 'min-w-0 flex-1 wrap-break-word'>{ props.children }</span>
+        { /* a button holds no link: the address in it is short, and whole in its hint */ }
+        <span
+          className = 'min-w-0 flex-1 wrap-break-word'
+          title = {
+            plainWords(props.children) === props.children
+              ? undefined
+              : props.children
+          }>
+          { plainWords(props.children) }
+        </span>
         { props.isSent || props.isRecommended ? (
           <span className = 'shrink-0 text-xs text-muted-foreground'>
             { props.isSent ? 'you sent this' : 'recommended' }
