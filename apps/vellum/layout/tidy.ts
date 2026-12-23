@@ -3,7 +3,14 @@ import type { CanvasPart, Placed } from '../wire/index.ts';
 import { inBestGaps } from './best-gaps.ts';
 import { faultsOf, sayFault } from './check.ts';
 import type { Fault } from './check.ts';
-import { isCutAt, MOST_LINES, sizeFor, titleSize } from './part-size.ts';
+import {
+  isCutAt,
+  MOST_LINES,
+  overAll,
+  sizeFor,
+  titleSize,
+} from './part-size.ts';
+import type { Shapes } from './part-size.ts';
 import {
   GAPS,
   HIGHEST_COLUMN,
@@ -20,13 +27,17 @@ import { readOrder } from './reading-order.ts';
  * New places for the parts of a drawing, or of one section, in the order they are read now. What a hand put in its place
  * stays there. Nothing at all when one thing would still read badly.
  */
-export const tidyParts = (parts: Parts, section?: string): Tidied => {
-  let made = tidyOnce(parts, section);
+export const tidyParts = (
+  parts: Parts,
+  section?: string,
+  shapes: Shapes = new Map(),
+): Tidied => {
+  let made = tidyOnce(parts, section, shapes);
 
   // the new places may read in another order now, round a pinned part above all: a second tidy finds nothing left to do
   for (let again = 0; again < AGAIN && 'canvas' in made; again += 1) {
     if (parts.size > MANY_PARTS) break;
-    const next = tidyOnce(made.canvas, section);
+    const next = tidyOnce(made.canvas, section, shapes);
     if ('refused' in next || isSame(next.canvas, made.canvas)) break;
     made = next;
   }
@@ -36,6 +47,12 @@ export const tidyParts = (parts: Parts, section?: string): Tidied => {
 const AGAIN = 3;
 /** each look at so many takes a second */
 const MANY_PARTS = 600;
+/** a board that never had a page is as large as its words */
+const isSizedByWords = (part: Placed, size: Placed[ 'size' ]) => {
+  const sized = sizeFor('board', part);
+
+  return 'size' in sized && sized.size.join() === size.join();
+};
 const isSame = (one: Parts, other: Parts) =>
   [ ...one ].every(([ id, part ]) => {
     const its = other.get(id);
@@ -47,7 +64,11 @@ const isSame = (one: Parts, other: Parts) =>
     );
   });
 
-const tidyOnce = (parts: Parts, section?: string): Tidied => {
+const tidyOnce = (
+  parts: Parts,
+  section: string | undefined,
+  shapes: Shapes,
+): Tidied => {
   const inside = insides(parts);
   const isKept = (id: string): boolean => {
     const part = parts.get(id);
@@ -76,9 +97,16 @@ const tidyOnce = (parts: Parts, section?: string): Tidied => {
             : [ w, h ],
       };
     }
-    if (kind === 'arrow' || (part.pin && !isCutAt(kind, part, part.size)))
-      return { id, size: part.size };
-    const sized = sizeFor(kind, part);
+    // a design board that is not there now keeps the shape its page had
+    const isThere = 'board' in part && shapes.has(part.board);
+    const isAway =
+      'board' in part && !isThere && !isSizedByWords(part, part.size);
+    if (
+      kind === 'arrow' ||
+      ((part.pin || isAway) && !isCutAt(kind, part, part.size))
+    )
+      return { id, isShaped: isAway || isThere, size: part.size };
+    const sized = sizeFor(kind, part, shapes);
     if ('lines' in sized) {
       wrong.push(tooLong(id, kind, sized.lines));
 
@@ -87,12 +115,14 @@ const tidyOnce = (parts: Parts, section?: string): Tidied => {
 
     return {
       id,
-      size: part.pin
+      isShaped: isThere,
+      size:     part.pin
         ? [
             Math.max(sized.size[ 0 ], part.size[ 0 ]),
             Math.max(sized.size[ 1 ], part.size[ 1 ]),
           ]
         : sized.size,
+      titleIn: kind === 'text' ? (most) => overAll(part, most) : undefined,
     };
   };
   const pinned = (one: Named) => {

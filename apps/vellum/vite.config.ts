@@ -28,6 +28,7 @@ export default defineConfig({
       '/api/canvases': toServer,
       '/api/health':   toServer,
       '/api/jobs':     toServer,
+      '/awake':        toServer,
       '/boards':       toServer,
     },
     strictPort: true,

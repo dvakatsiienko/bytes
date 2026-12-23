@@ -7,7 +7,12 @@
 export { BrokenFileError, InputError } from '../errors.ts';
 export { clearedAsks, threadsOfAsks } from './ask-state.ts';
 export { readAsks } from './asks-file.ts';
-export { askAgain, boardsDirOf, readBoard } from './boards.ts';
+export {
+  askAgain,
+  boardsDirOf,
+  readBoard,
+  readCanvas as readBoardList,
+} from './boards.ts';
 export {
   claimJobComments,
   readHandedOver,

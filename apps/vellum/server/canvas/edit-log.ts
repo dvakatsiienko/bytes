@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { canvasEdit, canvasPart, KINDS, partId } from '../../wire/index.ts';
 import type { CanvasEdit } from '../../wire/index.ts';
 import { appendLines, parseLines } from '../lines/index.ts';
+import type { Canvas } from './canvas-file.ts';
 import { highestOf } from './edit.ts';
 import type { Change, Highest } from './edit.ts';
 
@@ -29,11 +30,15 @@ const lineSchema = z.discriminatedUnion('kind', [
         lost:   z.array(partId).optional(),
       }),
     ),
-    kind:   z.literal('edit'),
+    /** which drawing of this name it was made on; none in a line from before that was said */
+    drawing: z.number().optional(),
+    kind:    z.literal('edit'),
+    /** the parts that stayed, when it took the last one that told which drawing it is */
+    left:    z.array(partId).optional(),
     /** the part it was asked for; none is the whole canvas */
-    part:   partId.optional(),
+    part:    partId.optional(),
     /** the edit id of what an undo takes back */
-    undoes: z.string().optional(),
+    undoes:  z.string().optional(),
   }),
   /** it is in the file; whatever the file becomes later, it is never put there again */
   z.object({ ...line, edit: z.string(), kind: z.literal('done') }),
@@ -85,8 +90,16 @@ export const readEdits = async (path: string): Promise<EditLog> => {
       continue;
     }
     if (said.kind === 'edit') {
-      const { asked, changes, part, undoes } = said;
-      edits.set(asked.id, { asked, changes, is: 'open', part, undoes });
+      const { asked, changes, drawing, left, part, undoes } = said;
+      edits.set(asked.id, {
+        asked,
+        changes,
+        drawing,
+        left,
+        is: 'open',
+        part,
+        undoes,
+      });
       continue;
     }
     const edit = edits.get(said.edit);
@@ -124,8 +137,28 @@ export const givenBut = (edits: Edits, seen: Highest, id?: string) =>
 export const undoableFor = (
   edits: Edits,
   { edit: named, id }: { edit?: string | undefined; id: string },
+  /** which drawing is in the file: git can bring another one of the name back at any time */
+  { canvas, drawing }: { canvas: Canvas; drawing: number },
   before?: string,
 ): { found: Edit } | { refused: string } => {
+  const isOfOther = (edit: Edit) => {
+    if (edit.isOfOld) return true;
+    if ((edit.drawing ?? drawing) === drawing) return false;
+    if (!edit.left) return true;
+    // what stayed then, and what was put there since, is all there is: it is that drawing still
+    const all = [ ...edits.values() ];
+    const own = new Set([
+      ...edit.left,
+      ...all.slice(all.indexOf(edit) + 1).flatMap(({ changes, undoes }) =>
+        // one that was only changed, or came back by an undo, may be of any drawing
+        changes.flatMap(({ before: was, id: part }) =>
+          was || undoes ? [] : [ part ],
+        ),
+      ),
+    ]);
+
+    return ![ ...canvas.keys() ].every((one) => own.has(one));
+  };
   const isBack = (edit: string) =>
     [ ...edits.values() ].some(
       ({ asked, is, undoes }) =>
@@ -135,13 +168,13 @@ export const undoableFor = (
     const all = [ ...edits.values() ];
     const end = all.findIndex(({ asked }) => asked.id === before);
     const found = (end < 0 ? all : all.slice(0, end)).findLast(
-      ({ asked, changes, is, isOfOld }) =>
-        !isOfOld &&
-        UNDOABLE.has(asked.does) &&
-        is === 'done' &&
+      (edit) =>
+        !isOfOther(edit) &&
+        UNDOABLE.has(edit.asked.does) &&
+        edit.is === 'done' &&
         // a tidy of a tidy drawing did nothing
-        changes.length > 0 &&
-        !isBack(asked.id),
+        edit.changes.length > 0 &&
+        !isBack(edit.asked.id),
     );
 
     return found
@@ -149,7 +182,7 @@ export const undoableFor = (
       : { refused: 'there is no delete, tidy or free to undo' };
   }
   const found = edits.get(named);
-  if (!found || found.is !== 'done' || found.isOfOld)
+  if (!found || found.is !== 'done' || isOfOther(found))
     return { refused: `there is no edit ${ named }` };
   if (!UNDOABLE.has(found.asked.does))
     return {
@@ -172,7 +205,7 @@ const append = (path: string, said: object) =>
 
 export type Edits = ReadonlyMap<string, Edit>;
 
-interface EditLog {
+export interface EditLog {
   broken:     readonly string[];
   /** for each drawing after the first of this name, the highest numbers there were before it */
   drawnAbove: readonly Highest[];
@@ -180,10 +213,12 @@ interface EditLog {
 }
 
 export interface NewEdit {
-  asked:   CanvasEdit;
-  changes: readonly Change[];
-  part?:   string | undefined;
-  undoes?: string | undefined;
+  asked:    CanvasEdit;
+  changes:  readonly Change[];
+  drawing?: number | undefined;
+  left?:    readonly string[] | undefined;
+  part?:    string | undefined;
+  undoes?:  string | undefined;
 }
 
 /** `isOfOld`: of the drawing that had this name before */

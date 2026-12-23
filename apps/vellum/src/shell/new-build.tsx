@@ -32,7 +32,7 @@ export const NewBuild = () => {
       isKept &&
       !(document.activeElement instanceof HTMLTextAreaElement) &&
       // his hands in a live board are never heard out here
-      !document.querySelector('.loupe-board-live') &&
+      !document.querySelector('.loupe-board-live, [data-awake]') &&
       Date.now() - quietSince() >= QUIET_MS;
     // once a build: a page that comes back old would load for ever
     if (!isQuiet() || sessionStorage.getItem(LOADED) === next) return;

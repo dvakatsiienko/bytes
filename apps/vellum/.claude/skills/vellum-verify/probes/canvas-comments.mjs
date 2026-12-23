@@ -191,6 +191,26 @@ try {
     first.out,
     second.out,
   );
+  const ask = () =>
+    vellum([ 'comments', 'open', '--as', 'kit', '40,80', 'why here' ]);
+  const [ once, twice ] = [ await ask(), await ask() ];
+  rmSync(join(root, 'frame/vellum/map.canvas.json'));
+  await vellum([ 'draw', 'frame', '-' ], 'box new: drawn anew');
+  const anew = await ask();
+  const kits = (await (await fetch(url)).json()).comments
+    .filter(({ words }) => words[ 0 ].by === 'kit')
+    .map(({ place }) => place.is);
+  check(
+    'an agent’s call run twice is one comment, and on a drawing made anew it is a new one',
+    once.out === twice.out &&
+      anew.code === 0 &&
+      anew.out !== once.out &&
+      kits.join() === 'moved,here',
+    once,
+    twice,
+    anew,
+    kits,
+  );
 } finally {
   for (const { child } of waits) child.kill('SIGKILL');
   const { pid } = await fetch(`http://localhost:${ port }/api/health`)

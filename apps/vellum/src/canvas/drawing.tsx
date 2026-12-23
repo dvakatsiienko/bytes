@@ -13,10 +13,12 @@ import { Background, ConnectionMode, ReactFlow } from '@xyflow/react';
 import { linesIn, rectsOf, routesOf } from '../../layout/index.ts';
 import type { Route } from '../../layout/index.ts';
 import type {
+  BoardOnCanvas,
   CanvasPart,
   CanvasSpot,
   CommentView,
   PictureView,
+  Theme,
 } from '../../wire/index.ts';
 import {
   canvasHome,
@@ -25,6 +27,14 @@ import {
   isPlaced,
   kindOf,
 } from '../../wire/index.ts';
+import { AwakeSheet, BoardBar, sheetOf, useAwake } from '@/canvas/awake';
+import {
+  idsInView,
+  pictureUrl,
+  useInView,
+  useSystemTheme,
+} from '@/canvas/boards.ts';
+import { useBoards } from '@/canvas/client.ts';
 import type { Point } from '@/canvas/marks';
 import { LineHolder, Marks, middleOf, pointOf } from '@/canvas/marks';
 import type { ArrowEdge, PartNode } from '@/canvas/parts';
@@ -32,9 +42,11 @@ import { edgeTypes, Heads, nodeTypes } from '@/canvas/parts';
 import type { Parts, Way } from '@/canvas/place.ts';
 import { depthOf, nameOf, partBeside, partNear } from '@/canvas/place.ts';
 import { ZoomBar } from '@/canvas/zoom-bar';
+import { dayOf } from '@/clock';
 import type { Rect, Size, View } from '@/geometry';
 import {
   boundsOf,
+  fillView,
   fitOf,
   frameDrawing,
   MAX_SCALE,
@@ -70,6 +82,13 @@ export const Drawing = (props: DrawingProps) => {
     [ props.parts ],
   );
   const rects = useMemo(() => rectsOf(parts), [ parts ]);
+  const boardRects = useMemo(
+    () => new Map([ ...rects ].filter(([ id ]) => kindOf(id) === 'board')),
+    [ rects ],
+  );
+  const boards = useBoards(name, boardRects.size > 0);
+  const theme = useSystemTheme();
+  const { awake, letGo, wake, why } = useAwake(name);
   const routes = useMemo(() => routesOf(parts, rects), [ parts, rects ]);
   const deskRef = useRef<HTMLElement>(null);
   const flowRef = useRef<ReactFlowInstance<PartNode, ArrowEdge>>(undefined);
@@ -78,7 +97,11 @@ export const Drawing = (props: DrawingProps) => {
   /** the first view is worked out before anything is drawn, so the drawing never jumps into its place */
   const [ first, setFirst ] = useState<View>();
   /** what the view was last put on: all of the drawing, the selected part, or a place he found himself */
-  const shownRef = useRef<'all' | 'part' | 'place'>('all');
+  const shownRef = useRef<'all' | 'awake' | 'part' | 'place'>('all');
+  /** his place before he woke a board: he is back there once it is let go */
+  const beforeRef = useRef<{ shown: 'all' | 'part' | 'place'; view: View }>(
+    undefined,
+  );
   const pressRef = useRef<Press>(undefined);
 
   const pick = (id: string | undefined) => {
@@ -146,6 +169,35 @@ export const Drawing = (props: DrawingProps) => {
     shownRef.current = 'all';
     goTo(wholeView(), ms);
   };
+  const wakeBoard = (id: string) => {
+    const board = boards?.[ id ];
+    const rect = rects.get(id);
+    if (!board || !('file' in board) || !rect || awake?.id === id) return;
+    const view = viewNow();
+    if (view && shownRef.current !== 'awake')
+      beforeRef.current = { shown: shownRef.current, view };
+    const sheet = sheetOf(rect, board);
+    const image = pictureUrl(name, id, board, theme);
+    void wake({ ...board, id, image, sheet }).then((isDone) => {
+      if (!isDone) letBoardGo();
+    });
+    shownRef.current = 'awake';
+    goTo(fillView(sheet, sizeNow()));
+  };
+  const letBoardGo = () => {
+    letGo();
+    const before = beforeRef.current;
+    beforeRef.current = undefined;
+    // a place he went to meanwhile is his
+    if (!before || shownRef.current !== 'awake') return;
+    shownRef.current = before.shown;
+    // the window may be another size by now: what he had in sight comes back into it
+    goTo(
+      before.shown === 'all'
+        ? wholeView()
+        : (before.shown === 'part' && partView(before.view)) || before.view,
+    );
+  };
   const zoomBy = (factor: number) => {
     const view = viewNow();
     if (!view) return;
@@ -160,7 +212,13 @@ export const Drawing = (props: DrawingProps) => {
     });
   };
 
-  const isEmpty = rects.size === 0;
+  useInView(name, boardRects, theme, () => ({
+    size: sizeNow(),
+    view: viewNow(),
+  }));
+
+  // a board he is in stays, whatever becomes of the drawing
+  const isEmpty = rects.size === 0 && !awake;
   // once all is deleted, what is drawn next may stand anywhere
   const start = useEffectEvent(() => {
     const view = picture ?? partView(undefined);
@@ -180,6 +238,8 @@ export const Drawing = (props: DrawingProps) => {
   const refit = useEffectEvent(() => {
     if (picture) return;
     if (shownRef.current === 'all') goTo(wholeView(), 0);
+    if (shownRef.current === 'awake' && awake)
+      goTo(fillView(awake.sheet, sizeNow()), 0);
     // a part he let go of leaves the view where it is, as a place he found himself does
     if (shownRef.current === 'part') goTo(partView(viewNow()), 0);
   });
@@ -253,6 +313,8 @@ export const Drawing = (props: DrawingProps) => {
 
           return box && props.onPoint({ at: box, spot: { part: selected } });
         }
+        if (selected !== undefined && kindOf(selected) === 'board' && !isTaken)
+          return wakeBoard(selected);
         const inner =
           rect && !isTaken && partNear(parts, rects, rect, selected);
         if (inner) pick(inner);
@@ -262,6 +324,7 @@ export const Drawing = (props: DrawingProps) => {
       case 'Escape': {
         // this one ends the pointing
         if (props.onPoint) return;
+        if (awake) return letBoardGo();
         const part = selected === undefined ? undefined : parts.get(selected);
 
         return pick(isPlaced(part) ? part.in : undefined);
@@ -303,7 +366,16 @@ export const Drawing = (props: DrawingProps) => {
     if (!press || press.id === ELSEWHERE) return;
     const moved = Math.hypot(event.clientX - press.x, event.clientY - press.y);
     if (moved > CLICK_SLOP) return;
-    if (!props.onPoint) return pick(press.id);
+    if (!props.onPoint) {
+      if (awake) {
+        if (press.id === awake.id) return;
+        letBoardGo();
+        // beside it is no part: he only leaves the board
+        if (press.id === undefined) return;
+      }
+
+      return pick(press.id);
+    }
     const point = flowRef.current?.screenToFlowPosition(press);
     if (point)
       props.onPoint({
@@ -325,6 +397,16 @@ export const Drawing = (props: DrawingProps) => {
         if (!isPlaced(part)) return [];
         const kind = kindOf(id);
         const isSelected = id === lit;
+        const isAwake = id === awake?.id;
+        const image =
+          kind === 'board'
+            ? pictureUrl(name, id, boards?.[ id ], theme)
+            : undefined;
+        const board = boards?.[ id ];
+        const gone =
+          board && 'why' in board && board.since !== undefined
+            ? dayOf(board.since)
+            : undefined;
         const zIndex =
           kind === 'section'
             ? depthOf(parts, id)
@@ -333,18 +415,24 @@ export const Drawing = (props: DrawingProps) => {
               : OVER_ARROWS;
 
         return [
-          sameNode(part, [ id, rect, isSelected, zIndex ], () => ({
-            data:     { isSelected, part },
-            height:   rect.h,
-            id,
-            position: { x: rect.x, y: rect.y },
-            type:     kind,
-            width:    rect.w,
-            zIndex,
-          })),
+          sameNode(
+            part,
+            [ id, rect, isSelected, zIndex, image, isAwake, gone ],
+            () => ({
+              data:     { gone, image, isSelected, part },
+              height:   rect.h,
+              id,
+              position: { x: rect.x, y: rect.y },
+              // the board itself stands in its place
+              style:    isAwake ? { visibility: 'hidden' } : {},
+              type:     kind,
+              width:    rect.w,
+              zIndex,
+            }),
+          ),
         ];
       }),
-    [ lit, parts, rects ],
+    [ awake?.id, boards, lit, name, parts, rects, theme ],
   );
   const edges = useMemo(() => {
     // one with an end that is not there is named beside the drawing
@@ -372,7 +460,44 @@ export const Drawing = (props: DrawingProps) => {
       ];
     });
   }, [ lit, parts, routes ]);
-  const isDrawn = usePictureDrawn(picture ? edges.length : undefined);
+  const barId = awake?.id ?? selected;
+  const barRect = awake?.sheet ?? rects.get(selected ?? '');
+  const barJSX =
+    barId !== undefined &&
+    barRect &&
+    (awake || boards?.[ barId ]) &&
+    !picture &&
+    !line &&
+    !props.onPoint ? (
+      <BoardBar
+        board = { boards?.[ barId ] }
+        isAwake = { awake !== undefined }
+        rect = { barRect }
+        why = { why?.id === barId ? why.says : undefined }
+        from = {{
+          canvas: name,
+          comments:
+            talk?.comments.filter(
+              ({ spot, state }) => partIn(spot) === barId && state === 'open',
+            ).length ?? 0,
+          part: barId,
+        }}
+        onLetGo = { letBoardGo }
+        onWake = { () => wakeBoard(barId) }
+      />
+    ) : null;
+  const isDrawn = usePictureDrawn(
+    picture &&
+      isPictured(
+        // one outside of it is not asked for, so its picture may never come
+        idsInView(boardRects, picture, { h: innerHeight, w: innerWidth }),
+        boards,
+        theme,
+      )
+      ? edges.length
+      : undefined,
+    picture !== undefined,
+  );
 
   return (
     <section
@@ -425,6 +550,15 @@ export const Drawing = (props: DrawingProps) => {
               routes = { routes }
             />
           ) : null }
+          { awake ? (
+            <AwakeSheet
+              key = { awake.id }
+              awake = { awake }
+              canPress = { !props.onPoint }
+              onEscape = { letBoardGo }
+            />
+          ) : null }
+          { barJSX }
           { line ? <LineHolder at = { line.at }>{ line.node }</LineHolder> : null }
           { picture ? null : (
             <ZoomBar
@@ -439,15 +573,26 @@ export const Drawing = (props: DrawingProps) => {
         </p>
       ) }
       <p aria-live = 'polite' className = 'sr-only'>
-        { lit === undefined ? '' : nameOf(parts, lit) }
+        { awake
+          ? `${ awake.title } is awake, Esc lets it go`
+          : lit === undefined
+            ? ''
+            : nameOf(parts, lit) }
       </p>
     </section>
   );
 };
 
 /** the library draws the arrows after it measured the parts, and the letters come last: a picture waits for both */
-const usePictureDrawn = (arrows: number | undefined) => {
+const usePictureDrawn = (arrows: number | undefined, isAsked: boolean) => {
   const [ isDrawn, setIsDrawn ] = useState(false);
+  useEffect(() => {
+    if (!isAsked) return;
+    // the picture of a board may never come
+    const late = setTimeout(() => setIsDrawn(true), LONGEST_MS);
+
+    return () => clearTimeout(late);
+  }, [ isAsked ]);
   useEffect(() => {
     if (arrows === undefined) return;
     let frame = 0;
@@ -455,7 +600,12 @@ const usePictureDrawn = (arrows: number | undefined) => {
       if (document.querySelectorAll('.react-flow__edge').length < arrows)
         frame = requestAnimationFrame(look);
       else
-        void document.fonts.ready.then(() => {
+        void Promise.all([
+          document.fonts.ready,
+          ...[ ...document.images ].map((image) =>
+            image.decode().catch(() => undefined),
+          ),
+        ]).then(() => {
           frame = requestAnimationFrame(() => setIsDrawn(true));
         });
     };
@@ -466,6 +616,22 @@ const usePictureDrawn = (arrows: number | undefined) => {
 
   return isDrawn;
 };
+
+/** a call of the browser that waits for it ends after 20 s, and began before this page did */
+const LONGEST_MS = 15_000;
+/** each of these boards that is there has the picture of this theme */
+const isPictured = (
+  ids: readonly string[],
+  boards: Readonly<Record<string, BoardOnCanvas>> | undefined,
+  theme: Theme,
+) =>
+  ids.length === 0 ||
+  (boards !== undefined &&
+    ids.every((id) => {
+      const board = boards[ id ];
+
+      return !board || 'why' in board || board.pictures[ theme ] !== undefined;
+    }));
 
 /**
  * What was made of a part last time, while all it was made from is the same: an

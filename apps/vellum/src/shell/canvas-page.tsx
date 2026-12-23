@@ -20,7 +20,7 @@ import {
   useWriteComment,
 } from '@/comments';
 import { isMissing, isUnreachable } from '@/http';
-import { handleLinkClick } from '@/nav';
+import { forgetDrawing, handleLinkClick } from '@/nav';
 import { unsavedOf, useOutbox } from '@/outbox';
 import { CanvasList } from '@/shell/canvas-list';
 import { CanvasPanel } from '@/shell/canvas-panel';
@@ -37,6 +37,8 @@ export const CanvasPage = (props: CanvasPageProps) => {
   const { data: view, error } = canvas;
   const isMade = view !== undefined;
   const waiting = needsYou(view?.comments ?? []);
+  // he is back, so the loupe has no way back to say
+  useEffect(() => forgetDrawing(), []);
   // the list that stood here while there was none gave the tab its own name
   useEffect(
     () => setTab(tabTitle(props.name, waiting), waiting),

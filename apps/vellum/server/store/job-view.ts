@@ -2,6 +2,7 @@ import { readdir, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
 import type { Answer, AskView, JobView } from '../../wire/index.ts';
+import { boardNameOf } from '../../wire/index.ts';
 import { inJobs } from '../inside.ts';
 import { changesOf } from '../numbers/index.ts';
 import { askStateOf, movedOf, threadsOfAsks } from './ask-state.ts';
@@ -26,8 +27,6 @@ import {
 } from './log.ts';
 import type { Log, Thread } from './log.ts';
 
-const boardSuffix = /\.dc\.html$/u;
-
 /** the whole job as the page shows it; throws a readable error on a shape a person must fix */
 export const readJob = async (jobDir: string): Promise<JobView> => {
   const asks = await readAsks(jobDir);
@@ -50,7 +49,7 @@ export const readJob = async (jobDir: string): Promise<JobView> => {
             ...box,
             file,
             html,
-            name:  file.replace(boardSuffix, ''),
+            name:  boardNameOf(file),
             pins:  pinsOf(html),
             rev:   revisionOf(html),
             title: box.title ?? file,

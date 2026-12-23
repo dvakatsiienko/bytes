@@ -4,37 +4,82 @@ import { useViewportStore, ViewportPortal } from '@xyflow/react';
 
 import type { Route } from '../../layout/index.ts';
 import { linesIn } from '../../layout/index.ts';
+import { commentPath } from '../../wire/index.ts';
 import type { CanvasSpot, CommentView } from '../../wire/index.ts';
 import { Bubble, BUBBLE_PX } from '@/board';
 import type { Rect } from '@/geometry';
 import { spreadPoints } from '@/geometry';
+import { openInPlace } from '@/nav';
 
 /** the comments on a drawing, each where it was said: on a part's corner, on an arrow, on an empty spot */
 export const Marks = memo((props: MarksProps) => {
   const zoom = useViewportStore(({ transform }) => transform[ 2 ]);
-  const placed = props.comments.flatMap((comment) => {
-    // one whose place is gone has none
-    const at =
-      comment.place.is === 'here' &&
-      comment.spot &&
-      markAt(props.rects, props.routes, comment.spot);
+  const groups = new Map<string, CommentView[]>();
 
-    return at ? [{ at, comment }] : [];
+  for (const comment of props.comments) {
+    // one whose place is gone has none
+    if (comment.place.is !== 'here' || !comment.spot) continue;
+    const key = JSON.stringify(comment.spot);
+    groups.set(key, [ ...(groups.get(key) ?? []), comment ]);
+  }
+  const placed = [ ...groups.values() ].flatMap((comments) => {
+    const spot = comments[ 0 ]?.spot;
+    const at = spot && markAt(props.rects, props.routes, spot);
+    if (!at) return [];
+    const part = 'part' in spot ? props.rects.get(spot.part) : undefined;
+    const room = part
+      ? Math.max(1, Math.floor((part.w * zoom) / STEP))
+      : SIDE_BY_SIDE;
+    const { hidden, shown } = crowdOf(comments, room, props.openComment);
+
+    return [ ...shown, ...(hidden.length > 0 ? [ hidden ] : []) ].map(
+      (mark, index) => ({
+        mark,
+        // over the part they are about, and never over the one beside it
+        x: at.x * zoom + (part ? -index : index) * STEP,
+        y: at.y * zoom,
+      }),
+    );
   });
-  const spots = spreadPoints(
-    placed.map(({ at }) => ({ x: at.x * zoom, y: at.y * zoom })),
-    BUBBLE_PX + 2,
-  );
-  const markListJSX = placed.map(({ at, comment }, index) => {
-    const { x, y } = spots[ index ] ?? at;
+  const spots = spreadPoints(placed, STEP);
+  const markListJSX = placed.map(({ mark, x, y }, index) => {
+    const spot = spots[ index ] ?? { x, y };
+    const style = {
+      left:          spot.x / zoom,
+      pointerEvents: 'all',
+      top:           spot.y / zoom,
+    } as const;
+    if (Array.isArray(mark)) {
+      // from the open one on, and round again: each has its turn
+      const first =
+        mark.find(({ number }) => number > (props.openComment ?? 0)) ?? mark[ 0 ];
+
+      return first ? (
+        <a
+          key = { `more-${ first.number }` }
+          aria-label = { `${ mark.length } more comments` }
+          className = 'loupe-bubble absolute z-10 grid place-items-center rounded-full border-2 border-card bg-muted text-xs font-semibold text-foreground tabular-nums shadow-[0_3px_8px_-2px_rgb(0_0_0/0.35)]'
+          data-bubble = 'more'
+          draggable = { false }
+          href = { commentPath(props.home, first.number) }
+          style = {{ ...style, height: BUBBLE_PX, width: BUBBLE_PX }}
+          tabIndex = { -1 }
+          title = { mark
+            .map(({ number, words }) => `${ number }: ${ words[ 0 ]?.text }`)
+            .join('\n') }
+          onClick = { openInPlace }>
+          +{ mark.length }
+        </a>
+      ) : null;
+    }
 
     return (
       <Bubble
-        key = { comment.number }
-        comment = { comment }
+        key = { mark.number }
+        comment = { mark }
         home = { props.home }
-        isOpen = { comment.number === props.openComment }
-        style = {{ left: x / zoom, pointerEvents: 'all', top: y / zoom }}
+        isOpen = { mark.number === props.openComment }
+        style = { style }
       />
     );
   });
@@ -49,6 +94,30 @@ export const Marks = memo((props: MarksProps) => {
     </ViewportPortal>
   );
 });
+
+/** what of the comments on one spot has room to stand there, the open one always, and the rest, which one mark counts */
+const crowdOf = (
+  comments: readonly CommentView[],
+  room: number,
+  open: number | undefined,
+) => {
+  if (comments.length <= room) return { hidden: [], shown: comments };
+  const kept = comments.slice(0, room - 1);
+  const opened = comments.find(({ number }) => number === open);
+  if (opened && !kept.includes(opened)) kept.splice(-1, 1, opened);
+
+  // no room for a count beside the open one: the list has them all
+  if (opened && room === 1) return { hidden: [], shown: [ opened ] };
+
+  return {
+    hidden: comments.filter((comment) => !kept.includes(comment)),
+    shown:  kept,
+  };
+};
+/** from one mark to the next, in screen px */
+const STEP = BUBBLE_PX + 2;
+/** on an arrow or an empty spot, where a part is never far */
+const SIDE_BY_SIDE = 2;
 
 /** the line he writes in, beside the spot he pressed and never past the window's edge */
 export const LineHolder = (props: { at: Point; children: ReactNode }) => {

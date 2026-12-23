@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 
 import { isPlaced } from '../wire/index.ts';
 import type { CanvasPart } from '../wire/index.ts';
-import { drawParts, rectsOf, routesOf } from './index.ts';
+import { drawParts, rectsOf, routesOf, tidyParts } from './index.ts';
 import { placeParts } from './place-parts.ts';
 import type { Group, Pair, Part } from './place-parts.ts';
 import { randomFrom } from './random.ts';
@@ -108,6 +108,31 @@ it('gives the parts of a row one height, and an arrow room for its words', () =>
   expect(routesOf(canvas).get('a1')?.corners).toHaveLength(2);
 });
 
+it('gives a design board its page’s own shape, whatever stands beside it, and keeps it once the page is gone', () => {
+  const shapes = new Map([
+    [ 'app/wide', [ 1440, 900 ]],
+    [ 'app/high', [ 900, 1200 ]],
+    [ 'app/low', [ 1440, 420 ]],
+  ] as const);
+  const made = drawParts(
+    'board a app/wide: one\nboard b app/high: two\nboard d app/low: low\nbox c: three',
+    {},
+    shapes,
+  );
+  if ('refused' in made) throw new Error(made.refused);
+  const sizes = (canvas: ReadonlyMap<string, CanvasPart>) =>
+    [ ...canvas.values() ].map((part) => ('size' in part ? part.size : []));
+  const own = [
+    [ 320, 240 ],
+    [ 320, 468 ],
+    [ 320, 136 ],
+    [ 120, 52 ],
+  ];
+  expect(sizes(made.canvas)).toEqual(own);
+  const tidied = tidyParts(made.canvas);
+  expect('canvas' in tidied && sizes(tidied.canvas)).toEqual(own);
+});
+
 it('goes round what stands where a hand put it', () => {
   // the same numbers on every run
   const random = randomFrom(63);
@@ -153,4 +178,44 @@ it('goes round what stands where a hand put it', () => {
     put(all);
     expect([ run, crowded(canvas, 0) ]).toEqual([ run, []]);
   }
+});
+
+it('makes the words over a drawing as wide as it is, and a tidy leaves them so', () => {
+  const sizeOf = (text: string) => {
+    const { canvas } = drawn(text);
+    expect(tidyParts(canvas)).toEqual({ canvas });
+    const title = canvas.get('t1');
+
+    return isPlaced(title) ? title.size : [];
+  };
+  const title = 'text title: how a line on your screen is read aloud\n';
+  const row = 'box a: one\nbox b: two\nbox c: three\n';
+  const [ wide = 0, lines ] = sizeOf(`${ title }next\n${ row }`);
+  expect([ wide > 240, wide <= 3 * 120 + 2 * 64, lines ]).toEqual([
+    true,
+    true,
+    40,
+  ]);
+  // rows of one part each look like a column, and a high one goes on in a second
+  const section = (name: string, rows: number) =>
+    `section ${ name }: the server\n${ Array.from({ length: rows }, (_, at) =>
+      [ 'a', 'b', 'c' ].map((one) => `  box ${ name }${ one }${ at }: one\n`).join(''),
+    ).join('  next\n') }`;
+
+  for (const under of [
+    section('s', 1),
+    `${ section('s', 1) }next\n${ section('u', 1) }`,
+    [ 's', 'u', 'v' ].map((name) => section(name, 3)).join('next\n'),
+  ])
+    expect(sizeOf(`${ title }next\n${ under }`)[ 1 ]).toBe(40);
+
+  expect(sizeOf(`down\n${ title }${ section('s', 1) }`)[ 1 ]).toBe(40);
+  // over one narrow part, or beside another, they stay as they were
+  expect(sizeOf(`${ title }next\nbox a: one`)[ 1 ]).toBe(60);
+  expect(sizeOf(`${ title }box z: beside\nnext\n${ row }`)[ 1 ]).toBe(60);
+  expect(
+    sizeOf(
+      `text title: ${ 'many words '.repeat(60) }\nnext\n${ row.repeat(1) }box d: four\nbox e: five\nbox f: six\n`,
+    )[ 0 ],
+  ).toBeLessThanOrEqual(720);
 });

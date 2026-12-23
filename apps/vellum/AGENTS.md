@@ -19,7 +19,7 @@ Two things live in it: the **loupe**, the designer's asks on a design job's boar
 - `docs/adr/0001-the-stack.md` — why iframes on a zoom surface; `0002-the-log.md` — why the
   replies are lines, a file per round; `0003-a-server-of-its-own.md` — why the server is not vite's;
   `0004-a-canvas-is-gits-file.md` — why a drawing sits in a repo and its log does not; `0005-a-layout-of-our-own.md` — why
-  no layout library, and why no arrow's way is saved.
+  no layout library, and why no arrow's way is saved; `0006-a-board-on-a-canvas-is-locked-in.md` — why a board there can't do what it can in the loupe.
 
 ## The shape
 
@@ -31,14 +31,14 @@ Two things live in it: the **loupe**, the designer's asks on a design job's boar
   field when you rewrite the asks, and drop it when you give an id to another question. It is how an ask of a cleared round reads «cleared» and not «open».
 
 One folder a part, each with one door, its `index.ts`; an import goes to the door. `cli/`, `scripts/` and
-`server/main.ts` are where a program starts, so they have none; `server/place.ts`, `server/errors.ts` and `server/inside.ts` are open to all three. The page (`src/`) imports `wire/`, `layout/`
+`server/main.ts` are where a program starts, so they have none; `server/place.ts`, `server/errors.ts`, `server/inside.ts` and `server/browser.ts` (the hidden browser that takes pictures) are open to all three. The page (`src/`) imports `wire/`, `layout/`
 and its own folders, never `server/` or `cli/`, and inside `src/` only downwards: `shell` → `asks`, `comments`, `surface`, `canvas` →
 `outbox`, `board` → `undo`, `nav`, `geometry`.
 
 - `wire/` — what the page, the server and the command share: the link shapes, the request bodies, the views, and how an element
   of a board is found again (`comments.ts`, a comment and what may be written about it; `parts.ts`, a board as a plain tree; `address.ts`, the rule: the hidden number first, if the element there still has something of the old one; with no number, or one that several share, two of label, text and path; else «moved»). `canvas.ts`: a canvas's parts and what an edit may ask. `one-line.ts`: a part's words inside a line an agent reads; a branch can bring any words, so none is printed raw.
 - `layout/` — how large a part is, where it stands and how the arrows run, worked out with no page, for the page, the command and the server alike. `words-width.ts`: how much room words need, from `widths.ts`, a table of the
-  page's own letters; `scripts/words-measure.ts <url>` makes it again after a new font or size, and the kit's `canvas` holds it against the page, so a macOS that draws wider letters reads red. `part-size.ts`: a part's size from its words.
+  page's own letters; `scripts/words-measure.ts <url>` makes it again after a new font or size, and the kit's `canvas` holds it against the page, so a macOS that draws wider letters reads red. `part-size.ts`: a part's size from its words, and a design board's from its page (`Shapes`, looked up by the server before it lays out).
   `parts-file.ts`: a drawing as an agent writes it by hand, a line a part; `place-parts.ts`: rows, columns and sections; `draw-parts.ts` makes a canvas of both. `tidy.ts`: new places for a canvas or a section by the order it is read in now (`reading-order.ts`), round what is pinned; `best-gaps.ts`: how far apart, for both. `routes.ts`: each arrow's way round the parts and the place of its words; it
   stands in no file and is worked out anew on every change, so 2,000 parts take 10 ms and a new rule there is timed first. `check.ts`: what reads badly in a drawing.
 - `server/store/` — a job on disk. `log.ts`: the log as plain functions (line shapes, the fold into threads, what is
@@ -51,8 +51,9 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
   knows no job, so a canvas can hold its comments too. `store/job-comments.ts` gives it the job's file, `replies/comments.jsonl`, which no clear takes,
   and says where each element is now. What an agent is shown is written down as read before the words leave, so dima can't reword behind its back.
 - `server/canvas/` — a drawing in one file of a repo, `<repo>/vellum/<name>.canvas.json`, which git changes when it likes. `canvas-file.ts` (its text, a part a line) and `edit.ts` (what an edit makes of the parts) touch no disk;
-  `canvas-store.ts` is one canvas: an edit goes into `edit-log.ts`'s lines first, then into the file (`write-whole.ts`), then gets a mark, so a death anywhere loses none and puts none there twice; `versions.ts` keeps what a checkout or a hand
+  `canvas-store.ts` is one canvas: an edit goes into `edit-log.ts`'s lines first, then into the file (`server/write-whole.ts`), then gets a mark, so a death anywhere loses none and puts none there twice; `versions.ts` keeps what a checkout or a hand
   replaced; `canvas-comments.ts`: what is said on its parts and empty spots, by the rules of `server/comments/`, with no round: an agent reads each word at once, and his «call an agent» only wakes its `wait`; an empty spot belongs to one drawing of the name (`drawingOf`), a part by its number to one too; `canvases.ts` finds one by its name in the repos; `says.ts` is its line in the list. git may put a link there at any moment, so every look at the file and every write asks `isLink` again. The log and the kept drawings lie in `~/.local/share/vellum/canvases/<repo>/<name>/`, never in a repo: both are public.
+- `server/awake/` — a design board that runs on a canvas, locked in (ADR-0006). `find-board.ts`: which board a part means, or why none, and it writes nothing in the job; `awake.ts`: the key of each wake, the files it opens, and what every answer under it says the board may do. `http/awake-api.ts` sends them. `pictures.ts`: a picture of each board in view, light and dark apart, in the canvas's own store, `boards/`, and beside them `<board>.gone`, whose own time is since when that board is missed; a page tells every few seconds what is in view, and a new one is taken when a file that board asked for was saved and all of them were still for 5 s. The lock needs three things more: the page lets its frames show vellum's own address alone and stands in no frame itself, each frame round such a board has `sandbox="allow-scripts"`, and `guards.ts` answers `/api` and `/boards` to vellum's page alone.
 - `server/inside.ts` — the one rule for links: a job's file, or a board it names, goes through `inJobs` right before each open, a file among the board copies through `inCopies`. A new read or write of a job does the same.
 - `server/lines/` — a file of lines on disk: added in one write, read back with a broken line named. `store/in-turn.ts`: every write of a job, one after another.
 - `server/numbers/` — the hidden number of each element of a board, `data-vellum`, written into the board's file when a round is
@@ -65,15 +66,15 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
   `watch-job.ts`: a changed job file, told to those pages as a server-sent event; `guards.ts`: localhost's own names,
   the page's own origin, json alone. `server/main.ts` listens, `server/place.ts` says where: this checkout's port and jobs.
 - `cli/` — the agents' side, a file a verb: `round`, `wait`, `mark`, `replies`, `comments`, `clear`, and `canvas`, which draws (`bun run vellum --help`);
-  `picture.ts` shoots a canvas's page in a browser with no window (`agent-browser`, a tool of the mac); `words.ts` is what it prints (`vellum.ts` takes the control characters out of every print), `in-parts.ts` cuts a long print for a Monitor, which drops the rest of a line past 500 characters, the end of a print past 3,000, and whole prints past a dozen in a row. It reads the job's files itself and writes only through the server (`client.ts`), which
+  `picture.ts` shoots a canvas's page (`agent-browser`, a tool of the mac); `words.ts` is what it prints (`vellum.ts` takes the control characters out of every print), `in-parts.ts` cuts a long print for a Monitor, which drops the rest of a line past 500 characters, the end of a print past 3,000, and whole prints past a dozen in a row. It reads the job's files itself and writes only through the server (`client.ts`), which
   `ensure-server.ts` starts when it is down: the server of the checkout the command sits in, or the one `VELLUM_URL` names.
 - `src/asks/` — the question list: the list, one ask, its note line, the round's status, the keys, the presses.
   `drafts.ts`: words typed and not saved yet, in localStorage under a key with no app name in it.
 - `src/comments/` — the comment list, one comment and its line, the line a click on a board or a drawing opens, and the writes, for a job and a canvas alike (`CommentHome`). `src/outbox/`: every press that writes is stored here first (localStorage, an entry a press) and sent from here, oldest first, by one tab at a time
   under a lock; a canvas's go by its home, `canvas/<name>`, where a job has its name. The asks are drawn as if what is in it had landed, a comment says «not saved yet». A new way to write goes through `addPress`, never a call of its own. A press waits while the server is away, answers 503 (a job file it cannot read right now) or any other 500, or has no such job; a 400 refuses it. `src/http/` (the calls) and `src/drafts/` (typed words in localStorage, a store a kind) serve both lists. `src/undo/`: what he threw away or took back, offered again for ten seconds; whatever takes words away calls `offerUndo`.
 - `src/surface/` — pan and zoom; it is told which board to frame and knows no ask. `src/board/` — one board's frame
-  and the ring on its pin; `frame.ts` alone reaches into the board's document, also for the element under the comment pointer; `bubbles.tsx`: the comments on it. `src/geometry/` — rects and zoom as plain functions. `src/nav/` — the path and moving along it.
-- `src/canvas/` — a drawing on the page, by React Flow, which only draws, pans and zooms: every press, key and selection is ours (`drawing.tsx`), nothing in it writes. `parts.tsx`: how each kind looks; `place.ts`: the way from part to part; `marks.tsx`: the comments on it.
+  and the ring on its pin; `frame.ts` alone reaches into the board's document, also for the element under the comment pointer; `bubbles.tsx`: the comments on it. `src/geometry/` — rects and zoom as plain functions. `src/nav/` — the path and moving along it; `came-from.ts`: the drawing he came from into the loupe.
+- `src/canvas/` — a drawing on the page, by React Flow, which only draws, pans and zooms: every press, key and selection is ours (`drawing.tsx`), nothing in it writes. `parts.tsx`: how each kind looks; `place.ts`: the way from part to part; `marks.tsx`: the comments on it; `awake.tsx`: the one board he woke, over its part and not in it, so no edit of the drawing touches it; `boards.ts`: which design boards are in the window, told to the server every 3 s, and where each picture is.
 - `src/shell/` — the page itself: it finds the open ask and its pin, and holds the error boundaries and the tab.
 
 ## The job and the runtime
@@ -83,7 +84,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
   is older than the checkout; it never restarts a server. A command starts the server when it is down, its log in
   `~/.local/state/vellum/`. Typed words
   are kept per address, so the page dima uses stays on `localhost:5181`. `bun run dev` is vite on the port above it,
-  for work on the page: it passes `/api` and `/boards` to the server, which must run.
+  for work on the page: it passes `/api`, `/awake` and `/boards` to the server, which must run.
 - **the jobs** are the folders with an `asks.json` under `VELLUM_JOBS`, default `~/projects/studio/jobs`. A
   worktree has no default and its server refuses to start without one: code that is not merged never writes a real round.
   The test job is `fixtures/speak`: `bun run loupe:fixture` copies the studio speak boards into

@@ -42,6 +42,9 @@ export const jobPath = (job: string) => `/${ encodeURIComponent(job) }`;
 export const askPath = (job: string, askId: string) =>
   `${ jobPath(job) }/ask/${ askId.replace(ASK_PREFIX, '') }`;
 
+/** what a board is called in a link: its file, less what every board's file ends on */
+export const boardNameOf = (file: string) => file.replace(/\.dc\.html$/u, '');
+
 export const boardPath = (job: string, board: string) =>
   `${ jobPath(job) }/board/${ encodeURIComponent(board) }`;
 
@@ -100,6 +103,10 @@ export const homeApi = (home: string, call: string) => {
 /** where a job's board files are served: the boards ask for their assets beside them */
 export const boardFiles = (job: string) =>
   `/boards/${ encodeURIComponent(job) }/`;
+
+/** a file of a board that is awake on a canvas, under the key of that wake */
+export const awakePath = (key: string, file: string) =>
+  `/awake/${ key }/${ encodeURIComponent(file) }`;
 
 /** the api of one canvas; `''` is the canvas itself */
 export const canvasApi = (name: string, call = '') =>

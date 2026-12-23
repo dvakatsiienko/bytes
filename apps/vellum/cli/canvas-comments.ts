@@ -67,10 +67,10 @@ const open = async (
       }
     : { part: where };
   const { comments } = await call<CanvasView>(canvasApi(name));
-  // the same words on the same spot again, a call run twice, are the same comment until it is resolved
+  // the same words on the same spot again, a call run twice, are the same comment until it is resolved or its place is gone
   const closed = comments.filter(
-    ({ board, state, words: [ first ] }) =>
-      state !== 'open' &&
+    ({ board, place, state, words: [ first ] }) =>
+      (state !== 'open' || place.is !== 'here') &&
       first?.by === by &&
       first.text === text &&
       board === sayPlace(spot),

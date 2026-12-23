@@ -234,6 +234,7 @@
   - given nine boxes in two sections with ten arrows, a chain, a hub with eight spokes, or a section in a section
   - when it runs `vellum canvas <name> draw <repo> <file>`
   - then the drawing reads in the order of the lines, no arrow runs behind a part or along another one, each word stands by its own arrow, and at 1,440 by 900 the words are 11 px or more
+  - and words alone over all the rest are its title: as wide as the drawing, 720 px at most, so a short one stays on one line, and a tidy leaves it so; in a column it is as wide as the parts it stands with
   - and a line that can't be read, words too many for a part, or a name that exists is refused by its line or its part, and nothing is saved
   - decision: it draws once; from then on the canvas is the only truth and changes by single edits (clio, 2026-12-23)
 - ✅ what reads badly is named
@@ -273,10 +274,40 @@
   - and one line answers whether it arrived: «3 new, any agent can read them», then «an agent was called at 05:27», «nobody listens now. the next agent who comes reads them as they stand» or «read by an agent at 05:28»; words he changed before they were read need no new call, and one an agent read by its list or its `wait` counts as read alike
   - and «copy link» on an open comment copies its address
   - and a mark, `p` or «list» opens the list beside the drawing, with a job's own turns and keys; opened by its link or from the list a comment's place is framed, opened by its mark his zoom stays; `esc` or a press on the bare desk lets go of it
+  - and many comments on one part stand over that part, never over the one beside it; those with no room there are counted by one mark, «+6», which opens the first of them
   - and one whose part or section was deleted stays in the list, marked «gone», with no mark on the drawing, until an undo brings it back
   - and words the server does not have open the list by themselves, are named there and land once it is back
   - and a comment on an empty spot of the canvas belongs to the drawing he saw as he pressed it, however late his words land: with another drawn under the name it says «its drawing is gone», until git brings the first one back; one that came back with none of its first parts, or with no part at all, is taken for the newest
   - decision: a picture an agent takes shows no comments (codie, open for dima)
+- ✅ a design board stands in the drawing, and one press wakes it
+  - given a board part `<job>/<file>`
+  - then vellum says which board it is, or why there is none: no such job, no such board, a job with no folder of its own for its boards; and it writes nothing in the job
+  - given it is drawn, added with no size, given another board, or tidied
+  - then the part has its page's own shape under its title, within 320 by 480, whatever stands beside it; one whose board is away keeps the shape it had
+  - and it goes by its name until its picture is there, and then shows it whole, light or dark as he looks
+  - and a picture an agent takes of the drawing has the boards' pictures in it, also when nobody has opened it yet
+  - given a board that is awake and whose script is hostile
+  - then it reaches no call of vellum, no other job, not the page round it, loads nothing from the web but the fonts and the runtime's scripts, keeps nothing, opens no window, leads neither the page nor itself away, and in a tab of its own it does not run
+  - and what no browser can stop, a prerender link and WebRTC, could tell the web what stands in the board's own folder, and nothing else
+  - and it looks as in the loupe, and Esc pressed in it reaches the page
+  - given a board he pressed, which wakes none
+  - when he presses «wake it» under it, or Enter
+  - then it fills the window and has the pointer and the keys, one board at a time, and the line under it says «a design to try, nothing you change is kept»; one that is not there says why instead
+  - given words typed in it, then the canvas panned and zoomed round it, and an agent that moves its part, saves its file or deletes the part
+  - then it runs on in its place with his words, and nothing it does moves the canvas
+  - when he presses Esc, «let it go», or beside it
+  - then it is a picture again, its address is dead, and he is back where he was, unless he moved the view meanwhile
+  - and with the comment pointer on, a press on it means a comment on its part, and it runs on
+  - given boards in view
+  - then each gets a picture of its whole page, light or dark as he looks, one after another, nine within 30 s; one that never rests is taken as it is after 8 s; one whose script runs on for ever holds up the rest once, half a minute at most, and gets its next turn later each time
+  - given a stylesheet two of them share is saved ten times in 10 s
+  - then each of the two gets one new picture and the others none; the old one stays until the new one is whole, over a killed server too
+  - given a board that had a picture, its file or its job gone, or a server without the job
+  - then it keeps its picture, shape, place, arrows and comments, says «gone since 23 Dec», the day vellum first missed it, over a restart too, and once picked says why; it comes back by itself within 5 s
+  - given a comment on a board
+  - then it holds to the whole part, and «open in the loupe» under it leads to that board there, where its elements take comments; neither a repo nor the job's folder gets a file by it
+  - and the loupe says at its top how he gets back, «back to morning», and «1 comment there» when something is open on that board in the drawing; a click leads to the board there; it never stands under «comment», at 390 either
+  - decision: locked in on a canvas only, the loupe's boards stay as they are until their own piece (clio, 2026-12-23)
 - ✅ no edit is lost, and none lands twice
   - given 20 edits at once and the server killed among them
   - then each one the command called saved is in the file once, one it called not saved is not, and one cut off says «unknown» with its id: the same command with `--edit <id>` is safe to run again

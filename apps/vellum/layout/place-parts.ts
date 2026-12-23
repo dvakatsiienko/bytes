@@ -10,9 +10,47 @@ export const placeParts = (
   depth = 0,
 ): ReadonlyMap<string, Place> => {
   const places = new Map<string, Place>();
-  fillGroup(group, [ 0, 0 ], gap, WIDEST_ROW - 2 * MARGIN * depth, places);
+  const widest = WIDEST_ROW - 2 * MARGIN * depth;
+  fillGroup(
+    { ...group, rows: withTitle(group, gap, widest) },
+    [ 0, 0 ],
+    gap,
+    widest,
+    places,
+  );
 
   return places;
+};
+
+/** words alone above all the rest are its title, and may be as wide as that */
+const withTitle = ({ flow, rows }: Group, gap: Pair, widest: number) => {
+  const [ [ title, ...after ] = [], ...others ] = rows;
+  const isColumn = flow === 'down';
+  // one of the two is empty: a title has nothing beside it, and a column with one has no other column
+  const rest = isColumn ? [ after ] : others;
+  const beside = isColumn ? others : after;
+  if (!title?.titleIn || beside.length > 0 || rest.flat().length === 0)
+    return rows;
+  const places = new Map<string, Place>();
+  let [ wide ] = fillGroup(
+    { flow, pinned: [], rows: rest },
+    [ 0, 0 ],
+    gap,
+    widest,
+    places,
+  );
+
+  const sizes = after.map(({ id, size }) => places.get(id)?.size ?? size);
+  // the parts of a column share one width with its title, and none is made wider for its sake
+  const shared = sizes.filter((_, index) => !after[ index ]?.inner);
+  if (shared.length > 0) wide = Math.max(...shared.map(([ w ]) => w));
+  if (wide <= title.size[ 0 ]) return rows;
+  const sized = { ...title, size: title.titleIn(wide) };
+  if (!isColumn) return [[ sized ], ...rest ];
+  const high = sizes.reduce((sum, [ , h ]) => sum + gap[ 1 ] + h, sized.size[ 1 ]);
+
+  // one so high goes on in a second column, and the title stands over the first alone
+  return high > HIGHEST_COLUMN ? rows : [[ sized, ...after ]];
 };
 
 /** puts the parts of one group in their places from `corner` on; how far they reach */
@@ -31,6 +69,7 @@ const fillGroup = (
   const sized = (part: Part): Sized => ({
     id:        part.id,
     isSection: part.inner !== undefined,
+    isShaped:  part.isShaped,
     size:      turn(sizeOf(part, gap, widest, places)),
   });
   const pins = group.pinned.map((part) => {
@@ -133,15 +172,24 @@ const inRows = (row: readonly Sized[], next: number, most: number) => {
   return rows;
 };
 
-/** one height a row: the parts share theirs, and so do the sections beside them */
+/** one height a row: the parts share theirs, and so do the sections beside them; what has a shape of its own keeps it */
 const alike = (row: readonly Sized[]): Sized[] =>
-  row.map((part) => ({
-    ...part,
-    size: [
-      part.size[ 0 ],
-      acrossOf(row.filter(({ isSection }) => isSection === part.isSection)),
-    ],
-  }));
+  row.map((part) =>
+    part.isShaped
+      ? part
+      : {
+          ...part,
+          size: [
+            part.size[ 0 ],
+            acrossOf(
+              row.filter(
+                ({ isSection, isShaped }) =>
+                  isSection === part.isSection && !isShaped,
+              ),
+            ),
+          ],
+        },
+  );
 
 const acrossOf = (row: readonly Sized[]) =>
   Math.max(...row.map(({ size }) => size[ 1 ]));
@@ -180,10 +228,14 @@ export interface Group {
   rows:   Part[][];
 }
 export interface Part {
-  id:     string;
-  inner?: Group;
+  id:        string;
+  inner?:    Group;
+  /** a picture is in it: it is never made as high as what stands beside it */
+  isShaped?: boolean | undefined;
   /** by its words alone; a section is at least as large as its title */
-  size:   Pair;
+  size:      Pair;
+  /** for words with nothing round them: their size where they may be as wide as `most` */
+  titleIn?:  ((most: number) => Pair) | undefined;
 }
 export interface Place {
   at:   Pair;
@@ -194,5 +246,6 @@ export type Pair = [number, number];
 interface Sized {
   id:        string;
   isSection: boolean;
+  isShaped:  boolean | undefined;
   size:      Pair;
 }

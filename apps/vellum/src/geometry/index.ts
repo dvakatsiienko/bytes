@@ -1,6 +1,7 @@
 export { leaderTo } from './leader.ts';
 export {
   boundsOf,
+  fillView,
   fitOf,
   frameDrawing,
   frameElement,

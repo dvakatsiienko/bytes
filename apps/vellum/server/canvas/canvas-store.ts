@@ -3,8 +3,10 @@ import { mkdir, readFile, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
+import type { Shapes } from '../../layout/index.ts';
 import type { CanvasEdit, Landed } from '../../wire/index.ts';
 import { createTurns } from '../turns.ts';
+import { besideOf, swapIf } from '../write-whole.ts';
 import { readCanvas, textOf } from './canvas-file.ts';
 import type { Canvas, CanvasRead } from './canvas-file.ts';
 import {
@@ -16,11 +18,10 @@ import {
   readEdits,
   undoableFor,
 } from './edit-log.ts';
-import type { Edits, NewEdit } from './edit-log.ts';
+import type { EditLog, NewEdit } from './edit-log.ts';
 import { applyEdit, applyUndo, drawingOf, isIn, looseArrows } from './edit.ts';
 import type { Highest } from './edit.ts';
 import { createVersions } from './versions.ts';
-import { besideOf, swapIf } from './write-whole.ts';
 
 /**
  * One canvas on disk. The file is git's: whoever changes it is right, and an
@@ -33,6 +34,7 @@ export const createCanvasStore = ({
   file,
   isLink = () => false,
   onStep = () => {},
+  shapeOf = () => Promise.resolve(undefined),
 }: Place) => {
   const log = join(dir, 'edits.jsonl');
   const versions = createVersions(dir);
@@ -65,6 +67,22 @@ export const createCanvasStore = ({
     return read;
   };
 
+  const shapesFor = async (canvas: Canvas, asked: CanvasEdit) => {
+    const named = [
+      ...canvas.values(),
+      ...(asked.does === 'add' ? [ asked.part ] : []),
+      ...(asked.does === 'change' ? [ asked.set ] : []),
+    ].flatMap((part) =>
+      'board' in part && typeof part.board === 'string' ? [ part.board ] : [],
+    );
+
+    return asked.does === 'add' ||
+      asked.does === 'tidy' ||
+      (asked.does === 'change' && 'board' in asked.set)
+      ? shapesOf(named, shapeOf)
+      : new Map();
+  };
+
   /** puts an edit that is in the log into the file, unless it is there; done over when the file changed under it */
   const land = async (edit: NewEdit, isNew: boolean): Promise<Landed> => {
     const { id } = edit.asked;
@@ -85,12 +103,12 @@ export const createCanvasStore = ({
 
         return saved(now);
       }
-      const { edits } = await readEdits(log);
       const made = make(
         read.canvas,
         edit.asked,
-        edits,
+        await readEdits(log),
         await versions.highest(),
+        await shapesFor(read.canvas, edit.asked),
       );
       if ('refused' in made) {
         await logDropped(log, id, made.refused);
@@ -123,12 +141,12 @@ export const createCanvasStore = ({
 
   /** the edits a death left between the log and the mark land first, oldest first; the log as it is after that */
   const settled = async () => {
-    const { edits } = await readEdits(log);
-    const open = [ ...edits.values() ].filter(({ is }) => is === 'open');
+    const known = await readEdits(log);
+    const open = [ ...known.edits.values() ].filter(({ is }) => is === 'open');
 
     for (const edit of open) await land(edit, false);
 
-    return open.length > 0 ? (await readEdits(log)).edits : edits;
+    return open.length > 0 ? readEdits(log) : known;
   };
 
   return {
@@ -157,8 +175,8 @@ export const createCanvasStore = ({
       }),
     edit: (asked: CanvasEdit): Promise<Landed> =>
       inTurn(async () => {
-        const edits = await settled();
-        const known = edits.get(asked.id);
+        const logged = await settled();
+        const known = logged.edits.get(asked.id);
         if (known) {
           if (!isDeepStrictEqual(known.asked, asked))
             return {
@@ -177,7 +195,13 @@ export const createCanvasStore = ({
         }
         const read = await look();
         if (read.is !== 'good') return { is: 'refused', why: whyNot(read) };
-        const made = make(read.canvas, asked, edits, await versions.highest());
+        const made = make(
+          read.canvas,
+          asked,
+          logged,
+          await versions.highest(),
+          await shapesFor(read.canvas, asked),
+        );
         if ('refused' in made) return { is: 'refused', why: made.refused };
         await onStep('before the log');
         await logEdit(log, made.edit);
@@ -262,29 +286,63 @@ const saved = ({ asked, changes, part }: NewEdit): Landed => ({
   part,
 });
 
+/** the page of each board that is there */
+export const shapesOf = async (
+  named: readonly string[],
+  shapeOf: ShapeOf,
+): Promise<Shapes> =>
+  new Map(
+    (
+      await Promise.all(
+        [ ...new Set(named) ].map(async (says) => {
+          const shape = await shapeOf(says);
+
+          return shape ? [ [ says, shape ] as const ] : [];
+        }),
+      )
+    ).flat(),
+  );
+
 const make = (
   canvas: Canvas,
   asked: CanvasEdit,
-  edits: Edits,
+  { drawnAbove, edits }: Pick<EditLog, 'drawnAbove' | 'edits'>,
   seen: Highest,
+  shapes: Shapes,
 ): { canvas: Canvas; edit: NewEdit } | { refused: string } => {
+  const drawing = drawingOf(canvas, drawnAbove);
+  /** nothing in what it leaves may tell any more which drawing this is */
+  const leftBy = (made: Canvas) =>
+    drawingOf(made, drawnAbove) === drawing ? {} : { left: [ ...made.keys() ] };
   if (asked.does !== 'undo') {
-    const made = applyEdit(canvas, asked, givenBut(edits, seen, asked.id));
+    const made = applyEdit(
+      canvas,
+      asked,
+      givenBut(edits, seen, asked.id),
+      shapes,
+    );
 
     return 'refused' in made
       ? made
       : {
           canvas: made.canvas,
-          edit:   { asked, changes: made.changes, part: made.part },
+          edit:   {
+            asked,
+            changes: made.changes,
+            drawing,
+            ...leftBy(made.canvas),
+            part:    made.part,
+          },
         };
   }
-  const taken = undoableFor(edits, asked);
+  const taken = undoableFor(edits, asked, { canvas, drawing });
   if ('refused' in taken) return taken;
   const { asked: undone, changes, part } = taken.found;
   const made = applyUndo(canvas, part, changes);
   if ('refused' in made) {
     const older =
-      asked.edit === undefined && undoableFor(edits, asked, undone.id);
+      asked.edit === undefined &&
+      undoableFor(edits, asked, { canvas, drawing }, undone.id);
 
     return {
       refused: `the ${ undone.does } of edit ${ undone.id } can't be taken back: ${ made.refused }${ older && 'found' in older ? `. before it was a ${ older.found.asked.does }: undo ${ older.found.asked.id }` : '' }`,
@@ -293,7 +351,14 @@ const make = (
 
   return {
     canvas: made.canvas,
-    edit:   { asked, changes: made.changes, part, undoes: undone.id },
+    edit:   {
+      asked,
+      changes: made.changes,
+      drawing,
+      ...leftBy(made.canvas),
+      part,
+      undoes:  undone.id,
+    },
   };
 };
 
@@ -363,11 +428,13 @@ export type Step =
 
 interface Place {
   /** this canvas's own folder in the store: its log and its kept drawings */
-  dir:     string;
-  file:    string;
+  dir:      string;
+  file:     string;
   /** a link stands where the file or its folder should: nothing goes through one */
-  isLink?: (() => boolean) | undefined;
-  onStep?: ((step: Step) => Promise<void> | void) | undefined;
+  isLink?:  (() => boolean) | undefined;
+  onStep?:  ((step: Step) => Promise<void> | void) | undefined;
+  /** how large the page of a design board is; the store knows no job */
+  shapeOf?: ShapeOf;
 }
 
 export type Looked =
@@ -376,3 +443,7 @@ export type Looked =
   | (CanvasRead & { text: string });
 
 type GivenBack = { parts: number } | { refused: string };
+
+export type ShapeOf = (
+  says: string,
+) => Promise<readonly [number, number] | undefined>;

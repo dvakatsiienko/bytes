@@ -327,3 +327,24 @@ it('follows every link of a job, whatever its name, and opens nothing outside', 
   expect((await fetch(`${ origin }${ jobApi('in-board') }`)).status).toBe(404);
   expect(existsSync(join(outside, 'made'))).toBe(false);
 });
+
+it('hands out the page with its lock, however its name is written', async () => {
+  mkdirSync(join(root, 'dist'), { recursive: true });
+  writeFileSync(join(root, 'dist/index.html'), 'the page');
+
+  for (const path of [
+    '',
+    'cv',
+    'index.html',
+    'index%2ehtml',
+    'index.html/',
+    'INDEX.HTML',
+  ]) {
+    const page = await fetch(`${ origin }/${ path }`);
+    expect([
+      path,
+      await page.text(),
+      page.headers.get('content-security-policy'),
+    ]).toEqual([ path, 'the page', "frame-src 'self'; frame-ancestors 'none'" ]);
+  }
+});

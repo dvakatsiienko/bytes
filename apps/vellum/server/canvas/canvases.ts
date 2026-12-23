@@ -1,14 +1,15 @@
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
-import { drawParts } from '../../layout/index.ts';
+import { boardsNamedIn, drawParts } from '../../layout/index.ts';
 import { canvasName } from '../../wire/index.ts';
 import type { CanvasEntry } from '../../wire/index.ts';
 import { InputError } from '../errors.ts';
 import { createTurns } from '../turns.ts';
 import { openCanvasComments } from './canvas-comments.ts';
 import { readCanvas } from './canvas-file.ts';
-import { createCanvasStore } from './canvas-store.ts';
+import { createCanvasStore, shapesOf } from './canvas-store.ts';
+import type { ShapeOf } from './canvas-store.ts';
 import { lineOf } from './says.ts';
 
 /**
@@ -16,7 +17,11 @@ import { lineOf } from './says.ts';
  * canvas in all of them, since a link says no repo; one that two hold opens
  * neither. A request names a canvas and never a path.
  */
-export const openCanvases = ({ data, repos }: Places) => {
+export const openCanvases = ({
+  data,
+  repos,
+  shapeOf = () => Promise.resolve(undefined),
+}: Places & { shapeOf?: ShapeOf }) => {
   const stores = new Map<string, Canvas>();
   const places = repos.map((path) => ({ path, repo: basename(path) }));
   const fileIn = (path: string, name: string) =>
@@ -36,6 +41,7 @@ export const openCanvases = ({ data, repos }: Places) => {
       dir:    dirOf(repo, name),
       file,
       isLink: () => isLinked(path, file),
+      shapeOf,
     });
     const canvas = {
       comments: openCanvasComments(
@@ -43,6 +49,7 @@ export const openCanvases = ({ data, repos }: Places) => {
         () => store.read(),
       ),
       name,
+      picturesDir: join(dirOf(repo, name), 'boards'),
       repo,
       store,
     };
@@ -86,9 +93,10 @@ export const openCanvases = ({ data, repos }: Places) => {
     if (taken) return { why: `${ name } is in ${ taken.repo } already` };
     const canvas = await open(place, name);
     let ids: Ids | undefined;
+    const shapes = await shapesOf(boardsNamedIn(draw ?? ''), shapeOf);
     const isMade = await canvas.store.create((highest) => {
       if (draw === undefined) return new Map();
-      const drawn = drawParts(draw, highest);
+      const drawn = drawParts(draw, highest, shapes);
       if ('refused' in drawn) throw new InputError(drawn.refused);
       ({ ids } = drawn);
 
@@ -208,8 +216,10 @@ interface Repo {
 }
 
 export interface Canvas {
-  comments: ReturnType<typeof openCanvasComments>;
-  name:     string;
-  repo:     string;
-  store:    ReturnType<typeof createCanvasStore>;
+  comments:    ReturnType<typeof openCanvasComments>;
+  name:        string;
+  /** of its design boards */
+  picturesDir: string;
+  repo:        string;
+  store:       ReturnType<typeof createCanvasStore>;
 }

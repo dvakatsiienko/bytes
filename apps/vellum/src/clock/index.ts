@@ -8,13 +8,17 @@ export const clockOf = (at: string) =>
     minute:    '2-digit',
   });
 
+/** its day, for what stays so for long */
+export const dayOf = (at: number) =>
+  new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
 /** what can outlive its day says its date too */
 export const timeOf = (at: string) => {
   const date = new Date(at);
 
   return date.toDateString() === new Date().toDateString()
     ? clockOf(at)
-    : `${ date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) } ${ clockOf(at) }`;
+    : `${ dayOf(date.getTime()) } ${ clockOf(at) }`;
 };
 
 /** how long the first claim on a comment still holds: no file changes when it lapses */

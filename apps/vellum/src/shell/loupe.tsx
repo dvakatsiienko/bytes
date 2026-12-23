@@ -1,8 +1,9 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { BuildBadge } from '@ui/kit/components/build-badge';
+import { ArrowLeftIcon } from 'lucide-react';
 
 import type { CommentView, JobRoute, JobView } from '../../wire/index.ts';
-import { askIdOf, askPath, commentPath } from '../../wire/index.ts';
+import { askIdOf, askPath, canvasPath, commentPath } from '../../wire/index.ts';
 import {
   AskPanel,
   looseCommentsOf,
@@ -21,7 +22,7 @@ import {
   useWriteComment,
 } from '@/comments';
 import { isMissing, isUnreachable } from '@/http';
-import { leadOn, leaveLine } from '@/nav';
+import { drawingBefore, handleLinkClick, leadOn, leaveLine } from '@/nav';
 import { CommentPointer, useCommentPointer } from '@/shell/comment-pointer';
 import { UnfoldButton, useFold } from '@/shell/fold';
 import { JobList } from '@/shell/job-list';
@@ -115,10 +116,11 @@ const Job = (props: JobProps) => {
     return askId ?? framed ?? 'overview';
   })();
   const { isFolded, toggle } = useFold(place);
+  const [ before ] = useState(() => drawingBefore(job.name));
 
   return (
     <main className = 'loupe-desk relative flex h-dvh min-h-0 overflow-clip max-md:flex-col'>
-      <div className = 'relative min-w-0 flex-1 max-md:min-h-0'>
+      <div className = '@container relative min-w-0 flex-1 max-md:min-h-0'>
         { props.problem && !isServerGone ? (
           <p
             className = 'slab absolute top-12 left-1/2 z-10 w-max max-w-[70%] -translate-x-1/2 rounded-xl px-3.5 py-2.5 text-sm'
@@ -164,8 +166,27 @@ const Job = (props: JobProps) => {
             onSpot = { pointer.point }
           />
         </Section>
-        <div className = 'slab absolute top-3 left-3 rounded-xl px-1 empty:hidden'>
-          <BuildBadge placement = 'inline' />
+        <div className = 'absolute top-3 left-3 z-10 flex max-w-[calc(100%-1.5rem)] flex-col items-start gap-2 @3xl:max-w-[calc(100%-29rem)]'>
+          { before ? (
+            <a
+              // in a narrow window it stands under «comment», which has the same corner
+              className = 'slab flex h-11 max-w-full items-center gap-2 rounded-2xl px-4 text-sm font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring @max-3xl:mt-13'
+              href = { canvasPath(before.canvas, before.part) }
+              title = { `back to ${ before.canvas }` }
+              onClick = { handleLinkClick }>
+              <ArrowLeftIcon aria-hidden className = 'size-4 shrink-0' />
+              <span className = 'truncate'>back to { before.canvas }</span>
+              { before.comments > 0 ? (
+                <span className = 'shrink-0 font-normal text-muted-foreground'>
+                  { before.comments }{ ' ' }
+                  { before.comments === 1 ? 'comment' : 'comments' } there
+                </span>
+              ) : null }
+            </a>
+          ) : null }
+          <div className = 'slab rounded-xl px-1 empty:hidden'>
+            <BuildBadge placement = 'inline' />
+          </div>
         </div>
         <CommentPointer pointer = { pointer }>
           { isFolded ? (

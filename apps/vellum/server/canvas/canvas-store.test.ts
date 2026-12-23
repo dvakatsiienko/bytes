@@ -119,6 +119,54 @@ it('never gives the number of a part that only a hand or a parts file put there,
   expect(await open().edit({ does: 'undo', id: 'back' })).toMatchObject({
     is: 'refused',
   });
+
+  // git brings the first back, a part is deleted there, and git takes it away again
+  write(box('b4'));
+  await open().read();
+  const newer = now();
+  write(box('b1'), box('b2'));
+  await open().edit({ does: 'delete', id: 'there', part: 'b1' });
+  const older = now();
+  write(box('b4'));
+  expect(now()).toBe(newer);
+
+  for (const edit of [ undefined, 'there' ])
+    expect(
+      await open().edit({ does: 'undo', edit, id: `here-${ edit }` }),
+    ).toMatchObject({ is: 'refused' });
+  expect(now()).toBe(newer);
+  writeFileSync(file, older);
+  expect(await open().edit({ does: 'undo', id: 'there-again' })).toMatchObject({
+    is: 'saved',
+  });
+
+  // the last part that tells which drawing it is goes, and comes back, a new one beside it or not
+  for (const [ index, beside ] of [ false, true ].entries()) {
+    write(box('b1'));
+    if (beside) await open().edit(add(`beside-${ index }`));
+    await open().edit({ does: 'delete', id: `last-${ index }`, part: 'b1' });
+    expect(
+      await open().edit({ does: 'undo', id: `last-back-${ index }` }),
+    ).toMatchObject({ is: 'saved', part: 'b1' });
+  }
+
+  // and a part moved on the other drawing, or back there by an undo, says nothing of where it belongs
+  write(box('b1'));
+  await open().edit({ does: 'delete', id: 'sole', part: 'b1' });
+  write(box('b4'));
+  await open().edit({ at: [ 40, 40 ], does: 'move', id: 'b4-on', part: 'b4' });
+
+  for (const edit of [ undefined, 'sole' ])
+    expect(
+      await open().edit({ does: 'undo', edit, id: `sole-${ edit }` }),
+    ).toMatchObject({ is: 'refused' });
+  await open().edit({ does: 'delete', id: 'b4-gone', part: 'b4' });
+  expect(await open().edit({ does: 'undo', id: 'b4-back' })).toMatchObject({
+    is: 'saved',
+  });
+  expect(await open().edit({ does: 'undo', id: 'too-far' })).toMatchObject({
+    is: 'refused',
+  });
 });
 
 it('gives back the last delete, once, also after a restart', async () => {

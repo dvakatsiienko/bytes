@@ -22,6 +22,18 @@ export const isTrustedRequest = (
   return (req.headers[ 'content-type' ] ?? '').startsWith('application/json');
 };
 
+/**
+ * A board on a canvas may lead its frame to another address of vellum, and at
+ * `/boards/` the same file would run with vellum's own rights. It has no origin,
+ * and the browser says so; a tool says nothing, a typed address says `none`.
+ */
+export const isAskedFromElsewhere = ({
+  headers,
+}: Pick<IncomingMessage, 'headers'>) =>
+  ![ undefined, 'none', 'same-origin' ].includes(
+    headers[ 'sec-fetch-site' ] as string | undefined,
+  );
+
 /** one part of a request path, as text */
 export const decoded = (part: string) => {
   try {

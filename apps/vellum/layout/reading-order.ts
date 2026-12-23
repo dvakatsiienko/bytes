@@ -1,5 +1,5 @@
 import type { Rect } from './arrows.ts';
-import { GAPS, GRID } from './place-parts.ts';
+import { GAPS, GRID, HIGHEST_COLUMN } from './place-parts.ts';
 
 /**
  * The order a hand-changed drawing is read in, from the places its parts have: rows from left to right, or columns from
@@ -9,7 +9,14 @@ export const readOrder = (spots: readonly Spot[]): Order => {
   const across = lanesOf(spots);
   const down = lanesOf(spots.map(turned));
 
-  return isBetter(down, across)
+  // the layout goes on in a second column before one is so high, so these are rows of one part each
+  const isTooHigh =
+    down.rows.length === 1 &&
+    Math.max(...spots.map(({ h, y }) => y + h)) -
+      Math.min(...spots.map(({ y }) => y)) >
+      HIGHEST_COLUMN;
+
+  return !isTooHigh && isBetter(down, across)
     ? { flow: 'down', rows: down.rows }
     : { flow: 'across', rows: across.rows };
 };
