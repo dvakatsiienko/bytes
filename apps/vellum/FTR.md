@@ -123,6 +123,7 @@
   - given boards whose names begin alike, «T1 merge · admin · night»
   - when dima zooms out until a name has no room above its board
   - then it shows only what tells it from the others, «night», and never touches the next one; the hover and a copy give the whole name
+  - and a name that begins like no other, «T7 columns · busy day · light», shows its first part, «T7 columns»
   - and two that would read the same keep their whole names, cut in the middle; a board under 40 px wide shows none
 - ✅ only nearby boards are live
   - given 20 boards
@@ -172,8 +173,8 @@
   - and the ones that wait come first, the newest first, and they alone carry the lamp
   - and a job's bare link, `/<job>`, opens the first ask that waits, else the first comment that does, else the overview; inside the job the same path is the overview
   - decision: the server holds every job, so no job is picked at its start; the logo leads here, the job's title to its overview
-- ✅ nothing outside the jobs folder is served
-  - given a job whose boards folder, or a file in it, is a link that leads out of the jobs folder, or whose `asks.json` names such a path, for the folder or for one ask's board
+- ✅ nothing outside the jobs folder is served or written
+  - given a job whose boards folder, or a file in it, is a link that leads out of the jobs folder, or whose `asks.json` names such a path, for the folder or for one ask's board, or whose `replies`, or a file in it, is such a link
   - then it is refused, by name where the job is read, and no number is written there; another job's boards are fine
 - ✅ a restarted server is heard
   - given a board open while the server stops and starts again

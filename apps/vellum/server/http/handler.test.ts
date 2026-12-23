@@ -3,6 +3,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   symlinkSync,
   writeFileSync,
@@ -90,6 +91,27 @@ it('serves and reads no board outside the jobs folder, by a link or by its path'
   mkdirSync(join(root, 'linked'));
   symlinkSync(outside, join(root, 'linked/boards'));
   writeFileSync(join(root, 'linked/asks.json'), asks('boards'));
+  // nor by a folder in the boards folder, nor is what he says written out there
+  mkdirSync(join(root, 'nested/boards'), { recursive: true });
+  writeFileSync(join(root, 'nested/asks.json'), asks('boards'));
+  symlinkSync(outside, join(root, 'nested/boards/sub'));
+  writeFileSync(
+    join(root, 'nested/boards/canvas.json'),
+    '{"boards":{"sub/b.dc.html":{"h":1,"w":1,"x":0,"y":0}}}',
+  );
+
+  for (const job of [ 'told', 'told-later' ]) {
+    mkdirSync(join(root, job, 'boards'), { recursive: true });
+    writeFileSync(join(root, job, 'boards/canvas.json'), '{"boards":{}}');
+    writeFileSync(join(root, job, 'asks.json'), asks('boards'));
+  }
+  symlinkSync(outside, join(root, 'told/replies'));
+  // a dead link is made real by the first write
+  mkdirSync(join(root, 'told-later/replies'));
+  symlinkSync(
+    join(outside, 'said.jsonl'),
+    join(root, 'told-later/replies/round-1.jsonl'),
+  );
   mkdirSync(join(root, 'climbs'));
   writeFileSync(join(root, 'climbs/asks.json'), asks(outside));
   // the folder is its own, and a board in it is not: it is neither read nor numbered
@@ -139,6 +161,22 @@ it('serves and reads no board outside the jobs folder, by a link or by its path'
   expect(await get('/boards/climbs/secret.txt')).toBe(400);
   expect(await get(jobApi('linked'))).toBe(400);
   expect(await get(jobApi('strays'))).toBe(400);
+  expect(await get(jobApi('nested'))).toBe(503);
+
+  for (const job of [ 'told', 'told-later' ]) {
+    expect(await get(jobApi(job))).toBe(400);
+    const said = await fetch(`${ origin }${ jobApi(job, 'round') }`, {
+      body:    '{}',
+      headers: { 'content-type': 'application/json' },
+      method:  'POST',
+    });
+    expect(said.status).toBe(400);
+  }
+  expect(readdirSync(outside).toSorted()).toEqual([
+    'b.dc.html',
+    'canvas.json',
+    'secret.txt',
+  ]);
   const round = await fetch(`${ origin }${ jobApi('strays', 'round') }`, {
     body:    '{}',
     headers: { 'content-type': 'application/json' },
