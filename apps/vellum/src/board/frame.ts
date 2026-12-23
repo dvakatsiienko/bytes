@@ -7,7 +7,13 @@ import type {
   ToBoard,
 } from '../../wire/index.ts';
 import { heardFrom } from '@/board/heard.ts';
-import { giveKeysToBoard, letterOf, MOVES, takeKeysBack } from '@/nav';
+import {
+  giveKeysToBoard,
+  holdPresses,
+  letterOf,
+  MOVES,
+  takeKeysBack,
+} from '@/nav';
 import { turnFilesOver } from '@/pictures';
 
 /**
@@ -76,6 +82,7 @@ export const useBoardFrame = (
     );
     // the ask that is open now is one the board chose
     giveKeysToBoard();
+    if (key === 'j' || key === 'k') holdPresses();
   };
 
   const home = useRef<Home>({ tries: 0 });

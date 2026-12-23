@@ -1,5 +1,6 @@
 export {
   giveKeysToBoard,
+  holdPresses,
   guardAnswers,
   MOVES,
   takeKeysBack,

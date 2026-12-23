@@ -73,6 +73,8 @@ const tries = async () => {
     },
     reads:    () => fetch('/api/jobs/speak'),
     unsealed: () => fetch('/boards/speak/Main.dc.html'),
+    // it would see the address of every other board in a tab
+    worker:   () => navigator.serviceWorker.register('worker.js'),
   };
   const open = [];
 
@@ -289,18 +291,49 @@ if (part === 'tells') {
   real('2');
   await rest(400);
 
-  // a press on the page and one back into the board: the page is told of the first alone
+  // he goes for the tick, and the board steps to another ask under his hand
+  move('/ask/1');
+  await rest(800);
+  press(middle);
+  await rest(500);
+  js(() => {
+    const look = setInterval(() => {
+      if (!location.pathname.endsWith('/ask/2')) return;
+      clearInterval(look);
+      const on = document.querySelector('aside');
+      const press = (name) =>
+        on.dispatchEvent(
+          new PointerEvent(name, { bubbles: true, cancelable: true }),
+        );
+      window.held = [ press('pointerdown'), press('click') ];
+      setTimeout(() => {
+        window.held.push(press('pointerdown'), press('click'));
+      }, 600);
+    }, 20);
+  });
+  tell(keyOf('j', 'KeyJ'));
+  const heldPresses = await until(
+    () => js(() => window.held ?? []),
+    (all) => all.length === 4,
+  );
+  check(
+    'a press right after a board stepped to another ask does nothing, and a later one does',
+    JSON.stringify(heldPresses) === '[false,false,true,true]',
+    heldPresses,
+  );
+
+  // a press on the page, an answer that leaves the focus where it is, and one back into the board: the page is told of the first alone
   move('/ask/1');
   await rest(800);
   press(middle);
   await rest(300);
   press(
     js(() => {
-      const { width, x, y } = document
-        .querySelector('aside')
+      const { height, width, x, y } = document
+        .querySelector('aside button.key[aria-pressed]')
         .getBoundingClientRect();
 
-      return [ x + width / 2, y + 4 ];
+      return [ x + width / 2, y + height / 2 ];
     }),
   );
   await rest(200);
@@ -343,7 +376,23 @@ if (part === 'tells') {
   move('/ask/1');
   await rest(600);
   js(() => document.querySelector('aside textarea').focus());
+  // one he is not in calls for the keys, and turns the page back
+  inBoard('[data-board="admin-1728"] iframe', () => {
+    window.focus();
+    document.body.tabIndex = 0;
+    document.body.focus();
+    history.back();
+  });
+  await rest(400);
   type('half a line');
+  check(
+    'a board he is not in takes no key from his line, and turns no page',
+    (await path()) === '/speak/ask/1' &&
+      js(() => document.querySelector('aside textarea').value) ===
+        'half a line',
+    await path(),
+    js(() => document.activeElement.tagName),
+  );
   press(middle);
   await rest(500);
   tell(keyOf('j', 'KeyJ'), keyOf('c', 'KeyC'));
@@ -371,6 +420,7 @@ if (part === 'leaves') {
     join(job, boardsOf, 'away.html'),
     `<!doctype html><p>away</p><script>(${ tries })()</script>`,
   );
+  writeFileSync(join(job, boardsOf, 'worker.js'), '');
   await arrive();
   js(() => document.querySelector('aside textarea').focus());
   type('half a line');
