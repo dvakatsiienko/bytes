@@ -174,10 +174,18 @@ export const holdOf = (
   const own = both.filter((id) =>
     levelsAround(before.file, id).includes(level),
   );
-  const stays = still(own);
+  const isMoved = (id: string) => {
+    const [ was, is ] = [ before.file.get(id), now.file.get(id) ];
+
+    return (
+      isPlaced(was) &&
+      isPlaced(is) &&
+      (was.in !== is.in || was.at[ 0 ] !== is.at[ 0 ] || was.at[ 1 ] !== is.at[ 1 ])
+    );
+  };
 
   // one that is elsewhere was moved; more than one, and all of it was laid out anew
-  return nearest(own.length - stays.length > 1 ? own : stays) ?? level;
+  return nearest(own.filter(isMoved).length > 1 ? own : still(own)) ?? level;
 };
 const SECTION_LAST = 1e9;
 

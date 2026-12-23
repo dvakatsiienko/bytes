@@ -51,7 +51,7 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
                                      level store: the store          a section that opens and closes: closed it is one
                                                                      tile that says how much it holds
                                      about you: more words           shown beside the drawing once you is picked
-                                   with a level in it at most ${ MOST_PARTS } parts stand in the top view and in each level
+                                   with a level in it at most ${ MOST_PARTS } parts stand in the top view and in each level and section
   ${ CANVAS } <name> dig <level> <file> draws a parts file into a level of it, as one edit: a name that is an id there means
                                    that part, which keeps its id, place and comments; what the file leaves out stays and
                                    is named; «gone b4» takes one away; an arrow may end on any id of the canvas.

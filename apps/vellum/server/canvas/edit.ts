@@ -119,18 +119,26 @@ export const applyEdit = (
       });
 
       const held = unlessOnAnother(canvas, moved);
-      if (at || !('refused' in held) || 'refused' in moved) return held;
+      if (at || 'refused' in moved) return held;
+      if (!('refused' in held) && !sticksOut(moved.canvas, id)) return held;
 
-      // nobody said where, and there it would lie on another: the next free spot
-      return putPart(canvas, id, {
-        ...rest,
-        at: spotFor(
-          new Map([ ...canvas ].filter(([ one ]) => one !== id)),
-          into,
-          part.size,
-        ),
-        ...(into === undefined ? {} : { in: into }),
-      });
+      // nobody said where, and there it would lie on another or beside its section: the next free spot
+      const spot = unlessOnAnother(
+        canvas,
+        putPart(canvas, id, {
+          ...rest,
+          at: spotFor(
+            new Map([ ...canvas ].filter(([ one ]) => one !== id)),
+            into,
+            part.size,
+          ),
+          ...(into === undefined ? {} : { in: into }),
+        }),
+      );
+
+      return 'refused' in spot
+        ? refused(`${ spot.refused }: say where, as x,y`)
+        : spot;
     }
     case 'delete': {
       if (!canvas.has(edit.part)) return missing(edit.part);
@@ -366,7 +374,9 @@ const putNew = (
     size,
   });
 
-  return at ? unlessOnAnother(canvas, made) : made;
+  return at
+    ? unlessOnAnother(canvas, made, kind === 'section' ? id : undefined)
+    : made;
 };
 /** a section that begins to open and close is a tile from then on; one that stops has room for all it holds */
 const sizeAsLevel = (
@@ -387,14 +397,41 @@ const sizeAsLevel = (
  * With levels a part stands aside on the screen, and in the file it does not. So what a place of one's own lays on another,
  * closed or open, would show only later: that one is refused by name.
  */
-const unlessOnAnother = (canvas: Canvas, moved: Applied): Applied => {
+const unlessOnAnother = (
+  canvas: Canvas,
+  moved: Applied,
+  /** a section drawn round parts that are there, which move into it next */
+  around?: string,
+): Applied => {
   if ('refused' in moved || ![ ...canvas.values() ].some(isLevel)) return moved;
   const before = new Set(crowdsSeen(canvas).map((one) => sayFault(one)));
   const fault = crowdsSeen(moved.canvas).find(
-    (one) => !before.has(sayFault(one)),
+    (one) =>
+      !before.has(sayFault(one)) &&
+      !(one.is === 'on a section' && one.parts[ 1 ] === around),
   );
 
   return fault ? refused(`there ${ sayFault(fault) }`) : moved;
+};
+
+/** in a drawing with levels, where a part beside its closed level is seen by nobody */
+const sticksOut = (canvas: Canvas, id: string) => {
+  const part = canvas.get(id);
+  const around = isPlaced(part) && part.in ? canvas.get(part.in) : undefined;
+  if (
+    !isPlaced(part) ||
+    !isPlaced(around) ||
+    ![ ...canvas.values() ].some(isLevel)
+  )
+    return false;
+  const [[ x, y ], [ w, h ]] = [ part.at, part.size ];
+
+  return (
+    x < 0 ||
+    y < 0 ||
+    // a level is as large as what it holds
+    (!isLevel(around) && (x + w > around.size[ 0 ] || y + h > around.size[ 1 ]))
+  );
 };
 
 /** a new section has room for a first part */
