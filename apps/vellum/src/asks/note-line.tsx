@@ -27,6 +27,7 @@ export const NoteLine = (props: NoteLineProps) => {
   const isKept = useIsKept();
   const { ask } = props;
   const hasDraft = props.isUnticked;
+  const isAsGiven = !(hasDraft || props.edited);
   const canTick =
     props.line.trim() !== '' || hasChoice(ask) || props.notes.length > 0;
   // he took it back and said nothing new: what sends is the button that tells it
@@ -76,7 +77,7 @@ export const NoteLine = (props: NoteLineProps) => {
       if (!hasDraft)
         return 'change your note: the old one stands until you tick';
       const stands = props.edited.isSent
-        ? 'changed, not sent: the designer has your old words'
+        ? 'changed, not sent: what you sent before still counts'
         : 'changed, not ticked: your old words stand';
 
       return props.isLast ? `${ stands }. Enter sends the new ones` : stands;
@@ -118,7 +119,11 @@ export const NoteLine = (props: NoteLineProps) => {
           }
           onChange = { (event) => props.onType(event.target.value) }
           onKeyDown = { (event) => {
-            if (event.key === 'Escape') event.currentTarget.blur();
+            if (event.key === 'Escape') {
+              event.currentTarget.blur();
+              // nothing in it is changed yet, so nothing is thrown away
+              if (props.edited && !hasDraft) props.onPutBack();
+            }
             if (
               event.key !== 'Enter' ||
               event.shiftKey ||
@@ -143,11 +148,11 @@ export const NoteLine = (props: NoteLineProps) => {
         <div className = 'flex items-center gap-3 empty:hidden'>
           { isComment ? null : (
             <TickButton
-              canTick = { canTick }
+              canTick = { canTick && (hasDraft || !props.edited) }
               hintId = { hintId }
               holding = { JSON.stringify([ ask.id, ask.state, ask.answer ]) }
-              isSent = { isSent(ask) && !hasDraft }
-              isTicked = { ask.state !== 'open' && !hasDraft }
+              isSent = { isSent(ask) && isAsGiven }
+              isTicked = { ask.state !== 'open' && isAsGiven }
               sends = { sends }
               onTick = { props.onTick }
               onUntick = { props.onUntick }

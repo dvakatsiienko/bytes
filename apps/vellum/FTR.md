@@ -91,7 +91,7 @@
   - and with one job open in two tabs, each shows the words last typed in the other, and the newest stay whatever is typed or closed after
   - and a line that stood in both stores shows the newer one; where nobody can tell, or he typed before the other was read, both stand in it, one under the other
   - and words that wait under one ask keep the round here when he ticks the last other one
-  - and a note he gave stands as text, whole, with its links, and «edit» puts it in the line; the old words stand until he ticks the new ones, «keep the old words» leaves them with an undo, and the page says which of the two the designer has
+  - and a note he gave stands as text, whole, with its links, and «edit» puts it in the line; the old words stand until he ticks the new ones, «keep the old words» leaves them with an undo, and the page says which of the two counts; Esc before he changed a word closes it
   - and the designer reads the change once, «note, changed, before it was «…»», or «note taken away: «…»»; the file keeps every word he gave it
   - and words pasted within five seconds after his tick, with no line in focus, go to the note he just ticked, not ticked yet, and that ask opens again: dictated words can come late
   - and a long note keeps its shape: the line is as wide as the panel, grows to about nine lines and scrolls from there, the tick under it and the question in sight

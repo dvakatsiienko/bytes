@@ -56,7 +56,7 @@ export const Ask = (props: AskProps) => {
         note.isSent === undefined ? null : (
           <Button
             aria-label = { `edit your note: ${ note.text.slice(0, 60) }` }
-            className = '-my-1 ml-1 h-7 px-2 text-xs text-muted-foreground'
+            className = '-my-1 ml-1 h-7 scroll-mb-40 px-2 text-xs text-muted-foreground'
             size = 'sm'
             variant = 'ghost'
             onClick = { () => props.onEdit(note.id) }>
