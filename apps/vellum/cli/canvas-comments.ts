@@ -20,7 +20,7 @@ import {
   hintOnAsking,
   hintOnTopic,
 } from './comment-words.ts';
-import { runComments } from './comments.ts';
+import { checkAsks, runComments } from './comments.ts';
 import type { asksOf, CommentDesk } from './comments.ts';
 import { ensureServer, origin } from './ensure-server.ts';
 import { inParts } from './in-parts.ts';
@@ -106,6 +106,7 @@ const open = async (
   });
   if (!written || 'why' in written)
     throw new InputError(`not opened: ${ written?.why }`);
+  checkAsks(comments, written.comment, asks);
   console.log(
     `vellum: #${ written.comment } is on ${ sayPlace(spot) }: ${ desk.link(written.comment) }${ hintOnTopic(text) }${ asks ? '' : hintOnAsking(text) }`,
   );

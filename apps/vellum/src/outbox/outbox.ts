@@ -386,7 +386,7 @@ const subjectsOf = (press: Press): readonly (number | string)[] => {
   }
 };
 
-/** he was told what changed, so the press no longer asks about it */
+/** he was told what changed, so the press no longer asks about it; a tick is a yes to what he read then, and to nothing later */
 const withoutSaw = (press: Press): Press => {
   switch (press.call) {
     case 'answer':
@@ -395,7 +395,9 @@ const withoutSaw = (press: Press): Press => {
       return { ...press, body: { ...press.body, sawApplied: undefined } };
     case 'comments': {
       const writes = press.body.writes.map((write) =>
-        'saw' in write ? { ...write, saw: undefined } : write,
+        'saw' in write && !('mark' in write && write.mark)
+          ? { ...write, saw: undefined }
+          : write,
       );
 
       return { ...press, body: { ...press.body, writes } };

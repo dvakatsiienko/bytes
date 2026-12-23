@@ -104,7 +104,7 @@ The highlight vellum draws over a pinned element when a deep link opens it; draw
 _Avoid_: focus ring, outline
 
 **Lamp**:
-The one purple dot of the panel: it is on what is open, or on the first thing that waits for dima, and on a job that waits. The ring and the line to it are its light.
+The one purple mark of the panel, a dot on an ask, its number on a comment: it is on what is open, or on the first thing that waits for dima, and on a job that waits. The ring and the line to it are its light.
 _Avoid_: dot, badge, highlight
 
 **Hidden number**:

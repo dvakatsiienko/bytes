@@ -59,7 +59,7 @@ them needs a fresh `start`.
   two servers of its own, on the port and the one above, and drives the real command.
   - red: `src/comments/comment-panel.tsx` `if (left?.isNew)` → `if (!left)` → `🐞 10c opened by its link`; `isInLine || ` taken out → `🐞 an agent resolves`;
     `src/board/bubbles.tsx` `onClick = { openInPlace }` → `onClick = { handleLinkClick }` → `🐞 10f forty on one board`
-- `$K asking 5841` — **a comment that asks him**, 16 checks on a job and the same on a drawing side by side, about 40 s: tick, replay, a hold, words
+- `$K asking 5841` — **a comment that asks him**, 19 checks on a job and the same on a drawing side by side, about 40 s: tick, replay, a hold, words
   with no tick, a next round, keys alone, a key while a board has the focus, a dead server with a second tab, a tick on the round before
   - red: `src/comments/comment-panel.tsx` `if (document.activeElement instanceof HTMLIFrameElement) return true;` taken out → `🐞 a key while a board has the focus`;
     `src/outbox/outbox.ts` `&& write.mark === undefined` taken out → `🐞 a tick pressed on the round before`

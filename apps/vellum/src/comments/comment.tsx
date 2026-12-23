@@ -31,7 +31,12 @@ import {
   spokenName,
   typedIn,
 } from '@/comments/spoken.ts';
-import { standingWith } from '@/comments/standing.ts';
+import {
+  isHeard,
+  NOT_SENT,
+  standingOf,
+  standingWith,
+} from '@/comments/standing.ts';
 import { WordLine } from '@/comments/word-line';
 import { MiddleCut } from '@/middle-cut';
 import {
@@ -52,7 +57,7 @@ export const Comment = (props: CommentProps) => {
   useInSight(rowRef, isOpen);
   const board = job.boards.find(({ file }) => file === comment.board);
   const [ first, ...rest ] = comment.words;
-  const last = rest.findLast(({ text }) => text !== '');
+  const last = rest.findLast(({ mark, text }) => text !== '' || mark);
   const pictureCount = countIn(comment.words);
   // those that stand in place of words say their number there
   const namedCount = countIn(
@@ -81,26 +86,11 @@ export const Comment = (props: CommentProps) => {
               handleRowClick(event, commentPath(job.name, comment.number))
       }>
       <div className = 'flex gap-2 px-3.5 pt-3'>
-        <span className = 'flex h-6 shrink-0 items-center gap-1.5 text-xs font-medium text-muted-foreground tabular-nums'>
-          <span aria-hidden className = 'grid size-3 place-items-center'>
-            { isOpen || props.isNext ? (
-              <span
-                className = 'lamp'
-                data-lamp = { (isOpen && !isMoved) || undefined }
-              />
-            ) : (
-              <span
-                className = { cn(
-                  'size-2.5 rounded-full rounded-bl-[2px] border-[1.5px]',
-                  comment.turn === 'dima'
-                    ? 'border-foreground/70'
-                    : 'border-muted-foreground/40',
-                ) }
-              />
-            ) }
-          </span>
-          <span className = 'min-w-6'>#{ comment.number }</span>
-        </span>
+        <NumberMark
+          comment = { comment }
+          isLit = { isOpen || props.isNext }
+          isSource = { isOpen && !isMoved }
+        />
         <p
           data-topic
           className = { cn(
@@ -118,7 +108,7 @@ export const Comment = (props: CommentProps) => {
         href = { commentPath(job.name, comment.number) }
         className = { cn(
           'order-last flex items-center gap-2 rounded-b-2xl pt-1 pr-3.5 pb-3 text-xs text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
-          isOpen ? 'mt-1.5 pl-3.5' : 'pl-16',
+          isOpen ? 'mt-1.5 pl-3.5' : 'pl-11',
         ) }
         // a pointer click lets go of the focus, so the next Enter goes to the line
         onClick = { (event) => {
@@ -153,7 +143,7 @@ export const Comment = (props: CommentProps) => {
       </a>
       { isOpen ? (
         <div className = 'flex flex-col gap-3.5 px-3.5 pt-1.5'>
-          { first ? <SaidBy className = 'pl-12.5' word = { first } /> : null }
+          { first ? <SaidBy className = 'pl-7.5' word = { first } /> : null }
           { first ? <AgentsPick word = { first } /> : null }
           { first?.pictures ? (
             <AddedPictures isSaved home = { job.name } names = { first.pictures } />
@@ -181,17 +171,43 @@ export const Comment = (props: CommentProps) => {
         </div>
       ) : null }
       { !isOpen && last ? (
-        <p className = 'mt-1 line-clamp-3 pr-3.5 pl-16 text-sm wrap-break-word whitespace-pre-line text-muted-foreground select-text'>
+        <p className = 'mt-1 line-clamp-3 pr-3.5 pl-11 text-sm wrap-break-word whitespace-pre-line text-muted-foreground select-text'>
           { nameOf(last.by) }:{ ' ' }
-          { typedIn(last) || <PictureCount count = { countIn([ last ]) } /> }
+          { last.mark ? `${ MARKED[ last.mark ] }${ last.text ? ': ' : '' }` : null }
+          { typedIn(last) ||
+            (last.pictures ? <PictureCount count = { countIn([ last ]) } /> : null) }
         </p>
       ) : null }
       { !isOpen && pictureCount > namedCount ? (
-        <p className = 'mt-1 pr-3.5 pl-16 text-sm text-muted-foreground'>
+        <p className = 'mt-1 pr-3.5 pl-11 text-sm text-muted-foreground'>
           <PictureCount count = { pictureCount } />
         </p>
       ) : null }
     </li>
+  );
+};
+
+/** its number as it stands on the board or the drawing; lit, it is the open one or the next that waits for him, and the line to its spot starts here */
+const NumberMark = (props: {
+  comment:  CommentView;
+  isLit:    boolean;
+  isSource: boolean;
+}) => {
+  const { number, turn } = props.comment;
+
+  return (
+    <span
+      data-lamp = { props.isSource || undefined }
+      className = { cn(
+        'mt-px grid h-5.5 min-w-5.5 shrink-0 place-items-center rounded-full rounded-bl-[3px] border-[1.5px] px-1 text-xs font-semibold tabular-nums',
+        props.isLit && 'border-transparent bg-(--ring-line) text-white',
+        !props.isLit &&
+          (turn === 'dima'
+            ? 'border-transparent bg-primary text-primary-foreground'
+            : 'border-muted-foreground/40 text-muted-foreground'),
+      ) }>
+      { number }
+    </span>
   );
 };
 
@@ -369,6 +385,7 @@ const Answer = (
       <div className = 'flex flex-col gap-1.5'>
         <WordLine
           isFocused
+          isHintQuiet
           about = {{ ...about, kind: 'reword' }}
           hint = 'Enter saves the new words'
           label = { `new words for comment ${ number }` }
@@ -408,6 +425,7 @@ const Answer = (
   return (
     <div className = 'flex flex-col gap-2'>
       <WordLine
+        isHintQuiet
         about = { about }
         hintId = { hintId }
         label = { `answer comment ${ number }` }
@@ -441,7 +459,11 @@ const Answer = (
           isAsking
             ? (sendNow) => {
                 // a second Enter in the empty line takes nothing back
-                if (asks.is === 'open' || !isLineEmpty || sendNow)
+                if (
+                  asks.is !== 'ticked' ||
+                  !isLineEmpty ||
+                  (sendNow && !isHeard(comment, asks))
+                )
                   props.onMark(comment, 'tick', sendNow);
               }
             : undefined
@@ -561,28 +583,25 @@ const hintOf = ({ canRemove, state }: CommentView) => {
     : 'Enter saves your answer';
 };
 
-/** an agent was given his last word on it, so it can't be unsaid */
-const isHeard = (
-  { asks, isUnsent, readBy, spot }: CommentView,
-  now: NonNullable<CommentView[ 'asks' ]>,
-) => asks?.is === now.is && (spot ? readBy.length > 0 : !isUnsent);
-
 const askingHintOf = (
   comment: CommentView,
   asks: NonNullable<CommentView[ 'asks' ]>,
   isLineEmpty: boolean,
 ) => {
   const { is, pick } = asks;
-  if (!isLineEmpty) return 'Enter saves this and ticks it';
+  if (!isLineEmpty)
+    return 'Enter ticks it with these words, «replay» asks for another round with them';
   if (is === 'open')
-    return pick === undefined
-      ? 'Enter or the tick says yes'
-      : 'Enter or the tick says yes to what is proposed';
-  if (isHeard(comment, asks)) return 'an agent has your answer';
+    return `Enter or the tick says yes${ pick === undefined ? '' : ' to what is proposed' }, «replay» asks for another round`;
+  // nobody but the server knows where a press on its way will stand
+  const standing = comment.asks?.is === is ? standingOf(comment) : undefined;
+  if (comment.spot && standing === 'not read yet')
+    return 'ready: any agent can read it now';
+  if (standing === 'sent') return 'sent, not read yet';
 
-  return comment.spot
-    ? 'ready: any agent can read it now'
-    : 'ready: it goes with the next send';
+  return standing === undefined || standing === NOT_SENT
+    ? 'ready: it goes with the next send'
+    : standing;
 };
 
 const MARKED = {

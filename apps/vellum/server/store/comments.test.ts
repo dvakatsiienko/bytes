@@ -654,6 +654,52 @@ it('takes a tick back without a trace until an agent was told, and tells it afte
   ]);
 });
 
+it('sends what he says on a question after an agent heard, settled or shared it', async () => {
+  await ask('Bigger?');
+  await mark('tick', 'only here');
+  await mark('off', 'not yet, I take that back');
+  // the words he ticked it with stay, with no empty line behind them
+  expect((await readJob(job)).comments[ 0 ]?.words).toMatchObject([
+    {},
+    { text: 'only here' },
+  ]);
+  await mark('tick', 'yes');
+  const [ first = '' ] = await sent();
+  await readHandedOver(job, first);
+  await mark('off', 'not yet, I take that back');
+  // another agent's look tells the designer nothing
+  await readJobComments(job, 'clio');
+  await say('dima', 'reply', 1, 'hm, wait');
+  expect(await readJob(job)).toMatchObject({ unsentComments: 1 });
+
+  await sent();
+  await readJobComments(job, 'designer');
+  await say('designer', 'resolve', 1, 'done');
+  await say('dima', 'reply', 1, 'it is still wrong');
+  expect(await readJob(job)).toMatchObject({
+    comments:       [{ state: 'open', turn: 'agent' }],
+    unsentComments: 1,
+  });
+});
+
+it('never makes a tick of his the business of an agent that did not ask', async () => {
+  await writeJobComments(job, 'clio', [
+    { ...opening('Bigger?'), asks: {} } as CommentWrite,
+  ]);
+  await mark('tick', 'yes');
+  await readJobComments(job, 'clio');
+  await mark('off', 'not yet, I take that back');
+  expect(await readJob(job)).toMatchObject({
+    comments:       [{ asker: 'clio', isUnsent: true, turn: 'dima' }],
+    unsentComments: 0,
+  });
+  // a tick that names no question could be a yes to any
+  const [ blind ] = await writeJobComments(job, 'dima', [
+    { comment: 1, id: newId(), kind: 'reply', mark: 'tick', text: 'yes' },
+  ]);
+  expect(blind && whyOf(blind)).toContain('which question');
+});
+
 const ask = (text: string, pick?: string) =>
   writeJobComments(job, 'designer', [
     {

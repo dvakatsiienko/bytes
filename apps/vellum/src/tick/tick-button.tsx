@@ -1,4 +1,5 @@
 import { Button } from '@ui/kit/components/button';
+import { Kbd } from '@ui/kit/components/kbd';
 import { cn } from 'cn';
 import { CheckIcon } from 'lucide-react';
 
@@ -28,10 +29,19 @@ export const TickButton = (props: TickButtonProps) => {
       data-tick
       aria-describedby = { props.hintId }
       aria-pressed = { isTicked }
-      className = 'key key-lit relative h-11 min-w-22 overflow-hidden rounded-xl'
       disabled = { !props.canTick }
       type = 'button'
       variant = 'ghost'
+      className = { cn(
+        'key relative h-11 min-w-22 overflow-hidden rounded-xl',
+        // it is lit only when a tap already sends
+        props.isRoundEnd && 'key-lit',
+      ) }
+      title = {
+        isTicked
+          ? 'press to take it back'
+          : 'tick it, or hold to send it at once'
+      }
       // the pointer's own press is told apart above; a key's click has no detail
       onClick = { (event) => {
         if (event.detail === 0) press();
@@ -53,6 +63,7 @@ export const TickButton = (props: TickButtonProps) => {
         ) }
       />
       { label }
+      { label === 'tick' ? <Kbd>⏎</Kbd> : null }
     </Button>
   );
 };

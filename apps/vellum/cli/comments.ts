@@ -325,6 +325,7 @@ const open = async (
       } satisfies CommentWrite,
     ],
   });
+  if (written && 'comment' in written) checkAsks(known, written.comment, asks);
   if (written && 'comment' in written)
     console.log(
       `vellum: #${ written.comment } is on ${ board.name }, ${ address.name }; dima finds it under «needs you»: ${ desk.link(written.comment) }${ hintOnTopic(text) }${ asks ? '' : hintOnAsking(text) }`,
@@ -333,6 +334,23 @@ const open = async (
 };
 
 type Asks = NonNullable<Extract<CommentWrite, { kind: 'open' }>[ 'asks' ]>;
+
+/** the same words again are the same comment: a flag added to them would be lost in silence */
+export const checkAsks = (
+  known: readonly CommentView[],
+  number: number,
+  asks: Asks | undefined,
+) => {
+  const before = known.find((comment) => comment.number === number);
+  if (
+    before &&
+    ((before.asks === undefined) !== (asks === undefined) ||
+      before.words[ 0 ]?.pick !== asks?.pick)
+  )
+    throw new InputError(
+      `#${ number } is open with these words already, ${ before.asks ? 'with another --ask or --pick' : 'as a plain comment' }: resolve it and open it again`,
+    );
+};
 
 /** where comments lie, and how they are reached */
 export interface CommentDesk {

@@ -124,6 +124,7 @@ const row = (number) =>
         isTicked:  tick?.ariaPressed === 'true',
         line:      found.querySelector('textarea')?.value,
         standing:  found.querySelector('[data-standing]')?.textContent,
+        text:      found.innerText,
         tick:      tick?.textContent,
       }
     );
@@ -219,14 +220,14 @@ await until(handedOver, Boolean);
 // what is not a tick
 const second = ask('Is the shadow too strong?', '--ask');
 await open(second);
-const tickAt = () =>
+const tickAt = (number = second) =>
   js((one) => {
     const { height, width, x, y } = document
       .querySelector(`[data-comment="${ one }"] [data-tick]`)
       .getBoundingClientRect();
 
     return [ x + width / 2, y + height / 2 ];
-  }, second);
+  }, number);
 const hold = async (ms) => {
   const [ x, y ] = tickAt();
   ab('mouse', 'move', String(x), String(y));
@@ -280,6 +281,16 @@ await stands(second, 'ticked');
 await until(handedOver, Boolean);
 check('⌘Enter ticks and sends', await handedOver(), await of(second));
 
+// it is with the agent already: nothing to send, and nothing red
+await open(second);
+command('Enter');
+await rest(700);
+check(
+  '⌘Enter on one that is sent already says no error',
+  js(() => document.querySelector('[data-unsaved]')) === null,
+  js(() => document.querySelector('[data-unsaved]')?.innerText ?? ''),
+);
+
 // a key out of a live board is no answer of his
 const third = ask('Keep the footer?', '--pick', 'keep it');
 await open(third);
@@ -301,6 +312,38 @@ check(
   await of(third),
 );
 
+await open(third);
+const twice = tickAt(third);
+press(twice);
+press(twice);
+await stands(third, 'ticked');
+await rest(600);
+check(
+  'a double click ticks one, and takes nothing back',
+  (await of(third)).asks.is === 'ticked' &&
+    (await of(plain)).words.length === 1,
+  await of(third),
+);
+await open(third);
+inLine();
+type('and the header');
+ab('open', `${ url }/${ home }/comment/${ third }`);
+await until(
+  () => row(third),
+  (found) => found?.isOpen,
+);
+await rest(500);
+key('Enter');
+const more = await until(
+  () => of(third),
+  ({ words }) => words.at(-1).text === 'and the header',
+);
+check(
+  'Enter after a reload ticks with the words the line kept',
+  more.asks.is === 'ticked' && more.words.at(-1).text === 'and the header',
+  more,
+);
+
 // 6e-4: by keys alone, two that ask with a remark between them
 list(first, second, third, plain);
 answer(...[ first, second, third, plain ].map((one) => `#${ one } resolve done`));
@@ -314,6 +357,7 @@ key('Enter');
 await stands(b, 'ticked');
 await rest(500);
 const next = js(() => location.pathname);
+const closed = row(b).text;
 key('j');
 await rest(500);
 if (!js(() => location.pathname).endsWith(`/${ a }`)) key('j');
@@ -326,8 +370,10 @@ check(
     ({ asks, words }) => asks.is === 'ticked' && words[ 1 ].text === '',
   ) &&
     (await of(remark)).words.length === 1 &&
-    next.endsWith(`/${ remark }`),
+    next.endsWith(`/${ remark }`) &&
+    closed.includes('you: ticked it'),
   next,
+  closed,
   both,
 );
 

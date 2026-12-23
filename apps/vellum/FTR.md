@@ -202,8 +202,9 @@
   - and after Enter on an answer to one that waited for him, or a resolve, the next one that waits for him opens by itself
   - and one an agent resolved stays until he opened it and left it, or pressed «seen all»; the resolved ones show again on demand
   - and one with a word of his says where that is, in a word or two: not sent, sent, read by the designer, clio is on it, waiting for clio
-  - and a comment begins with its topic, the words that opened it, in the largest letters of the list, three lines of them until it is open; its number stands by its mark, and on a canvas it is the same
+  - and a comment begins with its topic, the words that opened it, in the largest letters of the list, three lines of them until it is open; its number stands in its mark, drawn as on the board, and on a canvas it is the same
   - and what it is on stands last, small, as the link to it: the element as he would name it, «reset button in footer», its board, «moved» or «gone», and where his word is; a name too long loses its middle on screen, and is copied and read aloud whole
+  - decision: the number in the mark, since beside it both took too much room; no line of help under the answer; a tick as quiet as replay, lit only when its tap sends the round (dima, 2026-12-23)
   - decision: the topic first and the element last, since the element's line hid the question (dima, 2026-12-23)
   - and his own comment with no answer yet offers «add to it» and «take back», nothing to answer or resolve
   - given his answer to a question clio opened
@@ -216,9 +217,10 @@
   - then it reads «ready» at once, his words in the line go with it, and it goes with the next send; the same press takes it back, with no trace while no agent was told
   - and a hold of 1.1 s, or ⌘Enter, sends it at once; a hold let go late does nothing
   - and «replay», key `a`, asks for another round, with his words or none; the agent's next question stands under the same number, with its own pick, and what he said to the one before is no answer to it
+  - and what he says on one an agent resolved opens it again for that agent, ticked or not
   - and words he left in the line with no tick are kept and say «not ticked»: the comment still waits for him, and no send takes them
-  - and the next one that waits for him opens by itself, and a press in its first 0.4 s answers nothing
-  - and a key pressed while a live board has the focus answers nothing
+  - and the next one that waits for him opens by itself, and a press in its first 0.4 s answers nothing, nor one that comes that soon after the agent said more
+  - and a key pressed while a live board has the focus, or while a board on the drawing is awake, answers nothing
   - given a dead server, a reload or a second tab between the tick and the send
   - then both land, once, in their order
   - given a tick on its way when the agent asks anew

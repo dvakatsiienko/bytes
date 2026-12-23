@@ -151,7 +151,13 @@ export const WordLine = (props: WordLineProps) => {
         } }
       />
       <Refusals name = { name } />
-      <p className = 'px-1.5 text-xs text-muted-foreground' id = { hintId }>
+      <p
+        id = { hintId }
+        className = { cn(
+          'px-1.5 text-xs text-muted-foreground',
+          // under a comment of the list the keys are known, and it is read aloud alone
+          props.isHintQuiet && !isOver && adding === 0 && 'sr-only',
+        ) }>
         { isOver
           ? 'drop your picture here'
           : adding > 0
@@ -186,22 +192,24 @@ export const Refusals = (props: { name: string }) => {
 const AWAY_MS = 30_000;
 
 interface WordLineProps {
-  about:       Omit<Draft, 'key' | 'pictures' | 'text'>;
+  about:        Omit<Draft, 'key' | 'pictures' | 'text'>;
   /** stands beside the field; it may say with `hintId` that the hint is about it too */
-  beside?:     ReactNode;
+  beside?:      ReactNode;
   /** what Enter does here */
-  hint:        string;
-  hintId?:     string;
-  isFocused?:  boolean;
-  label:       string;
-  name:        string;
+  hint:         string;
+  hintId?:      string;
+  /** seen only while a picture is on its way in */
+  isHintQuiet?: boolean;
+  isFocused?:   boolean;
+  label:        string;
+  name:         string;
   /** Enter saved words: he is done here, and not on his way elsewhere */
-  onEnter?:    () => void;
+  onEnter?:     () => void;
   /** he left the line; its words are saved then */
-  onLeave:     () => void;
+  onLeave:      () => void;
   /** the line is going away with words in it */
-  onSave:      () => void;
+  onSave:       () => void;
   /** Enter does more than save */
-  onSubmit?:   ((withCommand: boolean) => void) | undefined;
-  placeholder: string;
+  onSubmit?:    ((withCommand: boolean) => void) | undefined;
+  placeholder:  string;
 }

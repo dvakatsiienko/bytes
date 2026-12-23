@@ -68,6 +68,8 @@ export const useWriteComment = (job: string) => {
       return false;
     }
     const draft = { ...typed, kind: kind ?? typed.kind };
+    // left in the line for want of room: they went before, and the tick or the resolve goes alone
+    if (isPressed(draft.key) && (ends.mark || kind === 'resolve')) return false;
     if (!isPressed(draft.key))
       write(
         ends.mark ? markSaid(ends.mark, draft) : saidOf(draft),

@@ -4,6 +4,7 @@ import { Kbd } from '@ui/kit/components/kbd';
 
 import type { CommentView } from '../../wire/index.ts';
 import { commentPath, commentsPath } from '../../wire/index.ts';
+import { isAdding } from '@/comments/adding.ts';
 import type { useWriteComment } from '@/comments/client.ts';
 import { asksNow, sawOf } from '@/comments/client.ts';
 import { Comment } from '@/comments/comment';
@@ -12,6 +13,7 @@ import type { Placed } from '@/comments/comment-order.ts';
 import type { CommentHome, NewPlace } from '@/comments/drafts.ts';
 import {
   calledIn,
+  draftOf,
   dropDraft,
   isEmpty,
   lineName,
@@ -19,7 +21,7 @@ import {
   useDrafts,
 } from '@/comments/drafts.ts';
 import { agentNames } from '@/comments/spoken.ts';
-import { ANY_AGENT, waitsFor } from '@/comments/standing.ts';
+import { ANY_AGENT, isHeard, waitsFor } from '@/comments/standing.ts';
 import { Refusals } from '@/comments/word-line';
 import { handleLinkClick, letterOf, navigate, UNREAD_MS } from '@/nav';
 import { isPressed, outboxNow } from '@/outbox';
@@ -84,6 +86,16 @@ export const CommentPanel = (props: CommentPanelProps) => {
 
   // the same hand must not resolve what opened by itself a moment ago
   const openedAtRef = useRef(Number.NEGATIVE_INFINITY);
+  /** nobody has read it yet: it opened by itself a moment ago, or an agent said more on it just now */
+  const isUnread = () => performance.now() - openedAtRef.current < UNREAD_MS;
+  const saw = open && sawOf(open);
+  const sawRef = useRef({ number: open?.number, saw });
+  useEffect(() => {
+    const before = sawRef.current;
+    sawRef.current = { number: open?.number, saw };
+    if (before.number === open?.number && before.saw !== saw)
+      openedAtRef.current = performance.now();
+  }, [ open?.number, saw ]);
   const openNext = (after: number) => {
     const next = nextNeedsYou(
       job.comments.filter((comment) => !write.isAnswered(comment)),
@@ -98,6 +110,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
     is: 'off' | 'replay' | 'tick',
     sendNow: boolean,
   ) => {
+    if (isUnread()) return;
     write.mark(comment, is, sendNow);
     if (is === 'off') return;
     // the same hand must not take it back when no other one opens
@@ -108,12 +121,19 @@ export const CommentPanel = (props: CommentPanelProps) => {
   const pressTick = useEffectEvent((sendNow: boolean) => {
     if (open?.asks === undefined || open.state !== 'open') return false;
     const asks = asksNow(outboxNow(), job.name, open);
-    // an answer in his name comes from the page itself, never out of a live board
-    if (document.activeElement instanceof HTMLIFrameElement) return true;
-    if (performance.now() - openedAtRef.current < UNREAD_MS) return true;
-    if (asks?.is === 'open' || sendNow) answerAsk(open, 'tick', sendNow);
-    else if (open.isUnsent || open.turn === 'dima')
-      answerAsk(open, 'off', false);
+    if (!asks || !isFromPage()) return true;
+    // words a reload left in the line are not in the answer yet
+    const name = lineName(job.name, 'reply', open.number);
+    const hasWords = !isEmpty(draftOf(name)) || isAdding(name);
+    if (sendNow) {
+      if (hasWords || !isHeard(open, asks))
+        answerAsk(
+          open,
+          asks.is === 'replay' && !hasWords ? 'replay' : 'tick',
+          true,
+        );
+    } else if (asks.is !== 'ticked' || hasWords) answerAsk(open, 'tick', false);
+    else if (!isHeard(open, asks)) answerAsk(open, 'off', false);
 
     return true;
   });
@@ -139,11 +159,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
       if (letter === 'k') step(-1);
       if (letter === 'r' && performance.now() - openedAtRef.current > UNREAD_MS)
         document.querySelector<HTMLElement>('[data-resolve]')?.click();
-      if (
-        letter === 'a' &&
-        !(document.activeElement instanceof HTMLIFrameElement) &&
-        performance.now() - openedAtRef.current > UNREAD_MS
-      )
+      if (letter === 'a' && isFromPage())
         document.querySelector<HTMLElement>('[data-replay]')?.click();
       if (event.key === 'Enter') {
         if (pressTick(false)) {
@@ -272,6 +288,11 @@ const lookedOf = (comment: CommentView) => ({
   kind:    'looked' as const,
   saw:     sawOf(comment),
 });
+
+/** an answer in his name comes from the page itself, never out of a board that runs in it */
+const isFromPage = () =>
+  !(document.activeElement instanceof HTMLIFrameElement) &&
+  document.querySelector('[data-awake]') === null;
 
 /** a line takes its own keys, a focused button or link its own Enter */
 const isTaken = (target: EventTarget | null, key: string) =>

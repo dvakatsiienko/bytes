@@ -21,19 +21,36 @@ export const NOT_SENT = 'not sent';
 export const standingOf = (comment: CommentView) => {
   const { asker, claim, isOwed, isUnsent, readBy, spot, turn } = comment;
   // what he resolved or took back is still to tell
-  if (turn !== 'agent') return isUnsent && !spot ? NOT_SENT : undefined;
+  const isOthers =
+    asker !== undefined && !isOwed && isAnswerToOther(comment, 'designer');
+  if (turn !== 'agent' && !(isOthers && isUnsent && !spot))
+    return isUnsent && !spot ? NOT_SENT : undefined;
   if (claim) return `${ agentName(claim.by) } is on it`;
   // on a canvas nothing is held back: an agent may read it at any moment
   if (spot)
     return readBy.length > 0 ? `read by ${ agentNames(readBy) }` : 'not read yet';
   // his answer to another agent's question is that one's to read, whoever else was given it;
   // one the designer still has to get comes first
-  if (asker && !isOwed && isAnswerToOther(comment, 'designer'))
+  if (isOthers)
     return readBy.includes(asker) ? `read by ${ asker }` : `waiting for ${ asker }`;
   // any agent may have read it, and the designer gets it with the next send all the same
   if (isUnsent) return NOT_SENT;
 
   return readBy.length > 0 ? `read by ${ agentNames(readBy) }` : 'sent';
+};
+
+/** an agent was given his answer to what it asked, so taking it back is news to it */
+export const isHeard = (
+  comment: CommentView,
+  now: NonNullable<CommentView[ 'asks' ]>,
+) => {
+  const { asker, asks, isOwed, isUnsent, readBy, spot } = comment;
+  if (asks?.is !== now.is || now.is === 'open') return false;
+  if (spot) return readBy.length > 0;
+
+  return asker && !isOwed && isAnswerToOther(comment, 'designer')
+    ? readBy.includes(asker)
+    : !isUnsent;
 };
 
 /** the same with what he answered on one that asks in front; words with no tick are no answer, and that is said */

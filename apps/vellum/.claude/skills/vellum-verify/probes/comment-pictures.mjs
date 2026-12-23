@@ -116,7 +116,8 @@ const line = () =>
   js(() => {
     const field = [ ...document.querySelectorAll('[data-line]') ].at(-1);
     if (!field) return null;
-    const box = field.parentElement;
+    // the field stands beside its button, and its pictures under both
+    const box = field.parentElement.parentElement;
     const drawn = [ ...box.querySelectorAll('[data-picture] img') ].filter(
       ({ naturalWidth }) => naturalWidth > 0,
     );
