@@ -1,4 +1,4 @@
-// full.mjs tabs|disk <port> <job> <pid> <session> — a browser with no room left, one job open in two tabs, and a disk that is
+// full.mjs tabs|disk|late <port> <job> <pid> <session> — a browser with no room left, one job open in two tabs, and a disk that is
 // slow, silent or holds words of an older build: one `✅` or `🐞` line a check. A tab's `sessionStorage.disk` says how its
 // IndexedDB answers: a number of ms late, `silent`, or as it is.
 import { writeFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { drive } from './drive.mjs';
 
 const [ part, port, job, pid, session ] = process.argv.slice(2);
 if (!(part && port && job && pid && session)) {
-  console.error('full: tabs|disk <port> <job> <pid> <session>');
+  console.error('full: tabs|disk|late <port> <job> <pid> <session>');
   process.exit(2);
 }
 const script = join(dirname(job), 'disk.js');
@@ -217,6 +217,32 @@ if (part === 'disk') {
     box(),
   );
 
+  // ticked with no room, while a long line elsewhere is on the disk alone
+  await plant({ text: 'said in the old build' });
+  await reload();
+  await open(2);
+  fill();
+  await say(
+    'a line that is much longer than the other one, so no tick makes room for it',
+  );
+  await open(1);
+  await boxIs('said in the old build');
+  js(() => {
+    const line = document.querySelector('aside [data-open] textarea');
+    line.focus();
+    line.select();
+  });
+  ab('press', 'Backspace');
+  await rest(600);
+  await reload();
+  await rest(700);
+  check(
+    'rubbed out with no room, words of an older build do not come back',
+    box() === '',
+    box(),
+  );
+  free();
+
   // a disk that takes its time
   await plant({ at: 1000, text: 'abc' }, { at: 2000, text: 'abc def' });
   disk('1200');
@@ -258,6 +284,59 @@ if (part === 'disk') {
   );
   await reload();
   check('and the words stand', box().endsWith('and then no room.'), box());
+}
+
+if (part === 'late') {
+  disk('4000');
+  await reload();
+  fill();
+  await say('late');
+  await until(isRed, Boolean);
+  const wasRed = isRed();
+  ab('tab', 'new', `${ page }/ask/1`);
+  await isThere();
+  check(
+    'a tab opened now has what the first one alone holds',
+    (await boxIs('late')) === 'late',
+    box(),
+  );
+  await rest(700);
+  await reload();
+  check(
+    'and keeps it on a disk that answers',
+    (await boxIs('late')) === 'late',
+    box(),
+  );
+  // it is read while the first tab ticks
+  disk('1500');
+  ab('reload');
+  await toTab(0);
+  focus();
+  key('Enter');
+  await until(async () => (await view()).asks[ 0 ].answer?.notes.length, Boolean);
+  await toTab(1);
+  await rest(5500);
+  check(
+    'ticked while a second tab still reads the disk, they do not come back',
+    box() === '',
+    box(),
+  );
+  await toTab(0);
+  await until(isRed, (red) => !red);
+  await say('more');
+  await until(isRed, Boolean);
+  const isRedAgain = isRed();
+  disk('0');
+  await until(isRed, (red) => !red);
+  await until(isRed, (red) => !red);
+  check(
+    'refused once and taken later: the red line and the question go by themselves',
+    wasRed && isRedAgain && !isRed() && !asksBefore(),
+    wasRed,
+    isRedAgain,
+    isRed(),
+    asksBefore(),
+  );
 }
 
 ab('close');

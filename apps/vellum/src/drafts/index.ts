@@ -22,6 +22,8 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
   const toDisk = new Map<string, number>();
   /** how a line stood before he changed it here, while what an earlier page left on the disk is not read yet */
   const before = new Map<string, Stored | undefined>();
+  /** the last change of a line that another tab told of: what the disk holds from before it is older */
+  const heard = new Map<string, number>();
   let isTakenBack = false;
   let isWriting = false;
   /** the disk took nothing the last time */
@@ -106,21 +108,37 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
     tell();
   };
 
-  /** another tab changed them; what it has no room for, no other event tells */
-  const hear = ({ isStored, lines }: News<Stored>) => {
+  /** another tab changed them; what it has no room for, no other event tells, and this page keeps it too */
+  const hear = (news: News<Stored> | typeof HELLO) => {
+    if (news === HELLO) {
+      if (ahead.size > 0)
+        channel?.postMessage({
+          isStored: false,
+          lines:    [ ...ahead ],
+        } satisfies News<Stored>);
+
+      return;
+    }
+    const { isStored, lines } = news;
+
     for (const [ name, line ] of lines) {
+      heard.set(name, Math.max(line.at, heard.get(name) ?? 0));
       const own = ahead.get(name)?.at ?? 0;
       if (own > line.at) continue;
       if (isStored) ahead.delete(name);
-      else ahead.set(name, line);
+      else if (own < line.at) {
+        ahead.set(name, line);
+        toDisk.set(name, line.at);
+      }
     }
 
     load();
     show();
+    void write();
     tell();
   };
 
-  /** one at a time; what is typed meanwhile goes in the next round. What the disk refused waits for the next change */
+  /** one at a time; what is typed meanwhile goes in the next round. What the disk refused is tried again */
   const write = async () => {
     if (isWriting) return;
     isWriting = true;
@@ -136,6 +154,7 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
       isRefused = false;
     } catch {
       isRefused = true;
+      setTimeout(() => void write(), RETRY_MS);
     }
     isWriting = false;
     tell();
@@ -177,22 +196,25 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
       const now = drafts[ name ];
       const isChanged = before.has(name);
       const was = isChanged ? before.get(name) : now;
-      const order = orderOf(there, was);
+      const order = orderOf(there, was, heard.get(name));
       if (order === 'older') {
         toDisk.set(name, Math.max(was?.at ?? 0, toDisk.get(name) ?? 0));
 
         return [];
       }
-      const at = Math.max(Date.now(), (now?.at ?? 0) + 1);
+      const at =
+        Math.max(Date.now(), now?.at ?? 0, ahead.get(name)?.at ?? 0) + 1;
       if (!there || 'isGone' in there) {
-        if (order === 'newer' && was && !isChanged)
-          return [[ name, { at: there?.at ?? at, draft: undefined }]];
+        // it was thrown away after a build with times was here, so words with none are older
+        if (there?.at && was && !isChanged)
+          return [[ name, { at: there.at, draft: undefined }]];
         toDisk.set(name, Math.max(there?.at ?? 0, toDisk.get(name) ?? 0));
 
         return [];
       }
       if (!now || (order === 'newer' && !isChanged)) {
-        const time = there.at ?? at;
+        // over what he rubbed out here meanwhile
+        const time = isChanged ? at : (there.at ?? at);
 
         return [[ name, { at: time, draft: { ...there, at: time } }]];
       }
@@ -231,8 +253,10 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
   if ('indexedDB' in globalThis) {
     channel = new BroadcastChannel(storeKey);
     channel.addEventListener('message', (event) =>
-      hear(event.data as News<Stored>),
+      hear(event.data as News<Stored> | typeof HELLO),
     );
+    // the others tell what no store has yet
+    channel.postMessage(HELLO);
     void write();
     window.addEventListener('beforeunload', (event) => {
       if (isAlone()) event.preventDefault();
@@ -267,6 +291,9 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
   };
 };
 
+const HELLO = 'what do you hold?';
+const RETRY_MS = 5000;
+
 /** beside a line with words that no store took */
 export const NOT_KEPT =
   'your browser has no room to keep these words: a reload loses them. Save them with Enter, or copy them';
@@ -281,12 +308,16 @@ const parsed = (text: string): object => {
   }
 };
 
-/** a line on the disk against how it stood here; a page of an older build wrote no time, so there nobody can tell */
-const orderOf = (there: Timed | null | undefined, was: Timed | undefined) => {
+/** a line on the disk against how it stood here, or what another tab told of it; a page of an older build wrote no time, so there nobody can tell */
+const orderOf = (
+  there: Timed | null | undefined,
+  was: Timed | undefined,
+  heard = 0,
+) => {
+  if (there?.at && there.at <= Math.max(was?.at ?? 0, heard)) return 'older';
   if (!was) return 'newer';
-  if (!there?.at || !was.at) return 'unknown';
 
-  return there.at > was.at ? 'newer' : 'older';
+  return there?.at && was.at ? 'newer' : 'unknown';
 };
 
 const joined = <Draft extends Words>(first: Draft, second: Draft): Draft => ({
