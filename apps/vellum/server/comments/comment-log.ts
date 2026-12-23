@@ -285,10 +285,14 @@ const markAs = (
     stand: standOf(comment),
   };
   const isTakenBack = is === 'open' && isMarked(comment);
+  // his words on this question, said before or with a tick he took back
+  const hasSaid = comment.words
+    .slice(comment.words.findLastIndex(({ by }) => by !== DIMA) + 1)
+    .some(({ pictures, text }) => text !== '' || pictures?.length);
   comment.words.push({
     ...wordOf(line, 'reply', isBare ? '' : line.text, line.pictures),
     ...(is !== 'open' || isTakenBack ? { mark } : {}),
-    ...(is === 'ticked' && pick === undefined && !isBare
+    ...(is === 'ticked' && pick === undefined && (!isBare || hasSaid)
       ? { isAnswer: true }
       : {}),
   });

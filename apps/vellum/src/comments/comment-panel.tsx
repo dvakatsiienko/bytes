@@ -312,13 +312,13 @@ const isTaken = (target: EventTarget | null, key: string) =>
     (target instanceof HTMLAnchorElement ||
       target instanceof HTMLButtonElement));
 
-/** the words of this job that are typed and not saved: no line open on screen holds them, and no comment that waits for his tick anyway */
+/** the words of this job that are typed and not saved: no line open on screen holds them, and no open comment that asks: there only his tick gives them, and its row says so */
 export const useLeftLines = (
   { comments, name: job }: CommentHome,
   writingNow: readonly (string | undefined)[],
 ) => {
-  const ticked = comments.flatMap(({ asks, number, turn }) =>
-    asks && turn === 'dima' ? [ lineName(job, 'reply', number) ] : [],
+  const asking = comments.flatMap(({ asks, number, state }) =>
+    asks && state === 'open' ? [ lineName(job, 'reply', number) ] : [],
   );
 
   return Object.entries(useDrafts()).filter(
@@ -326,7 +326,7 @@ export const useLeftLines = (
       draft.job === job &&
       !isEmpty(draft) &&
       !writingNow.includes(name) &&
-      !ticked.includes(name),
+      !asking.includes(name),
   );
 };
 
