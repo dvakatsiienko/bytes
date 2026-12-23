@@ -10,6 +10,7 @@ import {
 } from '@xyflow/react';
 import { cn } from 'cn';
 
+import { saysBoard } from '../../layout/index.ts';
 import type { Route } from '../../layout/index.ts';
 import type { Arrow, Placed } from '../../wire/index.ts';
 
@@ -184,17 +185,22 @@ const Board = memo((props: NodeProps<PartNode>) => {
   const board = 'board' in part ? part.board : '';
 
   // on a low one its name takes all the room
-  const isLow = part.size[ 1 ] < 2 * (PAD + LINE);
+  const isBare = part.size[ 1 ] < 2 * (PAD + LINE) || saysBoard(part);
 
   return (
-    <Shape { ...props } className = 'part flex-col items-start rounded-md'>
+    <Shape
+      { ...props }
+      className = { cn(
+        'part flex-col items-start rounded-md',
+        isBare && 'justify-center',
+      ) }>
       <Words
         className = 'font-medium'
-        height = { part.size[ 1 ] - (isLow ? 0 : LINE) }
+        height = { part.size[ 1 ] - (isBare ? 0 : LINE) }
         isSelected = { isSelected }
         part = {{ ...part, text: part.text || board }}
       />
-      { isLow ? null : (
+      { isBare ? null : (
         <span className = 'text-xs/5 text-muted-foreground'>design board</span>
       ) }
     </Shape>

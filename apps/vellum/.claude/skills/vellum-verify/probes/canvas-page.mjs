@@ -294,6 +294,16 @@ const lookPart = async () => {
     kind: 'board',
     part: { at: [ 0, 0 ], board: 'demo/a.dc.html', size: [ 240, 96 ], text: '' },
   });
+  await edit('kinds', {
+    does: 'add',
+    kind: 'board',
+    part: {
+      at:    [ 0, 200 ],
+      board: 'demo/a.dc.html',
+      size:  [ 240, 96 ],
+      text:  'the design board',
+    },
+  });
   await box('kinds', [ 400, 0 ], 'small', { size: [ 4, 4 ] });
   await open('/canvas/kinds');
   const kinds = js(() => {
@@ -306,16 +316,21 @@ const lookPart = async () => {
     ).a;
 
     return {
-      board: document.querySelector('.react-flow__node[data-id="d1"]')
-        .innerText,
+      boards: [ 'd1', 'd2' ].map(
+        (id) =>
+          document.querySelector(`.react-flow__node[data-id="${ id }"]`)
+            .innerText,
+      ),
       frames: document.querySelectorAll('iframe').length,
       link:   document.querySelector('.react-flow__attribution a')?.href ?? '',
       small:  [ small.width / zoom, small.height / zoom ],
     };
   });
   check(
-    "a design board is a box with its name, a tiny part is drawn at 24 px, the library's link is there",
-    kinds.board.includes('demo/a.dc.html') &&
+    "a design board is a box with its name, and says what it is once, a tiny part is drawn at 24 px, the library's link is there",
+    kinds.boards[ 0 ].includes('demo/a.dc.html') &&
+      kinds.boards[ 0 ].includes('design board') &&
+      kinds.boards[ 1 ].trim() === 'the design board' &&
       kinds.frames === 0 &&
       kinds.small.every((side) => Math.abs(side - 24) < 0.5) &&
       kinds.link.includes('reactflow'),
@@ -323,6 +338,7 @@ const lookPart = async () => {
   );
   await edit('kinds', { does: 'delete', part: 'b1' });
   await edit('kinds', { does: 'delete', part: 'd1' });
+  await edit('kinds', { does: 'delete', part: 'd2' });
   const bare = await until(
     () => js(() => document.querySelector('.drawing').innerText),
     (words) => words.includes('nothing is drawn here yet'),

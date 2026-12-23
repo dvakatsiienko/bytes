@@ -222,7 +222,8 @@ const insides = (parts: Parts) => {
   return inside;
 };
 
-const spotOf = ([ id, { at, size }]: Named) => ({
+/** where a part stands, for the order it is read in */
+export const spotOf = ([ id, { at, size }]: Named) => ({
   h:         size[ 1 ],
   id,
   isSection: kindOf(id) === 'section',

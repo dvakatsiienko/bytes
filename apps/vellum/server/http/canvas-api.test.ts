@@ -138,6 +138,30 @@ it('writes through no link, and to no path', async () => {
   renameSync(other, folder);
 });
 
+it('says in a line what each drawing is, and nothing of one it can’t read', async () => {
+  const drawn = {
+    bad:  '{',
+    bare: '{"version": 1}',
+    named:
+      '{"b1": {"at":[0,0],"size":[240,72],"text":"two"},"b2": {"at":[-300,0],"size":[240,72],"text":"one\\nmore"},"version": 1}',
+    titled:
+      '{"b1": {"at":[0,0],"size":[240,72],"text":"two"},"t1": {"at":[0,-60],"size":[240,40],"text":"how it\\ngoes"},"version": 1}',
+  };
+
+  for (const [ name, text ] of Object.entries(drawn))
+    writeFileSync(fileOf(name), text);
+  const { said } = await call('/api/canvases');
+  const says = new Map(
+    (said as { name: string; says?: string }[]).map((one) => [
+      one.name,
+      one.says,
+    ]),
+  );
+  expect([ ...Object.keys(drawn), 'link' ].map((name) => says.get(name))).toEqual(
+    [ undefined, 'nothing drawn yet', 'one, two', 'how it goes', undefined ],
+  );
+});
+
 it('draws nothing where no place of its own was given', async () => {
   const bare = createServer(vellumOn(undefined).handle);
   bare.listen(0, 'localhost');

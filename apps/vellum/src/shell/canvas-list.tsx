@@ -12,7 +12,7 @@ export const CanvasList = (props: { missing?: string }) => {
   const canvases = useCanvases();
   useEffect(() => setTab('canvases · vellum', 0), []);
 
-  const canvasListJSX = canvases.data?.map(({ name, repo, why }) => {
+  const canvasListJSX = canvases.data?.map(({ name, repo, says, why }) => {
     return (
       <li
         key = { `${ repo }/${ name }` }
@@ -29,6 +29,7 @@ export const CanvasList = (props: { missing?: string }) => {
             { name }
           </a>
         ) }
+        { says ? <span className = 'text-sm wrap-anywhere'>{ says }</span> : null }
         <span className = 'text-sm text-muted-foreground'>in { repo }</span>
         { why ? <span className = 'text-sm text-destructive'>{ why }</span> : null }
       </li>

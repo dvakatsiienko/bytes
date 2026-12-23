@@ -93,7 +93,7 @@ local only | [source](apps/atelier)
 
 <br clear="all">
 
-**vellum** — the designer's questions, pinned to live boards: one link lands on the spot, one key answers.
+**vellum** — the designer's questions, pinned to live boards: one link lands on the spot, one key answers. agents draw how things work here too.
 
 local only | [source](apps/vellum)
 

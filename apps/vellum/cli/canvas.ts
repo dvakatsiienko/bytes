@@ -169,7 +169,8 @@ const list = async () => {
   console.log(
     all
       .map(
-        ({ name, repo, why }) => `${ name } in ${ repo }${ why ? `: ${ why }` : '' }`,
+        ({ name, repo, says, why }) =>
+          `${ name } in ${ repo }${ [ says, why ].map((one) => (one ? `: ${ one }` : '')).join('') }`,
       )
       .join('\n') || 'no canvas yet',
   );

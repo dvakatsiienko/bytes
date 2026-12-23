@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, readdirSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
 import { drawParts } from '../../layout/index.ts';
@@ -7,7 +7,9 @@ import type { CanvasEntry } from '../../wire/index.ts';
 import { InputError } from '../errors.ts';
 import { createTurns } from '../turns.ts';
 import { openCanvasComments } from './canvas-comments.ts';
+import { readCanvas } from './canvas-file.ts';
 import { createCanvasStore } from './canvas-store.ts';
+import { lineOf } from './says.ts';
 
 /**
  * The canvases of the repos, `<repo>/vellum/<name>.canvas.json`. A name is one
@@ -107,16 +109,17 @@ export const openCanvases = ({ data, repos }: Places) => {
     find,
     list: (): CanvasEntry[] => {
       const all = places.flatMap(({ path, repo }) =>
-        namesIn(join(path, FOLDER)).map((name) => ({ name, repo })),
+        namesIn(join(path, FOLDER)).map((name) => ({ name, path, repo })),
       );
 
       return all
-        .map(({ name, repo }) => {
+        .map(({ name, path, repo }) => {
           const found = inRepos(name);
 
           return {
             name,
             repo,
+            says: saysIn(path, fileIn(path, name)),
             ...(found.length > 1 ? { why: twice(name, found) } : {}),
           };
         })
@@ -141,6 +144,22 @@ const isLinked = (repo: string, file: string) =>
   [ file, join(repo, FOLDER) ].some((path) =>
     lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink(),
   );
+
+/** nothing for a file git takes away or links this moment, or one that holds no drawing: its own page says why */
+const saysIn = (repo: string, file: string) => {
+  if (isLinked(repo, file)) return undefined;
+  let text = '';
+  try {
+    text = readFileSync(file, 'utf8');
+  } catch {
+    return undefined;
+  }
+  const read = isLinked(repo, file) ? undefined : readCanvas(text);
+
+  return read && 'canvas' in read && read.canvas
+    ? lineOf(read.canvas)
+    : undefined;
+};
 
 /** none where no folder is, or a file has its name; git may take it away this moment */
 const namesIn = (dir: string) => {

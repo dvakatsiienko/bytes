@@ -163,6 +163,26 @@ _Avoid_: board (that is a designer's artboard), diagram, map
 Anything on a canvas: a box, a circle, a text, a section, a design board or an arrow. Its id, `b4`, says its kind and is its own for good.
 _Avoid_: node, element (that is on a board), shape
 
+**Parts file**:
+A drawing as an agent writes it, a line a part and a line an arrow, with no place and no size. A canvas is drawn from it once.
+_Avoid_: source, script, spec
+
+**Fault**:
+One thing that reads badly in a drawing, named with its parts: an arrow behind a box, words that are cut, two parts on each other.
+_Avoid_: error, warning
+
+**Tidy**:
+To lay a canvas or a section out anew in the order it is read now. What is said in it stays, only places and sizes change.
+_Avoid_: format, auto-layout, clean up
+
+**Pinned part**:
+A part whose place somebody gave. A tidy leaves it there and lays the rest out round it, until it is freed.
+_Avoid_: locked, fixed
+
+**Picture**:
+A png of a canvas as dima sees it, for an agent to look at.
+_Avoid_: screenshot, export
+
 **Section**:
 A part that holds other parts. They move with it and go with it.
 _Avoid_: group, frame, container

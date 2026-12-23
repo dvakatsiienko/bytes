@@ -212,10 +212,12 @@ export interface CanvasView extends CanvasComments {
 
 /** one line of the list of canvases */
 export interface CanvasEntry {
-  name: string;
-  repo: string;
+  name:  string;
+  repo:  string;
+  /** what it is, in one line; none when its file can't be read now */
+  says?: string | undefined;
   /** its name is taken twice, so it opens nowhere */
-  why?: string | undefined;
+  why?:  string | undefined;
 }
 
 /** a drawing that was replaced from outside, and can be given back */

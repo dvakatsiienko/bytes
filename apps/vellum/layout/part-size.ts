@@ -31,7 +31,7 @@ export const sizeFor = (
     w = less;
   }
   // the line that says what a board is
-  const high = (lines + (kind === 'board' ? 1 : 0)) * LINE;
+  const high = (lines + (kind === 'board' && !saysBoard(part) ? 1 : 0)) * LINE;
   if (kind === 'text') return { size: [ w, high + 2 * TEXT_PAD ] };
   if (kind === 'circle') return { size: aroundWords(w, words.length, fill) };
 
@@ -71,11 +71,18 @@ export const isCutAt = (
 ) => {
   const pad = kind === 'text' ? 0 : Math.min(PAD, w / 5);
   // a low board has no line that says it is one
-  const own = kind === 'board' && h >= 2 * (TEXT_PAD + LINE) ? LINE : 0;
+  const own =
+    kind === 'board' && !saysBoard(part) && h >= 2 * (TEXT_PAD + LINE)
+      ? LINE
+      : 0;
   const most = Math.max(1, Math.floor((h - own - 2 * TEXT_PAD) / LINE));
 
   return linesOf(wordsOf(kind, part), w - 2 * pad).lines > most;
 };
+
+/** its own words tell what it is, so no line under them has to */
+export const saysBoard = ({ board = '', text }: Worded) =>
+  /\bboard\b/iu.test(text || board);
 
 /** a part's words in the letters the page gives them */
 const wordsOf = (kind: Kind, { board = '', look, text }: Worded): Lines => {
