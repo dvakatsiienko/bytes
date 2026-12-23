@@ -8,7 +8,7 @@ with the question beside it, and answers in place. Every word he types is kept a
 **How an agent uses it**: write the questions into the job's `asks.json`, `bun run vellum round <job>`, send him
 the one link it prints, `bun run vellum wait <job>`, and mark what you applied: § the designer's loop.
 
-Today it has one mode, the **loupe**: the designer's asks on a design job's boards. Local only: `bun run start`, no vercel project, no deploy. Scripts: `package.json`.
+Two things live in it: the **loupe**, the designer's asks on a design job's boards, and the **canvas**, a drawing any agent makes for dima: § drawing a canvas. Local only: `bun run start`, no vercel project, no deploy. Scripts: `package.json`.
 
 ## The authorities — read before changing
 
@@ -17,7 +17,8 @@ Today it has one mode, the **loupe**: the designer's asks on a design job's boar
   section before changing what the app does.
 - **`DESIGN.md`** — the look. impeccable's file: never hand-edit it.
 - `docs/adr/0001-the-stack.md` — why iframes on a zoom surface; `0002-the-log.md` — why the
-  replies are lines, a file per round; `0003-a-server-of-its-own.md` — why the server is not vite's.
+  replies are lines, a file per round; `0003-a-server-of-its-own.md` — why the server is not vite's;
+  `0004-a-canvas-is-gits-file.md` — why a drawing sits in a repo and its log does not.
 
 ## The shape
 
@@ -30,11 +31,11 @@ Today it has one mode, the **loupe**: the designer's asks on a design job's boar
 
 One folder a part, each with one door, its `index.ts`; an import goes to the door. `cli/`, `scripts/` and
 `server/main.ts` are where a program starts, so they have none, and `server/place.ts` is open to all three. The page (`src/`) imports `wire/`
-and its own folders, never `server/` or `cli/`, and inside `src/` only downwards: `shell` → `asks`, `comments`, `surface` →
+and its own folders, never `server/` or `cli/`, and inside `src/` only downwards: `shell` → `asks`, `comments`, `surface`, `canvas` →
 `outbox`, `board` → `undo`, `nav`, `geometry`.
 
 - `wire/` — what the page, the server and the command share: the link shapes, the request bodies, the views, and how an element
-  of a board is found again (`comments.ts`, a comment and what may be written about it; `parts.ts`, a board as a plain tree; `address.ts`, the rule: the hidden number first, if the element there still has something of the old one; with no number, or one that several share, two of label, text and path; else «moved»).
+  of a board is found again (`comments.ts`, a comment and what may be written about it; `parts.ts`, a board as a plain tree; `address.ts`, the rule: the hidden number first, if the element there still has something of the old one; with no number, or one that several share, two of label, text and path; else «moved»). `canvas.ts`: a canvas's parts and what an edit may ask; `arrows.ts`: where its parts stand and its arrows run, so the command can say what the page would draw badly.
 - `server/store/` — a job on disk. `log.ts`: the log as plain functions (line shapes, the fold into threads, what is
   staged, what a `wait` prints); `log-file.ts`: its files; `job-log.ts`: the job's log. An older job's `answers.json`
   reads as a log too (`old-answers.ts`); the server alone turns it into one, once, which `.answers-imported` says; `asks-file.ts`:
@@ -66,6 +67,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
   under a lock; the asks are drawn as if what is in it had landed, a comment says «not saved yet». A new way to write goes through `addPress`, never a call of its own. A press waits while the server is away, answers 503 (a job file it cannot read right now) or any other 500, or has no such job; a 400 refuses it. `src/http/` (the calls) and `src/drafts/` (typed words in localStorage, a store a kind) serve both lists. `src/undo/`: what he threw away or took back, offered again for ten seconds; whatever takes words away calls `offerUndo`.
 - `src/surface/` — pan and zoom; it is told which board to frame and knows no ask. `src/board/` — one board's frame
   and the ring on its pin; `frame.ts` alone reaches into the board's document, also for the element under the comment pointer; `bubbles.tsx`: the comments on it. `src/geometry/` — rects and zoom as plain functions. `src/nav/` — the path and moving along it.
+- `src/canvas/` — a drawing on the page, by React Flow, which only draws, pans and zooms: every press, key and selection is ours (`drawing.tsx`), nothing in it writes. `parts.tsx`: how each kind looks; `place.ts`: the way from part to part.
 - `src/shell/` — the page itself: it finds the open ask and its pin, and holds the error boundaries and the tab.
 
 ## The job and the runtime
@@ -120,7 +122,16 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
 7. `bun run vellum clear <job>` once a round is worked off: finished rounds go to the Trash, and one that holds
    a reply you were not given, an open ask with replies, or a line that cannot be read, stays, by name.
 
+## Drawing a canvas
+
+`bun run vellum canvas <name> new bytes`, then one command a part; `bun run vellum --help` has every verb and flag, `bun run vellum canvas <name>` prints the parts and the link for dima.
+Give each part its place, about 64 px from the next. An answer that says «runs behind b4» or «lies on a2» means that arrow can't be followed: move a part. Commit the file yourself.
+
 ## Gotchas
+
+- React Flow puts each arrow where its own measured handles are, and draws none to a node without one: a part has one hidden handle, and `parts.tsx` draws the line between the ends `arrowsOf` gives.
+  `cornersOf` repeats the library's path for the command; a test holds the two together on a bump.
+- a blurred shadow or a grain on a canvas's part is drawn anew at every step of a zoom: with 2,000 parts that was a frame of 109 ms. A node or edge object made anew draws its part anew, so `drawing.tsx` keeps them.
 
 - **`agent-browser press <key>` sends ~480 keydowns**, and each one is an answer. Drive keys with
   one dispatched `KeyboardEvent` (`vellum-run`).

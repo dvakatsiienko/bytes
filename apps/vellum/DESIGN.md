@@ -16,6 +16,8 @@ colors:
   desk-ink-dark: "#97918a"
   desk-dot: "#bcb7ac"
   desk-dot-dark: "#242220"
+  tray: "#c3beb3"
+  tray-dark: "#1b1917"
   slab: "#f6f3ee"
   slab-dark: "#211f1d"
   tile: "#fffefc"
@@ -148,6 +150,18 @@ components:
     textColor: "{colors.ink-muted}"
     typography: "{typography.body}"
     padding: "8px 14px"
+  part:
+    backgroundColor: "{colors.tile}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body-strong}"
+    rounded: "{rounded.xl}"
+    padding: "10px 16px"
+  section:
+    backgroundColor: "{colors.tray}"
+    textColor: "{colors.desk-ink}"
+    typography: "{typography.body}"
+    rounded: "{rounded.3xl}"
+    padding: "10px 16px"
   board-title:
     textColor: "{colors.desk-ink}"
     typography: "{typography.body}"
@@ -187,6 +201,7 @@ warm stone and warm ink; the two hues are signals, never decoration.
 
 ### Neutral
 - **Desk, Desk Ink, Desk Dot** (`desk`, `desk-ink`, `desk-dot`): the surface under everything, the board titles lying on it, and its faint 22px dot grid.
+- **Tray** (`tray`): a section of a drawing, a shallow place cut into the desk.
 - **Slab, Tile, Well** (`slab`, `tile`, `well`): the three depths of the tool: its body, the raised part, the pressed-in part.
 - **Key, Pressed** (`key`, `pressed`): a key at rest and a picked one. pressed is a step deeper than a well.
 - **Ink, Muted Ink** (`ink`, `ink-muted`): ink holds 11:1 or more on every surface in light and 10.4:1 or more in dark; muted ink holds 4.7:1 or more.
@@ -255,6 +270,7 @@ every ceramic part and the desk carry the same fine grain, a 180px tile drawn at
 - **Tile** (`0 1px 2px rgb(var(--cast) / 0.12), 0 10px 22px -10px rgb(var(--cast) / calc(var(--cast-slab) * 0.7))`): the open ask or comment, the current tab, a job card, the keys list.
 - **Key** (`0 0 0 1px var(--edge-dark), 0 2px 4px -1px rgb(var(--cast) / var(--cast-key))`): low, about the height of a real key.
 - **Well** (`inset 0 1px 2px var(--sink)`, with a thin inner edge): a note line, the tabs' groove, a job's picture, a notice in the panel.
+- **Part** (`0 0 0 1px var(--edge-dark), 0 2px 0 1px rgb(var(--cast) / calc(var(--cast-key) * 0.4))`): a part of a drawing. it has no blur and no grain, because thousands may be in sight and a blur is drawn anew at every step of a zoom.
 - **Sheet**: a board on the desk, a thin edge and one soft shadow, zoom-proof.
 
 ### Named Rules
@@ -320,6 +336,14 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 
 ### Map
 - a small slab; boards as muted blocks, the framed one darker, the view bordered in ink. never purple.
+
+### Drawing
+- it lies on the bare desk over the whole window, with one small slab at the top left for its name and the way back, and the zoom keys at the bottom left. notices stand under the head, in the middle.
+- **Part:** a tile with its words in the middle. a box has 14px corners; a card starts at the top left with a semibold first line and muted ink under it; a pill and a circle are round. a design board is a tile with 8px corners, its name, and «design board» in muted ink. a text lies on the desk with no tile.
+- **Section:** a tray with 22px corners, its name semibold at the top left. a section in a section lies over it in the same tone, told apart by its edge.
+- **Arrow:** a 1.5px line in desk ink with 10px corners and a small notched head, as wide on screen at every zoom; dashed, plain or with two heads. its words are 12px beside its middle, never on the line.
+- **Selected:** a 2px line in primary, 4px off, the same on screen at every zoom; the arrows of a selected part turn to ink. never purple: a drawing waits for nobody, so it has no lamp.
+- a part never gets smaller than 24px, so it can be seen and pressed.
 
 ## Do's and Don'ts
 
