@@ -137,6 +137,35 @@ try {
     guard.card?.says.includes('lose work') && isApart(guard),
     guard,
   );
+  await pressOn(idOf.holds);
+  ab('set', 'viewport', '1024', '900');
+  await settled();
+  const wide = await inkey('f');
+  const right = js(() =>
+    Math.max(
+      ...[ ...document.querySelectorAll('.react-flow__node') ].map(
+        (one) => one.getBoundingClientRect().right,
+      ),
+    ),
+  );
+  check(
+    'with a card up the whole stands beside it too',
+    wide.picked?.id === idOf.holds && right <= wide.card?.box[ 0 ],
+    right,
+    wide,
+  );
+  ab('set', 'viewport', '1440', '900');
+  const before = (await settled()).view;
+  await inkey('c');
+  const pointing = await settled();
+  await inkey('Escape');
+  const after = await settled();
+  check(
+    'the card is away while he points, comes back after, and the view stays',
+    !pointing.card && after.card && after.view === before,
+    pointing,
+    after,
+  );
   const next = await pressOn(idOf.stash);
   check(
     'a press on a level opens it with its card, and the level is not under it',
@@ -239,6 +268,9 @@ try {
           });
         const marks = boxesOf('[data-bubble]');
         const words = boxesOf('.react-flow__edgelabel-renderer [data-id]');
+        const parts = [
+          ...document.querySelectorAll('.react-flow__node [data-id^="b"]'),
+        ].map((one) => one.getBoundingClientRect());
 
         return {
           lies: marks.flatMap((mark) =>
@@ -252,7 +284,17 @@ try {
               )
               .map((one) => `${ mark.says } on ${ one.says }`),
           ),
-          marks: marks.length,
+          marks:   marks.length,
+          // a mark begins at the corner of its own part, so it covers no middle
+          onParts: marks.filter((mark) =>
+            parts.some(
+              ({ bottom, left, right, top }) =>
+                mark.left > left + 30 &&
+                mark.right < right - 30 &&
+                mark.top > top &&
+                mark.bottom < bottom,
+            ),
+          ).length,
           words: words.length,
         };
       }),
@@ -261,7 +303,8 @@ try {
   check(
     'no comment mark lies on the words of an arrow',
     covers.every(
-      ({ lies, marks, words }) => lies.length === 0 && marks > 9 && words > 3,
+      ({ lies, marks, onParts, words }) =>
+        lies.length === 0 && onParts === 0 && marks > 9 && words > 3,
     ),
     covers,
   );

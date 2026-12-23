@@ -21,7 +21,8 @@ export const AboutPart = (props: AboutPartProps) => {
         <a
           aria-label = 'let go of this part'
           className = '-mt-1.5 -mr-2.5 grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-card/60 hover:text-foreground'
-          href = { canvasPath(name) }
+          // one step out, as Esc goes
+          href = { canvasPath(name, part.in) }
           title = 'let go of this part (esc)'
           onClick = { handleLinkClick }>
           <XIcon aria-hidden className = 'size-4' />

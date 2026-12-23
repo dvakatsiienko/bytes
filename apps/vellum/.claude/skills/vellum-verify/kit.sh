@@ -737,7 +737,7 @@ case "${1:-}" in
       timeout 170 node "${kit}/probes/canvas-${args[0]}.mjs" "${args[@]:1}" & runs+=($!)
     done
     for run in "${runs[@]}"; do wait "${run}" || fails=1; done
-    # it times each picture, and eleven browsers beside it are not what he has
+    # it times each picture, and twelve browsers beside it are not what he has
     timeout 170 node "${kit}/probes/canvas-draw.mjs" "$((port + 4))" || fails=1
     exit "${fails}"
     ;;

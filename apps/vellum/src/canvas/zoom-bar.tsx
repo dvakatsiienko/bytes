@@ -23,7 +23,7 @@ export const ZoomBar = (props: ZoomBarProps) => {
         onClick = { () => props.onZoom(false) }>
         <MinusIcon />
       </Button>
-      <span className = 'w-11 text-center text-xs text-muted-foreground tabular-nums'>
+      <span className = 'w-11 text-center text-xs text-muted-foreground tabular-nums max-[380px]:hidden'>
         { percent }%
       </span>
       <Button

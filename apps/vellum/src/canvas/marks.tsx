@@ -4,7 +4,7 @@ import { useViewportStore, ViewportPortal } from '@xyflow/react';
 
 import type { Route, Seen } from '../../layout/index.ts';
 import { linesIn } from '../../layout/index.ts';
-import { commentPath } from '../../wire/index.ts';
+import { commentPath, kindOf } from '../../wire/index.ts';
 import type { CanvasSpot, CommentView } from '../../wire/index.ts';
 import { Bubble, BUBBLE_PX } from '@/board';
 import type { Rect } from '@/geometry';
@@ -25,18 +25,13 @@ export const Marks = memo((props: MarksProps) => {
     const key = JSON.stringify(comment.spot);
     groups.set(key, [ ...(groups.get(key) ?? []), comment ]);
   }
-  const words = [ ...props.routes.values() ].flatMap((route) =>
-    route.words
-      ? [
-          {
-            h: route.words.h * zoom,
-            w: route.words.w * zoom,
-            x: route.words.x * zoom,
-            y: route.words.y * zoom,
-          },
-        ]
-      : [],
-  );
+  const words =
+    zoom < LEAST_READ
+      ? []
+      : [ ...props.routes.values() ].flatMap((route) =>
+          route.words ? [ scaled(route.words, zoom) ] : [],
+        );
+  const taken: Point[] = [];
   const placed = [ ...groups.values() ].flatMap((comments) => {
     const spot = comments[ 0 ]?.spot;
     const at = spot && markAt(props, spot);
@@ -49,18 +44,27 @@ export const Marks = memo((props: MarksProps) => {
     const row = [ ...shown, ...(hidden.length > 0 ? [ hidden ] : []) ];
     // over the part they are about, and never over the one beside it
     const isLeftward = part !== undefined;
-    const from = offWords(
-      { x: at.x * zoom, y: at.y * zoom },
-      row.length,
+    const from = offWords({ x: at.x * zoom, y: at.y * zoom }, row.length, {
       isLeftward,
+      // on another part it would be read as said of that one
+      others: () =>
+        [ ...props.rects ].flatMap(([ id, rect ]) =>
+          kindOf(id) === 'section' || ('part' in spot && id === spot.part)
+            ? []
+            : [ scaled(rect, zoom) ],
+        ),
+      taken,
       words,
-    );
+    });
 
-    return row.map((mark, index) => ({
+    const marks = row.map((mark, index) => ({
       mark,
       x: from.x + (isLeftward ? -index : index) * STEP,
       y: from.y,
     }));
+    taken.push(...marks);
+
+    return marks;
   });
   const spots = spreadPoints(placed, STEP);
   const markListJSX = placed.map(({ mark, x, y }, index) => {
@@ -144,25 +148,57 @@ const STEP = BUBBLE_PX + 2;
 const offWords = (
   at: Point,
   count: number,
-  isLeftward: boolean,
-  words: readonly Rect[],
+  { isLeftward, others, taken, words }: Around,
 ): Point => {
-  const isClear = (from: Point) => {
-    const left = from.x - (isLeftward ? (count - 1) * STEP : 0);
+  const boxAt = (from: Point): Rect => ({
+    h: BUBBLE_PX,
+    w: count * STEP,
+    x: from.x - (isLeftward ? (count - 1) * STEP : 0),
+    y: from.y - BUBBLE_PX,
+  });
+  const isClearOf = (from: Point, all: readonly Rect[]) => {
+    const box = boxAt(from);
 
-    return words.every(
-      (one) =>
-        left >= one.x + one.w ||
-        left + count * STEP <= one.x ||
-        from.y <= one.y ||
-        from.y - BUBBLE_PX >= one.y + one.h,
-    );
+    return !all.some((one) => isOver(box, one));
   };
+  if (isClearOf(at, words)) return at;
+  const own = boxAt(at);
+  const reach = {
+    h: own.h + 4 * STEP,
+    w: own.w + 4 * STEP,
+    x: own.x - 2 * STEP,
+    y: own.y - 2 * STEP,
+  };
+  const near = [
+    ...words,
+    ...others(),
+    ...taken.map(({ x, y }) => ({
+      h: BUBBLE_PX,
+      w: BUBBLE_PX,
+      x,
+      y: y - BUBBLE_PX,
+    })),
+  ].filter((one) => isOver(reach, one));
 
   return (
-    NEAR.map(([ x, y ]) => ({ x: at.x + x, y: at.y + y })).find(isClear) ?? at
+    NEAR.map(([ x, y ]) => ({ x: at.x + x, y: at.y + y })).find((from) =>
+      isClearOf(from, near),
+    ) ?? at
   );
 };
+const isOver = (one: Rect, other: Rect) =>
+  one.x < other.x + other.w &&
+  one.x + one.w > other.x &&
+  one.y < other.y + other.h &&
+  one.y + one.h > other.y;
+const scaled = ({ h, w, x, y }: Rect, zoom: number): Rect => ({
+  h: h * zoom,
+  w: w * zoom,
+  x: x * zoom,
+  y: y * zoom,
+});
+/** below it the words of an arrow are under 5 px, and nobody reads them */
+const LEAST_READ = 0.4;
 /** half a mark apart, the nearest first */
 const NEAR = [ -4, -3, -2, -1, 0, 1, 2, 3, 4 ]
   .flatMap((x, _, all) =>
@@ -246,4 +282,13 @@ interface MarksProps {
   rects:       ReadonlyMap<string, Rect>;
   routes:      ReadonlyMap<string, Route>;
   seen:        Seen;
+}
+
+interface Around {
+  /** it grows to the left from where it begins */
+  isLeftward: boolean;
+  others:     () => readonly Rect[];
+  /** the marks that stand already */
+  taken:      readonly Point[];
+  words:      readonly Rect[];
 }

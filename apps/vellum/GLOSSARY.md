@@ -191,6 +191,10 @@ _Avoid_: source, script, spec
 A section that opens and closes. Closed it is one tile that says how much it holds, and that is how the file has it; opening it writes nothing.
 _Avoid_: group, layer, folder, collapsed section
 
+**About**:
+What a part is about, in a few sentences an agent gives it. He reads it on a card of its own once he picks the part.
+_Avoid_: description, details, tooltip
+
 **Dig**:
 To draw a parts file into one level of a canvas that is there. What was in it keeps its id and its comments, and moves only to make room.
 _Avoid_: expand, zoom in, merge

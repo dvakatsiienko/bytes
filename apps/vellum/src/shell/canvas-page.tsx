@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { cn } from 'cn';
 
 import type { CanvasView } from '../../wire/index.ts';
 import {
@@ -88,8 +89,7 @@ const Desk = (props: DeskProps) => {
     Object.keys(parts ?? {}).length > 0,
   );
   const { spot } = pointer;
-  // the line he writes a comment in may stand where the card does
-  const about = spot ? undefined : aboutIn(parts, props.selected);
+  const about = aboutIn(parts, props.selected);
   const writingNow = spot && lineName(home.name, 'open', spot.id);
   const [ withResolved, setWithResolved ] = useState(false);
   const shown = useMemo(
@@ -200,21 +200,29 @@ const Desk = (props: DeskProps) => {
             />
           </Section>
         ) : null }
-        <Notices error = { error } selected = { props.selected } view = { view } />
+        <Notices
+          error = { error }
+          isBesideCard = { about !== undefined && isFolded }
+          selected = { props.selected }
+          view = { view }
+        />
       </div>
-      { about && isFolded ? (
-        // over the drawing, so nothing moves as he walks from part to part
-        <aside
-          data-about
-          className = 'slab absolute top-18 right-3 z-10 flex max-h-[calc(100dvh-6rem)] w-80 flex-col overflow-hidden rounded-3xl max-md:inset-x-3 max-md:top-auto max-md:bottom-30 max-md:max-h-[32dvh] max-md:w-auto'>
-          <AboutPart name = { props.name } part = { about } />
-        </aside>
-      ) : null }
+      {
+        // while he points and writes a comment, what he says may stand here
+        about && isFolded && !spot && !pointer.isPointing ? (
+          // over the drawing, so nothing moves as he walks from part to part
+          <aside
+            data-about
+            className = 'slab absolute top-18 right-3 z-10 flex max-h-[calc(100dvh-6rem)] w-80 flex-col overflow-hidden rounded-3xl max-md:inset-x-3 max-md:top-auto max-md:bottom-30 max-md:max-h-[32dvh] max-md:w-auto'>
+            <AboutPart key = { props.selected } name = { props.name } part = { about } />
+          </aside>
+        ) : null
+      }
       { isFolded ? null : (
         <aside className = 'slab relative z-20 m-3 flex w-[384px] shrink-0 flex-col overflow-hidden rounded-3xl max-md:m-0 max-md:h-[56dvh] max-md:w-full max-md:rounded-b-none'>
           { about ? (
             <div className = 'flex max-h-[45%] shrink-0 flex-col border-b'>
-              <AboutPart name = { props.name } part = { about } />
+              <AboutPart key = { props.selected } name = { props.name } part = { about } />
             </div>
           ) : null }
           <Section name = 'comments'>
@@ -249,7 +257,10 @@ const Notices = (props: NoticesProps) => {
   return (
     <output
       data-notices
-      className = 'pointer-events-none absolute inset-x-3 top-18 z-10 flex flex-col items-center gap-2 *:pointer-events-auto *:max-w-xl'>
+      className = { cn(
+        'pointer-events-none absolute inset-x-3 top-18 z-10 flex flex-col items-center gap-2 *:pointer-events-auto *:max-w-xl',
+        props.isBesideCard && 'md:right-86',
+      ) }>
       { why ? (
         <Notice
           says = {
@@ -317,7 +328,9 @@ interface DeskProps extends CanvasPageProps {
 }
 
 interface NoticesProps {
-  error:    Error | null;
-  selected: string | undefined;
-  view:     CanvasView | undefined;
+  error:        Error | null;
+  /** the card stands at the right */
+  isBesideCard: boolean;
+  selected:     string | undefined;
+  view:         CanvasView | undefined;
 }

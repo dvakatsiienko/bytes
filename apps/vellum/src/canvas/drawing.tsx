@@ -191,7 +191,7 @@ export const Drawing = (props: DrawingProps) => {
       { duration: ms },
     );
   };
-  const wholeView = () => frameDrawing(all, sizeNow());
+  const wholeView = () => frameDrawing(all, freeSize());
   /** the window less what stands over it beside the picked part */
   const freeSize = (): Size => {
     const { h, w } = sizeNow();
@@ -278,6 +278,8 @@ export const Drawing = (props: DrawingProps) => {
   };
   const closeLevel = (id: string) => closeLevels([ id ], { level: id });
   const closeAll = () => {
+    // the whole is what he asked for, and no board stands over that
+    if (awake) letBoardGo();
     closeLevels([ ...open ], 'all');
     fit();
   };
