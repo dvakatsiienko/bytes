@@ -67,7 +67,9 @@ const yearsWith = (name: string) => {
   const today = Temporal.Now.plainDateISO('Europe/Kyiv');
   const since = content.years.find((year) => year.name === name)?.since;
 
-  return Temporal.PlainDate.from(since ?? today).until(today, {
+  if (!since) throw new Error(`the content file has no start date for ${ name }`);
+
+  return Temporal.PlainDate.from(since).until(today, {
     largestUnit: 'years',
   }).years;
 };

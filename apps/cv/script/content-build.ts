@@ -56,7 +56,7 @@ export const buildContent = (
 const hide = (content: object, hides: readonly Hide[]): unknown => {
   let json = JSON.stringify(content);
 
-  for (const { instead, text, words } of hides) {
+  for (const { instead, text } of hides) {
     const parts = json.split(inJson(text));
     if (parts.length !== 2) {
       throw new Error(
@@ -64,15 +64,16 @@ const hide = (content: object, hides: readonly Hide[]): unknown => {
       );
     }
     json = parts.join(inJson(instead));
-    if (namesIn(json, words))
+  }
+  const said = json.replaceAll('**', '').toLowerCase();
+
+  for (const { instead, words } of hides) {
+    if (words.some((word) => said.includes(inJson(word).toLowerCase()))) {
       throw new Error(`site_hides: a word of «${ instead }» still shows`);
+    }
   }
 
   return JSON.parse(json);
-};
-
-const namesIn = (text: string, words: readonly string[]) => {
-  return words.some((word) => text.toLowerCase().includes(word.toLowerCase()));
 };
 
 const inJson = (text: string) => JSON.stringify(text).slice(1, -1);
@@ -84,7 +85,8 @@ const without = (entry: object, key: string) => {
 };
 
 const skillLine = (line: string) => {
-  const [ label, text ] = line.split(': ');
+  const [ label, ...rest ] = line.split(': ');
+  const text = rest.join(': ');
 
   return label && text ? { label, text } : { tools: line.split(', ') };
 };

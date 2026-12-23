@@ -30,6 +30,8 @@ test('a hidden name never comes through: swapped, or the run stops', () => {
   expect(() => buildContent(reworded, NOTE)).toThrow(/found 0 times/);
   const twice = { ...source, status: 'Ask acme' };
   expect(() => buildContent(twice, NOTE)).toThrow(/still shows/);
+  const marked = { ...source, status: 'Ask Ac**me**' };
+  expect(() => buildContent(marked, NOTE)).toThrow(/still shows/);
 });
 
 test('a start date is read from its own section, a month alone starts on its first day', () => {

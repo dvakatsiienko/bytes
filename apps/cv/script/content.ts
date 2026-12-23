@@ -47,7 +47,10 @@ export const content: Content = ${ JSON.stringify(fresh, null, 2) };
   execFileSync(join(APP, '../../node_modules/.bin/oxc-polish'), [ TARGET ]);
   console.log('content: written');
 } else {
-  const { content } = (await import(TARGET)) as { content: unknown };
+  const { content, ...others } = (await import(TARGET)) as Record<
+    string,
+    unknown
+  >;
   const problems: string[] = [];
   const parsed = contentSchema.safeParse(content);
   if (!parsed.success) problems.push(parsed.error.message);
@@ -56,18 +59,39 @@ export const content: Content = ${ JSON.stringify(fresh, null, 2) };
       'src/content.ts is behind cv-source.yaml: bun run content:write',
     );
   }
+  if (Object.keys(others).length > 0) {
+    problems.push(
+      `src/content.ts exports more than its content: ${ Object.keys(others).join(', ') }`,
+    );
+  }
+  if (git('diff', '--name-only', 'HEAD', '--', TARGET)) {
+    problems.push('src/content.ts is written and not committed');
+  }
   const { site_hides } = sourceSchema.parse(rawSource);
 
   for (const word of site_hides.flatMap((hide) => hide.words)) {
-    const { stdout: hits } = spawnSync(
-      'git',
-      [ 'grep', '--untracked', '-ilF', '-e', word, '--', ':/' ],
-      { cwd: APP, encoding: 'utf8' },
-    );
+    const hits = git('grep', '--untracked', '-ilF', '-e', word, '--', ':/');
     if (hits) problems.push(`a name the site hides stands in:\n${ hits }`);
   }
 
   for (const problem of problems) console.error(`content: ${ problem }`);
   if (problems.length > 0) process.exit(1);
   console.log('content: up to date');
+}
+
+/** a git hook hands down its own GIT_DIR, and with it `:/` would mean this folder, not the repo */
+function git(...argv: string[]) {
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([ name ]) => !name.startsWith('GIT_')),
+  );
+  const { status, stderr, stdout } = spawnSync('git', argv, {
+    cwd:      APP,
+    encoding: 'utf8',
+    env,
+  });
+  // grep says 1 for «nothing found»
+  if (status !== 0 && !(argv[ 0 ] === 'grep' && status === 1))
+    throw new Error(`git ${ argv[ 0 ] }: ${ stderr }`);
+
+  return stdout.trim();
 }
