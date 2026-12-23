@@ -150,3 +150,88 @@ it('draws nothing where no place of its own was given', async () => {
   });
   bare.close();
 });
+
+it('keeps what is said on a part, an arrow and two empty spots, gone and back, and gives it to an agent with no send', async () => {
+  await make('said', 'frame');
+  let made = 0;
+  const edit = async (asked: object) => {
+    made += 1;
+
+    return (
+      await call(canvasApi('said', 'edit'), { ...asked, id: `s-${ made }` })
+    ).said as { is: string };
+  };
+  const add = (kind: string, part: object) => edit({ does: 'add', kind, part });
+  await add('section', { text: 'home' });
+  await add('box', { in: 's1', text: 'the log' });
+  await add('box', { text: 'you' });
+  await add('arrow', { from: 'b1', to: 'b2' });
+  const says = async (by: string, ...writes: object[]) =>
+    (await call(canvasApi('said', 'comments'), { by, writes }))
+      .said as object[];
+  const spots = [
+    { part: 'b1' },
+    { part: 'a1' },
+    { at: [ 40, 80 ], in: 's1' },
+    { at: [ -300, 5 ] },
+  ];
+  expect(
+    await says(
+      'dima',
+      ...spots.map((spot, index) => ({
+        id:   `c-${ index }`,
+        kind: 'open',
+        spot,
+        text: `word ${ index }`,
+      })),
+    ),
+  ).toHaveLength(4);
+  const list = async () =>
+    (
+      (await call(canvasApi('said', 'comments/read'), { by: 'clio' })).said as {
+        comments: { address: { name: string }; place: { why?: string } }[];
+      }
+    ).comments.map(({ address, place }) => [ address.name, place.why ]);
+  const before = [
+    [ 'box: the log', undefined ],
+    [ 'arrow from b1 to b2', undefined ],
+    [ 'an empty spot of section: home', undefined ],
+    [ 'an empty spot of the canvas', undefined ],
+  ];
+  expect(await list()).toEqual(before);
+  await edit({ does: 'delete', part: 's1' });
+  expect(await list()).toEqual(
+    before.map(([ name ], index) => [
+      name,
+      [ 'its part is gone', 'its part is gone', 'its section is gone' ][ index ],
+    ]),
+  );
+  await edit({ does: 'undo' });
+  expect(await list()).toEqual(before);
+
+  await says('clio', { comment: 1, id: 'r-1', kind: 'resolve', text: 'done' });
+  const handovers = async (known?: string[]) =>
+    (await call(canvasApi('said', 'handovers'), { by: 'clio', known }))
+      .said as {
+      all:   string[];
+      fresh: { comments: { number: number }[] }[];
+    };
+  expect(await handovers()).toEqual({ all: [], fresh: [] });
+
+  for (let press = 0; press < 2; press += 1)
+    await call(canvasApi('said', 'comments/send'), { key: 'one-press' });
+  const { all, fresh } = await handovers([]);
+  expect(all).toEqual([ 'one-press' ]);
+  expect(fresh[ 0 ]?.comments.map(({ number }) => number)).toEqual([ 2, 3, 4 ]);
+  await call(canvasApi('said', 'printed'), {
+    by:       'clio',
+    handover: 'one-press',
+  });
+  expect((await handovers()).fresh).toEqual([]);
+
+  const { said, status } = await call(canvasApi('said', 'comments'), {
+    by:     'dima',
+    writes: [{ id: 'c-9', kind: 'open', spot: { part: 'b9' }, text: 'x' }],
+  });
+  expect([ status, said ]).toEqual([ 400, { error: 'there is no b9 here' }]);
+});

@@ -13,8 +13,10 @@ import type {
   KeptDrawing,
   Landed,
 } from '../wire/index.ts';
+import { canvasComments, waitOnCanvas } from './canvas-comments.ts';
 import { ensureServer, origin } from './ensure-server.ts';
 import { takePicture } from './picture.ts';
+import { warnBroken } from './words.ts';
 
 /** a drawing for dima, one short command a change; the server alone writes the file */
 
@@ -54,6 +56,10 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
                                    one it is pinned there
   ${ CANVAS } <name> delete <id>        with all that sits in it, and every arrow on them
   ${ CANVAS } <name> undo [edit]        takes back the last delete, tidy or free, or the one of that edit
+  ${ CANVAS } <name> comments --as <name> [5 7]
+                                   what is said on it, every open comment or these; and claim, answer (lines on the
+                                   standard input) and open <id|x,y> <words>, as with comments <job>
+  ${ CANVAS } <name> wait --as <name>   a block each time dima presses send, until stopped; run it under Monitor
   ${ CANVAS } <name> kept               the drawings a checkout or a hand replaced, and what gives one back
   ${ CANVAS } <name> give-back <n>      that one again
                                    an edit prints one line with the part's id and the edit's own. what reads
@@ -63,6 +69,15 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
 export const canvas = async (args: string[]) => {
   const { flags, words } = split(args);
   const [ name, verb, ...rest ] = words;
+  const by = () => {
+    const who = flags.as?.trim().toLowerCase();
+    if (!who || who === 'dima')
+      throw new Error(
+        `${ verb } needs --as <your name>, e.g. --as clio: dima reads it under your words`,
+      );
+
+    return who;
+  };
   checkTaken(verb, rest, flags);
   checkPlace(await ensureServer());
   if (name === undefined) return list();
@@ -98,6 +113,13 @@ export const canvas = async (args: string[]) => {
 
       return;
     }
+    case 'comments':
+      return canvasComments({ call, name }, by(), {
+        section: flags.in,
+        words:   rest,
+      });
+    case 'wait':
+      return waitOnCanvas({ call, name }, by());
     case 'picture':
       return picture(name, rest);
     case 'kept':
@@ -153,9 +175,10 @@ const list = async () => {
 };
 
 const show = async (name: string) => {
-  const { broken, isLast, loose, parts, repo, why } = await call<CanvasView>(
-    canvasApi(name),
-  );
+  const { broken, brokenComments, comments, isLast, loose, parts, repo, why } =
+    await call<CanvasView>(canvasApi(name));
+  warnBroken(brokenComments);
+  const waiting = comments.filter(({ turn }) => turn === 'agent').length;
   if (broken.length > 0)
     console.error(
       `vellum: an edit that can't be read in the log of ${ name }, ${ broken.join(', ') }: sent again with its id it lands twice`,
@@ -173,6 +196,11 @@ const show = async (name: string) => {
         ...faultsOf(new Map(Object.entries(parts)))
           .filter(({ is }) => is !== 'with no end')
           .map((fault) => `reads badly: ${ sayFault(fault) }`),
+        ...(waiting > 0
+          ? [
+              `${ waiting } ${ waiting === 1 ? 'comment waits' : 'comments wait' } for an agent: ${ CANVAS } ${ name } comments --as <your name>`,
+            ]
+          : []),
       ].join('\n'),
     );
   }
@@ -507,6 +535,7 @@ const split = (args: readonly string[]) => {
   return { flags, words };
 };
 const FLAGS = [
+  'as',
   'board',
   'edit',
   'from',
@@ -521,7 +550,7 @@ const TAKEN: Record<
   string,
   { flags: readonly (typeof FLAGS)[ number ][]; words?: number }
 > = {
-  add:           { flags: FLAGS },
+  add:           { flags: FLAGS.filter((one) => one !== 'as') },
   'add arrow':   { flags: [ 'edit', 'line' ] },
   'add board':   { flags: [ 'board', 'edit', 'in', 'size' ] },
   'add box':     { flags: [ 'edit', 'in', 'look', 'size' ] },
@@ -529,7 +558,8 @@ const TAKEN: Record<
   'add section': { flags: [ 'edit', 'in', 'size' ] },
   'add text':    { flags: [ 'edit', 'in', 'size' ] },
   check:         { flags: [], words: 0 },
-  change:        { flags: FLAGS.filter((one) => one !== 'in') },
+  change:        { flags: FLAGS.filter((one) => one !== 'as' && one !== 'in') },
+  comments:      { flags: [ 'as', 'in' ] },
   delete:        { flags: [ 'edit' ], words: 1 },
   draw:          { flags: [], words: 2 },
   free:          { flags: [ 'edit' ], words: 1 },
@@ -540,5 +570,6 @@ const TAKEN: Record<
   new:           { flags: [], words: 1 },
   tidy:          { flags: [ 'edit' ], words: 1 },
   undo:          { flags: [ 'edit' ], words: 1 },
+  wait:          { flags: [ 'as' ], words: 0 },
 };
 type Flags = Partial<Record<(typeof FLAGS)[ number ], string>>;

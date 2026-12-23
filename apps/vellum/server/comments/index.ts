@@ -5,7 +5,9 @@
  */
 export {
   claimComments,
+  handoversOf,
   linkComments,
+  markPrinted,
   readComments,
   readHandover,
   readLog,
@@ -13,5 +15,5 @@ export {
   unsentOf,
   writeComments,
 } from './comment-file.ts';
-export { askerOf, DESIGNER, DIMA, viewOf } from './comment-log.ts';
+export { askerOf, DESIGNER, DIMA, doneBy, viewOf } from './comment-log.ts';
 export type { Comment } from './comment-log.ts';

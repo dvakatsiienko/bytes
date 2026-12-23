@@ -14,6 +14,8 @@ export {
   canvasApi,
   canvasesPath,
   canvasPath,
+  canvasCommentsPath,
+  canvasCommentPath,
   pictureIn,
   picturePath,
   commentPath,
@@ -26,7 +28,11 @@ export type { JobRoute } from './links.ts';
 export {
   answeredIn,
   claimBody,
+  canvasCommentsBody,
   commentsBody,
+  handoversBody,
+  printedBody,
+  sayPlace,
   commentWrite,
   handedOverBody,
   isAnswerToOther,
@@ -68,6 +74,12 @@ export type {
 export { isOnlyWrapping, NAMING, NOT_DRAWN, NUMBER } from './parts.ts';
 export type { Part } from './parts.ts';
 export type { Address, Found } from './address.ts';
+export type {
+  CanvasComments,
+  CanvasHandovers,
+  CanvasSpot,
+  CanvasWrite,
+} from './comments.ts';
 export type { PictureView } from './links.ts';
 export {
   canvasEdit,

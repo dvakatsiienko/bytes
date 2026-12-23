@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
 import type { CanvasEdit, Landed } from '../../wire/index.ts';
+import { createTurns } from '../turns.ts';
 import { readCanvas, textOf } from './canvas-file.ts';
 import type { Canvas, CanvasRead } from './canvas-file.ts';
 import {
@@ -34,13 +35,7 @@ export const createCanvasStore = ({
 }: Place) => {
   const log = join(dir, 'edits.jsonl');
   const versions = createVersions(dir);
-  let turn: Promise<unknown> = Promise.resolve();
-  const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
-    const next = turn.then(work);
-    turn = next.catch(() => undefined);
-
-    return next;
-  };
+  const inTurn = createTurns();
 
   // git may put a link there between any two looks
   const readOnce = async (): Promise<Looked> => {

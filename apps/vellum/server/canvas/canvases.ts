@@ -5,6 +5,8 @@ import { drawParts } from '../../layout/index.ts';
 import { canvasName } from '../../wire/index.ts';
 import type { CanvasEntry } from '../../wire/index.ts';
 import { InputError } from '../errors.ts';
+import { createTurns } from '../turns.ts';
+import { openCanvasComments } from './canvas-comments.ts';
 import { createCanvasStore } from './canvas-store.ts';
 
 /**
@@ -33,7 +35,15 @@ export const openCanvases = ({ data, repos }: Places) => {
       file,
       isLink: () => isLinked(path, file),
     });
-    const canvas = { name, repo, store };
+    const canvas = {
+      comments: openCanvasComments(
+        join(dirOf(repo, name), 'comments.jsonl'),
+        async () => (await store.read()).drawn,
+      ),
+      name,
+      repo,
+      store,
+    };
     stores.set(file, canvas);
     // it runs before any call: everything of a store is one after another
     await store.start();
@@ -88,16 +98,12 @@ export const openCanvases = ({ data, repos }: Places) => {
       : { why: `${ name } is in ${ repo } already` };
   };
   /** the look for the name and the new file, one canvas after another: two at once would both find it free */
-  let turn: Promise<unknown> = Promise.resolve();
+  const inTurn = createTurns();
 
   return {
     /** `draw` is a parts file: what is wrong with it is thrown, and nothing is made */
-    create: (name: string, repo: string, draw?: string) => {
-      const made = turn.then(() => create(name, repo, draw));
-      turn = made.catch(() => undefined);
-
-      return made;
-    },
+    create: (name: string, repo: string, draw?: string) =>
+      inTurn(() => create(name, repo, draw)),
     find,
     list: (): CanvasEntry[] => {
       const all = places.flatMap(({ path, repo }) =>
@@ -183,7 +189,8 @@ interface Repo {
 }
 
 export interface Canvas {
-  name:  string;
-  repo:  string;
-  store: ReturnType<typeof createCanvasStore>;
+  comments: ReturnType<typeof openCanvasComments>;
+  name:     string;
+  repo:     string;
+  store:    ReturnType<typeof createCanvasStore>;
 }

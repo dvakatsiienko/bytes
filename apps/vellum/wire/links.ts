@@ -82,6 +82,12 @@ export const canvasesPath = `/${ CANVAS }`;
 export const canvasPath = (name: string, part?: string) =>
   `${ canvasesPath }/${ encodeURIComponent(name) }${ part === undefined ? '' : `/${ part }` }`;
 
+/** the list of a canvas's comments, and one of them open on its part */
+export const canvasCommentsPath = (name: string) =>
+  `${ canvasPath(name) }/comments`;
+export const canvasCommentPath = (name: string, comment: number) =>
+  `${ canvasPath(name) }/comment/${ comment }`;
+
 /** a canvas with nothing over it, put where a picture of it needs it: `?picture=<x>,<y>,<scale>` */
 export const picturePath = (name: string, { scale, x, y }: PictureView) =>
   `${ canvasPath(name) }?picture=${ [ x, y, scale ].join() }`;

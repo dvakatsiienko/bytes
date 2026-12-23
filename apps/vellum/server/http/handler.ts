@@ -41,6 +41,9 @@ import { send, sendError, sendFile } from './respond.ts';
  *   POST /api/canvases/<name>/edit   one change; says whether it is saved, refused or not known
  *   GET  /api/canvases/<name>/kept   the drawings git or a hand replaced
  *   POST /api/canvases/<name>/give-back  {name} — one of them again
+ *   POST /api/canvases/<name>/comments, comments/claim, comments/read   as a job's
+ *   POST /api/canvases/<name>/comments/send  {key} — wakes the agent that waits
+ *   POST /api/canvases/<name>/handovers, printed   a `wait` asks for what it has not printed, and says that it did
  *   GET  /boards/<job>/<file>        a board file, its assets, and `support.js` (the runtime)
  *   GET  anything else               the built page
  *
@@ -78,9 +81,15 @@ export const createVellum = (options: VellumOptions) => {
     if (area === 'api' && kind === 'canvases') {
       const canvas = canvasName.safeParse(decoded(name));
       if (rest.join('/') === 'events' && req.method === 'GET' && canvas.success)
-        return news.listen(canvas.data, res);
+        return news.listen(canvas.data, res, searchParams.has('wait'));
 
-      return routeCanvas(canvases, [ name, ...rest ].map(decoded), req, res);
+      return routeCanvas(
+        canvases,
+        news,
+        [ name, ...rest ].map(decoded),
+        req,
+        res,
+      );
     }
     if (area === 'api')
       return send(res, 404, { error: `no ${ req.method } ${ pathname }` });

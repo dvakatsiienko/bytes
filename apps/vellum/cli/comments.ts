@@ -18,7 +18,11 @@ import type {
 } from '../wire/index.ts';
 import { commentPath, commentsPath } from '../wire/index.ts';
 import { post, readFromServer } from './client.ts';
-import { describeAnswering, describeComment } from './comment-words.ts';
+import {
+  describeAnswering,
+  describeComment,
+  jobCall,
+} from './comment-words.ts';
 import { origin } from './ensure-server.ts';
 import { warnBroken } from './words.ts';
 
@@ -34,28 +38,53 @@ export const comments = async (jobDir: string, args: string[]) => {
     throw new Error(
       'comments needs --as <your name>, e.g. --as clio: dima reads it under your words',
     );
+
+  return runComments(deskOf(jobDir), by, positionals);
+};
+
+const deskOf = (jobDir: string): CommentDesk => {
+  const desk: CommentDesk = {
+    call: jobCall(jobDir),
+    link: (comment) => {
+      const job = basename(jobDir);
+
+      return `${ origin }${ comment === undefined ? commentsPath(job) : commentPath(job, comment) }`;
+    },
+    open: (by, args) => open(jobDir, desk, by, args),
+    post: (call, body) => post(jobDir, call, body),
+  };
+
+  return desk;
+};
+
+/** what an agent does with the comments of a job or of a canvas alike */
+export const runComments = (
+  desk: CommentDesk,
+  by: string,
+  positionals: string[],
+) => {
   const [ verb = '', ...rest ] = positionals;
 
   switch (verb) {
     case 'claim':
-      return claim(jobDir, by);
+      return claim(desk, by);
     case 'answer':
-      return answer(jobDir, by);
+      return answer(desk, by);
     case 'open':
-      return open(jobDir, by, rest);
+      return desk.open(by, rest);
     default:
-      return list(jobDir, by, positionals);
+      return list(desk, by, positionals);
   }
 };
 
 /** all that is open, every time; it uses up nothing */
-const list = async (jobDir: string, by: string, names: string[]) => {
+const list = async (desk: CommentDesk, by: string, names: string[]) => {
   const numbers = names.map((name) => Number(name.replace('#', '')));
   if (numbers.some((number) => !Number.isInteger(number)))
     throw new Error(
-      `comments <job> takes comment numbers, claim, answer or open, not ${ names.join(' ') }`,
+      `comments takes comment numbers, claim, answer or open, not ${ names.join(' ') }`,
     );
-  const read = await post<CommentsRead>(jobDir, 'comments/read', {
+  const read = await desk.post<CommentsRead>('comments/read', {
     by,
     ...(numbers.length > 0 ? { comments: numbers } : {}),
   });
@@ -77,8 +106,8 @@ const described = (comments: readonly CommentView[], by: string) =>
     .join('\n\n');
 
 /** «process comments»: every one that waits for an agent is this one's now */
-const claim = async (jobDir: string, by: string) => {
-  const read = await post<CommentsRead>(jobDir, 'comments/claim', { by });
+const claim = async (desk: CommentDesk, by: string) => {
+  const read = await desk.post<CommentsRead>('comments/claim', { by });
   warnBroken(read.broken);
   if (read.comments.length === 0) {
     console.log('no comment waits for an agent');
@@ -95,13 +124,13 @@ const claim = async (jobDir: string, by: string) => {
       '',
       described(read.comments, by),
       '',
-      describeAnswering(jobDir, by, read.comments),
+      describeAnswering(desk.call, by, read.comments),
     ].join('\n'),
   );
 };
 
 /** many answers in one call, from the standard input: `#5 resolve …`, `#7 reply …`, `#8 reopen` */
-const answer = async (jobDir: string, by: string) => {
+const answer = async (desk: CommentDesk, by: string) => {
   if (process.stdin.isTTY)
     throw new Error(
       `answer reads its lines from the standard input:\n${ ANSWER_SHAPE }`,
@@ -109,7 +138,7 @@ const answer = async (jobDir: string, by: string) => {
   const writes = parseAnswers(await readAll(process.stdin));
   if (writes.length === 0)
     throw new Error(`nothing to answer:\n${ ANSWER_SHAPE }`);
-  const written = await post<Written[]>(jobDir, 'comments', { by, writes });
+  const written = await desk.post<Written[]>('comments', { by, writes });
   const refused = written.flatMap((one, index) =>
     'why' in one ? [ `#${ writes[ index ]?.comment } not answered: ${ one.why }` ] : [],
   );
@@ -120,16 +149,9 @@ const answer = async (jobDir: string, by: string) => {
   });
   if (kept.length > 0)
     console.log(
-      `vellum: ${ kept.map(({ comment, kind }) => `#${ comment } ${ DONE[ kind ] }`).join(', ') }: ${ linkTo(jobDir, kept.length === 1 ? kept[ 0 ]?.comment : undefined) }`,
+      `vellum: ${ kept.map(({ comment, kind }) => `#${ comment } ${ DONE[ kind ] }`).join(', ') }: ${ desk.link(kept.length === 1 ? kept[ 0 ]?.comment : undefined) }`,
     );
   if (refused.length > 0) throw new InputError(refused.join('\n        '));
-};
-
-/** what dima presses to see it: one comment, or the list of them */
-const linkTo = (jobDir: string, comment?: number) => {
-  const job = basename(jobDir);
-
-  return `${ origin }${ comment === undefined ? commentsPath(job) : commentPath(job, comment) }`;
 };
 
 /** a line that does not start a new answer goes on with the one above it */
@@ -190,7 +212,12 @@ type AnswerWrite = Extract<
 >;
 
 /** an agent's own comment, on the element it means: by its hidden number, its id, or words on it */
-const open = async (jobDir: string, by: string, args: string[]) => {
+const open = async (
+  jobDir: string,
+  desk: CommentDesk,
+  by: string,
+  args: string[],
+) => {
   const [ boardName, element, ...said ] = args;
   const text = said.join(' ').trim();
   if (!boardName || !element || text === '')
@@ -236,7 +263,7 @@ const open = async (jobDir: string, by: string, args: string[]) => {
         [ by, board.file, sent, text ],
       ),
   ).length;
-  const [ written ] = await post<Written[]>(jobDir, 'comments', {
+  const [ written ] = await desk.post<Written[]>('comments', {
     by,
     writes: [
       {
@@ -253,7 +280,17 @@ const open = async (jobDir: string, by: string, args: string[]) => {
   });
   if (written && 'comment' in written)
     console.log(
-      `vellum: #${ written.comment } is on ${ board.name }, ${ address.name }; dima finds it under «needs you»: ${ linkTo(jobDir, written.comment) }`,
+      `vellum: #${ written.comment } is on ${ board.name }, ${ address.name }; dima finds it under «needs you»: ${ desk.link(written.comment) }`,
     );
   else throw new InputError(`not opened: ${ written?.why }`);
 };
+
+/** where comments lie, and how they are reached */
+export interface CommentDesk {
+  /** the command that reads and answers them */
+  call: string;
+  /** what dima presses to see it: one comment, or the list of them */
+  link: (comment?: number) => string;
+  open: (by: string, args: string[]) => Promise<void>;
+  post: <T>(call: string, body: object) => Promise<T>;
+}

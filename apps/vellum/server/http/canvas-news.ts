@@ -1,6 +1,6 @@
 import type { ServerResponse } from 'node:http';
 
-import { openStream, tellAll } from './stream.ts';
+import { openStream, SETTLE_MS, tellAll, whoListens } from './stream.ts';
 import { watchCanvases } from './watch-canvases.ts';
 
 /**
@@ -10,6 +10,8 @@ import { watchCanvases } from './watch-canvases.ts';
  */
 export const openCanvasNews = (repos: readonly string[]) => {
   const pages = new Map<string, Set<ServerResponse>>();
+  const waits = new Map<string, Set<ServerResponse>>();
+  const started = Date.now();
   let stop: (() => void) | undefined;
   const tell = (name: string | undefined) => {
     for (const [ canvas, listeners ] of pages)
@@ -17,17 +19,37 @@ export const openCanvasNews = (repos: readonly string[]) => {
   };
 
   return {
-    listen: (name: string, res: ServerResponse) => {
-      stop ??= watchCanvases(repos, tell);
+    /** a page, or the `wait` of an agent */
+    listen: (name: string, res: ServerResponse, isWait: boolean) => {
+      if (!stop) {
+        stop = watchCanvases(repos, tell);
+        // a page that asked too early hears who listens after all
+        setTimeout(
+          () => tell(undefined),
+          Math.max(0, started + SETTLE_MS - Date.now()),
+        ).unref();
+      }
       const listeners = pages.get(name) ?? new Set();
       pages.set(name, listeners);
       openStream(listeners, res);
+      if (!isWait) return;
+      const own = waits.get(name) ?? new Set();
+      waits.set(name, own);
+      own.add(res);
+      tell(name);
+      res.on('close', () => {
+        own.delete(res);
+        tell(name);
+      });
     },
-    stop: () => {
+    listens: (name: string) => whoListens(waits.get(name), started),
+    stop:    () => {
       stop?.();
 
       for (const listeners of pages.values())
         for (const listener of listeners) listener.end();
     },
+    /** what is said on a canvas lies in no repo, so no watch sees it */
+    tell,
   };
 };

@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import type { CanvasComments } from './comments.ts';
+
 /** a canvas: parts with an id each, drawn from one file in a repo */
 
 /** the letter of a part's id says its kind, so the two can never disagree */
@@ -15,7 +17,7 @@ export const KINDS = {
 export const partId = z
   .string()
   .regex(/^[abcdst][1-9]\d{0,8}$/u, 'is no part id, like b4');
-const sectionId = z
+export const sectionId = z
   .string()
   .regex(/^s[1-9]\d{0,8}$/u, 'is no section id, like s1');
 
@@ -191,19 +193,21 @@ export type Landed =
   | { is: 'unknown'; why: string };
 
 /** a canvas as the page draws it and the command prints it */
-export interface CanvasView {
+export interface CanvasView extends CanvasComments {
   /** the places in its edit log that nobody can read: such an edit, sent again, lands twice */
-  broken: string[];
+  broken:  string[];
   /** the parts are the last good drawing, and not what the file holds */
-  isLast: boolean;
+  isLast:  boolean;
   /** arrows with an end that is not there: in the file, and not drawn */
-  loose:  { id: string; lost: string }[];
-  name:   string;
+  loose:   { id: string; lost: string }[];
+  /** whether an agent waits on it for what he sends */
+  listens: 'no' | 'unknown' | 'yes';
+  name:    string;
   /** none when there never was a drawing here */
-  parts:  Record<string, Part> | undefined;
-  repo:   string;
+  parts:   Record<string, Part> | undefined;
+  repo:    string;
   /** why the file holds no drawing now, so no edit goes in */
-  why?:   string | undefined;
+  why?:    string | undefined;
 }
 
 /** one line of the list of canvases */

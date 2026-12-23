@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { isInside } from '../inside.ts';
 import { restoreBoards } from '../numbers/index.ts';
 import { boardsDirOf, readAsks } from '../store/index.ts';
-import { openStream, tellAll } from './stream.ts';
+import { openStream, SETTLE_MS, tellAll, whoListens } from './stream.ts';
 import { watchJob } from './watch-job.ts';
 
 /**
@@ -48,11 +48,7 @@ export const openJobs = (root: string) => {
     const job: OpenJob = {
       dir,
       listeners,
-      listens: () => {
-        if (waits.size > 0) return 'yes';
-
-        return Date.now() - started < SETTLE_MS ? 'unknown' : 'no';
-      },
+      listens: () => whoListens(waits, started),
       stop,
       tell,
       waits,
@@ -96,9 +92,6 @@ export const streamChanges = (
     job.tell();
   });
 };
-
-/** a `wait` finds a server that came back within 2 s: nobody is said to be away before that */
-const SETTLE_MS = 5000;
 
 export interface OpenJob {
   dir:       string;

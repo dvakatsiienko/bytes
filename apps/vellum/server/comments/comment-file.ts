@@ -198,6 +198,36 @@ export const linkComments = async (path: string) => {
   return numbers;
 };
 
+/** all handovers there were, and the ones a `wait` has to print, oldest first: the ones it does not know, and when it starts the ones that none printed */
+export const handoversOf = (
+  messages: readonly CommentLine[],
+  known: readonly string[] | undefined,
+) => {
+  const done = new Set(
+    known ??
+      messages.flatMap((line) =>
+        line.kind === 'printed' ? [ line.handover ] : [],
+      ),
+  );
+
+  const all = messages.flatMap((line) =>
+    line.kind === 'sent' ? [ line.handover ] : [],
+  );
+
+  return { all, fresh: all.filter((one) => !done.has(one)) };
+};
+
+export const markPrinted = (path: string, author: string, handover: string) =>
+  appendLines(path, [
+    {
+      at:   new Date().toISOString(),
+      author,
+      handover,
+      id:   randomUUID(),
+      kind: 'printed',
+    } satisfies CommentLine,
+  ]);
+
 /** the comments with a word of dima's that no handover carried */
 export const unsentOf = (comments: Comments) =>
   [ ...comments.values() ].flatMap(({ isUnsent, number }) =>

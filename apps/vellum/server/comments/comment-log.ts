@@ -42,6 +42,8 @@ export const commentLine = z.discriminatedUnion('kind', [
   }),
   /** a link that leads to these went out */
   z.object({ ...by, comments: some, kind: z.literal('linked') }),
+  /** an agent's `wait` on a canvas printed that handover */
+  z.object({ ...by, handover: z.string(), kind: z.literal('printed') }),
   /** dima handed over all he had said on `comments`; `done` are the ones other agents resolved since the last handover */
   z.object({
     ...by,
@@ -62,6 +64,7 @@ export const foldComments = (lines: readonly CommentLine[]): Comments => {
 
 /** one more line; it changes the comments it is about */
 export const addLine = (comments: Comments, line: CommentLine) => {
+  if (line.kind === 'printed') return;
   if (line.kind === 'open') {
     comments.set(line.comment, {
       address:    line.address,
@@ -76,6 +79,7 @@ export const addLine = (comments: Comments, line: CommentLine) => {
       isOwed:     false,
       number:     line.comment,
       readers:    new Set(line.author === DIMA ? [] : [ line.author ]),
+      spot:       line.spot,
       state:      'open',
       words:      [ wordOf(line, 'open', line.text) ],
     });
@@ -95,7 +99,10 @@ export const addLine = (comments: Comments, line: CommentLine) => {
   }
 };
 
-const change = (comment: Comment, line: Exclude<CommentLine, OpenLine>) => {
+const change = (
+  comment: Comment,
+  line: Exclude<CommentLine, OpenLine | PrintedLine>,
+) => {
   const isDima = line.author === DIMA;
   // an agent that read it before has something new to read
   const dimaSpoke = () => {
@@ -329,7 +336,11 @@ const refusalOfAgent = (
 export const nextNumber = (lines: readonly CommentLine[], broken: number) => {
   const opened = lines.filter(({ kind }) => kind === 'open').length;
   const named = lines.flatMap((line) =>
-    'comments' in line ? line.comments : [ line.comment ],
+    'comments' in line
+      ? line.comments
+      : 'comment' in line
+        ? [ line.comment ]
+        : [],
   );
 
   return 1 + named.reduce((a, b) => Math.max(a, b), opened + broken);
@@ -345,6 +356,7 @@ export const isSameWrite = (
   line.kind === write.kind &&
   (line.kind === 'open' ||
     !('comment' in write) ||
+    !('comment' in line) ||
     line.comment === write.comment) &&
   (!('text' in line) || !('text' in write) || line.text === write.text);
 
@@ -379,6 +391,15 @@ const canRemove = ({ state, words }: Comment) =>
 export const isUnlinked = (comment: Comment) =>
   comment.isUnlinked && turnOf(comment) === 'dima';
 
+/** the ones of a handover that stand so, and who said the last word on each */
+export const doneBy = (done: readonly Comment[], state: Comment[ 'state' ]) =>
+  done
+    .filter((comment) => comment.state === state)
+    .map(({ number, words }) => ({
+      by:      words.at(-1)?.by ?? '',
+      comment: number,
+    }));
+
 export const viewOf = (
   comment: Comment,
   now: number,
@@ -396,6 +417,7 @@ export const viewOf = (
   isUnsent:   comment.isUnsent,
   number:     comment.number,
   readBy:     [ ...comment.readers ].filter((one) => !comment.behind.has(one)),
+  spot:       comment.spot,
   state:      comment.state,
   turn:       turnOf(comment),
   words:      comment.words,
@@ -407,6 +429,7 @@ export const DESIGNER = 'designer';
 const CLAIM_MS = 10 * 60_000;
 
 export type CommentLine = z.infer<typeof commentLine>;
+type PrintedLine = Extract<CommentLine, { kind: 'printed' }>;
 type OpenLine = Extract<CommentLine, { kind: 'open' }>;
 
 export type Comments = Map<number, Comment>;
@@ -436,6 +459,7 @@ export interface Comment {
   number:     number;
   /** the agents that were ever given it */
   readers:    Set<string>;
+  spot:       CommentView[ 'spot' ];
   state:      CommentView[ 'state' ];
   words:      CommentWord[];
 }

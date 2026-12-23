@@ -12,7 +12,7 @@ import {
 import type { Log } from '../server/store/index.ts';
 import type { HandedOver } from '../wire/index.ts';
 import { post } from './client.ts';
-import { describeHandedOver } from './comment-words.ts';
+import { describeHandedOver, jobCall } from './comment-words.ts';
 import {
   describeHandover,
   describeThread,
@@ -87,7 +87,7 @@ const printAgain = async (
     console.log(
       [
         ...describeHandover(log, parts, jobDir),
-        ...describeHandedOver(brought, jobDir),
+        ...describeHandedOver(brought, jobCall(jobDir)),
       ].join('\n'),
     );
   }

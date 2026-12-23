@@ -13,9 +13,10 @@ import type { Delivery, Log } from '../server/store/index.ts';
 import type { HandedOver, JobView } from '../wire/index.ts';
 import { isAnswerToOther } from '../wire/index.ts';
 import { followJob, post, readFromServer } from './client.ts';
-import { describeHandedOver } from './comment-words.ts';
+import { describeHandedOver, jobCall } from './comment-words.ts';
 import { inParts } from './in-parts.ts';
 import { oneAtATime } from './one-at-a-time.ts';
+import { sayInParts } from './say.ts';
 import {
   describeHandover,
   describePinless,
@@ -75,8 +76,7 @@ export const wait = async (jobDir: string) => {
         );
     if (items.length > 0)
       await sayInParts(
-        items,
-        printAgain(jobDir, [ ...taken, ...shared, ...fresh ]),
+        inParts(items, printAgain(jobDir, [ ...taken, ...shared, ...fresh ])),
       );
 
     for (const { id } of [ ...taken, ...shared, ...fresh ]) printed.add(id);
@@ -204,7 +204,7 @@ const blocksOf = async (
         ? [ 'this may be a repeat: a wait was stopped while it printed it' ]
         : []),
       ...describeHandover(log, own, jobDir),
-      ...describeHandedOver(taken, jobDir),
+      ...describeHandedOver(taken, jobCall(jobDir)),
     ]);
   }
 
@@ -233,29 +233,6 @@ const printAgain = (jobDir: string, parts: Log[ 'handovers' ]) => {
   return `all of it again, and nothing is marked by it: bun run vellum replies ${ shellWord(jobDir) } ${ [ ...names ].map((name) => `--handover ${ shellWord(name) }`).join(' ') }`;
 };
 
-/** Monitor makes one event of what lands within 200 ms, and a whole part is one event */
-const sayInParts = async (
-  items: readonly string[],
-  lastLine: string | undefined,
-) => {
-  for (const [ index, part ] of inParts(items, lastLine).entries()) {
-    if (index > 0)
-      await new Promise((resolve) => {
-        setTimeout(resolve, PART_MS);
-      });
-    await say(part);
-  }
-};
-
-/** resolves once the words are out of this process; a closed pipe fails here, and nothing is marked */
-const say = (text: string) => {
-  return new Promise<void>((resolve, reject) => {
-    process.stdout.write(`${ text }\n`, (error) =>
-      error ? reject(error) : resolve(),
-    );
-  });
-};
-
 /** the system gives a pid out again, so the program there must be older than the line that names it */
 const isRunning = (delivery: Delivery) => {
   if (delivery.pid === 0 || delivery.pid === process.pid) return false;
@@ -269,7 +246,6 @@ const isRunning = (delivery: Delivery) => {
   return started <= Date.parse(delivery.at);
 };
 
-const PART_MS = 400;
 /** how soon a failed read is tried again */
 const RETRY_MS = 500;
 /** how soon a server that went away is looked for again */
