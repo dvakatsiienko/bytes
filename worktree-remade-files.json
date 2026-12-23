@@ -1,0 +1,14 @@
+[
+  {
+    "path": "apps/vellum/fixtures/speak/boards/",
+    "remake": "bun run --cwd apps/vellum loupe:fixture"
+  },
+  {
+    "path": "**/.impeccable/hook.cache.json",
+    "remake": "impeccable's edit hook writes it at the next edit"
+  },
+  {
+    "path": "apps/financial/next-env.d.ts",
+    "remake": "bun run --cwd apps/financial build"
+  }
+]
