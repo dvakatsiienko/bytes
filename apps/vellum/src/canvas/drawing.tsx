@@ -474,6 +474,14 @@ export const Drawing = (props: DrawingProps) => {
         isAwake = { awake !== undefined }
         rect = { barRect }
         why = { why?.id === barId ? why.says : undefined }
+        from = {{
+          canvas: name,
+          comments:
+            talk?.comments.filter(
+              ({ spot, state }) => partIn(spot) === barId && state === 'open',
+            ).length ?? 0,
+          part: barId,
+        }}
         onLetGo = { letBoardGo }
         onWake = { () => wakeBoard(barId) }
       />

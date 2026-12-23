@@ -1,3 +1,4 @@
+export { drawingBefore, forgetDrawing, rememberDrawing } from './came-from.ts';
 export {
   handleLinkClick,
   handleRowClick,

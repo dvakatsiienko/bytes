@@ -13,7 +13,7 @@ import {
 } from '../../wire/index.ts';
 import { sleepBoard, wakeBoard } from '@/canvas/client.ts';
 import type { Rect } from '@/geometry';
-import { handleLinkClick } from '@/nav';
+import { handleLinkClick, rememberDrawing } from '@/nav';
 
 /**
  * The one design board that runs, the one he woke. All of it is as it was then,
@@ -154,21 +154,27 @@ export const BoardBar = (props: BoardBarProps) => {
 
   return (
     <div
-      className = 'slab absolute z-10 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-2xl p-1 text-sm [--under:3.75rem] max-md:[--under:8rem]'
+      className = 'slab absolute z-10 flex w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-2xl p-1 text-sm [--under:3.75rem] max-md:[--under:8rem]'
       style = {{
-        left: `clamp(5rem, ${ x + (rect.x + rect.w / 2) * zoom }px, calc(100% - 5rem))`,
+        // half of what stands in it
+        left: `clamp(min(50%, ${ isAwake ? 14 : 5 }rem), ${ x + (rect.x + rect.w / 2) * zoom }px, max(50%, calc(100% - ${ isAwake ? 14 : 5 }rem)))`,
         top:  `clamp(4.5rem, ${ y + (rect.y + rect.h) * zoom + 8 }px, calc(100% - var(--under)))`,
       }}>
       { why !== undefined && !isAwake ? (
         <output className = 'px-2.5 py-1.5 text-muted-foreground'>{ why }</output>
       ) : null }
       { isAwake ? (
-        <Button
-          className = 'h-9 rounded-xl px-3 max-md:h-11'
-          variant = 'ghost'
-          onClick = { props.onLetGo }>
-          let it go <Kbd>esc</Kbd>
-        </Button>
+        <>
+          <span className = 'py-1.5 pl-2.5 text-pretty text-muted-foreground'>
+            a design to try, nothing you change is kept
+          </span>
+          <Button
+            className = 'h-9 rounded-xl px-3 max-md:h-11'
+            variant = 'ghost'
+            onClick = { props.onLetGo }>
+            let it go <Kbd>esc</Kbd>
+          </Button>
+        </>
       ) : board && 'file' in board ? (
         <Button
           className = 'h-9 rounded-xl px-3 max-md:h-11'
@@ -185,7 +191,10 @@ export const BoardBar = (props: BoardBarProps) => {
           className = 'flex h-9 items-center rounded-xl px-3 whitespace-nowrap text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:h-11'
           href = { boardPath(board.job, boardNameOf(board.file)) }
           title = 'where its elements take comments, and the asks are'
-          onClick = { handleLinkClick }>
+          onClick = { (event) => {
+            rememberDrawing({ ...props.from, job: board.job });
+            handleLinkClick(event);
+          } }>
           open in the loupe
         </a>
       ) : null }
@@ -215,6 +224,8 @@ interface AwakeSheetProps {
 interface BoardBarProps {
   /** none once an agent took the part of the awake one away */
   board:   BoardOnCanvas | undefined;
+  /** this part, for the way back from the loupe */
+  from:    { canvas: string; comments: number; part: string };
   isAwake: boolean;
   onLetGo: () => void;
   onWake:  () => void;

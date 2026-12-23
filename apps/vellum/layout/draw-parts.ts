@@ -2,7 +2,7 @@ import { KINDS } from '../wire/index.ts';
 import type { CanvasPart, Kind } from '../wire/index.ts';
 import { inBestGaps } from './best-gaps.ts';
 import { sayFault } from './check.ts';
-import { sizeFor, titleSize } from './part-size.ts';
+import { overAll, sizeFor, titleSize } from './part-size.ts';
 import type { Shapes } from './part-size.ts';
 import { readPartsFile } from './parts-file.ts';
 import type { Item, Tree } from './parts-file.ts';
@@ -54,6 +54,8 @@ export const drawParts = (
             id,
             isShaped: shapes.has(item.board ?? ''),
             size:     sizeOf(item),
+            titleIn:
+              item.kind === 'text' ? (most) => overAll(item, most) : undefined,
             ...(item.inner ? { inner: groupOf(item.inner, id) } : {}),
           };
         }),

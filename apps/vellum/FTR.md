@@ -234,6 +234,7 @@
   - given nine boxes in two sections with ten arrows, a chain, a hub with eight spokes, or a section in a section
   - when it runs `vellum canvas <name> draw <repo> <file>`
   - then the drawing reads in the order of the lines, no arrow runs behind a part or along another one, each word stands by its own arrow, and at 1,440 by 900 the words are 11 px or more
+  - and words alone over all the rest are its title: as wide as the drawing, 720 px at most, so a short one stays on one line
   - and a line that can't be read, words too many for a part, or a name that exists is refused by its line or its part, and nothing is saved
   - decision: it draws once; from then on the canvas is the only truth and changes by single edits (clio, 2026-12-23)
 - ✅ what reads badly is named
@@ -291,7 +292,7 @@
   - and it looks as in the loupe, and Esc pressed in it reaches the page
   - given a board he pressed, which wakes none
   - when he presses «wake it» under it, or Enter
-  - then it fills the window and has the pointer and the keys, one board at a time; one that is not there says why instead
+  - then it fills the window and has the pointer and the keys, one board at a time, and the line under it says «a design to try, nothing you change is kept»; one that is not there says why instead
   - given words typed in it, then the canvas panned and zoomed round it, and an agent that moves its part, saves its file or deletes the part
   - then it runs on in its place with his words, and nothing it does moves the canvas
   - when he presses Esc, «let it go», or beside it
@@ -305,6 +306,7 @@
   - then it keeps its picture, shape, place, arrows and comments, says «gone since 23 Dec», the day vellum first missed it, over a restart too, and once picked says why; it comes back by itself within 5 s
   - given a comment on a board
   - then it holds to the whole part, and «open in the loupe» under it leads to that board there, where its elements take comments; neither a repo nor the job's folder gets a file by it
+  - and the loupe says at its top how he gets back, «back to morning», and «1 comment there» when something is open on that board in the drawing; a click leads to the board there
   - decision: locked in on a canvas only, the loupe's boards stay as they are until their own piece (clio, 2026-12-23)
 - ✅ no edit is lost, and none lands twice
   - given 20 edits at once and the server killed among them

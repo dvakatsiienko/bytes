@@ -10,9 +10,34 @@ export const placeParts = (
   depth = 0,
 ): ReadonlyMap<string, Place> => {
   const places = new Map<string, Place>();
-  fillGroup(group, [ 0, 0 ], gap, WIDEST_ROW - 2 * MARGIN * depth, places);
+  const widest = WIDEST_ROW - 2 * MARGIN * depth;
+  fillGroup(
+    { ...group, rows: withTitle(group, gap, widest) },
+    [ 0, 0 ],
+    gap,
+    widest,
+    places,
+  );
 
   return places;
+};
+
+/** words alone above all the rest are its title, and may be as wide as that */
+const withTitle = ({ flow, rows }: Group, gap: Pair, widest: number) => {
+  const [ [ title, beside ] = [], ...rest ] = rows;
+  if (flow === 'down' || !title?.titleIn || beside || rest.length === 0)
+    return rows;
+  const [ wide ] = fillGroup(
+    { flow, pinned: [], rows: rest },
+    [ 0, 0 ],
+    gap,
+    widest,
+    new Map(),
+  );
+
+  return wide > title.size[ 0 ]
+    ? [[{ ...title, size: title.titleIn(wide) }], ...rest ]
+    : rows;
 };
 
 /** puts the parts of one group in their places from `corner` on; how far they reach */
@@ -196,6 +221,8 @@ export interface Part {
   isShaped?: boolean | undefined;
   /** by its words alone; a section is at least as large as its title */
   size:      Pair;
+  /** for words with nothing round them: their size where they may be as wide as `most` */
+  titleIn?:  ((most: number) => Pair) | undefined;
 }
 export interface Place {
   at:   Pair;

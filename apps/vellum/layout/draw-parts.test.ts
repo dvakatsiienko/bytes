@@ -179,3 +179,29 @@ it('goes round what stands where a hand put it', () => {
     expect([ run, crowded(canvas, 0) ]).toEqual([ run, []]);
   }
 });
+
+it('makes the words over a drawing as wide as it is, and a tidy leaves them so', () => {
+  const sizeOf = (text: string) => {
+    const { canvas } = drawn(text);
+    expect(tidyParts(canvas)).toEqual({ canvas });
+    const title = canvas.get('t1');
+
+    return isPlaced(title) ? title.size : [];
+  };
+  const title = 'text title: how a line on your screen is read aloud\n';
+  const row = 'box a: one\nbox b: two\nbox c: three\n';
+  const [ wide = 0, high ] = sizeOf(`${ title }next\n${ row }`);
+  expect([ wide > 240, wide <= 3 * 120 + 2 * 64, high ]).toEqual([
+    true,
+    true,
+    40,
+  ]);
+  // over one narrow part, or beside another, they stay as they were
+  expect(sizeOf(`${ title }next\nbox a: one`)[ 1 ]).toBe(60);
+  expect(sizeOf(`${ title }box z: beside\nnext\n${ row }`)[ 1 ]).toBe(60);
+  expect(
+    sizeOf(
+      `text title: ${ 'many words '.repeat(60) }\nnext\n${ row.repeat(1) }box d: four\nbox e: five\nbox f: six\n`,
+    )[ 0 ],
+  ).toBeLessThanOrEqual(720);
+});

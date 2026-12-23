@@ -3,7 +3,13 @@ import type { CanvasPart, Placed } from '../wire/index.ts';
 import { inBestGaps } from './best-gaps.ts';
 import { faultsOf, sayFault } from './check.ts';
 import type { Fault } from './check.ts';
-import { isCutAt, MOST_LINES, sizeFor, titleSize } from './part-size.ts';
+import {
+  isCutAt,
+  MOST_LINES,
+  overAll,
+  sizeFor,
+  titleSize,
+} from './part-size.ts';
 import type { Shapes } from './part-size.ts';
 import {
   GAPS,
@@ -116,6 +122,7 @@ const tidyOnce = (
             Math.max(sized.size[ 1 ], part.size[ 1 ]),
           ]
         : sized.size,
+      titleIn: kind === 'text' ? (most) => overAll(part, most) : undefined,
     };
   };
   const pinned = (one: Named) => {

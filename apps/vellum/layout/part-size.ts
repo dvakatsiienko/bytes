@@ -62,6 +62,20 @@ const aroundPage = (
 /** the most a board takes, its title and its page */
 const PAGE = [ 320, 480 ] as const;
 
+/** the words over a whole drawing: as few lines as `most` lets them have */
+export const overAll = (part: Worded, most: number): [number, number] => {
+  const words = wordsOf('text', part);
+  const wide = Math.min(most, WIDEST_OVER_ALL);
+  const { lines } = linesOf(words, wide);
+  let w = wide;
+
+  while (w > NARROWEST && linesOf(words, w - GRID).lines === lines) w -= GRID;
+
+  return [ w, lines * LINE + 2 * TEXT_PAD ];
+};
+/** a longer line is hard to read */
+const WIDEST_OVER_ALL = 720;
+
 /** the least a section takes, by its title; what it holds makes it larger */
 export const titleSize = (text: string): [number, number] => [
   onGrid(widthOf(text, 'title') + 2 * PAD),
