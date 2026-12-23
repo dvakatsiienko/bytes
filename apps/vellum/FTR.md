@@ -420,6 +420,8 @@
   - then its press, sent again by itself, finishes that same handover, its comments too
   - given a handover was made while no `wait` ran
   - then the next `wait` prints it at its start, every pick, every note in full, once
+  - given the server is stopped in the middle of an answer to `wait`
+  - then `wait` tries again until one is back, and prints each send once
   - given a `wait` stopped in the middle of its print
   - then the next one prints all of it again and says over that one, and over no newer one, that it may be a repeat
   - given a handover longer than a Monitor lets through at once (forty answers, thirty comments)
