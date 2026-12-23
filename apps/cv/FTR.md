@@ -32,7 +32,7 @@
 
 - ⬜ the cover letter counts its years
   - when anyone opens `/cover`
-  - then the years of experience (total, react, next.js, typescript, tailwind) are computed from the current year
+  - then the years of experience (total, react, next.js, typescript, tailwind) count the full years since each start date in dima's career note, refreshed daily
 - ⬜ «see more tools I use» jumps to the tools
   - when the visitor clicks the link
   - then `/` opens scrolled to «tools I use»
