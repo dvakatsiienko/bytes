@@ -187,6 +187,14 @@ _Avoid_: live (that is a board in the loupe), active, open
 A drawing as an agent writes it, a line a part and a line an arrow, with no place and no size. A canvas is drawn from it once.
 _Avoid_: source, script, spec
 
+**Level**:
+A section that opens and closes. Closed it is one tile that says how much it holds, and that is how the file has it; opening it writes nothing.
+_Avoid_: group, layer, folder, collapsed section
+
+**Dig**:
+To draw a parts file into one level of a canvas that is there. What was in it keeps its id, its comments and its place.
+_Avoid_: expand, zoom in, merge
+
 **Fault**:
 One thing that reads badly in a drawing, named with its parts: an arrow behind a box, words that are cut, two parts on each other.
 _Avoid_: error, warning

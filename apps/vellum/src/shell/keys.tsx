@@ -151,11 +151,19 @@ const CanvasKeys = () => {
       <dt>
         <Kbd>enter</Kbd>
       </dt>
-      <dd>go inside the picked section, or start the picked design board</dd>
+      <dd>
+        open the picked part and go inside, or start the picked design board
+      </dd>
       <dt>
         <Kbd>esc</Kbd>
       </dt>
       <dd>come back out, or stop the board</dd>
+      <dt>
+        <Kbd>x</Kbd>
+      </dt>
+      <dd>
+        close the part you opened, <Kbd>shift</Kbd> <Kbd>x</Kbd> closes them all
+      </dd>
       <dt className = 'flex items-center gap-1.5'>
         <Kbd>shift</Kbd> <ArrowKeys />
       </dt>

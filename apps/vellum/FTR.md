@@ -316,6 +316,21 @@
   - when an agent runs `vellum canvas <name> check`
   - then each fault stands in a line with its parts, «a1 runs behind b4», «the words of b3 are cut», and a sound drawing says that nothing reads badly
   - and the answer to a single edit names what reads badly round the part, and what the edit made worse anywhere; the edit is saved all the same
+- ✅ a drawing begins with the whole, and goes deeper where he asks
+  - makes: a section that is a level, `level` in a parts file or `--level yes`; the file holds it closed
+  - given a map of nine tiles, two of them levels
+  - when an agent runs `vellum canvas <name> dig <level> <file>`
+  - then the parts of the file stand in that level, in one edit and one `undo`, and the answer has their ids and the link that opens it; a name that is an id there means that part, which keeps its id, place, link and comments; what the file leaves out stays and is named, and `gone b4` takes one away
+  - and a tenth part in the top view or in a level is refused by `draw` and `dig`, by name; a single edit only says so
+  - when he presses a closed level, or `⏎` on it
+  - then it opens, the others move aside and none lies on another, and it closes by its key, by `x`, or all of them by `⇧ x`; every place is the old one then, and the file never changed by a byte
+  - and what is open stays open through a reload, a zoom and an edit, in every tab of this browser, and no agent sees it
+  - and a closed one says how much it holds, «9 parts, 1 comment»; an arrow to a part in it ends on it, and those that run alike are one, «3 arrows»
+  - and a link to a part, an arrow or a comment in it opens what it needs; a level with a comment he has open, or writes, stays open and says why
+  - and a dig into a closed one changes its count alone; into an open one the part at the middle of his window stays within 2 px
+  - and with nine levels of nine open and all in sight their titles are 11 px or more
+  - and `picture` shows the levels closed, `picture <level>` that one open; `check` looks at them closed and open; in a drawing with levels a move onto another part is refused
+  - decision: the file has the closed places alone, so opening writes nothing (clio, 2026-12-23)
 - ✅ a drawing changed by hand is tidied
   - given parts added, reworded and moved by single edits
   - when an agent runs `vellum canvas <name> tidy`, for all of it or one section
@@ -333,7 +348,7 @@
 - ✅ he looks, and nothing he does changes the file
   - given a drawing open, by mouse or by keys alone
   - then a drag, the wheel or `⇧` with an arrow key pans, a pinch, `+` and `-` zoom, `f` fits it all, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it
-  - and `?` says each key in plain words: enter goes inside the picked section or starts the picked board, esc comes back out, shift with an arrow key moves the view; the arrow keys are drawn as they lie on the keyboard
+  - and `?` says each key in plain words: enter opens the picked part and goes inside or starts the picked board, esc comes back out, x closes what you opened, shift with an arrow key moves the view; the arrow keys are drawn as they lie on the keyboard
   - and the words of a selected part can be selected by mouse, to copy or have read aloud; on a phone a drag there still moves the drawing
   - and Backspace, a double-click and a drag on a part leave the file byte for byte as it was
   - and at 1,440 px twelve parts fit with words of 11 px or more; at 390 one press brings a part's words to 12 or more, in light and dark
