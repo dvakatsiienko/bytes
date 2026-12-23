@@ -1,13 +1,14 @@
 import { randomInt } from 'node:crypto';
 
 import { InputError } from '../server/store/index.ts';
-import { canvasApi, canvasPath } from '../wire/index.ts';
+import { canvasApi, canvasPath, kindOf, tanglesOf } from '../wire/index.ts';
 import type {
   CanvasEntry,
   CanvasPart,
   CanvasView,
   KeptDrawing,
   Landed,
+  Tangle,
 } from '../wire/index.ts';
 import { ensureServer, origin } from './ensure-server.ts';
 
@@ -32,7 +33,8 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
   ${ CANVAS } <name> undo [edit]        gives back the last delete, or the one of that edit
   ${ CANVAS } <name> kept               the drawings a checkout or a hand replaced, and what gives one back
   ${ CANVAS } <name> give-back <n>      that one again
-                                   an edit prints one line with the part's id and the edit's own. «unknown» means the
+                                   an edit prints one line with the part's id and the edit's own. an arrow that
+                                   «runs behind b4» or «lies on a2» can't be followed: move a part. «unknown» means the
                                    server went away under it: the same command with --edit <id> is safe to run again`;
 
 export const canvas = async (args: string[]) => {
@@ -94,16 +96,18 @@ const show = async (name: string) => {
       `vellum: an edit that can't be read in the log of ${ name }, ${ broken.join(', ') }: sent again with its id it lands twice`,
     );
   const lost = new Map(loose.map((one) => [ one.id, one.lost ]));
-  if (parts)
+  if (parts) {
+    const tangles = tanglesOf(new Map(Object.entries(parts)));
     console.log(
       [
         `${ name } in ${ repo }, ${ countOf(Object.keys(parts).length) }: ${ linkTo(name) }`,
         ...Object.entries(parts).map(
           ([ id, part ]) =>
-            `${ describePart(id, part) }${ lost.has(id) ? `, not drawn: there is no ${ lost.get(id) }` : '' }`,
+            `${ describePart(id, part) }${ lost.has(id) ? `, not drawn: there is no ${ lost.get(id) }` : '' }${ describeTangle(tangles.get(id)) }`,
         ),
       ].join('\n'),
     );
+  }
   if (why)
     throw new InputError(
       `${ why }${ parts ? '; this is the last good drawing, and no edit goes in' : '' }`,
@@ -122,6 +126,17 @@ const describePart = (id: string, part: CanvasPart) => {
 
   return `${ id } at ${ part.at.join() } size ${ part.size.join() }${ more.filter(Boolean).join('') }${ text }`;
 };
+
+/** a line nobody can follow is said, so the one who drew it moves a part */
+const describeTangle = (tangle: Tangle | undefined) =>
+  [
+    ...(tangle?.behind.length
+      ? [ `runs behind ${ tangle.behind.join(' ') }` ]
+      : []),
+    ...(tangle?.along.length ? [ `lies on ${ tangle.along.join(' ') }` ] : []),
+  ]
+    .map((one) => `, ${ one }`)
+    .join('');
 
 const kept = async (name: string) => {
   const drawings = await call<KeptDrawing[]>(canvasApi(name, 'kept'));
@@ -244,7 +259,17 @@ const edit = async (name: string, verb: string, asked: { id: string }) => {
     case 'saved': {
       const also =
         landed.also.length > 0 ? ` with ${ landed.also.join(' ') }` : '';
-      console.log(`${ landed.part }${ also } ${ DONE[ verb ] }, edit ${ landed.edit }`);
+      const isLine = kindOf(landed.part) === 'arrow' && verb !== 'delete';
+      // the edit is in, whatever comes of this look
+      const view = isLine
+        ? await call<CanvasView>(canvasApi(name)).catch(() => undefined)
+        : undefined;
+      const tangle = tanglesOf(new Map(Object.entries(view?.parts ?? {}))).get(
+        landed.part,
+      );
+      console.log(
+        `${ landed.part }${ also } ${ DONE[ verb ] }, edit ${ landed.edit }${ describeTangle(tangle) }`,
+      );
 
       return;
     }

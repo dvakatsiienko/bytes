@@ -11,8 +11,8 @@ import {
 } from '@xyflow/react';
 import { cn } from 'cn';
 
-import type { Arrow, Placed } from '../../wire/index.ts';
-import type { Ends, WordsPlace } from '@/canvas/place.ts';
+import type { Arrow, ArrowEnds, Placed } from '../../wire/index.ts';
+import type { WordsPlace } from '@/canvas/place.ts';
 
 /** how each kind of part looks. The library draws a part anew whenever anything moves, unless it is memo */
 
@@ -294,7 +294,7 @@ export const edgeTypes = { arrow: Line };
 export type PartNode = Node<{ isSelected: boolean; part: Placed }>;
 export type ArrowEdge = Edge<{
   arrow:      Arrow;
-  ends:       Ends;
+  ends:       ArrowEnds;
   /** it is selected, or ends on what is */
   isLit:      boolean;
   isSelected: boolean;

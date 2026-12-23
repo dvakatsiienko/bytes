@@ -1,4 +1,5 @@
-import type { Point, Rect, Size } from '@/geometry/view.ts';
+import type { Rect } from '../../wire/index.ts';
+import type { Point, Size } from '@/geometry/view.ts';
 
 /**
  * The line from what is open in the panel to its spot, in px of the window. It

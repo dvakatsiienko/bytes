@@ -11,18 +11,22 @@ import type { ReactFlowInstance } from '@xyflow/react';
 import { Background, ConnectionMode, ReactFlow } from '@xyflow/react';
 
 import type { CanvasPart } from '../../wire/index.ts';
-import { canvasPath, isArrow, isPlaced, kindOf } from '../../wire/index.ts';
+import {
+  arrowsOf,
+  canvasPath,
+  isArrow,
+  isPlaced,
+  kindOf,
+  rectsOf,
+} from '../../wire/index.ts';
 import type { ArrowEdge, PartNode } from '@/canvas/parts';
 import { edgeTypes, Heads, nodeTypes } from '@/canvas/parts';
 import type { Parts, Way } from '@/canvas/place.ts';
 import {
   depthOf,
-  endsOf,
   nameOf,
   partBeside,
   partNear,
-  rectsOf,
-  spreadsOf,
   wordsAt,
 } from '@/canvas/place.ts';
 import { ZoomBar } from '@/canvas/zoom-bar';
@@ -277,20 +281,11 @@ export const Drawing = (props: DrawingProps) => {
     [ parts, rects, selected ],
   );
   const edges = useMemo(() => {
-    const spreads = spreadsOf(parts);
-
-    return [ ...parts ].flatMap(([ id, arrow ]): ArrowEdge[] => {
-      if (!isArrow(arrow)) return [];
-      const from = rects.get(arrow.from);
-      const to = rects.get(arrow.to);
-      // one with an end that is not there is named beside the drawing
-      if (!from || !to) return [];
-      const spread = spreads.get(id) ?? 0;
-      const ends = endsOf(
-        { ...from, isRound: isRound(parts, arrow.from) },
-        { ...to, isRound: isRound(parts, arrow.to) },
-        spread,
-      );
+    // one with an end that is not there is named beside the drawing
+    return [ ...arrowsOf(parts, rects) ].flatMap(([ id, run ]): ArrowEdge[] => {
+      const arrow = parts.get(id);
+      if (!arrow || !isArrow(arrow)) return [];
+      const { ends, spread } = run;
       const isSelected = id === selected;
       const isLit =
         isSelected || arrow.from === selected || arrow.to === selected;
@@ -401,16 +396,6 @@ const idAt = (target: EventTarget) => {
 };
 /** on the zoom bar, say: no press on the drawing */
 const ELSEWHERE = '';
-
-/** a circle's side has one point on its edge, and so has a pill's end */
-const isRound = (parts: Parts, id: string) => {
-  const part = parts.get(id);
-
-  return (
-    kindOf(id) === 'circle' ||
-    (part !== undefined && 'look' in part && part.look === 'pill')
-  );
-};
 
 /** an arrow is as large as what it joins */
 const rectOf = (parts: Parts, rects: ReadonlyMap<string, Rect>, id: string) => {

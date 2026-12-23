@@ -1,3 +1,5 @@
+import type { Rect } from '../../wire/index.ts';
+
 /** air around a framed board, in screen px */
 const FRAME_PAD = 48;
 /** how far past the viewport a board still counts as near and stays a live frame, in screen px */
@@ -308,13 +310,6 @@ export const spreadPoints = (
 const ROW = 6;
 
 export interface Point {
-  x: number;
-  y: number;
-}
-
-export interface Rect {
-  h: number;
-  w: number;
   x: number;
   y: number;
 }
