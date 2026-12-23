@@ -29,6 +29,7 @@ export {
 } from './links.ts';
 export type { JobRoute } from './links.ts';
 export {
+  addressBody,
   answeredIn,
   claimBody,
   canvasCommentsBody,
@@ -54,6 +55,7 @@ export type {
   Written,
 } from './comments.ts';
 export {
+  LED_HERE,
   answerBody,
   deliveredBody,
   markBody,
@@ -85,6 +87,8 @@ export {
 } from './pictures.ts';
 export { isOnlyWrapping, NAMING, NOT_DRAWN, NUMBER } from './parts.ts';
 export type { Part } from './parts.ts';
+export { IN_BOARD } from './board-talk.ts';
+export type { ElementBox, FromBoard, ToBoard } from './board-talk.ts';
 export type { Address, Found } from './address.ts';
 export type {
   CanvasComments,

@@ -41,6 +41,31 @@ describe('isTrustedRequest', () => {
     ).toBe(false);
   });
 
+  it('gives a board in a tab no worker, which would see every other board’s seal', () => {
+    const headers = { host: 'boards.localhost:5181' };
+    expect(isTrustedRequest({ headers, method: 'GET' })).toBe(true);
+    expect(
+      isTrustedRequest({
+        headers: { ...headers, 'service-worker': 'script' },
+        method:  'GET',
+      }),
+    ).toBe(false);
+  });
+
+  it('takes no write from a board, in a frame or in a tab', () => {
+    const write = (host: string, origin: string) =>
+      isTrustedRequest({
+        headers: { 'content-type': 'application/json', host, origin },
+        method:  'POST',
+      });
+    expect(write('localhost:5181', 'http://localhost:5181')).toBe(true);
+    expect(write('localhost:5181', 'null')).toBe(false);
+    expect(write('localhost:5181', 'http://boards.localhost:5181')).toBe(false);
+    expect(write('boards.localhost:5181', 'http://boards.localhost:5181')).toBe(
+      false,
+    );
+  });
+
   it('refuses a write that is not json', () => {
     expect(
       isTrustedRequest({ headers: { host: 'localhost:5181' }, method: 'POST' }),

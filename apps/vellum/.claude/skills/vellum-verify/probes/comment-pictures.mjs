@@ -25,6 +25,7 @@ if (!([ 'line', 'lost' ].includes(part) && port && job && pid && session)) {
 const {
   ab,
   check,
+  inBoard,
   js,
   page,
   paste,
@@ -641,12 +642,10 @@ if (part === 'line') {
       }),
     (found) => found !== null,
   );
-  const stands = () =>
-    js(() => [
-      location.pathname,
-      document.querySelector('.loupe-board-live iframe')?.contentDocument
-        ?.location.pathname,
-    ]);
+  const stands = () => [
+    js(() => location.pathname),
+    inBoard('.loupe-board-live iframe', () => location.pathname),
+  ];
   const before = [ stands(), ab('tab') ];
   await drag([ one ], board);
   await rest(600);

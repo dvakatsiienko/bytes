@@ -8,7 +8,7 @@ import { pictureName } from './pictures.ts';
 
 /** a comment on one element of a board, dima's or an agent's, and what is said under it */
 
-const addressBody: z.ZodType<Address> = z.object({
+export const addressBody: z.ZodType<Address> = z.object({
   alike:   z.number(),
   around:  z.string(),
   beside:  z.object({ tag: z.string(), words: z.string() }),

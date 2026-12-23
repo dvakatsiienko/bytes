@@ -1,9 +1,8 @@
 import { MessageSquareIcon } from 'lucide-react';
 
-import type { BoardView, CommentView } from '../../wire/index.ts';
+import type { BoardView, CommentView, ElementBox } from '../../wire/index.ts';
 import { boardPath } from '../../wire/index.ts';
 import { Bubble, BUBBLE_PX } from '@/board/bubble';
-import type { ElementBox } from '@/board/frame.ts';
 import { spreadPoints } from '@/geometry';
 import { handleLinkClick } from '@/nav';
 

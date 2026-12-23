@@ -30,6 +30,15 @@ export const drive = (port, job, session) => {
 
     return typeof value === 'string' ? JSON.parse(value) : value;
   };
+  /** the same inside a board: it has no origin, so the page can't look in, and the browser can */
+  const inBoard = (frame, read, ...given) => {
+    ab('frame', frame);
+    try {
+      return js(read, ...given);
+    } finally {
+      ab('frame', 'main');
+    }
+  };
   const rest = (ms) =>
     new Promise((resolve) => {
       setTimeout(resolve, ms);
@@ -167,6 +176,7 @@ export const drive = (port, job, session) => {
     ab,
     button,
     check,
+    inBoard,
     js,
     key,
     move,

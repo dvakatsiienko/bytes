@@ -8,7 +8,7 @@ export const guardDrops = (view: Document | Window) => {
   const handleOver = (event: Event) => {
     const { dataTransfer } = event as DragEvent;
     if (!hasFiles(dataTransfer)) return;
-    turn(true);
+    turnFilesOver(true);
     // a line took it
     if (event.defaultPrevented) return;
     event.preventDefault();
@@ -16,7 +16,7 @@ export const guardDrops = (view: Document | Window) => {
   };
   const handleDrop = (event: Event) => {
     if (hasFiles((event as DragEvent).dataTransfer)) event.preventDefault();
-    turn(false);
+    turnFilesOver(false);
   };
   view.addEventListener('dragover', handleOver);
   view.addEventListener('drop', handleDrop);
@@ -51,9 +51,9 @@ let ends: ReturnType<typeof setTimeout> | undefined;
 const listeners = new Set<() => void>();
 
 /** a drag that leaves the window or is given up says nothing a page can count on: it is over once no word of it comes */
-const turn = (next: boolean) => {
+export const turnFilesOver = (next: boolean) => {
   clearTimeout(ends);
-  if (next) ends = setTimeout(() => turn(false), 600);
+  if (next) ends = setTimeout(() => turnFilesOver(false), 600);
   if (isOver === next) return;
   isOver = next;
   // a board's own page under the pointer would take the file

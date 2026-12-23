@@ -70,7 +70,7 @@ export const sendAwake = async (
   res: ServerResponse,
 ) => {
   const { host = '' } = req.headers;
-  const lock = lockOf(host, key, runtime);
+  const lock = lockOf(host, `/awake/${ key }/`, runtime);
   const dest = req.headers[ 'sec-fetch-dest' ];
   const board = awake.boardOf(key);
   if (path.join('') === '' && board) {

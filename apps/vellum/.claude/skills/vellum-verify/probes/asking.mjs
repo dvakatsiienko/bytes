@@ -243,8 +243,16 @@ check(
   (await of(second)).words.length === 1,
   await of(second),
 );
+const bareTick = row(second).tick;
 inLine();
 type('hm, a little');
+const wordedTick = row(second).tick;
+check(
+  'with nothing proposed the tick reads «yes», and «tick» once he wrote words',
+  bareTick === 'yes⏎' && wordedTick === 'tick⏎',
+  bareTick,
+  wordedTick,
+);
 js(() => document.activeElement.blur());
 await rest(700);
 const wasLeft = row(second).standing;

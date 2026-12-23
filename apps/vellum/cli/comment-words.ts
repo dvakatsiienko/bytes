@@ -59,7 +59,7 @@ export const describeComment = (comment: CommentView, reader?: string) => {
           `${ ask.id }, answered in a comment since its pin was gone — ${ indent(ask.question, 2) }`,
         ]
       : []),
-    `#${ number } on ${ board.replace(BOARD_SUFFIX, '') }: ${ oneLine(address.name, MOST_NAME) }${ address.number ? ` (data-vellum=${ address.number })` : '' }`,
+    `#${ number } on ${ board.replace(BOARD_SUFFIX, '') }: ${ oneLine(address.name, MOST_NAME) }${ address.number ? ` (data-vellum=${ oneLine(address.number, MOST_NAME) })` : '' }`,
     ...(place.is === 'moved'
       ? [
           `  moved: ${ place.why }${ was ? `. it was on «${ oneLine(was, MOST_NAME) }»` : '' }`,

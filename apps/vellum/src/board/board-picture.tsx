@@ -1,9 +1,8 @@
 import type { BoardView } from '../../wire/index.ts';
-import { boardFiles } from '../../wire/index.ts';
 
 /** a board drawn small, to be known by: nothing in it takes a press, a key or a word from it */
 export const BoardPicture = (props: BoardPictureProps) => {
-  const { board, job, width } = props;
+  const { board, files, width } = props;
 
   return (
     <iframe
@@ -15,8 +14,9 @@ export const BoardPicture = (props: BoardPictureProps) => {
       height = { board.h }
       // a long list draws only what is near the screen
       loading = 'lazy'
-      sandbox = 'allow-scripts allow-same-origin'
-      src = { `${ boardFiles(job) }${ encodeURIComponent(board.file) }?rev=${ board.rev }` }
+      // it keeps the lock wherever its script leads it (ADR-0007)
+      sandbox = 'allow-scripts'
+      src = { `${ files }${ encodeURIComponent(board.file) }?rev=${ board.rev }` }
       style = {{ transform: `scale(${ width / board.w })` }}
       tabIndex = { -1 }
       title = { board.title }
@@ -27,7 +27,8 @@ export const BoardPicture = (props: BoardPictureProps) => {
 
 interface BoardPictureProps {
   board: BoardView;
-  job:   string;
+  /** where the job's boards are served */
+  files: string;
   /** how wide it is drawn, in px */
   width: number;
 }

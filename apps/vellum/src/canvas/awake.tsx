@@ -13,7 +13,12 @@ import {
 } from '../../wire/index.ts';
 import { sleepBoard, wakeBoard } from '@/canvas/client.ts';
 import type { Rect } from '@/geometry';
-import { handleLinkClick, rememberDrawing } from '@/nav';
+import {
+  giveKeysToBoard,
+  handleLinkClick,
+  rememberDrawing,
+  takeKeysBack,
+} from '@/nav';
 
 /**
  * The one design board that runs, the one he woke. All of it is as it was then,
@@ -88,6 +93,8 @@ export const AwakeSheet = (props: AwakeSheetProps) => {
   const { image, sheet, src } = props.awake;
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [ isThere, setIsThere ] = useState(false);
+  /** it has his keys; once he is elsewhere on the page it runs on, but takes no focus until he presses it again */
+  const [ isUsed, setIsUsed ] = useState(true);
   const zoom = useViewportStore(({ transform }) => transform[ 2 ]);
 
   // this window can't look in, and hears one thing from it
@@ -102,8 +109,14 @@ export const AwakeSheet = (props: AwakeSheetProps) => {
     return () => window.removeEventListener('message', listen);
   }, []);
   useEffect(() => {
-    if (src !== undefined) frameRef.current?.focus({ preventScroll: true });
-  }, [ src ]);
+    const { current: frame } = frameRef;
+    if (!frame || !isUsed) return;
+    giveKeysToBoard({ frame, leave: () => setIsUsed(false) });
+    frame.focus({ preventScroll: true });
+
+    // it can say his Esc itself, and his next Enter would tick the comment that is open
+    return takeKeysBack;
+  }, [ isUsed, src ]);
 
   return (
     <ViewportPortal>
@@ -124,6 +137,7 @@ export const AwakeSheet = (props: AwakeSheetProps) => {
             ref = { frameRef }
             className = 'block origin-top-left border-0'
             height = { props.awake.h }
+            inert = { !isUsed }
             // it keeps the lock wherever the board leads it (ADR-0006)
             sandbox = 'allow-scripts'
             src = { src }
@@ -139,6 +153,16 @@ export const AwakeSheet = (props: AwakeSheetProps) => {
               if (document.activeElement === currentTarget)
                 currentTarget.contentWindow?.focus();
             } }
+          />
+        ) }
+        { isUsed || !props.canPress ? null : (
+          <button
+            aria-label = { `use ${ props.awake.title } again` }
+            className = 'absolute inset-0'
+            tabIndex = { -1 }
+            title = 'press to use it again'
+            type = 'button'
+            onClick = { () => setIsUsed(true) }
           />
         ) }
       </div>

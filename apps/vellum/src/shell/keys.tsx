@@ -101,7 +101,7 @@ export const Keys = (props: { shows: 'asks' | 'canvas' | 'comments' }) => {
               <dt>
                 <Kbd>a</Kbd>
               </dt>
-              <dd>replay: another round of a question</dd>
+              <dd>replay: ask for another proposal</dd>
               <dt>
                 <Kbd>⌘</Kbd>{ ' ' }
                 <Kbd>
@@ -183,7 +183,7 @@ const CanvasKeys = () => {
       <dt className = 'flex items-center gap-1.5'>
         <Kbd>enter</Kbd> <Kbd>a</Kbd>
       </dt>
-      <dd>on an open question: tick it, or ask for another round</dd>
+      <dd>on an open question: tick it, or ask for another proposal</dd>
       <dt>
         <Kbd>r</Kbd>
       </dt>

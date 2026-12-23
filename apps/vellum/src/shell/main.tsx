@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRoot } from 'react-dom/client';
 import { ErrorBoundary } from 'react-error-boundary';
 
+import { guardAnswers } from '@/nav';
 import { guardDrops, sweepPictures } from '@/pictures';
 import { devCrash } from '@/shell/dev-crash.ts';
 import { NewBuild } from '@/shell/new-build';
@@ -20,6 +21,7 @@ darkQuery.addEventListener('change', applyTheme);
 // a store that is blocked or gone has nothing to sweep
 sweepPictures().catch(() => {});
 guardDrops(window);
+guardAnswers();
 copyWholeLinks();
 
 const RootCrash = () => {

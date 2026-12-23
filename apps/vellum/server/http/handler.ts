@@ -1,31 +1,31 @@
 import { readFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 
-import { canvasName } from '../../wire/index.ts';
+import { boardFiles, canvasName, LED_HERE } from '../../wire/index.ts';
 import type { Health } from '../../wire/index.ts';
-import { findBoard, openAwake, openPictures } from '../awake/index.ts';
-import { openCanvases } from '../canvas/index.ts';
-import { isInside } from '../inside.ts';
 import {
-  askAgain,
-  boardsDirOf,
-  jobPictures,
-  readAsks,
-} from '../store/index.ts';
+  findBoard,
+  openAwake,
+  openPictures,
+  openSeals,
+} from '../awake/index.ts';
+import { openCanvases } from '../canvas/index.ts';
+import { jobPictures } from '../store/index.ts';
 import { routeAddedPicture } from './added-picture.ts';
 import { sendAwake } from './awake-api.ts';
+import { sendBoard } from './boards-api.ts';
 import { routeCanvas } from './canvas-api.ts';
 import { openCanvasNews } from './canvas-news.ts';
 import {
   decoded,
   isAskedFromElsewhere,
+  isTabHost,
   isTrustedRequest,
   pathInside,
 } from './guards.ts';
 import { routeJob } from './job-api.ts';
 import { openJobs, streamChanges } from './jobs.ts';
-import type { OpenJob } from './jobs.ts';
 import { send, sendError, sendFile } from './respond.ts';
 
 /**
@@ -65,7 +65,7 @@ import { send, sendError, sendFile } from './respond.ts';
  *   GET  /api/canvases/<name>/boards/<id>/<theme>.png   a board's picture
  *   GET  /awake/<key>/               the page a picture of it is taken in
  *   GET  /awake/<key>/<file>         a file of a board that runs on a canvas, locked: `awake/awake.ts`
- *   GET  /boards/<job>/<file>        a board file, its assets, and `support.js` (the runtime)
+ *   GET  /boards/<job>/<seal>/<file>  a board file, its assets, `support.js` (the runtime) and our script, all locked: `boards-api.ts`; a link with no seal leads there, in a tab to `boards.localhost`
  *   GET  anything else               the built page
  *
  * Trust: the jobs folder comes from the server's own env, a job is one the
@@ -84,6 +84,7 @@ export const createVellum = (options: VellumOptions) => {
   });
   const news = openCanvasNews(options.canvases.repos);
   const awake = openAwake(options.runtime);
+  const sealOf = openSeals();
   const pictures = openPictures(awake);
 
   const route = async (req: IncomingMessage, res: ServerResponse) => {
@@ -92,7 +93,10 @@ export const createVellum = (options: VellumOptions) => {
     const isWait =
       searchParams.has('wait') && req.headers[ 'sec-fetch-site' ] === undefined;
     const [ , area = '', kind, name = '', ...rest ] = pathname.split('/');
-    if ([ 'api', 'boards' ].includes(area) && isAskedFromElsewhere(req))
+    // the name a board has in a tab: vellum itself is not there
+    if (area !== 'boards' && isTabHost(req.headers.host))
+      return send(res, 404, { error: 'only a design board is opened here' });
+    if (area === 'api' && isAskedFromElsewhere(req))
       return send(res, 403, { error: 'only vellum’s own page asks for that' });
     if (area === 'api' && kind === 'health')
       return send(res, 200, {
@@ -121,7 +125,13 @@ export const createVellum = (options: VellumOptions) => {
       )
         return;
 
-      return routeJob(job, rest.join('/'), req, res);
+      return routeJob(
+        job,
+        () => boardFiles(decoded(name), sealOf(decoded(name))),
+        rest.join('/'),
+        req,
+        res,
+      );
     }
     if (area === 'api' && kind === 'canvases') {
       const canvas = canvasName.safeParse(decoded(name));
@@ -151,10 +161,17 @@ export const createVellum = (options: VellumOptions) => {
       const job = await jobs.find(decoded(kind ?? ''));
       if (!job) return send(res, 404, { error: noJob(kind ?? '') });
 
-      return sendBoard(job, [ name, ...rest ].join('/'), options.runtime, res);
+      return sendBoard(
+        { ...options, sealOf },
+        job,
+        decoded(kind ?? ''),
+        [ name, ...rest ],
+        req,
+        res,
+      );
     }
 
-    return sendPage(options.dist, pathname, res);
+    return sendPage(options.dist, pathname, req, res);
   };
 
   return {
@@ -181,38 +198,13 @@ export const createVellum = (options: VellumOptions) => {
 
 const noJob = (name: string) => `no job named ${ decoded(name) }`;
 
-const sendBoard = async (
-  job: OpenJob,
+/** a path with no file behind it is a place in the page */
+const sendPage = async (
+  dist: string,
   path: string,
-  runtime: string,
+  req: IncomingMessage,
   res: ServerResponse,
 ) => {
-  // every board loads the canvas runtime as ./support.js
-  if (path === 'support.js') {
-    if (!(await sendFile(res, runtime, 'no-cache')))
-      send(res, 404, {
-        error: `no runtime at ${ runtime } — AGENTS.md: the runtime`,
-      });
-
-    return;
-  }
-  const dir = boardsDirOf(job.dir, await readAsks(job.dir));
-  const isSent = await askAgain(async () => {
-    const file = pathInside(dir, path);
-
-    return (
-      (file &&
-        // a link in the folder leads no further than the folder itself may
-        isInside(dirname(job.dir), file) &&
-        (await sendFile(res, file, 'no-store'))) ||
-      undefined
-    );
-  });
-  if (!isSent) send(res, 404, { error: `no board file ${ path }` });
-};
-
-/** a path with no file behind it is a place in the page */
-const sendPage = async (dist: string, path: string, res: ServerResponse) => {
   const file = pathInside(dist, path);
   const page = join(dist, 'index.html');
   // the page by its own file name is the page too, and has its lock, however the path is written; the disk takes INDEX.HTML for it
@@ -234,6 +226,8 @@ const sendPage = async (dist: string, path: string, res: ServerResponse) => {
   // led to this page itself, it would have its file opened here with vellum's rights
   const isSent = await sendFile(res, page, 'no-cache', {
     'content-security-policy': "frame-src 'self'; frame-ancestors 'none'",
+    // another page led the tab here, maybe on a key of his that was meant for it: the page can't see that itself
+    ...(isAskedFromElsewhere(req) ? { 'server-timing': LED_HERE } : {}),
   });
   if (!isSent)
     send(res, 503, { error: 'the page is not built: bun run page:build' });

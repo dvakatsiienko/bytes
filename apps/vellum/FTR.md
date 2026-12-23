@@ -194,7 +194,15 @@
 - ✅ a board made interactive
   - when dima clicks a board
   - then it takes hover and play; Esc returns to panning
-  - and `c`, `j`, `k`, `p`, `r`, the digits and Enter still work, unless he types in the board, or Enter is on a button of its own
+  - and `c`, `j`, `k`, `p` and `?` still work, unless he types in the board or has half a line typed beside it; what answers in his name, the digits, Enter, `r` and `a`, does so once the board let go of them, after a press on the page or a second with no key (dima, 2026-12-23)
+- ✅ a design opened in a tab
+  - given a link to a file of the boards folder, `localhost:5181/boards/cv/try.html`, in an ask or typed
+  - then it opens at `boards.localhost:5181`, drawn, with its query, and a page that shows other boards of that folder in frames works
+- ✅ a board can't act as vellum
+  - given a board whose script reads vellum, writes to it, tells it false keys and places, or leads its frame to vellum, to a neighbour or to an empty page
+  - when it is open in the loupe, in the list of jobs or in a tab by its link
+  - then no answer, comment or send is written and it reads no job; nothing it tells moves him or breaks the page, and the frame is back on its board within a second
+  - and with the server started again and a round announced meanwhile every board shows, and a half-typed line is still there
 
 - ✅ the list of jobs
   - given the server's jobs folder holds two jobs
@@ -248,11 +256,12 @@
   - then it reads «ready» at once, his words in the line go with it, and it goes with the next send; the same press takes it back, with no trace while no agent was told
   - and a hold of 1.1 s, or ⌘Enter, sends it at once; a hold let go late does nothing
   - and where the agent proposed nothing, a tick on words of his, typed with it or said before, reads «answered» on the page, and the agent is told to do what they say
-  - and «replay», key `a`, asks for another round, with his words or none; the agent's next question stands under the same number, with its own pick, and what he said to the one before is no answer to it
+  - and where the agent proposed nothing the tick reads «yes» until he writes words
+  - and «replay», key `a`, asks for another proposal, with his words or none; the agent's next question stands under the same number, with its own pick, and what he said to the one before is no answer to it
   - and what he says on one an agent resolved opens it again for an agent, ticked or not
   - and words he left in the line with no tick stay there, on one he ticked before too, through a reload too, and its row says «words, not ticked» and the bar names it, «not ticked: your words on #3», under the asks and on a drawing too: no file has them, the comment still waits for him, and no send takes them
   - and the next one that waits for him opens by itself, and a press in the first 0.4 s of that one, or of the list, answers and resolves nothing, nor one that comes that soon after the agent said more: his words stay in the line
-  - and a key pressed while a live board has the focus, or while a board on the drawing is awake, answers nothing
+  - and a key pressed while a live board has the focus, or while a board on the drawing is awake, answers nothing; a press on the page or Tab ends the live one, and the board he left takes no key from his line
   - given a dead server, a reload or a second tab between the tick and the send
   - then both land, once, in their order
   - given a tick on its way when the agent asks anew
@@ -375,7 +384,7 @@
   - given a comment on a board
   - then it holds to the whole part, and «open in the loupe» under it leads to that board there, where its elements take comments; neither a repo nor the job's folder gets a file by it
   - and the loupe says at its top how he gets back, «back to morning», and «1 comment there» when something is open on that board in the drawing; a click leads to the board there; it never stands under «comment», at 390 either
-  - decision: locked in on a canvas only, the loupe's boards stay as they are until their own piece (clio, 2026-12-23)
+  - decision: locked in as every board is, with an address that lives for one wake (clio, 2026-12-23)
 - ✅ no edit is lost, and none lands twice
   - given 20 edits at once and the server killed among them
   - then each one the command called saved is in the file once, one it called not saved is not, and one cut off says «unknown» with its id: the same command with `--edit <id>` is safe to run again

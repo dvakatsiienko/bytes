@@ -9,7 +9,8 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { createServer } from 'node:http';
+import type { IncomingMessage } from 'node:http';
+import { createServer, request } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
@@ -206,6 +207,62 @@ it('serves and reads no board outside the jobs folder, by a link or by its path'
   );
   expect(await get('/boards/speak/secret.txt')).toBe(404);
   expect(await get('/boards/shares/a.dc.html')).toBe(200);
+});
+
+it('gives a board to no other site, and to every page only locked', async () => {
+  const { boardFiles } = await (await fetch(`${ origin }${ jobApi('cv') }`)).json();
+  const ask = (path: string, headers: Record<string, string> = {}) =>
+    fetch(`${ origin }${ path }`, { headers, redirect: 'manual' });
+  const elsewhere = {
+    'sec-fetch-dest': 'empty',
+    'sec-fetch-site': 'cross-site',
+  };
+  expect((await ask('/boards/cv/a.dc.html', elsewhere)).status).toBe(403);
+  expect(
+    (await ask(boardFiles.replace(/.\/$/u, 'x/a.dc.html'), elsewhere)).status,
+  ).toBe(403);
+  // the seal of one job opens no other
+  expect(
+    (await ask(`${ boardFiles.replace('/cv/', '/speak/') }a.dc.html`, elsewhere))
+      .status,
+  ).toBe(403);
+  // what he said lies beside the boards, and a link would hand it to them
+  symlinkSync('..', join(root, 'cv/boards/up'));
+  const isHis = await ask(`${ boardFiles }up/asks.json`, elsewhere);
+  expect(isHis.status).toBe(404);
+  const own = await ask(`${ boardFiles }a.dc.html`, elsewhere);
+  expect([ own.status, await own.text() ]).toEqual([ 200, '<p id="ask-1"></p>' ]);
+
+  for (const path of [ `${ boardFiles }a.dc.html`, '/boards/cv/a.dc.html' ])
+    expect((await ask(path)).headers.get('content-security-policy')).toMatch(
+      /^sandbox allow-scripts;/u,
+    );
+  const typed = await ask('/boards/cv/a.dc.html?calm', {
+    'sec-fetch-dest': 'document',
+    'sec-fetch-site': 'none',
+  });
+  const { port } = new URL(origin);
+  expect([ typed.status, typed.headers.get('location') ]).toEqual([
+    302,
+    `http://boards.localhost:${ port }${ boardFiles }a.dc.html?calm`,
+  ]);
+  // and at that name there is no vellum
+  const inTab = async (path: string) => {
+    const call = request(`${ origin }${ path }`, {
+      headers: { host: `boards.localhost:${ port }` },
+    });
+    call.end();
+    const [ res ] = (await once(call, 'response')) as [IncomingMessage];
+    res.resume();
+
+    return res;
+  };
+  expect((await inTab(jobApi('cv'))).statusCode).toBe(404);
+  expect((await inTab('/cv')).statusCode).toBe(404);
+  expect((await inTab('/boards/cv/a.dc.html')).statusCode).toBe(403);
+  const there = await inTab(`${ boardFiles }a.dc.html`);
+  expect(there.statusCode).toBe(200);
+  expect(there.headers[ 'content-security-policy' ]).toMatch(/^frame-src /u);
 });
 
 it('follows every link of a job, whatever its name, and opens nothing outside', async () => {
