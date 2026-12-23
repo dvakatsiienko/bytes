@@ -33,6 +33,12 @@ export const typeLine = (
 };
 const typedHere = new Map<string, string>();
 
+/** he was in this line here: what it holds is this tab's to save, also what stood in it before a reload */
+export const holdLine = (name: string) => {
+  const draft = draftOf(name);
+  if (draft) typedHere.set(name, draft.key);
+};
+
 /** all tabs share a line: false once another one typed in it after this */
 export const isTypedHere = (name: string) =>
   draftOf(name)?.key === typedHere.get(name);

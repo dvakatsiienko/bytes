@@ -88,44 +88,48 @@ it('there and back are two lines, and only a fork shares one', () => {
   expect(wayOf(mixed, 'a2')?.[ 0 ]).not.toEqual(wayOf(mixed)?.[ 0 ]);
 });
 
-it('goes round every part of 100 random drawings, twice the same', () => {
-  // the same drawings on every run
-  const random = randomFrom(64);
+// the same drawings on every run
+const random = randomFrom(64);
 
-  for (let run = 0; run < 100; run += 1) {
-    const parts = new Map<string, Part>();
+// in four, each with a time limit of its own: a busy mac needs many times the usual second for all of them
+it.each([ 0, 25, 50, 75 ])(
+  'goes round every part of 25 random drawings, twice the same, from drawing %i',
+  (first) => {
+    for (let run = first; run < first + 25; run += 1) {
+      const parts = new Map<string, Part>();
 
-    for (let tries = 0; tries < 24; tries += 1) {
-      const part = box(4 * random(300), 4 * random(200), {
-        size: [ 120 + 4 * random(50), 52 + 20 * random(6) ],
-      });
-      const id = `${ random(5) === 0 ? 'c' : 'b' }${ tries + 1 }`;
-      const next = new Map([ ...parts, [ id, part ]]);
-      const rects = [ ...rectsOf(next).values() ];
-      const mine = rects.at(-1);
-      const isFree = rects
-        .slice(0, -1)
-        .every(
-          (one) =>
-            mine &&
-            (one.x + one.w + 32 <= mine.x ||
-              mine.x + mine.w + 32 <= one.x ||
-              one.y + one.h + 32 <= mine.y ||
-              mine.y + mine.h + 32 <= one.y),
-        );
-      if (isFree) parts.set(id, part);
+      for (let tries = 0; tries < 24; tries += 1) {
+        const part = box(4 * random(300), 4 * random(200), {
+          size: [ 120 + 4 * random(50), 52 + 20 * random(6) ],
+        });
+        const id = `${ random(5) === 0 ? 'c' : 'b' }${ tries + 1 }`;
+        const next = new Map([ ...parts, [ id, part ]]);
+        const rects = [ ...rectsOf(next).values() ];
+        const mine = rects.at(-1);
+        const isFree = rects
+          .slice(0, -1)
+          .every(
+            (one) =>
+              mine &&
+              (one.x + one.w + 32 <= mine.x ||
+                mine.x + mine.w + 32 <= one.x ||
+                one.y + one.h + 32 <= mine.y ||
+                mine.y + mine.h + 32 <= one.y),
+          );
+        if (isFree) parts.set(id, part);
+      }
+      const ids = [ ...parts.keys() ];
+
+      for (let index = 1; index <= 10; index += 1) {
+        const [ from = '', to = '' ] = [
+          ids[ random(ids.length) ],
+          ids[ random(ids.length) ],
+        ];
+        if (from !== to) parts.set(`a${ index }`, { from, to });
+      }
+      expect([ run, faultsOf(parts) ]).toEqual([ run, []]);
+      if (run % 25 === 0)
+        expect([ ...routesOf(parts) ]).toEqual([ ...routesOf(new Map(parts)) ]);
     }
-    const ids = [ ...parts.keys() ];
-
-    for (let index = 1; index <= 10; index += 1) {
-      const [ from = '', to = '' ] = [
-        ids[ random(ids.length) ],
-        ids[ random(ids.length) ],
-      ];
-      if (from !== to) parts.set(`a${ index }`, { from, to });
-    }
-    expect([ run, faultsOf(parts) ]).toEqual([ run, []]);
-    if (run % 50 === 0)
-      expect([ ...routesOf(parts) ]).toEqual([ ...routesOf(new Map(parts)) ]);
-  }
-});
+  },
+);

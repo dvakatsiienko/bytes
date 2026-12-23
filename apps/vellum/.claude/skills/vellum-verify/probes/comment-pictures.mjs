@@ -335,6 +335,33 @@ if (part === 'line') {
     wordless,
   );
 
+  const left = await ask('And after a reload?');
+  open(left);
+  press(await lineAt());
+  type('from before');
+  await drag([ one ], await lineAt());
+  await withPictures(1);
+  ab('reload');
+  ab('wait', '[data-line]');
+  await withPictures(1);
+  press(await lineAt());
+  js(() => {
+    document.activeElement.dispatchEvent(
+      new FocusEvent('focusout', { bubbles: true }),
+    );
+  });
+  await rest(200);
+  // the page alone goes, while he is in the other window
+  ab('open', 'about:blank');
+  open(left);
+  const kept = await lastOf(left, (word) => word?.by === 'dima');
+  check(
+    'reloaded, then left for another window and closed: the words and the picture from before the reload are saved',
+    kept?.text === 'from before' && kept.pictures?.length === 1,
+    kept,
+    await wordsOf(left),
+  );
+
   const third = await ask('And with both at once?');
   open(third);
   press(await lineAt());

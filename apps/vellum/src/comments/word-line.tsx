@@ -12,6 +12,7 @@ import {
 import type { Draft } from '@/comments/drafts.ts';
 import {
   draftOf,
+  holdLine,
   isEmpty,
   isTypedHere,
   takeOutPicture,
@@ -29,6 +30,10 @@ export const WordLine = (props: WordLineProps) => {
   const isOver = useFilesOver();
   const { count: adding } = useAdding(name);
   const [ away, setAway ] = useState(0);
+  const waitForHim = () => {
+    holdLine(name);
+    setAway(Date.now());
+  };
   useEffect(() => {
     // the view is still on its way there: the browser must not scroll to the line by itself
     if (isFocused) lineRef.current?.focus({ preventScroll: true });
@@ -71,7 +76,7 @@ export const WordLine = (props: WordLineProps) => {
         // on to a picture of his own
         if (event.currentTarget.contains(event.relatedTarget)) return;
         // the field stays the page's own while another window is in front
-        if (document.activeElement === event.target) setAway(Date.now());
+        if (document.activeElement === event.target) waitForHim();
         else props.onLeave();
       } }
       onDragOver = { (event) => {
@@ -85,7 +90,8 @@ export const WordLine = (props: WordLineProps) => {
         lineRef.current?.focus({ preventScroll: true });
         add([ ...event.dataTransfer.files ]);
         // the other window may still be in front: his time starts anew
-        setAway(document.hasFocus() ? 0 : Date.now());
+        if (document.hasFocus()) setAway(0);
+        else waitForHim();
       } }
       onFocus = { () => {
         setAway(0);

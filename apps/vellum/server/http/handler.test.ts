@@ -408,10 +408,41 @@ it('keeps a picture before the words that name it, and hands it back as its byte
   const job = await (await fetch(`${ origin }${ jobApi('cv') }`)).json();
   expect(job.comments[ 0 ].words.at(-1).pictures).toEqual([ nameOf(1) ]);
 
+  expect(await say('three', nameOf(1), 'designer')).toMatchObject({
+    why: 'only dima adds pictures',
+  });
+
   const shown = await fetch(`${ origin }${ addedPicture('cv', nameOf(1)) }`);
   expect(Buffer.from(await shown.arrayBuffer()).equals(PNG)).toBe(true);
   expect(shown.headers.get('content-type')).toBe('image/png');
   expect(shown.headers.get('x-content-type-options')).toBe('nosniff');
+
+  // made a page by somebody since: it is no picture any more
+  const file = join(root, 'cv/replies/pictures', nameOf(1));
+  writeFileSync(file, '<script>1</script>');
+  const turned = await fetch(`${ origin }${ addedPicture('cv', nameOf(1)) }`);
+  expect(turned.status).toBe(404);
+  writeFileSync(file, PNG);
+});
+
+it('changes the pictures of a comment with its words, and leaves them when the new words name none', async () => {
+  const reword = async (id: string, pictures?: string[]) => {
+    await fetch(`${ origin }${ jobApi('cv', 'comments') }`, {
+      body: JSON.stringify({
+        by:     'dima',
+        writes: [{ comment: 1, id, kind: 'reword', pictures, text: id }],
+      }),
+      headers: { 'content-type': 'application/json' },
+      method:  'POST',
+    });
+    const job = await (await fetch(`${ origin }${ jobApi('cv') }`)).json();
+    const [{ pictures: now, text }] = job.comments[ 0 ].words;
+
+    return [ text, now ];
+  };
+  expect(await reword('with', [ nameOf(1) ])).toEqual([ 'with', [ nameOf(1) ]]);
+  expect(await reword('kept')).toEqual([ 'kept', [ nameOf(1) ]]);
+  expect(await reword('without', [])).toEqual([ 'without', []]);
 });
 
 it.each([
