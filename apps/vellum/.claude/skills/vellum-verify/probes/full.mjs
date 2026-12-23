@@ -101,7 +101,9 @@ const plant = async (inLocal, onDisk) => {
       const asked = indexedDB.open('unsaved-words', 1);
       asked.addEventListener('success', () => {
         const change = asked.result.transaction('words', 'readwrite');
-        change.objectStore('words').put(made(far), [ 'unsaved-notes', name ]);
+        // null: thrown away, as the build before wrote it
+        if (far !== undefined)
+          change.objectStore('words').put(made(far), [ 'unsaved-notes', name ]);
         change.addEventListener('complete', () => asked.result.close());
       });
     },
@@ -214,6 +216,46 @@ if (part === 'disk') {
   check(
     'an older build wrote no time: both stay',
     box() === 'and on its disk\nsaid in the old build',
+    box(),
+  );
+
+  await plant({ text: 'sent in the old build' }, null);
+  await reload();
+  await rest(700);
+  const isGone = box() === '';
+  await reload();
+  await rest(700);
+  check(
+    'sent or rubbed out in the old build with no room, they do not come back',
+    isGone && box() === '',
+    box(),
+  );
+
+  await say('told late');
+  js(() => {
+    window.lateLine = Object.entries(
+      JSON.parse(localStorage.getItem('unsaved-notes')),
+    );
+  });
+  focus();
+  ab('press', 'Meta+a');
+  js(() => document.activeElement.select());
+  ab('press', 'Backspace');
+  await rest(300);
+  js(() => {
+    const tab = new BroadcastChannel('unsaved-notes');
+    tab.postMessage({
+      isStored: false,
+      lines:    window.lateLine.map(([ name, draft ]) => [
+        name,
+        { at: draft.at, draft },
+      ]),
+    });
+  });
+  await rest(500);
+  check(
+    'a tab that slept tells of a line that is gone since: it stays gone',
+    box() === '',
     box(),
   );
 
