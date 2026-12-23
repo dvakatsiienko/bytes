@@ -10,6 +10,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { parse } from 'yaml';
+import { z } from 'zod';
 
 import { buildContent } from './content-build.ts';
 import { contentSchema, sourceSchema } from './content-schema.ts';
@@ -31,6 +32,13 @@ if (!existsSync(SOURCE)) {
   console.log('content: no cv-source.yaml on this machine, nothing to compare');
   process.exit(verb === 'check' ? 0 : 1);
 }
+
+process.on('uncaughtException', (error) => {
+  console.error(
+    `content: ${ error instanceof z.ZodError ? z.prettifyError(error) : error.message }`,
+  );
+  process.exit(1);
+});
 
 const rawSource: unknown = parse(readFileSync(SOURCE, 'utf8'));
 const fresh = buildContent(rawSource, readFileSync(CAREER_NOTE, 'utf8'));

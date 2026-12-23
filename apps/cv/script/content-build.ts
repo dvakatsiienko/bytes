@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import type { Content } from './content-schema.ts';
 import { contentSchema, sourceSchema } from './content-schema.ts';
 
@@ -19,12 +21,12 @@ export const buildContent = (
 
   const content = {
     apps:      source.cover.apps,
-    earlier:   source.earlier.map((job) => without(job, 'draft')),
+    earlier:   source.earlier.map(settled),
     education: source.education.map((school) =>
       without(school, 'logos_stacked'),
     ),
     email:      source.email,
-    experience: source.experience.map((job) => without(job, 'draft')),
+    experience: source.experience.map(settled),
     kinds:      Object.fromEntries(
       Object.entries(source.stack_kinds).flatMap(([ kind, tools ]) => {
         return tools.map((tool) => [ tool, kind ]);
@@ -78,6 +80,21 @@ const hide = (content: object, hides: readonly Hide[]): unknown => {
 
 const inJson = (text: string) => JSON.stringify(text).slice(1, -1);
 
+/** a draft goes to the site only in the words he picked: once one of them changes, its mark is another */
+const settled = ({ draft, draft_picked: picked, ...job }: Draftable) => {
+  const mark = createHash('sha256')
+    .update(JSON.stringify(job))
+    .digest('hex')
+    .slice(0, 8);
+  if (draft && picked !== mark) {
+    throw new Error(
+      `«${ job.company }» is a draft in words dima has not picked; once he has: draft_picked: "${ mark }"`,
+    );
+  }
+
+  return job;
+};
+
 const without = (entry: object, key: string) => {
   return Object.fromEntries(
     Object.entries(entry).filter(([ name ]) => name !== key),
@@ -120,6 +137,8 @@ const MONTHS = [
   'Nov',
   'Dec',
 ];
+
+type Draftable = ReturnType<typeof sourceSchema.parse>[ 'experience' ][ number ];
 
 interface Hide {
   instead: string;

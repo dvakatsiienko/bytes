@@ -47,6 +47,7 @@
 - ✅ `bun run content:write` makes the site's words anew
   - makes: `src/content.ts`, from dima's private cv source and the start dates in his career note
   - given a field in either file that the script's list does not hold, then nothing is written and the field is named
+  - given a job marked as a draft, then it passes only in the very words dima picked on a board; one changed word stops the script by name
   - given a name the source keeps off the site, then the site's own words stand in its place
   - decision: bytes is public and the source is private, so the script holds a list of what may pass, never of what may not
 - ✅ `bun run content:check` turns red when a word was forgotten

@@ -34,6 +34,22 @@ test('a hidden name never comes through: swapped, or the run stops', () => {
   expect(() => buildContent(marked, NOTE)).toThrow(/still shows/);
 });
 
+test('a draft passes only in the very words he picked', () => {
+  const draft = { ...job, draft: true };
+  const asked = () => buildContent({ ...source, experience: [ draft ] }, NOTE);
+  expect(asked).toThrow(/«Agency» is a draft/);
+
+  const mark = /draft_picked: "(\w+)"/.exec(String(attempt(asked)))?.[ 1 ];
+  const picked = { ...draft, draft_picked: mark };
+  expect(
+    buildContent({ ...source, experience: [ picked ] }, NOTE).experience,
+  ).toEqual(buildContent(source, NOTE).experience);
+  const reworded = { ...picked, title: 'Lead' };
+  expect(() =>
+    buildContent({ ...source, experience: [ reworded ] }, NOTE),
+  ).toThrow(/is a draft/);
+});
+
 test('a start date is read from its own section, a month alone starts on its first day', () => {
   expect(buildContent(source, NOTE).years).toEqual([
     { name: 'React', since: '2016-12-01' },
@@ -43,6 +59,14 @@ test('a start date is read from its own section, a month alone starts on its fir
     buildContent(source, NOTE.replace('- React: Dec', '- React: about')),
   ).toThrow(/React/);
 });
+
+const attempt = (run: () => unknown) => {
+  try {
+    return run();
+  } catch (error) {
+    return error;
+  }
+};
 
 const NOTE = `# Jobs
 - React: Jan 2001 (not this one)

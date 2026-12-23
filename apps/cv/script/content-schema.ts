@@ -52,7 +52,11 @@ const variant = z.strictObject({
   summary:  z.string(),
   tagline:  z.string(),
 });
-const draftable = job.extend({ draft: z.boolean().optional() });
+const draftable = job.extend({
+  draft:        z.boolean().optional(),
+  /** the mark of the very words dima picked on a board */
+  draft_picked: z.string().optional(),
+});
 
 export const sourceSchema = z.strictObject({
   cover: z.strictObject({
