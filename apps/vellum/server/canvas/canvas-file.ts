@@ -132,6 +132,8 @@ const isJson = (text: string) => {
   }
 };
 
+/** no drawing of anybody's, and few enough for a function that calls itself once a section */
+const DEEPEST = 100;
 const nestingSlip = (canvas: Canvas, id: string, part: Part) => {
   if (isArrow(part)) {
     const end = [ part.from, part.to ].find((one) => kindOf(one) === 'arrow');
@@ -142,6 +144,7 @@ const nestingSlip = (canvas: Canvas, id: string, part: Part) => {
 
   for (let at = part.in; at !== undefined;) {
     if (around.has(at)) return 'sits inside itself';
+    if (around.size > DEEPEST) return `sits more than ${ DEEPEST } sections deep`;
     around.add(at);
     const section = canvas.get(at);
     if (!section) return `sits in ${ at }, which is not there`;

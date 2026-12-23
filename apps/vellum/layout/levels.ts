@@ -322,7 +322,10 @@ export const faultsSeen = (parts: Parts, waysOf = routesOf): Fault[] => {
   );
   const ways = [
     new Set<string>(),
-    ...levels.map((id) => new Set(levelsFor(parts, id))),
+    // a branch can bring thousands of them, and each look costs as much as the whole drawing
+    ...(levels.length > MOST_LOOKS
+      ? []
+      : levels.map((id) => new Set(levelsFor(parts, id)))),
     ...(levels.length > 1 ? [ new Set(levels) ] : []),
   ];
   const all = new Map<string, Fault>();
@@ -336,6 +339,7 @@ export const faultsSeen = (parts: Parts, waysOf = routesOf): Fault[] => {
 
   return [ ...all.values() ];
 };
+const MOST_LOOKS = 100;
 
 /** the top view or the section that holds more than a look takes in; only a drawing that has a level is held to it */
 export const tooFull = (parts: Parts) => {

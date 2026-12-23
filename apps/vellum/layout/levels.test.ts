@@ -201,6 +201,7 @@ it.each([
   [ 'an arrow to an arrow', 'b11 -> a1', 'no part a1' ],
   [ 'an arrow to one that goes', 'gone b11\nb12 -> b11', 'no part b11' ],
   [ 'one that goes and is drawn', 'gone b11\nbox b11: anew', 'goes by this' ],
+  [ 'more of a part, with no words', 'about b11:', 'says nothing about it' ],
   [ 'a wrap of one that is there', 'section w: wrap\n  box b11', '--in puts it' ],
   [ 'a level said as a section', 'section s11: other', 's11 is a level' ],
   [ 'a section said as a level', 'level s12: other', 's12 is a section' ],

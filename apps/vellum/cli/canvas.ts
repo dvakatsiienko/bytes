@@ -241,8 +241,15 @@ const show = async (name: string) => {
     );
 };
 
+/** whole, and on one line for whoever reads it: json leaves two signs that end a line as they are */
+const quoted = (words: string) =>
+  JSON.stringify(words).replaceAll(
+    /[\p{Zl}\p{Zp}]/gu,
+    (sign) => `\\u${ sign.charCodeAt(0).toString(16) }`,
+  );
+
 const describePart = (id: string, part: CanvasPart) => {
-  const text = part.text ? ` ${ JSON.stringify(part.text) }` : '';
+  const text = part.text ? ` ${ quoted(part.text) }` : '';
   if ('from' in part)
     return `${ id } ${ part.from } → ${ part.to }${ part.line ? ` ${ part.line }` : '' }${ text }`;
   const more = [
@@ -250,12 +257,10 @@ const describePart = (id: string, part: CanvasPart) => {
     part.in && ` in ${ part.in }`,
     'look' in part && part.look && ` ${ part.look }`,
     isLevel(part) && ' level',
-    'board' in part && ` shows ${ JSON.stringify(part.board) }`,
+    'board' in part && ` shows ${ quoted(part.board) }`,
   ];
 
-  const about = part.description
-    ? `, about ${ JSON.stringify(part.description) }`
-    : '';
+  const about = part.description ? `, about ${ quoted(part.description) }` : '';
 
   return `${ id } at ${ part.at.join() } size ${ part.size.join() }${ more.filter(Boolean).join('') }${ text }${ about }`;
 };
