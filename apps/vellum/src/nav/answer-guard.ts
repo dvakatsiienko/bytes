@@ -15,49 +15,42 @@ let held: { at: number; isLive: boolean } | undefined;
 export const giveKeysToBoard = (board?: Used) => {
   held = { at: performance.now(), isLive: true };
   if (!board) return;
-  // he went from one board right into another, by Tab
-  if (used && used.frame !== board.frame) left.add(used.frame);
   used = board;
-  left.delete(board.frame);
 };
 
 interface Used {
   frame: HTMLIFrameElement;
   leave: () => void;
 }
+/** the one he is in; the browser lets one he was in before take the focus for a while */
 let used: Used | undefined;
-/** each one he used and left, until it runs anew: for a while the browser still lets it take the focus */
-const left = new Set<HTMLIFrameElement>();
 const endBoard = () => {
   if (!used) return;
-  const { frame, leave } = used;
+  const { leave } = used;
   used = undefined;
-  left.add(frame);
   leave();
 };
 
-/** a line was left: by him, or did a board he left take the focus? then his words are not finished, and nothing is saved */
+/** a line was left: by him, or did a board take the focus? then his words are not finished, and nothing is saved */
 export const onceLeft = (field: Element, save: () => void) => {
-  if (left.size === 0 || (pressed && !field.contains(pressed.on)))
-    return save();
+  if (isLeaving) return save();
   const lostAt = performance.now();
   setTimeout(() => {
-    if (takenAt < lostAt) save();
+    if (takenAt < lostAt && document.activeElement !== field) save();
   }, TAKEN_MS);
 };
-/** his last press or key that leaves a line, for as long as a line left then was left by it */
-let pressed: { on: Node } | undefined;
+/** while a key of his that leaves a line does so */
+let isLeaving = false;
 let takenAt = Number.NEGATIVE_INFINITY;
-/** it runs anew, and one that he has not used since takes no focus; his line has the focus back */
+/** a board he is not in took the focus: its page ends here and now and a new one starts, and his line has the focus back */
 const takeBack = (frame: HTMLIFrameElement, field: HTMLElement | undefined) => {
   takenAt = performance.now();
   // it said that he left, and took his keys again: what he types may be meant for it however long he waits, until he presses here
   held = { at: takenAt, isLive: true };
+  // a frame put in its place again has no moment in which the old page still runs, as a new address would leave it
+  frame.parentNode?.insertBefore(frame, frame.nextSibling);
   setTimeout(() => {
-    left.delete(frame);
-    frame.contentWindow?.location.replace(frame.src);
     if (field?.isConnected) field.focus({ preventScroll: true });
-    else frame.blur();
   });
 };
 /** the browser tells of the board a moment after it tells of the line */
@@ -75,13 +68,6 @@ export const takeKeysBack = () => {
 /** before every other listener of the page */
 export const guardAnswers = () => {
   let isPressHeld = false;
-  const mark = (on: Node, lasts: number) => {
-    const now = { on };
-    pressed = now;
-    setTimeout(() => {
-      if (pressed === now) pressed = undefined;
-    }, lasts);
-  };
   // his Enter in a board in a tab can lead that tab here, and his next one would answer what he never read
   const [ arrival ] = performance.getEntriesByType(
     'navigation',
@@ -92,10 +78,9 @@ export const guardAnswers = () => {
   }
   window.addEventListener(
     'pointerdown',
-    ({ isTrusted, target }) => {
+    ({ isTrusted }) => {
       isPressHeld = performance.now() - steppedAt < UNREAD_MS;
       if (!isTrusted) return;
-      if (target instanceof Node) mark(target, UNREAD_MS);
       if (!isPressHeld) held = undefined;
       // a button that keeps the focus where it is would leave it in the board
       if (document.activeElement instanceof HTMLIFrameElement)
@@ -144,7 +129,7 @@ export const guardAnswers = () => {
   window.addEventListener('blur', () => {
     const { activeElement: frame } = document;
     if (!(frame instanceof HTMLIFrameElement)) return;
-    if (frame.inert || left.has(frame))
+    if (frame.inert || frame !== used?.frame)
       takeBack(
         frame,
         field && performance.now() - field.at < TAKEN_MS ? field.on : undefined,
@@ -157,9 +142,11 @@ export const guardAnswers = () => {
       // Enter on a button is a click with no pointer before it
       if (event.isTrusted) {
         isPressHeld = false;
-        // a key leaves the line at once or not at all; any other one says that he is still in it
-        if (canLeave(event)) mark(document, 0);
-        else pressed = undefined;
+        // a key leaves the line at once or not at all
+        isLeaving = canLeave(event);
+        setTimeout(() => {
+          isLeaving = false;
+        });
       }
       if (!held || isTyping(event.target)) return;
       if (event.isTrusted && (event.key === 'Tab' || event.key === 'Escape')) {
