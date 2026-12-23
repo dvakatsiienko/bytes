@@ -21,7 +21,7 @@ export const TickButton = (props: TickButtonProps) => {
     if (isSent) return 'sent';
     if (isTicked) return 'ready';
 
-    return props.isRoundEnd ? 'send the round' : 'tick';
+    return props.sends ?? 'tick';
   })();
 
   return (
@@ -36,7 +36,7 @@ export const TickButton = (props: TickButtonProps) => {
         'key relative h-11 min-w-22 overflow-hidden rounded-xl',
         props.className,
         // it is lit only when a tap already sends
-        props.isRoundEnd && 'key-lit',
+        props.sends && 'key-lit',
       ) }
       title = {
         isTicked
@@ -71,17 +71,18 @@ export const TickButton = (props: TickButtonProps) => {
 
 export interface TickButtonProps {
   /** there is something to say yes to */
-  canTick:     boolean;
-  className?:  string;
+  canTick:    boolean;
+  className?: string;
   /** the line that says why the tick is off */
-  hintId:      string;
+  hintId:     string;
   /** what a hold is about: once it changes, the hold ends */
-  holding:     string;
+  holding:    string;
   /** ticked, and an agent has it */
-  isSent:      boolean;
+  isSent:     boolean;
   /** words in the line are not in the answer yet, so then it is not: the next press ticks them too */
-  isTicked:    boolean;
-  onTick:      (sendNow: boolean) => void;
-  onUntick:    () => void;
-  isRoundEnd?: boolean;
+  isTicked:   boolean;
+  onTick:     (sendNow: boolean) => void;
+  onUntick:   () => void;
+  /** what a tap sends already, in the button's own words */
+  sends?:     string | undefined;
 }

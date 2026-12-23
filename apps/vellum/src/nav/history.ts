@@ -46,6 +46,8 @@ export const IN_PLACE = { isInPlace: true };
 export const handleRowClick = (event: MouseEvent, path: string) => {
   if (
     isPlain(event) &&
+    // the hint of a link in it lies over the page
+    event.currentTarget.contains(event.target as Node) &&
     !(event.target as Element).closest('a, button, textarea') &&
     getSelection()?.isCollapsed !== false
   )

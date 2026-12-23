@@ -44,7 +44,7 @@ turned it red once — swap that line, run the check, put the line back. A chang
 proven the same way. `broken` and `parallel` write to the job, so `walk` runs first; a walk after
 them needs a fresh `start`.
 
-- `$K typed 5291 <job> <pid>` — **typed words**, 7 checks: a half-typed line through a reload, another ask, a press on
+- `$K typed 5291 <job> <pid>` — **typed words**, 8 checks: a half-typed line through a reload, another ask, a press on
   the desk, Enter, a dead server the tick outlives, and a reused ask id, and an open page through a restart. It stops the server `<pid>` and starts its own, whose
   pid it prints: `stop` that one. It answers asks, so it wants a fresh `start`.
   - red: `src/drafts/index.ts` `localStorage.setItem(storeKey, text)` taken out → `🐞 typed words, a reload — «»`
@@ -63,6 +63,9 @@ them needs a fresh `start`.
   with no tick, a next round, keys alone, a key while a board has the focus, a dead server with a second tab, a tick on the round before
   - red: `src/comments/comment-panel.tsx` `if (document.activeElement instanceof HTMLIFrameElement) return true;` taken out → `🐞 a key while a board has the focus`;
     `src/outbox/unsaved-presses.tsx` `isGone || isMark(press)` → `isGone` → `🐞 a tick pressed on the round before`
+- `$K words 5931` — **web links in vellum's words, and the card of a why**, 18 checks, about 25 s: a press, the keys, a hover, a copy, a half-typed line, a given note,
+  a closed row, the three-line fold, a drawing. It starts and stops a server of its own
+  - red: `src/words/linked-words.tsx` `target = '_blank'` taken out → `🐞 a press opens a new tab`; `onMouseDown` taken out → `🐞 words half typed stay in the line`
 - `$K comment-pictures 5711` — **the pictures he adds**, 19 checks, about 20 s: a full browser, a real drag by chrome's own protocol, a paste, one taken out,
   refusals, a drop beside the line, another window, a reload, the agent's paths; a dead server with two of 15 MB, one killed in the middle, two pages. A new comment on a drawing takes one in `$K canvas`.
   - red: `src/shell/main.tsx` `guardDrops();` taken out → `🐞 a drop beside the line`; `src/comments/adding.ts` `if (!line || line.count === 0) return false;` → `return false;` → `🐞 Enter pressed right behind a paste` and `🐞 a resolve and a way out`
@@ -71,6 +74,11 @@ them needs a fresh `start`.
   - red: `server/store/job-view.ts` `threads.locked.has(thread)` → `false` → `🐞 an answer whose pin went away`; `src/http/index.ts` `503` → `599` → `🐞 a press on a half-written asks.json waits`
 - `$K line 5299` — **the line from the panel to the spot**, 3 checks, about 25 s: read after every paint of a pinch, a drag, two glides and a scroll, at
   three zooms: one piece, ends on the ring, or on an arrow at the edge the spot lies behind. red: draw it in `requestAnimationFrame` on a move
+- `$K full 5941` — **a browser with no room left**, 21 checks, about 35 s: one job in two tabs, words an earlier or older page left on the disk, a disk that is slow or never answers
+  - red: `src/drafts/index.ts` `channel?.postMessage(` taken out → `🐞 and the first follows the second`; `isTakenBack = true` with `before.clear()` above it → `🐞 and what the disk held stands beside it`
+- `$K edit 5951` — **a note he gave, changed**, 16 checks, about 30 s: before and after the designer read it, half changed over a reload, rubbed out,
+  «keep the old words», a note alone and «you decide», a long one, words pasted just after the tick and too late
+  - red: `src/asks/use-after-tick.ts` `if (performance.now() - ticked.at > LATE_MS) return;` taken out → `🐞 after five seconds a paste`; `src/asks/ask-order.ts` `isOwnAnswer` → `false` → `🐞 a note with no option, ticked`
 - `$K undo 5299` — **what he throws away comes back**, and the list under his hand, 14 checks, about 40 s: a click and a drag on a
   closed row, the panel put away and back, `r`, a comment taken back, a press thrown away, an offer that ends
   - red: `src/nav/history.ts` `getSelection()?.isCollapsed !== false` → `true` → `🐞 a drag over a closed question`;
@@ -95,7 +103,7 @@ them needs a fresh `start`.
   tree with no jobs folder, two commands at once, the list of jobs, a line left by the logo, a tab in the
   background, a job folder that comes back, older code. It starts and stops its own server, so it needs no `start`.
   - red: `src/asks/client.ts` `isHidden ? HIDDEN_MS : ` taken out → `🐞 a tab in the background`;
-    `src/asks/use-save-answer.ts` `() => () => saveLast()` → `() => () => {}` → `🐞 typed words, the list of jobs`
+    `src/asks/drafts.ts` `isSent === false` → `false` → `🐞 notes` in `walk`
 - `$K broken 5291 <job>` — **a broken asks.json**: plants invalid json; an open page keeps its asks under a
   banner, a cold one says «vellum cannot read the job» (before step 47 «loupe cannot read the job»); restores the file byte for byte (`cmp`) and waits for the asks to come back.
   - red: `src/shell/loupe.tsx` `if (!job.data)` → `if (job.isError)` — the open page loses its asks →

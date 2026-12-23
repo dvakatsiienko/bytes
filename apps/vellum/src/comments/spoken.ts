@@ -1,9 +1,10 @@
 import type { Address } from '../../wire/index.ts';
+import { plainWords } from '@/words';
 
 /** an element as he would call it: «stop button in header», never «header › svg» */
 export const spokenName = ({ kind, label, path, spoken, text }: Address) => {
   // a part of a canvas has no tag, and the server says it whole
-  if (kind === '' && spoken) return spoken;
+  if (kind === '' && spoken) return plainWords(spoken);
   // a part with much in it has no name in its words: its place says more
   const isGlued = label === '' && !READS.has(kind) && text.length > GLUED;
   const words = isGlued ? '' : shortOf(label || spoken || text);
@@ -24,7 +25,7 @@ export const spokenName = ({ kind, label, path, spoken, text }: Address) => {
 
 /** «stopF5» is a word and the key beside it */
 const shortOf = (words: string) => {
-  const apart = words.replaceAll(/(\p{Ll})(?=\p{Lu}\d)/gu, '$1 ');
+  const apart = plainWords(words).replaceAll(/(\p{Ll})(?=\p{Lu}\d)/gu, '$1 ');
 
   return apart.length > LONG ? `${ apart.slice(0, LONG).trim() }…` : apart;
 };

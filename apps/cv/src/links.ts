@@ -1,7 +1,7 @@
 export const LINK_X_COM_CHAT = 'https://x-com-chat.vercel.app';
 
 export const ADDRESS_EMAIL_PERSONAL = 'imagnum.satellite@gmail.com';
-export const ADDRESS_TELEGRAM_PERSONAL = 'https://t.me/shining1488';
+export const ADDRESS_TELEGRAM_PERSONAL = 'https://t.me/shining1477';
 export const ADDRESS_LINKEDIN_PERSONAL =
   'https://www.linkedin.com/in/dmytro-vakatsiienko-a20271100';
 export const ADDRESS_GITHUB_PERSONAL = 'https://github.com/dvakatsiienko';

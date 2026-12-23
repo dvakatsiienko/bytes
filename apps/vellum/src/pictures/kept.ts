@@ -1,4 +1,5 @@
 import { kindOfPicture, MOST_BYTES } from '../../wire/index.ts';
+import { createDisk, onWordsDisk } from '@/disk';
 
 /**
  * The pictures dima added to words that the server does not have yet. Each is
@@ -52,49 +53,28 @@ export const letGoOf = (names: readonly string[]) =>
 /** what he took out of a line or threw away stays for an undo; a week later it goes, unless a line or a press names it */
 export const sweepPictures = async () => {
   const names = await inStore('readonly', (store) => store.getAllKeys());
+  // a line can stand there alone
+  const lines = JSON.stringify(
+    await onWordsDisk('readonly', (store) => store.getAll()),
+  );
 
   for (const name of names.map(String)) {
     const kept = (await inStore('readonly', (store) => store.get(name))) as
       | Kept
       | undefined;
-    const isNamed = Object.keys(localStorage).some((key) =>
-      localStorage.getItem(key)?.includes(name),
-    );
+    const isNamed =
+      lines.includes(name) ||
+      Object.keys(localStorage).some((key) =>
+        localStorage.getItem(key)?.includes(name),
+      );
     if (kept && !isNamed && kept.at < Date.now() - WEEK_MS)
       await letGoOf([ name ]);
   }
 };
 const WEEK_MS = 7 * 24 * 60 * 60_000;
 
-/** one call on the store, over once it is on the disk */
-const inStore = async <T>(
-  mode: IDBTransactionMode,
-  ask: (store: IDBObjectStore) => IDBRequest<T>,
-): Promise<T> => {
-  const db = await opened();
-  try {
-    return await new Promise((resolve, reject) => {
-      const change = db.transaction(STORE, mode, { durability: 'strict' });
-      const request = ask(change.objectStore(STORE));
-      change.addEventListener('complete', () => resolve(request.result));
-      change.addEventListener('abort', () => reject(change.error));
-    });
-  } finally {
-    db.close();
-  }
-};
-
-const opened = () =>
-  new Promise<IDBDatabase>((resolve, reject) => {
-    // it outlives the app's name, so the name is not in it
-    const request = indexedDB.open('added-pictures', 1);
-    request.addEventListener('upgradeneeded', () =>
-      request.result.createObjectStore(STORE),
-    );
-    request.addEventListener('success', () => resolve(request.result));
-    request.addEventListener('error', () => reject(request.error));
-  });
-const STORE = 'pictures';
+// it outlives the app's name, so the name is not in it
+const inStore = createDisk('added-pictures', 'pictures');
 
 interface Kept {
   at:   number;

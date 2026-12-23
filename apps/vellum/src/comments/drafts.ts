@@ -1,11 +1,13 @@
 import type { Address, CanvasSpot, JobView } from '../../wire/index.ts';
 import { spokenName } from '@/comments/spoken.ts';
 import { createDrafts } from '@/drafts';
+import { plainWords } from '@/words';
 
 /** the words typed in a comment's line and not saved yet: a new comment, a reply, or new words for an old one */
 const lines = createDrafts<Draft>('unsaved-comments');
 
 export const useDrafts = lines.use;
+export const useIsKept = lines.useIsKept;
 export const draftOf = lines.get;
 export const dropDraft = lines.drop;
 export const settleDraft = lines.settle;
@@ -71,7 +73,7 @@ export const isEmpty = (draft: Draft | undefined) =>
 export const calledIn = (to: Draft[ 'to' ]) => {
   if ('comment' in to) return `#${ to.comment }`;
 
-  return 'spot' in to ? to.called : spokenName(to.address);
+  return 'spot' in to ? plainWords(to.called) : spokenName(to.address);
 };
 
 /** where comments are said, a job or a canvas: a canvas has no asks and no boards, and its name is its home */

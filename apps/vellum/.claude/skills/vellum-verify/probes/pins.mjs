@@ -171,7 +171,7 @@ await at('/ask/8');
 writeFileSync(asksPath, whole.slice(0, 200));
 ab('focus', 'aside textarea');
 type('very tall');
-key('Escape');
+key('Enter');
 await until(words, (text) => text.includes('1 of yours not saved'));
 const held = words();
 writeFileSync(asksPath, whole.replace('how tall?', 'how wide?'));
@@ -196,6 +196,7 @@ check(
 
 // an ask with no pin takes his answer as a comment that stays with it
 edit(main, (html) => html.replace('id="ask-8"', 'id="was-8"'));
+await at('/ask/8');
 await until(words, (text) => text.includes('target moved'));
 ab('focus', 'aside [data-open] textarea');
 type('as wide ');
@@ -277,11 +278,12 @@ js(() => {
 });
 ab('focus', 'aside textarea');
 type('no room for this');
-key('Escape');
+key('Enter');
 await until(
   () => round().filter(({ note }) => note === 'no room for this').length,
   (many) => many === 1,
 );
+await at('/ask/1');
 await rest(500);
 const line = js(() => document.querySelector('aside textarea')?.value);
 check(
@@ -291,6 +293,78 @@ check(
   line,
 );
 
+// typed, with no tick: they go to the store that has room, and a reload finds them
+const lineIs = (text) =>
+  until(
+    () => js(() => document.querySelector('aside textarea')?.value ?? null),
+    (value) => value === text,
+  );
+const typeHere = async (text) => {
+  js(() => {
+    Storage.prototype.setItem = () => {
+      throw new Error('full');
+    };
+  });
+  ab('focus', 'aside textarea');
+  type(text);
+  await rest(400);
+};
+const isTold = () => words().includes('your browser has no room to keep');
+await at('/ask/2');
+await typeHere('no tick yet');
+const quiet = isTold();
+ab('reload');
+const found = await lineIs('no tick yet');
+ab('reload');
+check(
+  'a browser with no room: words with no tick stand after a reload, and after one more once there is room',
+  !quiet && found === 'no tick yet' && (await lineIs(found)) === found,
+  quiet,
+  found,
+);
+// a second tab that knows of none in the other store has the line after them
+ab('tab', 'new', `${ page }/ask/2`);
+await lineIs('no tick yet');
+ab('tab', 't1');
+await typeHere('older, ');
+ab('tab', 't2');
+// it has heard what the first one typed, with the cursor behind it
+ab('focus', 'aside textarea');
+type('newer, ');
+await rest(400);
+ab('tab', 'close');
+ab('tab', 't1');
+ab('reload');
+const newest = await lineIs('older, no tick yetnewer, ');
+await rest(500);
+check(
+  'words another tab typed since are not put back to older ones by a reload',
+  newest === 'older, no tick yetnewer, ' && (await lineIs(newest)) === newest,
+  newest,
+);
+js(() => {
+  IDBFactory.prototype.open = () => {
+    throw new Error('blocked');
+  };
+});
+await typeHere(', and more');
+const told = [
+  isTold(),
+  js(() => !dispatchEvent(new Event('beforeunload', { cancelable: true }))),
+];
+key('Enter');
+await until(
+  () => round().filter(({ note }) => note?.includes('and more')).length,
+  (many) => many === 1,
+);
+check(
+  'a browser that keeps nothing says so beside the line, and asks before a reload; Enter still gives the words',
+  told.every(Boolean) &&
+    round().filter(({ note }) => note?.includes('and more')).length === 1 &&
+    !isTold(),
+  told,
+  words(),
+);
 waiter.kill('SIGKILL');
 ab('close');
 tally('pins');

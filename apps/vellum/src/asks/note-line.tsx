@@ -2,27 +2,41 @@ import { useId } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { Textarea } from '@ui/kit/components/textarea';
 
-import type { AskView, BoardView } from '../../wire/index.ts';
-import { hasChoice, hasNotes, isLocked, isSent } from '@/asks/ask-order.ts';
+import type { Answer, AskView, BoardView } from '../../wire/index.ts';
+import { hasChoice, isLocked, isSent } from '@/asks/ask-order.ts';
 import type { Draft } from '@/asks/drafts.ts';
-import { dropDraft, restoreDraft, settleDraft } from '@/asks/drafts.ts';
+import {
+  dropDraft,
+  restoreDraft,
+  settleDraft,
+  useIsKept,
+} from '@/asks/drafts.ts';
+import { NOT_KEPT } from '@/drafts';
 import { addPress, isPressed, noteAsComment } from '@/outbox';
 import { TickButton } from '@/tick';
 import { offerUndo } from '@/undo';
+import { LinkedWords } from '@/words';
 
 /**
- * The line under an ask, and its tick: Enter saves the words and ticks, leaving
- * the line only saves them. An ask with no pin takes no answer, so its line writes
- * a comment that belongs to it; any other locked one only keeps the words typed so far.
+ * The line under an ask, and its tick: the words stay in it, through a reload
+ * too, and go with the tick alone. An ask with no pin takes no answer, so Enter
+ * there writes a comment that belongs to it; any other locked one only keeps them.
  */
 export const NoteLine = (props: NoteLineProps) => {
   const hintId = useId();
+  const isKept = useIsKept();
   const { ask } = props;
-  const hasDraft = props.line.trim() !== '';
-  const canTick = hasDraft || hasChoice(ask) || hasNotes(ask);
+  const hasDraft = props.isUnticked;
+  const canTick =
+    props.line.trim() !== '' || hasChoice(ask) || props.notes.length > 0;
   // he took it back and said nothing new: what sends is the button that tells it
   const isTakenBack =
     ask.answer?.sentPick !== undefined && !(hasChoice(ask) || hasDraft);
+  const sends = (() => {
+    if (!props.isLast || !canTick || isTakenBack) return undefined;
+
+    return ask.state === 'open' ? 'send the round' : 'send the change';
+  })();
   // the one line for both, so a pin that comes back while he types leaves it under his hands
   const isComment = ask.isMoved && props.hasBoard;
   if (isLocked(ask) && !isComment)
@@ -31,13 +45,17 @@ export const NoteLine = (props: NoteLineProps) => {
         <span className = 'text-muted-foreground'>
           your words, kept and not saved:
         </span>{ ' ' }
-        <span className = 'whitespace-pre-wrap select-text'>{ props.line }</span>
+        <span className = 'whitespace-pre-wrap select-text'>
+          <LinkedWords>{ props.line }</LinkedWords>
+        </span>
       </p>
     ) : null;
 
   const hint = (() => {
     if (isComment)
       return 'Enter saves it as a comment that stays with this ask';
+    if (!canTick && ask.state !== 'open')
+      return 'nothing left to tick: write a note or pick an option';
     if (!canTick) {
       if (ask.options.length === 0)
         return 'nothing to tick yet: write your answer';
@@ -54,6 +72,15 @@ export const NoteLine = (props: NoteLineProps) => {
         </>
       );
     }
+    if (props.edited) {
+      if (!hasDraft)
+        return 'change your note: the old one stands until you tick';
+      const stands = props.edited.isSent
+        ? 'changed, not sent: the designer has your old words'
+        : 'changed, not ticked: your old words stand';
+
+      return props.isLast ? `${ stands }. Enter sends the new ones` : stands;
+    }
     if (!props.isLast || (ask.state !== 'open' && !hasDraft)) return null;
 
     return hasDraft
@@ -68,9 +95,9 @@ export const NoteLine = (props: NoteLineProps) => {
   })();
 
   return (
-    <div className = 'note-bar -mx-3.5 -mb-3.5 flex flex-col gap-1.5 rounded-b-2xl px-3.5 pt-2 pb-3.5'>
+    <div className = 'note-bar -mx-3.5 -mb-3.5 flex flex-col gap-1.5 rounded-b-2xl px-3.5 pt-2 pb-3.5 max-md:pt-1 max-md:pb-2'>
       <form
-        className = 'flex items-end gap-2'
+        className = 'flex flex-col gap-2 max-md:gap-1'
         onSubmit = { (event) => {
           event.preventDefault();
           // with nothing said it takes the recommendation, when there is one
@@ -78,16 +105,17 @@ export const NoteLine = (props: NoteLineProps) => {
         } }>
         <Textarea
           aria-describedby = { hintId }
-          className = 'well min-h-11 min-w-0 flex-1 resize-none rounded-xl px-3 py-3'
+          className = 'well max-h-[min(12.5rem,30dvh)] min-h-11 resize-none rounded-xl px-3 py-3 max-md:max-h-[18dvh] max-md:min-h-10 max-md:py-2'
           placeholder = { placeholder }
           rows = { 1 }
           value = { props.line }
           aria-label = {
             isComment
               ? `answer ${ ask.id } in a comment`
-              : `add a note to ${ ask.id }`
+              : props.edited
+                ? `change your note on ${ ask.id }`
+                : `add a note to ${ ask.id }`
           }
-          onBlur = { props.onLeave }
           onChange = { (event) => props.onType(event.target.value) }
           onKeyDown = { (event) => {
             if (event.key === 'Escape') event.currentTarget.blur();
@@ -99,28 +127,47 @@ export const NoteLine = (props: NoteLineProps) => {
               return;
             event.preventDefault();
             if (event.repeat) return;
-            if (isComment) event.currentTarget.blur();
-            else if (!(event.metaKey || event.ctrlKey))
+            if (isComment) {
+              props.onComment();
+              event.currentTarget.blur();
+            } else if (!(event.metaKey || event.ctrlKey))
               event.currentTarget.form?.requestSubmit();
             else if (hasDraft || !isSent(ask)) props.onTick(true);
           } }
         />
-        { isComment ? null : (
-          <TickButton
-            canTick = { canTick }
-            hintId = { hintId }
-            holding = { JSON.stringify([ ask.id, ask.state, ask.answer ]) }
-            isRoundEnd = { props.isLast && canTick && !isTakenBack }
-            isSent = { isSent(ask) && !hasDraft }
-            isTicked = { ask.state !== 'open' && !hasDraft }
-            onTick = { props.onTick }
-            onUntick = { props.onUntick }
-          />
-        ) }
+        { !isKept && hasDraft ? (
+          <p className = 'text-sm text-destructive' role = 'alert'>
+            { NOT_KEPT }
+          </p>
+        ) : null }
+        <div className = 'flex items-center gap-3 empty:hidden'>
+          { isComment ? null : (
+            <TickButton
+              canTick = { canTick }
+              hintId = { hintId }
+              holding = { JSON.stringify([ ask.id, ask.state, ask.answer ]) }
+              isSent = { isSent(ask) && !hasDraft }
+              isTicked = { ask.state !== 'open' && !hasDraft }
+              sends = { sends }
+              onTick = { props.onTick }
+              onUntick = { props.onUntick }
+            />
+          ) }
+          <p className = 'text-xs text-muted-foreground empty:hidden' id = { hintId }>
+            { hint }
+          </p>
+          { props.edited && !isComment ? (
+            <Button
+              className = 'ml-auto shrink-0'
+              size = 'sm'
+              type = 'button'
+              variant = 'ghost'
+              onClick = { props.onPutBack }>
+              keep the old words
+            </Button>
+          ) : null }
+        </div>
       </form>
-      <p className = 'text-xs text-muted-foreground empty:hidden' id = { hintId }>
-        { hint }
-      </p>
     </div>
   );
 };
@@ -137,8 +184,12 @@ export const LeftDrafts = (props: {
 
     return (
       <li key = { key } className = 'flex flex-col gap-1 text-sm'>
-        <p className = 'text-muted-foreground select-text'>{ draft.question }</p>
-        <p className = 'whitespace-pre-wrap select-text'>{ draft.text }</p>
+        <p className = 'text-muted-foreground select-text'>
+          <LinkedWords>{ draft.question }</LinkedWords>
+        </p>
+        <p className = 'whitespace-pre-wrap select-text'>
+          <LinkedWords>{ draft.text }</LinkedWords>
+        </p>
         <div className = '-ml-2.5 flex flex-wrap gap-1'>
           { board !== undefined && hasBoard && text.trim() !== '' ? (
             <Button
@@ -191,15 +242,24 @@ export const LeftDrafts = (props: {
 };
 
 interface NoteLineProps {
-  ask:      AskView;
+  ask:        AskView;
   /** its board is on the canvas */
-  hasBoard: boolean;
+  hasBoard:   boolean;
+  /** the given note that stands in the line to be changed */
+  edited:     Answer[ 'notes' ][ number ] | undefined;
   /** its tick sends the round */
-  isLast:   boolean;
-  /** the words typed and not saved yet */
-  line:     string;
-  onLeave:  () => void;
-  onTick:   (sendNow: boolean) => void;
-  onType:   (text: string) => void;
-  onUntick: () => void;
+  isLast:     boolean;
+  /** what stands in the line waits for his tick */
+  isUnticked: boolean;
+  /** what stands in the line, ticked or not */
+  line:       string;
+  /** what he said on it that is not in the line */
+  notes:      Answer[ 'notes' ];
+  /** the words are a comment that belongs to the ask */
+  onComment:  () => void;
+  /** the words he gave stand again */
+  onPutBack:  () => void;
+  onTick:     (sendNow: boolean) => void;
+  onType:     (text: string) => void;
+  onUntick:   () => void;
 }

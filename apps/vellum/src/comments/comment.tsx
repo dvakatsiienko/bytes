@@ -54,6 +54,7 @@ import {
 } from '@/nav';
 import { AddedPictures, PictureCount } from '@/pictures';
 import { ignoreRepeat, TickButton } from '@/tick';
+import { LinkedWords, plainWords } from '@/words';
 
 /** one comment of the list: its topic first, what it is on last; open, it shows all that was said and takes his answer */
 export const Comment = (props: CommentProps) => {
@@ -93,6 +94,7 @@ export const Comment = (props: CommentProps) => {
       { /* the mark stands in the line, so what wraps goes under it */ }
       <p
         data-topic
+        data-folded = { isOpen ? undefined : '' }
         className = { cn(
           'mx-3.5 mt-3 text-[17px]/6 font-semibold tracking-[-0.01em] wrap-anywhere select-text',
           isOpen ? 'whitespace-pre-wrap' : 'line-clamp-3 whitespace-pre-line',
@@ -102,7 +104,7 @@ export const Comment = (props: CommentProps) => {
           isLit = { isOpen || props.isNext }
           isSource = { isOpen && !isMoved }
         />
-        { first && (typedIn(first) || <PictureCount count = { countIn([ first ]) } />) }
+        { first ? <Said word = { first } /> : null }
       </p>
       { /* drawn last, and before the line he answers in for the Tab key */ }
       <a
@@ -119,7 +121,7 @@ export const Comment = (props: CommentProps) => {
           if (event.detail > 0) event.currentTarget.blur();
         } }>
         <span className = 'sr-only'>
-          comment { comment.number }: { shortOf(first?.text ?? '') }
+          comment { comment.number }: { shortOf(plainWords(first?.text ?? '')) }
         </span>
         <MiddleCut>
           { comment.ask
@@ -154,7 +156,7 @@ export const Comment = (props: CommentProps) => {
           { comment.ask ? (
             <p className = 'text-sm text-muted-foreground select-text'>
               <AskName ask = { comment.ask } job = { job } />
-              { comment.ask.question }
+              <LinkedWords>{ comment.ask.question }</LinkedWords>
             </p>
           ) : null }
           <Words home = { job.name } words = { rest } />
@@ -174,11 +176,12 @@ export const Comment = (props: CommentProps) => {
         </div>
       ) : null }
       { !isOpen && last ? (
-        <p className = 'mx-3.5 mt-1 line-clamp-3 text-sm wrap-break-word whitespace-pre-line text-muted-foreground select-text'>
+        <p
+          data-folded
+          className = 'mx-3.5 mt-1 line-clamp-3 text-sm wrap-break-word whitespace-pre-line text-muted-foreground select-text'>
           { nameOf(last.by) }:{ ' ' }
           { last.mark ? `${ MARKED[ last.mark ] }${ last.text ? ': ' : '' }` : null }
-          { typedIn(last) ||
-            (last.pictures ? <PictureCount count = { countIn([ last ]) } /> : null) }
+          { typedIn(last) || last.pictures ? <Said word = { last } /> : null }
         </p>
       ) : null }
       { !isOpen && pictureCount > namedCount ? (
@@ -211,6 +214,17 @@ const NumberMark = (props: {
       ) }>
       { number }
     </span>
+  );
+};
+
+/** the words of one, or how many pictures stand in their place */
+const Said = (props: { word: CommentWord }) => {
+  const typed = typedIn(props.word);
+
+  return typed === '' ? (
+    <PictureCount count = { countIn([ props.word ]) } />
+  ) : (
+    <LinkedWords>{ typed }</LinkedWords>
   );
 };
 
@@ -250,7 +264,10 @@ const MovedNote = (props: { comment: CommentView }) => {
           </>
         ) }
         . It was on «
-        { (address.spoken || address.text || spokenName(address)).slice(0, 160) }»
+        { plainWords(
+          address.spoken || address.text || spokenName(address),
+        ).slice(0, 160) }
+        »
       </span>
     </output>
   );
@@ -282,7 +299,9 @@ const AgentsPick = (props: { word: CommentWord }) => {
   return (
     <p data-pick className = 'text-sm wrap-anywhere'>
       <span className = 'text-muted-foreground'>{ nameOf(by) } would take:</span>{ ' ' }
-      <span className = 'select-text'>{ pick }</span>
+      <span className = 'select-text'>
+        <LinkedWords>{ pick }</LinkedWords>
+      </span>
     </p>
   );
 };
@@ -299,7 +318,9 @@ const Words = (props: { home: string; words: readonly CommentWord[] }) => {
         className = 'flex flex-col gap-0.5 text-sm wrap-break-word'>
         <SaidBy word = { word } />
         { typedIn(word) ? (
-          <p className = 'whitespace-pre-wrap select-text'>{ word.text }</p>
+          <p className = 'whitespace-pre-wrap select-text'>
+            <LinkedWords>{ word.text }</LinkedWords>
+          </p>
         ) : null }
         <AgentsPick word = { word } />
         { word.pictures ? (
@@ -321,7 +342,7 @@ const UnsavedWords = (props: {
       <div key = { id } className = 'text-sm wrap-break-word'>
         <span className = 'text-xs text-destructive'>not saved yet</span>
         <p className = 'whitespace-pre-wrap select-text'>
-          { typedIn({ pictures, text }) }
+          <LinkedWords>{ typedIn({ pictures, text }) }</LinkedWords>
         </p>
         <AddedPictures home = { props.home } names = { pictures } />
       </div>

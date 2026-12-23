@@ -175,12 +175,26 @@ const withPress = (
           isStaged: true,
           state:    'open',
         };
-  const { isReady, note, pick, question } = press.body;
+  const { isReady, note, over = [], pick, question } = press.body;
   if (question !== ask.question) return ask;
-  const notes =
-    note.trim() === '' || before.notes.some(({ id }) => id === press.id)
+  // refused, it took the place of nothing
+  const kept =
+    over.length === 0 || isStopped(press)
       ? before.notes
-      : [ ...before.notes, { at: press.at, id: press.id, text: note }];
+      : before.notes.filter(({ id }) => !over.includes(id));
+  const notes =
+    note.trim() === '' || kept.some(({ id }) => id === press.id)
+      ? kept
+      : [
+          ...kept,
+          {
+            at:   press.at,
+            id:   press.id,
+            // a refused one is not the server's, so no words can take its place there
+            ...(isStopped(press) ? {} : { isSent: false }),
+            text: note,
+          },
+        ];
   // refused, it changed nothing; its words are still shown where he wrote them
   if (isStopped(press))
     return notes === before.notes

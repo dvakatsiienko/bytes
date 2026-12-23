@@ -34,7 +34,7 @@
   - given an open ask
   - when dima presses an option, or its key `1` to `9`
   - then it is picked, pressed again it is unpicked, another one moves the pick; the ask stays open and nothing is sent
-  - and «you decide», key `0`, is a choice on every ask, and reaches the designer in those words
+  - and «you decide», key `0`, is a choice on every ask, and reaches the designer in those words; with a note beside it the note is his answer, and reaches it as «his own answer»
   - and the pick stays on the same option when the designer reorders them; one whose option is gone still shows its words
   - decision: buttons name the outcome («use header A»), never approve/reject — prior art: approve/reject confuses reviewers
 - ✅ ticking an answer
@@ -47,25 +47,56 @@
   - given the tick is held for 1.1 s, or ⌘Enter
   - then the ask is sent at once, and every ready one with it; let go after the fill shows, nothing happens
   - given one open ask is left
-  - then its tick reads «send the round» and sends it, once; words half typed under another ask are saved first, keep that ask open and the round here
+  - then its tick reads «send the round» and sends it, once; words half typed under another ask stay in its line and keep the round here
   - given the server is down
   - then the page says the pick or the tick is not saved, and it lands by itself once the server is back: see «a press is never lost»
   - given a pick and Enter that come faster than the page draws
   - then the tick is on that pick, never on the recommendation
   - decision: a pick is no answer yet, and the list behaves as orbit does (dima, 2026-11-23 and 2026-12-10); a hold let go late does nothing, as there
   - decision: a note alone can be ticked: 4 of his 31 cv answers were that (clio, 2026-12-22)
+  - and a note ticked with no option lights «you decide» by itself, and the designer reads «his own answer», never that it may decide; pressed again it goes dark and the ask is open
+  - decision: his note with no option is «you decide» and «should be picked along with that automatically» (dima, 2026-12-23)
 - ✅ an ask's question is text
   - given an open ask
   - when dima selects or drags across its question
   - then it shows whole, however long, and selects as text, ready to copy or have read aloud
   - and a click anywhere on a closed ask or comment opens it, a drag over its words only selects them
   - decision: a link never wraps a sentence (dima, 2026-10-02; x:guide-ui-ux)
+- ✅ a link opens beside vellum
+  - given `[try](https://…)`, a bare web address or one with no `http` in front, `localhost:5181/boards/cv/try.html`, `192.168.1.5:5181/x`, `my-app.vercel.app`, in a question, its why, a note he gave, a comment, an answer or a resolve line, on a board or on a drawing
+  - then the first shows as the one word, the others as the site and the end of the way, the middle left out; under a resting mouse, or with the focus, the whole address shows
+  - and a word that names another site has the real one before it, «(evil.dev) github.com»; every other word stands alone, as the agent wrote it
+  - when dima presses it, or Enter on it
+  - then it opens in a new tab that knows nothing of vellum, and nothing is picked, ticked or opened; words he half typed on a comment stay in their line, however long he reads there
+  - and a file's name stays text, `ask.tsx:136` or `try.html`, and so does an address that is not http or https; an agent reads the words as they were written
+  - and a drag that starts on it selects from there and opens nothing, on a closed ask or comment too
+  - and what he selects and has read aloud is the short words; the link selected alone and copied is the whole address
+  - and one behind the three lines of a closed comment comes into sight with the focus
+  - decision: every link everywhere in vellum is short, pretty and opens a new tab (dima, 2026-12-23)
+  - decision: an option is a button, so an address in one is short text and no link; a part of a drawing keeps its words as they are, since they make its size (codie, 2026-12-23)
+- ✅ why an agent recommends it stands in a card of its own
+  - given a question with a why
+  - then those words stand in a thin outline, its name «why» in the line
+  - when dima selects there, by a double or a triple press or a drag over the edge
+  - then he gets the words and never the name, so a read aloud begins with them; a screen reader still says the name
 - ✅ notes on an ask
-  - makes: a line for every note in the round's file, each with its time; nothing is overwritten
+  - makes: a line in the round's file for every note he ticks, with its time; nothing is overwritten
   - given an ask with option 2 picked
-  - when dima adds a note, then another
-  - then option 2 stays picked and both notes show under the ask, oldest first, each with its time
-  - and a typed note is never dropped: a pressed option saves it with the pick, Enter saves and ticks, and leaving the line (another ask, Back, the list of jobs, «send all», a press on the boards) only saves it: the ask is open and no round is handed over
+  - when dima types a note and goes elsewhere: another ask, Back, the list of jobs, the boards, a pick, «send all», a reload
+  - then the words stand in that ask's line as he left them, no file has them, and the list and the bar say «not ticked» with the ask's name
+  - and the tick or Enter takes them, with the pick; a second note goes under the first, each with its time
+  - and words saved with no tick, by an older build or by a tick he took back, stand in the line again, his to change; what he makes of them takes their place, and what the designer has stays as it was
+  - and no send takes a note with no tick, whichever press makes it; one left on an answer the designer has takes that answer back, and the designer hears «taken back» without the words
+  - and a browser with no room keeps them all the same, in its other store; when that has none either the line says so in red and the page asks before a reload
+  - and with one job open in two tabs, each shows the words last typed in the other, and the newest stay whatever is typed or closed after
+  - and a line that stood in both stores shows the newer one; where nobody can tell, or he typed before the other was read, both stand in it, one under the other
+  - and words that wait under one ask keep the round here when he ticks the last other one
+  - and a note he gave stands as text, whole, with its links, and «edit» puts it in the line; the old words stand until he ticks the new ones, «keep the old words» leaves them with an undo, and the page says which of the two the designer has
+  - and the designer reads the change once, «note, changed, before it was «…»», or «note taken away: «…»»; the file keeps every word he gave it
+  - and words pasted within five seconds after his tick, with no line in focus, go to the note he just ticked, not ticked yet, and that ask opens again: dictated words can come late
+  - and a long note keeps its shape: the line is as wide as the panel, grows to about nine lines and scrolls from there, the tick under it and the question in sight
+  - decision: he wants a way to edit the notes he sent (dima, 2026-12-23)
+  - decision: leaving a line saved it as a note, and he read that as ticked; now only a tick applies it (dima, 2026-12-23)
   - decision: five typed notes were lost because only Enter saved one (dima, 2026-12-10: «I worried that some of my replies didn't reach you and I spent a lot of time writing them»)
   - decision: an answer is the pick plus a thread of notes; a note never clears the pick, and a reopen keeps the notes (dima, 2026-10-02)
 - ✅ a press is never lost
@@ -90,7 +121,7 @@
 - ✅ typed words are never lost
   - given a line half typed
   - when the page is reloaded, the server is stopped, or dima goes to another ask
-  - then the words are saved, or still in that ask's line, or under the ask as «not saved yet»; the list marks the ask
+  - then the words are still in that ask's line, or, ticked with no server, under the ask as «not saved yet»; the list marks the ask
   - and Enter in it opens the next ask that waits; a digit still typed by the same hand picks nothing there
   - given the new round dropped the question, or gave its id to another
   - then the words show apart with their old question, until dima throws them away or makes them a comment with one press: on the element that still has the ask's pin, else on the whole board, with the old question in it

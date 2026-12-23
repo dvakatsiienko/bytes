@@ -222,6 +222,55 @@ describe('notes', () => {
     expect([ ask?.state, ask?.answer?.notes.length ]).toEqual([ 'open', 1 ]);
   });
 
+  it('put words he changed in the place of the old ones, one the designer has too', async () => {
+    await writeAnswer(job, {
+      id:      'ask-1',
+      isReady: true,
+      note:    'told',
+      pick:    0,
+    });
+    await sendToDesigner(job);
+
+    for (const note of [ 'half', 'done' ])
+      await writeAnswer(job, { id: 'ask-1', note, pick: null });
+
+    const notes = (await readJob(job)).asks[ 0 ]?.answer?.notes ?? [];
+    expect(notes.map(({ isSent }) => isSent)).toEqual([ true, false, false ]);
+    await writeAnswer(job, {
+      id:      'ask-1',
+      isReady: true,
+      note:    'whole',
+      over:    notes.map(({ id }) => id),
+      pick:    null,
+    });
+    const after = (await readJob(job)).asks[ 0 ]?.answer?.notes ?? [];
+    expect(after.map(({ text }) => text)).toEqual([ 'whole' ]);
+  });
+
+  it('stay his when the answer they were under is taken back and that is sent', async () => {
+    await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
+    await sendToDesigner(job);
+    await writeAnswer(job, {
+      id:      'ask-1',
+      isReady: true,
+      note:    'or',
+      pick:    null,
+    });
+    await writeAnswer(job, {
+      id:      'ask-1',
+      isReady: false,
+      note:    '',
+      pick:    null,
+    });
+    await sendToDesigner(job);
+    const [ ask ] = (await readJob(job)).asks;
+    expect([ ask?.state, ask?.isStaged, ask?.answer?.notes ]).toMatchObject([
+      'open',
+      true,
+      [{ isSent: false, text: 'or' }],
+    ]);
+  });
+
   it('read an answer written as one text line as its first note', async () => {
     writeFileSync(
       join(job, 'answers.json'),
@@ -273,6 +322,25 @@ describe('handovers', () => {
       [ 'all answered' ],
       'open',
     ]);
+  });
+
+  it('wait while words he typed under another ask are not ticked', async () => {
+    await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
+    await writeAnswer(job, {
+      id:          'ask-2',
+      isReady:     true,
+      isRoundKept: true,
+      note:        'go',
+      pick:        null,
+    });
+    expect(await sentBy()).toEqual([]);
+    await writeAnswer(job, {
+      id:      'ask-1',
+      isReady: true,
+      note:    'the rest',
+      pick:    null,
+    });
+    expect(await sentBy()).toEqual([ 'all answered' ]);
   });
 
   it('come early on «send to designer»', async () => {

@@ -46,7 +46,11 @@ export const hasChoice = (ask: AskView) =>
   ask.answer !== undefined &&
   (ask.answer.picked !== null || ask.answer.youDecide);
 
-export const hasNotes = (ask: AskView) => (ask.answer?.notes.length ?? 0) > 0;
+/** ticked with a note and no option: the note is the answer, and it lights «you decide» */
+export const isOwnAnswer = (ask: AskView) =>
+  ask.state !== 'open' &&
+  !hasChoice(ask) &&
+  (ask.answer?.notes ?? []).length > 0;
 
 /** ticked, and handed over since */
 export const isSent = (ask: AskView) => ask.state !== 'open' && !ask.isStaged;

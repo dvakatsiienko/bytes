@@ -14,6 +14,7 @@ import type { Outbox, Press } from '@/outbox/outbox.ts';
 import { outbox, useOutbox } from '@/outbox/use-outbox.ts';
 import { AddedPictures, keptPicture } from '@/pictures';
 import { offerUndo } from '@/undo';
+import { LinkedWords, plainWords } from '@/words';
 
 /** what he pressed in a job and the server does not have: held up, or stopped; one just on its way is no news */
 export const unsavedOf = ({ held, presses }: Outbox, job: string) =>
@@ -169,10 +170,10 @@ const Presses = (props: {
           dateTime = { press.at }>
           { timeOf(press.at) }
         </time>
-        { press.says }
+        { plainWords(press.says) }
         { press.text ? (
           <p className = 'whitespace-pre-wrap text-muted-foreground select-text'>
-            { press.text }
+            <LinkedWords>{ press.text }</LinkedWords>
           </p>
         ) : null }
         <AddedPictures home = { press.job } names = { picturesOf(press) } />
@@ -266,13 +267,13 @@ const goWith = (
 /** what he pressed can't be any more, and his words still can: a note under the ask, an answer under the comment */
 const asWords = (press: Press): Press => {
   if (press.call === 'answer') {
-    const { id, key, note, pick, question, isReady } = press.body;
+    const { id, key, note, over, pick, question, isReady } = press.body;
     const isMore = pick !== null || isReady !== undefined;
 
     return note !== '' && isMore
       ? {
           ...press,
-          body: { id, key, note, pick: null, question },
+          body: { id, key, note, over, pick: null, question },
           says: `a note on ${ id }`,
         }
       : press;

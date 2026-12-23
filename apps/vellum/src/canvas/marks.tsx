@@ -10,6 +10,7 @@ import { Bubble, BUBBLE_PX } from '@/board';
 import type { Rect } from '@/geometry';
 import { spreadPoints } from '@/geometry';
 import { openInPlace } from '@/nav';
+import { plainWords } from '@/words';
 
 /** the comments on a drawing, each where it was said: on a part's corner, on an arrow, on an empty spot */
 export const Marks = memo((props: MarksProps) => {
@@ -65,7 +66,10 @@ export const Marks = memo((props: MarksProps) => {
           style = {{ ...style, height: BUBBLE_PX, width: BUBBLE_PX }}
           tabIndex = { -1 }
           title = { mark
-            .map(({ number, words }) => `${ number }: ${ words[ 0 ]?.text }`)
+            .map(
+              ({ number, words }) =>
+                `${ number }: ${ plainWords(words[ 0 ]?.text ?? '') }`,
+            )
             .join('\n') }
           onClick = { openInPlace }>
           +{ mark.length }

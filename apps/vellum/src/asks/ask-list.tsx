@@ -8,11 +8,27 @@ import { Ask } from '@/asks/ask';
 import { AskLink } from '@/asks/ask-link';
 import { hasChoice, isLocked, nextOpenAsk } from '@/asks/ask-order.ts';
 import { useUnsavedAsks } from '@/asks/client.ts';
-import { draftKey, typeDraft, useDrafts } from '@/asks/drafts.ts';
+import {
+  draftKey,
+  dropDraft,
+  editedIn,
+  editNote,
+  isUnticked,
+  lineOf,
+  notesBeside,
+  restoreDraft,
+  typeDraft,
+  useDrafts,
+} from '@/asks/drafts.ts';
+import { focusLineOf } from '@/asks/focus-line.ts';
 import { LeftDrafts } from '@/asks/note-line';
+import { useAfterTick } from '@/asks/use-after-tick.ts';
 import { useAskKeys } from '@/asks/use-ask-keys.ts';
 import { useSaveAnswer } from '@/asks/use-save-answer.ts';
 import { handleRowClick, useInSight } from '@/nav';
+import { isPressed } from '@/outbox';
+import { offerUndo } from '@/undo';
+import { LinkedWords, plainWords } from '@/words';
 
 /**
  * The round's asks, one open at a time. A question is text to read, copy or have
@@ -23,9 +39,12 @@ export const AskList = (props: AskListProps) => {
   const drafts = useDrafts();
   const { active, job } = props;
   const jobName = job.name;
-  const { isLast, pick, save, tick, untick } = useSaveAnswer(job, active);
+  const { comment, hasWords, isLast, pick, tick, untick } = useSaveAnswer(
+    job,
+    useAfterTick(jobName),
+  );
   const unsaved = useUnsavedAsks(jobName);
-  useAskKeys({ jobName, pick, tick });
+  useAskKeys({ hasWords, jobName, pick, tick });
 
   // the whole questions make a long list: an ask opened by a key shows its tick too
   const activeRef = useRef<HTMLLIElement>(null);
@@ -36,6 +55,8 @@ export const AskList = (props: AskListProps) => {
 
   const askListJSX = job.asks.map((ask) => {
     const isActive = ask.id === active?.id;
+    const draft = drafts[ draftKey(jobName, ask) ];
+    const line = lineOf(ask, draft);
     const said = answeredIn(ask, job);
     const word = wordOf(
       ask,
@@ -100,7 +121,7 @@ export const AskList = (props: AskListProps) => {
           { isActive ? null : (
             <UnsavedMark
               hasError = { unsaved.asks.has(ask.id) }
-              hasNote = { draftKey(jobName, ask) in drafts }
+              hasWords = { isUnticked(ask, draft) }
             />
           ) }
         </AskLink>
@@ -110,19 +131,23 @@ export const AskList = (props: AskListProps) => {
           className = { cn(
             'select-text',
             isBrief
-              ? 'min-w-6 flex-1 truncate text-muted-foreground'
+              ? 'min-w-[45%] flex-1 truncate text-muted-foreground'
               : 'px-3.5 pb-3 wrap-break-word whitespace-pre-line',
             isActive &&
               'text-[17px]/6 font-semibold tracking-[-0.01em] text-pretty',
             !(isActive || isBrief) && 'pl-8.5 text-sm',
           ) }>
-          { ask.question }
+          { isBrief ? (
+            plainWords(ask.question)
+          ) : (
+            <LinkedWords>{ ask.question }</LinkedWords>
+          ) }
         </p>
         { isBrief ? (
           <span
             className = 'min-w-0 text-right font-medium wrap-break-word select-text'
             title = { `${ word }: ${ saidOf(ask) }` }>
-            { saidOf(ask) }
+            { plainWords(saidOf(ask)) }
             <span className = 'font-normal text-muted-foreground'>
               { notedOf(ask) }
             </span>
@@ -133,13 +158,28 @@ export const AskList = (props: AskListProps) => {
             answeredIn = { said }
             ask = { ask }
             board = { job.boards.find((board) => board.file === ask.board) }
+            edited = { editedIn(ask, draft) }
             isLast = { isLast(ask) }
             isUnsaved = { unsaved.asks.has(ask.id) }
+            isUnticked = { isUnticked(ask, draft) }
             job = { job.name }
-            line = { drafts[ draftKey(jobName, ask) ]?.text ?? '' }
+            line = { line }
+            notes = { notesBeside(ask, draft) }
             unsavedNotes = { unsaved.ids }
-            onLeave = { () => save(ask) }
+            onComment = { () => comment(ask) }
+            onEdit = { (note) => {
+              editNote(jobName, ask, note);
+              focusLineOf(ask.id);
+            } }
             onPick = { (choice) => pick(ask, choice) }
+            onPutBack = { () => {
+              if (!draft) return;
+              dropDraft(draftKey(jobName, ask));
+              if (!isUnticked(ask, draft)) return;
+              offerUndo(`your change on ${ ask.id } is thrown away`, () =>
+                restoreDraft(draftKey(jobName, ask), draft, isPressed),
+              );
+            } }
             onTick = { (sendNow) => tick(ask, sendNow) }
             onType = { (text) => typeDraft(jobName, ask, text) }
             onUntick = { () => untick(ask) }
@@ -156,6 +196,7 @@ export const AskList = (props: AskListProps) => {
         drafts = { Object.entries(drafts).filter(
           ([ key, draft ]) =>
             draft.job === jobName &&
+            draft.text.trim() !== '' &&
             !job.asks.some((ask) => draftKey(jobName, ask) === key),
         ) }
       />
@@ -164,15 +205,14 @@ export const AskList = (props: AskListProps) => {
   );
 };
 
-/** what did not reach the server on an ask he has left */
-const UnsavedMark = (props: { hasError: boolean; hasNote: boolean }) => {
-  if (!props.hasNote && !props.hasError) return null;
+/** what waits on an ask he has left: a press the server did not hear, or words that wait for the tick */
+const UnsavedMark = (props: { hasError: boolean; hasWords: boolean }) => {
+  if (props.hasError)
+    return <span className = 'text-destructive'>your answer is not saved</span>;
 
-  return (
-    <span className = 'text-destructive'>
-      { props.hasNote ? 'a note is not saved' : 'your answer is not saved' }
-    </span>
-  );
+  return props.hasWords ? (
+    <span className = 'font-medium text-foreground'>words, not ticked</span>
+  ) : null;
 };
 
 /** where the ask stands, as a shape: lit, waiting, half done, done, or out of reach */
@@ -246,17 +286,15 @@ const wordOf = (
 };
 
 /** what he said, in as few words as it was: his pick, or his last note */
-const saidOf = ({ answer }: AskView) => {
-  if (!answer) return '';
-  if (answer.youDecide) return 'you decide';
-
-  return answer.picked ?? answer.notes.at(-1)?.text ?? '';
-};
+const saidOf = ({ answer }: AskView) =>
+  answer?.picked ??
+  answer?.notes.at(-1)?.text ??
+  (answer?.youDecide ? 'you decide' : '');
 
 /** that there are words beside the pick; the open ask shows them */
 const notedOf = ({ answer }: AskView) => {
   const notes = answer?.notes.length ?? 0;
-  if (notes === 0 || !(answer?.youDecide || answer?.picked)) return '';
+  if (notes === 0 || !answer?.picked) return '';
 
   return notes === 1 ? ' + a note' : ` + ${ notes } notes`;
 };

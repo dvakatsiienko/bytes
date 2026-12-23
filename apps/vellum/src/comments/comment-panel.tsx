@@ -27,6 +27,7 @@ import { handleLinkClick, letterOf, navigate, UNREAD_MS } from '@/nav';
 import { isPressed, outboxNow } from '@/outbox';
 import { AddedPictures } from '@/pictures';
 import { offerUndo } from '@/undo';
+import { LinkedWords } from '@/words';
 
 /**
  * The job's comments, one open at a time: first what he said and did not send, then what waits for his word, then
@@ -359,7 +360,9 @@ const LeftLines = (props: {
           { 'comment' in to ? `#${ to.comment } ` : null }
           { 'comment' in to ? comment?.address.name : nameIn(to) }
         </p>
-        <p className = 'whitespace-pre-wrap select-text'>{ draft.text }</p>
+        <p className = 'whitespace-pre-wrap select-text'>
+          <LinkedWords>{ draft.text }</LinkedWords>
+        </p>
         <AddedPictures home = { draft.job } names = { draft.pictures ?? [] } />
         <Refusals name = { name } />
         <div className = '-ml-2.5 flex gap-1'>

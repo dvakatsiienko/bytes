@@ -33,10 +33,13 @@ import type { JobLog } from './job-log.ts';
 import { appendLog, roundPath } from './log-file.ts';
 import {
   isLatest,
+  isTakenBackByNote,
+  notesIn,
   readReplyOf,
   stagedOf,
   standingOf,
   stateOf,
+  takenFrom,
   threadOf,
   versionsOf,
   waitingThreads,
@@ -109,20 +112,20 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
     checkApplied(thread, input);
 
   const standing = standingOf(thread?.replies ?? []);
+  const notes = notesIn(thread?.replies ?? []).map(({ id }) => id);
+  const over = notes.filter((id) => input.over?.includes(id));
+  const told = over.filter((id) => before.sentReplies.has(id));
   const choice =
     input.pick === null
       ? standing
       : { pick: option, youDecide: input.pick === 'you decide' };
   const isChanged =
     note !== '' ||
+    over.length > 0 ||
     choice.pick !== standing.pick ||
     choice.youDecide !== standing.youDecide;
   const ready = input.isReady ?? (standing.ready && !isChanged);
-  const hasNotes =
-    note !== '' ||
-    thread?.replies.some(
-      (reply) => reply.kind === 'answer' && reply.note !== '',
-    ) === true;
+  const hasNotes = note !== '' || notes.length > over.length;
   if (ready && choice.pick === null && !choice.youDecide && !hasNotes)
     throw new InputError(
       `${ input.id } has nothing to tick: no pick and no note`,
@@ -143,10 +146,12 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
         id:       (isKnown ? undefined : input.key) ?? randomUUID(),
         kind:     'answer',
         note,
+        ...(over.length > 0 ? { over } : {}),
         pick:     choice.pick,
         question: ask.question,
         ready,
         rev:      revisionOf(html),
+        ...(told.length > 0 ? { told } : {}),
         ...(choice.youDecide ? { youDecide: true } : {}),
       },
     ]);
@@ -163,7 +168,7 @@ const handOverIfLast = async (
   moved: ReadonlySet<string>,
 ) => {
   const after = await readJobLog(jobDir);
-  if (isRoundAnswered(asks, after, moved))
+  if (!input.isRoundKept && isRoundAnswered(asks, after, moved))
     await handOver(jobDir, asks, after, moved, 'all answered');
   else if (input.sendNow)
     await handOver(jobDir, asks, after, moved, 'send to designer');
@@ -217,14 +222,16 @@ const optionOf = (ask: Ask, input: AnswerInput) => {
 const handOver = async (
   jobDir: string,
   asks: Asks,
-  log: JobLog,
+  before: JobLog,
   moved: ReadonlySet<string>,
   by: 'all answered' | 'send to designer',
   /** the press's own id, or that of a handover that was cut short */
   handover?: string,
 ) => {
-  const threads = waitingThreads(log, threadsOfAsks(asks, log, moved));
-  const replies = threads.flatMap((thread) => stagedOf(log, thread));
+  const log = await withTakenBack(jobDir, asks, before, moved);
+  const all = threadsOfAsks(asks, log, moved);
+  const threads = waitingThreads(log, all);
+  const replies = threads.flatMap((thread) => takenFrom(log, thread, all));
   if (replies.length === 0) {
     // comments never go by themselves, only with the answers or by his press
     if (by === 'all answered' && handover === undefined) return false;
@@ -262,6 +269,35 @@ const handOver = async (
   await sendJobComments(jobDir, name);
 
   return true;
+};
+
+/** the log, with a line of its own for each answer a note alone took back */
+const withTakenBack = async (
+  jobDir: string,
+  asks: Asks,
+  log: JobLog,
+  moved: ReadonlySet<string>,
+) => {
+  const all = threadsOfAsks(asks, log, moved);
+  const lines = waitingThreads(log, all).flatMap((thread) => {
+    const last = thread.replies.at(-1);
+
+    return last?.kind === 'answer' && isTakenBackByNote(log, thread, all)
+      ? [
+          {
+            ...last,
+            ...lineOf('dima', asks.round),
+            note: '',
+            over: undefined,
+            told: undefined,
+          },
+        ]
+      : [];
+  });
+  if (lines.length === 0) return log;
+  await appendLog(jobDir, asks.round, lines);
+
+  return readJobLog(jobDir);
 };
 
 /** its press came again: whatever a server that died in the middle left behind goes now, under the same name */

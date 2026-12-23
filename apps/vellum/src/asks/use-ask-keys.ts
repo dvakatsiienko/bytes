@@ -7,7 +7,7 @@ import { useReadAsks } from '@/asks/client.ts';
 import { isTyping, letterOf, navigate } from '@/nav';
 
 /** `1`–`9` pick an option, `0` leaves it to the designer, Enter ticks, ⌘Enter sends now, `j` / `k` move between asks */
-export const useAskKeys = ({ jobName, pick, tick }: AskKeys) => {
+export const useAskKeys = ({ hasWords, jobName, pick, tick }: AskKeys) => {
   const readAsks = useReadAsks(jobName);
   /** what the press means now, not what is drawn: `2` and Enter, or `j` and Enter, can come faster than the page draws */
   const read = () => {
@@ -19,6 +19,7 @@ export const useAskKeys = ({ jobName, pick, tick }: AskKeys) => {
     return {
       active: asks.find((ask) => ask.id === askId),
       asks,
+      hasWords,
       job:    jobName,
       pick,
       tick,
@@ -37,7 +38,8 @@ export const useAskKeys = ({ jobName, pick, tick }: AskKeys) => {
           return;
         // a focused button or link would take it as its own press
         event.preventDefault();
-        if (!isSent(keys.active)) keys.tick(keys.active, true);
+        if (!isSent(keys.active) || keys.hasWords(keys.active))
+          keys.tick(keys.active, true);
 
         return;
       }
@@ -64,7 +66,7 @@ export const useAskKeys = ({ jobName, pick, tick }: AskKeys) => {
       if (
         event.key === 'Enter' &&
         !isControl(event.target) &&
-        keys.active.state === 'open'
+        (keys.active.state === 'open' || keys.hasWords(keys.active))
       )
         keys.tick(keys.active, false);
     };
@@ -80,7 +82,9 @@ const isControl = (target: EventTarget | null) =>
   target instanceof HTMLAnchorElement || target instanceof HTMLButtonElement;
 
 interface AskKeys {
-  jobName: string;
-  pick:    (ask: AskView, choice: number | 'you decide') => void;
-  tick:    (ask: AskView, sendNow: boolean) => void;
+  /** words in its line that no tick took yet */
+  hasWords: (ask: AskView) => boolean;
+  jobName:  string;
+  pick:     (ask: AskView, choice: number | 'you decide') => void;
+  tick:     (ask: AskView, sendNow: boolean) => void;
 }

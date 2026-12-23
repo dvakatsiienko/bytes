@@ -18,13 +18,17 @@ import {
   takeOutPicture,
   typeLine,
   useDrafts,
+  useIsKept,
 } from '@/comments/drafts.ts';
+import { NOT_KEPT } from '@/drafts';
 import { AddedPictures, hasFiles, pastedFiles, useFilesOver } from '@/pictures';
+import { backFromLink, isOffToLink } from '@/words';
 
 /** a line for words and pictures on a comment: Enter or leaving it saves them, and so does anything that takes the line away */
 export const WordLine = (props: WordLineProps) => {
   const { about, isFocused, name } = props;
   const { pictures = [], text = '' } = useDrafts()[ name ] ?? {};
+  const isKept = useIsKept();
   const lineRef = useRef<HTMLTextAreaElement>(null);
   const ownId = useId();
   const hintId = props.hintId ?? ownId;
@@ -77,8 +81,10 @@ export const WordLine = (props: WordLineProps) => {
         // on to a picture of his own
         if (event.currentTarget.contains(event.relatedTarget)) return;
         // the field stays the page's own while another window is in front
-        if (document.activeElement === event.target) waitForHim();
-        else props.onLeave();
+        if (document.activeElement !== event.target) {
+          backFromLink();
+          props.onLeave();
+        } else if (!isOffToLink()) waitForHim();
       } }
       onDragOver = { (event) => {
         if (!hasFiles(event.dataTransfer)) return;
@@ -148,6 +154,11 @@ export const WordLine = (props: WordLineProps) => {
         } }
       />
       <Refusals name = { name } />
+      { !isKept && text !== '' ? (
+        <p className = 'px-1.5 text-sm text-destructive' role = 'alert'>
+          { NOT_KEPT }
+        </p>
+      ) : null }
       <p
         id = { hintId }
         className = { cn(
