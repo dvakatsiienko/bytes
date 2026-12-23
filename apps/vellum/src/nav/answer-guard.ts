@@ -47,6 +47,8 @@ let isTaken = false;
 /** it runs anew, and one that he has not used since takes no focus; his line has the focus back */
 const takeBack = (frame: HTMLIFrameElement, field: HTMLElement | undefined) => {
   isTaken = true;
+  // it said that he left, and took his keys again: what he types may be meant for it however long he waits, until he presses here
+  held = { at: performance.now(), isLive: true };
   setTimeout(() => {
     left = undefined;
     frame.contentWindow?.location.replace(frame.src);
