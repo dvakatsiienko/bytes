@@ -568,3 +568,121 @@ it('gives the designer his answer to its question, whoever speaks after', async 
     (await readJob(job)).unsentComments,
   ]).toEqual([[ 'yes to 1', 'yes to 2', 'yes to 3' ], [], [], 0 ]);
 });
+
+it('gives the designer his tick once, with his words, and its next round under the same number', async () => {
+  await ask('Bigger?', 'yes, 44 px');
+  await say('dima', 'reply', 1, 'only on the phone');
+  // words with no tick are no answer yet: they stay when he sends
+  expect(await readJob(job)).toMatchObject({
+    comments:       [{ asks: { is: 'open' }, turn: 'dima' }],
+    unsentComments: 0,
+  });
+  expect(await mark('tick', 'yes: yes, 44 px')).toBe('taken');
+  // a second tab
+  expect(await mark('tick', 'yes: yes, 44 px')).toBe('taken');
+
+  const [ handover = '' ] = await sent();
+  expect((await readHandedOver(job, handover)).comments).toMatchObject([
+    {
+      asks:  { is: 'ticked', pick: 'yes, 44 px' },
+      state: 'open',
+      words: [
+        { text: 'Bigger?' },
+        { text: 'only on the phone' },
+        { mark: 'tick', text: '' },
+      ],
+    },
+  ]);
+  expect(await sent()).toEqual([ handover ]);
+
+  await writeJobComments(job, 'designer', [
+    {
+      asks:    { pick: 'blue' },
+      comment: 1,
+      id:      newId(),
+      kind:    'reply',
+      text:    'And the colour?',
+    },
+  ]);
+  // pressed on the question before this one
+  expect(await mark('tick', 'yes: yes, 44 px')).toBe(
+    'designer said more since',
+  );
+  expect((await readJob(job)).comments).toMatchObject([
+    { asks: { is: 'open', pick: 'blue' }, number: 1, turn: 'dima' },
+  ]);
+  expect(await mark('replay', 'warmer ones', 2)).toBe('taken');
+  expect((await readJob(job)).comments).toMatchObject([
+    { asks: { is: 'replay' }, isUnsent: true, turn: 'agent' },
+  ]);
+});
+
+it('takes a tick back without a trace until an agent was told, and tells it after that', async () => {
+  await ask('Bigger?');
+  const before = (await readJob(job)).comments;
+  await mark('tick', 'yes');
+  await mark('off', 'not yet, I take that back');
+  expect((await readJob(job)).comments).toEqual(before);
+  expect(await sent()).toEqual([]);
+
+  await mark('tick', 'yes');
+  const [ first = '' ] = await sent();
+  await readHandedOver(job, first);
+  const told = (await readJob(job)).comments;
+  await mark('off', 'not yet, I take that back');
+  expect(await readJob(job)).toMatchObject({
+    comments:       [{ asks: { is: 'open' }, turn: 'dima' }],
+    unsentComments: 1,
+  });
+  await mark('tick', 'yes');
+  expect((await readJob(job)).comments).toEqual(told);
+
+  // more words change what he said, and a tick after them sends them
+  await say('dima', 'reply', 1, 'but not today');
+  await mark('tick', 'yes');
+  const [ , second = '' ] = await sent();
+  expect((await readHandedOver(job, second)).comments).toMatchObject([
+    {
+      asks:  { is: 'ticked' },
+      words: [
+        {},
+        { mark: 'tick' },
+        { text: 'but not today' },
+        { mark: 'tick' },
+      ],
+    },
+  ]);
+});
+
+const ask = (text: string, pick?: string) =>
+  writeJobComments(job, 'designer', [
+    {
+      ...opening(text),
+      asks: pick === undefined ? {} : { pick },
+    } as CommentWrite,
+  ]);
+
+const mark = async (is: 'off' | 'replay' | 'tick', text: string, saw = 1) => {
+  const [ written ] = await writeJobComments(job, 'dima', [
+    { comment: 1, id: newId(), kind: 'reply', mark: is, saw, text },
+  ]);
+
+  return written && whyOf(written);
+};
+
+/** the handovers there are once he pressed send */
+const sent = async () => {
+  await sendToDesigner(job).catch((error: Error) => {
+    if (!error.message.startsWith('nothing new')) throw error;
+  });
+  const path = join(job, 'replies/comments.jsonl');
+
+  return readFileSync(path, 'utf8')
+    .trim()
+    .split('\n')
+    .flatMap((line) => {
+      const { handover, kind } = JSON.parse(line);
+
+      return kind === 'sent' ? [ handover as string ] : [];
+    });
+};
