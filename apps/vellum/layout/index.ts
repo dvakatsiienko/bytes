@@ -21,6 +21,7 @@ export {
   largestLetters,
   LETTERS,
   saysBoard,
+  SIGN,
   sizeFor,
   titleSize,
 } from './part-size.ts';

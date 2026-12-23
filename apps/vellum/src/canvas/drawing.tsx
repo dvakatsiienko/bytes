@@ -491,8 +491,10 @@ export const Drawing = (props: DrawingProps) => {
         if (event.shiftKey) return closeAll();
         const at = picked ?? (target && sectionIn(target));
         const level =
-          at !== undefined &&
-          [ ...levelsHolding(file, at), at ].findLast((id) => open.has(id));
+          (at !== undefined &&
+            [ ...levelsHolding(file, at), at ].findLast((id) => open.has(id))) ||
+          // he is in none: the one he opened last
+          [ ...open ].at(-1);
         if (level) closeLevel(level);
 
         return;

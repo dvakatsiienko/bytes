@@ -325,7 +325,7 @@
   - and a tenth part in the top view, a level or a section of such a drawing is refused by `draw` and `dig`, by name; a single edit only says so
   - and a dig is not taken back while a later part sits in it or a later arrow ends on it: the answer names that one
   - when he presses a closed level, or `⏎` on it
-  - then it opens, the others move aside and none lies on another, and it closes by its key, by `x`, or all of them by `⇧ x`; every place is the old one then, and the file never changed by a byte
+  - then it opens, the others move aside and none lies on another, and it closes by its key, by `x` (with nothing picked in one, the one he opened last), or all of them by `⇧ x`; every place is the old one then, and the file never changed by a byte
   - and what is open stays open through a reload, a zoom and an edit, in every tab of this browser, and no agent sees it
   - and a closed one says how much it holds, «9 parts, 1 comment»; an arrow to a part in it ends on it, and those that run alike are one, «3 arrows»
   - and a link to a part, an arrow or a comment in it opens what it needs; a level with a comment he has open, or writes, stays open and says why

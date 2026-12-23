@@ -210,6 +210,21 @@ it('lays no new level on a part, and leaves a section that is none already as la
   ).toMatchObject({ changes: [{ after: made.canvas.get('s91') }] });
 });
 
+it('gives a level room for its whole title beside its sign, and names one that has too little', () => {
+  const canvas = drawn(
+    'level board: the board: what waits for him\nbox b: other',
+  );
+  const [ w ] = (canvas.get('s1') as { size: [number, number] }).size;
+  expect(faultsSeen(canvas)).toEqual([]);
+  const narrow = new Map([
+    ...canvas,
+    [ 's1', { ...canvas.get('s1'), size: [ w - 40, 72 ] } as CanvasPart ],
+  ]);
+  expect(faultsSeen(narrow)).toMatchObject([
+    { is: 'words cut', parts: [ 's1' ] },
+  ]);
+});
+
 it('ends an arrow into a closed level on it, and draws those that run alike as one with their number', () => {
   const canvas = filled();
   const { bundles, parts } = seenWith(canvas, new Set());

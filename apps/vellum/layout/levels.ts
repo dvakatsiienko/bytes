@@ -2,7 +2,7 @@ import { isArrow, isLevel, isPlaced, kindOf } from '../wire/index.ts';
 import type { Arrow, CanvasPart, Placed } from '../wire/index.ts';
 import { faultsOf, sayFault } from './check.ts';
 import type { Fault } from './check.ts';
-import { LETTERS, titleSize } from './part-size.ts';
+import { LETTERS, SIGN, titleSize } from './part-size.ts';
 import { MARGIN, onGrid } from './place-parts.ts';
 import type { Pair } from './place-parts.ts';
 import { routesOf } from './routes.ts';
@@ -50,7 +50,8 @@ export const seenWith = (parts: Parts, open: ReadonlySet<string>): Seen => {
         };
       const inside = place(id);
       // what it holds may be narrow, and its title is read too
-      const least = times === 1 ? 0 : onGrid(titleSize(part.text)[ 0 ] * times);
+      const title = titleSize(part.text)[ 0 ] + (isLevel(part) ? SIGN : 0);
+      const least = times === 1 ? 0 : onGrid(title * times);
 
       return {
         id,

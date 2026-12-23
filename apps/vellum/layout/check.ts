@@ -1,8 +1,8 @@
-import { isArrow, isPlaced, kindOf, tilesIn } from '../wire/index.ts';
+import { isArrow, isLevel, isPlaced, kindOf, tilesIn } from '../wire/index.ts';
 import type { CanvasPart } from '../wire/index.ts';
 import { rectsOf } from './arrows.ts';
 import type { Rect } from './arrows.ts';
-import { isCutAt } from './part-size.ts';
+import { isCutAt, SIGN } from './part-size.ts';
 import {
   areFork,
   edgesOf,
@@ -109,7 +109,8 @@ const cutWords = (parts: Parts, id: string, { h, w }: Rect): Fault[] => {
   const isCut =
     kindOf(id) === 'section'
       ? part.text.includes('\n') ||
-        widthOf(part.text, 'title') > w - 2 * Math.min(16, w / 5)
+        widthOf(part.text, 'title') >
+          w - 2 * Math.min(16, w / 5) - (isLevel(part) ? SIGN : 0)
       : isCutAt(kindOf(id), part, [ w, h ]);
 
   return isCut ? [ fault('words cut', id) ] : [];

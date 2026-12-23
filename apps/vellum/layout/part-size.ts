@@ -84,9 +84,11 @@ export const titleSize = (text: string): [number, number] => [
 
 /** a closed level is a tile: its title, and under it how much it holds */
 export const closedSize = (text: string): [number, number] => [
-  Math.max(titleSize(text)[ 0 ], 240),
+  Math.max(onGrid(titleSize(text)[ 0 ] + SIGN), 240),
   72,
 ];
+/** beside the title of a level stands the sign that opens or closes it: its room, the wider of the two */
+export const SIGN = 40;
 
 /** a circle's words stand inside its curve, corners and all; a wider one fills its lines anew. `own` lines the words have themselves */
 const aroundWords = (

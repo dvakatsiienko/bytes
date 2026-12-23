@@ -16,6 +16,7 @@ import {
   LEAST_SEEN,
   LETTERS,
   saysBoard,
+  SIGN,
 } from '../../layout/index.ts';
 import type { Route } from '../../layout/index.ts';
 import { kindOf } from '../../wire/index.ts';
@@ -244,7 +245,7 @@ const Section = memo((props: NodeProps<PartNode>) => {
         level && 'gap-2',
       ) }>
       <Words
-        beside = { level ? 40 : 0 }
+        beside = { level ? SIGN : 0 }
         className = 'font-semibold'
         height = { TITLE_ROOM }
         id = { props.id }
