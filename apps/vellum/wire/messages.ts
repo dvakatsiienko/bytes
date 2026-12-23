@@ -44,7 +44,11 @@ export const reopenBody = z.object({
   key: pressKey,
   sawApplied,
 });
-export const sendBody = z.object({ key: pressKey });
+export const sendBody = z.object({
+  /** it came with a tick he held: with nothing to take along it is done, whatever else is not ticked */
+  isOfHold: z.boolean().optional(),
+  key:      pressKey,
+});
 
 /** `ask-1` for the last answer the designer was given, `ask-1@2` for its second one */
 const askVersions = z.array(z.string()).min(1);

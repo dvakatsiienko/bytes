@@ -62,8 +62,8 @@ export const routeJob = async (
       return send(res, 200, { ok: true });
     }
     case 'POST send': {
-      const { key } = asked(sendBody, await readBody(req));
-      await sendToDesigner(job.dir, key);
+      const { isOfHold, key } = asked(sendBody, await readBody(req));
+      await sendToDesigner(job.dir, key, isOfHold);
 
       return send(res, 200, { ok: true });
     }

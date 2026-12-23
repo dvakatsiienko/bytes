@@ -332,7 +332,8 @@ it('hands his words on comments to the designer once, with no answer beside them
   ]);
   expect(first.resolved).toEqual([{ by: 'clio', comment: 2 }]);
   expect((await readJob(job)).unsentComments).toBe(0);
-  await expect(sendToDesigner(job)).rejects.toThrow('nothing new');
+  await sendToDesigner(job);
+  expect((await readJobLog(job)).handovers).toHaveLength(1);
 
   // the taken back one: a handover not printed yet tells it, so it is not told again
   await writeJobComments(job, 'dima', [ opening('no') ]);

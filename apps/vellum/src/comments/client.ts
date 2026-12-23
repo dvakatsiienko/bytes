@@ -146,7 +146,7 @@ export const useWriteComment = (job: string) => {
           says: markSaid(is, { to: { comment: number } }),
         });
       }
-      if (sendNow) pressSend(job, 'send what was ready');
+      if (sendNow) pressSend(job, 'send what was ready', true);
     };
     if (!isPutOff(name, { do: end, isEnd: true })) end();
   };
