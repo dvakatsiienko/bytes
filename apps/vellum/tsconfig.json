@@ -3,5 +3,5 @@
   "compilerOptions": {
     "paths": { "@/*": ["./src/*"] }
   },
-  "include": ["src", "server", "cli", "wire", "scripts", "*.ts"]
+  "include": ["src", "server", "cli", "layout", "wire", "scripts", "*.ts"]
 }

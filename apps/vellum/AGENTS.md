@@ -36,6 +36,8 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
 
 - `wire/` — what the page, the server and the command share: the link shapes, the request bodies, the views, and how an element
   of a board is found again (`comments.ts`, a comment and what may be written about it; `parts.ts`, a board as a plain tree; `address.ts`, the rule: the hidden number first, if the element there still has something of the old one; with no number, or one that several share, two of label, text and path; else «moved»). `canvas.ts`: a canvas's parts and what an edit may ask; `arrows.ts`: where its parts stand and its arrows run, so the command can say what the page would draw badly.
+- `layout/` — how large a part is and where it stands, worked out with no page, for the command and the server. `words-width.ts`: how much room words need, from `widths.ts`, a table of the
+  page's own letters; `scripts/words-measure.ts <url>` makes it again after a new font or size, and the kit's `canvas` holds it against the page, so a macOS that draws wider letters reads red. `part-size.ts`: a part's size from its words.
 - `server/store/` — a job on disk. `log.ts`: the log as plain functions (line shapes, the fold into threads, what is
   staged, what a `wait` prints); `log-file.ts`: its files; `job-log.ts`: the job's log. An older job's `answers.json`
   reads as a log too (`old-answers.ts`); the server alone turns it into one, once, which `.answers-imported` says; `asks-file.ts`:
