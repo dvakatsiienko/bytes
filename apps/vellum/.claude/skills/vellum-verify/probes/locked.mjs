@@ -289,6 +289,57 @@ if (part === 'tells') {
   real('2');
   await rest(400);
 
+  // a press on the page and one back into the board: the page is told of the first alone
+  move('/ask/1');
+  await rest(800);
+  press(middle);
+  await rest(300);
+  press(
+    js(() => {
+      const { width, x, y } = document
+        .querySelector('aside')
+        .getBoundingClientRect();
+
+      return [ x + width / 2, y + 4 ];
+    }),
+  );
+  await rest(200);
+  const isStillLive = js(
+    () => document.querySelector('.loupe-board-live') !== null,
+  );
+  press(middle);
+  await rest(200);
+  const before = said().join('');
+  inBoard(MAIN, () => parent.focus());
+  const passed = js(() => {
+    const press = (key, code, more) =>
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          bubbles:    true,
+          cancelable: true,
+          code,
+          key,
+          ...more,
+        }),
+      );
+
+    return [
+      press('1', 'Digit1'),
+      press('Enter', 'Enter'),
+      press('r', 'KeyR', { metaKey: true }),
+    ];
+  });
+  await rest(500);
+  check(
+    'back in a board that pulls the page to the front, his keys answer nothing, and ⌘R is still the browser’s',
+    isStillLive &&
+      said().join('') === before &&
+      JSON.stringify(passed) === '[false,false,true]',
+    isStillLive,
+    passed,
+    said().join('') === before,
+  );
+
   move('/ask/1');
   await rest(600);
   js(() => document.querySelector('aside textarea').focus());

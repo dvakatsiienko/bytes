@@ -5,12 +5,13 @@
  * that tries to move the canvas; Esc, a press beside it, another board. All in
  * its own temp folder. Exit 1 on a miss.
  */
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { serveCanvas } from './canvas-server.mjs';
-import { drive } from './drive.mjs';
+import { app, drive } from './drive.mjs';
 
 const port = Number(process.argv[ 2 ]);
 if (!port) {
@@ -19,11 +20,8 @@ if (!port) {
 }
 const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-awake-'));
 const takes = join(root, 'jobs/own/takes');
-const { ab, check, js, pressButton, press, rest, tally, type, until } = drive(
-  port,
-  join(root, 'none'),
-  `canvas-awake-${ port }`,
-);
+const { ab, check, inBoard, js, pressButton, press, rest, tally, type, until } =
+  drive(port, join(root, 'none'), `canvas-awake-${ port }`);
 const canvas = `http://localhost:${ port }/api/canvases/map`;
 
 /** it tells the page all it holds, so the check knows without a look inside */
@@ -382,6 +380,93 @@ try {
     'one that is not there says why, and does not wake',
     isDown(now()) && bar === 'own has no board none.dc.html',
     bar,
+    now(),
+  );
+
+  // a comment that asks is open beside it, and the board says his Esc itself while he types
+  const asked = execFileSync(
+    process.execPath,
+    [
+      'cli/vellum.ts',
+      'canvas',
+      'map',
+      'comments',
+      'open',
+      '--as',
+      'clio',
+      '--ask',
+      a,
+      'Shall I delete it?',
+    ],
+    {
+      cwd:      app,
+      encoding: 'utf8',
+      env:      {
+        ...process.env,
+        VELLUM_DATA:  join(root, 'data'),
+        VELLUM_JOBS:  join(root, 'jobs'),
+        VELLUM_REPOS: join(root, 'frame'),
+        VELLUM_URL:   `http://localhost:${ port }`,
+      },
+    },
+  );
+  const number = Number(/#(\d+) is on/u.exec(asked)?.[ 1 ]);
+  ab('set', 'viewport', '1440', '900');
+  ab('open', `http://localhost:${ port }/canvas/map/${ a }`);
+  await rest(1200);
+  // the list of comments is away until he asks for it
+  js(() => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'p' }));
+  });
+  await rest(300);
+  ab('press', 'Enter');
+  await until(now, isUp);
+  press(
+    js((one) => {
+      const { height, width, x, y } = document
+        .querySelector(`[data-comment="${ one }"] [data-topic]`)
+        .getBoundingClientRect();
+
+      return [ x + width / 2, y + height / 2 ];
+    }, number),
+  );
+  await rest(700);
+  const { box } = now();
+  press([ Math.max(box.x, 0) + 60, box.y + 60 ]);
+  await until(now, isUp);
+  js(() => {
+    const look = setInterval(() => {
+      if (document.querySelector('[data-awake]')) return;
+      clearInterval(look);
+      setTimeout(() => {
+        window.isTyped = true;
+
+        for (const key of [ 'a', 'r', 'Enter' ])
+          document.body.dispatchEvent(
+            new KeyboardEvent('keydown', {
+              bubbles:    true,
+              cancelable: true,
+              key,
+            }),
+          );
+      }, 200);
+    }, 20);
+  });
+  inBoard('[data-awake] iframe', () => parent.postMessage('vellum: esc', '*'));
+  await rest(900);
+  const { comments } = await (await fetch(canvas)).json();
+  const isOpen = js(
+    (one) =>
+      document.querySelector(`[data-comment="${ one }"] textarea`) !== null,
+    number,
+  );
+  check(
+    'let go by its own word while he types, his next keys answer no comment that is open',
+    isOpen &&
+      js(() => window.isTyped === true) &&
+      comments.find((one) => one.number === number).words.length === 1,
+    isOpen,
+    comments,
     now(),
   );
 } catch (error) {
