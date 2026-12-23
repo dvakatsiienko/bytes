@@ -16,6 +16,7 @@ export {
 export {
   claimJobComments,
   readHandedOver,
+  jobPictures,
   readJobComments,
   writeJobComments,
 } from './job-comments.ts';

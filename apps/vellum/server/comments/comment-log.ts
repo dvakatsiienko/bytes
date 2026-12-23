@@ -84,7 +84,7 @@ export const addLine = (comments: Comments, line: CommentLine) => {
       readers:    new Set(line.author === DIMA ? [] : [ line.author ]),
       spot:       line.spot,
       state:      'open',
-      words:      [ wordOf(line, 'open', line.text) ],
+      words:      [ wordOf(line, 'open', line.text, line.pictures) ],
     });
 
     return;
@@ -128,11 +128,14 @@ const change = (
   switch (line.kind) {
     case 'reword': {
       const [ first ] = comment.words;
-      if (first) first.text = line.text;
+      if (first) {
+        first.text = line.text;
+        if (line.pictures) first.pictures = line.pictures;
+      }
       break;
     }
     case 'reply':
-      comment.words.push(wordOf(line, 'reply', line.text));
+      comment.words.push(wordOf(line, 'reply', line.text, line.pictures));
       if (isDima) {
         comment.state = 'open';
         comment.isNew = false;
@@ -149,7 +152,7 @@ const change = (
       }
       break;
     case 'resolve':
-      comment.words.push(wordOf(line, 'resolve', line.text));
+      comment.words.push(wordOf(line, 'resolve', line.text, line.pictures));
       comment.state = 'resolved';
       comment.isNew = !isDima;
       comment.claim = undefined;
@@ -231,7 +234,14 @@ const wordOf = (
   line: { at: string; author: string },
   kind: CommentWord[ 'kind' ],
   text: string,
-): CommentWord => ({ at: line.at, by: line.author, kind, text });
+  pictures?: readonly string[],
+): CommentWord => ({
+  at: line.at,
+  by: line.author,
+  kind,
+  ...(pictures?.length ? { pictures } : {}),
+  text,
+});
 
 /** whose word a comment waits for; the list, the batch and the handover all ask here */
 export const turnOf = ({ state, words }: Comment): CommentView[ 'turn' ] => {
@@ -367,7 +377,11 @@ export const isSameWrite = (
     !('comment' in write) ||
     !('comment' in line) ||
     line.comment === write.comment) &&
-  (!('text' in line) || !('text' in write) || line.text === write.text);
+  (!('text' in line) || !('text' in write) || line.text === write.text) &&
+  picturesIn(line).join() === picturesIn(write).join();
+
+export const picturesIn = (said: object) =>
+  'pictures' in said ? ((said.pictures as string[] | undefined) ?? []) : [];
 
 /** the same words again from the same hand, sent under a new id: said already */
 export const isSaid = (

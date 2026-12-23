@@ -16,10 +16,12 @@ import type {
 import {
   arrivalOf,
   claimComments,
+  commentPictureIn,
   DIMA,
   doneBy,
   handoversOf,
   markPrinted,
+  openCommentPictures,
   readComments,
   readHandover,
   readLog,
@@ -42,6 +44,9 @@ export const openCanvasComments = (
   drawnNow: () => Promise<Drawn & { newest: number }>,
 ) => {
   const inTurn = createTurns();
+  const pictures = openCommentPictures((name) =>
+    commentPictureIn(dirname(path), name),
+  );
   const asAgent = async <Read extends { comments: readonly Comment[] }>(
     author: string,
     read: () => Promise<Read>,
@@ -95,6 +100,7 @@ export const openCanvasComments = (
 
       return { all, fresh: handovers };
     },
+    pictures,
     printed: (author: string, handover: string) =>
       inTurn(() => markPrinted(path, author, handover)),
     read: (
@@ -168,7 +174,7 @@ export const openCanvasComments = (
         });
         await mkdir(dirname(path), { recursive: true });
 
-        return writeComments(path, author, addressed);
+        return writeComments(path, author, addressed, pictures.has);
       }),
   };
 };

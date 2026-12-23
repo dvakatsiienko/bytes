@@ -6,20 +6,30 @@ import { InputError } from '../store/index.ts';
 /** another site can point its own name at this mac, and the browser then calls it same-origin: the name gives it away */
 const OWN_HOST = /^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/u;
 
+const ADDED_PICTURE = /^\/api\/(?:jobs|canvases)\/[^/?]+\/pictures\/[^/?]+$/u;
+
 /**
  * Any web page can send a request to localhost. A browser always sends Origin
  * on a cross-site write, so only this server's own page (or a tool with no
  * Origin) gets through; requiring json on top closes the no-Origin form posts.
  */
 export const isTrustedRequest = (
-  req: Pick<IncomingMessage, 'headers' | 'method'>,
+  req: Pick<IncomingMessage, 'headers' | 'method' | 'url'>,
 ) => {
   const { origin, host } = req.headers;
   if (!OWN_HOST.test(host ?? '')) return false;
   if (req.method === 'GET' || req.method === 'HEAD') return true;
   if (origin !== undefined && origin !== `http://${ host }`) return false;
+  const type = req.headers[ 'content-type' ] ?? '';
+  // a picture dima added comes as itself, from the page alone
+  if (req.method === 'PUT')
+    return (
+      origin !== undefined &&
+      type.startsWith('image/') &&
+      ADDED_PICTURE.test(req.url ?? '')
+    );
 
-  return (req.headers[ 'content-type' ] ?? '').startsWith('application/json');
+  return type.startsWith('application/json');
 };
 
 /**

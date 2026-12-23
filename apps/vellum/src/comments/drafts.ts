@@ -47,11 +47,13 @@ export type NewPlace =
 
 export interface Draft {
   /** the job, or the home of a canvas */
-  job:  string;
+  job:       string;
   /** the id the written line will carry */
-  key:  string;
-  kind: 'open' | 'reply' | 'resolve' | 'reword';
-  text: string;
+  key:       string;
+  kind:      'open' | 'reply' | 'resolve' | 'reword';
+  /** by name; each is in the browser's store or on the server */
+  pictures?: readonly string[];
+  text:      string;
   /** a new comment's place; without it a reload could not tell what it was about */
-  to:   NewPlace | { comment: number };
+  to:        NewPlace | { comment: number };
 }

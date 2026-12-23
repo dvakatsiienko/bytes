@@ -213,10 +213,11 @@ const asWords = (press: Press): Press => {
   const writes = press.body.writes.map((write) =>
     (write.kind === 'resolve' || write.kind === 'reword') && write.text !== ''
       ? {
-          comment: write.comment,
-          id:      write.id,
-          kind:    'reply' as const,
-          text:    write.text,
+          comment:  write.comment,
+          id:       write.id,
+          kind:     'reply' as const,
+          pictures: write.pictures,
+          text:     write.text,
         }
       : write,
   );

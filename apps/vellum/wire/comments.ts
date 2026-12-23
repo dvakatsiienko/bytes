@@ -4,6 +4,7 @@ import type { Address } from './address.ts';
 import { isArrow, kindOf, partId, sectionId } from './canvas.ts';
 import type { Part } from './canvas.ts';
 import type { JobView } from './messages.ts';
+import { pictureName } from './pictures.ts';
 
 /** a comment on one element of a board, dima's or an agent's, and what is said under it */
 
@@ -76,6 +77,9 @@ const id = z.string().min(1);
 /** how many words of agents dima saw on it as he pressed: a press that waited for hours may meet more */
 const saw = z.number().int().nonnegative().optional();
 
+/** dima's, by name; the server has each before the words come. An older build reads the words alone */
+const pictures = z.array(pictureName).optional();
+
 /** the comments one handover took; printed again, nothing of it is written down as read */
 export const handedOverBody = z.object({
   handover: z.string(),
@@ -99,14 +103,16 @@ export const commentWrite = z.discriminatedUnion('kind', [
     drawing: z.number().int().optional(),
     id,
     kind:    z.literal('open'),
+    pictures,
     /** on a canvas; `address` and `board` say it in words then */
     spot:    canvasSpot.optional(),
     text:    words,
   }),
-  z.object({ comment, id, kind: z.literal('reword'), text: words }),
-  z.object({ comment, id, kind: z.literal('reply'), text: words }),
+  /** with no `pictures` it keeps the ones it has */
+  z.object({ comment, id, kind: z.literal('reword'), pictures, text: words }),
+  z.object({ comment, id, kind: z.literal('reply'), pictures, text: words }),
   /** `text` is '' for none */
-  z.object({ comment, id, kind: z.literal('resolve'), saw, text }),
+  z.object({ comment, id, kind: z.literal('resolve'), pictures, saw, text }),
   z.object({ comment, id, kind: z.literal('reopen'), saw }),
   z.object({ comment, id, kind: z.literal('remove'), saw }),
   /** dima opened what an agent resolved, and left it again */
@@ -143,6 +149,7 @@ export const canvasCommentsBody = z.object({
           drawing: z.number().int().min(0).optional(),
           id,
           kind:    z.literal('open'),
+          pictures,
           spot:    canvasSpot,
           text:    words,
         }),
@@ -220,10 +227,11 @@ export interface CanvasHandovers {
 type AskSaidOn = z.infer<typeof askSaidOn>;
 
 export interface CommentWord {
-  at:   string;
-  by:   string;
-  kind: 'open' | 'reopen' | 'reply' | 'resolve';
-  text: string;
+  at:        string;
+  by:        string;
+  kind:      'open' | 'reopen' | 'reply' | 'resolve';
+  pictures?: readonly string[] | undefined;
+  text:      string;
 }
 
 export interface CommentView {

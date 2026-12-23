@@ -53,7 +53,8 @@ export const useWriteComment = (job: string) => {
   const saveLine = (name: string, kind?: Draft[ 'kind' ], saw?: number) => {
     const typed = draftOf(name);
     if (!typed) return false;
-    if (typed.text.trim() === '') {
+    const { pictures = [] } = typed;
+    if (typed.text.trim() === '' && pictures.length === 0) {
       dropDraft(name);
 
       return false;
@@ -142,16 +143,19 @@ export const sawOf = ({ words }: CommentView) =>
   words.filter(({ by }) => by !== 'dima').length;
 
 const writeOf = (
-  { key, kind, text, to }: Draft,
+  { key, kind, pictures, text: typed, to }: Draft,
   saw: number | undefined,
 ): CanvasWrite | CommentWrite => {
+  // an older build reads a comment with no words as a broken line
+  const text = typed.trim() === '' && pictures?.length ? SEE_PICTURE : typed;
+  const said = { ...(pictures ? { pictures: [ ...pictures ] } : {}), text };
   if ('spot' in to)
     return {
       drawing: to.drawing,
       id:      key,
       kind:    'open',
       spot:    to.spot,
-      text,
+      ...said,
     };
   if (!('comment' in to))
     return {
@@ -159,14 +163,16 @@ const writeOf = (
       board:   to.board,
       id:      key,
       kind:    'open',
-      text,
+      ...said,
     };
-  const about = { comment: to.comment, id: key, text };
+  const about = { comment: to.comment, id: key, ...said };
 
   return kind === 'resolve'
     ? { ...about, kind, saw }
     : { ...about, kind: kind === 'open' ? 'reply' : kind };
 };
+
+const SEE_PICTURE = 'see the picture';
 
 const saidOf = ({ kind, to }: Draft) => {
   if (!('comment' in to)) return `a comment on ${ calledIn(to) }`;

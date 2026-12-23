@@ -100,6 +100,10 @@ export const homeApi = (home: string, call: string) => {
   return canvas === undefined ? jobApi(home, call) : canvasApi(canvas, call);
 };
 
+/** a picture dima added to his words there: the page puts it there and shows it from there */
+export const addedPicture = (home: string, name: string) =>
+  homeApi(home, `pictures/${ name }`);
+
 /** where a job's board files are served: the boards ask for their assets beside them */
 export const boardFiles = (job: string) =>
   `/boards/${ encodeURIComponent(job) }/`;

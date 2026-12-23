@@ -17,6 +17,7 @@ import {
   isSameWrite,
   isUnlinked,
   nextNumber,
+  picturesIn,
   refusalOf,
   turnOf,
 } from './comment-log.ts';
@@ -44,6 +45,7 @@ export const writeComments = async (
   path: string,
   author: string,
   writes: readonly CommentWrite[],
+  hasPicture: (name: string) => boolean,
 ): Promise<Written[]> => {
   const { broken, comments, messages } = await readLog(path);
   const now = new Date();
@@ -63,6 +65,10 @@ export const writeComments = async (
       return 'comment' in before && isSameWrite(before, write, author)
         ? { comment: before.comment, id }
         : { id, why: `the id ${ id } belongs to something said before` };
+    if (author !== DIMA && picturesIn(write).length > 0)
+      return { id, why: 'only dima adds pictures' };
+    if (!picturesIn(write).every(hasPicture))
+      return { id, why: 'one of its pictures is gone, so add it again' };
     const line = { at: now.toISOString(), author };
     if (write.kind === 'open') {
       const number = nextNumber([ ...messages, ...added ], broken.length);

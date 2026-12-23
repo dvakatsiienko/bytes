@@ -21,6 +21,7 @@ import { findBoard, pathOf } from '../awake/index.ts';
 import type { openAwake, openPictures } from '../awake/index.ts';
 import type { openCanvases } from '../canvas/index.ts';
 import { InputError } from '../store/index.ts';
+import { routeAddedPicture } from './added-picture.ts';
 import { boardsOn } from './awake-api.ts';
 import type { openCanvasNews } from './canvas-news.ts';
 import type { openJobs } from './jobs.ts';
@@ -55,6 +56,7 @@ export const routeCanvas = async (
     return said;
   };
 
+  if (await routeAddedPicture(comments.pictures, rest, req, res)) return;
   const [ area, id = '', file = '' ] = rest;
   if (req.method === 'GET' && area === 'boards' && file !== '') {
     const theme = themeName.safeParse(file.replace(/\.png$/u, ''));

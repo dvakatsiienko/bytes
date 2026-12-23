@@ -1,0 +1,31 @@
+import { z } from 'zod';
+
+/** the pictures dima adds to his words on a comment; the browser and the server read a picture's kind by this one rule */
+
+const KINDS = [ 'avif', 'gif', 'jpeg', 'png', 'webp' ] as const;
+/** more than this is refused, by the page and by the server */
+export const MOST_BYTES = 20 * 1024 * 1024;
+
+/** what a picture is called everywhere: an id of its own, and what its bytes are */
+export const pictureName = z
+  .string()
+  .regex(
+    new RegExp(
+      `^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\\.(?:${ KINDS.join('|') })$`,
+      'u',
+    ),
+  );
+
+/** by its first bytes, never by a name or by what somebody says it is; undefined for what is no picture we take */
+export const kindOfPicture = (bytes: Uint8Array): PictureKind | undefined => {
+  const head = String.fromCodePoint(...bytes.subarray(0, 64));
+  if (head.startsWith('\u{89}PNG\r\n\u{1A}\n')) return 'png';
+  if (head.startsWith('\u{FF}\u{D8}\u{FF}')) return 'jpeg';
+  if (/^GIF8[79]a/u.test(head)) return 'gif';
+  if (/^RIFF[^]{4}WEBP/u.test(head)) return 'webp';
+
+  // the brand it is, or one of those it says it can be read as
+  return /^[^]{4}ftyp(?:[^]{4})*?avi[fs]/u.test(head) ? 'avif' : undefined;
+};
+
+type PictureKind = (typeof KINDS)[ number ];
