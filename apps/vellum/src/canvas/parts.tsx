@@ -11,7 +11,13 @@ import {
 import { cn } from 'cn';
 import { ChevronDownIcon, ChevronRightIcon } from 'lucide-react';
 
-import { largestLetters, LETTERS, saysBoard } from '../../layout/index.ts';
+import {
+  largestLetters,
+  LEAST_SEEN,
+  LETTERS,
+  saysBoard,
+  SIGN,
+} from '../../layout/index.ts';
 import type { Route } from '../../layout/index.ts';
 import { kindOf } from '../../wire/index.ts';
 import type { Arrow, Placed } from '../../wire/index.ts';
@@ -79,8 +85,6 @@ const useTopSize = (isTop: boolean | undefined, mostOf: () => number) => {
 /** the room at each side of a part's words, in canvas px */
 const sidePadOf = (id: string, w: number) =>
   kindOf(id) === 'text' ? 0 : Math.min(16, w / 5);
-/** in screen px */
-const LEAST_SEEN = 11;
 const sayWhole = (words: HTMLElement, text: string) => {
   words.title = words.scrollHeight > words.clientHeight + 1 ? text : '';
 };
@@ -218,7 +222,8 @@ const Section = memo((props: NodeProps<PartNode>) => {
           <Words
             beside = { 24 }
             className = 'font-semibold'
-            height = { PAD * 2 + LINE }
+            // less the line that says how much it holds
+            height = { part.size[ 1 ] - LINE }
             id = { props.id }
             isSelected = { isSelected }
             isTop = { isTop }
@@ -240,9 +245,9 @@ const Section = memo((props: NodeProps<PartNode>) => {
         level && 'gap-2',
       ) }>
       <Words
-        beside = { level ? 40 : 0 }
+        beside = { level ? SIGN : 0 }
         className = 'font-semibold'
-        height = { level ? TITLE_ROOM : PAD * 2 + LINE }
+        height = { TITLE_ROOM }
         id = { props.id }
         isSelected = { isSelected }
         isTop = { isTop }

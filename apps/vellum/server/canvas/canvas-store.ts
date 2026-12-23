@@ -287,8 +287,9 @@ export const createCanvasStore = ({
   };
 };
 
-const saved = ({ asked, changes, part }: NewEdit): Landed => ({
+const saved = ({ asked, changes, dug, part }: NewEdit): Landed => ({
   also: changes.flatMap(({ id }) => (id === part ? [] : [ id ])),
+  ...(dug ? { dug } : {}),
   edit: asked.id,
   is:   'saved',
   part,
@@ -354,6 +355,7 @@ const makeOf = (
             asked,
             changes: made.changes,
             drawing,
+            ...(made.dug ? { dug: made.dug } : {}),
             ...leftBy(made.canvas),
             part:    made.part,
           },

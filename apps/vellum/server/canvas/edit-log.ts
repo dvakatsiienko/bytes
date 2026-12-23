@@ -3,8 +3,14 @@ import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { z } from 'zod';
 
-import { canvasEdit, canvasPart, KINDS, partId } from '../../wire/index.ts';
-import type { CanvasEdit } from '../../wire/index.ts';
+import {
+  canvasEdit,
+  canvasPart,
+  dug,
+  KINDS,
+  partId,
+} from '../../wire/index.ts';
+import type { CanvasEdit, Dug } from '../../wire/index.ts';
 import { appendLines, parseLines } from '../lines/index.ts';
 import type { Canvas } from './canvas-file.ts';
 import { highestOf } from './edit.ts';
@@ -30,6 +36,8 @@ const lineSchema = z.discriminatedUnion('kind', [
         lost:   z.array(partId).optional(),
       }),
     ),
+    /** what a dig made of the names of its file; none in a line from before that was said */
+    dug:     dug.optional(),
     /** which drawing of this name it was made on; none in a line from before that was said */
     drawing: z.number().optional(),
     kind:    z.literal('edit'),
@@ -90,13 +98,14 @@ export const readEdits = async (path: string): Promise<EditLog> => {
       continue;
     }
     if (said.kind === 'edit') {
-      const { asked, changes, drawing, left, part, undoes } = said;
+      const { asked, changes, drawing, dug: made, left, part, undoes } = said;
       edits.set(asked.id, {
         asked,
         changes,
         drawing,
+        dug: made,
         left,
-        is: 'open',
+        is:  'open',
         part,
         undoes,
       });
@@ -217,6 +226,7 @@ export interface NewEdit {
   asked:    CanvasEdit;
   changes:  readonly Change[];
   drawing?: number | undefined;
+  dug?:     Dug | undefined;
   left?:    readonly string[] | undefined;
   part?:    string | undefined;
   undoes?:  string | undefined;

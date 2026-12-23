@@ -8,14 +8,13 @@ import { faultsSeen, insideOf } from './levels.ts';
 import { isCutAt } from './part-size.ts';
 import type { Shapes } from './part-size.ts';
 import { readPartsFile } from './parts-file.ts';
-import type { Item, Tree } from './parts-file.ts';
 import { MARGIN, onGrid, placeParts, TITLE } from './place-parts.ts';
 import type { Group, Pair } from './place-parts.ts';
 import { spotFor, tidyParts } from './tidy.ts';
 
 /**
  * A parts file dug into one level of a drawing. A name in it that is an id of that level means that part, so what is dug again keeps its
- * id, its link, its comments and its place. What the file leaves out stays; only `gone` takes a part away.
+ * id, its link and its comments; it moves only to make room, and one that is pinned never does. What the file leaves out stays; only `gone` takes a part away.
  */
 export const digParts = (
   canvas: Parts,
@@ -183,10 +182,10 @@ export const digParts = (
 
   return {
     canvas: laid,
-    ids,
     left:   [ ...own ].filter(
       (id) => !gone.has(id) && !items.some((item) => item.id === id),
     ),
+    made: items.flatMap(({ id, name }) => (own.has(id) ? [] : [{ id, name }])),
   };
 };
 
@@ -231,46 +230,14 @@ const sizesIn = ({ rows }: Group): ReadonlyMap<string, Pair> =>
       ]),
   );
 
-/** what became of the names of a file that was dug: the id of each new one, in the order of its lines, and what it left out */
-export const saysOfDig = (
-  text: string,
-  level: string,
-  before: Parts,
-  after: Parts,
-) => {
-  const file = readPartsFile(text, true);
-  if ('refused' in file) return { left: [], made: [] };
-  const own = insideOf(before, level);
-  const fresh = [ ...after.keys() ].filter((id) => !before.has(id));
-  const named = itemsIn(file.root);
-  const known = new Set([ ...named, ...file.gone ].map(({ name }) => name));
-
-  return {
-    left: own.filter((id) => !known.has(id) && after.has(id)),
-    // ids of one kind are given in the order of the lines
-    made: named
-      .filter(({ name }) => !own.includes(name))
-      .flatMap(({ kind, name }) => {
-        const at = fresh.findIndex((id) => kindOf(id) === kind);
-        const [ id ] = at < 0 ? [] : fresh.splice(at, 1);
-
-        return id === undefined ? [] : [{ id, name }];
-      }),
-  };
-};
-const itemsIn = ({ rows }: Tree): Item[] =>
-  rows
-    .flat()
-    .flatMap((item) => [ item, ...(item.inner ? itemsIn(item.inner) : []) ]);
-
 type Parts = ReadonlyMap<string, CanvasPart>;
 
 export type Dug =
   | {
       canvas: Parts;
-      /** each name of the file with the id it has */
-      ids:    ReadonlyMap<string, string>;
       /** what the level held and the file does not name: it stays */
       left:   readonly string[];
+      /** each new name of the file with the id it got, in the order of its lines */
+      made:   readonly { id: string; name: string }[];
     }
   | { refused: string };
