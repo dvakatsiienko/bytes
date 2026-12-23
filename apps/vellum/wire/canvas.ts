@@ -25,11 +25,17 @@ const FAR = 1_000_000;
 const length = z.number().int().min(-FAR).max(FAR);
 const side = z.number().int().min(4).max(FAR);
 export const MOST_LETTERS = 4000;
+/** the letters of a design board's name, its job in front */
+export const MOST_BOARD = 400;
 const words = z.string().max(MOST_LETTERS);
+
+/** what a part is about, for the panel beside the drawing */
+const description = words.min(1).optional();
 
 const placed = {
   /** from the corner of the section it sits in, else from the canvas's own */
   at:   z.tuple([ length, length ], { error: 'is two whole numbers, like 40,80' }),
+  description,
   in:   sectionId.optional(),
   /** a hand put it there: a tidy leaves it where it is */
   pin:  z.literal(true).optional(),
@@ -51,15 +57,19 @@ export const partShapes = {
   board: z.strictObject({
     ...placed,
     /** the design board it shows, `<job>/<file>` */
-    board: z.string().max(400),
+    board: z.string().max(MOST_BOARD),
   }),
   box: z.strictObject({
     ...placed,
     look: z.enum([ 'card', 'pill' ]).optional(),
   }),
   circle:  z.strictObject(placed),
-  section: z.strictObject(placed),
-  text:    z.strictObject(placed),
+  section: z.strictObject({
+    ...placed,
+    /** it opens and closes: its size is the closed one, and what it holds stands in it as it does once it is open */
+    level: z.literal(true).optional(),
+  }),
+  text: z.strictObject(placed),
 } as const satisfies Record<Kind, z.ZodType>;
 
 export const canvasPart = z.union(Object.values(partShapes));
@@ -122,9 +132,16 @@ export const canvasEdit = z.discriminatedUnion('does', [
   z.object({ does: z.literal('delete'), id, part: partId }),
   /** lays the whole canvas out anew, or one section, round what is pinned */
   z.object({ does: z.literal('tidy'), id, part: sectionId.optional() }),
+  /** draws a parts file into one level, whole or not at all; a name in it that is an id of that level means that part */
+  z.object({
+    does: z.literal('dig'),
+    draw: z.string().max(200_000),
+    id,
+    part: sectionId,
+  }),
   /** takes the pin off a part, or off all of them */
   z.object({ does: z.literal('free'), id, part: partId.optional() }),
-  /** takes back a delete, a tidy or a free: the last one, or the one with this edit id */
+  /** takes back a delete, a dig, a tidy or a free: the last one, or the one with this edit id */
   z.object({ does: z.literal('undo'), edit: id.optional(), id }),
 ]);
 
@@ -147,6 +164,7 @@ export const giveBackBody = z.object({ name: z.string() });
 export type Kind = (typeof KINDS)[ keyof typeof KINDS ];
 export type CanvasEdit = z.infer<typeof canvasEdit>;
 export type Arrow = z.infer<(typeof partShapes)[ 'arrow' ]>;
+type Section = z.infer<(typeof partShapes)[ 'section' ]>;
 export type Placed = z.infer<
   (typeof partShapes)[ 'board' | 'box' | 'circle' | 'section' | 'text' ]
 >;
@@ -157,6 +175,21 @@ export const kindOf = (id: string): Kind =>
 export const isArrow = (part: Part): part is Arrow => 'from' in part;
 export const isPlaced = (part: Part | undefined): part is Placed =>
   part !== undefined && !isArrow(part);
+
+export const isLevel = (part: Part | undefined): part is Section =>
+  part !== undefined && 'level' in part && part.level === true;
+
+/** the levels that show nothing of what they hold, so each is one thing like a box: no arrow runs over it */
+export const tilesIn = (canvas: ReadonlyMap<string, Part>) => {
+  const tiles = new Set<string>();
+
+  for (const [ id, part ] of canvas) if (isLevel(part)) tiles.add(id);
+  if (tiles.size > 0)
+    for (const part of canvas.values())
+      if (isPlaced(part) && part.in !== undefined) tiles.delete(part.in);
+
+  return tiles;
+};
 
 /** where a part stands on the whole canvas */
 export const placeOf = (
@@ -177,11 +210,21 @@ export const placeOf = (
   return [ x, y ];
 };
 
+/** what a dig made of the names of its file */
+export const dug = z.object({
+  /** what the level held and the file does not name: it stays */
+  left: z.array(partId).readonly(),
+  /** each new name with the id it got, in the order of the lines */
+  made: z.array(z.object({ id: partId, name: z.string() })).readonly(),
+});
+export type Dug = z.infer<typeof dug>;
+
 /** what became of an edit */
 export type Landed =
   | {
       /** what went or came with the part: a section's insides, the arrows */
       also:  string[];
+      dug?:  Dug | undefined;
       edit:  string;
       is:    'saved';
       /** none when it was about the whole canvas */

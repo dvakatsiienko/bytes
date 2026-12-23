@@ -55,7 +55,12 @@ export const CanvasPage = (props: CanvasPageProps) => {
   if (picture && parts)
     return (
       <main className = 'loupe-desk relative h-dvh overflow-clip'>
-        <Drawing name = { props.name } parts = { parts } picture = { picture } />
+        <Drawing
+          drawing = { view.drawing }
+          name = { props.name }
+          parts = { parts }
+          picture = { picture }
+        />
       </main>
     );
 
@@ -154,6 +159,7 @@ const Desk = (props: DeskProps) => {
         { parts ? (
           <Section name = 'drawing'>
             <Drawing
+              drawing = { view.drawing }
               name = { props.name }
               parts = { parts }
               selected = { props.selected }

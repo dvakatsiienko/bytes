@@ -26,7 +26,7 @@ export const navigate = (path: string, state: object | null = null) => {
 
 /** a link that leads on by itself: Back goes to where he came from, not to it */
 export const leadOn = (path: string) => {
-  history.replaceState(null, '', path);
+  history.replaceState(LED, '', path);
   window.dispatchEvent(new PopStateEvent('popstate'));
 };
 
@@ -37,6 +37,25 @@ export const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>) =>
 /** the same for what is pressed on the boards themselves: he sees it already, so the view stays */
 export const openInPlace = (event: MouseEvent<HTMLAnchorElement>) =>
   follow(event, IN_PLACE);
+
+/** he opened a link, and was not led here by a press or a key on the page */
+export const isByLink = () =>
+  !isInPlace() && (history.state as Partial<typeof LED> | null)?.isLed !== true;
+const LED = { isLed: true };
+
+/** this page was here before: a reload, or Back from another site. A link he follows inside it is new */
+export const isSeenBefore = () => {
+  const [ start ] = performance.getEntriesByType(
+    'navigation',
+  ) as PerformanceNavigationTiming[];
+
+  return start?.type !== 'navigate' && !hasMoved;
+};
+const firstPath = location.pathname;
+let hasMoved = false;
+window.addEventListener('popstate', () => {
+  hasMoved ||= location.pathname !== firstPath;
+});
 
 export const isInPlace = () =>
   (history.state as Partial<typeof IN_PLACE> | null)?.isInPlace === true;

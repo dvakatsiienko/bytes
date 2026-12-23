@@ -9,17 +9,40 @@ import {
   useViewportStore,
 } from '@xyflow/react';
 import { cn } from 'cn';
+import { ChevronDownIcon, ChevronRightIcon } from 'lucide-react';
 
-import { saysBoard } from '../../layout/index.ts';
+import {
+  largestLetters,
+  LEAST_SEEN,
+  LETTERS,
+  saysBoard,
+  SIGN,
+} from '../../layout/index.ts';
 import type { Route } from '../../layout/index.ts';
+import { kindOf } from '../../wire/index.ts';
 import type { Arrow, Placed } from '../../wire/index.ts';
 
 /** how each kind of part looks. The library draws a part anew whenever anything moves, unless it is memo */
 
 const Words = (props: WordsProps) => {
-  const { height, isSelected, part } = props;
+  const { beside = 0, height, id, isSelected, isTop, part } = props;
+  const [ w ] = part.size;
+  const size = useTopSize(isTop, () => {
+    // no higher than the part, with a little air, and no larger than leaves the words whole
+    const most = Math.max(LETTERS, ((height - 8) * LETTERS) / LINE);
+
+    return largestLetters(
+      kindOf(id),
+      part,
+      [ w - 2 * sidePadOf(id, w) - beside, height - 2 * PAD ],
+      most,
+    );
+  });
   // so many whole lines fit; the rest is cut with an ellipsis, and shows once the part is selected
-  const lines = Math.max(1, Math.floor((height - 2 * PAD) / LINE));
+  const lines = Math.max(
+    1,
+    Math.floor((height - 2 * PAD) / ((LINE * size) / LETTERS)),
+  );
 
   // an agent may say it anew under a mouse that rests on it
   const wordsRef = useRef<HTMLSpanElement>(null);
@@ -31,13 +54,18 @@ const Words = (props: WordsProps) => {
   return (
     <span
       ref = { wordsRef }
-      style = {{ WebkitLineClamp: isSelected ? 'none' : lines }}
       className = { cn(
         'line-clamp-1 w-full text-sm/5 wrap-anywhere whitespace-pre-line',
         // a part he picked gives its words to be selected; on any other a drag moves the desk
         isSelected && TO_SELECT,
         props.className,
       ) }
+      style = {{
+        WebkitLineClamp: isSelected ? 'none' : lines,
+        ...(size > LETTERS
+          ? { fontSize: size, lineHeight: LINE / LETTERS }
+          : {}),
+      }}
       // what is cut shows whole on a hover too
       onPointerEnter = { ({ currentTarget }) =>
         sayWhole(currentTarget, part.text)
@@ -46,6 +74,17 @@ const Words = (props: WordsProps) => {
     </span>
   );
 };
+/** in the top view of a drawing with levels the words never get too small to be read, however far out he is */
+const useTopSize = (isTop: boolean | undefined, mostOf: () => number) => {
+  const wanted = useViewportStore(({ transform }) =>
+    isTop ? Math.max(LETTERS, Math.ceil(LEAST_SEEN / transform[ 2 ])) : LETTERS,
+  );
+
+  return wanted === LETTERS ? LETTERS : Math.min(wanted, mostOf());
+};
+/** the room at each side of a part's words, in canvas px */
+const sidePadOf = (id: string, w: number) =>
+  kindOf(id) === 'text' ? 0 : Math.min(16, w / 5);
 const sayWhole = (words: HTMLElement, text: string) => {
   words.title = words.scrollHeight > words.clientHeight + 1 ? text : '';
 };
@@ -87,7 +126,7 @@ const Shape = (props: ShapeProps) => {
         // never larger than its place, so arrows meet it; what he picked grows with its words
         [ isSelected ? 'minHeight' : 'height' ]: h,
         paddingBlock:                            Math.min(PAD, Math.max(0, (h - LINE) / 2)),
-        paddingInline:                           props.id.startsWith('t') ? 0 : Math.min(16, w / 5),
+        paddingInline:                           sidePadOf(props.id, w),
       }}>
       { props.children }
       { isSelected ? <Selected /> : null }
@@ -103,7 +142,7 @@ const Shape = (props: ShapeProps) => {
 };
 
 const Box = memo((props: NodeProps<PartNode>) => {
-  const { isSelected, part } = props.data;
+  const { isSelected, isTop, part } = props.data;
   const [ first = '', ...rest ] = part.text.split('\n');
   const isCard = 'look' in part && part.look === 'card';
 
@@ -120,7 +159,9 @@ const Box = memo((props: NodeProps<PartNode>) => {
       <Words
         className = { isCard ? undefined : 'font-medium' }
         height = { part.size[ 1 ] }
+        id = { props.id }
         isSelected = { isSelected }
+        isTop = { isTop }
         part = { part }>
         { isCard ? (
           <>
@@ -138,14 +179,16 @@ const Box = memo((props: NodeProps<PartNode>) => {
 });
 
 const Circle = memo((props: NodeProps<PartNode>) => {
-  const { isSelected, part } = props.data;
+  const { isSelected, isTop, part } = props.data;
 
   return (
     <Shape { ...props } className = 'part items-center rounded-[50%] text-center'>
       <Words
         className = 'font-medium'
         height = { part.size[ 1 ] }
+        id = { props.id }
         isSelected = { isSelected }
+        isTop = { isTop }
         part = { part }
       />
     </Shape>
@@ -153,35 +196,83 @@ const Circle = memo((props: NodeProps<PartNode>) => {
 });
 
 const Text = memo((props: NodeProps<PartNode>) => {
-  const { isSelected, part } = props.data;
+  const { isSelected, isTop, part } = props.data;
 
   return (
     <Shape { ...props } className = 'items-start rounded-lg text-desk-ink'>
-      <Words height = { part.size[ 1 ] } isSelected = { isSelected } part = { part } />
-    </Shape>
-  );
-});
-
-const Section = memo((props: NodeProps<PartNode>) => {
-  const { isSelected, part } = props.data;
-
-  return (
-    <Shape
-      { ...props }
-      className = 'part-section items-start rounded-[22px] text-desk-ink'>
       <Words
-        className = 'font-semibold'
-        height = { PAD * 2 + LINE }
+        height = { part.size[ 1 ] }
+        id = { props.id }
         isSelected = { isSelected }
+        isTop = { isTop }
         part = { part }
       />
     </Shape>
   );
 });
 
+const Section = memo((props: NodeProps<PartNode>) => {
+  const { isSelected, isTop, level, part } = props.data;
+  if (level?.isOpen === false)
+    return (
+      <Shape
+        { ...props }
+        className = 'part part-closed items-center gap-2 rounded-[14px]'>
+        <span className = 'flex min-w-0 flex-1 flex-col'>
+          <Words
+            beside = { 24 }
+            className = 'font-semibold'
+            // less the line that says how much it holds
+            height = { part.size[ 1 ] - LINE }
+            id = { props.id }
+            isSelected = { isSelected }
+            isTop = { isTop }
+            part = { part }
+          />
+          <span className = 'truncate text-xs/5 text-muted-foreground tabular-nums'>
+            { level.says }
+          </span>
+        </span>
+        <ChevronRightIcon aria-hidden className = 'size-4 shrink-0' />
+      </Shape>
+    );
+
+  return (
+    <Shape
+      { ...props }
+      className = { cn(
+        'part-section items-start rounded-[22px] text-desk-ink',
+        level && 'gap-2',
+      ) }>
+      <Words
+        beside = { level ? SIGN : 0 }
+        className = 'font-semibold'
+        height = { TITLE_ROOM }
+        id = { props.id }
+        isSelected = { isSelected }
+        isTop = { isTop }
+        part = { part }
+      />
+      { level ? (
+        <button
+          data-fold
+          aria-label = { `close ${ part.text }` }
+          className = '-mt-2.5 -mr-3 grid size-11 shrink-0 place-items-center rounded-xl hover:text-foreground'
+          tabIndex = { -1 }
+          title = 'close (x)'
+          type = 'button'>
+          <ChevronDownIcon aria-hidden className = 'size-5' />
+        </button>
+      ) : null }
+    </Shape>
+  );
+});
+/** over the first part in a section, in canvas px */
+const TITLE_ROOM = 56;
+
 /** a design board: its title, and under it the picture of its whole page; its name alone until there is one, or where it is too low for both */
 const Board = memo((props: NodeProps<PartNode>) => {
-  const { gone, image, isSelected, part } = props.data;
+  const { gone, image, isSelected, isTop, part } = props.data;
   const board = 'board' in part ? part.board : '';
   const [ , high ] = part.size;
   const isShown = image !== undefined && high >= LEAST_SHOWN;
@@ -199,9 +290,16 @@ const Board = memo((props: NodeProps<PartNode>) => {
       ) }>
       <Words
         className = 'shrink-0 font-medium'
-        height = { high - (isBare ? 0 : LINE) }
+        id = { props.id }
         isSelected = { isSelected }
+        isTop = { isTop }
         part = {{ ...part, text: part.text || board }}
+        // over its picture it takes no more than a third
+        height = {
+          isShown
+            ? Math.max(PAD * 2 + LINE, high / 3)
+            : high - (isBare ? 0 : LINE)
+        }
       />
       { isShown ? (
         <span className = 'relative -mx-4 mt-2.5 -mb-2.5 min-h-0 flex-1 self-stretch overflow-hidden rounded-b-md border-t border-(--edge-dark)'>
@@ -335,6 +433,10 @@ export type PartNode = Node<{
   /** the picture of a design board, once there is one */
   image?:     string | undefined;
   isSelected: boolean;
+  /** it stands in the top view of a drawing that has levels */
+  isTop:      boolean;
+  /** a section that opens and closes, and how much it holds */
+  level?:     { isOpen: boolean; says: string } | undefined;
   part:       Placed;
 }>;
 export type ArrowEdge = Edge<{
@@ -352,6 +454,10 @@ interface WordsProps {
   /** the room its words have, in canvas px */
   height:     number;
   isSelected: boolean;
+  /** what stands beside the words, in canvas px */
+  beside?:    number;
+  id:         string;
+  isTop?:     boolean | undefined;
   part:       Placed;
 }
 

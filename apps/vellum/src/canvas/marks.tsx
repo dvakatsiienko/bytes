@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { memo } from 'react';
 import { useViewportStore, ViewportPortal } from '@xyflow/react';
 
-import type { Route } from '../../layout/index.ts';
+import type { Route, Seen } from '../../layout/index.ts';
 import { linesIn } from '../../layout/index.ts';
 import { commentPath } from '../../wire/index.ts';
 import type { CanvasSpot, CommentView } from '../../wire/index.ts';
@@ -20,12 +20,14 @@ export const Marks = memo((props: MarksProps) => {
   for (const comment of props.comments) {
     // one whose place is gone has none
     if (comment.place.is !== 'here' || !comment.spot) continue;
+    // one in a closed level is counted on its tile
+    if (props.isAway(comment.spot)) continue;
     const key = JSON.stringify(comment.spot);
     groups.set(key, [ ...(groups.get(key) ?? []), comment ]);
   }
   const placed = [ ...groups.values() ].flatMap((comments) => {
     const spot = comments[ 0 ]?.spot;
-    const at = spot && markAt(props.rects, props.routes, spot);
+    const at = spot && markAt(props, spot);
     if (!at) return [];
     const part = 'part' in spot ? props.rects.get(spot.part) : undefined;
     const room = part
@@ -142,8 +144,10 @@ export const LineHolder = (props: { at: Point; children: ReactNode }) => {
 /** where a spot is on the canvas; none once its section is gone, and at the edge of one that got smaller */
 export const pointOf = (
   rects: ReadonlyMap<string, Rect>,
-  { at: [ x, y ], in: section }: Extract<CanvasSpot, { at: unknown }>,
+  seen: Seen,
+  { at, in: section }: Extract<CanvasSpot, { at: unknown }>,
 ): Point | undefined => {
+  const [ x, y ] = seen.seenAt(section, at);
   if (section === undefined) return { x, y };
   const around = rects.get(section);
 
@@ -156,12 +160,11 @@ export const pointOf = (
 };
 
 const markAt = (
-  rects: ReadonlyMap<string, Rect>,
-  routes: ReadonlyMap<string, Route>,
+  { rects, routes, seen }: Pick<MarksProps, 'rects' | 'routes' | 'seen'>,
   spot: CanvasSpot,
 ): Point | undefined => {
-  if (!('part' in spot)) return pointOf(rects, spot);
-  const route = routes.get(spot.part);
+  if (!('part' in spot)) return pointOf(rects, seen, spot);
+  const route = routes.get(seen.drawnAs(spot.part));
   // past the words of an arrow, which stand by its middle
   if (route?.words)
     return { x: route.words.x + route.words.w + 2, y: route.words.y + 6 };
@@ -190,7 +193,10 @@ export interface Point {
 interface MarksProps {
   comments:    readonly CommentView[];
   home:        string;
+  /** it is said on what a closed level holds */
+  isAway:      (spot: CanvasSpot) => boolean;
   openComment: number | undefined;
   rects:       ReadonlyMap<string, Rect>;
   routes:      ReadonlyMap<string, Route>;
+  seen:        Seen;
 }

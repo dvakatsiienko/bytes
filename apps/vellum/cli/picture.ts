@@ -3,7 +3,13 @@ import { mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { linesIn, rectsOf, routesOf } from '../layout/index.ts';
+import {
+  levelsFor,
+  linesIn,
+  rectsOf,
+  routesOf,
+  seenWith,
+} from '../layout/index.ts';
 import type { Rect } from '../layout/index.ts';
 import { browse } from '../server/browser.ts';
 import { InputError } from '../server/errors.ts';
@@ -12,11 +18,13 @@ import type { CanvasPart } from '../wire/index.ts';
 
 /** a canvas as dima sees it, for an agent to look at: the page itself, in a browser with no window */
 
-/** a png of all of it, of a section or an arrow whole, or of a part with what stands around it; gives its path */
+/** a png of all of it with its levels closed, of a section or an arrow whole, or of a part with what stands around it; gives its path */
 export const takePicture = async (
   origin: string,
-  { id, name, parts, theme }: Wanted,
+  { id, name, parts: closed, theme }: Wanted,
 ): Promise<Picture> => {
+  const open = id === undefined ? [] : [ ...new Set(levelsFor(closed, id)) ];
+  const { parts } = seenWith(closed, new Set(open));
   const { h, w, x, y } = areaOf(parts, id);
   const zoom = Math.min(1, MOST_PX / Math.max(w, h));
   const [ wide, high ] = [ Math.ceil(w * zoom), Math.ceil(h * zoom) ];
@@ -40,7 +48,7 @@ export const takePicture = async (
     ]);
     await browse(session, [
       'open',
-      `${ origin }${ picturePath(name, { scale: zoom, x: -x * zoom, y: -y * zoom }) }`,
+      `${ origin }${ picturePath(name, { open, scale: zoom, x: -x * zoom, y: -y * zoom }) }`,
     ]);
     await browse(session, [ 'wait', '[data-picture="drawn"]' ]);
     await browse(session, [ 'screenshot', file ]);

@@ -1,9 +1,11 @@
-import { isArrow, isPlaced, kindOf } from '../wire/index.ts';
+import { isArrow, isLevel, isPlaced, kindOf } from '../wire/index.ts';
 import type { CanvasPart, Placed } from '../wire/index.ts';
 import { inBestGaps } from './best-gaps.ts';
-import { faultsOf, sayFault } from './check.ts';
+import { sayFault } from './check.ts';
 import type { Fault } from './check.ts';
+import { faultsSeen } from './levels.ts';
 import {
+  closedSize,
   isCutAt,
   MOST_LINES,
   overAll,
@@ -85,11 +87,14 @@ const tidyOnce = (
   const partOf = ([ id, part ]: Named): Part => {
     const kind = kindOf(id);
     if (kind === 'section') {
-      const [ w, h ] = titleSize(part.text);
+      const [ w, h ] = isLevel(part)
+        ? closedSize(part.text)
+        : titleSize(part.text);
 
       return {
         id,
-        inner: groupOf(id),
+        inner:   groupOf(id),
+        isLevel: isLevel(part),
         // tidied alone it keeps its line with what stands beside it
         size:
           part.pin || id === section
@@ -161,7 +166,7 @@ const tidyOnce = (
     at = parts.get(at.in);
   // what reads badly elsewhere is no reason to leave this section as it is
   const before = new Set(
-    section === undefined ? [] : faultsOf(parts).map((one) => sayFault(one)),
+    section === undefined ? [] : faultsSeen(parts).map((one) => sayFault(one)),
   );
   /** an arrow has no place of its own: it is laid out anew when both its ends are, and one of them can move */
   const isLaid = (id: string, places: ReadonlyMap<string, unknown>) => {
@@ -218,9 +223,11 @@ export const spotFor = (
   const { flow, rows } = readOrder(own);
   const last = own.find(({ id }) => id === rows.at(-1)?.at(-1));
   if (!last) return around ? [ MARGIN, TITLE ] : [ 0, 0 ];
-  const [ right, bottom ] = isPlaced(around)
-    ? [ around.size[ 0 ] - MARGIN, around.size[ 1 ] - MARGIN ]
-    : [ WIDEST_ROW, HIGHEST_COLUMN ];
+  // a level is as large as what it holds once it is open
+  const [ right, bottom ] =
+    isPlaced(around) && !isLevel(around)
+      ? [ around.size[ 0 ] - MARGIN, around.size[ 1 ] - MARGIN ]
+      : [ WIDEST_ROW, HIGHEST_COLUMN ];
   const [ gap, between ] = GAPS[ 0 ];
   const next: Pair =
     flow === 'across'

@@ -180,7 +180,7 @@ it('gives back the last delete, once, also after a restart', async () => {
   expect(texts()).toEqual([ 'b1 b1', 'b2 b2', 'a1 undefined' ].toSorted());
   expect(await store.edit({ does: 'undo', id: 'again' })).toEqual({
     is:  'refused',
-    why: 'there is no delete, tidy or free to undo',
+    why: 'there is no delete, dig, tidy or free to undo',
   });
   expect(await store.edit({ does: 'undo', edit: 'gone', id: 'named' })).toEqual(
     { is: 'refused', why: 'gone was undone already' },
@@ -198,7 +198,7 @@ it('gives back the last delete, once, also after a restart', async () => {
 it.each([
   [ 'broken', '{ "b1": <<<<<<<', 'broken' ],
   [ 'empty', '', 'empty' ],
-  [ 'newer', '{ "version": 2 }', 'version 2' ],
+  [ 'newer', '{ "version": 3 }', 'version 3' ],
   [ 'of other bytes', Buffer.from([ 0x7b, 0xff, 0x7d ]), 'utf-8' ],
 ])(
   'writes no byte into a file that is %s, and says so',
@@ -241,9 +241,9 @@ it('makes no file that is gone, and tells what it can of an edit a death cut off
 it('draws a newer file as far as it can be read, and not what was there before', async () => {
   write(box('b1'));
   await open().read();
-  writeFileSync(file, `{ ${ box('b2') } "later": 1, "version": 2 }`);
+  writeFileSync(file, `{ ${ box('b2') } "later": 1, "version": 3 }`);
   expect((await open().read()).isLast).toBe(true);
-  writeFileSync(file, `{ ${ box('b2') } "version": 2 }`);
+  writeFileSync(file, `{ ${ box('b2') } "version": 3 }`);
   const { drawn, isLast } = await open().read();
   expect([[ ...(drawn?.keys() ?? []) ], isLast ]).toEqual([[ 'b2' ], false ]);
 });
@@ -344,6 +344,68 @@ it('keeps twenty drawings, none twice', async () => {
   }
   const kept = (await store.versions()).map(({ text }) => text);
   expect([ kept.length, new Set(kept).size ]).toEqual([ 20, 20 ]);
+});
+
+it.each([
+  [
+    'a number past the last',
+    [ '"b999999999": {"at":[400,0],"size":[240,72],"text":"b"},' ],
+    'box n: new',
+  ],
+  [
+    'a section too deep',
+    Array.from(
+      { length: 99 },
+      (_, index) =>
+        `"s${ index + 2 }": {"at":[0,0],"in":"s${ index + 1 }","size":[240,72],"text":"in"},`,
+    ),
+    'section n: new\n  box m: in it',
+  ],
+])(
+  'refuses an edit whose file it could not read again: %s',
+  async (_what, more, draw) => {
+    const level = more.length > 1 ? 's100' : 's1';
+    write(
+      `"s1": {"at":[0,0],"size":[240,72],"text":"top"${ level === 's1' ? ',"level":true' : '' }},`,
+      ...more.map((line) =>
+        line.startsWith('"s100"')
+          ? line.replace('"size"', '"level":true,"size"')
+          : line,
+      ),
+    );
+    const before = now();
+    expect(
+      await open().edit({ does: 'dig', draw, id: 'dig', part: level }),
+    ).toMatchObject({
+      is:  'refused',
+      why: expect.stringContaining('could not be read again') as string,
+    });
+    expect(now()).toBe(before);
+  },
+);
+
+it('tells each of two digs the ids of its own names, and the same again when one is sent twice', async () => {
+  write(
+    '"s1": {"at":[0,0],"level":true,"size":[240,72],"text":"one"},',
+    '"s2": {"at":[400,0],"level":true,"size":[240,72],"text":"two"},',
+  );
+  const store = open();
+  const dig = (part: string, name: string) =>
+    store.edit({ does: 'dig', draw: `box ${ name }: ${ name }`, id: name, part });
+  const both = await Promise.all([ dig('s1', 'list'), dig('s2', 'other') ]);
+  const dug = [
+    { left: [], made: [{ id: 'b1', name: 'list' }] },
+    { left: [], made: [{ id: 'b2', name: 'other' }] },
+  ];
+  expect(both).toMatchObject(dug.map((one) => ({ dug: one })));
+  expect(
+    await open().edit({
+      does: 'dig',
+      draw: 'box list: list',
+      id:   'list',
+      part: 's1',
+    }),
+  ).toMatchObject({ dug: dug[ 0 ] });
 });
 
 it('refuses an id that stands for another edit', async () => {

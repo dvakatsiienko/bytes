@@ -148,6 +148,7 @@ const sizeOf = (
     widest - 2 * MARGIN,
     places,
   );
+  if (part.isLevel) return part.size;
 
   return [
     onGrid(Math.max(part.size[ 0 ], w + 2 * MARGIN)),
@@ -230,6 +231,8 @@ export interface Group {
 export interface Part {
   id:        string;
   inner?:    Group;
+  /** what it holds is away, so it is as large as it says and no larger */
+  isLevel?:  boolean;
   /** a picture is in it: it is never made as high as what stands beside it */
   isShaped?: boolean | undefined;
   /** by its words alone; a section is at least as large as its title */

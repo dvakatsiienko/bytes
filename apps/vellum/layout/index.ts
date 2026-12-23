@@ -1,8 +1,30 @@
 export { rectsOf } from './arrows.ts';
 export type { Rect } from './arrows.ts';
 export { faultsOf, sayFault } from './check.ts';
+export { digParts } from './dig-parts.ts';
 export { drawParts } from './draw-parts.ts';
-export { saysBoard, sizeFor, titleSize } from './part-size.ts';
+export {
+  besideGrown,
+  crowdsSeen,
+  faultsSeen,
+  LEAST_SEEN,
+  levelsAround,
+  levelsFor,
+  MOST_PARTS,
+  openSize,
+  seenWith,
+  tooFull,
+} from './levels.ts';
+export type { Seen } from './levels.ts';
+export {
+  closedSize,
+  largestLetters,
+  LETTERS,
+  saysBoard,
+  SIGN,
+  sizeFor,
+  titleSize,
+} from './part-size.ts';
 export type { Shapes } from './part-size.ts';
 export { boardsNamedIn } from './parts-file.ts';
 export { readOrder } from './reading-order.ts';

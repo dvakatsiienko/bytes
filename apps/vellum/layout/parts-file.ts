@@ -1,4 +1,4 @@
-import { MOST_LETTERS } from '../wire/index.ts';
+import { MOST_BOARD, MOST_LETTERS } from '../wire/index.ts';
 import type { Arrow, Kind } from '../wire/index.ts';
 
 /**
@@ -9,19 +9,25 @@ import type { Arrow, Kind } from '../wire/index.ts';
  *     card log: the log\nevery word you say
  *   next
  *   circle look: look again
+ *   level store: the store
+ *     box log: a line a word
  *   asks -> look: one command
  *
  * A part with no words of its own goes by its name. What stands further in sits in the section above it. Parts stand in the order of their lines, side by side, or with
- * `down` one under the other, and `next` begins a new row or column. `down` alone on the first line turns the whole drawing.
+ * `down` one under the other, and `next` begins a new row or column. A `level` is a section that opens and closes: what it holds is away until dima opens it, and `about` under a part says more of it. `down` alone on the first line turns the whole drawing.
  */
 
 /** what it says, or its first wrong line */
 export const readPartsFile = (
   text: string,
+  /** it is dug into a level that is there: `gone b4` takes a part of it away */
+  isDig = false,
 ): PartsFile | { refused: string } => {
   const root: Tree = { flow: 'across', rows: [[]] };
   const names = new Map<string, number>();
   const arrows: Named[] = [];
+  const abouts: Said[] = [];
+  const gone: Said[] = [];
   /** the sections the line may sit in, the innermost last, each with how far in its parts stand */
   let open: { in: number | undefined; tree: Tree }[] = [{ in: 0, tree: root }];
   const lines = text.split(/\r?\n/u);
@@ -43,6 +49,28 @@ export const readPartsFile = (
         to,
         ...(kind ? { line: kind } : {}),
         ...(words ? { text: wordsOf(words) } : {}),
+      });
+      continue;
+    }
+
+    const note = NOTE.exec(said)?.groups;
+    if (note) {
+      const { name = '', words, what } = note;
+      if (what === 'gone' && !isDig)
+        return refused(index, 'a new drawing has nothing that could go');
+      if (what === 'about' ? !words : words !== undefined)
+        return refused(
+          index,
+          what === 'about'
+            ? 'it says nothing about it: «about name: its words»'
+            : '«gone b4» takes no words',
+        );
+      if ((words ?? '').length > MOST_LETTERS)
+        return refused(index, tooMany(words ?? ''));
+      (what === 'about' ? abouts : gone).push({
+        index,
+        name,
+        text: wordsOf(words ?? ''),
       });
       continue;
     }
@@ -82,7 +110,7 @@ export const readPartsFile = (
     if (!part || !kind)
       return refused(
         index,
-        `no part and no arrow: a part is «box name: its words», of ${ Object.keys(KINDS).join(', ') }; an arrow is «one -> other: its words», of ${ Object.keys(LINES).join(', ') }`,
+        `no part and no arrow: a part is «box name: its words», of ${ Object.keys(KINDS).join(', ') }; an arrow is «one -> other: its words», of ${ Object.keys(LINES).join(', ') }; more of a part is «about name: its words»`,
       );
     const { board, flow, name = '', words = name } = part;
     const before = names.get(name);
@@ -97,6 +125,11 @@ export const readPartsFile = (
           ? 'a board says which one it shows: «board name job/file.dc.html: its words»'
           : `a ${ part.kind } shows no board`,
       );
+    if (board !== undefined && board.length > MOST_BOARD)
+      return refused(
+        index,
+        `the name of a board has at most ${ MOST_BOARD } letters, and this one has ${ board.length }`,
+      );
     if (words.length > MOST_LETTERS) return refused(index, tooMany(words));
     names.set(name, index);
     const item: Item = {
@@ -104,28 +137,35 @@ export const readPartsFile = (
       kind,
       name,
       text: wordsOf(words),
+      ...(part.words !== undefined ? {} : { isByName: true }),
       ...(board === undefined ? {} : { board }),
       ...(part.kind === 'card' || part.kind === 'pill'
         ? { look: part.kind }
         : {}),
+      ...(part.kind === 'level' ? { isLevel: true } : {}),
     };
     tree.rows.at(-1)?.push(item);
     if (kind !== 'section') continue;
     item.inner = { flow: flow === 'down' ? 'down' : 'across', rows: [[]] };
     open.push({ in: undefined, tree: item.inner });
   }
-  if (names.size === 0) return { refused: 'it holds no part' };
+  if (names.size === 0 && !isDig) return { refused: 'it holds no part' };
+
+  for (const { index, name } of abouts)
+    if (!names.has(name) && !isDig)
+      return refused(index, `no part has the name ${ name }`);
 
   for (const { from, index, text = '', to } of arrows) {
     if (text.length > MOST_LETTERS) return refused(index, tooMany(text));
     const lost = [ from, to ].find((name) => !names.has(name));
-    if (lost !== undefined)
+    // dug, it may end on a part the drawing has already
+    if (lost !== undefined && !isDig)
       return refused(index, `no part has the name ${ lost }`);
     if (from === to)
       return refused(index, 'an arrow to its own part shows nothing');
   }
 
-  return { arrows, root };
+  return { abouts, arrows, gone, root };
 };
 
 /** what the first word of a line may be, and what it draws */
@@ -134,6 +174,7 @@ const KINDS = {
   box:     'box',
   card:    'box',
   circle:  'circle',
+  level:   'section',
   pill:    'box',
   section: 'section',
   text:    'text',
@@ -144,6 +185,7 @@ const LINES = {
   '--':  'plain',
   '<->': 'two-way',
 } as const satisfies Record<string, Arrow[ 'line' ]>;
+const NOTE = /^(?<what>about|gone) +(?<name>[^\s:]+)(?:: *(?<words>.*))?$/u;
 const ARROW =
   /^(?<from>[^\s:]+) +(?<sign>->|\.\.>|--|<->) +(?<to>[^\s:]+?)(?:: *(?<words>.*))?$/u;
 const PART =
@@ -153,8 +195,8 @@ const tooMany = (words: string) =>
   `its words are ${ words.length } letters, and one part holds ${ MOST_LETTERS }`;
 
 /** the design boards a parts file names, so what is known of each can be looked up before it is drawn */
-export const boardsNamedIn = (text: string) => {
-  const file = readPartsFile(text);
+export const boardsNamedIn = (text: string, isDig = false) => {
+  const file = readPartsFile(text, isDig);
   const named = ({ rows }: Tree): string[] =>
     rows
       .flat()
@@ -171,8 +213,17 @@ const wordsOf = (typed: string) =>
   typed.trim().replaceAll(String.raw`\n`, '\n');
 
 export interface PartsFile {
+  /** more words on a part, for the panel */
+  abouts: Said[];
   arrows: Named[];
+  gone:   Said[];
   root:   Tree;
+}
+
+interface Said {
+  index: number;
+  name:  string;
+  text:  string;
 }
 
 interface Named extends Omit<Arrow, 'from' | 'to'> {
@@ -189,12 +240,15 @@ export interface Tree {
   rows: Item[][];
 }
 export interface Item {
-  board?: string;
-  index:  number;
+  board?:    string;
+  index:     number;
   /** what a section holds */
-  inner?: Tree;
-  kind:   Exclude<Kind, 'arrow'>;
-  look?:  'card' | 'pill';
-  name:   string;
-  text:   string;
+  inner?:    Tree;
+  /** it was given no words, so its name is all it says */
+  isByName?: boolean;
+  isLevel?:  boolean;
+  kind:      Exclude<Kind, 'arrow'>;
+  look?:     'card' | 'pill';
+  name:      string;
+  text:      string;
 }

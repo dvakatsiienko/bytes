@@ -1,6 +1,6 @@
 import type { Kind } from '../wire/index.ts';
 import { GRID, onGrid } from './place-parts.ts';
-import { linesOf, widthOf } from './words-width.ts';
+import { FACES, linesOf, widthOf } from './words-width.ts';
 import type { Lines } from './words-width.ts';
 
 /** how large a part is, by its words alone: as wide as they read well in, and as high as their lines */
@@ -82,6 +82,14 @@ export const titleSize = (text: string): [number, number] => [
   0,
 ];
 
+/** a closed level is a tile: its title, and under it how much it holds */
+export const closedSize = (text: string): [number, number] => [
+  Math.max(onGrid(titleSize(text)[ 0 ] + SIGN), 240),
+  72,
+];
+/** beside the title of a level stands the sign that opens or closes it: its room, the wider of the two */
+export const SIGN = 40;
+
 /** a circle's words stand inside its curve, corners and all; a wider one fills its lines anew. `own` lines the words have themselves */
 const aroundWords = (
   least: number,
@@ -118,6 +126,25 @@ export const isCutAt = (
   return linesOf(wordsOf(kind, part), w - 2 * pad).lines > most;
 };
 
+/** the largest letters, up to `most`, in which a room still holds all of a part's words; the page's own size where none does */
+export const largestLetters = (
+  kind: Kind,
+  part: Worded,
+  [ w, h ]: readonly [number, number],
+  most: number,
+) => {
+  const words = wordsOf(kind, part);
+
+  for (let size = Math.floor(most); size > LETTERS; size -= 1) {
+    const scale = LETTERS / size;
+    const lines = Math.max(1, Math.floor((h * scale) / LINE));
+    if (linesOf(words, w * scale).lines <= lines) return size;
+  }
+
+  return LETTERS;
+};
+export const LETTERS = FACES.plain.size;
+
 /** its own words tell what it is, so no line under them has to */
 export const saysBoard = ({ board = '', text }: Worded) =>
   /\bboard\b/iu.test(text || board);
@@ -128,6 +155,7 @@ const wordsOf = (kind: Kind, { board = '', look, text }: Worded): Lines => {
 
   return lines.map((line, index) => {
     if (kind === 'text') return { face: 'plain', text: line };
+    if (kind === 'section') return { face: 'title', text: line };
     if (look !== 'card') return { face: 'strong', text: line };
 
     return { face: index === 0 ? 'title' : 'plain', text: line };
