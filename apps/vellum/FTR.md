@@ -327,12 +327,18 @@
   - when he presses a closed level, or `⏎` on it
   - then it opens, the others move aside and none lies on another, and it closes by its key, by `x`, or all of them by `⇧ x`; every place is the old one then, and the file never changed by a byte
   - and what is open stays open through a reload, a zoom and an edit, in every tab of this browser, and no agent sees it
+  - and one press beside the zoom closes all that is open and shows the whole; it rests while nothing is open, and a drawing with no level has none
   - and a closed one says how much it holds, «9 parts, 1 comment»; an arrow to a part in it ends on it, and those that run alike are one, «3 arrows»
   - and a link to a part, an arrow or a comment in it opens what it needs; a level with a comment he has open, or writes, stays open and says why
   - and a dig into a closed one changes its count alone; into an open one the part at the middle of his window stays within 2 px
   - and with nine levels of nine open and all in sight their titles are 11 px or more
   - and `picture` shows the levels closed, `picture <level>` that one open; `check` looks at them closed and open; in a drawing with levels a place on another part is refused, a part that leaves a level with no place gets a free one, and a level that stops being one moves what stands beside it aside
   - decision: the file has the closed places alone, so opening writes nothing (clio, 2026-12-23)
+- ✅ a part says more once he picks it
+  - makes: `about name: its words` in a parts file, or `--about` of a single edit
+  - when he picks a part with such words, by a press, a key or a link
+  - then a card shows its name and the words, a web link in them works, and the part stands beside the card and not under it; the next part he picks fills the same card, one with no words has none, and Esc or its cross lets go
+  - and with the list open the card stands over the list; in a narrow window it stands below the drawing
 - ✅ a drawing changed by hand is tidied
   - given parts added, reworded and moved by single edits
   - when an agent runs `vellum canvas <name> tidy`, for all of it or one section

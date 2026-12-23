@@ -187,6 +187,7 @@ try {
     whole.view,
   );
 
+  ab('screenshot', join(tmpdir(), `vellum-about-whole-${ port }.png`));
   ab('set', 'viewport', '390', '844');
   const phone = await open(`/canvas/mods/${ idOf.redact }`);
   check(
