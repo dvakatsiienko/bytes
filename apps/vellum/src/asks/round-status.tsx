@@ -30,10 +30,13 @@ export const RoundBar = (props: RoundBarProps) => {
       !isStopped(press),
   );
   const drafts = useDrafts();
-  const hasWordsLeft = props.job.asks.some(
-    (ask) =>
-      !isLocked(ask) && isUnticked(ask, drafts[ draftKey(props.job.name, ask) ]),
-  );
+  const hasWordsLeft =
+    props.worded.length > 0 ||
+    props.job.asks.some(
+      (ask) =>
+        !isLocked(ask) &&
+        isUnticked(ask, drafts[ draftKey(props.job.name, ask) ]),
+    );
   const staged = stagedCountOf(props.job);
   // the button takes what was said until now, also what the server has not heard yet
   const comments = props.job.unsentComments + onTheWayOf(presses, props.job);
@@ -70,10 +73,18 @@ export const RoundBar = (props: RoundBarProps) => {
         ) }>
         <output className = 'min-w-0'>
           { props.shows === 'comments' ? (
-            <CommentsStatus job = { props.job } unsent = { comments } />
+            <>
+              <CommentsStatus job = { props.job } unsent = { comments } />
+              { props.worded.length > 0 ? (
+                // a line of its own: «saved» and «sent» right before it are not about these
+                <span className = 'block'>
+                  not ticked: your words on { props.worded.join(', ') }
+                </span>
+              ) : null }
+            </>
           ) : (
             <>
-              <RoundStatus job = { props.job } />
+              <RoundStatus job = { props.job } worded = { props.worded } />
               { comments > 0 ? (
                 <span className = 'tabular-nums'>
                   , { countOf(comments) } not sent
@@ -101,7 +112,7 @@ export const RoundBar = (props: RoundBarProps) => {
           isLast && 'key-lit',
         ) }
         onClick = { () => sendToDesigner(props.job.name) }>
-        { hasGone ? 'sent' : name }
+        { hasGone && !hasWordsLeft ? 'sent' : name }
       </Button>
       <span className = 'sr-only' id = { hintId }>
         { hint }
@@ -209,7 +220,7 @@ const Listening = (props: {
   ) : null;
 };
 
-const RoundStatus = (props: { job: JobView }) => {
+const RoundStatus = (props: Pick<RoundBarProps, 'job' | 'worded'>) => {
   const { asks, round, sent, stuck, unsent, unsentFromBefore } = props.job;
   const live = asks.filter((ask) => !isLocked(ask));
   const open = openCountOf(asks);
@@ -224,7 +235,12 @@ const RoundStatus = (props: { job: JobView }) => {
         { last.isChange ? 'changed answer ' : null }
         <LastSend job = { props.job } last = { last } />
         { open > 0 ? `, ${ open } still open` : null }
-        <Unticked asks = { live } job = { props.job.name } unsent = { unsent } />
+        <Unticked
+          asks = { live }
+          job = { props.job.name }
+          unsent = { unsent }
+          worded = { props.worded }
+        />
         { waiting }
       </span>
     );
@@ -238,7 +254,12 @@ const RoundStatus = (props: { job: JobView }) => {
       <span className = 'font-medium text-foreground'>{ ready }</span> of{ ' ' }
       { live.filter((ask) => !isSent(ask)).length } ready
       { takenBack > 0 ? `, ${ takenBack } taken back, not sent` : null }
-      <Unticked asks = { live } job = { props.job.name } unsent = { unsent } />
+      <Unticked
+        asks = { live }
+        job = { props.job.name }
+        unsent = { unsent }
+        worded = { props.worded }
+      />
       { unsentFromBefore > 0
         ? `, ${ unsentFromBefore } from the last round`
         : null }
@@ -268,6 +289,7 @@ const LastSend = (props: { job: JobView; last: JobView[ 'sent' ][ number ] }) =>
 const Unticked = (props: {
   asks:   readonly AskView[];
   job:    string;
+  worded: readonly string[];
   /** what waits for a send; one he took back is named there */
   unsent: readonly string[];
 }) => {
@@ -286,8 +308,8 @@ const Unticked = (props: {
   return (
     <>
       { picked > 0 ? `, ${ picked } picked, not ticked` : null }
-      { worded.length > 0
-        ? `, not ticked: your words on ${ worded.map((ask) => ask.id).join(', ') }`
+      { worded.length + props.worded.length > 0
+        ? `, not ticked: your words on ${ [ ...worded.map((ask) => ask.id), ...props.worded ].join(', ') }`
         : null }
     </>
   );
@@ -327,6 +349,8 @@ export const RoundSummary = (props: { job: JobView }) => {
 };
 
 interface RoundBarProps {
+  /** the comments that ask and hold words of his with no tick */
+  worded:       readonly string[];
   isServerGone: boolean;
   job:          JobView;
   shows:        'asks' | 'comments';

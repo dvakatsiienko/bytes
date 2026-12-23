@@ -4,7 +4,7 @@ import { Button } from '@ui/kit/components/button';
 import type { CanvasView } from '../../wire/index.ts';
 import { Arrival } from '@/arrival';
 import type { CommentHome, useWriteComment } from '@/comments';
-import { CommentPanel, needsYou } from '@/comments';
+import { CommentPanel, needsYou, useUntickedWords } from '@/comments';
 import {
   isStopped,
   onTheWayOf,
@@ -61,6 +61,7 @@ const CallBar = (
   );
   const fresh = props.unsent + onTheWayOf(presses, props.home);
   const waiting = needsYou(comments);
+  const worded = useUntickedWords(props.home);
   const hintId = useId();
   const hint =
     'wakes the agent that listens, with all you said since the last call; any agent can read it without';
@@ -101,6 +102,9 @@ const CallBar = (
               'no comments yet'
             ) }
           </span>
+          { worded.length > 0 ? (
+            <span>not ticked: your words on { worded.join(', ') }</span>
+          ) : null }
           { props.isServerGone || arrivedJSX === null ? null : (
             <span className = 'flex gap-2 text-xs' data-listens = { props.listens }>
               <span
