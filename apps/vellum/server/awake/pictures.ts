@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -50,8 +51,9 @@ export const openPictures = (awake: ReturnType<typeof openAwake>) => {
     const of: Taken = {
       at:    Date.now(),
       asked: Object.fromEntries(asked),
-      size:  sizeOf(board),
+      page:  pageOf(board),
     };
+    if (isGone(board)) return rm(made, { force: true });
     // a death between the two only has it taken again
     await rename(made, one.path);
     await writeTaken(one.path, of);
@@ -70,8 +72,13 @@ export const openPictures = (awake: ReturnType<typeof openAwake>) => {
       if (!isDue(one, now)) continue;
       one.isWaiting = true;
       waiting += 1;
-      inTurn(() => take(one))
-        .then(one.onNew, (error: unknown) => {
+      // its turn may come long after he left it
+      inTurn(async () => {
+        if (Date.now() > one.until) return;
+        await take(one);
+        one.onNew();
+      })
+        .catch((error: unknown) => {
           // said once, and tried again when a file changes or after a while
           one.failed = { at: Date.now(), now: one.now };
           console.error(
@@ -125,9 +132,10 @@ export const openPictures = (awake: ReturnType<typeof openAwake>) => {
 /** its files, and since when they are as they are; true when the picture shows something older */
 const isDue = (one: Watched, now: number) => {
   const { board, taken } = one;
+  if (isGone(board)) return false;
   const files = Object.keys(taken?.asked ?? {});
   const stamps = files.map((file) => `${ file } ${ stampOf(file) }`);
-  const is = [ sizeOf(board), ...stamps ].join('\n');
+  const is = [ pageOf(board), ...stamps ].join('\n');
   if (is !== one.now) {
     one.now = is;
     one.since = now;
@@ -135,14 +143,17 @@ const isDue = (one: Watched, now: number) => {
   if (one.failed?.now === is && now - one.failed.at < AGAIN_MS) return false;
   if (!taken) return true;
   const was = [
-    taken.size,
+    taken.page,
     ...files.map((file) => `${ file } ${ taken.asked[ file ] }`),
   ].join('\n');
 
   return is !== was && now - one.since >= STILL_MS;
 };
 
-const sizeOf = ({ h, w }: FoundBoard) => `${ w } ${ h }`;
+/** the same file name in another folder is another page */
+const pageOf = ({ dir, h, w }: FoundBoard) => `${ w } ${ h } ${ dir }`;
+/** what stands under a key once its file is gone is no page: its last picture stays */
+const isGone = ({ dir, file }: FoundBoard) => !existsSync(join(dir, file));
 
 /** since when a board is missed: a file beside its pictures, made the first time it is not found and gone once it is back */
 export const goneSince = async (dir: string, says: string, isGone: boolean) => {
@@ -201,7 +212,8 @@ const AGAIN_MS = 60_000;
 interface Taken {
   asked: Record<string, string>;
   at:    number;
-  size:  string;
+  /** its size and the folder it lay in */
+  page:  string;
 }
 
 interface Seen {

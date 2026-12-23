@@ -150,7 +150,7 @@ export const AwakeSheet = (props: AwakeSheetProps) => {
 export const BoardBar = (props: BoardBarProps) => {
   const [ x, y, zoom ] = useViewportStore(({ transform }) => transform);
   const { board, isAwake, rect } = props;
-  const why = 'why' in board ? board.why : props.why;
+  const why = board && 'why' in board ? board.why : props.why;
 
   return (
     <div
@@ -169,7 +169,7 @@ export const BoardBar = (props: BoardBarProps) => {
           onClick = { props.onLetGo }>
           let it go <Kbd>esc</Kbd>
         </Button>
-      ) : 'file' in board ? (
+      ) : board && 'file' in board ? (
         <Button
           className = 'h-9 rounded-xl px-3 max-md:h-11'
           variant = 'ghost'
@@ -180,7 +180,7 @@ export const BoardBar = (props: BoardBarProps) => {
           </Kbd>
         </Button>
       ) : null }
-      { 'file' in board && !isAwake ? (
+      { board && 'file' in board && !isAwake ? (
         <a
           className = 'flex h-9 items-center rounded-xl px-3 whitespace-nowrap text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:h-11'
           href = { boardPath(board.job, boardNameOf(board.file)) }
@@ -213,7 +213,8 @@ interface AwakeSheetProps {
 }
 
 interface BoardBarProps {
-  board:   BoardOnCanvas;
+  /** none once an agent took the part of the awake one away */
+  board:   BoardOnCanvas | undefined;
   isAwake: boolean;
   onLetGo: () => void;
   onWake:  () => void;

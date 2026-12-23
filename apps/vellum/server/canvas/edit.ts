@@ -52,15 +52,24 @@ export const applyEdit = (
       if (!part) return missing(id);
       const moved = [ 'at', 'in' ].find((field) => field in set);
       if (moved) return refused(`${ moved } is changed by a move`);
+      const next = Object.fromEntries(
+        Object.entries({ ...part, ...set }).filter(
+          ([ , value ]) => value !== null,
+        ),
+      );
+      // another board has another page, and so another shape
+      const { board } = set;
+      const sized =
+        typeof board === 'string' &&
+        shapes.has(board) &&
+        !('size' in set) &&
+        isPlaced(part) &&
+        sizeFor('board', { board, text: String(next.text ?? '') }, shapes);
 
       return putPart(
         canvas,
         id,
-        Object.fromEntries(
-          Object.entries({ ...part, ...set }).filter(
-            ([ , value ]) => value !== null,
-          ),
-        ),
+        sized && 'size' in sized ? { ...next, size: sized.size } : next,
       );
     }
     case 'move': {

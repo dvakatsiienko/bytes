@@ -194,9 +194,12 @@ const sendBoard = async (
 /** a path with no file behind it is a place in the page */
 const sendPage = async (dist: string, path: string, res: ServerResponse) => {
   const file = pathInside(dist, path);
+  const page = join(dist, 'index.html');
   const isAsset = path.startsWith('/assets/');
   if (
     file &&
+    // the page by its own file name is the page too, and has its lock
+    file !== page &&
     // a built asset carries its hash in its name
     (await sendFile(
       res,
@@ -208,7 +211,7 @@ const sendPage = async (dist: string, path: string, res: ServerResponse) => {
   if (isAsset) return send(res, 404, { error: `no ${ path } in this build` });
   // a board can lead its own frame away, and the page round it is what stops that;
   // led to this page itself, it would have its file opened here with vellum's rights
-  const isSent = await sendFile(res, join(dist, 'index.html'), 'no-cache', {
+  const isSent = await sendFile(res, page, 'no-cache', {
     'content-security-policy': "frame-src 'self'; frame-ancestors 'none'",
   });
   if (!isSent)

@@ -71,11 +71,14 @@ export const createCanvasStore = ({
     const named = [
       ...canvas.values(),
       ...(asked.does === 'add' ? [ asked.part ] : []),
+      ...(asked.does === 'change' ? [ asked.set ] : []),
     ].flatMap((part) =>
       'board' in part && typeof part.board === 'string' ? [ part.board ] : [],
     );
 
-    return asked.does === 'add' || asked.does === 'tidy'
+    return asked.does === 'add' ||
+      asked.does === 'tidy' ||
+      (asked.does === 'change' && 'board' in asked.set)
       ? shapesOf(named, shapeOf)
       : new Map();
   };
@@ -308,6 +311,9 @@ const make = (
   shapes: Shapes,
 ): { canvas: Canvas; edit: NewEdit } | { refused: string } => {
   const drawing = drawingOf(canvas, drawnAbove);
+  /** nothing in what it leaves may tell any more which drawing this is */
+  const leftBy = (made: Canvas) =>
+    drawingOf(made, drawnAbove) === drawing ? {} : { left: [ ...made.keys() ] };
   if (asked.does !== 'undo') {
     const made = applyEdit(
       canvas,
@@ -320,16 +326,23 @@ const make = (
       ? made
       : {
           canvas: made.canvas,
-          edit:   { asked, changes: made.changes, drawing, part: made.part },
+          edit:   {
+            asked,
+            changes: made.changes,
+            drawing,
+            ...leftBy(made.canvas),
+            part:    made.part,
+          },
         };
   }
-  const taken = undoableFor(edits, asked, drawing);
+  const taken = undoableFor(edits, asked, { canvas, drawing });
   if ('refused' in taken) return taken;
   const { asked: undone, changes, part } = taken.found;
   const made = applyUndo(canvas, part, changes);
   if ('refused' in made) {
     const older =
-      asked.edit === undefined && undoableFor(edits, asked, drawing, undone.id);
+      asked.edit === undefined &&
+      undoableFor(edits, asked, { canvas, drawing }, undone.id);
 
     return {
       refused: `the ${ undone.does } of edit ${ undone.id } can't be taken back: ${ made.refused }${ older && 'found' in older ? `. before it was a ${ older.found.asked.does }: undo ${ older.found.asked.id }` : '' }`,
@@ -338,7 +351,14 @@ const make = (
 
   return {
     canvas: made.canvas,
-    edit:   { asked, changes: made.changes, drawing, part, undoes: undone.id },
+    edit:   {
+      asked,
+      changes: made.changes,
+      drawing,
+      ...leftBy(made.canvas),
+      part,
+      undoes:  undone.id,
+    },
   };
 };
 

@@ -35,7 +35,6 @@ export const useInView = (
   name: string,
   boards: ReadonlyMap<string, Rect>,
   theme: Theme,
-  isOn: boolean,
   see: () => { size: Size; view: View | undefined },
 ) => {
   const tell = useEffectEvent(() => {
@@ -53,11 +52,12 @@ export const useInView = (
         );
       })
       .map(([ id ]) => id);
-    if (ids.length > 0) tellInView(name, ids, theme);
+    // as many as the server takes in one call
+    if (ids.length > 0) tellInView(name, ids.slice(0, 200), theme);
   });
   const named = [ ...boards.keys() ].join(' ');
   useEffect(() => {
-    if (!isOn || named === '') return;
+    if (named === '') return;
     // the drawing has its view once the library is up
     const first = setTimeout(() => tell(), 100);
     const again = setInterval(() => tell(), TELL_MS);
@@ -66,7 +66,7 @@ export const useInView = (
       clearTimeout(first);
       clearInterval(again);
     };
-  }, [ isOn, name, named, theme ]);
+  }, [ name, named, theme ]);
 };
 /** the server forgets it after fifteen seconds */
 const TELL_MS = 3000;

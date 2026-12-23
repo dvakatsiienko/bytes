@@ -13,10 +13,12 @@ import { Background, ConnectionMode, ReactFlow } from '@xyflow/react';
 import { linesIn, rectsOf, routesOf } from '../../layout/index.ts';
 import type { Route } from '../../layout/index.ts';
 import type {
+  BoardOnCanvas,
   CanvasPart,
   CanvasSpot,
   CommentView,
   PictureView,
+  Theme,
 } from '../../wire/index.ts';
 import {
   canvasHome,
@@ -205,7 +207,7 @@ export const Drawing = (props: DrawingProps) => {
     });
   };
 
-  useInView(name, boardRects, theme, !picture, () => ({
+  useInView(name, boardRects, theme, () => ({
     size: sizeNow(),
     view: viewNow(),
   }));
@@ -458,12 +460,12 @@ export const Drawing = (props: DrawingProps) => {
   const barJSX =
     barId !== undefined &&
     barRect &&
-    boards?.[ barId ] &&
+    (awake || boards?.[ barId ]) &&
     !picture &&
     !line &&
     !props.onPoint ? (
       <BoardBar
-        board = { boards[ barId ] }
+        board = { boards?.[ barId ] }
         isAwake = { awake !== undefined }
         rect = { barRect }
         why = { why?.id === barId ? why.says : undefined }
@@ -472,8 +474,10 @@ export const Drawing = (props: DrawingProps) => {
       />
     ) : null;
   const isDrawn = usePictureDrawn(
-    // what is known of the boards says which of them have a picture
-    picture && (boardRects.size === 0 || boards) ? edges.length : undefined,
+    picture && (boardRects.size === 0 || isPictured(boards, theme))
+      ? edges.length
+      : undefined,
+    picture !== undefined,
   );
 
   return (
@@ -529,6 +533,7 @@ export const Drawing = (props: DrawingProps) => {
           ) : null }
           { awake ? (
             <AwakeSheet
+              key = { awake.id }
               awake = { awake }
               canPress = { !props.onPoint }
               onEscape = { letBoardGo }
@@ -560,8 +565,15 @@ export const Drawing = (props: DrawingProps) => {
 };
 
 /** the library draws the arrows after it measured the parts, and the letters come last: a picture waits for both */
-const usePictureDrawn = (arrows: number | undefined) => {
+const usePictureDrawn = (arrows: number | undefined, isAsked: boolean) => {
   const [ isDrawn, setIsDrawn ] = useState(false);
+  useEffect(() => {
+    if (!isAsked) return;
+    // a board out of the picture gets none of its own, and one may never come
+    const late = setTimeout(() => setIsDrawn(true), LONGEST_MS);
+
+    return () => clearTimeout(late);
+  }, [ isAsked ]);
   useEffect(() => {
     if (arrows === undefined) return;
     let frame = 0;
@@ -585,6 +597,17 @@ const usePictureDrawn = (arrows: number | undefined) => {
 
   return isDrawn;
 };
+
+const LONGEST_MS = 20_000;
+/** every board that is there has the picture of this theme */
+const isPictured = (
+  boards: Readonly<Record<string, BoardOnCanvas>> | undefined,
+  theme: Theme,
+) =>
+  boards !== undefined &&
+  Object.values(boards).every(
+    (one) => 'why' in one || one.pictures[ theme ] !== undefined,
+  );
 
 /**
  * What was made of a part last time, while all it was made from is the same: an

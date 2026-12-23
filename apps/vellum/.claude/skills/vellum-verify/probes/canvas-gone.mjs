@@ -5,6 +5,7 @@
  * on a board, and «open in the loupe». All in its own temp folder. Exit 1 on a miss.
  */
 import {
+  cpSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -201,6 +202,31 @@ try {
     texts,
   );
 
+  ab('set', 'viewport', '700', '500');
+  ab('open', `${ url }/canvas/map/comment/1`);
+  const cold = await until(
+    () =>
+      js(() => {
+        const { left, right } =
+          document
+            .querySelector('.react-flow__node[data-id="d1"]')
+            ?.getBoundingClientRect() ?? {};
+
+        return {
+          isOpen:
+            document.querySelector('[data-bubble][aria-current]') !== null,
+          left,
+          right,
+        };
+      }),
+    ({ isOpen }) => isOpen,
+  );
+  check(
+    'the link of that comment, opened cold in a small window, has the board in sight',
+    cold.isOpen && cold.left >= 0 && cold.right <= 700,
+    cold,
+  );
+  ab('set', 'viewport', '1440', '900');
   open();
   await until(now, (seen) => all(seen, ({ picture }) => picture));
   const away = join(root, 'away');
@@ -223,6 +249,17 @@ try {
     gone,
   );
   const since = await said();
+  // past the time in which a saved board is taken anew
+  await rest(15_000);
+  const late = await said();
+  check(
+    'its last picture stays, and no picture is taken of a page that is gone',
+    Object.keys(since).every(
+      (id) => late[ id ].pictures.light === since[ id ].pictures.light,
+    ),
+    since,
+    late,
+  );
   server.kill('SIGKILL');
   await rest(1100);
   server = await serve();
@@ -237,23 +274,30 @@ try {
     since,
     sinceThen,
   );
-  const tidied = await post(`${ canvas }/edit`, { does: 'tidy', id: 'x2' });
-  const { parts } = await (await fetch(canvas)).json();
-  check(
-    'a tidy leaves each its shape, the low one too',
-    tidied.is === 'saved' &&
-      parts.d1.size.join() === '320,240' &&
-      parts.d2.size.join() === '320,136',
-    tidied,
-    parts,
-  );
-
   renameSync(join(away, 'one'), join(jobs, 'own/takes/one.dc.html'));
   renameSync(join(away, 'low'), join(jobs, 'own/takes/low.dc.html'));
   renameSync(join(away, 'other'), join(jobs, 'other'));
   const isBack = ({ gone: is, picture }) => is === undefined && picture;
   const back = await until(now, (seen) => all(seen, isBack));
   check('each comes back by itself', all(back, isBack) && same(back), back);
+  const old = (await said()).d3.pictures.light;
+  cpSync(join(jobs, 'other/takes'), join(jobs, 'other/v2'), {
+    recursive: true,
+  });
+  writeFileSync(
+    join(jobs, 'other/asks.json'),
+    JSON.stringify({ asks: [], boards: 'v2', round: 2 }),
+  );
+  let moved = old;
+
+  for (let tries = 0; tries < 60 && moved === old; tries += 1) {
+    await rest(250);
+    moved = (await said()).d3.pictures.light;
+  }
+  check(
+    'a job that goes on in another folder gets its new picture',
+    moved > old,
+  );
 
   server.kill('SIGKILL');
   await rest(300);

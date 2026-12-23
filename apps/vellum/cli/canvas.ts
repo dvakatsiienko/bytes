@@ -46,7 +46,8 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
   ${ CANVAS } <name> add <kind> [x,y] <words>
                                    box, circle, text, section or board; with no x,y after the last one there, else
                                    its left top corner at x,y, and pinned. in a section (--in s1) that counts from
-                                   the section's corner. with no --size w,h it is as large as its words need.
+                                   the section's corner. with no --size w,h it is as large as its words need,
+                                   and a board has the shape of its page.
                                    words that begin like 1,200 go in quotes with the rest
   ${ CANVAS } <name> add arrow <from> <to> [words]
   ${ CANVAS } <name> change <id> [words]

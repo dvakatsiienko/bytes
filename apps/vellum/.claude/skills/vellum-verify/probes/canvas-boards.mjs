@@ -291,8 +291,6 @@ try {
     got.every((code) => code === 404 || code === 400),
     got,
   );
-  await post('/map/boards/sleep', { key });
-  check('its key is dead once it sleeps', (await status(at)) === 404);
 } catch (error) {
   check('the check itself ran to its end', false, String(error));
 } finally {

@@ -84,7 +84,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
   is older than the checkout; it never restarts a server. A command starts the server when it is down, its log in
   `~/.local/state/vellum/`. Typed words
   are kept per address, so the page dima uses stays on `localhost:5181`. `bun run dev` is vite on the port above it,
-  for work on the page: it passes `/api` and `/boards` to the server, which must run.
+  for work on the page: it passes `/api`, `/awake` and `/boards` to the server, which must run.
 - **the jobs** are the folders with an `asks.json` under `VELLUM_JOBS`, default `~/projects/studio/jobs`. A
   worktree has no default and its server refuses to start without one: code that is not merged never writes a real round.
   The test job is `fixtures/speak`: `bun run loupe:fixture` copies the studio speak boards into

@@ -278,12 +278,13 @@
   - and words the server does not have open the list by themselves, are named there and land once it is back
   - and a comment on an empty spot of the canvas belongs to the drawing he saw as he pressed it, however late his words land: with another drawn under the name it says «its drawing is gone», until git brings the first one back; one that came back with none of its first parts, or with no part at all, is taken for the newest
   - decision: a picture an agent takes shows no comments (codie, open for dima)
-- 🧭 a design board stands in the drawing, and one press wakes it
+- ✅ a design board stands in the drawing, and one press wakes it
   - given a board part `<job>/<file>`
   - then vellum says which board it is, or why there is none: no such job, no such board, a job with no folder of its own for its boards; and it writes nothing in the job
-  - given it is drawn, added with no size, or tidied
+  - given it is drawn, added with no size, given another board, or tidied
   - then the part has its page's own shape under its title, within 320 by 480, whatever stands beside it; one whose board is away keeps the shape it had
   - and it goes by its name until its picture is there, and then shows it whole, light or dark as he looks
+  - and a picture an agent takes of the drawing has the boards' pictures in it, also when nobody has opened it yet
   - given a board that is awake and whose script is hostile
   - then it reaches no call of vellum, no other job, not the page round it, loads nothing from the web but the fonts and the runtime's scripts, keeps nothing, opens no window, leads neither the page nor itself away, and in a tab of its own it does not run
   - and what no browser can stop, a prerender link and WebRTC, could tell the web what stands in the board's own folder, and nothing else

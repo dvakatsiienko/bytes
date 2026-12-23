@@ -50,7 +50,9 @@ export const Marks = memo((props: MarksProps) => {
       top:           spot.y / zoom,
     } as const;
     if (Array.isArray(mark)) {
-      const [ first ] = mark;
+      // from the open one on, and round again: each has its turn
+      const first =
+        mark.find(({ number }) => number > (props.openComment ?? 0)) ?? mark[ 0 ];
 
       return first ? (
         <a
@@ -103,6 +105,9 @@ const crowdOf = (
   const kept = comments.slice(0, room - 1);
   const opened = comments.find(({ number }) => number === open);
   if (opened && !kept.includes(opened)) kept.splice(-1, 1, opened);
+
+  // no room for a count beside the open one: the list has them all
+  if (opened && room === 1) return { hidden: [], shown: [ opened ] };
 
   return {
     hidden: comments.filter((comment) => !kept.includes(comment)),

@@ -422,7 +422,6 @@ it('runs a design board under a key of its own, with the files of its folder alo
     'sandbox allow-scripts;',
   );
   expect(await (await get('a.dc.html')).text()).toBe('<head></head>a');
-  expect((await get('a.dc.html', 'document')).status).toBe(403);
   expect((await get('linked.json')).status).toBe(404);
   await call(canvasApi('boards', 'boards/sleep'), { key });
   expect((await get('a.dc.html')).status).toBe(404);

@@ -3,7 +3,12 @@ import { dirname, join } from 'node:path';
 
 import type { BoardOnCanvas } from '../../wire/index.ts';
 import { isInside, realOf } from '../inside.ts';
-import { boardsDirOf, readAsks, readBoardList } from '../store/index.ts';
+import {
+  askAgain,
+  boardsDirOf,
+  readAsks,
+  readBoardList,
+} from '../store/index.ts';
 
 /**
  * The design board a part of a canvas means, `<job>/<file>`, or why there is
@@ -27,8 +32,9 @@ export const findBoard = async (
     const { boards } = await readBoardList(jobDir, dir);
     const box = Object.hasOwn(boards, file) ? boards[ file ] : undefined;
     const path = join(dir, file);
-    if (!box || !existsSync(path))
-      return { why: `${ job } has no board ${ file }` };
+    const isThere =
+      box && (await askAgain(async () => existsSync(path) || undefined));
+    if (!isThere) return { why: `${ job } has no board ${ file }` };
     if (!isInside(dir, path))
       return { why: `${ file } of ${ job } is a link out of its folder` };
 

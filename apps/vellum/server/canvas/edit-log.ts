@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { canvasEdit, canvasPart, KINDS, partId } from '../../wire/index.ts';
 import type { CanvasEdit } from '../../wire/index.ts';
 import { appendLines, parseLines } from '../lines/index.ts';
+import type { Canvas } from './canvas-file.ts';
 import { highestOf } from './edit.ts';
 import type { Change, Highest } from './edit.ts';
 
@@ -32,6 +33,8 @@ const lineSchema = z.discriminatedUnion('kind', [
     /** which drawing of this name it was made on; none in a line from before that was said */
     drawing: z.number().optional(),
     kind:    z.literal('edit'),
+    /** the parts that stayed, when it took the last one that told which drawing it is */
+    left:    z.array(partId).optional(),
     /** the part it was asked for; none is the whole canvas */
     part:    partId.optional(),
     /** the edit id of what an undo takes back */
@@ -87,11 +90,12 @@ export const readEdits = async (path: string): Promise<EditLog> => {
       continue;
     }
     if (said.kind === 'edit') {
-      const { asked, changes, drawing, part, undoes } = said;
+      const { asked, changes, drawing, left, part, undoes } = said;
       edits.set(asked.id, {
         asked,
         changes,
         drawing,
+        left,
         is: 'open',
         part,
         undoes,
@@ -134,11 +138,24 @@ export const undoableFor = (
   edits: Edits,
   { edit: named, id }: { edit?: string | undefined; id: string },
   /** which drawing is in the file: git can bring another one of the name back at any time */
-  drawing: number,
+  { canvas, drawing }: { canvas: Canvas; drawing: number },
   before?: string,
 ): { found: Edit } | { refused: string } => {
-  const isOfOther = (edit: Edit) =>
-    edit.isOfOld || (edit.drawing ?? drawing) !== drawing;
+  const isOfOther = (edit: Edit) => {
+    if (edit.isOfOld) return true;
+    if ((edit.drawing ?? drawing) === drawing) return false;
+    if (!edit.left) return true;
+    // what stayed then, and what was put there since, is all there is: it is that drawing still
+    const all = [ ...edits.values() ];
+    const own = new Set([
+      ...edit.left,
+      ...all
+        .slice(all.indexOf(edit) + 1)
+        .flatMap(({ changes }) => changes.map((change) => change.id)),
+    ]);
+
+    return ![ ...canvas.keys() ].every((one) => own.has(one));
+  };
   const isBack = (edit: string) =>
     [ ...edits.values() ].some(
       ({ asked, is, undoes }) =>
@@ -196,6 +213,7 @@ export interface NewEdit {
   asked:    CanvasEdit;
   changes:  readonly Change[];
   drawing?: number | undefined;
+  left?:    readonly string[] | undefined;
   part?:    string | undefined;
   undoes?:  string | undefined;
 }

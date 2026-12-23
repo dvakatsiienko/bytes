@@ -244,11 +244,12 @@ try {
       still.heard?.words === 'kept!',
     { gone, left, moved, panned, said, still, woken, zoomed },
   );
-  ab('press', 'Escape');
+  // its part is gone by now, and its button is not
+  await pressButton('let it go');
   const let1 = await until(now, isDown);
   await rest(300);
   check(
-    'Esc in it lets it go, its address is dead and his own place stays',
+    '«let it go» lets it go, its address is dead and his own place stays',
     isDown(let1) &&
       (await status(woken.src)) === 404 &&
       now().view === left.view,
