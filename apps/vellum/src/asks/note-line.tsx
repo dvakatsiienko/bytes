@@ -104,7 +104,9 @@ export const NoteLine = (props: NoteLineProps) => {
           aria-label = {
             isComment
               ? `answer ${ ask.id } in a comment`
-              : `your note on ${ ask.id }`
+              : props.edited
+                ? `change your note on ${ ask.id }`
+                : `add a note to ${ ask.id }`
           }
           onChange = { (event) => props.onType(event.target.value) }
           onKeyDown = { (event) => {

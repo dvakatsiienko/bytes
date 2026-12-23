@@ -288,8 +288,8 @@ describe('a handover', () => {
     await sendToDesigner(job);
     const [ , ...changes ] = await printed();
     expect(changes).toEqual([
-      'round 1 handed over (send to designer): 1 answer\n  ask-1@2: his own answer — x or y?\n    note, changed, in place of what he wrote before: told anew\n    (he changed this note since: a later handover has the new words)',
-      'round 1 handed over (send to designer): 1 answer\n  ask-1@3: «y» — x or y?\n    note: taken away, what he wrote before counts no more',
+      'round 1 handed over (send to designer): 1 answer\n  ask-1@2: his own answer — x or y?\n    note, changed, before it was «told»: told anew\n    he changed this note since: a later handover has the new words',
+      'round 1 handed over (send to designer): 1 answer\n  ask-1@3: «y» — x or y?\n    note taken away: «told anew»',
     ]);
     const log = await readJobLog(job);
     expect(

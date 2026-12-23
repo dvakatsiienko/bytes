@@ -1,4 +1,4 @@
-// edit.mjs given|late <port> <job> <pid> <session> — a note he gave stands in its line and is changed there; a note alone lights
+// edit.mjs given|late <port> <job> <pid> <session> — a note he gave stands as text, and «edit» puts it in the line to be changed; a note alone lights
 // «you decide»; words that come after the tick are not lost. By real presses, a real paste and the real `wait`.
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -107,6 +107,20 @@ const lit = () =>
         : [],
     ),
   );
+/** the notes that stand over the line, as he reads them */
+const given = () =>
+  js(() =>
+    [
+      ...document.querySelectorAll('aside [data-open] ol[aria-label=notes] li'),
+    ].map((one) => {
+      const words = one.cloneNode(true);
+
+      for (const button of words.querySelectorAll('button')) button.remove();
+
+      // its time stands before it
+      return words.textContent.replace(/^\d\d:\d\d/u, '');
+    }),
+  );
 const heard = async (id, version) =>
   until(
     () => said,
@@ -129,11 +143,17 @@ if (part === 'given') {
   key('Enter');
   await rest(500);
   await at(10);
-  const own = [ before, lit(), line()[ 0 ], (await ask(10)).answer.youDecide ];
+  const own = [
+    before,
+    lit(),
+    given(),
+    line()[ 0 ],
+    (await ask(10)).answer.youDecide,
+  ];
   check(
-    'a note with no option, ticked, lights «you decide» and stands in its line',
+    'a note with no option, ticked, lights «you decide» and stands as text',
     JSON.stringify(own) ===
-      JSON.stringify([[], [ 'you decide' ], 'mine: keep both', false ]),
+      JSON.stringify([[], [ 'you decide' ], [ 'mine: keep both' ], '', false ]),
     own,
   );
 
@@ -142,7 +162,7 @@ if (part === 'given') {
   await rest(500);
   const off = [ lit(), line()[ 0 ], (await ask(10)).state ];
   check(
-    'pressed again it goes dark, the ask is open and the note stays',
+    'pressed again it goes dark, the ask is open and the note is in its line',
     JSON.stringify(off) === JSON.stringify([[], 'mine: keep both', 'open' ]),
     off,
   );
@@ -171,6 +191,9 @@ if (part === 'given') {
     (state) => state === 'read',
   );
   await at(10);
+  await pressButton('edit');
+  await rest(300);
+  const opened = line();
   add('. no, only the strip');
   await rest(300);
   const half = [ (await ask(10)).state, await notes(10), words() ];
@@ -179,24 +202,27 @@ if (part === 'given') {
   await rest(600);
   const back = line()[ 0 ];
   check(
-    'half changed after it was read: the given note stands, the page says so, and a reload keeps the change',
-    half[ 0 ] === 'read' &&
+    '«edit» puts it in the line, the cursor at its end; half changed after it was read: the given note stands, the page says so, and a reload keeps the change',
+    opened.join('|') === 'mine: keep both, and the strip|true|true' &&
+      half[ 0 ] === 'read' &&
       half[ 1 ].length === 1 &&
       half[ 2 ].includes('changed, not sent: the designer has your old words') &&
       half[ 2 ].includes('not ticked: your words on ask-10') &&
       back === 'mine: keep both, and the strip. no, only the strip',
+    opened,
     half,
     back,
   );
-  await pressButton('undo the change');
+  await pressButton('keep the old words');
   await rest(300);
-  const undone = [ line()[ 0 ], button('undo the change') ];
+  const undone = [ line()[ 0 ], button('keep the old words'), given() ];
   await pressButton('undo');
   await rest(300);
   check(
-    '«undo the change» puts the given words back, and «undo» the changed ones',
-    undone[ 0 ] === 'mine: keep both, and the strip' &&
+    '«keep the old words» leaves the given ones as they were, and «undo» brings the changed ones back',
+    undone[ 0 ] === '' &&
       undone[ 1 ] === null &&
+      undone[ 2 ].join() === 'mine: keep both, and the strip' &&
       line()[ 0 ] === back,
     undone,
     line(),
@@ -212,7 +238,9 @@ if (part === 'given') {
   check(
     'ticked, the designer reads it once, as changed, and the file keeps the old words',
     count('no, only the strip') === 1 &&
-      said.includes('note, changed, in place of what he wrote before: mine') &&
+      said.includes(
+        'note, changed, before it was «mine: keep both, and the strip»: mine',
+      ) &&
       file.includes('"note":"mine: keep both, and the strip"') &&
       (await notes(10)).length === 1,
     said,
@@ -223,6 +251,8 @@ if (part === 'given') {
     (state) => state === 'read',
   );
   await at(10);
+  await pressButton('edit');
+  await rest(300);
   rubOut();
   await rest(300);
   const empty = [
@@ -245,7 +275,7 @@ if (part === 'given') {
     empty.every(Boolean) &&
       held[ 0 ] === 'read' &&
       held[ 1 ] === null &&
-      /ask-10@3: «[^»]+» — .*\n\s+note: taken away/u.test(said) &&
+      /ask-10@3: «[^»]+» — .*\n\s+note taken away: «mine/u.test(said) &&
       line()[ 0 ] === '',
     empty,
     held,
@@ -283,6 +313,22 @@ if (part === 'given') {
   key('Enter');
   await rest(500);
   await at(12);
+  const text = js(() => {
+    const one = document.querySelector(
+      'aside [data-open] ol[aria-label=notes] li',
+    );
+
+    return {
+      end:   one.textContent.includes('THE END'),
+      isCut: [ one, ...one.querySelectorAll('*') ].some(
+        (part) =>
+          getComputedStyle(part).overflowY !== 'visible' &&
+          part.scrollHeight > part.clientHeight + 1,
+      ),
+    };
+  });
+  await pressButton('edit');
+  await rest(300);
   const box = js((sel) => {
     const one = document.querySelector(sel);
     one.scrollTop = 1e6;
@@ -307,8 +353,15 @@ if (part === 'given') {
   await rest(200);
   const byKeys = js((sel) => document.querySelector(sel).scrollTop, LINE);
   check(
-    'a long note he gave is read to its end, by the wheel and by the keys',
-    box.isCut && box.end && box.fits && box.tab === 0 && byKeys > 0,
+    'a long note he gave reads whole, and in the line to its end, by the wheel and by the keys',
+    text.end &&
+      !text.isCut &&
+      box.isCut &&
+      box.end &&
+      box.fits &&
+      box.tab === 0 &&
+      byKeys > 0,
+    text,
     box,
     byKeys,
   );
