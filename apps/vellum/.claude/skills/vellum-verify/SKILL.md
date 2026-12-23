@@ -59,7 +59,7 @@ them needs a fresh `start`.
   two servers of its own, on the port and the one above, and drives the real command.
   - red: `src/comments/comment-panel.tsx` `if (left?.isNew)` → `if (!left)` → `🐞 10c opened by its link`; `isInLine || ` taken out → `🐞 an agent resolves`;
     `src/board/bubbles.tsx` `onClick = { openInPlace }` → `onClick = { handleLinkClick }` → `🐞 10f forty on one board`
-- `$K words 5931` — **web links in vellum's words, and the card of a why**, about 20 s: a press, the keys, a hover, a copy, a half-typed line, a given note,
+- `$K words 5931` — **web links in vellum's words, and the card of a why**, 18 checks, about 25 s: a press, the keys, a hover, a copy, a half-typed line, a given note,
   a closed row, the three-line fold, a drawing. It starts and stops a server of its own
   - red: `src/words/linked-words.tsx` `target = '_blank'` taken out → `🐞 a press opens a new tab`; `onMouseDown` taken out → `🐞 words half typed stay in the line`
 - `$K comment-pictures 5711` — **the pictures he adds**, 19 checks, about 20 s: a full browser, a real drag by chrome's own protocol, a paste, one taken out,

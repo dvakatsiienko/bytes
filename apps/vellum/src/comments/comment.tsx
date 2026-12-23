@@ -231,7 +231,10 @@ const MovedNote = (props: { comment: CommentView }) => {
           </>
         ) }
         . It was on «
-        { (address.spoken || address.text || spokenName(address)).slice(0, 160) }»
+        { plainWords(
+          address.spoken || address.text || spokenName(address),
+        ).slice(0, 160) }
+        »
       </span>
     </output>
   );

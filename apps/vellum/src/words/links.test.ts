@@ -53,7 +53,33 @@ it.each([
     [
       {
         'https://github.com/dvakatsiienko/bytes/pull/262#issuecomment-12345678901234567890':
-          'github.com/…/262#issue…1234567890',
+          'github.com/…/262#issuecom…8901234567890',
+      },
+    ],
+  ],
+  [
+    'open `localhost:5181/boards/a.html` now',
+    [
+      'open `',
+      { 'http://localhost:5181/boards/a.html': 'localhost:5181/boards/a.html' },
+      '` now',
+    ],
+  ],
+  // a word that names another site would mislead: the real one stands beside it
+  [
+    '[https://github.com](https://evil.dev/x) [see](https://evil.dev/x)',
+    [
+      { 'https://evil.dev/x': 'https://github.com (evil.dev)' },
+      ' ',
+      { 'https://evil.dev/x': 'see' },
+    ],
+  ],
+  [
+    'https://uk.wikipedia.org/wiki/%D0%A0%D0%B8%D1%84',
+    [
+      {
+        'https://uk.wikipedia.org/wiki/%D0%A0%D0%B8%D1%84':
+          'uk.wikipedia.org/wiki/Риф',
       },
     ],
   ],
@@ -72,6 +98,124 @@ it.each([
 });
 
 it.each([
+  'paypal.de',
+  'claude.ai',
+  'github.com',
+  '/github.com',
+  'x@github.com',
+  'g\u0456thub.com',
+  'https://github.com@evil.example',
+  'paypal.de, evil.example',
+  'github\u2024com',
+  'github\uFF0Ecom',
+  'github·com',
+  'github .com',
+  'git\u200Bhub\u200B.\u200Bcom',
+  'github.com.evil.example',
+  'evil.example.com',
+  '10.0.0.1',
+  '10.0.0.1:5181',
+  'github.\u200Acom',
+  'github・com',
+  'github\uFF65com',
+  'github\uA78Fcom',
+  'github\u2E31com',
+  'github\u16EBcom',
+  'github\u0701com',
+  'evil.example:8080',
+  'localhost:5181',
+])('says where it leads beside a word that names another site: %s', (word) => {
+  expect(seen(`[${ word }](https://evil.example/x)`)).toEqual([
+    { 'https://evil.example/x': `${ word } (evil.example)` },
+  ]);
+});
+
+it('tells two ports of one host apart', () => {
+  expect(seen('[localhost:5181](http://localhost:9999/a)')).toEqual([
+    { 'http://localhost:9999/a': 'localhost:5181 (localhost:9999)' },
+  ]);
+});
+
+it('lets no mark turn the site beside a word round', () => {
+  expect(seen('[\u202Emoc.buhtig](https://evil.example/x)')).toEqual([
+    { 'https://evil.example/x': 'moc.buhtig (evil.example)' },
+  ]);
+});
+
+it.each([
+  'before/after',
+  'ask.tsx:136',
+  'v1.20',
+  'wait… then',
+  'e.g. this',
+  'www.x.dev',
+  'X.dev/a',
+  'the x.dev page.',
+  'server.log:12, index.vue',
+  'one、two · three',
+  'at 12:30 (all)',
+])('keeps the words of an agent: %s', (word) => {
+  expect(seen(`[${ word }](https://x.dev/a)`)).toEqual([
+    { 'https://x.dev/a': word },
+  ]);
+});
+
+const [ A, B ] = [
+  { 'https://x.dev/a': 'x.dev/a' },
+  { 'https://x.dev/b': 'x.dev/b' },
+];
+it.each([
+  [ 'https://x.dev/a,https://x.dev/b', [ A, ',', B ]],
+  [ 'https://x.dev/a;https://x.dev/b|', [ A, ';', B, '|' ]],
+  [ 'https://x.dev/a—and', [ A, '—and' ]],
+  [ '‘https://x.dev/a’s', [ '‘', A, '’s' ]],
+  [ '„https://x.dev/a“, https://x.dev/b→c', [ '„', A, '“, ', B, '→c' ]],
+  [
+    'https://en.wikipedia.org/wiki/Bose–Einstein – so',
+    [
+      {
+        'https://en.wikipedia.org/wiki/Bose%E2%80%93Einstein':
+          'en.wikipedia.org/wiki/Bose–Einstein',
+      },
+      ' – so',
+    ],
+  ],
+  [ "['https://x.dev/a','https://x.dev/b']", [ "['", A, "','", B, "']" ]],
+  [
+    '_see github.com_ _my.vercel.app_',
+    [
+      '_see ',
+      { 'http://github.com/': 'github.com' },
+      '_ _',
+      { 'http://my.vercel.app/': 'my.vercel.app' },
+      '_',
+    ],
+  ],
+  [ '(https://x.dev/a)and', [ '(', A, ')and' ]],
+  [ '[https://x.dev/a]and', [ '[', A, ']and' ]],
+  [ '_https://x.dev/a_, **https://x.dev/b**', [ '_', A, '_, **', B, '**' ]],
+  [
+    'https://x.dev/a_ https://x.dev/a,b?u=https://y.dev',
+    [
+      { 'https://x.dev/a_': 'x.dev/a_' },
+      ' ',
+      { 'https://x.dev/a,b?u=https://y.dev': 'x.dev/a,b?u=https://y.dev' },
+    ],
+  ],
+  [
+    'my-app.vercel.app/x, 192.168.1.5:5181/x but 192.168.1.5',
+    [
+      { 'http://my-app.vercel.app/x': 'my-app.vercel.app/x' },
+      ', ',
+      { 'http://192.168.1.5:5181/x': '192.168.1.5:5181/x' },
+      ' but 192.168.1.5',
+    ],
+  ],
+])('ends a bare address where it ends: %s', (text, parts) => {
+  expect(seen(text)).toEqual(parts);
+});
+
+it.each([
   '[try](javascript:alert(1))',
   '[try](java\nscript:alert(1))',
   '[try](data:text/html,<b>)',
@@ -83,10 +227,31 @@ it.each([
   'nothttp and http alone',
   'src/asks/ask.tsx:136, try.html, note-line.tsx, e.g. this',
   'he@x.com, me.and@site.dev or node.config.ts',
+  'kit.sh/words.mjs, Claude.app/Contents, process.env.dev or object.me',
+  'john.me+tag@example.com, сайтexample.com',
   'the logo.ai file, Vellum.app and README.md',
   'round 12:30, localhost alone, x.com.ts',
 ])('leaves what is no web address as it was: %s', (text) => {
   expect(seen(text)).toEqual([ text ]);
+});
+
+it('reads a long text with no space in it at once', () => {
+  const from = performance.now();
+
+  for (const text of [
+    `https://a.com/${ ')'.repeat(40_000) }`,
+    '[a]('.repeat(10_000),
+    'a.'.repeat(20_000),
+    'a-'.repeat(20_000),
+    'x'.repeat(40_000),
+    `[${ '1.'.repeat(20_000) }](https://x.dev)`,
+    'https://a.com/,'.repeat(3000),
+    `https://a${ ','.repeat(40_000) }x`,
+    `https://a${ '_'.repeat(40_000) }`,
+    `[a${ '-'.repeat(40_000) }b](https://x.dev)`,
+  ])
+    linksIn(text);
+  expect(performance.now() - from).toBeLessThan(500);
 });
 
 /** plain words as they are, a link as its address and what he sees of it */

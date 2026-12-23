@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import {
   Tooltip,
   TooltipContent,
@@ -6,6 +7,7 @@ import {
 import { ArrowUpRightIcon } from 'lucide-react';
 
 import { linksIn } from '@/words/links.ts';
+import { pressLink } from '@/words/press-link.ts';
 
 /** words of an agent or of his: a web address in them is a link to a new tab, and it answers nothing */
 export const LinkedWords = (props: { children: string }) => {
@@ -21,7 +23,9 @@ export const LinkedWords = (props: { children: string }) => {
           render = {
             <a
               data-link
-              className = 'cursor-pointer rounded-sm wrap-anywhere underline underline-offset-2 outline-none hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
+              className = 'cursor-pointer rounded-sm wrap-anywhere underline underline-offset-2 outline-none [unicode-bidi:isolate] hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
+              // a mark before it that turns the reading way round must not redraw where it leads
+              dir = 'ltr'
               draggable = { false }
               href = { href }
               rel = 'noopener noreferrer'
@@ -32,19 +36,9 @@ export const LinkedWords = (props: { children: string }) => {
                   .closest('[data-folded]')
                   ?.scrollTo({ behavior: 'instant', top: 0 });
               } }
-              // selected alone and copied it is the whole address; among other words it stays as he sees it
-              onCopy = { (event) => {
-                const selected = getSelection();
-                if (
-                  !event.currentTarget.contains(selected?.anchorNode ?? null) ||
-                  !event.currentTarget.contains(selected?.focusNode ?? null)
-                )
-                  return;
-                event.preventDefault();
-                event.clipboardData.setData('text/plain', href);
-              } }
               // the focus stays where it is, so half-typed words are not saved by it and the next Enter is no link's
-              onMouseDown = { (event) => event.preventDefault() }>
+              onMouseDown = { keepFocus }
+              onPointerDown = { pressLink }>
               { words.slice(0, endOf(words)) }
               { /* the arrow never stands alone on a line */ }
               <span className = 'whitespace-nowrap'>
@@ -58,11 +52,15 @@ export const LinkedWords = (props: { children: string }) => {
             </a>
           }
         />
-        <TooltipContent className = 'wrap-anywhere'>{ href }</TooltipContent>
+        <TooltipContent className = 'wrap-anywhere' onMouseDown = { keepFocus }>
+          { href }
+        </TooltipContent>
       </Tooltip>
     );
   });
 };
+
+const keepFocus = (event: MouseEvent) => event.preventDefault();
 
 /** where its last word begins, or the last letters of a long one */
 const endOf = (words: string) =>

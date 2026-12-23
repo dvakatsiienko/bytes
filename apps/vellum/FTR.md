@@ -61,11 +61,13 @@
   - and a click anywhere on a closed ask or comment opens it, a drag over its words only selects them
   - decision: a link never wraps a sentence (dima, 2026-10-02; x:guide-ui-ux)
 - ✅ a link opens beside vellum
-  - given `[try](https://…)`, a bare web address or one with no `http` in front, `localhost:5181/boards/cv/try.html`, in a question, its why, a note he gave, a comment, an answer or a resolve line, on a board or on a drawing
+  - given `[try](https://…)`, a bare web address or one with no `http` in front, `localhost:5181/boards/cv/try.html`, `192.168.1.5:5181/x`, `my-app.vercel.app`, in a question, its why, a note he gave, a comment, an answer or a resolve line, on a board or on a drawing
   - then the first shows as the one word, the others as the site and the end of the way, the middle left out; under a resting mouse, or with the focus, the whole address shows
+  - and a word that names another site has the real one beside it, «github.com (evil.dev)»; every other word stands alone, as the agent wrote it
   - when dima presses it, or Enter on it
-  - then it opens in a new tab that knows nothing of vellum, and nothing is picked, ticked or opened; words he half typed on a comment stay in their line
+  - then it opens in a new tab that knows nothing of vellum, and nothing is picked, ticked or opened; words he half typed on a comment stay in their line, however long he reads there
   - and a file's name stays text, `ask.tsx:136` or `try.html`, and so does an address that is not http or https; an agent reads the words as they were written
+  - and a drag that starts on it selects from there and opens nothing, on a closed ask or comment too
   - and what he selects and has read aloud is the short words; the link selected alone and copied is the whole address
   - and one behind the three lines of a closed comment comes into sight with the focus
   - decision: every link everywhere in vellum is short, pretty and opens a new tab (dima, 2026-12-23)
