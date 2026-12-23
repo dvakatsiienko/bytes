@@ -29,12 +29,18 @@ export const RoundBar = (props: RoundBarProps) => {
       press.job === props.job.name &&
       !isStopped(press),
   );
+  const drafts = useDrafts();
+  const hasWordsLeft = props.job.asks.some(
+    (ask) =>
+      !isLocked(ask) &&
+      lineOf(ask, drafts[ draftKey(props.job.name, ask) ]).trim() !== '',
+  );
   const staged = stagedCountOf(props.job);
   // the button takes what was said until now, also what the server has not heard yet
   const comments = props.job.unsentComments + onTheWayOf(presses, props.job);
   const canSend = staged + comments > 0;
   // no tick is left that would send them
-  const isLast = canSend && openCountOf(props.job.asks) === 0;
+  const isLast = canSend && openCountOf(props.job.asks) === 0 && !hasWordsLeft;
   const hasGone =
     !canSend && props.job.sent.some(({ round }) => round === props.job.round);
   // what goes is that he took an answer back, and nothing else
@@ -219,7 +225,7 @@ const RoundStatus = (props: { job: JobView }) => {
         { last.isChange ? 'changed answer ' : null }
         <LastSend job = { props.job } last = { last } />
         { open > 0 ? `, ${ open } still open` : null }
-        <Unticked asks = { live } job = { props.job.name } />
+        <Unticked asks = { live } job = { props.job.name } unsent = { unsent } />
         { waiting }
       </span>
     );
@@ -233,12 +239,7 @@ const RoundStatus = (props: { job: JobView }) => {
       <span className = 'font-medium text-foreground'>{ ready }</span> of{ ' ' }
       { live.filter((ask) => !isSent(ask)).length } ready
       { takenBack > 0 ? `, ${ takenBack } taken back, not sent` : null }
-      <Unticked
-        job = { props.job.name }
-        asks = { live.filter(
-          (ask) => !(ask.state === 'open' && unsent.includes(ask.id)),
-        ) }
-      />
+      <Unticked asks = { live } job = { props.job.name } unsent = { unsent } />
       { unsentFromBefore > 0
         ? `, ${ unsentFromBefore } from the last round`
         : null }
@@ -265,13 +266,22 @@ const LastSend = (props: { job: JobView; last: JobView[ 'sent' ][ number ] }) =>
 };
 
 /** what he said and did not tick: it stays here, whatever is sent */
-const Unticked = (props: { asks: readonly AskView[]; job: string }) => {
+const Unticked = (props: {
+  asks:   readonly AskView[];
+  job:    string;
+  /** what waits for a send; one he took back is named there */
+  unsent: readonly string[];
+}) => {
   const drafts = useDrafts();
   const worded = props.asks.filter(
     (ask) => lineOf(ask, drafts[ draftKey(props.job, ask) ]).trim() !== '',
   );
   const picked = props.asks.filter(
-    (ask) => ask.state === 'open' && hasChoice(ask) && !worded.includes(ask),
+    (ask) =>
+      ask.state === 'open' &&
+      hasChoice(ask) &&
+      !worded.includes(ask) &&
+      !props.unsent.includes(ask.id),
   ).length;
 
   return (

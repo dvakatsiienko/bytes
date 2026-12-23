@@ -13,6 +13,7 @@ import type { Draft } from '@/asks/drafts.ts';
 import {
   draftKey,
   draftOf,
+  emptyDraft,
   lineOf,
   notesBeside,
   settleDraft,
@@ -86,7 +87,7 @@ export const useSaveAnswer = (job: JobView) => {
         }),
         job: jobName,
       },
-      () => settleDraft(draftKey(jobName, ask), draft),
+      () => emptyDraft(draftKey(jobName, ask), draft),
     );
   };
 

@@ -37,6 +37,7 @@ import {
   stagedOf,
   standingOf,
   stateOf,
+  takenFrom,
   threadOf,
   versionsOf,
   waitingThreads,
@@ -109,7 +110,9 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
     checkApplied(thread, input);
 
   const standing = standingOf(thread?.replies ?? []);
-  const over = notesOf(thread).filter((id) => input.over?.includes(id));
+  const over = notesOf(thread).filter(
+    (id) => input.over?.includes(id) && !before.sentReplies.has(id),
+  );
   const choice =
     input.pick === null
       ? standing
@@ -228,8 +231,9 @@ const handOver = async (
   /** the press's own id, or that of a handover that was cut short */
   handover?: string,
 ) => {
-  const threads = waitingThreads(log, threadsOfAsks(asks, log, moved));
-  const replies = threads.flatMap((thread) => stagedOf(log, thread));
+  const all = threadsOfAsks(asks, log, moved);
+  const threads = waitingThreads(log, all);
+  const replies = threads.flatMap((thread) => takenFrom(log, thread, all));
   if (replies.length === 0) {
     // comments never go by themselves, only with the answers or by his press
     if (by === 'all answered' && handover === undefined) return false;

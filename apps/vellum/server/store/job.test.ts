@@ -247,6 +247,30 @@ describe('notes', () => {
     expect(after.map(({ text }) => text)).toEqual([ 'told', 'whole' ]);
   });
 
+  it('stay his when the answer they were under is taken back and that is sent', async () => {
+    await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
+    await sendToDesigner(job);
+    await writeAnswer(job, {
+      id:      'ask-1',
+      isReady: true,
+      note:    'or',
+      pick:    null,
+    });
+    await writeAnswer(job, {
+      id:      'ask-1',
+      isReady: false,
+      note:    '',
+      pick:    null,
+    });
+    await sendToDesigner(job);
+    const [ ask ] = (await readJob(job)).asks;
+    expect([ ask?.state, ask?.isStaged, ask?.answer?.notes ]).toMatchObject([
+      'open',
+      true,
+      [{ isSent: false, text: 'or' }],
+    ]);
+  });
+
   it('read an answer written as one text line as its first note', async () => {
     writeFileSync(
       join(job, 'answers.json'),

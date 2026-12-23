@@ -115,11 +115,7 @@ export const foldLog = (messages: readonly Message[]): Log => {
         thread.question = message.question || thread.question;
         thread.round = message.round;
         if (message.kind === 'answer' && message.over)
-          thread.replies = withoutNotes(
-            thread.replies,
-            message.over,
-            sentReplies,
-          );
+          thread.replies = withoutNotes(thread.replies, message.over);
         thread.replies.push(message);
         break;
       }
@@ -181,14 +177,10 @@ export const foldLog = (messages: readonly Message[]): Log => {
   };
 };
 
-/** what a handover took was said, whatever he writes now */
-const withoutNotes = (
-  replies: readonly Reply[],
-  over: readonly string[],
-  sent: ReadonlySet<string>,
-) =>
+/** the server names in `over` only what no handover took */
+const withoutNotes = (replies: readonly Reply[], over: readonly string[]) =>
   replies.map((reply) =>
-    reply.kind === 'answer' && over.includes(reply.id) && !sent.has(reply.id)
+    reply.kind === 'answer' && over.includes(reply.id)
       ? { ...reply, note: '' }
       : reply,
   );
@@ -302,6 +294,25 @@ export const waitingThreads = (log: Log, { current, locked }: ThreadsOfAsks) =>
         standingOf(thread.replies).ready ||
         toldOf(log, thread)?.ready === true),
   );
+
+/** what a handover takes of one: an answer taken back goes without the notes under it, which are in his line again */
+export const takenFrom = (
+  log: Log,
+  thread: Thread,
+  { current }: Pick<ThreadsOfAsks, 'current'>,
+) => {
+  const staged = stagedOf(log, thread);
+
+  return current.has(thread) && !standingOf(thread.replies).ready
+    ? staged.filter(
+        (reply, index) =>
+          // the last one is what takes it back, and an older build put a note in it
+          index === staged.length - 1 ||
+          reply.kind !== 'answer' ||
+          reply.note === '',
+      )
+    : staged;
+};
 
 /** the answer the designer has, also when he took it back and that is not sent yet */
 export const lastSentOf = (log: Log, thread: Thread) => {

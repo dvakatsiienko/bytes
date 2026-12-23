@@ -91,7 +91,7 @@ them needs a fresh `start`.
   tree with no jobs folder, two commands at once, the list of jobs, a line left by the logo, a tab in the
   background, a job folder that comes back, older code. It starts and stops its own server, so it needs no `start`.
   - red: `src/asks/client.ts` `isHidden ? HIDDEN_MS : ` taken out → `🐞 a tab in the background`;
-    `src/asks/drafts.ts` `({ isSent }) => !isSent` → `() => false` → `🐞 notes` in `walk`
+    `src/asks/drafts.ts` `isSent === false` → `false` → `🐞 notes` in `walk`
 - `$K broken 5291 <job>` — **a broken asks.json**: plants invalid json; an open page keeps its asks under a
   banner, a cold one says «vellum cannot read the job» (before step 47 «loupe cannot read the job»); restores the file byte for byte (`cmp`) and waits for the asks to come back.
   - red: `src/shell/loupe.tsx` `if (!job.data)` → `if (job.isError)` — the open page loses its asks →

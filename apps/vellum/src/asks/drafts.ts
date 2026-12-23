@@ -24,7 +24,7 @@ export const typeDraft = (job: string, ask: AskView, text: string) => {
   const before = draftOf(name);
   const over = before ? before.over : inLine(ask).map(({ id }) => id);
   // the words he had back and rubbed out must not come again
-  if (text === '' && !over?.length) dropDraft(name);
+  if (text === '' && !over?.length && inLine(ask).length === 0) dropDraft(name);
   else
     notes.set(name, {
       ask:      ask.id,
@@ -37,10 +37,18 @@ export const typeDraft = (job: string, ask: AskView, text: string) => {
     });
 };
 
-/** notes of an open ask that no handover took: said with no tick, or taken back, they are his to change */
+/** they went as a comment; the notes they began as stay out of the line */
+export const emptyDraft = (name: string, draft: Draft) => {
+  if (draftOf(name)?.key !== draft.key) return;
+  if (draft.over)
+    notes.set(name, { ...draft, key: crypto.randomUUID(), text: '' });
+  else dropDraft(name);
+};
+
+/** notes of an open ask that the server has and no handover took: said with no tick, or taken back, they are his to change */
 const inLine = (ask: AskView) =>
   ask.state === 'open' && !ask.isMoved
-    ? (ask.answer?.notes ?? []).filter(({ isSent }) => !isSent)
+    ? (ask.answer?.notes ?? []).filter(({ isSent }) => isSent === false)
     : [];
 
 /** what stands in the line of an ask */
