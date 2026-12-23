@@ -22,7 +22,7 @@ import {
 } from '@/comments/drafts.ts';
 import { NOT_KEPT } from '@/drafts';
 import { AddedPictures, hasFiles, pastedFiles, useFilesOver } from '@/pictures';
-import { isOffToLink } from '@/words';
+import { backFromLink, isOffToLink } from '@/words';
 
 /** a line for words and pictures on a comment: Enter or leaving it saves them, and so does anything that takes the line away */
 export const WordLine = (props: WordLineProps) => {
@@ -80,8 +80,10 @@ export const WordLine = (props: WordLineProps) => {
         // on to a picture of his own
         if (event.currentTarget.contains(event.relatedTarget)) return;
         // the field stays the page's own while another window is in front
-        if (document.activeElement !== event.target) props.onLeave();
-        else if (!isOffToLink()) waitForHim();
+        if (document.activeElement !== event.target) {
+          backFromLink();
+          props.onLeave();
+        } else if (!isOffToLink()) waitForHim();
       } }
       onDragOver = { (event) => {
         if (!hasFiles(event.dataTransfer)) return;

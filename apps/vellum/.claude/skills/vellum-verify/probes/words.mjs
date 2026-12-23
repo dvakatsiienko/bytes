@@ -382,6 +382,55 @@ for (const [ name, at, within ] of [
   );
 }
 
+ab('open', `${ page }/comment/${ near }`);
+await shown(`[data-comment="${ near }"]`);
+await rest(900);
+const within = `[data-comment="${ near }"]`;
+js((one) => document.querySelector(`${ one } textarea`).focus(), within);
+type('his own words');
+const link = ends(within);
+const over = js((one) => {
+  const { height, width, x, y } = document
+    .querySelector(`${ one } textarea`)
+    .getBoundingClientRect();
+
+  return [ x + width / 2, y + height / 2 ];
+}, within);
+js(() => {
+  window.thrown = [];
+  window.addEventListener('error', ({ message }) =>
+    window.thrown.push(message),
+  );
+});
+await selected(link.first, 1, over);
+const thrown = js(() => window.thrown);
+const twice = await selected(link.last, 2);
+const byTwo = await newTab();
+await rest(300);
+check(
+  'a double press on a link takes its word and opens one tab; a drag over the line he types in breaks nothing',
+  twice.trim() === 'near' &&
+    isAlone(byTwo, '/none/near') &&
+    tabs().length === 1 &&
+    thrown.length === 0 &&
+    js((one) => document.querySelector(`${ one } textarea`).value, within) ===
+      'his own words' &&
+    (await view()).comments.find(({ number }) => number === near).words
+      .length === 1,
+  twice,
+  byTwo,
+  thrown,
+);
+js((one) => {
+  const line = document.querySelector(`${ one } textarea`);
+  line.focus();
+  line.select();
+}, within);
+ab('press', 'Backspace');
+ab('open', `${ page }/comments`);
+await shown(within);
+await rest(900);
+
 // the hint over a closed comment
 await rest(300);
 const [ resting ] = links(`[data-comment="${ near }"]`);

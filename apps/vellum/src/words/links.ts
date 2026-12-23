@@ -37,29 +37,37 @@ export const linksIn = (text: string): WordPart[] => {
 const named = (said: string, href: string) => {
   // a mark that turns the reading way round would turn the site beside them too
   const words = said.replaceAll(TURNS, '').trim();
-  const { hostname } = new URL(href);
+  const { host, hostname } = new URL(href);
 
-  return sitesIn(words).every((site) => site === bareSite(hostname))
+  return sitesIn(words).every((site) =>
+    [ host, hostname ].map(bareSite).includes(site),
+  )
     ? words
-    : `${ words } (${ bareSite(hostname) })`;
+    : `${ words } (${ bareSite(host) })`;
 };
 const TURNS = /[\p{Cc}\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu;
 
 /** every site that words name as he reads them: with no mark he can't see, and with whatever looks like a dot as one */
 const sitesIn = (words: string) =>
   words
+    .replaceAll(THIN_BY_DOT, '')
     .normalize('NFKC')
     .replaceAll(/[\p{Default_Ignorable_Code_Point}\p{Cf}]/gu, '')
-    .replaceAll(DOTS, '.')
-    .split(/[^\p{L}\p{N}\p{M}_.-]+|\.{2,}/u)
-    .map((name) => name.replaceAll(/^[_.-]+|[_.-]+$/gu, ''))
+    .replaceAll(DOT_LIKE, '.')
+    .split(/[^\p{L}\p{N}\p{M}_.:-]+|\.{2,}|:(?!\d)/u)
+    .map((name) => name.replaceAll(/^[_.:-]+|(?<![_.:-])[_.:-]+$/gu, ''))
     .filter((name) => IS_SITE.test(name) && !NO_SITE.test(name))
-    .map((name) => bareSite(URL.parse(`http://${ name }`)?.hostname ?? name));
-const DOTS = /[·•‧∙⋅。۔܂ꓸ]|\s\.(?=\p{L}{2})/gu;
-const IS_SITE = /^localhost$|^\d+(?:\.\d+){3}$|\.\p{L}[\p{L}\p{N}\p{M}-]+$/iu;
+    .map((name) => bareSite(URL.parse(`http://${ name }`)?.host ?? name));
+const THIN_BY_DOT =
+  /[\u2000-\u200A\u202F\u205F](?=\p{Po})|(?<=\p{Po})[\u2000-\u200A\u202F\u205F]/gu;
+/** any small mark between two letters that parts no sentence, and a space before a dot */
+const DOT_LIKE =
+  /(?<=[\p{L}\p{N}])(?:(?![\p{ASCII}…‥、，；：！？،؛¿¡§¶†‡])\p{Po}|[∙⋅ꓸꞏ])(?=\p{L}{2})|\s\.(?=\p{L}{2})/gu;
+const IS_SITE =
+  /^localhost(?::\d+)?$|^\d+(?:\.\d+){3}(?::\d+)?$|\.\p{L}[\p{L}\p{N}\p{M}-]+(?::\d+)?$/iu;
 /** no site ends in one of these */
 const NO_SITE =
-  /\.(?:css|gif|html?|jpe?g|jsonl?|jsx?|mjs|pdf|png|svg|swift|toml|tsx?|txt|webp|ya?ml)$/iu;
+  /\.(?:css|csv|env|gif|go|html?|jpe?g|jsonl?|jsx?|log|mjs|mp4|pdf|png|sql|svg|swift|toml|tsx?|txt|vue|webp|woff2?|ya?ml)(?::\d+)?$/iu;
 const bareSite = (host: string) => host.replace(/^www\./u, '');
 
 /** the same as he sees it, where no link can stand */
@@ -125,16 +133,22 @@ const bareIn = (rest: string, before = '') => {
     } else open[ mark === ')' ? '(' : '[' ] -= 1;
   }
 
+  const hasWay = WAY.test(address);
+
   while (
     end > 0 &&
-    (".,;:!?'*|".includes(address[ end - 1 ] ?? '') ||
-      ('_~'.includes(before) && before !== '' && address[ end - 1 ] === before))
+    (".,;:!?'*|–".includes(address[ end - 1 ] ?? '') ||
+      ('_~'.includes(before) && before !== '' && address[ end - 1 ] === before) ||
+      // no site ends in it
+      (!hasWay && address[ end - 1 ] === '_'))
   )
     end -= 1;
 
   return address.slice(0, end);
 };
-const STOP = /[,;.|]+https?:\/\/|(?![\p{ASCII}])[\p{P}\p{S}]/iu;
+const STOP =
+  /(?<![,;.|])[,;.|]+https?:\/\/|'(?=[,\]])|[\p{Pi}\p{Pf}„‚…—、。，；\u2190-\u21FF]/iu;
+const WAY = /^(?:https?:\/\/)?[^/?#]*[/?#]/iu;
 
 const webAddress = (address: string) => {
   if (/^https?:\/\//iu.test(address)) return URL.parse(address)?.href;

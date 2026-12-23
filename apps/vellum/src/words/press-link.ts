@@ -9,7 +9,7 @@ export const pressLink = (event: PointerEvent<HTMLAnchorElement>) => {
   const { clientX, clientY, pointerId } = event;
   const link: HTMLAnchorElement = event.currentTarget;
   const from = document.caretPositionFromPoint(clientX, clientY);
-  const around = link.closest('aside');
+  const around = link.closest('aside, main');
   const over = new AbortController();
   let isDrag = false;
   // over a board the page would hear of no move
@@ -20,6 +20,8 @@ export const pressLink = (event: PointerEvent<HTMLAnchorElement>) => {
     ({ clientX: x, clientY: y }) => {
       isDrag ||= Math.hypot(x - clientX, y - clientY) >= DRAG_PX;
       const to = isDrag ? document.caretPositionFromPoint(x, y) : null;
+      // the words of a line he types in are no part of the page's
+      if (to?.offsetNode instanceof HTMLTextAreaElement) return;
       if (from && to && around?.contains(to.offsetNode))
         getSelection()?.setBaseAndExtent(
           from.offsetNode,
@@ -34,14 +36,16 @@ export const pressLink = (event: PointerEvent<HTMLAnchorElement>) => {
     'click',
     (click) => {
       if (!isDrag && click.detail < 2) {
-        pressedAt = Date.now();
+        isOff ||= document.activeElement instanceof HTMLTextAreaElement;
 
         return;
       }
       // no link and no row under it opens
       click.preventDefault();
       click.stopPropagation();
-      if (!isDrag) selectWord();
+      if (isDrag || !from) return;
+      getSelection()?.collapse(from.offsetNode, from.offset);
+      selectWord();
     },
     { signal },
   );
@@ -61,7 +65,9 @@ const selectWord = () => {
   selection?.modify('extend', 'forward', 'word');
 };
 
-/** he is off to the page of a link, and back soon: what he half typed waits for him */
-export const isOffToLink = () => Date.now() - pressedAt < OFF_MS;
-let pressedAt = 0;
-const OFF_MS = 2000;
+/** he went to the page of a link out of a line he types in, and may go there again: his words wait until he leaves the line itself */
+export const isOffToLink = () => isOff;
+export const backFromLink = () => {
+  isOff = false;
+};
+let isOff = false;

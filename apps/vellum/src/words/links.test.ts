@@ -114,10 +114,25 @@ it.each([
   'github.com.evil.example',
   'evil.example.com',
   '10.0.0.1',
+  '10.0.0.1:5181',
+  'github.\u200Acom',
+  'github・com',
+  'github\uFF65com',
+  'github\uA78Fcom',
+  'github\u2E31com',
+  'github\u16EBcom',
+  'github\u0701com',
+  'evil.example:8080',
   'localhost:5181',
 ])('says where it leads beside a word that names another site: %s', (word) => {
   expect(seen(`[${ word }](https://evil.example/x)`)).toEqual([
     { 'https://evil.example/x': `${ word } (evil.example)` },
+  ]);
+});
+
+it('tells two ports of one host apart', () => {
+  expect(seen('[localhost:5181](http://localhost:9999/a)')).toEqual([
+    { 'http://localhost:9999/a': 'localhost:5181 (localhost:9999)' },
   ]);
 });
 
@@ -136,6 +151,9 @@ it.each([
   'www.x.dev',
   'X.dev/a',
   'the x.dev page.',
+  'server.log:12, index.vue',
+  'one、two · three',
+  'at 12:30 (all)',
 ])('keeps the words of an agent: %s', (word) => {
   expect(seen(`[${ word }](https://x.dev/a)`)).toEqual([
     { 'https://x.dev/a': word },
@@ -152,6 +170,27 @@ it.each([
   [ 'https://x.dev/a—and', [ A, '—and' ]],
   [ '‘https://x.dev/a’s', [ '‘', A, '’s' ]],
   [ '„https://x.dev/a“, https://x.dev/b→c', [ '„', A, '“, ', B, '→c' ]],
+  [
+    'https://en.wikipedia.org/wiki/Bose–Einstein – so',
+    [
+      {
+        'https://en.wikipedia.org/wiki/Bose%E2%80%93Einstein':
+          'en.wikipedia.org/wiki/Bose–Einstein',
+      },
+      ' – so',
+    ],
+  ],
+  [ "['https://x.dev/a','https://x.dev/b']", [ "['", A, "','", B, "']" ]],
+  [
+    '_see github.com_ _my.vercel.app_',
+    [
+      '_see ',
+      { 'http://github.com/': 'github.com' },
+      '_ _',
+      { 'http://my.vercel.app/': 'my.vercel.app' },
+      '_',
+    ],
+  ],
   [ '(https://x.dev/a)and', [ '(', A, ')and' ]],
   [ '[https://x.dev/a]and', [ '[', A, ']and' ]],
   [ '_https://x.dev/a_, **https://x.dev/b**', [ '_', A, '_, **', B, '**' ]],
@@ -207,6 +246,9 @@ it('reads a long text with no space in it at once', () => {
     'x'.repeat(40_000),
     `[${ '1.'.repeat(20_000) }](https://x.dev)`,
     'https://a.com/,'.repeat(3000),
+    `https://a${ ','.repeat(40_000) }x`,
+    `https://a${ '_'.repeat(40_000) }`,
+    `[a${ '-'.repeat(40_000) }b](https://x.dev)`,
   ])
     linksIn(text);
   expect(performance.now() - from).toBeLessThan(500);
