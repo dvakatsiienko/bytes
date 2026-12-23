@@ -115,7 +115,9 @@ export const Drawing = (props: DrawingProps) => {
     goTo(partView(undefined) ?? wholeView(), ms);
   });
   const start = useEffectEvent(() => {
-    if (!first && !isEmpty) setFirst(partView(undefined) ?? wholeView());
+    // once all is deleted, what is drawn next may stand anywhere
+    if (isEmpty) isByHandRef.current = false;
+    setFirst(isEmpty ? undefined : (partView(undefined) ?? wholeView()));
   });
   useLayoutEffect(() => start(), [ isEmpty ]);
 
@@ -231,6 +233,13 @@ export const Drawing = (props: DrawingProps) => {
     const moved = Math.hypot(event.clientX - press.x, event.clientY - press.y);
     if (moved <= CLICK_SLOP) pick(press.id);
   };
+  /** one notch of a wheel has a start and no move after it, a long drag has moves long after its start */
+  const handleMove = (event: unknown) => {
+    // a glide of ours has no event
+    if (!event) return;
+    isByHandRef.current = true;
+    goalRef.current = undefined;
+  };
   const nodes = useMemo(
     () =>
       [ ...rects ].flatMap(([ id, rect ]): PartNode[] => {
@@ -305,7 +314,7 @@ export const Drawing = (props: DrawingProps) => {
       onPointerDown = { handlePress }
       onPointerUp = { handleRelease }>
       <Heads />
-      { first && !isEmpty ? (
+      { first ? (
         <ReactFlow
           disableKeyboardA11y
           panOnScroll
@@ -333,12 +342,8 @@ export const Drawing = (props: DrawingProps) => {
             flowRef.current = flow;
             goalRef.current = undefined;
           } }
-          onMove = { (event) => {
-            // a glide of ours has no event
-            if (!event) return;
-            isByHandRef.current = true;
-            goalRef.current = undefined;
-          } }>
+          onMove = { handleMove }
+          onMoveStart = { handleMove }>
           <Background color = 'var(--desk-dot)' gap = { 22 } size = { 2.2 } />
           <ZoomBar
             onFit = { () => fit() }

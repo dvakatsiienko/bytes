@@ -170,15 +170,20 @@ const Board = memo((props: NodeProps<PartNode>) => {
   const { isSelected, part } = props.data;
   const board = 'board' in part ? part.board : '';
 
+  // on a low one its name takes all the room
+  const isLow = part.size[ 1 ] < 2 * (PAD + LINE);
+
   return (
     <Shape { ...props } className = 'part flex-col items-start rounded-md'>
       <Words
         className = 'font-medium'
-        height = { part.size[ 1 ] - LINE }
+        height = { part.size[ 1 ] - (isLow ? 0 : LINE) }
         isSelected = { isSelected }
         part = {{ ...part, text: part.text || board }}
       />
-      <span className = 'text-xs/5 text-muted-foreground'>design board</span>
+      { isLow ? null : (
+        <span className = 'text-xs/5 text-muted-foreground'>design board</span>
+      ) }
     </Shape>
   );
 });

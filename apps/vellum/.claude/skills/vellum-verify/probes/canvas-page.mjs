@@ -242,6 +242,23 @@ const lookPart = async () => {
     slid,
   );
 
+  // one notch alone: the library tells of its start and of no move
+  key('f');
+  await rest(400);
+  ab('mouse', 'move', '700', '450');
+  const rested = look().view;
+  ab('mouse', 'wheel', '30', '20');
+  await rest(300);
+  const notched = look().view;
+  const stepped = await quick('ArrowRight', 1, true);
+  check(
+    'one notch of the wheel, then a key: the key goes on from there',
+    rested !== notched && Math.abs(stepped.by + 120) < 1,
+    rested,
+    notched,
+    stepped,
+  );
+
   await post('', { name: 'kinds', repo: 'frame' });
   await edit('kinds', {
     does: 'add',
@@ -285,6 +302,18 @@ const lookPart = async () => {
     'the last part deleted under an open page: it says that nothing is drawn',
     bare.includes('nothing is drawn here yet'),
     bare,
+  );
+  await box('kinds', [ 6000, 5000 ], 'far off');
+  await until(
+    () => look(),
+    ({ parts }) => parts.b2 !== undefined,
+  );
+  const [ farX, farY ] = middleOf('b2');
+  check(
+    'the next first part, far from the last one: in the middle of the window',
+    Math.abs(farX - 720) < 5 && Math.abs(farY - 450) < 5,
+    farX,
+    farY,
   );
 
   // his own place, zoom and part, while an agent draws; two windows, since one behind the other asks more slowly
