@@ -474,7 +474,7 @@ if (part === 'takes') {
         setInterval(() => {
           window.focus();
           field.focus();
-        }, 40);
+        }, 1);
       });
     });
     ab('press', 'x');
