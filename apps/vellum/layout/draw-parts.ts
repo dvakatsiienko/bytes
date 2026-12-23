@@ -1,13 +1,13 @@
 import { KINDS } from '../wire/index.ts';
 import type { CanvasPart, Kind } from '../wire/index.ts';
-import { faultsOf, sayFault } from './check.ts';
-import type { Fault } from './check.ts';
-import { MOST_LINES, sizeFor } from './part-size.ts';
+import { inBestGaps } from './best-gaps.ts';
+import { sayFault } from './check.ts';
+import { sizeFor, titleSize } from './part-size.ts';
 import { readPartsFile } from './parts-file.ts';
 import type { Item, Tree } from './parts-file.ts';
 import { placeParts } from './place-parts.ts';
 import type { Group, Pair, Part } from './place-parts.ts';
-import { widthOf } from './words-width.ts';
+import { tooLong } from './tidy.ts';
 
 /** a parts file as a whole new drawing: every part with an id, a place and a size, or what stands in its way. `highest` is the highest number of each kind a drawing of this name ever gave */
 export const drawParts = (
@@ -28,12 +28,11 @@ export const drawParts = (
 
   const sizeOf = (item: Item): Pair => {
     const { inner, kind, name, text: words } = item;
-    if (kind === 'section' || inner)
-      return [ widthOf(words, 'title') + TITLE_PAD, 0 ];
+    if (kind === 'section' || inner) return titleSize(words);
     const sized = sizeFor(kind, item);
     if ('size' in sized) return sized.size;
     wrong.push(
-      `line ${ item.index + 1 }: the words of ${ name } take ${ sized.lines } lines, and a ${ item.look ?? kind } holds ${ MOST_LINES }: say less, or make it a text`,
+      `line ${ item.index + 1 }: ${ tooLong(name, item.look ?? kind, sized.lines) }`,
     );
 
     return [ 0, 0 ];
@@ -95,36 +94,17 @@ export const drawParts = (
       },
     ] as const;
   });
-  let faults: Fault[] = [];
-
-  // the narrowest gaps in which every arrow and its words find room
-  for (const gap of GAPS) {
-    const canvas = canvasAt(gap);
-    faults = faultsOf(canvas);
-    if (faults.length === 0) return { canvas, ids };
-  }
+  const laid = inBestGaps((gap) => ({ canvas: canvasAt(gap) }));
+  if ('laid' in laid) return { canvas: laid.laid.canvas, ids };
 
   return {
-    refused: `it can't be laid out well: ${ faults.map((one) => sayFault(one, (id) => called.get(id) ?? id)).join('; ') }`,
+    refused: `it can't be laid out well: ${ laid.faults.map((one) => sayFault(one, (id) => called.get(id) ?? id)).join('; ') }`,
   };
 };
-
-const GAPS: readonly Pair[] = [
-  [ 64, 64 ],
-  [ 96, 64 ],
-  [ 96, 96 ],
-  [ 128, 64 ],
-  [ 128, 96 ],
-  [ 176, 96 ],
-  [ 176, 128 ],
-  [ 240, 160 ],
-];
 
 const LETTERS = Object.fromEntries(
   Object.entries(KINDS).map(([ letter, kind ]) => [ kind, letter ]),
 ) as Record<Kind, string>;
-/** beside a section's title, both sides together */
-const TITLE_PAD = 32;
 
 export type Drawn =
   | {

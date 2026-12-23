@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 
 import type { CanvasPart as Part } from '../wire/index.ts';
 import { faultsOf, rectsOf, routesOf, sayFault } from './index.ts';
+import { randomFrom } from './random.ts';
 
 const box = (x: number, y: number, more = {}): Part => ({
   at:   [ x, y ],
@@ -32,6 +33,14 @@ it('an arrow runs straight with nothing on its way, and round what stands there'
   expect(
     wayOf({ ...row, s1: box(150, 0, { size: [ 200, 200 ], text: 'title' }) }),
   ).not.toEqual(straight);
+
+  // no room for a straight piece on both sides: still no step back
+  expect(wayOf({ ...row, b2: box(116, 30) })).toEqual([
+    [ 100, 20 ],
+    [ 108, 20 ],
+    [ 108, 50 ],
+    [ 116, 50 ],
+  ]);
 
   const round = canvasOf({ ...row, b3: box(200, 0) });
   expect(routesOf(round).get('a1')?.corners.length).toBeGreaterThan(2);
@@ -78,12 +87,7 @@ it('there and back are two lines, and only a fork shares one', () => {
 
 it('goes round every part of 100 random drawings, twice the same', () => {
   // the same drawings on every run
-  let seed = 64;
-  const random = (below: number) => {
-    seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
-
-    return Math.floor((seed / 2_147_483_648) * below);
-  };
+  const random = randomFrom(64);
 
   for (let run = 0; run < 100; run += 1) {
     const parts = new Map<string, Part>();

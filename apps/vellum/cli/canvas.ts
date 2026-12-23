@@ -33,18 +33,23 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
                                      you -> list: a pick             <-> both ways, -- plain, ..> dashed
                                    box, card, pill, circle, text, section, and board <name> <job>/<file>
   ${ CANVAS } <name> check              what reads badly in it, exit 1 when something does
-  ${ CANVAS } <name> add <kind> <x,y> <words>
-                                   box, circle, text, section or board, its left top corner at x,y; in a section
-                                   (--in s1) that counts from the section's corner. --size 240,72 is the default
+  ${ CANVAS } <name> tidy [section]     lays it all out anew, or one section, in the order it is read now: ids, words and
+                                   arrows stay. a part you gave an x,y is pinned: it stays, and the rest goes round it
+  ${ CANVAS } <name> free <id>|all      takes the pin off, so the next tidy may move it
+  ${ CANVAS } <name> add <kind> [x,y] <words>
+                                   box, circle, text, section or board; with no x,y after the last one there, else
+                                   its left top corner at x,y, and pinned. in a section (--in s1) that counts from
+                                   the section's corner. with no --size w,h it is as large as its words need
   ${ CANVAS } <name> add arrow <from> <to> [words]
   ${ CANVAS } <name> change <id> [words]
                                    and for add and change: --size w,h; --look card|pill for a box; --board <job>/<file>
                                    for a board; --line dashed|plain|two-way for an arrow. change alone has --from and --to
                                    for an arrow, and takes a look or a line off with none
   ${ CANVAS } <name> move <id> [x,y] [--in s2|none]
-                                   with no x,y it stays where it is on the screen, and only its section changes
+                                   with no x,y it stays where it is on the screen and only its section changes; with
+                                   one it is pinned there
   ${ CANVAS } <name> delete <id>        with all that sits in it, and every arrow on them
-  ${ CANVAS } <name> undo [edit]        gives back the last delete, or the one of that edit
+  ${ CANVAS } <name> undo [edit]        takes back the last delete, tidy or free, or the one of that edit
   ${ CANVAS } <name> kept               the drawings a checkout or a hand replaced, and what gives one back
   ${ CANVAS } <name> give-back <n>      that one again
                                    an edit prints one line with the part's id and the edit's own. what reads
@@ -176,6 +181,7 @@ const describePart = (id: string, part: CanvasPart) => {
   if ('from' in part)
     return `${ id } ${ part.from } → ${ part.to }${ part.line ? ` ${ part.line }` : '' }${ text }`;
   const more = [
+    part.pin && ' pinned',
     part.in && ` in ${ part.in }`,
     'look' in part && part.look && ` ${ part.look }`,
     'board' in part && ` shows ${ JSON.stringify(part.board) }`,
@@ -184,14 +190,14 @@ const describePart = (id: string, part: CanvasPart) => {
   return `${ id } at ${ part.at.join() } size ${ part.size.join() }${ more.filter(Boolean).join('') }${ text }`;
 };
 
-/** what reads badly now of the part an edit was about: itself, what sits in it, and the arrows that end on it */
-const faultsNear = async (name: string, id: string) => {
+/** what reads badly now of the part an edit was about: itself, what sits in it, and the arrows that end on it; of all with none */
+const faultsNear = async (name: string, id: string | undefined) => {
   // the edit is in, whatever comes of this look
   const view = await call<CanvasView>(canvasApi(name)).catch(() => undefined);
   const parts = new Map(Object.entries(view?.parts ?? {}));
   const isTouched = (one: string): boolean => {
     const part = parts.get(one);
-    if (one === id) return true;
+    if (id === undefined || one === id) return true;
     if (part && isArrow(part))
       return isTouched(part.from) || isTouched(part.to);
 
@@ -285,17 +291,19 @@ const editOf = (verb: string, rest: readonly string[], flags: Flags) => {
           part: { from, line: flags.line, text: textOf(words), to },
         };
       }
-      const [ at = '', ...words ] = more;
+      const [ at, ...words ] = PLACE.test(more[ 0 ] ?? '')
+        ? more
+        : [ undefined, ...more ];
 
       return {
         does: 'add',
         kind: first,
         part: {
-          at:    pairOf(at),
+          at:    at === undefined ? undefined : pairOf(at),
           board: flags.board,
           in:    flags.in,
           look:  flags.look,
-          size:  pairOf(flags.size ?? '240,72'),
+          size:  flags.size === undefined ? undefined : pairOf(flags.size),
           text:  words.join(' '),
         },
       };
@@ -332,6 +340,12 @@ const editOf = (verb: string, rest: readonly string[], flags: Flags) => {
     }
     case 'delete':
       return { does: 'delete', part: first };
+    case 'tidy':
+      return { does: 'tidy', part: first === '' ? undefined : first };
+    case 'free':
+      if (first === '') throw new Error('free: which part? or all');
+
+      return { does: 'free', part: first === 'all' ? undefined : first };
     case 'undo':
       return { does: 'undo', edit: first === '' ? undefined : first };
     default:
@@ -350,10 +364,22 @@ const edit = async (name: string, verb: string, asked: { id: string }) => {
 
   switch (landed.is) {
     case 'saved': {
-      const also =
-        landed.also.length > 0 ? ` with ${ landed.also.join(' ') }` : '';
+      const { also, edit: id, part } = landed;
+      if (part === undefined && also.length === 0) {
+        console.log(
+          verb === 'free'
+            ? `nothing is pinned in ${ name }`
+            : `${ name } is tidy already`,
+        );
+
+        return;
+      }
+      // a tidy of a large drawing moves hundreds
+      const more =
+        also.length > MANY_IDS ? countOf(also.length) : also.join(' ');
+      const which = [ part, more ].filter(Boolean).join(' with ');
       console.log(
-        `${ landed.part }${ also } ${ DONE[ verb ] }, edit ${ landed.edit }${ verb === 'delete' ? '' : await faultsNear(name, landed.part) }`,
+        `${ which } ${ DONE[ verb ] }, edit ${ id }${ verb === 'delete' ? '' : await faultsNear(name, part) }`,
       );
 
       return;
@@ -376,9 +402,12 @@ const DONE: Record<string, string> = {
   add:    'added',
   change: 'changed',
   delete: 'deleted',
+  free:   'free',
   move:   'moved',
+  tidy:   'laid out anew',
   undo:   'back',
 };
+const MANY_IDS = 12;
 
 const call = async <T>(path: string, body?: object): Promise<T> => {
   const response = await fetch(
@@ -402,6 +431,9 @@ const call = async <T>(path: string, body?: object): Promise<T> => {
 const linkTo = (name: string) => `${ origin }${ canvasPath(name) }`;
 
 const countOf = (parts: number) => `${ parts } ${ parts === 1 ? 'part' : 'parts' }`;
+
+/** a word that is meant as a place, a mistyped one too: that one is refused by its name */
+const PLACE = /^-?[\d.]+[,;x]-?[\d.]*$/u;
 
 /** `40,80`; what is no pair of numbers goes as it is, and is refused by its name */
 const pairOf = (text: string) =>
@@ -470,10 +502,12 @@ const TAKEN: Record<
   change:        { flags: FLAGS.filter((one) => one !== 'in') },
   delete:        { flags: [ 'edit' ], words: 1 },
   draw:          { flags: [], words: 2 },
+  free:          { flags: [ 'edit' ], words: 1 },
   'give-back':   { flags: [], words: 1 },
   kept:          { flags: [], words: 0 },
   move:          { flags: [ 'edit', 'in' ], words: 2 },
   new:           { flags: [], words: 1 },
+  tidy:          { flags: [ 'edit' ], words: 1 },
   undo:          { flags: [ 'edit' ], words: 1 },
 };
 type Flags = Partial<Record<(typeof FLAGS)[ number ], string>>;

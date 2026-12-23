@@ -75,6 +75,7 @@ export {
   isPlaced,
   kindOf,
   KINDS,
+  MOST_LETTERS,
   newCanvasBody,
   partId,
   partShapes,

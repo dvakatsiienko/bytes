@@ -2,7 +2,7 @@
  * A drawing from a parts file, by the real command: `node canvas-draw.mjs <port>`.
  * The four samples with no server up; a file that can't be laid out, a name that
  * is taken; a server killed in the middle, twelve times: there whole or not there;
- * the words' size when all of it is in sight. All in its own temp folder. Exit 1 on a miss.
+ * a drawing changed by hand, tidied and taken back, with two windows open; the words' size when all of it is in sight. All in its own temp folder. Exit 1 on a miss.
  */
 import { execFile } from 'node:child_process';
 import {
@@ -42,6 +42,7 @@ const { ab, check, js, tally, until } = drive(
   join(root, 'jobs/none'),
   `canvas-draw-${ port }`,
 );
+const two = drive(port, join(root, 'jobs/none'), `canvas-draw-${ port }-two`);
 const samples = join(app, 'layout/samples');
 const fileOf = (name) => join(root, 'frame/vellum', `${ name }.canvas.json`);
 const textOf = (name) => readFileSync(fileOf(name), 'utf8');
@@ -141,6 +142,126 @@ try {
     moved,
     checked,
   );
+
+  // b2 lies on b1 now, by hand; more words in one, one with no place, and the check finds things to mend
+  const partsNow = () => readCanvas(textOf('chain')).canvas;
+  const wordsNow = () =>
+    JSON.stringify(
+      [ ...partsNow() ].map(([ id, { from, text, to }]) => [ id, from, to, text ]),
+    );
+  await vellum([ 'chain', 'change', 'b3', 'a lane '.repeat(12).trim() ]);
+  const added = await vellum([ 'chain', 'add', 'box', 'nobody', 'placed', 'it' ]);
+  const [ old, words, held ] = [
+    textOf('chain'),
+    wordsNow(),
+    partsNow().get('b2').at,
+  ];
+
+  // each window writes down every drawing it shows, one a frame
+  const watch = ({ ab: run, js: read, until: wait }) => {
+    run('set', 'viewport', '1440', '900');
+    run('open', `${ url }/canvas/chain/b2`);
+
+    return wait(
+      () =>
+        read(() => {
+          const now = () =>
+            [ ...document.querySelectorAll('.react-flow__node') ]
+              .map(({ dataset, style }) => `${ dataset.id } ${ style.transform }`)
+              .toSorted()
+              .join('; ');
+          if (now() === '') return 0;
+          globalThis.shown = [ now() ];
+          const look = () => {
+            if (globalThis.shown.at(-1) !== now()) globalThis.shown.push(now());
+            requestAnimationFrame(look);
+          };
+          look();
+
+          return document.querySelectorAll('.react-flow__node').length;
+        }),
+      (count) => count >= 7,
+    );
+  };
+  const windows = [{ ab, js, until }, two ];
+
+  for (const one of windows) await watch(one);
+  const tidied = await vellum([ 'chain', 'tidy' ]);
+  const sound = await vellum([ 'chain', 'check' ]);
+  const seen = [];
+
+  for (const { js: read, until: wait } of windows)
+    seen.push(
+      await wait(
+        () => read(() => globalThis.shown),
+        (shown) => shown?.length > 1,
+      ),
+    );
+  check(
+    'tidied: nothing reads badly, the part put there by hand stands where it was, every id, word and arrow is as before, and both windows show all the new places in one step',
+    added.code === 0 &&
+      tidied.code === 0 &&
+      sound.code === 0 &&
+      wordsNow() === words &&
+      partsNow().get('b2').at.join() === held.join() &&
+      textOf('chain') !== old &&
+      seen.every((shown) => shown?.length === 2),
+    added,
+    tidied,
+    sound,
+    seen,
+  );
+  const inSight = two.js(() => {
+    const box = document
+      .querySelector('.react-flow__node[data-id="b2"]')
+      ?.getBoundingClientRect();
+
+    return (
+      box &&
+      box.x >= 0 &&
+      box.right <= innerWidth &&
+      box.y >= 0 &&
+      box.bottom <= innerHeight
+    );
+  });
+  const back = await vellum([ 'chain', 'undo' ]);
+  const isOld = textOf('chain') === old;
+  await vellum([ 'chain', 'tidy' ]);
+  await vellum([ 'chain', 'change', 'b1', 'another wish' ]);
+  const kept = textOf('chain');
+  const late = await vellum([ 'chain', 'undo' ]);
+  check(
+    'the link to it still shows it; one undo gives every old place back, the overlap too; after an edit of a moved part it is refused with the reason',
+    inSight === true &&
+      back.code === 0 &&
+      isOld &&
+      back.out.includes('b1 and b2 lie on each other') &&
+      late.code === 1 &&
+      late.err.includes('b1 was changed since') &&
+      textOf('chain') === kept,
+    inSight,
+    back,
+    isOld,
+    late,
+  );
+  await vellum([ 'chain', 'move', 'b4', partsNow().get('b2').at.join() ]);
+  const heap = textOf('chain');
+  const stuck = await vellum([ 'chain', 'tidy' ]);
+  const isKept = textOf('chain') === heap;
+  await vellum([ 'chain', 'free', 'b4' ]);
+  const freed = await vellum([ 'chain', 'tidy' ]);
+  check(
+    'two put on each other by hand: nothing changes and both are named; one of them freed, it works',
+    stuck.code === 1 &&
+      stuck.err.includes('b2 and b4 lie on each other') &&
+      isKept &&
+      freed.code === 0 &&
+      (await vellum([ 'chain', 'check' ])).code === 0,
+    stuck,
+    isKept,
+    freed,
+  );
+  two.ab('close');
 
   // all of it in sight at 1,440 by 900: a part's words at least 11 px high on screen, an arrow's 10
   ab('set', 'viewport', '1440', '900');

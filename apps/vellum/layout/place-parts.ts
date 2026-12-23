@@ -3,13 +3,14 @@
  * it is columns, one width a column. Nobody guesses what a drawing means.
  */
 
-/** the place of every part from the corner of what it sits in, and its size */
+/** the place of every part from the corner of what it sits in, and its size; `depth` is how many sections the group itself sits in */
 export const placeParts = (
   group: Group,
   gap: Pair,
+  depth = 0,
 ): ReadonlyMap<string, Place> => {
   const places = new Map<string, Place>();
-  fillGroup(group, [ 0, 0 ], gap, WIDEST_ROW, places);
+  fillGroup(group, [ 0, 0 ], gap, WIDEST_ROW - 2 * MARGIN * depth, places);
 
   return places;
 };
@@ -150,13 +151,25 @@ const lengthOf = (row: readonly Sized[], next: number) =>
 const half = (length: number) => Math.floor(length / 2 / GRID) * GRID;
 
 export const GRID = 4;
-const onGrid = (length: number) => Math.ceil(length / GRID) * GRID;
+export const onGrid = (length: number) => Math.ceil(length / GRID) * GRID;
 
 /** round what a section holds, and above it, where its title stands */
-const MARGIN = 36;
-const TITLE = 56;
-const WIDEST_ROW = 1400;
-const HIGHEST_COLUMN = 1000;
+export const MARGIN = 36;
+export const TITLE = 56;
+export const WIDEST_ROW = 1400;
+export const HIGHEST_COLUMN = 1000;
+
+/** between two parts, along and down; tried from the narrowest on, until every arrow and its words find room */
+export const GAPS: readonly [Pair, ...Pair[]] = [
+  [ 64, 64 ],
+  [ 96, 64 ],
+  [ 96, 96 ],
+  [ 128, 64 ],
+  [ 128, 96 ],
+  [ 176, 96 ],
+  [ 176, 128 ],
+  [ 240, 160 ],
+];
 
 /** the parts that sit in one section, or in none */
 export interface Group {

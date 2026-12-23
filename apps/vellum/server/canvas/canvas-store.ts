@@ -7,12 +7,12 @@ import type { CanvasEdit, Landed } from '../../wire/index.ts';
 import { readCanvas, textOf } from './canvas-file.ts';
 import type { Canvas, CanvasRead } from './canvas-file.ts';
 import {
-  deleteFor,
   givenBut,
   logDone,
   logDropped,
   logEdit,
   readEdits,
+  undoableFor,
 } from './edit-log.ts';
 import type { Edits, NewEdit } from './edit-log.ts';
 import { applyEdit, applyUndo, isIn, looseArrows } from './edit.ts';
@@ -259,7 +259,7 @@ const make = (
           edit:   { asked, changes: made.changes, part: made.part },
         };
   }
-  const taken = deleteFor(edits, asked);
+  const taken = undoableFor(edits, asked);
   if ('refused' in taken) return taken;
   const { asked: undone, changes, part } = taken.found;
   const made = applyUndo(canvas, part, changes);

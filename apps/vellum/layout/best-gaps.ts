@@ -1,0 +1,47 @@
+import type { CanvasPart } from '../wire/index.ts';
+import { faultsOf } from './check.ts';
+import type { Fault } from './check.ts';
+import { GAPS } from './place-parts.ts';
+import type { Pair } from './place-parts.ts';
+import { routesOf } from './routes.ts';
+
+/**
+ * The narrowest gaps in which nothing reads badly and every arrow has room for its words where it runs best; where no gaps
+ * give that, the ones in which the fewest arrows go a long way for them.
+ */
+export const inBestGaps = <Laid extends { canvas: Parts }>(
+  layAt: (gap: Pair) => Laid,
+  {
+    isHopeless = () => false,
+    isOurs = () => true,
+  }: {
+    /** no other gaps would help */
+    isHopeless?: (faults: readonly Fault[]) => boolean;
+    isOurs?:     (fault: Fault, laid: Laid) => boolean;
+  } = {},
+): { faults: Fault[] } | { laid: Laid } => {
+  let best: { laid: Laid; loops: number } | undefined;
+  let faults: Fault[] = [];
+
+  for (const gap of GAPS) {
+    const laid = layAt(gap);
+    const routes = routesOf(laid.canvas);
+    const found = faultsOf(laid.canvas, routes).filter((one) =>
+      isOurs(one, laid),
+    );
+    if (found.length > 0) {
+      faults = found;
+      if (isHopeless(found)) break;
+      continue;
+    }
+    const loops = [ ...routes.values() ].filter(({ isLoop }) => isLoop).length;
+    if (!best || loops < best.loops) best = { laid, loops };
+    // each look at a large drawing takes a second
+    if (loops === 0 || routes.size > MANY_ARROWS) break;
+  }
+
+  return best ? { laid: best.laid } : { faults };
+};
+const MANY_ARROWS = 150;
+
+type Parts = ReadonlyMap<string, CanvasPart>;

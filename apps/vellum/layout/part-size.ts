@@ -1,6 +1,6 @@
 import type { Kind } from '../wire/index.ts';
-import { GRID } from './place-parts.ts';
-import { linesOf } from './words-width.ts';
+import { GRID, onGrid } from './place-parts.ts';
+import { linesOf, widthOf } from './words-width.ts';
 import type { Lines } from './words-width.ts';
 
 /** how large a part is, by its words alone: as wide as they read well in, and as high as their lines */
@@ -37,6 +37,12 @@ export const sizeFor = (
 
   return { size: [ w, high + 2 * PAD ] };
 };
+
+/** the least a section takes, by its title; what it holds makes it larger */
+export const titleSize = (text: string): [number, number] => [
+  onGrid(widthOf(text, 'title') + 2 * PAD),
+  0,
+];
 
 /** a circle's words stand inside its curve, corners and all; a wider one fills its lines anew. `own` lines the words have themselves */
 const aroundWords = (

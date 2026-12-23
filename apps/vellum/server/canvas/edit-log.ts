@@ -30,9 +30,9 @@ const lineSchema = z.discriminatedUnion('kind', [
       }),
     ),
     kind:   z.literal('edit'),
-    /** the part it was asked for */
-    part:   partId,
-    /** the edit id of the delete an undo gives back */
+    /** the part it was asked for; none is the whole canvas */
+    part:   partId.optional(),
+    /** the edit id of what an undo takes back */
     undoes: z.string().optional(),
   }),
   /** it is in the file; whatever the file becomes later, it is never put there again */
@@ -93,32 +93,46 @@ export const givenBut = (edits: Edits, id?: string) =>
     ),
   );
 
-/** the delete an undo means: the one it names, else the last one nobody gave back */
-export const deleteFor = (
+/** the edit an undo means: the one it names, else the last one nobody gave back */
+export const undoableFor = (
   edits: Edits,
   { edit: named, id }: { edit?: string | undefined; id: string },
 ): { found: Edit } | { refused: string } => {
-  const isBack = (delete_: string) =>
+  const isBack = (edit: string) =>
     [ ...edits.values() ].some(
       ({ asked, is, undoes }) =>
-        undoes === delete_ && is === 'done' && asked.id !== id,
+        undoes === edit && is === 'done' && asked.id !== id,
     );
   if (named === undefined) {
     const found = [ ...edits.values() ].findLast(
-      ({ asked, is }) =>
-        asked.does === 'delete' && is === 'done' && !isBack(asked.id),
+      ({ asked, changes, is }) =>
+        UNDOABLE.has(asked.does) &&
+        is === 'done' &&
+        // a tidy of a tidy drawing did nothing
+        changes.length > 0 &&
+        !isBack(asked.id),
     );
 
-    return found ? { found } : { refused: 'there is no delete to undo' };
+    return found
+      ? { found }
+      : { refused: 'there is no delete, tidy or free to undo' };
   }
   const found = edits.get(named);
   if (!found || found.is !== 'done')
     return { refused: `there is no edit ${ named }` };
-  if (found.asked.does !== 'delete')
-    return { refused: `${ named } deleted nothing` };
+  if (!UNDOABLE.has(found.asked.does))
+    return {
+      refused: `${ named } is no delete, tidy or free: only these can be undone`,
+    };
 
   return isBack(named) ? { refused: `${ named } was undone already` } : { found };
 };
+
+const UNDOABLE: ReadonlySet<CanvasEdit[ 'does' ]> = new Set([
+  'delete',
+  'free',
+  'tidy',
+]);
 
 const append = (path: string, said: object) =>
   appendLines(path, [
@@ -135,7 +149,7 @@ interface EditLog {
 export interface NewEdit {
   asked:   CanvasEdit;
   changes: readonly Change[];
-  part:    string;
+  part?:   string | undefined;
   undoes?: string | undefined;
 }
 

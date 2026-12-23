@@ -22,12 +22,15 @@ const sectionId = z
 const FAR = 1_000_000;
 const length = z.number().int().min(-FAR).max(FAR);
 const side = z.number().int().min(4).max(FAR);
-const words = z.string().max(4000);
+export const MOST_LETTERS = 4000;
+const words = z.string().max(MOST_LETTERS);
 
 const placed = {
   /** from the corner of the section it sits in, else from the canvas's own */
   at:   z.tuple([ length, length ], { error: 'is two whole numbers, like 40,80' }),
   in:   sectionId.optional(),
+  /** a hand put it there: a tidy leaves it where it is */
+  pin:  z.literal(true).optional(),
   size: z.tuple([ side, side ], {
     error: 'is two whole numbers of 4 or more, like 240,72',
   }),
@@ -59,6 +62,17 @@ export const partShapes = {
 
 export const canvasPart = z.union(Object.values(partShapes));
 
+/** a new part may leave its place and its size to the layout; with a place it is pinned */
+const LEFT = { at: true, size: true } as const;
+const newShapes = {
+  arrow:   partShapes.arrow,
+  board:   partShapes.board.partial(LEFT),
+  box:     partShapes.box.partial(LEFT),
+  circle:  partShapes.circle.partial(LEFT),
+  section: partShapes.section.partial(LEFT),
+  text:    partShapes.text.partial(LEFT),
+};
+
 /** made by the one who asks: the same edit sent again is done once */
 const id = z
   .string()
@@ -70,7 +84,7 @@ const adding = <K extends Kind>(kind: K) =>
     id,
     does: z.literal('add'),
     kind: z.literal(kind),
-    part: partShapes[ kind ],
+    part: newShapes[ kind ],
   });
 
 /** one change to one canvas, the cli's and the page's alike */
@@ -104,7 +118,11 @@ export const canvasEdit = z.discriminatedUnion('does', [
     part: partId,
   }),
   z.object({ does: z.literal('delete'), id, part: partId }),
-  /** gives back what a delete took: the last one, or the one with this edit id */
+  /** lays the whole canvas out anew, or one section, round what is pinned */
+  z.object({ does: z.literal('tidy'), id, part: sectionId.optional() }),
+  /** takes the pin off a part, or off all of them */
+  z.object({ does: z.literal('free'), id, part: partId.optional() }),
+  /** takes back a delete, a tidy or a free: the last one, or the one with this edit id */
   z.object({ does: z.literal('undo'), edit: id.optional(), id }),
 ]);
 
@@ -161,10 +179,11 @@ export const placeOf = (
 export type Landed =
   | {
       /** what went or came with the part: a section's insides, the arrows */
-      also: string[];
-      edit: string;
-      is:   'saved';
-      part: string;
+      also:  string[];
+      edit:  string;
+      is:    'saved';
+      /** none when it was about the whole canvas */
+      part?: string | undefined;
     }
   /** it is not in the file and never will be */
   | { is: 'refused'; why: string }

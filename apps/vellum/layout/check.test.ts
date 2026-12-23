@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import { expect, it } from 'vitest';
 
 import type { CanvasPart } from '../wire/index.ts';
-import { drawParts, faultsOf } from './index.ts';
+import { drawParts, faultsOf, routesOf } from './index.ts';
+import type { Route } from './index.ts';
 
 const at = (x: number, y: number, more = {}): CanvasPart => ({
   at:   [ x, y ],
@@ -67,6 +68,11 @@ it.each<[string, Record<string, CanvasPart>, string[]]>([
   [
     'a section with a long title',
     { s1: at(0, 0, { size: [ 480, 200 ], text: 'a title '.repeat(20) }) },
+    [ 'words cut', 's1' ],
+  ],
+  [
+    'a section with a title on two lines',
+    { s1: at(0, 0, { size: [ 480, 200 ], text: 'a\ntitle' }) },
     [ 'words cut', 's1' ],
   ],
   [
@@ -154,4 +160,74 @@ it('names a line on another when nothing is free', () => {
     ),
   ).map(({ is, parts }) => [ is, ...parts ]);
   expect(seen).toEqual([[ 'on another arrow', 'a1', 'a2' ]]);
+});
+
+/** the way an arrow ran and where its words stood, given by hand: no layout leaves these */
+it.each<[string, Route, string[]]>([
+  [
+    'an arrow over a title',
+    {
+      corners: [
+        { x: 40, y: -40 },
+        { x: 40, y: 70 },
+      ],
+    },
+    [ 'over a title', 'a4', 's1' ],
+  ],
+  [
+    'words on a title',
+    {
+      corners: [
+        { x: 600, y: 300 },
+        { x: 900, y: 300 },
+      ],
+      words: { align: 'center', h: 16, w: 30, x: 20, y: 12 },
+    },
+    [ 'words on another', 'a4', 's1' ],
+  ],
+  [
+    'words on the edge of a section',
+    {
+      corners: [
+        { x: 600, y: 300 },
+        { x: 900, y: 300 },
+      ],
+      words: { align: 'center', h: 16, w: 30, x: 200, y: 192 },
+    },
+    [ 'words on another', 'a4', 's1' ],
+  ],
+  [
+    'words on the line of another arrow',
+    {
+      corners: [
+        { x: 600, y: 300 },
+        { x: 900, y: 300 },
+      ],
+      words: { align: 'center', h: 16, w: 30, x: 560, y: 98 },
+    },
+    [ 'words on another', 'a4', 'a2' ],
+  ],
+  [
+    'words on the words of another arrow',
+    {
+      corners: [
+        { x: 600, y: 300 },
+        { x: 900, y: 300 },
+      ],
+      words: { align: 'center', h: 4, w: 4, x: 228, y: 90 },
+    },
+    [ 'words on another', 'a4', 'a1' ],
+  ],
+])('names %s', (_, route, fault) => {
+  const parts = new Map(
+    Object.entries({ ...sound, a4: { from: 'b1', to: 'b3' } as const }),
+  );
+  const routes = new Map([ ...routesOf(parts), [ 'a4', route ]]);
+  const seen = faultsOf(parts, routes).map(({ is, parts: ones }) => [
+    is,
+    ...ones,
+  ]);
+  expect(seen).toContainEqual(fault);
+  // words on words are the fault of both
+  expect(seen.filter((one) => !one.includes('a4'))).toEqual([]);
 });

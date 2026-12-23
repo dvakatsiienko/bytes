@@ -38,7 +38,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
   of a board is found again (`comments.ts`, a comment and what may be written about it; `parts.ts`, a board as a plain tree; `address.ts`, the rule: the hidden number first, if the element there still has something of the old one; with no number, or one that several share, two of label, text and path; else «moved»). `canvas.ts`: a canvas's parts and what an edit may ask.
 - `layout/` — how large a part is, where it stands and how the arrows run, worked out with no page, for the page, the command and the server alike. `words-width.ts`: how much room words need, from `widths.ts`, a table of the
   page's own letters; `scripts/words-measure.ts <url>` makes it again after a new font or size, and the kit's `canvas` holds it against the page, so a macOS that draws wider letters reads red. `part-size.ts`: a part's size from its words.
-  `parts-file.ts`: a drawing as an agent writes it by hand, a line a part; `place-parts.ts`: rows, columns and sections; `draw-parts.ts` makes a canvas of both. `routes.ts`: each arrow's way round the parts and the place of its words; it
+  `parts-file.ts`: a drawing as an agent writes it by hand, a line a part; `place-parts.ts`: rows, columns and sections; `draw-parts.ts` makes a canvas of both. `tidy.ts`: new places for a canvas or a section by the order it is read in now (`reading-order.ts`), round what is pinned; `best-gaps.ts`: how far apart, for both. `routes.ts`: each arrow's way round the parts and the place of its words; it
   stands in no file and is worked out anew on every change, so 2,000 parts take 10 ms and a new rule there is timed first. `check.ts`: what reads badly in a drawing.
 - `server/store/` — a job on disk. `log.ts`: the log as plain functions (line shapes, the fold into threads, what is
   staged, what a `wait` prints); `log-file.ts`: its files; `job-log.ts`: the job's log. An older job's `answers.json`
@@ -130,7 +130,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
 ## Drawing a canvas
 
 Write a parts file in your scratch, a line a part with no place and no size, and `bun run vellum canvas <name> draw bytes <file>` lays it out as a new canvas or names what is wrong; `bun run vellum --help` has the
-file's words, `layout/samples/` four of them. It draws once: from then on change the canvas by one command a part (`add`, `change`, `move`, `delete`), `bun run vellum canvas <name>` prints the parts and the link for dima.
+file's words, `layout/samples/` four of them. It draws once: from then on change the canvas by one command a part (`add`, `change`, `move`, `delete`). An `add` with no x,y finds a spot, and `canvas <name> tidy` lays all of it out anew, as one edit that `undo` takes back; a part you gave an x,y is pinned and stays, until `free`. `bun run vellum canvas <name>` prints the parts and the link for dima.
 What reads badly after an edit stands in its answer, «a1 runs behind b4», and `canvas <name> check` lists all of it. Commit the file yourself.
 
 ## Gotchas

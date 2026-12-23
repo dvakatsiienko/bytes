@@ -12,13 +12,17 @@ import {
   routesOf,
   titleOf,
 } from './routes.ts';
+import type { Route } from './routes.ts';
 import { widthOf } from './words-width.ts';
 
 /**
  * What reads badly in a drawing, each fault by its name and its parts. The layout saves nothing while one is left; an edit
  * by hand is never refused for one, it is only told.
  */
-export const faultsOf = (parts: Parts): Fault[] => {
+export const faultsOf = (
+  parts: Parts,
+  routes: ReadonlyMap<string, Route> = routesOf(parts),
+): Fault[] => {
   const rects = rectsOf(parts);
   const placed = [ ...rects ];
   const titles = placed.flatMap(([ id, rect ]) => {
@@ -47,7 +51,7 @@ export const faultsOf = (parts: Parts): Fault[] => {
         .map(([ section ]): Fault => fault('over a title', id, section)),
       ...cutWords(parts, id, rect),
     ]),
-    ...arrowFaults(parts, rects, titles),
+    ...arrowFaults(parts, routes, rects, titles),
   ];
 };
 
@@ -111,6 +115,7 @@ const cutWords = (parts: Parts, id: string, { h, w }: Rect): Fault[] => {
 
 const arrowFaults = (
   parts: Parts,
+  routes: ReadonlyMap<string, Route>,
   rects: ReadonlyMap<string, Rect>,
   titles: readonly Named[],
 ): Fault[] => {
@@ -118,15 +123,13 @@ const arrowFaults = (
   const edges = [ ...rects ]
     .filter(([ id ]) => kindOf(id) === 'section')
     .flatMap(([ id, rect ]) => edgesOf(rect).map((edge): Named => [ id, edge ]));
-  const runs = [ ...routesOf(parts, rects) ].flatMap(
-    ([ id, { corners, words }]) => {
-      const arrow = parts.get(id);
+  const runs = [ ...routes ].flatMap(([ id, { corners, words }]) => {
+    const arrow = parts.get(id);
 
-      return arrow && isArrow(arrow)
-        ? [{ arrow, id, pieces: linesIn(corners), words }]
-        : [];
-    },
-  );
+    return arrow && isArrow(arrow)
+      ? [{ arrow, id, pieces: linesIn(corners), words }]
+      : [];
+  });
   const lost = [ ...parts ].flatMap(([ id, part ]): Fault[] => {
     const end =
       isArrow(part) && [ part.from, part.to ].find((one) => !rects.has(one));

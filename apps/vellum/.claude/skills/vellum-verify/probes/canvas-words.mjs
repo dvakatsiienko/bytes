@@ -23,6 +23,7 @@ import {
   sizeFor,
   widthOf,
 } from '../../../../layout/index.ts';
+import { randomFrom } from '../../../../layout/random.ts';
 import { FONTS, LETTERS } from '../../../../layout/widths.ts';
 import {
   ALL_LETTERS,
@@ -50,12 +51,7 @@ const { ab, check, js, tally, until } = drive(
 );
 
 // the same words on every run
-let seed = 62;
-const random = (below) => {
-  seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
-
-  return Math.floor((seed / 2_147_483_648) * below);
-};
+const random = randomFrom(62);
 const pick = (from) => from[ random(from.length) ];
 const some = (from, count) =>
   Array.from({ length: count }, () => pick(from)).join(' ');

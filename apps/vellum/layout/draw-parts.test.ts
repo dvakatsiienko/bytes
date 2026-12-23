@@ -4,9 +4,10 @@ import { expect, it } from 'vitest';
 
 import { isPlaced } from '../wire/index.ts';
 import type { CanvasPart } from '../wire/index.ts';
-import { drawParts, rectsOf } from './index.ts';
+import { drawParts, rectsOf, routesOf } from './index.ts';
 import { placeParts } from './place-parts.ts';
 import type { Group, Pair, Part } from './place-parts.ts';
+import { randomFrom } from './random.ts';
 
 const samples = join(import.meta.dirname, 'samples');
 const drawn = (text: string) => {
@@ -87,6 +88,8 @@ it.each([
   [ 'board a: b', 'line 1, «board a: b»: a board says which one' ],
   [ 'box a x/y.dc.html', 'line 1, «box a x/y.dc.html»: a box shows no board' ],
   [ `box a: ${ 'many words '.repeat(40) }`, 'line 1: the words of a take' ],
+  [ 'constructor a: b', 'line 1, «constructor a: b»: no part' ],
+  [ `text a: ${ 'x'.repeat(4001) }`, 'its words are 4001 letters' ],
   [ 'box a\ndown', 'line 2, «down»: no part' ],
   [ '\n', 'it holds no part' ],
 ])('names the first wrong line of %j', (text, why) => {
@@ -95,14 +98,19 @@ it.each([
   });
 });
 
+it('gives the parts of a row one height, and an arrow room for its words', () => {
+  const { canvas } = drawn(
+    'box a: the page\nbox b: the server\\nand its log\na -> b: when all of them are ticked',
+  );
+  const [ a, b ] = [ ...rectsOf(canvas).values() ];
+  expect(a?.h).toBe(b?.h);
+  // straight, and not round the part it goes to
+  expect(routesOf(canvas).get('a1')?.corners).toHaveLength(2);
+});
+
 it('goes round what stands where a hand put it', () => {
   // the same numbers on every run
-  let seed = 63;
-  const random = (below: number) => {
-    seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
-
-    return Math.floor((seed / 2_147_483_648) * below);
-  };
+  const random = randomFrom(63);
 
   for (let run = 0; run < 400; run += 1) {
     let count = 0;

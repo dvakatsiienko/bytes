@@ -1,3 +1,4 @@
+import { MOST_LETTERS } from '../wire/index.ts';
 import type { Arrow, Kind } from '../wire/index.ts';
 
 /**
@@ -74,7 +75,10 @@ export const readPartsFile = (
       continue;
     }
     const part = PART.exec(said)?.groups;
-    const kind = KINDS[ part?.kind as keyof typeof KINDS ];
+    const kind =
+      part?.kind !== undefined && Object.hasOwn(KINDS, part.kind)
+        ? KINDS[ part.kind as keyof typeof KINDS ]
+        : undefined;
     if (!part || !kind)
       return refused(
         index,
@@ -93,6 +97,7 @@ export const readPartsFile = (
           ? 'a board says which one it shows: «board name job/file.dc.html: its words»'
           : `a ${ part.kind } shows no board`,
       );
+    if (words.length > MOST_LETTERS) return refused(index, tooMany(words));
     names.set(name, index);
     const item: Item = {
       index,
@@ -111,7 +116,8 @@ export const readPartsFile = (
   }
   if (names.size === 0) return { refused: 'it holds no part' };
 
-  for (const { from, index, to } of arrows) {
+  for (const { from, index, text = '', to } of arrows) {
+    if (text.length > MOST_LETTERS) return refused(index, tooMany(text));
     const lost = [ from, to ].find((name) => !names.has(name));
     if (lost !== undefined)
       return refused(index, `no part has the name ${ lost }`);
@@ -142,6 +148,9 @@ const ARROW =
   /^(?<from>[^\s:]+) +(?<sign>->|\.\.>|--|<->) +(?<to>[^\s:]+?)(?:: *(?<words>.*))?$/u;
 const PART =
   /^(?<kind>[a-z]+) +(?<name>[^\s:]+)(?: +(?:(?<flow>down|across)|(?<board>[^\s:]+\/[^:]+?)))?(?:: *(?<words>.*))?$/u;
+
+const tooMany = (words: string) =>
+  `its words are ${ words.length } letters, and one part holds ${ MOST_LETTERS }`;
 
 /** `\n` typed as two letters begins a new line */
 const wordsOf = (typed: string) =>

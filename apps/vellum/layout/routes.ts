@@ -49,7 +49,10 @@ export const routesOf = (
       const next = { corners, ...(words ? { words } : {}) };
       route ??= next;
       if (words?.isFree === false) continue;
-      route = next;
+      route = {
+        ...next,
+        ...(corners.length > route.corners.length + 2 ? { isLoop: true } : {}),
+      };
       break;
     }
     if (!route) return;
@@ -497,7 +500,10 @@ const wordsBeside = (
   const shapes = WORDS_WIDE.flatMap((wide, index) => {
     const { isBroken, lines, widest } = linesOf(words, wide);
 
-    return isBroken && index > 0
+    // a tall stack of short words reads worse than a wider gap
+    const isStack = wide < 60 && lines > 2;
+
+    return (isBroken || isStack) && index > 0
       ? []
       : [{ h: lines * WORDS_LINE, isBroken, w: Math.ceil(widest) + 1 }];
   });
@@ -545,7 +551,7 @@ const wordsBeside = (
 };
 const NOWHERE = { align: 'center', h: 0, w: 0, x: 0, y: 0 } as const;
 /** the words of an arrow on one line, else on more */
-const WORDS_WIDE = [ 160, 110, 72 ];
+const WORDS_WIDE = [ 160, 110, 72, 52 ];
 /** where along a piece they may stand, its middle first */
 const SHARES = [ 0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9 ];
 
@@ -753,6 +759,8 @@ type Parts = ReadonlyMap<string, CanvasPart>;
 
 export interface Route {
   corners: Point[];
+  /** it goes a long way, round its own parts too, for its words alone */
+  isLoop?: boolean;
   words?:  Words;
 }
 

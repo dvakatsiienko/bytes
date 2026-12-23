@@ -32,15 +32,17 @@ export const isRound = (parts: Parts, id: string) => {
 /** the corners of a line between two sides that face each other */
 export const cornersOf = ({ from, to }: ArrowEnds): Point[] => {
   const isAcross = from.side === 'left' || from.side === 'right';
-  const way = from.side === 'right' || from.side === 'bottom' ? STUB : -STUB;
+  const sign = from.side === 'right' || from.side === 'bottom' ? 1 : -1;
   const [ a, b ] = isAcross ? [ from.x, to.x ] : [ from.y, to.y ];
+  const room = (b - a) * sign;
+  const way = sign * (room > 0 ? Math.min(STUB, room / 2) : STUB);
   const [ c, d ] = isAcross ? [ from.y, to.y ] : [ from.x, to.x ];
   const start = a + way;
   const end = b - way;
   const half = (start + end) / 2;
-  // with no room for both stubs the line turns back between them
+  // the sides look away from each other: the line turns back between them
   const turns: [number, number][] =
-    (end - start) * way > 0
+    room > 0
       ? [
           [ half, c ],
           [ half, d ],
