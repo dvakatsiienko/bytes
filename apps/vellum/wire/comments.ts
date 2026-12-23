@@ -81,7 +81,21 @@ const saw = z.number().int().nonnegative().optional();
 const pictures = z.array(pictureName).optional();
 
 /** an agent asks him: he can tick it, ask for another round, or write. Its own pick is what a tick says yes to */
-const asks = z.object({ pick: z.string().trim().min(1).max(300).optional() });
+const asks = z.object({
+  pick: z
+    .string()
+    .trim()
+    .min(1)
+    .max(300)
+    .refine((pick) => !UNSEEN.test(pick.replaceAll(IN_EMOJI, '')), {
+      message:
+        'it holds a mark that nobody can see, so he could not tell what he ticks',
+    })
+    .optional(),
+});
+const UNSEEN = /[\p{Cf}\p{Default_Ignorable_Code_Point}]/u;
+/** these two make an emoji whole */
+const IN_EMOJI = /\u200D|\uFE0F/gu;
 /** his word on one that asks; `off` takes the last one back */
 const mark = z.enum([ 'tick', 'replay', 'off' ]);
 

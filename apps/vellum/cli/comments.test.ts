@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 
+import { commentsBody } from '../wire/index.ts';
 import { hintOnTopic } from './comment-words.ts';
 import { parseAnswers } from './comments.ts';
 
@@ -72,3 +73,24 @@ it.each([
     expect(hintOnTopic(text) !== '').toBe(isTold);
   },
 );
+
+it('takes no pick with a mark that nobody can see', () => {
+  const isTaken = (pick: string) =>
+    commentsBody.safeParse({
+      by:     'designer',
+      writes: [
+        {
+          asks:    { pick },
+          comment: 1,
+          id:      '1',
+          kind:    'reply',
+          text:    'keep it?',
+        },
+      ],
+    }).success;
+  expect(
+    [ 'keep it 👩‍🎨 ✔️', 'keep it\u{E0061}', 'keep\u200B it', '\u202Eti peek' ].map(
+      isTaken,
+    ),
+  ).toEqual([ true, false, false, false ]);
+});

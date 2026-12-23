@@ -300,7 +300,7 @@ const SaidBy = (props: { className?: string; word: CommentWord }) => {
   );
 };
 
-/** what a tick says yes to */
+/** what a tick says yes to, letter by letter as the agent reads it: a link would hide its address */
 const AgentsPick = (props: { word: CommentWord }) => {
   const { by, pick } = props.word;
   if (pick === undefined) return null;
@@ -308,9 +308,7 @@ const AgentsPick = (props: { word: CommentWord }) => {
   return (
     <p data-pick className = 'text-sm wrap-anywhere'>
       <span className = 'text-muted-foreground'>{ nameOf(by) } would take:</span>{ ' ' }
-      <span className = 'select-text'>
-        <LinkedWords>{ pick }</LinkedWords>
-      </span>
+      <span className = 'select-text'>{ pick }</span>
     </p>
   );
 };

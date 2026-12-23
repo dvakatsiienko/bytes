@@ -67,7 +67,17 @@ export const useWriteComment = (job: string) => {
 
       return false;
     }
-    const draft = { ...typed, kind: kind ?? typed.kind };
+    // refused, and still in the line for want of room: with a tick or a resolve they are said anew
+    const isAnew =
+      (ends.mark !== undefined || kind === 'resolve') &&
+      outboxNow().presses.some(
+        (press) => press.id === typed.key && isStopped(press),
+      );
+    const draft = {
+      ...typed,
+      key:  isAnew ? crypto.randomUUID() : typed.key,
+      kind: kind ?? typed.kind,
+    };
     // left in the line for want of room: they went before, and the tick or the resolve goes alone
     if (isPressed(draft.key) && (ends.mark || kind === 'resolve')) return false;
     if (!isPressed(draft.key))
@@ -75,7 +85,7 @@ export const useWriteComment = (job: string) => {
         ends.mark ? markSaid(ends.mark, draft) : saidOf(draft),
         [ writeOf(draft, ends) ],
         false,
-        () => settleDraft(name, draft),
+        () => settleDraft(name, typed),
       );
 
     return true;
