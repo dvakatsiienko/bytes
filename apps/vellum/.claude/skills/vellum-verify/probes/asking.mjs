@@ -274,6 +274,15 @@ check(
   held.asks.is === 'ticked' && (await handedOver()),
   held,
 );
+const his = row(second).text;
+check(
+  'his words where the agent proposed nothing read «answered», on the page and to the agent',
+  /answered/u.test(his) &&
+    !his.includes('ticked it') &&
+    list(second).includes('dima answered: hm, a little'),
+  his,
+  list(second),
+);
 await open(second);
 press(tickAt());
 const undone = await stands(second, 'open');

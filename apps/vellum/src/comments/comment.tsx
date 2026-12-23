@@ -189,7 +189,7 @@ export const Comment = (props: CommentProps) => {
           data-folded
           className = 'mx-3.5 mt-1 line-clamp-3 text-sm wrap-break-word whitespace-pre-line text-muted-foreground select-text'>
           { nameOf(last.by) }:{ ' ' }
-          { last.mark ? `${ MARKED[ last.mark ] }${ last.text ? ': ' : '' }` : null }
+          { last.mark ? `${ didOf(last) }${ last.text ? ': ' : '' }` : null }
           { typedIn(last) || last.pictures ? <Said word = { last } /> : null }
         </p>
       ) : null }
@@ -283,7 +283,7 @@ const MovedNote = (props: { comment: CommentView }) => {
 };
 
 const SaidBy = (props: { className?: string; word: CommentWord }) => {
-  const { at, by, kind, mark } = props.word;
+  const { at, by } = props.word;
 
   return (
     <p
@@ -292,7 +292,7 @@ const SaidBy = (props: { className?: string; word: CommentWord }) => {
         props.className,
       ) }>
       <span className = 'font-semibold text-foreground'>{ nameOf(by) }</span>
-      { mark ? MARKED[ mark ] : DID[ kind ] }
+      { didOf(props.word) }
       <time className = 'ml-auto tabular-nums' dateTime = { at }>
         { timeOf(at) }
       </time>
@@ -664,6 +664,11 @@ const DID = {
   reply:   '',
   resolve: 'resolved it',
 } as const;
+const didOf = ({ isAnswer, kind, mark }: CommentWord) => {
+  if (mark === 'tick' && isAnswer) return 'answered';
+
+  return mark ? MARKED[ mark ] : DID[ kind ];
+};
 
 /** nothing in the line is new */
 const isAsSaid = (draft: Draft, word: CommentWord | undefined) =>
