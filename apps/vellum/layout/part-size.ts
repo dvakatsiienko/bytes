@@ -1,4 +1,5 @@
 import type { Kind, Placed } from '../wire/index.ts';
+import { GRID } from './place-parts.ts';
 import { linesOf } from './words-width.ts';
 import type { Lines } from './words-width.ts';
 
@@ -71,8 +72,6 @@ const wordsOf = (
   });
 };
 
-const GRID = 4;
-
 /** what the page sets round words, and one line of them */
 const PAD = 16;
 const TEXT_PAD = 10;
@@ -82,6 +81,6 @@ const WIDEST = 320;
 const WIDTHS = [ 200, 240, 280 ];
 /** so many lines more than its words have themselves are easy to read */
 const EASY_LINES = 2;
-const MOST_LINES = 6;
+export const MOST_LINES = 6;
 
 export type Sized = { lines: number } | { size: [number, number] };

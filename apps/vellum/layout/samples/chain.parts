@@ -1,0 +1,11 @@
+box wish: a wish
+box ticket: a ticket
+box lane: a lane
+box pr: a pull request
+box look: his look
+box main: main
+wish -> ticket: shaped
+ticket -> lane: picked
+lane -> pr: built
+pr -> look: clean
+look -> main: a tick
