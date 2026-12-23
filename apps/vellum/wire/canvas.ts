@@ -170,10 +170,12 @@ export type Landed =
 export interface CanvasView {
   /** the places in its edit log that nobody can read: such an edit, sent again, lands twice */
   broken: string[];
+  /** the parts are the last good drawing, and not what the file holds */
+  isLast: boolean;
   /** arrows with an end that is not there: in the file, and not drawn */
   loose:  { id: string; lost: string }[];
   name:   string;
-  /** the last good drawing; none when there never was one here */
+  /** none when there never was a drawing here */
   parts:  Record<string, Part> | undefined;
   repo:   string;
   /** why the file holds no drawing now, so no edit goes in */

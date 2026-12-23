@@ -156,6 +156,16 @@ it('makes no file that is gone, and tells what it can of an edit a death cut off
   expect(texts()).toEqual([ 'b1 b1', 'b2 cut' ]);
 });
 
+it('draws a newer file as far as it can be read, and not what was there before', async () => {
+  write(box('b1'));
+  await open().read();
+  writeFileSync(file, `{ ${ box('b2') } "later": 1, "version": 2 }`);
+  expect((await open().read()).isLast).toBe(true);
+  writeFileSync(file, `{ ${ box('b2') } "version": 2 }`);
+  const { drawn, isLast } = await open().read();
+  expect([[ ...(drawn?.keys() ?? []) ], isLast ]).toEqual([[ 'b2' ], false ]);
+});
+
 it('waits for a file that is being written this moment', async () => {
   const whole = now();
   writeFileSync(file, '');

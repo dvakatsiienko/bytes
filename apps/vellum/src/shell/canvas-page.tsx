@@ -79,7 +79,11 @@ const Notices = (props: NoticesProps) => {
       { why ? (
         <Notice
           says = {
-            view?.parts ? 'showing the last good drawing' : 'nothing to show'
+            !view?.parts
+              ? 'nothing to show'
+              : error || view.isLast
+                ? 'showing the last good drawing'
+                : 'no edit goes in'
           }
           why = {
             isUnreachable(error)

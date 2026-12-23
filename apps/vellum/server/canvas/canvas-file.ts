@@ -50,15 +50,31 @@ export const readCanvas = (text: string): CanvasRead => {
     return broken('it is not a canvas');
   const { version, ...rest } = json as Record<string, unknown>;
   if (typeof version !== 'number') return broken('it has no version');
-  if (version > VERSION) return { is: 'newer', version };
+  const read = partsOf(text, rest);
+  if (version > VERSION)
+    return {
+      // what this vellum knows no way to read may hold its parts elsewhere
+      canvas:
+        'canvas' in read && read.canvas.size > 0 ? read.canvas : undefined,
+      is: 'newer',
+      version,
+    };
 
+  return 'why' in read ? broken(read.why) : { canvas: read.canvas, is: 'good' };
+};
+
+/** the parts by the rules of our own version, or the first wrong place */
+const partsOf = (
+  text: string,
+  rest: Readonly<Record<string, unknown>>,
+): { canvas: Canvas } | { why: string } => {
   // json lets a key stand twice and keeps the last: a merge does that, and a part would be gone unseen
   const keys = keysOf(text);
 
   for (const [ index, { key, line }] of keys.entries()) {
     const first = keys.slice(0, index).find((other) => other.key === key);
     if (first)
-      return broken(`${ key } stands twice, on lines ${ first.line } and ${ line }`);
+      return { why: `${ key } stands twice, on lines ${ first.line } and ${ line }` };
   }
 
   const canvas = new Map<string, Part>();
@@ -67,9 +83,9 @@ export const readCanvas = (text: string): CanvasRead => {
     if (key === 'version') continue;
     const where = `line ${ line }: ${ key }`;
     if (!partId.safeParse(key).success)
-      return broken(`${ where } is no part id, like b4`);
+      return { why: `${ where } is no part id, like b4` };
     const part = partShapes[ kindOf(key) ].safeParse(rest[ key ]);
-    if (!part.success) return broken(`${ where } ${ slipOf(part.error) }`);
+    if (!part.success) return { why: `${ where } ${ slipOf(part.error) }` };
     canvas.set(key, part.data);
   }
 
@@ -77,10 +93,10 @@ export const readCanvas = (text: string): CanvasRead => {
   for (const { key, line } of keys) {
     const part = canvas.get(key);
     const why = part && nestingSlip(canvas, key, part);
-    if (why) return broken(`line ${ line }: ${ key } ${ why }`);
+    if (why) return { why: `line ${ line }: ${ key } ${ why }` };
   }
 
-  return { canvas, is: 'good' };
+  return { canvas };
 };
 
 /** the first place where the text is no json, said the way a person looks for it */
@@ -175,8 +191,8 @@ export type CanvasRead =
   /** somebody may be writing it this moment */
   | { is: 'empty' }
   | { is: 'broken'; why: string }
-  /** shown and never written */
-  | { is: 'newer'; version: number };
+  /** shown as far as it can be read, and never written */
+  | { canvas: Canvas | undefined; is: 'newer'; version: number };
 
 interface Slip {
   issues: readonly { message: string; path: readonly PropertyKey[] }[];

@@ -184,16 +184,18 @@ export const createCanvasStore = ({ dir, file, onStep = () => {} }: Place) => {
 
         return { parts: version.parts };
       }),
-    /** the file, and what is drawn of it: the last good drawing while it holds none */
+    /** the file, and what is drawn of it: the last good drawing while it holds none that can be read */
     read: () =>
       inTurn(async () => {
         const read = await look();
         const last = readCanvas((await versions.last()) ?? '');
-        const drawn = last.is === 'good' ? last.canvas : undefined;
+        const newer = read.is === 'newer' ? read.canvas : undefined;
+        const drawn = newer ?? (last.is === 'good' ? last.canvas : undefined);
 
         return {
           broken: (await readEdits(log)).broken,
           drawn,
+          isLast: read.is !== 'good' && !newer,
           loose:  drawn ? looseArrows(drawn) : [],
           why:    read.is === 'good' ? undefined : whyNot(read),
         };

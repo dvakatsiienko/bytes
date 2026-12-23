@@ -33,13 +33,17 @@ const Words = (props: WordsProps) => {
       className = { cn(
         'line-clamp-1 w-full text-sm/5 wrap-anywhere whitespace-pre-line',
         // a part he picked gives its words to be selected; on any other a drag moves the desk
-        isSelected && 'nopan cursor-text select-text',
+        isSelected && TO_SELECT,
         props.className,
       ) }>
       { props.children ?? part.text }
     </span>
   );
 };
+/** a mouse selects words with the drag that moves the desk; a finger has a long press for it, and its drag stays the desk's */
+const TO_SELECT = matchMedia('(pointer: fine)').matches
+  ? 'nopan cursor-text select-text'
+  : 'select-text';
 /** above and below the words, and one line of them, in canvas px */
 const PAD = 10;
 const LINE = 20;
@@ -225,8 +229,7 @@ const Line = memo((props: EdgeProps<ArrowEdge>) => {
             className = { cn(
               'pointer-events-auto absolute w-max cursor-pointer rounded-sm text-center text-xs/4 font-medium text-desk-ink',
               isLit && 'text-foreground',
-              isSelected &&
-                'nopan cursor-text outline-2 outline-primary select-text',
+              isSelected && `outline-2 outline-primary ${ TO_SELECT }`,
             ) }
             style = {{
               maxWidth:  words.width,

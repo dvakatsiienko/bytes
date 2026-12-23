@@ -1,11 +1,19 @@
 import { randomInt } from 'node:crypto';
 
-import { InputError } from '../server/store/index.ts';
-import { canvasApi, canvasPath, kindOf, tanglesOf } from '../wire/index.ts';
+import { InputError } from '../server/errors.ts';
+import { dataDirOf, reposOf } from '../server/place.ts';
+import {
+  canvasApi,
+  canvasPath,
+  isArrow,
+  isPlaced,
+  tanglesOf,
+} from '../wire/index.ts';
 import type {
   CanvasEntry,
   CanvasPart,
   CanvasView,
+  Health,
   KeptDrawing,
   Landed,
   Tangle,
@@ -26,7 +34,8 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
   ${ CANVAS } <name> add arrow <from> <to> [words]
   ${ CANVAS } <name> change <id> [words]
                                    and for add and change: --size w,h; --look card|pill for a box; --board <job>/<file>
-                                   for a board; --line dashed|plain|two-way, --from, --to for an arrow; none takes one off
+                                   for a board; --line dashed|plain|two-way for an arrow. change alone has --from and --to
+                                   for an arrow, and takes a look or a line off with none
   ${ CANVAS } <name> move <id> [x,y] [--in s2|none]
                                    with no x,y it stays where it is on the screen, and only its section changes
   ${ CANVAS } <name> delete <id>        with all that sits in it, and every arrow on them
@@ -41,7 +50,7 @@ export const canvas = async (args: string[]) => {
   const { flags, words } = split(args);
   const [ name, verb, ...rest ] = words;
   checkTaken(verb, rest, flags);
-  await ensureServer();
+  checkPlace(await ensureServer());
   if (name === undefined) return list();
 
   switch (verb) {
@@ -76,6 +85,27 @@ export const canvas = async (args: string[]) => {
   }
 };
 
+/** a server on this port may be another checkout's: its repos are then not the ones this command means */
+const checkPlace = ({ canvases }: Partial<Health>) => {
+  if (process.env.VELLUM_URL) return;
+  const ours = { data: dataDirOf(), repos: reposOf() };
+  if (ours.data === undefined || ours.repos.length === 0)
+    throw new Error(
+      'a worktree never draws in the real repos: set VELLUM_REPOS and VELLUM_DATA to folders of its own',
+    );
+  if (!canvases)
+    throw new Error(
+      `the server at ${ origin } runs older code and draws no canvas: it needs a restart`,
+    );
+  if (
+    canvases.data !== ours.data ||
+    canvases.repos.join(':') !== ours.repos.join(':')
+  )
+    throw new Error(
+      `the server at ${ origin } draws in ${ canvases.repos.join(' and ') || 'no repo' }, and not in ${ ours.repos.join(' and ') }: give yours a PORT of its own`,
+    );
+};
+
 const list = async () => {
   const all = await call<CanvasEntry[]>('/api/canvases');
   console.log(
@@ -88,7 +118,7 @@ const list = async () => {
 };
 
 const show = async (name: string) => {
-  const { broken, loose, parts, repo, why } = await call<CanvasView>(
+  const { broken, isLast, loose, parts, repo, why } = await call<CanvasView>(
     canvasApi(name),
   );
   if (broken.length > 0)
@@ -110,7 +140,7 @@ const show = async (name: string) => {
   }
   if (why)
     throw new InputError(
-      `${ why }${ parts ? '; this is the last good drawing, and no edit goes in' : '' }`,
+      `${ why }${ parts ? `; ${ isLast ? 'this is the last good drawing, and ' : '' }no edit goes in` : '' }`,
     );
 };
 
@@ -137,6 +167,36 @@ const describeTangle = (tangle: Tangle | undefined) =>
   ]
     .map((one) => `, ${ one }`)
     .join('');
+
+/** what the edit made of the arrows it touched: its own, and with a part those that end on it or run behind it, or on what sits in it */
+const tanglesNear = async (name: string, id: string) => {
+  // the edit is in, whatever comes of this look
+  const view = await call<CanvasView>(canvasApi(name)).catch(() => undefined);
+  const parts = new Map(Object.entries(view?.parts ?? {}));
+  const isTouched = (one: string): boolean => {
+    const part = parts.get(one);
+
+    return (
+      one === id ||
+      (isPlaced(part) && part.in !== undefined && isTouched(part.in))
+    );
+  };
+
+  return [ ...tanglesOf(parts) ]
+    .flatMap(([ arrow, tangle ]) => {
+      if (arrow === id) return describeTangle(tangle);
+      const part = parts.get(arrow);
+      const near = [
+        ...tangle.behind,
+        ...(part && isArrow(part) ? [ part.from, part.to ] : []),
+      ];
+
+      return near.some(isTouched)
+        ? describeTangle(tangle).replace(', ', `, ${ arrow } `)
+        : [];
+    })
+    .join('');
+};
 
 const kept = async (name: string) => {
   const drawings = await call<KeptDrawing[]>(canvasApi(name, 'kept'));
@@ -259,16 +319,8 @@ const edit = async (name: string, verb: string, asked: { id: string }) => {
     case 'saved': {
       const also =
         landed.also.length > 0 ? ` with ${ landed.also.join(' ') }` : '';
-      const isLine = kindOf(landed.part) === 'arrow' && verb !== 'delete';
-      // the edit is in, whatever comes of this look
-      const view = isLine
-        ? await call<CanvasView>(canvasApi(name)).catch(() => undefined)
-        : undefined;
-      const tangle = tanglesOf(new Map(Object.entries(view?.parts ?? {}))).get(
-        landed.part,
-      );
       console.log(
-        `${ landed.part }${ also } ${ DONE[ verb ] }, edit ${ landed.edit }${ describeTangle(tangle) }`,
+        `${ landed.part }${ also } ${ DONE[ verb ] }, edit ${ landed.edit }${ verb === 'delete' ? '' : await tanglesNear(name, landed.part) }`,
       );
 
       return;

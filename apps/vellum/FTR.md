@@ -226,7 +226,7 @@
   - given a canvas of 12 parts
   - when it adds, changes, moves, connects or deletes one with `vellum canvas <name> …`
   - then the command is 60 characters or fewer, the part's words aside, and the answer is one line with the part's id and the edit's
-  - and an arrow nobody can follow is told of there and in the list: «runs behind b4», «lies on a2»
+  - and an arrow nobody can follow is told of in the answer to any edit that touches it, and in the list: «runs behind b4», «lies on a2»
   - and a name taken in the other repo, an arrow to a part that is not there, an unknown kind, a part inside itself or a flag the verb has no use for is refused with the reason, and the file stays
   - decision: an agent gives each part its place; vellum lays nothing out yet
 - ✅ the drawing is live
@@ -236,6 +236,7 @@
 - ✅ he looks, and nothing he does changes the file
   - given a drawing open, by mouse or by keys alone
   - then a drag, the wheel or `⇧` with an arrow key pans, a pinch, `+` and `-` zoom, `f` fits it all, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it
+  - and the words of a selected part can be selected by mouse, to copy or have read aloud; on a phone a drag there still moves the drawing
   - and Backspace, a double-click and a drag on a part leave the file byte for byte as it was
   - and at 1,440 px twelve parts fit with words of 11 px or more; at 390 one press brings a part's words to 12 or more, in light and dark
   - and a drawing of 2,000 parts pans and zooms at the screen's own speed, with an edit a second too
@@ -251,7 +252,7 @@
   - when a checkout, a merge or a hand changes its file, breaks it or takes it away
   - then the page shows the new state within 2 s, or says what is wrong and where, over the last good drawing; the command says the same, and no edit writes the old state back or touches a broken file
   - and an arrow with an end that is not there is named and not drawn, and stays in the file through every later edit
-  - and a file of a newer version is named and never written
+  - and a file of a newer version is named, shown as far as it can be read, and never written
   - decision: an outside change that lands between the server's look and its write, some milliseconds, is written over and is not among the kept ones; closing it would hide the file for 150 ms an edit
   - decision: a server that dies between the write and its own mark, with a checkout before its next start, puts that one edit into the checked-out file
 - ✅ what went comes back

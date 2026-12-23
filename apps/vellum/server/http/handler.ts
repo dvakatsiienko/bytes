@@ -59,7 +59,8 @@ export const createVellum = (options: VellumOptions) => {
     if (area === 'api' && kind === 'health')
       return send(res, 200, {
         ...options.health,
-        page: await readFile(join(options.dist, '.code'), 'utf8').catch(
+        canvases: options.canvases,
+        page:     await readFile(join(options.dist, '.code'), 'utf8').catch(
           () => '',
         ),
       });
@@ -171,7 +172,7 @@ interface VellumOptions {
   canvases: Parameters<typeof openCanvases>[ 0 ];
   /** the built page */
   dist:     string;
-  health:   Health;
+  health:   Omit<Health, 'canvases'>;
   /** the canvas runtime every board loads as ./support.js; it lives beside the app, out of git */
   runtime:  string;
 }
