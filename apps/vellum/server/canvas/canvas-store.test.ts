@@ -95,6 +95,21 @@ it('never puts a saved edit back, nor gives its number again, after a checkout t
   expect(texts()).toEqual([ 'b1 b1', 'b3 second' ]);
 });
 
+it('never gives the number of a part that only a hand or a parts file put there, once it is gone', async () => {
+  write(box('b1'), box('b2'));
+  const store = open();
+  await store.read();
+  write(box('b1'));
+  expect(await store.edit(add('mine'))).toMatchObject({ part: 'b3' });
+  // deleted to be drawn anew
+  rmSync(file);
+  await open().create((highest) => {
+    expect(highest).toEqual({ box: 3 });
+
+    return new Map();
+  });
+});
+
 it('gives back the last delete, once, also after a restart', async () => {
   write(box('b1'), box('b2'), '"a1": {"from":"b1","to":"b2"},');
   const store = open();

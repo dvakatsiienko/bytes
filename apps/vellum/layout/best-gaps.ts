@@ -32,8 +32,7 @@ export const inBestGaps = <Laid extends { canvas: Parts }>(
     if (found.length > 0) {
       faults = found;
       // each look at a large drawing takes seconds, and the server does nothing else then
-      if (isHopeless(found) || (routes.size > MANY_ARROWS && index >= FEW))
-        break;
+      if (isHopeless(found) || routes.size * (index + 1) > MOST_ROUTED) break;
       continue;
     }
     const loops = [ ...routes.values() ].filter(({ isLoop }) => isLoop).length;
@@ -44,7 +43,7 @@ export const inBestGaps = <Laid extends { canvas: Parts }>(
   return best ? { laid: best.laid } : { faults };
 };
 const MANY_ARROWS = 150;
-/** so many wider gaps are tried for it */
-const FEW = 2;
+/** so many arrows are laid in all, before it gives up on a drawing */
+const MOST_ROUTED = 2000;
 
 type Parts = ReadonlyMap<string, CanvasPart>;

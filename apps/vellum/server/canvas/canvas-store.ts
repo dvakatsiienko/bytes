@@ -85,7 +85,12 @@ export const createCanvasStore = ({
         return saved(now);
       }
       const { edits } = await readEdits(log);
-      const made = make(read.canvas, edit.asked, edits);
+      const made = make(
+        read.canvas,
+        edit.asked,
+        edits,
+        await versions.highest(),
+      );
       if ('refused' in made) {
         await logDropped(log, id, made.refused);
 
@@ -129,7 +134,11 @@ export const createCanvasStore = ({
     /** a new one, whole or not at all, where no file is; false when there is one after all. `draw` gets the numbers a canvas of this name gave before */
     create: (draw: (highest: Highest) => Canvas = () => new Map()) =>
       inTurn(async () => {
-        const text = textOf(draw(givenBut((await readEdits(log)).edits)));
+        const text = textOf(
+          draw(
+            givenBut((await readEdits(log)).edits, await versions.highest()),
+          ),
+        );
         await mkdir(dirname(file), { recursive: true });
         const isMade = await swapIf(
           file,
@@ -158,7 +167,7 @@ export const createCanvasStore = ({
         }
         const read = await look();
         if (read.is !== 'good') return { is: 'refused', why: whyNot(read) };
-        const made = make(read.canvas, asked, edits);
+        const made = make(read.canvas, asked, edits, await versions.highest());
         if ('refused' in made) return { is: 'refused', why: made.refused };
         await onStep('before the log');
         await logEdit(log, made.edit);
@@ -243,9 +252,10 @@ const make = (
   canvas: Canvas,
   asked: CanvasEdit,
   edits: Edits,
+  seen: Highest,
 ): { canvas: Canvas; edit: NewEdit } | { refused: string } => {
   if (asked.does !== 'undo') {
-    const made = applyEdit(canvas, asked, givenBut(edits, asked.id));
+    const made = applyEdit(canvas, asked, givenBut(edits, seen, asked.id));
 
     return 'refused' in made
       ? made

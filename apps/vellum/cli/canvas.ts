@@ -277,7 +277,7 @@ const picture = async (name: string, asked: readonly string[]) => {
   const [ id, more ] = asked.filter((one) => one !== 'dark' && one !== 'light');
   if (more !== undefined || themes.length > 1)
     throw new Error('picture: one part at most, and light or dark');
-  const { parts: all, why } = await call<CanvasView>(canvasApi(name));
+  const { isLast, parts: all, why } = await call<CanvasView>(canvasApi(name));
   const parts = new Map(Object.entries(all ?? {}));
   if (parts.size === 0) throw new InputError(why ?? `${ name } holds no part`);
   if (id !== undefined && !parts.has(id))
@@ -289,6 +289,10 @@ const picture = async (name: string, asked: readonly string[]) => {
     theme: themes[ 0 ] ?? 'light',
   });
   console.log(file);
+  if (why)
+    console.error(
+      `vellum: ${ why }${ isLast ? '; this is the last good drawing' : '' }`,
+    );
   if (letters < READABLE_PX)
     console.error(
       `vellum: its words are ${ letters } px high, too small to read: take one section or part`,

@@ -146,8 +146,8 @@ const isClear = (desk: Desk, asked: Asked, corners: readonly Point[]) =>
         .every((solid) => isEnd(solid) || !isOn(line, solid, NEAR)) &&
       [ from, to ].every((end) => holds(end, from, to) || !isOn(line, end, 0)) &&
       desk.words
-        .near(line, WORDS_OFF)
-        .every((words) => !isOn(line, words, WORDS_OFF)) &&
+        .near(line, WORDS_CLEAR)
+        .every((words) => !isOn(line, words, WORDS_CLEAR)) &&
       desk.edges.near(line, APART).every((edge) => !isAlong(line, edge)) &&
       desk.lines
         .near(line, APART)
@@ -185,13 +185,13 @@ const findWay = (
   const both = around([ from, to ], 0);
   let folded: Point[] | undefined;
 
-  for (const [ reach, stub, isStrict ] of tries) {
+  for (const [ reach, stub, wordsOff ] of tries) {
     const way = searchIn(
       desk,
       asked,
       around([ both ], reach),
       stub,
-      isStrict,
+      wordsOff,
       sides,
     );
     // two ends nearer than their straight pieces are long: shorter ones have room
@@ -213,30 +213,35 @@ const isFolded = (way: readonly Point[]) =>
     return isBack && apart < FOLD;
   });
 const FOLD = 12;
-/** how far round the two ends, how long an arrow leaves its part straight, and whether it may lie on another when all else fails */
+/** a line this near to the words of another arrow touches them */
+const WORDS_OFF = 3;
+/** and nearer than this they read as its own */
+const WORDS_CLEAR = 10;
+/** how far round the two ends, how long an arrow leaves its part straight, and how far it stays off the words of others; with none it may lie on them and on other arrows, when all else fails */
 const TRIES: readonly (readonly [
   reach: number,
   stub: number,
-  isStrict: boolean,
+  wordsOff: number | undefined,
 ])[] = [
-  [ 160, 20, true ],
-  [ 600, 20, true ],
-  [ 600, 12, true ],
-  [ 3000, 12, true ],
-  [ 600, 12, false ],
-  [ 3000, 12, false ],
+  [ 160, 20, WORDS_CLEAR ],
+  [ 600, 20, WORDS_CLEAR ],
+  [ 600, 12, WORDS_CLEAR ],
+  [ 3000, 12, WORDS_OFF ],
+  [ 600, 12, undefined ],
+  [ 3000, 12, undefined ],
 ];
-const NEARBY = [[ 160, 12, true ]] as const;
+const NEARBY = [[ 160, 12, WORDS_CLEAR ]] as const;
 
 const searchIn = (
   desk: Desk,
   asked: Asked,
   area: Rect,
   stub: number,
-  isStrict: boolean,
+  wordsOff: number | undefined,
   sides?: readonly [number, number],
 ): Point[] | undefined => {
   const { arrow, from, to } = asked;
+  const isStrict = wordsOff !== undefined;
   const solids = desk.solids
     .near(area, 0)
     .filter(({ id }) => id !== arrow.from && id !== arrow.to);
@@ -320,7 +325,7 @@ const searchIn = (
   for (const one of [ ...solids, ...walls ]) charge(one, CLEAR, never);
 
   for (const one of desk.words.near(area, 0))
-    charge(one, WORDS_OFF, isStrict ? never : () => LIE);
+    charge(one, wordsOff ?? WORDS_OFF, isStrict ? never : () => LIE);
 
   for (const one of foreign) charge(one, 0, (length) => length);
 
@@ -373,8 +378,8 @@ const searchIn = (
       walls.every((wall) => !isOn(line, wall, 0)) &&
       (!isStrict ||
         (desk.words
-          .near(line, WORDS_OFF)
-          .every((words) => !isOn(line, words, WORDS_OFF)) &&
+          .near(line, wordsOff)
+          .every((words) => !isOn(line, words, wordsOff)) &&
           desk.lines
             .near(line, APART)
             .every((other) => isFork(other, arrow) || !isAlong(line, other))))
@@ -553,7 +558,11 @@ const wordsBeside = (
     desk.lines.near(one, 2).length === 0 &&
     pieces.every((piece) => !isOn(piece, one, 2));
   const free = spots.filter(isFree);
-  const best = free.find((one) => desk.edges.near(one, 2).length === 0);
+  const clear = free.filter((one) => desk.edges.near(one, 2).length === 0);
+  // nearer to another arrow than to its own they read as that one's words
+  const best =
+    clear.find((one) => desk.lines.near(one, WORDS_CLEAR).length === 0) ??
+    clear[ 0 ];
   if (best) return { ...best, isFree: true };
   const [ longest ] = pieces;
   const [ shape ] = shapes;
@@ -754,7 +763,6 @@ const NEAR = 4;
 const CLEAR = 8;
 /** two lines nearer than this read as one */
 const APART = 6;
-const WORDS_OFF = 3;
 /** lines beside a part an arrow may take, from the nearest on */
 const LANES = [ 12, 22, 32 ];
 /** among more parts than this one line beside each is choice enough, and nobody waits */

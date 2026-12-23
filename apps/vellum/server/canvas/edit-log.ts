@@ -7,7 +7,7 @@ import { canvasEdit, canvasPart, partId } from '../../wire/index.ts';
 import type { CanvasEdit } from '../../wire/index.ts';
 import { appendLines, parseLines } from '../lines/index.ts';
 import { highestOf } from './edit.ts';
-import type { Change } from './edit.ts';
+import type { Change, Highest } from './edit.ts';
 
 /**
  * The edits of one canvas, in the order they were asked for: a line before an
@@ -85,12 +85,13 @@ export const logDone = (path: string, edit: string) =>
 export const logDropped = (path: string, edit: string, why: string) =>
   append(path, { edit, kind: 'dropped', why });
 
-/** the highest numbers ever given, but for one edit's own: done again, it may have its first number back */
-export const givenBut = (edits: Edits, id?: string) =>
+/** the highest numbers ever given or `seen` in the file, but for one edit's own: done again, it may have its first number back */
+export const givenBut = (edits: Edits, seen: Highest, id?: string) =>
   highestOf(
     [ ...edits ].flatMap(([ other, { changes }]) =>
       other === id ? [] : changes.map((change) => change.id),
     ),
+    seen,
   );
 
 /** the edit an undo means: the one it names, else the last one nobody gave back */
