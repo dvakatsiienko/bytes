@@ -34,6 +34,7 @@ import { appendLog, roundPath } from './log-file.ts';
 import {
   isLatest,
   isTakenBackByNote,
+  notesIn,
   readReplyOf,
   stagedOf,
   standingOf,
@@ -111,9 +112,27 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
     checkApplied(thread, input);
 
   const standing = standingOf(thread?.replies ?? []);
-  const over = notesOf(thread).filter(
-    (id) => input.over?.includes(id) && !before.sentReplies.has(id),
+  const notes = notesIn(thread?.replies ?? []).map(({ id }) => id);
+  // he may change one that said again what the note before it said, and only that one stands
+  const changes = new Set(
+    input.over?.map((id) => {
+      const reply = thread?.replies.find((one) => one.id === id);
+
+      return (reply?.kind === 'answer' && reply.sameAs) || id;
+    }),
   );
+  const over = notes.filter((id) => changes.has(id));
+  // one nobody was told of may have changed one the designer has: this line names that too, for the file between can go
+  const told = [
+    ...new Set(
+      over.flatMap((id) => {
+        if (before.sentReplies.has(id)) return [ id ];
+        const reply = thread?.replies.find((one) => one.id === id);
+
+        return (reply?.kind === 'answer' && reply.over) || [];
+      }),
+    ),
+  ];
   const choice =
     input.pick === null
       ? standing
@@ -124,8 +143,7 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
     choice.pick !== standing.pick ||
     choice.youDecide !== standing.youDecide;
   const ready = input.isReady ?? (standing.ready && !isChanged);
-  const hasNotes =
-    note !== '' || notesOf(thread).some((id) => !over.includes(id));
+  const hasNotes = note !== '' || notes.length > over.length;
   if (ready && choice.pick === null && !choice.youDecide && !hasNotes)
     throw new InputError(
       `${ input.id } has nothing to tick: no pick and no note`,
@@ -146,11 +164,12 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
         id:       (isKnown ? undefined : input.key) ?? randomUUID(),
         kind:     'answer',
         note,
-        ...(over.length > 0 ? { over } : {}),
+        ...(over.length > 0 ? { over: [ ...new Set([ ...told, ...over ]) ] } : {}),
         pick:     choice.pick,
         question: ask.question,
         ready,
         rev:      revisionOf(html),
+        ...(told.length > 0 ? { told } : {}),
         ...(choice.youDecide ? { youDecide: true } : {}),
       },
     ]);
@@ -172,11 +191,6 @@ const handOverIfLast = async (
   else if (input.sendNow)
     await handOver(jobDir, asks, after, moved, 'send to designer');
 };
-
-const notesOf = (thread: Thread | undefined) =>
-  thread?.replies.flatMap((reply) =>
-    reply.kind === 'answer' && reply.note !== '' ? [ reply.id ] : [],
-  ) ?? [];
 
 /** the line a press left when it was heard before */
 const heardIn = (log: JobLog, key: string | undefined) => {
@@ -287,7 +301,15 @@ const withTakenBack = async (
     const last = thread.replies.at(-1);
 
     return last?.kind === 'answer' && isTakenBackByNote(log, thread, all)
-      ? [{ ...last, ...lineOf('dima', asks.round), note: '', over: undefined }]
+      ? [
+          {
+            ...last,
+            ...lineOf('dima', asks.round),
+            note: '',
+            over: undefined,
+            told: undefined,
+          },
+        ]
       : [];
   });
   if (lines.length === 0) return log;

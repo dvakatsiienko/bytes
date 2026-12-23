@@ -33,17 +33,22 @@ export const typeDraft = (job: string, ask: AskView, text: string) => {
       job,
       key:      crypto.randomUUID(),
       ...(over?.length ? { over } : {}),
+      ...(before?.edits ? { edits: before.edits } : {}),
       question: ask.question,
       text,
     });
 };
 
-/** they went as a comment; the notes they began as stay out of the line */
-export const emptyDraft = (name: string, draft: Draft) => {
+/** they went as a comment; the notes they began as stay out of the line, and one he gave stands as it was */
+export const emptyDraft = (name: string, draft: Draft, ask: AskView) => {
   if (draftOf(name)?.key !== draft.key) return;
-  if (draft.over)
-    notes.set(name, { ...draft, key: crypto.randomUUID(), text: '' });
-  else dropDraft(name);
+  const over = inLine({ ...ask, isMoved: false }).flatMap(({ id }) =>
+    draft.over?.includes(id) && id !== draft.edits ? [ id ] : [],
+  );
+  if (over.length > 0) {
+    const { edits: _, ...rest } = draft;
+    notes.set(name, { ...rest, key: crypto.randomUUID(), over, text: '' });
+  } else dropDraft(name);
 };
 
 /** notes of an open ask that the server has and no handover took: said with no tick, or taken back, they are his to change */
@@ -51,6 +56,48 @@ const inLine = (ask: AskView) =>
   ask.state === 'open' && !ask.isMoved
     ? (ask.answer?.notes ?? []).filter(({ isSent }) => isSent === false)
     : [];
+
+/** the given note he changes in the line */
+export const editedIn = (ask: AskView, draft: Draft | undefined) =>
+  ask.answer?.notes.find(({ id }) => id === draft?.edits);
+
+/** a note he gave comes back into the line, before what he typed there already; what he gave stands until his tick. False when that note is no more */
+export const editNote = (
+  job: string,
+  ask: AskView,
+  id: string,
+  more = lineOf(ask, draftOf(draftKey(job, ask))),
+) => {
+  const note = ask.answer?.notes.find((one) => one.id === id);
+  if (!note) return false;
+  // what stands in the line already keeps the notes it began as
+  const over =
+    draftOf(draftKey(job, ask))?.over ?? inLine(ask).map((one) => one.id);
+  notes.set(draftKey(job, ask), {
+    ask:      ask.id,
+    board:    ask.board,
+    job,
+    key:      crypto.randomUUID(),
+    edits:    id,
+    over:     [ ...new Set([ id, ...over ]) ],
+    question: ask.question,
+    text:     more.trim() === '' ? note.text : `${ note.text }\n${ more }`,
+  });
+
+  return true;
+};
+
+/** words in the line that wait for his tick: typed, said with no tick, or a given note that is not as it was */
+export const isUnticked = (ask: AskView, draft: Draft | undefined) => {
+  const edited = editedIn(ask, draft);
+  // with more than that note in the line some of it was never ticked, and rubbed out it is a change too
+  if (edited && draft && !ask.isMoved)
+    return (
+      (draft.over?.length ?? 0) > 1 || draft.text.trim() !== edited.text.trim()
+    );
+
+  return lineOf(ask, draft).trim() !== '';
+};
 
 /** what stands in the line of an ask */
 export const lineOf = (ask: AskView, draft: Draft | undefined) =>
@@ -70,10 +117,12 @@ export interface Draft {
   ask:      string;
   /** a draft from before this was kept has none */
   board?:   string;
+  /** the note he gave and pressed «edit» on */
+  edits?:   string;
   job:      string;
   /** the id the saved line will carry */
   key:      string;
-  /** the notes of the server that these words began as */
+  /** the notes that these words began as */
   over?:    readonly string[];
   question: string;
   text:     string;

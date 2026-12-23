@@ -181,11 +181,20 @@ const withPress = (
   const kept =
     over.length === 0 || isStopped(press)
       ? before.notes
-      : before.notes.filter(({ id, isSent }) => isSent || !over.includes(id));
+      : before.notes.filter(({ id }) => !over.includes(id));
   const notes =
     note.trim() === '' || kept.some(({ id }) => id === press.id)
       ? kept
-      : [ ...kept, { at: press.at, id: press.id, text: note }];
+      : [
+          ...kept,
+          {
+            at:   press.at,
+            id:   press.id,
+            // a refused one is not the server's, so no words can take its place there
+            ...(isStopped(press) ? {} : { isSent: false }),
+            text: note,
+          },
+        ];
   // refused, it changed nothing; its words are still shown where he wrote them
   if (isStopped(press))
     return notes === before.notes

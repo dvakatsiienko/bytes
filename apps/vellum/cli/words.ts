@@ -1,4 +1,10 @@
-import { standingOf, stateOf, versionsOf } from '../server/store/index.ts';
+import {
+  isEdit,
+  notesIn,
+  standingOf,
+  stateOf,
+  versionsOf,
+} from '../server/store/index.ts';
 import type { Log, Reply, Thread } from '../server/store/index.ts';
 import { answeredIn } from '../wire/index.ts';
 import type { AskView, JobView } from '../wire/index.ts';
@@ -19,27 +25,31 @@ export const describeHandover = (
   const answers = log.threads.flatMap((thread) => {
     const last = thread.replies.findLastIndex((reply) => given.has(reply.id));
     if (last === -1) return [];
-    const now = standingOf(thread.replies.slice(0, last + 1));
     // a note of his line that no handover took says nothing of what the designer knows
     const first = thread.replies.findIndex((reply) => given.has(reply.id));
     const told = thread.replies.findLastIndex((reply) =>
       givenBefore.has(reply.id),
     );
-    const before = standingOf(
-      thread.replies.slice(0, told === -1 ? first : told + 1),
-    );
+    const until = thread.replies.slice(0, last + 1);
+    const since = thread.replies.slice(0, told === -1 ? first : told + 1);
+    // a note he took back with its tick was left out of what went
+    const hasNotes = (said: readonly Reply[]) =>
+      notesIn(said.filter(({ id }) => given.has(id) || givenBefore.has(id)))
+        .length > 0;
+    const now = standingOf(until);
+    const before = standingOf(since);
     const replies = thread.replies.filter((reply) => given.has(reply.id));
     const { ready } = now;
-    const choice = choiceOf(now);
+    const choice = choiceOf(now, hasNotes(until));
     const open = choice ? `${ choice }, picked and not ticked` : undefined;
     const isTakenBack =
       before.ready || replies.some((reply) => reply.kind === 'reopen');
     const taken =
-      open && choice !== choiceOf(before)
+      open && choice !== choiceOf(before, hasNotes(since))
         ? `taken back, now ${ open }`
         : 'taken back, open again';
     const standing = ready
-      ? (choice ?? 'answered by its notes')
+      ? (choice ?? 'answered')
       : isTakenBack
         ? taken
         : (open ?? 'still open, a note only');
@@ -55,11 +65,7 @@ export const describeHandover = (
       ready,
       text: [
         `  ${ name }: ${ standing } — ${ questionOf(thread) }`,
-        ...replies.flatMap((reply) =>
-          reply.kind === 'answer' && reply.note !== ''
-            ? [ `    note: ${ indent(reply.note, 10) }` ]
-            : [],
-        ),
+        ...replies.flatMap((reply) => describeNote(log, thread, reply)),
       ].join('\n'),
     };
   });
@@ -81,6 +87,45 @@ export const describeHandover = (
       : []),
   ];
 };
+
+/** a note as the designer reads it: a changed one by that name, with the words it knew it by */
+const describeNote = (log: Log, thread: Thread, reply: Reply) => {
+  if (reply.kind !== 'answer') return [];
+  const { note, over = [] } = reply;
+  const before = thread.replies
+    .flatMap((one) =>
+      one.kind === 'answer' && over.includes(one.id)
+        ? [ `«${ startOf(one.note) }»` ]
+        : [],
+    )
+    .join(', ');
+  if (note === '')
+    return before === '' ? [] : [ `    note taken away: ${ before }` ];
+
+  return [
+    `    note${ before && `, changed, before it was ${ before }` }: ${ indent(note, 10) }`,
+    ...(isChangedSince(log, thread, reply)
+      ? [
+          '    he changed or took away this note since: a later handover says how',
+        ]
+      : []),
+  ];
+};
+
+const startOf = (note: string) => {
+  const line = note.replaceAll(/\s+/gu, ' ');
+
+  return line.length > 60 ? `${ line.slice(0, 59) }…` : line;
+};
+
+/** the designer was given other words in its place */
+const isChangedSince = (log: Log, thread: Thread, { id }: Reply) =>
+  thread.replies.some(
+    (reply) =>
+      reply.kind === 'answer' &&
+      reply.over?.includes(id) &&
+      log.sentReplies.has(reply.id),
+  );
 
 /** the asks with no pin on their board: the answers no handover can take, and the open ones dima cannot answer */
 export const describePinless = (
@@ -145,7 +190,7 @@ export const findThreads = (log: Log, filter: RepliesFilter) =>
       thread.question,
       ...thread.replies.map((reply) =>
         reply.kind === 'answer'
-          ? `${ choiceOf(reply) ?? '' }\n${ reply.note }`
+          ? `${ choiceOf(reply, reply.note !== '') ?? '' }\n${ reply.note }`
           : '',
       ),
     ].some((text) => text.toLowerCase().includes(words));
@@ -160,31 +205,47 @@ export const describeThread = (log: Log, thread: Thread) => {
   return [
     `${ thread.ask }, round ${ thread.round }, ${ standing } — ${ questionOf(thread) }`,
     ...thread.replies
+      .map((reply, index) => ({
+        hasNotes: notesIn(thread.replies.slice(0, index + 1)).length > 0,
+        reply,
+      }))
       .toReversed()
       .map(
-        (reply) =>
-          `  ${ clockOf(reply.at) }  ${ describeReply(reply) }${ log.sentReplies.has(reply.id) ? '' : ' (not sent yet)' }`,
+        ({ hasNotes, reply }) =>
+          `  ${ clockOf(reply.at) }  ${ describeReply(reply, hasNotes) }${ log.sentReplies.has(reply.id) ? '' : ' (not sent yet)' }`,
       ),
   ].join('\n');
 };
 
-/** the pick in its own words; undefined for none */
-const choiceOf = (said: {
-  pick:       string | null;
-  youDecide?: boolean | undefined;
-}) => {
-  if (said.youDecide) return 'you decide';
+/** the pick in its own words; undefined for none. With no option picked and a note, the note is what he picked, «you decide» or not */
+const choiceOf = (
+  said: {
+    pick:       string | null;
+    ready:      boolean;
+    youDecide?: boolean | undefined;
+  },
+  hasNotes: boolean,
+) => {
+  if (said.pick !== null) return `«${ said.pick }»`;
+  if (hasNotes && (said.ready || said.youDecide)) return 'his own answer';
 
-  return said.pick === null ? undefined : `«${ said.pick }»`;
+  return said.youDecide ? 'you decide' : undefined;
 };
 
-const describeReply = (reply: Reply) => {
+const describeReply = (reply: Reply, hasNotes: boolean) => {
   if (reply.kind === 'reopen') return 'reopened';
-  const note = reply.note === '' ? '' : `note: ${ indent(reply.note, 20) }`;
-  const choice = choiceOf(reply);
+  const note = (() => {
+    if (reply.note === '') return isEdit(reply) ? 'his note taken away' : '';
+
+    return `${ isEdit(reply) ? 'note, changed' : 'note' }: ${ indent(reply.note, 20) }`;
+  })();
+  const choice = choiceOf(reply, hasNotes);
   if (!choice)
     return (
-      note || (reply.ready ? 'the notes are the answer' : 'no pick, not ticked')
+      note ||
+      (reply.ready
+        ? 'ticked, with words he changed before you had them'
+        : 'no pick, not ticked')
     );
 
   return `${ choice }${ reply.ready ? '' : ', not ticked' }${ note && ` + ${ note }` }`;

@@ -6,6 +6,7 @@ import {
   hasChoice,
   isLastOpen,
   isLocked,
+  isOwnAnswer,
   nextOpenAsk,
 } from '@/asks/ask-order.ts';
 import { useReadAsks } from '@/asks/client.ts';
@@ -13,7 +14,10 @@ import type { Draft } from '@/asks/drafts.ts';
 import {
   draftKey,
   draftOf,
+  dropDraft,
+  editedIn,
   emptyDraft,
+  isUnticked,
   lineOf,
   notesBeside,
   settleDraft,
@@ -22,7 +26,10 @@ import { navigate, UNREAD_MS } from '@/nav';
 import { addPress, isPressed, noteAsComment } from '@/outbox';
 
 /** every way an ask is saved: a pick, a tick, and for one with no pin a comment. The words of the line go with the tick alone */
-export const useSaveAnswer = (job: JobView) => {
+export const useSaveAnswer = (
+  job: JobView,
+  onTicked: (ask: AskView, note: string | undefined) => void,
+) => {
   const jobName = job.name;
   const readAsks = useReadAsks(jobName);
 
@@ -60,7 +67,7 @@ export const useSaveAnswer = (job: JobView) => {
     );
   };
 
-  /** its words, unless a press has them already */
+  /** the words he typed there, unless a press has them already */
   const typedOn = (ask: AskView) => {
     const draft = draftOf(draftKey(jobName, ask));
 
@@ -87,12 +94,13 @@ export const useSaveAnswer = (job: JobView) => {
         }),
         job: jobName,
       },
-      () => emptyDraft(draftKey(jobName, ask), draft),
+      () => emptyDraft(draftKey(jobName, ask), draft, ask),
     );
   };
 
+  /** words that wait for his tick */
   const hasWords = (ask: AskView) =>
-    lineOf(ask, draftOf(draftKey(jobName, ask))).trim() !== '';
+    isUnticked(ask, draftOf(draftKey(jobName, ask)));
 
   const isLast = (ask: AskView) => isLastOpen(job.asks, ask, hasWords);
 
@@ -111,19 +119,38 @@ export const useSaveAnswer = (job: JobView) => {
   /** picks it, or takes the pick back when it is the one in force */
   const pick = (ask: AskView, choice: number | 'you decide') => {
     if (isUnread(ask)) return;
-    save(ask, { pick: choiceOf(standing(ask)) === choice ? 'none' : choice });
+    const now = standing(ask);
+    // his note lit it: taken back, the ask is open and the note stays
+    const inLine = draftOf(draftKey(jobName, now));
+    const isRubbedOut =
+      lineOf(now, inLine).trim() === '' &&
+      notesBeside(now, inLine).length === 0;
+    if (choice === 'you decide' && isOwnAnswer(now) && !isRubbedOut)
+      save(now, { isReady: false });
+    else save(ask, { pick: choiceOf(now) === choice ? 'none' : choice });
   };
 
   /** what stands is ready; with nothing said yet, the recommendation is. Then the next one that waits for him opens */
   const tick = (pressed: AskView, sendNow: boolean) => {
     const ask = standing(pressed);
     const asks = readAsks();
+    const name = draftKey(jobName, ask);
+    const edited = editedIn(ask, draftOf(name));
+    // opened to change and left as it was: there is nothing new in it
+    if (edited && !hasWords(ask)) dropDraft(name);
     const draft = typedOn(ask);
+    const inLine = draftOf(name);
     const isSaid =
       hasChoice(ask) ||
-      hasWords(ask) ||
-      notesBeside(ask, draftOf(draftKey(jobName, ask))).length > 0;
-    if (isUnread(ask) || (!isSaid && ask.recommend === undefined)) return;
+      lineOf(ask, inLine).trim() !== '' ||
+      notesBeside(ask, inLine).length > 0;
+    if (isUnread(ask)) return;
+    // an answer he rubbed out is not the recommended one
+    if (
+      !isSaid &&
+      (edited || ask.recommend === undefined || ask.state !== 'open')
+    )
+      return;
     save(
       ask,
       {
@@ -139,6 +166,7 @@ export const useSaveAnswer = (job: JobView) => {
       },
       draft,
     );
+    onTicked(ask, draft?.text.trim() ? draft.key : edited?.id);
     const next = nextOpenAsk(readAsks(), ask.id);
     if (!next) return;
     openedRef.current = { at: performance.now(), id: next };

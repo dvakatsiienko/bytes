@@ -9,8 +9,9 @@ import { useHold } from '@/asks/use-hold.ts';
 /** the tick beside the line: a tap makes the ask ready or takes that back, a hold sends it now */
 export const TickButton = (props: TickButtonProps) => {
   // words in the line are not in the answer yet, so the next press ticks them too
-  const isTicked = props.ask.state !== 'open' && !props.hasDraft;
-  const isDone = isSent(props.ask) && !props.hasDraft;
+  const isAsGiven = !(props.hasDraft || props.isEditing);
+  const isTicked = props.ask.state !== 'open' && isAsGiven;
+  const isDone = isSent(props.ask) && isAsGiven;
   const press = () => (isTicked ? props.onUntick() : props.onTick(false));
   const { fillRef, handlePointerDown } = useHold(
     JSON.stringify([ props.ask.id, props.ask.state, props.ask.answer ]),
@@ -31,9 +32,9 @@ export const TickButton = (props: TickButtonProps) => {
       props.ask.answer?.sentPick !== undefined &&
       !(hasChoice(props.ask) || props.hasDraft);
 
-    return props.isLast && props.canTick && !isTakenBack
-      ? 'send the round'
-      : 'tick';
+    if (!props.isLast || !props.canTick || isTakenBack) return 'tick';
+
+    return props.ask.state === 'open' ? 'send the round' : 'send the change';
   })();
 
   return (
@@ -70,14 +71,16 @@ export const TickButton = (props: TickButtonProps) => {
 };
 
 export interface TickButtonProps {
-  ask:      AskView;
+  ask:       AskView;
   /** something is picked or written */
-  canTick:  boolean;
-  hasDraft: boolean;
+  canTick:   boolean;
+  hasDraft:  boolean;
+  /** a note he gave is back in the line, changed or not yet */
+  isEditing: boolean;
   /** the line that says why the tick is off */
-  hintId:   string;
+  hintId:    string;
   /** its tick sends the round */
-  isLast:   boolean;
-  onTick:   (sendNow: boolean) => void;
-  onUntick: () => void;
+  isLast:    boolean;
+  onTick:    (sendNow: boolean) => void;
+  onUntick:  () => void;
 }

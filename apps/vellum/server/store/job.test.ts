@@ -222,7 +222,7 @@ describe('notes', () => {
     expect([ ask?.state, ask?.answer?.notes.length ]).toEqual([ 'open', 1 ]);
   });
 
-  it('put words he changed in the place of the ones he had not ticked, and of none the designer has', async () => {
+  it('put words he changed in the place of the old ones, one the designer has too', async () => {
     await writeAnswer(job, {
       id:      'ask-1',
       isReady: true,
@@ -244,7 +244,7 @@ describe('notes', () => {
       pick:    null,
     });
     const after = (await readJob(job)).asks[ 0 ]?.answer?.notes ?? [];
-    expect(after.map(({ text }) => text)).toEqual([ 'told', 'whole' ]);
+    expect(after.map(({ text }) => text)).toEqual([ 'whole' ]);
   });
 
   it('stay his when the answer they were under is taken back and that is sent', async () => {

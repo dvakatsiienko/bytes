@@ -27,6 +27,8 @@
 #   bar <port>                  who listens, where each comment stands, what is not sent, a dead server; its own server
 #   full <port>                 a browser with no room left: two tabs on one job, words an older build left, a disk slow or silent
 #   undo <port>                 a click anywhere on a closed row, the panel put away, `r`, and what he took back or threw away
+#   edit <port>                 a note he gave, changed: before and after the designer read it, rubbed out, put back; a note alone and
+#                               «you decide»; words pasted after the tick
 #   way <port>                  the way through a round: the next one that waits, the keys after a click on a board, where the
 #                               view goes, a job's bare link; two servers, <port> and the one above it
 #   line <port>                 the line from the panel to the open ask's spot, read in every frame of a drag at three zooms
@@ -306,7 +308,7 @@ case "${1:-}" in
     post answer '{"id":"ask-2","isReady":true,"pick":0,"note":""}'
     while [ $(($(date +%s) - start)) -lt 5 ] && ! grep -q 'handed over' "${log}"; do sleep 0.2; done
     woke=$(($(date +%s) - start))
-    [ "${early}" = 0 ] && grep -q 'handed over (all answered): 2 answers' "${log}" && grep -q 'ask-1@2: answered by its notes — ' "${log}" && grep -q 'note: kit probe' "${log}" \
+    [ "${early}" = 0 ] && grep -q 'handed over (all answered): 2 answers' "${log}" && grep -q 'ask-1@2: his own answer — ' "${log}" && grep -q 'note: kit probe' "${log}" \
       && pass "the designer wakes once per round: nothing on the first answer, one block of 2 answers ${woke} s after the last" \
       || fail 'the designer wakes once per round' "early ${early}: $(tr '\n' ' ' < "${log}" | cut -c1-240)"
 
@@ -702,7 +704,7 @@ case "${1:-}" in
     exit $((fails > 0))
     ;;
 
-  comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | full | words)
+  comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | edit | full | words)
     port=${2:?port}
     probe=$1
     part() {
@@ -715,7 +717,7 @@ case "${1:-}" in
       "$0" stop "${again:-${pid}}" "${job}" >/dev/null
       return "${code}"
     }
-    case "${probe}" in comments) parts=(talk boards) ;; comment-pictures) parts=(line lost) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; full) parts=(tabs disk late) ;; *) parts=(all) ;; esac
+    case "${probe}" in comments) parts=(talk boards) ;; comment-pictures) parts=(line lost) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; edit) parts=(given late) ;; full) parts=(tabs disk late) ;; *) parts=(all) ;; esac
     runs=()
     for index in "${!parts[@]}"; do part "${parts[${index}]}" $((port + index)) & runs+=($!); done
     for run in "${runs[@]}"; do wait "${run}" || fails=1; done

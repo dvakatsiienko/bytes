@@ -6,7 +6,12 @@ import { CheckIcon, MapPinOffIcon } from 'lucide-react';
 import type { BoardView } from '../../wire/index.ts';
 import { boardPath, commentPath } from '../../wire/index.ts';
 import { AskLink } from '@/asks/ask-link';
-import { ignoreRepeat, isLocked, isSent } from '@/asks/ask-order.ts';
+import {
+  ignoreRepeat,
+  isLocked,
+  isOwnAnswer,
+  isSent,
+} from '@/asks/ask-order.ts';
 import { reopenAsk } from '@/asks/client.ts';
 import { NoteLine } from '@/asks/note-line';
 import { clockOf } from '@/clock';
@@ -50,6 +55,18 @@ export const Ask = (props: AskProps) => {
         { props.unsavedNotes.has(note.id) ? (
           <span className = 'ml-2 text-xs text-destructive'>not saved yet</span>
         ) : null }
+        { isLocked(props.ask) ||
+        props.edited ||
+        note.isSent === undefined ? null : (
+          <Button
+            aria-label = { `edit your note: ${ note.text.slice(0, 60) }` }
+            className = '-my-1 ml-1 h-7 scroll-mb-40 px-2 text-xs text-muted-foreground'
+            size = 'sm'
+            variant = 'ghost'
+            onClick = { () => props.onEdit(note.id) }>
+            edit
+          </Button>
+        ) }
       </li>
     );
   });
@@ -123,8 +140,10 @@ export const Ask = (props: AskProps) => {
         <Choice
           digit = { 0 }
           isDisabled = { isLocked(props.ask) }
-          isPicked = { props.ask.answer?.youDecide === true }
           isSent = { sentPick === 'you decide' }
+          isPicked = {
+            props.ask.answer?.youDecide === true || isOwnAnswer(props.ask)
+          }
           onPick = { () => props.onPick('you decide') }>
           you decide
         </Choice>
@@ -143,11 +162,14 @@ export const Ask = (props: AskProps) => {
       ) : null }
       <NoteLine
         ask = { props.ask }
+        edited = { props.edited }
         hasBoard = { props.board !== undefined }
         isLast = { props.isLast }
+        isUnticked = { props.isUnticked }
         line = { props.line }
         notes = { props.notes }
         onComment = { props.onComment }
+        onPutBack = { props.onPutBack }
         onTick = { props.onTick }
         onType = { props.onType }
         onUntick = { props.onUntick }
@@ -176,6 +198,8 @@ interface AskProps extends Omit<ComponentProps<typeof NoteLine>, 'hasBoard'> {
   board:        BoardView | undefined;
   /** the job's name, the first segment of every link */
   job:          string;
+  /** a note he gave goes back into the line, to be changed */
+  onEdit:       (note: string) => void;
   onPick:       (choice: number | 'you decide') => void;
   /** something he pressed on it did not reach the server */
   isUnsaved:    boolean;

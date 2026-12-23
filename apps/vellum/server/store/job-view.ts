@@ -20,6 +20,7 @@ import { readJobLog } from './job-log.ts';
 import { repliesDir } from './log-file.ts';
 import {
   lastSentOf,
+  notesIn,
   stagedOf,
   standingOf,
   threadOf,
@@ -152,25 +153,20 @@ const answerOf = (log: Log, thread: Thread, ask: Ask): Answer => {
   const { pick, youDecide } = standingOf(thread.replies);
   const index = pick === null ? -1 : ask.options.indexOf(pick);
   const sent = lastSentOf(log, thread);
-  // -1 for his notes alone, or for one the designer took away since
+  // -1 for one the designer took away since
   const sentIndex = ask.options.findIndex((option) => option === sent?.pick);
 
   return {
-    notes: thread.replies.flatMap((reply) =>
-      reply.kind === 'answer' && reply.note !== ''
-        ? [
-            {
-              at:     reply.at,
-              id:     reply.id,
-              isSent: log.sentReplies.has(reply.id),
-              text:   reply.note,
-            },
-          ]
-        : [],
-    ),
+    notes: notesIn(thread.replies).map(({ at, id, note }) => ({
+      at,
+      id,
+      isSent: log.sentReplies.has(id),
+      text:   note,
+    })),
     pick:     index === -1 ? null : index,
     picked:   pick,
-    sentPick: sent?.youDecide ? 'you decide' : sent && sentIndex,
+    // his note alone lights the same key
+    sentPick: sent?.pick === null ? 'you decide' : sent && sentIndex,
     youDecide,
   };
 };

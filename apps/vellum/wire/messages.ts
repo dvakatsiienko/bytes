@@ -21,7 +21,7 @@ export const answerBody = z.object({
   key:         pressKey,
   /** a note to add to the thread, or '' for none */
   note:        z.string(),
-  /** the notes these words stand in for: he said them with no tick, had them back in the line and may have changed them */
+  /** the notes these words stand in for: they stood in the line and he changed them, whether the designer has them or not */
   over:        z.array(z.string()).optional(),
   /** words he typed under another ask, not ticked, hold the round: this tick closes nothing */
   isRoundKept: z.boolean().optional(),
@@ -101,13 +101,13 @@ export interface Cleared {
 
 /** where an ask's answer stands now */
 export interface Answer {
-  /** `isSent`: a handover took it; one that none took stands in the line again while the ask is open */
+  /** the ones in force; `isSent`: a handover took it, so a change of it is told as one. Undefined for one the server refused */
   notes:     { at: string; id: string; isSent?: boolean; text: string }[];
   /** index into today's `options`; null for no pick, or one the designer took away */
   pick:      number | null;
   /** the picked option's words */
   picked:    string | null;
-  /** what the designer was given last, as an index into `options`, -1 for none of them, or in the two words, and undefined when it was given none; it stays when he takes the answer back */
+  /** what the designer was given last, as an index into `options`, -1 for one that is none any more, or in the two words, for his note alone too, and undefined when it was given none; it stays when he takes the answer back */
   sentPick?: number | 'you decide' | undefined;
   /** he leaves the choice to the designer */
   youDecide: boolean;

@@ -279,7 +279,7 @@ check(
   'sent with nobody there: «saved. the designer gets it when they are back», and no «nobody listens» beside it, also once more waits',
   kept.includes('saved. the designer gets it when they are back') &&
     !kept.includes('nobody listens') &&
-    more.includes('what you sent is saved') &&
+    more.includes('what you sent before is saved, the rest is not sent yet') &&
     !more.includes('nobody listens'),
   kept.slice(-200),
   more.slice(-200),

@@ -8,7 +8,7 @@ import type { AskView, JobView } from '../../wire/index.ts';
 import { Arrival } from '@/arrival';
 import { hasChoice, isLocked, isSent, openCountOf } from '@/asks/ask-order.ts';
 import { sendToDesigner } from '@/asks/client.ts';
-import { draftKey, lineOf, useDrafts } from '@/asks/drafts.ts';
+import { draftKey, isUnticked, useDrafts } from '@/asks/drafts.ts';
 import { isStopped, onTheWayOf, unsavedOf, useOutbox } from '@/outbox';
 
 /**
@@ -32,8 +32,7 @@ export const RoundBar = (props: RoundBarProps) => {
   const drafts = useDrafts();
   const hasWordsLeft = props.job.asks.some(
     (ask) =>
-      !isLocked(ask) &&
-      lineOf(ask, drafts[ draftKey(props.job.name, ask) ]).trim() !== '',
+      !isLocked(ask) && isUnticked(ask, drafts[ draftKey(props.job.name, ask) ]),
   );
   const staged = stagedCountOf(props.job);
   // the button takes what was said until now, also what the server has not heard yet
@@ -203,7 +202,7 @@ const Listening = (props: {
       />
       <span className = 'max-md:sr-only'>
         { props.isSaved
-          ? 'what you sent is saved'
+          ? `what you sent ${ props.isAwaited ? 'before is saved, the rest is not sent yet' : 'is saved' }`
           : `nobody listens now${ props.isAwaited ? '; it waits here' : '' }` }
       </span>
     </p>
@@ -273,8 +272,8 @@ const Unticked = (props: {
   unsent: readonly string[];
 }) => {
   const drafts = useDrafts();
-  const worded = props.asks.filter(
-    (ask) => lineOf(ask, drafts[ draftKey(props.job, ask) ]).trim() !== '',
+  const worded = props.asks.filter((ask) =>
+    isUnticked(ask, drafts[ draftKey(props.job, ask) ]),
   );
   const picked = props.asks.filter(
     (ask) =>

@@ -31,7 +31,7 @@ const replySchema = z.discriminatedUnion('kind', [
     kind:      z.literal('answer'),
     /** '' for none */
     note:      z.string(),
-    /** earlier notes these words stand in for; an older build reads both */
+    /** earlier notes these words stand in for, one the designer has among them when he changed it; an older build reads both */
     over:      z.array(z.string()).optional(),
     /** the pick in force, by the option's own words: a note repeats it, so the line reads whole alone */
     pick:      z.string().nullable(),
@@ -39,6 +39,8 @@ const replySchema = z.discriminatedUnion('kind', [
     ready:     z.boolean(),
     /** the board's revision */
     rev:       z.string(),
+    /** the ones of `over` the designer had by then; written down, for a later handover can sit in an older round's file */
+    told:      z.array(z.string()).optional(),
     /** he leaves the choice to the designer; a field of its own, so no option can be mistaken for it */
     youDecide: z.boolean().optional(),
   }),
@@ -114,8 +116,6 @@ export const foldLog = (messages: readonly Message[]): Log => {
         }
         thread.question = message.question || thread.question;
         thread.round = message.round;
-        if (message.kind === 'answer' && message.over)
-          thread.replies = withoutNotes(thread.replies, message.over);
         thread.replies.push(message);
         break;
       }
@@ -167,6 +167,9 @@ export const foldLog = (messages: readonly Message[]): Log => {
     }
   }
 
+  for (const thread of threads)
+    thread.replies = withoutNotes(thread.replies, messages);
+
   return {
     delivered,
     // the files come round by round, and a late part can sit in an older round's file
@@ -177,13 +180,88 @@ export const foldLog = (messages: readonly Message[]): Log => {
   };
 };
 
-/** the server names in `over` only what no handover took */
-const withoutNotes = (replies: readonly Reply[], over: readonly string[]) =>
-  replies.map((reply) =>
-    reply.kind === 'answer' && over.includes(reply.id)
-      ? { ...reply, note: '' }
-      : reply,
-  );
+/**
+ * Words he changed before any handover took them were never said: they go, and only the new ones are left. Words the
+ * designer had by then stay as he said them, and `over` keeps their names: that is what makes the new ones a change to tell of.
+ */
+const withoutNotes = (
+  replies: readonly Reply[],
+  messages: readonly Message[],
+) => {
+  if (!replies.some((reply) => reply.kind === 'answer' && reply.over))
+    return [ ...replies ];
+
+  // another server can hand a note over while this one writes its change, and then the line does not say so
+  const isSentBefore = (id: string, reply: Reply) =>
+    replies.some((one) => one.id === id && one.round === reply.round) &&
+    messages
+      .slice(
+        0,
+        messages.findIndex((message) => message.id === reply.id),
+      )
+      .some(
+        (message) => message.kind === 'sent' && message.replies.includes(id),
+      );
+  const unsaid = new Set<string>();
+  const changed = new Map<string, Reply & { kind: 'answer' }>();
+
+  for (const reply of replies) {
+    if (reply.kind !== 'answer') continue;
+    // the words between were never heard: these change the ones before them
+    const over = [
+      ...new Set(
+        (reply.over ?? []).flatMap((id) => {
+          if (reply.told?.includes(id) || isSentBefore(id, reply)) return [ id ];
+          unsaid.add(id);
+
+          return changed.get(id)?.over ?? [];
+        }),
+      ),
+    ];
+    const [ first, ...more ] = over;
+    const isAsBefore =
+      first !== undefined &&
+      more.length === 0 &&
+      changed.get(first)?.note === reply.note;
+    changed.set(reply.id, {
+      ...reply,
+      note: isAsBefore ? '' : reply.note,
+      ...(reply.over && { over: isAsBefore ? [] : over }),
+      ...(isAsBefore && { sameAs: first }),
+    });
+  }
+
+  return replies.map((reply) => {
+    const now = changed.get(reply.id);
+    if (!now) return reply;
+
+    return unsaid.has(reply.id) ? { ...now, note: '', over: [] } : now;
+  });
+};
+
+/** the notes in force, each in the place of the ones it changed */
+export const notesIn = (replies: readonly Reply[]) => {
+  const notes: (Reply & { kind: 'answer' })[] = [];
+
+  for (const reply of replies) {
+    if (reply.kind !== 'answer') continue;
+    const at = notes.findIndex(({ id }) => reply.over?.includes(id));
+
+    for (const id of reply.over ?? []) {
+      const old = notes.findIndex((note) => note.id === id);
+      if (old !== -1) notes.splice(old, 1);
+    }
+
+    if (reply.note !== '')
+      notes.splice(at === -1 ? notes.length : at, 0, reply);
+  }
+
+  return notes;
+};
+
+/** words that change ones the designer has, or take them away */
+export const isEdit = (reply: Reply) =>
+  reply.kind === 'answer' && (reply.over ?? []).length > 0;
 
 /** never back to an older one: a handover can be printed twice */
 const readUpTo = (thread: Thread, id: string | undefined) => {
@@ -260,8 +338,8 @@ const toldOf = (log: Log, thread: Thread) => {
 const isSameStanding = (a: Standing, b: Standing) =>
   a.pick === b.pick && a.ready === b.ready && a.youDecide === b.youDecide;
 
-const hasNote = (replies: readonly Reply[]) =>
-  replies.some((reply) => reply.kind === 'answer' && reply.note !== '');
+const hasWords = (reply: Reply) =>
+  reply.kind === 'answer' && (reply.note !== '' || isEdit(reply));
 
 /**
  * The replies no handover took yet. What ends where the designer knows it is
@@ -274,7 +352,8 @@ export const stagedOf = (log: Log, thread: Thread) => {
   );
   const told = toldOf(log, thread) ?? standingOf([]);
 
-  return hasNote(staged) || !isSameStanding(told, standingOf(thread.replies))
+  return staged.some(hasWords) ||
+    !isSameStanding(told, standingOf(thread.replies))
     ? staged
     : [];
 };
@@ -308,9 +387,7 @@ export const isTakenBackByNote = (
 ) => {
   const last = stagedOf(log, thread).at(-1);
 
-  return (
-    isUnticked(thread, asks) && last?.kind === 'answer' && last.note !== ''
-  );
+  return isUnticked(thread, asks) && last !== undefined && hasWords(last);
 };
 
 /** what a handover takes of one: an answer taken back goes without the notes under it, which are in his line again */
@@ -322,7 +399,7 @@ export const takenFrom = (
   const staged = stagedOf(log, thread);
 
   return isUnticked(thread, asks)
-    ? staged.filter((reply) => reply.kind !== 'answer' || reply.note === '')
+    ? staged.filter((reply) => !hasWords(reply))
     : staged;
 };
 
@@ -344,7 +421,7 @@ export const isLatest = (log: Log, thread: Thread, id: string | undefined) => {
 
   return (
     index !== -1 &&
-    !hasNote(since) &&
+    !since.some(hasWords) &&
     !since.some((reply) => log.sentReplies.has(reply.id)) &&
     isSameStanding(
       standingOf(thread.replies.slice(0, index + 1)),
@@ -435,7 +512,10 @@ export const handoversFor = (
 };
 
 export type Message = z.infer<typeof messageSchema>;
-export type Reply = z.infer<typeof replySchema>;
+export type Reply = z.infer<typeof replySchema> & {
+  /** it says again what the note before it said, so that one stands; worked out by the fold, in no file */
+  sameAs?: string | undefined;
+};
 
 type Handover = Extract<Message, { kind: 'sent' }>;
 
