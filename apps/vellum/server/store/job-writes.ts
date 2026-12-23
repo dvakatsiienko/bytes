@@ -114,7 +114,17 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
   const standing = standingOf(thread?.replies ?? []);
   const notes = notesIn(thread?.replies ?? []).map(({ id }) => id);
   const over = notes.filter((id) => input.over?.includes(id));
-  const told = over.filter((id) => before.sentReplies.has(id));
+  // one nobody was told of may have changed one the designer has: this line names that too, for the file between can go
+  const told = [
+    ...new Set(
+      over.flatMap((id) => {
+        if (before.sentReplies.has(id)) return [ id ];
+        const reply = thread?.replies.find((one) => one.id === id);
+
+        return (reply?.kind === 'answer' && reply.over) || [];
+      }),
+    ),
+  ];
   const choice =
     input.pick === null
       ? standing
@@ -146,7 +156,7 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
         id:       (isKnown ? undefined : input.key) ?? randomUUID(),
         kind:     'answer',
         note,
-        ...(over.length > 0 ? { over } : {}),
+        ...(over.length > 0 ? { over: [ ...new Set([ ...told, ...over ]) ] } : {}),
         pick:     choice.pick,
         question: ask.question,
         ready,

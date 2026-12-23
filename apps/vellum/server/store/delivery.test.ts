@@ -364,6 +364,47 @@ describe('a handover', () => {
     ]);
   });
 
+  it('still tells a change as one once a round between is cleared, or another server sent it meanwhile', async () => {
+    const say = async (note: string, id = 'ask-1', isReady = true) =>
+      writeAnswer(job, {
+        id,
+        isReady,
+        note,
+        over: (await readJob(job)).asks
+          .find((one) => one.id === id)
+          ?.answer?.notes.map((one) => one.id),
+        pick: null,
+      });
+    const nextRound = (round: number) =>
+      writeAsks(round, [ ask('ask-1', 'x or y?'), ask('ask-2', 'and now?') ]);
+    await say('one');
+    await sendToDesigner(job);
+    nextRound(2);
+    await say('two');
+    nextRound(3);
+    await say('three');
+    await sendToDesigner(job);
+    // the file of the round between is gone
+    writeFileSync(join(job, 'replies/round-2.jsonl'), '');
+    expect((await printed()).join('\n')).toContain(
+      'note, changed, before it was «one»: three',
+    );
+    expect((await firstAsk())?.answer?.notes).toMatchObject([
+      { text: 'three' },
+    ]);
+
+    await say('four');
+    const path = join(job, 'replies/round-3.jsonl');
+    writeFileSync(
+      path,
+      readFileSync(path, 'utf8').replaceAll(/,"told":\[[^\]]*\]/gu, ''),
+    );
+    await sendToDesigner(job);
+    expect((await printed()).join('\n')).toContain(
+      'note, changed, before it was «three»: four',
+    );
+  });
+
   it('is not made by a note saved on leaving the line', async () => {
     await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
     await writeAnswer(job, {

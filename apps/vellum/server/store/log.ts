@@ -167,7 +167,8 @@ export const foldLog = (messages: readonly Message[]): Log => {
     }
   }
 
-  for (const thread of threads) thread.replies = withoutNotes(thread.replies);
+  for (const thread of threads)
+    thread.replies = withoutNotes(thread.replies, messages);
 
   return {
     delivered,
@@ -183,22 +184,40 @@ export const foldLog = (messages: readonly Message[]): Log => {
  * Words he changed before any handover took them were never said: they go, and only the new ones are left. Words the
  * designer had by then stay as he said them, and `over` keeps their names: that is what makes the new ones a change to tell of.
  */
-const withoutNotes = (replies: readonly Reply[]) => {
+const withoutNotes = (
+  replies: readonly Reply[],
+  messages: readonly Message[],
+) => {
   if (!replies.some((reply) => reply.kind === 'answer' && reply.over))
     return [ ...replies ];
 
+  // another server can hand a note over while this one writes its change, and then the line does not say so
+  const isSentBefore = (id: string, reply: Reply) =>
+    replies.some((one) => one.id === id && one.round === reply.round) &&
+    messages
+      .slice(
+        0,
+        messages.findIndex((message) => message.id === reply.id),
+      )
+      .some(
+        (message) => message.kind === 'sent' && message.replies.includes(id),
+      );
   const unsaid = new Set<string>();
   const changed = new Map<string, Reply & { kind: 'answer' }>();
 
   for (const reply of replies) {
     if (reply.kind !== 'answer') continue;
     // the words between were never heard: these change the ones before them
-    const over = (reply.over ?? []).flatMap((id) => {
-      if (reply.told?.includes(id)) return [ id ];
-      unsaid.add(id);
+    const over = [
+      ...new Set(
+        (reply.over ?? []).flatMap((id) => {
+          if (reply.told?.includes(id) || isSentBefore(id, reply)) return [ id ];
+          unsaid.add(id);
 
-      return changed.get(id)?.over ?? [];
-    });
+          return changed.get(id)?.over ?? [];
+        }),
+      ),
+    ];
     const [ first, ...more ] = over;
     const isAsBefore =
       first !== undefined &&
