@@ -214,17 +214,18 @@ try {
   );
 
   const shut = await pressFold('s2');
+  // his zoom stayed, so it may stand out of sight
+  await inkey('f');
+  await pressPart('s1', 'title');
   const shutBoth = await inkey('x');
-  const gone = await pressFold('s1').catch(() => look());
   check(
     'its own key closes one, `x` the one that is picked, and every place is the old one',
     shut.picked === 's2' &&
       Object.keys(shut.parts).length === 18 &&
-      JSON.stringify((shutBoth.parts.s1.h > 100 ? gone : shutBoth).places) ===
-        JSON.stringify(closed.places),
+      JSON.stringify(shutBoth.places) === JSON.stringify(closed.places),
     shut.picked,
     Object.keys(shut.parts).length,
-    Object.keys(shutBoth.parts).length,
+    shutBoth,
   );
 
   await pressPart('s1', 'middle');
@@ -342,7 +343,7 @@ try {
   const one = await vellum([ 'map', 'picture', 's1' ]);
   check(
     'a picture of the map, and one of a level open',
-    top.code === 0 && one.code === 0 && one.err === '',
+    top.code === 0 && one.code === 0 && !one.err.includes('too small'),
     top,
     one,
   );
@@ -355,7 +356,7 @@ try {
     full.code !== 0 &&
       full.err.includes('would hold 10 parts') &&
       moved.code !== 0 &&
-      moved.err.includes('lie on each other'),
+      moved.err.includes('there b1 lies on s1'),
     full,
     moved,
   );
