@@ -317,8 +317,8 @@ export const useLeftLines = (
   { comments, name: job }: CommentHome,
   writingNow: readonly (string | undefined)[],
 ) => {
-  const asking = comments.flatMap(({ asks, number, state }) =>
-    asks && state === 'open' ? [ lineName(job, 'reply', number) ] : [],
+  const asking = askingIn(comments).map((number) =>
+    lineName(job, 'reply', number),
   );
 
   return Object.entries(useDrafts()).filter(
@@ -329,6 +329,22 @@ export const useLeftLines = (
       !asking.includes(name),
   );
 };
+
+/** the comments that ask and hold words of his with no tick, by name: nobody has these words yet, and the bar says so */
+export const useUntickedWords = ({
+  comments,
+  name: job,
+}: Pick<CommentHome, 'comments' | 'name'>) => {
+  const drafts = useDrafts();
+
+  return askingIn(comments).flatMap((number) =>
+    isEmpty(drafts[ lineName(job, 'reply', number) ]) ? [] : [ `#${ number }` ],
+  );
+};
+const askingIn = (comments: CommentHome[ 'comments' ]) =>
+  comments.flatMap(({ asks, number, state }) =>
+    asks && state === 'open' ? [ number ] : [],
+  );
 
 /** beside the asks: that there are such words, and the way to them */
 export const LeftNote = (

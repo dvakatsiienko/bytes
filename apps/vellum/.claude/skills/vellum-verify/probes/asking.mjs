@@ -248,6 +248,36 @@ type('hm, a little');
 js(() => document.activeElement.blur());
 await rest(700);
 const wasLeft = row(second).standing;
+// the bar under both lists of a job, and under the one of a drawing
+const barNow = () =>
+  js(() => document.querySelector('output:not([data-notices])').innerText);
+const goTo = async (path) => {
+  js((to) => {
+    history.pushState(null, '', to);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, path);
+  await rest(300);
+};
+const barsNow = async () => {
+  const bars = [ barNow() ];
+  if (isCanvas) return bars;
+  const path = js(() => location.pathname);
+  await goTo(`/${ home }`);
+  bars.push(barNow());
+  await goTo(path);
+
+  return bars;
+};
+const barsLeft = await barsNow();
+check(
+  'the bar names the comment whose words he left with no tick, under the asks too',
+  barsLeft.length === (isCanvas ? 1 : 2) &&
+    barsLeft.every((bar) =>
+      bar.includes(`not ticked: your words on #${ second }`),
+    ) &&
+    button('sent') === null,
+  barsLeft,
+);
 ab('reload');
 await rest(1500);
 const left = await of(second);
@@ -269,10 +299,14 @@ check(
 await hold(1300);
 const held = await stands(second, 'ticked');
 await until(handedOver, Boolean);
+const barAfter = barNow();
 check(
-  'a hold ticks and sends at once',
-  held.asks.is === 'ticked' && (await handedOver()),
+  'a hold ticks and sends at once, and the bar says nothing of words left',
+  held.asks.is === 'ticked' &&
+    (await handedOver()) &&
+    !barAfter.includes('not ticked'),
   held,
+  barAfter,
 );
 const his = row(second).text;
 check(
