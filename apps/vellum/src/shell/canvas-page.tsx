@@ -75,7 +75,9 @@ const Desk = (props: DeskProps) => {
     [ props.name, view?.brokenComments, view?.comments ],
   );
   const write = useWriteComment(home.name);
-  const pointer = useCommentPointer<Pointed>();
+  const pointer = useCommentPointer<Pointed>(
+    Object.keys(parts ?? {}).length > 0,
+  );
   const { spot } = pointer;
   const writingNow = spot && lineName(home.name, 'open', spot.id);
   const [ withResolved, setWithResolved ] = useState(false);
@@ -85,7 +87,10 @@ const Desk = (props: DeskProps) => {
   );
 
   // what is typed or pressed and not saved is said in the list alone, so that comes by itself
-  const isLeft = useLeftLines(home.name, [ writingNow ]).length > 0;
+  const left = useLeftLines(home.name, [ writingNow ]).map(([ line ]) => line);
+  // a line that comes later is one another tab writes in right now
+  const [ leftBefore ] = useState(left);
+  const isLeft = left.some((line) => leftBefore.includes(line));
   const isUnsaved = unsavedOf(useOutbox(), home.name).length > 0;
   const isHeld = isUnsaved || (isLeft && openComment === undefined);
   const { isFolded, toggle, unfold } = useFold(

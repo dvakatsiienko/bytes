@@ -266,6 +266,23 @@ try {
     far,
     stays,
   );
+  const letGo = [];
+
+  for (const leave of [
+    () => key('Escape'),
+    () => press([ stays.desk.x + 30, stays.desk.y + stays.desk.h / 2 ]),
+  ]) {
+    leave();
+    const seen = await until(look, ({ path }) => path === '/canvas/map');
+    letGo.push(seen.path === '/canvas/map' && seen.selected === null);
+    press([ seen.marks[ 1 ].x + 12, seen.marks[ 1 ].y + 12 ]);
+    await until(look, ({ open: now }) => now === '1');
+  }
+  check(
+    'esc and a press on the bare desk let go of an open comment',
+    letGo.every(Boolean),
+    letGo,
+  );
   await says('clio', {
     comment: 1,
     kind:    'reply',
@@ -360,8 +377,64 @@ try {
     sent.unsent,
   );
 
+  // two tabs share the words he types, and a tab with nothing to say stays as it is
+  await open('/canvas/map');
+  ab('tab', 'new', `${ url }/canvas/map`);
+  await until(look, (seen) => seen.view !== undefined);
+  key('c');
+  await until(look, (seen) => seen.pointing);
+  const there = await boxOf('b2');
+  press([ there.x + 20, there.y + 20 ]);
+  await until(look, ({ focus }) => focus?.includes('/open/'));
+  type('half a thou');
+  await rest(300);
+  ab('tab', 't1');
+  const other = await look();
+  ab('tab', 't2');
+  ab('tab', 'close');
+  // the words went with their tab: they are saved, or stand in the list as left
+  await open('/canvas/map');
+  key('c');
+  await until(look, (seen) => seen.pointing);
+  press([ there.x + 20, there.y + 40 ]);
+  await until(look, ({ focus }) => focus?.includes('/open/'));
+  type('on a part that goes');
+  await edit('map', { does: 'delete', part: 'b2' });
+  ab('press', 'Enter');
+  const refusal = await until(look, ({ list }) =>
+    list?.includes('is gone from'),
+  );
+  await edit('map', { does: 'undo' });
+  await pressButton('throw away');
+  check(
+    'words he types in one tab open no list in another; a part deleted under them is told of with no id',
+    other.list === null &&
+      refusal.list?.includes('what you meant is gone') &&
+      !refusal.list.includes('b2'),
+    other,
+    refusal,
+  );
+
+  await post('', { name: 'bare', repo: 'frame' });
+  ab('open', `${ url }/canvas/bare`);
+  await rest(500);
+  key('c');
+  await rest(200);
+  const bare = js(() => ({
+    isOff: [ ...document.querySelectorAll('button') ].find(({ textContent }) =>
+      textContent.includes('comment'),
+    )?.disabled,
+    says: document.querySelector('main').innerText,
+  }));
+  check(
+    'with nothing drawn there is nothing to comment on, and the button says so',
+    bare.isOff === true && !bare.says.includes('click what you mean'),
+    bare,
+  );
+
   // a server that dies: the words are kept, said, and land once it is back
   await open('/canvas/map');
+  const before = (await view()).comments.length;
   const died = new Promise((resolve) => {
     server.on('exit', resolve);
   });
@@ -373,11 +446,14 @@ try {
   await comment([ x + 20, y + 20 ], 'said with no server');
   const held = await until(look, ({ list }) => list?.includes('not saved'));
   server = await serve();
-  const landed = await until(view, (seen) => seen.comments.length === 7);
+  const landed = await until(
+    view,
+    (seen) => seen.comments.length === before + 1,
+  );
   check(
     'with the server gone the list comes by itself and says what is not saved; it lands once the server is back',
     held.list?.includes('said with no server') &&
-      landed.comments[ 6 ]?.spot.part === 'b2',
+      landed.comments.at(-1)?.spot.part === 'b2',
     held.list,
     landed.comments.length,
   );

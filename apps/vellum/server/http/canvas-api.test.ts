@@ -257,5 +257,8 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
     by:     'dima',
     writes: [{ id: 'c-9', kind: 'open', spot: { part: 'b9' }, text: 'x' }],
   });
-  expect([ status, said ]).toEqual([ 400, { error: 'there is no b9 here' }]);
+  expect([ status, said ]).toEqual([
+    400,
+    { error: 'what you meant is gone from the drawing' },
+  ]);
 });

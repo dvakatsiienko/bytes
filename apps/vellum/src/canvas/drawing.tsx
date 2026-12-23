@@ -82,7 +82,9 @@ export const Drawing = (props: DrawingProps) => {
   const pressRef = useRef<Press>(undefined);
 
   const pick = (id: string | undefined) => {
-    if (id !== selected) leadOn(canvasPath(name, id));
+    // a comment that is open is let go of like a part
+    if (id !== selected || talk?.openComment !== undefined)
+      leadOn(canvasPath(name, id));
   };
   const all = useMemo(() => boundsOf([ ...rects.values() ]), [ rects ]);
   const sizeNow = (): Size => ({

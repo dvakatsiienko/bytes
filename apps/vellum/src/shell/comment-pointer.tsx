@@ -7,11 +7,11 @@ import { MessageSquarePlusIcon } from 'lucide-react';
 
 import { letterOf } from '@/nav';
 
-/** the pointer that comments: on with `c` or its button, off with either or Esc, and it stays on for the next one */
-export const useCommentPointer = <Spot extends object>() => {
+/** the pointer that comments: on with `c` or its button, off with either or Esc, and it stays on for the next one; with nothing to point at it is off */
+export const useCommentPointer = <Spot extends object>(canPoint = true) => {
   const [ isPointing, setIsPointing ] = useState(false);
   const [ spot, setSpot ] = useState<(Spot & { id: string }) | undefined>();
-  const toggle = () => setIsPointing((is) => !is);
+  const toggle = () => setIsPointing((is) => canPoint && !is);
 
   const handleKey = useEffectEvent((event: KeyboardEvent) => {
     if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
@@ -30,10 +30,11 @@ export const useCommentPointer = <Spot extends object>() => {
   }, []);
 
   return {
-    isPointing,
+    canPoint,
+    isPointing: isPointing && canPoint,
     /** the line is left; a newer one may be open already */
-    leave: (id: string) => setSpot((now) => (now?.id === id ? undefined : now)),
-    point: (next: Spot) => setSpot({ ...next, id: crypto.randomUUID() }),
+    leave:      (id: string) => setSpot((now) => (now?.id === id ? undefined : now)),
+    point:      (next: Spot) => setSpot({ ...next, id: crypto.randomUUID() }),
     spot,
     toggle,
   };
@@ -42,9 +43,12 @@ export const useCommentPointer = <Spot extends object>() => {
 export const CommentPointer = (props: {
   children?:  ReactNode;
   className?: string;
-  pointer:    Pick<ReturnType<typeof useCommentPointer>, 'isPointing' | 'toggle'>;
+  pointer: Pick<
+    ReturnType<typeof useCommentPointer>,
+    'canPoint' | 'isPointing' | 'toggle'
+  >;
 }) => {
-  const { isPointing, toggle } = props.pointer;
+  const { canPoint, isPointing, toggle } = props.pointer;
 
   return (
     <div
@@ -61,6 +65,7 @@ export const CommentPointer = (props: {
       <Button
         aria-pressed = { isPointing }
         className = 'key h-9 rounded-xl px-3'
+        disabled = { !canPoint }
         variant = 'ghost'
         // the press keeps the focus where it was, and the line that is open is left by the click
         onClick = { (event) => {

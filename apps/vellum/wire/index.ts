@@ -72,6 +72,7 @@ export type {
   ReopenInput,
   SendInput,
 } from './messages.ts';
+export { oneLine } from './one-line.ts';
 export { isOnlyWrapping, NAMING, NOT_DRAWN, NUMBER } from './parts.ts';
 export type { Part } from './parts.ts';
 export type { Address, Found } from './address.ts';

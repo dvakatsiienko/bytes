@@ -1,5 +1,5 @@
 import type { CommentView, HandedOver } from '../wire/index.ts';
-import { isAnswerToOther } from '../wire/index.ts';
+import { isAnswerToOther, oneLine } from '../wire/index.ts';
 import { clockOf, indent, shellWord } from './words.ts';
 
 /** comments as an agent reads them */
@@ -41,10 +41,10 @@ export const describeComment = (comment: CommentView, reader?: string) => {
           `${ ask.id }, answered in a comment since its pin was gone — ${ indent(ask.question, 2) }`,
         ]
       : []),
-    `#${ number } on ${ board.replace(BOARD_SUFFIX, '') }: ${ address.name }${ address.number ? ` (data-vellum=${ address.number })` : '' }`,
+    `#${ number } on ${ board.replace(BOARD_SUFFIX, '') }: ${ oneLine(address.name, MOST_NAME) }${ address.number ? ` (data-vellum=${ address.number })` : '' }`,
     ...(place.is === 'moved'
       ? [
-          `  moved: ${ place.why }. it was on «${ (address.text || address.label).slice(0, 200) }»`,
+          `  moved: ${ place.why }. it was on «${ oneLine(address.text || address.label, MOST_NAME) }»`,
         ]
       : []),
     ...(place.is === 'unsure'
@@ -138,4 +138,6 @@ const rangesOf = (numbers: readonly number[]) => {
     .join(', ');
 };
 
+/** the rest of an element's words stands in its board or canvas */
+const MOST_NAME = 300;
 const BOARD_SUFFIX = /\.dc\.html$/u;

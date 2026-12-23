@@ -135,7 +135,12 @@ export const openCanvasComments = (
             return { ...write, address: known.address, board: known.board };
           const address = addressOn(canvas, write.spot);
           if (!address)
-            throw new InputError(`there is no ${ anchorOf(write.spot) } here`);
+            throw new InputError(
+              // dima sees no ids
+              author === DIMA
+                ? 'what you meant is gone from the drawing'
+                : `there is no ${ anchorOf(write.spot) } here`,
+            );
 
           return { ...write, address, board: sayPlace(write.spot) };
         });
