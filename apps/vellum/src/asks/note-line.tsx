@@ -15,6 +15,7 @@ import { TickButton } from '@/asks/tick-button';
 import { NOT_KEPT } from '@/drafts';
 import { addPress, isPressed, noteAsComment } from '@/outbox';
 import { offerUndo } from '@/undo';
+import { LinkedWords } from '@/words';
 
 /**
  * The line under an ask, and its tick: the words stay in it, through a reload
@@ -35,7 +36,9 @@ export const NoteLine = (props: NoteLineProps) => {
         <span className = 'text-muted-foreground'>
           your words, kept and not saved:
         </span>{ ' ' }
-        <span className = 'whitespace-pre-wrap select-text'>{ props.line }</span>
+        <span className = 'whitespace-pre-wrap select-text'>
+          <LinkedWords>{ props.line }</LinkedWords>
+        </span>
       </p>
     ) : null;
 
@@ -148,8 +151,12 @@ export const LeftDrafts = (props: {
 
     return (
       <li key = { key } className = 'flex flex-col gap-1 text-sm'>
-        <p className = 'text-muted-foreground select-text'>{ draft.question }</p>
-        <p className = 'whitespace-pre-wrap select-text'>{ draft.text }</p>
+        <p className = 'text-muted-foreground select-text'>
+          <LinkedWords>{ draft.question }</LinkedWords>
+        </p>
+        <p className = 'whitespace-pre-wrap select-text'>
+          <LinkedWords>{ draft.text }</LinkedWords>
+        </p>
         <div className = '-ml-2.5 flex flex-wrap gap-1'>
           { board !== undefined && hasBoard && text.trim() !== '' ? (
             <Button

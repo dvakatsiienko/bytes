@@ -420,6 +420,14 @@
     z-index: 10;
     background: var(--grain) 0 0 / 120px var(--card);
   }
+  /* what goes on under it fades out, so it does not read as its end */
+  .note-bar::before {
+    content: '';
+    position: absolute;
+    inset: -1.5rem 0 100%;
+    background: linear-gradient(to top, var(--card), transparent);
+    pointer-events: none;
+  }
   /* a choice reached by Tab comes out from behind it */
   .ask-list ol .key {
     scroll-margin-block: 0.5rem 8rem;
