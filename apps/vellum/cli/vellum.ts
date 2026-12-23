@@ -57,7 +57,7 @@ const usage = `vellum <verb> <job dir> — the agents' side of vellum
                                    question: dima sees the first words, large, before anything else
       … --ask                      it asks him: he can tick it or press «replay», another round. --pick "<yours>"
                                    says what you would take, and a tick is a yes to that. a list prints where
-                                   it stands: open, ticked or replay. resolve one once you did what he ticked
+                                   it stands: open, ticked, answered or replay. resolve one once you did what he ticked
 
 ${ canvasUsage }
 

@@ -279,7 +279,8 @@ check(
   'his words where the agent proposed nothing read «answered», on the page and to the agent',
   /answered/u.test(his) &&
     !his.includes('ticked it') &&
-    list(second).includes('dima answered: hm, a little'),
+    list(second).includes('dima answered: hm, a little') &&
+    list(second).includes('answered: do what his words say'),
   his,
   list(second),
 );
