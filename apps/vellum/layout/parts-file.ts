@@ -58,7 +58,7 @@ export const readPartsFile = (
       const { name = '', words, what } = note;
       if (what === 'gone' && !isDig)
         return refused(index, 'a new drawing has nothing that could go');
-      if ((what === 'about') !== (words !== undefined))
+      if (what === 'about' ? !words : words !== undefined)
         return refused(
           index,
           what === 'about'

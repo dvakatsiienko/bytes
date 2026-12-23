@@ -6,6 +6,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { boardsNamedIn } from '../../layout/index.ts';
 import type { Shapes } from '../../layout/index.ts';
 import type { CanvasEdit, Landed } from '../../wire/index.ts';
+import { InputError } from '../errors.ts';
 import { createTurns } from '../turns.ts';
 import { besideOf, swapIf } from '../write-whole.ts';
 import { readCanvas, textOf } from './canvas-file.ts';
@@ -159,7 +160,10 @@ export const createCanvasStore = ({
       inTurn(async () => {
         const { edits } = await readEdits(log);
         const above = givenBut(edits, await versions.highest());
-        const text = textOf(draw(above));
+        const drawn = draw(above);
+        const why = whyUnread(drawn);
+        if (why) throw new InputError(why);
+        const text = textOf(drawn);
         await mkdir(dirname(file), { recursive: true });
         const isMade = await swapIf(
           file,
@@ -307,7 +311,23 @@ export const shapesOf = async (
     ).flat(),
   );
 
-const make = (
+/** no edit may leave a file that this same code can't read: then nothing goes in any more, and nothing takes it back */
+const whyUnread = (canvas: Canvas) => {
+  const read = readCanvas(textOf(canvas));
+
+  return read.is === 'good'
+    ? undefined
+    : `the file it makes could not be read again: ${ 'why' in read ? read.why : read.is }`;
+};
+
+const make = (...given: Parameters<typeof makeOf>) => {
+  const made = makeOf(...given);
+  if ('refused' in made) return made;
+  const refused = whyUnread(made.canvas);
+
+  return refused === undefined ? made : { refused };
+};
+const makeOf = (
   canvas: Canvas,
   asked: CanvasEdit,
   { drawnAbove, edits }: Pick<EditLog, 'drawnAbove' | 'edits'>,

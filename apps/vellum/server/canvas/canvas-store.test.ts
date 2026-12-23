@@ -346,6 +346,44 @@ it('keeps twenty drawings, none twice', async () => {
   expect([ kept.length, new Set(kept).size ]).toEqual([ 20, 20 ]);
 });
 
+it.each([
+  [
+    'a number past the last',
+    [ '"b999999999": {"at":[400,0],"size":[240,72],"text":"b"},' ],
+    'box n: new',
+  ],
+  [
+    'a section too deep',
+    Array.from(
+      { length: 99 },
+      (_, index) =>
+        `"s${ index + 2 }": {"at":[0,0],"in":"s${ index + 1 }","size":[240,72],"text":"in"},`,
+    ),
+    'section n: new\n  box m: in it',
+  ],
+])(
+  'refuses an edit whose file it could not read again: %s',
+  async (_what, more, draw) => {
+    const level = more.length > 1 ? 's100' : 's1';
+    write(
+      `"s1": {"at":[0,0],"size":[240,72],"text":"top"${ level === 's1' ? ',"level":true' : '' }},`,
+      ...more.map((line) =>
+        line.startsWith('"s100"')
+          ? line.replace('"size"', '"level":true,"size"')
+          : line,
+      ),
+    );
+    const before = now();
+    expect(
+      await open().edit({ does: 'dig', draw, id: 'dig', part: level }),
+    ).toMatchObject({
+      is:  'refused',
+      why: expect.stringContaining('could not be read again') as string,
+    });
+    expect(now()).toBe(before);
+  },
+);
+
 it('refuses an id that stands for another edit', async () => {
   const store = open();
   await store.edit(add('one'));

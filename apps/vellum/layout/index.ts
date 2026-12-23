@@ -15,7 +15,14 @@ export {
   tooFull,
 } from './levels.ts';
 export type { Seen } from './levels.ts';
-export { closedSize, saysBoard, sizeFor, titleSize } from './part-size.ts';
+export {
+  closedSize,
+  largestLetters,
+  LETTERS,
+  saysBoard,
+  sizeFor,
+  titleSize,
+} from './part-size.ts';
 export type { Shapes } from './part-size.ts';
 export { boardsNamedIn } from './parts-file.ts';
 export { readOrder } from './reading-order.ts';
