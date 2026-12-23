@@ -162,6 +162,11 @@ components:
     typography: "{typography.body}"
     rounded: "{rounded.3xl}"
     padding: "10px 16px"
+  level-closed:
+    backgroundColor: "{colors.tile}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.xl}"
+    padding: "10px 16px"
   board-title:
     textColor: "{colors.desk-ink}"
     typography: "{typography.body}"
@@ -231,7 +236,7 @@ warm stone and warm ink; the two hues are signals, never decoration.
 - **Display** (600, 30px, -0.03em): the title of the jobs page.
 - **Headline** (600, 20px): the headings of the full-page errors.
 - **Title** (600, 17px on 24px, -0.01em): the open question, the opening words of a comment, open or not, the summary with no ask open, a job's name.
-- **Wordmark** (600, 16px): «vellum» in the panel's head, «loupe», the mode, beside it in quiet ink, and the heading of a part that stopped drawing.
+- **Wordmark** (600, 16px): «vellum» in the panel's head, «loupe», the mode, beside it in quiet ink, the title of the «about» card, and the heading of a part that stopped drawing.
 - **Body** (400, 14px): the other questions, the why, notes, the round's status, board titles on the desk.
 - **Body Strong** (500, 14px): keys, tabs, his answer in an answered line.
 - **Label** (400, 12px): ask ids, states, times, hints, «recommended». counts and bubble numbers go to 600.
@@ -266,7 +271,7 @@ depth is tone first: desk, slab, tile, going up; well and pressed key, going in.
 every ceramic part and the desk carry the same fine grain, a 180px tile drawn at 120px. an unlit key has a very faint tone from top to bottom; a lit one is flat.
 
 ### Shadow Vocabulary
-- **Slab** (`0 2px 4px rgb(var(--cast) / 0.1), 0 24px 48px -14px rgb(var(--cast) / var(--cast-slab))`): the panel, the map, notices on the desk, the new comment's line.
+- **Slab** (`0 2px 4px rgb(var(--cast) / 0.1), 0 24px 48px -14px rgb(var(--cast) / var(--cast-slab))`): the panel, the map, notices on the desk, the new comment's line, the «about» card.
 - **Tile** (`0 1px 2px rgb(var(--cast) / 0.12), 0 10px 22px -10px rgb(var(--cast) / calc(var(--cast-slab) * 0.7))`): the open ask or comment, the current tab, a job card, the keys list.
 - **Key** (`0 0 0 1px var(--edge-dark), 0 2px 4px -1px rgb(var(--cast) / var(--cast-key))`): low, about the height of a real key.
 - **Well** (`inset 0 1px 2px var(--sink)`, with a thin inner edge): a note line, the tabs' groove, a job's picture, a notice in the panel.
@@ -339,12 +344,17 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 
 ### Drawing
 - it lies on the bare desk over the whole window, with one small slab at the top left for its name and the way back, and the zoom keys at the bottom left. notices stand under the head, in the middle.
+- **Zoom keys:** out, the zoom in percent, in, the whole drawing. a drawing with levels has one more, «close all that is open», disabled while nothing is open.
+- **Keys list:** a tile under the head. in a window up to 720px high its rows stand 4px apart in place of 10px, and what still does not fit scrolls.
 - **Part:** a tile with its words in the middle. a box has 14px corners; a card starts at the top left with a semibold first line and muted ink under it; a pill and a circle are round. a text lies on the desk with no tile.
 - **Design board:** a tile with 8px corners, its title on top and the picture of its whole page under it, edge to edge, in the page's own shape and colours. with no picture yet it shows its name, and «design board» under it in muted ink unless the name says board; one that is gone keeps its picture and says «gone since 23 Dec» there. picked, it has a small slab under it with «wake it» and «open in the loupe». awake, the page itself fills the window in place of its picture, with a 2px line in primary round it, and the slab says that nothing is kept, and «let it go».
 - **Section:** a tray with 22px corners, its name semibold at the top left. a section in a section lies over it in the same tone, told apart by its edge.
-- **Arrow:** a 1.5px line in desk ink with 10px corners and a small notched head, as wide on screen at every zoom; dashed, plain or with two heads. it goes round every part it does not join. its words stand beside its longest free piece, 10px clear of other arrows, never on a line.
+- **Level:** a section that opens and closes in its place. closed, it is a tile with 14px corners: its name semibold, under it in 12px muted ink how much it holds, «9 parts, 1 comment» or «empty», and a chevron to the right at its end. open, it is the tray of a section, with a chevron down at the top right that closes it, 44px to press; what stands beside it moves aside. one that holds the comment he reads or writes does not close, and a small slab at the bottom says why for 5 seconds.
+- **Top view:** in a drawing with levels, the words of the parts that stand in no section grow as he zooms out, so they stay at least 11px on screen, as far as their part holds them whole.
+- **Arrow:** a 1.5px line in desk ink with 10px corners and a small notched head, as wide on screen at every zoom; dashed, plain or with two heads. it goes round every part it does not join. its words stand beside its longest free piece, 10px clear of other arrows, never on a line. an arrow into a closed level ends on its tile, and those that then run alike are drawn as one that says how many, «3 arrows».
 - **Selected:** a 2px line in primary, 4px off, the same on screen at every zoom; the arrows of a selected part turn to ink. never purple: a drawing waits for nobody, so it has no lamp.
-- **Comment:** the same bubble as on a board, at the corner of a part, beside an arrow or on the empty spot, the same size at every zoom. the list is the same slab on the right, away until a comment is opened.
+- **About:** what the picked part is about, when an agent gave it words: its name at 16px semibold, the words under it at 14px on 24px, and a cross that lets go of the part. it is a slab over the drawing at the right, 320px wide, 12px off the edge and under the comment key, so nothing moves as he walks from part to part, and a part is framed beside it. under 768px it stands at the bottom over the keys, as wide as the window less 12px at each side and at most 32% of its height. with the list open it is no slab of its own: it stands over the list in the same slab, at most 45% of it, with a hairline under it. it is away while he points at a spot and writes a comment there.
+- **Comment:** the same bubble as on a board, at the corner of a part, beside an arrow or on the empty spot, the same size at every zoom. where it would hide the words of an arrow it takes the nearest spot that hides none; with none near it stays. one in a closed level has no bubble, its tile counts it. the list is the same slab on the right, away until a comment is opened.
 - a part never gets smaller than 24px, so it can be seen and pressed.
 
 ## Do's and Don'ts

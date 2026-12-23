@@ -219,17 +219,19 @@ try {
   await pressPart('s1', 'title');
   const shutBoth = await inkey('x');
   check(
-    'its own key closes one, `x` the one that is picked, and every place is the old one',
+    'its own key closes one, `x` the one that is picked, and with the last one every place is the old one, the view too',
     shut.picked === 's2' &&
       Object.keys(shut.parts).length === 18 &&
-      JSON.stringify(shutBoth.places) === JSON.stringify(closed.places),
+      JSON.stringify(shutBoth.places) === JSON.stringify(closed.places) &&
+      // the last one: back at the whole, with nothing picked
+      shutBoth.picked === null &&
+      shutBoth.view === closed.view,
     shut.picked,
     Object.keys(shut.parts).length,
     shutBoth,
   );
 
-  await pressPart('s1', 'middle');
-  await inkey('x');
+  await open('/canvas/map/s1');
   const inside = await inkey('Enter');
   const out = await inkey('Escape');
   check(
@@ -500,6 +502,20 @@ try {
         (word, index) =>
           `${ index % 3 === 0 && index > 0 ? 'next\n' : '' }level ${ word }: the ${ word } tile`,
       )
+      // these run round the outermost tiles, and so do their words
+      .concat(
+        [
+          [ 0, 6 ],
+          [ 6, 0 ],
+          [ 2, 8 ],
+          [ 8, 2 ],
+          [ 0, 2 ],
+          [ 6, 8 ],
+        ].map(
+          ([ from, to ]) =>
+            `${ words[ from ] } -> ${ words[ to ] }: all that it hands over there`,
+        ),
+      )
       .join('\n'),
   );
 
@@ -537,6 +553,39 @@ try {
     'nine levels of nine, all open and all in sight: each title is 11 px high or more, and whole',
     titles.length === 9 && titles.every(({ cut, px }) => px >= 11 && !cut),
     titles,
+  );
+  js(() =>
+    localStorage.setItem(
+      'vellum-open:big',
+      JSON.stringify({ drawing: 0, ids: [ 's1', 's3', 's5', 's6', 's7' ] }),
+    ),
+  );
+  await open('/canvas/big');
+  const some = js(() => {
+    const zoom = Number(
+      /scale\((?<zoom>[\d.]+)\)/u.exec(
+        document.querySelector('.react-flow__viewport').style.transform,
+      ).groups.zoom,
+    );
+
+    return [ ...document.querySelectorAll('.react-flow__node [data-id]') ]
+      .filter((one) => /^s\d$/u.test(one.dataset.id))
+      .map((one) => {
+        const title = [ ...one.querySelectorAll('span') ].find((span) =>
+          span.textContent.endsWith(' tile'),
+        );
+
+        return [
+          one.dataset.id,
+          Number.parseFloat(getComputedStyle(title).fontSize) * zoom,
+          title.scrollWidth > title.clientWidth + 1,
+        ];
+      });
+  });
+  check(
+    'five of them open and four closed, with arrows round the outermost: the same',
+    some.length === 9 && some.every(([ , px, isCut ]) => px >= 11 && !isCut),
+    some,
   );
 } finally {
   const { pid } = await fetch(`${ url }/api/health`).then(

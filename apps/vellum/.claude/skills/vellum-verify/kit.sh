@@ -734,12 +734,12 @@ case "${1:-}" in
     port=${2:?port}
     (cd "${app}" && node scripts/page-build.ts --if-stale >/dev/null) || { echo 'kit: the page does not build' >&2; exit 1; }
     runs=()
-    for run in "cli ${port}" "page $((port + 1)) look" "page $((port + 2)) git" 'kills 10' "words $((port + 3))" "comments $((port + 5))" "talk $((port + 6))" "boards $((port + 7))" "pictures $((port + 9))" "awake $((port + 10))" "gone $((port + 11))" "levels $((port + 12))"; do
+    for run in "cli ${port}" "page $((port + 1)) look" "page $((port + 2)) git" 'kills 10' "words $((port + 3))" "comments $((port + 5))" "talk $((port + 6))" "boards $((port + 7))" "pictures $((port + 9))" "awake $((port + 10))" "gone $((port + 11))" "levels $((port + 12))" "about $((port + 13))"; do
       read -ra args <<<"${run}"
       timeout 170 node "${kit}/probes/canvas-${args[0]}.mjs" "${args[@]:1}" & runs+=($!)
     done
     for run in "${runs[@]}"; do wait "${run}" || fails=1; done
-    # it times each picture, and eleven browsers beside it are not what he has
+    # it times each picture, and twelve browsers beside it are not what he has
     timeout 170 node "${kit}/probes/canvas-draw.mjs" "$((port + 4))" || fails=1
     exit "${fails}"
     ;;

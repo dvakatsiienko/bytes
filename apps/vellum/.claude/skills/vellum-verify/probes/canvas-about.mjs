@@ -1,0 +1,528 @@
+/**
+ * More about a part, and the way back to the whole: `node canvas-about.mjs <port>`. The sample map of nine: the card of a picked
+ * part at 1440 and at 390, with the list folded and open, by mouse and by keys; «close all» beside the zoom. In its own temp
+ * folder. Exit 1 on a miss.
+ */
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { app, drive } from './drive.mjs';
+
+const port = Number(process.argv[ 2 ]);
+if (!port) {
+  console.error('canvas-about: <port>');
+  process.exit(2);
+}
+const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-about-'));
+
+for (const dir of [ 'frame', 'bytes', 'jobs' ]) mkdirSync(join(root, dir));
+const url = `http://localhost:${ port }`;
+const { VELLUM_URL: _others, ...inherited } = process.env;
+const env = {
+  ...inherited,
+  PORT:         String(port),
+  VELLUM_DATA:  join(root, 'data'),
+  VELLUM_JOBS:  join(root, 'jobs'),
+  VELLUM_REPOS: `${ join(root, 'frame') }:${ join(root, 'bytes') }`,
+};
+const { ab, check, js, key, press, rest, tally } = drive(
+  port,
+  join(root, 'jobs/none'),
+  `canvas-about-${ port }`,
+);
+const look = () =>
+  js(() => {
+    const boxOf = (one) => {
+      const { bottom, left, right, top } = one.getBoundingClientRect();
+
+      return [ left, top, right, bottom ].map(Math.round);
+    };
+    const card = document.querySelector('[aria-label="about the picked part"]');
+    const picked = document
+      .querySelector('[data-selected]')
+      ?.closest('[data-id]');
+    const close = document.querySelector(
+      '[aria-label="close all that is open"]',
+    );
+
+    return {
+      card:   card && { box: boxOf(card.closest('aside')), says: card.innerText },
+      close:  close && { box: boxOf(close), isOff: close.disabled },
+      parts:  document.querySelectorAll('.react-flow__node').length,
+      path:   location.pathname,
+      picked: picked && { box: boxOf(picked), id: picked.dataset.id },
+      view:   document.querySelector('.react-flow__viewport')?.style.transform,
+    };
+  });
+const settled = async () => {
+  await rest(350);
+  let before = '';
+
+  for (let tries = 0; tries < 20; tries += 1) {
+    const now = JSON.stringify(look());
+    if (now === before) break;
+    before = now;
+    await rest(150);
+  }
+
+  return JSON.parse(before);
+};
+const open = async (path) => {
+  ab('open', `${ url }${ path }`);
+  ab('wait', '.react-flow__node');
+
+  return settled();
+};
+const inkey = (name) => {
+  key(name);
+
+  return settled();
+};
+const middleOf = ([ left, top, right, bottom ]) => [
+  (left + right) / 2,
+  (top + bottom) / 2,
+];
+const pressOn = (id) => {
+  press(
+    middleOf(
+      js((part) => {
+        const { bottom, left, right, top } = document
+          .querySelector(`.react-flow__node [data-id="${ part }"]`)
+          .getBoundingClientRect();
+
+        return [ left, top, right, bottom ];
+      }, id),
+    ),
+  );
+
+  return settled();
+};
+const isApart = ({ card, picked }) =>
+  card.box[ 0 ] >= picked.box[ 2 ] ||
+  card.box[ 2 ] <= picked.box[ 0 ] ||
+  card.box[ 1 ] >= picked.box[ 3 ] ||
+  card.box[ 3 ] <= picked.box[ 1 ];
+
+try {
+  const said = execFileSync(
+    process.execPath,
+    [
+      'cli/vellum.ts',
+      'canvas',
+      'mods',
+      'draw',
+      'frame',
+      'layout/samples/mods.parts',
+    ],
+    { cwd: app, encoding: 'utf8', env, stdio: [ 'ignore', 'pipe', 'ignore' ] },
+  );
+  const idOf = Object.fromEntries(
+    [ ...said.matchAll(/^(?<id>[bcs]\d+) (?<name>\S+)$/gmu) ].map(
+      ({ groups }) => [ groups.name, groups.id ],
+    ),
+  );
+  ab('set', 'viewport', '1440', '900');
+
+  const whole = await open('/canvas/mods');
+  check(
+    'the map shows nine tiles, no card, and nothing to close',
+    whole.parts === 9 && !whole.card && whole.close?.isOff === true,
+    whole,
+  );
+  const guard = await pressOn(idOf.guard);
+  check(
+    'a press on a part shows what it is about, beside it',
+    guard.card?.says.includes('lose work') && isApart(guard),
+    guard,
+  );
+  await pressOn(idOf.holds);
+  ab('set', 'viewport', '1024', '900');
+  await settled();
+  const wide = await inkey('f');
+  const right = js(() =>
+    Math.max(
+      ...[ ...document.querySelectorAll('.react-flow__node') ].map(
+        (one) => one.getBoundingClientRect().right,
+      ),
+    ),
+  );
+  check(
+    'with a card up the whole stands beside it too',
+    wide.picked?.id === idOf.holds && right <= wide.card?.box[ 0 ],
+    right,
+    wide,
+  );
+  ab('set', 'viewport', '1440', '900');
+  const before = (await settled()).view;
+  await inkey('c');
+  const pointing = await settled();
+  await inkey('Escape');
+  const after = await settled();
+  check(
+    'the card is away while he points, comes back after, and the view stays',
+    !pointing.card && after.card && after.view === before,
+    pointing,
+    after,
+  );
+  const next = await pressOn(idOf.stash);
+  check(
+    'a press on a level opens it with its card, and the level is not under it',
+    next.parts === 14 &&
+      next.card?.says.includes('What a thread wants') &&
+      isApart(next) &&
+      next.close?.isOff === false,
+    next,
+  );
+  const inner = await inkey('Enter');
+  const other = await inkey('ArrowRight');
+  check(
+    'by keys: Enter goes in, an arrow goes on, and the card tells of each',
+    inner.card?.says !== next.card?.says &&
+      other.card?.says !== inner.card?.says &&
+      isApart(inner) &&
+      isApart(other),
+    inner,
+    other,
+  );
+  const listed = await inkey('p');
+  check(
+    'with the list open the card stands over the list, and is the same',
+    listed.card?.says === other.card?.says &&
+      js(
+        () =>
+          document
+            .querySelector('[aria-label="about the picked part"]')
+            .closest('[data-about]') === null,
+      ),
+    listed,
+  );
+  await inkey('p');
+  await inkey('Escape');
+  const left = await inkey('Escape');
+  check(
+    'Esc goes out step by step, and with nothing picked there is no card',
+    !left.card && !left.picked && left.parts === 14,
+    left,
+  );
+  // with a part inside one picked, too
+  await pressOn(idOf.herdr);
+  await inkey('Enter');
+  press(middleOf((await settled()).close.box));
+  const back = await settled();
+  check(
+    'one press beside the zoom closes all of it and shows the whole',
+    back.parts === 9 &&
+      back.close.isOff &&
+      !back.card &&
+      back.view === whole.view,
+    back,
+    whole.view,
+  );
+
+  // from inside one, by the cross
+  await pressOn(idOf.herdr);
+  await inkey('Enter');
+  const crossAt = () =>
+    js(() => {
+      const { bottom, left, right, top } = document
+        .querySelector('[aria-label="let go of this part"]')
+        .getBoundingClientRect();
+
+      return [ left, top, right, bottom ];
+    });
+  const steps = js(() => history.length);
+  press(middleOf(crossAt()));
+  const stepped = await settled();
+  press(middleOf(stepped.close.box));
+  await settled();
+  const on = js(() => document.activeElement?.matches('[data-drawing]'));
+  check(
+    'its cross goes where Esc goes and leaves nothing for Back to open again, and the next key is for the drawing',
+    stepped.picked?.id === idOf.herdr &&
+      js(() => history.length) === steps &&
+      on,
+    stepped,
+    steps,
+    on,
+  );
+  await open('/canvas/mods');
+  await pressOn(idOf.guard);
+  await inkey('f');
+  const bare = await inkey('Escape');
+  check(
+    'the whole stands in the middle again once the card is gone',
+    bare.view === whole.view && !bare.card,
+    bare.view,
+    whole.view,
+  );
+  // with a hand that shakes: the library takes that for a drag
+  const [ x, y ] = middleOf(
+    js((part) => {
+      const { bottom, left, right, top } = document
+        .querySelector(`.react-flow__node [data-id="${ part }"]`)
+        .getBoundingClientRect();
+
+      return [ left, top, right, bottom ];
+    }, idOf.herdr),
+  );
+  ab('mouse', 'move', String(x), String(y));
+  ab('mouse', 'down');
+  ab('mouse', 'move', String(x + 3), String(y));
+  ab('mouse', 'up');
+  await settled();
+  press(
+    middleOf(
+      js(() => {
+        const { bottom, left, right, top } = document
+          .querySelector('.react-flow__node [data-fold]')
+          .getBoundingClientRect();
+
+        return [ left, top, right, bottom ];
+      }),
+    ),
+  );
+  const shut = await settled();
+  check(
+    'the last level closed by its own key gives the whole back, with no card',
+    shut.parts === 9 && !shut.card && shut.view === whole.view,
+    shut,
+    whole.view,
+  );
+
+  ab('screenshot', join(tmpdir(), `vellum-about-whole-${ port }.png`));
+  await pressOn(idOf.herdr);
+  await inkey('x');
+  const again = await pressOn(idOf.herdr);
+  check(
+    'a level closed and opened again stands beside its card too',
+    again.parts === 13 && isApart(again),
+    again,
+  );
+  await inkey('Escape');
+
+  // a word on every part and arrow, then each mark against each arrow's words
+  const { parts } = await (await fetch(`${ url }/api/canvases/mods`)).json();
+  const spots = Object.keys(parts);
+  await fetch(`${ url }/api/canvases/mods/comments`, {
+    body: JSON.stringify({
+      by:     'dima',
+      writes: spots.map((part, index) => ({
+        id:   `about-kit-${ index }`,
+        kind: 'open',
+        spot: { part },
+        text: `on ${ part }`,
+      })),
+    }),
+    headers: { 'content-type': 'application/json', origin: url },
+    method:  'POST',
+  });
+  const covers = [];
+
+  for (const [ path, zooms ] of [
+    [ '/canvas/mods', 0 ],
+    [ `/canvas/mods/${ idOf.stash }`, 0 ],
+    [ `/canvas/mods/${ idOf.dima }`, 2 ],
+  ]) {
+    await open(path);
+
+    for (let turn = 0; turn < zooms; turn += 1) await inkey('+');
+    covers.push(
+      js(() => {
+        const boxesOf = (all) =>
+          [ ...document.querySelectorAll(all) ].map((one) => {
+            const { bottom, left, right, top } = one.getBoundingClientRect();
+
+            return { bottom, left, right, says: one.textContent, top };
+          });
+        const marks = boxesOf('[data-bubble]');
+        const words = boxesOf('.react-flow__edgelabel-renderer [data-id]');
+        const parts = [
+          ...document.querySelectorAll('.react-flow__node [data-id^="b"]'),
+        ].map((one) => one.getBoundingClientRect());
+
+        const tiles = [
+          ...document.querySelectorAll('.react-flow__node .part-closed'),
+        ].map((one) => one.closest('[data-id]').getBoundingClientRect());
+
+        return {
+          // a level's own marks stand on its right top corner
+          onTiles: marks.filter((mark) =>
+            tiles.some(
+              ({ bottom, left, right, top }) =>
+                mark.left > left &&
+                mark.right < right - 30 &&
+                mark.top > top + 2 &&
+                mark.bottom < bottom,
+            ),
+          ).length,
+          lies: marks.flatMap((mark) =>
+            words
+              .filter(
+                (one) =>
+                  mark.left < one.right - 1 &&
+                  mark.right > one.left + 1 &&
+                  mark.top < one.bottom - 1 &&
+                  mark.bottom > one.top + 1,
+              )
+              .map((one) => `${ mark.says } on ${ one.says }`),
+          ),
+          marks:   marks.length,
+          // a mark begins at the corner of its own part, so it covers no middle
+          onParts: marks.filter((mark) =>
+            parts.some(
+              ({ bottom, left, right, top }) =>
+                mark.left > left + 30 &&
+                mark.right < right - 30 &&
+                mark.top > top &&
+                mark.bottom < bottom,
+            ),
+          ).length,
+          words: words.length,
+        };
+      }),
+    );
+  }
+  check(
+    'no comment mark lies on the words of an arrow, on another part or on a closed level',
+    covers.every(
+      ({ lies, marks, onParts, onTiles, words }) =>
+        lies.length === 0 &&
+        onParts === 0 &&
+        onTiles === 0 &&
+        marks > 9 &&
+        words > 3,
+    ),
+    covers,
+  );
+
+  ab('set', 'viewport', '1440', '633');
+  await open('/canvas/mods');
+  await inkey('?');
+  const keys = js(() => {
+    const list = document.querySelector('dl');
+
+    return { has: list?.clientHeight, needs: list?.scrollHeight };
+  });
+  check(
+    'in a low window every key is seen with no scroll',
+    keys.needs > 0 && keys.needs <= keys.has,
+    keys,
+  );
+  await inkey('Escape');
+
+  ab('set', 'viewport', '390', '844');
+  const phone = await open(`/canvas/mods/${ idOf.redact }`);
+  check(
+    'at 390 the card stands below, inside the window, and the part over it',
+    phone.card &&
+      isApart(phone) &&
+      phone.card.box[ 0 ] >= 0 &&
+      phone.card.box[ 2 ] <= 390 &&
+      phone.card.box[ 3 ] <= 844 &&
+      phone.close.box[ 2 ] <= 390,
+    phone,
+  );
+  ab('screenshot', join(tmpdir(), `vellum-about-390-${ port }.png`));
+  const under = js(() =>
+    [ ...document.querySelectorAll('main button, main a[href]') ]
+      .filter((one) => !one.closest('.react-flow__viewport'))
+      .filter((one) => {
+        const { height, width, x, y } = one.getBoundingClientRect();
+        const top = document.elementFromPoint(x + width / 2, y + height / 2);
+
+        return !one.contains(top);
+      })
+      .map((one) => one.ariaLabel ?? one.innerText),
+  );
+  check(
+    'at 390 the card and the buttons leave each other free',
+    under.length === 0,
+    under,
+  );
+  await inkey('Escape');
+  await inkey('f');
+  const outside = js(() =>
+    [ ...document.querySelectorAll('.react-flow__viewport [data-id]') ]
+      .filter((one) => {
+        const { height, left, right } = one.getBoundingClientRect();
+
+        return height > 0 && (left < 0 || right > innerWidth);
+      })
+      .map((one) => one.textContent),
+  );
+  check(
+    'the whole map at 390 has each part and each word inside the window',
+    outside.length === 0,
+    outside,
+  );
+  const cut = js(() =>
+    [ ...document.querySelectorAll('.react-flow__node span') ]
+      .filter(
+        (one) =>
+          one.scrollHeight > one.clientHeight + 1 && one.clientHeight > 0,
+      )
+      .map((one) => one.textContent),
+  );
+  check('at 390 no word of the map is cut', cut.length === 0, cut);
+  // a board far taller than the window, with words about it
+  mkdirSync(join(root, 'jobs/own/takes'), { recursive: true });
+  const boards = { 'a.dc.html': { h: 2160, title: 'a', w: 1440, x: 0, y: 0 } };
+
+  for (const [ file, text ] of [
+    [ 'takes/a.dc.html', '<!doctype html><body>a page</body>' ],
+    [ 'takes/canvas.json', JSON.stringify({ boards }) ],
+    [ 'asks.json', JSON.stringify({ asks: [], boards: 'takes', round: 1 }) ],
+  ])
+    writeFileSync(join(root, 'jobs/own', file), text);
+  const canvas = (...args) =>
+    execFileSync(process.execPath, [ 'cli/vellum.ts', 'canvas', ...args ], {
+      cwd:      app,
+      encoding: 'utf8',
+      env,
+      stdio:    [ 'pipe', 'pipe', 'ignore' ],
+      ...(args.at(-1) === '-' ? { input: 'box a: a\nbox b: b' } : {}),
+    });
+  canvas('tall', 'draw', 'frame', '-');
+  canvas('tall', 'add', 'board', '--board', 'own/a.dc.html', 'a page');
+  const about = 'what this page shows him, and where each answer goes';
+  canvas('tall', 'change', 'd1', '--about', about);
+  ab('set', 'viewport', '375', '667');
+  const tall = await open('/canvas/tall/d1');
+  await rest(500);
+  const hidden = js(() =>
+    [ ...document.querySelectorAll('main button, main a[href]') ]
+      .filter((one) => /wake it|open in the loupe/u.test(one.innerText))
+      .map((one) => {
+        const { height, width, x, y } = one.getBoundingClientRect();
+        const top = document.elementFromPoint(x + width / 2, y + height / 2);
+
+        return one.contains(top);
+      }),
+  );
+  check(
+    'in a small window the card leaves the keys of a tall board free',
+    tall.card && String(hidden) === 'true,true',
+    tall,
+    hidden,
+  );
+  ab('screenshot', join(tmpdir(), `vellum-about-tall-${ port }.png`));
+
+  ab('set', 'viewport', '1440', '900');
+  await open(`/canvas/mods/${ idOf.stash }`);
+  ab('screenshot', join(tmpdir(), `vellum-about-${ port }.png`));
+  ab('set', 'media', 'dark');
+  await settled();
+  ab('screenshot', join(tmpdir(), `vellum-about-dark-${ port }.png`));
+  console.log(`   ${ join(tmpdir(), `vellum-about*-${ port }.png`) }`);
+} finally {
+  const { pid } = await fetch(`${ url }/api/health`).then(
+    (answer) => answer.json(),
+    () => ({}),
+  );
+  if (pid) process.kill(pid, 'SIGKILL');
+  ab('close');
+  rmSync(root, { force: true, recursive: true });
+}
+tally('canvas about');

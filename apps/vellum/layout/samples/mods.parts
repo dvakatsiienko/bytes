@@ -1,0 +1,46 @@
+box dima: dima
+box thread: a claude thread
+box files: the files
+next
+level stash: the board
+  box orbit: orbit
+  box phases: phases
+  box glide: glide
+  next
+  box wind: second wind
+  box react: reactions
+box guard: the guard
+box holds: the holds
+next
+box redact: the redactor
+box rules: the rules
+level herdr: herdr mods
+  box list: the list of threads
+  box chat: the chat view
+  next
+  box panel: the board's panel
+  box tabs: tabs by project
+dima -> thread: asks
+rules -> thread: read first
+dima -> orbit: ticks
+orbit -> thread: his answer
+thread -> guard: each command
+thread -> redact: what it prints
+thread -> holds: each edit
+holds -> files: one at a time
+stash -> panel: the same list
+about stash: What a thread wants from dima, and where it is. It stands beside the chat and is the same in every window.
+about guard: It stops the few commands that lose work: a delete, a forced push, a kill by name. Every other command runs.
+about holds: One thread writes a file at a time. A second one is told who has it.
+about redact: A key or a token that a command prints is hidden before anybody reads it.
+about rules: How to work here, a page a subject. A thread reads them before it begins.
+about herdr: Small additions to the herdr window. Each one is a file of its own and can be switched off alone.
+about orbit: The questions a thread has for dima. He ticks one and the thread goes on.
+about phases: The next moves of one thread, at most seven.
+about glide: How far a whole piece of work is, with the step it is on now.
+about wind: A long thread writes down what matters, forgets the rest and goes on from that note.
+about react: A small sign on a message in place of a whole answer.
+about list: Every thread by its name, with a sign on the ones that wait for dima.
+about chat: The talk of one thread in large letters, with the box to answer in.
+about panel: What each thread wants from dima, in one place, without going into the thread.
+about tabs: The threads of one project stand side by side.

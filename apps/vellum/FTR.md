@@ -331,7 +331,9 @@
   - and a dig is not taken back while a later part sits in it or a later arrow ends on it: the answer names that one
   - when he presses a closed level, or `⏎` on it
   - then it opens, the others move aside and none lies on another, and it closes by its key, by `x` (with nothing picked in one, the one he opened last), or all of them by `⇧ x`; every place is the old one then, and the file never changed by a byte
+  - and with the last one closed he is back at the whole, with nothing picked; had he moved to a place of his own before he opened the first, that place stays
   - and what is open stays open through a reload, a zoom and an edit, in every tab of this browser, and no agent sees it
+  - and one press beside the zoom closes all that is open and shows the whole; it rests while nothing is open, and a drawing with no level has none
   - and a closed one says how much it holds, «9 parts, 1 comment»; an arrow to a part in it ends on it, and those that run alike are one, «3 arrows»
   - and a link to a part, an arrow or a comment in it opens what it needs; a level with a comment he has open, or writes, stays open and says why
   - and a dig into a closed one changes its count alone; into an open one the part at the middle of his window stays within 2 px
@@ -339,6 +341,13 @@
   - and a dig while a board of the drawing is awake leaves that board where it was, once he lets it go
   - and `picture` shows the levels closed, `picture <level>` that one open; `check` looks at them closed and open; in a drawing with levels a place on another part is refused, a part that leaves a level with no place gets a free one, and a level that stops being one moves what stands beside it aside
   - decision: the file has the closed places alone, so opening writes nothing (clio, 2026-12-23)
+- ✅ a part says more once he picks it
+  - makes: `about name: its words` in a parts file, or `--about` of a single edit
+  - when he picks a part with such words, by a press, a key or a link
+  - then a card shows its name and the words, a web link in them works, and the part stands beside the card and not under it; the next part he picks fills the same card, one with no words has none, and Esc or its cross goes one step out
+  - and the card is away while he points at a spot and writes a comment there, and the view stays
+  - decision: the card stands over the drawing, and over the list when that is open, and never in place of the comments: he reads both (codie, 2026-12-24)
+  - and with the list open the card stands over the list; in a narrow window it stands below the drawing, over the buttons, and the keys of a picked board over it
 - ✅ a drawing changed by hand is tidied
   - given parts added, reworded and moved by single edits
   - when an agent runs `vellum canvas <name> tidy`, for all of it or one section
@@ -355,7 +364,7 @@
   - then both show it within a second, and his place, his zoom and his selected part stay
 - ✅ he looks, and nothing he does changes the file
   - given a drawing open, by mouse or by keys alone
-  - then a drag, the wheel or `⇧` with an arrow key pans, a pinch, `+` and `-` zoom, `f` fits it all, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it
+  - then a drag, the wheel or `⇧` with an arrow key pans, a pinch, `+` and `-` zoom, `f` fits it all, each arrow and its words too, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it
   - and `?` says each key in plain words: enter opens the picked part and goes inside or starts the picked board, esc comes back out, x closes what you opened, shift with an arrow key moves the view; the arrow keys are drawn as they lie on the keyboard
   - and the words of a selected part can be selected by mouse, to copy or have read aloud; on a phone a drag there still moves the drawing
   - and Backspace, a double-click and a drag on a part leave the file byte for byte as it was
@@ -373,6 +382,7 @@
   - and one line answers whether it arrived: «3 new, any agent can read them», then «an agent was called at 05:27», «nobody listens now. the next agent who comes reads them as they stand» or «read by an agent at 05:28»; words he changed before they were read need no new call, and one an agent read by its list or its `wait` counts as read alike
   - and «copy link» on an open comment copies its address
   - and a mark, `p` or «list» opens the list beside the drawing, with a job's own turns and keys; opened by its link or from the list a comment's place is framed, opened by its mark his zoom stays; `esc` or a press on the bare desk lets go of it
+  - and a mark hides no words of an arrow while they are large enough to be read: it takes the nearest free spot, and never one on another part
   - and many comments on one part stand over that part, never over the one beside it; those with no room there are counted by one mark, «+6», which opens the first of them
   - and one whose part or section was deleted stays in the list, marked «gone», with no mark on the drawing, until an undo brings it back
   - and words the server does not have open the list by themselves, are named there and land once it is back

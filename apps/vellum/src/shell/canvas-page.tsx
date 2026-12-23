@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { cn } from 'cn';
 
 import type { CanvasView } from '../../wire/index.ts';
 import {
@@ -23,6 +24,7 @@ import {
 import { isMissing, isUnreachable } from '@/http';
 import { forgetDrawing, handleLinkClick } from '@/nav';
 import { unsavedOf, useOutbox } from '@/outbox';
+import { aboutIn, AboutPart } from '@/shell/about-part';
 import { CanvasList } from '@/shell/canvas-list';
 import { CanvasPanel } from '@/shell/canvas-panel';
 import { CommentPointer, useCommentPointer } from '@/shell/comment-pointer';
@@ -87,6 +89,7 @@ const Desk = (props: DeskProps) => {
     Object.keys(parts ?? {}).length > 0,
   );
   const { spot } = pointer;
+  const about = aboutIn(parts, props.selected);
   const writingNow = spot && lineName(home.name, 'open', spot.id);
   const [ withResolved, setWithResolved ] = useState(false);
   const shown = useMemo(
@@ -148,7 +151,7 @@ const Desk = (props: DeskProps) => {
           <Keys shows = 'canvas' />
         </header>
         <CommentPointer
-          className = '@max-2xl:top-auto @max-2xl:bottom-6 @max-2xl:max-w-[45%] @max-2xl:flex-wrap @max-2xl:justify-end'
+          className = '@max-2xl:top-auto @max-2xl:bottom-6 @max-2xl:max-w-[45%] @max-2xl:flex-col @max-2xl:items-end'
           pointer = { pointer }>
           { isFolded ? (
             <UnfoldButton count = { needsYou(home.comments) } onUnfold = { toggle }>
@@ -160,6 +163,7 @@ const Desk = (props: DeskProps) => {
           <Section name = 'drawing'>
             <Drawing
               drawing = { view.drawing }
+              isCovered = { about !== undefined && isFolded }
               name = { props.name }
               parts = { parts }
               selected = { props.selected }
@@ -196,10 +200,31 @@ const Desk = (props: DeskProps) => {
             />
           </Section>
         ) : null }
-        <Notices error = { error } selected = { props.selected } view = { view } />
+        <Notices
+          error = { error }
+          isBesideCard = { about !== undefined && isFolded }
+          selected = { props.selected }
+          view = { view }
+        />
       </div>
+      {
+        // while he points and writes a comment, what he says may stand here
+        about && isFolded && !spot && !pointer.isPointing ? (
+          // over the drawing, so nothing moves as he walks from part to part
+          <aside
+            data-about
+            className = 'slab absolute top-18 right-3 z-10 flex max-h-[calc(100dvh-6rem)] w-80 flex-col overflow-hidden rounded-3xl max-md:inset-x-3 max-md:top-auto max-md:bottom-30 max-md:max-h-[32dvh] max-md:w-auto'>
+            <AboutPart key = { props.selected } name = { props.name } part = { about } />
+          </aside>
+        ) : null
+      }
       { isFolded ? null : (
         <aside className = 'slab relative z-20 m-3 flex w-[384px] shrink-0 flex-col overflow-hidden rounded-3xl max-md:m-0 max-md:h-[56dvh] max-md:w-full max-md:rounded-b-none'>
+          { about ? (
+            <div className = 'flex max-h-[45%] shrink-0 flex-col border-b'>
+              <AboutPart key = { props.selected } name = { props.name } part = { about } />
+            </div>
+          ) : null }
           <Section name = 'comments'>
             <CanvasPanel
               arrival = { view?.arrival }
@@ -232,7 +257,10 @@ const Notices = (props: NoticesProps) => {
   return (
     <output
       data-notices
-      className = 'pointer-events-none absolute inset-x-3 top-18 z-10 flex flex-col items-center gap-2 *:pointer-events-auto *:max-w-xl'>
+      className = { cn(
+        'pointer-events-none absolute inset-x-3 top-18 z-10 flex flex-col items-center gap-2 *:pointer-events-auto *:max-w-xl',
+        props.isBesideCard && 'md:right-86',
+      ) }>
       { why ? (
         <Notice
           says = {
@@ -300,7 +328,9 @@ interface DeskProps extends CanvasPageProps {
 }
 
 interface NoticesProps {
-  error:    Error | null;
-  selected: string | undefined;
-  view:     CanvasView | undefined;
+  error:        Error | null;
+  /** the card stands at the right */
+  isBesideCard: boolean;
+  selected:     string | undefined;
+  view:         CanvasView | undefined;
 }
