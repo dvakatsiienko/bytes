@@ -12,6 +12,7 @@ if (!([ 'asks', 'comments' ].includes(part) && port && job && pid && session)) {
 const {
   ab,
   check,
+  inBoard,
   js,
   move,
   page,
@@ -160,39 +161,42 @@ const throughAsks = async () => {
   press(await boardSpot('admin-1728'));
   await rest(400);
   const holder = js(() => document.activeElement.tagName);
-  key('2');
-  asks = (await until(view, (job) => job.asks[ 1 ].answer?.pick === 1)).asks;
+  const picked = (await view()).asks.map(({ answer }) => answer?.pick ?? null);
+
+  for (const answers of [ '1', '2', 'Enter', 'r' ]) key(answers);
+  await rest(400);
+  ({ asks } = await view());
   check(
-    'after a click on a board a digit still picks',
-    holder === 'IFRAME' && asks[ 1 ].answer?.pick === 1,
+    'out of a board a digit, Enter and `r` answer nothing',
+    holder === 'IFRAME' &&
+      JSON.stringify(asks.map(({ answer }) => answer?.pick ?? null)) ===
+        JSON.stringify(picked),
     holder,
-    asks[ 1 ].answer,
+    asks.map(({ answer }) => answer),
   );
   key('k');
   check('and `k` still steps', (await at('ask/1')) === 'ask/1', await path());
   key('j');
   await at('ask/2');
-  js(() => {
-    const doc = document.activeElement.contentDocument;
-    const line = doc.createElement('input');
+  const LIVE = '.loupe-board-live iframe';
+  inBoard(LIVE, () => {
+    const line = document.createElement('input');
     line.id = 'typed';
-    doc.body.append(line);
+    document.body.append(line);
     line.focus();
   });
   key('j');
   key('1');
   await rest(400);
-  const typed = js(
-    () => document.activeElement.contentDocument?.querySelector('#typed').value,
-  );
+  const typed = inBoard(LIVE, () => document.querySelector('#typed').value);
   check(
     'a board where he types keeps its keys',
     (await path()) === 'ask/2' && typed === 'j1',
     await path(),
     typed,
   );
-  js(() => {
-    document.activeElement.contentDocument.querySelector('#typed').remove();
+  inBoard(LIVE, () => {
+    document.querySelector('#typed').remove();
   });
   key('c');
   check(

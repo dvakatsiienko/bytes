@@ -194,7 +194,12 @@
 - ✅ a board made interactive
   - when dima clicks a board
   - then it takes hover and play; Esc returns to panning
-  - and `c`, `j`, `k`, `p`, `r`, the digits and Enter still work, unless he types in the board, or Enter is on a button of its own
+  - and `c`, `j`, `k`, `p` and `?` still work, unless he types in the board or has half a line typed beside it; what answers in his name, the digits, Enter, `r` and `a`, does so only after a press on the page (dima, 2026-12-23)
+- ✅ a board can't act as vellum
+  - given a board whose script reads vellum, writes to it, tells it false keys and places, or leads its frame to vellum, to a neighbour or to an empty page
+  - when it is open in the loupe, in the list of jobs or in a tab by its link
+  - then no answer, comment or send is written and it reads no job; nothing it tells moves him or breaks the page, and the frame is back on its board within a second
+  - and with the server started again and a round announced meanwhile every board shows, and a half-typed line is still there
 
 - ✅ the list of jobs
   - given the server's jobs folder holds two jobs
@@ -374,7 +379,7 @@
   - given a comment on a board
   - then it holds to the whole part, and «open in the loupe» under it leads to that board there, where its elements take comments; neither a repo nor the job's folder gets a file by it
   - and the loupe says at its top how he gets back, «back to morning», and «1 comment there» when something is open on that board in the drawing; a click leads to the board there; it never stands under «comment», at 390 either
-  - decision: locked in on a canvas only, the loupe's boards stay as they are until their own piece (clio, 2026-12-23)
+  - decision: locked in as every board is, with an address that lives for one wake (clio, 2026-12-23)
 - ✅ no edit is lost, and none lands twice
   - given 20 edits at once and the server killed among them
   - then each one the command called saved is in the file once, one it called not saved is not, and one cut off says «unknown» with its id: the same command with `--edit <id>` is safe to run again

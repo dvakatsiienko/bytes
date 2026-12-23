@@ -224,7 +224,7 @@ const isSameBox = (one: ElementBox | null, other: ElementBox | null) =>
     one.radius === other.radius);
 
 /** a comment, as far as a board has to know it */
-export interface Mark {
+interface Mark {
   address: Address;
   number:  number;
 }

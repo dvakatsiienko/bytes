@@ -29,7 +29,7 @@ Words or a press of his that the server never got, gone from this browser. «und
 _Avoid_: discard, dismiss
 
 **Board**:
-One artboard of a job, a `.dc.html` file, rendered live from the studio files.
+One artboard of a job, a `.dc.html` file, rendered live from the studio files. Locked in: its script reaches its own folder and nothing of vellum.
 _Avoid_: frame, screen, comp
 
 **Ask**:

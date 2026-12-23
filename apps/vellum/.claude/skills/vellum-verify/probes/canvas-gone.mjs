@@ -27,7 +27,7 @@ if (!port) {
 }
 const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-gone-'));
 const jobs = join(root, 'jobs');
-const { ab, check, js, press, rest, tally, type, until } = drive(
+const { ab, check, inBoard, js, press, rest, tally, type, until } = drive(
   port,
   join(root, 'none'),
   `canvas-gone-${ port }`,
@@ -180,15 +180,18 @@ try {
   const loupe = await until(
     () =>
       js(() => ({
-        frame: document
-          .querySelector('#board-one iframe')
-          ?.contentDocument?.querySelector('h1')?.innerText,
-        back: [ ...document.querySelectorAll('main a') ]
+        frame: document.querySelector('#board-one iframe')?.title,
+        back:  [ ...document.querySelectorAll('main a') ]
           .find((one) => one.innerText.startsWith('back to'))
           ?.innerText.replaceAll(/\s+/gu, ' '),
         path: location.pathname,
       })),
     ({ frame }) => frame !== undefined,
+  );
+  await rest(500);
+  const drawn = inBoard(
+    '#board-one iframe',
+    () => document.querySelector('h1')?.innerText,
   );
   const covered = [];
 
@@ -239,7 +242,7 @@ try {
     '«open in the loupe» leads to that board there, and no job and no repo holds a new file or a word of his',
     link === '/own/board/one' &&
       loupe.path === link &&
-      loupe.frame === 'one.dc.html' &&
+      drawn === 'one.dc.html' &&
       filesIn(jobs).join() === before.join() &&
       filesIn(join(root, 'frame')).length === 1 &&
       !texts.some((file) => readFileSync(file, 'utf8').includes(TOKEN)),

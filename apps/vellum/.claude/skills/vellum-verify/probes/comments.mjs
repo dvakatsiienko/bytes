@@ -17,6 +17,7 @@ const {
   ab,
   button,
   check,
+  inBoard,
   js,
   key,
   move,
@@ -112,33 +113,40 @@ const talk = async () => {
   for (const board of BOARDS) {
     await go(`/board/${ board }`, 'iframe');
     key('c');
-    const spots = js((name) => {
-      const frame = document.querySelector(`[data-board="${ name }"] iframe`);
-      const at = frame.getBoundingClientRect();
-      const scale = at.width / frame.offsetWidth;
-      const inside = frame.contentDocument;
+    const frame = `[data-board="${ board }"] iframe`;
+    const {
+      at,
+      scale,
+      window: size,
+    } = js((selector) => {
+      const element = document.querySelector(selector);
+      const { width, x, y } = element.getBoundingClientRect();
 
-      return [
-        ...inside.querySelectorAll('button,h1,h2,h3,p,span,a,div'),
-      ].flatMap((element) => {
-        const { height, width, x, y } = element.getBoundingClientRect();
-        const middle = [ x + width / 2, y + height / 2 ];
-        const spot = [ at.x + middle[ 0 ] * scale, at.y + middle[ 1 ] * scale ];
-        const isInView =
-          spot[ 0 ] > 5 &&
-          spot[ 1 ] > 60 &&
-          spot[ 0 ] < innerWidth - 420 &&
-          spot[ 1 ] < innerHeight - 160;
+      return {
+        at:     [ x, y ],
+        scale:  width / element.offsetWidth,
+        window: [ innerWidth, innerHeight ],
+      };
+    }, frame);
+    const spots = inBoard(frame, () =>
+      [ ...document.querySelectorAll('button,h1,h2,h3,p,span,a,div') ].flatMap(
+        (element) => {
+          const { height, width, x, y } = element.getBoundingClientRect();
+          const middle = [ x + width / 2, y + height / 2 ];
 
-        return width > 12 &&
-          height > 10 &&
-          element.textContent.trim() &&
-          isInView &&
-          inside.elementFromPoint(...middle) === element
-          ? [ spot ]
-          : [];
-      });
-    }, board);
+          return width > 12 &&
+            height > 10 &&
+            element.textContent.trim() &&
+            document.elementFromPoint(...middle) === element
+            ? [ middle ]
+            : [];
+        },
+      ),
+    )
+      .map(([ x, y ]) => [ at[ 0 ] + x * scale, at[ 1 ] + y * scale ])
+      .filter(
+        ([ x, y ]) => x > 5 && y > 60 && x < size[ 0 ] - 420 && y < size[ 1 ] - 160,
+      );
 
     for (let one = 0; one < 5; one += 1) {
       // the line that is still open lies over what is right below it, for a hand too

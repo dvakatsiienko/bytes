@@ -1,5 +1,7 @@
 # A design board on a canvas runs locked in, with no origin of its own
 
+📌 since ADR-0007 the loupe's boards are locked in too: where this page says that the loupe's way has vellum's rights, it tells how it was.
+
 A design board is a page with somebody's script in it. In the loupe it is served from vellum's own address, so the ring and the comments can reach into it, and it could as well write a comment as dima. A canvas comes with a git branch, and what it names must not get that. So a board on a canvas is served from `/awake/<key>/`, a key made for one wake, and each answer says `sandbox allow-scripts` with a list of what may be loaded: the files of its own folder, the fonts, and the runtime's own scripts by their whole address.
 
 ## Considered options

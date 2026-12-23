@@ -31,6 +31,8 @@
 #   undo <port>                 a click anywhere on a closed row, the panel put away, `r`, and what he took back or threw away
 #   edit <port>                 a note he gave, changed: before and after the designer read it, rubbed out, put back; a note alone and
 #                               «you decide»; words pasted after the tick
+#   locked <port>               a board's own script against vellum: in the loupe, in the list of jobs, in a tab; what it tells falsely, where it
+#                               leads itself, and a restart under four open boards
 #   way <port>                  the way through a round: the next one that waits, the keys after a click on a board, where the
 #                               view goes, a job's bare link; two servers, <port> and the one above it
 #   line <port>                 the line from the panel to the open ask's spot, read in every frame of a drag at three zooms
@@ -61,6 +63,7 @@ checks=0
 pass() { echo "✅ $1"; checks=$((checks + 1)); }
 fail() { echo "🐞 $1 — $2"; fails=$((fails + 1)); checks=$((checks + 1)); }
 js() { agent-browser eval "$(cat "${kit}/probes/$1.js")" | tr -d '\\' | sed -e 's/^"//' -e 's/"$//'; }
+in_board() { node "${kit}/probes/in-board.mjs" "$1"; }
 key() { agent-browser eval "(() => { window.dispatchEvent(new KeyboardEvent('keydown', { key: '$1' })); return 1; })()" >/dev/null; }
 # an in-page move, the way a link click makes one: pushState, then the popstate the route store hears
 go() { agent-browser eval "(() => { history.pushState(null, '', '$1'); dispatchEvent(new PopStateEvent('popstate')); return 1; })()" >/dev/null; sleep 1; }
@@ -116,11 +119,11 @@ case "${1:-}" in
     numbers=$(node "${kit}/probes/numbers.mjs" "${job}/boards" "${app}/fixtures/speak/boards")
 
     # 🧭 a deep link opens an ask at its pin — at the framed zoom, then 0.37 and 2.0
-    ring=$(js ring)
+    ring=$(in_board ring)
     for target in 0.37 2.0; do
       node "${kit}/probes/pinch.mjs" "$(agent-browser get cdp-url)" "${port}" "${target}" >/dev/null
       sleep 0.6
-      ring="${ring} | $(js ring)"
+      ring="${ring} | $(in_board ring)"
     done
     worst=$(printf '%s' "${ring}" | grep -oE 'delta=[0-9.]+' | cut -d= -f2 | sort -n | tail -1)
     scales=$(printf '%s' "${ring}" | grep -oE 'scale=[0-9.]+' | cut -d= -f2 | tr '\n' ' ')
@@ -129,8 +132,8 @@ case "${1:-}" in
       || fail 'a deep link opens an ask at its pin' "${ring}"
 
     # the ring follows its pin when the board's own layout moves, long after the load
-    before=$(js pin-pushed)
-    ring=$(js ring)
+    before=$(in_board push)
+    ring=$(in_board ring)
     delta=$(grep -oE 'delta=[0-9.]+' <<< "${ring}" | cut -d= -f2)
     [ "${before}" = 'pushed 60' ] && awk "BEGIN{exit !(${delta:-99} <= 2)}" \
       && pass "the ring follows its pin: 60 px down in a slow second inside the board, ring within ${delta} px" \
@@ -242,7 +245,7 @@ case "${1:-}" in
     agent-browser click '[data-board="admin-chain-of-one"] button' >/dev/null
     sleep 0.4
     on=$(js live)
-    agent-browser eval "$(cat "${kit}/probes/esc-in-board.js")" >/dev/null
+    in_board esc >/dev/null
     sleep 0.4
     off=$(js live)
     [ "${on}" = 'auto' ] && [ "${off}" = 'none' ] \
@@ -252,14 +255,11 @@ case "${1:-}" in
     # 🧭 a board's own links stay inside it — the comp's logo points at «/», vellum itself
     agent-browser click '[data-board="admin-chain-of-one"] button' >/dev/null
     sleep 0.4
-    clicked=$(js board-link)
-    sleep 1.5
-    frames=$(js board-page)
-    kept=$(js board-kept)
-    agent-browser eval "$(cat "${kit}/probes/esc-in-board.js")" >/dev/null
-    [ "${frames}" = 'every frame on its board' ] && [ "${kept}" = kept ] && [[ "${clicked}" == clicked* ]] \
-      && pass "a board's own links stay inside it: ${clicked}, the frame never left or reloaded" \
-      || fail "a board's own links stay inside it" "${clicked} → ${frames}, the board ${kept}"
+    clicked=$(in_board link)
+    in_board esc >/dev/null
+    [[ "${clicked}" == clicked*', every frame on its board, kept' ]] \
+      && pass "a board's own links stay inside it: ${clicked}" \
+      || fail "a board's own links stay inside it" "${clicked}"
 
     # 🧭 a deep link opens an ask at its pin — moving between asks and boards never reloads the page
     [ "$(js kept)" = kept ] \
@@ -706,7 +706,7 @@ case "${1:-}" in
     exit $((fails > 0))
     ;;
 
-  asking | comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | edit | full | words)
+  asking | comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | edit | full | words | locked)
     port=${2:?port}
     probe=$1
     part() {

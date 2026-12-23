@@ -208,6 +208,40 @@ it('serves and reads no board outside the jobs folder, by a link or by its path'
   expect(await get('/boards/shares/a.dc.html')).toBe(200);
 });
 
+it('gives a board to no other site, and to every page only locked', async () => {
+  const { boardFiles } = await (await fetch(`${ origin }${ jobApi('cv') }`)).json();
+  const ask = (path: string, headers: Record<string, string> = {}) =>
+    fetch(`${ origin }${ path }`, { headers, redirect: 'manual' });
+  const elsewhere = {
+    'sec-fetch-dest': 'empty',
+    'sec-fetch-site': 'cross-site',
+  };
+  expect((await ask('/boards/cv/a.dc.html', elsewhere)).status).toBe(403);
+  expect(
+    (await ask(boardFiles.replace(/.\/$/u, 'x/a.dc.html'), elsewhere)).status,
+  ).toBe(403);
+  // the seal of one job opens no other
+  expect(
+    (await ask(`${ boardFiles.replace('/cv/', '/speak/') }a.dc.html`, elsewhere))
+      .status,
+  ).toBe(403);
+  const own = await ask(`${ boardFiles }a.dc.html`, elsewhere);
+  expect([ own.status, await own.text() ]).toEqual([ 200, '<p id="ask-1"></p>' ]);
+
+  for (const path of [ `${ boardFiles }a.dc.html`, '/boards/cv/a.dc.html' ])
+    expect((await ask(path)).headers.get('content-security-policy')).toMatch(
+      /^sandbox allow-scripts;/u,
+    );
+  const typed = await ask('/boards/cv/a.dc.html?calm', {
+    'sec-fetch-dest': 'document',
+    'sec-fetch-site': 'none',
+  });
+  expect([ typed.status, typed.headers.get('location') ]).toEqual([
+    302,
+    `${ boardFiles }a.dc.html?calm`,
+  ]);
+});
+
 it('follows every link of a job, whatever its name, and opens nothing outside', async () => {
   const outside = mkdtempSync(join(tmpdir(), 'vellum-outside-'));
   const secret = join(outside, 'secret.html');
