@@ -1,8 +1,10 @@
 import { existsSync, lstatSync, readdirSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
+import { drawParts } from '../../layout/index.ts';
 import { canvasName } from '../../wire/index.ts';
 import type { CanvasEntry } from '../../wire/index.ts';
+import { InputError } from '../errors.ts';
 import { createCanvasStore } from './canvas-store.ts';
 
 /**
@@ -58,7 +60,8 @@ export const openCanvases = ({ data, repos }: Places) => {
   const create = async (
     name: string,
     repo: string,
-  ): Promise<Canvas | { why: string }> => {
+    draw?: string,
+  ): Promise<(Canvas & { ids?: Ids }) | { why: string }> => {
     if (data === undefined || repos.length === 0) return { why: NOWHERE };
     const place = places.find((one) => one.repo === repo);
     if (!place)
@@ -70,17 +73,27 @@ export const openCanvases = ({ data, repos }: Places) => {
     const [ taken ] = inRepos(name);
     if (taken) return { why: `${ name } is in ${ taken.repo } already` };
     const canvas = await open(place, name);
+    let ids: Ids | undefined;
+    const isMade = await canvas.store.create((highest) => {
+      if (draw === undefined) return new Map();
+      const drawn = drawParts(draw, highest);
+      if ('refused' in drawn) throw new InputError(drawn.refused);
+      ({ ids } = drawn);
 
-    return (await canvas.store.create())
-      ? canvas
+      return drawn.canvas;
+    });
+
+    return isMade
+      ? { ...canvas, ...(ids ? { ids } : {}) }
       : { why: `${ name } is in ${ repo } already` };
   };
   /** the look for the name and the new file, one canvas after another: two at once would both find it free */
   let turn: Promise<unknown> = Promise.resolve();
 
   return {
-    create: (name: string, repo: string) => {
-      const made = turn.then(() => create(name, repo));
+    /** `draw` is a parts file: what is wrong with it is thrown, and nothing is made */
+    create: (name: string, repo: string, draw?: string) => {
+      const made = turn.then(() => create(name, repo, draw));
       turn = made.catch(() => undefined);
 
       return made;
@@ -160,6 +173,9 @@ interface Places {
   data:  string | undefined;
   repos: readonly string[];
 }
+
+/** the id each part of a parts file got, by its name there */
+type Ids = ReadonlyMap<string, string>;
 
 interface Repo {
   path: string;

@@ -129,8 +129,9 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
 
 ## Drawing a canvas
 
-`bun run vellum canvas <name> new bytes`, then one command a part; `bun run vellum --help` has every verb and flag, `bun run vellum canvas <name>` prints the parts and the link for dima.
-Give each part its place, about 64 px from the next. An answer that says «runs behind b4» or «lies on a2» means that arrow can't be followed: move a part. Commit the file yourself.
+Write a parts file in your scratch, a line a part with no place and no size, and `bun run vellum canvas <name> draw bytes <file>` lays it out as a new canvas or names what is wrong; `bun run vellum --help` has the
+file's words, `layout/samples/` four of them. It draws once: from then on change the canvas by one command a part (`add`, `change`, `move`, `delete`), `bun run vellum canvas <name>` prints the parts and the link for dima.
+What reads badly after an edit stands in its answer, «a1 runs behind b4», and `canvas <name> check` lists all of it. Commit the file yourself.
 
 ## Gotchas
 

@@ -86,7 +86,7 @@ export const logDropped = (path: string, edit: string, why: string) =>
   append(path, { edit, kind: 'dropped', why });
 
 /** the highest numbers ever given, but for one edit's own: done again, it may have its first number back */
-export const givenBut = (edits: Edits, id: string) =>
+export const givenBut = (edits: Edits, id?: string) =>
   highestOf(
     [ ...edits ].flatMap(([ other, { changes }]) =>
       other === id ? [] : changes.map((change) => change.id),

@@ -116,7 +116,12 @@ export const canvasName = z
     'a canvas name is lower-case letters, digits and hyphens',
   );
 
-export const newCanvasBody = z.object({ name: canvasName, repo: z.string() });
+export const newCanvasBody = z.object({
+  /** a parts file it is drawn from; none is an empty one */
+  draw: z.string().max(200_000).optional(),
+  name: canvasName,
+  repo: z.string(),
+});
 export const giveBackBody = z.object({ name: z.string() });
 
 export type Kind = (typeof KINDS)[ keyof typeof KINDS ];

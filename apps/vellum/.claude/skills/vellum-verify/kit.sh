@@ -25,8 +25,8 @@
 #   way <port>                  the way through a round: the next one that waits, the keys after a click on a board, where the
 #                               view goes, a job's bare link; two servers, <port> and the one above it
 #   line <port>                 the line from the panel to the open ask's spot, read in every frame of a drag at three zooms
-#   canvas <port>               a drawing an agent makes: the command, the page, git, a killed server and how wide words are, side by side
-#                               on <port> and the three above, in throwaway repos; about a minute
+#   canvas <port>               a drawing an agent makes: the command, a parts file, the page, git, a killed server and how wide words are,
+#                               side by side on <port> and the four above, in throwaway repos; about a minute
 #   links <port>                the links an agent gets for dima, and an open page older than the server's; its own server
 #   long <port>                 40 answers and 30 comments in one send, as the designer's Monitor gets them; its own server, no browser
 #   loads <port> [/path…]       opens the first path, moves in page to the rest (default /speak /speak/ask/1),
@@ -704,7 +704,7 @@ case "${1:-}" in
     port=${2:?port}
     (cd "${app}" && node scripts/page-build.ts --if-stale >/dev/null) || { echo 'kit: the page does not build' >&2; exit 1; }
     runs=()
-    for run in "cli ${port}" "page $((port + 1)) look" "page $((port + 2)) git" 'kills 10' "words $((port + 3))"; do
+    for run in "cli ${port}" "page $((port + 1)) look" "page $((port + 2)) git" 'kills 10' "words $((port + 3))" "draw $((port + 4))"; do
       read -ra args <<<"${run}"
       timeout 170 node "${kit}/probes/canvas-${args[0]}.mjs" "${args[@]:1}" & runs+=($!)
     done

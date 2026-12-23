@@ -16,6 +16,7 @@ import {
 } from './edit-log.ts';
 import type { Edits, NewEdit } from './edit-log.ts';
 import { applyEdit, applyUndo, isIn, looseArrows } from './edit.ts';
+import type { Highest } from './edit.ts';
 import { createVersions } from './versions.ts';
 import { besideOf, swapIf } from './write-whole.ts';
 
@@ -130,11 +131,11 @@ export const createCanvasStore = ({
   };
 
   return {
-    /** an empty one, where no file is; false when there is one after all */
-    create: () =>
+    /** a new one, whole or not at all, where no file is; false when there is one after all. `draw` gets the numbers a canvas of this name gave before */
+    create: (draw: (highest: Highest) => Canvas = () => new Map()) =>
       inTurn(async () => {
+        const text = textOf(draw(givenBut((await readEdits(log)).edits)));
         await mkdir(dirname(file), { recursive: true });
-        const text = textOf(new Map());
         const isMade = await swapIf(
           file,
           text,

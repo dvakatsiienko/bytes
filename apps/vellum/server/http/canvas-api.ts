@@ -16,10 +16,14 @@ export const routeCanvas = async (
   if (name === '') {
     if (req.method === 'GET') return send(res, 200, canvases.list());
     const body = asked(newCanvasBody, await readBody(req));
-    const made = await canvases.create(body.name, body.repo);
+    const made = await canvases.create(body.name, body.repo, body.draw);
     if ('why' in made) throw new InputError(made.why);
 
-    return send(res, 200, { name: made.name, repo: made.repo });
+    return send(res, 200, {
+      ids:  Object.fromEntries(made.ids ?? []),
+      name: made.name,
+      repo: made.repo,
+    });
   }
   const canvas = await canvases.find(name);
   if ('why' in canvas) return send(res, 404, { error: canvas.why });

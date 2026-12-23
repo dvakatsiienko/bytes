@@ -9,13 +9,16 @@ import { placeParts } from './place-parts.ts';
 import type { Group, Pair, Part } from './place-parts.ts';
 import { widthOf } from './words-width.ts';
 
-/** a parts file as a whole new drawing: every part with an id, a place and a size, or what stands in its way */
-export const drawParts = (text: string): Drawn => {
+/** a parts file as a whole new drawing: every part with an id, a place and a size, or what stands in its way. `highest` is the highest number of each kind a drawing of this name ever gave */
+export const drawParts = (
+  text: string,
+  highest: Partial<Record<Kind, number>> = {},
+): Drawn => {
   const file = readPartsFile(text);
   if ('refused' in file) return file;
   const ids = new Map<string, string>();
   const items: (Item & { in: string | undefined })[] = [];
-  const last: Partial<Record<Kind, number>> = {};
+  const last = { ...highest };
   const idFor = (kind: Kind) => {
     last[ kind ] = (last[ kind ] ?? 0) + 1;
 

@@ -1,4 +1,5 @@
 import { randomInt } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 
 import { faultsOf, sayFault } from '../layout/index.ts';
 import { InputError } from '../server/errors.ts';
@@ -22,6 +23,16 @@ export const CANVAS = 'canvas';
 export const canvasUsage = `  ${ CANVAS }                           the drawings, by name and repo
   ${ CANVAS } <name>                    its parts, a line each, and the link for dima
   ${ CANVAS } <name> new <repo>         a new one, in frame or bytes: <repo>/vellum/<name>.canvas.json
+  ${ CANVAS } <name> draw <repo> <file> a new one from a parts file, laid out for you, whole or not at all; - reads the
+                                   standard input. a line a part, no place and no size:
+                                     section app down: the app       its parts stand further in below it, one
+                                       box list: the list            under the other; without down side by side
+                                       card log: a title\\nmore      \\n begins a new line
+                                     next                            begins a new row
+                                     circle you                      with no words it goes by its name
+                                     you -> list: a pick             <-> both ways, -- plain, ..> dashed
+                                   box, card, pill, circle, text, section, and board <name> <job>/<file>
+  ${ CANVAS } <name> check              what reads badly in it, exit 1 when something does
   ${ CANVAS } <name> add <kind> <x,y> <words>
                                    box, circle, text, section or board, its left top corner at x,y; in a section
                                    (--in s1) that counts from the section's corner. --size 240,72 is the default
@@ -36,8 +47,8 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
   ${ CANVAS } <name> undo [edit]        gives back the last delete, or the one of that edit
   ${ CANVAS } <name> kept               the drawings a checkout or a hand replaced, and what gives one back
   ${ CANVAS } <name> give-back <n>      that one again
-                                   an edit prints one line with the part's id and the edit's own. an arrow that
-                                   «runs behind b4» or «lies on a2» can't be followed: move a part. «unknown» means the
+                                   an edit prints one line with the part's id and the edit's own. what reads
+                                   badly now stands behind it, like «a1 runs behind b4»: move a part. «unknown» means the
                                    server went away under it: the same command with --edit <id> is safe to run again`;
 
 export const canvas = async (args: string[]) => {
@@ -56,6 +67,25 @@ export const canvas = async (args: string[]) => {
         repo: rest[ 0 ] ?? '',
       });
       console.log(`${ name } is new in ${ repo }: ${ linkTo(name) }`);
+
+      return;
+    }
+    case 'draw':
+      return draw(name, rest[ 0 ] ?? '', rest[ 1 ]);
+    case 'check': {
+      const { parts, why } = await call<CanvasView>(canvasApi(name));
+      if (!parts) throw new InputError(why ?? `${ name } holds no drawing`);
+      const faults = faultsOf(new Map(Object.entries(parts)));
+      if (faults.length > 0)
+        throw new InputError(
+          [
+            `${ faults.length } ${ faults.length === 1 ? 'thing reads' : 'things read' } badly in ${ name }`,
+            ...faults.map((fault) => sayFault(fault)),
+          ].join('\n'),
+        );
+      console.log(
+        `nothing reads badly in ${ name }, ${ countOf(Object.keys(parts).length) }${ why ? `, the last good drawing: ${ why }` : '' }`,
+      );
 
       return;
     }
@@ -172,6 +202,33 @@ const faultsNear = async (name: string, id: string) => {
     .filter(({ parts: ones }) => ones.some(isTouched))
     .map((fault) => `, ${ sayFault(fault) }`)
     .join('');
+};
+
+/** a parts file as a new canvas; the names in it are gone after this, so each is told with the id it got */
+const draw = async (name: string, repo: string, file: string | undefined) => {
+  if (file === undefined)
+    throw new Error(
+      `draw: which parts file? ${ CANVAS } <name> draw <repo> <file>`,
+    );
+  let text: string;
+  try {
+    text = readFileSync(file === '-' ? 0 : file, 'utf8');
+  } catch (error) {
+    throw new Error(`${ file } can't be read: ${ (error as Error).message }`, {
+      cause: error,
+    });
+  }
+  const { ids, repo: where } = await call<{
+    ids:  Record<string, string>;
+    repo: string;
+  }>('/api/canvases', { draw: text, name, repo });
+  const named = Object.entries(ids);
+  console.log(
+    [
+      `${ name } is drawn in ${ where }, ${ countOf(named.length) } and the arrows: ${ linkTo(name) }`,
+      ...named.map(([ called, id ]) => `${ id } ${ called }`),
+    ].join('\n'),
+  );
 };
 
 const kept = async (name: string) => {
@@ -409,8 +466,10 @@ const TAKEN: Record<
   'add circle':  { flags: [ 'edit', 'in', 'size' ] },
   'add section': { flags: [ 'edit', 'in', 'size' ] },
   'add text':    { flags: [ 'edit', 'in', 'size' ] },
+  check:         { flags: [], words: 0 },
   change:        { flags: FLAGS.filter((one) => one !== 'in') },
   delete:        { flags: [ 'edit' ], words: 1 },
+  draw:          { flags: [], words: 2 },
   'give-back':   { flags: [], words: 1 },
   kept:          { flags: [], words: 0 },
   move:          { flags: [ 'edit', 'in' ], words: 2 },
