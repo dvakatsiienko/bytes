@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { askPath, boardPath, parseRoute } from './links.ts';
+import { askPath, boardPath, canvasPath, parseRoute } from './links.ts';
 
 describe('parseRoute', () => {
   it('reads an ask path', () => {
@@ -24,6 +24,21 @@ describe('parseRoute', () => {
       job:  'speak',
       kind: 'overview',
     });
+  });
+});
+
+describe('the canvases', () => {
+  it('have a place of their own beside the jobs', () => {
+    expect(
+      [ '/canvas', canvasPath('map'), canvasPath('map', 'b4'), '/speak' ].map(
+        parseRoute,
+      ),
+    ).toEqual([
+      { kind: 'canvases' },
+      { canvas: 'map', kind: 'canvas', part: undefined },
+      { canvas: 'map', kind: 'canvas', part: 'b4' },
+      { job: 'speak', kind: 'overview' },
+    ]);
   });
 });
 

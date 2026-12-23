@@ -1,0 +1,30 @@
+import { canvasesPath } from '../../wire/index.ts';
+import { handleLinkClick } from '@/nav';
+import { Lens } from '@/shell/lens';
+
+/** the head of the two lists, each with the way to the other */
+export const ListHead = (props: { shows: 'canvases' | 'jobs' }) => {
+  const [ other, href ] =
+    props.shows === 'jobs' ? [ 'canvases', canvasesPath ] : [ 'jobs', '/' ];
+
+  return (
+    <header className = 'flex items-center gap-3'>
+      <a
+        aria-label = 'vellum, all jobs'
+        className = 'rounded-md transition-colors hover:text-muted-foreground'
+        href = '/'
+        onClick = { handleLinkClick }>
+        <Lens className = 'size-8' />
+      </a>
+      <h1 className = 'text-3xl font-semibold tracking-[-0.03em]'>
+        { props.shows }
+      </h1>
+      <a
+        className = 'ml-auto rounded-sm text-sm font-medium text-desk-ink underline-offset-4 hover:text-foreground hover:underline'
+        href = { href }
+        onClick = { handleLinkClick }>
+        { other }
+      </a>
+    </header>
+  );
+};

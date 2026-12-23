@@ -1,5 +1,13 @@
+import { basename } from 'node:path';
+
 import { InputError } from '../server/store/index.ts';
-import { askPath, commentPath, commentsPath, NUMBER } from '../wire/index.ts';
+import {
+  askPath,
+  CANVAS,
+  commentPath,
+  commentsPath,
+  NUMBER,
+} from '../wire/index.ts';
 import type { Announced } from '../wire/index.ts';
 import { post, readFromServer } from './client.ts';
 import { origin } from './ensure-server.ts';
@@ -7,6 +15,10 @@ import { describePinless } from './words.ts';
 
 /** checks the round, announces it, and prints the one line with its link, for the chat with dima */
 export const round = async (jobDir: string) => {
+  if (basename(jobDir) === CANVAS)
+    throw new InputError(
+      `a job cannot be named ${ CANVAS }: its links are the drawings'. rename the folder`,
+    );
   // read first: a broken file fails here, before anything is stamped
   const job = await readFromServer(jobDir);
   const cleared = job.asks.filter((ask) => ask.state === 'cleared');

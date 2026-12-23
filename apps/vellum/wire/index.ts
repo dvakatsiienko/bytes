@@ -10,7 +10,9 @@ export {
   askPath,
   boardFiles,
   boardPath,
+  CANVAS,
   canvasApi,
+  canvasesPath,
   canvasPath,
   commentPath,
   commentsPath,
@@ -18,7 +20,7 @@ export {
   jobApi,
   parseRoute,
 } from './links.ts';
-export type { Route } from './links.ts';
+export type { JobRoute } from './links.ts';
 export {
   answeredIn,
   claimBody,
@@ -69,10 +71,14 @@ export {
   canvasName,
   canvasPart,
   giveBackBody,
+  isArrow,
+  isPlaced,
+  kindOf,
   KINDS,
   newCanvasBody,
   partId,
   partShapes,
+  placeOf,
 } from './canvas.ts';
 export type {
   Arrow,

@@ -1,3 +1,4 @@
+@import '@xyflow/react/dist/base.css';
 @import '@ui/kit/globals.css';
 @import '@fontsource-variable/hanken-grotesk';
 
@@ -18,6 +19,7 @@
   --desk: #cfcbc2;
   --desk-ink: #4b473f;
   --desk-dot: #bcb7ac;
+  --tray: #c3beb3;
   /* a purple on the red side: the boards of speak have a blue one of their own. 6:1 on every part of the slab */
   --loupe: oklch(0.49 0.22 314);
   /* ready and sent, a small fill with dark ink on it; as text it would fail on the light slab */
@@ -56,6 +58,7 @@
   --desk: #0f0e0d;
   --desk-ink: #97918a;
   --desk-dot: #242220;
+  --tray: #1b1917;
   --loupe: oklch(0.76 0.16 314);
   --loupe-ink: #1f0a28;
   --done: oklch(0.88 0.19 124);
@@ -128,7 +131,7 @@
   --dots: radial-gradient(var(--desk-dot) 1.1px, transparent 1.2px);
   background: var(--grain) 0 0 / 120px var(--desk);
 }
-.loupe-desk:not(:has(.loupe-surface)) {
+.loupe-desk:not(:has(.loupe-surface, .drawing)) {
   background:
     var(--grain) 0 0 / 120px,
     var(--dots) 0 0 / 22px 22px var(--desk);
@@ -306,6 +309,46 @@
   border-radius: 999px;
   background: var(--loupe);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--loupe) 20%, transparent);
+}
+
+/* a drawing: its parts stand on the desk as plain tiles, a section is a shallow tray cut in it.
+   thousands may be in sight, so none has a grain or a wide shadow of its own */
+.drawing .react-flow {
+  --xy-background-color: transparent;
+}
+.part {
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow:
+    0 0 0 1px var(--edge-dark),
+    0 2px 5px -1px rgb(var(--cast) / var(--cast-key));
+}
+.part-section {
+  background: var(--tray);
+  box-shadow: inset 0 0 0 1px var(--edge-dark);
+}
+/* a press picks a part, and the library lets none through to one that it does not select itself */
+.drawing .react-flow__node {
+  pointer-events: all !important;
+  cursor: pointer;
+}
+.drawing .react-flow__edge {
+  pointer-events: visibleStroke;
+  cursor: pointer;
+}
+.drawing .arrow {
+  stroke: var(--desk-ink);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+.drawing .arrow-dashed {
+  stroke-dasharray: 5 4;
+}
+.drawing .arrow-lit {
+  stroke: var(--foreground);
+}
+.drawing .arrow-selected {
+  stroke-width: 2.5;
 }
 
 /* a small sheet standing in a well */

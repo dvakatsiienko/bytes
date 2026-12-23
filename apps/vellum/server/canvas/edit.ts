@@ -1,14 +1,12 @@
-import { partShapes } from '../../wire/index.ts';
-import type { CanvasEdit, Kind, CanvasPart as Part } from '../../wire/index.ts';
 import {
   isArrow,
   isPlaced,
-  jsonOf,
   kindOf,
-  letterOf,
-  numberOf,
-  slipOf,
-} from './canvas-file.ts';
+  partShapes,
+  placeOf,
+} from '../../wire/index.ts';
+import type { CanvasEdit, Kind, CanvasPart as Part } from '../../wire/index.ts';
+import { jsonOf, letterOf, numberOf, slipOf } from './canvas-file.ts';
 import type { Canvas } from './canvas-file.ts';
 
 /**
@@ -142,22 +140,6 @@ export const looseArrows = (canvas: Canvas) =>
 
     return lost ? [{ id, lost }] : [];
   });
-
-/** where a part stands on the whole canvas */
-export const placeOf = (canvas: Canvas, id: string): [number, number] => {
-  let x = 0;
-  let y = 0;
-
-  for (let at: string | undefined = id; at !== undefined;) {
-    const part = canvas.get(at);
-    if (!isPlaced(part)) break;
-    x += part.at[ 0 ];
-    y += part.at[ 1 ];
-    at = part.in;
-  }
-
-  return [ x, y ];
-};
 
 /** the highest number of each kind among these ids and the ones before */
 export const highestOf = (

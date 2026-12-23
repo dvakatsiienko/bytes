@@ -1,10 +1,11 @@
-import { KINDS, partId, partShapes } from '../../wire/index.ts';
-import type {
-  Arrow,
-  Kind,
-  CanvasPart as Part,
-  Placed,
+import {
+  isArrow,
+  kindOf,
+  KINDS,
+  partId,
+  partShapes,
 } from '../../wire/index.ts';
+import type { Kind, CanvasPart as Part } from '../../wire/index.ts';
 
 /**
  * A canvas as the text of its file: one part a line, in id order, and the
@@ -43,7 +44,7 @@ export const readCanvas = (text: string): CanvasRead => {
   try {
     json = JSON.parse(text);
   } catch (error) {
-    return broken(error instanceof Error ? error.message : String(error));
+    return broken(slipIn(text, String((error as Error).message)));
   }
   if (typeof json !== 'object' || json === null || Array.isArray(json))
     return broken('it is not a canvas');
@@ -80,6 +81,30 @@ export const readCanvas = (text: string): CanvasRead => {
   }
 
   return { canvas, is: 'good' };
+};
+
+/** the first place where the text is no json, said the way a person looks for it */
+const slipIn = (text: string, message: string) => {
+  const lines = text.split('\n');
+  const marked = lines.findIndex((line) => MERGE_MARK.test(line));
+  if (marked >= 0) return `line ${ marked + 1 }: a merge left its marks here`;
+  // json says no place when the slip is a sign it knows; ours is one part a line
+  const wrong = lines.findIndex(
+    (line) =>
+      line.startsWith('"') && !isJson(`{${ line.replace(/,\s*$/u, '') }}`),
+  );
+
+  return wrong >= 0 ? `line ${ wrong + 1 } is no json` : message;
+};
+const MERGE_MARK = /^(?:<{7}|={7}|>{7})(?: |$)/u;
+const isJson = (text: string) => {
+  try {
+    JSON.parse(text);
+
+    return true;
+  } catch {
+    return false;
+  }
 };
 
 const nestingSlip = (canvas: Canvas, id: string, part: Part) => {
@@ -134,15 +159,9 @@ const keysOf = (text: string) => {
   return keys;
 };
 
-export const kindOf = (id: string): Kind =>
-  KINDS[ id.slice(0, 1) as keyof typeof KINDS ];
 export const letterOf = (kind: Kind) =>
   Object.entries(KINDS).find(([ , one ]) => one === kind)?.[ 0 ] ?? '';
 export const numberOf = (id: string) => Number(id.slice(1));
-
-export const isArrow = (part: Part): part is Arrow => 'from' in part;
-export const isPlaced = (part: Part | undefined): part is Placed =>
-  part !== undefined && !isArrow(part);
 
 const byId = (a: string, b: string) =>
   a.slice(0, 1) === b.slice(0, 1) ? numberOf(a) - numberOf(b) : a < b ? -1 : 1;

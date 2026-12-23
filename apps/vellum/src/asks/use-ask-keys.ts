@@ -13,7 +13,8 @@ export const useAskKeys = ({ jobName, pick, tick }: AskKeys) => {
   const read = () => {
     const asks = readAsks();
     const route = parseRoute(location.pathname);
-    const askId = route.job === jobName ? askIdOf(route) : undefined;
+    const askId =
+      'job' in route && route.job === jobName ? askIdOf(route) : undefined;
 
     return {
       active: asks.find((ask) => ask.id === askId),

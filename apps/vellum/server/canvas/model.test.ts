@@ -1,9 +1,10 @@
 import { expect, it } from 'vitest';
 
 import type { CanvasEdit } from '../../wire/index.ts';
+import { placeOf } from '../../wire/index.ts';
 import { readCanvas, textOf } from './canvas-file.ts';
 import type { Canvas } from './canvas-file.ts';
-import { applyEdit, applyUndo, placeOf } from './edit.ts';
+import { applyEdit, applyUndo } from './edit.ts';
 import type { Change } from './edit.ts';
 
 type Asked = CanvasEdit extends infer E

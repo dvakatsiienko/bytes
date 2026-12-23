@@ -179,6 +179,101 @@ const isOver = (one: Rect, other: Rect) =>
   one.y < other.y + other.h &&
   other.y < one.y + one.h;
 
+/** a whole drawing in the middle, never larger than life */
+export const frameDrawing = (all: Rect, viewport: Size): View =>
+  middleOf(
+    all,
+    viewport,
+    Math.max(MIN_SCALE, Math.min(1, fitOf(all, viewport))),
+  );
+
+/**
+ * The view that shows a part of a drawing at a zoom of `least` or more. null
+ * when it is in sight and large enough. His own zoom stays while the part can be
+ * read and seen whole at it.
+ */
+export const showPart = (
+  part: Rect,
+  all: Rect,
+  view: View | undefined,
+  viewport: Size,
+  least: number,
+): View | null => {
+  const fit = fitOf(part, viewport);
+  if (!view || view.scale < least || view.scale > Math.max(least, fit))
+    return middleOf(part, viewport, Math.max(least, Math.min(1, fit)), all);
+  const pad = padOf(viewport);
+  const shift = (start: number, size: number, room: number, edge: number) => {
+    if (start < edge || size > room - 2 * edge) return edge - start;
+
+    return Math.min(0, room - edge - (start + size));
+  };
+  const dx = shift(
+    view.x + part.x * view.scale,
+    part.w * view.scale,
+    viewport.w,
+    pad.x,
+  );
+  const dy = shift(
+    view.y + part.y * view.scale,
+    part.h * view.scale,
+    viewport.h,
+    pad.y,
+  );
+
+  return dx === 0 && dy === 0
+    ? null
+    : { scale: view.scale, x: view.x + dx, y: view.y + dy };
+};
+
+/**
+ * In the middle, but with no empty desk beside it while the drawing has more to
+ * show. What is larger than the window starts at its left top edge, so its first
+ * words are the ones he sees.
+ */
+const middleOf = (
+  rect: Rect,
+  viewport: Size,
+  scale: number,
+  all: Rect = rect,
+): View => {
+  const pad = padOf(viewport);
+  const place = (
+    [ start, size ]: readonly [number, number],
+    [ from, whole ]: readonly [number, number],
+    room: number,
+    edge: number,
+  ) => {
+    if (whole * scale <= room - 2 * edge)
+      return room / 2 - (from + whole / 2) * scale;
+    if (size * scale > room - 2 * edge) return edge - start * scale;
+
+    return Math.min(
+      edge - from * scale,
+      Math.max(
+        room - edge - (from + whole) * scale,
+        room / 2 - (start + size / 2) * scale,
+      ),
+    );
+  };
+
+  return {
+    scale,
+    x: place([ rect.x, rect.w ], [ all.x, all.w ], viewport.w, pad.x),
+    y: place([ rect.y, rect.h ], [ all.y, all.h ], viewport.h, pad.y),
+  };
+};
+const fitOf = (rect: Rect, viewport: Size) => {
+  const pad = padOf(viewport);
+
+  return Math.min(
+    Math.max(1, viewport.w - 2 * pad.x) / rect.w,
+    Math.max(1, viewport.h - 2 * pad.y) / rect.h,
+  );
+};
+/** room for the page's own bars above and below; a phone gives its sides to the drawing */
+const padOf = ({ w }: Size) => ({ x: Math.min(48, w / 24), y: 76 });
+
 /**
  * Where round marks of one size go so that none covers another: each keeps its
  * own point when that is free, else it takes the nearest free spot to the right,

@@ -13,7 +13,7 @@ import { ensureServer, origin } from './ensure-server.ts';
 
 /** a drawing for dima, one short command a change; the server alone writes the file */
 
-/** the word itself, in this one place */
+/** the word itself, in this one place; the links' own is `wire/links.ts` */
 export const CANVAS = 'canvas';
 
 export const canvasUsage = `  ${ CANVAS }                           the drawings, by name and repo

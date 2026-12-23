@@ -1,0 +1,417 @@
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import type { PointerEvent } from 'react';
+import type { ReactFlowInstance } from '@xyflow/react';
+import { Background, ConnectionMode, ReactFlow } from '@xyflow/react';
+
+import type { CanvasPart } from '../../wire/index.ts';
+import { canvasPath, isArrow, isPlaced, kindOf } from '../../wire/index.ts';
+import type { ArrowEdge, PartNode } from '@/canvas/parts';
+import { edgeTypes, Heads, nodeTypes } from '@/canvas/parts';
+import type { Parts, Way } from '@/canvas/place.ts';
+import {
+  depthOf,
+  endsOf,
+  nameOf,
+  partBeside,
+  partNear,
+  rectsOf,
+  spreadsOf,
+  wordsAt,
+} from '@/canvas/place.ts';
+import { ZoomBar } from '@/canvas/zoom-bar';
+import type { Rect, Size, View } from '@/geometry';
+import {
+  boundsOf,
+  frameDrawing,
+  MAX_SCALE,
+  MIN_SCALE,
+  showPart,
+} from '@/geometry';
+import { isTyping, leadOn, letterOf, REFRAME_EVENT } from '@/nav';
+
+/**
+ * A drawing to look at: pan, zoom, and one part of it selected, which the path
+ * says. Nothing in here writes, so no key and no hand can change the file. What
+ * an agent changes shows while he looks, and his place, zoom and part stay.
+ */
+export const Drawing = (props: DrawingProps) => {
+  const { name, selected } = props;
+  const parts: Parts = useMemo(
+    () => new Map(Object.entries(props.parts)),
+    [ props.parts ],
+  );
+  const rects = useMemo(() => rectsOf(parts), [ parts ]);
+  const deskRef = useRef<HTMLElement>(null);
+  const flowRef = useRef<ReactFlowInstance<PartNode, ArrowEdge>>(undefined);
+  /** the first view is worked out before anything is drawn, so the drawing never jumps into its place */
+  const [ first, setFirst ] = useState<View>();
+  /** he moved the view himself, and asked for no part since */
+  const isByHandRef = useRef(false);
+  const pressRef = useRef<{ id: string | undefined; x: number; y: number }>(
+    undefined,
+  );
+
+  const pick = (id: string | undefined) => {
+    if (id !== selected) leadOn(canvasPath(name, id));
+  };
+  const all = useMemo(() => boundsOf([ ...rects.values() ]), [ rects ]);
+  const sizeNow = (): Size => ({
+    h: deskRef.current?.clientHeight ?? 1,
+    w: deskRef.current?.clientWidth ?? 1,
+  });
+  const viewNow = (): View | undefined => {
+    const view = flowRef.current?.getViewport();
+
+    return view && { scale: view.zoom, x: view.x, y: view.y };
+  };
+  const goTo = (view: View | null, ms = glideMs()) => {
+    if (view)
+      flowRef.current?.setViewport(
+        { x: view.x, y: view.y, zoom: view.scale },
+        { duration: ms },
+      );
+  };
+  const wholeView = () => frameDrawing(all, sizeNow());
+  /** the view that shows what is selected; none when it is in sight, or is not there */
+  const partView = (from: View | undefined) => {
+    const rect =
+      selected === undefined ? undefined : rectOf(parts, rects, selected);
+    if (!rect || selected === undefined) return null;
+    const least = LEAST[ kindOf(selected) ] ?? READABLE;
+
+    return showPart(rect, all, from, sizeNow(), least);
+  };
+  const fit = (ms?: number) => {
+    isByHandRef.current = false;
+    goTo(wholeView(), ms);
+  };
+  const zoomBy = (factor: number) => {
+    const view = viewNow();
+    if (!view) return;
+    isByHandRef.current = true;
+    const { h, w } = sizeNow();
+    const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, view.scale * factor));
+    const ratio = scale / view.scale;
+    goTo({
+      scale,
+      x: w / 2 - (w / 2 - view.x) * ratio,
+      y: h / 2 - (h / 2 - view.y) * ratio,
+    });
+  };
+
+  const isEmpty = rects.size === 0;
+  const place = useEffectEvent((ms?: number) => {
+    goTo(partView(undefined) ?? wholeView(), ms);
+  });
+  const start = useEffectEvent(() => {
+    if (!first && !isEmpty) setFirst(partView(undefined) ?? wholeView());
+  });
+  useLayoutEffect(() => start(), [ isEmpty ]);
+
+  const show = useEffectEvent(() => {
+    const view = partView(viewNow());
+    if (!view) return;
+    isByHandRef.current = false;
+    goTo(view);
+  });
+  useEffect(() => show(), [ selected ]);
+
+  const refit = useEffectEvent(() => {
+    // what he found himself stays where it is
+    if (!isByHandRef.current) place(0);
+  });
+  useEffect(() => {
+    const desk = deskRef.current;
+    if (!desk) return;
+    const size = new ResizeObserver(() => refit());
+    size.observe(desk);
+    const again = () => show();
+    window.addEventListener(REFRAME_EVENT, again);
+
+    return () => {
+      size.disconnect();
+      window.removeEventListener(REFRAME_EVENT, again);
+    };
+  }, []);
+
+  const walk = (way: Way) => {
+    if (selected !== undefined && rects.has(selected))
+      return pick(partBeside(rects, selected, way) ?? selected);
+    const view = viewNow();
+    const { h, w } = sizeNow();
+    if (view)
+      pick(
+        partNear(parts, rects, {
+          x: (w / 2 - view.x) / view.scale,
+          y: (h / 2 - view.y) / view.scale,
+        }),
+      );
+  };
+  const pan = (way: Way) => {
+    const view = viewNow();
+    if (!view) return;
+    isByHandRef.current = true;
+    const [ x, y ] = STEPS[ way ];
+    goTo({ scale: view.scale, x: view.x - x, y: view.y - y });
+  };
+  const handleKey = useEffectEvent((event: KeyboardEvent) => {
+    if (
+      event.metaKey ||
+      event.ctrlKey ||
+      event.altKey ||
+      isTyping(event.target)
+    )
+      return;
+    if (isWay(event.key)) {
+      event.preventDefault();
+      if (event.shiftKey) pan(event.key);
+      else walk(event.key);
+
+      return;
+    }
+
+    switch (letterOf(event)) {
+      case '+':
+      case '=':
+        return zoomBy(ZOOM_STEP);
+      case '-':
+      case '_':
+        return zoomBy(1 / ZOOM_STEP);
+      case 'f':
+        return fit();
+      case 'Enter': {
+        // a link or a key that has the focus takes it as its own press
+        const isTaken =
+          event.target instanceof Element && event.target.closest('a, button');
+        const rect = selected === undefined ? undefined : rects.get(selected);
+        const inner =
+          rect && !isTaken && partNear(parts, rects, rect, selected);
+        if (inner) pick(inner);
+
+        return;
+      }
+      case 'Escape': {
+        const part = selected === undefined ? undefined : parts.get(selected);
+
+        return pick(isPlaced(part) ? part.in : undefined);
+      }
+      default:
+    }
+  });
+  useEffect(() => {
+    const listen = (event: KeyboardEvent) => handleKey(event);
+    window.addEventListener('keydown', listen);
+
+    return () => window.removeEventListener('keydown', listen);
+  }, []);
+
+  // the library takes a hand that shakes by one px for a drag; its own click never comes then
+  const handlePress = (event: PointerEvent) => {
+    // a second finger is a pinch
+    pressRef.current =
+      event.button === 0 && event.isPrimary
+        ? { id: idAt(event.target), x: event.clientX, y: event.clientY }
+        : undefined;
+  };
+  const handleRelease = (event: PointerEvent) => {
+    const press = pressRef.current;
+    pressRef.current = undefined;
+    if (!press || press.id === ELSEWHERE) return;
+    const moved = Math.hypot(event.clientX - press.x, event.clientY - press.y);
+    if (moved <= CLICK_SLOP) pick(press.id);
+  };
+  const nodes = useMemo(
+    () =>
+      [ ...rects ].flatMap(([ id, rect ]): PartNode[] => {
+        const part = parts.get(id);
+        if (!isPlaced(part)) return [];
+        const kind = kindOf(id);
+        const isSelected = id === selected;
+
+        return [
+          {
+            data:     { isSelected, part },
+            height:   rect.h,
+            id,
+            position: { x: rect.x, y: rect.y },
+            type:     kind,
+            width:    rect.w,
+            zIndex:
+              kind === 'section'
+                ? depthOf(parts, id)
+                : isSelected
+                  ? OVER_ALL
+                  : OVER_ARROWS,
+          },
+        ];
+      }),
+    [ parts, rects, selected ],
+  );
+  const edges = useMemo(() => {
+    const spreads = spreadsOf(parts);
+
+    return [ ...parts ].flatMap(([ id, arrow ]): ArrowEdge[] => {
+      if (!isArrow(arrow)) return [];
+      const from = rects.get(arrow.from);
+      const to = rects.get(arrow.to);
+      // one with an end that is not there is named beside the drawing
+      if (!from || !to) return [];
+      const spread = spreads.get(id) ?? 0;
+      const ends = endsOf(
+        { ...from, isRound: isRound(parts, arrow.from) },
+        { ...to, isRound: isRound(parts, arrow.to) },
+        spread,
+      );
+      const isSelected = id === selected;
+      const isLit =
+        isSelected || arrow.from === selected || arrow.to === selected;
+
+      return [
+        {
+          data: {
+            arrow,
+            ends,
+            isLit,
+            isSelected,
+            words: wordsAt(ends, spread),
+            z:     isLit ? OVER_ALL + 1 : OVER_ARROWS + 1,
+          },
+          id,
+          source: arrow.from,
+          target: arrow.to,
+          type:   'arrow',
+          zIndex: isLit ? ARROWS + 1 : ARROWS,
+        },
+      ];
+    });
+  }, [ parts, rects, selected ]);
+
+  return (
+    <section
+      ref = { deskRef }
+      aria-label = { `${ name }, a drawing` }
+      className = 'drawing absolute inset-0'
+      onPointerDown = { handlePress }
+      onPointerUp = { handleRelease }>
+      <Heads />
+      { first ? (
+        <ReactFlow
+          disableKeyboardA11y
+          panOnScroll
+          connectionMode = { ConnectionMode.Loose }
+          defaultViewport = {{ x: first.x, y: first.y, zoom: first.scale }}
+          deleteKeyCode = { null }
+          edges = { edges }
+          edgesFocusable = { false }
+          edgeTypes = { edgeTypes }
+          elementsSelectable = { false }
+          maxZoom = { MAX_SCALE }
+          minZoom = { MIN_SCALE }
+          multiSelectionKeyCode = { null }
+          nodes = { nodes }
+          nodesConnectable = { false }
+          nodesDraggable = { false }
+          nodesFocusable = { false }
+          nodeTypes = { nodeTypes }
+          panActivationKeyCode = { null }
+          panOnScrollSpeed = { 1 }
+          proOptions = {{ hideAttribution: true }}
+          selectionKeyCode = { null }
+          zIndexMode = 'manual'
+          zoomOnDoubleClick = { false }
+          onInit = { (flow) => {
+            flowRef.current = flow;
+          } }
+          onMoveStart = { (event) => {
+            // a glide of ours has no event
+            if (event) isByHandRef.current = true;
+          } }>
+          <Background color = 'var(--desk-dot)' gap = { 22 } size = { 2.2 } />
+          <ZoomBar
+            onFit = { () => fit() }
+            onZoom = { (isIn) => zoomBy(isIn ? ZOOM_STEP : 1 / ZOOM_STEP) }
+          />
+        </ReactFlow>
+      ) : (
+        <p className = 'absolute inset-0 grid place-items-center p-6 text-sm text-desk-ink'>
+          nothing is drawn here yet
+        </p>
+      ) }
+      <p aria-live = 'polite' className = 'sr-only'>
+        { selected === undefined ? '' : nameOf(parts, selected) }
+      </p>
+    </section>
+  );
+};
+
+/** the part or the arrow under a press; none on the bare desk */
+const idAt = (target: EventTarget) => {
+  if (!(target instanceof Element) || !target.closest('.react-flow__renderer'))
+    return ELSEWHERE;
+
+  return target.closest<HTMLElement>('[data-id]')?.dataset.id;
+};
+/** on the zoom bar, say: no press on the drawing */
+const ELSEWHERE = '';
+
+/** a circle's side has one point on its edge, and so has a pill's end */
+const isRound = (parts: Parts, id: string) => {
+  const part = parts.get(id);
+
+  return (
+    kindOf(id) === 'circle' ||
+    (part !== undefined && 'look' in part && part.look === 'pill')
+  );
+};
+
+/** an arrow is as large as what it joins */
+const rectOf = (parts: Parts, rects: ReadonlyMap<string, Rect>, id: string) => {
+  const part = parts.get(id);
+  if (!part || !isArrow(part)) return rects.get(id);
+  const ends = [ part.from, part.to ].flatMap((end) => rects.get(end) ?? []);
+
+  return ends.length === 2 ? boundsOf(ends) : undefined;
+};
+
+/** the view travels fast enough to be followed and never waited for */
+const glideMs = () =>
+  matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
+
+/** words of 14 px are 12 px on screen */
+const READABLE = 12 / 14;
+/** what is looked at as a whole needs no zoom of its own */
+const LEAST: Partial<Record<ReturnType<typeof kindOf>, number>> = {
+  board:   0,
+  section: 0,
+};
+const ZOOM_STEP = 1.25;
+/** a press that moved this far, in screen px, is still a click */
+const CLICK_SLOP = 4;
+
+/** sections lie lowest, each over the one around it; then the arrows, then the parts */
+const ARROWS = 1000;
+const OVER_ARROWS = 2000;
+const OVER_ALL = 3000;
+
+const PAN_PX = 120;
+const STEPS: Record<Way, readonly [number, number]> = {
+  ArrowDown:  [ 0, PAN_PX ],
+  ArrowLeft:  [ -PAN_PX, 0 ],
+  ArrowRight: [ PAN_PX, 0 ],
+  ArrowUp:    [ 0, -PAN_PX ],
+};
+const isWay = (key: string): key is Way => key in STEPS;
+
+interface DrawingProps {
+  name:     string;
+  parts:    Readonly<Record<string, CanvasPart>>;
+  /** the part the path names, which may be gone */
+  selected: string | undefined;
+}

@@ -1,4 +1,3 @@
-import { useEffect, useSyncExternalStore } from 'react';
 import {
   queryOptions,
   useQueries,
@@ -13,7 +12,14 @@ import type {
   JobView,
 } from '../../wire/index.ts';
 import { jobApi } from '../../wire/index.ts';
-import { api, isMissing, isUnreachable, jobKey } from '@/http';
+import {
+  api,
+  HIDDEN_MS,
+  isMissing,
+  isUnreachable,
+  jobKey,
+  useFollow,
+} from '@/http';
 import {
   addPress,
   isStopped,
@@ -45,39 +51,13 @@ const jobOptions = (job: string) =>
     refetchIntervalInBackground: true,
   });
 
-/**
- * The job, fetched again whenever the server sees one of its files change. The
- * browser holds six connections to one address for all its tabs together, so a
- * tab in the background gives its own back.
- */
+/** the job, fetched again whenever the server sees one of its files change */
 export const useJob = (job: string) => {
   const queryClient = useQueryClient();
-  const isHidden = useSyncExternalStore(onVisibility, () => document.hidden);
-  useEffect(() => {
-    if (job === '' || isHidden) return;
-    let events: EventSource;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const follow = () => {
-      events = new EventSource(jobApi(job, 'events'));
-      // the first line comes on every connect: a change made before it was never heard
-      events.addEventListener('message', () =>
-        queryClient.invalidateQueries({ queryKey: jobKey(job) }),
-      );
-      // the browser connects again after a cut, but gives up on an answer that is no stream
-      events.addEventListener('error', () => {
-        // the server went away: asked at once, so the page says so
-        queryClient.invalidateQueries({ queryKey: jobKey(job) });
-        if (events.readyState === EventSource.CLOSED)
-          timer = setTimeout(follow, REOPEN_MS);
-      });
-    };
-    follow();
-
-    return () => {
-      clearTimeout(timer);
-      events.close();
-    };
-  }, [ job, isHidden, queryClient ]);
+  const isHidden = useFollow(
+    job === '' ? undefined : jobApi(job, 'events'),
+    () => queryClient.invalidateQueries({ queryKey: jobKey(job) }),
+  );
 
   const outbox = useOutbox();
 
@@ -99,12 +79,6 @@ const nextLapse = (comments: readonly CommentView[]) => {
   return ends.length > 0
     ? Math.max(1000, Math.min(...ends) - Date.now() + 500)
     : false;
-};
-
-const onVisibility = (onChange: () => void) => {
-  document.addEventListener('visibilitychange', onChange);
-
-  return () => document.removeEventListener('visibilitychange', onChange);
 };
 
 /** many jobs read once, for a glance at each: no channel of their own, so a list of them stays cheap */
@@ -297,11 +271,6 @@ export const sendToDesigner = (job: string) => {
     says: 'send what was ready',
   });
 };
-
-/** a tab in the background asks this often */
-const HIDDEN_MS = 15_000;
-/** how soon a channel the server refused is asked for again */
-const REOPEN_MS = 2000;
 
 type NewFields =
   | 'brokenComments'

@@ -1,5 +1,7 @@
 /** what the page asks of its server, and how it says that nobody answered */
 
+export { HIDDEN_MS, useFollow } from './follow.ts';
+
 /** the job in react-query's store; every write asks for it again */
 export const jobKey = (job: string) => [ 'job', job ] as const;
 

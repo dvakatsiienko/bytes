@@ -127,6 +127,31 @@ export type Placed = z.infer<
 >;
 export type Part = Arrow | Placed;
 
+export const kindOf = (id: string): Kind =>
+  KINDS[ id.slice(0, 1) as keyof typeof KINDS ];
+export const isArrow = (part: Part): part is Arrow => 'from' in part;
+export const isPlaced = (part: Part | undefined): part is Placed =>
+  part !== undefined && !isArrow(part);
+
+/** where a part stands on the whole canvas */
+export const placeOf = (
+  canvas: ReadonlyMap<string, Part>,
+  id: string,
+): [number, number] => {
+  let x = 0;
+  let y = 0;
+
+  for (let at: string | undefined = id; at !== undefined;) {
+    const part = canvas.get(at);
+    if (!isPlaced(part)) break;
+    x += part.at[ 0 ];
+    y += part.at[ 1 ];
+    at = part.in;
+  }
+
+  return [ x, y ];
+};
+
 /** what became of an edit */
 export type Landed =
   | {

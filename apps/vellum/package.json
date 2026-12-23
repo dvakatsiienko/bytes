@@ -18,6 +18,7 @@
     "@fontsource-variable/hanken-grotesk": "5.3.1",
     "@tanstack/react-query": "5.108.9",
     "@ui/kit": "workspace:*",
+    "@xyflow/react": "13.1.0",
     "cn": "0.5.2",
     "lucide-react": "1.93.0",
     "motion": "15.0.3",

@@ -1,15 +1,14 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { BuildBadge } from '@ui/kit/components/build-badge';
 
-import type { CommentView, JobView, Route } from '../../wire/index.ts';
-import { askIdOf, askPath, commentPath, parseRoute } from '../../wire/index.ts';
+import type { CommentView, JobRoute, JobView } from '../../wire/index.ts';
+import { askIdOf, askPath, commentPath } from '../../wire/index.ts';
 import {
   AskPanel,
   looseCommentsOf,
   nextOpenAsk,
   openCountOf,
   useJob,
-  useSendPresses,
 } from '@/asks';
 import {
   CommentPanel,
@@ -21,7 +20,7 @@ import {
   useWriteComment,
 } from '@/comments';
 import { isMissing, isUnreachable } from '@/http';
-import { leadOn, usePath } from '@/nav';
+import { leadOn } from '@/nav';
 import { CommentPointer, useCommentPointer } from '@/shell/comment-pointer';
 import { UnfoldButton, useFold } from '@/shell/fold';
 import { JobList } from '@/shell/job-list';
@@ -32,9 +31,8 @@ import { setTab, tabTitle } from '@/shell/tab.ts';
 import { Surface } from '@/surface';
 
 /** the boards on the left, the asks on the right; the path says which job, and which ask is open */
-export const Loupe = () => {
-  useSendPresses();
-  const target = parseRoute(usePath());
+export const Loupe = (props: { target: JobRoute }) => {
+  const { target } = props;
   const job = useJob(target.job);
   const isGone = isMissing(job.error);
   const openCount = job.data ? waitingOf(job.data) : 0;
@@ -226,7 +224,7 @@ interface JobProps {
   job:     JobView;
   /** the job could not be read just now, and this is the last good one */
   problem: Error | null;
-  target:  Route;
+  target:  JobRoute;
 }
 
 /** all in a job that waits for him */
