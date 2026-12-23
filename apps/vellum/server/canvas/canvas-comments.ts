@@ -14,6 +14,7 @@ import type {
   Written,
 } from '../../wire/index.ts';
 import {
+  arrivalOf,
   claimComments,
   DIMA,
   doneBy,
@@ -111,13 +112,10 @@ export const openCanvasComments = (
     view: async (now: Drawn): Promise<CanvasComments> => {
       const { broken, comments, messages } = await inTurn(() => readLog(path));
       const last = messages.findLast((line) => line.kind === 'sent');
-      const printed = messages.find(
-        (line) => line.kind === 'printed' && line.handover === last?.handover,
-      );
 
       return {
+        arrival:        arrivalOf([ ...comments.values() ], last?.at),
         brokenComments: [ ...broken ],
-        called:         last && { at: last.at, readAt: printed?.at },
         comments:       withPlaces(
           [ ...comments.values() ].filter(({ state }) => state !== 'taken back'),
           now,

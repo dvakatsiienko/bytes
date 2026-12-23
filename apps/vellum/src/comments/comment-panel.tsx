@@ -180,8 +180,8 @@ export const CommentPanel = (props: CommentPanelProps) => {
             <div className = 'flex h-10 items-end justify-between px-5.5 pb-1 text-xs text-muted-foreground'>
               <h2 className = 'font-semibold'>
                 { id === 'waiting'
-                  ? // on a canvas none has it yet: whoever comes may take it
-                    comments.every((one) => waitsFor(one) === ANY_AGENT)
+                  ? // on a canvas whoever comes may take what no agent has yet
+                    comments.some((one) => waitsFor(one) === ANY_AGENT)
                     ? `for ${ ANY_AGENT }`
                     : `with ${ agentNames(comments.map(waitsFor)) }`
                   : title }{ ' ' }

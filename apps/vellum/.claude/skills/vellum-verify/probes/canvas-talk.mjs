@@ -385,17 +385,18 @@ try {
     frame,
   );
 
-  const { unsent } = await view();
+  const { arrival, unsent } = await view();
   const fresh = await look();
   const isPressed = await pressButton('call an agent');
   const sent = await until(view, (seen) => seen.unsent === 0);
   const missed = await until(look, ({ list }) => list?.includes('called at'));
-  const { all } = await post('/map/handovers', { by: 'kit' });
-  await post('/map/printed', { by: 'kit', handover: all.at(-1) });
+  // by the list, with no `wait`: that is how most agents read
+  await post('/map/comments/read', { by: 'kit' });
   const told = await until(look, ({ list }) => list?.includes('read by an'));
   check(
     'one line answers whether his words arrived: new and to be read, called with nobody there, read at a time',
-    fresh.list.includes(`${ unsent } new, any agent can read`) &&
+    unsent > arrival.comments &&
+      fresh.list.includes(`${ arrival.comments } new, any agent can read`) &&
       isPressed &&
       sent.unsent === 0 &&
       /called at \d\d:\d\d, nobody listens now/u.test(missed.list) &&

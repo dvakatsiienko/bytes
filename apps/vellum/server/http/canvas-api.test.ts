@@ -272,12 +272,24 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
       comments.map(({ number }) => number),
     ),
   ).toEqual([[], [ 2, 3 ]]);
-  const unsent = async () =>
-    ((await call(canvasApi('said'))).said as { unsent: number }).unsent;
+  const view = async () =>
+    (await call(canvasApi('said'))).said as { arrival: object; unsent: number };
+  const unsent = async () => (await view()).unsent;
   await says('dima', { comment: 2, id: 'r-5', kind: 'remove' });
   expect(await unsent()).toBe(1);
   await list();
   expect(await unsent()).toBe(0);
+
+  // what he said arrived once an agent read it, by its list as well as by a `wait`
+  await says('dima', { comment: 3, id: 'r-6', kind: 'reply', text: 'so?' });
+  expect((await view()).arrival).toEqual({ comments: 1, is: 'new' });
+  await call(canvasApi('said', 'send'), { key: 'fourth' });
+  expect((await view()).arrival).toMatchObject({ is: 'called' });
+  await list();
+  expect((await view()).arrival).toMatchObject({ is: 'read' });
+  await says('dima', { comment: 3, id: 'r-7', kind: 'reply', text: 'and' });
+  await list();
+  expect(await view()).toMatchObject({ arrival: { is: 'read' }, unsent: 1 });
 
   const { said, status } = await call(canvasApi('said', 'comments'), {
     by:     'dima',

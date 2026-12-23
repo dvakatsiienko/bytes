@@ -270,11 +270,12 @@
   - when he presses a part, an arrow, a section's title or an empty spot, writes and presses `⏎`
   - then the line says in words what it is on, that is lit while he writes, and the comment stands there as a mark of the same size at every zoom; a press elsewhere saves the words, and `esc` ends the pointer
   - and any agent can read, answer and resolve it at once, with no send; «call an agent» only wakes the one that listens
-  - and one line answers whether it arrived: «3 new, any agent can read them», then «an agent was called at 05:27», «nobody listens now. the next agent who comes reads them as they stand» or «read by an agent at 05:28»; words he changed before they were read need no new call
+  - and one line answers whether it arrived: «3 new, any agent can read them», then «an agent was called at 05:27», «nobody listens now. the next agent who comes reads them as they stand» or «read by an agent at 05:28»; words he changed before they were read need no new call, and one an agent read by its list or its `wait` counts as read alike
   - and «copy link» on an open comment copies its address
   - and a mark, `p` or «list» opens the list beside the drawing, with a job's own turns and keys; opened by its link or from the list a comment's place is framed, opened by its mark his zoom stays; `esc` or a press on the bare desk lets go of it
   - and one whose part or section was deleted stays in the list, marked «gone», with no mark on the drawing, until an undo brings it back
   - and words the server does not have open the list by themselves, are named there and land once it is back
+  - and a comment on an empty spot of the canvas belongs to the drawing it was said on: with another drawn under the name it says «its drawing is gone», until git brings the first one back; one that came back with none of its first parts, or with no part at all, is taken for the newest
   - decision: a picture an agent takes shows no comments (codie, open for dima)
 - ✅ no edit is lost, and none lands twice
   - given 20 edits at once and the server killed among them

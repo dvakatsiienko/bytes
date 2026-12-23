@@ -193,12 +193,16 @@ export interface HandedOver {
   resolved:  { by: string; comment: number }[];
 }
 
+/** did his words arrive: some are new, all were there when he called and one is still unread, or an agent read them all */
+export type CanvasArrival =
+  | { at: string; is: 'called' | 'read' }
+  | { comments: number; is: 'new' };
+
 /** the comments of a canvas, as its page shows them */
 export interface CanvasComments {
   /** lines of their file that nobody can read */
   brokenComments: string[];
-  /** when he last called an agent, and when one read all he had said by then */
-  called?:        { at: string; readAt?: string | undefined } | undefined;
+  arrival?:       CanvasArrival | undefined;
   comments:       CommentView[];
   /** how many hold words of his that he has not sent */
   unsent:         number;

@@ -78,6 +78,7 @@ export type { Part } from './parts.ts';
 export type { Address, Found } from './address.ts';
 export type {
   CanvasComments,
+  CanvasArrival,
   CanvasHandovers,
   CanvasSpot,
   CanvasWrite,

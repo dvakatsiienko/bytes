@@ -37,7 +37,7 @@ export const CanvasPanel = (props: CanvasPanelProps) => {
       <UndoLines />
       <UnsavedPresses isServerGone = { props.isServerGone } job = { home.name } />
       <CallBar
-        called = { props.called }
+        arrival = { props.arrival }
         home = { home }
         isServerGone = { props.isServerGone }
         listens = { props.listens }
@@ -51,7 +51,7 @@ export const CanvasPanel = (props: CanvasPanelProps) => {
 const CallBar = (
   props: Pick<
     CanvasPanelProps,
-    'called' | 'home' | 'isServerGone' | 'listens' | 'unsent'
+    'arrival' | 'home' | 'isServerGone' | 'listens' | 'unsent'
   >,
 ) => {
   const { comments, name } = props.home;
@@ -66,14 +66,15 @@ const CallBar = (
     'wakes the agent that listens, with all you said since the last call; any agent can read it without';
 
   const arrivedJSX = (() => {
-    if (props.unsent > 0)
-      return `${ props.unsent } new, any agent can read ${ props.unsent === 1 ? 'it' : 'them' }${ props.listens === 'yes' ? ', and one listens now' : '' }`;
-    if (props.called)
+    const { arrival } = props;
+    if (arrival?.is === 'new')
+      return `${ arrival.comments } new, any agent can read ${ arrival.comments === 1 ? 'it' : 'them' }${ props.listens === 'yes' ? ', and one listens now' : '' }`;
+    if (arrival)
       return (
         <Arrival
-          at = { props.called.at }
+          at = { arrival.at }
           isMissed = { props.listens === 'no' }
-          readAt = { props.called.readAt }
+          readAt = { arrival.is === 'read' ? arrival.at : undefined }
           to = 'agent'
         />
       );
@@ -133,7 +134,7 @@ const CallBar = (
 
 interface CanvasPanelProps extends Pick<
   CanvasView,
-  'called' | 'listens' | 'unsent'
+  'arrival' | 'listens' | 'unsent'
 > {
   home:           CommentHome;
   isServerGone:   boolean;

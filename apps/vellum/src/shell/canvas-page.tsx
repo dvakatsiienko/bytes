@@ -184,7 +184,7 @@ const Desk = (props: DeskProps) => {
         <aside className = 'slab relative z-20 m-3 flex w-[384px] shrink-0 flex-col overflow-hidden rounded-3xl max-md:m-0 max-md:h-[56dvh] max-md:w-full max-md:rounded-b-none'>
           <Section name = 'comments'>
             <CanvasPanel
-              called = { view?.called }
+              arrival = { view?.arrival }
               home = { home }
               isServerGone = { isUnreachable(error) }
               listens = { view?.listens ?? 'unknown' }

@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { commentWrite } from '../../wire/index.ts';
 import type {
+  CanvasArrival,
   CommentView,
   CommentWord,
   CommentWrite,
@@ -79,6 +80,7 @@ export const addLine = (comments: Comments, line: CommentLine) => {
       isUnsent:   line.author === DIMA,
       isOwed:     false,
       number:     line.comment,
+      readAt:     undefined,
       readers:    new Set(line.author === DIMA ? [] : [ line.author ]),
       spot:       line.spot,
       state:      'open',
@@ -114,6 +116,7 @@ const change = (
       comment.words.findLast(({ by }) => by !== DIMA)?.by === DESIGNER;
     comment.isUnsent = true;
     comment.behind = new Set(comment.readers);
+    comment.readAt = undefined;
   };
 
   // his word was heard, so nothing is left to send until he speaks again; his answer to
@@ -173,6 +176,7 @@ const change = (
         isOwed:     comment.isOwed,
         isUnlinked: comment.isUnlinked,
         isUnsent:   comment.isUnsent,
+        readAt:     comment.readAt,
       };
       comment.state = 'taken back';
       comment.claim = undefined;
@@ -198,7 +202,10 @@ const change = (
       comment.before = undefined;
       comment.readers.add(line.author);
       if (line.stale) comment.behind.add(line.author);
-      else comment.behind.delete(line.author);
+      else {
+        comment.behind.delete(line.author);
+        comment.readAt = line.at;
+      }
       // told already, by an earlier handover or a list: nothing is left to send. a canvas has no
       // designer, so there it is all who had read it
       if (
@@ -425,6 +432,28 @@ export const viewOf = (
   words:      comment.words,
 });
 
+/** no agent has read his last word, however it could have: a list, a claim or a `wait` */
+const isUnread = ({ behind, readers, state }: Comment) =>
+  readers.size === behind.size && (state !== 'taken back' || readers.size > 0);
+
+/** did what he said arrive, by what was read and not by who was called */
+export const arrivalOf = (
+  comments: readonly Comment[],
+  calledAt: string | undefined,
+): CanvasArrival | undefined => {
+  const unread = comments.filter(isUnread);
+  const fresh = unread.filter(({ isUnsent }) => isUnsent).length;
+  if (fresh > 0) return { comments: fresh, is: 'new' };
+  if (unread.length > 0 && calledAt !== undefined)
+    return { at: calledAt, is: 'called' };
+  const readAt = comments
+    .flatMap((comment) => comment.readAt ?? [])
+    .toSorted()
+    .at(-1);
+
+  return readAt === undefined ? undefined : { at: readAt, is: 'read' };
+};
+
 export const DIMA = 'dima';
 /** the agent a handover goes to */
 export const DESIGNER = 'designer';
@@ -443,7 +472,13 @@ export interface Comment {
   before?:
     | Pick<
         Comment,
-        'behind' | 'claim' | 'isDoneNews' | 'isOwed' | 'isUnlinked' | 'isUnsent'
+        | 'behind'
+        | 'claim'
+        | 'isDoneNews'
+        | 'isOwed'
+        | 'isUnlinked'
+        | 'isUnsent'
+        | 'readAt'
       >
     | undefined;
   board:      string;
@@ -461,6 +496,8 @@ export interface Comment {
   isOwed:     boolean;
   isUnsent:   boolean;
   number:     number;
+  /** when an agent last read all he had said; none while his last word is unread */
+  readAt:     string | undefined;
   /** the agents that were ever given it */
   readers:    Set<string>;
   spot:       CommentView[ 'spot' ];
