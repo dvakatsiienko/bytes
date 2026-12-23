@@ -195,8 +195,8 @@ const sendBoard = async (
 const sendPage = async (dist: string, path: string, res: ServerResponse) => {
   const file = pathInside(dist, path);
   const page = join(dist, 'index.html');
-  // the page by its own file name is the page too, and has its lock; the disk takes INDEX.HTML for it
-  const isPage = path.toLowerCase().endsWith('.html');
+  // the page by its own file name is the page too, and has its lock, however the path is written; the disk takes INDEX.HTML for it
+  const isPage = file?.toLowerCase().endsWith('.html');
   const isAsset = path.startsWith('/assets/');
   if (
     file &&

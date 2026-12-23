@@ -149,9 +149,11 @@ export const undoableFor = (
     const all = [ ...edits.values() ];
     const own = new Set([
       ...edit.left,
-      ...all.slice(all.indexOf(edit) + 1).flatMap(({ changes }) =>
-        // one that was only changed may be of any drawing
-        changes.flatMap(({ before: was, id: part }) => (was ? [] : [ part ])),
+      ...all.slice(all.indexOf(edit) + 1).flatMap(({ changes, undoes }) =>
+        // one that was only changed, or came back by an undo, may be of any drawing
+        changes.flatMap(({ before: was, id: part }) =>
+          was || undoes ? [] : [ part ],
+        ),
       ),
     ]);
 

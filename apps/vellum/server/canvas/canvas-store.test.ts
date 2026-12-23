@@ -150,7 +150,7 @@ it('never gives the number of a part that only a hand or a parts file put there,
     ).toMatchObject({ is: 'saved', part: 'b1' });
   }
 
-  // and a part moved on the other drawing says nothing of where it belongs
+  // and a part moved on the other drawing, or back there by an undo, says nothing of where it belongs
   write(box('b1'));
   await open().edit({ does: 'delete', id: 'sole', part: 'b1' });
   write(box('b4'));
@@ -160,6 +160,13 @@ it('never gives the number of a part that only a hand or a parts file put there,
     expect(
       await open().edit({ does: 'undo', edit, id: `sole-${ edit }` }),
     ).toMatchObject({ is: 'refused' });
+  await open().edit({ does: 'delete', id: 'b4-gone', part: 'b4' });
+  expect(await open().edit({ does: 'undo', id: 'b4-back' })).toMatchObject({
+    is: 'saved',
+  });
+  expect(await open().edit({ does: 'undo', id: 'too-far' })).toMatchObject({
+    is: 'refused',
+  });
 });
 
 it('gives back the last delete, once, also after a restart', async () => {

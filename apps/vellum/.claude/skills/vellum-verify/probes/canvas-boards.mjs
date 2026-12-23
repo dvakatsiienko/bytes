@@ -361,6 +361,16 @@ try {
     have.length === 2,
     have,
   );
+  writeFileSync(join(stuck, 'loop.dc.html'), '<!doctype html><p>mended</p>');
+  const mended = await until(async () => {
+    await pictured();
+    const { d1 } = await (
+      await fetch(`${ url }/api/canvases/stuck/boards`)
+    ).json();
+
+    return d1.pictures.light;
+  }, Boolean);
+  check('and once it is mended it has its picture, with no wait', mended);
   renameSync(join(stuck, 'a.css'), join(stuck, 'was.css'));
   symlinkSync('a.css', join(stuck, 'a.css'));
   await rest(3500);

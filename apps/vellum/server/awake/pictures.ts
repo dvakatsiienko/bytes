@@ -52,6 +52,8 @@ export const openPictures = (awake: ReturnType<typeof openAwake>) => {
       throw error;
     } finally {
       asked = awake.sleep(key);
+      // a try that never got to the board knows nothing new of its files
+      if (asked.size > 0) one.asked = Object.fromEntries(asked);
     }
     const of: Taken = {
       at:    Date.now(),
@@ -85,11 +87,12 @@ export const openPictures = (awake: ReturnType<typeof openAwake>) => {
       })
         .catch((error: unknown) => {
           // said once, and tried again when a file changes or after a while
-          const { failed, now: is } = one;
+          const { failed } = one;
+          const of = asOne(pageOf(one.board), one.asked);
           one.failed = {
             at:    Date.now(),
-            now:   is,
-            times: failed?.now === is ? failed.times + 1 : 1,
+            of,
+            times: failed?.of === of ? failed.times + 1 : 1,
           };
           console.error(
             `vellum: ${ one.board.job }/${ one.board.file }: ${ error instanceof Error ? error.message : String(error) }`,
@@ -124,6 +127,7 @@ export const openPictures = (awake: ReturnType<typeof openAwake>) => {
         if (!watched.has(path))
           watched.set(path, {
             ...seen,
+            asked:     taken?.asked ?? {},
             isWaiting: false,
             now:       '',
             path,
@@ -146,26 +150,32 @@ const newSession = () =>
 const isDue = (one: Watched, now: number) => {
   const { board, taken } = one;
   if (isGone(board)) return false;
-  const files = Object.keys(taken?.asked ?? {});
-  const stamps = files.map((file) => `${ file } ${ stampOf(file) }`);
-  const is = [ pageOf(board), ...stamps ].join('\n');
+  const is = asOne(
+    pageOf(board),
+    Object.fromEntries(
+      Object.keys(one.asked).map((file) => [ file, stampOf(file) ]),
+    ),
+  );
   if (is !== one.now) {
     one.now = is;
     one.since = now;
   }
   if (
-    one.failed?.now === is &&
-    now - one.failed.at < AGAIN_MS * 2 ** (one.failed.times - 1)
+    one.failed?.of === is &&
+    now - one.failed.at <
+      Math.min(AGAIN_MS * 2 ** (one.failed.times - 1), LATEST_MS)
   )
     return false;
   if (!taken) return true;
-  const was = [
-    taken.page,
-    ...files.map((file) => `${ file } ${ taken.asked[ file ] }`),
-  ].join('\n');
 
-  return is !== was && now - one.since >= STILL_MS;
+  return is !== asOne(taken.page, taken.asked) && now - one.since >= STILL_MS;
 };
+/** a page and its files, each with its stamp, to compare with another time */
+const asOne = (page: string, asked: Taken[ 'asked' ]) =>
+  [
+    page,
+    ...Object.entries(asked).map(([ file, stamp ]) => `${ file } ${ stamp }`),
+  ].join('\n');
 
 /** the same file name in another folder is another page */
 const pageOf = ({ dir, h, w }: FoundBoard) => `${ w } ${ h } ${ dir }`;
@@ -227,6 +237,7 @@ const STILL_MS = 5000;
 const IN_VIEW_MS = 15_000;
 /** and twice as long each time after: a board that never gives one takes its turn from the others */
 const AGAIN_MS = 60_000;
+const LATEST_MS = 600_000;
 
 /** what a picture was taken of */
 interface Taken {
@@ -246,8 +257,10 @@ interface Seen {
 }
 
 interface Watched extends Seen {
-  /** the last try that gave no picture, and what its files were */
-  failed?:   { at: number; now: string; times: number };
+  /** the files it asked for the last time it was opened, and what each was then */
+  asked:     Taken[ 'asked' ];
+  /** the last try that gave no picture, and of which page and files that was */
+  failed?:   { at: number; of: string; times: number };
   isWaiting: boolean;
   /** its files and its size, as they were at the last look */
   now:       string;
