@@ -403,6 +403,7 @@ final class EndingAudio: AudioDevice {
     private(set) var isPlaying = false
     var onGone: (String) -> Void = { _ in }
     var refuses = false
+    var onSound: (_ gain: Double) -> Void = { _ in }
     func start() throws {
         if refuses { throw URLError(.cannotOpenFile) }
         isRunning = true
@@ -414,6 +415,7 @@ final class EndingAudio: AudioDevice {
     func release() { rest() }
     func setSpeed(_ speed: Double) {}
     func schedule(_ pcm: Data, gain: Double, whenOver: @escaping @MainActor () -> Void) {
+        onSound(gain)
         Task {
             try? await Task.sleep(for: .milliseconds(1))
             whenOver()

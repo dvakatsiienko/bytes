@@ -4,7 +4,7 @@ import Foundation
 @MainActor
 enum SpeakerTest {
     static func failures() async -> Int {
-        await readFailures() + loudnessFailures() + recordFailures() + playStateFailures() + playerFailures() + playClockFailures() + deadlineFailures()
+        await readFailures() + loudnessFailures() + ownPushFailures() + recordFailures() + playStateFailures() + playerFailures() + playClockFailures() + deadlineFailures()
     }
 
     // a voice taken out of the table: 30 s of speech in three reads, its number kept for the next start
@@ -33,6 +33,31 @@ enum SpeakerTest {
             ("with no voice named: kokoro's first, the mac's own by its language", [unnamed(.kokoro), unnamed(.system)], [3, 9]),
             ("a measured one; a new one at its engine's least; an engine with too few at the least of all; three reads and their quiet on that; then its own, and after a start", got, [12, 6, 3, 6, 6, 6, 6, 20, 20]),
         ])
+    }
+
+    // the whole way from a rendered chunk to the next read's level: fish voice «a», with no number, speaks 31 s, and «b»
+    // is saved while it does
+    static func ownPushFailures() async -> Int {
+        var voice = "a", levels: [Int] = []
+        let sound = Data((0..<31 * 24000).flatMap { _ in withUnsafeBytes(of: Int16(9000).littleEndian) { Array($0) } })
+        let device = EndingAudio(), player = Player(device: device, settling: .zero, log: { _ in })
+        let runner = PlantedRunner(), keys = Keys(run: { try await runner.run($0) }, log: { _ in })
+        await keys.load()
+        let loudness = VoiceLoudness(measured: ["fish/x": 0], find: { _ in 20 })
+        let voices = Voices(EngineParts(net: PlantedNet(body: [sound]), mac: PlantedMac()), player: player, keys: keys, servers: [:], loudness: loudness)
+        let settings = { try! JSONDecoder().decode(Config.self, from: Data(#"{"chain":{"en":["fish"]},"firstAudioMs":900,"engines":{"fish":{"voice":{"*":"\#(voice)"}}}}"#.utf8)) }
+        let speaker = Speaker(player: player, voices: voices, pill: PlantedPill { _ in }, settings: settings, loudness: loudness, toChunks: { spokenChunks(of: $0, chain: $1.map(soloChain)) }, log: { _ in })
+        device.onSound = { gain in
+            levels.append(Int((20 * log10(gain)).rounded()))
+            voice = "b"
+        }
+        for next in ["a", "b", "a"] {
+            voice = next
+            speaker.read(Stage.chunks("Hello."), from: nil, pressed: .now)
+            for _ in 0..<500 where speaker.isSpeaking { try? await Task.sleep(for: .milliseconds(2)) }
+            await settle()
+        }
+        return check("a voice's own push, read by read", [("«a» unknown, «b» still unknown, «a» at its own", levels, [0, 0, 20])])
     }
 
     static func readFailures() async -> Int {
