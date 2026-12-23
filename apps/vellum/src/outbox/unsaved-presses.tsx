@@ -259,13 +259,13 @@ const goWith = (
 /** what he pressed can't be any more, and his words still can: a note under the ask, an answer under the comment */
 const asWords = (press: Press): Press => {
   if (press.call === 'answer') {
-    const { id, key, note, pick, question, isReady } = press.body;
+    const { id, key, note, over, pick, question, isReady } = press.body;
     const isMore = pick !== null || isReady !== undefined;
 
     return note !== '' && isMore
       ? {
           ...press,
-          body: { id, key, note, pick: null, question },
+          body: { id, key, note, over, pick: null, question },
           says: `a note on ${ id }`,
         }
       : press;

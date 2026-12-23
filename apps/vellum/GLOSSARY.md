@@ -73,11 +73,11 @@ A choice every ask has beside its options: dima leaves the pick to the designer.
 _Avoid_: skip, no answer
 
 **Note**:
-One line dima adds to an ask's answer, with its time; notes stack oldest first and none is ever overwritten, a reopen included.
+One line dima adds to an ask's answer with a tick, with its time; notes stack oldest first and none is ever overwritten, a reopen included.
 _Avoid_: comment, message
 
 **Draft**:
-Words typed and pictures added in a line he has not left yet, kept in the browser; leaving the line or a press takes them along. It belongs to the ask's question, not its id alone.
+Words typed and pictures added in a line, kept in the browser. An ask's go with its tick alone; a comment's are saved as he leaves the line. It belongs to the ask's question, not its id alone.
 _Avoid_: unsent note
 
 **Press**:

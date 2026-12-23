@@ -35,7 +35,7 @@ export const Ask = (props: AskProps) => {
     );
   });
 
-  const noteListJSX = (props.ask.answer?.notes ?? []).map((note) => {
+  const noteListJSX = props.notes.map((note) => {
     return (
       <li key = { note.id } className = 'text-sm whitespace-pre-wrap'>
         <time
@@ -147,7 +147,8 @@ export const Ask = (props: AskProps) => {
         hasBoard = { props.board !== undefined }
         isLast = { props.isLast }
         line = { props.line }
-        onLeave = { props.onLeave }
+        notes = { props.notes }
+        onComment = { props.onComment }
         onTick = { props.onTick }
         onType = { props.onType }
         onUntick = { props.onUntick }

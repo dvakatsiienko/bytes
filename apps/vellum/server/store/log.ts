@@ -31,6 +31,8 @@ const replySchema = z.discriminatedUnion('kind', [
     kind:      z.literal('answer'),
     /** '' for none */
     note:      z.string(),
+    /** earlier notes these words stand in for; an older build reads both */
+    over:      z.array(z.string()).optional(),
     /** the pick in force, by the option's own words: a note repeats it, so the line reads whole alone */
     pick:      z.string().nullable(),
     /** ticked: the ask is answered; a pick or a note without the tick leaves it open */
@@ -112,6 +114,8 @@ export const foldLog = (messages: readonly Message[]): Log => {
         }
         thread.question = message.question || thread.question;
         thread.round = message.round;
+        if (message.kind === 'answer' && message.over)
+          thread.replies = withoutNotes(thread.replies, message.over);
         thread.replies.push(message);
         break;
       }
@@ -172,6 +176,14 @@ export const foldLog = (messages: readonly Message[]): Log => {
     threads,
   };
 };
+
+/** the server names in `over` only what no handover took */
+const withoutNotes = (replies: readonly Reply[], over: readonly string[]) =>
+  replies.map((reply) =>
+    reply.kind === 'answer' && over.includes(reply.id)
+      ? { ...reply, note: '' }
+      : reply,
+  );
 
 /** never back to an older one: a handover can be printed twice */
 const readUpTo = (thread: Thread, id: string | undefined) => {
@@ -282,6 +294,37 @@ export const waitingThreads = (log: Log, { current, locked }: ThreadsOfAsks) =>
         standingOf(thread.replies).ready ||
         toldOf(log, thread)?.ready === true),
   );
+
+const isUnticked = (
+  thread: Thread,
+  { current }: Pick<ThreadsOfAsks, 'current'>,
+) => current.has(thread) && !standingOf(thread.replies).ready;
+
+/** a note alone took the answer back, and no note goes without a tick: a line with no words has to tell it */
+export const isTakenBackByNote = (
+  log: Log,
+  thread: Thread,
+  asks: Pick<ThreadsOfAsks, 'current'>,
+) => {
+  const last = stagedOf(log, thread).at(-1);
+
+  return (
+    isUnticked(thread, asks) && last?.kind === 'answer' && last.note !== ''
+  );
+};
+
+/** what a handover takes of one: an answer taken back goes without the notes under it, which are in his line again */
+export const takenFrom = (
+  log: Log,
+  thread: Thread,
+  asks: Pick<ThreadsOfAsks, 'current'>,
+) => {
+  const staged = stagedOf(log, thread);
+
+  return isUnticked(thread, asks)
+    ? staged.filter((reply) => reply.kind !== 'answer' || reply.note === '')
+    : staged;
+};
 
 /** the answer the designer has, also when he took it back and that is not sent yet */
 export const lastSentOf = (log: Log, thread: Thread) => {

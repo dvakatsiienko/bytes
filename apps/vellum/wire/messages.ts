@@ -10,21 +10,25 @@ const sawApplied = z.string().optional();
 
 /** what dima says about one ask: a choice, a note, a tick, or all at once */
 export const answerBody = z.object({
-  id:      z.string(),
+  id:          z.string(),
   /**
    * The tick: true makes the ask ready, false takes that back. Left out, any
    * change opens the ask; a page from before the tick never sends it, so its
    * picks are kept and close no round.
    */
-  isReady: z.boolean().optional(),
+  isReady:     z.boolean().optional(),
   /** made by the page, one a press: the same press heard twice does nothing the second time */
-  key:     pressKey,
+  key:         pressKey,
   /** a note to add to the thread, or '' for none */
-  note:    z.string(),
+  note:        z.string(),
+  /** the notes these words stand in for: he said them with no tick, had them back in the line and may have changed them */
+  over:        z.array(z.string()).optional(),
+  /** words he typed under another ask, not ticked, hold the round: this tick closes nothing */
+  isRoundKept: z.boolean().optional(),
   /** the words of the picked option as the page showed them */
-  option:  z.string().optional(),
+  option:      z.string().optional(),
   /** the option to pick, one of the two words, or null to keep the current choice */
-  pick:    z.union([
+  pick:        z.union([
     z.number().int().nonnegative(),
     z.enum([ 'none', 'you decide' ]),
     z.null(),
@@ -97,7 +101,8 @@ export interface Cleared {
 
 /** where an ask's answer stands now */
 export interface Answer {
-  notes:     { at: string; id: string; text: string }[];
+  /** `isSent`: a handover took it; one that none took stands in the line again while the ask is open */
+  notes:     { at: string; id: string; isSent?: boolean; text: string }[];
   /** index into today's `options`; null for no pick, or one the designer took away */
   pick:      number | null;
   /** the picked option's words */

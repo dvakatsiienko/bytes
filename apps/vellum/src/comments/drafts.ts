@@ -6,6 +6,7 @@ import { createDrafts } from '@/drafts';
 const lines = createDrafts<Draft>('unsaved-comments');
 
 export const useDrafts = lines.use;
+export const useIsKept = lines.useIsKept;
 export const draftOf = lines.get;
 export const dropDraft = lines.drop;
 export const settleDraft = lines.settle;

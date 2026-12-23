@@ -60,8 +60,8 @@ go() { agent-browser eval "(() => { history.pushState(null, '', '$1'); dispatchE
 api() { curl -s "localhost:${port}/api/jobs/speak" | jq -r "$1"; }
 post() { curl -s -X POST "localhost:${port}/api/jobs/speak/$1" -H 'content-type: application/json' -d "$2" >/dev/null; }
 title() { agent-browser get title; }
-# one note saved the way leaving the line does; it ticks nothing
-note() { agent-browser eval "(() => { const i = document.querySelector('textarea[aria-label^=\"add a note\"]'); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(i, '$1'); i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); i.blur(); return 1; })()" >/dev/null; sleep 1; }
+# words typed in the line, which is then left: they stay in it
+note() { agent-browser eval "(() => { const i = document.querySelector('textarea[aria-label^=\"add a note\"]'); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(i, '$1'); i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); i.blur(); return 1; })()" >/dev/null; sleep 0.6; }
 
 case "${1:-}" in
   start)
@@ -163,14 +163,21 @@ case "${1:-}" in
       && pass 'the question is text: plain and selectable; the header and the board line are the 2 jumps' \
       || fail 'the question is text' "${question}"
 
-    # 🧭 notes — a note keeps the pick, notes append oldest first with their time
-    note 'first note'
-    note 'second note'
+    # 🧭 notes — words he left in the line are in no file; two notes an older build saved with no tick stand in the line again
+    lines=$(wc -l < "${job}/replies/round-1.jsonl")
+    note 'only typed'
+    [ "$(wc -l < "${job}/replies/round-1.jsonl")" = "${lines}" ] && [ "$(agent-browser get value 'aside textarea')" = 'only typed' ] \
+      && pass 'notes: words he leaves in the line stay there, and the file gains no line' \
+      || fail 'notes, left in the line' "«$(agent-browser get value 'aside textarea')», $(tail -1 "${job}/replies/round-1.jsonl")"
+    note ''
+    post answer '{"id":"ask-2","pick":null,"note":"first note"}'
+    post answer '{"id":"ask-2","pick":null,"note":"second note"}'
+    sleep 1
     thread=$(api '.asks[1].answer | [.pick, [.notes[].text], (.notes | all(.at | length > 0))] | tojson')
-    shown=$(agent-browser get text 'aside ol[aria-label="notes"]' 2>/dev/null | tr '\n' ' ')
+    shown=$(agent-browser get value 'aside textarea' | tr '\n' ' ')
     [ "${thread}" = '[1,["first note","second note"],true]' ] && [[ "${shown}" == *'first note'*'second note'* ]] \
-      && pass 'notes: two notes keep the pick (option 2) and stack oldest first, each with its time' \
-      || fail 'notes' "answers ${thread}, panel «${shown}»"
+      && pass 'notes: two notes saved with no tick keep the pick (option 2) and stand in the line, oldest first' \
+      || fail 'notes' "answers ${thread}, line «${shown}»"
 
     # 🧭 an ask's life is visible — a mark means the version handed over, so the staged notes go out first
     refused=$(cd "${app}" && node cli/vellum.ts mark "${job}" ask-2 seen 2>&1)
@@ -337,8 +344,8 @@ case "${1:-}" in
     while [ $(($(date +%s) - sent)) -lt 5 ] && ! grep -q 'send to designer' "${log}"; do sleep 0.2; done
     sleep 0.6
     after=$(agent-browser get text 'aside output' | tr '\n' ' ')
-    [ "${waited}" = 1 ] && [[ "${bar}" == *'0 of 1 ready, 1 taken back, not sent'* ]] && grep -q 'handed over (send to designer): 0 answers, 1 still open' "${log}" && grep -q 'ask-1@3: taken back' "${log}" && grep -q 'note: after the handover' "${log}" && [[ "${after}" == *' the designer at '* ]] \
-      && pass 'send all: an answer taken back by a note waits («1 taken back, not sent»); the button hands it over with the note as one block, and the bar says it is with the designer, and when' \
+    [ "${waited}" = 1 ] && [[ "${bar}" == *'0 of 1 ready, 1 taken back, not sent'* ]] && grep -q 'handed over (send to designer): 0 answers, 1 still open' "${log}" && grep -q 'ask-1@3: taken back' "${log}" && ! grep -q 'note: after the handover' "${log}" && [[ "${after}" == *' the designer at '* ]] \
+      && pass 'send all: an answer taken back by a note waits («1 taken back, not sent»); the button tells it as one block, and the note with no tick stays, and the bar says it is with the designer, and when' \
       || fail 'send all' "handovers before the press ${waited}, bar «${bar}», log $(tr '\n' ' ' < "${log}" | cut -c1-200)"
 
     # ticked again: the last open ask, so the round goes once more
@@ -361,9 +368,9 @@ case "${1:-}" in
     # 🧭 what dima said, found again — every version of one ask, and a note by one of its words
     versions=$(cd "${app}" && node cli/vellum.ts replies "${job}" --ask ask-1)
     found=$(cd "${app}" && node cli/vellum.ts replies "${job}" --search 'FIRST note')
-    [ "$(grep -cE '^  [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}  ' <<< "${versions}")" = 5 ] && grep -q reopened <<< "${versions}" \
+    [ "$(grep -cE '^  [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}  ' <<< "${versions}")" = 6 ] && grep -q reopened <<< "${versions}" \
       && [ "$(grep -c '^ask-' <<< "${found}")" = 1 ] && [[ "${found}" == ask-2* ]] \
-      && pass 'vellum replies: ask-1 with its 5 lines and times, the reopen among them; --search finds a note of ask-2' \
+      && pass 'vellum replies: ask-1 with its 6 lines and times, the reopen among them; --search finds a note of ask-2' \
       || fail 'vellum replies' "$(tr '\n' ' ' <<< "${versions}" | cut -c1-240) · found $(head -1 <<< "${found}")"
 
     # 🧭 finished rounds are cleared — rounds 1 to 3; round 2's handover is one no wait printed
@@ -504,12 +511,17 @@ case "${1:-}" in
     agent-browser wait "${line}" >/dev/null
     [ "$(held)" = 'over a reload' ] && pass 'typed words: a reload keeps them in the line' || fail 'typed words, a reload' "«$(held)»"
 
-    # Back, a move with no blur, saves the note and leaves the ask open
+    # another ask, with no blur: the words wait in their own line, and the list says so
     go '/speak/ask/2'
     sleep 0.6
-    [ "$(notes 'over a reload')" = 1 ] && [ "$(api '.asks[0].state')" = open ] \
-      && pass 'typed words: another ask, with no blur, saves the note; the ask stays open' \
-      || fail 'typed words, another ask' "$(notes 'over a reload') on file, ask-1 $(api '.asks[0].state')"
+    empty="«$(held)»"; listed=$(panel)
+    go '/speak/ask/1'
+    sleep 0.6
+    [ "${empty}" = '«»' ] && [[ "${listed}" == *'words, not ticked'* ]] && [ "$(held)" = 'over a reload' ] && [ ! -s "${job}/replies/round-1.jsonl" ] \
+      && pass 'typed words: another ask and back: they stand in their own line, the list says «words, not ticked», the file has no line' \
+      || fail 'typed words, another ask' "ask-2 ${empty}, back «$(held)», «${listed}», $(cat "${job}/replies/round-1.jsonl" 2>/dev/null)"
+    go '/speak/ask/2'
+    sleep 0.6
 
     # a press on the empty desk
     agent-browser focus "${line}" >/dev/null
@@ -518,16 +530,21 @@ case "${1:-}" in
     agent-browser mouse down >/dev/null
     agent-browser mouse up >/dev/null
     sleep 1
-    [ "$(notes 'then the desk')" = 1 ] && [ -z "$(held)" ] && pass 'typed words: a press on the desk saves the note' \
-      || fail 'typed words, the desk' "$(notes 'then the desk') on file, line «$(held)»"
+    agent-browser reload >/dev/null
+    agent-browser wait "${line}" >/dev/null
+    sleep 0.5
+    two=$(held); go '/speak/ask/1'; sleep 0.6; one=$(held); go '/speak/ask/2'; sleep 0.6
+    [ "${two}" = 'then the desk' ] && [ "${one}" = 'over a reload' ] && [ ! -s "${job}/replies/round-1.jsonl" ] \
+      && pass 'typed words: a press on the desk and a reload leave both lines as they were, and the file has no line' \
+      || fail 'typed words, the desk' "ask-2 «${two}», ask-1 «${one}», $(cat "${job}/replies/round-1.jsonl" 2>/dev/null)"
 
     # Enter leads on to the next ask, and a digit the same hand still types picks nothing there
     agent-browser focus "${line}" >/dev/null
-    agent-browser keyboard type 'an answer' >/dev/null
+    agent-browser keyboard type ', an answer' >/dev/null
     agent-browser eval "$(cat "${kit}/probes/enter-in-line.js"); window.dispatchEvent(new KeyboardEvent('keydown', { key: '2' }));" >/dev/null
     sleep 1
-    [[ "$(agent-browser get url)" == */speak/ask/1 ]] && [ "$(api '[.asks[] | [.state, .answer.pick]] | .[0:2] | tojson')" = '[["open",null],["answered",null]]' ] \
-      && pass 'typed words: Enter answers with the note and opens the next ask, and a digit typed right after it picks nothing' \
+    [[ "$(agent-browser get url)" == */speak/ask/1 ]] && [ "$(api '[.asks[] | [.state, .answer.pick]] | .[0:2] | tojson')" = '[["open",null],["answered",null]]' ] && [ "$(wc -l < "${job}/replies/round-1.jsonl" | tr -d ' ')" = 1 ] && grep -q 'then the desk' "${job}/replies/round-1.jsonl" \
+      && pass 'typed words: Enter answers with the note, one line in the file, and opens the next ask, and a digit typed right after it picks nothing' \
       || fail 'typed words, Enter' "$(agent-browser get url), $(api '[.asks[] | [.state, .answer.pick]] | tojson')"
     go '/speak/ask/2'
     agent-browser focus "${line}" >/dev/null
@@ -657,8 +674,8 @@ case "${1:-}" in
     hold 0.02; kept="$(sends) $(bar)"
     go '/speak/ask/5'; press Enter
     [[ "${six}" == *'2 of 5 ready, 1 picked, not ticked'* ]] && [ "${last}" = 'send the round, on, the last open ask: its tick sends the round' ] \
-      && [[ "${kept}" == '1 '*'a note on ask-5, not ticked'* ]] && [ "$(sends)" = 2 ] && sleep 0.5 && grep -q 'note: half a thought' "${log}" \
-      && pass '5d the last tick: it says so first; words half typed in a second tab are saved, keep the round here and the bar names the ask; then one block goes' \
+      && [[ "${kept}" == '1 '*'not ticked: your words on ask-5'* ]] && [ "$(sends)" = 2 ] && sleep 0.5 && grep -q 'note: half a thought' "${log}" \
+      && pass '5d the last tick: it says so first; words half typed in a second tab keep the round here, as they are, and the bar names the ask; then one block goes' \
       || fail '5d the last tick' "bar «${six}», tick «${last}», then «${kept}», sent $(sends)"
 
     agent-browser open "${url}/speak/ask/5" >/dev/null
@@ -809,9 +826,13 @@ case "${1:-}" in
     [ "${names}" = 'cv,my speak' ] && [ "$(title)" = vellum ] && [ "$(js favicon)" != 2 ] \
       && pass 'the list of jobs: both by name, and the tab drops the count of the job before' \
       || fail 'the list of jobs' "«${names}», title «$(title)», favicon «$(js favicon)»"
-    [ "$(jq -r 'select(.kind == "answer").note' "${root}/cv/replies/round-1.jsonl")" = 'left by the logo' ] \
-      && pass 'typed words: a move to the list of jobs, with no blur, saves the note' \
-      || fail 'typed words, the list of jobs' "$(cat "${root}/cv/replies/round-1.jsonl")"
+    go '/cv/ask/1'
+    agent-browser wait "${line}" >/dev/null
+    [ "$(agent-browser get value "${line}")" = 'left by the logo' ] && ! grep -q 'left by the logo' "${root}/cv/replies/round-1.jsonl" 2>/dev/null \
+      && pass 'typed words: the list of jobs and back: they stand in the line, and the file has none of them' \
+      || fail 'typed words, the list of jobs' "«$(agent-browser get value "${line}")», $(cat "${root}/cv/replies/round-1.jsonl")"
+    go '/'
+    agent-browser wait 'main li a' >/dev/null
     agent-browser find text 'my speak' click >/dev/null
     agent-browser wait --text 'loupe' >/dev/null; sleep 1
     [ "$(title)" = '(2) my speak · vellum' ] && pass 'a job with a space in its name opens from the list' || fail 'a job with a space' "title «$(title)»"

@@ -18,13 +18,16 @@ import {
   takeOutPicture,
   typeLine,
   useDrafts,
+  useIsKept,
 } from '@/comments/drafts.ts';
+import { NOT_KEPT } from '@/drafts';
 import { AddedPictures, hasFiles, pastedFiles, useFilesOver } from '@/pictures';
 
 /** a line for words and pictures on a comment: Enter or leaving it saves them, and so does anything that takes the line away */
 export const WordLine = (props: WordLineProps) => {
   const { about, isFocused, name } = props;
   const { pictures = [], text = '' } = useDrafts()[ name ] ?? {};
+  const isKept = useIsKept();
   const lineRef = useRef<HTMLTextAreaElement>(null);
   const hintId = useId();
   const isOver = useFilesOver();
@@ -144,6 +147,11 @@ export const WordLine = (props: WordLineProps) => {
         } }
       />
       <Refusals name = { name } />
+      { !isKept && text !== '' ? (
+        <p className = 'px-1.5 text-sm text-destructive' role = 'alert'>
+          { NOT_KEPT }
+        </p>
+      ) : null }
       <p className = 'px-1.5 text-xs text-muted-foreground' id = { hintId }>
         { isOver
           ? 'drop your picture here'

@@ -400,8 +400,6 @@ const hung = async () => {
   key('Escape');
   key('2');
   await rest(150);
-  ab('focus', 'aside textarea');
-  type('and then some');
   await pressButton('tick');
   await at('/ask/2');
   // sooner than he can have read it, a key answers nothing
@@ -440,11 +438,11 @@ const hung = async () => {
   await at('/ask/1');
   const wordsOf = ({ words }) => words.map(({ text }) => text).join('|');
   check(
-    'his options turned round and clio asked meanwhile: the pick, its tick and the tick behind it stand on the page and nothing is ticked; the resolve says why, the jobs page counts them; his plain words go all the same',
+    'his options turned round and clio asked meanwhile: the pick, its tick and the tick behind it stand on the page and nothing is ticked; the resolve says why, the jobs page counts them; his words on another comment go all the same',
     stopped === 4 &&
       home.includes('4 not saved yet') &&
-      round().length === lines + 1 &&
-      round().at(-1).note === 'only on wide screens' &&
+      round().length === lines &&
+      said.includes('only on wide screens') &&
       said.includes("ask-1's options changed: pick again") &&
       said.includes('clio said more since') &&
       said.includes('done, thanks') &&
@@ -461,8 +459,7 @@ const hung = async () => {
   key('1');
   await until(
     () => picks('ask-1').length,
-    // the words he left there first are a line too
-    (many) => many === 2,
+    (many) => many === 1,
   );
   await pressButton('press it again');
   await until(allSaved, (many) => many === 0);
@@ -488,9 +485,7 @@ const hung = async () => {
   await at('/ask/1');
   ab('focus', 'aside textarea');
   type('only my words');
-  js(() =>
-    document.querySelector('aside button[aria-pressed="false"]').click(),
-  );
+  await pressButton('tick');
   await rest(150);
   await at('/ask/2');
   key('Enter');

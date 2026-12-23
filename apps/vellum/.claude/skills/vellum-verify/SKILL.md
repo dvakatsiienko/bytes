@@ -44,7 +44,7 @@ turned it red once — swap that line, run the check, put the line back. A chang
 proven the same way. `broken` and `parallel` write to the job, so `walk` runs first; a walk after
 them needs a fresh `start`.
 
-- `$K typed 5291 <job> <pid>` — **typed words**, 7 checks: a half-typed line through a reload, another ask, a press on
+- `$K typed 5291 <job> <pid>` — **typed words**, 8 checks: a half-typed line through a reload, another ask, a press on
   the desk, Enter, a dead server the tick outlives, and a reused ask id, and an open page through a restart. It stops the server `<pid>` and starts its own, whose
   pid it prints: `stop` that one. It answers asks, so it wants a fresh `start`.
   - red: `src/drafts/index.ts` `localStorage.setItem(storeKey, text)` taken out → `🐞 typed words, a reload — «»`
@@ -91,7 +91,7 @@ them needs a fresh `start`.
   tree with no jobs folder, two commands at once, the list of jobs, a line left by the logo, a tab in the
   background, a job folder that comes back, older code. It starts and stops its own server, so it needs no `start`.
   - red: `src/asks/client.ts` `isHidden ? HIDDEN_MS : ` taken out → `🐞 a tab in the background`;
-    `src/asks/use-save-answer.ts` `() => () => saveLast()` → `() => () => {}` → `🐞 typed words, the list of jobs`
+    `src/asks/drafts.ts` `isSent === false` → `false` → `🐞 notes` in `walk`
 - `$K broken 5291 <job>` — **a broken asks.json**: plants invalid json; an open page keeps its asks under a
   banner, a cold one says «vellum cannot read the job» (before step 47 «loupe cannot read the job»); restores the file byte for byte (`cmp`) and waits for the asks to come back.
   - red: `src/shell/loupe.tsx` `if (!job.data)` → `if (job.isError)` — the open page loses its asks →
