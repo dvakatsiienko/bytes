@@ -86,6 +86,10 @@ export const CommentPanel = (props: CommentPanelProps) => {
 
   // the same hand must not resolve what opened by itself a moment ago
   const openedAtRef = useRef(Number.NEGATIVE_INFINITY);
+  // a job may open on it by itself
+  useEffect(() => {
+    openedAtRef.current = performance.now();
+  }, []);
   /** nobody has read it yet: it opened by itself a moment ago, or an agent said more on it just now */
   const isUnread = () => performance.now() - openedAtRef.current < UNREAD_MS;
   const saw = open && sawOf(open);
@@ -105,13 +109,14 @@ export const CommentPanel = (props: CommentPanelProps) => {
     openedAtRef.current = performance.now();
     navigate(commentPath(job.name, next));
   };
-  /** false when nothing was answered: he has not read what he pressed on */
+  /** false when nothing was answered: he has not read what he pressed on, or resolved it */
   const answerAsk = (
     comment: CommentView,
     is: 'off' | 'replay' | 'tick',
     sendNow: boolean,
   ) => {
-    if (isUnread()) return false;
+    // on its way to be resolved, it asks nothing any more
+    if (isUnread() || write.isActing(comment.number)) return false;
     write.mark(comment, is, sendNow);
     if (is === 'off') return true;
     // the same hand must not take it back when no other one opens

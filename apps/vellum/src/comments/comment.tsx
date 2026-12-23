@@ -467,7 +467,7 @@ const Answer = (
         { isAsking ? (
           <div className = 'flex gap-1'>
             <TickButton
-              canTick
+              canTick = { !isActing }
               className = 'h-9 min-w-20 rounded-r-md px-3'
               hintId = { hintId }
               holding = { JSON.stringify([ number, asks.is, saw ]) }
@@ -482,6 +482,7 @@ const Answer = (
               data-replay
               aria-pressed = { asks.is === 'replay' && isLineEmpty }
               className = 'key h-9 rounded-l-md rounded-r-xl px-3'
+              disabled = { isActing }
               title = 'ask for another round, with your words when there are some'
               variant = 'ghost'
               onClick = { () =>

@@ -1,7 +1,7 @@
 // asking.mjs job|canvas <port> <job> <pid> <session> — a comment that asks him: tick, replay, a next round, one `✅` or `🐞` line
 // a check, on a job's boards or on a drawing. It stops <pid> and starts servers of its own, and ends them.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
@@ -520,5 +520,162 @@ check(
     js(() => document.querySelector('[data-unsaved]')) === null,
   alone,
 );
+
+// two agents on one that he opened again
+const say = async (...writes) =>
+  (
+    await fetch(`${ api }/comments`, {
+      body:    JSON.stringify({ by: 'dima', writes }),
+      headers: { 'content-type': 'application/json' },
+      method:  'POST',
+    })
+  ).json();
+const shared = ask('Shall I round it?', '--pick', 'yes');
+list(shared);
+answer(`#${ shared } resolve done`);
+await say(
+  {
+    comment: shared,
+    id:      crypto.randomUUID(),
+    kind:    'reply',
+    text:    'still sharp',
+  },
+  {
+    comment: shared,
+    id:      crypto.randomUUID(),
+    kind:    'reply',
+    mark:    'tick',
+    saw:     2,
+    text:    'yes: yes',
+  },
+);
+vellum([ ...desk, 'claim', '--as', 'tilde' ]);
+const third3 = vellum([ ...desk, '--as', 'rex', String(shared) ]);
+check(
+  'a list says who is on a ticked one, and offers no answer that would be refused',
+  third3.includes('ticked, yes to «yes»: tilde is on it until') &&
+    !third3.includes('answer --as'),
+  third3,
+);
+vellum([ ...desk, 'answer', '--as', 'tilde' ], `#${ shared } resolve done`);
+
+// with no server: a settled one, a tick taken back, a resolve with an Enter behind it
+const [ settled, told2, ended ] = [
+  ask('Shall I cut the top?', '--ask'),
+  ask('Shall I cut the end?', '--pick', 'cut it'),
+  ask('Shall I cut the middle?', '--ask'),
+];
+list(settled, told2, ended);
+answer(`#${ settled } resolve done`);
+await say({
+  comment: told2,
+  id:      crypto.randomUUID(),
+  kind:    'reply',
+  mark:    'tick',
+  saw:     1,
+  text:    'yes: cut it',
+});
+await say({
+  comment: remark,
+  id:      crypto.randomUUID(),
+  kind:    'resolve',
+  saw:     1,
+  text:    '',
+});
+await fetch(`${ api }/send`, {
+  body:    JSON.stringify({ key: crypto.randomUUID() }),
+  headers: { 'content-type': 'application/json' },
+  method:  'POST',
+});
+list(told2);
+await open(settled);
+process.kill(server);
+await until(isUp, (is) => !is);
+inLine();
+type('it is still long');
+key('Enter');
+await rest(400);
+const sendable = button(SEND) !== null;
+const walkTo = async (number) => {
+  js((path) => {
+    history.pushState(null, '', path);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, `/${ home }/comment/${ number }`);
+  await rest(700);
+};
+await walkTo(told2);
+press(tickAt(told2));
+await rest(400);
+const taken = row(told2);
+await walkTo(ended);
+key('r');
+await rest(500);
+await walkTo(ended);
+key('Enter');
+await rest(400);
+server = serve();
+await until(isUp, Boolean);
+const end = await until(
+  () => of(ended),
+  ({ state }) => state === 'resolved',
+);
+await stands(told2, 'open');
+await rest(1500);
+check(
+  'with no server: words on a settled one can be sent, a tick taken back shows no words he never typed, and Enter behind a resolve ticks nothing',
+  sendable &&
+    !taken.text.includes('I take that back') &&
+    taken.standing?.includes('not saved yet') &&
+    end.state === 'resolved' &&
+    end.words.length === 2 &&
+    errorSaid() === '',
+  sendable,
+  taken,
+  end,
+  errorSaid(),
+);
+
+// a job with no open question opens by itself on its first comment
+if (!isCanvas) {
+  const file = join(job, 'asks.json');
+  writeFileSync(
+    file,
+    JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), asks: [] }),
+  );
+  const waits = ask('Shall I start?', '--ask');
+  ab('open', `${ url }/`);
+  const jobLink = await until(
+    () =>
+      js((path) => {
+        const found = document.querySelector(`a[href="/${ path }"]`);
+        if (!found) return null;
+        const watch = new MutationObserver(() => {
+          if (!document.querySelector('[data-comment] [data-tick]')) return;
+          watch.disconnect();
+          setTimeout(() => {
+            window.dispatchEvent(
+              new KeyboardEvent('keydown', { key: 'Enter' }),
+            );
+            window.pressedOn = location.pathname;
+          }, 50);
+        });
+        watch.observe(document.body, { childList: true, subtree: true });
+        found.click();
+
+        return true;
+      }, home),
+    Boolean,
+  );
+  const at = await until(() => js(() => window.pressedOn), Boolean);
+  await rest(500);
+  const opened = Number(at?.split('/').at(-1));
+  check(
+    'Enter as a job opens by itself on a comment that asks answers nothing',
+    jobLink && opened > 0 && (await of(opened)).asks?.is === 'open',
+    at,
+    waits,
+    await of(opened),
+  );
+}
 
 tally(`asking, ${ part }`);

@@ -32,10 +32,15 @@ export const describeComment = (comment: CommentView, reader?: string) => {
         : 'open: waits for dima';
     }
     const isOthers = isAnswerToOther(comment, reader ?? '');
+    const elses = isOthers
+      ? `${ asker } asked this, so it waits for ${ asker }`
+      : claim && claim.by !== reader
+        ? `${ claim.by } is on it until ${ clockOf(claim.until).slice(-5) }`
+        : undefined;
     if (asks && asks.is !== 'open')
-      return `${ SAYS[ asks.is ](asks.pick) }: ${ isOthers ? `${ asker } asked this, so it waits for ${ asker }` : NEXT[ asks.is ] }`;
+      return `${ SAYS[ asks.is ](asks.pick) }: ${ elses ?? NEXT[ asks.is ] }`;
 
-    if (isOthers) return `${ asker } asked this, so it waits for ${ asker }`;
+    if (elses !== undefined) return elses;
 
     if (asker !== undefined && asker === reader)
       return 'waits for you: it answers your question';
@@ -112,7 +117,10 @@ export const describeAnswering = (
   comments: readonly CommentView[],
 ) => {
   const waiting = comments.filter(
-    (comment) => comment.turn === 'agent' && !isAnswerToOther(comment, by),
+    (comment) =>
+      comment.turn === 'agent' &&
+      !isAnswerToOther(comment, by) &&
+      (!comment.claim || comment.claim.by === by),
   );
   const nextRounds = waiting.flatMap(({ asks, number }) =>
     asks?.is === 'replay'

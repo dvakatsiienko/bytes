@@ -194,7 +194,8 @@ export const useWriteComment = (job: string) => {
     /** his words under a comment that the server does not have */
     unsavedWordsOf: (number: number) =>
       unsavedOf(outbox, job).flatMap((press) =>
-        press.call === 'comments'
+        // a bare tick or a taking back has words an older build reads, and he typed none of them
+        press.call === 'comments' && press.text !== undefined
           ? press.body.writes.flatMap((one) =>
               'comment' in one &&
               one.comment === number &&
@@ -220,9 +221,9 @@ export const useWriteComment = (job: string) => {
 export const asksNow = (
   { landed, presses }: ReturnType<typeof outboxNow>,
   job: string,
-  { asks, number }: CommentView,
+  comment: CommentView,
 ) =>
-  asks &&
+  comment.asks &&
   [ ...landed, ...presses ]
     .flatMap((press) =>
       press.call === 'comments' && press.job === job && !isStopped(press)
@@ -231,10 +232,13 @@ export const asksNow = (
     )
     .reduce(
       (now, one) =>
-        one.kind === 'reply' && one.comment === number
+        one.kind === 'reply' &&
+        one.comment === comment.number &&
+        // pressed on the question before this one, it will be refused
+        (one.saw ?? Number.POSITIVE_INFINITY) >= sawOf(comment)
           ? { ...now, is: MARKED[ one.mark ?? 'off' ] }
           : now,
-      asks,
+      comment.asks,
     );
 const MARKED = { off: 'open', replay: 'replay', tick: 'ticked' } as const;
 

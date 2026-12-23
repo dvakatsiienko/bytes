@@ -51,7 +51,7 @@ them needs a fresh `start`.
 - `$K ticks 5292 <job>` — **the question list by real presses**, 7 checks: pick and unpick, the tick, the hold, the last
   tick with words half typed in a second tab, an answer taken back, a long question whole at two widths. It adds three
   asks to the job, so it wants a fresh `start`.
-  - red: `src/asks/use-hold.ts` `if (performance.now() - pressedAt < TAP_MS) on.tap()` → `on.tap()` → `🐞 5c a hold`;
+  - red: `src/tick/use-hold.ts` `if (performance.now() - pressedAt < TAP_MS) on.tap()` → `on.tap()` → `🐞 5c a hold`;
     `src/asks/use-save-answer.ts` `save(other)` in `tick` taken out → `🐞 5d the last tick`
 - `$K comments 5295` — **comments both ways**, 18 checks, about 40 s: twenty by hand on four boards, a batch claimed and
   answered, «needs you» and «resolved, new», the handover with picks and comments in one block, words changed and taken
@@ -59,7 +59,7 @@ them needs a fresh `start`.
   two servers of its own, on the port and the one above, and drives the real command.
   - red: `src/comments/comment-panel.tsx` `if (left?.isNew)` → `if (!left)` → `🐞 10c opened by its link`; `isInLine || ` taken out → `🐞 an agent resolves`;
     `src/board/bubbles.tsx` `onClick = { openInPlace }` → `onClick = { handleLinkClick }` → `🐞 10f forty on one board`
-- `$K asking 5841` — **a comment that asks him**, 23 checks on a job and the same on a drawing side by side, about 40 s: tick, replay, a hold, words
+- `$K asking 5841` — **a comment that asks him**, 26 checks on a job and 25 of them on a drawing side by side, about 45 s: tick, replay, a hold, words
   with no tick, a next round, keys alone, a key while a board has the focus, a dead server with a second tab, a tick on the round before
   - red: `src/comments/comment-panel.tsx` `if (document.activeElement instanceof HTMLIFrameElement) return true;` taken out → `🐞 a key while a board has the focus`;
     `src/outbox/unsaved-presses.tsx` `isGone || isMark(press)` → `isGone` → `🐞 a tick pressed on the round before`

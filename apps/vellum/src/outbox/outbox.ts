@@ -427,9 +427,10 @@ export const onTheWayOf = (
               ({ number }) => number === write.comment,
             );
 
-            // words beside a question go with their tick alone
+            // words beside a question that waits for him go with their tick alone
             const isWaiting =
-              comment?.asks &&
+              comment?.asks?.is === 'open' &&
+              comment.turn === 'dima' &&
               write.kind === 'reply' &&
               (write.mark ?? 'off') === 'off';
 

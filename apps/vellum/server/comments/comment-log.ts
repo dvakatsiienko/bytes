@@ -467,12 +467,11 @@ const refusalOfAgent = (
   const asker = isMarked(comment) ? askerOf(comment) : undefined;
   if (
     kind === 'reply' &&
-    !claim &&
     asker !== undefined &&
     asker !== author &&
     comment.behind.has(asker)
   )
-    return `dima answered ${ asker }, who has not read it yet; claim it first to take it over`;
+    return `dima answered ${ asker }, who has not read it yet: resolve it if it is done, or leave it to ${ asker }`;
   const last = comment.words.at(-1);
 
   return last?.kind === 'reply' && last.by !== DIMA && last.by !== author
