@@ -1,4 +1,4 @@
-export { AddedPictures } from './added-pictures';
+export { AddedPictures, PictureCount } from './added-pictures';
 export {
   guardDrops,
   hasFiles,

@@ -16,7 +16,10 @@ export const keepPicture = async (file: Blob) => {
     throw new Error('the browser can’t read it', { cause: error });
   });
   const kind = kindOfPicture(new Uint8Array(bytes));
-  if (!kind) throw new Error('it is no png, jpeg, gif, webp or avif picture');
+  if (!kind)
+    throw new Error(
+      'it is no png, jpeg, gif, webp or avif picture. Write where the file lies, and an agent can open it there',
+    );
   const name = `${ crypto.randomUUID() }.${ kind }`;
   const blob = new Blob([ bytes ], { type: `image/${ kind }` });
   await inStore('readwrite', (store) =>

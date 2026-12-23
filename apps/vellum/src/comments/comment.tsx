@@ -18,7 +18,12 @@ import type { useWriteComment } from '@/comments/client.ts';
 import { sawOf } from '@/comments/client.ts';
 import type { CommentHome, Draft } from '@/comments/drafts.ts';
 import { draftOf, dropDraft, lineName, typeLine } from '@/comments/drafts.ts';
-import { agentName, agentNames, spokenName } from '@/comments/spoken.ts';
+import {
+  agentName,
+  agentNames,
+  spokenName,
+  typedIn,
+} from '@/comments/spoken.ts';
 import { standingOf } from '@/comments/standing.ts';
 import { WordLine } from '@/comments/word-line';
 import { MiddleCut } from '@/middle-cut';
@@ -29,7 +34,7 @@ import {
   navigate,
   useInSight,
 } from '@/nav';
-import { AddedPictures } from '@/pictures';
+import { AddedPictures, PictureCount } from '@/pictures';
 
 /** one comment of the list: its topic first, what it is on last; open, it shows all that was said and takes his answer */
 export const Comment = (props: CommentProps) => {
@@ -39,6 +44,7 @@ export const Comment = (props: CommentProps) => {
   const board = job.boards.find(({ file }) => file === comment.board);
   const [ first, ...rest ] = comment.words;
   const last = rest.findLast(({ text }) => text !== '');
+  const pictureCount = (last ?? first)?.pictures?.length ?? 0;
   const isUnsaved = write.isUnsaved(comment.number);
   const standing = isUnsaved ? 'not saved yet' : standingOf(comment);
 
@@ -158,7 +164,13 @@ export const Comment = (props: CommentProps) => {
       ) : null }
       { !isOpen && last ? (
         <p className = 'mt-1 line-clamp-3 pr-3.5 pl-16 text-sm wrap-break-word whitespace-pre-line text-muted-foreground select-text'>
-          { nameOf(last.by) }: { last.text }
+          { nameOf(last.by) }:{ ' ' }
+          { typedIn(last) || <PictureCount count = { pictureCount } /> }
+        </p>
+      ) : null }
+      { !isOpen && pictureCount > 0 && (!last || typedIn(last)) ? (
+        <p className = 'mt-1 pr-3.5 pl-16 text-sm text-muted-foreground'>
+          <PictureCount count = { pictureCount } />
         </p>
       ) : null }
     </li>
@@ -236,7 +248,7 @@ const Words = (props: { home: string; words: readonly CommentWord[] }) => {
         key = { index }
         className = 'flex flex-col gap-0.5 text-sm wrap-break-word'>
         <SaidBy word = { word } />
-        { word.text ? (
+        { typedIn(word) ? (
           <p className = 'whitespace-pre-wrap select-text'>{ word.text }</p>
         ) : null }
         { word.pictures ? (
@@ -257,7 +269,9 @@ const UnsavedWords = (props: {
     return (
       <div key = { id } className = 'text-sm wrap-break-word'>
         <span className = 'text-xs text-destructive'>not saved yet</span>
-        <p className = 'whitespace-pre-wrap select-text'>{ text }</p>
+        <p className = 'whitespace-pre-wrap select-text'>
+          { typedIn({ pictures, text }) }
+        </p>
         <AddedPictures home = { props.home } names = { pictures } />
       </div>
     );

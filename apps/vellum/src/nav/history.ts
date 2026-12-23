@@ -52,7 +52,8 @@ export const handleRowClick = (event: MouseEvent, path: string) => {
     navigate(path);
 };
 
-const isPlain = (event: MouseEvent) =>
+/** with no key held and the main button: the browser keeps the others, a tab of its own with ⌘ */
+export const isPlain = (event: MouseEvent) =>
   event.button === 0 &&
   !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
 

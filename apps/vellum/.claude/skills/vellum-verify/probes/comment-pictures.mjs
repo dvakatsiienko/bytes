@@ -322,6 +322,73 @@ if (part === 'line') {
     stdout,
   );
 
+  const large = () =>
+    js(() => {
+      const box = document.querySelector('[role=dialog]');
+      const { height, naturalWidth, width } = box?.querySelector('img') ?? {};
+      const { bottom, right } = box?.getBoundingClientRect() ?? {};
+
+      return {
+        fits:  bottom <= innerHeight && right <= innerWidth,
+        focus: document.activeElement?.closest('[data-line], a, [role=dialog]')
+          ?.tagName,
+        isDrawn: naturalWidth > 0 && width > 0 && height > 0,
+        isOpen:  Boolean(box),
+        path:    location.pathname,
+      };
+    });
+  const small = () =>
+    js(() => {
+      const { height, width, x, y } = document
+        .querySelector('ol [data-picture] a')
+        .getBoundingClientRect();
+
+      return [ x + width / 2, y + height / 2 ];
+    });
+  const gone = () => until(large, (now) => !now.isOpen);
+  const key = (name) =>
+    js((pressed) => {
+      document.activeElement.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          bubbles:    true,
+          cancelable: true,
+          key:        pressed,
+        }),
+      );
+    }, name);
+  const tabs = ab('tab');
+  press(small());
+  const opened = await until(large, (now) => now.isDrawn);
+  key('j');
+  key('c');
+  await rest(200);
+  const still = large();
+  key('Escape');
+  const closed = await gone();
+  // on nothing: the page takes it as «to his line»
+  key('Enter');
+  const line2 = large();
+  press(small());
+  await until(large, (now) => now.isDrawn);
+  press([ 5, 5 ]);
+  const beside2 = await gone();
+  check(
+    'a click on one shows it large over the page, the keys of the page rest under it, and Esc or a press beside it puts it away; Enter then goes to his line',
+    opened.isOpen &&
+      opened.fits &&
+      still.isOpen &&
+      still.path === opened.path &&
+      !closed.isOpen &&
+      line2.focus === 'TEXTAREA' &&
+      !beside2.isOpen &&
+      ab('tab') === tabs,
+    opened,
+    still,
+    closed,
+    line2,
+    beside2,
+  );
+
   const second = await ask('And here?');
   open(second, '390');
   press(await lineAt());
@@ -329,10 +396,28 @@ if (part === 'line') {
   await withPictures(1);
   enter();
   const wordless = await lastOf(second, (word) => word?.by === 'dima');
+  ab('open', `${ page }/comments`);
+  const rowOf = (number) =>
+    js((one) => {
+      const row = document.querySelector(`[data-comment="${ one }"]`);
+
+      return [ ...(row?.querySelectorAll(':scope > p') ?? []) ]
+        .map(({ innerText }) => innerText.trim())
+        .join('\n');
+    }, number);
+  await until(
+    () => rowOf(second),
+    (text) => text.includes('picture'),
+  );
+  const rows = [ rowOf(second), rowOf(first) ];
   check(
-    'at 390 a picture with no words is saved as «see the picture»',
-    wordless.text === 'see the picture' && wordless.pictures?.length === 1,
+    'at 390 a picture with no words is saved: an agent reads «see the picture», his page says how many, closed, and puts no words in his mouth',
+    wordless.text === 'see the picture' &&
+      wordless.pictures?.length === 1 &&
+      /you:\s+1 picture$/u.test(rows[ 0 ]) &&
+      rows[ 1 ].endsWith('you: these two\n2 pictures'),
     wordless,
+    rows,
   );
 
   const left = await ask('And after a reload?');

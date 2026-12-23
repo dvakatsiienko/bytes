@@ -1,12 +1,16 @@
 import type { MouseEvent } from 'react';
 import { useEffect, useState } from 'react';
-import { XIcon } from 'lucide-react';
+import { ImageIcon, XIcon } from 'lucide-react';
 
 import { addedPicture } from '../../wire/index.ts';
+import { isPlain } from '@/nav';
 import { keptPicture } from '@/pictures/kept.ts';
+import type { Shown } from '@/pictures/large-picture';
+import { LargePicture } from '@/pictures/large-picture';
 
 /** the pictures of a line, a press or something said, small, in the order he added them */
 export const AddedPictures = (props: AddedPicturesProps) => {
+  const [ shown, setShown ] = useState<Shown>();
   if (props.names.length === 0) return null;
   const { onTakeOut } = props;
   const pictureListJSX = props.names.map((name, index) => {
@@ -21,7 +25,17 @@ export const AddedPictures = (props: AddedPicturesProps) => {
             href = { addedPicture(props.home, name) }
             rel = 'noreferrer'
             target = '_blank'
-            title = { `open ${ called }` }>
+            title = { `open ${ called }` }
+            // with ⌘ it is a tab of its own, as any link
+            onClick = { (event) => {
+              if (!isPlain(event)) return;
+              event.preventDefault();
+              setShown({
+                called,
+                isByKey: event.detail === 0,
+                src:     event.currentTarget.href,
+              });
+            } }>
             <img
               alt = { called }
               className = { SMALL }
@@ -49,7 +63,24 @@ export const AddedPictures = (props: AddedPicturesProps) => {
     );
   });
 
-  return <ul className = 'flex flex-wrap gap-2.5 pt-1.5'>{ pictureListJSX }</ul>;
+  return (
+    <>
+      <ul className = 'flex flex-wrap gap-2.5 pt-1.5'>{ pictureListJSX }</ul>
+      { shown ? (
+        <LargePicture shown = { shown } onClose = { () => setShown(undefined) } />
+      ) : null }
+    </>
+  );
+};
+
+/** where there is no room to show them: that they are there */
+export const PictureCount = (props: { count: number }) => {
+  return (
+    <span className = 'inline-flex items-center gap-1 align-bottom'>
+      <ImageIcon aria-hidden className = 'size-3.5' />
+      { props.count === 1 ? '1 picture' : `${ props.count } pictures` }
+    </span>
+  );
 };
 
 /** not on the server yet, or there from an earlier save */

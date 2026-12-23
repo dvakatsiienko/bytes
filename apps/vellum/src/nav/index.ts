@@ -4,6 +4,7 @@ export {
   handleRowClick,
   IN_PLACE,
   isInPlace,
+  isPlain,
   leadOn,
   navigate,
   openInPlace,

@@ -13,6 +13,7 @@ import {
   lineName,
   settleDraft,
 } from '@/comments/drafts.ts';
+import { PICTURE_ALONE } from '@/comments/spoken.ts';
 import {
   addPress,
   isPressed,
@@ -178,7 +179,7 @@ const writeOf = (
   saw: number | undefined,
 ): CanvasWrite | CommentWrite => {
   // an older build reads a comment with no words as a broken line
-  const text = typed.trim() === '' && pictures?.length ? SEE_PICTURE : typed;
+  const text = typed.trim() === '' && pictures?.length ? PICTURE_ALONE : typed;
   const said = { ...(pictures ? { pictures: [ ...pictures ] } : {}), text };
   if ('spot' in to)
     return {
@@ -202,8 +203,6 @@ const writeOf = (
     ? { ...about, kind, saw }
     : { ...about, kind: kind === 'open' ? 'reply' : kind };
 };
-
-const SEE_PICTURE = 'see the picture';
 
 const saidOf = ({ kind, to }: Draft) => {
   if (!('comment' in to)) return `a comment on ${ calledIn(to) }`;
