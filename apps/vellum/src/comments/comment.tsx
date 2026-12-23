@@ -47,7 +47,7 @@ export const Comment = (props: CommentProps) => {
       ref = { rowRef }
       data-comment = { comment.number }
       className = { cn(
-        'mx-2 rounded-2xl',
+        'mx-2 flex flex-col rounded-2xl',
         isOpen
           ? 'tile arrive my-2'
           : 'cursor-pointer transition-colors hover:bg-card/60',
@@ -82,43 +82,19 @@ export const Comment = (props: CommentProps) => {
         <p
           data-topic
           className = { cn(
-            'min-w-0 text-[17px]/6 font-semibold tracking-[-0.01em] wrap-anywhere whitespace-pre-line select-text',
-            isOpen || 'line-clamp-3',
+            'min-w-0 text-[17px]/6 font-semibold tracking-[-0.01em] wrap-anywhere select-text',
+            isOpen ? 'whitespace-pre-wrap' : 'line-clamp-3 whitespace-pre-line',
           ) }>
           { first?.text }
         </p>
       </div>
-      { isOpen ? (
-        <div className = 'flex flex-col gap-3.5 px-3.5 pt-1.5'>
-          { first ? <SaidBy className = 'pl-12.5' word = { first } /> : null }
-          { comment.ask ? (
-            <p className = 'text-sm text-muted-foreground select-text'>
-              <AskName ask = { comment.ask } job = { job } />
-              { comment.ask.question }
-            </p>
-          ) : null }
-          <Words words = { rest } />
-          <UnsavedWords words = { write.unsavedWordsOf(comment.number) } />
-          <Answer
-            comment = { comment }
-            job = { job.name }
-            write = { write }
-            onDone = { props.onDone }
-          />
-          { isMoved ? <MovedNote comment = { comment } /> : null }
-        </div>
-      ) : null }
-      { !isOpen && last ? (
-        <p className = 'mt-1 line-clamp-3 pr-3.5 pl-16 text-sm wrap-break-word whitespace-pre-line text-muted-foreground select-text'>
-          { nameOf(last.by) }: { last.text }
-        </p>
-      ) : null }
+      { /* drawn last, and before the line he answers in for the Tab key */ }
       <a
         aria-current = { isOpen ? 'true' : undefined }
         draggable = { false }
         href = { commentPath(job.name, comment.number) }
         className = { cn(
-          'flex items-center gap-2 rounded-b-2xl pt-1 pr-3.5 pb-3 text-xs text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+          'order-last flex items-center gap-2 rounded-b-2xl pt-1 pr-3.5 pb-3 text-xs text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
           isOpen ? 'mt-1.5 pl-3.5' : 'pl-16',
         ) }
         // a pointer click lets go of the focus, so the next Enter goes to the line
@@ -126,6 +102,9 @@ export const Comment = (props: CommentProps) => {
           handleLinkClick(event);
           if (event.detail > 0) event.currentTarget.blur();
         } }>
+        <span className = 'sr-only'>
+          comment { comment.number }: { first?.text.slice(0, 120) }
+        </span>
         <MiddleCut>
           { comment.ask
             ? `your answer to ${ comment.ask.id }`
@@ -149,6 +128,31 @@ export const Comment = (props: CommentProps) => {
           </span>
         ) : null }
       </a>
+      { isOpen ? (
+        <div className = 'flex flex-col gap-3.5 px-3.5 pt-1.5'>
+          { first ? <SaidBy className = 'pl-12.5' word = { first } /> : null }
+          { comment.ask ? (
+            <p className = 'text-sm text-muted-foreground select-text'>
+              <AskName ask = { comment.ask } job = { job } />
+              { comment.ask.question }
+            </p>
+          ) : null }
+          <Words words = { rest } />
+          <UnsavedWords words = { write.unsavedWordsOf(comment.number) } />
+          { isMoved ? <MovedNote comment = { comment } /> : null }
+          <Answer
+            comment = { comment }
+            job = { job.name }
+            write = { write }
+            onDone = { props.onDone }
+          />
+        </div>
+      ) : null }
+      { !isOpen && last ? (
+        <p className = 'mt-1 line-clamp-3 pr-3.5 pl-16 text-sm wrap-break-word whitespace-pre-line text-muted-foreground select-text'>
+          { nameOf(last.by) }: { last.text }
+        </p>
+      ) : null }
     </li>
   );
 };

@@ -115,6 +115,10 @@ _Avoid_: id, stamp, key
 The state of an ask whose pin is gone from its board's current revision. The ask is locked until the designer pins it again: it takes no answer and is left out of every count and handover. An answer ticked before that is **stuck**: it goes with the next send after the pin is back, and the designer is told by name. An ask whose board left the canvas is locked the same way, «board gone».
 _Avoid_: broken, stale (alone)
 
+**Topic**:
+The words that opened a comment. They stand first in the list, larger than all else; what the comment is on stands last.
+_Avoid_: title, subject
+
 **Comment**:
 Words on one element of a board, or on a part or an empty spot of a canvas, by dima or an agent, with the answers under it. It has a number of its own in the job or the canvas, `#5`, never given out again, and it outlives the round.
 _Avoid_: ask (that is the designer's question with options), note, thread

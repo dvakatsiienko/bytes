@@ -671,7 +671,13 @@ try {
     const { desk, marks, view: at } = await look();
     const spot = [ desk.x + desk.w - 60, desk.y + 200 + 40 * tips.length ];
     const box = await boxOf('b1');
-    const cursors = [ cursorOver(spot), cursorOver([ box.x + 9, box.y + 9 ]) ];
+    const from = await boxOf('b3');
+    const cursors = [
+      spot,
+      [ box.x + 9, box.y + 9 ],
+      // an arrow, beside its words
+      [ from.x + from.w + 6, from.y + from.h / 2 ],
+    ].map(cursorOver);
     press(spot);
     await until(look, ({ focus }) => focus?.includes('/open/'));
     type(`tip ${ tips.length }`);
@@ -703,9 +709,13 @@ try {
     () =>
       js(() =>
         [ ...document.querySelectorAll('[data-comment]') ].map((row) => ({
-          first:  row.innerText.split('\n').filter(Boolean)[ 1 ],
-          isLast: row.lastElementChild.matches('a[href]'),
-          topic:  row.querySelector('[data-topic]')?.innerText.split('\n')[ 0 ],
+          first: row.innerText.split('\n').filter(Boolean)[ 1 ],
+          isLast:
+            Math.abs(
+              row.querySelector(':scope > a').getBoundingClientRect().bottom -
+                row.getBoundingClientRect().bottom,
+            ) <= 1,
+          topic: row.querySelector('[data-topic]')?.innerText.split('\n')[ 0 ],
         })),
       ),
     ({ length }) => length > 3,

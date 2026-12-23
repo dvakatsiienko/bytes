@@ -134,7 +134,7 @@
   - when dima makes the window smaller, down to 390 px, or larger
   - then the question and its spot are both on screen, and the line with its tick is whole; on a phone of 390 by 844 four choices stand above it
   - and an answered ask is one line, his answer whole beside the question; with nothing open the lamp sits on the first one that waits for him
-  - and every key stands behind `?`, in plain words, the arrow keys drawn as they lie on the keyboard
+  - and every key stands behind `?`
 - ✅ the panel put away
   - given the panel beside the boards
   - when dima presses `p`, or its button
@@ -261,6 +261,7 @@
 - ✅ he looks, and nothing he does changes the file
   - given a drawing open, by mouse or by keys alone
   - then a drag, the wheel or `⇧` with an arrow key pans, a pinch, `+` and `-` zoom, `f` fits it all, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it
+  - and `?` says each key in plain words: enter goes inside the picked section or starts the picked board, esc comes back out, shift with an arrow key moves the view; the arrow keys are drawn as they lie on the keyboard
   - and the words of a selected part can be selected by mouse, to copy or have read aloud; on a phone a drag there still moves the drawing
   - and Backspace, a double-click and a drag on a part leave the file byte for byte as it was
   - and at 1,440 px twelve parts fit with words of 11 px or more; at 390 one press brings a part's words to 12 or more, in light and dark
