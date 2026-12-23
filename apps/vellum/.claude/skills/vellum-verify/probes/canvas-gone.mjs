@@ -190,6 +190,34 @@ try {
       })),
     ({ frame }) => frame !== undefined,
   );
+  const covered = [];
+
+  for (const wide of [ 390, 800, 1280, 1440 ]) {
+    ab('set', 'viewport', String(wide), '900');
+    await rest(400);
+    covered.push(
+      js(() => {
+        const box = (one) => one.getBoundingClientRect();
+        const back = box(
+          [ ...document.querySelectorAll('main a') ].find((one) =>
+            one.innerText.startsWith('back to'),
+          ),
+        );
+        const over = box(document.querySelector('main [data-over]'));
+
+        return (
+          back.right > over.left &&
+          back.bottom > over.top &&
+          back.top < over.bottom
+        );
+      }),
+    );
+  }
+  check(
+    'the way back and «comment» stand clear of each other, on a phone too',
+    covered.length === 4 && covered.every((is) => is === false),
+    covered,
+  );
   await rest(500);
   js(() =>
     [ ...document.querySelectorAll('main a') ]

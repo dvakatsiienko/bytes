@@ -24,20 +24,33 @@ export const placeParts = (
 
 /** words alone above all the rest are its title, and may be as wide as that */
 const withTitle = ({ flow, rows }: Group, gap: Pair, widest: number) => {
-  const [ [ title, beside ] = [], ...rest ] = rows;
-  if (flow === 'down' || !title?.titleIn || beside || rest.length === 0)
+  const [ [ title, ...after ] = [], ...others ] = rows;
+  const isColumn = flow === 'down';
+  // one of the two is empty: a title has nothing beside it, and a column with one has no other column
+  const rest = isColumn ? [ after ] : others;
+  const beside = isColumn ? others : after;
+  if (!title?.titleIn || beside.length > 0 || rest.flat().length === 0)
     return rows;
-  const [ wide ] = fillGroup(
+  const places = new Map<string, Place>();
+  let [ wide ] = fillGroup(
     { flow, pinned: [], rows: rest },
     [ 0, 0 ],
     gap,
     widest,
-    new Map(),
+    places,
   );
 
-  return wide > title.size[ 0 ]
-    ? [[{ ...title, size: title.titleIn(wide) }], ...rest ]
-    : rows;
+  const sizes = after.map(({ id, size }) => places.get(id)?.size ?? size);
+  // the parts of a column share one width with its title, and none is made wider for its sake
+  const shared = sizes.filter((_, index) => !after[ index ]?.inner);
+  if (shared.length > 0) wide = Math.max(...shared.map(([ w ]) => w));
+  if (wide <= title.size[ 0 ]) return rows;
+  const sized = { ...title, size: title.titleIn(wide) };
+  if (!isColumn) return [[ sized ], ...rest ];
+  const high = sizes.reduce((sum, [ , h ]) => sum + gap[ 1 ] + h, sized.size[ 1 ]);
+
+  // one so high goes on in a second column, and the title stands over the first alone
+  return high > HIGHEST_COLUMN ? rows : [[ sized, ...after ]];
 };
 
 /** puts the parts of one group in their places from `corner` on; how far they reach */

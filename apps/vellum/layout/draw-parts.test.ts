@@ -190,12 +190,26 @@ it('makes the words over a drawing as wide as it is, and a tidy leaves them so',
   };
   const title = 'text title: how a line on your screen is read aloud\n';
   const row = 'box a: one\nbox b: two\nbox c: three\n';
-  const [ wide = 0, high ] = sizeOf(`${ title }next\n${ row }`);
-  expect([ wide > 240, wide <= 3 * 120 + 2 * 64, high ]).toEqual([
+  const [ wide = 0, lines ] = sizeOf(`${ title }next\n${ row }`);
+  expect([ wide > 240, wide <= 3 * 120 + 2 * 64, lines ]).toEqual([
     true,
     true,
     40,
   ]);
+  // rows of one part each look like a column, and a high one goes on in a second
+  const section = (name: string, rows: number) =>
+    `section ${ name }: the server\n${ Array.from({ length: rows }, (_, at) =>
+      [ 'a', 'b', 'c' ].map((one) => `  box ${ name }${ one }${ at }: one\n`).join(''),
+    ).join('  next\n') }`;
+
+  for (const under of [
+    section('s', 1),
+    `${ section('s', 1) }next\n${ section('u', 1) }`,
+    [ 's', 'u', 'v' ].map((name) => section(name, 3)).join('next\n'),
+  ])
+    expect(sizeOf(`${ title }next\n${ under }`)[ 1 ]).toBe(40);
+
+  expect(sizeOf(`down\n${ title }${ section('s', 1) }`)[ 1 ]).toBe(40);
   // over one narrow part, or beside another, they stay as they were
   expect(sizeOf(`${ title }next\nbox a: one`)[ 1 ]).toBe(60);
   expect(sizeOf(`${ title }box z: beside\nnext\n${ row }`)[ 1 ]).toBe(60);
