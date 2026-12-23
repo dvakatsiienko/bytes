@@ -366,7 +366,9 @@ answer(`#${ fourth } reply Shall I tell everybody?`, `#${ fourth } pick tell the
 await stands(fourth, 'open');
 await open(fourth);
 ab('network', 'route', '**/comments', '--abort');
-key('Enter');
+inLine();
+type('but quietly');
+command('Enter');
 await rest(300);
 answer(`#${ fourth } reply Or wait a day?`, `#${ fourth } pick wait`);
 ab('network', 'unroute');
@@ -379,9 +381,24 @@ check(
   'a tick pressed on the round before is refused in words, and not pressed again on the new one',
   late.asks.is === 'open' &&
     told.includes('said more since') &&
-    !told.includes('press it again'),
+    told.includes('send what was ready') &&
+    !/press (it|them) again/u.test(told) &&
+    !late.isUnsent,
   late,
   told,
+);
+await pressButton('save the words alone');
+const alone = await until(
+  () => of(fourth),
+  ({ words }) => words.at(-1).text === 'but quietly',
+);
+check(
+  'its words can be saved alone, and say yes to nothing',
+  alone.asks.is === 'open' &&
+    alone.words.at(-1).text === 'but quietly' &&
+    alone.words.at(-1).mark === undefined &&
+    js(() => document.querySelector('[data-unsaved]')) === null,
+  alone,
 );
 
 tally(`asking, ${ part }`);

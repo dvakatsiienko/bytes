@@ -209,6 +209,23 @@
   - given his answer to a question clio opened
   - then it waits for clio until she has read it, whoever else was given it: it counts as nothing to send, the designer's block says «clio asked», and `comments --as clio` has it first
   - and one no agent has read can be reworded, one no agent has answered can be taken back
+- ✅ a comment that asks him takes orbit's answers
+  - makes: a line for each tick, replay or taking back, beside his other words on the comment
+  - given an agent's comment that it opened as a question, on a board or on a drawing, with what the agent would take or without
+  - when dima presses «tick», or Enter
+  - then it reads «ready» at once, his words in the line go with it, and it goes with the next send; the same press takes it back, with no trace while no agent was told
+  - and a hold of 1.1 s, or ⌘Enter, sends it at once; a hold let go late does nothing
+  - and «replay», key `a`, asks for another round, with his words or none; the agent's next question stands under the same number, with its own pick, and what he said to the one before is no answer to it
+  - and words he left in the line with no tick are kept and say «not ticked»: the comment still waits for him, and no send takes them
+  - and the next one that waits for him opens by itself, and a press in its first 0.4 s answers nothing
+  - and a key pressed while a live board has the focus answers nothing
+  - given a dead server, a reload or a second tab between the tick and the send
+  - then both land, once, in their order
+  - given a tick on its way when the agent asks anew
+  - then it is refused in words, the send behind it waits too, his words can still be saved alone, and nothing presses it again on the new question
+  - and a comment opened as a plain one, by an older build too, has no tick, and Enter goes to its line
+  - decision: only the agent says that it asks, never a «?» (dima's tick, 2026-12-23)
+  - decision: a tick here is no part of the round, which still goes with its last ask; «resolve» stays, to close a question with no answer (codie, 2026-12-23)
 - ✅ his own pictures with his words
   - makes: a file a picture, in `studio/jobs/<job>/replies/pictures/`, or beside a canvas's comments in `~/.local/share/vellum/canvases/<repo>/<name>/pictures/`; no clear takes one
   - given a line for a comment, on a board or a drawing: a new one, an answer, new words
@@ -397,6 +414,7 @@
   - and the same answers again add nothing; one it cannot answer is named, exit 1, and the others land; a line that starts with a number and no verb stops the call
   - and `vellum comments <job> --as <name>` lists all that is open every time; one dima took back or resolved since is told once more
   - and `open` leaves a comment of its own on the element it names, once however often it runs, anew after dima resolved it; words that fit several elements list them; its help says to begin with the question, and one that asks only further down is opened all the same, with a hint
+  - and `--ask`, or `--pick` with what it would take, lets dima tick it; a list prints «open», «ticked» or «replay» beside his words and what to do next, and a `pick` line under a `reply` is the next round's own; a tick resolves nothing, the agent does once it is done
   - decision: an agent says its name in every call, dima reads it under the words
 - ✅ the designer finds what dima said
   - when it runs `vellum replies`
