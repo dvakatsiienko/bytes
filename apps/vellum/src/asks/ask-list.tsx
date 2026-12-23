@@ -8,7 +8,13 @@ import { Ask } from '@/asks/ask';
 import { AskLink } from '@/asks/ask-link';
 import { hasChoice, isLocked, nextOpenAsk } from '@/asks/ask-order.ts';
 import { useUnsavedAsks } from '@/asks/client.ts';
-import { draftKey, typeDraft, useDrafts } from '@/asks/drafts.ts';
+import {
+  draftKey,
+  lineOf,
+  notesBeside,
+  typeDraft,
+  useDrafts,
+} from '@/asks/drafts.ts';
 import { LeftDrafts } from '@/asks/note-line';
 import { useAskKeys } from '@/asks/use-ask-keys.ts';
 import { useSaveAnswer } from '@/asks/use-save-answer.ts';
@@ -23,9 +29,9 @@ export const AskList = (props: AskListProps) => {
   const drafts = useDrafts();
   const { active, job } = props;
   const jobName = job.name;
-  const { isLast, pick, save, tick, untick } = useSaveAnswer(job, active);
+  const { comment, hasWords, isLast, pick, tick, untick } = useSaveAnswer(job);
   const unsaved = useUnsavedAsks(jobName);
-  useAskKeys({ jobName, pick, tick });
+  useAskKeys({ hasWords, jobName, pick, tick });
 
   // the whole questions make a long list: an ask opened by a key shows its tick too
   const activeRef = useRef<HTMLLIElement>(null);
@@ -36,6 +42,8 @@ export const AskList = (props: AskListProps) => {
 
   const askListJSX = job.asks.map((ask) => {
     const isActive = ask.id === active?.id;
+    const draft = drafts[ draftKey(jobName, ask) ];
+    const line = lineOf(ask, draft);
     const said = answeredIn(ask, job);
     const word = wordOf(
       ask,
@@ -100,7 +108,7 @@ export const AskList = (props: AskListProps) => {
           { isActive ? null : (
             <UnsavedMark
               hasError = { unsaved.asks.has(ask.id) }
-              hasNote = { draftKey(jobName, ask) in drafts }
+              hasWords = { line.trim() !== '' }
             />
           ) }
         </AskLink>
@@ -136,9 +144,10 @@ export const AskList = (props: AskListProps) => {
             isLast = { isLast(ask) }
             isUnsaved = { unsaved.asks.has(ask.id) }
             job = { job.name }
-            line = { drafts[ draftKey(jobName, ask) ]?.text ?? '' }
+            line = { line }
+            notes = { notesBeside(ask, draft) }
             unsavedNotes = { unsaved.ids }
-            onLeave = { () => save(ask) }
+            onComment = { () => comment(ask) }
             onPick = { (choice) => pick(ask, choice) }
             onTick = { (sendNow) => tick(ask, sendNow) }
             onType = { (text) => typeDraft(jobName, ask, text) }
@@ -156,6 +165,7 @@ export const AskList = (props: AskListProps) => {
         drafts = { Object.entries(drafts).filter(
           ([ key, draft ]) =>
             draft.job === jobName &&
+            draft.text.trim() !== '' &&
             !job.asks.some((ask) => draftKey(jobName, ask) === key),
         ) }
       />
@@ -164,15 +174,14 @@ export const AskList = (props: AskListProps) => {
   );
 };
 
-/** what did not reach the server on an ask he has left */
-const UnsavedMark = (props: { hasError: boolean; hasNote: boolean }) => {
-  if (!props.hasNote && !props.hasError) return null;
+/** what waits on an ask he has left: a press the server did not hear, or words that wait for the tick */
+const UnsavedMark = (props: { hasError: boolean; hasWords: boolean }) => {
+  if (props.hasError)
+    return <span className = 'text-destructive'>your answer is not saved</span>;
 
-  return (
-    <span className = 'text-destructive'>
-      { props.hasNote ? 'a note is not saved' : 'your answer is not saved' }
-    </span>
-  );
+  return props.hasWords ? (
+    <span className = 'font-medium text-foreground'>words, not ticked</span>
+  ) : null;
 };
 
 /** where the ask stands, as a shape: lit, waiting, half done, done, or out of reach */

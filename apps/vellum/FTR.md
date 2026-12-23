@@ -47,7 +47,7 @@
   - given the tick is held for 1.1 s, or ⌘Enter
   - then the ask is sent at once, and every ready one with it; let go after the fill shows, nothing happens
   - given one open ask is left
-  - then its tick reads «send the round» and sends it, once; words half typed under another ask are saved first, keep that ask open and the round here
+  - then its tick reads «send the round» and sends it, once; words half typed under another ask stay in its line and keep the round here
   - given the server is down
   - then the page says the pick or the tick is not saved, and it lands by itself once the server is back: see «a press is never lost»
   - given a pick and Enter that come faster than the page draws
@@ -61,11 +61,15 @@
   - and a click anywhere on a closed ask or comment opens it, a drag over its words only selects them
   - decision: a link never wraps a sentence (dima, 2026-10-02; x:guide-ui-ux)
 - ✅ notes on an ask
-  - makes: a line for every note in the round's file, each with its time; nothing is overwritten
+  - makes: a line in the round's file for every note he ticks, with its time; nothing is overwritten
   - given an ask with option 2 picked
-  - when dima adds a note, then another
-  - then option 2 stays picked and both notes show under the ask, oldest first, each with its time
-  - and a typed note is never dropped: a pressed option saves it with the pick, Enter saves and ticks, and leaving the line (another ask, Back, the list of jobs, «send all», a press on the boards) only saves it: the ask is open and no round is handed over
+  - when dima types a note and goes elsewhere: another ask, Back, the list of jobs, the boards, a pick, «send all», a reload
+  - then the words stand in that ask's line as he left them, no file has them, and the list and the bar say «not ticked» with the ask's name
+  - and the tick or Enter takes them, with the pick; a second note goes under the first, each with its time
+  - and words saved with no tick, by an older build or by a tick he took back, stand in the line again, his to change; what he makes of them takes their place, and what the designer has stays as it was
+  - and words that wait under one ask keep the round here when he ticks the last other one
+  - and a long note keeps its shape: the line is as wide as the panel, grows to about nine lines and scrolls from there, the tick under it and the question in sight
+  - decision: leaving a line saved it as a note, and he read that as ticked; now only a tick applies it (dima, 2026-12-23)
   - decision: five typed notes were lost because only Enter saved one (dima, 2026-12-10: «I worried that some of my replies didn't reach you and I spent a lot of time writing them»)
   - decision: an answer is the pick plus a thread of notes; a note never clears the pick, and a reopen keeps the notes (dima, 2026-10-02)
 - ✅ a press is never lost
@@ -90,7 +94,7 @@
 - ✅ typed words are never lost
   - given a line half typed
   - when the page is reloaded, the server is stopped, or dima goes to another ask
-  - then the words are saved, or still in that ask's line, or under the ask as «not saved yet»; the list marks the ask
+  - then the words are still in that ask's line, or, ticked with no server, under the ask as «not saved yet»; the list marks the ask
   - and Enter in it opens the next ask that waits; a digit still typed by the same hand picks nothing there
   - given the new round dropped the question, or gave its id to another
   - then the words show apart with their old question, until dima throws them away or makes them a comment with one press: on the element that still has the ask's pin, else on the whole board, with the old question in it

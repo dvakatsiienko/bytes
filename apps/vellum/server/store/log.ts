@@ -31,6 +31,8 @@ const replySchema = z.discriminatedUnion('kind', [
     kind:      z.literal('answer'),
     /** '' for none */
     note:      z.string(),
+    /** earlier notes these words stand in for; an older build reads both */
+    over:      z.array(z.string()).optional(),
     /** the pick in force, by the option's own words: a note repeats it, so the line reads whole alone */
     pick:      z.string().nullable(),
     /** ticked: the ask is answered; a pick or a note without the tick leaves it open */
@@ -112,6 +114,12 @@ export const foldLog = (messages: readonly Message[]): Log => {
         }
         thread.question = message.question || thread.question;
         thread.round = message.round;
+        if (message.kind === 'answer' && message.over)
+          thread.replies = withoutNotes(
+            thread.replies,
+            message.over,
+            sentReplies,
+          );
         thread.replies.push(message);
         break;
       }
@@ -172,6 +180,18 @@ export const foldLog = (messages: readonly Message[]): Log => {
     threads,
   };
 };
+
+/** what a handover took was said, whatever he writes now */
+const withoutNotes = (
+  replies: readonly Reply[],
+  over: readonly string[],
+  sent: ReadonlySet<string>,
+) =>
+  replies.map((reply) =>
+    reply.kind === 'answer' && over.includes(reply.id) && !sent.has(reply.id)
+      ? { ...reply, note: '' }
+      : reply,
+  );
 
 /** never back to an older one: a handover can be printed twice */
 const readUpTo = (thread: Thread, id: string | undefined) => {

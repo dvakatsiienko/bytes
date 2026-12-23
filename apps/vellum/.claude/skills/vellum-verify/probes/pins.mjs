@@ -171,7 +171,7 @@ await at('/ask/8');
 writeFileSync(asksPath, whole.slice(0, 200));
 ab('focus', 'aside textarea');
 type('very tall');
-key('Escape');
+key('Enter');
 await until(words, (text) => text.includes('1 of yours not saved'));
 const held = words();
 writeFileSync(asksPath, whole.replace('how tall?', 'how wide?'));
@@ -196,6 +196,7 @@ check(
 
 // an ask with no pin takes his answer as a comment that stays with it
 edit(main, (html) => html.replace('id="ask-8"', 'id="was-8"'));
+await at('/ask/8');
 await until(words, (text) => text.includes('target moved'));
 ab('focus', 'aside [data-open] textarea');
 type('as wide ');
@@ -277,11 +278,12 @@ js(() => {
 });
 ab('focus', 'aside textarea');
 type('no room for this');
-key('Escape');
+key('Enter');
 await until(
   () => round().filter(({ note }) => note === 'no room for this').length,
   (many) => many === 1,
 );
+await at('/ask/1');
 await rest(500);
 const line = js(() => document.querySelector('aside textarea')?.value);
 check(

@@ -6,14 +6,9 @@ import { CheckIcon, UnplugIcon } from 'lucide-react';
 
 import type { AskView, JobView } from '../../wire/index.ts';
 import { Arrival } from '@/arrival';
-import {
-  hasChoice,
-  hasNotes,
-  isLocked,
-  isSent,
-  openCountOf,
-} from '@/asks/ask-order.ts';
+import { hasChoice, isLocked, isSent, openCountOf } from '@/asks/ask-order.ts';
 import { sendToDesigner } from '@/asks/client.ts';
+import { draftKey, lineOf, useDrafts } from '@/asks/drafts.ts';
 import { isStopped, onTheWayOf, unsavedOf, useOutbox } from '@/outbox';
 
 /**
@@ -224,7 +219,7 @@ const RoundStatus = (props: { job: JobView }) => {
         { last.isChange ? 'changed answer ' : null }
         <LastSend job = { props.job } last = { last } />
         { open > 0 ? `, ${ open } still open` : null }
-        <Unticked asks = { live } />
+        <Unticked asks = { live } job = { props.job.name } />
         { waiting }
       </span>
     );
@@ -238,7 +233,12 @@ const RoundStatus = (props: { job: JobView }) => {
       <span className = 'font-medium text-foreground'>{ ready }</span> of{ ' ' }
       { live.filter((ask) => !isSent(ask)).length } ready
       { takenBack > 0 ? `, ${ takenBack } taken back, not sent` : null }
-      <Unticked asks = { live.filter((ask) => !unsent.includes(ask.id)) } />
+      <Unticked
+        job = { props.job.name }
+        asks = { live.filter(
+          (ask) => !(ask.state === 'open' && unsent.includes(ask.id)),
+        ) }
+      />
       { unsentFromBefore > 0
         ? `, ${ unsentFromBefore } from the last round`
         : null }
@@ -265,16 +265,20 @@ const LastSend = (props: { job: JobView; last: JobView[ 'sent' ][ number ] }) =>
 };
 
 /** what he said and did not tick: it stays here, whatever is sent */
-const Unticked = (props: { asks: readonly AskView[] }) => {
-  const open = props.asks.filter((ask) => ask.state === 'open');
-  const picked = open.filter(hasChoice).length;
-  const noted = open.filter((ask) => !hasChoice(ask) && hasNotes(ask));
+const Unticked = (props: { asks: readonly AskView[]; job: string }) => {
+  const drafts = useDrafts();
+  const worded = props.asks.filter(
+    (ask) => lineOf(ask, drafts[ draftKey(props.job, ask) ]).trim() !== '',
+  );
+  const picked = props.asks.filter(
+    (ask) => ask.state === 'open' && hasChoice(ask) && !worded.includes(ask),
+  ).length;
 
   return (
     <>
       { picked > 0 ? `, ${ picked } picked, not ticked` : null }
-      { noted.length > 0
-        ? `, a note on ${ noted.map((ask) => ask.id).join(', ') }, not ticked`
+      { worded.length > 0
+        ? `, not ticked: your words on ${ worded.map((ask) => ask.id).join(', ') }`
         : null }
     </>
   );

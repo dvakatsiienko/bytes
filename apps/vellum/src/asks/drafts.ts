@@ -1,7 +1,8 @@
+import type { AskView } from '../../wire/index.ts';
 import { createDrafts } from '@/drafts';
 
 /**
- * The words typed under an ask and not saved yet. The key carries the question:
+ * The words typed under an ask and not ticked yet: they go with its tick and with nothing else. The key carries the question:
  * an id used again for another question never shows the old words as its own.
  */
 
@@ -18,22 +19,42 @@ export const draftKey = (job: string, ask: { id: string; question: string }) =>
   `${ job }/${ ask.id }/${ ask.question }`;
 
 /** new words get a new key, so the server takes them even when an earlier try landed unheard */
-export const typeDraft = (
-  job: string,
-  ask: { board: string; id: string; question: string },
-  text: string,
-) => {
+export const typeDraft = (job: string, ask: AskView, text: string) => {
   const name = draftKey(job, ask);
-  if (text === '') dropDraft(name);
+  const before = draftOf(name);
+  const over = before ? before.over : inLine(ask).map(({ id }) => id);
+  // the words he had back and rubbed out must not come again
+  if (text === '' && !over?.length) dropDraft(name);
   else
     notes.set(name, {
       ask:      ask.id,
       board:    ask.board,
       job,
       key:      crypto.randomUUID(),
+      ...(over?.length ? { over } : {}),
       question: ask.question,
       text,
     });
+};
+
+/** notes of an open ask that no handover took: said with no tick, or taken back, they are his to change */
+const inLine = (ask: AskView) =>
+  ask.state === 'open' && !ask.isMoved
+    ? (ask.answer?.notes ?? []).filter(({ isSent }) => !isSent)
+    : [];
+
+/** what stands in the line of an ask */
+export const lineOf = (ask: AskView, draft: Draft | undefined) =>
+  draft?.text ??
+  inLine(ask)
+    .map(({ text }) => text)
+    .join('\n');
+
+/** the notes that stand above the line, and not in it */
+export const notesBeside = (ask: AskView, draft: Draft | undefined) => {
+  const inIt = draft ? (draft.over ?? []) : inLine(ask).map(({ id }) => id);
+
+  return (ask.answer?.notes ?? []).filter(({ id }) => !inIt.includes(id));
 };
 
 export interface Draft {
@@ -43,6 +64,8 @@ export interface Draft {
   job:      string;
   /** the id the saved line will carry */
   key:      string;
+  /** the notes of the server that these words began as */
+  over?:    readonly string[];
   question: string;
   text:     string;
 }

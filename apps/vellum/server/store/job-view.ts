@@ -158,7 +158,14 @@ const answerOf = (log: Log, thread: Thread, ask: Ask): Answer => {
   return {
     notes: thread.replies.flatMap((reply) =>
       reply.kind === 'answer' && reply.note !== ''
-        ? [{ at: reply.at, id: reply.id, text: reply.note }]
+        ? [
+            {
+              at:     reply.at,
+              id:     reply.id,
+              isSent: log.sentReplies.has(reply.id),
+              text:   reply.note,
+            },
+          ]
         : [],
     ),
     pick:     index === -1 ? null : index,

@@ -109,20 +109,19 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
     checkApplied(thread, input);
 
   const standing = standingOf(thread?.replies ?? []);
+  const over = notesOf(thread).filter((id) => input.over?.includes(id));
   const choice =
     input.pick === null
       ? standing
       : { pick: option, youDecide: input.pick === 'you decide' };
   const isChanged =
     note !== '' ||
+    over.length > 0 ||
     choice.pick !== standing.pick ||
     choice.youDecide !== standing.youDecide;
   const ready = input.isReady ?? (standing.ready && !isChanged);
   const hasNotes =
-    note !== '' ||
-    thread?.replies.some(
-      (reply) => reply.kind === 'answer' && reply.note !== '',
-    ) === true;
+    note !== '' || notesOf(thread).some((id) => !over.includes(id));
   if (ready && choice.pick === null && !choice.youDecide && !hasNotes)
     throw new InputError(
       `${ input.id } has nothing to tick: no pick and no note`,
@@ -143,6 +142,7 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
         id:       (isKnown ? undefined : input.key) ?? randomUUID(),
         kind:     'answer',
         note,
+        ...(over.length > 0 ? { over } : {}),
         pick:     choice.pick,
         question: ask.question,
         ready,
@@ -163,11 +163,16 @@ const handOverIfLast = async (
   moved: ReadonlySet<string>,
 ) => {
   const after = await readJobLog(jobDir);
-  if (isRoundAnswered(asks, after, moved))
+  if (!input.isRoundKept && isRoundAnswered(asks, after, moved))
     await handOver(jobDir, asks, after, moved, 'all answered');
   else if (input.sendNow)
     await handOver(jobDir, asks, after, moved, 'send to designer');
 };
+
+const notesOf = (thread: Thread | undefined) =>
+  thread?.replies.flatMap((reply) =>
+    reply.kind === 'answer' && reply.note !== '' ? [ reply.id ] : [],
+  ) ?? [];
 
 /** the line a press left when it was heard before */
 const heardIn = (log: JobLog, key: string | undefined) => {
