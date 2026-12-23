@@ -145,7 +145,14 @@ const writeOf = (
   { key, kind, text, to }: Draft,
   saw: number | undefined,
 ): CanvasWrite | CommentWrite => {
-  if ('spot' in to) return { id: key, kind: 'open', spot: to.spot, text };
+  if ('spot' in to)
+    return {
+      drawing: to.drawing,
+      id:      key,
+      kind:    'open',
+      spot:    to.spot,
+      text,
+    };
   if (!('comment' in to))
     return {
       address: to.address,

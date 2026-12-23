@@ -194,6 +194,8 @@ export type Landed =
 
 /** a canvas as the page draws it and the command prints it */
 export interface CanvasView extends CanvasComments {
+  /** which of the drawings that had this name `parts` is, from 0 */
+  drawing: number;
   /** the places in its edit log that nobody can read: such an edit, sent again, lands twice */
   broken:  string[];
   /** the parts are the last good drawing, and not what the file holds */

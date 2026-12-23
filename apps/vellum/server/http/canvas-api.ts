@@ -55,6 +55,7 @@ export const routeCanvas = async (
       return send(res, 200, {
         ...(await comments.view({ drawing, drawn })),
         broken:  [ ...broken ],
+        drawing,
         isLast,
         listens: news.listens(name),
         loose,

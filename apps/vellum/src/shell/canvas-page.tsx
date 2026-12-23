@@ -75,7 +75,7 @@ const Desk = (props: DeskProps) => {
     [ props.name, view?.brokenComments, view?.comments ],
   );
   const write = useWriteComment(home.name);
-  const pointer = useCommentPointer<Pointed>(
+  const pointer = useCommentPointer<Pointed & { drawing: number }>(
     Object.keys(parts ?? {}).length > 0,
   );
   const { spot } = pointer;
@@ -167,14 +167,21 @@ const Desk = (props: DeskProps) => {
                           new Map(Object.entries(parts)),
                           spot.spot,
                         ),
-                        spot: spot.spot,
+                        drawing: spot.drawing,
+                        spot:    spot.spot,
                       }}
                       onClose = { () => pointer.leave(spot.id) }
                     />
                   ),
                 }
               }
-              onPoint = { pointer.isPointing ? pointer.point : undefined }
+              onPoint = {
+                pointer.isPointing
+                  ? (pointed) =>
+                      // the one he looks at: another can take its name before he is done
+                      pointer.point({ ...pointed, drawing: view?.drawing ?? 0 })
+                  : undefined
+              }
             />
           </Section>
         ) : null }

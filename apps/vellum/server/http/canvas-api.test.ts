@@ -314,6 +314,20 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
     spot: { at: [ 9, 9 ] },
     text: 'on the new one',
   });
+  // his words that land late: written on the first one, held back while it was gone
+  const late = { kind: 'open', spot: { at: [ 7, 7 ] }, text: 'on the first' };
+  await says('dima', { ...late, drawing: 0, id: 'c-late' });
+  expect((await whys()).at(-1)).toBe('its drawing is gone');
+  const madeUp = await call(canvasApi('said', 'comments'), {
+    by:     'dima',
+    writes: [{ ...late, drawing: 2, id: 'c-made-up' }],
+  });
+  expect(madeUp.status).toBe(400);
   writeFileSync(fileOf('said'), first);
-  expect(await whys()).toEqual([ undefined, undefined, 'its drawing is gone' ]);
+  expect(await whys()).toEqual([
+    undefined,
+    undefined,
+    'its drawing is gone',
+    undefined,
+  ]);
 });

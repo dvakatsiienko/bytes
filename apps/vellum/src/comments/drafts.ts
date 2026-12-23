@@ -43,7 +43,7 @@ export type CommentHome = Pick<
 /** where a new comment goes */
 export type NewPlace =
   | { address: Address; board: string }
-  | { called: string; spot: CanvasSpot };
+  | { called: string; drawing: number; spot: CanvasSpot };
 
 export interface Draft {
   /** the job, or the home of a canvas */

@@ -39,7 +39,7 @@ import type { Canvas } from './canvas-file.ts';
  */
 export const openCanvasComments = (
   path: string,
-  drawnNow: () => Promise<Drawn>,
+  drawnNow: () => Promise<Drawn & { newest: number }>,
 ) => {
   const inTurn = createTurns();
   const asAgent = async <Read extends { comments: readonly Comment[] }>(
@@ -135,7 +135,7 @@ export const openCanvasComments = (
             line.kind === 'open' ? [ [ line.id, line ] as const ] : [],
           ),
         );
-        const { drawing, drawn: canvas = new Map() } = await drawnNow();
+        const { drawing, drawn: canvas = new Map(), newest } = await drawnNow();
         const addressed = writes.map((write): CommentWrite => {
           if (write.kind !== 'open') return write;
           const known = landed.get(write.id);
@@ -150,7 +150,15 @@ export const openCanvasComments = (
                 : `there is no ${ anchorOf(write.spot) } here`,
             );
 
-          return { ...write, address, board: sayPlace(write.spot), drawing };
+          if (write.drawing !== undefined && write.drawing > newest)
+            throw new InputError('there never was such a drawing');
+
+          return {
+            ...write,
+            address,
+            board:   sayPlace(write.spot),
+            drawing: write.drawing ?? drawing,
+          };
         });
         await mkdir(dirname(path), { recursive: true });
 

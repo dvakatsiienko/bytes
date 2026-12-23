@@ -235,6 +235,7 @@ export const createCanvasStore = ({
           drawn,
           isLast:  read.is !== 'good' && !newer,
           loose:   drawn ? looseArrows(drawn) : [],
+          newest:  drawnAbove.length,
           why:     read.is === 'good' ? undefined : whyNot(read),
         };
       }),

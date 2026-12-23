@@ -3,7 +3,7 @@
  * A comment on a box, an arrow, a section's title and two empty spots; one that is
  * opened from the drawing, from the list and by its link; an answer that comes while
  * he looks; a part that goes and comes back; a send; a dead server; a phone's width; an arrow
- * too long for any window. All in its own temp folder. Exit 1 on a miss.
+ * too long for any window; a new drawing under a line that is open. All in its own temp folder. Exit 1 on a miss.
  */
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -592,6 +592,62 @@ try {
     'words an agent writes under a mouse that rests show whole on its hover',
     hover === long,
     hover,
+  );
+
+  // another drawing takes the name while his words are on their way
+  const drawSwap = () =>
+    post('', { draw: 'box one: one', name: 'swap', repo: 'frame' });
+  const redraw = async () => {
+    rmSync(join(root, 'frame/vellum/swap.canvas.json'));
+    await drawSwap();
+  };
+  const startLine = async (words) => {
+    await open('/canvas/swap');
+    key('c');
+    await until(look, (seen) => seen.pointing);
+    const one = await js(() => {
+      const { x, y } = document
+        .querySelector('.react-flow__node')
+        .getBoundingClientRect();
+
+      return { x, y };
+    });
+    press([ one.x, one.y + 220 ]);
+    await until(look, ({ focus }) => focus?.includes('/open/'));
+    type(words);
+  };
+  const whys = async (count) =>
+    (
+      await until(
+        () => view('swap'),
+        (seen) => seen.comments.length === count,
+      )
+    ).comments.map(({ place }) => place.why ?? place.is);
+  await drawSwap();
+  await startLine('typed on the first');
+  await redraw();
+  await until(
+    () => js(() => document.querySelector('[data-id="b2"]') !== null),
+    Boolean,
+  );
+  ab('press', 'Enter');
+  const [ typed ] = await whys(1);
+
+  await startLine('kept on the second');
+  server.kill('SIGKILL');
+  await rest(200);
+  ab('press', 'Enter');
+  await until(look, ({ list }) => list?.includes('not saved'));
+  ab('open', 'about:blank');
+  server = await serve();
+  await redraw();
+  await open('/canvas/swap');
+  const [ , late ] = await whys(2);
+  check(
+    'words on an empty spot stay with the drawing he said them on, when another takes its name before they land',
+    [ typed, late ].every((why) => why === 'its drawing is gone'),
+    typed,
+    late,
   );
 } finally {
   ab('close');

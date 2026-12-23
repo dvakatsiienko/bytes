@@ -139,10 +139,12 @@ export const canvasCommentsBody = z.object({
     .array(
       z.discriminatedUnion('kind', [
         z.object({
+          /** the drawing he saw as he pressed the spot: another may have its name once the words land. An agent names none and means the one that is there */
+          drawing: z.number().int().min(0).optional(),
           id,
-          kind: z.literal('open'),
-          spot: canvasSpot,
-          text: words,
+          kind:    z.literal('open'),
+          spot:    canvasSpot,
+          text:    words,
         }),
         ...answers,
       ]),
