@@ -294,6 +294,38 @@ try {
     phone,
   );
   ab('screenshot', join(tmpdir(), `vellum-about-390-${ port }.png`));
+  const under = js(() =>
+    [ ...document.querySelectorAll('main button, main a[href]') ]
+      .filter((one) => !one.closest('.react-flow__viewport'))
+      .filter((one) => {
+        const { height, width, x, y } = one.getBoundingClientRect();
+        const top = document.elementFromPoint(x + width / 2, y + height / 2);
+
+        return !one.contains(top);
+      })
+      .map((one) => one.ariaLabel ?? one.innerText),
+  );
+  check(
+    'at 390 the card and the buttons leave each other free',
+    under.length === 0,
+    under,
+  );
+  await inkey('Escape');
+  await inkey('f');
+  const outside = js(() =>
+    [ ...document.querySelectorAll('.react-flow__viewport [data-id]') ]
+      .filter((one) => {
+        const { height, left, right } = one.getBoundingClientRect();
+
+        return height > 0 && (left < 0 || right > innerWidth);
+      })
+      .map((one) => one.textContent),
+  );
+  check(
+    'the whole map at 390 has each part and each word inside the window',
+    outside.length === 0,
+    outside,
+  );
   const cut = js(() =>
     [ ...document.querySelectorAll('.react-flow__node span') ]
       .filter(

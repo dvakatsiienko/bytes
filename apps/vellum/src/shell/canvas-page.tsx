@@ -151,7 +151,7 @@ const Desk = (props: DeskProps) => {
           <Keys shows = 'canvas' />
         </header>
         <CommentPointer
-          className = '@max-2xl:top-auto @max-2xl:bottom-6 @max-2xl:max-w-[45%] @max-2xl:flex-wrap @max-2xl:justify-end'
+          className = '@max-2xl:top-auto @max-2xl:bottom-6 @max-2xl:max-w-[45%] @max-2xl:flex-col @max-2xl:items-end'
           pointer = { pointer }>
           { isFolded ? (
             <UnfoldButton count = { needsYou(home.comments) } onUnfold = { toggle }>
@@ -206,7 +206,7 @@ const Desk = (props: DeskProps) => {
         // over the drawing, so nothing moves as he walks from part to part
         <aside
           data-about
-          className = 'slab absolute top-18 right-3 z-10 flex max-h-[calc(100dvh-6rem)] w-80 flex-col overflow-hidden rounded-3xl max-md:inset-x-3 max-md:top-auto max-md:bottom-18 max-md:max-h-[40dvh] max-md:w-auto'>
+          className = 'slab absolute top-18 right-3 z-10 flex max-h-[calc(100dvh-6rem)] w-80 flex-col overflow-hidden rounded-3xl max-md:inset-x-3 max-md:top-auto max-md:bottom-30 max-md:max-h-[32dvh] max-md:w-auto'>
           <AboutPart name = { props.name } part = { about } />
         </aside>
       ) : null }

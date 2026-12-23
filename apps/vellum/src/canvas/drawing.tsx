@@ -161,7 +161,18 @@ export const Drawing = (props: DrawingProps) => {
     if (id !== selected || talk?.openComment !== undefined)
       leadOn(canvasPath(name, id));
   };
-  const all = useMemo(() => boundsOf([ ...rects.values() ]), [ rects ]);
+  // an arrow and its words may stand past the outermost part
+  const all = useMemo(
+    () =>
+      boundsOf([
+        ...rects.values(),
+        ...[ ...routes.values() ].flatMap(({ corners, words }) => [
+          ...linesIn(corners),
+          ...(words ? [ words ] : []),
+        ]),
+      ]),
+    [ rects, routes ],
+  );
   const sizeNow = (): Size => ({
     h: deskRef.current?.clientHeight ?? 1,
     w: deskRef.current?.clientWidth ?? 1,
@@ -186,7 +197,7 @@ export const Drawing = (props: DrawingProps) => {
     const { h, w } = sizeNow();
     if (!props.isCovered) return { h, w };
 
-    return w < NARROW ? { h: h * 0.6, w } : { h, w: w - ABOUT_PX };
+    return w < NARROW ? { h: h * 0.53, w } : { h, w: w - ABOUT_PX };
   };
   /** the view that shows what is selected; none when it is in sight, or is not there */
   const partView = (from: View | undefined) => {

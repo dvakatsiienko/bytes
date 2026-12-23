@@ -339,7 +339,7 @@
   - makes: `about name: its words` in a parts file, or `--about` of a single edit
   - when he picks a part with such words, by a press, a key or a link
   - then a card shows its name and the words, a web link in them works, and the part stands beside the card and not under it; the next part he picks fills the same card, one with no words has none, and Esc or its cross lets go
-  - and with the list open the card stands over the list; in a narrow window it stands below the drawing
+  - and with the list open the card stands over the list; in a narrow window it stands below the drawing, over the buttons
 - ✅ a drawing changed by hand is tidied
   - given parts added, reworded and moved by single edits
   - when an agent runs `vellum canvas <name> tidy`, for all of it or one section
@@ -356,7 +356,7 @@
   - then both show it within a second, and his place, his zoom and his selected part stay
 - ✅ he looks, and nothing he does changes the file
   - given a drawing open, by mouse or by keys alone
-  - then a drag, the wheel or `⇧` with an arrow key pans, a pinch, `+` and `-` zoom, `f` fits it all, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it
+  - then a drag, the wheel or `⇧` with an arrow key pans, a pinch, `+` and `-` zoom, `f` fits it all, each arrow and its words too, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it
   - and `?` says each key in plain words: enter opens the picked part and goes inside or starts the picked board, esc comes back out, x closes what you opened, shift with an arrow key moves the view; the arrow keys are drawn as they lie on the keyboard
   - and the words of a selected part can be selected by mouse, to copy or have read aloud; on a phone a drag there still moves the drawing
   - and Backspace, a double-click and a drag on a part leave the file byte for byte as it was
