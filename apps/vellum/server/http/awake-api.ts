@@ -4,6 +4,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { BoardOnCanvas, CanvasPart } from '../../wire/index.ts';
 import {
   findBoard,
+  goneSince,
   lockOf,
   picturesOf,
   pictureStage,
@@ -28,10 +29,23 @@ export const boardsOn = async (
               Promise.all([
                 findBoard(jobs.dirOf, part.board),
                 picturesOf(picturesDir, part.board),
-              ]).then(([ found, pictures ]) => [
-                id,
-                { ...('why' in found ? found : shownOf(found)), pictures },
-              ]),
+              ]).then(async ([ found, pictures ]) => {
+                // one with no picture was never seen here, so it is not gone
+                const isSeen = Object.keys(pictures).length > 0;
+                const since =
+                  isSeen &&
+                  (await goneSince(picturesDir, part.board, 'why' in found));
+
+                return [
+                  id,
+                  {
+                    ...('why' in found
+                      ? { ...found, ...(since ? { since } : {}) }
+                      : shownOf(found)),
+                    pictures,
+                  },
+                ];
+              }),
             ]
           : [],
       ),

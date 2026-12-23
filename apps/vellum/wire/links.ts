@@ -42,6 +42,9 @@ export const jobPath = (job: string) => `/${ encodeURIComponent(job) }`;
 export const askPath = (job: string, askId: string) =>
   `${ jobPath(job) }/ask/${ askId.replace(ASK_PREFIX, '') }`;
 
+/** what a board is called in a link: its file, less what every board's file ends on */
+export const boardNameOf = (file: string) => file.replace(/\.dc\.html$/u, '');
+
 export const boardPath = (job: string, board: string) =>
   `${ jobPath(job) }/board/${ encodeURIComponent(board) }`;
 

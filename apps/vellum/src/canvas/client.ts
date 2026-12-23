@@ -56,7 +56,13 @@ const boardsOptions = (name: string) =>
 
 /** the design boards of a drawing, by the id of the part */
 export const useBoards = (name: string, hasAny: boolean) =>
-  useQuery({ ...boardsOptions(name), enabled: hasAny }).data;
+  useQuery({
+    ...boardsOptions(name),
+    enabled:         hasAny,
+    // no job is watched for a drawing: one that goes or comes back is seen by a look
+    refetchInterval: LOOK_MS,
+  }).data;
+const LOOK_MS = 3000;
 
 /** he sees these boards now: the server takes their pictures, and hears it again while he looks */
 export const tellInView = (

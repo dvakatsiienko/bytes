@@ -339,12 +339,41 @@ try {
     quiet,
     pulled,
   );
-  ab('open', `http://localhost:${ port }/canvas/map/${ none }`);
+  ab('open', `http://localhost:${ port }/canvas/map`);
   await rest(1200);
   check(
     'a page that goes lets its board go',
     (await status(pulled.src)) === 404,
   );
+  press(middle(pulls));
+  await rest(300);
+  ab('press', 'Enter');
+  await until(now, isUp);
+  ab('set', 'viewport', '900', '700');
+  await rest(400);
+  ab('press', 'Escape');
+  await until(now, isDown);
+  await isStill();
+  const out = js(
+    () =>
+      [ ...document.querySelectorAll('.react-flow__node[data-id="d3"]') ].filter(
+        (node) => {
+          const { bottom, left, right, top } = node.getBoundingClientRect();
+
+          return (
+            left < 0 || top < 0 || right > innerWidth || bottom > innerHeight
+          );
+        },
+      ).length,
+  );
+  check(
+    'in a window made smaller meanwhile the board he let go is whole in sight',
+    out === 0,
+    out,
+    now(),
+  );
+  ab('open', `http://localhost:${ port }/canvas/map/${ none }`);
+  await rest(1200);
   ab('press', 'Enter');
   await rest(300);
   const bar = js(() => document.querySelector('.drawing output')?.innerText);

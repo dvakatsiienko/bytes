@@ -299,6 +299,10 @@
   - then each gets a picture of its whole page, light or dark as he looks, one after another, nine within 30 s; one that never rests is taken as it is after 8 s
   - given a stylesheet two of them share is saved ten times in 10 s
   - then each of the two gets one new picture and the others none; the old one stays until the new one is whole, over a killed server too
+  - given a board that had a picture, its file or its job gone, or a server without the job
+  - then it keeps its picture, shape, place, arrows and comments, says «gone since 23 Dec», the day vellum first missed it, over a restart too, and once picked says why; it comes back by itself within 5 s
+  - given a comment on a board
+  - then it holds to the whole part, and «open in the loupe» under it leads to that board there, where its elements take comments; neither a repo nor the job's folder gets a file by it
   - decision: locked in on a canvas only, the loupe's boards stay as they are until their own piece (clio, 2026-12-23)
 - ✅ no edit is lost, and none lands twice
   - given 20 edits at once and the server killed among them

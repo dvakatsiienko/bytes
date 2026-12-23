@@ -181,13 +181,14 @@ const Section = memo((props: NodeProps<PartNode>) => {
 
 /** a design board: its title, and under it the picture of its whole page; its name alone until there is one, or where it is too low for both */
 const Board = memo((props: NodeProps<PartNode>) => {
-  const { image, isSelected, part } = props.data;
+  const { gone, image, isSelected, part } = props.data;
   const board = 'board' in part ? part.board : '';
   const [ , high ] = part.size;
   const isShown = image !== undefined && high >= LEAST_SHOWN;
 
   // on a low one its name takes all the room
-  const isBare = isShown || high < 2 * (PAD + LINE) || saysBoard(part);
+  const isBare =
+    isShown || high < 2 * (PAD + LINE) || (saysBoard(part) && !gone);
 
   return (
     <Shape
@@ -211,10 +212,17 @@ const Board = memo((props: NodeProps<PartNode>) => {
             draggable = { false }
             src = { image }
           />
+          { gone ? (
+            <span className = 'absolute inset-x-0 bottom-0 truncate bg-card px-4 text-xs/5 text-muted-foreground'>
+              gone since { gone }
+            </span>
+          ) : null }
         </span>
       ) : null }
       { isBare ? null : (
-        <span className = 'text-xs/5 text-muted-foreground'>design board</span>
+        <span className = 'text-xs/5 text-muted-foreground'>
+          { gone ? `gone since ${ gone }` : 'design board' }
+        </span>
       ) }
     </Shape>
   );
@@ -322,6 +330,8 @@ export const nodeTypes = {
 export const edgeTypes = { arrow: Line };
 
 export type PartNode = Node<{
+  /** the day a design board was first missed */
+  gone?:      string | undefined;
   /** the picture of a design board, once there is one */
   image?:     string | undefined;
   isSelected: boolean;

@@ -233,7 +233,11 @@ export interface KeptDrawing {
 /** the design board a part of a canvas means, or why there is none */
 export type BoardOnCanvas = (
   | { file: string; h: number; job: string; title: string; w: number }
-  | { why: string }
+  | {
+      /** the first time it was missed, for one that was seen here before */
+      since?: number | undefined;
+      why:    string;
+    }
 ) & {
   /** the pictures there are of it, each by when it was taken */
   pictures: Partial<Record<Theme, number>>;

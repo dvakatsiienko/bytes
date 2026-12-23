@@ -5,9 +5,15 @@ import { useViewportStore, ViewportPortal } from '@xyflow/react';
 import { CornerDownLeftIcon } from 'lucide-react';
 
 import type { BoardOnCanvas } from '../../wire/index.ts';
-import { awakePath, ESC_FROM_BOARD } from '../../wire/index.ts';
+import {
+  awakePath,
+  boardNameOf,
+  boardPath,
+  ESC_FROM_BOARD,
+} from '../../wire/index.ts';
 import { sleepBoard, wakeBoard } from '@/canvas/client.ts';
 import type { Rect } from '@/geometry';
+import { handleLinkClick } from '@/nav';
 
 /**
  * The one design board that runs, the one he woke. All of it is as it was then,
@@ -173,6 +179,15 @@ export const BoardBar = (props: BoardBarProps) => {
             <CornerDownLeftIcon />
           </Kbd>
         </Button>
+      ) : null }
+      { 'file' in board && !isAwake ? (
+        <a
+          className = 'flex h-9 items-center rounded-xl px-3 whitespace-nowrap text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-md:h-11'
+          href = { boardPath(board.job, boardNameOf(board.file)) }
+          title = 'where its elements take comments, and the asks are'
+          onClick = { handleLinkClick }>
+          open in the loupe
+        </a>
       ) : null }
     </div>
   );

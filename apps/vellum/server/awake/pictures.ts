@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, readFile, rename, rm } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { Theme } from '../../wire/index.ts';
@@ -144,12 +144,25 @@ const isDue = (one: Watched, now: number) => {
 
 const sizeOf = ({ h, w }: FoundBoard) => `${ w } ${ h }`;
 
+/** since when a board is missed: a file beside its pictures, made the first time it is not found and gone once it is back */
+export const goneSince = async (dir: string, says: string, isGone: boolean) => {
+  const note = `${ stemOf(dir, says) }.gone`;
+  if (!isGone) {
+    await rm(note, { force: true });
+
+    return undefined;
+  }
+  // two looks at once: the first one's stays
+  await writeFile(note, '', { flag: 'wx' }).catch(() => undefined);
+
+  return (await stat(note).catch(() => undefined))?.mtimeMs ?? Date.now();
+};
+
 /** where a picture lies: by the words of the part, so two parts that show one board share it, and a board that is gone keeps it */
 export const pathOf = (dir: string, says: string, theme: Theme) =>
-  join(
-    dir,
-    `${ createHash('sha1').update(says).digest('hex').slice(0, 16) }-${ theme }.png`,
-  );
+  `${ stemOf(dir, says) }-${ theme }.png`;
+const stemOf = (dir: string, says: string) =>
+  join(dir, createHash('sha1').update(says).digest('hex').slice(0, 16));
 
 /** when each picture of a board was taken */
 export const picturesOf = async (dir: string, says: string) =>

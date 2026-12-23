@@ -35,6 +35,7 @@ import { edgeTypes, Heads, nodeTypes } from '@/canvas/parts';
 import type { Parts, Way } from '@/canvas/place.ts';
 import { depthOf, nameOf, partBeside, partNear } from '@/canvas/place.ts';
 import { ZoomBar } from '@/canvas/zoom-bar';
+import { dayOf } from '@/clock';
 import type { Rect, Size, View } from '@/geometry';
 import {
   boundsOf,
@@ -183,7 +184,12 @@ export const Drawing = (props: DrawingProps) => {
     // a place he went to meanwhile is his
     if (!before || shownRef.current !== 'awake') return;
     shownRef.current = before.shown;
-    goTo(before.view);
+    // the window may be another size by now: what he had in sight comes back into it
+    goTo(
+      before.shown === 'all'
+        ? wholeView()
+        : (before.shown === 'part' && partView(before.view)) || before.view,
+    );
   };
   const zoomBy = (factor: number) => {
     const view = viewNow();
@@ -389,6 +395,11 @@ export const Drawing = (props: DrawingProps) => {
           kind === 'board'
             ? pictureUrl(name, id, boards?.[ id ], theme)
             : undefined;
+        const board = boards?.[ id ];
+        const gone =
+          board && 'why' in board && board.since !== undefined
+            ? dayOf(board.since)
+            : undefined;
         const zIndex =
           kind === 'section'
             ? depthOf(parts, id)
@@ -399,9 +410,9 @@ export const Drawing = (props: DrawingProps) => {
         return [
           sameNode(
             part,
-            [ id, rect, isSelected, zIndex, image, isAwake ],
+            [ id, rect, isSelected, zIndex, image, isAwake, gone ],
             () => ({
-              data:     { image, isSelected, part },
+              data:     { gone, image, isSelected, part },
               height:   rect.h,
               id,
               position: { x: rect.x, y: rect.y },

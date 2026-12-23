@@ -10,6 +10,7 @@ export {
   askPath,
   awakePath,
   boardFiles,
+  boardNameOf,
   boardPath,
   CANVAS,
   canvasApi,
