@@ -15,9 +15,13 @@ import type {
   CanvasWrite,
   Written,
 } from '../wire/index.ts';
-import { describeHandedOver, hintOnTopic } from './comment-words.ts';
+import {
+  describeHandedOver,
+  hintOnAsking,
+  hintOnTopic,
+} from './comment-words.ts';
 import { runComments } from './comments.ts';
-import type { CommentDesk } from './comments.ts';
+import type { asksOf, CommentDesk } from './comments.ts';
 import { ensureServer, origin } from './ensure-server.ts';
 import { inParts } from './in-parts.ts';
 import { oneAtATime } from './one-at-a-time.ts';
@@ -29,17 +33,26 @@ import { warnBroken } from './words.ts';
 export const canvasComments = (
   { call, name }: Asking,
   by: string,
-  { section, words }: { section: string | undefined; words: string[] },
+  {
+    asks,
+    section,
+    words,
+  }: {
+    asks:    ReturnType<typeof asksOf>;
+    section: string | undefined;
+    words:   string[];
+  },
 ) => {
   const desk: CommentDesk = {
     call: callOf(name),
     link: (comment) =>
       `${ origin }${ comment === undefined ? commentsPath(canvasHome(name)) : commentPath(canvasHome(name), comment) }`,
-    open: (who, said) => open({ call, name }, desk, who, section, said),
+    open: (who, said, asking) =>
+      open({ call, name }, desk, who, section, said, asking),
     post: (what, body) => call(canvasApi(name, what), body),
   };
 
-  return runComments(desk, by, words);
+  return runComments(desk, by, words, asks);
 };
 
 const callOf = (name: string) => `bun run vellum canvas ${ name } comments`;
@@ -51,6 +64,7 @@ const open = async (
   by: string,
   section: string | undefined,
   [ where = '', ...said ]: string[],
+  asks: ReturnType<typeof asksOf>,
 ) => {
   const text = said.join(' ').trim();
   if (where === '' || text === '')
@@ -80,12 +94,20 @@ const open = async (
     .digest('hex');
   const [ written ] = await desk.post<Written[]>('comments', {
     by,
-    writes: [ { id, kind: 'open', spot, text } satisfies CanvasWrite ],
+    writes: [
+      {
+        ...(asks ? { asks } : {}),
+        id,
+        kind: 'open',
+        spot,
+        text,
+      } satisfies CanvasWrite,
+    ],
   });
   if (!written || 'why' in written)
     throw new InputError(`not opened: ${ written?.why }`);
   console.log(
-    `vellum: #${ written.comment } is on ${ sayPlace(spot) }: ${ desk.link(written.comment) }${ hintOnTopic(text) }`,
+    `vellum: #${ written.comment } is on ${ sayPlace(spot) }: ${ desk.link(written.comment) }${ hintOnTopic(text) }${ asks ? '' : hintOnAsking(text) }`,
   );
 };
 

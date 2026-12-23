@@ -15,6 +15,7 @@ it('keeps every word of an answer with its own comment', () => {
         '',
         '  #12 is only a colour here',
         '#7 reply: which one?',
+        '#7 pick the red one',
         '#8 reopen',
         '#9 resolve',
         ' #10 is another one, so this line goes on',
@@ -27,7 +28,12 @@ it('keeps every word of an answer with its own comment', () => {
       kind:    'resolve',
       text:    'done, it is "red" & 120%\nand it\'s bold\n\n  #12 is only a colour here',
     },
-    { comment: 7, kind: 'reply', text: 'which one?' },
+    {
+      asks:    { pick: 'the red one' },
+      comment: 7,
+      kind:    'reply',
+      text:    'which one?',
+    },
     { comment: 8, kind: 'reopen' },
     {
       comment: 9,
@@ -42,6 +48,11 @@ it('says which words would be lost, and takes none of them', () => {
   expect(() => read('#5 reply\n#6 resolve done')).toThrow('#5');
   expect(() => read('#5 resolve done\n#7 replied which one?')).toThrow('#7');
   expect(() => read('#5 reopen it is wrong')).toThrow('#5 reopen');
+  // a pick put under the wrong question would be what he says yes to
+  expect(() => read('#5 reply which?\n#7 pick red')).toThrow('#7 pick');
+  expect(() => read('#5 reply which?\n#5 pick red\nor blue')).toThrow(
+    'or blue',
+  );
 });
 
 // the hint is all that keeps a question out of the small print, and one on a good comment teaches agents to pass it by
