@@ -7,7 +7,6 @@ export {
   besideGrown,
   crowdsSeen,
   faultsSeen,
-  insideOf,
   levelsAround,
   levelsFor,
   MOST_PARTS,
