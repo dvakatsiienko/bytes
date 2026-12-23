@@ -29,7 +29,9 @@ import {
 import type { Log, Thread } from './log.ts';
 
 /** the whole job as the page shows it; throws a readable error on a shape a person must fix */
-export const readJob = async (jobDir: string): Promise<JobView> => {
+export const readJob = async (
+  jobDir: string,
+): Promise<Omit<JobView, 'boardFiles'>> => {
   const asks = await readAsks(jobDir);
   const log = await readJobLog(jobDir);
   const boardsDir = boardsDirOf(jobDir, asks);

@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { build } from 'vite';
 
 import { appDir, pageCode } from '../server/place.ts';
+import { IN_BOARD } from '../wire/index.ts';
 
 /**
  * Builds the page beside `dist/` and swaps it in whole, so an open page never
@@ -41,6 +42,26 @@ try {
     define:   { 'import.meta.env.VITE_PAGE_CODE': JSON.stringify(code) },
     logLevel: 'warn',
     root:     appDir,
+  });
+  // what the server puts into every board, as one script that runs before the board's own
+  await build({
+    build: {
+      emptyOutDir: false,
+      lib:         {
+        entry:    join(appDir, 'src/in-board/in-board.ts'),
+        fileName: () => IN_BOARD,
+        formats:  [ 'iife' ],
+        name:     'vellumInBoard',
+      },
+      outDir:          join(temp, 'next'),
+      // it is read anew by every board: what it does not use of wire/ stays out
+      rolldownOptions: { treeshake: { moduleSideEffects: false } },
+      copyPublicDir:   false,
+    },
+    configFile: false,
+    logLevel:   'warn',
+    resolve:    { alias: { '@': join(appDir, 'src') } },
+    root:       appDir,
   });
   writeFileSync(join(temp, 'next/.code'), code);
   swapIn();

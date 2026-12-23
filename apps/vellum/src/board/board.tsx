@@ -4,17 +4,14 @@ import { motion, useReducedMotion } from 'motion/react';
 import { cn } from 'cn';
 import { KeepScale, Virtualize } from 'react-zoom-pan-pinch';
 
-import type { Address, BoardView, CommentView } from '../../wire/index.ts';
-import { boardFiles } from '../../wire/index.ts';
+import type {
+  Address,
+  BoardView,
+  CommentView,
+  ElementBox,
+} from '../../wire/index.ts';
 import { Bubbles } from '@/board/bubbles';
-import type { ElementBox } from '@/board/frame.ts';
-import {
-  addressAt,
-  elementAt,
-  useBoardFrame,
-  useElementBox,
-  useMarkBoxes,
-} from '@/board/frame.ts';
+import { useBoardFrame } from '@/board/frame.ts';
 import { MOVED_EVENT } from '@/board/moved.ts';
 import { NEAR_MARGIN } from '@/geometry';
 import { MiddleCut } from '@/middle-cut';
@@ -30,8 +27,19 @@ export const Board = (props: BoardProps) => {
   const [ frame, setFrame ] = useState<HTMLIFrameElement | null>(null);
   const isStill = useReducedMotion() === true;
   const downAt = useRef<{ x: number; y: number } | null>(null);
-  const pinRect = useElementBox(frame, props.pinId);
-  const { boxes, drawn } = useMarkBoxes(frame, props.comments);
+  const src = `${ props.files }${ encodeURIComponent(props.board.file) }?rev=${ props.board.rev }`;
+  const {
+    boxes,
+    drawn,
+    elementAt,
+    pin: pinRect,
+  } = useBoardFrame(frame, {
+    isLive:   props.isLive,
+    marks:    props.comments,
+    onEscape: () => props.onLive(null),
+    pinId:    props.pinId,
+    src,
+  });
   const [ hovered, setHovered ] = useState<ElementBox | null>(null);
   const openBox =
     props.openComment === undefined ? undefined : boxes.get(props.openComment);
@@ -57,7 +65,7 @@ export const Board = (props: BoardProps) => {
     if (drawn.size > 0) tellDrawn(drawn);
   }, [ drawn ]);
 
-  /** the element under the pointer, in board px; a key's click has no place, so it means the middle */
+  /** where the pointer is, in board px; a key's click has no place, so it means the middle */
   const spotAt = (event: MouseEvent<HTMLElement>) => {
     const cover = event.currentTarget.getBoundingClientRect();
     const scale = cover.width / props.board.w;
@@ -65,18 +73,50 @@ export const Board = (props: BoardProps) => {
     const x = isKey ? props.board.w / 2 : (event.clientX - cover.left) / scale;
     const y = isKey ? props.board.h / 2 : (event.clientY - cover.top) / scale;
 
-    return { at: { x, y }, element: elementAt(frame, x, y), scale };
+    return { at: { x, y }, scale };
+  };
+  /** the board is asked for one spot at a time, and then for the last one he came to meanwhile */
+  const hoverRef = useRef<Hover>({ isAsked: false });
+  const hoverAt = async (x: number, y: number) => {
+    const { current } = hoverRef;
+    current.at = { x, y };
+    if (current.isAsked) return;
+    current.isAsked = true;
+
+    while (current.at) {
+      const { at } = current;
+      const element = await elementAt(at.x, at.y, false);
+      // he left it meanwhile
+      if (!current.at) break;
+      setHovered(element?.box ?? null);
+      if (current.at === at) current.at = undefined;
+    }
+    current.isAsked = false;
+  };
+  const pressAt = async (event: MouseEvent<HTMLElement>) => {
+    const { at, scale } = spotAt(event);
+    const { clientX, clientY } = event;
+    const isUp = clientY > innerHeight / 2;
+    const near = LINE_NEAR_PX / scale;
+    const element = await elementAt(at.x, at.y, true);
+    if (!element?.address) return;
+    const { address, box } = element;
+    props.onSpot({
+      address,
+      // beside the element, so its words stay in sight; a tall one has it near the press
+      at: {
+        x: at.x,
+        y: isUp
+          ? Math.min(at.y, Math.max(box.y, at.y - near))
+          : Math.max(at.y, Math.min(box.y + box.h, at.y + near)),
+      },
+      board:  props.board.file,
+      box,
+      isLeft: clientX > innerWidth / 2,
+      isUp,
+    });
   };
   const width = props.board.w * props.zoom;
-  const home = boardFiles(props.job);
-  const src = `${ home }${ encodeURIComponent(props.board.file) }?rev=${ props.board.rev }`;
-
-  useBoardFrame(frame, {
-    home,
-    isLive:   props.isLive,
-    onEscape: () => props.onLive(null),
-    src,
-  });
 
   return (
     <div
@@ -150,8 +190,8 @@ export const Board = (props: BoardProps) => {
           height = { props.board.h }
           // a cover board is a picture: nothing inside it takes Tab or a click until it is live
           inert = { !props.isLive }
-          // same-origin on purpose: the loupe reads the board's document to place the ring
-          sandbox = 'allow-scripts allow-same-origin'
+          // it keeps the lock wherever its script leads it (ADR-0007)
+          sandbox = 'allow-scripts'
           src = { src }
           style = {{ pointerEvents: props.isLive ? 'auto' : 'none' }}
           // out of the tab order until it is live: the board behind the glass takes no keys
@@ -195,24 +235,7 @@ export const Board = (props: BoardProps) => {
 
               return;
             }
-            const { at, element, scale } = spotAt(event);
-            const isUp = event.clientY > innerHeight / 2;
-            const near = LINE_NEAR_PX / scale;
-            if (element)
-              props.onSpot({
-                address: addressAt(element),
-                // beside the element, so its words stay in sight; a tall one has it near the press
-                at:      {
-                  x: at.x,
-                  y: isUp
-                    ? Math.max(element.box.y, at.y - near)
-                    : Math.min(element.box.y + element.box.h, at.y + near),
-                },
-                board:  props.board.file,
-                box:    element.box,
-                isLeft: event.clientX > innerWidth / 2,
-                isUp,
-              });
+            void pressAt(event);
           } }
           // Tab onto a board half under the panel brings it on screen; a pointer press is not a reveal
           onFocus = { (event) => {
@@ -222,10 +245,14 @@ export const Board = (props: BoardProps) => {
           onPointerDown = { (event) => {
             downAt.current = { x: event.clientX, y: event.clientY };
           } }
-          onPointerLeave = { () => setHovered(null) }
+          onPointerLeave = { () => {
+            hoverRef.current.at = undefined;
+            setHovered(null);
+          } }
           onPointerMove = { (event) => {
-            if (props.isPointing)
-              setHovered(spotAt(event).element?.box ?? null);
+            if (!props.isPointing) return;
+            const { at } = spotAt(event);
+            void hoverAt(at.x, at.y);
           } }
         />
       ) }
@@ -301,10 +328,12 @@ interface BoardProps {
   board:       BoardView;
   /** the ones to show on this board */
   comments:    readonly CommentView[];
+  /** where the job's boards are served */
+  files:       string;
   isLive:      boolean;
   /** a click means «comment on this», not «play» */
   isPointing:  boolean;
-  /** the job's name: its boards are served under it */
+  /** its name, for the links of its comments */
   job:         string;
   left:        number;
   /** where he is writing a new comment, and its line */
@@ -325,6 +354,11 @@ interface BoardProps {
   shortTitle:  string | undefined;
   top:         number;
   zoom:        number;
+}
+
+interface Hover {
+  at?:     { x: number; y: number } | undefined;
+  isAsked: boolean;
 }
 
 /** the element he pointed at for a new comment */

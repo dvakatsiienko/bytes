@@ -298,6 +298,7 @@ export const Surface = (props: SurfaceProps) => {
         key = { board.file }
         board = { board }
         comments = { props.comments.filter((one) => one.board === board.file) }
+        files = { props.boardFiles }
         isLive = { liveBoard === board.name }
         isPointing = { isPointing }
         job = { props.job }
@@ -457,6 +458,8 @@ interface Wanted {
 }
 
 interface SurfaceProps {
+  /** where the job's boards are served */
+  boardFiles:  string;
   boards:      readonly BoardView[];
   /** the ones that show a bubble */
   comments:    readonly CommentView[];

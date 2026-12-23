@@ -133,6 +133,7 @@ const Job = (props: JobProps) => {
         ) : null }
         <Section name = 'surface'>
           <Surface
+            boardFiles = { job.boardFiles }
             boards = { job.boards }
             comments = { shownComments(job.comments, openComment, withResolved) }
             framed = { framed }

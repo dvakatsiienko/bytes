@@ -1,239 +1,209 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
-import type { Address, Part } from '../../wire/index.ts';
-import { addressOf, resolve } from '../../wire/index.ts';
-import { drawnParts, pointedAt } from '@/board/drawn.ts';
-import type { Rect } from '@/geometry';
+import type {
+  Address,
+  ElementBox,
+  FromBoard,
+  ToBoard,
+} from '../../wire/index.ts';
+import { heardFrom } from '@/board/heard.ts';
 import { letterOf } from '@/nav';
-import { guardDrops } from '@/pictures';
+import { turnFilesOver } from '@/pictures';
 
 /**
- * A board's frame from the outside: everything vellum does to the document a
- * board runs in, and all it reads there. The frame is of this page's origin.
+ * A board's frame from the outside. It has no origin of its own (ADR-0007), so
+ * vellum's script in it, `src/in-board/`, looks and tells; the board can tell
+ * the same falsely. So it is believed about itself alone, and never answers for him.
  */
-
-/** a board stays itself: its links lead nowhere, and its Esc reaches vellum while it is live */
 export const useBoardFrame = (
   frame: HTMLIFrameElement | null,
-  options: {
-    /** where the job's boards are served from; a frame that left it is sent back to `src` */
-    home:     string;
-    isLive:   boolean;
-    onEscape: () => void;
-    src:      string;
-  },
+  options: BoardFrameOptions,
 ) => {
-  const { home, isLive, src } = options;
-  const handleEscape = useEffectEvent(options.onEscape);
-
-  // the comp's own links go nowhere here: the speak logo points at «/», which is vellum
-  // itself, and a live board that followed it showed a second loupe inside the canvas
-  useEffect(() => {
-    if (!frame) return;
-    const block = (event: Event) => {
-      if (
-        isElementOf(frame, event.target) &&
-        event.target.closest('a[href], form')
-      )
-        event.preventDefault();
-    };
-
-    return onEveryLoad(frame, (doc) => {
-      // a frame that left its board anyway (a script, a redirect) is sent back to it
-      if (!doc.location.pathname.startsWith(home)) {
-        frame.contentWindow?.location.replace(src);
-
-        return undefined;
-      }
-      doc.addEventListener('click', block, true);
-      doc.addEventListener('submit', block, true);
-      // over a live board a file never passes the page itself
-      const unguard = guardDrops(doc);
-
-      return () => {
-        unguard();
-        doc.removeEventListener('click', block, true);
-        doc.removeEventListener('submit', block, true);
-      };
-    });
-  }, [ frame, home, src ]);
-
-  // a live frame has the keyboard, so Esc and vellum's own keys must get out of it too
-  useEffect(() => {
-    const view = frame?.contentWindow;
-    if (!(isLive && frame && view)) return;
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') handleEscape();
-      else passKey(frame, event);
-    };
-    view.addEventListener('keydown', handleKey);
-    frame.focus();
-
-    return () => view.removeEventListener('keydown', handleKey);
-  }, [ frame, isLive ]);
-};
-
-/** a key of vellum's own goes on to the page, unless the board took it or somebody types there */
-const passKey = (frame: HTMLIFrameElement, event: KeyboardEvent) => {
-  const { altKey, code, ctrlKey, key, metaKey, repeat, shiftKey } = event;
-  const isEnter = key === 'Enter';
-  if (
-    event.defaultPrevented ||
-    altKey ||
-    ((metaKey || ctrlKey) && !isEnter) ||
-    !(isEnter || OWN_KEY.test(letterOf(event))) ||
-    (isElementOf(frame, event.target) &&
-      event.target.closest(isEnter ? `${ TYPED_IN }, ${ PRESSED }` : TYPED_IN))
-  )
-    return;
-  const passed = new KeyboardEvent('keydown', {
-    cancelable: true,
-    code,
-    ctrlKey,
-    key,
-    metaKey,
-    repeat,
-    shiftKey,
-  });
-  if (!window.dispatchEvent(passed)) event.preventDefault();
-};
-const OWN_KEY = /^[cjkpr\d?]$/u;
-const TYPED_IN =
-  'input, textarea, select, [contenteditable]:not([contenteditable=false]), [role=textbox]';
-/** what answers Enter by itself */
-const PRESSED = 'a[href], button, summary, [role=button], [tabindex]';
-
-/**
- * The box of one element inside its board, in board px, and it follows the
- * element: late fonts, a panel that opens in a live board, a scroll. The frame is
- * 1:1 with the board, so the rect in the frame's own viewport is the place on the
- * board; what is drawn at that box sits over the comp, never inside it.
- */
-export const useElementBox = (
-  frame: HTMLIFrameElement | null,
-  id: string | undefined,
-) => {
-  const [ box, setBox ] = useState<(ElementBox & { id: string }) | null>(null);
-
-  // a new revision remounts the frame (keyed by rev), so `frame` changes with it
-  useEffect(() => {
-    if (!(id && frame)) {
-      setBox(null);
-
-      return;
-    }
-
-    return onEveryLoad(frame, (doc) =>
-      onEveryLayout(doc, () => {
-        const next = boxOf(doc.getElementById(id));
-        setBox((previous) =>
-          isSameBox(previous, next) && previous?.id === (next ? id : undefined)
-            ? previous
-            : next && { ...next, id },
-        );
-      }),
-    );
-  }, [ frame, id ]);
-
-  return box;
-};
-
-/**
- * The boxes of commented elements, in board px, and the comments whose element is
- * not in the drawn board. The board is read again when its elements changed; the
- * boxes follow every layout. Nothing is called gone before the runtime has drawn.
- */
-export const useMarkBoxes = (
-  frame: HTMLIFrameElement | null,
-  marks: readonly Mark[],
-): Marked => {
+  const { isLive, marks, pinId, src } = options;
+  const [ pin, setPin ] = useState<(ElementBox & { id: string }) | null>(null);
   const [ marked, setMarked ] = useState<Marked>(NOTHING);
-  const readMarks = useEffectEvent(() => marks);
+  /** the last watch it was given: what answers an older one, or a page that is gone, is dropped */
+  const watchRef = useRef(0);
+  const askRef = useRef(0);
+  const asksRef = useRef(
+    new Map<number, (said: Pointed | undefined) => void>(),
+  );
   // a comment's element never changes, so its number says enough
   const numbers = marks.map(({ number }) => number).join(' ');
 
-  useEffect(() => {
-    if (!(numbers && frame)) {
-      setMarked(NOTHING);
-
-      return;
-    }
-
-    return onEveryLoad(frame, (doc) => {
-      const drawnBy = performance.now() + SETTLE_MS;
-      let found = new Map<number, Element | undefined>();
-      let isStale = true;
-      let readAt = 0;
-      const changes = new MutationObserver(() => {
-        isStale = true;
-      });
-      changes.observe(doc, EVERY_CHANGE);
-      const stop = onEveryLayout(doc, () => {
-        const now = performance.now();
-        const isDrawn = now >= drawnBy;
-        // a comp that animates its style changes in every frame, and its elements do not
-        if (isStale && (isDrawn ? now - readAt > READ_MS : true)) {
-          found = elementsOf(doc, readMarks());
-          isStale = false;
-          readAt = now;
-        }
-        const next: Marked = {
-          boxes: new Map(
-            [ ...found ].flatMap(([ number, element ]) => {
-              const box = boxOf(drawnAround(element));
-
-              return box ? [ [ number, box ] as const ] : [];
-            }),
-          ),
-          drawn: isDrawn
-            ? new Map(
-                [ ...found ].map(([ number, element ]) => [ number, !!element ]),
-              )
-            : NOTHING.drawn,
-        };
-        setMarked((before) => (isSameMarked(before, next) ? before : next));
-      });
-
-      return () => {
-        changes.disconnect();
-        stop?.();
-      };
+  const say = (message: ToBoard) =>
+    // it has no origin to name; only its own job's words are in it
+    frame?.contentWindow?.postMessage(message, '*');
+  const watch = () => {
+    watchRef.current += 1;
+    say({
+      is:    'watch',
+      marks: marks.map(({ address, number }) => ({ address, number })),
+      pin:   pinId,
+      watch: watchRef.current,
     });
-  }, [ frame, numbers ]);
+  };
+  const watchAnew = useEffectEvent(watch);
 
-  return marked;
+  const handleBoxes = (said: Extract<FromBoard, { is: 'boxes' }>) => {
+    if (said.watch !== watchRef.current) return;
+    const asked = new Set(marks.map(({ number }) => number));
+    const next: Marked = {
+      boxes: new Map(said.marks.filter(([ number ]) => asked.has(number))),
+      drawn: new Map(said.drawn.filter(([ number ]) => asked.has(number))),
+    };
+    setMarked((before) => (isSameMarked(before, next) ? before : next));
+    const box = pinId === undefined ? null : said.pin;
+    const nextPin = box && pinId !== undefined ? { ...box, id: pinId } : null;
+    setPin((before) =>
+      isSameBox(before, nextPin) && before?.id === nextPin?.id
+        ? before
+        : nextPin,
+    );
+  };
+
+  /** a key out of a board moves or opens and never answers, and only from the board that has his keys */
+  const handleKey = (said: Extract<FromBoard, { is: 'key' }>) => {
+    if (!isLive || document.activeElement !== frame) return;
+    if (said.key === 'Escape') return options.onEscape();
+    const key = letterOf(said);
+    // half a line is open: a move would leave it, or change which ask his next key means
+    if (!MOVES.test(key) || hasHalfLine()) return;
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key, repeat: said.repeat }),
+    );
+  };
+
+  const home = useRef<Home>({ tries: 0 });
+  /** a frame that left its board is sent back to it, each time a little later while it does not stay */
+  const bringBack = () => {
+    const { current } = home;
+    clearTimeout(current.back);
+    clearTimeout(current.stays);
+    current.back = setTimeout(
+      () => frame?.contentWindow?.location.replace(src),
+      current.tries === 0 ? 0 : Math.min(250 * 2 ** current.tries, LONGEST_MS),
+    );
+    current.tries += 1;
+  };
+  const bringBackLate = useEffectEvent(bringBack);
+  const handleHere = (said: Extract<FromBoard, { is: 'here' }>) => {
+    const { current } = home;
+    clearTimeout(current.wait);
+    if (said.path !== new URL(src, location.href).pathname) {
+      // the page it loads now is not the one that is awaited
+      current.isHeard = !said.isLoaded;
+
+      return bringBack();
+    }
+    clearTimeout(current.back);
+    clearTimeout(current.stays);
+    current.stays = setTimeout(() => {
+      current.tries = 0;
+    }, STAYS_MS);
+    // its load is still to come
+    current.isHeard = !said.isLoaded && !current.isLoaded;
+    current.isLoaded = false;
+    watch();
+  };
+
+  const hear = useEffectEvent(({ data, source }: MessageEvent) => {
+    if (!frame || source !== frame.contentWindow) return;
+    const said = heardFrom(data);
+
+    switch (said?.is) {
+      case 'boxes':
+        return handleBoxes(said);
+      case 'element': {
+        const { address, ask, box } = said;
+        const answer = asksRef.current.get(ask);
+        asksRef.current.delete(ask);
+
+        return answer?.(box ? { address, box } : undefined);
+      }
+      case 'files':
+        return isLive ? turnFilesOver(said.isOver) : undefined;
+      case 'here':
+        return handleHere(said);
+      case 'key':
+        return handleKey(said);
+      default:
+        return undefined;
+    }
+  });
+
+  useEffect(() => {
+    if (!frame) return;
+    const { current } = home;
+    const listen = (event: MessageEvent) => hear(event);
+    // every page our script runs in says so before it is loaded; one that does not is no board
+    const handleLoad = () => {
+      if (current.isHeard) {
+        current.isHeard = false;
+
+        return;
+      }
+      current.isLoaded = true;
+      clearTimeout(current.wait);
+      current.wait = setTimeout(() => {
+        current.isLoaded = false;
+        bringBackLate();
+      }, HERE_MS);
+    };
+    window.addEventListener('message', listen);
+    frame.addEventListener('load', handleLoad);
+    frame.contentWindow?.postMessage({ is: 'who' } satisfies ToBoard, '*');
+
+    return () => {
+      window.removeEventListener('message', listen);
+      frame.removeEventListener('load', handleLoad);
+      clearTimeout(current.back);
+      clearTimeout(current.stays);
+      clearTimeout(current.wait);
+      current.isHeard = false;
+      current.isLoaded = false;
+    };
+  }, [ frame ]);
+
+  useEffect(() => {
+    if (frame) watchAnew();
+  }, [ frame, numbers, pinId ]);
+
+  useEffect(() => {
+    if (isLive) frame?.focus();
+  }, [ frame, isLive ]);
+
+  /** the element at a spot of the board, in board px; nothing when it does not say in time */
+  const elementAt = (x: number, y: number, isPress: boolean) =>
+    new Promise<Pointed | undefined>((resolve) => {
+      askRef.current += 1;
+      const ask = askRef.current;
+      const { current } = asksRef;
+      current.set(ask, resolve);
+      setTimeout(() => {
+        current.delete(ask);
+        resolve(undefined);
+      }, ANSWER_MS);
+      say({ ask, is: 'at', isPress, x, y });
+    });
+
+  return { ...marked, elementAt, pin: pinId === undefined ? null : pin };
 };
+
 const NOTHING: Marked = { boxes: new Map(), drawn: new Map() };
-/** a board that changes all the time is read this often at most */
-const READ_MS = 200;
+/** what a key out of a board may do: comment, step, the panel, the keys */
+const MOVES = /^[cjkp?]$/u;
+/** a page that is loaded and has not said by then that it is a board is none */
+const HERE_MS = 400;
+/** a board that stands this long is not one that leaves by itself */
+const STAYS_MS = 5000;
+const LONGEST_MS = 8000;
+const ANSWER_MS = 1000;
 
-/** a closed menu's row or a drawing's title takes no room, so what holds it stands for it */
-const drawnAround = (element: Element | undefined) => {
-  let one: Element | null = element ?? null;
-
-  while (one) {
-    const { height, width } = one.getBoundingClientRect();
-    if (width + height > 0) return one;
-    one = one.parentElement;
-  }
-
-  return null;
-};
-
-const elementsOf = (doc: Document, marks: readonly Mark[]) => {
-  const { body, elementOf } = drawnParts(doc);
-
-  return new Map(
-    marks.map(({ address, number }) => {
-      const found = resolve(body, address);
-
-      return [
-        number,
-        'element' in found ? elementOf.get(found.element) : undefined,
-      ];
-    }),
+const hasHalfLine = () =>
+  [ ...document.querySelectorAll('textarea') ].some(
+    ({ value }) => value.trim() !== '',
   );
-};
 
 const isSameMarked = (one: Marked, other: Marked) =>
   one.boxes.size === other.boxes.size &&
@@ -242,124 +212,6 @@ const isSameMarked = (one: Marked, other: Marked) =>
   [ ...one.boxes ].every(([ number, box ]) =>
     isSameBox(box, other.boxes.get(number) ?? null),
   );
-
-/** the element a pointer means at a spot of the board, in board px; a cover board answers too */
-export const elementAt = (
-  frame: HTMLIFrameElement | null,
-  x: number,
-  y: number,
-): Pointed | undefined => {
-  const doc = frame?.contentDocument;
-  const hit = doc?.elementFromPoint(x, y);
-  if (!(doc && hit)) return undefined;
-  const { partOf } = drawnParts(doc);
-  let element: Element | null = pointedAt(hit);
-
-  while (element && !partOf.has(element)) element = element.parentElement;
-  const part = element && partOf.get(element);
-  const box = boxOf(element);
-
-  return part && box ? { box, part } : undefined;
-};
-
-export const addressAt = (pointed: Pointed): Address => addressOf(pointed.part);
-
-/** `attach` gets the board's document each time one is loaded, and its return runs before the next */
-const onEveryLoad = (
-  frame: HTMLIFrameElement,
-  attach: (doc: Document) => (() => void) | undefined,
-) => {
-  let detach: (() => void) | undefined;
-  const handleLoad = () => {
-    detach?.();
-    const doc = frame.contentDocument;
-    detach =
-      doc && doc.location.href !== 'about:blank' ? attach(doc) : undefined;
-  };
-  frame.addEventListener('load', handleLoad);
-  if (frame.contentDocument?.readyState === 'complete') handleLoad();
-
-  return () => {
-    detach?.();
-    frame.removeEventListener('load', handleLoad);
-  };
-};
-
-/** `read` runs now and in the frame after anything that can move an element; an idle board costs nothing */
-const onEveryLayout = (doc: Document, read: () => void) => {
-  const view = doc.defaultView;
-  if (!view) return undefined;
-  let raf = 0;
-  let movingUntil = performance.now() + SETTLE_MS;
-  const step = () => {
-    read();
-    raf =
-      performance.now() < movingUntil || isMoving(doc)
-        ? requestAnimationFrame(step)
-        : 0;
-  };
-  // a change starts a transition as often as not, and `step` goes on for as long as one lasts
-  const follow = () => {
-    movingUntil = Math.max(movingUntil, performance.now() + MOVE_MS);
-    if (raf === 0) raf = requestAnimationFrame(step);
-  };
-  const changes = new MutationObserver(follow);
-  changes.observe(doc, EVERY_CHANGE);
-
-  // an image's load never gets as far as the window, a resize starts there
-  for (const name of MOVERS) doc.addEventListener(name, follow, LISTEN);
-  view.addEventListener('resize', follow);
-  doc.fonts.addEventListener('loadingdone', follow);
-  step();
-
-  return () => {
-    cancelAnimationFrame(raf);
-    changes.disconnect();
-
-    for (const name of MOVERS) doc.removeEventListener(name, follow, LISTEN);
-    view.removeEventListener('resize', follow);
-    doc.fonts.removeEventListener('loadingdone', follow);
-  };
-};
-const EVERY_CHANGE = {
-  attributes:    true,
-  characterData: true,
-  childList:     true,
-  subtree:       true,
-};
-const MOVERS = [
-  'animationstart',
-  'load',
-  'pointerover',
-  'scroll',
-  'transitionrun',
-] as const;
-const LISTEN = { capture: true, passive: true };
-
-/** something is on its way and will arrive; a spinner that turns for ever is not, nor what a scroll moves */
-const isMoving = (doc: Document) =>
-  doc
-    .getAnimations()
-    .some(
-      ({ effect, playState, timeline }) =>
-        playState === 'running' &&
-        timeline === doc.timeline &&
-        effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY,
-    );
-
-const boxOf = (element: Element | null): ElementBox | null => {
-  if (!element) return null;
-  const { height, left, top, width } = element.getBoundingClientRect();
-
-  return {
-    h: height,
-    radius:
-      Number.parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0,
-    w: width,
-    x: left,
-    y: top,
-  };
-};
 
 const isSameBox = (one: ElementBox | null, other: ElementBox | null) =>
   one === other ||
@@ -371,31 +223,25 @@ const isSameBox = (one: ElementBox | null, other: ElementBox | null) =>
     one.h === other.h &&
     one.radius === other.radius);
 
-/** a node inside the board is of the frame's own realm, never an instance of this page's Element */
-const isElementOf = (
-  frame: HTMLIFrameElement,
-  target: EventTarget | null,
-): target is Element => {
-  // a window carries its realm's constructors; the dom typings list them on globalThis only
-  const view = frame.contentWindow as (Window & typeof globalThis) | null;
-
-  return view !== null && target instanceof view.Element;
-};
-
-/** after a load: the runtime's own render and late fonts */
-const SETTLE_MS = 1500;
-/** after a change: time enough for a transition to start */
-const MOVE_MS = 400;
-
-/** an element's box and corner radius, in board px */
-export interface ElementBox extends Rect {
-  radius: number;
-}
-
 /** a comment, as far as a board has to know it */
 export interface Mark {
   address: Address;
   number:  number;
+}
+
+export interface Pointed {
+  /** for a press alone */
+  address: Address | undefined;
+  box:     ElementBox;
+}
+
+interface BoardFrameOptions {
+  isLive:   boolean;
+  marks:    readonly Mark[];
+  onEscape: () => void;
+  pinId:    string | undefined;
+  /** the board itself; a frame that left it is sent back there */
+  src:      string;
 }
 
 interface Marked {
@@ -404,7 +250,15 @@ interface Marked {
   drawn: ReadonlyMap<number, boolean>;
 }
 
-export interface Pointed {
-  box:  ElementBox;
-  part: Part;
+type Timer = ReturnType<typeof setTimeout>;
+
+interface Home {
+  back?:     Timer;
+  /** the page that loads now said that it is a board */
+  isHeard?:  boolean;
+  /** one is loaded and has said nothing yet */
+  isLoaded?: boolean;
+  stays?:    Timer;
+  tries:     number;
+  wait?:     Timer;
 }

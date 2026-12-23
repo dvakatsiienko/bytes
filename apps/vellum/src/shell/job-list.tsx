@@ -163,7 +163,11 @@ const JobPicture = (props: { job: string; view: JobView | undefined }) => {
           width:  SHEET.w,
           zIndex: -index,
         }}>
-        <BoardPicture board = { board } job = { props.job } width = { SHEET.w } />
+        <BoardPicture
+          board = { board }
+          files = { props.view?.boardFiles ?? '' }
+          width = { SHEET.w }
+        />
       </div>
     );
   });

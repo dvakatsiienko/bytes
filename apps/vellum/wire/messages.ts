@@ -151,6 +151,8 @@ export interface BoardView {
 
 export interface JobView {
   asks:           AskView[];
+  /** where its boards are served, locked in */
+  boardFiles:     string;
   boards:         BoardView[];
   /** the lines of the comments' file that nobody can read, by place */
   brokenComments: readonly string[];

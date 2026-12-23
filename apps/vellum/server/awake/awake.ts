@@ -64,9 +64,9 @@ export const stampOf = (file: string) => {
   }
 };
 
-/** what each answer under a key says: `host` is the server's own, checked before */
-export const lockOf = (host: string, key: string, runtime: string) => {
-  const own = `http://${ host }/awake/${ key }/`;
+/** what each answer says that a board's page or a file of it gets: `host` is the server's own, checked before, and `files` the path that board's files lie under */
+export const lockOf = (host: string, files: string, runtime: string) => {
+  const own = `http://${ host }${ files }`;
 
   return {
     // it has no origin, so to load its own files is a call from somewhere else
@@ -102,13 +102,19 @@ const scriptsOf = (runtime: string) => {
 
 const fromCdn = /https:\/\/cdn\.jsdelivr\.net\/npm\/[\w@./-]+\.js/gu;
 
-/** a board as a frame gets it: one script of ours goes first, in the copy that is served and never in the file */
-export const withOurLine = (html: string, host: string) => {
-  const line = `<script>(${ inBoard.toString() })(${ JSON.stringify([ `http://${ host }`, ESC_FROM_BOARD, DRAWN_IN_BOARD ]) })</script>`;
+/** a board as a frame on a canvas gets it */
+export const withOurLine = (html: string, host: string) =>
+  withScript(
+    html,
+    `<script>(${ inBoard.toString() })(${ JSON.stringify([ `http://${ host }`, ESC_FROM_BOARD, DRAWN_IN_BOARD ]) })</script>`,
+  );
+
+/** one script of ours goes first, in the copy that is served and never in the file */
+export const withScript = (html: string, script: string) => {
   // right behind the doctype: anything that looks like a `<head>` may stand in a comment
   const at = beforeHtml.exec(html)?.[ 0 ].length ?? 0;
 
-  return `${ html.slice(0, at) }${ line }${ html.slice(at) }`;
+  return `${ html.slice(0, at) }${ script }${ html.slice(at) }`;
 };
 
 // each comment ends at its first end, else a row of them is tried in every way there is

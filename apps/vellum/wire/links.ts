@@ -104,9 +104,9 @@ export const homeApi = (home: string, call: string) => {
 export const addedPicture = (home: string, name: string) =>
   homeApi(home, `pictures/${ name }`);
 
-/** where a job's board files are served: the boards ask for their assets beside them */
-export const boardFiles = (job: string) =>
-  `/boards/${ encodeURIComponent(job) }/`;
+/** where a job's board files are served: the boards ask for their assets beside them. The seal is the server's: no other site can make this address up */
+export const boardFiles = (job: string, seal: string) =>
+  `/boards/${ encodeURIComponent(job) }/${ seal }/`;
 
 /** a file of a board that is awake on a canvas, under the key of that wake */
 export const awakePath = (key: string, file: string) =>
