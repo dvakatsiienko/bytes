@@ -28,6 +28,7 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
   let isWriting = false;
   /** the disk took nothing the last time */
   let isRefused = false;
+  let retry: ReturnType<typeof setTimeout> | undefined;
   const listeners = new Set<() => void>();
   let channel: BroadcastChannel | undefined;
 
@@ -154,7 +155,10 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
       isRefused = false;
     } catch {
       isRefused = true;
-      setTimeout(() => void write(), RETRY_MS);
+      retry ??= setTimeout(() => {
+        retry = undefined;
+        void write();
+      }, RETRY_MS);
     }
     isWriting = false;
     tell();
@@ -332,8 +336,11 @@ const joined = <Draft extends Words>(first: Draft, second: Draft): Draft => ({
 /** two states of one line, and both may hold words the other has not */
 const bothOf = <Draft extends Words>(there: Draft, here: Draft): Draft => {
   const both = joined(there, here);
-  if (here.text.startsWith(there.text)) return { ...both, text: here.text };
-  if (there.text.startsWith(here.text)) return { ...both, text: there.text };
+
+  // one of them has it all: it keeps its key, so a press that is on its way with it still empties the line
+  for (const { key, text } of [ here, there ])
+    if (text.startsWith(here.text) && text.startsWith(there.text))
+      return { ...both, key, text };
 
   return both;
 };
