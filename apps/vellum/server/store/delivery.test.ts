@@ -331,6 +331,39 @@ describe('a handover', () => {
     expect(all).toContain('note, changed, before it was «told»: new');
   });
 
+  it('never tells words he changed in a later round before any send', async () => {
+    const say = async (note: string, isReady = true) =>
+      writeAnswer(job, {
+        id:   'ask-1',
+        isReady,
+        note,
+        over: note
+          ? (await firstAsk())?.answer?.notes.map(({ id }) => id)
+          : undefined,
+        pick: null,
+      });
+    const nextRound = (round: number) =>
+      writeAsks(round, [ ask('ask-1', 'x or y?'), ask('ask-2', 'and now?') ]);
+    await say('first try');
+    nextRound(2);
+    await say('told');
+    await sendToDesigner(job);
+    await say('second try');
+    nextRound(3);
+    await say('told anew');
+    await say('', false);
+    await sendToDesigner(job);
+    await say('');
+    await sendToDesigner(job);
+    const all = (await printed()).join('\n');
+    expect(all).not.toContain('try');
+    expect(all).toContain('note: told');
+    expect(all).toContain('note, changed, before it was «told»: told anew');
+    expect((await firstAsk())?.answer?.notes).toMatchObject([
+      { isSent: true, text: 'told anew' },
+    ]);
+  });
+
   it('is not made by a note saved on leaving the line', async () => {
     await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
     await writeAnswer(job, {

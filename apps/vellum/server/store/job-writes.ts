@@ -114,6 +114,7 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
   const standing = standingOf(thread?.replies ?? []);
   const notes = notesIn(thread?.replies ?? []).map(({ id }) => id);
   const over = notes.filter((id) => input.over?.includes(id));
+  const told = over.filter((id) => before.sentReplies.has(id));
   const choice =
     input.pick === null
       ? standing
@@ -150,6 +151,7 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
         question: ask.question,
         ready,
         rev:      revisionOf(html),
+        ...(told.length > 0 ? { told } : {}),
         ...(choice.youDecide ? { youDecide: true } : {}),
       },
     ]);
@@ -281,7 +283,15 @@ const withTakenBack = async (
     const last = thread.replies.at(-1);
 
     return last?.kind === 'answer' && isTakenBackByNote(log, thread, all)
-      ? [{ ...last, ...lineOf('dima', asks.round), note: '', over: undefined }]
+      ? [
+          {
+            ...last,
+            ...lineOf('dima', asks.round),
+            note: '',
+            over: undefined,
+            told: undefined,
+          },
+        ]
       : [];
   });
   if (lines.length === 0) return log;

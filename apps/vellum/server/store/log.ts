@@ -39,6 +39,8 @@ const replySchema = z.discriminatedUnion('kind', [
     ready:     z.boolean(),
     /** the board's revision */
     rev:       z.string(),
+    /** the ones of `over` the designer had by then; written down, for a later handover can sit in an older round's file */
+    told:      z.array(z.string()).optional(),
     /** he leaves the choice to the designer; a field of its own, so no option can be mistaken for it */
     youDecide: z.boolean().optional(),
   }),
@@ -165,8 +167,7 @@ export const foldLog = (messages: readonly Message[]): Log => {
     }
   }
 
-  for (const thread of threads)
-    thread.replies = withoutNotes(thread.replies, messages);
+  for (const thread of threads) thread.replies = withoutNotes(thread.replies);
 
   return {
     delivered,
@@ -182,21 +183,9 @@ export const foldLog = (messages: readonly Message[]): Log => {
  * Words he changed before any handover took them were never said: they go, and only the new ones are left. Words the
  * designer had by then stay as he said them, and `over` keeps their names: that is what makes the new ones a change to tell of.
  */
-const withoutNotes = (
-  replies: readonly Reply[],
-  messages: readonly Message[],
-) => {
+const withoutNotes = (replies: readonly Reply[]) => {
   if (!replies.some((reply) => reply.kind === 'answer' && reply.over))
     return [ ...replies ];
-  /** where each reply stands in the log, and where the handover that took it first */
-  const saidAt = new Map<string, number>();
-  const sentAt = new Map<string, number>();
-
-  for (const [ index, message ] of messages.entries())
-    if (message.kind === 'sent') {
-      for (const id of message.replies)
-        if (!sentAt.has(id)) sentAt.set(id, index);
-    } else if ('id' in message) saidAt.set(message.id, index);
 
   const unsaid = new Set<string>();
   const changed = new Map<string, Reply & { kind: 'answer' }>();
@@ -205,8 +194,7 @@ const withoutNotes = (
     if (reply.kind !== 'answer') continue;
     // the words between were never heard: these change the ones before them
     const over = (reply.over ?? []).flatMap((id) => {
-      if ((sentAt.get(id) ?? Infinity) < (saidAt.get(reply.id) ?? 0))
-        return [ id ];
+      if (reply.told?.includes(id)) return [ id ];
       unsaid.add(id);
 
       return changed.get(id)?.over ?? [];
