@@ -1,0 +1,303 @@
+import { readFileSync } from 'node:fs';
+import { readFile, rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
+
+import type { CanvasEdit } from '../../wire/index.ts';
+import { readCanvas, textOf } from './canvas-file.ts';
+import type { Canvas, CanvasRead } from './canvas-file.ts';
+import {
+  deleteFor,
+  givenBut,
+  logDone,
+  logDropped,
+  logEdit,
+  readEdits,
+} from './edit-log.ts';
+import type { Edits, NewEdit } from './edit-log.ts';
+import { applyEdit, applyUndo, isIn, looseArrows } from './edit.ts';
+import { createVersions } from './versions.ts';
+import { besideOf, swapIf } from './write-whole.ts';
+
+/**
+ * One canvas on disk. The file is git's: whoever changes it is right, and an
+ * edit goes on top of what it holds. The log is ours: an edit is in it before it
+ * is in the file, so a death anywhere loses none and puts none there twice.
+ * Everything runs one after another; one server may hold a canvas, never two.
+ */
+export const createCanvasStore = ({ dir, file, onStep = () => {} }: Place) => {
+  const log = join(dir, 'edits.jsonl');
+  const versions = createVersions(dir);
+  let turn: Promise<unknown> = Promise.resolve();
+  const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
+    const next = turn.then(work);
+    turn = next.catch(() => undefined);
+
+    return next;
+  };
+
+  /** what the file holds; a good one somebody else wrote is seen, and what it took the place of is kept */
+  const look = async (): Promise<Looked> => {
+    let read = await readFileOnce(file);
+
+    // it may be half written this moment, or away between git's delete and its write
+    for (
+      let waited = 0;
+      waited < LATE_MS && isUnfinished(read);
+      waited += STEP_MS
+    ) {
+      await later(STEP_MS);
+      read = await readFileOnce(file);
+    }
+
+    return read;
+  };
+
+  /** puts an edit that is in the log into the file, unless it is there; done over when the file changed under it */
+  const land = async (edit: NewEdit, isNew: boolean): Promise<Landed> => {
+    const { id } = edit.asked;
+    let now = edit;
+
+    for (let tries = 0; tries < TRIES; tries += 1) {
+      const read = await look();
+      if (read.is !== 'good') {
+        const why = whyNot(read);
+        // one from before a death may be in it: that is told once the file can be read
+        if (!isNew) return { is: 'unknown', why };
+        await logDropped(log, id, why);
+
+        return { is: 'refused', why };
+      }
+      if (isIn(read.canvas, now.changes)) {
+        // somebody may have changed more than the edit since: then what they took the place of is kept
+        await finish(id, read.text, 'other');
+
+        return { edit: id, is: 'saved', part: now.part };
+      }
+      await versions.see(read.text, 'other');
+      const made = make(read.canvas, edit.asked, await readEdits(log));
+      if ('refused' in made) {
+        await logDropped(log, id, made.refused);
+
+        return { is: 'refused', why: made.refused };
+      }
+      if (!isDeepStrictEqual(made.edit.changes, now.changes))
+        await logEdit(log, made.edit);
+      now = made.edit;
+      const text = textOf(made.canvas);
+      const isSwapped = await swapIf(
+        file,
+        text,
+        () => textNow(file) === read.text,
+        () => onStep('before the swap'),
+      );
+      if (!isSwapped) continue;
+      await onStep('after the swap');
+      await finish(id, text, 'us');
+
+      return { edit: id, is: 'saved', part: now.part };
+    }
+    const why = 'the file changes faster than an edit gets in';
+    await logDropped(log, id, why);
+
+    return { is: 'refused', why };
+  };
+
+  const finish = async (id: string, text: string, by: 'other' | 'us') => {
+    await logDone(log, id);
+    await onStep('after the mark');
+    await versions.see(text, by);
+  };
+
+  /** the edits a death left between the log and the mark, oldest first */
+  const settle = async () => {
+    for (const edit of (await readEdits(log)).values())
+      if (edit.is === 'open') await land(edit, false);
+  };
+
+  return {
+    edit: (asked: CanvasEdit): Promise<Landed> =>
+      inTurn(async () => {
+        await settle();
+        const edits = await readEdits(log);
+        const known = edits.get(asked.id);
+        if (known) {
+          if (!isDeepStrictEqual(known.asked, asked))
+            return {
+              is:  'refused',
+              why: `${ asked.id } is the id of another edit`,
+            };
+          if (known.is === 'done')
+            return { edit: asked.id, is: 'saved', part: known.part };
+          if (known.is === 'dropped') return { is: 'refused', why: known.why };
+
+          return { is: 'unknown', why: whyNot(await look()) };
+        }
+        const read = await look();
+        if (read.is !== 'good') return { is: 'refused', why: whyNot(read) };
+        const made = make(read.canvas, asked, edits);
+        if ('refused' in made) return { is: 'refused', why: made.refused };
+        await onStep('before the log');
+        await logEdit(log, made.edit);
+        await onStep('after the log');
+
+        return land(made.edit, true);
+      }),
+    /** puts a kept drawing into the file; what stood there is kept, so this can be taken back too */
+    giveBack: (name: string): Promise<GivenBack> =>
+      inTurn(async () => {
+        const read = await look();
+        if (read.is === 'newer') return { refused: whyNot(read) };
+        const now = 'text' in read ? read.text : undefined;
+        const version = (await versions.list(now)).find(
+          (one) => one.name === name,
+        );
+        if (!version) return { refused: `there is no kept drawing ${ name }` };
+        if (version.parts === undefined)
+          return { refused: `${ name } was broken when it was put away` };
+        const last = await versions.last();
+        if (last !== undefined && last !== now && last !== version.text)
+          await versions.keep(last);
+        if (now?.trim()) await versions.keep(now);
+        const isSwapped = await swapIf(
+          file,
+          version.text,
+          () => textNow(file) === now,
+          () => onStep('before the swap'),
+        );
+        if (!isSwapped)
+          return { refused: 'the file changed this moment: look again' };
+        await versions.see(version.text, 'us');
+
+        return { parts: version.parts };
+      }),
+    /** the file, and what is drawn of it: the last good drawing while it holds none */
+    read: () =>
+      inTurn(async () => {
+        const read = await look();
+        if (read.is === 'good') await versions.see(read.text, 'other');
+        const last = readCanvas((await versions.last()) ?? '');
+        const drawn = last.is === 'good' ? last.canvas : undefined;
+
+        return { drawn, file: read, loose: drawn ? looseArrows(drawn) : [] };
+      }),
+    /** once, when a server starts */
+    start: () =>
+      inTurn(async () => {
+        await rm(besideOf(file), { force: true });
+        await settle();
+      }),
+    versions: () =>
+      inTurn(async () => {
+        const read = await look();
+
+        return versions.list('text' in read ? read.text : undefined);
+      }),
+  };
+};
+
+const make = (
+  canvas: Canvas,
+  asked: CanvasEdit,
+  edits: Edits,
+): { canvas: Canvas; edit: NewEdit } | { refused: string } => {
+  if (asked.does !== 'undo') {
+    const made = applyEdit(canvas, asked, givenBut(edits, asked.id));
+
+    return 'refused' in made
+      ? made
+      : {
+          canvas: made.canvas,
+          edit:   { asked, changes: made.changes, part: made.part },
+        };
+  }
+  const taken = deleteFor(edits, asked);
+  if ('refused' in taken) return taken;
+  const { asked: undone, changes, part } = taken.found;
+  const made = applyUndo(canvas, part, changes);
+
+  return 'refused' in made
+    ? made
+    : {
+        canvas: made.canvas,
+        edit:   { asked, changes: made.changes, part, undoes: undone.id },
+      };
+};
+
+const readFileOnce = async (file: string): Promise<Looked> => {
+  const bytes = await readFile(file).catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT') return undefined;
+    throw error;
+  });
+  if (!bytes) return { is: 'gone' };
+  const text = bytes.toString('utf8');
+
+  // written back it would not be the same file
+  return Buffer.from(text).equals(bytes)
+    ? { ...readCanvas(text), text }
+    : { is: 'broken', text, why: 'it is not utf-8 text' };
+};
+
+const textNow = (file: string) => {
+  try {
+    return readFileSync(file, 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    throw error;
+  }
+};
+
+const isUnfinished = ({ is }: Looked) => is !== 'good' && is !== 'newer';
+
+/** why no edit goes in, in words */
+const whyNot = (read: Looked) => {
+  switch (read.is) {
+    case 'good':
+      return 'the file changed this moment: send it again';
+    case 'gone':
+      return 'its file is gone';
+    case 'empty':
+      return 'its file is empty';
+    case 'broken':
+      return `its file is broken: ${ read.why }`;
+    case 'newer':
+      return `its file is of version ${ read.version }, newer than this vellum`;
+    default:
+      return read satisfies never;
+  }
+};
+
+const later = (ms: number) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
+const TRIES = 5;
+const LATE_MS = 300;
+const STEP_MS = 50;
+
+/** where a check may stop a server or change the file under it */
+export type Step =
+  | 'after the log'
+  | 'after the mark'
+  | 'after the swap'
+  | 'before the log'
+  | 'before the swap';
+
+interface Place {
+  /** this canvas's own folder in the store: its log and its kept drawings */
+  dir:     string;
+  file:    string;
+  onStep?: ((step: Step) => Promise<void> | void) | undefined;
+}
+
+export type Looked = { is: 'gone' } | (CanvasRead & { text: string });
+
+export type Landed =
+  | { edit: string; is: 'saved'; part: string }
+  /** it is not in the file and never will be */
+  | { is: 'refused'; why: string }
+  /** a death came between, and the file can't tell right now */
+  | { is: 'unknown'; why: string };
+
+type GivenBack = { parts: number } | { refused: string };

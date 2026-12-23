@@ -1,0 +1,211 @@
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { beforeEach, expect, it } from 'vitest';
+
+import type { CanvasEdit } from '../../wire/index.ts';
+import { readCanvas, textOf } from './canvas-file.ts';
+import { createCanvasStore } from './canvas-store.ts';
+import type { Step } from './canvas-store.ts';
+
+/** what a server's death leaves is all on disk, so one that stops at a step and is made anew stands for it; real kills: `canvas-kills.mjs` */
+
+let root = '';
+let file = '';
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), 'vellum-canvas-'));
+  mkdirSync(join(root, 'repo'));
+  file = join(root, 'repo/map.canvas.json');
+  write(box('b1'));
+});
+
+const open = (onStep?: (step: Step) => void) =>
+  createCanvasStore({ dir: join(root, 'store/map'), file, onStep });
+const dyingAt = (at: Step) =>
+  open((step) => {
+    if (step === at) throw new Error('killed');
+  });
+const box = (id: string, text = id) =>
+  `"${ id }": {"at":[0,0],"size":[240,72],"text":"${ text }"},`;
+const textWith = (...lines: string[]) =>
+  [ '{', ...lines, '"version": 1', '}', '' ].join('\n');
+const write = (...lines: string[]) => writeFileSync(file, textWith(...lines));
+const now = () => readFileSync(file, 'utf8');
+const texts = () => {
+  const read = readCanvas(now());
+
+  return read.is === 'good'
+    ? [ ...read.canvas ].map(([ id, { text }]) => `${ id } ${ text }`)
+    : read.is;
+};
+const add = (id: string): CanvasEdit => ({
+  does: 'add',
+  id,
+  kind: 'box',
+  part: { at: [ 0, 0 ], size: [ 240, 72 ], text: id },
+});
+
+it.each<Step>([
+  'after the log',
+  'before the swap',
+  'after the swap',
+  'after the mark',
+])('has an edit once, by its first number, after a death %s', async (step) => {
+  await expect(dyingAt(step).edit(add('new'))).rejects.toThrow('killed');
+  const store = open();
+  await store.start();
+  expect(texts()).toEqual([ 'b1 b1', 'b2 new' ]);
+  expect(await store.edit(add('new'))).toEqual({
+    edit: 'new',
+    is:   'saved',
+    part: 'b2',
+  });
+  expect(texts()).toEqual([ 'b1 b1', 'b2 new' ]);
+  expect(readdirSync(join(root, 'repo'))).toEqual([ 'map.canvas.json' ]);
+});
+
+it('puts the edit on top of what a checkout brought between the look and the swap', async () => {
+  let isOut = false;
+  const store = open((step) => {
+    if (step !== 'before the swap' || isOut) return;
+    isOut = true;
+    write(box('b1', 'theirs'), box('b2', 'theirs too'));
+  });
+  // b2 is taken by then, so it gets another number and overwrites nobody
+  expect(await store.edit(add('mine'))).toMatchObject({ part: 'b3' });
+  expect(texts()).toEqual([ 'b1 theirs', 'b2 theirs too', 'b3 mine' ]);
+});
+
+it('never puts a saved edit back, nor gives its number again, after a checkout to before it', async () => {
+  const before = now();
+  await open().edit(add('first'));
+  writeFileSync(file, before);
+  const store = open();
+  await store.start();
+  expect(now()).toBe(before);
+  expect(await store.edit(add('second'))).toMatchObject({ part: 'b3' });
+  expect(texts()).toEqual([ 'b1 b1', 'b3 second' ]);
+});
+
+it('gives back the last delete, once, also after a restart', async () => {
+  write(box('b1'), box('b2'), '"a1": {"from":"b1","to":"b2"},');
+  const store = open();
+  await store.edit({ does: 'delete', id: 'gone', part: 'b2' });
+  expect(await open().edit({ does: 'undo', id: 'back' })).toMatchObject({
+    part: 'b2',
+  });
+  expect(texts()).toEqual([ 'b1 b1', 'b2 b2', 'a1 undefined' ].toSorted());
+  expect(await store.edit({ does: 'undo', id: 'again' })).toEqual({
+    is:  'refused',
+    why: 'there is no delete to undo',
+  });
+  expect(await store.edit({ does: 'undo', edit: 'gone', id: 'named' })).toEqual(
+    { is: 'refused', why: 'gone was undone already' },
+  );
+});
+
+it.each([
+  [ 'broken', '{ "b1": <<<<<<<', 'broken' ],
+  [ 'empty', '', 'empty' ],
+  [ 'newer', '{ "version": 2 }', 'version 2' ],
+  [ 'of other bytes', Buffer.from([ 0x7b, 0xff, 0x7d ]), 'utf-8' ],
+])(
+  'writes no byte into a file that is %s, and says so',
+  async (_what, held, why) => {
+    writeFileSync(file, held);
+    const said = await open().edit(add('new'));
+    expect(said).toMatchObject({
+      is:  'refused',
+      why: expect.stringContaining(why) as string,
+    });
+    expect(readFileSync(file)).toEqual(Buffer.from(held));
+
+    // and the page keeps the last good one, which names an arrow that ends on nothing
+    write(box('b1'), '"a1": {"from":"b1","to":"b7"},');
+    await open().read();
+    writeFileSync(file, held);
+    const { drawn, file: found, loose } = await open().read();
+    expect([ found.is === 'good', drawn?.size, loose ]).toEqual([
+      false,
+      2,
+      [{ id: 'a1', lost: 'b7' }],
+    ]);
+  },
+);
+
+it('makes no file that is gone, and tells what it can of an edit a death cut off', async () => {
+  await expect(dyingAt('before the swap').edit(add('cut'))).rejects.toThrow();
+  const before = now();
+  rmSync(file);
+  const store = open();
+  await store.start();
+  expect(await store.edit(add('new'))).toMatchObject({ is: 'refused' });
+  expect(await store.edit(add('cut'))).toMatchObject({ is: 'unknown' });
+  expect(readdirSync(join(root, 'repo'))).toEqual([]);
+  writeFileSync(file, before);
+  expect(await store.edit(add('cut'))).toMatchObject({ is: 'saved' });
+  expect(texts()).toEqual([ 'b1 b1', 'b2 cut' ]);
+});
+
+it('waits for a file that is being written this moment', async () => {
+  const whole = now();
+  writeFileSync(file, '');
+  setTimeout(() => writeFileSync(file, whole), 80);
+  expect(await open().edit(add('new'))).toMatchObject({ is: 'saved' });
+});
+
+it('gives back a drawing a checkout wiped, and what stood there since', async () => {
+  const store = open();
+  await store.edit(add('drawn'));
+  const drawn = now();
+  write(box('b1', 'other branch'));
+  await store.read();
+  const [ kept ] = await store.versions();
+  expect(kept?.text).toBe(drawn);
+  expect(await store.giveBack(kept?.name ?? '')).toEqual({ parts: 2 });
+  expect(now()).toBe(drawn);
+  expect((await store.versions())[ 0 ]?.text).toContain('other branch');
+
+  // a branch without it: nothing took its place, and it is there to give back all the same
+  rmSync(file);
+  expect(await store.giveBack('last')).toEqual({ parts: 2 });
+  expect(now()).toBe(drawn);
+});
+
+it('keeps twenty drawings, none twice', async () => {
+  const store = open();
+
+  for (let turn = 1; turn <= 25; turn += 1) {
+    write(box('b1', String(turn)));
+    await store.read();
+  }
+
+  for (const back of [ '20', 'now' ]) {
+    write(box('b1', back));
+    await store.read();
+  }
+  const kept = (await store.versions()).map(({ text }) => text);
+  expect([ kept.length, new Set(kept).size ]).toEqual([ 20, 20 ]);
+});
+
+it('refuses an id that stands for another edit', async () => {
+  const store = open();
+  await store.edit(add('one'));
+  expect(
+    await store.edit({ does: 'delete', id: 'one', part: 'b1' }),
+  ).toMatchObject({ is: 'refused' });
+  expect(texts()).toHaveLength(2);
+});
+
+it('writes a file the way the next edit leaves it alone', async () => {
+  await open().edit(add('new'));
+  const read = readCanvas(now());
+  expect(read.is === 'good' && textOf(read.canvas)).toBe(now());
+});

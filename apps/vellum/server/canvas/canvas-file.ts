@@ -12,7 +12,7 @@ import type {
  * too, changes that line alone. No disk in here.
  */
 
-export const VERSION = 1;
+const VERSION = 1;
 
 export const textOf = (canvas: Canvas) =>
   [

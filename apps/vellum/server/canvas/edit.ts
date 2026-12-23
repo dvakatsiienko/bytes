@@ -147,11 +147,14 @@ export const placeOf = (canvas: Canvas, id: string): [number, number] => {
   return [ x, y ];
 };
 
-/** the highest number of each kind, of two such lists or of a canvas and one */
-export const highestOf = (canvas: Canvas, before: Highest = {}): Highest => {
+/** the highest number of each kind among these ids and the ones before */
+export const highestOf = (
+  ids: Iterable<string>,
+  before: Highest = {},
+): Highest => {
   const highest = { ...before };
 
-  for (const id of canvas.keys()) {
+  for (const id of ids) {
     const kind = kindOf(id);
     highest[ kind ] = Math.max(highest[ kind ] ?? 0, numberOf(id));
   }
@@ -166,7 +169,9 @@ const nextNumber = (canvas: Canvas, kind: Kind, highest: Highest) => {
     .filter((id) => kindOf(id) === kind)
     .map(numberOf);
 
-  return 1 + Math.max(0, highestOf(canvas, highest)[ kind ] ?? 0, ...named);
+  return (
+    1 + Math.max(0, highestOf(canvas.keys(), highest)[ kind ] ?? 0, ...named)
+  );
 };
 
 /** the part itself, and all that sits in it at any depth */

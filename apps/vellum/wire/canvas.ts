@@ -55,6 +55,8 @@ export const partShapes = {
   text:    z.strictObject(placed),
 } as const satisfies Record<Kind, z.ZodType>;
 
+export const canvasPart = z.union(Object.values(partShapes));
+
 /** made by the one who asks: the same edit sent again is done once */
 const id = z.string().min(1).max(80);
 

@@ -1,0 +1,50 @@
+import { renameSync } from 'node:fs';
+import { chmod, open, rename, rm, stat } from 'node:fs/promises';
+import { basename, dirname, join } from 'node:path';
+
+/** the text is on the disk under a second name before it takes the file's place, so a death leaves the one or the other, whole */
+export const writeWhole = async (path: string, text: string) => {
+  const made = await makeBeside(path, text);
+  await rename(made, path);
+};
+
+/** the same, but the last look and the swap have nothing between them; false when `isStill` says no */
+export const swapIf = async (
+  path: string,
+  text: string,
+  isStill: () => boolean,
+  beforeLook: () => Promise<void> | void,
+) => {
+  const made = await makeBeside(path, text);
+  await beforeLook();
+  if (!isStill()) {
+    await rm(made);
+
+    return false;
+  }
+  renameSync(made, path);
+
+  return true;
+};
+
+/** one name for a file, so what a death left there is written over by the next */
+export const besideOf = (path: string) =>
+  join(dirname(path), `.${ basename(path) }.new`);
+
+const makeBeside = async (path: string, text: string) => {
+  const made = besideOf(path);
+  const mode = await stat(path).then(
+    (found) => found.mode,
+    () => undefined,
+  );
+  const handle = await open(made, 'w');
+  try {
+    await handle.writeFile(text);
+    await handle.sync();
+  } finally {
+    await handle.close();
+  }
+  if (mode !== undefined) await chmod(made, mode);
+
+  return made;
+};

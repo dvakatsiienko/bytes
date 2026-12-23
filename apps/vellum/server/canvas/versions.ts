@@ -1,0 +1,105 @@
+import { mkdir, readdir, readFile, rm, stat } from 'node:fs/promises';
+import { join } from 'node:path';
+
+import { readCanvas } from './canvas-file.ts';
+import { writeWhole } from './write-whole.ts';
+
+/**
+ * The drawings git or a hand took the place of. `last` is what the file held
+ * when it was last read or written here; once it holds something else, `last`
+ * goes to the kept ones first, twenty of them, no text twice.
+ */
+export const createVersions = (dir: string) => {
+  const lastPath = join(dir, 'last.canvas.json');
+  const keptDir = join(dir, 'kept');
+  const pathOf = (number: number) => join(keptDir, `${ number }.canvas.json`);
+
+  const last = () => textAt(lastPath);
+  const numbers = async () =>
+    (await readdir(keptDir).catch(() => []))
+      .flatMap((name) => {
+        const number = /^(?<number>\d+)\.canvas\.json$/u.exec(name)?.groups
+          ?.number;
+
+        return number === undefined ? [] : [ Number(number) ];
+      })
+      .toSorted((a, b) => b - a);
+
+  const keep = async (text: string) => {
+    const before = await numbers();
+    await mkdir(keptDir, { recursive: true });
+    await writeWhole(pathOf((before[ 0 ] ?? 0) + 1), text);
+    const texts = await Promise.all(
+      before.map(async (number) => ({
+        number,
+        text: await textAt(pathOf(number)),
+      })),
+    );
+    // the same drawing again, as a branch that comes and goes brings it, takes no second place
+    const others = texts.filter((one) => one.text !== text);
+    const gone = [
+      ...texts.filter((one) => one.text === text),
+      ...others.slice(KEPT - 1),
+    ];
+    await Promise.all(gone.map(({ number }) => rm(pathOf(number))));
+  };
+
+  return {
+    keep,
+    last,
+    /** newest first; `now` is what the file holds, which needs no giving back */
+    list: async (now: string | undefined): Promise<Version[]> => {
+      const kept = await Promise.all(
+        (await numbers()).map(async (number) => ({
+          name: String(number),
+          path: pathOf(number),
+        })),
+      );
+      const all = await Promise.all(
+        [{ name: 'last', path: lastPath }, ...kept ].map(
+          async ({ name, path }) => {
+            const text = await textAt(path);
+            if (text === undefined || text === now) return [];
+            const read = readCanvas(text);
+
+            return [
+              {
+                at:    (await stat(path)).mtime.toISOString(),
+                name,
+                parts: read.is === 'good' ? read.canvas.size : undefined,
+                text,
+              },
+            ];
+          },
+        ),
+      );
+
+      return all.flat();
+    },
+    /** what the file holds now, by our own edit or by somebody else's hand */
+    see: async (text: string, by: 'other' | 'us') => {
+      const before = await last();
+      if (before === text) return;
+      if (before !== undefined && by === 'other') await keep(before);
+      await mkdir(dir, { recursive: true });
+      await writeWhole(lastPath, text);
+    },
+  };
+};
+
+const textAt = (path: string) =>
+  readFile(path, 'utf8').catch((error: NodeJS.ErrnoException) => {
+    if (error.code === 'ENOENT') return undefined;
+    throw error;
+  });
+
+const KEPT = 20;
+
+export interface Version {
+  at:    string;
+  /** what gives it back: `last`, or its number */
+  name:  string;
+  /** none in one that was broken when it was put away */
+  parts: number | undefined;
+  text:  string;
+}

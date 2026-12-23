@@ -1,0 +1,138 @@
+import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { basename } from 'node:path';
+import { z } from 'zod';
+
+import { canvasEdit, canvasPart, partId } from '../../wire/index.ts';
+import type { CanvasEdit } from '../../wire/index.ts';
+import { appendLines, parseLines } from '../lines/index.ts';
+import { highestOf } from './edit.ts';
+import type { Change } from './edit.ts';
+
+/**
+ * The edits of one canvas, in the order they were asked for: a line before an
+ * edit goes into the file, and one after. Without the second nobody knows
+ * whether the first got there, so the file is asked. Lines are only added.
+ */
+
+const line = { at: z.string(), id: z.string() };
+const lineSchema = z.discriminatedUnion('kind', [
+  /** a second one for the same edit: the file had changed, and this is what it makes of the new one */
+  z.object({
+    ...line,
+    asked:   canvasEdit,
+    changes: z.array(
+      z.object({
+        after:  canvasPart.optional(),
+        before: canvasPart.optional(),
+        id:     partId,
+      }),
+    ),
+    kind:   z.literal('edit'),
+    /** the part it was asked for */
+    part:   partId,
+    /** the edit id of the delete an undo gives back */
+    undoes: z.string().optional(),
+  }),
+  /** it is in the file; whatever the file becomes later, it is never put there again */
+  z.object({ ...line, edit: z.string(), kind: z.literal('done') }),
+  z.object({
+    ...line,
+    edit: z.string(),
+    kind: z.literal('dropped'),
+    why:  z.string(),
+  }),
+]);
+
+export const readEdits = async (path: string): Promise<Edits> => {
+  const text = await readFile(path, 'utf8').catch(
+    (error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return '';
+      throw error;
+    },
+  );
+  const edits = new Map<string, Edit>();
+
+  for (const said of parseLines([{ name: basename(path), text }], lineSchema)
+    .messages) {
+    if (said.kind === 'edit') {
+      const { asked, changes, part, undoes } = said;
+      edits.set(asked.id, { asked, changes, is: 'open', part, undoes });
+      continue;
+    }
+    const edit = edits.get(said.edit);
+    if (!edit) continue;
+    edits.set(
+      said.edit,
+      said.kind === 'done'
+        ? { ...edit, is: 'done' }
+        : { ...edit, is: 'dropped', why: said.why },
+    );
+  }
+
+  return edits;
+};
+
+export const logEdit = (path: string, edit: NewEdit) =>
+  append(path, { ...edit, kind: 'edit' });
+export const logDone = (path: string, edit: string) =>
+  append(path, { edit, kind: 'done' });
+export const logDropped = (path: string, edit: string, why: string) =>
+  append(path, { edit, kind: 'dropped', why });
+
+/** the highest numbers ever given, but for one edit's own: done again, it may have its first number back */
+export const givenBut = (edits: Edits, id: string) =>
+  highestOf(
+    [ ...edits ].flatMap(([ other, { changes }]) =>
+      other === id ? [] : changes.map((change) => change.id),
+    ),
+  );
+
+/** the delete an undo means: the one it names, else the last one nobody gave back */
+export const deleteFor = (
+  edits: Edits,
+  { edit: named, id }: { edit?: string | undefined; id: string },
+): { found: Edit } | { refused: string } => {
+  const isBack = (delete_: string) =>
+    [ ...edits.values() ].some(
+      ({ asked, is, undoes }) =>
+        undoes === delete_ && is === 'done' && asked.id !== id,
+    );
+  if (named === undefined) {
+    const found = [ ...edits.values() ].findLast(
+      ({ asked, is }) =>
+        asked.does === 'delete' && is === 'done' && !isBack(asked.id),
+    );
+
+    return found ? { found } : { refused: 'there is no delete to undo' };
+  }
+  const found = edits.get(named);
+  if (!found || found.is !== 'done')
+    return { refused: `there is no edit ${ named }` };
+  if (found.asked.does !== 'delete')
+    return { refused: `${ named } deleted nothing` };
+
+  return isBack(named) ? { refused: `${ named } was undone already` } : { found };
+};
+
+const append = (path: string, said: object) =>
+  appendLines(path, [
+    { at: new Date().toISOString(), id: randomUUID(), ...said },
+  ]);
+
+export type Edits = ReadonlyMap<string, Edit>;
+
+export interface NewEdit {
+  asked:   CanvasEdit;
+  changes: readonly Change[];
+  part:    string;
+  undoes?: string | undefined;
+}
+
+export type Edit = NewEdit &
+  (
+    | { is: 'done' }
+    | { is: 'dropped'; why: string }
+    /** nobody wrote down whether it got into the file */
+    | { is: 'open' }
+  );

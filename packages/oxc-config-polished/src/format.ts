@@ -66,6 +66,8 @@ export const format = {
   ignorePatterns:  [
     '**/{.generated,_generated,generated}/**',
     '**/next-env.d.ts',
+    // vellum writes a part a line, so a change of one is a diff of one
+    '**/*.canvas.json',
   ],
   sortImports: {
     customGroups:    importGroups,
