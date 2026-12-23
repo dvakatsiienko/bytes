@@ -33,7 +33,7 @@ export const linksIn = (text: string): WordPart[] => {
   return parts;
 };
 
-/** an agent's words stay; when they name a site that is not the one they lead to, the real one stands beside them */
+/** an agent's words stay; when they name a site that is not the one they lead to, the real one stands before them, where no cut hides it */
 const named = (said: string, href: string) => {
   // a mark that turns the reading way round would turn the site beside them too
   const words = said.replaceAll(TURNS, '').trim();
@@ -43,7 +43,7 @@ const named = (said: string, href: string) => {
     [ host, hostname ].map(bareSite).includes(site),
   )
     ? words
-    : `${ words } (${ bareSite(host) })`;
+    : `(${ bareSite(host) }) ${ words }`;
 };
 const TURNS = /[\p{Cc}\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu;
 
@@ -53,16 +53,21 @@ const sitesIn = (words: string) =>
     .replaceAll(THIN_BY_DOT, '')
     .normalize('NFKC')
     .replaceAll(/[\p{Default_Ignorable_Code_Point}\p{Cf}]/gu, '')
-    .replaceAll(DOT_LIKE, '.')
+    // letters of far alphabets that are dots to the eye
+    .replaceAll(/[ꓸꞏ]/gu, '·')
+    .replaceAll(BY_DOT, '')
+    .replaceAll(/\s\.(?=\p{L}{2})/gu, '.')
+    .replaceAll(BETWEEN, (run) => (/^\p{M}+$/u.test(run) ? run : '.'))
     .split(/[^\p{L}\p{N}\p{M}_.:-]+|\.{2,}|:(?!\d)/u)
     .map((name) => name.replaceAll(/^[_.:-]+|(?<![_.:-])[_.:-]+$/gu, ''))
     .filter((name) => IS_SITE.test(name) && !NO_SITE.test(name))
     .map((name) => bareSite(URL.parse(`http://${ name }`)?.host ?? name));
 const THIN_BY_DOT =
   /[\u2000-\u200A\u202F\u205F](?=\p{Po})|(?<=\p{Po})[\u2000-\u200A\u202F\u205F]/gu;
-/** any small mark between two letters that parts no sentence, and a space before a dot */
-const DOT_LIKE =
-  /(?<=[\p{L}\p{N}])(?:(?![\p{ASCII}…‥、，；：！？،؛¿¡§¶†‡])\p{Po}|[∙⋅ꓸꞏ])(?=\p{L}{2})|\s\.(?=\p{L}{2})/gu;
+/** a mark that is no letter and parts no sentence: right by a dot it is drawn on it, between two letters it is read as one */
+const ODD = String.raw`[^\p{L}\p{ASCII}«»„“”‘’…‥—–、，；：！？،؛]`;
+const BY_DOT = new RegExp(`(?<!${ ODD })${ ODD }+(?=\\.)|(?<=\\.)${ ODD }+`, 'gu');
+const BETWEEN = new RegExp(String.raw`(?<=[\p{L}\d])${ ODD }+(?=\p{L}{2})`, 'gu');
 const IS_SITE =
   /^localhost(?::\d+)?$|^\d+(?:\.\d+){3}(?::\d+)?$|\.\p{L}[\p{L}\p{N}\p{M}-]+(?::\d+)?$/iu;
 /** no site ends in one of these */

@@ -63,7 +63,7 @@
 - ✅ a link opens beside vellum
   - given `[try](https://…)`, a bare web address or one with no `http` in front, `localhost:5181/boards/cv/try.html`, `192.168.1.5:5181/x`, `my-app.vercel.app`, in a question, its why, a note he gave, a comment, an answer or a resolve line, on a board or on a drawing
   - then the first shows as the one word, the others as the site and the end of the way, the middle left out; under a resting mouse, or with the focus, the whole address shows
-  - and a word that names another site has the real one beside it, «github.com (evil.dev)»; every other word stands alone, as the agent wrote it
+  - and a word that names another site has the real one before it, «(evil.dev) github.com»; every other word stands alone, as the agent wrote it
   - when dima presses it, or Enter on it
   - then it opens in a new tab that knows nothing of vellum, and nothing is picked, ticked or opened; words he half typed on a comment stay in their line, however long he reads there
   - and a file's name stays text, `ask.tsx:136` or `try.html`, and so does an address that is not http or https; an agent reads the words as they were written

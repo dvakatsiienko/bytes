@@ -69,7 +69,7 @@ it.each([
   [
     '[https://github.com](https://evil.dev/x) [see](https://evil.dev/x)',
     [
-      { 'https://evil.dev/x': 'https://github.com (evil.dev)' },
+      { 'https://evil.dev/x': '(evil.dev) https://github.com' },
       ' ',
       { 'https://evil.dev/x': 'see' },
     ],
@@ -122,23 +122,29 @@ it.each([
   'github\u2E31com',
   'github\u16EBcom',
   'github\u0701com',
+  'github.\u0332com/login',
+  'github\u0332·com',
+  'github\u0660com',
+  'github\u06F0com',
+  'github.\u2028com',
+  'github\u{1F784}com',
   'evil.example:8080',
   'localhost:5181',
-])('says where it leads beside a word that names another site: %s', (word) => {
+])('says where it leads before a word that names another site: %s', (word) => {
   expect(seen(`[${ word }](https://evil.example/x)`)).toEqual([
-    { 'https://evil.example/x': `${ word } (evil.example)` },
+    { 'https://evil.example/x': `(evil.example) ${ word }` },
   ]);
 });
 
 it('tells two ports of one host apart', () => {
   expect(seen('[localhost:5181](http://localhost:9999/a)')).toEqual([
-    { 'http://localhost:9999/a': 'localhost:5181 (localhost:9999)' },
+    { 'http://localhost:9999/a': '(localhost:9999) localhost:5181' },
   ]);
 });
 
 it('lets no mark turn the site beside a word round', () => {
   expect(seen('[\u202Emoc.buhtig](https://evil.example/x)')).toEqual([
-    { 'https://evil.example/x': 'moc.buhtig (evil.example)' },
+    { 'https://evil.example/x': '(evil.example) moc.buhtig' },
   ]);
 });
 
@@ -153,6 +159,9 @@ it.each([
   'the x.dev page.',
   'server.log:12, index.vue',
   'one、two · three',
+  'кава і їжа',
+  'it’s «all» — or not…',
+  'try 🙂 it',
   'at 12:30 (all)',
 ])('keeps the words of an agent: %s', (word) => {
   expect(seen(`[${ word }](https://x.dev/a)`)).toEqual([
@@ -247,6 +256,8 @@ it('reads a long text with no space in it at once', () => {
     `[${ '1.'.repeat(20_000) }](https://x.dev)`,
     'https://a.com/,'.repeat(3000),
     `https://a${ ','.repeat(40_000) }x`,
+    `[a${ '·'.repeat(40_000) }b](https://x.dev)`,
+    `[a${ '\u0332'.repeat(40_000) }b](https://x.dev)`,
     `https://a${ '_'.repeat(40_000) }`,
     `[a${ '-'.repeat(40_000) }b](https://x.dev)`,
   ])
