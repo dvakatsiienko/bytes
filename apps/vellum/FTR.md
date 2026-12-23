@@ -204,7 +204,7 @@
   - and one with a word of his says where that is, in a word or two: not sent, sent, read by the designer, clio is on it, waiting for clio
   - and a comment begins with its topic, the words that opened it, in the largest letters of the list, three lines of them until it is open; its number stands in its mark, drawn as on the board, and on a canvas it is the same
   - and what it is on stands last, small, as the link to it: the element as he would name it, «reset button in footer», its board, «moved» or «gone», and where his word is; a name too long loses its middle on screen, and is copied and read aloud whole
-  - decision: the number in the mark, since beside it both took too much room; no line of help under the answer; a tick as quiet as replay, lit only when its tap sends the round (dima, 2026-12-23)
+  - decision: the number in the mark and the mark in the first line, so nothing stands empty under it; no line of help under the answer; tick and replay side by side under the line, one look, the tick lit only when its tap sends the round (dima, 2026-12-23)
   - decision: the topic first and the element last, since the element's line hid the question (dima, 2026-12-23)
   - and his own comment with no answer yet offers «add to it» and «take back», nothing to answer or resolve
   - given his answer to a question clio opened

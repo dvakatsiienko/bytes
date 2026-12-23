@@ -134,8 +134,7 @@ export const Ask = (props: AskProps) => {
       ) : null }
       { props.ask.why ? (
         <p className = 'text-sm text-muted-foreground'>
-          <span className = 'text-foreground'>why the recommendation:</span>{ ' ' }
-          { props.ask.why }
+          <span className = 'text-foreground'>why:</span> { props.ask.why }
         </p>
       ) : null }
       { noteListJSX.length > 0 ? (

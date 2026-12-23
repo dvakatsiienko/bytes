@@ -34,6 +34,7 @@ export const TickButton = (props: TickButtonProps) => {
       variant = 'ghost'
       className = { cn(
         'key relative h-11 min-w-22 overflow-hidden rounded-xl',
+        props.className,
         // it is lit only when a tap already sends
         props.isRoundEnd && 'key-lit',
       ) }
@@ -71,6 +72,7 @@ export const TickButton = (props: TickButtonProps) => {
 export interface TickButtonProps {
   /** there is something to say yes to */
   canTick:     boolean;
+  className?:  string;
   /** the line that says why the tick is off */
   hintId:      string;
   /** what a hold is about: once it changes, the hold ends */

@@ -3,7 +3,12 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { Kbd } from '@ui/kit/components/kbd';
 import { cn } from 'cn';
-import { CheckIcon, MapPinOffIcon, RotateCcwIcon } from 'lucide-react';
+import {
+  CheckIcon,
+  LinkIcon,
+  MapPinOffIcon,
+  RotateCcwIcon,
+} from 'lucide-react';
 
 import type { CommentView, CommentWord } from '../../wire/index.ts';
 import {
@@ -85,30 +90,28 @@ export const Comment = (props: CommentProps) => {
           : (event) =>
               handleRowClick(event, commentPath(job.name, comment.number))
       }>
-      <div className = 'flex gap-2 px-3.5 pt-3'>
+      { /* the mark stands in the line, so what wraps goes under it */ }
+      <p
+        data-topic
+        className = { cn(
+          'mx-3.5 mt-3 text-[17px]/6 font-semibold tracking-[-0.01em] wrap-anywhere select-text',
+          isOpen ? 'whitespace-pre-wrap' : 'line-clamp-3 whitespace-pre-line',
+        ) }>
         <NumberMark
           comment = { comment }
           isLit = { isOpen || props.isNext }
           isSource = { isOpen && !isMoved }
         />
-        <p
-          data-topic
-          className = { cn(
-            'min-w-0 text-[17px]/6 font-semibold tracking-[-0.01em] wrap-anywhere select-text',
-            isOpen ? 'whitespace-pre-wrap' : 'line-clamp-3 whitespace-pre-line',
-          ) }>
-          { first &&
-            (typedIn(first) || <PictureCount count = { countIn([ first ]) } />) }
-        </p>
-      </div>
+        { first && (typedIn(first) || <PictureCount count = { countIn([ first ]) } />) }
+      </p>
       { /* drawn last, and before the line he answers in for the Tab key */ }
       <a
         aria-current = { isOpen ? 'true' : undefined }
         draggable = { false }
         href = { commentPath(job.name, comment.number) }
         className = { cn(
-          'order-last flex items-center gap-2 rounded-b-2xl pt-1 pr-3.5 pb-3 text-xs text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
-          isOpen ? 'mt-1.5 pl-3.5' : 'pl-11',
+          'order-last flex items-center gap-2 rounded-b-2xl px-3.5 pt-1 pb-3 text-xs text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+          isOpen && 'mt-1.5',
         ) }
         // a pointer click lets go of the focus, so the next Enter goes to the line
         onClick = { (event) => {
@@ -143,7 +146,7 @@ export const Comment = (props: CommentProps) => {
       </a>
       { isOpen ? (
         <div className = 'flex flex-col gap-3.5 px-3.5 pt-1.5'>
-          { first ? <SaidBy className = 'pl-7.5' word = { first } /> : null }
+          { first ? <SaidBy word = { first } /> : null }
           { first ? <AgentsPick word = { first } /> : null }
           { first?.pictures ? (
             <AddedPictures isSaved home = { job.name } names = { first.pictures } />
@@ -171,7 +174,7 @@ export const Comment = (props: CommentProps) => {
         </div>
       ) : null }
       { !isOpen && last ? (
-        <p className = 'mt-1 line-clamp-3 pr-3.5 pl-11 text-sm wrap-break-word whitespace-pre-line text-muted-foreground select-text'>
+        <p className = 'mx-3.5 mt-1 line-clamp-3 text-sm wrap-break-word whitespace-pre-line text-muted-foreground select-text'>
           { nameOf(last.by) }:{ ' ' }
           { last.mark ? `${ MARKED[ last.mark ] }${ last.text ? ': ' : '' }` : null }
           { typedIn(last) ||
@@ -179,7 +182,7 @@ export const Comment = (props: CommentProps) => {
         </p>
       ) : null }
       { !isOpen && pictureCount > namedCount ? (
-        <p className = 'mt-1 pr-3.5 pl-11 text-sm text-muted-foreground'>
+        <p className = 'mt-1 px-3.5 text-sm text-muted-foreground'>
           <PictureCount count = { pictureCount } />
         </p>
       ) : null }
@@ -199,7 +202,7 @@ const NumberMark = (props: {
     <span
       data-lamp = { props.isSource || undefined }
       className = { cn(
-        'mt-px grid h-5.5 min-w-5.5 shrink-0 place-items-center rounded-full rounded-bl-[3px] border-[1.5px] px-1 text-xs font-semibold tabular-nums',
+        'mr-2 inline-grid h-5.5 min-w-5.5 place-items-center rounded-full rounded-bl-[3px] border-[1.5px] px-1 align-[2px] text-xs tracking-normal font-semibold tabular-nums select-none',
         props.isLit && 'border-transparent bg-(--ring-line) text-white',
         !props.isLit &&
           (turn === 'dima'
@@ -431,21 +434,6 @@ const Answer = (
         label = { `answer comment ${ number }` }
         name = { reply }
         placeholder = { isAsking ? 'add a note' : placeholderOf(comment) }
-        beside = {
-          isAsking ? (
-            <TickButton
-              canTick
-              hintId = { hintId }
-              holding = { JSON.stringify([ number, asks.is, saw ]) }
-              isTicked = { asks.is === 'ticked' && isLineEmpty }
-              isSent = {
-                asks.is === 'ticked' && isLineEmpty && isHeard(comment, asks)
-              }
-              onTick = { (sendNow) => answer('tick', sendNow) }
-              onUntick = { () => answer('off') }
-            />
-          ) : null
-        }
         hint = {
           isAsking ? askingHintOf(comment, asks, isLineEmpty) : hintOf(comment)
         }
@@ -471,29 +459,43 @@ const Answer = (
       />
       <div className = 'flex flex-wrap items-center gap-1.5'>
         { isAsking ? (
-          <Button
-            data-replay
-            aria-pressed = { asks.is === 'replay' && isLineEmpty }
-            className = 'key h-9 rounded-xl px-3.5'
-            title = 'ask for another round, with your words when there are some'
-            variant = 'ghost'
-            onClick = { () =>
-              answer(asks.is === 'replay' && isLineEmpty ? 'off' : 'replay')
-            }
-            onKeyDown = { ignoreRepeat }
-            onMouseDown = { keepFocus }>
-            { asks.is === 'replay' && isLineEmpty ? (
-              <CheckIcon aria-hidden />
-            ) : (
-              <RotateCcwIcon aria-hidden />
-            ) }
-            replay <Kbd>a</Kbd>
-          </Button>
+          <div className = 'flex gap-1'>
+            <TickButton
+              canTick
+              className = 'h-9 min-w-20 rounded-r-md px-3'
+              hintId = { hintId }
+              holding = { JSON.stringify([ number, asks.is, saw ]) }
+              isTicked = { asks.is === 'ticked' && isLineEmpty }
+              isSent = {
+                asks.is === 'ticked' && isLineEmpty && isHeard(comment, asks)
+              }
+              onTick = { (sendNow) => answer('tick', sendNow) }
+              onUntick = { () => answer('off') }
+            />
+            <Button
+              data-replay
+              aria-pressed = { asks.is === 'replay' && isLineEmpty }
+              className = 'key h-9 rounded-l-md rounded-r-xl px-3'
+              title = 'ask for another round, with your words when there are some'
+              variant = 'ghost'
+              onClick = { () =>
+                answer(asks.is === 'replay' && isLineEmpty ? 'off' : 'replay')
+              }
+              onKeyDown = { ignoreRepeat }
+              onMouseDown = { keepFocus }>
+              { asks.is === 'replay' && isLineEmpty ? (
+                <CheckIcon aria-hidden />
+              ) : (
+                <RotateCcwIcon aria-hidden />
+              ) }
+              replay <Kbd>a</Kbd>
+            </Button>
+          </div>
         ) : null }
         { isOwn && comment.state === 'open' ? null : comment.state === 'open' ? (
           <Button
             data-resolve
-            className = { isAsking ? undefined : 'key h-9 rounded-xl px-3.5' }
+            className = { isAsking ? 'px-2' : 'key h-9 rounded-xl px-3.5' }
             disabled = { isActing }
             size = { isAsking ? 'sm' : undefined }
             variant = 'ghost'
@@ -553,7 +555,9 @@ const CopyLink = (props: { path: string }) => {
 
   return (
     <Button
+      className = '-mr-1.5 ml-auto px-1.5'
       size = 'sm'
+      title = { isCopied ? 'link copied' : 'copy link' }
       variant = 'ghost'
       onBlur = { () => setIsCopied(false) }
       onClick = { () => {
@@ -564,7 +568,10 @@ const CopyLink = (props: { path: string }) => {
             () => setIsCopied(false),
           );
       } }>
-      <span aria-live = 'polite'>{ isCopied ? 'link copied' : 'copy link' }</span>
+      { isCopied ? <CheckIcon aria-hidden /> : <LinkIcon aria-hidden /> }
+      <span aria-live = 'polite' className = 'sr-only'>
+        { isCopied ? 'link copied' : 'copy link' }
+      </span>
     </Button>
   );
 };

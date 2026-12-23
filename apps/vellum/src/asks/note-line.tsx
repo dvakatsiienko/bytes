@@ -54,15 +54,11 @@ export const NoteLine = (props: NoteLineProps) => {
         </>
       );
     }
-    if (ask.state !== 'open' && !hasDraft) return null;
-    if (props.isLast)
-      return hasDraft
-        ? 'the last open ask: Enter saves this and sends the round'
-        : 'the last open ask: its tick sends the round';
+    if (!props.isLast || (ask.state !== 'open' && !hasDraft)) return null;
 
     return hasDraft
-      ? 'Enter saves this and ticks the ask'
-      : 'no answer until you tick it';
+      ? 'the last open ask: Enter saves this and sends the round'
+      : 'the last open ask: its tick sends the round';
   })();
 
   const placeholder = (() => {

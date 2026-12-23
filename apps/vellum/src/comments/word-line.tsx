@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { Textarea } from '@ui/kit/components/textarea';
 import { cn } from 'cn';
@@ -99,49 +98,46 @@ export const WordLine = (props: WordLineProps) => {
         setAway(0);
         stayIn(name);
       } }>
-      <div className = 'flex items-end gap-2'>
-        <Textarea
-          ref = { lineRef }
-          aria-describedby = { hintId }
-          aria-label = { props.label }
-          data-line = { name }
-          placeholder = { props.placeholder }
-          rows = { 1 }
-          value = { text }
-          className = { cn(
-            'well min-h-11 min-w-0 flex-1 resize-none rounded-xl px-3 py-3',
-            isOver && 'outline-2 outline-offset-2 outline-ring outline-dashed',
-          ) }
-          onChange = { (event) => {
-            forgetRefusals(name);
-            stayIn(name, true);
-            typeLine(name, about, event.target.value);
-          } }
-          onKeyDown = { (event) => {
-            if (event.key === 'Escape') event.currentTarget.blur();
-            if (
-              event.key !== 'Enter' ||
-              event.shiftKey ||
-              event.nativeEvent.isComposing
-            )
-              return;
-            event.preventDefault();
-            if (event.repeat) return;
-            const isSaid = !isEmpty(draftOf(name)) || isAdding(name);
-            // his words go with what Enter does, in one save, so before the line is left
-            props.onSubmit?.(event.metaKey || event.ctrlKey);
-            event.currentTarget.blur();
-            if (isSaid) props.onEnter?.();
-          } }
-          onPaste = { (event) => {
-            const files = pastedFiles(event.clipboardData);
-            if (files.length === 0) return;
-            event.preventDefault();
-            add(files);
-          } }
-        />
-        { props.beside }
-      </div>
+      <Textarea
+        ref = { lineRef }
+        aria-describedby = { hintId }
+        aria-label = { props.label }
+        data-line = { name }
+        placeholder = { props.placeholder }
+        rows = { 1 }
+        value = { text }
+        className = { cn(
+          'well min-h-11 resize-none rounded-xl px-3 py-3',
+          isOver && 'outline-2 outline-offset-2 outline-ring outline-dashed',
+        ) }
+        onChange = { (event) => {
+          forgetRefusals(name);
+          stayIn(name, true);
+          typeLine(name, about, event.target.value);
+        } }
+        onKeyDown = { (event) => {
+          if (event.key === 'Escape') event.currentTarget.blur();
+          if (
+            event.key !== 'Enter' ||
+            event.shiftKey ||
+            event.nativeEvent.isComposing
+          )
+            return;
+          event.preventDefault();
+          if (event.repeat) return;
+          const isSaid = !isEmpty(draftOf(name)) || isAdding(name);
+          // his words go with what Enter does, in one save, so before the line is left
+          props.onSubmit?.(event.metaKey || event.ctrlKey);
+          event.currentTarget.blur();
+          if (isSaid) props.onEnter?.();
+        } }
+        onPaste = { (event) => {
+          const files = pastedFiles(event.clipboardData);
+          if (files.length === 0) return;
+          event.preventDefault();
+          add(files);
+        } }
+      />
       <AddedPictures
         home = { about.job }
         names = { pictures }
@@ -193,10 +189,9 @@ const AWAY_MS = 30_000;
 
 interface WordLineProps {
   about:        Omit<Draft, 'key' | 'pictures' | 'text'>;
-  /** stands beside the field; it may say with `hintId` that the hint is about it too */
-  beside?:      ReactNode;
   /** what Enter does here */
   hint:         string;
+  /** so that something else may be described by the hint too */
   hintId?:      string;
   /** seen only while a picture is on its way in */
   isHintQuiet?: boolean;
