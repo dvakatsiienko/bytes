@@ -18,6 +18,8 @@
 #                               side on two copies of its own, <port> and the one above; starts and stops its own servers
 #   comment-pictures <port>     the pictures he adds to his words: dropped, pasted, taken out, refused, a dead server, a full browser; in two
 #                               parts side by side, as comments
+#   words <port>                web links in a question, its why, a note, a comment and on a drawing: a press, the keys, a hover, a copy, the
+#                               fold, and the card of a why; its own server
 #   presses <port>              what he presses while the server is dead, hangs or loses its reply, over two tabs and a closed page;
 #                               in two parts side by side, as comments
 #   pins <port>                 an ask whose pin, question or board goes away under him: what is stuck is named, a note goes as a
@@ -699,7 +701,7 @@ case "${1:-}" in
     exit $((fails > 0))
     ;;
 
-  comments | comment-pictures | presses | pins | long | bar | links | way | line | undo)
+  comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | words)
     port=${2:?port}
     probe=$1
     part() {

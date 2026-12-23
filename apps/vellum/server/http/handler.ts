@@ -88,6 +88,9 @@ export const createVellum = (options: VellumOptions) => {
 
   const route = async (req: IncomingMessage, res: ServerResponse) => {
     const { pathname, searchParams } = new URL(req.url ?? '/', 'http://vellum');
+    // the designer's command listens, never a page: a link to this address must not pass for it
+    const isWait =
+      searchParams.has('wait') && req.headers[ 'sec-fetch-site' ] === undefined;
     const [ , area = '', kind, name = '', ...rest ] = pathname.split('/');
     if ([ 'api', 'boards' ].includes(area) && isAskedFromElsewhere(req))
       return send(res, 403, { error: 'only vellum’s own page asks for that' });
@@ -106,7 +109,7 @@ export const createVellum = (options: VellumOptions) => {
 
       // `events` is followed by a `wait` and by any page alike, and only the first is the designer
       if (rest.join('/') === 'events' && req.method === 'GET')
-        return streamChanges(job, res, searchParams.has('wait'));
+        return streamChanges(job, res, isWait);
 
       if (
         await routeAddedPicture(
@@ -123,7 +126,7 @@ export const createVellum = (options: VellumOptions) => {
     if (area === 'api' && kind === 'canvases') {
       const canvas = canvasName.safeParse(decoded(name));
       if (rest.join('/') === 'events' && req.method === 'GET' && canvas.success)
-        return news.listen(canvas.data, res, searchParams.has('wait'));
+        return news.listen(canvas.data, res, isWait);
 
       return routeCanvas(
         { awake, canvases, jobs, news, pictures },
