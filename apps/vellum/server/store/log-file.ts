@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import { existsSync, lstatSync, readdirSync } from 'node:fs';
 import {
   mkdir,
   readdir,
@@ -8,11 +7,10 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
-import { dirname, join, relative, resolve } from 'node:path';
+import { join } from 'node:path';
 
+import { inJobs, realOf } from '../inside.ts';
 import { appendLines, linesOf } from '../lines/index.ts';
-import { isInside } from './boards.ts';
-import { InputError } from './json-file.ts';
 import { parseLog } from './log.ts';
 import type { Message } from './log.ts';
 
@@ -22,29 +20,10 @@ export const repliesDir = 'replies';
 const roundFile = /^round-(?<round>\d+)\.jsonl$/u;
 
 export const roundPath = (jobDir: string, round: number) =>
-  join(jobDir, repliesDir, `round-${ round }.jsonl`);
-
-/** what he said is read and written in the jobs folder alone: no link, a dead one too, may lead it out */
-export const checkReplies = (jobDir: string) => {
-  const jobs = dirname(resolve(jobDir));
-  const dir = join(jobDir, repliesDir);
-  const paths = [
-    dir,
-    ...(existsSync(dir) ? readdirSync(dir).map((name) => join(dir, name)) : []),
-  ];
-  const stray = paths.find(
-    (path) =>
-      lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink() === true &&
-      !(existsSync(path) && isInside(jobs, path)),
-  );
-  if (stray !== undefined)
-    throw new InputError(
-      `${ relative(jobDir, stray) } is a link that leads out of the jobs folder`,
-    );
-};
+  inJobs(jobDir, join(jobDir, repliesDir, `round-${ round }.jsonl`));
 
 export const readLog = async (jobDir: string) => {
-  const names = await readdir(join(jobDir, repliesDir)).catch(
+  const names = await readdir(inJobs(jobDir, join(jobDir, repliesDir))).catch(
     (error: NodeJS.ErrnoException) => {
       if (error.code === 'ENOENT') return undefined;
       throw error;
@@ -85,13 +64,15 @@ export const startLog = async (
   jobDir: string,
   messages: readonly Message[],
 ) => {
-  const temp = join(jobDir, `.${ repliesDir }-${ randomUUID() }`);
+  const temp = inJobs(jobDir, join(jobDir, `.${ repliesDir }-${ randomUUID() }`));
   await mkdir(temp);
 
   for (const [ round, lines ] of Map.groupBy(messages, ({ round }) => round))
     await writeFile(join(temp, `round-${ round }.jsonl`), linesOf(lines));
-  await rename(temp, join(jobDir, repliesDir)).catch(async (error: unknown) => {
-    await rm(temp, { force: true, recursive: true });
-    throw error;
-  });
+  await rename(temp, realOf(inJobs(jobDir, join(jobDir, repliesDir)))).catch(
+    async (error: unknown) => {
+      await rm(temp, { force: true, recursive: true });
+      throw error;
+    },
+  );
 };

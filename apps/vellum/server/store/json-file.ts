@@ -3,11 +3,7 @@ import { existsSync } from 'node:fs';
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 
-/** a mistake in what was asked for, as opposed to a broken file */
-export class InputError extends Error {}
-
-/** a file of the job reads as nothing right now: half written, or with a slip somebody has to fix */
-export class BrokenFileError extends Error {}
+import { BrokenFileError, InputError } from '../errors.ts';
 
 export const readJson = async (path: string, fallback: unknown) => {
   if (!existsSync(path)) {

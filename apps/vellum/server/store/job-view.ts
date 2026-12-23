@@ -2,6 +2,7 @@ import { readdir, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
 import type { Answer, AskView, JobView } from '../../wire/index.ts';
+import { inJobs } from '../inside.ts';
 import { changesOf } from '../numbers/index.ts';
 import { askStateOf, movedOf, threadsOfAsks } from './ask-state.ts';
 import { readAsks } from './asks-file.ts';
@@ -32,11 +33,11 @@ export const readJob = async (jobDir: string): Promise<JobView> => {
   const asks = await readAsks(jobDir);
   const log = await readJobLog(jobDir);
   const boardsDir = boardsDirOf(jobDir, asks);
-  const canvas = await readCanvas(boardsDir);
+  const canvas = await readCanvas(jobDir, boardsDir);
 
   const read = await Promise.all(
     Object.entries(canvas.boards).map(async ([ file, box ]) => {
-      const html = await readBoard(join(boardsDir, file)).catch(
+      const html = await readBoard(jobDir, join(boardsDir, file)).catch(
         (error: NodeJS.ErrnoException) => {
           if (error.code === 'ENOENT') return undefined;
           throw error;
@@ -104,7 +105,7 @@ export const readJob = async (jobDir: string): Promise<JobView> => {
     })),
     brokenComments: broken,
     comments,
-    movedAt:        await lastChangeOf([
+    movedAt:        await lastChangeOf(jobDir, [
       join(jobDir, 'asks.json'),
       join(boardsDir, 'canvas.json'),
       ...boards.map(({ file }) => join(boardsDir, file)),
@@ -134,14 +135,15 @@ export const readJob = async (jobDir: string): Promise<JobView> => {
 };
 
 /** a file that went away since it was listed counts for nothing */
-const lastChangeOf = async (paths: readonly string[]) => {
+const lastChangeOf = async (jobDir: string, paths: readonly string[]) => {
   const times = await Promise.all(
-    paths.map((path) =>
-      stat(path).then(
-        ({ mtimeMs }) => mtimeMs,
-        () => 0,
-      ),
-    ),
+    paths.map(async (path) => {
+      try {
+        return (await stat(inJobs(jobDir, path))).mtimeMs;
+      } catch {
+        return 0;
+      }
+    }),
   );
 
   return new Date(Math.max(...times)).toISOString();

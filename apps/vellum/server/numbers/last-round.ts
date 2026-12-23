@@ -3,7 +3,7 @@ import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
 
-import { copiesOf, isBoard } from './copies.ts';
+import { copiesOf, inCopies, isBoard } from './copies.ts';
 import { withoutNumbers } from './number-board.ts';
 
 /**
@@ -16,7 +16,7 @@ export const noteLastRound = async (jobDir: string, round: number) => {
   if ((await notedOf(jobDir))?.round === round) return;
   const boards = Object.fromEntries(await copiedBoards(jobDir));
   await writeFile(
-    join(copiesOf(jobDir), NOTE),
+    notePath(jobDir),
     `${ JSON.stringify({ boards, round } satisfies z.infer<typeof note>) }\n`,
   );
 };
@@ -45,10 +45,13 @@ export const changesOf = async (
   return changes;
 };
 
-const notedOf = (jobDir: string) =>
-  readFile(join(copiesOf(jobDir), NOTE), 'utf8')
-    .then((text) => note.parse(JSON.parse(text)))
-    .catch(() => undefined);
+const notedOf = async (jobDir: string) => {
+  try {
+    return note.parse(JSON.parse(await readFile(notePath(jobDir), 'utf8')));
+  } catch {
+    return undefined;
+  }
+};
 
 const copiedBoards = async (jobDir: string) => {
   const dir = copiesOf(jobDir);
@@ -57,7 +60,7 @@ const copiedBoards = async (jobDir: string) => {
   return new Map(
     await Promise.all(
       names.filter(isBoard).map(async (name) => {
-        const path = join(dir, name);
+        const path = inCopies(join(dir, name));
         const { mtimeMs, size } = await stat(path);
         const stamp = `${ mtimeMs } ${ size }`;
         const known = read.get(path);
@@ -76,7 +79,8 @@ const read = new Map<string, { hash: string; stamp: string }>();
 const bareHash = (html: string) =>
   createHash('sha1').update(withoutNumbers(html)).digest('hex').slice(0, 12);
 
-const NOTE = 'last-round.json';
+const notePath = (jobDir: string) =>
+  inCopies(join(copiesOf(jobDir), 'last-round.json'));
 const note = z.object({
   boards: z.record(z.string(), z.string()),
   round:  z.number(),
