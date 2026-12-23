@@ -331,6 +331,28 @@ describe('a handover', () => {
     expect(all).toContain('note, changed, before it was «told»: new');
   });
 
+  it('takes changes made while it was away: over one that ended as it began too', async () => {
+    const say = async (key: string, note: string, over?: string) =>
+      writeAnswer(job, {
+        id:      'ask-1',
+        isReady: true,
+        key,
+        note,
+        over:    over === undefined ? undefined : [ over ],
+        pick:    null,
+      });
+    await say('one', 'told');
+    await sendToDesigner(job);
+    await say('two', 'told?', 'one');
+    await say('three', 'told', 'two');
+    await say('four', 'new', 'three');
+    expect((await firstAsk())?.answer?.notes).toMatchObject([{ text: 'new' }]);
+    await sendToDesigner(job);
+    expect((await printed()).join('\n')).toContain(
+      'note, changed, before it was «told»: new',
+    );
+  });
+
   it('never tells words he changed in a later round before any send', async () => {
     const say = async (note: string, isReady = true) =>
       writeAnswer(job, {

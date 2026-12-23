@@ -240,7 +240,13 @@ const describeReply = (reply: Reply, hasNotes: boolean) => {
     return `${ isEdit(reply) ? 'note, changed' : 'note' }: ${ indent(reply.note, 20) }`;
   })();
   const choice = choiceOf(reply, hasNotes);
-  if (!choice) return note || 'no pick, not ticked';
+  if (!choice)
+    return (
+      note ||
+      (reply.ready
+        ? 'ticked, with words he changed before you had them'
+        : 'no pick, not ticked')
+    );
 
   return `${ choice }${ reply.ready ? '' : ', not ticked' }${ note && ` + ${ note }` }`;
 };

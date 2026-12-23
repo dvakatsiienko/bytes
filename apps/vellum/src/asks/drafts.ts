@@ -61,7 +61,7 @@ const inLine = (ask: AskView) =>
 export const editedIn = (ask: AskView, draft: Draft | undefined) =>
   ask.answer?.notes.find(({ id }) => id === draft?.edits);
 
-/** a note he gave comes back into the line, before what he typed there already; what he gave stands until his tick */
+/** a note he gave comes back into the line, before what he typed there already; what he gave stands until his tick. False when that note is no more */
 export const editNote = (
   job: string,
   ask: AskView,
@@ -69,7 +69,7 @@ export const editNote = (
   more = lineOf(ask, draftOf(draftKey(job, ask))),
 ) => {
   const note = ask.answer?.notes.find((one) => one.id === id);
-  if (!note) return;
+  if (!note) return false;
   // what stands in the line already keeps the notes it began as
   const over =
     draftOf(draftKey(job, ask))?.over ?? inLine(ask).map((one) => one.id);
@@ -83,13 +83,18 @@ export const editNote = (
     question: ask.question,
     text:     more.trim() === '' ? note.text : `${ note.text }\n${ more }`,
   });
+
+  return true;
 };
 
 /** words in the line that wait for his tick: typed, said with no tick, or a given note that is not as it was */
 export const isUnticked = (ask: AskView, draft: Draft | undefined) => {
   const edited = editedIn(ask, draft);
-  if (edited && !ask.isMoved && draft?.over?.length === 1)
-    return draft.text !== edited.text;
+  // with more than that note in the line some of it was never ticked, and rubbed out it is a change too
+  if (edited && draft && !ask.isMoved)
+    return (
+      (draft.over?.length ?? 0) > 1 || draft.text.trim() !== edited.text.trim()
+    );
 
   return lineOf(ask, draft).trim() !== '';
 };
