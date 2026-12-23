@@ -129,11 +129,18 @@ const swapOnce = async (
   }
   // nobody waits for this: a save that takes seconds still goes into the old file, and is not lost
   setTimeout(() => {
-    if (!existsSync(aside)) return;
-    if (seen.equals(readFileSync(aside))) keep(aside, name, hashOf(seen));
-    else {
-      giveBack({ aside, before, file, ours: Buffer.from(next) }, keep);
-      onSlowSave();
+    try {
+      if (!existsSync(aside)) return;
+      if (seen.equals(readFileSync(aside))) keep(aside, name, hashOf(seen));
+      else {
+        giveBack({ aside, before, file, ours: Buffer.from(next) }, keep);
+        onSlowSave();
+      }
+    } catch (error) {
+      // nobody catches it here, and the server would end; the file stays where it is and the next start looks at it
+      console.warn(
+        `vellum: ${ name }'s old file could not be put away: ${ String(error) }`,
+      );
     }
   }, SLOW_MS).unref();
 

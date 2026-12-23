@@ -55,7 +55,7 @@ export const numberJob = async (
           () => {
             // what was numbered was half a save: the copy before it is the one to put back from
             if (before === undefined) rmSync(copy, { force: true });
-            else writeFileSync(copy, before);
+            else writeFileSync(inCopies(copy), before);
             console.warn(
               `vellum: ${ name } was saved while its numbers went in; the save stands, the next round puts the numbers back`,
             );
@@ -107,9 +107,9 @@ export const restoreBoards = (jobDir: string, boardsDir: string) => {
  * may write into it, and that save is in no board: the next round finds it here.
  */
 const keeperOf = (copies: string) => {
-  const dir = inCopies(join(copies, KEPT));
-
   return (path: string, name: string, hash: string) => {
+    // asked at each file: a slow save is put away seconds after the round
+    const dir = inCopies(join(copies, KEPT));
     mkdirSync(dir, { recursive: true });
     const kept = join(dir, `${ hash }.${ randomUUID().slice(0, 8) }.${ name }`);
     try {

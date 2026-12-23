@@ -308,6 +308,27 @@ it('writes no copy of a board through a link that leads out of the copies', asyn
   expect(readFileSync(outside, 'utf8')).toBe('theirs');
 });
 
+it('puts no old board through a link made after the round, and lives on', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'loupe-late-'));
+  const outside = mkdtempSync(join(tmpdir(), 'loupe-out-'));
+  writeFileSync(join(dir, 'a.dc.html'), '<p>mine</p>');
+  vi.useFakeTimers({ toFake: [ 'setTimeout' ] });
+  const warn = vi.spyOn(console, 'warn').mockReturnValue();
+  const round = numberJob(dir, dir);
+
+  while (vi.getTimerCount() < 1) await new Promise(setImmediate);
+  await vi.advanceTimersByTimeAsync(200);
+  await round;
+  symlinkSync(outside, join(copiesOf(dir), 'kept'));
+  // a throw in here has nobody to catch it: the server would end
+  await vi.advanceTimersByTimeAsync(6000);
+  vi.useRealTimers();
+
+  expect(readdirSync(outside)).toEqual([]);
+  expect(warn).toHaveBeenCalledOnce();
+  warn.mockRestore();
+});
+
 describe('a board whose numbering was cut off half way', () => {
   it('is back in its place', () => {
     const dir = mkdtempSync(join(tmpdir(), 'loupe-cut-'));

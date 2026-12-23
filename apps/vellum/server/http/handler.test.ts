@@ -16,6 +16,7 @@ import { join, relative } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 
 import { jobApi } from '../../wire/index.ts';
+import { inJobs } from '../inside.ts';
 import { createVellum } from './index.ts';
 
 const root = mkdtempSync(join(tmpdir(), 'vellum-jobs-'));
@@ -231,7 +232,6 @@ it('follows every link of a job, whatever its name, and opens nothing outside', 
   };
   const jobs = {
     'out-answers': { 'answers.json': join(outside, 'answers.json') },
-    'out-circle':  { 'answers.json': 'answers.json' },
     // too long to look up in one piece, and the system follows it all the same
     'out-long':    {
       'answers.json': `${ './'.repeat(490) }hop`,
@@ -257,6 +257,10 @@ it('follows every link of a job, whatever its name, and opens nothing outside', 
     expect(text).not.toContain('SECRET');
     expect(existsSync(join(dir, 'replies'))).toBe(false);
   }
+
+  // asked of the rule itself: on linux node's own watcher stops at a circle first
+  const circle = make('out-circle', { 'answers.json': 'answers.json' });
+  expect(() => inJobs(circle, join(circle, 'answers.json'))).toThrow('ELOOP');
 
   // a link that stays inside is as good as a file
   make('in-board', { 'boards/b.html': '../../cv/boards/a.dc.html' });
