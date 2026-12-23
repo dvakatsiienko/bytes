@@ -8,6 +8,6 @@ export default defineConfig({
     // a test announces rounds of its own: their board copies stay out of the real place
     env:         { VELLUM_JOBS: join(tmpdir(), 'vellum-test-jobs') },
     environment: 'node',
-    include:     [ '{cli,server,src,wire}/**/*.test.ts' ],
+    include:     [ '{cli,layout,server,src,wire}/**/*.test.ts' ],
   },
 });

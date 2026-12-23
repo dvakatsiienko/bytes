@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { commentWrite } from '../../wire/index.ts';
 import type {
+  CanvasArrival,
   CommentView,
   CommentWord,
   CommentWrite,
@@ -42,6 +43,8 @@ export const commentLine = z.discriminatedUnion('kind', [
   }),
   /** a link that leads to these went out */
   z.object({ ...by, comments: some, kind: z.literal('linked') }),
+  /** an agent's `wait` on a canvas printed that handover */
+  z.object({ ...by, handover: z.string(), kind: z.literal('printed') }),
   /** dima handed over all he had said on `comments`; `done` are the ones other agents resolved since the last handover */
   z.object({
     ...by,
@@ -62,12 +65,14 @@ export const foldComments = (lines: readonly CommentLine[]): Comments => {
 
 /** one more line; it changes the comments it is about */
 export const addLine = (comments: Comments, line: CommentLine) => {
+  if (line.kind === 'printed') return;
   if (line.kind === 'open') {
     comments.set(line.comment, {
       address:    line.address,
       ask:        line.ask,
       board:      line.board,
       claim:      undefined,
+      drawing:    line.drawing ?? 0,
       isDoneNews: false,
       isNew:      false,
       behind:     new Set(),
@@ -75,7 +80,9 @@ export const addLine = (comments: Comments, line: CommentLine) => {
       isUnsent:   line.author === DIMA,
       isOwed:     false,
       number:     line.comment,
+      readAt:     undefined,
       readers:    new Set(line.author === DIMA ? [] : [ line.author ]),
+      spot:       line.spot,
       state:      'open',
       words:      [ wordOf(line, 'open', line.text) ],
     });
@@ -95,7 +102,10 @@ export const addLine = (comments: Comments, line: CommentLine) => {
   }
 };
 
-const change = (comment: Comment, line: Exclude<CommentLine, OpenLine>) => {
+const change = (
+  comment: Comment,
+  line: Exclude<CommentLine, OpenLine | PrintedLine>,
+) => {
   const isDima = line.author === DIMA;
   // an agent that read it before has something new to read
   const dimaSpoke = () => {
@@ -106,6 +116,7 @@ const change = (comment: Comment, line: Exclude<CommentLine, OpenLine>) => {
       comment.words.findLast(({ by }) => by !== DIMA)?.by === DESIGNER;
     comment.isUnsent = true;
     comment.behind = new Set(comment.readers);
+    comment.readAt = undefined;
   };
 
   // his word was heard, so nothing is left to send until he speaks again; his answer to
@@ -165,6 +176,7 @@ const change = (comment: Comment, line: Exclude<CommentLine, OpenLine>) => {
         isOwed:     comment.isOwed,
         isUnlinked: comment.isUnlinked,
         isUnsent:   comment.isUnsent,
+        readAt:     comment.readAt,
       };
       comment.state = 'taken back';
       comment.claim = undefined;
@@ -190,12 +202,16 @@ const change = (comment: Comment, line: Exclude<CommentLine, OpenLine>) => {
       comment.before = undefined;
       comment.readers.add(line.author);
       if (line.stale) comment.behind.add(line.author);
-      else comment.behind.delete(line.author);
-      // told already, by an earlier handover or a list: nothing is left to send
+      else {
+        comment.behind.delete(line.author);
+        comment.readAt = line.at;
+      }
+      // told already, by an earlier handover or a list: nothing is left to send. a canvas has no
+      // designer, so there it is all who had read it
       if (
         comment.state === 'taken back' &&
-        line.author === DESIGNER &&
-        !line.stale
+        !line.stale &&
+        (line.author === DESIGNER || comment.behind.size === 0)
       )
         comment.isUnsent = false;
       break;
@@ -329,7 +345,11 @@ const refusalOfAgent = (
 export const nextNumber = (lines: readonly CommentLine[], broken: number) => {
   const opened = lines.filter(({ kind }) => kind === 'open').length;
   const named = lines.flatMap((line) =>
-    'comments' in line ? line.comments : [ line.comment ],
+    'comments' in line
+      ? line.comments
+      : 'comment' in line
+        ? [ line.comment ]
+        : [],
   );
 
   return 1 + named.reduce((a, b) => Math.max(a, b), opened + broken);
@@ -345,6 +365,7 @@ export const isSameWrite = (
   line.kind === write.kind &&
   (line.kind === 'open' ||
     !('comment' in write) ||
+    !('comment' in line) ||
     line.comment === write.comment) &&
   (!('text' in line) || !('text' in write) || line.text === write.text);
 
@@ -379,6 +400,15 @@ const canRemove = ({ state, words }: Comment) =>
 export const isUnlinked = (comment: Comment) =>
   comment.isUnlinked && turnOf(comment) === 'dima';
 
+/** the ones of a handover that stand so, and who said the last word on each */
+export const doneBy = (done: readonly Comment[], state: Comment[ 'state' ]) =>
+  done
+    .filter((comment) => comment.state === state)
+    .map(({ number, words }) => ({
+      by:      words.at(-1)?.by ?? '',
+      comment: number,
+    }));
+
 export const viewOf = (
   comment: Comment,
   now: number,
@@ -396,10 +426,33 @@ export const viewOf = (
   isUnsent:   comment.isUnsent,
   number:     comment.number,
   readBy:     [ ...comment.readers ].filter((one) => !comment.behind.has(one)),
+  spot:       comment.spot,
   state:      comment.state,
   turn:       turnOf(comment),
   words:      comment.words,
 });
+
+/** no agent has read his last word, however it could have: a list, a claim or a `wait` */
+const isUnread = ({ behind, readers, state }: Comment) =>
+  readers.size === behind.size && (state !== 'taken back' || readers.size > 0);
+
+/** did what he said arrive, by what was read and not by who was called */
+export const arrivalOf = (
+  comments: readonly Comment[],
+  calledAt: string | undefined,
+): CanvasArrival | undefined => {
+  const unread = comments.filter(isUnread);
+  const fresh = unread.filter(({ isUnsent }) => isUnsent).length;
+  if (fresh > 0) return { comments: fresh, is: 'new' };
+  if (unread.length > 0 && calledAt !== undefined)
+    return { at: calledAt, is: 'called' };
+  const readAt = comments
+    .flatMap((comment) => comment.readAt ?? [])
+    .toSorted()
+    .at(-1);
+
+  return readAt === undefined ? undefined : { at: readAt, is: 'read' };
+};
 
 export const DIMA = 'dima';
 /** the agent a handover goes to */
@@ -407,6 +460,7 @@ export const DESIGNER = 'designer';
 const CLAIM_MS = 10 * 60_000;
 
 export type CommentLine = z.infer<typeof commentLine>;
+type PrintedLine = Extract<CommentLine, { kind: 'printed' }>;
 type OpenLine = Extract<CommentLine, { kind: 'open' }>;
 
 export type Comments = Map<number, Comment>;
@@ -418,11 +472,19 @@ export interface Comment {
   before?:
     | Pick<
         Comment,
-        'behind' | 'claim' | 'isDoneNews' | 'isOwed' | 'isUnlinked' | 'isUnsent'
+        | 'behind'
+        | 'claim'
+        | 'isDoneNews'
+        | 'isOwed'
+        | 'isUnlinked'
+        | 'isUnsent'
+        | 'readAt'
       >
     | undefined;
   board:      string;
   claim:      { at: string; by: string } | undefined;
+  /** which of the drawings that had the canvas's name it was said on */
+  drawing:    number;
   /** another agent answered or resolved it, and the designer has not been told */
   isDoneNews: boolean;
   isNew:      boolean;
@@ -434,8 +496,11 @@ export interface Comment {
   isOwed:     boolean;
   isUnsent:   boolean;
   number:     number;
+  /** when an agent last read all he had said; none while his last word is unread */
+  readAt:     string | undefined;
   /** the agents that were ever given it */
   readers:    Set<string>;
+  spot:       CommentView[ 'spot' ];
   state:      CommentView[ 'state' ];
   words:      CommentWord[];
 }

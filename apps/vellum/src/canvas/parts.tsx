@@ -1,18 +1,18 @@
 import type { ReactNode } from 'react';
-import { memo } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import type { Edge, EdgeProps, Node, NodeProps } from '@xyflow/react';
 import {
   BaseEdge,
   EdgeLabelRenderer,
-  getSmoothStepPath,
   Handle,
   Position,
   useViewportStore,
 } from '@xyflow/react';
 import { cn } from 'cn';
 
-import type { Arrow, ArrowEnds, Placed } from '../../wire/index.ts';
-import type { WordsPlace } from '@/canvas/place.ts';
+import { saysBoard } from '../../layout/index.ts';
+import type { Route } from '../../layout/index.ts';
+import type { Arrow, Placed } from '../../wire/index.ts';
 
 /** how each kind of part looks. The library draws a part anew whenever anything moves, unless it is memo */
 
@@ -21,8 +21,16 @@ const Words = (props: WordsProps) => {
   // so many whole lines fit; the rest is cut with an ellipsis, and shows once the part is selected
   const lines = Math.max(1, Math.floor((height - 2 * PAD) / LINE));
 
+  // an agent may say it anew under a mouse that rests on it
+  const wordsRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (wordsRef.current?.matches(':hover'))
+      sayWhole(wordsRef.current, part.text);
+  }, [ part.text ]);
+
   return (
     <span
+      ref = { wordsRef }
       style = {{ WebkitLineClamp: isSelected ? 'none' : lines }}
       className = { cn(
         'line-clamp-1 w-full text-sm/5 wrap-anywhere whitespace-pre-line',
@@ -31,13 +39,15 @@ const Words = (props: WordsProps) => {
         props.className,
       ) }
       // what is cut shows whole on a hover too
-      onPointerEnter = { ({ currentTarget: words }) => {
-        words.title =
-          words.scrollHeight > words.clientHeight + 1 ? part.text : '';
-      } }>
+      onPointerEnter = { ({ currentTarget }) =>
+        sayWhole(currentTarget, part.text)
+      }>
       { props.children ?? part.text }
     </span>
   );
+};
+const sayWhole = (words: HTMLElement, text: string) => {
+  words.title = words.scrollHeight > words.clientHeight + 1 ? text : '';
 };
 /** a mouse selects words with the drag that moves the desk; a finger has a long press for it, and its drag stays the desk's */
 const TO_SELECT = matchMedia('(pointer: fine)').matches
@@ -175,17 +185,22 @@ const Board = memo((props: NodeProps<PartNode>) => {
   const board = 'board' in part ? part.board : '';
 
   // on a low one its name takes all the room
-  const isLow = part.size[ 1 ] < 2 * (PAD + LINE);
+  const isBare = part.size[ 1 ] < 2 * (PAD + LINE) || saysBoard(part);
 
   return (
-    <Shape { ...props } className = 'part flex-col items-start rounded-md'>
+    <Shape
+      { ...props }
+      className = { cn(
+        'part flex-col items-start rounded-md',
+        isBare && 'justify-center',
+      ) }>
       <Words
         className = 'font-medium'
-        height = { part.size[ 1 ] - (isLow ? 0 : LINE) }
+        height = { part.size[ 1 ] - (isBare ? 0 : LINE) }
         isSelected = { isSelected }
         part = {{ ...part, text: part.text || board }}
       />
-      { isLow ? null : (
+      { isBare ? null : (
         <span className = 'text-xs/5 text-muted-foreground'>design board</span>
       ) }
     </Shape>
@@ -195,16 +210,8 @@ const Board = memo((props: NodeProps<PartNode>) => {
 const Line = memo((props: EdgeProps<ArrowEdge>) => {
   const { data, id } = props;
   if (!data) return null;
-  const { arrow, ends, isLit, isSelected, words, z } = data;
-  const [ path ] = getSmoothStepPath({
-    borderRadius:   10,
-    sourcePosition: SIDES[ ends.from.side ],
-    sourceX:        ends.from.x,
-    sourceY:        ends.from.y,
-    targetPosition: SIDES[ ends.to.side ],
-    targetX:        ends.to.x,
-    targetY:        ends.to.y,
-  });
+  const { arrow, isLit, isSelected, route, z } = data;
+  const { corners, words } = route;
   const head = `url(#${ isLit ? 'head-lit' : 'head' })`;
 
   return (
@@ -213,7 +220,7 @@ const Line = memo((props: EdgeProps<ArrowEdge>) => {
         interactionWidth = { 20 }
         { ...(arrow.line === 'plain' ? {} : { markerEnd: head }) }
         { ...(arrow.line === 'two-way' ? { markerStart: head } : {}) }
-        path = { path }
+        path = { pathOf(corners) }
         className = { cn(
           'arrow',
           arrow.line === 'dashed' && 'arrow-dashed',
@@ -221,18 +228,19 @@ const Line = memo((props: EdgeProps<ArrowEdge>) => {
           isSelected && 'arrow-selected',
         ) }
       />
-      { arrow.text ? (
+      { words ? (
         <EdgeLabelRenderer>
           <span
             data-id = { id }
             className = { cn(
-              'pointer-events-auto absolute w-max cursor-pointer rounded-sm text-center text-xs/4 font-medium text-desk-ink',
+              'pointer-events-auto absolute cursor-pointer rounded-sm text-xs/4 font-medium wrap-anywhere whitespace-pre-line text-desk-ink',
               isLit && 'text-foreground',
               isSelected && `outline-2 outline-primary ${ TO_SELECT }`,
             ) }
             style = {{
-              maxWidth:  words.width,
-              transform: `translate(${ words.x }px, ${ words.y }px) ${ BESIDE[ words.side ] }`,
+              textAlign: words.align,
+              transform: `translate(${ words.x }px, ${ words.y }px)`,
+              width:     words.w,
               zIndex:    z,
             }}>
             { arrow.text }
@@ -242,19 +250,24 @@ const Line = memo((props: EdgeProps<ArrowEdge>) => {
     </>
   );
 });
-/** a few px off the line */
-const BESIDE = {
-  above: 'translate(-50%, calc(-100% - 5px))',
-  below: 'translate(-50%, 5px)',
-  left:  'translate(calc(-100% - 7px), -50%)',
-  right: 'translate(7px, -50%)',
-};
-const SIDES = {
-  bottom: Position.Bottom,
-  left:   Position.Left,
-  right:  Position.Right,
-  top:    Position.Top,
-};
+/** a line with its corners rounded, less where a piece is short */
+const pathOf = (corners: Route[ 'corners' ]) =>
+  corners
+    .map((corner, index) => {
+      const [ before, after ] = [ corners[ index - 1 ], corners[ index + 1 ] ];
+      if (!before) return `M${ corner.x } ${ corner.y }`;
+      if (!after) return `L${ corner.x } ${ corner.y }`;
+      const [ start, end ] = [ before, after ].map((other) => {
+        const far = Math.hypot(other.x - corner.x, other.y - corner.y);
+        const share = Math.min(BEND, far / 2) / far;
+
+        return `${ corner.x + (other.x - corner.x) * share } ${ corner.y + (other.y - corner.y) * share }`;
+      });
+
+      return `L${ start }Q${ corner.x } ${ corner.y } ${ end }`;
+    })
+    .join('');
+const BEND = 10;
 
 /** the two heads every arrow points to: at rest, and of what is selected */
 export const Heads = () => {
@@ -296,11 +309,10 @@ export const edgeTypes = { arrow: Line };
 export type PartNode = Node<{ isSelected: boolean; part: Placed }>;
 export type ArrowEdge = Edge<{
   arrow:      Arrow;
-  ends:       ArrowEnds;
   /** it is selected, or ends on what is */
   isLit:      boolean;
   isSelected: boolean;
-  words:      WordsPlace;
+  route:      Route;
   z:          number;
 }>;
 

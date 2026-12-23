@@ -116,7 +116,7 @@ The state of an ask whose pin is gone from its board's current revision. The ask
 _Avoid_: broken, stale (alone)
 
 **Comment**:
-Words on one element of a board, by dima or an agent, with the answers under it. It has a number of its own in the job, `#5`, never given out again, and it outlives the round.
+Words on one element of a board, or on a part or an empty spot of a canvas, by dima or an agent, with the answers under it. It has a number of its own in the job or the canvas, `#5`, never given out again, and it outlives the round.
 _Avoid_: ask (that is the designer's question with options), note, thread
 
 **Turn**:
@@ -128,7 +128,7 @@ An agent's word that it is on a comment, so no other agent answers it. It ends w
 _Avoid_: lock, assign
 
 **Not sent**:
-A comment with a word or an act of dima's that no handover carried and no agent answered or resolved since. The button counts them.
+A comment with a word or an act of dima's that no handover carried and no agent answered or resolved since. The button counts them. On a canvas nothing waits for a send, so there it is «new».
 _Avoid_: unread, pending
 
 **Standing**:
@@ -136,7 +136,7 @@ Where dima's last word on a comment is, in a word or two on its row: not sent, s
 _Avoid_: state, status
 
 **Listening**:
-A `wait` of the job runs right now, so a handover reaches the designer within seconds. With none the page says «nobody listens now», or «saved» once it is sent, and the next `wait` gets it at its start.
+A `wait` of the job or the canvas runs right now, so a handover reaches its agent within seconds; on a canvas dima makes one with «call an agent». With none the page says «nobody listens now», or «saved» once it is sent, and the next `wait` gets it at its start.
 _Avoid_: online, connected
 
 **Needs you**:
@@ -152,7 +152,7 @@ A comment's number, drawn at the corner of its element, the same size at every z
 _Avoid_: pin (that is an ask's), marker, badge
 
 **Moved comment**:
-A comment whose element is not in the board any more. It keeps its words, sits on no other element, and is back on its own once that returns.
+A comment whose element is not in the board any more; on a canvas its part or section, and the page says «gone». It keeps its words, sits on no other element, and is back on its own once that returns.
 _Avoid_: orphan, lost
 
 **Canvas**:
@@ -162,6 +162,26 @@ _Avoid_: board (that is a designer's artboard), diagram, map
 **Part**:
 Anything on a canvas: a box, a circle, a text, a section, a design board or an arrow. Its id, `b4`, says its kind and is its own for good.
 _Avoid_: node, element (that is on a board), shape
+
+**Parts file**:
+A drawing as an agent writes it, a line a part and a line an arrow, with no place and no size. A canvas is drawn from it once.
+_Avoid_: source, script, spec
+
+**Fault**:
+One thing that reads badly in a drawing, named with its parts: an arrow behind a box, words that are cut, two parts on each other.
+_Avoid_: error, warning
+
+**Tidy**:
+To lay a canvas or a section out anew in the order it is read now. What is said in it stays, only places and sizes change.
+_Avoid_: format, auto-layout, clean up
+
+**Pinned part**:
+A part whose place somebody gave. A tidy leaves it there and lays the rest out round it, until it is freed.
+_Avoid_: locked, fixed
+
+**Picture**:
+A png of a canvas as dima sees it, for an agent to look at.
+_Avoid_: screenshot, export
 
 **Section**:
 A part that holds other parts. They move with it and go with it.

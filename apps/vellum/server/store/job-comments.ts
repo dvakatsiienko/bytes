@@ -15,6 +15,7 @@ import {
   claimComments,
   DESIGNER,
   DIMA,
+  doneBy,
   linkComments,
   readComments,
   readHandover,
@@ -118,18 +119,10 @@ export const readHandedOver = async (
     readHandover(commentsPath(jobDir), DESIGNER, handover, isAgain),
   );
 
-  const doneBy = (state: Comment[ 'state' ]) =>
-    done
-      .filter((comment) => comment.state === state)
-      .map(({ number, words }) => ({
-        by:      words.at(-1)?.by ?? '',
-        comment: number,
-      }));
-
   return {
-    answered: doneBy('open').filter(({ by }) => by !== DIMA),
+    answered: doneBy(done, 'open').filter(({ by }) => by !== DIMA),
     comments,
-    resolved: doneBy('resolved'),
+    resolved: doneBy(done, 'resolved'),
   };
 };
 

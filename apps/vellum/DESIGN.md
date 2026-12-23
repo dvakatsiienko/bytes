@@ -339,10 +339,11 @@ motion is short and one-shot: a press 120ms, what opens rises 4px in 160ms, the 
 
 ### Drawing
 - it lies on the bare desk over the whole window, with one small slab at the top left for its name and the way back, and the zoom keys at the bottom left. notices stand under the head, in the middle.
-- **Part:** a tile with its words in the middle. a box has 14px corners; a card starts at the top left with a semibold first line and muted ink under it; a pill and a circle are round. a design board is a tile with 8px corners, its name, and «design board» in muted ink. a text lies on the desk with no tile.
+- **Part:** a tile with its words in the middle. a box has 14px corners; a card starts at the top left with a semibold first line and muted ink under it; a pill and a circle are round. a design board is a tile with 8px corners and its name; «design board» stands under it in muted ink unless the name says board. a text lies on the desk with no tile.
 - **Section:** a tray with 22px corners, its name semibold at the top left. a section in a section lies over it in the same tone, told apart by its edge.
-- **Arrow:** a 1.5px line in desk ink with 10px corners and a small notched head, as wide on screen at every zoom; dashed, plain or with two heads. its words are 12px beside its middle, never on the line.
+- **Arrow:** a 1.5px line in desk ink with 10px corners and a small notched head, as wide on screen at every zoom; dashed, plain or with two heads. it goes round every part it does not join. its words stand beside its longest free piece, 10px clear of other arrows, never on a line.
 - **Selected:** a 2px line in primary, 4px off, the same on screen at every zoom; the arrows of a selected part turn to ink. never purple: a drawing waits for nobody, so it has no lamp.
+- **Comment:** the same bubble as on a board, at the corner of a part, beside an arrow or on the empty spot, the same size at every zoom. the list is the same slab on the right, away until a comment is opened.
 - a part never gets smaller than 24px, so it can be seen and pressed.
 
 ## Do's and Don'ts

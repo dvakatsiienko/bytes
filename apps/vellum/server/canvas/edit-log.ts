@@ -3,11 +3,11 @@ import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { z } from 'zod';
 
-import { canvasEdit, canvasPart, partId } from '../../wire/index.ts';
+import { canvasEdit, canvasPart, KINDS, partId } from '../../wire/index.ts';
 import type { CanvasEdit } from '../../wire/index.ts';
 import { appendLines, parseLines } from '../lines/index.ts';
 import { highestOf } from './edit.ts';
-import type { Change } from './edit.ts';
+import type { Change, Highest } from './edit.ts';
 
 /**
  * The edits of one canvas, in the order they were asked for: a line before an
@@ -30,9 +30,9 @@ const lineSchema = z.discriminatedUnion('kind', [
       }),
     ),
     kind:   z.literal('edit'),
-    /** the part it was asked for */
-    part:   partId,
-    /** the edit id of the delete an undo gives back */
+    /** the part it was asked for; none is the whole canvas */
+    part:   partId.optional(),
+    /** the edit id of what an undo takes back */
     undoes: z.string().optional(),
   }),
   /** it is in the file; whatever the file becomes later, it is never put there again */
@@ -42,6 +42,12 @@ const lineSchema = z.discriminatedUnion('kind', [
     edit: z.string(),
     kind: z.literal('dropped'),
     why:  z.string(),
+  }),
+  /** a new drawing under a name that had one: no edit before is about it, only their numbers, `above` which all of its own are, stay taken */
+  z.object({
+    ...line,
+    above: z.partialRecord(z.enum(Object.values(KINDS)), z.number()),
+    kind:  z.literal('drawn anew'),
   }),
 ]);
 
@@ -54,12 +60,30 @@ export const readEdits = async (path: string): Promise<EditLog> => {
     },
   );
   const edits = new Map<string, Edit>();
+  const drawnAbove: Highest[] = [];
   const { broken, messages } = parseLines(
     [{ name: basename(path), text }],
     lineSchema,
   );
 
   for (const said of messages) {
+    if (said.kind === 'drawn anew') {
+      drawnAbove.push(said.above);
+
+      for (const [ id, edit ] of edits)
+        edits.set(
+          id,
+          edit.is === 'open'
+            ? {
+                ...edit,
+                is:      'dropped',
+                isOfOld: true,
+                why:     'the canvas was drawn anew',
+              }
+            : { ...edit, isOfOld: true },
+        );
+      continue;
+    }
     if (said.kind === 'edit') {
       const { asked, changes, part, undoes } = said;
       edits.set(asked.id, { asked, changes, is: 'open', part, undoes });
@@ -75,50 +99,71 @@ export const readEdits = async (path: string): Promise<EditLog> => {
     );
   }
 
-  return { broken, edits };
+  return { broken, drawnAbove, edits };
 };
 
 export const logEdit = (path: string, edit: NewEdit) =>
   append(path, { ...edit, kind: 'edit' });
+export const logDrawnAnew = (path: string, above: Highest) =>
+  append(path, { above, kind: 'drawn anew' });
 export const logDone = (path: string, edit: string) =>
   append(path, { edit, kind: 'done' });
 export const logDropped = (path: string, edit: string, why: string) =>
   append(path, { edit, kind: 'dropped', why });
 
-/** the highest numbers ever given, but for one edit's own: done again, it may have its first number back */
-export const givenBut = (edits: Edits, id: string) =>
+/** the highest numbers ever given or `seen` in the file, but for one edit's own: done again, it may have its first number back */
+export const givenBut = (edits: Edits, seen: Highest, id?: string) =>
   highestOf(
     [ ...edits ].flatMap(([ other, { changes }]) =>
       other === id ? [] : changes.map((change) => change.id),
     ),
+    seen,
   );
 
-/** the delete an undo means: the one it names, else the last one nobody gave back */
-export const deleteFor = (
+/** the edit an undo means: the one it names, else the last one nobody gave back, or the last before `before` */
+export const undoableFor = (
   edits: Edits,
   { edit: named, id }: { edit?: string | undefined; id: string },
+  before?: string,
 ): { found: Edit } | { refused: string } => {
-  const isBack = (delete_: string) =>
+  const isBack = (edit: string) =>
     [ ...edits.values() ].some(
       ({ asked, is, undoes }) =>
-        undoes === delete_ && is === 'done' && asked.id !== id,
+        undoes === edit && is === 'done' && asked.id !== id,
     );
   if (named === undefined) {
-    const found = [ ...edits.values() ].findLast(
-      ({ asked, is }) =>
-        asked.does === 'delete' && is === 'done' && !isBack(asked.id),
+    const all = [ ...edits.values() ];
+    const end = all.findIndex(({ asked }) => asked.id === before);
+    const found = (end < 0 ? all : all.slice(0, end)).findLast(
+      ({ asked, changes, is, isOfOld }) =>
+        !isOfOld &&
+        UNDOABLE.has(asked.does) &&
+        is === 'done' &&
+        // a tidy of a tidy drawing did nothing
+        changes.length > 0 &&
+        !isBack(asked.id),
     );
 
-    return found ? { found } : { refused: 'there is no delete to undo' };
+    return found
+      ? { found }
+      : { refused: 'there is no delete, tidy or free to undo' };
   }
   const found = edits.get(named);
-  if (!found || found.is !== 'done')
+  if (!found || found.is !== 'done' || found.isOfOld)
     return { refused: `there is no edit ${ named }` };
-  if (found.asked.does !== 'delete')
-    return { refused: `${ named } deleted nothing` };
+  if (!UNDOABLE.has(found.asked.does))
+    return {
+      refused: `${ named } is no delete, tidy or free: only these can be undone`,
+    };
 
   return isBack(named) ? { refused: `${ named } was undone already` } : { found };
 };
+
+const UNDOABLE: ReadonlySet<CanvasEdit[ 'does' ]> = new Set([
+  'delete',
+  'free',
+  'tidy',
+]);
 
 const append = (path: string, said: object) =>
   appendLines(path, [
@@ -128,19 +173,21 @@ const append = (path: string, said: object) =>
 export type Edits = ReadonlyMap<string, Edit>;
 
 interface EditLog {
-  broken: readonly string[];
-  edits:  Edits;
+  broken:     readonly string[];
+  /** for each drawing after the first of this name, the highest numbers there were before it */
+  drawnAbove: readonly Highest[];
+  edits:      Edits;
 }
 
 export interface NewEdit {
   asked:   CanvasEdit;
   changes: readonly Change[];
-  part:    string;
+  part?:   string | undefined;
   undoes?: string | undefined;
 }
 
-export type Edit = NewEdit &
-  (
+/** `isOfOld`: of the drawing that had this name before */
+export type Edit = NewEdit & { isOfOld?: boolean } & (
     | { is: 'done' }
     | { is: 'dropped'; why: string }
     /** nobody wrote down whether it got into the file */

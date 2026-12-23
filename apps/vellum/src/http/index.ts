@@ -2,8 +2,8 @@
 
 export { HIDDEN_MS, useFollow } from './follow.ts';
 
-/** the job in react-query's store; every write asks for it again */
-export const jobKey = (job: string) => [ 'job', job ] as const;
+/** a job in react-query's store, or a canvas by its home; every write asks for it again */
+export const homeKey = (home: string) => [ 'home', home ] as const;
 
 export const api = async <T>(path: string): Promise<T> => {
   const response = await reach(path);

@@ -1,4 +1,4 @@
-import type { Rect } from '../../wire/index.ts';
+import type { Rect } from '../../layout/index.ts';
 import type { Point, Size } from '@/geometry/view.ts';
 
 /**

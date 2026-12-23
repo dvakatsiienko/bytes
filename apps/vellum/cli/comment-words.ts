@@ -1,5 +1,5 @@
 import type { CommentView, HandedOver } from '../wire/index.ts';
-import { isAnswerToOther } from '../wire/index.ts';
+import { isAnswerToOther, oneLine } from '../wire/index.ts';
 import { clockOf, indent, shellWord } from './words.ts';
 
 /** comments as an agent reads them */
@@ -18,6 +18,7 @@ export const describeComment = (comment: CommentView, reader?: string) => {
     turn,
     words,
   } = comment;
+  const was = address.text || address.label;
   const standing = (() => {
     if (state === 'taken back')
       return 'taken back by dima: drop it, there is nothing to answer';
@@ -41,10 +42,10 @@ export const describeComment = (comment: CommentView, reader?: string) => {
           `${ ask.id }, answered in a comment since its pin was gone — ${ indent(ask.question, 2) }`,
         ]
       : []),
-    `#${ number } on ${ board.replace(BOARD_SUFFIX, '') }: ${ address.name }${ address.number ? ` (data-vellum=${ address.number })` : '' }`,
+    `#${ number } on ${ board.replace(BOARD_SUFFIX, '') }: ${ oneLine(address.name, MOST_NAME) }${ address.number ? ` (data-vellum=${ address.number })` : '' }`,
     ...(place.is === 'moved'
       ? [
-          `  moved: ${ place.why }. it was on «${ (address.text || address.label).slice(0, 200) }»`,
+          `  moved: ${ place.why }${ was ? `. it was on «${ oneLine(was, MOST_NAME) }»` : '' }`,
         ]
       : []),
     ...(place.is === 'unsure'
@@ -66,9 +67,13 @@ export const describeComment = (comment: CommentView, reader?: string) => {
   ].join('\n');
 };
 
+/** the command that reads and answers the comments of a job */
+export const jobCall = (jobDir: string) =>
+  `bun run vellum comments ${ shellWord(jobDir) }`;
+
 /** how to answer, with the numbers to answer: the line is run as it stands */
 export const describeAnswering = (
-  jobDir: string,
+  call: string,
   by: string,
   comments: readonly CommentView[],
 ) => {
@@ -85,15 +90,17 @@ export const describeAnswering = (
       : '';
 
   return `answer them in one call, a line each (more lines below one belong to it):${ second }
-bun run vellum comments ${ shellWord(jobDir) } answer --as ${ shellWord(by) } <<'EOF'
+${ call } answer --as ${ shellWord(by) } <<'EOF'
 #${ one } resolve what you did${ other === undefined ? '' : `\n#${ other } reply your question, and it waits for dima` }
 EOF`;
 };
 
-/** the comments a handover brought the designer, under its answers, an item each */
+/** the comments a handover brought its agent, under its answers, an item each */
 export const describeHandedOver = (
   { answered = [], comments, resolved }: HandedOver,
-  jobDir: string,
+  call: string,
+  reader = 'designer',
+  changed = 'the boards',
 ) => {
   const news = (some: HandedOver[ 'resolved' ], what: (by: string) => string) =>
     [ ...Map.groupBy(some, ({ by }) => by) ].map(
@@ -107,13 +114,13 @@ export const describeHandedOver = (
           `${ comments.length } ${ comments.length === 1 ? 'comment' : 'comments' }:`,
         ]
       : []),
-    ...comments.map((comment) => describeComment(comment, 'designer')),
+    ...comments.map((comment) => describeComment(comment, reader)),
     ...news(
       resolved,
-      (by) => `resolved by ${ by }, so the boards may have changed`,
+      (by) => `resolved by ${ by }, so ${ changed } may have changed`,
     ),
     ...news(answered, (by) => `answered by ${ by }, and waiting for dima now`),
-    describeAnswering(jobDir, 'designer', comments),
+    describeAnswering(call, reader, comments),
   ].filter((text) => text !== '');
 };
 
@@ -132,4 +139,6 @@ const rangesOf = (numbers: readonly number[]) => {
     .join(', ');
 };
 
+/** the rest of an element's words stands in its board or canvas */
+const MOST_NAME = 300;
 const BOARD_SUFFIX = /\.dc\.html$/u;

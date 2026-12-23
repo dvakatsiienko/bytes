@@ -1,4 +1,11 @@
 import {
+  sizeFor,
+  spotFor,
+  tidyParts,
+  titleSize,
+  tooLong,
+} from '../../layout/index.ts';
+import {
   isArrow,
   isPlaced,
   kindOf,
@@ -6,7 +13,12 @@ import {
   partShapes,
   placeOf,
 } from '../../wire/index.ts';
-import type { CanvasEdit, Kind, CanvasPart as Part } from '../../wire/index.ts';
+import type {
+  CanvasEdit,
+  Kind,
+  CanvasPart as Part,
+  Placed,
+} from '../../wire/index.ts';
 import { jsonOf, letterOf, numberOf, slipOf } from './canvas-file.ts';
 import type { Canvas } from './canvas-file.ts';
 
@@ -25,9 +37,12 @@ export const applyEdit = (
     case 'add': {
       const id = `${ letterOf(edit.kind) }${ nextNumber(canvas, edit.kind, highest) }`;
 
-      return partId.safeParse(id).success
+      if (!partId.safeParse(id).success)
+        return refused(`${ id } is past the last number a part can have`);
+
+      return edit.kind === 'arrow'
         ? putPart(canvas, id, edit.part)
-        : refused(`${ id } is past the last number a part can have`);
+        : putNew(canvas, id, edit.kind, edit.part);
     }
     case 'change': {
       const { part: id, set } = edit;
@@ -58,11 +73,13 @@ export const applyEdit = (
         return refused(`${ id } cannot sit inside itself`);
       const [ x, y ] = placeOf(canvas, id);
       const [ left, top ] = into === undefined ? [ 0, 0 ] : placeOf(canvas, into);
-      const { in: _from, ...rest } = part;
+      const { in: _from, pin: _pin, ...rest } = part;
 
       return putPart(canvas, id, {
         ...rest,
         at: at ?? [ x - left, y - top ],
+        // told only its section, nobody said where: a pin it had was for its old one
+        ...(at ? { pin: true } : {}),
         ...(into === undefined ? {} : { in: into }),
       });
     }
@@ -90,24 +107,64 @@ export const applyEdit = (
         }),
       );
     }
+    case 'tidy': {
+      const { part: section } = edit;
+      if (section !== undefined && !canvas.has(section))
+        return missing(section);
+      const made = tidyParts(canvas, section);
+      if ('refused' in made) return made;
+
+      return done(
+        canvas,
+        section,
+        [ ...canvas ].flatMap(([ id, before ]) => {
+          const after = made.canvas.get(id);
+
+          return !after || jsonOf(id, after) === jsonOf(id, before)
+            ? []
+            : [{ after, before, id }];
+        }),
+      );
+    }
+    case 'free': {
+      if (edit.part !== undefined && !canvas.has(edit.part))
+        return missing(edit.part);
+
+      return done(
+        canvas,
+        edit.part,
+        [ ...canvas ].flatMap(([ id, before ]) => {
+          if ((edit.part ?? id) !== id || !isPlaced(before) || !before.pin)
+            return [];
+          const { pin: _pin, ...after } = before;
+
+          return [{ after, before, id }];
+        }),
+      );
+    }
     default:
       return edit satisfies never;
   }
 };
 
-/** gives back all that one delete took, or says what stands in its way */
+/** takes back all that one edit did, or says what stands in its way */
 export const applyUndo = (
   canvas: Canvas,
-  part: string,
+  part: string | undefined,
   taken: readonly Change[],
 ): Applied => {
+  for (const { after, id } of taken) {
+    const now = canvas.get(id);
+    if (!after && now) return refused(`${ id } is there already`);
+    if (after && !now) return refused(`${ id } is gone since`);
+    if (after && now && jsonOf(id, now) !== jsonOf(id, after))
+      return refused(`${ id } was changed since`);
+  }
   const back = new Map(
     taken.flatMap(({ before, id }) => (before ? [ [ id, before ] as const ] : [])),
   );
   // an end that was gone before the delete too: the arrow stood that way, and may again
   const wasLost = new Set(taken.flatMap(({ lost = [] }) => lost));
-  const doubled = [ ...back.keys() ].find((id) => canvas.has(id));
-  if (doubled) return refused(`${ doubled } is there already`);
   const next = new Map([ ...canvas, ...back ]);
 
   for (const [ id, one ] of back) {
@@ -121,7 +178,11 @@ export const applyUndo = (
   return done(
     canvas,
     part,
-    [ ...back ].map(([ id, after ]) => ({ after, id })),
+    taken.map(({ after, before, id }) => ({
+      after:  before,
+      before: after,
+      id,
+    })),
   );
 };
 
@@ -159,6 +220,18 @@ export const highestOf = (
   return highest;
 };
 
+/**
+ * Which of the drawings that had this name one is, from 0: git can bring an old one back at any time. A new one's numbers
+ * are all above the ones before it, so a part with a lower one tells; one with no parts is the newest.
+ */
+export const drawingOf = (canvas: Canvas, drawnAbove: readonly Highest[]) => {
+  const next = drawnAbove.findIndex((above) =>
+    [ ...canvas.keys() ].some((id) => numberOf(id) <= (above[ kindOf(id) ] ?? 0)),
+  );
+
+  return next < 0 ? drawnAbove.length : next;
+};
+
 /** never one that was given before, also when its part is gone; an arrow in the file can still name one that is */
 const nextNumber = (canvas: Canvas, kind: Kind, highest: Highest) => {
   const named = [ ...canvas.values() ]
@@ -181,6 +254,36 @@ const isInside = (canvas: Canvas, id: string, outer: string) => {
 
   return false;
 };
+
+/** a new part with a place is pinned there; one without gets a spot, and a size by its words */
+const putNew = (
+  canvas: Canvas,
+  id: string,
+  kind: Exclude<Kind, 'arrow'>,
+  part: Omit<Placed, 'at' | 'size'> & Unplaced,
+): Applied => {
+  const { at, in: section, text } = part;
+  if (section !== undefined && !canvas.has(section)) return missing(section);
+  let { size } = part;
+  if (!size) {
+    const sized =
+      kind === 'section' ? { size: roomFor(text) } : sizeFor(kind, part);
+    if ('lines' in sized) return refused(tooLong('it', kind, sized.lines));
+    ({ size } = sized);
+  }
+
+  return putPart(canvas, id, {
+    ...part,
+    at: at ?? spotFor(canvas, section, size),
+    ...(at ? { pin: true } : {}),
+    size,
+  });
+};
+/** a new section has room for a first part */
+const roomFor = (title: string): [number, number] => [
+  Math.max(titleSize(title)[ 0 ], 272),
+  160,
+];
 
 /** one part new or changed; what it leans on has to be there */
 const putPart = (canvas: Canvas, id: string, asked: unknown): Applied => {
@@ -207,7 +310,7 @@ const putPart = (canvas: Canvas, id: string, asked: unknown): Applied => {
 
 const done = (
   canvas: Canvas,
-  part: string,
+  part: string | undefined,
   changes: readonly Change[],
 ): Applied => {
   const next = new Map(canvas);
@@ -216,11 +319,17 @@ const done = (
     if (after) next.set(id, after);
     else next.delete(id);
 
-  return { canvas: next, changes, part };
+  // one that did nothing is about nothing
+  return { canvas: next, changes, part: changes.length > 0 ? part : undefined };
 };
 
 const refused = (why: string) => ({ refused: why });
 const missing = (id: string) => refused(`there is no ${ id }`);
+
+interface Unplaced {
+  at?:   [number, number] | undefined;
+  size?: [number, number] | undefined;
+}
 
 export type Highest = Partial<Record<Kind, number>>;
 
@@ -237,7 +346,7 @@ export type Applied =
   | {
       canvas:  Canvas;
       changes: readonly Change[];
-      /** the part it was asked for */
-      part:    string;
+      /** the part it was asked for; none is the whole canvas */
+      part?:   string | undefined;
     }
   | { refused: string };

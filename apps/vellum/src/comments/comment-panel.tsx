@@ -2,21 +2,23 @@ import { Fragment, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { Kbd } from '@ui/kit/components/kbd';
 
-import type { CommentView, JobView } from '../../wire/index.ts';
+import type { CommentView } from '../../wire/index.ts';
 import { commentPath, commentsPath } from '../../wire/index.ts';
 import type { useWriteComment } from '@/comments/client.ts';
 import { sawOf } from '@/comments/client.ts';
 import { Comment } from '@/comments/comment';
 import { groupOf, groupsOf, nextNeedsYou } from '@/comments/comment-order.ts';
 import type { Placed } from '@/comments/comment-order.ts';
+import type { CommentHome, NewPlace } from '@/comments/drafts.ts';
 import {
+  calledIn,
   dropDraft,
   lineName,
   restoreDraft,
   useDrafts,
 } from '@/comments/drafts.ts';
-import { agentNames, spokenName } from '@/comments/spoken.ts';
-import { waitsFor } from '@/comments/standing.ts';
+import { agentNames } from '@/comments/spoken.ts';
+import { ANY_AGENT, waitsFor } from '@/comments/standing.ts';
 import { handleLinkClick, letterOf, navigate, UNREAD_MS } from '@/nav';
 import { isPressed } from '@/outbox';
 import { offerUndo } from '@/undo';
@@ -165,7 +167,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
       ) : null }
       { job.comments.length === 0 ? (
         <p className = 'px-5.5 pt-4 text-sm text-muted-foreground'>
-          no comments yet: press <Kbd>c</Kbd> and click anything on a board
+          no comments yet: press <Kbd>c</Kbd> and click what you mean
         </p>
       ) : null }
       { /* a link to one that is resolved and looked at: it shows, the others stay away */ }
@@ -178,7 +180,10 @@ export const CommentPanel = (props: CommentPanelProps) => {
             <div className = 'flex h-10 items-end justify-between px-5.5 pb-1 text-xs text-muted-foreground'>
               <h2 className = 'font-semibold'>
                 { id === 'waiting'
-                  ? `with ${ agentNames(comments.map(waitsFor)) }`
+                  ? // on a canvas whoever comes may take what no agent has yet
+                    comments.some((one) => waitsFor(one) === ANY_AGENT)
+                    ? `for ${ ANY_AGENT }`
+                    : `with ${ agentNames(comments.map(waitsFor)) }`
                   : title }{ ' ' }
                 <span className = 'tabular-nums'>{ comments.length }</span>
               </h2>
@@ -238,7 +243,7 @@ const isTaken = (target: EventTarget | null, key: string) =>
       target instanceof HTMLButtonElement));
 
 /** the words of this job that are typed and not saved: no line open on screen holds them */
-const useLeftLines = (
+export const useLeftLines = (
   job: string,
   writingNow: readonly (string | undefined)[],
 ) =>
@@ -269,7 +274,7 @@ export const LeftNote = (
 
 /** words a reload cut off before he left their line: his to save or to throw away */
 const LeftLines = (props: {
-  job:        JobView;
+  job:        CommentHome;
   write:      ReturnType<typeof useWriteComment>;
   writingNow: readonly (string | undefined)[];
 }) => {
@@ -281,13 +286,12 @@ const LeftLines = (props: {
       'comment' in to
         ? props.job.comments.find(({ number }) => number === to.comment)
         : undefined;
-    const { address } = 'comment' in to ? { address: comment?.address } : to;
 
     return (
       <li key = { name } className = 'flex flex-col gap-1 text-sm'>
         <p className = 'text-xs text-muted-foreground'>
           { 'comment' in to ? `#${ to.comment } ` : null }
-          { address?.name }
+          { 'comment' in to ? comment?.address.name : nameIn(to) }
         </p>
         <p className = 'whitespace-pre-wrap select-text'>{ draft.text }</p>
         <div className = '-ml-2.5 flex gap-1'>
@@ -302,9 +306,8 @@ const LeftLines = (props: {
             variant = 'ghost'
             onClick = { () => {
               dropDraft(name);
-              offerUndo(
-                `thrown away: your words on ${ 'comment' in to ? `#${ to.comment }` : spokenName(to.address) }`,
-                () => restoreDraft(name, draft, isPressed),
+              offerUndo(`thrown away: your words on ${ calledIn(to) }`, () =>
+                restoreDraft(name, draft, isPressed),
               );
             } }>
             throw away
@@ -324,10 +327,12 @@ const LeftLines = (props: {
   );
 };
 
+const nameIn = (to: NewPlace) => ('spot' in to ? to.called : to.address.name);
+
 interface CommentPanelProps {
   /** its element is not in the board any more */
   isMoved:        (comment: CommentView) => boolean;
-  job:            JobView;
+  job:            CommentHome;
   onShowResolved: (shows: boolean) => void;
   openComment:    number | undefined;
   withResolved:   boolean;

@@ -1,15 +1,23 @@
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { CanvasEntry, CanvasView } from '../../wire/index.ts';
-import { canvasApi } from '../../wire/index.ts';
-import { api, HIDDEN_MS, isMissing, isUnreachable, useFollow } from '@/http';
+import { canvasApi, canvasHome } from '../../wire/index.ts';
+import { nextLapse } from '@/clock';
+import {
+  api,
+  HIDDEN_MS,
+  homeKey,
+  isMissing,
+  isUnreachable,
+  useFollow,
+} from '@/http';
 
 const canvasOptions = (name: string) =>
   queryOptions({
     // the server is this mac: a dropped wifi changes nothing
     networkMode:                 'always',
     queryFn:                     () => api<CanvasView>(canvasApi(name)),
-    queryKey:                    [ 'canvas', name ],
+    queryKey:                    homeKey(canvasHome(name)),
     refetchIntervalInBackground: true,
     retry:                       (count, error) =>
       count < 1 && !isMissing(error) && !isUnreachable(error),
@@ -25,7 +33,8 @@ export const useCanvas = (name: string) => {
 
   return useQuery({
     ...canvasOptions(name),
-    refetchInterval: isHidden ? HIDDEN_MS : false,
+    refetchInterval: ({ state }) =>
+      isHidden ? HIDDEN_MS : nextLapse(state.data?.comments ?? []),
   });
 };
 

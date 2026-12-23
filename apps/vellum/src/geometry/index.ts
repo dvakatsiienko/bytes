@@ -13,5 +13,5 @@ export {
   spreadPoints,
   wheelView,
 } from './view.ts';
-export type { Rect } from '../../wire/index.ts';
+export type { Rect } from '../../layout/index.ts';
 export type { Size, View } from './view.ts';

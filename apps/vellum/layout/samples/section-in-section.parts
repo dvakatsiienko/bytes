@@ -1,0 +1,12 @@
+section mac: the mac
+  section server down: the server
+    box api: takes an edit
+    card log: the log\nkept first
+  box file: the canvas file
+section page: the page
+  box draws: draws the parts
+api -> log
+log -> file: then written
+file -> server: a change by git
+server -> page: told at once
+mac -> file

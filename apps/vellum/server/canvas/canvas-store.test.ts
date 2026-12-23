@@ -95,6 +95,32 @@ it('never puts a saved edit back, nor gives its number again, after a checkout t
   expect(texts()).toEqual([ 'b1 b1', 'b3 second' ]);
 });
 
+it('never gives the number of a part that only a hand or a parts file put there, once it is gone', async () => {
+  write(box('b1'), box('b2'));
+  const store = open();
+  await store.read();
+  // one drawn in its place is another drawing, with no edit made on either, until git brings the first back
+  rmSync(file);
+  await store.create();
+  expect((await store.read()).drawing).toBe(1);
+  write(box('b1'));
+  expect((await store.read()).drawing).toBe(0);
+  expect(await store.edit(add('mine'))).toMatchObject({ part: 'b3' });
+  await store.edit({ does: 'delete', id: 'gone', part: 'b3' });
+  // deleted to be drawn anew
+  rmSync(file);
+  await open().create((highest) => {
+    expect(highest).toEqual({ box: 3 });
+
+    return new Map();
+  });
+  // the old drawing's edits are none of the new one's
+  expect(await open().edit(add('mine'))).toMatchObject({ is: 'refused' });
+  expect(await open().edit({ does: 'undo', id: 'back' })).toMatchObject({
+    is: 'refused',
+  });
+});
+
 it('gives back the last delete, once, also after a restart', async () => {
   write(box('b1'), box('b2'), '"a1": {"from":"b1","to":"b2"},');
   const store = open();
@@ -106,11 +132,19 @@ it('gives back the last delete, once, also after a restart', async () => {
   expect(texts()).toEqual([ 'b1 b1', 'b2 b2', 'a1 undefined' ].toSorted());
   expect(await store.edit({ does: 'undo', id: 'again' })).toEqual({
     is:  'refused',
-    why: 'there is no delete to undo',
+    why: 'there is no delete, tidy or free to undo',
   });
   expect(await store.edit({ does: 'undo', edit: 'gone', id: 'named' })).toEqual(
     { is: 'refused', why: 'gone was undone already' },
   );
+
+  // a later one that can't be taken back names the one before
+  await store.edit({ does: 'delete', id: 'second', part: 'b2' });
+  await store.edit({ does: 'tidy', id: 'tidied' });
+  await store.edit({ at: [ 500, 500 ], does: 'move', id: 'moved', part: 'b1' });
+  expect(await store.edit({ does: 'undo', id: 'late' })).toMatchObject({
+    why: expect.stringContaining('undo second') as string,
+  });
 });
 
 it.each([

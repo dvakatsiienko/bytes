@@ -36,6 +36,8 @@ its first mode is the loupe, for design work, and the first one built (dima, 202
 
 success: a design round costs dima minutes of deciding, not an hour of canvas juggling, and no ask is ever lost.
 
+its second mode is the canvas: an agent explains how something works by drawing it, writes only what is in it, and dima looks and comments on the drawing itself.
+
 ## Positioning
 
 the canvas stays where dima explores; vellum is where he decides and where he comments. one link, one spot, one keystroke.

@@ -1,13 +1,12 @@
-import type { Address } from '../../wire/index.ts';
 import type { useWriteComment } from '@/comments/client.ts';
-import { lineName } from '@/comments/drafts.ts';
-import { spokenName } from '@/comments/spoken.ts';
+import type { NewPlace } from '@/comments/drafts.ts';
+import { calledIn, lineName } from '@/comments/drafts.ts';
 import { WordLine } from '@/comments/word-line';
 
-/** the line a click with the comment pointer opens, on the element itself */
+/** the line a click with the comment pointer opens, beside what was clicked */
 export const NewLine = (props: NewLineProps) => {
   const name = lineName(props.job, 'open', props.id);
-  const called = spokenName(props.address);
+  const called = calledIn(props.to);
   const save = () => props.write.saveLine(name);
 
   return (
@@ -19,15 +18,11 @@ export const NewLine = (props: NewLineProps) => {
       </p>
       <WordLine
         isFocused
+        about = {{ job: props.job, kind: 'open', to: props.to }}
         hint = 'Enter saves it, Shift Enter starts a new line'
         label = { `comment on ${ called }` }
         name = { name }
         placeholder = 'your comment'
-        about = {{
-          job:  props.job,
-          kind: 'open',
-          to:   { address: props.address, board: props.board },
-        }}
         onLeave = { () => {
           save();
           props.onClose();
@@ -39,11 +34,10 @@ export const NewLine = (props: NewLineProps) => {
 };
 
 interface NewLineProps {
-  address: Address;
-  board:   string;
   /** one line of its own, until it is a comment with a number */
   id:      string;
   job:     string;
   onClose: () => void;
+  to:      NewPlace;
   write:   ReturnType<typeof useWriteComment>;
 }

@@ -1,4 +1,5 @@
-import type { Address } from '../../wire/index.ts';
+import type { Address, CanvasSpot, JobView } from '../../wire/index.ts';
+import { spokenName } from '@/comments/spoken.ts';
 import { createDrafts } from '@/drafts';
 
 /** the words typed in a comment's line and not saved yet: a new comment, a reply, or new words for an old one */
@@ -26,12 +27,31 @@ export const typeLine = (
   else lines.set(name, { ...about, key: crypto.randomUUID(), text });
 };
 
+/** what a line is about, in words; one under a comment has that one's number alone */
+export const calledIn = (to: Draft[ 'to' ]) => {
+  if ('comment' in to) return `#${ to.comment }`;
+
+  return 'spot' in to ? to.called : spokenName(to.address);
+};
+
+/** where comments are said, a job or a canvas: a canvas has no asks and no boards, and its name is its home */
+export type CommentHome = Pick<
+  JobView,
+  'asks' | 'boards' | 'brokenComments' | 'comments' | 'name' | 'round'
+>;
+
+/** where a new comment goes */
+export type NewPlace =
+  | { address: Address; board: string }
+  | { called: string; drawing: number; spot: CanvasSpot };
+
 export interface Draft {
+  /** the job, or the home of a canvas */
   job:  string;
   /** the id the written line will carry */
   key:  string;
   kind: 'open' | 'reply' | 'resolve' | 'reword';
   text: string;
   /** a new comment's place; without it a reload could not tell what it was about */
-  to:   { address: Address; board: string } | { comment: number };
+  to:   NewPlace | { comment: number };
 }

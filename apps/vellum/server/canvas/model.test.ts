@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 
-import type { CanvasEdit } from '../../wire/index.ts';
+import { faultsOf, rectsOf } from '../../layout/index.ts';
+import type { CanvasEdit, CanvasPart as Part } from '../../wire/index.ts';
 import { placeOf } from '../../wire/index.ts';
 import { readCanvas, textOf } from './canvas-file.ts';
 import type { Canvas } from './canvas-file.ts';
@@ -181,4 +182,95 @@ it.each([
   const read = readCanvas([ '{', ...lines, '"version": 1', '}' ].join('\n'));
   expect(read).toMatchObject({ is: 'broken' });
   expect(read.is === 'broken' && read.why).toContain(why);
+});
+
+/** a row of three and a section under it, with a part put on another by hand, words that grew and a part nobody placed */
+const untidy = () => {
+  let { canvas } = edit(new Map(), {
+    does: 'add',
+    kind: 'box',
+    part: { text: 'one' },
+  });
+
+  for (const asked of [
+    { does: 'add', kind: 'box', part: { text: 'two' } },
+    { does: 'add', kind: 'box', part: { text: 'three' } },
+    { does: 'add', kind: 'section', part: { text: 'a section' } },
+    { does: 'add', kind: 'box', part: { in: 's1', text: 'four' } },
+    { does: 'add', kind: 'arrow', part: { from: 'b1', to: 'b4' } },
+    { does: 'change', part: 'b1', set: { text: 'far more words '.repeat(4) } },
+    { does: 'move', at: [ 200, 12 ], part: 'b3' },
+  ] as Asked[])
+    ({ canvas } = edit(canvas, asked));
+
+  return canvas;
+};
+const places = (canvas: Canvas) => [ ...rectsOf(canvas).values() ];
+
+it('lays a drawing out round what a hand put in its place, and gives the old places back', () => {
+  const before = untidy();
+  expect(faultsOf(before)).not.toEqual([]);
+  const { canvas, changes } = edit(before, { does: 'tidy' });
+  expect(faultsOf(canvas)).toEqual([]);
+  expect(canvas.get('b3')).toMatchObject({ at: [ 200, 12 ], pin: true });
+  expect([ ...canvas ].map(([ id, { text }]) => [ id, text ])).toEqual(
+    [ ...before ].map(([ id, { text }]) => [ id, text ]),
+  );
+  expect(edit(canvas, { does: 'tidy' }).changes).toEqual([]);
+  const back = applyUndo(canvas, undefined, changes);
+  expect('canvas' in back && textOf(back.canvas)).toBe(textOf(before));
+
+  const { canvas: since } = edit(canvas, {
+    does: 'move',
+    at:   [ 0, 900 ],
+    part: 'b2',
+  });
+  const moved = changes.some(({ id }) => id === 'b2');
+  expect([ moved, applyUndo(since, undefined, changes) ]).toEqual([
+    true,
+    { refused: 'b2 was changed since' },
+  ]);
+});
+
+it('tidies one section and leaves the rest, faults and all', () => {
+  const before = untidy();
+  const inside = edit(before, { does: 'move', at: [ 100, 90 ], part: 'b4' });
+  const free = edit(inside.canvas, { does: 'free', part: 'b4' });
+  const { canvas } = edit(free.canvas, { does: 'tidy', part: 's1' });
+  expect(canvas.get('b4')).toMatchObject({ at: [ 36, 56 ] });
+  expect(places(canvas).slice(0, 3)).toEqual(places(before).slice(0, 3));
+
+  // two arrows in it were on each other's words, and an arrow has no place that could change
+  const arrows = [
+    [ 'b4', 'b6', 'when all of them are ticked by him' ],
+    [ 'b5', 'b3', 'told of it' ],
+    [ 'b1', 'b5', 'told of it' ],
+    [ 'b6', 'b1', 'told of it' ],
+    [ 'b6', 'b4', 'told of it' ],
+    [ 'b2', 'b4', 'the whole answer goes back' ],
+  ];
+  const crossed = new Map<string, Part>([
+    [ 's1', { at: [ 0, 0 ], size: [ 1112, 144 ], text: 'in it' }],
+    ...[ 1, 2, 3, 4, 5, 6 ].map((n): [string, Part] => [
+      `b${ n }`,
+      { at: [ 184 * n - 148, 56 ], in: 's1', size: [ 120, 52 ], text: `part ${ n }` },
+    ]),
+    ...arrows.map(([ from = '', to = '', text = '' ], index): [string, Part] => [
+      `a${ index + 1 }`,
+      { from, text, to },
+    ]),
+  ]);
+  expect(faultsOf(crossed)).not.toEqual([]);
+  expect(faultsOf(edit(crossed, { does: 'tidy', part: 's1' }).canvas)).toEqual(
+    [],
+  );
+});
+
+it('changes nothing when two parts a hand placed lie on each other, until one is free', () => {
+  const { canvas } = edit(untidy(), { does: 'move', at: [ 190, 0 ], part: 'b2' });
+  expect(() => edit(canvas, { does: 'tidy' })).toThrow(
+    'b2 and b3 lie on each other, and what a hand put in its place stays there',
+  );
+  const { canvas: free } = edit(canvas, { does: 'free' });
+  expect(faultsOf(edit(free, { does: 'tidy' }).canvas)).toEqual([]);
 });

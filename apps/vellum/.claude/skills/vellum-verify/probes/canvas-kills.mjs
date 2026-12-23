@@ -2,7 +2,8 @@
  * A canvas's store under real kills: `node canvas-kills.mjs [times, 50]`.
  * Two writers send 10 edits each at once; the process gets SIGKILL at one of
  * five points, at a random edit; a new process gets the same edits again. Then
- * every edit is in the file once, by the number it was first told. After it, a
+ * every edit is in the file once, by the number it was first told. A tidy of ten
+ * parts is killed at the same points: all old places or all new. After it, a
  * real git repo changes the file under the store. Writes only in its own temp
  * folder. Exit 1 on a miss.
  */
@@ -20,6 +21,7 @@ import { join } from 'node:path';
 
 import { readCanvas, textOf } from '../../../../server/canvas/canvas-file.ts';
 import { createCanvasStore } from '../../../../server/canvas/canvas-store.ts';
+import { applyEdit } from '../../../../server/canvas/edit.ts';
 
 const POINTS = [
   'before the log',
@@ -67,7 +69,31 @@ const editsOf = (who) => {
   ];
 };
 
+/** ten parts in a heap, none pinned, and what a tidy makes of them */
+const HEAP = new Map(
+  Array.from({ length: 10 }, (_, n) => [
+    `b${ n + 1 }`,
+    { at: [ n * 30, (n % 3) * 20 ], size: [ 240, 72 ], text: `part ${ n }` },
+  ]),
+);
+const TIDY = { does: 'tidy', id: 'tidy' };
+const TIDIED = textOf(applyEdit(HEAP, TIDY, {}).canvas);
+
 const [ , , mode, ...rest ] = process.argv;
+if (mode === 'tidy') {
+  const [ root, point ] = rest;
+  const store = createCanvasStore({
+    dir:    join(root, 'store'),
+    file:   join(root, 'map.canvas.json'),
+    onStep: (step) => {
+      if (step === point) process.kill(process.pid, 'SIGKILL');
+    },
+  });
+  await store.start();
+  const said = await store.edit(TIDY);
+  writeFileSync(1, `${ JSON.stringify(said) }\n`);
+  process.exit();
+}
 if (mode === 'work') {
   const [ root, point, nth ] = rest;
   let seen = 0;
@@ -96,15 +122,12 @@ if (mode === 'work') {
   process.exit();
 }
 
-const work = (...args) =>
+const work = (...args) => run('work', ...args);
+const run = (...args) =>
   new Promise((resolve) => {
-    const child = spawn(
-      process.execPath,
-      [ import.meta.filename, 'work', ...args ],
-      {
-        stdio: [ 'ignore', 'pipe', 'inherit' ],
-      },
-    );
+    const child = spawn(process.execPath, [ import.meta.filename, ...args ], {
+      stdio: [ 'ignore', 'pipe', 'inherit' ],
+    });
     let out = '';
     child.stdout.on('data', (data) => {
       out += data;
@@ -181,6 +204,26 @@ const once = async (point) => {
   rmSync(root, { recursive: true });
 };
 
+const onceTidy = async (point) => {
+  const root = mkdtempSync(join(tmpdir(), 'vellum-kills-'));
+  const file = join(root, 'map.canvas.json');
+  writeFileSync(file, textOf(HEAP));
+  const now = () => readFileSync(file, 'utf8');
+  const first = await run('tidy', root, point);
+  const after = now();
+  const isIn = point === 'after the swap' || point === 'after the mark';
+  const second = await run('tidy', root, 'never');
+  check(
+    `a tidy killed ${ point }: ${ isIn ? 'all new' : 'all old' }, and all new after the same edit again`,
+    first.signal === 'SIGKILL' &&
+      after === (isIn ? TIDIED : textOf(HEAP)) &&
+      second.said[ 0 ]?.is === 'saved' &&
+      now() === TIDIED,
+    [ first, after, second, now() ],
+  );
+  rmSync(root, { recursive: true });
+};
+
 const times = Number(mode ?? 50);
 
 for (const point of POINTS) {
@@ -191,8 +234,9 @@ for (const point of POINTS) {
     await Promise.all(
       Array.from({ length: Math.min(5, times - done) }, () => once(point)),
     );
+  await onceTidy(point);
   console.log(
-    `${ misses === before ? '✅' : '🐞' } killed ${ point }: ${ times } times`,
+    `${ misses === before ? '✅' : '🐞' } killed ${ point }: ${ times } times, and a tidy once`,
   );
 }
 

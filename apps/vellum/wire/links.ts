@@ -1,15 +1,21 @@
 /**
  * The path is the place: `/speak/ask/2` opens an ask, `/speak/board/Main`
  * frames a board, `/speak/comments` lists the comments and `/speak/comment/5` opens one, anything else is the overview.
- * `/canvas` lists the canvases, `/canvas/map` is one and `/canvas/map/b4` a part of it, so no job can be named canvas. The page and
+ * `/canvas` lists the canvases, `/canvas/map` is one and `/canvas/map/b4` a part of it, so no job can be named canvas; its comments have
+ * the same two places as a job's, `/canvas/map/comments` and `/canvas/map/comment/5`. The page and
  * the command both write these links.
  */
 export const parseRoute = (path: string): Route => {
-  const [ , name = '', kind, rest = '' ] = path.split('/');
-  if (name === CANVAS)
-    return kind
-      ? { canvas: textOf(kind), kind: 'canvas', part: rest || undefined }
-      : { kind: 'canvases' };
+  const [ , name = '', kind, rest = '', number = '' ] = path.split('/');
+  if (name === CANVAS) {
+    if (!kind) return { kind: 'canvases' };
+    const canvas = textOf(kind);
+    if (rest === 'comments') return { canvas, kind: 'canvas comments' };
+    if (rest === 'comment' && ONLY_DIGITS.test(number))
+      return { canvas, comment: Number(number), kind: 'canvas comments' };
+
+    return { canvas, kind: 'canvas', part: rest || undefined };
+  }
   const job = textOf(name);
   if (kind === 'ask' && ONLY_DIGITS.test(rest))
     return { ask: `ask-${ rest }`, job, kind: 'ask' };
@@ -39,10 +45,23 @@ export const askPath = (job: string, askId: string) =>
 export const boardPath = (job: string, board: string) =>
   `${ jobPath(job) }/board/${ encodeURIComponent(board) }`;
 
+/**
+ * Where comments are said: a job by its name, a canvas as `canvas/<name>`, which
+ * no folder can be called. What is typed and not saved goes by it too.
+ */
+export const canvasHome = (name: string) => `${ CANVAS }/${ name }`;
+const canvasIn = (home: string) =>
+  home.startsWith(`${ CANVAS }/`) ? home.slice(CANVAS.length + 1) : undefined;
+
 /** the list of comments, and one of them open on its element */
-export const commentsPath = (job: string) => `${ jobPath(job) }/comments`;
-export const commentPath = (job: string, comment: number) =>
-  `${ jobPath(job) }/comment/${ comment }`;
+export const commentsPath = (home: string) => `${ homePath(home) }/comments`;
+export const commentPath = (home: string, comment: number) =>
+  `${ homePath(home) }/comment/${ comment }`;
+const homePath = (home: string) => {
+  const canvas = canvasIn(home);
+
+  return canvas === undefined ? jobPath(home) : canvasPath(canvas);
+};
 
 export const askIdOf = (route: Route) =>
   route.kind === 'ask' ? route.ask : undefined;
@@ -55,6 +74,8 @@ export const CANVAS = 'canvas';
 
 export type Route =
   | { canvas: string; kind: 'canvas'; part: string | undefined }
+  /** the list of them, or one open on its part */
+  | { canvas: string; comment?: number; kind: 'canvas comments' }
   | { kind: 'canvases' }
   | JobRoute;
 
@@ -69,6 +90,13 @@ export type JobRoute =
 export const jobApi = (job: string, call = '') =>
   `/api/jobs/${ encodeURIComponent(job) }${ call && `/${ call }` }`;
 
+/** the api of the job or the canvas a comment is said on */
+export const homeApi = (home: string, call: string) => {
+  const canvas = canvasIn(home);
+
+  return canvas === undefined ? jobApi(home, call) : canvasApi(canvas, call);
+};
+
 /** where a job's board files are served: the boards ask for their assets beside them */
 export const boardFiles = (job: string) =>
   `/boards/${ encodeURIComponent(job) }/`;
@@ -81,3 +109,22 @@ export const canvasesPath = `/${ CANVAS }`;
 /** a canvas, or one part of it */
 export const canvasPath = (name: string, part?: string) =>
   `${ canvasesPath }/${ encodeURIComponent(name) }${ part === undefined ? '' : `/${ part }` }`;
+
+/** a canvas with nothing over it, put where a picture of it needs it: `?picture=<x>,<y>,<scale>` */
+export const picturePath = (name: string, { scale, x, y }: PictureView) =>
+  `${ canvasPath(name) }?picture=${ [ x, y, scale ].join() }`;
+export const pictureIn = (search: string): PictureView | undefined => {
+  const [ x, y, scale ] = (new URLSearchParams(search).get('picture') ?? '')
+    .split(',')
+    .map(Number);
+
+  return x !== undefined && y !== undefined && scale !== undefined && scale > 0
+    ? { scale, x, y }
+    : undefined;
+};
+
+export interface PictureView {
+  scale: number;
+  x:     number;
+  y:     number;
+}

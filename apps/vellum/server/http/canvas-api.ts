@@ -1,14 +1,27 @@
+import { randomUUID } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
-import { canvasEdit, giveBackBody, newCanvasBody } from '../../wire/index.ts';
+import {
+  canvasCommentsBody,
+  canvasEdit,
+  claimBody,
+  giveBackBody,
+  handoversBody,
+  newCanvasBody,
+  printedBody,
+  readCommentsBody,
+  sendBody,
+} from '../../wire/index.ts';
 import type { CanvasView, KeptDrawing } from '../../wire/index.ts';
 import type { openCanvases } from '../canvas/index.ts';
 import { InputError } from '../store/index.ts';
+import type { openCanvasNews } from './canvas-news.ts';
 import { asked, readBody, send } from './respond.ts';
 
 /** what can be asked of the canvases; `path` is what follows `/api/canvases`. The page and the command edit by the same call */
 export const routeCanvas = async (
   canvases: ReturnType<typeof openCanvases>,
+  news: ReturnType<typeof openCanvasNews>,
   [ name = '', ...rest ]: readonly string[],
   req: IncomingMessage,
   res: ServerResponse,
@@ -16,25 +29,38 @@ export const routeCanvas = async (
   if (name === '') {
     if (req.method === 'GET') return send(res, 200, canvases.list());
     const body = asked(newCanvasBody, await readBody(req));
-    const made = await canvases.create(body.name, body.repo);
+    const made = await canvases.create(body.name, body.repo, body.draw);
     if ('why' in made) throw new InputError(made.why);
 
-    return send(res, 200, { name: made.name, repo: made.repo });
+    return send(res, 200, {
+      ids:  Object.fromEntries(made.ids ?? []),
+      name: made.name,
+      repo: made.repo,
+    });
   }
   const canvas = await canvases.find(name);
   if ('why' in canvas) return send(res, 404, { error: canvas.why });
-  const { repo, store } = canvas;
+  const { comments, repo, store } = canvas;
+  /** every page and every `wait` on it reads it again */
+  const told = <T>(said: T) => {
+    news.tell(name);
+
+    return said;
+  };
 
   switch (`${ req.method } ${ rest.join('/') }`) {
     case 'GET ': {
-      const { broken, drawn, isLast, loose, why } = await store.read();
+      const { broken, drawing, drawn, isLast, loose, why } = await store.read();
 
       return send(res, 200, {
-        broken: [ ...broken ],
+        ...(await comments.view({ drawing, drawn })),
+        broken:  [ ...broken ],
+        drawing,
         isLast,
+        listens: news.listens(name),
         loose,
         name,
-        parts:  drawn && Object.fromEntries(drawn),
+        parts:   drawn && Object.fromEntries(drawn),
         repo,
         why,
       } satisfies CanvasView);
@@ -64,6 +90,44 @@ export const routeCanvas = async (
       if ('refused' in back) throw new InputError(back.refused);
 
       return send(res, 200, back);
+    }
+    case 'POST comments': {
+      const { by, writes } = asked(canvasCommentsBody, await readBody(req));
+
+      return send(res, 200, told(await comments.write(by, writes)));
+    }
+    case 'POST comments/claim': {
+      const { by } = asked(claimBody, await readBody(req));
+
+      return send(res, 200, told(await comments.claim(by)));
+    }
+    case 'POST comments/read': {
+      const { by, comments: numbers } = asked(
+        readCommentsBody,
+        await readBody(req),
+      );
+
+      return send(res, 200, told(await comments.read(by, numbers)));
+    }
+    case 'POST send': {
+      const { key = randomUUID() } = asked(sendBody, await readBody(req));
+      await comments.send(key);
+
+      return send(res, 200, told({ ok: true }));
+    }
+    case 'POST handovers': {
+      const { by, known } = asked(handoversBody, await readBody(req));
+      const handovers = await comments.handovers(by, known);
+      // a `wait` asks after each change: told with nothing new it would ask for ever
+      if (handovers.fresh.length > 0) news.tell(name);
+
+      return send(res, 200, handovers);
+    }
+    case 'POST printed': {
+      const { by, handover } = asked(printedBody, await readBody(req));
+      await comments.printed(by, handover);
+
+      return send(res, 200, { ok: true });
     }
     default:
       return send(res, 404, {

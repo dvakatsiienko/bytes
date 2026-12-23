@@ -1,11 +1,11 @@
-import { cn } from 'cn';
 import { MessageSquareIcon } from 'lucide-react';
 
 import type { BoardView, CommentView } from '../../wire/index.ts';
-import { boardPath, commentPath } from '../../wire/index.ts';
+import { boardPath } from '../../wire/index.ts';
+import { Bubble, BUBBLE_PX } from '@/board/bubble';
 import type { ElementBox } from '@/board/frame.ts';
 import { spreadPoints } from '@/geometry';
-import { handleLinkClick, openInPlace } from '@/nav';
+import { handleLinkClick } from '@/nav';
 
 /**
  * A comment's bubble at the top right corner of its element, the same size on
@@ -43,36 +43,18 @@ export const Bubbles = (props: BubblesProps) => {
 
   const bubbleListJSX = shown.map(({ comment, corner }, index) => {
     const spot = spots[ index ] ?? corner;
-    const isOpen = comment.number === props.openComment;
 
     return (
-      <a
+      <Bubble
         key = { comment.number }
-        aria-current = { isOpen ? 'true' : undefined }
-        aria-label = { `comment ${ comment.number }: ${ comment.words[ 0 ]?.text }` }
-        data-bubble = { comment.number }
-        draggable = { false }
-        href = { commentPath(props.job, comment.number) }
-        // the list beside the boards holds the same comments, one Tab stop each
-        tabIndex = { -1 }
-        title = { comment.words[ 0 ]?.text }
-        className = { cn(
-          'loupe-bubble absolute grid place-items-center rounded-full rounded-bl-[3px] border-2 text-xs font-semibold tabular-nums shadow-[0_3px_8px_-2px_rgb(0_0_0/0.35)] transition-colors',
-          isOpen ? 'z-11 border-card bg-(--ring-line) text-white' : 'z-10',
-          !isOpen &&
-            (comment.turn === 'dima'
-              ? 'border-card bg-primary text-primary-foreground'
-              : 'border-primary/60 bg-card text-foreground'),
-        ) }
+        comment = { comment }
+        home = { props.job }
+        isOpen = { comment.number === props.openComment }
         style = {{
-          height: BUBBLE_PX,
-          left:   `calc(${ corner.x / zoom }px + ${ spot.x - corner.x }px / var(--zoom, 1))`,
-          top:    `calc(${ corner.y / zoom }px + ${ spot.y - corner.y }px / var(--zoom, 1))`,
-          width:  BUBBLE_PX,
+          left: `calc(${ corner.x / zoom }px + ${ spot.x - corner.x }px / var(--zoom, 1))`,
+          top:  `calc(${ corner.y / zoom }px + ${ spot.y - corner.y }px / var(--zoom, 1))`,
         }}
-        onClick = { openInPlace }>
-        { comment.number }
-      </a>
+      />
     );
   });
 
@@ -97,7 +79,6 @@ export const Bubbles = (props: BubblesProps) => {
   );
 };
 
-const BUBBLE_PX = 26;
 /** the room a bubble needs on a board before they are drawn one by one */
 const CROWD_PX = 44;
 

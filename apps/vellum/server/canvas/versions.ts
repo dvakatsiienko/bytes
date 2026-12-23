@@ -1,20 +1,32 @@
 import { mkdir, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { readCanvas } from './canvas-file.ts';
+import type { Kind } from '../../wire/index.ts';
+import { letterOf, readCanvas } from './canvas-file.ts';
+import { highestOf } from './edit.ts';
+import type { Highest } from './edit.ts';
 import { writeWhole } from './write-whole.ts';
 
 /**
  * The drawings git or a hand took the place of. `last` is what the file held
  * when it was last read or written here; once it holds something else, `last`
- * goes to the kept ones first, twenty of them, no text twice.
+ * goes to the kept ones first, twenty of them, no text twice. The numbers of all
+ * parts ever seen stay, or a comment on a part that is gone would sit on a new one.
  */
 export const createVersions = (dir: string) => {
   const lastPath = join(dir, 'last.canvas.json');
   const keptDir = join(dir, 'kept');
+  /** an id a line, the highest of its kind */
+  const numbersPath = join(dir, 'highest-ids');
   const pathOf = (number: number) => join(keptDir, `${ number }.canvas.json`);
 
   const last = () => textAt(lastPath);
+  /** the highest number of each kind that was ever in the file */
+  const highest = async (...texts: (string | undefined)[]) =>
+    [ await last(), ...texts ].reduce(
+      (before: Highest, text) => highestOf(idsIn(text), before),
+      highestOf((await textAt(numbersPath))?.split('\n').filter(Boolean) ?? []),
+    );
   const numbers = async () =>
     (await readdir(keptDir).catch(() => []))
       .flatMap((name) => {
@@ -45,6 +57,7 @@ export const createVersions = (dir: string) => {
   };
 
   return {
+    highest,
     keep,
     last,
     /** newest first; `now` is what the file holds, which needs no giving back */
@@ -82,9 +95,19 @@ export const createVersions = (dir: string) => {
       if (before === text) return;
       if (before !== undefined && by === 'other') await keep(before);
       await mkdir(dir, { recursive: true });
+      const ids = Object.entries(await highest(text)).map(
+        ([ kind, number ]) => `${ letterOf(kind as Kind) }${ number }`,
+      );
+      await writeWhole(numbersPath, ids.join('\n'));
       await writeWhole(lastPath, text);
     },
   };
+};
+
+const idsIn = (text = '') => {
+  const read = readCanvas(text);
+
+  return read.is === 'good' ? read.canvas.keys() : [];
 };
 
 const textAt = (path: string) =>

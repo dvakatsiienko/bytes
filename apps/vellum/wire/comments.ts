@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
 import type { Address } from './address.ts';
+import { isArrow, kindOf, partId, sectionId } from './canvas.ts';
+import type { Part } from './canvas.ts';
 import type { JobView } from './messages.ts';
 
 /** a comment on one element of a board, dima's or an agent's, and what is said under it */
@@ -28,6 +30,42 @@ const addressBody: z.ZodType<Address> = z.object({
   text:   z.string(),
   twins:  z.number(),
 });
+
+/** where a comment on a canvas sits: on a part or an arrow, or on an empty spot, from the corner of its section or of the canvas */
+const canvasSpot = z.union([
+  z.strictObject({ part: partId }),
+  z.strictObject({
+    at: z.tuple([ z.number(), z.number() ]),
+    in: sectionId.optional(),
+  }),
+]);
+/** `b4`, `40,80`, `40,80 in s1` */
+export const sayPlace = (spot: CanvasSpot) =>
+  'part' in spot
+    ? spot.part
+    : `${ spot.at.map(Math.round).join() }${ spot.in === undefined ? '' : ` in ${ spot.in }` }`;
+
+/** the same for dima, who sees no ids: «the log», «arrow from the log to you: told», «empty spot in home» */
+export const spokenPlace = (
+  parts: ReadonlyMap<string, Part>,
+  spot: CanvasSpot,
+) => {
+  const nameOf = (id: string) => {
+    const text = parts.get(id)?.text?.split('\n', 1)[ 0 ] ?? '';
+    const short = text.length > LONG ? `${ text.slice(0, LONG).trim() }…` : text;
+    const kind = kindOf(id);
+    if (short === '') return `a ${ kind } with no words`;
+
+    return kind === 'section' ? `section ${ short }` : short;
+  };
+  if (!('part' in spot))
+    return `empty spot ${ spot.in === undefined ? 'of the canvas' : `in ${ nameOf(spot.in) }` }`;
+  const part = parts.get(spot.part);
+  if (!part || !isArrow(part)) return nameOf(spot.part);
+
+  return `arrow from ${ nameOf(part.from) } to ${ nameOf(part.to) }${ part.text ? `: ${ nameOf(spot.part) }` : '' }`;
+};
+const LONG = 40;
 
 const comment = z.number().int().positive();
 /** far above any typed words; it stops a pasted file */
@@ -57,8 +95,12 @@ export const commentWrite = z.discriminatedUnion('kind', [
     address: addressBody,
     ask:     askSaidOn.optional(),
     board:   z.string(),
+    /** which of the drawings that had the canvas's name, from 0; the server says it */
+    drawing: z.number().int().optional(),
     id,
     kind:    z.literal('open'),
+    /** on a canvas; `address` and `board` say it in words then */
+    spot:    canvasSpot.optional(),
     text:    words,
   }),
   z.object({ comment, id, kind: z.literal('reword'), text: words }),
@@ -89,6 +131,33 @@ export const commentsBody = z.object({
   by,
   writes: z.array(z.union([ openAtPin, commentWrite ])).min(1),
 });
+const [ , ...answers ] = commentWrite.options;
+/** on a canvas a comment is opened by its spot alone: the server says the rest */
+export const canvasCommentsBody = z.object({
+  by,
+  writes: z
+    .array(
+      z.discriminatedUnion('kind', [
+        z.object({
+          /** the drawing he saw as he pressed the spot: another may have its name once the words land. An agent names none and means the one that is there */
+          drawing: z.number().int().min(0).optional(),
+          id,
+          kind:    z.literal('open'),
+          spot:    canvasSpot,
+          text:    words,
+        }),
+        ...answers,
+      ]),
+    )
+    .min(1),
+});
+/** a `wait` on a canvas asks what it has not printed; with no `known` it just started */
+export const handoversBody = z.object({
+  by,
+  known: z.array(z.string()).optional(),
+});
+export const printedBody = z.object({ by, handover: z.string() });
+
 /** an agent takes every comment that waits for one */
 export const claimBody = z.object({ by });
 /** an agent reads: the comments it names, or all that are open */
@@ -97,6 +166,8 @@ export const readCommentsBody = z.object({
   comments: z.array(comment).optional(),
 });
 
+export type CanvasSpot = z.infer<typeof canvasSpot>;
+export type CanvasWrite = z.infer<typeof canvasCommentsBody>[ 'writes' ][ number ];
 export type CommentWrite = z.infer<typeof commentWrite>;
 /** what one call may hold */
 export type AskedWrite = CommentWrite | z.infer<typeof openAtPin>;
@@ -122,6 +193,28 @@ export interface HandedOver {
   comments:  CommentView[];
   /** other agents resolved these since the handover before it */
   resolved:  { by: string; comment: number }[];
+}
+
+/** did his words arrive: some are new, all were there when he called and one is still unread, or an agent read them all */
+export type CanvasArrival =
+  | { at: string; is: 'called' | 'read' }
+  | { comments: number; is: 'new' };
+
+/** the comments of a canvas, as its page shows them */
+export interface CanvasComments {
+  /** lines of their file that nobody can read */
+  brokenComments: string[];
+  arrival?:       CanvasArrival | undefined;
+  comments:       CommentView[];
+  /** how many hold words of his that he has not sent */
+  unsent:         number;
+}
+
+export interface CanvasHandovers {
+  /** every one there ever was, by its id */
+  all:   string[];
+  /** the ones to print, oldest first */
+  fresh: (HandedOver & { handover: string })[];
 }
 
 type AskSaidOn = z.infer<typeof askSaidOn>;
@@ -157,6 +250,8 @@ export interface CommentView {
   place:      { is: 'here' | 'unsure' } | { is: 'moved'; why: string };
   /** the agents that were given all that is said on it */
   readBy:     readonly string[];
+  /** where it sits on a canvas */
+  spot?:      CanvasSpot | undefined;
   state:      'open' | 'resolved' | 'taken back';
   /** whose word it waits for */
   turn:       'agent' | 'dima' | 'nobody';

@@ -361,6 +361,33 @@
 .drawing .arrow-selected {
   stroke-width: 2.5;
 }
+/* the comment pointer: what a press would take has a ring, and the bare desk is a spot too */
+.drawing[data-pointing]
+  :is(
+    .react-flow__pane,
+    .react-flow__node,
+    .react-flow__edge,
+    [data-id],
+    span
+  ) {
+  cursor: crosshair;
+}
+.drawing[data-pointing]
+  :is(
+    .react-flow__node:not(.react-flow__node-section):hover > [data-id],
+    .part-section:has(> span:hover)
+  ) {
+  outline: 3px solid var(--ring-line);
+  outline-offset: 2px;
+}
+/* a press goes to what lies under a mark: far out the marks cover the parts */
+.drawing[data-pointing] [data-bubble] {
+  pointer-events: none !important;
+}
+.drawing[data-pointing] .react-flow__edge:hover .arrow {
+  stroke: var(--ring-line);
+  stroke-width: 2.5;
+}
 
 /* a small sheet standing in a well */
 .sheet {

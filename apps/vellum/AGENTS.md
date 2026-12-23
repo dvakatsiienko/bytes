@@ -18,7 +18,8 @@ Two things live in it: the **loupe**, the designer's asks on a design job's boar
 - **`DESIGN.md`** — the look. impeccable's file: never hand-edit it.
 - `docs/adr/0001-the-stack.md` — why iframes on a zoom surface; `0002-the-log.md` — why the
   replies are lines, a file per round; `0003-a-server-of-its-own.md` — why the server is not vite's;
-  `0004-a-canvas-is-gits-file.md` — why a drawing sits in a repo and its log does not.
+  `0004-a-canvas-is-gits-file.md` — why a drawing sits in a repo and its log does not; `0005-a-layout-of-our-own.md` — why
+  no layout library, and why no arrow's way is saved.
 
 ## The shape
 
@@ -30,12 +31,16 @@ Two things live in it: the **loupe**, the designer's asks on a design job's boar
   field when you rewrite the asks, and drop it when you give an id to another question. It is how an ask of a cleared round reads «cleared» and not «open».
 
 One folder a part, each with one door, its `index.ts`; an import goes to the door. `cli/`, `scripts/` and
-`server/main.ts` are where a program starts, so they have none; `server/place.ts`, `server/errors.ts` and `server/inside.ts` are open to all three. The page (`src/`) imports `wire/`
+`server/main.ts` are where a program starts, so they have none; `server/place.ts`, `server/errors.ts` and `server/inside.ts` are open to all three. The page (`src/`) imports `wire/`, `layout/`
 and its own folders, never `server/` or `cli/`, and inside `src/` only downwards: `shell` → `asks`, `comments`, `surface`, `canvas` →
 `outbox`, `board` → `undo`, `nav`, `geometry`.
 
 - `wire/` — what the page, the server and the command share: the link shapes, the request bodies, the views, and how an element
-  of a board is found again (`comments.ts`, a comment and what may be written about it; `parts.ts`, a board as a plain tree; `address.ts`, the rule: the hidden number first, if the element there still has something of the old one; with no number, or one that several share, two of label, text and path; else «moved»). `canvas.ts`: a canvas's parts and what an edit may ask; `arrows.ts`: where its parts stand and its arrows run, so the command can say what the page would draw badly.
+  of a board is found again (`comments.ts`, a comment and what may be written about it; `parts.ts`, a board as a plain tree; `address.ts`, the rule: the hidden number first, if the element there still has something of the old one; with no number, or one that several share, two of label, text and path; else «moved»). `canvas.ts`: a canvas's parts and what an edit may ask. `one-line.ts`: a part's words inside a line an agent reads; a branch can bring any words, so none is printed raw.
+- `layout/` — how large a part is, where it stands and how the arrows run, worked out with no page, for the page, the command and the server alike. `words-width.ts`: how much room words need, from `widths.ts`, a table of the
+  page's own letters; `scripts/words-measure.ts <url>` makes it again after a new font or size, and the kit's `canvas` holds it against the page, so a macOS that draws wider letters reads red. `part-size.ts`: a part's size from its words.
+  `parts-file.ts`: a drawing as an agent writes it by hand, a line a part; `place-parts.ts`: rows, columns and sections; `draw-parts.ts` makes a canvas of both. `tidy.ts`: new places for a canvas or a section by the order it is read in now (`reading-order.ts`), round what is pinned; `best-gaps.ts`: how far apart, for both. `routes.ts`: each arrow's way round the parts and the place of its words; it
+  stands in no file and is worked out anew on every change, so 2,000 parts take 10 ms and a new rule there is timed first. `check.ts`: what reads badly in a drawing.
 - `server/store/` — a job on disk. `log.ts`: the log as plain functions (line shapes, the fold into threads, what is
   staged, what a `wait` prints); `log-file.ts`: its files; `job-log.ts`: the job's log. An older job's `answers.json`
   reads as a log too (`old-answers.ts`); the server alone turns it into one, once, which `.answers-imported` says; `asks-file.ts`:
@@ -47,7 +52,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
   and says where each element is now. What an agent is shown is written down as read before the words leave, so dima can't reword behind its back.
 - `server/canvas/` — a drawing in one file of a repo, `<repo>/vellum/<name>.canvas.json`, which git changes when it likes. `canvas-file.ts` (its text, a part a line) and `edit.ts` (what an edit makes of the parts) touch no disk;
   `canvas-store.ts` is one canvas: an edit goes into `edit-log.ts`'s lines first, then into the file (`write-whole.ts`), then gets a mark, so a death anywhere loses none and puts none there twice; `versions.ts` keeps what a checkout or a hand
-  replaced; `canvases.ts` finds one by its name in the repos. git may put a link there at any moment, so every look at the file and every write asks `isLink` again. The log and the kept drawings lie in `~/.local/share/vellum/canvases/<repo>/<name>/`, never in a repo: both are public.
+  replaced; `canvas-comments.ts`: what is said on its parts and empty spots, by the rules of `server/comments/`, with no round: an agent reads each word at once, and his «call an agent» only wakes its `wait`; an empty spot belongs to one drawing of the name (`drawingOf`), a part by its number to one too; `canvases.ts` finds one by its name in the repos; `says.ts` is its line in the list. git may put a link there at any moment, so every look at the file and every write asks `isLink` again. The log and the kept drawings lie in `~/.local/share/vellum/canvases/<repo>/<name>/`, never in a repo: both are public.
 - `server/inside.ts` — the one rule for links: a job's file, or a board it names, goes through `inJobs` right before each open, a file among the board copies through `inCopies`. A new read or write of a job does the same.
 - `server/lines/` — a file of lines on disk: added in one write, read back with a broken line named. `store/in-turn.ts`: every write of a job, one after another.
 - `server/numbers/` — the hidden number of each element of a board, `data-vellum`, written into the board's file when a round is
@@ -60,15 +65,15 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
   `watch-job.ts`: a changed job file, told to those pages as a server-sent event; `guards.ts`: localhost's own names,
   the page's own origin, json alone. `server/main.ts` listens, `server/place.ts` says where: this checkout's port and jobs.
 - `cli/` — the agents' side, a file a verb: `round`, `wait`, `mark`, `replies`, `comments`, `clear`, and `canvas`, which draws (`bun run vellum --help`);
-  `words.ts` is what it prints (`vellum.ts` takes the control characters out of every print), `in-parts.ts` cuts a long print for a Monitor, which drops the rest of a line past 500 characters, the end of a print past 3,000, and whole prints past a dozen in a row. It reads the job's files itself and writes only through the server (`client.ts`), which
+  `picture.ts` shoots a canvas's page in a browser with no window (`agent-browser`, a tool of the mac); `words.ts` is what it prints (`vellum.ts` takes the control characters out of every print), `in-parts.ts` cuts a long print for a Monitor, which drops the rest of a line past 500 characters, the end of a print past 3,000, and whole prints past a dozen in a row. It reads the job's files itself and writes only through the server (`client.ts`), which
   `ensure-server.ts` starts when it is down: the server of the checkout the command sits in, or the one `VELLUM_URL` names.
 - `src/asks/` — the question list: the list, one ask, its note line, the round's status, the keys, the presses.
   `drafts.ts`: words typed and not saved yet, in localStorage under a key with no app name in it.
-- `src/comments/` — the comment list, one comment and its line, the line a click on a board opens, and the writes. `src/outbox/`: every press that writes is stored here first (localStorage, an entry a press) and sent from here, oldest first, by one tab at a time
-  under a lock; the asks are drawn as if what is in it had landed, a comment says «not saved yet». A new way to write goes through `addPress`, never a call of its own. A press waits while the server is away, answers 503 (a job file it cannot read right now) or any other 500, or has no such job; a 400 refuses it. `src/http/` (the calls) and `src/drafts/` (typed words in localStorage, a store a kind) serve both lists. `src/undo/`: what he threw away or took back, offered again for ten seconds; whatever takes words away calls `offerUndo`.
+- `src/comments/` — the comment list, one comment and its line, the line a click on a board or a drawing opens, and the writes, for a job and a canvas alike (`CommentHome`). `src/outbox/`: every press that writes is stored here first (localStorage, an entry a press) and sent from here, oldest first, by one tab at a time
+  under a lock; a canvas's go by its home, `canvas/<name>`, where a job has its name. The asks are drawn as if what is in it had landed, a comment says «not saved yet». A new way to write goes through `addPress`, never a call of its own. A press waits while the server is away, answers 503 (a job file it cannot read right now) or any other 500, or has no such job; a 400 refuses it. `src/http/` (the calls) and `src/drafts/` (typed words in localStorage, a store a kind) serve both lists. `src/undo/`: what he threw away or took back, offered again for ten seconds; whatever takes words away calls `offerUndo`.
 - `src/surface/` — pan and zoom; it is told which board to frame and knows no ask. `src/board/` — one board's frame
   and the ring on its pin; `frame.ts` alone reaches into the board's document, also for the element under the comment pointer; `bubbles.tsx`: the comments on it. `src/geometry/` — rects and zoom as plain functions. `src/nav/` — the path and moving along it.
-- `src/canvas/` — a drawing on the page, by React Flow, which only draws, pans and zooms: every press, key and selection is ours (`drawing.tsx`), nothing in it writes. `parts.tsx`: how each kind looks; `place.ts`: the way from part to part.
+- `src/canvas/` — a drawing on the page, by React Flow, which only draws, pans and zooms: every press, key and selection is ours (`drawing.tsx`), nothing in it writes. `parts.tsx`: how each kind looks; `place.ts`: the way from part to part; `marks.tsx`: the comments on it.
 - `src/shell/` — the page itself: it finds the open ask and its pin, and holds the error boundaries and the tab.
 
 ## The job and the runtime
@@ -125,13 +130,13 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
 
 ## Drawing a canvas
 
-`bun run vellum canvas <name> new bytes`, then one command a part; `bun run vellum --help` has every verb and flag, `bun run vellum canvas <name>` prints the parts and the link for dima.
-Give each part its place, about 64 px from the next. An answer that says «runs behind b4» or «lies on a2» means that arrow can't be followed: move a part. Commit the file yourself.
+Write a parts file in your scratch, a line a part with no place and no size, and `bun run vellum canvas <name> draw bytes <file>` lays it out as a new canvas or names what is wrong; `bun run vellum --help` has the
+file's words, `layout/samples/` four of them. It draws once: from then on change the canvas by one command a part (`add`, `change`, `move`, `delete`). An `add` with no x,y finds a spot, and `canvas <name> tidy` lays all of it out anew, as one edit that `undo` takes back; a part you gave an x,y is pinned and stays, until `free`. `bun run vellum canvas <name>` prints the parts and the link for dima.
+What reads badly after an edit stands in its answer, «a1 runs behind b4», and `canvas <name> check` lists all of it. `canvas <name> picture [id] [light|dark]` prints the path of a png of it: look at it before you send him the link. `canvas <name> comments --as <you>` is what dima said on it, `canvas <name> wait --as <you>` under a Monitor prints a block each time he presses «call an agent». Commit the file yourself.
 
 ## Gotchas
 
-- React Flow puts each arrow where its own measured handles are, and draws none to a node without one: a part has one hidden handle, and `parts.tsx` draws the line between the ends `arrowsOf` gives.
-  `cornersOf` repeats the library's path for the command; a test holds the two together on a bump.
+- React Flow puts each arrow where its own measured handles are, and draws none to a node without one: a part has one hidden handle, and `parts.tsx` draws the line `routesOf` gives.
 - a blurred shadow or a grain on a canvas's part is drawn anew at every step of a zoom: with 2,000 parts that was a frame of 109 ms. A node or edge object made anew draws its part anew, so `drawing.tsx` keeps them.
 
 - **`agent-browser press <key>` sends ~480 keydowns**, and each one is an answer. Drive keys with

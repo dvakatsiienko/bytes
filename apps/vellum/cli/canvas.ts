@@ -1,14 +1,10 @@
 import { randomInt } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 
+import { faultsOf, sayFault } from '../layout/index.ts';
 import { InputError } from '../server/errors.ts';
 import { dataDirOf, reposOf } from '../server/place.ts';
-import {
-  canvasApi,
-  canvasPath,
-  isArrow,
-  isPlaced,
-  tanglesOf,
-} from '../wire/index.ts';
+import { canvasApi, canvasPath, isArrow, isPlaced } from '../wire/index.ts';
 import type {
   CanvasEntry,
   CanvasPart,
@@ -16,9 +12,11 @@ import type {
   Health,
   KeptDrawing,
   Landed,
-  Tangle,
 } from '../wire/index.ts';
+import { canvasComments, waitOnCanvas } from './canvas-comments.ts';
 import { ensureServer, origin } from './ensure-server.ts';
+import { takePicture } from './picture.ts';
+import { warnBroken } from './words.ts';
 
 /** a drawing for dima, one short command a change; the server alone writes the file */
 
@@ -28,27 +26,60 @@ export const CANVAS = 'canvas';
 export const canvasUsage = `  ${ CANVAS }                           the drawings, by name and repo
   ${ CANVAS } <name>                    its parts, a line each, and the link for dima
   ${ CANVAS } <name> new <repo>         a new one, in frame or bytes: <repo>/vellum/<name>.canvas.json
-  ${ CANVAS } <name> add <kind> <x,y> <words>
-                                   box, circle, text, section or board, its left top corner at x,y; in a section
-                                   (--in s1) that counts from the section's corner. --size 240,72 is the default
+  ${ CANVAS } <name> draw <repo> <file> a new one from a parts file, laid out for you, whole or not at all; - reads the
+                                   standard input. a line a part, no place and no size:
+                                     section app down: the app       its parts stand further in below it, one
+                                       box list: the list            under the other; without down side by side
+                                       card log: a title\\nmore      \\n begins a new line
+                                     next                            begins a new row
+                                     circle you                      with no words it goes by its name
+                                     you -> list: a pick             <-> both ways, -- plain, ..> dashed
+                                   box, card, pill, circle, text, section, and board <name> <job>/<file>
+  ${ CANVAS } <name> check              what reads badly in it, exit 1 when something does
+  ${ CANVAS } <name> tidy [section]     lays it all out anew, or one section, in the order it is read now: ids, words and
+                                   arrows stay. a part you gave an x,y is pinned: it stays, and the rest goes round it.
+                                   a size you gave a part with no x,y is worked out anew
+  ${ CANVAS } <name> free <id>|all      takes the pin off, so the next tidy may move it
+  ${ CANVAS } <name> picture [id] [light|dark]
+                                   a png of it as dima sees it, or of one section, arrow or part with what stands
+                                   around it, for you to look at; it prints the file's path
+  ${ CANVAS } <name> add <kind> [x,y] <words>
+                                   box, circle, text, section or board; with no x,y after the last one there, else
+                                   its left top corner at x,y, and pinned. in a section (--in s1) that counts from
+                                   the section's corner. with no --size w,h it is as large as its words need.
+                                   words that begin like 1,200 go in quotes with the rest
   ${ CANVAS } <name> add arrow <from> <to> [words]
   ${ CANVAS } <name> change <id> [words]
                                    and for add and change: --size w,h; --look card|pill for a box; --board <job>/<file>
                                    for a board; --line dashed|plain|two-way for an arrow. change alone has --from and --to
                                    for an arrow, and takes a look or a line off with none
   ${ CANVAS } <name> move <id> [x,y] [--in s2|none]
-                                   with no x,y it stays where it is on the screen, and only its section changes
+                                   with no x,y it stays where it is on the screen and only its section changes, its
+                                   pin goes; with one it is pinned there
   ${ CANVAS } <name> delete <id>        with all that sits in it, and every arrow on them
-  ${ CANVAS } <name> undo [edit]        gives back the last delete, or the one of that edit
+  ${ CANVAS } <name> undo [edit]        takes back the last delete, tidy or free, or the one of that edit
+  ${ CANVAS } <name> comments --as <name> [5 7]
+                                   what is said on it, every open comment or these; and claim, answer (lines on the
+                                   standard input) and open <id|x,y> <words>, as with comments <job>
+  ${ CANVAS } <name> wait --as <name>   a block each time dima calls an agent, until stopped; run it under Monitor
   ${ CANVAS } <name> kept               the drawings a checkout or a hand replaced, and what gives one back
   ${ CANVAS } <name> give-back <n>      that one again
-                                   an edit prints one line with the part's id and the edit's own. an arrow that
-                                   «runs behind b4» or «lies on a2» can't be followed: move a part. «unknown» means the
+                                   an edit prints one line with the part's id and the edit's own. what reads
+                                   badly now stands behind it, like «a1 runs behind b4»: move a part. «unknown» means the
                                    server went away under it: the same command with --edit <id> is safe to run again`;
 
 export const canvas = async (args: string[]) => {
   const { flags, words } = split(args);
   const [ name, verb, ...rest ] = words;
+  const by = () => {
+    const who = flags.as?.trim().toLowerCase();
+    if (!who || who === 'dima')
+      throw new Error(
+        `${ verb } needs --as <your name>, e.g. --as clio: dima reads it under your words`,
+      );
+
+    return who;
+  };
   checkTaken(verb, rest, flags);
   checkPlace(await ensureServer());
   if (name === undefined) return list();
@@ -65,6 +96,35 @@ export const canvas = async (args: string[]) => {
 
       return;
     }
+    case 'draw':
+      return draw(name, rest[ 0 ] ?? '', rest[ 1 ]);
+    case 'check': {
+      const { parts, why } = await call<CanvasView>(canvasApi(name));
+      if (!parts) throw new InputError(why ?? `${ name } holds no drawing`);
+      const faults = faultsOf(new Map(Object.entries(parts)));
+      const last = why ? `, the last good drawing: ${ why }` : '';
+      if (faults.length > 0)
+        throw new InputError(
+          [
+            `${ faults.length } ${ faults.length === 1 ? 'thing reads' : 'things read' } badly in ${ name }${ last }`,
+            ...faults.map((fault) => sayFault(fault)),
+          ].join('\n'),
+        );
+      console.log(
+        `nothing reads badly in ${ name }, ${ countOf(Object.keys(parts).length) }${ last }`,
+      );
+
+      return;
+    }
+    case 'comments':
+      return canvasComments({ call, name }, by(), {
+        section: flags.in,
+        words:   rest,
+      });
+    case 'wait':
+      return waitOnCanvas({ call, name }, by());
+    case 'picture':
+      return picture(name, rest);
     case 'kept':
       return kept(name);
     case 'give-back': {
@@ -111,30 +171,40 @@ const list = async () => {
   console.log(
     all
       .map(
-        ({ name, repo, why }) => `${ name } in ${ repo }${ why ? `: ${ why }` : '' }`,
+        ({ name, repo, says, why }) =>
+          `${ name } in ${ repo }${ [ says, why ].map((one) => (one ? `: ${ one }` : '')).join('') }`,
       )
       .join('\n') || 'no canvas yet',
   );
 };
 
 const show = async (name: string) => {
-  const { broken, isLast, loose, parts, repo, why } = await call<CanvasView>(
-    canvasApi(name),
-  );
+  const { broken, brokenComments, comments, isLast, loose, parts, repo, why } =
+    await call<CanvasView>(canvasApi(name));
+  warnBroken(brokenComments);
+  const waiting = comments.filter(({ turn }) => turn === 'agent').length;
   if (broken.length > 0)
     console.error(
       `vellum: an edit that can't be read in the log of ${ name }, ${ broken.join(', ') }: sent again with its id it lands twice`,
     );
   const lost = new Map(loose.map((one) => [ one.id, one.lost ]));
   if (parts) {
-    const tangles = tanglesOf(new Map(Object.entries(parts)));
     console.log(
       [
         `${ name } in ${ repo }, ${ countOf(Object.keys(parts).length) }: ${ linkTo(name) }`,
         ...Object.entries(parts).map(
           ([ id, part ]) =>
-            `${ describePart(id, part) }${ lost.has(id) ? `, not drawn: there is no ${ lost.get(id) }` : '' }${ describeTangle(tangles.get(id)) }`,
+            `${ describePart(id, part) }${ lost.has(id) ? `, not drawn: there is no ${ lost.get(id) }` : '' }`,
         ),
+        // a lost end is said on its arrow's own line
+        ...faultsOf(new Map(Object.entries(parts)))
+          .filter(({ is }) => is !== 'with no end')
+          .map((fault) => `reads badly: ${ sayFault(fault) }`),
+        ...(waiting > 0
+          ? [
+              `${ waiting } ${ waiting === 1 ? 'comment waits' : 'comments wait' } for an agent: ${ CANVAS } ${ name } comments --as <your name>`,
+            ]
+          : []),
       ].join('\n'),
     );
   }
@@ -149,6 +219,7 @@ const describePart = (id: string, part: CanvasPart) => {
   if ('from' in part)
     return `${ id } ${ part.from } → ${ part.to }${ part.line ? ` ${ part.line }` : '' }${ text }`;
   const more = [
+    part.pin && ' pinned',
     part.in && ` in ${ part.in }`,
     'look' in part && part.look && ` ${ part.look }`,
     'board' in part && ` shows ${ JSON.stringify(part.board) }`,
@@ -157,46 +228,97 @@ const describePart = (id: string, part: CanvasPart) => {
   return `${ id } at ${ part.at.join() } size ${ part.size.join() }${ more.filter(Boolean).join('') }${ text }`;
 };
 
-/** a line nobody can follow is said, so the one who drew it moves a part */
-const describeTangle = (tangle: Tangle | undefined) =>
-  [
-    ...(tangle?.behind.length
-      ? [ `runs behind ${ tangle.behind.join(' ') }` ]
-      : []),
-    ...(tangle?.along.length ? [ `lies on ${ tangle.along.join(' ') }` ] : []),
-  ]
-    .map((one) => `, ${ one }`)
-    .join('');
-
-/** what the edit made of the arrows it touched: its own, and with a part those that end on it or run behind it, or on what sits in it */
-const tanglesNear = async (name: string, id: string) => {
-  // the edit is in, whatever comes of this look
+const partsNow = async (name: string) => {
+  // whatever comes of this look, the edit goes on
   const view = await call<CanvasView>(canvasApi(name)).catch(() => undefined);
-  const parts = new Map(Object.entries(view?.parts ?? {}));
+
+  return view?.parts && new Map(Object.entries(view.parts));
+};
+
+/**
+ * What reads badly now of the part an edit was about: itself, what sits in it, and the arrows that end on it; of all with
+ * none. An arrow far from it may have got another way by the edit, so what was not there before is said too.
+ */
+const faultsNear = (
+  before: ReadonlyMap<string, CanvasPart> | undefined,
+  parts: ReadonlyMap<string, CanvasPart>,
+  id: string | undefined,
+) => {
+  const known = before && new Set(faultsOf(before).map((one) => sayFault(one)));
   const isTouched = (one: string): boolean => {
     const part = parts.get(one);
+    if (id === undefined || one === id) return true;
+    if (part && isArrow(part))
+      return isTouched(part.from) || isTouched(part.to);
 
-    return (
-      one === id ||
-      (isPlaced(part) && part.in !== undefined && isTouched(part.in))
-    );
+    return part?.in !== undefined && isTouched(part.in);
   };
 
-  return [ ...tanglesOf(parts) ]
-    .flatMap(([ arrow, tangle ]) => {
-      if (arrow === id) return describeTangle(tangle);
-      const part = parts.get(arrow);
-      const near = [
-        ...tangle.behind,
-        ...(part && isArrow(part) ? [ part.from, part.to ] : []),
-      ];
-
-      return near.some(isTouched)
-        ? describeTangle(tangle).replace(', ', `, ${ arrow } `)
-        : [];
-    })
+  return faultsOf(parts)
+    .filter(
+      (fault) =>
+        fault.parts.some(isTouched) || (known && !known.has(sayFault(fault))),
+    )
+    .map((fault) => `, ${ sayFault(fault) }`)
     .join('');
 };
+
+/** a parts file as a new canvas; the names in it are gone after this, so each is told with the id it got */
+const draw = async (name: string, repo: string, file: string | undefined) => {
+  if (file === undefined)
+    throw new Error(
+      `draw: which parts file? ${ CANVAS } <name> draw <repo> <file>`,
+    );
+  let text: string;
+  try {
+    text = readFileSync(file === '-' ? 0 : file, 'utf8');
+  } catch (error) {
+    throw new Error(`${ file } can't be read: ${ (error as Error).message }`, {
+      cause: error,
+    });
+  }
+  const { ids, repo: where } = await call<{
+    ids:  Record<string, string>;
+    repo: string;
+  }>('/api/canvases', { draw: text, name, repo });
+  const named = Object.entries(ids);
+  console.log(
+    [
+      `${ name } is drawn in ${ where }, ${ countOf(named.length) } and the arrows: ${ linkTo(name) }`,
+      ...named.map(([ called, id ]) => `${ id } ${ called }`),
+    ].join('\n'),
+  );
+};
+
+const picture = async (name: string, asked: readonly string[]) => {
+  const themes = asked.filter((one) => one === 'dark' || one === 'light');
+  const [ id, more ] = asked.filter((one) => one !== 'dark' && one !== 'light');
+  if (more !== undefined || themes.length > 1)
+    throw new Error('picture: one part at most, and light or dark');
+  const { isLast, parts: all, why } = await call<CanvasView>(canvasApi(name));
+  const parts = new Map(Object.entries(all ?? {}));
+  // an arrow that lost its ends is drawn by nobody
+  if (![ ...parts.values() ].some(isPlaced))
+    throw new InputError(why ?? `${ name } holds nothing to show`);
+  if (id !== undefined && !parts.has(id))
+    throw new InputError(`there is no ${ id } in ${ name }`);
+  const { file, letters } = await takePicture(origin, {
+    id,
+    name,
+    parts,
+    theme: themes[ 0 ] ?? 'light',
+  });
+  console.log(file);
+  if (why)
+    console.error(
+      `vellum: ${ why }${ isLast ? '; this is the last good drawing' : '' }`,
+    );
+  if (letters < READABLE_PX)
+    console.error(
+      `vellum: its words are ${ letters } px high, too small to read: take one section or part`,
+    );
+};
+const READABLE_PX = 10;
 
 const kept = async (name: string) => {
   const drawings = await call<KeptDrawing[]>(canvasApi(name, 'kept'));
@@ -252,17 +374,19 @@ const editOf = (verb: string, rest: readonly string[], flags: Flags) => {
           part: { from, line: flags.line, text: textOf(words), to },
         };
       }
-      const [ at = '', ...words ] = more;
+      const [ at, ...words ] = PLACE.test(more[ 0 ] ?? '')
+        ? more
+        : [ undefined, ...more ];
 
       return {
         does: 'add',
         kind: first,
         part: {
-          at:    pairOf(at),
+          at:    at === undefined ? undefined : pairOf(at),
           board: flags.board,
           in:    flags.in,
           look:  flags.look,
-          size:  pairOf(flags.size ?? '240,72'),
+          size:  flags.size === undefined ? undefined : pairOf(flags.size),
           text:  words.join(' '),
         },
       };
@@ -299,6 +423,12 @@ const editOf = (verb: string, rest: readonly string[], flags: Flags) => {
     }
     case 'delete':
       return { does: 'delete', part: first };
+    case 'tidy':
+      return { does: 'tidy', part: first === '' ? undefined : first };
+    case 'free':
+      if (first === '') throw new Error('free: which part? or all');
+
+      return { does: 'free', part: first === 'all' ? undefined : first };
     case 'undo':
       return { does: 'undo', edit: first === '' ? undefined : first };
     default:
@@ -306,7 +436,9 @@ const editOf = (verb: string, rest: readonly string[], flags: Flags) => {
   }
 };
 
-const edit = async (name: string, verb: string, asked: { id: string }) => {
+const edit = async (name: string, verb: string, asked: Asked) => {
+  const what = typeof asked.part === 'string' ? asked.part : name;
+  const before = await partsNow(name);
   const landed = await call<Landed>(canvasApi(name, 'edit'), asked).catch(
     (error: unknown): Landed => {
       if (error instanceof InputError) throw error;
@@ -317,10 +449,26 @@ const edit = async (name: string, verb: string, asked: { id: string }) => {
 
   switch (landed.is) {
     case 'saved': {
-      const also =
-        landed.also.length > 0 ? ` with ${ landed.also.join(' ') }` : '';
+      const { also, edit: id, part } = landed;
+      if (part === undefined && also.length === 0) {
+        console.log(
+          verb === 'free'
+            ? `nothing is pinned in ${ what }`
+            : `${ what } is tidy already`,
+        );
+
+        return;
+      }
+      // a tidy of a large drawing moves hundreds
+      const more =
+        also.length > MANY_IDS ? countOf(also.length) : also.join(' ');
+      const which = [ part, more ].filter(Boolean).join(' with ');
+      const parts = await partsNow(name);
+      const was = part === undefined ? undefined : before?.get(part);
+      const is = part === undefined ? undefined : parts?.get(part);
+      const isLoose = isPlaced(was) && was.pin && isPlaced(is) && !is.pin;
       console.log(
-        `${ landed.part }${ also } ${ DONE[ verb ] }, edit ${ landed.edit }${ verb === 'delete' ? '' : await tanglesNear(name, landed.part) }`,
+        `${ which } ${ DONE[ verb ] }${ verb === 'move' && isLoose ? ' and no longer pinned' : '' }, edit ${ id }${ parts ? faultsNear(before, parts, part) : '' }`,
       );
 
       return;
@@ -339,13 +487,21 @@ const edit = async (name: string, verb: string, asked: { id: string }) => {
   }
 };
 
+interface Asked {
+  id:    string;
+  part?: unknown;
+}
+
 const DONE: Record<string, string> = {
   add:    'added',
   change: 'changed',
   delete: 'deleted',
+  free:   'free',
   move:   'moved',
+  tidy:   'laid out anew',
   undo:   'back',
 };
+const MANY_IDS = 12;
 
 const call = async <T>(path: string, body?: object): Promise<T> => {
   const response = await fetch(
@@ -369,6 +525,10 @@ const call = async <T>(path: string, body?: object): Promise<T> => {
 const linkTo = (name: string) => `${ origin }${ canvasPath(name) }`;
 
 const countOf = (parts: number) => `${ parts } ${ parts === 1 ? 'part' : 'parts' }`;
+
+/** a word that is meant as a place, a mistyped one too: that one is refused by its name */
+/** and neither «3x faster» nor «1,000 users» */
+const PLACE = /^-?[\d.]+[,;x]-?(?!0\d)[\d.]+$/u;
 
 /** `40,80`; what is no pair of numbers goes as it is, and is refused by its name */
 const pairOf = (text: string) =>
@@ -412,6 +572,7 @@ const split = (args: readonly string[]) => {
   return { flags, words };
 };
 const FLAGS = [
+  'as',
   'board',
   'edit',
   'from',
@@ -426,19 +587,26 @@ const TAKEN: Record<
   string,
   { flags: readonly (typeof FLAGS)[ number ][]; words?: number }
 > = {
-  add:           { flags: FLAGS },
+  add:           { flags: FLAGS.filter((one) => one !== 'as') },
   'add arrow':   { flags: [ 'edit', 'line' ] },
   'add board':   { flags: [ 'board', 'edit', 'in', 'size' ] },
   'add box':     { flags: [ 'edit', 'in', 'look', 'size' ] },
   'add circle':  { flags: [ 'edit', 'in', 'size' ] },
   'add section': { flags: [ 'edit', 'in', 'size' ] },
   'add text':    { flags: [ 'edit', 'in', 'size' ] },
-  change:        { flags: FLAGS.filter((one) => one !== 'in') },
+  check:         { flags: [], words: 0 },
+  change:        { flags: FLAGS.filter((one) => one !== 'as' && one !== 'in') },
+  comments:      { flags: [ 'as', 'in' ] },
   delete:        { flags: [ 'edit' ], words: 1 },
+  draw:          { flags: [], words: 2 },
+  free:          { flags: [ 'edit' ], words: 1 },
   'give-back':   { flags: [], words: 1 },
   kept:          { flags: [], words: 0 },
+  picture:       { flags: [], words: 2 },
   move:          { flags: [ 'edit', 'in' ], words: 2 },
   new:           { flags: [], words: 1 },
+  tidy:          { flags: [ 'edit' ], words: 1 },
   undo:          { flags: [ 'edit' ], words: 1 },
+  wait:          { flags: [ 'as' ], words: 0 },
 };
 type Flags = Partial<Record<(typeof FLAGS)[ number ], string>>;

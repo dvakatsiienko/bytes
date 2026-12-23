@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import type { CanvasComments } from './comments.ts';
+
 /** a canvas: parts with an id each, drawn from one file in a repo */
 
 /** the letter of a part's id says its kind, so the two can never disagree */
@@ -15,19 +17,22 @@ export const KINDS = {
 export const partId = z
   .string()
   .regex(/^[abcdst][1-9]\d{0,8}$/u, 'is no part id, like b4');
-const sectionId = z
+export const sectionId = z
   .string()
   .regex(/^s[1-9]\d{0,8}$/u, 'is no section id, like s1');
 
 const FAR = 1_000_000;
 const length = z.number().int().min(-FAR).max(FAR);
 const side = z.number().int().min(4).max(FAR);
-const words = z.string().max(4000);
+export const MOST_LETTERS = 4000;
+const words = z.string().max(MOST_LETTERS);
 
 const placed = {
   /** from the corner of the section it sits in, else from the canvas's own */
   at:   z.tuple([ length, length ], { error: 'is two whole numbers, like 40,80' }),
   in:   sectionId.optional(),
+  /** a hand put it there: a tidy leaves it where it is */
+  pin:  z.literal(true).optional(),
   size: z.tuple([ side, side ], {
     error: 'is two whole numbers of 4 or more, like 240,72',
   }),
@@ -59,6 +64,17 @@ export const partShapes = {
 
 export const canvasPart = z.union(Object.values(partShapes));
 
+/** a new part may leave its place and its size to the layout; with a place it is pinned */
+const LEFT = { at: true, size: true } as const;
+const newShapes = {
+  arrow:   partShapes.arrow,
+  board:   partShapes.board.partial(LEFT),
+  box:     partShapes.box.partial(LEFT),
+  circle:  partShapes.circle.partial(LEFT),
+  section: partShapes.section.partial(LEFT),
+  text:    partShapes.text.partial(LEFT),
+};
+
 /** made by the one who asks: the same edit sent again is done once */
 const id = z
   .string()
@@ -70,7 +86,7 @@ const adding = <K extends Kind>(kind: K) =>
     id,
     does: z.literal('add'),
     kind: z.literal(kind),
-    part: partShapes[ kind ],
+    part: newShapes[ kind ],
   });
 
 /** one change to one canvas, the cli's and the page's alike */
@@ -104,7 +120,11 @@ export const canvasEdit = z.discriminatedUnion('does', [
     part: partId,
   }),
   z.object({ does: z.literal('delete'), id, part: partId }),
-  /** gives back what a delete took: the last one, or the one with this edit id */
+  /** lays the whole canvas out anew, or one section, round what is pinned */
+  z.object({ does: z.literal('tidy'), id, part: sectionId.optional() }),
+  /** takes the pin off a part, or off all of them */
+  z.object({ does: z.literal('free'), id, part: partId.optional() }),
+  /** takes back a delete, a tidy or a free: the last one, or the one with this edit id */
   z.object({ does: z.literal('undo'), edit: id.optional(), id }),
 ]);
 
@@ -116,7 +136,12 @@ export const canvasName = z
     'a canvas name is lower-case letters, digits and hyphens',
   );
 
-export const newCanvasBody = z.object({ name: canvasName, repo: z.string() });
+export const newCanvasBody = z.object({
+  /** a parts file it is drawn from; none is an empty one */
+  draw: z.string().max(200_000).optional(),
+  name: canvasName,
+  repo: z.string(),
+});
 export const giveBackBody = z.object({ name: z.string() });
 
 export type Kind = (typeof KINDS)[ keyof typeof KINDS ];
@@ -156,10 +181,11 @@ export const placeOf = (
 export type Landed =
   | {
       /** what went or came with the part: a section's insides, the arrows */
-      also: string[];
-      edit: string;
-      is:   'saved';
-      part: string;
+      also:  string[];
+      edit:  string;
+      is:    'saved';
+      /** none when it was about the whole canvas */
+      part?: string | undefined;
     }
   /** it is not in the file and never will be */
   | { is: 'refused'; why: string }
@@ -167,27 +193,33 @@ export type Landed =
   | { is: 'unknown'; why: string };
 
 /** a canvas as the page draws it and the command prints it */
-export interface CanvasView {
+export interface CanvasView extends CanvasComments {
+  /** which of the drawings that had this name `parts` is, from 0 */
+  drawing: number;
   /** the places in its edit log that nobody can read: such an edit, sent again, lands twice */
-  broken: string[];
+  broken:  string[];
   /** the parts are the last good drawing, and not what the file holds */
-  isLast: boolean;
+  isLast:  boolean;
   /** arrows with an end that is not there: in the file, and not drawn */
-  loose:  { id: string; lost: string }[];
-  name:   string;
+  loose:   { id: string; lost: string }[];
+  /** whether an agent waits on it for what he sends */
+  listens: 'no' | 'unknown' | 'yes';
+  name:    string;
   /** none when there never was a drawing here */
-  parts:  Record<string, Part> | undefined;
-  repo:   string;
+  parts:   Record<string, Part> | undefined;
+  repo:    string;
   /** why the file holds no drawing now, so no edit goes in */
-  why?:   string | undefined;
+  why?:    string | undefined;
 }
 
 /** one line of the list of canvases */
 export interface CanvasEntry {
-  name: string;
-  repo: string;
+  name:  string;
+  repo:  string;
+  /** what it is, in one line; none when its file can't be read now */
+  says?: string | undefined;
   /** its name is taken twice, so it opens nowhere */
-  why?: string | undefined;
+  why?:  string | undefined;
 }
 
 /** a drawing that was replaced from outside, and can be given back */

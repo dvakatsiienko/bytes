@@ -14,6 +14,10 @@ export {
   canvasApi,
   canvasesPath,
   canvasPath,
+  canvasHome,
+  homeApi,
+  pictureIn,
+  picturePath,
   commentPath,
   commentsPath,
   jobPath,
@@ -24,7 +28,12 @@ export type { JobRoute } from './links.ts';
 export {
   answeredIn,
   claimBody,
+  canvasCommentsBody,
   commentsBody,
+  handoversBody,
+  printedBody,
+  sayPlace,
+  spokenPlace,
   commentWrite,
   handedOverBody,
   isAnswerToOther,
@@ -63,9 +72,18 @@ export type {
   ReopenInput,
   SendInput,
 } from './messages.ts';
+export { oneLine } from './one-line.ts';
 export { isOnlyWrapping, NAMING, NOT_DRAWN, NUMBER } from './parts.ts';
 export type { Part } from './parts.ts';
 export type { Address, Found } from './address.ts';
+export type {
+  CanvasComments,
+  CanvasArrival,
+  CanvasHandovers,
+  CanvasSpot,
+  CanvasWrite,
+} from './comments.ts';
+export type { PictureView } from './links.ts';
 export {
   canvasEdit,
   canvasName,
@@ -75,6 +93,7 @@ export {
   isPlaced,
   kindOf,
   KINDS,
+  MOST_LETTERS,
   newCanvasBody,
   partId,
   partShapes,
@@ -91,5 +110,3 @@ export type {
   Part as CanvasPart,
   Placed,
 } from './canvas.ts';
-export { arrowsOf, rectsOf, tanglesOf } from './arrows.ts';
-export type { ArrowEnds, Rect, Tangle } from './arrows.ts';

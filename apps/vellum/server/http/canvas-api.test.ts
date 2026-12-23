@@ -138,6 +138,38 @@ it('writes through no link, and to no path', async () => {
   renameSync(other, folder);
 });
 
+it('says in a line what each drawing is, and nothing of one it can’t read', async () => {
+  const drawn = {
+    bad:  '{',
+    bare: '{"version": 1}',
+    named:
+      '{"b1": {"at":[0,0],"size":[240,72],"text":"two"},"b2": {"at":[-300,0],"size":[240,72],"text":"one\\nmore"},"version": 1}',
+    row: '{"t1": {"at":[0,0],"size":[120,40],"text":"legend"},"b1": {"at":[200,0],"size":[240,72],"text":"two"},"version": 1}',
+    titled:
+      '{"b1": {"at":[0,0],"size":[240,72],"text":"two"},"t1": {"at":[0,-60],"size":[240,40],"text":"how it\\ngoes"},"version": 1}',
+  };
+
+  for (const [ name, text ] of Object.entries(drawn))
+    writeFileSync(fileOf(name), text);
+  const { said } = await call('/api/canvases');
+  const says = new Map(
+    (said as { name: string; says?: string }[]).map((one) => [
+      one.name,
+      one.says,
+    ]),
+  );
+  expect([ ...Object.keys(drawn), 'link' ].map((name) => says.get(name))).toEqual(
+    [
+      undefined,
+      'nothing drawn yet',
+      'one, two',
+      'legend, two',
+      'how it goes',
+      undefined,
+    ],
+  );
+});
+
 it('draws nothing where no place of its own was given', async () => {
   const bare = createServer(vellumOn(undefined).handle);
   bare.listen(0, 'localhost');
@@ -149,4 +181,153 @@ it('draws nothing where no place of its own was given', async () => {
     error: expect.stringContaining('VELLUM_DATA') as string,
   });
   bare.close();
+});
+
+it('keeps what is said on a part, an arrow and two empty spots, gone and back, and gives it to an agent with no send', async () => {
+  await make('said', 'frame');
+  let made = 0;
+  const edit = async (asked: object) => {
+    made += 1;
+
+    return (
+      await call(canvasApi('said', 'edit'), { ...asked, id: `s-${ made }` })
+    ).said as { is: string };
+  };
+  const add = (kind: string, part: object) => edit({ does: 'add', kind, part });
+  await add('section', { text: 'home' });
+  await add('box', { in: 's1', text: 'the log' });
+  await add('box', { text: 'you' });
+  await add('arrow', { from: 'b1', to: 'b2' });
+  const says = async (by: string, ...writes: object[]) =>
+    (await call(canvasApi('said', 'comments'), { by, writes }))
+      .said as object[];
+  const spots = [
+    { part: 'b1' },
+    { part: 'a1' },
+    { at: [ 40, 80 ], in: 's1' },
+    { at: [ -300, 5 ] },
+  ];
+  expect(
+    await says(
+      'dima',
+      ...spots.map((spot, index) => ({
+        id:   `c-${ index }`,
+        kind: 'open',
+        spot,
+        text: `word ${ index }`,
+      })),
+    ),
+  ).toHaveLength(4);
+  const list = async () =>
+    (
+      (await call(canvasApi('said', 'comments/read'), { by: 'clio' })).said as {
+        comments: { address: { name: string }; place: { why?: string } }[];
+      }
+    ).comments.map(({ address, place }) => [ address.name, place.why ]);
+  const before = [
+    [ 'box: the log', undefined ],
+    [ 'arrow from b1 to b2', undefined ],
+    [ 'an empty spot of section: home', undefined ],
+    [ 'an empty spot of the canvas', undefined ],
+  ];
+  expect(await list()).toEqual(before);
+  await edit({ does: 'delete', part: 's1' });
+  expect(await list()).toEqual(
+    before.map(([ name ], index) => [
+      name,
+      [ 'its part is gone', 'its part is gone', 'its section is gone' ][ index ],
+    ]),
+  );
+  await edit({ does: 'undo' });
+  expect(await list()).toEqual(before);
+
+  await says('clio', { comment: 1, id: 'r-1', kind: 'resolve', text: 'done' });
+  const handovers = async (known?: string[]) =>
+    (await call(canvasApi('said', 'handovers'), { by: 'clio', known }))
+      .said as {
+      all:   string[];
+      fresh: { comments: { number: number }[] }[];
+    };
+  expect(await handovers()).toEqual({ all: [], fresh: [] });
+
+  for (let press = 0; press < 2; press += 1)
+    await call(canvasApi('said', 'send'), { key: 'one-press' });
+  const { all, fresh } = await handovers([]);
+  expect(all).toEqual([ 'one-press' ]);
+  expect(fresh[ 0 ]?.comments.map(({ number }) => number)).toEqual([ 2, 3, 4 ]);
+  await call(canvasApi('said', 'printed'), {
+    by:       'clio',
+    handover: 'one-press',
+  });
+  expect((await handovers()).fresh).toEqual([]);
+
+  // two sends nobody waited for tell a comment once, with the newer; one that is gone, and known to be, is no news
+  await says('dima', { comment: 2, id: 'r-2', kind: 'reply', text: 'and' });
+  await call(canvasApi('said', 'send'), { key: 'second' });
+  await says('dima', { comment: 2, id: 'r-3', kind: 'reply', text: 'also' });
+  await says('dima', { comment: 3, id: 'r-4', kind: 'reply', text: 'this' });
+  await call(canvasApi('said', 'send'), { key: 'third' });
+  expect(
+    (await handovers()).fresh.map(({ comments }) =>
+      comments.map(({ number }) => number),
+    ),
+  ).toEqual([[], [ 2, 3 ]]);
+  const view = async () =>
+    (await call(canvasApi('said'))).said as { arrival: object; unsent: number };
+  const unsent = async () => (await view()).unsent;
+  await says('dima', { comment: 2, id: 'r-5', kind: 'remove' });
+  expect(await unsent()).toBe(1);
+  await list();
+  expect(await unsent()).toBe(0);
+
+  // what he said arrived once an agent read it, by its list as well as by a `wait`
+  await says('dima', { comment: 3, id: 'r-6', kind: 'reply', text: 'so?' });
+  expect((await view()).arrival).toEqual({ comments: 1, is: 'new' });
+  await call(canvasApi('said', 'send'), { key: 'fourth' });
+  expect((await view()).arrival).toMatchObject({ is: 'called' });
+  await list();
+  expect((await view()).arrival).toMatchObject({ is: 'read' });
+  await says('dima', { comment: 3, id: 'r-7', kind: 'reply', text: 'and' });
+  await list();
+  expect(await view()).toMatchObject({ arrival: { is: 'read' }, unsent: 1 });
+
+  const { said, status } = await call(canvasApi('said', 'comments'), {
+    by:     'dima',
+    writes: [{ id: 'c-9', kind: 'open', spot: { part: 'b9' }, text: 'x' }],
+  });
+  expect([ status, said ]).toEqual([
+    400,
+    { error: 'what you meant is gone from the drawing' },
+  ]);
+
+  // another drawing under the old name: nothing said on the first one sits on it, nor the other way round once git brings that one back
+  const first = readFileSync(fileOf('said'), 'utf8');
+  const whys = async () => (await list()).map(([ , why ]) => why);
+  unlinkSync(fileOf('said'));
+  await make('said', 'frame');
+  expect(await whys()).toContain('its drawing is gone');
+  expect(await whys()).not.toContain(undefined);
+  await add('box', { text: 'new' });
+  await says('dima', {
+    id:   'c-new',
+    kind: 'open',
+    spot: { at: [ 9, 9 ] },
+    text: 'on the new one',
+  });
+  // his words that land late: written on the first one, held back while it was gone
+  const late = { kind: 'open', spot: { at: [ 7, 7 ] }, text: 'on the first' };
+  await says('dima', { ...late, drawing: 0, id: 'c-late' });
+  expect((await whys()).at(-1)).toBe('its drawing is gone');
+  const madeUp = await call(canvasApi('said', 'comments'), {
+    by:     'dima',
+    writes: [{ ...late, drawing: 2, id: 'c-made-up' }],
+  });
+  expect(madeUp.status).toBe(400);
+  writeFileSync(fileOf('said'), first);
+  expect(await whys()).toEqual([
+    undefined,
+    undefined,
+    'its drawing is gone',
+    undefined,
+  ]);
 });

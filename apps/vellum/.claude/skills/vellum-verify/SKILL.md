@@ -73,9 +73,10 @@ them needs a fresh `start`.
 - `$K bar 5296` — **who listens**, and where his words are, 6 checks, about 20 s: a `wait` that starts and is killed, one comment from «not sent» to
   «clio is on it», an answer that waits for clio, three comments after the round, a dead server
   - red: `server/http/jobs.ts` `job.waits.add(res)` taken out → `🐞 who listens`; `server/comments/comment-log.ts` `askerOf` giving `undefined` → `🐞 his answer to clio`
-- `$K canvas 5301` — **a drawing an agent makes**, four parts side by side, about a minute: the command with a server killed under twenty
-  edits, the page at two widths and themes, what git does under an open page, the store killed at five points. All in throwaway repos,
-  its own servers on the port and the two above. 2,000 parts in a real window is no part of it: headless draws at another speed.
+- `$K canvas 5301` — **a drawing an agent makes**, eight parts side by side, about half a minute: the command with a server killed under twenty
+  edits, a parts file drawn, tidied, taken back and shot, what agents say on it, dima's comments by real presses on the page, how wide words are, the page at two widths and
+  themes, what git does under an open page, the store killed at five points. All in throwaway repos, its own servers on the port and the six above. 2,000 parts in a real
+  window is no part of it: headless draws at another speed.
 - `$K links 5295` — **one link per round**, and a new build under an open page, 3 checks, about 40 s
 - `$K presses 5297` — **a press is never lost**, 9 checks, about 45 s: a dead server and a closed page, two tabs, a server killed five times
   while thirty presses go out, a lost reply, a browser with no room, a frozen server, a frozen tab, a job that changed meanwhile. It starts and

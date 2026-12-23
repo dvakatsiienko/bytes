@@ -228,7 +228,28 @@
   - then the command is 60 characters or fewer, the part's words aside, and the answer is one line with the part's id and the edit's
   - and an arrow nobody can follow is told of in the answer to any edit that touches it, and in the list: «runs behind b4», «lies on a2»
   - and a name taken in the other repo, an arrow to a part that is not there, an unknown kind, a part inside itself or a flag the verb has no use for is refused with the reason, and the file stays
-  - decision: an agent gives each part its place; vellum lays nothing out yet
+  - and an `add` with no place finds a free spot; a part given a place is pinned
+- ✅ an agent writes what is in it, and vellum lays it out
+  - makes: a new canvas from a parts file, a line a part, with no place and no size
+  - given nine boxes in two sections with ten arrows, a chain, a hub with eight spokes, or a section in a section
+  - when it runs `vellum canvas <name> draw <repo> <file>`
+  - then the drawing reads in the order of the lines, no arrow runs behind a part or along another one, each word stands by its own arrow, and at 1,440 by 900 the words are 11 px or more
+  - and a line that can't be read, words too many for a part, or a name that exists is refused by its line or its part, and nothing is saved
+  - decision: it draws once; from then on the canvas is the only truth and changes by single edits (clio, 2026-12-23)
+- ✅ what reads badly is named
+  - when an agent runs `vellum canvas <name> check`
+  - then each fault stands in a line with its parts, «a1 runs behind b4», «the words of b3 are cut», and a sound drawing says that nothing reads badly
+  - and the answer to a single edit names what reads badly round the part, and what the edit made worse anywhere; the edit is saved all the same
+- ✅ a drawing changed by hand is tidied
+  - given parts added, reworded and moved by single edits
+  - when an agent runs `vellum canvas <name> tidy`, for all of it or one section
+  - then it is laid out anew in the order it is read now, every id, word, arrow, link and comment stays, and a pinned part stays where it was put
+  - and one `undo` gives every old place back, unless a part the tidy moved was changed or deleted since; two pinned parts on each other are named and nothing changes
+  - decision: a place given by hand is never overruled, `free` takes the pin off, and so does a move that names only a section, since that place was for the old one (dima's `decided` in the ticket)
+- ✅ an agent sees what dima sees
+  - makes: a png, its path the one thing printed
+  - when it runs `vellum canvas <name> picture`, for all of it or one part, light or dark
+  - then it is there within 5 s, and no window opens or comes to the front
 - ✅ the drawing is live
   - given a canvas open in two windows
   - when an agent changes it
@@ -241,9 +262,21 @@
   - and at 1,440 px twelve parts fit with words of 11 px or more; at 390 one press brings a part's words to 12 or more, in light and dark
   - and a drawing of 2,000 parts pans and zooms at the screen's own speed, with an edit a second too
   - decision: drawing by hand is a step of its own later (spec, slice 8)
-- ✅ a part has its link
-  - given `/canvas/<name>/<part>`
-  - then the page opens with that part selected and in sight; one that was deleted is said, and nothing is selected
+- ✅ a part, an arrow and a comment have their links
+  - given `/canvas/<name>/<part>`, an arrow's too, or `/canvas/<name>/comment/<n>`
+  - then the page opens with that part selected and in sight, or that comment open beside it; one that was deleted is said, and nothing is selected
+- ✅ he comments on the drawing itself
+  - given a drawing open, and `c` or «comment» pressed
+  - when he presses a part, an arrow, a section's title or an empty spot, writes and presses `⏎`
+  - then the line says in words what it is on, that is lit while he writes, and the comment stands there as a mark of the same size at every zoom; a press elsewhere saves the words, and `esc` ends the pointer
+  - and any agent can read, answer and resolve it at once, with no send; «call an agent» only wakes the one that listens
+  - and one line answers whether it arrived: «3 new, any agent can read them», then «an agent was called at 05:27», «nobody listens now. the next agent who comes reads them as they stand» or «read by an agent at 05:28»; words he changed before they were read need no new call, and one an agent read by its list or its `wait` counts as read alike
+  - and «copy link» on an open comment copies its address
+  - and a mark, `p` or «list» opens the list beside the drawing, with a job's own turns and keys; opened by its link or from the list a comment's place is framed, opened by its mark his zoom stays; `esc` or a press on the bare desk lets go of it
+  - and one whose part or section was deleted stays in the list, marked «gone», with no mark on the drawing, until an undo brings it back
+  - and words the server does not have open the list by themselves, are named there and land once it is back
+  - and a comment on an empty spot of the canvas belongs to the drawing he saw as he pressed it, however late his words land: with another drawn under the name it says «its drawing is gone», until git brings the first one back; one that came back with none of its first parts, or with no part at all, is taken for the newest
+  - decision: a picture an agent takes shows no comments (codie, open for dima)
 - ✅ no edit is lost, and none lands twice
   - given 20 edits at once and the server killed among them
   - then each one the command called saved is in the file once, one it called not saved is not, and one cut off says «unknown» with its id: the same command with `--edit <id>` is safe to run again
@@ -260,7 +293,7 @@
   - then a deleted part is back with its insides, its arrows and their old ids, or it is refused with the reason and nothing is; and any of the last 20 drawings that git or a hand replaced can be given back
 - ✅ all canvases
   - given `/canvas`, one press from the jobs and back
-  - then every canvas of both repos is there by its name; a name both repos have is said and opens nowhere
+  - then every canvas of both repos is there by its name, with a line that says what it is: its title, the text over the whole drawing, or else the names of what it shows; a name both repos have is said and opens nowhere
 
 ## the designer's side
 

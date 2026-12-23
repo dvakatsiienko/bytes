@@ -14,6 +14,12 @@ export const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLTextAreaElement ||
   (target instanceof HTMLElement && target.isContentEditable);
 
+/** what he looks at swallows the press, so a line with words would keep the focus and stay unsaved */
+export const leaveLine = () => {
+  if (document.activeElement instanceof HTMLTextAreaElement)
+    document.activeElement.blur();
+};
+
 /** nobody has read what opened by itself this soon after it did */
 export const UNREAD_MS = 400;
 

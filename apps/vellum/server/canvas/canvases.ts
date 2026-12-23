@@ -1,9 +1,15 @@
-import { existsSync, lstatSync, readdirSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
+import { drawParts } from '../../layout/index.ts';
 import { canvasName } from '../../wire/index.ts';
 import type { CanvasEntry } from '../../wire/index.ts';
+import { InputError } from '../errors.ts';
+import { createTurns } from '../turns.ts';
+import { openCanvasComments } from './canvas-comments.ts';
+import { readCanvas } from './canvas-file.ts';
 import { createCanvasStore } from './canvas-store.ts';
+import { lineOf } from './says.ts';
 
 /**
  * The canvases of the repos, `<repo>/vellum/<name>.canvas.json`. A name is one
@@ -31,7 +37,15 @@ export const openCanvases = ({ data, repos }: Places) => {
       file,
       isLink: () => isLinked(path, file),
     });
-    const canvas = { name, repo, store };
+    const canvas = {
+      comments: openCanvasComments(
+        join(dirOf(repo, name), 'comments.jsonl'),
+        () => store.read(),
+      ),
+      name,
+      repo,
+      store,
+    };
     stores.set(file, canvas);
     // it runs before any call: everything of a store is one after another
     await store.start();
@@ -58,7 +72,8 @@ export const openCanvases = ({ data, repos }: Places) => {
   const create = async (
     name: string,
     repo: string,
-  ): Promise<Canvas | { why: string }> => {
+    draw?: string,
+  ): Promise<(Canvas & { ids?: Ids }) | { why: string }> => {
     if (data === undefined || repos.length === 0) return { why: NOWHERE };
     const place = places.find((one) => one.repo === repo);
     if (!place)
@@ -70,34 +85,41 @@ export const openCanvases = ({ data, repos }: Places) => {
     const [ taken ] = inRepos(name);
     if (taken) return { why: `${ name } is in ${ taken.repo } already` };
     const canvas = await open(place, name);
+    let ids: Ids | undefined;
+    const isMade = await canvas.store.create((highest) => {
+      if (draw === undefined) return new Map();
+      const drawn = drawParts(draw, highest);
+      if ('refused' in drawn) throw new InputError(drawn.refused);
+      ({ ids } = drawn);
 
-    return (await canvas.store.create())
-      ? canvas
+      return drawn.canvas;
+    });
+
+    return isMade
+      ? { ...canvas, ...(ids ? { ids } : {}) }
       : { why: `${ name } is in ${ repo } already` };
   };
   /** the look for the name and the new file, one canvas after another: two at once would both find it free */
-  let turn: Promise<unknown> = Promise.resolve();
+  const inTurn = createTurns();
 
   return {
-    create: (name: string, repo: string) => {
-      const made = turn.then(() => create(name, repo));
-      turn = made.catch(() => undefined);
-
-      return made;
-    },
+    /** `draw` is a parts file: what is wrong with it is thrown, and nothing is made */
+    create: (name: string, repo: string, draw?: string) =>
+      inTurn(() => create(name, repo, draw)),
     find,
     list: (): CanvasEntry[] => {
       const all = places.flatMap(({ path, repo }) =>
-        namesIn(join(path, FOLDER)).map((name) => ({ name, repo })),
+        namesIn(join(path, FOLDER)).map((name) => ({ name, path, repo })),
       );
 
       return all
-        .map(({ name, repo }) => {
+        .map(({ name, path, repo }) => {
           const found = inRepos(name);
 
           return {
             name,
             repo,
+            says: saysIn(path, fileIn(path, name)),
             ...(found.length > 1 ? { why: twice(name, found) } : {}),
           };
         })
@@ -122,6 +144,22 @@ const isLinked = (repo: string, file: string) =>
   [ file, join(repo, FOLDER) ].some((path) =>
     lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink(),
   );
+
+/** nothing for a file git takes away or links this moment, or one that holds no drawing: its own page says why */
+const saysIn = (repo: string, file: string) => {
+  if (isLinked(repo, file)) return undefined;
+  let text = '';
+  try {
+    text = readFileSync(file, 'utf8');
+  } catch {
+    return undefined;
+  }
+  const read = isLinked(repo, file) ? undefined : readCanvas(text);
+
+  return read && 'canvas' in read && read.canvas
+    ? lineOf(read.canvas)
+    : undefined;
+};
 
 /** none where no folder is, or a file has its name; git may take it away this moment */
 const namesIn = (dir: string) => {
@@ -161,13 +199,17 @@ interface Places {
   repos: readonly string[];
 }
 
+/** the id each part of a parts file got, by its name there */
+type Ids = ReadonlyMap<string, string>;
+
 interface Repo {
   path: string;
   repo: string;
 }
 
 export interface Canvas {
-  name:  string;
-  repo:  string;
-  store: ReturnType<typeof createCanvasStore>;
+  comments: ReturnType<typeof openCanvasComments>;
+  name:     string;
+  repo:     string;
+  store:    ReturnType<typeof createCanvasStore>;
 }

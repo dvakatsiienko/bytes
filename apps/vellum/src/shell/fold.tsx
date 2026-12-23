@@ -6,12 +6,16 @@ import { PanelRightCloseIcon, PanelRightOpenIcon } from 'lucide-react';
 
 import { isTyping, letterOf, REFRAME_EVENT } from '@/nav';
 
-/** the panel put away with `p`, for the boards alone; whatever he opens next brings it back */
-export const useFold = (place: string) => {
-  const [ foldedAt, setFoldedAt ] = useState<string | undefined>();
-  if (foldedAt !== undefined && foldedAt !== place) setFoldedAt(undefined);
-  const isFolded = foldedAt === place;
-  const toggle = () => setFoldedAt(isFolded ? undefined : place);
+/**
+ * The panel put away with `p`, for what it stands beside alone; whatever he opens
+ * in it next brings it back. With no `place` nothing of it is open, and it stays as it is.
+ */
+export const useFold = (place: string | undefined, startsFolded = false) => {
+  const [ foldedAt, setFoldedAt ] = useState(startsFolded ? '' : undefined);
+  const isFolded = foldedAt !== undefined;
+  if (isFolded && foldedAt !== (place ?? ''))
+    setFoldedAt(place === undefined ? '' : undefined);
+  const toggle = () => setFoldedAt(isFolded ? undefined : (place ?? ''));
 
   const handleKey = useEffectEvent((event: KeyboardEvent) => {
     if (
@@ -27,18 +31,22 @@ export const useFold = (place: string) => {
     if (letter === 'p' || (isFolded && (letter === 'j' || letter === 'k')))
       toggle();
   });
+  const unfold = () => setFoldedAt(undefined);
+  const openAgain = useEffectEvent(() => {
+    if (place !== undefined) unfold();
+  });
   useEffect(() => {
-    const unfold = () => setFoldedAt(undefined);
+    const reframe = () => openAgain();
     window.addEventListener('keydown', handleKey);
-    window.addEventListener(REFRAME_EVENT, unfold);
+    window.addEventListener(REFRAME_EVENT, reframe);
 
     return () => {
       window.removeEventListener('keydown', handleKey);
-      window.removeEventListener(REFRAME_EVENT, unfold);
+      window.removeEventListener(REFRAME_EVENT, reframe);
     };
   }, []);
 
-  return { isFolded, toggle };
+  return { isFolded, toggle, unfold };
 };
 
 export const FoldButton = (props: { onFold: () => void }) => {
@@ -57,8 +65,10 @@ export const FoldButton = (props: { onFold: () => void }) => {
 
 /** in the panel's place: the way back to it, and how much waits in there */
 export const UnfoldButton = (props: {
-  count:    number;
-  onUnfold: () => void;
+  /** what the panel is called here */
+  children?: string;
+  count:     number;
+  onUnfold:  () => void;
 }) => {
   return (
     <Button
@@ -67,7 +77,7 @@ export const UnfoldButton = (props: {
       title = 'show the panel (p)'
       variant = 'ghost'
       onClick = { (event) => pressFold(event, props.onUnfold) }>
-      <PanelRightOpenIcon aria-hidden /> panel
+      <PanelRightOpenIcon aria-hidden /> { props.children ?? 'panel' }
       { props.count > 0 ? (
         <span className = 'min-w-4.5 rounded-full bg-primary px-1.5 text-center text-xs/4.5 font-semibold text-primary-foreground tabular-nums'>
           { props.count }
