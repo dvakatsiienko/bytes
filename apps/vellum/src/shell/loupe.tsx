@@ -3,7 +3,13 @@ import { BuildBadge } from '@ui/kit/components/build-badge';
 import { ArrowLeftIcon } from 'lucide-react';
 
 import type { CommentView, JobRoute, JobView } from '../../wire/index.ts';
-import { askIdOf, askPath, canvasPath, commentPath } from '../../wire/index.ts';
+import {
+  askIdOf,
+  askPath,
+  canvasPath,
+  commentPath,
+  waitsForSend,
+} from '../../wire/index.ts';
 import {
   AskPanel,
   looseCommentsOf,
@@ -209,7 +215,7 @@ const Job = (props: JobProps) => {
                 ) ??
                 // nothing else will send these, so they wait for his press
                 (looseCommentsOf(job) > 0
-                  ? job.comments.find(({ isUnsent }) => isUnsent)?.number
+                  ? job.comments.find(waitsForSend)?.number
                   : undefined)
               }
               shows = {

@@ -347,7 +347,11 @@ const numbersOf = (log: JobLog, threads: readonly Thread[]) => {
 };
 
 /** dima's «send all»: hands over every ticked ask since the last handover; the rest stay open */
-export const sendToDesigner = (jobDir: string, key?: string) =>
+export const sendToDesigner = (
+  jobDir: string,
+  key?: string,
+  isOfHold = false,
+) =>
   inTurn(jobDir, async () => {
     const asks = await readAsks(jobDir);
     const log = await readJobLog(jobDir);
@@ -365,11 +369,11 @@ export const sendToDesigner = (jobDir: string, key?: string) =>
         stagedOf(log, thread).length > 0
       );
     });
-    throw new InputError(
-      isUnticked
-        ? 'your answers are saved and none is ticked: reload the page if it shows no tick'
-        : 'nothing new to send since the last handover',
-    );
+    // with nothing left that can go, the tick before it took it all; what waits for its pin the page names itself
+    if (isUnticked && !isOfHold)
+      throw new InputError(
+        'your answers are saved and none is ticked: reload the page if it shows no tick',
+      );
   });
 
 /** reopening drops the pick, so the ask is open again and the designer's read / applied no longer match; its notes stay */

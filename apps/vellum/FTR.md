@@ -43,7 +43,7 @@
   - then the ask reads «ready» and waits for the round; pressed again it is open, its pick and notes kept; any change takes the tick off
   - and with nothing picked or written the tick is off and says why, while Enter takes the recommendation and ticks it
   - and the next ask that waits for him opens by itself, its element in sight; with none left the ticked one stays open
-  - and what he presses in the first 0.4 s there answers nothing: he has not read it
+  - and what he presses in the first 0.4 s there answers nothing: he has not read it; where none opens, a second press that soon after the tick takes nothing back
   - given the tick is held for 1.1 s, or ⌘Enter
   - then the ask is sent at once, and every ready one with it; let go after the fill shows, nothing happens
   - given one open ask is left
@@ -106,6 +106,8 @@
   - and once the server is back they go by themselves, in the order he pressed over all tabs, each taken once; with the page closed they go when any page of vellum opens
   - given one that no longer fits: the options changed, the answer was applied, an agent said more, the question is gone
   - then it stands on the page with the reason, and so does each later press that leans on it, the tick and the send included, until he presses them again, saves the words alone (what he did on other asks goes too, the send does not), makes them a comment when their question is gone, or throws them away; plain words are never held back
+  - and a refused tick on a comment can be thrown away alone: what stood behind it goes on, but for a «send», which the button names, and for an answer he gave again since: that one asks him first
+  - and «send all» after a tick that sent it all already is done, with no word of it
   - given `asks.json` half written, or with a slip in it
   - then a press waits, as with a dead server, and nothing is refused
   - and each press that waits can be thrown away by itself, and «undo» puts it back where it stood
@@ -131,6 +133,8 @@
   - given an open page
   - when `asks.json` cannot be read
   - then the last good version stays under a small banner naming the file; a cold open says «vellum cannot read the job»
+  - given a line of his answers, or of the comments, that nobody can read
+  - then the page names it by its file and its place, all the others show as before, and the file is left as it is
 - ✅ an ask's life is visible
   - given an answered ask that was handed over
   - when a `wait` prints it to the designer, who then marks it applied
@@ -231,6 +235,7 @@
   - and while it is on, the cursor is a comment mark, on a canvas too: what lies under its tip gets the comment, at every zoom
   - and many bubbles stand side by side, each opened by one click with the view unmoved; a board zoomed far out shows their count
   - and words typed when the server is down go by themselves once it is back; words in a line whose page went away are kept, said beside the asks too, and saved by one press; none is saved twice
+  - and with one comment open in two tabs, the words are the tab's he types them in: the other saves none of them when it goes elsewhere or is closed, and they stand under «typed and not saved» once that tab is gone
   - decision: no send button (dima, 2026-11-22: «I want to leave a large amount of comments everywhere randomly»)
 - ✅ the comment list
   - given comments on a job
@@ -247,7 +252,7 @@
   - decision: the topic first and the element last, since the element's line hid the question (dima, 2026-12-23)
   - and his own comment with no answer yet offers «add to it» and «take back», nothing to answer or resolve
   - given his answer to a question clio opened
-  - then it waits for clio until she has read it, whoever else was given it: it counts as nothing to send, the designer's block says «clio asked», and `comments --as clio` has it first
+  - then it waits for clio until she has read it, whoever else was given it: it counts as nothing to send, no send takes it, and `comments --as clio` has it first; one that owes the designer an answer too, or that the designer opened or spoke in, still goes
   - and one no agent has read can be reworded, one no agent has answered can be taken back
 - ✅ a comment that asks him takes orbit's answers
   - makes: a line for each tick, replay or taking back, beside his other words on the comment
@@ -432,6 +437,8 @@
   - then its press, sent again by itself, finishes that same handover, its comments too
   - given a handover was made while no `wait` ran
   - then the next `wait` prints it at its start, every pick, every note in full, once
+  - given the server is stopped in the middle of an answer to `wait`
+  - then `wait` tries again until one is back, and prints each send once
   - given a `wait` stopped in the middle of its print
   - then the next one prints all of it again and says over that one, and over no newer one, that it may be a repeat
   - given a handover longer than a Monitor lets through at once (forty answers, thirty comments)
@@ -472,7 +479,7 @@
   - given 20 open comments
   - when an agent runs `vellum comments <job> claim --as <name>`, then `answer` with a line each
   - then all 20 are its own for ten minutes, each printed with its element, its board and all that was said; the answers show on the page without a reload
-  - and the same answers again add nothing; one it cannot answer is named, exit 1, and the others land; a line that starts with a number and no verb stops the call
+  - and the same answers again add nothing; one it cannot answer is named, exit 1, and the others land; a line that starts with a number and no verb stops the call, and one that begins with a space or a tab stays in the answer above it, whatever it says
   - and `vellum comments <job> --as <name>` lists all that is open every time; one dima took back or resolved since is told once more
   - and `open` leaves a comment of its own on the element it names, once however often it runs, anew after dima resolved it; words that fit several elements list them; its help says to begin with the question, and one that asks only further down is opened all the same, with a hint
   - and `--ask`, or `--pick` with what it would take, lets dima tick it; a list prints «open», «ticked» or «replay» beside his words and what to do next, and a `pick` line under a `reply` is the next round's own; a tick resolves nothing, the agent does once it is done

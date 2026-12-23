@@ -320,7 +320,9 @@ describe('a handover', () => {
     await sendToDesigner(job);
     await say('newer');
     await say('new');
-    await expect(sendToDesigner(job)).rejects.toThrow('nothing new');
+    const { length } = (await readJobLog(job)).handovers;
+    await sendToDesigner(job);
+    expect((await readJobLog(job)).handovers).toHaveLength(length);
     const all = (await printed()).join('\n');
     expect(all).not.toContain('never said');
     expect(all.split('\n').filter((line) => line.includes('ask-1@'))).toEqual([
@@ -658,6 +660,9 @@ describe('the log', () => {
     });
     const notes = (await firstAsk())?.answer?.notes ?? [];
     expect(notes.map((note) => note.text)).toEqual([ 'before', 'after' ]);
+    expect((await readJob(job)).brokenReplies).toEqual([
+      'round-1.jsonl line 2',
+    ]);
   });
 
   it('keeps every line when two writers add at once', async () => {

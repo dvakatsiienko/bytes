@@ -164,7 +164,7 @@ said = '';
 await pressButton('send 1 comment');
 await until(
   () => said,
-  (text) => text.includes('the round one'),
+  (text) => text.includes('and one for the designer'),
 );
 await rest(700);
 const waits = standing(3);
@@ -174,11 +174,10 @@ const read = await until(
   (word) => word.startsWith('read'),
 );
 check(
-  'his answer to clio waits for clio, also once the designer was given it; the designer is told whose it is, and what clio answered; her own list has it first',
+  'his answer to clio waits for clio, and no send takes it; the designer is told what clio answered; her own list has it first',
   waits === 'waiting for clio' &&
-    said.includes('clio asked this, so it waits for clio') &&
+    !said.includes('the round one') &&
     said.includes('answered by clio, and waiting for dima now: #1') &&
-    !/#3 (?:resolve|reply)/.test(said) &&
     list.startsWith('#3 ') &&
     read === 'read by clio',
   waits,

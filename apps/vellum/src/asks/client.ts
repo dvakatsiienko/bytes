@@ -36,6 +36,7 @@ const jobOptions = (job: string) =>
     queryFn:     async () => ({
       boardFiles:     '',
       brokenComments: [],
+      brokenReplies:  [],
       comments:       [],
       movedAt:        '',
       stuck:          [],
@@ -268,6 +269,7 @@ export const sendToDesigner = (job: string) =>
 type NewFields =
   | 'boardFiles'
   | 'brokenComments'
+  | 'brokenReplies'
   | 'comments'
   | 'movedAt'
   | 'stuck'

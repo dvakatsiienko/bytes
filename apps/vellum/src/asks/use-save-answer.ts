@@ -115,6 +115,11 @@ export const useSaveAnswer = (
   const isUnread = ({ id }: AskView) =>
     id === openedRef.current.id &&
     performance.now() - openedRef.current.at < UNREAD_MS;
+  // with no next one the tick stays under his hand, and its second press must not take back what the first one sent
+  const tickedRef = useRef({ at: Number.NEGATIVE_INFINITY, id: '' });
+  const isJustTicked = ({ id }: AskView) =>
+    id === tickedRef.current.id &&
+    performance.now() - tickedRef.current.at < UNREAD_MS;
 
   /** picks it, or takes the pick back when it is the one in force */
   const pick = (ask: AskView, choice: number | 'you decide') => {
@@ -144,7 +149,7 @@ export const useSaveAnswer = (
       hasChoice(ask) ||
       lineOf(ask, inLine).trim() !== '' ||
       notesBeside(ask, inLine).length > 0;
-    if (isUnread(ask)) return;
+    if (isUnread(ask) || isJustTicked(ask)) return;
     // an answer he rubbed out is not the recommended one
     if (
       !isSaid &&
@@ -167,13 +172,16 @@ export const useSaveAnswer = (
       draft,
     );
     onTicked(ask, draft?.text.trim() ? draft.key : edited?.id);
+    tickedRef.current = { at: performance.now(), id: ask.id };
     const next = nextOpenAsk(readAsks(), ask.id);
     if (!next) return;
     openedRef.current = { at: performance.now(), id: next };
     navigate(askPath(jobName, next));
   };
 
-  const untick = (ask: AskView) => save(ask, { isReady: false });
+  const untick = (ask: AskView) => {
+    if (!isJustTicked(ask)) save(ask, { isReady: false });
+  };
 
   return { comment, hasWords, isLast, pick, tick, untick };
 };
