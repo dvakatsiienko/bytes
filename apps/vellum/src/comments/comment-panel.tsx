@@ -166,7 +166,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
       const letter = letterOf(event);
       if (letter === 'j') step(1);
       if (letter === 'k') step(-1);
-      if (letter === 'r' && performance.now() - openedAtRef.current > UNREAD_MS)
+      if (letter === 'r')
         document.querySelector<HTMLElement>('[data-resolve]')?.click();
       if (letter === 'a' && isFromPage())
         document.querySelector<HTMLElement>('[data-replay]')?.click();
@@ -198,6 +198,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
           isMoved = { props.isMoved(comment) }
           isNext = { openComment === undefined && comment === groups.needsYou[ 0 ] }
           isOpen = { comment.number === openComment }
+          isUnread = { isUnread }
           job = { job }
           write = { write }
           onDone = { () => openNext(comment.number) }

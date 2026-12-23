@@ -67,29 +67,34 @@ export const describeComment = (comment: CommentView, reader?: string) => {
           '  its element is not in the file as it is drawn, so only the drawn board tells whether it is still there',
         ]
       : []),
-    ...words.flatMap(({ at, by, kind, mark, pick, pictures = [], text }) => {
-      const did = mark
-        ? MARKED[ mark ]
-        : {
-            open:    '',
-            reopen:  ' opened it again',
-            reply:   '',
-            resolve: ' resolved it',
-          }[ kind ];
+    ...words.flatMap(
+      ({ at, by, isAnswer, kind, mark, pick, pictures = [], text }) => {
+        const did = mark
+          ? MARKED[ mark === 'tick' && isAnswer ? 'answer' : mark ]
+          : {
+              open:    '',
+              reopen:  ' opened it again',
+              reply:   '',
+              resolve: ' resolved it',
+            }[ kind ];
 
-      return [
-        `  ${ clockOf(at) }  ${ by }${ did }${ text ? `: ${ indent(text, 20) }` : '' }`,
-        ...(pick === undefined
-          ? []
-          : [ `${ ' '.repeat(20) }${ by } would take: ${ oneLine(pick, MOST_NAME) }` ]),
-        ...pictures.map((path) => `${ ' '.repeat(20) }picture: ${ path }`),
-      ];
-    }),
+        return [
+          `  ${ clockOf(at) }  ${ by }${ did }${ text ? `: ${ indent(text, 20) }` : '' }`,
+          ...(pick === undefined
+            ? []
+            : [
+                `${ ' '.repeat(20) }${ by } would take: ${ oneLine(pick, MOST_NAME) }`,
+              ]),
+          ...pictures.map((path) => `${ ' '.repeat(20) }picture: ${ path }`),
+        ];
+      },
+    ),
     `  ${ standing }`,
   ].join('\n');
 };
 
 const MARKED = {
+  answer: ' answered',
   off:    ' took his answer back',
   replay: ' wants another round',
   tick:   ' ticked it',

@@ -288,6 +288,9 @@ const markAs = (
   comment.words.push({
     ...wordOf(line, 'reply', isBare ? '' : line.text, line.pictures),
     ...(is !== 'open' || isTakenBack ? { mark } : {}),
+    ...(is === 'ticked' && pick === undefined && !isBare
+      ? { isAnswer: true }
+      : {}),
   });
   comment.asks = { is, pick };
   dimaSpoke();
@@ -305,6 +308,7 @@ const unmark = (
   Object.assign(comment, stand);
   if (hasWords) {
     delete last.mark;
+    delete last.isAnswer;
     comment.behind = behind;
     comment.readAt = readAt;
     // on one he opened again his words are told with no tick too

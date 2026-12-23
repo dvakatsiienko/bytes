@@ -275,6 +275,8 @@ export interface CommentWord {
   kind:      'open' | 'reopen' | 'reply' | 'resolve';
   /** his word on what was asked; `text` is '' when he said nothing beside it */
   mark?:     z.infer<typeof mark> | undefined;
+  /** the agent proposed nothing, so his tick is no yes: these words are the answer */
+  isAnswer?: boolean | undefined;
   /** an agent's own pick, for what it asks here */
   pick?:     string | undefined;
   /** by name for the page, by path for an agent */
