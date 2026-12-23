@@ -189,6 +189,7 @@
   - and `c`, `j` and `k` work on a Ukrainian layout and with Caps Lock too
   - and what he picked stays framed until he is done with the words, also with an ask open
   - and its bubble sits on the element, also after a reload; the pointer stays on for the next one until Esc
+  - and while it is on, the cursor is a comment mark, on a canvas too: what lies under its tip gets the comment, at every zoom
   - and many bubbles stand side by side, each opened by one click with the view unmoved; a board zoomed far out shows their count
   - and words typed when the server is down go by themselves once it is back; words in a line whose page went away are kept, said beside the asks too, and saved by one press; none is saved twice
   - decision: no send button (dima, 2026-11-22: «I want to leave a large amount of comments everywhere randomly»)
@@ -201,7 +202,9 @@
   - and after Enter on an answer to one that waited for him, or a resolve, the next one that waits for him opens by itself
   - and one an agent resolved stays until he opened it and left it, or pressed «seen all»; the resolved ones show again on demand
   - and one with a word of his says where that is, in a word or two: not sent, sent, read by the designer, clio is on it, waiting for clio
-  - and a row names the element as he would, «reset button in footer», and its board; a name too long loses its middle on screen, and is copied and read aloud whole
+  - and a comment begins with its topic, the words that opened it, in the largest letters of the list, three lines of them until it is open; its number stands by its mark, and on a canvas it is the same
+  - and what it is on stands last, small, as the link to it: the element as he would name it, «reset button in footer», its board, «moved» or «gone», and where his word is; a name too long loses its middle on screen, and is copied and read aloud whole
+  - decision: the topic first and the element last, since the element's line hid the question (dima, 2026-12-23)
   - and his own comment with no answer yet offers «add to it» and «take back», nothing to answer or resolve
   - given his answer to a question clio opened
   - then it waits for clio until she has read it, whoever else was given it: it counts as nothing to send, the designer's block says «clio asked», and `comments --as clio` has it first
@@ -258,6 +261,7 @@
 - ✅ he looks, and nothing he does changes the file
   - given a drawing open, by mouse or by keys alone
   - then a drag, the wheel or `⇧` with an arrow key pans, a pinch, `+` and `-` zoom, `f` fits it all, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it
+  - and `?` says each key in plain words: enter goes inside the picked section or starts the picked board, esc comes back out, shift with an arrow key moves the view; the arrow keys are drawn as they lie on the keyboard
   - and the words of a selected part can be selected by mouse, to copy or have read aloud; on a phone a drag there still moves the drawing
   - and Backspace, a double-click and a drag on a part leave the file byte for byte as it was
   - and at 1,440 px twelve parts fit with words of 11 px or more; at 390 one press brings a part's words to 12 or more, in light and dark
@@ -380,7 +384,7 @@
   - then all 20 are its own for ten minutes, each printed with its element, its board and all that was said; the answers show on the page without a reload
   - and the same answers again add nothing; one it cannot answer is named, exit 1, and the others land; a line that starts with a number and no verb stops the call
   - and `vellum comments <job> --as <name>` lists all that is open every time; one dima took back or resolved since is told once more
-  - and `open` leaves a comment of its own on the element it names, once however often it runs, anew after dima resolved it; words that fit several elements list them
+  - and `open` leaves a comment of its own on the element it names, once however often it runs, anew after dima resolved it; words that fit several elements list them; its help says to begin with the question, and one that asks only further down is opened all the same, with a hint
   - decision: an agent says its name in every call, dima reads it under the words
 - ✅ the designer finds what dima said
   - when it runs `vellum replies`

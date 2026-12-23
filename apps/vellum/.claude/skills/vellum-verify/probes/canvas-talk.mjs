@@ -649,6 +649,85 @@ try {
     typed,
     late,
   );
+
+  // the cursor is a mark with a tip, and the comment's own mark stands with its tip on that same point
+  await open('/canvas/map');
+  key('c');
+  await until(look, (seen) => seen.pointing);
+  const cursorOver = (at) =>
+    js(
+      ([ x, y ]) => getComputedStyle(document.elementFromPoint(x, y)).cursor,
+      at,
+    );
+  const tips = [];
+
+  for (const [ step, times ] of [
+    [ '+', 3 ],
+    [ '-', 3 ],
+    [ '-', 3 ],
+  ]) {
+    for (let one = 0; one < times; one += 1) key(step);
+    await rest(500);
+    const { desk, marks, view: at } = await look();
+    const spot = [ desk.x + desk.w - 60, desk.y + 200 + 40 * tips.length ];
+    const box = await boxOf('b1');
+    const from = await boxOf('b3');
+    const cursors = [
+      spot,
+      [ box.x + 9, box.y + 9 ],
+      // an arrow, beside its words
+      [ from.x + from.w + 6, from.y + from.h / 2 ],
+    ].map(cursorOver);
+    press(spot);
+    await until(look, ({ focus }) => focus?.includes('/open/'));
+    type(`tip ${ tips.length }`);
+    ab('press', 'Enter');
+    const { marks: now } = await until(
+      look,
+      (seen) => Object.keys(seen.marks).length > Object.keys(marks).length,
+    );
+    const mark = Object.entries(now).find(([ id ]) => !(id in marks))?.[ 1 ];
+    tips.push({
+      isOurs: cursors.every((one) => one.includes('svg')),
+      off:    mark && Math.hypot(mark.x - spot[ 0 ], mark.y + mark.h - spot[ 1 ]),
+      zoom:   zoomOf(at),
+    });
+  }
+  ab('press', 'Escape');
+  await until(look, (seen) => !seen.pointing);
+  const isBack = !cursorOver([ 700, 850 ]).includes('svg');
+  check(
+    'the comment cursor is ours, and a comment stands with its tip within 1 px of where the cursor’s was, at three zooms; out of it the old one is back',
+    tips.length === 3 &&
+      tips.every(({ isOurs, off }) => isOurs && off <= 1) &&
+      isBack,
+    tips,
+    isBack,
+  );
+  await open('/canvas/map/comments');
+  const rows = await until(
+    () =>
+      js(() =>
+        [ ...document.querySelectorAll('[data-comment]') ].map((row) => ({
+          first: row.innerText.split('\n').filter(Boolean)[ 1 ],
+          isLast:
+            Math.abs(
+              row.querySelector(':scope > a').getBoundingClientRect().bottom -
+                row.getBoundingClientRect().bottom,
+            ) <= 1,
+          topic: row.querySelector('[data-topic]')?.innerText.split('\n')[ 0 ],
+        })),
+      ),
+    ({ length }) => length > 3,
+  );
+  check(
+    'a comment begins with its topic, and what it is on stands last',
+    rows.length > 3 &&
+      rows.every(
+        ({ first, isLast, topic }) => topic && first === topic && isLast,
+      ),
+    rows,
+  );
 } finally {
   ab('close');
   server?.kill('SIGKILL');

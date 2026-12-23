@@ -107,6 +107,7 @@ const talk = async () => {
   // line 7: 20 comments by hand, on 20 elements of four boards
   const BOARDS = [ 'Main', 'admin-900', 'stats-cut', 'admin-settings' ];
   const placed = [];
+  const cursors = [];
 
   for (const board of BOARDS) {
     await go(`/board/${ board }`, 'iframe');
@@ -151,6 +152,12 @@ const talk = async () => {
       const words = `${ board } ${ one }`;
       ab('mouse', 'move', ...spot.map(String));
       await rest(120);
+      cursors.push(
+        js(
+          (...at) => getComputedStyle(document.elementFromPoint(...at)).cursor,
+          ...spot,
+        ),
+      );
       const ring = js(() => {
         const { width, x, y } = document
           .querySelector('[data-ring="pointed"]')
@@ -190,6 +197,11 @@ const talk = async () => {
     comments.length === 20 && lost.length === 0,
     comments.length,
     lost,
+  );
+  check(
+    'over a board the comment cursor is ours',
+    cursors.length === 20 && cursors.every((one) => one.includes('svg')),
+    cursors,
   );
   check(
     '7 the command lists the same twenty, each with its element by name',
@@ -326,7 +338,8 @@ const talk = async () => {
   );
   wait.stop();
   wait = waiting();
-  await rest(1200);
+  await until(wait.said, Boolean);
+  await rest(300);
   const open = vellum('', 'comments', job, '--as', 'designer').said;
   check(
     '10b a second `wait` says in one line what is still to do, and the list still has all that is open',

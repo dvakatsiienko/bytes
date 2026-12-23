@@ -230,7 +230,7 @@ warm stone and warm ink; the two hues are signals, never decoration.
 ### Hierarchy
 - **Display** (600, 30px, -0.03em): the title of the jobs page.
 - **Headline** (600, 20px): the headings of the full-page errors.
-- **Title** (600, 17px on 24px, -0.01em): the open question, the opening words of the open comment, the summary with no ask open, a job's name.
+- **Title** (600, 17px on 24px, -0.01em): the open question, the opening words of a comment, open or not, the summary with no ask open, a job's name.
 - **Wordmark** (600, 16px): «vellum» in the panel's head, «loupe», the mode, beside it in quiet ink, and the heading of a part that stopped drawing.
 - **Body** (400, 14px): the other questions, the why, notes, the round's status, board titles on the desk.
 - **Body Strong** (500, 14px): keys, tabs, his answer in an answered line.
@@ -284,7 +284,7 @@ every ceramic part and the desk carry the same fine grain, a 180px tile drawn at
 
 soft and generous, and tighter the smaller the part: slab and job card 22px, tile 18px, keys and wells 14px, key caps 6px. lamps, marks and counts are round. boards are square: they are his work, not part of the tool.
 
-the ring takes the corner of the element it marks plus its 5px gap. a comment's bubble is a round drop with one sharp corner, bottom left, and that tip stands on the element's corner.
+the ring takes the corner of the element it marks plus its 5px gap. a comment's bubble is a round drop with one sharp corner, bottom left, and that tip stands on the element's corner. the comment cursor is the same drop with a longer tip, Ring Purple with a white and a dark edge.
 
 an ask's state is a shape before it is a colour: a lamp, an empty ring, a half-filled ring for picked and not ticked, a dashed ring for out of reach, a check for done.
 

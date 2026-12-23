@@ -61,7 +61,8 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
   ${ CANVAS } <name> undo [edit]        takes back the last delete, tidy or free, or the one of that edit
   ${ CANVAS } <name> comments --as <name> [5 7]
                                    what is said on it, every open comment or these; and claim, answer (lines on the
-                                   standard input) and open <id|x,y> <words>, as with comments <job>
+                                   standard input) and open <id|x,y> <words>, your question
+                                   first, as with comments <job>
   ${ CANVAS } <name> wait --as <name>   a block each time dima calls an agent, until stopped; run it under Monitor
   ${ CANVAS } <name> kept               the drawings a checkout or a hand replaced, and what gives one back
   ${ CANVAS } <name> give-back <n>      that one again
