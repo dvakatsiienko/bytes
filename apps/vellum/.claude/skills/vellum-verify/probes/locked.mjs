@@ -305,7 +305,10 @@ if (part === 'tells') {
         on.dispatchEvent(
           new PointerEvent(name, { bubbles: true, cancelable: true }),
         );
-      window.held = [ press('pointerdown'), press('click') ];
+      window.held = [ press('pointerdown') ];
+      // a key the board tells meanwhile is no key of his
+      dispatchEvent(new KeyboardEvent('keydown', { key: 'c', repeat: true }));
+      window.held.push(press('click'));
       setTimeout(() => {
         window.held.push(press('pointerdown'), press('click'));
       }, 600);

@@ -77,12 +77,14 @@ export const useBoardFrame = (
     const key = letterOf(said);
     // half a line is open: a move would leave it, or change which ask his next key means
     if (!MOVES.test(key) || hasHalfLine()) return;
+    const { pathname } = location;
     window.dispatchEvent(
       new KeyboardEvent('keydown', { key, repeat: said.repeat }),
     );
     // the ask that is open now is one the board chose
     giveKeysToBoard();
-    if (key === 'j' || key === 'k') holdPresses();
+    if (location.pathname !== pathname || (/[p?]/u.test(key) && !said.repeat))
+      holdPresses();
   };
 
   const home = useRef<Home>({ tries: 0 });
