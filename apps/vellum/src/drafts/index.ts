@@ -24,6 +24,8 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
   const before = new Map<string, Stored | undefined>();
   /** the last change of a line that another tab told of: what the disk holds from before it is older */
   const heard = new Map<string, number>();
+  /** the last change of a line that this page knows of, a line thrown away too: a tab that slept may still tell of an older one */
+  const latest = new Map<string, number>();
   let isTakenBack = false;
   let isWriting = false;
   /** the disk took nothing the last time */
@@ -81,6 +83,7 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
     for (const [ name, line ] of lines) {
       ahead.set(name, line);
       toDisk.set(name, line.at);
+      latest.set(name, line.at);
     }
 
     show();
@@ -123,11 +126,15 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
     const { isStored, lines } = news;
 
     for (const [ name, line ] of lines) {
-      heard.set(name, Math.max(line.at, heard.get(name) ?? 0));
-      const own = ahead.get(name)?.at ?? 0;
-      if (own > line.at) continue;
+      const known = latest.get(name) ?? 0;
+      const isOld = known > line.at;
+      // words he typed over before they were told of here: the disk may hold them, and brings them back beside his
+      if (!(isOld && line.draft && before.has(name)))
+        heard.set(name, Math.max(line.at, heard.get(name) ?? 0));
+      if (isOld) continue;
+      latest.set(name, line.at);
       if (isStored) ahead.delete(name);
-      else if (own < line.at) {
+      else if (known < line.at) {
         ahead.set(name, line);
         toDisk.set(name, line.at);
       }
@@ -209,9 +216,9 @@ export const createDrafts = <Draft extends Words>(storeKey: string) => {
       const at =
         Math.max(Date.now(), now?.at ?? 0, ahead.get(name)?.at ?? 0) + 1;
       if (!there || 'isGone' in there) {
-        // it was thrown away after a build with times was here, so words with none are older
-        if (there?.at && was && !isChanged)
-          return [[ name, { at: there.at, draft: undefined }]];
+        // words with no time are older: an earlier build had no room to take them out of localStorage too
+        if (there !== undefined && was && !isChanged && (there?.at || !was.at))
+          return [[ name, { at: there?.at ?? at, draft: undefined }]];
         toDisk.set(name, Math.max(there?.at ?? 0, toDisk.get(name) ?? 0));
 
         return [];
