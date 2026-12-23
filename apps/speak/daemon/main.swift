@@ -5,7 +5,7 @@
 //        x-speak --pill <state> [--print-model]   one fixed state of the pill, shown or printed
 import AppKit
 
-// the one value that hands each part what it needs. chain, voices, speed, gain and the first-audio budget live in
+// the one value that hands each part what it needs. chain, voices, speed and the first-audio budget live in
 // the settings file (core/config-store.swift), read again on the next F4 after a hand edit
 @MainActor
 final class App {

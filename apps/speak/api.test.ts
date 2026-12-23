@@ -89,8 +89,8 @@ describe('M13: a failed request is no settings', () => {
 const CONFIG: Config = {
   chain:   { en: [ 'kokoro', 'fish' ] },
   engines: {
-    fish:   { gain: 2, voice: { '*': 'Sarah', en: 'Jessica' } },
-    kokoro: { favourites: [ 'af_heart' ], gain: 2, speed: 1 },
+    fish:   { speed: 2, voice: { '*': 'Sarah', en: 'Jessica' } },
+    kokoro: { favourites: [ 'af_heart' ], model: 'a', speed: 1 },
   },
   firstAudioMs: 900,
 };
@@ -166,7 +166,7 @@ describe('a heart on its way', () => {
 
     expect(draft.config.engines.kokoro).toEqual({
       favourites: [ 'af_lily' ],
-      gain:       2,
+      model:      'a',
       speed:      1.4,
     });
     expect(unsavedOf(draft)).toEqual({ engines: { kokoro: { speed: 1.4 } } });
@@ -209,10 +209,10 @@ describe('a save whose turn comes later', () => {
   const faster = withEngine(CONFIG, 'kokoro', { speed: 1.4 });
 
   it('names a value set back since an earlier save', () => {
-    const pressed = withEngine(CONFIG, 'kokoro', { gain: 3 });
+    const pressed = withEngine(CONFIG, 'kokoro', { model: 'b' });
 
     expect(changesSince(pressed, faster)).toEqual({
-      engines: { kokoro: { gain: 3, speed: 1 } },
+      engines: { kokoro: { model: 'b', speed: 1 } },
     });
   });
 
@@ -256,10 +256,10 @@ describe('a save on its way', () => {
   });
 
   it('leaves an edit made meanwhile an edit over what it saved', () => {
-    const louder = withEngine(faster, 'kokoro', { gain: 3 });
-    const draft = draftAfterSave({ config: louder, from: read }, saved);
+    const other = withEngine(faster, 'kokoro', { model: 'b' });
+    const draft = draftAfterSave({ config: other, from: read }, saved);
 
     expect(draft?.from).toBe(saved);
-    expect(unsavedOf(draft)).toEqual({ engines: { kokoro: { gain: 3 } } });
+    expect(unsavedOf(draft)).toEqual({ engines: { kokoro: { model: 'b' } } });
   });
 });

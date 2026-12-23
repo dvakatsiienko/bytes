@@ -57,14 +57,14 @@ enum StoreTest {
         var rows: [(name: String, got: String, want: String)] = [
             ("one number", save(#"{"firstAudioMs":700}"#, at), "-  \"firstAudioMs\": 900, +  \"firstAudioMs\": 700,"),
             ("the daemon runs on it at once", "\(store.current.firstAudioMs)", "700"),
-            ("one engine's number, its hearts kept", save(#"{"engines":{"kokoro":{"gain":2.5}}}"#, at), "-      \"gain\": 2, +      \"gain\": 2.5,"),
+            ("one engine's number, its hearts kept", save(#"{"engines":{"kokoro":{"speed":2.5}}}"#, at), "-      \"speed\": 1, +      \"speed\": 2.5,"),
             ("a chain's new order", save(#"{"chain":{"ru":["system","elevenlabs"]}}"#, at), "-    \"ru\": [\"elevenlabs\", \"system\"], +    \"ru\": [\"system\", \"elevenlabs\"],"),
             ("a voice taken out", save(#"{"engines":{"elevenlabs":{"voice":{"en":null}}}}"#, at), "-        \"*\": \"EXAVITQu4vr4xnSDxMaL\", -        \"en\": \"cgSgspJ2msm6clMCkdW9\" +        \"*\": \"EXAVITQu4vr4xnSDxMaL\""),
             ("the value it has", save(#"{"firstAudioMs":900}"#, at), ""),
             ("out of range", save(#"{"firstAudioMs":0}"#, at), refused + "firstAudioMs 0 is out of range (100–3000)"),
             ("an unknown engine", save(#"{"chain":{"en":["koko"]}}"#, at), refused + "unknown name «koko» — engines: \(Engine.allCases.map(\.rawValue).joined(separator: ", ")); languages: en, uk, ru"),
             ("a waveform this build does not draw", save(#"{"waveform":"zigzag"}"#, at), refused + "waveform zigzag is none of \(Waveform.allCases.map(\.rawValue).joined(separator: ", "))"),
-            ("a wrong type", save(#"{"engines":{"fish":{"gain":"loud"}}}"#, at), refused + "«engines.fish.gain» has the wrong type"),
+            ("a wrong type", save(#"{"engines":{"fish":{"speed":"fast"}}}"#, at), refused + "«engines.fish.speed» has the wrong type"),
             ("a required key taken out", save(#"{"chain":null}"#, at), refused + "missing «chain»"),
             ("no patch", save(nil, at), "the save names no change"),
             ("an empty patch", save("{}", at), "the save names no change"),
@@ -72,6 +72,11 @@ enum StoreTest {
             ("no version", save(#"{"firstAudioMs":700}"#, nil), "a save needs the version it edits"),
             ("a version of another file", save(#"{"firstAudioMs":700}"#, "0"), "the settings changed since this page read them"),
         ]
+        // a gain in every engine, one this build has no engine for among them
+        file.put(shape.replacingOccurrences(of: "\"voice\": {", with: "\"gain\": 2.7, \"voice\": {").replacingOccurrences(of: "\"engines\": {", with: "\"engines\": { \"gemini\": { \"gain\": 1 },"))
+        store.refresh()
+        _ = try? store.save(json(#"{"engines":{"kokoro":{"speed":2.5}}}"#), over: store.saved().version)
+        rows.append(("a gain from before goes with the next save, and nothing else", file.diff(from: shape), "-      \"speed\": 1, +    \"gemini\": {}, +      \"speed\": 2.5,"))
         file.put(shape)
         let older = (try? store.saved().version) ?? "?"
         let newer = try? store.save(json(#"{"firstAudioMs":700}"#), over: older).version
@@ -183,7 +188,6 @@ enum StoreTest {
             "EXAVITQu4vr4xnSDxMaL",
             "FGY2WhTYpPnrIDTdsKH5"
           ],
-          "gain": 1.2,
           "model": "eleven_v4_turbo",
           "speed": 1,
           "voice": {
@@ -193,7 +197,6 @@ enum StoreTest {
         },
         "fish": {
           "favourites": ["933563129e564b19a115bedd57b7406a"],
-          "gain": 2.7,
           "model": "s2.1-pro-free",
           "speed": 1,
           "voice": {
@@ -208,7 +211,6 @@ enum StoreTest {
             "af_nova",
             "af_alloy"
           ],
-          "gain": 2,
           "speed": 1,
           "voice": {
             "*": "af_heart",
@@ -216,7 +218,6 @@ enum StoreTest {
           }
         },
         "speechify": {
-          "gain": 1,
           "model": "simba-3.5",
           "voice": {
             "*": "harper_32"

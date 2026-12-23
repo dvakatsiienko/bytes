@@ -335,7 +335,7 @@ enum EnginesTest {
             try await say(voices, "One.", .fish, calls)
             voices.openAhead(chunk("One."), with: .fish, settings: named)
         }, "ask One. | sound | heard")
-        await row("another speed or gain is the player's: kept", { voices, _, calls in
+        await row("another speed or loudness is the player's: kept", { voices, _, calls in
             try await say(voices, "One.", .fish, calls)
             var faster = named
             (faster.speed, faster.gain) = (2, 3)

@@ -35,7 +35,7 @@ test('a number out of range never reaches the setting', async () => {
 
 test('a number passed on the way to one out of range is taken back', async () => {
   const held: number[] = [];
-  const screen = await render(<Gain held = { held } />);
+  const screen = await render(<Speed held = { held } />);
   const box = screen.getByRole('spinbutton');
   await userEvent.tripleClick(box);
   await userEvent.keyboard('2.');
@@ -51,7 +51,7 @@ test('a refused number stays flagged after a blur, names itself in the bar, and 
   const onOut = vi.fn();
   const screen = await render(
     <RangeReport value = {{ onOut, resets: 0 }}>
-      <Gain held = { [] } />
+      <Speed held = { [] } />
     </RangeReport>,
   );
   const box = screen.getByRole('spinbutton');
@@ -62,14 +62,14 @@ test('a refused number stays flagged after a blur, names itself in the bar, and 
   await expect.element(box).toHaveAttribute('aria-invalid', 'true');
   await expect.element(box).toHaveValue('5.2');
   expect(onOut).toHaveBeenLastCalledWith(
-    'gain',
-    'gain is 5.2, the range is 0 to 4',
+    'speed',
+    'speed is 5.2, the range is 0 to 4',
   );
 
   await userEvent.click(box);
   await userEvent.keyboard('{Escape}');
   await expect.element(box).not.toHaveAttribute('aria-invalid');
-  expect(onOut).toHaveBeenLastCalledWith('gain', undefined);
+  expect(onOut).toHaveBeenLastCalledWith('speed', undefined);
 });
 
 test('the bar names a refused number and keeps save off', async () => {
@@ -77,7 +77,7 @@ test('the bar names a refused number and keeps save off', async () => {
     <SaveBar
       count = { 2 }
       isWeekOpen = { false }
-      out = 'fish gain is 5.2, the range is 0 to 4'
+      out = 'fish speed is 5.2, the range is 0 to 4'
       onReset = { () => undefined }
       onSave = { () => undefined }
       onWeek = { () => undefined }
@@ -86,7 +86,7 @@ test('the bar names a refused number and keeps save off', async () => {
 
   await expect
     .element(screen.getByRole('status'))
-    .toHaveTextContent('fish gain is 5.2, the range is 0 to 4');
+    .toHaveTextContent('fish speed is 5.2, the range is 0 to 4');
   await expect
     .element(screen.getByRole('button', { name: 'save' }))
     .toBeDisabled();
@@ -143,7 +143,7 @@ test('the word, the slider and the box share one centre line', async () => {
 
 test('a dragged thumb stays under the pointer, from the value it had', async () => {
   const held: number[] = [];
-  const screen = await render(<GainSlider held = { held } />);
+  const screen = await render(<SpeedSlider held = { held } />);
   const thumb = screen.container.querySelector('[data-slot=slider-thumb]')!;
   const centre = () => {
     const box = thumb.getBoundingClientRect();
@@ -190,8 +190,8 @@ const Budget = () => {
   );
 };
 
-// a gain as a card draws it, slider and box
-const GainSlider = (props: { held: number[] }) => {
+// a speed as a card draws it, slider and box
+const SpeedSlider = (props: { held: number[] }) => {
   const [ value, setValue ] = useState(2.6);
   props.held.push(value);
   const shared = {
@@ -203,21 +203,21 @@ const GainSlider = (props: { held: number[] }) => {
 
   return (
     <div className = 'flex w-[350px] gap-2'>
-      <SettingSlider { ...shared } className = 'flex-1' name = 'gain' />
-      <RangeBox { ...shared } decimals = { 1 } label = 'gain' was = { 2.6 } />
+      <SettingSlider { ...shared } className = 'flex-1' name = 'speed' />
+      <RangeBox { ...shared } decimals = { 1 } label = 'speed' was = { 2.6 } />
     </div>
   );
 };
 
-// a gain box that holds its own value, as a card does; every value it held lands in `held`
-const Gain = (props: { held: number[] }) => {
+// a speed box that holds its own value, as a card does; every value it held lands in `held`
+const Speed = (props: { held: number[] }) => {
   const [ value, setValue ] = useState(1);
   props.held.push(value);
 
   return (
     <RangeBox
       decimals = { 1 }
-      label = 'gain'
+      label = 'speed'
       limit = {{ maximum: 4, minimum: 0 }}
       step = { 0.1 }
       value = { value }

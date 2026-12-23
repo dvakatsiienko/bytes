@@ -111,7 +111,7 @@ const FIXTURES = {
   },
   'a chain of one':  { chain: { ru: [ 'system' ] } },
   'a rejected save': {
-    refusesSave: 'config.json: gain 5.2 is out of range (0–4)',
+    refusesSave: 'config.json: speed 5.2 is out of range (0.5–3)',
   },
   'all live':           {},
   'no key':             { health: { fish: { state: 'no key' } } },

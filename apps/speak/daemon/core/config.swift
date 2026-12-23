@@ -11,7 +11,7 @@ struct Config: Decodable {
     let meterGlideMs: Double
     // the pill's wave: how long each reading holds the centre before it moves one bar outward
     let meterFlowMs: Double
-    // the master volume, in percent, on top of each engine's gain
+    // the master volume, in percent, over every voice's own loudness
     let volume: Double
     // how every wave is drawn, the pill's and the page's
     let waveform: Waveform
@@ -22,10 +22,10 @@ struct Config: Decodable {
 
     subscript(engine: Engine) -> EngineConfig { engines[engine] ?? EngineConfig() }
 
-    // the load line's proof that the file in use is the one meant: each engine's voices, speed and gain
+    // the load line's proof that the file in use is the one meant: each engine's voices and speed
     var summary: String {
         engines.sorted { $0.key.rawValue < $1.key.rawValue }
-            .map { "\($0.key.rawValue): voice \($0.value.voices), speed \($0.value.speed), gain \($0.value.gain)" }
+            .map { "\($0.key.rawValue): voice \($0.value.voices), speed \($0.value.speed)" }
             .joined(separator: "; ")
     }
 
@@ -81,7 +81,7 @@ struct Config: Decodable {
     static let fallback = Config(
         chain: [.en: [.kokoro, .system], .uk: [.system], .ru: [.system]],
         firstAudioMs: 500,
-        engines: [.kokoro: EngineConfig(gain: 1.9)],
+        engines: [.kokoro: EngineConfig()],
     )
 
     enum CodingKeys: String, CodingKey, CaseIterable { case chain, firstAudioMs, meterGlideMs, meterFlowMs, volume, waveform, cleaner, engines }
@@ -101,6 +101,7 @@ struct EngineConfig: Decodable, Equatable {
     var voice: [String: String] = [:]
     // playback rate, pitch kept; 1 is the engine's own pace
     var speed: Double = 1
+    // how loud its voice plays, the daemon's own to set (core/voice-loudness.swift), never in the file
     var gain: Double = 1
 
     func voice(for lang: Lang) -> String? { voice[lang.rawValue] ?? voice["*"] }
@@ -120,12 +121,10 @@ struct EngineConfig: Decodable, Equatable {
         voice = try container.decodeIfPresent([String: String].self, forKey: .voice) ?? [:]
         for name in voice.keys where name != "*" { _ = try Config.parse(name, Lang.init) }
         speed = try container.decodeIfPresent(Double.self, forKey: .speed) ?? 1
-        gain = try container.decodeIfPresent(Double.self, forKey: .gain) ?? 1
         try inRange("speed", speed, EngineConfig.speeds)
-        try inRange("gain", gain, 0...4)
     }
 
-    enum CodingKeys: String, CodingKey, CaseIterable { case favourites, model, voice, speed, gain }
+    enum CodingKeys: String, CodingKey, CaseIterable { case favourites, model, voice, speed }
 }
 
 enum ConfigError: Error, CustomStringConvertible {

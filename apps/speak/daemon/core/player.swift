@@ -121,7 +121,7 @@ final class Player {
         if !device.isRunning { try? device.start() }
     }
 
-    // with the engine's gain and speed
+    // as loud and as fast as the voice plays
     func schedule(_ pcm: Data, _ settings: EngineConfig) throws {
         if speeds.allSatisfy({ $0 == settings.speed }) { setSpeed(settings.speed) }
         guard pcm.count > 1 else { return }

@@ -75,7 +75,7 @@ enum SchemaTest {
             let config = try JSONDecoder().decode(Config.self, from: Data(json.utf8))
             let known = [
                 "firstAudioMs": Double(config.firstAudioMs), "meterGlideMs": config.meterGlideMs, "meterFlowMs": config.meterFlowMs, "volume": config.volume,
-                "speed": config[.fish].speed, "gain": config[.fish].gain,
+                "speed": config[.fish].speed,
             ]
             return known[key].map(plain) ?? "ok"
         } catch {

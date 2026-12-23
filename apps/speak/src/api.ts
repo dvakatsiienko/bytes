@@ -120,7 +120,6 @@ interface Catalogue {
 export interface EngineSettings {
   // voice ids dima hearted; the daemon ignores them, the admin sorts them to the top
   favourites?: string[] | undefined;
-  gain?:       number | undefined;
   model?:      string;
   speed?:      number | undefined;
   voice?:      Partial<Record<Lang | '*', string>>;

@@ -21,7 +21,7 @@ import type { Week } from './stats.ts';
 
 const SETTINGS = {
   chain:        { en: [ 'kokoro' ] },
-  engines:      { kokoro: { gain: 2 } },
+  engines:      { kokoro: { speed: 2 } },
   firstAudioMs: 900,
 };
 const JSON_TYPE = { 'content-type': 'application/json' };
@@ -348,11 +348,11 @@ describe('the routes over a daemon', () => {
       'PUT',
       '/api/config',
       JSON_TYPE,
-      '{"patch":{"engines":{"fish":{"gain":5.2}}},"version":"1"}',
+      '{"patch":{"engines":{"fish":{"speed":5.2}}},"version":"1"}',
     );
 
     expect(answer.body).toEqual({
-      error: 'config.json: gain 5.2 is out of range (0–4)',
+      error: 'config.json: speed 5.2 is out of range (0.5–3)',
     });
     expect((await ask('GET', '/api/config')).body).toEqual(before.body);
   });

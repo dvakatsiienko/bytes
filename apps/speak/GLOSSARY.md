@@ -11,7 +11,9 @@
 - **voice** — the speaker an engine uses, chosen per language
 - **favourite** — a voice marked ♥ for an engine; favourites sort first in that engine's list; the daemon writes them on a heart, and no read asks them
 - **speed** — playback rate, pitch kept; 1 is the engine's own pace
-- **gain** — loudness multiplier on an engine's audio; 1 is as sent
+- **loudness** — how loud a voice's speech is to the ear, in LUFS; speak brings every voice to one, −16
+- **push** — how much louder, in dB, a voice is made to reach that loudness: measured by `script/loudness.sh` and kept in `core/loudness-table.swift`, or found by the daemon as the voice reads; never set by hand
+- **limiter** — the part that presses the loudest peaks of a pushed voice down smoothly, so none is cut flat
 - **sample line** — the text ▶ speaks for a language's page; it is never saved
 - **preview** — the daemon speaking a sample line with a card's unsaved settings
 - **toast** — a short line that rises over the save bar to say what just happened (a save, a reset, a refusal) and fades; the save bar itself says whether edits wait, and names the daemon's refusal of a save until the next edit
@@ -48,7 +50,7 @@
 - **cut kind** — one of the five things the cleaner keeps out of a read and its record counts: paths, file links, long ids, git hashes, pids; a url, a date or a version is cut but not counted
 - **the week** — the last seven local days, today last: the save bar's figures, its hovers and the opened week
 - **heard / position** — how long a read was listened to, and how far into its sound it is; at 1.5× the second runs faster
-- **master volume** — one share, 0 to 100 percent, over every engine's gain
+- **master volume** — one share, 0 to 100 percent, over every voice; 100 is the one loudness
 - **kept sound** — a sentence's rendered sound, held in the daemon's memory to be heard again with no render
 - **hot / cold read** — a cold one is the first 5 minutes or more after the last one's end, or after the daemon's start; the rest are hot
 - **pill state** — one of the eleven fixed things a pill can show, behind its sealed boards; a try run shows one or prints it

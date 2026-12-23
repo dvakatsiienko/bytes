@@ -65,7 +65,7 @@ test('the strip opens the week with no day shown, a day shows under the pointer 
 });
 
 test('a refused save makes the strip step aside for its message', async () => {
-  await renderBar(await weekOf(fixture(), OPTIONS), 'rejected — fish gain');
+  await renderBar(await weekOf(fixture(), OPTIONS), 'rejected — fish speed');
   expect(document.querySelector('[data-week-strip]')).toBeNull();
   expect(document.querySelector('[data-fig=listened]')).not.toBeNull();
 });
@@ -77,7 +77,7 @@ test('an unsaved edit and a refusal are read whole on a phone', async () => {
   for (const [ refusal, count, words ] of [
     [ undefined, 1, 'unsaved' ],
     [ undefined, 12, '12 unsaved' ],
-    [ 'fish gain is 5.2', 1, 'fish gain is 5.2' ],
+    [ 'fish speed is 5.2', 1, 'fish speed is 5.2' ],
   ] as const) {
     // oxlint-disable-next-line no-await-in-loop
     const screen = await renderBar(week, refusal, count);

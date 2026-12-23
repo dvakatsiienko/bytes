@@ -184,46 +184,26 @@ export const EngineCard = (props: EngineCardProps) => {
   );
 
   const controlsJSX = (
-    <div className = 'flex min-w-0 flex-col gap-0.5 max-[999px]:flex-row max-[999px]:gap-5 max-[599px]:flex-col max-[599px]:gap-0.5 [.lead_&]:max-[999px]:flex-col [.lead_&]:max-[999px]:gap-0.5'>
-      <Control
-        info = 'how fast the voice talks. too fast → lower it. try 1.0'
-        label = 'speed'
-        limit = { LIMITS.speed }
-        name = { `${ name } speed` }
-        step = { 0.05 }
-        value = { props.settings.speed ?? LIMITS.speed.default }
-        was = { props.saved.speed ?? LIMITS.speed.default }
-        onChange = { (value) =>
-          props.onSettings({
-            speed: unsetAtDefault(
-              value,
-              props.saved.speed,
-              LIMITS.speed.default,
-            ),
-          })
-        }
-      />
-      <Control
-        info = 'how loud the voice is. too quiet → raise it. try 1.5'
-        label = 'gain'
-        limit = { LIMITS.gain }
-        name = { `${ name } gain` }
-        step = { 0.1 }
-        value = { props.settings.gain ?? LIMITS.gain.default }
-        was = { props.saved.gain ?? LIMITS.gain.default }
-        onChange = { (value) =>
-          props.onSettings({
-            gain: unsetAtDefault(value, props.saved.gain, LIMITS.gain.default),
-          })
-        }
-      />
-    </div>
+    <Control
+      info = 'how fast the voice talks. too fast → lower it. try 1.0'
+      label = 'speed'
+      limit = { LIMITS.speed }
+      name = { `${ name } speed` }
+      step = { 0.05 }
+      value = { props.settings.speed ?? LIMITS.speed.default }
+      was = { props.saved.speed ?? LIMITS.speed.default }
+      onChange = { (value) =>
+        props.onSettings({
+          speed: unsetAtDefault(value, props.saved.speed, LIMITS.speed.default),
+        })
+      }
+    />
   );
 
-  // the well: ▶ and the voice's wave filling the row, then speed and gain; under 1000 wide the two rows stack. the
+  // the well: ▶ and the voice's wave filling the row, then its speed; under 1000 wide the two rows stack. the
   // voice sits in the card's top line
   const wellJSX = (
-    <div className = 'grid grid-cols-[minmax(0,1fr)_1px_minmax(0,340px)] items-center gap-x-3.5 rounded-xl bg-muted px-2.5 py-1.5 max-[999px]:grid-cols-1 max-[999px]:gap-y-0.5'>
+    <div className = 'grid grid-cols-[minmax(0,1fr)_1px_minmax(0,340px)] items-center gap-x-3.5 rounded-xl bg-muted px-2.5 py-1.5 max-[999px]:grid-cols-1 max-[999px]:gap-y-1.5'>
       <div className = 'flex min-w-0 items-center gap-2'>
         { playJSX('small') }
         { isKeyless ? (
@@ -406,7 +386,7 @@ export const EngineCard = (props: EngineCardProps) => {
 // a setting in the well: its dotted word, a slider to feel it out, a box to type it
 const Control = (props: ControlProps) => {
   return (
-    <div className = 'flex h-7 min-w-0 flex-1 items-center gap-2 text-sm'>
+    <div className = 'flex h-8 min-w-0 flex-1 items-center gap-2 text-sm'>
       <span className = 'w-[42px] shrink-0'>
         <Info label = { props.label } text = { props.info } />
       </span>

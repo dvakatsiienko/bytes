@@ -105,7 +105,7 @@ local only | [source](apps/vellum)
 
 local only | [source](apps/speak)
 
-<details><summary>peek</summary><img src="assets/apps/speak.webp" width="100%" alt="speak: the voice admin, a column per language, each engine a card with its voice, speed and gain"></details>
+<details><summary>peek</summary><img src="assets/apps/speak.webp" width="100%" alt="speak: the voice admin, a column per language, each engine a card with its voice and speed"></details>
 
 <br clear="all">
 

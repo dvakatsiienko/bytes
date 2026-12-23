@@ -17,7 +17,7 @@ mine: my personal app, for my own use.
 
 - the daily use happens outside the admin: F4 on a selection in any app reads it aloud through x-speak, and a new
   F4 overrides the reading; F4 with nothing selected, or ⇧F4 always, pauses and resumes; F5 stops.
-- the admin stays open in a tab all day: tune the chain, the voices, speed and gain, hear a change, then save. the
+- the admin stays open in a tab all day: tune the chain, the voices and speed, hear a change, then save. the
   pill and the admin both get top-tier design (dima, 2026-09-30).
 
 ## Product Purpose
@@ -57,6 +57,7 @@ fast and sounds the way dima wants, without editing the settings file by hand.
 ## Capabilities and Constraints
 
 - female voices only; no emoji read aloud.
+- every voice is equally loud with no setting for it, and the loudest speech stays clean; the one loudness control is the pill's volume.
 - a preview plays the page's sample line with the card's unsaved settings, and the heard part of its wave fills in as
   it plays, steadily over the whole read; a ♥ saves at once; save asks the daemon, which writes the settings or says why not.
 - the header and the save bar never cover a card: the cards scroll between them. F5 stops any speech, a card's ■ its
