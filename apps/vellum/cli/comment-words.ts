@@ -37,6 +37,9 @@ export const describeComment = (comment: CommentView, reader?: string) => {
       : claim && claim.by !== reader
         ? `${ claim.by } is on it until ${ clockOf(claim.until).slice(-5) }`
         : undefined;
+    // «no, leave it» comes with a tick too, so his words say what to do
+    if (asks?.is === 'ticked' && words.at(-1)?.isAnswer)
+      return `answered: ${ elses ?? 'do what his words say, then resolve it' }`;
     if (asks && asks.is !== 'open')
       return `${ SAYS[ asks.is ](asks.pick) }: ${ elses ?? NEXT[ asks.is ] }`;
 
