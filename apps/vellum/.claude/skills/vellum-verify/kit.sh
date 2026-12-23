@@ -24,6 +24,8 @@
 #                               comment; starts and stops its own server
 #   bar <port>                  who listens, where each comment stands, what is not sent, a dead server; its own server
 #   undo <port>                 a click anywhere on a closed row, the panel put away, `r`, and what he took back or threw away
+#   edit <port>                 what he gave, changed in its line: before and after the designer read it, rubbed out, put back; a note alone and
+#                               «you decide»; words pasted after the tick; its own server
 #   way <port>                  the way through a round: the next one that waits, the keys after a click on a board, where the
 #                               view goes, a job's bare link; two servers, <port> and the one above it
 #   line <port>                 the line from the panel to the open ask's spot, read in every frame of a drag at three zooms
@@ -61,7 +63,7 @@ api() { curl -s "localhost:${port}/api/jobs/speak" | jq -r "$1"; }
 post() { curl -s -X POST "localhost:${port}/api/jobs/speak/$1" -H 'content-type: application/json' -d "$2" >/dev/null; }
 title() { agent-browser get title; }
 # words typed in the line, which is then left: they stay in it
-note() { agent-browser eval "(() => { const i = document.querySelector('textarea[aria-label^=\"add a note\"]'); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(i, '$1'); i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); i.blur(); return 1; })()" >/dev/null; sleep 0.6; }
+note() { agent-browser eval "(() => { const i = document.querySelector('textarea[aria-label^=\"your note on\"]'); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(i, '$1'); i.dispatchEvent(new Event('input', { bubbles: true })); i.focus(); i.blur(); return 1; })()" >/dev/null; sleep 0.6; }
 
 case "${1:-}" in
   start)
@@ -303,7 +305,7 @@ case "${1:-}" in
     post answer '{"id":"ask-2","isReady":true,"pick":0,"note":""}'
     while [ $(($(date +%s) - start)) -lt 5 ] && ! grep -q 'handed over' "${log}"; do sleep 0.2; done
     woke=$(($(date +%s) - start))
-    [ "${early}" = 0 ] && grep -q 'handed over (all answered): 2 answers' "${log}" && grep -q 'ask-1@2: answered by its notes — ' "${log}" && grep -q 'note: kit probe' "${log}" \
+    [ "${early}" = 0 ] && grep -q 'handed over (all answered): 2 answers' "${log}" && grep -q 'ask-1@2: his own answer — ' "${log}" && grep -q 'note: kit probe' "${log}" \
       && pass "the designer wakes once per round: nothing on the first answer, one block of 2 answers ${woke} s after the last" \
       || fail 'the designer wakes once per round' "early ${early}: $(tr '\n' ' ' < "${log}" | cut -c1-240)"
 
@@ -491,8 +493,10 @@ case "${1:-}" in
     job=${3:?job}
     pid=${4:?pid}
     url="http://localhost:${port}"
-    line='textarea[aria-label^="add a note"]'
+    line='textarea[aria-label^="your note on"]'
     held() { agent-browser get value "${line}" 2>/dev/null; }
+    # the cursor after the last word, where a click would put it
+    to_end() { agent-browser eval "(() => { const i = document.querySelector('aside textarea'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); return 1; })()" >/dev/null; }
     notes() { jq -r 'select(.kind == "answer").note' "${job}/replies/round-1.jsonl" 2>/dev/null | grep -cx "$1"; }
     panel() { agent-browser get text aside | tr -s '\n ' ' '; }
     open() {
@@ -539,7 +543,7 @@ case "${1:-}" in
       || fail 'typed words, the desk' "ask-2 «${two}», ask-1 «${one}», $(cat "${job}/replies/round-1.jsonl" 2>/dev/null)"
 
     # Enter leads on to the next ask, and a digit the same hand still types picks nothing there
-    agent-browser focus "${line}" >/dev/null
+    to_end
     agent-browser keyboard type ', an answer' >/dev/null
     agent-browser eval "$(cat "${kit}/probes/enter-in-line.js"); window.dispatchEvent(new KeyboardEvent('keydown', { key: '2' }));" >/dev/null
     sleep 1
@@ -547,8 +551,8 @@ case "${1:-}" in
       && pass 'typed words: Enter answers with the note, one line in the file, and opens the next ask, and a digit typed right after it picks nothing' \
       || fail 'typed words, Enter' "$(agent-browser get url), $(api '[.asks[] | [.state, .answer.pick]] | tojson')"
     go '/speak/ask/2'
-    agent-browser focus "${line}" >/dev/null
-    agent-browser keyboard type '2 more' >/dev/null
+    to_end
+    agent-browser keyboard type ', 2 more' >/dev/null
 
     # the server dies: the save says so, the words stay, also on another ask and after the restart
     kill "${pid}"
@@ -577,9 +581,9 @@ case "${1:-}" in
     sleep 1.5
     open 2
     [[ "${said}" == *'1 of yours not saved vellum'"'"'s server is gone'* ]] && [[ "${marked}" == *'your answer is not saved'* ]] \
-      && [[ "${dead}" == '«» '*'2 more'*'not saved yet'* ]] && [ -z "$(held)" ] && [ "$(notes '2 more')" = 1 ] && [ "$(api '.asks[1].state')" = answered ] \
-      && pass 'typed words: with the server dead the save says so, the list marks the ask, the words stand under the ask as not saved, and the tick lands by itself, once, after the restart' \
-      || fail 'typed words, a dead server' "said «$(grep -o 'not saved[^.]*' <<< "${said}" | head -1)», then «$(grep -o '.\{30\}not saved.\{20\}' <<< "${dead}" | tr '\n' ' ')», $(notes '2 more') on file, ask-2 $(api '.asks[1].state')"
+      && [[ "${dead}" == '«then the desk, an answer, 2 more» '*'not saved yet'* ]] && [ "$(held)" = 'then the desk, an answer, 2 more' ] && [ "$(notes 'then the desk, an answer, 2 more')" = 1 ] && [ "$(api '.asks[1].state')" = answered ] \
+      && pass 'typed words: with the server dead the save says so, the list marks the ask, the words stand in their line as not saved, and the tick lands by itself, once, after the restart' \
+      || fail 'typed words, a dead server' "said «$(grep -o 'not saved[^.]*' <<< "${said}" | head -1)», then «$(grep -o '.\{30\}not saved.\{20\}' <<< "${dead}" | tr '\n' ' ')», $(notes 'then the desk, an answer, 2 more') on file, ask-2 $(api '.asks[1].state')"
     [[ "${waiting}" == *'2 of yours not saved vellum'"'"'s server is gone'* ]] \
       && pass 'a pick with the server dead: the page counts it as not saved' \
       || fail 'a pick with the server dead' "$(grep -o '[^.]*saved[^.]*' <<< "${waiting}" | head -2 | tr '\n' ' ')"
@@ -699,7 +703,7 @@ case "${1:-}" in
     exit $((fails > 0))
     ;;
 
-  comments | comment-pictures | presses | pins | long | bar | links | way | line | undo)
+  comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | edit)
     port=${2:?port}
     probe=$1
     part() {
@@ -712,7 +716,7 @@ case "${1:-}" in
       "$0" stop "${again:-${pid}}" "${job}" >/dev/null
       return "${code}"
     }
-    case "${probe}" in comments) parts=(talk boards) ;; comment-pictures) parts=(line lost) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; *) parts=(all) ;; esac
+    case "${probe}" in comments) parts=(talk boards) ;; comment-pictures) parts=(line lost) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; edit) parts=(given late) ;; *) parts=(all) ;; esac
     runs=()
     for index in "${!parts[@]}"; do part "${parts[${index}]}" $((port + index)) & runs+=($!); done
     for run in "${runs[@]}"; do wait "${run}" || fails=1; done
@@ -817,7 +821,7 @@ case "${1:-}" in
     agent-browser set viewport 1440 900 >/dev/null
     agent-browser open "http://localhost:${port}/cv/ask/1" >/dev/null
     agent-browser wait '[data-ring="ask-1"]' >/dev/null
-    line='textarea[aria-label^="add a note"]'
+    line='textarea[aria-label^="your note on"]'
     agent-browser focus "${line}" >/dev/null
     agent-browser keyboard type 'left by the logo' >/dev/null
     go '/'
@@ -872,8 +876,10 @@ case "${1:-}" in
     ;;
 
   stop)
-    kill "${2:?pid}" 2>/dev/null
-    trash "$(dirname "${3:?job}")"
+    # a start that failed prints no job: its words must not name what goes to the trash
+    [[ "${2:?pid}" =~ ^[0-9]+$ && "${3:?job}" == /*/tmp.*/speak ]] || { echo "kit: stop wants the pid and the job that start printed" >&2; exit 2; }
+    kill "${2}" 2>/dev/null
+    trash "$(dirname "${3}")"
     echo "stopped ${2}, trashed $(dirname "${3}")"
     ;;
 

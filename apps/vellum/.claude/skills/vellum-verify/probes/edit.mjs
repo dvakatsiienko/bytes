@@ -1,0 +1,387 @@
+// edit.mjs given|late <port> <job> <pid> <session> — a note he gave stands in its line and is changed there; a note alone lights
+// «you decide»; words that come after the tick are not lost. By real presses, a real paste and the real `wait`.
+import { spawn } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { app, drive } from './drive.mjs';
+
+const [ part, port, job, pid, session ] = process.argv.slice(2);
+if (!(part && port && job && pid && session)) {
+  console.error('edit: given|late <port> <job> <pid> <session>');
+  process.exit(2);
+}
+const {
+  ab,
+  button,
+  check,
+  js,
+  key,
+  move,
+  page,
+  panel,
+  paste,
+  pressButton,
+  rest,
+  tally,
+  type,
+  until,
+  view,
+} = drive(port, job, session);
+
+const asksPath = join(job, 'asks.json');
+const asks = JSON.parse(readFileSync(asksPath, 'utf8'));
+const IDS = [ 10, 11, 12, 13, 14, 15 ];
+const board = join(job, asks.boards, asks.asks[ 0 ].board);
+
+for (const id of IDS)
+  asks.asks.push({
+    ...asks.asks[ 0 ],
+    id:        `ask-${ id }`,
+    question:  `question ${ id }?`,
+    recommend: 0,
+  });
+writeFileSync(asksPath, JSON.stringify(asks));
+writeFileSync(
+  board,
+  readFileSync(board, 'utf8').replace(
+    '</x-dc>',
+    `${ IDS.map((id) => `<p id="ask-${ id }">x</p>`).join('') }</x-dc>`,
+  ),
+);
+
+let said = '';
+const waiter = spawn('node', [ 'cli/vellum.ts', 'wait', job ], { cwd: app });
+waiter.stdout.on('data', (chunk) => {
+  said += chunk;
+});
+process.once('exit', () => waiter.kill('SIGKILL'));
+
+const LINE = 'aside [data-open] textarea';
+const words = () => panel().replaceAll(/\s+/g, ' ');
+const at = async (id) => {
+  move(`/ask/${ id }`);
+  await rest(400);
+};
+const line = () =>
+  js((sel) => {
+    const one = document.querySelector(sel);
+
+    return [
+      one?.value,
+      one === document.activeElement,
+      one?.selectionStart === one?.value.length,
+    ];
+  }, LINE);
+/** the cursor after the last word, as a click there puts it */
+const toEnd = () =>
+  js((sel) => {
+    const one = document.querySelector(sel);
+    one.focus();
+    one.setSelectionRange(one.value.length, one.value.length);
+  }, LINE);
+const rubOut = () => {
+  js((sel) => {
+    const one = document.querySelector(sel);
+    one.focus();
+    one.select();
+  }, LINE);
+  ab('press', 'Backspace');
+};
+const add = (text) => {
+  toEnd();
+  type(text);
+};
+const ask = async (id) =>
+  (await view()).asks.find((one) => one.id === `ask-${ id }`);
+const notes = async (id) =>
+  ((await ask(id)).answer?.notes ?? []).map(({ text }) => text);
+/** the option that is lit, by its key's place */
+const lit = () =>
+  js(() =>
+    [
+      ...document.querySelectorAll('aside [data-open] ol button[aria-pressed]'),
+    ].flatMap((one) =>
+      one.getAttribute('aria-pressed') === 'true'
+        ? [ one.textContent.replace(/^\d/u, '') ]
+        : [],
+    ),
+  );
+const heard = async (id, version) =>
+  until(
+    () => said,
+    (now) => now.includes(`ask-${ id }@${ version }: `),
+  );
+const count = (text) => said.split(text).length - 1;
+
+ab('close');
+ab('set', 'viewport', '1440', '1100');
+ab('open', `${ page }/ask/10`);
+await until(
+  () => line()[ 0 ],
+  (value) => value === '',
+);
+await rest(800);
+
+if (part === 'given') {
+  add('mine: keep both');
+  const before = lit();
+  key('Enter');
+  await rest(500);
+  await at(10);
+  const own = [ before, lit(), line()[ 0 ], (await ask(10)).answer.youDecide ];
+  check(
+    'a note with no option, ticked, lights «you decide» and stands in its line',
+    JSON.stringify(own) ===
+      JSON.stringify([[], [ 'you decide' ], 'mine: keep both', false ]),
+    own,
+  );
+
+  js(() => document.activeElement.blur());
+  key('0');
+  await rest(500);
+  const off = [ lit(), line()[ 0 ], (await ask(10)).state ];
+  check(
+    'pressed again it goes dark, the ask is open and the note stays',
+    JSON.stringify(off) === JSON.stringify([[], 'mine: keep both', 'open' ]),
+    off,
+  );
+  add(', and the strip');
+  key('Enter');
+  await rest(500);
+  await at(10);
+  check(
+    'changed while it waits, it is one note, said once',
+    JSON.stringify(await notes(10)) ===
+      JSON.stringify([ 'mine: keep both, and the strip' ]),
+    await notes(10),
+  );
+  await pressButton('send …');
+  await heard(10, 1);
+  check(
+    'the designer reads «his own answer» and the note, and never that it may decide',
+    said.includes('ask-10@1: his own answer — ') &&
+      said.includes('note: mine: keep both, and the strip') &&
+      !said.includes('you decide'),
+    said,
+  );
+
+  await until(
+    async () => (await ask(10)).state,
+    (state) => state === 'read',
+  );
+  await at(10);
+  add('. no, only the strip');
+  await rest(300);
+  const half = [ (await ask(10)).state, await notes(10), words() ];
+  ab('reload');
+  await until(() => line()[ 0 ], Boolean);
+  await rest(600);
+  const back = line()[ 0 ];
+  check(
+    'half changed after it was read: the given note stands, the page says so, and a reload keeps the change',
+    half[ 0 ] === 'read' &&
+      half[ 1 ].length === 1 &&
+      half[ 2 ].includes('changed, not sent: the designer has your old words') &&
+      half[ 2 ].includes('not ticked: your words on ask-10') &&
+      back === 'mine: keep both, and the strip. no, only the strip',
+    half,
+    back,
+  );
+  await pressButton('undo the change');
+  await rest(300);
+  const undone = [ line()[ 0 ], button('undo the change') ];
+  await pressButton('undo');
+  await rest(300);
+  check(
+    '«undo the change» puts the given words back, and «undo» the changed ones',
+    undone[ 0 ] === 'mine: keep both, and the strip' &&
+      undone[ 1 ] === null &&
+      line()[ 0 ] === back,
+    undone,
+    line(),
+  );
+  toEnd();
+  key('Enter');
+  await rest(500);
+  await at(10);
+  await pressButton('send …');
+  await heard(10, 2);
+  await rest(600);
+  const file = readFileSync(join(job, 'replies/round-1.jsonl'), 'utf8');
+  check(
+    'ticked, the designer reads it once, as changed, and the file keeps the old words',
+    count('no, only the strip') === 1 &&
+      said.includes('note, changed, in place of what he wrote before: mine') &&
+      file.includes('"note":"mine: keep both, and the strip"') &&
+      (await notes(10)).length === 1,
+    said,
+  );
+
+  await until(
+    async () => (await ask(10)).state,
+    (state) => state === 'read',
+  );
+  await at(10);
+  rubOut();
+  await rest(300);
+  const empty = [
+    words().includes('nothing left to tick'),
+    button('tick') === null,
+  ];
+  key('Enter');
+  await rest(500);
+  const held = [ (await ask(10)).state, (await ask(10)).answer.picked ];
+  js(() => document.activeElement.blur());
+  key('2');
+  await rest(500);
+  key('Enter');
+  await rest(500);
+  await at(10);
+  await pressButton('send …');
+  await heard(10, 3);
+  check(
+    'all rubbed out: Enter takes no recommendation; with an option picked the designer reads that the note is taken away',
+    empty.every(Boolean) &&
+      held[ 0 ] === 'read' &&
+      held[ 1 ] === null &&
+      /ask-10@3: «[^»]+» — .*\n\s+note: taken away/u.test(said) &&
+      line()[ 0 ] === '',
+    empty,
+    held,
+    line(),
+    said.slice(-600),
+  );
+
+  await at(11);
+  key('0');
+  await rest(300);
+  key('Enter');
+  await rest(500);
+  await at(11);
+  const plain = lit();
+  await pressButton('send …');
+  await heard(11, 1);
+  check(
+    '«you decide» with no note is told in those words',
+    plain[ 0 ] === 'you decide' && said.includes('ask-11@1: you decide — '),
+    plain,
+    said.slice(-300),
+  );
+
+  await at(12);
+  js((sel) => {
+    const one = document.querySelector(sel);
+    const set = Object.getOwnPropertyDescriptor(
+      HTMLTextAreaElement.prototype,
+      'value',
+    ).set;
+    one.focus();
+    set.call(one, `${ 'a sentence of what he thinks. '.repeat(70) }THE END`);
+    one.dispatchEvent(new Event('input', { bubbles: true }));
+  }, LINE);
+  key('Enter');
+  await rest(500);
+  await at(12);
+  const box = js((sel) => {
+    const one = document.querySelector(sel);
+    one.scrollTop = 1e6;
+    const { bottom } = one.getBoundingClientRect();
+
+    return {
+      end:   one.scrollTop + one.clientHeight >= one.scrollHeight - 1,
+      fits:  bottom < innerHeight,
+      isCut: one.scrollHeight > one.clientHeight,
+      tab:   one.tabIndex,
+    };
+  }, LINE);
+  js((sel) => {
+    const one = document.querySelector(sel);
+    one.scrollTop = 0;
+    one.focus();
+    one.setSelectionRange(0, 0);
+  }, LINE);
+
+  for (let line = 0; line < 15; line += 1) ab('press', 'ArrowDown');
+
+  await rest(200);
+  const byKeys = js((sel) => document.querySelector(sel).scrollTop, LINE);
+  check(
+    'a long note he gave is read to its end, by the wheel and by the keys',
+    box.isCut && box.end && box.fits && box.tab === 0 && byKeys > 0,
+    box,
+    byKeys,
+  );
+  tally('edit given');
+}
+
+// a paste goes where the focus is, and into nothing when nothing has it
+const late = async (id, wait, text) => {
+  await at(id);
+  add('first part');
+  key('Enter');
+  await rest(wait);
+  const there = js(() => [ location.pathname, document.activeElement.tagName ]);
+  js(() => {
+    if (document.activeElement !== document.body) document.activeElement.blur();
+  });
+  paste(text);
+  await rest(500);
+
+  return there;
+};
+await late(10, 300, 'LATE part');
+const landed = [ js(() => location.pathname), line(), await notes(10) ];
+check(
+  'words pasted after the tick: his ask opens again with them, the cursor after the last one, and what he ticked stands',
+  JSON.stringify(landed) ===
+    JSON.stringify([
+      '/speak/ask/10',
+      [ 'first part\nLATE part', true, true ],
+      [ 'first part' ],
+    ]) && (await ask(10)).state === 'answered',
+  landed,
+);
+check(
+  'they are shown as not ticked',
+  words().includes('changed, not ticked: your old words stand') &&
+    words().includes('not ticked: your words on ask-10'),
+  words(),
+);
+key('Enter');
+await rest(500);
+check(
+  'his next Enter gives them, as one note',
+  JSON.stringify(await notes(10)) ===
+    JSON.stringify([ 'first part\nLATE part' ]) &&
+    (await ask(10)).state === 'answered',
+  await ask(10),
+);
+
+await late(11, 5300, 'TOO LATE');
+check(
+  'after five seconds a paste into nothing does nothing',
+  !js(() => localStorage.getItem('unsaved-notes') ?? '').includes('TOO LATE') &&
+    (await notes(11)).join() === 'first part',
+  js(() => localStorage.getItem('unsaved-notes')),
+);
+
+await at(12);
+add('one');
+key('Enter');
+await rest(500);
+await at(13);
+toEnd();
+ab('keyboard', 'inserttext', 'into thirteen');
+await rest(300);
+const drafts = js(() =>
+  Object.values(JSON.parse(localStorage.getItem('unsaved-notes') ?? '{}')).map(
+    ({ ask: id, text }) => [ id, text ],
+  ),
+);
+check(
+  'with a line in focus the words go into that line',
+  JSON.stringify(drafts) === JSON.stringify([[ 'ask-13', 'into thirteen' ]]),
+  drafts,
+);
+tally('edit late');

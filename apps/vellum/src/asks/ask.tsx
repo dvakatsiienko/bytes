@@ -6,7 +6,12 @@ import { CheckIcon, MapPinOffIcon } from 'lucide-react';
 import type { BoardView } from '../../wire/index.ts';
 import { boardPath, commentPath } from '../../wire/index.ts';
 import { AskLink } from '@/asks/ask-link';
-import { ignoreRepeat, isLocked, isSent } from '@/asks/ask-order.ts';
+import {
+  ignoreRepeat,
+  isLocked,
+  isOwnAnswer,
+  isSent,
+} from '@/asks/ask-order.ts';
 import { reopenAsk } from '@/asks/client.ts';
 import { NoteLine } from '@/asks/note-line';
 import { clockOf } from '@/clock';
@@ -119,8 +124,10 @@ export const Ask = (props: AskProps) => {
         <Choice
           digit = { 0 }
           isDisabled = { isLocked(props.ask) }
-          isPicked = { props.ask.answer?.youDecide === true }
           isSent = { sentPick === 'you decide' }
+          isPicked = {
+            props.ask.answer?.youDecide === true || isOwnAnswer(props.ask)
+          }
           onPick = { () => props.onPick('you decide') }>
           you decide
         </Choice>
@@ -145,10 +152,13 @@ export const Ask = (props: AskProps) => {
       <NoteLine
         ask = { props.ask }
         hasBoard = { props.board !== undefined }
+        isGivenChanged = { props.isGivenChanged }
         isLast = { props.isLast }
+        isUnticked = { props.isUnticked }
         line = { props.line }
         notes = { props.notes }
         onComment = { props.onComment }
+        onPutBack = { props.onPutBack }
         onTick = { props.onTick }
         onType = { props.onType }
         onUntick = { props.onUntick }

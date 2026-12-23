@@ -31,9 +31,9 @@ export const TickButton = (props: TickButtonProps) => {
       props.ask.answer?.sentPick !== undefined &&
       !(hasChoice(props.ask) || props.hasDraft);
 
-    return props.isLast && props.canTick && !isTakenBack
-      ? 'send the round'
-      : 'tick';
+    if (!props.isLast || !props.canTick || isTakenBack) return 'tick';
+
+    return props.ask.state === 'open' ? 'send the round' : 'send the change';
   })();
 
   return (

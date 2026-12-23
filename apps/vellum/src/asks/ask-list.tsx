@@ -10,15 +10,22 @@ import { hasChoice, isLocked, nextOpenAsk } from '@/asks/ask-order.ts';
 import { useUnsavedAsks } from '@/asks/client.ts';
 import {
   draftKey,
+  dropDraft,
+  isGivenChanged,
+  isUnticked,
   lineOf,
   notesBeside,
+  restoreDraft,
   typeDraft,
   useDrafts,
 } from '@/asks/drafts.ts';
 import { LeftDrafts } from '@/asks/note-line';
+import { useAfterTick } from '@/asks/use-after-tick.ts';
 import { useAskKeys } from '@/asks/use-ask-keys.ts';
 import { useSaveAnswer } from '@/asks/use-save-answer.ts';
 import { handleRowClick, useInSight } from '@/nav';
+import { isPressed } from '@/outbox';
+import { offerUndo } from '@/undo';
 
 /**
  * The round's asks, one open at a time. A question is text to read, copy or have
@@ -29,7 +36,10 @@ export const AskList = (props: AskListProps) => {
   const drafts = useDrafts();
   const { active, job } = props;
   const jobName = job.name;
-  const { comment, hasWords, isLast, pick, tick, untick } = useSaveAnswer(job);
+  const { comment, hasWords, isLast, pick, tick, untick } = useSaveAnswer(
+    job,
+    useAfterTick(jobName),
+  );
   const unsaved = useUnsavedAsks(jobName);
   useAskKeys({ hasWords, jobName, pick, tick });
 
@@ -108,7 +118,7 @@ export const AskList = (props: AskListProps) => {
           { isActive ? null : (
             <UnsavedMark
               hasError = { unsaved.asks.has(ask.id) }
-              hasWords = { line.trim() !== '' }
+              hasWords = { isUnticked(ask, draft) }
             />
           ) }
         </AskLink>
@@ -141,14 +151,23 @@ export const AskList = (props: AskListProps) => {
             answeredIn = { said }
             ask = { ask }
             board = { job.boards.find((board) => board.file === ask.board) }
+            isGivenChanged = { isGivenChanged(ask, draft) }
             isLast = { isLast(ask) }
             isUnsaved = { unsaved.asks.has(ask.id) }
+            isUnticked = { isUnticked(ask, draft) }
             job = { job.name }
             line = { line }
             notes = { notesBeside(ask, draft) }
             unsavedNotes = { unsaved.ids }
             onComment = { () => comment(ask) }
             onPick = { (choice) => pick(ask, choice) }
+            onPutBack = { () => {
+              if (!draft) return;
+              dropDraft(draftKey(jobName, ask));
+              offerUndo(`your change on ${ ask.id } is thrown away`, () =>
+                restoreDraft(draftKey(jobName, ask), draft, isPressed),
+              );
+            } }
             onTick = { (sendNow) => tick(ask, sendNow) }
             onType = { (text) => typeDraft(jobName, ask, text) }
             onUntick = { () => untick(ask) }
@@ -255,17 +274,15 @@ const wordOf = (
 };
 
 /** what he said, in as few words as it was: his pick, or his last note */
-const saidOf = ({ answer }: AskView) => {
-  if (!answer) return '';
-  if (answer.youDecide) return 'you decide';
-
-  return answer.picked ?? answer.notes.at(-1)?.text ?? '';
-};
+const saidOf = ({ answer }: AskView) =>
+  answer?.picked ??
+  answer?.notes.at(-1)?.text ??
+  (answer?.youDecide ? 'you decide' : '');
 
 /** that there are words beside the pick; the open ask shows them */
 const notedOf = ({ answer }: AskView) => {
   const notes = answer?.notes.length ?? 0;
-  if (notes === 0 || !(answer?.youDecide || answer?.picked)) return '';
+  if (notes === 0 || !answer?.picked) return '';
 
   return notes === 1 ? ' + a note' : ` + ${ notes } notes`;
 };

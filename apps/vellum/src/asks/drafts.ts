@@ -1,8 +1,10 @@
 import type { AskView } from '../../wire/index.ts';
+import { isLocked } from '@/asks/ask-order.ts';
 import { createDrafts } from '@/drafts';
 
 /**
- * The words typed under an ask and not ticked yet: they go with its tick and with nothing else. The key carries the question:
+ * What he said on an ask stands in its line, and changing it there makes a draft: words not ticked yet, that go with its tick
+ * and with nothing else. Until then what he gave before stands. The key carries the question:
  * an id used again for another question never shows the old words as its own.
  */
 
@@ -23,8 +25,9 @@ export const typeDraft = (job: string, ask: AskView, text: string) => {
   const name = draftKey(job, ask);
   const before = draftOf(name);
   const over = before ? before.over : inLine(ask).map(({ id }) => id);
-  // the words he had back and rubbed out must not come again
-  if (text === '' && !over?.length && inLine(ask).length === 0) dropDraft(name);
+  // as they were, there is nothing to tick; words he rubbed out must not come again
+  if (text === lineOf(ask, undefined) && isAllInLine(ask, over))
+    dropDraft(name);
   else
     notes.set(name, {
       ask:      ask.id,
@@ -37,19 +40,43 @@ export const typeDraft = (job: string, ask: AskView, text: string) => {
     });
 };
 
-/** they went as a comment; the notes they began as stay out of the line */
-export const emptyDraft = (name: string, draft: Draft) => {
+/** they went as a comment; the notes they began as stay out of the line, unless they were given with a tick and stand */
+export const emptyDraft = (name: string, draft: Draft, ask: AskView) => {
   if (draftOf(name)?.key !== draft.key) return;
-  if (draft.over)
+  if (draft.over && ask.state === 'open')
     notes.set(name, { ...draft, key: crypto.randomUUID(), text: '' });
   else dropDraft(name);
 };
 
-/** notes of an open ask that the server has and no handover took: said with no tick, or taken back, they are his to change */
+/** what he said on an ask he can answer; one the server refused is not among them */
 const inLine = (ask: AskView) =>
-  ask.state === 'open' && !ask.isMoved
-    ? (ask.answer?.notes ?? []).filter(({ isSent }) => isSent === false)
-    : [];
+  isLocked(ask)
+    ? []
+    : (ask.answer?.notes ?? []).filter(({ isSent }) => isSent !== undefined);
+
+const isAllInLine = (ask: AskView, over: readonly string[] = []) => {
+  const now = inLine(ask);
+
+  return now.length === over.length && now.every(({ id }) => over.includes(id));
+};
+
+/** words in the line that wait for his tick: typed, said with no tick, or a given note he rubbed out */
+export const isUnticked = (ask: AskView, draft: Draft | undefined) => {
+  if (draft)
+    return draft.text.trim() !== '' || (ask.state !== 'open' && !isLocked(ask));
+
+  return (
+    ask.state === 'open' &&
+    inLine(ask).some(({ isSent, text }) => !isSent && text.trim() !== '')
+  );
+};
+
+/** the designer has a note that these words would change */
+export const isGivenChanged = (ask: AskView, draft: Draft | undefined) =>
+  draft?.over !== undefined &&
+  (ask.answer?.notes ?? []).some(
+    ({ id, isSent }) => isSent === true && draft.over?.includes(id),
+  );
 
 /** what stands in the line of an ask */
 export const lineOf = (ask: AskView, draft: Draft | undefined) =>
@@ -72,7 +99,7 @@ export interface Draft {
   job:      string;
   /** the id the saved line will carry */
   key:      string;
-  /** the notes of the server that these words began as */
+  /** the notes that these words began as */
   over?:    readonly string[];
   question: string;
   text:     string;

@@ -13,6 +13,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { describeHandover } from '../../cli/words.ts';
 import { answerBody } from '../../wire/index.ts';
+import type { AnswerInput } from '../../wire/index.ts';
 import {
   claimPush,
   clearRounds,
@@ -236,6 +237,36 @@ describe('a handover', () => {
     expect((await printed())[ 0 ]).toContain(
       'ask-1@1: «y», picked and not ticked',
     );
+  });
+
+  it('tells a changed note once, as changed, and the old words stay on file', async () => {
+    const say = async (note: string, pick: AnswerInput[ 'pick' ] = null) =>
+      writeAnswer(job, {
+        id:      'ask-1',
+        isReady: true,
+        note,
+        over:    (await firstAsk())?.answer?.notes.map(({ id }) => id),
+        pick,
+      });
+    await say('first try');
+    await say('told');
+    await sendToDesigner(job);
+    await say('halfway');
+    await say('told anew');
+    await sendToDesigner(job);
+    await say('', 1);
+    await sendToDesigner(job);
+    const [ , ...changes ] = await printed();
+    expect(changes).toEqual([
+      'round 1 handed over (send to designer): 1 answer\n  ask-1@2: his own answer — x or y?\n    note, changed, in place of what he wrote before: told anew\n    (he changed this note since: a later handover has the new words)',
+      'round 1 handed over (send to designer): 1 answer\n  ask-1@3: «y» — x or y?\n    note: taken away, what he wrote before counts no more',
+    ]);
+    const log = await readJobLog(job);
+    expect(
+      log.threads[ 0 ]?.replies.flatMap((reply) =>
+        reply.kind === 'answer' && reply.note ? [ reply.note ] : [],
+      ),
+    ).toEqual([ 'told', 'told anew' ]);
   });
 
   it('is not made by a note saved on leaving the line', async () => {

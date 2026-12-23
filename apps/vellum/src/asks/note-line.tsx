@@ -11,15 +11,16 @@ import { addPress, isPressed, noteAsComment } from '@/outbox';
 import { offerUndo } from '@/undo';
 
 /**
- * The line under an ask, and its tick: the words stay in it, through a reload
- * too, and go with the tick alone. An ask with no pin takes no answer, so Enter
+ * The line under an ask, and its tick. What he said stays in it, to read and to
+ * change; words he typed stay through a reload too, and go with the tick alone. An ask with no pin takes no answer, so Enter
  * there writes a comment that belongs to it; any other locked one only keeps them.
  */
 export const NoteLine = (props: NoteLineProps) => {
   const hintId = useId();
   const { ask } = props;
-  const hasDraft = props.line.trim() !== '';
-  const canTick = hasDraft || hasChoice(ask) || props.notes.length > 0;
+  const hasDraft = props.isUnticked;
+  const canTick =
+    props.line.trim() !== '' || hasChoice(ask) || props.notes.length > 0;
   // the one line for both, so a pin that comes back while he types leaves it under his hands
   const isComment = ask.isMoved && props.hasBoard;
   if (isLocked(ask) && !isComment)
@@ -35,6 +36,8 @@ export const NoteLine = (props: NoteLineProps) => {
   const hint = (() => {
     if (isComment)
       return 'Enter saves it as a comment that stays with this ask';
+    if (!canTick && ask.state !== 'open')
+      return 'nothing left to tick: write a note or pick an option';
     if (!canTick) {
       if (ask.options.length === 0)
         return 'nothing to tick yet: write your answer';
@@ -51,7 +54,15 @@ export const NoteLine = (props: NoteLineProps) => {
         </>
       );
     }
-    if (!props.isLast || (ask.state !== 'open' && !hasDraft)) return null;
+    if (ask.state !== 'open') {
+      if (!hasDraft) return null;
+      const stands = props.isGivenChanged
+        ? 'changed, not sent: the designer has your old words'
+        : 'changed, not ticked: your old words stand';
+
+      return props.isLast ? `${ stands }. Enter sends the new ones` : stands;
+    }
+    if (!props.isLast) return null;
 
     return hasDraft
       ? 'the last open ask: Enter saves this and sends the round'
@@ -82,7 +93,7 @@ export const NoteLine = (props: NoteLineProps) => {
           aria-label = {
             isComment
               ? `answer ${ ask.id } in a comment`
-              : `add a note to ${ ask.id }`
+              : `your note on ${ ask.id }`
           }
           onChange = { (event) => props.onType(event.target.value) }
           onKeyDown = { (event) => {
@@ -118,6 +129,16 @@ export const NoteLine = (props: NoteLineProps) => {
           <p className = 'text-xs text-muted-foreground empty:hidden' id = { hintId }>
             { hint }
           </p>
+          { hasDraft && ask.state !== 'open' && !isComment ? (
+            <Button
+              className = 'ml-auto shrink-0'
+              size = 'sm'
+              type = 'button'
+              variant = 'ghost'
+              onClick = { props.onPutBack }>
+              undo the change
+            </Button>
+          ) : null }
         </div>
       </form>
     </div>
@@ -190,18 +211,24 @@ export const LeftDrafts = (props: {
 };
 
 interface NoteLineProps {
-  ask:       AskView;
+  ask:            AskView;
   /** its board is on the canvas */
-  hasBoard:  boolean;
+  hasBoard:       boolean;
+  /** he changes words the designer has */
+  isGivenChanged: boolean;
   /** its tick sends the round */
-  isLast:    boolean;
-  /** the words in the line, not ticked yet */
-  line:      string;
+  isLast:         boolean;
+  /** what stands in the line waits for his tick */
+  isUnticked:     boolean;
+  /** what stands in the line, ticked or not */
+  line:           string;
   /** what he said on it that is not in the line */
-  notes:     Answer[ 'notes' ];
+  notes:          Answer[ 'notes' ];
   /** the words are a comment that belongs to the ask */
-  onComment: () => void;
-  onTick:    (sendNow: boolean) => void;
-  onType:    (text: string) => void;
-  onUntick:  () => void;
+  onComment:      () => void;
+  /** the words he gave stand again */
+  onPutBack:      () => void;
+  onTick:         (sendNow: boolean) => void;
+  onType:         (text: string) => void;
+  onUntick:       () => void;
 }
