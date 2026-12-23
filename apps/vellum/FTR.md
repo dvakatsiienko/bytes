@@ -106,6 +106,7 @@
   - and once the server is back they go by themselves, in the order he pressed over all tabs, each taken once; with the page closed they go when any page of vellum opens
   - given one that no longer fits: the options changed, the answer was applied, an agent said more, the question is gone
   - then it stands on the page with the reason, and so does each later press that leans on it, the tick and the send included, until he presses them again, saves the words alone (what he did on other asks goes too, the send does not), makes them a comment when their question is gone, or throws them away; plain words are never held back
+  - and a refused tick on a comment can be thrown away alone: what stood behind it goes on, a «send» does not
   - given `asks.json` half written, or with a slip in it
   - then a press waits, as with a dead server, and nothing is refused
   - and each press that waits can be thrown away by itself, and «undo» puts it back where it stood

@@ -109,8 +109,23 @@ export const UnsavedPresses = (props: {
               make it a comment on its board
             </Button>
           ) : null }
+          { isMark(press) && group.length > 1 ? (
+            <Button
+              size = 'sm'
+              variant = 'ghost'
+              onClick = { () =>
+                offerUndo(
+                  `thrown away: ${ press.says }`,
+                  outbox.throwAwayAlone(press),
+                )
+              }>
+              throw away the first one alone
+            </Button>
+          ) : null }
           <Button size = 'sm' variant = 'ghost' onClick = { () => throwAway(press) }>
-            throw away
+            { isMark(press) && group.length > 1
+              ? 'throw away all of them'
+              : 'throw away' }
           </Button>
         </div>
       </li>
