@@ -364,7 +364,8 @@ export const Drawing = (props: DrawingProps) => {
     if (awake) {
       // the board he is in stands over the drawing, where it was; the view he comes back to goes along
       const before = beforeRef.current;
-      const isPut = isPutElsewhere(last.file, file, awake.id);
+      const isPut =
+        !rects.has(awake.id) || isPutElsewhere(last.file, file, awake.id);
       if (before)
         beforeRef.current = {
           // fitted anew it would be another view: the drawing is larger or smaller now
@@ -507,12 +508,17 @@ export const Drawing = (props: DrawingProps) => {
 
           return box && props.onPoint({ at: box, spot: { part: selected } });
         }
+        // closed over what he picked, in another tab maybe: it opens, and what he picked is in sight again
+        if (
+          lit !== undefined &&
+          lit !== selected &&
+          isLevel(file.get(lit)) &&
+          !isTaken
+        )
+          return openLevel(lit);
         if (selected !== undefined && kindOf(selected) === 'board' && !isTaken)
           return wakeBoard(selected);
         if (isTaken) return;
-        // closed over what he picked, in another tab maybe: it opens, and what he picked is in sight again
-        if (lit !== undefined && lit !== selected && isLevel(file.get(lit)))
-          return openLevel(lit);
         if (selected === undefined || !rect) return;
         // in a closed one nothing is seen yet, but where each stands in it is known
         const isClosed = isLevel(file.get(selected)) && !open.has(selected);

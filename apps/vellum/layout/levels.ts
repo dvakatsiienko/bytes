@@ -28,7 +28,7 @@ export const seenWith = (parts: Parts, open: ReadonlySet<string>): Seen => {
       parts,
       seenAt:  (_section, at) => at,
     };
-  const seen = new Map<string, CanvasPart>();
+  const places = new Map<string, { at: Pair; part: Placed; size: Pair }>();
   const stretches = new Map<string | undefined, Stretch>();
 
   /**
@@ -42,8 +42,9 @@ export const seenWith = (parts: Parts, open: ReadonlySet<string>): Seen => {
       if (kindOf(id) !== 'section' || (isLevel(part) && !open.has(id)))
         return {
           id,
+          isScaled: true,
           part,
-          size: (times === 1
+          size:     (times === 1
             ? part.size
             : [ onGrid(w * times), onGrid(h * times) ]) as Pair,
         };
@@ -68,9 +69,10 @@ export const seenWith = (parts: Parts, open: ReadonlySet<string>): Seen => {
     });
     const [ along, down ] = ([ 0, 1 ] as const).map((axis) =>
       stretched(
-        own.map(({ part: { at, size: was }, size }) => ({
+        own.map(({ isScaled, part: { at, size: was }, size }) => ({
           from: at[ axis ],
           is:   size[ axis ],
+          isScaled,
           was:  was[ axis ],
         })),
       ),
@@ -79,7 +81,7 @@ export const seenWith = (parts: Parts, open: ReadonlySet<string>): Seen => {
 
     for (const { id, part, size } of own) {
       const at: Pair = [ along.to(part.at[ 0 ]), down.to(part.at[ 1 ]) ];
-      seen.set(id, sameAside(part, at, size));
+      places.set(id, { at, part, size });
       reach[ 0 ] = Math.max(reach[ 0 ], at[ 0 ] + size[ 0 ]);
       reach[ 1 ] = Math.max(reach[ 1 ], at[ 1 ] + size[ 1 ]);
     }
@@ -89,27 +91,41 @@ export const seenWith = (parts: Parts, open: ReadonlySet<string>): Seen => {
 
     return stretch;
   };
-  let { reach } = place(undefined);
-  const corner = ([ 0, 1 ] as const).map((axis) =>
-    Math.min(...(held.get(undefined) ?? []).map(([ , { at }]) => at[ axis ])),
-  ) as Pair;
+  place(undefined);
+  /** how many times smaller his window shows all of it */
+  const smallerBy = () => {
+    const top = [ ...places.values() ].filter(
+      ({ part }) => part.in === undefined,
+    );
+
+    return Math.max(
+      1,
+      ...([ 0, 1 ] as const).map(
+        (axis) =>
+          (Math.max(...top.map(({ at, size }) => at[ axis ] + size[ axis ])) -
+            Math.min(...top.map(({ at }) => at[ axis ]))) /
+          ROOM[ axis ],
+      ),
+    );
+  };
 
   // larger parts make the drawing larger in turn, and by less each time
   for (let times = 1, tries = 0; open.size > 0 && tries < 8; tries += 1) {
-    const smaller = Math.max(
-      1,
-      (reach[ 0 ] - corner[ 0 ]) / ROOM[ 0 ],
-      (reach[ 1 ] - corner[ 1 ]) / ROOM[ 1 ],
-    );
     // the page's letters are whole px
     const next = Math.min(
       MOST_TIMES,
-      Math.ceil(LEAST_SEEN * smaller * SPARE) / LETTERS,
+      Math.ceil(LEAST_SEEN * smallerBy() * SPARE) / LETTERS,
     );
     if (next <= times) break;
     times = next;
-    ({ reach } = place(undefined, times));
+    place(undefined, times);
   }
+  const seen = new Map(
+    [ ...places ].map(([ id, { at, part, size }]) => [
+      id,
+      sameAside(part, at, size),
+    ]),
+  );
   const { arrows, bundles, drawnAs } = seenArrows(parts, seen);
 
   return {
@@ -118,7 +134,7 @@ export const seenWith = (parts: Parts, open: ReadonlySet<string>): Seen => {
     fileAt: (section, [ x, y ]) => {
       const { along, down } = stretches.get(section) ?? {};
 
-      return [ along?.from(x) ?? x, down?.from(y) ?? y ];
+      return [ Math.round(along?.from(x) ?? x), Math.round(down?.from(y) ?? y) ];
     },
     // in the order of the drawing itself
     parts: new Map(
@@ -169,43 +185,81 @@ const stretched = (spans: readonly Span[]): Axis => {
   const edges = [
     ...new Set(longer.flatMap(({ from, was }) => [ from, from + was ])),
   ].toSorted((a, b) => a - b);
-  const now = new Map<number, number>();
+  const ending = Map.groupBy(longer, ({ from, was }) => from + was);
+  const now: number[] = [];
+  const nowAt = new Map<number, number>();
 
   for (const [ index, edge ] of edges.entries()) {
-    const before = edges[ index - 1 ] ?? edge;
-    now.set(
-      edge,
-      Math.max(
-        (now.get(before) ?? before) + edge - before,
-        ...longer
-          .filter(({ from, was }) => from + was === edge)
-          .map(({ from, is }) => (now.get(from) ?? from) + is),
-      ),
+    const least = (now[ index - 1 ] ?? edge) + edge - (edges[ index - 1 ] ?? edge);
+    const is = (ending.get(edge) ?? []).reduce(
+      (most, one) => Math.max(most, (nowAt.get(one.from) ?? one.from) + one.is),
+      least,
     );
+    now.push(is);
+    nowAt.set(edge, is);
   }
+  /** how many open levels lie over the stretch after each edge */
+  const opened = new Map<number, number>();
 
-  const nowOf = (edge: number) => now.get(edge) ?? edge;
+  for (const { from, isScaled, was } of longer) {
+    if (isScaled) continue;
+    opened.set(from, (opened.get(from) ?? 0) + 1);
+    opened.set(from + was, (opened.get(from + was) ?? 0) - 1);
+  }
+  let over = 0;
+  /** a place in one that is only drawn larger is as far in it as before; an open level has room at its end that the file does not know */
+  const isEven = edges.map((edge) => {
+    over += opened.get(edge) ?? 0;
+
+    return over === 0;
+  });
+  const along = (
+    at: number,
+    [ here, there ]: readonly [readonly number[], readonly number[]],
+  ) => {
+    const index = lastUpTo(here, at);
+    const [ start, end ] = [ here[ index ], here[ index + 1 ] ];
+    if (start === undefined) return { index, is: at };
+    const by =
+      isEven[ index ] && end !== undefined && end > start
+        ? ((there[ index + 1 ] as number) - (there[ index ] as number)) /
+          (end - start)
+        : 1;
+
+    return { index, is: (there[ index ] as number) + (at - start) * by };
+  };
 
   return {
     from: (at) => {
-      const index = edges.findLastIndex((one) => nowOf(one) <= at);
-      const [ edge, after ] = [ edges[ index ], edges[ index + 1 ] ];
-      if (edge === undefined) return at;
-      const is = edge + at - nowOf(edge);
+      const { index, is } = along(at, [ now, edges ]);
+      const after = edges[ index + 1 ];
+      const seenAfter = now[ index + 1 ];
+      if (
+        index < 0 ||
+        after === undefined ||
+        seenAfter === undefined ||
+        is < after
+      )
+        return is;
 
       // room that is there only while it is open: the nearer end of it
-      return after === undefined || is < after
-        ? is
-        : nowOf(after) - at < at - (nowOf(edge) + after - edge)
-          ? after
-          : after - 1;
+      return seenAfter - at < is - after ? after : after - 1;
     },
-    to: (at) => {
-      const edge = edges.findLast((one) => one <= at);
-
-      return edge === undefined ? at : nowOf(edge) + at - edge;
-    },
+    to: (at) => along(at, [ edges, now ]).is,
   };
+};
+
+/** where the last one up to `at` stands in a sorted list; -1 before the first */
+const lastUpTo = (sorted: readonly number[], at: number) => {
+  let [ low, high ] = [ 0, sorted.length ];
+
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if ((sorted[ middle ] as number) <= at) low = middle + 1;
+    else high = middle;
+  }
+
+  return low - 1;
 };
 
 /** an arrow into a closed level ends on it, and several that run alike then are one, which says how many */
@@ -402,10 +456,12 @@ const heldBy = (parts: Parts) =>
 type Parts = ReadonlyMap<string, CanvasPart>;
 
 interface Span {
-  from: number;
+  from:      number;
   /** how long it is seen, and how long the file has it */
-  is:   number;
-  was:  number;
+  is:        number;
+  /** it is drawn larger as a whole; none for a level that is open */
+  isScaled?: boolean | undefined;
+  was:       number;
 }
 
 /** the way between a place in the file and where it is seen, on one axis */

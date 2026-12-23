@@ -413,7 +413,8 @@ const unlessOnAnother = (
   /** a section drawn round parts that are there, which move into it next */
   around?: string,
 ): Applied => {
-  if ('refused' in moved || ![ ...canvas.values() ].some(isLevel)) return moved;
+  if ('refused' in moved || ![ ...moved.canvas.values() ].some(isLevel))
+    return moved;
   const before = new Set(crowdsSeen(canvas).map((one) => sayFault(one)));
   const fault = crowdsSeen(moved.canvas).find(
     (one) =>

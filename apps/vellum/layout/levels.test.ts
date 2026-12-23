@@ -119,6 +119,29 @@ it('gives what stands beside many open levels room for letters he can read, all 
       ).toBeGreaterThanOrEqual(11);
 });
 
+it('puts a mark where he pressed beside parts that are drawn larger, and draws none larger for where the drawing lies', () => {
+  const canvas = filled();
+  const { fileAt, seenAt } = seenWith(
+    canvas,
+    new Set([ 's1', 's2', 's3', 's4' ]),
+  );
+
+  for (let x = 0; x < 3000; x += 37) {
+    const [ back ] = seenAt(undefined, fileAt(undefined, [ x, 0 ]));
+    const [ again ] = seenAt(undefined, fileAt(undefined, [ back, 0 ]));
+    expect(again).toBeCloseTo(back);
+  }
+  const far = (from: number): Parts =>
+    new Map([
+      [ 's1', { at: [ from, 0 ], level: true, size: [ 240, 72 ], text: 'a' }],
+      [ 'b1', { at: [ from + 400, 0 ], size: [ 200, 60 ], text: 'b' }],
+    ]);
+  const widthOf = (from: number) =>
+    (seenWith(far(from), new Set([ 's1' ])).parts.get('b1') as { size: number[] })
+      .size[ 0 ];
+  expect([ widthOf(0), widthOf(-3000), widthOf(9000) ]).toEqual([ 200, 200, 200 ]);
+});
+
 it('finds the way back from a spot he sees to its place in the file, and shows it where he pressed', () => {
   const canvas = filled();
   const { fileAt, seenAt } = seenWith(canvas, new Set([ 's1', 's3' ]));
@@ -158,6 +181,21 @@ it('lays no new level on a part, and leaves a section that is none already as la
       },
       highest,
     );
+  const alone: Parts = new Map([
+    [ 'b1', { at: [ 0, 0 ], size: [ 200, 60 ], text: 'alone' }],
+  ]);
+  expect(
+    applyEdit(
+      alone,
+      {
+        does: 'add',
+        id:   'first',
+        kind: 'section',
+        part: { at: [ 0, 0 ], level: true, text: 'a' },
+      },
+      highest,
+    ),
+  ).toMatchObject({ refused: expect.stringContaining('b1') as string });
   expect(on(true)).toMatchObject({
     refused: expect.stringContaining('b1') as string,
   });

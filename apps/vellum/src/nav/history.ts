@@ -49,9 +49,13 @@ export const isSeenBefore = () => {
     'navigation',
   ) as PerformanceNavigationTiming[];
 
-  return start?.type !== 'navigate' && location.pathname === firstPath;
+  return start?.type !== 'navigate' && !hasMoved;
 };
 const firstPath = location.pathname;
+let hasMoved = false;
+window.addEventListener('popstate', () => {
+  hasMoved ||= location.pathname !== firstPath;
+});
 
 export const isInPlace = () =>
   (history.state as Partial<typeof IN_PLACE> | null)?.isInPlace === true;

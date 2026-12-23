@@ -221,7 +221,8 @@ const Section = memo((props: NodeProps<PartNode>) => {
           <Words
             beside = { 24 }
             className = 'font-semibold'
-            height = { PAD * 2 + LINE }
+            // less the line that says how much it holds
+            height = { part.size[ 1 ] - LINE }
             id = { props.id }
             isSelected = { isSelected }
             isTop = { isTop }
@@ -245,7 +246,7 @@ const Section = memo((props: NodeProps<PartNode>) => {
       <Words
         beside = { level ? 40 : 0 }
         className = 'font-semibold'
-        height = { level ? TITLE_ROOM : PAD * 2 + LINE }
+        height = { TITLE_ROOM }
         id = { props.id }
         isSelected = { isSelected }
         isTop = { isTop }
