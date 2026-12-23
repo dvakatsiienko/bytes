@@ -105,7 +105,7 @@ try {
   await until(listens, (is) => is === 'yes');
   await rest(500);
   const isQuiet = first.out === '';
-  await post('comments/send', { key: 'press-1' });
+  await post('send', { key: 'press-1' });
   await until(
     () => first.out,
     (out) => out.includes('and a title'),
@@ -151,14 +151,14 @@ try {
     (is) => is === 'yes',
   );
   await says('5', { part: 'b2' }, 'after the server died');
-  await post('comments/send', { key: 'press-2' });
+  await post('send', { key: 'press-2' });
   await until(
     () => first.out,
     (out) => out.includes('after the server died'),
   );
   first.child.kill('SIGKILL');
   await says('6', { part: 's1' }, 'while nobody waited');
-  await post('comments/send', { key: 'press-3' });
+  await post('send', { key: 'press-3' });
   const second = wait();
   await until(
     () => second.out,

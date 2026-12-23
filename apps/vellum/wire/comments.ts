@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
 import type { Address } from './address.ts';
-import { partId, sectionId } from './canvas.ts';
+import { isArrow, kindOf, partId, sectionId } from './canvas.ts';
+import type { Part } from './canvas.ts';
 import type { JobView } from './messages.ts';
 
 /** a comment on one element of a board, dima's or an agent's, and what is said under it */
@@ -43,6 +44,28 @@ export const sayPlace = (spot: CanvasSpot) =>
   'part' in spot
     ? spot.part
     : `${ spot.at.map(Math.round).join() }${ spot.in === undefined ? '' : ` in ${ spot.in }` }`;
+
+/** the same for dima, who sees no ids: «the log», «arrow from the log to you: told», «empty spot in home» */
+export const spokenPlace = (
+  parts: ReadonlyMap<string, Part>,
+  spot: CanvasSpot,
+) => {
+  const nameOf = (id: string) => {
+    const text = parts.get(id)?.text?.split('\n', 1)[ 0 ] ?? '';
+    const short = text.length > LONG ? `${ text.slice(0, LONG).trim() }…` : text;
+    const kind = kindOf(id);
+    if (short === '') return `a ${ kind } with no words`;
+
+    return kind === 'section' ? `section ${ short }` : short;
+  };
+  if (!('part' in spot))
+    return `empty spot ${ spot.in === undefined ? 'of the canvas' : `in ${ nameOf(spot.in) }` }`;
+  const part = parts.get(spot.part);
+  if (!part || !isArrow(part)) return nameOf(spot.part);
+
+  return `arrow from ${ nameOf(part.from) } to ${ nameOf(part.to) }${ part.text ? `: ${ nameOf(spot.part) }` : '' }`;
+};
+const LONG = 40;
 
 const comment = z.number().int().positive();
 /** far above any typed words; it stops a pasted file */

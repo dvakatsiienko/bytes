@@ -1,7 +1,15 @@
-import type { CommentView, CommentWrite } from '../../wire/index.ts';
+import type {
+  CanvasWrite,
+  CommentView,
+  CommentWrite,
+} from '../../wire/index.ts';
 import type { Draft } from '@/comments/drafts.ts';
-import { draftOf, dropDraft, settleDraft } from '@/comments/drafts.ts';
-import { spokenName } from '@/comments/spoken.ts';
+import {
+  calledIn,
+  draftOf,
+  dropDraft,
+  settleDraft,
+} from '@/comments/drafts.ts';
 import {
   addPress,
   isPressed,
@@ -20,7 +28,7 @@ export const useWriteComment = (job: string) => {
   const outbox = useOutbox();
   const write = (
     says: string,
-    writes: CommentWrite[],
+    writes: (CanvasWrite | CommentWrite)[],
     isQuiet = false,
     onKept?: () => void,
   ) => {
@@ -136,7 +144,8 @@ export const sawOf = ({ words }: CommentView) =>
 const writeOf = (
   { key, kind, text, to }: Draft,
   saw: number | undefined,
-): CommentWrite => {
+): CanvasWrite | CommentWrite => {
+  if ('spot' in to) return { id: key, kind: 'open', spot: to.spot, text };
   if (!('comment' in to))
     return {
       address: to.address,
@@ -153,7 +162,7 @@ const writeOf = (
 };
 
 const saidOf = ({ kind, to }: Draft) => {
-  if (!('comment' in to)) return `a comment on ${ spokenName(to.address) }`;
+  if (!('comment' in to)) return `a comment on ${ calledIn(to) }`;
   const what = {
     open:    'an answer to',
     reply:   'an answer to',
@@ -161,5 +170,5 @@ const saidOf = ({ kind, to }: Draft) => {
     reword:  'new words for',
   }[ kind ];
 
-  return `${ what } #${ to.comment }`;
+  return `${ what } ${ calledIn(to) }`;
 };

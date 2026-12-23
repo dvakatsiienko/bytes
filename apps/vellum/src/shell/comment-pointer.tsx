@@ -2,13 +2,13 @@ import type { ReactNode } from 'react';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { Kbd } from '@ui/kit/components/kbd';
+import { cn } from 'cn';
 import { MessageSquarePlusIcon } from 'lucide-react';
 
-import type { Spot } from '@/board';
 import { letterOf } from '@/nav';
 
 /** the pointer that comments: on with `c` or its button, off with either or Esc, and it stays on for the next one */
-export const useCommentPointer = () => {
+export const useCommentPointer = <Spot extends object>() => {
   const [ isPointing, setIsPointing ] = useState(false);
   const [ spot, setSpot ] = useState<(Spot & { id: string }) | undefined>();
   const toggle = () => setIsPointing((is) => !is);
@@ -40,15 +40,19 @@ export const useCommentPointer = () => {
 };
 
 export const CommentPointer = (props: {
-  children?: ReactNode;
-  pointer:   ReturnType<typeof useCommentPointer>;
+  children?:  ReactNode;
+  className?: string;
+  pointer:    Pick<ReturnType<typeof useCommentPointer>, 'isPointing' | 'toggle'>;
 }) => {
   const { isPointing, toggle } = props.pointer;
 
   return (
     <div
       data-over
-      className = 'absolute top-3 right-2 z-10 flex items-center gap-2 p-1'>
+      className = { cn(
+        'absolute top-3 right-2 z-10 flex items-center gap-2 p-1',
+        props.className,
+      ) }>
       { isPointing ? (
         <output className = 'slab arrive rounded-xl px-3.5 py-2 text-sm'>
           click what you mean; <Kbd>esc</Kbd> ends it

@@ -5,25 +5,22 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 
-import type {
-  Answer,
-  AskView,
-  CommentView,
-  JobView,
-} from '../../wire/index.ts';
+import type { Answer, AskView, JobView } from '../../wire/index.ts';
 import { jobApi } from '../../wire/index.ts';
+import { nextLapse } from '@/clock';
 import {
   api,
   HIDDEN_MS,
+  homeKey,
   isMissing,
   isUnreachable,
-  jobKey,
   useFollow,
 } from '@/http';
 import {
   addPress,
   isStopped,
   outboxNow,
+  pressSend,
   unsavedOf,
   useOutbox,
   useSending,
@@ -44,7 +41,7 @@ const jobOptions = (job: string) =>
       unsentComments: 0,
       ...(await api<ServedJob>(jobApi(job))),
     }),
-    queryKey: jobKey(job),
+    queryKey: homeKey(job),
     // once more for a half-written file, then say it: the next write to the job asks again anyway
     retry:    (count, error) =>
       count < 1 && !isMissing(error) && !isUnreachable(error),
@@ -56,7 +53,7 @@ export const useJob = (job: string) => {
   const queryClient = useQueryClient();
   const isHidden = useFollow(
     job === '' ? undefined : jobApi(job, 'events'),
-    () => queryClient.invalidateQueries({ queryKey: jobKey(job) }),
+    () => queryClient.invalidateQueries({ queryKey: homeKey(job) }),
   );
 
   const outbox = useOutbox();
@@ -68,17 +65,6 @@ export const useJob = (job: string) => {
       isHidden ? HIDDEN_MS : nextLapse(state.data?.comments ?? []),
     select: (view) => withPresses(view, pressesOf(outbox, job)),
   });
-};
-
-/** how long the first claim on a comment still holds: no file changes when it lapses */
-const nextLapse = (comments: readonly CommentView[]) => {
-  const ends = comments.flatMap(({ claim }) =>
-    claim ? [ Date.parse(claim.until) ] : [],
-  );
-
-  return ends.length > 0
-    ? Math.max(1000, Math.min(...ends) - Date.now() + 500)
-    : false;
 };
 
 /** many jobs read once, for a glance at each: no channel of their own, so a list of them stays cheap */
@@ -119,7 +105,7 @@ export const useSendPresses = () => {
       (view) => view && withPresses(view, [ press ]),
     );
 
-    return queryClient.invalidateQueries({ queryKey: jobKey(press.job) });
+    return queryClient.invalidateQueries({ queryKey: homeKey(press.job) });
   });
 };
 
@@ -261,16 +247,8 @@ export const reopenAsk = (job: string, ask: AskView) => {
 };
 
 /** hands over what he said until now, whatever is still open */
-export const sendToDesigner = (job: string) => {
-  const id = crypto.randomUUID();
-  addPress({
-    body: { key: id },
-    call: 'send',
-    id,
-    job,
-    says: 'send what was ready',
-  });
-};
+export const sendToDesigner = (job: string) =>
+  pressSend(job, 'send what was ready');
 
 type NewFields =
   | 'brokenComments'

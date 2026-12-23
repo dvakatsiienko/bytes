@@ -219,7 +219,7 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
   expect(await handovers()).toEqual({ all: [], fresh: [] });
 
   for (let press = 0; press < 2; press += 1)
-    await call(canvasApi('said', 'comments/send'), { key: 'one-press' });
+    await call(canvasApi('said', 'send'), { key: 'one-press' });
   const { all, fresh } = await handovers([]);
   expect(all).toEqual([ 'one-press' ]);
   expect(fresh[ 0 ]?.comments.map(({ number }) => number)).toEqual([ 2, 3, 4 ]);

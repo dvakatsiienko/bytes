@@ -82,7 +82,7 @@ const look = (window = one) =>
       arrows: [ ...document.querySelectorAll('.react-flow__edge') ].map(
         ({ dataset }) => dataset.id,
       ),
-      notice: document.querySelector('main > output')?.innerText ?? '',
+      notice: document.querySelector('[data-notices]')?.innerText ?? '',
       parts:  Object.fromEntries(
         [ ...document.querySelectorAll('.react-flow__node') ].map((node) => [
           node.dataset.id,

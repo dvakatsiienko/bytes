@@ -1,23 +1,47 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import type { CanvasView } from '../../wire/index.ts';
-import { canvasesPath, canvasPath, pictureIn } from '../../wire/index.ts';
+import {
+  canvasesPath,
+  canvasHome,
+  canvasPath,
+  pictureIn,
+  spokenPlace,
+} from '../../wire/index.ts';
+import type { Pointed } from '@/canvas';
 import { Drawing, useCanvas } from '@/canvas';
+import type { CommentHome } from '@/comments';
+import {
+  lineName,
+  needsYou,
+  NewLine,
+  shownComments,
+  useLeftLines,
+  useWriteComment,
+} from '@/comments';
 import { isMissing, isUnreachable } from '@/http';
 import { handleLinkClick } from '@/nav';
+import { unsavedOf, useOutbox } from '@/outbox';
 import { CanvasList } from '@/shell/canvas-list';
+import { CanvasPanel } from '@/shell/canvas-panel';
+import { CommentPointer, useCommentPointer } from '@/shell/comment-pointer';
+import { UnfoldButton, useFold } from '@/shell/fold';
 import { Keys } from '@/shell/keys';
 import { Lens } from '@/shell/lens';
 import { errorText, Section } from '@/shell/section';
-import { setTab } from '@/shell/tab.ts';
+import { setTab, tabTitle } from '@/shell/tab.ts';
 
 /** one drawing over the whole window; the path says which, and which of its parts is selected */
 export const CanvasPage = (props: CanvasPageProps) => {
   const canvas = useCanvas(props.name);
   const { data: view, error } = canvas;
   const isMade = view !== undefined;
+  const waiting = needsYou(view?.comments ?? []);
   // the list that stood here while there was none gave the tab its own name
-  useEffect(() => setTab(`${ props.name } · vellum`, 0), [ isMade, props.name ]);
+  useEffect(
+    () => setTab(tabTitle(props.name, waiting), waiting),
+    [ isMade, props.name, waiting ],
+  );
 
   if (canvas.isPending) return <main aria-busy className = 'loupe-desk h-dvh' />;
   // one that was drawn a moment ago stays, and what became of it is said over it
@@ -32,45 +56,143 @@ export const CanvasPage = (props: CanvasPageProps) => {
       </main>
     );
 
+  return <Desk { ...props } error = { error } view = { view } />;
+};
+
+/** the drawing with all that is said on it: the marks and the line on it, the list beside it once it is asked for */
+const Desk = (props: DeskProps) => {
+  const { error, openComment, view } = props;
+  const parts = view?.parts;
+  const home = useMemo(
+    (): CommentHome => ({
+      asks:           [],
+      boards:         [],
+      brokenComments: view?.brokenComments ?? [],
+      comments:       view?.comments ?? [],
+      name:           canvasHome(props.name),
+      round:          0,
+    }),
+    [ props.name, view?.brokenComments, view?.comments ],
+  );
+  const write = useWriteComment(home.name);
+  const pointer = useCommentPointer<Pointed>();
+  const { spot } = pointer;
+  const writingNow = spot && lineName(home.name, 'open', spot.id);
+  const [ withResolved, setWithResolved ] = useState(false);
+  const shown = useMemo(
+    () => shownComments(home.comments, openComment, withResolved),
+    [ home, openComment, withResolved ],
+  );
+
+  // what is typed or pressed and not saved is said in the list alone, so that comes by itself
+  const isLeft = useLeftLines(home.name, [ writingNow ]).length > 0;
+  const isUnsaved = unsavedOf(useOutbox(), home.name).length > 0;
+  const isHeld = isUnsaved || (isLeft && openComment === undefined);
+  const { isFolded, toggle, unfold } = useFold(
+    props.isInComments ? `comment-${ openComment ?? 'list' }` : undefined,
+    !props.isInComments && !isHeld,
+  );
+  const [ wasHeld, setWasHeld ] = useState(isHeld);
+  if (wasHeld !== isHeld) {
+    setWasHeld(isHeld);
+    if (isHeld) unfold();
+  }
+
   return (
-    <main className = 'loupe-desk relative h-dvh overflow-clip'>
-      <header className = 'slab absolute top-3 left-3 z-20 flex h-12 max-w-[calc(100%-1.5rem)] items-center gap-2.5 rounded-2xl pr-2 pl-3.5'>
-        <a
-          aria-label = 'vellum, all jobs'
-          className = 'rounded-md transition-colors hover:text-muted-foreground'
-          href = '/'
-          title = 'all jobs'
-          onClick = { handleLinkClick }>
-          <Lens />
-        </a>
-        <h1 className = 'min-w-0 text-base font-semibold tracking-[-0.01em]'>
+    <main className = 'loupe-desk relative flex h-dvh min-h-0 overflow-clip max-md:flex-col'>
+      <div className = '@container relative min-w-0 flex-1 max-md:min-h-0'>
+        <header className = 'slab absolute top-3 left-3 z-20 flex h-12 max-w-[calc(100%-1.5rem)] items-center gap-2.5 rounded-2xl pr-2 pl-3.5'>
           <a
-            className = 'block truncate rounded-sm px-1 outline-none hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
-            href = { canvasPath(props.name) }
-            title = { props.name }
+            aria-label = 'vellum, all jobs'
+            className = 'rounded-md transition-colors hover:text-muted-foreground'
+            href = '/'
+            title = 'all jobs'
             onClick = { handleLinkClick }>
-            { props.name }
+            <Lens />
           </a>
-        </h1>
-        { view ? (
-          <span className = 'shrink-0 text-sm text-muted-foreground'>
-            in { view.repo }
-          </span>
+          <h1 className = 'min-w-0 text-base font-semibold tracking-[-0.01em]'>
+            <a
+              className = 'block truncate rounded-sm px-1 outline-none hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
+              href = { canvasPath(props.name) }
+              title = { props.name }
+              onClick = { handleLinkClick }>
+              { props.name }
+            </a>
+          </h1>
+          { view ? (
+            <span className = 'shrink-0 text-sm text-muted-foreground'>
+              in { view.repo }
+            </span>
+          ) : null }
+          <a
+            className = 'shrink-0 rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline'
+            href = { canvasesPath }
+            onClick = { handleLinkClick }>
+            all canvases
+          </a>
+          <Keys shows = 'canvas' />
+        </header>
+        <CommentPointer
+          className = '@max-2xl:top-auto @max-2xl:bottom-6 @max-2xl:max-w-[45%] @max-2xl:flex-wrap @max-2xl:justify-end'
+          pointer = { pointer }>
+          { isFolded ? (
+            <UnfoldButton count = { needsYou(home.comments) } onUnfold = { toggle }>
+              list
+            </UnfoldButton>
+          ) : null }
+        </CommentPointer>
+        { parts ? (
+          <Section name = 'drawing'>
+            <Drawing
+              name = { props.name }
+              parts = { parts }
+              selected = { props.selected }
+              talk = {{ comments: shown, openComment }}
+              line = {
+                spot && {
+                  ...spot,
+                  node: (
+                    <NewLine
+                      key = { spot.id }
+                      id = { spot.id }
+                      job = { home.name }
+                      write = { write }
+                      to = {{
+                        called: spokenPlace(
+                          new Map(Object.entries(parts)),
+                          spot.spot,
+                        ),
+                        spot: spot.spot,
+                      }}
+                      onClose = { () => pointer.leave(spot.id) }
+                    />
+                  ),
+                }
+              }
+              onPoint = { pointer.isPointing ? pointer.point : undefined }
+            />
+          </Section>
         ) : null }
-        <a
-          className = 'shrink-0 rounded-sm text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline'
-          href = { canvasesPath }
-          onClick = { handleLinkClick }>
-          all canvases
-        </a>
-        <Keys shows = 'canvas' />
-      </header>
-      { parts ? (
-        <Section name = 'drawing'>
-          <Drawing name = { props.name } parts = { parts } selected = { props.selected } />
-        </Section>
-      ) : null }
-      <Notices error = { error } selected = { props.selected } view = { view } />
+        <Notices error = { error } selected = { props.selected } view = { view } />
+      </div>
+      { isFolded ? null : (
+        <aside className = 'slab relative z-20 m-3 flex w-[384px] shrink-0 flex-col overflow-hidden rounded-3xl max-md:m-0 max-md:h-[56dvh] max-md:w-full max-md:rounded-b-none'>
+          <Section name = 'comments'>
+            <CanvasPanel
+              home = { home }
+              isServerGone = { isUnreachable(error) }
+              listens = { view?.listens ?? 'unknown' }
+              openComment = { openComment }
+              unsent = { view?.unsent ?? 0 }
+              withResolved = { withResolved }
+              write = { write }
+              writingNow = { writingNow }
+              onFold = { toggle }
+              onShowResolved = { setWithResolved }
+            />
+          </Section>
+        </aside>
+      ) }
     </main>
   );
 };
@@ -84,7 +206,9 @@ const Notices = (props: NoticesProps) => {
   const loose = view?.loose ?? [];
 
   return (
-    <output className = 'pointer-events-none absolute inset-x-3 top-18 z-10 flex flex-col items-center gap-2 *:pointer-events-auto *:max-w-xl'>
+    <output
+      data-notices
+      className = 'pointer-events-none absolute inset-x-3 top-18 z-10 flex flex-col items-center gap-2 *:pointer-events-auto *:max-w-xl'>
       { why ? (
         <Notice
           says = {
@@ -138,9 +262,17 @@ const Notice = (props: { says: string; why: string }) => {
 };
 
 interface CanvasPageProps {
-  name:     string;
+  /** the path names its comments, or one of them */
+  isInComments?: boolean;
+  name:          string;
+  openComment?:  number | undefined;
   /** the part the path names */
-  selected: string | undefined;
+  selected?:     string | undefined;
+}
+
+interface DeskProps extends CanvasPageProps {
+  error: Error | null;
+  view:  CanvasView | undefined;
 }
 
 interface NoticesProps {

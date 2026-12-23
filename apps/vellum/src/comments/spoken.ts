@@ -2,6 +2,8 @@ import type { Address } from '../../wire/index.ts';
 
 /** an element as he would call it: «stop button in header», never «header › svg» */
 export const spokenName = ({ kind, label, path, spoken, text }: Address) => {
+  // a part of a canvas has no tag, and the server says it whole
+  if (kind === '' && spoken) return spoken;
   // a part with much in it has no name in its words: its place says more
   const isGlued = label === '' && !READS.has(kind) && text.length > GLUED;
   const words = isGlued ? '' : shortOf(label || spoken || text);

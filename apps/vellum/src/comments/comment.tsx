@@ -5,7 +5,7 @@ import { Kbd } from '@ui/kit/components/kbd';
 import { cn } from 'cn';
 import { MapPinOffIcon } from 'lucide-react';
 
-import type { CommentView, CommentWord, JobView } from '../../wire/index.ts';
+import type { CommentView, CommentWord } from '../../wire/index.ts';
 import {
   askPath,
   commentPath,
@@ -15,6 +15,7 @@ import {
 import { timeOf } from '@/clock';
 import type { useWriteComment } from '@/comments/client.ts';
 import { sawOf } from '@/comments/client.ts';
+import type { CommentHome } from '@/comments/drafts.ts';
 import { draftOf, dropDraft, lineName, typeLine } from '@/comments/drafts.ts';
 import { agentName, agentNames, spokenName } from '@/comments/spoken.ts';
 import { standingOf } from '@/comments/standing.ts';
@@ -99,7 +100,7 @@ export const Comment = (props: CommentProps) => {
         ) : null }
         { isMoved ? (
           <span className = 'shrink-0 rounded-sm border border-dashed px-1.5'>
-            moved
+            { comment.spot ? 'gone' : 'moved' }
           </span>
         ) : null }
         { standing ? (
@@ -151,7 +152,7 @@ export const Comment = (props: CommentProps) => {
 /** the way to the ask it answers, while that one still asks the same: an id is used again */
 const AskName = (props: {
   ask: NonNullable<CommentView[ 'ask' ]>;
-  job: JobView;
+  job: CommentHome;
 }) => {
   const { ask, job } = props;
   const isThere = job.asks.some((one) => isSaidOn(ask, one, job.round));
@@ -169,15 +170,21 @@ const AskName = (props: {
 
 /** the element is gone: what it was about is still said, in words */
 const MovedNote = (props: { comment: CommentView }) => {
-  const { address, place } = props.comment;
+  const { address, place, spot } = props.comment;
+  const why = place.is === 'moved' ? place.why : 'it is gone from the board';
 
   return (
     <output className = 'well flex gap-2 rounded-xl px-3 py-2.5 text-sm'>
       <MapPinOffIcon aria-hidden className = 'mt-0.5 size-4 shrink-0' />
       <span className = 'min-w-0 wrap-break-word'>
-        <span className = 'font-medium'>moved</span>:{ ' ' }
-        { place.is === 'moved' ? place.why : 'it is gone from the board' }. It was
-        on «
+        { spot ? (
+          <span className = 'font-medium'>{ why }</span>
+        ) : (
+          <>
+            <span className = 'font-medium'>moved</span>: { why }
+          </>
+        ) }
+        . It was on «
         { (address.spoken || address.text || spokenName(address)).slice(0, 160) }»
       </span>
     </output>
@@ -419,7 +426,7 @@ interface CommentProps {
   /** none is open, and this is the first that waits for him */
   isNext:  boolean;
   isOpen:  boolean;
-  job:     JobView;
+  job:     CommentHome;
   /** he answered or resolved it */
   onDone:  () => void;
   write:   ReturnType<typeof useWriteComment>;

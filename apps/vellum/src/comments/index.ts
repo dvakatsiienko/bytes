@@ -1,5 +1,6 @@
-export { CommentPanel, LeftNote } from './comment-panel';
+export { CommentPanel, LeftNote, useLeftLines } from './comment-panel';
 export { needsYou, nextNeedsYou, shownComments } from './comment-order.ts';
 export { useWriteComment } from './client.ts';
+export type { CommentHome } from './drafts.ts';
 export { lineName, useDrafts as useLineDrafts } from './drafts.ts';
 export { NewLine } from './new-line';

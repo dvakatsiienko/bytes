@@ -3,8 +3,9 @@ import { createHash } from 'node:crypto';
 import { InputError } from '../server/errors.ts';
 import {
   canvasApi,
-  canvasCommentPath,
-  canvasCommentsPath,
+  canvasHome,
+  commentPath,
+  commentsPath,
   sayPlace,
 } from '../wire/index.ts';
 import type {
@@ -33,7 +34,7 @@ export const canvasComments = (
   const desk: CommentDesk = {
     call: callOf(name),
     link: (comment) =>
-      `${ origin }${ comment === undefined ? canvasCommentsPath(name) : canvasCommentPath(name, comment) }`,
+      `${ origin }${ comment === undefined ? commentsPath(canvasHome(name)) : commentPath(canvasHome(name), comment) }`,
     open: (who, said) => open({ call, name }, desk, who, section, said),
     post: (what, body) => call(canvasApi(name, what), body),
   };

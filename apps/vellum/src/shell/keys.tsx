@@ -148,6 +148,22 @@ const CanvasKeys = () => {
         <Kbd>f</Kbd>
       </dt>
       <dd>the whole drawing</dd>
+      <dt>
+        <Kbd>c</Kbd>
+      </dt>
+      <dd>comment on what you click</dd>
+      <dt>
+        <Kbd>p</Kbd>
+      </dt>
+      <dd>the comments, or hide them</dd>
+      <dt>
+        <Kbd>j</Kbd> <Kbd>k</Kbd>
+      </dt>
+      <dd>next, previous comment</dd>
+      <dt>
+        <Kbd>r</Kbd>
+      </dt>
+      <dd>resolve the open one</dd>
     </>
   );
 };

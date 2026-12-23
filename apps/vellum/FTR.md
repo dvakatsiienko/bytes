@@ -244,6 +244,15 @@
 - ✅ a part has its link
   - given `/canvas/<name>/<part>`
   - then the page opens with that part selected and in sight; one that was deleted is said, and nothing is selected
+- ✅ he comments on the drawing itself
+  - given a drawing open, and `c` or «comment» pressed
+  - when he presses a part, an arrow, a section's title or an empty spot, writes and presses `⏎`
+  - then the line says in words what it is on, that is lit while he writes, and the comment stands there as a mark of the same size at every zoom; a press elsewhere saves the words, and `esc` ends the pointer
+  - and any agent can read, answer and resolve it at once, with no send; «send 2 comments» only wakes the one that waits
+  - and a mark, `p` or «list» opens the list beside the drawing, with a job's own turns and keys; opened by its link or from the list a comment's place is framed, opened by its mark his zoom stays
+  - and one whose part or section was deleted stays in the list, marked «gone», with no mark on the drawing, until an undo brings it back
+  - and words the server does not have open the list by themselves, are named there and land once it is back
+  - decision: a picture an agent takes shows no comments (codie, open for dima)
 - ✅ no edit is lost, and none lands twice
   - given 20 edits at once and the server killed among them
   - then each one the command called saved is in the file once, one it called not saved is not, and one cut off says «unknown» with its id: the same command with `--edit <id>` is safe to run again

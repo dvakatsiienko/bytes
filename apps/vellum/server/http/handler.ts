@@ -42,7 +42,7 @@ import { send, sendError, sendFile } from './respond.ts';
  *   GET  /api/canvases/<name>/kept   the drawings git or a hand replaced
  *   POST /api/canvases/<name>/give-back  {name} — one of them again
  *   POST /api/canvases/<name>/comments, comments/claim, comments/read   as a job's
- *   POST /api/canvases/<name>/comments/send  {key} — wakes the agent that waits
+ *   POST /api/canvases/<name>/send           {key} — wakes the agent that waits
  *   POST /api/canvases/<name>/handovers, printed   a `wait` asks for what it has not printed, and says that it did
  *   GET  /boards/<job>/<file>        a board file, its assets, and `support.js` (the runtime)
  *   GET  anything else               the built page

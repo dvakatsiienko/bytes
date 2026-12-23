@@ -88,9 +88,10 @@ const DevCrash = (props: { section: SectionName }) => {
 };
 
 const sections = {
-  drawing: 'the drawing',
-  panel:   'the ask panel',
-  surface: 'the boards',
+  comments: 'the comments',
+  drawing:  'the drawing',
+  panel:    'the ask panel',
+  surface:  'the boards',
 } as const;
 
 type SectionName = keyof typeof sections;

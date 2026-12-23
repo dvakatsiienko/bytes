@@ -7,6 +7,11 @@ import type { Press } from '@/outbox/outbox.ts';
 export const outbox = createOutbox();
 
 export const addPress = outbox.add;
+/** hands over all he said there until now */
+export const pressSend = (home: string, says: string) => {
+  const id = crypto.randomUUID();
+  addPress({ body: { key: id }, call: 'send', id, job: home, says });
+};
 /** as it is this moment, for a press that comes before the page has drawn the one before it */
 export const outboxNow = outbox.read;
 /** one press of these, by its id */

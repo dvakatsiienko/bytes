@@ -10,6 +10,7 @@ import {
   openCountOf,
   useJob,
 } from '@/asks';
+import type { Spot } from '@/board';
 import {
   CommentPanel,
   lineName,
@@ -20,7 +21,7 @@ import {
   useWriteComment,
 } from '@/comments';
 import { isMissing, isUnreachable } from '@/http';
-import { leadOn } from '@/nav';
+import { leadOn, leaveLine } from '@/nav';
 import { CommentPointer, useCommentPointer } from '@/shell/comment-pointer';
 import { UnfoldButton, useFold } from '@/shell/fold';
 import { JobList } from '@/shell/job-list';
@@ -87,7 +88,7 @@ const Job = (props: JobProps) => {
       ? target.board
       : job.boards.find((board) => board.file === framedFile)?.name;
   const write = useWriteComment(job.name);
-  const pointer = useCommentPointer();
+  const pointer = useCommentPointer<Spot>();
   const { spot } = pointer;
   const writingNow = spot && lineName(job.name, 'open', spot.id);
   const [ withResolved, setWithResolved ] = useState(false);
@@ -144,10 +145,9 @@ const Job = (props: JobProps) => {
                 node: (
                   <NewLine
                     key = { spot.id }
-                    address = { spot.address }
-                    board = { spot.board }
                     id = { spot.id }
                     job = { job.name }
+                    to = {{ address: spot.address, board: spot.board }}
                     write = { write }
                     onClose = { () => pointer.leave(spot.id) }
                   />
@@ -230,9 +230,3 @@ interface JobProps {
 /** all in a job that waits for him */
 const waitingOf = (job: JobView) =>
   openCountOf(job.asks) + needsYou(job.comments) + looseCommentsOf(job);
-
-/** the surface swallows the press, so the note line would keep the focus and its words unsaved */
-const leaveLine = () => {
-  if (document.activeElement instanceof HTMLTextAreaElement)
-    document.activeElement.blur();
-};

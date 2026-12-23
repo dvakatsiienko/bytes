@@ -1,11 +1,13 @@
 import type {
   AnswerInput,
   AskedWrite,
+  CanvasWrite,
+  CommentView,
   ReopenInput,
   SendInput,
   Written,
 } from '../../wire/index.ts';
-import { jobApi } from '../../wire/index.ts';
+import { homeApi } from '../../wire/index.ts';
 import { isUnreachable, post } from '@/http';
 import { placeAfter } from '@/outbox/place.ts';
 
@@ -294,7 +296,7 @@ const parsed = (text: string | null): Press[] => {
 /** tells what of it was refused, and why; throws only when nobody answered */
 const sendPress = async (press: Press): Promise<Refusal | undefined> => {
   try {
-    const answer = await post(jobApi(press.job, press.call), press.body);
+    const answer = await post(homeApi(press.job, press.call), press.body);
     if (press.call !== 'comments') return undefined;
     const whys = new Map(
       (answer as Written[]).flatMap((one) =>
@@ -379,11 +381,38 @@ const withoutSaw = (press: Press): Press => {
   }
 };
 
+/** the comments with words on their way that the server does not count yet */
+export const onTheWayOf = (
+  presses: readonly Press[],
+  { comments, name }: { comments: readonly CommentView[]; name: string },
+) =>
+  new Set(
+    presses.flatMap((press) =>
+      press.call === 'comments' &&
+      press.job === name &&
+      !press.isQuiet &&
+      !isStopped(press)
+        ? press.body.writes.flatMap((write): (number | string)[] => {
+            if (write.kind === 'looked') return [];
+            if (!('comment' in write)) return [ write.id ];
+            const comment = comments.find(
+              ({ number }) => number === write.comment,
+            );
+
+            return comment?.isUnsent ? [] : [ write.comment ];
+          })
+        : [],
+    ),
+  ).size;
+
 type OnLanded = (press: Press) => Promise<unknown>;
 
 type Call =
   | { body: AnswerInput; call: 'answer' }
-  | { body: { by: 'dima'; writes: AskedWrite[] }; call: 'comments' }
+  | {
+      body: { by: 'dima'; writes: (AskedWrite | CanvasWrite)[] };
+      call: 'comments';
+    }
   | { body: ReopenInput; call: 'reopen' }
   | { body: SendInput; call: 'send' };
 
@@ -393,6 +422,7 @@ export type NewPress = Call & {
   id:       string;
   /** nothing he pressed himself, so it is neither counted nor asked about */
   isQuiet?: true;
+  /** the job, or the home of a canvas */
   job:      string;
   /** what he pressed, in words */
   says:     string;

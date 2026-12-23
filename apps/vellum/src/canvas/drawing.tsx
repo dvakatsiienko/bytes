@@ -6,14 +6,27 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { PointerEvent } from 'react';
+import type { PointerEvent, ReactNode } from 'react';
 import type { ReactFlowInstance } from '@xyflow/react';
 import { Background, ConnectionMode, ReactFlow } from '@xyflow/react';
 
 import { linesIn, rectsOf, routesOf } from '../../layout/index.ts';
 import type { Route } from '../../layout/index.ts';
-import type { CanvasPart, PictureView } from '../../wire/index.ts';
-import { canvasPath, isArrow, isPlaced, kindOf } from '../../wire/index.ts';
+import type {
+  CanvasPart,
+  CanvasSpot,
+  CommentView,
+  PictureView,
+} from '../../wire/index.ts';
+import {
+  canvasHome,
+  canvasPath,
+  isArrow,
+  isPlaced,
+  kindOf,
+} from '../../wire/index.ts';
+import type { Point } from '@/canvas/marks';
+import { LineHolder, Marks, middleOf, pointOf } from '@/canvas/marks';
 import type { ArrowEdge, PartNode } from '@/canvas/parts';
 import { edgeTypes, Heads, nodeTypes } from '@/canvas/parts';
 import type { Parts, Way } from '@/canvas/place.ts';
@@ -28,15 +41,30 @@ import {
   MIN_SCALE,
   showPart,
 } from '@/geometry';
-import { isTyping, leadOn, letterOf, REFRAME_EVENT } from '@/nav';
+import {
+  isInPlace,
+  isTyping,
+  leadOn,
+  leaveLine,
+  letterOf,
+  REFRAME_EVENT,
+} from '@/nav';
 
 /**
  * A drawing to look at: pan, zoom, and one part of it selected, which the path
- * says. Nothing in here writes, so no key and no hand can change the file. What
+ * says, or one comment open on what it is about. Nothing in here writes, so no key and no hand can change the file. What
  * an agent changes shows while he looks, and his place, zoom and part stay.
  */
 export const Drawing = (props: DrawingProps) => {
-  const { name, picture, selected } = props;
+  const { line, name, picture, selected, talk } = props;
+  const opened = talk?.comments.find(
+    ({ number }) => number === talk.openComment,
+  )?.spot;
+  /** what the path leads to */
+  const target: CanvasSpot | undefined =
+    selected === undefined ? opened : { part: selected };
+  /** the part that is shown as picked: the one he writes on comes first */
+  const lit = partIn(line?.spot) ?? partIn(target);
   const parts: Parts = useMemo(
     () => new Map(Object.entries(props.parts)),
     [ props.parts ],
@@ -51,9 +79,7 @@ export const Drawing = (props: DrawingProps) => {
   const [ first, setFirst ] = useState<View>();
   /** what the view was last put on: all of the drawing, the selected part, or a place he found himself */
   const shownRef = useRef<'all' | 'part' | 'place'>('all');
-  const pressRef = useRef<{ id: string | undefined; x: number; y: number }>(
-    undefined,
-  );
+  const pressRef = useRef<Press>(undefined);
 
   const pick = (id: string | undefined) => {
     if (id !== selected) leadOn(canvasPath(name, id));
@@ -80,28 +106,39 @@ export const Drawing = (props: DrawingProps) => {
   const wholeView = () => frameDrawing(all, sizeNow());
   /** the view that shows what is selected; none when it is in sight, or is not there */
   const partView = (from: View | undefined) => {
-    const rect =
-      selected === undefined
-        ? undefined
-        : boxOf(parts, rects, routes, selected);
-    if (!rect || selected === undefined) return null;
-    const whole = fitOf(rect, sizeNow());
-    // too long to be seen whole: its longest piece, by the middle
-    if (kindOf(selected) === 'arrow' && whole < MIN_SCALE) {
-      return showPart(
-        middleOf(routes.get(selected)) ?? rect,
+    if (!target) return null;
+    const show = (rect: Rect, least: number) =>
+      showPart(
+        rect,
         all,
         from,
         sizeNow(),
-        READABLE,
+        // pressed on the drawing: he sees it already, so his zoom stays
+        from && isInPlace() ? from.scale : least,
       );
-    }
-    // a section and an arrow come as large as the window lets all of them be, their words may stay small
-    const least = [ 'arrow', 'section' ].includes(kindOf(selected))
-      ? Math.min(READABLE, whole)
-      : READABLE;
+    if (!('part' in target)) {
+      const point = pointOf(rects, target);
 
-    return showPart(rect, all, from, sizeNow(), least);
+      return point ? show(dotAt(point), READABLE) : null;
+    }
+    const rect = boxOf(parts, rects, routes, target.part);
+    if (!rect) return null;
+    const kind = kindOf(target.part);
+    const whole = fitOf(rect, sizeNow());
+    // too long to be seen whole: its longest piece, by the middle
+    if (kind === 'arrow' && whole < MIN_SCALE) {
+      const middle = middleOf(routes.get(target.part));
+
+      return show(middle ? dotAt(middle) : rect, READABLE);
+    }
+
+    // a section and an arrow come as large as the window lets all of them be, their words may stay small
+    return show(
+      rect,
+      kind === 'arrow' || kind === 'section'
+        ? Math.min(READABLE, whole)
+        : READABLE,
+    );
   };
   const fit = (ms?: number) => {
     shownRef.current = 'all';
@@ -136,13 +173,13 @@ export const Drawing = (props: DrawingProps) => {
     shownRef.current = 'part';
     goTo(view);
   });
-  useEffect(() => show(), [ selected ]);
+  useEffect(() => show(), [ selected, talk?.openComment ]);
 
   const refit = useEffectEvent(() => {
     if (picture) return;
     if (shownRef.current === 'all') goTo(wholeView(), 0);
     // a part he let go of leaves the view where it is, as a place he found himself does
-    if (shownRef.current === 'part') goTo(partView(undefined), 0);
+    if (shownRef.current === 'part') goTo(partView(viewNow()), 0);
   });
   useEffect(() => {
     const desk = deskRef.current;
@@ -159,8 +196,8 @@ export const Drawing = (props: DrawingProps) => {
   }, []);
 
   const walk = (way: Way) => {
-    if (selected !== undefined && rects.has(selected))
-      return pick(partBeside(rects, selected, way) ?? selected);
+    if (lit !== undefined && rects.has(lit))
+      return pick(partBeside(rects, lit, way) ?? lit);
     const view = viewNow();
     const { h, w } = sizeNow();
     if (view)
@@ -208,6 +245,12 @@ export const Drawing = (props: DrawingProps) => {
         const isTaken =
           event.target instanceof Element && event.target.closest('a, button');
         const rect = selected === undefined ? undefined : rects.get(selected);
+        if (props.onPoint && selected !== undefined && !isTaken) {
+          event.preventDefault();
+          const box = boxOf(parts, rects, routes, selected);
+
+          return box && props.onPoint({ at: box, spot: { part: selected } });
+        }
         const inner =
           rect && !isTaken && partNear(parts, rects, rect, selected);
         if (inner) pick(inner);
@@ -215,6 +258,8 @@ export const Drawing = (props: DrawingProps) => {
         return;
       }
       case 'Escape': {
+        // this one ends the pointing
+        if (props.onPoint) return;
         const part = selected === undefined ? undefined : parts.get(selected);
 
         return pick(isPlaced(part) ? part.in : undefined);
@@ -233,11 +278,21 @@ export const Drawing = (props: DrawingProps) => {
   const handlePress = (event: PointerEvent) => {
     const id = idAt(event.target);
     // a press on the drawing stops a view that travels, and no move tells of it
-    if (id !== ELSEWHERE) goalRef.current = undefined;
+    if (id !== ELSEWHERE) {
+      goalRef.current = undefined;
+      leaveLine();
+    }
     // a second finger is a pinch
     pressRef.current =
       event.button === 0 && event.isPrimary
-        ? { id, x: event.clientX, y: event.clientY }
+        ? {
+            id,
+            isOnTitle:
+              event.target instanceof Element &&
+              event.target.closest('.part-section > span') !== null,
+            x: event.clientX,
+            y: event.clientY,
+          }
         : undefined;
   };
   const handleRelease = (event: PointerEvent) => {
@@ -245,7 +300,14 @@ export const Drawing = (props: DrawingProps) => {
     pressRef.current = undefined;
     if (!press || press.id === ELSEWHERE) return;
     const moved = Math.hypot(event.clientX - press.x, event.clientY - press.y);
-    if (moved <= CLICK_SLOP) pick(press.id);
+    if (moved > CLICK_SLOP) return;
+    if (!props.onPoint) return pick(press.id);
+    const point = flowRef.current?.screenToFlowPosition(press);
+    if (point)
+      props.onPoint({
+        at:   point,
+        spot: spotAt(rects, point, press.id, press.isOnTitle),
+      });
   };
   /** one notch of a wheel has a start and no move after it, a long drag has moves long after its start */
   const handleMove = (event: unknown) => {
@@ -260,7 +322,7 @@ export const Drawing = (props: DrawingProps) => {
         const part = parts.get(id);
         if (!isPlaced(part)) return [];
         const kind = kindOf(id);
-        const isSelected = id === selected;
+        const isSelected = id === lit;
         const zIndex =
           kind === 'section'
             ? depthOf(parts, id)
@@ -280,16 +342,15 @@ export const Drawing = (props: DrawingProps) => {
           })),
         ];
       }),
-    [ parts, rects, selected ],
+    [ lit, parts, rects ],
   );
   const edges = useMemo(() => {
     // one with an end that is not there is named beside the drawing
     return [ ...routes ].flatMap(([ id, route ]): ArrowEdge[] => {
       const arrow = parts.get(id);
       if (!arrow || !isArrow(arrow)) return [];
-      const isSelected = id === selected;
-      const isLit =
-        isSelected || arrow.from === selected || arrow.to === selected;
+      const isSelected = id === lit;
+      const isLit = isSelected || arrow.from === lit || arrow.to === lit;
 
       return [
         sameEdge(arrow, [ id, route, isLit, isSelected ], () => ({
@@ -308,7 +369,7 @@ export const Drawing = (props: DrawingProps) => {
         })),
       ];
     });
-  }, [ parts, routes, selected ]);
+  }, [ lit, parts, routes ]);
   const isDrawn = usePictureDrawn(picture ? edges.length : undefined);
 
   return (
@@ -317,6 +378,7 @@ export const Drawing = (props: DrawingProps) => {
       aria-label = { `${ name }, a drawing` }
       className = 'drawing absolute inset-0'
       data-picture = { isDrawn ? 'drawn' : undefined }
+      data-pointing = { props.onPoint ? '' : undefined }
       onPointerDown = { handlePress }
       onPointerUp = { handleRelease }>
       <Heads />
@@ -352,6 +414,16 @@ export const Drawing = (props: DrawingProps) => {
           onMove = { handleMove }
           onMoveStart = { handleMove }>
           <Background color = 'var(--desk-dot)' gap = { 22 } size = { 2.2 } />
+          { talk ? (
+            <Marks
+              comments = { talk.comments }
+              home = { canvasHome(name) }
+              openComment = { talk.openComment }
+              rects = { rects }
+              routes = { routes }
+            />
+          ) : null }
+          { line ? <LineHolder at = { line.at }>{ line.node }</LineHolder> : null }
           { picture ? null : (
             <ZoomBar
               onFit = { () => fit() }
@@ -365,7 +437,7 @@ export const Drawing = (props: DrawingProps) => {
         </p>
       ) }
       <p aria-live = 'polite' className = 'sr-only'>
-        { selected === undefined ? '' : nameOf(parts, selected) }
+        { lit === undefined ? '' : nameOf(parts, lit) }
       </p>
     </section>
   );
@@ -416,12 +488,16 @@ const sameEdge = keepSame<ArrowEdge>();
 
 /** the part or the arrow under a press; none on the bare desk */
 const idAt = (target: EventTarget) => {
-  if (!(target instanceof Element) || !target.closest('.react-flow__renderer'))
+  if (
+    !(target instanceof Element) ||
+    !target.closest('.react-flow__renderer') ||
+    target.closest('[data-bubble]')
+  )
     return ELSEWHERE;
 
   return target.closest<HTMLElement>('[data-id]')?.dataset.id;
 };
-/** on the zoom bar, say: no press on the drawing */
+/** on the zoom bar or a comment's mark, say: no press on the drawing */
 const ELSEWHERE = '';
 
 /** an arrow is as large as its way and what it joins */
@@ -441,21 +517,6 @@ const boxOf = (
       ...linesIn(route.corners),
       ...[ part.from, part.to ].flatMap((end) => rects.get(end) ?? []),
     ])
-  );
-};
-
-const middleOf = (route: Route | undefined) => {
-  const [ longest ] = linesIn(route?.corners ?? []).toSorted(
-    (a, b) => b.w + b.h - (a.w + a.h),
-  );
-
-  return (
-    longest && {
-      h: 1,
-      w: 1,
-      x: longest.x + longest.w / 2,
-      y: longest.y + longest.h / 2,
-    }
   );
 };
 
@@ -483,11 +544,52 @@ const STEPS: Record<Way, readonly [number, number]> = {
 };
 const isWay = (key: string): key is Way => key in STEPS;
 
+const partIn = (spot: CanvasSpot | undefined) =>
+  spot && 'part' in spot ? spot.part : undefined;
+const dotAt = ({ x, y }: Point): Rect => ({ h: 1, w: 1, x, y });
+
+/** what a press means a comment for: a section is its title, and the room in it is an empty spot of it */
+const spotAt = (
+  rects: ReadonlyMap<string, Rect>,
+  { x, y }: Point,
+  id: string | undefined,
+  isOnTitle: boolean,
+): CanvasSpot => {
+  const section =
+    id !== undefined && kindOf(id) === 'section' && !isOnTitle ? id : undefined;
+  if (id !== undefined && section === undefined) return { part: id };
+  const corner = section === undefined ? undefined : rects.get(section);
+
+  return {
+    at: [ Math.round(x - (corner?.x ?? 0)), Math.round(y - (corner?.y ?? 0)) ],
+    ...(section === undefined ? {} : { in: section }),
+  };
+};
+
+type Press =
+  | { id: string | undefined; isOnTitle: boolean; x: number; y: number }
+  | undefined;
+
+/** what he means with a press of the comment pointer, and where that was on the canvas */
+export interface Pointed {
+  at:   Point;
+  spot: CanvasSpot;
+}
+
 interface DrawingProps {
+  /** the line he writes a new comment in */
+  line?:     (Pointed & { node: ReactNode }) | undefined;
   name:      string;
+  /** the comment pointer is on: a press means a spot, and picks nothing */
+  onPoint?:  ((pointed: Pointed) => void) | undefined;
   parts:     Readonly<Record<string, CanvasPart>>;
   /** where a picture needs it: nothing but the drawing then, and it says when it is all there */
   picture?:  PictureView | undefined;
   /** the part the path names, which may be gone */
   selected?: string | undefined;
+  /** what is said on it; a picture is free of it */
+  talk?: {
+    comments:    readonly CommentView[];
+    openComment: number | undefined;
+  };
 }

@@ -1,3 +1,5 @@
+import type { CommentView } from '../../wire/index.ts';
+
 /** the hour, for what happened in the round he is in */
 export const clockOf = (at: string) =>
   new Date(at).toLocaleTimeString([], {
@@ -13,4 +15,15 @@ export const timeOf = (at: string) => {
   return date.toDateString() === new Date().toDateString()
     ? clockOf(at)
     : `${ date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) } ${ clockOf(at) }`;
+};
+
+/** how long the first claim on a comment still holds: no file changes when it lapses */
+export const nextLapse = (comments: readonly CommentView[]) => {
+  const ends = comments.flatMap(({ claim }) =>
+    claim ? [ Date.parse(claim.until) ] : [],
+  );
+
+  return ends.length > 0
+    ? Math.max(1000, Math.min(...ends) - Date.now() + 500)
+    : false;
 };

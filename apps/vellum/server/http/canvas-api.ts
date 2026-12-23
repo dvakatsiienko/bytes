@@ -108,7 +108,7 @@ export const routeCanvas = async (
 
       return send(res, 200, told(await comments.read(by, numbers)));
     }
-    case 'POST comments/send': {
+    case 'POST send': {
       const { key = randomUUID() } = asked(sendBody, await readBody(req));
       await comments.send(key);
 

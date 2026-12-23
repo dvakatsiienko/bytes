@@ -20,6 +20,15 @@ export const Page = () => {
           selected = { route.part }
         />
       );
+    case 'canvas comments':
+      return (
+        <CanvasPage
+          key = { route.canvas }
+          isInComments
+          name = { route.canvas }
+          openComment = { route.comment }
+        />
+      );
     case 'canvases':
       return <CanvasList />;
     default:

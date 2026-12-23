@@ -1,7 +1,7 @@
 import { mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
-import { isArrow, kindOf, sayPlace } from '../../wire/index.ts';
+import { isArrow, kindOf, sayPlace, spokenPlace } from '../../wire/index.ts';
 import type {
   Address,
   CanvasComments,
@@ -190,8 +190,9 @@ const addressOn = (canvas: Canvas, spot: CanvasSpot): Address | undefined => {
 
   return {
     ...NO_ELEMENT,
-    name: 'part' in spot ? named : `an empty spot of ${ named }`,
-    text: words,
+    name:   'part' in spot ? named : `an empty spot of ${ named }`,
+    spoken: spokenPlace(canvas, spot),
+    text:   words,
   };
 };
 /** a board's element has these signs to be found by, and a part has its id */

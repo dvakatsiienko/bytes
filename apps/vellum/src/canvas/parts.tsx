@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { memo } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import type { Edge, EdgeProps, Node, NodeProps } from '@xyflow/react';
 import {
   BaseEdge,
@@ -20,8 +20,16 @@ const Words = (props: WordsProps) => {
   // so many whole lines fit; the rest is cut with an ellipsis, and shows once the part is selected
   const lines = Math.max(1, Math.floor((height - 2 * PAD) / LINE));
 
+  // an agent may say it anew under a mouse that rests on it
+  const wordsRef = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (wordsRef.current?.matches(':hover'))
+      sayWhole(wordsRef.current, part.text);
+  }, [ part.text ]);
+
   return (
     <span
+      ref = { wordsRef }
       style = {{ WebkitLineClamp: isSelected ? 'none' : lines }}
       className = { cn(
         'line-clamp-1 w-full text-sm/5 wrap-anywhere whitespace-pre-line',
@@ -30,13 +38,15 @@ const Words = (props: WordsProps) => {
         props.className,
       ) }
       // what is cut shows whole on a hover too
-      onPointerEnter = { ({ currentTarget: words }) => {
-        words.title =
-          words.scrollHeight > words.clientHeight + 1 ? part.text : '';
-      } }>
+      onPointerEnter = { ({ currentTarget }) =>
+        sayWhole(currentTarget, part.text)
+      }>
       { props.children ?? part.text }
     </span>
   );
+};
+const sayWhole = (words: HTMLElement, text: string) => {
+  words.title = words.scrollHeight > words.clientHeight + 1 ? text : '';
 };
 /** a mouse selects words with the drag that moves the desk; a finger has a long press for it, and its drag stays the desk's */
 const TO_SELECT = matchMedia('(pointer: fine)').matches
