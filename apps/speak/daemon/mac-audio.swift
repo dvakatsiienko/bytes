@@ -49,6 +49,7 @@ final class MacAudio: AudioDevice {
     func rest() { engine.pause() }
     func release() { engine.stop() }
 
+    func setVolume(_ volume: Double) { graph.setVolume(volume) }
     func setSpeed(_ speed: Double) { graph.setSpeed(speed) }
 
     func schedule(_ pcm: Data, gain: Double, whenOver: @escaping @MainActor () -> Void) {

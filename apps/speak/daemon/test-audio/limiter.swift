@@ -3,8 +3,9 @@ import Foundation
 // a voice pushed far past the top, as heard: a flat cut fails the tone, a missing limiter the peak
 @main
 enum LimiterTest {
-    static func main() throws {
-        let push = gain(ofPush: 16)
+    static func main() async throws {
+        // the hardest a voice is ever pushed
+        let push = gain(ofPush: 24)
         let shout = tone(0.9, seconds: 0.5)
         var problems: [String] = []
 
@@ -16,7 +17,17 @@ enum LimiterTest {
         let added = (2...40).map { pow(strength(of: 200 * Double($0), in: steady), 2) }.reduce(0, +).squareRoot() / strength(of: 200, in: steady)
         if added > 0.01 { problems.append("a steady tone gets \(added * 100) % harmonics") }
 
-        print(problems.isEmpty ? "limiter: a loud voice stays under −1 dB, and round" : "limiter: " + problems.joined(separator: "; "))
+        // a voice measures itself through all of it, and comes out as loud as the rest; turned down, still as loud as they
+        for level in [0.03, 0.3] {
+            let voice = (0..<60).reduce(Data()) { sound, _ in sound + tone(level, seconds: 0.2) + tone(level * 3, seconds: 0.01) + Data(count: 4800) }
+            let own = gain(ofPush: await findPush(for: voice) ?? 0)
+            for (volume, want) in [(1.0, -16.0), (0.5, -22.0)] {
+                let heard = loudness(of: try rendered(voice, gain: own, volume: volume)) ?? 0
+                if abs(heard - want) > 0.5 { problems.append("a voice at \(level) and volume \(volume) is heard at \(heard) LUFS, not \(want)") }
+            }
+        }
+
+        print(problems.isEmpty ? "limiter: a loud voice stays under −1 dB and round, and every voice is as loud at any volume" : "limiter: " + problems.joined(separator: "; "))
         exit(problems.isEmpty ? 0 : 1)
     }
 

@@ -75,7 +75,11 @@ final class App {
         panel.position = { [player] in player.played.position }
         let saves = PillSaves(configStore)
         panel.model.onSet = saves.set
-        configStore.onChange = { [panel] in panel.settingsChanged(from: $0) }
+        audio.setVolume(configStore.current.volume / 100)
+        configStore.onChange = { [panel, audio, configStore] in
+            panel.settingsChanged(from: $0)
+            audio.setVolume(configStore.current.volume / 100)
+        }
         // the same door as F4: idle it reads the selection, and a click that found none greys the ▶
         panel.model.onPause = { [unowned self, panel] in
             Task { if await !presses.playPressed() { panel.model.state.foundNothingToRead() } }

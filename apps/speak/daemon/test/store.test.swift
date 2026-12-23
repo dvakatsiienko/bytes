@@ -75,6 +75,8 @@ enum StoreTest {
         // a gain in every engine, one this build has no engine for among them
         file.put(shape.replacingOccurrences(of: "\"voice\": {", with: "\"gain\": 2.7, \"voice\": {").replacingOccurrences(of: "\"engines\": {", with: "\"engines\": { \"gemini\": { \"gain\": 1 },"))
         store.refresh()
+        let gained = file.text
+        rows.append(("the page never sees a gain from before", (try? store.saved().config.text())?.contains("gain") == false && file.text == gained && gained.contains("gain") ? "hidden, the file as it was" : "seen", "hidden, the file as it was"))
         _ = try? store.save(json(#"{"engines":{"kokoro":{"speed":2.5}}}"#), over: store.saved().version)
         rows.append(("a gain from before goes with the next save, and nothing else", file.diff(from: shape), "-      \"speed\": 1, +    \"gemini\": {}, +      \"speed\": 2.5,"))
         file.put(shape)

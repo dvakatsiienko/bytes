@@ -68,7 +68,8 @@ final class ConfigStore {
     // what the page edits; a file that does not load is a reason, never settings
     func saved() throws -> SavedSettings {
         let (data, json, _) = try onDisk()
-        return SavedSettings(config: json, version: mark(data), was: mark(data))
+        // without what the next save takes out, or the page counts it as an edit of its own for good
+        return SavedSettings(config: json.withoutGains, version: mark(data), was: mark(data))
     }
 
     // the changed keys alone, over the version they were made on

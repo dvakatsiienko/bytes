@@ -53,7 +53,9 @@ final class Voices: ChunkVoices {
 
     func speak(_ chunk: Chunk, with engine: Engine, settings: @escaping () -> EngineConfig, deadline: Duration?, onMarks: @escaping ([Mark]) -> Void, onAudio: @escaping (_ isCached: Bool) -> Void) async throws {
         ahead = ahead.filter { $0.value.text == chunk.text }
-        let key = SoundCache.Key(chunk, engine, settings())
+        // the voice that is asked, whatever is saved while it speaks
+        let asked = settings()
+        let key = SoundCache.Key(chunk, engine, asked)
         // a voice changed since is asked anew
         let opened = ahead.removeValue(forKey: engine).flatMap { $0.key == key ? $0 : nil }
         let apiKey = opened == nil ? keys[engine] : opened?.apiKey
@@ -63,11 +65,11 @@ final class Voices: ChunkVoices {
                 line.finish()
             }
             try await play(pieces, of: chunk, into: player, settings: settings, deadline: deadline, onMarks: onMarks) { onAudio(true) }
-        } else if let pieces = try opened?.pieces ?? engines[engine]?.render(chunk, settings(), key: apiKey) {
+        } else if let pieces = try opened?.pieces ?? engines[engine]?.render(chunk, asked, key: apiKey) {
             do {
                 let sound = try await play(pieces, of: chunk, into: player, settings: settings, deadline: deadline, onMarks: onMarks) { onAudio(false) }
                 cache.keep(sound, as: key)
-                loudness.rendered(sound, by: engine, chunk.lang, settings())
+                loudness.rendered(sound, by: engine, chunk.lang, asked)
                 keys.wasAccepted(engine)
             } catch let refusal as EngineError where refusal.isOfKey {
                 guard apiKey == keys[engine] else { throw EngineError.oldKey }

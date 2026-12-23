@@ -27,8 +27,11 @@ final class SpeechGraph {
         AudioUnitSetParameter(limiter.audioUnit, kLimiterParam_AttackTime, kAudioUnitScope_Global, 0, 0.005, 0)
         AudioUnitSetParameter(limiter.audioUnit, kLimiterParam_DecayTime, kAudioUnitScope_Global, 0, 0.04, 0)
         // the limiter stops at full scale, a hair over at worst: the step down keeps every peak under −1 dB
-        engine.mainMixerNode.outputVolume = Self.ceiling
+        setVolume(1)
     }
+
+    // 0 to 1, heard at once
+    func setVolume(_ volume: Double) { engine.mainMixerNode.outputVolume = Self.ceiling * Float(volume) }
 
     func setSpeed(_ speed: Double) {
         pace.rate = Float(speed)
@@ -58,12 +61,13 @@ func findPush(for speech: Data) async -> Double? {
 }
 
 // what the output would get, 48 kHz mono, with no device and no sound
-func rendered(_ pcm: Data, gain: Double, speed: Double = 1) throws -> [Float] {
+func rendered(_ pcm: Data, gain: Double, speed: Double = 1, volume: Double = 1) throws -> [Float] {
     let engine = AVAudioEngine()
     let format = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1)!
     try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4096)
     let graph = SpeechGraph(engine)
     graph.setSpeed(speed)
+    graph.setVolume(volume)
     try engine.start()
     graph.node.scheduleBuffer(graph.buffer(pcm, gain: gain), completionHandler: nil)
     graph.node.play()

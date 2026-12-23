@@ -100,7 +100,7 @@ fixture «all live», edit fish's speed, source `admin-unsaved.dc.html`
 
 fixture «a rejected save», source `admin-rejected.dc.html`
 1. 5.2 typed into fish's 0.5–3 speed box: the box is flagged with its range, save sends nothing (the fake logs no `PUT`)
-2. a save the fake refuses: the bar says why, in the daemon's words («fish gain is 5.2, the range is 0 to 4»)
+2. a save the fake refuses: the bar says why, in the daemon's words («fish gain is 5.2, the range is 0 to 4» on the board, drawn before the gain row left; the page says speed, 0.5 to 3)
 3. `GET /api/config` returns the config unchanged
 4. kept from the old list: `PUT /api/config` with no version and with a stale version each answer their line, the config file `cmp`s equal
 

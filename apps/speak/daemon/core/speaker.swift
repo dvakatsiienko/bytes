@@ -75,10 +75,11 @@ final class Speaker: ReadTarget {
 
     private func settings(_ engine: Engine) -> EngineConfig { draft.flatMap { $0.engine == engine ? $0.settings : nil } ?? saved()[engine] }
 
-    // and how loud this voice plays: every voice alike, under the master volume
+    // and how loud this voice plays: every voice alike. the volume comes after the limiter, or a pushed voice would stay
+    // louder than the rest once it is turned down
     private func settings(_ engine: Engine, for lang: Lang) -> EngineConfig {
         var settings = settings(engine)
-        settings.gain = loudness.gain(of: engine, lang, settings) * saved().volume / 100
+        settings.gain = loudness.gain(of: engine, lang, settings)
         return settings
     }
 

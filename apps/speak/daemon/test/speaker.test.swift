@@ -11,7 +11,7 @@ enum SpeakerTest {
     static func loudnessFailures() async -> Int {
         let path = FileManager.default.temporaryDirectory.appendingPathComponent("x-speak-loudness-\(ProcessInfo.processInfo.processIdentifier).json").path
         defer { try? FileManager.default.removeItem(atPath: path) }
-        let voices = { (find: @escaping @Sendable (Data) async -> Double?) in VoiceLoudness(measured: ["fish/a": 12, "fish/b": 6, "kokoro/af_heart": 3], path: path, find: find) }
+        let voices = { (find: @escaping @Sendable (Data) async -> Double?) in VoiceLoudness(measured: ["fish/a": 12, "fish/b": 6, "fish/c": 8, "kokoro/af_heart": 3, "system/en": 9], path: path, find: find) }
         let push = { (loudness: VoiceLoudness, engine: Engine, voice: String) in Int((20 * log10(loudness.gain(of: engine, .en, EngineConfig(voice: ["*": voice])))).rounded()) }
         let loudness = voices { sound in sound.count >= 30 * 48000 ? 20 : nil }
         let says = { (seconds: Int, level: Int16) in
@@ -28,8 +28,10 @@ enum SpeakerTest {
         loudness.readBegins()
         got.append(push(loudness, .fish, "new"))
         got.append(push(voices { _ in nil }, .fish, "new"))
+        let unnamed = { (engine: Engine) in Int((20 * log10(loudness.gain(of: engine, .en, EngineConfig()))).rounded()) }
         return check("a voice's own loudness", [
-            ("a measured one; a new one at its engine's least; a new engine at the least of all; three reads and their quiet on that; then its own, and after a start", got, [12, 6, 3, 6, 6, 6, 6, 20, 20]),
+            ("with no voice named: kokoro's first, the mac's own by its language", [unnamed(.kokoro), unnamed(.system)], [3, 9]),
+            ("a measured one; a new one at its engine's least; an engine with too few at the least of all; three reads and their quiet on that; then its own, and after a start", got, [12, 6, 3, 6, 6, 6, 6, 20, 20]),
         ])
     }
 
@@ -388,10 +390,10 @@ enum SpeakerTest {
             stage.calls = []
             _ = stage.speaker.preview("One. Two. Three.", with: .fish, settings: EngineConfig())
         }, "drop ahead | stop | pill 2 | rest | «read 2: chunk 1/3 (1 word)» | fish One. | start | «first audio: fish N ms» | ahead fish Two. | «read 2: chunk 2/3» | fish Two. | «fish skipped: status(500), off for 60 s» | «read 2: chunk 3/3» | drop ahead | rest | pill -")
-        await row("a voice's own push under a master volume of 50", { $0.volume = 50; $0.voice = "af_bella" }, { $0.read("Hello.") },
-                  "pill 1 | «read 1: chunk 1/1 (1 word)» | kokoro Hello. in 3000 gain 2.00 | start | «first audio: kokoro N ms» | drop ahead | rest | pill -")
+        await row("a voice's own push, the volume left to the output", { $0.volume = 50; $0.voice = "af_bella" }, { $0.read("Hello.") },
+                  "pill 1 | «read 1: chunk 1/1 (1 word)» | kokoro Hello. in 3000 gain 4.00 | start | «first audio: kokoro N ms» | drop ahead | rest | pill -")
         await row("a preview plays as loud as a read", { $0.volume = 50 }, { _ = $0.speaker.preview("Hello.", with: .kokoro, settings: EngineConfig(voice: ["*": "af_bella"])) },
-                  "drop ahead | stop | pill 1 | rest | «read 1: chunk 1/1 (1 word)» | kokoro Hello. gain 2.00 | start | «first audio: kokoro N ms» | drop ahead | rest | pill -")
+                  "drop ahead | stop | pill 1 | rest | «read 1: chunk 1/1 (1 word)» | kokoro Hello. gain 4.00 | start | «first audio: kokoro N ms» | drop ahead | rest | pill -")
         await row("a preview of a failing engine falls to nobody", { $0.voices.script[.kokoro] = [.fails(EngineError.status(400))] }, { stage in
             stage.speaker.preview("Sample.", with: .kokoro, settings: EngineConfig())
         }, "drop ahead | stop | pill 1 | rest | «read 1: chunk 1/1 (1 word)» | kokoro Sample. | start | «kokoro skipped: status(400)» | drop ahead | rest | pill -")

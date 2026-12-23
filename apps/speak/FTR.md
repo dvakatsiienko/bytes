@@ -546,15 +546,16 @@
   - given a file of `daemon/test-*/` or a `script/*.test.sh` no part names, then the run fails and names it
   - given a part that fails, then the run stops and names it
 - ⬜ one master volume, `volume` in the settings file, 0 to 100 percent over every voice
-  - given 50, then every voice's sound is halved before the limiter, a preview's too; given none named, then 100
+  - given 50, then every voice's sound is halved after the limiter, a preview's too, so they stay equally loud; given none named, then 100
+  - given a new volume while a read plays, then it is heard at once
   - given a value outside its range, then the save is refused
 - ⬜ loud speech stays clean
   - given any voice at volume 100, then no peak passes −1 dB and none is cut flat, a steady 200 Hz tone gains under 1 % of harmonics, and a word after a shout is as loud as alone
   - given a read at any speed, paused, resumed or stopped, then its sound comes 5 ms later than with no limiter and nothing else of its timing moves
   - decision: Apple's peak limiter at 48 kHz, after the speed stage, then a fixed step down; what it replaced cut each sample past the top, 8 times a minute at a gain of 2.6 on dima's own reads (FRM-787)
 - ⬜ every voice is equally loud
-  - given the same lines by each voice of the chain, at volume 100, then each reads at −16 LUFS, within 1 dB; kokoro at a gain of 2.6 was −17.4
-  - given a voice the table does not hold, then it starts at the least push its engine's voices need, never too loud; past 30 s of its speech its own push is found with no sound, used from the next read on and kept across a restart; inside a read its loudness never changes
+  - given the same lines by each voice of the chain, at volume 100, then each reads at −16 LUFS, within 1 dB; kokoro at a gain of 2.6 was −17.5
+  - given a voice the table does not hold, then it starts at the least push its engine's voices need, or with one or two of them measured the least of all, never too loud; past 30 s of its speech its own push is found with no sound, used from the next read on and kept across a restart; inside a read its loudness never changes
   - makes: `~/Library/Application Support/speak/voice-loudness.json`, the pushes voices found by themselves
   - decision: one push a voice, no meter that rides it up and down, since that is what makes a voice pump (clio, 23 Dec)
 - ✅ `apps/speak/script/loudness.sh <engine>/<voice> …` prints each voice's push, loudness and peak, and how hard the limiter works, with no sound; `--pair` writes the old cut and the limiter at the same loudness, for an ear

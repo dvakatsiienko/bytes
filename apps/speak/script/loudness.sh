@@ -10,6 +10,10 @@ here=$(cd "$(dirname "$0")" && pwd)
 [ $# -gt 0 ] || refuse 'usage: script/loudness.sh <engine>/<voice> …'
 lines="$HOME/.local/share/x-speak/loudness-lines"
 port=7395
+if [ "$1" = --pair ]; then
+    [ $# = 5 ] && [ -f "$2" ] && [ -d "$5" ] || refuse 'usage: script/loudness.sh --pair <sound.pcm> <its push> <the old gain> <folder>'
+    set -- --pair "$(cd "$(dirname "$2")" && pwd)/$(basename "$2")" "$3" "$4" "$(cd "$5" && pwd)"
+fi
 mkdir -p "$lines" "$here/../daemon/build"
 cd "$here/../daemon"
 swiftc -O -parse-as-library -swift-version 5 -suppress-warnings core/*.swift live-net.swift mac-render.swift speech-graph.swift loudness/*.swift -o build/loudness-voices

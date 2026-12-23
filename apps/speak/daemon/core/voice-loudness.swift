@@ -60,13 +60,16 @@ final class VoiceLoudness {
         do { try encoder.encode(found.merging(waiting) { $1 }).write(to: URL(fileURLWithPath: path), options: .atomic) } catch { write("loudness: not saved — \(error.localizedDescription)") }
     }
 
-    // the least its engine's voices need, so a new one is never too loud; a new engine's, the least of all
+    // the least its engine's voices need, so a new one is never too loud; one or two voices say little of the next, so
+    // then it is the least of all
     private func safePush(of engine: Engine) -> Double {
-        measured.filter { $0.key.hasPrefix("\(engine.rawValue)/") }.values.min() ?? measured.values.min() ?? 0
+        let own = measured.filter { $0.key.hasPrefix("\(engine.rawValue)/") }.values
+        return (own.count > 2 ? own.min() : measured.values.min()) ?? 0
     }
 
     // a voice nobody named is the engine's first, and the mac's own goes by its language
     private static func name(_ engine: Engine, _ lang: Lang, _ settings: EngineConfig) -> String {
-        "\(engine.rawValue)/\(settings.voice(for: lang) ?? engine.facts.voices.first?.id ?? lang.rawValue)"
+        let id = [settings.voice(for: lang), engine.facts.voices.first?.id].compactMap { $0 }.first { !$0.isEmpty }
+        return "\(engine.rawValue)/\(id ?? lang.rawValue)"
     }
 }
