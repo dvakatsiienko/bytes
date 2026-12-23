@@ -21,12 +21,12 @@ export default function CoverPage() {
       <hr />
 
       <p>
-        I bring <b>{ yearExperience } years</b> of <b>frontend development</b>{ ' ' }
-        experience, with deep expertise in{ ' ' }
-        <b>React ({ yearExperienceReact } years)</b>,{ ' ' }
-        <b>Next.js ({ yearExperienceNextjs } years)</b>,{ ' ' }
-        <b>TypeScript ({ yearExperienceTypescript } years)</b> and{ ' ' }
-        <b>Tailwind ({ yearExperienceTailwind } years)</b>.{ ' ' }
+        I bring <b>{ yearsSince(STARTED.career) } years</b> of{ ' ' }
+        <b>frontend development</b> experience, with deep expertise in{ ' ' }
+        <b>React ({ yearsSince(STARTED.react) } years)</b>,{ ' ' }
+        <b>Next.js ({ yearsSince(STARTED.nextjs) } years)</b>,{ ' ' }
+        <b>TypeScript ({ yearsSince(STARTED.typescript) } years)</b> and{ ' ' }
+        <b>Tailwind ({ yearsSince(STARTED.tailwind) } years)</b>.{ ' ' }
         <Link href = { `/#${ LINK_ID_CV_TOOLS }` }>See more tools I use</Link>. I’ve
         delivered many successful projects, focusing on high-quality
         functionality, clean UI/UX, and simplicity — challenges included.
@@ -61,22 +61,24 @@ export default function CoverPage() {
   );
 }
 
-const YEAR_CAREER_START = 2016;
+// from dima's career note, his source of truth for dates
+const STARTED = {
+  career:     '2016-12-01',
+  nextjs:     '2018-05-16',
+  react:      '2016-12-01',
+  tailwind:   '2023-05-01',
+  typescript: '2016-12-01',
+} as const;
 
-const yearCurrent = new Date().getFullYear();
-const yearExperience = yearCurrent - YEAR_CAREER_START;
+/** full years only: a year counts once it has passed */
+const yearsSince = (start: string) =>
+  Temporal.PlainDate.from(start).until(
+    Temporal.Now.plainDateISO('Europe/Kyiv'),
+    { largestUnit: 'years' },
+  ).years;
 
-const YEAR_STARTED_REACT = 2016;
-const yearExperienceReact = yearCurrent - YEAR_STARTED_REACT;
-
-const YEAR_STARTED_NEXTJS = 2018;
-const yearExperienceNextjs = yearCurrent - YEAR_STARTED_NEXTJS;
-
-const YEAR_STARTED_TYPESCRIPT = 2017;
-const yearExperienceTypescript = yearCurrent - YEAR_STARTED_TYPESCRIPT;
-
-const YEAR_STARTED_TAILWIND = 2022;
-const yearExperienceTailwind = yearCurrent - YEAR_STARTED_TAILWIND;
+// the page is static: a daily refresh moves the years with no deploy
+export const revalidate = 86_400;
 
 // TODO turn into text and delete
 // const keyAchievements = [

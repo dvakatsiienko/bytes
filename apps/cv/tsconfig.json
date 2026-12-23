@@ -1,6 +1,7 @@
 {
   "extends": "@workspace/typescript-config/next.json",
   "compilerOptions": {
+    "lib": ["ES2025", "DOM", "esnext.temporal"],
     "paths": {
       "@/*": ["./src/*"],
       "/public/*": ["./public/*"]

@@ -27,7 +27,7 @@ export const linkList = [
 
 export const cover = {
   greeting: "Hi there, I'm Dima. I do Frontend.",
-  intro:    `I bring ${ yearCurrent - 2016 } years of frontend development experience, with deep expertise in React (${ yearCurrent - 2016 } years), Next.js (${ yearCurrent - 2018 } years), TypeScript (${ yearCurrent - 2017 } years) and Tailwind (${ yearCurrent - 2022 } years). I've delivered many successful projects, focusing on high-quality functionality, clean UI/UX, and simplicity — challenges included.`,
+  intro:    `I bring ${ yearCurrent - 2016 } years of frontend development experience, with deep expertise in React (${ yearCurrent - 2016 } years), Next.js (${ yearCurrent - 2018 } years), TypeScript (${ yearCurrent - 2016 } years) and Tailwind (${ yearCurrent - 2023 } years). I've delivered many successful projects, focusing on high-quality functionality, clean UI/UX, and simplicity — challenges included.`,
   lookingFor:
     "I'm looking for a cool new project, maybe a startup, where I can help build an awesome consumer-facing product. I'm excited to join a great team where I can put my skills and collaborative spirit to work on something impactful.",
   sideProject: {
