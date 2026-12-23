@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Button } from '@ui/kit/components/button';
+import { cn } from 'cn';
 
 import type { Offer } from '@/undo/offers.ts';
 import { endOffer, holdOffer, runOut, useOffers } from '@/undo/offers.ts';
@@ -28,23 +29,25 @@ const UndoLine = (props: { offer: Offer }) => {
 
   return (
     <li className = 'well arrive flex items-center gap-2 rounded-2xl py-1.5 pr-1.5 pl-3.5 text-sm'>
-      <span className = 'min-w-0 flex-1 truncate' title = { says }>
+      <span
+        className = { cn('min-w-0 flex-1', undo ? 'truncate' : 'wrap-anywhere') }
+        title = { says }>
         { says }
       </span>
       <Button
-        aria-label = { `undo: ${ says }` }
+        aria-label = { undo ? `undo: ${ says }` : `ok: ${ says }` }
         className = 'key h-8 rounded-xl px-3'
         size = 'sm'
         variant = 'ghost'
         onBlur = { () => runOut(id) }
         onClick = { () => {
           endOffer(id);
-          undo();
+          undo?.();
         } }
         onFocus = { () => holdOffer(id) }
         onPointerEnter = { () => holdOffer(id) }
         onPointerLeave = { () => runOut(id) }>
-        undo
+        { undo ? 'undo' : 'ok' }
       </Button>
     </li>
   );

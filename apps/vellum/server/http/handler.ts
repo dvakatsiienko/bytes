@@ -7,7 +7,13 @@ import type { Health } from '../../wire/index.ts';
 import { findBoard, openAwake, openPictures } from '../awake/index.ts';
 import { openCanvases } from '../canvas/index.ts';
 import { isInside } from '../inside.ts';
-import { askAgain, boardsDirOf, readAsks } from '../store/index.ts';
+import {
+  askAgain,
+  boardsDirOf,
+  jobPictures,
+  readAsks,
+} from '../store/index.ts';
+import { routeAddedPicture } from './added-picture.ts';
 import { sendAwake } from './awake-api.ts';
 import { routeCanvas } from './canvas-api.ts';
 import { openCanvasNews } from './canvas-news.ts';
@@ -42,13 +48,14 @@ import { send, sendError, sendFile } from './respond.ts';
  *   POST /api/jobs/<job>/comments/handed-over  {handover} — a `wait` asks for the comments of that handover
  *   POST /api/jobs/<job>/clear       {} — the finished rounds go to the Trash
  *   GET  /api/canvases               the canvases, by name and repo
+ *   PUT  /api/jobs/<job>/pictures/<id>.<kind>   a picture dima adds to his words, before the words; GET hands it back
  *   POST /api/canvases               {name, repo} — a new, empty one
  *   GET  /api/canvases/<name>        its parts, and what is wrong with its file
  *   GET  /api/canvases/<name>/events  a line each time its file changes, comes or goes
  *   POST /api/canvases/<name>/edit   one change; says whether it is saved, refused or not known
  *   GET  /api/canvases/<name>/kept   the drawings git or a hand replaced
  *   POST /api/canvases/<name>/give-back  {name} — one of them again
- *   POST /api/canvases/<name>/comments, comments/claim, comments/read   as a job's
+ *   POST /api/canvases/<name>/comments, comments/claim, comments/read, PUT and GET pictures/<id>.<kind>   as a job's
  *   POST /api/canvases/<name>/send           {key} — wakes the agent that waits
  *   POST /api/canvases/<name>/handovers, printed   a `wait` asks for what it has not printed, and says that it did
  *   GET  /api/canvases/<name>/boards         the design board each board part means, or why there is none
@@ -100,6 +107,16 @@ export const createVellum = (options: VellumOptions) => {
       // `events` is followed by a `wait` and by any page alike, and only the first is the designer
       if (rest.join('/') === 'events' && req.method === 'GET')
         return streamChanges(job, res, searchParams.has('wait'));
+
+      if (
+        await routeAddedPicture(
+          jobPictures(job.dir),
+          rest.map(decoded),
+          req,
+          res,
+        )
+      )
+        return;
 
       return routeJob(job, rest.join('/'), req, res);
     }

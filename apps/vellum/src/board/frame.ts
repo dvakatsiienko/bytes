@@ -5,6 +5,7 @@ import { addressOf, resolve } from '../../wire/index.ts';
 import { drawnParts, pointedAt } from '@/board/drawn.ts';
 import type { Rect } from '@/geometry';
 import { letterOf } from '@/nav';
+import { guardDrops } from '@/pictures';
 
 /**
  * A board's frame from the outside: everything vellum does to the document a
@@ -46,8 +47,11 @@ export const useBoardFrame = (
       }
       doc.addEventListener('click', block, true);
       doc.addEventListener('submit', block, true);
+      // over a live board a file never passes the page itself
+      const unguard = guardDrops(doc);
 
       return () => {
+        unguard();
         doc.removeEventListener('click', block, true);
         doc.removeEventListener('submit', block, true);
       };

@@ -15,7 +15,12 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 
-import { jobApi } from '../../wire/index.ts';
+import {
+  addedPicture,
+  jobApi,
+  MOST_BYTES,
+  PICTURE_GONE,
+} from '../../wire/index.ts';
 import { inJobs } from '../inside.ts';
 import { createVellum } from './index.ts';
 
@@ -347,4 +352,140 @@ it('hands out the page with its lock, however its name is written', async () => 
       page.headers.get('content-security-policy'),
     ]).toEqual([ path, 'the page', "frame-src 'self'; frame-ancestors 'none'" ]);
   }
+});
+
+const PNG = Buffer.from('\x89PNG\r\n\x1A\nrest', 'latin1');
+const nameOf = (last: number, kind = 'png') =>
+  `00000000-0000-4000-8000-00000000000${ last }.${ kind }`;
+const putPicture = (
+  name: string,
+  body: Uint8Array<ArrayBuffer>,
+  headers: Record<string, string> = {},
+) =>
+  fetch(`${ origin }${ addedPicture('cv', name) }`, {
+    body,
+    headers: { 'content-type': 'image/png', origin, ...headers },
+    method:  'PUT',
+  });
+
+it('keeps a picture before the words that name it, and hands it back as its bytes say', async () => {
+  const say = async (id: string, name: string, by = 'dima') => {
+    const response = await fetch(`${ origin }${ jobApi('cv', 'comments') }`, {
+      body: JSON.stringify({
+        by,
+        writes: [
+          {
+            board: 'a.dc.html',
+            id,
+            kind:  'open at pin',
+            pin:   'ask-1',
+            text:  'first',
+          },
+          {
+            comment:  1,
+            id:       `${ id }+`,
+            kind:     'reply',
+            pictures: [ name ],
+            text:     'see',
+          },
+        ],
+      }),
+      headers: { 'content-type': 'application/json' },
+      method:  'POST',
+    });
+
+    return ((await response.json()) as object[])[ 1 ];
+  };
+  // its words never stand there with nothing behind them
+  expect(await say('one', nameOf(1))).toMatchObject({
+    why: PICTURE_GONE,
+  });
+
+  expect((await putPicture(nameOf(1), PNG)).status).toBe(200);
+  // its answer was lost, so it comes again
+  expect((await putPicture(nameOf(1), PNG)).status).toBe(200);
+  expect(await say('two', nameOf(1))).toEqual({ comment: 1, id: 'two+' });
+  const job = await (await fetch(`${ origin }${ jobApi('cv') }`)).json();
+  expect(job.comments[ 0 ].words.at(-1).pictures).toEqual([ nameOf(1) ]);
+
+  expect(await say('three', nameOf(1), 'designer')).toMatchObject({
+    why: 'only dima adds pictures',
+  });
+
+  const shown = await fetch(`${ origin }${ addedPicture('cv', nameOf(1)) }`);
+  expect(Buffer.from(await shown.arrayBuffer()).equals(PNG)).toBe(true);
+  expect(shown.headers.get('content-type')).toBe('image/png');
+  expect(shown.headers.get('x-content-type-options')).toBe('nosniff');
+
+  // made a page by somebody since: it is no picture any more
+  const file = join(root, 'cv/replies/pictures', nameOf(1));
+  writeFileSync(file, '<script>1</script>');
+  const turned = await fetch(`${ origin }${ addedPicture('cv', nameOf(1)) }`);
+  expect(turned.status).toBe(404);
+  writeFileSync(file, PNG);
+});
+
+it('changes the pictures of a comment with its words, and leaves them when the new words name none', async () => {
+  const reword = async (id: string, pictures?: string[]) => {
+    await fetch(`${ origin }${ jobApi('cv', 'comments') }`, {
+      body: JSON.stringify({
+        by:     'dima',
+        writes: [{ comment: 1, id, kind: 'reword', pictures, text: id }],
+      }),
+      headers: { 'content-type': 'application/json' },
+      method:  'POST',
+    });
+    const job = await (await fetch(`${ origin }${ jobApi('cv') }`)).json();
+    const [{ pictures: now, text }] = job.comments[ 0 ].words;
+
+    return [ text, now ];
+  };
+  expect(await reword('with', [ nameOf(1) ])).toEqual([ 'with', [ nameOf(1) ]]);
+  expect(await reword('kept')).toEqual([ 'kept', [ nameOf(1) ]]);
+  expect(await reword('without', [])).toEqual([ 'without', []]);
+});
+
+it.each([
+  [ 'a page that says it is a png', nameOf(2), '<script>1</script>', {}, 400 ],
+  [ 'a drawing with a script in it', nameOf(2), '<svg onload="1"/>', {}, 400 ],
+  [ 'a jpeg called a png', nameOf(2), '\xFF\xD8\xFF', {}, 400 ],
+  [
+    'another picture under a name that is taken',
+    nameOf(1),
+    Buffer.concat([ PNG, PNG ]),
+    {},
+    400,
+  ],
+  [ 'a way out of the folder', '..%2F..%2Fasks.png', PNG, {}, 400 ],
+  [
+    'one over 20 MB',
+    nameOf(2),
+    Buffer.concat([ PNG, Buffer.alloc(MOST_BYTES) ]),
+    {},
+    400,
+  ],
+  [ 'one of another site', nameOf(2), PNG, { origin: 'http://evil.test' }, 403 ],
+  [
+    'one that says it is no picture',
+    nameOf(2),
+    PNG,
+    { 'content-type': 'text/plain' },
+    403,
+  ],
+])(
+  'takes no picture that is %s',
+  async (_what, name, body, headers, status) => {
+    const bytes = typeof body === 'string' ? Buffer.from(body, 'latin1') : body;
+    expect((await putPicture(name, bytes, headers)).status).toBe(status);
+    expect(readdirSync(join(root, 'cv/replies/pictures'))).toEqual([ nameOf(1) ]);
+  },
+);
+
+it('puts no picture where a link leads out of the jobs folder', async () => {
+  const outside = mkdtempSync(join(tmpdir(), 'vellum-outside-'));
+  const folder = join(root, 'cv/replies/pictures');
+  renameSync(folder, `${ folder }-before`);
+  symlinkSync(outside, folder);
+  expect((await putPicture(nameOf(3), PNG)).status).toBe(400);
+  expect(readdirSync(outside)).toEqual([]);
 });

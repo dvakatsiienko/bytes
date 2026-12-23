@@ -25,6 +25,28 @@ export const post = async <T = unknown>(
     headers: { 'content-type': 'application/json' },
     method:  'POST',
   });
+
+  return heard<T>(response);
+};
+
+/** a file as it is, by its own type */
+export const put = async (path: string, body: Blob) => {
+  const response = await reach(path, {
+    body,
+    headers: { 'content-type': body.type },
+    method:  'PUT',
+  });
+  // one from before pictures takes json alone; restarted, it takes this too
+  if (response.status === 403)
+    throw new UnreachableError(
+      'vellum’s server is older than this page and takes no pictures until it is started again',
+    );
+
+  return heard(response);
+};
+
+/** what became of a write */
+const heard = async <T>(response: Response): Promise<T> => {
   const answer: unknown = await response.json().catch(notHeard);
   // a file somebody is writing right now, a full disk, a job folder that is away: nothing was refused
   if (response.status >= 500 || response.status === 404)
@@ -55,7 +77,7 @@ const errorOf = (body: unknown, status: number) =>
 
 class MissingError extends Error {}
 
-class UnreachableError extends Error {}
+export class UnreachableError extends Error {}
 
 /** the server has no such job, as opposed to one it cannot read */
 export const isMissing = (error: unknown) => error instanceof MissingError;

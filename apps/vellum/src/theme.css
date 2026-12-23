@@ -445,3 +445,8 @@
     animation-duration: 0.01ms !important;
   }
 }
+
+/* while he holds a file over the page, no board under the pointer may take it */
+[data-files-over] iframe {
+  pointer-events: none !important;
+}

@@ -124,6 +124,18 @@ const inBoard = ([ page = '', esc = '', drawn = '' ]: string[]) => {
     },
     true,
   );
+
+  // a file dropped on it would lead the frame, or the browser, to that file
+  for (const kind of [ 'dragover', 'drop' ] as const)
+    addEventListener(
+      kind,
+      (event) => {
+        if (!event.dataTransfer?.types.includes('Files')) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'none';
+      },
+      true,
+    );
   addEventListener('load', async () => {
     const until = performance.now() + 4000;
     let changed = performance.now();

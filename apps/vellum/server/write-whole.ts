@@ -2,8 +2,8 @@ import { renameSync } from 'node:fs';
 import { chmod, open, rename, rm, stat } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
-/** the text is on the disk under a second name before it takes the file's place, so a death leaves the one or the other, whole */
-export const writeWhole = async (path: string, text: string) => {
+/** it is on the disk under a second name before it takes the file's place, so a death leaves the one or the other, whole */
+export const writeWhole = async (path: string, text: string | Uint8Array) => {
   const made = await makeBeside(path, text);
   await rename(made, path);
 };
@@ -32,7 +32,7 @@ export const swapIf = async (
 export const besideOf = (path: string) =>
   join(dirname(path), `.${ basename(path) }.new`);
 
-const makeBeside = async (path: string, text: string) => {
+const makeBeside = async (path: string, text: string | Uint8Array) => {
   const made = besideOf(path);
   const mode = await stat(path).then(
     (found) => found.mode,

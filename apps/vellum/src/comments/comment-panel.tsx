@@ -13,14 +13,17 @@ import type { CommentHome, NewPlace } from '@/comments/drafts.ts';
 import {
   calledIn,
   dropDraft,
+  isEmpty,
   lineName,
   restoreDraft,
   useDrafts,
 } from '@/comments/drafts.ts';
 import { agentNames } from '@/comments/spoken.ts';
 import { ANY_AGENT, waitsFor } from '@/comments/standing.ts';
+import { Refusals } from '@/comments/word-line';
 import { handleLinkClick, letterOf, navigate, UNREAD_MS } from '@/nav';
 import { isPressed } from '@/outbox';
+import { AddedPictures } from '@/pictures';
 import { offerUndo } from '@/undo';
 
 /**
@@ -249,9 +252,7 @@ export const useLeftLines = (
 ) =>
   Object.entries(useDrafts()).filter(
     ([ name, draft ]) =>
-      draft.job === job &&
-      draft.text.trim() !== '' &&
-      !writingNow.includes(name),
+      draft.job === job && !isEmpty(draft) && !writingNow.includes(name),
   );
 
 /** beside the asks: that there are such words, and the way to them */
@@ -294,6 +295,8 @@ const LeftLines = (props: {
           { 'comment' in to ? comment?.address.name : nameIn(to) }
         </p>
         <p className = 'whitespace-pre-wrap select-text'>{ draft.text }</p>
+        <AddedPictures home = { draft.job } names = { draft.pictures ?? [] } />
+        <Refusals name = { name } />
         <div className = '-ml-2.5 flex gap-1'>
           <Button
             size = 'sm'

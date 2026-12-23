@@ -5,7 +5,7 @@
  * he looks; a part that goes and comes back; a send; a dead server; a phone's width; an arrow
  * too long for any window; a new drawing under a line that is open. All in its own temp folder. Exit 1 on a miss.
  */
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -22,8 +22,19 @@ const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-talk-'));
 for (const dir of [ 'frame', 'jobs' ]) mkdirSync(join(root, dir));
 const url = `http://localhost:${ port }`;
 const api = `${ url }/api/canvases`;
-const { ab, check, js, key, press, pressButton, rest, tally, type, until } =
-  drive(port, join(root, 'jobs/none'), `canvas-talk-${ port }`);
+const {
+  ab,
+  check,
+  js,
+  key,
+  paste,
+  press,
+  pressButton,
+  rest,
+  tally,
+  type,
+  until,
+} = drive(port, join(root, 'jobs/none'), `canvas-talk-${ port }`);
 const serve = () =>
   serveCanvas({
     ...process.env,
@@ -421,8 +432,9 @@ try {
   ab('tab', 't1');
   const other = await look();
   ab('tab', 't2');
+  // back in his line, he leaves it: another tab in front ended nothing
+  ab('press', 'Escape');
   ab('tab', 'close');
-  // the words went with their tab: they are saved, or stand in the list as left
   await open('/canvas/map');
   key('c');
   await until(look, (seen) => seen.pointing);
@@ -727,6 +739,40 @@ try {
         ({ first, isLast, topic }) => topic && first === topic && isLast,
       ),
     rows,
+  );
+
+  // on a drawing of its own, so no count above moves
+  await post('', { draw: 'box one: one', name: 'pictures', repo: 'frame' });
+  await open('/canvas/pictures');
+  key('c');
+  await until(look, (seen) => seen.pointing);
+  const one = await boxOf('b1');
+  press([ one.x + 20, one.y + 20 ]);
+  await until(look, ({ focus }) => focus !== null);
+  type('like this');
+  paste('', 'image.png');
+  await until(
+    () => js(() => document.querySelectorAll('[data-picture] img').length),
+    (count) => count === 1,
+  );
+  ab('press', 'Enter');
+  const { comments: withPicture } = await until(
+    () => view('pictures'),
+    (seen) => seen.comments.length === 1,
+  );
+  const [ said ] = withPicture[ 0 ]?.words ?? [];
+  const { comments: read } = await post('/pictures/comments/read', {
+    by: 'clio',
+  });
+  const dir = join(root, 'data/canvases/frame/pictures/pictures');
+  check(
+    'a new comment takes a picture too: it lies among the drawing’s own files, out of the repo, and an agent gets its path',
+    said?.text === 'like this' &&
+      said.pictures?.length === 1 &&
+      readdirSync(dir).join() === said.pictures[ 0 ] &&
+      read[ 0 ].words[ 0 ].pictures[ 0 ] === join(dir, said.pictures[ 0 ]),
+    said,
+    read,
   );
 } finally {
   ab('close');

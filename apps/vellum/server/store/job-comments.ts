@@ -13,10 +13,12 @@ import { isAnswerToOther } from '../../wire/index.ts';
 import {
   askerOf,
   claimComments,
+  commentPictureIn,
   DESIGNER,
   DIMA,
   doneBy,
   linkComments,
+  openCommentPictures,
   readComments,
   readHandover,
   readLog,
@@ -37,6 +39,11 @@ import { repliesDir } from './log-file.ts';
 /** a job's comments: one file beside its rounds, since an open comment outlives a round and no clear takes it */
 const commentsPath = (jobDir: string) =>
   inJobs(jobDir, join(jobDir, repliesDir, 'comments.jsonl'));
+
+export const jobPictures = (jobDir: string) =>
+  openCommentPictures((name) =>
+    inJobs(jobDir, commentPictureIn(join(jobDir, repliesDir), name)),
+  );
 
 /** what dima or an agent says in one call; a comment can only be opened on a board of this job */
 export const writeJobComments = (
@@ -68,6 +75,7 @@ export const writeJobComments = (
       await Promise.all(
         writes.map((write) => withAddress(jobDir, write, landed.get(write.id))),
       ),
+      jobPictures(jobDir).has,
     );
   });
 
@@ -158,7 +166,12 @@ const asAgent = async <Read extends AgentRead>(
     }),
   );
 
-  return { ...found, comments: withPlaces(comments, new Map(boards)) };
+  return {
+    ...found,
+    comments: jobPictures(jobDir).inPaths(
+      withPlaces(comments, new Map(boards)),
+    ),
+  };
 };
 
 /** the comments as the page shows them; one dima took back is not there any more */

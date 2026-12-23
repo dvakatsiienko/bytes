@@ -7,9 +7,10 @@ import type {
   SendInput,
   Written,
 } from '../../wire/index.ts';
-import { homeApi } from '../../wire/index.ts';
-import { isUnreachable, post } from '@/http';
+import { addedPicture, homeApi } from '../../wire/index.ts';
+import { isUnreachable, post, put, UnreachableError } from '@/http';
 import { placeAfter } from '@/outbox/place.ts';
+import { keptPicture, letGoOf } from '@/pictures';
 
 /**
  * Every press that writes, kept in the browser from the press until the server
@@ -105,6 +106,8 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
       if (refused && !press.isQuiet) stop(refused.press, refused.why);
       else forget(press);
       if (!refused) {
+        // a sweep takes what stays behind
+        letGoOf(picturesOf(press)).catch(() => {});
         landed.push(press);
         onLanded(press).finally(() => {
           landed.splice(landed.indexOf(press), 1);
@@ -173,7 +176,8 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
     ) => {
       for (const one of groupOf(read(), press)) {
         const { behind: _behind, refused: _refused, ...rest } = one;
-        const again = how(withoutSaw(rest));
+        // one that only waited was never told of anything
+        const again = how(isStopped(one) ? withoutSaw(rest) : rest);
         if (again) keep(again);
         else forget(one);
       }
@@ -245,7 +249,7 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
 
 const PREFIX = 'unsent-press/';
 const RETRY_MS = 2000;
-/** longer than a call waits for its answer */
+/** longer than a call waits for its answer; many large pictures may take more, and the same one sent twice is one */
 const TURN_MS = 15_000;
 
 /** the newest press that landed on each ask and comment, from any tab: one thrown away must not come back on top of it */
@@ -293,9 +297,29 @@ const parsed = (text: string | null): Press[] => {
   }
 };
 
+/** before the words that name them; one that is not here any more is on the server, or the words are refused there */
+const sendPictures = async (press: Press) => {
+  for (const name of picturesOf(press)) {
+    const picture = await keptPicture(name).catch((error: unknown) => {
+      throw new UnreachableError('the browser can’t read a picture of yours', {
+        cause: error,
+      });
+    });
+    if (picture) await put(addedPicture(press.job, name), picture);
+  }
+};
+
+export const picturesOf = (press: Press) =>
+  press.call === 'comments'
+    ? press.body.writes.flatMap((write) =>
+        'pictures' in write ? (write.pictures ?? []) : [],
+      )
+    : [];
+
 /** tells what of it was refused, and why; throws only when nobody answered */
 const sendPress = async (press: Press): Promise<Refusal | undefined> => {
   try {
+    await sendPictures(press);
     const answer = await post(homeApi(press.job, press.call), press.body);
     if (press.call !== 'comments') return undefined;
     const whys = new Map(

@@ -61,3 +61,12 @@ export const agentName = (by: string) =>
 
 export const agentNames = (all: readonly string[]) =>
   [ ...new Set(all) ].map(agentName).join(' and ');
+
+/** what an agent reads when he added a picture and typed nothing */
+export const PICTURE_ALONE = 'see the picture';
+
+/** what he typed himself */
+export const typedIn = (said: {
+  pictures?: readonly string[] | undefined;
+  text:      string;
+}) => (said.pictures?.length && said.text === PICTURE_ALONE ? '' : said.text);

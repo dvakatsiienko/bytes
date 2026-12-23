@@ -20,12 +20,52 @@ export const lineName = (
 /** new words get a new key, so the server takes them even when an earlier try landed unheard */
 export const typeLine = (
   name: string,
-  about: Omit<Draft, 'key' | 'text'>,
+  about: Omit<Draft, 'key' | 'pictures' | 'text'>,
   text: string,
+  pictures = draftOf(name)?.pictures ?? [],
 ) => {
-  if (text === '') dropDraft(name);
-  else lines.set(name, { ...about, key: crypto.randomUUID(), text });
+  if (text === '' && pictures.length === 0) dropDraft(name);
+  else {
+    const key = crypto.randomUUID();
+    typedHere.set(name, key);
+    lines.set(name, { ...about, key, pictures, text });
+  }
 };
+const typedHere = new Map<string, string>();
+
+/** he was in this line here: what it holds is this tab's to save, also what stood in it before a reload */
+export const holdLine = (name: string) => {
+  const draft = draftOf(name);
+  if (draft) typedHere.set(name, draft.key);
+};
+
+/** all tabs share a line: false once another one typed in it after this */
+export const isTypedHere = (name: string) =>
+  draftOf(name)?.key === typedHere.get(name);
+
+/** it goes to what the line holds by now: he may have typed on while it was on its way in */
+export const addPicture = (
+  name: string,
+  about: Omit<Draft, 'key' | 'pictures' | 'text'>,
+  picture: string,
+) => {
+  const { pictures = [], text = '' } = draftOf(name) ?? {};
+  typeLine(name, about, text, [ ...pictures, picture ]);
+};
+
+export const takeOutPicture = (name: string, picture: string) => {
+  const draft = draftOf(name);
+  if (draft)
+    typeLine(
+      name,
+      draft,
+      draft.text,
+      draft.pictures?.filter((one) => one !== picture),
+    );
+};
+
+export const isEmpty = (draft: Draft | undefined) =>
+  !draft || (draft.text.trim() === '' && !draft.pictures?.length);
 
 /** what a line is about, in words; one under a comment has that one's number alone */
 export const calledIn = (to: Draft[ 'to' ]) => {
@@ -47,11 +87,13 @@ export type NewPlace =
 
 export interface Draft {
   /** the job, or the home of a canvas */
-  job:  string;
+  job:       string;
   /** the id the written line will carry */
-  key:  string;
-  kind: 'open' | 'reply' | 'resolve' | 'reword';
-  text: string;
+  key:       string;
+  kind:      'open' | 'reply' | 'resolve' | 'reword';
+  /** by name; each is in the browser's store or on the server */
+  pictures?: readonly string[];
+  text:      string;
   /** a new comment's place; without it a reload could not tell what it was about */
-  to:   NewPlace | { comment: number };
+  to:        NewPlace | { comment: number };
 }

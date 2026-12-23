@@ -3,13 +3,17 @@ import type {
   CommentView,
   CommentWrite,
 } from '../../wire/index.ts';
+import { forgetRefusals, isPutOff } from '@/comments/adding.ts';
 import type { Draft } from '@/comments/drafts.ts';
 import {
   calledIn,
   draftOf,
   dropDraft,
+  isEmpty,
+  lineName,
   settleDraft,
 } from '@/comments/drafts.ts';
+import { PICTURE_ALONE } from '@/comments/spoken.ts';
 import {
   addPress,
   isPressed,
@@ -50,10 +54,11 @@ export const useWriteComment = (job: string) => {
   };
 
   /** the words of a line, once it is left; false for an empty one, which says nothing */
-  const saveLine = (name: string, kind?: Draft[ 'kind' ], saw?: number) => {
+  const saveNow = (name: string, kind?: Draft[ 'kind' ], saw?: number) => {
     const typed = draftOf(name);
     if (!typed) return false;
-    if (typed.text.trim() === '') {
+    forgetRefusals(name);
+    if (isEmpty(typed)) {
       dropDraft(name);
 
       return false;
@@ -65,6 +70,27 @@ export const useWriteComment = (job: string) => {
       );
 
     return true;
+  };
+  /** the same, once every picture on its way into the line is there */
+  const saveLine = (name: string, kind?: Draft[ 'kind' ]) =>
+    isPutOff(name, { do: () => saveNow(name, kind) }) || saveNow(name, kind);
+
+  /** words typed already go with it, as its last ones */
+  const resolve = (number: number, saw: number) => {
+    const name = lineName(job, 'reply', number);
+    const end = () => {
+      if (!saveNow(name, 'resolve', saw))
+        write(`resolve #${ number }`, [
+          {
+            comment: number,
+            id:      crypto.randomUUID(),
+            kind:    'resolve',
+            saw,
+            text:    '',
+          },
+        ]);
+    };
+    if (!isPutOff(name, { do: end, isEnd: true })) end();
   };
 
   const takeBack = (comment: CommentView) => {
@@ -117,6 +143,7 @@ export const useWriteComment = (job: string) => {
               one.comment === number,
           ),
       ),
+    resolve,
     saveLine,
     /** his words under a comment that the server does not have */
     unsavedWordsOf: (number: number) =>
@@ -127,7 +154,13 @@ export const useWriteComment = (job: string) => {
               one.comment === number &&
               'text' in one &&
               one.text !== ''
-                ? [{ id: one.id, text: one.text }]
+                ? [
+                    {
+                      id:       one.id,
+                      pictures: ('pictures' in one && one.pictures) || [],
+                      text:     one.text,
+                    },
+                  ]
                 : [],
             )
           : [],
@@ -142,16 +175,19 @@ export const sawOf = ({ words }: CommentView) =>
   words.filter(({ by }) => by !== 'dima').length;
 
 const writeOf = (
-  { key, kind, text, to }: Draft,
+  { key, kind, pictures, text: typed, to }: Draft,
   saw: number | undefined,
 ): CanvasWrite | CommentWrite => {
+  // an older build reads a comment with no words as a broken line
+  const text = typed.trim() === '' && pictures?.length ? PICTURE_ALONE : typed;
+  const said = { ...(pictures ? { pictures: [ ...pictures ] } : {}), text };
   if ('spot' in to)
     return {
       drawing: to.drawing,
       id:      key,
       kind:    'open',
       spot:    to.spot,
-      text,
+      ...said,
     };
   if (!('comment' in to))
     return {
@@ -159,9 +195,9 @@ const writeOf = (
       board:   to.board,
       id:      key,
       kind:    'open',
-      text,
+      ...said,
     };
-  const about = { comment: to.comment, id: key, text };
+  const about = { comment: to.comment, id: key, ...said };
 
   return kind === 'resolve'
     ? { ...about, kind, saw }

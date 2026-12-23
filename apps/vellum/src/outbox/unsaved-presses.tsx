@@ -1,5 +1,6 @@
 import { Button } from '@ui/kit/components/button';
 
+import { addedPicture, PICTURE_GONE } from '../../wire/index.ts';
 import { timeOf } from '@/clock';
 import { noteAsComment } from '@/outbox/note-as-comment.ts';
 import {
@@ -7,9 +8,11 @@ import {
   isOnlyWords,
   isSameSubject,
   isStopped,
+  picturesOf,
 } from '@/outbox/outbox.ts';
 import type { Outbox, Press } from '@/outbox/outbox.ts';
 import { outbox, useOutbox } from '@/outbox/use-outbox.ts';
+import { AddedPictures, keptPicture } from '@/pictures';
 import { offerUndo } from '@/undo';
 
 /** what he pressed in a job and the server does not have: held up, or stopped; one just on its way is no news */
@@ -66,6 +69,14 @@ export const UnsavedPresses = (props: {
               { group.length === 1 ? 'press it again' : 'press them again' }
             </Button>
           ) }
+          { press.refused === PICTURE_GONE ? (
+            <Button
+              size = 'sm'
+              variant = 'ghost'
+              onClick = { () => goWithoutGone(press) }>
+              save it without the picture
+            </Button>
+          ) : null }
           { hasWords ? (
             <Button
               size = 'sm'
@@ -157,6 +168,7 @@ const Presses = (props: {
             { press.text }
           </p>
         ) : null }
+        <AddedPictures home = { press.job } names = { picturesOf(press) } />
         { props.isWaiting ? (
           <Button
             aria-label = { `throw away: ${ press.says }` }
@@ -165,6 +177,15 @@ const Presses = (props: {
             variant = 'ghost'
             onClick = { () => throwAway(press) }>
             throw away
+          </Button>
+        ) : null }
+        { props.isWaiting && picturesOf(press).length > 0 ? (
+          <Button
+            className = '-ml-2.5 block'
+            size = 'sm'
+            variant = 'ghost'
+            onClick = { () => goWithoutAny(press) }>
+            save the words without pictures
           </Button>
         ) : null }
       </li>
@@ -195,6 +216,46 @@ const asComment = (
       }
     : undefined;
 
+/** the ones that are neither here nor on the server go, and he keeps the others */
+const goWithoutGone = async (press: Press) => {
+  const names = picturesOf(press);
+  const isThere = await Promise.all(
+    names.map(async (name) => {
+      if (await keptPicture(name).catch(() => undefined)) return true;
+
+      return fetch(addedPicture(press.job, name)).then(
+        ({ ok }) => ok,
+        () => true,
+      );
+    }),
+  );
+  const there = names.filter((_name, index) => isThere[ index ]);
+  goWith(press, (pictures) => pictures.filter((name) => there.includes(name)));
+};
+
+/** what waits for its pictures goes without them; new words for a comment leave the ones it has */
+const goWithoutAny = (press: Press) => goWith(press, () => undefined);
+
+const goWith = (
+  press: Press,
+  choose: (pictures: string[]) => string[] | undefined,
+) =>
+  outbox.pressAgain(press, (one) =>
+    one.place === press.place && one.call === 'comments'
+      ? {
+          ...one,
+          body: {
+            ...one.body,
+            writes: one.body.writes.map((write) =>
+              'pictures' in write && write.pictures
+                ? { ...write, pictures: choose(write.pictures) }
+                : write,
+            ),
+          },
+        }
+      : one,
+  );
+
 /** what he pressed can't be any more, and his words still can: a note under the ask, an answer under the comment */
 const asWords = (press: Press): Press => {
   if (press.call === 'answer') {
@@ -213,10 +274,11 @@ const asWords = (press: Press): Press => {
   const writes = press.body.writes.map((write) =>
     (write.kind === 'resolve' || write.kind === 'reword') && write.text !== ''
       ? {
-          comment: write.comment,
-          id:      write.id,
-          kind:    'reply' as const,
-          text:    write.text,
+          comment:  write.comment,
+          id:       write.id,
+          kind:     'reply' as const,
+          pictures: write.pictures,
+          text:     write.text,
         }
       : write,
   );

@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRoot } from 'react-dom/client';
 import { ErrorBoundary } from 'react-error-boundary';
 
+import { guardDrops, sweepPictures } from '@/pictures';
 import { devCrash } from '@/shell/dev-crash.ts';
 import { NewBuild } from '@/shell/new-build';
 import { Page } from '@/shell/page';
@@ -14,6 +15,10 @@ const applyTheme = () =>
   document.documentElement.classList.toggle('dark', darkQuery.matches);
 applyTheme();
 darkQuery.addEventListener('change', applyTheme);
+
+// a store that is blocked or gone has nothing to sweep
+sweepPictures().catch(() => {});
+guardDrops(window);
 
 const RootCrash = () => {
   devCrash('root');

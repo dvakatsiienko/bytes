@@ -5,7 +5,9 @@ import { useSyncExternalStore } from 'react';
  * the server has them: a reload, Back or a dead server finds them here, and all
  * tabs share them.
  */
-export const createDrafts = <Draft extends { key: string; text: string }>(
+export const createDrafts = <
+  Draft extends { key: string; pictures?: readonly string[]; text: string },
+>(
   storeKey: string,
 ) => {
   type Drafts = Readonly<Record<string, Draft>>;
@@ -91,8 +93,9 @@ export const createDrafts = <Draft extends { key: string; text: string }>(
         typed && !isPressed(typed.key)
           ? {
               ...typed,
-              key:  crypto.randomUUID(),
-              text: `${ draft.text }\n${ typed.text }`,
+              key:      crypto.randomUUID(),
+              pictures: [ ...(draft.pictures ?? []), ...(typed.pictures ?? []) ],
+              text:     `${ draft.text }\n${ typed.text }`.trim(),
             }
           : draft,
       ]);
