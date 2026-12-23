@@ -98,6 +98,20 @@ it.each([
 });
 
 it.each([
+  'paypal.de',
+  'claude.ai',
+  'github.com',
+  '/github.com',
+  'x@github.com',
+  'g\u0456thub.com',
+  '\u202Emoc.buhtig',
+])('shows where it leads and not the word: %s', (word) => {
+  expect(seen(`[${ word }](https://evil.example/x)`)).toEqual([
+    { 'https://evil.example/x': 'evil.example/x' },
+  ]);
+});
+
+it.each([
   '[try](javascript:alert(1))',
   '[try](java\nscript:alert(1))',
   '[try](data:text/html,<b>)',

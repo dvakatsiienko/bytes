@@ -24,7 +24,7 @@ export const linksIn = (text: string): WordPart[] => {
     if (isNamed)
       add(index, index + start.length + address.length + 1, {
         href,
-        words: isOtherSite(words, href) ? shortOf(href) : words.trim(),
+        words: isMisleading(words, href) ? shortOf(href) : words.trim(),
       });
     else add(index, index + address.length, { href, words: shortOf(href) });
   }
@@ -33,11 +33,21 @@ export const linksIn = (text: string): WordPart[] => {
   return parts;
 };
 
-/** the word names one site and leads to another: then he sees where it leads */
-const isOtherSite = (words: string, href: string) =>
-  linksIn(words).some(
-    (one) => one.href && new URL(one.href).host !== new URL(href).host,
+/**
+ * A word that reads like an address, and is not one of the site it leads to: then he sees where it leads. Any dot, slash
+ * or @ in it counts, and so does a mark that turns the reading way round: a list of endings would leak.
+ */
+const isMisleading = (words: string, href: string) => {
+  const { host } = new URL(href);
+  const named = linksIn(words).flatMap((one) =>
+    one.href ? [ new URL(one.href).host ] : [],
   );
+  if (TURNS.test(words)) return true;
+  if (named.length > 0) return named.some((one) => one !== host);
+
+  return /[\p{L}\p{N}]\.\p{L}|[/@]/u.test(words);
+};
+const TURNS = /[\p{Cc}\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/u;
 
 /** the same as he sees it, where no link can stand */
 export const plainWords = (text: string) =>

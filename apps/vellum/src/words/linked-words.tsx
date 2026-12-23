@@ -21,7 +21,9 @@ export const LinkedWords = (props: { children: string }) => {
           render = {
             <a
               data-link
-              className = 'cursor-pointer rounded-sm wrap-anywhere underline underline-offset-2 outline-none hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
+              className = 'cursor-pointer rounded-sm wrap-anywhere underline underline-offset-2 outline-none [unicode-bidi:isolate] hover:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
+              // a mark before it that turns the reading way round must not redraw where it leads
+              dir = 'ltr'
               draggable = { false }
               href = { href }
               rel = 'noopener noreferrer'
