@@ -510,6 +510,8 @@ const Answer = (
               hintId = { hintId }
               holding = { JSON.stringify([ number, asks.is, saw ]) }
               isTicked = { asks.is === 'ticked' && isLineEmpty }
+              // the agent proposed nothing, and he wrote nothing: then a tick is a plain yes
+              says = { asks.pick === undefined && isLineEmpty ? 'yes' : undefined }
               isSent = {
                 asks.is === 'ticked' && isLineEmpty && isHeard(comment, asks)
               }
@@ -521,8 +523,12 @@ const Answer = (
               aria-pressed = { asks.is === 'replay' && isLineEmpty }
               className = 'key h-9 rounded-l-md rounded-r-xl px-3'
               disabled = { isActing }
-              title = 'ask for another round, with your words when there are some'
               variant = 'ghost'
+              title = {
+                asks.pick === undefined
+                  ? 'the agent asks again another way, with your words in mind when there are some'
+                  : 'the agent makes another proposal, with your words in mind when there are some'
+              }
               onClick = { () =>
                 answer(asks.is === 'replay' && isLineEmpty ? 'off' : 'replay')
               }
@@ -642,9 +648,9 @@ const askingHintOf = (
 ) => {
   const { is, pick } = asks;
   if (!isLineEmpty)
-    return 'Enter ticks it with these words, «replay» asks for another round with them';
+    return 'Enter ticks it with these words, «replay» asks for another proposal with them in mind';
   if (is === 'open')
-    return `Enter or the tick says yes${ pick === undefined ? '' : ' to what is proposed' }, «replay» asks for another round`;
+    return `Enter or the tick says yes${ pick === undefined ? '' : ' to what is proposed' }, «replay» asks for ${ pick === undefined ? 'the question another way' : 'another proposal' }`;
   // nobody but the server knows where a press on its way will stand
   const standing = comment.asks?.is === is ? standingOf(comment) : undefined;
   if (comment.spot && standing === 'not read yet')
