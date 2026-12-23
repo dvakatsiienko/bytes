@@ -664,6 +664,11 @@ it('sends what he says on a question after an agent heard, settled or shared it'
     { text: 'only here' },
   ]);
   await mark('tick', 'yes');
+  // ticked again with nothing typed, those words are his answer: they may say no
+  expect((await readJob(job)).comments[ 0 ]?.words.at(-1)).toMatchObject({
+    isAnswer: true,
+    text:     '',
+  });
   const [ first = '' ] = await sent();
   await readHandedOver(job, first);
   await mark('off', 'not yet, I take that back');

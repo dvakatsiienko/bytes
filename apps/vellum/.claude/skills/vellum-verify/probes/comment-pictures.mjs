@@ -568,6 +568,8 @@ if (part === 'line') {
   for (const act of [ 'resolve', 'away' ]) {
     const next = await ask(`And ${ act }?`);
     open(next);
+    // «resolve» takes no press in the first 0.4 s of a page: no hand is that fast, this one is
+    await rest(500);
     press(await lineAt());
     type('with it');
     pasteLarge(act);

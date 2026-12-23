@@ -297,6 +297,45 @@ command('Enter');
 await stands(second, 'ticked');
 await until(handedOver, Boolean);
 check('⌘Enter ticks and sends', await handedOver(), await of(second));
+check(
+  'ticked again with an empty line, the agent is still told to do what his words say',
+  list(second).includes('answered: do what his words say') &&
+    !list(second).includes('do it, then'),
+  list(second),
+);
+
+// more words on one that is ticked, and he goes elsewhere
+await open(second);
+inLine();
+type('and the header');
+await rest(200);
+js((one) => {
+  document.activeElement.blur();
+  document.querySelector(`[data-comment="${ one }"] [data-topic]`).click();
+}, first);
+await until(
+  () => row(first),
+  (found) => found?.isOpen,
+);
+await rest(500);
+const more1 = row(second).standing;
+const offered = js(
+  () => document.querySelector('[aria-label="typed and not saved"]') !== null,
+);
+check(
+  'words left on one he ticked stay in its line: nothing offers to save them, and the tick stands',
+  more1 === 'words, not ticked' &&
+    !offered &&
+    (await of(second)).asks.is === 'ticked',
+  more1,
+  offered,
+  await of(second),
+);
+await open(second);
+inLine();
+js(() => document.activeElement.select());
+ab('press', 'Backspace');
+await rest(300);
 
 // it is with the agent already: nothing to send, and nothing red
 await open(second);
