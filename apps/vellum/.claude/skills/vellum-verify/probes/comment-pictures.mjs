@@ -11,6 +11,7 @@ import {
   readFileSync,
   writeFileSync,
 } from 'node:fs';
+import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -339,39 +340,108 @@ if (part === 'line') {
   press(await lineAt());
   type('quick');
   // the picture is still on its way into the browser when he is done
-  js((bytes) => {
-    const data = new DataTransfer();
-    data.items.add(
-      new File(
-        [
-          Uint8Array.from(atob(bytes), (each) => each.charCodeAt()),
-          new Uint8Array(15e6),
-        ],
-        'late.png',
-      ),
+  const pasteLarge = (then) =>
+    js(
+      (bytes, act) => {
+        const data = new DataTransfer();
+        data.items.add(
+          new File(
+            [
+              Uint8Array.from(atob(bytes), (each) => each.charCodeAt()),
+              new Uint8Array(15e6),
+            ],
+            'late.png',
+          ),
+        );
+        const field = document.activeElement;
+        field.dispatchEvent(
+          new ClipboardEvent('paste', {
+            bubbles:       true,
+            cancelable:    true,
+            clipboardData: data,
+          }),
+        );
+        if (act === 'Enter')
+          field.dispatchEvent(
+            new KeyboardEvent('keydown', {
+              bubbles:    true,
+              cancelable: true,
+              key:        'Enter',
+            }),
+          );
+        if (act === 'resolve') document.querySelector('[data-resolve]').click();
+        if (act === 'away') {
+          history.pushState(null, '', '/');
+          dispatchEvent(new PopStateEvent('popstate'));
+        }
+      },
+      PNG.toString('base64'),
+      then,
     );
-    const field = document.activeElement;
-    field.dispatchEvent(
-      new ClipboardEvent('paste', {
-        bubbles:       true,
-        cancelable:    true,
-        clipboardData: data,
-      }),
-    );
-    field.dispatchEvent(
-      new KeyboardEvent('keydown', {
-        bubbles:    true,
-        cancelable: true,
-        key:        'Enter',
-      }),
-    );
-  }, PNG.toString('base64'));
+  pasteLarge('Enter');
   const quick = await lastOf(third, (word) => word?.by === 'dima');
   check(
     'Enter pressed right behind a paste waits for the picture: both land as one answer',
     quick.text === 'quick' && quick.pictures?.length === 1,
     quick,
     await wordsOf(third),
+  );
+
+  const ends = [];
+
+  for (const act of [ 'resolve', 'away' ]) {
+    const next = await ask(`And ${ act }?`);
+    open(next);
+    press(await lineAt());
+    type('with it');
+    pasteLarge(act);
+    await lastOf(next, (word) => word?.by === 'dima');
+    await rest(500);
+    const mine = (await wordsOf(next)).filter(({ by }) => by === 'dima');
+    ends.push([
+      act,
+      mine.map(({ kind, pictures, text }) => [ kind, pictures?.length, text ]),
+    ]);
+  }
+  check(
+    'a resolve and a way out of the page behind a paste wait for it too: one word each, with its picture',
+    JSON.stringify(ends) ===
+      '[["resolve",[["resolve",1,"with it"]]],["away",[["reply",1,"with it"]]]]',
+    ends,
+  );
+
+  // a live board has a document of its own, and he may come straight onto it
+  ab('open', `${ page }/board/admin-chain-of-one`);
+  ab('wait', '[data-board="admin-chain-of-one"] button');
+  await rest(1000);
+  ab('click', '[data-board="admin-chain-of-one"] button');
+  const board = await until(
+    () =>
+      js(() => {
+        const frame = document.querySelector('.loupe-board-live iframe');
+        if (!frame) return null;
+        const { height, width, x, y } = frame.getBoundingClientRect();
+        const at = [ x + width / 2, y + height / 2 ];
+
+        return document.elementFromPoint(...at) === frame ? at : null;
+      }),
+    (found) => found !== null,
+  );
+  const stands = () =>
+    js(() => [
+      location.pathname,
+      document.querySelector('.loupe-board-live iframe')?.contentDocument
+        ?.location.pathname,
+    ]);
+  const before = [ stands(), ab('tab') ];
+  await drag([ one ], board);
+  await rest(600);
+  check(
+    'a file dropped straight onto a live board opens nowhere: the page, the board and the tabs stay',
+    JSON.stringify([ stands(), ab('tab') ]) === JSON.stringify(before),
+    before,
+    stands(),
+    ab('tab'),
   );
 } else {
   let server = Number(pid);
@@ -425,12 +495,27 @@ if (part === 'line') {
     landed,
     onDisk(),
   );
-  // stopped, the server has a part of it in its hands; then it dies
+  // one picture is half in the server's hands and his is on its way, and it dies
   press(await lineAt());
   type('and this');
   await drag([ one ], await lineAt());
   await withPictures(1);
   const before = onDisk();
+  const half = connect(Number(port), 'localhost');
+  half.on('error', () => {});
+  half.write(
+    [
+      `PUT ${ new URL(page).pathname.replace('/', '/api/jobs/') }/pictures/${ randomUUID() }.png HTTP/1.1`,
+      `host: localhost:${ port }`,
+      `origin: ${ new URL(page).origin }`,
+      'content-type: image/png',
+      `content-length: ${ 15 * MB }`,
+      '',
+      '',
+    ].join('\r\n'),
+  );
+  half.write(readFileSync(one).subarray(0, 8 * MB));
+  await rest(300);
   process.kill(server, 'SIGSTOP');
   enter();
   await rest(700);

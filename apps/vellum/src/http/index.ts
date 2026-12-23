@@ -30,14 +30,20 @@ export const post = async <T = unknown>(
 };
 
 /** a file as it is, by its own type */
-export const put = async (path: string, body: Blob) =>
-  heard(
-    await reach(path, {
-      body,
-      headers: { 'content-type': body.type },
-      method:  'PUT',
-    }),
-  );
+export const put = async (path: string, body: Blob) => {
+  const response = await reach(path, {
+    body,
+    headers: { 'content-type': body.type },
+    method:  'PUT',
+  });
+  // one from before pictures takes json alone; restarted, it takes this too
+  if (response.status === 403)
+    throw new UnreachableError(
+      'vellum’s server is older than this page and takes no pictures until it is started again',
+    );
+
+  return heard(response);
+};
 
 /** what became of a write */
 const heard = async <T>(response: Response): Promise<T> => {

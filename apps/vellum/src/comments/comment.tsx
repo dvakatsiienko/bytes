@@ -13,6 +13,7 @@ import {
   isSaidOn,
 } from '../../wire/index.ts';
 import { timeOf } from '@/clock';
+import { isAdding } from '@/comments/adding.ts';
 import type { useWriteComment } from '@/comments/client.ts';
 import { sawOf } from '@/comments/client.ts';
 import type { CommentHome, Draft } from '@/comments/drafts.ts';
@@ -307,7 +308,8 @@ const Answer = (
   if (isRewording) {
     const save = () => {
       const draft = draftOf(reword);
-      if (draft && isAsSaid(draft, opening)) dropDraft(reword);
+      if (draft && !isAdding(reword) && isAsSaid(draft, opening))
+        dropDraft(reword);
       else write.saveLine(reword, canReword ? 'reword' : 'reply');
     };
 

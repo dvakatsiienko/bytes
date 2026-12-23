@@ -20,6 +20,7 @@ import {
 } from '@/comments/drafts.ts';
 import { agentNames } from '@/comments/spoken.ts';
 import { ANY_AGENT, waitsFor } from '@/comments/standing.ts';
+import { Refusals } from '@/comments/word-line';
 import { handleLinkClick, letterOf, navigate, UNREAD_MS } from '@/nav';
 import { isPressed } from '@/outbox';
 import { AddedPictures } from '@/pictures';
@@ -295,6 +296,7 @@ const LeftLines = (props: {
         </p>
         <p className = 'whitespace-pre-wrap select-text'>{ draft.text }</p>
         <AddedPictures home = { draft.job } names = { draft.pictures ?? [] } />
+        <Refusals name = { name } />
         <div className = '-ml-2.5 flex gap-1'>
           <Button
             size = 'sm'

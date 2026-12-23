@@ -214,11 +214,11 @@
   - given a line for a comment, on a board or a drawing: a new one, an answer, new words
   - when he drops pictures on it, or pastes them
   - then they stand small under his words, each with a ✕ that takes it out again and saves nothing; while he holds a file over the page every line says that it takes it, and a drop anywhere else does nothing
-  - and Enter, or leaving the line, saves words and pictures as one; a picture alone is saved with «see the picture»
+  - and Enter, a resolve, or leaving the line any way saves words and pictures as one, a picture still on its way in too; a picture alone is saved with «see the picture»
   - and what is no png, jpeg, gif, webp or avif, or is over 20 MB, or finds no room in the browser, is refused by its name with the reason, and all he had stays
   - and when he goes to another window for a picture the line waits for him 30 s, then saves what it holds
   - given a dead server, a reload or a closed page before they are saved
-  - then words and pictures wait in the browser, and both land whole, once, when the server is back
+  - then words and pictures wait in the browser, and both land whole, once, when the server is back; the words can go without the pictures, by one press
   - and the saved comment shows each, a click opens it in full, and an agent reads the path of each under the words, in a list and in a handover
   - decision: no svg, it can carry a script (codie, 2026-12-23)
 - ✅ comments, both ways

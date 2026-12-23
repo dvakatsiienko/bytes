@@ -1,6 +1,6 @@
 import { Button } from '@ui/kit/components/button';
 
-import { PICTURE_GONE } from '../../wire/index.ts';
+import { addedPicture, PICTURE_GONE } from '../../wire/index.ts';
 import { timeOf } from '@/clock';
 import { noteAsComment } from '@/outbox/note-as-comment.ts';
 import {
@@ -12,7 +12,7 @@ import {
 } from '@/outbox/outbox.ts';
 import type { Outbox, Press } from '@/outbox/outbox.ts';
 import { outbox, useOutbox } from '@/outbox/use-outbox.ts';
-import { AddedPictures } from '@/pictures';
+import { AddedPictures, keptPicture } from '@/pictures';
 import { offerUndo } from '@/undo';
 
 /** what he pressed in a job and the server does not have: held up, or stopped; one just on its way is no news */
@@ -70,14 +70,7 @@ export const UnsavedPresses = (props: {
             </Button>
           ) }
           { press.refused === PICTURE_GONE ? (
-            <Button
-              size = 'sm'
-              variant = 'ghost'
-              onClick = { () =>
-                outbox.pressAgain(press, (one) =>
-                  one.place === press.place ? withoutPictures(one) : one,
-                )
-              }>
+            <Button size = 'sm' variant = 'ghost' onClick = { () => goWithout(press) }>
               save it without the picture
             </Button>
           ) : null }
@@ -183,6 +176,15 @@ const Presses = (props: {
             throw away
           </Button>
         ) : null }
+        { props.isWaiting && picturesOf(press).length > 0 ? (
+          <Button
+            className = '-ml-2.5 block'
+            size = 'sm'
+            variant = 'ghost'
+            onClick = { () => goWithout(press, true) }>
+            save the words without pictures
+          </Button>
+        ) : null }
       </li>
     );
   });
@@ -211,18 +213,41 @@ const asComment = (
       }
     : undefined;
 
-const withoutPictures = (press: Press): Press =>
-  press.call === 'comments'
-    ? {
-        ...press,
-        body: {
-          ...press.body,
-          writes: press.body.writes.map((write) =>
-            'pictures' in write ? { ...write, pictures: undefined } : write,
-          ),
-        },
-      }
-    : press;
+/** the ones that are neither here nor on the server go, and he keeps the others; `isAll`: he wants to wait for none */
+const goWithout = async (press: Press, isAll = false) => {
+  const names = isAll ? [] : picturesOf(press);
+  const isThere = await Promise.all(
+    names.map(async (name) => {
+      if (await keptPicture(name).catch(() => undefined)) return true;
+
+      return fetch(addedPicture(press.job, name)).then(
+        ({ ok }) => ok,
+        () => true,
+      );
+    }),
+  );
+  const there = names.filter((_name, index) => isThere[ index ]);
+  outbox.pressAgain(press, (one) =>
+    one.place === press.place && one.call === 'comments'
+      ? {
+          ...one,
+          body: {
+            ...one.body,
+            writes: one.body.writes.map((write) =>
+              'pictures' in write && write.pictures
+                ? {
+                    ...write,
+                    pictures: write.pictures.filter((name) =>
+                      there.includes(name),
+                    ),
+                  }
+                : write,
+            ),
+          },
+        }
+      : one,
+  );
+};
 
 /** what he pressed can't be any more, and his words still can: a note under the ask, an answer under the comment */
 const asWords = (press: Press): Press => {

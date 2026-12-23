@@ -2,22 +2,22 @@ import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
 import { Textarea } from '@ui/kit/components/textarea';
 import { cn } from 'cn';
 
+import {
+  addPictures,
+  forgetRefusals,
+  isAdding,
+  stayIn,
+  useAdding,
+} from '@/comments/adding.ts';
 import type { Draft } from '@/comments/drafts.ts';
 import {
-  addPicture,
   draftOf,
   isEmpty,
   takeOutPicture,
   typeLine,
   useDrafts,
 } from '@/comments/drafts.ts';
-import {
-  AddedPictures,
-  hasFiles,
-  keepPicture,
-  pastedFiles,
-  useFilesOver,
-} from '@/pictures';
+import { AddedPictures, hasFiles, pastedFiles, useFilesOver } from '@/pictures';
 
 /** a line for words and pictures on a comment: Enter or leaving it saves them, and so does anything that takes the line away */
 export const WordLine = (props: WordLineProps) => {
@@ -26,12 +26,8 @@ export const WordLine = (props: WordLineProps) => {
   const lineRef = useRef<HTMLTextAreaElement>(null);
   const hintId = useId();
   const isOver = useFilesOver();
-  /** how many files are on their way into the browser's store */
-  const [ adding, setAdding ] = useState(0);
-  const [ refusals, setRefusals ] = useState<readonly string[]>([]);
-  /** he was done with the line while a picture was still on its way in */
-  const [ isDone, setIsDone ] = useState<'entered' | 'left'>();
-  const awayRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const { count: adding } = useAdding(name);
+  const [ away, setAway ] = useState<Away>();
   useEffect(() => {
     // the view is still on its way there: the browser must not scroll to the line by itself
     if (isFocused) lineRef.current?.focus({ preventScroll: true });
@@ -39,52 +35,32 @@ export const WordLine = (props: WordLineProps) => {
 
   // Back, a key or a link takes the line away with no blur, and so does a tab that is closed while the line waits for him; a reload under his hands leaves them in it
   const saveLast = useEffectEvent(props.onSave);
+  const saveIfAway = useEffectEvent(() => {
+    if (away && isStillOurs(name, away)) props.onSave();
+  });
   useEffect(() => {
-    const handleClose = () => {
-      if (awayRef.current !== undefined) saveLast();
-    };
+    const handleClose = () => saveIfAway();
     window.addEventListener('pagehide', handleClose);
 
     return () => {
       window.removeEventListener('pagehide', handleClose);
-      clearTimeout(awayRef.current);
       saveLast();
     };
   }, []);
 
-  const finish = useEffectEvent((how: 'entered' | 'left') => {
-    const isSaid = !isEmpty(draftOf(name));
-    props.onLeave();
-    if (how === 'entered' && isSaid) props.onEnter?.();
-  });
+  /** he went to another window, maybe for a picture: the line waits for him a while, and is then saved as if he had left it */
+  const leaveLate = useEffectEvent(props.onLeave);
   useEffect(() => {
-    if (!isDone || adding > 0) return;
-    setIsDone(undefined);
-    finish(isDone);
-  }, [ adding, isDone ]);
+    if (!away) return;
+    const timer = setTimeout(() => {
+      setAway(undefined);
+      if (isStillOurs(name, away)) leaveLate();
+    }, AWAY_MS);
 
-  const add = async (files: readonly File[]) => {
-    setRefusals([]);
-    setAdding((count) => count + files.length);
+    return () => clearTimeout(timer);
+  }, [ away, name ]);
 
-    // one after another, so they stand in the order he had them
-    for (const file of files) {
-      await keepPicture(file).then(
-        (picture) => addPicture(name, about, picture),
-        (error: unknown) => {
-          setRefusals((all) => [
-            ...all,
-            `${ file.name || 'that' } is not added: ${ (error as Error).message }`,
-          ]);
-          // done with it a moment ago, he would not see why
-          setIsDone(undefined);
-          if (document.activeElement === document.body)
-            lineRef.current?.focus({ preventScroll: true });
-        },
-      );
-      setAdding((count) => count - 1);
-    }
-  };
+  const add = (files: readonly File[]) => addPictures(name, about, files);
 
   return (
     <div
@@ -92,13 +68,10 @@ export const WordLine = (props: WordLineProps) => {
       onBlur = { (event) => {
         // on to a picture of his own
         if (event.currentTarget.contains(event.relatedTarget)) return;
-        // he went to another window, maybe for a picture: the line waits for him a while
-        if (document.activeElement === event.target) {
-          awayRef.current = setTimeout(() => setIsDone('left'), AWAY_MS);
-
-          return;
-        }
-        setIsDone((before) => before ?? 'left');
+        // the field stays the page's own while another window is in front
+        if (document.activeElement === event.target)
+          setAway({ key: draftOf(name)?.key });
+        else props.onLeave();
       } }
       onDragOver = { (event) => {
         if (!hasFiles(event.dataTransfer)) return;
@@ -110,11 +83,12 @@ export const WordLine = (props: WordLineProps) => {
         event.preventDefault();
         lineRef.current?.focus({ preventScroll: true });
         add([ ...event.dataTransfer.files ]);
+        // the other window may still be in front: his time starts anew
+        setAway(document.hasFocus() ? undefined : { isAdding: true });
       } }
       onFocus = { () => {
-        clearTimeout(awayRef.current);
-        awayRef.current = undefined;
-        setIsDone(undefined);
+        setAway(undefined);
+        stayIn(name);
       } }>
       <Textarea
         ref = { lineRef }
@@ -128,7 +102,10 @@ export const WordLine = (props: WordLineProps) => {
           'well min-h-11 resize-none rounded-xl px-3 py-3',
           isOver && 'outline-2 outline-offset-2 outline-ring outline-dashed',
         ) }
-        onChange = { (event) => typeLine(name, about, event.target.value) }
+        onChange = { (event) => {
+          forgetRefusals(name);
+          typeLine(name, about, event.target.value);
+        } }
         onKeyDown = { (event) => {
           if (event.key === 'Escape') event.currentTarget.blur();
           if (
@@ -139,8 +116,9 @@ export const WordLine = (props: WordLineProps) => {
             return;
           event.preventDefault();
           if (event.repeat) return;
+          const isSaid = !isEmpty(draftOf(name)) || isAdding(name);
           event.currentTarget.blur();
-          setIsDone('entered');
+          if (isSaid) props.onEnter?.();
         } }
         onPaste = { (event) => {
           const files = pastedFiles(event.clipboardData);
@@ -157,19 +135,7 @@ export const WordLine = (props: WordLineProps) => {
           lineRef.current?.focus({ preventScroll: true });
         } }
       />
-      { refusals.length > 0 ? (
-        <ul className = 'px-1.5 text-sm text-destructive' role = 'alert'>
-          { refusals.map((refusal, index) => {
-            return (
-              // two files may have one name
-              // oxlint-disable-next-line react/no-array-index-key
-              <li key = { index } className = 'wrap-anywhere select-text'>
-                { refusal }
-              </li>
-            );
-          }) }
-        </ul>
-      ) : null }
+      <Refusals name = { name } />
       <p className = 'px-1.5 text-xs text-muted-foreground' id = { hintId }>
         { isOver
           ? 'drop your picture here'
@@ -181,8 +147,39 @@ export const WordLine = (props: WordLineProps) => {
   );
 };
 
-/** time to find a picture in another window; then what he typed is saved as if he had left the line */
+/** what was not added to a line, and why */
+export const Refusals = (props: { name: string }) => {
+  const { refusals } = useAdding(props.name);
+  if (refusals.length === 0) return null;
+
+  return (
+    <ul className = 'px-1.5 text-sm text-destructive' role = 'alert'>
+      { refusals.map((refusal, index) => {
+        return (
+          // two files may have one name
+          // oxlint-disable-next-line react/no-array-index-key
+          <li key = { index } className = 'wrap-anywhere select-text'>
+            { refusal }
+          </li>
+        );
+      }) }
+    </ul>
+  );
+};
+
+/** time to find a picture in another window */
 const AWAY_MS = 30_000;
+
+/** another tab may have the same line open, and he types on there: then the words are that one's to save */
+const isStillOurs = (name: string, away: Away) =>
+  away.isAdding === true || draftOf(name)?.key === away.key;
+
+/** how the line stood when he went to another window */
+interface Away {
+  /** what he dropped from there is changing it */
+  isAdding?: true;
+  key?:      string | undefined;
+}
 
 interface WordLineProps {
   about:       Omit<Draft, 'key' | 'pictures' | 'text'>;

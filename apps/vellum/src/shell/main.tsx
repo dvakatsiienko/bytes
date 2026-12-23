@@ -18,7 +18,7 @@ darkQuery.addEventListener('change', applyTheme);
 
 // a store that is blocked or gone has nothing to sweep
 sweepPictures().catch(() => {});
-guardDrops();
+guardDrops(window);
 
 const RootCrash = () => {
   devCrash('root');

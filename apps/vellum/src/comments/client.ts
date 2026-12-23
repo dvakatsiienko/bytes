@@ -3,6 +3,7 @@ import type {
   CommentView,
   CommentWrite,
 } from '../../wire/index.ts';
+import { forgetRefusals, isPutOff } from '@/comments/adding.ts';
 import type { Draft } from '@/comments/drafts.ts';
 import {
   calledIn,
@@ -52,8 +53,16 @@ export const useWriteComment = (job: string) => {
 
   /** the words of a line, once it is left; false for an empty one, which says nothing */
   const saveLine = (name: string, kind?: Draft[ 'kind' ], saw?: number) => {
+    if (
+      isPutOff(name, {
+        do:    () => saveLine(name, kind, saw),
+        isEnd: kind === 'resolve',
+      })
+    )
+      return true;
     const typed = draftOf(name);
     if (!typed) return false;
+    forgetRefusals(name);
     if (isEmpty(typed)) {
       dropDraft(name);
 

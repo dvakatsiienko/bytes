@@ -4,19 +4,27 @@ import { useSyncExternalStore } from 'react';
  * Files dragged over the page. Without this the browser leaves the page for a
  * file that lands beside the line, and every word not saved yet goes with it.
  */
-export const guardDrops = () => {
-  window.addEventListener('dragover', (event) => {
-    if (!hasFiles(event.dataTransfer)) return;
+export const guardDrops = (view: Document | Window) => {
+  const handleOver = (event: Event) => {
+    const { dataTransfer } = event as DragEvent;
+    if (!hasFiles(dataTransfer)) return;
     turn(true);
     // a line took it
     if (event.defaultPrevented) return;
     event.preventDefault();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = 'none';
-  });
-  window.addEventListener('drop', (event) => {
-    if (hasFiles(event.dataTransfer)) event.preventDefault();
+    if (dataTransfer) dataTransfer.dropEffect = 'none';
+  };
+  const handleDrop = (event: Event) => {
+    if (hasFiles((event as DragEvent).dataTransfer)) event.preventDefault();
     turn(false);
-  });
+  };
+  view.addEventListener('dragover', handleOver);
+  view.addEventListener('drop', handleDrop);
+
+  return () => {
+    view.removeEventListener('dragover', handleOver);
+    view.removeEventListener('drop', handleDrop);
+  };
 };
 
 /** he holds files over the page right now, so every line shows that it takes them */
