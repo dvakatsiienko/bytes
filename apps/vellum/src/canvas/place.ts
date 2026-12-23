@@ -124,7 +124,8 @@ export const closedOver = (
 
 /**
  * The part that stays where he sees it while others move aside: the one nearest to the middle of his window. One an edit put
- * elsewhere is no hold, since that is a change he is meant to see.
+ * elsewhere is no hold, since that is a change he is meant to see. In a level it is one of that level's, also when a dig laid
+ * them all out anew, and the level's own corner while it holds none: what stands beside it is what moves aside.
  */
 export const holdOf = (
   before: { file: Parts; rects: ReadonlyMap<string, Rect> },
@@ -136,20 +137,47 @@ export const holdOf = (
       Math.max(x - middle.x, 0, middle.x - x - w),
       Math.max(y - middle.y, 0, middle.y - y - h),
     );
-  let hold: string | undefined;
-  let least = Number.POSITIVE_INFINITY;
-
-  for (const [ id, rect ] of before.rects) {
-    // a section grows, so its corner says nothing of what he looks at
-    const away = far(rect) + (kindOf(id) === 'section' ? SECTION_LAST : 0);
-    if (away >= least || !now.rects.has(id)) continue;
+  const isPutElsewhere = (id: string) => {
     const [ was, is ] = [ placeOf(before.file, id), placeOf(now.file, id) ];
-    if (was[ 0 ] !== is[ 0 ] || was[ 1 ] !== is[ 1 ]) continue;
-    least = away;
-    hold = id;
-  }
 
-  return hold;
+    return was[ 0 ] !== is[ 0 ] || was[ 1 ] !== is[ 1 ];
+  };
+  const nearest = (ids: readonly string[]) => {
+    let hold: string | undefined;
+    let least = Number.POSITIVE_INFINITY;
+
+    for (const id of ids) {
+      const rect = before.rects.get(id);
+      // a section grows, so its corner says nothing of what he looks at
+      const away =
+        (rect ? far(rect) : least) +
+        (kindOf(id) === 'section' ? SECTION_LAST : 0);
+      if (away >= least) continue;
+      least = away;
+      hold = id;
+    }
+
+    return hold;
+  };
+  const both = [ ...before.rects.keys() ].filter((id) => now.rects.has(id));
+  const still = (ids: readonly string[]) =>
+    ids.filter((id) => !isPutElsewhere(id));
+  const level = both
+    .filter(
+      (id) =>
+        isLevel(before.file.get(id)) &&
+        far(before.rects.get(id) as Rect) === 0 &&
+        !isPutElsewhere(id),
+    )
+    .toSorted((a, b) => depthOf(before.file, b) - depthOf(before.file, a))[ 0 ];
+  if (level === undefined) return nearest(still(both));
+  const own = both.filter((id) =>
+    levelsAround(before.file, id).includes(level),
+  );
+  const stays = still(own);
+
+  // one that is elsewhere was moved; more than one, and all of it was laid out anew
+  return nearest(own.length - stays.length > 1 ? own : stays) ?? level;
 };
 const SECTION_LAST = 1e9;
 

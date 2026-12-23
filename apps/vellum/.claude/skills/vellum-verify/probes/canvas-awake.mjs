@@ -469,6 +469,25 @@ try {
     comments,
     now(),
   );
+  // and once his hands rested a moment they are the page's again
+  await rest(1000);
+  js(() => {
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        bubbles:    true,
+        cancelable: true,
+        key:        'Enter',
+      }),
+    );
+  });
+  const { words } = await until(
+    async () =>
+      (await (await fetch(canvas)).json()).comments.find(
+        (one) => one.number === number,
+      ),
+    (one) => one.words.length === 2,
+  );
+  check('a second of rest later his Enter ticks it', words.length === 2, words);
 } catch (error) {
   check(
     'the check itself ran to its end',

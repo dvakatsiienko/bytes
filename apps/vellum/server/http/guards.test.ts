@@ -41,6 +41,17 @@ describe('isTrustedRequest', () => {
     ).toBe(false);
   });
 
+  it('gives a board in a tab no worker, which would see every other board’s seal', () => {
+    const headers = { host: 'boards.localhost:5181' };
+    expect(isTrustedRequest({ headers, method: 'GET' })).toBe(true);
+    expect(
+      isTrustedRequest({
+        headers: { ...headers, 'service-worker': 'script' },
+        method:  'GET',
+      }),
+    ).toBe(false);
+  });
+
   it('takes no write from a board, in a frame or in a tab', () => {
     const write = (host: string, origin: string) =>
       isTrustedRequest({

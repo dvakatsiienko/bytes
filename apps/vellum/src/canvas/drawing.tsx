@@ -11,7 +11,6 @@ import type { ReactFlowInstance } from '@xyflow/react';
 import { Background, ConnectionMode, ReactFlow } from '@xyflow/react';
 
 import {
-  insideOf,
   levelsAround,
   linesIn,
   rectsOf,
@@ -104,8 +103,18 @@ export const Drawing = (props: DrawingProps) => {
   );
   const stored = useOpenLevels(name, drawing);
   const needed = neededFor(file, target, isByLink()).join(' ');
-  const openIds =
-    picture?.open.join(' ') ?? [ ...stored, needed ].join(' ').trim();
+  /** what the path needed is stored by now: from then on it is open or closed as his other tabs say, but never over a comment */
+  const [ kept, setKept ] = useState('');
+  const openIds = (
+    picture?.open ?? [
+      ...new Set([
+        ...stored,
+        ...(needed === kept && !opened && !line ? [] : needed.split(' ')),
+      ]),
+    ]
+  )
+    .filter(Boolean)
+    .join(' ');
   const open = useMemo(
     () => new Set(openIds === '' ? [] : openIds.split(' ')),
     [ openIds ],
@@ -324,6 +333,7 @@ export const Drawing = (props: DrawingProps) => {
     const more = needed.split(' ').filter((id) => id && !now.includes(id));
     if (!picture && more.length > 0)
       keepOpenLevels(name, drawing, [ ...now, ...more ]);
+    setKept(needed);
   });
   useEffect(() => keepNeeded(), [ needed ]);
 
@@ -481,7 +491,7 @@ export const Drawing = (props: DrawingProps) => {
         const rect = selected === undefined ? undefined : rects.get(selected);
         if (props.onPoint && selected !== undefined && !isTaken) {
           event.preventDefault();
-          const box = boxOf(parts, rects, routes, selected);
+          const box = boxOf(parts, rects, routes, lit ?? selected);
 
           return box && props.onPoint({ at: box, spot: { part: selected } });
         }
@@ -587,15 +597,18 @@ export const Drawing = (props: DrawingProps) => {
     goalRef.current = undefined;
   };
   const hasLevels = useMemo(() => [ ...file.values() ].some(isLevel), [ file ]);
-  const holds = useMemo(
-    () =>
-      new Map(
-        [ ...file ].flatMap(([ id, part ]) =>
-          isLevel(part) ? [ [ id, insideOf(file, id).length ] as const ] : [],
-        ),
+  /** what he will see in each once it is open */
+  const holds = useMemo(() => {
+    const held = Map.groupBy(file.values(), (part) =>
+      isPlaced(part) ? part.in : undefined,
+    );
+
+    return new Map(
+      [ ...file ].flatMap(([ id, part ]) =>
+        isLevel(part) ? [ [ id, held.get(id)?.length ?? 0 ] as const ] : [],
       ),
-    [ file ],
-  );
+    );
+  }, [ file ]);
   /** the open comments that are away in each closed level */
   const said = useMemo(() => {
     const counts = new Map<string, number>();
@@ -993,8 +1006,9 @@ const spotAt = (
   if (id !== undefined && section === undefined) return { part: id };
   const corner = section === undefined ? undefined : rects.get(section);
   const [ left, top ] = seen.fileAt(section, [
-    x - (corner?.x ?? 0),
-    y - (corner?.y ?? 0),
+    // the last px before what stands aside is still on this side of it
+    Math.floor(x - (corner?.x ?? 0)),
+    Math.floor(y - (corner?.y ?? 0)),
   ]);
 
   return {

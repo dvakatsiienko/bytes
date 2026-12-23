@@ -256,7 +256,8 @@
   - then it reads «ready» at once, his words in the line go with it, and it goes with the next send; the same press takes it back, with no trace while no agent was told
   - and a hold of 1.1 s, or ⌘Enter, sends it at once; a hold let go late does nothing
   - and where the agent proposed nothing, a tick on words of his, typed with it or said before, reads «answered» on the page, and the agent is told to do what they say
-  - and «replay», key `a`, asks for another round, with his words or none; the agent's next question stands under the same number, with its own pick, and what he said to the one before is no answer to it
+  - and where the agent proposed nothing the tick reads «yes» until he writes words
+  - and «replay», key `a`, asks for another proposal, with his words or none; the agent's next question stands under the same number, with its own pick, and what he said to the one before is no answer to it
   - and what he says on one an agent resolved opens it again for an agent, ticked or not
   - and words he left in the line with no tick stay there, on one he ticked before too, through a reload too, and its row says «words, not ticked» and the bar names it, «not ticked: your words on #3», under the asks and on a drawing too: no file has them, the comment still waits for him, and no send takes them
   - and the next one that waits for him opens by itself, and a press in the first 0.4 s of that one, or of the list, answers and resolves nothing, nor one that comes that soon after the agent said more: his words stay in the line
@@ -321,7 +322,8 @@
   - given a map of nine tiles, two of them levels
   - when an agent runs `vellum canvas <name> dig <level> <file>`
   - then the parts of the file stand in that level, in one edit and one `undo`, and the answer has their ids and the link that opens it; a name that is an id there means that part, which keeps its id, place, link and comments; what the file leaves out stays and is named, and `gone b4` takes one away
-  - and a tenth part in the top view or in a level is refused by `draw` and `dig`, by name; a single edit only says so
+  - and a tenth part in the top view, a level or a section of such a drawing is refused by `draw` and `dig`, by name; a single edit only says so
+  - and a dig is not taken back while a later part sits in it or a later arrow ends on it: the answer names that one
   - when he presses a closed level, or `⏎` on it
   - then it opens, the others move aside and none lies on another, and it closes by its key, by `x`, or all of them by `⇧ x`; every place is the old one then, and the file never changed by a byte
   - and what is open stays open through a reload, a zoom and an edit, in every tab of this browser, and no agent sees it
@@ -329,7 +331,7 @@
   - and a link to a part, an arrow or a comment in it opens what it needs; a level with a comment he has open, or writes, stays open and says why
   - and a dig into a closed one changes its count alone; into an open one the part at the middle of his window stays within 2 px
   - and with nine levels of nine open and all in sight their titles are 11 px or more
-  - and `picture` shows the levels closed, `picture <level>` that one open; `check` looks at them closed and open; in a drawing with levels a move onto another part is refused
+  - and `picture` shows the levels closed, `picture <level>` that one open; `check` looks at them closed and open; in a drawing with levels a place on another part is refused, a part that leaves a level with no place gets a free one, and a level that stops being one moves what stands beside it aside
   - decision: the file has the closed places alone, so opening writes nothing (clio, 2026-12-23)
 - ✅ a drawing changed by hand is tidied
   - given parts added, reworded and moved by single edits
