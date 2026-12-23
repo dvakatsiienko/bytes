@@ -183,7 +183,8 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
         const { behind: _behind, refused: _refused, ...rest } = one;
         // one that only waited was never told of anything
         const again = how(isStopped(one) ? withoutSaw(rest) : rest);
-        if (again) keep(again);
+        if (again)
+          keep(one.place === press.place ? again : notOverLater(again));
         else forget(one);
       }
       tell();
@@ -230,7 +231,7 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
         if (one.place === press.place || one.call === 'send') {
           thrown.push(one);
           forget(one);
-        } else keep(rest);
+        } else keep(notOverLater(rest));
       }
       tell();
       wake();
@@ -249,21 +250,8 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
       wake();
 
       return () => {
-        for (const one of thrown) {
-          const isLate =
-            !isStopped(one) &&
-            subjectsOf(one).some(
-              (subject) => (landedOf(one.job)[ subject ] ?? '') > one.place,
-            );
-          keep(
-            isLate
-              ? {
-                  ...one,
-                  refused: 'what you pressed there later is saved already',
-                }
-              : one,
-          );
-        }
+        for (const one of thrown)
+          keep(isStopped(one) ? one : notOverLater(one));
         tell();
         wake();
       };
@@ -298,6 +286,14 @@ const noteLanded = (press: Press) => {
   }
 };
 const LANDED = 'landed-press/';
+
+/** one that stood still while a later one on the same thing landed: it asks him first, or old words lie over new ones */
+const notOverLater = (press: Press): Press =>
+  subjectsOf(press).some(
+    (subject) => (landedOf(press.job)[ subject ] ?? '') > press.place,
+  )
+    ? { ...press, refused: 'what you pressed there later is saved already' }
+    : press;
 
 const storedPresses = () => {
   try {

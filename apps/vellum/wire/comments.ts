@@ -348,10 +348,11 @@ type Standing = Pick<
   'asker' | 'isOwed' | 'isUnsent' | 'spot' | 'words'
 >;
 
-/** his word there is for the agent that asked and for nobody else; on a canvas there is no designer to tell it from */
+/** his word there is for the agent that asked and for nobody else: the designer has no part in it. On a canvas there is no designer to tell it from */
 export const isForAsker = (comment: Standing) =>
   comment.spot === undefined &&
   !comment.isOwed &&
+  comment.words.every(({ by }) => by !== 'designer') &&
   isAnswerToOther(comment, 'designer');
 
 /** the one rule for what a send takes: the count, the check, the send and the page all ask here */

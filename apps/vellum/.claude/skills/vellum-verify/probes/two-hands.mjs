@@ -470,7 +470,7 @@ const parts = {
     appendFileSync(join(job, 'replies/comments.jsonl'), `${ now }\n`);
     await start();
     const refused = await until(unsaved, (text) => text.includes('not done'));
-    await pressButton('throw away the first one alone');
+    await pressButton('throw away the first one and the send');
     await rest(200);
     const gone = waiting();
     await pressButton('undo');
@@ -498,6 +498,105 @@ const parts = {
       refused,
       unsaved(),
       read('comments.jsonl').split('\n').slice(-3),
+    );
+  },
+
+  // what he did later stays on top, and words of a tab that is gone stay in sight
+  async later() {
+    const answerTwo = async (pick, note) => {
+      await move('/ask/2');
+      await rest(900);
+      key(pick);
+      await rest(300);
+      js(() => document.querySelector('[data-open] textarea').focus());
+      type(note);
+      await rest(200);
+      ab('click', TICK);
+      await rest(600);
+    };
+    const last = () =>
+      read('round-1.jsonl')
+        .split('\n')
+        .findLast((one) => one.includes('"ask-2"')) ?? '';
+
+    for (const [ index, [ way, button ]] of [
+      [ 'the first one goes', 'throw away the first one alone' ],
+      [ 'all are pressed again', 'press them again' ],
+    ].entries()) {
+      const asked = await opened(`is it round, ${ way }?`, 'designer', {
+        pick: 'yes',
+      });
+      await go(`/comment/${ asked }`, `[data-comment="${ asked }"] [data-tick]`);
+      await rest(500);
+      await stop();
+      await rest(500);
+      key('Enter');
+      await rest(600);
+      await answerTwo('1', `old ${ index }`);
+      const now = JSON.stringify({
+        at:      new Date().toISOString(),
+        author:  'designer',
+        asks:    { pick: 'no' },
+        comment: asked,
+        id:      crypto.randomUUID(),
+        kind:    'reply',
+        text:    'or square?',
+      });
+      appendFileSync(join(job, 'replies/comments.jsonl'), `${ now }\n`);
+      await start();
+      await until(unsaved, (text) => text.includes('not done'));
+      await move('/ask/1');
+      await rest(900);
+      await answerTwo('2', `new ${ index }`);
+      await until(last, (text) => text.includes(`new ${ index }`));
+      await pressButton(button);
+      await rest(1500);
+      check(
+        `an older answer never lies over his later one: ${ way }`,
+        last().includes(`new ${ index }`) && unsaved().includes(`old ${ index }`),
+        last(),
+        unsaved(),
+      );
+      js(() => {
+        for (const key of Object.keys(localStorage))
+          if (key.startsWith('unsent-press/')) localStorage.removeItem(key);
+      });
+    }
+
+    const own = await opened('my own words', 'dima');
+    await go(`/comment/${ own }`, `[data-comment="${ own }"]`);
+    const [ his ] = tabs();
+    await pressButton('reword');
+    await rest(300);
+    type(' and half');
+    await rest(300);
+    ab('tab', 'new', `${ page }/ask/1`);
+    await rest(700);
+    const other = tabs().find((tab) => tab !== his);
+    ab('tab', his);
+    ab('tab', 'close', his);
+    ab('tab', other);
+    await go(`/comment/${ own }`, `[data-comment="${ own }"] textarea`);
+    inLine(own);
+    ab('press', 'Escape');
+    await rest(500);
+    const kept = lineOf(own);
+    key('j');
+    await rest(700);
+    const listed = left();
+    await go(`/comment/${ own }`, `[data-comment="${ own }"] textarea`);
+    inLine(own);
+    ab('press', 'Enter');
+    await rest(900);
+    check(
+      'new words of a tab that is gone stay in sight, and Enter saves them once',
+      kept === 'my own words and half' &&
+        listed.includes('my own words and half') &&
+        count(read('comments.jsonl'), 'my own words and half') === 1 &&
+        !left().includes('and half'),
+      kept,
+      listed,
+      left(),
     );
   },
 };

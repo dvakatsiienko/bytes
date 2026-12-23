@@ -79,7 +79,7 @@ export const Panel = (props: PanelProps) => {
       </nav>
       { props.job.brokenReplies.length > 0 ? (
         <p className = 'px-5.5 pt-3 text-sm text-destructive' role = 'alert'>
-          an answer of yours cannot be read:{ ' ' }
+          a line of what was said cannot be read:{ ' ' }
           { props.job.brokenReplies.join(', ') }
         </p>
       ) : null }

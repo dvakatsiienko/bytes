@@ -430,6 +430,8 @@ const Answer = (
           name = { reword }
           placeholder = 'your comment'
           onLeave = { () => {
+            // words of a tab that is gone stay in sight until he saves them or goes on
+            if (!isTypedHere(reword)) return;
             save();
             setIsRewording(false);
           } }

@@ -46,6 +46,7 @@ export const UnsavedPresses = (props: {
 
   const groupListJSX = refused.map((press) => {
     const group = groupOf(unsaved, press);
+    const hasSend = group.some(({ call }) => call === 'send');
     // no press on a question that is gone ever lands
     const place =
       press.call === 'answer' ? props.placeOf?.(press.body) : 'here';
@@ -115,11 +116,13 @@ export const UnsavedPresses = (props: {
               variant = 'ghost'
               onClick = { () =>
                 offerUndo(
-                  `thrown away: ${ press.says }`,
+                  `thrown away: ${ press.says }${ hasSend ? ', and the send behind it' : '' }`,
                   outbox.throwAwayAlone(press),
                 )
               }>
-              throw away the first one alone
+              { hasSend
+                ? 'throw away the first one and the send'
+                : 'throw away the first one alone' }
             </Button>
           ) : null }
           <Button size = 'sm' variant = 'ghost' onClick = { () => throwAway(press) }>

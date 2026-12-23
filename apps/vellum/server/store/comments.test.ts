@@ -532,6 +532,14 @@ it('leaves his answer to another agent out of every send', async () => {
     (await readHandedOver(job, 'h2')).comments.map(({ number }) => number),
     (await claimJobComments(job, 'clio')).comments[ 0 ]?.number,
   ]).toEqual([ 0, [ 2 ], 1 ]);
+  // the designer asked first, so it hears him whoever asked on in the middle
+  await writeJobComments(job, 'designer', [ opening('A or B?') ]);
+  await say('clio', 'reply', 3, 'and which blue?');
+  await say('dima', 'reply', 3, 'B, the dark one');
+  await sendToDesigner(job, 'h3');
+  expect((await readHandedOver(job, 'h3')).comments).toMatchObject([
+    { number: 3 },
+  ]);
 });
 
 it('keeps news for the designer when another agent says one word more', async () => {
