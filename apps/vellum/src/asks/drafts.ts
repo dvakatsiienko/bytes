@@ -10,6 +10,7 @@ import { createDrafts } from '@/drafts';
 const notes = createDrafts<Draft>('unsaved-notes');
 
 export const useDrafts = notes.use;
+export const useIsKept = notes.useIsKept;
 export const draftOf = notes.get;
 export const dropDraft = notes.drop;
 export const settleDraft = notes.settle;

@@ -1,9 +1,12 @@
 import { useSyncExternalStore } from 'react';
 
+import { createDisk } from '../disk/index.ts';
+
 /**
  * Words typed and not saved yet, kept in the browser from the first key until
  * the server has them: a reload, Back or a dead server finds them here, and all
- * tabs share them.
+ * tabs share them. With no room in localStorage they go to IndexedDB, which has
+ * room of its own; when that takes none either, the page says so beside the line.
  */
 export const createDrafts = <
   Draft extends { key: string; pictures?: readonly string[]; text: string },
@@ -17,6 +20,14 @@ export const createDrafts = <
   /** what this page changed and could not store: it stands over what is stored, by name */
   const ahead = new Map<string, Draft | undefined>();
   const listeners = new Set<() => void>();
+  /** neither store took what he typed last: it lives as long as this page does */
+  let isKept = true;
+  /** the names with a line on the disk; one undefined there was thrown away since localStorage had room */
+  const spilled = new Set<string>();
+  let writes = Promise.resolve();
+  const tell = () => {
+    for (const listener of listeners) listener();
+  };
 
   const withAhead = (stored: Drafts): Drafts =>
     Object.fromEntries(
@@ -49,11 +60,58 @@ export const createDrafts = <
       localStorage.setItem(storeKey, text);
       raw = text;
       ahead.clear();
+      isKept = true;
+      if (spilled.size > 0) writes = writes.then(clear);
     } catch {
-      // full or blocked: the words stay in this page until they are saved
+      writes = writes.then(spill);
     }
+    tell();
+  };
 
-    for (const listener of listeners) listener();
+  /** in turn, so an older word never lands on a newer one; what was typed meanwhile goes with the first that runs */
+  const spill = async () => {
+    const lines = [ ...ahead ];
+    if (lines.length === 0) return;
+    try {
+      for (const [ name, draft ] of lines) {
+        spilled.add(name);
+        await onDisk('readwrite', (store) =>
+          store.put(draft ?? null, [ storeKey, name ]),
+        );
+      }
+      isKept = true;
+    } catch {
+      isKept = ahead.size === 0;
+    }
+    tell();
+  };
+
+  /** localStorage has them all again */
+  const clear = async () => {
+    for (const name of spilled) {
+      if (ahead.has(name)) continue;
+      spilled.delete(name);
+      await onDisk('readwrite', (store) =>
+        store.delete([ storeKey, name ]),
+      ).catch(() => {});
+    }
+  };
+
+  /** what an earlier page had no room for */
+  const takeBack = async () => {
+    const names = (await onDisk('readonly', (store) =>
+      store.getAllKeys(IDBKeyRange.bound([ storeKey ], [ storeKey, []])),
+    )) as [string, string][];
+    const lines: [string, Draft | undefined][] = [];
+
+    for (const [ , name ] of names) {
+      const draft = (await onDisk('readonly', (store) =>
+        store.get([ storeKey, name ]),
+      )) as Draft | null | undefined;
+      spilled.add(name);
+      if (!ahead.has(name)) lines.push([ name, draft ?? undefined ]);
+    }
+    if (lines.length > 0) change(...lines);
   };
 
   const subscribe = (listener: () => void) => {
@@ -76,6 +134,13 @@ export const createDrafts = <
   const drop = (name: string) => change([ name, undefined ]);
 
   load();
+  // blocked: there is nothing to take back
+  if ('indexedDB' in globalThis) {
+    writes = takeBack().catch(() => {});
+    window.addEventListener('beforeunload', (event) => {
+      if (!isKept) event.preventDefault();
+    });
+  }
 
   return {
     drop,
@@ -106,9 +171,18 @@ export const createDrafts = <
       load();
       if (drafts[ name ]?.key === saved.key) drop(name);
     },
-    use: () => useSyncExternalStore(subscribe, () => drafts),
+    use:       () => useSyncExternalStore(subscribe, () => drafts),
+    /** false: a reload takes what he typed last */
+    useIsKept: () => useSyncExternalStore(subscribe, () => isKept),
   };
 };
+
+/** beside a line with words that no store took */
+export const NOT_KEPT =
+  'your browser has no room to keep these words: a reload loses them. Save them with Enter, or copy them';
+
+// it outlives the app's name, so the name is not in it
+const onDisk = createDisk('unsaved-words', 'words');
 
 const parsed = (text: string): object => {
   try {

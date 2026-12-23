@@ -295,22 +295,34 @@ export const waitingThreads = (log: Log, { current, locked }: ThreadsOfAsks) =>
         toldOf(log, thread)?.ready === true),
   );
 
+const isUnticked = (
+  thread: Thread,
+  { current }: Pick<ThreadsOfAsks, 'current'>,
+) => current.has(thread) && !standingOf(thread.replies).ready;
+
+/** a note alone took the answer back, and no note goes without a tick: a line with no words has to tell it */
+export const isTakenBackByNote = (
+  log: Log,
+  thread: Thread,
+  asks: Pick<ThreadsOfAsks, 'current'>,
+) => {
+  const last = stagedOf(log, thread).at(-1);
+
+  return (
+    isUnticked(thread, asks) && last?.kind === 'answer' && last.note !== ''
+  );
+};
+
 /** what a handover takes of one: an answer taken back goes without the notes under it, which are in his line again */
 export const takenFrom = (
   log: Log,
   thread: Thread,
-  { current }: Pick<ThreadsOfAsks, 'current'>,
+  asks: Pick<ThreadsOfAsks, 'current'>,
 ) => {
   const staged = stagedOf(log, thread);
 
-  return current.has(thread) && !standingOf(thread.replies).ready
-    ? staged.filter(
-        (reply, index) =>
-          // the last one is what takes it back, and an older build put a note in it
-          index === staged.length - 1 ||
-          reply.kind !== 'answer' ||
-          reply.note === '',
-      )
+  return isUnticked(thread, asks)
+    ? staged.filter((reply) => reply.kind !== 'answer' || reply.note === '')
     : staged;
 };
 

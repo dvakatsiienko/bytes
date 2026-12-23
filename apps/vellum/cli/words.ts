@@ -12,15 +12,21 @@ export const describeHandover = (
   jobDir: string,
 ) => {
   const given = new Set(parts.flatMap((part) => part.replies));
+  const at = log.handovers.findIndex(({ id }) => id === parts[ 0 ]?.id);
+  const givenBefore = new Set(
+    log.handovers.slice(0, Math.max(at, 0)).flatMap(({ replies }) => replies),
+  );
   const answers = log.threads.flatMap((thread) => {
     const last = thread.replies.findLastIndex((reply) => given.has(reply.id));
     if (last === -1) return [];
     const now = standingOf(thread.replies.slice(0, last + 1));
+    // a note of his line that no handover took says nothing of what the designer knows
+    const first = thread.replies.findIndex((reply) => given.has(reply.id));
+    const told = thread.replies.findLastIndex(
+      (reply, index) => index < first && givenBefore.has(reply.id),
+    );
     const before = standingOf(
-      thread.replies.slice(
-        0,
-        thread.replies.findIndex((reply) => given.has(reply.id)),
-      ),
+      thread.replies.slice(0, told === -1 ? first : told + 1),
     );
     const replies = thread.replies.filter((reply) => given.has(reply.id));
     const { ready } = now;

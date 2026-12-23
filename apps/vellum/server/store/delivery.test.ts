@@ -115,8 +115,38 @@ describe('a handover', () => {
     await sendToDesigner(job);
     expect(await theyHave()).toBeUndefined();
     expect((await printed())[ 1 ]).toContain(
-      'ask-1@2: taken back, open again — x or y?\n    note: not this',
+      'ask-1@2: taken back, open again — x or y?',
     );
+    expect((await printed())[ 1 ]).not.toContain('not this');
+  });
+
+  it('leaves a note with no tick on an answer it told of, and gives it once, ticked', async () => {
+    await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
+    await sendToDesigner(job);
+    await writeAnswer(job, { id: 'ask-1', note: 'left', pick: null });
+    await writeAnswer(job, {
+      id:      'ask-2',
+      isReady: true,
+      note:    '',
+      pick:    0,
+      sendNow: true,
+    });
+    const left = (await firstAsk())?.answer?.notes ?? [];
+    expect(left).toMatchObject([{ isSent: false, text: 'left' }]);
+    await writeAnswer(job, {
+      id:      'ask-1',
+      isReady: true,
+      note:    'left and edited',
+      over:    left.map(({ id }) => id),
+      pick:    null,
+    });
+    const [ , second, third ] = await printed();
+    expect(second).toContain('ask-1@2: taken back, open again');
+    expect(second).not.toContain('note:');
+    expect(third).toContain(
+      'ask-1@3: «x» — x or y?\n    note: left and edited',
+    );
+    expect(third?.split('note:')).toHaveLength(2);
   });
 
   it('says nothing of an answer unticked and ticked again', async () => {

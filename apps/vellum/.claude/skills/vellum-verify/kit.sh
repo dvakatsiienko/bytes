@@ -344,8 +344,8 @@ case "${1:-}" in
     while [ $(($(date +%s) - sent)) -lt 5 ] && ! grep -q 'send to designer' "${log}"; do sleep 0.2; done
     sleep 0.6
     after=$(agent-browser get text 'aside output' | tr '\n' ' ')
-    [ "${waited}" = 1 ] && [[ "${bar}" == *'0 of 1 ready, 1 taken back, not sent'* ]] && grep -q 'handed over (send to designer): 0 answers, 1 still open' "${log}" && grep -q 'ask-1@3: taken back' "${log}" && grep -q 'note: after the handover' "${log}" && [[ "${after}" == *' the designer at '* ]] \
-      && pass 'send all: an answer taken back by a note waits («1 taken back, not sent»); the button hands it over with the note as one block, and the bar says it is with the designer, and when' \
+    [ "${waited}" = 1 ] && [[ "${bar}" == *'0 of 1 ready, 1 taken back, not sent'* ]] && grep -q 'handed over (send to designer): 0 answers, 1 still open' "${log}" && grep -q 'ask-1@3: taken back' "${log}" && ! grep -q 'note: after the handover' "${log}" && [[ "${after}" == *' the designer at '* ]] \
+      && pass 'send all: an answer taken back by a note waits («1 taken back, not sent»); the button tells it as one block, and the note with no tick stays, and the bar says it is with the designer, and when' \
       || fail 'send all' "handovers before the press ${waited}, bar «${bar}», log $(tr '\n' ' ' < "${log}" | cut -c1-200)"
 
     # ticked again: the last open ask, so the round goes once more
@@ -368,9 +368,9 @@ case "${1:-}" in
     # 🧭 what dima said, found again — every version of one ask, and a note by one of its words
     versions=$(cd "${app}" && node cli/vellum.ts replies "${job}" --ask ask-1)
     found=$(cd "${app}" && node cli/vellum.ts replies "${job}" --search 'FIRST note')
-    [ "$(grep -cE '^  [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}  ' <<< "${versions}")" = 5 ] && grep -q reopened <<< "${versions}" \
+    [ "$(grep -cE '^  [0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}  ' <<< "${versions}")" = 6 ] && grep -q reopened <<< "${versions}" \
       && [ "$(grep -c '^ask-' <<< "${found}")" = 1 ] && [[ "${found}" == ask-2* ]] \
-      && pass 'vellum replies: ask-1 with its 5 lines and times, the reopen among them; --search finds a note of ask-2' \
+      && pass 'vellum replies: ask-1 with its 6 lines and times, the reopen among them; --search finds a note of ask-2' \
       || fail 'vellum replies' "$(tr '\n' ' ' <<< "${versions}" | cut -c1-240) · found $(head -1 <<< "${found}")"
 
     # 🧭 finished rounds are cleared — rounds 1 to 3; round 2's handover is one no wait printed

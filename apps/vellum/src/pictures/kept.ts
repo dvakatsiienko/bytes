@@ -1,4 +1,5 @@
 import { kindOfPicture, MOST_BYTES } from '../../wire/index.ts';
+import { createDisk } from '@/disk';
 
 /**
  * The pictures dima added to words that the server does not have yet. Each is
@@ -66,35 +67,8 @@ export const sweepPictures = async () => {
 };
 const WEEK_MS = 7 * 24 * 60 * 60_000;
 
-/** one call on the store, over once it is on the disk */
-const inStore = async <T>(
-  mode: IDBTransactionMode,
-  ask: (store: IDBObjectStore) => IDBRequest<T>,
-): Promise<T> => {
-  const db = await opened();
-  try {
-    return await new Promise((resolve, reject) => {
-      const change = db.transaction(STORE, mode, { durability: 'strict' });
-      const request = ask(change.objectStore(STORE));
-      change.addEventListener('complete', () => resolve(request.result));
-      change.addEventListener('abort', () => reject(change.error));
-    });
-  } finally {
-    db.close();
-  }
-};
-
-const opened = () =>
-  new Promise<IDBDatabase>((resolve, reject) => {
-    // it outlives the app's name, so the name is not in it
-    const request = indexedDB.open('added-pictures', 1);
-    request.addEventListener('upgradeneeded', () =>
-      request.result.createObjectStore(STORE),
-    );
-    request.addEventListener('success', () => resolve(request.result));
-    request.addEventListener('error', () => reject(request.error));
-  });
-const STORE = 'pictures';
+// it outlives the app's name, so the name is not in it
+const inStore = createDisk('added-pictures', 'pictures');
 
 interface Kept {
   at:   number;

@@ -5,8 +5,14 @@ import { Textarea } from '@ui/kit/components/textarea';
 import type { Answer, AskView, BoardView } from '../../wire/index.ts';
 import { hasChoice, isLocked, isSent } from '@/asks/ask-order.ts';
 import type { Draft } from '@/asks/drafts.ts';
-import { dropDraft, restoreDraft, settleDraft } from '@/asks/drafts.ts';
+import {
+  dropDraft,
+  restoreDraft,
+  settleDraft,
+  useIsKept,
+} from '@/asks/drafts.ts';
 import { TickButton } from '@/asks/tick-button';
+import { NOT_KEPT } from '@/drafts';
 import { addPress, isPressed, noteAsComment } from '@/outbox';
 import { offerUndo } from '@/undo';
 
@@ -17,6 +23,7 @@ import { offerUndo } from '@/undo';
  */
 export const NoteLine = (props: NoteLineProps) => {
   const hintId = useId();
+  const isKept = useIsKept();
   const { ask } = props;
   const hasDraft = props.line.trim() !== '';
   const canTick = hasDraft || hasChoice(ask) || props.notes.length > 0;
@@ -103,6 +110,11 @@ export const NoteLine = (props: NoteLineProps) => {
             else if (hasDraft || !isSent(ask)) props.onTick(true);
           } }
         />
+        { !isKept && hasDraft ? (
+          <p className = 'text-sm text-destructive' role = 'alert'>
+            { NOT_KEPT }
+          </p>
+        ) : null }
         <div className = 'flex items-center gap-3 empty:hidden'>
           { isComment ? null : (
             <TickButton
