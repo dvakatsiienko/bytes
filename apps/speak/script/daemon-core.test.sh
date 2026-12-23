@@ -71,7 +71,7 @@ app; plant 'enum Planted { static let planted: Int = "a word" }'; run
 is 'a core file with a wrong type fails the run' 1 "$code"
 says 'a core file with a wrong type is named' 'Planted.swift'
 
-every='row-held pill-controls unpin-leaves key-writes kokoro-queue daemon-core daemon-swap daemon-try kokoro-backup'
+every='row-held pill-controls unpin-leaves key-writes limiter kokoro-queue daemon-core daemon-swap daemon-try kokoro-backup'
 # the parts beside the core's, which run whatever changed
 picks() { "$at/daemon-test.sh" --names "$@" 2>&1 | tr '\n' ' ' | sed 's/^daemon-test //; s/ $//'; }
 # the table is a file beside: a script named in here would read as one this test covers

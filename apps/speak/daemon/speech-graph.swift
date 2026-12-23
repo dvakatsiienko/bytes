@@ -1,0 +1,69 @@
+// a voice's samples on their way out: the player, the speed stage, the limiter, the mixer. the daemon runs it on the
+// mac's output, the loudness script and a voice's own number run it into memory
+import AVFoundation
+
+final class SpeechGraph {
+    let engine: AVAudioEngine
+    let node = AVAudioPlayerNode()
+    // speed without a pitch shift, applied on playback so no engine re-renders for it
+    private let pace = AVAudioUnitTimePitch()
+    // presses down a peak it sees coming, 5 ms ahead: a sample cut flat at the top is the sound of a guitar's distortion.
+    // after the speed stage, which moves the peaks
+    private let limiter = AVAudioUnitEffect(audioComponentDescription: AudioComponentDescription(
+        componentType: kAudioUnitType_Effect, componentSubType: kAudioUnitSubType_PeakLimiter, componentManufacturer: kAudioUnitManufacturer_Apple, componentFlags: 0, componentFlagsMask: 0))
+    private let format = AVAudioFormat(standardFormatWithSampleRate: 24000, channels: 1)!
+
+    init(_ engine: AVAudioEngine) {
+        self.engine = engine
+        for unit in [node, pace, limiter] { engine.attach(unit) }
+        engine.connect(node, to: pace, format: format)
+        engine.connect(pace, to: limiter, format: format)
+        engine.connect(limiter, to: engine.mainMixerNode, format: format)
+        AudioUnitSetParameter(limiter.audioUnit, kLimiterParam_AttackTime, kAudioUnitScope_Global, 0, 0.005, 0)
+        AudioUnitSetParameter(limiter.audioUnit, kLimiterParam_DecayTime, kAudioUnitScope_Global, 0, 0.04, 0)
+        // the limiter stops at full scale, a hair over at worst: the step down keeps every peak under −1 dB
+        engine.mainMixerNode.outputVolume = 0.85
+    }
+
+    func setSpeed(_ speed: Double) {
+        pace.rate = Float(speed)
+        // at 1× the speed stage is skipped, so its buffering adds nothing to pause, resume or the first sample
+        pace.bypass = speed == 1
+    }
+
+    // s16le mono 24 kHz, pushed as hard as asked: what passes the top is the limiter's to press
+    func buffer(_ pcm: Data, gain: Double) -> AVAudioPCMBuffer {
+        let frames = pcm.count / 2
+        let gain = Float(gain)
+        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(frames))!
+        buffer.frameLength = AVAudioFrameCount(frames)
+        let out = buffer.floatChannelData![0]
+        pcm.withUnsafeBytes { raw in
+            let samples = raw.bindMemory(to: Int16.self)
+            for i in 0..<frames { out[i] = Float(Int16(littleEndian: samples[i])) / 32768 * gain }
+        }
+        return buffer
+    }
+}
+
+// what the output would get, 48 kHz mono, with no device and no sound; at 24 kHz, the limiter's own samples
+func rendered(_ pcm: Data, gain: Double, speed: Double = 1, rate: Double = 48000) throws -> [Float] {
+    let engine = AVAudioEngine()
+    let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1)!
+    try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4096)
+    let graph = SpeechGraph(engine)
+    graph.setSpeed(speed)
+    try engine.start()
+    graph.node.scheduleBuffer(graph.buffer(pcm, gain: gain), completionHandler: nil)
+    graph.node.play()
+    let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4096)!
+    // the stages' own delay comes out after the last sample
+    var left = Int((Double(pcm.count / 2) / 24000 / speed + 0.1) * rate)
+    var out: [Float] = []
+    while left > 0, try engine.renderOffline(AVAudioFrameCount(min(4096, left)), to: buffer) == .success {
+        out += UnsafeBufferPointer(start: buffer.floatChannelData![0], count: Int(buffer.frameLength))
+        left -= Int(buffer.frameLength)
+    }
+    engine.stop()
+    return out
+}
