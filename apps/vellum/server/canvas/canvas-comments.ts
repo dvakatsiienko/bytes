@@ -68,6 +68,7 @@ export const openCanvasComments = (
       const { all, fresh } = handoversOf(messages, known);
       const handovers: CanvasHandovers[ 'fresh' ] = [];
       const told = new Set<number>();
+      const named = new Set<number>();
 
       // the newest first: a comment two of them took is told once, where his last word is
       for (const handover of fresh.toReversed()) {
@@ -76,7 +77,9 @@ export const openCanvasComments = (
         );
         const isOther = ({ by }: { by: string }) =>
           by !== author && by !== DIMA;
-        const others = done.filter(({ number }) => !told.has(number));
+        const others = done.filter(
+          ({ number }) => !told.has(number) && !named.has(number),
+        );
         handovers.unshift({
           answered: doneBy(others, 'open').filter(isOther),
           comments: comments.filter(({ number }) => !told.has(number)),
@@ -84,7 +87,10 @@ export const openCanvasComments = (
           resolved: doneBy(others, 'resolved').filter(isOther),
         });
 
-        for (const { number } of [ ...comments, ...done ]) told.add(number);
+        // one that is only named as done here was not shown: an older one still brings its words
+        for (const { number } of comments) told.add(number);
+
+        for (const { number } of done) named.add(number);
       }
 
       return { all, fresh: handovers };

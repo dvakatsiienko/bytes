@@ -119,6 +119,26 @@ it('never gives the number of a part that only a hand or a parts file put there,
   expect(await open().edit({ does: 'undo', id: 'back' })).toMatchObject({
     is: 'refused',
   });
+
+  // git brings the first back, a part is deleted there, and git takes it away again
+  write(box('b4'));
+  await open().read();
+  const newer = now();
+  write(box('b1'), box('b2'));
+  await open().edit({ does: 'delete', id: 'there', part: 'b1' });
+  const older = now();
+  write(box('b4'));
+  expect(now()).toBe(newer);
+
+  for (const edit of [ undefined, 'there' ])
+    expect(
+      await open().edit({ does: 'undo', edit, id: `here-${ edit }` }),
+    ).toMatchObject({ is: 'refused' });
+  expect(now()).toBe(newer);
+  writeFileSync(file, older);
+  expect(await open().edit({ does: 'undo', id: 'there-again' })).toMatchObject({
+    is: 'saved',
+  });
 });
 
 it('gives back the last delete, once, also after a restart', async () => {

@@ -300,6 +300,32 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
     { error: 'what you meant is gone from the drawing' },
   ]);
 
+  // called with nobody there, solved by another, called again: the one who comes then is shown both, whole
+  const asks = (id: string) =>
+    says('dima', { id, kind: 'open', spot: { part: 'b1' }, text: id });
+  const [ one ] = (await asks('c-5')) as { comment: number }[];
+  await call(canvasApi('said', 'send'), { key: 'fifth' });
+  await call(canvasApi('said', 'comments/read'), { by: 'kit' });
+  await says('kit', {
+    comment: one?.comment,
+    id:      'r-8',
+    kind:    'resolve',
+    text:    'done',
+  });
+  const [ two ] = (await asks('c-6')) as { comment: number }[];
+  await call(canvasApi('said', 'send'), { key: 'sixth' });
+  const shown = (
+    await handovers([ 'one-press', 'second', 'third', 'fourth' ])
+  ).fresh.flatMap(({ comments }) => comments.map(({ number }) => number));
+  expect(shown).toContain(one?.comment);
+  expect(shown).toContain(two?.comment);
+  await says('clio', {
+    comment: two?.comment,
+    id:      'r-9',
+    kind:    'resolve',
+    text:    'done',
+  });
+
   // another drawing under the old name: nothing said on the first one sits on it, nor the other way round once git brings that one back
   const first = readFileSync(fileOf('said'), 'utf8');
   const whys = async () => (await list()).map(([ , why ]) => why);

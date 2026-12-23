@@ -18,7 +18,7 @@ import {
   readEdits,
   undoableFor,
 } from './edit-log.ts';
-import type { Edits, NewEdit } from './edit-log.ts';
+import type { EditLog, NewEdit } from './edit-log.ts';
 import { applyEdit, applyUndo, drawingOf, isIn, looseArrows } from './edit.ts';
 import type { Highest } from './edit.ts';
 import { createVersions } from './versions.ts';
@@ -100,11 +100,10 @@ export const createCanvasStore = ({
 
         return saved(now);
       }
-      const { edits } = await readEdits(log);
       const made = make(
         read.canvas,
         edit.asked,
-        edits,
+        await readEdits(log),
         await versions.highest(),
         await shapesFor(read.canvas, edit.asked),
       );
@@ -139,12 +138,12 @@ export const createCanvasStore = ({
 
   /** the edits a death left between the log and the mark land first, oldest first; the log as it is after that */
   const settled = async () => {
-    const { edits } = await readEdits(log);
-    const open = [ ...edits.values() ].filter(({ is }) => is === 'open');
+    const known = await readEdits(log);
+    const open = [ ...known.edits.values() ].filter(({ is }) => is === 'open');
 
     for (const edit of open) await land(edit, false);
 
-    return open.length > 0 ? (await readEdits(log)).edits : edits;
+    return open.length > 0 ? readEdits(log) : known;
   };
 
   return {
@@ -173,8 +172,8 @@ export const createCanvasStore = ({
       }),
     edit: (asked: CanvasEdit): Promise<Landed> =>
       inTurn(async () => {
-        const edits = await settled();
-        const known = edits.get(asked.id);
+        const logged = await settled();
+        const known = logged.edits.get(asked.id);
         if (known) {
           if (!isDeepStrictEqual(known.asked, asked))
             return {
@@ -196,7 +195,7 @@ export const createCanvasStore = ({
         const made = make(
           read.canvas,
           asked,
-          edits,
+          logged,
           await versions.highest(),
           await shapesFor(read.canvas, asked),
         );
@@ -304,10 +303,11 @@ export const shapesOf = async (
 const make = (
   canvas: Canvas,
   asked: CanvasEdit,
-  edits: Edits,
+  { drawnAbove, edits }: Pick<EditLog, 'drawnAbove' | 'edits'>,
   seen: Highest,
   shapes: Shapes,
 ): { canvas: Canvas; edit: NewEdit } | { refused: string } => {
+  const drawing = drawingOf(canvas, drawnAbove);
   if (asked.does !== 'undo') {
     const made = applyEdit(
       canvas,
@@ -320,16 +320,16 @@ const make = (
       ? made
       : {
           canvas: made.canvas,
-          edit:   { asked, changes: made.changes, part: made.part },
+          edit:   { asked, changes: made.changes, drawing, part: made.part },
         };
   }
-  const taken = undoableFor(edits, asked);
+  const taken = undoableFor(edits, asked, drawing);
   if ('refused' in taken) return taken;
   const { asked: undone, changes, part } = taken.found;
   const made = applyUndo(canvas, part, changes);
   if ('refused' in made) {
     const older =
-      asked.edit === undefined && undoableFor(edits, asked, undone.id);
+      asked.edit === undefined && undoableFor(edits, asked, drawing, undone.id);
 
     return {
       refused: `the ${ undone.does } of edit ${ undone.id } can't be taken back: ${ made.refused }${ older && 'found' in older ? `. before it was a ${ older.found.asked.does }: undo ${ older.found.asked.id }` : '' }`,
@@ -338,7 +338,7 @@ const make = (
 
   return {
     canvas: made.canvas,
-    edit:   { asked, changes: made.changes, part, undoes: undone.id },
+    edit:   { asked, changes: made.changes, drawing, part, undoes: undone.id },
   };
 };
 
