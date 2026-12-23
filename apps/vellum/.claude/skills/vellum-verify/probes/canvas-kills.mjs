@@ -3,7 +3,7 @@
  * Two writers send 10 edits each at once; the process gets SIGKILL at one of
  * five points, at a random edit; a new process gets the same edits again. Then
  * every edit is in the file once, by the number it was first told. A tidy of ten
- * parts is killed at the same points: all old places or all new. After it, a
+ * parts and a dig of nine are killed at the same points: all old or all new. After it, a
  * real git repo changes the file under the store. Writes only in its own temp
  * folder. Exit 1 on a miss.
  */
@@ -76,12 +76,26 @@ const HEAP = new Map(
     { at: [ n * 30, (n % 3) * 20 ], size: [ 240, 72 ], text: `part ${ n }` },
   ]),
 );
-const TIDY = { does: 'tidy', id: 'tidy' };
-const TIDIED = textOf(applyEdit(HEAP, TIDY, {}).canvas);
+const DIG = {
+  does: 'dig',
+  draw: Array.from({ length: 9 }, (_, n) => `box p${ n }: part ${ n }`).join('\n'),
+  id:   'dig',
+  part: 's1',
+};
+/** the edits that change many parts at once, and what each begins with */
+const LARGE = {
+  dig: {
+    edit:  DIG,
+    start: new Map([
+      [ 's1', { at: [ 0, 0 ], level: true, size: [ 240, 72 ], text: 'a level' }],
+    ]),
+  },
+  tidy: { edit: { does: 'tidy', id: 'tidy' }, start: HEAP },
+};
 
 const [ , , mode, ...rest ] = process.argv;
-if (mode === 'tidy') {
-  const [ root, point ] = rest;
+if (mode in LARGE) {
+  const [ root, point, then ] = rest;
   const store = createCanvasStore({
     dir:    join(root, 'store'),
     file:   join(root, 'map.canvas.json'),
@@ -90,7 +104,9 @@ if (mode === 'tidy') {
     },
   });
   await store.start();
-  const said = await store.edit(TIDY);
+  const said = await store.edit(
+    then ? { does: 'undo', edit: mode, id: then } : LARGE[ mode ].edit,
+  );
   writeFileSync(1, `${ JSON.stringify(said) }\n`);
   process.exit();
 }
@@ -204,22 +220,28 @@ const once = async (point) => {
   rmSync(root, { recursive: true });
 };
 
-const onceTidy = async (point) => {
+const onceLarge = async (which, point) => {
+  const { edit, start } = LARGE[ which ];
+  const [ old, made ] = [ start, applyEdit(start, edit, {}).canvas ].map(textOf);
   const root = mkdtempSync(join(tmpdir(), 'vellum-kills-'));
   const file = join(root, 'map.canvas.json');
-  writeFileSync(file, textOf(HEAP));
+  writeFileSync(file, old);
   const now = () => readFileSync(file, 'utf8');
-  const first = await run('tidy', root, point);
+  const first = await run(which, root, point);
   const after = now();
   const isIn = point === 'after the swap' || point === 'after the mark';
-  const second = await run('tidy', root, 'never');
+  const second = await run(which, root, 'never');
+  const again = now();
+  await run(which, root, 'never', 'back');
   check(
-    `a tidy killed ${ point }: ${ isIn ? 'all new' : 'all old' }, and all new after the same edit again`,
+    `a ${ which } killed ${ point }: ${ isIn ? 'all new' : 'all old' }, all new after the same edit again, and one undo gives the old bytes`,
     first.signal === 'SIGKILL' &&
-      after === (isIn ? TIDIED : textOf(HEAP)) &&
+      old !== made &&
+      after === (isIn ? made : old) &&
       second.said[ 0 ]?.is === 'saved' &&
-      now() === TIDIED,
-    [ first, after, second, now() ],
+      again === made &&
+      now() === old,
+    [ first, after, second, again, now() ],
   );
   rmSync(root, { recursive: true });
 };
@@ -234,9 +256,9 @@ for (const point of POINTS) {
     await Promise.all(
       Array.from({ length: Math.min(5, times - done) }, () => once(point)),
     );
-  await onceTidy(point);
+  await Promise.all(Object.keys(LARGE).map((which) => onceLarge(which, point)));
   console.log(
-    `${ misses === before ? '✅' : '🐞' } killed ${ point }: ${ times } times, and a tidy once`,
+    `${ misses === before ? '✅' : '🐞' } killed ${ point }: ${ times } times, a tidy and a dig once`,
   );
 }
 

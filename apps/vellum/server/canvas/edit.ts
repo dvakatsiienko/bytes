@@ -1,7 +1,8 @@
 import {
+  besideGrown,
   closedSize,
+  crowdsSeen,
   digParts,
-  faultsSeen,
   openSize,
   sayFault,
   sizeFor,
@@ -72,13 +73,28 @@ export const applyEdit = (
         isPlaced(part) &&
         sizeFor('board', { board, text: String(next.text ?? '') }, shapes);
 
-      return putPart(canvas, id, {
+      const made = putPart(canvas, id, {
         ...next,
         ...(sized && 'size' in sized ? { size: sized.size } : {}),
         ...('level' in set && !('size' in set) && isPlaced(part)
           ? { size: sizeAsLevel(canvas, id, next) }
           : {}),
       });
+      if ('refused' in made || !isLevel(part)) return made;
+      const after = made.canvas.get(id);
+      if (!isPlaced(after) || isLevel(after)) return made;
+
+      // it shows all it holds from now on, so what stands beside it stands aside in the file too
+      return done(canvas, id, [
+        ...made.changes,
+        ...[ ...besideGrown(canvas, id, after.size) ].flatMap(([ one, moved ]) => {
+          const before = canvas.get(one);
+
+          return one === id || before === moved
+            ? []
+            : [{ after: moved, before, id: one }];
+        }),
+      ]);
     }
     case 'move': {
       const { at, part: id } = edit;
@@ -102,7 +118,19 @@ export const applyEdit = (
         ...(into === undefined ? {} : { in: into }),
       });
 
-      return at ? unlessOnAnother(canvas, moved) : moved;
+      const held = unlessOnAnother(canvas, moved);
+      if (at || !('refused' in held) || 'refused' in moved) return held;
+
+      // nobody said where, and there it would lie on another: the next free spot
+      return putPart(canvas, id, {
+        ...rest,
+        at: spotFor(
+          new Map([ ...canvas ].filter(([ one ]) => one !== id)),
+          into,
+          part.size,
+        ),
+        ...(into === undefined ? {} : { in: into }),
+      });
     }
     case 'delete': {
       if (!canvas.has(edit.part)) return missing(edit.part);
@@ -209,6 +237,17 @@ export const applyUndo = (
   // an end that was gone before the delete too: the arrow stood that way, and may again
   const wasLost = new Set(taken.flatMap(({ lost = [] }) => lost));
   const next = new Map([ ...canvas, ...back ]);
+  const gone = new Set(taken.flatMap(({ before, id }) => (before ? [] : [ id ])));
+
+  for (const [ id, one ] of next) {
+    if (gone.has(id)) continue;
+    const needs = isArrow(one) ? [ one.from, one.to ] : [ one.in ];
+    const lost = needs.find((need) => need !== undefined && gone.has(need));
+    if (lost)
+      return refused(
+        `${ id } ${ isArrow(one) ? 'ends on' : 'sits in' } ${ lost }, which would go: delete ${ id } first`,
+      );
+  }
 
   for (const [ id, one ] of back) {
     const needs = isArrow(one) ? [ one.from, one.to ] : [ one.in ];
@@ -320,12 +359,14 @@ const putNew = (
     ({ size } = sized);
   }
 
-  return putPart(canvas, id, {
+  const made = putPart(canvas, id, {
     ...part,
     at: at ?? spotFor(canvas, section, size),
     ...(at ? { pin: true } : {}),
     size,
   });
+
+  return at ? unlessOnAnother(canvas, made) : made;
 };
 /** a section that begins to open and close is a tile from then on; one that stops has room for all it holds */
 const sizeAsLevel = (
@@ -335,7 +376,11 @@ const sizeAsLevel = (
 ) => {
   const text = String(next.text ?? '');
 
-  return next.level === true ? closedSize(text) : openSize(canvas, id, text);
+  if (next.level === true) return closedSize(text);
+  const [ wide, high ] = openSize(canvas, id, text);
+  const [ least, low ] = roomFor(text);
+
+  return [ Math.max(wide, least), Math.max(high, low) ];
 };
 
 /**
@@ -344,11 +389,9 @@ const sizeAsLevel = (
  */
 const unlessOnAnother = (canvas: Canvas, moved: Applied): Applied => {
   if ('refused' in moved || ![ ...canvas.values() ].some(isLevel)) return moved;
-  const before = new Set(faultsSeen(canvas).map((one) => sayFault(one)));
-  const fault = faultsSeen(moved.canvas).find(
-    (one) =>
-      (one.is === 'on each other' || one.is === 'on a section') &&
-      !before.has(sayFault(one)),
+  const before = new Set(crowdsSeen(canvas).map((one) => sayFault(one)));
+  const fault = crowdsSeen(moved.canvas).find(
+    (one) => !before.has(sayFault(one)),
   );
 
   return fault ? refused(`there ${ sayFault(fault) }`) : moved;

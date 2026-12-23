@@ -146,12 +146,18 @@ export const fieldsOf = (
   ...(isLevel ? { level: true as const } : {}),
 });
 
-/** why a drawing or a dig is refused for how much one look would have to take in */
+/** why a drawing or a dig is refused for how much one look would have to take in; what was as full before is not its doing */
 export const sayFull = (
   canvas: ReadonlyMap<string, CanvasPart>,
   called = (id: string) => id,
+  before: ReadonlyMap<string, CanvasPart> = new Map(),
 ) => {
-  const [ full ] = tooFull(canvas);
+  const had = new Map(
+    tooFull(before).map(({ count, section }) => [ section, count ]),
+  );
+  const full = tooFull(canvas).find(
+    ({ count, section }) => count > (had.get(section) ?? 0),
+  );
 
   return (
     full &&

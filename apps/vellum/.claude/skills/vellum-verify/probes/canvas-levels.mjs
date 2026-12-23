@@ -266,7 +266,22 @@ try {
     cold.picked,
     cold.parts[ second ],
   );
-  await inkey('x');
+  // his other tab closes it, with a part of it picked here
+  js(() => {
+    const now = JSON.parse(localStorage.getItem('vellum-open:map'));
+    localStorage.setItem(
+      'vellum-open:map',
+      JSON.stringify({ ...now, ids: [] }),
+    );
+    dispatchEvent(new StorageEvent('storage'));
+  });
+  const elsewhere = await settled();
+  check(
+    'closed in another tab it is closed here too, and is what is picked',
+    Object.keys(elsewhere.parts).length === 9 && elsewhere.picked === 's2',
+    Object.keys(elsewhere.parts).length,
+    elsewhere.picked,
+  );
   const said = await vellum([
     'map',
     'comments',
@@ -337,6 +352,90 @@ try {
     is,
     near.view,
     wider.view,
+  );
+
+  // the way it begins: the level is empty, he has opened it and looks at it, and the answer to «dig deeper» comes in
+  await vellum(
+    [ 'deep', 'draw', 'frame', '-' ],
+    'box a\nbox b\nbox c\nnext\nbox d\nlevel one: the first\nbox e\nnext\nbox f\nbox g\nbox h',
+  );
+  const hold = async (draw, id) => {
+    const was = (await settled()).parts;
+    await vellum([ 'deep', 'dig', 's1', '-' ], draw);
+    const now = await settled();
+    const at = id(was);
+
+    return [
+      at,
+      Math.hypot(was[ at ].x - now.parts[ at ].x, was[ at ].y - now.parts[ at ].y),
+      Object.keys(now.parts).length,
+    ];
+  };
+  await open('/canvas/deep/s1');
+
+  // the middle still in it, and nearer to what stands on its right, which moves aside
+  for (let press = 0; press < 4; press += 1) key('+');
+
+  for (const _press of [ 1, 2 ])
+    js(() =>
+      dispatchEvent(
+        new KeyboardEvent('keydown', {
+          bubbles:  true,
+          key:      'ArrowRight',
+          shiftKey: true,
+        }),
+      ),
+    );
+  const empty = await hold(
+    'box one: a\nbox two: short\nbox three: row',
+    () => 's1',
+  );
+  await open('/canvas/deep/s1');
+  const anew = await hold(
+    'next\nbox p1: one\nbox p2: two\nbox p3: three\nbox p4: a longer row, so the short one is laid anew',
+    (parts) =>
+      Object.entries(parts)
+        .filter(([ id ]) => id !== 's1' && Number(id.slice(1)) > 8)
+        .toSorted(([ , a ], [ , b ]) => far(a) - far(b))[ 0 ][ 0 ],
+  );
+  check(
+    'dug while it is empty and at the middle of his screen it stays put, and so does what is in it when all of it is laid out anew',
+    empty[ 1 ] < 2 && empty[ 2 ] === 12 && anew[ 1 ] < 2 && anew[ 2 ] === 16,
+    empty,
+    anew,
+  );
+
+  // both ends of the zoom, and an edit elsewhere at each
+  const ends = [];
+
+  for (const [ sign, words ] of [
+    [ '+', 'near' ],
+    [ '-', 'far' ],
+  ]) {
+    for (let press = 0; press < 20; press += 1) key(sign);
+    const was = await settled();
+    await vellum([ 'deep', 'change', 'b2', words ]);
+    const now = await settled();
+    ends.push(
+      was.view === now.view && Object.keys(now.parts).length === 16,
+      now.view,
+    );
+  }
+  check(
+    'at both ends of the zoom it stays open, and an edit elsewhere leaves his view',
+    ends[ 0 ] && ends[ 2 ] && ends[ 1 ] !== ends[ 3 ],
+    ends,
+  );
+  const put = await vellum([ 'deep', 'move', 'b2', '2000,0' ]);
+  await open('/canvas/deep/s1');
+  const away = (await settled()).places.b2;
+  const home = (await inkey('x')).places.b2;
+  check(
+    'one moved while the level is open stands aside, and once it is closed it is where it was put',
+    put.code === 0 && home.includes('(2000px, 0px)') && away !== home,
+    put,
+    away,
+    home,
   );
 
   const top = await vellum([ 'map', 'picture' ]);

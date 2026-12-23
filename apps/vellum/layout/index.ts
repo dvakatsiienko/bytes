@@ -4,6 +4,8 @@ export { faultsOf, sayFault } from './check.ts';
 export { digParts, saysOfDig } from './dig-parts.ts';
 export { drawParts } from './draw-parts.ts';
 export {
+  besideGrown,
+  crowdsSeen,
   faultsSeen,
   insideOf,
   levelsAround,

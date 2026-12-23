@@ -267,11 +267,15 @@ const Board = memo((props: NodeProps<PartNode>) => {
       ) }>
       <Words
         className = 'shrink-0 font-medium'
-        height = { high - (isBare ? 0 : LINE) }
         isSelected = { isSelected }
-        // its picture needs the room
-        isTop = { isTop && !isShown }
+        isTop = { isTop }
         part = {{ ...part, text: part.text || board }}
+        // over its picture it takes no more than a third
+        height = {
+          isShown
+            ? Math.max(PAD * 2 + LINE, high / 3)
+            : high - (isBare ? 0 : LINE)
+        }
       />
       { isShown ? (
         <span className = 'relative -mx-4 mt-2.5 -mb-2.5 min-h-0 flex-1 self-stretch overflow-hidden rounded-b-md border-t border-(--edge-dark)'>

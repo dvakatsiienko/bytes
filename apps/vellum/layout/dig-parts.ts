@@ -36,8 +36,17 @@ export const digParts = (
   const made = numbered(file, highest, shapes, level, own);
   if (made.refused !== undefined) return { refused: made.refused };
   const { arrows, called, group, ids, items, partsAt } = made;
+  const gone = new Set(
+    file.gone.flatMap(({ name }) => [ name, ...insideOf(canvas, name) ]),
+  );
+  const isEnd = (name: string) =>
+    ids.has(name) || (isPlaced(canvas.get(name)) && !gone.has(name));
   const wrong = [
-    ...items.map((item) => slipOf(canvas, own, level, item)),
+    ...items.map((item) =>
+      gone.has(item.name)
+        ? `line ${ item.index + 1 }: ${ item.name } goes by this same file`
+        : slipOf(canvas, own, level, item),
+    ),
     ...file.gone.map(({ index, name }) =>
       own.has(name)
         ? undefined
@@ -50,18 +59,15 @@ export const digParts = (
     ),
     ...file.arrows.flatMap(({ from, index, to }) =>
       [ from, to ].map((end) =>
-        ids.has(end) || canvas.has(end)
+        isEnd(end)
           ? undefined
-          : `line ${ index + 1 }: there is no ${ end }`,
+          : `line ${ index + 1 }: there is no part ${ end } to end on`,
       ),
     ),
   ].find((one) => one !== undefined);
   if (wrong !== undefined) return { refused: wrong };
 
   const next = new Map(canvas);
-  const gone = new Set(
-    file.gone.flatMap(({ name }) => [ name, ...insideOf(canvas, name) ]),
-  );
 
   for (const [ id, part ] of canvas)
     if (
@@ -98,12 +104,16 @@ export const digParts = (
     });
   }
 
+  // one that ran that way is said anew, and a second one of the file is a second one
+  const ran = [ ...next ].filter(([ , part ]) => isArrow(part));
+
   for (const [ id, arrow ] of arrows) {
-    const same = [ ...next ].find(
+    const same = ran.findIndex(
       ([ , part ]) =>
         isArrow(part) && part.from === arrow.from && part.to === arrow.to,
     );
-    next.set(same?.[ 0 ] ?? id, arrow);
+    const [ old ] = same < 0 ? [] : ran.splice(same, 1);
+    next.set(old?.[ 0 ] ?? id, arrow);
   }
 
   const fresh = without(group, own);
@@ -168,7 +178,7 @@ export const digParts = (
     if ('refused' in tidied) return tidied;
     laid = tidied.canvas;
   }
-  const full = sayFull(laid, called);
+  const full = sayFull(laid, called, canvas);
   if (full !== undefined) return { refused: full };
 
   return {
@@ -184,13 +194,19 @@ const slipOf = (
   canvas: Parts,
   own: ReadonlySet<string>,
   level: string,
-  { index, kind, name }: Numbered,
+  { in: section, index, isLevel: isDug, kind, name }: Numbered,
 ) => {
   const line = `line ${ index + 1 }`;
-  if (own.has(name))
-    return kindOf(name) === kind
+  if (own.has(name)) {
+    const part = canvas.get(name);
+    if (kindOf(name) !== kind || isLevel(part) !== (isDug === true))
+      return `${ line }: ${ name } is a ${ isLevel(part) ? 'level' : kindOf(name) }, and a part never changes its kind`;
+
+    // all of a level may be named in one row, whatever section of it each sits in
+    return section === level || (isPlaced(part) && part.in === section)
       ? undefined
-      : `${ line }: ${ name } is a ${ kindOf(name) }, and a part never changes its kind`;
+      : `${ line }: ${ name } does not sit in that section, and a dig moves nothing: move ${ name } --in puts it there`;
+  }
 
   return isId(name) && canvas.has(name)
     ? `${ line }: ${ name } does not sit in ${ level }`

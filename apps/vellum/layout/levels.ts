@@ -5,6 +5,7 @@ import type { Fault } from './check.ts';
 import { titleSize } from './part-size.ts';
 import { MARGIN } from './place-parts.ts';
 import type { Pair } from './place-parts.ts';
+import { routesOf } from './routes.ts';
 
 /**
  * A level is a section that opens and closes. The file holds the closed places alone, and what sits in a level stands in it as it
@@ -65,7 +66,7 @@ export const seenWith = (parts: Parts, open: ReadonlySet<string>): Seen => {
 
     for (const { id, part, size } of own) {
       const at: Pair = [ along.to(part.at[ 0 ]), down.to(part.at[ 1 ]) ];
-      seen.set(id, { ...part, at, size });
+      seen.set(id, sameAside(part, at, size));
       reach[ 0 ] = Math.max(reach[ 0 ], at[ 0 ] + size[ 0 ]);
       reach[ 1 ] = Math.max(reach[ 1 ], at[ 1 ] + size[ 1 ]);
     }
@@ -101,6 +102,23 @@ export const seenWith = (parts: Parts, open: ReadonlySet<string>): Seen => {
     },
   };
 };
+
+/** a part object made anew is drawn anew, so one that did not move is itself, and one that did is made once */
+const sameAside = (part: Placed, at: Pair, size: Pair): Placed => {
+  const isSame = (one: Placed) =>
+    one.at[ 0 ] === at[ 0 ] &&
+    one.at[ 1 ] === at[ 1 ] &&
+    one.size[ 0 ] === size[ 0 ] &&
+    one.size[ 1 ] === size[ 1 ];
+  if (isSame(part)) return part;
+  const last = aside.get(part);
+  if (last && isSame(last)) return last;
+  const made = { ...part, at, size };
+  aside.set(part, made);
+
+  return made;
+};
+const aside = new WeakMap<Placed, Placed>();
 
 /**
  * Where a place on one axis goes once some spans on it are longer. Only a longer span moves what comes after it, and two over each other
@@ -177,10 +195,13 @@ const seenArrows = (parts: Parts, seen: Parts) => {
     if (one && (isLed || one.isLed)) {
       one.ids.push(id);
       one.isLed = true;
-      if (one.arrow.line !== part.line) delete one.arrow.line;
+      if (one.arrow.line !== part.line) {
+        const { line: _line, ...rest } = one.arrow;
+        one.arrow = rest;
+      }
     } else
       alike.set(one ? `${ key } ${ id }` : key, {
-        arrow: { ...part, from, to },
+        arrow: isLed ? { ...part, from, to } : part,
         ids:   [ id ],
         isLed,
       });
@@ -256,8 +277,46 @@ export const openSize = (parts: Parts, id: string, title: string): Pair => {
   ];
 };
 
+/** what else changes in the file once a section is that large there: what stands beside it moves aside, up to the level around it */
+export const besideGrown = (parts: Parts, id: string, size: Pair) => {
+  const held = heldBy(parts);
+  const moved = new Map<string, Placed>();
+  let [ grown, is ] = [ id, size ];
+
+  for (;;) {
+    const part = parts.get(grown);
+    if (!isPlaced(part)) return moved;
+    const own = held.get(part.in) ?? [];
+    const [ along, down ] = ([ 0, 1 ] as const).map((axis) =>
+      stretched([{ from: part.at[ axis ], is: is[ axis ], was: part.size[ axis ] }]),
+    ) as [Axis, Axis];
+
+    for (const [ one, { at, size: was }] of own)
+      moved.set(
+        one,
+        sameAside(
+          parts.get(one) as Placed,
+          [ along.to(at[ 0 ]), down.to(at[ 1 ]) ],
+          one === grown ? is : was,
+        ),
+      );
+
+    const around = part.in === undefined ? undefined : parts.get(part.in);
+    if (part.in === undefined || !isPlaced(around) || isLevel(around))
+      return moved;
+    grown = part.in;
+    is = [ along.to(around.size[ 0 ]), down.to(around.size[ 1 ]) ];
+  }
+};
+
+/** the parts that lie on another, however it is looked at */
+export const crowdsSeen = (parts: Parts) =>
+  faultsSeen(parts, () => new Map()).filter(
+    ({ is }) => is === 'on each other' || is === 'on a section',
+  );
+
 /** what reads badly however it is looked at: closed, each level open alone, and all of them open */
-export const faultsSeen = (parts: Parts): Fault[] => {
+export const faultsSeen = (parts: Parts, waysOf = routesOf): Fault[] => {
   const levels = [ ...parts ].flatMap(([ id, part ]) =>
     isLevel(part) ? [ id ] : [],
   );
@@ -268,23 +327,23 @@ export const faultsSeen = (parts: Parts): Fault[] => {
   ];
   const all = new Map<string, Fault>();
 
-  for (const open of ways)
-    for (const fault of faultsOf(seenWith(parts, open).parts))
+  for (const open of ways) {
+    const { parts: seen } = seenWith(parts, open);
+
+    for (const fault of faultsOf(seen, waysOf(seen)))
       all.set(sayFault(fault), fault);
+  }
 
   return [ ...all.values() ];
 };
 
-/** the top view or the level that holds more than a look takes in; only a drawing that has a level is held to it */
+/** the top view or the section that holds more than a look takes in; only a drawing that has a level is held to it */
 export const tooFull = (parts: Parts) => {
   const held = heldBy(parts);
   if (![ ...parts.values() ].some(isLevel)) return [];
 
   return [ ...held ].flatMap(([ section, own ]) =>
-    own.length > MOST_PARTS &&
-    (section === undefined || isLevel(parts.get(section)))
-      ? [{ count: own.length, section }]
-      : [],
+    own.length > MOST_PARTS ? [{ count: own.length, section }] : [],
   );
 };
 

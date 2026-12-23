@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { textOf } from '../server/canvas/canvas-file.ts';
 import { applyEdit, applyUndo } from '../server/canvas/edit.ts';
 import { isPlaced } from '../wire/index.ts';
-import type { CanvasPart } from '../wire/index.ts';
+import type { CanvasEdit, CanvasPart } from '../wire/index.ts';
 import { rectsOf } from './arrows.ts';
 import { drawParts } from './draw-parts.ts';
 import { faultsSeen, seenWith } from './levels.ts';
@@ -162,5 +162,113 @@ it('refuses the tenth part of a level by name, and swaps one for one in one edit
   expect(swapped.has(old)).toBe(false);
   expect(swapped.size).toBe(full.size);
 });
+
+it.each([
+  [ 'an arrow to an arrow', 'b11 -> a1', 'no part a1' ],
+  [ 'an arrow to one that goes', 'gone b11\nb12 -> b11', 'no part b11' ],
+  [ 'one that goes and is drawn', 'gone b11\nbox b11: anew', 'goes by this' ],
+  [ 'a wrap of one that is there', 'section w: wrap\n  box b11', '--in puts it' ],
+  [ 'a level said as a section', 'section s11: other', 's11 is a level' ],
+  [ 'a section said as a level', 'level s12: other', 's12 is a section' ],
+])('refuses in a dig, and saves nothing of it: %s', (_what, draw, why) => {
+  const canvas = nested();
+  expect(dig(canvas, 's1', draw)).toMatchObject({
+    refused: expect.stringContaining(why) as string,
+  });
+});
+
+it('keeps two arrows of one dig that run the same way, and says one anew that was there', () => {
+  const canvas = dug(nested(), 's1', 'b11 -> b12: one\nb11 -> b12: two').canvas;
+  const wordsIn = (parts: Parts) =>
+    [ ...parts.values() ].flatMap((part) =>
+      'to' in part && part.from === 'b11' ? [ part.text ] : [],
+    );
+  expect(wordsIn(canvas)).toEqual([ 'one', 'two' ]);
+  expect(wordsIn(dug(canvas, 's1', 'b11 -> b12: anew').canvas)).toEqual([
+    'anew',
+    'two',
+  ]);
+});
+
+it('takes no dig back while a later part sits in it or ends on it', () => {
+  const made = dug(drawn(NINE), 's1', 'section g: group\n  box c: gamma');
+  const later = (edit: CanvasEdit) => {
+    const added = applyEdit(
+      made.canvas,
+      edit as Exclude<CanvasEdit, { does: 'undo' }>,
+      highest,
+    );
+    if ('refused' in added) throw new Error(added.refused);
+
+    return applyUndo(added.canvas, 's1', made.changes);
+  };
+  expect(
+    later({
+      does: 'add',
+      id:   'in',
+      kind: 'box',
+      part: { in: 's91', text: 'l' },
+    }),
+  ).toEqual({ refused: 'b92 sits in s91, which would go: delete b92 first' });
+  expect(
+    later({
+      does: 'add',
+      id:   'on',
+      kind: 'arrow',
+      part: { from: 'b1', to: 'b91' },
+    }),
+  ).toEqual({ refused: 'a91 ends on b91, which would go: delete a91 first' });
+});
+
+it('lays nothing on another when a part leaves a level, or a level stops being one', () => {
+  const canvas = filled();
+  const crowd = (parts: Parts) =>
+    faultsSeen(parts).filter(({ is }) => is.startsWith('on '));
+  const edited = (edit: object) => {
+    const made = applyEdit(
+      canvas,
+      { id: 'one', ...edit } as Exclude<CanvasEdit, { does: 'undo' }>,
+      highest,
+    );
+    if ('refused' in made) throw new Error(made.refused);
+
+    return made.canvas;
+  };
+  expect(crowd(edited({ does: 'move', in: null, part: 'b11' }))).toEqual([]);
+  expect(
+    crowd(edited({ does: 'change', part: 's1', set: { level: null } })),
+  ).toEqual([]);
+  // and one that holds nothing yet
+  expect(
+    applyEdit(
+      drawn(NINE),
+      { does: 'change', id: 'no', part: 's1', set: { level: null } },
+      highest,
+    ),
+  ).toMatchObject({ part: 's1' });
+});
+
+it('digs into a level while the top view holds too much already', () => {
+  const canvas = new Map(drawn(NINE));
+  canvas.set('b80', { at: [ 0, 2000 ], size: [ 240, 72 ], text: 'the tenth' });
+  expect(dug(canvas, 's1', 'box one').canvas.size).toBe(canvas.size + 1);
+});
+
+/** a level that holds b11, b12, a level s11 and a section s12 with a part in each */
+const nested = () => {
+  const made = applyEdit(
+    drawn(NINE),
+    {
+      does: 'dig',
+      draw: 'box one: 1\nbox two: 2\nnext\nlevel in: 3\n  box three: 4\nsection open: 5\n  box four: 6',
+      id:   'nested',
+      part: 's1',
+    },
+    { arrow: 10, box: 10, section: 10 },
+  );
+  if ('refused' in made) throw new Error(made.refused);
+
+  return made.canvas;
+};
 
 type Parts = ReadonlyMap<string, CanvasPart>;
