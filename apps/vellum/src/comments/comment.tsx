@@ -71,7 +71,12 @@ export const Comment = (props: CommentProps) => {
   );
   const isUnsaved = write.isUnsaved(comment.number);
   const asks = write.asksOf(comment);
-  const standing = standingWith(comment, asks, isUnsaved);
+  const reply = useDrafts()[ lineName(job.name, 'reply', comment.number) ];
+  const hasWords =
+    asks !== undefined && comment.state === 'open' && !isEmpty(reply);
+  const standing = hasWords
+    ? 'words, not ticked'
+    : standingWith(comment, asks, isUnsaved);
 
   return (
     // by keyboard its link opens it
@@ -141,7 +146,11 @@ export const Comment = (props: CommentProps) => {
         { standing ? (
           <span
             data-standing
-            className = { cn('ml-auto shrink-0', isUnsaved && 'text-destructive') }>
+            className = { cn(
+              'ml-auto shrink-0',
+              hasWords && 'font-medium text-foreground',
+              isUnsaved && 'text-destructive',
+            ) }>
             { standing }
           </span>
         ) : null }
@@ -432,6 +441,8 @@ const Answer = (
   }
 
   const save = () => write.saveLine(reply);
+  // on one that asks, words are an answer only with his tick: left, they stay in the line
+  const leave = asks ? () => {} : save;
   const isAsking = asks !== undefined && comment.state === 'open';
   const isLineEmpty = isEmpty(drafts[ reply ]) && replyAdding === 0;
   const answer = (is: 'off' | 'replay' | 'tick', sendNow = false) => {
@@ -461,8 +472,8 @@ const Answer = (
         onEnter = { () => {
           if (comment.turn === 'dima' && !isAsking) props.onDone();
         } }
-        onLeave = { save }
-        onSave = { save }
+        onLeave = { leave }
+        onSave = { leave }
         onSubmit = {
           isAsking
             ? (sendNow) => {
@@ -481,7 +492,12 @@ const Answer = (
                   sendNow,
                 );
               }
-            : undefined
+            : asks &&
+              (() => {
+                save();
+
+                return true;
+              })
         }
       />
       <div className = 'flex flex-wrap items-center gap-1.5'>

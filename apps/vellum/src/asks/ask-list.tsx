@@ -28,7 +28,7 @@ import { useSaveAnswer } from '@/asks/use-save-answer.ts';
 import { handleRowClick, useInSight } from '@/nav';
 import { isPressed } from '@/outbox';
 import { offerUndo } from '@/undo';
-import { LinkedWords, plainWords } from '@/words';
+import { beginsWithLink, LinkedWords, plainWords } from '@/words';
 
 /**
  * The round's asks, one open at a time. A question is text to read, copy or have
@@ -131,8 +131,10 @@ export const AskList = (props: AskListProps) => {
           className = { cn(
             'select-text',
             isBrief
-              ? 'min-w-[45%] flex-1 truncate text-muted-foreground'
+              ? 'min-w-6 flex-1 truncate text-muted-foreground'
               : 'px-3.5 pb-3 wrap-break-word whitespace-pre-line',
+            // cut to its first letters, an address says nothing
+            isBrief && beginsWithLink(ask.question) && 'min-w-1/3',
             isActive &&
               'text-[17px]/6 font-semibold tracking-[-0.01em] text-pretty',
             !(isActive || isBrief) && 'pl-8.5 text-sm',

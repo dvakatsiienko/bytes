@@ -89,7 +89,7 @@ const Desk = (props: DeskProps) => {
   );
 
   // what is typed or pressed and not saved is said in the list alone, so that comes by itself
-  const left = useLeftLines(home.name, [ writingNow ]).map(([ line ]) => line);
+  const left = useLeftLines(home, [ writingNow ]).map(([ line ]) => line);
   // a line that comes later is one another tab writes in right now
   const [ leftBefore ] = useState(left);
   const isLeft = left.some((line) => leftBefore.includes(line));

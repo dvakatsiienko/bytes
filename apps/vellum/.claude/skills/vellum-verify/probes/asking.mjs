@@ -246,19 +246,25 @@ check(
 inLine();
 type('hm, a little');
 js(() => document.activeElement.blur());
-const left = await until(
-  () => of(second),
-  (one) => one.words.length === 2,
+await rest(700);
+const wasLeft = row(second).standing;
+ab('reload');
+await rest(1500);
+const left = await of(second);
+const inIt = js(
+  (one) => document.querySelector(`[data-comment="${ one }"] textarea`)?.value,
+  second,
 );
-await rest(300);
 check(
-  'words left in the line are kept, and are no answer until the tick',
+  'words left in the line stay there, through a reload, and nobody has them until the tick',
   left.asks.is === 'open' &&
-    left.turn === 'dima' &&
-    row(second).standing === 'not ticked' &&
+    left.words.length === 1 &&
+    wasLeft === 'words, not ticked' &&
+    inIt === 'hm, a little' &&
     button(SEND) === null,
   left,
-  row(second),
+  wasLeft,
+  inIt,
 );
 await hold(1300);
 const held = await stands(second, 'ticked');

@@ -75,6 +75,9 @@ const NO_SITE =
   /\.(?:css|csv|env|gif|go|html?|jpe?g|jsonl?|jsx?|log|mjs|mp4|pdf|png|sql|svg|swift|toml|tsx?|txt|vue|webp|woff2?|ya?ml)(?::\d+)?$/iu;
 const bareSite = (host: string) => host.replace(/^www\./u, '');
 
+export const beginsWithLink = (text: string) =>
+  linksIn(text)[ 0 ]?.href !== undefined;
+
 /** the same as he sees it, where no link can stand */
 export const plainWords = (text: string) =>
   linksIn(text)

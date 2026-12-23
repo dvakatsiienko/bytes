@@ -311,21 +311,29 @@ const isTaken = (target: EventTarget | null, key: string) =>
     (target instanceof HTMLAnchorElement ||
       target instanceof HTMLButtonElement));
 
-/** the words of this job that are typed and not saved: no line open on screen holds them */
+/** the words of this job that are typed and not saved: no line open on screen holds them, and none that waits for a tick */
 export const useLeftLines = (
-  job: string,
+  { comments, name: job }: CommentHome,
   writingNow: readonly (string | undefined)[],
-) =>
-  Object.entries(useDrafts()).filter(
-    ([ name, draft ]) =>
-      draft.job === job && !isEmpty(draft) && !writingNow.includes(name),
+) => {
+  const ticked = comments.flatMap(({ asks, number, state }) =>
+    asks && state === 'open' ? [ lineName(job, 'reply', number) ] : [],
   );
+
+  return Object.entries(useDrafts()).filter(
+    ([ name, draft ]) =>
+      draft.job === job &&
+      !isEmpty(draft) &&
+      !writingNow.includes(name) &&
+      !ticked.includes(name),
+  );
+};
 
 /** beside the asks: that there are such words, and the way to them */
 export const LeftNote = (
   props: Pick<CommentPanelProps, 'job' | 'writingNow'>,
 ) => {
-  const { length } = useLeftLines(props.job.name, [ props.writingNow ]);
+  const { length } = useLeftLines(props.job, [ props.writingNow ]);
   if (length === 0) return null;
 
   return (
@@ -345,7 +353,7 @@ const LeftLines = (props: {
   write:      ReturnType<typeof useWriteComment>;
   writingNow: readonly (string | undefined)[];
 }) => {
-  const left = useLeftLines(props.job.name, props.writingNow);
+  const left = useLeftLines(props.job, props.writingNow);
   if (left.length === 0) return null;
   const lineListJSX = left.map(([ name, draft ]) => {
     const { to } = draft;
