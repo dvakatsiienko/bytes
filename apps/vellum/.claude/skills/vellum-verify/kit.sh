@@ -873,8 +873,10 @@ case "${1:-}" in
     ;;
 
   stop)
-    kill "${2:?pid}" 2>/dev/null
-    trash "$(dirname "${3:?job}")"
+    # a start that failed prints no job: its words must not name what goes to the trash
+    [[ "${2:?pid}" =~ ^[0-9]+$ && "${3:?job}" == /*/tmp.*/speak ]] || { echo "kit: stop wants the pid and the job that start printed" >&2; exit 2; }
+    kill "${2}" 2>/dev/null
+    trash "$(dirname "${3}")"
     echo "stopped ${2}, trashed $(dirname "${3}")"
     ;;
 
