@@ -24,6 +24,8 @@ export const isTrustedRequest = (
 ) => {
   const { origin, host } = req.headers;
   if (!OWN_HOST.test(host ?? '')) return false;
+  // vellum has none; one of a board's in a tab would see the address, and so the seal, of every other board in a tab
+  if (req.headers[ 'service-worker' ] !== undefined) return false;
   if (req.method === 'GET' || req.method === 'HEAD') return true;
   if (isTabHost(host)) return false;
   if (origin !== undefined && origin !== `http://${ host }`) return false;
