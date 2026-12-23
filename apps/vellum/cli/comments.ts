@@ -241,14 +241,15 @@ export const parseAnswers = (input: string): AnswerWrite[] => {
         };
   });
 };
+/** from the first column alone: an indented one is a line of the answer above it */
 const ANSWER_START =
-  /^\s*#(?<number>\d+)\s+(?<verb>resolve|reply|reopen|pick)\b[ \t:]*(?<text>.*)$/u;
+  /^#(?<number>\d+)\s+(?<verb>resolve|reply|reopen|pick)\b[ \t:]*(?<text>.*)$/u;
 /** meant for a comment, with a slip in the verb: never glued onto the one above */
 const NUMBER_START = /^#\d+\b/u;
-const ANSWER_SHAPE = `  #5 resolve what you did
-  #7 reply your question
-  #7 pick what you would take, when #7 was opened with --ask
-  #8 reopen`;
+const ANSWER_SHAPE = `#5 resolve what you did
+#7 reply your question
+#7 pick what you would take, when #7 was opened with --ask
+#8 reopen`;
 const DONE = { reopen: 'opened again', reply: 'answered', resolve: 'resolved' };
 
 type AnswerWrite = Extract<
