@@ -3,6 +3,7 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 import { kindOfPicture, pictureName } from '../../wire/index.ts';
+import type { CommentView } from '../../wire/index.ts';
 import { InputError } from '../errors.ts';
 import { createTurns } from '../turns.ts';
 import { writeWhole } from '../write-whole.ts';
@@ -15,7 +16,16 @@ export const openCommentPictures = (
   /** the folder's own rule for links, asked right before each open */
   pathOf: (name: string) => string,
 ) => ({
-  has:  (name: string) => existsSync(pathOf(name)),
+  has:     (name: string) => existsSync(pathOf(name)),
+  /** an agent opens a picture by its path, the page by its name */
+  inPaths: (comments: readonly CommentView[]): CommentView[] =>
+    comments.map((comment) => ({
+      ...comment,
+      words: comment.words.map((word) => ({
+        ...word,
+        ...(word.pictures ? { pictures: word.pictures.map(pathOf) } : {}),
+      })),
+    })),
   /** as its bytes say; undefined for one that is not there, or that somebody made something else since */
   read: async (name: string) => {
     if (!pictureName.safeParse(name).success) return undefined;

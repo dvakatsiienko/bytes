@@ -4,6 +4,12 @@ import { basename, dirname, join } from 'node:path';
 
 export const app = join(import.meta.dirname, '../../../..');
 
+/** a real picture, of one pixel */
+export const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
+
 export const drive = (port, job, session) => {
   const url = `http://localhost:${ port }`;
   const page = `${ url }/${ basename(job) }`;
@@ -89,6 +95,35 @@ export const drive = (port, job, session) => {
       );
     }, name);
   const type = (words) => ab('keyboard', 'type', words);
+  /** as if he pasted: words, and a small picture under each name */
+  const paste = (words, ...names) =>
+    js(
+      (text, given, bytes) => {
+        const data = new DataTransfer();
+        if (text !== '') data.setData('text/plain', text);
+
+        for (const name of given)
+          data.items.add(
+            new File(
+              [ Uint8Array.from(atob(bytes), (one) => one.charCodeAt()) ],
+              name,
+              {
+                type: 'image/png',
+              },
+            ),
+          );
+        document.activeElement.dispatchEvent(
+          new ClipboardEvent('paste', {
+            bubbles:       true,
+            cancelable:    true,
+            clipboardData: data,
+          }),
+        );
+      },
+      words,
+      names,
+      PNG.toString('base64'),
+    );
   const panel = () => js(() => document.querySelector('aside').innerText);
   let fails = 0;
   let checks = 0;
@@ -137,6 +172,7 @@ export const drive = (port, job, session) => {
     move,
     page,
     panel,
+    paste,
     press,
     pressButton,
     rest,

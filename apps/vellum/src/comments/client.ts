@@ -8,6 +8,7 @@ import {
   calledIn,
   draftOf,
   dropDraft,
+  isEmpty,
   settleDraft,
 } from '@/comments/drafts.ts';
 import {
@@ -53,8 +54,7 @@ export const useWriteComment = (job: string) => {
   const saveLine = (name: string, kind?: Draft[ 'kind' ], saw?: number) => {
     const typed = draftOf(name);
     if (!typed) return false;
-    const { pictures = [] } = typed;
-    if (typed.text.trim() === '' && pictures.length === 0) {
+    if (isEmpty(typed)) {
       dropDraft(name);
 
       return false;
@@ -128,7 +128,13 @@ export const useWriteComment = (job: string) => {
               one.comment === number &&
               'text' in one &&
               one.text !== ''
-                ? [{ id: one.id, text: one.text }]
+                ? [
+                    {
+                      id:       one.id,
+                      pictures: ('pictures' in one && one.pictures) || [],
+                      text:     one.text,
+                    },
+                  ]
                 : [],
             )
           : [],

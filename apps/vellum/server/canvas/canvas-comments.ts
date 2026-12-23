@@ -57,7 +57,7 @@ export const openCanvasComments = (
 
     return {
       ...found,
-      comments: withPlaces(found.comments, await drawnNow()),
+      comments: pictures.inPaths(withPlaces(found.comments, await drawnNow())),
     };
   };
 

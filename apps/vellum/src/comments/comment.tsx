@@ -15,7 +15,7 @@ import {
 import { timeOf } from '@/clock';
 import type { useWriteComment } from '@/comments/client.ts';
 import { sawOf } from '@/comments/client.ts';
-import type { CommentHome } from '@/comments/drafts.ts';
+import type { CommentHome, Draft } from '@/comments/drafts.ts';
 import { draftOf, dropDraft, lineName, typeLine } from '@/comments/drafts.ts';
 import { agentName, agentNames, spokenName } from '@/comments/spoken.ts';
 import { standingOf } from '@/comments/standing.ts';
@@ -28,6 +28,7 @@ import {
   navigate,
   useInSight,
 } from '@/nav';
+import { AddedPictures } from '@/pictures';
 
 /** one comment of the list: its topic first, what it is on last; open, it shows all that was said and takes his answer */
 export const Comment = (props: CommentProps) => {
@@ -131,14 +132,20 @@ export const Comment = (props: CommentProps) => {
       { isOpen ? (
         <div className = 'flex flex-col gap-3.5 px-3.5 pt-1.5'>
           { first ? <SaidBy className = 'pl-12.5' word = { first } /> : null }
+          { first?.pictures ? (
+            <AddedPictures isSaved home = { job.name } names = { first.pictures } />
+          ) : null }
           { comment.ask ? (
             <p className = 'text-sm text-muted-foreground select-text'>
               <AskName ask = { comment.ask } job = { job } />
               { comment.ask.question }
             </p>
           ) : null }
-          <Words words = { rest } />
-          <UnsavedWords words = { write.unsavedWordsOf(comment.number) } />
+          <Words home = { job.name } words = { rest } />
+          <UnsavedWords
+            home = { job.name }
+            words = { write.unsavedWordsOf(comment.number) }
+          />
           { isMoved ? <MovedNote comment = { comment } /> : null }
           <Answer
             comment = { comment }
@@ -218,7 +225,7 @@ const SaidBy = (props: { className?: string; word: CommentWord }) => {
 };
 
 /** what was said after it was opened */
-const Words = (props: { words: readonly CommentWord[] }) => {
+const Words = (props: { home: string; words: readonly CommentWord[] }) => {
   if (props.words.length === 0) return null;
   const wordListJSX = props.words.map((word, index) => {
     return (
@@ -231,6 +238,9 @@ const Words = (props: { words: readonly CommentWord[] }) => {
         { word.text ? (
           <p className = 'whitespace-pre-wrap select-text'>{ word.text }</p>
         ) : null }
+        { word.pictures ? (
+          <AddedPictures isSaved home = { props.home } names = { word.pictures } />
+        ) : null }
       </li>
     );
   });
@@ -238,12 +248,16 @@ const Words = (props: { words: readonly CommentWord[] }) => {
   return <ol className = 'flex flex-col gap-3.5'>{ wordListJSX }</ol>;
 };
 
-const UnsavedWords = (props: { words: { id: string; text: string }[] }) => {
-  return props.words.map(({ id, text }) => {
+const UnsavedWords = (props: {
+  home:  string;
+  words: { id: string; pictures: readonly string[]; text: string }[];
+}) => {
+  return props.words.map(({ id, pictures, text }) => {
     return (
       <div key = { id } className = 'text-sm wrap-break-word'>
         <span className = 'text-xs text-destructive'>not saved yet</span>
         <p className = 'whitespace-pre-wrap select-text'>{ text }</p>
+        <AddedPictures home = { props.home } names = { pictures } />
       </div>
     );
   });
@@ -266,16 +280,17 @@ const Answer = (
   );
   // an agent read it before his new words landed: they go under it instead of nowhere
   const { canReword } = comment;
-  const opening = comment.words[ 0 ]?.text;
+  const [ opening ] = comment.words;
   useEffect(() => {
     const draft = draftOf(reword);
     if (canReword || isRewording || !draft) return;
-    const typed = draftOf(reply)?.text;
-    if (draft.text.trim() !== opening)
+    const typed = draftOf(reply);
+    if (!isAsSaid(draft, opening))
       typeLine(
         reply,
         { job, kind: 'reply', to: draft.to },
-        typed ? `${ typed }\n${ draft.text }` : draft.text,
+        typed?.text ? `${ typed.text }\n${ draft.text }` : draft.text,
+        [ ...(typed?.pictures ?? []), ...(draft.pictures ?? []) ],
       );
     dropDraft(reword);
   }, [ canReword, isRewording, job, opening, reply, reword ]);
@@ -291,7 +306,8 @@ const Answer = (
   // read meanwhile, the line stays under his hands, and what he types is his answer
   if (isRewording) {
     const save = () => {
-      if (draftOf(reword)?.text.trim() === opening) dropDraft(reword);
+      const draft = draftOf(reword);
+      if (draft && isAsSaid(draft, opening)) dropDraft(reword);
       else write.saveLine(reword, canReword ? 'reword' : 'reply');
     };
 
@@ -384,7 +400,12 @@ const Answer = (
             onClick = { () => {
               // words he typed before and that never landed stay
               if (!draftOf(reword))
-                typeLine(reword, { ...about, kind: 'reword' }, opening ?? '');
+                typeLine(
+                  reword,
+                  { ...about, kind: 'reword' },
+                  opening?.text ?? '',
+                  opening?.pictures,
+                );
               setIsRewording(true);
             } }>
             reword
@@ -451,6 +472,11 @@ const DID = {
   reply:   '',
   resolve: 'resolved it',
 } as const;
+
+/** nothing in the line is new */
+const isAsSaid = (draft: Draft, word: CommentWord | undefined) =>
+  draft.text.trim() === word?.text &&
+  (draft.pictures ?? []).join() === (word?.pictures ?? []).join();
 
 /** the press leaves the focus in the line, so its words are not sent on their own first */
 const keepFocus = (event: MouseEvent) => event.preventDefault();

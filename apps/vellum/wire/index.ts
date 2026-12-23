@@ -76,7 +76,12 @@ export type {
   SendInput,
 } from './messages.ts';
 export { oneLine } from './one-line.ts';
-export { kindOfPicture, MOST_BYTES, pictureName } from './pictures.ts';
+export {
+  kindOfPicture,
+  MOST_BYTES,
+  PICTURE_GONE,
+  pictureName,
+} from './pictures.ts';
 export { isOnlyWrapping, NAMING, NOT_DRAWN, NUMBER } from './parts.ts';
 export type { Part } from './parts.ts';
 export type { Address, Found } from './address.ts';

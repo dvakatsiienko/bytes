@@ -1,5 +1,6 @@
 import { Button } from '@ui/kit/components/button';
 
+import { PICTURE_GONE } from '../../wire/index.ts';
 import { timeOf } from '@/clock';
 import { noteAsComment } from '@/outbox/note-as-comment.ts';
 import {
@@ -7,9 +8,11 @@ import {
   isOnlyWords,
   isSameSubject,
   isStopped,
+  picturesOf,
 } from '@/outbox/outbox.ts';
 import type { Outbox, Press } from '@/outbox/outbox.ts';
 import { outbox, useOutbox } from '@/outbox/use-outbox.ts';
+import { AddedPictures } from '@/pictures';
 import { offerUndo } from '@/undo';
 
 /** what he pressed in a job and the server does not have: held up, or stopped; one just on its way is no news */
@@ -66,6 +69,18 @@ export const UnsavedPresses = (props: {
               { group.length === 1 ? 'press it again' : 'press them again' }
             </Button>
           ) }
+          { press.refused === PICTURE_GONE ? (
+            <Button
+              size = 'sm'
+              variant = 'ghost'
+              onClick = { () =>
+                outbox.pressAgain(press, (one) =>
+                  one.place === press.place ? withoutPictures(one) : one,
+                )
+              }>
+              save it without the picture
+            </Button>
+          ) : null }
           { hasWords ? (
             <Button
               size = 'sm'
@@ -157,6 +172,7 @@ const Presses = (props: {
             { press.text }
           </p>
         ) : null }
+        <AddedPictures home = { press.job } names = { picturesOf(press) } />
         { props.isWaiting ? (
           <Button
             aria-label = { `throw away: ${ press.says }` }
@@ -194,6 +210,19 @@ const asComment = (
         place,
       }
     : undefined;
+
+const withoutPictures = (press: Press): Press =>
+  press.call === 'comments'
+    ? {
+        ...press,
+        body: {
+          ...press.body,
+          writes: press.body.writes.map((write) =>
+            'pictures' in write ? { ...write, pictures: undefined } : write,
+          ),
+        },
+      }
+    : press;
 
 /** what he pressed can't be any more, and his words still can: a note under the ask, an answer under the comment */
 const asWords = (press: Press): Press => {

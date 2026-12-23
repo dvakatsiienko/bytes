@@ -77,7 +77,7 @@ One line dima adds to an ask's answer, with its time; notes stack oldest first a
 _Avoid_: comment, message
 
 **Draft**:
-Words typed in a line he has not left yet, kept in the browser; leaving the line or a press takes them along. It belongs to the ask's question, not its id alone.
+Words typed and pictures added in a line he has not left yet, kept in the browser; leaving the line or a press takes them along. It belongs to the ask's question, not its id alone.
 _Avoid_: unsent note
 
 **Press**:
@@ -122,6 +122,10 @@ _Avoid_: title, subject
 **Comment**:
 Words on one element of a board, or on a part or an empty spot of a canvas, by dima or an agent, with the answers under it. It has a number of its own in the job or the canvas, `#5`, never given out again, and it outlives the round.
 _Avoid_: ask (that is the designer's question with options), note, thread
+
+**Added picture**:
+A picture dima put with his words on a comment. It has a name of its own, a file beside the comments, and is safe in the browser until the server has it.
+_Avoid_: attachment, image, picture (alone: that is also a board's or a canvas's)
 
 **Turn**:
 Whose word a comment waits for: an agent's after dima spoke or anybody reopened it, dima's after an agent spoke, nobody's once it is resolved.

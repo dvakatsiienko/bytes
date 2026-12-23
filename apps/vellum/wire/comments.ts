@@ -230,6 +230,7 @@ export interface CommentWord {
   at:        string;
   by:        string;
   kind:      'open' | 'reopen' | 'reply' | 'resolve';
+  /** by name for the page, by path for an agent */
   pictures?: readonly string[] | undefined;
   text:      string;
 }

@@ -53,7 +53,7 @@ export const describeComment = (comment: CommentView, reader?: string) => {
           '  its element is not in the file as it is drawn, so only the drawn board tells whether it is still there',
         ]
       : []),
-    ...words.map(({ at, by, kind, text }) => {
+    ...words.flatMap(({ at, by, kind, pictures = [], text }) => {
       const did = {
         open:    '',
         reopen:  ' opened it again',
@@ -61,7 +61,10 @@ export const describeComment = (comment: CommentView, reader?: string) => {
         resolve: ' resolved it',
       }[ kind ];
 
-      return `  ${ clockOf(at) }  ${ by }${ did }${ text ? `: ${ indent(text, 20) }` : '' }`;
+      return [
+        `  ${ clockOf(at) }  ${ by }${ did }${ text ? `: ${ indent(text, 20) }` : '' }`,
+        ...pictures.map((path) => `${ ' '.repeat(20) }picture: ${ path }`),
+      ];
     }),
     `  ${ standing }`,
   ].join('\n');

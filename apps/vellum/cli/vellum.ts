@@ -40,6 +40,7 @@ const usage = `vellum <verb> <job dir> — the agents' side of vellum
   comments <job> --as <name>       the comments on the boards, for any agent, by your own name; every open one, each
                                    time, whole, with its element and whose word it waits for
   comments <job> --as <name> 5 7   these, resolved ones too
+                                   «picture: <path>» under his words is a picture he added: open it
   comments <job> claim --as <name>
                                    «process comments»: take on every one that waits for an agent, for ten
                                    minutes; one another agent is on, or that waits for dima, is left out

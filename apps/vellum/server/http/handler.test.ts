@@ -15,7 +15,12 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 
-import { addedPicture, jobApi, MOST_BYTES } from '../../wire/index.ts';
+import {
+  addedPicture,
+  jobApi,
+  MOST_BYTES,
+  PICTURE_GONE,
+} from '../../wire/index.ts';
 import { inJobs } from '../inside.ts';
 import { createVellum } from './index.ts';
 
@@ -393,7 +398,7 @@ it('keeps a picture before the words that name it, and hands it back as its byte
   };
   // its words never stand there with nothing behind them
   expect(await say('one', nameOf(1))).toMatchObject({
-    why: 'one of its pictures is gone, so add it again',
+    why: PICTURE_GONE,
   });
 
   expect((await putPicture(nameOf(1), PNG)).status).toBe(200);

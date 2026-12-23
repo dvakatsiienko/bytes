@@ -308,7 +308,7 @@ const sendPictures = async (press: Press) => {
   }
 };
 
-const picturesOf = (press: Press) =>
+export const picturesOf = (press: Press) =>
   press.call === 'comments'
     ? press.body.writes.flatMap((write) =>
         'pictures' in write ? (write.pictures ?? []) : [],

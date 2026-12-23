@@ -6,6 +6,9 @@ const KINDS = [ 'avif', 'gif', 'jpeg', 'png', 'webp' ] as const;
 /** more than this is refused, by the page and by the server */
 export const MOST_BYTES = 20 * 1024 * 1024;
 
+/** why words are refused whose picture is neither in the browser nor on the server */
+export const PICTURE_GONE = 'a picture in it is gone from this browser';
+
 /** what a picture is called everywhere: an id of its own, and what its bytes are */
 export const pictureName = z
   .string()

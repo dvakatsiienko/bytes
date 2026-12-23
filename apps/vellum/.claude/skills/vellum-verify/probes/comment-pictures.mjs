@@ -1,0 +1,462 @@
+// comment-pictures.mjs line|lost <port> <job> <pid> <session> — the pictures he adds to his words, one `✅` or `🐞` line a check.
+// line: a full browser, dropped by chrome's own drag, pasted, taken out, refused, beside the line, reloaded, saved, read by an
+// agent. lost: a dead server, one killed in the middle of a picture, two tabs. It stops <pid>
+// and starts servers of its own, and prints the last pid.
+import { spawnSync } from 'node:child_process';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { app, drive, PNG } from './drive.mjs';
+
+const [ part, port, job, pid, session ] = process.argv.slice(2);
+if (!([ 'line', 'lost' ].includes(part) && port && job && pid && session)) {
+  console.error('comment-pictures: line|lost <port> <job> <pid> <session>');
+  process.exit(2);
+}
+const {
+  ab,
+  check,
+  js,
+  page,
+  paste,
+  press,
+  rest,
+  serve,
+  tally,
+  type,
+  until,
+  view,
+  write,
+} = drive(port, job, session);
+
+const files = mkdtempSync(join(tmpdir(), 'vellum-added-'));
+const made = (name, bytes) => {
+  writeFileSync(join(files, name), bytes);
+
+  return join(files, name);
+};
+const MB = 1024 * 1024;
+const picture = (name, size = 0) =>
+  // a real picture, and as many bytes behind it as wanted
+  made(name, Buffer.concat([ PNG, randomBytes(size + 4) ]));
+const sum = (path) =>
+  createHash('sha256').update(readFileSync(path)).digest('hex');
+
+/** chrome's own protocol: a script can't drag a file from outside the page */
+const chrome = async (call, params) => {
+  const url = ab('get', 'cdp-url');
+  const pages = await (
+    await fetch(`http://127.0.0.1:${ new URL(url).port }/json`)
+  ).json();
+  const here = js(() => location.href);
+  const { webSocketDebuggerUrl } = pages.find(
+    (one) => one.type === 'page' && one.url === here,
+  );
+  const socket = new WebSocket(webSocketDebuggerUrl);
+  await new Promise((resolve) => {
+    socket.addEventListener('open', resolve);
+  });
+  let id = 0;
+  const send = (method, given) =>
+    new Promise((resolve) => {
+      id += 1;
+      const mine = id;
+      const hear = ({ data }) => {
+        const said = JSON.parse(data);
+        if (said.id !== mine) return;
+        socket.removeEventListener('message', hear);
+        resolve(said.result ?? said.error);
+      };
+      socket.addEventListener('message', hear);
+      socket.send(JSON.stringify({ id: mine, method, params: given }));
+    });
+  try {
+    return await call(send, params);
+  } finally {
+    socket.close();
+  }
+};
+/** he drags them there and, unless `isHeld`, lets go; `quota`: all the bytes this browser may keep, for as long as the call is open */
+const drag = (paths, [ x, y ], { isHeld = false, quota } = {}) =>
+  chrome(async (send) => {
+    const data = { dragOperationsMask: 1, files: paths, items: [] };
+    if (quota !== undefined)
+      await send('Storage.overrideQuotaForOrigin', {
+        origin:    new URL(page).origin,
+        quotaSize: quota,
+      });
+
+    for (const kind of [
+      'dragEnter',
+      'dragOver',
+      'dragOver',
+      ...(isHeld ? [] : [ 'drop' ]),
+    ])
+      await send('Input.dispatchDragEvent', { data, type: kind, x, y });
+    if (quota !== undefined) await rest(1500);
+  });
+const lineAt = () =>
+  js(() => {
+    const line = [ ...document.querySelectorAll('[data-line]') ].at(-1);
+    const { height, width, x, y } = line.getBoundingClientRect();
+
+    return [ x + width / 2, y + height / 2 ];
+  });
+/** the line as he sees it: its words, its pictures that are drawn, what is refused */
+const line = () =>
+  js(() => {
+    const field = [ ...document.querySelectorAll('[data-line]') ].at(-1);
+    if (!field) return null;
+    const box = field.parentElement;
+    const drawn = [ ...box.querySelectorAll('[data-picture] img') ].filter(
+      ({ naturalWidth }) => naturalWidth > 0,
+    );
+
+    return {
+      isFocused: document.activeElement === field,
+      pictures:  drawn.length,
+      refused:   box.querySelector('[role=alert]')?.innerText ?? '',
+      words:     field.value,
+    };
+  });
+const withPictures = (count) => until(line, (now) => now?.pictures === count);
+const wordsOf = async (number) =>
+  (await view()).comments.find((one) => one.number === number)?.words ?? [];
+const lastOf = async (number, isWanted) =>
+  until(async () => (await wordsOf(number)).at(-1), isWanted);
+const folder = join(job, 'replies/pictures');
+const onDisk = () => (existsSync(folder) ? readdirSync(folder).toSorted() : []);
+const ask = async (text) => {
+  const [{ comment }] = await write('comments', {
+    by:     'designer',
+    writes: [
+      {
+        board: (await view()).asks[ 0 ].board,
+        id:    randomUUID(),
+        kind:  'open at pin',
+        pin:   'ask-1',
+        text,
+      },
+    ],
+  });
+
+  return comment;
+};
+const open = (number, wide = '1440') => {
+  ab('set', 'viewport', wide, '900');
+  ab('open', `${ page }/comment/${ number }`);
+  ab('wait', '[data-line]');
+};
+const enter = () => ab('press', 'Enter');
+
+if (part === 'line') {
+  // before any other: chrome gives a store that was used once more room than it says
+  open(await ask('Is there room?'));
+  press(await lineAt());
+  type('no room');
+  await drag([ picture('large.png', 15 * MB) ], await lineAt(), { quota: 1 });
+  const full = await until(line, (now) => now.refused !== '');
+  check(
+    'a browser with no room says so, shows no picture it could lose, and his words stay',
+    full.refused.includes('large.png is not added: the browser has no room') &&
+      full.pictures === 0 &&
+      full.words === 'no room',
+    full,
+  );
+
+  const first = await ask('Which one do you mean?');
+  open(first);
+  press(await lineAt());
+  type('these two');
+  const one = picture('one.png');
+  const two = picture('two.png');
+  await drag([ one ], [ 700, 500 ], { isHeld: true });
+  const isShown = await until(
+    () => js(() => document.body.innerText.includes('drop your picture here')),
+    Boolean,
+  );
+  await drag([ one, two ], await lineAt());
+  await withPictures(2);
+  paste('', 'image.png');
+  const three = await withPictures(3);
+  check(
+    'two pictures dropped and one pasted stand small in the line, beside his words, and it says where to drop while he holds them',
+    isShown &&
+      three.pictures === 3 &&
+      three.words === 'these two' &&
+      three.isFocused,
+    isShown,
+    three,
+  );
+
+  press(
+    js(() => {
+      const { height, width, x, y } = document
+        .querySelectorAll('[aria-label^="take out"]')[ 1 ]
+        .getBoundingClientRect();
+
+      return [ x + width / 2, y + height / 2 ];
+    }),
+  );
+  const after = await withPictures(2);
+  check(
+    'one is taken out again: the line keeps its words and the focus, and nothing is saved by it',
+    after.pictures === 2 &&
+      after.isFocused &&
+      after.words === 'these two' &&
+      (await wordsOf(first)).length === 1,
+    after,
+  );
+
+  const notes = made('notes.pdf', 'this is no picture');
+  const huge = picture('huge.png', 20 * MB);
+  await drag([ notes, huge ], await lineAt());
+  const refused = await until(line, (now) => now.refused.includes('huge'));
+  check(
+    'a file that is no picture and one over 20 MB are refused by name and reason, and all he had stays',
+    refused.refused.includes('notes.pdf is not added: it is no png') &&
+      refused.refused.includes('huge.png is not added: it has 21 MB') &&
+      refused.pictures === 2 &&
+      refused.words === 'these two',
+    refused,
+  );
+
+  await drag([ one ], [ 500, 450 ]);
+  await rest(400);
+  const beside = line();
+  check(
+    'a drop beside the line does nothing: the page stays, and so does the line',
+    beside?.pictures === 2 && beside.words === 'these two',
+    beside,
+    js(() => location.href),
+  );
+
+  paste('plain words', 'image.png');
+  await rest(300);
+  paste('image.png', 'image.png');
+  const pasted = await withPictures(3);
+  check(
+    'words copied with a picture of themselves are pasted as words, a file copied in the Finder as a picture',
+    pasted.pictures === 3,
+    pasted,
+  );
+  js(() =>
+    [ ...document.querySelectorAll('[aria-label^="take out"]') ].at(-1).click(),
+  );
+  await withPictures(2);
+
+  js(() => {
+    // what chrome says when another window comes to the front: the field stays the page's own
+    document.activeElement.dispatchEvent(
+      new FocusEvent('focusout', { bubbles: true }),
+    );
+  });
+  await rest(500);
+  const away = line();
+  check(
+    'he goes to another window for a picture: the line waits for him and saves nothing',
+    away.words === 'these two' && (await wordsOf(first)).length === 1,
+    away,
+  );
+  js(() => {
+    document.activeElement.dispatchEvent(
+      new FocusEvent('focusin', { bubbles: true }),
+    );
+  });
+
+  ab('reload');
+  ab('wait', '[data-line]');
+  const back = await withPictures(2);
+  press(await lineAt());
+  enter();
+  const said = await lastOf(first, (word) => word?.by === 'dima');
+  check(
+    'a reload keeps both, Enter saves them with his words, and both files are on the disk whole',
+    back.pictures === 2 &&
+      back.words === 'these two' &&
+      said.text === 'these two' &&
+      said.pictures?.length === 2 &&
+      sum(join(folder, said.pictures[ 0 ])) === sum(one) &&
+      onDisk().length === 2,
+    back,
+    said,
+    onDisk(),
+  );
+
+  // his answer opened the next one that waits
+  open(first);
+  const shown = await until(
+    () =>
+      js(
+        () =>
+          [ ...document.querySelectorAll('ol [data-picture] a img') ].filter(
+            ({ naturalWidth }) => naturalWidth > 0,
+          ).length,
+      ),
+    (count) => count === 2,
+  );
+  const { stdout } = spawnSync(
+    'node',
+    [ 'cli/vellum.ts', 'comments', job, '--as', 'designer' ],
+    { cwd: app, encoding: 'utf8' },
+  );
+  const paths = [ ...stdout.matchAll(/picture: (.+)$/gmu) ].map(
+    ([ , path ]) => path,
+  );
+  check(
+    'the saved answer shows both, and the agent that reads it gets the path of each',
+    shown === 2 &&
+      paths.length === 2 &&
+      paths.every((path) => existsSync(path)) &&
+      sum(paths[ 0 ]) === sum(one),
+    shown,
+    stdout,
+  );
+
+  const second = await ask('And here?');
+  open(second, '390');
+  press(await lineAt());
+  await drag([ two ], await lineAt());
+  await withPictures(1);
+  enter();
+  const wordless = await lastOf(second, (word) => word?.by === 'dima');
+  check(
+    'at 390 a picture with no words is saved as «see the picture»',
+    wordless.text === 'see the picture' && wordless.pictures?.length === 1,
+    wordless,
+  );
+
+  const third = await ask('And with both at once?');
+  open(third);
+  press(await lineAt());
+  type('quick');
+  // the picture is still on its way into the browser when he is done
+  js((bytes) => {
+    const data = new DataTransfer();
+    data.items.add(
+      new File(
+        [
+          Uint8Array.from(atob(bytes), (each) => each.charCodeAt()),
+          new Uint8Array(15e6),
+        ],
+        'late.png',
+      ),
+    );
+    const field = document.activeElement;
+    field.dispatchEvent(
+      new ClipboardEvent('paste', {
+        bubbles:       true,
+        cancelable:    true,
+        clipboardData: data,
+      }),
+    );
+    field.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        bubbles:    true,
+        cancelable: true,
+        key:        'Enter',
+      }),
+    );
+  }, PNG.toString('base64'));
+  const quick = await lastOf(third, (word) => word?.by === 'dima');
+  check(
+    'Enter pressed right behind a paste waits for the picture: both land as one answer',
+    quick.text === 'quick' && quick.pictures?.length === 1,
+    quick,
+    await wordsOf(third),
+  );
+} else {
+  let server = Number(pid);
+  const isUp = () =>
+    view().then(
+      () => true,
+      () => false,
+    );
+  const kill = async (signal = 'SIGTERM') => {
+    process.kill(server, signal);
+
+    while (await isUp()) await rest(50);
+  };
+  const start = async () => {
+    server = serve();
+
+    while (!(await isUp())) await rest(50);
+  };
+  const number = await ask('Show me?');
+  open(number);
+  const [ one, two ] = [ picture('one.png', 15 * MB), picture('two.png', 15 * MB) ];
+  await kill();
+  press(await lineAt());
+  type('both of these');
+  await drag([ one, two ], await lineAt());
+  await withPictures(2);
+  enter();
+  const waits = await until(
+    () =>
+      js(
+        () =>
+          document
+            .querySelector('[data-unsaved]')
+            ?.querySelectorAll('[data-picture] img').length ?? 0,
+      ),
+    (count) => count === 2,
+  );
+  // agent-browser throws a closed browser's stores away, so the page alone goes
+  ab('open', 'about:blank');
+  await start();
+  open(number);
+  const landed = await lastOf(number, (word) => word?.by === 'dima');
+  check(
+    'two pictures of 15 MB dropped with the server stopped, the page closed: both land whole once both are back',
+    waits === 2 &&
+      landed.text === 'both of these' &&
+      landed.pictures?.length === 2 &&
+      sum(join(folder, landed.pictures[ 0 ])) === sum(one) &&
+      sum(join(folder, landed.pictures[ 1 ])) === sum(two),
+    waits,
+    landed,
+    onDisk(),
+  );
+  // stopped, the server has a part of it in its hands; then it dies
+  press(await lineAt());
+  type('and this');
+  await drag([ one ], await lineAt());
+  await withPictures(1);
+  const before = onDisk();
+  process.kill(server, 'SIGSTOP');
+  enter();
+  await rest(700);
+  process.kill(server, 'SIGKILL');
+  await rest(300);
+  const after = onDisk();
+  await start();
+  // a second page finds the same press and sends it too
+  ab('tab', 'new', `${ page }/comment/${ number }`);
+  const again = await lastOf(number, (word) => word?.text === 'and this');
+  await rest(1500);
+  const all = (await wordsOf(number)).filter(({ text }) => text === 'and this');
+  check(
+    'a server killed in the middle of a picture leaves none of it; with two pages open it lands once, whole',
+    before.join() === after.join() &&
+      again.pictures?.length === 1 &&
+      sum(join(folder, again.pictures[ 0 ])) === sum(one) &&
+      all.length === 1 &&
+      onDisk().length === before.length + 1,
+    before,
+    after,
+    again,
+    all.length,
+    onDisk(),
+  );
+  console.log(`pid=${ server }`);
+}
+ab('close');
+tally(`comment-pictures ${ part }`);

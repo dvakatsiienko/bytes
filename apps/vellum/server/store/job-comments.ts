@@ -166,7 +166,12 @@ const asAgent = async <Read extends AgentRead>(
     }),
   );
 
-  return { ...found, comments: withPlaces(comments, new Map(boards)) };
+  return {
+    ...found,
+    comments: jobPictures(jobDir).inPaths(
+      withPlaces(comments, new Map(boards)),
+    ),
+  };
 };
 
 /** the comments as the page shows them; one dima took back is not there any more */

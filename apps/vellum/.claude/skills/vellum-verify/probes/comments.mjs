@@ -667,7 +667,10 @@ const onBoards = async () => {
   ab('focus', '[data-line]');
   type('and one more');
   const again = serve();
-  await rest(1000);
+  await until(
+    () => view().catch(() => null),
+    (seen) => seen !== null,
+  );
   const landed = await until(
     () => find(twin),
     ({ words }) => words.some(({ text }) => text === 'said to nobody'),

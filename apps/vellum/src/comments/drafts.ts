@@ -20,12 +20,37 @@ export const lineName = (
 /** new words get a new key, so the server takes them even when an earlier try landed unheard */
 export const typeLine = (
   name: string,
-  about: Omit<Draft, 'key' | 'text'>,
+  about: Omit<Draft, 'key' | 'pictures' | 'text'>,
   text: string,
+  pictures = draftOf(name)?.pictures ?? [],
 ) => {
-  if (text === '') dropDraft(name);
-  else lines.set(name, { ...about, key: crypto.randomUUID(), text });
+  if (text === '' && pictures.length === 0) dropDraft(name);
+  else lines.set(name, { ...about, key: crypto.randomUUID(), pictures, text });
 };
+
+/** it goes to what the line holds by now: he may have typed on while it was on its way in */
+export const addPicture = (
+  name: string,
+  about: Omit<Draft, 'key' | 'pictures' | 'text'>,
+  picture: string,
+) => {
+  const { pictures = [], text = '' } = draftOf(name) ?? {};
+  typeLine(name, about, text, [ ...pictures, picture ]);
+};
+
+export const takeOutPicture = (name: string, picture: string) => {
+  const draft = draftOf(name);
+  if (draft)
+    typeLine(
+      name,
+      draft,
+      draft.text,
+      draft.pictures?.filter((one) => one !== picture),
+    );
+};
+
+export const isEmpty = (draft: Draft | undefined) =>
+  !draft || (draft.text.trim() === '' && !draft.pictures?.length);
 
 /** what a line is about, in words; one under a comment has that one's number alone */
 export const calledIn = (to: Draft[ 'to' ]) => {

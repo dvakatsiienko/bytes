@@ -16,6 +16,8 @@
 #                               an answer taken back; it adds three asks to the job, so it wants a fresh `start`
 #   comments <port>             comments both ways, spec lines 7 to 10f, by real presses and the real command, in two parts side by
 #                               side on two copies of its own, <port> and the one above; starts and stops its own servers
+#   comment-pictures <port>     the pictures he adds to his words: dropped, pasted, taken out, refused, a dead server, a full browser; in two
+#                               parts side by side, as comments
 #   presses <port>              what he presses while the server is dead, hangs or loses its reply, over two tabs and a closed page;
 #                               in two parts side by side, as comments
 #   pins <port>                 an ask whose pin, question or board goes away under him: what is stuck is named, a note goes as a
@@ -680,7 +682,7 @@ case "${1:-}" in
     exit $((fails > 0))
     ;;
 
-  comments | presses | pins | long | bar | links | way | line | undo)
+  comments | comment-pictures | presses | pins | long | bar | links | way | line | undo)
     port=${2:?port}
     probe=$1
     part() {
@@ -693,7 +695,7 @@ case "${1:-}" in
       "$0" stop "${again:-${pid}}" "${job}" >/dev/null
       return "${code}"
     }
-    case "${probe}" in comments) parts=(talk boards) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; *) parts=(all) ;; esac
+    case "${probe}" in comments) parts=(talk boards) ;; comment-pictures) parts=(line lost) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; *) parts=(all) ;; esac
     runs=()
     for index in "${!parts[@]}"; do part "${parts[${index}]}" $((port + index)) & runs+=($!); done
     for run in "${runs[@]}"; do wait "${run}" || fails=1; done
