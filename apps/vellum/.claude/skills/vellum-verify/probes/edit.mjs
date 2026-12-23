@@ -27,6 +27,7 @@ const {
   type,
   until,
   view,
+  write,
 } = drive(port, job, session);
 
 const asksPath = join(job, 'asks.json');
@@ -451,6 +452,77 @@ check(
     JSON.stringify([ 'first part\nLATE part' ]) &&
     (await ask(10)).state === 'answered',
   await ask(10),
+);
+
+await at(15);
+add('as it was');
+key('Enter');
+await rest(500);
+await write('send', {});
+await rest(500);
+await at(15);
+await pressButton('edit');
+await rest(300);
+toEnd();
+ab('keyboard', 'inserttext', ' ');
+await rest(200);
+key('Enter');
+await rest(800);
+js(() => document.activeElement.blur());
+paste('LATE again');
+await rest(500);
+check(
+  'a note ticked with nothing new in it takes late words too',
+  line()[ 0 ] === 'as it was\nLATE again',
+  line(),
+  js(() => localStorage.getItem('unsaved-notes')),
+);
+key('Enter');
+await rest(300);
+
+// a tick the browser has no room for leaves its words in the line until it lands
+const fill = () =>
+  js(() => {
+    let count = 0;
+
+    for (let size = 1_000_000; size > 0; size = Math.floor(size / 2))
+      try {
+        for (;;) {
+          localStorage.setItem(`fill${ count }`, 'x'.repeat(size));
+          count += 1;
+        }
+      } catch {
+        // full for this size
+      }
+
+    return count;
+  });
+await at(14);
+add('first part');
+ab('network', 'route', '**/answer', '--abort');
+fill();
+key('Enter');
+await rest(300);
+js(() => document.activeElement.blur());
+paste('LATE too');
+await rest(500);
+const waits = line();
+key('Enter');
+await rest(300);
+ab('network', 'unroute', '**/answer');
+const landedBoth = await until(
+  () => notes(14),
+  (all) => all.join('|').includes('LATE too'),
+);
+js(() => {
+  for (const name of Object.keys(localStorage))
+    if (name.startsWith('fill')) localStorage.removeItem(name);
+});
+check(
+  'pasted while a tick still waits, with no room in the browser: one note in the end, his ticked words once',
+  waits[ 0 ] === 'first part\nLATE too' &&
+    JSON.stringify(landedBoth) === JSON.stringify([ 'first part\nLATE too' ]),
+  [ waits, landedBoth ],
 );
 
 await late(11, 5300, 'TOO LATE');

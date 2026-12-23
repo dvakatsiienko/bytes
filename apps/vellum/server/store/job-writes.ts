@@ -113,7 +113,15 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
 
   const standing = standingOf(thread?.replies ?? []);
   const notes = notesIn(thread?.replies ?? []).map(({ id }) => id);
-  const over = notes.filter((id) => input.over?.includes(id));
+  // he may change one that said again what the note before it said, and only that one stands
+  const changes = new Set(
+    input.over?.map((id) => {
+      const reply = thread?.replies.find((one) => one.id === id);
+
+      return (reply?.kind === 'answer' && reply.sameAs) || id;
+    }),
+  );
+  const over = notes.filter((id) => changes.has(id));
   // one nobody was told of may have changed one the designer has: this line names that too, for the file between can go
   const told = [
     ...new Set(

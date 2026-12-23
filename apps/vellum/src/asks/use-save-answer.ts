@@ -135,8 +135,9 @@ export const useSaveAnswer = (
     const ask = standing(pressed);
     const asks = readAsks();
     const name = draftKey(jobName, ask);
+    const edited = editedIn(ask, draftOf(name));
     // opened to change and left as it was: there is nothing new in it
-    if (editedIn(ask, draftOf(name)) && !hasWords(ask)) dropDraft(name);
+    if (edited && !hasWords(ask)) dropDraft(name);
     const draft = typedOn(ask);
     const inLine = draftOf(name);
     const isSaid =
@@ -145,7 +146,10 @@ export const useSaveAnswer = (
       notesBeside(ask, inLine).length > 0;
     if (isUnread(ask)) return;
     // an answer he rubbed out is not the recommended one
-    if (!isSaid && (ask.recommend === undefined || ask.state !== 'open'))
+    if (
+      !isSaid &&
+      (edited || ask.recommend === undefined || ask.state !== 'open')
+    )
       return;
     save(
       ask,
@@ -162,7 +166,7 @@ export const useSaveAnswer = (
       },
       draft,
     );
-    onTicked(ask, draft?.text.trim() ? draft.key : undefined);
+    onTicked(ask, draft?.text.trim() ? draft.key : edited?.id);
     const next = nextOpenAsk(readAsks(), ask.id);
     if (!next) return;
     openedRef.current = { at: performance.now(), id: next };

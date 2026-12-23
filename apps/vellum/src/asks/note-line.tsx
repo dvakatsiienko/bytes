@@ -55,7 +55,7 @@ export const NoteLine = (props: NoteLineProps) => {
   const hint = (() => {
     if (isComment)
       return 'Enter saves it as a comment that stays with this ask';
-    if (!canTick && ask.state !== 'open')
+    if (!canTick && (props.edited || ask.state !== 'open'))
       return 'nothing left to tick: write a note or pick an option';
     if (!canTick) {
       if (ask.options.length === 0)

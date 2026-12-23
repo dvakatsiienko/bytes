@@ -227,6 +227,7 @@ const withoutNotes = (
       ...reply,
       note: isAsBefore ? '' : reply.note,
       ...(reply.over && { over: isAsBefore ? [] : over }),
+      ...(isAsBefore && { sameAs: first }),
     });
   }
 
@@ -511,7 +512,10 @@ export const handoversFor = (
 };
 
 export type Message = z.infer<typeof messageSchema>;
-export type Reply = z.infer<typeof replySchema>;
+export type Reply = z.infer<typeof replySchema> & {
+  /** it says again what the note before it said, so that one stands; worked out by the fold, in no file */
+  sameAs?: string | undefined;
+};
 
 type Handover = Extract<Message, { kind: 'sent' }>;
 
