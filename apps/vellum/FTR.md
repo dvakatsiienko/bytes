@@ -194,7 +194,10 @@
 - ✅ a board made interactive
   - when dima clicks a board
   - then it takes hover and play; Esc returns to panning
-  - and `c`, `j`, `k`, `p` and `?` still work, unless he types in the board or has half a line typed beside it; what answers in his name, the digits, Enter, `r` and `a`, does so only after a press on the page (dima, 2026-12-23)
+  - and `c`, `j`, `k`, `p` and `?` still work, unless he types in the board or has half a line typed beside it; what answers in his name, the digits, Enter, `r` and `a`, does so once the board let go of them, after a press on the page or a second with no key (dima, 2026-12-23)
+- ✅ a design opened in a tab
+  - given a link to a file of the boards folder, `localhost:5181/boards/cv/try.html`, in an ask or typed
+  - then it opens at `boards.localhost:5181`, drawn, with its query, and a page that shows other boards of that folder in frames works
 - ✅ a board can't act as vellum
   - given a board whose script reads vellum, writes to it, tells it false keys and places, or leads its frame to vellum, to a neighbour or to an empty page
   - when it is open in the loupe, in the list of jobs or in a tab by its link

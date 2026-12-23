@@ -32,7 +32,7 @@
 #   edit <port>                 a note he gave, changed: before and after the designer read it, rubbed out, put back; a note alone and
 #                               «you decide»; words pasted after the tick
 #   locked <port>               a board's own script against vellum: in the loupe, in the list of jobs, in a tab; what it tells falsely, where it
-#                               leads itself, and a restart under four open boards
+#                               leads itself, a restart under four open boards, and the ring on every ask and comment; in three parts side by side
 #   way <port>                  the way through a round: the next one that waits, the keys after a click on a board, where the
 #                               view goes, a job's bare link; two servers, <port> and the one above it
 #   line <port>                 the line from the panel to the open ask's spot, read in every frame of a drag at three zooms
@@ -721,7 +721,7 @@ case "${1:-}" in
       "$0" stop "${again:-${pid}}" "${job}" >/dev/null
       return "${code}"
     }
-    case "${probe}" in asking) parts=(job canvas) ;; comments) parts=(talk boards) ;; comment-pictures) parts=(line lost) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; edit) parts=(given late) ;; full) parts=(tabs disk late) ;; *) parts=(all) ;; esac
+    case "${probe}" in asking) parts=(job canvas) ;; comments) parts=(talk boards) ;; comment-pictures) parts=(line lost) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; locked) parts=(tells leaves rings) ;; edit) parts=(given late) ;; full) parts=(tabs disk late) ;; *) parts=(all) ;; esac
     runs=()
     for index in "${!parts[@]}"; do part "${parts[${index}]}" $((port + index)) & runs+=($!); done
     for run in "${runs[@]}"; do wait "${run}" || fails=1; done

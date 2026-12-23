@@ -150,7 +150,7 @@ const LATE_MS = 800;
 
 /** the board that waits for him, in front of the next one: a job is known by its picture before its name is read */
 const JobPicture = (props: { job: string; view: JobView | undefined }) => {
-  const boards = props.view ? sheetsOf(props.view) : [];
+  const boards = props.view?.boardFiles ? sheetsOf(props.view) : [];
   const sheetListJSX = boards.map((board, index) => {
     return (
       <div

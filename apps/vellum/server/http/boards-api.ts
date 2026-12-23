@@ -3,18 +3,23 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { dirname, join } from 'node:path';
 
 import { boardFiles, IN_BOARD } from '../../wire/index.ts';
-import { lockOf, withScript } from '../awake/index.ts';
+import { lockOf, tabLockOf, withScript } from '../awake/index.ts';
 import type { openSeals } from '../awake/index.ts';
-import { isInside } from '../inside.ts';
-import { askAgain, boardsDirOf, readAsks } from '../store/index.ts';
-import { isAskedFromElsewhere, pathInside } from './guards.ts';
+import { isInside, realOf } from '../inside.ts';
+import { askAgain, boardsDirOf, InputError, readAsks } from '../store/index.ts';
+import {
+  isAskedFromElsewhere,
+  isTabHost,
+  pathInside,
+  tabHostOf,
+} from './guards.ts';
 import type { OpenJob } from './jobs.ts';
 import { send, sendFile } from './respond.ts';
 
 /**
- * A file of a job's boards folder, `/boards/<job>/<seal>/<file>`. Every answer
- * takes the origin away from the page it is opened as (ADR-0007), in a frame and
- * in a tab alike. A link to a board has no seal, so it is led to the one that has.
+ * A file of a job's boards folder, `/boards/<job>/<seal>/<file>`. In a frame of
+ * vellum's a board has no origin (ADR-0007). In a tab it has one, of another name
+ * than vellum's. A link to a board has no seal, so it is led to the address that has.
  */
 export const sendBoard = async (
   { dist, runtime, sealOf }: Served,
@@ -28,21 +33,27 @@ export const sendBoard = async (
   const seal = sealOf(name);
   const files = boardFiles(name, seal);
   const isSealed = path[ 0 ] === seal;
-  if (!isSealed) {
-    if (isAskedFromElsewhere(req))
-      return send(res, 403, { error: 'only vellum’s own page asks for that' });
-    if (dest === 'document' || dest === 'iframe') {
-      const { search } = new URL(req.url ?? '/', 'http://vellum');
-      res.writeHead(302, {
-        'cache-control': 'no-store',
-        location:        `${ files }${ path.join('/') }${ search }`,
-      });
-      res.end();
+  const isTab = isTabHost(host);
+  if (!isSealed && (isTab || isAskedFromElsewhere(req)))
+    return send(res, 403, { error: 'only vellum’s own page asks for that' });
+  if ((dest === 'document' && !isTab) || (dest === 'iframe' && !isSealed)) {
+    const { search } = new URL(req.url ?? '/', 'http://vellum');
+    const at = dest === 'document' ? `http://${ tabHostOf(host) }` : '';
+    res.writeHead(302, {
+      'cache-control': 'no-store',
+      location:        `${ at }${ files }${ (isSealed ? path.slice(1) : path).join('/') }${ search }`,
+    });
+    res.end();
 
-      return;
-    }
+    return;
   }
-  const lock = lockOf(host, files, runtime);
+  const { 'access-control-allow-origin': toAll, ...shut } = (
+    isTab ? tabLockOf : lockOf
+  )(host, files, runtime);
+  // an old browser does not say who asks, so only the seal opens a file to a page of no origin
+  const lock = isSealed
+    ? { ...shut, 'access-control-allow-origin': toAll }
+    : shut;
   const asked = (isSealed ? path.slice(1) : path).join('/');
   // every board loads the canvas runtime as ./support.js
   if (asked === 'support.js') {
@@ -54,6 +65,9 @@ export const sendBoard = async (
     return;
   }
   const dir = boardsDirOf(job.dir, await readAsks(job.dir));
+  // the job's own folder holds what he said in it, and a board can read all of the folder it lies in
+  if (dirname(realOf(dir)) === realOf(dirname(job.dir)))
+    throw new InputError(`${ name } has no folder of its own for its boards`);
   const isSent = await askAgain(async () => {
     if (asked === IN_BOARD)
       return (
@@ -61,9 +75,9 @@ export const sendBoard = async (
         undefined
       );
     const file = pathInside(dir, asked);
-    // a link in the folder leads no further than the folder itself may
-    if (!(file && isInside(dirname(job.dir), file))) return undefined;
-    if (!(dest === 'iframe' && file.endsWith('.html')))
+    // a link in it leads to no other folder: a board reads all that is served here
+    if (!(file && isInside(dir, file))) return undefined;
+    if (isTab || !(dest === 'iframe' && file.endsWith('.html')))
       return (await sendFile(res, file, 'no-store', lock)) || undefined;
     const html = await readFile(file, 'utf8').catch(
       (error: NodeJS.ErrnoException) => {

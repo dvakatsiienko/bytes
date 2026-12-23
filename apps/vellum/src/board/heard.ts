@@ -46,7 +46,8 @@ const cut = (address: Address): Address => {
     kind:   first(kind),
     label:  first(label),
     name:   first(name),
-    number: number === undefined ? undefined : first(number),
+    // it is printed to an agent: only one of ours, never words
+    number: number !== undefined && NUMBER.test(number) ? number : undefined,
     path:   {
       id:    first(path.id),
       name:  first(path.name),
@@ -58,6 +59,7 @@ const cut = (address: Address): Address => {
     text:  first(text),
   };
 };
+const NUMBER = /^[a-z][\da-z]{5}$/u;
 const first = (words: string) => words.slice(0, MOST_WORDS);
 
 const fromBoard = z.discriminatedUnion('is', [
@@ -69,10 +71,17 @@ const fromBoard = z.discriminatedUnion('is', [
     watch: count,
   }),
   z.object({
-    address: addressBody.transform(cut).optional(),
-    ask:     count,
-    box:     box.nullable(),
-    is:      z.literal('element'),
+    address: addressBody
+      .refine(({ alike, place: turn, rival, shared, twins }) =>
+        [ alike, turn, rival, shared, twins ].every(
+          (one) => one >= -1 && one <= FAR,
+        ),
+      )
+      .transform(cut)
+      .optional(),
+    ask: count,
+    box: box.nullable(),
+    is:  z.literal('element'),
   }),
   z.object({ is: z.literal('files'), isOver: z.boolean() }),
   z.object({

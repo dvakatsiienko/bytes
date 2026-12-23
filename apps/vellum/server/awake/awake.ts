@@ -90,6 +90,24 @@ export const lockOf = (host: string, files: string, runtime: string) => {
   };
 };
 
+/**
+ * The same in a tab, where the address is of another name than vellum's: that
+ * keeps it out, so it may have an origin, and a try page can hold boards of its
+ * folder and reach into them.
+ */
+export const tabLockOf = (host: string, files: string, runtime: string) => {
+  const lock = lockOf(host, files, runtime);
+
+  return {
+    ...lock,
+    'access-control-allow-origin': `http://${ host }`,
+    'content-security-policy':     lock[ 'content-security-policy' ].replace(
+      'sandbox allow-scripts',
+      `frame-src http://${ host }${ files }`,
+    ),
+  };
+};
+
 /** the runtime's own scripts by their whole address, read from it, so a newer runtime brings its newer list */
 const scriptsOf = (runtime: string) => {
   try {

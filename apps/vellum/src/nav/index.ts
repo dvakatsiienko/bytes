@@ -1,3 +1,9 @@
+export {
+  giveKeysToBoard,
+  guardAnswers,
+  MOVES,
+  takeKeysBack,
+} from './answer-guard.ts';
 export { drawingBefore, forgetDrawing, rememberDrawing } from './came-from.ts';
 export {
   handleLinkClick,

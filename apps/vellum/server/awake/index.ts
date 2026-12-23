@@ -2,6 +2,7 @@ export {
   lockOf,
   openAwake,
   pictureStage,
+  tabLockOf,
   withOurLine,
   withScript,
 } from './awake.ts';

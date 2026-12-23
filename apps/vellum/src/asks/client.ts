@@ -34,6 +34,7 @@ const jobOptions = (job: string) =>
     networkMode: 'always',
     // a server older than this page knows no comments; it runs until somebody restarts it
     queryFn:     async () => ({
+      boardFiles:     '',
       brokenComments: [],
       comments:       [],
       movedAt:        '',
@@ -265,6 +266,7 @@ export const sendToDesigner = (job: string) =>
   pressSend(job, 'send what was ready');
 
 type NewFields =
+  | 'boardFiles'
   | 'brokenComments'
   | 'comments'
   | 'movedAt'

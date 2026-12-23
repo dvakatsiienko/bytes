@@ -120,9 +120,12 @@ const boxOf = (element: Element | null): ElementBox | null => {
   const { height, left, top, width } = element.getBoundingClientRect();
 
   return {
-    h: height,
-    radius:
+    h:      height,
+    // a pill's radius is written as any large number
+    radius: Math.min(
       Number.parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0,
+      width + height,
+    ),
     w: width,
     x: left,
     y: top,
@@ -160,18 +163,23 @@ const hear = ({ data, origin, source }: MessageEvent) => {
 
 /** a key the board did not take and nobody types there; the page says which of them count */
 const passKey = (event: KeyboardEvent) => {
-  const { altKey, code, ctrlKey, isComposing, key, metaKey, repeat } = event;
-  if (isComposing) return;
+  const { altKey, code, ctrlKey, isComposing, key, metaKey, repeat, target } =
+    event;
+  const isEscape = key === 'Escape';
   if (
-    key !== 'Escape' &&
-    (event.defaultPrevented ||
-      altKey ||
-      ctrlKey ||
-      metaKey ||
-      (event.target instanceof Element && event.target.closest(TYPED_IN)))
+    isComposing ||
+    (!isEscape &&
+      (altKey ||
+        ctrlKey ||
+        metaKey ||
+        (target instanceof Element && target.closest(TYPED_IN))))
   )
     return;
-  tell({ code, is: 'key', key, repeat });
+  // this hears it first: the board's own listeners say later whether they took it
+  setTimeout(() => {
+    if (isEscape || !event.defaultPrevented)
+      tell({ code, is: 'key', key, repeat });
+  });
 };
 const TYPED_IN =
   'input, textarea, select, [contenteditable]:not([contenteditable=false]), [role=textbox]';

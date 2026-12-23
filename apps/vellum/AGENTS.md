@@ -63,7 +63,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
   designer may be saving; the file it took the place of is kept beside the copies until the next round, which names a save that
   went into it (`found/`, never deleted).
 - `server/http/` — the server, as one request handler (`handler.ts` lists its paths): a call names its job,
-  `/api/jobs/<job>/…`, `/boards/<job>/<seal>/<file>` (`boards-api.ts`; the seal is `awake/seal.ts`'s, and a link with none leads to the one that has it), or its canvas, `/api/canvases/<name>/…` (`canvas-api.ts`; `canvas-news.ts` and `watch-canvases.ts` tell its pages of a change, `stream.ts` is how both kinds are told). `jobs.ts`: which jobs there are, and the pages that listen to one;
+  `/api/jobs/<job>/…`, `/boards/<job>/<seal>/<file>` (`boards-api.ts`; the seal is `awake/seal.ts`'s, and a link with none leads to the one that has it, in a tab at `boards.localhost`, where nothing else is served), or its canvas, `/api/canvases/<name>/…` (`canvas-api.ts`; `canvas-news.ts` and `watch-canvases.ts` tell its pages of a change, `stream.ts` is how both kinds are told). `jobs.ts`: which jobs there are, and the pages that listen to one;
   `watch-job.ts`: a changed job file, told to those pages as a server-sent event; `guards.ts`: localhost's own names,
   the page's own origin, json alone, and a picture he adds as itself. `server/main.ts` listens, `server/place.ts` says where: this checkout's port and jobs.
 - `cli/` — the agents' side, a file a verb: `round`, `wait`, `mark`, `replies`, `comments`, `clear`, and `canvas`, which draws (`bun run vellum --help`);

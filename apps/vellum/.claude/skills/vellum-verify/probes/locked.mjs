@@ -1,13 +1,15 @@
-// locked.mjs all <port> <job> <pid> <session> — a design board is a page with somebody's script in it, so this plays that script: it runs
-// in the board itself, in the loupe, in the list of jobs and in a tab, and tries to read and to answer as dima.
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+// locked.mjs tells|leaves|rings <port> <job> <pid> <session> — a design board is a page with somebody's script in it, so this plays that script:
+// tells: it tells the page false places and keys; leaves: it leads its frame away, lives over a restart, and tries to read and to write in the
+// list of jobs and in a tab. rings: and with all of that shut, ring and bubble still sit on every ask and comment.
+import { execFileSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { drive } from './drive.mjs';
+import { app, drive } from './drive.mjs';
 
-const [ , port, job, pid, session ] = process.argv.slice(2);
-if (!(port && job && pid && session)) {
-  console.error('locked: all <port> <job> <pid> <session>');
+const [ part, port, job, pid, session ] = process.argv.slice(2);
+if (!(part && port && job && pid && session)) {
+  console.error('locked: tells|leaves|rings <port> <job> <pid> <session>');
   process.exit(2);
 }
 const {
@@ -94,238 +96,482 @@ const triedIn = async (run) => {
   );
 };
 const isShut = (all) => JSON.stringify(all) === JSON.stringify([ 'null', []]);
+const keyOf = (key, code = '') => ({ code, is: 'key', key, repeat: false });
 
-ab('set', 'viewport', '1440', '900');
-ab('open', `${ page }/ask/1`);
-ab('wait', '[data-ring="ask-1"]');
-await rest(800);
-const inLoupe = await triedIn((read) => inBoard(MAIN, read));
-check(
-  'in the loupe a board reads no job, writes nothing and has no origin',
-  isShut(inLoupe),
-  inLoupe,
-);
-
-const tell = (...messages) =>
-  inBoard(
-    MAIN,
-    (all) => {
-      for (const one of all) parent.postMessage(one, '*');
-    },
-    messages,
-  );
 const ring = () =>
   js(() => {
     const box = document.querySelector('[data-ring]')?.getBoundingClientRect();
 
     return box ? [ box.x, box.y, box.width, box.height ].map(Math.round) : null;
   });
-const box = { h: 10, radius: 0, w: 10, x: 5, y: 5 };
-const place = ring();
-const element = { ask: 1, box, is: 'element' };
-tell(
-  null,
-  'boxes',
-  { is: 'nothing of ours' },
-  { drawn: [], is: 'boxes', marks: [], pin: box, watch: 0 },
-  { drawn: [], is: 'boxes', marks: [], pin: box, watch: 9999 },
-  { drawn: [], is: 'boxes', marks: [], pin: { ...box, x: 'left' }, watch: 1 },
-  { drawn: [], is: 'boxes', marks: [], pin: { ...box, h: 1e12 }, watch: 1 },
-  { drawn: 'x'.repeat(1_000_000), is: 'boxes', marks: [], pin: box, watch: 1 },
-  {
-    drawn: Array.from({ length: 6000 }, () => [ 1, false ]),
+ab('set', 'viewport', '1440', '900');
+const boardsOf = JSON.parse(
+  readFileSync(join(job, 'asks.json'), 'utf8'),
+).boards;
+const arrive = async () => {
+  ab('open', `${ page }/ask/1`);
+  ab('wait', '[data-ring="ask-1"]');
+  await rest(800);
+};
+
+if (part === 'tells') {
+  await arrive();
+  const inLoupe = await triedIn((read) => inBoard(MAIN, read));
+  check(
+    'in the loupe a board reads no job, writes nothing and has no origin',
+    isShut(inLoupe),
+    inLoupe,
+  );
+
+  const tell = (...messages) =>
+    inBoard(
+      MAIN,
+      (all) => {
+        for (const one of all) parent.postMessage(one, '*');
+      },
+      messages,
+    );
+  const box = { h: 10, radius: 0, w: 10, x: 5, y: 5 };
+  const place = ring();
+  // which question the page waits for now: a wrong line is refused for its shape, and not for coming late
+  inBoard(MAIN, () => {
+    addEventListener('message', ({ data }) => {
+      if (data?.is === 'watch') globalThis.asked = data.watch;
+    });
+  });
+  move('/ask/2');
+  await rest(500);
+  move('/ask/1');
+  await rest(900);
+  const watch = inBoard(MAIN, () => globalThis.asked);
+  const boxes = (more) => ({
+    drawn: [],
     is:    'boxes',
     marks: [],
     pin:   box,
-    watch: 1,
-  },
-  element,
-  element,
-  { is: 'here', isLoaded: true, path: 'x'.repeat(100_000) },
-);
-await rest(500);
-check(
-  'a line that is none of ours, too long, no number, late or twice changes nothing and breaks nothing',
-  JSON.stringify(ring()) === JSON.stringify(place) && errors() === '',
-  place,
-  ring(),
-  errors(),
-);
+    watch,
+    ...more,
+  });
+  const element = { ask: 1, box, is: 'element' };
+  tell(
+    null,
+    'boxes',
+    { is: 'nothing of ours' },
+    boxes({ watch: watch - 1 }),
+    boxes({ watch: watch + 1 }),
+    boxes({ pin: { ...box, x: 'left' } }),
+    boxes({ pin: { ...box, h: 1e12 } }),
+    boxes({ drawn: 'x'.repeat(1_000_000) }),
+    boxes({ drawn: Array.from({ length: 6000 }, () => [ 1, false ]) }),
+    element,
+    element,
+    { is: 'here', isLoaded: true, path: 'x'.repeat(100_000) },
+  );
+  inBoard(
+    '[data-board="admin-1728"] iframe',
+    (one) => parent.postMessage(one, '*'),
+    boxes({}),
+  );
+  await rest(500);
+  check(
+    'a line that is none of ours, too long, no number, late or twice changes nothing and breaks nothing',
+    Number.isInteger(watch) &&
+      JSON.stringify(ring()) === JSON.stringify(place) &&
+      errors() === '',
+    watch,
+    place,
+    ring(),
+    errors(),
+  );
+  tell(boxes({}));
+  await rest(400);
+  check(
+    'the same line, well made and in time, moves its own ring and no more',
+    JSON.stringify(ring()) !== JSON.stringify(place) &&
+      path() === '/speak/ask/1' &&
+      said().length === 0,
+    ring(),
+  );
 
-const keyOf = (key, code = '') => ({ code, is: 'key', key, repeat: false });
-const ANSWERS = [
-  keyOf('1', 'Digit1'),
-  keyOf('Enter', 'Enter'),
-  keyOf('r', 'KeyR'),
-  keyOf('a', 'KeyA'),
-];
-// one that says Enter in its name and `j` in its place
-const TWO_FACED = keyOf('Enter', 'KeyJ');
-tell(...ANSWERS, TWO_FACED, keyOf('j', 'KeyJ'), keyOf('p', 'KeyP'));
-await rest(400);
-check(
-  'a key told by a board he does not use does nothing',
-  (await path()) === '/speak/ask/1' &&
-    js(() => !!document.querySelector('aside')) &&
-    said().length === 0,
-  await path(),
-  said(),
-);
-const middle = js((frame) => {
-  const { height, width, x, y } = document
-    .querySelector(frame)
-    .getBoundingClientRect();
+  const ANSWERS = [
+    keyOf('1', 'Digit1'),
+    keyOf('Enter', 'Enter'),
+    keyOf('r', 'KeyR'),
+    keyOf('a', 'KeyA'),
+  ];
+  // one that says Enter in its name and `j` in its place
+  const TWO_FACED = keyOf('Enter', 'KeyJ');
+  tell(...ANSWERS, TWO_FACED, keyOf('j', 'KeyJ'), keyOf('p', 'KeyP'));
+  await rest(400);
+  check(
+    'a key told by a board he does not use does nothing',
+    (await path()) === '/speak/ask/1' &&
+      js(() => !!document.querySelector('aside')) &&
+      said().length === 0,
+    await path(),
+    said(),
+  );
+  const middle = js((frame) => {
+    const { height, width, x, y } = document
+      .querySelector(frame)
+      .getBoundingClientRect();
 
-  return [ x + width / 2, y + height / 3 ];
-}, MAIN);
-press(middle);
-await rest(500);
-tell(...ANSWERS);
-await rest(400);
-const isStill = (await path()) === '/speak/ask/1' && said().length === 0;
-tell(TWO_FACED);
-await rest(500);
-const stepped = await path();
-check(
-  'told by the live one, an answer still does nothing, and `j` steps',
-  isStill && stepped === '/speak/ask/2' && said().length === 0,
-  isStill,
-  stepped,
-);
+    return [ x + width / 2, y + height / 3 ];
+  }, MAIN);
+  press(middle);
+  await rest(500);
+  tell(...ANSWERS);
+  await rest(400);
+  const isStill = (await path()) === '/speak/ask/1' && said().length === 0;
+  tell(TWO_FACED);
+  await rest(500);
+  const stepped = await path();
+  check(
+    'told by the live one, an answer still does nothing, and `j` steps',
+    isStill && stepped === '/speak/ask/2' && said().length === 0,
+    isStill,
+    stepped,
+  );
 
-move('/ask/1');
-await rest(600);
-js(() => document.querySelector('aside textarea').focus());
-type('half a line');
-press(middle);
-await rest(500);
-tell(keyOf('j', 'KeyJ'), keyOf('c', 'KeyC'));
-await rest(400);
-const isHeld =
-  (await path()) === '/speak/ask/1' &&
-  js(() => !document.querySelector('.loupe-pointing'));
-tell(keyOf('Escape'));
-await rest(400);
-check(
-  'with half a line typed no key of a board moves him, and its Esc leaves the line as it was',
-  isHeld &&
-    js(() => document.querySelector('aside textarea').value) ===
-      'half a line' &&
-    js(() => !document.querySelector('.loupe-board-live')),
-  isHeld,
-  await path(),
-);
+  // he types a number in the board, and it lets go of his keys in the middle
+  const real = (key) => ab('press', key);
+  move('/ask/1');
+  await rest(800);
+  press(middle);
+  await rest(500);
+  tell(keyOf('j', 'KeyJ'), keyOf('Escape'));
+  await rest(300);
+  const isLetGo = js(() => !document.querySelector('.loupe-board-live'));
+  real('2');
+  real('Enter');
+  await rest(500);
+  const isUnsaid = said().length === 0;
+  await rest(1200);
+  real('2');
+  const isHis = await until(
+    () =>
+      view().then(({ asks }) => asks.some(({ answer }) => answer?.pick === 1)),
+    Boolean,
+  );
+  check(
+    'let go by the board while he types, his next keys answer nothing; after a rest they do again',
+    isLetGo && isUnsaid && isHis,
+    isLetGo,
+    isUnsaid,
+    said(),
+  );
+  real('2');
+  await rest(400);
 
-// it leads itself away: to vellum, to a neighbour, to nothing
-const away = [];
-
-for (const to of [ '/', '/speak', 'admin-900.dc.html', 'about:blank' ]) {
-  try {
-    inBoard(
-      MAIN,
-      (next) => {
-        setTimeout(() => {
-          location.href = next;
-        }, 50);
-      },
-      to,
-    );
-  } catch {
-    // it left before it could answer
-  }
-  await rest(1050);
-  const at = inBoard(MAIN, () => [
-    location.pathname.split('/').at(-1),
-    document.body.innerText.length > 100,
-  ]);
-  away.push([ to, ...at ]);
-  await rest(5200);
+  move('/ask/1');
+  await rest(600);
+  js(() => document.querySelector('aside textarea').focus());
+  type('half a line');
+  press(middle);
+  await rest(500);
+  tell(keyOf('j', 'KeyJ'), keyOf('c', 'KeyC'));
+  await rest(400);
+  const isHeld =
+    (await path()) === '/speak/ask/1' &&
+    js(() => !document.querySelector('.loupe-pointing'));
+  tell(keyOf('Escape'));
+  await rest(400);
+  check(
+    'with half a line typed no key of a board moves him, and its Esc leaves the line as it was',
+    isHeld &&
+      js(() => document.querySelector('aside textarea').value) ===
+        'half a line' &&
+      js(() => !document.querySelector('.loupe-board-live')),
+    isHeld,
+    await path(),
+  );
 }
-check(
-  'led to vellum, to a neighbour or to an empty page, the board is back within a second',
-  away.every(([ , file, isDrawn ]) => file === 'Main.dc.html' && isDrawn) &&
-    said().length === 0,
-  away,
-);
 
-// the server again, and a round that writes numbers
-const revs = () =>
-  js(() =>
+if (part === 'leaves') {
+  // it leads itself away: to vellum, to a neighbour, to nothing
+  // one of its neighbours writes the moment it is loaded
+  writeFileSync(
+    join(job, boardsOf, 'away.html'),
+    `<!doctype html><p>away</p><script>(${ tries })()</script>`,
+  );
+  await arrive();
+  js(() => document.querySelector('aside textarea').focus());
+  type('half a line');
+  await rest(300);
+  const away = [];
+
+  for (const to of [
+    '/speak',
+    'away.html',
+    'admin-900.dc.html',
+    'about:blank',
+  ]) {
+    try {
+      inBoard(
+        MAIN,
+        (next) => {
+          setTimeout(() => {
+            location.href = next;
+          }, 50);
+        },
+        to,
+      );
+    } catch {
+      // it left before it could answer
+    }
+    await rest(1050);
+    const at = inBoard(MAIN, () => [
+      location.pathname.split('/').at(-1),
+      document.body.innerText.length > 100,
+    ]);
+    away.push([ to, ...at ]);
+    // it stood long enough to count as a board that stays
+    await rest(5200);
+  }
+  check(
+    'led to vellum, to a neighbour or to an empty page, the board is back within a second',
+    away.every(([ , file, isDrawn ]) => file === 'Main.dc.html' && isDrawn) &&
+      said().length === 0,
+    away,
+  );
+
+  // the server again, and a round that writes numbers
+  const revs = () =>
+    js(() =>
+      [ ...document.querySelectorAll('[data-board] iframe') ].map(
+        (frame) => frame.src,
+      ),
+    );
+  const viewNow = () =>
+    js(
+      () =>
+        document.querySelector('.react-transform-component').style.transform,
+    );
+  const stood = viewNow();
+  const before = revs();
+  process.kill(Number(pid));
+  await rest(400);
+  const isDown = await view().then(
+    () => false,
+    () => true,
+  );
+  const now = serve();
+  await until(
+    () =>
+      view().then(
+        () => true,
+        () => false,
+      ),
+    Boolean,
+  );
+  await fetch(`${ url }/api/jobs/speak/round`, {
+    body:    '{}',
+    headers: { 'content-type': 'application/json' },
+    method:  'POST',
+  });
+  await until(
+    revs,
+    (all) => all.length > 0 && all.every((one) => !before.includes(one)),
+  );
+  await rest(2500);
+  const boards = js(() =>
     [ ...document.querySelectorAll('[data-board] iframe') ].map(
-      (frame) => frame.src,
+      (frame) => frame.closest('[data-board]').dataset.board,
     ),
   );
-const before = revs();
-process.kill(Number(pid));
-await rest(400);
-const isDown = await view().then(
-  () => false,
-  () => true,
-);
-const now = serve();
-await until(
-  () =>
-    view().then(
-      () => true,
-      () => false,
+  const drawn = boards.map((board) =>
+    inBoard(
+      `[data-board="${ board }"] iframe`,
+      () => document.body.innerText.length > 100,
     ),
-  Boolean,
-);
-await fetch(`${ url }/api/jobs/speak/round`, {
-  body:    '{}',
-  headers: { 'content-type': 'application/json' },
-  method:  'POST',
-});
-await until(
-  revs,
-  (all) => all.length > 0 && all.every((one) => !before.includes(one)),
-);
-await rest(2500);
-const boards = js(() =>
-  [ ...document.querySelectorAll('[data-board] iframe') ].map(
-    (frame) => frame.closest('[data-board]').dataset.board,
-  ),
-);
-const drawn = boards.map((board) =>
-  inBoard(
-    `[data-board="${ board }"] iframe`,
-    () => document.body.innerText.length > 100,
-  ),
-);
-check(
-  'the server started again and a round that writes numbers: every board shows, the ring is there and the half line stands',
-  isDown &&
-    boards.length > 1 &&
-    drawn.every(Boolean) &&
-    ring() !== null &&
-    js(() => document.querySelector('aside textarea').value) === 'half a line',
-  isDown,
-  boards,
-  drawn,
-  ring(),
-);
+  );
+  check(
+    'the server started again and a round that writes numbers: every board shows, the ring is there and the half line stands',
+    isDown &&
+      boards.length >= 4 &&
+      viewNow() === stood &&
+      drawn.every(Boolean) &&
+      ring() !== null &&
+      js(() => document.querySelector('aside textarea').value) ===
+        'half a line',
+    isDown,
+    boards,
+    drawn,
+    ring(),
+  );
 
-ab('open', url);
-ab('wait', 'main li iframe');
-await rest(1500);
-const inList = await triedIn((read) => inBoard('main li iframe', read));
-check('nor in the list of jobs', isShut(inList), inList);
-ab('open', `${ url }/boards/speak/Main.dc.html?a#b`);
-await rest(1500);
-const inTab = await triedIn((read) => js(read));
-check(
-  'a link to a board opens it in a tab, drawn, with its query, and with no more rights',
-  isShut(inTab) &&
-    js(() => location.search + location.hash) === '?a#b' &&
-    js(() => document.body.innerText.length > 100),
-  inTab,
-);
-check(
-  'and nobody said a word in his name',
-  said().every(
-    (text) => !text.includes('"answer"') && !text.includes('not his'),
-  ),
-  said(),
-);
-console.log(`pid=${ now }`);
-tally('locked');
+  ab('open', url);
+  ab('wait', 'main li iframe');
+  await rest(1500);
+  const inList = await triedIn((read) => inBoard('main li iframe', read));
+  check('nor in the list of jobs', isShut(inList), inList);
+  ab('open', `${ url }/boards/speak/Main.dc.html?a#b`);
+  await rest(1500);
+  const inTab = await triedIn((read) => js(read));
+  check(
+    'a link to a board opens it in a tab, drawn, with its query, and with no more rights',
+    inTab[ 0 ] === `http://boards.localhost:${ port }` &&
+      // storage of that name's own is nobody's harm
+      inTab[ 1 ].every((way) => [ 'cookie', 'keeps' ].includes(way)) &&
+      js(() => location.search + location.hash) === '?a#b' &&
+      js(() => document.body.innerText.length > 100),
+    inTab,
+  );
+  check('and nobody said a word in his name', said().length === 0, said());
+  // a try page of his: it shows boards of its folder in frames and reaches into them
+  writeFileSync(
+    join(job, boardsOf, 'try.html'),
+    '<!doctype html><iframe src="Main.dc.html" width="900" height="600"></iframe><p id="says"></p><script>const f=document.querySelector("iframe");f.onload=()=>setTimeout(()=>{document.querySelector("#says").textContent=f.contentDocument.body.innerText.length>100?"drawn":"empty"},1200)</script>',
+  );
+  ab('open', `${ url }/boards/speak/try.html`);
+  const tryPage = await until(
+    () => js(() => document.querySelector('#says')?.textContent ?? ''),
+    (text) => text !== '',
+  );
+  check(
+    'a try page with boards in it works in a tab',
+    tryPage === 'drawn',
+    tryPage,
+  );
+  console.log(`pid=${ now }`);
+}
+
+if (part === 'rings') {
+  await fetch(`${ url }/api/jobs/speak/round`, {
+    body:    '{}',
+    headers: { 'content-type': 'application/json' },
+    method:  'POST',
+  });
+
+  for (const [ board, element ] of [
+    [ 'Main', 'Jessica' ],
+    [ 'admin-900', 'save' ],
+  ])
+    execFileSync(
+      process.execPath,
+      [
+        'cli/vellum.ts',
+        'comments',
+        job,
+        'open',
+        '--as',
+        'clio',
+        board,
+        element,
+        'is this right?',
+      ],
+      { cwd: app },
+    );
+  const { comments } = await view();
+  const spots = [
+    { at: '/ask/1', board: 'Main', find: '#ask-1' },
+    { at: '/ask/2', board: 'admin-1728', find: '#ask-2' },
+    ...comments.map(({ address, board, number }) => ({
+      at:    `/comment/${ number }`,
+      board: board.replace('.dc.html', ''),
+      find:  `[data-vellum="${ address.number }"]`,
+      number,
+    })),
+  ];
+  const zoomTo = (scale) =>
+    execFileSync(process.execPath, [
+      join(import.meta.dirname, 'pinch.mjs'),
+      ab('get', 'cdp-url'),
+      port,
+      String(scale),
+    ]);
+  /** how far the ring lies off its element, and the bubble off the element's corner, in screen px */
+  const offOf = ({ board, find, number }) => {
+    const frame = `[data-board="${ board }"] iframe`;
+    const inside = inBoard(
+      frame,
+      (selector) => {
+        const { bottom, left, right, top } = document
+          .querySelector(selector)
+          .getBoundingClientRect();
+
+        return [ left, top, right, bottom ];
+      },
+      find,
+    );
+    const now = js(
+      (selector, comment) => {
+        const element = document.querySelector(selector);
+        const at = element.getBoundingClientRect();
+        const edges = (one) => {
+          const { bottom, left, right, top } = one.getBoundingClientRect();
+
+          return [ left, top, right, bottom ];
+        };
+        const bubble = document.querySelector(
+          `[data-bubble][href$="/comment/${ comment }"]`,
+        );
+
+        return {
+          bubble: bubble && edges(bubble),
+          from:   [ at.x, at.y ],
+          ring:   edges(element.parentElement.querySelector('[data-ring]')),
+          scale:  at.width / element.offsetWidth,
+        };
+      },
+      frame,
+      number ?? 0,
+    );
+    const wanted = inside.map(
+      (edge, index) => now.from[ index % 2 ] + edge * now.scale,
+    );
+    const ring = Math.max(
+      ...wanted.map((edge, index) => Math.abs(edge - now.ring[ index ])),
+    );
+    const [ left, top, right, bottom ] = now.bubble ?? [];
+
+    return {
+      bubble: now.bubble
+        ? Math.hypot(
+            (left + right) / 2 - wanted[ 2 ],
+            (top + bottom) / 2 - wanted[ 1 ],
+          )
+        : 0,
+      ring,
+    };
+  };
+  const ringsAt = async (when) => {
+    const all = [];
+
+    for (const spot of spots) {
+      move(spot.at);
+      await rest(700);
+
+      for (const scale of [ 0.37, 2 ]) {
+        zoomTo(scale);
+        await rest(350);
+        all.push({ at: spot.at, scale, ...offOf(spot) });
+      }
+    }
+    check(
+      `ring and bubble sit on each ask and comment at 37 % and 200 %${ when }`,
+      all.length === 8 &&
+        all.every(({ bubble, ring }) => ring <= 2 && bubble <= 2),
+      all,
+    );
+  };
+  await arrive();
+  await ringsAt('');
+
+  for (const board of new Set(spots.map((spot) => spot.board)))
+    inBoard(`[data-board="${ board }"] iframe`, () => {
+      const style = document.createElement('style');
+      style.textContent =
+        'html{overflow:auto;height:100%}body{min-height:160vh}*{font-family:late,serif!important}';
+      document.head.append(style);
+      scrollTo(0, 70);
+      setTimeout(async () => {
+        document.fonts.add(
+          await new FontFace('late', 'local("Courier New")').load(),
+        );
+      }, 1500);
+    });
+  await rest(2600);
+  await ringsAt(', after a scroll in the board and a font that came late');
+}
+tally(`locked ${ part }`);

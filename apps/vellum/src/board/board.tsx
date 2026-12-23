@@ -15,6 +15,7 @@ import { useBoardFrame } from '@/board/frame.ts';
 import { MOVED_EVENT } from '@/board/moved.ts';
 import { NEAR_MARGIN } from '@/geometry';
 import { MiddleCut } from '@/middle-cut';
+import { isTyping } from '@/nav';
 
 /**
  * One board at its canvas place. It is a live frame only while it is in view
@@ -93,13 +94,26 @@ export const Board = (props: BoardProps) => {
     }
     current.isAsked = false;
   };
+  const isPointingRef = useRef(false);
+  useEffect(() => {
+    isPointingRef.current = props.isPointing;
+  }, [ props.isPointing ]);
   const pressAt = async (event: MouseEvent<HTMLElement>) => {
     const { at, scale } = spotAt(event);
     const { clientX, clientY } = event;
     const isUp = clientY > innerHeight / 2;
     const near = LINE_NEAR_PX / scale;
+    pressCount += 1;
+    const press = pressCount;
     const element = await elementAt(at.x, at.y, true);
-    if (!element?.address) return;
+    // a slow board answers after he pressed elsewhere, ended it or began to write
+    if (
+      !element?.address ||
+      press !== pressCount ||
+      !isPointingRef.current ||
+      isTyping(document.activeElement)
+    )
+      return;
     const { address, box } = element;
     props.onSpot({
       address,
@@ -183,23 +197,26 @@ export const Board = (props: BoardProps) => {
             </KeepScale>
           </div>
         }>
-        <iframe
-          key = { props.board.rev }
-          ref = { setFrame }
-          className = 'block border-0'
-          height = { props.board.h }
-          // a cover board is a picture: nothing inside it takes Tab or a click until it is live
-          inert = { !props.isLive }
-          // it keeps the lock wherever its script leads it (ADR-0007)
-          sandbox = 'allow-scripts'
-          src = { src }
-          style = {{ pointerEvents: props.isLive ? 'auto' : 'none' }}
-          // out of the tab order until it is live: the board behind the glass takes no keys
-          // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-          tabIndex = { props.isLive ? 0 : -1 }
-          title = { props.board.title }
-          width = { props.board.w }
-        />
+        { /* a server older than this page has no address for it */ }
+        { props.files === '' ? null : (
+          <iframe
+            key = { props.board.rev }
+            ref = { setFrame }
+            className = 'block border-0'
+            height = { props.board.h }
+            // a cover board is a picture: nothing inside it takes Tab or a click until it is live
+            inert = { !props.isLive }
+            // it keeps the lock wherever its script leads it (ADR-0007)
+            sandbox = 'allow-scripts'
+            src = { src }
+            style = {{ pointerEvents: props.isLive ? 'auto' : 'none' }}
+            // out of the tab order until it is live: the board behind the glass takes no keys
+            // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+            tabIndex = { props.isLive ? 0 : -1 }
+            title = { props.board.title }
+            width = { props.board.w }
+          />
+        ) }
         { ring ? (
           <Ring
             box = { ring }
@@ -310,6 +327,9 @@ const Ring = (props: { box: ElementBox; isStill: boolean; name: string }) => {
     />
   );
 };
+
+/** the presses on all boards: the last one is the one he means */
+let pressCount = 0;
 
 /** between one name and the next, in screen px */
 const TITLE_GAP_PX = 8;

@@ -20,6 +20,7 @@ import { openCanvasNews } from './canvas-news.ts';
 import {
   decoded,
   isAskedFromElsewhere,
+  isTabHost,
   isTrustedRequest,
   pathInside,
 } from './guards.ts';
@@ -64,7 +65,7 @@ import { send, sendError, sendFile } from './respond.ts';
  *   GET  /api/canvases/<name>/boards/<id>/<theme>.png   a board's picture
  *   GET  /awake/<key>/               the page a picture of it is taken in
  *   GET  /awake/<key>/<file>         a file of a board that runs on a canvas, locked: `awake/awake.ts`
- *   GET  /boards/<job>/<seal>/<file>  a board file, its assets, `support.js` (the runtime) and our script, all locked: `boards-api.ts`; with no seal it leads there
+ *   GET  /boards/<job>/<seal>/<file>  a board file, its assets, `support.js` (the runtime) and our script, all locked: `boards-api.ts`; a link with no seal leads there, in a tab to `boards.localhost`
  *   GET  anything else               the built page
  *
  * Trust: the jobs folder comes from the server's own env, a job is one the
@@ -92,6 +93,9 @@ export const createVellum = (options: VellumOptions) => {
     const isWait =
       searchParams.has('wait') && req.headers[ 'sec-fetch-site' ] === undefined;
     const [ , area = '', kind, name = '', ...rest ] = pathname.split('/');
+    // the name a board has in a tab: vellum itself is not there
+    if (area !== 'boards' && isTabHost(req.headers.host))
+      return send(res, 404, { error: 'only a design board is opened here' });
     if (area === 'api' && isAskedFromElsewhere(req))
       return send(res, 403, { error: 'only vellum’s own page asks for that' });
     if (area === 'api' && kind === 'health')
@@ -123,7 +127,7 @@ export const createVellum = (options: VellumOptions) => {
 
       return routeJob(
         job,
-        boardFiles(decoded(name), sealOf(decoded(name))),
+        () => boardFiles(decoded(name), sealOf(decoded(name))),
         rest.join('/'),
         req,
         res,

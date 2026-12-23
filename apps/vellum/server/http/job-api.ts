@@ -35,7 +35,7 @@ import { asked, readBody, send } from './respond.ts';
 /** what can be asked of one job; `files` is where its boards are served, `call` what follows its name in the path */
 export const routeJob = async (
   job: OpenJob,
-  files: string,
+  files: () => string,
   call: string,
   req: IncomingMessage,
   res: ServerResponse,
@@ -46,7 +46,7 @@ export const routeJob = async (
 
       return send(res, 200, {
         ...(await readJob(job.dir)),
-        boardFiles: files,
+        boardFiles: files(),
         listens:    job.listens(),
       });
     case 'POST answer': {

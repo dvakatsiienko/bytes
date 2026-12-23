@@ -77,7 +77,11 @@ const says = {
       ),
     ).filter(
       (board) =>
-        !inBoard(frameOf(board), () => location.pathname.endsWith('.dc.html')),
+        !inBoard(
+          frameOf(board),
+          (file) => decodeURIComponent(location.pathname).endsWith(file),
+          `/${ board }.dc.html`,
+        ),
     );
     const isKept = inBoard(LIVE, () => globalThis.boardKept === true);
 

@@ -7,7 +7,7 @@ import type {
   ToBoard,
 } from '../../wire/index.ts';
 import { heardFrom } from '@/board/heard.ts';
-import { letterOf } from '@/nav';
+import { giveKeysToBoard, letterOf, MOVES, takeKeysBack } from '@/nav';
 import { turnFilesOver } from '@/pictures';
 
 /**
@@ -31,9 +31,11 @@ export const useBoardFrame = (
   // a comment's element never changes, so its number says enough
   const numbers = marks.map(({ number }) => number).join(' ');
 
+  /** the one of this moment: a question can wait over a new revision */
+  const frameRef = useRef(frame);
   const say = (message: ToBoard) =>
     // it has no origin to name; only its own job's words are in it
-    frame?.contentWindow?.postMessage(message, '*');
+    frameRef.current?.contentWindow?.postMessage(message, '*');
   const watch = () => {
     watchRef.current += 1;
     say({
@@ -72,6 +74,8 @@ export const useBoardFrame = (
     window.dispatchEvent(
       new KeyboardEvent('keydown', { key, repeat: said.repeat }),
     );
+    // the ask that is open now is one the board chose
+    giveKeysToBoard();
   };
 
   const home = useRef<Home>({ tries: 0 });
@@ -90,20 +94,13 @@ export const useBoardFrame = (
   const handleHere = (said: Extract<FromBoard, { is: 'here' }>) => {
     const { current } = home;
     clearTimeout(current.wait);
-    if (said.path !== new URL(src, location.href).pathname) {
-      // the page it loads now is not the one that is awaited
-      current.isHeard = !said.isLoaded;
-
-      return bringBack();
-    }
+    if (said.path !== new URL(src, location.href).pathname) return bringBack();
     clearTimeout(current.back);
     clearTimeout(current.stays);
     current.stays = setTimeout(() => {
       current.tries = 0;
     }, STAYS_MS);
-    // its load is still to come
-    current.isHeard = !said.isLoaded && !current.isLoaded;
-    current.isLoaded = false;
+    if (!said.isLoaded) current.isHeard = true;
     watch();
   };
 
@@ -136,23 +133,22 @@ export const useBoardFrame = (
     if (!frame) return;
     const { current } = home;
     const listen = (event: MessageEvent) => hear(event);
-    // every page our script runs in says so before it is loaded; one that does not is no board
+    // a page our script runs in says so before it is loaded; one that says nothing is no board
     const handleLoad = () => {
-      if (current.isHeard) {
-        current.isHeard = false;
-
-        return;
-      }
-      current.isLoaded = true;
       clearTimeout(current.wait);
-      current.wait = setTimeout(() => {
-        current.isLoaded = false;
-        bringBackLate();
-      }, HERE_MS);
+      current.wait = setTimeout(
+        () => bringBackLate(),
+        // it said so already, unless it left before it was loaded: a busy one gets time to say it again
+        current.isHeard ? BUSY_MS * 2 ** current.tries : HERE_MS,
+      );
+      current.isHeard = false;
+      say({ is: 'who' });
     };
+    frameRef.current = frame;
+    const asks = asksRef.current;
     window.addEventListener('message', listen);
     frame.addEventListener('load', handleLoad);
-    frame.contentWindow?.postMessage({ is: 'who' } satisfies ToBoard, '*');
+    say({ is: 'who' });
 
     return () => {
       window.removeEventListener('message', listen);
@@ -161,7 +157,9 @@ export const useBoardFrame = (
       clearTimeout(current.stays);
       clearTimeout(current.wait);
       current.isHeard = false;
-      current.isLoaded = false;
+
+      for (const answer of asks.values()) answer(undefined);
+      asks.clear();
     };
   }, [ frame ]);
 
@@ -170,7 +168,11 @@ export const useBoardFrame = (
   }, [ frame, numbers, pinId ]);
 
   useEffect(() => {
-    if (isLive) frame?.focus();
+    if (!(isLive && frame)) return;
+    giveKeysToBoard();
+    frame.focus();
+
+    return takeKeysBack;
   }, [ frame, isLive ]);
 
   /** the element at a spot of the board, in board px; nothing when it does not say in time */
@@ -180,10 +182,13 @@ export const useBoardFrame = (
       const ask = askRef.current;
       const { current } = asksRef;
       current.set(ask, resolve);
-      setTimeout(() => {
-        current.delete(ask);
-        resolve(undefined);
-      }, ANSWER_MS);
+      setTimeout(
+        () => {
+          current.delete(ask);
+          resolve(undefined);
+        },
+        isPress ? PRESS_MS : ANSWER_MS,
+      );
       say({ ask, is: 'at', isPress, x, y });
     });
 
@@ -191,14 +196,15 @@ export const useBoardFrame = (
 };
 
 const NOTHING: Marked = { boxes: new Map(), drawn: new Map() };
-/** what a key out of a board may do: comment, step, the panel, the keys */
-const MOVES = /^[cjkp?]$/u;
 /** a page that is loaded and has not said by then that it is a board is none */
 const HERE_MS = 400;
 /** a board that stands this long is not one that leaves by itself */
 const STAYS_MS = 5000;
 const LONGEST_MS = 8000;
+const BUSY_MS = 3000;
 const ANSWER_MS = 1000;
+/** a board that still draws itself answers late, and a press must not be lost for that */
+const PRESS_MS = 6000;
 
 const hasHalfLine = () =>
   [ ...document.querySelectorAll('textarea') ].some(
@@ -253,12 +259,10 @@ interface Marked {
 type Timer = ReturnType<typeof setTimeout>;
 
 interface Home {
-  back?:     Timer;
+  back?:    Timer;
   /** the page that loads now said that it is a board */
-  isHeard?:  boolean;
-  /** one is loaded and has said nothing yet */
-  isLoaded?: boolean;
-  stays?:    Timer;
-  tries:     number;
-  wait?:     Timer;
+  isHeard?: boolean;
+  stays?:   Timer;
+  tries:    number;
+  wait?:    Timer;
 }
