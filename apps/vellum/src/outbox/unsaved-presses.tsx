@@ -14,6 +14,7 @@ import type { Outbox, Press } from '@/outbox/outbox.ts';
 import { outbox, useOutbox } from '@/outbox/use-outbox.ts';
 import { AddedPictures, keptPicture } from '@/pictures';
 import { offerUndo } from '@/undo';
+import { LinkedWords, plainWords } from '@/words';
 
 /** what he pressed in a job and the server does not have: held up, or stopped; one just on its way is no news */
 export const unsavedOf = ({ held, presses }: Outbox, job: string) =>
@@ -162,10 +163,10 @@ const Presses = (props: {
           dateTime = { press.at }>
           { timeOf(press.at) }
         </time>
-        { press.says }
+        { plainWords(press.says) }
         { press.text ? (
           <p className = 'whitespace-pre-wrap text-muted-foreground select-text'>
-            { press.text }
+            <LinkedWords>{ press.text }</LinkedWords>
           </p>
         ) : null }
         <AddedPictures home = { press.job } names = { picturesOf(press) } />

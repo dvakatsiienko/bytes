@@ -59,6 +59,9 @@ them needs a fresh `start`.
   two servers of its own, on the port and the one above, and drives the real command.
   - red: `src/comments/comment-panel.tsx` `if (left?.isNew)` → `if (!left)` → `🐞 10c opened by its link`; `isInLine || ` taken out → `🐞 an agent resolves`;
     `src/board/bubbles.tsx` `onClick = { openInPlace }` → `onClick = { handleLinkClick }` → `🐞 10f forty on one board`
+- `$K words 5931` — **web links in vellum's words, and the card of a why**, about 20 s: a press, the keys, a hover, a copy, a half-typed line, a given note,
+  a closed row, the three-line fold, a drawing. It starts and stops a server of its own
+  - red: `src/words/linked-words.tsx` `target = '_blank'` taken out → `🐞 a press opens a new tab`; `onMouseDown` taken out → `🐞 words half typed stay in the line`
 - `$K comment-pictures 5711` — **the pictures he adds**, 19 checks, about 20 s: a full browser, a real drag by chrome's own protocol, a paste, one taken out,
   refusals, a drop beside the line, another window, a reload, the agent's paths; a dead server with two of 15 MB, one killed in the middle, two pages. A new comment on a drawing takes one in `$K canvas`.
   - red: `src/shell/main.tsx` `guardDrops();` taken out → `🐞 a drop beside the line`; `src/comments/adding.ts` `if (!line || line.count === 0) return false;` → `return false;` → `🐞 Enter pressed right behind a paste` and `🐞 a resolve and a way out`

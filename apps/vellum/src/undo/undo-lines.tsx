@@ -4,6 +4,7 @@ import { cn } from 'cn';
 
 import type { Offer } from '@/undo/offers.ts';
 import { endOffer, holdOffer, runOut, useOffers } from '@/undo/offers.ts';
+import { plainWords } from '@/words';
 
 /** one line for each thing he can still have back */
 export const UndoLines = () => {
@@ -32,7 +33,7 @@ const UndoLine = (props: { offer: Offer }) => {
       <span
         className = { cn('min-w-0 flex-1', undo ? 'truncate' : 'wrap-anywhere') }
         title = { says }>
-        { says }
+        { plainWords(says) }
       </span>
       <Button
         aria-label = { undo ? `undo: ${ says }` : `ok: ${ says }` }
