@@ -11,15 +11,27 @@ import {
 import { cn } from 'cn';
 import { ChevronDownIcon, ChevronRightIcon } from 'lucide-react';
 
-import { saysBoard } from '../../layout/index.ts';
+import { largestLetters, LETTERS, saysBoard } from '../../layout/index.ts';
 import type { Route } from '../../layout/index.ts';
+import { kindOf } from '../../wire/index.ts';
 import type { Arrow, Placed } from '../../wire/index.ts';
 
 /** how each kind of part looks. The library draws a part anew whenever anything moves, unless it is memo */
 
 const Words = (props: WordsProps) => {
-  const { height, isSelected, isTop, part } = props;
-  const size = useTopSize(isTop, height);
+  const { beside = 0, height, id, isSelected, isTop, part } = props;
+  const [ w ] = part.size;
+  const size = useTopSize(isTop, () => {
+    // no higher than the part, with a little air, and no larger than leaves the words whole
+    const most = Math.max(LETTERS, ((height - 8) * LETTERS) / LINE);
+
+    return largestLetters(
+      kindOf(id),
+      part,
+      [ w - 2 * sidePadOf(id, w) - beside, height - 2 * PAD ],
+      most,
+    );
+  });
   // so many whole lines fit; the rest is cut with an ellipsis, and shows once the part is selected
   const lines = Math.max(
     1,
@@ -57,17 +69,16 @@ const Words = (props: WordsProps) => {
   );
 };
 /** in the top view of a drawing with levels the words never get too small to be read, however far out he is */
-const useTopSize = (isTop: boolean | undefined, height: number) => {
-  // no higher than the part, with a little air
-  const most = Math.max(LETTERS, ((height - 8) * LETTERS) / LINE);
-
-  return useViewportStore(({ transform }) =>
-    isTop
-      ? Math.min(most, Math.max(LETTERS, Math.ceil(LEAST_SEEN / transform[ 2 ])))
-      : LETTERS,
+const useTopSize = (isTop: boolean | undefined, mostOf: () => number) => {
+  const wanted = useViewportStore(({ transform }) =>
+    isTop ? Math.max(LETTERS, Math.ceil(LEAST_SEEN / transform[ 2 ])) : LETTERS,
   );
+
+  return wanted === LETTERS ? LETTERS : Math.min(wanted, mostOf());
 };
-const LETTERS = 14;
+/** the room at each side of a part's words, in canvas px */
+const sidePadOf = (id: string, w: number) =>
+  kindOf(id) === 'text' ? 0 : Math.min(16, w / 5);
 /** in screen px */
 const LEAST_SEEN = 11;
 const sayWhole = (words: HTMLElement, text: string) => {
@@ -111,7 +122,7 @@ const Shape = (props: ShapeProps) => {
         // never larger than its place, so arrows meet it; what he picked grows with its words
         [ isSelected ? 'minHeight' : 'height' ]: h,
         paddingBlock:                            Math.min(PAD, Math.max(0, (h - LINE) / 2)),
-        paddingInline:                           props.id.startsWith('t') ? 0 : Math.min(16, w / 5),
+        paddingInline:                           sidePadOf(props.id, w),
       }}>
       { props.children }
       { isSelected ? <Selected /> : null }
@@ -144,6 +155,7 @@ const Box = memo((props: NodeProps<PartNode>) => {
       <Words
         className = { isCard ? undefined : 'font-medium' }
         height = { part.size[ 1 ] }
+        id = { props.id }
         isSelected = { isSelected }
         isTop = { isTop }
         part = { part }>
@@ -170,6 +182,7 @@ const Circle = memo((props: NodeProps<PartNode>) => {
       <Words
         className = 'font-medium'
         height = { part.size[ 1 ] }
+        id = { props.id }
         isSelected = { isSelected }
         isTop = { isTop }
         part = { part }
@@ -185,6 +198,7 @@ const Text = memo((props: NodeProps<PartNode>) => {
     <Shape { ...props } className = 'items-start rounded-lg text-desk-ink'>
       <Words
         height = { part.size[ 1 ] }
+        id = { props.id }
         isSelected = { isSelected }
         isTop = { isTop }
         part = { part }
@@ -202,8 +216,10 @@ const Section = memo((props: NodeProps<PartNode>) => {
         className = 'part part-closed items-center gap-2 rounded-[14px]'>
         <span className = 'flex min-w-0 flex-1 flex-col'>
           <Words
+            beside = { 24 }
             className = 'font-semibold'
             height = { PAD * 2 + LINE }
+            id = { props.id }
             isSelected = { isSelected }
             isTop = { isTop }
             part = { part }
@@ -224,8 +240,10 @@ const Section = memo((props: NodeProps<PartNode>) => {
         level && 'gap-2',
       ) }>
       <Words
+        beside = { level ? 40 : 0 }
         className = 'font-semibold'
         height = { level ? TITLE_ROOM : PAD * 2 + LINE }
+        id = { props.id }
         isSelected = { isSelected }
         isTop = { isTop }
         part = { part }
@@ -267,6 +285,7 @@ const Board = memo((props: NodeProps<PartNode>) => {
       ) }>
       <Words
         className = 'shrink-0 font-medium'
+        id = { props.id }
         isSelected = { isSelected }
         isTop = { isTop }
         part = {{ ...part, text: part.text || board }}
@@ -430,6 +449,9 @@ interface WordsProps {
   /** the room its words have, in canvas px */
   height:     number;
   isSelected: boolean;
+  /** what stands beside the words, in canvas px */
+  beside?:    number;
+  id:         string;
   isTop?:     boolean | undefined;
   part:       Placed;
 }
