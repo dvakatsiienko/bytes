@@ -312,7 +312,7 @@
 }
 
 /* a drawing: its parts stand on the desk as plain tiles, a section is a shallow tray cut in it.
-   thousands may be in sight, so none has a grain or a wide shadow of its own */
+   thousands may be in sight, so none has a grain, and its shadow has no blur: a blur is drawn anew at every step of a zoom */
 .drawing .react-flow {
   --xy-background-color: transparent;
 }
@@ -321,7 +321,7 @@
   color: var(--card-foreground);
   box-shadow:
     0 0 0 1px var(--edge-dark),
-    0 2px 5px -1px rgb(var(--cast) / var(--cast-key));
+    0 2px 0 1px rgb(var(--cast) / calc(var(--cast-key) * 0.4));
 }
 .part-section {
   background: var(--tray);

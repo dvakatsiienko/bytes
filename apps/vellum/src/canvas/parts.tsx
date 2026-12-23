@@ -63,14 +63,15 @@ const Selected = () => {
 
 const Shape = (props: ShapeProps) => {
   const { isSelected, part } = props.data;
-  const [ w, h ] = part.size;
+  // the size it is drawn at, which a tiny one's file does not say
+  const { height: h = part.size[ 1 ], width: w = part.size[ 0 ] } = props;
 
   return (
     <div
       className = { cn('relative flex w-full', props.className) }
       data-id = { props.id }
       style = {{
-        // as large as the file says, however small; what he picked grows with its words
+        // never larger than its place, so arrows meet it; what he picked grows with its words
         [ isSelected ? 'minHeight' : 'height' ]: h,
         paddingBlock:                            Math.min(PAD, Math.max(0, (h - LINE) / 2)),
         paddingInline:                           props.id.startsWith('t') ? 0 : Math.min(16, w / 5),

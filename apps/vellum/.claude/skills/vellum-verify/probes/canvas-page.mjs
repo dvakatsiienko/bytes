@@ -190,6 +190,34 @@ const lookPart = async () => {
     press(middleOf('b7'));
     await rest(400);
     const pressed = look();
+    if (theme === 'light') {
+      await open('/canvas/map');
+      await edit('map', {
+        does: 'add',
+        kind: 'section',
+        part: { at: [ 0, 1000 ], size: [ 520, 200 ], text: 'a section' },
+      });
+      await until(
+        () => look(),
+        ({ parts }) => parts.s1 !== undefined,
+      );
+      key('f');
+      await rest(400);
+      press(middleOf('s1'));
+      await rest(400);
+      const wideAs = js(
+        () =>
+          document
+            .querySelector('.react-flow__node[data-id="s1"]')
+            .getBoundingClientRect().width,
+      );
+      check(
+        'at 390, a press on a section brings it to the width of the screen',
+        wideAs > 320 && wideAs <= 390,
+        wideAs,
+      );
+      await edit('map', { does: 'delete', part: 's1' });
+    }
     check(
       `${ theme }: twelve parts, the smallest words ${ wide.smallest.toFixed(1) } px when all fit at 1440, contrast ${ contrast.toFixed(1) }; at 390 ${ phone.smallest.toFixed(1) } px, ${ (14 * pressed.zoom).toFixed(1) } px after one press`,
       wide.smallest >= 11 &&
@@ -285,10 +313,10 @@ const lookPart = async () => {
     };
   });
   check(
-    "a design board is a box with its name, a small part is as small as its file says, the library's link is there",
+    "a design board is a box with its name, a tiny part is drawn at 24 px, the library's link is there",
     kinds.board.includes('demo/a.dc.html') &&
       kinds.frames === 0 &&
-      kinds.small.every((side) => Math.abs(side - 4) < 0.5) &&
+      kinds.small.every((side) => Math.abs(side - 24) < 0.5) &&
       kinds.link.includes('reactflow'),
     kinds,
   );

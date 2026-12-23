@@ -263,7 +263,7 @@ const middleOf = (
     y: place([ rect.y, rect.h ], [ all.y, all.h ], viewport.h, pad.y),
   };
 };
-const fitOf = (rect: Rect, viewport: Size) => {
+export const fitOf = (rect: Rect, viewport: Size) => {
   const pad = padOf(viewport);
 
   return Math.min(

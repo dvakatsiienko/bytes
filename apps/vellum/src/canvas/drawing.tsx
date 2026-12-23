@@ -29,6 +29,7 @@ import { ZoomBar } from '@/canvas/zoom-bar';
 import type { Rect, Size, View } from '@/geometry';
 import {
   boundsOf,
+  fitOf,
   frameDrawing,
   MAX_SCALE,
   MIN_SCALE,
@@ -88,7 +89,11 @@ export const Drawing = (props: DrawingProps) => {
     const rect =
       selected === undefined ? undefined : rectOf(parts, rects, selected);
     if (!rect || selected === undefined) return null;
-    const least = LEAST[ kindOf(selected) ] ?? READABLE;
+    // a section comes as large as the window lets all of it be, its words may stay small
+    const least =
+      kindOf(selected) === 'section'
+        ? Math.min(READABLE, fitOf(rect, sizeNow()))
+        : READABLE;
 
     return showPart(rect, all, from, sizeNow(), least);
   };
@@ -220,10 +225,13 @@ export const Drawing = (props: DrawingProps) => {
 
   // the library takes a hand that shakes by one px for a drag; its own click never comes then
   const handlePress = (event: PointerEvent) => {
+    const id = idAt(event.target);
+    // a press on the drawing stops a view that travels, and no move tells of it
+    if (id !== ELSEWHERE) goalRef.current = undefined;
     // a second finger is a pinch
     pressRef.current =
       event.button === 0 && event.isPrimary
-        ? { id: idAt(event.target), x: event.clientX, y: event.clientY }
+        ? { id, x: event.clientX, y: event.clientY }
         : undefined;
   };
   const handleRelease = (event: PointerEvent) => {
@@ -247,22 +255,23 @@ export const Drawing = (props: DrawingProps) => {
         if (!isPlaced(part)) return [];
         const kind = kindOf(id);
         const isSelected = id === selected;
+        const zIndex =
+          kind === 'section'
+            ? depthOf(parts, id)
+            : isSelected
+              ? OVER_ALL
+              : OVER_ARROWS;
 
         return [
-          {
+          sameNode(part, [ id, rect, isSelected, zIndex ], () => ({
             data:     { isSelected, part },
             height:   rect.h,
             id,
             position: { x: rect.x, y: rect.y },
             type:     kind,
             width:    rect.w,
-            zIndex:
-              kind === 'section'
-                ? depthOf(parts, id)
-                : isSelected
-                  ? OVER_ALL
-                  : OVER_ARROWS,
-          },
+            zIndex,
+          })),
         ];
       }),
     [ parts, rects, selected ],
@@ -287,7 +296,7 @@ export const Drawing = (props: DrawingProps) => {
         isSelected || arrow.from === selected || arrow.to === selected;
 
       return [
-        {
+        sameEdge(arrow, [ id, ends, spread, isLit, isSelected ], () => ({
           data: {
             arrow,
             ends,
@@ -301,7 +310,7 @@ export const Drawing = (props: DrawingProps) => {
           target: arrow.to,
           type:   'arrow',
           zIndex: isLit ? ARROWS + 1 : ARROWS,
-        },
+        })),
       ];
     });
   }, [ parts, rects, selected ]);
@@ -362,6 +371,27 @@ export const Drawing = (props: DrawingProps) => {
   );
 };
 
+/**
+ * What was made of a part last time, while all it was made from is the same: an
+ * edit of one part among thousands then draws that one anew and no other. A read
+ * of the canvas keeps the object of every part that did not change.
+ */
+const keepSame = <Made,>() => {
+  const made = new WeakMap<CanvasPart, { from: string; made: Made }>();
+
+  return (part: CanvasPart, from: readonly unknown[], make: () => Made) => {
+    const now = JSON.stringify(from);
+    const last = made.get(part);
+    if (last?.from === now) return last.made;
+    const next = make();
+    made.set(part, { from: now, made: next });
+
+    return next;
+  };
+};
+const sameNode = keepSame<PartNode>();
+const sameEdge = keepSame<ArrowEdge>();
+
 /** the part or the arrow under a press; none on the bare desk */
 const idAt = (target: EventTarget) => {
   if (!(target instanceof Element) || !target.closest('.react-flow__renderer'))
@@ -397,10 +427,6 @@ const glideMs = () =>
 
 /** words of 14 px are 12 px on screen */
 const READABLE = 12 / 14;
-/** what is looked at as a whole needs no zoom of its own */
-const LEAST: Partial<Record<ReturnType<typeof kindOf>, number>> = {
-  section: 0,
-};
 const ZOOM_STEP = 1.25;
 /** a press that moved this far, in screen px, is still a click */
 const CLICK_SLOP = 4;

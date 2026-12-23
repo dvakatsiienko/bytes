@@ -4,7 +4,7 @@ import type { Rect } from '@/geometry';
 
 /** where the parts of a drawing stand and how its arrows run, as plain functions */
 
-/** every part but the arrows, on the canvas's own ground */
+/** every part but the arrows, on the canvas's own ground; the smallest are drawn large enough to be seen and hit */
 export const rectsOf = (parts: Parts): ReadonlyMap<string, Rect> =>
   new Map(
     [ ...parts ].flatMap(([ id, part ]) => {
@@ -12,9 +12,13 @@ export const rectsOf = (parts: Parts): ReadonlyMap<string, Rect> =>
       const [ x, y ] = placeOf(parts, id);
       const [ w, h ] = part.size;
 
-      return [ [ id, { h, w, x, y }] as const ];
+      return [
+        [ id, { h: Math.max(SEEN, h), w: Math.max(SEEN, w), x, y }] as const,
+      ];
     }),
   );
+
+const SEEN = 24;
 
 /** how many sections a part sits in: it is drawn over each of them */
 export const depthOf = (parts: Parts, id: string) => {
