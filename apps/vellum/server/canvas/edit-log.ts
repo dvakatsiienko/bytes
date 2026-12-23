@@ -56,6 +56,7 @@ export const readEdits = async (path: string): Promise<EditLog> => {
     },
   );
   const edits = new Map<string, Edit>();
+  let since: string | undefined;
   const { broken, messages } = parseLines(
     [{ name: basename(path), text }],
     lineSchema,
@@ -63,6 +64,8 @@ export const readEdits = async (path: string): Promise<EditLog> => {
 
   for (const said of messages) {
     if (said.kind === 'drawn anew') {
+      since = said.at;
+
       for (const [ id, edit ] of edits)
         edits.set(
           id,
@@ -92,7 +95,7 @@ export const readEdits = async (path: string): Promise<EditLog> => {
     );
   }
 
-  return { broken, edits };
+  return { broken, edits, since };
 };
 
 export const logEdit = (path: string, edit: NewEdit) =>
@@ -113,10 +116,11 @@ export const givenBut = (edits: Edits, seen: Highest, id?: string) =>
     seen,
   );
 
-/** the edit an undo means: the one it names, else the last one nobody gave back */
+/** the edit an undo means: the one it names, else the last one nobody gave back, or the last before `before` */
 export const undoableFor = (
   edits: Edits,
   { edit: named, id }: { edit?: string | undefined; id: string },
+  before?: string,
 ): { found: Edit } | { refused: string } => {
   const isBack = (edit: string) =>
     [ ...edits.values() ].some(
@@ -124,7 +128,9 @@ export const undoableFor = (
         undoes === edit && is === 'done' && asked.id !== id,
     );
   if (named === undefined) {
-    const found = [ ...edits.values() ].findLast(
+    const all = [ ...edits.values() ];
+    const end = all.findIndex(({ asked }) => asked.id === before);
+    const found = (end < 0 ? all : all.slice(0, end)).findLast(
       ({ asked, changes, is, isOfOld }) =>
         !isOfOld &&
         UNDOABLE.has(asked.does) &&
@@ -165,6 +171,8 @@ export type Edits = ReadonlyMap<string, Edit>;
 interface EditLog {
   broken: readonly string[];
   edits:  Edits;
+  /** when the drawing was made, under a name that had one before */
+  since:  string | undefined;
 }
 
 export interface NewEdit {

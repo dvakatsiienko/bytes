@@ -269,4 +269,10 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
     400,
     { error: 'what you meant is gone from the drawing' },
   ]);
+
+  // another drawing under the old name: nothing said on the first one sits on it
+  unlinkSync(fileOf('said'));
+  await make('said', 'frame');
+  expect((await list()).map(([ , why ]) => why)).toContain('its drawing is gone');
+  expect((await list()).map(([ , why ]) => why)).not.toContain(undefined);
 });

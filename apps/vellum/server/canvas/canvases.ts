@@ -40,7 +40,7 @@ export const openCanvases = ({ data, repos }: Places) => {
     const canvas = {
       comments: openCanvasComments(
         join(dirOf(repo, name), 'comments.jsonl'),
-        async () => (await store.read()).drawn,
+        () => store.read(),
       ),
       name,
       repo,

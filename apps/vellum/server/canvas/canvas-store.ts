@@ -144,8 +144,9 @@ export const createCanvasStore = ({
           () => !isLink() && textNow(file) === undefined,
           // before the file: a death between the two costs only the undos of a drawing that is gone
           async () => {
-            if (edits.size > 0 && textNow(file) === undefined)
-              await logDrawnAnew(log);
+            const hadOne =
+              edits.size > 0 || (await versions.last()) !== undefined;
+            if (hadOne && textNow(file) === undefined) await logDrawnAnew(log);
           },
         );
         if (isMade) await versions.see(text, 'other');
@@ -161,6 +162,11 @@ export const createCanvasStore = ({
             return {
               is:  'refused',
               why: `${ asked.id } is the id of another edit`,
+            };
+          if (known.isOfOld)
+            return {
+              is:  'refused',
+              why: `${ asked.id } was an edit of the drawing before this one`,
             };
           if (known.is === 'done') return saved(known);
           if (known.is === 'dropped') return { is: 'refused', why: known.why };
@@ -219,11 +225,14 @@ export const createCanvasStore = ({
         const newer = read.is === 'newer' ? read.canvas : undefined;
         const drawn = newer ?? (last.is === 'good' ? last.canvas : undefined);
 
+        const { broken, since } = await readEdits(log);
+
         return {
-          broken: (await readEdits(log)).broken,
+          broken,
           drawn,
           isLast: read.is !== 'good' && !newer,
           loose:  drawn ? looseArrows(drawn) : [],
+          since,
           why:    read.is === 'good' ? undefined : whyNot(read),
         };
       }),
@@ -270,13 +279,19 @@ const make = (
   if ('refused' in taken) return taken;
   const { asked: undone, changes, part } = taken.found;
   const made = applyUndo(canvas, part, changes);
+  if ('refused' in made) {
+    const older =
+      asked.edit === undefined && undoableFor(edits, asked, undone.id);
 
-  return 'refused' in made
-    ? made
-    : {
-        canvas: made.canvas,
-        edit:   { asked, changes: made.changes, part, undoes: undone.id },
-      };
+    return {
+      refused: `the ${ undone.does } of edit ${ undone.id } can't be taken back: ${ made.refused }${ older && 'found' in older ? `. before it was a ${ older.found.asked.does }: undo ${ older.found.asked.id }` : '' }`,
+    };
+  }
+
+  return {
+    canvas: made.canvas,
+    edit:   { asked, changes: made.changes, part, undoes: undone.id },
+  };
 };
 
 const readFileOnce = async (file: string): Promise<Looked> => {

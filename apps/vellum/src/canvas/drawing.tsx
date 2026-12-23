@@ -58,7 +58,7 @@ import {
 export const Drawing = (props: DrawingProps) => {
   const { line, name, picture, selected, talk } = props;
   const opened = talk?.comments.find(
-    ({ number }) => number === talk.openComment,
+    ({ number, place }) => number === talk.openComment && place.is === 'here',
   )?.spot;
   /** what the path leads to */
   const target: CanvasSpot | undefined =

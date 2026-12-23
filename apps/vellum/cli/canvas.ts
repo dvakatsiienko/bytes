@@ -46,7 +46,8 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
   ${ CANVAS } <name> add <kind> [x,y] <words>
                                    box, circle, text, section or board; with no x,y after the last one there, else
                                    its left top corner at x,y, and pinned. in a section (--in s1) that counts from
-                                   the section's corner. with no --size w,h it is as large as its words need
+                                   the section's corner. with no --size w,h it is as large as its words need.
+                                   words that begin like 1,200 go in quotes with the rest
   ${ CANVAS } <name> add arrow <from> <to> [words]
   ${ CANVAS } <name> change <id> [words]
                                    and for add and change: --size w,h; --look card|pill for a box; --board <job>/<file>
@@ -296,7 +297,9 @@ const picture = async (name: string, asked: readonly string[]) => {
     throw new Error('picture: one part at most, and light or dark');
   const { isLast, parts: all, why } = await call<CanvasView>(canvasApi(name));
   const parts = new Map(Object.entries(all ?? {}));
-  if (parts.size === 0) throw new InputError(why ?? `${ name } holds no part`);
+  // an arrow that lost its ends is drawn by nobody
+  if (![ ...parts.values() ].some(isPlaced))
+    throw new InputError(why ?? `${ name } holds nothing to show`);
   if (id !== undefined && !parts.has(id))
     throw new InputError(`there is no ${ id } in ${ name }`);
   const { file, letters } = await takePicture(origin, {
@@ -524,7 +527,8 @@ const linkTo = (name: string) => `${ origin }${ canvasPath(name) }`;
 const countOf = (parts: number) => `${ parts } ${ parts === 1 ? 'part' : 'parts' }`;
 
 /** a word that is meant as a place, a mistyped one too: that one is refused by its name */
-const PLACE = /^-?[\d.]+[,;x]-?[\d.]*$/u;
+/** and neither «3x faster» nor «1,000 users» */
+const PLACE = /^-?[\d.]+[,;x]-?(?!0\d)[\d.]+$/u;
 
 /** `40,80`; what is no pair of numbers goes as it is, and is refused by its name */
 const pairOf = (text: string) =>

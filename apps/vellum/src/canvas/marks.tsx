@@ -13,7 +13,11 @@ import { spreadPoints } from '@/geometry';
 export const Marks = memo((props: MarksProps) => {
   const zoom = useViewportStore(({ transform }) => transform[ 2 ]);
   const placed = props.comments.flatMap((comment) => {
-    const at = comment.spot && markAt(props.rects, props.routes, comment.spot);
+    // one whose place is gone has none
+    const at =
+      comment.place.is === 'here' &&
+      comment.spot &&
+      markAt(props.rects, props.routes, comment.spot);
 
     return at ? [{ at, comment }] : [];
   });

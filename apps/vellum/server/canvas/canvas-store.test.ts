@@ -109,7 +109,8 @@ it('never gives the number of a part that only a hand or a parts file put there,
 
     return new Map();
   });
-  // the old drawing's delete is none of the new one's
+  // the old drawing's edits are none of the new one's
+  expect(await open().edit(add('mine'))).toMatchObject({ is: 'refused' });
   expect(await open().edit({ does: 'undo', id: 'back' })).toMatchObject({
     is: 'refused',
   });
@@ -131,6 +132,14 @@ it('gives back the last delete, once, also after a restart', async () => {
   expect(await store.edit({ does: 'undo', edit: 'gone', id: 'named' })).toEqual(
     { is: 'refused', why: 'gone was undone already' },
   );
+
+  // a later one that can't be taken back names the one before
+  await store.edit({ does: 'delete', id: 'second', part: 'b2' });
+  await store.edit({ does: 'tidy', id: 'tidied' });
+  await store.edit({ at: [ 500, 500 ], does: 'move', id: 'moved', part: 'b1' });
+  expect(await store.edit({ does: 'undo', id: 'late' })).toMatchObject({
+    why: expect.stringContaining('undo second') as string,
+  });
 });
 
 it.each([

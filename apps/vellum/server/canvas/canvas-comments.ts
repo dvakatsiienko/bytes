@@ -38,7 +38,7 @@ import type { Canvas } from './canvas-file.ts';
  */
 export const openCanvasComments = (
   path: string,
-  drawnNow: () => Promise<Canvas | undefined>,
+  drawnNow: () => Promise<Drawn>,
 ) => {
   const inTurn = createTurns();
   const asAgent = async <Read extends { comments: readonly Comment[] }>(
@@ -51,7 +51,7 @@ export const openCanvasComments = (
 
     return {
       ...found,
-      comments: withPlaces(found.comments, (await drawnNow()) ?? new Map()),
+      comments: withPlaces(found.comments, await drawnNow()),
     };
   };
 
@@ -103,14 +103,14 @@ export const openCanvasComments = (
         if (!isSent && unsentOf(comments).length > 0)
           await sendComments(path, handover);
       }),
-    view: async (canvas: Canvas | undefined): Promise<CanvasComments> => {
+    view: async (now: Drawn): Promise<CanvasComments> => {
       const { broken, comments } = await inTurn(() => readLog(path));
 
       return {
         brokenComments: [ ...broken ],
         comments:       withPlaces(
           [ ...comments.values() ].filter(({ state }) => state !== 'taken back'),
-          canvas ?? new Map(),
+          now,
         ),
         unsent: unsentOf(comments).length,
       };
@@ -127,7 +127,7 @@ export const openCanvasComments = (
             line.kind === 'open' ? [ [ line.id, line ] as const ] : [],
           ),
         );
-        const canvas = (await drawnNow()) ?? new Map();
+        const { drawn: canvas = new Map() } = await drawnNow();
         const addressed = writes.map((write): CommentWrite => {
           if (write.kind !== 'open') return write;
           const known = landed.get(write.id);
@@ -154,29 +154,43 @@ export const openCanvasComments = (
 /** whether it still has its place is worked out at each read and written nowhere, so a part that comes back has its comments back */
 const withPlaces = (
   comments: readonly Comment[],
-  canvas: Canvas,
+  { drawn: canvas = new Map(), since }: Drawn,
 ): CommentView[] => {
   const now = Date.now();
 
   return comments.map((comment) => {
     const view = viewOf(comment, now);
+    // an empty spot of the canvas has no id to lose, so it goes with the drawing it was said on
+    const isOfOld =
+      since !== undefined &&
+      comment.spot !== undefined &&
+      anchorOf(comment.spot) === undefined &&
+      (comment.words[ 0 ]?.at ?? '') < since;
     // the words the part has now
-    const address = comment.spot && addressOn(canvas, comment.spot);
+    const address =
+      comment.spot && !isOfOld ? addressOn(canvas, comment.spot) : undefined;
 
     return address
       ? { ...view, address, place: { is: 'here' } }
       : {
           ...view,
           place: {
-            is: 'moved',
-            why:
-              comment.spot && 'part' in comment.spot
+            is:  'moved',
+            why: isOfOld
+              ? 'its drawing is gone'
+              : comment.spot && 'part' in comment.spot
                 ? 'its part is gone'
                 : 'its section is gone',
           },
         };
   });
 };
+
+interface Drawn {
+  drawn?: Canvas | undefined;
+  /** when it was made, under a name that had a drawing before */
+  since?: string | undefined;
+}
 
 /** the part a comment holds to; none is the canvas itself */
 const anchorOf = (spot: CanvasSpot) => ('part' in spot ? spot.part : spot.in);
