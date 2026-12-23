@@ -203,6 +203,84 @@ try {
   );
   await inkey('Escape');
 
+  // a word on every part and arrow, then each mark against each arrow's words
+  const { parts } = await (await fetch(`${ url }/api/canvases/mods`)).json();
+  const spots = Object.keys(parts);
+  await fetch(`${ url }/api/canvases/mods/comments`, {
+    body: JSON.stringify({
+      by:     'dima',
+      writes: spots.map((part, index) => ({
+        id:   `about-kit-${ index }`,
+        kind: 'open',
+        spot: { part },
+        text: `on ${ part }`,
+      })),
+    }),
+    headers: { 'content-type': 'application/json', origin: url },
+    method:  'POST',
+  });
+  const covers = [];
+
+  for (const [ path, zooms ] of [
+    [ '/canvas/mods', 0 ],
+    [ `/canvas/mods/${ idOf.stash }`, 0 ],
+    [ `/canvas/mods/${ idOf.dima }`, 2 ],
+  ]) {
+    await open(path);
+
+    for (let turn = 0; turn < zooms; turn += 1) await inkey('+');
+    covers.push(
+      js(() => {
+        const boxesOf = (all) =>
+          [ ...document.querySelectorAll(all) ].map((one) => {
+            const { bottom, left, right, top } = one.getBoundingClientRect();
+
+            return { bottom, left, right, says: one.textContent, top };
+          });
+        const marks = boxesOf('[data-bubble]');
+        const words = boxesOf('.react-flow__edgelabel-renderer [data-id]');
+
+        return {
+          lies: marks.flatMap((mark) =>
+            words
+              .filter(
+                (one) =>
+                  mark.left < one.right - 1 &&
+                  mark.right > one.left + 1 &&
+                  mark.top < one.bottom - 1 &&
+                  mark.bottom > one.top + 1,
+              )
+              .map((one) => `${ mark.says } on ${ one.says }`),
+          ),
+          marks: marks.length,
+          words: words.length,
+        };
+      }),
+    );
+  }
+  check(
+    'no comment mark lies on the words of an arrow',
+    covers.every(
+      ({ lies, marks, words }) => lies.length === 0 && marks > 9 && words > 3,
+    ),
+    covers,
+  );
+
+  ab('set', 'viewport', '1440', '633');
+  await open('/canvas/mods');
+  await inkey('?');
+  const keys = js(() => {
+    const list = document.querySelector('dl');
+
+    return { has: list?.clientHeight, needs: list?.scrollHeight };
+  });
+  check(
+    'in a low window every key is seen with no scroll',
+    keys.needs > 0 && keys.needs <= keys.has,
+    keys,
+  );
+  await inkey('Escape');
+
   ab('set', 'viewport', '390', '844');
   const phone = await open(`/canvas/mods/${ idOf.redact }`);
   check(
@@ -216,6 +294,15 @@ try {
     phone,
   );
   ab('screenshot', join(tmpdir(), `vellum-about-390-${ port }.png`));
+  const cut = js(() =>
+    [ ...document.querySelectorAll('.react-flow__node span') ]
+      .filter(
+        (one) =>
+          one.scrollHeight > one.clientHeight + 1 && one.clientHeight > 0,
+      )
+      .map((one) => one.textContent),
+  );
+  check('at 390 no word of the map is cut', cut.length === 0, cut);
   ab('set', 'viewport', '1440', '900');
   await open(`/canvas/mods/${ idOf.stash }`);
   ab('screenshot', join(tmpdir(), `vellum-about-${ port }.png`));

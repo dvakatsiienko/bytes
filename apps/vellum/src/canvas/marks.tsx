@@ -25,6 +25,18 @@ export const Marks = memo((props: MarksProps) => {
     const key = JSON.stringify(comment.spot);
     groups.set(key, [ ...(groups.get(key) ?? []), comment ]);
   }
+  const words = [ ...props.routes.values() ].flatMap((route) =>
+    route.words
+      ? [
+          {
+            h: route.words.h * zoom,
+            w: route.words.w * zoom,
+            x: route.words.x * zoom,
+            y: route.words.y * zoom,
+          },
+        ]
+      : [],
+  );
   const placed = [ ...groups.values() ].flatMap((comments) => {
     const spot = comments[ 0 ]?.spot;
     const at = spot && markAt(props, spot);
@@ -34,15 +46,21 @@ export const Marks = memo((props: MarksProps) => {
       ? Math.max(1, Math.floor((part.w * zoom) / STEP))
       : SIDE_BY_SIDE;
     const { hidden, shown } = crowdOf(comments, room, props.openComment);
-
-    return [ ...shown, ...(hidden.length > 0 ? [ hidden ] : []) ].map(
-      (mark, index) => ({
-        mark,
-        // over the part they are about, and never over the one beside it
-        x: at.x * zoom + (part ? -index : index) * STEP,
-        y: at.y * zoom,
-      }),
+    const row = [ ...shown, ...(hidden.length > 0 ? [ hidden ] : []) ];
+    // over the part they are about, and never over the one beside it
+    const isLeftward = part !== undefined;
+    const from = offWords(
+      { x: at.x * zoom, y: at.y * zoom },
+      row.length,
+      isLeftward,
+      words,
     );
+
+    return row.map((mark, index) => ({
+      mark,
+      x: from.x + (isLeftward ? -index : index) * STEP,
+      y: from.y,
+    }));
   });
   const spots = spreadPoints(placed, STEP);
   const markListJSX = placed.map(({ mark, x, y }, index) => {
@@ -122,6 +140,35 @@ const crowdOf = (
 };
 /** from one mark to the next, in screen px */
 const STEP = BUBBLE_PX + 2;
+/** where a row of marks begins so that it hides no arrow's words, the nearest such spot; its own where none is near, all in screen px */
+const offWords = (
+  at: Point,
+  count: number,
+  isLeftward: boolean,
+  words: readonly Rect[],
+): Point => {
+  const isClear = (from: Point) => {
+    const left = from.x - (isLeftward ? (count - 1) * STEP : 0);
+
+    return words.every(
+      (one) =>
+        left >= one.x + one.w ||
+        left + count * STEP <= one.x ||
+        from.y <= one.y ||
+        from.y - BUBBLE_PX >= one.y + one.h,
+    );
+  };
+
+  return (
+    NEAR.map(([ x, y ]) => ({ x: at.x + x, y: at.y + y })).find(isClear) ?? at
+  );
+};
+/** half a mark apart, the nearest first */
+const NEAR = [ -4, -3, -2, -1, 0, 1, 2, 3, 4 ]
+  .flatMap((x, _, all) =>
+    all.map((y) => [ (x * STEP) / 2, (y * STEP) / 2 ] as const),
+  )
+  .toSorted((a, b) => Math.hypot(...a) - Math.hypot(...b));
 /** on an arrow or an empty spot, where a part is never far */
 const SIDE_BY_SIDE = 2;
 
