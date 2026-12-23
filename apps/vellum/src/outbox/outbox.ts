@@ -176,7 +176,8 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
     ) => {
       for (const one of groupOf(read(), press)) {
         const { behind: _behind, refused: _refused, ...rest } = one;
-        const again = how(withoutSaw(rest));
+        // one that only waited was never told of anything
+        const again = how(isStopped(one) ? withoutSaw(rest) : rest);
         if (again) keep(again);
         else forget(one);
       }

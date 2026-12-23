@@ -59,7 +59,7 @@ them needs a fresh `start`.
   two servers of its own, on the port and the one above, and drives the real command.
   - red: `src/comments/comment-panel.tsx` `if (left?.isNew)` → `if (!left)` → `🐞 10c opened by its link`; `isInLine || ` taken out → `🐞 an agent resolves`;
     `src/board/bubbles.tsx` `onClick = { openInPlace }` → `onClick = { handleLinkClick }` → `🐞 10f forty on one board`
-- `$K comment-pictures 5711` — **the pictures he adds**, 15 checks, about 20 s: a full browser, a real drag by chrome's own protocol, a paste, one taken out,
+- `$K comment-pictures 5711` — **the pictures he adds**, 16 checks, about 20 s: a full browser, a real drag by chrome's own protocol, a paste, one taken out,
   refusals, a drop beside the line, another window, a reload, the agent's paths; a dead server with two of 15 MB, one killed in the middle, two pages. A new comment on a drawing takes one in `$K canvas`.
   - red: `src/shell/main.tsx` `guardDrops();` taken out → `🐞 a drop beside the line`; `src/comments/adding.ts` `if (!line || line.count === 0) return false;` → `return false;` → `🐞 Enter pressed right behind a paste` and `🐞 a resolve and a way out`
 - `$K pins 5299` — **a moved target says so**, and what goes away under him, 8 checks, about 15 s: a pin, a question, a board and its file, a half-written

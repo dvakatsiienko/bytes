@@ -410,6 +410,43 @@ if (part === 'line') {
     ends,
   );
 
+  const last = await ask('And what is no picture?');
+  open(last);
+  press(await lineAt());
+  type('see the notes');
+  js(() => {
+    const data = new DataTransfer();
+    data.items.add(new File([ 'no picture' ], 'notes.pdf'));
+    const field = document.activeElement;
+    field.dispatchEvent(
+      new ClipboardEvent('paste', {
+        bubbles:       true,
+        cancelable:    true,
+        clipboardData: data,
+      }),
+    );
+    field.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        bubbles:    true,
+        cancelable: true,
+        key:        'Enter',
+      }),
+    );
+  });
+  const alone = await lastOf(last, (word) => word?.by === 'dima');
+  const toldOf = await until(
+    () => js(() => document.querySelector('[data-undo]')?.innerText ?? ''),
+    (text) => text !== '',
+  );
+  check(
+    'refused after he pressed Enter: his words go, and the list says what did not and why',
+    alone.text === 'see the notes' &&
+      !alone.pictures &&
+      toldOf.includes('notes.pdf is not added: it is no png'),
+    alone,
+    toldOf,
+  );
+
   // a live board has a document of its own, and he may come straight onto it
   ab('open', `${ page }/board/admin-chain-of-one`);
   ab('wait', '[data-board="admin-chain-of-one"] button');

@@ -13,6 +13,7 @@ import type { Draft } from '@/comments/drafts.ts';
 import {
   draftOf,
   isEmpty,
+  isTypedHere,
   takeOutPicture,
   typeLine,
   useDrafts,
@@ -27,7 +28,7 @@ export const WordLine = (props: WordLineProps) => {
   const hintId = useId();
   const isOver = useFilesOver();
   const { count: adding } = useAdding(name);
-  const [ away, setAway ] = useState<Away>();
+  const [ away, setAway ] = useState(0);
   useEffect(() => {
     // the view is still on its way there: the browser must not scroll to the line by itself
     if (isFocused) lineRef.current?.focus({ preventScroll: true });
@@ -36,7 +37,7 @@ export const WordLine = (props: WordLineProps) => {
   // Back, a key or a link takes the line away with no blur, and so does a tab that is closed while the line waits for him; a reload under his hands leaves them in it
   const saveLast = useEffectEvent(props.onSave);
   const saveIfAway = useEffectEvent(() => {
-    if (away && isStillOurs(name, away)) props.onSave();
+    if (away > 0 && isTypedHere(name)) props.onSave();
   });
   useEffect(() => {
     const handleClose = () => saveIfAway();
@@ -51,10 +52,11 @@ export const WordLine = (props: WordLineProps) => {
   /** he went to another window, maybe for a picture: the line waits for him a while, and is then saved as if he had left it */
   const leaveLate = useEffectEvent(props.onLeave);
   useEffect(() => {
-    if (!away) return;
+    if (away === 0) return;
     const timer = setTimeout(() => {
-      setAway(undefined);
-      if (isStillOurs(name, away)) leaveLate();
+      setAway(0);
+      // he types on in another tab: the words are that one's to save
+      if (isTypedHere(name)) leaveLate();
     }, AWAY_MS);
 
     return () => clearTimeout(timer);
@@ -69,8 +71,7 @@ export const WordLine = (props: WordLineProps) => {
         // on to a picture of his own
         if (event.currentTarget.contains(event.relatedTarget)) return;
         // the field stays the page's own while another window is in front
-        if (document.activeElement === event.target)
-          setAway({ key: draftOf(name)?.key });
+        if (document.activeElement === event.target) setAway(Date.now());
         else props.onLeave();
       } }
       onDragOver = { (event) => {
@@ -84,10 +85,10 @@ export const WordLine = (props: WordLineProps) => {
         lineRef.current?.focus({ preventScroll: true });
         add([ ...event.dataTransfer.files ]);
         // the other window may still be in front: his time starts anew
-        setAway(document.hasFocus() ? undefined : { isAdding: true });
+        setAway(document.hasFocus() ? 0 : Date.now());
       } }
       onFocus = { () => {
-        setAway(undefined);
+        setAway(0);
         stayIn(name);
       } }>
       <Textarea
@@ -104,6 +105,7 @@ export const WordLine = (props: WordLineProps) => {
         ) }
         onChange = { (event) => {
           forgetRefusals(name);
+          stayIn(name, true);
           typeLine(name, about, event.target.value);
         } }
         onKeyDown = { (event) => {
@@ -169,17 +171,6 @@ export const Refusals = (props: { name: string }) => {
 
 /** time to find a picture in another window */
 const AWAY_MS = 30_000;
-
-/** another tab may have the same line open, and he types on there: then the words are that one's to save */
-const isStillOurs = (name: string, away: Away) =>
-  away.isAdding === true || draftOf(name)?.key === away.key;
-
-/** how the line stood when he went to another window */
-interface Away {
-  /** what he dropped from there is changing it */
-  isAdding?: true;
-  key?:      string | undefined;
-}
 
 interface WordLineProps {
   about:       Omit<Draft, 'key' | 'pictures' | 'text'>;

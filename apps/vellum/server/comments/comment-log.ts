@@ -365,7 +365,7 @@ export const nextNumber = (lines: readonly CommentLine[], broken: number) => {
   return 1 + named.reduce((a, b) => Math.max(a, b), opened + broken);
 };
 
-/** a write tried again: its id, and all it says */
+/** a write tried again: its id, and all it says; he may have let go of its pictures since, and it landed with them */
 export const isSameWrite = (
   line: CommentLine,
   write: CommentWrite,
@@ -377,8 +377,7 @@ export const isSameWrite = (
     !('comment' in write) ||
     !('comment' in line) ||
     line.comment === write.comment) &&
-  (!('text' in line) || !('text' in write) || line.text === write.text) &&
-  picturesIn(line).join() === picturesIn(write).join();
+  (!('text' in line) || !('text' in write) || line.text === write.text);
 
 export const picturesIn = (said: object) =>
   'pictures' in said ? ((said.pictures as string[] | undefined) ?? []) : [];

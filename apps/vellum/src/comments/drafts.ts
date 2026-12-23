@@ -25,8 +25,17 @@ export const typeLine = (
   pictures = draftOf(name)?.pictures ?? [],
 ) => {
   if (text === '' && pictures.length === 0) dropDraft(name);
-  else lines.set(name, { ...about, key: crypto.randomUUID(), pictures, text });
+  else {
+    const key = crypto.randomUUID();
+    typedHere.set(name, key);
+    lines.set(name, { ...about, key, pictures, text });
+  }
 };
+const typedHere = new Map<string, string>();
+
+/** all tabs share a line: false once another one typed in it after this */
+export const isTypedHere = (name: string) =>
+  draftOf(name)?.key === typedHere.get(name);
 
 /** it goes to what the line holds by now: he may have typed on while it was on its way in */
 export const addPicture = (

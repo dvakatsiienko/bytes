@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import type { Draft } from '@/comments/drafts.ts';
 import { addPicture } from '@/comments/drafts.ts';
 import { keepPicture } from '@/pictures';
+import { offerUndo } from '@/undo';
 
 /**
  * Pictures on their way into a line. A large one takes a moment, and he may be
@@ -49,8 +50,13 @@ export const addPictures = async (
   if (isAdding(name)) return;
   const { refusals, save } = lines.get(name) ?? NOTHING;
   change(name, { save: undefined });
-  // he has not seen yet that one is missing, so the line is his to save
-  if (refusals.length === 0) save?.do();
+  if (!save) return;
+  // he is done with the line, so what it lacks is told beside it
+  change(name, { refusals: [] });
+
+  for (const refusal of refusals) offerUndo(refusal);
+
+  save.do();
 };
 
 /** true when the save waits for a picture; what ends the comment is not put aside by a plain save behind it */
@@ -62,10 +68,11 @@ export const isPutOff = (name: string, save: Save) => {
   return true;
 };
 
-/** he is back in the line: it is saved when he leaves it again */
-export const stayIn = (name: string) => {
+/** he is back in the line: it is saved when he leaves it again. More words end a resolve too: it meant what stood there */
+export const stayIn = (name: string, isTyping = false) => {
   const line = lines.get(name);
-  if (line?.save && !line.save.isEnd) change(name, { save: undefined });
+  if (line?.save && (isTyping || !line.save.isEnd))
+    change(name, { save: undefined });
 };
 
 export const forgetRefusals = (name: string) => {

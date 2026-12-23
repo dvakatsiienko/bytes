@@ -13,7 +13,7 @@ import {
   isSaidOn,
 } from '../../wire/index.ts';
 import { timeOf } from '@/clock';
-import { isAdding } from '@/comments/adding.ts';
+import { isAdding, useAdding } from '@/comments/adding.ts';
 import type { useWriteComment } from '@/comments/client.ts';
 import { sawOf } from '@/comments/client.ts';
 import type { CommentHome, Draft } from '@/comments/drafts.ts';
@@ -282,9 +282,11 @@ const Answer = (
   // an agent read it before his new words landed: they go under it instead of nowhere
   const { canReword } = comment;
   const [ opening ] = comment.words;
+  const { count: adding } = useAdding(reword);
   useEffect(() => {
     const draft = draftOf(reword);
-    if (canReword || isRewording || !draft) return;
+    // one that waits for a picture is saved by itself
+    if (canReword || isRewording || adding > 0 || !draft) return;
     const typed = draftOf(reply);
     if (!isAsSaid(draft, opening))
       typeLine(
@@ -294,7 +296,7 @@ const Answer = (
         [ ...(typed?.pictures ?? []), ...(draft.pictures ?? []) ],
       );
     dropDraft(reword);
-  }, [ canReword, isRewording, job, opening, reply, reword ]);
+  }, [ adding, canReword, isRewording, job, opening, reply, reword ]);
   const saw = sawOf(comment);
   const isActing = write.isActing(number);
   // nobody said a word to it yet: he has nothing to answer and nothing to settle, only to take back
@@ -339,21 +341,8 @@ const Answer = (
   }
 
   const save = () => write.saveLine(reply);
-  // words typed already go with it, as its last ones
-  const resolve = () => {
-    if (write.saveLine(reply, 'resolve', saw)) return;
-    write.write(`resolve #${ number }`, [
-      {
-        comment: number,
-        id:      crypto.randomUUID(),
-        kind:    'resolve',
-        saw,
-        text:    '',
-      },
-    ]);
-  };
   const pressResolve = () => {
-    resolve();
+    write.resolve(number, saw);
     // the press kept the focus in the line, and he is done with it
     if (document.activeElement instanceof HTMLTextAreaElement)
       document.activeElement.blur();

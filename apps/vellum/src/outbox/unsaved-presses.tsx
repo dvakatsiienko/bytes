@@ -70,7 +70,10 @@ export const UnsavedPresses = (props: {
             </Button>
           ) }
           { press.refused === PICTURE_GONE ? (
-            <Button size = 'sm' variant = 'ghost' onClick = { () => goWithout(press) }>
+            <Button
+              size = 'sm'
+              variant = 'ghost'
+              onClick = { () => goWithoutGone(press) }>
               save it without the picture
             </Button>
           ) : null }
@@ -181,7 +184,7 @@ const Presses = (props: {
             className = '-ml-2.5 block'
             size = 'sm'
             variant = 'ghost'
-            onClick = { () => goWithout(press, true) }>
+            onClick = { () => goWithoutAny(press) }>
             save the words without pictures
           </Button>
         ) : null }
@@ -213,9 +216,9 @@ const asComment = (
       }
     : undefined;
 
-/** the ones that are neither here nor on the server go, and he keeps the others; `isAll`: he wants to wait for none */
-const goWithout = async (press: Press, isAll = false) => {
-  const names = isAll ? [] : picturesOf(press);
+/** the ones that are neither here nor on the server go, and he keeps the others */
+const goWithoutGone = async (press: Press) => {
+  const names = picturesOf(press);
   const isThere = await Promise.all(
     names.map(async (name) => {
       if (await keptPicture(name).catch(() => undefined)) return true;
@@ -227,6 +230,16 @@ const goWithout = async (press: Press, isAll = false) => {
     }),
   );
   const there = names.filter((_name, index) => isThere[ index ]);
+  goWith(press, (pictures) => pictures.filter((name) => there.includes(name)));
+};
+
+/** what waits for its pictures goes without them; new words for a comment leave the ones it has */
+const goWithoutAny = (press: Press) => goWith(press, () => undefined);
+
+const goWith = (
+  press: Press,
+  choose: (pictures: string[]) => string[] | undefined,
+) =>
   outbox.pressAgain(press, (one) =>
     one.place === press.place && one.call === 'comments'
       ? {
@@ -235,19 +248,13 @@ const goWithout = async (press: Press, isAll = false) => {
             ...one.body,
             writes: one.body.writes.map((write) =>
               'pictures' in write && write.pictures
-                ? {
-                    ...write,
-                    pictures: write.pictures.filter((name) =>
-                      there.includes(name),
-                    ),
-                  }
+                ? { ...write, pictures: choose(write.pictures) }
                 : write,
             ),
           },
         }
       : one,
   );
-};
 
 /** what he pressed can't be any more, and his words still can: a note under the ask, an answer under the comment */
 const asWords = (press: Press): Press => {

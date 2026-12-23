@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-/** what he just threw away or took back, and the way to have it again; each offer ends by itself */
+/** what he just threw away or took back, and the way to have it again; or only something to know. each ends by itself */
 let offers: readonly Offer[] = [];
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 const listeners = new Set<() => void>();
@@ -11,7 +11,7 @@ const change = (next: readonly Offer[]) => {
   for (const listener of listeners) listener();
 };
 
-export const offerUndo = (says: string, undo: () => void) => {
+export const offerUndo = (says: string, undo?: () => void) => {
   const id = crypto.randomUUID();
   change([ ...offers, { id, says, undo }]);
   runOut(id);
@@ -52,5 +52,6 @@ const OFFER_MS = 10_000;
 export interface Offer {
   id:   string;
   says: string;
-  undo: () => void;
+  /** none: he is only told */
+  undo: (() => void) | undefined;
 }

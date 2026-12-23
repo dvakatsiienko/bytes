@@ -10,6 +10,7 @@ import {
   draftOf,
   dropDraft,
   isEmpty,
+  lineName,
   settleDraft,
 } from '@/comments/drafts.ts';
 import {
@@ -52,14 +53,7 @@ export const useWriteComment = (job: string) => {
   };
 
   /** the words of a line, once it is left; false for an empty one, which says nothing */
-  const saveLine = (name: string, kind?: Draft[ 'kind' ], saw?: number) => {
-    if (
-      isPutOff(name, {
-        do:    () => saveLine(name, kind, saw),
-        isEnd: kind === 'resolve',
-      })
-    )
-      return true;
+  const saveNow = (name: string, kind?: Draft[ 'kind' ], saw?: number) => {
     const typed = draftOf(name);
     if (!typed) return false;
     forgetRefusals(name);
@@ -75,6 +69,27 @@ export const useWriteComment = (job: string) => {
       );
 
     return true;
+  };
+  /** the same, once every picture on its way into the line is there */
+  const saveLine = (name: string, kind?: Draft[ 'kind' ]) =>
+    isPutOff(name, { do: () => saveNow(name, kind) }) || saveNow(name, kind);
+
+  /** words typed already go with it, as its last ones */
+  const resolve = (number: number, saw: number) => {
+    const name = lineName(job, 'reply', number);
+    const end = () => {
+      if (!saveNow(name, 'resolve', saw))
+        write(`resolve #${ number }`, [
+          {
+            comment: number,
+            id:      crypto.randomUUID(),
+            kind:    'resolve',
+            saw,
+            text:    '',
+          },
+        ]);
+    };
+    if (!isPutOff(name, { do: end, isEnd: true })) end();
   };
 
   const takeBack = (comment: CommentView) => {
@@ -127,6 +142,7 @@ export const useWriteComment = (job: string) => {
               one.comment === number,
           ),
       ),
+    resolve,
     saveLine,
     /** his words under a comment that the server does not have */
     unsavedWordsOf: (number: number) =>
