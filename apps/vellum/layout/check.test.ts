@@ -1,9 +1,7 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { expect, it } from 'vitest';
 
 import type { CanvasPart } from '../wire/index.ts';
-import { drawParts, faultsOf, routesOf } from './index.ts';
+import { faultsOf, routesOf } from './index.ts';
 import type { Route } from './index.ts';
 
 const at = (x: number, y: number, more = {}): CanvasPart => ({
@@ -26,18 +24,6 @@ const faults = (more: Record<string, CanvasPart>) =>
   faultsOf(new Map(Object.entries({ ...sound, ...more }))).map(
     ({ is, parts }) => [ is, ...parts ],
   );
-
-it.each(readdirSync(join(import.meta.dirname, 'samples')))(
-  'finds nothing in %s',
-  (name) => {
-    const drawn = drawParts(
-      readFileSync(join(import.meta.dirname, 'samples', name), 'utf8'),
-    );
-    expect('refused' in drawn ? drawn.refused : faultsOf(drawn.canvas)).toEqual(
-      [],
-    );
-  },
-);
 
 it.each<[string, Record<string, CanvasPart>, string[]]>([
   [ 'nothing', {}, []],

@@ -62,14 +62,20 @@ export const LineHolder = (props: { at: Point; children: ReactNode }) => {
   );
 };
 
-/** where a spot is on the canvas; none once its section is gone */
+/** where a spot is on the canvas; none once its section is gone, and at the edge of one that got smaller */
 export const pointOf = (
   rects: ReadonlyMap<string, Rect>,
   { at: [ x, y ], in: section }: Extract<CanvasSpot, { at: unknown }>,
 ): Point | undefined => {
-  const corner = section === undefined ? { x: 0, y: 0 } : rects.get(section);
+  if (section === undefined) return { x, y };
+  const around = rects.get(section);
 
-  return corner && { x: corner.x + x, y: corner.y + y };
+  return (
+    around && {
+      x: around.x + Math.min(x, around.w),
+      y: around.y + Math.min(y, around.h),
+    }
+  );
 };
 
 const markAt = (

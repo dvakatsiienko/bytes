@@ -11,8 +11,12 @@ export const lineOf = (canvas: Canvas): string => {
     ({ part: a }, { part: b }) => a.at[ 1 ] - b.at[ 1 ] || a.at[ 0 ] - b.at[ 0 ],
   );
   if (!top) return 'nothing drawn yet';
-  if (kindOf(top.id) === 'text' && top.part.text.trim())
-    return oneLine(top.part.text, MOST);
+  const end = top.part.at[ 1 ] + top.part.size[ 1 ];
+  const isTitle =
+    kindOf(top.id) === 'text' &&
+    top.part.text.trim() !== '' &&
+    outer.every(({ id, part }) => id === top.id || part.at[ 1 ] >= end);
+  if (isTitle) return oneLine(top.part.text, MOST);
   const names = new Map(
     outer.map(({ id, part }) => [
       id,

@@ -116,7 +116,7 @@ The state of an ask whose pin is gone from its board's current revision. The ask
 _Avoid_: broken, stale (alone)
 
 **Comment**:
-Words on one element of a board, by dima or an agent, with the answers under it. It has a number of its own in the job, `#5`, never given out again, and it outlives the round.
+Words on one element of a board, or on a part or an empty spot of a canvas, by dima or an agent, with the answers under it. It has a number of its own in the job or the canvas, `#5`, never given out again, and it outlives the round.
 _Avoid_: ask (that is the designer's question with options), note, thread
 
 **Turn**:
@@ -136,7 +136,7 @@ Where dima's last word on a comment is, in a word or two on its row: not sent, s
 _Avoid_: state, status
 
 **Listening**:
-A `wait` of the job runs right now, so a handover reaches the designer within seconds. With none the page says «nobody listens now», or «saved» once it is sent, and the next `wait` gets it at its start.
+A `wait` of the job or the canvas runs right now, so a handover reaches its agent within seconds. With none the page says «nobody listens now», or «saved» once it is sent, and the next `wait` gets it at its start.
 _Avoid_: online, connected
 
 **Needs you**:
@@ -152,7 +152,7 @@ A comment's number, drawn at the corner of its element, the same size at every z
 _Avoid_: pin (that is an ask's), marker, badge
 
 **Moved comment**:
-A comment whose element is not in the board any more. It keeps its words, sits on no other element, and is back on its own once that returns.
+A comment whose element is not in the board any more; on a canvas its part or section, and the page says «gone». It keeps its words, sits on no other element, and is back on its own once that returns.
 _Avoid_: orphan, lost
 
 **Canvas**:

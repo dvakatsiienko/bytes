@@ -43,6 +43,8 @@ const lineSchema = z.discriminatedUnion('kind', [
     kind: z.literal('dropped'),
     why:  z.string(),
   }),
+  /** a new drawing under a name that had one: no edit before is about it, only their numbers stay taken */
+  z.object({ ...line, kind: z.literal('drawn anew') }),
 ]);
 
 /** what is known of every edit, and the lines nobody can read: such an edit, sent again, is a new one */
@@ -60,6 +62,21 @@ export const readEdits = async (path: string): Promise<EditLog> => {
   );
 
   for (const said of messages) {
+    if (said.kind === 'drawn anew') {
+      for (const [ id, edit ] of edits)
+        edits.set(
+          id,
+          edit.is === 'open'
+            ? {
+                ...edit,
+                is:      'dropped',
+                isOfOld: true,
+                why:     'the canvas was drawn anew',
+              }
+            : { ...edit, isOfOld: true },
+        );
+      continue;
+    }
     if (said.kind === 'edit') {
       const { asked, changes, part, undoes } = said;
       edits.set(asked.id, { asked, changes, is: 'open', part, undoes });
@@ -80,6 +97,8 @@ export const readEdits = async (path: string): Promise<EditLog> => {
 
 export const logEdit = (path: string, edit: NewEdit) =>
   append(path, { ...edit, kind: 'edit' });
+export const logDrawnAnew = (path: string) =>
+  append(path, { kind: 'drawn anew' });
 export const logDone = (path: string, edit: string) =>
   append(path, { edit, kind: 'done' });
 export const logDropped = (path: string, edit: string, why: string) =>
@@ -106,7 +125,8 @@ export const undoableFor = (
     );
   if (named === undefined) {
     const found = [ ...edits.values() ].findLast(
-      ({ asked, changes, is }) =>
+      ({ asked, changes, is, isOfOld }) =>
+        !isOfOld &&
         UNDOABLE.has(asked.does) &&
         is === 'done' &&
         // a tidy of a tidy drawing did nothing
@@ -119,7 +139,7 @@ export const undoableFor = (
       : { refused: 'there is no delete, tidy or free to undo' };
   }
   const found = edits.get(named);
-  if (!found || found.is !== 'done')
+  if (!found || found.is !== 'done' || found.isOfOld)
     return { refused: `there is no edit ${ named }` };
   if (!UNDOABLE.has(found.asked.does))
     return {
@@ -154,8 +174,8 @@ export interface NewEdit {
   undoes?: string | undefined;
 }
 
-export type Edit = NewEdit &
-  (
+/** `isOfOld`: of the drawing that had this name before */
+export type Edit = NewEdit & { isOfOld?: boolean } & (
     | { is: 'done' }
     | { is: 'dropped'; why: string }
     /** nobody wrote down whether it got into the file */

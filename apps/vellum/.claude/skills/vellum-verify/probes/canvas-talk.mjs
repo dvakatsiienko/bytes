@@ -366,6 +366,23 @@ try {
     links,
   );
 
+  const { size } = (await view()).parts.s1;
+  await edit('map', {
+    does: 'change',
+    part: 's1',
+    set:  { size: [ size[ 0 ], size[ 1 ] - 24 ] },
+  });
+  await open('/canvas/map/comment/3');
+  const smaller = await look();
+  const frame = await boxOf('s1');
+  await edit('map', { does: 'change', part: 's1', set: { size } });
+  check(
+    'a comment on an empty spot stays in its section when that gets smaller',
+    smaller.marks[ 3 ].y + smaller.marks[ 3 ].h / 2 <= frame.y + frame.h + 14,
+    smaller.marks[ 3 ],
+    frame,
+  );
+
   const { unsent } = await view();
   const isPressed = await pressButton('send …');
   const sent = await until(view, (seen) => seen.unsent === 0);
@@ -430,6 +447,26 @@ try {
     'with nothing drawn there is nothing to comment on, and the button says so',
     bare.isOff === true && !bare.says.includes('click what you mean'),
     bare,
+  );
+
+  await edit('bare', { does: 'add', kind: 'box', part: { text: 'one' } });
+  await until(look, (seen) => seen.view !== undefined);
+  await rest(400);
+  key('c');
+  await until(look, (seen) => seen.pointing);
+  const only = await boxOf('b1');
+  press([ only.x + 20, only.y + 20 ]);
+  await until(look, ({ focus }) => focus?.includes('/open/'));
+  await edit('bare', { does: 'delete', part: 'b1' });
+  await rest(400);
+  await edit('bare', { does: 'undo' });
+  await until(look, (seen) => seen.view !== undefined);
+  await rest(300);
+  const again = await look();
+  check(
+    'a line that went with the whole drawing does not come back by itself',
+    again.line === null && !again.pointing,
+    again,
   );
 
   // a server that dies: the words are kept, said, and land once it is back

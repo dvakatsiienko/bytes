@@ -144,6 +144,7 @@ it('says in a line what each drawing is, and nothing of one it can’t read', as
     bare: '{"version": 1}',
     named:
       '{"b1": {"at":[0,0],"size":[240,72],"text":"two"},"b2": {"at":[-300,0],"size":[240,72],"text":"one\\nmore"},"version": 1}',
+    row: '{"t1": {"at":[0,0],"size":[120,40],"text":"legend"},"b1": {"at":[200,0],"size":[240,72],"text":"two"},"version": 1}',
     titled:
       '{"b1": {"at":[0,0],"size":[240,72],"text":"two"},"t1": {"at":[0,-60],"size":[240,40],"text":"how it\\ngoes"},"version": 1}',
   };
@@ -158,7 +159,14 @@ it('says in a line what each drawing is, and nothing of one it can’t read', as
     ]),
   );
   expect([ ...Object.keys(drawn), 'link' ].map((name) => says.get(name))).toEqual(
-    [ undefined, 'nothing drawn yet', 'one, two', 'how it goes', undefined ],
+    [
+      undefined,
+      'nothing drawn yet',
+      'one, two',
+      'legend, two',
+      'how it goes',
+      undefined,
+    ],
   );
 });
 

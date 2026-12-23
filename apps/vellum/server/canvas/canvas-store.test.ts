@@ -101,12 +101,17 @@ it('never gives the number of a part that only a hand or a parts file put there,
   await store.read();
   write(box('b1'));
   expect(await store.edit(add('mine'))).toMatchObject({ part: 'b3' });
+  await store.edit({ does: 'delete', id: 'gone', part: 'b3' });
   // deleted to be drawn anew
   rmSync(file);
   await open().create((highest) => {
     expect(highest).toEqual({ box: 3 });
 
     return new Map();
+  });
+  // the old drawing's delete is none of the new one's
+  expect(await open().edit({ does: 'undo', id: 'back' })).toMatchObject({
+    is: 'refused',
   });
 });
 

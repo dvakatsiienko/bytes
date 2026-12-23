@@ -11,6 +11,10 @@ import { letterOf } from '@/nav';
 export const useCommentPointer = <Spot extends object>(canPoint = true) => {
   const [ isPointing, setIsPointing ] = useState(false);
   const [ spot, setSpot ] = useState<(Spot & { id: string }) | undefined>();
+  if (!canPoint && (isPointing || spot)) {
+    setIsPointing(false);
+    setSpot(undefined);
+  }
   const toggle = () => setIsPointing((is) => canPoint && !is);
 
   const handleKey = useEffectEvent((event: KeyboardEvent) => {
@@ -31,10 +35,10 @@ export const useCommentPointer = <Spot extends object>(canPoint = true) => {
 
   return {
     canPoint,
-    isPointing: isPointing && canPoint,
+    isPointing,
     /** the line is left; a newer one may be open already */
-    leave:      (id: string) => setSpot((now) => (now?.id === id ? undefined : now)),
-    point:      (next: Spot) => setSpot({ ...next, id: crypto.randomUUID() }),
+    leave: (id: string) => setSpot((now) => (now?.id === id ? undefined : now)),
+    point: (next: Spot) => setSpot({ ...next, id: crypto.randomUUID() }),
     spot,
     toggle,
   };

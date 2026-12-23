@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { faultsOf, rectsOf } from '../../layout/index.ts';
-import type { CanvasEdit } from '../../wire/index.ts';
+import type { CanvasEdit, CanvasPart as Part } from '../../wire/index.ts';
 import { placeOf } from '../../wire/index.ts';
 import { readCanvas, textOf } from './canvas-file.ts';
 import type { Canvas } from './canvas-file.ts';
@@ -239,6 +239,31 @@ it('tidies one section and leaves the rest, faults and all', () => {
   const { canvas } = edit(free.canvas, { does: 'tidy', part: 's1' });
   expect(canvas.get('b4')).toMatchObject({ at: [ 36, 56 ] });
   expect(places(canvas).slice(0, 3)).toEqual(places(before).slice(0, 3));
+
+  // two arrows in it were on each other's words, and an arrow has no place that could change
+  const arrows = [
+    [ 'b4', 'b6', 'when all of them are ticked by him' ],
+    [ 'b5', 'b3', 'told of it' ],
+    [ 'b1', 'b5', 'told of it' ],
+    [ 'b6', 'b1', 'told of it' ],
+    [ 'b6', 'b4', 'told of it' ],
+    [ 'b2', 'b4', 'the whole answer goes back' ],
+  ];
+  const crossed = new Map<string, Part>([
+    [ 's1', { at: [ 0, 0 ], size: [ 1112, 144 ], text: 'in it' }],
+    ...[ 1, 2, 3, 4, 5, 6 ].map((n): [string, Part] => [
+      `b${ n }`,
+      { at: [ 184 * n - 148, 56 ], in: 's1', size: [ 120, 52 ], text: `part ${ n }` },
+    ]),
+    ...arrows.map(([ from = '', to = '', text = '' ], index): [string, Part] => [
+      `a${ index + 1 }`,
+      { from, text, to },
+    ]),
+  ]);
+  expect(faultsOf(crossed)).not.toEqual([]);
+  expect(faultsOf(edit(crossed, { does: 'tidy', part: 's1' }).canvas)).toEqual(
+    [],
+  );
 });
 
 it('changes nothing when two parts a hand placed lie on each other, until one is free', () => {

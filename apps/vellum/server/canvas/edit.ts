@@ -307,7 +307,8 @@ const done = (
     if (after) next.set(id, after);
     else next.delete(id);
 
-  return { canvas: next, changes, part };
+  // one that did nothing is about nothing
+  return { canvas: next, changes, part: changes.length > 0 ? part : undefined };
 };
 
 const refused = (why: string) => ({ refused: why });

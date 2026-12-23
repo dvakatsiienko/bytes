@@ -112,6 +112,7 @@ const common = (one: Rect, other: Rect): Rect => {
   };
 };
 
+/** a call that is stopped halfway closes nothing, so the browser goes by itself after a minute */
 const browse = async (session: string, args: readonly string[]) => {
   // a tool of the mac, no package of this repo
   const browser = 'agent-browser';
@@ -121,10 +122,14 @@ const browse = async (session: string, args: readonly string[]) => {
       ([ name ]) => !name.startsWith('AGENT_BROWSER_'),
     ),
   );
-  await promisify(execFile)(browser, [ '--session', session, ...args ], {
-    env,
-    timeout: 20_000,
-  }).catch((error: NodeJS.ErrnoException & { stderr?: string }) => {
+  await promisify(execFile)(
+    browser,
+    [ '--session', session, '--idle-timeout', '1m', ...args ],
+    {
+      env,
+      timeout: 20_000,
+    },
+  ).catch((error: NodeJS.ErrnoException & { stderr?: string }) => {
     throw new Error(
       error.code === 'ENOENT'
         ? 'a picture needs agent-browser: brew install agent-browser'

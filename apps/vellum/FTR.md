@@ -239,13 +239,13 @@
 - ✅ what reads badly is named
   - when an agent runs `vellum canvas <name> check`
   - then each fault stands in a line with its parts, «a1 runs behind b4», «the words of b3 are cut», and a sound drawing says that nothing reads badly
-  - and the answer to a single edit names what it made worse; the edit is saved all the same
+  - and the answer to a single edit names what reads badly round the part, and what the edit made worse anywhere; the edit is saved all the same
 - ✅ a drawing changed by hand is tidied
   - given parts added, reworded and moved by single edits
   - when an agent runs `vellum canvas <name> tidy`, for all of it or one section
   - then it is laid out anew in the order it is read now, every id, word, arrow, link and comment stays, and a pinned part stays where it was put
   - and one `undo` gives every old place back, unless a part the tidy moved was changed or deleted since; two pinned parts on each other are named and nothing changes
-  - decision: a place given by hand is never overruled, `free` takes the pin off (dima's `decided` in the ticket)
+  - decision: a place given by hand is never overruled, `free` takes the pin off, and so does a move that names only a section, since that place was for the old one (dima's `decided` in the ticket)
 - ✅ an agent sees what dima sees
   - makes: a png, its path the one thing printed
   - when it runs `vellum canvas <name> picture`, for all of it or one part, light or dark

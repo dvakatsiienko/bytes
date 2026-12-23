@@ -10,6 +10,7 @@ import type { Canvas, CanvasRead } from './canvas-file.ts';
 import {
   givenBut,
   logDone,
+  logDrawnAnew,
   logDropped,
   logEdit,
   readEdits,
@@ -134,11 +135,8 @@ export const createCanvasStore = ({
     /** a new one, whole or not at all, where no file is; false when there is one after all. `draw` gets the numbers a canvas of this name gave before */
     create: (draw: (highest: Highest) => Canvas = () => new Map()) =>
       inTurn(async () => {
-        const text = textOf(
-          draw(
-            givenBut((await readEdits(log)).edits, await versions.highest()),
-          ),
-        );
+        const { edits } = await readEdits(log);
+        const text = textOf(draw(givenBut(edits, await versions.highest())));
         await mkdir(dirname(file), { recursive: true });
         const isMade = await swapIf(
           file,
@@ -146,7 +144,10 @@ export const createCanvasStore = ({
           () => !isLink() && textNow(file) === undefined,
           () => {},
         );
-        if (isMade) await versions.see(text, 'other');
+        if (isMade) {
+          if (edits.size > 0) await logDrawnAnew(log);
+          await versions.see(text, 'other');
+        }
 
         return isMade;
       }),

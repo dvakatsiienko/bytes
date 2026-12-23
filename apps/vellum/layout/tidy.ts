@@ -1,4 +1,4 @@
-import { isPlaced, kindOf } from '../wire/index.ts';
+import { isArrow, isPlaced, kindOf } from '../wire/index.ts';
 import type { CanvasPart, Placed } from '../wire/index.ts';
 import { inBestGaps } from './best-gaps.ts';
 import { faultsOf, sayFault } from './check.ts';
@@ -133,6 +133,14 @@ const tidyOnce = (parts: Parts, section?: string): Tidied => {
   const before = new Set(
     section === undefined ? [] : faultsOf(parts).map((one) => sayFault(one)),
   );
+  /** an arrow has no place of its own, so it is laid out anew when both its ends are */
+  const isLaid = (id: string, places: ReadonlyMap<string, unknown>) => {
+    const part = parts.get(id);
+
+    return part && isArrow(part)
+      ? places.has(part.from) && places.has(part.to)
+      : places.has(id);
+  };
   const isStuck = (one: Fault) => one.parts.every((id) => kept.has(id));
   const laid = inBestGaps(
     (gap) => {
@@ -152,7 +160,8 @@ const tidyOnce = (parts: Parts, section?: string): Tidied => {
       // wider gaps move nothing that a hand put there
       isHopeless: (faults) => faults.some(isStuck),
       isOurs:     (one, { places }) =>
-        !before.has(sayFault(one)) || one.parts.some((id) => places.has(id)),
+        !before.has(sayFault(one)) ||
+        one.parts.some((id) => isLaid(id, places)),
     },
   );
   if ('laid' in laid) return { canvas: laid.laid.canvas };

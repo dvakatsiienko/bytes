@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { faultsOf, sayFault } from '../layout/index.ts';
 import { InputError } from '../server/errors.ts';
 import { dataDirOf, reposOf } from '../server/place.ts';
-import { canvasApi, canvasPath, isArrow } from '../wire/index.ts';
+import { canvasApi, canvasPath, isArrow, isPlaced } from '../wire/index.ts';
 import type {
   CanvasEntry,
   CanvasPart,
@@ -37,7 +37,8 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
                                    box, card, pill, circle, text, section, and board <name> <job>/<file>
   ${ CANVAS } <name> check              what reads badly in it, exit 1 when something does
   ${ CANVAS } <name> tidy [section]     lays it all out anew, or one section, in the order it is read now: ids, words and
-                                   arrows stay. a part you gave an x,y is pinned: it stays, and the rest goes round it
+                                   arrows stay. a part you gave an x,y is pinned: it stays, and the rest goes round it.
+                                   a size you gave a part with no x,y is worked out anew
   ${ CANVAS } <name> free <id>|all      takes the pin off, so the next tidy may move it
   ${ CANVAS } <name> picture [id] [light|dark]
                                    a png of it as dima sees it, or of one section, arrow or part with what stands
@@ -52,8 +53,8 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
                                    for a board; --line dashed|plain|two-way for an arrow. change alone has --from and --to
                                    for an arrow, and takes a look or a line off with none
   ${ CANVAS } <name> move <id> [x,y] [--in s2|none]
-                                   with no x,y it stays where it is on the screen and only its section changes; with
-                                   one it is pinned there
+                                   with no x,y it stays where it is on the screen and only its section changes, its
+                                   pin goes; with one it is pinned there
   ${ CANVAS } <name> delete <id>        with all that sits in it, and every arrow on them
   ${ CANVAS } <name> undo [edit]        takes back the last delete, tidy or free, or the one of that edit
   ${ CANVAS } <name> comments --as <name> [5 7]
@@ -226,11 +227,23 @@ const describePart = (id: string, part: CanvasPart) => {
   return `${ id } at ${ part.at.join() } size ${ part.size.join() }${ more.filter(Boolean).join('') }${ text }`;
 };
 
-/** what reads badly now of the part an edit was about: itself, what sits in it, and the arrows that end on it; of all with none */
-const faultsNear = async (name: string, id: string | undefined) => {
-  // the edit is in, whatever comes of this look
+const partsNow = async (name: string) => {
+  // whatever comes of this look, the edit goes on
   const view = await call<CanvasView>(canvasApi(name)).catch(() => undefined);
-  const parts = new Map(Object.entries(view?.parts ?? {}));
+
+  return view?.parts && new Map(Object.entries(view.parts));
+};
+
+/**
+ * What reads badly now of the part an edit was about: itself, what sits in it, and the arrows that end on it; of all with
+ * none. An arrow far from it may have got another way by the edit, so what was not there before is said too.
+ */
+const faultsNear = (
+  before: ReadonlyMap<string, CanvasPart> | undefined,
+  parts: ReadonlyMap<string, CanvasPart>,
+  id: string | undefined,
+) => {
+  const known = before && new Set(faultsOf(before).map((one) => sayFault(one)));
   const isTouched = (one: string): boolean => {
     const part = parts.get(one);
     if (id === undefined || one === id) return true;
@@ -241,7 +254,10 @@ const faultsNear = async (name: string, id: string | undefined) => {
   };
 
   return faultsOf(parts)
-    .filter(({ parts: ones }) => ones.some(isTouched))
+    .filter(
+      (fault) =>
+        fault.parts.some(isTouched) || (known && !known.has(sayFault(fault))),
+    )
     .map((fault) => `, ${ sayFault(fault) }`)
     .join('');
 };
@@ -417,7 +433,9 @@ const editOf = (verb: string, rest: readonly string[], flags: Flags) => {
   }
 };
 
-const edit = async (name: string, verb: string, asked: { id: string }) => {
+const edit = async (name: string, verb: string, asked: Asked) => {
+  const what = typeof asked.part === 'string' ? asked.part : name;
+  const before = await partsNow(name);
   const landed = await call<Landed>(canvasApi(name, 'edit'), asked).catch(
     (error: unknown): Landed => {
       if (error instanceof InputError) throw error;
@@ -432,8 +450,8 @@ const edit = async (name: string, verb: string, asked: { id: string }) => {
       if (part === undefined && also.length === 0) {
         console.log(
           verb === 'free'
-            ? `nothing is pinned in ${ name }`
-            : `${ name } is tidy already`,
+            ? `nothing is pinned in ${ what }`
+            : `${ what } is tidy already`,
         );
 
         return;
@@ -442,8 +460,12 @@ const edit = async (name: string, verb: string, asked: { id: string }) => {
       const more =
         also.length > MANY_IDS ? countOf(also.length) : also.join(' ');
       const which = [ part, more ].filter(Boolean).join(' with ');
+      const parts = verb === 'delete' ? undefined : await partsNow(name);
+      const was = part === undefined ? undefined : before?.get(part);
+      const is = part === undefined ? undefined : parts?.get(part);
+      const isLoose = isPlaced(was) && was.pin && isPlaced(is) && !is.pin;
       console.log(
-        `${ which } ${ DONE[ verb ] }, edit ${ id }${ verb === 'delete' ? '' : await faultsNear(name, part) }`,
+        `${ which } ${ DONE[ verb ] }${ verb === 'move' && isLoose ? ' and no longer pinned' : '' }, edit ${ id }${ parts ? faultsNear(before, parts, part) : '' }`,
       );
 
       return;
@@ -461,6 +483,11 @@ const edit = async (name: string, verb: string, asked: { id: string }) => {
       landed satisfies never;
   }
 };
+
+interface Asked {
+  id:    string;
+  part?: unknown;
+}
 
 const DONE: Record<string, string> = {
   add:    'added',
