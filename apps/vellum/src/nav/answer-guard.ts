@@ -11,9 +11,9 @@ let held: { at: number; isLive: boolean } | undefined;
 export const giveKeysToBoard = () => {
   held = { at: performance.now(), isLive: true };
 };
-/** it ended, or a board moved him: what he still types was meant for it */
+/** it ended: what he still types was meant for it, unless his own press on the page ended it */
 export const takeKeysBack = () => {
-  held = { at: performance.now(), isLive: false };
+  if (held) held = { at: performance.now(), isLive: false };
 };
 
 /** before every other listener of the page */
@@ -25,6 +25,10 @@ export const guardAnswers = () => {
     },
     true,
   );
+  // his press back into a board that still runs is told to nobody but by this
+  window.addEventListener('blur', () => {
+    if (document.activeElement instanceof HTMLIFrameElement) giveKeysToBoard();
+  });
   window.addEventListener(
     'keydown',
     (event) => {
@@ -34,7 +38,7 @@ export const guardAnswers = () => {
 
         return;
       }
-      if (MOVES.test(letterOf(event))) return;
+      if (MOVES.test(letterOf(event)) || !canAnswer(event)) return;
       const now = performance.now();
       if (!held.isLive && now - held.at > REST_MS) {
         held = undefined;
@@ -52,3 +56,6 @@ export const guardAnswers = () => {
 /** what a key out of a board may do: comment, step, the panel, the keys */
 export const MOVES = /^[cjkp?]$/u;
 const REST_MS = 1000;
+/** Enter, or a sign typed alone: a browser's own ⌘R and an arrow answer nothing */
+const canAnswer = ({ ctrlKey, key, metaKey }: KeyboardEvent) =>
+  key === 'Enter' || (key.length === 1 && !metaKey && !ctrlKey);

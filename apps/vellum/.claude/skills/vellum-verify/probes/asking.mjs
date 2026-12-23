@@ -248,6 +248,36 @@ type('hm, a little');
 js(() => document.activeElement.blur());
 await rest(700);
 const wasLeft = row(second).standing;
+// the bar under both lists of a job, and under the one of a drawing
+const barNow = () =>
+  js(() => document.querySelector('output:not([data-notices])').innerText);
+const goTo = async (path) => {
+  js((to) => {
+    history.pushState(null, '', to);
+    dispatchEvent(new PopStateEvent('popstate'));
+  }, path);
+  await rest(300);
+};
+const barsNow = async () => {
+  const bars = [ barNow() ];
+  if (isCanvas) return bars;
+  const path = js(() => location.pathname);
+  await goTo(`/${ home }`);
+  bars.push(barNow());
+  await goTo(path);
+
+  return bars;
+};
+const barsLeft = await barsNow();
+check(
+  'the bar names the comment whose words he left with no tick, under the asks too',
+  barsLeft.length === (isCanvas ? 1 : 2) &&
+    barsLeft.every((bar) =>
+      bar.includes(`not ticked: your words on #${ second }`),
+    ) &&
+    button('sent') === null,
+  barsLeft,
+);
 ab('reload');
 await rest(1500);
 const left = await of(second);
@@ -269,10 +299,14 @@ check(
 await hold(1300);
 const held = await stands(second, 'ticked');
 await until(handedOver, Boolean);
+const barAfter = barNow();
 check(
-  'a hold ticks and sends at once',
-  held.asks.is === 'ticked' && (await handedOver()),
+  'a hold ticks and sends at once, and the bar says nothing of words left',
+  held.asks.is === 'ticked' &&
+    (await handedOver()) &&
+    !barAfter.includes('not ticked'),
   held,
+  barAfter,
 );
 const his = row(second).text;
 check(
@@ -297,6 +331,45 @@ command('Enter');
 await stands(second, 'ticked');
 await until(handedOver, Boolean);
 check('⌘Enter ticks and sends', await handedOver(), await of(second));
+check(
+  'ticked again with an empty line, the agent is still told to do what his words say',
+  list(second).includes('answered: do what his words say') &&
+    !list(second).includes('do it, then'),
+  list(second),
+);
+
+// more words on one that is ticked, and he goes elsewhere
+await open(second);
+inLine();
+type('and the header');
+await rest(200);
+js((one) => {
+  document.activeElement.blur();
+  document.querySelector(`[data-comment="${ one }"] [data-topic]`).click();
+}, first);
+await until(
+  () => row(first),
+  (found) => found?.isOpen,
+);
+await rest(500);
+const more1 = row(second).standing;
+const offered = js(
+  () => document.querySelector('[aria-label="typed and not saved"]') !== null,
+);
+check(
+  'words left on one he ticked stay in its line: nothing offers to save them, and the tick stands',
+  more1 === 'words, not ticked' &&
+    !offered &&
+    (await of(second)).asks.is === 'ticked',
+  more1,
+  offered,
+  await of(second),
+);
+await open(second);
+inLine();
+js(() => document.activeElement.select());
+ab('press', 'Backspace');
+await rest(300);
 
 // it is with the agent already: nothing to send, and nothing red
 await open(second);

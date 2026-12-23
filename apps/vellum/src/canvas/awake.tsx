@@ -13,7 +13,12 @@ import {
 } from '../../wire/index.ts';
 import { sleepBoard, wakeBoard } from '@/canvas/client.ts';
 import type { Rect } from '@/geometry';
-import { handleLinkClick, rememberDrawing } from '@/nav';
+import {
+  giveKeysToBoard,
+  handleLinkClick,
+  rememberDrawing,
+  takeKeysBack,
+} from '@/nav';
 
 /**
  * The one design board that runs, the one he woke. All of it is as it was then,
@@ -102,7 +107,12 @@ export const AwakeSheet = (props: AwakeSheetProps) => {
     return () => window.removeEventListener('message', listen);
   }, []);
   useEffect(() => {
-    if (src !== undefined) frameRef.current?.focus({ preventScroll: true });
+    if (src === undefined) return;
+    giveKeysToBoard();
+    frameRef.current?.focus({ preventScroll: true });
+
+    // it can say his Esc itself, and his next Enter would tick the comment that is open
+    return takeKeysBack;
   }, [ src ]);
 
   return (

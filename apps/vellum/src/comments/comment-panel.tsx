@@ -312,13 +312,13 @@ const isTaken = (target: EventTarget | null, key: string) =>
     (target instanceof HTMLAnchorElement ||
       target instanceof HTMLButtonElement));
 
-/** the words of this job that are typed and not saved: no line open on screen holds them, and no comment that waits for his tick anyway */
+/** the words of this job that are typed and not saved: no line open on screen holds them, and no open comment that asks: there only his tick gives them, and its row says so */
 export const useLeftLines = (
   { comments, name: job }: CommentHome,
   writingNow: readonly (string | undefined)[],
 ) => {
-  const ticked = comments.flatMap(({ asks, number, turn }) =>
-    asks && turn === 'dima' ? [ lineName(job, 'reply', number) ] : [],
+  const asking = askingIn(comments).map((number) =>
+    lineName(job, 'reply', number),
   );
 
   return Object.entries(useDrafts()).filter(
@@ -326,9 +326,25 @@ export const useLeftLines = (
       draft.job === job &&
       !isEmpty(draft) &&
       !writingNow.includes(name) &&
-      !ticked.includes(name),
+      !asking.includes(name),
   );
 };
+
+/** the comments that ask and hold words of his with no tick, by name: nobody has these words yet, and the bar says so */
+export const useUntickedWords = ({
+  comments,
+  name: job,
+}: Pick<CommentHome, 'comments' | 'name'>) => {
+  const drafts = useDrafts();
+
+  return askingIn(comments).flatMap((number) =>
+    isEmpty(drafts[ lineName(job, 'reply', number) ]) ? [] : [ `#${ number }` ],
+  );
+};
+const askingIn = (comments: CommentHome[ 'comments' ]) =>
+  comments.flatMap(({ asks, number, state }) =>
+    asks && state === 'open' ? [ number ] : [],
+  );
 
 /** beside the asks: that there are such words, and the way to them */
 export const LeftNote = (

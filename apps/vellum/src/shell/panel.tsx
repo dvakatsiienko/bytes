@@ -9,7 +9,7 @@ import {
   jobPath,
 } from '../../wire/index.ts';
 import { looseCommentsOf, nextOpenAsk, openCountOf, RoundBar } from '@/asks';
-import { LeftNote, needsYou } from '@/comments';
+import { LeftNote, needsYou, useUntickedWords } from '@/comments';
 import { handleLinkClick, openInPlace } from '@/nav';
 import { UnsavedPresses } from '@/outbox';
 import { FoldButton } from '@/shell/fold';
@@ -21,6 +21,7 @@ import { UndoLines } from '@/undo';
 export const Panel = (props: PanelProps) => {
   const ask = nextOpenAsk(props.job.asks);
   const { nextComment: comment } = props;
+  const worded = useUntickedWords(props.job);
 
   return (
     <div className = 'flex h-full min-h-0 flex-col'>
@@ -100,6 +101,7 @@ export const Panel = (props: PanelProps) => {
         isServerGone = { props.isServerGone }
         job = { props.job }
         shows = { props.shows }
+        worded = { worded }
       />
     </div>
   );
