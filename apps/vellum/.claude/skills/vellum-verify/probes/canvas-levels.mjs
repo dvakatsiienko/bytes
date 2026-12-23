@@ -282,6 +282,27 @@ try {
     Object.keys(elsewhere.parts).length,
     elsewhere.picked,
   );
+  // the same key while he writes is a letter
+  await open(`/canvas/map/${ first }`);
+  key('c');
+  await pressPart(first);
+  ab('press', 'x');
+  const typed = await settled();
+  const line = js(() => [
+    document.activeElement.tagName,
+    document.activeElement.value,
+  ]);
+  check(
+    '`x` in a line he writes in is a letter, and closes nothing',
+    String(line) === 'TEXTAREA,x' &&
+      first in typed.parts &&
+      !typed.note.includes('stays open'),
+    line,
+    typed.note,
+    typed.path,
+  );
+  ab('press', 'Backspace');
+  ab('press', 'Escape');
   const said = await vellum([
     'map',
     'comments',
