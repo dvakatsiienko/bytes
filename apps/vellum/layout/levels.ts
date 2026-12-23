@@ -1,0 +1,246 @@
+import { isArrow, isLevel, isPlaced } from '../wire/index.ts';
+import type { Arrow, CanvasPart, Placed } from '../wire/index.ts';
+import { faultsOf, sayFault } from './check.ts';
+import type { Fault } from './check.ts';
+import { MARGIN } from './place-parts.ts';
+import type { Pair } from './place-parts.ts';
+
+/**
+ * A level is a section that opens and closes. The file holds the closed places alone, and what sits in a level stands in it as it
+ * does once it is open. How the drawing looks with some of them open is worked out here, for the page, the picture and
+ * the check alike, so opening one writes nothing and closing it gives every place back.
+ */
+
+/** at most so many parts in the top view, and in each level */
+export const MOST_PARTS = 9;
+
+/** the drawing as it is seen with these levels open: what a closed one holds is away, and what stands beside an open one stands aside */
+export const seenWith = (parts: Parts, open: ReadonlySet<string>): Seen => {
+  const held = heldBy(parts);
+  // most drawings have none, and each edit asks
+  if (![ ...parts.values() ].some(isLevel)) return { bundles: new Map(), parts };
+  const seen = new Map<string, CanvasPart>();
+
+  /** puts what sits in one section in its place; how far each of its sides was stretched */
+  const place = (section: string | undefined): Stretch => {
+    const own = (held.get(section) ?? []).map(([ id, part ]) => {
+      if (isLevel(part) && !open.has(id)) return { id, part, size: part.size };
+      const inside = place(id);
+      const [ w, h ] = part.size;
+
+      return {
+        id,
+        part,
+        size: (isLevel(part)
+          ? [
+              Math.max(w, inside.reach[ 0 ] + MARGIN),
+              Math.max(h, inside.reach[ 1 ] + MARGIN),
+            ]
+          : [
+              // its own edge moves with what stands in it, and by as much
+              inside.along(w),
+              inside.down(h),
+            ]) as Pair,
+      };
+    });
+    const [ along, down ] = ([ 0, 1 ] as const).map((axis) =>
+      stretched(
+        own.map(({ part: { at, size: was }, size }) => ({
+          from: at[ axis ],
+          is:   size[ axis ],
+          was:  was[ axis ],
+        })),
+      ),
+    ) as [Stretch[ 'along' ], Stretch[ 'down' ]];
+    const reach: Pair = [ 0, 0 ];
+
+    for (const { id, part, size } of own) {
+      const at: Pair = [ along(part.at[ 0 ]), down(part.at[ 1 ]) ];
+      seen.set(id, { ...part, at, size });
+      reach[ 0 ] = Math.max(reach[ 0 ], at[ 0 ] + size[ 0 ]);
+      reach[ 1 ] = Math.max(reach[ 1 ], at[ 1 ] + size[ 1 ]);
+    }
+
+    return { along, down, reach };
+  };
+  place(undefined);
+  const { arrows, bundles } = seenArrows(parts, seen);
+
+  return {
+    bundles,
+    // in the order of the drawing itself
+    parts: new Map(
+      [ ...parts.keys() ].flatMap((id) => {
+        const part = seen.get(id) ?? arrows.get(id);
+
+        return part ? [ [ id, part ] as const ] : [];
+      }),
+    ),
+  };
+};
+
+/**
+ * Where a place on one axis goes once some spans on it are longer. Only a longer span moves what comes after it, and two over each other
+ * move it once. What came after a part still does, so nothing lies on another that did not before.
+ */
+const stretched = (spans: readonly Span[]) => {
+  const longer = spans.filter(({ is, was }) => is > was);
+  const edges = [
+    ...new Set(longer.flatMap(({ from, was }) => [ from, from + was ])),
+  ].toSorted((a, b) => a - b);
+  const now = new Map<number, number>();
+
+  for (const [ index, edge ] of edges.entries()) {
+    const before = edges[ index - 1 ] ?? edge;
+    now.set(
+      edge,
+      Math.max(
+        (now.get(before) ?? before) + edge - before,
+        ...longer
+          .filter(({ from, was }) => from + was === edge)
+          .map(({ from, is }) => (now.get(from) ?? from) + is),
+      ),
+    );
+  }
+
+  return (at: number) => {
+    const edge = edges.findLast((one) => one <= at);
+
+    return edge === undefined ? at : (now.get(edge) ?? edge) + at - edge;
+  };
+};
+
+/** an arrow into a closed level ends on it, and several that run alike then are one, which says how many */
+const seenArrows = (parts: Parts, seen: Parts) => {
+  const endOf = (id: string): string => {
+    let at = id;
+
+    for (;;) {
+      const part = parts.get(at);
+      if (seen.has(at) || !isPlaced(part) || part.in === undefined) return at;
+      at = part.in;
+    }
+  };
+  const alike = new Map<
+    string,
+    { arrow: Arrow; ids: string[]; isLed: boolean }
+  >();
+
+  for (const [ id, part ] of parts) {
+    if (!isArrow(part)) continue;
+    const [ from, to ] = [ endOf(part.from), endOf(part.to) ];
+    const isLed = from !== part.from || to !== part.to;
+    // both ends are in there
+    if (isLed && from === to) continue;
+    const key = `${ from } ${ to }`;
+    const one = alike.get(key);
+    if (one && (isLed || one.isLed)) {
+      one.ids.push(id);
+      one.isLed = true;
+      if (one.arrow.line !== part.line) delete one.arrow.line;
+    } else
+      alike.set(one ? `${ key } ${ id }` : key, {
+        arrow: { ...part, from, to },
+        ids:   [ id ],
+        isLed,
+      });
+  }
+
+  const arrows = new Map<string, Arrow>();
+  const bundles = new Map<string, readonly string[]>();
+
+  for (const { arrow, ids } of alike.values()) {
+    const [ first = '' ] = ids;
+    arrows.set(
+      first,
+      ids.length > 1 ? { ...arrow, text: `${ ids.length } arrows` } : arrow,
+    );
+    if (ids.length > 1) bundles.set(first, ids);
+  }
+
+  return { arrows, bundles };
+};
+
+/** the levels a part sits in, the outermost first: to be seen it needs them open */
+export const levelsAround = (parts: Parts, id: string) => {
+  const around: string[] = [];
+  let part = parts.get(id);
+
+  while (isPlaced(part) && part.in !== undefined) {
+    if (isLevel(parts.get(part.in))) around.unshift(part.in);
+    part = parts.get(part.in);
+  }
+
+  return around;
+};
+
+/** all that sits in a section, at any depth, and in no arrow */
+export const insideOf = (parts: Parts, section: string) => {
+  const held = heldBy(parts);
+  const all = (id: string): string[] =>
+    (held.get(id) ?? []).flatMap(([ one ]) => [ one, ...all(one) ]);
+
+  return all(section);
+};
+
+/** what reads badly however it is looked at: closed, each level open alone, and all of them open */
+export const faultsSeen = (parts: Parts): Fault[] => {
+  const levels = [ ...parts ].flatMap(([ id, part ]) =>
+    isLevel(part) ? [ id ] : [],
+  );
+  const ways = [
+    new Set<string>(),
+    ...levels.map((id) => new Set([ ...levelsAround(parts, id), id ])),
+    ...(levels.length > 1 ? [ new Set(levels) ] : []),
+  ];
+  const all = new Map<string, Fault>();
+
+  for (const open of ways)
+    for (const fault of faultsOf(seenWith(parts, open).parts))
+      all.set(sayFault(fault), fault);
+
+  return [ ...all.values() ];
+};
+
+/** the top view or the level that holds more than a look takes in; only a drawing that has a level is held to it */
+export const tooFull = (parts: Parts) => {
+  const held = heldBy(parts);
+  if (![ ...parts.values() ].some(isLevel)) return [];
+
+  return [ ...held ].flatMap(([ section, own ]) =>
+    own.length > MOST_PARTS &&
+    (section === undefined || isLevel(parts.get(section)))
+      ? [{ count: own.length, section }]
+      : [],
+  );
+};
+
+const heldBy = (parts: Parts) =>
+  Map.groupBy(
+    [ ...parts ].flatMap(([ id, part ]) =>
+      isPlaced(part) ? [ [ id, part ] as const ] : [],
+    ),
+    ([ , part ]: readonly [string, Placed]) => part.in,
+  );
+
+type Parts = ReadonlyMap<string, CanvasPart>;
+
+interface Span {
+  from: number;
+  /** how long it is seen, and how long the file has it */
+  is:   number;
+  was:  number;
+}
+
+interface Stretch {
+  along: (x: number) => number;
+  down:  (y: number) => number;
+  /** the far corner of all that stands in it */
+  reach: Pair;
+}
+
+export interface Seen {
+  /** the arrows that stand for several, by the one that is drawn */
+  bundles: ReadonlyMap<string, readonly string[]>;
+  parts:   Parts;
+}

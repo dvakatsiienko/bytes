@@ -1,6 +1,8 @@
+import { isLevel } from '../wire/index.ts';
 import type { CanvasPart } from '../wire/index.ts';
 import { faultsOf } from './check.ts';
 import type { Fault } from './check.ts';
+import { faultsSeen, seenWith } from './levels.ts';
 import { GAPS } from './place-parts.ts';
 import type { Pair } from './place-parts.ts';
 import { routesOf } from './routes.ts';
@@ -25,10 +27,15 @@ export const inBestGaps = <Laid extends { canvas: Parts }>(
 
   for (const [ index, gap ] of GAPS.entries()) {
     const laid = layAt(gap);
-    const routes = routesOf(laid.canvas);
-    const found = faultsOf(laid.canvas, routes).filter((one) =>
-      isOurs(one, laid),
+    const levels = [ ...laid.canvas ].flatMap(([ id, part ]) =>
+      isLevel(part) ? [ id ] : [],
     );
+    const routes = routesOf(seenWith(laid.canvas, new Set(levels)).parts);
+    const found = (
+      levels.length > 0
+        ? faultsSeen(laid.canvas)
+        : faultsOf(laid.canvas, routes)
+    ).filter((one) => isOurs(one, laid));
     if (found.length > 0) {
       faults = found;
       // each look at a large drawing takes seconds, and the server does nothing else then

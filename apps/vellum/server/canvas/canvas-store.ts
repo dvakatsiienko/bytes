@@ -3,6 +3,7 @@ import { mkdir, readFile, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
+import { boardsNamedIn } from '../../layout/index.ts';
 import type { Shapes } from '../../layout/index.ts';
 import type { CanvasEdit, Landed } from '../../wire/index.ts';
 import { createTurns } from '../turns.ts';
@@ -72,11 +73,14 @@ export const createCanvasStore = ({
       ...canvas.values(),
       ...(asked.does === 'add' ? [ asked.part ] : []),
       ...(asked.does === 'change' ? [ asked.set ] : []),
-    ].flatMap((part) =>
-      'board' in part && typeof part.board === 'string' ? [ part.board ] : [],
-    );
+    ]
+      .flatMap((part) =>
+        'board' in part && typeof part.board === 'string' ? [ part.board ] : [],
+      )
+      .concat(asked.does === 'dig' ? boardsNamedIn(asked.draw, true) : []);
 
     return asked.does === 'add' ||
+      asked.does === 'dig' ||
       asked.does === 'tidy' ||
       (asked.does === 'change' && 'board' in asked.set)
       ? shapesOf(named, shapeOf)

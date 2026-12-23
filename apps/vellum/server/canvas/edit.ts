@@ -1,4 +1,5 @@
 import {
+  digParts,
   sizeFor,
   spotFor,
   tidyParts,
@@ -137,6 +138,28 @@ export const applyEdit = (
         }),
       );
     }
+    case 'dig': {
+      const dug = digParts(
+        canvas,
+        edit.part,
+        edit.draw,
+        everGiven(canvas, highest),
+        shapes,
+      );
+      if ('refused' in dug) return dug;
+
+      return done(
+        canvas,
+        edit.part,
+        [ ...new Set([ ...canvas.keys(), ...dug.canvas.keys() ]) ].flatMap((id) => {
+          const [ before, after ] = [ canvas.get(id), dug.canvas.get(id) ];
+          const isSame =
+            before && after && jsonOf(id, before) === jsonOf(id, after);
+
+          return isSame ? [] : [{ after, before, id }];
+        }),
+      );
+    }
     case 'free': {
       if (edit.part !== undefined && !canvas.has(edit.part))
         return missing(edit.part);
@@ -244,16 +267,15 @@ export const drawingOf = (canvas: Canvas, drawnAbove: readonly Highest[]) => {
 };
 
 /** never one that was given before, also when its part is gone; an arrow in the file can still name one that is */
-const nextNumber = (canvas: Canvas, kind: Kind, highest: Highest) => {
-  const named = [ ...canvas.values() ]
-    .flatMap((part) => (isArrow(part) ? [ part.from, part.to ] : []))
-    .filter((id) => kindOf(id) === kind)
-    .map(numberOf);
-
-  return (
-    1 + Math.max(0, highestOf(canvas.keys(), highest)[ kind ] ?? 0, ...named)
+const nextNumber = (canvas: Canvas, kind: Kind, highest: Highest) =>
+  1 + (everGiven(canvas, highest)[ kind ] ?? 0);
+const everGiven = (canvas: Canvas, highest: Highest) =>
+  highestOf(
+    [ ...canvas ].flatMap(([ id, part ]) =>
+      isArrow(part) ? [ id, part.from, part.to ] : [ id ],
+    ),
+    highest,
   );
-};
 
 /** the part itself, and all that sits in it at any depth */
 const isInside = (canvas: Canvas, id: string, outer: string) => {

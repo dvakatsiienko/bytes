@@ -179,14 +179,14 @@ export const undoableFor = (
 
     return found
       ? { found }
-      : { refused: 'there is no delete, tidy or free to undo' };
+      : { refused: 'there is no delete, dig, tidy or free to undo' };
   }
   const found = edits.get(named);
   if (!found || found.is !== 'done' || isOfOther(found))
     return { refused: `there is no edit ${ named }` };
   if (!UNDOABLE.has(found.asked.does))
     return {
-      refused: `${ named } is no delete, tidy or free: only these can be undone`,
+      refused: `${ named } is no delete, dig, tidy or free: only these can be undone`,
     };
 
   return isBack(named) ? { refused: `${ named } was undone already` } : { found };
@@ -194,6 +194,7 @@ export const undoableFor = (
 
 const UNDOABLE: ReadonlySet<CanvasEdit[ 'does' ]> = new Set([
   'delete',
+  'dig',
   'free',
   'tidy',
 ]);

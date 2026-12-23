@@ -105,6 +105,7 @@ export {
   ESC_FROM_BOARD,
   giveBackBody,
   isArrow,
+  isLevel,
   isPlaced,
   kindOf,
   KINDS,

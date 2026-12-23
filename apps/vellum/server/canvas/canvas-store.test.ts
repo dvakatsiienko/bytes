@@ -180,7 +180,7 @@ it('gives back the last delete, once, also after a restart', async () => {
   expect(texts()).toEqual([ 'b1 b1', 'b2 b2', 'a1 undefined' ].toSorted());
   expect(await store.edit({ does: 'undo', id: 'again' })).toEqual({
     is:  'refused',
-    why: 'there is no delete, tidy or free to undo',
+    why: 'there is no delete, dig, tidy or free to undo',
   });
   expect(await store.edit({ does: 'undo', edit: 'gone', id: 'named' })).toEqual(
     { is: 'refused', why: 'gone was undone already' },
@@ -198,7 +198,7 @@ it('gives back the last delete, once, also after a restart', async () => {
 it.each([
   [ 'broken', '{ "b1": <<<<<<<', 'broken' ],
   [ 'empty', '', 'empty' ],
-  [ 'newer', '{ "version": 2 }', 'version 2' ],
+  [ 'newer', '{ "version": 3 }', 'version 3' ],
   [ 'of other bytes', Buffer.from([ 0x7b, 0xff, 0x7d ]), 'utf-8' ],
 ])(
   'writes no byte into a file that is %s, and says so',
@@ -241,9 +241,9 @@ it('makes no file that is gone, and tells what it can of an edit a death cut off
 it('draws a newer file as far as it can be read, and not what was there before', async () => {
   write(box('b1'));
   await open().read();
-  writeFileSync(file, `{ ${ box('b2') } "later": 1, "version": 2 }`);
+  writeFileSync(file, `{ ${ box('b2') } "later": 1, "version": 3 }`);
   expect((await open().read()).isLast).toBe(true);
-  writeFileSync(file, `{ ${ box('b2') } "version": 2 }`);
+  writeFileSync(file, `{ ${ box('b2') } "version": 3 }`);
   const { drawn, isLast } = await open().read();
   expect([[ ...(drawn?.keys() ?? []) ], isLast ]).toEqual([[ 'b2' ], false ]);
 });

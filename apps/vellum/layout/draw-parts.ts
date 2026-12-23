@@ -1,11 +1,12 @@
-import { KINDS } from '../wire/index.ts';
+import { KINDS, partId } from '../wire/index.ts';
 import type { CanvasPart, Kind } from '../wire/index.ts';
 import { inBestGaps } from './best-gaps.ts';
 import { sayFault } from './check.ts';
-import { overAll, sizeFor, titleSize } from './part-size.ts';
+import { MOST_PARTS, tooFull } from './levels.ts';
+import { closedSize, overAll, sizeFor, titleSize } from './part-size.ts';
 import type { Shapes } from './part-size.ts';
 import { readPartsFile } from './parts-file.ts';
-import type { Item, Tree } from './parts-file.ts';
+import type { Item, PartsFile, Tree } from './parts-file.ts';
 import { placeParts } from './place-parts.ts';
 import type { Group, Pair, Part } from './place-parts.ts';
 import { tooLong } from './tidy.ts';
@@ -13,13 +14,40 @@ import { tooLong } from './tidy.ts';
 /** a parts file as a whole new drawing: every part with an id, a place and a size, or what stands in its way. `highest` is the highest number of each kind a drawing of this name ever gave */
 export const drawParts = (
   text: string,
-  highest: Partial<Record<Kind, number>> = {},
+  highest: Highest = {},
   shapes: Shapes = new Map(),
 ): Drawn => {
   const file = readPartsFile(text);
   if ('refused' in file) return file;
+  const made = numbered(file, highest, shapes);
+  if (made.refused !== undefined) return { refused: made.refused };
+  const { arrows, called, group, ids, partsAt } = made;
+  const laid = inBestGaps((gap) => ({
+    canvas: new Map<string, CanvasPart>([
+      ...partsAt(placeParts(group, gap)),
+      ...arrows,
+    ]),
+  }));
+  if ('faults' in laid)
+    return {
+      refused: `it can't be laid out well: ${ laid.faults.map((one) => sayFault(one, called)).join('; ') }`,
+    };
+  const { canvas } = laid.laid;
+  const full = sayFull(canvas, called);
+
+  return full === undefined ? { canvas, ids } : { refused: full };
+};
+
+/** the parts of a file with their ids and sizes and no place yet. `known` are the names that mean a part which is there already */
+export const numbered = (
+  file: PartsFile,
+  highest: Highest,
+  shapes: Shapes,
+  into?: string,
+  known: ReadonlySet<string> = new Set(),
+) => {
   const ids = new Map<string, string>();
-  const items: (Item & { in: string | undefined })[] = [];
+  const items: Numbered[] = [];
   const last = { ...highest };
   const idFor = (kind: Kind) => {
     last[ kind ] = (last[ kind ] ?? 0) + 1;
@@ -29,7 +57,8 @@ export const drawParts = (
   const wrong: string[] = [];
 
   const sizeOf = (item: Item): Pair => {
-    const { inner, kind, name, text: words } = item;
+    const { inner, isLevel, kind, name, text: words } = item;
+    if (isLevel) return closedSize(words);
     if (kind === 'section' || inner) return titleSize(words);
     const sized = sizeFor(kind, item, shapes);
     if ('size' in sized) return sized.size;
@@ -46,9 +75,9 @@ export const drawParts = (
       .filter((row) => row.length > 0)
       .map((row) =>
         row.map((item): Part => {
-          const id = idFor(item.kind);
+          const id = known.has(item.name) ? item.name : idFor(item.kind);
           ids.set(item.name, id);
-          items.push({ ...item, in: section });
+          items.push({ ...item, id, in: section });
 
           return {
             id,
@@ -57,59 +86,93 @@ export const drawParts = (
             titleIn:
               item.kind === 'text' ? (most) => overAll(item, most) : undefined,
             ...(item.inner ? { inner: groupOf(item.inner, id) } : {}),
+            ...(item.isLevel ? { isLevel: true } : {}),
           };
         }),
       ),
   });
-  const group = groupOf(file.root);
+  const group = groupOf(file.root, into);
   if (wrong.length > 0) return { refused: wrong.join('\n') };
-  const canvasAt = (gap: Pair) => {
-    const places = placeParts(group, gap);
-    const canvas = new Map<string, CanvasPart>();
-
-    for (const { board, in: section, look, name, text: words } of items) {
-      const id = ids.get(name) ?? '';
-      const place = places.get(id);
-      if (!place) continue;
-      canvas.set(id, {
-        ...place,
-        text: words,
-        ...(section ? { in: section } : {}),
-        ...(look ? { look } : {}),
-        ...(board ? { board } : {}),
-      });
-    }
-
-    for (const [ id, arrow ] of arrows) canvas.set(id, arrow);
-
-    return canvas;
-  };
-  const called = new Map([ ...ids ].map(([ name, id ]) => [ id, name ]));
+  const names = new Map([ ...ids ].map(([ name, id ]) => [ id, name ]));
+  const abouts = new Map(file.abouts.map(({ name, text }) => [ name, text ]));
   const arrows = file.arrows.map(({ from, line, text: words, to }) => {
     const id = idFor('arrow');
-    called.set(id, `the arrow from ${ from } to ${ to }`);
+    names.set(id, `the arrow from ${ from } to ${ to }`);
 
     return [
       id,
       {
-        from: ids.get(from) ?? '',
-        to:   ids.get(to) ?? '',
+        from: ids.get(from) ?? from,
+        to:   ids.get(to) ?? to,
         ...(line ? { line } : {}),
         ...(words ? { text: words } : {}),
       },
     ] as const;
   });
-  const laid = inBestGaps((gap) => ({ canvas: canvasAt(gap) }));
-  if ('laid' in laid) return { canvas: laid.laid.canvas, ids };
 
   return {
-    refused: `it can't be laid out well: ${ laid.faults.map((one) => sayFault(one, (id) => called.get(id) ?? id)).join('; ') }`,
+    arrows,
+    called:  (id: string) => names.get(id) ?? id,
+    group,
+    ids,
+    items,
+    /** the parts of the file that got a place */
+    partsAt: (places: ReturnType<typeof placeParts>) =>
+      items.flatMap((item) => {
+        const place = places.get(item.id);
+
+        return place
+          ? [
+              [
+                item.id,
+                { ...place, ...fieldsOf(item, abouts.get(item.name)) },
+              ] as const,
+            ]
+          : [];
+      }),
   };
 };
+
+/** all of a part but its place and its size */
+export const fieldsOf = (
+  { board, in: section, isLevel, look, text }: Numbered,
+  description: string | undefined,
+) => ({
+  text,
+  ...(description === undefined ? {} : { description }),
+  ...(section === undefined ? {} : { in: section }),
+  ...(look ? { look } : {}),
+  ...(board === undefined ? {} : { board }),
+  ...(isLevel ? { level: true as const } : {}),
+});
+
+/** why a drawing or a dig is refused for how much one look would have to take in */
+export const sayFull = (
+  canvas: ReadonlyMap<string, CanvasPart>,
+  called = (id: string) => id,
+) => {
+  const [ full ] = tooFull(canvas);
+
+  return (
+    full &&
+    `${ full.section === undefined ? 'the top view' : called(full.section) } would hold ${ full.count } parts, and one look takes in ${ MOST_PARTS }: put some of them one level down`
+  );
+};
+
+/** what an agent wrote for a name may be an id of the drawing */
+export const isId = (name: string) => partId.safeParse(name).success;
 
 const LETTERS = Object.fromEntries(
   Object.entries(KINDS).map(([ letter, kind ]) => [ kind, letter ]),
 ) as Record<Kind, string>;
+
+export type Highest = Partial<Record<Kind, number>>;
+
+/** a part of the file with its id and the section it sits in */
+export interface Numbered extends Item {
+  id: string;
+  in: string | undefined;
+}
 
 export type Drawn =
   | {
