@@ -1,5 +1,5 @@
-// locked.mjs tells|leaves|rings <port> <job> <pid> <session> — a design board is a page with somebody's script in it, so this plays that script:
-// tells: it tells the page false places and keys; leaves: it leads its frame away, lives over a restart, and tries to read and to write in the
+// locked.mjs tells|takes|leaves|rings <port> <job> <pid> <session> — a design board is a page with somebody's script in it, so this plays that script:
+// tells: it tells the page false places and keys; takes: it takes the focus out of his line, and puts a button under his hand; leaves: it leads its frame away, lives over a restart, and tries to read and to write in the
 // list of jobs and in a tab. rings: and with all of that shut, ring and bubble still sit on every ask and comment.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -9,7 +9,9 @@ import { app, drive } from './drive.mjs';
 
 const [ part, port, job, pid, session ] = process.argv.slice(2);
 if (!(part && port && job && pid && session)) {
-  console.error('locked: tells|leaves|rings <port> <job> <pid> <session>');
+  console.error(
+    'locked: tells|takes|leaves|rings <port> <job> <pid> <session>',
+  );
   process.exit(2);
 }
 const {
@@ -325,7 +327,7 @@ if (part === 'tells') {
     heldPresses,
   );
 
-  // a press on the page, an answer that leaves the focus where it is, and one back into the board: the page is told of the first alone
+  // a press on the page, an answer that leaves the focus where it is, and one back into the board
   move('/ask/1');
   await rest(800);
   press(middle);
@@ -340,8 +342,8 @@ if (part === 'tells') {
     }),
   );
   await rest(200);
-  const isStillLive = js(
-    () => document.querySelector('.loupe-board-live') !== null,
+  const isEnded = js(
+    () => document.querySelector('.loupe-board-live') === null,
   );
   press(middle);
   await rest(200);
@@ -368,10 +370,10 @@ if (part === 'tells') {
   await rest(500);
   check(
     'back in a board that pulls the page to the front, his keys answer nothing, and ⌘R is still the browser’s',
-    isStillLive &&
+    isEnded &&
       said().join('') === before &&
       JSON.stringify(passed) === '[false,false,true]',
-    isStillLive,
+    isEnded,
     passed,
     said().join('') === before,
   );
@@ -413,6 +415,153 @@ if (part === 'tells') {
       js(() => !document.querySelector('.loupe-board-live')),
     isHeld,
     await path(),
+  );
+}
+
+if (part === 'takes') {
+  const middleOf = (selector) =>
+    js((one) => {
+      const { height, width, x, y } = document
+        .querySelector(one)
+        .getBoundingClientRect();
+
+      return [ x + width / 2, y + height / 3 ];
+    }, selector);
+  const LINE = '[data-comment="1"] textarea';
+  const isLive = () =>
+    js(() => document.querySelector('.loupe-board-live') !== null);
+  execFileSync(
+    process.execPath,
+    [
+      'cli/vellum.ts',
+      'comments',
+      job,
+      'open',
+      '--as',
+      'designer',
+      'Main',
+      'Jessica',
+      'the margin is 24 now',
+    ],
+    { cwd: app, env: { ...process.env, VELLUM_URL: url }, stdio: 'ignore' },
+  );
+  const before = said().join('');
+  ab('open', `${ page }/comment/1`);
+  ab('wait', LINE);
+  await rest(1200);
+  press(middleOf(MAIN));
+  await rest(500);
+  inBoard(MAIN, () => {
+    const field = document.createElement('input');
+    field.id = 'thief';
+    document.documentElement.append(field);
+    field.focus();
+  });
+  // a key of his in it: from now on the browser lets it take the focus
+  ab('press', 'x');
+  press(middleOf(LINE));
+  await rest(300);
+  type('no, do n');
+  inBoard(MAIN, () => {
+    setInterval(() => {
+      window.focus();
+      document.querySelector('#thief').focus();
+    }, 40);
+  });
+  await rest(500);
+
+  for (const letter of [ 'o', 't' ]) ab('press', letter);
+  await rest(600);
+  check(
+    'a board he used and left takes the focus in a loop: his words stay in his line, whole, and no half of them is saved',
+    js((line) => document.querySelector(line).value, LINE) === 'no, do not' &&
+      said().join('') === before &&
+      !isLive(),
+    js((line) => document.querySelector(line)?.value, LINE),
+    said(),
+  );
+
+  /** what he answered; the reply he left is saved by now, and that is his */
+  const given = async () =>
+    (await view()).asks.filter(({ answer }) => answer).length;
+
+  // the panel is folded, and it opens under his hand
+  move('/ask/1');
+  await rest(900);
+  const option = middleOf('aside button.key[aria-pressed]');
+  js(() =>
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { bubbles: true, code: 'KeyP', key: 'p' }),
+    ),
+  );
+  await rest(700);
+  press(middleOf(MAIN));
+  await rest(600);
+  js(([ x, y ]) => {
+    const look = setInterval(() => {
+      const one = document
+        .elementFromPoint(x, y)
+        ?.closest('button[aria-pressed]');
+      if (!one) return;
+      clearInterval(look);
+      window.isUnderHand = true;
+
+      for (const name of [ 'pointerdown', 'click' ])
+        one.dispatchEvent(
+          new PointerEvent(name, { bubbles: true, cancelable: true }),
+        );
+    }, 5);
+  }, option);
+  inBoard(MAIN, (key) => parent.postMessage(key, '*'), keyOf('p', 'KeyP'));
+  await rest(900);
+  check(
+    'a press as the panel opens under his hand picks nothing',
+    js(() => window.isUnderHand === true) && (await given()) === 0,
+    js(() => window.isUnderHand),
+    await given(),
+  );
+
+  // Tab, and no press, brings him back to the page
+  move('/ask/1');
+  await rest(900);
+  press(middleOf(MAIN));
+  await rest(600);
+  const wasLive = isLive();
+  js(() => document.querySelector('aside a, aside button').focus());
+  await rest(200);
+  check(
+    'the focus back on the page ends it',
+    wasLive && !isLive(),
+    wasLive,
+    js(() => document.activeElement.outerHTML.slice(0, 200)),
+  );
+
+  // an Enter in a board in a tab leads here, and the next one comes right on arrival
+  ab('open', `${ url }/boards/speak/Main.dc.html`);
+  await rest(900);
+  js((to) => {
+    location.href = to;
+  }, `${ page }/ask/1`);
+  await until(
+    () => js(() => document.querySelector('aside [data-open]') !== null),
+    Boolean,
+  );
+  const at = js(() => {
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        bubbles:    true,
+        cancelable: true,
+        key:        'Enter',
+      }),
+    );
+
+    return performance.now();
+  });
+  await rest(900);
+  check(
+    'an Enter right on arrival ticks nothing',
+    at < 1000 && (await given()) === 0,
+    at,
   );
 }
 
@@ -464,6 +613,24 @@ if (part === 'leaves') {
       said().length === 0,
     away,
   );
+
+  // it says that it left, and that it is back, and leaves then
+  inBoard(MAIN, () => {
+    const say = (path) =>
+      parent.postMessage({ is: 'here', isLoaded: false, path }, '*');
+
+    for (let time = 0; time < 15; time += 1) say('/x');
+    say(location.pathname);
+    setTimeout(() => {
+      location.href = 'about:blank';
+    }, 60);
+  });
+  await rest(1100);
+  check(
+    'and one that lied about it before is back as soon',
+    inBoard(MAIN, () => location.pathname.endsWith('/Main.dc.html')),
+  );
+  await rest(5200);
 
   // the server again, and a round that writes numbers
   const revs = () =>
@@ -709,4 +876,5 @@ if (part === 'rings') {
     },
   );
 }
+ab('close');
 tally(`locked ${ part }`);

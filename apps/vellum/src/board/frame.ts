@@ -73,7 +73,7 @@ export const useBoardFrame = (
   /** a key out of a board moves or opens and never answers, and only from the board that has his keys */
   const handleKey = (said: Extract<FromBoard, { is: 'key' }>) => {
     if (!isLive || document.activeElement !== frame) return;
-    if (said.key === 'Escape') return options.onEscape();
+    if (said.key === 'Escape') return options.onLeave();
     const key = letterOf(said);
     // half a line is open: a move would leave it, or change which ask his next key means
     if (!MOVES.test(key) || hasHalfLine()) return;
@@ -83,7 +83,8 @@ export const useBoardFrame = (
     );
     // the ask that is open now is one the board chose
     giveKeysToBoard();
-    if (location.pathname !== pathname || (/[p?]/u.test(key) && !said.repeat))
+    // any of them can put another button under his hand, but `c` alone, which only waits for a press
+    if (location.pathname !== pathname || (key !== 'c' && !said.repeat))
       holdPresses();
   };
 
@@ -91,25 +92,33 @@ export const useBoardFrame = (
   /** a frame that left its board is sent back to it, each time a little later while it does not stay */
   const bringBack = () => {
     const { current } = home;
-    clearTimeout(current.back);
     clearTimeout(current.stays);
+    // it can say that it left as often as it likes: that puts nothing off
+    if (current.back !== undefined) return;
     current.back = setTimeout(
-      () => frame?.contentWindow?.location.replace(src),
+      () => {
+        current.back = undefined;
+        current.tries += 1;
+        current.isSettled = false;
+        frame?.contentWindow?.location.replace(src);
+      },
       current.tries === 0 ? 0 : Math.min(250 * 2 ** current.tries, LONGEST_MS),
     );
-    current.tries += 1;
   };
   const bringBackLate = useEffectEvent(bringBack);
+  const leaveLate = useEffectEvent(() => options.onLeave());
   const handleHere = (said: Extract<FromBoard, { is: 'here' }>) => {
     const { current } = home;
     clearTimeout(current.wait);
     if (said.path !== new URL(src, location.href).pathname) return bringBack();
     clearTimeout(current.back);
+    current.back = undefined;
     clearTimeout(current.stays);
     current.stays = setTimeout(() => {
       current.tries = 0;
     }, STAYS_MS);
-    if (!said.isLoaded) current.isHeard = true;
+    if (said.isLoaded) current.isSettled = true;
+    else current.isHeard = true;
     watch();
   };
 
@@ -147,8 +156,10 @@ export const useBoardFrame = (
       clearTimeout(current.wait);
       current.wait = setTimeout(
         () => bringBackLate(),
-        // it said so already, unless it left before it was loaded: a busy one gets time to say it again
-        current.isHeard ? BUSY_MS * 2 ** current.tries : HERE_MS,
+        // it said so already, unless it left before it was loaded: a busy one gets time to say it again, but not one that stood here before
+        current.isHeard && !current.isSettled
+          ? BUSY_MS * 2 ** current.tries
+          : HERE_MS,
       );
       current.isHeard = false;
       say({ is: 'who' });
@@ -165,7 +176,7 @@ export const useBoardFrame = (
       clearTimeout(current.back);
       clearTimeout(current.stays);
       clearTimeout(current.wait);
-      current.isHeard = false;
+      home.current = { tries: current.tries };
 
       for (const answer of asks.values()) answer(undefined);
       asks.clear();
@@ -178,7 +189,7 @@ export const useBoardFrame = (
 
   useEffect(() => {
     if (!(isLive && frame)) return;
-    giveKeysToBoard();
+    giveKeysToBoard({ frame, leave: () => leaveLate() });
     frame.focus();
 
     return takeKeysBack;
@@ -251,12 +262,13 @@ export interface Pointed {
 }
 
 interface BoardFrameOptions {
-  isLive:   boolean;
-  marks:    readonly Mark[];
-  onEscape: () => void;
-  pinId:    string | undefined;
+  isLive:  boolean;
+  marks:   readonly Mark[];
+  /** he left it, by Esc or by going on elsewhere */
+  onLeave: () => void;
+  pinId:   string | undefined;
   /** the board itself; a frame that left it is sent back there */
-  src:      string;
+  src:     string;
 }
 
 interface Marked {
@@ -268,10 +280,12 @@ interface Marked {
 type Timer = ReturnType<typeof setTimeout>;
 
 interface Home {
-  back?:    Timer;
+  back?:      Timer | undefined;
   /** the page that loads now said that it is a board */
-  isHeard?: boolean;
-  stays?:   Timer;
-  tries:    number;
-  wait?:    Timer;
+  isHeard?:   boolean;
+  /** the board stood here whole since it was last sent here */
+  isSettled?: boolean;
+  stays?:     Timer;
+  tries:      number;
+  wait?:      Timer;
 }

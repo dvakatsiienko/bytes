@@ -261,7 +261,7 @@
   - and what he says on one an agent resolved opens it again for an agent, ticked or not
   - and words he left in the line with no tick stay there, on one he ticked before too, through a reload too, and its row says «words, not ticked» and the bar names it, «not ticked: your words on #3», under the asks and on a drawing too: no file has them, the comment still waits for him, and no send takes them
   - and the next one that waits for him opens by itself, and a press in the first 0.4 s of that one, or of the list, answers and resolves nothing, nor one that comes that soon after the agent said more: his words stay in the line
-  - and a key pressed while a live board has the focus, or while a board on the drawing is awake, answers nothing
+  - and a key pressed while a live board has the focus, or while a board on the drawing is awake, answers nothing; a press on the page or Tab ends the live one, and the board he left takes no key from his line
   - given a dead server, a reload or a second tab between the tick and the send
   - then both land, once, in their order
   - given a tick on its way when the agent asks anew

@@ -200,3 +200,6 @@ export interface Health {
   pid:      number;
   started:  string;
 }
+
+/** the page's own answer says so when another page led the tab there */
+export const LED_HERE = 'led-here';

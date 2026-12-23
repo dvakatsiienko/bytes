@@ -55,6 +55,7 @@ export type {
   Written,
 } from './comments.ts';
 export {
+  LED_HERE,
   answerBody,
   deliveredBody,
   markBody,
