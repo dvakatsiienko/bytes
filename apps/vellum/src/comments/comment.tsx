@@ -204,6 +204,7 @@ export const Comment = (props: CommentProps) => {
             write = { write }
             onDone = { props.onDone }
             onMark = { props.onMark }
+            onRest = { props.onRest }
           />
         </div>
       ) : null }
@@ -421,10 +422,14 @@ const Answer = (
   const saw = sawOf(comment);
   // nobody said a word to it yet: he has nothing to answer and nothing to settle, only to take back
   const isOwn = comment.canRemove;
-  const reopen = () =>
+  const reopen = () => {
+    if (props.isUnread()) return;
+    // «resolve» stands in its place now, and a second press was meant for this one
+    props.onRest();
     write.write(`reopen #${ number }`, [
       { comment: number, id: crypto.randomUUID(), kind: 'reopen', saw },
     ]);
+  };
 
   // read meanwhile, the line stays under his hands, and what he types is his answer
   if (isRewording) {
@@ -476,6 +481,7 @@ const Answer = (
   const pressResolve = () => {
     // the second press of a double click on the one before
     if (props.isUnread() || commentNow(job, comment).state !== 'open') return;
+    props.onRest();
     write.resolve(comment);
     // the press kept the focus in the line, and he is done with it
     if (document.activeElement instanceof HTMLTextAreaElement)
@@ -761,6 +767,8 @@ interface CommentProps {
   isOpen:   boolean;
   /** it opened by itself a moment ago: a press now was meant for another one */
   isUnread: () => boolean;
+  /** for a moment no press on the list does anything */
+  onRest:   () => void;
   job:      CommentHome;
   /** he answered or resolved it */
   onDone:   () => void;

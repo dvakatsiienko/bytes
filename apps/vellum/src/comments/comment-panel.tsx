@@ -230,6 +230,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
           write = { write }
           onDone = { () => openNext(comment.number) }
           onMark = { answerAsk }
+          onRest = { () => rest() }
         />
       );
     });
