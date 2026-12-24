@@ -162,7 +162,12 @@ export const seenWith = (
       return [ Math.round(along?.from(x) ?? x), Math.round(down?.from(y) ?? y) ];
     },
     hold: (id) => ({
-      moved:     new Set([ ...(held?.moved ?? []), id ]),
+      // a level round it may get larger or smaller by that, and what stands beside the level stays too
+      moved: new Set([
+        ...(held?.moved ?? []),
+        id,
+        ...sectionsAround(parts, id),
+      ]),
       // one that is held stays as it was first, with the room in it for what was moved away since
       stretches: new Map(
         [ ...stretches ].map(([ section, stretch ]) => [
@@ -393,18 +398,22 @@ const seenArrows = (parts: Parts, seen: Parts) => {
   };
 };
 
-/** the levels a part sits in, the outermost first: to be seen it needs them open */
-export const levelsAround = (parts: Parts, id: string) => {
+/** the sections a part sits in, the outermost first */
+const sectionsAround = (parts: Parts, id: string) => {
   const around: string[] = [];
   let part = parts.get(id);
 
   while (isPlaced(part) && part.in !== undefined) {
-    if (isLevel(parts.get(part.in))) around.unshift(part.in);
+    around.unshift(part.in);
     part = parts.get(part.in);
   }
 
   return around;
 };
+
+/** the levels a part sits in, the outermost first: to be seen it needs them open */
+export const levelsAround = (parts: Parts, id: string) =>
+  sectionsAround(parts, id).filter((one) => isLevel(parts.get(one)));
 
 /** the levels that have to be open for all of it to be seen: a level itself too, and both ends of an arrow */
 export const levelsFor = (parts: Parts, id: string): string[] => {
@@ -473,7 +482,7 @@ export const crowdsSeen = (parts: Parts) =>
     ({ is }) => is === 'on each other' || is === 'on a section',
   );
 
-/** what reads badly however it is looked at: closed, each level open alone, and all of them open */
+/** what reads badly however it is looked at: closed, each level open alone, and all of them open last */
 export const faultsSeen = (parts: Parts, waysOf = routesOf): Fault[] => {
   const levels = [ ...parts ].flatMap(([ id, part ]) =>
     isLevel(part) ? [ id ] : [],

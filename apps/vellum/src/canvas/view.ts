@@ -344,6 +344,7 @@ const viewOfTarget = (
         free,
         // pressed on the drawing: he sees it already, so his zoom stays
         from && isInPlace ? from.scale : target.least,
+        isInPlace,
       )
     : null;
 

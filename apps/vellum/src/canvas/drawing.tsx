@@ -532,7 +532,7 @@ export const Drawing = (props: DrawingProps) => {
   };
   const remove = () => {
     if (selected === undefined || !file.has(selected)) return;
-    const arrows = seen.bundles.get(selected)?.length ?? 1;
+    const arrows = seen.bundles.get(lit ?? selected)?.length ?? 1;
     if (arrows > 1)
       return setNote({
         of:   selected,
@@ -541,6 +541,11 @@ export const Drawing = (props: DrawingProps) => {
     editDrawing(name, { does: 'delete', part: selected });
     pick(undefined);
     setNote({ says: saysGone(file, selected) });
+  };
+  const step = (does: 'redo' | 'undo') => {
+    // «⌘Z brings it back» is over once it does
+    setNote(undefined);
+    editDrawing(name, { does });
   };
   const [ put, setPut ] = useState<{ id: string }>();
   // its place may be outside of his window
@@ -561,11 +566,11 @@ export const Drawing = (props: DrawingProps) => {
       pan,
       pointAtPicked,
       putBack:  hand.putBack,
-      redo:     () => editDrawing(name, { does: 'redo' }),
+      redo:     () => step('redo'),
       remove,
       stepOut,
       stretch,
-      undo:     () => editDrawing(name, { does: 'undo' }),
+      undo:     () => step('undo'),
       wake:     () => selected !== undefined && wakeBoard(selected),
       walk,
       zoom,
@@ -1032,7 +1037,7 @@ export const Drawing = (props: DrawingProps) => {
               steps = { props.steps ?? { redo: false, undo: false } }
               onCloseAll = { closeAll }
               onFit = { () => tell({ is: 'fits' }) }
-              onStep = { (does) => editDrawing(name, { does }) }
+              onStep = { step }
               onZoom = { zoom }
             />
           ) }

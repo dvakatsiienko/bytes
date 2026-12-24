@@ -26,12 +26,21 @@ const canvasOptions = (name: string) =>
   queryOptions({
     // the server is this mac: a dropped wifi changes nothing
     networkMode:                 'always',
-    queryFn:                     () => api<CanvasView>(canvasApi(name)),
+    queryFn:                     async () => withSteps(await api<ToldOfOld>(canvasApi(name))),
     queryKey:                    homeKey(canvasHome(name)),
     refetchIntervalInBackground: true,
     retry:                       (count, error) =>
       count < 1 && !isMissing(error) && !isUnreachable(error),
   });
+
+/** a server that runs since before this page was built says nothing of his steps */
+const withSteps = ({
+  placedByDima = [],
+  steps = { redo: false, undo: false },
+  ...view
+}: ToldOfOld): CanvasView => ({ ...view, placedByDima, steps });
+type ToldOfOld = Omit<CanvasView, 'placedByDima' | 'steps'> &
+  Partial<Pick<CanvasView, 'placedByDima' | 'steps'>>;
 
 /** a canvas, read again whenever its file changes, comes or goes; the last good one stays while it cannot be read */
 export const useCanvas = (name: string) => {
