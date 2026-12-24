@@ -1,10 +1,15 @@
+import { createHash } from 'node:crypto';
 import {
   appendFileSync,
+  copyFileSync,
   existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
   renameSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
 } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
@@ -34,6 +39,10 @@ export const drawnIn = async (file: string) => {
 
   return read?.is === 'good' ? read.canvas : undefined;
 };
+
+/** a drawing's text in a few letters */
+export const signOfText = (text: string) =>
+  createHash('sha1').update(text).digest('hex').slice(0, 12);
 
 /** half of its parts are in the other one, wherever a tidy or a hand has put them since. An arrow with no words tells nothing: each drawing has an a1 from b1 to b2 */
 export const isAkin = (one: Canvas, other: Canvas) => {
@@ -85,8 +94,16 @@ export const carryEdits = (from: string, to: string) => {
     (textNow(join(dir, EDITS)) ?? '').split('\n').flatMap(lineOf),
   ) as [Line[], Line[]];
   const isAnew = ({ kind }: Line) => kind === 'drawn anew';
-  // what an older drawing of that name did is not its own
-  const own = here.slice(here.findLastIndex(isAnew) + 1);
+  // what was done to an older drawing of that name is not its own: this one came as it was last under its old name, or else
+  // with whatever came last
+  const sign = signOfText(textNow(join(to, LAST)) ?? '');
+  const came = here.findLastIndex((one) => one.now === sign);
+  const began =
+    came < 0
+      ? here.findLastIndex((one) => isAnew(one) || one.kind === 'past vellum')
+      : came;
+  const own = here.slice(began + 1);
+  carryDrawing(from, to);
   if (own.length === 0) return;
   const [ was, is ] = [ here, there ].map(
     (lines) => lines.filter(isAnew).length,
@@ -100,6 +117,28 @@ export const carryEdits = (from: string, to: string) => {
   );
   // a line a death cut off spoils itself alone
   appendFileSync(join(to, EDITS), `\n${ lines.join('\n') }\n`);
+};
+/** the drawing as it was last seen under the new name is the last one now, and each keeps the time it was seen at: by it a part that is gone stood there or not */
+const carryDrawing = (from: string, to: string) => {
+  const numbers = [ from, to ].map((dir) => textNow(join(dir, NUMBERS)) ?? '');
+  writeFileSync(join(to, NUMBERS), numbers.filter(Boolean).join('\n'));
+  const [ last, before ] = [ from, to ].map((dir) => join(dir, LAST)) as [
+    string,
+    string,
+  ];
+  if (!existsSync(last)) return;
+  if (existsSync(before)) {
+    const kept = join(to, 'kept');
+    mkdirSync(kept, { recursive: true });
+    const highest = Math.max(
+      0,
+      ...readdirSync(kept).map((name) => Number.parseInt(name, 10) || 0),
+    );
+    renameSync(before, join(kept, `${ highest + 1 }.canvas.json`));
+  }
+  const { atime, mtime } = statSync(last);
+  copyFileSync(last, before);
+  utimesSync(before, atime, mtime);
 };
 const lineOf = (text: string): Line[] => {
   try {
@@ -134,6 +173,7 @@ export const moveStore = (from: string, to: string, isThere: boolean) => {
 
 const LAST = 'last.canvas.json';
 const EDITS = 'edits.jsonl';
+const NUMBERS = 'highest-ids';
 const COMMENTS = 'comments.jsonl';
 const textAt = (path: string) => readFile(path, 'utf8').catch(() => undefined);
 const textNow = (path: string) =>
@@ -143,4 +183,5 @@ const textNow = (path: string) =>
 interface Line {
   drawing?: number;
   kind?:    string;
+  now?:     string;
 }

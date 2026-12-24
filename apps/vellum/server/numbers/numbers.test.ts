@@ -248,6 +248,13 @@ describe('the hidden numbers', () => {
         '<h2>Chart</h2><img src="sales.png"><p>words here</p>',
       ),
     ).toEqual({ 'cat.png': 'gone' });
+    // a script that gives it a frame takes nothing from what stands beside it
+    expect(
+      rewritten(
+        '<img src="hero.png"><h2 class="a">Our selected work</h2>',
+        '<figure><img class="q" src="hero.png"></figure><h2 class="t">Our selected work</h2>',
+      ),
+    ).toEqual({ 'hero.png': 'hero.png' });
     // a new version of the same one
     expect(
       rewritten(
@@ -255,6 +262,30 @@ describe('the hidden numbers', () => {
         '<h2>Chart</h2><img src="b/hero-v2.png"><p>words here</p>',
       ),
     ).toEqual({ 'a/hero.png': 'b/hero-v2.png' });
+  });
+
+  it('go back into very many rows by what each says, under other classes and with a new one on top', () => {
+    const rows = (look: string) =>
+      Array.from(
+        { length: 250 },
+        (_, index) => `<div class="${ look }">Row of town ${ index }</div>`,
+      ).join('');
+    const before = numberBoard(
+      `<body>${ header }${ work(rows('a')) }${ footer }</body>`,
+    );
+    const after = numberBoard(
+      before.replace(
+        /(?<=<section[^>]*>).*(?=<\/section>)/u,
+        `<div>Another one on top</div>${ rows('b') }`,
+      ),
+      before,
+    );
+    const [ old, now ] = [ before, after ].map(wordsOfNumbers);
+    const lost = [ ...(old ?? []) ].filter(
+      ([ number, words ]) =>
+        words.startsWith('Row') && now?.get(number) !== words,
+    );
+    expect(lost).toEqual([]);
   });
 
   it('are put back only where a comment holds too: two neighbours with new words each', () => {

@@ -199,7 +199,10 @@ export const openCanvases = ({
     if ((await commentsIn(dir)) > 0) return hasItsOwn;
     if (!isIn(repo, name))
       return { why: `${ name } has no file now, so nothing is joined to it` };
-    const [ store, ...others ] = await lostBy(was);
+    // git may take its file away this very moment, and it is not lost to itself
+    const [ store, ...others ] = (await lostBy(was)).filter(
+      (one) => one.dir !== dir,
+    );
     if (!store) {
       // one that went to the other repo has the same name there
       const there = inRepos(was).find(
@@ -259,13 +262,7 @@ export const openCanvases = ({
       for (const other of namesIn(join(path, FOLDER))) {
         const file = fileIn(path, other);
         const drawn = isLinked(path, file) ? undefined : await drawnIn(file);
-        // one with comments of its own is no other one renamed
-        if (
-          other !== name &&
-          drawn &&
-          mayBe(lost, other, drawn) &&
-          (await commentsIn(dirOf(basename(path), other))) === 0
-        )
+        if (other !== name && drawn && mayBe(lost, other, drawn))
           return `${ name } seems to be ${ other } now, and what was said on it still lies under the old name: take another name, or first run bun run vellum canvas ${ other } join ${ name }`;
       }
 
