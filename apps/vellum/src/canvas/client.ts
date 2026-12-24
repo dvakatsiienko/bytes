@@ -18,6 +18,7 @@ import {
   post,
   useFollow,
 } from '@/http';
+import { commentsInForce, useOutbox } from '@/outbox';
 
 const canvasOptions = (name: string) =>
   queryOptions({
@@ -38,8 +39,20 @@ export const useCanvas = (name: string) => {
     queryClient.invalidateQueries({ queryKey }),
   );
 
+  const outbox = useOutbox();
+
   return useQuery({
     ...canvasOptions(name),
+    select: (view) => {
+      const { comments, count } = commentsInForce(
+        view.comments,
+        view.unsent,
+        outbox,
+        canvasHome(name),
+      );
+
+      return { ...view, comments, unsent: count };
+    },
     refetchInterval: ({ state }) =>
       isHidden ? HIDDEN_MS : nextLapse(state.data?.comments ?? []),
   });

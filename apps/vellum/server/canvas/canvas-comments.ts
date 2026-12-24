@@ -1,13 +1,21 @@
 import { mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
-import { isArrow, kindOf, sayPlace, spokenPlace } from '../../wire/index.ts';
+import {
+  DIMA,
+  isArrow,
+  kindOf,
+  sayPlace,
+  spokenPlace,
+  viewOf,
+} from '../../wire/index.ts';
 import type {
   Address,
   CanvasComments,
   CanvasHandovers,
   CanvasSpot,
   CanvasWrite,
+  Comment,
   CommentsRead,
   CommentView,
   CommentWrite,
@@ -17,7 +25,6 @@ import {
   arrivalOf,
   claimComments,
   commentPictureIn,
-  DIMA,
   doneBy,
   handoversOf,
   markPrinted,
@@ -27,10 +34,8 @@ import {
   readLog,
   sendComments,
   unsentOf,
-  viewOf,
   writeComments,
 } from '../comments/index.ts';
-import type { Comment } from '../comments/index.ts';
 import { InputError } from '../errors.ts';
 import { createTurns } from '../turns.ts';
 import type { Canvas } from './canvas-file.ts';

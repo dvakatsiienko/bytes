@@ -2,12 +2,12 @@ import { Button } from '@ui/kit/components/button';
 
 import { addedPicture, PICTURE_GONE } from '../../wire/index.ts';
 import { timeOf } from '@/clock';
+import { isStopped } from '@/outbox/in-force.ts';
 import { noteAsComment } from '@/outbox/note-as-comment.ts';
 import {
   groupOf,
   isOnlyWords,
   isSameSubject,
-  isStopped,
   picturesOf,
 } from '@/outbox/outbox.ts';
 import type { Outbox, Press } from '@/outbox/outbox.ts';

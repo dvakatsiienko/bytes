@@ -21,9 +21,10 @@ import { repliesDir } from './log-file.ts';
 import {
   lastSentOf,
   notesIn,
-  stagedOf,
   standingOf,
+  standOf,
   threadOf,
+  toldOf,
   waitingThreads,
 } from './log.ts';
 import type { Log, Thread } from './log.ts';
@@ -67,21 +68,18 @@ export const readJob = async (
     log,
     new Map(boards.map((board) => [ board.file, board.pins ])),
   );
-  /** its file is being written anew: the server holds the round for it, so no tick may promise to send */
-  const isAway = (file: string) =>
-    Object.hasOwn(canvas.boards, file) &&
-    !boards.some((board) => board.file === file);
   const askViews = asks.asks.map((ask): AskView => {
     const thread = threadOf(log, ask, asks.round);
 
     return {
       ...ask,
-      answer:   thread && answerOf(log, thread, ask),
-      applied:  thread?.applied && { in: thread.applied.in },
-      isAway:   isAway(ask.board),
-      isMoved:  moved.has(ask.id),
-      isStaged: thread !== undefined && stagedOf(log, thread).length > 0,
-      state:    askStateOf(ask, asks, log),
+      answer:  thread && answerOf(log, thread, ask),
+      applied: thread?.applied && { in: thread.applied.in },
+      isMoved: moved.has(ask.id),
+      said:    thread?.replies.map(({ id }) => id),
+      stand:   thread ? standOf(log, thread) : 'with him',
+      state:   askStateOf(ask, asks, log),
+      told:    thread && toldOf(log, thread),
     };
   });
   const threads = threadsOfAsks(asks, log, moved);

@@ -6,7 +6,7 @@ import type { CommentView } from '../../wire/index.ts';
 import { commentPath, commentsPath } from '../../wire/index.ts';
 import { isAdding } from '@/comments/adding.ts';
 import type { useWriteComment } from '@/comments/client.ts';
-import { asksNow, sawOf } from '@/comments/client.ts';
+import { commentNow, sawOf } from '@/comments/client.ts';
 import { Comment } from '@/comments/comment';
 import { groupOf, groupsOf, nextNeedsYou } from '@/comments/comment-order.ts';
 import type { Placed } from '@/comments/comment-order.ts';
@@ -15,18 +15,23 @@ import {
   calledIn,
   draftOf,
   dropDraft,
+  focusLine,
   isAsSaid,
   isEmpty,
+  isReplyLine,
   lineName,
+  replyLine,
   restoreDraft,
+  typeLine,
   useDrafts,
 } from '@/comments/drafts.ts';
 import { agentNames } from '@/comments/spoken.ts';
-import { ANY_AGENT, isHeard, waitsFor } from '@/comments/standing.ts';
+import { ANY_AGENT, isSent, waitsFor } from '@/comments/standing.ts';
 import { Refusals } from '@/comments/word-line';
-import { handleLinkClick, letterOf, navigate, UNREAD_MS } from '@/nav';
-import { isPressed, outboxNow } from '@/outbox';
+import { handleLinkClick, letterOf, navigate } from '@/nav';
+import { isPressed } from '@/outbox';
 import { AddedPictures } from '@/pictures';
+import { useJustPressed, useLateWords } from '@/tick';
 import { offerUndo } from '@/undo';
 import { LinkedWords } from '@/words';
 
@@ -41,7 +46,9 @@ export const CommentPanel = (props: CommentPanelProps) => {
     openComment === undefined
       ? []
       : [
-          lineName(job.name, 'reply', openComment),
+          open
+            ? replyLine(job.name, open)
+            : lineName(job.name, 'reply', openComment),
           lineName(job.name, 'reword', openComment),
         ];
   const drafts = useDrafts();
@@ -86,29 +93,44 @@ export const CommentPanel = (props: CommentPanelProps) => {
   }, [ openComment ]);
   useEffect(() => () => lookedAt(leftRef.current), []);
 
-  // the same hand must not resolve what opened by itself a moment ago
-  const openedAtRef = useRef(Number.NEGATIVE_INFINITY);
+  // nobody has read it yet: it opened by itself a moment ago, or an agent said more on it just now
+  const { isResting, rest } = useJustPressed();
+  const restNow = useEffectEvent(() => rest());
   // a job may open on it by itself
-  useEffect(() => {
-    openedAtRef.current = performance.now();
-  }, []);
-  /** nobody has read it yet: it opened by itself a moment ago, or an agent said more on it just now */
-  const isUnread = () => performance.now() - openedAtRef.current < UNREAD_MS;
+  useEffect(() => restNow(), []);
   const saw = open && sawOf(open);
   const sawRef = useRef({ number: open?.number, saw });
   useEffect(() => {
     const before = sawRef.current;
     sawRef.current = { number: open?.number, saw };
-    if (before.number === open?.number && before.saw !== saw)
-      openedAtRef.current = performance.now();
+    if (before.number === open?.number && before.saw !== saw) restNow();
   }, [ open?.number, saw ]);
+  const lateWords = useLateWords<{ line: string; number: number }>(
+    ({ line, number }, words) => {
+      const comment = job.comments.find((one) => one.number === number);
+      if (comment?.state !== 'open') return false;
+      // with no room in the browser a ticked line stays until it lands
+      const typed = draftOf(line);
+      if (typed && isPressed(typed.key)) dropDraft(line);
+      const before = draftOf(line)?.text ?? '';
+      typeLine(
+        line,
+        { job: job.name, kind: 'reply', to: { comment: number } },
+        before.trim() === '' ? words : `${ before }\n${ words }`,
+      );
+      navigate(commentPath(job.name, number));
+      focusLine(line);
+
+      return true;
+    },
+  );
   const openNext = (after: number) => {
     const next = nextNeedsYou(
-      job.comments.filter((comment) => !write.isAnswered(comment)),
+      job.comments.map((comment) => commentNow(job.name, comment)),
       after,
     );
     if (next === undefined) return;
-    openedAtRef.current = performance.now();
+    rest();
     navigate(commentPath(job.name, next));
   };
   /** false when nothing was answered: he has not read what he pressed on, or resolved it */
@@ -118,11 +140,14 @@ export const CommentPanel = (props: CommentPanelProps) => {
     sendNow: boolean,
   ) => {
     // on its way to be resolved, it asks nothing any more
-    if (isUnread() || write.isActing(comment.number)) return false;
+    if (isResting() || commentNow(job.name, comment).state !== 'open')
+      return false;
+    const line = replyLine(job.name, comment);
     write.mark(comment, is, sendNow);
     if (is === 'off') return true;
+    lateWords({ line, number: comment.number });
     // the same hand must not take it back when no other one opens
-    openedAtRef.current = performance.now();
+    rest();
     openNext(comment.number);
 
     return true;
@@ -130,20 +155,21 @@ export const CommentPanel = (props: CommentPanelProps) => {
   /** Enter on an open one that asks; true when it is no key for his line */
   const pressTick = useEffectEvent((sendNow: boolean) => {
     if (open?.asks === undefined || open.state !== 'open') return false;
-    const asks = asksNow(outboxNow(), job.name, open);
+    const now = commentNow(job.name, open);
+    const { asks } = now;
     if (!asks || !isFromPage()) return true;
     // words a reload left in the line are not in the answer yet
-    const name = lineName(job.name, 'reply', open.number);
+    const name = replyLine(job.name, open);
     const hasWords = !isEmpty(draftOf(name)) || isAdding(name);
     if (sendNow) {
-      if (hasWords || !isHeard(open, asks))
+      if (hasWords || !isSent(now))
         answerAsk(
           open,
           asks.is === 'replay' && !hasWords ? 'replay' : 'tick',
           true,
         );
     } else if (asks.is !== 'ticked' || hasWords) answerAsk(open, 'tick', false);
-    else if (!isHeard(open, asks)) answerAsk(open, 'off', false);
+    else if (!isSent(now)) answerAsk(open, 'off', false);
 
     return true;
   });
@@ -199,11 +225,12 @@ export const CommentPanel = (props: CommentPanelProps) => {
           isMoved = { props.isMoved(comment) }
           isNext = { openComment === undefined && comment === groups.needsYou[ 0 ] }
           isOpen = { comment.number === openComment }
-          isUnread = { isUnread }
+          isUnread = { () => isResting() }
           job = { job }
           write = { write }
           onDone = { () => openNext(comment.number) }
           onMark = { answerAsk }
+          onRest = { () => rest() }
         />
       );
     });
@@ -318,16 +345,14 @@ export const useLeftLines = (
   { comments, name: job }: CommentHome,
   writingNow: readonly (string | undefined)[],
 ) => {
-  const asking = askingIn(comments).map((number) =>
-    lineName(job, 'reply', number),
-  );
+  const asking = askingIn(comments);
 
   return Object.entries(useDrafts()).filter(
     ([ name, draft ]) =>
       draft.job === job &&
       !isEmpty(draft) &&
       !writingNow.includes(name) &&
-      !asking.includes(name),
+      !asking.some((number) => isReplyLine(name, job, number)),
   );
 };
 
@@ -339,7 +364,11 @@ export const useUntickedWords = ({
   const drafts = useDrafts();
 
   return askingIn(comments).flatMap((number) =>
-    isEmpty(drafts[ lineName(job, 'reply', number) ]) ? [] : [ `#${ number }` ],
+    Object.entries(drafts).some(
+      ([ name, draft ]) => isReplyLine(name, job, number) && !isEmpty(draft),
+    )
+      ? [ `#${ number }` ]
+      : [],
   );
 };
 const askingIn = (comments: CommentHome[ 'comments' ]) =>

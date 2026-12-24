@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useSyncExternalStore } from 'react';
 
-import { createOutbox, isStopped } from '@/outbox/outbox.ts';
+import { isStopped } from '@/outbox/in-force.ts';
+import { createOutbox } from '@/outbox/outbox.ts';
 import type { Press } from '@/outbox/outbox.ts';
 
 /** this page's one outbox */

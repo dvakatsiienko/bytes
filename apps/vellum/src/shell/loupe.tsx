@@ -29,6 +29,7 @@ import {
 } from '@/comments';
 import { isMissing, isUnreachable } from '@/http';
 import { drawingBefore, handleLinkClick, leadOn, leaveLine } from '@/nav';
+import type { JobInForce } from '@/outbox';
 import { CommentPointer, useCommentPointer } from '@/shell/comment-pointer';
 import { UnfoldButton, useFold } from '@/shell/fold';
 import { JobList } from '@/shell/job-list';
@@ -210,9 +211,7 @@ const Job = (props: JobProps) => {
               writingNow = { writingNow }
               // one he answered just now waits for him no more, also before the server heard
               nextComment = {
-                nextNeedsYou(
-                  job.comments.filter((comment) => !write.isAnswered(comment)),
-                ) ??
+                nextNeedsYou(job.comments) ??
                 // nothing else will send these, so they wait for his press
                 (looseCommentsOf(job) > 0
                   ? job.comments.find(waitsForSend)?.number
@@ -247,7 +246,7 @@ const Job = (props: JobProps) => {
 };
 
 interface JobProps {
-  job:     JobView;
+  job:     JobInForce;
   /** the job could not be read just now, and this is the last good one */
   problem: Error | null;
   target:  JobRoute;

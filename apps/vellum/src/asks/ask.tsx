@@ -76,7 +76,7 @@ export const Ask = (props: AskProps) => {
       case 'answered':
         if (props.isUnsaved) return <span>ready, not saved yet</span>;
 
-        return props.ask.isStaged ? (
+        return props.ask.stand === 'ready' ? (
           <span>ready: it goes with the next send</span>
         ) : (
           <span>sent</span>
