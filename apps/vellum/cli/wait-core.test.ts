@@ -9,7 +9,8 @@ const newWait = (block: Partial<Block> = {}) => {
   const marked: string[] = [];
   const stopped: string[] = [];
   const source = {
-    mark: vi.fn(async (id: string) => {
+    begin: vi.fn(async () => {}),
+    mark:  vi.fn(async (id: string) => {
       marked.push(id);
     }),
     read: vi.fn(async (printed: ReadonlySet<string>) => ({
@@ -35,7 +36,7 @@ const newWait = (block: Partial<Block> = {}) => {
 };
 const WORDS = 'words of a\nwords of b';
 const done = (wait: ReturnType<typeof newWait>) =>
-  vi.waitFor(() => expect(wait.marked).toEqual([ 'a', 'b' ]));
+  vi.waitFor(() => expect(wait.marked.toSorted()).toEqual([ 'a', 'b' ]));
 
 it('marks nothing that did not get out, and prints it with the next look', async () => {
   const wait = newWait();
@@ -56,6 +57,23 @@ it('marks later what it printed while the server went away, and prints it once',
   expect(wait.out).toEqual([ WORDS ]);
 });
 
+it('prints and marks a send behind one whose mark is refused for good', async () => {
+  const wait = newWait();
+  const { read } = wait.source;
+  const all = read.getMockImplementation();
+  // one at a time, as a canvas gives them
+  read.mockImplementation(async (printed) => ({
+    blocks: ((await all?.(printed))?.blocks ?? []).slice(0, 1),
+  }));
+  wait.source.mark.mockImplementation(async (id) => {
+    if (id === 'a') throw new Error('no such send');
+    wait.marked.push(id);
+  });
+  wait.look();
+  await vi.waitFor(() => expect(wait.marked).toEqual([ 'b' ]));
+  expect(wait.out).toEqual([ 'words of a', 'words of b' ]);
+});
+
 it('goes on after an answer that was cut in its middle', async () => {
   const wait = newWait();
   wait.source.read.mockRejectedValueOnce(new Error('the server went away'));
@@ -70,6 +88,10 @@ it('says «repeat» of what a wait that is gone began to print, and not of what 
   gone.look();
   await done(gone);
   expect(gone.out[ 0 ]?.match(/may be a repeat/gu)).toHaveLength(2);
+  // the next one can only say so when this one told that it began
+  expect(gone.source.begin.mock.invocationCallOrder[ 1 ]).toBeLessThan(
+    gone.say.mock.invocationCallOrder[ 0 ] ?? 0,
+  );
   const runs = newWait({ begun: [{ at, pid: 7 }] });
   runs.look();
   await done(runs);

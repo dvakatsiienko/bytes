@@ -141,7 +141,8 @@ const sourceOf = (name: string, by: string): WaitSource => {
       return {
         // a later one tells all of it
         again:  `all that is open: ${ callOf(name) } --as ${ by }`,
-        blocks: fresh.map(({ handover, ...handed }) => ({
+        // one at a time: the call above brings back only what is still open, so none may be cut for another
+        blocks: fresh.slice(0, 1).map(({ handover, ...handed }) => ({
           fresh: [ handover ],
           items: describeHandedOver(handed, callOf(name), by, 'the drawing'),
         })),

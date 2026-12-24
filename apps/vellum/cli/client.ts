@@ -59,12 +59,16 @@ export const jobPath = async (jobDir: string, what = '') => {
   return jobApi(basename(jobDir), what);
 };
 
-/** a refusal is the caller's to mend; anything else may be over in a moment */
+/** a refusal is the caller's to mend; anything else may be over in a moment. A job that has no such call is a server of older code */
 const answerOf = async <T>(response: Response): Promise<T> => {
   const answer: unknown = await response.json().catch(goneAway);
   if (response.ok) return answer as T;
   const { error } = answer as { error: string };
-  throw response.status < 500 ? new InputError(error) : new Error(error);
+  const isRefused =
+    response.status === 400 ||
+    (response.status < 500 &&
+      !new URL(response.url).pathname.startsWith(jobApi('')));
+  throw isRefused ? new InputError(error) : new Error(error);
 };
 
 const reach = (path: string, init?: RequestInit) =>

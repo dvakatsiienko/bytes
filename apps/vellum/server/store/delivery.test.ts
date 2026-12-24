@@ -280,6 +280,33 @@ describe('a handover', () => {
     expect(await replies()).toContain('a note, not ticked + note: wider');
   });
 
+  it('calls a note not ticked under an answer he took back, and never one he ticked later', async () => {
+    writeAsks(1, [ ask('ask-1', 'x or y?'), ask('ask-2', 'and now?') ]);
+    pin('ask-1', 'ask-2');
+    await writeAnswer(job, { id: 'ask-2', note: 'wider', pick: null });
+    await writeAnswer(job, {
+      id:      'ask-2',
+      isReady: true,
+      note:    '',
+      pick:    null,
+    });
+    await writeAnswer(job, { id: 'ask-1', isReady: true, note: '', pick: 0 });
+    await printed();
+    const log = await readJobLog(job);
+    const second = log.threads.find((thread) => thread.ask === 'ask-2');
+    expect(second && describeThread(log, second)).not.toContain('not ticked');
+
+    await reopenAsk(job, { id: 'ask-1' });
+    await writeAnswer(job, { id: 'ask-1', note: 'smaller', pick: null });
+    pin('ask-3');
+    writeAsks(2, [ ask('ask-3', 'something new?') ]);
+    await sendToDesigner(job);
+    const block = (await printed()).at(-1);
+    expect(block).toContain(
+      'ask-1@2: taken back, now a note, not ticked — x or y?\n    note: smaller',
+    );
+  });
+
   it('tells a changed note once, as changed, and the old words stay on file', async () => {
     const say = async (note: string, pick: AnswerInput[ 'pick' ] = null) =>
       writeAnswer(job, {

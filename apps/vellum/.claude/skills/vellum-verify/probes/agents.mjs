@@ -2,7 +2,7 @@
 // long print with an error behind it. The command itself, through a door that drops one call. No browser.
 import { spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
 import { createServer, request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
@@ -189,6 +189,80 @@ for (const { args, call, name, one, say } of await Promise.all(runs)) {
     next.out,
   );
 }
+
+// two long sends that nobody has read, and a wait that is stopped while it prints: what was out is not said again, the rest says «repeat» or comes whole
+const long = (word) => `${ word } `.repeat(2500).trim();
+const cutAt = async (args, word) => {
+  const one = wait(args);
+  await until(
+    () => one.out,
+    (text) => text.includes(word),
+  );
+  one.child.kill('SIGKILL');
+  const next = wait(args);
+  await until(
+    () => next.err,
+    (text) => text.includes('waiting'),
+  );
+  // a part of it every 0.4 s
+  await rest(4000);
+  next.child.kill();
+
+  return { next: next.out, one: one.out };
+};
+const countOf = (text, word) => text.split(word).length - 1;
+const { 'a drawing': drawing, 'a job': jobs } = sources;
+await drawing.say(long('older'));
+await drawing.say(long('newer'));
+await jobs.say(long('ticked'));
+const [ onDrawing, onJob ] = await Promise.all([
+  cutAt(drawing.wait, 'newer'),
+  cutAt(jobs.wait, 'ticked'),
+]);
+check(
+  'two long sends on a drawing, the wait stopped in the second: the first came whole and is not said again, the second comes whole',
+  countOf(onDrawing.one, 'older') >= 2500 &&
+    countOf(onDrawing.next, 'older') === 0 &&
+    countOf(onDrawing.next, 'newer') >= 2500 &&
+    !onDrawing.next.includes('too long for here'),
+  countOf(onDrawing.one, 'older'),
+  countOf(onDrawing.next, 'older'),
+  countOf(onDrawing.next, 'newer'),
+  onDrawing.next.slice(-300),
+);
+check(
+  'a wait on a job stopped while it prints: the next one prints all of it, and says that it may be a repeat',
+  countOf(onJob.one, 'ticked') < 2500 &&
+    countOf(onJob.next, 'ticked') >= 2500 &&
+    onJob.next.includes('this may be a repeat'),
+  countOf(onJob.one, 'ticked'),
+  countOf(onJob.next, 'ticked'),
+  onJob.next.slice(0, 300),
+);
+
+const given = readFileSync(join(job, 'replies/round-1.jsonl'), 'utf8')
+  .split('\n')
+  .flatMap((line) => (line === '' ? [] : [ JSON.parse(line) ]))
+  .filter(({ kind }) => kind === 'sent')
+  .map(({ handover }) => handover.slice(0, 8));
+const [ first ] = given;
+const last = given.at(-1);
+const again = vellum([
+  'replies',
+  job,
+  ...[ first, 'nothere', last ].flatMap((one) => [ '--handover', one ]),
+]);
+check(
+  'a wrong name between two handovers: both are printed, then the error',
+  first !== last &&
+    again.stdout.includes('his first word') &&
+    countOf(again.stdout, 'ticked') >= 2500 &&
+    again.stderr.includes('there is no handover nothere') &&
+    again.status === 1,
+  given,
+  again.stdout.length,
+  again.stderr,
+);
 
 // 100 kB and more, and a number that is not there: through a pipe that is read late
 const words = 'a long word of his '.repeat(200);

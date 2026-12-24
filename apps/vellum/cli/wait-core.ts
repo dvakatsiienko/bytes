@@ -34,30 +34,32 @@ export const waitOn = async (
 
 /** looks once more, soon, however often it is called; a look that failed looks again by itself */
 export const lookerOf = (source: WaitSource, hands: Hands) => {
-  // two changes close together would both see the new one before either marks it, and print it twice
-  const checkOnce = oneAtATime(checkOf(source, hands));
+  const check = checkOf(source, hands);
+  let retry: ReturnType<typeof setTimeout> | undefined;
   let said = '';
-  const look = () => {
-    checkOnce().then(
-      () => {
-        said = '';
-      },
-      (error: unknown) => {
-        // a half-written file retries; a bug in this script never hides behind the retry
-        if (error instanceof ReferenceError || error instanceof TypeError) {
-          hands.stop(error.message);
+  // two changes close together would both see the new one before either marks it, and print it twice
+  const look = oneAtATime(async () => {
+    clearTimeout(retry);
+    try {
+      await check();
+      said = '';
+    } catch (error) {
+      // a half-written file retries; a bug in this script never hides behind the retry
+      if (error instanceof ReferenceError || error instanceof TypeError) {
+        hands.stop(error.message);
 
-          return;
-        }
-        const message = messageOf(error);
-        if (message !== said) hands.warn(`trying again — ${ message }`);
-        said = message;
-        setTimeout(look, hands.retryMs);
-      },
-    );
+        return;
+      }
+      const message = messageOf(error);
+      if (message !== said) hands.warn(`trying again — ${ message }`);
+      said = message;
+      retry = setTimeout(look, hands.retryMs);
+    }
+  });
+
+  return () => {
+    look();
   };
-
-  return look;
 };
 
 const checkOf = (source: WaitSource, hands: Hands) => {
@@ -65,7 +67,8 @@ const checkOf = (source: WaitSource, hands: Hands) => {
   /** printed, and nobody was told so yet */
   const unmarked = new Set<string>();
 
-  return async () => {
+  /** false when nothing was new */
+  const printNext = async () => {
     const { again, blocks, head = [], known = [] } = await source.read(printed);
 
     for (const id of known) printed.add(id);
@@ -89,11 +92,33 @@ const checkOf = (source: WaitSource, hands: Hands) => {
 
     for (const id of fresh) unmarked.add(id);
 
-    // a mark that fails is tried again with the next look, and the block is not printed twice
-    for (const id of unmarked) {
-      await source.mark(id);
-      unmarked.delete(id);
+    return fresh.length > 0;
+  };
+  /** one that fails is tried again with the next look, and holds up no other */
+  const mark = async () => {
+    const failures: unknown[] = [];
+
+    for (const id of unmarked)
+      try {
+        await source.mark(id);
+        unmarked.delete(id);
+      } catch (error) {
+        failures.push(error);
+      }
+
+    return failures;
+  };
+
+  return async () => {
+    let isMore = true;
+    let failures: unknown[] = [];
+
+    // a source may give one send at a time: each is marked before the next is printed
+    while (isMore) {
+      isMore = await printNext();
+      failures = await mark();
     }
+    if (failures.length > 0) throw failures[ 0 ];
   };
 };
 
@@ -120,6 +145,7 @@ export interface WaitSource {
   follow: (look: () => void) => Promise<void>;
   /** after a print: this one is out */
   mark:   (id: string) => Promise<unknown>;
+  /** what is new, all of it or the oldest alone: it is asked again until nothing is */
   read:   (printed: ReadonlySet<string>) => Promise<News>;
   /** hears of a change by itself, with no word of the server */
   watch?: (look: () => void) => void;

@@ -74,12 +74,17 @@ const printAgain = async (
   log: Log,
   names: readonly string[],
 ) => {
+  const missing: string[] = [];
+
   for (const name of new Set(names)) {
     const parts = log.handovers.filter(
       ({ handover }) => name.length >= 4 && handover.startsWith(name),
     );
     const [ first ] = parts;
-    if (!first) throw new InputError(`there is no handover ${ name }`);
+    if (!first) {
+      missing.push(name);
+      continue;
+    }
     const brought = await post<HandedOver>(jobDir, 'comments/handed-over', {
       handover: first.handover,
       isAgain:  true,
@@ -91,4 +96,6 @@ const printAgain = async (
       ].join('\n'),
     );
   }
+  if (missing.length > 0)
+    throw new InputError(`there is no handover ${ missing.join(', ') }`);
 };
