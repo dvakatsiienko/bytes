@@ -75,7 +75,7 @@ export const checkDraftNotes = (yaml: string) => {
     .map((entry) => {
       const [ start = 0, end = 0 ] = entry.range ?? [];
 
-      return { end, isDraft: entry.get('draft') === true, start };
+      return { end, isDraft: entry.toJSON().draft === true, start };
     });
 
   for (const { 0: line, index } of yaml.matchAll(/[^\r\n]+/g)) {
