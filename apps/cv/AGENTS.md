@@ -15,10 +15,9 @@
   `narrow`, `column`, `tablet`, `phone`). a later one wins over an earlier one
 - the drawn parts are the app's own by dima's word: kit serves the tokens' base and the dev badge alone
 - css says where a part is, `move` in `src/lib/move.ts` (motion.dev's small `animate`) brings it there from where it was, and
-  leaves no inline style behind, but for a place only a script knows (`isKept`: the pointer's lean). never a css transition on what slides
-- `src/record` holds the tries of the record until dima picks one; the losers, `TrySwitch`, `use-try` and `turbo.jsonc` leave in
-  one commit then. css owns the light (`--record-open`, `--record-lean`, `--record-light`), so every look follows the same
-  numbers; the still one lies under the others until they have drawn
+  leaves no inline style behind. never a css transition on what slides, and never a move on what follows the pointer: it reads as a delay
+- `src/record`: css owns the record's light (`--record-open`, `--record-lean`, `--record-light`), so the still record and the 3d
+  one follow the same numbers; the still one lies under the other until that has drawn
 - a `@property` name holds for the whole site, and a token of the same name goes blank: it starts with its part's name
 - what moves by itself (the years, the UTC offset) comes from `getNow` in `src/lib/now.ts`, the one cached part
 - `*.dev.ts` and `*.dev.tsx` routes exist in `next dev` only (`pageExtensions`): the dev badge's, and the pages under
