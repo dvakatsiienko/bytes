@@ -108,7 +108,8 @@ them needs a fresh `start`.
   edits, a parts file drawn, tidied, taken back and shot, what agents say on it, dima's comments by real presses on the page, how wide words are, the page at two widths and
   themes, what git does under an open page, the store killed at five points, a hostile design board that must reach nothing, the boards' pictures and when a new one is due, a board that is woken (`awake`) boards that are gone (`gone`), levels opened, closed and dug (`levels`), and the card that says what a part is about (`about`). All in throwaway repos, its own servers on the port and the thirteen above. 2,000 parts in a real
   window is no part of it: headless draws at another speed.
-  - red: `server/awake/pictures.ts` `if (isGone(board)) return false;` taken out → `🐞 its last picture stays`; `src/theme.css` `.awake` `overflow: clip` → `hidden` → `🐞 a board that scrolls`
+  - red: `server/awake/pictures.ts` `if (isGone(board)) return false;` taken out → `🐞 its last picture stays`; `src/theme.css` `.awake` `overflow: clip` → `hidden` → `🐞 a board that scrolls`;
+    `src/canvas/drawing.tsx` `selected !== undefined &&` above `lit !== undefined &&` taken out → `🐞 Enter on a comment of a closed level`
 - `$K links 5295` — **one link per round**, and a new build under an open page, 3 checks, about 40 s
 - `$K presses 5297` — **a press is never lost**, 9 checks, about 45 s: a dead server and a closed page, two tabs, a server killed five times
   while thirty presses go out, a lost reply, a browser with no room, a frozen server, a frozen tab, a job that changed meanwhile. It starts and

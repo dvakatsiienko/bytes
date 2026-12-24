@@ -613,7 +613,6 @@ try {
     if (isOpened) {
       await pressPart('s1');
 
-      // so near that not all of it is in the window
       for (let near = 0; near < 4; near += 1) key('+');
       await settled();
     }
@@ -626,6 +625,18 @@ try {
         return [ x + width / 2, y + height / 2 ];
       }),
     );
+    // he has moved on a little, so that not all of the level is in the window
+    await settled();
+    if (isOpened)
+      js(() =>
+        dispatchEvent(
+          new KeyboardEvent('keydown', {
+            bubbles:  true,
+            key:      'ArrowDown',
+            shiftKey: true,
+          }),
+        ),
+      );
     const before = await settled();
     const said = isTicked();
     key('Enter');
