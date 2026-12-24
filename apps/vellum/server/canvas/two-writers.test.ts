@@ -1,6 +1,7 @@
 import {
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -418,4 +419,213 @@ it('leaves no arrow from a part to itself, and takes back a change of one that h
   expect(await by('dima', { does: 'undo', edit: again.id })).toMatchObject({
     is: 'saved',
   });
+});
+
+/** git or a hand changes the file, and the server looks at it */
+const past = async (from: string, to: string) => {
+  const store = createCanvasStore({ dir: join(root, 'store'), file });
+  await store.read();
+  expect(now()).toContain(from);
+  writeFileSync(file, now().replace(from, to));
+  await store.read();
+};
+const refusedFor = (who: string) => ({
+  is:  'refused',
+  why: expect.stringContaining(`changed since, by ${ who }`) as string,
+});
+
+it('takes a mark of a section for what was in it then, and for nothing that came in unread', async () => {
+  const { saw } = mark('s2');
+  await by('dima', say('b1', 'his words'));
+  await by('clio', { does: 'move', in: 's2', part: 'b1' });
+
+  for (const mine of [ saw, undefined ])
+    expect(
+      await by('clio', { does: 'delete', part: 's2', saw: mine }),
+    ).toMatchObject(refusedFor('dima'));
+  await by('clio', undo);
+  // the same by an undo that brings his words back in
+  await by('dima', say('b3', 'his too'));
+  const gone = await by('codie', {
+    does: 'delete',
+    part: 'b3',
+    saw:  mark('b3').saw,
+  });
+  const empty = mark('s2').saw;
+  await by('clio', { does: 'undo', edit: gone.id });
+  expect(
+    await by('clio', { does: 'delete', part: 's2', saw: empty }),
+  ).toMatchObject(refusedFor('dima'));
+  // what she put in herself she knows
+  const full = mark('s2').saw;
+  await by('clio', {
+    does: 'add',
+    kind: 'box',
+    part: { in: 's2', text: 'hers' },
+  });
+  expect(
+    await by('clio', { does: 'delete', part: 's2', saw: full }),
+  ).toMatchObject({ is: 'saved' });
+});
+
+it('deletes nothing that git or a hand worded or put in since', async () => {
+  const { saw } = mark('s2');
+  await by('clio', { does: 'change', part: 'b3', set: { look: 'pill' } });
+  await past('in it', 'words of git');
+  expect(await by('clio', { does: 'delete', part: 's2', saw })).toMatchObject(
+    refusedFor('git or a hand'),
+  );
+  await past(
+    '"s3":',
+    '"b8": {"at":[600,200],"in":"s3","size":[120,52],"text":"of git"},\n"s3":',
+  );
+  expect(await by('clio', { does: 'delete', part: 's3' })).toMatchObject(
+    refusedFor('git or a hand'),
+  );
+  // whoever knows its id has seen it since
+  expect(
+    await by('clio', { at: [ 640, 240 ], does: 'move', part: 'b8' }),
+  ).toMatchObject({ is: 'saved' });
+  // a delete of another that was undone makes it no more known
+  await by('codie', { does: 'delete', part: 'b8', saw: mark('b8').saw });
+  await by('codie', undo);
+  expect(await by('clio', { does: 'delete', part: 's3' })).toMatchObject(
+    refusedFor('git or a hand'),
+  );
+  expect(
+    await by('clio', { does: 'delete', part: 's3', saw: mark('s3').saw }),
+  ).toMatchObject({ is: 'saved' });
+});
+
+it('knows the words of git after an edit on them was undone', async () => {
+  await past('two', 'words of git');
+  await by('codie', say('b2', 'over them', mark('b2').saw));
+  await by('codie', undo);
+  expect(await by('clio', say('b2', 'bare'))).toMatchObject(
+    refusedFor('git or a hand'),
+  );
+  // also when the edit that was undone had put the older words back
+  await by('codie', say('b2', 'two', mark('b2').saw));
+  await by('codie', undo);
+  expect(await by('clio', say('b2', 'bare'))).toMatchObject(
+    refusedFor('git or a hand'),
+  );
+  // and after an edit of another field, on words an edit had known
+  await by('clio', say('b1', 'hers'));
+  await past('hers', 'git again');
+  await by('codie', { does: 'change', part: 'b1', set: { look: 'pill' } });
+  expect(await by('clio', say('b1', 'bare'))).toMatchObject(
+    refusedFor('git or a hand'),
+  );
+});
+
+it('refuses a mark once the words are others than it stood for, also when they are older ones', async () => {
+  await by('dima', say('b2', 'his'));
+  const { saw } = mark('b2');
+  await by('dima', undo);
+  expect(await by('clio', say('b2', 'hers', saw))).toMatchObject(
+    refusedFor('dima'),
+  );
+  await by('clio', say('b1', 'her first'));
+  await by('dima', say('b1', 'his'));
+  const his = mark('b1').saw;
+  await by('dima', undo);
+  expect(await by('clio', say('b1', 'her second', his))).toMatchObject(
+    refusedFor('dima'),
+  );
+  expect(canvas().get('b1')?.text).toBe('her first');
+});
+
+it('means an edit again that was undone and redone after an undo of it was refused', async () => {
+  await by('clio', say('b1', 'her first'));
+  const second = await by('clio', say('b2', 'her second'));
+  await by('codie', say('b2', 'codie', mark('b2').saw));
+  expect(await by('clio', undo)).toMatchObject({ is: 'refused' });
+  await by('codie', undo);
+  await by('clio', { does: 'undo', edit: second.id });
+  await by('clio', redo);
+  expect(await by('clio', undo)).toMatchObject({ is: 'saved', part: 'b2' });
+  expect(canvas().get('b1')?.text).toBe('her first');
+});
+
+it('says an undo was refused after a death in the middle of writing that down', async () => {
+  await by('clio', say('b1', 'hers'));
+  await by('codie', say('b1', 'codie', mark('b1').saw));
+  const { id } = await by('clio', undo);
+  const dir = join(root, 'store');
+  const log = join(
+    dir,
+    readdirSync(dir).find((name) => name.endsWith('.jsonl')) ?? '',
+  );
+  const lines = readFileSync(log, 'utf8').trimEnd().split('\n');
+  writeFileSync(
+    log,
+    `${ lines.slice(0, -1).join('\n') }\n${ lines.at(-1)?.slice(0, 30) }`,
+  );
+  const again = await createCanvasStore({ dir, file }).edit({
+    by:   'clio',
+    does: 'undo',
+    id,
+  });
+  expect(again).toMatchObject({
+    is:  'refused',
+    why: expect.stringContaining('b1 was changed since') as string,
+  });
+  expect(canvas().get('b1')?.text).toBe('codie');
+});
+
+it('takes the newest of two marks a parts file has for one part', async () => {
+  await by('clio', {
+    does: 'dig',
+    draw: 'box one: first\nbox two: second',
+    part: 's3',
+  });
+  const old = mark('b4').saw;
+  await by('dima', say('b4', 'his words'));
+  const dig = (saw: string | undefined): Asked => ({
+    does: 'dig',
+    draw: `box b4~${ saw }: hers\nb4~${ old } -> b5`,
+    part: 's3',
+  });
+  expect(await by('clio', dig(old))).toMatchObject(refusedFor('dima'));
+  expect(await by('clio', dig(mark('b4').saw))).toMatchObject({ is: 'saved' });
+});
+
+it('takes no edit of ours for the work of a hand, when a death kept it from being written down', async () => {
+  const dir = join(root, 'store');
+  const died = createCanvasStore({
+    dir,
+    file,
+    onStep: (step) => {
+      if (step === 'after the swap') throw new Error('died');
+    },
+  });
+  await died.read();
+  await expect(
+    died.edit({ ...say('b1', 'hers'), by: 'clio', id: 'late' } as CanvasEdit),
+  ).rejects.toThrow('died');
+  await createCanvasStore({ dir, file }).start();
+  expect(await by('clio', say('b1', 'hers again'))).toMatchObject({
+    is: 'saved',
+  });
+  await past('two', 'words of git');
+  expect(await by('clio', undo)).toMatchObject({ is: 'saved', part: 'b1' });
+  expect(await by('clio', undo)).toMatchObject({ is: 'saved', part: 'b1' });
+  expect(canvas().get('b1')?.text).toBe('one');
+});
+
+it('counts a drawing somebody gave back as the work of a hand, and one that changed a moment ago', async () => {
+  const store = createCanvasStore({ dir: join(root, 'store'), file });
+  await past('one', 'words of git');
+  await by('clio', say('b2', 'hers'));
+  const [ kept ] = await store.versions();
+  await store.giveBack(kept?.name ?? '');
+  expect(canvas().get('b2')?.text).toBe('two');
+  expect(await by('clio', say('b2', 'bare'))).toMatchObject(
+    refusedFor('git or a hand'),
+  );
+  writeFileSync(file, now().replace('a level', 'this moment'));
+  expect(await by('clio', say('s3', 'bare'))).toMatchObject(
+    refusedFor('git or a hand'),
+  );
 });

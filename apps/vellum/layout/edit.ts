@@ -315,7 +315,7 @@ export const changedIn = (before: Part, after: Part): readonly string[] => {
 export const fieldsIn = (...parts: readonly (Part | undefined)[]) => [
   ...new Set(parts.flatMap((part) => Object.keys(part ?? {}))),
 ];
-export const fieldOf = (part: Part, field: string): unknown =>
+const fieldOf = (part: Part, field: string): unknown =>
   Object.hasOwn(part, field) ? part[ field as keyof Part ] : undefined;
 export const isSameIn = (field: string, one: Part, other: Part) =>
   JSON.stringify(fieldOf(one, field)) === JSON.stringify(fieldOf(other, field));

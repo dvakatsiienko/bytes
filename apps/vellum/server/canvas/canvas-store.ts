@@ -11,10 +11,11 @@ import {
   drawingOf,
   fieldsIn,
   isIn,
+  isSameIn,
   looseArrows,
 } from '../../layout/index.ts';
 import type { Applied, Highest, Shapes } from '../../layout/index.ts';
-import { kindOf, numberOf } from '../../wire/index.ts';
+import { jsonOf, kindOf, numberOf } from '../../wire/index.ts';
 import type {
   Canvas,
   CanvasEdit,
@@ -33,12 +34,13 @@ import {
   logDropped,
   logEdit,
   logNotNow,
+  logPast,
   logRefused,
   readEdits,
   undoableFor,
 } from './edit-log.ts';
-import type { EditLog, Edits, NewEdit } from './edit-log.ts';
-import { touchedIn } from './touched.ts';
+import type { EditLog, NewEdit } from './edit-log.ts';
+import { standsIn, touchedIn } from './touched.ts';
 import { toldOf, whyUnseen } from './unseen.ts';
 import { createVersions } from './versions.ts';
 
@@ -81,9 +83,49 @@ export const createCanvasStore = ({
       await later(STEP_MS);
       read = await readOnce();
     }
-    if (read.is === 'good') await versions.see(read.text, 'other');
+    if (read.is === 'good') {
+      await notePast(await versions.last(), read.canvas);
+      await versions.see(read.text, 'other');
+    }
 
     return read;
+  };
+
+  /** what differs from the last text and from every edit of ours: git or a hand did it. Said in the log before that text is the last one, so a death between the two says it twice */
+  const notePast = async (last: string | undefined, now: Canvas) => {
+    const was = last === undefined ? undefined : readCanvas(last);
+    if (was?.is !== 'good') return;
+    const { newest } = versions.replaced();
+    const others: [string, CanvasPart, CanvasPart | undefined][] = [];
+
+    for (const [ id, part ] of now) {
+      // one that a branch took away and brought back is no new one
+      const before = was.canvas.get(id) ?? (await newest(id));
+      if (!before || jsonOf(id, before) !== jsonOf(id, part))
+        others.push([ id, part, before ]);
+    }
+    if (others.length === 0) return;
+    const logged = await readEdits(log);
+    const known = touchedIn(logged);
+    const open = [ ...logged.edits.values() ].flatMap(({ changes, is }) =>
+      is === 'open' ? changes : [],
+    );
+    const parts = others.flatMap(([ id, part, before ]) => {
+      const about = known.get(id);
+      const ours = [
+        about && standsIn(about),
+        ...open.map((change) => (change.id === id ? change.after : undefined)),
+      ].filter((state) => state !== undefined);
+      const fields = (before ? changedIn(before, part) : fieldsIn(part)).filter(
+        (field) => !ours.some((state) => isSameIn(field, state, part)),
+      );
+
+      return fields.length === 0
+        ? []
+        : [{ fields, id, ...(before ? {} : { isNew: true as const }) }];
+    });
+    if (parts.length === 0) return;
+    await logPast(log, parts);
   };
 
   const shapesFor = async (canvas: Canvas, asked: CanvasEdit) => {
@@ -109,8 +151,9 @@ export const createCanvasStore = ({
   const make = async (
     canvas: Canvas,
     asked: CanvasEdit,
-    { drawnAbove, edits }: EditLog,
+    logged: EditLog,
   ): Promise<Made> => {
+    const { drawnAbove, edits } = logged;
     const drawing = drawingOf(canvas, drawnAbove);
     /** no edit may leave a file that this same code can't read: then nothing goes in any more, and nothing takes it back */
     const madeBy = (
@@ -150,8 +193,8 @@ export const createCanvasStore = ({
       );
       if ('refused' in made) return made;
       const refused = await whyUnseen(canvas, asked, made.changes, {
-        edits,
-        keptParts: versions.partsOtherThan(),
+        log:            logged,
+        partsOtherThan: versions.replaced().partsOtherThan,
       });
 
       return refused === undefined ? madeBy(made) : { refused };
@@ -161,7 +204,7 @@ export const createCanvasStore = ({
     const { asked: undone, changes, part } = taken.found;
     const back = applyUndo(canvas, part, changes);
     // the same words said again by somebody else are that one's
-    const other = 'refused' in back ? undefined : saidSince(edits, undone.id);
+    const other = 'refused' in back ? undefined : saidSince(logged, undone.id);
     const made =
       'refused' in back
         ? back
@@ -360,6 +403,8 @@ export const createCanvasStore = ({
         );
         if (!isSwapped)
           return { refused: 'the file changed this moment: look again' };
+        const given = readCanvas(version.text);
+        if (given.is === 'good') await notePast(now ?? last, given.canvas);
         await versions.see(version.text, 'us');
 
         return { parts: version.parts };
@@ -434,16 +479,21 @@ const whyUnread = (canvas: Canvas) => {
     : `the file it makes could not be read again: ${ 'why' in read ? read.why : read.is }`;
 };
 
-/** the first part of an edit with a field that stands as it left it, and by another edit since */
-const saidSince = (edits: Edits, id: string) => {
-  const at = [ ...edits.keys() ].indexOf(id);
-  const known = touchedIn(edits);
+/** the first part of an edit with a field that stands as it left it, and by another edit since; a branch that comes and goes brings back what was there */
+const saidSince = (logged: EditLog, id: string) => {
+  const edit = logged.edits.get(id);
+  if (!edit) return undefined;
+  const at = edit.seq;
+  const known = touchedIn(logged);
 
-  return edits.get(id)?.changes.find(
+  return edit.changes.find(
     ({ after, before, id: part }) =>
       after &&
       (before ? changedIn(before, after) : fieldsIn(after)).some((field) => {
-        const last = known.get(part)?.fields.get(field)?.at(-1);
+        const last = known
+          .get(part)
+          ?.fields.get(field)
+          ?.findLast(({ isHand }) => !isHand);
 
         return last !== undefined && last.at > at && !last.same.includes(at);
       }),

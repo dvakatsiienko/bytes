@@ -31,12 +31,12 @@ export const readPartsFile = (
   /** the sections the line may sit in, the innermost last, each with how far in its parts stand */
   let open: { in: number | undefined; tree: Tree }[] = [{ in: 0, tree: root }];
   const lines = text.split(/\r?\n/u);
-  const marks = new Map<string, string>();
+  const marks = new Map<string, string[]>();
   /** an id as it was printed, `b4~k3f9`, means that part */
   const plain = (name: string) => {
     if (!isDig) return name;
     const { id, saw } = readMarked(name);
-    if (saw !== undefined) marks.set(id, saw);
+    if (saw !== undefined) marks.set(id, [ ...(marks.get(id) ?? []), saw ]);
 
     return id;
   };
@@ -180,7 +180,9 @@ export const readPartsFile = (
 };
 
 /** how each part of the drawing that a dig names stood when its writer saw it, where that is said */
-export const marksIn = (text: string): ReadonlyMap<string, string> => {
+export const marksIn = (
+  text: string,
+): ReadonlyMap<string, readonly string[]> => {
   const file = readPartsFile(text, true);
 
   return 'refused' in file ? new Map() : file.marks;
@@ -236,7 +238,7 @@ export interface PartsFile {
   arrows: Named[];
   gone:   Said[];
   /** the marks that stood behind ids */
-  marks:  ReadonlyMap<string, string>;
+  marks:  ReadonlyMap<string, readonly string[]>;
   root:   Tree;
 }
 

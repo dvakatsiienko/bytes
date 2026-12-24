@@ -45,6 +45,8 @@ const lineSchema = z.discriminatedUnion('kind', [
     left:    z.array(partId).optional(),
     /** the part it was asked for; none is the whole canvas */
     part:    partId.optional(),
+    /** an undo that found its edit and could not take it back: nothing of it is in the file */
+    refused: z.string().optional(),
     /** the edit id of what an undo takes back */
     undoes:  z.string().optional(),
   }),
@@ -57,6 +59,18 @@ const lineSchema = z.discriminatedUnion('kind', [
     edit:  z.string(),
     kind:  z.literal('dropped'),
     why:   z.string(),
+  }),
+  /** git or a hand changed these, past vellum: seen when the file was read next, after every line before this one */
+  z.object({
+    ...line,
+    kind:  z.literal('past vellum'),
+    parts: z.array(
+      z.object({
+        fields: z.array(z.string()),
+        id:     partId,
+        isNew:  z.literal(true).optional(),
+      }),
+    ),
   }),
   /** a new drawing under a name that had one: no edit before is about it, only their numbers, `above` which all of its own are, stay taken */
   z.object({
@@ -76,12 +90,17 @@ export const readEdits = async (path: string): Promise<EditLog> => {
   );
   const edits = new Map<string, Edit>();
   const drawnAbove: Highest[] = [];
+  const past: Past[] = [];
   const { broken, messages } = parseLines(
     [{ name: basename(path), text }],
     lineSchema,
   );
 
-  for (const said of messages) {
+  for (const [ seq, said ] of messages.entries()) {
+    if (said.kind === 'past vellum') {
+      past.push({ parts: said.parts, seq });
+      continue;
+    }
     if (said.kind === 'drawn anew') {
       drawnAbove.push(said.above);
 
@@ -108,6 +127,7 @@ export const readEdits = async (path: string): Promise<EditLog> => {
         dug: made,
         left,
         part,
+        refused,
         undoes,
       } = said;
       // sent again after it could not land, it comes after all that did meanwhile
@@ -119,9 +139,12 @@ export const readEdits = async (path: string): Promise<EditLog> => {
         drawing,
         dug: made,
         left,
-        is:  'open',
         part,
+        seq,
         undoes,
+        ...(refused === undefined
+          ? { is: 'open' }
+          : { is: 'dropped', why: refused }),
       });
       continue;
     }
@@ -140,11 +163,13 @@ export const readEdits = async (path: string): Promise<EditLog> => {
     );
   }
 
-  return { broken, drawnAbove, edits };
+  return { broken, drawnAbove, edits, past };
 };
 
 export const logEdit = (path: string, edit: NewEdit) =>
   append(path, { ...edit, kind: 'edit' });
+export const logPast = (path: string, parts: Past[ 'parts' ]) =>
+  append(path, { kind: 'past vellum', parts });
 export const logDrawnAnew = (path: string, above: Highest) =>
   append(path, { above, kind: 'drawn anew' });
 export const logDone = (path: string, edit: string) =>
@@ -154,11 +179,11 @@ export const logDropped = (path: string, edit: string, why: string) =>
 /** nothing of it is in the file, and sent again it is a new one */
 export const logNotNow = (path: string, edit: string, why: string) =>
   append(path, { again: true, edit, kind: 'dropped', why });
-/** an undo that can't be done, so the next one goes past what it meant: both lines in one write, or one of them alone would say it was done */
+/** an undo that can't be done, so the next one goes past what it meant: its line says so itself, for a death may cut the second off, which an older build reads */
 export const logRefused = (path: string, edit: NewEdit, why: string) =>
   append(
     path,
-    { ...edit, kind: 'edit' },
+    { ...edit, kind: 'edit', refused: why },
     { edit: edit.asked.id, kind: 'dropped', why },
   );
 
@@ -221,6 +246,12 @@ export const undoableFor = (
     changes.some(
       ({ after, before }) => !(after && before && isSame(before, after)),
     );
+  /** where in the log it came to stand as it does: done, or done again by a redo */
+  const standsSince = (edit: Edit): number =>
+    Math.max(
+      all.indexOf(edit),
+      ...(takers.get(edit.asked.id) ?? []).map(standsSince),
+    );
   const mine = all.filter(({ asked: { by } }) => by === asked.by);
   const isSteppedOver = (edit: Edit) =>
     mine.some(
@@ -228,6 +259,7 @@ export const undoableFor = (
         one.is === 'dropped' &&
         !one.canAgain &&
         one.undoes === edit.asked.id &&
+        all.indexOf(one) > standsSince(edit) &&
         !('edit' in one.asked && one.asked.edit !== undefined),
     );
   const isNext = (edit: Edit) =>
@@ -255,8 +287,9 @@ export const undoableFor = (
       : { refused: `there is no edit of ${ yours(asked.by) } left to undo` };
   }
   const found = edits.get(asked.edit);
-  if (!found || !hasDone(found) || isOfOther(found))
+  if (!found || found.is !== 'done' || isOfOther(found))
     return { refused: `there is no edit ${ asked.edit }` };
+  if (!hasDone(found)) return { refused: `${ asked.edit } changed nothing` };
 
   return isBack(found)
     ? { refused: `${ asked.edit } was undone already` }
@@ -285,6 +318,17 @@ export interface EditLog {
   /** for each drawing after the first of this name, the highest numbers there were before it */
   drawnAbove: readonly Highest[];
   edits:      Edits;
+  past:       readonly Past[];
+}
+
+/** what git or a hand did to some parts, at this place among the lines */
+export interface Past {
+  parts: readonly {
+    fields: readonly string[];
+    id:     string;
+    isNew?: true | undefined;
+  }[];
+  seq: number;
 }
 
 export interface NewEdit {
@@ -298,7 +342,12 @@ export interface NewEdit {
 }
 
 /** `isOfOld`: of the drawing that had this name before */
-export type Edit = NewEdit & { at: string; isOfOld?: boolean } & (
+export type Edit = NewEdit & {
+  at:       string;
+  isOfOld?: boolean;
+  /** its place among the lines */
+  seq:      number;
+} & (
     | { is: 'done' }
     /** `canAgain`: only that moment was wrong */
     | { canAgain?: boolean; is: 'dropped'; why: string }

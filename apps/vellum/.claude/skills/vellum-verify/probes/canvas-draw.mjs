@@ -381,9 +381,15 @@ try {
     [ atFront, ...fronts ],
   );
   const none = await vellum([ 'two-sections', 'picture', 'b99' ]);
+  // an id goes in as it was printed, on either side of the theme
+  const marked = await vellum([ 'two-sections', 'picture', 'dark', 'b99~k3f9' ]);
   check(
     'a picture of a part that is not there: refused by its name, and no path',
-    none.code === 1 && none.out === '' && none.err.includes('there is no b99'),
+    [ marked, none ].every(
+      ({ code, err, out }) =>
+        code === 1 && out === '' && /there is no b99(?!~)/u.test(err),
+    ),
+    marked,
     none,
   );
 

@@ -90,8 +90,8 @@ export const createVersions = (dir: string) => {
 
       return all.flat();
     },
-    /** how a part stands in these drawings, where that is otherwise than `now`; they are read once, whatever is asked of them */
-    partsOtherThan: () => {
+    /** these drawings, read once, whatever is asked of them */
+    replaced: () => {
       const texts = numbers().then((all) =>
         Promise.all(
           all.map(async (number) => {
@@ -113,15 +113,27 @@ export const createVersions = (dir: string) => {
         ),
       );
 
-      return async (id: string, now: CanvasPart) => {
-        const line = `${ JSON.stringify(id) }: ${ jsonOf(id, now) },`;
+      return {
+        /** the part as the newest of them has it */
+        newest: async (id: string) => {
+          for (const { part } of await texts) {
+            const found = part(id);
+            if (found) return found;
+          }
 
-        return (await texts).flatMap(({ part, text }) => {
-          // most are the same, and to look for a line is quicker than to read them all
-          const other = text.includes(line) ? undefined : part(id);
+          return undefined;
+        },
+        /** the part in each where it stands otherwise than `now` */
+        partsOtherThan: async (id: string, now: CanvasPart) => {
+          const line = `${ JSON.stringify(id) }: ${ jsonOf(id, now) },`;
 
-          return other ? [ other ] : [];
-        });
+          return (await texts).flatMap(({ part, text }) => {
+            // most are the same, and to look for a line is quicker than to read them all
+            const other = text.includes(line) ? undefined : part(id);
+
+            return other ? [ other ] : [];
+          });
+        },
       };
     },
     /** a part as the newest of all these drawings has it; of the ones put away since then, when that is said */

@@ -438,12 +438,15 @@ const checkTaken = (
 
 /** an id goes in as it was printed, `b4~k3f9`; where a mark says nothing it is left off */
 const withPlainIds = (verb: string | undefined, words: string[]) =>
-  [ 'dig', 'picture', 'tidy' ].includes(verb ?? '') ||
-  (verb === 'comments' && words[ 0 ] === 'open')
-    ? words.map((word, index) =>
-        index === (verb === 'comments' ? 1 : 0) ? readMarked(word).id : word,
-      )
-    : words;
+  // the theme may stand before or after the part
+  verb === 'picture'
+    ? words.map((word) => readMarked(word).id)
+    : [ 'dig', 'tidy' ].includes(verb ?? '') ||
+        (verb === 'comments' && words[ 0 ] === 'open')
+      ? words.map((word, index) =>
+          index === (verb === 'comments' ? 1 : 0) ? readMarked(word).id : word,
+        )
+      : words;
 
 /** the part an edit is about, and how it stood when its writer saw it */
 const partOf = (word: string) => {
@@ -548,7 +551,8 @@ const edit = async (name: string, verb: string, asked: Asked) => {
     canvasApi(name, 'edit'),
     asked,
     NOT_NOW_MS,
-    (why) => console.error(`vellum: ${ why }. trying again for 10 s`),
+    (why) =>
+      console.error(`vellum: ${ why }. trying again for ${ NOT_NOW_MS / 1000 } s`),
   ).catch((error: unknown): Landed => {
     if (error instanceof InputError) throw error;
     if (error instanceof NotNowError)

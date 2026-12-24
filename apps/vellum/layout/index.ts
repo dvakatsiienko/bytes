@@ -14,7 +14,6 @@ export {
   applyUndo,
   changedIn,
   drawingOf,
-  fieldOf,
   fieldsIn,
   highestOf,
   isIn,
