@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<style>.rim{fill:#dcd8cf}.glass{fill:#fbfaf7}.arcs{stroke:#141518}</style>
+<defs><clipPath id="c"><rect x="5" y="5" width="54" height="54" rx="10"/></clipPath></defs>
+<rect class="rim" width="64" height="64" rx="15"/>
+<g clip-path="url(#c)"><rect class="glass" x="5" y="5" width="54" height="54"/><g class="arcs" fill="none" stroke-width="1.6"><circle cx="60" cy="4" r="20" stroke-opacity="0.35"/><circle cx="60" cy="4" r="29" stroke-opacity="0.28"/><circle cx="60" cy="4" r="38" stroke-opacity="0.24"/><circle cx="60" cy="4" r="47" stroke-opacity="0.2"/><circle cx="60" cy="4" r="56" stroke-opacity="0.16"/><circle cx="60" cy="4" r="65" stroke-opacity="0.13"/></g><rect x="13" y="5" width="9" height="26" rx="2" fill="#ef3a29"/></g>
+</svg>
