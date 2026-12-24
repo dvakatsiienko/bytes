@@ -1,0 +1,322 @@
+/**
+ * What an edit of his leaves as it was: `node canvas-after.mjs <port>`. A drop on another part, beside an open level, by the far edge of a
+ * large section; a bundle closed over the arrow he picked; the line that says «deleted»; a step back behind an edit that is refused;
+ * ⌥ let go of first; a server from before his steps; a new build while an edit is on its way. In its own temp folder. Exit 1 on a miss.
+ */
+import { holdOf, middle, near, openHandRoom } from './hand-room.mjs';
+
+const port = Number(process.argv[ 2 ]);
+if (!port) {
+  console.error('canvas-after: <port>');
+  process.exit(2);
+}
+const DRAW = `box you: where you are now
+circle ok: it goes well
+level store: the store
+  box one: number one
+  box two: number two
+box third: the third
+next
+section shop: the shop
+  box list: the list
+you -> one
+you -> two`;
+const room = await openHandRoom(port, 'after', DRAW);
+const { check, edit, filed, hand, id, look, open, rest, settled } = room;
+const [ ALT, COMMAND ] = [ 1, 4 ];
+const [ box, circle, third, level, one, shop ] = [
+  'where you are now',
+  'it goes well',
+  'the third',
+  'the store',
+  'number one',
+  'the shop',
+].map(id);
+const says = () =>
+  hand.js(() => document.querySelector('output')?.innerText ?? '');
+const tap = async (key, modifiers = 0) => {
+  await hand.key('keyDown', key, modifiers);
+  await hand.frame();
+  await hand.key('keyUp', key, modifiers);
+};
+/** no edit reaches the server until `window.lets()` */
+const holdEdits = () =>
+  hand.js(() => {
+    const real = window.fetch;
+    let isAway = true;
+    window.lets = () => {
+      isAway = false;
+    };
+    window.fetch = async (path, init) => {
+      if (isAway && init?.method === 'POST' && String(path).endsWith('/edit'))
+        throw new TypeError('Failed to fetch');
+
+      return real(path, init);
+    };
+  });
+const drag = async (part, by) => {
+  const from = holdOf.low((await settled()).parts[ part ]);
+  await hand.drag(from, [ from[ 0 ] + by[ 0 ], from[ 1 ] + by[ 1 ] ]);
+};
+
+try {
+  let now = await open();
+
+  {
+    const to = middle(now.parts[ third ]);
+    const from = holdOf.low(now.parts[ circle ]);
+    await hand.drag(from, to);
+    const after = await settled();
+    const is = await filed();
+    check(
+      'dropped on another part it stays there',
+      is[ circle ].pin === true &&
+        near(
+          [ 0, 1 ].map(
+            (axis) => after.parts[ circle ][ axis ] - after.parts[ third ][ axis ],
+          ),
+          [ 0, 1 ].map(
+            (axis) =>
+              now.parts[ circle ][ axis ] +
+              to[ axis ] -
+              from[ axis ] -
+              now.parts[ third ][ axis ],
+          ),
+          2 * now.zoom + 1,
+        ),
+      is[ circle ],
+      is[ third ],
+    );
+    await tap('z', COMMAND);
+  }
+
+  // beside an open level, by the mouse and by a key
+  {
+    now = await open(`/${ one }`);
+    const [ two ] = [ id('number two') ];
+    const from = holdOf.low(now.parts[ two ]);
+    await hand.drag(from, [ from[ 0 ] + 150, from[ 1 ] ]);
+    const after = await settled();
+    const gone = (then) =>
+      Object.keys(now.parts).filter(
+        (part) =>
+          ![ two, level ].includes(part) &&
+          !near(
+            [ 0, 1 ].map(
+              (axis) => then.parts[ part ][ axis ] - then.parts[ one ][ axis ],
+            ),
+            [ 0, 1 ].map((axis) => now.parts[ part ][ axis ] - now.parts[ one ][ axis ]),
+            0.5,
+          ),
+      );
+    const moved = gone(after);
+    await tap('ArrowRight', ALT);
+    const then = await settled();
+    check(
+      'a part moved outwards in an open level: nothing beside the level moves, by the mouse or by ⌥→',
+      after.parts[ two ][ 0 ] > now.parts[ two ][ 0 ] + 100 &&
+        moved.length === 0 &&
+        gone(then).length === 0,
+      now.parts,
+      moved,
+      gone(then),
+    );
+  }
+
+  {
+    await edit({ does: 'change', part: shop, set: { size: [ 1600, 3000 ] } });
+    now = await open(`/${ shop }`);
+
+    for (let times = 0; times < 6; times += 1) await tap('+');
+    await settled();
+
+    // its lower edge comes into the window
+    for (let tries = 0; tries < 60; tries += 1) {
+      const [ , y, , h ] = (await look()).parts[ shop ];
+      if (y + h < 700) break;
+      await hand.down([ 5, 450 ]);
+      await hand.up();
+      await hand.wheel(0, 200);
+      await hand.frame();
+    }
+    const before = await settled();
+    const [ x, y, w, h ] = before.parts[ shop ];
+    const from = [ x + w / 2, y + h - 2 ];
+    await hand.drag(from, [ from[ 0 ] + 30, from[ 1 ] ]);
+    const after = await settled();
+    check(
+      'a section larger than the window, dragged by its lower edge: the view stays',
+      after.view === before.view && near([ after.parts[ shop ][ 0 ] ], [ x + 30 ], 5),
+      before.view,
+      after.view,
+      before.parts[ shop ],
+    );
+  }
+
+  {
+    const arrows = Object.entries(await filed())
+      .filter(([ , part ]) => part.from === box)
+      .map(([ arrow ]) => arrow);
+    await open(`/${ arrows[ 1 ] }`);
+    await hand.js(() => {
+      const key = 'vellum-open:map';
+      const kept = JSON.stringify({
+        ...JSON.parse(localStorage.getItem(key)),
+        ids: [],
+      });
+      localStorage.setItem(key, kept);
+      window.dispatchEvent(
+        new StorageEvent('storage', { key, newValue: kept }),
+      );
+    });
+    await settled();
+    await tap('Backspace');
+    const said = await says();
+    await settled();
+    check(
+      'an arrow that runs as one with another, its level closed in another tab: ⌫ says so and deletes none',
+      said.includes('2 arrows run as one here') &&
+        arrows.every((arrow) => arrow),
+      said,
+    );
+    const is = await filed();
+    check(
+      'and both are there still',
+      arrows.length === 2 && arrows.every((arrow) => arrow in is),
+      arrows,
+    );
+  }
+
+  {
+    await open(`/${ third }`);
+    await tap('Backspace');
+    const said = await says();
+    await tap('z', COMMAND);
+    await settled();
+    check(
+      'a delete taken back: the line that said «⌘Z brings it back» is gone',
+      said.includes('⌘Z brings it back') &&
+        (await says()) === '' &&
+        third in (await filed()),
+      said,
+      await says(),
+    );
+  }
+
+  {
+    now = await open();
+    await drag(box, [ 40, 60 ]);
+    await settled();
+    const saved = (await filed())[ box ].at.join();
+    await holdEdits();
+    await hand.drag(holdOf.low((await look()).parts[ circle ]), [ 300, 700 ]);
+    await tap('z', COMMAND);
+    await rest(200);
+    const waiting = await hand.js(() =>
+      Object.keys(localStorage)
+        .filter((key) => key.startsWith('unsent-press/'))
+        .toSorted()
+        .map((key) => JSON.parse(localStorage.getItem(key)).body.does),
+    );
+    const gone = await edit({ does: 'delete', part: circle });
+    const waited = Date.now();
+    // the hold of the part he let go of may last a little
+    let isGone = gone.is;
+
+    while (isGone !== 'saved' && Date.now() - waited < 17_000) {
+      await rest(500);
+      isGone = (await edit({ does: 'delete', part: circle })).is;
+    }
+    await hand.js(() => window.lets());
+    await rest(3500);
+    const is = await filed();
+    const texts = await hand.js(() => document.body.innerText);
+    check(
+      'a move that is refused and the ⌘Z he pressed after it: the edit before stands, and he is told',
+      waiting.join() === 'move,undo' &&
+        isGone === 'saved' &&
+        !(circle in is) &&
+        is[ box ].at.join() === saved &&
+        texts.includes('there is no'),
+      saved,
+      is[ box ],
+      gone,
+      waiting,
+    );
+    await edit({ does: 'undo' });
+  }
+
+  {
+    now = await open(`/${ box }`);
+    await hand.key('keyDown', 'ArrowRight', ALT);
+    await hand.key('keyUp', 'Alt');
+
+    for (let count = 0; count < 3; count += 1)
+      await hand.key('keyDown', 'ArrowRight', 0, { autoRepeat: true });
+    await hand.key('keyUp', 'ArrowRight');
+    const after = await settled();
+    await tap('ArrowRight');
+    const next = await settled();
+    check(
+      '⌥ let go of before the arrow key: he stays on the part, and the next press walks on',
+      after.path === `/${ box }` && next.path !== `/${ box }`,
+      after.path,
+      next.path,
+    );
+  }
+
+  {
+    await open();
+    await hand.js(() => {
+      const real = window.fetch;
+      window.fetch = async (path, init) => {
+        const answer = await real(path, init);
+        if (!String(path).endsWith('/api/canvases/map')) return answer;
+        const {
+          placedByDima: _placed,
+          steps: _steps,
+          ...old
+        } = await answer.json();
+
+        return Response.json(old);
+      };
+    });
+    await edit({ does: 'change', part: box, set: { text: 'from an old one' } });
+    await rest(800);
+    const texts = await hand.js(() => document.body.innerText);
+    check(
+      'an answer of a server from before his steps is drawn as ever',
+      texts.includes('from an old one') && !texts.includes('stopped'),
+      texts.slice(0, 200),
+    );
+  }
+
+  {
+    await open();
+    await holdEdits();
+    await drag(box, [ -60, 40 ]);
+    await hand.js(() => {
+      window.isOldPage = true;
+      const real = window.fetch;
+      window.fetch = async (path, init) =>
+        String(path).endsWith('/api/health')
+          ? Response.json({
+              ...(await (await real(path, init)).json()),
+              page: 'next',
+            })
+          : real(path, init);
+    });
+    await rest(17_000);
+    const isOld = await hand
+      .js(() => window.isOldPage === true)
+      .catch(() => false);
+    await hand.js(() => window.lets()).catch(() => {});
+    check(
+      'a new build while an edit of his is on its way: the page waits for it',
+      isOld,
+    );
+  }
+} finally {
+  await room.close();
+}
+room.tally('canvas-after');

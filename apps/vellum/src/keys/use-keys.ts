@@ -29,9 +29,19 @@ export const useKeys = <Name extends KeyPart>(
 
 /** the one listener for them all, right after the guard's */
 export const listenForKeys = () => {
+  /** the key that went down last with ⌥, while it is down */
+  let withAlt: string | undefined;
   window.addEventListener(
     'keydown',
     (event) => {
+      if (!event.repeat) withAlt = event.altKey ? event.code : undefined;
+      // ⌥ was let go of first: what goes on is the end of that press, and no key of its own
+      else if (withAlt === event.code && !event.altKey) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        return;
+      }
       const now = Object.fromEntries(
         [ ...parts ].map(([ name, read ]) => [ name, read().is ]),
       ) as Now;

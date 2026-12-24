@@ -18,6 +18,7 @@ import {
 import { isUnreachable, post, put, UnreachableError } from '@/http';
 import { isStopped } from '@/outbox/in-force.ts';
 import { placeAfter } from '@/outbox/place.ts';
+import { stepsBehind } from '@/outbox/steps-behind.ts';
 import {
   isElsewhere,
   isInHand,
@@ -106,12 +107,17 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
     const stopped = [ press ];
     keep({ ...press, refused: why });
     const isOfPicture = lacksPicture({ ...press, refused: why });
-
-    for (const later of read())
-      if (
+    const laterOn = read().filter(
+      (later) =>
         later.place > press.place &&
         later.job === press.job &&
-        !isStopped(later) &&
+        !isStopped(later),
+    );
+    const steps = stepsBehind(press, laterOn);
+
+    for (const later of laterOn)
+      if (
+        steps.includes(later) ||
         stopped.some((one) =>
           // the picture is what failed, and no press on anything else thought of that
           isOfPicture
@@ -446,7 +452,7 @@ const sendPress = async (press: Press): Promise<Refusal | undefined> => {
 export const groupOf = (presses: readonly Press[], { place }: Press) =>
   presses.filter((one) => one.place === place || one.behind === place);
 
-/** about the same ask or comment, or a press that may hand the round over: a send, and any tick; plain words lean on nothing, and nothing on an edit of a drawing, which says all of it itself */
+/** about the same ask or comment, or a press that may hand the round over: a send, and any tick; plain words lean on nothing, and on an edit of a drawing its own steps back alone */
 const leansOn = (later: Press, before: Press) =>
   before.call !== 'edit' &&
   (later.call === 'send' ||

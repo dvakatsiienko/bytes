@@ -1,0 +1,74 @@
+import { beforeEach, expect, it, vi } from 'vitest';
+
+import type { NewPress } from '@/outbox/outbox.ts';
+import { createOutbox } from '@/outbox/outbox.ts';
+
+/** a page, as far as what the outbox leans on looks at one as it loads */
+vi.hoisted(() => {
+  Object.assign(globalThis, {
+    location: {
+      href:     'http://localhost/',
+      origin:   'http://localhost',
+      pathname: '/',
+    },
+    window: { addEventListener: () => {}, removeEventListener: () => {} },
+  });
+});
+
+/** the browser's own store, as far as the outbox goes */
+class Kept {
+  getItem(key: string) {
+    return (this as Record<string, unknown>)[ key ] ?? null;
+  }
+  removeItem(key: string) {
+    delete (this as Record<string, unknown>)[ key ];
+  }
+  setItem(key: string, value: string) {
+    (this as Record<string, unknown>)[ key ] = value;
+  }
+}
+
+const answers: object[] = [];
+beforeEach(() => {
+  answers.length = 0;
+  vi.stubGlobal('localStorage', new Kept());
+  vi.stubGlobal('fetch', async () => Response.json(answers.shift() ?? SAVED));
+});
+const SAVED = { also: [], edit: 'x', is: 'saved' };
+const press = (id: string, does: string, part?: string) =>
+  ({
+    body: { by: 'dima', does, id, ...(part ? { at: [ 0, 0 ], part } : {}) },
+    call: 'edit',
+    id,
+    job:  'canvas/map',
+    says: does,
+  }) as unknown as NewPress;
+const locks = {
+  request: async (_name: string, _how: object, turn: () => unknown) => turn(),
+} as unknown as LockManager;
+
+it('keeps an edit of which the server can’t say yet whether it landed', async () => {
+  answers.push({ is: 'unknown', why: 'its file is broken' });
+  const outbox = createOutbox(undefined, locks);
+  outbox.add(press('e1', 'move', 'b1'));
+  const stop = outbox.start(async () => {});
+  await vi.waitFor(() =>
+    expect(outbox.read().held.get('canvas/map')).toBe('its file is broken'),
+  );
+  expect(outbox.read().presses.map(({ id }) => id)).toEqual([ 'e1' ]);
+  stop();
+});
+
+it('sends no step back that meant a refused edit, and goes on with the next edit', async () => {
+  answers.push({ is: 'refused', why: 'there is no b2' });
+  const outbox = createOutbox(undefined, locks);
+  outbox.add(press('e1', 'move', 'b2'));
+  outbox.add(press('e2', 'undo'));
+  outbox.add(press('e3', 'move', 'b1'));
+  const stop = outbox.start(async () => {});
+  await vi.waitFor(() => expect(outbox.read().presses).toHaveLength(2));
+  const [ edit, step ] = outbox.read().presses;
+  expect(edit).toMatchObject({ id: 'e1', refused: 'there is no b2' });
+  expect(step).toMatchObject({ behind: edit?.place, id: 'e2' });
+  stop();
+});

@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 
 import { markedId } from '../../layout/index.ts';
-import type { CanvasEdit } from '../../wire/index.ts';
+import type { CanvasEdit, CanvasPart } from '../../wire/index.ts';
 import { isPlaced, placeOf, readMarked } from '../../wire/index.ts';
 import { readCanvas } from './canvas-file.ts';
 import { createCanvasStore } from './canvas-store.ts';
@@ -335,6 +335,12 @@ it('makes room when a level is a plain section again and holds more than before,
   }
   const [ left ] = placeOf(canvas(), 'b2');
   expect(left).toBeGreaterThan(wide);
+  // his undo only made room: that place is hers still
+  const { placedByDima } = await createCanvasStore({
+    dir: join(root, 'store'),
+    file,
+  }).read();
+  expect(placedByDima).toEqual([]);
   // where it stands now is news to whoever saw it before
   expect(
     await by('codie', {
@@ -360,8 +366,12 @@ it('makes no room for what lay on a section before it was a level', async () => 
   await by('dima', { at: [ 340, 100 ], does: 'move', part: 'b3' });
   const old = canvas();
   await by('clio', { does: 'change', part: 's2', set: { level: true } });
+  // and what was only changed since came no nearer
+  await by('dima', { does: 'change', part: 'b2', set: { look: 'card' } });
   await by('clio', undo);
-  expect(canvas()).toEqual(old);
+  expect(canvas()).toEqual(
+    new Map(old).set('b2', { ...old.get('b2'), look: 'card' } as CanvasPart),
+  );
 });
 
 it('makes room for what came beside the small tile meanwhile', async () => {
@@ -661,6 +671,14 @@ it('refuses a mark once the words are others than it stood for, also when they a
     refusedFor('dima'),
   );
   expect(canvas().get('b1')?.text).toBe('her first');
+});
+
+it('counts the words of an arrow in the mark of the part it goes with', async () => {
+  const { saw } = mark('b1');
+  await by('dima', say('a1', 'answers'));
+  expect(await by('clio', { does: 'delete', part: 'b1', saw })).toMatchObject({
+    is: 'refused',
+  });
 });
 
 it('means an edit again that was undone and redone after an undo of it was refused', async () => {

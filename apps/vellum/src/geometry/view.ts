@@ -208,6 +208,8 @@ export const showPart = (
   view: View | undefined,
   viewport: Size,
   least: number,
+  /** of one larger than the window he sees a piece already, and that is enough */
+  isPieceEnough = false,
 ): View | null => {
   const fit = fitOf(part, viewport);
   if (!view || view.scale < least || view.scale > Math.max(least, fit))
@@ -220,7 +222,11 @@ export const showPart = (
     );
   const pad = padOf(viewport);
   const shift = (start: number, size: number, room: number, edge: number) => {
-    if (start < edge || size > room - 2 * edge) return edge - start;
+    if (size > room - 2 * edge)
+      return isPieceEnough && start < room - edge && start + size > edge
+        ? 0
+        : edge - start;
+    if (start < edge) return edge - start;
 
     return Math.min(0, room - edge - (start + size));
   };
