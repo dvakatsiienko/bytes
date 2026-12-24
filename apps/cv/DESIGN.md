@@ -1,51 +1,112 @@
 ---
 name: cv
-description: a visit card in a small browser window — calm grays, one violet link colour
+description: one block of matte ceramic lit from above; parts stand on it or are cut into it, one red for what is on
 colors:
-  day-page-gradient-from: "#e7e9e5"
-  day-page-gradient-to: "#fcfdfb"
-  day-background: "#fcfdfb"
-  day-ink: "#1d2219"
-  day-header: "#161423"
-  day-link: "#7c3aed"
-  night-page-gradient-from: "#070910"
-  night-page-gradient-to: "#141720"
-  night-background: "#1d212d"
-  night-ink: "#eaeef6"
-  night-header: "#070910"
-  night-link: "#b8e459"
-  dot-close: "#ef4444"
-  dot-minimize: "#eab308"
-  dot-maximize: "#22c55e"
+  ground: "#e4e3df"
+  ground-low: "#d9d7d2"
+  plate: "#fcfcfa"
+  plate-low: "#f3f2ef"
+  ink: "#17171a"
+  quiet: "#67656a"
+  link: "#c9251a"
+  mail-key: "#d92c1c"
+  light-on: "#e5372b"
+  needle: "#ff4433"
+  copied: "#3f8a3a"
+  glass: "#0c0c0e"
+  glass-ink: "#f4f3ee"
+  glass-quiet: "#a6a6ad"
+  dark-ground: "#1b1b1d"
+  dark-ground-low: "#131314"
+  dark-plate: "#2e2e32"
+  dark-plate-low: "#252528"
+  dark-ink: "#f1f0ec"
+  dark-quiet: "#a5a3a8"
+  dark-link: "#ff6a59"
+  dark-copied: "#86c47f"
 typography:
-  body:
-    fontFamily: "Manrope, sans-serif"
-    fontSize: "14px"
-    fontWeight: 400
-    lineHeight: 1.375
-  label:
-    fontFamily: "Manrope, sans-serif"
-    fontSize: "12px"
+  name:
+    fontFamily: "Figtree, sans-serif"
+    fontSize: "60px"
+    fontWeight: 800
+    letterSpacing: "-0.034em"
+  app:
+    fontFamily: "Figtree, sans-serif"
+    fontSize: "88px"
+    fontWeight: 700
+    letterSpacing: "-0.03em"
+  role:
+    fontFamily: "Figtree, sans-serif"
+    fontSize: "24px"
     fontWeight: 600
-  mono:
-    fontFamily: "'Geist Mono', ui-monospace, monospace"
-    fontSize: "12px"
+  body:
+    fontFamily: "Figtree, sans-serif"
+    fontSize: "18px"
     fontWeight: 400
+    lineHeight: 1.5
+  key:
+    fontFamily: "Figtree, sans-serif"
+    fontSize: "15px"
+    fontWeight: 600
 rounded:
-  sm: "4px"
-  md: "6px"
-  lg: "16px"
-  window: "12px"
+  plate: "28px"
+  display: "20px"
+  key: "12px"
+  badge: "7px"
 ---
 
-# cv — design as shipped
+# cv: design as shipped
 
-📌 the old site's look, before December 2026; it is written anew at the end of BYT-36. the new one stands in `src/theme/tokens.css`.
+drawn on dima's sealed boards of 23 december 2026 («the plate») and built from them. every value lives once, by name, in
+`src/theme/tokens.css`, light then dark; this page says the rules behind the values.
 
-the page is a soft gray gradient with one window on it: a `max-w-3xl` card with a 12 px radius and a large shadow. the window's header carries the three traffic-light dots, a small tab bar («cv», «cover») and the theme toggle; the body scrolls inside the window with a thin rounded scrollbar.
+## The material
 
-text is manrope, set through tailwind's typography plugin (`prose`, `prose-sm` growing to `prose-base` at `md`). links are the one colour: violet in light, the kit accent in dark, semibold, underlined on hover. section headings are lowercase words («brief», «tools I use», «portfolio») with a faint link-tinted text shadow.
+one plate of matte ceramic lies on a warm grey ground, lit from above. a part **stands on it** (a key, the status, the display)
+or is **cut into it** (a slot, the running job's dates, a groove). light draws every edge: a thin bright line on top, a lip
+below, a short tight shadow. nothing floats and nothing glows, but for a small light where something is on.
 
-tools are small chips: an 18 px icon over a 12 px label on a gray-7 tile that lightens on hover, packed into a 4-column grid on phones and 9 columns from `sm`.
+- a key stands 3 px high and goes down 3 px when pressed. the page you are on is a key that stays down
+- a corner is a squircle where the browser can draw one, a round one elsewhere; a corner inside a corner shares its centre
+- a groove opens a chapter; a hairline parts two jobs. there is no card on the plate
 
-colours come from kit's 12-step gray and accent scales; the hex values above are kit's fallbacks (the p3 oklch values win on wide-gamut screens). the three dots are tailwind's red, yellow and green 500.
+## Colour
+
+- **red is the only accent**: a link, a date's strip, the email key, a light that is on, the number of the open page
+- a badge's light tells its tool's kind: eight colours of one lightness and strength, and a grey one. they colour nothing else
+- dark is the same block in graphite, never black; the display is the same dark glass in both
+
+## Type
+
+figtree alone, in six weights, served from the app. figures are tabular. labels are plain words, no capitals and no mono. a
+quiet line is lighter in colour, never under 14 px; 12 px is for a hotkey's letter and small notes.
+
+## The display and its record
+
+black glass in a dark frame, a ruler on top with one step per app, a red needle at the open one. behind the words lies a record:
+each app is one track, the open one brighter. the disc never turns, its light goes with the needle.
+
+## Motion
+
+- 200 ms at most, once, and only as an answer: the needle, an app's words, the knob, the copied tick, the record's light
+- at the load the status light comes on and the years count up, once
+- a press and the bar under a scroll are css, so they answer before a script. less motion asked for: nothing slides at all
+
+## Widths
+
+the page's own width decides, never the window's: 1440 and wider as on the boards, a tighter set down to 940 and on low
+windows, one column under 940, phone sizes under 560. nothing is cut and nothing scrolls sideways from 360 up. on one column a
+target is 42 px or more; a link inside a text is 29.
+
+## Paper and few colours
+
+- the PDF is flat and light: no shadow, no glass, a number before each chapter
+- a browser's print drops the bar and the display
+- in a system's high-contrast mode a line draws each part, and the open page and app are underlined
+
+## Never
+
+- a card inside the plate, a wide soft shadow, a gradient you notice
+- a second accent, or red for anything not named above
+- a serif, a mono, capitals for a label
+- less air to fit more in

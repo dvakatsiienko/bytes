@@ -82,6 +82,53 @@
   }
 }
 
+/* the visitor's own few colours: shadows and materials go, so a line draws each part and marks the open page and app */
+@media (forced-colors: active) {
+  .part-plate,
+  .part-display,
+  .part-key,
+  .part-slot,
+  .part-status,
+  .part-switch,
+  .part-address[data-look='red'],
+  .part-badges .part-badge {
+    &:not(:focus-visible) {
+      outline: 1px solid;
+      outline-offset: -1px;
+    }
+  }
+
+  .part-plate::before,
+  .part-record {
+    display: none;
+  }
+
+  .part-plate {
+    background: none;
+  }
+
+  [aria-current='page'],
+  [aria-current='true'] {
+    text-decoration: underline 2px;
+    text-underline-offset: 5px;
+  }
+
+  .part-knob {
+    color: HighlightText;
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+
+  .part-needle {
+    background: CanvasText;
+  }
+
+  /* a name is no key before the script; chrome goes on painting that state's grey after it */
+  .part-ruler button:disabled {
+    color: ButtonText;
+  }
+}
+
 /* paper: the words alone, light and flat. the bar and the display help on a screen only */
 @media print {
   /* the theme's script writes `color-scheme` on <html> itself */

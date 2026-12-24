@@ -5,8 +5,6 @@
 - makes: lines name what a feature leaves behind — a file, a take, a clipboard item
 - decision: lines record a choice and its reason
 
-📌 the site is being built anew from the sealed boards (BYT-36); a 🧭 line is a coming slice.
-
 ## every page — the plate and its bar
 
 - ✅ one plate holds every page, and one bar over them
@@ -32,6 +30,9 @@
   - given a page load, then the status light comes on and the ticks of the years count up, once; a walk between the pages repeats nothing
   - given the system asks for less motion, then nothing slides, counts or draws itself
   - decision: motion.dev does all of it; a key's press and the bar under a scroll are css, since they must answer before a script and without one
+- ✅ a screen reader hears each page in the order it reads: the name, who he is, the work, then the rest
+  - then every picture that says something has its words, and what only decorates is silent
+- ✅ in a system's high-contrast mode a line draws each part, and the open page and app are underlined
 - ✅ a link sent in a chat shows its own picture: his name, his role, the glass
 
 ## / — the cover
