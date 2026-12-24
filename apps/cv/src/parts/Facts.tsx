@@ -14,6 +14,7 @@ export const Facts = async () => {
             alt = { flagNames[ language.flag ] ?? '' }
             className = 'h-[calc(9.354*var(--pt))] w-[calc(14.17*var(--pt))] rounded-[calc(1.417*var(--pt))] object-cover'
             height = '18'
+            loading = 'lazy'
             src = { `/flags/${ language.flag }` }
             width = '27'
           />

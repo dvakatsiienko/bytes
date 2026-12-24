@@ -72,8 +72,8 @@ export const drawSolid = (
     const css = getComputedStyle(canvas);
     const size = (name: string) =>
       Number.parseFloat(css.getPropertyValue(name));
-    const rings = [ 0, 1, 2, 3, 4 ].map((ring) => size(`--ring-${ ring }`));
-    const middle = size('--middle');
+    const rings = [ 0, 1, 2, 3, 4 ].map((ring) => size(`--record-ring-${ ring }`));
+    const middle = size('--record-middle');
     const next = [ width, height, middle, ...rings ].join();
 
     if (next !== shape) {

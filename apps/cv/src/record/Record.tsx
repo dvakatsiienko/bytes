@@ -36,7 +36,13 @@ export const Record = (props: RecordProps) => {
       const past = props.app > last ? -SWEEP : SWEEP;
       void move(
         record,
-        { '--record-lean': [ '0', `${ past }`, '0' ] },
+        {
+          '--record-lean': [
+            readNow(record, '--record-lean', 0),
+            `${ past }`,
+            '0',
+          ],
+        },
         { duration: 200, ease: 'easeOut' },
       );
     }
@@ -71,7 +77,9 @@ export const Record = (props: RecordProps) => {
       );
       wake();
       await going;
-      if (signal.aborted) record.style.removeProperty('--record-lean');
+      // at rest the light is css's again, also when less motion let no move run
+      if (signal.aborted || to === 0)
+        record.style.removeProperty('--record-lean');
     };
     glass.addEventListener(
       'pointermove',
@@ -96,14 +104,21 @@ export const Record = (props: RecordProps) => {
   return (
     <TrackRecord ref = { recordRef } app = { props.app } count = { props.count }>
       { look === 'solid' && <Solid wakeRef = { wakeRef } /> }
-      { look === 'set' && <RecordedSet isLeaning = { light === 'follow' } /> }
+      { look === 'set' && <RecordedSet /> }
     </TrackRecord>
   );
 };
 
-/** a part in a move goes on from where it is; one at rest starts at `rest`, since css has it at its new place already */
+/** what is in a move goes on from where it is; what rests starts at `rest`, since css has it at its new place already */
 const readNow = (part: Element | undefined, name: string, rest: number) => {
-  return part?.getAnimations().length
+  const isMoving = part?.getAnimations().some(({ effect }) => {
+    return (
+      effect instanceof KeyframeEffect &&
+      effect.getKeyframes().some((frame) => name in frame)
+    );
+  });
+
+  return part && isMoving
     ? getComputedStyle(part).getPropertyValue(name)
     : `${ rest }`;
 };

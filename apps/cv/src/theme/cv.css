@@ -402,9 +402,9 @@
       color: var(--refused);
     }
 
-    & a:not(.part-key) {
-      margin-block: calc(-3 * var(--pt));
-      padding-block: calc(3 * var(--pt));
+    /* the lines touch: a wider ring would cross the next address */
+    & a:focus-visible {
+      outline-offset: 0;
     }
 
     /* one column: the icon first, a finger's height */

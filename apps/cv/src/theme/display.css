@@ -14,32 +14,32 @@
   inherits: true;
   initial-value: 0;
 }
-@property --middle {
+@property --record-middle {
   syntax: '<length>';
   inherits: true;
   initial-value: 0px;
 }
-@property --ring-0 {
+@property --record-ring-0 {
   syntax: '<length>';
   inherits: true;
   initial-value: 0px;
 }
-@property --ring-1 {
+@property --record-ring-1 {
   syntax: '<length>';
   inherits: true;
   initial-value: 0px;
 }
-@property --ring-2 {
+@property --record-ring-2 {
   syntax: '<length>';
   inherits: true;
   initial-value: 0px;
 }
-@property --ring-3 {
+@property --record-ring-3 {
   syntax: '<length>';
   inherits: true;
   initial-value: 0px;
 }
-@property --ring-4 {
+@property --record-ring-4 {
   syntax: '<length>';
   inherits: true;
   initial-value: 0px;
@@ -272,12 +272,12 @@
   .part-record {
     --label: 64px;
     --edge-out: calc(4 * var(--step) + var(--label));
-    --ring-0: var(--label);
-    --ring-1: calc(var(--edge-out) - var(--fourth));
-    --ring-2: calc(var(--edge-out) - var(--third));
-    --ring-3: calc(var(--edge-out) - var(--second));
-    --ring-4: var(--edge-out);
-    --middle: calc(var(--edge) + var(--edge-out));
+    --record-ring-0: var(--label);
+    --record-ring-1: calc(var(--edge-out) - var(--fourth));
+    --record-ring-2: calc(var(--edge-out) - var(--third));
+    --record-ring-3: calc(var(--edge-out) - var(--second));
+    --record-ring-4: var(--edge-out);
+    --record-middle: calc(var(--edge) + var(--edge-out));
     --calm: linear-gradient(
       to top,
       rgba(0, 0, 0, 0.34) 0,
@@ -286,21 +286,21 @@
     );
     /* the vinyl between the label and the edge, with a smooth ring between two tracks */
     --tracks: radial-gradient(
-      circle at var(--middle) 0,
-      transparent calc(var(--ring-0) + 2px),
-      #000 calc(var(--ring-0) + 3px),
-      #000 calc(var(--ring-1) - 3px),
-      transparent calc(var(--ring-1) - 2px),
-      transparent calc(var(--ring-1) + 2px),
-      #000 calc(var(--ring-1) + 3px),
-      #000 calc(var(--ring-2) - 3px),
-      transparent calc(var(--ring-2) - 2px),
-      transparent calc(var(--ring-2) + 2px),
-      #000 calc(var(--ring-2) + 3px),
-      #000 calc(var(--ring-3) - 3px),
-      transparent calc(var(--ring-3) - 2px),
-      transparent calc(var(--ring-3) + 2px),
-      #000 calc(var(--ring-3) + 3px),
+      circle at var(--record-middle) 0,
+      transparent calc(var(--record-ring-0) + 2px),
+      #000 calc(var(--record-ring-0) + 3px),
+      #000 calc(var(--record-ring-1) - 3px),
+      transparent calc(var(--record-ring-1) - 2px),
+      transparent calc(var(--record-ring-1) + 2px),
+      #000 calc(var(--record-ring-1) + 3px),
+      #000 calc(var(--record-ring-2) - 3px),
+      transparent calc(var(--record-ring-2) - 2px),
+      transparent calc(var(--record-ring-2) + 2px),
+      #000 calc(var(--record-ring-2) + 3px),
+      #000 calc(var(--record-ring-3) - 3px),
+      transparent calc(var(--record-ring-3) - 2px),
+      transparent calc(var(--record-ring-3) + 2px),
+      #000 calc(var(--record-ring-3) + 3px),
       #000 var(--edge-out)
     );
     /* an app further, the light stands 8 degrees back; --record-lean is what the pointer adds, in degrees */
@@ -336,7 +336,7 @@
   .part-record-body {
     background:
       conic-gradient(
-        from var(--record-light) at var(--middle) 0,
+        from var(--record-light) at var(--record-middle) 0,
         transparent 180deg,
         rgba(255, 255, 255, 0.008) 196deg,
         rgba(255, 255, 255, 0.04) 222deg,
@@ -345,7 +345,7 @@
         rgba(255, 255, 255, 0.01) 270deg
       ),
       radial-gradient(
-        circle at var(--middle) 0,
+        circle at var(--record-middle) 0,
         #131315 calc(var(--edge-out) + 4px),
         #3a3a3f calc(var(--edge-out) + 4.8px),
         #070708 calc(var(--edge-out) + 6px),
@@ -356,7 +356,7 @@
   /* the grooves catch the light from two sides, as a pressed record does, and fall dark between */
   .part-record-grooves {
     background: repeating-radial-gradient(
-      circle at var(--middle) 0,
+      circle at var(--record-middle) 0,
       rgba(255, 255, 255, 0) 0,
       rgba(255, 255, 255, 0.125) 1.7px,
       rgba(255, 255, 255, 0) 3.4px
@@ -364,12 +364,12 @@
     mask:
       var(--calm), var(--tracks),
       radial-gradient(
-        circle at var(--middle) 0,
+        circle at var(--record-middle) 0,
         #000 var(--edge-out),
         transparent var(--edge-out)
       ),
       conic-gradient(
-        from var(--record-light) at var(--middle) 0,
+        from var(--record-light) at var(--record-middle) 0,
         transparent 180deg,
         rgba(0, 0, 0, 0.22) 194deg,
         rgba(0, 0, 0, 0.95) 220deg,
@@ -382,7 +382,7 @@
 
   .part-record-track {
     background: repeating-radial-gradient(
-      circle at var(--middle) 0,
+      circle at var(--record-middle) 0,
       rgba(255, 255, 255, 0.02) 0,
       rgba(255, 255, 255, 0.13) 1.7px,
       rgba(255, 255, 255, 0.02) 3.4px
@@ -390,7 +390,7 @@
     opacity: 0;
     mask:
       radial-gradient(
-        circle at var(--middle) 0,
+        circle at var(--record-middle) 0,
         transparent calc(var(--in) + 3px),
         #000 calc(var(--in) + 3px),
         #000 calc(var(--out) - 3px),
@@ -398,7 +398,7 @@
       ),
       var(--calm),
       conic-gradient(
-        from var(--record-light) at var(--middle) 0,
+        from var(--record-light) at var(--record-middle) 0,
         rgba(0, 0, 0, 0.35) 180deg,
         rgba(0, 0, 0, 0.95) 220deg,
         rgba(0, 0, 0, 0.4) 243deg,
@@ -438,7 +438,7 @@
     mask:
       var(--calm), var(--tracks),
       radial-gradient(
-        circle at var(--middle) 0,
+        circle at var(--record-middle) 0,
         #000 var(--edge-out),
         transparent var(--edge-out)
       );
@@ -447,13 +447,18 @@
     & img {
       position: absolute;
       top: 0;
-      left: calc(var(--middle) - 780px);
+      left: calc(var(--record-middle) - 780px);
       max-width: none;
       opacity: clamp(
         0,
         var(--record-open) - var(--record-lean) / 8 - var(--place) + 1,
         1
       );
+    }
+
+    /* however far the light goes, there is always one under it */
+    & img:first-child {
+      opacity: 1;
     }
   }
 
@@ -468,7 +473,7 @@
       background: linear-gradient(#404040, #404040);
       mix-blend-mode: color-dodge;
       mask: radial-gradient(
-        circle at var(--middle) 0,
+        circle at var(--record-middle) 0,
         transparent calc(var(--in) + 3px),
         #000 calc(var(--in) + 3px),
         #000 calc(var(--out) - 3px),

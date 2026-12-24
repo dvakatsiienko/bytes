@@ -5,8 +5,8 @@ export const TrackRecord = (props: PropsWithChildren<TrackRecordProps>) => {
   const trackListJSX = Array.from({ length: props.count }, (_, app) => {
     const ring = props.count - 1 - app;
     const style = {
-      '--in':  `var(--ring-${ ring })`,
-      '--out': `var(--ring-${ ring + 1 })`,
+      '--in':  `var(--record-ring-${ ring })`,
+      '--out': `var(--record-ring-${ ring + 1 })`,
     } as CSSProperties;
 
     return (

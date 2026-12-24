@@ -14,7 +14,7 @@ import light7 from './set/light-7.avif';
 import { isFrugal, whenIdle } from './when-idle';
 
 /** the 3d record as pictures, over the still one once all of them are here. css fades between them as the light goes */
-export const RecordedSet = ({ isLeaning }: RecordedSetProps) => {
+export const RecordedSet = () => {
   const [ isHere, setIsHere ] = useState(false);
 
   useEffect(() => {
@@ -22,7 +22,7 @@ export const RecordedSet = ({ isLeaning }: RecordedSetProps) => {
     let isGone = false;
     const load = async () => {
       await Promise.all(
-        appLights.map(({ src }) => {
+        lights.map(({ src }) => {
           const picture = new Image();
           picture.src = src;
 
@@ -42,10 +42,6 @@ export const RecordedSet = ({ isLeaning }: RecordedSetProps) => {
   if (!isHere) return null;
 
   const pictureListJSX = lights.map(({ src }, at) => {
-    const place = at - BEFORE;
-    const isApp = place >= 0 && place < appLights.length;
-    if (!isApp && !isLeaning) return null;
-
     return (
       // oxlint-disable-next-line nextjs/no-img-element
       <img
@@ -53,7 +49,7 @@ export const RecordedSet = ({ isLeaning }: RecordedSetProps) => {
         alt = ''
         height = { 420 }
         src = { src }
-        style = {{ '--place': place } as CSSProperties}
+        style = {{ '--place': at - BEFORE } as CSSProperties}
         width = { 780 }
       />
     );
@@ -62,12 +58,6 @@ export const RecordedSet = ({ isLeaning }: RecordedSetProps) => {
   return <div className = 'part-record-set'>{ pictureListJSX }</div>;
 };
 
-/** two places before the first app and two after the last: as far as the pointer leans the light */
+/** two places before the first app and two after the last: as far as the pointer and the sweep take the light */
 const BEFORE = 2;
 const lights = [ light0, light1, light2, light3, light4, light5, light6, light7 ];
-const appLights = lights.slice(BEFORE, -2);
-
-interface RecordedSetProps {
-  /** the light follows the pointer too */
-  isLeaning: boolean;
-}

@@ -52,7 +52,7 @@ const lookNames: Record<Look, string> = {
 };
 /** measured on a production build, lighthouse at phone speed */
 const costs: Record<Look, string> = {
-  set:   'Speed 97 of 100, 160 KB more',
+  set:   'Speed 98 of 100, 290 KB more',
   solid: 'Speed 100 of 100, 134 KB more',
   still: 'Speed 100 of 100, nothing more',
 };
