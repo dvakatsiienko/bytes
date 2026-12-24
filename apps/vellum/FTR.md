@@ -389,8 +389,8 @@
   - when it runs `vellum canvas <name> draw <repo> <file>`
   - then the drawing reads in the order of the lines, no arrow runs behind a part or along another one, each word stands by its own arrow, and at 1,440 by 900 the words are 11 px or more
   - and words alone over all the rest are its title: as wide as the drawing, 720 px at most, so a short one stays on one line, and a tidy leaves it so; in a column it is as wide as the parts it stands with
-  - and a line that can't be read, words too many for a part, a title of a section past 360 px, a word on an arrow past 160 px, or a name that exists is refused by its line or its part, with the limit, and nothing is saved; a path on an arrow goes on in the next line after a slash
-  - and an empty section, however it was made, has room for its first box: one too small grows round it
+  - and a line that can't be read, words too many for a part, a title of a section past 360 px, a word on an arrow past 160 px, or a name that exists is refused by its line or its part, with the limit, and nothing is saved; a path on an arrow goes on in the next line after a slash. a single edit that gives a section such a title, or an arrow such a word, is refused the same way
+  - and an empty section, however it was made, has room for its first box, a new one or one moved in: one too small grows round it, and is small again once that is undone, unless something there counts on the room by then. one a hand made small stays so in a tidy
   - decision: it draws once; from then on the canvas is the only truth and changes by single edits (clio, 2026-12-23)
 - ✅ what reads badly is named
   - when an agent runs `vellum canvas <name> check`
@@ -414,8 +414,8 @@
   - and with some or all of nine levels open and all in sight on 1,440 by 900, each title of the top view is 11 px or more: what stands beside the open ones is drawn larger for it, and has its own size back once they are closed
   - and Enter on a comment of a level's own title answers it and opens nothing, and his view stands still, after an agent's next edit too
   - and a dig while a board of the drawing is awake leaves that board where it was, once he lets it go
-  - and `picture` shows the levels closed, `picture <level>` that one open; `check` looks at them closed and open; in a drawing with levels a place on another part is refused, a part that leaves a level with no place gets a free one, and a level that stops being one moves what stands beside it aside, but never what a hand put there: then it is refused, «s1 needs the room where b5 stands», and so is an undo that would do it, till that part is moved or free
-  - and a dig is judged as a new drawing is: what `draw` refuses is refused with the same words, and nothing is saved; a fault that stood there before stops nothing
+  - and `picture` shows the levels closed, `picture <level>` that one open; `check` looks at them closed and open; in a drawing with levels a place on another part is refused, a part that leaves a level with no place gets a free one, and a level that stops being one moves what stands beside it aside, but never what a hand put there, nor what that lies on: with no room left it is refused, «s1 needs the room where b5 stands», and so is an undo that would do it, till that part is moved or free; asked once more with the part still there, the undo goes past it to the edit before
+  - and a dig is judged as a new drawing is: what `draw` refuses is refused with the same words, and nothing is saved; a fault that stood there before stops nothing, and a part the file only names, or whose own words it says again, keeps its size
   - decision: the file has the closed places alone, so opening writes nothing (clio, 2026-12-23)
 - ✅ a part says more once he picks it
   - makes: `about name: its words` in a parts file, or `--about` of a single edit

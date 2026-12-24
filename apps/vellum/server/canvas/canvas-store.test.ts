@@ -564,6 +564,43 @@ it('takes his own steps back one by one, past a part he moved after a resize', a
     }
 });
 
+it('tries a step again with a hand’s part out of its way, and goes past it when that one stays', async () => {
+  write(
+    '"b1": {"at":[36,56],"in":"s2","size":[300,72],"text":"in"},',
+    '"b2": {"at":[900,300],"size":[120,52],"text":"two"},',
+    '"b5": {"at":[900,900],"size":[120,52],"text":"five"},',
+    '"s2": {"at":[0,300],"size":[400,200],"text":"shop"},',
+  );
+  const store = open();
+  let count = 0;
+  const edit = async (by: string, asked: object) => {
+    count += 1;
+
+    return store.edit({ by, id: `e${ count }`, ...asked } as CanvasEdit);
+  };
+  const undo = { does: 'undo' };
+  const inWay = {
+    is:  'refused',
+    why: expect.stringMatching(/b2, or free it$/u) as string,
+  };
+  await edit('dima', { at: [ 900, 1000 ], does: 'move', part: 'b5' });
+  const level = { does: 'change', part: 's2', set: { level: true } };
+  await edit('dima', level);
+  await edit('clio', { at: [ 280, 300 ], does: 'move', part: 'b2' });
+  expect(await edit('dima', undo)).toMatchObject(inWay);
+  await edit('clio', { at: [ 900, 300 ], does: 'move', part: 'b2' });
+  expect(await edit('dima', undo)).toMatchObject({ is: 'saved', part: 's2' });
+
+  await edit('dima', level);
+  await edit('clio', { at: [ 280, 300 ], does: 'move', part: 'b2' });
+  expect(await edit('dima', undo)).toMatchObject(inWay);
+  expect(await edit('dima', undo)).toMatchObject({
+    is:  'refused',
+    why: expect.stringContaining('the next undo goes past it') as string,
+  });
+  expect(await edit('dima', undo)).toMatchObject({ is: 'saved', part: 'b5' });
+});
+
 it('takes back his resize alone, with an agent at work in the section since', async () => {
   write(
     '"b1": {"at":[60,80],"in":"s1","size":[120,52],"text":"one"},',

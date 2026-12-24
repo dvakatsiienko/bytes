@@ -29,6 +29,7 @@ import { closedSize, sizeFor, titleSize, titleTooLong } from './part-size.ts';
 import type { Shapes } from './part-size.ts';
 import { EMPTY, MARGIN, TITLE } from './place-parts.ts';
 import { resizeTo, sizeWithWords } from './resize.ts';
+import { isTornOnArrow } from './routes.ts';
 import { takenIn } from './take-in.ts';
 import { spotFor, tidyParts, tooLong } from './tidy.ts';
 
@@ -44,7 +45,7 @@ export const applyEdit = (
   highest: Highest,
   shapes: Shapes = new Map(),
 ): Applied => {
-  const long = longTitle(canvas, edit);
+  const long = longWords(canvas, edit);
   if (long !== undefined) return refused(long);
   const made = applyOne(canvas, edit, highest, shapes);
   // he may fill a level as far as he likes, and is told
@@ -68,19 +69,22 @@ const heldIn = (canvas: Canvas, level: string) =>
   [ ...canvas.values() ].filter((part) => isPlaced(part) && part.in === level)
     .length;
 
-/** a title an agent gives a section, new or anew; his own hand writes what it likes, as in a box */
-const longTitle = (canvas: Canvas, edit: NewWork) => {
+/** a title an agent gives a section, or a word it gives an arrow, new or anew; his own hand writes what it likes, as in a box */
+const longWords = (canvas: Canvas, edit: NewWork) => {
   if (edit.by === DIMA) return undefined;
-  if (edit.does === 'add')
-    return edit.kind === 'section'
-      ? titleTooLong('it', edit.part.text)
-      : undefined;
-  if (edit.does !== 'change' || kindOf(edit.part) !== 'section')
-    return undefined;
+  if (edit.does === 'add') return tooLongFor(edit.kind, 'it', edit.part.text);
+  if (edit.does !== 'change') return undefined;
   const { text } = edit.set;
 
   return typeof text === 'string' && text !== canvas.get(edit.part)?.text
-    ? titleTooLong(edit.part, text)
+    ? tooLongFor(kindOf(edit.part), edit.part, text)
+    : undefined;
+};
+const tooLongFor = (kind: Kind, name: string, text = '') => {
+  if (kind === 'section') return titleTooLong(name, text);
+
+  return kind === 'arrow' && isTornOnArrow(text)
+    ? sayFault({ is: 'word too long', parts: [ name ] })
     : undefined;
 };
 
@@ -183,21 +187,30 @@ const applyOne = (
       const held =
         at && edit.by === DIMA ? moved : unlessOnAnother(canvas, moved);
       if (at || 'refused' in moved) return held;
-      if (!('refused' in held) && !sticksOut(moved.canvas, id)) return held;
+      const isFirst =
+        into !== undefined && into !== part.in && heldIn(canvas, into) === 0;
+      // without levels one may stand beside its section, but the first in an empty one goes in
+      const isShown = !isFirst && ![ ...canvas.values() ].some(isLevel);
+      if (!('refused' in held) && (isShown || !sticksOut(moved.canvas, id)))
+        return held;
 
       // nobody said where, and there it would lie on another or beside its section: the next free spot
       const spot = unlessOnAnother(
         canvas,
-        putPart(canvas, id, {
-          ...rest,
-          at: spotFor(
-            new Map([ ...canvas ].filter(([ one ]) => one !== id)),
-            into,
-            part.size,
-            kindOf(id) === 'section',
-          ),
-          ...(into === undefined ? {} : { in: into }),
-        }),
+        withRoom(
+          canvas,
+          putPart(canvas, id, {
+            ...rest,
+            at: spotFor(
+              new Map([ ...canvas ].filter(([ one ]) => one !== id)),
+              into,
+              part.size,
+              kindOf(id) === 'section',
+            ),
+            ...(into === undefined ? {} : { in: into }),
+          }),
+          isFirst ? into : undefined,
+        ),
       );
 
       return 'refused' in spot
@@ -319,12 +332,13 @@ const applyOne = (
 export const applyUndo = (
   canvas: Canvas,
   part: string | undefined,
-  taken: readonly Change[],
+  all: readonly Change[],
   /** the parts that came or got another place after that edit */
   since: ReadonlySet<string> = new Set(),
 ): Applied => {
-  const sized = taken.find(({ isResize }) => isResize);
+  const sized = all.find(({ isResize }) => isResize);
   if (sized) return undoResize(canvas, sized, since);
+  const taken = withoutRoom(canvas, part, all, since);
 
   for (const { after, id } of taken) {
     const now = canvas.get(id);
@@ -406,6 +420,54 @@ export const applyUndo = (
       return made.has(id) || before === after ? [] : [{ after, before, id }];
     }),
   ]);
+};
+
+/**
+ * The first part of an empty section may have made it larger and moved what stands beside it. That goes back with the part, all of
+ * it or nothing: once another part sits in there, one of those stands otherwise or something else took a place of theirs, the room stays.
+ */
+const withoutRoom = (
+  canvas: Canvas,
+  part: string | undefined,
+  all: readonly Change[],
+  since: ReadonlySet<string>,
+): readonly Change[] => {
+  const first = all.find(({ id }) => id === part);
+  if (!first || !isPlaced(first.after)) return all;
+  const { in: section } = first.after;
+  const isFrom = isPlaced(first.before) ? first.before.in : undefined;
+  if (
+    section === undefined ||
+    section === isFrom ||
+    !all.some(({ id }) => id === section)
+  )
+    return all;
+  const placed = [ ...canvas ].flatMap(([ id, one ]) =>
+    isPlaced(one) && id !== part ? [ [ id, one ] as const ] : [],
+  );
+  const isCounted = all.some(({ after, before, id }) => {
+    if (id === part) return false;
+    const now = canvas.get(id);
+    if (!isPlaced(now) || !isPlaced(before) || !isPlaced(after)) return true;
+
+    return (
+      changedIn(before, after).some((field) => !isSameIn(field, now, after)) ||
+      placed.some(
+        ([ other, one ]) =>
+          since.has(other) &&
+          one.in === before.in &&
+          one.at.every(
+            (from, axis) =>
+              from < (before.at[ axis ] ?? 0) + (before.size[ axis ] ?? 0) &&
+              (before.at[ axis ] ?? 0) < from + (one.size[ axis ] ?? 0),
+          ),
+      )
+    );
+  });
+
+  return isCounted || placed.some(([ , one ]) => one.in === section)
+    ? [ first ]
+    : all;
 };
 
 /** a part in its new size, and what stands in it where it stood: its place is told from a corner that may have moved */
@@ -700,7 +762,8 @@ const withRoom = (
   const [ wide, high ] = openSize(made.canvas, section, around.text);
   const [ w, h ] = around.size;
   if (wide <= w && high <= h) return made;
-  const beside = besideGrown(canvas, section, [
+  // a part that comes from beside it stands there no more
+  const beside = besideGrown(made.canvas, section, [
     Math.max(w, wide),
     Math.max(h, high),
   ]);
@@ -708,7 +771,7 @@ const withRoom = (
 
   return done(canvas, made.part, [
     ...made.changes,
-    ...changesTo(canvas, beside.moved),
+    ...changesTo(made.canvas, beside.moved),
   ]);
 };
 const changesTo = (canvas: Canvas, moved: ReadonlyMap<string, Part>) =>
@@ -760,16 +823,11 @@ const unlessOnAnother = (
   return fault ? refused(`there ${ sayFault(fault) }`) : moved;
 };
 
-/** in a drawing with levels, where a part beside its closed level is seen by nobody */
+/** it stands beside what it sits in, or over its edge */
 const sticksOut = (canvas: Canvas, id: string) => {
   const part = canvas.get(id);
   const around = isPlaced(part) && part.in ? canvas.get(part.in) : undefined;
-  if (
-    !isPlaced(part) ||
-    !isPlaced(around) ||
-    ![ ...canvas.values() ].some(isLevel)
-  )
-    return false;
+  if (!isPlaced(part) || !isPlaced(around)) return false;
   const [[ x, y ], [ w, h ]] = [ part.at, part.size ];
 
   return (

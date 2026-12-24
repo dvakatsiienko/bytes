@@ -151,7 +151,7 @@ const sizeOf = (
   if (part.isLevel) return part.size;
   const isEmpty =
     part.inner.pinned.length + part.inner.rows.flat().length === 0;
-  const [ least, low ] = isEmpty ? EMPTY : [ 0, 0 ];
+  const [ least, low ] = isEmpty && !part.isPinned ? EMPTY : [ 0, 0 ];
 
   return [
     onGrid(Math.max(part.size[ 0 ], w + 2 * MARGIN, least)),
@@ -234,16 +234,20 @@ export interface Group {
   rows:   Part[][];
 }
 export interface Part {
-  id:        string;
-  inner?:    Group;
+  id:         string;
+  inner?:     Group;
   /** what it holds is away, so it is as large as it says and no larger */
-  isLevel?:  boolean;
+  isLevel?:   boolean;
+  /** a hand gave it its size: with nothing in it, it stays as small as that */
+  isPinned?:  boolean | undefined;
   /** a picture is in it: it is never made as high as what stands beside it */
-  isShaped?: boolean | undefined;
+  isShaped?:  boolean | undefined;
+  /** no size holds its words, so it has none by them */
+  isTooLong?: boolean;
   /** by its words alone; a section is at least as large as its title */
-  size:      Pair;
+  size:       Pair;
   /** for words with nothing round them: their size where they may be as wide as `most` */
-  titleIn?:  ((most: number) => Pair) | undefined;
+  titleIn?:   ((most: number) => Pair) | undefined;
 }
 export interface Place {
   at:   Pair;

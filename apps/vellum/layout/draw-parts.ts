@@ -14,7 +14,7 @@ import type { Shapes } from './part-size.ts';
 import { readPartsFile } from './parts-file.ts';
 import type { Item, PartsFile, Tree } from './parts-file.ts';
 import { placeParts } from './place-parts.ts';
-import type { Group, Pair, Part } from './place-parts.ts';
+import type { Group, Part } from './place-parts.ts';
 import { tooLong } from './tidy.ts';
 
 /** a parts file as a whole new drawing: every part with an id, a place and a size, or what stands in its way. `highest` is the highest number of each kind a drawing of this name ever gave */
@@ -62,23 +62,23 @@ export const numbered = (
   };
   const wrong: string[] = [];
 
-  const sizeOf = (item: Item): Pair => {
+  const sizeOf = (item: Item): Pick<Part, 'isTooLong' | 'size'> => {
     const { inner, isLevel, kind, name, text: words } = item;
     // one that stands there so already stays
+    const isThere = known.get(name) === words;
     const long =
-      kind === 'section' && known.get(name) !== words
-        ? titleTooLong(name, words)
-        : undefined;
+      kind === 'section' && !isThere ? titleTooLong(name, words) : undefined;
     if (long !== undefined) wrong.push(`line ${ item.index + 1 }: ${ long }`);
-    if (isLevel) return closedSize(words);
-    if (kind === 'section' || inner) return titleSize(words);
+    if (isLevel) return { size: closedSize(words) };
+    if (kind === 'section' || inner) return { size: titleSize(words) };
     const sized = sizeFor(kind, item, shapes);
-    if ('size' in sized) return sized.size;
-    wrong.push(
-      `line ${ item.index + 1 }: ${ tooLong(name, item.look ?? kind, sized.lines) }`,
-    );
+    if ('size' in sized) return sized;
+    if (!isThere)
+      wrong.push(
+        `line ${ item.index + 1 }: ${ tooLong(name, item.look ?? kind, sized.lines) }`,
+      );
 
-    return [ 0, 0 ];
+    return { isTooLong: true, size: [ 0, 0 ] };
   };
   const groupOf = (tree: Tree, section?: string): Group => ({
     flow:   tree.flow,
@@ -94,7 +94,7 @@ export const numbered = (
           return {
             id,
             isShaped: shapes.has(item.board ?? ''),
-            size:     sizeOf(item),
+            ...sizeOf(item),
             titleIn:
               item.kind === 'text' ? (most) => overAll(item, most) : undefined,
             ...(item.inner ? { inner: groupOf(item.inner, id) } : {}),

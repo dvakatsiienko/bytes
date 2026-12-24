@@ -41,6 +41,8 @@ const lineSchema = z.discriminatedUnion('kind', [
     dug:     dug.optional(),
     /** which drawing of this name it was made on; none in a line from before that was said */
     drawing: z.number().optional(),
+    /** a hand's part is in the way of this undo: it is told once more before the next one goes past */
+    isInWay: z.literal(true).optional(),
     kind:    z.literal('edit'),
     /** the parts that stayed, when it took the last one that told which drawing it is */
     left:    z.array(partId).optional(),
@@ -128,6 +130,7 @@ export const readEdits = async (path: string): Promise<EditLog> => {
         changes,
         drawing,
         dug: made,
+        isInWay,
         left,
         part,
         refused,
@@ -141,6 +144,7 @@ export const readEdits = async (path: string): Promise<EditLog> => {
         changes,
         drawing,
         dug: made,
+        isInWay,
         left,
         part,
         seq,
@@ -201,14 +205,16 @@ export const givenBut = (edits: Edits, seen: Highest, id?: string) =>
 
 /**
  * The edit an undo or a redo means. An undo with no name takes the last one of whoever asks that still stands; one that could not be
- * taken back was told of once and is stepped over. A redo takes the last undo back, until its writer makes something new.
+ * taken back was told of once and is stepped over, and one with a hand's part in its way was told of twice. A redo takes the last undo back, until its writer makes something new.
  */
 export const undoableFor = (
   edits: Edits,
   asked: Extract<CanvasEdit, { does: 'redo' | 'undo' }>,
   /** which drawing is in the file: git can bring another one of the name back at any time */
   { canvas, drawing }: { canvas: Canvas; drawing: number },
-): { found: Edit } | { isEmpty?: true; refused: string } => {
+):
+  | { found: Edit; wasRefused: boolean }
+  | { isEmpty?: true; refused: string } => {
   const all = [ ...edits.values() ].filter((edit) => edit.asked.id !== asked.id);
   const isOfOther = (edit: Edit) => {
     if (edit.isOfOld) return true;
@@ -256,8 +262,9 @@ export const undoableFor = (
       ...(takers.get(edit.asked.id) ?? []).map(standsSince),
     );
   const mine = all.filter(({ asked: { by } }) => by === asked.by);
-  const isSteppedOver = (edit: Edit) =>
-    mine.some(
+  /** the steps back that meant it and were refused since it stands */
+  const refusals = (edit: Edit) =>
+    mine.filter(
       (one) =>
         one.is === 'dropped' &&
         !one.canAgain &&
@@ -265,6 +272,13 @@ export const undoableFor = (
         all.indexOf(one) > standsSince(edit) &&
         !('edit' in one.asked && one.asked.edit !== undefined),
     );
+  // the first one with a hand's part in its way is not the last word on it
+  const isSteppedOver = (edit: Edit) =>
+    refusals(edit).some(({ isInWay }) => !isInWay);
+  const foundAs = (found: Edit) => ({
+    found,
+    wasRefused: refusals(found).length > 0,
+  });
   const isNext = (edit: Edit) =>
     hasDone(edit) && !isOfOther(edit) && !isBack(edit) && !isSteppedOver(edit);
 
@@ -277,7 +291,7 @@ export const undoableFor = (
       .findLast((edit) => isUndo(edit) && isNext(edit));
 
     return found
-      ? { found }
+      ? foundAs(found)
       : {
           isEmpty: true,
           refused: `there is no undo of ${ yours(asked.by) } to take back`,
@@ -289,7 +303,7 @@ export const undoableFor = (
     );
 
     return found
-      ? { found }
+      ? foundAs(found)
       : {
           isEmpty: true,
           refused: `there is no edit of ${ yours(asked.by) } left to undo`,
@@ -302,7 +316,7 @@ export const undoableFor = (
 
   return isBack(found)
     ? { refused: `${ asked.edit } was undone already` }
-    : { found };
+    : foundAs(found);
 };
 
 /** an agent that gave no name to its edits says one now, and finds none */
@@ -345,6 +359,7 @@ export interface NewEdit {
   changes:  readonly Change[];
   drawing?: number | undefined;
   dug?:     Dug | undefined;
+  isInWay?: true | undefined;
   left?:    readonly string[] | undefined;
   part?:    string | undefined;
   undoes?:  string | undefined;

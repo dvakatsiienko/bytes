@@ -36,10 +36,19 @@ if (new Set(repos.map((repo) => basename(repo))).size < repos.length)
 
 // before anything is read or written there
 const data = dataDirOf();
-const held =
-  data === undefined
-    ? undefined
-    : holdFolder(data, { pid: process.pid, url: `http://localhost:${ port }` });
+const hold = (dir: string) => {
+  try {
+    return holdFolder(dir, {
+      pid: process.pid,
+      url: `http://localhost:${ port }`,
+    });
+  } catch (error) {
+    return stop(
+      `the drawings' folder ${ dir } can't be written: ${ (error as Error).message }`,
+    );
+  }
+};
+const held = data === undefined ? undefined : hold(data);
 if (held && 'heldBy' in held)
   stop(
     `the drawings' folder ${ data } is held by ${ held.heldBy }, and two servers would lose each other's edits: use that one, or set VELLUM_DATA to a folder of its own`,

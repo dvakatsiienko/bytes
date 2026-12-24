@@ -141,8 +141,9 @@ const tidyOnce = (
 
       return {
         id,
-        inner:   groupOf(id),
-        isLevel: isLevel(part),
+        inner:    groupOf(id),
+        isLevel:  isLevel(part),
+        isPinned: part.pin,
         // tidied alone it keeps its line with what stands beside it
         size:
           part.pin || id === section

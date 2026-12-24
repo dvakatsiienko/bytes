@@ -85,12 +85,13 @@ export const digParts = (
 
   let isLaid = gone.size > 0;
   const sizeWith = ({ id, kind }: Numbered, size: Pair): Pair => {
-    const [ w, h ] = sizesIn(group).get(id) ?? size;
+    const sized = sizesIn(group).get(id);
+    if (!sized) return size;
 
     // what it holds is there still
     return kind === 'section'
-      ? [ Math.max(w, size[ 0 ]), Math.max(h, size[ 1 ]) ]
-      : [ w, h ];
+      ? [ Math.max(sized[ 0 ], size[ 0 ]), Math.max(sized[ 1 ], size[ 1 ]) ]
+      : sized;
   };
   const abouts = new Map(file.abouts.map((one) => [ one.name, one.text ]));
 
@@ -110,13 +111,13 @@ export const digParts = (
       ...(section === undefined ? {} : { in: section }),
       ...(pin ? { pin } : {}),
     };
-    const isCut = isCutAt(item.kind, said, size);
-    isLaid ||= isCut;
-    next.set(item.id, {
-      ...said,
-      at,
-      size: isCut ? sizeWith(item, size) : size,
-    });
+    // a line with its name alone says nothing new of it
+    const sized =
+      !item.isByName && isCutAt(item.kind, said, size)
+        ? sizeWith(item, size)
+        : size;
+    isLaid ||= sized.join() !== size.join();
+    next.set(item.id, { ...said, at, size: sized });
   }
 
   // one that ran that way is said anew, and a second one of the file is a second one
@@ -266,8 +267,8 @@ const sizesIn = ({ rows }: Group): ReadonlyMap<string, Pair> =>
   new Map(
     rows
       .flat()
-      .flatMap(({ id, inner, size }) => [
-        [ id, size ] as const,
+      .flatMap(({ id, inner, isTooLong, size }) => [
+        ...(isTooLong ? [] : [ [ id, size ] as const ]),
         ...(inner ? sizesIn(inner) : []),
       ]),
   );

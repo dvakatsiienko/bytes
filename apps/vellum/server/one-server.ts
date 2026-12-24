@@ -12,12 +12,13 @@ export const holdFolder = (dir: string, holder: Holder): Held => {
   const says = join(dir, 'server.json');
   const lock = new DatabaseSync(join(dir, 'server.lock'), { timeout: 0 });
   try {
-    lock.exec('BEGIN EXCLUSIVE');
+    // the kind of lock that is taken in one step: of two servers that start at once, one always has it
+    lock.exec('BEGIN IMMEDIATE');
   } catch (error) {
     lock.close();
     if ((error as { errcode?: number }).errcode !== BUSY) throw error;
 
-    return { heldBy: holderIn(says) };
+    return { heldBy: holderOnce(says) };
   }
   locks.add(lock);
   writeFileSync(says, `${ JSON.stringify(holder) }\n`);
@@ -34,14 +35,27 @@ const locks = new Set<DatabaseSync>();
 /** sqlite's word for a lock somebody else has */
 const BUSY = 5;
 
-/** it may be the one before, for the moment between the lock and this line */
-const holderIn = (path: string): string => {
-  try {
-    const { pid, url } = JSON.parse(readFileSync(path, 'utf8')) as Holder;
+/** who has it says so a moment after it took the lock: until then the file names the one before, or nobody */
+const holderOnce = (path: string): string => {
+  for (let looks = 0; looks < LOOKS; looks += 1) {
+    const holder = holderIn(path);
+    if (holder) return `the server at ${ holder.url }, pid ${ holder.pid }`;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, LOOK_MS);
+  }
 
-    return `the server at ${ url }, pid ${ pid }`;
+  return 'another server';
+};
+const LOOKS = 20;
+const LOOK_MS = 25;
+const holderIn = (path: string): Holder | undefined => {
+  try {
+    const holder = JSON.parse(readFileSync(path, 'utf8')) as Holder;
+    // throws when no such process runs
+    process.kill(holder.pid, 0);
+
+    return holder;
   } catch {
-    return 'another server';
+    return undefined;
   }
 };
 
