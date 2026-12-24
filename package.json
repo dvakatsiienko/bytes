@@ -69,7 +69,7 @@
     "prettier": "3.10.3",
     "prettier-config-polished": "workspace:*",
     "prettier-plugin-tailwindcss": "0.8.1",
-    "rimraf": "6.1.5",
+    "rimraf": "6.1.6",
     "tailwindcss": "4.3.5",
     "tinycolor2": "1.6.0",
     "tsx": "4.23.16",
