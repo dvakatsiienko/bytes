@@ -12,7 +12,8 @@ const Piece = (props: WordsProps) => {
   const [ , words, href ] = /^\[(.+)\]\((.+)\)$/.exec(props.text) ?? [];
   if (words && href) return <OutLink href = { href }>{ words }</OutLink>;
   if (props.text.startsWith('**'))
-    return <strong className = 'font-semibold'>{ props.text.slice(2, -2) }</strong>;
+    // no `strong`: chrome tags one in a pdf with a name readers don't know, and they drop its words
+    return <b className = 'font-semibold'>{ props.text.slice(2, -2) }</b>;
 
   return props.text;
 };

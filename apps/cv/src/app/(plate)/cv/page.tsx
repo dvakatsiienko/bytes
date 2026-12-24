@@ -38,7 +38,7 @@ export default function CvPage() {
       <p
         key = { skill.label }
         className = 'part-prose text-[length:calc(8.4*var(--pt))]'>
-        <strong className = 'font-semibold'>{ skill.label }:</strong> { skill.text }
+        <b className = 'font-semibold'>{ skill.label }:</b> { skill.text }
       </p>
     );
   });

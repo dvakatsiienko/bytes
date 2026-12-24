@@ -40,10 +40,6 @@ nextjs-portal {
     color: var(--link);
   }
 
-  & strong {
-    font-weight: 600;
-  }
-
   & h1 {
     font-size: 19pt;
     line-height: 1.1;
@@ -66,7 +62,7 @@ nextjs-portal {
 
     & .paper-shape {
       align-self: flex-start;
-      margin-top: 0.13em;
+      margin-top: 0.079em;
     }
 
     & .paper-shape:first-child {
@@ -77,6 +73,7 @@ nextjs-portal {
       flex: 1;
       align-self: flex-end;
       height: 4.7pt;
+      margin-bottom: 0.4pt;
       margin-left: 3pt;
       border: solid #bbb8b0;
       border-width: 0.5pt 0.5pt 0 0;
@@ -187,7 +184,7 @@ nextjs-portal {
   font-size: 8.4pt;
   line-height: 1;
 
-  & strong {
+  & b {
     color: #17171a;
     font-weight: 700;
   }

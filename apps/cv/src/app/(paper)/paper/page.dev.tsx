@@ -43,7 +43,7 @@ export default function PaperPage() {
 
     return (
       <p key = { skill.label }>
-        <strong>{ skill.label }:</strong> { skill.text }
+        <b className = 'font-semibold'>{ skill.label }:</b> { skill.text }
       </p>
     );
   });
@@ -111,7 +111,7 @@ export default function PaperPage() {
         { /* read first: a program glues the last line of a sheet to the first of the next, and then the first job of this one to the job before it */ }
         <p className = 'paper-number'>2 / 2</p>
         <p className = 'paper-again'>
-          <strong>{ content.name }</strong> <i>/</i> { content.role }
+          <b>{ content.name }</b> <i>/</i> { content.role }
         </p>
         <div className = 'paper-columns'>
           <div data-side = 'main'>

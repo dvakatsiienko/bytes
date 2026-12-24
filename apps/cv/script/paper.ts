@@ -41,8 +41,12 @@ const dir = mkdtempSync(join(tmpdir(), 'cv-paper-'));
 const problems: string[] = [];
 // a run that is stopped takes its server and its folder with it
 let stopServer = () => {};
+// `next dev` writes its own folder into this tracked file
+const NEXT_ENV = join(APP, 'next-env.d.ts');
+const nextEnv = readFileSync(NEXT_ENV);
 const clean = () => {
   stopServer();
+  writeFileSync(NEXT_ENV, nextEnv);
   rmSync(dir, {
     force:      true,
     maxRetries: 5,
@@ -113,9 +117,9 @@ function keep(drawn: { pdf: string; picture: string }) {
 
 /** both sheets as pixels: a colour, a logo or a line that moved shows here, the hour of the print does not */
 function looks(pdf: string) {
-  return execFileSync('pdftoppm', [ '-r', '60', pdf ], {
+  return execFileSync('pdftoppm', [ '-r', '150', pdf ], {
     encoding:  'latin1',
-    maxBuffer: 32 * 1024 * 1024,
+    maxBuffer: 64 * 1024 * 1024,
   });
 }
 
@@ -148,16 +152,18 @@ function read(pdf: string) {
     );
   }
 
-  const links = new Set(
-    [ ...run('pdfinfo', '-url', pdf).matchAll(/(?:https|mailto):\S+/g) ].map(
-      ([ link ]) => bareEnd(link),
-    ),
-  );
-  const wantedLinks = new Set(paperLinks(content).map(bareEnd));
-  const missing = [ ...wantedLinks ].filter((link) => !links.has(link));
-  if (missing.length > 0) found.push(`links lost: ${ missing.join(', ') }`);
-  if (links.size > wantedLinks.size)
-    found.push('it has a link the content does not');
+  // one after another as they stand; an address broken over two lines is there twice
+  const links = [
+    ...run('pdfinfo', '-url', pdf).matchAll(/(?:https|mailto):\S+/g),
+  ]
+    .map(([ link ]) => bareEnd(link))
+    .filter((link, index, all) => link !== all[ index - 1 ]);
+  const wantedLinks = paperLinks(content).map(bareEnd);
+  const wrong = wantedLinks.findIndex((link, index) => link !== links[ index ]);
+  if (wrong >= 0 || links.length !== wantedLinks.length)
+    found.push(
+      `link ${ wrong + 1 } leads to ${ links[ wrong ] }, expected ${ wantedLinks[ wrong ] }`,
+    );
 
   const lowest = Math.max(
     ...[

@@ -51,25 +51,26 @@ export const paperWords = (
   ];
 };
 
-/** every address the pdf leads to */
+/** every address the pdf leads to, in the order they are read */
 export const paperLinks = (content: Content) => {
-  const texts = [
-    ...[ ...content.experience, ...content.earlier ].flatMap((job) => [
-      ...(job.bullets ?? []),
-      job.note ?? '',
-    ]),
-    ...content.education.map((school) => school.note ?? ''),
-  ].join('\n');
+  const inText = (...texts: (string | undefined)[]) =>
+    texts.flatMap((text = '') =>
+      [ ...text.matchAll(/\]\((.+?)\)/g) ].flatMap(([ , url ]) => url ?? []),
+    );
 
   return [
     `mailto:${ content.email }`,
-    content.site,
     ...content.links.map((link) => link.url),
-    ...[ ...content.experience, ...content.earlier ].flatMap(
-      (job) => job.companies?.map((company) => company.url) ?? job.url ?? [],
-    ),
-    ...content.education.flatMap((school) => school.url ?? []),
-    ...[ ...texts.matchAll(/\]\((.+?)\)/g) ].flatMap(([ , url ]) => url ?? []),
+    content.site,
+    ...[ ...content.experience, ...content.earlier ].flatMap((job) => [
+      ...(job.companies?.map((company) => company.url) ??
+        [ job.url ?? [] ].flat()),
+      ...inText(job.note, ...(job.bullets ?? [])),
+    ]),
+    ...content.education.flatMap((school) => [
+      ...[ school.url ?? [] ].flat(),
+      ...inText(school.note),
+    ]),
   ];
 };
 
