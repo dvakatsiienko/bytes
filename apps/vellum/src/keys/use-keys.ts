@@ -52,12 +52,13 @@ export const listenForKeys = () => {
 
 /** what a key press is, for whoever asks: the letter whatever his layout, and what had the focus */
 const pressOf = (event: KeyboardEvent): Press => ({
-  hasAlt:     event.altKey,
-  hasCommand: event.metaKey || event.ctrlKey,
-  hasShift:   event.shiftKey,
-  isAgain:    event.repeat,
-  key:        letterOf(event),
-  on:         placeOf(event.target),
+  hasAlt:      event.altKey,
+  hasCommand:  event.metaKey || event.ctrlKey,
+  hasShift:    event.shiftKey,
+  isAgain:     event.repeat,
+  isUnderHint: document.querySelector('[data-slot=tooltip-content]') !== null,
+  key:         letterOf(event),
+  on:          placeOf(event.target),
 });
 const placeOf = (target: EventTarget | null): Press[ 'on' ] => {
   if (!(target instanceof Element)) return 'page';

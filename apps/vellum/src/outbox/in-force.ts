@@ -183,7 +183,9 @@ const isNewTo =
 const isSend = (before: Laid, after: Laid, press: Press) => {
   if (press.call === 'send') return true;
   if (press.call !== 'answer' || !after.asks) return false;
-  const { id, isRoundKept, sendNow } = press.body;
+  const { id, isReady, isRoundKept, sendNow } = press.body;
+  // a pick that brings back what the designer has is no tick
+  if (!isReady) return false;
   const [ was, is ] = [ before, after ].map(({ asks }) =>
     asks?.find((ask) => ask.id === id),
   );

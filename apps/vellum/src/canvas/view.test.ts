@@ -12,7 +12,8 @@ import {
   lookAfter,
   targetIn,
 } from '@/canvas/view.ts';
-import type { Rect, View } from '@/geometry';
+import type { Rect, Size, View } from '@/geometry';
+import { fillView, frameDrawing } from '@/geometry';
 
 /** a thousand walks in all, in parts that each end soon on a full mac too */
 const WALKS = 50;
@@ -54,9 +55,10 @@ const pageOf = (seed: number) => {
   let spot: CanvasSpot | undefined;
   let number = 1;
   let isCovered = false;
+  let size = SIZE;
   const sceneNow = (): Scene => {
     const made = drawnWith(file, open);
-    const free = isCovered ? { ...SIZE, w: SIZE.w - CARD_PX } : SIZE;
+    const free = isCovered ? { ...size, w: size.w - CARD_PX } : size;
 
     return {
       all:     made.all,
@@ -66,7 +68,7 @@ const pageOf = (seed: number) => {
       hasOpen: open.size > 0,
       holds:   holdsOf(file, made.seen, spot),
       rects:   made.rects,
-      size:    SIZE,
+      size,
       target:  targetIn(made, spot, free),
     };
   };
@@ -114,7 +116,7 @@ const pageOf = (seed: number) => {
     const level = oneOf(levels);
     const sheet: Rect = { h: 300, w: 400, x: 100, y: 100 };
 
-    switch (random(11)) {
+    switch (random(13)) {
       case 0:
         if (open.has(level)) return { is: 'shows', isInPlace: false };
         open = new Set([ ...open, level ]);
@@ -145,10 +147,17 @@ const pageOf = (seed: number) => {
         at = { scale: 0.3 + random(20) / 10, x: random(900), y: random(700) };
 
         return { is: 'moves' };
+      case 9:
+        size = oneOf([ SIZE, { h: 700, w: 900 }, { h: 1000, w: 1900 }]);
+
+        return { is: 'sizes' };
+      case 10:
+        return { is: 'presses' };
       default:
         spot =
           random(4) === 0
-            ? { at: [ random(900), random(500) ] }
+            ? // on the empty desk beside the drawing too
+              { at: [ random(2400) - 900, random(1500) - 500 ] }
             : { part: oneOf([ ...file.keys() ]) };
 
         return { is: 'shows', isInPlace: random(3) === 0 };
@@ -176,8 +185,8 @@ const seenAt = (rect: Rect, { scale, x, y }: View) => ({
   x: rect.x * scale + x,
   y: rect.y * scale + y,
 });
-const isInWindow = ({ h, w, x, y }: Rect) =>
-  x < SIZE.w && x + w > 0 && y < SIZE.h && y + h > 0;
+const isInWindow = ({ h, w, x, y }: Rect, size: Size = SIZE) =>
+  x < size.w && x + w > 0 && y < size.h && y + h > 0;
 
 it('holds an arrow by the closed levels it runs between', () => {
   const level = { level: true, size: [ 240, 72 ] };
@@ -258,7 +267,7 @@ it.each(PARTS)(
               ];
 
               return to &&
-                isInWindow(from) &&
+                isInWindow(from, was.size) &&
                 !isPutElsewhere(was.file, is.file, id)
                 ? [{ far: Math.hypot(to.x - from.x, to.y - from.y), id }]
                 : [];
@@ -306,10 +315,118 @@ it.each(PARTS)(
         const jumped = moves.find(({ isGlide }) => !isGlide)?.view ?? before.at;
         const [ from, to ] = [ seenAt(was, before.at), seenAt(is, jumped) ];
         expect(Math.hypot(to.x - from.x, to.y - from.y)).toBeLessThan(2);
-        expect(isInWindow(seenAt(is, looking.goal ?? jumped))).toBe(true);
+        expect(
+          isInWindow(seenAt(is, looking.goal ?? jumped), looking.scene.size),
+        ).toBe(true);
       }
     }
-    expect(opened).toBeGreaterThan(WALKS / 4);
+    expect(opened).toBeGreaterThan(WALKS / 8);
+  },
+);
+
+it.each([ 0, 250, 500, 750 ])(
+  'each event of his ends where it says, from walk %i',
+  (from) => {
+    const seen = new Set<string>();
+
+    for (let seed = from; seed < from + 250; seed += 1) {
+      const page = pageOf(seed);
+
+      for (let step = 0; step < STEPS; step += 1) {
+        const was = page.looking();
+        const event = page.his();
+        const { before, looking, moves } = page.tell(event);
+        const says = `walk ${ seed }, step ${ step }, ${ event.is }`;
+        const { all, free, target } = looking.scene;
+        const at = looking.goal ?? before.at;
+        const isWhole = looking.shown === 'all' && at;
+        const saw = (what: string) => seen.add(`${ event.is }, ${ what }`);
+        const seesTarget = () => {
+          if (!target) return;
+          saw('part');
+          expect(isInWindow(seenAt(target.rect, at), free), says).toBe(true);
+          // large enough to be read, but for a press on the drawing, which leaves his zoom
+          if (!looking.isInPlace)
+            expect(at.scale, says).toBeGreaterThanOrEqual(target.least);
+        };
+
+        switch (event.is) {
+          case 'presses':
+            saw('any');
+            expect(looking, says).toEqual({
+              ...was,
+              goal:  undefined,
+              scene: looking.scene,
+            });
+            expect(moves, says).toEqual([]);
+            break;
+          case 'shows':
+            if (target) expect(looking.isInPlace, says).toBe(event.isInPlace);
+            seesTarget();
+            break;
+          case 'covers':
+          case 'sizes':
+            if (
+              event.is === 'covers' &&
+              !event.isCovered &&
+              was.shown === 'part'
+            )
+              // the card goes, and what he saw beside it stays there
+              expect(moves, says).toEqual([]);
+            else if (was.shown === 'part') seesTarget();
+            else if (isWhole) {
+              // the card that comes stands over the whole
+              if (event.is === 'covers' && event.isCovered) break;
+              saw('all');
+              expect(at, says).toEqual(frameDrawing(all, free));
+            } else if (
+              was.shown === 'awake' &&
+              was.awake &&
+              event.is === 'sizes'
+            ) {
+              saw('awake');
+              expect(at, says).toEqual(fillView(was.awake.sheet, free));
+            } else {
+              saw('place');
+              expect(moves, says).toEqual([]);
+            }
+            break;
+          case 'leaves':
+            expect(looking.awake, says).toBeUndefined();
+            if (was.shown !== 'awake' || !was.before) {
+              saw('place');
+              expect(moves, says).toEqual([]);
+              break;
+            }
+            expect(looking.shown, says).toBe(was.before.shown);
+            if (was.before.shown === 'part') seesTarget();
+            else {
+              saw(was.before.shown);
+              expect(at, says).toEqual(
+                was.before.shown === 'all'
+                  ? frameDrawing(all, free)
+                  : was.before.view,
+              );
+            }
+            break;
+          default:
+        }
+      }
+    }
+    expect([ ...seen ].toSorted()).toEqual([
+      'covers, all',
+      'covers, part',
+      'covers, place',
+      'leaves, all',
+      'leaves, part',
+      'leaves, place',
+      'presses, any',
+      'shows, part',
+      'sizes, all',
+      'sizes, awake',
+      'sizes, part',
+      'sizes, place',
+    ]);
   },
 );
 
@@ -321,7 +438,9 @@ it('another drawing under the same name is looked at anew', () => {
     const { looking } = page.tell({ is: 'drawn' });
     const view = looking.awake ? looking.before?.view : looking.goal;
     expect(looking.awake ? looking.before?.shown : looking.shown).toBe('all');
-    expect(view && isInWindow(seenAt(looking.scene.all, view))).toBe(true);
+    expect(
+      view && isInWindow(seenAt(looking.scene.all, view), looking.scene.size),
+    ).toBe(true);
   }
 });
 

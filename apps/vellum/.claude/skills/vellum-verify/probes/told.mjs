@@ -1,4 +1,4 @@
-// told.mjs heard|away|hands|tabs <port> <job> <pid> <session> — what the page says of a tick and a send against what the server says, while a
+// told.mjs heard|away|hands|back|tabs <port> <job> <pid> <session> — what the page says of a tick and a send against what the server says, while a
 // press is on its way, refused, or landed and not read back, by real presses. One `✅` or `🐞` line a check, the pid of the server last.
 import { spawnSync } from 'node:child_process';
 import {
@@ -13,7 +13,9 @@ import { app, drive } from './drive.mjs';
 
 const [ part, port, job, first, session ] = process.argv.slice(2);
 if (!(port && job && first && session)) {
-  console.error('told: heard|away|hands|tabs <port> <job> <pid> <session>');
+  console.error(
+    'told: heard|away|hands|back|tabs <port> <job> <pid> <session>',
+  );
   process.exit(2);
 }
 const {
@@ -409,6 +411,105 @@ const parts = {
       says === 'waits for its pin' && bar.includes('1 waits for its pin'),
       says,
       bar.slice(-300),
+    );
+  },
+
+  async back() {
+    const cli = (...args) =>
+      spawnSync('node', [ 'cli/vellum.ts', ...args ], {
+        cwd:      app,
+        encoding: 'utf8',
+        timeout:  6000,
+      }).stdout;
+    const ask = async () =>
+      (await view()).asks.find(({ id }) => id === 'ask-1');
+    await write('answer', { id: 'ask-1', isReady: true, note: '', pick: 0 });
+    await write('send', {});
+    cli('wait', job);
+    const [ his ] = tabs();
+    ab('tab', 'new', `${ page }/ask/1`);
+    const other = tabs().find((tab) => tab !== his);
+    const both = async () => {
+      const said = [];
+
+      for (const tab of [ other, his ]) {
+        ab('tab', tab);
+        ab('wait', '[data-open] [data-tick]');
+        await rest(900);
+        said.push({ panel: panel(), ...sender() });
+      }
+
+      return said;
+    };
+
+    for (const stand of [ 'read', 'applied' ]) {
+      if (stand === 'applied') cli('mark', job, 'ask-1@1', 'applied', 'v2');
+      await until(ask, (one) => one.stand === stand);
+      ab('tab', his);
+      await go('/ask/1', '[data-open] [data-tick]');
+      const before = await both();
+      key('2');
+      await until(ask, (one) => one.stand === 'taken back');
+      const poked = await both();
+      key('1');
+      await until(ask, (one) => one.stand === stand);
+      const after = await both();
+      await go('/ask/1', '[data-open] [data-tick]');
+      const reloaded = await both();
+      const same = (one) => JSON.stringify(one) === JSON.stringify(before);
+      const printed = cli('wait', job);
+      check(
+        `another option on an answer that is ${ stand }, then the old one: it stands as before in both tabs and after a reload, nothing to send, and no \`wait\` hears of it`,
+        poked.every(
+          ({ isOff, panel: text }) =>
+            text.includes('changed, not ticked') || !isOff,
+        ) &&
+          !same(poked) &&
+          before.every(({ isOff }) => isOff) &&
+          same(after) &&
+          same(reloaded) &&
+          !printed.includes('taken back') &&
+          sends() === 1,
+        before,
+        poked,
+        after,
+        reloaded,
+        printed,
+      );
+    }
+
+    // words typed and rubbed out are nothing new, words that stay are kept
+    const before = await both();
+    const line = '[data-open] textarea';
+    key('2');
+    await until(ask, (one) => one.stand === 'taken back');
+    ab('focus', line);
+    ab('keyboard', 'type', 'x');
+    ab('press', 'Backspace');
+    js(() => document.activeElement?.blur());
+    key('1');
+    await until(ask, (one) => one.stand === 'applied');
+    const rubbed = await both();
+    ab('focus', line);
+    ab('keyboard', 'type', 'but thinner');
+    js(() => document.activeElement?.blur());
+    await rest(500);
+    key('2');
+    await until(ask, (one) => one.stand === 'taken back');
+    key('1');
+    await rest(900);
+    const kept = js((one) => document.querySelector(one)?.value, line);
+    const words = panel();
+    check(
+      'a word typed and rubbed out leaves it settled; words that stay are kept and wait for the tick',
+      JSON.stringify(rubbed) === JSON.stringify(before) &&
+        kept === 'but thinner' &&
+        words.includes('not ticked') &&
+        sends() === 1,
+      before,
+      rubbed,
+      kept,
+      words,
     );
   },
 

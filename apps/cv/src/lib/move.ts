@@ -16,9 +16,8 @@ export const move = async (
   )
     return;
 
-  const { duration, isKept, ...rest } = how;
+  const { duration, ...rest } = how;
   await animate(part, keyframes, { ...rest, duration: duration / 1000 });
-  if (isKept) return;
   // motion leaves its last frame as an inline style; the next state of the part is css's again
   if (part instanceof HTMLElement || part instanceof SVGElement)
     for (const name of Object.keys(keyframes))
@@ -34,7 +33,5 @@ interface Move {
   /** in ms, 200 at most */
   duration:       number;
   ease:           'easeOut' | 'linear' | readonly [number, number, number, number];
-  /** where it came to is the part's own place from now on */
-  isKept?:        boolean;
   pseudoElement?: string;
 }

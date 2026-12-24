@@ -13,6 +13,10 @@ export const actOf = (press: Press, now: Now): Act | undefined => {
 
 const dialog: Taker = ({ on }) => (on === 'dialog' ? 'its own' : undefined);
 
+/** Esc puts a hint away, which hears of it after us */
+const hint: Taker = ({ isUnderHint, key }) =>
+  isUnderHint && key === 'Escape' ? 'its own' : undefined;
+
 /** `?` shows the keys and puts them away; Esc is for them, and for nothing under them, a line too */
 const shownKeys: Taker = ({ hasCommand, isAgain, key, on }, { keys }) => {
   if (!keys) return undefined;
@@ -113,6 +117,7 @@ const page: Taker = ({ isAgain, key }, now) => {
 /** what lies on top comes first */
 const TAKERS: readonly Taker[] = [
   dialog,
+  hint,
   shownKeys,
   line,
   button,
@@ -135,14 +140,16 @@ const isWay = (key: string): key is Way =>
 type Taker = (press: Press, now: Now) => Act | 'its own' | undefined;
 
 export interface Press {
-  hasAlt:     boolean;
-  hasCommand: boolean;
-  hasShift:   boolean;
+  hasAlt:      boolean;
+  hasCommand:  boolean;
+  hasShift:    boolean;
   /** the key is held down */
-  isAgain:    boolean;
+  isAgain:     boolean;
+  /** a link's hint is open, with its whole address */
+  isUnderHint: boolean;
   /** a letter is small, with Shift too */
-  key:        string;
-  on:         'button' | 'dialog' | 'line' | 'page';
+  key:         string;
+  on:          'button' | 'dialog' | 'line' | 'page';
 }
 
 /** each part of a page that takes keys: how it stands, which says whether a key is for it, and what it does with one */

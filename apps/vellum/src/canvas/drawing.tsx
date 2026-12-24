@@ -143,7 +143,11 @@ export const Drawing = (props: DrawingProps) => {
   /** the first view is worked out before anything is drawn, so the drawing never jumps into its place */
   const [ first, setFirst ] = useState<View>();
   const pressRef = useRef<Press>(undefined);
-  const [ note, setNote ] = useState<{ says: string }>();
+  const [ note, setNote ] = useState<{
+    /** what it is said of: a part he picked, or the comment that is open */
+    of:   string;
+    says: string;
+  }>();
 
   const pick = (id: string | undefined) => {
     // said of what he was on
@@ -233,6 +237,7 @@ export const Drawing = (props: DrawingProps) => {
       first === undefined
         ? undefined
         : {
+            of:   `comment ${ talk?.openComment }`,
             says: `${ file.get(first)?.text || first } stays open: ${ line ? 'you write a comment in it' : 'a comment in it is open' }`,
           },
     );
@@ -274,9 +279,9 @@ export const Drawing = (props: DrawingProps) => {
     });
     tell({ board: { id, sheet }, is: 'wakes' });
   };
-  const letBoardGo = () => {
+  const letBoardGo = (levels = open) => {
     letGo();
-    tell({ is: 'leaves' });
+    tell({ is: 'leaves' }, levels);
   };
   // a wake can fail after the drawing changed, and the view is to know the one that is there then
   const letBoardGoRef = useRef(letBoardGo);
@@ -394,7 +399,10 @@ export const Drawing = (props: DrawingProps) => {
     const inner = rect && partNear(within.parts, within.rects, rect, selected);
     // said anew each time, so a second press keeps it as long as the first
     if (!inner)
-      return selected in props.parts && setNote({ says: NOTHING_INSIDE });
+      return (
+        selected in props.parts &&
+        setNote({ of: selected, says: NOTHING_INSIDE })
+      );
     if (isClosed) openLevel(selected);
     pick(inner);
   };
@@ -486,14 +494,19 @@ export const Drawing = (props: DrawingProps) => {
     if (moved > CLICK_SLOP) return;
     tell({ is: 'clicks', shown: press.shown });
     if (!props.onPoint) {
+      if (awake && press.id === awake.id) return;
+      if (press.isOnFold && press.id !== undefined) {
+        // the level first: it is no way back to the whole while a board runs, so his pick stays
+        const left = closeLevel(press.id);
+        if (awake) letBoardGo(left);
+
+        return;
+      }
       if (awake) {
-        if (press.id === awake.id) return;
         letBoardGo();
         // beside it is no part: he only leaves the board
         if (press.id === undefined) return;
       }
-
-      if (press.isOnFold && press.id !== undefined) return closeLevel(press.id);
       if (
         press.id !== undefined &&
         isLevel(file.get(press.id)) &&
@@ -674,7 +687,7 @@ export const Drawing = (props: DrawingProps) => {
             ).length ?? 0,
           part: barId,
         }}
-        onLetGo = { letBoardGo }
+        onLetGo = { () => letBoardGo() }
         onWake = { () => wakeBoard(barId) }
       />
     ) : null;
@@ -765,7 +778,7 @@ export const Drawing = (props: DrawingProps) => {
               key = { awake.id }
               awake = { awake }
               canPress = { !props.onPoint }
-              onEscape = { letBoardGo }
+              onEscape = { () => letBoardGo() }
             />
           ) : null }
           { barJSX }
@@ -788,7 +801,9 @@ export const Drawing = (props: DrawingProps) => {
           nothing is drawn here yet
         </p>
       ) }
-      { note === undefined ? null : (
+      { note === undefined ||
+      (note.of !== selected &&
+        note.of !== `comment ${ talk?.openComment }`) ? null : (
         <output className = 'slab absolute bottom-20 left-1/2 z-20 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 rounded-xl px-3.5 py-2.5 text-sm wrap-anywhere'>
           { note.says }
         </output>

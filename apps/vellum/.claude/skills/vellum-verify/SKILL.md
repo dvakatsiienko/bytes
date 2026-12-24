@@ -84,9 +84,9 @@ them needs a fresh `start`.
   his half sentence, a cut line of his answers, «send all» after it is all sent, another agent's question, a refused tick with an answer behind it
   - red: `src/asks/use-save-answer.ts` `if (!isResting(tickOf(ask))) save(ask, { isReady: false })` with no `if` → `🐞 a double click on the last tick`; `src/comments/client.ts` `isTypedHere(name) && saveLine(name, kind)`
     → `saveLine(name, kind)` → `🐞 a second tab that leaves by j`; `wire/comments.ts` `&& !isForAsker(comment)` taken out → `🐞 his answer to another agent`
-- `$K told 6001` — **what the page says of a tick and a send, against the server**, 11 checks in four parts side by side, about 30 s: another agent's look,
+- `$K told 6001` — **what the page says of a tick and a send, against the server**, 14 checks in five parts side by side, about 40 s: another agent's look, a sent pick brought back,
   a tick that landed as the server died, a tick put back with the server away, a resolve behind a refused tick, a late paste, a send the server hangs on, a hold over a press that lands, a pin that is gone, two tabs
-  - red: `src/asks/round-status.tsx` `props.job.isSending) && !canSend` → `false) && !canSend` → both `🐞 a send on its way`; the first eight on `fab682d7`. The kit serves the tree the shell stands in, so an old build is tried from its own folder
+  - red: `wire/ask-state.ts` `isSettled(…)` in `afterPress` → `false` → both `🐞 another option on an answer`; `src/asks/round-status.tsx` `props.job.isSending) && !canSend` → `false) && !canSend` → both `🐞 a send on its way`; the first eight on `fab682d7`. The kit serves the tree the shell stands in, so an old build is tried from its own folder
 - `$K sitting 6051 [old app] [job]` — **«your words must never get lost»**, 5 checks, about a minute: one long sitting with two tabs, a second server,
   two restarts, a late picture and an agent that asks twice, every word he typed looked for at its end, in the log or in sight. `old app`, the `apps/vellum` of the build that is live,
   adds 3: what that build left in the browser, opened by this one. `job`: over a copy of it, dima's own cv job as well. Run with both before a build goes live
@@ -112,7 +112,7 @@ them needs a fresh `start`.
   window is no part of it: headless draws at another speed.
   - red: `server/awake/pictures.ts` `if (isGone(board)) return false;` taken out → `🐞 its last picture stays`; `src/theme.css` `.awake` `overflow: clip` → `hidden` → `🐞 a board that scrolls`;
     `server/canvas/unseen.ts` `if (was && isSameIn(field, was, now)) continue;` → `if (was) continue;` → `🐞 an id with its mark`;
-    `src/canvas/drawing.tsx` `selected !== undefined &&` above `lit !== undefined &&` taken out → `🐞 Enter on a comment of a closed level`;
+    `src/keys/who-takes.ts` `if (isAgain || !comments?.open) return undefined;` → `return undefined;` → `🐞 Enter on a comment of a closed level`;
     `src/nav/keys.ts` `if (detail > 0) currentTarget.blur();` taken out → `🐞 after «zoom in» by mouse`
 - `$K links 5295` — **one link per round**, and a new build under an open page, 3 checks, about 40 s
 - `$K presses 5297` — **a press is never lost**, 9 checks, about 45 s: a dead server and a closed page, two tabs, a server killed five times
