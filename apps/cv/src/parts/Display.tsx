@@ -147,7 +147,9 @@ export const Display = (props: DisplayProps) => {
             aria-label = { `Open ${ app.name }` }
             className = 'part-key'
             data-look = 'open'
-            href = { app.url }>
+            href = { app.url }
+            rel = 'noopener'
+            target = '_blank'>
             Open
           </a>
         ) : (
