@@ -161,3 +161,20 @@ it('brings a step back stopped once an edit after it was saved, and as it was af
   again();
   expect(outbox.read().presses[ 0 ]).not.toHaveProperty('refused');
 });
+
+it('presses a refused edit again without the step behind it, once a later one was saved', async () => {
+  answers.push({ is: 'refused', why: 'its file is broken' });
+  const outbox = createOutbox(undefined, locks);
+  outbox.add(press('e1', 'move', 'b1'));
+  outbox.add(press('e2', 'move', 'b2'));
+  outbox.add(press('e3', 'undo'));
+  const stop = outbox.start(async () => {});
+  await vi.waitFor(() => expect(outbox.read().presses).toHaveLength(2));
+  outbox.pressAgain(outbox.read().presses[ 0 ] as Press);
+  await vi.waitFor(() => expect(outbox.read().presses).toHaveLength(1));
+  expect(outbox.read().presses[ 0 ]).toMatchObject({
+    id:      'e3',
+    refused: expect.stringContaining('saved already') as string,
+  });
+  stop();
+});

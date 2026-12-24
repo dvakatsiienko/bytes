@@ -216,7 +216,11 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
         // one that only waited was never told of anything
         const again = how(isStopped(one) ? withoutSaw(rest) : rest);
         if (again)
-          keep(one.place === press.place ? again : notOverLater(again));
+          keep(
+            one.place === press.place
+              ? again
+              : notOverLater(again, isStep(again) ? press.place : again.place),
+          );
         else forget(one);
       }
       tell();
