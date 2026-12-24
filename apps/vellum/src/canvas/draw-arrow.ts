@@ -1,7 +1,13 @@
-import { isStandingOn, routesOf, titleOf } from '../../layout/index.ts';
+import {
+  isStandingOn,
+  placeNear,
+  roundnessOf,
+  routesOf,
+  titleOf,
+} from '../../layout/index.ts';
 import type { Route } from '../../layout/index.ts';
 import { isArrow, kindOf, tilesIn } from '../../wire/index.ts';
-import type { Arrow } from '../../wire/index.ts';
+import type { Arrow, EndPlace } from '../../wire/index.ts';
 import { isWithin } from '@/canvas/hand.ts';
 import type { Point } from '@/canvas/place.ts';
 import type { Drawn } from '@/canvas/view.ts';
@@ -47,6 +53,20 @@ export const endAt = (
     !isOnRim(rects.get(floor.id), at, slack);
 
   return isRoom ? undefined : floor?.id;
+};
+/** the place it takes there: only near an outline, or with ⇧, and none further inside, where the layout picks it */
+export const placeAt = (
+  { parts, rects }: Drawn,
+  id: string,
+  at: Point,
+  slack: number,
+  isSticky = false,
+): EndPlace | undefined => {
+  const rect = rects.get(id);
+  if (!rect) return undefined;
+  const { far, place } = placeNear(rect, roundnessOf(parts, id), at, isSticky);
+
+  return isSticky || far <= slack ? place : undefined;
 };
 const isNearer = (one: Found, other: Found | undefined) =>
   !other ||

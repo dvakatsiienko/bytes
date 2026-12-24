@@ -1,4 +1,4 @@
-import { isLevel, kindOf, readPlace } from '../wire/index.ts';
+import { EDGES, isLevel, kindOf, readPlace } from '../wire/index.ts';
 import type { CanvasPart, Edge, EndPlace } from '../wire/index.ts';
 import type { Point, Rect } from './arrows.ts';
 
@@ -68,6 +68,32 @@ const partOfRay = (
 
   return (half + Math.sqrt(Math.max(0, half * half - square * rest))) / square;
 };
+
+/** the place on the outline that is nearest to a point, and how far that is; `sticky`: one of the four middles and the true middle alone */
+export const placeNear = (
+  rect: Rect,
+  roundness: Roundness,
+  { x, y }: Point,
+  isSticky = false,
+): { at: Point; far: number; place: EndPlace } => {
+  const farFrom = (at: Point) => Math.hypot(at.x - x, at.y - y);
+  const middle = { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2 };
+  let best: ReturnType<typeof placeNear> = {
+    at:    middle,
+    far:   isSticky ? farFrom(middle) : Infinity,
+    place: 'centre',
+  };
+
+  for (const edge of EDGES)
+    for (const share of isSticky ? [ 50 ] : SHARES) {
+      const at = outlineAt(rect, roundness, { edge, share });
+      const far = farFrom(at);
+      if (far < best.far) best = { at, far, place: `${ edge } ${ share }` };
+    }
+
+  return best;
+};
+const SHARES = Array.from({ length: 101 }, (_, share) => share);
 
 /** the point an end is given, if it is on a side */
 export const givenPoint = (end: PlacedEnd): Point | undefined => {

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 import { EDGES } from '../wire/index.ts';
 import type { CanvasPart, Edge } from '../wire/index.ts';
-import { outlineAt } from './arrow-places.ts';
+import { outlineAt, placeNear } from './arrow-places.ts';
 import { rectsOf, routesAfter, routesOf } from './index.ts';
 
 const SIZE = [ 120, 60 ] as [number, number];
@@ -146,4 +146,31 @@ it('aims at the true middle from whichever side it comes, and changes that side 
   }
   expect(sides).toHaveLength(5);
   expect(new Set(sides).size).toBe(4);
+});
+
+it('takes the place on the outline that is under his mouse, on every form of a part', () => {
+  for (const roundness of [ 0, 8, 14, 22, Infinity, 'ellipse' ] as const)
+    for (const [ w, h ] of [
+      [ 120, 60 ],
+      [ 40, 40 ],
+      [ 640, 90 ],
+      [ 60, 700 ],
+    ] as const)
+      for (const edge of EDGES)
+        for (const share of [ 0, 3, 25, 50, 77, 100 ]) {
+          const rect = { h, w, x: 12, y: -40 };
+          const spot = outlineAt(rect, roundness, { edge, share });
+          const { at, far, place } = placeNear(rect, roundness, spot);
+          expect([ roundness, w, edge, share, far < 1e-6 ]).toEqual([
+            roundness,
+            w,
+            edge,
+            share,
+            true,
+          ]);
+          expect(at.x).toBeCloseTo(spot.x);
+          expect(at.y).toBeCloseTo(spot.y);
+          // a corner is on two sides
+          if (share > 0 && share < 100) expect(place).toBe(`${ edge } ${ share }`);
+        }
 });

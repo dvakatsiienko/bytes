@@ -57,6 +57,7 @@ export { spotOf, tidyParts } from './tidy.ts';
 export { resizeTo, sizeWithWords } from './resize.ts';
 export { canTake } from './take-in.ts';
 export type { Stop } from './resize.ts';
+export { placeNear, roundnessOf } from './arrow-places.ts';
 export { linesIn, routesAfter, routesOf, titleOf } from './routes.ts';
 export type { Route } from './routes.ts';
 export { afterSlashes, FACES, widthOf } from './words-width.ts';

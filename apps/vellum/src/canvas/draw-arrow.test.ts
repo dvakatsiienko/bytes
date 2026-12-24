@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
 import type { CanvasPart } from '../../wire/index.ts';
-import { endAt } from '@/canvas/draw-arrow.ts';
+import { endAt, placeAt } from '@/canvas/draw-arrow.ts';
 import { drawnWith } from '@/canvas/view.ts';
 
 const at = (
@@ -40,3 +40,24 @@ it.each([
 ] as const)('an arrow let go over %s', (_, [ x, y ], slack, from, end) => {
   expect(endAt(drawn, { x, y }, slack, from)).toBe(end);
 });
+
+it.each([
+  [ 'on the right side of a box', 'b4', [ 1184, 418 ], false, 'right 25' ],
+  [
+    '6 px beside its flat top, straight over that spot',
+    'b4',
+    [ 1100, 394 ],
+    false,
+    'top 30',
+  ],
+  [ '7 px inside', 'b4', [ 1124, 465 ], false, 'bottom 50' ],
+  [ 'further inside', 'b4', [ 1124, 440 ], false, undefined ],
+  [ 'with ⇧ near its middle', 'b4', [ 1130, 440 ], true, 'centre' ],
+  [ 'with ⇧ near a side', 'b4', [ 1080, 430 ], true, 'left 50' ],
+  [ 'with ⇧ and no part', 'b9', [ 0, 0 ], true, undefined ],
+] as const)(
+  'an end let go %s has its place',
+  (_, id, [ x, y ], isSticky, place) => {
+    expect(placeAt(drawn, id, { x, y }, 8, isSticky)).toBe(place);
+  },
+);
