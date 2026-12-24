@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 
-import type { NewPress } from '@/outbox/outbox.ts';
+import type { NewPress, Press } from '@/outbox/outbox.ts';
 import { createOutbox } from '@/outbox/outbox.ts';
 
 /** a page, as far as what the outbox leans on looks at one as it loads */
@@ -71,4 +71,16 @@ it('sends no step back that meant a refused edit, and goes on with the next edit
   expect(edit).toMatchObject({ id: 'e1', refused: 'there is no b2' });
   expect(step).toMatchObject({ behind: edit?.place, id: 'e2' });
   stop();
+});
+
+it('throws an edit away with the steps back that meant it, before it is refused too, and has them all again', async () => {
+  const outbox = createOutbox(undefined, locks);
+
+  for (const [ index, does ] of [ 'move', 'move', 'undo', 'move' ].entries())
+    outbox.add(press(`e${ index }`, does, does === 'move' ? 'b1' : undefined));
+  const ids = () => outbox.read().presses.map(({ id }) => id);
+  const undo = outbox.throwAway(outbox.read().presses[ 1 ] as Press);
+  expect(ids()).toEqual([ 'e0', 'e3' ]);
+  undo();
+  expect(ids()).toEqual([ 'e0', 'e1', 'e2', 'e3' ]);
 });

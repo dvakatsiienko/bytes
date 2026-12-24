@@ -351,9 +351,13 @@ export const Drawing = (props: DrawingProps) => {
     return () => clearTimeout(late);
   }, [ note ]);
 
-  const show = useEffectEvent((inPlace: boolean) =>
-    tell({ is: 'shows', isInPlace: inPlace }),
-  );
+  /** what he has just put somewhere, until the view was told */
+  const putRef = useRef<string>(undefined);
+  const show = useEffectEvent((inPlace: boolean) => {
+    const isPut = selected !== undefined && putRef.current === selected;
+    tell({ is: 'shows', isInPlace: inPlace, isPut });
+    if (isPut) putRef.current = undefined;
+  });
   useEffect(() => show(isInPlace()), [ selected, talk?.openComment ]);
   const cover = useEffectEvent((isCovered: boolean) =>
     tell({ is: 'covers', isCovered }),
@@ -476,12 +480,13 @@ export const Drawing = (props: DrawingProps) => {
         endWith(),
       );
     }
+    putRef.current = held.id;
     pick(held.id, true);
     const full = held.isPut && !held.resize && fullIn(file, held);
     if (held.resize?.stop)
       setNote({ of: held.id, says: STOPS[ held.resize.stop ] });
     else if (full) setNote({ of: held.id, says: full });
-    setPut({ id: held.id });
+    setPut({});
   };
   const shapes = useMemo(
     () =>
@@ -556,12 +561,12 @@ export const Drawing = (props: DrawingProps) => {
     setNote(undefined);
     editDrawing(name, { does });
   };
-  const [ put, setPut ] = useState<{ id: string }>();
+  const [ put, setPut ] = useState<object>();
   // its place may be outside of his window
   const showPut = useEffectEvent(() => {
-    if (put && put.id === selected) tell({ is: 'shows', isInPlace: true });
+    if (putRef.current !== undefined) show(true);
   });
-  useEffect(() => showPut(), [ put, selected ]);
+  useEffect(() => showPut(), [ put ]);
 
   useKeys('drawing', {
     does: {

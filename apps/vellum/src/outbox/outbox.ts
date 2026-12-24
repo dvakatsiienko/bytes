@@ -107,12 +107,7 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
     const stopped = [ press ];
     keep({ ...press, refused: why });
     const isOfPicture = lacksPicture({ ...press, refused: why });
-    const laterOn = read().filter(
-      (later) =>
-        later.place > press.place &&
-        later.job === press.job &&
-        !isStopped(later),
-    );
+    const laterOn = waitingAfter(press, read());
     const steps = stepsBehind(press, laterOn);
 
     for (const later of laterOn)
@@ -282,7 +277,11 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
     },
     /** returns the way to have them again, each where it stood among the others */
     throwAway: (press: Press) => {
-      const thrown = groupOf(read(), press);
+      const all = read();
+      const steps = isStopped(press)
+        ? []
+        : stepsBehind(press, waitingAfter(press, all));
+      const thrown = [ ...groupOf(all, press), ...steps ];
 
       for (const one of thrown) forget(one);
       tell();
@@ -447,6 +446,12 @@ const sendPress = async (press: Press): Promise<Refusal | undefined> => {
     };
   }
 };
+
+/** what he pressed in the same place after this one, and goes out still */
+const waitingAfter = ({ job, place }: Press, presses: readonly Press[]) =>
+  presses.filter(
+    (later) => later.place > place && later.job === job && !isStopped(later),
+  );
 
 /** a stopped press and the ones that wait behind it */
 export const groupOf = (presses: readonly Press[], { place }: Press) =>

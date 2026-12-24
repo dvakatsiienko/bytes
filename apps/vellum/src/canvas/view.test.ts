@@ -188,6 +188,32 @@ const seenAt = (rect: Rect, { scale, x, y }: View) => ({
 const isInWindow = ({ h, w, x, y }: Rect, size: Size = SIZE) =>
   x < size.w && x + w > 0 && y < size.h && y + h > 0;
 
+it('leaves a piece of a large section in his window where he put it, and shows its top once he comes back to it', () => {
+  const file = new Map<string, CanvasPart>([
+    [ 's1', box([ 0, 0 ], { size: [ 5000, 5000 ] }) ],
+  ]);
+  const made = drawnWith(file, new Set());
+  const scene: Scene = {
+    all:     made.all,
+    drawing: 1,
+    file,
+    free:    SIZE,
+    hasOpen: false,
+    holds:   [],
+    rects:   made.rects,
+    size:    SIZE,
+    target:  targetIn(made, { part: 's1' }, SIZE),
+  };
+  const at = { scale: 1, x: -2000, y: -2000 };
+  const looking = { ...firstLook(scene, true).looking, goal: at };
+  const shows = { is: 'shows', isInPlace: true } as const;
+  const put = lookAfter(looking, { ...shows, isPut: true }, scene, at);
+  expect(put.moves).toEqual([]);
+  expect(lookAfter(put.looking, { is: 'sizes' }, scene, at).moves).toEqual([]);
+  const [ back ] = lookAfter(put.looking, shows, scene, at).moves;
+  expect(back?.view.x).toBeGreaterThan(0);
+});
+
 it('holds an arrow by the closed levels it runs between', () => {
   const level = { level: true, size: [ 240, 72 ] };
   const file = new Map<string, CanvasPart>(

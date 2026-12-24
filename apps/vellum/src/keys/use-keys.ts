@@ -29,28 +29,30 @@ export const useKeys = <Name extends KeyPart>(
 
 /** the one listener for them all, right after the guard's */
 export const listenForKeys = () => {
-  /** the key that went down last with ⌥, while it is down */
-  let withAlt: string | undefined;
+  /** the key that moved a part last, or made it larger, until it goes down anew */
+  let moving: { code: string; does: string } | undefined;
   window.addEventListener(
     'keydown',
     (event) => {
-      if (!event.repeat) withAlt = event.altKey ? event.code : undefined;
-      // ⌥ was let go of first: what goes on is the end of that press, and no key of its own
-      else if (withAlt === event.code && !event.altKey) {
+      const now = Object.fromEntries(
+        [ ...parts ].map(([ name, read ]) => [ name, read().is ]),
+      ) as Now;
+      const act = actOf(pressOf(event), now);
+      if (moving?.code === event.code && !event.repeat) moving = undefined;
+      // ⌥ or ⇧ was let go of first: what goes on is the end of that press, and no key of its own
+      if (moving?.code === event.code && act?.[ 1 ] !== moving.does) {
         event.preventDefault();
         event.stopPropagation();
 
         return;
       }
-      const now = Object.fromEntries(
-        [ ...parts ].map(([ name, read ]) => [ name, read().is ]),
-      ) as Now;
-      const act = actOf(pressOf(event), now);
       if (!act) return;
       event.preventDefault();
       // it was for this one, and for nothing under it
       event.stopPropagation();
       const [ part, does, ...given ] = act;
+      if (does === 'nudge' || does === 'stretch')
+        moving = { code: event.code, does };
       const acts = parts.get(part)?.().does as
         | Record<string, (...given: unknown[]) => void>
         | undefined;

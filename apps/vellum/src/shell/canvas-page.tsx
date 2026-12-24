@@ -25,7 +25,13 @@ import {
 import { isMissing, isUnreachable } from '@/http';
 import { forgetDrawing, handleLinkClick, leadOn } from '@/nav';
 import type { Press } from '@/outbox';
-import { partsEdited, throwAway, unsavedOf, useOutbox } from '@/outbox';
+import {
+  isStopped,
+  partsEdited,
+  throwAway,
+  unsavedOf,
+  useOutbox,
+} from '@/outbox';
 import { aboutIn, AboutPart } from '@/shell/about-part';
 import { CanvasList } from '@/shell/canvas-list';
 import { CanvasPanel } from '@/shell/canvas-panel';
@@ -280,7 +286,7 @@ const Notices = (props: NoticesProps) => {
   const isLost =
     selected !== undefined && view?.parts && !(selected in view.parts);
   const loose = view?.loose ?? [];
-  const waiting = props.edits.filter((press) => press.refused === undefined);
+  const waiting = props.edits.filter((press) => !isStopped(press));
   const [ steps = [], refused = [] ] = [ true, false ].map((isStep) =>
     props.edits.filter(
       (press) => press.refused !== undefined && isStepBack(press) === isStep,
