@@ -31,7 +31,7 @@ export const landingOf = (
   )
     return {
       at:   was.at,
-      hold: seen.hold(id),
+      hold: seen.hold(),
       seen: { at, size: drawn.size },
       size,
     };
@@ -50,19 +50,13 @@ export const landingOf = (
       ]),
   );
   const { in: _in, ...rest } = was ?? { text: '' };
-  const holdAt = (place: Pair, { hold }: Seen) =>
-    hold(id, section, { at: place, size });
-  const putAt = (place: Pair, hold: Hold) =>
-    seenWith(
-      new Map(parts).set(id, {
-        ...rest,
-        at: place,
-        ...(section === undefined ? {} : { in: section }),
-        size,
-      } as Placed),
-      open,
-      hold,
-    );
+  const putAt = (place: Pair): Parts =>
+    new Map(parts).set(id, {
+      ...rest,
+      at: place,
+      ...(section === undefined ? {} : { in: section }),
+      size,
+    } as Placed);
   // an open level that goes to another section takes along the room it made; for any other part all stays as he saw it
   const among =
     was &&
@@ -70,7 +64,7 @@ export const landingOf = (
     [ ...open ].some(
       (one) => one === id || sectionsAround(parts, one).includes(id),
     )
-      ? putAt(at, { ...holdAt(at, seen), stretches: new Map() })
+      ? seenWith(putAt(at), open, seen.hold())
       : seen;
   const isTile = kindOf(id) !== 'section' || (isLevel(was) && !open.has(id));
   // the top view may be drawn larger than what stands in a section
@@ -87,14 +81,14 @@ export const landingOf = (
     },
     among.beside(section).filter((one) => one.id !== id),
     sides,
-    among.hold(id).stretches.get(section),
+    among.axesOf(section),
   );
-  const hold = holdAt(place, among);
-  const shown = putAt(place, hold).parts.get(id) as Placed;
+  const then = among.after(putAt(place));
+  const shown = then.parts.get(id) as Placed;
 
   return {
     at:   place,
-    hold,
+    hold: then.hold(),
     seen: { at: shown.at, size: shown.size },
     size,
   };
@@ -231,7 +225,7 @@ const isOn = ({ axis, isBefore }: Side, rect: Rect, other: Rect) => {
 const isSame = (a: Pair, b: Pair) => a[ 0 ] === b[ 0 ] && a[ 1 ] === b[ 1 ];
 
 type Parts = ReadonlyMap<string, CanvasPart>;
-type Held = NonNullable<ReturnType<Hold[ 'stretches' ][ 'get' ]>>;
+type Held = NonNullable<ReturnType<Seen[ 'axesOf' ]>>;
 
 /** both from the corner of the section it stands in, or of the canvas */
 interface Rect {

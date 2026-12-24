@@ -1,4 +1,5 @@
 import {
+  applyEdit,
   landingOf,
   levelsAround,
   onGrid,
@@ -6,7 +7,7 @@ import {
   routesOf,
 } from '../../layout/index.ts';
 import type { Hold, Route, Shapes, Stop } from '../../layout/index.ts';
-import { isArrow, isLevel, isPlaced, kindOf } from '../../wire/index.ts';
+import { DIMA, isArrow, isLevel, isPlaced, kindOf } from '../../wire/index.ts';
 import type { CanvasPart, Side } from '../../wire/index.ts';
 import { depthOf } from '@/canvas/place.ts';
 import type { Parts, Point } from '@/canvas/place.ts';
@@ -173,6 +174,12 @@ const sizedIn = (
     shapes,
   );
   if (!made) return undefined;
+  const then = applyEdit(
+    file,
+    { by: DIMA, does: 'resize', id: 'his', part: id, side, size: made.size },
+    {},
+    shapes,
+  );
   const [ wide, high ] = [ along.seenOf(made.size[ 0 ]), down.seenOf(made.size[ 1 ]) ];
   const drawnRect = {
     h: high.long,
@@ -183,7 +190,7 @@ const sizedIn = (
 
   return {
     at:      made.at,
-    hold:    seen.hold(id, undefined, { at: made.at, size: made.size }),
+    hold:    ('refused' in then ? seen : seen.after(then.canvas)).hold(),
     id,
     in:      part.in ?? null,
     isPut:   made.size.join() !== part.size.join(),
