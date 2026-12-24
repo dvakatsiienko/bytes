@@ -38,6 +38,14 @@
     }
   }
 
+  /* inside a text the lines stand close: a taller link would take the press of the one above it */
+  .part-bullets a:not(.part-key),
+  .part-note a:not(.part-key) {
+    @variant column {
+      padding-block: calc(3 * var(--pt));
+    }
+  }
+
   /* a new chapter of a column: its groove runs the column's width */
   .part-chapter {
     position: relative;

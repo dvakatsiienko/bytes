@@ -2,12 +2,14 @@
 
 import { useRef } from 'react';
 
+import { useIsHotkeysOn } from './Hotkeys';
 import { CopiedIcon, MailIcon, RefusedIcon } from './icons';
 import { useCopy } from './use-copy';
 
 /** the email on the cv: a press writes to him, `E` copies it and the envelope says so */
 export const EmailLine = (props: EmailLineProps) => {
   const { copy, copyText } = useCopy();
+  const isOn = useIsHotkeysOn();
   const linkRef = useRef<HTMLAnchorElement>(null);
 
   const handleRefused = () => {
@@ -19,7 +21,7 @@ export const EmailLine = (props: EmailLineProps) => {
       <a
         ref = { linkRef }
         href = { `mailto:${ props.email }` }
-        title = 'E copies the address'>
+        title = { isOn ? 'E copies the address' : undefined }>
         { props.email }
       </a>
       { copy === 'rest' && <MailIcon /> }

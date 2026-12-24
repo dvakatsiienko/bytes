@@ -11,7 +11,7 @@ export const Facts = async () => {
       <div key = { language.name } className = 'contents'>
         <dt className = 'inline-flex items-center gap-[calc(4*var(--pt))]'>
           <img
-            alt = ''
+            alt = { flagNames[ language.flag ] ?? '' }
             className = 'h-[calc(9.354*var(--pt))] w-[calc(14.17*var(--pt))] rounded-[calc(1.417*var(--pt))] object-cover'
             height = '18'
             src = { `/flags/${ language.flag }` }
@@ -36,7 +36,7 @@ export const Facts = async () => {
   });
 
   return (
-    <div className = 'mt-[calc(9*var(--pt))]'>
+    <div className = 'part-facts mt-[calc(9*var(--pt))]'>
       <dl className = { rowClass }>
         <dt>Location</dt>
         <dd className = 'text-right text-quiet'>
@@ -77,6 +77,10 @@ const YearTicks = (props: YearTicksProps) => {
   );
 };
 
+const flagNames: Record<string, string> = {
+  'flag-ua.png': 'Ukrainian flag',
+  'flag-us.png': 'US flag',
+};
 const rowClass =
   'grid grid-cols-[1fr_auto] items-center gap-x-[calc(8*var(--pt))] gap-y-[calc(2.5*var(--pt))]';
 const nextClass = 'border-t border-split';

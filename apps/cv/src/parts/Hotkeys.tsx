@@ -5,7 +5,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 /** one key presses the control that names it in `aria-keyshortcuts`, so a key never does more than a click. `?` lists them */
 export const Hotkeys = () => {
   const listRef = useRef<HTMLDialogElement>(null);
-  const isOn = useSyncExternalStore(listen, readIsOn, () => true);
+  const isOn = useIsHotkeysOn();
 
   useEffect(() => {
     document.documentElement.toggleAttribute('data-hotkeys-off', !isOn);
@@ -71,6 +71,7 @@ export const Hotkeys = () => {
       { /* seen only when the keyboard reaches it: the bar is drawn without it */ }
       <button
         aria-haspopup = 'dialog'
+        aria-keyshortcuts = '?'
         className = 'part-key h-[36px] not-focus-visible:sr-only column:absolute column:top-full column:right-[var(--pad)]'
         type = 'button'
         onClick = { () => listRef.current?.showModal() }>
@@ -110,6 +111,10 @@ export const Hotkeys = () => {
   );
 };
 
+export const useIsHotkeysOn = () => {
+  return useSyncExternalStore(listen, readIsOn, () => true);
+};
+
 /** a visited page stays in the document hidden, with the same keys on it */
 const findControl = (name: string | undefined) => {
   if (!name) return;
@@ -141,9 +146,20 @@ const rows = [
 const TYPING = 'input, textarea, select, [contenteditable]';
 
 const STORE = 'hotkeys';
-const readIsOn = () => localStorage.getItem(STORE) !== 'off';
+/** a browser that refuses storage still keeps the choice until the page goes */
+let choice: string | null = null;
+const readIsOn = () => {
+  try {
+    choice = localStorage.getItem(STORE) ?? choice;
+  } catch {}
+
+  return choice !== 'off';
+};
 const writeIsOn = (isOn: boolean) => {
-  localStorage.setItem(STORE, isOn ? 'on' : 'off');
+  choice = isOn ? 'on' : 'off';
+  try {
+    localStorage.setItem(STORE, choice);
+  } catch {}
   // `storage` reaches the other tabs only
   dispatchEvent(new Event(STORE));
 };

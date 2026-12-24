@@ -8,21 +8,20 @@ export const School = (props: SchoolProps) => {
   const logos = school.logos ?? [];
   const isMarked = logos.length > 1;
 
-  const markListJSX = logos.map((file, at) => {
+  const markListJSX = logos.map((file) => {
     return (
       <img
         key = { file }
-        alt = { at === 0 ? `${ school.institution } course marks` : '' }
-        className = 'h-[calc(11.34*var(--pt))] w-auto dark:bg-ink'
+        alt = { `${ school.institution } mark: ${ file.replace(/^\w+-|\.\w+$/g, '') }` }
+        className = { `h-[calc(11.34*var(--pt))] w-auto dark:bg-ink ${ markCuts[ file ] ?? '' }` }
         loading = 'lazy'
         src = { `/logos/${ file }` }
-        style = {{ clipPath: markCuts[ file ] }}
       />
     );
   });
 
   return (
-    <article className = 'mt-[calc(14*var(--pt))] first-of-type:mt-[calc(9*var(--pt))]'>
+    <article className = 'part-school mt-[calc(14*var(--pt))] first-of-type:mt-[calc(9*var(--pt))]'>
       <p className = 'text-[length:calc(9*var(--pt))] leading-none font-bold'>
         { school.dates }
       </p>
@@ -60,8 +59,8 @@ export const School = (props: SchoolProps) => {
 
 /** a pale hair at the right edge of two files, seen on the dark plate only */
 const markCuts: Record<string, string> = {
-  'goit-qa.png':    'inset(0 3.2px 0 0)',
-  'goit-start.png': 'inset(0 5.2px 0 0)',
+  'goit-qa.png':    'dark:[clip-path:inset(0_3.2px_0_0)]',
+  'goit-start.png': 'dark:[clip-path:inset(0_5.2px_0_0)]',
 };
 
 interface SchoolProps {
