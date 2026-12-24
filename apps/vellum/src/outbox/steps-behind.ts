@@ -8,17 +8,22 @@ export const stepsBehind = (
   edit: Press,
   later: readonly Press[],
 ): readonly Press[] => {
+  // a comment is taken back by no step
+  if (doesOf(edit) === undefined) return [];
   const isUndo = doesOf(edit) === 'undo';
-  let done = isUndo ? [] : [ edit ];
+  const done = isUndo ? [] : [ edit ];
   let undone = isUndo ? [ edit ] : [];
+  /** after new work there is nothing to do again: the edit itself, or one that came later */
+  let work = isStep(doesOf(edit)) ? undefined : edit;
   const behind: Press[] = [];
 
   for (const press of later) {
     const does = doesOf(press);
     if (does === undefined) continue;
-    if (does !== 'undo' && does !== 'redo') {
+    if (!isStep(does)) {
       done.push(press);
       undone = [];
+      work = press;
       continue;
     }
     const isBack = does === 'undo';
@@ -28,11 +33,14 @@ export const stepsBehind = (
     if (meant && isBack) undone.push(meant);
     else if (meant) done.push(meant);
     else if (isBack) undone.push(press);
-    else done = [ press ];
+    // without the refused one it would find one from before
+    else if (work === edit) behind.push(press);
+    else if (!work) done.push(press);
   }
 
   return behind;
 };
 
+const isStep = (does: string | undefined) => does === 'undo' || does === 'redo';
 const doesOf = (press: Press) =>
   press.call === 'edit' ? press.body.does : undefined;

@@ -125,6 +125,9 @@ try {
 
   {
     await edit({ does: 'change', part: shop, set: { size: [ 1600, 3000 ] } });
+  }
+
+  for (const isPicked of [ true, false ]) {
     now = await open(`/${ shop }`);
 
     for (let times = 0; times < 6; times += 1) await tap('+');
@@ -134,19 +137,21 @@ try {
     for (let tries = 0; tries < 60; tries += 1) {
       const [ , y, , h ] = (await look()).parts[ shop ];
       if (y + h < 700) break;
-      await hand.down([ 5, 450 ]);
-      await hand.up();
       await hand.wheel(0, 200);
       await hand.frame();
     }
+    if (!isPicked) await tap('Escape');
     const before = await settled();
     const [ x, y, w, h ] = before.parts[ shop ];
     const from = [ x + w / 2, y + h - 2 ];
     await hand.drag(from, [ from[ 0 ] + 30, from[ 1 ] ]);
     const after = await settled();
     check(
-      'a section larger than the window, dragged by its lower edge: the view stays',
-      after.view === before.view && near([ after.parts[ shop ][ 0 ] ], [ x + 30 ], 5),
+      `a section larger than the window, ${ isPicked ? 'picked' : 'not picked' }, dragged by its lower edge: the view stays`,
+      (before.path === `/${ shop }`) === isPicked &&
+        after.view === before.view &&
+        near([ after.parts[ shop ][ 0 ] ], [ x + 30 ], 5),
+      before.path,
       before.view,
       after.view,
       before.parts[ shop ],
@@ -237,7 +242,8 @@ try {
         isGone === 'saved' &&
         !(circle in is) &&
         is[ box ].at.join() === saved &&
-        texts.includes('there is no'),
+        texts.includes('there is no') &&
+        !texts.includes('goes by itself'),
       saved,
       is[ box ],
       gone,
@@ -250,6 +256,9 @@ try {
     now = await open(`/${ box }`);
     await hand.key('keyDown', 'ArrowRight', ALT);
     await hand.key('keyUp', 'Alt');
+    // on the way to ⇧, and to a key beside it
+    await tap('Shift');
+    await tap('q');
 
     for (let count = 0; count < 3; count += 1)
       await hand.key('keyDown', 'ArrowRight', 0, { autoRepeat: true });
@@ -262,6 +271,27 @@ try {
       after.path === `/${ box }` && next.path !== `/${ box }`,
       after.path,
       next.path,
+    );
+    await hand.js(() => {
+      const line = document.createElement('textarea');
+      window.heard = 0;
+      line.addEventListener('keydown', ({ key }) => {
+        if (key === 'Backspace') window.heard += 1;
+      });
+      document.body.append(line);
+      line.focus();
+    });
+    await hand.key('keyDown', 'Backspace', ALT);
+    await hand.key('keyUp', 'Alt');
+
+    for (let count = 0; count < 3; count += 1)
+      await hand.key('keyDown', 'Backspace', 0, { autoRepeat: true });
+    await hand.key('keyUp', 'Backspace');
+    const heard = await hand.js(() => window.heard);
+    check(
+      '⌥⌫ in a line of words, ⌥ let go of first: ⌫ goes on in the line',
+      heard === 4,
+      heard,
     );
   }
 

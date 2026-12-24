@@ -203,6 +203,30 @@ it('lands the only level where he lets go of it, out of its section', () => {
   expect(landingOf(parts, open, { at, id: 's2', size }).seen.at).toEqual(at);
 });
 
+it('keeps all still while the level round his part grows with it, until somebody moves that level', () => {
+  const part = (at: number[], more = {}) =>
+    ({ at, size: [ 120, 52 ], text: 'a', ...more }) as CanvasPart;
+  const level = { level: true, size: [ 160, 72 ] };
+  const parts = new Map([
+    [ 's1', part([ 0, 0 ], level) ],
+    [ 'b1', part([ 20, 60 ], { in: 's1' }) ],
+    [ 'b2', part([ 600, 60 ], { in: 's1' }) ],
+    [ 'b3', part([ 400, 0 ]) ],
+  ]);
+  const open = new Set([ 's1' ]);
+  const hold = seenWith(parts, open).hold('b2');
+  const besideOf = (now: typeof parts) => [
+    seenWith(now, open, hold).parts.get('b3'),
+    seenWith(now, open).parts.get('b3'),
+  ];
+  const wider = new Map(parts).set('b2', part([ 900, 60 ], { in: 's1' }));
+  const [ still, aside ] = besideOf(wider);
+  expect(still).toEqual(seenWith(parts, open).parts.get('b3'));
+  expect(still).not.toEqual(aside);
+  const [ held, anew ] = besideOf(wider.set('s1', part([ 100, 0 ], level)));
+  expect(held).toEqual(anew);
+});
+
 it('takes a new part and a new size at the size he sees', () => {
   const plain = new Map([
     [ 'b1', { at: [ 0, 0 ], size: [ 120, 52 ], text: 'a' } as CanvasPart ],

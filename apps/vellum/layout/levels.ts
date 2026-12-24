@@ -34,10 +34,15 @@ export const seenWith = (
       bundles: new Map(),
       drawnAs: (id) => id,
       fileAt:  (_section, at) => at,
-      hold:    () => ({ moved: new Set(), stretches: new Map(), times: 1 }),
+      hold:    () => ({
+        around:    new Set(),
+        moved:     new Set(),
+        stretches: new Map(),
+        times:     1,
+      }),
       parts,
-      seenAt:  (_section, at) => at,
-      times:   1,
+      seenAt: (_section, at) => at,
+      times:  1,
     };
   const places = new Map<string, { at: Pair; part: Placed; size: Pair }>();
   const stretches = new Map<string | undefined, Stretch>();
@@ -84,7 +89,7 @@ export const seenWith = (
     const isStill =
       held !== undefined &&
       kept !== undefined &&
-      isSameBut(kept.own, own, held.moved);
+      isSameBut(kept.own, own, held);
     const [ along, down ] = isStill
       ? [ kept.along, kept.down ]
       : (([ 0, 1 ] as const).map((axis) =>
@@ -163,11 +168,8 @@ export const seenWith = (
     },
     hold: (id) => ({
       // a level round it may get larger or smaller by that, and what stands beside the level stays too
-      moved: new Set([
-        ...(held?.moved ?? []),
-        id,
-        ...sectionsAround(parts, id),
-      ]),
+      around:    new Set([ ...(held?.around ?? []), ...sectionsAround(parts, id) ]),
+      moved:     new Set([ ...(held?.moved ?? []), id ]),
       // one that is held stays as it was first, with the room in it for what was moved away since
       stretches: new Map(
         [ ...stretches ].map(([ section, stretch ]) => [
@@ -194,11 +196,11 @@ export const seenWith = (
   };
 };
 
-/** the same parts stand there, and where and as large as they were, but for those he moves himself */
+/** the same parts stand there, and where and as large as they were, but for those he moves himself; one round them is as large as they make it */
 const isSameBut = (
   was: readonly Beside[],
   is: readonly Beside[],
-  moved: ReadonlySet<string>,
+  { around, moved }: Hold,
 ) => {
   const now = new Map(is.map((one) => [ one.id, one ]));
 
@@ -213,8 +215,9 @@ const isSameBut = (
           ([ 0, 1 ] as const).every(
             (axis) =>
               one.part.at[ axis ] === part.at[ axis ] &&
-              one.part.size[ axis ] === part.size[ axis ] &&
-              one.size[ axis ] === size[ axis ],
+              (around.has(id) ||
+                (one.part.size[ axis ] === part.size[ axis ] &&
+                  one.size[ axis ] === size[ axis ])),
           ))
       );
     })
@@ -564,6 +567,8 @@ export interface Beside {
 
 /** how the drawing stood aside before he moved these */
 export interface Hold {
+  /** the sections those stand in */
+  around:    ReadonlySet<string>;
   moved:     ReadonlySet<string>;
   stretches: ReadonlyMap<string | undefined, Stretch>;
   times:     number;
