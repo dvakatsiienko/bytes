@@ -70,7 +70,8 @@ export const heldIn = (
     isPut:
       place[ 0 ] !== part.at[ 0 ] || place[ 1 ] !== part.at[ 1 ] || into !== part.in,
     landing: {
-      ...rect,
+      h: seen.size[ 1 ],
+      w: seen.size[ 0 ],
       x: around.x + seen.at[ 0 ],
       y: around.y + seen.at[ 1 ],
     },

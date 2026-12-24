@@ -779,6 +779,7 @@ case "${1:-}" in
       timeout 170 node "${kit}/probes/canvas-size.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
     done
     timeout 170 node "${kit}/probes/canvas-after.mjs" $((port + ${#runs[@]})) & runs+=($!)
+    timeout 170 node "${kit}/probes/canvas-into.mjs" $((port + ${#runs[@]})) & runs+=($!)
     for run in "${runs[@]}"; do wait "${run}" || fails=1; done
     exit "${fails}"
     ;;

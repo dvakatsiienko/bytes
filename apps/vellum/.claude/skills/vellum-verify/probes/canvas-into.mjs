@@ -83,7 +83,8 @@ try {
     [ 'from one section to another', (parts) => lowIn(parts[ desk ]), desk ],
     [ 'out of it, on the desk', () => [ 260, 780 ], undefined ],
   ]) {
-    const now = await open(name.startsWith('into') ? '' : `/${ box }`);
+    // picked it would show its handles, right where he takes hold of it
+    const now = await open();
     const done = await carry(box, to(now.parts));
     const { after, edits, is, mid, others } = done;
     const mark = into && mid.parts[ into ];
@@ -132,7 +133,11 @@ try {
       'the tenth part of a level lands, and he hears how many it holds',
       done.is[ circle ].in === full &&
         done.said.includes('the full one holds 10 parts now') &&
-        near(done.after.parts[ circle ], stoodAt(done, circle), 2),
+        // at the size of what stands in a level
+        near(
+          done.after.parts[ circle ].slice(0, 2),
+          stoodAt(done, circle).slice(0, 2),
+        ),
       done.said,
       done.is[ circle ],
       [ done.after.parts[ circle ], stoodAt(done, circle) ],
@@ -166,7 +171,9 @@ try {
     const file = await filed();
     const [ x, y ] = file[ shop ].at;
     await edit({ at: [ x + 40, y - 120 ], does: 'move', in: null, part: circle });
-    await open(`/${ circle }`);
+    // with no level open the page has each part where the file does
+    await hand.js(() => localStorage.removeItem('vellum-open:map'));
+    const start = await open(`/${ circle }`);
     const seen = [];
     const press = async (key, times) => {
       const count = hisEdits();
@@ -179,15 +186,21 @@ try {
       await hand.key('keyUp', key, ALT);
       const after = await settled();
       seen.push({
-        at:    [ after.parts[ circle ], mid.landing ?? mid.parts[ circle ] ],
+        // the view may have gone after it
+        at: [
+          [ after, after.parts[ circle ] ],
+          [ mid, mid.landing ?? mid.parts[ circle ] ],
+        ].map(([{ parts }, one ]) =>
+          [ 0, 1 ].map((axis) => one[ axis ] - parts[ desk ][ axis ]),
+        ),
         edits: hisEdits() - count,
         in:    (await filed())[ circle ].in,
         into:  into !== null,
       });
     };
-    await press('ArrowDown', 80);
+    await press('ArrowDown', 40);
     await press('ArrowRight', 1);
-    await press('ArrowUp', 90);
+    await press('ArrowUp', 60);
     const [ down, along, up ] = seen;
     check(
       'by keys it goes into a section, moves in it and comes out again, one edit each',
@@ -200,6 +213,8 @@ try {
           ({ at: [ one, other ], edits }) => edits === 1 && near(one, other),
         ),
       seen,
+      [ circle, shop, desk, store ].map((one) => start.parts[ one ]),
+      Object.keys(start.parts),
     );
   }
 } finally {

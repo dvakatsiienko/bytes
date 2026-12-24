@@ -278,6 +278,8 @@ try {
     {
       const one = ids[ 'a section' ];
       const [ list, cart ] = [ id('the list'), id('the cart') ];
+      // room for one more at its right
+      await edit({ does: 'change', part: one, set: { size: [ 560, 144 ] } });
       const before = await open(`/${ one }`);
       const was = await filed();
       await pull('nw', [ -120, -80 ]);
@@ -289,7 +291,7 @@ try {
       const added = await edit({
         does: 'add',
         kind: 'box',
-        part: { at: [ 60, 180 ], in: one, size: [ 120, 52 ], text: 'said since' },
+        part: { at: [ 400, 60 ], in: one, size: [ 120, 52 ], text: 'said since' },
       });
       const refused = await edit({
         does: 'change',
