@@ -242,6 +242,7 @@ try {
         isGone === 'saved' &&
         !(circle in is) &&
         is[ box ].at.join() === saved &&
+        texts.includes(', nor the ⌘Z after it') &&
         texts.includes('there is no') &&
         !texts.includes('goes by itself'),
       saved,
