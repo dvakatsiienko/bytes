@@ -112,6 +112,9 @@ it('says what it stops at', () => {
   expect(stopOf('b1', 'e', [ 60, 100 ])).toBe('words');
   expect(stopOf('b1', 'e', [ 240, 100 ])).toBeUndefined();
   expect(stopOf('t1', 's', [ 200, 20 ])).toBe('words');
+  expect(stopOf('d1', 'se', [ 20, 20 ])).toBe('words');
+  expect(stopOf('d1', 'n', [ 320, 20 ])).toBe('words');
+  expect(stopOf('d1', 'e', [ 280, 240 ])).toBeUndefined();
   expect(stopOf('s1', 'e', [ 200, 300 ])).toBe('inside');
   expect(stopOf('s1', 'nw', [ 390, 290 ])).toBeUndefined();
   expect(stopOf('s2', 's', [ 160, 20 ])).toBe('inside');

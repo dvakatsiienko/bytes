@@ -93,10 +93,13 @@ const boardTo = (
     : 0;
   const asked = Math.max(isAlong ? wanted[ 0 ] : 0, byHigh);
   const w = leastFrom(asked, isWhole);
+  const high = highAt(w) ?? part.size[ 1 ];
+  const isLarger = (isAlong && w > wanted[ 0 ]) || (isDown && high > wanted[ 1 ]);
 
   return {
-    size: [ w, highAt(w) ?? part.size[ 1 ] ],
-    stop: w > asked ? 'words' : undefined,
+    size: [ w, high ],
+    // its page takes whole steps, so a little larger than his hand is no stop
+    stop: isLarger && !isWhole(w - GRID) ? 'words' : undefined,
   };
 };
 
