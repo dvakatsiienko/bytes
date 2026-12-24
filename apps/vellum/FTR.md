@@ -8,7 +8,7 @@
 ## / — the loupe: the boards and the ask panel
 
 > purpose: the loupe mode: a job's live boards on one pan/zoom surface, the open asks beside them
-> states: an ask opened by link · target moved · a board made interactive · every ask answered
+> states: an ask opened by link · target moved · a board made interactive · every ask answered · settled asks away, or all in the list
 
 - ✅ a deep link opens an ask at its pin
   - given a job's boards and asks.json with 3 asks
@@ -62,6 +62,21 @@
   - decision: a note alone can be ticked: 4 of his 31 cv answers were that (clio, 2026-12-22)
   - and a note ticked with no option lights «you decide» by itself, and the designer reads «his own answer», never that it may decide; pressed again it goes dark and the ask is open
   - decision: his note with no option is «you decide» and «should be picked along with that automatically» (dima, 2026-12-23)
+- ✅ settled asks step aside
+  - given a job with asks he answered and sent, and others that still wait for something
+  - when dima opens it
+  - then the list holds the ones that wait: open, picked or changed and not sent, with words not ticked or an agent's words he has not answered, or for the designer to pin again; one line over it says «31 settled»
+  - and the counts on the tab, in the bar and in the tab's title, and what `vellum wait` prints, are the same as with all of them in the list
+  - when he turns on the switch in that line, by mouse, by Tab and Space, or with `s`
+  - then every settled ask stands in its old place with its answer and its version, and the open one stays in sight; off puts them away, those he sent since and one that is open too
+  - and a reload and a second tab keep his choice, and another job has its own
+  - given settled asks away
+  - then `j` and `k` walk over the ones in the list alone; a link to a settled ask shows it, open, and the switch stays as it was
+  - and asks sent in one press stay where they are until a reload or a new round, so the list never jumps under him, and the line over it stays or stays out as long; one that is open again comes back by itself
+  - given every ask settled
+  - then the panel says «every ask is answered», the switch under it
+  - decision: «by default the processed asks are hidden, and there is an easy way to show them when I want» (dima, 2026-12-24)
+  - decision: an ask with no answer is never settled, however old its round (clio, 2026-12-24); one that reads «cleared» stays in the list too, for its id may stand for a new question by now
 - ✅ an ask's question is text
   - given an open ask
   - when dima selects or drags across its question
@@ -207,7 +222,7 @@
 - ✅ a board made interactive
   - when dima clicks a board
   - then it takes hover and play; Esc returns to panning
-  - and `c`, `j`, `k`, `p` and `?` still work, unless he types in the board or has half a line typed beside it; what answers in his name, the digits, Enter, `r` and `a`, does so once the board let go of them, after a press on the page or a second with no key (dima, 2026-12-23)
+  - and `c`, `j`, `k`, `p`, `s` and `?` still work, unless he types in the board or has half a line typed beside it; what answers in his name, the digits, Enter, `r` and `a`, does so once the board let go of them, after a press on the page or a second with no key (dima, 2026-12-23)
 - ✅ a design opened in a tab
   - given a link to a file of the boards folder, `localhost:5181/boards/cv/try.html`, in an ask or typed
   - then it opens at `boards.localhost:5181`, drawn, with its query, and a page that shows other boards of that folder in frames works

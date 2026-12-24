@@ -86,7 +86,7 @@ them needs a fresh `start`.
     → `saveLine(name, kind)` → `🐞 a second tab that leaves by j`; `wire/comments.ts` `&& !isForAsker(comment)` taken out → `🐞 his answer to another agent`
 - `$K told 6001` — **what the page says of a tick and a send, against the server**, 14 checks in five parts side by side, about 40 s: another agent's look, a sent pick brought back,
   a tick that landed as the server died, a tick put back with the server away, a resolve behind a refused tick, a late paste, a send the server hangs on, a hold over a press that lands, a pin that is gone, two tabs
-  - red: `wire/ask-state.ts` `isSettled(…)` in `afterPress` → `false` → both `🐞 another option on an answer`; `src/asks/round-status.tsx` `props.job.isSending) && !canSend` → `false) && !canSend` → both `🐞 a send on its way`; the first eight on `fab682d7`. The kit serves the tree the shell stands in, so an old build is tried from its own folder
+  - red: `wire/ask-state.ts` `isSettled({ pick, ready: true, youDecide }, said.notes, told)` → `false` → both `🐞 another option on an answer`; `src/asks/round-status.tsx` `props.job.isSending) && !canSend` → `false) && !canSend` → both `🐞 a send on its way`; the first eight on `fab682d7`. The kit serves the tree the shell stands in, so an old build is tried from its own folder
 - `$K sitting 6051 [old app] [job]` — **«your words must never get lost»**, 5 checks, about a minute: one long sitting with two tabs, a second server,
   two restarts, a late picture and an agent that asks twice, every word he typed looked for at its end, in the log or in sight. `old app`, the `apps/vellum` of the build that is live,
   adds 3: what that build left in the browser, opened by this one. `job`: over a copy of it, dima's own cv job as well. Run with both before a build goes live
@@ -94,6 +94,8 @@ them needs a fresh `start`.
 - `$K edit 5951` — **a note he gave, changed**, 16 checks, about 30 s: before and after the designer read it, half changed over a reload, rubbed out,
   «keep the old words», a note alone and «you decide», a long one, words pasted just after the tick and too late
   - red: `src/tick/late-words.ts` `if (performance.now() - ticked.at > LATE_MS) return;` taken out → `🐞 after five seconds a paste`; `src/asks/ask-order.ts` `isOwnAnswer` → `false` → `🐞 a note with no option, ticked`
+- `$K settled 5561` — **settled asks step aside**, 13 checks, about 35 s: a send, a reload, the walking keys, the switch by its key, the mouse and Space, a second tab, another job, a new round, all settled
+  - red: `src/asks/away.ts` `const isAnew = before.isShown || isNewRound;` → `const isAnew = true;` → `🐞 two sent in one press`; `src/asks/use-ask-keys.ts` `shownAsks(keys.asks, keys.settled.hidden, keys.active?.id)` → `keys.asks` → `🐞 the walking keys`
 - `$K undo 5299` — **what he throws away comes back**, and the list under his hand, 14 checks, about 40 s: a click and a drag on a
   closed row, the panel put away and back, `r`, a comment taken back, a press thrown away, an offer that ends
   - red: `src/nav/history.ts` `getSelection()?.isCollapsed !== false` → `true` → `🐞 a drag over a closed question`;
