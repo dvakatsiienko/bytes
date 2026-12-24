@@ -29,6 +29,6 @@ export const TrackRecord = (props: TrackRecordProps) => {
 };
 
 interface TrackRecordProps {
-  app:   number;
+  app?:  number;
   count: number;
 }

@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 
-import { MAIL_TO, shortUrl } from '@/lib/links';
+import { shortUrl } from '@/lib/links';
 
 import { content } from '@/content';
 import { Badges } from '@/parts/Badges';
+import { EmailLine } from '@/parts/EmailLine';
 import { Facts } from '@/parts/Facts';
 import { Head } from '@/parts/Head';
-import { linkIcons, MailIcon } from '@/parts/icons';
+import { linkIcons } from '@/parts/icons';
 import { Job } from '@/parts/Job';
 import { School } from '@/parts/School';
 import { OutLink, Words } from '@/parts/Words';
@@ -59,10 +60,7 @@ export default function CvPage() {
         <ul
           aria-label = 'Reach me'
           className = 'text-[length:calc(8.4*var(--pt))] leading-[1.62] column:leading-none'>
-          <li className = 'part-address-line'>
-            <OutLink href = { MAIL_TO }>{ content.email }</OutLink>
-            <MailIcon />
-          </li>
+          <EmailLine email = { content.email } />
           { linkListJSX }
         </ul>
       </div>

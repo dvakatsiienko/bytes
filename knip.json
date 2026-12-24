@@ -15,7 +15,7 @@
       "entry": ["script/dev.ts"]
     },
     "apps/cv": {
-      "entry": ["src/app/**/route.dev.ts"]
+      "entry": ["src/app/**/*.dev.{ts,tsx}"]
     },
     "apps/vellum": {
       "entry": [

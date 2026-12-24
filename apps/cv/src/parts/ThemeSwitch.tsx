@@ -22,6 +22,7 @@ export const ThemeSwitch = () => {
         aria-keyshortcuts = 'T'
         aria-label = 'Dark theme'
         className = 'part-switch'
+        data-look = 'theme'
         role = 'switch'
         type = 'button'
         onClick = { () => setTheme(isDark ? 'light' : 'dark') }>

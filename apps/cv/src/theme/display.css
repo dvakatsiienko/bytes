@@ -208,6 +208,17 @@
     --at: var(--fourth);
   }
 
+  /* nothing plays: the needle is parked past the last track, its light low */
+  .part-glass[data-app='none'] .part-needle {
+    left: calc(4 * var(--step));
+    background: var(--needle-off);
+
+    @variant column {
+      right: 0;
+      left: auto;
+    }
+  }
+
   /*
    * the record: the ruler over the apps is the radius of a matte black disc. every app is one track, the first is the
    * outer one; the open one is a little brighter. its middle stands on the ruler's line

@@ -9,11 +9,13 @@ const nextConfig: NextConfig = {
     turbopackRustReactCompiler: true,
     useTypeScriptCli:           true,
   },
-  // `route.dev.ts` serves the dev badge and is no part of a build
-  pageExtensions:     isDev ? [ 'tsx', 'ts', 'dev.ts' ] : [ 'tsx', 'ts' ],
+  // `*.dev.*` serves the dev badge and the pages `paper:write` prints, and is no part of a build
+  pageExtensions:     isDev ? [ 'tsx', 'ts', 'dev.ts', 'dev.tsx' ] : [ 'tsx', 'ts' ],
   partialPrefetching: true,
   reactCompiler:      true,
   reactStrictMode:    true,
+  // the old site's second page
+  redirects:          () => [{ destination: '/', permanent: true, source: '/cover' }],
   transpilePackages:  [ '@ui/kit' ],
   turbopack:          { rules: { '*.css': { loaders: [ '@tailwindcss/turbopack' ] } } },
 };

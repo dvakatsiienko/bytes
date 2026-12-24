@@ -1,5 +1,6 @@
 import { PDF_PATH } from '@/lib/links';
 
+import { Hotkeys } from './Hotkeys';
 import { PageKeys } from './PageKeys';
 import { ThemeSwitch } from './ThemeSwitch';
 
@@ -11,6 +12,7 @@ export const Plate = (props: React.PropsWithChildren) => {
         <header className = 'part-bar'>
           <PageKeys />
           <span className = 'flex-1' />
+          <Hotkeys />
           <ThemeSwitch />
           <a
             download

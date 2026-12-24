@@ -15,7 +15,8 @@
   `narrow`, `column`, `tablet`, `phone`). a later one wins over an earlier one
 - the drawn parts are the app's own by dima's word: kit serves the tokens' base and the dev badge alone
 - what moves by itself (the years, the UTC offset) comes from `getNow` in `src/lib/now.ts`, the one cached part
-- `route.dev.ts` files exist in `next dev` only (`pageExtensions`), so a build's list shows static pages alone
+- `*.dev.ts` and `*.dev.tsx` routes exist in `next dev` only (`pageExtensions`): the dev badge's, and the pages under
+  `(paper)` that `bun run paper:write` prints. a build's list shows static pages alone
 - `next build` type-checks; `bun run typecheck` runs the same check on demand
 
 <!-- BEGIN:nextjs-agent-rules -->

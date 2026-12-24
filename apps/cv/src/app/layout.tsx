@@ -32,4 +32,5 @@ export const metadata: Metadata = {
     default:  `${ content.name }, ${ content.role }`,
     template: `%s, ${ content.name }`,
   },
+  twitter: { card: 'summary_large_image' },
 };

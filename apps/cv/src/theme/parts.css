@@ -145,6 +145,10 @@
       corner-shape: squircle;
     }
 
+    [data-hotkeys-off] & {
+      opacity: 0.4;
+    }
+
     .part-key:active &,
     .part-key[data-down] & {
       box-shadow: var(--cap-down);
@@ -257,7 +261,8 @@
     box-shadow: var(--knob-up);
     transition: left 0.12s ease-out;
 
-    .dark & {
+    .dark [data-look='theme'] > &,
+    [aria-checked='true']:not([data-look='theme']) > & {
       left: 23px;
     }
 
@@ -270,6 +275,26 @@
     .part-switch:active &,
     .part-switch[data-down] & {
       transform: scale(0.92);
+    }
+  }
+
+  /* a small plate over the page: the list of the hotkeys */
+  .part-list {
+    width: min(360px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    border-radius: 28px;
+    color: var(--ink);
+    background: var(--grain), linear-gradient(var(--plate), var(--plate-low));
+    box-shadow: var(--plate-edge);
+
+    @supports (corner-shape: squircle) {
+      border-radius: 44px;
+      corner-shape: squircle;
+    }
+
+    &::backdrop {
+      background: rgba(20, 18, 14, 0.4);
     }
   }
 

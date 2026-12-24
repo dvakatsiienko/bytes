@@ -17,7 +17,14 @@
 - ✅ theme: the system's on a first visit, then the visitor's own
   - when the visitor presses the switch, then the site changes at once and opens so the next time, with no flash of the other theme
 - 🧭 «Get the PDF» gives the CV as two A4 pages
-- 🧭 the hotkeys, and the list that switches them off
+- ✅ hotkeys: `1` the cover, `2` the CV, `←` `→` the apps, `T` light and dark, `G` the PDF, `E` copies the email
+  - when a key is pressed, then its control goes down and does what a click on it does, and nothing more
+  - given the visitor types, holds ⌘, ctrl, alt or shift, or the key repeats, then nothing happens; a Ukrainian layout works, since a key goes by its place
+  - given the CV is open, then `E` turns the envelope beside the email into a tick for 1.8 s
+- ✅ `?` lists the hotkeys, with a switch that turns them all off
+  - given they are off, then no key does anything, also on the next visit, and «Hotkeys» in the bar, seen when Tab reaches it, opens the list again
+  - decision: the bar is drawn without that button, so it shows on keyboard focus alone (codie, dima sees it at the look)
+- ✅ a link sent in a chat shows its own picture: his name, his role, the glass
 
 ## / — the cover
 
@@ -51,7 +58,9 @@
 
 ## any other address
 
-- 🧭 the page that says nothing is here
+- ✅ a page that says nothing is here, and leads to the cover
+  - then the glass shows 404, its needle parked past the last track, and the answer's code is 404
+- ✅ the old `/cover` leads to `/` for good
 
 ## scripts
 
@@ -64,5 +73,7 @@
 - ✅ `bun run content:check` turns red when a word was forgotten
   - given a word changed in the source and not here, an unlisted field in `src/content.ts`, or a hidden name anywhere in the repo, then it exits 1 and says which
   - given a machine without the source, then it says so and passes
+- ✅ `bun run paper:write` draws the link's picture anew
+  - makes: `src/app/opengraph-image.png`, 1200 × 630, shot by Chrome from a page only `next dev` has
 - ⬜ `bun run dev:analyze` opens next's bundle analyzer
 - ⬜ `bun run dev:vc` runs the site under `vercel dev`

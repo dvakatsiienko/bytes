@@ -381,6 +381,14 @@
       overflow: visible;
     }
 
+    &[data-copy='copied'] svg {
+      color: var(--copied);
+    }
+
+    &[data-copy='refused'] svg {
+      color: var(--refused);
+    }
+
     & a:not(.part-key) {
       margin-block: calc(-3 * var(--pt));
       padding-block: calc(3 * var(--pt));

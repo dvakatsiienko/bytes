@@ -3,6 +3,7 @@
 import { useState } from 'react';
 
 import type { Content, Kind } from '../../script/content-schema';
+import { glassKind, glassName } from './glass-words';
 import { NextIcon, PreviousIcon } from './icons';
 import { TrackRecord } from './TrackRecord';
 
@@ -42,12 +43,8 @@ export const Display = (props: DisplayProps) => {
 
     return (
       <div key = { one.name } hidden = { at !== index }>
-        <p className = 'text-[14px] leading-none font-semibold text-glass-quiet'>
-          { one.kind }
-        </p>
-        <h2 className = 'mt-[12px] -ml-[5px] text-[88px] leading-none font-bold tracking-[-.03em] whitespace-nowrap tight:mt-[10px] tight:text-[78px] narrow:-ml-[3px] narrow:text-[min(7cqi,calc(9.2cqi-25.5px))] column:-ml-[2px] column:text-[min(12.4cqi,calc(15cqi-11.5px))] tablet:-ml-[4px] tablet:text-[min(80px,calc(14.5cqi-17px))]'>
-          { one.name }
-        </h2>
+        <p className = { glassKind }>{ one.kind }</p>
+        <h2 className = { glassName }>{ one.name }</h2>
         <p className = 'mt-[17px] text-[16px] leading-[1.4] whitespace-nowrap text-glass-line tight:mt-[13px] narrow:min-h-[2.8em] narrow:whitespace-normal column:min-h-[2.8em] column:whitespace-normal'>
           { one.line }
         </p>
