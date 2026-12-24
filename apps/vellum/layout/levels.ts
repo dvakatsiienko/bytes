@@ -473,7 +473,7 @@ export const crowdsSeen = (parts: Parts) =>
     ({ is }) => is === 'on each other' || is === 'on a section',
   );
 
-/** what reads badly however it is looked at: closed, each level open alone, and all of them open */
+/** what reads badly however it is looked at: closed, each level open alone, and all of them open last */
 export const faultsSeen = (parts: Parts, waysOf = routesOf): Fault[] => {
   const levels = [ ...parts ].flatMap(([ id, part ]) =>
     isLevel(part) ? [ id ] : [],
