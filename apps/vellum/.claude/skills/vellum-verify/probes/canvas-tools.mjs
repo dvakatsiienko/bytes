@@ -84,6 +84,21 @@ const first = async () => {
     bare.says.includes('nothing is drawn here yet') && bare.tools > 0,
     bare,
   );
+  await tap('?', 8);
+  const rows = await hand.js(() =>
+    [ ...document.querySelectorAll('header dd') ]
+      .filter(({ textContent }) => textContent.startsWith('draw;'))
+      .map((one) => ({
+        isSeen: one.getBoundingClientRect().bottom < innerHeight,
+        keys:   one.previousElementSibling.textContent,
+      })),
+  );
+  await tap('Escape');
+  check(
+    '«?» names the letter of each tool, in sight with no scroll',
+    rows.length === 1 && rows[ 0 ].isSeen && rows[ 0 ].keys === 'rosat',
+    rows,
+  );
   let at = [ 300, 200 ];
 
   for (const [ name, letter, sign ] of TOOLS) {
