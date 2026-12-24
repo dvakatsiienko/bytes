@@ -104,17 +104,14 @@ export const seenWith = (
             })),
           ),
         ) as [Stretch[ 'along' ], Stretch[ 'down' ]]);
-    const offs =
-      kept?.offs ??
-      new Map(
-        [ ...(last?.offs ?? []) ].filter(([ id ]) => {
-          const at = own.find((one) => one.id === id)?.part.at;
-
-          return (
-            at && last && isPair(seenBy(last, at), seenBy({ along, down }, at))
-          );
-        }),
+    // what he sized over the room of a level goes back once that room is gone
+    const isRoomSame =
+      last !== undefined &&
+      own.every(({ part: { at } }) =>
+        isPair(seenBy(last, at), seenBy({ along, down }, at)),
       );
+    const offs =
+      kept?.offs ?? (isRoomSame ? last.offs : new Map<string, Pair>());
     const reach: Pair = [ 0, 0 ];
 
     for (const { id, part, size } of own) {
