@@ -43,6 +43,7 @@ import {
 } from './edit-log.ts';
 import type { EditLog, NewEdit } from './edit-log.ts';
 import { createHolds } from './holds.ts';
+import { signOfText } from './lost-stores.ts';
 import {
   cornersIn,
   placedBy,
@@ -117,7 +118,6 @@ export const createCanvasStore = ({
       if (!before || jsonOf(id, before) !== jsonOf(id, part))
         others.push([ id, part, before ]);
     }
-    if (others.length === 0) return;
     const logged = await readEdits(log);
     const known = touchedIn(logged);
     const open = [ ...logged.edits.values() ].flatMap(({ changes, is }) =>
@@ -137,8 +137,7 @@ export const createCanvasStore = ({
         ? []
         : [{ fields, id, ...(before ? {} : { isNew: true as const }) }];
     });
-    if (parts.length === 0) return;
-    await logPast(log, parts);
+    await logPast(log, parts, signOfText(text));
   };
 
   const shapesFor = async (canvas: Canvas, asked: CanvasEdit) => {

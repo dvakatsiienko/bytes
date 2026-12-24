@@ -80,23 +80,46 @@ export const pairUp = (
     Map.groupBy(now.tags, its.fileOf),
   ] as const;
 
+  /** it may have got a wrapper, or lost one */
+  const byFile = new Set<Part>();
+
   for (const [ file, [ from, ...more ]] of files[ 0 ]) {
     const [ to, ...others ] = files[ 1 ].get(file) ?? [];
     if (file === '' || !from || !to || more.length + others.length > 0)
       continue;
-    if (!pairs.has(from) && !taken.has(to)) pair(from, to);
+    if (pairs.has(from) || taken.has(to)) continue;
+    pair(from, to);
+    byFile.add(to.part).add(from.part);
   }
 
+  const bySigns = (from: Tag) => {
+    const found = findBySigns(now.body, signAddressOf(from.part));
+
+    return 'element' in found ? its.tagOf.get(found.element) : undefined;
+  };
+  const said = [ before, now ].map(({ tags }) => Map.groupBy(tags, saidIn)) as [
+    Map<string, Tag[]>,
+    Map<string, Tag[]>,
+  ];
+  /** of very many, where each held against each takes seconds: the one that says the same, if there is one alone on both sides */
+  const sameSaid = (from: Tag) => {
+    const key = saidIn(from);
+    const [ to, ...more ] = said[ 1 ].get(key) ?? [];
+
+    return /\p{L}/u.test(key.slice(from.part.tag.length)) &&
+      more.length === 0 &&
+      said[ 0 ].get(key)?.length === 1
+      ? to
+      : undefined;
+  };
   const left = Map.groupBy(
     before.tags.filter((tag) => !pairs.has(tag)),
     ({ part }) => part.tag,
   );
   const byRule = before.tags.flatMap((from): [Tag, Tag][] => {
-    // each is held against each: of so many rows only the place tells, below
-    if ((left.get(from.part.tag)?.length ?? 0) > MOST_COMPARED) return [];
     if (pairs.has(from) || its.byWhole.has(old.whole(from))) return [];
-    const found = findBySigns(now.body, signAddressOf(from.part));
-    const to = 'element' in found ? its.tagOf.get(found.element) : undefined;
+    const isMany = (left.get(from.part.tag)?.length ?? 0) > MOST_COMPARED;
+    const to = isMany ? sameSaid(from) : bySigns(from);
 
     return to &&
       !taken.has(to) &&
@@ -152,21 +175,30 @@ export const pairUp = (
       (was.label !== is.label &&
         ((was.label !== '' && labels[ 1 ].has(was.label)) ||
           (is.label !== '' && labels[ 0 ].has(is.label)))) ||
-      // a picture with no words has its file alone to tell what it is
+      // another picture: neither its words nor its file's name are what they were
       (was.file !== is.file &&
-        was.label + is.label === '' &&
+        (was.label + is.label === '' ||
+          sharedWords(was.label, is.label) < HALF) &&
         sharedWords(nameIn(was.file), nameIn(is.file)) < HALF)
     );
   };
   /** what lies in one of them, or beside it, is known to be with another: two cards may read the same and hold other pictures */
+  const isUnder = (part: Part | undefined, outer: Part | null) => {
+    if (!part) return true;
+    let around = part.parent;
+    if (byFile.has(part))
+      while (around && around !== outer) around = around.parent;
+
+    return around === outer;
+  };
   const isElsewhere = (from: Part, to: Part) =>
     isAnothers(from, to) ||
-    from.children.some((part) => (newOf(part)?.parent ?? to) !== to) ||
-    to.children.some((part) => (oldOf(part)?.parent ?? from) !== from) ||
+    from.children.some((part) => !isUnder(newOf(part), to)) ||
+    to.children.some((part) => !isUnder(oldOf(part), from)) ||
     ([ -1, 1 ] as const).some(
       (step) =>
-        (newOf(old.beside(from, step))?.parent ?? to.parent) !== to.parent ||
-        (oldOf(its.beside(to, step))?.parent ?? from.parent) !== from.parent,
+        !isUnder(newOf(old.beside(from, step)), to.parent) ||
+        !isUnder(oldOf(its.beside(to, step)), from.parent),
     );
   const isInPlace = (from: Part, to: Part) => {
     const words = isSameWords(signsOf(from), signsOf(to));
@@ -257,7 +289,7 @@ const sidesOf = ({ html, tags }: Source) => {
   const byWhole = Map.groupBy(tags, whole);
   /** the picture it shows */
   const fileOf = (tag: Tag) =>
-    /\ssrc\s*=\s*(?:"(?<double>[^"]*)"|'(?<single>[^']*)'|(?<bare>[^\s>]+))/iu
+    /(?:\ssrc\s*=|\burl\()\s*(?:"(?<double>[^"]*)"|'(?<single>[^']*)'|(?<bare>[^\s>)]+))/iu
       .exec(opening(tag))
       ?.slice(1)
       .find(Boolean) ?? '';
@@ -302,6 +334,11 @@ const isSameWords = (one: Words, other: Words) =>
     ? (`${ one.label } ${ one.text }`.match(/\p{L}+/gu)?.length ?? 0)
     : 0;
 const ENOUGH_WORDS = 3;
+const saidIn = ({ part }: Tag) => {
+  const { label, text } = signsOf(part);
+
+  return `${ part.tag }\n${ label }\n${ text }`;
+};
 const MOST_COMPARED = 200;
 /** a file's own name, with no folder and no ending */
 const nameIn = (file: string) =>

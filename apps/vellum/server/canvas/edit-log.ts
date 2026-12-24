@@ -65,6 +65,8 @@ const lineSchema = z.discriminatedUnion('kind', [
   z.object({
     ...line,
     kind:  z.literal('past vellum'),
+    /** the file as it came, for whoever asks which drawing that was */
+    now:   z.string().optional(),
     parts: z.array(
       z.object({
         fields: z.array(z.string()),
@@ -169,8 +171,8 @@ export const readEdits = async (path: string): Promise<EditLog> => {
 
 export const logEdit = (path: string, edit: NewEdit) =>
   append(path, { ...edit, kind: 'edit' });
-export const logPast = (path: string, parts: Past[ 'parts' ]) =>
-  append(path, { kind: 'past vellum', parts });
+export const logPast = (path: string, parts: Past[ 'parts' ], now: string) =>
+  append(path, { kind: 'past vellum', now, parts });
 export const logDrawnAnew = (path: string, above: Highest) =>
   append(path, { above, kind: 'drawn anew' });
 export const logDone = (path: string, edit: string) =>

@@ -709,6 +709,31 @@ it('gives no number and no edit twice across a join, and each can be taken back'
   expect(undone.said).toMatchObject({ is: 'saved', part: 'b3' });
 });
 
+it('takes nothing along of an older drawing that had the new name', async () => {
+  await make('taken', 'frame');
+  const his = await call(canvasApi('taken', 'edit'), {
+    by:   'dima',
+    does: 'add',
+    id:   'dead',
+    kind: 'box',
+    part: { text: 'of another drawing' },
+  });
+  expect(his.said.is).toBe('saved');
+  git(fileOf('taken'), join(root, 'dead'));
+  await drawnAndSaid('comes', 'of this one');
+  git(fileOf('comes'), fileOf('taken'));
+  await commentsOn('taken');
+  expect(await joined('taken', 'comes')).toMatchObject({ comments: 1 });
+  // his last edit is the one on this drawing
+  const undone = await call(canvasApi('taken', 'edit'), {
+    by:   'dima',
+    does: 'undo',
+    id:   'taken-back',
+  });
+  expect(undone.said).toMatchObject({ is: 'saved', part: 'b1' });
+  expect(readFileSync(fileOf('taken'), 'utf8')).toContain('first');
+});
+
 it('makes no new drawing under a name whose drawing goes by another now, and joins none that has no file', async () => {
   await drawnAndSaid('old', 'on old');
   git(fileOf('old'), fileOf('young'));
@@ -717,6 +742,18 @@ it('makes no new drawing under a name whose drawing goes by another now, and joi
     error: expect.stringContaining('old seems to be young now') as string,
   });
   expect(existsSync(fileOf('old'))).toBe(false);
+  // nor once he said something on it there
+  await call(canvasApi('young', 'comments'), {
+    by:     'dima',
+    writes: [{ id: 'y', kind: 'open', spot: { part: 'b1' }, text: 'mine' }],
+  });
+  expect(
+    (await call('/api/canvases', { name: 'old', repo: 'frame' })).status,
+  ).toBe(400);
+  await call(canvasApi('young', 'comments'), {
+    by:     'dima',
+    writes: [{ comment: 1, id: 'y-off', kind: 'remove', saw: 0 }],
+  });
   await commentsOn('young');
   git(fileOf('young'), join(root, 'young'));
   expect(await joined('young', 'old')).toMatchObject({

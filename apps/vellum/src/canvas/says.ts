@@ -58,16 +58,13 @@ export const saysPut = (
       !isWithin(file, id, held.id) &&
       !isWithin(file, held.id, id),
   );
-  const ids = new Set(under.map(([ id ]) => id));
+  // the one it went into is where it lies anyway
+  const ids = new Set(under.flatMap(([ id ]) => (id === held.in ? [] : [ id ])));
   // what stands in a covered section is that one's
   const covered = [ ...ids ].filter((id) => {
     const part = file.get(id);
 
-    // and the one it went into is where it lies anyway
-    return (
-      id !== held.in &&
-      !(isPlaced(part) && part.in !== undefined && ids.has(part.in))
-    );
+    return !(isPlaced(part) && part.in !== undefined && ids.has(part.in));
   });
   const [ first ] = covered;
   const lies =
