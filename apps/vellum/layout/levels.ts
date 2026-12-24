@@ -36,7 +36,7 @@ export const seenWith = (
       fileAt:  (_section, at) => at,
       hold:    () => ({
         around:    new Set(),
-        moved:     new Set(),
+        moved:     new Map(),
         stretches: new Map(),
         times:     1,
       }),
@@ -86,15 +86,37 @@ export const seenWith = (
       };
     });
     const kept = held?.stretches.get(section);
-    const isStill =
+    const isSame = (by: Pair) =>
       held !== undefined &&
       kept !== undefined &&
       isSameBut(
         kept.own,
         own,
         held,
-        (id) => stretches.get(id)?.isStill === true,
+        (id) => {
+          const inside = stretches.get(id);
+
+          return inside && (inside.isStill || inside.isShifted());
+        },
+        by,
       );
+    const isStill = kept !== undefined && isSame([ 0, 0 ]);
+    // a side he moved is the corner that all in his section is counted from
+    const isShifted = () => {
+      const his = held?.moved.get(section ?? '') ?? [];
+      if (!his.some(({ size }) => !isPair(size, (his[ 0 ] as Place).size)))
+        return false;
+      const one = own.find(({ id }) => !held?.moved.has(id)) ?? own[ 0 ];
+      const before = kept?.own.find(({ id }) => id === one?.id)?.part;
+      const places = held?.moved.get(one?.id ?? '') ?? (before ? [ before ] : []);
+
+      return (
+        one !== undefined &&
+        places.some(({ at }) =>
+          isSame([ one.part.at[ 0 ] - at[ 0 ], one.part.at[ 1 ] - at[ 1 ] ]),
+        )
+      );
+    };
     const [ along, down ] = isStill
       ? [ kept.along, kept.down ]
       : (([ 0, 1 ] as const).map((axis) =>
@@ -116,7 +138,7 @@ export const seenWith = (
       reach[ 1 ] = Math.max(reach[ 1 ], at[ 1 ] + size[ 1 ]);
     }
 
-    const stretch = { along, down, isStill, own, reach };
+    const stretch = { along, down, isShifted, isStill, own, reach };
     stretches.set(section, stretch);
 
     return stretch;
@@ -171,14 +193,27 @@ export const seenWith = (
 
       return [ Math.round(along?.from(x) ?? x), Math.round(down?.from(y) ?? y) ];
     },
-    hold: (id, into) => ({
+    hold: (id, into, to) => ({
       // a level round it may get larger or smaller by that, and what stands beside the level stays too
       around: new Set([
         ...(held?.around ?? []),
         ...sectionsAround(parts, id),
         ...(into === undefined ? [] : [ into, ...sectionsAround(parts, into) ]),
       ]),
-      moved:     new Set([ ...(held?.moved ?? []), id ]),
+      moved: new Map(
+        [ ...new Set([ ...(held?.moved.keys() ?? []), id ]) ].map((one) => {
+          const now = parts.get(one);
+
+          return [
+            one,
+            [
+              ...(held?.moved.get(one) ?? []),
+              ...(isPlaced(now) ? [ now ] : []),
+              ...(to && one === id ? [ to ] : []),
+            ],
+          ];
+        }),
+      ),
       // one that is held stays as it was first, with the room in it for what was moved away since
       stretches: new Map(
         [ ...stretches ].map(([ section, stretch ]) => [
@@ -205,37 +240,44 @@ export const seenWith = (
   };
 };
 
-/** the same parts stand there, and where and as large as they were, but for those he moves himself; one round them is as large as they alone make it */
+/** the same parts stand there, and where and as large as they were, but for those he moves himself, and they stand where he put them; one of those, or round them, is as large as they alone make it */
 const isSameBut = (
   was: readonly Beside[],
   is: readonly Beside[],
   { around, moved }: Hold,
-  /** all in that section is as he left it */
-  isStill: (section: string) => boolean,
+  /** all in that section is as he left it; nothing is said of a part that shows none */
+  isStill: (section: string) => boolean | undefined,
+  /** how far all of it went together */
+  [ x, y ]: Pair,
 ) => {
+  const before = new Map(was.map((one) => [ one.id, one ]));
   // one of his may have gone from here, or have come
-  const othersIn = (all: readonly Beside[]) =>
-    all.filter(({ id }) => !moved.has(id));
-  const before = othersIn(was);
-  const now = new Map(othersIn(is).map((one) => [ one.id, one ]));
+  const countOf = (all: readonly Beside[]) =>
+    all.filter(({ id }) => !moved.has(id)).length;
 
   return (
-    before.length === now.size &&
-    before.every(({ id, part, size }) => {
-      const one = now.get(id);
+    countOf(was) === countOf(is) &&
+    is.every(({ id, part, size }) => {
+      const one = before.get(id);
+      const his = moved.get(id);
+      const isSameSize = one !== undefined && isPair(one.size, size);
 
       return (
-        one !== undefined &&
-        ([ 0, 1 ] as const).every(
-          (axis) =>
-            one.part.at[ axis ] === part.at[ axis ] &&
-            one.part.size[ axis ] === part.size[ axis ] &&
-            ((around.has(id) && isStill(id)) || one.size[ axis ] === size[ axis ]),
-        )
+        (his ?? (one ? [ one.part ] : [])).some(
+          (place) =>
+            isPair([ place.at[ 0 ] + x, place.at[ 1 ] + y ], part.at) &&
+            isPair(place.size, part.size),
+        ) &&
+        (isSameSize ||
+          (his
+            ? isStill(id) !== false
+            : around.has(id) && isStill(id) === true))
       );
     })
   );
 };
+
+const isPair = (a: Pair, b: Pair) => a[ 0 ] === b[ 0 ] && a[ 1 ] === b[ 1 ];
 
 /** a part object made anew is drawn anew, so one that did not move is itself, and one that did is made once */
 const sameAside = (part: Placed, at: Pair, size: Pair): Placed => {
@@ -560,13 +602,15 @@ interface Axis {
 }
 
 interface Stretch {
-  along:   Axis;
-  down:    Axis;
+  along:     Axis;
+  down:      Axis;
+  /** he moved a side of it, and all in it is as it was, counted from there */
+  isShifted: () => boolean;
   /** kept as it was, while he moves what stands in it */
-  isStill: boolean;
-  own:     readonly Beside[];
+  isStill:   boolean;
+  own:       readonly Beside[];
   /** the far corner of all that stands in it */
-  reach:   Pair;
+  reach:     Pair;
 }
 
 /** one of the parts that stand in one section together, and how large it is seen */
@@ -578,11 +622,14 @@ export interface Beside {
   size:      Pair;
 }
 
+type Place = Pick<Placed, 'at' | 'size'>;
+
 /** how the drawing stood aside before he moved these */
 export interface Hold {
   /** the sections those stand in */
   around:    ReadonlySet<string>;
-  moved:     ReadonlySet<string>;
+  /** each place they had since: his next step back leads to the one before */
+  moved:     ReadonlyMap<string, readonly Place[]>;
   stretches: ReadonlyMap<string | undefined, Stretch>;
   times:     number;
 }
@@ -596,8 +643,8 @@ export interface Seen {
   drawnAs: (id: string) => string;
   /** a spot from the corner of a section, or of the canvas: where it is in the file, and where it is seen */
   fileAt:  (section: string | undefined, at: Pair) => Pair;
-  /** it all stands aside as it does now, whatever becomes of this part's place, in another section too */
-  hold:    (id: string, into?: string) => Hold;
+  /** it all stands aside as it does now while this part stands where it does, or goes `to`, in the section `into` too */
+  hold:    (id: string, into?: string, to?: Place) => Hold;
   parts:   Parts;
   seenAt:  (section: string | undefined, at: Pair) => Pair;
   /** how many times larger a closed part of the top view is drawn */

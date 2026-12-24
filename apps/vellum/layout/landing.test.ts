@@ -175,11 +175,13 @@ it.each(WAYS)(
         const at = landed.at.map(
           (one) => one + upTo(2 * around + 1) - around,
         ) as Box[ 'at' ];
-        const other = seenWith(
-          new Map(parts).set(id, put(at)),
-          open,
-          landed.hold,
-        );
+        const other = seenWith(new Map(parts).set(id, put(at)), open, {
+          ...landed.hold,
+          moved: new Map([
+            ...landed.hold.moved,
+            [ id, [{ at, size: landed.size }]],
+          ]),
+        });
         if (lost({ at, size: landed.size }) > 0) continue;
         expect(far((other.parts.get(id) as Placed).at)).toBeGreaterThanOrEqual(
           far(landed.seen.at) - 1,
@@ -222,11 +224,12 @@ it('keeps all still while the level round his part grows with it, until somebody
     [ 'b5', part([ 20, 60 ], { in: 's2' }) ],
   ]);
   const open = new Set([ 's1' ]);
+  const his: Box = { at: [ 900, 60 ], size: [ 120, 52 ] };
   const hold = seenWith(
     new Map(parts),
     open,
     seenWith(parts, open).hold('b5'),
-  ).hold('b2');
+  ).hold('b2', undefined, his);
   const besideOf = (now: typeof parts) => [
     seenWith(now, open, hold).parts.get('b3'),
     seenWith(now, open).parts.get('b3'),
@@ -241,6 +244,9 @@ it('keeps all still while the level round his part grows with it, until somebody
     [ 'b4', part([ 1100, 60 ], { in: 's1' }) ],
     [ 'b1', part([ 20, 60 ], { in: 's1', size: [ 1300, 52 ] }) ],
     [ 'b1', undefined ],
+    // his own part, which he put elsewhere
+    [ 'b2', part([ 1500, 60 ], { in: 's1' }) ],
+    [ 'b2', part([ 900, 60 ], { in: 's1', size: [ 700, 52 ] }) ],
     // round one he moved before
     [ 's2', part([ 20, 200 ], { in: 's1', size: [ 1500, 200 ] }) ],
   ] as const) {
@@ -253,6 +259,79 @@ it('keeps all still while the level round his part grows with it, until somebody
       (anew as Placed).at,
     );
   }
+});
+
+it('moves the rest aside of an open level he moved, once an agent puts more into it', () => {
+  const part = (at: number[], more = {}) =>
+    ({ at, size: [ 120, 52 ], text: 'a', ...more }) as CanvasPart;
+  const level = { level: true, size: [ 160, 72 ] };
+  const open = new Set([ 's1' ]);
+  const parts = new Map([
+    [ 's1', part([ 0, 0 ], level) ],
+    [ 'b1', part([ 20, 60 ], { in: 's1' }) ],
+    [ 'b3', part([ 400, 0 ]) ],
+  ]);
+  const hold = seenWith(parts, open).hold('s1', undefined, {
+    at:   [ 40, 0 ],
+    size: [ 160, 72 ],
+  });
+  const asideWith = (now: typeof parts) => {
+    const seen = seenWith(now, open, hold).parts;
+
+    return [ seen.get('s1'), seen.get('b3') ] as [Placed, Placed];
+  };
+  const put = new Map(parts).set('s1', part([ 40, 0 ], level));
+  const before = seenWith(parts, open).parts.get('b3');
+
+  // and by ⌘Z back again
+  for (const now of [ put, parts ]) expect(asideWith(now)[ 1 ]).toEqual(before);
+
+  // one more, or the one it has put far out
+  for (const id of [ 'b4', 'b1' ]) {
+    const [ one, other ] = asideWith(
+      new Map(put).set(id, part([ 900, 60 ], { in: 's1' })),
+    );
+    expect(other.at[ 0 ]).toBeGreaterThan(one.at[ 0 ] + one.size[ 0 ]);
+  }
+});
+
+it('keeps the rest still beside a section he made larger by its sides, until an agent opens it wider', () => {
+  const part = (at: number[], more = {}) =>
+    ({ at, size: [ 120, 52 ], text: 'a', ...more }) as CanvasPart;
+  const level = { level: true, size: [ 160, 72 ] };
+  const open = new Set([ 's2' ]);
+  const parts = new Map([
+    [ 's1', part([ 200, 0 ], { size: [ 400, 400 ] }) ],
+    [ 'b1', part([ 20, 200 ], { in: 's1' }) ],
+    [ 's2', part([ 20, 60 ], { ...level, in: 's1' }) ],
+    [ 'b2', part([ 20, 60 ], { in: 's2' }) ],
+    [ 'b3', part([ 700, 0 ]) ],
+  ]);
+  const first = seenWith(parts, open);
+  const aside = first.parts.get('b3');
+  // he moves one in it, then its left side by 100, and its right one over what stands beside it
+  const moved = new Map(parts).set('b1', part([ 40, 240 ], { in: 's1' }));
+  const one = seenWith(
+    moved,
+    open,
+    first.hold('b1', 's1', { at: [ 40, 240 ], size: [ 120, 52 ] }),
+  );
+  const wider = new Map(moved)
+    .set('s1', part([ 100, 0 ], { size: [ 660, 400 ] }))
+    .set('b1', part([ 140, 240 ], { in: 's1' }))
+    .set('s2', part([ 120, 60 ], { ...level, in: 's1' }));
+  const two = seenWith(
+    wider,
+    open,
+    one.hold('s1', undefined, { at: [ 100, 0 ], size: [ 660, 400 ] }),
+  );
+  // and takes hold of another
+  const hold = two.hold('b3');
+
+  for (const seen of [ one, two, seenWith(wider, open, hold) ])
+    expect(seen.parts.get('b3')).toEqual(aside);
+  const more = new Map(wider).set('b4', part([ 900, 60 ], { in: 's2' }));
+  expect(seenWith(more, open, hold).parts.get('b3')).not.toEqual(aside);
 });
 
 it('takes a new part and a new size at the size he sees', () => {

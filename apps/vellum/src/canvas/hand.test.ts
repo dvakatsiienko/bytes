@@ -27,7 +27,7 @@ const FILE = new Map<string, CanvasPart>(
     s2: box([ 0, 1200 ], { size: [ 900, 900 ], text: 'one with a level' }),
     s3: box([ 1200, 0 ], level),
     s4: box([ 400, 100 ], { ...level, in: 's2' }),
-    s5: box([ 0, 2600 ], {
+    s5: box([ 0, 3000 ], {
       size: [ 320, 240 ],
       text: 'a title that takes all of its width',
     }),
@@ -77,10 +77,14 @@ describe.each([ 'b1', 'b4', 's2', 's5' ])('%s', (id) => {
           {},
         );
         if ('refused' in made) throw new Error(made.refused);
-        const is = drawnWith(made.canvas, OPEN, held.hold).rects.get(
-          id,
-        ) as Rect;
+        const { rects } = drawnWith(made.canvas, OPEN, held.hold);
+        const is = rects.get(id) as Rect;
         expect([ is.w, is.h ], `${ by } out`).toEqual([ held.rect.w, held.rect.h ]);
+
+        // and nothing else moves by it, nor gets larger
+        for (const [ other, was ] of drawn.rects)
+          if (other !== id)
+            expect(rects.get(other), `${ other }, ${ by } out`).toEqual(was);
 
         for (const long of [ 'w', 'h' ] as const)
           expect(Math.abs(held.rect[ long ] - before.rect[ long ])).toBeLessThan(

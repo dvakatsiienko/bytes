@@ -50,6 +50,8 @@ export const landingOf = (
       ]),
   );
   const { in: _in, ...rest } = was ?? { text: '' };
+  const holdAt = (place: Pair, { hold }: Seen) =>
+    hold(id, section, { at: place, size });
   const putAt = (place: Pair, hold: Hold) =>
     seenWith(
       new Map(parts).set(id, {
@@ -68,9 +70,8 @@ export const landingOf = (
     [ ...open ].some(
       (one) => one === id || sectionsAround(parts, one).includes(id),
     )
-      ? putAt(at, { ...seen.hold(id, section), stretches: new Map() })
+      ? putAt(at, { ...holdAt(at, seen), stretches: new Map() })
       : seen;
-  const hold = among.hold(id, section);
   const isTile = kindOf(id) !== 'section' || (isLevel(was) && !open.has(id));
   // the top view may be drawn larger than what stands in a section
   const times = section === undefined ? seen.times : 1;
@@ -86,11 +87,17 @@ export const landingOf = (
     },
     among.beside(section).filter((one) => one.id !== id),
     sides,
-    hold.stretches.get(section),
+    among.hold(id).stretches.get(section),
   );
+  const hold = holdAt(place, among);
   const shown = putAt(place, hold).parts.get(id) as Placed;
 
-  return { at: place, hold, seen: { at: shown.at, size: shown.size }, size };
+  return {
+    at:   place,
+    hold,
+    seen: { at: shown.at, size: shown.size },
+    size,
+  };
 };
 /** a part that is not in the drawing yet */
 const NEW = 'b';

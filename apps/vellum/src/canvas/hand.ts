@@ -183,7 +183,7 @@ const sizedIn = (
 
   return {
     at:      made.at,
-    hold:    seen.hold(id),
+    hold:    seen.hold(id, undefined, { at: made.at, size: made.size }),
     id,
     in:      part.in ?? null,
     isPut:   made.size.join() !== part.size.join(),
