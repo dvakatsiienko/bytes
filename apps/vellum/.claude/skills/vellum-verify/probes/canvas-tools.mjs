@@ -1,14 +1,14 @@
 /**
- * What he draws with the tools: `node canvas-tools.mjs <port> first|strays|over|looks [folder for pictures]`. `first`: an empty drawing, each shape by mouse and
- * by keys, one edit each, and one ⌘Z each. `strays`: what comes while a tool is on, and makes no part; `over`: on a comment's mark, on a board that runs, under a pinch. `looks`: the toolbar at four
+ * What he draws with the tools: `node canvas-tools.mjs <port> first|strays|held|over|looks [folder for pictures]`. `first`: an empty drawing, each shape by mouse and
+ * by keys, one edit each, and one ⌘Z each. `strays`: what comes while a tool is on, and makes no part; `held`: a key held down as a line opens, and a hand that shakes as a level closes; `over`: on a comment's mark, on a board that runs, under a pinch. `looks`: the toolbar at four
  * widths, light and dark. In its own temp folder. Exit 1 on a miss.
  */
 import { near, openHandRoom } from './hand-room.mjs';
 
 const port = Number(process.argv[ 2 ]);
 const [ , , , part, shots ] = process.argv;
-if (!port || ![ 'first', 'looks', 'over', 'strays' ].includes(part)) {
-  console.error('canvas-tools: <port> first|strays|over|looks');
+if (!port || ![ 'first', 'held', 'looks', 'over', 'strays' ].includes(part)) {
+  console.error('canvas-tools: <port> first|strays|held|over|looks');
   process.exit(2);
 }
 const room = await openHandRoom(
@@ -83,6 +83,21 @@ const first = async () => {
     'an empty drawing says that nothing is drawn yet, and the tools are there',
     bare.says.includes('nothing is drawn here yet') && bare.tools > 0,
     bare,
+  );
+  await tap('?', 8);
+  const rows = await hand.js(() =>
+    [ ...document.querySelectorAll('header dd') ]
+      .filter(({ textContent }) => textContent.startsWith('draw;'))
+      .map((one) => ({
+        isSeen: one.getBoundingClientRect().bottom < innerHeight,
+        keys:   one.previousElementSibling.textContent,
+      })),
+  );
+  await tap('Escape');
+  check(
+    '«?» names the letter of each tool, in sight with no scroll',
+    rows.length === 1 && rows[ 0 ].isSeen && rows[ 0 ].keys === 'rosat',
+    rows,
   );
   let at = [ 300, 200 ];
 
@@ -380,6 +395,83 @@ const strays = async () => {
   );
 };
 
+const held = async () => {
+  const ENTER = { text: '\r', windowsVirtualKeyCode: 13 };
+  const line = () =>
+    hand.js(
+      () => document.querySelector('[data-typed] textarea')?.value ?? null,
+    );
+  /** down once, and four times more as it is held */
+  const holdEnter = async () => {
+    await hand.key('keyDown', 'Enter', 0, ENTER);
+
+    for (let one = 0; one < 4; one += 1) {
+      await rest(40);
+      await hand.key('keyDown', 'Enter', 0, { ...ENTER, autoRepeat: true });
+    }
+    await hand.key('keyUp', 'Enter');
+    await hand.frame();
+  };
+  await open();
+  await tap('r');
+  await holdEnter();
+  const placed = await line();
+  await holdEnter();
+  const inLine = await line();
+  await tap('Escape');
+  await settled();
+  await open(`/${ id('the list') }`);
+  await holdEnter();
+  const old = await line();
+  await tap('Escape');
+  check(
+    'Enter held as it opens a line writes nothing into it, in a new shape and an old one; held in the line it writes as many lines as ever',
+    placed === '' && inLine === '\n'.repeat(5) && old === 'the list',
+    { inLine, old, placed },
+  );
+
+  // the key that closes a level is pressed twice, and the hand shakes at the second
+  const all = { closed: [], opened: [] };
+
+  for (const shake of [ 0, 2, 30 ]) {
+    await open();
+    const whole = (await settled()).view;
+    const enter = async () => {
+      const [ x, y, w, h ] = (await settled()).parts[ id('the store') ];
+      await hand.down([ x + w / 2, y + h / 2 ]);
+      await hand.up();
+      await settled();
+    };
+    const fold = () =>
+      hand.js(() => {
+        const { height, width, x, y } = document
+          .querySelector('[data-fold]')
+          .getBoundingClientRect();
+
+        return [ x + width / 2, y + height / 2 ];
+      });
+    await enter();
+    const at = await fold();
+    await hand.down(at);
+    await hand.up();
+    await rest(60);
+    await hand.down(at, 2);
+    if (shake > 0) await hand.go([ at[ 0 ] + shake, at[ 1 ] ], 2);
+    await hand.up(2);
+    await settled();
+    await enter();
+    all.opened.push(id('number one') in (await look()).parts);
+    await hand.down(await fold());
+    await hand.up();
+    all.closed.push((await settled()).view === whole);
+  }
+  check(
+    'a level closed by two quick presses, the second with a shake of 2 px: the next one that closes brings the whole back; after a real drag his own place stands',
+    all.opened.every(Boolean) && all.closed.join() === 'true,true,false',
+    all,
+  );
+};
+
 const over = async () => {
   await room.call('/map/comments', {
     by:     'dima',
@@ -613,7 +705,7 @@ const looks = async () => {
 };
 
 try {
-  await { first, looks, over, strays }[ part ]();
+  await { first, held, looks, over, strays }[ part ]();
 } finally {
   await room.close();
 }
