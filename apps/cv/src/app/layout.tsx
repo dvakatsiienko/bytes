@@ -4,6 +4,7 @@ import localFont from 'next/font/local';
 
 import { content } from '@/content';
 import { DevBadge } from '@/parts/DevBadge';
+import { TabIcon } from '@/parts/TabIcon';
 import '@/theme/site.css';
 
 const figtree = localFont({
@@ -18,6 +19,7 @@ export default function RootLayout(props: React.PropsWithChildren) {
       <body>
         <ThemeProvider enableSystem attribute = 'class'>
           { props.children }
+          <TabIcon />
         </ThemeProvider>
         <DevBadge />
       </body>
