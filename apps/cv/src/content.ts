@@ -71,8 +71,8 @@ export const content: Content = {
     {
       bullets: [
         'Designed a ten-stage delivery flow run by a team of AI coding agents.',
-        "Built the tooling under it: a CLI in Go, Claude Code plugins, and a terminal app's interface.",
-        'Two products shipped this way so far: a macOS read-aloud app and a [trophy tracker](https://trophy-sys.vercel.app).',
+        "Built its tooling: a Go CLI that does agents' routine work, Claude Code plugins, and a terminal app's interface.",
+        'Shipped this way so far: a macOS read-aloud app and a [trophy tracker](https://trophy-sys.vercel.app).',
       ],
       company: 'Independent, agentic tooling',
       dates:   '2026 – present',
