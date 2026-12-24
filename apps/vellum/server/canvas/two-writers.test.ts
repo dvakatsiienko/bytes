@@ -1007,6 +1007,19 @@ it('lets no agent move an end of an arrow that dima moved meanwhile, by its plac
   });
 });
 
+it('takes back no end of an arrow whose place dima gave since', async () => {
+  const { id } = await by('clio', {
+    does: 'change',
+    part: 'a1',
+    set:  { to: 'b3' },
+  });
+  await by('dima', { does: 'change', part: 'a1', set: { toAt: 'left 30' } });
+  expect(await by('clio', { does: 'undo', edit: id })).toMatchObject({
+    is: 'refused',
+  });
+  expect(canvas().get('a1')).toMatchObject({ to: 'b3', toAt: 'left 30' });
+});
+
 describe('what dima drew, for the agent he calls', () => {
   const told = async (from?: string | readonly string[]) =>
     createCanvasStore({ dir: join(root, 'store'), file }).drawnByHim({ from });

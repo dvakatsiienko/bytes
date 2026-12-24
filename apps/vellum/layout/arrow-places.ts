@@ -155,7 +155,7 @@ export const plainWay = (
 /** how long it leaves its part straight, how near it comes to the two, and what that costs: where they stand close a short one saves turns */
 const STUBS = [
   [ 20, 8, 0 ],
-  [ 10, 4, 50 ],
+  [ 10, 4, 100 ],
 ] as const;
 /** a side is left only for a way so much better: more than the two turns that one px can add */
 const STAYS = 100;
