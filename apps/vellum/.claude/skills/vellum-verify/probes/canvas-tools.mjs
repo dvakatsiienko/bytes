@@ -1,14 +1,14 @@
 /**
- * What he draws with the tools: `node canvas-tools.mjs <port> first|strays|looks [folder for pictures]`. `first`: an empty drawing, each shape by mouse and
- * by keys, one edit each, and one ⌘Z each. `strays`: what comes while a tool is on, and makes no part. `looks`: the toolbar at four
+ * What he draws with the tools: `node canvas-tools.mjs <port> first|strays|over|looks [folder for pictures]`. `first`: an empty drawing, each shape by mouse and
+ * by keys, one edit each, and one ⌘Z each. `strays`: what comes while a tool is on, and makes no part; `over`: on a comment's mark, on a board that runs, under a pinch. `looks`: the toolbar at four
  * widths, light and dark. In its own temp folder. Exit 1 on a miss.
  */
 import { near, openHandRoom } from './hand-room.mjs';
 
 const port = Number(process.argv[ 2 ]);
 const [ , , , part, shots ] = process.argv;
-if (!port || ![ 'first', 'looks', 'strays' ].includes(part)) {
-  console.error('canvas-tools: <port> first|strays|looks');
+if (!port || ![ 'first', 'looks', 'over', 'strays' ].includes(part)) {
+  console.error('canvas-tools: <port> first|strays|over|looks');
   process.exit(2);
 }
 const room = await openHandRoom(
@@ -275,6 +275,113 @@ const strays = async () => {
   );
 };
 
+const over = async () => {
+  await room.call('/map/comments', {
+    by:     'dima',
+    writes: [
+      {
+        id:   'said',
+        kind: 'open',
+        spot: { part: id('it goes well') },
+        text: 'and here?',
+      },
+    ],
+  });
+  const board = Object.keys(room.made).find((one) => one.startsWith('d'));
+  const was = await filed();
+  const isNone = async (name, more) => {
+    await rest(250);
+    const is = await filed();
+    const lined = await hand.js(
+      () => document.querySelector('[data-typed]') !== null,
+    );
+    check(name, newIn(was, is).length === 0 && !lined && !more.miss, {
+      lined,
+      made: newIn(was, is),
+      ...more,
+    });
+  };
+  const markAt = () =>
+    hand.js(() => {
+      const { height, width, x, y } = document
+        .querySelector('[data-bubble]')
+        .getBoundingClientRect();
+
+      return [ x + width / 2, y + height / 2 ];
+    });
+
+  for (const [ name, letter ] of [
+    [ 'box', 'r' ],
+    [ 'arrow', 'a' ],
+  ]) {
+    await open();
+    await tap(letter);
+    await hand.down(await markAt());
+    await hand.up();
+    await rest(200);
+    const { path } = await look();
+    await isNone(
+      `the ${ name } tool on, a press on a comment’s mark opens the comment`,
+      {
+        miss: !path.includes('comment'),
+        path,
+      },
+    );
+
+    await open(`/${ board }`);
+    await tap('Enter');
+    let frame = null;
+
+    for (let tries = 0; tries < 40 && !frame; tries += 1) {
+      await rest(100);
+      frame = await hand.js(() => {
+        const one = document.querySelector('[data-awake] iframe');
+        if (!one) return null;
+        const { height, width, x, y } = one.getBoundingClientRect();
+
+        return [ x + width / 2, y + height / 2 ];
+      });
+    }
+    await tap(letter);
+    await hand.down(frame);
+    await hand.go([ frame[ 0 ] + 60, frame[ 1 ] + 40 ]);
+    await hand.up();
+    const isUp = await hand.js(
+      () => document.querySelector('[data-awake]') !== null,
+    );
+    await isNone(
+      `the ${ name } tool on, a drag on a board that runs is the board’s`,
+      {
+        miss: !isUp,
+      },
+    );
+
+    await open();
+    await tap(letter);
+    const before = await look();
+    await hand.js(() => {
+      const desk = document.querySelector('.react-flow__pane');
+
+      for (let count = 0; count < 5; count += 1)
+        desk.dispatchEvent(
+          new WheelEvent('wheel', {
+            bubbles:    true,
+            cancelable: true,
+            clientX:    900,
+            clientY:    500,
+            ctrlKey:    true,
+            deltaY:     -20,
+          }),
+        );
+    });
+    const after = await settled();
+    await isNone(`the ${ name } tool on, a pinch zooms and the tool stays`, {
+      miss: !(after.zoom > before.zoom) || (await isOn()) !== name,
+      zoom: [ before.zoom, after.zoom ],
+    });
+  }
+};
+
 const looks = async () => {
   for (const scheme of [ 'light', 'dark' ])
     for (const wide of [ 1440, 900, 700, 390 ]) {
@@ -307,9 +414,48 @@ const looks = async () => {
           (one) => one !== bar && !one.contains(bar) && one.offsetParent,
         );
 
+        const lightOf = (colour) => {
+          const brush = Object.assign(document.createElement('canvas'), {
+            height: 1,
+            width:  1,
+          }).getContext('2d');
+          brush.fillStyle = colour;
+          brush.fillRect(0, 0, 1, 1);
+          const [ r, g, b ] = [ ...brush.getImageData(0, 0, 1, 1).data ].map(
+            (one) => {
+              const part = one / 255;
+
+              return part <= 0.04045
+                ? part / 12.92
+                : ((part + 0.055) / 1.055) ** 2.4;
+            },
+          );
+
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const contrast = [ ...bar.querySelectorAll('button:enabled') ].map(
+          (one) => {
+            let under = one;
+
+            while (
+              /, 0\)$|transparent/u.test(
+                getComputedStyle(under).backgroundColor,
+              )
+            )
+              under = under.parentElement;
+            const [ low, high ] = [
+              lightOf(getComputedStyle(one).color),
+              lightOf(getComputedStyle(under).backgroundColor),
+            ].toSorted((a, b) => a - b);
+
+            return (high + 0.05) / (low + 0.05);
+          },
+        );
+
         return {
           at,
-          covered: others
+          contrast: Math.min(...contrast),
+          covered:  others
             .filter((one) => {
               const it = rectOf(one);
 
@@ -329,12 +475,13 @@ const looks = async () => {
         };
       });
       check(
-        `${ scheme }, ${ wide } px: the tools lie in the window and over nothing, each with a name and a stop`,
+        `${ scheme }, ${ wide } px: the tools lie in the window and over nothing, each with a name, a stop and a contrast of 4.5`,
         seen.at.left >= 0 &&
           seen.at.right <= wide &&
           seen.covered.length === 0 &&
           seen.wide <= wide &&
-          seen.names.length >= 4 &&
+          seen.names.length >= 6 &&
+          seen.contrast >= 4.5 &&
           seen.names.every(([ name, tab ]) => name && tab === 0),
         seen,
       );
@@ -343,7 +490,7 @@ const looks = async () => {
 };
 
 try {
-  await { first, looks, strays }[ part ]();
+  await { first, looks, over, strays }[ part ]();
 } finally {
   await room.close();
 }

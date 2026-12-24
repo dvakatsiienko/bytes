@@ -778,7 +778,7 @@ case "${1:-}" in
     for part in near far stops; do
       timeout 170 node "${kit}/probes/canvas-size.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
     done
-    for part in first strays looks; do
+    for part in first strays over looks; do
       timeout 170 node "${kit}/probes/canvas-tools.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
     done
     for part in old meanwhile lost; do
