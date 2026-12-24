@@ -32,11 +32,14 @@ export const createHolds = (file: string, now: () => number = Date.now) => {
     clearTimeout(late);
     if (holds.length === 0) return;
     late = setTimeout(() => {
+      holds = inForce();
       try {
-        keep(inForce());
+        // never `keep`: a drawing's folder that is gone stays gone
+        writeFileSync(file, JSON.stringify(holds));
       } catch {
         // no room, or the folder is gone: the next server knows it by its age
       }
+      clearWhenOver();
     }, LASTS_MS);
     late.unref();
   };
@@ -92,8 +95,8 @@ export const createHolds = (file: string, now: () => number = Date.now) => {
 
 /** three signs may be lost before a page that went away lets go */
 const LASTS_MS = 15_000;
-/** a server that starts anew in the middle of a drag is back sooner; later his page's next sign takes the part again */
-const AWAY_MS = 120_000;
+/** a server that starts anew in the middle of a drag is back sooner. Later, a part he still holds is his again with his page's next sign, and one he let go of meanwhile waits for its edit unheld */
+const AWAY_MS = 600_000;
 /** no sign is so long on its way */
 const LATE_MS = 600_000;
 

@@ -1,4 +1,11 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -186,6 +193,8 @@ describe('a hold that is over, and a server that starts after it', () => {
   it('one that a start brought back is over 15 s later for the next start too', () => {
     start().sign({ key: 'one', page: 'one', part: 'b2' });
     vi.advanceTimersByTime(5000);
+    // that server is dead: only the next one can clear what it took over
+    vi.clearAllTimers();
     expect(isHeld(start())).toBe(true);
     vi.advanceTimersByTime(20_000);
     expect(isHeld(start())).toBe(false);
@@ -201,6 +210,14 @@ describe('a hold that is over, and a server that starts after it', () => {
     }
     const next = start();
     expect([ isHeld(next), isHeld(next, 'b3') ]).toEqual([ false, true ]);
+  });
+
+  it('a folder that is gone meanwhile is not made anew', () => {
+    const file = join(root, 'gone/holds.json');
+    createHolds(file).sign({ key: 'one', page: 'one', part: 'b2' });
+    renameSync(join(root, 'gone'), join(root, 'elsewhere'));
+    vi.advanceTimersByTime(20_000);
+    expect(existsSync(join(root, 'gone'))).toBe(false);
   });
 
   it('a server that died in the drag, and one that starts a day later', () => {
