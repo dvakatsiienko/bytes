@@ -15,7 +15,7 @@
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/avatars/trophy-sys-dark.svg"><img align="right" width="110" src="assets/avatars/trophy-sys-light.svg" alt="trophy-sys: its jar"></picture>
 
-**trophy-sys** — a playstation trophy tracker that looks like a dos terminal.
+**trophy-sys** — a playstation trophy tracker.
 
 [live](https://trophy-sys.vercel.app) | [source](apps/trophy-sys)
 
