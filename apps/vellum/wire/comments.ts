@@ -45,10 +45,14 @@ const canvasSpot = z.union([
 ]);
 const edge = z.union([ z.literal(0), z.literal(1) ]);
 /** the part an empty spot stood nearest to as it was pressed: from its left or right and its top or bottom edge, and how far */
-export const nearPart = z.object({
+const nearPart = z.object({
   from: z.tuple([ edge, edge ]),
   off:  z.tuple([ z.number(), z.number() ]),
   part: z.string(),
+});
+/** the same in a line of the log: `gone` when it went before the drawing got the name it has now, so that no log here knows it */
+export const nearKept = nearPart.extend({
+  gone: z.object({ part: z.string(), spoken: z.string() }).optional(),
 });
 /** `b4`, `40,80`, `40,80 in s1` */
 export const sayPlace = (spot: CanvasSpot) =>
@@ -241,7 +245,7 @@ export const readCommentsBody = z.object({
 });
 
 export type CanvasSpot = z.infer<typeof canvasSpot>;
-export type Near = z.infer<typeof nearPart>;
+export type Near = z.infer<typeof nearKept>;
 export type CanvasWrite = z.infer<typeof canvasCommentsBody>[ 'writes' ][ number ];
 export type CommentWrite = z.infer<typeof commentWrite>;
 /** what one call may hold */

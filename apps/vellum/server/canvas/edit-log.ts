@@ -101,7 +101,7 @@ export const readEdits = async (path: string): Promise<EditLog> => {
 
   for (const [ seq, said ] of messages.entries()) {
     if (said.kind === 'past vellum') {
-      past.push({ parts: said.parts, seq });
+      past.push({ at: said.at, now: said.now, parts: said.parts, seq });
       continue;
     }
     if (said.kind === 'drawn anew') {
@@ -332,6 +332,9 @@ export interface EditLog {
 
 /** what git or a hand did to some parts, at this place among the lines */
 export interface Past {
+  at:    string;
+  /** the file as it came, in a few letters */
+  now?:  string | undefined;
   parts: readonly {
     fields: readonly string[];
     id:     string;

@@ -1,4 +1,9 @@
-import { goneWith, MOST_PARTS } from '../../layout/index.ts';
+import {
+  goneWith,
+  groundsIn,
+  layersIn,
+  MOST_PARTS,
+} from '../../layout/index.ts';
 import type { Stop } from '../../layout/index.ts';
 import { isLevel, isPlaced, kindOf } from '../../wire/index.ts';
 import type { Kind } from '../../wire/index.ts';
@@ -58,22 +63,44 @@ export const saysPut = (
       !isWithin(file, id, held.id) &&
       !isWithin(file, held.id, id),
   );
-  // the one it went into is where it lies anyway
-  const ids = new Set(under.flatMap(([ id ]) => (id === held.in ? [] : [ id ])));
+  // the ones it went into are where it lies anyway
+  const isAround = (id: string) =>
+    held.in !== null && (id === held.in || isWithin(file, held.in, id));
+  const ids = new Set(under.flatMap(([ id ]) => (isAround(id) ? [] : [ id ])));
   // what stands in a covered section is that one's
   const covered = [ ...ids ].filter((id) => {
     const part = file.get(id);
 
     return !(isPlaced(part) && part.in !== undefined && ids.has(part.in));
   });
-  const [ first ] = covered;
-  const lies =
-    first === undefined
-      ? undefined
-      : `it lies on ${ covered.length > 1 ? `${ covered.length } parts` : wordsOf(file, first) }`;
+  const { hidden = [], shown = [] } = Object.groupBy(
+    covered,
+    isDrawnOver(file, rects, held),
+  );
+  const lies = hidden.length > 0 && `it lies on ${ namesOf(file, hidden) }`;
+  const isUnder =
+    shown.length > 0 &&
+    `${ namesOf(file, shown) } ${ shown.length > 1 ? 'lie' : 'lies' } on it now, not inside it`;
 
-  return [ lies, fullIn(file, held) ].filter(Boolean).join('. ') || undefined;
+  return (
+    [ lies, isUnder, fullIn(file, held) ].filter(Boolean).join('. ') || undefined
+  );
 };
+/** a small part stands on a large one, whichever came last: the page draws it so, and this asks the same */
+const isDrawnOver = (
+  file: Parts,
+  rects: Drawn[ 'rects' ],
+  { id: held, landing }: Held,
+) => {
+  const then = new Map(rects).set(held, landing);
+  const layers = layersIn(file, then, groundsIn(file, then));
+  const heightOf = (id: string) => layers.get(id) ?? Infinity;
+
+  return (id: string) =>
+    heightOf(id) > heightOf(held) ? ('shown' as const) : ('hidden' as const);
+};
+const namesOf = (file: Parts, ids: readonly string[]) =>
+  ids.length > 1 ? `${ ids.length } parts` : wordsOf(file, ids[ 0 ] ?? '');
 const isWhole = (one: Rect, over: Rect) =>
   one.x >= over.x &&
   one.y >= over.y &&
