@@ -83,12 +83,12 @@ export const Comment = (props: CommentProps) => {
   const drafts = useDrafts();
   const isAsking = comment.asks !== undefined && comment.state === 'open';
   const isTyped = isAsking && !isEmpty(drafts[ replyLine(job.name, comment) ]);
-  const isAside = isAsking && asideOf(drafts, job.name, comment).length > 0;
-  const hasWords = isTyped || isAside;
+  const aside = isAsking ? asideOf(drafts, job.name, comment) : [];
+  const hasWords = isTyped || aside.length > 0;
   const standing = (() => {
     if (isTyped) return 'words, not ticked';
 
-    return isAside ? 'words, set aside' : standingWith(comment, isUnsaved);
+    return hasWords ? 'words, set aside' : standingWith(comment, isUnsaved);
   })();
 
   return (
@@ -187,6 +187,16 @@ export const Comment = (props: CommentProps) => {
             words = { write.unsavedWordsOf(comment.number) }
           />
           { isMoved ? <MovedNote comment = { comment } /> : null }
+          { isAsking ? (
+            <AsideWords
+              aside = { aside }
+              onBringBack = { (name) => {
+                const line = replyLine(job.name, comment);
+                bringBack(name, line);
+                focusLine(line);
+              } }
+            />
+          ) : null }
           <Answer
             comment = { comment }
             isUnread = { props.isUnread }
@@ -475,15 +485,6 @@ const Answer = (
 
   return (
     <div className = 'flex flex-col gap-2'>
-      { isAsking ? (
-        <AsideWords
-          aside = { asideOf(drafts, job, comment) }
-          onBringBack = { (name) => {
-            bringBack(name, reply);
-            focusLine(reply);
-          } }
-        />
-      ) : null }
       <WordLine
         isHintQuiet
         about = { about }

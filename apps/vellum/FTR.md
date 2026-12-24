@@ -23,6 +23,7 @@
   - when vellum loads
   - then the ask says «the designer has to pin it again» and the view frames the whole board, never an empty zoom
   - and the ask is locked until the designer pins it again: no pick, no note, no reopen; it is left out of the open count, the bar, «send to designer» and «all answered», and an answer it already had stays on file, unsent
+  - and so is one whose board has no file: it neither holds the round nor goes with a send, and under the asks and the comments alike the bar says what waits for its pin, never «sent»
   - and the designer is told: the next handover, a `wait` that starts and `vellum round` name the answer as stuck, and what to put back; it goes with dima's next send after that
   - and with every other ask answered the panel says «yours are all answered, 1 waits for the designer», and the ask has a line for his answer
   - and what he writes there is a comment that belongs to the ask: the ask says «you answered in #3» with the way there, and the designer reads it under the ask, with its question; the ask stays open until it is pinned and ticked
@@ -108,6 +109,8 @@
   - then it stands on the page with the reason, and so does each later press that leans on it, the tick and the send included, until he presses them again, saves the words alone (what he did on other asks goes too, the send does not), makes them a comment when their question is gone, or throws them away; plain words are never held back
   - and a refused tick on a comment can be thrown away alone: what stood behind it goes on, but for a «send», which the button names, and for an answer he gave again since: that one asks him first
   - and «send all» after a tick that sent it all already is done, with no word of it
+  - and while the server is away the page counts by the server's own rules: a tick taken off and put back unchanged is nothing to send, and a press that waits behind a refused one stops nothing else he does there
+  - and once another tab has sent what waited, his next press is no red line
   - given `asks.json` half written, or with a slip in it
   - then a press waits, as with a dead server, and nothing is refused
   - and each press that waits can be thrown away by itself, and «undo» puts it back where it stood
@@ -258,13 +261,15 @@
   - makes: a line for each tick, replay or taking back, beside his other words on the comment
   - given an agent's comment that it opened as a question, on a board or on a drawing, with what the agent would take or without
   - when dima presses «tick», or Enter
-  - then it reads «ready» at once, his words in the line go with it, and it goes with the next send; the same press takes it back, with no trace while no agent was told
+  - then it reads «ready» at once, his words in the line go with it, and it goes with the next send; the same press takes it back, with no trace while nobody was told: the agent that asked by a look, the designer by a send, another agent's look tells nobody
   - and a hold of 1.1 s, or ⌘Enter, sends it at once; a hold let go late does nothing
   - and where the agent proposed nothing, a tick on words of his, typed with it or said before, reads «answered» on the page, and the agent is told to do what they say
   - and where the agent proposed nothing the tick reads «yes» until he writes words
   - and «replay», key `a`, asks for another proposal, with his words or none; the agent's next question stands under the same number, with its own pick, and what he said to the one before is no answer to it
   - and what he says on one an agent resolved opens it again for an agent, ticked or not
   - and words he left in the line with no tick stay there, on one he ticked before too, through a reload too, and its row says «words, not ticked» and the bar names it, «not ticked: your words on #3», under the asks and on a drawing too: no file has them, the comment still waits for him, and no send takes them
+  - and when an agent asks anew under the same number, the words he had half typed are set aside above the line, in sight and through a reload: Enter answers the new question with none of them, «put it in the line» brings them back
+  - and words pasted within five seconds after his tick, with no line in focus, stand in that comment's line, not ticked yet
   - and the next one that waits for him opens by itself, and a press in the first 0.4 s of that one, or of the list, answers and resolves nothing, nor one that comes that soon after the agent said more: his words stay in the line
   - and a key pressed while a live board has the focus, or while a board on the drawing is awake, answers nothing; a press on the page or Tab ends the live one, and the board he left takes no key from his line
   - given a dead server, a reload or a second tab between the tick and the send
@@ -273,6 +278,7 @@
   - then it is refused in words, the send behind it waits too, his words can still be saved alone, and nothing presses it again on the new question
   - and no other agent starts a next round over an answer the one that asked has not read; it may resolve it
   - and a comment opened as a plain one, by an older build too, has no tick, and Enter goes to its line
+  - decision: half-typed words are set aside when an agent asks something new there, ready to pick up again (dima's tick, 2026-12-23)
   - decision: only the agent says that it asks, never a «?» (dima's tick, 2026-12-23)
   - decision: a tick here is no part of the round, which still goes with its last ask; «resolve» stays, to close a question with no answer (codie, 2026-12-23)
 - ✅ his own pictures with his words

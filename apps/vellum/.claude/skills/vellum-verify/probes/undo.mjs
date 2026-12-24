@@ -196,6 +196,8 @@ move(`/comment/${ mine?.number }`);
 await rest(500);
 await pressButton('take back');
 await until(view, ({ comments }) => comments.length === 3);
+// the ids of the lines that took it away and gave it back are no part of how it stands
+const shown = ({ fold: _fold, ...comment } = {}) => comment;
 const offered = offers();
 const isAway = (await view()).comments.length === 3;
 await pressButton('undo');
@@ -206,7 +208,7 @@ check(
   'a comment taken back comes back whole with «undo»',
   isAway &&
     offered.join() === `#${ mine?.number } is taken back` &&
-    JSON.stringify(back) === JSON.stringify(mine) &&
+    JSON.stringify(shown(back)) === JSON.stringify(shown(mine)) &&
     offers().length === 0,
   offered,
   back,
@@ -241,8 +243,11 @@ await rest(300);
 const isThrown = js(() => !document.querySelector('[data-unsaved]'));
 const saysThrown = offers();
 await pressButton('undo');
-await rest(300);
-const isKept = js(() => !!document.querySelector('[data-unsaved]'));
+// it is news again once the server did not answer it
+const isKept = await until(
+  () => js(() => !!document.querySelector('[data-unsaved]')),
+  Boolean,
+);
 const again = serve();
 const landed = await until(
   () => pick(0).catch(() => undefined),

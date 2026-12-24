@@ -290,7 +290,7 @@ const unmark = (
 export const isMarked = ({ asks }: Comment) =>
   asks !== undefined && asks.is !== 'open';
 
-export const MARKED = {
+const MARKED = {
   off:    'open',
   replay: 'replay',
   tick:   'ticked',

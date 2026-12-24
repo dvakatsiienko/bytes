@@ -39,7 +39,7 @@ export const NOTHING_SAID: Standing = {
   youDecide: false,
 };
 
-export const isSameStanding = (a: Standing, b: Standing) =>
+const isSameStanding = (a: Standing, b: Standing) =>
   a.ready === b.ready && isSameChoice(a, b);
 
 const isSameChoice = (a: Omit<Standing, 'ready'>, b: Omit<Standing, 'ready'>) =>

@@ -7,7 +7,7 @@ export {
   stateOfStand,
   withAnswer,
 } from './ask-state.ts';
-export type { AskStand, Standing, Told } from './ask-state.ts';
+export type { Standing, Told } from './ask-state.ts';
 export { commentLine, DESIGNER, DIMA } from './comment-lines.ts';
 export type { CommentLine } from './comment-lines.ts';
 export {
@@ -64,7 +64,6 @@ export {
   printedBody,
   sayPlace,
   spokenPlace,
-  commentWrite,
   handedOverBody,
   isAnswerToOther,
   isForAsker,
@@ -77,7 +76,6 @@ export {
 export type {
   AskedWrite,
   CommentsRead,
-  CommentStand,
   CommentView,
   CommentWord,
   CommentWrite,
