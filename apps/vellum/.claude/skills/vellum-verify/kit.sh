@@ -35,6 +35,9 @@
 #                               after it is all sent, another agent's question, a refused tick with an answer behind it; in four parts side by side
 #   told <port>                 what the page says of a tick and a send against the server: another agent's look, a tick put back with the server
 #                               away, a resolve behind a refused tick, a late paste, a hold over a press that lands; in four parts side by side
+#   sitting <port> [old app] [job] «your words must never get lost»: one long sitting with two servers, two restarts, two tabs, a late picture and
+#                               an agent that asks twice, every word looked for at its end; with an older apps/vellum, what that build
+#                               left too; with a job, over a copy of it
 #   locked <port>               a board's own script against vellum: in the loupe, in the list of jobs, in a tab; what it tells falsely, where it
 #                               leads itself, a restart under four open boards, and the ring on every ask and comment; in three parts side by side
 #   way <port>                  the way through a round: the next one that waits, the keys after a click on a board, where the
@@ -710,22 +713,23 @@ case "${1:-}" in
     exit $((fails > 0))
     ;;
 
-  asking | comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | edit | full | words | locked | two-hands | told)
+  asking | comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | edit | full | words | locked | two-hands | told | sitting)
     port=${2:?port}
     probe=$1
+    more=("${@:3}")
     part() {
       # one that died left its browser open, with his words in it
       AGENT_BROWSER_SESSION="verify-vellum-$2" agent-browser close >/dev/null 2>&1 || true
       started=$("$0" start "$2") || { echo "🐞 $1 — ${started}"; return 1; }
       read -r job _ pid <<<"$(sed -E 's/(job|port|pid)=//g' <<<"${started}")"
-      said=$(VELLUM_URL="http://localhost:$2" timeout 170 node "${kit}/probes/${probe}.mjs" "$1" "$2" "${job}" "${pid}" "verify-vellum-$2" 2>&1)
+      said=$(VELLUM_URL="http://localhost:$2" timeout 170 node "${kit}/probes/${probe}.mjs" "$1" "$2" "${job}" "${pid}" "verify-vellum-$2" "${more[@]}" 2>&1)
       code=$?
       printf '%s\n' "${said}"
       again=$(grep -oE 'pid=[0-9]+$' <<<"${said}" | cut -d= -f2)
       "$0" stop "${again:-${pid}}" "${job}" >/dev/null
       return "${code}"
     }
-    case "${probe}" in asking) parts=(job canvas) ;; comments) parts=(talk boards) ;; comment-pictures) parts=(line lost) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; locked) parts=(tells takes leaves rings) ;; two-hands) parts=(tick tabs lines others later) ;; told) parts=(heard away hands tabs) ;; edit) parts=(given late) ;; full) parts=(tabs disk late) ;; *) parts=(all) ;; esac
+    case "${probe}" in asking) parts=(job canvas) ;; comments) parts=(talk boards) ;; comment-pictures) parts=(line lost) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; locked) parts=(tells takes leaves rings) ;; sitting) parts=(sitting); [ -z "${3:-}" ] || parts+=(build) ;; two-hands) parts=(tick tabs lines others later) ;; told) parts=(heard away hands tabs) ;; edit) parts=(given late) ;; full) parts=(tabs disk late) ;; *) parts=(all) ;; esac
     runs=()
     for index in "${!parts[@]}"; do part "${parts[${index}]}" $((port + index)) & runs+=($!); done
     for run in "${runs[@]}"; do wait "${run}" || fails=1; done
