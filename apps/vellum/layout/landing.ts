@@ -280,13 +280,18 @@ const nearestPlace = (
     ),
   ) as [Places, Places];
   const kept = others.filter(({ id }) => sides.get(id)?.length);
-  /** how many of them it no longer stands beside as he saw it; what keeps its side in the file is seen on it too */
-  const lostAt = (x: Spot, y: Spot) => {
+  /** how many of them it no longer stands beside as he saw it, or `most`, where more change nothing; what keeps its side in the file is seen on it too */
+  const lostAt = (x: Spot, y: Spot, most = Infinity) => {
     const rect = { at: [ x.at, y.at ] as Pair, size: own.was };
+    let lost = 0;
 
-    return kept.filter(
-      ({ id, part }) => !sides.get(id)?.some((side) => isOn(side, rect, part)),
-    ).length;
+    for (const { id, part } of kept) {
+      if (sides.get(id)?.some((side) => isOn(side, rect, part))) continue;
+      lost += 1;
+      if (lost >= most) break;
+    }
+
+    return lost;
   };
   // as a rule it is the nearest one, and he drags at sixty looks a second
   if (lostAt(along.nearest, down.nearest) === 0)
@@ -300,7 +305,7 @@ const nearestPlace = (
   let best = { at, lost: Infinity };
 
   for (const { x, y } of spots) {
-    const lost = lostAt(x, y);
+    const lost = lostAt(x, y, best.lost);
     if (lost < best.lost) best = { at: [ x.at, y.at ], lost };
     // it is not 0 where the file has no room between two others; the check then names what lies on what
     if (lost === 0) break;

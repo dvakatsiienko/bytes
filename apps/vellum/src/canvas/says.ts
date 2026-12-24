@@ -63,7 +63,11 @@ export const saysPut = (
   const covered = [ ...ids ].filter((id) => {
     const part = file.get(id);
 
-    return !(isPlaced(part) && part.in !== undefined && ids.has(part.in));
+    // and the one it went into is where it lies anyway
+    return (
+      id !== held.in &&
+      !(isPlaced(part) && part.in !== undefined && ids.has(part.in))
+    );
   });
   const [ first ] = covered;
   const lies =

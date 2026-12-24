@@ -213,8 +213,17 @@ const withPlaces = (
 
     const found = find(address);
     const view = { ...viewOf(comment, now), place: placeOf(found) };
-    if (!('element' in found && saysAnother(found.element, address)))
-      return view;
+    if (!('element' in found)) return view;
+    const { label } = signsOf(found.element);
+    // a picture or a sign has a label for its words
+    const isRelabelled =
+      ![ address.label, label ].includes('') &&
+      label !== address.label &&
+      !label.includes('{{');
+    if (!saysAnother(found.element, address))
+      return isRelabelled
+        ? { ...view, saidThen: address.label, saysNow: label }
+        : view;
     const today = addressOf(found.element);
     const saidThen = address.spoken ?? address.text;
     const saysNow = today.spoken ?? today.text;

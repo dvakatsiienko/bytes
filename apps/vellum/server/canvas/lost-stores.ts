@@ -1,4 +1,5 @@
 import {
+  appendFileSync,
   existsSync,
   mkdirSync,
   readdirSync,
@@ -18,12 +19,12 @@ import { readCanvas } from './canvas-file.ts';
  * whose they may be, and how they come along.
  */
 
-/** the drawing its file held when it was last read or written here */
+/** the drawing its file held when it was last read or written here, one with nothing in it too */
 export const lastIn = async (dir: string): Promise<Canvas | undefined> => {
   const text = await textAt(join(dir, LAST));
   const read = text === undefined ? undefined : readCanvas(text);
 
-  return read?.is === 'good' && read.canvas.size > 0 ? read.canvas : undefined;
+  return read?.is === 'good' ? read.canvas : undefined;
 };
 
 /** the drawing a file holds, if it holds one */
@@ -64,20 +65,48 @@ export const isSameDrawing = (one: Canvas, other: Canvas) =>
 
 /** a drawing was read or edited there; a picture taken late can leave the folder alone */
 export const isStore = (dir: string) =>
-  [ LAST, 'edits.jsonl', COMMENTS ].some((name) => existsSync(join(dir, name)));
+  [ LAST, EDITS, COMMENTS ].some((name) => existsSync(join(dir, name)));
 
+/** the ones that stand: one he took away again is none */
 export const commentsIn = async (dir: string) =>
-  (await readLog(join(dir, COMMENTS))).messages.filter(
-    ({ kind }) => kind === 'open',
+  [ ...(await readLog(join(dir, COMMENTS))).comments.values() ].filter(
+    ({ state }) => state !== 'taken back',
   ).length;
 
-/** asked right before a move, with nothing run in between: one may have been written while the rest was looked at */
-export const hasComments = (dir: string) => {
-  const file = join(dir, COMMENTS);
+/** as it is this moment: asked again right before a move, since one may have been written while the rest was looked at */
+export const commentsText = (dir: string) => textNow(join(dir, COMMENTS));
 
-  return (
-    existsSync(file) && readFileSync(file, 'utf8').includes('"kind":"open"')
+/**
+ * One drawing under two names has one log: what was done under the new one goes on after what was done under the old, so
+ * no number and no edit's id is given twice, and each can be taken back. Done twice, after a death, it says the same.
+ */
+export const carryEdits = (from: string, to: string) => {
+  const [ here, there ] = [ from, to ].map((dir) =>
+    (textNow(join(dir, EDITS)) ?? '').split('\n').flatMap(lineOf),
+  ) as [Line[], Line[]];
+  const isAnew = ({ kind }: Line) => kind === 'drawn anew';
+  // what an older drawing of that name did is not its own
+  const own = here.slice(here.findLastIndex(isAnew) + 1);
+  if (own.length === 0) return;
+  const [ was, is ] = [ here, there ].map(
+    (lines) => lines.filter(isAnew).length,
+  ) as [number, number];
+  const lines = own.map((line) =>
+    JSON.stringify(
+      typeof line.drawing === 'number'
+        ? { ...line, drawing: line.drawing - was + is }
+        : line,
+    ),
   );
+  // a line a death cut off spoils itself alone
+  appendFileSync(join(to, EDITS), `\n${ lines.join('\n') }\n`);
+};
+const lineOf = (text: string): Line[] => {
+  try {
+    return [ JSON.parse(text) as Line ];
+  } catch {
+    return [];
+  }
 };
 
 /** the names there are stores of */
@@ -104,5 +133,14 @@ export const moveStore = (from: string, to: string, isThere: boolean) => {
 };
 
 const LAST = 'last.canvas.json';
+const EDITS = 'edits.jsonl';
 const COMMENTS = 'comments.jsonl';
 const textAt = (path: string) => readFile(path, 'utf8').catch(() => undefined);
+const textNow = (path: string) =>
+  existsSync(path) ? readFileSync(path, 'utf8') : undefined;
+
+/** a line of the log, as far as it matters here */
+interface Line {
+  drawing?: number;
+  kind?:    string;
+}

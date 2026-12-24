@@ -49,6 +49,8 @@ export const routeCanvas = async (
       repo: made.repo,
     });
   }
+  // git may move the drawing while the words are on their way, and they go where it is then
+  if (req.method === 'POST') await readBody(req);
   const canvas = await canvases.find(name);
   if ('why' in canvas) return send(res, 404, { error: canvas.why });
   const { comments, picturesDir, repo, store } = canvas;

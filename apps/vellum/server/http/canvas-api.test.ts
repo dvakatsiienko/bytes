@@ -480,7 +480,7 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
 });
 
 /** a drawing with one box, reworded, and one comment of his; the box b2 is gone again, so its number is given */
-const drawnAndSaid = async (name: string) => {
+const drawnAndSaid = async (name: string, says = 'reworded') => {
   await make(name, 'frame');
   const box = (text: string) => ({
     does: 'add',
@@ -492,7 +492,7 @@ const drawnAndSaid = async (name: string) => {
     box('first'),
     { ...box('second'), part: { ...box('second').part, at: [ 400, 0 ] } },
     { does: 'delete', part: 'b2' },
-    { does: 'change', part: 'b1', set: { text: 'reworded' } },
+    { does: 'change', part: 'b1', set: { text: says } },
   ].entries())
     expect(
       (
@@ -559,7 +559,7 @@ it('takes what was said and done along when git moves a drawing to the other rep
 });
 
 it('asks about a drawing that changed on its way to the other repo, and joins it there under the same name', async () => {
-  await drawnAndSaid('moves');
+  await drawnAndSaid('moves', 'on its way');
   const [ here, there ] = [ fileOf('moves'), fileOf('moves', 'bytes') ];
   git(here, there);
   writeFileSync(there, readFileSync(there, 'utf8').replace('240', '260'));
@@ -641,6 +641,87 @@ it('says which drawing a renamed one may have been, and joins the two when it is
   expect((await join_('renamed', 'nobody')).error).toContain(
     'comments of its own',
   );
+});
+
+/** what a name that moved on meets: each of these once hid his comments for good */
+const boxOf = (name: string, id: string, text: string, by = 'clio') =>
+  call(canvasApi(name, 'edit'), {
+    by,
+    does: 'add',
+    id,
+    kind: 'box',
+    part: { text },
+  });
+const joined = async (name: string, was: string) =>
+  (await call(canvasApi(name, 'join'), { was })).said;
+
+it('finds the lost drawing by its comments, whatever has its name now', async () => {
+  // changed on its way to the other repo, opened there, then renamed
+  await drawnAndSaid('trip', 'on trip');
+  const there = fileOf('trip', 'bytes');
+  git(fileOf('trip'), there);
+  writeFileSync(there, readFileSync(there, 'utf8').replace('240', '260'));
+  expect(await commentsOn('trip')).toBe(0);
+  git(there, fileOf('tour', 'bytes'));
+  expect(await joined('tour', 'trip')).toMatchObject({ comments: 1 });
+
+  // the old name is another drawing's in the other repo
+  await drawnAndSaid('plan', 'on plan');
+  git(fileOf('plan'), fileOf('map'));
+  await make('plan', 'bytes');
+  const lost = { comments: 1, name: 'plan', repo: 'frame' };
+  expect(await lostFor('map')).toEqual([ lost ]);
+  expect(await joined('map', 'plan')).toEqual(lost);
+
+  // a comment he took away again is none; one that stands is said, and so is what waits for it
+  await drawnAndSaid('list', 'on list');
+  git(fileOf('list'), fileOf('rows'));
+  const say = (write: object) =>
+    call(canvasApi('rows', 'comments'), { by: 'dima', writes: [ write ] });
+  await say({ id: 'new', kind: 'open', spot: { part: 'b1' }, text: 'mine' });
+  expect(await lostFor('rows')).toHaveLength(1);
+  expect(await joined('rows', 'list')).toMatchObject({
+    error: expect.stringContaining('comments of its own') as string,
+  });
+  await say({ comment: 1, id: 'off', kind: 'remove', saw: 0 });
+  expect(await joined('rows', 'list')).toMatchObject({ comments: 1 });
+});
+
+it('gives no number and no edit twice across a join, and each can be taken back', async () => {
+  await drawnAndSaid('first', 'on first');
+  git(fileOf('first'), fileOf('second'));
+  expect((await boxOf('second', 's-3', 'three')).said.part).toBe('b2');
+  await call(canvasApi('second', 'edit'), {
+    by:   'clio',
+    does: 'delete',
+    id:   's-gone',
+    part: 'b2',
+  });
+  expect((await boxOf('second', 's-4', 'four')).said.part).toBe('b3');
+  expect(await joined('second', 'first')).toMatchObject({ comments: 1 });
+  expect((await boxOf('second', 's-4', 'four')).said.part).toBe('b3');
+  expect((await boxOf('second', 's-5', 'five', 'codie')).said.part).toBe('b4');
+  const undone = await call(canvasApi('second', 'edit'), {
+    by:   'clio',
+    does: 'undo',
+    id:   's-back',
+  });
+  expect(undone.said).toMatchObject({ is: 'saved', part: 'b3' });
+});
+
+it('makes no new drawing under a name whose drawing goes by another now, and joins none that has no file', async () => {
+  await drawnAndSaid('old', 'on old');
+  git(fileOf('old'), fileOf('young'));
+  const again = await call('/api/canvases', { name: 'old', repo: 'frame' });
+  expect(again.said).toMatchObject({
+    error: expect.stringContaining('old seems to be young now') as string,
+  });
+  expect(existsSync(fileOf('old'))).toBe(false);
+  await commentsOn('young');
+  git(fileOf('young'), join(root, 'young'));
+  expect(await joined('young', 'old')).toMatchObject({
+    error: expect.stringContaining('has no file now') as string,
+  });
 });
 
 it('keeps a comment on an empty spot beside the part it stood nearest to, and where it was last once that one is gone', async () => {

@@ -204,6 +204,77 @@ describe('the hidden numbers', () => {
     ).toBe(before);
   });
 
+  it('go with a picture’s file, and never to another picture in its place', () => {
+    const page = (inside: string) =>
+      `<body>${ header }${ work(inside) }${ footer }</body>`;
+    const rewritten = (was: string, is: string) => {
+      const before = numberBoard(page(was));
+      const now = before.replace(
+        /(?<=<section[^>]*>).*(?=<\/section>)/u,
+        () => is,
+      );
+      const after = numberBoard(now, before);
+      const { tags } = readMarkup(before);
+
+      // where a comment on each picture leads, by the picture it is on then
+      return Object.fromEntries(
+        tags.flatMap(({ openEnd, part, start }) => {
+          if (part.tag !== 'img') return [];
+          const found = resolve(readMarkup(after).body, addressOf(part));
+          const fileIn = (text: string) => /src="([^"]+)"/u.exec(text)?.[ 1 ];
+          const there =
+            'element' in found
+              ? fileIn(
+                  new RegExp(
+                    `<img[^>]*data-vellum="${ found.element.number }"[^>]*>`,
+                    'u',
+                  ).exec(after)?.[ 0 ] ?? '',
+                )
+              : 'gone';
+
+          return [[ fileIn(before.slice(start, openEnd)), there ]];
+        }),
+      );
+    };
+    expect(
+      rewritten(
+        '<h2>Team</h2><img src="ann.png"><b>and</b><img src="bob.png">',
+        '<h2>Team</h2><img class="q" src="bob.png"><b>and</b><img class="q" src="ann.png">',
+      ),
+    ).toEqual({ 'ann.png': 'ann.png', 'bob.png': 'bob.png' });
+    expect(
+      rewritten(
+        '<h2>Chart</h2><img src="cat.png"><p>words here</p>',
+        '<h2>Chart</h2><img src="sales.png"><p>words here</p>',
+      ),
+    ).toEqual({ 'cat.png': 'gone' });
+    // a new version of the same one
+    expect(
+      rewritten(
+        '<h2>Chart</h2><img src="a/hero.png"><p>words here</p>',
+        '<h2>Chart</h2><img src="b/hero-v2.png"><p>words here</p>',
+      ),
+    ).toEqual({ 'a/hero.png': 'b/hero-v2.png' });
+  });
+
+  it('are put back only where a comment holds too: two neighbours with new words each', () => {
+    const before = numberBoard(
+      `<body>${ header }${ work('<h2>Selected work</h2>', '<p>Read more</p>') }${ footer }</body>`,
+    );
+    const after = numberBoard(
+      before.replace(
+        /(?<=<section[^>]*>).*(?=<\/section>)/u,
+        '<h2>Selected projects</h2><p>Read all</p>',
+      ),
+      before,
+    );
+
+    for (const { part } of readMarkup(before).tags)
+      expect(resolve(readMarkup(after).body, addressOf(part))).toHaveProperty(
+        'element',
+      );
+  });
+
   it('are never swapped between two cards that look the same', () => {
     const before = numberBoard(
       `<body>${ header }${ work('<h2>Work</h2>', card('1.png'), card('2.png')) }${ footer }</body>`,

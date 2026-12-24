@@ -11,9 +11,10 @@ import { readCanvas } from './canvas-file.ts';
 import { createCanvasStore, shapesOf } from './canvas-store.ts';
 import type { ShapeOf } from './canvas-store.ts';
 import {
+  carryEdits,
   commentsIn,
+  commentsText,
   drawnIn,
-  hasComments,
   isAkin,
   isSameDrawing,
   isStore,
@@ -43,6 +44,9 @@ export const openCanvases = ({
   const inRepos = (name: string) =>
     // as the folder has it: this mac's disk would open Map for map, and a link says one of them
     places.filter(({ path }) => namesIn(join(path, FOLDER)).includes(name));
+
+  const isIn = (repo: string, name: string) =>
+    inRepos(name).some((one) => one.repo === repo);
 
   const open = (place: Repo, name: string): Promise<Canvas> => {
     const file = fileIn(place.path, name);
@@ -106,13 +110,26 @@ export const openCanvases = ({
   /** git took its file to another repo: the very same drawing by the same name, so its edits and comments come along */
   const takeMoved = async (place: Repo, name: string) => {
     const file = fileIn(place.path, name);
-    // through a link it would be compared with whatever the link names, the lost drawing itself too
-    const drawn = isLinked(place.path, file) ? undefined : await drawnIn(file);
-    if (!drawn) return;
+    const lost = withNoFile().filter((one) => one.name === name);
+    let drawn: Drawn;
+
+    // through a link it would be compared with whatever the link names, the lost drawing itself too. It may be half written this
+    // moment, and nobody looks again once it has a store here
+    for (
+      let waited = 0;
+      lost.length > 0 && !drawn && waited < LATE_MS;
+      waited += STEP_MS
+    ) {
+      if (waited > 0) await later(STEP_MS);
+      if (isLinked(place.path, file)) return;
+      drawn = await drawnIn(file);
+    }
+    // one with nothing in it is like any other such one
+    if (!drawn || drawn.size === 0) return;
     const from: Lost[] = [];
 
-    for (const one of withNoFile()) {
-      const last = one.name === name ? await lastIn(one.dir) : undefined;
+    for (const one of lost) {
+      const last = await lastIn(one.dir);
       if (last && isSameDrawing(last, drawn)) from.push(one);
     }
     const [ store, ...others ] = from;
@@ -121,20 +138,52 @@ export const openCanvases = ({
     const dir = dirOf(place.repo, name);
     if (!isLinked(place.path, file)) moveStore(store.dir, dir, existsSync(dir));
   };
-  /** the drawings with comments and no file that this one may have been, for somebody to say so: a guess joins nothing */
-  const lostFor = async ({ name, repo, store }: Canvas) => {
+  /** the drawings with comments and no file, each as it was last */
+  const lostOnes = async () => {
+    const all = await Promise.all(
+      withNoFile().map(async (one) => ({
+        ...one,
+        comments: await commentsIn(one.dir),
+        last:     await lastIn(one.dir),
+      })),
+    );
+
+    return all.filter(({ comments }) => comments > 0);
+  };
+  /** one with no part left is told by its name alone */
+  const mayBe = (
+    { last, name: was }: { last: Drawn; name: string },
+    name: string,
+    drawn: NonNullable<Drawn>,
+  ) =>
+    last !== undefined &&
+    (last.size === 0 ? was === name : isAkin(last, drawn));
+  /** the ones that this drawing may have been, for somebody to say so: a guess joins nothing */
+  const lostFor = async ({
+    name,
+    repo,
+    store,
+  }: Canvas): Promise<LostDrawing[]> => {
     const { drawn } = await store.read();
-    if (!drawn || (await commentsIn(dirOf(repo, name))) > 0) return [];
-    const found: LostDrawing[] = [];
+    if (!drawn || !isIn(repo, name)) return [];
 
-    for (const one of withNoFile()) {
-      const comments = await commentsIn(one.dir);
-      const last = comments > 0 ? await lastIn(one.dir) : undefined;
-      if (last && isAkin(last, drawn))
-        found.push({ comments, name: one.name, repo: one.repo });
-    }
+    return (await lostOnes())
+      .filter((one) => mayBe(one, name, drawn))
+      .map(({ comments, name: was, repo: there }) => ({
+        comments,
+        name: was,
+        repo: there,
+      }));
+  };
+  /** which store is meant by a name, or by `repo/name`: the ones with comments before the ones with none */
+  const lostBy = async (was: string) => {
+    const isMeant = ({ name, repo }: Lost) =>
+      name === was || `${ repo }/${ name }` === was;
+    const withComments = (await lostOnes()).filter(isMeant);
 
-    return found;
+    return withComments.length > 0
+      ? withComments
+      : withNoFile().filter(isMeant);
   };
   /** somebody says that this one is that one, renamed: it gets all that was said and done there */
   const joinTo = async (
@@ -142,40 +191,45 @@ export const openCanvases = ({
     was: string,
   ): Promise<LostDrawing | { why: string }> => {
     const { name, repo } = canvas;
-    const own = await commentsIn(dirOf(repo, name));
+    const dir = dirOf(repo, name);
+    const text = commentsText(dir);
     const hasItsOwn = {
       why: `${ name } has comments of its own, so nothing is joined to it`,
     };
-    if (own > 0) return hasItsOwn;
-    // one that went to the other repo has the same name there
-    const there = inRepos(was).find((one) => was !== name || one.repo !== repo);
-    if (there)
-      return {
-        why: `${ was } has its file still, in ${ there.repo }: it is another drawing`,
-      };
-    const [ store, ...others ] = withNoFile().filter(
-      (one) => one.name === was && one.dir !== dirOf(repo, name),
-    );
-    if (!store)
+    if ((await commentsIn(dir)) > 0) return hasItsOwn;
+    if (!isIn(repo, name))
+      return { why: `${ name } has no file now, so nothing is joined to it` };
+    const [ store, ...others ] = await lostBy(was);
+    if (!store) {
+      // one that went to the other repo has the same name there
+      const there = inRepos(was).find(
+        (one) => was !== name || one.repo !== repo,
+      );
+      if (there)
+        return {
+          why: `${ was } has its file still, in ${ there.repo }: it is another drawing`,
+        };
+
       return {
         why:
           was === name
             ? `${ was } is this very drawing`
             : `there never was a drawing ${ was } here`,
       };
+    }
     if (others.length > 0)
       return {
-        why: `there were two drawings ${ was }, in ${ [ store, ...others ].map((one) => one.repo).join(' and in ') }: nobody can tell which is meant`,
+        why: `there were ${ others.length + 1 } drawings ${ was }: say which, ${ [ store, ...others ].map((one) => `${ one.repo }/${ one.name }`).join(' or ') }`,
       };
     const place = places.find((one) => one.repo === repo) as Repo;
     const comments = await commentsIn(store.dir);
-    await letGo(store, was);
+    await letGo(store, store.name);
     await letGo(place, name);
-    const dir = dirOf(repo, name);
-    if (hasComments(dir)) return hasItsOwn;
+    if (commentsText(dir) !== text) return hasItsOwn;
+    carryEdits(dir, store.dir);
     moveStore(store.dir, dir, existsSync(dir));
 
-    return { comments, name: was, repo: store.repo };
+    return { comments, name: store.name, repo: store.repo };
   };
 
   /** the canvas, or why there is none by that name */
@@ -194,6 +248,30 @@ export const openCanvases = ({
     return place ? open(place, name) : { why: `there is no canvas ${ name }` };
   };
 
+  /** a new drawing by this name would take what was said on the one that has another name now */
+  const renamedFrom = async (repo: string, name: string) => {
+    const lost = (await lostOnes()).find(
+      (one) => one.name === name && one.repo === repo,
+    );
+    if (!lost) return undefined;
+
+    for (const { path } of places)
+      for (const other of namesIn(join(path, FOLDER))) {
+        const file = fileIn(path, other);
+        const drawn = isLinked(path, file) ? undefined : await drawnIn(file);
+        // one with comments of its own is no other one renamed
+        if (
+          other !== name &&
+          drawn &&
+          mayBe(lost, other, drawn) &&
+          (await commentsIn(dirOf(basename(path), other))) === 0
+        )
+          return `${ name } seems to be ${ other } now, and what was said on it still lies under the old name: take another name, or first run bun run vellum canvas ${ other } join ${ name }`;
+      }
+
+    return undefined;
+  };
+
   const create = async (
     name: string,
     repo: string,
@@ -209,6 +287,8 @@ export const openCanvases = ({
       return { why: `${ name } in ${ repo } is a link, or lies behind one` };
     const [ taken ] = inRepos(name);
     if (taken) return { why: `${ name } is in ${ taken.repo } already` };
+    const renamed = await renamedFrom(repo, name);
+    if (renamed !== undefined) return { why: renamed };
     const canvas = await open(place, name);
     let ids: Ids | undefined;
     const shapes = await shapesOf(boardsNamedIn(draw ?? ''), shapeOf);
@@ -323,6 +403,13 @@ const NOWHERE =
 /** the folder of a repo its drawings lie in */
 export const FOLDER = 'vellum';
 const ENDING = '.canvas.json';
+/** so long a file may be half written, looked at so often */
+const LATE_MS = 300;
+const STEP_MS = 30;
+const later = (ms: number) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 
 interface Places {
   /** undefined: nowhere to keep an edit, so none is taken */
@@ -333,6 +420,7 @@ interface Places {
 /** the id each part of a parts file got, by its name there */
 type Ids = ReadonlyMap<string, string>;
 
+type Drawn = Awaited<ReturnType<typeof drawnIn>>;
 type Lost = Repo & { dir: string; name: string };
 
 interface Repo {

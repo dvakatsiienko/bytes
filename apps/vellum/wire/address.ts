@@ -82,7 +82,9 @@ const isStillItself = (address: Address, element: Part) => {
     (text !== '' && text === address.text) ||
     (path.name !== '' && path.name === address.path.name) ||
     (path.id !== '' && path.id === address.path.id) ||
-    sharedWords(text, address.text) >= ALMOST ||
+    // as much as a number is put back for, and with a space between its parts, as he reads them
+    sharedWords(text, address.text) >= HALF ||
+    sharedWords(spokenOf(element), address.spoken ?? address.text) >= HALF ||
     (element.tag === address.kind &&
       beside.tag === address.beside.tag &&
       sharedWords(beside.words, address.beside.words) >= ALMOST)
@@ -206,7 +208,7 @@ const byAlmostText = (
 
 /** 1 for the same words, 0 for none in common */
 export const sharedWords = (one: string, other: string) => {
-  const left = wordsOf(other);
+  const left = [ ...wordsOf(other) ];
   const words = wordsOf(one);
   const all = words.length + left.length;
   let shared = 0;
@@ -221,8 +223,18 @@ export const sharedWords = (one: string, other: string) => {
   return all === 0 ? 0 : (2 * shared) / all;
 };
 
-const wordsOf = (text: string): string[] =>
-  text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+const wordsOf = (text: string): readonly string[] => {
+  const known = split.get(text);
+  if (known) return known;
+  const words = text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  // the rows of one board at most: they are compared with each other
+  if (split.size >= MOST_SPLIT) split.clear();
+  split.set(text, words);
+
+  return words;
+};
+const split = new Map<string, readonly string[]>();
+const MOST_SPLIT = 5000;
 
 /** a bare number, a bar or an empty cell: as many as there were, among the same words, and it is the one that stands in its turn */
 const bySurroundings = (
@@ -429,6 +441,8 @@ const LETTER = /\p{L}/u;
 const ALMOST_WORDS = 4;
 /** the share of words that must stay for a changed text to be the same text */
 const ALMOST = 0.6;
+/** beside its number, or in its old place, half is enough: «Selected work» is «Selected projects» still */
+export const HALF = 0.5;
 /** wrappers a designer adds and drops without a thought */
 const PLAIN = new Set([ 'div', 'span', 'x-dc' ]);
 const SECTIONS = new Set([

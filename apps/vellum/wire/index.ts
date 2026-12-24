@@ -32,6 +32,7 @@ export type { Comment, Comments } from './comment-state.ts';
 export {
   addressOf,
   findBySigns,
+  HALF,
   sharedWords,
   resolve,
   signAddressOf,
