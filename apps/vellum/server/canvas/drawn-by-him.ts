@@ -20,7 +20,7 @@ export const drawnBetween = (
     canvas = new Map(),
     drawing,
   }: { canvas?: Canvas | undefined; drawing: number },
-  { from, to }: { from?: string | undefined; to?: string | undefined },
+  { from, to }: Between,
 ): Drawn => {
   const his = [ ...edits.values() ].filter(
     (edit) =>
@@ -34,9 +34,16 @@ export const drawnBetween = (
 
     return at < 0 ? none : at;
   };
+  // a call on another drawing of this name told nothing of this one
+  const told = Math.max(
+    -1,
+    ...[ from ?? [] ].flat().map((id) => placeOf(id, -1)),
+  );
+  const last = placeOf(to, to === undefined ? his.length - 1 : -1);
   const some = his.slice(
-    placeOf(from, -1) + 1,
-    placeOf(to, his.length - 1) + 1,
+    told + 1,
+    // a call made on a drawing that is there no more tells nothing
+    Math.max(told, last) + 1,
   );
   const touched = new Map<string, Touched>();
 
@@ -51,6 +58,7 @@ export const drawnBetween = (
   );
 
   return {
+    from:  his[ told ]?.asked.id,
     lines: linesOf(parts, touched, canvas),
     parts: parts.size,
     // a call that finds nothing new leaves the place of the one before
@@ -164,7 +172,15 @@ interface Touched {
   last:   CanvasPart | undefined;
 }
 
+/** the edits it is told between; `from`: the last ones of the calls before, one a call */
+export interface Between {
+  from?: string | readonly string[] | undefined;
+  to?:   string | undefined;
+}
+
 export interface Drawn {
+  /** the last one told before */
+  from:  string | undefined;
   /** as an agent reads them, each as it stands now */
   lines: { id: string; says: string }[];
   parts: number;

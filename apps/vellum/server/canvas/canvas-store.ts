@@ -28,6 +28,7 @@ import { besideOf, swapIf } from '../write-whole.ts';
 import { readCanvas, textOf } from './canvas-file.ts';
 import type { CanvasRead } from './canvas-file.ts';
 import { drawnBetween } from './drawn-by-him.ts';
+import type { Between } from './drawn-by-him.ts';
 import {
   givenBut,
   logDone,
@@ -423,10 +424,7 @@ export const createCanvasStore = ({
           : undefined;
       }),
     /** what dima drew after one edit of his, up to another */
-    drawnByHim: (between: {
-      from?: string | undefined;
-      to?:   string | undefined;
-    }) =>
+    drawnByHim: (between: Between) =>
       inTurn(async () => {
         const { drawnAbove, edits } = await readEdits(log);
         const read = await look();

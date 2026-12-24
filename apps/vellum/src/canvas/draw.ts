@@ -91,8 +91,9 @@ export const freeSpot = (
     x: area.x + (area.w - w) / 2,
     y: area.y + (area.h - h) / 2,
   });
+  const all = [ ...rects ];
   const isFree = ({ x, y }: Point) =>
-    [ ...rects ].every(([ one, rect ]) => {
+    all.every(([ one, rect ]) => {
       const isBeside =
         x >= rect.x + rect.w + AIR ||
         x + w + AIR <= rect.x ||
@@ -114,15 +115,12 @@ export const freeSpot = (
       Math.max(0, Math.floor(room / 2 / STEP)),
     ) as Pair;
 
-    return range(across)
-      .flatMap((x) =>
-        range(down).map((y) => ({
-          x: middle.x + x * STEP,
-          y: middle.y + y * STEP,
-        })),
-      )
-      .toSorted((one, other) => farFrom(middle, one) - farFrom(middle, other))
-      .find(isFree);
+    const spots = ringsRound(across, down).map(([ x, y ]) => ({
+      x: middle.x + x * STEP,
+      y: middle.y + y * STEP,
+    }));
+
+    return spots.find(isFree);
   };
   const part = lit === undefined ? undefined : parts.get(lit);
   const section =
@@ -148,10 +146,29 @@ export const freeSpot = (
     middleIn(sight)
   );
 };
-const range = (far: number) =>
-  Array.from({ length: 2 * far + 1 }, (_, index) => index - far);
-const farFrom = (one: Point, other: Point) =>
-  Math.hypot(one.x - other.x, one.y - other.y);
+/** the steps from the middle outward, ring by ring; past so many he would not call it the middle, and a page would wait for it */
+const ringsRound = (across: number, down: number) => {
+  const steps: Pair[] = [[ 0, 0 ]];
+
+  for (
+    let ring = 1;
+    ring <= Math.min(MOST_RINGS, Math.max(across, down));
+    ring += 1
+  ) {
+    const round: Pair[] = [];
+
+    for (let one = -ring; one <= ring; one += 1)
+      round.push([ one, -ring ], [ one, ring ], [ -ring, one ], [ ring, one ]);
+    steps.push(
+      ...round
+        .filter(([ x, y ]) => Math.abs(x) <= across && Math.abs(y) <= down)
+        .toSorted((one, other) => Math.hypot(...one) - Math.hypot(...other)),
+    );
+  }
+
+  return steps;
+};
+const MOST_RINGS = 32;
 const AIR = 4 * GRID;
 /** over the first part in a section */
 const TITLE = 10 * GRID;

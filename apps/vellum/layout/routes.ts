@@ -138,7 +138,9 @@ const signOf = (
     w,
     h,
     'look' in part && part.look,
-    kindOf(id) === 'section' && [ isLevel(part), part.text ],
+    // one others stand on has a title in the arrows' way, and any may be one
+    kindOf(id) === 'section' && isLevel(part),
+    part.text,
   ]);
 };
 

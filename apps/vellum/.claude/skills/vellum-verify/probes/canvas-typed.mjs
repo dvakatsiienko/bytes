@@ -278,6 +278,29 @@ const lost = async () => {
   );
   check('and it is one shape once he leaves the line', made.length === 1, made);
 
+  // the part goes while no page is open
+  const cart = id('the cart');
+  await double(middle((await open()).parts[ cart ]));
+  await type(' and more');
+  room.ab('open', 'about:blank');
+  await edit({ does: 'delete', part: cart });
+  await open();
+  const alone = await until(line, (is) => is !== null);
+  const [ x = -1, y = -1 ] = alone?.rect ?? [];
+  await pressIn('put them into a new one');
+  await settled();
+  check(
+    'a part that went while no page was open: his words stand in the window, he is asked, and they go into a new one',
+    alone?.text === 'the cart and more' &&
+      alone.asks.includes('was deleted') &&
+      x > 0 &&
+      y > 0 &&
+      Object.values(await filed()).some(
+        ({ text }) => text === 'the cart and more',
+      ),
+    alone,
+  );
+
   const now = await open();
   await double(middle(now.parts[ box ]));
   await type(', half');

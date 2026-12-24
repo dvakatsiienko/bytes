@@ -68,10 +68,10 @@ import {
 import { ELSEWHERE, idAt, KEYS_OF, partUnder } from '@/canvas/press.ts';
 import type { Press } from '@/canvas/press.ts';
 import {
-  END_NOT_SAVED,
   fullIn,
   NOT_SAVED,
   NOTHING_INSIDE,
+  PART_NOT_SAVED,
   saysGone,
   SEVERAL,
   STOPS,
@@ -424,18 +424,17 @@ export const Drawing = (props: DrawingProps) => {
     };
   }, []);
 
+  /** of what he sees, on the canvas */
+  const middleNow = (): Point => {
+    const { scale, x, y } = viewNow() ?? { scale: 1, x: 0, y: 0 };
+    const { h, w } = sizeNow();
+
+    return { x: (w / 2 - x) / scale, y: (h / 2 - y) / scale };
+  };
   const walk = (way: Way) => {
     if (lit !== undefined && rects.has(lit))
       return pick(partBeside(rects, lit, way) ?? lit);
-    const view = viewNow();
-    const { h, w } = sizeNow();
-    if (view)
-      pick(
-        partNear(parts, rects, {
-          x: (w / 2 - view.x) / view.scale,
-          y: (h / 2 - view.y) / view.scale,
-        }),
-      );
+    pick(partNear(parts, rects, middleNow()));
   };
   const pan = (way: Way) => tell({ is: 'pans', way });
   const closeOne = () => {
@@ -478,6 +477,8 @@ export const Drawing = (props: DrawingProps) => {
       ? boxOf(parts, now.rects, now.routes, seen.drawnAs(spot.part))
       : pointOf(now.rects, seen, spot);
   const point = (at: Point, spot: CanvasSpot) => {
+    if (isComing('part' in spot ? spot.part : spot.in))
+      return setNote({ says: PART_NOT_SAVED });
     const corner = cornerOf(spot) ?? at;
     props.onPoint?.({
       at,
@@ -580,6 +581,7 @@ export const Drawing = (props: DrawingProps) => {
   const reword = (id: string | undefined) => {
     if (id === undefined || !file.has(id) || kindOf(id) === 'board' || awake)
       return;
+    if (isComing(id)) return setNote({ says: PART_NOT_SAVED });
     if ((seen.bundles.get(seen.drawnAs(id))?.length ?? 1) > 1)
       return setNote({ of: id, says: SEVERAL });
     void partLine.beginOld(id).then((isHis) => {
@@ -594,7 +596,7 @@ export const Drawing = (props: DrawingProps) => {
     lit,
     onArrow: (ends) => {
       if (isComing(ends.from) || isComing(ends.to))
-        return setNote({ says: END_NOT_SAVED });
+        return setNote({ says: PART_NOT_SAVED });
       setNote(undefined);
       props.onTool?.(undefined);
       partLine.beginArrow(ends);
@@ -683,8 +685,9 @@ export const Drawing = (props: DrawingProps) => {
   useEffect(() => showPut(), [ put ]);
   // one a closed page left may lie outside of his window
   const showLine = useEffectEvent(() => {
-    if (writing.line !== undefined)
-      tell({ is: 'shows', isInPlace: true, isPut: true });
+    if (writing.line === undefined) return;
+    partLine.standAt(middleNow());
+    tell({ is: 'shows', isInPlace: true, isPut: true });
   });
   useEffect(() => showLine(), [ writing.line ]);
 

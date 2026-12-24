@@ -11,9 +11,12 @@ export const dropPartDraft = drafts.drop;
 export const keepPartDraft = drafts.set;
 
 const held = new Map<string, () => void>();
+/** those he writes in, while others are still asked for */
+const claimed = new Set<string>();
 /** a line is one window's at a time, and free again once that one is gone; false when another writes in it */
 export const holdPartDraft = (name: string, signal?: AbortSignal) =>
   new Promise<boolean>((resolve) => {
+    if (!signal) claimed.add(name);
     if (held.has(name)) {
       resolve(true);
 
@@ -25,6 +28,7 @@ export const holdPartDraft = (name: string, signal?: AbortSignal) =>
         signal ? { signal } : { ifAvailable: true },
         (lock) => {
           resolve(lock !== null);
+          if (!lock && !signal) claimed.delete(name);
 
           return (
             lock &&
@@ -39,6 +43,7 @@ export const holdPartDraft = (name: string, signal?: AbortSignal) =>
 export const letGoOfPartDraft = (name: string) => {
   held.get(name)?.();
   held.delete(name);
+  claimed.delete(name);
 };
 
 /** the first line of this drawing that no window writes in */
@@ -56,7 +61,7 @@ export const takeLeftDraft = async (home: string, signal: AbortSignal) => {
   );
 
   for (const name of found)
-    if (name !== '' && (name !== first || signal.aborted))
+    if (name !== '' && !claimed.has(name) && (name !== first || signal.aborted))
       letGoOfPartDraft(name);
 
   return signal.aborted ? undefined : { left: others.length, name: first };

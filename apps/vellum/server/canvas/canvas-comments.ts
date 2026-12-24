@@ -43,7 +43,7 @@ import {
 } from '../comments/index.ts';
 import { InputError } from '../errors.ts';
 import { createTurns } from '../turns.ts';
-import type { Drawn as HisDrawing } from './drawn-by-him.ts';
+import type { Between, Drawn as HisDrawing } from './drawn-by-him.ts';
 import type { Corners } from './touched.ts';
 
 /**
@@ -147,8 +147,9 @@ export const openCanvasComments = (
           (line) => line.kind === 'sent' && line.handover === handover,
         );
         if (isSent) return;
-        const from = lastDrawn(messages);
-        const { parts, to } = await drawnByHim({ from });
+        const { from, parts, to } = await drawnByHim({
+          from: toldEdits(messages),
+        });
         if (parts > 0 || unsentOf(comments).length > 0) {
           await mkdir(dirname(path), { recursive: true });
           await sendComments(
@@ -161,7 +162,7 @@ export const openCanvasComments = (
     view: async (now: Drawn): Promise<CanvasComments> => {
       const { broken, comments, messages } = await inTurn(() => readLog(path));
       const last = messages.findLast((line) => line.kind === 'sent');
-      const { parts } = await drawnByHim({ from: lastDrawn(messages) });
+      const { parts } = await drawnByHim({ from: toldEdits(messages) });
 
       return {
         arrival: withDrawn(
@@ -263,14 +264,11 @@ export const openCanvasComments = (
   };
 };
 
-/** the last edit of his that a call told of */
-const lastDrawn = (messages: readonly CommentLine[]) => {
-  const last = messages.findLast(
-    (line) => line.kind === 'sent' && line.drawn !== undefined,
+/** the last edit of his that each call told of */
+const toldEdits = (messages: readonly CommentLine[]) =>
+  messages.flatMap((line) =>
+    line.kind === 'sent' && line.drawn ? [ line.drawn.to ] : [],
   );
-
-  return last?.kind === 'sent' ? last.drawn?.to : undefined;
-};
 
 /** a drawing has no word of its own that it was read, but for the `wait` that printed it */
 const withDrawn = (
@@ -330,8 +328,6 @@ const withPlaces = (
         };
   });
 };
-
-type Between = { from?: string | undefined; to?: string | undefined };
 
 /**
  * An empty spot of a section stands still while the section's corner goes away from it. The log has it as from the corner

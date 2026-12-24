@@ -2,7 +2,7 @@ import { isArrow, isLevel, isPlaced, kindOf } from '../wire/index.ts';
 import type { CanvasPart } from '../wire/index.ts';
 import { rectsOf } from './arrows.ts';
 import type { Rect } from './arrows.ts';
-import { floorsIn, isOver } from './grounds.ts';
+import { floorsIn, isStandingOn } from './grounds.ts';
 import { isCutAt, SIGN } from './part-size.ts';
 import {
   areFork,
@@ -28,8 +28,8 @@ export const faultsOf = (
   const placed = [ ...rects ];
   const { grounds, isFloor } = floorsIn(parts, rects);
   const isOnGround = (one: string, its: Rect, other: string, rect: Rect) =>
-    (grounds.has(one) && isOver(rect, its)) ||
-    (grounds.has(other) && isOver(its, rect));
+    (grounds.has(one) && isStandingOn(rect, its)) ||
+    (grounds.has(other) && isStandingOn(its, rect));
   const titles = placed.flatMap(([ id, rect ]) => {
     const part = parts.get(id);
 

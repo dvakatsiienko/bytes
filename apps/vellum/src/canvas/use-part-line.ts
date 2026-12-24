@@ -17,7 +17,7 @@ import { sizeOfNew } from '@/canvas/draw.ts';
 import type { NewShape, ShapeTool } from '@/canvas/draw.ts';
 import { nearGrid } from '@/canvas/hand.ts';
 import type { PartDraft } from '@/canvas/part-drafts.ts';
-import type { Parts } from '@/canvas/place.ts';
+import type { Parts, Point } from '@/canvas/place.ts';
 import { middleOf } from '@/canvas/place.ts';
 import type { Look } from '@/canvas/typed-part';
 import type { NewArrow } from '@/canvas/use-draw-arrow.ts';
@@ -131,7 +131,12 @@ export const usePartLine = (given: Given) => {
     const typed = writing.now();
     if (!typed) return;
     const { key, to } = typed;
-    const text = typed.text.trim() === '' ? '' : typed.text.trimEnd();
+    const isAsItWas = to.is === 'old' && typed.text === to.was;
+    const text = isAsItWas
+      ? typed.text
+      : typed.text.trim() === ''
+        ? ''
+        : typed.text.trimEnd();
     if (to.is === 'new') {
       if (rect && (text !== '' || to.kind !== 'text'))
         saveNew({ ...to, key, text }, rect, isByKey);
@@ -193,6 +198,15 @@ export const usePartLine = (given: Given) => {
         ? draft.to.part
         : undefined,
     leave,
+    /** where the line of a part stands that was gone before this page came */
+    standAt: ({ x, y }: Point) => {
+      if (!draft || rect) return;
+      const [ w, h ] = sizeOfNew('text', draft.text);
+      setLast({
+        line: writing.line,
+        rect: { h, w, x: x - w / 2, y: y - h / 2 },
+      });
+    },
     line: draft &&
       rect && {
         ask:

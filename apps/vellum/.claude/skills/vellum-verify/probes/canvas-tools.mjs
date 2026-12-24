@@ -269,8 +269,8 @@ const strays = async () => {
   const is = await filed();
   const made = newIn(was, is);
   check(
-    'the section he draws in is deleted under his pen: what he let go of lies on the desk, in no section that is gone',
-    into && made.every((one) => is[ one ].in === undefined) && made.length <= 1,
+    'the section he draws in is deleted under his pen: the shape goes with it',
+    into && made.length === 0,
     { into, made: made.map((one) => is[ one ]) },
   );
 };

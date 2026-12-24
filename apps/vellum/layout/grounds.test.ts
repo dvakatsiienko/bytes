@@ -1,7 +1,13 @@
 import { expect, it } from 'vitest';
 
 import type { CanvasPart } from '../wire/index.ts';
-import { faultsOf, groundsIn, rectsOf, routesOf } from './index.ts';
+import {
+  faultsOf,
+  groundsIn,
+  rectsOf,
+  routesAfter,
+  routesOf,
+} from './index.ts';
 
 const at = (
   x: number,
@@ -29,4 +35,19 @@ it.each([
 ])('one that stands %s stands on no ground, and that is a fault', (_, more) => {
   const parts = new Map([ ...PAGE, ...Object.entries(more) ]);
   expect(faultsOf(parts).map(({ is }) => is)).toContain('on each other');
+});
+
+it('new words on the page send its arrows round them, as they would from the start', () => {
+  const low = new Map(PAGE)
+    .set('b1', at(40, 6, 200, 30))
+    .set('b3', at(500, 6, 100, 30));
+  const long = new Map(low).set(
+    'b2',
+    at(0, 0, 640, 440, {
+      text: 'a page with quite a long title of its own over it all',
+    }),
+  );
+  const was = { parts: low, rects: rectsOf(low), routes: routesOf(low) };
+
+  expect(routesAfter(was, long, rectsOf(long), false)).toEqual(routesOf(long));
 });

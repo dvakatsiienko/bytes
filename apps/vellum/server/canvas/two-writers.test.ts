@@ -950,7 +950,7 @@ it('lets a writer move a part again and again once it has seen where a hand put 
 });
 
 describe('what dima drew, for the agent he calls', () => {
-  const told = async (from?: string) =>
+  const told = async (from?: string | readonly string[]) =>
     createCanvasStore({ dir: join(root, 'store'), file }).drawnByHim({ from });
   const saysOf = async (from?: string) =>
     (await told(from)).lines.map(({ says }) =>
@@ -982,6 +982,11 @@ describe('what dima drew, for the agent he calls', () => {
   it('tells only what came since the last call, and nothing once he put it back', async () => {
     const { id } = await his(say('b1', 'he said'));
     expect(await told(id)).toMatchObject({ lines: [], parts: 0 });
+    // the last call was on another drawing that had this name meanwhile
+    expect(await told([ id, 'of-another' ])).toMatchObject({
+      from:  id,
+      parts: 0,
+    });
     await his({ at: [ 40, 0 ], does: 'move', part: 'b2' });
     expect((await told(id)).parts).toBe(1);
     await his({ at: [ 600, 0 ], does: 'move', part: 'b2' });

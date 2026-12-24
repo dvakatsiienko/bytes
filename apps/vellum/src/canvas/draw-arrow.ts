@@ -1,14 +1,15 @@
-import { routesOf, titleOf } from '../../layout/index.ts';
+import { isStandingOn, routesOf, titleOf } from '../../layout/index.ts';
 import type { Route } from '../../layout/index.ts';
-import { isArrow, kindOf } from '../../wire/index.ts';
+import { isArrow, kindOf, tilesIn } from '../../wire/index.ts';
 import type { Arrow } from '../../wire/index.ts';
-import { isWithin, sectionAt } from '@/canvas/hand.ts';
+import { isWithin } from '@/canvas/hand.ts';
 import type { Point } from '@/canvas/place.ts';
 import type { Drawn } from '@/canvas/view.ts';
+import type { Rect } from '@/geometry';
 
 /**
- * The part an arrow takes hold of at a spot: the smallest one there, or one he only just missed. In the room of a section it
- * is the section, but for an arrow that comes from a part in it: that one needs its title or its edge. A closed level is one part.
+ * The part an arrow takes hold of at a spot: what is truly under it, a closed level and a section's title too; else one it only just
+ * missed; else the room it lies in, of a section or of a page others stand on, but for an arrow that comes from a part in there.
  */
 export const endAt = (
   drawn: Drawn,
@@ -17,49 +18,70 @@ export const endAt = (
   slack: number,
   from?: string,
 ): string | undefined => {
-  let found: { area: number; id: string; off: number } | undefined;
+  const { grounds, parts, rects } = drawn;
+  const tiles = tilesIn(parts);
+  let part: Found | undefined;
+  let floor: Found | undefined;
 
-  for (const [ id, { h, w, x, y }] of drawn.rects) {
-    if (kindOf(id) === 'section') continue;
-    const off = Math.max(x - at.x, at.x - x - w, y - at.y, at.y - y - h, 0);
-    const area = w * h;
-    if (
-      off <= slack &&
-      (!found || off < found.off || (off === found.off && area < found.area))
-    )
-      found = { area, id, off };
+  for (const [ id, rect ] of rects) {
+    const off = Math.max(
+      rect.x - at.x,
+      at.x - rect.x - rect.w,
+      rect.y - at.y,
+      at.y - rect.y - rect.h,
+      0,
+    );
+    const found = { area: rect.w * rect.h, id, off };
+    if (grounds.has(id) || (kindOf(id) === 'section' && !tiles.has(id))) {
+      if (off === 0 && isNearer(found, floor)) floor = found;
+    } else if (off <= slack && isNearer(found, part)) part = found;
   }
-  if (found) return found.id;
-  const section = sectionAt(drawn, '', at);
+  if (part?.off === 0) return part.id;
+  if (floor && isOnTitle(drawn, floor.id, at)) return floor.id;
+  if (part) return part.id;
   const isRoom =
-    section !== undefined &&
+    floor !== undefined &&
     from !== undefined &&
-    isWithin(drawn.parts, from, section) &&
-    !isOnRim(drawn, section, at, slack);
+    from !== floor.id &&
+    standsIn(drawn, from, floor.id) &&
+    !isOnRim(rects.get(floor.id), at, slack);
 
-  return isRoom ? undefined : section;
+  return isRoom ? undefined : floor?.id;
 };
+const isNearer = (one: Found, other: Found | undefined) =>
+  !other ||
+  one.off < other.off ||
+  (one.off === other.off && one.area < other.area);
 
-const isOnRim = (
-  { parts, rects }: Drawn,
-  section: string,
-  { x, y }: Point,
-  slack: number,
-) => {
-  const rect = rects.get(section);
-  if (!rect) return false;
-  const title = titleOf(rect, parts.get(section)?.text ?? '');
+interface Found {
+  area: number;
+  id:   string;
+  off:  number;
+}
+
+const standsIn = ({ parts, rects }: Drawn, id: string, floor: string) => {
+  const [ rect, its ] = [ rects.get(id), rects.get(floor) ];
 
   return (
-    (x <= title.x + title.w && y <= title.y + title.h) ||
-    Math.min(
-      x - rect.x,
-      y - rect.y,
-      rect.x + rect.w - x,
-      rect.y + rect.h - y,
-    ) <= slack
+    isWithin(parts, id, floor) || (!!rect && !!its && isStandingOn(rect, its))
   );
 };
+
+const isOnTitle = ({ parts, rects }: Drawn, id: string, { x, y }: Point) => {
+  const rect = rects.get(id);
+  const title = rect && titleOf(rect, parts.get(id)?.text ?? '');
+
+  return (
+    title !== undefined &&
+    title.w > 0 &&
+    x <= title.x + title.w &&
+    y <= title.y + title.h
+  );
+};
+const isOnRim = (rect: Rect | undefined, { x, y }: Point, slack: number) =>
+  rect !== undefined &&
+  Math.min(x - rect.x, y - rect.y, rect.x + rect.w - x, rect.y + rect.h - y) <=
+    slack;
 
 /** why there is no arrow between these two; none where there can be one */
 export const whyNone = (

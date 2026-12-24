@@ -31,10 +31,21 @@ export const useStroke = (
   }, []);
 
   return {
-    begin: (event: PointerEvent, kind: Tool) => {
+    begin: (
+      event: PointerEvent,
+      kind: Tool,
+      sectionAt: (at: Point) => string | undefined,
+    ) => {
       const at = pointOf(event);
       const [ from, beside ] = [ toCanvas(at), toCanvas({ x: at.x + 1, y: at.y }) ];
-      if (from && beside) setStroke({ at, from, kind, px: beside.x - from.x });
+      if (from && beside)
+        setStroke({
+          at,
+          from,
+          in: sectionAt(from),
+          kind,
+          px: beside.x - from.x,
+        });
       lastRef.current = at;
     },
     drop,
@@ -72,6 +83,8 @@ export interface Stroke {
   at:   Point;
   /** and on the canvas */
   from: Point;
+  /** the section he began in */
+  in:   string | undefined;
   kind: Tool;
   /** a px of the screen, on the canvas */
   px:   number;

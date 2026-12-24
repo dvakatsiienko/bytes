@@ -26,7 +26,7 @@ export const groundsIn = (
     for (; at < all.length; at += 1) {
       const [ other, rect ] = all[ at ] as [string, Rect];
       if (rect.x > ground.x + ground.w) break;
-      if (other === id || !isOver(rect, ground)) continue;
+      if (other === id || !isStandingOn(rect, ground)) continue;
       grounds.add(id);
       break;
     }
@@ -36,7 +36,7 @@ export const groundsIn = (
 };
 
 /** it lies in the other whole, and is the smaller one */
-export const isOver = (one: Rect, ground: Rect) =>
+export const isStandingOn = (one: Rect, ground: Rect) =>
   one.x >= ground.x &&
   one.y >= ground.y &&
   one.x + one.w <= ground.x + ground.w &&
@@ -63,7 +63,7 @@ export const layersIn = (
 
     // with no ground among them the sections alone say it
     for (const [ under, ground ] of grounds.size > 0 ? low : [])
-      if (under !== id && layers.has(under) && isOver(rect, ground))
+      if (under !== id && layers.has(under) && isStandingOn(rect, ground))
         layer = Math.max(layer, (layers.get(under) as number) + 1);
     layers.set(id, layer);
 

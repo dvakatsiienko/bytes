@@ -240,7 +240,7 @@ A part in his hand, from the press to where he lets go. All else stands as he sa
 _Avoid_: drag (that is the mouse's alone), grab
 
 **Tool**:
-What a press of the mouse means on a drawing: to pick, to draw a box, a circle or a section, or to comment. One is on at a time, each has a letter.
+What a press of the mouse means on a drawing: to pick, to draw a box, a circle, a section, a text or an arrow, or to comment. One is on at a time, each has a letter.
 _Avoid_: mode, pen, brush
 
 **Handle**:

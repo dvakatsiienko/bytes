@@ -17,7 +17,11 @@ export const NewCanvas = (props: { canvases: readonly CanvasEntry[] }) => {
   const [ isOpen, setIsOpen ] = useState(false);
   const [ name, setName ] = useState('');
   const [ picked, setPicked ] = useState<string>();
-  const [ failed, setFailed ] = useState<{ name: string; why: string }>();
+  const [ failed, setFailed ] = useState<{
+    name: string;
+    repo: string;
+    why:  string;
+  }>();
   const [ isMaking, setIsMaking ] = useState(false);
   const { data } = useQuery(healthOptions);
   const repos = data?.canvases.repos.map(
@@ -37,19 +41,21 @@ export const NewCanvas = (props: { canvases: readonly CanvasEntry[] }) => {
       </li>
     );
 
+  const slip = whyNot(name, props.canvases);
+  // the server said no to this very name and repo; it may be asked again
   const why =
-    whyNot(name, props.canvases) ??
-    (failed?.name === name ? failed.why : undefined);
+    slip ??
+    (failed?.name === name && failed.repo === repo ? failed.why : undefined);
   const make = async (event: FormEvent) => {
     event.preventDefault();
-    if (name === '' || why !== undefined || repo === undefined || isMaking)
+    if (name === '' || slip !== undefined || repo === undefined || isMaking)
       return;
     setIsMaking(true);
     try {
       await makeCanvas(name, repo);
       navigate(canvasPath(name));
     } catch (error) {
-      setFailed({ name, why: errorText(error) });
+      setFailed({ name, repo, why: errorText(error) });
       setIsMaking(false);
     }
   };
@@ -105,7 +111,7 @@ export const NewCanvas = (props: { canvases: readonly CanvasEntry[] }) => {
         </fieldset>
         <Button
           className = 'h-9 self-start rounded-xl px-4'
-          disabled = { name === '' || why !== undefined || isMaking }
+          disabled = { name === '' || slip !== undefined || isMaking }
           type = 'submit'>
           make it
         </Button>

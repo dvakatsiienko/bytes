@@ -25,7 +25,7 @@ export {
   roomFor,
 } from './edit.ts';
 export type { Applied, Change, Highest, NewWork } from './edit.ts';
-export { groundsIn, layersIn } from './grounds.ts';
+export { groundsIn, isStandingOn, layersIn } from './grounds.ts';
 export { holdWithout, landingOf } from './landing.ts';
 export {
   faultsSeen,
