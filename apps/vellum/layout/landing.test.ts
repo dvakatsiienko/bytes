@@ -81,7 +81,7 @@ it('gives each part he only looks at the place and the size it has, whatever is 
         { at, id, section, size },
         seen,
       );
-      expect(landed, `${ id } with ${ way.join() }`).toEqual({
+      expect(landed, `${ id } with ${ way.join() }`).toMatchObject({
         at:   was.at,
         seen: { at, size },
         size: was.size,
@@ -133,7 +133,13 @@ it.each(WAYS)(
         } as Placed;
       };
       const moved = new Map(parts).set(id, put(landed.at));
-      const now = seenWith(moved, open, seen.times);
+      const now = seenWith(moved, open, landed.hold);
+      // nothing beside it moves for his hand, whatever it was drawn larger or stood aside for
+      if (section === part.in)
+        expect(
+          beside.map((one) => now.parts.get(one.id)),
+          `${ id } in ${ way.join() }`,
+        ).toEqual(beside.map((one) => one.part));
       const is = now.parts.get(id) as Placed;
       // the outline is where it stands once the edit is in, and it does not move from there
       expect(landed.seen).toEqual({ at: is.at, size: is.size });
@@ -166,7 +172,7 @@ it.each(WAYS)(
         const other = seenWith(
           new Map(parts).set(id, put(at)),
           open,
-          seen.times,
+          landed.hold,
         );
         if (lost({ at, size: landed.size }) > 0) continue;
         expect(far((other.parts.get(id) as Placed).at)).toBeGreaterThanOrEqual(
@@ -214,7 +220,7 @@ it('takes a new part and a new size at the size he sees', () => {
   const added = landingOf(parts, open, { at: [ -500, 40 ], size });
   expect(added.size).toEqual(size.map((side) => Math.round(side / seen.times)));
   const inside = landingOf(parts, open, { at: [ 40, 700 ], section: 's1', size });
-  expect(inside).toEqual({
+  expect(inside).toMatchObject({
     at:   [ 40, 700 ],
     seen: { at: [ 40, 700 ], size },
     size,

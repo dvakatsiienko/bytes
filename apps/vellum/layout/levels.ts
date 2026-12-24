@@ -18,12 +18,13 @@ export const MOST_PARTS = 9;
 
 /**
  * The drawing as it is seen with these levels open: what a closed one holds is away, and what stands beside an open one stands
- * aside. `held` keeps the parts of the top view as many times larger as they were, so a move of one never changes the size of all.
+ * aside. `held` keeps what stood aside where it was, and as large, while his hand moves one of them: the rest stays still until
+ * a level opens or closes, or somebody else changes what stands there.
  */
 export const seenWith = (
   parts: Parts,
   open: ReadonlySet<string>,
-  held?: number,
+  held?: Hold,
 ): Seen => {
   const partsIn = heldBy(parts);
   // most drawings have none, and each edit asks
@@ -33,13 +34,14 @@ export const seenWith = (
       bundles: new Map(),
       drawnAs: (id) => id,
       fileAt:  (_section, at) => at,
+      hold:    () => ({ moved: new Set(), stretches: new Map(), times: 1 }),
       parts,
       seenAt:  (_section, at) => at,
       times:   1,
     };
   const places = new Map<string, { at: Pair; part: Placed; size: Pair }>();
   const stretches = new Map<string | undefined, Stretch>();
-  let times = held ?? 1;
+  let times = held?.times ?? 1;
 
   /**
    * Puts what sits in one section in its place, and says how far each of its sides was stretched. Open levels make the
@@ -78,16 +80,23 @@ export const seenWith = (
             ]) as Pair,
       };
     });
-    const [ along, down ] = ([ 0, 1 ] as const).map((axis) =>
-      stretched(
-        own.map(({ isScaled, part: { at, size: was }, size }) => ({
-          from: at[ axis ],
-          is:   size[ axis ],
-          isScaled,
-          was:  was[ axis ],
-        })),
-      ),
-    ) as [Stretch[ 'along' ], Stretch[ 'down' ]];
+    const kept = held?.stretches.get(section);
+    const isStill =
+      held !== undefined &&
+      kept !== undefined &&
+      isSameBut(kept.own, own, held.moved);
+    const [ along, down ] = isStill
+      ? [ kept.along, kept.down ]
+      : (([ 0, 1 ] as const).map((axis) =>
+          stretched(
+            own.map(({ isScaled, part: { at, size: was }, size }) => ({
+              from: at[ axis ],
+              is:   size[ axis ],
+              isScaled,
+              was:  was[ axis ],
+            })),
+          ),
+        ) as [Stretch[ 'along' ], Stretch[ 'down' ]]);
     const reach: Pair = [ 0, 0 ];
 
     for (const { id, part, size } of own) {
@@ -97,7 +106,7 @@ export const seenWith = (
       reach[ 1 ] = Math.max(reach[ 1 ], at[ 1 ] + size[ 1 ]);
     }
 
-    const stretch = { along, down, own, reach };
+    const stretch = { along, down, isStill, own, reach };
     stretches.set(section, stretch);
 
     return stretch;
@@ -152,6 +161,17 @@ export const seenWith = (
 
       return [ Math.round(along?.from(x) ?? x), Math.round(down?.from(y) ?? y) ];
     },
+    hold: (id) => ({
+      moved:     new Set([ ...(held?.moved ?? []), id ]),
+      // one that is held stays as it was first, with the room in it for what was moved away since
+      stretches: new Map(
+        [ ...stretches ].map(([ section, stretch ]) => [
+          section,
+          (stretch.isStill && held?.stretches.get(section)) || stretch,
+        ]),
+      ),
+      times,
+    }),
     // in the order of the drawing itself
     parts: new Map(
       [ ...parts.keys() ].flatMap((id) => {
@@ -167,6 +187,33 @@ export const seenWith = (
     },
     times,
   };
+};
+
+/** the same parts stand there, and where and as large as they were, but for those he moves himself */
+const isSameBut = (
+  was: readonly Beside[],
+  is: readonly Beside[],
+  moved: ReadonlySet<string>,
+) => {
+  const now = new Map(is.map((one) => [ one.id, one ]));
+
+  return (
+    was.length === is.length &&
+    was.every(({ id, part, size }) => {
+      const one = now.get(id);
+
+      return (
+        one !== undefined &&
+        (moved.has(id) ||
+          ([ 0, 1 ] as const).every(
+            (axis) =>
+              one.part.at[ axis ] === part.at[ axis ] &&
+              one.part.size[ axis ] === part.size[ axis ] &&
+              one.size[ axis ] === size[ axis ],
+          ))
+      );
+    })
+  );
 };
 
 /** a part object made anew is drawn anew, so one that did not move is itself, and one that did is made once */
@@ -488,11 +535,13 @@ interface Axis {
 }
 
 interface Stretch {
-  along: Axis;
-  down:  Axis;
-  own:   readonly Beside[];
+  along:   Axis;
+  down:    Axis;
+  /** kept as it was, while he moves what stands in it */
+  isStill: boolean;
+  own:     readonly Beside[];
   /** the far corner of all that stands in it */
-  reach: Pair;
+  reach:   Pair;
 }
 
 /** one of the parts that stand in one section together, and how large it is seen */
@@ -504,6 +553,13 @@ export interface Beside {
   size:      Pair;
 }
 
+/** how the drawing stood aside before he moved these */
+export interface Hold {
+  moved:     ReadonlySet<string>;
+  stretches: ReadonlyMap<string | undefined, Stretch>;
+  times:     number;
+}
+
 export interface Seen {
   /** what stands in that section, or in the top view */
   beside:  (section: string | undefined) => readonly Beside[];
@@ -513,6 +569,8 @@ export interface Seen {
   drawnAs: (id: string) => string;
   /** a spot from the corner of a section, or of the canvas: where it is in the file, and where it is seen */
   fileAt:  (section: string | undefined, at: Pair) => Pair;
+  /** it all stands aside as it does now, whatever becomes of this part's place */
+  hold:    (id: string) => Hold;
   parts:   Parts;
   seenAt:  (section: string | undefined, at: Pair) => Pair;
   /** how many times larger a closed part of the top view is drawn */

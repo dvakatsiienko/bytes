@@ -42,6 +42,17 @@ const command: Taker = ({ hasAlt, hasCommand, isAgain, key }, { comments }) => {
   return hasAlt || hasCommand ? 'its own' : undefined;
 };
 
+/** a part is in his hand: Esc puts it back, the view goes on moving, and nothing else is to change under it */
+const holding: Taker = (press, now) => {
+  if (!now.drawing?.isHolding) return undefined;
+  if (press.key === 'Escape') return [ 'drawing', 'putBack' ];
+  if (press.hasCommand || press.hasAlt) return 'its own';
+  const act = drawing(press, now);
+
+  return act && VIEW.has(act[ 1 ] as string) ? act : 'its own';
+};
+const VIEW = new Set([ 'fit', 'pan', 'zoom' ]);
+
 const pointing: Taker = ({ key }, { drawing, pointer }) => {
   if (!pointer?.isOn) return undefined;
   if (key === 'Escape') return [ 'pointer', 'end' ];
@@ -119,6 +130,7 @@ const TAKERS: readonly Taker[] = [
   dialog,
   hint,
   shownKeys,
+  holding,
   line,
   button,
   command,
@@ -176,15 +188,19 @@ export interface KeyParts {
       openOver:      () => void;
       pan:           (way: Way) => void;
       pointAtPicked: () => void;
+      /** the part in his hand is where it was */
+      putBack:       () => void;
       stepOut:       () => void;
       wake:          () => void;
       walk:          (way: Way) => void;
       zoom:          (isIn: boolean) => void;
     };
     is: {
-      isAwake: boolean;
+      isAwake:   boolean;
+      /** he holds a part */
+      isHolding: boolean;
       /** `covered`: away in a closed level */
-      picked:  'board' | 'covered' | 'part' | undefined;
+      picked:    'board' | 'covered' | 'part' | undefined;
     };
   };
   keys: {

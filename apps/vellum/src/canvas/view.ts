@@ -1,5 +1,5 @@
 import { linesIn, rectsOf, routesOf, seenWith } from '../../layout/index.ts';
-import type { Route, Seen } from '../../layout/index.ts';
+import type { Hold, Route, Seen } from '../../layout/index.ts';
 import type { CanvasSpot } from '../../wire/index.ts';
 import { isArrow, kindOf } from '../../wire/index.ts';
 import type { Parts } from '@/canvas/place.ts';
@@ -342,11 +342,20 @@ const viewOfTarget = (
     : null;
 
 /** the drawing with these levels open, all worked out; asked for a press and then to draw it, it is the same one */
-export const drawnWith = (file: Parts, open: ReadonlySet<string>): Drawn => {
+export const drawnWith = (
+  file: Parts,
+  open: ReadonlySet<string>,
+  /** what stands aside stays as it did before he moved these */
+  held?: Hold,
+): Drawn => {
   const levels = [ ...open ].toSorted().join(' ');
-  if (lastDrawn?.file === file && lastDrawn.levels === levels)
+  if (
+    lastDrawn?.file === file &&
+    lastDrawn.levels === levels &&
+    lastDrawn.held === held
+  )
     return lastDrawn.drawn;
-  const seen = seenWith(file, open);
+  const seen = seenWith(file, open, held);
   const { parts } = seen;
   const rects = rectsOf(parts);
   const routes = routesOf(parts, rects);
@@ -359,11 +368,13 @@ export const drawnWith = (file: Parts, open: ReadonlySet<string>): Drawn => {
     ]),
   ]);
   const drawn = { all, parts, rects, routes, seen };
-  lastDrawn = { drawn, file, levels };
+  lastDrawn = { drawn, file, held, levels };
 
   return drawn;
 };
-let lastDrawn: { drawn: Drawn; file: Parts; levels: string } | undefined;
+let lastDrawn:
+  | { drawn: Drawn; file: Parts; held: Hold | undefined; levels: string }
+  | undefined;
 
 /** what the path leads to as the view shows it: where it is, and how large it has to be at least */
 export const targetIn = (

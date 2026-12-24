@@ -21,6 +21,7 @@ export {
   looseArrows,
 } from './edit.ts';
 export type { Applied, Change, Highest, NewWork } from './edit.ts';
+export { landingOf } from './landing.ts';
 export {
   faultsSeen,
   LEAST_SEEN,
@@ -30,7 +31,7 @@ export {
   seenWith,
   tooFull,
 } from './levels.ts';
-export type { Seen } from './levels.ts';
+export type { Hold, Seen } from './levels.ts';
 export {
   largestLetters,
   LETTERS,

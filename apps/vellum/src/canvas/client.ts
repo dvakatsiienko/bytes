@@ -7,7 +7,7 @@ import type {
   CanvasView,
   Theme,
 } from '../../wire/index.ts';
-import { canvasApi, canvasHome } from '../../wire/index.ts';
+import { canvasApi, canvasHome, DIMA } from '../../wire/index.ts';
 import { nextLapse } from '@/clock';
 import {
   api,
@@ -18,7 +18,8 @@ import {
   post,
   useFollow,
 } from '@/http';
-import { commentsInForce, partsInForce, useOutbox } from '@/outbox';
+import type { HisEdit } from '@/outbox';
+import { addPress, commentsInForce, partsInForce, useOutbox } from '@/outbox';
 
 const canvasOptions = (name: string) =>
   queryOptions({
@@ -62,6 +63,19 @@ export const useCanvas = (name: string) => {
       isHidden ? HIDDEN_MS : nextLapse(state.data?.comments ?? []),
   });
 };
+
+/** an edit of his: it shows at once, and goes to the file as soon as the server takes it */
+export const editDrawing = (name: string, edit: HisWork) => {
+  const id = crypto.randomUUID();
+  addPress({
+    body: { ...edit, by: DIMA, id },
+    call: 'edit',
+    id,
+    job:  canvasHome(name),
+    says: `${ edit.does } ${ edit.part }`,
+  });
+};
+type HisWork = Pick<Extract<HisEdit, { does: 'move' }>, 'at' | 'does' | 'part'>;
 
 const boardsOptions = (name: string) =>
   queryOptions({

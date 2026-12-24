@@ -46,14 +46,14 @@ const BARE: Row = {
 const NONE = Object.fromEntries(KEYS.map((key) => [ key, '·' ])) as Row;
 
 const NOTHING = {
-  drawing: { isAwake: false, picked: undefined },
+  drawing: { isAwake: false, isHolding: false, picked: undefined },
   keys:    { isOpen: false },
   panel:   { isAway: true },
   pointer: { isOn: false },
 } satisfies Now;
 const picked = (is: 'board' | 'covered' | 'part'): Now => ({
   ...NOTHING,
-  drawing: { isAwake: false, picked: is },
+  drawing: { isAwake: false, isHolding: false, picked: is },
 });
 const LIST: Now = {
   comments: { open: undefined },
@@ -72,7 +72,7 @@ const ANSWERS = {
 };
 const AWAKE: Now = {
   ...NOTHING,
-  drawing: { isAwake: true, picked: 'board' },
+  drawing: { isAwake: true, isHolding: false, picked: 'board' },
 };
 
 /** `keys-table.md` of slice 8, a state a line: what of it is other than with nothing on top */
@@ -130,7 +130,10 @@ const STATES: Record<
     { Enter: 'drawing.pointAtPicked()', Escape: 'pointer.end()' },
   ],
   'a board awake, a question open': [
-    { ...QUESTION, drawing: { isAwake: true, picked: undefined } },
+    {
+      ...QUESTION,
+      drawing: { isAwake: true, isHolding: false, picked: undefined },
+    },
     { ...ANSWERS, Escape: 'drawing.letBoardGo()' },
   ],
   'a question open, pointing': [
@@ -141,6 +144,23 @@ const STATES: Record<
     QUESTION,
     { ...ANSWERS, Enter: '·', '⌘Enter': '·' },
     'button',
+  ],
+  // nothing but the view changes under his hand
+  'a part in his hand, a question open, pointing': [
+    {
+      ...QUESTION,
+      drawing: { isAwake: true, isHolding: true, picked: 'part' },
+      pointer: { isOn: true },
+    },
+    {
+      ...NONE,
+      '-':        BARE[ '-' ],
+      '?':        BARE[ '?' ],
+      '+':        BARE[ '+' ],
+      '⇧ArrowUp': BARE[ '⇧ArrowUp' ],
+      Escape:     'drawing.putBack()',
+      f:          BARE.f,
+    },
   ],
   'a large picture': [ QUESTION, NONE, 'dialog' ],
 };

@@ -400,17 +400,23 @@
   - then both show it within a second, and his place, his zoom and his selected part stay
   - and the part he writes on, else the one with an open comment, else the picked one stays where he sees it; one the edit moved, a section it put more into and one out of his sight hold nothing: then the nearest to the middle that he sees does
   - and another drawing under the same name, brought by git, is looked at from the start, all of it in the window, or the part the path names when it has one; a board he has awake stays
-- ✅ he looks, and nothing he does changes the file
+- ✅ he looks, and the view goes where he wants it
   - given a drawing open, by mouse or by keys alone
-  - then a drag, the wheel or `⇧` with an arrow key pans, a pinch, `+` and `-` zoom, `f` fits it all, each arrow and its words too, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it; a part, an arrow or an empty level says «nothing inside», which goes once he picks something else, and the view stands still
+  - then a drag on the desk, on an arrow or in the room of a section, the wheel or `⇧` with an arrow key pans, a pinch, `+` and `-` zoom, `f` fits it all, each arrow and its words too, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it; a part, an arrow or an empty level says «nothing inside», which goes once he picks something else, and the view stands still
   - and `?` says each key in plain words: enter opens the picked part and goes inside or starts the picked board, esc comes back out, x closes what you opened, shift with an arrow key moves the view; the arrow keys are drawn as they lie on the keyboard
-  - and the words of a selected part can be selected by mouse, to copy or have read aloud; on a phone a drag there still moves the drawing
+  - and a double press on a word of any part selects it, and a drag from there more of them, to copy or have read aloud, and nothing moves meanwhile; on a phone a drag there still moves the drawing
   - and Tab leads into the drawing in one stop, to the part that is read first, or with a comment open to nothing, so that one stays, and the next Tab goes past all its parts; `esc` with nothing picked puts the comments beside it away, and in a half typed line the first `esc` only leaves the line, its words saved
   - and after a press by mouse on «+», «-» or «fit» the next `⏎` is for the picked part; «list» pressed by keyboard gives the focus to the button that hides it again
-  - and Backspace, a double-click and a drag on a part leave the file byte for byte as it was
   - and at 1,440 px twelve parts fit with words of 11 px or more; at 390 one press brings a part's words to 12 or more, in light and dark
   - and a drawing of 2,000 parts pans and zooms at the screen's own speed, with an edit a second too
-  - decision: drawing by hand is a step of its own later (spec, slice 8)
+- ✅ he moves a part
+  - makes: one edit by dima a drag, the part pinned at its new place in the drawing's file
+  - given a drawing open, with a mouse
+  - when he drags a box, a circle, a text, a design board or a closed level by any spot, or an open section by its title or its edge
+  - then it stays under the mouse on a grid of 4 px, with all that is in it and its own arrows, whatever an agent does meanwhile and however the view moves; where he lets go it stands, picked, and no other part moves, in the file or on the screen
+  - and beside an open level, where the drawing only seems to have room, an outline shows the place it will take, with a line to it from more than 60 px away; let go outside of the window it comes into view, his zoom as it was
+  - and `esc`, a second button, a press the browser takes away, the drawing replaced or its section deleted under his hand put it back and write nothing; a window that loses the focus ends the drag where it stands
+  - and a press that shook by less than 4 px picks and moves nothing; a finger moves the drawing and no part
 - ✅ a part, an arrow and a comment have their links
   - given `/canvas/<name>/<part>`, an arrow's too, or `/canvas/<name>/comment/<n>`
   - then the page opens with that part selected and in sight, or that comment open beside it; one that was deleted is said, and nothing is selected

@@ -25,8 +25,8 @@ export const navigate = (path: string, state: object | null = null) => {
 };
 
 /** a link that leads on by itself: Back goes to where he came from, not to it */
-export const leadOn = (path: string) => {
-  history.replaceState(LED, '', path);
+export const leadOn = (path: string, isSeen = false) => {
+  history.replaceState(isSeen ? IN_PLACE : LED, '', path);
   window.dispatchEvent(new PopStateEvent('popstate'));
 };
 

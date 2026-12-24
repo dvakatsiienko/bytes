@@ -54,10 +54,11 @@ const Words = (props: WordsProps) => {
   return (
     <span
       ref = { wordsRef }
+      data-words
       className = { cn(
         'line-clamp-1 w-full text-sm/5 wrap-anywhere whitespace-pre-line',
-        // a part he picked gives its words to be selected; on any other a drag moves the desk
-        isSelected && TO_SELECT,
+        // by a double press: a drag from a single one moves the part
+        TO_SELECT,
         props.className,
       ) }
       style = {{
@@ -88,10 +89,7 @@ const sidePadOf = (id: string, w: number) =>
 const sayWhole = (words: HTMLElement, text: string) => {
   words.title = words.scrollHeight > words.clientHeight + 1 ? text : '';
 };
-/** a mouse selects words with the drag that moves the desk; a finger has a long press for it, and its drag stays the desk's */
-const TO_SELECT = matchMedia('(pointer: fine)').matches
-  ? 'nopan cursor-text select-text'
-  : 'select-text';
+const TO_SELECT = 'select-text';
 /** above and below the words, and one line of them, in canvas px */
 const PAD = 10;
 const LINE = 20;
@@ -260,6 +258,7 @@ const Section = memo((props: NodeProps<PartNode>) => {
         isTop = { isTop }
         part = { part }
       />
+      <Edge />
       { level ? (
         <button
           data-fold
@@ -274,6 +273,28 @@ const Section = memo((props: NodeProps<PartNode>) => {
     </Shape>
   );
 });
+/** the rim of a section, where he takes hold of it: as wide on screen at every zoom, and never over its title */
+const Edge = () => {
+  const wide = useViewportStore(({ transform }) =>
+    Math.min(12, Math.ceil(EDGE_PX / transform[ 2 ])),
+  );
+
+  return [
+    'inset-x-0 top-0',
+    'inset-x-0 bottom-0',
+    'inset-y-0 left-0',
+    'inset-y-0 right-0',
+  ].map((side) => (
+    <div
+      key = { side }
+      aria-hidden
+      data-edge
+      className = { cn('absolute', side) }
+      style = { side.includes('inset-x') ? { height: wide } : { width: wide } }
+    />
+  ));
+};
+const EDGE_PX = 8;
 /** over the first part in a section, in canvas px */
 const TITLE_ROOM = 56;
 
@@ -359,11 +380,13 @@ const Line = memo((props: EdgeProps<ArrowEdge>) => {
       { words ? (
         <EdgeLabelRenderer>
           <span
+            data-words
             data-id = { id }
             className = { cn(
               'pointer-events-auto absolute cursor-pointer rounded-sm text-xs/4 font-medium wrap-anywhere whitespace-pre-line text-desk-ink',
               isLit && 'text-foreground',
-              isSelected && `outline-2 outline-primary ${ TO_SELECT }`,
+              TO_SELECT,
+              isSelected && 'outline-2 outline-primary',
             ) }
             style = {{
               textAlign: words.align,
