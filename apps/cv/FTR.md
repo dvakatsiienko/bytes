@@ -97,6 +97,7 @@
   - given a page fails, or a word stands past its sheet, then the last good file stays
 - ✅ `bun run paper:check` reads the PDF back, before a push too
   - given a changed word, a year that passed, summer time, a lost link, or a colour, a logo or a line that moved, then it exits 1 and says which
+  - then it names the next day the PDF will differ from the site by itself: a year that passes or the clock change
   - given ci, then a test is red when the words or the file are not those of the last print
 - ⬜ `bun run dev:analyze` opens next's bundle analyzer
 - ⬜ `bun run dev:vc` runs the site under `vercel dev`

@@ -85,6 +85,22 @@ if (problems.length > 0) {
 console.log(
   verb === 'write' ? 'paper: written, and read back' : 'paper: up to date',
 );
+console.log(`paper: it stays true until ${ nextChange() }, then print it anew`);
+
+/** the first day the site says another year or another UTC offset than today */
+function nextChange() {
+  const today = Temporal.Now.zonedDateTimeISO(KYIV).startOfDay();
+  const said = (day: Temporal.ZonedDateTime) =>
+    // a day's last second: the clock moves in the middle of a night
+    JSON.stringify(
+      countNow(content, day.add({ days: 1 }).subtract({ seconds: 1 })),
+    );
+  let day = today;
+
+  while (said(day) === said(today)) day = day.add({ days: 1 });
+
+  return day.toPlainDate().toString();
+}
 
 async function draw() {
   const url = await serve();
