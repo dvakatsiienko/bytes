@@ -62,6 +62,7 @@ import {
   pointOf,
 } from '@/canvas/place.ts';
 import { SLOP, useHand } from '@/canvas/use-hand.ts';
+import { useHold } from '@/canvas/use-hold.ts';
 import type { Drawn, Looking, Scene, Shown, ViewEvent } from '@/canvas/view.ts';
 import {
   drawnWith,
@@ -453,12 +454,16 @@ export const Drawing = (props: DrawingProps) => {
   const handlePut = (held: Held) => {
     if (held.isPut) {
       if (openIds) setStill({ hold: held.hold, openIds });
-      editDrawing(name, {
-        at:   held.at,
-        does: 'move',
-        in:   held.in,
-        part: held.id,
-      });
+      editDrawing(
+        name,
+        {
+          at:   held.at,
+          does: 'move',
+          in:   held.in,
+          part: held.id,
+        },
+        endWith(),
+      );
     }
     pick(held.id, true);
     setPut({ id: held.id });
@@ -475,6 +480,10 @@ export const Drawing = (props: DrawingProps) => {
       flowRef.current?.screenToFlowPosition(at, { snapToGrid: false }),
   });
   const { held, moved } = hand;
+  const { endWith } = useHold(name, held?.id, (part) => {
+    hand.putBack();
+    setNote({ of: part, says: 'another window of yours holds it' });
+  });
   /** as it is drawn, with the part he holds under his hand */
   const [ rectsNow, routesNow ] = useMemo(
     () =>

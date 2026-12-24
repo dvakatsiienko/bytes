@@ -6,20 +6,10 @@
  * In its own temp folder. Exit 1 on a miss.
  */
 import { execFile } from 'node:child_process';
-import {
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 
-import { serveCanvas } from './canvas-server.mjs';
-import { app, drive } from './drive.mjs';
-import { handOn } from './hand.mjs';
+import { app } from './drive.mjs';
+import { holdOf, middle, near, openHandRoom, same } from './hand-room.mjs';
 
 const port = Number(process.argv[ 2 ]);
 const part = process.argv[ 3 ];
@@ -27,218 +17,30 @@ if (!port || ![ 'beside', 'ends', 'keys', 'moves', 'order' ].includes(part)) {
   console.error('canvas-hand: <port> moves|beside|ends|keys|order');
   process.exit(2);
 }
-const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-hand-'));
-const takes = join(root, 'jobs/own/takes');
-
-for (const dir of [ 'frame', 'jobs/own/replies', 'jobs/own/takes' ])
-  mkdirSync(join(root, dir), { recursive: true });
-writeFileSync(
-  join(takes, 'a.dc.html'),
-  '<!doctype html><html><body style="margin:0;height:900px">a</body></html>',
-);
-writeFileSync(
-  join(takes, 'canvas.json'),
-  JSON.stringify({
-    boards: { 'a.dc.html': { h: 900, title: 'a', w: 1440, x: 0, y: 0 } },
-  }),
-);
-writeFileSync(
-  join(root, 'jobs/own/asks.json'),
-  JSON.stringify({ asks: [], boards: 'takes', round: 1 }),
-);
-const url = `http://localhost:${ port }`;
-const file = join(root, 'frame/vellum/map.canvas.json');
-const { ab, check, rest, tally } = drive(
-  port,
-  join(root, 'jobs/none'),
-  `canvas-hand-${ port }`,
-);
-const call = async (path, body) =>
-  (
-    await fetch(`${ url }/api/canvases${ path }`, {
-      ...(body && {
-        body:    JSON.stringify(body),
-        headers: { 'content-type': 'application/json' },
-        method:  'POST',
-      }),
-    })
-  ).json();
-let edits = 0;
-const told = [];
-const edit = async (body) => {
-  edits += 1;
-  const said = await call('/map/edit', {
-    by: 'clio',
-    id: `clio-${ edits }`,
-    ...body,
-  });
-  if (!said.edit && !said.changes) told.push([ body.does, said ]);
-
-  return said;
-};
-const filed = async () => (await call('/map')).parts;
-const hisEdits = () => {
-  const log = readdirSync(join(root, 'data'), { recursive: true }).find((one) =>
-    one.endsWith('edits.jsonl'),
-  );
-  if (!log) return 0;
-
-  return new Set(
-    readFileSync(join(root, 'data', log), 'utf8')
-      .split('\n')
-      .filter((line) => line.includes('"by":"dima"'))
-      .map((line) => JSON.parse(line).id),
-  ).size;
-};
-
-const DRAW = `box you: where you are now
-circle ok: it goes well
-text note: some words to be selected
-board page own/a.dc.html
-next
-section shop: the shop
-  box list: the list
-  box cart: the cart
-next
-level store: the store
-  box one: number one
-  box two: number two
-you -> ok
-you -> list: a pick
-cart -> one`;
 const STEPS = `box sow: sow it
 box water: water it
 box eat: eat it`;
-let server;
-let hand;
-/** the whole picture, as it stands on the screen */
-const look = () =>
-  hand.js(() => {
-    const rect = (node) => {
-      const { height, width, x, y } = node.getBoundingClientRect();
-
-      return [ x, y, width, height ].map((one) => Math.round(one * 10) / 10);
-    };
-    const zoom = Number(
-      /scale\((?<by>[\d.]+)\)/u.exec(
-        document.querySelector('.react-flow__viewport').style.transform,
-      ).groups.by,
-    );
-
-    return {
-      cursor: getComputedStyle(document.querySelector('.drawing')).cursor,
-      isHeld: document.querySelector('[data-in-hand]') !== null,
-      landing:
-        document.querySelector('[data-landing]') &&
-        rect(document.querySelector('[data-landing]')),
-      line:  document.querySelector('[data-landing] line') !== null,
-      loose: [
-        ...document.querySelectorAll('.react-flow__edge path.arrow'),
-      ].filter((path) => {
-        const matrix = path.getScreenCTM();
-        const long = path.getTotalLength();
-        const ends = [ 0, long ].map((far) => {
-          const { x, y } = path.getPointAtLength(far).matrixTransform(matrix);
-
-          return [ x, y ];
-        });
-
-        // each end stands on the edge of a part
-        return !ends.every(([ x, y ]) =>
-          [ ...document.querySelectorAll('.react-flow__node') ].some((node) => {
-            const at = node.getBoundingClientRect();
-            const off = Math.max(
-              at.left - x,
-              x - at.right,
-              at.top - y,
-              y - at.bottom,
-            );
-
-            return Math.abs(off) < 2;
-          }),
-        );
-      }).length,
-      parts: Object.fromEntries(
-        [ ...document.querySelectorAll('.react-flow__node') ].map((node) => [
-          node.dataset.id,
-          rect(node),
-        ]),
-      ),
-      path:     location.pathname.replace('/canvas/map', ''),
-      selected: getSelection().toString(),
-      unsent:   Object.keys(localStorage).filter((key) =>
-        key.startsWith('unsent-press/'),
-      ).length,
-      view: document.querySelector('.react-flow__viewport').style.transform,
-      zoom,
-    };
-  });
-/** once nothing moves any more and all is saved */
-const settled = async () => {
-  let before = '';
-
-  for (let tries = 0; tries < 40; tries += 1) {
-    const now = await look();
-    const text = JSON.stringify(now);
-    if (text === before && now.unsent === 0) return now;
-    before = text;
-    await rest(120);
-  }
-
-  return JSON.parse(before);
-};
-const open = async (path = '') => {
-  ab('open', `${ url }/canvas/map${ path }`);
-  hand?.close();
-  hand = await handOn(ab, url);
-
-  for (let tries = 0; tries < 50; tries += 1) {
-    const isThere = await hand.js(
-      () => document.querySelectorAll('.react-flow__node').length > 0,
-    );
-    if (isThere) break;
-    await rest(100);
-  }
-
-  return settled();
-};
-const near = (one, other, by = 2) =>
-  one.every((value, index) => Math.abs(value - other[ index ]) <= by);
-const same = (before, now, but) =>
-  Object.keys(before).filter(
-    (id) =>
-      !but.includes(id) &&
-      JSON.stringify(before[ id ]) !== JSON.stringify(now[ id ]),
-  );
-const middle = ([ x, y, w, h ]) => [ x + w / 2, y + h / 2 ];
-/** where he takes hold of it */
-const holdOf = {
-  edge:  ([ x, y, w ]) => [ x + w / 2, y + 1 ],
-  low:   ([ x, y, w, h ]) => [ x + w / 2, y + h - 5 ],
-  title: ([ x, y ]) => [ x + 40, y + 20 ],
-};
+const {
+  call,
+  check,
+  close,
+  edit,
+  env,
+  file,
+  filed,
+  hand,
+  hisEdits,
+  id,
+  look,
+  made,
+  open,
+  rest,
+  settled,
+  tally,
+  told,
+} = await openHandRoom(port, 'hand', part === 'order' ? STEPS : undefined);
 
 try {
-  const env = {
-    ...process.env,
-    PORT:         String(port),
-    VELLUM_DATA:  join(root, 'data'),
-    VELLUM_JOBS:  join(root, 'jobs'),
-    VELLUM_REPOS: join(root, 'frame'),
-    // the kit names the first part's server
-    VELLUM_URL:   url,
-  };
-  server = await serveCanvas(env);
-  await call('', {
-    draw: part === 'order' ? STEPS : DRAW,
-    name: 'map',
-    repo: 'frame',
-  });
-  const made = await filed();
-  const id = (words) =>
-    Object.keys(made).find(
-      (one) => made[ one ].text === words && !made[ one ].from,
-    );
   const ids = {
     box:     id('where you are now'),
     circle:  id('it goes well'),
@@ -249,7 +51,6 @@ try {
     section: id('the shop'),
     text:    id('some words to be selected'),
   };
-  ab('set', 'viewport', '1440', '900');
   let now = await open();
 
   if (part === 'moves') {
@@ -438,11 +239,14 @@ try {
       const { zoom } = await look();
       await hand.up();
       now = await settled();
+      // it waited, and lands once he let go
+      await edit({ does: 'change', part: ids.box, set: { text: 'said anew' } });
       const is = await filed();
       check(
-        'an agent adds, moves, rewords, deletes, digs and tidies under his drag: the part stays under the mouse, and lands where he let go',
+        'an agent adds, moves, deletes, digs and tidies under his drag, and may not reword or move what he holds: the part stays under the mouse, and lands where he let go',
         misses.length === 0 &&
-          told.length === 0 &&
+          told.map(([ does ]) => does).join() === 'change,move' &&
+          told.every(([ , { held }]) => held === ids.box) &&
           is[ ids.box ].text === 'said anew' &&
           !(ids.text in is) &&
           zoom > 0 &&
@@ -693,7 +497,18 @@ try {
       const count = hisEdits();
       await hand.down(from);
       await hand.go([ from[ 0 ] + 30, from[ 1 ] + 10 ]);
-      await edit({ does: 'delete', part: ids.section });
+      const text = readFileSync(file, 'utf8');
+      const gone = [
+        ids.section,
+        ...Object.keys(made).filter((one) => made[ one ].in === ids.section),
+      ];
+      writeFileSync(
+        file,
+        text
+          .split('\n')
+          .filter((line) => !gone.some((one) => line.includes(`"${ one }"`)))
+          .join('\n'),
+      );
       let after = await look();
 
       for (let tries = 0; tries < 20 && ids.inside in after.parts; tries += 1) {
@@ -701,7 +516,7 @@ try {
         after = await look();
       }
       // it comes back while the button is still down, and the hand goes on
-      await edit({ does: 'undo' });
+      writeFileSync(file, text);
 
       for (let tries = 0; tries < 20; tries += 1) {
         if (ids.inside in (await look()).parts) break;
@@ -712,7 +527,7 @@ try {
       await hand.up();
       await settled();
       check(
-        'its section is deleted under his hand and comes back: nothing is held any more, no edit, and the next drag works',
+        'git takes its section away under his hand and brings it back: nothing is held any more, no edit, and the next drag works',
         !isHeld &&
           !(ids.inside in after.parts) &&
           !after.isHeld &&
@@ -723,7 +538,7 @@ try {
       );
     }
 
-    // an agent takes the part to another place before his move of it lands
+    // git takes the part to another place before his move of it lands, and an agent may not
     {
       const before = await settled();
       await hand.js(() => {
@@ -748,12 +563,24 @@ try {
         in:   null,
         part: ids.inside,
       });
+      const line = new RegExp(`"${ ids.inside }": (?<part>\\{.*\\}),?\\n`, 'u');
+      const text = readFileSync(file, 'utf8');
+      const { in: _in, ...out } = JSON.parse(line.exec(text).groups.part);
+      writeFileSync(
+        file,
+        text.replace(
+          line,
+          `"${ ids.inside }": ${ JSON.stringify({ ...out, at: [ 0, 900 ] }) },\n`,
+        ),
+      );
+      const between = await filed();
       await hand.js(() => window.lets());
       const after = await settled();
       const is = await filed();
       check(
-        'an agent moves the part out of its section before his move lands: his place stands, in the section he saw it in',
-        taken.is === 'saved' &&
+        'before his move lands an agent waits for it, git moves the part out of its section, and his place stands, in the section he saw it in',
+        taken.held === ids.inside &&
+          between[ ids.inside ].in === undefined &&
           is[ ids.inside ].in === ids.section &&
           near(
             [ 0, 1 ].map(
@@ -1239,9 +1066,6 @@ try {
     );
   }
 } finally {
-  hand?.close();
-  ab('close');
-  server?.kill('SIGKILL');
-  rmSync(root, { force: true, recursive: true });
+  await close();
 }
 tally(`canvas-hand ${ part }`);

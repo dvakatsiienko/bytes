@@ -29,12 +29,12 @@ export const createHolds = (file: string, now: () => number = Date.now) => {
   return {
     end,
     /** false when another page of his has that part */
-    sign: ({ isOver, key, part }: HoldBody): boolean => {
+    sign: ({ isOver, key, page, part }: HoldBody): boolean => {
       if (isOver) end(key);
       if (isOver || over.has(key)) return true;
-      const others = inForce().filter((one) => one.key !== key);
+      const others = inForce().filter((one) => one.page !== page);
       if (others.some((one) => one.part === part)) return false;
-      keep([ ...others, { at: now(), key, part }]);
+      keep([ ...others, { at: now(), key, page, part }]);
 
       return true;
     },
@@ -62,7 +62,12 @@ export const createHolds = (file: string, now: () => number = Date.now) => {
 const LASTS_MS = 15_000;
 
 const holdLines = z.array(
-  z.object({ at: z.number(), key: z.string(), part: partId }),
+  z.object({
+    at:   z.number(),
+    key:  z.string(),
+    page: z.string(),
+    part: partId,
+  }),
 );
 type Hold = z.infer<typeof holdLines>[ number ];
 

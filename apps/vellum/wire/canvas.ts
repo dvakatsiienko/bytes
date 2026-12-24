@@ -174,6 +174,8 @@ export const canvasEdit = z.discriminatedUnion('does', [
 export const holdBody = z.object({
   isOver: z.literal(true).optional(),
   key:    id,
+  /** one hand a page: the next thing it takes ends the hold before */
+  page:   id,
   part:   partId,
 });
 export type HoldBody = z.infer<typeof holdBody>;

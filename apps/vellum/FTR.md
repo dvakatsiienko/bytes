@@ -361,6 +361,12 @@
   - given a merge that left the file broken, empty or gone
   - when an agent sends an edit
   - then the command tries again for 10 s and lands once the file is mended; after that it says «not now», exit 4, nothing is saved, and the same edit sent later by its id lands once
+- ✅ an agent's edit waits while dima has the part in his hand
+  - given he drags a part, by mouse or by keys
+  - when an agent changes, moves or deletes that part or a section round it, or tidies or digs so that it would move
+  - then the command says within 1 s that dima has it, and nothing of how it stands there, and tries again for 60 s with the mark the agent sent; edits of other parts land at once, one that stands in the part he holds too
+  - and once he lets go his place stands: other words land, a move and a delete are refused by the part's name; past the 60 s it ends with nothing done, exit 4
+  - and a tab closed in a drag lets go of it within 15 s, a server that starts anew in the middle still knows it, and a second window of his does not get the part and says why
 - ✅ an agent writes what is in it, and vellum lays it out
   - makes: a new canvas from a parts file, a line a part, with no place and no size
   - given nine boxes in two sections with ten arrows, a chain, a hub with eight spokes, or a section in a section

@@ -204,7 +204,7 @@ The sign behind an id as the command prints it, `b4~k3f9`: how that part stood a
 _Avoid_: version (an answer's, `ask-1@2`), hash
 
 **Not now**:
-The answer to an edit while nobody can write the drawing's file: nothing was done, and the same edit may be sent again. A refused one never lands.
+The answer to an edit while nobody can write the drawing's file, or while dima has the part in his hand: nothing was done, and the same edit may be sent again. A refused one never lands.
 _Avoid_: refused, failed
 
 **Level**:
@@ -236,7 +236,7 @@ A pinned part that his own hand put in its place, by the mouse or by keys. It st
 _Avoid_: his part, dragged
 
 **Hold**:
-A part in his hand, from the press to where he lets go. All else stands as he saw it till then.
+A part in his hand, from the press to where he lets go. All else stands as he saw it till then, and no agent changes that part or a section round it.
 _Avoid_: drag (that is the mouse's alone), grab
 
 **Landing**:

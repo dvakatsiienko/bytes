@@ -36,19 +36,22 @@ export const callUntil = async <T>(
   onWait: (error: NotNowError) => void = () => {},
 ): Promise<T> => {
   const start = Date.now();
-  let isWaiting = false;
+  let waits: NotNowError | undefined;
 
   for (;;)
     try {
       return await call<T>(path, body);
     } catch (error) {
+      const why = error instanceof NotNowError ? error : waits;
+      // nothing was done yet, so a server that starts anew meanwhile gets the same call
       if (
-        !(error instanceof NotNowError) ||
-        Date.now() + STEP_MS > start + msFor(error)
+        !why ||
+        error instanceof InputError ||
+        Date.now() + STEP_MS > start + msFor(why)
       )
         throw error;
-      if (!isWaiting) onWait(error);
-      isWaiting = true;
+      if (!waits) onWait(why);
+      waits = why;
       await new Promise((resolve) => {
         setTimeout(resolve, STEP_MS);
       });

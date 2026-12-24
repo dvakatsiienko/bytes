@@ -5,6 +5,7 @@ import type {
   BoardOnCanvas,
   CanvasEntry,
   CanvasView,
+  HoldBody,
   Theme,
 } from '../../wire/index.ts';
 import { canvasApi, canvasHome, DIMA } from '../../wire/index.ts';
@@ -64,10 +65,15 @@ export const useCanvas = (name: string) => {
 };
 
 /** an edit of his: it shows at once, and goes to the file as soon as the server takes it */
-export const editDrawing = (name: string, edit: HisWork) => {
+export const editDrawing = (
+  name: string,
+  edit: HisWork,
+  /** the hold it ends */
+  hold?: string,
+) => {
   const id = crypto.randomUUID();
   addPress({
-    body: { ...edit, by: DIMA, id },
+    body: { ...edit, by: DIMA, id, ...(hold === undefined ? {} : { hold }) },
     call: 'edit',
     id,
     job:  canvasHome(name),
@@ -78,6 +84,13 @@ type HisWork =
   | { at: [number, number]; does: 'move'; in: string | null; part: string }
   | { does: 'delete'; part: string }
   | { does: 'redo' | 'undo' };
+
+/** he has this part in his hand, or has it no more; false when another page of his does. A server that is away hears the next one */
+export const signHold = (name: string, body: HoldBody) =>
+  post<{ isYours: boolean }>(canvasApi(name, 'hold'), body).then(
+    ({ isYours }) => isYours,
+    () => true,
+  );
 
 const boardsOptions = (name: string) =>
   queryOptions({

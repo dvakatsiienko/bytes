@@ -1,0 +1,148 @@
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { beforeEach, expect, it } from 'vitest';
+
+import type { CanvasEdit } from '../../wire/index.ts';
+import { createCanvasStore } from './canvas-store.ts';
+import { createHolds } from './holds.ts';
+
+let root = '';
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), 'vellum-holds-'));
+  mkdirSync(join(root, 'repo'));
+  writeFileSync(join(root, 'repo/map.canvas.json'), DRAWING);
+});
+const DRAWING = `{
+"a1": {"from":"b1","to":"b2"},
+"b1": {"at":[0,0],"size":[240,72],"text":"one"},
+"b2": {"at":[16,48],"in":"s2","size":[120,52],"text":"two"},
+"b3": {"at":[16,120],"in":"s2","size":[120,52],"text":"three"},
+"s1": {"at":[400,0],"size":[600,600],"text":"outer"},
+"s2": {"at":[16,48],"in":"s1","size":[400,400],"text":"inner"},
+"version": 1
+}
+`;
+const open = () =>
+  createCanvasStore({
+    dir:  join(root, 'store'),
+    file: join(root, 'repo/map.canvas.json'),
+  });
+const asks: Record<string, CanvasEdit> = {
+  'a delete of a section round it': { does: 'delete', id: 'x', part: 's1' },
+  'a delete of its arrow':          { does: 'delete', id: 'x', part: 'a1' },
+  'a move of it':                   {
+    at:   [ 200, 48 ],
+    does: 'move',
+    id:   'x',
+    part: 'b2',
+  },
+  'a move of what stands beside it': {
+    at:   [ 200, 120 ],
+    does: 'move',
+    id:   'x',
+    part: 'b3',
+  },
+  'a tidy that would move it': { does: 'tidy', id: 'x' },
+  'other words for it':        {
+    does: 'change',
+    id:   'x',
+    part: 'b2',
+    set:  { text: 'new' },
+  },
+  'other words for the section round it': {
+    does: 'change',
+    id:   'x',
+    part: 's2',
+    set:  { text: 'new' },
+  },
+  'a new part beside it': {
+    does: 'add',
+    id:   'x',
+    kind: 'box',
+    part: { in: 's2', text: 'new' },
+  },
+  'a mark of no state there was': {
+    does: 'change',
+    id:   'x',
+    part: 'b2',
+    saw:  'zzzz',
+    set:  { text: 'new' },
+  },
+};
+
+it.each([
+  [ 'a move of it', 'not now' ],
+  [ 'other words for it', 'not now' ],
+  [ 'a mark of no state there was', 'not now' ],
+  [ 'other words for the section round it', 'not now' ],
+  [ 'a delete of a section round it', 'not now' ],
+  [ 'a tidy that would move it', 'not now' ],
+  [ 'a delete of its arrow', 'saved' ],
+  [ 'a move of what stands beside it', 'saved' ],
+  [ 'a new part beside it', 'saved' ],
+])('while he holds a part, %s is %s', async (what, is) => {
+  const store = open();
+  store.hold({ key: 'his', page: 'tab', part: 'b2' });
+  const asked = { ...asks[ what ], by: 'clio' } as CanvasEdit;
+  const before = readFileSync(join(root, 'repo/map.canvas.json'), 'utf8');
+  const landed = await store.edit(asked);
+  expect(landed.is).toBe(is);
+  if (is === 'saved') return;
+  // nothing of where it stands now
+  expect(landed).toEqual({ held: 'b2', is, why: 'dima has b2' });
+  expect(readFileSync(join(root, 'repo/map.canvas.json'), 'utf8')).toBe(before);
+  // his own hand is never held up, and the same edit is judged anew after it
+  const his = await store.edit({
+    at:   [ 200, 200 ],
+    by:   'dima',
+    does: 'move',
+    id:   'his',
+    in:   's2',
+    part: 'b2',
+  });
+  expect(his.is).toBe('saved');
+  store.letGo('his');
+  expect((await store.edit(asked)).is).toBe(
+    what.startsWith('other words') || what.startsWith('a tidy')
+      ? 'saved'
+      : 'refused',
+  );
+});
+
+it('takes back nothing that is in his hand', async () => {
+  const store = open();
+  await store.edit({ ...asks[ 'a move of it' ], by: 'clio' } as CanvasEdit);
+  store.hold({ key: 'his', page: 'tab', part: 'b2' });
+  const undo = { by: 'clio', does: 'undo', id: 'back' } as const;
+  expect((await store.edit(undo)).is).toBe('not now');
+  store.letGo('his');
+  expect((await store.edit(undo)).is).toBe('saved');
+});
+
+it('holds a part for one page, until 15 s after its last sign', () => {
+  let now = 0;
+  const file = join(root, 'holds.json');
+  const holdsNow = () => createHolds(file, () => now);
+  const holds = holdsNow();
+  const isHeld = (by = holds) =>
+    by.touchedBy(new Map(), [{ id: 'b2' }]) === 'b2';
+  expect(holds.sign({ key: 'one', page: 'one', part: 'b2' })).toBe(true);
+  expect(holds.sign({ key: 'two', page: 'two', part: 'b2' })).toBe(false);
+  expect(holds.sign({ key: 'two', page: 'two', part: 'b3' })).toBe(true);
+  // the next step of the same hand, before the edit of the one before is there
+  expect(holds.sign({ key: 'zero', page: 'one', part: 'b2' })).toBe(true);
+  now = 14_000;
+  expect(holds.sign({ key: 'one', page: 'one', part: 'b2' })).toBe(true);
+  now = 28_000;
+  expect(isHeld()).toBe(true);
+  // a server that starts anew
+  expect(isHeld(holdsNow())).toBe(true);
+  now = 29_000;
+  expect(isHeld()).toBe(false);
+  expect(holds.sign({ key: 'two', page: 'two', part: 'b2' })).toBe(true);
+  holds.end('two');
+  // one that was on its way while his edit landed
+  expect(holds.sign({ key: 'two', page: 'two', part: 'b2' })).toBe(true);
+  expect(isHeld()).toBe(false);
+});
