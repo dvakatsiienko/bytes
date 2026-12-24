@@ -69,7 +69,8 @@ export const stampAsks = async (
     const next = `${ JSON.stringify(file, null, 2) }\n`;
     const isStill = () =>
       readFileSync(inJobs(jobDir, path), { encoding: 'utf8' }) === text;
-    if (await swapIf(path, next, isStill, () => {})) return;
+    const beside = `${ path }.${ process.pid }.tmp`;
+    if (await swapIf(path, next, isStill, () => {}, beside)) return;
   }
   throw new InputError(
     'asks.json is being saved over and over: try again once it rests',

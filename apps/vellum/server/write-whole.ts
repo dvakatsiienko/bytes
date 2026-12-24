@@ -14,9 +14,11 @@ export const swapIf = async (
   text: string,
   isStill: () => boolean,
   beforeLook: () => Promise<void> | void,
+  /** a name of its own where another server may write the same file */
+  beside = besideOf(path),
 ) => {
   if (!isStill()) return false;
-  const made = await makeBeside(path, text);
+  const made = await makeBeside(path, text, beside);
   await beforeLook();
   if (!isStill()) {
     await rm(made);
@@ -32,8 +34,11 @@ export const swapIf = async (
 export const besideOf = (path: string) =>
   join(dirname(path), `.${ basename(path) }.new`);
 
-const makeBeside = async (path: string, text: string | Uint8Array) => {
-  const made = besideOf(path);
+const makeBeside = async (
+  path: string,
+  text: string | Uint8Array,
+  made = besideOf(path),
+) => {
   const mode = await stat(path).then(
     (found) => found.mode,
     () => undefined,

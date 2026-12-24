@@ -8,6 +8,7 @@ import {
   readFileSync,
   renameSync,
   symlinkSync,
+  unlinkSync,
   writeFileSync,
 } from 'node:fs';
 import type { IncomingMessage } from 'node:http';
@@ -113,6 +114,16 @@ it('tells of a save in a boards folder that came late, and in one made anew', as
     await isToldOf(() => {
       renameSync(join(job, 'takes'), join(root, 'away'));
       cpSync(join(root, 'away'), join(job, 'takes'), { recursive: true });
+    });
+    await isToldOf(save);
+    // a link that leads to itself, and a folder again
+    await isToldOf(() => {
+      renameSync(boards, join(root, 'away-too'));
+      symlinkSync(boards, boards);
+    });
+    await isToldOf(() => {
+      unlinkSync(boards);
+      mkdirSync(boards);
     });
     await isToldOf(save);
   } finally {

@@ -52,12 +52,19 @@ export const RoundBar = (props: RoundBarProps) => {
     repicked === 0 &&
     props.job.sent.some(({ round }) => round === props.job.round);
   const isOnlyRepicked = !canSend && repicked > 0;
+  // the tick of these sends the round, for nothing else is open
+  const isLastRepicked =
+    openCountOf(props.job.asks) === repicked && !hasWordsLeft;
   // what goes is that he took an answer back, and nothing else
   const isTakeBack =
     comments === 0 && staged > 0 && staged === takenBackOf(props.job);
   const hint = (() => {
     if (isOnlyRepicked)
-      return 'the designer still has your old answer: the new one goes with its tick';
+      return isLastRepicked
+        ? 'the designer still has your old answer: the new one goes with its tick'
+        : 'the designer still has your old answer: tick the new one, and it goes with the next send';
+    if (repicked > 0)
+      return 'an answer you changed goes as «taken back» until you tick the new one';
     if (staged === 0) return undefined;
     if (isTakeBack)
       return 'the designer hears that the answer is taken back; a new one goes with its tick';
@@ -69,7 +76,7 @@ export const RoundBar = (props: RoundBarProps) => {
   const name = (() => {
     if (isTakeBack) return 'send «taken back»';
     if (isOnlyRepicked)
-      return repicked === 1 ? 'tick it to send' : 'tick them to send';
+      return `tick ${ repicked === 1 ? 'it' : 'them' } ${ isLastRepicked ? 'to send' : 'first' }`;
 
     return nameOf(staged, comments, isLast || !canSend);
   })();

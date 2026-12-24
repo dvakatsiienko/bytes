@@ -856,6 +856,11 @@ it('shows both comments two servers gave one number, and moves neither as the lo
     'taken',
   );
   expect(await say('clio', 'resolve', 12, 'the first is done')).toBe('taken');
+  // one more agent settles «#12», and saw neither: what is settled stays so
+  appendFileSync(
+    path,
+    `${ JSON.stringify(line({ author: 'codie', comment: 12, kind: 'resolve', text: 'me too' })) }\n`,
+  );
   const { comments } = await readJob(job);
   expect(comments.map(({ state }) => state)).toEqual([
     'open',
@@ -863,7 +868,10 @@ it('shows both comments two servers gave one number, and moves neither as the lo
     'resolved',
     'open',
   ]);
-  expect(comments[ 1 ]?.words.at(-1)?.maybeOn).toBeUndefined();
+  expect(comments[ 1 ]?.words.map(({ maybeOn }) => maybeOn).slice(-2)).toEqual([
+    undefined,
+    [ 100_012 ],
+  ]);
   expect(await writeJobComments(job, 'dima', [ opening('next') ])).toMatchObject([
     { comment: 14 },
   ]);

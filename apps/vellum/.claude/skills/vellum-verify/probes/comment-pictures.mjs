@@ -170,6 +170,11 @@ const open = (number, wide = '1440') => {
   ab('wait', '[data-line]');
 };
 const enter = () => ab('press', 'Enter');
+const tabs = () => {
+  const { data, tabs: bare } = JSON.parse(ab('tab', 'list', '--json'));
+
+  return (data?.tabs ?? bare).map(({ tabId }) => tabId);
+};
 
 if (part === 'line') {
   // before any other: chrome gives a store that was used once more room than it says
@@ -954,6 +959,78 @@ if (part === 'late') {
     alone,
     unsaved(),
   );
+
+  // a second tab may take the turn to send, and only this page has the picture
+  for (const isFull of [ false, true ]) {
+    // a plain one: whatever still stands in its line is saved once he leaves it
+    const held = await ask(isFull ? 'No room at all?' : 'No room on the disk?');
+    await ready(held, 'only in this page');
+    const [ here ] = tabs();
+    ab('tab', 'new', `${ page }/comments`);
+    ab('wait', 'aside');
+    const beside = tabs().find((tab) => tab !== here);
+    ab('tab', here);
+    await kill();
+    js((isAll) => {
+      const refuse = () => {
+        throw new DOMException('no', 'QuotaExceededError');
+      };
+      // it says so late, once he pressed Enter
+      IDBFactory.prototype.open = () => ({
+        addEventListener: (kind, hear) => {
+          if (kind !== 'error') return;
+          if (globalThis.isPressed) setTimeout(hear, 50);
+          else globalThis.addEventListener('pressed', hear);
+        },
+        error: new DOMException('no', 'QuotaExceededError'),
+      });
+      if (isAll) Storage.prototype.setItem = refuse;
+    }, isFull);
+    press(await lineAt());
+    await drag([ picture('held.png') ], await lineAt());
+    key('Enter');
+    await rest(300);
+    js(() => {
+      globalThis.isPressed = true;
+      dispatchEvent(new Event('pressed'));
+    });
+    await rest(700);
+    await start();
+    await until(
+      () => mine(held),
+      ({ length }) => length > 0,
+    );
+    await rest(2500);
+    const landed = mine(held);
+    // words that still stand in his line would be saved once more when he comes by
+    js(
+      (to) => {
+        history.pushState(null, '', to);
+        dispatchEvent(new PopStateEvent('popstate'));
+      },
+      new URL(`${ page }/comment/${ held }`).pathname,
+    );
+    await rest(600);
+    const left = [
+      js(
+        (name) =>
+          document.querySelector(`[data-line="${ name }"]`)?.value ?? 'no line',
+        `speak/reply/${ held }`,
+      ),
+      unsaved(),
+    ];
+    check(
+      `a disk that keeps no picture${ isFull ? ', and no room for his words either' : '' }, with a second tab open: both land once, and nothing stays behind`,
+      landed.length === 1 &&
+        landed[ 0 ].pictures?.length === 1 &&
+        left.join('') === '',
+      landed,
+      left,
+    );
+    ab('tab', beside);
+    ab('tab', 'close');
+    ab('tab', here);
+  }
 }
 if (part !== 'line') console.log(`pid=${ server }`);
 ab('close');

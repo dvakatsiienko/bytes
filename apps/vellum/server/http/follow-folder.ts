@@ -20,7 +20,7 @@ export const followFolder = (
     let isNew = false;
 
     for (const path of paths) {
-      const ino = statSync(path, { throwIfNoEntry: false })?.ino;
+      const ino = inodeOf(path);
       if (ino === held.get(path)?.ino) continue;
       held.get(path)?.handle.close();
       held.delete(path);
@@ -38,10 +38,8 @@ export const followFolder = (
       return watch(path, (_event, file) =>
         path === folder ? onChange(file ?? undefined) : look(),
       );
-    } catch (error) {
+    } catch {
       // taken away since the look; the folder above tells when it is back
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-
       return undefined;
     }
   };
@@ -51,6 +49,15 @@ export const followFolder = (
     for (const { handle } of held.values()) handle.close();
     held.clear();
   };
+};
+
+/** none for one that can't be looked into, a link that leads to itself too: a throw here would end the server */
+const inodeOf = (path: string) => {
+  try {
+    return statSync(path).ino;
+  } catch {
+    return undefined;
+  }
 };
 
 /** the folders from `root` to `dir`, both with them */

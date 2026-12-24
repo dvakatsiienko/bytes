@@ -66,10 +66,11 @@ them needs a fresh `start`.
 - `$K words 5931` — **web links in vellum's words, and the card of a why**, 18 checks, about 25 s: a press, the keys, a hover, a copy, a half-typed line, a given note,
   a closed row, the three-line fold, a drawing. It starts and stops a server of its own
   - red: `src/words/linked-words.tsx` `target = '_blank'` taken out → `🐞 a press opens a new tab`; `onMouseDown` taken out → `🐞 words half typed stay in the line`
-- `$K comment-pictures 5711` — **the pictures he adds**, 23 checks, about 30 s: a full browser, a real drag by chrome's own protocol, a paste, one taken out,
+- `$K comment-pictures 5711` — **the pictures he adds**, 25 checks, about a minute: a full browser, a real drag by chrome's own protocol, a paste, one taken out,
   refusals, a drop beside the line, another window, a reload, the agent's paths; a dead server with two of 15 MB, one killed in the middle, two pages; a send and a reload right behind a drop, one that never gets there. A new comment on a drawing takes one in `$K canvas`.
   - red: `src/shell/main.tsx` `guardDrops(window);` taken out → `🐞 a drop beside the line`; `src/comments/adding.ts` `addPicture(name, about, picture.name);` → `picture.kept.then(() => addPicture(name, about, picture.name));` → `🐞 Enter pressed right behind a paste`;
-    `src/outbox/outbox.ts` `lacksPicture({ ...press, refused: why })` → `false` → `🐞 a server that can’t keep the picture`
+    `src/outbox/outbox.ts` `lacksPicture({ ...press, refused: why })` → `false` → `🐞 a server that can’t keep the picture`;
+    `src/comments/adding.ts` `if (isPressed(draft.key)) return;` taken out, or `src/pictures/kept.ts` `if (sign === null) return false;` → `if (sign !== '') return false;` → `🐞 a disk that keeps no picture`
 - `$K pins 5299` — **a moved target says so**, and what goes away under him, 13 checks, about 25 s: a pin, a question, a cleared round, a board and its file, a half-written
   `asks.json`, a browser with no room. It starts and stops its own server
   - red: `server/store/job-view.ts` `threads.locked.has(thread)` → `false` → `🐞 an answer whose pin went away`; `src/http/index.ts` `response.status >= 500` → `response.status >= 504` → `🐞 a press on a half-written asks.json waits`
@@ -89,7 +90,7 @@ them needs a fresh `start`.
 - `$K sitting 6051 [old app] [job]` — **«your words must never get lost»**, 5 checks, about a minute: one long sitting with two tabs, a second server,
   two restarts, a late picture and an agent that asks twice, every word he typed looked for at its end, in the log or in sight. `old app`, the `apps/vellum` of the build that is live,
   adds 3: what that build left in the browser, opened by this one. `job`: over a copy of it, dima's own cv job as well. Run with both before a build goes live
-  - red: `src/outbox/outbox.ts` `localStorage.setItem(PREFIX + press.place, JSON.stringify(press))` taken out → all five; `src/pictures/kept.ts` `tellComing(name);` taken out → `🐞 a word and a send wait out a dead server, and a large picture`
+  - red: `src/outbox/outbox.ts` `localStorage.setItem(PREFIX + press.place, JSON.stringify(press))` taken out → all five; `src/pictures/kept.ts` `takeInHand(name, file);` → `inHand.set(name, file);` → `🐞 a word and a send wait out a dead server, and a large picture`
 - `$K edit 5951` — **a note he gave, changed**, 16 checks, about 30 s: before and after the designer read it, half changed over a reload, rubbed out,
   «keep the old words», a note alone and «you decide», a long one, words pasted just after the tick and too late
   - red: `src/tick/late-words.ts` `if (performance.now() - ticked.at > LATE_MS) return;` taken out → `🐞 after five seconds a paste`; `src/asks/ask-order.ts` `isOwnAnswer` → `false` → `🐞 a note with no option, ticked`

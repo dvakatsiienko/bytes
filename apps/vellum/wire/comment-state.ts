@@ -151,9 +151,9 @@ const sayUnsure = (
           number === comment.number ? [] : [ number ],
         ),
       });
-      comment.state = 'open';
       comment.claim = undefined;
       if (line.author !== DIMA) continue;
+      comment.state = 'open';
       comment.said.push(line.id);
       hearDima(comment);
     }

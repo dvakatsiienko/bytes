@@ -1,5 +1,6 @@
 import { kindOfPicture, kindOfType, MOST_BYTES } from '../../wire/index.ts';
 import { createDisk, onWordsDisk } from '@/disk';
+import { UnreachableError } from '@/http';
 
 /**
  * The pictures dima added to words that the server does not have yet. Each goes
@@ -17,13 +18,9 @@ export const keepPicture = (file: Blob) => {
   const kind = kindOfType(file.type);
   if (!kind) throw new Error(NO_PICTURE);
   const name = `${ crypto.randomUUID() }.${ kind }`;
-  inHand.set(name, file);
-  tellComing(name);
+  takeInHand(name, file);
   // the bytes go to the disk with no look at them before: a reload a moment later still finds them there
-  const kept = putDown(name, file).finally(() => {
-    onTheWay.delete(name);
-    forgetComing(name);
-  });
+  const kept = putDown(name, file).finally(() => onTheWay.delete(name));
   onTheWay.set(name, kept);
 
   return { kept, name };
@@ -39,7 +36,7 @@ const putDown = async (name: string, file: Blob) => {
   const isPicture =
     head.status === 'fulfilled' && kindOfPicture(new Uint8Array(head.value));
   if (isPicture && put.status === 'rejected') {
-    // it stays in the hand of this page: words he saved already still go with it
+    // it stays in the hand of this page alone: words he saved already still go with it, from here
     const isFull =
       put.reason instanceof DOMException &&
       put.reason.name === 'QuotaExceededError';
@@ -50,18 +47,14 @@ const putDown = async (name: string, file: Blob) => {
       { cause: put.reason },
     );
   }
-  if (isPicture) {
-    inHand.delete(name);
-
-    return;
-  }
+  if (isPicture) return letFall(name);
   const why =
     head.status === 'rejected'
       ? new Error(UNREADABLE, { cause: head.reason })
       : new Error(NO_PICTURE);
   // a send may ask for it at any moment
   wrong.set(name, why);
-  inHand.delete(name);
+  letFall(name);
   await inStore('readwrite', (store) => store.delete(name)).catch(() => {});
   throw why;
 };
@@ -75,36 +68,48 @@ const wrong = new Map<string, Error>();
 /** what this page is putting on the disk right now */
 const onTheWay = new Map<string, Promise<void>>();
 
-/**
- * For the other tabs, any of which may send the words: it is coming, since when.
- * It stands in localStorage, as the press that names it does, so a tab that sees
- * the press sees this too; a Web Lock asked for in time came too late for that.
- */
-const COMING = 'coming-picture/';
-const tellComing = (name: string) => {
+const takeInHand = (name: string, file: Blob) => {
+  inHand.set(name, file);
   try {
-    localStorage.setItem(COMING + name, String(Date.now()));
+    localStorage.setItem(SIGN + name, String(Date.now()));
   } catch {
     // no room: then the press stays in this page too, and so does the picture
   }
+  const { promise, resolve } = Promise.withResolvers<void>();
+  letsGo.set(name, resolve);
+  navigator.locks.request(lockOf(name), () => promise).catch(() => {});
 };
-const forgetComing = (name: string) => {
+const letFall = (name: string) => {
+  inHand.delete(name);
   try {
-    localStorage.removeItem(COMING + name);
+    localStorage.removeItem(SIGN + name);
   } catch {
     // blocked: it was never in there
   }
+  letsGo.get(name)?.();
+  letsGo.delete(name);
 };
-/** a page that went away in the middle leaves it standing */
-const isComing = (name: string) => {
-  try {
-    return (
-      Date.now() - Number(localStorage.getItem(COMING + name) ?? 0) < COMING_MS
-    );
-  } catch {
-    return false;
-  }
+const letsGo = new Map<string, () => void>();
+
+/**
+ * For the other tabs, any of which may send the words: a page has it in hand.
+ * The sign stands in localStorage, as the press that names it does, so a tab
+ * that sees the press sees the sign; a lock alone came too late for that. The
+ * lock is held as long as that page lives, so a sign it left behind says nothing.
+ */
+const isInOtherHand = async (name: string) => {
+  const sign = localStorage.getItem(SIGN + name);
+  if (sign === null) return false;
+  const age = Date.now() - Number(sign);
+  if (age >= 0 && age < LOCKED_MS) return true;
+  const { held = [] } = await navigator.locks.query();
+
+  return held.some((lock) => lock.name === lockOf(name));
 };
+const SIGN = 'picture-in-hand/';
+const lockOf = (name: string) => `vellum/picture/${ name }`;
+/** by then its page has the lock */
+const LOCKED_MS = 2000;
 
 export const NO_PICTURE =
   'it is no png, jpeg, gif, webp or avif picture. Write where the file lies, and an agent can open it there';
@@ -113,25 +118,30 @@ const UNREADABLE = 'the browser can’t read it';
 
 /** throws why it can't be had, in words for him; undefined for one that never came, and once the server has it and it was let go here */
 export const keptPicture = async (name: string) => {
+  const since = performance.now();
+
   for (;;) {
     const held = inHand.get(name);
     if (held) return held;
     const why = wrong.get(name);
     if (why) throw why;
-    // asked first: once it is not coming any more, the disk has it or never will
-    const isAwaited = isComing(name);
+    // asked first: once no page has it in hand, the disk has it or never will
+    const isAwaited = await isInOtherHand(name).catch(() => false);
     const kept = (await inStore('readonly', (store) => store.get(name)).catch(
       (error: unknown) => {
         throw new Error(UNREADABLE, { cause: error });
       },
     )) as Kept | undefined;
     if (kept || !isAwaited) return kept?.blob;
+    // that page can't put it down: the turn to send goes to it
+    if (performance.now() - since > COMING_MS)
+      throw new UnreachableError('another tab still has a picture of it');
     await new Promise((resolve) => {
       setTimeout(resolve, 100);
     });
   }
 };
-const COMING_MS = 10_000;
+const COMING_MS = 5000;
 
 /** the server has them, and the words that name them */
 export const letGoOf = (names: readonly string[]) =>
@@ -139,7 +149,7 @@ export const letGoOf = (names: readonly string[]) =>
     names.map(async (name) => {
       // the server may have it before the disk does
       await onTheWay.get(name)?.catch(() => {});
-      inHand.delete(name);
+      letFall(name);
 
       return inStore('readwrite', (store) => store.delete(name));
     }),
@@ -148,7 +158,7 @@ export const letGoOf = (names: readonly string[]) =>
 /** what he took out of a line or threw away stays for an undo; a week later it goes, unless a line or a press names it */
 export const sweepPictures = async () => {
   for (const key of Object.keys(localStorage))
-    if (key.startsWith(COMING) && !isComing(key.slice(COMING.length)))
+    if (key.startsWith(SIGN) && !(await isInOtherHand(key.slice(SIGN.length))))
       localStorage.removeItem(key);
   const names = await inStore('readonly', (store) => store.getAllKeys());
   // a line can stand there alone

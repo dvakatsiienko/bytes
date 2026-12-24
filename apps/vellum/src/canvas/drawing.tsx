@@ -844,6 +844,8 @@ export const Drawing = (props: DrawingProps) => {
       // Tab leads to the part that is read first
       onKeyUp = { (event) => {
         if (event.key !== 'Tab' || event.target !== event.currentTarget) return;
+        // on the way from one tab of the browser to the next
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
         if (lit === undefined && !awake && !props.onPoint)
           pick(partRead(parts, rects));
       } }

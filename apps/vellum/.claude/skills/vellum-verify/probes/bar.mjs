@@ -281,6 +281,11 @@ const picked = [
   bar(),
   js(() => document.querySelector('aside [data-open] form p')?.innerText ?? ''),
 ];
+// with a comment to send beside it, the button goes, and its title names what goes with it
+const [{ comment: beside }] = await say('dima', comment('and this one'));
+await until(bar, ([ isOff ]) => !isOff);
+picked.push(bar());
+await say('dima', { comment: beside, id: randomUUID(), kind: 'remove' });
 await pickSecond();
 await until(words, (text) => text.includes('1 taken back, not sent'));
 check(
@@ -290,6 +295,7 @@ check(
     picked[ 1 ].join() ===
       'true,tick it to send,the designer still has your old answer: the new one goes with its tick' &&
     picked[ 2 ].startsWith('changed: ') &&
+    picked[ 3 ][ 2 ].startsWith('an answer you changed goes as «taken back»') &&
     bar()[ 1 ] === 'send «taken back»',
   picked,
   bar(),

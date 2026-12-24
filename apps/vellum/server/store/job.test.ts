@@ -21,12 +21,18 @@ vi.mock(import('../write-whole.ts'), async (importOriginal) => {
 
   return {
     ...real,
-    swapIf: (path, text, isStill, beforeLook) =>
-      real.swapIf(path, text, isStill, async () => {
-        await beforeLook();
-        meanwhile?.();
-        meanwhile = undefined;
-      }),
+    swapIf: (path, text, isStill, beforeLook, beside) =>
+      real.swapIf(
+        path,
+        text,
+        isStill,
+        async () => {
+          await beforeLook();
+          meanwhile?.();
+          meanwhile = undefined;
+        },
+        beside,
+      ),
   };
 });
 

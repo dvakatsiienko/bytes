@@ -79,7 +79,8 @@ const errorOf = (body: unknown, status: number) =>
 
 class MissingError extends Error {}
 
-class UnreachableError extends Error {}
+/** no answer yet, and there may be one in a moment */
+export class UnreachableError extends Error {}
 
 /** the server has no such job, as opposed to one it cannot read */
 export const isMissing = (error: unknown) => error instanceof MissingError;
