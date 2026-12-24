@@ -1,4 +1,4 @@
-import { changedIn, fieldsIn } from '../../layout/index.ts';
+import { changedIn, fieldsIn, isSameIn } from '../../layout/index.ts';
 import type { Change } from '../../layout/index.ts';
 import { isPlaced } from '../../wire/index.ts';
 import type { Canvas, CanvasPart } from '../../wire/index.ts';
@@ -117,7 +117,14 @@ export const placedBy = (
     if (!isPlaced(part) || !part.pin) return [];
     const last = known.get(id)?.fields.get('at')?.at(-1);
 
-    return last?.by === who ? [ id ] : [];
+    // git can put it elsewhere in a file that no line of the log tells of
+    const isThere =
+      last?.state !== undefined &&
+      [ 'at', 'in' ].every((field) =>
+        isSameIn(field, last.state as CanvasPart, part),
+      );
+
+    return last?.by === who && isThere ? [ id ] : [];
   });
 
 /** the parts that came or got another place after this line of the log */

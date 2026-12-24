@@ -409,7 +409,16 @@ it('knows which parts his hand put where they stand', async () => {
   expect(await placed()).toEqual([]);
   await by('dima', redo);
   expect(await placed()).toEqual([ 'b3' ]);
-  writeFileSync(file, now().replace('[80,80]', '[84,80]'));
+  // a file of a newer vellum is told of in no line of the log
+  const good = now();
+  writeFileSync(
+    file,
+    good.replace('[80,80]', '[84,80]').replace('"version": 2', '"version": 3'),
+  );
+  expect(await placed()).toEqual([]);
+  writeFileSync(file, good);
+  expect(await placed()).toEqual([ 'b3' ]);
+  writeFileSync(file, good.replace('[80,80]', '[84,80]'));
   expect(await placed()).toEqual([]);
 });
 

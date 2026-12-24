@@ -194,6 +194,14 @@ const PRESS = [
   'mouseup',
   'click',
 ] as const;
-/** Enter, or a sign typed alone: a browser's own ⌘R and an arrow answer nothing */
-const canAnswer = ({ ctrlKey, key, metaKey }: KeyboardEvent) =>
-  key === 'Enter' || (key.length === 1 && !metaKey && !ctrlKey);
+/** Enter, or a sign typed alone, and what changes a drawing: a browser's own ⌘R and an arrow answer nothing */
+const canAnswer = (event: KeyboardEvent) => {
+  const { altKey, ctrlKey, key, metaKey } = event;
+  const hasCommand = metaKey || ctrlKey;
+
+  return (
+    [ 'Backspace', 'Delete', 'Enter' ].includes(key) ||
+    (altKey && key.startsWith('Arrow')) ||
+    (hasCommand ? letterOf(event) === 'z' : key.length === 1)
+  );
+};
