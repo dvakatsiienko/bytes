@@ -21,6 +21,7 @@ export {
   looseArrows,
 } from './edit.ts';
 export type { Applied, Change, Highest, NewWork } from './edit.ts';
+export { landingOf } from './landing.ts';
 export {
   faultsSeen,
   LEAST_SEEN,
@@ -30,7 +31,7 @@ export {
   seenWith,
   tooFull,
 } from './levels.ts';
-export type { Seen } from './levels.ts';
+export type { Hold, Seen } from './levels.ts';
 export {
   largestLetters,
   LETTERS,
@@ -42,7 +43,7 @@ export type { Shapes } from './part-size.ts';
 export { boardsNamedIn, marksIn } from './parts-file.ts';
 export { readOrder } from './reading-order.ts';
 export { spotOf, tidyParts } from './tidy.ts';
-export { linesIn, routesOf } from './routes.ts';
+export { linesIn, routesAfter, routesOf } from './routes.ts';
 export type { Route } from './routes.ts';
 export { FACES, widthOf } from './words-width.ts';
 export type { Face } from './words-width.ts';

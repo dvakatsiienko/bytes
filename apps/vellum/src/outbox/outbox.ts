@@ -1,7 +1,10 @@
 import type {
   AnswerInput,
   AskedWrite,
+  CanvasEdit,
   CanvasWrite,
+  DIMA,
+  Landed,
   ReopenInput,
   SendInput,
   Written,
@@ -12,9 +15,10 @@ import {
   kindOfPicture,
   PICTURE_GONE,
 } from '../../wire/index.ts';
-import { isUnreachable, post, put } from '@/http';
+import { isUnreachable, post, put, UnreachableError } from '@/http';
 import { isStopped } from '@/outbox/in-force.ts';
 import { placeAfter } from '@/outbox/place.ts';
+import { isStep, stepsBehind } from '@/outbox/steps-behind.ts';
 import {
   isElsewhere,
   isInHand,
@@ -99,16 +103,16 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
     read().find((press) => press.job === job && !isStopped(press));
 
   /** a refused press stops the ones behind it that lean on it: they were pressed by somebody who thought it had landed */
-  const stop = (press: Press, why: string) => {
+  const stop = ({ isEmpty, press, why }: Refusal) => {
     const stopped = [ press ];
     keep({ ...press, refused: why });
     const isOfPicture = lacksPicture({ ...press, refused: why });
+    const laterOn = waitingAfter(press, read());
+    const steps = isEmpty ? [] : stepsBehind(press, laterOn);
 
-    for (const later of read())
+    for (const later of laterOn)
       if (
-        later.place > press.place &&
-        later.job === press.job &&
-        !isStopped(later) &&
+        steps.includes(later) ||
         stopped.some((one) =>
           // the picture is what failed, and no press on anything else thought of that
           isOfPicture
@@ -131,7 +135,7 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
       if (!refused) noteLanded(press);
       // thrown away while it was on its way
       if (!read().some(({ place }) => place === press.place)) return true;
-      if (refused && !press.isQuiet) stop(refused.press, refused.why);
+      if (refused && !press.isQuiet) stop(refused);
       else forget(press);
       if (!refused) {
         // a sweep takes what stays behind
@@ -212,7 +216,11 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
         // one that only waited was never told of anything
         const again = how(isStopped(one) ? withoutSaw(rest) : rest);
         if (again)
-          keep(one.place === press.place ? again : notOverLater(again));
+          keep(
+            one.place === press.place
+              ? again
+              : notOverLater(again, isStep(again) ? press.place : again.place),
+          );
         else forget(one);
       }
       tell();
@@ -273,15 +281,21 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
     },
     /** returns the way to have them again, each where it stood among the others */
     throwAway: (press: Press) => {
-      const thrown = groupOf(read(), press);
+      const thrown = goesWith(read(), press);
 
       for (const one of thrown) forget(one);
       tell();
       wake();
 
       return () => {
+        const isLate = isStopped(notOverLater(press));
+
         for (const one of thrown)
-          keep(isStopped(one) ? one : notOverLater(one));
+          if (isStopped(one)) keep(one);
+          else if (isLate && one.place !== press.place)
+            keep({ ...one, behind: press.place });
+          // the edit comes after what was saved since, so a step behind it would go to another one
+          else keep(notOverLater(one, press.place));
         tell();
         wake();
       };
@@ -306,7 +320,9 @@ const landedOf = (job: string): Record<string, string> => {
 const noteLanded = (press: Press) => {
   const places = landedOf(press.job);
 
-  for (const subject of subjectsOf(press))
+  for (const subject of press.call === 'edit'
+    ? [ ...subjectsOf(press), ANY_EDIT ]
+    : subjectsOf(press))
     if ((places[ subject ] ?? '') < press.place) places[ subject ] = press.place;
 
   try {
@@ -316,11 +332,14 @@ const noteLanded = (press: Press) => {
   }
 };
 const LANDED = 'landed-press/';
+/** no part has such an id */
+const ANY_EDIT = 'any edit';
 
 /** one that stood still while a later one on the same thing landed: it asks him first, or old words lie over new ones */
-const notOverLater = (press: Press): Press =>
-  subjectsOf(press).some(
-    (subject) => (landedOf(press.job)[ subject ] ?? '') > press.place,
+const notOverLater = (press: Press, since = press.place): Press =>
+  // a step would go to the later edit, whatever that was about
+  (isStep(press) ? [ ANY_EDIT ] : subjectsOf(press)).some(
+    (subject) => (landedOf(press.job)[ subject ] ?? '') > since,
   )
     ? { ...press, refused: 'what you pressed there later is saved already' }
     : press;
@@ -408,6 +427,13 @@ const sendPress = async (press: Press): Promise<Refusal | undefined> => {
     if (missing)
       return { press: { ...press, lost: missing.lost }, why: missing.why };
     const answer = await post(homeApi(press.job, press.call), press.body);
+    if (press.call === 'edit') {
+      const landed = answer as Landed;
+      // a death came between, and the same edit sent again is told once the file can be read
+      if (landed.is === 'unknown') throw new UnreachableError(landed.why);
+
+      return landed.is === 'refused' ? { ...landed, press } : undefined;
+    }
     if (press.call !== 'comments') return undefined;
     const whys = new Map(
       (answer as Written[]).flatMap((one) =>
@@ -432,15 +458,28 @@ const sendPress = async (press: Press): Promise<Refusal | undefined> => {
   }
 };
 
+/** what he pressed in the same place after this one, and goes out still */
+const waitingAfter = ({ job, place }: Press, presses: readonly Press[]) =>
+  presses.filter(
+    (later) => later.place > place && later.job === job && !isStopped(later),
+  );
+
 /** a stopped press and the ones that wait behind it */
 export const groupOf = (presses: readonly Press[], { place }: Press) =>
   presses.filter((one) => one.place === place || one.behind === place);
 
-/** about the same ask or comment, or a press that may hand the round over: a send, and any tick; plain words lean on nothing */
+/** a press he throws away, and all that goes with it */
+export const goesWith = (presses: readonly Press[], press: Press) => [
+  ...groupOf(presses, press),
+  ...(isStopped(press) ? [] : stepsBehind(press, waitingAfter(press, presses))),
+];
+
+/** about the same ask or comment, or a press that may hand the round over: a send, and any tick; plain words lean on nothing, and on an edit of a drawing its own steps back alone */
 const leansOn = (later: Press, before: Press) =>
-  later.call === 'send' ||
-  (later.call === 'answer' && later.body.isReady === true) ||
-  (!isOnlyWords(later) && isSameSubject(later, before));
+  before.call !== 'edit' &&
+  (later.call === 'send' ||
+    (later.call === 'answer' && later.body.isReady === true) ||
+    (!isOnlyWords(later) && isSameSubject(later, before)));
 
 /** both are about one ask or one comment */
 export const isSameSubject = (one: Press, other: Press) =>
@@ -463,6 +502,10 @@ const subjectsOf = (press: Press): readonly (number | string)[] => {
       return press.body.writes.flatMap((write) =>
         'comment' in write ? [ write.comment ] : [],
       );
+    case 'edit':
+      return 'part' in press.body && typeof press.body.part === 'string'
+        ? [ press.body.part ]
+        : [];
     case 'send':
       return [];
     default:
@@ -486,6 +529,7 @@ const withoutSaw = (press: Press): Press => {
 
       return { ...press, body: { ...press.body, writes } };
     }
+    case 'edit':
     case 'send':
       return press;
     default:
@@ -501,8 +545,12 @@ type Call =
       body: { by: 'dima'; writes: (AskedWrite | CanvasWrite)[] };
       call: 'comments';
     }
+  | { body: HisEdit; call: 'edit' }
   | { body: ReopenInput; call: 'reopen' }
   | { body: SendInput; call: 'send' };
+
+/** he goes over what he sees, so it says no mark */
+type HisEdit = CanvasEdit & { by: typeof DIMA };
 
 export type NewPress = Call & {
   /** where the ask of an answer stands, so its note can still land there with the question gone */
@@ -530,8 +578,10 @@ export type Press = NewPress & {
 };
 
 interface Refusal {
-  press: Press;
-  why:   string;
+  /** a step that meant no edit, so none behind it did */
+  isEmpty?: true | undefined;
+  press:    Press;
+  why:      string;
 }
 
 export interface Outbox {

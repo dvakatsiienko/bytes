@@ -1,0 +1,208 @@
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from 'react';
+import type { PointerEvent } from 'react';
+
+import type { Hand, Held } from '@/canvas/hand.ts';
+import { drawnHeld, GRID, heldIn } from '@/canvas/hand.ts';
+import type { Parts, Point } from '@/canvas/place.ts';
+import type { Drawn } from '@/canvas/view.ts';
+import type { Way } from '@/keys';
+
+/**
+ * His hand on a part, from the press to the place he lets go at. It is kept by where the mouse is, so a view that moves under
+ * it, by a pinch or by an agent's edit, leaves the part under the mouse.
+ */
+export const useHand = (given: Given) => {
+  const { drawing, drawn, file, hand, open, setHand } = given;
+  const gripRef = useRef<Grip>(undefined);
+  /** the arrow keys that are down, the last one last */
+  const waysRef = useRef<readonly Way[]>([]);
+  const heldNow = (one: Hand) => heldIn(drawn, file, open, one);
+  const held = useMemo(
+    () =>
+      hand && hand.drawing === drawing
+        ? heldIn(drawn, file, open, hand)
+        : undefined,
+    [ drawing, drawn, file, hand, open ],
+  );
+  const moved = useMemo(() => held && drawnHeld(drawn, held), [ drawn, held ]);
+
+  const handAt = ({ id, off }: Grip, at: Point): Hand | undefined => {
+    const mouse = given.toCanvas(at);
+
+    return (
+      mouse && {
+        corner: { x: mouse.x - off.x, y: mouse.y - off.y },
+        drawing,
+        id,
+      }
+    );
+  };
+  /** the part is back where it was, and nothing is sent */
+  const putBack = () => {
+    gripRef.current = undefined;
+    waysRef.current = [];
+    setHand(undefined);
+  };
+  const letGo = (at?: Point) => {
+    const grip = gripRef.current;
+    const way = waysRef.current.at(-1);
+    putBack();
+    if (way) {
+      const put = hand && heldNow(hand);
+      if (!put) return;
+      const was = drawn.rects.get(hand.id);
+      // two ways that took each other back are no step
+      const isStep = was?.x !== hand.corner.x || was.y !== hand.corner.y;
+      given.onPut(put.isPut || !isStep ? put : (nextPlace(hand, way) ?? put));
+    } else if (grip?.isHeld) {
+      // the last move may not be drawn yet, nor any of a quick hand
+      const last = handAt(grip, at ?? grip.at) ?? hand;
+      const put = last && heldNow(last);
+      if (put) given.onPut(put);
+    }
+  };
+  /** beside an open level one step of the grid may lead to no place that lasts: then the first one that way does */
+  const nextPlace = (from: Hand, way: Way) => {
+    const was = drawn.rects.get(from.id);
+    if (!was) return undefined;
+    const [ x, y ] = STEPS[ way ];
+
+    for (let far = 2; far <= FARTHEST; far *= 2) {
+      const put = heldNow({
+        ...from,
+        corner: { x: from.corner.x + x * far, y: from.corner.y + y * far },
+      });
+      if (
+        put?.isPut &&
+        (put.landing.x - was.x) * x + (put.landing.y - was.y) * y > 0
+      )
+        return put;
+    }
+
+    return undefined;
+  };
+  // the drawing was replaced, or the part deleted under his hand: nothing is left to put anywhere, and the same press takes up nothing else
+  const isLost = hand !== undefined && held === undefined;
+  const dropLost = useEffectEvent(putBack);
+  useLayoutEffect(() => {
+    if (isLost) dropLost();
+  }, [ isLost ]);
+  const letGoNow = useEffectEvent(letGo);
+  useEffect(() => {
+    // no release is heard from another window
+    const handleBlur = () => letGoNow();
+    const handleUp = ({ key }: KeyboardEvent) => {
+      const ways = waysRef.current;
+      if (ways.length === 0) return;
+      const left = key === 'Alt' ? [] : ways.filter((way) => way !== key);
+      // a key that is held down is one edit, however far it went
+      if (left.length === 0) letGoNow();
+      else waysRef.current = left;
+    };
+    window.addEventListener('blur', handleBlur);
+    window.addEventListener('keyup', handleUp, true);
+
+    return () => {
+      window.removeEventListener('blur', handleBlur);
+      window.removeEventListener('keyup', handleUp, true);
+    };
+  }, []);
+
+  return {
+    /** a press on a part that a drag moves */
+    grip: (id: string, event: PointerEvent) => {
+      // one that his keys hold stays where it is
+      if (waysRef.current.length > 0) letGo();
+      const at = pointOf(event);
+      const mouse = given.toCanvas(at);
+      const rect = drawn.rects.get(id);
+      gripRef.current =
+        mouse && rect
+          ? {
+              at,
+              from:   at,
+              id,
+              isHeld: false,
+              off:    { x: mouse.x - rect.x, y: mouse.y - rect.y },
+            }
+          : undefined;
+    },
+    held,
+    letGo,
+    /** the mouse went on, or the view did under it */
+    move: (event?: PointerEvent) => {
+      const grip = gripRef.current;
+      if (!grip) return;
+      if (event) {
+        // released where nobody heard it, or a second button came down
+        if (event.buttons === 0) return letGo();
+        if (event.buttons !== 1) return putBack();
+        grip.at = pointOf(event);
+        if (!grip.isHeld) {
+          const { at, from } = grip;
+          if (Math.hypot(at.x - from.x, at.y - from.y) < SLOP) return;
+          grip.isHeld = true;
+          // from here on it is heard outside of the window too
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }
+      } else if (!hand) return;
+      setHand(handAt(grip, grip.at));
+    },
+    moved,
+    /** by keys, a step of the grid; it is let go of with the key */
+    nudge: (id: string, way: Way) => {
+      const rect = drawn.rects.get(id);
+      if (gripRef.current?.isHeld || !rect) return;
+      const { corner } = hand ?? { corner: rect };
+      const [ x, y ] = STEPS[ way ];
+      waysRef.current = [ ...waysRef.current.filter((one) => one !== way), way ];
+      setHand({ corner: { x: corner.x + x, y: corner.y + y }, drawing, id });
+    },
+    putBack,
+  };
+};
+
+const STEPS: Record<Way, readonly [number, number]> = {
+  ArrowDown:  [ 0, GRID ],
+  ArrowLeft:  [ -GRID, 0 ],
+  ArrowRight: [ GRID, 0 ],
+  ArrowUp:    [ 0, -GRID ],
+};
+/** in steps of the grid */
+const FARTHEST = 1024;
+/** a mouse that moved less than this, in screen px, only shook */
+export const SLOP = 4;
+const pointOf = (event: PointerEvent): Point => ({
+  x: event.clientX,
+  y: event.clientY,
+});
+
+interface Grip {
+  /** where the mouse is, and was at the press, in the window */
+  at:     Point;
+  from:   Point;
+  id:     string;
+  /** it moved far enough to be a drag */
+  isHeld: boolean;
+  /** how far from the part's corner he holds it, on the canvas */
+  off:    Point;
+}
+
+interface Given {
+  drawing:  number;
+  drawn:    Drawn;
+  file:     Parts;
+  /** what he holds; the drawing is worked out otherwise meanwhile, so it lies there */
+  hand:     Hand | undefined;
+  onPut:    (held: Held) => void;
+  open:     ReadonlySet<string>;
+  setHand:  (hand: Hand | undefined) => void;
+  /** a place in the window, on the canvas */
+  toCanvas: (at: Point) => Point | undefined;
+}

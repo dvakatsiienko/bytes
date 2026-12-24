@@ -29,7 +29,11 @@ export const CanvasPanel = (props: CanvasPanelProps) => {
         onShowResolved = { props.onShowResolved }
       />
       <UndoLines />
-      <UnsavedPresses isServerGone = { props.isServerGone } job = { home.name } />
+      <UnsavedPresses
+        isBesideDrawing
+        isServerGone = { props.isServerGone }
+        job = { home.name }
+      />
       <CallBar
         arrival = { props.arrival }
         home = { home }

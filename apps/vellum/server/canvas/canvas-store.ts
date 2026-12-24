@@ -15,7 +15,7 @@ import {
   looseArrows,
 } from '../../layout/index.ts';
 import type { Applied, Highest, Shapes } from '../../layout/index.ts';
-import { jsonOf, kindOf, numberOf } from '../../wire/index.ts';
+import { DIMA, jsonOf, kindOf, numberOf } from '../../wire/index.ts';
 import type {
   Canvas,
   CanvasEdit,
@@ -40,7 +40,7 @@ import {
   undoableFor,
 } from './edit-log.ts';
 import type { EditLog, NewEdit } from './edit-log.ts';
-import { standsIn, touchedIn } from './touched.ts';
+import { placedBy, placedSince, standsIn, touchedIn } from './touched.ts';
 import { toldOf, whyUnseen } from './unseen.ts';
 import { createVersions } from './versions.ts';
 
@@ -203,8 +203,8 @@ export const createCanvasStore = ({
     }
     const taken = undoableFor(edits, asked, { canvas, drawing });
     if ('refused' in taken) return taken;
-    const { asked: undone, changes, part } = taken.found;
-    const back = applyUndo(canvas, part, changes);
+    const { asked: undone, changes, part, seq } = taken.found;
+    const back = applyUndo(canvas, part, changes, placedSince(logged, seq));
     // the same words said again by somebody else are that one's
     const other = 'refused' in back ? undefined : saidSince(logged, undone.id);
     const made =
@@ -345,7 +345,11 @@ export const createCanvasStore = ({
         if ('refused' in made) {
           if (made.meant) await logRefused(log, made.meant, made.refused);
 
-          return { is: 'refused', why: made.refused };
+          return {
+            is:  'refused',
+            ...(made.isEmpty && { isEmpty: true }),
+            why: made.refused,
+          };
         }
         await onStep('before the log');
         await logEdit(log, made.edit);
@@ -419,16 +423,28 @@ export const createCanvasStore = ({
         const newer = read.is === 'newer' ? read.canvas : undefined;
         const drawn = newer ?? (last.is === 'good' ? last.canvas : undefined);
 
-        const { broken, drawnAbove } = await readEdits(log);
+        const logged = await readEdits(log);
+        const { broken, drawnAbove, edits } = logged;
+        const drawing = drawingOf(drawn ?? new Map(), drawnAbove);
+        const canStep = (does: 'redo' | 'undo') =>
+          drawn !== undefined &&
+          'found' in
+            undoableFor(
+              edits,
+              { by: DIMA, does, id: 'none' },
+              { canvas: drawn, drawing },
+            );
 
         return {
           broken,
-          drawing: drawingOf(drawn ?? new Map(), drawnAbove),
+          drawing,
           drawn,
-          isLast:  read.is !== 'good' && !newer,
-          loose:   drawn ? looseArrows(drawn) : [],
-          newest:  drawnAbove.length,
-          why:     read.is === 'good' ? undefined : whyNot(read),
+          isLast:       read.is !== 'good' && !newer,
+          loose:        drawn ? looseArrows(drawn) : [],
+          newest:       drawnAbove.length,
+          placedByDima: drawn ? placedBy(drawn, touchedIn(logged), DIMA) : [],
+          steps:        { redo: canStep('redo'), undo: canStep('undo') },
+          why:          read.is === 'good' ? undefined : whyNot(read),
         };
       }),
     /** once, when a server starts */
@@ -569,7 +585,7 @@ export type Step =
 type Made =
   | { canvas: Canvas; edit: NewEdit }
   /** `meant`: an undo that found its edit and can't take it back */
-  | { meant?: NewEdit; refused: string };
+  | { isEmpty?: true; meant?: NewEdit; refused: string };
 
 interface Place {
   /** this canvas's own folder in the store: its log and its kept drawings */

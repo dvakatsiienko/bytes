@@ -81,7 +81,7 @@ it('gives each part he only looks at the place and the size it has, whatever is 
         { at, id, section, size },
         seen,
       );
-      expect(landed, `${ id } with ${ way.join() }`).toEqual({
+      expect(landed, `${ id } with ${ way.join() }`).toMatchObject({
         at:   was.at,
         seen: { at, size },
         size: was.size,
@@ -133,7 +133,13 @@ it.each(WAYS)(
         } as Placed;
       };
       const moved = new Map(parts).set(id, put(landed.at));
-      const now = seenWith(moved, open, seen.times);
+      const now = seenWith(moved, open, landed.hold);
+      // nothing beside it moves for his hand, whatever it was drawn larger or stood aside for
+      if (section === part.in)
+        expect(
+          beside.map((one) => now.parts.get(one.id)),
+          `${ id } in ${ way.join() }`,
+        ).toEqual(beside.map((one) => one.part));
       const is = now.parts.get(id) as Placed;
       // the outline is where it stands once the edit is in, and it does not move from there
       expect(landed.seen).toEqual({ at: is.at, size: is.size });
@@ -163,11 +169,13 @@ it.each(WAYS)(
         const at = landed.at.map(
           (one) => one + upTo(2 * around + 1) - around,
         ) as Box[ 'at' ];
-        const other = seenWith(
-          new Map(parts).set(id, put(at)),
-          open,
-          seen.times,
-        );
+        const other = seenWith(new Map(parts).set(id, put(at)), open, {
+          ...landed.hold,
+          moved: new Map([
+            ...landed.hold.moved,
+            [ id, [{ at, size: landed.size }]],
+          ]),
+        });
         if (lost({ at, size: landed.size }) > 0) continue;
         expect(far((other.parts.get(id) as Placed).at)).toBeGreaterThanOrEqual(
           far(landed.seen.at) - 1,
@@ -197,6 +205,84 @@ it('lands the only level where he lets go of it, out of its section', () => {
   expect(landingOf(parts, open, { at, id: 's2', size }).seen.at).toEqual(at);
 });
 
+it('keeps all still while the level round his part grows with it, until somebody moves that level or changes what is in it', () => {
+  const part = (at: number[], more = {}) =>
+    ({ at, size: [ 120, 52 ], text: 'a', ...more }) as CanvasPart;
+  const level = { level: true, size: [ 160, 72 ] };
+  const parts = new Map([
+    [ 's1', part([ 0, 0 ], level) ],
+    [ 'b1', part([ 20, 60 ], { in: 's1' }) ],
+    [ 'b2', part([ 600, 60 ], { in: 's1' }) ],
+    [ 'b3', part([ 400, 0 ]) ],
+    [ 's2', part([ 20, 200 ], { in: 's1', size: [ 200, 200 ] }) ],
+    [ 'b5', part([ 20, 60 ], { in: 's2' }) ],
+  ]);
+  const open = new Set([ 's1' ]);
+  const his: Box = { at: [ 900, 60 ], size: [ 120, 52 ] };
+  const hold = seenWith(
+    new Map(parts),
+    open,
+    seenWith(parts, open).hold('b5'),
+  ).hold('b2', his);
+  const besideOf = (now: typeof parts) => [
+    seenWith(now, open, hold).parts.get('b3'),
+    seenWith(now, open).parts.get('b3'),
+  ];
+  const wider = new Map(parts).set('b2', part([ 900, 60 ], { in: 's1' }));
+  const [ still, aside ] = besideOf(wider);
+  expect(still).toEqual(seenWith(parts, open).parts.get('b3'));
+  expect(still).not.toEqual(aside);
+
+  for (const [ id, one ] of [
+    [ 's1', part([ 100, 0 ], level) ],
+    [ 'b4', part([ 1100, 60 ], { in: 's1' }) ],
+    [ 'b1', part([ 20, 60 ], { in: 's1', size: [ 1300, 52 ] }) ],
+    [ 'b1', undefined ],
+    // his own part, which he put elsewhere
+    [ 'b2', part([ 1500, 60 ], { in: 's1' }) ],
+    [ 'b2', part([ 900, 60 ], { in: 's1', size: [ 700, 52 ] }) ],
+    // round one he moved before
+    [ 's2', part([ 20, 200 ], { in: 's1', size: [ 1500, 200 ] }) ],
+  ] as const) {
+    const now = new Map(wider);
+    if (one) now.set(id, one);
+    else now.delete(id);
+    const [ held, anew ] = besideOf(now);
+    // its letters may be as large as they were
+    expect((held as Placed).at, `${ id } by an agent`).toEqual(
+      (anew as Placed).at,
+    );
+  }
+});
+
+it('moves the rest aside of an open level he moved, once an agent puts more into it', () => {
+  const part = (at: number[], more = {}) =>
+    ({ at, size: [ 120, 52 ], text: 'a', ...more }) as CanvasPart;
+  const level = { level: true, size: [ 160, 72 ] };
+  const open = new Set([ 's1' ]);
+  const parts = new Map([
+    [ 's1', part([ 0, 0 ], level) ],
+    [ 'b1', part([ 20, 60 ], { in: 's1' }) ],
+    [ 'b3', part([ 400, 0 ]) ],
+  ]);
+  const hold = seenWith(parts, open).hold('s1', {
+    at:   [ 40, 0 ],
+    size: [ 160, 72 ],
+  });
+  const asideWith = (now: typeof parts) => {
+    const seen = seenWith(now, open, hold).parts;
+
+    return [ seen.get('s1'), seen.get('b3') ] as [Placed, Placed];
+  };
+  const put = new Map(parts).set('s1', part([ 40, 0 ], level));
+  const before = seenWith(parts, open).parts.get('b3');
+
+  // and by ⌘Z back again
+  for (const now of [ put, parts ]) expect(asideWith(now)[ 1 ]).toEqual(before);
+  const [ one, other ] = asideWith(put.set('b4', part([ 900, 60 ], { in: 's1' })));
+  expect(other.at[ 0 ]).toBeGreaterThan(one.at[ 0 ] + one.size[ 0 ]);
+});
+
 it('takes a new part and a new size at the size he sees', () => {
   const plain = new Map([
     [ 'b1', { at: [ 0, 0 ], size: [ 120, 52 ], text: 'a' } as CanvasPart ],
@@ -214,7 +300,7 @@ it('takes a new part and a new size at the size he sees', () => {
   const added = landingOf(parts, open, { at: [ -500, 40 ], size });
   expect(added.size).toEqual(size.map((side) => Math.round(side / seen.times)));
   const inside = landingOf(parts, open, { at: [ 40, 700 ], section: 's1', size });
-  expect(inside).toEqual({
+  expect(inside).toMatchObject({
     at:   [ 40, 700 ],
     seen: { at: [ 40, 700 ], size },
     size,

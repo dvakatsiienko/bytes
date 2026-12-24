@@ -5,6 +5,7 @@ import { timeOf } from '@/clock';
 import { isStopped } from '@/outbox/in-force.ts';
 import { noteAsComment } from '@/outbox/note-as-comment.ts';
 import {
+  goesWith,
   groupOf,
   isOnlyWords,
   isSameSubject,
@@ -12,6 +13,7 @@ import {
   picturesOf,
 } from '@/outbox/outbox.ts';
 import type { Outbox, Press } from '@/outbox/outbox.ts';
+import { stepKeysOf } from '@/outbox/steps-behind.ts';
 import { outbox, useOutbox } from '@/outbox/use-outbox.ts';
 import { AddedPictures, keptPicture } from '@/pictures';
 import { offerUndo } from '@/undo';
@@ -28,9 +30,11 @@ export const unsavedOf = ({ held, presses }: Outbox, job: string) =>
 
 /** they stand here until they land, or until he throws them away */
 export const UnsavedPresses = (props: {
-  isServerGone?: boolean;
+  isServerGone?:    boolean;
+  /** the drawing beside it says what became of his edits */
+  isBesideDrawing?: boolean;
   /** on a page that is not the job's own */
-  isNamed?:      boolean;
+  isNamed?:         boolean;
   /** where the ask of a press is now; `moved` has no pin, and takes a comment alone */
   placeOf?: (ask: {
     id:        string;
@@ -40,7 +44,9 @@ export const UnsavedPresses = (props: {
   round?: number;
 }) => {
   const now = useOutbox();
-  const unsaved = unsavedOf(now, props.job);
+  const unsaved = unsavedOf(now, props.job).filter(
+    ({ call }) => !(props.isBesideDrawing && call === 'edit'),
+  );
   if (unsaved.length === 0) return null;
   const waiting = unsaved.filter((press) => !isStopped(press));
   const refused = unsaved.filter((press) => press.refused !== undefined);
@@ -178,8 +184,14 @@ const isMark = (press: Press) =>
     (write) => write.kind === 'reply' && write.mark !== undefined,
   );
 
-const throwAway = (press: Press) =>
-  offerUndo(`thrown away: ${ press.says }`, outbox.throwAway(press));
+const throwAway = (press: Press) => {
+  const [ , ...others ] = goesWith(outbox.read().presses, press);
+  const keys = stepKeysOf(others);
+  offerUndo(
+    `thrown away: ${ press.says }${ keys && `, and the ${ keys } after it` }`,
+    outbox.throwAway(press),
+  );
+};
 
 const Presses = (props: {
   /** each can be thrown away by itself: what holds it up may never end */

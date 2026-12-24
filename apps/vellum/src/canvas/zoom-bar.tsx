@@ -5,11 +5,14 @@ import {
   MaximizeIcon,
   MinusIcon,
   PlusIcon,
+  Redo2Icon,
+  Undo2Icon,
 } from 'lucide-react';
 
+import type { CanvasView } from '../../wire/index.ts';
 import { dropFocus } from '@/nav';
 
-/** the zoom by hand, for a mouse with no wheel and for a phone; each has its key too */
+/** the zoom by hand, for a mouse with no wheel and for a phone, and his steps back and on; each has its key too */
 export const ZoomBar = (props: ZoomBarProps) => {
   const percent = useViewportStore(({ transform }) =>
     Math.round(transform[ 2 ] * 100),
@@ -64,6 +67,31 @@ export const ZoomBar = (props: ZoomBarProps) => {
           <ChevronsDownUpIcon />
         </Button>
       ) }
+      { /* a finger changes nothing here, and at 390 px the bar is full */ }
+      <Button
+        aria-label = 'take back my last change'
+        className = 'size-9 rounded-xl max-md:hidden'
+        disabled = { !props.steps.undo }
+        title = 'take back my last change (⌘Z)'
+        variant = 'ghost'
+        onClick = { (event) => {
+          props.onStep('undo');
+          dropFocus(event);
+        } }>
+        <Undo2Icon />
+      </Button>
+      <Button
+        aria-label = 'do it again'
+        className = 'size-9 rounded-xl max-md:hidden'
+        disabled = { !props.steps.redo }
+        title = 'do it again (⇧⌘Z)'
+        variant = 'ghost'
+        onClick = { (event) => {
+          props.onStep('redo');
+          dropFocus(event);
+        } }>
+        <Redo2Icon />
+      </Button>
     </div>
   );
 };
@@ -73,5 +101,7 @@ interface ZoomBarProps {
   canClose:   boolean | undefined;
   onCloseAll: () => void;
   onFit:      () => void;
+  onStep:     (does: keyof CanvasView[ 'steps' ]) => void;
   onZoom:     (isIn: boolean) => void;
+  steps:      CanvasView[ 'steps' ];
 }

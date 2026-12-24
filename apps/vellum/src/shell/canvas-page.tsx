@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { Button } from '@ui/kit/components/button';
 import { cn } from 'cn';
 
 import type { CanvasView } from '../../wire/index.ts';
@@ -23,7 +24,16 @@ import {
 } from '@/comments';
 import { isMissing, isUnreachable } from '@/http';
 import { forgetDrawing, handleLinkClick, leadOn } from '@/nav';
-import { unsavedOf, useOutbox } from '@/outbox';
+import type { Press } from '@/outbox';
+import {
+  isStep,
+  isStopped,
+  partsEdited,
+  stepKeysOf,
+  throwAway,
+  unsavedOf,
+  useOutbox,
+} from '@/outbox';
 import { aboutIn, AboutPart } from '@/shell/about-part';
 import { CanvasList } from '@/shell/canvas-list';
 import { CanvasPanel } from '@/shell/canvas-panel';
@@ -104,7 +114,26 @@ const Desk = (props: DeskProps) => {
   const isLeft = left.some(
     (line) => leftBefore.includes(line) || isTypedHere(line),
   );
-  const isUnsaved = unsavedOf(useOutbox(), home.name).length > 0;
+  const outbox = useOutbox();
+  const unsaved = useMemo(
+    () => unsavedOf(outbox, home.name),
+    [ home.name, outbox ],
+  );
+  const edits = useMemo(
+    () => unsaved.filter(({ call }) => call === 'edit'),
+    [ unsaved ],
+  );
+  const editedParts = useMemo(() => partsEdited(edits), [ edits ]);
+  // one that is on its way can be taken back too, and ends what could be done again
+  const isNewOnItsWay = edits.some(
+    (press) => press.refused === undefined && !isStep(press),
+  );
+  const steps = {
+    redo: view?.steps.redo === true && !isNewOnItsWay,
+    undo: view?.steps.undo === true || isNewOnItsWay,
+  };
+  // the list says nothing of his edits, so it need not come for them
+  const isUnsaved = unsaved.length > edits.length;
   const isHeld = isUnsaved || (isLeft && openComment === undefined);
   const { isFolded, toggle, unfold } = useFold(
     props.isInComments ? `comment-${ openComment ?? 'list' }` : undefined,
@@ -170,7 +199,9 @@ const Desk = (props: DeskProps) => {
               name = { props.name }
               parts = { parts }
               selected = { props.selected }
+              steps = { steps }
               talk = {{ comments: shown, openComment }}
+              unsaved = { editedParts }
               line = {
                 spot && {
                   ...spot,
@@ -204,6 +235,7 @@ const Desk = (props: DeskProps) => {
           </Section>
         ) : null }
         <Notices
+          edits = { edits }
           error = { error }
           isBesideCard = { about !== undefined && isFolded }
           selected = { props.selected }
@@ -256,6 +288,21 @@ const Notices = (props: NoticesProps) => {
   const isLost =
     selected !== undefined && view?.parts && !(selected in view.parts);
   const loose = view?.loose ?? [];
+  const waiting = props.edits.filter((press) => !isStopped(press));
+  const [ steps = [], refused = [] ] = [ true, false ].map((isBack) =>
+    props.edits.filter(
+      (press) => press.refused !== undefined && isStep(press) === isBack,
+    ),
+  );
+  const nor = ({ place }: Press) => {
+    const keys = stepKeysOf(
+      props.edits.filter(({ behind }) => behind === place),
+    );
+
+    return keys && `, nor the ${ keys } after it`;
+  };
+  // that nothing is left to take back is read once and needs no answer
+  const lastStep = steps.at(-1);
 
   return (
     <output
@@ -278,6 +325,36 @@ const Notices = (props: NoticesProps) => {
               ? 'the local server does not answer; the page goes on by itself when it is back'
               : why
           }
+        />
+      ) : null }
+      { waiting.length > 0 ? (
+        <Notice
+          why = 'kept, and it goes by itself once that is over'
+          says = {
+            waiting.length === 1
+              ? 'your last change is not saved yet'
+              : `your last ${ waiting.length } changes are not saved yet`
+          }
+        />
+      ) : null }
+      { refused.map((press) => {
+        return (
+          <Notice
+            key = { press.place }
+            says = { `not done: ${ press.says }${ nor(press) }` }
+            why = { press.refused ?? '' }
+            onClose = { () => throwAway(press) }
+          />
+        );
+      }) }
+      { lastStep ? (
+        <Notice
+          key = { lastStep.place }
+          says = { `${ lastStep.says }${ nor(lastStep) }:` }
+          why = { lastStep.refused ?? '' }
+          onLate = { () => {
+            for (const step of steps) throwAway(step);
+          } }
         />
       ) : null }
       { isLost ? (
@@ -307,14 +384,40 @@ const Notices = (props: NoticesProps) => {
 /** so many arrows are named one by one */
 const NAMED = 3;
 
-const Notice = (props: { says: string; why: string }) => {
+const Notice = (props: NoticeProps) => {
+  const late = useEffectEvent(() => props.onLate?.());
+  useEffect(() => {
+    const timer = setTimeout(() => late(), READ_MS);
+
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
     <p className = 'slab rounded-xl px-3.5 py-2.5 text-sm wrap-anywhere'>
       <span className = 'font-medium'>{ props.says }</span>{ ' ' }
       <span className = 'text-muted-foreground'>{ props.why }</span>
+      { props.onClose ? (
+        <Button
+          className = 'key -my-1.5 ml-2 rounded-lg'
+          size = 'sm'
+          variant = 'ghost'
+          onClick = { props.onClose }>
+          ok
+        </Button>
+      ) : null }
     </p>
   );
 };
+
+const READ_MS = 5000;
+
+interface NoticeProps {
+  onClose?: () => void;
+  /** once it was read */
+  onLate?:  () => void;
+  says:     string;
+  why:      string;
+}
 
 interface CanvasPageProps {
   /** the path names its comments, or one of them */
@@ -331,6 +434,8 @@ interface DeskProps extends CanvasPageProps {
 }
 
 interface NoticesProps {
+  /** his edits of the drawing that are held up or refused */
+  edits:        readonly Press[];
   error:        Error | null;
   /** the card stands at the right */
   isBesideCard: boolean;

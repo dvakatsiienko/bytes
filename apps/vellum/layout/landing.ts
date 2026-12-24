@@ -1,7 +1,7 @@
 import { isLevel, isPlaced, kindOf } from '../wire/index.ts';
 import type { CanvasPart, Placed } from '../wire/index.ts';
 import { seenWith, stretched } from './levels.ts';
-import type { Beside, Seen, Span } from './levels.ts';
+import type { Beside, Hold, Seen, Span } from './levels.ts';
 import { onGrid } from './place-parts.ts';
 import type { Pair } from './place-parts.ts';
 
@@ -20,6 +20,21 @@ export const landingOf = (
   const had = parts.get(id);
   const was = isPlaced(had) ? had : undefined;
   const size = fileSize(wanted, was, seen);
+  const drawn = seen.parts.get(id);
+  // he only took hold of it
+  if (
+    was &&
+    was.in === section &&
+    isPlaced(drawn) &&
+    isSame(at, drawn.at) &&
+    isSame(size, was.size)
+  )
+    return {
+      at:   was.at,
+      hold: seen.hold(id),
+      seen: { at, size: drawn.size },
+      size,
+    };
   const sides = new Map(
     seen
       .beside(section)
@@ -35,7 +50,7 @@ export const landingOf = (
       ]),
   );
   const { in: _in, ...rest } = was ?? { text: '' };
-  const putAt = (place: Pair) =>
+  const putAt = (place: Pair, { hold }: Seen) =>
     seenWith(
       new Map(parts).set(id, {
         ...rest,
@@ -44,10 +59,10 @@ export const landingOf = (
         size,
       } as Placed),
       open,
-      seen.times,
+      hold(id, { at: place, size }),
     );
   // a level that it leaves is no longer as large, and what stands beside that one moves back
-  const among = was && was.in !== section ? putAt(at) : seen;
+  const among = was && was.in !== section ? putAt(at, seen) : seen;
   const isTile = kindOf(id) !== 'section' || (isLevel(was) && !open.has(id));
   // the top view may be drawn larger than what stands in a section
   const times = section === undefined ? seen.times : 1;
@@ -63,10 +78,16 @@ export const landingOf = (
     },
     among.beside(section).filter((one) => one.id !== id),
     sides,
+    among.hold(id).stretches.get(section),
   );
-  const shown = putAt(place).parts.get(id) as Placed;
+  const shown = putAt(place, among).parts.get(id) as Placed;
 
-  return { at: place, seen: { at: shown.at, size: shown.size }, size };
+  return {
+    at:   place,
+    hold: among.hold(id, { at: place, size }),
+    seen: { at: shown.at, size: shown.size },
+    size,
+  };
 };
 /** a part that is not in the drawing yet */
 const NEW = 'b';
@@ -93,6 +114,8 @@ const nearestPlace = (
   own: Own,
   others: readonly Beside[],
   sides: ReadonlyMap<string, readonly Side[]>,
+  /** how what stands there is held while he moves this one */
+  held: Held | undefined,
 ): Pair => {
   const [ along, down ] = ([ 0, 1 ] as const).map((axis) =>
     placesOn(
@@ -104,6 +127,7 @@ const nearestPlace = (
         isScaled,
         was:  part.size[ axis ],
       })),
+      held && (axis === 0 ? held.along : held.down),
     ),
   ) as [Places, Places];
   const kept = others.filter(({ id }) => sides.get(id)?.length);
@@ -141,9 +165,10 @@ const placesOn = (
   wish: number,
   own: Omit<Span, 'from'>,
   others: readonly Span[],
+  held: Held[ 'along' ] | undefined,
 ): Places => {
   const spotAt = (at: number): Spot => {
-    const seen = stretched([ ...others, { ...own, from: at }]).to(at);
+    const seen = (held ?? stretched([ ...others, { ...own, from: at }])).to(at);
 
     return { at, far: Math.abs(seen - wish), seen };
   };
@@ -152,7 +177,11 @@ const placesOn = (
   let low =
     high -
     Math.ceil(
-      others.reduce((sum, { is, was }) => sum + Math.max(0, is - was), 0),
+      // where it stood itself the rest still stands aside
+      [ ...others, own ].reduce(
+        (sum, { is, was }) => sum + Math.max(0, is - was),
+        0,
+      ),
     ) -
     1;
 
@@ -192,6 +221,7 @@ const isOn = ({ axis, isBefore }: Side, rect: Rect, other: Rect) => {
 const isSame = (a: Pair, b: Pair) => a[ 0 ] === b[ 0 ] && a[ 1 ] === b[ 1 ];
 
 type Parts = ReadonlyMap<string, CanvasPart>;
+type Held = NonNullable<ReturnType<Hold[ 'stretches' ][ 'get' ]>>;
 
 /** both from the corner of the section it stands in, or of the canvas */
 interface Rect {
@@ -206,6 +236,8 @@ interface Wanted extends Rect {
 }
 
 interface Landing extends Rect {
+  /** as all else stood aside when he let go, and goes on to */
+  hold: Hold;
   /** where it is seen once it stands there: the outline of its place */
   seen: Rect;
 }

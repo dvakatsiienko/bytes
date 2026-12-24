@@ -332,7 +332,21 @@
 /* a press picks a part, and the library lets none through to one that it does not select itself */
 .drawing .react-flow__node {
   pointer-events: all !important;
+  cursor: move;
+}
+/* in the room of a section a drag moves the desk */
+.drawing .react-flow__node-section:has(> .part-section) {
+  cursor: grab;
+}
+.part-section > :is([data-words], [data-edge]) {
+  cursor: move;
+}
+.part-section > button {
   cursor: pointer;
+}
+.drawing[data-in-hand],
+.drawing[data-in-hand] * {
+  cursor: grabbing !important;
 }
 .drawing .react-flow__edge {
   pointer-events: visibleStroke;

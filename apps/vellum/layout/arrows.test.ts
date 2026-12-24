@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 
+import { isArrow, isPlaced } from '../wire/index.ts';
 import type { CanvasPart as Part } from '../wire/index.ts';
-import { faultsOf, rectsOf, routesOf, sayFault } from './index.ts';
+import { faultsOf, rectsOf, routesAfter, routesOf, sayFault } from './index.ts';
 import { randomFrom } from './random.ts';
 
 const box = (x: number, y: number, more = {}): Part => ({
@@ -130,6 +131,33 @@ it.each([ 0, 25, 50, 75 ])(
       expect([ run, faultsOf(parts) ]).toEqual([ run, []]);
       if (run % 25 === 0)
         expect([ ...routesOf(parts) ]).toEqual([ ...routesOf(new Map(parts)) ]);
+
+      // after a change: the same ways as worked out anew, none at all for words that no way depends on, and in a drag
+      // nothing goes another way but the arrows on that part
+      const was = { parts, rects: rectsOf(parts), routes: routesOf(parts) };
+      const [ first = '' ] = ids;
+      const part = parts.get(first);
+      if (!isPlaced(part)) throw new Error(first);
+      const after = (more: Partial<typeof part>, isInHand: boolean) => {
+        const next = new Map(parts).set(first, { ...part, ...more });
+
+        return {
+          next,
+          routes: routesAfter(was, next, rectsOf(next), isInHand),
+        };
+      };
+      expect(after({ description: 'more' }, false).routes).toBe(was.routes);
+      const [ x, y ] = part.at;
+      const { next, routes } = after({ at: [ x + 8, y + 4 ] }, false);
+      expect([ ...routes ]).toEqual([ ...routesOf(next) ]);
+      const held = after({ at: [ x + 8, y + 4 ] }, true).routes;
+
+      for (const [ id, arrow ] of parts) {
+        if (!isArrow(arrow)) continue;
+        if (arrow.from !== first && arrow.to !== first)
+          expect(held.get(id)).toBe(was.routes.get(id));
+        else expect(held.get(id)).not.toEqual(was.routes.get(id));
+      }
     }
   },
 );

@@ -7,7 +7,7 @@ import type {
   CanvasView,
   Theme,
 } from '../../wire/index.ts';
-import { canvasApi, canvasHome } from '../../wire/index.ts';
+import { canvasApi, canvasHome, DIMA } from '../../wire/index.ts';
 import { nextLapse } from '@/clock';
 import {
   api,
@@ -18,18 +18,27 @@ import {
   post,
   useFollow,
 } from '@/http';
-import { commentsInForce, useOutbox } from '@/outbox';
+import { addPress, commentsInForce, partsInForce, useOutbox } from '@/outbox';
 
 const canvasOptions = (name: string) =>
   queryOptions({
     // the server is this mac: a dropped wifi changes nothing
     networkMode:                 'always',
-    queryFn:                     () => api<CanvasView>(canvasApi(name)),
+    queryFn:                     async () => withSteps(await api<ToldOfOld>(canvasApi(name))),
     queryKey:                    homeKey(canvasHome(name)),
     refetchIntervalInBackground: true,
     retry:                       (count, error) =>
       count < 1 && !isMissing(error) && !isUnreachable(error),
   });
+
+/** a server that runs since before this page was built says nothing of his steps */
+const withSteps = ({
+  placedByDima = [],
+  steps = { redo: false, undo: false },
+  ...view
+}: ToldOfOld): CanvasView => ({ ...view, placedByDima, steps });
+type ToldOfOld = Omit<CanvasView, 'placedByDima' | 'steps'> &
+  Partial<Pick<CanvasView, 'placedByDima' | 'steps'>>;
 
 /** a canvas, read again whenever its file changes, comes or goes; the last good one stays while it cannot be read */
 export const useCanvas = (name: string) => {
@@ -51,12 +60,33 @@ export const useCanvas = (name: string) => {
         canvasHome(name),
       );
 
-      return { ...view, comments, unsent: count };
+      return {
+        ...view,
+        comments,
+        parts:  partsInForce(view.parts, outbox, canvasHome(name)),
+        unsent: count,
+      };
     },
     refetchInterval: ({ state }) =>
       isHidden ? HIDDEN_MS : nextLapse(state.data?.comments ?? []),
   });
 };
+
+/** an edit of his: it shows at once, and goes to the file as soon as the server takes it */
+export const editDrawing = (name: string, edit: HisWork) => {
+  const id = crypto.randomUUID();
+  addPress({
+    body: { ...edit, by: DIMA, id },
+    call: 'edit',
+    id,
+    job:  canvasHome(name),
+    says: 'part' in edit ? `${ edit.does } ${ edit.part }` : edit.does,
+  });
+};
+type HisWork =
+  | { at: [number, number]; does: 'move'; in: string | null; part: string }
+  | { does: 'delete'; part: string }
+  | { does: 'redo' | 'undo' };
 
 const boardsOptions = (name: string) =>
   queryOptions({

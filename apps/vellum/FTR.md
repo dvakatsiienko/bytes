@@ -339,7 +339,7 @@
   - and a name taken in the other repo, an arrow to a part that is not there, an unknown kind, a part inside itself or a flag the verb has no use for is refused with the reason, and the file stays
   - and an `add` with no place finds a free spot, after all that sit there: parts added one by one, or by a `dig` into a section, read in the order they came; it may stick out of a full section, but not over a neighbour while there is another way, and never out at its left or top
   - and a `dig` into one section of a level leaves the rows of the others, unless the rows as the agent wrote them need the room
-  - and a part given a place is pinned
+  - and a part given a place is pinned; the list says «placed by dima» on each one his hand put where it stands
 - ✅ nobody goes over what they did not see
   - given two agents that printed the drawing, each id with its mark, `b4~k3f9`, which stands for the part as it was then
   - when one rewords it and the other sends its own words with the mark it has, `change b4~k3f9 …`
@@ -354,7 +354,8 @@
 - ✅ any edit can be taken back, each by its own writer
   - when an agent runs `undo`, for an add, a change, a move, a delete, a tidy, a dig or a free
   - then its own last one goes whole, ids, places and comments as before, and what others did to other parts or fields stands; `undo` again takes the one before, `redo` does it again until its writer makes a new edit, `undo <edit>` takes that one, an undo too
-  - and one whose field somebody changed since is refused by the part's name, told once, and the next `undo` goes past it
+  - and one whose field somebody changed since is refused by the part's name, told once, and the next `undo` goes past it; a `free` too, once a tidy moved the part since
+  - and one that makes a level a plain section again makes room for what came into it or beside it since
   - and a death in the middle of an undo leaves all of it or none
 - ✅ an edit waits for a file that nobody can write
   - given a merge that left the file broken, empty or gone
@@ -402,7 +403,7 @@
 - ✅ a drawing changed by hand is tidied
   - given parts added, reworded and moved by single edits
   - when an agent runs `vellum canvas <name> tidy`, for all of it or one section
-  - then it is laid out anew in the order it is read now, every id, word, arrow, link and comment stays, and a pinned part stays where it was put
+  - then it is laid out anew in the order it is read now, every id, word, arrow, link and comment stays, and a pinned part stays where it was put; of his the answer says «dima placed 6 parts, they stay»
   - and one `undo` gives every old place back, and words changed since stay, unless a part the tidy moved was moved or deleted since; two pinned parts on each other are named and nothing changes
   - decision: a place given by hand is never overruled, `free` takes the pin off, and so does a move that names only a section, since that place was for the old one (dima's `decided` in the ticket)
 - ✅ an agent sees what dima sees
@@ -415,17 +416,31 @@
   - then both show it within a second, and his place, his zoom and his selected part stay
   - and the part he writes on, else the one with an open comment, else the picked one stays where he sees it; one the edit moved, a section it put more into and one out of his sight hold nothing: then the nearest to the middle that he sees does
   - and another drawing under the same name, brought by git, is looked at from the start, all of it in the window, or the part the path names when it has one; a board he has awake stays
-- ✅ he looks, and nothing he does changes the file
+- ✅ he looks, and the view goes where he wants it
   - given a drawing open, by mouse or by keys alone
-  - then a drag, the wheel or `⇧` with an arrow key pans, a pinch, `+` and `-` zoom, `f` fits it all, each arrow and its words too, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it; a part, an arrow or an empty level says «nothing inside», which goes once he picks something else, and the view stands still
+  - then a drag on the desk, on an arrow or in the room of a section, the wheel or `⇧` with an arrow key pans, a pinch, `+` and `-` zoom, `f` fits it all, each arrow and its words too, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it; a part, an arrow or an empty level says «nothing inside», which goes once he picks something else, and the view stands still
   - and `?` says each key in plain words: enter opens the picked part and goes inside or starts the picked board, esc comes back out, x closes what you opened, shift with an arrow key moves the view; the arrow keys are drawn as they lie on the keyboard
-  - and the words of a selected part can be selected by mouse, to copy or have read aloud; on a phone a drag there still moves the drawing
+  - and a double press on a word of any part selects it, and a drag from there more of them, to copy or have read aloud, and nothing moves meanwhile; on a phone a drag there still moves the drawing
   - and Tab leads into the drawing in one stop, to the part that is read first, or with a comment open to nothing, so that one stays, and the next Tab goes past all its parts; `esc` with nothing picked puts the comments beside it away, and in a half typed line the first `esc` only leaves the line, its words saved
   - and after a press by mouse on «+», «-» or «fit» the next `⏎` is for the picked part; «list» pressed by keyboard gives the focus to the button that hides it again
-  - and Backspace, a double-click and a drag on a part leave the file byte for byte as it was
   - and at 1,440 px twelve parts fit with words of 11 px or more; at 390 one press brings a part's words to 12 or more, in light and dark
   - and a drawing of 2,000 parts pans and zooms at the screen's own speed, with an edit a second too
-  - decision: drawing by hand is a step of its own later (spec, slice 8)
+- ✅ he moves a part
+  - makes: one edit by dima a drag, the part pinned at its new place in the drawing's file
+  - given a drawing open, with a mouse
+  - when he drags a box, a circle, a text, a design board or a closed level by any spot, or an open section by its title or its edge
+  - then it stays under the mouse on a grid of 4 px, with all that is in it and its own arrows, whatever an agent does meanwhile and however the view moves; where he lets go it stands, picked, and no other part moves, in the file or on the screen, nor beside an open level that gets larger by it
+  - and beside an open level, where the drawing only seems to have room, an outline shows the place it will take, with a line to it from more than 60 px away; let go outside of the window it comes into view, his zoom as it was; of a section larger than the window he keeps the piece he sees
+  - and `esc`, a second button, a press the browser takes away, the drawing replaced or its section deleted under his hand put it back and write nothing; a window that loses the focus ends the drag where it stands
+  - and its arrows run straight to it meanwhile and find their way round the rest once he lets go, so a drawing of 2,000 parts, or a part with 200 arrows, moves at the screen's own speed, with an edit of an agent a second too
+  - and a press that shook by less than 4 px picks and moves nothing; a finger moves the drawing and no part
+  - and by keys `⌥` with an arrow moves the picked part by 4 px, a key that is held one edit; beside an open level one press goes on to the next place that lasts
+- ✅ he deletes a part, and takes back what he did
+  - makes: one edit by dima a press
+  - given a part picked, no comment open and no line being written
+  - when he presses `⌫`
+  - then it goes with all that is in it and the arrows on it, a line says what went and that `⌘Z` brings it back, and a comment on it says «gone»; a part he can't see and a board that runs stay
+  - and `⌘Z` takes back his last edit of this drawing, whichever tab he made it in, and once more the one before, until a line says nothing is left; what an agent said or did since stays; pressed after an edit that is then refused, it waits with that one and takes back no older edit; `⇧⌘Z` does each again; two buttons beside the zoom do the same, dim while there is nothing to do; in a line of words both keys are the line's own
 - ✅ a part, an arrow and a comment have their links
   - given `/canvas/<name>/<part>`, an arrow's too, or `/canvas/<name>/comment/<n>`
   - then the page opens with that part selected and in sight, or that comment open beside it; one that was deleted is said, and nothing is selected

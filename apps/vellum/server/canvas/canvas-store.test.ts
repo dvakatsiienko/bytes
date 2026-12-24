@@ -183,8 +183,9 @@ it('gives back the last delete, once, also after a restart', async () => {
   });
   expect(texts()).toEqual([ 'b1 b1', 'b2 b2', 'a1 undefined' ].toSorted());
   expect(await store.edit({ does: 'undo', id: 'again' })).toEqual({
-    is:  'refused',
-    why: 'there is no edit of an agent with no name left to undo',
+    is:      'refused',
+    isEmpty: true,
+    why:     'there is no edit of an agent with no name left to undo',
   });
   expect(await store.edit({ does: 'undo', edit: 'gone', id: 'named' })).toEqual(
     { is: 'refused', why: 'gone was undone already' },

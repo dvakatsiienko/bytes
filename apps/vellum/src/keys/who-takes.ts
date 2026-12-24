@@ -34,12 +34,48 @@ const line: Taker = ({ on }) => (on === 'line' ? 'its own' : undefined);
 const button: Taker = ({ key, on }) =>
   on === 'button' && key === 'Enter' ? 'its own' : undefined;
 
-/** with ⌘ or ⌥ a key is the browser's, but for the one that sends */
-const command: Taker = ({ hasAlt, hasCommand, isAgain, key }, { comments }) => {
+/** with ⌘ or ⌥ a key is the browser's, but for the one that sends and those that change a drawing */
+const command: Taker = (press, now) => {
+  const { hasAlt, hasCommand, isAgain, key } = press;
+  const { comments } = now;
+  const changes = now.drawing && changing(press, now);
+  if (changes) return changes;
   const sends = key === 'Enter' && hasCommand && !hasAlt && !isAgain;
   if (sends && comments?.open === 'asks') return [ 'comments', 'tick', true ];
 
   return hasAlt || hasCommand ? 'its own' : undefined;
+};
+
+/** a part is in his hand: Esc puts it back, the view goes on moving, and nothing else is to change under it */
+const holding: Taker = (press, now) => {
+  if (!now.drawing?.isHolding) return undefined;
+  if (press.key === 'Escape') return [ 'drawing', 'putBack' ];
+  if (press.hasAlt && isWay(press.key))
+    return changing(press, now) ?? 'its own';
+  if (press.hasCommand || press.hasAlt) return 'its own';
+  const act = drawing(press, now);
+
+  return act && VIEW.has(act[ 1 ] as string) ? act : 'its own';
+};
+const VIEW = new Set([ 'fit', 'pan', 'zoom' ]);
+
+const changing: Taker = (
+  { hasAlt, hasCommand, hasShift, isAgain, key },
+  { drawing: canvas, pointer },
+) => {
+  if (key === 'z' && hasCommand && !hasAlt)
+    return isAgain ? 'its own' : [ 'drawing', hasShift ? 'redo' : 'undo' ];
+
+  return isWay(key) &&
+    hasAlt &&
+    !hasCommand &&
+    !hasShift &&
+    canvas?.picked &&
+    canvas.picked !== 'covered' &&
+    (canvas.isHolding || !canvas.isAwake) &&
+    !pointer?.isOn
+    ? [ 'drawing', 'nudge', key ]
+    : undefined;
 };
 
 const pointing: Taker = ({ key }, { drawing, pointer }) => {
@@ -78,7 +114,7 @@ const list: Taker = ({ isAgain, key }, { comments, drawing, panel }) => {
   return comments ? [ 'comments', 'step', key === 'j' ? 1 : -1 ] : undefined;
 };
 
-const drawing: Taker = ({ hasShift, key }, now) => {
+const drawing: Taker = ({ hasShift, isAgain, key, on }, now) => {
   if (!now.drawing) return undefined;
   if (isWay(key)) return [ 'drawing', hasShift ? 'pan' : 'walk', key ];
 
@@ -93,6 +129,18 @@ const drawing: Taker = ({ hasShift, key }, now) => {
       return [ 'drawing', 'fit' ];
     case 'x':
       return [ 'drawing', hasShift ? 'closeAll' : 'closeOne' ];
+    case 'Backspace':
+    case 'Delete':
+      // never what he does not see or what runs, and not while a comment is what he looks at or a button has the focus
+      return !isAgain &&
+        on !== 'button' &&
+        now.drawing.picked &&
+        now.drawing.picked !== 'covered' &&
+        !now.drawing.isAwake &&
+        !now.pointer?.isOn &&
+        !now.comments?.open
+        ? [ 'drawing', 'remove' ]
+        : undefined;
     case 'Escape':
       return [ 'drawing', 'stepOut' ];
     case 'Enter':
@@ -119,6 +167,7 @@ const TAKERS: readonly Taker[] = [
   dialog,
   hint,
   shownKeys,
+  holding,
   line,
   button,
   command,
@@ -173,18 +222,29 @@ export interface KeyParts {
       fit:           () => void;
       goIn:          () => void;
       letBoardGo:    () => void;
+      /** the picked part, one step of the grid that way */
+      nudge:         (way: Way) => void;
       openOver:      () => void;
       pan:           (way: Way) => void;
       pointAtPicked: () => void;
+      /** the part in his hand is where it was */
+      putBack:       () => void;
+      redo:          () => void;
+      /** the picked part goes, with all that is in it */
+      remove:        () => void;
       stepOut:       () => void;
+      /** the last edit of his own, in whichever tab */
+      undo:          () => void;
       wake:          () => void;
       walk:          (way: Way) => void;
       zoom:          (isIn: boolean) => void;
     };
     is: {
-      isAwake: boolean;
+      isAwake:   boolean;
+      /** he holds a part */
+      isHolding: boolean;
       /** `covered`: away in a closed level */
-      picked:  'board' | 'covered' | 'part' | undefined;
+      picked:    'board' | 'covered' | 'part' | undefined;
     };
   };
   keys: {

@@ -6,16 +6,17 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { PointerEvent, ReactNode } from 'react';
+import type { MouseEvent, PointerEvent, ReactNode } from 'react';
 import type { ReactFlowInstance } from '@xyflow/react';
 import { Background, ConnectionMode, ReactFlow } from '@xyflow/react';
 
-import { seenWith } from '../../layout/index.ts';
-import type { Seen } from '../../layout/index.ts';
+import { goneWith, seenWith } from '../../layout/index.ts';
+import type { Hold, Seen } from '../../layout/index.ts';
 import type {
   BoardOnCanvas,
   CanvasPart,
   CanvasSpot,
+  CanvasView,
   CommentView,
   PictureView,
   Theme,
@@ -35,7 +36,10 @@ import {
   useInView,
   useSystemTheme,
 } from '@/canvas/boards.ts';
-import { useBoards } from '@/canvas/client.ts';
+import { editDrawing, useBoards } from '@/canvas/client.ts';
+import { canHold } from '@/canvas/hand.ts';
+import type { Hand, Held } from '@/canvas/hand.ts';
+import { HeldPlace } from '@/canvas/held-place';
 import { LineHolder, Marks } from '@/canvas/marks';
 import {
   keepOpenLevels,
@@ -57,7 +61,8 @@ import {
   partRead,
   pointOf,
 } from '@/canvas/place.ts';
-import type { Looking, Scene, Shown, ViewEvent } from '@/canvas/view.ts';
+import { SLOP, useHand } from '@/canvas/use-hand.ts';
+import type { Drawn, Looking, Scene, Shown, ViewEvent } from '@/canvas/view.ts';
 import {
   drawnWith,
   firstLook,
@@ -84,11 +89,11 @@ import {
 
 /**
  * A drawing to look at: pan, zoom, and one part of it selected, which the path
- * says, or one comment open on what it is about. Nothing in here writes, so no key and no hand can change the file. What
+ * says, or one comment open on what it is about. What his hand moves goes out as an edit of his. What
  * an agent changes shows while he looks, and his place, zoom and part stay.
  */
 export const Drawing = (props: DrawingProps) => {
-  const { drawing, line, name, picture, selected, talk } = props;
+  const { drawing, line, name, picture, selected, talk, unsaved } = props;
   const opened = talk?.comments.find(
     ({ number, place }) => number === talk.openComment && place.is === 'here',
   )?.spot;
@@ -122,8 +127,18 @@ export const Drawing = (props: DrawingProps) => {
     () => new Set(openIds.split(' ').filter((id) => isLevel(file.get(id)))),
     [ file, openIds ],
   );
+  /** how all of it stood aside for the open levels when he put a part somewhere: nothing else moves for that */
+  const [ still, setStill ] = useState<{ hold: Hold; openIds: string }>();
+  // it lasts until a level opens or closes, and the same ones open again are no reason to have it back
+  if (still && still.openIds !== openIds) setStill(undefined);
+  const hold = still?.openIds === openIds ? still.hold : undefined;
   /** as he sees it */
-  const drawn = useMemo(() => drawnWith(file, open), [ file, open ]);
+  const [ inHand, setInHand ] = useState<Hand>();
+  const isInHand = inHand !== undefined;
+  const drawn = useMemo(
+    () => drawnWith(file, open, hold, isInHand),
+    [ file, hold, isInHand, open ],
+  );
   const { parts, rects, routes, seen } = drawn;
   /** the part that is shown as picked: the one he writes on comes first */
   const picked = partIn(line?.spot) ?? partIn(target);
@@ -144,17 +159,18 @@ export const Drawing = (props: DrawingProps) => {
   const [ first, setFirst ] = useState<View>();
   const pressRef = useRef<Press>(undefined);
   const [ note, setNote ] = useState<{
-    /** what it is said of: a part he picked, or the comment that is open */
-    of:   string;
+    /** what it is said of: a part he picked, or the comment that is open; none for one that is gone */
+    of?:  string;
     says: string;
   }>();
 
-  const pick = (id: string | undefined) => {
+  /** `isInHand`: he put it there himself, so his zoom stays */
+  const pick = (id: string | undefined, isInHand = false) => {
     // said of what he was on
     setNote(undefined);
     // a comment that is open is let go of like a part
     if (id !== selected || talk?.openComment !== undefined)
-      leadOn(canvasPath(name, id));
+      leadOn(canvasPath(name, id), isInHand);
   };
   const sizeNow = (): Size => ({
     h: deskRef.current?.clientHeight ?? 1,
@@ -332,9 +348,13 @@ export const Drawing = (props: DrawingProps) => {
     return () => clearTimeout(late);
   }, [ note ]);
 
-  const show = useEffectEvent((inPlace: boolean) =>
-    tell({ is: 'shows', isInPlace: inPlace }),
-  );
+  /** what he has just put somewhere, until the view was told */
+  const putRef = useRef<string>(undefined);
+  const show = useEffectEvent((inPlace: boolean) => {
+    const isPut = selected !== undefined && putRef.current === selected;
+    tell({ is: 'shows', isInPlace: inPlace, isPut });
+    if (isPut) putRef.current = undefined;
+  });
   useEffect(() => show(isInPlace()), [ selected, talk?.openComment ]);
   const cover = useEffectEvent((isCovered: boolean) =>
     tell({ is: 'covers', isCovered }),
@@ -411,10 +431,13 @@ export const Drawing = (props: DrawingProps) => {
     pick(isPlaced(part) ? part.in : undefined);
   };
   /** the corner of what a spot is on, now */
-  const cornerOf = (spot: CanvasSpot): Point | undefined =>
+  const cornerOf = (
+    spot: CanvasSpot,
+    now: Pick<Drawn, 'rects' | 'routes'> = drawn,
+  ): Point | undefined =>
     'part' in spot
-      ? boxOf(parts, rects, routes, seen.drawnAs(spot.part))
-      : pointOf(rects, seen, spot);
+      ? boxOf(parts, now.rects, now.routes, seen.drawnAs(spot.part))
+      : pointOf(now.rects, seen, spot);
   const point = (at: Point, spot: CanvasSpot) => {
     const corner = cornerOf(spot) ?? at;
     props.onPoint?.({
@@ -431,6 +454,71 @@ export const Drawing = (props: DrawingProps) => {
   // closed over what he picked, in another tab maybe
   const isCovered =
     lit !== undefined && lit !== selected && isLevel(file.get(lit));
+  const handlePut = (held: Held) => {
+    if (held.isPut) {
+      if (openIds) setStill({ hold: held.hold, openIds });
+      editDrawing(name, {
+        at:   held.at,
+        does: 'move',
+        in:   held.in,
+        part: held.id,
+      });
+    }
+    putRef.current = held.id;
+    pick(held.id, true);
+    setPut({});
+  };
+  const hand = useHand({
+    drawing,
+    drawn,
+    file,
+    hand:     inHand,
+    onPut:    handlePut,
+    open,
+    setHand:  setInHand,
+    toCanvas: (at) =>
+      flowRef.current?.screenToFlowPosition(at, { snapToGrid: false }),
+  });
+  const { held, moved } = hand;
+  /** as it is drawn, with the part he holds under his hand */
+  const [ rectsNow, routesNow ] = useMemo(
+    () =>
+      moved
+        ? [
+            new Map([ ...rects, ...moved.rects ]),
+            new Map([ ...routes, ...moved.routes ]),
+          ]
+        : [ rects, routes ],
+    [ moved, rects, routes ],
+  );
+  const nudge = (way: Way) => {
+    if (selected !== undefined && isPlaced(file.get(selected)))
+      hand.nudge(selected, way);
+  };
+  const remove = () => {
+    if (selected === undefined || !file.has(selected)) return;
+    const arrows = seen.bundles.get(seen.drawnAs(selected))?.length ?? 1;
+    if (arrows > 1)
+      return setNote({
+        of:   selected,
+        says: `${ arrows } arrows run as one here: open the part they lead into to delete one`,
+      });
+    editDrawing(name, { does: 'delete', part: selected });
+    pick(undefined);
+    setNote({ says: saysGone(file, selected) });
+  };
+  const step = (does: 'redo' | 'undo') => {
+    // «⌘Z brings it back» is over once it does
+    setNote(undefined);
+    editDrawing(name, { does });
+  };
+  const [ put, setPut ] = useState<object>();
+  // its place may be outside of his window
+  const showPut = useEffectEvent(() => {
+    if (putRef.current !== undefined) show(true);
+  });
+  useEffect(() => showPut(), [ put ]);
+
   useKeys('drawing', {
     does: {
       closeAll,
@@ -438,16 +526,22 @@ export const Drawing = (props: DrawingProps) => {
       fit:      () => tell({ is: 'fits' }),
       goIn,
       letBoardGo,
+      nudge,
       openOver: () => lit !== undefined && openLevel(lit),
       pan,
       pointAtPicked,
+      putBack:  hand.putBack,
+      redo:     () => step('redo'),
+      remove,
       stepOut,
+      undo:     () => step('undo'),
       wake:     () => selected !== undefined && wakeBoard(selected),
       walk,
       zoom,
     },
     is: {
-      isAwake: awake !== undefined,
+      isAwake:   awake !== undefined,
+      isHolding: held !== undefined,
       picked:
         selected === undefined
           ? undefined
@@ -468,30 +562,71 @@ export const Drawing = (props: DrawingProps) => {
       tell({ is: 'presses' });
       leaveLine();
     }
+    const isOnFold =
+      event.target instanceof Element &&
+      event.target.closest('[data-fold]') !== null;
+    const isOnTitle =
+      event.target instanceof Element &&
+      event.target.closest('.part-section > span, .part-closed') !== null;
+    const isOnEdge =
+      event.target instanceof Element &&
+      event.target.closest('[data-edge]') !== null;
+    const isHeld =
+      !!id &&
+      !props.onPoint &&
+      !picture &&
+      // a finger pans, and ⌃ with a press is the browser's menu
+      event.pointerType !== 'touch' &&
+      event.button === 0 &&
+      !event.ctrlKey &&
+      !isOnFold &&
+      id !== awake?.id &&
+      canHold(file, open, id, isOnTitle || isOnEdge);
+    if (isHeld) hand.grip(id, event);
     // a second finger is a pinch
     pressRef.current =
       event.button === 0 && event.isPrimary
         ? {
             id,
-            isOnFold:
-              event.target instanceof Element &&
-              event.target.closest('[data-fold]') !== null,
-            isOnTitle:
-              event.target instanceof Element &&
-              event.target.closest('.part-section > span, .part-closed') !==
-                null,
+            isHeld,
+            isOnFold,
+            isOnTitle,
             shown,
             x: event.clientX,
             y: event.clientY,
           }
         : undefined;
   };
+  /** the library pans with a press of the mouse and lets no words be selected: a part he takes, and a double press on words, it never hears of */
+  const handleMouse = (event: MouseEvent) => {
+    const press = pressRef.current;
+    if (!press || !(event.target instanceof Element)) return;
+    press.isSelecting =
+      event.detail > 1 &&
+      !props.onPoint &&
+      event.target.closest('[data-words]') !== null;
+    if (press.isSelecting) hand.putBack();
+    // what is selected would be dragged along as text
+    else getSelection()?.removeAllRanges();
+    if (press.isSelecting || press.isHeld) event.stopPropagation();
+  };
+  useEffect(() => {
+    const desk = deskRef.current;
+    const handleSelect = (event: Event) => {
+      const press = pressRef.current;
+      if (press?.isHeld && !press.isSelecting) event.preventDefault();
+    };
+    desk?.addEventListener('selectstart', handleSelect);
+
+    return () => desk?.removeEventListener('selectstart', handleSelect);
+  }, []);
   const handleRelease = (event: PointerEvent) => {
     const press = pressRef.current;
     pressRef.current = undefined;
+    hand.letGo({ x: event.clientX, y: event.clientY });
     if (!press || press.id === ELSEWHERE) return;
-    const moved = Math.hypot(event.clientX - press.x, event.clientY - press.y);
-    if (moved > CLICK_SLOP) return;
+    const far = Math.hypot(event.clientX - press.x, event.clientY - press.y);
+    if (far >= SLOP) return;
     tell({ is: 'clicks', shown: press.shown });
     if (!props.onPoint) {
       if (awake && press.id === awake.id) return;
@@ -525,6 +660,8 @@ export const Drawing = (props: DrawingProps) => {
     const { goal, shown } = lookingRef.current ?? {};
     // it comes with every frame of a pan, and says something new once
     if (event && (goal || shown !== 'place')) tell({ is: 'moves' });
+    // what he holds stays under his mouse
+    hand.move();
   };
   const hasLevels = useMemo(() => [ ...file.values() ].some(isLevel), [ file ]);
   /** what he will see in each once it is open */
@@ -561,6 +698,7 @@ export const Drawing = (props: DrawingProps) => {
         const kind = kindOf(id);
         const isSelected = id === lit;
         const isAwake = id === awake?.id;
+        const isUnsaved = unsaved?.has(id) === true;
         const image =
           kind === 'board'
             ? pictureUrl(name, id, boards?.[ id ], theme)
@@ -587,9 +725,20 @@ export const Drawing = (props: DrawingProps) => {
         return [
           sameNode(
             part,
-            [ id, rect, isSelected, zIndex, image, isAwake, gone, isTop, level ],
+            [
+              id,
+              rect,
+              isSelected,
+              zIndex,
+              image,
+              isAwake,
+              gone,
+              isTop,
+              isUnsaved,
+              level,
+            ],
             () => ({
-              data:     { gone, image, isSelected, isTop, level, part },
+              data:     { gone, image, isSelected, isTop, isUnsaved, level, part },
               height:   rect.h,
               id,
               position: { x: rect.x, y: rect.y },
@@ -614,6 +763,7 @@ export const Drawing = (props: DrawingProps) => {
       rects,
       said,
       theme,
+      unsaved,
     ],
   );
   const edges = useMemo(() => {
@@ -642,7 +792,39 @@ export const Drawing = (props: DrawingProps) => {
       ];
     });
   }, [ lit, parts, routes ]);
-  const lineCorner = line && cornerOf(line.spot);
+  // what he holds is drawn anew at every move, and the thousands beside it are not looked at
+  const nodesNow = useMemo(
+    () =>
+      moved
+        ? nodes.map((node): PartNode => {
+            const rect = moved.rects.get(node.id);
+
+            return rect
+              ? {
+                  ...node,
+                  position: { x: rect.x, y: rect.y },
+                  zIndex:   (node.zIndex ?? 0) + OVER_ALL,
+                }
+              : node;
+          })
+        : nodes,
+    [ moved, nodes ],
+  );
+  const edgesNow = useMemo(
+    () =>
+      moved
+        ? edges.map((edge): ArrowEdge => {
+            const route = moved.routes.get(edge.id);
+
+            return route && edge.data
+              ? { ...edge, data: { ...edge.data, route } }
+              : edge;
+          })
+        : edges,
+    [ edges, moved ],
+  );
+  const lineCorner =
+    line && cornerOf(line.spot, { rects: rectsNow, routes: routesNow });
   const lineAt = lineCorner && {
     x: lineCorner.x + line.off.x,
     y: lineCorner.y + line.off.y,
@@ -652,7 +834,7 @@ export const Drawing = (props: DrawingProps) => {
   if (lineAt && (lineAt.x !== lineWas?.x || lineAt.y !== lineWas.y))
     setLineWas(lineAt);
   const barId = awake?.id ?? selected;
-  const barRect = awake?.sheet ?? rects.get(selected ?? '');
+  const barRect = awake?.sheet ?? rectsNow.get(selected ?? '');
   const barJSX =
     barId !== undefined &&
     barRect &&
@@ -699,6 +881,7 @@ export const Drawing = (props: DrawingProps) => {
       data-drawing
       aria-label = { `${ name }, a drawing` }
       className = 'drawing absolute inset-0 -outline-offset-2 outline-ring not-focus-visible:outline-none focus-visible:outline-2'
+      data-in-hand = { held ? '' : undefined }
       data-picture = { isDrawn ? 'drawn' : undefined }
       data-pointing = { props.onPoint ? '' : undefined }
       role = 'application'
@@ -714,7 +897,11 @@ export const Drawing = (props: DrawingProps) => {
         if (lit === undefined && !isBusy && !props.onPoint)
           pick(partRead(parts, rects));
       } }
+      onLostPointerCapture = { () => hand.letGo() }
+      onMouseDownCapture = { handleMouse }
+      onPointerCancel = { hand.putBack }
       onPointerDown = { handlePress }
+      onPointerMove = { hand.move }
       onPointerUp = { handleRelease }>
       <Heads />
       { first ? (
@@ -724,14 +911,14 @@ export const Drawing = (props: DrawingProps) => {
           connectionMode = { ConnectionMode.Loose }
           defaultViewport = {{ x: first.x, y: first.y, zoom: first.scale }}
           deleteKeyCode = { null }
-          edges = { edges }
+          edges = { edgesNow }
           edgesFocusable = { false }
           edgeTypes = { edgeTypes }
           elementsSelectable = { false }
           maxZoom = { MAX_SCALE }
           minZoom = { MIN_SCALE }
           multiSelectionKeyCode = { null }
-          nodes = { nodes }
+          nodes = { nodesNow }
           nodesConnectable = { false }
           nodesDraggable = { false }
           nodesFocusable = { false }
@@ -755,11 +942,12 @@ export const Drawing = (props: DrawingProps) => {
               isAway = { isAway }
               open = { open }
               openComment = { talk.openComment }
-              rects = { rects }
-              routes = { routes }
+              rects = { rectsNow }
+              routes = { routesNow }
               seen = { seen }
             />
           ) : null }
+          { held ? <HeldPlace held = { held } /> : null }
           { awake ? (
             <AwakeSheet
               key = { awake.id }
@@ -777,8 +965,10 @@ export const Drawing = (props: DrawingProps) => {
           { picture ? null : (
             <ZoomBar
               canClose = { hasLevels ? open.size > 0 : undefined }
+              steps = { props.steps ?? { redo: false, undo: false } }
               onCloseAll = { closeAll }
               onFit = { () => tell({ is: 'fits' }) }
+              onStep = { step }
               onZoom = { zoom }
             />
           ) }
@@ -789,7 +979,8 @@ export const Drawing = (props: DrawingProps) => {
         </p>
       ) }
       { note === undefined ||
-      (note.of !== selected &&
+      (note.of !== undefined &&
+        note.of !== selected &&
         note.of !== `comment ${ talk?.openComment }`) ? null : (
         <output className = 'slab absolute bottom-20 left-1/2 z-20 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 rounded-xl px-3.5 py-2.5 text-sm wrap-anywhere'>
           { note.says }
@@ -899,9 +1090,6 @@ const glideMs = () =>
 const ABOUT_PX = 336;
 const NARROW = 768;
 
-/** a press that moved this far, in screen px, is still a click */
-const CLICK_SLOP = 4;
-
 /** sections lie lowest, each over the one around it; then the arrows, then the parts */
 const ARROWS = 1000;
 const OVER_ARROWS = 2000;
@@ -920,6 +1108,19 @@ const saysHeld = (parts: number, comments: number) =>
       ? []
       : [ `${ comments } ${ comments === 1 ? 'comment' : 'comments' }` ]),
   ].join(', ');
+/** what went with a part he deleted, and the way back */
+const saysGone = (file: Parts, id: string) => {
+  const gone = [ ...goneWith(new Map(file), id) ].filter((one) => one !== id);
+  const arrows = gone.filter((one) => kindOf(one) === 'arrow').length;
+  const parts = gone.length - arrows;
+  const more = [
+    ...(parts > 0 ? [ `${ parts } ${ parts === 1 ? 'part' : 'parts' } in it` ] : []),
+    ...(arrows > 0 ? [ `${ arrows } ${ arrows === 1 ? 'arrow' : 'arrows' }` ] : []),
+  ].join(' and ');
+  const [ words = '' ] = (file.get(id)?.text || id).split('\n');
+
+  return `deleted: ${ words.length > 40 ? `${ words.slice(0, 40).trim() }…` : words }${ more && `, with ${ more }` }. ⌘Z brings it back`;
+};
 /** long enough to be read */
 const NOTE_MS = 5000;
 
@@ -956,14 +1157,18 @@ const spotAt = (
 
 type Press =
   | {
-      id:        string | undefined;
+      id:           string | undefined;
+      /** a drag from there moves the part, and not the desk */
+      isHeld:       boolean;
       /** the key of an open level that closes it */
-      isOnFold:  boolean;
-      isOnTitle: boolean;
+      isOnFold:     boolean;
+      isOnTitle:    boolean;
+      /** the second press of a double one, on words */
+      isSelecting?: boolean;
       /** what the view was on before it */
-      shown:     Shown;
-      x:         number;
-      y:         number;
+      shown:        Shown;
+      x:            number;
+      y:            number;
     }
   | undefined;
 
@@ -991,9 +1196,13 @@ interface DrawingProps {
   picture?:   PictureView | undefined;
   /** the part the path names, which may be gone */
   selected?:  string | undefined;
+  /** whether he can take his last edit back, and do one again */
+  steps?:     CanvasView[ 'steps' ] | undefined;
   /** what is said on it; a picture is free of it */
   talk?: {
     comments:    readonly CommentView[];
     openComment: number | undefined;
   };
+  /** the parts with an edit of his that is held up */
+  unsaved?: ReadonlySet<string> | undefined;
 }

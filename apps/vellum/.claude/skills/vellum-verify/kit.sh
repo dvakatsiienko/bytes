@@ -47,6 +47,9 @@
 #   line <port>                 the line from the panel to the open ask's spot, read in every frame of a drag at three zooms
 #   canvas <port>               a drawing an agent makes: the command, a parts file, the page, git, a killed server, how wide words are and
 #                               what dima says on it, a hostile design board, the boards' pictures, one that is woken and ones that are gone, who has a key and where his view goes, side by side on <port> and the fifteen above, in throwaway repos; about a minute
+#   hand <port>                 what dima's hand does to a drawing: every kind of part dragged and moved by keys, beside an open level, under an
+#                               agent's edits, every bad end of a drag, his words selected, a part deleted, all of it taken back, a new build in a drag, and what an edit
+#                               of his leaves as it was; in six parts side by side on <port> and the five above, in throwaway repos
 #   links <port>                the links an agent gets for dima, and an open page older than the server's; its own server
 #   red-anchors                 the planted defects the skill names: is each line still in the code; no server
 #   agents <port>               a `wait` on a job and on a drawing whose server goes away before it heard of the print, and a long list with
@@ -63,6 +66,12 @@ set -uo pipefail
 
 app=$(git rev-parse --show-toplevel)/apps/vellum
 kit=$(cd "$(dirname "$0")" && pwd)
+# a run builds the page, and the server dima uses hands that very folder out
+live=$(lsof -nP -t -iTCP:"${KIT_LIVE_PORT:-5181}" -sTCP:LISTEN 2>/dev/null | head -1)
+if [ -n "${live}" ] && [ "${1:-}" != red-anchors ] && lsof -a -p "${live}" -d cwd -Fn | grep -qxF "n${app}"; then
+  echo "kit: dima's page on ${KIT_LIVE_PORT:-5181} is served from this checkout, and a run would build it anew under him: run it from your own tree (~/projects/bytes/.claude/worktrees/…)" >&2
+  exit 2
+fi
 # the command talks to the kit's own server, and starts none
 case "${2:-}" in '' | *[!0-9]*) ;; *) export VELLUM_URL="http://localhost:${2}" ;; esac
 # a browser per port, so runs on different ports go side by side
@@ -745,13 +754,25 @@ case "${1:-}" in
     port=${2:?port}
     (cd "${app}" && node scripts/page-build.ts --if-stale >/dev/null) || { echo 'kit: the page does not build' >&2; exit 1; }
     runs=()
-    for run in "cli ${port}" "page $((port + 1)) look" "page $((port + 2)) git" 'kills 10' "words $((port + 3))" "comments $((port + 5))" "talk $((port + 6))" "boards $((port + 7))" "pictures $((port + 9))" "awake $((port + 10))" "gone $((port + 11))" "levels $((port + 12))" "about $((port + 13))" "keys $((port + 14)) two" "keys $((port + 15)) moves"; do
+    for run in "cli ${port}" "page $((port + 1)) look" "page $((port + 2)) git" 'kills 10' "words $((port + 3))" "comments $((port + 5))" "talk $((port + 6))" "boards $((port + 7))" "pictures $((port + 9))" "awake $((port + 10))" "gone $((port + 11))" "levels $((port + 12))" "about $((port + 13))" "keys $((port + 14)) two" "keys $((port + 15)) moves" "edits $((port + 16))"; do
       read -ra args <<<"${run}"
       timeout 170 node "${kit}/probes/canvas-${args[0]}.mjs" "${args[@]:1}" & runs+=($!)
     done
     for run in "${runs[@]}"; do wait "${run}" || fails=1; done
     # it times each picture, and fourteen browsers beside it are not what he has
     timeout 170 node "${kit}/probes/canvas-draw.mjs" "$((port + 4))" || fails=1
+    exit "${fails}"
+    ;;
+
+  hand)
+    port=${2:?port}
+    (cd "${app}" && node scripts/page-build.ts --if-stale >/dev/null) || { echo 'kit: the page does not build' >&2; exit 1; }
+    runs=()
+    for part in moves beside ends keys order; do
+      timeout 170 node "${kit}/probes/canvas-hand.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
+    done
+    timeout 170 node "${kit}/probes/canvas-after.mjs" $((port + ${#runs[@]})) & runs+=($!)
+    for run in "${runs[@]}"; do wait "${run}" || fails=1; done
     exit "${fails}"
     ;;
 

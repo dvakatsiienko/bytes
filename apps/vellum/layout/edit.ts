@@ -1,4 +1,5 @@
 import {
+  DIMA,
   isArrow,
   isLevel,
   isPlaced,
@@ -118,7 +119,9 @@ export const applyEdit = (
         ...(into === undefined ? {} : { in: into }),
       });
 
-      const held = unlessOnAnother(canvas, moved);
+      // his own hand puts it where he likes, and the check tells an agent what lies on what
+      const held =
+        at && edit.by === DIMA ? moved : unlessOnAnother(canvas, moved);
       if (at || 'refused' in moved) return held;
       if (!('refused' in held) && !sticksOut(moved.canvas, id)) return held;
 
@@ -231,6 +234,8 @@ export const applyUndo = (
   canvas: Canvas,
   part: string | undefined,
   taken: readonly Change[],
+  /** the parts that came or got another place after that edit */
+  since: ReadonlySet<string> = new Set(),
 ): Applied => {
   for (const { after, id } of taken) {
     const now = canvas.get(id);
@@ -242,8 +247,13 @@ export const applyUndo = (
   for (const { after, before, id } of taken) {
     const now = canvas.get(id);
     // one that comes goes whole, and so does one that came: all of it has to be as it was left
-    const fields =
+    const changed =
       before && after ? changedIn(before, after) : fieldsIn(now, after);
+    // a pin that comes back holds the place it was given for, and a tidy may have moved the part since
+    const fields =
+      isPinned(before) && after && !isPinned(after)
+        ? [ ...new Set([ ...changed, 'at', 'in' ]) ]
+        : changed;
     if (now && after && fields.some((field) => !isSameIn(field, now, after)))
       return refused(`${ id } was changed since`);
     if (before)
@@ -289,17 +299,71 @@ export const applyUndo = (
     );
     if (lost) return refused(`${ lost } is gone, and ${ id } needs it`);
   }
+  const room = roomBack(canvas, next, back, since);
+  const made = new Set(taken.map(({ id }) => id));
 
-  return done(
-    canvas,
-    part,
-    taken.map(({ id, lost }) => ({
-      after:  back.get(id),
+  return done(canvas, part, [
+    ...taken.map(({ id, lost }) => ({
+      after:  room.get(id) ?? back.get(id),
       before: canvas.get(id),
       id,
       ...(lost ? { lost } : {}),
     })),
-  );
+    ...[ ...room ].flatMap(([ id, after ]) => {
+      const before = canvas.get(id);
+
+      return made.has(id) || before === after ? [] : [{ after, before, id }];
+    }),
+  ]);
+};
+
+const isPinned = (part: Part | undefined) =>
+  isPlaced(part) && part.pin === true;
+
+/**
+ * A level that is a plain section again shows all it holds. What came into it since, or to its side while it was a small tile,
+ * gets room as it does when somebody makes it plain; with nothing new there it stands as it stood.
+ */
+const roomBack = (
+  canvas: Canvas,
+  next: Canvas,
+  back: Canvas,
+  since: ReadonlySet<string>,
+): ReadonlyMap<string, Part> => {
+  const room = new Map<string, Part>();
+
+  for (const [ id, one ] of back) {
+    if (!isPlaced(one) || isLevel(one) || !isLevel(canvas.get(id))) continue;
+    const {
+      at: [ x, y ],
+      in: around,
+      size: [ wide, high ],
+    } = one;
+    const all = [ ...next ].flatMap(([ other, part ]) =>
+      isPlaced(part) && other !== id && since.has(other) ? [ part ] : [],
+    );
+    const isFull = all.some(
+      ({ at, in: section, size }) =>
+        section === id && (at[ 0 ] + size[ 0 ] > wide || at[ 1 ] + size[ 1 ] > high),
+    );
+    const isOnAnother = all.some(
+      ({ at, in: section, size }) =>
+        section === around &&
+        at[ 0 ] < x + wide &&
+        x < at[ 0 ] + size[ 0 ] &&
+        at[ 1 ] < y + high &&
+        y < at[ 1 ] + size[ 1 ],
+    );
+    if (!isFull && !isOnAnother) continue;
+    const [ w, h ] = isFull ? sizeAsPlain(canvas, id, one.text ?? '') : [ 0, 0 ];
+    const size: [number, number] = [ Math.max(w, wide), Math.max(h, high) ];
+
+    for (const [ other, moved ] of besideGrown(canvas, id, size))
+      room.set(other, moved);
+    room.set(id, { ...one, size });
+  }
+
+  return room;
 };
 
 /** the fields one state of a part has otherwise than the other; a place is told by its section too, so the two go together */
@@ -430,7 +494,13 @@ const sizeAsLevel = (
 ) => {
   const text = String(next.text ?? '');
 
-  if (next.level === true) return closedSize(text);
+  return next.level === true ? closedSize(text) : sizeAsPlain(canvas, id, text);
+};
+const sizeAsPlain = (
+  canvas: Canvas,
+  id: string,
+  text: string,
+): [number, number] => {
   const [ wide, high ] = openSize(canvas, id, text);
   const [ least, low ] = roomFor(text);
 

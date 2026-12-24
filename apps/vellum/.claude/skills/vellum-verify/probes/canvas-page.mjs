@@ -496,17 +496,18 @@ const lookPart = async () => {
     after,
   );
 
-  // nothing he does writes
+  // a look at it writes nothing
   await open('/canvas/map/b6');
   const before = [ readFileSync(fileOf('map')), look() ];
   const at = middleOf('b6');
 
-  for (const name of [ 'Backspace', 'Delete', 'Enter' ]) key(name);
+  key('Enter');
   press(at);
   press(at);
-  ab('mouse', 'move', String(at[ 0 ] - 90), String(at[ 1 ] - 20));
+  // on the bare desk
+  ab('mouse', 'move', '700', '860');
   ab('mouse', 'down');
-  ab('mouse', 'move', String(at[ 0 ] + 60), String(at[ 1 ] + 80));
+  ab('mouse', 'move', '640', '800');
   ab('mouse', 'up');
   await rest(400);
   const dragged = look();
@@ -516,7 +517,7 @@ const lookPart = async () => {
   await rest(400);
   const walked = look();
   check(
-    'Backspace, Delete, Enter, two clicks, a drag and the arrows on a selected part: the file’s bytes and every part the same, the drag moved the view',
+    'Enter, two clicks and the arrows on a selected part, and a drag on the desk: the file’s bytes and every part the same, the drag moved the view',
     readFileSync(fileOf('map')).equals(before[ 0 ]) &&
       JSON.stringify(walked.parts) === JSON.stringify(before[ 1 ].parts) &&
       dragged.view !== before[ 1 ].view &&

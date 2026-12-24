@@ -29,9 +29,19 @@ export const useKeys = <Name extends KeyPart>(
 
 /** the one listener for them all, right after the guard's */
 export const listenForKeys = () => {
+  /** the key that moved a part last, until it goes down anew */
+  let nudging: string | undefined;
   window.addEventListener(
     'keydown',
     (event) => {
+      if (nudging === event.code && !event.repeat) nudging = undefined;
+      // ⌥ was let go of first: what goes on is the end of that press, and no key of its own
+      if (nudging === event.code && !event.altKey) {
+        event.preventDefault();
+        event.stopPropagation();
+
+        return;
+      }
       const now = Object.fromEntries(
         [ ...parts ].map(([ name, read ]) => [ name, read().is ]),
       ) as Now;
@@ -41,6 +51,7 @@ export const listenForKeys = () => {
       // it was for this one, and for nothing under it
       event.stopPropagation();
       const [ part, does, ...given ] = act;
+      if (does === 'nudge') nudging = event.code;
       const acts = parts.get(part)?.().does as
         | Record<string, (...given: unknown[]) => void>
         | undefined;

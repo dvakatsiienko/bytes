@@ -260,7 +260,12 @@ export type Landed =
       part?:  string | undefined;
     }
   /** it is not in the file and never will be */
-  | { is: 'refused'; why: string }
+  | {
+      is:       'refused';
+      /** a step back or on that found nothing to go to, so it meant no edit */
+      isEmpty?: true;
+      why:      string;
+    }
   /** nobody can write the file this moment: nothing was done, and the same edit may be sent again */
   | { is: 'not now'; why: string }
   /** a death came between, and the file can't tell right now */
@@ -269,21 +274,25 @@ export type Landed =
 /** a canvas as the page draws it and the command prints it */
 export interface CanvasView extends CanvasComments {
   /** which of the drawings that had this name `parts` is, from 0 */
-  drawing: number;
+  drawing:      number;
   /** the places in its edit log that nobody can read: such an edit, sent again, lands twice */
-  broken:  string[];
+  broken:       string[];
   /** the parts are the last good drawing, and not what the file holds */
-  isLast:  boolean;
+  isLast:       boolean;
   /** arrows with an end that is not there: in the file, and not drawn */
-  loose:   { id: string; lost: string }[];
+  loose:        { id: string; lost: string }[];
   /** whether an agent waits on it for what he sends */
-  listens: 'no' | 'unknown' | 'yes';
-  name:    string;
+  listens:      'no' | 'unknown' | 'yes';
+  name:         string;
   /** none when there never was a drawing here */
-  parts:   Record<string, Part> | undefined;
-  repo:    string;
+  parts:        Record<string, Part> | undefined;
+  /** the ones his hand put where they stand: pinned, so a tidy leaves them there */
+  placedByDima: string[];
+  repo:         string;
+  /** whether an edit of dima's is left to take back, and one to do again */
+  steps:        { redo: boolean; undo: boolean };
   /** why the file holds no drawing now, so no edit goes in */
-  why?:    string | undefined;
+  why?:         string | undefined;
 }
 
 /** one line of the list of canvases */

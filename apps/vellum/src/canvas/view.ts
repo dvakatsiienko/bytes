@@ -1,5 +1,11 @@
-import { linesIn, rectsOf, routesOf, seenWith } from '../../layout/index.ts';
-import type { Route, Seen } from '../../layout/index.ts';
+import {
+  linesIn,
+  rectsOf,
+  routesAfter,
+  routesOf,
+  seenWith,
+} from '../../layout/index.ts';
+import type { Hold, Route, Seen } from '../../layout/index.ts';
 import type { CanvasSpot } from '../../wire/index.ts';
 import { isArrow, kindOf } from '../../wire/index.ts';
 import type { Parts } from '@/canvas/place.ts';
@@ -52,12 +58,16 @@ export const lookAfter = (
     looking: { ...now, ...more },
     moves:   [],
   });
-  const show = (isInPlace: boolean, isGlide: boolean): Next => {
-    const view = viewOfTarget(scene, from, isInPlace);
-    if (!view) return stay({ isInPlace });
+  const show = (
+    how: Pick<Looking, 'isInPlace' | 'isPut'>,
+    isGlide: boolean,
+  ): Next => {
+    const { isInPlace, isPut } = how;
+    const view = viewOfTarget(scene, from, { isInPlace, isPut });
+    if (!view) return stay({ isInPlace, isPut });
 
     return {
-      looking: { ...now, goal: view, isInPlace, shown: 'part' },
+      looking: { ...now, goal: view, isInPlace, isPut, shown: 'part' },
       moves:   [{ isGlide, view }],
     };
   };
@@ -69,11 +79,11 @@ export const lookAfter = (
     case 'closes':
       return afterLevel(now, was.scene, from, event.level);
     case 'shows':
-      return show(event.isInPlace, true);
+      return show(event, true);
     case 'covers':
       // the card came over the part he looks at, or it went and the whole has all of the window again
       if (event.isCovered)
-        return was.shown === 'part' ? show(was.isInPlace, true) : stay();
+        return was.shown === 'part' ? show(was, true) : stay();
 
       return was.shown === 'all' ? goTo(wholeOf(scene), 'all') : stay();
     case 'sizes':
@@ -82,7 +92,7 @@ export const lookAfter = (
         return jumpTo(fillView(was.awake.sheet, scene.free));
 
       // a part he let go of leaves the view where it is, as a place he found himself does
-      return was.shown === 'part' ? show(was.isInPlace, false) : stay();
+      return was.shown === 'part' ? show(was, false) : stay();
     case 'fits':
       return goTo(wholeOf(scene), 'all');
     case 'zooms': {
@@ -131,7 +141,7 @@ export const lookAfter = (
         before.shown === 'all'
           ? wholeOf(scene)
           : (before.shown === 'part' &&
-              viewOfTarget(scene, before.view, was.isInPlace)) ||
+              viewOfTarget(scene, before.view, was)) ||
               before.view,
         before.shown,
         left,
@@ -152,7 +162,7 @@ export const lookAfter = (
 
 /** what he sees first: the part the path leads to, or all of it */
 export const firstLook = (scene: Scene, isInPlace: boolean, picture?: View) => {
-  const shown = picture ?? viewOfTarget(scene, undefined, false);
+  const shown = picture ?? viewOfTarget(scene, undefined, { isInPlace: false });
   const view = shown ?? wholeOf(scene);
   const looking = {
     goal:     view,
@@ -328,7 +338,7 @@ const wholeOf = ({ all, free }: Scene) => frameDrawing(all, free);
 const viewOfTarget = (
   { all, free, target }: Scene,
   from: View | undefined,
-  isInPlace: boolean,
+  { isInPlace, isPut }: Pick<Looking, 'isInPlace' | 'isPut'>,
 ) =>
   target
     ? showPart(
@@ -338,18 +348,34 @@ const viewOfTarget = (
         free,
         // pressed on the drawing: he sees it already, so his zoom stays
         from && isInPlace ? from.scale : target.least,
+        isPut,
       )
     : null;
 
 /** the drawing with these levels open, all worked out; asked for a press and then to draw it, it is the same one */
-export const drawnWith = (file: Parts, open: ReadonlySet<string>): Drawn => {
+export const drawnWith = (
+  file: Parts,
+  open: ReadonlySet<string>,
+  /** what stands aside stays as it did before he moved these */
+  held?: Hold,
+  /** he drags a part of it, so its arrows are worked out once he lets go */
+  isInHand = false,
+): Drawn => {
   const levels = [ ...open ].toSorted().join(' ');
-  if (lastDrawn?.file === file && lastDrawn.levels === levels)
+  if (
+    lastDrawn?.file === file &&
+    lastDrawn.levels === levels &&
+    lastDrawn.held === held &&
+    (isInHand || !lastDrawn.isRough)
+  )
     return lastDrawn.drawn;
-  const seen = seenWith(file, open);
+  const seen = seenWith(file, open, held);
   const { parts } = seen;
   const rects = rectsOf(parts);
-  const routes = routesOf(parts, rects);
+  const routes =
+    lastDrawn && (isInHand || !lastDrawn.isRough)
+      ? routesAfter(lastDrawn.drawn, parts, rects, isInHand)
+      : routesOf(parts, rects);
   // an arrow and its words may stand past the outermost part
   const all = boundsOf([
     ...rects.values(),
@@ -359,11 +385,27 @@ export const drawnWith = (file: Parts, open: ReadonlySet<string>): Drawn => {
     ]),
   ]);
   const drawn = { all, parts, rects, routes, seen };
-  lastDrawn = { drawn, file, levels };
+  lastDrawn = {
+    drawn,
+    file,
+    held,
+    isRough:
+      isInHand && (lastDrawn?.isRough || routes !== lastDrawn?.drawn.routes),
+    levels,
+  };
 
   return drawn;
 };
-let lastDrawn: { drawn: Drawn; file: Parts; levels: string } | undefined;
+let lastDrawn:
+  | {
+      drawn:   Drawn;
+      file:    Parts;
+      held:    Hold | undefined;
+      /** an arrow in it went the direct way, for he held a part */
+      isRough: boolean;
+      levels:  string;
+    }
+  | undefined;
 
 /** what the path leads to as the view shows it: where it is, and how large it has to be at least */
 export const targetIn = (
@@ -425,6 +467,8 @@ export interface Looking {
   hadPlace:  boolean;
   /** what the path leads to was pressed on the drawing */
   isInPlace: boolean;
+  /** he let go of it there with his own hand: of one larger than the window he saw a piece, and that is enough */
+  isPut?:    boolean | undefined;
   /** what he saw last */
   scene:     Scene;
   shown:     Shown;
@@ -440,7 +484,7 @@ export type ViewEvent =
   | { is: 'fits' | 'leaves' | 'moves' | 'presses' | 'sizes' }
   | { is: 'opens'; level: string }
   | { is: 'pans'; way: Way }
-  | { is: 'shows'; isInPlace: boolean }
+  | { is: 'shows'; isInPlace: boolean; isPut?: boolean }
   | { is: 'zooms'; isIn: boolean };
 
 interface Next {
