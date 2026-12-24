@@ -6,7 +6,7 @@ import type { SettledAsks } from '@/asks/settled.ts';
 /** the asks that are done with, away until he wants them */
 export const SettledSwitch = (props: { settled: SettledAsks }) => {
   const { count, isShown, toggle } = props.settled;
-  if (count === 0) return null;
+  if (!props.settled.hasLine) return null;
 
   return (
     // by keyboard the switch in it is the way
@@ -30,9 +30,13 @@ export const SettledSwitch = (props: { settled: SettledAsks }) => {
       </Kbd>
       <Switch
         checked = { isShown }
-        className = 'pointer-events-none'
+        className = 'pointer-events-none data-unchecked:bg-foreground/45'
         size = 'sm'
         onCheckedChange = { toggle }
+        onKeyDown = { (event) => {
+          // ⌘Enter sends the open ask, wherever the focus is
+          if (event.metaKey || event.ctrlKey) event.preventBaseUIHandler();
+        } }
       />
     </label>
   );

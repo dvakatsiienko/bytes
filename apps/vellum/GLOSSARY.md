@@ -69,7 +69,7 @@ An answer the designer has and dima unticked, changed or reopened. It waits like
 _Avoid_: revoked, cancelled
 
 **Settled**:
-An ask that is done with: the designer has dima's answer as it stands, and nothing about it waits for him or for a new pin; one of a cleared round too. The list leaves settled asks out until he turns them on.
+An ask that is done with: the designer has dima's answer as it stands, and nothing about it waits for him or for a new pin. The list leaves settled asks out until he turns them on.
 _Avoid_: processed, stale, archived, resolved (that is a comment)
 
 **You decide**:

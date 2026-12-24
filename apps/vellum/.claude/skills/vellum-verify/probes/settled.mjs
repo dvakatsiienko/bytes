@@ -10,8 +10,21 @@ if (!(part && port && job && pid && session)) {
   console.error('settled: all <port> <job> <pid> <session>');
   process.exit(2);
 }
-const { ab, check, js, key, move, page, press, rest, tally, until, write } =
-  drive(port, job, session);
+const {
+  ab,
+  check,
+  js,
+  key,
+  move,
+  page,
+  press,
+  rest,
+  tally,
+  type,
+  until,
+  view,
+  write,
+} = drive(port, job, session);
 
 /** the list as he sees it, the line over it, and what the counts say */
 const seen = () =>
@@ -26,10 +39,11 @@ const seen = () =>
       ids:   [ ...document.querySelectorAll('[data-ask]') ]
         .map(({ dataset }) => dataset.ask)
         .join(' '),
-      isOn: line?.querySelector('[role=switch]')?.ariaChecked === 'true',
-      open: one?.dataset.ask ?? '',
-      path: location.pathname.split('/').slice(2).join('/'),
-      tab:  document
+      isOn:  line?.querySelector('[role=switch]')?.ariaChecked === 'true',
+      open:  one?.dataset.ask ?? '',
+      path:  location.pathname.split('/').slice(2).join('/'),
+      title: document.title,
+      tab:   document
         .querySelector('aside nav')
         .innerText.replaceAll(/\s+/gu, ' '),
     };
@@ -100,7 +114,8 @@ check(
     hidden.count === 2 &&
     !hidden.isOn &&
     hidden.bar === still.bar &&
-    hidden.tab === still.tab,
+    hidden.tab === still.tab &&
+    hidden.title === still.title,
   hidden,
   still,
 );
@@ -123,6 +138,29 @@ check(
   walked,
   linked,
   left,
+);
+
+await move('/ask/1');
+await once(({ open }) => open === 'ask-1');
+const inLine = '[data-ask=ask-1] textarea';
+await js((line) => document.querySelector(line).focus(), inLine);
+type('wait');
+await go('/ask/3');
+const worded = await seen();
+await move('/ask/1');
+await once(({ open }) => open === 'ask-1');
+await js((line) => {
+  document.querySelector(line).focus();
+  document.querySelector(line).select();
+}, inLine);
+ab('press', 'Backspace');
+await go('/ask/3');
+const unworded = await seen();
+check(
+  'a sent one with words he did not tick stays in the list over a reload; rubbed out, it goes with the next',
+  worded.ids === 'ask-1 ask-3' && unworded.ids === 'ask-3',
+  worded,
+  unworded,
 );
 
 await key('s');
@@ -213,9 +251,19 @@ check(
   landed,
 );
 
-await answer('ask-3');
-await write('send', { key: crypto.randomUUID() });
-await rest(500);
+await js(() => document.querySelector('[data-settled] [role=switch]').focus());
+ab('press', 'Meta+Enter');
+await until(
+  async () => (await view()).asks.at(-1).stand,
+  (stand) => stand === 'sent',
+);
+const withCommand = await seen();
+check(
+  '⌘Enter sends the open ask, and leaves the switch that has the focus as it is',
+  !withCommand.isOn && (await view()).asks.at(-1).stand === 'sent',
+  withCommand,
+);
+
 await go('');
 const done = await seen();
 const words = await js(() => document.querySelector('aside').innerText);

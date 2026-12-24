@@ -63,7 +63,7 @@ export const useAskKeys = ({
         return;
       }
       if (letter === 's') {
-        if (keys.settled.count > 0) keys.settled.toggle();
+        if (keys.settled.hasLine) keys.settled.toggle();
 
         return;
       }

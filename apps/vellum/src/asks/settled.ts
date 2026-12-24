@@ -18,16 +18,15 @@ export const useSettled = (job: JobView): SettledAsks => {
         (ask) =>
           isSettled(ask, job.comments, job.round) &&
           !unsaved.asks.has(ask.id) &&
-          // words left under a cleared one stand above the list
-          (ask.state === 'cleared' ||
-            !isUnticked(ask, drafts[ draftKey(job.name, ask) ])),
+          !isUnticked(ask, drafts[ draftKey(job.name, ask) ]),
       )
       .map(({ id }) => id),
   );
   const [ away, setAway ] = useState<Away>({
-    ids:   settled,
+    hasLine: settled.size > 0,
+    ids:     settled,
     isShown,
-    round: job.round,
+    round:   job.round,
   });
   const next = awayAfter(away, { isShown, round: job.round, settled });
   if (
@@ -39,10 +38,11 @@ export const useSettled = (job: JobView): SettledAsks => {
     setAway(next);
 
   return {
-    count:  next.ids.size,
-    hidden: isShown ? NONE : next.ids,
+    count:   next.ids.size,
+    hasLine: next.hasLine,
+    hidden:  isShown ? NONE : next.ids,
     isShown,
-    toggle: () =>
+    toggle:  () =>
       switches.remember(
         job.name,
         switches.read(job.name) === SHOWN ? HIDDEN : SHOWN,
@@ -57,6 +57,8 @@ const NONE: ReadonlySet<string> = new Set();
 
 export interface SettledAsks {
   count:   number;
+  /** the line with the switch; with nothing settled as he came there is none */
+  hasLine: boolean;
   /** not in the list, unless he opens one */
   hidden:  ReadonlySet<string>;
   isShown: boolean;

@@ -72,11 +72,11 @@
   - and a reload and a second tab keep his choice, and another job has its own
   - given settled asks away
   - then `j` and `k` walk over the ones in the list alone; a link to a settled ask shows it, open, and the switch stays as it was
-  - and asks sent in one press stay where they are until a reload or a new round, so the list never jumps under him; one that is open again comes back by itself
+  - and asks sent in one press stay where they are until a reload or a new round, so the list never jumps under him, and the line over it stays or stays out as long; one that is open again comes back by itself
   - given every ask settled
   - then the panel says «every ask is answered», the switch under it
   - decision: «by default the processed asks are hidden, and there is an easy way to show them when I want» (dima, 2026-12-24)
-  - decision: an ask with no answer is never settled, however old its round (clio, 2026-12-24); one of a cleared round is, for nobody can answer it (codie, 2026-12-24)
+  - decision: an ask with no answer is never settled, however old its round (clio, 2026-12-24); one that reads «cleared» stays in the list too, for its id may stand for a new question by now
 - ✅ an ask's question is text
   - given an open ask
   - when dima selects or drags across its question

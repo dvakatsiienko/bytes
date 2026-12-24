@@ -25,7 +25,7 @@ describe('isSettled', () => {
     [ 'sent', 'answered', true ],
     [ 'read', 'read', true ],
     [ 'applied', 'applied', true ],
-    [ 'with him', 'cleared', true ],
+    [ 'with him', 'cleared', false ],
     [ 'ready', 'answered', false ],
     [ 'taken back', 'open', false ],
     [ 'with him', 'open', false ],
@@ -50,6 +50,7 @@ describe('awayAfter', () => {
   ) => [
     ...awayAfter(
       {
+        hasLine: true,
         ids:     new Set(before.ids),
         isShown: before.isShown ?? false,
         round:   1,
@@ -64,6 +65,15 @@ describe('awayAfter', () => {
 
   it('takes no ask away while he looks', () => {
     expect(idsAfter({ ids: [ 'a' ] }, { settled: [ 'a', 'b' ] })).toEqual([ 'a' ]);
+  });
+
+  it('puts no line over the list, and takes none away, until a new round', () => {
+    const now = { isShown: true, round: 1, settled: new Set([ 'a' ]) };
+    const none = { ...now, hasLine: false, ids: new Set<string>() };
+    expect(awayAfter(none, now).hasLine).toBe(false);
+    expect(awayAfter(none, { ...now, round: 2 }).hasLine).toBe(true);
+    const some = { ...none, hasLine: true, ids: now.settled };
+    expect(awayAfter(some, { ...now, settled: new Set() }).hasLine).toBe(true);
   });
 
   it('lets one go that is open again', () => {
