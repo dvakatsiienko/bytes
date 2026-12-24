@@ -199,7 +199,14 @@ function read(pdf: string) {
 async function serve() {
   const next = spawn(
     'node',
-    [ 'node_modules/next/dist/bin/next', 'dev', '--port', '0' ],
+    [
+      'node_modules/next/dist/bin/next',
+      'dev',
+      '--hostname',
+      'localhost',
+      '--port',
+      '0',
+    ],
     { cwd: APP, stdio: [ 'ignore', 'pipe', 'pipe' ] },
   );
   stopServer = () => next.kill();
