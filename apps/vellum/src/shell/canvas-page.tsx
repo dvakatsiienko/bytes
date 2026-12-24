@@ -30,6 +30,7 @@ import {
   isRefusedWords,
   isStep,
   isStopped,
+  LEAVE_OPEN,
   partsEdited,
   stepKeysOf,
   throwAway,
@@ -315,6 +316,7 @@ const Desk = (props: DeskProps) => {
 /** what is wrong with what he looks at, over the drawing; nothing when all is well */
 const Notices = (props: NoticesProps) => {
   const { error, selected, view } = props;
+  const { isKept } = useOutbox();
   const why = error ? errorText(error) : view?.why;
   const isLost =
     selected !== undefined && view?.parts && !(selected in view.parts);
@@ -360,11 +362,15 @@ const Notices = (props: NoticesProps) => {
       ) : null }
       { waiting.length > 0 ? (
         <Notice
-          why = 'kept, and it goes by itself once that is over'
           says = {
             waiting.length === 1
               ? 'your last change is not saved yet'
               : `your last ${ waiting.length } changes are not saved yet`
+          }
+          why = {
+            isKept
+              ? 'kept, and it goes by itself once that is over'
+              : `${ LEAVE_OPEN }: it goes once that is over`
           }
         />
       ) : null }
@@ -373,7 +379,11 @@ const Notices = (props: NoticesProps) => {
           <Notice
             key = { press.place }
             says = { `not saved yet: ${ press.says }` }
-            why = 'its words are kept, and open again once you are done here'
+            why = {
+              isKept
+                ? 'its words are kept, and open again once you are done here'
+                : `${ LEAVE_OPEN }: its words open again once you are done here`
+            }
           />
         ) : (
           <Notice

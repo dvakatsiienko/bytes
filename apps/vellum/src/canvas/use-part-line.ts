@@ -102,7 +102,7 @@ export const usePartLine = (given: Given) => {
           ...(section !== undefined && { in: section }),
         },
       },
-      { id: key },
+      { id: key, onKept: writing.kept(key) },
     );
     if (isByKey) newRef.current = { edit, was: selected };
   };
@@ -113,7 +113,11 @@ export const usePartLine = (given: Given) => {
     isByKey: boolean,
   ) => {
     const part = { from, to, ...(text !== '' && { text }) };
-    editDrawing(name, { does: 'add', kind: 'arrow', part }, { id: key });
+    editDrawing(
+      name,
+      { does: 'add', kind: 'arrow', part },
+      { id: key, onKept: writing.kept(key) },
+    );
     if (isByKey) newRef.current = { edit: key, was: selected };
   };
   const saveOld = (id: string, part: CanvasPart, text: string, key: string) => {
@@ -132,13 +136,16 @@ export const usePartLine = (given: Given) => {
       if ('canvas' in then)
         given.setStill({ hold: drawn.seen.after(then.canvas).hold(), openIds });
     }
-    editDrawing(name, { does: 'change', part: id, set, was }, { id: key });
+    editDrawing(
+      name,
+      { does: 'change', part: id, set, was },
+      { id: key, onKept: writing.kept(key) },
+    );
   };
 
   /** he said what becomes of them: the refused ones they were built on are done with too, and only then */
-  const settle = () => {
-    const { to } = writing.now() ?? {};
-    if (to?.is === 'old')
+  const settle = ({ to }: PartDraft) => {
+    if (to.is === 'old')
       for (const press of refusedBefore(
         outboxNow().presses,
         canvasHome(name),
@@ -169,7 +176,7 @@ export const usePartLine = (given: Given) => {
       const part = file.get(to.part);
       if (askOf(typed, file)) return;
       if (part && text !== (part.text ?? '')) saveOld(to.part, part, text, key);
-      settle();
+      settle(typed);
     }
     writing.end();
     if (isByKey) given.toDesk();
@@ -236,7 +243,7 @@ export const usePartLine = (given: Given) => {
             ? {
                 drop:   'let them go',
                 keep:   'put them into a new one',
-                onDrop: settle,
+                onDrop: () => settle(draft),
                 onKeep: () => {
                   const { key, text, to } = draft;
                   const kind = to.is === 'old' ? kindOf(to.part) : 'arrow';
@@ -250,7 +257,7 @@ export const usePartLine = (given: Given) => {
                     rect,
                     true,
                   );
-                  settle();
+                  settle(draft);
                   given.toDesk();
                 },
                 says:
@@ -262,13 +269,13 @@ export const usePartLine = (given: Given) => {
               ? {
                   drop:   'take those',
                   keep:   'keep mine',
-                  onDrop: settle,
+                  onDrop: () => settle(draft),
                   onKeep: () => {
                     const { key, text, to } = draft;
                     const part = partOf(draft, file);
                     if (to.is !== 'old' || !part) return;
                     saveOld(to.part, part, text.trimEnd(), key);
-                    settle();
+                    settle(draft);
                     given.toDesk();
                   },
                   says: `its words were changed while you typed: «${ partOf(draft, file)?.text ?? '' }»`,
@@ -277,7 +284,7 @@ export const usePartLine = (given: Given) => {
                 ? {
                     drop:   'let them go',
                     keep:   'try again',
-                    onDrop: settle,
+                    onDrop: () => settle(draft),
                     onKeep: () => {
                       writing.change({ refused: undefined });
                       leave(true);
