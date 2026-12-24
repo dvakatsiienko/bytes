@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 
-import { jobInForce } from '../../src/outbox/in-force.ts';
+import { jobInForce, landedIn } from '../../src/outbox/in-force.ts';
 import type { Press } from '../../src/outbox/outbox.ts';
 import { foldComments, viewOf, withWrite } from '../../wire/index.ts';
 import type {
@@ -34,7 +34,13 @@ const ASKS = [
   [ 'pick', 'with him' ],
   [ 'pick, tick', 'ready' ],
   [ 'pick, tick, untick', 'with him' ],
+  [ 'pick, tick, note', 'with him' ],
   [ 'pick, tick, send', 'sent' ],
+  [ 'pick, tick now', 'sent' ],
+  [ 'pick, tick now, untick', 'taken back' ],
+  [ 'the rest is answered, pick, tick', 'sent' ],
+  [ 'the rest is answered, pick, tick, untick', 'taken back' ],
+  [ 'the rest is answered, pick, tick, send, other', 'taken back' ],
   [ 'pick, tick, send, print', 'read' ],
   [ 'pick, tick, send, print, apply', 'applied' ],
   [ 'pick, tick, send, untick', 'taken back' ],
@@ -91,6 +97,19 @@ const COMMENTS = [
   [ 'clio asks, he ticks, crow reads', 'waits, 0' ],
   [ 'clio asks, he ticks, crow reads, he takes off', 'with him, 0' ],
   [ 'clio asks, he ticks, clio reads, he takes off', 'taken back, 0' ],
+  [ 'clio asks, he ticks, clio reads, he takes off, clio reads', 'with him, 0' ],
+  [
+    'designer asks, he ticks, send, he ticks with words, he takes off, he ticks',
+    'ready, 1',
+  ],
+  [
+    'designer asks, he ticks, send, he ticks with words, he ticks, he ticks',
+    'ready, 1',
+  ],
+  [
+    'designer asks, he ticks, send, he ticks with words, clio reads, he takes off, he ticks',
+    'ready, 1',
+  ],
   [ 'he opens, he says', 'ready, 1' ],
   [ 'he opens, send', 'sent, 0' ],
   [ 'he opens, clio reads', 'ready, 1' ],
@@ -112,6 +131,7 @@ const ON_A_DRAWING = [
   [ 'designer asks, he ticks, he takes off', 'with him' ],
   [ 'designer asks, he ticks, clio reads', 'read' ],
   [ 'designer asks, he ticks, clio reads, he takes off', 'taken back' ],
+  [ 'designer asks, he ticks, clio reads, he takes off, clio reads', 'with him' ],
 ] as const;
 
 const askSays = ({ asks: [ ask ], unsent }: Job) => {
@@ -135,24 +155,48 @@ it.each([
   for (const step of steps) await play(all, step);
   expect(says(await readJob(all.dir))).toBe(should);
 
+  // his last steps wait in the browser, a send of his among them or not
+  for (const isWaiting of [
+    isHis,
+    (step: string) => step === 'send' || isHis(step),
+  ])
+    await sayOnPage(steps, isWaiting, should, says);
+});
+
+const sayOnPage = async (
+  steps: readonly string[],
+  isWaiting: (step: string) => boolean,
+  should: string,
+  says: (job: Job) => string | undefined,
+) => {
   const early = newJob();
-  const mine = steps.findLastIndex((step) => !isHis(step)) + 1;
+  const mine = steps.findLastIndex((step) => !isWaiting(step)) + 1;
 
   for (const step of steps.slice(0, mine)) await play(early, step);
   const presses: Press[] = [];
 
   for (const step of steps.slice(mine)) await play(early, step, presses);
-  const told = { ...(await readJob(early.dir)), boardFiles: '', name: 'job' };
-  const page = jobInForce(told, { landed: [], presses });
-  expect(says(page)).toBe(should);
+  const read = async () => ({
+    ...(await readJob(early.dir)),
+    boardFiles: '',
+    name:       'job',
+  });
+  let kept = await read();
+  expect(says(jobInForce(kept, { landed: [], presses }))).toBe(should);
 
-  // landed and read back while the outbox still holds them: said once
-  for (const press of presses) await land(early.dir, press);
-  const both = { ...(await readJob(early.dir)), boardFiles: '', name: 'job' };
+  // landed one by one, and the job not read back
+  for (const press of presses) {
+    await land(early.dir, press);
+    kept = landedIn(kept, press);
+  }
+  expect(says(kept)).toBe(should);
+
+  // read back while the outbox still holds them: said once
+  const both = await read();
   const again = jobInForce(both, { landed: presses, presses: [] });
   expect(says(again)).toBe(should);
   expect(notesOf(again)).toEqual(notesOf(both));
-});
+};
 
 it.each(ON_A_DRAWING)('on a drawing, %s: %s', (said, should) => {
   const spot = { at: [ 0, 0 ] as [number, number] };
@@ -263,6 +307,7 @@ const newJob = (): At => {
 const land = async (dir: string, { body, call }: Press) => {
   if (call === 'answer') await writeAnswer(dir, body);
   if (call === 'reopen') await reopenAsk(dir, body);
+  if (call === 'send') await sendToDesigner(dir, body.key);
   if (call === 'comments')
     await writeJobComments(dir, 'dima', body.writes as CommentWrite[]);
 };
@@ -361,8 +406,11 @@ const play = async (at: At, step: string, waiting?: Press[]) => {
           ? open
           : { kind: 'reply', text: `words ${ id }` },
       ),
-    'says too':   () => write(by, { kind: 'reply', text: 'and that?' }),
-    send:         () => sendToDesigner(dir),
+    'says too': () => write(by, { kind: 'reply', text: 'and that?' }),
+    send:       async () => {
+      const body = { key: id };
+      if (!press({ body, call: 'send' })) await sendToDesigner(dir, id);
+    },
     'takes back': () => write(by, { kind: 'remove', saw }),
     'takes off':  () =>
       write(by, {
@@ -371,7 +419,10 @@ const play = async (at: At, step: string, waiting?: Press[]) => {
         saw,
         text: 'not yet, I take that back',
       }),
+    'the rest is answered': () =>
+      writeAnswer(dir, { id: 'ask-2', isReady: true, note: '', pick: 0 }),
     tick:               () => answer({ isReady: true }),
+    'tick now':         () => answer({ isReady: true, sendNow: true }),
     ticks:              () => write(by, { kind: 'reply', mark: 'tick', saw, text: 'yes' }),
     'ticks with words': () =>
       write(by, { kind: 'reply', mark: 'tick', saw, text: 'but thin' }),

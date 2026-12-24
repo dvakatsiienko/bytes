@@ -230,6 +230,39 @@ const parts = {
       ask.stand,
     );
 
+    // the last tick sends the round: it waits, and he takes it off
+    await go('/ask/2', '[data-open] [data-tick]');
+    await stop();
+    key('1');
+    await rest(300);
+    key('Enter');
+    await rest(600);
+    const waits = { bar: panel().slice(-260), ...sender() };
+    move('/ask/2');
+    await rest(700);
+    // in sight or not under the list of what waits
+    ab('click', '[data-open] [data-tick]');
+    await rest(600);
+    const news = sender();
+    await start();
+    await until(unsaved, (text) => text === '');
+    await rest(500);
+    const off = (await view()).asks.find(({ id }) => id === 'ask-2');
+    check(
+      'a last tick that waits and is taken off is news to send, and till then the bar claims nothing as sent',
+      waits.isOff &&
+        waits.bar.includes('waits to be saved') &&
+        !news.isOff &&
+        news.says.includes('taken back') &&
+        off.stand === 'taken back' &&
+        !sender().isOff,
+      waits,
+      news,
+      off.stand,
+      sender(),
+    );
+    await write('send', {});
+
     // a resolve behind a tick the server refuses
     const more = await asked('Wider?');
     await go(`/comment/${ more }`, `[data-comment="${ more }"] textarea`);

@@ -109,7 +109,7 @@
   - then it stands on the page with the reason, and so does each later press that leans on it, the tick and the send included, until he presses them again, saves the words alone (what he did on other asks goes too, the send does not), makes them a comment when their question is gone, or throws them away; plain words are never held back
   - and a refused tick on a comment can be thrown away alone: what stood behind it goes on, but for a «send», which the button names, and for an answer he gave again since: that one asks him first
   - and «send all» after a tick that sent it all already is done, with no word of it
-  - and while the server is away the page counts by the server's own rules: a tick taken off and put back unchanged is nothing to send, and a press that waits behind a refused one stops nothing else he does there
+  - and while the server is away the page counts by the server's own rules: a tick taken off and put back unchanged is nothing to send, one taken off behind a send that waits is, the bar calls nothing sent that only waits, and a press that waits behind a refused one stops nothing else he does there
   - and once another tab has sent what waited, his next press is no red line
   - given `asks.json` half written, or with a slip in it
   - then a press waits, as with a dead server, and nothing is refused

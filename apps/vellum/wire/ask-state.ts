@@ -120,6 +120,7 @@ export const stateOfStand = (stand: AskStand): AskState => STATE_OF[ stand ];
 export const withAnswer = (
   ask: AskView,
   press: { at: string; body: AnswerInput; id: string } | 'reopen',
+  hasFile = true,
 ): AskView => {
   const before: Answer = ask.answer ?? {
     notes:     [],
@@ -147,7 +148,8 @@ export const withAnswer = (
           },
           {
             choice:   choiceIn(ask, press.body),
-            hasWords: notes !== before.notes,
+            // landed already, its words still took the tick off
+            hasWords: notes !== before.notes || press.body.note.trim() !== '',
             isReady:  press.body.isReady,
           },
         );
@@ -168,10 +170,64 @@ export const withAnswer = (
       picked:    now.pick,
       youDecide: now.youDecide,
     },
+    isMoved: isMovedAsk({
+      hasFile,
+      hasPin:     !ask.isMoved,
+      stand,
+      wasApplied: ask.applied !== undefined,
+    }),
     stand,
     state: stateOfStand(stand),
   };
 };
+
+/** the ask once a send took what stands; one with nothing to tell stays as it is */
+export const withAskSent = (ask: AskView): AskView => {
+  if (!(ask.answer && goesWithSend(ask.stand))) return ask;
+  const { answer } = ask;
+  const notes = answer.notes.map((note) =>
+    note.isSent === undefined ? note : { ...note, isSent: true },
+  );
+  const said = {
+    pick:      answer.picked,
+    ready:     ask.stand === 'ready',
+    youDecide: answer.youDecide,
+  };
+  const told: Told = {
+    ...said,
+    as:    'sent',
+    notes: notes.filter(({ isSent }) => isSent !== undefined),
+  };
+  const stand = askStandOf(said, told.notes, told);
+
+  return {
+    ...ask,
+    answer: {
+      ...answer,
+      notes,
+      ...(said.ready
+        ? {
+            sentPick:
+              answer.picked === null ? 'you decide' : (answer.pick ?? -1),
+          }
+        : {}),
+    },
+    stand,
+    state: stateOfStand(stand),
+    told,
+  };
+};
+
+/** no pin, or no board: locked. One applied loses its pin on purpose, so it is moved only once it is open again and has no board */
+export const isMovedAsk = (ask: {
+  hasFile:    boolean;
+  hasPin:     boolean;
+  stand:      AskStand;
+  wasApplied: boolean;
+}) =>
+  ask.wasApplied
+    ? !ask.hasFile && ask.stand !== 'applied'
+    : !(ask.hasFile && ask.hasPin);
 
 const choiceIn = (ask: AskView, { pick }: AnswerInput) => {
   if (pick === null) return undefined;

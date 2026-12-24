@@ -133,6 +133,8 @@ export interface AskView {
   recommend?: number | undefined;
   /** the round that first asked it */
   round?:     number | undefined;
+  /** the lines on it, by id: a press the server has is not laid over it again */
+  said?:      readonly string[] | undefined;
   /** the same against what the designer was told */
   stand:      AskStand;
   state:      AskState;

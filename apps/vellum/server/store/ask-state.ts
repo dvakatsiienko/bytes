@@ -1,10 +1,11 @@
 import { join } from 'node:path';
 
+import { isMovedAsk } from '../../wire/index.ts';
 import type { AskState } from '../../wire/index.ts';
 import type { Ask, Asks } from './asks-file.ts';
 import { boardsDirOf, pinsOf, readBoard, readCanvas } from './boards.ts';
 import type { JobLog } from './job-log.ts';
-import { stateOf, threadOf } from './log.ts';
+import { standOf, stateOf, threadOf } from './log.ts';
 import type { Log, ThreadsOfAsks } from './log.ts';
 
 /** where each ask stands, read by the page's view and by every write alike */
@@ -45,10 +46,15 @@ export const movedOf = (
         if (isRoundGone(ask, asks, log)) return false;
         const pins = pinsByFile.get(ask.board);
         const thread = threadOf(log, ask, asks.round);
-        if (thread?.applied)
-          return pins === undefined && stateOf(log, thread) !== 'applied';
+        // from before the log
+        if (ask.applied && !thread?.applied) return false;
 
-        return !(ask.applied || pins?.includes(ask.id));
+        return isMovedAsk({
+          hasFile:    pins !== undefined,
+          hasPin:     pins?.includes(ask.id) ?? false,
+          stand:      thread ? standOf(log, thread) : 'with him',
+          wasApplied: thread?.applied !== undefined,
+        });
       })
       .map((ask) => ask.id),
   );

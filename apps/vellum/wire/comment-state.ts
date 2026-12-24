@@ -189,6 +189,15 @@ const change = (
       if (isTold(comment, line.author)) {
         comment.unmarked = undefined;
         if (!line.stale) comment.isMarkTold = isMarked(comment);
+        // it knows that he took it back; the designer hears that by a send
+        if (
+          !line.stale &&
+          comment.asks &&
+          turnOf(comment) === 'dima' &&
+          (comment.spot !== undefined ||
+            !(comment.isOwed || line.author === DESIGNER))
+        )
+          comment.isUnsent = false;
       }
       comment.readers = [ ...new Set([ ...comment.readers, line.author ]) ];
       comment.behind = comment.behind.filter((one) => one !== line.author);
@@ -280,8 +289,8 @@ const unmark = (
     delete last.isAnswer;
     comment.behind = behind;
     comment.readAt = readAt;
-    // on one he opened again his words are told with no tick too
-    comment.isUnsent ||= comment.isReopened;
+    // on one he opened again his words are told with no tick too, and beside an answer that went out they are new
+    comment.isUnsent ||= comment.isReopened || is !== 'open';
   } else comment.words.pop();
   comment.behind = [ ...new Set([ ...comment.behind, ...saw ]) ];
   comment.asks = { ...comment.asks, is };
@@ -501,15 +510,45 @@ const standOf = (
   return state === 'open' ? 'with him' : 'settled';
 };
 
+/** the comment once a send took what he said there */
+export const withSent = (comment: CommentView, at: string): CommentView =>
+  waitsForSend(comment)
+    ? laid(comment, (now) => {
+        const { number } = now;
+        change(now, {
+          at,
+          author:   DIMA,
+          comments: [ number ],
+          done:     [],
+          handover: '',
+          id:       '',
+          kind:     'sent',
+        });
+
+        return true;
+      })
+    : comment;
+
 /** the comment with one more word of his that the server did not tell of yet; one it has, or will refuse, changes nothing */
 export const withWrite = (
   comment: CommentView,
   write: Exclude<CommentWrite, { kind: 'open' }>,
   at: string,
 ): CommentView => {
+  if (comment.fold?.said.includes(write.id)) return comment;
+
+  return laid(comment, (now) => {
+    if (refusalOfDima(now, write) !== undefined) return false;
+    change(now, { ...write, at, author: DIMA });
+
+    return true;
+  });
+};
+
+const laid = (comment: CommentView, act: (now: Comment) => boolean) => {
   const { fold } = comment;
   // a server from before this page tells of none
-  if (!fold || fold.said.includes(write.id)) return comment;
+  if (!fold) return comment;
   const { address, ask, asks, board, isNew, number, spot, state } = comment;
   const now: Comment = structuredClone({
     ...fold,
@@ -523,8 +562,7 @@ export const withWrite = (
     state,
     words: fold.words ?? comment.words,
   });
-  if (refusalOfDima(now, write) !== undefined) return comment;
-  change(now, { ...write, at, author: DIMA });
+  if (!act(now)) return comment;
   const view = viewOf(now, Date.now());
 
   return {

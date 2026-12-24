@@ -2,10 +2,12 @@ export {
   afterPress,
   askStandOf,
   goesWithSend,
+  isMovedAsk,
   isNews,
   NOTHING_SAID,
   stateOfStand,
   withAnswer,
+  withAskSent,
 } from './ask-state.ts';
 export type { Standing, Told } from './ask-state.ts';
 export { commentLine, DESIGNER, DIMA } from './comment-lines.ts';
@@ -21,6 +23,7 @@ export {
   refusalOfDima,
   turnOf,
   viewOf,
+  withSent,
   withWrite,
 } from './comment-state.ts';
 export type { Comment, Comments } from './comment-state.ts';

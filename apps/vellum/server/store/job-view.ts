@@ -76,6 +76,7 @@ export const readJob = async (
       answer:  thread && answerOf(log, thread, ask),
       applied: thread?.applied && { in: thread.applied.in },
       isMoved: moved.has(ask.id),
+      said:    thread?.replies.map(({ id }) => id),
       stand:   thread ? standOf(log, thread) : 'with him',
       state:   askStateOf(ask, asks, log),
       told:    thread && toldOf(log, thread),

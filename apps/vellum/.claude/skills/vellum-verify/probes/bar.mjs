@@ -289,6 +289,13 @@ check(
   heads,
 );
 await pressButton('send 1 comment');
+await until(
+  () =>
+    js(() =>
+      Object.keys(localStorage).some((one) => one.startsWith('unsent-press/')),
+    ),
+  (waits) => !waits,
+);
 await until(words, (text) => text.includes('saved.'));
 
 // the server dies

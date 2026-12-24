@@ -14,6 +14,7 @@ if (!([ 'gone', 'hung' ].includes(part) && port && job && pid && session)) {
 }
 const {
   ab,
+  button,
   check,
   js,
   key,
@@ -279,7 +280,13 @@ const gone = async () => {
   // a tick leads on to the next ask
   await at('/ask/1');
   await pressButton('send …');
-  await pressButton('reopen');
+  // the list of what is not saved comes and goes above it, so not by its place
+  await until(() => button('reopen'), Boolean);
+  js(() =>
+    [ ...document.querySelectorAll('[data-open] button') ]
+      .find(({ innerText }) => innerText.trim() === 'reopen')
+      .click(),
+  );
   await at('/comment/2');
   ab('focus', '[data-line]');
   type('heard once');
