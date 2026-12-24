@@ -163,6 +163,43 @@ try {
     );
   }
 
+  // an arrow is no part to take: from there the desk moves
+  {
+    const { parts, view } = await open();
+    const [ x, y, w ] = parts[ box ];
+    const at = await hand.js(
+      ([ from, to, y ]) => {
+        for (let x = from; x < to; x += 1)
+          if (document.elementFromPoint(x, y)?.closest('.react-flow__edge'))
+            return [ x, y ];
+
+        return null;
+      },
+      [ x, x + w, y + parts[ box ][ 3 ] + 14 ],
+    );
+    await hand.down(at);
+    await hand.go([ at[ 0 ] + 60, at[ 1 ] + 40 ]);
+    await hand.up();
+    const dragged = await settled();
+    await hand.mouse('mouseMoved', [ at[ 0 ] + 60, at[ 1 ] + 40 ], {
+      button:  'none',
+      buttons: 0,
+    });
+    await hand.wheel(0, 50);
+    const wheeled = await settled();
+    check(
+      'a drag and a wheel that begin on an arrow move the view, and select no words',
+      near(dragged.parts[ box ], [ x + 60, y + 40, w, parts[ box ][ 3 ] ], 5) &&
+        near(
+          wheeled.parts[ box ].slice(0, 2),
+          [ dragged.parts[ box ][ 0 ], dragged.parts[ box ][ 1 ] - 50 ],
+          2,
+        ) &&
+        dragged.selected === '',
+      [ at, view, dragged.view, wheeled.view, dragged.selected ],
+    );
+  }
+
   // what is said in the room of a section
   {
     await call('/map/comments', {

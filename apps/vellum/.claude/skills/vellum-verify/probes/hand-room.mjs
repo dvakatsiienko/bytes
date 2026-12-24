@@ -269,7 +269,7 @@ export const same = (before, now, but) =>
 export const middle = ([ x, y, w, h ]) => [ x + w / 2, y + h / 2 ];
 /** where he takes hold of it */
 export const holdOf = {
-  edge:  ([ x, y, w ]) => [ x + w / 4, y + 1 ],
+  edge:  ([ x, y, w ]) => [ x + w / 3, y + 1 ],
   // a picked one has a handle in the middle of its side
   low:   ([ x, y, w, h ]) => [ x + w / 4, y + h - 5 ],
   title: ([ x, y ]) => [ x + 40, y + 20 ],

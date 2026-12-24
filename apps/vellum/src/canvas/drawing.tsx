@@ -1025,6 +1025,8 @@ export const Drawing = (props: DrawingProps) => {
           nodesDraggable = { false }
           nodesFocusable = { false }
           nodeTypes = { nodeTypes }
+          // else a drag or a wheel that begins on an arrow moves nothing
+          noPanClassName = ''
           panActivationKeyCode = { null }
           panOnScrollSpeed = { 1 }
           proOptions = {{ hideAttribution: picture !== undefined }}
