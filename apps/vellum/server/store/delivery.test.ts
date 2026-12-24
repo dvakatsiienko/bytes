@@ -825,6 +825,17 @@ describe('clearing', () => {
     expect(await states()).toEqual([ 'cleared', 'cleared', 'open' ]);
   });
 
+  it('takes a pick off an ask opened again whose round is gone, with no tick on nothing', async () => {
+    await finishRound();
+    await reopenAsk(job, { id: 'ask-1' });
+    rmSync(join(job, 'replies/round-1.jsonl'));
+
+    for (const pick of [ 1, 'none' ] as const)
+      await writeAnswer(job, { id: 'ask-1', note: '', pick });
+
+    expect(await firstAsk()).toMatchObject({ stand: 'taken back' });
+  });
+
   it('keeps a round whose ask is open and holds his notes', async () => {
     await claimPush(job);
     await writeAnswer(job, {

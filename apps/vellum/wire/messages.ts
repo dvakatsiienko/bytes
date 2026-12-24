@@ -14,7 +14,7 @@ export const answerBody = z.object({
   id:          z.string(),
   /**
    * The tick: true makes the ask ready, false takes that back. Left out, any
-   * change opens the ask; a page from before the tick never sends it, so its
+   * change opens the ask, but one that brings back what the designer has; a page from before the tick never sends it, so its
    * picks are kept and close no round.
    */
   isReady:     z.boolean().optional(),
