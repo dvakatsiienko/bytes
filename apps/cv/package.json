@@ -12,6 +12,7 @@
     "serve": "next start",
     "content:check": "node script/content.ts check",
     "content:write": "node script/content.ts write",
+    "paper:check": "node script/paper.ts check",
     "paper:write": "node script/paper.ts write",
     "lint": "oxlint && oxc-polish --check .",
     "typecheck": "bun check --no-script",

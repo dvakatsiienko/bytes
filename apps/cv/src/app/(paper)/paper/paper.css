@@ -1,0 +1,345 @@
+/* flat, light, in points: the parts are the cv's own, so what stands here is only what paper does otherwise */
+@page {
+  size: A4;
+  margin: 0;
+}
+
+html:has(.paper),
+html:has(.paper) body {
+  /* a sheet is as narrow as a tablet: with no container the width steps of the site stay out */
+  container: none;
+  min-height: 0;
+  background: #fff;
+  scrollbar-gutter: auto;
+}
+
+[data-slot='build-badge'],
+nextjs-portal {
+  display: none !important;
+}
+
+.paper {
+  --pt: 1pt;
+  --link: #d42a1e;
+  --link-hover: #d42a1e;
+  --slash: #a9a7a1;
+  --quiet: #6a6a70;
+  --split: #d9d6cf;
+
+  width: 210mm;
+  color: #17171a;
+  font-size: 9.4pt;
+  line-height: 1.52;
+  print-color-adjust: exact;
+
+  & * {
+    text-wrap: wrap;
+  }
+
+  & a {
+    color: var(--link);
+  }
+
+  & strong {
+    font-weight: 600;
+  }
+
+  & h1 {
+    font-size: 19pt;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.018em;
+    word-spacing: 0.08em;
+  }
+
+  & h2 {
+    display: flex;
+    align-items: baseline;
+    gap: 5.5pt;
+    margin-bottom: 7pt;
+    font-size: 9.4pt;
+    line-height: 1;
+    font-weight: 600;
+
+    & span {
+      color: #6b6861;
+    }
+
+    &::after {
+      flex: 1;
+      align-self: flex-end;
+      height: 4.7pt;
+      margin-left: 3pt;
+      border: solid #bbb8b0;
+      border-width: 0.5pt 0.5pt 0 0;
+      content: '';
+    }
+
+    &:not(:first-child) {
+      margin-top: 18pt;
+    }
+  }
+}
+
+.paper-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 297mm;
+  padding: 13mm 16mm 12mm 13mm;
+  overflow: hidden;
+
+  &:first-child {
+    break-after: page;
+  }
+}
+
+.paper-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8mm;
+  padding-bottom: 12pt;
+}
+
+.paper-role {
+  margin-top: 3pt;
+  margin-bottom: 1pt;
+  font-size: 11pt;
+  line-height: 1.25;
+  font-weight: 600;
+}
+
+.paper-status {
+  display: flex;
+  align-items: center;
+  gap: 5pt;
+  margin-top: 6pt;
+  font-size: 8.6pt;
+  line-height: 1;
+  font-weight: 600;
+
+  &::before {
+    width: 9pt;
+    height: 9pt;
+    margin: -2pt -1.5pt;
+    border: 2pt solid #fbdfdb;
+    border-radius: 50%;
+    background: #e5372b padding-box;
+    content: '';
+  }
+}
+
+.paper-links {
+  font-size: 8.4pt;
+  line-height: 1.62;
+
+  & li {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 5pt;
+  }
+
+  & svg {
+    flex: none;
+    width: 3.3mm;
+    height: 3.3mm;
+    color: #1b1f23;
+  }
+
+  & [data-label='GitHub'] svg,
+  & [data-label='LinkedIn'] svg,
+  & [data-label='Telegram'] svg {
+    padding: 0.34pt;
+  }
+
+  & [data-label='LinkedIn'] svg {
+    color: #0a66c2;
+  }
+
+  & [data-label='Telegram'] svg {
+    color: #2aabee;
+  }
+}
+
+.paper-again {
+  padding-bottom: 7pt;
+  color: #6a6a70;
+  font-size: 8.4pt;
+  line-height: 1;
+
+  & strong {
+    color: #17171a;
+    font-weight: 700;
+  }
+
+  & i {
+    padding-inline: 2pt;
+    color: #a9a7a1;
+    font-style: normal;
+  }
+}
+
+.paper-columns {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr 53mm;
+  gap: 6mm;
+  min-height: 0;
+
+  & > * {
+    padding-top: 11pt;
+  }
+
+  & > [data-side='main'] h2 {
+    margin-bottom: 9.5pt;
+
+    &:not(:first-child) {
+      margin-top: 17pt;
+    }
+  }
+
+  & > [data-side='right'] {
+    padding-left: 5mm;
+    border-left: 0.5pt solid #bbb8b0;
+    font-size: 8.4pt;
+    line-height: 1.5;
+  }
+}
+
+/* the second sheet's line ends with its words */
+.paper-sheet:last-child [data-side='right'] {
+  align-self: start;
+  padding-bottom: 10pt;
+}
+
+/* the one part out of the flow, last in its sheet */
+.paper-number {
+  position: absolute;
+  inset: auto 0 6mm;
+  color: #6a6a70;
+  font-size: 8.4pt;
+  line-height: 1;
+  text-align: center;
+}
+
+.paper-skills > p {
+  margin-block: 6pt;
+}
+
+.paper-strengths li + li {
+  margin-top: 4.5pt;
+}
+
+.paper .part-facts {
+  margin-top: 0;
+
+  & dl {
+    border-color: var(--split);
+    border-width: 0.5pt 0 0;
+  }
+
+  & dl:first-child {
+    border: 0;
+  }
+}
+
+.paper .part-job {
+  margin-top: 0;
+
+  & + .part-job {
+    margin-top: 12pt;
+    padding-top: 12pt;
+    border-top-width: 0.5pt;
+  }
+
+  [data-side='right'] > & + .part-job {
+    margin-top: 10pt;
+    padding-top: 10pt;
+  }
+
+  & > .part-bullets {
+    margin-top: 4pt;
+
+    & li + li {
+      margin-top: 1.5pt;
+    }
+  }
+
+  & > .part-badges {
+    margin-top: 6pt;
+  }
+}
+
+.paper [data-side='right'] > .part-job {
+  font-size: 8.4pt;
+  line-height: 1.5;
+}
+
+.paper .part-school {
+  margin-top: 0;
+
+  & + .part-school {
+    margin-top: 10pt;
+  }
+}
+
+.paper .part-date {
+  &:not([data-now]) {
+    margin-bottom: 1.5pt;
+  }
+
+  [data-side='right'] & {
+    margin-bottom: 0;
+  }
+
+  &[data-now] {
+    background: #eae8e2;
+    box-shadow:
+      inset 0 0.6pt 0 #b9b6ad,
+      inset 0 -0.4pt 0 #f6f5f2;
+
+    &::after {
+      background: #e5372b;
+      box-shadow: none;
+    }
+  }
+}
+
+.paper .part-badges {
+  gap: 3pt;
+  margin-left: 0;
+}
+
+.paper .part-badge {
+  gap: 4pt;
+  width: auto;
+  height: 12.5pt;
+  padding: 0 5pt 0 4.5pt;
+  border: 0.5pt solid #cbc8c0;
+  border-bottom-color: #918e86;
+  border-radius: 3.6pt;
+  corner-shape: round;
+  font-size: 7.4pt;
+  letter-spacing: 0;
+  background: #fff;
+  box-shadow: none;
+
+  &::before {
+    width: 2.5pt;
+    height: 7pt;
+    border-radius: 1.25pt;
+    background: var(--light, var(--badge-other));
+  }
+}
+
+.paper .part-logo {
+  &:not([data-look='bare']) {
+    border: 0.5pt solid rgba(23, 23, 26, 0.14);
+  }
+
+  b ~ & {
+    margin-left: 0;
+  }
+}

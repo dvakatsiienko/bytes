@@ -16,7 +16,10 @@
   - then the key of the open page is down and its number is red; on one column it is a light
 - ✅ theme: the system's on a first visit, then the visitor's own
   - when the visitor presses the switch, then the site changes at once and opens so the next time, with no flash of the other theme
-- 🧭 «Get the PDF» gives the CV as two A4 pages
+- ✅ «Get the PDF» gives the CV as two A4 pages
+  - makes: `dima-vakatsiienko-cv.pdf` in the visitor's downloads
+  - given a hiring program reads the file, then every word of the CV comes out in order with its spaces, and each job keeps its title and dates
+  - then the file is light and flat, tagged, and titled with his name and role
 - ✅ hotkeys: `1` the cover, `2` the CV, `←` `→` the apps, `T` light and dark, `G` the PDF, `E` copies the email
   - when a key is pressed, then its control goes down and does what a click on it does, and nothing more
   - given the visitor types, holds ⌘, ctrl, alt or shift, or the key repeats, then nothing happens; a Ukrainian layout works, since a key goes by its place
@@ -66,6 +69,7 @@
 
 - ✅ `bun run content:write` makes the site's words anew
   - makes: `src/content.ts`, from dima's private cv source and the start dates in his career note
+  - given a comment in the source calls a job a draft, then that job carries the draft mark or nothing is written
   - given a field in either file that the script's list does not hold, then nothing is written and the field is named
   - given a job marked as a draft, then it passes only in the very words dima picked on a board; one changed word stops the script by name
   - given a name the source keeps off the site, then the site's own words stand in its place
@@ -73,7 +77,11 @@
 - ✅ `bun run content:check` turns red when a word was forgotten
   - given a word changed in the source and not here, an unlisted field in `src/content.ts`, or a hidden name anywhere in the repo, then it exits 1 and says which
   - given a machine without the source, then it says so and passes
-- ✅ `bun run paper:write` draws the link's picture anew
-  - makes: `src/app/opengraph-image.png`, 1200 × 630, shot by Chrome from a page only `next dev` has
+- ✅ `bun run paper:write` prints the PDF and draws the link's picture anew
+  - makes: `public/dima-vakatsiienko-cv.pdf` and `src/app/opengraph-image.png`, 1200 × 630, by Chrome from pages only `next dev` has
+  - given a page fails, then the last good file stays
+- ✅ `bun run paper:check` reads the PDF back, before a push too
+  - given a changed word, a year that passed, summer time, a lost link or a word past its sheet, then it exits 1 and says which
+  - given ci, then a test compares the words' hash with the one the PDF was printed from
 - ⬜ `bun run dev:analyze` opens next's bundle analyzer
 - ⬜ `bun run dev:vc` runs the site under `vercel dev`

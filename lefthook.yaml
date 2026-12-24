@@ -58,6 +58,11 @@ pre-push:
       files: git diff --name-only origin/main...HEAD
       glob: 'apps/cv/**'
       run: node apps/cv/script/content.ts check
+    # the pdf on the site, read back: a passed year or a changed word leaves it behind
+    - name: cv-paper
+      files: git diff --name-only origin/main...HEAD
+      glob: 'apps/cv/**'
+      run: node apps/cv/script/paper.ts check
     # Typecheck only what moved since origin/main, so a kit consumer that
     # breaks under vercel's install never leaves the machine.
     - name: typecheck-changed
