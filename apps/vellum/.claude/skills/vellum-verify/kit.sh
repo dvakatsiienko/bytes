@@ -44,7 +44,7 @@
 #                               view goes, a job's bare link; two servers, <port> and the one above it
 #   line <port>                 the line from the panel to the open ask's spot, read in every frame of a drag at three zooms
 #   canvas <port>               a drawing an agent makes: the command, a parts file, the page, git, a killed server, how wide words are and
-#                               what dima says on it, a hostile design board, the boards' pictures, one that is woken and ones that are gone, side by side on <port> and the eleven above, in throwaway repos; about a minute
+#                               what dima says on it, a hostile design board, the boards' pictures, one that is woken and ones that are gone, who has a key and where his view goes, side by side on <port> and the fifteen above, in throwaway repos; about a minute
 #   links <port>                the links an agent gets for dima, and an open page older than the server's; its own server
 #   red-anchors                 the planted defects the skill names: is each line still in the code; no server
 #   agents <port>               a `wait` on a job and on a drawing whose server goes away before it heard of the print, and a long list with
@@ -743,12 +743,12 @@ case "${1:-}" in
     port=${2:?port}
     (cd "${app}" && node scripts/page-build.ts --if-stale >/dev/null) || { echo 'kit: the page does not build' >&2; exit 1; }
     runs=()
-    for run in "cli ${port}" "page $((port + 1)) look" "page $((port + 2)) git" 'kills 10' "words $((port + 3))" "comments $((port + 5))" "talk $((port + 6))" "boards $((port + 7))" "pictures $((port + 9))" "awake $((port + 10))" "gone $((port + 11))" "levels $((port + 12))" "about $((port + 13))"; do
+    for run in "cli ${port}" "page $((port + 1)) look" "page $((port + 2)) git" 'kills 10' "words $((port + 3))" "comments $((port + 5))" "talk $((port + 6))" "boards $((port + 7))" "pictures $((port + 9))" "awake $((port + 10))" "gone $((port + 11))" "levels $((port + 12))" "about $((port + 13))" "keys $((port + 14)) two" "keys $((port + 15)) moves"; do
       read -ra args <<<"${run}"
       timeout 170 node "${kit}/probes/canvas-${args[0]}.mjs" "${args[@]:1}" & runs+=($!)
     done
     for run in "${runs[@]}"; do wait "${run}" || fails=1; done
-    # it times each picture, and twelve browsers beside it are not what he has
+    # it times each picture, and fourteen browsers beside it are not what he has
     timeout 170 node "${kit}/probes/canvas-draw.mjs" "$((port + 4))" || fails=1
     exit "${fails}"
     ;;

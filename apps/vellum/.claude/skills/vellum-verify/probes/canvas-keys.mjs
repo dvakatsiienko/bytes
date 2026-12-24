@@ -1,0 +1,500 @@
+/**
+ * Who has a key on a drawing: `node canvas-keys.mjs <port> two|moves`. `two`: where two parts of the page want one key, by the
+ * browser's own input, a cell at a time; every other cell is a line of `src/keys/who-takes.test.ts`. `moves`: his view, his line
+ * and the focus, as an agent edits, a comment opens, a button is pressed and git brings another drawing. In its own temp folder. Exit 1 on a miss.
+ */
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { serveCanvas } from './canvas-server.mjs';
+import { drive } from './drive.mjs';
+
+const port = Number(process.argv[ 2 ]);
+const part = process.argv[ 3 ];
+if (!port || ![ 'moves', 'two' ].includes(part)) {
+  console.error('canvas-keys: <port> two|moves');
+  process.exit(2);
+}
+const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-keys-'));
+const takes = join(root, 'jobs/own/takes');
+
+for (const dir of [ 'frame', 'jobs/own/replies', 'jobs/own/takes' ])
+  mkdirSync(join(root, dir), { recursive: true });
+writeFileSync(
+  join(takes, 'a.dc.html'),
+  '<!doctype html><html><body style="margin:0;height:900px"><textarea autofocus></textarea></body></html>',
+);
+writeFileSync(
+  join(takes, 'canvas.json'),
+  JSON.stringify({
+    boards: { 'a.dc.html': { h: 900, title: 'a', w: 1440, x: 0, y: 0 } },
+  }),
+);
+writeFileSync(
+  join(root, 'jobs/own/asks.json'),
+  JSON.stringify({ asks: [], boards: 'takes', round: 1 }),
+);
+const url = `http://localhost:${ port }`;
+const { ab, check, js, press, rest, tally, until } = drive(
+  port,
+  join(root, 'jobs/none'),
+  `canvas-keys-${ port }`,
+);
+const call = async (path, body) =>
+  (
+    await fetch(`${ url }/api/canvases${ path }`, {
+      ...(body && {
+        body:    JSON.stringify(body),
+        headers: { 'content-type': 'application/json' },
+        method:  'POST',
+      }),
+    })
+  ).json();
+const say = (id, by, words, part = 'b1') =>
+  call('/map/comments', {
+    by,
+    writes: [{ id, kind: 'open', spot: { part }, ...words }],
+  });
+const comments = async () => (await call('/map')).comments;
+
+/** what a key can change */
+const look = () =>
+  js(() => {
+    const focus = document.activeElement;
+    const { x: lineX, y: lineY } =
+      document
+        .querySelector('[data-line*="/open/"]')
+        ?.getBoundingClientRect() ?? {};
+
+    return {
+      focus:
+        focus === document.body
+          ? 'page'
+          : (focus.dataset.line?.replace(/.*\/(?=open|reply)|\/.*$/gu, '') ??
+            focus.tagName.toLowerCase()),
+      isAwake:    document.querySelector('[data-awake]') !== null,
+      isPointing: document.querySelector('.drawing[data-pointing]') !== null,
+      keys:       document
+        .querySelector('[aria-label=keys]')
+        ?.getAttribute('aria-expanded'),
+      line: lineX === undefined ? null : [ lineX, lineY ],
+      list: document.querySelector('[data-list]') !== null,
+      note: document.querySelector('.drawing > output')?.innerText ?? '',
+      path: location.pathname.replace('/canvas/map', ''),
+      picked:
+        document.querySelector('[data-selected]')?.closest('[data-id]')?.dataset
+          .id ?? null,
+      view:  document.querySelector('.react-flow__viewport')?.style.transform,
+      words: focus.value ?? '',
+    };
+  });
+const settled = async () => {
+  await rest(250);
+  let before = JSON.stringify(look());
+
+  for (let tries = 0; tries < 15; tries += 1) {
+    await rest(130);
+    const now = JSON.stringify(look());
+    if (now === before) break;
+    before = now;
+  }
+
+  return JSON.parse(before);
+};
+const scaleOf = ({ view }) =>
+  Number(/scale\((?<by>[\d.]+)\)/u.exec(view).groups.by);
+const open = async (path) => {
+  ab('open', `${ url }/canvas/map${ path }`);
+  await until(
+    () => look().view,
+    (view) => view !== undefined,
+  );
+  // what opens by itself takes no answer for 400 ms
+  await rest(450);
+
+  return settled();
+};
+const placeOf = (query) =>
+  js((one) => {
+    const { height, width, x, y } = document
+      .querySelector(one)
+      .getBoundingClientRect();
+
+    return [ x + width / 2, y + height / 2 ];
+  }, query);
+const partOf = (id) => `.react-flow__node[data-id="${ id }"]`;
+
+let ws;
+let next = 0;
+const waits = new Map();
+/** the browser's own input: a page can't tell it from his, and an Enter presses the button that has the focus */
+const connect = async () => {
+  const debug = new URL(ab('get', 'cdp-url')).port;
+  const pages = await (await fetch(`http://127.0.0.1:${ debug }/json`)).json();
+  ws = new WebSocket(
+    pages.find((page) => page.type === 'page' && page.url.includes(`:${ port }`))
+      .webSocketDebuggerUrl,
+  );
+  await new Promise((resolve) => {
+    ws.addEventListener('open', resolve);
+  });
+  ws.addEventListener('message', ({ data }) => {
+    waits.get(JSON.parse(data).id)?.();
+  });
+};
+const send = (method, params) =>
+  new Promise((resolve) => {
+    next += 1;
+    waits.set(next, resolve);
+    ws.send(JSON.stringify({ id: next, method, params }));
+  });
+const NUMBER = { '?': 191, ArrowRight: 39, Enter: 13, Escape: 27 };
+const key = async (name) => {
+  const text = name === 'Enter' ? '\r' : name.length === 1 ? name : undefined;
+  const pressed = {
+    code:                  /^[a-z]$/u.test(name) ? `Key${ name.toUpperCase() }` : name,
+    key:                   name,
+    modifiers:             name === '?' ? 8 : 0,
+    windowsVirtualKeyCode: NUMBER[ name ] ?? name.toUpperCase().codePointAt(0),
+  };
+  await send('Input.dispatchKeyEvent', {
+    ...pressed,
+    text,
+    type: text ? 'keyDown' : 'rawKeyDown',
+  });
+  await send('Input.dispatchKeyEvent', { ...pressed, type: 'keyUp' });
+
+  return settled();
+};
+const type = (text) => send('Input.insertText', { text });
+
+let server;
+
+/** a cell: two parts of the page want the key, and what changes says who had it */
+const cell = async (name, set, pressed, isRight) => {
+  await set();
+  const before = await settled();
+  const after = await key(pressed);
+  check(`${ name }: ${ pressed }`, isRight(after, before), before, after);
+};
+
+const two = async () => {
+  await say('ask1', 'codie', { asks: { pick: 'yes' }, text: 'shall i?' });
+  await say('ask2', 'codie', { asks: { pick: 'yes' }, text: 'and this?' });
+  await say('ask3', 'codie', { asks: { pick: 'yes' }, text: 'and that?' });
+  const stateOf = async (number) =>
+    (await comments()).find((one) => one.number === number);
+  await open('');
+  await connect();
+
+  const line = async () => {
+    await open('');
+    await key('c');
+    press(placeOf(partOf('b1')));
+    await until(
+      () => look().focus,
+      (focus) => focus === 'open',
+    );
+  };
+  const lineAndKeys = async () => {
+    await line();
+    js(() => document.querySelector('[aria-label=keys]').click());
+    js(() => document.querySelector('[data-line*="/open/"]').focus());
+  };
+  await cell(
+    'a line, «?» open',
+    lineAndKeys,
+    'x',
+    (is, was) =>
+      is.words === 'x' && is.keys === was.keys && is.focus === 'open',
+  );
+  await cell(
+    'a line, «?» open',
+    lineAndKeys,
+    'Escape',
+    (is, was) => was.keys === 'true' && is.keys === 'false',
+  );
+
+  const pointAndKeys = async () => {
+    await open('/b1');
+    await key('c');
+    await key('?');
+  };
+  await cell(
+    '«?» open, pointing',
+    pointAndKeys,
+    'Escape',
+    (is) => is.keys === 'false' && is.isPointing,
+  );
+  await cell(
+    '«?» open, pointing at a picked box',
+    pointAndKeys,
+    'Enter',
+    (is) => is.focus === 'open' && is.picked === 'b1',
+  );
+
+  const listAndPoint = async () => {
+    await open('/comments');
+    await key('c');
+  };
+  await cell(
+    'the list, pointing',
+    listAndPoint,
+    'Escape',
+    (is) => !is.isPointing && is.list,
+  );
+  await cell('the list, pointing', listAndPoint, 'j', (is) =>
+    is.path.startsWith('/comment/'),
+  );
+
+  const askAndPoint = async () => {
+    await open('/comment/1');
+    await key('c');
+    await rest(450);
+  };
+  await cell(
+    'a question open, pointing',
+    askAndPoint,
+    'Escape',
+    (is) => !is.isPointing && is.path === '/comment/1',
+  );
+  await cell(
+    'a question open, pointing',
+    askAndPoint,
+    'ArrowRight',
+    (is) => is.isPointing && is.path !== '/comment/1' && is.picked !== 'b1',
+  );
+
+  const askAndKeys = async () => {
+    await open('/comment/1');
+    await key('?');
+    await rest(450);
+  };
+  await cell(
+    'a question open, «?» open',
+    askAndKeys,
+    'Escape',
+    (is) => is.keys === 'false' && is.path === '/comment/1',
+  );
+  await cell(
+    'a question open, «?» open',
+    askAndKeys,
+    'Enter',
+    (is) => is.path !== '/comment/1',
+  );
+  check(
+    'and it is answered',
+    (await stateOf(1)).asks.is === 'ticked',
+    await stateOf(1),
+  );
+
+  const askAndButton = async () => {
+    await open('/comment/2');
+    js(() => document.querySelector('[aria-label^="zoom in"]').focus());
+  };
+  await cell(
+    'a question open, the focus on «+»',
+    askAndButton,
+    'Enter',
+    (is, was) => is.path === '/comment/2' && scaleOf(is) > scaleOf(was),
+  );
+  await cell(
+    'a question open, the focus on «+»',
+    askAndButton,
+    'a',
+    (is) => is.path !== '/comment/2',
+  );
+  check(
+    'and only the second one answered it',
+    (await stateOf(2)).asks.is === 'replay',
+    await stateOf(2),
+  );
+
+  const awake = async () => {
+    await open('/d1');
+    await key('Enter');
+    await until(look, (is) => is.isAwake);
+    js(() => {
+      document.activeElement.blur();
+      document.querySelector('[data-drawing]').focus();
+    });
+    // a board that had his keys gives them back after a second of rest
+    await rest(1200);
+  };
+  await cell(
+    'a board awake, pointing',
+    async () => {
+      await awake();
+      await key('c');
+    },
+    'Escape',
+    (is, was) => was.isAwake && was.isPointing && is.isAwake && !is.isPointing,
+  );
+  await cell(
+    'a board awake, a question open',
+    async () => {
+      await awake();
+      await key('j');
+      await until(look, (is) => is.path.startsWith('/comment/'));
+    },
+    'Escape',
+    (is, was) => was.isAwake && !is.isAwake && is.path === was.path,
+  );
+};
+
+const moves = async () => {
+  await open('/b1');
+  await connect();
+  const enter = await key('Enter');
+  const on = await key('ArrowRight');
+  const again = await key('Enter');
+  check(
+    '«nothing inside» goes as he picks another part, and comes anew for that one',
+    enter.note.includes('nothing inside') &&
+      on.picked !== 'b1' &&
+      on.note === '' &&
+      again.note.includes('nothing inside'),
+    enter,
+    on,
+    again,
+  );
+
+  await key('c');
+  press(placeOf(partOf('b1')));
+  await until(look, ({ focus }) => focus === 'open');
+  await type('keep me');
+  const fromPart = ([ x, y ]) => {
+    const [ partX, partY ] = placeOf(partOf('b1'));
+
+    return [ Math.round(x - partX), Math.round(y - partY) ];
+  };
+  const written = await settled();
+  const beside = fromPart(written.line);
+  const { at } = (await call('/map')).parts.b1;
+  await call('/map/edit', {
+    at:   [ at[ 0 ] - 300, at[ 1 ] + 160 ],
+    does: 'move',
+    id:   'away',
+    part: 'b1',
+  });
+  await until(
+    () => call('/map'),
+    ({ parts }) => parts.b1.at[ 0 ] !== at[ 0 ],
+  );
+  await rest(600);
+  const moved = await settled();
+  check(
+    'the line he types in goes along with its box when an agent moves it, his words in it',
+    moved.focus === 'open' &&
+      moved.words === 'keep me' &&
+      fromPart(moved.line).every(
+        (one, axis) => Math.abs(one - beside[ axis ]) <= 2,
+      ),
+    beside,
+    fromPart(moved.line),
+    written,
+    moved,
+  );
+  await key('Escape');
+
+  for (const name of [ 'zoom in', 'show the whole' ]) {
+    await open('/b2');
+    press(placeOf(`[aria-label^="${ name }"]`));
+    const pressed = await settled();
+    const then = await key('Enter');
+    check(
+      `after «${ name }» by mouse the next Enter is for the picked box, and presses the button no second time`,
+      pressed.focus === 'page' &&
+        then.view === pressed.view &&
+        then.note.includes('nothing inside'),
+      pressed,
+      then,
+    );
+  }
+
+  // so many that a look at all of them is too small to read
+  const { part: farBox } = await call('/map/edit', {
+    does: 'add',
+    id:   'far',
+    kind: 'box',
+    part: { at: [ 9000, 5000 ], size: [ 120, 52 ], text: 'far' },
+  });
+  await say('one', 'codie', { text: 'a word on the second box' }, 'b2');
+  const [{ number }] = (await comments()).filter(({ words }) =>
+    JSON.stringify(words).includes('a word on the second box'),
+  );
+  const whole = await open('');
+  press(placeOf(`.drawing [href$="/comment/${ number }"]`));
+  const byMark = await settled();
+  press(placeOf(`[data-list] [href$="/comment/${ number }"]`));
+  const byList = await settled();
+  check(
+    'a comment open by its mark, pressed in the list, comes to a size he can read',
+    scaleOf(whole) < 0.3 &&
+      byMark.path === `/comment/${ number }` &&
+      scaleOf(byMark) < 0.3 &&
+      byList.path === byMark.path &&
+      scaleOf(byList) >= 0.8,
+    whole,
+    byMark,
+    byList,
+  );
+
+  await open(`/${ farBox }`);
+  await key('+');
+  rmSync(join(root, 'frame/vellum/map.canvas.json'));
+  await call('', {
+    draw: 'box one: another\nbox two: drawing\n',
+    name: 'map',
+    repo: 'frame',
+  });
+  const inWindow = () =>
+    js(() =>
+      [ ...document.querySelectorAll('.react-flow__node') ].map((node) => {
+        const { bottom, right, x, y } = node.getBoundingClientRect();
+
+        return [
+          node.innerText,
+          x >= 0 && y >= 0 && right <= innerWidth && bottom <= innerHeight,
+        ];
+      }),
+    );
+  const fresh = await until(
+    inWindow,
+    (nodes) => nodes.length === 2 && nodes.every(([ , isIn ]) => isIn),
+  );
+  check(
+    'another drawing under the same name is seen whole',
+    fresh.length === 2 &&
+      fresh.every(([ says, isIn ]) => isIn && /another|drawing/u.test(says)),
+    fresh,
+    look(),
+  );
+};
+
+try {
+  const { VELLUM_URL: _others, ...inherited } = process.env;
+  server = await serveCanvas({
+    ...inherited,
+    PORT:         String(port),
+    VELLUM_DATA:  join(root, 'data'),
+    VELLUM_JOBS:  join(root, 'jobs'),
+    VELLUM_REPOS: join(root, 'frame'),
+  });
+  await call('', {
+    draw: 'box one: one\nbox two: two\nnext\nlevel lev: a level\nbox far: far\nnext\nboard dd own/a.dc.html: board\none -> two: words\n',
+    name: 'map',
+    repo: 'frame',
+  });
+  ab('set', 'viewport', '1440', '900');
+  await (part === 'two' ? two() : moves());
+} finally {
+  ws?.close();
+  try {
+    ab('close');
+  } catch {}
+  server?.kill();
+  rmSync(root, { force: true, recursive: true });
+}
+tally(`canvas-keys ${ part }`);
