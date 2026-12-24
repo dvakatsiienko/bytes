@@ -14,7 +14,7 @@ import {
   isSameIn,
   looseArrows,
 } from '../../layout/index.ts';
-import type { Applied, Highest, Shapes } from '../../layout/index.ts';
+import type { Applied, Change, Highest, Shapes } from '../../layout/index.ts';
 import { DIMA, isPlaced, jsonOf, kindOf, numberOf } from '../../wire/index.ts';
 import type {
   Canvas,
@@ -50,7 +50,7 @@ import {
   standsIn,
   touchedIn,
 } from './touched.ts';
-import type { Pair } from './touched.ts';
+import type { Corners, Pair } from './touched.ts';
 import { toldOf, whyUnseen } from './unseen.ts';
 import { createVersions } from './versions.ts';
 
@@ -314,17 +314,35 @@ export const createCanvasStore = ({
   };
 
   /** what is drawn of the file: the last good drawing while it holds none that can be read */
+  const lastIn = ({ edits }: EditLog, now: Canvas) => {
+    // for all that are asked for at once: a log is long
+    const lasts = new Map(
+      [ ...edits.values() ]
+        .filter((edit) => edit.is === 'done')
+        .flatMap(({ at, changes, seq }) =>
+          changes.map((change) => [ change.id, { ...change, at, seq }] as const),
+        ),
+    );
+    const known = new Map<number, Corners>();
+    const cornersAt = (seq: number) => {
+      const corners =
+        known.get(seq) ??
+        cornersIn(now, {
+          edits: new Map([ ...edits ].filter(([ , edit ]) => edit.seq <= seq)),
+        });
+      known.set(seq, corners);
+
+      return corners;
+    };
+
+    return (id: string) => lastOf(id, edits, lasts.get(id), cornersAt);
+  };
   const lastOf = async (
     id: string,
-    { edits }: EditLog,
-    now: Canvas,
+    edits: EditLog[ 'edits' ],
+    last: (Change & { at: string; seq: number }) | undefined,
+    cornersAt: (seq: number) => Corners,
   ): Promise<Once | undefined> => {
-    const last = [ ...edits.values() ]
-      .filter((edit) => edit.is === 'done')
-      .flatMap(({ at, changes, seq }) =>
-        changes.map((change) => ({ ...change, at, seq })),
-      )
-      .findLast((change) => change.id === id);
     // git or a hand had it after that edit, and that drawing is a kept one; else the edit knows it
     const part =
       (await versions.partOnce(id, last ? Date.parse(last.at) : 0)) ??
@@ -334,10 +352,7 @@ export const createCanvasStore = ({
       const section = isPlaced(part) ? part.in : undefined;
       if (section === undefined || !last) return { by: [ 0, 0 ], part };
       const [ is, was ] = [ Infinity, last.seq ].map(
-        (seq) =>
-          cornersIn(now, {
-            edits: new Map([ ...edits ].filter(([ , edit ]) => edit.seq <= seq)),
-          }).get(section) ?? ([ 0, 0 ] as const),
+        (seq) => cornersAt(seq).get(section) ?? ([ 0, 0 ] as const),
       ) as [Pair, Pair];
 
       return { by: [ is[ 0 ] - was[ 0 ], is[ 1 ] - was[ 1 ] ], part };
@@ -454,9 +469,10 @@ export const createCanvasStore = ({
         const logged = await readEdits(log);
         const now = (await drawnOf(await look())) ?? new Map();
         const once = new Map<string, Once>();
+        const find = lastIn(logged, now);
 
         for (const id of ids) {
-          const found = await lastOf(id, logged, now);
+          const found = await find(id);
           if (found) once.set(id, found);
         }
 

@@ -5,6 +5,7 @@ import { agentName, isArrow, kindOf, partId, sectionId } from './canvas.ts';
 import type { Part } from './canvas.ts';
 import type { Comment } from './comment-state.ts';
 import type { JobView } from './messages.ts';
+import { whereTheyPart } from './one-line.ts';
 import { pictureName } from './pictures.ts';
 
 /** a comment on one element of a board, dima's or an agent's, and what is said under it */
@@ -380,6 +381,8 @@ export interface CommentView {
   readBy:     readonly string[];
   /** what its part or element said when the comment was written; none when it says the same now, or is gone */
   saidThen?:  string | undefined;
+  /** and what it says today, beside that */
+  saysNow?:   string | undefined;
   /** where it sits on a canvas */
   spot?:      CanvasSpot | undefined;
   state:      'open' | 'resolved' | 'taken back';
@@ -390,6 +393,20 @@ export interface CommentView {
   /** what was said, oldest first; the first one opened it */
   words:      CommentWord[];
 }
+
+/** «it said ‹these› then»; on a board today's words stand nowhere else beside it */
+export const saySaidThen = (
+  saidThen: string,
+  saysNow: string,
+  withToday: boolean,
+  most: number,
+) => {
+  const [ then, now ] = whereTheyPart(saidThen, saysNow, most);
+  const today =
+    now === '' ? ', and has no words now' : `, and says «${ now }» now`;
+
+  return `${ then === '' ? 'it had no words then' : `it said «${ then }» then` }${ withToday ? today : '' }`;
+};
 
 /** the ask a comment was written from is this one, in the round the job is in now */
 export const isSaidOn = (

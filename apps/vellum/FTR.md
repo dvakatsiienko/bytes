@@ -322,7 +322,7 @@
   - then every word is kept, no two comments share a number, and a call sent twice adds nothing
   - and two agents never answer the same one, and none answers past words of dima it has not read
   - given an element gone from its board
-  - then its comment says «moved», and finds it again when the element is back; with others there that look like it, it says «gone, or one of the 4 that look like it», and sits on none
+  - then its comment says «moved», and finds it again when the element is back; with others there that look like it, it says «gone, or one of the 4 that look like it», with other words in its very place «gone, or says ‹Submit› now», and sits on none
   - decision: dima can reword a comment until an agent has read it, and take it back until one has answered it (clio, 2026-12-22)
 
 ## /canvas — a drawing an agent makes
@@ -510,7 +510,7 @@
   - and a mark, `p` or «list» opens the list beside the drawing, with a job's own turns and keys; opened by its link or from the list a comment's place is framed, opened by its mark his zoom stays; `esc` or a press on the bare desk lets go of it
   - and a mark hides no words of an arrow while they are large enough to be read: it takes the nearest free spot, and never one on another part
   - and many comments on one part stand over that part, never over the one beside it; those with no room there are counted by one mark, «+6», which opens the first of them
-  - and when git moves the drawing's file to the other repo, the comments, the undos and the numbers once given come along by themselves; for one it renames, `vellum canvas <new>` and its `comments` say which drawing has comments and no file any more, and `canvas <new> join <old>` brings them; nothing is joined by a guess, and one with comments of its own keeps those
+  - and when git moves the drawing's file to the other repo, the comments, the undos and the numbers once given come along by themselves; for one it renames, or that changed on the way, `vellum canvas <new>` and its `comments` say which drawing has comments and no file any more, and `canvas <new> join <old>` brings them; nothing is joined by a guess, and one with comments of its own keeps those
   - and one whose part or section was deleted stays in the list, marked «gone», with no mark on the drawing, until an undo brings it back
   - and words the server does not have open the list by themselves, are named there and land once it is back
   - and a comment on an empty spot holds to the part it stood nearest to in the same section: a move, a resize, a tidy or a dig takes it along at the same distance from that part's edge, and an agent reads which part that is; with that part deleted the mark stays where it was last, and he and any agent read that the drawing changed since and what is gone, until it is back
@@ -672,7 +672,7 @@
   - given a board a script wrote anew, all its numbers gone
   - then each goes back where the element surely is, by the last round's copy, and never onto another one; the rest get new ones
   - given one block of a board written anew without its numbers
-  - then what stands beside it keeps its own, and in the block each goes back where the element surely is, with a word or more changed in the same place too; a comment there says «it said ‹the old words› then», and one on an element that is gone says so
+  - then what stands beside it keeps its own, and in the block each goes back where the element surely is, with a word or more changed in the same place too; a comment there says «it said ‹the old words› then, and says ‹the new ones› now», and one on an element that is gone says so
   - given a block copied with its numbers
   - then the one that reads as it did last round keeps them and the other gets its own; when nobody can tell the two apart, both get new ones
   - given the designer saves a board in that very moment
@@ -703,5 +703,5 @@
 - ✅ a new build under an open page
   - given the page open while a newer one is built
   - then it loads by itself once his hands have been still for 3 s and no board is live, and only from a server that answers; with words in a line it says «a new version is here», keeps them, and loads when he presses or has left the line
-  - and never while he draws a shape, holds a part, points with the comment pointer or has a line of words open in a part
+  - and never while he draws a shape, holds a part, points with the comment pointer or has a line of words open in a part, nor while the rest stands aside for a part he put beside an open level: then it says so, and loads once that level is closed
   - and a drawing comes back as he left it: the place and the zoom he found himself, the levels he had open, the part he picked

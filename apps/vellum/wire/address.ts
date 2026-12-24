@@ -1,3 +1,4 @@
+import { oneLine } from './one-line.ts';
 import { aroundPart, partsIn, rootOf } from './parts.ts';
 import type { Part } from './parts.ts';
 
@@ -32,7 +33,7 @@ export const resolve = (body: Part, address: Address): Found => {
   if (!(number && isNumbered)) return findBySigns(body, address);
   const sharing = withNumber(body, number);
   const [ only ] = sharing;
-  if (!only) return { moved: goneOr(lookAlikes(body, address)) };
+  if (!only) return { moved: goneOr(body, address) };
   if (sharing.length > 1 || address.shared > 1)
     return findBySigns(body, address, sharing);
 
@@ -42,18 +43,31 @@ export const resolve = (body: Part, address: Address): Found => {
 };
 
 /** a block written anew may hold it still, under a new number: what looks like it there can't be told from it */
-const goneOr = (alike: number) => {
-  if (alike === 0) return 'it is gone from the board';
-
-  return alike === 1
-    ? 'it is gone, or the one that looks like it'
-    : `it is gone, or one of the ${ alike } that look like it`;
-};
-
-const lookAlikes = (body: Part, address: SignAddress) =>
-  (tagsOf(body).get(address.kind) ?? []).filter(
+const goneOr = (body: Part, address: Address) => {
+  const all = tagsOf(body).get(address.kind) ?? [];
+  const alike = all.filter(
     (element) => agreeing(address, signsOf(element)) >= 2,
   ).length;
+  if (alike > 0)
+    return alike === 1
+      ? 'it is gone, or the one that looks like it'
+      : `it is gone, or one of the ${ alike } that look like it`;
+  // other words, and all around them to the letter as it was
+  const [ there, ...more ] = all.filter((element) => {
+    const { tag, words } = besideOf(element);
+
+    return (
+      words !== '' &&
+      tag === address.beside.tag &&
+      words === address.beside.words &&
+      textOf(element) !== ''
+    );
+  });
+
+  return there && more.length === 0
+    ? `it is gone, or says «${ oneLine(textOf(there), NAME_LENGTH) }» now`
+    : 'it is gone from the board';
+};
 
 const withNumber = (body: Part, number: string) =>
   partsIn(body).filter((part) => part.number === number);

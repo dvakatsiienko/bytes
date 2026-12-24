@@ -362,6 +362,7 @@ const withPlaces = (
             spot && 'part' in spot && comment.address.text !== address.text
               ? comment.address.text
               : undefined,
+          saysNow: address.text,
         }
       : {
           ...view,

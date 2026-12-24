@@ -1,9 +1,15 @@
-import { mkdirSync, readdirSync, renameSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+} from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
-import { jsonOf } from '../../wire/index.ts';
-import type { Canvas } from '../../wire/index.ts';
+import { isArrow, jsonOf } from '../../wire/index.ts';
+import type { Canvas, CanvasPart } from '../../wire/index.ts';
 import { readLog } from '../comments/index.ts';
 import { readCanvas } from './canvas-file.ts';
 
@@ -14,7 +20,7 @@ import { readCanvas } from './canvas-file.ts';
 
 /** the drawing its file held when it was last read or written here */
 export const lastIn = async (dir: string): Promise<Canvas | undefined> => {
-  const text = await textAt(join(dir, 'last.canvas.json'));
+  const text = await textAt(join(dir, LAST));
   const read = text === undefined ? undefined : readCanvas(text);
 
   return read?.is === 'good' && read.canvas.size > 0 ? read.canvas : undefined;
@@ -28,21 +34,47 @@ export const drawnIn = async (file: string) => {
   return read?.is === 'good' ? read.canvas : undefined;
 };
 
-/** how many parts of the one stand in the other as they were */
+/** how many parts of the one are in the other, wherever a tidy or a hand has put them since */
 export const sharedBy = (one: Canvas, other: Canvas) =>
   [ ...one ].filter(([ id, part ]) => {
     const there = other.get(id);
 
-    return there !== undefined && jsonOf(id, there) === jsonOf(id, part);
+    return there !== undefined && meantBy(id, there) === meantBy(id, part);
   }).length;
 
+/** which part it is, and what it says */
+const meantBy = (id: string, part: CanvasPart) =>
+  JSON.stringify(
+    isArrow(part)
+      ? [ part.from, part.to, part.text ]
+      : [ part.text, 'board' in part ? part.board : id ],
+  );
+
 export const isSameDrawing = (one: Canvas, other: Canvas) =>
-  one.size === other.size && sharedBy(one, other) === one.size;
+  one.size === other.size &&
+  [ ...one ].every(([ id, part ]) => {
+    const there = other.get(id);
+
+    return there !== undefined && jsonOf(id, there) === jsonOf(id, part);
+  });
+
+/** a drawing was read or edited there; a picture taken late can leave the folder alone */
+export const isStore = (dir: string) =>
+  [ LAST, 'edits.jsonl', COMMENTS ].some((name) => existsSync(join(dir, name)));
 
 export const commentsIn = async (dir: string) =>
-  (await readLog(join(dir, 'comments.jsonl'))).messages.filter(
+  (await readLog(join(dir, COMMENTS))).messages.filter(
     ({ kind }) => kind === 'open',
   ).length;
+
+/** asked right before a move, with nothing run in between: one may have been written while the rest was looked at */
+export const hasComments = (dir: string) => {
+  const file = join(dir, COMMENTS);
+
+  return (
+    existsSync(file) && readFileSync(file, 'utf8').includes('"kind":"open"')
+  );
+};
 
 /** the names there are stores of */
 export const storesIn = (dir: string) => {
@@ -67,4 +99,6 @@ export const moveStore = (from: string, to: string, isThere: boolean) => {
   renameSync(aside, join(to, 'before-join', `${ Date.now() }`));
 };
 
+const LAST = 'last.canvas.json';
+const COMMENTS = 'comments.jsonl';
 const textAt = (path: string) => readFile(path, 'utf8').catch(() => undefined);

@@ -4,3 +4,22 @@ export const oneLine = (words: string, most: number) => {
 
   return line.length > most ? `${ line.slice(0, most).trimEnd() }…` : line;
 };
+
+/** the old words and the new ones, each cut to where they part: two long ones that begin alike would read the same */
+export const whereTheyPart = (
+  then: string,
+  now: string,
+  most: number,
+): [string, string] => {
+  const both = [ then, now ].map((words) => oneLine(words, Infinity));
+  const [ one = '', other = '' ] = both;
+  let same = 0;
+
+  while (same < one.length && one[ same ] === other[ same ]) same += 1;
+  const isLong = both.some((words) => words.length > most);
+  const from = isLong ? one.lastIndexOf(' ', same - most / 4) + 1 : 0;
+  const cut = (words: string) =>
+    `${ from > 0 ? '…' : '' }${ oneLine(words.slice(from), most) }`;
+
+  return [ cut(one), cut(other) ];
+};

@@ -311,10 +311,14 @@ it('says what its element said then while it says something else, and nothing of
     );
     const [ comment ] = (await readJob(job)).comments;
 
-    return [ comment?.place.is, comment?.saidThen ];
+    return [ comment?.place.is, comment?.saidThen, comment?.saysNow ];
   };
-  expect(await saidNow('Play it all')).toEqual([ 'here', undefined ]);
-  expect(await saidNow('Play it now')).toEqual([ 'here', 'Play it all' ]);
+  expect(await saidNow('Play it all')).toEqual([ 'here', undefined, undefined ]);
+  expect(await saidNow('Play it now')).toEqual([
+    'here',
+    'Play it all',
+    'Play it now',
+  ]);
   expect((await saidNow('Play it {{when}}'))[ 1 ]).toBeUndefined();
 });
 

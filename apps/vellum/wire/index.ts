@@ -70,6 +70,7 @@ export {
   printedBody,
   sayMaybeOn,
   sayPlace,
+  saySaidThen,
   sayTwin,
   spokenPlace,
   spotMoved,

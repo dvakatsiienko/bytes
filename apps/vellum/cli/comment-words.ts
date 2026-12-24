@@ -4,6 +4,7 @@ import {
   oneLine,
   sayMaybeOn,
   sayPlace,
+  saySaidThen,
   sayTwin,
 } from '../wire/index.ts';
 import { clockOf, indent, shellWord } from './words.ts';
@@ -23,6 +24,7 @@ export const describeComment = (comment: CommentView, reader?: string) => {
     number,
     place,
     saidThen,
+    saysNow = '',
     spot,
     state,
     turn,
@@ -73,9 +75,7 @@ export const describeComment = (comment: CommentView, reader?: string) => {
     ...(twinOf === undefined ? [] : [ `  ${ sayTwin(twinOf) }` ]),
     ...(saidThen === undefined
       ? []
-      : [
-          `  ${ saidThen === '' ? 'it had no words then' : `it said «${ oneLine(saidThen, MOST_NAME) }» then` }`,
-        ]),
+      : [ `  ${ saySaidThen(saidThen, saysNow, spot === undefined, MOST_NAME) }` ]),
     ...(adrift && place.is !== 'moved'
       ? [
           `  the drawing changed since: it stood nearest to ${ adrift.part }, «${ oneLine(adrift.spoken, MOST_NAME) }», which is gone`,

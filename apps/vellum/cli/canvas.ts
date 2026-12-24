@@ -247,7 +247,7 @@ const sayLost = async (name: string) => {
 
   for (const { comments, name: was, repo } of lost)
     console.log(
-      `${ was } in ${ repo } has ${ countOfComments(comments) } and no file any more. if ${ name } is that drawing, renamed: ${ CANVAS } ${ name } join ${ was }`,
+      `${ was } in ${ repo } has ${ countOfComments(comments) } and no file any more. if ${ name } is that drawing, renamed or moved: ${ CANVAS } ${ name } join ${ was }`,
     );
 };
 const countOfComments = (count: number) =>

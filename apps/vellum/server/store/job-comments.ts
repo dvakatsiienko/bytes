@@ -11,7 +11,14 @@ import type {
   Part,
   Written,
 } from '../../wire/index.ts';
-import { DESIGNER, DIMA, partsIn, signsOf, viewOf } from '../../wire/index.ts';
+import {
+  addressOf,
+  DESIGNER,
+  DIMA,
+  partsIn,
+  signsOf,
+  viewOf,
+} from '../../wire/index.ts';
 import {
   claimComments,
   commentPictureIn,
@@ -205,14 +212,15 @@ const withPlaces = (
     finders.set(board, find);
 
     const found = find(address);
+    const view = { ...viewOf(comment, now), place: placeOf(found) };
+    if (!('element' in found && saysAnother(found.element, address)))
+      return view;
+    const today = addressOf(found.element);
 
     return {
-      ...viewOf(comment, now),
-      place: placeOf(found),
-      saidThen:
-        'element' in found && saysAnother(found.element, address)
-          ? (address.spoken ?? address.text)
-          : undefined,
+      ...view,
+      saidThen: address.spoken ?? address.text,
+      saysNow:  today.spoken ?? today.text,
     };
   });
 };

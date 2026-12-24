@@ -18,6 +18,7 @@ import {
   commentsPath,
   isSaidOn,
   sayMaybeOn,
+  saySaidThen,
   sayTwin,
 } from '../../wire/index.ts';
 import { timeOf } from '@/clock';
@@ -197,7 +198,16 @@ export const Comment = (props: CommentProps) => {
           />
           { isMoved ? <MovedNote comment = { comment } /> : null }
           { comment.saidThen === undefined || isMoved ? null : (
-            <SaidThen text = { comment.saidThen } />
+            <p
+              data-said-then
+              className = 'text-sm wrap-break-word text-muted-foreground'>
+              { saySaidThen(
+                plainWords(comment.saidThen),
+                plainWords(comment.saysNow ?? ''),
+                !comment.spot,
+                160,
+              ) }
+            </p>
           ) }
           { comment.adrift && !isMoved ? (
             <p
@@ -301,17 +311,6 @@ const AskName = (props: {
 
 /** the words of a part among ours */
 const quoted = (words: string) => `«${ plainWords(words).slice(0, 160) }»`;
-
-/** it says something else today, and what he wrote was about the words it had */
-const SaidThen = (props: { text: string }) => {
-  return (
-    <p data-said-then className = 'text-sm wrap-break-word text-muted-foreground'>
-      { props.text === ''
-        ? 'it had no words then'
-        : `it said ${ quoted(props.text) } then` }
-    </p>
-  );
-};
 
 /** the element is gone: what it was about is still said, in words */
 const MovedNote = (props: { comment: CommentView }) => {

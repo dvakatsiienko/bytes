@@ -699,6 +699,7 @@ const laid = (comment: CommentView, act: (now: Comment) => boolean) => {
     number,
     place,
     saidThen,
+    saysNow,
     spot,
     state,
     twinOf,
@@ -727,6 +728,7 @@ const laid = (comment: CommentView, act: (now: Comment) => boolean) => {
     fold: { ...view.fold, words: view.words },
     place,
     saidThen,
+    saysNow,
   };
 };
 

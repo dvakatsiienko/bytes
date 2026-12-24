@@ -13,7 +13,9 @@ import type { ShapeOf } from './canvas-store.ts';
 import {
   commentsIn,
   drawnIn,
+  hasComments,
   isSameDrawing,
+  isStore,
   lastIn,
   moveStore,
   sharedBy,
@@ -55,7 +57,7 @@ export const openCanvases = ({
   };
   const openAnew = async ({ path, repo }: Repo, name: string) => {
     const file = fileIn(path, name);
-    if (!existsSync(dirOf(repo, name))) await takeMoved({ path, repo }, name);
+    if (!isStore(dirOf(repo, name))) await takeMoved({ path, repo }, name);
     const store = createCanvasStore({
       dir:    dirOf(repo, name),
       file,
@@ -101,7 +103,9 @@ export const openCanvases = ({
   };
   /** git took its file to another repo: the very same drawing by the same name, so its edits and comments come along */
   const takeMoved = async (place: Repo, name: string) => {
-    const drawn = await drawnIn(fileIn(place.path, name));
+    const file = fileIn(place.path, name);
+    // through a link it would be compared with whatever the link names, the lost drawing itself too
+    const drawn = isLinked(place.path, file) ? undefined : await drawnIn(file);
     if (!drawn) return;
     const from: Lost[] = [];
 
@@ -112,7 +116,8 @@ export const openCanvases = ({
     const [ store, ...others ] = from;
     if (!store || others.length > 0) return;
     await letGo(store, name);
-    moveStore(store.dir, dirOf(place.repo, name), false);
+    const dir = dirOf(place.repo, name);
+    if (!isLinked(place.path, file)) moveStore(store.dir, dir, existsSync(dir));
   };
   /** the drawings with comments and no file that this one may have been, for somebody to say so: a guess joins nothing */
   const lostFor = async ({ name, repo, store }: Canvas) => {
@@ -136,17 +141,24 @@ export const openCanvases = ({
   ): Promise<LostDrawing | { why: string }> => {
     const { name, repo } = canvas;
     const own = await commentsIn(dirOf(repo, name));
-    if (own > 0)
-      return {
-        why: `${ name } has comments of its own, so nothing is joined to it`,
-      };
-    const [ there ] = inRepos(was);
+    const hasItsOwn = {
+      why: `${ name } has comments of its own, so nothing is joined to it`,
+    };
+    if (own > 0) return hasItsOwn;
+    // one that went to the other repo has the same name there
+    const there = inRepos(was).find((one) => was !== name || one.repo !== repo);
     if (there)
       return {
         why: `${ was } has its file still, in ${ there.repo }: it is another drawing`,
       };
     const [ store, ...others ] = withNoFile().filter((one) => one.name === was);
-    if (!store) return { why: `there never was a drawing ${ was } here` };
+    if (!store)
+      return {
+        why:
+          was === name
+            ? `${ was } is this very drawing`
+            : `there never was a drawing ${ was } here`,
+      };
     if (others.length > 0)
       return {
         why: `there were two drawings ${ was }, in ${ [ store, ...others ].map((one) => one.repo).join(' and in ') }: nobody can tell which is meant`,
@@ -156,6 +168,7 @@ export const openCanvases = ({
     await letGo(store, was);
     await letGo(place, name);
     const dir = dirOf(repo, name);
+    if (hasComments(dir)) return hasItsOwn;
     moveStore(store.dir, dir, existsSync(dir));
 
     return { comments, name: was, repo: store.repo };

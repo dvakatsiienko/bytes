@@ -271,6 +271,12 @@ describe('a comment on a numbered board', () => {
       'moved: it is gone, or the one that looks like it$',
     ],
     [
+      'is moved, and told by its new words, when only they changed in its place',
+      list(...lines),
+      list(react, '<li n7>Swift now</li>', vite),
+      'moved: it is gone, or says «Swift now» now$',
+    ],
+    [
       'is gone when nothing there looks like it',
       list(...lines),
       list(react, vite),

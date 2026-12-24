@@ -558,6 +558,38 @@ it('takes what was said and done along when git moves a drawing to the other rep
   expect(await commentsOn('goes')).toBe(1);
 });
 
+it('asks about a drawing that changed on its way to the other repo, and joins it there under the same name', async () => {
+  await drawnAndSaid('moves');
+  const [ here, there ] = [ fileOf('moves'), fileOf('moves', 'bytes') ];
+  git(here, there);
+  writeFileSync(there, readFileSync(there, 'utf8').replace('240', '260'));
+  expect(await commentsOn('moves')).toBe(0);
+  const lost = { comments: 1, name: 'moves', repo: 'frame' };
+  expect(await lostFor('moves')).toEqual([ lost ]);
+  const join_ = async () =>
+    (await call(canvasApi('moves', 'join'), { was: 'moves' })).said;
+  expect(await join_()).toEqual(lost);
+  expect(await commentsOn('moves')).toBe(1);
+  // a picture taken late makes the old folder again: that is no store, and the way back is open
+  mkdirSync(join(root, 'data/canvases/frame/moves/boards'), {
+    recursive: true,
+  });
+  git(there, here);
+  expect(await commentsOn('moves')).toBe(1);
+});
+
+it('takes no comments along through a link to the drawing they are on', async () => {
+  await drawnAndSaid('held');
+  const kept = join(root, 'data/canvases/frame/held');
+  git(fileOf('held'), join(root, 'held'));
+  symlinkSync(join(kept, 'last.canvas.json'), fileOf('held', 'bytes'));
+  await call(canvasApi('held'));
+  expect(existsSync(join(kept, 'comments.jsonl'))).toBe(true);
+  git(fileOf('held', 'bytes'), join(root, 'link'));
+  git(join(root, 'held'), fileOf('held'));
+  expect(await commentsOn('held')).toBe(1);
+});
+
 it('says which drawing a renamed one may have been, and joins the two when it is told so', async () => {
   await drawnAndSaid('was');
   const join_ = async (name: string, was: string) =>
@@ -572,7 +604,15 @@ it('says which drawing a renamed one may have been, and joins the two when it is
   expect(await lostFor('other')).toEqual([]);
   const lost = [{ comments: 1, name: 'was', repo: 'frame' }];
   expect(await lostFor('renamed')).toEqual(lost);
-  // the one who renamed it went on with it
+  // the one who renamed it went on with it, and put its parts elsewhere
+  await call(canvasApi('renamed', 'edit'), {
+    at:   [ 40, 400 ],
+    by:   'clio',
+    does: 'move',
+    id:   'elsewhere',
+    part: 'b1',
+  });
+  expect(await lostFor('renamed')).toEqual(lost);
   await call(canvasApi('renamed', 'edit'), {
     by:   'clio',
     does: 'add',
