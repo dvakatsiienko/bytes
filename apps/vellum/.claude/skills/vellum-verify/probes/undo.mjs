@@ -189,24 +189,23 @@ check(
 type('make it calm');
 key('Enter');
 key('Escape');
-const mine = (
-  await until(view, ({ comments }) => comments.length === 4)
-).comments.find(({ words }) => words[ 0 ].by === 'dima');
-move(`/comment/${ mine?.number }`);
+const own = async () =>
+  (await view()).comments.find(({ words }) => words[ 0 ].by === 'dima');
+const { number: his } = (await until(own, Boolean)) ?? {};
+move(`/comment/${ his }`);
 await rest(500);
 key('r');
-key('r');
-const whys = await until(offers, ({ length }) => length > 0);
+const settled = await until(own, (one) => one?.state === 'resolved');
+move(`/comment/${ his }`);
+await rest(500);
+await pressButton('reopen');
+const mine = await until(own, (one) => one?.state === 'open');
 check(
-  '`r` on his own comment that nobody answered says once why it stays, and what he can do',
-  whys.length === 1 &&
-    whys[ 0 ].startsWith(`#${ mine?.number } waits for an agent’s answer`) &&
-    whys[ 0 ].includes('«take back»') &&
-    (await view()).comments.find(({ number }) => number === mine?.number)
-      ?.state === 'open',
-  whys,
+  '`r` settles his own comment that nobody answered, and «reopen» has it back, his to take back',
+  settled?.state === 'resolved' && mine?.state === 'open' && mine.canRemove,
+  settled,
+  mine,
 );
-await pressButton('ok');
 await pressButton('take back');
 await until(view, ({ comments }) => comments.length === 3);
 // the ids of the lines that took it away and gave it back are no part of how it stands

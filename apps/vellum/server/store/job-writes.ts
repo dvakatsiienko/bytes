@@ -101,7 +101,7 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
   const moved = await movedOnDisk(jobDir, asks, before);
   if (moved.has(input.id))
     throw new InputError(
-      `${ input.id }'s target moved: it is locked until the designer re-pins it`,
+      `${ input.id }'s spot is gone: it is locked until the designer marks it anew`,
     );
 
   if (input.pick !== null || input.isReady !== undefined)
@@ -381,7 +381,7 @@ export const reopenAsk = (jobDir: string, input: ReopenInput) =>
     if (heardIn(log, key)) return;
     if ((await movedOnDisk(jobDir, asks, log)).has(id))
       throw new InputError(
-        `${ id }'s target moved: it is locked until the designer re-pins it`,
+        `${ id }'s spot is gone: it is locked until the designer marks it anew`,
       );
     const ask = asks.asks.find((candidate) => candidate.id === id);
     if (!ask || [ 'cleared', 'open' ].includes(askStateOf(ask, asks, log)))

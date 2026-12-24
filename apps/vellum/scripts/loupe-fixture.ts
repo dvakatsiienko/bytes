@@ -12,7 +12,7 @@ const usage = `loupe:fixture [<take project dir>] — the test job, made from re
 
   copies a studio take's boards into fixtures/speak/boards (gitignored) and plants the pins
   fixtures/speak/asks.json points at: ask-1 and ask-2 get an element, ask-3 gets none, so it
-  reads «target moved». the studio files are never touched. it also clears replies/, so
+  says that its spot is gone. the studio files are never touched. it also clears replies/, so
   every run starts from three open asks.
 
   default dir: ~/projects/studio/jobs/speak/takes/merge/project`;

@@ -399,7 +399,7 @@ try {
 
   const { arrival, unsent } = await view();
   const fresh = await look();
-  const isPressed = await pressButton('call an agent');
+  const isPressed = await pressButton('wake an agent');
   const sent = await until(view, (seen) => seen.unsent === 0);
   const missed = await until(look, ({ list }) => list?.includes('called at'));
   // by the list, with no `wait`: that is how most agents read

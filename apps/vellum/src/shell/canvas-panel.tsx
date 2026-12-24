@@ -5,7 +5,7 @@ import type { CanvasView } from '../../wire/index.ts';
 import { Arrival } from '@/arrival';
 import type { CommentHome, useWriteComment } from '@/comments';
 import { CommentPanel, needsYou, useUntickedWords } from '@/comments';
-import { pressSend, UnsavedPresses } from '@/outbox';
+import { pressSend, UnsavedPresses, WAKE } from '@/outbox';
 import { FoldButton } from '@/shell/fold';
 import { UndoLines } from '@/undo';
 
@@ -129,8 +129,8 @@ const CallBar = (
         disabled = { props.unsent === 0 && !props.unsentDrawn }
         title = { hint }
         variant = 'ghost'
-        onClick = { () => pressSend(name, 'call an agent') }>
-        call an agent
+        onClick = { () => pressSend(name, WAKE) }>
+        { WAKE }
       </Button>
       <span className = 'sr-only' id = { hintId }>
         { hint }

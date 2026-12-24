@@ -128,7 +128,7 @@ ab('set', 'viewport', '1440', '900');
 
 const gone = async () => {
   await say('dima', comment('one'), comment('two'), comment('three'));
-  // one with no answer yet has nothing to resolve
+  // one of his own has «settle» in place of «resolve»
   await write('comments/read', { by: 'clio' });
   await say(
     'clio',
@@ -147,9 +147,9 @@ const gone = async () => {
   await at('/ask/2');
   key('Enter');
   await at('/comment/1');
-  // one that opened by itself takes no «resolve» in its first moment
+  // one that opened by itself takes no «settle» in its first moment
   await rest(500);
-  await pressButton('resolve');
+  await pressButton('settle');
   await at('/comment/3');
   await pressButton('take back');
   const count = await until(unsaved, (many) => many === 4);
@@ -290,7 +290,7 @@ const gone = async () => {
   await at('/comment/2');
   ab('focus', '[data-line]');
   type('heard once');
-  await pressButton('resolve');
+  await pressButton('settle');
   await rest(300);
 
   for (let tries = 0; allSaved() > 0 && tries < 40; tries += 1) await rest(300);
@@ -417,7 +417,7 @@ const hung = async () => {
   await at('/comment/1');
   ab('focus', '[data-line]');
   type('done, thanks');
-  await pressButton('resolve');
+  await pressButton('settle');
   await at('/comment/2');
   ab('focus', '[data-line]');
   type('a word of mine');

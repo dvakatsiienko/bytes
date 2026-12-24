@@ -125,7 +125,7 @@ case "${1:-}" in
     agent-browser wait '[data-ring="ask-2"]' >/dev/null
     sleep 1.5
     js kept >/dev/null
-    # the fixture holds 3 asks; ask-3's target moved, so it is locked and left out of every count
+    # the fixture holds 3 asks; ask-3's spot is gone, so it is locked and left out of every count
     [ "$(title)" = '(2) speak · vellum' ] && [ "$(js favicon)" = 2 ] \
       && pass 'the open count: 2 live open asks (the moved one locked) → (2) speak · vellum, favicon 2' \
       || fail 'the open count' "title «$(title)», favicon «$(js favicon)»"
@@ -165,8 +165,8 @@ case "${1:-}" in
     go '/speak/ask/3'
     sleep 0.6
     moved=$(js framed)
-    agent-browser get text aside | grep -q 'the designer has to pin it again' && [ "${moved}" = 'whole admin-900 no-ring' ] \
-      && pass 'a moved target says so: «the designer has to pin it again», the whole board framed, no ring' \
+    agent-browser get text aside | grep -q 'the designer marks it anew' && [ "${moved}" = 'whole admin-900 no-ring' ] \
+      && pass 'a moved target says so: «the designer marks it anew», the whole board framed, no ring' \
       || fail 'a moved target says so' "${moved}"
 
     # 🧭 picking and ticking — Enter takes the recommendation and ticks it, 2 picks option 2, Enter ticks that
@@ -214,12 +214,12 @@ case "${1:-}" in
     # 🧭 an ask's life is visible — a mark means the version handed over, so the staged notes go out first
     refused=$(cd "${app}" && node cli/vellum.ts mark "${job}" ask-2 seen 2>&1)
     sleep 1
-    covered=$(agent-browser get text aside | grep -c 'read by the designer')
+    covered=$(agent-browser get text aside | grep -q 'the designer has it' && echo 1 || echo 0)
     key Enter
     sleep 1
     (cd "${app}" && node cli/vellum.ts mark "${job}" ask-2 seen >/dev/null)
     sleep 1
-    seen=$(agent-browser get text aside | grep -c 'read by the designer')
+    seen=$(agent-browser get text aside | grep -q 'the designer has it' && echo 1 || echo 0)
     (cd "${app}" && node cli/vellum.ts mark "${job}" ask-2 applied v1.20 >/dev/null)
     sleep 1
     href=$(js applied)
@@ -728,7 +728,7 @@ case "${1:-}" in
     exit $((fails > 0))
     ;;
 
-  settled | asking | comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | edit | full | words | locked | two-hands | told | agents | sitting)
+  settled | asking | comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | edit | full | words | locked | two-hands | told | agents | sitting | texts)
     port=${2:?port}
     probe=$1
     more=("${@:3}")

@@ -8,6 +8,8 @@ import type { Press } from '@/outbox/outbox.ts';
 export const outbox = createOutbox();
 
 export const addPress = outbox.add;
+/** what a send is called on a drawing, wherever it can be pressed */
+export const WAKE = 'wake an agent';
 /** hands over all he said there until now */
 export const pressSend = (home: string, says: string, isOfHold?: true) => {
   const id = crypto.randomUUID();

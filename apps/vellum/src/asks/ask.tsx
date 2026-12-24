@@ -5,6 +5,7 @@ import { CheckIcon, MapPinOffIcon } from 'lucide-react';
 
 import type { BoardView } from '../../wire/index.ts';
 import { boardPath, commentPath } from '../../wire/index.ts';
+import { HAS_IT, NOT_READ } from '@/arrival';
 import { AskLink } from '@/asks/ask-link';
 import { isLocked, isOwnAnswer, isSent } from '@/asks/ask-order.ts';
 import { reopenAsk } from '@/asks/client.ts';
@@ -79,10 +80,10 @@ export const Ask = (props: AskProps) => {
         return props.ask.stand === 'ready' ? (
           <span>ready: it goes with the next send</span>
         ) : (
-          <span>sent</span>
+          <span>{ NOT_READ }</span>
         );
       case 'read':
-        return <span>read by the designer</span>;
+        return <span>{ HAS_IT }</span>;
       case 'applied':
         return (
           <span>
@@ -117,9 +118,8 @@ export const Ask = (props: AskProps) => {
           <MapPinOffIcon aria-hidden className = 'mt-0.5 size-4 shrink-0' />
           { props.board ? (
             <span>
-              <span className = 'font-medium'>target moved</span>: the pinned
-              element is gone from this board's current version, so the designer
-              has to pin it again. You can answer below meanwhile
+              <span className = 'font-medium'>its spot is gone</span>, the
+              designer marks it anew. You can answer below meanwhile
             </span>
           ) : (
             <span>

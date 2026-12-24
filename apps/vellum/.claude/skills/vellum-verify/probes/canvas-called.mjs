@@ -1,6 +1,6 @@
 /**
  * He tells the agents what he drew: `node canvas-called.mjs <port>`. Two of them wait by the command; he draws, takes one back,
- * rewords another and throws one away, all by the mouse and keys, an agent edits meanwhile, and he presses «call an agent», then
+ * rewords another and throws one away, all by the mouse and keys, an agent edits meanwhile, and he presses «wake an agent», then
  * again with nothing new. In its own temp folder. Exit 1 on a miss.
  */
 import { spawn } from 'node:child_process';
@@ -50,7 +50,7 @@ const waiters = [ 'clio', 'codie' ].map((name) => {
 const button = () =>
   hand.js(() => {
     const one = [ ...document.querySelectorAll('aside button') ].find(
-      ({ innerText }) => innerText.trim() === 'call an agent',
+      ({ innerText }) => innerText.trim() === 'wake an agent',
     );
 
     return (
@@ -111,7 +111,7 @@ try {
   const now = Object.entries(await filed());
   const list = now.find(([ , { text }]) => text === 'a list')?.[ 0 ];
   const ready = await button();
-  await press('call an agent');
+  await press('wake an agent');
   await until(() => waiters.every(({ says }) => says.includes('a list')));
   const heard = waiters.map(({ says }) => says);
   const times = (text, words) => text.split(words).length - 1;
@@ -133,7 +133,7 @@ try {
   await until(async () => (await button()).isOff);
   await rest(300);
   const after = await button();
-  await press('call an agent');
+  await press('wake an agent');
   await rest(1500);
   check(
     'with nothing new the button is dim, before and after, and the line beside it says when an agent was called',
@@ -143,6 +143,65 @@ try {
       /called at \d\d:\d\d|read by an agent/u.test(after.says) &&
       waiters.every(({ says }, index) => says === heard[ index ]),
     { after, before, ready },
+  );
+
+  // he ticks what an agent asks: the words that say where it is have the button beside them
+  await room.call('/map/comments', {
+    by:     'clio',
+    writes: [
+      {
+        asks: { pick: 'keep it' },
+        id:   'asks-1',
+        kind: 'open',
+        spot: { part: id('an old one') },
+        text: 'keep the old one?',
+      },
+    ],
+  });
+  await open('/comment/1');
+  await until(() =>
+    hand.js(() => document.querySelector('[data-resolve]') !== null),
+  );
+  await rest(500);
+  const inComment = () =>
+    hand.js(() => {
+      const one = document.querySelector('[data-comment="1"]');
+      const wake = [ ...one.querySelectorAll('button') ].find(
+        ({ innerText }) => innerText.trim() === 'wake an agent',
+      );
+
+      return {
+        isOff:    wake?.disabled,
+        isThere:  wake !== undefined,
+        standing: one.querySelector('[data-standing]')?.innerText,
+        whole:    one.innerText,
+      };
+    });
+  const asked = await inComment();
+
+  // both were woken already, and their answer to that is their own: they are gone, so nobody reads the tick by itself
+  for (const { child } of waiters) child.kill();
+  await rest(300);
+  await tap('Enter');
+  await until(async () => (await inComment()).isThere);
+  const ticked = await inComment();
+  await hand.js(() =>
+    [ ...document.querySelectorAll('[data-comment="1"] button') ]
+      .find(({ innerText }) => innerText.trim() === 'wake an agent')
+      .click(),
+  );
+  await until(async () => (await inComment()).isOff);
+  const woken = await inComment();
+  check(
+    'a tick on a drawing says «ticked, not read yet», with «wake an agent» beside it, which rests once pressed',
+    !asked.isThere &&
+      ticked.standing === 'ticked, not read yet' &&
+      !ticked.isOff &&
+      !/ready|call an agent/u.test(ticked.whole) &&
+      woken.isOff,
+    asked,
+    ticked,
+    woken,
   );
 } finally {
   for (const { child } of waiters) child.kill();

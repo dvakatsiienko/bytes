@@ -160,11 +160,11 @@ A comment with a word or an act of dima's that no handover carried and no agent 
 _Avoid_: unread, pending
 
 **Standing**:
-Where dima's last word on a comment is, in a word or two on its row: not sent, sent, read by the designer, clio is on it, waiting for clio. Nothing stands there once it is his turn.
+Where dima's last word on a comment is, in a word or two on its row: not sent; sent, not read yet; the designer has it; clio is on it; waiting for clio. Nothing stands there once it is his turn.
 _Avoid_: state, status
 
 **Listening**:
-A `wait` of the job or the canvas runs right now, so a handover reaches its agent within seconds; on a canvas dima makes one with «call an agent». With none the page says «nobody listens now», or «saved» once it is sent, and the next `wait` gets it at its start.
+A `wait` of the job or the canvas runs right now, so a handover reaches its agent within seconds; on a canvas dima makes one with «wake an agent». With none the page says «nobody listens now», or «saved» once it is sent, and the next `wait` gets it at its start.
 _Avoid_: online, connected
 
 **Needs you**:

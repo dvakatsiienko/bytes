@@ -4,6 +4,7 @@ export {
   lookAgain,
   outboxNow,
   pressSend,
+  WAKE,
   throwAway,
   throwAwayStopped,
   useOutbox,

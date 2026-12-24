@@ -102,7 +102,7 @@ export const Keys = (props: { shows: 'asks' | 'canvas' | 'comments' }) => {
               <dt>
                 <Kbd>r</Kbd>
               </dt>
-              <dd>resolve</dd>
+              <dd>settle your own, resolve an agent’s</dd>
             </>
           ) : null }
           { props.shows === 'canvas' ? null : (
@@ -221,7 +221,7 @@ const CanvasKeys = () => {
       <dt className = 'flex items-center gap-1.5'>
         <Kbd>shift</Kbd> <Kbd>r</Kbd>
       </dt>
-      <dd>resolve the open one</dd>
+      <dd>settle your own comment, resolve an agent’s</dd>
     </>
   );
 };

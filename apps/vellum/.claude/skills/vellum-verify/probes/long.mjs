@@ -69,7 +69,8 @@ const printed = async () => {
 const unfolded = (text) =>
   text
     .replaceAll(/^(?:part \d+ of \d+|\(the one above goes on\))\n/gm, '')
-    .replaceAll('\\\n', '');
+    // what goes on stands four spaces further in than the line it is of
+    .replaceAll(/\\\n {6,8}/g, '');
 const isWhole = (some) =>
   some.every(
     (print) =>

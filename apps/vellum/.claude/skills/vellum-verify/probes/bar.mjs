@@ -110,18 +110,18 @@ await pressButton('send 1 comment');
 stands.push(
   await until(
     () => standing(1),
-    (word) => word === 'sent',
+    (word) => word === 'sent, not read yet',
   ),
 );
 waiter.kill('SIGCONT');
 stands.push(
   await until(
     () => standing(1),
-    (word) => word.startsWith('read'),
+    (word) => word === 'the designer has it',
   ),
 );
 const arrived = await until(words, (text) =>
-  text.includes('read by the designer at'),
+  text.includes('the designer has it since'),
 );
 vellum('', 'comments', job, 'claim', '--as', 'clio');
 stands.push(
@@ -131,8 +131,9 @@ stands.push(
   ),
 );
 check(
-  'a comment says where it stands: not sent, sent, read by the designer, clio is on it',
-  stands.join('|') === 'not sent|sent|read by the designer|clio is on it',
+  'a comment says where it stands: not sent; sent, not read yet; the designer has it; clio is on it',
+  stands.join('|') ===
+    'not sent|sent, not read yet|the designer has it|clio is on it',
   stands,
 );
 
@@ -171,7 +172,7 @@ const waits = standing(3);
 const list = vellum('', 'comments', job, '--as', 'clio');
 const read = await until(
   () => standing(3),
-  (word) => word.startsWith('read'),
+  (word) => word === 'the designer has it',
 );
 check(
   'his answer to clio waits for clio, and no send takes it; the designer is told what clio answered; her own list has it first',
@@ -191,12 +192,12 @@ await write('answer', { id: 'ask-1', isReady: true, note: '', pick: 0 });
 await write('send', { key: randomUUID() });
 await at('');
 const partly = await until(words, (text) =>
-  /read by the designer at [\d:]+, 1 still open/.test(text),
+  /the designer has it since [\d:]+, 1 still open/.test(text),
 );
 check(
   'the bar says that a send arrived: the comments under the comments, some of the answers while an ask is still open',
-  arrived.includes('read by the designer at') &&
-    /read by the designer at [\d:]+, 1 still open/.test(partly),
+  arrived.includes('the designer has it since') &&
+    /the designer has it since [\d:]+, 1 still open/.test(partly),
   arrived.slice(-160),
   partly.slice(-160),
 );

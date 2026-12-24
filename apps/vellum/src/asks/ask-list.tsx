@@ -4,6 +4,7 @@ import { CheckIcon } from 'lucide-react';
 
 import type { AskView, JobView } from '../../wire/index.ts';
 import { answeredIn, askPath } from '../../wire/index.ts';
+import { HAS_IT, NOT_READ } from '@/arrival';
 import { Ask } from '@/asks/ask';
 import { AskLink } from '@/asks/ask-link';
 import {
@@ -37,7 +38,7 @@ import { handleRowClick, useInSight } from '@/nav';
 import { isPressed } from '@/outbox';
 import { useLateWords } from '@/tick';
 import { offerUndo } from '@/undo';
-import { beginsWithLink, LinkedWords, plainWords } from '@/words';
+import { LinkedWords, plainWords } from '@/words';
 
 /**
  * The round's asks, one open at a time. A question is text to read, copy or have
@@ -118,8 +119,8 @@ export const AskList = (props: AskListProps) => {
           <span
             className = { cn(
               !isBrief && 'ml-auto',
-              // the mark says these three already
-              [ 'answered, sent', 'open', 'ready' ].includes(word) && 'sr-only',
+              // the mark says these already, and the open one says who has it below
+              [ HAS_IT, NOT_READ, 'open', 'ready' ].includes(word) && 'sr-only',
               ask.state === 'open' &&
                 hasChoice(ask) &&
                 'font-medium text-foreground',
@@ -146,10 +147,9 @@ export const AskList = (props: AskListProps) => {
           className = { cn(
             'select-text',
             isBrief
-              ? 'min-w-6 flex-1 truncate text-muted-foreground'
+              ? // at least half of the row is the question's, its own edge taken in
+                'min-w-[calc(50%+7px)] flex-1 truncate text-muted-foreground'
               : 'px-3.5 pb-3 wrap-break-word whitespace-pre-line',
-            // cut to its first letters, an address says nothing
-            isBrief && beginsWithLink(ask.question) && 'min-w-1/3',
             isActive &&
               'text-[17px]/6 font-semibold tracking-[-0.01em] text-pretty',
             !(isActive || isBrief) && 'pl-8.5 text-sm',
@@ -162,8 +162,9 @@ export const AskList = (props: AskListProps) => {
         </p>
         { isBrief ? (
           <span
-            className = 'min-w-0 text-right font-medium wrap-break-word select-text'
-            title = { `${ word }: ${ saidOf(ask) }` }>
+            data-said
+            className = 'min-w-0 truncate text-right font-medium select-text'
+            title = { `${ word }: ${ saidOf(ask) }${ notedOf(ask) }` }>
             { plainWords(saidOf(ask)) }
             <span className = 'font-normal text-muted-foreground'>
               { notedOf(ask) }
@@ -292,17 +293,17 @@ const wordOf = (
     return `you answered in ${ said.map((number) => `#${ number }`).join(', ') }`;
   if (ask.isMoved && ask.state === 'open')
     return hasBoard
-      ? 'the designer has to pin it again'
+      ? 'its spot is gone, the designer marks it anew'
       : 'the designer took its board away';
   if (isRepicked(ask)) return 'changed, not ticked';
   if (isTakenBack) return 'taken back, not sent';
 
   return {
-    answered: ask.stand === 'ready' ? 'ready' : 'answered, sent',
+    answered: ask.stand === 'ready' ? 'ready' : NOT_READ,
     applied:  `applied in ${ ask.applied?.in }`,
     cleared:  'cleared',
     open:     hasChoice(ask) ? 'picked, not ticked' : 'open',
-    read:     'read',
+    read:     HAS_IT,
   }[ ask.state ];
 };
 

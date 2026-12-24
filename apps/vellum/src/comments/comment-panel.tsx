@@ -172,12 +172,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
     else if (!isSent(now)) answerAsk(open, 'off', false);
   };
   const pressResolve = () => {
-    const button = document.querySelector<HTMLElement>('[data-resolve]');
-    if (button) button.click();
-    else if (open?.canRemove && open.state === 'open')
-      offerUndo(
-        `#${ open.number } waits for an agent’s answer, so there is nothing to resolve yet. You can add to it, or «take back» all of it`,
-      );
+    document.querySelector<HTMLElement>('[data-resolve]')?.click();
   };
   const step = (direction: 1 | -1) => {
     const index = order.findIndex(({ number }) => number === openComment);

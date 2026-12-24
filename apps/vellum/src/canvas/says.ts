@@ -12,7 +12,7 @@ import type { Rect } from '@/geometry';
 
 export const titleOf = (file: Parts, id: string) => file.get(id)?.text || id;
 /** he may put as much into a level as he likes, and hears when it is more than a look takes in */
-export const fullIn = (
+const fullIn = (
   file: Parts,
   { id, in: level }: { id?: string; in: string | null | undefined },
 ) => {
