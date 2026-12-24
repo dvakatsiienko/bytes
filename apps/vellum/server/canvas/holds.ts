@@ -11,9 +11,13 @@ import type { Canvas, HoldBody } from '../../wire/index.ts';
  * section around it. It is on disk, so a server that starts anew in the middle of a drag knows it at once.
  */
 export const createHolds = (file: string, now: () => number = Date.now) => {
-  let holds = readHolds(file);
-  /** a sign can come later than the edit that ended its hold */
-  const over = new Set<string>();
+  // his page could sign to no server while there was none, so each has its time again
+  let holds: readonly Hold[] = readHolds(file).map((one) => ({
+    ...one,
+    at: now(),
+  }));
+  /** when each ended: a sign can come later than the edit that ended its hold */
+  const over = new Map<string, number>();
   // a clock that was set back keeps none for longer
   const inForce = () =>
     holds.filter(({ at }) => Math.abs(now() - at) < LASTS_MS);
@@ -23,7 +27,8 @@ export const createHolds = (file: string, now: () => number = Date.now) => {
     writeFileSync(file, JSON.stringify(holds));
   };
   const end = (key: string) => {
-    over.add(key);
+    for (const [ one, at ] of over) if (now() - at > LATE_MS) over.delete(one);
+    over.set(key, now());
     if (holds.some((one) => one.key === key))
       keep(inForce().filter((one) => one.key !== key));
   };
@@ -72,6 +77,8 @@ export const createHolds = (file: string, now: () => number = Date.now) => {
 
 /** three signs may be lost before a page that went away lets go */
 const LASTS_MS = 15_000;
+/** no sign is so long on its way */
+const LATE_MS = 600_000;
 
 const holdLines = z.array(
   z.object({

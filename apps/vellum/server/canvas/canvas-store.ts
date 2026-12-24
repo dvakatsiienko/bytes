@@ -42,7 +42,13 @@ import {
 } from './edit-log.ts';
 import type { EditLog, NewEdit } from './edit-log.ts';
 import { createHolds } from './holds.ts';
-import { placedBy, placedSince, standsIn, touchedIn } from './touched.ts';
+import {
+  cornersIn,
+  placedBy,
+  placedSince,
+  standsIn,
+  touchedIn,
+} from './touched.ts';
 import { toldOf, whyUnseen } from './unseen.ts';
 import { createVersions } from './versions.ts';
 
@@ -490,6 +496,7 @@ export const createCanvasStore = ({
 
         return {
           broken,
+          corners:      cornersIn(drawn ?? new Map(), logged),
           drawing,
           drawn,
           isLast:       read.is !== 'good' && !newer,

@@ -136,8 +136,12 @@ it('holds a part for one page, until 15 s after its last sign', () => {
   expect(holds.sign({ key: 'one', page: 'one', part: 'b2' })).toBe(true);
   now = 28_000;
   expect(isHeld()).toBe(true);
-  // a server that starts anew
-  expect(isHeld(holdsNow())).toBe(true);
+  // a server that starts anew, later than he could sign to it: his page has its time again
+  now = 60_000;
+  const again = holdsNow();
+  expect(isHeld(again)).toBe(true);
+  now = 75_000;
+  expect(isHeld(again)).toBe(false);
   now = 29_000;
   expect(isHeld()).toBe(false);
   expect(holds.sign({ key: 'two', page: 'two', part: 'b2' })).toBe(true);

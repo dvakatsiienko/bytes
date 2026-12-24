@@ -516,6 +516,52 @@ it('keeps a drawing that was wiped before anybody read it, and names a line of i
   expect((await open().read()).broken).toEqual([ 'edits.jsonl line 1' ]);
 });
 
+it('takes his own steps back one by one, past a part he moved after a resize', async () => {
+  write(
+    '"b1": {"at":[60,80],"in":"s1","size":[120,52],"text":"one"},',
+    '"s1": {"at":[400,400],"size":[600,300],"text":"shop"},',
+  );
+  const store = open();
+  const parts = async () => (await store.read()).drawn as Canvas;
+  const states = [ await parts() ];
+  const steps = [
+    { at: [ -20, 80 ], does: 'move', in: 's1', part: 'b1' },
+    { does: 'resize', part: 's1', side: 'w', size: [ 700, 300 ] },
+    { at: [ 200, 80 ], does: 'move', in: 's1', part: 'b1' },
+    { does: 'resize', part: 's1', side: 'e', size: [ 1000, 300 ] },
+    { at: [ 800, 80 ], does: 'move', in: 's1', part: 'b1' },
+    { does: 'resize', part: 's1', side: 'e', size: [ 1200, 300 ] },
+    { does: 'resize', part: 's1', side: 'nw', size: [ 1160, 280 ] },
+  ];
+
+  for (const [ index, step ] of steps.entries()) {
+    const landed = await store.edit({
+      by: 'dima',
+      id: `step-${ index }`,
+      ...step,
+    } as CanvasEdit);
+    expect(landed.is).toBe('saved');
+    states.push(await parts());
+  }
+
+  const back = states.keys().toArray().toReversed().slice(1);
+
+  for (const [ does, order ] of [
+    [ 'undo', back ],
+    [ 'redo', states.keys().toArray().slice(1) ],
+    [ 'undo', back ],
+  ] as const)
+    for (const index of order) {
+      const landed = await store.edit({
+        by: 'dima',
+        does,
+        id: `${ does }-${ Math.random() }`.replace('.', ''),
+      });
+      expect(landed.is).toBe('saved');
+      expect(await parts()).toEqual(states[ index ]);
+    }
+});
+
 it('takes back his resize alone, with an agent at work in the section since', async () => {
   write(
     '"b1": {"at":[60,80],"in":"s1","size":[120,52],"text":"one"},',

@@ -41,7 +41,8 @@ const Landing = (props: { held: Held }) => {
   const { landing, rect } = props.held;
   const zoom = useViewportStore(({ transform }) => transform[ 2 ]);
   const far = apart(props.held);
-  if (far === 0) return null;
+  // the desk may show it larger than the section it comes from
+  if (far === 0 && landing.w === rect.w && landing.h === rect.h) return null;
   const [ from, to ] = [ rect, landing ].map(({ h, w, x, y }) => ({
     x: x + w / 2 - landing.x,
     y: y + h / 2 - landing.y,

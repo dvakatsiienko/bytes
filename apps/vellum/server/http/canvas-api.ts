@@ -82,6 +82,7 @@ export const routeCanvas = async (
     case 'GET ': {
       const {
         broken,
+        corners,
         drawing,
         drawn,
         isLast,
@@ -92,7 +93,7 @@ export const routeCanvas = async (
       } = await store.read();
 
       return send(res, 200, {
-        ...(await comments.view({ drawing, drawn })),
+        ...(await comments.view({ corners, drawing, drawn })),
         broken:  [ ...broken ],
         drawing,
         isLast,

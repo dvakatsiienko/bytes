@@ -13,7 +13,7 @@ import {
   withWrite,
 } from '../../wire/index.ts';
 import type { Outbox, Press } from '@/outbox/outbox.ts';
-import { partsWith } from '@/outbox/parts-in-force.ts';
+import { drawnWithEdits } from '@/outbox/parts-in-force.ts';
 
 /**
  * What he pressed since the server told how things stand, laid over it by the
@@ -66,12 +66,12 @@ export const commentsInForce = (
   return { comments: view.comments, count, isSending };
 };
 
-/** the parts of a canvas with every edit of his in them */
-export const partsInForce = (
-  parts: CanvasView[ 'parts' ],
+/** a canvas with every edit of his in it */
+export const drawnInForce = (
+  view: CanvasView,
   outbox: Presses,
   home: string,
-) => partsWith(parts, inForce(outbox, home));
+): CanvasView => drawnWithEdits(view, inForce(outbox, home));
 
 /** his words on their way are shown apart, as not saved yet */
 const layAll = <View extends Laid & { name: string }>(
@@ -121,8 +121,9 @@ export const landedIn = <View extends Kept>(view: View, press: Press): View => {
 
   return {
     ...now.view,
-    comments,
-    ...('parts' in view ? { parts: partsWith(view.parts, [ press ]) } : {}),
+    ...('parts' in view
+      ? drawnWithEdits({ comments, parts: view.parts }, [ press ])
+      : { comments }),
     ...('unsentComments' in view
       ? { unsentComments: countAfter(view, view.unsentComments, now) }
       : {

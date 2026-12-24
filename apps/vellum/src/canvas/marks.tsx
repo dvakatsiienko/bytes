@@ -242,10 +242,15 @@ export const LineHolder = (props: { at: Point; children: ReactNode }) => {
 };
 
 const markAt = (
-  { rects, routes, seen }: Pick<MarksProps, 'rects' | 'routes' | 'seen'>,
+  {
+    before,
+    rects,
+    routes,
+    seen,
+  }: Pick<MarksProps, 'before' | 'rects' | 'routes' | 'seen'>,
   spot: CanvasSpot,
 ): Point | undefined => {
-  if (!('part' in spot)) return pointOf(rects, seen, spot);
+  if (!('part' in spot)) return pointOf(rects, seen, spot, before);
   const route = routes.get(seen.drawnAs(spot.part));
   // past the words of an arrow, which stand by its middle
   if (route?.words)
@@ -257,6 +262,8 @@ const markAt = (
 };
 
 interface MarksProps {
+  /** the places before he took hold of a side of a section: what is said in its room stands still */
+  before:      ReadonlyMap<string, Rect> | undefined;
   comments:    readonly CommentView[];
   home:        string;
   /** it is said on what a closed level holds */

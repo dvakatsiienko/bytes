@@ -48,6 +48,15 @@ export const sayPlace = (spot: CanvasSpot) =>
     ? spot.part
     : `${ spot.at.map(Math.round).join() }${ spot.in === undefined ? '' : ` in ${ spot.in }` }`;
 
+/** the same empty spot, once the corner it is counted from went out by so much */
+export const spotMoved = (
+  spot: Extract<CanvasSpot, { at: unknown }>,
+  [ x, y ]: readonly [number, number],
+) => ({
+  ...spot,
+  at: [ spot.at[ 0 ] + x, spot.at[ 1 ] + y ] satisfies [number, number],
+});
+
 /** the same for dima, who sees no ids: «the log», «arrow from the log to you: told», «empty spot in home» */
 export const spokenPlace = (
   parts: ReadonlyMap<string, Part>,

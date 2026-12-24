@@ -8,7 +8,7 @@ import {
 } from 'react';
 import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from 'react';
 import type { ReactFlowInstance } from '@xyflow/react';
-import { Background, ConnectionMode, ReactFlow } from '@xyflow/react';
+import { Background, ConnectionMode, Position, ReactFlow } from '@xyflow/react';
 
 import {
   goneWith,
@@ -511,10 +511,14 @@ export const Drawing = (props: DrawingProps) => {
     drawing,
     drawn,
     file,
-    hand:     inHand,
-    onPut:    handlePut,
+    hand:    inHand,
+    onPut:   handlePut,
     open,
-    setHand:  setInHand,
+    setHand: (next) => {
+      // what was said of the last drop is over
+      if (next) setNote(undefined);
+      setInHand(next);
+    },
     shapes,
     toCanvas: (at) =>
       flowRef.current?.screenToFlowPosition(at, { snapToGrid: false }),
@@ -617,7 +621,14 @@ export const Drawing = (props: DrawingProps) => {
       event.target instanceof Element
         ? event.target.closest<HTMLElement>('[data-size]')?.dataset.size
         : undefined;
-    const id = side ? selected : idAt(event.target);
+    // far out its handles lie over the parts beside it: a press alone means that one
+    const under = side && partUnder(event);
+    const isBeside =
+      under &&
+      (kindOf(under) === 'section'
+        ? isLevel(file.get(under)) && !open.has(under)
+        : kindOf(under) !== 'arrow');
+    const id = side ? (isBeside ? under : selected) : idAt(event.target);
     // no move tells of it
     const shown = lookingRef.current?.shown ?? 'all';
     if (id !== ELSEWHERE) {
@@ -644,7 +655,8 @@ export const Drawing = (props: DrawingProps) => {
       !isOnFold &&
       id !== awake?.id &&
       (side !== undefined || canHold(file, open, id, isOnTitle || isOnEdge));
-    if (isHeld) hand.grip(id, event, side as Side | undefined);
+    if (isHeld)
+      hand.grip(side ? (selected ?? id) : id, event, side as Side | undefined);
     // a second finger is a pinch
     pressRef.current =
       event.button === 0 && event.isPrimary
@@ -801,6 +813,7 @@ export const Drawing = (props: DrawingProps) => {
             ],
             () => ({
               data:     { gone, image, isSelected, isTop, isUnsaved, level, part },
+              handles:  HANDLES,
               height:   rect.h,
               id,
               position: { x: rect.x, y: rect.y },
@@ -1012,6 +1025,8 @@ export const Drawing = (props: DrawingProps) => {
           nodesDraggable = { false }
           nodesFocusable = { false }
           nodeTypes = { nodeTypes }
+          // else a drag or a wheel that begins on an arrow moves nothing
+          noPanClassName = ''
           panActivationKeyCode = { null }
           panOnScrollSpeed = { 1 }
           proOptions = {{ hideAttribution: picture !== undefined }}
@@ -1026,6 +1041,7 @@ export const Drawing = (props: DrawingProps) => {
           <Background color = 'var(--desk-dot)' gap = { 22 } size = { 2.2 } />
           { talk ? (
             <Marks
+              before = { held?.resize && rects }
               comments = { talk.comments }
               home = { canvasHome(name) }
               isAway = { isAway }
@@ -1168,6 +1184,14 @@ const idAt = (target: EventTarget) => {
 
   return target.closest<HTMLElement>('[data-id]')?.dataset.id;
 };
+/** what lies under a handle */
+const partUnder = ({ clientX, clientY }: PointerEvent) => {
+  const under = document
+    .elementsFromPoint(clientX, clientY)
+    .find((one) => !one.closest('[data-size]'));
+
+  return under && idAt(under);
+};
 /** on the zoom bar or a comment's mark, say: no press on the drawing */
 const ELSEWHERE = '';
 
@@ -1203,6 +1227,10 @@ const STOPS = {
   title:  'no narrower: its title needs this room',
   words:  'no smaller: its words need this room',
 } as const satisfies Record<Stop, string>;
+/** told beforehand: a part made anew at each step of a drag has none until it is measured, and the library draws no arrow to it */
+const HANDLES = [
+  { position: Position.Top, type: 'source' as const, x: 0, y: 0 },
+];
 const NOTHING_INSIDE = 'nothing inside';
 const partIn = (spot: CanvasSpot | undefined) =>
   spot && 'part' in spot ? spot.part : undefined;

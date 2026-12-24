@@ -7,6 +7,7 @@ import { isCutAt } from './part-size.ts';
 import { resizeTo } from './resize.ts';
 import { tidyParts } from './tidy.ts';
 
+const LONG = 'the user opens shop page and pays';
 const WORDS = 'some words that go on over a line or two';
 const DRAWN: Canvas = new Map<string, CanvasPart>([
   [ 'b1', { at: [ 400, 400 ], size: [ 200, 100 ], text: WORDS }],
@@ -212,12 +213,70 @@ it('takes back his size alone, and leaves what an agent did in the section where
   // it reaches as far as what came into it since, and is its old self at the other sides
   const [ was, is ] = [ edges(DRAWN, 's1'), edges(back.canvas, 's1') ];
   expect([ is.e, is.s ]).toEqual([ was.e, was.s ]);
-  expect(placed(back.canvas, 'b2').at).toEqual([ 36, 36 ]);
+  expect(placed(back.canvas, 'b2').at).toEqual([ 36, 56 ]);
   expect(placed(back.canvas, 's1').pin).toBeUndefined();
   const again = applyUndo(back.canvas, 's1', back.changes);
   expect('canvas' in again && again.canvas).toEqual(canvas);
 });
 
+// found by the review of bytes#290: a narrower one of these can need more height, and the search passed over that
+it.each([
+  [
+    'd1',
+    's',
+    { at: [ 0, 0 ], board: 'own/a.html', size: [ 320, 240 ], text: LONG },
+  ],
+  [
+    'd1',
+    'n',
+    { at: [ 0, 0 ], board: 'own/a.html', size: [ 320, 240 ], text: LONG },
+  ],
+  [
+    'd1',
+    'e',
+    { at: [ 0, 0 ], board: 'own/a.html', size: [ 320, 240 ], text: LONG },
+  ],
+  [
+    'd1',
+    'se',
+    { at: [ 0, 0 ], board: 'own/a.html', size: [ 320, 240 ], text: LONG },
+  ],
+  [
+    'd1',
+    's',
+    { at: [ 0, 0 ], board: 'own/a.html', size: [ 240, 212 ], text: LONG },
+  ],
+  [
+    'd1',
+    'n',
+    { at: [ 0, 0 ], board: 'own/a.html', size: [ 160, 160 ], text: LONG },
+  ],
+  [ 'c1', 'e', { at: [ 0, 0 ], size: [ 164, 72 ], text: `${ LONG } for` }],
+  [ 'c1', 'w', { at: [ 0, 0 ], size: [ 212, 100 ], text: `${ LONG } for` }],
+] as [string, Side, Placed][])(
+  '%s pulled in by %s gets no larger with any step, and lands as he saw it',
+  (id, side, part) => {
+    const canvas = new Map([[ id, part as CanvasPart ]]);
+    let [ wide, high ] = part.size;
+
+    for (let by = 0; by <= 240; by += 4) {
+      const size: [number, number] = [
+        part.size[ 0 ] - (/[ew]/u.test(side) ? by : 0),
+        part.size[ 1 ] - (/[ns]/u.test(side) ? by : 0),
+      ];
+      const seen = resizeTo(canvas, id, { side, size }, PAGES);
+      if (!seen) throw new Error(`no ${ id }`);
+      expect(
+        placed(resize(id, side, seen.size, canvas).canvas, id).size,
+      ).toEqual(seen.size);
+      expect(seen.size[ 0 ]).toBeLessThanOrEqual(wide);
+      // with a line more of its title a narrower page can be higher
+      if (id === 'c1' || !side.includes('e'))
+        expect(seen.size[ 1 ]).toBeLessThanOrEqual(high);
+      [ wide, high ] = seen.size;
+    }
+  },
+);
 it('gives no level another size', () => {
   const level = new Map(DRAWN).set('s1', {
     ...placed(DRAWN, 's1'),

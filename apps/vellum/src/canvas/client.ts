@@ -20,7 +20,7 @@ import {
   post,
   useFollow,
 } from '@/http';
-import { addPress, commentsInForce, partsInForce, useOutbox } from '@/outbox';
+import { addPress, commentsInForce, drawnInForce, useOutbox } from '@/outbox';
 
 const canvasOptions = (name: string) =>
   queryOptions({
@@ -54,7 +54,8 @@ export const useCanvas = (name: string) => {
 
   return useQuery({
     ...canvasOptions(name),
-    select: (view) => {
+    select: (told) => {
+      const view = drawnInForce(told, outbox, canvasHome(name));
       const { comments, count, isSending } = commentsInForce(
         view.comments,
         view.unsent,
@@ -65,7 +66,6 @@ export const useCanvas = (name: string) => {
       return {
         ...view,
         comments,
-        parts:       partsInForce(view.parts, outbox, canvasHome(name)),
         unsent:      count,
         unsentDrawn: isSending ? 0 : view.unsentDrawn,
       };
