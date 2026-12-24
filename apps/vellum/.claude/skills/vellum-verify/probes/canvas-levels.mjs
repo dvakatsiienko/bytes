@@ -412,6 +412,37 @@ try {
     past,
   );
 
+  // on the way past it: what he reads or writes on a spot that is no part stays open
+  await fetch(`${ url }/api/canvases/map/comments`, {
+    body: JSON.stringify({
+      by:     'dima',
+      writes: [
+        {
+          id:   crypto.randomUUID(),
+          kind: 'open',
+          spot: { at: [ -120, -60 ] },
+          text: 'here',
+        },
+      ],
+    }),
+    headers: { 'content-type': 'application/json', origin: url },
+    method:  'POST',
+  });
+  const passes = [];
+
+  for (const path of [ '/comment/2', '/comment/1', '/s2' ]) {
+    await open(`/canvas/map${ path }`);
+
+    for (let tries = 0; tries < 25 && stop() !== 'drawing'; tries += 1)
+      ab('press', 'Tab');
+    passes.push([ stop(), path, (await settled()).path ]);
+  }
+  check(
+    'Tab into the drawing leaves the comment he reads open, on an empty spot too, and what he picked picked',
+    passes.every(([ at, was, is ]) => at === 'drawing' && is.endsWith(was)),
+    passes,
+  );
+
   // the list beside it, a line in it half typed
   await open('/canvas/map/comment/1');
   const talk = () =>

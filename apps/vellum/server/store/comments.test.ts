@@ -891,6 +891,113 @@ it('shows both comments two servers gave one number, and moves neither as the lo
   });
 });
 
+/** what each of two comments with the number 12 says and how it stands, after these lines of an older server */
+const twinsAfter = async (
+  [ first, second ]: readonly [string, string],
+  ...lines: readonly object[]
+) => {
+  await writeJobComments(job, 'dima', [ opening('a') ]);
+  const path = join(job, 'replies/comments.jsonl');
+
+  for (const one of [
+    openLine(12, first, 'one'),
+    openLine(12, second, 'two'),
+    ...lines.map((said) => line({ comment: 12, text: '', ...said })),
+  ])
+    appendFileSync(path, `${ JSON.stringify(one) }\n`);
+
+  return (await readJob(job)).comments
+    .filter(({ number }) => number % 1000 === 12)
+    .map(({ state, turn, words }) =>
+      [
+        state,
+        turn,
+        ...words
+          .slice(1)
+          .map(
+            ({ kind, maybeOn, text }) => `${ text || kind }${ maybeOn ? '?' : '' }`,
+          ),
+      ].join(' '),
+    );
+};
+const read12 = { comment: undefined, comments: [ 12 ], kind: 'read' };
+
+it.each([
+  [
+    'an agent that opened one and read «#12» may mean either',
+    [ 'clio', 'dima' ],
+    [
+      { author: 'clio', ...read12 },
+      { author: 'clio', kind: 'resolve', text: 'done' },
+    ],
+    [ 'open dima done?', 'open agent done?' ],
+  ],
+  [
+    'one that opened the first and never read since means its own',
+    [ 'clio', 'dima' ],
+    [{ author: 'clio', kind: 'resolve', text: 'done' }],
+    [ 'resolved nobody done', 'open agent' ],
+  ],
+  [
+    'an answer that may be the other’s leaves both to the agents',
+    [ 'dima', 'dima' ],
+    [{ author: 'clio', kind: 'reply', text: 'which?' }],
+    [ 'open agent which??', 'open agent which??' ],
+  ],
+  [
+    'what he takes back of two is told on both and takes neither',
+    [ 'dima', 'dima' ],
+    [{ author: 'dima', kind: 'remove' }],
+    [ 'open agent remove?', 'open agent remove?' ],
+  ],
+  [
+    'he can’t have said more on one he took back',
+    [ 'dima', 'dima' ],
+    [
+      { author: 'dima', comment: 100_012, kind: 'remove' },
+      { author: 'dima', kind: 'reply', text: 'more' },
+    ],
+    [ 'open agent more' ],
+  ],
+  [
+    'nor reopen one that is open',
+    [ 'dima', 'dima' ],
+    [
+      { author: 'clio', comment: 100_012, kind: 'resolve', text: 'done' },
+      { author: 'dima', kind: 'reopen' },
+    ],
+    [ 'open agent', 'open agent done reopen' ],
+  ],
+] as const)(
+  'tells two comments of one number apart: %s',
+  async (_what, by, lines, stand) => {
+    expect(await twinsAfter(by, ...lines)).toEqual(stand);
+  },
+);
+
+it('takes no comment for a twin that an older build only counted up to', async () => {
+  await writeJobComments(job, 'dima', [ opening('a') ]);
+  const path = join(job, 'replies/comments.jsonl');
+
+  for (const one of [
+    openLine(12, 'dima', 'one'),
+    openLine(12, 'dima', 'two'),
+    openLine(100_013, 'dima', 'counted on by the older one'),
+    openLine(13, 'dima', 'the real one'),
+    line({ author: 'clio', comment: 13, kind: 'resolve', text: 'done' }),
+  ])
+    appendFileSync(path, `${ JSON.stringify(one) }\n`);
+  expect(
+    (await readJob(job)).comments.map(({ number, state }) => [ number, state ]),
+  ).toEqual([
+    [ 1, 'open' ],
+    [ 12, 'open' ],
+    [ 100_012, 'open' ],
+    [ 100_013, 'open' ],
+    [ 13, 'resolved' ],
+  ]);
+});
+
 it('reads an old comment that says more than a new one may', async () => {
   await writeJobComments(job, 'clio', [
     { ...opening('Bigger?'), asks: { pick: 'yes' } } as CommentWrite,

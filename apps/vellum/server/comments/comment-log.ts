@@ -73,7 +73,10 @@ const refusalOfAgent = (
     return `dima answered ${ asker }, who has not read it yet: resolve it if it is done, or leave it to ${ asker }`;
   const last = comment.words.at(-1);
 
-  return last?.kind === 'reply' && last.by !== DIMA && last.by !== author
+  return last?.kind === 'reply' &&
+    !last.maybeOn &&
+    last.by !== DIMA &&
+    last.by !== author
     ? `${ last.by } answered it already`
     : undefined;
 };
@@ -124,6 +127,7 @@ export const isSaid = (
 
   return (
     last !== undefined &&
+    !last.maybeOn &&
     last.kind === write.kind &&
     last.by === author &&
     last.by !== DIMA &&

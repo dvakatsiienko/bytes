@@ -742,6 +742,7 @@ const MARKED = {
 } as const;
 const DID = {
   open:    '',
+  remove:  'took it back',
   reopen:  'opened it again',
   reply:   '',
   resolve: 'resolved it',

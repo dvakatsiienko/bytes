@@ -83,11 +83,15 @@ export const addLine = (comments: Comments, line: CommentLine) => {
   for (const number of about) {
     const comment = meantBy(comments, line, number);
     if (comment) change(comment, line);
-    else if ('comment' in line) sayUnsure(twinsOf(comments, number), line);
+    else if ('comment' in line)
+      sayUnsure(fitting(twinsOf(comments, number), line), line);
+    else if (line.kind === 'read')
+      for (const twin of twinsOf(comments, number))
+        twin.maybeReaders = [ ...(twin.maybeReaders ?? []), line.author ];
   }
 };
 
-/** far above every number that is counted up, so no later comment takes it; an older build that counts on from one is the one thing that could */
+/** far above every number that is counted up, so no later comment takes it; only an older build counts on from one, so `twinOf` tells a twin and not its number */
 export const TWIN = 100_000;
 
 /** all that were given this number, oldest first */
@@ -95,14 +99,25 @@ const twinsOf = (comments: Comments, number: number) => {
   const twins: Comment[] = [];
 
   for (
-    let twin = comments.get(number);
-    twin;
-    twin = comments.get(twin.number + TWIN)
+    let one = comments.get(number);
+    one;
+    one = comments.get(one.number + TWIN)
   )
-    twins.push(twin);
+    if (one.number === number || one.twinOf === number) twins.push(one);
 
   return twins;
 };
+
+/** the ones the line can be about at all */
+const fitting = (
+  twins: readonly Comment[],
+  { kind }: Extract<CommentLine, { comment: number }>,
+) =>
+  twins.filter(({ state }) =>
+    kind === 'reopen'
+      ? state === 'resolved'
+      : (state === 'taken back') === (kind === 'restore'),
+  );
 
 /** the line as a writer puts it down that knows which of its numbers two comments have */
 export const withTwins = (comments: Comments, line: CommentLine) => {
@@ -111,9 +126,7 @@ export const withTwins = (comments: Comments, line: CommentLine) => {
     'comment' in line
       ? [ line.comment ]
       : [ ...line.comments, ...('done' in line ? line.done : []) ];
-  const twins = about.filter(
-    (number) => number < TWIN && comments.has(number + TWIN),
-  );
+  const twins = about.filter((number) => twinsOf(comments, number).length > 1);
 
   return twins.length > 0 ? { ...line, twins } : line;
 };
@@ -125,7 +138,12 @@ const meantBy = (comments: Comments, line: CommentLine, number: number) => {
     return twins[ 0 ];
   // what was only read or sent is told again, before it is taken for heard
   if (!('comment' in line)) return undefined;
-  const seen = twins.filter(({ readers }) => readers.includes(line.author));
+  const fit = fitting(twins, line);
+  if (fit.length === 1) return fit[ 0 ];
+  const seen = fit.filter(
+    ({ maybeReaders = [], readers }) =>
+      readers.includes(line.author) || maybeReaders.includes(line.author),
+  );
 
   return seen.length === 1 ? seen[ 0 ] : undefined;
 };
@@ -136,23 +154,22 @@ const sayUnsure = (
   line: Extract<CommentLine, { comment: number }>,
 ) => {
   for (const comment of twins) {
-    if (line.kind === 'reopen' || line.kind === 'restore') {
-      const closed = line.kind === 'reopen' ? 'resolved' : 'taken back';
-      if (comment.state === closed) change(comment, line);
-    } else if ('text' in line && line.kind !== 'open') {
+    if (line.kind === 'reopen' || line.kind === 'restore')
+      change(comment, line);
+    else if (line.kind !== 'open' && line.kind !== 'looked') {
+      const kind =
+        line.kind === 'resolve' || line.kind === 'remove' ? line.kind : 'reply';
       comment.words.push({
-        ...wordOf(
-          line,
-          line.kind === 'resolve' ? 'resolve' : 'reply',
-          line.text,
-          line.pictures,
-        ),
+        ...('text' in line
+          ? wordOf(line, kind, line.text, line.pictures)
+          : wordOf(line, kind, '')),
         maybeOn: twins.flatMap(({ number }) =>
           number === comment.number ? [] : [ number ],
         ),
       });
-      comment.claim = undefined;
+      // an agent's word that may be the other's takes this one off nobody's hands
       if (line.author !== DIMA) continue;
+      comment.claim = undefined;
       comment.state = 'open';
       comment.said.push(line.id);
       hearDima(comment);
@@ -165,8 +182,7 @@ const hearDima = (comment: Comment) => {
   comment.isDoneNews = false;
   comment.isUnlinked = false;
   comment.isOwed =
-    (comment.isUnsent && comment.isOwed) ||
-    comment.words.findLast(({ by }) => by !== DIMA)?.by === DESIGNER;
+    (comment.isUnsent && comment.isOwed) || askedLast(comment)?.by === DESIGNER;
   comment.isUnsent = true;
   comment.behind = [ ...comment.readers ];
   comment.readAt = undefined;
@@ -448,7 +464,7 @@ const wordOf = (
 export const turnOf = (comment: Comment): CommentView[ 'turn' ] => {
   const { asks, state, words } = comment;
   if (state !== 'open') return 'nobody';
-  const last = words.at(-1);
+  const last = lastSure(words);
   // words of his beside a question are no answer until he marks it
   if (asks && !comment.isReopened && last?.kind !== 'reopen')
     return isMarked(comment) ? 'agent' : 'dima';
@@ -456,9 +472,15 @@ export const turnOf = (comment: Comment): CommentView[ 'turn' ] => {
   return last?.by === DIMA || last?.kind === 'reopen' ? 'agent' : 'dima';
 };
 
+/** an agent's word that may be another comment's changes nobody's turn */
+const lastSure = (words: readonly CommentWord[]) =>
+  words.findLast(({ by, maybeOn }) => by === DIMA || !maybeOn);
+const askedLast = ({ words }: Pick<Comment, 'words'>) =>
+  words.findLast(({ by, maybeOn }) => by !== DIMA && !maybeOn);
+
 /** whose question stands there now */
-const askedBy = ({ words }: Pick<Comment, 'words'>) => {
-  const asked = words.findLast(({ by }) => by !== DIMA);
+const askedBy = (comment: Pick<Comment, 'words'>) => {
+  const asked = askedLast(comment);
 
   return asked?.kind === 'open' || asked?.kind === 'reply'
     ? asked.by
@@ -471,7 +493,7 @@ const isTold = (comment: Comment, reader: string) =>
 
 /** the agent dima's last word answers; a reopen answers nobody, and one that resolved it asked nothing */
 export const askerOf = (comment: Comment) => {
-  const last = comment.words.at(-1);
+  const last = lastSure(comment.words);
   // a tick he took back is that agent's to hear, though it is his turn again
   const isTold =
     turnOf(comment) === 'agent' ||
@@ -698,44 +720,46 @@ export type Comments = Map<number, Comment>;
 type Asks = NonNullable<CommentView[ 'asks' ]>;
 
 export interface Comment {
-  address:    CommentView[ 'address' ];
-  ask:        CommentView[ 'ask' ];
-  asks:       Asks | undefined;
+  address:       CommentView[ 'address' ];
+  ask:           CommentView[ 'ask' ];
+  asks:          Asks | undefined;
   /** he took it back and no agent was told yet: how it stood until then */
-  before?:    ReturnType<typeof keptOf> | undefined;
+  before?:       ReturnType<typeof keptOf> | undefined;
   /** how it stood before his last mark or words, while no agent was told of them */
-  unmarked?:  { is: Asks[ 'is' ]; stand: ReturnType<typeof keptOf> } | undefined;
+  unmarked?:     { is: Asks[ 'is' ]; stand: ReturnType<typeof keptOf> } | undefined;
   /** an agent was told that he ticked it or wants another round, so taking that back is news too */
-  isMarkTold: boolean;
+  isMarkTold:    boolean;
   /** the agents that read a tick of his and not yet that he took it back */
-  unheardBy?: readonly string[] | undefined;
+  unheardBy?:    readonly string[] | undefined;
   /** he opened it again after it was resolved: it waits for an agent whatever he ticks */
-  isReopened: boolean;
-  board:      string;
-  claim:      { at: string; by: string } | undefined;
+  isReopened:    boolean;
+  board:         string;
+  claim:         { at: string; by: string } | undefined;
   /** which of the drawings that had the canvas's name it was said on */
-  drawing:    number;
+  drawing:       number;
   /** another agent answered or resolved it, and the designer has not been told */
-  isDoneNews: boolean;
-  isNew:      boolean;
+  isDoneNews:    boolean;
+  isNew:         boolean;
   /** the agents that read it before dima's last word */
-  behind:     string[];
+  behind:        string[];
   /** the designer said the last word, and no link told of it */
-  isUnlinked: boolean;
+  isUnlinked:    boolean;
   /** what he said and nobody sent answers the designer, so no other agent's word stands for it */
-  isOwed:     boolean;
-  isUnsent:   boolean;
-  number:     number;
+  isOwed:        boolean;
+  isUnsent:      boolean;
+  number:        number;
   /** the line that opened it */
-  opened:     string;
+  opened:        string;
   /** when an agent last read all he had said; none while his last word is unread */
-  readAt:     string | undefined;
+  readAt:        string | undefined;
   /** the agents that were ever given it */
-  readers:    string[];
+  readers:       string[];
+  /** the agents that read this one or another of the same number, and the log does not say which */
+  maybeReaders?: readonly string[] | undefined;
   /** the lines dima wrote on it, by id: a press the server has is not laid over it again */
-  said:       string[];
-  spot:       CommentView[ 'spot' ];
-  state:      CommentView[ 'state' ];
-  twinOf:     number | undefined;
-  words:      CommentWord[];
+  said:          string[];
+  spot:          CommentView[ 'spot' ];
+  state:         CommentView[ 'state' ];
+  twinOf:        number | undefined;
+  words:         CommentWord[];
 }

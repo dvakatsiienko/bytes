@@ -17,6 +17,7 @@ import { isStopped } from '@/outbox/in-force.ts';
 import { placeAfter } from '@/outbox/place.ts';
 import {
   isElsewhere,
+  isInHand,
   isOnlyHere,
   keptPicture,
   letFall,
@@ -56,7 +57,7 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
       held: new Map(held),
       isKept:
         unkept.size === 0 &&
-        !presses.some((press) => picturesOf(press).some(isOnlyHere)),
+        !presses.some((press) => picturesOf(press).some(isInHand)),
       landed: [ ...landed ],
       presses,
     };
@@ -217,7 +218,7 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
       tell();
       wake();
     },
-    /** a picture of a press may have found no room */
+    /** a picture of a press may have found its place, or no room */
     lookAgain: tell,
     read:      () => now,
     /** every page sends what any page left; returns the way to end it */

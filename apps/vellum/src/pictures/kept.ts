@@ -67,6 +67,8 @@ const inHand = new Map<string, Blob>();
 /** what the disk refused: the page has it for as long as it is open, and no longer */
 const onlyHere = new Set<string>();
 export const isOnlyHere = (name: string) => onlyHere.has(name);
+/** it goes with this page: the disk refused it, or has not said yet that it has it */
+export const isInHand = (name: string) => inHand.has(name);
 
 /** what this page was given and is no picture, or can't be read: words that went meanwhile are told why */
 const wrong = new Map<string, Error>();

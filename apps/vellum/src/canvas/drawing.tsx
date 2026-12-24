@@ -846,7 +846,9 @@ export const Drawing = (props: DrawingProps) => {
         if (event.key !== 'Tab' || event.target !== event.currentTarget) return;
         // on the way from one tab of the browser to the next
         if (event.altKey || event.ctrlKey || event.metaKey) return;
-        if (lit === undefined && !awake && !props.onPoint)
+        // a comment he reads or writes stays, on a spot that is no part too
+        const isBusy = awake || line || talk?.openComment !== undefined;
+        if (lit === undefined && !isBusy && !props.onPoint)
           pick(partRead(parts, rects));
       } }
       onPointerDown = { handlePress }

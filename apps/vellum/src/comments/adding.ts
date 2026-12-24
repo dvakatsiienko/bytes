@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 import type { Draft } from '@/comments/drafts.ts';
 import { addPicture, draftOf, takeOutPicture } from '@/comments/drafts.ts';
 import { isPressed, lookAgain } from '@/outbox';
-import { keepPicture } from '@/pictures';
+import { keepPicture, letFall } from '@/pictures';
 import { offerUndo } from '@/undo';
 
 /** what was not taken into a line since he added the last pictures, and why, by the line's name */
@@ -33,7 +33,7 @@ export const addPictures = (
     try {
       const picture = keepPicture(file);
       addPicture(name, about, picture.name);
-      picture.kept.catch((error: unknown) => {
+      picture.kept.then(lookAgain, (error: unknown) => {
         // saved meanwhile, it is told there
         lookAgain();
         const draft = draftOf(name);
@@ -41,6 +41,7 @@ export const addPictures = (
         // the press has the words and this page the picture: the line only waits for them to land
         if (isPressed(draft.key)) return;
         takeOutPicture(name, picture.name);
+        letFall(picture.name);
         tell(error);
       });
     } catch (error) {

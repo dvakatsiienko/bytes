@@ -291,7 +291,7 @@
   - and one that turns out bad after he saved, or that the server can't keep, is named beside his words under «not saved yet»: he presses it again or saves the words without it, and what he did elsewhere goes meanwhile
   - and when he goes to another window for a picture the line waits for him 30 s, then saves what it holds
   - given a dead server, a reload or a closed page before they are saved
-  - then words and pictures wait in the browser, and both land whole, once, when the server is back; the words can go without the pictures, by one press
+  - then words and pictures wait in the browser, and both land whole, once, when the server is back; the words can go without the pictures, by one press; while this page alone has a picture, waiting or refused, it says to leave it open
   - and the saved comment shows each, a closed one how many; a click opens one large over the page, Esc or a press beside it puts it away, and an agent reads the path of each under the words, in a list and in a handover
   - decision: no svg, it can carry a script (codie, 2026-12-23)
 - ✅ comments, both ways
@@ -374,7 +374,7 @@
   - then a drag, the wheel or `⇧` with an arrow key pans, a pinch, `+` and `-` zoom, `f` fits it all, each arrow and its words too, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it
   - and `?` says each key in plain words: enter opens the picked part and goes inside or starts the picked board, esc comes back out, x closes what you opened, shift with an arrow key moves the view; the arrow keys are drawn as they lie on the keyboard
   - and the words of a selected part can be selected by mouse, to copy or have read aloud; on a phone a drag there still moves the drawing
-  - and Tab leads into the drawing in one stop, to the part that is read first, and the next Tab goes past all its parts; `esc` with nothing picked puts the comments beside it away, and in a half typed line the first `esc` only leaves the line, its words saved
+  - and Tab leads into the drawing in one stop, to the part that is read first, or with a comment open to nothing, so that one stays, and the next Tab goes past all its parts; `esc` with nothing picked puts the comments beside it away, and in a half typed line the first `esc` only leaves the line, its words saved
   - and Backspace, a double-click and a drag on a part leave the file byte for byte as it was
   - and at 1,440 px twelve parts fit with words of 11 px or more; at 390 one press brings a part's words to 12 or more, in light and dark
   - and a drawing of 2,000 parts pans and zooms at the screen's own speed, with an edit a second too
@@ -503,7 +503,7 @@
   - and `--ask`, or `--pick` with what it would take, lets dima tick it; a list prints «open», «ticked» or «replay» beside his words and what to do next, and a `pick` line under a `reply` is the next round's own; a tick resolves nothing, the agent does once it is done
   - given two servers on one job that open a comment in the same moment, so that both are #12
   - then both show, the later one as #100012 with one line that says why, and neither number moves or is given again
-  - and words from before that, for #12 by somebody who may have meant either, stand on both, «maybe said on #100012», and settle neither
+  - and words from before that, for #12 by somebody who may have meant either, stand on both, «maybe said on #100012», and settle neither: whoever's turn a comment was, it stays theirs after an agent's, and one he took back is told as «took it back» on both and takes neither
   - given an old comment with more in it than a new one may have
   - then it shows with all its replies, and only the new one is refused
   - decision: an agent says its name in every call, dima reads it under the words

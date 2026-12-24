@@ -154,17 +154,22 @@ export const UnsavedPresses = (props: {
             .{ ' ' }
             { now.isKept
               ? 'What you did is kept, also when you close this page, and goes by itself once that is over'
-              : 'The browser has no room to keep it, so leave this page open: it goes once that is over' }
+              : `${ LEAVE_OPEN }: it goes once that is over` }
           </p>
           <Presses isWaiting presses = { waiting } />
         </>
-      ) : null }
+      ) : now.isKept ? null : (
+        <p className = 'text-muted-foreground'>{ LEAVE_OPEN }.</p>
+      ) }
       { groupListJSX.length > 0 ? (
         <ul className = 'flex flex-col gap-3'>{ groupListJSX }</ul>
       ) : null }
     </section>
   );
 };
+
+const LEAVE_OPEN =
+  'The browser does not have all of it, so leave this page open';
 
 /** a tick is a yes to what he read: refused, the question changed, and he ticks the new one himself; not so when a picture was all that failed */
 const isMark = (press: Press) =>

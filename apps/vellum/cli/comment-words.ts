@@ -93,6 +93,7 @@ export const describeComment = (comment: CommentView, reader?: string) => {
           ? MARKED[ mark === 'tick' && isAnswer ? 'answer' : mark ]
           : {
               open:    '',
+              remove:  ' took it back',
               reopen:  ' opened it again',
               reply:   '',
               resolve: ' resolved it',

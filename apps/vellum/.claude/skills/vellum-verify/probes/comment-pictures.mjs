@@ -989,7 +989,8 @@ if (part === 'late') {
     press(await lineAt());
     await drag([ picture('held.png') ], await lineAt());
     key('Enter');
-    await rest(300);
+    // the disk has said nothing yet
+    const early = await until(unsaved, (text) => text.includes('this page'));
     js(() => {
       globalThis.isPressed = true;
       dispatchEvent(new Event('pressed'));
@@ -997,7 +998,16 @@ if (part === 'late') {
     const warned = await until(unsaved, (text) =>
       text.includes('leave this page open'),
     );
+    // refused by the server on top of it, it still says so
+    if (!isFull) chmodSync(folder, 0o555);
     await start();
+    const refused = isFull
+      ? ''
+      : await until(unsaved, (text) => text.includes('not done'));
+    if (!isFull) {
+      chmodSync(folder, 0o755);
+      await pressButton('press it again');
+    }
     await until(
       () => mine(held),
       ({ length }) => length > 0,
@@ -1023,11 +1033,15 @@ if (part === 'late') {
     ];
     check(
       `a disk that keeps no picture${ isFull ? ', and no room for his words either' : '' }, with a second tab open: the page says to leave it open, both land once, and nothing stays behind`,
-      warned.includes('leave this page open') &&
+      early.includes('leave this page open') &&
+        warned.includes('leave this page open') &&
+        (isFull ||
+          (refused.includes('not done') &&
+            refused.includes('leave this page open'))) &&
         landed.length === 1 &&
         landed[ 0 ].pictures?.length === 1 &&
         left.join('') === '',
-      warned,
+      [ early, warned, refused ],
       landed,
       left,
     );

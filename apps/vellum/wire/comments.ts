@@ -274,7 +274,8 @@ type AskSaidOn = z.infer<typeof askSaidOn>;
 export interface CommentWord {
   at:        string;
   by:        string;
-  kind:      'open' | 'reopen' | 'reply' | 'resolve';
+  /** `remove` is on one alone that may not be the one he took back */
+  kind:      'open' | 'remove' | 'reopen' | 'reply' | 'resolve';
   /** his word on what was asked; `text` is '' when he said nothing beside it */
   mark?:     z.infer<typeof markWord> | undefined;
   /** the agent proposed nothing, so his tick is no yes: his words with it, or before it, are the answer */

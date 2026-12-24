@@ -8,6 +8,7 @@ export {
 } from './files-over.ts';
 export {
   isElsewhere,
+  isInHand,
   isOnlyHere,
   keepPicture,
   keptPicture,

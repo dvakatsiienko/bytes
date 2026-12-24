@@ -1,5 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 import { z } from 'zod';
 
 import { InputError } from '../errors.ts';
@@ -57,7 +58,12 @@ export const stampAsks = async (
   const path = inJobs(jobDir, join(jobDir, 'asks.json'));
 
   for (let tries = 0; tries < MOST_TRIES; tries++) {
-    const text = readFileSync(path, 'utf8');
+    const text = textNow(path);
+    if (text === undefined) {
+      // between the two steps of a save
+      await setTimeout(20);
+      continue;
+    }
     const file = parseJson(path, text) as RawAsks;
     const { asks, pushed } = await stamp(asksSchema.parse(file));
     if (pushed !== undefined) file.pushed = pushed;
@@ -67,16 +73,19 @@ export const stampAsks = async (
       if (ask && round !== undefined) ask.round = round;
     }
     const next = `${ JSON.stringify(file, null, 2) }\n`;
-    const isStill = () =>
-      readFileSync(inJobs(jobDir, path), { encoding: 'utf8' }) === text;
+    const isStill = () => textNow(inJobs(jobDir, path)) === text;
     const beside = `${ path }.${ process.pid }.tmp`;
     if (await swapIf(path, next, isStill, () => {}, beside)) return;
   }
+  if (textNow(path) === undefined)
+    throw new InputError(`no asks.json at ${ path }`);
   throw new InputError(
     'asks.json is being saved over and over: try again once it rests',
   );
 };
 const MOST_TRIES = 20;
+const textNow = (path: string) =>
+  existsSync(path) ? readFileSync(path, 'utf8') : undefined;
 
 /** every ask gets the round that first asked it, so it can tell a cleared round from an open question */
 export const stampRounds = (asks: Asks, log: Log): Asks => ({
