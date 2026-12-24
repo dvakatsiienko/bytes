@@ -826,7 +826,7 @@ it('takes a first box in from beside an empty section, and lets it out again', (
 
 it('leaves an empty section as small as a hand made it', () => {
   const canvas = new Map<string, CanvasPart>([
-    [ 's1', { at: [ 0, 0 ], pin: true, size: [ 120, 100 ], text: 'later' }],
+    [ 's1', { at: [ 0, 0 ], pin: true, size: [ 121, 101 ], text: 'later' }],
     [ 'b1', { at: [ 200, 0 ], pin: true, size: [ 120, 52 ], text: 'one' }],
   ]);
   expect(made(canvas, { does: 'tidy' }).canvas).toEqual(canvas);
@@ -888,16 +888,18 @@ it('grows no section that hangs out of its own onto a part a hand put beside tha
 });
 
 it.each([
-  [ 'its name alone', 'box b1' ],
-  [ 'its own words', 'box b1: WORDS' ],
-])(
+  [ 'its name alone', 'box b1', 12, { pin: true }],
+  [ 'its own words', 'box b1: WORDS', 12, { pin: true }],
+  [ 'its own words, that fit a larger one', 'box b1: WORDS', 4, { pin: true }],
+  [ 'its own words, and nobody pinned it', 'box b1: WORDS', 4, {}],
+] as const)(
   'leaves a part with too many words as large as it is when a dig says %s',
-  (_what, line) => {
-    const text = 'a long line of words that he wrote. '.repeat(12).trim();
+  (_what, line, times, pin) => {
+    const text = 'a long line of words that he wrote. '.repeat(times).trim();
     const his = {
       at:   [ 36, 56 ],
       in:   's1',
-      pin:  true,
+      ...pin,
       size: [ 280, 72 ],
       text,
     } as const;

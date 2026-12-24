@@ -87,11 +87,12 @@ const tidied = (
   dug: Dug | undefined,
 ): Tidied => {
   let made = tidyOnce(parts, section, shapes, dug);
+  const since = dug && { ...dug, added: new Map() };
 
   // the new places may read in another order now, round a pinned part above all: a second tidy finds nothing left to do
   for (let again = 0; again < AGAIN && 'canvas' in made; again += 1) {
     if (parts.size > MANY_PARTS) break;
-    const next = tidyOnce(made.canvas, section, shapes);
+    const next = tidyOnce(made.canvas, section, shapes, since);
     if ('refused' in next || isSame(next.canvas, made.canvas)) break;
     made = next;
   }
@@ -157,6 +158,7 @@ const tidyOnce = (
       'board' in part && !isThere && !isSizedByWords(part, part.size);
     if (
       kind === 'arrow' ||
+      (dug && !isThere && !dug.isSaid(id)) ||
       ((part.pin || isAway) && !isCutAt(kind, part, part.size))
     )
       return { id, isShaped: isAway || isThere, size: part.size };

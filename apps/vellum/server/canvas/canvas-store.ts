@@ -228,10 +228,23 @@ export const createCanvasStore = ({
     }
     const taken = undoableFor(edits, asked, { canvas, drawing });
     if ('refused' in taken) return taken;
-    const { asked: undone, changes, part, seq } = taken.found;
-    const back = applyUndo(canvas, part, changes, placedSince(logged, seq));
+    const { asked: undone, changes, part, seq, undoes } = taken.found;
+    const back = applyUndo(
+      canvas,
+      part,
+      changes,
+      placedSince(logged, seq),
+      undoes !== undefined,
+    );
     // the same words said again by somebody else are that one's
-    const other = 'refused' in back ? undefined : saidSince(logged, undone.id);
+    const other =
+      'refused' in back
+        ? undefined
+        : saidSince(
+            logged,
+            undone.id,
+            new Set(back.changes.map(({ id }) => id)),
+          );
     const made =
       'refused' in back
         ? back
@@ -643,8 +656,8 @@ const whyUnread = (canvas: Canvas) => {
     : `the file it makes could not be read again: ${ 'why' in read ? read.why : read.is }`;
 };
 
-/** the first part of an edit with a field that stands as it left it, and by another edit since; a branch that comes and goes brings back what was there */
-const saidSince = (logged: EditLog, id: string) => {
+/** the first of these parts of an edit with a field that stands as it left it, and by another edit since; a branch that comes and goes brings back what was there */
+const saidSince = (logged: EditLog, id: string, taken: ReadonlySet<string>) => {
   const edit = logged.edits.get(id);
   if (!edit) return undefined;
   const at = edit.seq;
@@ -655,6 +668,7 @@ const saidSince = (logged: EditLog, id: string) => {
   return (own.length > 0 ? own : edit.changes).find(
     ({ after, before, id: part }) =>
       after &&
+      taken.has(part) &&
       (before ? changedIn(before, after) : fieldsIn(after)).some((field) => {
         const last = known
           .get(part)
