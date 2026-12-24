@@ -50,7 +50,7 @@ export const landingOf = (
       ]),
   );
   const { in: _in, ...rest } = was ?? { text: '' };
-  const putAt = (place: Pair, hold: Hold) =>
+  const putAt = (place: Pair, { hold }: Seen) =>
     seenWith(
       new Map(parts).set(id, {
         ...rest,
@@ -59,11 +59,10 @@ export const landingOf = (
         size,
       } as Placed),
       open,
-      hold,
+      hold(id, { at: place, size }),
     );
   // a level that it leaves is no longer as large, and what stands beside that one moves back
-  const among = was && was.in !== section ? putAt(at, seen.hold(id)) : seen;
-  const hold = among.hold(id);
+  const among = was && was.in !== section ? putAt(at, seen) : seen;
   const isTile = kindOf(id) !== 'section' || (isLevel(was) && !open.has(id));
   // the top view may be drawn larger than what stands in a section
   const times = section === undefined ? seen.times : 1;
@@ -79,11 +78,16 @@ export const landingOf = (
     },
     among.beside(section).filter((one) => one.id !== id),
     sides,
-    hold.stretches.get(section),
+    among.hold(id).stretches.get(section),
   );
-  const shown = putAt(place, hold).parts.get(id) as Placed;
+  const shown = putAt(place, among).parts.get(id) as Placed;
 
-  return { at: place, hold, seen: { at: shown.at, size: shown.size }, size };
+  return {
+    at:   place,
+    hold: among.hold(id, { at: place, size }),
+    seen: { at: shown.at, size: shown.size },
+    size,
+  };
 };
 /** a part that is not in the drawing yet */
 const NEW = 'b';
