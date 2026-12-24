@@ -335,23 +335,35 @@ export const createCanvasStore = ({
       return corners;
     };
 
-    return (id: string) => lastOf(id, edits, lasts.get(id), cornersAt);
+    const once = versions.partsOnce();
+
+    return (id: string) =>
+      lastOf(id, edits, lasts.get(id), { cornersAt, once });
   };
   const lastOf = async (
     id: string,
     edits: EditLog[ 'edits' ],
     last: (Change & { at: string; seq: number }) | undefined,
-    cornersAt: (seq: number) => Corners,
+    {
+      cornersAt,
+      once,
+    }: {
+      cornersAt: (seq: number) => Corners;
+      once:      ReturnType<typeof versions.partsOnce>;
+    },
   ): Promise<Once | undefined> => {
     // git or a hand had it after that edit, and that drawing is a kept one; else the edit knows it
-    const part =
-      (await versions.partOnce(id, last ? Date.parse(last.at) : 0)) ??
-      last?.after ??
-      last?.before;
+    const kept = await once(id, last ? Date.parse(last.at) : 0);
+    const part = kept?.part ?? last?.after ?? last?.before;
     if (part) {
       const section = isPlaced(part) ? part.in : undefined;
-      if (section === undefined || !last) return { by: [ 0, 0 ], part };
-      const [ is, was ] = [ Infinity, last.seq ].map(
+      if (section === undefined) return { by: [ 0, 0 ], part };
+      // up to when it stood there: the corner may have gone on without it
+      const seqs = [ ...edits.values() ]
+        .filter(({ at }) => kept && Date.parse(at) <= kept.until)
+        .map(({ seq }) => seq);
+      const until = kept ? Math.max(-1, ...seqs) : (last?.seq ?? -1);
+      const [ is, was ] = [ Infinity, until ].map(
         (seq) => cornersAt(seq).get(section) ?? ([ 0, 0 ] as const),
       ) as [Pair, Pair];
 

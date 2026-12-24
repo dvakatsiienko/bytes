@@ -108,6 +108,8 @@ export const usePartLine = (given: Given) => {
     const isAsDrawn =
       !isRound ||
       (landing.at.join() === drawnAt.join() &&
+        // a level opened or closed meanwhile, in another tab too, makes it another size
+        landing.size.every((side, axis) => side === onGrid(grown[ axis ] ?? 0)) &&
         round.takes.every((one) => within.has(one)));
     const at = isAsDrawn ? landing.at : drawnAt;
     if (openIds && isAsDrawn) given.setStill({ hold, openIds });

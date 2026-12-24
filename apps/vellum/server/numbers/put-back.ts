@@ -1,6 +1,7 @@
 import type { Part } from '../../wire/index.ts';
 import {
   findBySigns,
+  HALF,
   sharedWords,
   signAddressOf,
   signsOf,
@@ -73,7 +74,26 @@ export const pairUp = (
     for (const [ tag, other ] of both) if (other) pair(tag, other);
   }
 
+  // a picture is its file: one that stands once in both goes where that went, whatever stands round it
+  const files = [
+    Map.groupBy(before.tags, old.fileOf),
+    Map.groupBy(now.tags, its.fileOf),
+  ] as const;
+
+  for (const [ file, [ from, ...more ]] of files[ 0 ]) {
+    const [ to, ...others ] = files[ 1 ].get(file) ?? [];
+    if (file === '' || !from || !to || more.length + others.length > 0)
+      continue;
+    if (!pairs.has(from) && !taken.has(to)) pair(from, to);
+  }
+
+  const left = Map.groupBy(
+    before.tags.filter((tag) => !pairs.has(tag)),
+    ({ part }) => part.tag,
+  );
   const byRule = before.tags.flatMap((from): [Tag, Tag][] => {
+    // each is held against each: of so many rows only the place tells, below
+    if ((left.get(from.part.tag)?.length ?? 0) > MOST_COMPARED) return [];
     if (pairs.has(from) || its.byWhole.has(old.whole(from))) return [];
     const found = findBySigns(now.body, signAddressOf(from.part));
     const to = 'element' in found ? its.tagOf.get(found.element) : undefined;
@@ -114,8 +134,33 @@ export const pairUp = (
 
     return tag && taken.get(tag)?.part;
   };
+  const isIn = (all: ReadonlyMap<string, Tag[]>, file: string) =>
+    file !== '' && all.has(file);
+  const labels = [ before, now ].map(
+    ({ tags }) => new Set(tags.map(({ part }) => signsOf(part).label)),
+  ) as [Set<string>, Set<string>];
+  /** its file or its label is another one's there, or this one's was another one's: the two changed places, or nobody can tell */
+  const isAnothers = (from: Part, to: Part) => {
+    const [ one, other ] = [ old.tagOf.get(from), its.tagOf.get(to) ];
+    if (!one || !other) return false;
+    const was = { file: old.fileOf(one), label: signsOf(from).label };
+    const is = { file: its.fileOf(other), label: signsOf(to).label };
+
+    return (
+      (was.file !== is.file &&
+        (isIn(files[ 1 ], was.file) || isIn(files[ 0 ], is.file))) ||
+      (was.label !== is.label &&
+        ((was.label !== '' && labels[ 1 ].has(was.label)) ||
+          (is.label !== '' && labels[ 0 ].has(is.label)))) ||
+      // a picture with no words has its file alone to tell what it is
+      (was.file !== is.file &&
+        was.label + is.label === '' &&
+        sharedWords(nameIn(was.file), nameIn(is.file)) < HALF)
+    );
+  };
   /** what lies in one of them, or beside it, is known to be with another: two cards may read the same and hold other pictures */
   const isElsewhere = (from: Part, to: Part) =>
+    isAnothers(from, to) ||
     from.children.some((part) => (newOf(part)?.parent ?? to) !== to) ||
     to.children.some((part) => (oldOf(part)?.parent ?? from) !== from) ||
     ([ -1, 1 ] as const).some(
@@ -140,21 +185,21 @@ export const pairUp = (
 
   /** its words changed where it stands, and no other one there comes as near to it */
   const isReworded = (from: Part, to: Part) => {
-    const share = sharedOf(from, to);
-    if (share < HALF) return false;
-    const before = from.parent?.children ?? [];
-    const there = to.parent?.children ?? [];
     const isSameRow =
-      there.indexOf(to) === before.indexOf(from) &&
-      before.map(({ tag }) => tag).join() ===
-        there.map(({ tag }) => tag).join();
+      old.placeOf(from) === its.placeOf(to) &&
+      old.rowOf(from) === its.rowOf(to);
     const isBetween = ([ -1, 1 ] as const).every((step) =>
       isPair(old.beside(from, step), its.beside(to, step)),
     );
 
+    // the place first: to read the words of many rows takes long
+    if (!(isSameRow || isBetween) || isElsewhere(from, to)) return false;
+    const share = sharedOf(from, to);
+    const before = from.parent?.children ?? [];
+    const there = to.parent?.children ?? [];
+
     return (
-      (isSameRow || isBetween) &&
-      !isElsewhere(from, to) &&
+      share >= HALF &&
       before.every((one) => one === from || sharedOf(one, to) < share) &&
       there.every((one) => one === to || sharedOf(from, one) < share)
     );
@@ -210,7 +255,14 @@ const sidesOf = ({ html, tags }: Source) => {
   const whole = (tag: Tag) => html.slice(tag.start, tag.end);
   const opening = (tag: Tag) => html.slice(tag.start, tag.openEnd);
   const byWhole = Map.groupBy(tags, whole);
+  /** the picture it shows */
+  const fileOf = (tag: Tag) =>
+    /\ssrc\s*=\s*(?:"(?<double>[^"]*)"|'(?<single>[^']*)'|(?<bare>[^\s>]+))/iu
+      .exec(opening(tag))
+      ?.slice(1)
+      .find(Boolean) ?? '';
   const places = new Map<Part, number>();
+  const rows = new Map<Part, string>();
   const placeOf = (part: Part) => {
     if (!places.has(part))
       for (const [ index, one ] of (part.parent?.children ?? []).entries())
@@ -223,12 +275,24 @@ const sidesOf = ({ html, tags }: Source) => {
     beside: (part: Part, step: 1 | -1) =>
       part.parent?.children[ placeOf(part) + step ],
     byWhole,
+    fileOf,
     isMany:   (tag: Tag) => (byWhole.get(whole(tag))?.length ?? 0) > 1,
     opening,
     openings: new Set(tags.map(opening)),
-    tagOf:    new Map(tags.map((tag) => [ tag.part, tag ])),
+    placeOf,
+    /** the tags it stands among */
+    rowOf:    (part: Part) => {
+      const { parent } = part;
+      if (!parent) return '';
+      const known = rows.get(parent);
+      const row = known ?? parent.children.map(({ tag }) => tag).join();
+      rows.set(parent, row);
+
+      return row;
+    },
+    tagOf:  new Map(tags.map((tag) => [ tag.part, tag ])),
     whole,
-    within:   (outer: Tag) =>
+    within: (outer: Tag) =>
       tags.filter(({ end, start }) => start >= outer.start && end <= outer.end),
   };
 };
@@ -238,13 +302,19 @@ const isSameWords = (one: Words, other: Words) =>
     ? (`${ one.label } ${ one.text }`.match(/\p{L}+/gu)?.length ?? 0)
     : 0;
 const ENOUGH_WORDS = 3;
-/** «Selected work» is «Selected projects» still */
-const HALF = 0.5;
+const MOST_COMPARED = 200;
+/** a file's own name, with no folder and no ending */
+const nameIn = (file: string) =>
+  file
+    .replace(/[#?].*$/u, '')
+    .replace(/^.*\//u, '')
+    .replace(/\.\w+$/u, '');
 const sharedOf = (one: Part, other: Part) =>
   sharedWords(signsOf(one).text, signsOf(other).text);
 /** what lies in the page alone, in no element with a number */
 const bodyOf = (parent: Part, { body }: Markup) =>
   parent.parent ? undefined : body;
+
 type Words = Pick<ReturnType<typeof signsOf>, 'label' | 'text'>;
 
 /** it has words, a picture, or an address of its own */

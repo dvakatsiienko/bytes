@@ -331,6 +331,8 @@ const withDrawn = (
   return arrival?.is === 'called' ? arrival : { at: read.at, is: 'read' };
 };
 
+const wordsIn = (text: string) => text.split(/\s+/u).join(' ').trim();
+
 /** whether it still has its place is worked out at each read and written nowhere, so a part that comes back has its comments back */
 const withPlaces = (
   comments: readonly Comment[],
@@ -359,7 +361,10 @@ const withPlaces = (
           address,
           place: { is: 'here' },
           saidThen:
-            spot && 'part' in spot && comment.address.text !== address.text
+            spot &&
+            'part' in spot &&
+            // another gap between two words is no other word
+            wordsIn(comment.address.text) !== wordsIn(address.text)
               ? comment.address.text
               : undefined,
           saysNow: address.text,
