@@ -407,7 +407,7 @@ try {
       return one?.closest('.react-flow__viewport') ? 'inside it' : 'past it';
     });
 
-  for (let tries = 0; tries < 12 && stop() !== 'drawing'; tries += 1)
+  for (let tries = 0; tries < 20 && stop() !== 'drawing'; tries += 1)
     ab('press', 'Tab');
   const reached = await settled();
   const walked = await inkey('ArrowRight');

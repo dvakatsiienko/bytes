@@ -130,6 +130,8 @@ const first = async () => {
     const covered = Object.entries(after.parts).filter(
       ([ one, [ left, top, wide, high ]]) =>
         one !== made &&
+        // drawn while a section is picked it goes into it
+        one !== is[ made ]?.in &&
         x < left + wide &&
         left < x + w &&
         y < top + high &&

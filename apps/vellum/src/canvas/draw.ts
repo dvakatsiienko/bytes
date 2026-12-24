@@ -6,7 +6,13 @@ import {
   sizeFor,
 } from '../../layout/index.ts';
 import type { Hold } from '../../layout/index.ts';
-import { isLevel, kindOf, letterOf } from '../../wire/index.ts';
+import {
+  isLevel,
+  isPlaced,
+  kindOf,
+  letterOf,
+  tilesIn,
+} from '../../wire/index.ts';
 import type { Placed } from '../../wire/index.ts';
 import { GRID, nearGrid, sectionAt } from '@/canvas/hand.ts';
 import type { Parts, Point } from '@/canvas/place.ts';
@@ -72,13 +78,19 @@ export const shapeIn = (
 };
 const DESK: Rect = { h: 0, w: 0, x: 0, y: 0 };
 
-/** where one drawn without a mouse begins: in the middle of what he sees, or as near to it as nothing is covered */
-export const freeSpot = ({ rects }: Drawn, id: string, sight: Rect): Point => {
+/** where one drawn without a mouse begins: in the section he is at, if it has room, else in the middle of what he sees, or as near to it as nothing is covered */
+export const freeSpot = (
+  { parts, rects }: Drawn,
+  id: string,
+  sight: Rect,
+  lit?: string,
+): Point => {
   const [ w, h ] = usualOf(id);
-  const middle = {
-    x: sight.x + (sight.w - w) / 2,
-    y: sight.y + (sight.h - h) / 2,
-  };
+  const tiles = tilesIn(parts);
+  const middleIn = (area: Rect) => ({
+    x: area.x + (area.w - w) / 2,
+    y: area.y + (area.h - h) / 2,
+  });
   const isFree = ({ x, y }: Point) =>
     [ ...rects ].every(([ one, rect ]) => {
       const isBeside =
@@ -88,6 +100,7 @@ export const freeSpot = ({ rects }: Drawn, id: string, sight: Rect): Point => {
         y + h + AIR <= rect.y;
       const isInside =
         kindOf(one) === 'section' &&
+        !tiles.has(one) &&
         x >= rect.x &&
         x + w <= rect.x + rect.w &&
         y >= rect.y &&
@@ -95,25 +108,53 @@ export const freeSpot = ({ rects }: Drawn, id: string, sight: Rect): Point => {
 
       return isBeside || isInside;
     });
-  const [ across, down ] = [ sight.w - w, sight.h - h ].map((room) =>
-    Math.max(0, Math.floor(room / 2 / STEP)),
-  ) as Pair;
-  const spots = range(across)
-    .flatMap((x) =>
-      range(down).map((y) => ({
-        x: middle.x + x * STEP,
-        y: middle.y + y * STEP,
-      })),
-    )
-    .toSorted((one, other) => farFrom(middle, one) - farFrom(middle, other));
+  const spotIn = (area: Rect) => {
+    const middle = middleIn(area);
+    const [ across, down ] = [ area.w - w, area.h - h ].map((room) =>
+      Math.max(0, Math.floor(room / 2 / STEP)),
+    ) as Pair;
 
-  return spots.find(isFree) ?? middle;
+    return range(across)
+      .flatMap((x) =>
+        range(down).map((y) => ({
+          x: middle.x + x * STEP,
+          y: middle.y + y * STEP,
+        })),
+      )
+      .toSorted((one, other) => farFrom(middle, one) - farFrom(middle, other))
+      .find(isFree);
+  };
+  const part = lit === undefined ? undefined : parts.get(lit);
+  const section =
+    lit !== undefined && kindOf(lit) === 'section'
+      ? lit
+      : isPlaced(part)
+        ? part.in
+        : undefined;
+  const around =
+    section === undefined || tiles.has(section)
+      ? undefined
+      : rects.get(section);
+  const room = around && {
+    h: around.h - TITLE - AIR,
+    w: around.w - 2 * AIR,
+    x: around.x + AIR,
+    y: around.y + TITLE,
+  };
+
+  return (
+    (room && room.w >= w && room.h >= h ? spotIn(room) : undefined) ??
+    spotIn(sight) ??
+    middleIn(sight)
+  );
 };
 const range = (far: number) =>
   Array.from({ length: 2 * far + 1 }, (_, index) => index - far);
 const farFrom = (one: Point, other: Point) =>
   Math.hypot(one.x - other.x, one.y - other.y);
 const AIR = 4 * GRID;
+/** over the first part in a section */
+const TITLE = 10 * GRID;
 const STEP = 8 * GRID;
 
 /** with no words in it yet */

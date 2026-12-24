@@ -87,6 +87,20 @@ describe('a shape under his pen', () => {
     );
   });
 
+  it.each([
+    [ 'goes into the section he is at', [ 120, 52 ], true ],
+    [ 'and beside it once it is full', [ 440, 180 ], false ],
+  ] as const)('by keys %s', (_, size, isIn) => {
+    const sheet = new Map<string, CanvasPart>([
+      [ 's1', { at: [ 0, 0 ], size: [ 480, 240 ], text: 'page' }],
+      [ 'b1', { at: [ 20, 48 ], in: 's1', size: [ ...size ], text: '' }],
+    ]);
+    const sight = { h: 900, w: 1440, x: 0, y: 0 };
+    const { x, y } = freeSpot(drawnWith(sheet, NONE), 'b2', sight, 'b1');
+
+    expect(x < 480 && y < 240).toBe(isIn);
+  });
+
   it('by keys stands in sight on nothing, as near to the middle as there is room', () => {
     const drawn = drawnWith(file, NONE);
     const sight = { h: 600, w: 1000, x: 460, y: -274 };

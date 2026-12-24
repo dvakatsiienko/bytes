@@ -188,7 +188,8 @@ export const usePartLine = (given: Given) => {
     /** the part whose words stand in the line, and not in it */
     hidden:
       draft?.to.is === 'old' &&
-      isTile(file.get(draft.to.part), draft.to.part, open)
+      isTile(file.get(draft.to.part), draft.to.part, open) &&
+      !isGround(drawn, draft.to.part)
         ? draft.to.part
         : undefined,
     leave,
@@ -240,8 +241,8 @@ export const usePartLine = (given: Given) => {
         label:
           draft.to.is === 'old'
             ? `words of the ${ kindOf(draft.to.part) }`
-            : `words of the new ${ lookOf(draft, file, open) }`,
-        look: lookOf(draft, file, open),
+            : `words of the new ${ lookOf(draft, given) }`,
+        look: lookOf(draft, given),
         rect,
         text: draft.text,
       },
@@ -276,6 +277,10 @@ const askOf = ({ text, to }: PartDraft, file: Parts) => {
   return now !== to.was && now !== text ? 'changed' : undefined;
 };
 
+/** others stand on this box, and stay in sight while he types */
+const isGround = ({ grounds }: Drawn, id: string) =>
+  kindOf(id) === 'box' && grounds.has(id);
+
 const areThere = ({ from, to }: NewArrow, file: Parts) =>
   file.has(from) && file.has(to);
 
@@ -290,8 +295,7 @@ const isTile = (
 
 const lookOf = (
   { to }: PartDraft,
-  file: Parts,
-  open: ReadonlySet<string>,
+  { drawn, file, open }: Pick<Given, 'drawn' | 'file' | 'open'>,
 ): Look => {
   if (to.is === 'new') return to.kind;
   if (to.is === 'arrow') return 'arrow';
@@ -300,6 +304,7 @@ const lookOf = (
   if (kind === 'section')
     return isTile(part, to.part, open) ? 'level' : 'title';
   if (kind === 'board') return 'box';
+  if (isGround(drawn, to.part)) return 'ground';
 
   return (part && 'look' in part && part.look) || kind;
 };
@@ -337,8 +342,11 @@ const seenOf = (
   if (isArrow(part)) return onArrow(routes.get(seen.drawnAs(to.part)), text);
   const rect = rects.get(to.part);
   if (!rect) return undefined;
-  // a section that shows what it holds has its title above all of it
-  if (kindOf(to.part) === 'section' && !isLevel(part))
+  // a section that shows what it holds, or a box others stand on, has its words above all of it
+  if (
+    isGround(drawn, to.part) ||
+    (kindOf(to.part) === 'section' && !isLevel(part))
+  )
     return { ...rect, h: Math.min(rect.h, TITLE_H) };
   const [ w, h ] = sizeWith(file, to.part, part, text) ?? part.size;
 

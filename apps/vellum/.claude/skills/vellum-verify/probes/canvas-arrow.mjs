@@ -1,7 +1,7 @@
 /**
- * The arrow tool: `node canvas-arrow.mjs <port> drawn|none|lost [folder for pictures]`. `drawn`: from part to part by a drag, by two presses and by
+ * The arrow tool: `node canvas-arrow.mjs <port> drawn|none|lost|page [folder for pictures]`. `drawn`: from part to part by a drag, by two presses and by
  * keys, read by the cli, and still on both after a move. `none`: what makes no arrow, and why. `lost`: a reload, a deleted end, a dead
- * server. In its own temp folder. Exit 1 on a miss.
+ * server. `page`: a page he drew as a box, with a list and a form over it. In its own temp folder. Exit 1 on a miss.
  */
 import { execFileSync } from 'node:child_process';
 
@@ -10,11 +10,15 @@ import { middle, openHandRoom } from './hand-room.mjs';
 
 const port = Number(process.argv[ 2 ]);
 const [ , , , part, shots ] = process.argv;
-if (!port || ![ 'drawn', 'lost', 'none' ].includes(part)) {
-  console.error('canvas-arrow: <port> drawn|none|lost');
+if (!port || ![ 'drawn', 'lost', 'none', 'page' ].includes(part)) {
+  console.error('canvas-arrow: <port> drawn|none|lost|page');
   process.exit(2);
 }
-const room = await openHandRoom(port, `arrow-${ part }`);
+const room = await openHandRoom(
+  port,
+  `arrow-${ part }`,
+  part === 'page' ? null : undefined,
+);
 const { ab, check, edit, env, filed, hand, hisEdits, id, open, rest } = room;
 const { kill, serve, settled } = room;
 const COMMAND = 4;
@@ -399,8 +403,88 @@ const lost = async () => {
   );
 };
 
+const page = async () => {
+  await open();
+  const boxed = async (words, [ x, y ], to) => {
+    await tap('r');
+    await drag([ x, y ], to);
+    await say(words);
+  };
+  // the list first, the page round it, then the form in it
+  await boxed('list', [ 400, 260 ], [ 600, 600 ]);
+  await boxed('page', [ 340, 180 ], [ 1100, 660 ]);
+  await boxed('form', [ 720, 260 ], [ 1040, 600 ]);
+  await tap('a');
+  await drag([ 500, 430 ], [ 880, 430 ]);
+  await say('opens');
+  await settled();
+  await tap('Escape');
+  await settled();
+  const is = await filed();
+  const of = (words) => Object.keys(is).find((one) => is[ one ].text === words);
+  const seenAt = await hand.js(
+    ([ list, sheet, form, arrow ]) => {
+      const node = (one) =>
+        document.querySelector(`.react-flow__node[data-id="${ one }"]`);
+      const top = ([ x, y ]) =>
+        document.elementFromPoint(x, y)?.closest('[data-id]')?.dataset.id;
+      const mid = (box) => [ box.x + box.width / 2, box.y + box.height / 2 ];
+      const words = node(sheet)
+        .querySelector('[data-words]')
+        .getBoundingClientRect();
+      const path = document
+        .querySelector(`.react-flow__edge[data-id="${ arrow }"] path`)
+        .getBoundingClientRect();
+
+      return {
+        arrow: top([ path.x + path.width / 2, path.y + path.height / 2 ]),
+        form:  top(mid(node(form).getBoundingClientRect())),
+        list:  top(mid(node(list).getBoundingClientRect())),
+        words: top([ words.x + 5, words.y + words.height / 2 ]),
+      };
+    },
+    [ of('list'), of('page'), of('form'), of('opens') ],
+  );
+  check(
+    'on a page he drew as a box: the list, the form, the arrow and the page’s own word are all to be seen',
+    seenAt.arrow === of('opens') &&
+      seenAt.form === of('form') &&
+      seenAt.list === of('list') &&
+      seenAt.words === of('page'),
+    seenAt,
+  );
+  shoot('page');
+  await hand.down([ 350, 640 ]);
+  await hand.up();
+  await tap('Enter');
+  const typing = await hand.js(() => {
+    const { height } = document
+      .querySelector('[data-typed]')
+      .getBoundingClientRect();
+
+    return height;
+  });
+  await say(' one');
+  await settled();
+  check(
+    'its words are typed over its top alone, and what stands on it stays in sight',
+    typing < 60 && (await filed())[ of('page') ].text === 'page one',
+    { typing },
+  );
+  const faults = execFileSync(
+    process.execPath,
+    [ 'cli/vellum.ts', 'canvas', 'map', 'check' ],
+    { cwd: app, encoding: 'utf8', env },
+  );
+  check(
+    'and the check finds nothing wrong in it',
+    !/ lie| lies| behind/u.test(faults),
+    faults,
+  );
+};
+
 try {
-  await { drawn, lost, none }[ part ]();
+  await { drawn, lost, none, page }[ part ]();
 } finally {
   await room.close();
 }

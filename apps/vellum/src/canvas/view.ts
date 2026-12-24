@@ -1,4 +1,5 @@
 import {
+  groundsIn,
   linesIn,
   rectsOf,
   routesAfter,
@@ -396,7 +397,8 @@ export const drawnWith = (
       ...(words ? [ words ] : []),
     ]),
   ]);
-  const drawn = { all, parts, rects, routes, seen };
+  const grounds = groundsIn(parts, rects);
+  const drawn = { all, grounds, parts, rects, routes, seen };
   lastDrawn = {
     drawn,
     file,
@@ -513,11 +515,13 @@ interface AwakeBoard {
 /** a drawing with some of its levels open */
 export interface Drawn {
   /** the box round all of it */
-  all:    Rect;
-  parts:  Parts;
-  rects:  ReadonlyMap<string, Rect>;
-  routes: ReadonlyMap<string, Route>;
-  seen:   Seen;
+  all:     Rect;
+  /** the parts others stand on, a page he drew as a box, say */
+  grounds: ReadonlySet<string>;
+  parts:   Parts;
+  rects:   ReadonlyMap<string, Rect>;
+  routes:  ReadonlyMap<string, Route>;
+  seen:    Seen;
 }
 
 export interface Scene extends Pick<Drawn, 'all' | 'rects'> {

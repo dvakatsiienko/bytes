@@ -55,7 +55,12 @@ export const useDraw = (given: Given) => {
       else if (tool)
         make(
           tool,
-          freeSpot(drawn, nextId(new Map(file), tool, highest), sight),
+          freeSpot(
+            drawn,
+            nextId(new Map(file), tool, highest),
+            sight,
+            given.lit,
+          ),
         );
     },
     shape,

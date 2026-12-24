@@ -146,8 +146,8 @@ const CanvasKeys = () => {
         <Kbd>enter</Kbd>
       </dt>
       <dd>
-        open the picked part and go inside, or start the picked design board;
-        one with nothing inside says so
+        write in the picked part; go inside a picked section, start a design
+        board
       </dd>
       <dt>
         <Kbd>esc</Kbd>

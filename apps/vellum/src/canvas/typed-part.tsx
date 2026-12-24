@@ -107,6 +107,7 @@ const LOOKS = {
   box:    'part items-center rounded-[14px] text-center font-medium',
   card:   'part items-start rounded-[18px]',
   circle: 'part items-center rounded-[50%] text-center font-medium',
+  ground: 'part part-ground items-start rounded-[14px] font-medium',
   level:  'part items-center rounded-[14px] font-semibold',
   pill:   'part items-center rounded-full text-center font-medium',
   section:

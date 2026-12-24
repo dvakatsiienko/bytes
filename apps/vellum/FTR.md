@@ -461,12 +461,16 @@
   - makes: one edit by dima a shape, pinned where he drew it in the drawing's file
   - given a drawing open, an empty one too, with a mouse or by keys
   - when he takes a tool from the bar below, or by the letter under it, `r` box, `o` circle, `s` section, `t` text, and drags on the drawing
-  - then the shape follows the mouse on the grid of 4 px, stands as he let go of it in the section he began in, the view stands still, the tool goes back to `v` select, and a line in the shape waits for its words; a press alone makes one of the usual size, `⏎` one in the middle of what he sees, on nothing else
+  - then the shape follows the mouse on the grid of 4 px, stands as he let go of it in the section he began in, the view stands still, the tool goes back to `v` select, and a line in the shape waits for its words; a press alone makes one of the usual size, `⏎` one in the section he is at while it has room, else in the middle of what he sees, on nothing else
   - and once he leaves the line, by `esc`, `⌘⏎` or a press elsewhere, the shape and its words are one edit; by a key it is picked then. a text with no words was never there, the others may be empty
   - and beside an open level an outline shows the place it will take; a closed level takes nothing, and a line says so
   - and `esc` drops the shape under his mouse, then the tool; a window that loses the focus drops it too, and a wheel, a pinch, another letter or a press on a comment's mark makes no part
   - and `⌘Z` takes the whole shape back; with the server away it stands there marked «not saved yet», and nobody can take it in hand before it is saved
   - and in a narrow window «draw» opens the tools; a finger draws nothing
+- ✅ a box with other parts on it is a page they stand on
+  - given a box, and others drawn on it, or it round them
+  - then it lies under them whichever came first, a shade darker, its words at its top, so none hides another; the arrows between them run over it, in sight, and the check finds no fault in that
+  - and its words are typed at its top alone, and what stands on it stays in sight; it carries nothing along when it is moved, as a section does
 - ✅ he draws an arrow from part to part
   - makes: one edit by dima an arrow, one-way, with the words he gave it; where it touches a part is the layout's, as for an agent's
   - given a drawing with two parts, with a mouse or by keys

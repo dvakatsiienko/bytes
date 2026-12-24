@@ -147,7 +147,7 @@ const Shape = (props: ShapeProps) => {
 };
 
 const Box = memo((props: NodeProps<PartNode>) => {
-  const { isSelected, isTop, part } = props.data;
+  const { isGround, isSelected, isTop, part } = props.data;
   const [ first = '', ...rest ] = part.text.split('\n');
   const isCard = 'look' in part && part.look === 'card';
 
@@ -156,14 +156,15 @@ const Box = memo((props: NodeProps<PartNode>) => {
       { ...props }
       className = { cn(
         'part',
-        isCard
-          ? 'items-start rounded-[18px]'
-          : 'items-center rounded-[14px] text-center',
+        isCard ? 'items-start rounded-[18px]' : 'rounded-[14px]',
+        isGround
+          ? 'part-ground items-start'
+          : !isCard && 'items-center text-center',
         'look' in part && part.look === 'pill' && 'rounded-full',
       ) }>
       <Words
         className = { isCard ? undefined : 'font-medium' }
-        height = { part.size[ 1 ] }
+        height = { isGround ? TITLE_ROOM : part.size[ 1 ] }
         id = { props.id }
         isSelected = { isSelected }
         isTop = { isTop }
@@ -462,6 +463,8 @@ export type PartNode = Node<{
   gone?:      string | undefined;
   /** the picture of a design board, once there is one */
   image?:     string | undefined;
+  /** others stand on it: its words make room for them */
+  isGround:   boolean;
   isSelected: boolean;
   /** it stands in the top view of a drawing that has levels */
   isTop:      boolean;

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Position } from '@xyflow/react';
 
+import { layersIn } from '../../layout/index.ts';
 import type {
   BoardOnCanvas,
   CanvasPart,
@@ -11,7 +12,7 @@ import { isArrow, isLevel, isPlaced, kindOf } from '../../wire/index.ts';
 import { pictureUrl } from '@/canvas/boards.ts';
 import type { Held, Moved } from '@/canvas/hand.ts';
 import type { ArrowEdge, PartNode } from '@/canvas/parts';
-import { closedOver, depthOf } from '@/canvas/place.ts';
+import { closedOver } from '@/canvas/place.ts';
 import type { Parts } from '@/canvas/place.ts';
 import type { Drawn } from '@/canvas/view.ts';
 import { dayOf } from '@/clock';
@@ -22,7 +23,7 @@ export const useFlow = (given: Given) => {
     awake,
     boards,
     comments,
-    drawn: { parts, rects, routes, seen },
+    drawn: { grounds, parts, rects, routes, seen },
     file,
     hasLevels,
     held,
@@ -60,6 +61,10 @@ export const useFlow = (given: Given) => {
 
     return counts;
   }, [ file, open, seen, comments ]);
+  const layers = useMemo(
+    () => layersIn(parts, rects, grounds),
+    [ grounds, parts, rects ],
+  );
   const nodes = useMemo(
     () =>
       [ ...rects ].flatMap(([ id, rect ]): PartNode[] => {
@@ -86,12 +91,8 @@ export const useFlow = (given: Given) => {
               says:   saysHeld(holds.get(id) ?? 0, said.get(id) ?? 0),
             }
           : undefined;
-        const zIndex =
-          kind === 'section'
-            ? depthOf(parts, id)
-            : isSelected
-              ? OVER_ALL
-              : OVER_ARROWS;
+        const zIndex = layers.get(id) ?? (isSelected ? OVER_ALL : OVER_ARROWS);
+        const isGround = grounds.has(id);
 
         return [
           sameNode(
@@ -104,12 +105,22 @@ export const useFlow = (given: Given) => {
               image,
               isHidden,
               gone,
+              isGround,
               isTop,
               isUnsaved,
               level,
             ],
             () => ({
-              data:     { gone, image, isSelected, isTop, isUnsaved, level, part },
+              data: {
+                gone,
+                image,
+                isGround,
+                isSelected,
+                isTop,
+                isUnsaved,
+                level,
+                part,
+              },
               handles:  HANDLES,
               height:   rect.h,
               id,
@@ -126,8 +137,10 @@ export const useFlow = (given: Given) => {
     [
       awake,
       boards,
+      grounds,
       hasLevels,
       holds,
+      layers,
       lit,
       name,
       open,
@@ -239,7 +252,7 @@ const saysHeld = (parts: number, comments: number) =>
       : [ `${ comments } ${ comments === 1 ? 'comment' : 'comments' }` ]),
   ].join(', ');
 
-/** sections lie lowest, each over the one around it; then the arrows, then the parts */
+/** sections and what others stand on lie lowest, each over the one around it; then the arrows, then the parts */
 const ARROWS = 1000;
 const OVER_ARROWS = 2000;
 const OVER_ALL = 3000;
