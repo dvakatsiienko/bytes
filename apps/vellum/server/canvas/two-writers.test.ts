@@ -376,12 +376,13 @@ it('gives no pin back once a tidy moved the part', async () => {
 });
 
 it('knows which parts his hand put where they stand', async () => {
-  const placed = async () => {
-    const store = createCanvasStore({ dir: join(root, 'store'), file });
-
-    return (await store.read()).placedByDima;
-  };
+  const read = () =>
+    createCanvasStore({ dir: join(root, 'store'), file }).read();
+  const placed = async () => (await read()).placedByDima;
+  const steps = async () => (await read()).steps;
   await by('clio', { at: [ 0, 80 ], does: 'move', part: 'b1' });
+  // an agent's edit is none of his steps
+  expect(await steps()).toEqual({ redo: false, undo: false });
   await by('dima', { at: [ 640, 0 ], does: 'move', part: 'b2' });
   await by('dima', { at: [ 80, 80 ], does: 'move', part: 'b3' });
   await by('clio', say('b2', 'reworded'));
@@ -395,6 +396,7 @@ it('knows which parts his hand put where they stand', async () => {
     saw:  mark('b2').saw,
   });
   await by('dima', undo);
+  expect(await steps()).toEqual({ redo: true, undo: true });
   expect(await placed()).toEqual([]);
   await by('dima', redo);
   expect(await placed()).toEqual([ 'b3' ]);

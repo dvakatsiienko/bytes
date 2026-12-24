@@ -116,8 +116,8 @@ them needs a fresh `start`.
     `server/canvas/unseen.ts` `if (was && isSameIn(field, was, now)) continue;` → `if (was) continue;` → `🐞 an id with its mark`;
     `src/keys/who-takes.ts` `if (isAgain || !comments?.open) return undefined;` → `return undefined;` → `🐞 Enter on a comment of a closed level`;
     `src/nav/keys.ts` `if (detail > 0) currentTarget.blur();` taken out → `🐞 after «zoom in» by mouse`
-- `$K hand 5341` — **his hand on a drawing**, 45 checks, about 40 s, by chrome's own input (`probes/hand.mjs`: a drag in steps, a double press, a held key): each kind of part by the mouse and by
-  keys, beside an open level, under a wheel, a pinch and seven edits of an agent, let go out of the window, every bad end, words by a double press, `⌫`, `⌘Z` in two tabs. Real frames of 2,000 parts are no part of it.
+- `$K hand 5341` — **his hand on a drawing**, 42 checks in five parts, about 40 s, by chrome's own input (`probes/hand.mjs`: a drag in steps, a double press, a held key): each kind of part by the mouse and by
+  keys, beside an open level, under a wheel, a pinch and seven edits of an agent, let go out of the window, every bad end, words by a double press, `⌫`, `⌘Z` in two tabs, three steps put in another order by the mouse alone and by keys alone, and a new build while he holds a part. Real frames of 2,000 parts are no part of it.
   - red: `src/canvas/use-hand.ts` `if (event.buttons !== 1) return putBack();` taken out → `🐞 a second button`; `put.isPut ? put : (nextPlace(hand, way) ?? put)` → `put` → `🐞 step by step`;
     `layout/levels.ts` `isSameBut(kept.own, own, held.moved)` → `false` → `🐞 dropped where an open level only seems to have room`
 - `$K links 5295` — **one link per round**, and a new build under an open page, 3 checks, about 40 s

@@ -439,7 +439,7 @@
   - given a part picked, no comment open and no line being written
   - when he presses `⌫`
   - then it goes with all that is in it and the arrows on it, a line says what went and that `⌘Z` brings it back, and a comment on it says «gone»; a part he can't see and a board that runs stay
-  - and `⌘Z` takes back his last edit of this drawing, whichever tab he made it in, and once more the one before, until a line says nothing is left; what an agent said or did since stays; `⇧⌘Z` does each again; in a line of words both are the line's own
+  - and `⌘Z` takes back his last edit of this drawing, whichever tab he made it in, and once more the one before, until a line says nothing is left; what an agent said or did since stays; `⇧⌘Z` does each again; two buttons beside the zoom do the same, dim while there is nothing to do; in a line of words both keys are the line's own
 - ✅ a part, an arrow and a comment have their links
   - given `/canvas/<name>/<part>`, an arrow's too, or `/canvas/<name>/comment/<n>`
   - then the page opens with that part selected and in sight, or that comment open beside it; one that was deleted is said, and nothing is selected

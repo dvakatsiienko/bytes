@@ -1,9 +1,11 @@
 /**
- * His hand on a drawing: `node canvas-hand.mjs <port> moves|beside|ends|keys`. `moves`: every kind of part by the mouse, and his words by a
+ * His hand on a drawing: `node canvas-hand.mjs <port> moves|beside|ends|keys|order`. `moves`: every kind of part by the mouse, and his words by a
  * double press. `beside`: under a wheel, an agent's edits, by an open level and out of the window. `ends`: every end that is no
- * good one. `keys`: the same by keys, a part deleted, and all of it taken back and done again.
+ * good one. `keys`: the same by keys, a part deleted, and all of it taken back and done again. `order`: an
+ * agent's three steps put in another order, by the mouse alone and by keys alone, and a new build while he holds a part.
  * In its own temp folder. Exit 1 on a miss.
  */
+import { execFile } from 'node:child_process';
 import {
   mkdirSync,
   mkdtempSync,
@@ -16,13 +18,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { serveCanvas } from './canvas-server.mjs';
-import { drive } from './drive.mjs';
+import { app, drive } from './drive.mjs';
 import { handOn } from './hand.mjs';
 
 const port = Number(process.argv[ 2 ]);
 const part = process.argv[ 3 ];
-if (!port || ![ 'beside', 'ends', 'keys', 'moves' ].includes(part)) {
-  console.error('canvas-hand: <port> moves|beside|ends|keys');
+if (!port || ![ 'beside', 'ends', 'keys', 'moves', 'order' ].includes(part)) {
+  console.error('canvas-hand: <port> moves|beside|ends|keys|order');
   process.exit(2);
 }
 const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-hand-'));
@@ -104,6 +106,9 @@ level store: the store
 you -> ok
 you -> list: a pick
 cart -> one`;
+const STEPS = `box sow: sow it
+box water: water it
+box eat: eat it`;
 let server;
 let hand;
 /** the whole picture, as it stands on the screen */
@@ -214,14 +219,19 @@ const holdOf = {
 };
 
 try {
-  server = await serveCanvas({
+  const env = {
     ...process.env,
     PORT:         String(port),
     VELLUM_DATA:  join(root, 'data'),
     VELLUM_JOBS:  join(root, 'jobs'),
     VELLUM_REPOS: join(root, 'frame'),
+  };
+  server = await serveCanvas(env);
+  await call('', {
+    draw: part === 'order' ? STEPS : DRAW,
+    name: 'map',
+    repo: 'frame',
   });
-  await call('', { draw: DRAW, name: 'map', repo: 'frame' });
   const made = await filed();
   const id = (words) =>
     Object.keys(made).find(
@@ -910,6 +920,203 @@ try {
         places,
       );
     }
+  }
+
+  if (part === 'order') {
+    const [ sow, water, eat ] = [ 'sow it', 'water it', 'eat it' ].map(id);
+    const bar = (does) =>
+      hand.js((name) => {
+        const button = document.querySelector(`[aria-label="${ name }"]`);
+        const { height, width, x, y } = button.getBoundingClientRect();
+
+        return {
+          at:  [ x + width / 2, y + height / 2 ],
+          off: button.disabled,
+        };
+      }, does);
+    const BACK = 'take back my last change';
+    const ON = 'do it again';
+    /** the steps as they are read, from the top */
+    const order = (parts) =>
+      [ sow, water, eat ].toSorted(
+        (one, other) => parts[ one ].at[ 1 ] - parts[ other ].at[ 1 ],
+      );
+    const list = () =>
+      new Promise((resolve) => {
+        execFile(
+          process.execPath,
+          [ 'cli/vellum.ts', 'canvas', 'map' ],
+          { cwd: app, env },
+          (_error, out, err) => resolve(`${ out }${ err }`),
+        );
+      });
+    const hisIn = (said) =>
+      said
+        .split('\n')
+        .filter((line) => line.includes('placed by dima'))
+        .map((line) => line.split('~')[ 0 ]);
+    const first = now;
+    const { off: isOffBefore } = await bar(BACK);
+
+    // by the mouse alone: water, eat, sow; then a slip, taken back by its button
+    const lay = async (one, down) => {
+      const from = middle(first.parts[ one ]).with(
+        1,
+        holdOf.low(first.parts[ one ])[ 1 ],
+      );
+      await hand.drag(from, [ from[ 0 ], from[ 1 ] + down ]);
+
+      return settled();
+    };
+    await lay(eat, 120);
+    await edit({
+      does: 'change',
+      part: water,
+      set:  { text: 'water it daily' },
+    });
+    await lay(water, -120);
+    await lay(sow, 240);
+    const laid = await filed();
+    const slip = holdOf.low((await settled()).parts[ water ]);
+    await hand.drag(slip, [ slip[ 0 ] + 200, slip[ 1 ] + 300 ]);
+    await settled();
+    const slipped = await filed();
+    const press = async (name) => {
+      const { at } = await bar(name);
+      await hand.down(at);
+      await hand.up();
+      await rest(300);
+
+      return settled();
+    };
+    await press(BACK);
+    const back = await filed();
+    const said = await list();
+    check(
+      'three steps in another order by the mouse alone, a slip taken back by its button: it stands as he left it, the agent’s words with it, and the agent reads «placed by dima» on the three',
+      isOffBefore &&
+        order(back).join() === [ water, eat, sow ].join() &&
+        same(laid, slipped, []).join() === water &&
+        same(laid, back, []).length === 0 &&
+        back[ water ].text === 'water it daily' &&
+        hisIn(said).toSorted().join() === [ sow, water, eat ].toSorted().join(),
+      order(back),
+      back,
+      said,
+    );
+    await press(ON);
+    const on = await filed();
+    const { off: isOffAtEnd } = await bar(ON);
+    await press(BACK);
+    check(
+      '«do it again» does it again, and stands dim once nothing is left',
+      same(slipped, on, []).length === 0 && isOffAtEnd,
+      same(slipped, on, []),
+      isOffAtEnd,
+    );
+
+    // by keys alone: sow, water, eat again, from wherever the keys come in
+    const tap = async (key, modifiers = 0, times = 1) => {
+      for (let count = 0; count < times; count += 1)
+        await hand.key('keyDown', key, modifiers, { autoRepeat: count > 0 });
+      await hand.key('keyUp', key, modifiers);
+
+      return settled();
+    };
+    const trail = [];
+    const walkTo = async (one) => {
+      for (let tries = 0; tries < 16; tries += 1) {
+        const { parts, path } = await settled();
+        trail.push(path);
+        if (path === `/${ one }`) return true;
+        const from = path === '' ? undefined : parts[ path.slice(1) ];
+        if (!from) {
+          await tap('Tab');
+          continue;
+        }
+        const [ right, down ] = [ 0, 1 ].map(
+          (axis) => parts[ one ][ axis ] - from[ axis ],
+        );
+        const ways = [
+          [ Math.abs(right), right > 0 ? 'ArrowRight' : 'ArrowLeft' ],
+          [ Math.abs(down), down > 0 ? 'ArrowDown' : 'ArrowUp' ],
+        ].toSorted((some, other) => other[ 0 ] - some[ 0 ]);
+
+        // no part may lie that way: the other one then
+        for (const [ , way ] of ways) if ((await tap(way)).path !== path) break;
+      }
+
+      return false;
+    };
+    await open();
+    const were = await filed();
+    const by = (one, other) => (were[ other ].at[ 1 ] - were[ one ].at[ 1 ]) / 4;
+    const isThere = [ await walkTo(sow) ];
+    await tap('ArrowUp', 1, by(water, sow));
+    await edit({ does: 'change', part: eat, set: { text: 'eat it warm' } });
+    isThere.push(await walkTo(water));
+    await tap('ArrowDown', 1, by(water, eat));
+    isThere.push(await walkTo(eat));
+    await tap('ArrowDown', 1, by(eat, sow));
+    const keyed = await filed();
+    await tap('ArrowRight', 1, 30);
+    await tap('z', 4);
+    const kept = await filed();
+    const read = await list();
+    check(
+      'the same by keys alone, the slip taken back by ⌘Z',
+      isThere.every(Boolean) &&
+        order(kept).join() === [ sow, water, eat ].join() &&
+        same(keyed, kept, []).length === 0 &&
+        kept[ eat ].text === 'eat it warm' &&
+        hisIn(read).length === 3,
+      isThere,
+      trail,
+      order(kept),
+      same(keyed, kept, []),
+      kept,
+      read,
+    );
+
+    // a newer page on the server while he holds a part still
+    now = await open();
+    const from = holdOf.low(now.parts[ sow ]);
+    await hand.down(from);
+    await hand.go([ from[ 0 ] + 80, from[ 1 ] ]);
+    await hand.js(() => {
+      window.isOldPage = true;
+      const real = window.fetch;
+      window.fetch = async (url, init) =>
+        String(url).endsWith('/api/health')
+          ? new Response(
+              JSON.stringify({
+                ...(await (await real(url, init)).json()),
+                page: 'next',
+              }),
+            )
+          : real(url, init);
+    });
+    await rest(16_000);
+    const held = await hand.js(() => [
+      window.isOldPage === true,
+      document.body.innerText.includes('a new version is here'),
+      document.querySelector('[data-in-hand]') !== null,
+    ]);
+    await hand.up();
+    let isOld = true;
+
+    for (let tries = 0; tries < 40 && isOld; tries += 1) {
+      await rest(250);
+      isOld = await hand.js(() => window.isOldPage === true).catch(() => true);
+    }
+    const landed = await filed();
+    check(
+      'a new build while he holds a part still: the page stays, and loads it once he let go',
+      held.every(Boolean) && !isOld && landed[ sow ].at[ 0 ] > kept[ sow ].at[ 0 ],
+      held,
+      isOld,
+      landed[ sow ],
+    );
   }
 } finally {
   hand?.close();

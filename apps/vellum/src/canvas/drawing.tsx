@@ -16,6 +16,7 @@ import type {
   BoardOnCanvas,
   CanvasPart,
   CanvasSpot,
+  CanvasView,
   CommentView,
   PictureView,
   Theme,
@@ -934,8 +935,10 @@ export const Drawing = (props: DrawingProps) => {
           { picture ? null : (
             <ZoomBar
               canClose = { hasLevels ? open.size > 0 : undefined }
+              steps = { props.steps ?? { redo: false, undo: false } }
               onCloseAll = { closeAll }
               onFit = { () => tell({ is: 'fits' }) }
+              onStep = { (does) => editDrawing(name, { does }) }
               onZoom = { zoom }
             />
           ) }
@@ -1163,6 +1166,8 @@ interface DrawingProps {
   picture?:   PictureView | undefined;
   /** the part the path names, which may be gone */
   selected?:  string | undefined;
+  /** whether he can take his last edit back, and do one again */
+  steps?:     CanvasView[ 'steps' ] | undefined;
   /** what is said on it; a picture is free of it */
   talk?: {
     comments:    readonly CommentView[];

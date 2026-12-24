@@ -116,6 +116,14 @@ const Desk = (props: DeskProps) => {
     [ unsaved ],
   );
   const editedParts = useMemo(() => partsEdited(edits), [ edits ]);
+  // one that is on its way can be taken back too, and ends what could be done again
+  const isNewOnItsWay = edits.some(
+    (press) => press.refused === undefined && !isStepBack(press),
+  );
+  const steps = {
+    redo: view?.steps.redo === true && !isNewOnItsWay,
+    undo: view?.steps.undo === true || isNewOnItsWay,
+  };
   // the list says nothing of his edits, so it need not come for them
   const isUnsaved = unsaved.length > edits.length;
   const isHeld = isUnsaved || (isLeft && openComment === undefined);
@@ -183,6 +191,7 @@ const Desk = (props: DeskProps) => {
               name = { props.name }
               parts = { parts }
               selected = { props.selected }
+              steps = { steps }
               talk = {{ comments: shown, openComment }}
               unsaved = { editedParts }
               line = {

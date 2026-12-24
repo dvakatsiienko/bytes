@@ -420,16 +420,26 @@ export const createCanvasStore = ({
         const drawn = newer ?? (last.is === 'good' ? last.canvas : undefined);
 
         const logged = await readEdits(log);
-        const { broken, drawnAbove } = logged;
+        const { broken, drawnAbove, edits } = logged;
+        const drawing = drawingOf(drawn ?? new Map(), drawnAbove);
+        const canStep = (does: 'redo' | 'undo') =>
+          drawn !== undefined &&
+          'found' in
+            undoableFor(
+              edits,
+              { by: DIMA, does, id: 'none' },
+              { canvas: drawn, drawing },
+            );
 
         return {
           broken,
-          drawing:      drawingOf(drawn ?? new Map(), drawnAbove),
+          drawing,
           drawn,
           isLast:       read.is !== 'good' && !newer,
           loose:        drawn ? looseArrows(drawn) : [],
           newest:       drawnAbove.length,
           placedByDima: drawn ? placedBy(drawn, touchedIn(logged), DIMA) : [],
+          steps:        { redo: canStep('redo'), undo: canStep('undo') },
           why:          read.is === 'good' ? undefined : whyNot(read),
         };
       }),

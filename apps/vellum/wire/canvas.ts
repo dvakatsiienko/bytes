@@ -284,6 +284,8 @@ export interface CanvasView extends CanvasComments {
   /** the ones his hand put where they stand: pinned, so a tidy leaves them there */
   placedByDima: string[];
   repo:         string;
+  /** whether an edit of dima's is left to take back, and one to do again */
+  steps:        { redo: boolean; undo: boolean };
   /** why the file holds no drawing now, so no edit goes in */
   why?:         string | undefined;
 }
