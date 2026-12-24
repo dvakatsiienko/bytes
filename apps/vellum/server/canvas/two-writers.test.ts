@@ -1058,9 +1058,16 @@ it.each<[string, Asked[]]>([
   ],
   [
     'in a section that a layout moved',
-    [{ at: [ 60, 100 ], does: 'move', in: 's2', part: 'b3' }],
+    [{ at: [ 48, 64 ], does: 'move', in: 's2', part: 'b3' }],
   ],
 ])('takes no part away that he put there since: %s', async (_what, his) => {
+  // as large as a layout makes them, so it gives each a place and nothing more
+  write(
+    '"b1": {"at":[0,0],"size":[120,52],"text":"one"},',
+    '"b2": {"at":[600,0],"size":[120,52],"text":"two"},',
+    '"b3": {"at":[36,56],"in":"s2","size":[120,52],"text":"in it"},',
+    '"s2": {"at":[0,300],"size":[192,144],"text":"a section"},',
+  );
   const { id } = await by('clio', { does: 'tidy' });
   const laid = canvas();
   const spot = laid.get('b2');
@@ -1085,5 +1092,26 @@ it.each<[string, Asked[]]>([
   await by('dima', undo);
   expect(await by('clio', { does: 'undo', edit: id })).toMatchObject({
     is: 'saved',
+  });
+});
+
+it('puts no part again into a section that he made too small for it', async () => {
+  write('"s1": {"at":[0,0],"size":[80,60],"text":"s"},');
+  await by('clio', {
+    does: 'add',
+    kind: 'box',
+    part: { in: 's1', text: 'first box of it' },
+  });
+  await by('dima', {
+    does: 'add',
+    kind: 'box',
+    part: { at: [ 180, 60 ], in: 's1', size: [ 80, 40 ], text: 'x' },
+  });
+  expect(await by('clio', undo)).toMatchObject({ is: 'saved' });
+  await by('dima', { does: 'delete', part: 'b2' });
+  await by('dima', { does: 'resize', part: 's1', side: 'se', size: [ 80, 60 ] });
+  expect(await by('clio', redo)).toMatchObject({
+    is:  'refused',
+    why: expect.stringContaining('s1 is too small for b1 since') as string,
   });
 });

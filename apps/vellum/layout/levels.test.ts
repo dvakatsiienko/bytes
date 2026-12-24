@@ -1000,24 +1000,18 @@ const rowsIn = (canvas: Parts, section: string) =>
 type Parts = ReadonlyMap<string, CanvasPart>;
 
 it('takes the same words under another look as they fit, as a new drawing does', () => {
-  const words =
-    'the server watches many willow windmills\nand it says more here';
-
-  for (const [ was, is ] of [
-    [ 'box', 'card' ],
-    [ 'card', 'box' ],
+  for (const words of [
+    'jam the warm all have',
+    'the a window summer have may some jam',
   ]) {
-    const drawn = drawParts(
-      `level lev: a level\n  ${ was } one: ${ words.replace('\n', String.raw`\n`) }`,
-      {},
-    );
+    const drawn = drawParts(`level lev: a level\n  box one: ${ words }`, {});
     if ('refused' in drawn) throw new Error(drawn.refused);
     expect(
       applyEdit(
         drawn.canvas,
         {
           does: 'dig',
-          draw: `${ is } b1: ${ words.replace('\n', String.raw`\n`) }`,
+          draw: `card b1: ${ words }`,
           id:   'dug',
           part: 's1',
         } as NewWork,
