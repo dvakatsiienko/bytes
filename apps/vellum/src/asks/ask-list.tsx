@@ -21,12 +21,14 @@ import {
   useDrafts,
 } from '@/asks/drafts.ts';
 import { focusLineOf } from '@/asks/focus-line.ts';
+import { addLateWords } from '@/asks/late-words.ts';
+import type { TickedAsk } from '@/asks/late-words.ts';
 import { LeftDrafts } from '@/asks/note-line';
-import { useAfterTick } from '@/asks/use-after-tick.ts';
 import { useAskKeys } from '@/asks/use-ask-keys.ts';
 import { useSaveAnswer } from '@/asks/use-save-answer.ts';
 import { handleRowClick, useInSight } from '@/nav';
 import { isPressed } from '@/outbox';
+import { useLateWords } from '@/tick';
 import { offerUndo } from '@/undo';
 import { beginsWithLink, LinkedWords, plainWords } from '@/words';
 
@@ -39,9 +41,12 @@ export const AskList = (props: AskListProps) => {
   const drafts = useDrafts();
   const { active, job } = props;
   const jobName = job.name;
+  const lateWords = useLateWords<TickedAsk>((ticked, words) =>
+    addLateWords(jobName, job.asks, ticked, words),
+  );
   const { comment, hasWords, isLast, pick, tick, untick } = useSaveAnswer(
     job,
-    useAfterTick(jobName),
+    (ask, note) => lateWords({ ask, note }),
   );
   const unsaved = useUnsavedAsks(jobName);
   useAskKeys({ hasWords, jobName, pick, tick });
@@ -243,7 +248,7 @@ const StateMark = (props: {
         aria-hidden
         className = { cn(
           '-mx-px grid size-3.5 shrink-0 place-items-center rounded-full',
-          ask.state === 'answered' && ask.isStaged
+          ask.stand === 'ready'
             ? 'bg-primary text-done dark:bg-black/60'
             : 'bg-done text-done-ink',
         ) }>
@@ -279,7 +284,7 @@ const wordOf = (
   if (isTakenBack) return 'taken back, not sent';
 
   return {
-    answered: ask.isStaged ? 'ready' : 'answered, sent',
+    answered: ask.stand === 'ready' ? 'ready' : 'answered, sent',
     applied:  `applied in ${ ask.applied?.in }`,
     cleared:  'cleared',
     open:     hasChoice(ask) ? 'picked, not ticked' : 'open',

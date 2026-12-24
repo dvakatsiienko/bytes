@@ -210,9 +210,7 @@ const Job = (props: JobProps) => {
               writingNow = { writingNow }
               // one he answered just now waits for him no more, also before the server heard
               nextComment = {
-                nextNeedsYou(
-                  job.comments.filter((comment) => !write.isAnswered(comment)),
-                ) ??
+                nextNeedsYou(job.comments) ??
                 // nothing else will send these, so they wait for his press
                 (looseCommentsOf(job) > 0
                   ? job.comments.find(waitsForSend)?.number

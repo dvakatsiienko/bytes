@@ -9,7 +9,7 @@ import { Arrival } from '@/arrival';
 import { hasChoice, isLocked, isSent, openCountOf } from '@/asks/ask-order.ts';
 import { sendToDesigner } from '@/asks/client.ts';
 import { draftKey, isUnticked, useDrafts } from '@/asks/drafts.ts';
-import { isStopped, onTheWayOf, unsavedOf, useOutbox } from '@/outbox';
+import { isStopped, unsavedOf, useOutbox } from '@/outbox';
 
 /**
  * The round goes to the designer in one handover: by itself with the last tick,
@@ -38,8 +38,7 @@ export const RoundBar = (props: RoundBarProps) => {
         isUnticked(ask, drafts[ draftKey(props.job.name, ask) ]),
     );
   const staged = stagedCountOf(props.job);
-  // the button takes what was said until now, also what the server has not heard yet
-  const comments = props.job.unsentComments + onTheWayOf(presses, props.job);
+  const comments = props.job.unsentComments;
   const canSend = staged + comments > 0;
   // no tick is left that would send them
   const isLast = canSend && openCountOf(props.job.asks) === 0 && !hasWordsLeft;
@@ -112,13 +111,20 @@ export const RoundBar = (props: RoundBarProps) => {
           isLast && 'key-lit',
         ) }
         onClick = { () => sendToDesigner(props.job.name) }>
-        { hasGone && !hasWordsLeft ? 'sent' : name }
+        { hasGone && !hasWordsLeft ? sentOrStuck(props.job) : name }
       </Button>
       <span className = 'sr-only' id = { hintId }>
         { hint }
       </span>
     </div>
   );
+};
+
+/** with nothing left to press, an answer whose pin is gone is still not sent */
+const sentOrStuck = ({ stuck }: JobView) => {
+  if (stuck.length === 0) return 'sent';
+
+  return stuck.length === 1 ? 'waits for its pin' : 'wait for their pins';
 };
 
 /** «all» only when nothing stays behind */
@@ -164,6 +170,7 @@ const CommentsStatus = (props: { job: JobView; unsent: number }) => {
           , <LastSend job = { props.job } last = { last } />
         </>
       ) : null }
+      { stuckIn(props.job) }
     </span>
   );
 };
@@ -221,13 +228,10 @@ const Listening = (props: {
 };
 
 const RoundStatus = (props: Pick<RoundBarProps, 'job' | 'worded'>) => {
-  const { asks, round, sent, stuck, unsent, unsentFromBefore } = props.job;
+  const { asks, round, sent, unsent, unsentFromBefore } = props.job;
   const live = asks.filter((ask) => !isLocked(ask));
   const open = openCountOf(asks);
-  const waiting =
-    stuck.length > 0
-      ? `, ${ stuck.length } ${ stuck.length === 1 ? 'waits for its pin' : 'wait for their pins' }`
-      : null;
+  const waiting = stuckIn(props.job);
   const last = sent.findLast((handover) => handover.round === round);
   if (last && stagedCountOf(props.job) === 0) {
     return (
@@ -267,6 +271,11 @@ const RoundStatus = (props: Pick<RoundBarProps, 'job' | 'worded'>) => {
     </span>
   );
 };
+
+const stuckIn = ({ stuck }: JobView) =>
+  stuck.length > 0
+    ? `, ${ stuck.length } ${ stuck.length === 1 ? 'waits for its pin' : 'wait for their pins' }`
+    : null;
 
 /** where his last send is: with the designer, or kept for it */
 const LastSend = (props: { job: JobView; last: JobView[ 'sent' ][ number ] }) => {

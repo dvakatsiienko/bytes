@@ -28,9 +28,10 @@ export const clearedAsks = (asks: Asks, log: JobLog) =>
   asks.asks.filter((ask) => askStateOf(ask, asks, log) === 'cleared');
 
 /**
- * Moved: the pin is gone from its board's current file. An applied ask loses
- * its pin on purpose, so it is never moved, nor is one of a cleared round. A moved ask is locked until the
- * designer marks the element again.
+ * Moved: the pin is gone from its board's current file, or the board has no
+ * file. An applied ask loses its pin on purpose, so it is never moved, nor is
+ * one of a cleared round. A moved ask is locked until the designer marks the
+ * element again; it holds no round back, and no send takes it.
  */
 export const movedOf = (
   asks: Asks,
@@ -83,8 +84,8 @@ export const isRoundAnswered = (
 };
 
 /**
- * The same check from the files on disk, for the write paths. A board that
- * canvas.json names and that has no file is being rewritten, so its asks stay put.
+ * The same from the files on disk, for the write paths. A board being saved has
+ * no file for a moment, and `readBoard` waits that out.
  */
 export const movedOnDisk = async (jobDir: string, asks: Asks, log: JobLog) => {
   const { boards } = await readCanvas(jobDir, boardsDirOf(jobDir, asks));
@@ -98,10 +99,7 @@ export const movedOnDisk = async (jobDir: string, asks: Asks, log: JobLog) => {
         join(boardsDirOf(jobDir, asks), file),
       ).catch(() => undefined);
 
-      return [
-        file,
-        html === undefined ? asks.asks.map((ask) => ask.id) : pinsOf(html),
-      ] as const;
+      return [ file, html === undefined ? [] : pinsOf(html) ] as const;
     }),
   );
 

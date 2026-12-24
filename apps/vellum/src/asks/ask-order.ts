@@ -53,7 +53,8 @@ export const isOwnAnswer = (ask: AskView) =>
   (ask.answer?.notes ?? []).length > 0;
 
 /** ticked, and handed over since */
-export const isSent = (ask: AskView) => ask.state !== 'open' && !ask.isStaged;
+export const isSent = ({ stand }: AskView) =>
+  stand === 'sent' || stand === 'read' || stand === 'applied';
 
 /** with this ask ticked no other is open, so its tick sends the round; words half typed under another hold it back */
 export const isLastOpen = (
@@ -64,6 +65,6 @@ export const isLastOpen = (
   asks.every(
     (other) =>
       other.id === ask.id ||
-      (isLocked(other) && !(other.isAway && other.state === 'open')) ||
+      isLocked(other) ||
       (other.state !== 'open' && !hasDraft(other)),
   );

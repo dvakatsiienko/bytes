@@ -2,13 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 
-import type { CommentWrite, Written } from '../../wire/index.ts';
-import {
-  isAnswerToOther,
-  PICTURE_GONE,
-  waitsForSend,
+import type {
+  Comment,
+  CommentLine,
+  Comments,
+  CommentWrite,
+  Written,
 } from '../../wire/index.ts';
-import { appendLines, parseLines } from '../lines/index.ts';
 import {
   addLine,
   askerOf,
@@ -17,15 +17,20 @@ import {
   DESIGNER,
   DIMA,
   foldComments,
+  isAnswerToOther,
+  isUnlinked,
+  PICTURE_GONE,
+  turnOf,
+  waitsForSend,
+} from '../../wire/index.ts';
+import { appendLines, parseLines } from '../lines/index.ts';
+import {
   isSaid,
   isSameWrite,
-  isUnlinked,
   nextNumber,
   picturesIn,
   refusalOf,
-  turnOf,
 } from './comment-log.ts';
-import type { Comment, CommentLine, Comments } from './comment-log.ts';
 
 /** the comments on disk: one file of lines; each call here reads it, decides, and adds lines at most once */
 
@@ -87,7 +92,7 @@ export const writeComments = async (
       const why = refusalOf(comment, write, author, now.getTime());
       if (why !== undefined) {
         // an agent that had it hears by the refusal that dima took it back; a list or a handover still says so in full
-        if (comment.before && comment.readers.has(author))
+        if (comment.before && comment.readers.includes(author))
           add({
             ...line,
             comments: [ comment.number ],
@@ -152,7 +157,7 @@ export const readComments = async (
   const shown = [ ...comments.values() ].filter((comment) =>
     numbers
       ? numbers.includes(comment.number)
-      : comment.state === 'open' || comment.behind.has(author),
+      : comment.state === 'open' || comment.behind.includes(author),
   );
   await tell(
     path,
@@ -160,7 +165,8 @@ export const readComments = async (
     author,
     new Date(),
     shown.filter(
-      ({ behind, readers }) => !readers.has(author) || behind.has(author),
+      ({ behind, readers }) =>
+        !readers.includes(author) || behind.includes(author),
     ),
     [ 'read' ],
   );
@@ -271,7 +277,7 @@ export const readHandover = async (
     isUnsent && state !== 'taken back';
   const now = new Date();
   const isUnread = ({ behind, readers }: Comment) =>
-    !readers.has(author) || behind.has(author);
+    !readers.includes(author) || behind.includes(author);
   if (!isAgain) {
     await tell(
       path,
@@ -287,7 +293,7 @@ export const readHandover = async (
       author,
       now,
       carried.filter(
-        (comment) => isStale(comment) && !comment.readers.has(author),
+        (comment) => isStale(comment) && !comment.readers.includes(author),
       ),
       [ 'read' ],
       true,

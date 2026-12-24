@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { Address } from './address.ts';
 import { isArrow, kindOf, partId, sectionId } from './canvas.ts';
 import type { Part } from './canvas.ts';
+import type { Comment } from './comment-state.ts';
 import type { JobView } from './messages.ts';
 import { pictureName } from './pictures.ts';
 
@@ -284,12 +285,39 @@ export interface CommentWord {
   text:      string;
 }
 
+export type CommentStand =
+  | 'read'
+  | 'ready'
+  | 'sent'
+  | 'settled'
+  | 'taken back'
+  | 'waits'
+  | 'with him';
+
+export type CommentFold = Omit<
+  Comment,
+  | 'address'
+  | 'ask'
+  | 'asks'
+  | 'board'
+  | 'isNew'
+  | 'number'
+  | 'spot'
+  | 'state'
+  | 'words'
+> & {
+  /** his words that are on their way too: the page shows those apart */
+  words?: CommentWord[] | undefined;
+};
+
 export interface CommentView {
-  address:    Address;
+  address: Address;
   /** the ask it answers: he wrote it from there while the ask had no pin */
-  ask:        AskSaidOn | undefined;
+  ask:     AskSaidOn | undefined;
   /** an agent asks him something here, and where his answer stands; none is a plain comment */
-  asks?:      { is: 'open' | 'replay' | 'ticked'; pick?: string | undefined };
+  asks?:
+    | { is: 'open' | 'replay' | 'ticked'; pick?: string | undefined }
+    | undefined;
   /** his last word is an answer to this agent */
   asker:      string | undefined;
   board:      string;
@@ -305,7 +333,11 @@ export interface CommentView {
   isUnlinked: boolean;
   /** dima's words on it wait for the next handover */
   isUnsent:   boolean;
+  /** all the rest of what its lines mean, so the page can lay a press of his over it; none from an older server */
+  fold?:      CommentFold | undefined;
   number:     number;
+  /** where his last word is */
+  stand:      CommentStand;
   /** where its element is in the board's file; only the drawn board knows an `unsure` one */
   place:      { is: 'here' | 'unsure' } | { is: 'moved'; why: string };
   /** the agents that were given all that is said on it */
@@ -324,9 +356,13 @@ export const isSaidOn = (
   about: AskSaidOn | undefined,
   ask: { id: string; question: string },
   round: number,
-) =>
-  about?.id === ask.id &&
-  (about.question === ask.question || about.round === round);
+) => about?.id === ask.id && isSameQuestion(about, { ...ask, round });
+
+/** the same question as far as an answer goes: reworded in one round it is, its id used again in a later round is not */
+export const isSameQuestion = (
+  one: { question: string; round: number },
+  other: { question: string; round: number },
+) => one.question === other.question || one.round === other.round;
 
 /** the comments that answer this ask, by number */
 export const answeredIn = (

@@ -1,0 +1,341 @@
+import { mkdirSync, mkdtempSync, unlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, it } from 'vitest';
+
+import { jobInForce } from '../../src/outbox/in-force.ts';
+import type { Press } from '../../src/outbox/outbox.ts';
+import type { CommentWrite } from '../../wire/index.ts';
+import {
+  markAsks,
+  markDelivered,
+  readJob,
+  readJobComments,
+  readJobLog,
+  reopenAsk,
+  sendToDesigner,
+  writeAnswer,
+  writeJobComments,
+} from './index.ts';
+
+/**
+ * Every state of an answer and of a comment, with the order that leads to it.
+ * The server says it from the log; the page says it from what the server told
+ * before his last steps, with those still waiting in the browser. Both must say
+ * the last column.
+ */
+const ASKS = [
+  [ '', 'with him' ],
+  [ 'pick', 'with him' ],
+  [ 'pick, tick', 'ready' ],
+  [ 'pick, tick, untick', 'with him' ],
+  [ 'pick, tick, send', 'sent' ],
+  [ 'pick, tick, send, print', 'read' ],
+  [ 'pick, tick, send, print, apply', 'applied' ],
+  [ 'pick, tick, send, untick', 'taken back' ],
+  [ 'pick, tick, send, untick, tick', 'sent' ],
+  [ 'pick, tick, send, print, untick, tick', 'read' ],
+  [ 'pick, tick, send, print, apply, untick, tick', 'applied' ],
+  [ 'pick, tick, send, other', 'taken back' ],
+  [ 'pick, tick, send, other, tick', 'ready' ],
+  [ 'pick, tick, send, other, pick, tick', 'sent' ],
+  [ 'pick, tick, send, note', 'taken back' ],
+  [ 'pick, tick, send, note, tick', 'ready' ],
+  [ 'pick, tick, send, reopen', 'taken back' ],
+  [ 'pick, tick, send, reopen, pick, tick', 'sent' ],
+  [ 'pick, tick, send, untick, send', 'with him' ],
+  [ 'pick, tick, send, untick, send, tick', 'ready' ],
+  [ 'note, tick, send, edit', 'ready' ],
+  [ 'note, tick, send, edit, back', 'sent' ],
+  [ 'note, tick, send, edit, send', 'sent' ],
+  [ 'pick, tick, no pin', 'locked' ],
+  [ 'pick, tick, no file', 'locked' ],
+] as const;
+
+/** where it stands, and how many comments wait for a send */
+const COMMENTS = [
+  [ 'designer asks', 'with him, 0' ],
+  [ 'designer asks, he ticks', 'ready, 1' ],
+  [ 'designer asks, he replays', 'ready, 1' ],
+  [ 'designer asks, he says', 'with him, 0' ],
+  [ 'designer asks, he ticks, he takes off', 'with him, 0' ],
+  [ 'designer asks, he ticks with words, he takes off', 'with him, 0' ],
+  [ 'designer asks, he ticks, send', 'sent, 0' ],
+  [ 'designer asks, he ticks, send, designer reads', 'read, 0' ],
+  [ 'designer asks, he ticks, send, he takes off', 'taken back, 1' ],
+  [ 'designer asks, he ticks, send, he takes off, he ticks', 'sent, 0' ],
+  [ 'designer asks, he ticks, send, he says', 'taken back, 1' ],
+  [ 'designer asks, he ticks, send, he says, he ticks', 'ready, 1' ],
+  [ 'designer asks, he ticks, clio reads', 'ready, 1' ],
+  [ 'designer asks, he ticks, clio reads, he takes off', 'with him, 0' ],
+  [ 'designer asks, he ticks, send, clio reads, he takes off', 'taken back, 1' ],
+  [ 'designer asks, he ticks, send, designer asks anew', 'with him, 0' ],
+  [ 'designer asks, he resolves', 'ready, 1' ],
+  [ 'designer asks, he ticks, send, he resolves', 'ready, 1' ],
+  [ 'designer asks, he ticks, send, designer resolves', 'settled, 0' ],
+  [ 'designer asks, he ticks, send, designer resolves, he says', 'ready, 1' ],
+  [ 'designer asks, he resolves, he reopens', 'ready, 1' ],
+  [ 'clio asks, he ticks', 'waits, 0' ],
+  [ 'clio asks, he ticks, send', 'waits, 0' ],
+  [ 'clio asks, he ticks, clio reads', 'read, 0' ],
+  [ 'clio asks, he ticks, crow reads', 'waits, 0' ],
+  [ 'clio asks, he ticks, crow reads, he takes off', 'with him, 0' ],
+  [ 'clio asks, he ticks, clio reads, he takes off', 'taken back, 0' ],
+  [ 'he opens, he says', 'ready, 1' ],
+  [ 'he opens, send', 'sent, 0' ],
+  [ 'he opens, clio reads', 'ready, 1' ],
+  [ 'he opens, send, clio reads', 'read, 0' ],
+  [ 'he opens, send, he says', 'ready, 1' ],
+  [ 'he opens, send, designer reads, he takes back', 'gone, 1' ],
+  [ 'he opens, clio reads, he takes back', 'gone, 1' ],
+  [ 'he opens, send, he takes back', 'gone, 0' ],
+  [ 'clio says, he says', 'waits, 0' ],
+  [ 'clio says, he resolves', 'ready, 1' ],
+  [ 'designer says, he says', 'ready, 1' ],
+  [ 'designer says, clio says too, he says', 'ready, 1' ],
+  [ 'designer says, he says, clio says too, he says', 'ready, 1' ],
+] as const;
+
+const askSays = ({ asks: [ ask ], unsent }: Job) => {
+  if (ask?.isMoved) return 'locked';
+  const goes = ask !== undefined && unsent.includes(ask.id);
+  // the count and the state are told apart in the view, and have to agree
+  expect(goes).toBe(ask?.stand === 'ready' || ask?.stand === 'taken back');
+
+  return ask?.stand;
+};
+const commentSays = ({ comments: [ comment ], unsentComments }: Job) =>
+  `${ comment?.stand ?? 'gone' }, ${ unsentComments }`;
+
+it.each([
+  ...ASKS.map((row) => [ ...row, askSays ] as const),
+  ...COMMENTS.map((row) => [ ...row, commentSays ] as const),
+])('%s: %s', async (said, should, says) => {
+  const steps = said === '' ? [] : said.split(', ');
+  const all = newJob();
+
+  for (const step of steps) await play(all, step);
+  expect(says(await readJob(all.dir))).toBe(should);
+
+  const early = newJob();
+  const mine = steps.findLastIndex((step) => !isHis(step)) + 1;
+
+  for (const step of steps.slice(0, mine)) await play(early, step);
+  const presses: Press[] = [];
+
+  for (const step of steps.slice(mine)) await play(early, step, presses);
+  const told = { ...(await readJob(early.dir)), boardFiles: '', name: 'job' };
+  const page = jobInForce(told, { landed: [], presses });
+  expect(says(page)).toBe(should);
+
+  // landed and read back while the outbox still holds them: said once
+  for (const press of presses) await land(early.dir, press);
+  const both = { ...(await readJob(early.dir)), boardFiles: '', name: 'job' };
+  expect(says(jobInForce(both, { landed: presses, presses: [] }))).toBe(should);
+});
+
+it('leaves a question whose board has no file out of the round and out of a send', async () => {
+  const at = newJob();
+  await play(at, 'pick');
+  await play(at, 'tick');
+  await play(at, 'no file');
+  await sendToDesigner(at.dir);
+  expect((await readJobLog(at.dir)).handovers).toEqual([]);
+  // the last one that can be answered closes the round without it
+  await writeAnswer(at.dir, { id: 'ask-2', isReady: true, note: '', pick: 0 });
+  expect((await readJobLog(at.dir)).handovers).toMatchObject([
+    { by: 'all answered', replies: [ expect.any(String) ] },
+  ]);
+  expect(await readJob(at.dir)).toMatchObject({ stuck: [ 'ask-1' ], unsent: [] });
+});
+
+let ids = 0;
+const newId = () => {
+  ids += 1;
+
+  return `s${ ids }`;
+};
+
+const newJob = (): At => {
+  const dir = mkdtempSync(join(tmpdir(), 'vellum-states-'));
+  const box = { h: 1, w: 1, x: 0, y: 0 };
+  mkdirSync(join(dir, 'boards'));
+  writeFileSync(
+    join(dir, 'boards/canvas.json'),
+    JSON.stringify({ boards: { 'a.dc.html': box, 'b.dc.html': box } }),
+  );
+  writeFileSync(
+    join(dir, 'boards/a.dc.html'),
+    '<main><p id="ask-1">x</p><button data-vellum="n1">Play</button></main>',
+  );
+  writeFileSync(join(dir, 'boards/b.dc.html'), '<p id="ask-2">x</p>');
+  const ask = (id: string, board: string) => ({
+    board,
+    id,
+    kind:     'pick',
+    options:  [ 'x', 'y' ],
+    question: `${ id }?`,
+  });
+  writeFileSync(
+    join(dir, 'asks.json'),
+    JSON.stringify({
+      asks:   [ ask('ask-1', 'a.dc.html'), ask('ask-2', 'b.dc.html') ],
+      boards: 'boards',
+      round:  1,
+    }),
+  );
+
+  return { dir, note: '', saw: 0 };
+};
+
+const land = async (dir: string, { body, call }: Press) => {
+  if (call === 'answer') await writeAnswer(dir, body);
+  if (call === 'reopen') await reopenAsk(dir, body);
+  if (call === 'comments')
+    await writeJobComments(dir, 'dima', body.writes as CommentWrite[]);
+};
+
+const isHis = (step: string) =>
+  /^(back|edit|note|other|pick|reopen|tick|untick|he (?!opens))/u.test(step);
+
+/** one step: done on the server, or a press of his that waits in the browser */
+const play = async (at: At, step: string, waiting?: Press[]) => {
+  const { dir } = at;
+  const id = newId();
+  const press = (call: Pick<Press, 'body' | 'call'>) => {
+    waiting?.push({
+      ...call,
+      at:    new Date().toISOString(),
+      id,
+      job:   'job',
+      place: id,
+      says:  step,
+    } as Press);
+
+    return waiting !== undefined;
+  };
+  const answer = async (said: object) => {
+    const body = {
+      id:       'ask-1',
+      key:      id,
+      note:     '',
+      pick:     null,
+      question: 'ask-1?',
+      ...said,
+    };
+    if (!press({ body, call: 'answer' })) await writeAnswer(dir, body);
+  };
+  const write = async (by: string, one: object) => {
+    const writes = [ { comment: 1, id, ...one } as CommentWrite ];
+    if (by === 'dima' && press({ body: { by, writes }, call: 'comments' }))
+      return;
+    if (by !== 'dima') await readJobComments(dir, by, [ 1 ]);
+    expect(await writeJobComments(dir, by, writes)).toEqual([
+      { comment: 1, id },
+    ]);
+    if (by !== 'dima') at.saw += 1;
+  };
+  const change = (note: string) => {
+    const over = [ at.note ];
+    at.note = id;
+
+    return answer({ isReady: true, note, over });
+  };
+  const [ who = '', ...rest ] = step.split(' ');
+  const by = who === 'he' ? 'dima' : who;
+  const { saw } = at;
+  const open = { address, board: 'a.dc.html', kind: 'open', text: 'Bigger?' };
+  const acts: Record<string, () => unknown> = {
+    apply: () =>
+      markAsks(dir, { as: 'applied', asks: [ 'ask-1' ], version: 'v2' }),
+    asks:        () => write(by, { ...open, asks: {} }),
+    'asks anew': () => write(by, { asks: {}, kind: 'reply', text: 'And now?' }),
+    back:        () => change('thin'),
+    edit:        () => change('thick'),
+    'no file':   () => unlinkSync(join(dir, 'boards/a.dc.html')),
+    'no pin':    () => writeFileSync(join(dir, 'boards/a.dc.html'), '<p>x</p>'),
+    note:        () => {
+      at.note = id;
+
+      return answer({ note: 'thin' });
+    },
+    opens: () => write(by, open),
+    other: () => answer({ option: 'y', pick: 1 }),
+    pick:  () => answer({ option: 'x', pick: 0 }),
+    print: async () => {
+      for (const sent of (await readJobLog(dir)).handovers)
+        await markDelivered(dir, sent.id, 1);
+    },
+    reads:  () => readJobComments(dir, by),
+    reopen: async () => {
+      const body = { id: 'ask-1', key: id };
+      if (!press({ body, call: 'reopen' })) await reopenAsk(dir, body);
+    },
+    reopens: () => write(by, { kind: 'reopen', saw }),
+    replays: () =>
+      write(by, {
+        kind: 'reply',
+        mark: 'replay',
+        saw,
+        text: 'another round, please',
+      }),
+    resolves: () =>
+      write(by, { kind: 'resolve', text: '', ...(who === 'he' && { saw }) }),
+    says: () =>
+      write(
+        by,
+        saw === 0 && who !== 'he'
+          ? open
+          : { kind: 'reply', text: `words ${ id }` },
+      ),
+    'says too':   () => write(by, { kind: 'reply', text: 'and that?' }),
+    send:         () => sendToDesigner(dir),
+    'takes back': () => write(by, { kind: 'remove', saw }),
+    'takes off':  () =>
+      write(by, {
+        kind: 'reply',
+        mark: 'off',
+        saw,
+        text: 'not yet, I take that back',
+      }),
+    tick:               () => answer({ isReady: true }),
+    ticks:              () => write(by, { kind: 'reply', mark: 'tick', saw, text: 'yes' }),
+    'ticks with words': () =>
+      write(by, { kind: 'reply', mark: 'tick', saw, text: 'but thin' }),
+    untick: () => answer({ isReady: false }),
+  };
+  const act = acts[ step ] ?? acts[ rest.join(' ') ];
+  if (!act) throw new Error(`no step «${ step }»`);
+  await act();
+};
+
+const address = {
+  alike:   1,
+  around:  '',
+  beside:  { tag: '', words: '' },
+  isAlone: true,
+  kind:    'button',
+  label:   'Play',
+  name:    'button «Play»',
+  number:  'n1',
+  path:    { id: '', name: '', tags: 'main', words: '' },
+  place:   1,
+  rival:   0,
+  shared:  1,
+  steps:   'main',
+  text:    'Play',
+  twins:   1,
+};
+
+type Job = Pick<
+  Awaited<ReturnType<typeof readJob>>,
+  'asks' | 'comments' | 'unsent' | 'unsentComments'
+>;
+
+interface At {
+  dir:  string;
+  /** the note he said last */
+  note: string;
+  /** how many words of agents he has seen */
+  saw:  number;
+}

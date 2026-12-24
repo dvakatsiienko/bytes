@@ -1,4 +1,30 @@
 export {
+  afterPress,
+  askStandOf,
+  goesWithSend,
+  isNews,
+  NOTHING_SAID,
+  stateOfStand,
+  withAnswer,
+} from './ask-state.ts';
+export type { AskStand, Standing, Told } from './ask-state.ts';
+export { commentLine, DESIGNER, DIMA } from './comment-lines.ts';
+export type { CommentLine } from './comment-lines.ts';
+export {
+  addLine,
+  askerOf,
+  claimOf,
+  foldComments,
+  hasMoreThan,
+  isMarked,
+  isUnlinked,
+  refusalOfDima,
+  turnOf,
+  viewOf,
+  withWrite,
+} from './comment-state.ts';
+export type { Comment, Comments } from './comment-state.ts';
+export {
   addressOf,
   findBySigns,
   resolve,
@@ -43,6 +69,7 @@ export {
   isAnswerToOther,
   isForAsker,
   isSaidOn,
+  isSameQuestion,
   readCommentsBody,
   waitsForSend,
   wordsOfMark,
@@ -50,6 +77,7 @@ export {
 export type {
   AskedWrite,
   CommentsRead,
+  CommentStand,
   CommentView,
   CommentWord,
   CommentWrite,

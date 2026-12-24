@@ -5,13 +5,7 @@ import type { CanvasView } from '../../wire/index.ts';
 import { Arrival } from '@/arrival';
 import type { CommentHome, useWriteComment } from '@/comments';
 import { CommentPanel, needsYou, useUntickedWords } from '@/comments';
-import {
-  isStopped,
-  onTheWayOf,
-  pressSend,
-  UnsavedPresses,
-  useOutbox,
-} from '@/outbox';
+import { isStopped, pressSend, UnsavedPresses, useOutbox } from '@/outbox';
 import { FoldButton } from '@/shell/fold';
 import { UndoLines } from '@/undo';
 
@@ -59,7 +53,6 @@ const CallBar = (
   const isSending = presses.some(
     (press) => press.call === 'send' && press.job === name && !isStopped(press),
   );
-  const fresh = props.unsent + onTheWayOf(presses, props.home);
   const waiting = needsYou(comments);
   const worded = useUntickedWords(props.home);
   const hintId = useId();
@@ -123,7 +116,7 @@ const CallBar = (
       <Button
         aria-describedby = { hintId }
         className = 'key h-10 rounded-xl px-4 text-foreground'
-        disabled = { fresh === 0 || isSending }
+        disabled = { props.unsent === 0 || isSending }
         title = { hint }
         variant = 'ghost'
         onClick = { () => pressSend(name, 'call an agent') }>

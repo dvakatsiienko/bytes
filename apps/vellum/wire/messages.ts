@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import type { AskStand, Told } from './ask-state.ts';
 import type { CommentView } from './comments.ts';
 
 /** what the page, the server and the command say to each other */
@@ -124,11 +125,7 @@ export interface AskView {
   applied:    { in: string } | undefined;
   board:      string;
   id:         string;
-  /** its board is on the canvas and has no file: the round waits for it */
-  isAway?:    boolean;
   isMoved:    boolean;
-  /** a change waits for the next handover */
-  isStaged:   boolean;
   kind:       'pick' | 'confirm' | 'compare' | 'open';
   options:    string[];
   question:   string;
@@ -136,7 +133,11 @@ export interface AskView {
   recommend?: number | undefined;
   /** the round that first asked it */
   round?:     number | undefined;
+  /** the same against what the designer was told */
+  stand:      AskStand;
   state:      AskState;
+  /** what the designer was told of it, none when it was told nothing */
+  told?:      Told | undefined;
   why?:       string | undefined;
 }
 

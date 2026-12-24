@@ -1,5 +1,3 @@
-import { useRef } from 'react';
-
 import type { AnswerInput, AskView, JobView } from '../../wire/index.ts';
 import { askPath } from '../../wire/index.ts';
 import {
@@ -22,8 +20,9 @@ import {
   notesBeside,
   settleDraft,
 } from '@/asks/drafts.ts';
-import { navigate, UNREAD_MS } from '@/nav';
+import { navigate } from '@/nav';
 import { addPress, isPressed, noteAsComment } from '@/outbox';
+import { useJustPressed } from '@/tick';
 
 /** every way an ask is saved: a pick, a tick, and for one with no pin a comment. The words of the line go with the tick alone */
 export const useSaveAnswer = (
@@ -110,20 +109,11 @@ export const useSaveAnswer = (
       (one) => one.id === ask.id && one.question === ask.question,
     ) ?? ask;
 
-  // a tick opens the next ask by itself, and what the same hand still presses or types must not answer that one unread
-  const openedRef = useRef({ at: 0, id: '' });
-  const isUnread = ({ id }: AskView) =>
-    id === openedRef.current.id &&
-    performance.now() - openedRef.current.at < UNREAD_MS;
-  // with no next one the tick stays under his hand, and its second press must not take back what the first one sent
-  const tickedRef = useRef({ at: Number.NEGATIVE_INFINITY, id: '' });
-  const isJustTicked = ({ id }: AskView) =>
-    id === tickedRef.current.id &&
-    performance.now() - tickedRef.current.at < UNREAD_MS;
+  const { isResting, rest } = useJustPressed();
 
   /** picks it, or takes the pick back when it is the one in force */
   const pick = (ask: AskView, choice: number | 'you decide') => {
-    if (isUnread(ask)) return;
+    if (isResting(ask.id)) return;
     const now = standing(ask);
     // his note lit it: taken back, the ask is open and the note stays
     const inLine = draftOf(draftKey(jobName, now));
@@ -149,7 +139,7 @@ export const useSaveAnswer = (
       hasChoice(ask) ||
       lineOf(ask, inLine).trim() !== '' ||
       notesBeside(ask, inLine).length > 0;
-    if (isUnread(ask) || isJustTicked(ask)) return;
+    if (isResting(ask.id)) return;
     // an answer he rubbed out is not the recommended one
     if (
       !isSaid &&
@@ -172,15 +162,16 @@ export const useSaveAnswer = (
       draft,
     );
     onTicked(ask, draft?.text.trim() ? draft.key : edited?.id);
-    tickedRef.current = { at: performance.now(), id: ask.id };
+    // with no next one the tick stays under his hand
+    rest(ask.id);
     const next = nextOpenAsk(readAsks(), ask.id);
     if (!next) return;
-    openedRef.current = { at: performance.now(), id: next };
+    rest(next);
     navigate(askPath(jobName, next));
   };
 
   const untick = (ask: AskView) => {
-    if (!isJustTicked(ask)) save(ask, { isReady: false });
+    if (!isResting(ask.id)) save(ask, { isReady: false });
   };
 
   return { comment, hasWords, isLast, pick, tick, untick };

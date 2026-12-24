@@ -150,10 +150,17 @@ export const NoteLine = (props: NoteLineProps) => {
             <TickButton
               canTick = { canTick && (hasDraft || !props.edited) }
               hintId = { hintId }
-              holding = { JSON.stringify([ ask.id, ask.state, ask.answer ]) }
               isSent = { isSent(ask) && isAsGiven }
               isTicked = { ask.state !== 'open' && isAsGiven }
               sends = { sends }
+              // what he said, never how it is written: an earlier press that lands changes nothing here
+              holding = { JSON.stringify([
+                ask.id,
+                ask.state,
+                ask.answer?.picked,
+                ask.answer?.youDecide,
+                ask.answer?.notes.map(({ id }) => id),
+              ]) }
               onTick = { props.onTick }
               onUntick = { props.onUntick }
             />

@@ -20,15 +20,21 @@ import {
 import { timeOf } from '@/clock';
 import { isAdding, useAdding } from '@/comments/adding.ts';
 import type { useWriteComment } from '@/comments/client.ts';
-import { sawOf } from '@/comments/client.ts';
-import type { CommentHome } from '@/comments/drafts.ts';
+import { commentNow, sawOf } from '@/comments/client.ts';
+import type { CommentHome, Draft } from '@/comments/drafts.ts';
 import {
+  asideOf,
+  bringBack,
+  calledIn,
   draftOf,
   dropDraft,
+  focusLine,
   isAsSaid,
   isEmpty,
   isTypedHere,
   lineName,
+  replyLine,
+  restoreDraft,
   typeLine,
   useDrafts,
 } from '@/comments/drafts.ts';
@@ -54,8 +60,10 @@ import {
   navigate,
   useInSight,
 } from '@/nav';
+import { isPressed } from '@/outbox';
 import { AddedPictures, PictureCount } from '@/pictures';
 import { ignoreRepeat, TickButton } from '@/tick';
+import { offerUndo } from '@/undo';
 import { LinkedWords, plainWords } from '@/words';
 
 /** one comment of the list: its topic first, what it is on last; open, it shows all that was said and takes his answer */
@@ -72,13 +80,16 @@ export const Comment = (props: CommentProps) => {
     [ first, last ].filter((word) => word && typedIn(word) === ''),
   );
   const isUnsaved = write.isUnsaved(comment.number);
-  const asks = write.asksOf(comment);
-  const reply = useDrafts()[ lineName(job.name, 'reply', comment.number) ];
-  const hasWords =
-    asks !== undefined && comment.state === 'open' && !isEmpty(reply);
-  const standing = hasWords
-    ? 'words, not ticked'
-    : standingWith(comment, asks, isUnsaved);
+  const drafts = useDrafts();
+  const isAsking = comment.asks !== undefined && comment.state === 'open';
+  const isTyped = isAsking && !isEmpty(drafts[ replyLine(job.name, comment) ]);
+  const isAside = isAsking && asideOf(drafts, job.name, comment).length > 0;
+  const hasWords = isTyped || isAside;
+  const standing = (() => {
+    if (isTyped) return 'words, not ticked';
+
+    return isAside ? 'words, set aside' : standingWith(comment, isUnsaved);
+  })();
 
   return (
     // by keyboard its link opens it
@@ -177,7 +188,6 @@ export const Comment = (props: CommentProps) => {
           />
           { isMoved ? <MovedNote comment = { comment } /> : null }
           <Answer
-            asks = { asks }
             comment = { comment }
             isUnread = { props.isUnread }
             job = { job.name }
@@ -363,13 +373,12 @@ const UnsavedWords = (props: {
 /** his line under it, and what else he can do with it */
 const Answer = (
   props: Omit<CommentProps, 'isMoved' | 'isNext' | 'isOpen' | 'job'> & {
-    asks: CommentView[ 'asks' ];
-    job:  string;
+    job: string;
   },
 ) => {
-  const { asks, comment, job, write } = props;
-  const { number } = comment;
-  const reply = lineName(job, 'reply', number);
+  const { comment, job, write } = props;
+  const { asks, number } = comment;
+  const reply = replyLine(job, comment);
   const reword = lineName(job, 'reword', number);
   const about = { job, kind: 'reply', to: { comment: number } } as const;
   // new words a reload cut off open their line again
@@ -400,7 +409,6 @@ const Answer = (
     dropDraft(reword);
   }, [ adding, canReword, isRewording, job, opening, reply, reword ]);
   const saw = sawOf(comment);
-  const isActing = write.isActing(number);
   // nobody said a word to it yet: he has nothing to answer and nothing to settle, only to take back
   const isOwn = comment.canRemove;
   const reopen = () =>
@@ -457,8 +465,8 @@ const Answer = (
   };
   const pressResolve = () => {
     // the second press of a double click on the one before
-    if (props.isUnread()) return;
-    write.resolve(number, saw);
+    if (props.isUnread() || commentNow(job, comment).state !== 'open') return;
+    write.resolve(comment);
     // the press kept the focus in the line, and he is done with it
     if (document.activeElement instanceof HTMLTextAreaElement)
       document.activeElement.blur();
@@ -467,6 +475,15 @@ const Answer = (
 
   return (
     <div className = 'flex flex-col gap-2'>
+      { isAsking ? (
+        <AsideWords
+          aside = { asideOf(drafts, job, comment) }
+          onBringBack = { (name) => {
+            bringBack(name, reply);
+            focusLine(reply);
+          } }
+        />
+      ) : null }
       <WordLine
         isHintQuiet
         about = { about }
@@ -489,7 +506,7 @@ const Answer = (
                 // a second Enter in the empty line takes nothing back
                 if (
                   isLineEmpty &&
-                  (sendNow ? isHeard(comment, asks) : asks.is === 'ticked')
+                  (sendNow ? isHeard(comment) : asks.is === 'ticked')
                 )
                   return true;
 
@@ -513,16 +530,14 @@ const Answer = (
         { isAsking ? (
           <div className = 'flex gap-1'>
             <TickButton
-              canTick = { !isActing }
+              canTick
               className = 'h-9 min-w-20 rounded-r-md px-3'
               hintId = { hintId }
               holding = { JSON.stringify([ number, asks.is, saw ]) }
+              isSent = { asks.is === 'ticked' && isLineEmpty && isHeard(comment) }
               isTicked = { asks.is === 'ticked' && isLineEmpty }
               // the agent proposed nothing, and he wrote nothing: then a tick is a plain yes
               says = { asks.pick === undefined && isLineEmpty ? 'yes' : undefined }
-              isSent = {
-                asks.is === 'ticked' && isLineEmpty && isHeard(comment, asks)
-              }
               onTick = { (sendNow) => answer('tick', sendNow) }
               onUntick = { () => answer('off') }
             />
@@ -530,7 +545,6 @@ const Answer = (
               data-replay
               aria-pressed = { asks.is === 'replay' && isLineEmpty }
               className = 'key h-9 rounded-l-md rounded-r-xl px-3'
-              disabled = { isActing }
               variant = 'ghost'
               title = {
                 asks.pick === undefined
@@ -555,7 +569,6 @@ const Answer = (
           <Button
             data-resolve
             className = { isAsking ? 'px-2' : 'key h-9 rounded-xl px-3.5' }
-            disabled = { isActing }
             size = { isAsking ? 'sm' : undefined }
             variant = 'ghost'
             onClick = { pressResolve }
@@ -565,7 +578,6 @@ const Answer = (
         ) : (
           <Button
             className = 'key h-9 rounded-xl px-3.5'
-            disabled = { isActing }
             variant = 'ghost'
             onClick = { reopen }>
             reopen
@@ -591,7 +603,6 @@ const Answer = (
         ) : null }
         { comment.canRemove ? (
           <Button
-            disabled = { isActing }
             size = 'sm'
             variant = 'ghost'
             onClick = { () => {
@@ -606,6 +617,49 @@ const Answer = (
       </div>
     </div>
   );
+};
+
+/** typed for a question the agent changed since: a tick on the new one must not send them */
+const AsideWords = (props: {
+  aside:       [string, Draft][];
+  onBringBack: (name: string) => void;
+}) => {
+  return props.aside.map(([ name, draft ]) => {
+    return (
+      <div
+        key = { name }
+        data-aside
+        className = 'well flex flex-col gap-1 rounded-xl px-3 py-2.5 text-sm'>
+        <p className = 'text-xs text-muted-foreground'>
+          set aside: you typed this for the question before
+        </p>
+        <p className = 'wrap-break-word whitespace-pre-wrap select-text'>
+          <LinkedWords>{ draft.text }</LinkedWords>
+        </p>
+        <AddedPictures home = { draft.job } names = { draft.pictures ?? [] } />
+        <div className = '-ml-2.5 flex flex-wrap gap-1'>
+          <Button
+            size = 'sm'
+            variant = 'ghost'
+            onClick = { () => props.onBringBack(name) }>
+            put it in the line
+          </Button>
+          <Button
+            size = 'sm'
+            variant = 'ghost'
+            onClick = { () => {
+              dropDraft(name);
+              offerUndo(
+                `thrown away: your words on ${ calledIn(draft.to) }`,
+                () => restoreDraft(name, draft, isPressed),
+              );
+            } }>
+            throw away
+          </Button>
+        </div>
+      </div>
+    );
+  });
 };
 
 /** its address, for whoever he wants to show it to */
@@ -659,8 +713,7 @@ const askingHintOf = (
     return 'Enter ticks it with these words, «replay» asks for another proposal with them in mind';
   if (is === 'open')
     return `Enter or the tick says yes${ pick === undefined ? '' : ' to what is proposed' }, «replay» asks for ${ pick === undefined ? 'the question another way' : 'another proposal' }`;
-  // nobody but the server knows where a press on its way will stand
-  const standing = comment.asks?.is === is ? standingOf(comment) : undefined;
+  const standing = standingOf(comment);
   if (comment.spot && standing === 'not read yet')
     return 'ready: any agent can read it now';
   if (standing === 'sent') return 'sent, not read yet';
