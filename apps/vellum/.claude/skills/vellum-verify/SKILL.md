@@ -61,7 +61,7 @@ them needs a fresh `start`.
     `src/board/bubble.tsx` `openInPlace(event);` → `handleLinkClick(event);` → `🐞 10f forty on one board`
 - `$K asking 5841` — **a comment that asks him**, 27 checks on a job and 26 of them on a drawing side by side, about 45 s: tick, replay, a hold, words
   with no tick, a next round with words half typed for the one before, keys alone, a key while a board has the focus, a dead server with a second tab, a tick on the round before
-  - red: `src/comments/comment-panel.tsx` `!(document.activeElement instanceof HTMLIFrameElement) &&` taken out → `🐞 a key while a board has the focus`;
+  - red: `src/nav/answer-guard.ts` `if (!held || isTyping(event.target)) return;` → `return;` → `🐞 a key while a board has the focus`;
     `src/outbox/unsaved-presses.tsx` `isGone || (isMark(press) && !lacksPicture(press))` → `isGone` → `🐞 a tick pressed on the round before`
 - `$K words 5931` — **web links in vellum's words, and the card of a why**, 18 checks, about 25 s: a press, the keys, a hover, a copy, a half-typed line, a given note,
   a closed row, the three-line fold, a drawing. It starts and stops a server of its own

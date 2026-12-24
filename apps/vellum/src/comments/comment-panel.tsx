@@ -333,10 +333,8 @@ const lookedOf = (comment: CommentView) => ({
   saw:     sawOf(comment),
 });
 
-/** an answer in his name comes from the page itself, never out of a board that runs in it */
-const isFromPage = () =>
-  !(document.activeElement instanceof HTMLIFrameElement) &&
-  document.querySelector('[data-awake]') === null;
+/** an answer in his name never comes while a board of a drawing runs; keys out of any other are the guard's, `src/nav` */
+const isFromPage = () => document.querySelector('[data-awake]') === null;
 
 /** a line takes its own keys, a focused button or link its own Enter */
 const isTaken = (target: EventTarget | null, key: string) =>

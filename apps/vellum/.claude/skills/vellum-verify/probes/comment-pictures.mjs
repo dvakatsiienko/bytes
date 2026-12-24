@@ -243,13 +243,18 @@ if (part === 'line') {
     refused,
   );
 
+  // chrome opens a file nobody takes in a tab of its own, or in this one
+  const tabsBefore = ab('tab');
   await drag([ one ], [ 500, 450 ]);
   await rest(400);
   const beside = line();
   check(
     'a drop beside the line does nothing: the page stays, and so does the line',
-    beside?.pictures === 2 && beside.words === 'these two',
+    beside?.pictures === 2 &&
+      beside.words === 'these two' &&
+      ab('tab') === tabsBefore,
     beside,
+    ab('tab'),
     js(() => location.href),
   );
 
@@ -867,11 +872,25 @@ if (part === 'late') {
   const other = await asked('Something else?');
   chmodSync(folder, 0o555);
   await ready(third, 'with a picture');
+  // it hangs, so what he does next waits right behind the picture
+  process.kill(server, 'SIGSTOP');
   await drag([ large ], await lineAt());
   key('Enter');
-  const told = await until(unsaved, (text) => text.includes('not done'));
-  await ready(other, 'my other answer');
+  await rest(600);
+  js(
+    (to) => {
+      history.pushState(null, '', to);
+      dispatchEvent(new PopStateEvent('popstate'));
+    },
+    new URL(`${ page }/comment/${ other }`).pathname,
+  );
+  await rest(900);
+  press(await lineAt());
+  type('my other answer');
   sendIt();
+  await rest(300);
+  process.kill(server, 'SIGCONT');
+  const told = await until(unsaved, (text) => text.includes('not done'));
   const others = await until(
     () => [ mine(other).length, sendsOf(other), mine(third).length ],
     ([ , count ]) => count > 0,
