@@ -497,7 +497,7 @@ export const Drawing = (props: DrawingProps) => {
   };
   const remove = () => {
     if (selected === undefined || !file.has(selected)) return;
-    const arrows = seen.bundles.get(lit ?? selected)?.length ?? 1;
+    const arrows = seen.bundles.get(seen.drawnAs(selected))?.length ?? 1;
     if (arrows > 1)
       return setNote({
         of:   selected,

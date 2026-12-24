@@ -203,7 +203,7 @@ it('lands the only level where he lets go of it, out of its section', () => {
   expect(landingOf(parts, open, { at, id: 's2', size }).seen.at).toEqual(at);
 });
 
-it('keeps all still while the level round his part grows with it, until somebody moves that level', () => {
+it('keeps all still while the level round his part grows with it, until somebody moves that level or changes what is in it', () => {
   const part = (at: number[], more = {}) =>
     ({ at, size: [ 120, 52 ], text: 'a', ...more }) as CanvasPart;
   const level = { level: true, size: [ 160, 72 ] };
@@ -212,9 +212,15 @@ it('keeps all still while the level round his part grows with it, until somebody
     [ 'b1', part([ 20, 60 ], { in: 's1' }) ],
     [ 'b2', part([ 600, 60 ], { in: 's1' }) ],
     [ 'b3', part([ 400, 0 ]) ],
+    [ 's2', part([ 20, 200 ], { in: 's1', size: [ 200, 200 ] }) ],
+    [ 'b5', part([ 20, 60 ], { in: 's2' }) ],
   ]);
   const open = new Set([ 's1' ]);
-  const hold = seenWith(parts, open).hold('b2');
+  const hold = seenWith(
+    new Map(parts),
+    open,
+    seenWith(parts, open).hold('b5'),
+  ).hold('b2');
   const besideOf = (now: typeof parts) => [
     seenWith(now, open, hold).parts.get('b3'),
     seenWith(now, open).parts.get('b3'),
@@ -223,8 +229,24 @@ it('keeps all still while the level round his part grows with it, until somebody
   const [ still, aside ] = besideOf(wider);
   expect(still).toEqual(seenWith(parts, open).parts.get('b3'));
   expect(still).not.toEqual(aside);
-  const [ held, anew ] = besideOf(wider.set('s1', part([ 100, 0 ], level)));
-  expect(held).toEqual(anew);
+
+  for (const [ id, one ] of [
+    [ 's1', part([ 100, 0 ], level) ],
+    [ 'b4', part([ 1100, 60 ], { in: 's1' }) ],
+    [ 'b1', part([ 20, 60 ], { in: 's1', size: [ 1300, 52 ] }) ],
+    [ 'b1', undefined ],
+    // round one he moved before
+    [ 's2', part([ 20, 200 ], { in: 's1', size: [ 1500, 200 ] }) ],
+  ] as const) {
+    const now = new Map(wider);
+    if (one) now.set(id, one);
+    else now.delete(id);
+    const [ held, anew ] = besideOf(now);
+    // its letters may be as large as they were
+    expect((held as Placed).at, `${ id } by an agent`).toEqual(
+      (anew as Placed).at,
+    );
+  }
 });
 
 it('takes a new part and a new size at the size he sees', () => {
