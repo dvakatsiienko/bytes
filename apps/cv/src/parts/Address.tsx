@@ -27,7 +27,12 @@ export const Address = (props: AddressProps) => {
 
   return (
     <div className = 'part-address' data-copy = { copy } data-look = { props.look }>
-      <a href = { props.href }>
+      <a
+        href = { props.href }
+        { ...(props.href.startsWith('http') && {
+          rel:    'noopener',
+          target: '_blank',
+        }) }>
         { props.icon }
         <span ref = { wordsRef }>{ props.words }</span>
       </a>
