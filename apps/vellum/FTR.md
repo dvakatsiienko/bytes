@@ -508,6 +508,7 @@
   - and a mark, `p` or «list» opens the list beside the drawing, with a job's own turns and keys; opened by its link or from the list a comment's place is framed, opened by its mark his zoom stays; `esc` or a press on the bare desk lets go of it
   - and a mark hides no words of an arrow while they are large enough to be read: it takes the nearest free spot, and never one on another part
   - and many comments on one part stand over that part, never over the one beside it; those with no room there are counted by one mark, «+6», which opens the first of them
+  - and when git moves the drawing's file to the other repo, the comments, the undos and the numbers once given come along by themselves; for one it renames, `vellum canvas <new>` and its `comments` say which drawing has comments and no file any more, and `canvas <new> join <old>` brings them; nothing is joined by a guess, and one with comments of its own keeps those
   - and one whose part or section was deleted stays in the list, marked «gone», with no mark on the drawing, until an undo brings it back
   - and words the server does not have open the list by themselves, are named there and land once it is back
   - and a comment on an empty spot holds to the part it stood nearest to in the same section: a move, a resize, a tidy or a dig takes it along at the same distance from that part's edge, and an agent reads which part that is; with that part deleted the mark stays where it was last, and he and any agent read that the drawing changed since and what is gone, until it is back

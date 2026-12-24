@@ -55,6 +55,8 @@ import { send, sendError, sendFile } from './respond.ts';
  *   POST /api/canvases/<name>/edit   one change; says whether it is saved, refused or not known
  *   GET  /api/canvases/<name>/kept   the drawings git or a hand replaced
  *   POST /api/canvases/<name>/give-back  {name} — one of them again
+ *   GET  /api/canvases/<name>/lost   the drawings with comments and no file that this one may have been
+ *   POST /api/canvases/<name>/join   {was} — it is that one, renamed: its edits and comments come along
  *   POST /api/canvases/<name>/comments, comments/claim, comments/read, PUT and GET pictures/<id>.<kind>   as a job's
  *   POST /api/canvases/<name>/send           {key} — wakes the agent that waits
  *   POST /api/canvases/<name>/handovers, printed   a `wait` asks for what it has not printed, and says that it did

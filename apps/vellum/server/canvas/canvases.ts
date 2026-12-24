@@ -3,13 +3,22 @@ import { basename, join } from 'node:path';
 
 import { boardsNamedIn, drawParts } from '../../layout/index.ts';
 import { canvasName } from '../../wire/index.ts';
-import type { CanvasEntry } from '../../wire/index.ts';
+import type { CanvasEntry, LostDrawing } from '../../wire/index.ts';
 import { InputError } from '../errors.ts';
 import { createTurns } from '../turns.ts';
 import { openCanvasComments } from './canvas-comments.ts';
 import { readCanvas } from './canvas-file.ts';
 import { createCanvasStore, shapesOf } from './canvas-store.ts';
 import type { ShapeOf } from './canvas-store.ts';
+import {
+  commentsIn,
+  drawnIn,
+  isSameDrawing,
+  lastIn,
+  moveStore,
+  sharedBy,
+  storesIn,
+} from './lost-stores.ts';
 import { lineOf } from './says.ts';
 
 /**
@@ -22,7 +31,7 @@ export const openCanvases = ({
   repos,
   shapeOf = () => Promise.resolve(undefined),
 }: Places & { shapeOf?: ShapeOf }) => {
-  const stores = new Map<string, Canvas>();
+  const stores = new Map<string, Promise<Canvas>>();
   const places = repos.map((path) => ({ path, repo: basename(path) }));
   const fileIn = (path: string, name: string) =>
     join(path, FOLDER, `${ name }${ ENDING }`);
@@ -33,10 +42,20 @@ export const openCanvases = ({
     // as the folder has it: this mac's disk would open Map for map, and a link says one of them
     places.filter(({ path }) => namesIn(join(path, FOLDER)).includes(name));
 
-  const open = async ({ path, repo }: Repo, name: string) => {
-    const file = fileIn(path, name);
+  const open = (place: Repo, name: string): Promise<Canvas> => {
+    const file = fileIn(place.path, name);
     const known = stores.get(file);
     if (known) return known;
+    const opened = openAnew(place, name);
+    stores.set(file, opened);
+    // the next look tries again
+    opened.catch(() => stores.delete(file));
+
+    return opened;
+  };
+  const openAnew = async ({ path, repo }: Repo, name: string) => {
+    const file = fileIn(path, name);
+    if (!existsSync(dirOf(repo, name))) await takeMoved({ path, repo }, name);
     const store = createCanvasStore({
       dir:    dirOf(repo, name),
       file,
@@ -55,11 +74,91 @@ export const openCanvases = ({
       repo,
       store,
     };
-    stores.set(file, canvas);
     // it runs before any call: everything of a store is one after another
     await store.start();
 
     return canvas;
+  };
+
+  /** the stores whose drawing has no file any more */
+  const withNoFile = () =>
+    places.flatMap((place) => {
+      const names = new Set(namesIn(join(place.path, FOLDER)));
+
+      return storesIn(join(data ?? '', 'canvases', place.repo)).flatMap(
+        (name) =>
+          canvasName.safeParse(name).success && !names.has(name)
+            ? [{ ...place, dir: dirOf(place.repo, name), name }]
+            : [],
+      );
+    });
+  /** nobody has it open while its folder goes elsewhere */
+  const letGo = async ({ path }: Repo, name: string) => {
+    const file = fileIn(path, name);
+    const canvas = await stores.get(file)?.catch(() => undefined);
+    if (canvas) await canvas.comments.view(await canvas.store.read());
+    stores.delete(file);
+  };
+  /** git took its file to another repo: the very same drawing by the same name, so its edits and comments come along */
+  const takeMoved = async (place: Repo, name: string) => {
+    const drawn = await drawnIn(fileIn(place.path, name));
+    if (!drawn) return;
+    const from: Lost[] = [];
+
+    for (const one of withNoFile()) {
+      const last = one.name === name ? await lastIn(one.dir) : undefined;
+      if (last && isSameDrawing(last, drawn)) from.push(one);
+    }
+    const [ store, ...others ] = from;
+    if (!store || others.length > 0) return;
+    await letGo(store, name);
+    moveStore(store.dir, dirOf(place.repo, name), false);
+  };
+  /** the drawings with comments and no file that this one may have been, for somebody to say so: a guess joins nothing */
+  const lostFor = async ({ name, repo, store }: Canvas) => {
+    const { drawn } = await store.read();
+    if (!drawn || (await commentsIn(dirOf(repo, name))) > 0) return [];
+    const found: LostDrawing[] = [];
+
+    for (const one of withNoFile()) {
+      const comments = await commentsIn(one.dir);
+      const last = comments > 0 ? await lastIn(one.dir) : undefined;
+      if (last && sharedBy(last, drawn) * 2 >= last.size)
+        found.push({ comments, name: one.name, repo: one.repo });
+    }
+
+    return found;
+  };
+  /** somebody says that this one is that one, renamed: it gets all that was said and done there */
+  const joinTo = async (
+    canvas: Canvas,
+    was: string,
+  ): Promise<LostDrawing | { why: string }> => {
+    const { name, repo } = canvas;
+    const own = await commentsIn(dirOf(repo, name));
+    if (own > 0)
+      return {
+        why: `${ name } has comments of its own, so nothing is joined to it`,
+      };
+    const [ there ] = inRepos(was);
+    if (there)
+      return {
+        why: `${ was } has its file still, in ${ there.repo }: it is another drawing`,
+      };
+    const [ store, ...others ] = withNoFile().filter((one) => one.name === was);
+    if (!store) return { why: `there never was a drawing ${ was } here` };
+    if (others.length > 0)
+      return {
+        why: `there were two drawings ${ was }, in ${ [ store, ...others ].map((one) => one.repo).join(' and in ') }: nobody can tell which is meant`,
+      };
+    const place = places.find((one) => one.repo === repo) as Repo;
+    const comments = await commentsIn(store.dir);
+    await letGo(store, was);
+    await letGo(place, name);
+    const dir = dirOf(repo, name);
+    moveStore(store.dir, dir, existsSync(dir));
+
+    return { comments, name: was, repo: store.repo };
   };
 
   /** the canvas, or why there is none by that name */
@@ -120,7 +219,9 @@ export const openCanvases = ({
     create: (name: string, repo: string, draw?: string) =>
       inTurn(() => create(name, repo, draw)),
     find,
-    list: (): CanvasEntry[] => {
+    joinTo: (canvas: Canvas, was: string) => inTurn(() => joinTo(canvas, was)),
+    lostFor,
+    list:   (): CanvasEntry[] => {
       const all = places.flatMap(({ path, repo }) =>
         namesIn(join(path, FOLDER)).map((name) => ({ name, path, repo })),
       );
@@ -214,6 +315,8 @@ interface Places {
 
 /** the id each part of a parts file got, by its name there */
 type Ids = ReadonlyMap<string, string>;
+
+type Lost = Repo & { dir: string; name: string };
 
 interface Repo {
   path: string;

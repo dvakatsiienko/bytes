@@ -9,6 +9,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -302,6 +303,38 @@ try {
     told.every(({ code, out }) => code !== 0 && out === '') &&
       readFileSync(file, 'utf8') === before,
     told,
+  );
+
+  // git renames a drawing with a comment on it, and the agent is told by the command alone what to do
+  const drawing = join(root, 'frame/vellum/before.canvas.json');
+  const drawn = [
+    await vellum([ 'canvas', 'before', 'new', 'frame' ]),
+    await vellum([ 'canvas', 'before', 'add', 'box', 'one' ]),
+    await vellum([
+      'canvas',
+      'before',
+      'comments',
+      'open',
+      '--as',
+      'clio',
+      'b1',
+      'why',
+    ]),
+  ];
+  mkdirSync(join(root, 'bytes/vellum'), { recursive: true });
+  renameSync(drawing, join(root, 'bytes/vellum/after.canvas.json'));
+  const seen = await vellum([ 'canvas', 'after' ]);
+  const [ , call = '' ] = /renamed: canvas (?<call>.+)/u.exec(seen.out) ?? [];
+  const joined = await vellum([ 'canvas', ...call.split(' ') ]);
+  const after = await vellum([ 'canvas', 'after', 'comments', '--as', 'clio' ]);
+  check(
+    'a drawing renamed by git: the command says which one has its comments and no file, and the call it prints brings them',
+    seen.out.includes('before in frame has 1 comment and no file any more') &&
+      call === 'after join before' &&
+      joined.code === 0 &&
+      after.out.includes('#1 on b1') &&
+      !after.out.includes('no file any more'),
+    { drawn, joined, seen, after },
   );
 
   // with no server up each command starts one: the port lets one in, and the others touch nothing
