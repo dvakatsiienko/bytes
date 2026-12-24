@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import { MAIL_TO, shortUrl } from '@/lib/links';
 
 import { FIRST_SHEET } from '../../../../script/paper-words';
+import { shapes } from './shapes';
 import { content } from '@/content';
 import { Badges } from '@/parts/Badges';
 import { Facts } from '@/parts/Facts';
@@ -12,7 +13,7 @@ import { School } from '@/parts/School';
 import { OutLink, Words } from '@/parts/Words';
 import './paper.css';
 
-/** the cv as two sheets of A4: `paper:write` prints it, and hiring programs read it top to bottom, so nothing is positioned */
+/** the cv as two sheets of A4: `paper:write` prints it, and hiring programs read it top to bottom. so all jobs follow each other under one readable «Experience», and what only a reader's eye needs (numbers, the title said again) is drawn */
 export default function PaperPage() {
   const linkListJSX = [
     { label: 'Email', name: content.email, url: MAIL_TO },
@@ -72,58 +73,87 @@ export default function PaperPage() {
         <div className = 'paper-columns'>
           <div data-side = 'main'>
             <h2>
-              <span>01</span>Me
+              <Shape of = '01' />
+              Me
             </h2>
             <p>{ content.summary }</p>
-            <h2>
-              <span>02</span>Experience
-            </h2>
-            { jobListJSX.slice(0, FIRST_SHEET) }
           </div>
           <div data-side = 'right'>
             <h2>
-              <span>03</span>Facts
+              <Shape of = '03' />
+              Facts
             </h2>
             <Facts />
             <h2>
-              <span>04</span>Skills
+              <Shape of = '04' />
+              Skills
             </h2>
             <div className = 'paper-skills'>{ skillListJSX }</div>
             <h2>
-              <span>05</span>Strengths
+              <Shape of = '05' />
+              Strengths
             </h2>
             <ul className = 'part-bullets paper-strengths'>{ strengthListJSX }</ul>
           </div>
+          <div data-side = 'main'>
+            <h2>
+              <Shape of = '02' />
+              Experience
+            </h2>
+            { jobListJSX.slice(0, FIRST_SHEET) }
+          </div>
         </div>
-        <p className = 'paper-number'>1 / 2</p>
+        <p className = 'paper-number'>
+          <Shape of = '1 / 2' />
+        </p>
       </div>
       <div className = 'paper-sheet'>
+        { /* read first: a program glues the last line of a sheet to the first of the next, and then the first job of this one to the job before it */ }
+        <p className = 'paper-number'>2 / 2</p>
         <p className = 'paper-again'>
           <strong>{ content.name }</strong> <i>/</i> { content.role }
         </p>
         <div className = 'paper-columns'>
           <div data-side = 'main'>
             <h2>
-              <span>02</span>Experience
+              <Shape of = '02' />
+              <Shape label = 'Experience' of = 'Experience' />
             </h2>
             { jobListJSX.slice(FIRST_SHEET) }
           </div>
           <div data-side = 'right'>
             <h2>
-              <span>06</span>Earlier
+              <Shape of = '06' />
+              Earlier
             </h2>
             { earlierListJSX }
             <h2>
-              <span>07</span>Education
+              <Shape of = '07' />
+              Education
             </h2>
             { schoolListJSX }
           </div>
         </div>
-        <p className = 'paper-number'>2 / 2</p>
       </div>
     </main>
   );
 }
+
+const Shape = (props: ShapeProps) => {
+  const { path, width } = shapes[ props.of ];
+
+  return (
+    <svg
+      aria-hidden = { !props.label }
+      aria-label = { props.label }
+      className = 'paper-shape'
+      role = { props.label ? 'img' : undefined }
+      style = {{ width: `${ width / 1000 }em` }}
+      viewBox = { `0 -700 ${ width } 700` }>
+      <path d = { path } />
+    </svg>
+  );
+};
 
 const icons: typeof linkIcons = {
   ...linkIcons,
@@ -139,3 +169,9 @@ const paperFigtree = localFont({
     { path: '../../../theme/fonts/figtree-700.woff2', weight: '700' },
   ],
 });
+
+interface ShapeProps {
+  /** what a screen reader says; without it the shape is silent */
+  label?: string;
+  of:     keyof typeof shapes;
+}

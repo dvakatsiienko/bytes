@@ -20,6 +20,7 @@
   - makes: `dima-vakatsiienko-cv.pdf` in the visitor's downloads
   - given a hiring program reads the file, then every word of the CV comes out in order with its spaces, and each job keeps its title and dates
   - then the file is light and flat, tagged, and titled with his name and role
+  - decision: the section numbers and the second «Experience» title are drawn as shapes, and all jobs are read in one piece after the skills; a program that saw «02 Experience» found no job at all (three free parsers on this mac, 24 Dec)
 - ✅ hotkeys: `1` the cover, `2` the CV, `←` `→` the apps, `T` light and dark, `G` the PDF, `E` copies the email
   - when a key is pressed, then its control goes down and does what a click on it does, and nothing more
   - given the visitor types, holds ⌘, ctrl, alt or shift, or the key repeats, then nothing happens; a Ukrainian layout works, since a key goes by its place
@@ -57,7 +58,8 @@
   - then the running job's dates are cut into the plate with a light on, and past ones are not
 - ✅ a tool's badge carries the light of its kind, eight kinds and a grey one
 - ✅ a link in the CV opens beside it, so the CV stays open
-- ✅ a print from the browser is light, with no bar, and no job is torn between two sheets
+  - decision: on one column a link inside a text is 29 px high, not 42: taller ones would take each other's press
+- ✅ a print from the browser is light, with no bar, and no job and no school is torn between two sheets
 
 ## any other address
 

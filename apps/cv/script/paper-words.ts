@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import type { countNow } from '../src/lib/years.ts';
 import type { Content } from './content-schema.ts';
 
-/** every word of the pdf, sheet by sheet, in the order a program reads it */
+/** every word of the pdf in the order a program reads it: a title a program can know, then all that is under it */
 export const paperWords = (
   content: Content,
   now: ReturnType<typeof countNow>,
@@ -19,28 +19,27 @@ export const paperWords = (
     content.email,
     ...content.links.map((link) => bare(link.url)),
     bare(content.site),
-    '01Me',
+    'Me',
     content.summary,
-    '02Experience',
-    ...jobs.slice(0, FIRST_SHEET).flat(),
-    '03Facts',
+    'Facts',
     'Location',
     `${ content.place.country }, ${ place }`,
     ...content.languages.flatMap(({ level, name }) => [ name, level ]),
     ...years.flatMap(({ count, name }) => [ name, `${ count } years` ]),
-    '04Skills',
+    'Skills',
     ...content.skills.flatMap((skill) =>
       'tools' in skill ? skill.tools : [ `${ skill.label }: ${ skill.text }` ],
     ),
-    '05Strengths',
+    'Strengths',
     ...content.strengths.map(plain),
-    '1 / 2',
+    'Experience',
+    ...jobs.slice(0, FIRST_SHEET).flat(),
+    '2 / 2',
     `${ content.name } / ${ content.role }`,
-    '02Experience',
     ...jobs.slice(FIRST_SHEET).flat(),
-    '06Earlier',
+    'Earlier',
     ...content.earlier.flatMap((job) => jobWords(job, true)),
-    '07Education',
+    'Education',
     ...content.education.flatMap((school) => [
       school.dates,
       school.institution,
@@ -48,7 +47,6 @@ export const paperWords = (
         ? [ '/', school.title, plain(school.note) ]
         : [ school.title ]),
     ]),
-    '2 / 2',
   ];
 };
 

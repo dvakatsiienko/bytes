@@ -61,7 +61,15 @@ nextjs-portal {
     line-height: 1;
     font-weight: 600;
 
-    & span {
+    /* a title drawn whole has no letters to give it its height */
+    min-height: 1em;
+
+    & .paper-shape {
+      align-self: flex-start;
+      margin-top: 0.13em;
+    }
+
+    & .paper-shape:first-child {
       color: #6b6861;
     }
 
@@ -81,10 +89,19 @@ nextjs-portal {
   }
 }
 
+/* stands on the baseline like the letters it draws */
+.paper-shape {
+  display: inline;
+  flex: none;
+  height: 0.7em;
+  overflow: visible;
+  fill: currentColor;
+  vertical-align: baseline;
+}
+
 .paper-sheet {
-  position: relative;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto 1fr;
   height: 297mm;
   padding: 13mm 16mm 12mm 13mm;
   overflow: hidden;
@@ -164,6 +181,7 @@ nextjs-portal {
 }
 
 .paper-again {
+  grid-row: 1;
   padding-bottom: 7pt;
   color: #6a6a70;
   font-size: 8.4pt;
@@ -183,13 +201,24 @@ nextjs-portal {
 
 .paper-columns {
   display: grid;
-  flex: 1;
+  grid-row: 2;
+  grid-column: 1;
+  grid-template-rows: auto 1fr;
   grid-template-columns: 1fr 53mm;
-  gap: 6mm;
+  column-gap: 6mm;
   min-height: 0;
 
   & > * {
     padding-top: 11pt;
+  }
+
+  & > [data-side='main'] {
+    grid-column: 1;
+  }
+
+  /* the second part of the column: the air a title has over it */
+  & > [data-side='main'] ~ [data-side='main'] {
+    padding-top: 17pt;
   }
 
   & > [data-side='main'] h2 {
@@ -201,6 +230,8 @@ nextjs-portal {
   }
 
   & > [data-side='right'] {
+    grid-row: 1 / span 2;
+    grid-column: 2;
     padding-left: 5mm;
     border-left: 0.5pt solid #bbb8b0;
     font-size: 8.4pt;
@@ -214,10 +245,12 @@ nextjs-portal {
   padding-bottom: 10pt;
 }
 
-/* the one part out of the flow, last in its sheet */
+/* in the sheet's lower air. placed by the grid: a part that is positioned or moved is read after all others */
 .paper-number {
-  position: absolute;
-  inset: auto 0 6mm;
+  grid-row: 2;
+  grid-column: 1;
+  place-self: end center;
+  margin: 0 0 -6mm 3mm;
   color: #6a6a70;
   font-size: 8.4pt;
   line-height: 1;
