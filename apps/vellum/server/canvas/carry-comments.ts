@@ -54,6 +54,14 @@ export const carried = (
   return `${ came.join('\n') }\n`;
 };
 
+/** somebody left a comment there; a call with what he drew alone is none, and a line nobody can read may be one */
+export const isSaidOn = (lines: string) =>
+  lines
+    .split('\n')
+    .some(
+      (text) => text.trim() !== '' && (lineIn(text)?.kind ?? 'open') === 'open',
+    );
+
 /** all of the old lines that a join takes along are there already */
 export const isCarried = (lines: string, had: string) => {
   const known = new Set(had.split('\n').map((text) => lineIn(text)?.id));

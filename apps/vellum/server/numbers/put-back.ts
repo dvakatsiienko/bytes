@@ -16,8 +16,8 @@ import type { Markup, Tag } from './markup.ts';
  * What still has its number is a pair from the start.
  *
  * Words tell an element, and nothing wordless in it or beside it speaks for or against them:
- * 1. Markup that stands once in both files, the same to the letter, and so everything in it.
- * 2. The same words, once in both files: three of them, or fewer with something known around, beside or in it.
+ * 1. Markup of three words or more that stands once in both files, the same to the letter, and so everything in it.
+ * 2. The same markup or words, once in both files: three of them, or fewer with something known around, beside or in it.
  * 3. Its place, between the same two or in its turn, where half of its words stayed and nothing there comes as near.
  * 4. A box with no words of its own: half of what is written in it is in one box again.
  *
@@ -42,7 +42,7 @@ export const pairUp = (
 
   for (const from of before.tags) {
     const mate = mates.get(from);
-    const only = hasWords(from.part)
+    const only = hasEnoughWords(from.part)
       ? onlyOne(old.byWhole, its.byWhole, old.whole(from))
       : undefined;
     // one that kept its number and reads the same tells of all in it, however many look like it
@@ -87,13 +87,17 @@ export const pairUp = (
     isBeside(from, to, -1) && isBeside(from, to, 1);
 
   const bySaid = (from: Part, isFar = false) => {
-    const to = onlyOne(old.bySaid, its.bySaid, saidBy(from));
+    const tag = old.tagOf.get(from);
+    const to =
+      (tag && onlyOne(old.byWhole, its.byWhole, old.whole(tag))) ??
+      onlyOne(old.bySaid, its.bySaid, saidBy(from));
     // its words went somewhere else, and what stands in its place has half of them, as nothing had before
     if (
       !to ||
       inPlaceOf(from).some(
         (there) =>
           there !== to &&
+          !taken.has(there) &&
           !old.bySaid.has(saidBy(there.part)) &&
           sharedOf(from, there.part) >= HALF,
       )
@@ -111,9 +115,7 @@ export const pairUp = (
         return tag && pairs.get(tag)?.part.parent === to.part;
       }) ||
       // far from where it stood, but not in a box that is known to be another one
-      (isFar &&
-        !(around && taken.has(around)) &&
-        (from.text.match(/\p{L}+/gu)?.length ?? 0) >= ENOUGH_WORDS);
+      (isFar && !(around && taken.has(around)) && hasEnoughWords(from));
 
     return isKnownBy ? to : undefined;
   };
@@ -141,6 +143,17 @@ export const pairUp = (
   /** its words may have changed where it stands */
   const byPlace = (from: Part) =>
     inPlaceOf(from).find(({ part }) => isStillIt(from, part));
+  /** one that is known already is no rival */
+  const isPlacedOld = (part: Part) => {
+    const tag = old.tagOf.get(part);
+
+    return tag !== undefined && pairs.has(tag);
+  };
+  const isPlacedNow = (part: Part) => {
+    const tag = its.tagOf.get(part);
+
+    return tag !== undefined && taken.has(tag);
+  };
   const isStillIt = (from: Part, to: Part) => {
     const share = sharedOf(from, to);
     if (share < HALF) return false;
@@ -152,10 +165,10 @@ export const pairUp = (
         (old.placeOf(from) === its.placeOf(to) &&
           old.rowOf(from) === its.rowOf(to))) &&
       wordedIn(from.parent).every(
-        (one) => one === from || sharedOf(one, to) < share,
+        (one) => one === from || isPlacedOld(one) || sharedOf(one, to) < share,
       ) &&
       wordedIn(to.parent).every(
-        (one) => one === to || sharedOf(from, one) < share,
+        (one) => one === to || isPlacedNow(one) || sharedOf(from, one) < share,
       )
     );
   };
@@ -169,10 +182,18 @@ export const pairUp = (
   const byWhatIsIn = (from: Part) => {
     const parts = wordedIn(from);
     if (hasOwnWords(from)) return undefined;
-    const found = parts.flatMap((part) => newOf(part) ?? []);
+    const known = parts.flatMap((part) => newOf(part) ?? []);
+    // in a part that is known, words that stand once in both files are enough
+    const found =
+      known.length > 0
+        ? known
+        : parts.flatMap(
+            (part) => onlyOne(old.bySaid, its.bySaid, saidBy(part))?.part ?? [],
+          );
     const box = found[ 0 ]?.parent;
     const isOne =
       box?.tag === from.tag &&
+      (known.length > 0 || isAround(from, box)) &&
       found.length >= parts.length * HALF &&
       found.every(({ parent }) => parent === box) &&
       wordedIn(box).every((part) => {
@@ -213,8 +234,10 @@ export const pairUp = (
         old[ by ](from),
       );
     const opened = onlyThere('opening');
+    // a «10» says how many and never which one: it goes by its tag
+    const same = from.part.text.trim() === '' ? onlyThere('whole') : undefined;
     const to =
-      onlyThere('whole') ??
+      same ??
       (opened && isInside(wholesIn(old, from), wholesIn(its, opened))
         ? opened
         : undefined);
@@ -342,7 +365,9 @@ const saidBy = (part: Part) => {
 const said = new WeakMap<Part, string>();
 const sharedOf = (one: Part, other: Part) =>
   sharedWords(spokenOf(one), spokenOf(other));
-const ENOUGH_WORDS = 3;
+/** so many that nothing else says the same by chance */
+const hasEnoughWords = ({ text }: Part) =>
+  (text.match(/\p{L}+/gu)?.length ?? 0) >= 3;
 
 /** a board's text with no numbers in it, and its tags */
 export interface Source extends Markup {

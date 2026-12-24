@@ -429,6 +429,41 @@ it('has each mark where it stood across a join, whatever was done under either n
   ]);
 });
 
+it('joins to a drawing he only drew on and called an agent for, and keeps a comment he took back off a stranger', async () => {
+  await make('paid', 'frame');
+  const { edit, say } = hisOn('paid');
+  await edit(boxAt('pay by card', [ 0, 0 ]));
+  await edit(boxAt('second', [ 0, 400 ]));
+  await say({ part: 'b1' });
+  await say({ part: 'b2' });
+  const off = (is: 'remove' | 'restore', name: string) =>
+    call(canvasApi(name, 'comments'), {
+      by:     'dima',
+      writes: [{ comment: 1, id: is, kind: is, saw: 0 }],
+    });
+  await off('remove', 'paid');
+  git(fileOf('paid'), fileOf('pays'));
+  writeFileSync(
+    fileOf('pays'),
+    readFileSync(fileOf('pays'), 'utf8').replace('pay by card', 'log out now'),
+  );
+  await commentsOn('pays');
+  await hisOn('pays').edit(boxAt('drawn here', [ 0, 800 ]));
+  await call(canvasApi('pays', 'send'), { key: 'drew' });
+  expect(await joined('pays', 'paid')).toMatchObject({ name: 'paid' });
+  const { said } = await call(canvasApi('pays', 'handovers'), { by: 'clio' });
+  expect(said).toMatchObject({
+    fresh: [
+      { drawn: [ expect.stringContaining('drawn here') ], handover: 'drew' },
+    ],
+  });
+  await off('restore', 'pays');
+  expect(await saidOn('pays')).toMatchObject([
+    { place: { is: 'moved' } },
+    { place: { is: 'here' } },
+  ]);
+});
+
 it('says of a part that was gone before the join that it is gone, whoever has its number now', async () => {
   await make('had', 'frame');
   const { edit, say } = hisOn('had');

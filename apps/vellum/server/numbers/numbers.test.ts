@@ -341,6 +341,28 @@ describe('the hidden numbers', () => {
       },
     ],
     [
+      'to the count of its own row alone, and to no count beside it',
+      '<ul><li title="A">Town A<i>1</i></li><li title="B">Town B<i title="ten">10</i><i title="ten">20</i></li></ul>',
+      '<ul><li title="A">Town A<i>2</i></li><li title="B">Town B<i title="ten">20</i><i title="ten">5</i></li></ul>',
+      { '1': '2', '10': undefined, '20': undefined },
+    ],
+    [
+      'to no button that says the same in another card',
+      '<div><b>Basic plan</b><button>Buy</button></div><div><b>Large plan</b></div>',
+      '<div><b>Basic plan</b></div><div><b>Large plan</b><button>Buy</button></div>',
+      {
+        'Basic plan': 'Basic plan',
+        Buy:          undefined,
+        'Large plan': 'Large plan',
+      },
+    ],
+    [
+      'to one with another word in its place, though a neighbour that stayed shares as much with it',
+      '<div><p>Free plan</p><p>Pro plan</p><p>Contact us</p></div>',
+      '<div class="q"><p>Free plan</p><p>Team plan</p><p>Contact us</p></div>',
+      { 'Free plan': 'Free plan', 'Pro plan': 'Team plan' },
+    ],
+    [
       'to no icon under another label, though it is the only one there',
       '<div><i title="Delete"></i></div>',
       '<div class="q"><i class="q" title="Export"></i></div>',

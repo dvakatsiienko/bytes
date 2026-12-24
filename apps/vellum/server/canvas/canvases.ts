@@ -10,7 +10,7 @@ import { openCanvasComments } from './canvas-comments.ts';
 import { readCanvas } from './canvas-file.ts';
 import { createCanvasStore, shapesOf } from './canvas-store.ts';
 import type { ShapeOf } from './canvas-store.ts';
-import { carried, isCarried } from './carry-comments.ts';
+import { carried, isCarried, isSaidOn } from './carry-comments.ts';
 import {
   commentsIn,
   copyPictures,
@@ -243,7 +243,7 @@ export const openCanvases = ({
       const refused = {
         why: `something was said on ${ name } already, so what was said on ${ store.name } stays where it is`,
       };
-      if (!isDone && had.trim() !== '') return refused;
+      if (!isDone && isSaidOn(had)) return refused;
       await copyPictures(store.dir, dir);
       if (!isDone && !(await tellIn(canvas, old, store.dir))) return refused;
       putAside(store.dir, dir);
@@ -259,17 +259,20 @@ export const openCanvases = ({
     const [ is, lines, { comments }] = await Promise.all([
       canvas.store.read(),
       linesIn(dir),
-      old.comments.view(was),
+      old.comments.view(was, true),
     ]);
     const { drawn = new Map() } = is;
     const { drawn: before = new Map() } = was;
     await canvas.store.keepAbove(was.given);
 
-    return canvas.comments.takeIn(
-      carried(lines, comments, {
-        is:  { ...is, drawn },
-        was: { ...was, drawn: before },
-      }),
+    const came = carried(lines, comments, {
+      is:  { ...is, drawn },
+      was: { ...was, drawn: before },
+    });
+
+    // a call with what he drew here may be there, and stays the later one
+    return canvas.comments.tellAnew((had) =>
+      isSaidOn(had) ? undefined : came + had,
     );
   };
 

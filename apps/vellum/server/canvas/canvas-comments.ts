@@ -199,22 +199,26 @@ export const openCanvasComments = (
           );
         }
       }),
-    /** the lines of another drawing, whole, for one on which nobody said a word yet; false when somebody did */
-    takeIn: (text: string) =>
+    /** all its lines anew, by what they are; false when there is nothing to make of them */
+    tellAnew: (make: (had: string) => string | undefined) =>
       inTurn(async () => {
-        const had = existsSync(path) ? await readFile(path, 'utf8') : '';
-        if (had.trim() !== '') return false;
+        const text = make(existsSync(path) ? await readFile(path, 'utf8') : '');
+        if (text === undefined) return false;
         await mkdir(dirname(path), { recursive: true });
         await writeWhole(path, text);
 
         return true;
       }),
-    view: async (now: Drawn): Promise<CanvasComments> => {
+    view: async (
+      now: Drawn,
+      /** one he took back too: he may give it back */
+      withTakenBack = false,
+    ): Promise<CanvasComments> => {
       const { broken, comments, messages } = await turns(() => readLog(path));
       const last = messages.findLast((line) => line.kind === 'sent');
       const { parts } = await drawnByHim({ from: toldEdits(messages) });
       const shown = [ ...comments.values() ].filter(
-        ({ state }) => state !== 'taken back',
+        ({ state }) => withTakenBack || state !== 'taken back',
       );
 
       return {
