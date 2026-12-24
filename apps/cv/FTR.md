@@ -44,6 +44,14 @@
   - given an app with no public page, then «Private» stands cut into the plate in the place of «Open»
   - given no javascript, then the arrow keys are not drawn
   - decision: speak is first (dima, 23 Dec)
+- ✅ the record under the glass is lit by a lamp that goes with the needle
+  - when another app opens, then the light sweeps past that app's place once and comes to rest at it
+  - given the visitor asks for less motion or less data, then the still record stays and nothing more is loaded
+  - given the browser has no graphics for it, or takes them away, then the still record is there, never an empty glass
+  - decision: true 3D is tried first, then recorded pictures of it, then the still one (dima, 23 Dec, W122); his pick is open
+- ✅ on a preview, a small switch in the corner shows the record's three looks and two lights
+  - then each look says how fast the page is with it, and the pick lasts until the tab closes
+  - given his public address, then the switch is not there
 - ✅ the years count themselves
   - then a year with a tool counts only once it has fully passed, by Kyiv's day, and the place says UTC+2 in winter and UTC+3 in summer
   - decision: full years only (dima, 23 Dec)

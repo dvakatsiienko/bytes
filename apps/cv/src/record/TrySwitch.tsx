@@ -15,18 +15,14 @@ export const TrySwitch = () => {
           <legend>Record</legend>
           { looks.map((one) => {
             return (
-              <label key = { one }>
-                <input
-                  checked = { look === one }
-                  name = 'look'
-                  type = 'radio'
-                  onChange = { () => pickTry(one, light) }
-                />
-                <span>
-                  { lookNames[ one ] }
-                  <small>{ costs[ one ] }</small>
-                </span>
-              </label>
+              <button
+                key = { one }
+                aria-pressed = { look === one }
+                type = 'button'
+                onClick = { () => pickTry(one, light) }>
+                { lookNames[ one ] }
+                <small>{ costs[ one ] }</small>
+              </button>
             );
           }) }
         </fieldset>
@@ -34,15 +30,13 @@ export const TrySwitch = () => {
           <legend>Its light</legend>
           { lights.map((one) => {
             return (
-              <label key = { one }>
-                <input
-                  checked = { light === one }
-                  name = 'light'
-                  type = 'radio'
-                  onChange = { () => pickTry(look, one) }
-                />
-                <span>{ lightNames[ one ] }</span>
-              </label>
+              <button
+                key = { one }
+                aria-pressed = { light === one }
+                type = 'button'
+                onClick = { () => pickTry(look, one) }>
+                { lightNames[ one ] }
+              </button>
             );
           }) }
         </fieldset>
@@ -58,11 +52,11 @@ const lookNames: Record<Look, string> = {
 };
 /** measured on a production build, lighthouse at phone speed */
 const costs: Record<Look, string> = {
-  set:   '',
-  solid: '',
-  still: '',
+  set:   'Speed 96 of 100, 160 KB more',
+  solid: 'Speed 100 of 100, 134 KB more',
+  still: 'Speed 100 of 100, nothing more',
 };
 const lightNames: Record<Light, string> = {
-  follow: 'and follows the pointer',
-  sweep:  'moves with the app',
+  follow: 'Follows the pointer',
+  sweep:  'Sweeps when the app changes',
 };

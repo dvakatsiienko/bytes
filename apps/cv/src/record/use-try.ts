@@ -19,11 +19,22 @@ export const useTry = () => {
 };
 
 export const pickTry = (look: Look, light: Light) => {
-  sessionStorage.setItem(CHANGED, `${ look } ${ light }`);
+  picked = `${ look } ${ light }`;
+  try {
+    sessionStorage.setItem(CHANGED, picked);
+  } catch {}
   dispatchEvent(new Event(CHANGED));
 };
 
-const read = () => sessionStorage.getItem(CHANGED) ?? FIRST;
+/** a browser that refuses storage keeps the pick until the page goes */
+let picked = FIRST;
+const read = () => {
+  try {
+    return sessionStorage.getItem(CHANGED) ?? picked;
+  } catch {
+    return picked;
+  }
+};
 const listen = (change: () => void) => {
   addEventListener(CHANGED, change);
 

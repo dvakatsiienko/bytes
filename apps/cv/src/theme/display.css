@@ -459,7 +459,7 @@
     /* the open track is the same vinyl, brighter */
     & > .part-record-track {
       z-index: 1;
-      background: #404040;
+      background: linear-gradient(#404040, #404040);
       mix-blend-mode: color-dodge;
       mask: radial-gradient(
         circle at var(--middle) 0,
@@ -493,6 +493,10 @@
       cursor: pointer;
     }
 
+    &:not([open]) > div {
+      display: none;
+    }
+
     & > div {
       display: flex;
       gap: 18px;
@@ -504,15 +508,28 @@
       font-weight: 600;
     }
 
-    & label {
-      display: flex;
-      gap: 7px;
-      min-height: 24px;
-      cursor: pointer;
+    & button {
+      display: block;
+      width: 100%;
+      min-height: 30px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      text-align: left;
+
+      &:hover {
+        background: #2c2d31;
+      }
+
+      &[aria-pressed='true'] {
+        background: #3b3c40;
+        box-shadow: inset 2px 0 0 var(--needle);
+      }
     }
 
-    & input {
-      margin: 2px 0 0;
+    @variant column {
+      & button {
+        min-height: 42px;
+      }
     }
 
     & small {

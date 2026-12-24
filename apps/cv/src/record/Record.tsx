@@ -23,45 +23,68 @@ export const Record = (props: RecordProps) => {
     if (!record || last === props.app) return;
     void move(
       record,
-      { '--open': [ `${ last }`, `${ props.app }` ] },
+      { '--open': [ readNow(record, '--open', last), `${ props.app }` ] },
       { duration: 200, ease: 'easeOut' },
     );
+    // one sweep: past the app's place and back to it
+    if (light === 'sweep') {
+      const past = props.app > last ? -SWEEP : SWEEP;
+      void move(
+        record,
+        { '--lean': [ '0', `${ past }`, '0' ] },
+        { duration: 200, ease: 'easeOut' },
+      );
+    }
     const tracks = record.querySelectorAll('.part-record-track');
-    void move(tracks[ props.app ], { opacity: [ 0, 1 ] }, FADE);
-    void move(tracks[ last ], { opacity: [ 1, 0 ] }, FADE);
+    void move(
+      tracks[ props.app ],
+      { opacity: [ readNow(tracks[ props.app ], 'opacity', 0), 1 ] },
+      FADE,
+    );
+    void move(
+      tracks[ last ],
+      { opacity: [ readNow(tracks[ last ], 'opacity', 1), 0 ] },
+      FADE,
+    );
     wakeRef.current?.();
-  }, [ props.app ]);
+  }, [ props.app, light ]);
 
   // the second try of the light: it leans to the pointer a little
   useEffect(() => {
     const record = recordRef.current;
     const glass = record?.parentElement;
     if (light !== 'follow' || !record || !glass) return;
-    const lean = (to: number) => {
+    const wake = () => wakeRef.current?.();
+    const leaving = new AbortController();
+    const { signal } = leaving;
+    const lean = async (to: number) => {
       const from = getComputedStyle(record).getPropertyValue('--lean');
-      void move(
+      const going = move(
         record,
         { '--lean': [ from, to.toFixed(1) ] },
         { duration: 200, ease: 'easeOut', isKept: true },
       );
-      wakeRef.current?.();
+      wake();
+      await going;
+      if (signal.aborted) record.style.removeProperty('--lean');
     };
-    const leaving = new AbortController();
-    const { signal } = leaving;
     glass.addEventListener(
       'pointermove',
       (event) => {
         if (event.pointerType === 'touch') return;
         const { left, width } = glass.getBoundingClientRect();
-        lean((0.5 - (event.clientX - left) / width) * REACH);
+        void lean((0.5 - (event.clientX - left) / width) * REACH);
       },
       { signal },
     );
-    glass.addEventListener('pointerleave', () => lean(0), { signal });
+    glass.addEventListener('pointerleave', () => void lean(0), {
+      signal,
+    });
 
     return () => {
       leaving.abort();
-      lean(0);
+      record.style.removeProperty('--lean');
+      wake();
     };
   }, [ light ]);
 
@@ -73,6 +96,15 @@ export const Record = (props: RecordProps) => {
   );
 };
 
+/** a part in a move goes on from where it is; one at rest starts at `rest`, since css has it at its new place already */
+const readNow = (part: Element | undefined, name: string, rest: number) => {
+  return part?.getAnimations().length
+    ? getComputedStyle(part).getPropertyValue(name)
+    : `${ rest }`;
+};
+
+/** degrees the light goes past the open app */
+const SWEEP = 24;
 const REACH = 26;
 const FADE = { duration: 180, ease: 'easeOut' } as const;
 

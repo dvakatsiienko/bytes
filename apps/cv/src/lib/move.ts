@@ -1,13 +1,20 @@
 import type { DOMKeyframesDefinition } from 'motion';
 import { animate } from 'motion/mini';
 
-/** one short move by motion.dev, from somewhere to where css has the part already. none for people who ask for less motion */
+/**
+ * one short move by motion.dev, from somewhere to where css has the part already. none for people who ask for less motion, none for a
+ * part that is not drawn: motion cannot stop one there
+ */
 export const move = async (
   part: Element | null | undefined,
   keyframes: DOMKeyframesDefinition,
   how: Move,
 ) => {
-  if (!part || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (
+    !part?.checkVisibility() ||
+    matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+    return;
 
   const { duration, isKept, ...rest } = how;
   await animate(part, keyframes, { ...rest, duration: duration / 1000 });

@@ -26,7 +26,10 @@ export const Display = (props: DisplayProps) => {
     turnRef.current = null;
     if (!turn || !glass) return;
     const needle = glass.querySelector('.part-needle');
-    const gone = turn.needle - (needle?.getBoundingClientRect().left ?? 0);
+    if (!(needle instanceof HTMLElement)) return;
+    // where it will stand, whatever move it is still in
+    const ruler = needle.parentElement?.getBoundingClientRect().left ?? 0;
+    const gone = turn.needle - ruler - needle.offsetLeft;
     void move(
       needle,
       { transform: [ `translateX(${ gone }px)`, 'translateX(0px)' ] },

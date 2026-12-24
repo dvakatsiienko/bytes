@@ -67,7 +67,8 @@ export const drawSolid = (
   let isReady = false;
   const draw = () => {
     const { clientHeight: height, clientWidth: width } = canvas;
-    if (width === 0 || height === 0) return;
+    if (width === 0 || height === 0 || renderer.getContext().isContextLost())
+      return;
     const css = getComputedStyle(canvas);
     const size = (name: string) =>
       Number.parseFloat(css.getPropertyValue(name));
