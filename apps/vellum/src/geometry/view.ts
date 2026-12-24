@@ -211,7 +211,13 @@ export const showPart = (
 ): View | null => {
   const fit = fitOf(part, viewport);
   if (!view || view.scale < least || view.scale > Math.max(least, fit))
-    return middleOf(part, viewport, Math.max(least, Math.min(1, fit)), all);
+    return middleOf(
+      part,
+      viewport,
+      Math.max(least, Math.min(1, fit)),
+      // a comment may stand on the empty desk beside the drawing
+      boundsOf([ all, part ]),
+    );
   const pad = padOf(viewport);
   const shift = (start: number, size: number, room: number, edge: number) => {
     if (start < edge || size > room - 2 * edge) return edge - start;

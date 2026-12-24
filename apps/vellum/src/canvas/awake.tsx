@@ -67,15 +67,7 @@ export const useAwake = (name: string) => {
   };
 
   const leave = useEffectEvent(() => letGo());
-  useEffect(() => {
-    const handleLeave = () => leave();
-    window.addEventListener('pagehide', handleLeave);
-
-    return () => {
-      window.removeEventListener('pagehide', handleLeave);
-      handleLeave();
-    };
-  }, [ name ]);
+  useEffect(() => () => leave(), [ name ]);
 
   return { awake, letGo, wake, why };
 };

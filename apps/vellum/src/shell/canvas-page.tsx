@@ -109,6 +109,9 @@ const Desk = (props: DeskProps) => {
   const { isFolded, toggle, unfold } = useFold(
     props.isInComments ? `comment-${ openComment ?? 'list' }` : undefined,
     !props.isInComments && !isHeld,
+    () => {
+      if (props.isInComments) leadOn(canvasPath(props.name));
+    },
   );
   const [ wasHeld, setWasHeld ] = useState(isHeld);
   if (wasHeld !== isHeld) {
@@ -189,14 +192,6 @@ const Desk = (props: DeskProps) => {
                     />
                   ),
                 }
-              }
-              onCloseList = {
-                isFolded
-                  ? undefined
-                  : () => {
-                      toggle();
-                      if (props.isInComments) leadOn(canvasPath(props.name));
-                    }
               }
               onPoint = {
                 pointer.isPointing

@@ -16,42 +16,52 @@ import { routesOf } from './routes.ts';
 /** at most so many parts in the top view, and in each level */
 export const MOST_PARTS = 9;
 
-/** the drawing as it is seen with these levels open: what a closed one holds is away, and what stands beside an open one stands aside */
-export const seenWith = (parts: Parts, open: ReadonlySet<string>): Seen => {
-  const held = heldBy(parts);
+/**
+ * The drawing as it is seen with these levels open: what a closed one holds is away, and what stands beside an open one stands
+ * aside. `held` keeps the parts of the top view as many times larger as they were, so a move of one never changes the size of all.
+ */
+export const seenWith = (
+  parts: Parts,
+  open: ReadonlySet<string>,
+  held?: number,
+): Seen => {
+  const partsIn = heldBy(parts);
   // most drawings have none, and each edit asks
   if (![ ...parts.values() ].some(isLevel))
     return {
+      beside:  () => [],
       bundles: new Map(),
       drawnAs: (id) => id,
       fileAt:  (_section, at) => at,
       parts,
       seenAt:  (_section, at) => at,
+      times:   1,
     };
   const places = new Map<string, { at: Pair; part: Placed; size: Pair }>();
   const stretches = new Map<string | undefined, Stretch>();
+  let times = held ?? 1;
 
   /**
    * Puts what sits in one section in its place, and says how far each of its sides was stretched. Open levels make the
    * drawing larger, so at «fit all» its letters get smaller: what stands in the top view is then drawn so many times larger,
    * with room for letters that can still be read.
    */
-  const place = (section: string | undefined, times = 1): Stretch => {
-    const own = (held.get(section) ?? []).map(([ id, part ]) => {
+  const place = (section: string | undefined, larger = 1): Stretch => {
+    const own = (partsIn.get(section) ?? []).map(([ id, part ]) => {
       const [ w, h ] = part.size;
       if (kindOf(id) !== 'section' || (isLevel(part) && !open.has(id)))
         return {
           id,
           isScaled: true,
           part,
-          size:     (times === 1
+          size:     (larger === 1
             ? part.size
-            : [ onGrid(w * times), onGrid(h * times) ]) as Pair,
+            : [ onGrid(w * larger), onGrid(h * larger) ]) as Pair,
         };
       const inside = place(id);
       // what it holds may be narrow, and its title is read too
       const title = titleSize(part.text)[ 0 ] + (isLevel(part) ? SIGN : 0);
-      const least = times === 1 ? 0 : onGrid(title * times);
+      const least = larger === 1 ? 0 : onGrid(title * larger);
 
       return {
         id,
@@ -87,12 +97,12 @@ export const seenWith = (parts: Parts, open: ReadonlySet<string>): Seen => {
       reach[ 1 ] = Math.max(reach[ 1 ], at[ 1 ] + size[ 1 ]);
     }
 
-    const stretch = { along, down, reach };
+    const stretch = { along, down, own, reach };
     stretches.set(section, stretch);
 
     return stretch;
   };
-  place(undefined);
+  place(undefined, times);
   /** how many times smaller his window shows all of it */
   const smallerBy = () => {
     const top = [ ...places.values() ].filter(
@@ -111,7 +121,11 @@ export const seenWith = (parts: Parts, open: ReadonlySet<string>): Seen => {
   };
 
   // larger parts make the drawing larger in turn, and by less each time
-  for (let times = 1, tries = 0; open.size > 0 && tries < 8; tries += 1) {
+  for (
+    let tries = 0;
+    held === undefined && open.size > 0 && tries < 8;
+    tries += 1
+  ) {
     // the page's letters are whole px
     const next = Math.min(
       MOST_TIMES,
@@ -130,6 +144,7 @@ export const seenWith = (parts: Parts, open: ReadonlySet<string>): Seen => {
   const { arrows, bundles, drawnAs } = seenArrows(parts, seen);
 
   return {
+    beside: (section) => stretches.get(section)?.own ?? [],
     bundles,
     drawnAs,
     fileAt: (section, [ x, y ]) => {
@@ -150,6 +165,7 @@ export const seenWith = (parts: Parts, open: ReadonlySet<string>): Seen => {
 
       return [ along?.to(x) ?? x, down?.to(y) ?? y ];
     },
+    times,
   };
 };
 
@@ -181,7 +197,7 @@ const SPARE = 1.01;
  * Where a place on one axis goes once some spans on it are longer. Only a longer span moves what comes after it, and two over each other
  * move it once. What came after a part still does, so nothing lies on another that did not before.
  */
-const stretched = (spans: readonly Span[]): Axis => {
+export const stretched = (spans: readonly Span[]): Axis => {
   const longer = spans.filter(({ is, was }) => is > was);
   const edges = [
     ...new Set(longer.flatMap(({ from, was }) => [ from, from + was ])),
@@ -456,7 +472,7 @@ const heldBy = (parts: Parts) =>
 
 type Parts = ReadonlyMap<string, CanvasPart>;
 
-interface Span {
+export interface Span {
   from:      number;
   /** how long it is seen, and how long the file has it */
   is:        number;
@@ -474,11 +490,23 @@ interface Axis {
 interface Stretch {
   along: Axis;
   down:  Axis;
+  own:   readonly Beside[];
   /** the far corner of all that stands in it */
   reach: Pair;
 }
 
+/** one of the parts that stand in one section together, and how large it is seen */
+export interface Beside {
+  id:        string;
+  /** drawn larger as a whole; none for a section, whose size comes from what it holds */
+  isScaled?: boolean | undefined;
+  part:      Placed;
+  size:      Pair;
+}
+
 export interface Seen {
+  /** what stands in that section, or in the top view */
+  beside:  (section: string | undefined) => readonly Beside[];
   /** the arrows that stand for several, by the one that is drawn */
   bundles: ReadonlyMap<string, readonly string[]>;
   /** the part that stands for this one: itself, the arrow it is drawn as, or the closed level it is in */
@@ -487,4 +515,6 @@ export interface Seen {
   fileAt:  (section: string | undefined, at: Pair) => Pair;
   parts:   Parts;
   seenAt:  (section: string | undefined, at: Pair) => Pair;
+  /** how many times larger a closed part of the top view is drawn */
+  times:   number;
 }

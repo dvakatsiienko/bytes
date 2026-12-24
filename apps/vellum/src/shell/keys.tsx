@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { Kbd } from '@ui/kit/components/kbd';
 import { cn } from 'cn';
@@ -10,33 +10,19 @@ import {
   CornerDownLeftIcon,
 } from 'lucide-react';
 
+import { useKeys } from '@/keys';
+import { dropFocus } from '@/nav';
+
 /** every key of the page, on demand: `?` or its button shows them, either or Esc puts them away */
 export const Keys = (props: { shows: 'asks' | 'canvas' | 'comments' }) => {
   const [ isOpen, setIsOpen ] = useState(false);
-  useEffect(() => {
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && isOpen) {
-        setIsOpen(false);
-        // this press was for the keys, and for nothing under them
-        event.stopImmediatePropagation();
-      }
-      if (
-        event.key !== '?' ||
-        event.repeat ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.target instanceof HTMLTextAreaElement ||
-        // over the page: the keys would open unseen under it
-        (event.target instanceof Element &&
-          event.target.closest('[role=dialog]'))
-      )
-        return;
-      setIsOpen((is) => !is);
-    };
-    window.addEventListener('keydown', handleKey, true);
-
-    return () => window.removeEventListener('keydown', handleKey, true);
-  }, [ isOpen ]);
+  useKeys('keys', {
+    does: {
+      close:  () => setIsOpen(false),
+      toggle: () => setIsOpen((is) => !is),
+    },
+    is: { isOpen },
+  });
 
   return (
     // on a drawing the list hangs from the whole head, which can be shorter than it
@@ -54,7 +40,7 @@ export const Keys = (props: { shows: 'asks' | 'canvas' | 'comments' }) => {
         // the press keeps no focus, so the next Enter goes to the open ask
         onClick = { (event) => {
           setIsOpen((is) => !is);
-          if (event.detail > 0) event.currentTarget.blur();
+          dropFocus(event);
         } }>
         <Kbd>?</Kbd>
       </Button>

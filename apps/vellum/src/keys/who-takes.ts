@@ -1,0 +1,218 @@
+/**
+ * Who has a key: the takers from the top, the first that wants it has it. None
+ * says that nobody of ours does, so it stays with the element or the browser.
+ */
+export const actOf = (press: Press, now: Now): Act | undefined => {
+  for (const take of TAKERS) {
+    const taken = take(press, now);
+    if (taken) return taken === 'its own' ? undefined : taken;
+  }
+
+  return undefined;
+};
+
+const dialog: Taker = ({ on }) => (on === 'dialog' ? 'its own' : undefined);
+
+/** Esc puts a hint away, which hears of it after us */
+const hint: Taker = ({ isUnderHint, key }) =>
+  isUnderHint && key === 'Escape' ? 'its own' : undefined;
+
+/** `?` shows the keys and puts them away; Esc is for them, and for nothing under them, a line too */
+const shownKeys: Taker = ({ hasCommand, isAgain, key, on }, { keys }) => {
+  if (!keys) return undefined;
+  if (key === 'Escape' && keys.isOpen) return [ 'keys', 'close' ];
+
+  return key === '?' && on !== 'line' && !isAgain && !hasCommand
+    ? [ 'keys', 'toggle' ]
+    : undefined;
+};
+
+/** letters are words there, and every other key is the line's too */
+const line: Taker = ({ on }) => (on === 'line' ? 'its own' : undefined);
+
+/** a focused button or link takes Enter as its own press */
+const button: Taker = ({ key, on }) =>
+  on === 'button' && key === 'Enter' ? 'its own' : undefined;
+
+/** with ⌘ or ⌥ a key is the browser's, but for the one that sends */
+const command: Taker = ({ hasAlt, hasCommand, isAgain, key }, { comments }) => {
+  const sends = key === 'Enter' && hasCommand && !hasAlt && !isAgain;
+  if (sends && comments?.open === 'asks') return [ 'comments', 'tick', true ];
+
+  return hasAlt || hasCommand ? 'its own' : undefined;
+};
+
+const pointing: Taker = ({ key }, { drawing, pointer }) => {
+  if (!pointer?.isOn) return undefined;
+  if (key === 'Escape') return [ 'pointer', 'end' ];
+
+  return key === 'Enter' && drawing?.picked !== undefined
+    ? [ 'drawing', 'pointAtPicked' ]
+    : undefined;
+};
+
+/** the comment that is open, its list in sight: with the list away it is not there to be answered */
+const comment: Taker = ({ isAgain, key }, { comments }) => {
+  if (isAgain || !comments?.open) return undefined;
+  if (key === 'Enter')
+    return comments.open === 'asks'
+      ? [ 'comments', 'tick', false ]
+      : [ 'comments', 'write' ];
+  if (key === 'a') return [ 'comments', 'replay' ];
+
+  return key === 'r' ? [ 'comments', 'resolve' ] : undefined;
+};
+
+/** a board that runs while he is beside it */
+const awake: Taker = ({ key }, { drawing }) =>
+  key === 'Escape' && drawing?.isAwake ? [ 'drawing', 'letBoardGo' ] : undefined;
+
+const list: Taker = ({ isAgain, key }, { comments, drawing, panel }) => {
+  // Esc steps out of what is picked first
+  if (key === 'Escape' && drawing && drawing.picked === undefined)
+    return panel && !panel.isAway ? [ 'panel', 'putAway' ] : undefined;
+  if (isAgain || (key !== 'j' && key !== 'k')) return undefined;
+  // it steps nowhere unseen: with the panel away its keys show it first
+  if (panel?.isAway) return [ 'panel', 'toggle' ];
+
+  return comments ? [ 'comments', 'step', key === 'j' ? 1 : -1 ] : undefined;
+};
+
+const drawing: Taker = ({ hasShift, key }, now) => {
+  if (!now.drawing) return undefined;
+  if (isWay(key)) return [ 'drawing', hasShift ? 'pan' : 'walk', key ];
+
+  switch (key) {
+    case '+':
+    case '=':
+      return [ 'drawing', 'zoom', true ];
+    case '-':
+    case '_':
+      return [ 'drawing', 'zoom', false ];
+    case 'f':
+      return [ 'drawing', 'fit' ];
+    case 'x':
+      return [ 'drawing', hasShift ? 'closeAll' : 'closeOne' ];
+    case 'Escape':
+      return [ 'drawing', 'stepOut' ];
+    case 'Enter':
+      return now.drawing.picked && [ 'drawing', ENTER[ now.drawing.picked ] ];
+    default:
+      return undefined;
+  }
+};
+const ENTER = {
+  board:   'wake',
+  covered: 'openOver',
+  part:    'goIn',
+} as const;
+
+const page: Taker = ({ isAgain, key }, now) => {
+  if (isAgain) return undefined;
+  if (key === 'c' && now.pointer) return [ 'pointer', 'toggle' ];
+
+  return key === 'p' && now.panel ? [ 'panel', 'toggle' ] : undefined;
+};
+
+/** what lies on top comes first */
+const TAKERS: readonly Taker[] = [
+  dialog,
+  hint,
+  shownKeys,
+  line,
+  button,
+  command,
+  pointing,
+  comment,
+  awake,
+  list,
+  drawing,
+  page,
+];
+
+export type Way = 'ArrowDown' | 'ArrowLeft' | 'ArrowRight' | 'ArrowUp';
+const isWay = (key: string): key is Way =>
+  key === 'ArrowDown' ||
+  key === 'ArrowLeft' ||
+  key === 'ArrowRight' ||
+  key === 'ArrowUp';
+
+type Taker = (press: Press, now: Now) => Act | 'its own' | undefined;
+
+export interface Press {
+  hasAlt:      boolean;
+  hasCommand:  boolean;
+  hasShift:    boolean;
+  /** the key is held down */
+  isAgain:     boolean;
+  /** a link's hint is open, with its whole address */
+  isUnderHint: boolean;
+  /** a letter is small, with Shift too */
+  key:         string;
+  on:          'button' | 'dialog' | 'line' | 'page';
+}
+
+/** each part of a page that takes keys: how it stands, which says whether a key is for it, and what it does with one */
+export interface KeyParts {
+  comments: {
+    does: {
+      replay:  () => void;
+      resolve: () => void;
+      step:    (direction: -1 | 1) => void;
+      tick:    (sendNow: boolean) => void;
+      /** into the line under the open one */
+      write:   () => void;
+    };
+    /** the open one, and whether it asks */
+    is: { open: 'asks' | 'says' | undefined };
+  };
+  drawing: {
+    does: {
+      closeAll:      () => void;
+      closeOne:      () => void;
+      fit:           () => void;
+      goIn:          () => void;
+      letBoardGo:    () => void;
+      openOver:      () => void;
+      pan:           (way: Way) => void;
+      pointAtPicked: () => void;
+      stepOut:       () => void;
+      wake:          () => void;
+      walk:          (way: Way) => void;
+      zoom:          (isIn: boolean) => void;
+    };
+    is: {
+      isAwake: boolean;
+      /** `covered`: away in a closed level */
+      picked:  'board' | 'covered' | 'part' | undefined;
+    };
+  };
+  keys: {
+    does: { close: () => void; toggle: () => void };
+    is:   { isOpen: boolean };
+  };
+  panel: {
+    does: { putAway: () => void; toggle: () => void };
+    is:   { isAway: boolean };
+  };
+  pointer: {
+    does: { end: () => void; toggle: () => void };
+    is:   { isOn: boolean };
+  };
+}
+export type KeyPart = keyof KeyParts;
+
+/** how each part that is on the page stands right now */
+export type Now = { [Part in KeyPart]?: KeyParts[ Part ][ 'is' ] | undefined };
+
+type Does<Part extends KeyPart> = KeyParts[ Part ][ 'does' ];
+/** whose act it is, which one, and with what */
+export type Act = {
+  [Part in KeyPart]: {
+    [Name in keyof Does<Part>]: Does<Part>[ Name ] extends (
+      ...given: infer Given
+    ) => void
+      ? readonly [Part, Name, ...Given]
+      : never;
+  }[ keyof Does<Part> ];
+}[ KeyPart ];

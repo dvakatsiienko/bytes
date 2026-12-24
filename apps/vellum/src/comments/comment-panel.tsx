@@ -27,7 +27,8 @@ import {
 import { agentNames } from '@/comments/spoken.ts';
 import { ANY_AGENT, isSent, waitsFor } from '@/comments/standing.ts';
 import { Refusals } from '@/comments/word-line';
-import { handleLinkClick, letterOf, navigate } from '@/nav';
+import { useKeys } from '@/keys';
+import { handleLinkClick, navigate } from '@/nav';
 import { isPressed } from '@/outbox';
 import { AddedPictures } from '@/pictures';
 import { useJustPressed, useLateWords } from '@/tick';
@@ -151,12 +152,12 @@ export const CommentPanel = (props: CommentPanelProps) => {
 
     return true;
   };
-  /** Enter on an open one that asks; true when it is no key for his line */
-  const pressTick = useEffectEvent((sendNow: boolean) => {
-    if (open?.asks === undefined || open.state !== 'open') return false;
+  /** Enter on an open one that asks */
+  const pressTick = (sendNow: boolean) => {
+    if (!open) return;
     const now = commentNow(job.name, open);
     const { asks } = now;
-    if (!asks || !isFromPage()) return true;
+    if (!asks || !isFromPage()) return;
     // words a reload left in the line are not in the answer yet
     const name = replyLine(job.name, open);
     const hasWords = !isEmpty(draftOf(name));
@@ -169,58 +170,40 @@ export const CommentPanel = (props: CommentPanelProps) => {
         );
     } else if (asks.is !== 'ticked' || hasWords) answerAsk(open, 'tick', false);
     else if (!isSent(now)) answerAsk(open, 'off', false);
-
-    return true;
-  });
-  const pressResolve = useEffectEvent(() => {
+  };
+  const pressResolve = () => {
     const button = document.querySelector<HTMLElement>('[data-resolve]');
     if (button) button.click();
     else if (open?.canRemove && open.state === 'open')
       offerUndo(
         `#${ open.number } waits for an agent’s answer, so there is nothing to resolve yet. You can add to it, or «take back» all of it`,
       );
-  });
-  const step = useEffectEvent((direction: 1 | -1) => {
+  };
+  const step = (direction: 1 | -1) => {
     const index = order.findIndex(({ number }) => number === openComment);
     const next =
       index === -1
         ? (groups.needsYou[ 0 ] ?? order[ 0 ])
         : order[ (index + direction + order.length) % order.length ];
     if (next) navigate(commentPath(job.name, next.number));
+  };
+  const asks = open?.asks !== undefined && open.state === 'open';
+  useKeys('comments', {
+    does: {
+      replay: () => {
+        if (isFromPage())
+          document.querySelector<HTMLElement>('[data-replay]')?.click();
+      },
+      resolve: pressResolve,
+      step,
+      tick:    pressTick,
+      write:   () =>
+        document
+          .querySelector<HTMLTextAreaElement>('[data-line*="/reply/"]')
+          ?.focus(),
+    },
+    is: { open: open && (asks ? 'asks' : 'says') },
   });
-  useEffect(() => {
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.repeat || event.altKey || isTaken(event.target, event.key))
-        return;
-      if (event.metaKey || event.ctrlKey) {
-        if (event.key === 'Enter' && pressTick(true)) event.preventDefault();
-
-        return;
-      }
-      const letter = letterOf(event);
-      if (letter === 'j') step(1);
-      if (letter === 'k') step(-1);
-      if (letter === 'r') pressResolve();
-      if (letter === 'a' && isFromPage())
-        document.querySelector<HTMLElement>('[data-replay]')?.click();
-      if (event.key === 'Enter') {
-        if (pressTick(false)) {
-          event.preventDefault();
-
-          return;
-        }
-        const line = document.querySelector<HTMLTextAreaElement>(
-          '[data-line*="/reply/"]',
-        );
-        if (!line) return;
-        event.preventDefault();
-        line.focus();
-      }
-    };
-    window.addEventListener('keydown', handleKey);
-
-    return () => window.removeEventListener('keydown', handleKey);
-  }, []);
 
   const rowsOf = (comments: readonly CommentView[]) =>
     comments.map((comment) => {
@@ -335,14 +318,6 @@ const lookedOf = (comment: CommentView) => ({
 
 /** an answer in his name never comes while a board of a drawing runs; keys out of any other are the guard's, `src/nav` */
 const isFromPage = () => document.querySelector('[data-awake]') === null;
-
-/** a line takes its own keys, a focused button or link its own Enter */
-const isTaken = (target: EventTarget | null, key: string) =>
-  target instanceof HTMLTextAreaElement ||
-  target instanceof HTMLInputElement ||
-  (key === 'Enter' &&
-    (target instanceof HTMLAnchorElement ||
-      target instanceof HTMLButtonElement));
 
 /** the words of this job that are typed and not saved: no line open on screen holds them, and no open comment that asks: there only his tick gives them, and its row says so */
 export const useLeftLines = (

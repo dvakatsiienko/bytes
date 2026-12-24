@@ -4,32 +4,34 @@ import { Button } from '@ui/kit/components/button';
 import { Kbd } from '@ui/kit/components/kbd';
 import { PanelRightCloseIcon, PanelRightOpenIcon } from 'lucide-react';
 
-import { isTyping, letterOf, REFRAME_EVENT } from '@/nav';
+import { useKeys } from '@/keys';
+import { REFRAME_EVENT } from '@/nav';
 
 /**
  * The panel put away with `p`, for what it stands beside alone; whatever he opens
  * in it next brings it back. With no `place` nothing of it is open, and it stays as it is.
  */
-export const useFold = (place: string | undefined, startsFolded = false) => {
+export const useFold = (
+  place: string | undefined,
+  startsFolded = false,
+  /** Esc put it away, with whatever was open in it */
+  onPutAway?: () => void,
+) => {
   const [ foldedAt, setFoldedAt ] = useState(startsFolded ? '' : undefined);
   const isFolded = foldedAt !== undefined;
   if (isFolded && foldedAt !== (place ?? ''))
     setFoldedAt(place === undefined ? '' : undefined);
   const toggle = () => setFoldedAt(isFolded ? undefined : (place ?? ''));
 
-  const handleKey = useEffectEvent((event: KeyboardEvent) => {
-    if (
-      event.repeat ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.altKey ||
-      isTyping(event.target)
-    )
-      return;
-    const letter = letterOf(event);
-    // the list steps nowhere unseen: with the panel away its keys show it first
-    if (letter === 'p' || (isFolded && (letter === 'j' || letter === 'k')))
-      toggle();
+  useKeys('panel', {
+    does: {
+      putAway: () => {
+        toggle();
+        onPutAway?.();
+      },
+      toggle,
+    },
+    is: { isAway: isFolded },
   });
   const unfold = () => setFoldedAt(undefined);
   const openAgain = useEffectEvent(() => {
@@ -37,13 +39,9 @@ export const useFold = (place: string | undefined, startsFolded = false) => {
   });
   useEffect(() => {
     const reframe = () => openAgain();
-    window.addEventListener('keydown', handleKey);
     window.addEventListener(REFRAME_EVENT, reframe);
 
-    return () => {
-      window.removeEventListener('keydown', handleKey);
-      window.removeEventListener(REFRAME_EVENT, reframe);
-    };
+    return () => window.removeEventListener(REFRAME_EVENT, reframe);
   }, []);
 
   return { isFolded, toggle, unfold };
@@ -52,7 +50,7 @@ export const useFold = (place: string | undefined, startsFolded = false) => {
 export const FoldButton = (props: { onFold: () => void }) => {
   return (
     <Button
-      data-fold
+      data-panel-fold
       aria-label = 'hide the panel'
       className = 'size-7 shrink-0 rounded-lg p-0'
       title = 'hide the panel (p)'
@@ -72,7 +70,7 @@ export const UnfoldButton = (props: {
 }) => {
   return (
     <Button
-      data-fold
+      data-panel-fold
       className = 'key h-9 rounded-xl px-3'
       title = 'show the panel (p)'
       variant = 'ghost'
@@ -94,6 +92,8 @@ const pressFold = (event: MouseEvent, toggle: () => void) => {
   toggle();
   if (event.detail === 0)
     requestAnimationFrame(() =>
-      document.querySelector<HTMLElement>('[data-fold]')?.focus(),
+      document
+        .querySelector<HTMLElement>('[data-panel-fold]')
+        ?.focus({ preventScroll: true }),
     );
 };

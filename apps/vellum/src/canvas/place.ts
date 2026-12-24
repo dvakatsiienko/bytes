@@ -1,5 +1,10 @@
-import { levelsAround, levelsFor, readOrder } from '../../layout/index.ts';
-import type { Seen } from '../../layout/index.ts';
+import {
+  levelsAround,
+  levelsFor,
+  linesIn,
+  readOrder,
+} from '../../layout/index.ts';
+import type { Route, Seen } from '../../layout/index.ts';
 import type { CanvasPart, CanvasSpot } from '../../wire/index.ts';
 import {
   isArrow,
@@ -9,6 +14,8 @@ import {
   placeOf,
 } from '../../wire/index.ts';
 import type { Rect } from '@/geometry';
+import { boundsOf } from '@/geometry';
+import type { Way } from '@/keys';
 
 /** how deep a part lies and which part a key leads to, as plain functions */
 
@@ -151,15 +158,20 @@ export const closedOver = (
 };
 
 /**
- * The part that stays where he sees it while others move aside: the one nearest to the middle of his window. One an edit put
+ * The part that stays where he sees it while others move aside: the one nearest to the middle of his window, of those he sees. One an edit put
  * elsewhere is no hold, since that is a change he is meant to see. In a level it is one of that level's, also when a dig laid
  * them all out anew, and the level's own corner while it holds none: what stands beside it is what moves aside.
  */
 export const holdOf = (
   before: { file: Parts; rects: ReadonlyMap<string, Rect> },
   now: { file: Parts; rects: ReadonlyMap<string, Rect> },
-  middle: { x: number; y: number },
+  /** what he sees of the canvas */
+  window: Rect,
 ) => {
+  const middle = {
+    x: window.x + window.w / 2,
+    y: window.y + window.h / 2,
+  };
   const far = ({ h, w, x, y }: Rect) =>
     Math.hypot(
       Math.max(x - middle.x, 0, middle.x - x - w),
@@ -172,10 +184,12 @@ export const holdOf = (
 
     for (const id of ids) {
       const rect = before.rects.get(id);
-      // a section grows, so its corner says nothing of what he looks at
+      if (!rect) continue;
       const away =
-        (rect ? far(rect) : least) +
-        (kindOf(id) === 'section' ? SECTION_LAST : 0);
+        far(rect) +
+        // what he does not see holds nothing for him
+        (isOver(rect, window) ? 0 : UNSEEN_LAST) +
+        (isGrown(id, before.rects, now.rects) ? GROWN_LAST : 0);
       if (away >= least) continue;
       least = away;
       hold = id;
@@ -210,7 +224,72 @@ export const holdOf = (
   // one that is elsewhere was moved; more than one, and all of it was laid out anew
   return nearest(own.filter(isMoved).length > 1 ? own : still(own)) ?? level;
 };
-const SECTION_LAST = 1e9;
+const GROWN_LAST = 1e9;
+/** a section with more or less in it than before: its corner says nothing of what he looks at in it */
+export const isGrown = (
+  id: string,
+  before: ReadonlyMap<string, Rect>,
+  now: ReadonlyMap<string, Rect>,
+) => {
+  const [ was, is ] = [ before.get(id), now.get(id) ];
+
+  return kindOf(id) === 'section' && (was?.w !== is?.w || was?.h !== is?.h);
+};
+const UNSEEN_LAST = 1e12;
+const isOver = (one: Rect, other: Rect) =>
+  one.x <= other.x + other.w &&
+  other.x <= one.x + one.w &&
+  one.y <= other.y + other.h &&
+  other.y <= one.y + one.h;
+
+/** where a spot is on the canvas; none once its section is gone, and at the edge of one that got smaller */
+export const pointOf = (
+  rects: ReadonlyMap<string, Rect>,
+  seen: Seen,
+  { at, in: section }: Extract<CanvasSpot, { at: unknown }>,
+): Point | undefined => {
+  const [ x, y ] = seen.seenAt(section, at);
+  if (section === undefined) return { x, y };
+  const around = rects.get(section);
+
+  return (
+    around && {
+      x: around.x + Math.min(x, around.w),
+      y: around.y + Math.min(y, around.h),
+    }
+  );
+};
+
+/** the middle of an arrow's longest piece */
+export const middleOf = (route: Route | undefined): Point | undefined => {
+  const [ longest ] = linesIn(route?.corners ?? []).toSorted(
+    (a, b) => b.w + b.h - (a.w + a.h),
+  );
+
+  return (
+    longest && { x: longest.x + longest.w / 2, y: longest.y + longest.h / 2 }
+  );
+};
+
+/** an arrow is as large as its way and what it joins */
+export const boxOf = (
+  parts: Parts,
+  rects: ReadonlyMap<string, Rect>,
+  routes: ReadonlyMap<string, Route>,
+  id: string,
+) => {
+  const part = parts.get(id);
+  if (!part || !isArrow(part)) return rects.get(id);
+  const route = routes.get(id);
+
+  return (
+    route &&
+    boundsOf([
+      ...linesIn(route.corners),
+      ...[ part.from, part.to ].flatMap((end) => rects.get(end) ?? []),
+    ])
+  );
+};
 
 /** a part as a person calls it */
 export const nameOf = (parts: Parts, id: string) => {
@@ -223,4 +302,8 @@ export const nameOf = (parts: Parts, id: string) => {
 };
 
 export type Parts = ReadonlyMap<string, CanvasPart>;
-export type Way = 'ArrowDown' | 'ArrowLeft' | 'ArrowRight' | 'ArrowUp';
+
+export interface Point {
+  x: number;
+  y: number;
+}
