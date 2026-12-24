@@ -11,9 +11,11 @@ import {
   restMark,
 } from '../../layout/index.ts';
 import type { Change, NewWork } from '../../layout/index.ts';
-import { DIMA, MARK_LETTERS } from '../../wire/index.ts';
-import type { Canvas, CanvasPart } from '../../wire/index.ts';
+import { DIMA, isArrow, MARK_LETTERS, oneLine } from '../../wire/index.ts';
+import type { Canvas, CanvasEdit, CanvasPart, Dug } from '../../wire/index.ts';
 import type { Edits } from './edit-log.ts';
+import { PLACED, touchedIn } from './touched.ts';
+import type { Touch } from './touched.ts';
 
 /**
  * Nobody overwrites what they did not see. An edit may say how the part stood when its writer saw it, by its mark; what it
@@ -21,7 +23,7 @@ import type { Edits } from './edit-log.ts';
  * own, or what nobody touched since the part was made: whoever knows its id saw it after that.
  */
 
-/** why an edit would go over something its writer has not seen, with the line and the mark to send next; none when it may land */
+/** why an edit would go over something its writer has not seen, with what stands there and the mark to send next; none when it may land */
 export const whyUnseen = async (
   canvas: Canvas,
   asked: NewWork,
@@ -29,43 +31,51 @@ export const whyUnseen = async (
   { edits, keptParts }: History,
 ): Promise<string | undefined> => {
   // his hand wins; his words over ones he did not see say so by their mark
-  const saws = sawsOf(asked, changes);
+  const saws = sawsOf(canvas, asked, changes);
   if (asked.by === DIMA && ![ ...saws.values() ].some(Boolean)) return undefined;
-  const known = historyOf(edits);
+  const known = touchedIn(edits);
   /** the state of the part the mark is of */
   const stoodAt = async (mark: string, id: string, now: CanvasPart) =>
     [ now, ...(known.get(id)?.states ?? []) ].find(
       (state) => ownMark(id, state) === mark,
     ) ??
     (await keptParts(id, now)).find((state) => ownMark(id, state) === mark);
-  /** who touched this field last, when it was not the one who asks; none when nobody did since the part was made */
-  const otherIn = async (id: string, now: CanvasPart, field: string) => {
-    const last = known.get(id)?.fields.get(field);
-    if (last && JSON.stringify(fieldOf(now, field)) !== last.value) return HAND;
-    if (last)
-      return last.isMade || last.by === asked.by ? undefined : nameOf(last.by);
-    const kept = await keptParts(id, now);
+  /** who touched this field last, when it was not the one who asks; `since` tells which parts he knows by knowing this one */
+  const otherIn = async (
+    id: string,
+    now: CanvasPart,
+    field: string,
+    since = Number.POSITIVE_INFINITY,
+  ) => {
+    const last = known.get(id)?.fields.get(field)?.at(-1);
+    if (!last) {
+      const kept = await keptParts(id, now);
 
-    return kept.some((one) => !isSameIn(field, one, now)) ? HAND : undefined;
+      return kept.some((one) => !isSameIn(field, one, now)) ? HAND : undefined;
+    }
+    if (JSON.stringify(fieldOf(now, field)) !== last.value) return HAND;
+    const isMine = ({ at, by, isMade }: Touch) =>
+      by === asked.by || (isMade && at <= since);
+    const other = [ last, last.pushedBy ].find((one) => one && !isMine(one));
+
+    return other && nameOf(other.by);
   };
-  /** what goes along was put there or changed by another since this part was made */
+  /** what goes along was put there or worded by another */
   const otherWith = async (id: string) => {
-    const from = known.get(id)?.made ?? -1;
-
     for (const one of goneWith(canvas, id)) {
       const now = canvas.get(one);
       if (one === id || !now) continue;
-      const touched = known
-        .get(one)
-        ?.touched.find(({ at, by }) => at > from && by !== asked.by);
-      if (touched) return nameOf(touched.by);
 
-      for (const field of fieldsIn(now))
-        if ((await otherIn(one, now, field)) === HAND) return HAND;
+      for (const field of fieldsIn(now)) {
+        const other = await otherIn(one, now, field, known.get(id)?.made ?? -1);
+        if (other !== undefined) return other;
+      }
     }
 
     return undefined;
   };
+  const sayWhy = (id: string, other: string | undefined, isWith: boolean) =>
+    `${ isWith ? 'what goes with ' : '' }${ id } was changed since${ other === undefined ? '' : `, by ${ other }` }. now it is ${ allOf(canvas, id, isWith) }${ asked.does === 'dig' && isArrow(canvas.get(id) as CanvasPart) && !isWith ? '. a dig names no arrow by its id: change it by a command of its own, and leave its line out of the file' : '' }`;
 
   for (const [ id, saw ] of saws) {
     const now = canvas.get(id);
@@ -83,31 +93,97 @@ export const whyUnseen = async (
       if (was && isSameIn(field, was, now)) continue;
       const other = await otherIn(id, now, field);
       if (other !== undefined || !canBeMine)
-        return `${ id } was changed since${ byWhom(other) }. now it is ${ partLine(canvas, id) }`;
+        return sayWhy(id, other, !change.after);
     }
-    if (
-      change.after ||
-      (saw !== undefined && restMark(canvas, id) === saw.slice(MARK_LETTERS))
+    if (change.after) continue;
+    if (saw === undefined) {
+      const other = await otherWith(id);
+      if (other !== undefined) return sayWhy(id, other, true);
+    } else if (
+      !isRestSeen(canvas, id, saw.slice(MARK_LETTERS), asked.by, edits)
     )
-      continue;
-    const other = await otherWith(id);
-    if (other !== undefined || !canBeMine)
-      return `what goes with ${ id } was changed since${ byWhom(other) }. now it is ${ partLine(canvas, id) }, with ${ withIt(canvas, id) }`;
+      return sayWhy(id, await otherWith(id), true);
   }
 
   return undefined;
 };
 
-const byWhom = (other: string | undefined) =>
-  other === undefined ? '' : `, by ${ other }`;
-const withIt = (canvas: Canvas, id: string) =>
-  [ ...goneWith(canvas, id) ]
-    .filter((one) => one !== id)
-    .map((one) => markedId(canvas, one))
-    .join(' ') || 'nothing in it and no arrow on it';
+/** what the writer of an edit that landed knows of its parts: a mark for what is its own or was read by it, the whole line for what was not */
+export const toldOf = (
+  before: Canvas,
+  after: Canvas,
+  asked: CanvasEdit,
+  { dug, part }: { dug?: Dug | undefined; part?: string | undefined },
+): { marks?: Record<string, string>; now?: string } => {
+  const marksOf = (ids: readonly string[]) => ({
+    marks: Object.fromEntries(ids.map((id) => [ id, markedId(after, id) ])),
+  });
+  if (part === undefined) return {};
+  if (asked.does === 'add') return marksOf([ part ]);
+  if (asked.does === 'dig')
+    return marksOf((dug?.made ?? []).map(({ id }) => id));
+  if (!('saw' in asked) || asked.saw === undefined || !after.has(part))
+    return {};
+
+  return markedId(before, part) === `${ part }~${ asked.saw }`
+    ? marksOf([ part ])
+    : { now: allOf(after, part, false) };
+};
+
+/** what goes along stands as the mark says, or did before the writer's own last edits */
+const isRestSeen = (
+  canvas: Canvas,
+  id: string,
+  mark: string,
+  by: string | undefined,
+  edits: Edits,
+) => {
+  const then = new Map(canvas);
+  if (restMark(then, id) === mark) return true;
+  if (by === undefined) return false;
+
+  for (const { asked, changes, is } of [ ...edits.values() ].toReversed()) {
+    if (is !== 'done') continue;
+    const around = goneWith(then, id);
+    const isAbout = changes.some(
+      ({ after, before, id: one }) =>
+        around.has(one) ||
+        [ after, before ].some(
+          (part) =>
+            part &&
+            (isArrow(part) ? [ part.from, part.to ] : [ part.in ]).some(
+              (other) => other !== undefined && around.has(other),
+            ),
+        ),
+    );
+    if (!isAbout) continue;
+    if (asked.by !== by) return false;
+
+    for (const { before, id: one } of changes)
+      if (before) then.set(one, before);
+      else then.delete(one);
+    if (!then.has(id)) return false;
+    if (restMark(then, id) === mark) return true;
+  }
+
+  return false;
+};
+
+/** a part as it is, and what goes with it, whole: a mark is for what was read */
+const allOf = (canvas: Canvas, id: string, isWith: boolean) => {
+  const line = partLine(canvas, id);
+  if (!isWith && restMark(canvas, id) === '') return line;
+  const rest = [ ...goneWith(canvas, id) ].filter((one) => one !== id);
+  if (rest.length > MOST_SAID)
+    return `${ line.replace(/~\w+/u, '') }, and ${ rest.length } parts go with it: read them in the list of the canvas first, their marks stand there`;
+
+  return [ line, ...rest.map((one) => partLine(canvas, one)) ].join('; with ');
+};
+const MOST_SAID = 12;
 
 /** the parts an edit is about, each with the mark that came with it; what a layout moves to make room is nobody's word */
 const sawsOf = (
+  canvas: Canvas,
   asked: NewWork,
   changes: readonly Change[],
 ): ReadonlyMap<string, string | undefined> => {
@@ -118,10 +194,19 @@ const sawsOf = (
       return new Map([[ asked.part, asked.saw ]]);
     case 'dig': {
       const marks = marksIn(asked.draw);
+      const gone = changes.filter(({ after }) => !after).map(({ id }) => id);
+      // what goes with a part that goes is told by that one's mark
+      const along = new Set(
+        gone.flatMap((id) =>
+          [ ...goneWith(canvas, id) ].filter((one) => one !== id),
+        ),
+      );
 
       return new Map(
         changes.flatMap(({ before, id }) =>
-          before && id !== asked.part ? [ [ id, marks.get(id) ] as const ] : [],
+          before && id !== asked.part && !(gone.includes(id) && along.has(id))
+            ? [ [ id, marks.get(id) ] as const ]
+            : [],
         ),
       );
     }
@@ -146,60 +231,10 @@ const touchedBy = (
   // to make room is no word on a part
   return does === 'dig' ? fields.filter((field) => !PLACED.has(field)) : fields;
 };
-const PLACED: ReadonlySet<string> = new Set([ 'at', 'in', 'pin', 'size' ]);
 
-/** what the log tells of each part: when it was made, who touched which field last, and every touch */
-const historyOf = (edits: Edits): ReadonlyMap<string, Known> => {
-  const known = new Map<string, Known>();
-
-  for (const [ at, { asked, changes, is }] of [ ...edits.values() ].entries()) {
-    if (is !== 'done') continue;
-
-    for (const { after, before, id } of changes) {
-      const one: Known = known.get(id) ?? {
-        fields:  new Map(),
-        // one that a parts file drew was there before the first edit
-        made:    before ? -1 : at,
-        states:  [],
-        touched: [],
-      };
-      const isMade = !before && !known.has(id);
-      known.set(id, one);
-      one.touched.push({ at, by: asked.by });
-      one.states.push(
-        ...[ before, after ].filter((state) => state !== undefined),
-      );
-      if (!after) continue;
-
-      for (const field of fieldsIn(before, after)) {
-        const value = JSON.stringify(fieldOf(after, field));
-        const last = one.fields.get(field);
-        // one that comes back has the words of whoever wrote them
-        const isSame = before
-          ? isSameIn(field, before, after)
-          : last?.value === value;
-        if (!isSame || isMade)
-          one.fields.set(field, { by: asked.by, isMade, value });
-      }
-    }
-  }
-
-  return known;
-};
-
-const nameOf = (by: string | undefined) => by ?? 'an agent';
+const nameOf = (by = 'an agent') => oneLine(by, 40);
 /** the file was changed past vellum */
 const HAND = 'git or a hand';
-
-interface Known {
-  fields: Map<
-    string,
-    { by: string | undefined; isMade: boolean; value: string | undefined }
-  >;
-  made:    number;
-  states:  CanvasPart[];
-  touched: { at: number; by: string | undefined }[];
-}
 
 interface History {
   edits:     Edits;

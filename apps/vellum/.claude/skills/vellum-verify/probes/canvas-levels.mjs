@@ -159,7 +159,7 @@ let TOP = [];
 
 try {
   const drawn = await vellum([ 'map', 'draw', 'frame', '-' ], MAP);
-  TOP = [ ...drawn.out.matchAll(/^([bs]\d+)~\w+ /gmu) ].map(([ , id ]) => id);
+  TOP = [ ...drawn.out.matchAll(/^([bs]\d+) /gmu) ].map(([ , id ]) => id);
   const dug = await vellum([ 'map', 'dig', 's1', '-' ], nine('part'));
   const more = await vellum([ 'map', 'dig', 's2', '-' ], nine('key'));
   const checked = await vellum([ 'map', 'check' ]);

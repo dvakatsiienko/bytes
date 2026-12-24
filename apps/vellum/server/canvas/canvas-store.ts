@@ -7,7 +7,9 @@ import {
   applyEdit,
   applyUndo,
   boardsNamedIn,
+  changedIn,
   drawingOf,
+  fieldsIn,
   isIn,
   looseArrows,
 } from '../../layout/index.ts';
@@ -35,8 +37,9 @@ import {
   readEdits,
   undoableFor,
 } from './edit-log.ts';
-import type { EditLog, NewEdit } from './edit-log.ts';
-import { whyUnseen } from './unseen.ts';
+import type { EditLog, Edits, NewEdit } from './edit-log.ts';
+import { touchedIn } from './touched.ts';
+import { toldOf, whyUnseen } from './unseen.ts';
 import { createVersions } from './versions.ts';
 
 /**
@@ -157,7 +160,14 @@ export const createCanvasStore = ({
     if ('refused' in taken) return taken;
     const { asked: undone, changes, part } = taken.found;
     const back = applyUndo(canvas, part, changes);
-    const made = 'refused' in back ? back : madeBy(back, undone.id);
+    // the same words said again by somebody else are that one's
+    const other = 'refused' in back ? undefined : saidSince(edits, undone.id);
+    const made =
+      'refused' in back
+        ? back
+        : other === undefined
+          ? madeBy(back, undone.id)
+          : { refused: `${ other } was changed since` };
     if (!('refused' in made)) return made;
     const isNamed = 'edit' in asked && asked.edit !== undefined;
 
@@ -212,7 +222,10 @@ export const createCanvasStore = ({
       await onStep('after the mark');
       await versions.see(text, 'us');
 
-      return saved(now);
+      return {
+        ...saved(now),
+        ...toldOf(read.canvas, made.canvas, edit.asked, made.edit),
+      };
     }
     const why = 'the file changes faster than an edit gets in';
     await logNotNow(log, id, why);
@@ -419,6 +432,22 @@ const whyUnread = (canvas: Canvas) => {
   return read.is === 'good'
     ? undefined
     : `the file it makes could not be read again: ${ 'why' in read ? read.why : read.is }`;
+};
+
+/** the first part of an edit with a field that stands as it left it, and by another edit since */
+const saidSince = (edits: Edits, id: string) => {
+  const at = [ ...edits.keys() ].indexOf(id);
+  const known = touchedIn(edits);
+
+  return edits.get(id)?.changes.find(
+    ({ after, before, id: part }) =>
+      after &&
+      (before ? changedIn(before, after) : fieldsIn(after)).some((field) => {
+        const last = known.get(part)?.fields.get(field)?.at(-1);
+
+        return last !== undefined && last.at > at && !last.same.includes(at);
+      }),
+  )?.id;
 };
 
 const readFileOnce = async (file: string): Promise<Looked> => {

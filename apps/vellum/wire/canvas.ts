@@ -248,12 +248,16 @@ export type Dug = z.infer<typeof dug>;
 export type Landed =
   | {
       /** what went or came with the part: a section's insides, the arrows */
-      also:  string[];
-      dug?:  Dug | undefined;
-      edit:  string;
-      is:    'saved';
+      also:   string[];
+      dug?:   Dug | undefined;
+      edit:   string;
+      is:     'saved';
+      /** the ids the writer knows whole, with the marks of what landed; none for the others, and when it is told a second time */
+      marks?: Record<string, string>;
+      /** the part as it is, when it held something the writer had not read */
+      now?:   string;
       /** none when it was about the whole canvas */
-      part?: string | undefined;
+      part?:  string | undefined;
     }
   /** it is not in the file and never will be */
   | { is: 'refused'; why: string }

@@ -325,6 +325,7 @@
   - then the second is refused with the part's line of today and the mark to send next; a change of another field lands
   - and a move is refused once the part sits in another section, a delete of a section once anything in it, or an arrow on it, is not as it was seen; a `dig` that names a part of the level follows the same rule
   - and an id with no mark goes only over the agent's own work, or over what nobody touched since the part was made: words of dima's, of another agent or of git are named, with their line and mark
+  - and a mark is given only for what its writer has read: a part that held more is printed whole in the answer, one sent with no mark comes back with none; what a layout moved, or an undo brought back, stays the work of whoever made it
   - and `--as <name>` says whose an edit is; one with no name is «an agent»
 - ✅ any edit can be taken back, each by its own writer
   - when an agent runs `undo`, for an add, a change, a move, a delete, a tidy, a dig or a free

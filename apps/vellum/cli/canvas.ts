@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 
 import {
   faultsSeen,
-  markedId,
   MOST_PARTS,
   partLine,
   sayFault,
@@ -43,7 +42,8 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
   ${ CANVAS } <name>                    its parts, a line each, and the link for dima. b4~k3f9 is b4 and its mark, how it
                                    stood as you saw it: use the id with its mark, and an edit never goes over
                                    what dima or another agent changed since. with no mark it goes only over
-                                   your own work, or what nobody touched. --as <your name> with each edit
+                                   your own work, or what nobody touched: an answer gives no mark for what you
+                                   have not read. --as <your name> with each edit
                                    says whose it is
   ${ CANVAS } <name> new <repo>         a new one, in frame or bytes: <repo>/vellum/<name>.canvas.json
   ${ CANVAS } <name> draw <repo> <file> a new one from a parts file, laid out for you, whole or not at all; - reads the
@@ -311,11 +311,10 @@ const draw = async (name: string, repo: string, file: string | undefined) => {
     repo: string;
   }>('/api/canvases', { draw: text, name, repo });
   const named = Object.entries(ids);
-  const parts = (await partsNow(name)) ?? new Map<string, CanvasPart>();
   console.log(
     [
       `${ name } is drawn in ${ where }, ${ countOf(named.length) } and the arrows: ${ linkTo(name) }`,
-      ...named.map(([ called, id ]) => `${ markedId(parts, id) } ${ called }`),
+      ...named.map(([ called, id ]) => `${ id } ${ called }`),
     ].join('\n'),
   );
 };
@@ -353,14 +352,13 @@ const dig = async (
   if (landed?.is !== 'saved') return;
   // a server older than this command says nothing of them
   const { left, made } = landed.dug ?? { left: [], made: [] };
-  const parts = (await partsNow(name)) ?? new Map<string, CanvasPart>();
   console.log(
     [
-      ...made.map(({ id, name: called }) => `${ markedId(parts, id) } ${ called }`),
+      ...made.map(
+        ({ id, name: called }) => `${ landed.marks?.[ id ] ?? id } ${ called }`,
+      ),
       ...(left.length > 0
-        ? [
-            `not in the file, and still there: ${ left.map((id) => markedId(parts, id)).join(' ') }`,
-          ]
+        ? [ `not in the file, and still there: ${ left.join(' ') }` ]
         : []),
       `the link that opens it: ${ linkTo(name, level) }`,
     ].join('\n'),
@@ -574,7 +572,8 @@ const edit = async (name: string, verb: string, asked: Asked) => {
         return landed;
       }
       const parts = await partsNow(name);
-      const marked = (one: string) => (parts ? markedId(parts, one) : one);
+      // a mark is for what its writer read, and the server alone knows that
+      const marked = (one: string) => landed.marks?.[ one ] ?? one;
       // a tidy of a large drawing moves hundreds
       const more =
         also.length > MANY_IDS
@@ -591,7 +590,7 @@ const edit = async (name: string, verb: string, asked: Asked) => {
       const is = part === undefined ? undefined : parts?.get(part);
       const isLoose = isPlaced(was) && was.pin && isPlaced(is) && !is.pin;
       console.log(
-        `${ which } ${ isGone ? 'gone again' : DONE[ verb ] }${ verb === 'move' && isLoose ? ' and no longer pinned' : '' }, edit ${ id }${ parts ? faultsNear(before, parts, part) : '' }`,
+        `${ which } ${ isGone ? 'gone again' : DONE[ verb ] }${ verb === 'move' && isLoose ? ' and no longer pinned' : '' }, edit ${ id }${ parts ? faultsNear(before, parts, part) : '' }${ landed.now === undefined ? '' : `. it held more than you had read, and now it is ${ landed.now }` }`,
       );
 
       return landed;

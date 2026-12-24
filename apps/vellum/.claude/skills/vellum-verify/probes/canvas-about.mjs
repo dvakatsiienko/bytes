@@ -119,7 +119,7 @@ try {
     { cwd: app, encoding: 'utf8', env, stdio: [ 'ignore', 'pipe', 'ignore' ] },
   );
   const idOf = Object.fromEntries(
-    [ ...said.matchAll(/^(?<id>[bcs]\d+)~\w+ (?<name>\S+)$/gmu) ].map(
+    [ ...said.matchAll(/^(?<id>[bcs]\d+)(?:~\w+)? (?<name>\S+)$/gmu) ].map(
       ({ groups }) => [ groups.name, groups.id ],
     ),
   );
