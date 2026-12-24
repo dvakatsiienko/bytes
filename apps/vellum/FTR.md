@@ -369,7 +369,7 @@
   - then that side goes with the mouse on the grid of 4 px, the other sides stay, and nothing else moves; with `⇧` it keeps its shape, a design board always does, and the lines of a text follow its width
   - and it stops at its words, a section at its title and at what it holds, a line says so, and no word is cut; pulled in it never gets wider, and it lands as large as it was in his hand
   - and by a section's left or top what stands in it stays where he sees it, what an agent moves or adds there meanwhile and what is said on an empty spot of it too, and one `⌘Z` takes back his size alone
-  - and by keys `⌥⇧` with an arrow does it from the lower right corner by 4 px, a key that is held one edit
+  - and by keys `⌥⇧` with an arrow does it from the lower right corner by 4 px, a key that is held goes on and gets faster, as with `⌥` alone, and is one edit
   - and far out, where a handle lies over the part beside it, a press alone picks that part
 - ✅ a part goes in and out of a section in his hand
   - given he drags a part, or moves it by `⌥` and the arrows
@@ -456,7 +456,8 @@
   - and `esc`, a second button, a press the browser takes away, the drawing replaced or its section deleted under his hand put it back and write nothing; a window that loses the focus ends the drag where it stands
   - and its arrows are drawn in every frame, run straight to it meanwhile and find their way round the rest once he lets go, so a drawing of 2,000 parts, or a part with 200 arrows, moves at the screen's own speed, with an edit of an agent a second too
   - and a press that shook by less than 4 px picks and moves nothing; a finger moves the drawing and no part
-  - and by keys `⌥` with an arrow moves the picked part by 4 px, a key that is held one edit; beside an open level one press goes on to the next place that lasts
+  - and let go of so that it covers other parts whole it stays there, and a line says which one it lies on, by its words or its kind, or how many; what it covers only in part, or lay on before, is not said
+  - and by keys `⌥` with an arrow moves the picked part by 4 px; held down it goes on and gets faster by the time he holds it, up to a speed he can stop at, near and far out alike, and the whole hold is one edit; `?` says «hold it»; beside an open level one press goes on to the next place that lasts
 - ✅ he draws a box, a circle, a section or a text
   - makes: one edit by dima a shape, pinned where he drew it in the drawing's file
   - given a drawing open, an empty one too, with a mouse or by keys
@@ -464,6 +465,7 @@
   - then the shape follows the mouse on the grid of 4 px, stands as he let go of it in the section he began in, the view stands still, the tool goes back to `v` select, and a line in the shape waits for its words; a press alone makes one of the usual size, `⏎` one in the section he is at while it has room, else in the middle of what he sees, on nothing else
   - and once he leaves the line, by `esc`, `⌘⏎` or a press elsewhere, the shape and its words are one edit; by a key it is picked then. a text with no words was never there, the others may be empty; the `⏎` that opened it writes nothing into it, however long he holds it
   - and beside an open level an outline shows the place it will take; a closed level takes nothing, and a line says so
+  - and a section drawn round parts takes in all that lie whole in it as he lets go, at the place where he sees them, with their arrows and comments; a line says how many, and they stay in sight while he types its title. one that is partly in it stays out, what another section holds comes with that section alone, and one that an agent took elsewhere meanwhile stays there; it is one edit, one `⌘Z` takes back both. a section an agent adds takes nothing by itself
   - and `esc` drops the shape under his mouse, then the tool; a window that loses the focus drops it too, and a wheel, a pinch, another letter or a press on a comment's mark makes no part
   - and `⌘Z` takes the whole shape back; with the server away it stands there marked «not saved yet», and nobody can take it in hand before it is saved
   - and in a narrow window «draw» opens the tools; a finger draws nothing

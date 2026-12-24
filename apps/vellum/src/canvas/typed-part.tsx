@@ -28,6 +28,9 @@ export const TypedPart = (props: TypedPartProps) => {
     // Back, a link and a deleted drawing take the line away with no blur; a reload leaves the words in it
     return () => saveLast();
   }, [ isQuiet ]);
+  const scale = Math.max(zoom, LEAST);
+  // what is in it and what is not has to be seen, so its frame stands where he drew it, however large the letters are
+  const by = look === 'around' ? zoom / scale : 1;
   const at = [ left + (x + w / 2) * zoom, top + (y + h / 2) * zoom ];
 
   return (
@@ -35,8 +38,8 @@ export const TypedPart = (props: TypedPartProps) => {
       data-typed
       className = 'absolute top-0 left-0 z-20 origin-top-left'
       style = {{
-        transform: `translate(${ at[ 0 ] }px, ${ at[ 1 ] }px) scale(${ Math.max(zoom, LEAST) }) translate(-50%, -50%)`,
-        width:     w,
+        transform: `translate(${ at[ 0 ] }px, ${ at[ 1 ] }px) scale(${ scale }) translate(-50%, -50%)`,
+        width:     w * by,
       }}
       onBlur = { (event) => {
         if (event.currentTarget.contains(event.relatedTarget)) return;
@@ -47,7 +50,7 @@ export const TypedPart = (props: TypedPartProps) => {
       <div
         className = { cn('flex outline-2 outline-primary', LOOKS[ look ]) }
         style = {{
-          minHeight:     h,
+          minHeight:     h * by,
           paddingBlock:  Math.min(10, Math.max(0, (h - 20) / 2)),
           paddingInline: look === 'text' ? 0 : Math.min(16, w / 5),
         }}>
@@ -115,6 +118,8 @@ const LOOKS = {
   circle: 'part items-center rounded-[50%] text-center font-medium',
   ground: 'part part-ground items-start rounded-[14px] font-medium',
   level:  'part items-center rounded-[14px] font-semibold',
+  /** a section round parts that are there: they stay in sight */
+  around: 'items-start rounded-[22px] bg-primary/8 font-semibold text-desk-ink',
   pill:   'part items-center rounded-full text-center font-medium',
   section:
     'part-section items-start rounded-[22px] font-semibold text-desk-ink',

@@ -1,8 +1,8 @@
-import { DIMA, isLevel, isPlaced, kindOf } from '../wire/index.ts';
+import { DIMA, isLevel, isPlaced, kindOf, placeOf } from '../wire/index.ts';
 import type { CanvasPart, Placed } from '../wire/index.ts';
 import { applyEdit } from './edit.ts';
 import { sectionsAround, seenWith, stretched } from './levels.ts';
-import type { Beside, Hold, Seen, Span } from './levels.ts';
+import type { Axis, Beside, Hold, Seen, Span } from './levels.ts';
 import { onGrid } from './place-parts.ts';
 import type { Pair } from './place-parts.ts';
 
@@ -61,7 +61,7 @@ export const landingOf = (
   // an open level that goes to another section takes along the room it made; for any other part all stays as he saw it
   const among =
     was && was.in !== section && isRoundOpen(parts, open, id)
-      ? seen.after(putAt(at), undefined, true)
+      ? seen.after(putAt(at), undefined, { isAnew: true })
       : seen;
   const isTile = kindOf(id) !== 'section' || (isLevel(was) && !open.has(id));
   // the top view may be drawn larger than what stands in a section
@@ -91,6 +91,126 @@ export const landingOf = (
     size,
   };
 };
+/**
+ * A section he drew round parts that are there. All of it is seen right where he drew it, and they where they stood, beside an
+ * open level too; in the file it is as large as it has to be for what it takes.
+ */
+export const landingRound = (
+  parts: Parts,
+  open: ReadonlySet<string>,
+  wanted: Wanted & { id: string; takes: readonly string[] },
+  seen: Seen,
+): Landing => {
+  const { at, id, section, size, takes } = wanted;
+  const { at: near } = landingOf(parts, open, wanted, seen);
+  const [ around, seenAround ] = [ parts, seen.parts ].map((all) =>
+    section === undefined ? [ 0, 0 ] : placeOf(all, section),
+  ) as [Pair, Pair];
+  /** each of them from the corner of the section round it all: in the file, and as he sees it */
+  const taken = takes.flatMap((one) => {
+    const [ part, drawn ] = [ parts.get(one), seen.parts.get(one) ];
+    if (!isPlaced(part) || !isPlaced(drawn)) return [];
+
+    return [
+      {
+        at:   less(placeOf(parts, one), around),
+        id:   one,
+        seen: less(placeOf(seen.parts, one), seenAround),
+        size: part.size,
+      },
+    ];
+  });
+  const axes = seen.axesOf(section);
+  const [ along, down ] = ([ 0, 1 ] as const).map((axis) => {
+    const from = Math.min(near[ axis ], ...taken.map((one) => one.at[ axis ]));
+    const its = axes && (axis === 0 ? axes.along : axes.down);
+    const long = Math.max(
+      onGrid(
+        (its?.from(at[ axis ] + size[ axis ]) ?? at[ axis ] + size[ axis ]) - from,
+      ),
+      ...taken.map((one) => onGrid(one.at[ axis ] + one.size[ axis ] - from)),
+    );
+
+    return {
+      from,
+      long,
+      ...roundAxis(its, from, long, [ at[ axis ], size[ axis ] ]),
+    };
+  }) as [Round, Round];
+  const landing = {
+    at:   [ along.from, down.from ] as Pair,
+    seen: { at, size },
+    size: [ along.long, down.long ] as Pair,
+  };
+  const made = applyEdit(
+    parts,
+    {
+      by:   DIMA,
+      does: 'add',
+      id:   'his',
+      kind: 'section',
+      part: {
+        at:   landing.at,
+        size: landing.size,
+        text: '',
+        ...(section !== undefined && { in: section }),
+      },
+      takes: [ ...takes ],
+    },
+    // the number that the caller knows it by
+    { section: Number(id.slice(1)) - 1 },
+  );
+  if ('refused' in made) return { ...landing, hold: seen.hold() };
+  const offs = new Map(
+    taken.map((one) => [
+      one.id,
+      less(less(one.seen, at), [
+        along.axis.to(one.at[ 0 ] - along.from),
+        down.axis.to(one.at[ 1 ] - down.from),
+      ]),
+    ]),
+  );
+
+  return {
+    ...landing,
+    hold: seen
+      .after(
+        made.canvas,
+        { at, id },
+        { round: { along: along.axis, down: down.axis, id, offs } },
+      )
+      .hold(),
+  };
+};
+/** in the new section all goes on to stand aside as it did round it, and its far edge is seen where he drew it */
+const roundAxis = (
+  around: Axis | undefined,
+  from: number,
+  long: number,
+  [ seenFrom, seenLong ]: Pair,
+): { axis: Axis } => ({
+  axis: {
+    from: (seen) =>
+      seen >= seenLong
+        ? long + seen - seenLong
+        : Math.min(
+            long,
+            (around?.from(seen + seenFrom) ?? seen + seenFrom) - from,
+          ),
+    to: (at) =>
+      at >= long
+        ? seenLong + at - long
+        : Math.min(seenLong, (around?.to(at + from) ?? at + from) - seenFrom),
+  },
+});
+
+interface Round {
+  axis: Axis;
+  from: number;
+  long: number;
+}
+const less = (a: Pair, b: Pair): Pair => [ a[ 0 ] - b[ 0 ], a[ 1 ] - b[ 1 ] ];
+
 /** what he throws away moves nothing else, but for an open level: the room it made goes with it */
 export const holdWithout = (
   parts: Parts,
@@ -107,7 +227,9 @@ export const holdWithout = (
   return (
     'refused' in made
       ? seen
-      : seen.after(made.canvas, undefined, isRoundOpen(parts, open, id))
+      : seen.after(made.canvas, undefined, {
+          isAnew: isRoundOpen(parts, open, id),
+        })
   ).hold();
 };
 

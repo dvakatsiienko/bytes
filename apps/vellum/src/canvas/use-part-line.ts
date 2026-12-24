@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import {
   applyEdit,
   landingOf,
+  landingRound,
   nextId,
   onGrid,
   sizeWithWords,
@@ -19,7 +20,7 @@ import {
 import type { CanvasPart, CanvasView } from '../../wire/index.ts';
 import { editDrawing } from '@/canvas/client.ts';
 import { wayBetween } from '@/canvas/draw-arrow.ts';
-import { sizeOfNew } from '@/canvas/draw.ts';
+import { partsWithin, sizeOfNew } from '@/canvas/draw.ts';
 import type { NewShape, ShapeTool } from '@/canvas/draw.ts';
 import { nearGrid } from '@/canvas/hand.ts';
 import type { PartDraft } from '@/canvas/part-drafts.ts';
@@ -33,6 +34,7 @@ import { READABLE } from '@/canvas/view.ts';
 import type { Drawn } from '@/canvas/view.ts';
 import type { Rect } from '@/geometry';
 import { outboxNow, refusedBefore, throwAway } from '@/outbox';
+import type { Round } from '@/outbox';
 
 /**
  * What becomes of the words he types in a part once he leaves their line: a new shape and its first words are one edit, and so
@@ -68,7 +70,7 @@ export const usePartLine = (given: Given) => {
   useEffect(() => pickNew(), [ given.added ]);
 
   const saveNew = (
-    { in: into, key, kind, size, text }: Made,
+    { at: drawnAt, in: into, key, kind, size, round, text }: Made,
     seenAt: Rect,
     isByKey: boolean,
   ) => {
@@ -78,18 +80,37 @@ export const usePartLine = (given: Given) => {
       ? [ seenAt.x - around.x, seenAt.y - around.y ]
       : [ nearGrid(seenAt.x), nearGrid(seenAt.y) ];
     const own = sizeOfNew(kind, text, size);
-    const { at, hold } = landingOf(
-      file,
-      open,
-      {
-        at:   off as Pair,
-        id:   nextId(new Map(file), kind, given.highest),
-        section,
-        size: [ seenAt.w, seenAt.h ],
-      },
-      drawn.seen,
+    /** by the words of its title */
+    const grown = (round?.size ?? own).map(
+      (side, axis) =>
+        side + (own[ axis ] ?? 0) - (size?.[ axis ] ?? own[ axis ] ?? 0),
+    ) as Pair;
+    const wanted = {
+      at:   off as Pair,
+      id:   nextId(new Map(file), kind, given.highest),
+      section,
+      size: [ seenAt.w, seenAt.h ] as Pair,
+    };
+    // it is the one he drew, whatever an agent did meanwhile: a part that went elsewhere is not in it any more
+    const isRound = round && drawnAt && section === into;
+    const within = new Set(
+      isRound ? partsWithin(drawn, file, seenAt, section) : [],
     );
-    if (openIds) given.setStill({ hold, openIds });
+    const landing = isRound
+      ? landingRound(
+          file,
+          open,
+          { ...wanted, takes: round.takes.filter((one) => within.has(one)) },
+          drawn.seen,
+        )
+      : landingOf(file, open, wanted, drawn.seen);
+    const { hold } = landing;
+    const isAsDrawn =
+      !isRound ||
+      (landing.at.join() === drawnAt.join() &&
+        round.takes.every((one) => within.has(one)));
+    const at = isAsDrawn ? landing.at : drawnAt;
+    if (openIds && isAsDrawn) given.setStill({ hold, openIds });
     const edit = editDrawing(
       name,
       {
@@ -97,10 +118,11 @@ export const usePartLine = (given: Given) => {
         kind,
         part: {
           at,
-          size: own,
+          size: isRound ? (isAsDrawn ? landing.size : grown) : own,
           text,
           ...(section !== undefined && { in: section }),
         },
+        ...(isRound && { takes: [ ...round.takes ] }),
       },
       { id: key },
     );
@@ -202,7 +224,10 @@ export const usePartLine = (given: Given) => {
           in:   into,
           is:   'new',
           kind,
-          size: isUsual ? undefined : shape.size,
+          size: isUsual && shape.takes.length === 0 ? undefined : shape.size,
+          ...(shape.takes.length > 0 && {
+            round: { size: shape.fileSize, takes: shape.takes },
+          }),
         },
       });
     },
@@ -288,7 +313,7 @@ export const usePartLine = (given: Given) => {
         label:
           draft.to.is === 'old'
             ? `words of the ${ kindOf(draft.to.part) }`
-            : `words of the new ${ lookOf(draft, given) }`,
+            : `words of the new ${ draft.to.is === 'new' ? draft.to.kind : 'arrow' }`,
         isQuiet: draft.refused !== undefined,
         look:    lookOf(draft, given),
         rect,
@@ -346,7 +371,7 @@ const lookOf = (
   { to }: PartDraft,
   { drawn, file, open }: Pick<Given, 'drawn' | 'file' | 'open'>,
 ): Look => {
-  if (to.is === 'new') return to.kind;
+  if (to.is === 'new') return to.round ? 'around' : to.kind;
   if (to.is === 'arrow') return 'arrow';
   const part = file.get(to.part);
   const kind = kindOf(to.part);
@@ -426,11 +451,13 @@ const DESK: Rect = { h: 0, w: 0, x: 0, y: 0 };
 type Pair = [number, number];
 
 interface Made {
-  in?:   string | undefined;
-  key:   string;
-  kind:  ShapeTool;
-  size?: Pair | undefined;
-  text:  string;
+  at?:    Pair | undefined;
+  in?:    string | undefined;
+  key:    string;
+  kind:   ShapeTool;
+  size?:  Pair | undefined;
+  round?: Round | undefined;
+  text:   string;
 }
 
 interface Given {

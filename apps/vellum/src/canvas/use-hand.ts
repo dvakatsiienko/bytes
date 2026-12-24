@@ -12,6 +12,7 @@ import type { Side } from '../../wire/index.ts';
 import { isPlaced } from '../../wire/index.ts';
 import type { Hand, Held } from '@/canvas/hand.ts';
 import { drawnHeld, GRID, heldIn } from '@/canvas/hand.ts';
+import { farBy } from '@/canvas/pace.ts';
 import type { Parts, Point } from '@/canvas/place.ts';
 import type { Drawn } from '@/canvas/view.ts';
 import type { Rect } from '@/geometry';
@@ -26,6 +27,8 @@ export const useHand = (given: Given) => {
   const gripRef = useRef<Grip>(undefined);
   /** the arrow keys that are down, the last one last */
   const waysRef = useRef<readonly Way[]>([]);
+  /** since when the last one is down, and when it was told last */
+  const pressRef = useRef({ last: 0, since: 0 });
   const heldNow = (one: Hand) => heldIn(drawn, file, open, one, shapes);
   const held = useMemo(
     () =>
@@ -51,6 +54,24 @@ export const useHand = (given: Given) => {
         mouse,
         side,
       }
+    );
+  };
+  /** one more press of an arrow key, or a repeat of the one that is held: how many steps of the grid it goes */
+  const stepsBy = (way: Way) => {
+    const now = performance.now();
+    const isHeld = waysRef.current.at(-1) === way;
+    const { last, since } = pressRef.current;
+    pressRef.current = { last: now, since: isHeld ? since : now };
+    waysRef.current = [ ...waysRef.current.filter((one) => one !== way), way ];
+    // the wait before the first repeat is the mac's
+    if (!isHeld || last === since) return 1;
+    const [ from, to ] = [ 0, 100 ].map(
+      (x) => given.toCanvas({ x, y: 0 })?.x ?? x,
+    ) as [number, number];
+
+    return Math.max(
+      1,
+      Math.round((farBy(now - since, now - last) * (to - from)) / 100 / GRID),
     );
   };
   /** the part is back where it was, and nothing is sent */
@@ -170,15 +191,19 @@ export const useHand = (given: Given) => {
       setHand(handAt(grip, grip.at));
     },
     moved,
-    /** by keys, a step of the grid; it is let go of with the key */
+    /** by keys, a step of the grid, and faster while the key is held; it is let go of with the key */
     nudge: (id: string, way: Way) => {
       const rect = drawn.rects.get(id);
       // the same keys with ⇧ let go first
       if (gripRef.current?.isHeld || !rect || hand?.side) return;
       const { corner } = hand ?? { corner: rect };
       const [ x, y ] = STEPS[ way ];
-      waysRef.current = [ ...waysRef.current.filter((one) => one !== way), way ];
-      setHand({ corner: { x: corner.x + x, y: corner.y + y }, drawing, id });
+      const far = stepsBy(way);
+      setHand({
+        corner: { x: corner.x + x * far, y: corner.y + y * far },
+        drawing,
+        id,
+      });
     },
     putBack,
     /** by keys, from its lower right corner; `step`: a step of the grid, as it is drawn */
@@ -208,11 +233,10 @@ export const useHand = (given: Given) => {
 
         return put?.stop !== undefined || put?.size.join() !== now.join();
       };
-      let far = 1;
+      let far = stepsBy(way);
 
       // a part that is drawn larger, or keeps the shape of a tall page, takes no step as small as the grid's
       while (far < MOST_STEPS && !isStep(handBy(far))) far *= 2;
-      waysRef.current = [ ...waysRef.current.filter((one) => one !== way), way ];
       setHand(handBy(far));
     },
   };

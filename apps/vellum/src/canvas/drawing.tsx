@@ -69,11 +69,12 @@ import {
 import { ELSEWHERE, idAt, KEYS_OF, partUnder } from '@/canvas/press.ts';
 import type { Press } from '@/canvas/press.ts';
 import {
-  fullIn,
   NOT_SAVED,
   NOTHING_INSIDE,
   PART_NOT_SAVED,
+  saysDrawn,
   saysGone,
+  saysPut,
   SEVERAL,
   STOPS,
   titleOf,
@@ -520,10 +521,8 @@ export const Drawing = (props: DrawingProps) => {
     }
     putRef.current = held.id;
     pick(held.id, true);
-    const full = held.isPut && !held.resize && fullIn(file, held);
-    if (held.resize?.stop)
-      setNote({ of: held.id, says: STOPS[ held.resize.stop ] });
-    else if (full) setNote({ of: held.id, says: full });
+    const says = saysPut(file, drawn, held);
+    if (says) setNote({ of: held.id, says });
     setPut({});
   };
   const shapes = useMemo(() => shapesOf(boards, file), [ boards, file ]);
@@ -568,8 +567,9 @@ export const Drawing = (props: DrawingProps) => {
   const handleDrawn = (shape: NewShape) => {
     // the section's own number may change yet
     if (isComing(shape.in)) return setNote({ says: NOT_SAVED });
-    const full = fullIn(file, shape);
-    setNote(full ? { says: full } : undefined);
+    if (shape.takes.some(isComing)) return setNote({ says: PART_NOT_SAVED });
+    const says = saysDrawn(file, shape);
+    setNote(says ? { says } : undefined);
     props.onTool?.(undefined);
     partLine.beginNew(shape);
   };

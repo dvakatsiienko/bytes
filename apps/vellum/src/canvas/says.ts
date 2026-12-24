@@ -1,7 +1,12 @@
 import { goneWith, MOST_PARTS } from '../../layout/index.ts';
 import type { Stop } from '../../layout/index.ts';
 import { isLevel, isPlaced, kindOf } from '../../wire/index.ts';
+import type { Kind } from '../../wire/index.ts';
+import type { Held } from '@/canvas/hand.ts';
+import { isWithin } from '@/canvas/hand.ts';
 import type { Parts } from '@/canvas/place.ts';
+import type { Drawn } from '@/canvas/view.ts';
+import type { Rect } from '@/geometry';
 
 /** what is said over the drawing of what his hand did, or could not */
 
@@ -20,6 +25,77 @@ export const fullIn = (
   return others < MOST_PARTS
     ? undefined
     : `${ titleOf(file, level) } holds ${ others + 1 } parts now, and one look takes in ${ MOST_PARTS }`;
+};
+
+/** how many went into the section he drew round them; else what a shape alone may fill */
+export const saysDrawn = (
+  file: Parts,
+  shape: { in: string | undefined; takes: readonly string[] },
+) => {
+  const { length } = shape.takes;
+
+  return length === 0
+    ? fullIn(file, shape)
+    : `${ length } ${ length === 1 ? 'part' : 'parts' } went into it`;
+};
+
+/** why a part he let go of went no further, or what is under it there: one that is covered whole looks as if it were deleted */
+export const saysPut = (
+  file: Parts,
+  { rects }: Pick<Drawn, 'rects'>,
+  held: Held,
+) => {
+  if (held.resize?.stop) return STOPS[ held.resize.stop ];
+  if (!held.isPut || held.resize) return undefined;
+  const was = rects.get(held.id);
+  const under = [ ...rects ].filter(
+    ([ id, rect ]) =>
+      id !== held.id &&
+      isPlaced(file.get(id)) &&
+      isWhole(rect, held.landing) &&
+      // it lay there before
+      !(was && isWhole(rect, was)) &&
+      !isWithin(file, id, held.id) &&
+      !isWithin(file, held.id, id),
+  );
+  const ids = new Set(under.map(([ id ]) => id));
+  // what stands in a covered section is that one's
+  const covered = [ ...ids ].filter((id) => {
+    const part = file.get(id);
+
+    return !(isPlaced(part) && part.in !== undefined && ids.has(part.in));
+  });
+  const [ first ] = covered;
+  const lies =
+    first === undefined
+      ? undefined
+      : `it lies on ${ covered.length > 1 ? `${ covered.length } parts` : wordsOf(file, first) }`;
+
+  return [ lies, fullIn(file, held) ].filter(Boolean).join('. ') || undefined;
+};
+const isWhole = (one: Rect, over: Rect) =>
+  one.x >= over.x &&
+  one.y >= over.y &&
+  one.x + one.w <= over.x + over.w &&
+  one.y + one.h <= over.y + over.h;
+/** by its first line, or by its kind when it has none */
+const wordsOf = (file: Parts, id: string) => {
+  const words = firstLine(file.get(id)?.text ?? '');
+
+  return words === '' ? `a ${ NAMES[ kindOf(id) ] }` : `«${ words }»`;
+};
+const NAMES = {
+  arrow:   'arrow',
+  board:   'design board',
+  box:     'box',
+  circle:  'circle',
+  section: 'section',
+  text:    'text',
+} as const satisfies Record<Kind, string>;
+const firstLine = (text: string) => {
+  const [ words = '' ] = text.trim().split('\n');
+
+  return words.length > 40 ? `${ words.slice(0, 40).trim() }…` : words;
 };
 
 /** why it goes no further */
@@ -44,7 +120,6 @@ export const saysGone = (file: Parts, id: string) => {
     ...(parts > 0 ? [ `${ parts } ${ parts === 1 ? 'part' : 'parts' } in it` ] : []),
     ...(arrows > 0 ? [ `${ arrows } ${ arrows === 1 ? 'arrow' : 'arrows' }` ] : []),
   ].join(' and ');
-  const [ words = '' ] = (file.get(id)?.text || id).split('\n');
 
-  return `deleted: ${ words.length > 40 ? `${ words.slice(0, 40).trim() }…` : words }${ more && `, with ${ more }` }. ⌘Z brings it back`;
+  return `deleted: ${ firstLine(file.get(id)?.text || id) }${ more && `, with ${ more }` }. ⌘Z brings it back`;
 };

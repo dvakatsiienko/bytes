@@ -28,5 +28,5 @@ export {
   refusedBefore,
   refusedWords,
 } from './refused-words.ts';
-export type { To } from './refused-words.ts';
+export type { Round, To } from './refused-words.ts';
 export type { Press } from './outbox.ts';

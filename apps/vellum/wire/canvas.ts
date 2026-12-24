@@ -125,6 +125,8 @@ const adding = <K extends Kind>(kind: K) =>
     kind: z.literal(kind),
     part: newShapes[ kind ],
   });
+/** a drawing holds far fewer in one section */
+const MOST_TAKEN = 5000;
 
 /** one change to one canvas, the cli's and the page's alike */
 export const canvasEdit = z.discriminatedUnion('does', [
@@ -135,7 +137,10 @@ export const canvasEdit = z.discriminatedUnion('does', [
       adding('board'),
       adding('box'),
       adding('circle'),
-      adding('section'),
+      adding('section').extend({
+        /** the parts he drew it round: those that lie whole in it once it lands go into it, right where they stand */
+        takes: z.array(partId).max(MOST_TAKEN).optional(),
+      }),
       adding('text'),
     ],
     { error: `is none of ${ Object.values(KINDS).join(', ') }` },
