@@ -40,7 +40,7 @@ export const inParts = (items: readonly string[], lastLine?: string) => {
 const piecesOf = (item: string) => {
   const pieces: string[] = [];
 
-  for (const line of item.split('\n').flatMap(folded)) {
+  for (const line of item.split('\n').flatMap((one) => folded(one))) {
     const last = pieces.at(-1);
     if (last === undefined) pieces.push(line);
     else if (last.length + line.length + 1 <= ROOM)
@@ -51,14 +51,25 @@ const piecesOf = (item: string) => {
   return pieces;
 };
 
+/** what goes on stands further in: else words from a branch could choose what a line of vellum's own begins with */
 const folded = (line: string): string[] => {
-  if (isShort(line)) return [ line ];
-  const space = line.lastIndexOf(' ', LINE);
-  const indent = /^ */u.exec(line)?.[ 0 ] ?? '';
-  // a word longer than a line is cut where the line ends
-  const at = space > indent.length ? space + 1 : wholeLetter(line, LINE);
+  const lines: string[] = [];
+  const indent = /^ {0,40}/u.exec(line)?.[ 0 ] ?? '';
+  // the same for every piece, whatever spaces the words have: each takes some of them along, so there is an end
+  const further = `${ indent }${ FURTHER }`;
+  let now = line;
+  let least = indent.length;
 
-  return [ `${ line.slice(0, at) }\\`, ...folded(line.slice(at)) ];
+  while (!isShort(now)) {
+    const space = now.lastIndexOf(' ', LINE);
+    // a word longer than a line is cut where the line ends
+    const at = space > least ? space + 1 : wholeLetter(now, LINE);
+    lines.push(`${ now.slice(0, at) }\\`);
+    now = `${ further }${ now.slice(at) }`;
+    least = further.length;
+  }
+
+  return [ ...lines, now ];
 };
 
 /** an emoji is two units long, and half of one is no letter */
@@ -68,6 +79,7 @@ const wholeLetter = (line: string, at: number) =>
 const isShort = (line: string) => line.length <= LINE;
 
 const LINE = 460;
+const FURTHER = '    ';
 /** a part's own first line comes on top */
 const ROOM = 2750;
 const PARTS = 8;

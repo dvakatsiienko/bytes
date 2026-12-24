@@ -91,6 +91,21 @@ it('has a name once in all its repos, and opens none that a checkout doubled', a
   ]);
   expect(both.map(({ status }) => status)).toEqual([ 200, 400 ]);
   mkdirSync(join(root, 'bytes/vellum'), { recursive: true });
+  // git brings the same name into the other repo while it is made: that one stands, and opens
+  const late = make('late', 'frame');
+
+  await new Promise((resolve) => {
+    setTimeout(resolve, 60);
+  });
+  writeFileSync(fileOf('late', 'bytes'), readFileSync(fileOf('twin')));
+  expect(await late).toEqual({
+    said:   { error: 'late is in bytes already' },
+    status: 400,
+  });
+  expect(existsSync(fileOf('late'))).toBe(false);
+  // nor is anything of ours left that could take the name later
+  expect(existsSync(join(root, 'data/canvases/frame/late'))).toBe(false);
+  expect((await call(canvasApi('late'))).status).toBe(200);
   writeFileSync(fileOf('twin', 'bytes'), readFileSync(fileOf('twin')));
   expect(await call(canvasApi('twin'))).toMatchObject({
     said:   { error: expect.stringContaining('frame and in bytes') as string },
@@ -296,6 +311,50 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
   await says('dima', { comment: 3, id: 'r-7', kind: 'reply', text: 'and' });
   await list();
   expect(await view()).toMatchObject({ arrival: { is: 'read' }, unsent: 1 });
+
+  // what he drew goes with a call too, to each agent that waits, and a call with nothing new is none
+  await call(canvasApi('said', 'edit'), {
+    at:   [ 80, 400 ],
+    by:   'dima',
+    does: 'move',
+    id:   'his-1',
+    part: 'b1',
+  });
+  expect(await view()).toMatchObject({
+    arrival:     { drawn: 1, is: 'new' },
+    unsentDrawn: 1,
+  });
+  await call(canvasApi('said', 'send'), { key: 'drawn' });
+  // a merge stopped in the middle of the file: what he drew is not gone by that
+  const whole = readFileSync(fileOf('said'));
+  writeFileSync(fileOf('said'), `<<<<<<< HEAD\n${ whole }`);
+  expect(
+    (
+      await call(canvasApi('said', 'handovers'), {
+        by:    'reader',
+        known: (await handovers()).all.filter((one) => one !== 'drawn'),
+      })
+    ).said,
+  ).toMatchObject({
+    fresh: [{ drawn: [ expect.stringMatching(/^moved: b1~/u) ] }],
+  });
+  writeFileSync(fileOf('said'), whole);
+  await call(canvasApi('said', 'send'), { key: 'nothing new' });
+  const known = (await handovers()).all.filter((one) => one !== 'drawn');
+  expect(known).not.toContain('nothing new');
+
+  for (const agent of [ 'clio', 'codie' ])
+    expect(
+      (await call(canvasApi('said', 'handovers'), { by: agent, known })).said,
+    ).toMatchObject({
+      fresh: [{ drawn: [ expect.stringMatching(/^moved: b1~/u) ] }],
+    });
+  expect(await view()).toMatchObject({
+    arrival:     { is: 'called' },
+    unsentDrawn: 0,
+  });
+  await call(canvasApi('said', 'printed'), { by: 'clio', handover: 'drawn' });
+  expect((await view()).arrival).toMatchObject({ is: 'read' });
 
   // he typed on a part an agent took away meanwhile: that is kept, and a number that never was stops nothing else
   await edit({ does: 'delete', part: 'b2' });

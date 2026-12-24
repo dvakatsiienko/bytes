@@ -25,7 +25,9 @@ export const drawnWithEdits = <View extends Drawn>(
   let canvas: Canvas = new Map(Object.entries(parts));
 
   for (const edit of edits) {
-    const made = applyEdit(canvas, edit, {});
+    // the server told of it already, or another of his would get its number
+    if (edit.does === 'add' && (!view.added || edit.id in view.added)) continue;
+    const made = applyEdit(canvas, edit, view.given ?? {});
     if ('refused' in made) continue;
     ({ canvas } = made);
 
@@ -45,7 +47,10 @@ export const drawnWithEdits = <View extends Drawn>(
 };
 
 interface Drawn {
+  /** none for what the page keeps: a new part shows there once the server is read again, for its number is the server's to give */
+  added?:   CanvasView[ 'added' ];
   comments: readonly CommentView[] | CommentView[];
+  given?:   CanvasView[ 'given' ];
   parts:    CanvasView[ 'parts' ];
 }
 

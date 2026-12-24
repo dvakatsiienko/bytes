@@ -85,11 +85,11 @@ export const partLine = (
   return `${ name } at ${ part.at.join() } size ${ part.size.join() }${ more.filter(Boolean).join('') }${ text }${ about }`;
 };
 
-/** on one line for whoever reads it: json leaves two signs that end a line as they are */
-const quoted = (words: string) =>
+/** on one line for whoever reads it: json leaves three signs that end a line as they are */
+export const quoted = (words: string) =>
   JSON.stringify(words).replaceAll(
-    /[\p{Zl}\p{Zp}]/gu,
-    (sign) => `\\u${ sign.charCodeAt(0).toString(16) }`,
+    /[\u0085\p{Zl}\p{Zp}]/gu,
+    (sign) => `\\u${ sign.charCodeAt(0).toString(16).padStart(4, '0') }`,
   );
 
 /** no secret, only short: two states of one part share a sign once in 1.6 million */

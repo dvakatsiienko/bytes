@@ -1,7 +1,8 @@
-import { isArrow, isLevel, isPlaced, kindOf, tilesIn } from '../wire/index.ts';
+import { isArrow, isLevel, isPlaced, kindOf } from '../wire/index.ts';
 import type { CanvasPart } from '../wire/index.ts';
 import { rectsOf } from './arrows.ts';
 import type { Rect } from './arrows.ts';
+import { floorsIn, isStandingOn } from './grounds.ts';
 import { isCutAt, SIGN } from './part-size.ts';
 import {
   areFork,
@@ -25,12 +26,17 @@ export const faultsOf = (
 ): Fault[] => {
   const rects = rectsOf(parts);
   const placed = [ ...rects ];
-  const tiles = tilesIn(parts);
-  const isAround = (id: string) => kindOf(id) === 'section' && !tiles.has(id);
+  const { grounds, isFloor } = floorsIn(parts, rects);
+  const isOnGround = (one: string, its: Rect, other: string, rect: Rect) =>
+    (grounds.has(one) && isStandingOn(rect, its)) ||
+    (grounds.has(other) && isStandingOn(its, rect));
   const titles = placed.flatMap(([ id, rect ]) => {
     const part = parts.get(id);
 
-    return isAround(id) && isPlaced(part) && part.text !== ''
+    return isFloor(id) &&
+      isPlaced(part) &&
+      part.text !== '' &&
+      kindOf(id) !== 'circle'
       ? [ [ id, titleOf(rect, part.text) ] as const ]
       : [];
   });
@@ -41,7 +47,9 @@ export const faultsOf = (
       ...placed
         .slice(index + 1)
         .flatMap(([ other, its ]) =>
-          isOn(rect, its, 0) ? crowding(parts, id, other) : [],
+          isOn(rect, its, 0) && !isOnGround(id, rect, other, its)
+            ? crowding(parts, id, other)
+            : [],
         ),
       ...titles
         .filter(
@@ -53,7 +61,7 @@ export const faultsOf = (
         .map(([ section ]): Fault => fault('over a title', id, section)),
       ...cutWords(parts, id, rect),
     ]),
-    ...arrowFaults(parts, routes, rects, titles, isAround),
+    ...arrowFaults(parts, routes, rects, titles, isFloor),
   ];
 };
 
@@ -121,11 +129,11 @@ const arrowFaults = (
   routes: ReadonlyMap<string, Route>,
   rects: ReadonlyMap<string, Rect>,
   titles: readonly Named[],
-  isAround: (id: string) => boolean,
+  isFloor: (id: string) => boolean,
 ): Fault[] => {
-  const solid = [ ...rects ].filter(([ id ]) => !isAround(id));
+  const solid = [ ...rects ].filter(([ id ]) => !isFloor(id));
   const edges = [ ...rects ]
-    .filter(([ id ]) => isAround(id))
+    .filter(([ id ]) => isFloor(id))
     .flatMap(([ id, rect ]) => edgesOf(rect).map((edge): Named => [ id, edge ]));
   const runs = [ ...routes ].flatMap(([ id, { corners, words }]) => {
     const arrow = parts.get(id);

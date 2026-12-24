@@ -214,6 +214,34 @@ it('leaves a piece of a large section in his window where he put it, and shows i
   expect(back?.view.x).toBeGreaterThan(0);
 });
 
+it('a place he found himself stays in another window, but never with nothing of the drawing in it', () => {
+  const file = new Map([[ 'b1', box([ 900, 0 ]) ]]);
+  const made = drawnWith(file, new Set());
+  const sceneIn = (size: Size): Scene => ({
+    all:     made.all,
+    drawing: 0,
+    file,
+    free:    size,
+    hasOpen: false,
+    holds:   [],
+    rects:   made.rects,
+    size,
+  });
+  const at = { scale: 1, x: 0, y: 0 };
+  const looking = {
+    ...firstLook(sceneIn(SIZE), false).looking,
+    goal:  undefined,
+    shown: 'place' as const,
+  };
+  const after = (size: Size) =>
+    lookAfter(looking, { is: 'sizes' }, sceneIn(size), at).moves;
+  expect(after({ h: 700, w: 1000 })).toEqual([]);
+  const [ whole ] = after({ h: 844, w: 390 });
+  expect(900 * (whole?.view.scale ?? 0) + (whole?.view.x ?? 0)).toBeLessThan(
+    390,
+  );
+});
+
 it('holds an arrow by the closed levels it runs between', () => {
   const level = { level: true, size: [ 240, 72 ] };
   const file = new Map<string, CanvasPart>(

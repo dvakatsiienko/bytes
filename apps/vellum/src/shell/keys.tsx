@@ -10,7 +10,7 @@ import {
   CornerDownLeftIcon,
 } from 'lucide-react';
 
-import { useKeys } from '@/keys';
+import { TOOLS, useKeys } from '@/keys';
 import { dropFocus } from '@/nav';
 
 /** every key of the page, on demand: `?` or its button shows them, either or Esc puts them away */
@@ -146,8 +146,16 @@ const CanvasKeys = () => {
         <Kbd>enter</Kbd>
       </dt>
       <dd>
-        open the picked part and go inside, or start the picked design board;
-        one with nothing inside says so
+        write in the picked part; go inside a picked section, start a design
+        board
+      </dd>
+      <dt className = 'flex items-center gap-1'>
+        { TOOLS.map(([ name, letter ]) => {
+          return <Kbd key = { name }>{ letter }</Kbd>;
+        }) }
+      </dt>
+      <dd>
+        draw; <Kbd>enter</Kbd> puts the shape in the middle
       </dd>
       <dt>
         <Kbd>esc</Kbd>
@@ -205,11 +213,11 @@ const CanvasKeys = () => {
       </dt>
       <dd>next, previous comment</dd>
       <dt className = 'flex items-center gap-1.5'>
-        <Kbd>enter</Kbd> <Kbd>a</Kbd>
+        <Kbd>enter</Kbd> <Kbd>shift</Kbd> <Kbd>a</Kbd>
       </dt>
       <dd>on an open question: tick it, or ask for another proposal</dd>
-      <dt>
-        <Kbd>r</Kbd>
+      <dt className = 'flex items-center gap-1.5'>
+        <Kbd>shift</Kbd> <Kbd>r</Kbd>
       </dt>
       <dd>resolve the open one</dd>
     </>

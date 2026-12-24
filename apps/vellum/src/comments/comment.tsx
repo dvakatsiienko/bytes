@@ -13,6 +13,7 @@ import {
 import type { CommentView, CommentWord } from '../../wire/index.ts';
 import {
   askPath,
+  canvasHome,
   commentPath,
   commentsPath,
   isSaidOn,
@@ -495,6 +496,9 @@ const Answer = (
     props.onDone();
   };
 
+  // there the letters alone are the tools'
+  const isOnDrawing = job.startsWith(canvasHome(''));
+
   return (
     <div className = 'flex flex-col gap-2'>
       <WordLine
@@ -574,7 +578,7 @@ const Answer = (
               ) : (
                 <RotateCcwIcon aria-hidden />
               ) }
-              replay <Kbd>a</Kbd>
+              replay { isOnDrawing ? <Kbd>shift</Kbd> : null } <Kbd>a</Kbd>
             </Button>
           </div>
         ) : null }
@@ -586,7 +590,7 @@ const Answer = (
             variant = 'ghost'
             onClick = { pressResolve }
             onMouseDown = { keepFocus }>
-            resolve <Kbd>r</Kbd>
+            resolve { isOnDrawing ? <Kbd>shift</Kbd> : null } <Kbd>r</Kbd>
           </Button>
         ) : (
           <Button

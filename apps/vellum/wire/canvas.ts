@@ -146,6 +146,8 @@ export const canvasEdit = z.discriminatedUnion('does', [
     part: partId,
     /** only what is named changes; null takes a field off */
     set:  z.record(z.string(), z.json()),
+    /** the words he saw as he wrote his over them: with others there by now it is refused */
+    was:  z.string().optional(),
   }),
   z.object({
     ...seen,
@@ -166,7 +168,13 @@ export const canvasEdit = z.discriminatedUnion('does', [
     side:   z.enum(SIDES),
     size:   placed.size,
   }),
-  z.object({ ...seen, does: z.literal('delete'), part: partId }),
+  z.object({
+    ...seen,
+    does: z.literal('delete'),
+    part: partId,
+    /** the words he saw as he emptied it */
+    was:  z.string().optional(),
+  }),
   /** lays the whole canvas out anew, or one section, round what is pinned */
   z.object({ ...asked, does: z.literal('tidy'), part: sectionId.optional() }),
   /** draws a parts file into one level, whole or not at all; a name in it that is an id of that level means that part */
@@ -304,10 +312,14 @@ export type Landed =
 
 /** a canvas as the page draws it and the command prints it */
 export interface CanvasView extends CanvasComments {
+  /** the parts his last «add»s made, by the id of the edit */
+  added:        Record<string, string>;
   /** which of the drawings that had this name `parts` is, from 0 */
   drawing:      number;
   /** the places in its edit log that nobody can read: such an edit, sent again, lands twice */
   broken:       string[];
+  /** the highest number of each kind ever given here, so the page knows the next one */
+  given:        Partial<Record<Kind, number>>;
   /** the parts are the last good drawing, and not what the file holds */
   isLast:       boolean;
   /** arrows with an end that is not there: in the file, and not drawn */

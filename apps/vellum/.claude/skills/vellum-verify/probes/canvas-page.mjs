@@ -505,9 +505,9 @@ const lookPart = async () => {
   press(at);
   press(at);
   // on the bare desk
-  ab('mouse', 'move', '700', '860');
+  ab('mouse', 'move', '700', '780');
   ab('mouse', 'down');
-  ab('mouse', 'move', '640', '800');
+  ab('mouse', 'move', '640', '720');
   ab('mouse', 'up');
   await rest(400);
   const dragged = look();

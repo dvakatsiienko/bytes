@@ -37,7 +37,16 @@ const button: Taker = ({ key, on }) =>
 /** with ⌘ or ⌥ a key is the browser's, but for the one that sends and those that change a drawing */
 const command: Taker = (press, now) => {
   const { hasAlt, hasCommand, isAgain, key } = press;
-  const { comments } = now;
+  const { comments, drawing: canvas, pointer, tools } = now;
+  // of a closed level ⏎ alone opens it
+  if (key === 'Enter' && hasAlt && !hasCommand && canvas)
+    return !isAgain &&
+      (canvas.picked === 'part' || canvas.picked === 'words') &&
+      !canvas.isAwake &&
+      !pointer?.isOn &&
+      !tools?.tool
+      ? [ 'drawing', 'reword' ]
+      : 'its own';
   const changes = now.drawing && changing(press, now);
   if (changes) return changes;
   const sends = key === 'Enter' && hasCommand && !hasAlt && !isAgain;
@@ -59,9 +68,47 @@ const holding: Taker = (press, now) => {
 };
 const VIEW = new Set([ 'fit', 'pan', 'zoom' ]);
 
+/** a shape he has not let go of: Esc drops it, and the view goes on moving */
+const shape: Taker = (press, now) => {
+  if (!now.tools?.isDrawing) return undefined;
+  if (press.key === 'Escape') return [ 'tools', 'dropShape' ];
+  if (press.hasCommand || press.hasAlt) return 'its own';
+  const act = drawing(press, now);
+
+  return act && VIEW.has(act[ 1 ] as string) ? act : 'its own';
+};
+
+/** a tool is on: Enter draws without a mouse, Esc puts it down */
+const tool: Taker = ({ isAgain, key }, { tools }) => {
+  if (!tools?.tool) return undefined;
+  if (key === 'Escape') return [ 'tools', 'drop' ];
+
+  if (key !== 'Enter') return undefined;
+
+  return isAgain ? 'its own' : [ 'tools', 'place' ];
+};
+
+/** each tool by its letter */
+const letters: Taker = ({ hasShift, isAgain, key }, { tools }) => {
+  if (!tools || isAgain || hasShift) return undefined;
+  if (key === 'v') return [ 'tools', 'drop' ];
+  const [ tool ] = TOOLS.find(([ , letter ]) => letter === key) ?? [];
+
+  return tool && [ 'tools', 'pick', tool ];
+};
+/** what he draws with, and the letter of each */
+export const TOOLS = [
+  [ 'box', 'r' ],
+  [ 'circle', 'o' ],
+  [ 'section', 's' ],
+  [ 'arrow', 'a' ],
+  [ 'text', 't' ],
+] as const;
+export type Tool = (typeof TOOLS)[ number ][ 0 ];
+
 const changing: Taker = (
   { hasAlt, hasCommand, hasShift, isAgain, key },
-  { drawing: canvas, pointer },
+  { drawing: canvas, pointer, tools },
 ) => {
   if (key === 'z' && hasCommand && !hasAlt)
     return isAgain ? 'its own' : [ 'drawing', hasShift ? 'redo' : 'undo' ];
@@ -72,7 +119,8 @@ const changing: Taker = (
     canvas?.picked &&
     canvas.picked !== 'covered' &&
     (canvas.isHolding || !canvas.isAwake) &&
-    !pointer?.isOn
+    !pointer?.isOn &&
+    !tools?.tool
     ? [ 'drawing', hasShift ? 'stretch' : 'nudge', key ]
     : undefined;
 };
@@ -87,12 +135,14 @@ const pointing: Taker = ({ key }, { drawing, pointer }) => {
 };
 
 /** the comment that is open, its list in sight: with the list away it is not there to be answered */
-const comment: Taker = ({ isAgain, key }, { comments }) => {
+const comment: Taker = ({ hasShift, isAgain, key }, { comments, tools }) => {
   if (isAgain || !comments?.open) return undefined;
   if (key === 'Enter')
     return comments.open === 'asks'
       ? [ 'comments', 'tick', false ]
       : [ 'comments', 'write' ];
+  // where he draws, the letters alone are the tools'
+  if (tools && !hasShift) return undefined;
   if (key === 'a') return [ 'comments', 'replay' ];
 
   return key === 'r' ? [ 'comments', 'resolve' ] : undefined;
@@ -137,13 +187,17 @@ const drawing: Taker = ({ hasShift, isAgain, key, on }, now) => {
         now.drawing.picked !== 'covered' &&
         !now.drawing.isAwake &&
         !now.pointer?.isOn &&
+        !now.tools?.tool &&
         !now.comments?.open
         ? [ 'drawing', 'remove' ]
         : undefined;
     case 'Escape':
       return [ 'drawing', 'stepOut' ];
     case 'Enter':
-      return now.drawing.picked && [ 'drawing', ENTER[ now.drawing.picked ] ];
+      return now.drawing.picked === undefined ||
+        (isAgain && now.drawing.picked === 'words')
+        ? undefined
+        : [ 'drawing', ENTER[ now.drawing.picked ] ];
     default:
       return undefined;
   }
@@ -152,6 +206,7 @@ const ENTER = {
   board:   'wake',
   covered: 'openOver',
   part:    'goIn',
+  words:   'reword',
 } as const;
 
 const page: Taker = ({ isAgain, key }, now) => {
@@ -167,14 +222,17 @@ const TAKERS: readonly Taker[] = [
   hint,
   shownKeys,
   holding,
+  shape,
   line,
   button,
   command,
+  tool,
   pointing,
   comment,
   awake,
   list,
   drawing,
+  letters,
   page,
 ];
 
@@ -231,6 +289,8 @@ export interface KeyParts {
       redo:          () => void;
       /** the picked part goes, with all that is in it */
       remove:        () => void;
+      /** a line for the words of the picked part */
+      reword:        () => void;
       stepOut:       () => void;
       /** the picked part larger or smaller, one step of the grid that way */
       stretch:       (way: Way) => void;
@@ -244,8 +304,8 @@ export interface KeyParts {
       isAwake:   boolean;
       /** he holds a part */
       isHolding: boolean;
-      /** `covered`: away in a closed level */
-      picked:    'board' | 'covered' | 'part' | undefined;
+      /** `covered`: away in a closed level; `words`: nothing is ever in it but words */
+      picked:    'board' | 'covered' | 'part' | 'words' | undefined;
     };
   };
   keys: {
@@ -259,6 +319,21 @@ export interface KeyParts {
   pointer: {
     does: { end: () => void; toggle: () => void };
     is:   { isOn: boolean };
+  };
+  tools: {
+    does: {
+      /** back to picking parts */
+      drop:      () => void;
+      dropShape: () => void;
+      pick:      (tool: Tool) => void;
+      /** a shape in the middle of what he sees; an arrow from the part he picked, then to one */
+      place:     () => void;
+    };
+    is: {
+      /** his hand draws a shape right now */
+      isDrawing: boolean;
+      tool:      Tool | undefined;
+    };
   };
 }
 export type KeyPart = keyof KeyParts;

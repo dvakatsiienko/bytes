@@ -94,6 +94,8 @@ export const handOn = async (ab, url) => {
         ...more,
       }),
     mouse,
+    /** into the line that has the focus */
+    type:  (text) => send('Input.insertText', { text }),
     up,
     wheel: (deltaX, deltaY, modifiers = 0) =>
       send('Input.dispatchMouseEvent', {

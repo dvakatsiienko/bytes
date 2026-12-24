@@ -25,6 +25,7 @@ export const useCommentPointer = <Spot extends object>(canPoint = true) => {
 
   return {
     canPoint,
+    end:   () => setIsPointing(false),
     isPointing,
     /** the line is left; a newer one may be open already */
     leave: (id: string) => setSpot((now) => (now?.id === id ? undefined : now)),
@@ -35,8 +36,10 @@ export const useCommentPointer = <Spot extends object>(canPoint = true) => {
 };
 
 export const CommentPointer = (props: {
-  children?:  ReactNode;
-  className?: string;
+  children?:      ReactNode;
+  className?:     string;
+  /** for its button, which may stand elsewhere too */
+  classOfButton?: string;
   pointer: Pick<
     ReturnType<typeof useCommentPointer>,
     'canPoint' | 'isPointing' | 'toggle'
@@ -58,7 +61,7 @@ export const CommentPointer = (props: {
       ) : null }
       <Button
         aria-pressed = { isPointing }
-        className = 'key h-9 rounded-xl px-3'
+        className = { cn('key h-9 rounded-xl px-3', props.classOfButton) }
         disabled = { !canPoint }
         variant = 'ghost'
         // the press keeps the focus where it was, and the line that is open is left by the click

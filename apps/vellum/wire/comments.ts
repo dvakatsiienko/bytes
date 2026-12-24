@@ -252,6 +252,8 @@ export interface HandedOver {
   /** other agents answered these since the handover before it, and they wait for dima */
   answered?: { by: string; comment: number }[];
   comments:  CommentView[];
+  /** on a canvas: what he drew since the one before it, a line a part, each told where it is told last */
+  drawn?:    string[];
   /** other agents resolved these since the handover before it */
   resolved:  { by: string; comment: number }[];
 }
@@ -259,7 +261,7 @@ export interface HandedOver {
 /** did his words arrive: some are new, all were there when he called and one is still unread, or an agent read them all */
 export type CanvasArrival =
   | { at: string; is: 'called' | 'read' }
-  | { comments: number; is: 'new' };
+  | { comments: number; drawn?: number; is: 'new' };
 
 /** the comments of a canvas, as its page shows them */
 export interface CanvasComments {
@@ -269,6 +271,8 @@ export interface CanvasComments {
   comments:       CommentView[];
   /** how many hold words of his that he has not sent */
   unsent:         number;
+  /** how many parts he drew or changed since he last sent; none from a server that does not tell */
+  unsentDrawn?:   number | undefined;
 }
 
 export interface CanvasHandovers {

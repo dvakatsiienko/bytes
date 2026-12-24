@@ -1,0 +1,283 @@
+import { useMemo } from 'react';
+import { Position } from '@xyflow/react';
+
+import { layersIn } from '../../layout/index.ts';
+import type {
+  BoardOnCanvas,
+  CanvasPart,
+  CommentView,
+  Theme,
+} from '../../wire/index.ts';
+import { isArrow, isLevel, isPlaced, kindOf } from '../../wire/index.ts';
+import { pictureUrl } from '@/canvas/boards.ts';
+import type { Held, Moved } from '@/canvas/hand.ts';
+import type { ArrowEdge, PartNode } from '@/canvas/parts';
+import { closedOver } from '@/canvas/place.ts';
+import type { Parts } from '@/canvas/place.ts';
+import type { Drawn } from '@/canvas/view.ts';
+import { dayOf } from '@/clock';
+
+/** the drawing as the library takes it: a node a part, an edge an arrow, and what he holds under his hand */
+export const useFlow = (given: Given) => {
+  const {
+    awake,
+    boards,
+    comments,
+    drawn: { grounds, parts, rects, routes, seen },
+    file,
+    hasLevels,
+    held,
+    lit,
+    moved,
+    name,
+    open,
+    theme,
+    unsaved,
+    written,
+  } = given;
+  /** what he will see in each once it is open */
+  const holds = useMemo(() => {
+    const held = Map.groupBy(file.values(), (part) =>
+      isPlaced(part) ? part.in : undefined,
+    );
+
+    return new Map(
+      [ ...file ].flatMap(([ id, part ]) =>
+        isLevel(part) ? [ [ id, held.get(id)?.length ?? 0 ] as const ] : [],
+      ),
+    );
+  }, [ file ]);
+  /** the open comments that are away in each closed level */
+  const said = useMemo(() => {
+    const counts = new Map<string, number>();
+
+    for (const { place, spot, state } of comments ?? []) {
+      const level =
+        state === 'open' && place.is === 'here' && spot
+          ? closedOver(file, seen, open, spot)
+          : undefined;
+      if (level !== undefined) counts.set(level, (counts.get(level) ?? 0) + 1);
+    }
+
+    return counts;
+  }, [ file, open, seen, comments ]);
+  const layers = useMemo(
+    () => layersIn(parts, rects, grounds),
+    [ grounds, parts, rects ],
+  );
+  const nodes = useMemo(
+    () =>
+      [ ...rects ].flatMap(([ id, rect ]): PartNode[] => {
+        const part = parts.get(id);
+        if (!isPlaced(part)) return [];
+        const kind = kindOf(id);
+        const isSelected = id === lit;
+        const isAwake = id === awake;
+        const isHidden = isAwake || id === written;
+        const isUnsaved = unsaved?.has(id) === true;
+        const image =
+          kind === 'board'
+            ? pictureUrl(name, id, boards?.[ id ], theme)
+            : undefined;
+        const board = boards?.[ id ];
+        const gone =
+          board && 'why' in board && board.since !== undefined
+            ? dayOf(board.since)
+            : undefined;
+        const isTop = hasLevels && part.in === undefined;
+        const level = isLevel(part)
+          ? {
+              isOpen: open.has(id),
+              says:   saysHeld(holds.get(id) ?? 0, said.get(id) ?? 0),
+            }
+          : undefined;
+        const zIndex = layers.get(id) ?? (isSelected ? OVER_ALL : OVER_ARROWS);
+        const isGround = grounds.has(id);
+
+        return [
+          sameNode(
+            part,
+            [
+              id,
+              rect,
+              isSelected,
+              zIndex,
+              image,
+              isHidden,
+              gone,
+              isGround,
+              isTop,
+              isUnsaved,
+              level,
+            ],
+            () => ({
+              data: {
+                gone,
+                image,
+                isGround,
+                isSelected,
+                isTop,
+                isUnsaved,
+                level,
+                part,
+              },
+              handles:  HANDLES,
+              height:   rect.h,
+              id,
+              position: { x: rect.x, y: rect.y },
+              // the board itself stands in its place, or the line with its words
+              style:    isHidden ? { visibility: 'hidden' } : {},
+              type:     kind,
+              width:    rect.w,
+              zIndex,
+            }),
+          ),
+        ];
+      }),
+    [
+      awake,
+      boards,
+      grounds,
+      hasLevels,
+      holds,
+      layers,
+      lit,
+      name,
+      open,
+      parts,
+      rects,
+      said,
+      theme,
+      unsaved,
+      written,
+    ],
+  );
+  const edges = useMemo(() => {
+    // one with an end that is not there is named beside the drawing
+    return [ ...routes ].flatMap(([ id, route ]): ArrowEdge[] => {
+      const arrow = parts.get(id);
+      if (!arrow || !isArrow(arrow)) return [];
+      const isSelected = id === lit;
+      const isLit = isSelected || arrow.from === lit || arrow.to === lit;
+
+      return [
+        sameEdge(arrow, [ id, route, isLit, isSelected ], () => ({
+          data: {
+            arrow,
+            isLit,
+            isSelected,
+            route,
+            z: isLit ? OVER_ALL + 1 : OVER_ARROWS + 1,
+          },
+          id,
+          source: arrow.from,
+          target: arrow.to,
+          type:   'arrow',
+          zIndex: isLit ? ARROWS + 1 : ARROWS,
+        })),
+      ];
+    });
+  }, [ lit, parts, routes ]);
+  // what he holds is drawn anew at every move, and the thousands beside it are not looked at
+  const nodesNow = useMemo(
+    () =>
+      moved
+        ? nodes.map((node): PartNode => {
+            const rect = moved.rects.get(node.id);
+
+            return rect
+              ? {
+                  ...node,
+                  position: { x: rect.x, y: rect.y },
+                  ...(held?.resize && {
+                    data: {
+                      ...node.data,
+                      part: { ...node.data.part, size: [ rect.w, rect.h ] },
+                    },
+                    height: rect.h,
+                    width:  rect.w,
+                  }),
+                  // over all it is carried past; one he resizes stays under what stands in it
+                  zIndex: (node.zIndex ?? 0) + (held?.resize ? 0 : OVER_ALL),
+                }
+              : node;
+          })
+        : nodes,
+    [ held?.resize, moved, nodes ],
+  );
+  const edgesNow = useMemo(
+    () =>
+      moved
+        ? edges.map((edge): ArrowEdge => {
+            const route = moved.routes.get(edge.id);
+
+            return route && edge.data
+              ? { ...edge, data: { ...edge.data, route } }
+              : edge;
+          })
+        : edges,
+    [ edges, moved ],
+  );
+
+  return { edges: edgesNow, nodes: nodesNow };
+};
+
+/**
+ * What was made of a part last time, while all it was made from is the same: an
+ * edit of one part among thousands then draws that one anew and no other. A read
+ * of the canvas keeps the object of every part that did not change.
+ */
+const keepSame = <Made>() => {
+  const made = new WeakMap<CanvasPart, { from: string; made: Made }>();
+
+  return (part: CanvasPart, from: readonly unknown[], make: () => Made) => {
+    const now = JSON.stringify(from);
+    const last = made.get(part);
+    if (last?.from === now) return last.made;
+    const next = make();
+    made.set(part, { from: now, made: next });
+
+    return next;
+  };
+};
+const sameNode = keepSame<PartNode>();
+const sameEdge = keepSame<ArrowEdge>();
+
+/** how much a closed level holds, on its tile */
+const saysHeld = (parts: number, comments: number) =>
+  [
+    parts === 0 ? 'empty' : `${ parts } ${ parts === 1 ? 'part' : 'parts' }`,
+    ...(comments === 0
+      ? []
+      : [ `${ comments } ${ comments === 1 ? 'comment' : 'comments' }` ]),
+  ].join(', ');
+
+/** sections and what others stand on lie lowest, each over the one around it; then the arrows, then the parts */
+const ARROWS = 1000;
+const OVER_ARROWS = 2000;
+const OVER_ALL = 3000;
+
+/** told beforehand: a part made anew at each step of a drag has none until it is measured, and the library draws no arrow to it */
+const HANDLES = [
+  { position: Position.Top, type: 'source' as const, x: 0, y: 0 },
+];
+
+interface Given {
+  /** the board that runs over its own part */
+  awake:     string | undefined;
+  boards:    Readonly<Record<string, BoardOnCanvas>> | undefined;
+  comments:  readonly CommentView[] | undefined;
+  drawn:     Drawn;
+  file:      Parts;
+  hasLevels: boolean;
+  held:      Held | undefined;
+  /** what is shown as picked */
+  lit:       string | undefined;
+  moved:     Moved | undefined;
+  name:      string;
+  open:      ReadonlySet<string>;
+  theme:     Theme;
+  unsaved:   ReadonlySet<string> | undefined;
+  /** the part whose words he types */
+  written:   string | undefined;
+}

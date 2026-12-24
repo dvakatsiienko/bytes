@@ -452,6 +452,7 @@ try {
               bubbles:    true,
               cancelable: true,
               key,
+              shiftKey:   key !== 'Enter',
             }),
           );
       }, 200);

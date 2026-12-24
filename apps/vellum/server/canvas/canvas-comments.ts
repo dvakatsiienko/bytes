@@ -13,12 +13,14 @@ import {
 import type {
   Address,
   Canvas,
+  CanvasArrival,
   CanvasComments,
   CanvasHandovers,
   CanvasPart,
   CanvasSpot,
   CanvasWrite,
   Comment,
+  CommentLine,
   CommentsRead,
   CommentView,
   CommentWrite,
@@ -41,6 +43,7 @@ import {
 } from '../comments/index.ts';
 import { InputError } from '../errors.ts';
 import { createTurns } from '../turns.ts';
+import type { Between, Drawn as HisDrawing } from './drawn-by-him.ts';
 import type { Corners } from './touched.ts';
 
 /**
@@ -52,6 +55,8 @@ export const openCanvasComments = (
   drawnNow: () => Promise<Drawn & { newest: number }>,
   /** a part that is gone, as it was last known; none when that number was never given */
   onceThere: (id: string) => Promise<CanvasPart | undefined>,
+  /** what dima drew after one edit of his, up to another */
+  drawnByHim: (between: Between) => Promise<HisDrawing>,
 ) => {
   const inTurn = createTurns();
   const pictures = openCommentPictures((name) =>
@@ -84,6 +89,7 @@ export const openCanvasComments = (
       const handovers: CanvasHandovers[ 'fresh' ] = [];
       const told = new Set<number>();
       const named = new Set<number>();
+      const toldParts = new Set<string>();
 
       // the newest first: a comment two of them took is told once, where his last word is
       for (const handover of fresh.toReversed()) {
@@ -95,12 +101,24 @@ export const openCanvasComments = (
         const others = done.filter(
           ({ number }) => !told.has(number) && !named.has(number),
         );
+        const sent = messages.find(
+          (line) => line.kind === 'sent' && line.handover === handover,
+        );
+        const drawn =
+          sent?.kind === 'sent' && sent.drawn
+            ? await drawnByHim(sent.drawn)
+            : undefined;
         handovers.unshift({
           answered: doneBy(others, 'open').filter(isOther),
           comments: comments.filter(({ number }) => !told.has(number)),
+          drawn:    (drawn?.lines ?? []).flatMap(({ id, says }) =>
+            toldParts.has(id) ? [] : [ says ],
+          ),
           handover,
           resolved: doneBy(others, 'resolved').filter(isOther),
         });
+
+        for (const { id } of drawn?.lines ?? []) toldParts.add(id);
 
         // one that is only named as done here was not shown: an older one still brings its words
         for (const { number } of comments) told.add(number);
@@ -128,21 +146,37 @@ export const openCanvasComments = (
         const isSent = messages.some(
           (line) => line.kind === 'sent' && line.handover === handover,
         );
-        if (!isSent && unsentOf(comments).length > 0)
-          await sendComments(path, handover);
+        if (isSent) return;
+        const { from, parts, to } = await drawnByHim({
+          from: toldEdits(messages),
+        });
+        if (parts > 0 || unsentOf(comments).length > 0) {
+          await mkdir(dirname(path), { recursive: true });
+          await sendComments(
+            path,
+            handover,
+            parts > 0 && to !== undefined ? { from, to } : undefined,
+          );
+        }
       }),
     view: async (now: Drawn): Promise<CanvasComments> => {
       const { broken, comments, messages } = await inTurn(() => readLog(path));
       const last = messages.findLast((line) => line.kind === 'sent');
+      const { parts } = await drawnByHim({ from: toldEdits(messages) });
 
       return {
-        arrival:        arrivalOf([ ...comments.values() ], last?.at),
+        arrival: withDrawn(
+          arrivalOf([ ...comments.values() ], last?.at),
+          parts,
+          messages,
+        ),
         brokenComments: [ ...broken ],
         comments:       withPlaces(
           [ ...comments.values() ].filter(({ state }) => state !== 'taken back'),
           now,
         ),
-        unsent: unsentOf(comments).length,
+        unsent:      unsentOf(comments).length,
+        unsentDrawn: parts,
       };
     },
     write: (
@@ -228,6 +262,34 @@ export const openCanvasComments = (
         });
       }),
   };
+};
+
+/** the last edit of his that each call told of */
+const toldEdits = (messages: readonly CommentLine[]) =>
+  messages.flatMap((line) =>
+    line.kind === 'sent' && line.drawn ? [ line.drawn.to ] : [],
+  );
+
+/** a drawing has no word of its own that it was read, but for the `wait` that printed it */
+const withDrawn = (
+  arrival: CanvasArrival | undefined,
+  parts: number,
+  messages: readonly CommentLine[],
+): CanvasArrival | undefined => {
+  if (arrival?.is === 'new' || parts > 0)
+    return {
+      comments: arrival?.is === 'new' ? arrival.comments : 0,
+      ...(parts > 0 && { drawn: parts }),
+      is:       'new',
+    };
+  const last = messages.findLast((line) => line.kind === 'sent');
+  if (last?.kind !== 'sent' || !last.drawn) return arrival;
+  const read = messages.find(
+    (line) => line.kind === 'printed' && line.handover === last.handover,
+  );
+  if (!read) return { at: last.at, is: 'called' };
+
+  return arrival?.is === 'called' ? arrival : { at: read.at, is: 'read' };
 };
 
 /** whether it still has its place is worked out at each read and written nowhere, so a part that comes back has its comments back */

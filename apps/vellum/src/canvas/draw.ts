@@ -1,0 +1,265 @@
+import {
+  landingOf,
+  onGrid,
+  resizeTo,
+  roomFor,
+  sizeFor,
+} from '../../layout/index.ts';
+import type { Hold } from '../../layout/index.ts';
+import {
+  isLevel,
+  isPlaced,
+  kindOf,
+  letterOf,
+  tilesIn,
+} from '../../wire/index.ts';
+import type { Placed } from '../../wire/index.ts';
+import { GRID, nearGrid, sectionAt } from '@/canvas/hand.ts';
+import type { Parts, Point } from '@/canvas/place.ts';
+import type { Drawn } from '@/canvas/view.ts';
+import type { Rect } from '@/geometry';
+import type { Tool } from '@/keys';
+
+/** those that draw a part with a place and a size */
+export type ShapeTool = Exclude<Tool, 'arrow'>;
+
+/**
+ * The shape he draws: where it is seen, and the place and the size it has in the file once he lets go. It belongs to the section
+ * he began in. A press alone makes one as large as the layout would.
+ */
+export const shapeIn = (
+  drawn: Drawn,
+  file: Parts,
+  open: ReadonlySet<string>,
+  { from, id, section, to }: Pen,
+): Shape | undefined => {
+  const over =
+    section === undefined ? sectionAt(drawn, '', from) : (section ?? undefined);
+  if (over !== undefined && isLevel(file.get(over)) && !open.has(over))
+    return { closed: over };
+  const around = over === undefined ? DESK : drawn.rects.get(over);
+  if (!around) return undefined;
+  const isSection = kindOf(id) === 'section';
+  // the top view may be drawn larger than the file has it, but for a section
+  const times = isSection || over !== undefined ? 1 : drawn.seen.times;
+  const own = to ? leastOf(id) : usualOf(id);
+  const [ x, y ] = ([ 'x', 'y' ] as const).map((axis, index) => {
+    const start = nearGrid(from[ axis ] - around[ axis ]);
+    const end = to ? nearGrid(to[ axis ] - around[ axis ]) : start;
+    const long = Math.max(
+      Math.abs(end - start),
+      onGrid((own[ index ] as number) * times),
+    );
+
+    return { at: end < start ? start - long : start, long };
+  }) as [Span, Span];
+  const landing = landingOf(
+    file,
+    open,
+    { at: [ x.at, y.at ], id, section: over, size: [ x.long, y.long ] },
+    drawn.seen,
+  );
+  const seenAt = ([ left, top ]: Pair, [ w, h ]: Pair): Rect => ({
+    h,
+    w,
+    x: around.x + left,
+    y: around.y + top,
+  });
+
+  return {
+    at:      landing.at,
+    hold:    landing.hold,
+    in:      over,
+    isUsual: to === undefined,
+    into:    over === undefined ? undefined : around,
+    landing: seenAt(landing.seen.at, landing.seen.size),
+    rect:    seenAt([ x.at, y.at ], [ x.long, y.long ]),
+    // beside an open level it is seen larger than the file has it, and the file keeps to the grid
+    size:    landing.size.map((side) => onGrid(side)) as Pair,
+  };
+};
+const DESK: Rect = { h: 0, w: 0, x: 0, y: 0 };
+
+/** where one drawn without a mouse begins: in the section he is at, if it has room, else in the middle of what he sees, or as near to it as nothing is covered */
+export const freeSpot = (
+  { parts, rects, seen }: Drawn,
+  id: string,
+  sight: Rect,
+  lit?: string,
+): Point => {
+  const tiles = tilesIn(parts);
+  const own = usualOf(id);
+  // out of every section it is seen as large as the rest there
+  const wide =
+    kindOf(id) === 'section'
+      ? own
+      : (own.map((side) => onGrid(side * seen.times)) as Pair);
+  const middleIn = (area: Rect, [ w, h ]: Pair) => ({
+    x: area.x + (area.w - w) / 2,
+    y: area.y + (area.h - h) / 2,
+  });
+  const all = [ ...rects ];
+  const isFree = ({ x, y }: Point, [ w, h ]: Pair) =>
+    all.every(([ one, rect ]) => {
+      const isBeside =
+        x >= rect.x + rect.w + AIR ||
+        x + w + AIR <= rect.x ||
+        y >= rect.y + rect.h + AIR ||
+        y + h + AIR <= rect.y;
+      const isInside =
+        kindOf(one) === 'section' &&
+        !tiles.has(one) &&
+        x >= rect.x &&
+        x + w <= rect.x + rect.w &&
+        y >= rect.y &&
+        y + h <= rect.y + rect.h;
+
+      return isBeside || isInside;
+    });
+  const spotIn = (area: Rect, size: Pair) => {
+    const [ w, h ] = size;
+    const middle = middleIn(area, size);
+    const [ across, down ] = [ area.w - w, area.h - h ].map((room) =>
+      Math.max(0, Math.floor(room / 2 / STEP)),
+    ) as Pair;
+
+    const spots = ringsRound(across, down).map(([ x, y ]) => ({
+      x: middle.x + x * STEP,
+      y: middle.y + y * STEP,
+    }));
+
+    return spots.find((spot) => isFree(spot, size));
+  };
+  const part = lit === undefined ? undefined : parts.get(lit);
+  const section =
+    lit !== undefined && kindOf(lit) === 'section'
+      ? lit
+      : isPlaced(part)
+        ? part.in
+        : undefined;
+  const around =
+    section === undefined || tiles.has(section)
+      ? undefined
+      : rects.get(section);
+  const room = around && {
+    h: around.h - TITLE - AIR,
+    w: around.w - 2 * AIR,
+    x: around.x + AIR,
+    y: around.y + TITLE,
+  };
+
+  return (
+    (room && room.w >= own[ 0 ] && room.h >= own[ 1 ]
+      ? spotIn(room, own)
+      : undefined) ??
+    spotIn(sight, wide) ??
+    middleIn(sight, wide)
+  );
+};
+/** the steps from the middle outward, ring by ring; past so many he would not call it the middle, and a page would wait for it */
+const ringsRound = (across: number, down: number) => {
+  const steps: Pair[] = [[ 0, 0 ]];
+
+  for (
+    let ring = 1;
+    ring <= Math.min(MOST_RINGS, Math.max(across, down));
+    ring += 1
+  ) {
+    const round: Pair[] = [];
+
+    for (let one = -ring; one <= ring; one += 1)
+      round.push([ one, -ring ], [ one, ring ], [ -ring, one ], [ ring, one ]);
+    steps.push(
+      ...round
+        .filter(([ x, y ]) => Math.abs(x) <= across && Math.abs(y) <= down)
+        .toSorted((one, other) => Math.hypot(...one) - Math.hypot(...other)),
+    );
+  }
+
+  return steps;
+};
+const MOST_RINGS = 32;
+const AIR = 4 * GRID;
+/** over the first part in a section */
+const TITLE = 10 * GRID;
+const STEP = 8 * GRID;
+
+/** with no words in it yet */
+const usualOf = (id: string): Pair => sizeOfNew(kindOf(id) as ShapeTool, '');
+/** how large a new part is with these words in it: as they need, and never smaller than he drew it */
+export const sizeOfNew = (
+  kind: ShapeTool,
+  text: string,
+  drawn?: Pair,
+): Pair => {
+  if (!drawn && kind === 'section') return roomFor(text);
+  if (!drawn && kind !== 'section') {
+    const sized = sizeFor(kind, { text });
+    if ('size' in sized) return sized.size;
+  }
+  const id = `${ letterOf(kind) }1`;
+  const part: Placed = { at: [ 0, 0 ], size: [ LARGE, LARGE ], text };
+  const size: Pair = drawn ?? [ WIDE, GRID ];
+
+  return (
+    resizeTo(new Map([[ id, part ]]), id, {
+      // the lines of a text follow its width
+      side: kind === 'text' ? 'e' : 'se',
+      size,
+    })?.size ?? size
+  );
+};
+/** of one with more words than the layout has a size for */
+const WIDE = 480;
+/** the same least a side of it stops at later */
+const leastOf = (id: string): Pair => {
+  const part: Placed = { at: [ 0, 0 ], size: [ LARGE, LARGE ], text: '' };
+
+  return (
+    resizeTo(new Map([[ id, part ]]), id, { side: 'se', size: [ 0, 0 ] })?.size ?? [
+      GRID,
+      GRID,
+    ]
+  );
+};
+const LARGE = 4000;
+
+/** what he does, and all that is kept of it: the rest follows from the drawing */
+export interface Pen {
+  /** where he pressed, on the canvas */
+  from:     Point;
+  /** the one it will have */
+  id:       string;
+  /** the section he began in, null for none; unsaid it is the one under `from` */
+  section?: string | null | undefined;
+  /** where his mouse is by now; none while it only shook */
+  to?:      Point | undefined;
+}
+export type Shape =
+  /** a closed level takes nothing */
+  | { closed: string }
+  | {
+      /** its place in the file, from the corner of `in` */
+      at:      Pair;
+      closed?: undefined;
+      hold:    Hold;
+      in:      string | undefined;
+      /** that section, where he sees it */
+      into:    Rect | undefined;
+      /** a press alone: it is as large as its words */
+      isUsual: boolean;
+      /** where he will see it once it is there, and where he sees it now */
+      landing: Rect;
+      rect:    Rect;
+      size:    Pair;
+    };
+export type NewShape = Extract<Shape, { at: unknown }> & {
+  kind: ShapeTool;
+};
+
+type Pair = [number, number];
+
+interface Span {
+  at:   number;
+  long: number;
+}

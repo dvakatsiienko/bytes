@@ -404,7 +404,7 @@
   - and a dig is not taken back while a later part sits in it or a later arrow ends on it: the answer names that one
   - when he presses a closed level, or `⏎` on it
   - then it opens, the others move aside and none lies on another, and it closes by its key, by `x` (with nothing picked in one, the one he opened last), or all of them by `⇧ x`; every place is the old one then, and the file never changed by a byte
-  - and with the last one closed he is back at the whole, with nothing picked; had he moved to a place of his own before he opened the first, that place stays
+  - and with the last one closed he is back at the whole, with nothing picked; had he moved to a place of his own before he opened the first, that place stays; a hand that shakes at a press, the second of two quick ones too, moved nowhere
   - and what is open stays open through a reload, a zoom and an edit, in every tab of this browser, and no agent sees it
   - and one press beside the zoom closes all that is open and shows the whole; it rests while nothing is open, and a drawing with no level has none
   - and a closed one says how much it holds, «9 parts, 1 comment»; an arrow to a part in it ends on it, and those that run alike are one, «3 arrows»
@@ -440,9 +440,9 @@
   - and another drawing under the same name, brought by git, is looked at from the start, all of it in the window, or the part the path names when it has one; a board he has awake stays
 - ✅ he looks, and the view goes where he wants it
   - given a drawing open, by mouse or by keys alone
-  - then a drag on the desk, on an arrow or in the room of a section, the wheel or `⇧` with an arrow key pans, a pinch, `+` and `-` zoom, `f` fits it all, each arrow and its words too, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it; a part, an arrow or an empty level says «nothing inside», which goes once he picks something else, and the view stands still
-  - and `?` says each key in plain words: enter opens the picked part and goes inside or starts the picked board, esc comes back out, x closes what you opened, shift with an arrow key moves the view; the arrow keys are drawn as they lie on the keyboard
-  - and a double press on a word of any part selects it, and a drag from there more of them, to copy or have read aloud, and nothing moves meanwhile; on a phone a drag there still moves the drawing
+  - then a drag on the desk, on an arrow or in the room of a section, the wheel or `⇧` with an arrow key pans, a pinch, `+` and `-` zoom, `f` fits it all, each arrow and its words too, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it; an empty section or level says «nothing inside», which goes once he picks something else, and the view stands still
+  - and `?` says each key in plain words: enter writes in the picked part, goes inside a picked section or starts the picked board, esc comes back out, x closes what you opened, shift with an arrow key moves the view, the letters of the tools draw and enter puts the shape in the middle; the arrow keys are drawn as they lie on the keyboard
+  - and a double press on a word of any part and a drag from there select words, to copy or have read aloud, and nothing moves meanwhile; on a phone a drag there still moves the drawing
   - and Tab leads into the drawing in one stop, to the part that is read first, or with a comment open to nothing, so that one stays, and the next Tab goes past all its parts; `esc` with nothing picked puts the comments beside it away, and in a half typed line the first `esc` only leaves the line, its words saved
   - and after a press by mouse on «+», «-» or «fit» the next `⏎` is for the picked part; «list» pressed by keyboard gives the focus to the button that hides it again
   - and at 1,440 px twelve parts fit with words of 11 px or more; at 390 one press brings a part's words to 12 or more, in light and dark
@@ -457,6 +457,39 @@
   - and its arrows are drawn in every frame, run straight to it meanwhile and find their way round the rest once he lets go, so a drawing of 2,000 parts, or a part with 200 arrows, moves at the screen's own speed, with an edit of an agent a second too
   - and a press that shook by less than 4 px picks and moves nothing; a finger moves the drawing and no part
   - and by keys `⌥` with an arrow moves the picked part by 4 px, a key that is held one edit; beside an open level one press goes on to the next place that lasts
+- ✅ he draws a box, a circle, a section or a text
+  - makes: one edit by dima a shape, pinned where he drew it in the drawing's file
+  - given a drawing open, an empty one too, with a mouse or by keys
+  - when he takes a tool from the bar below, or by the letter under it, `r` box, `o` circle, `s` section, `t` text, and drags on the drawing
+  - then the shape follows the mouse on the grid of 4 px, stands as he let go of it in the section he began in, the view stands still, the tool goes back to `v` select, and a line in the shape waits for its words; a press alone makes one of the usual size, `⏎` one in the section he is at while it has room, else in the middle of what he sees, on nothing else
+  - and once he leaves the line, by `esc`, `⌘⏎` or a press elsewhere, the shape and its words are one edit; by a key it is picked then. a text with no words was never there, the others may be empty; the `⏎` that opened it writes nothing into it, however long he holds it
+  - and beside an open level an outline shows the place it will take; a closed level takes nothing, and a line says so
+  - and `esc` drops the shape under his mouse, then the tool; a window that loses the focus drops it too, and a wheel, a pinch, another letter or a press on a comment's mark makes no part
+  - and `⌘Z` takes the whole shape back; with the server away it stands there marked «not saved yet», and nobody can take it in hand before it is saved
+  - and in a narrow window «draw» opens the tools; a finger draws nothing
+- ✅ a box with other parts on it is a page they stand on
+  - given a box, and others drawn on it, or it round them
+  - then it lies under them whichever came first, a shade darker, its words at its top, so none hides another; the arrows between them run over it, in sight, and the check finds no fault in that
+  - and its words are typed at its top alone, and what stands on it stays in sight; it carries nothing along when it is moved, as a section does
+- ✅ he draws an arrow from part to part
+  - makes: one edit by dima an arrow, one-way, with the words he gave it; where it touches a part is the layout's, as for an agent's
+  - given a drawing with two parts, with a mouse or by keys
+  - when he takes the arrow from the bar below, or by `a`, and drags from one part to another; or presses one, then the other; or by keys presses `a` on the picked part, walks to another and presses `⏎`
+  - then both parts have a ring and the arrow runs between them, the tool goes back to `v` select, and a line on the arrow waits for its words, which it may do without; once he leaves the line the arrow and its words are one edit, and one `⌘Z` takes both back
+  - and it ends on a closed level as on one part; in the room of a section on the section, but from a part in it on its title or its edge alone; up to 8 px beside a part is still that part
+  - and let go over the desk, over its own part or begun on the desk it is gone, and a line says why; `esc` drops the arrow under his mouse, then the tool
+  - and words he typed on it stay through a reload; when a part it joins is deleted meanwhile he is asked, and can put them into a text
+- ✅ he types words in a part
+  - makes: one edit by dima a line he leaves with other words, the part as large as they need
+  - given a drawing open
+  - when he double-clicks a box, a circle, a text, a section's title or an arrow, or presses `⏎` on a picked box, circle, text or arrow, `⌥⏎` on a section or a level
+  - then a line with its words opens in its place and look, never smaller than 12 px on the screen: `⏎` is a new line, `esc`, `⌘⏎` and a press elsewhere keep the words, and nothing he did not change is written
+  - and the part grows with them where it stands, no word is cut, and one `⌘Z` brings the words and the size back; a text he empties goes, and a line says so
+  - and the words are kept from the first key: after a reload or in the next window they are in the line again, a new shape round them too; one window at a time writes in a part
+  - and when an agent moves the part the line goes along; when it changed the words he sees them and says which stay; when the part is gone his words go into a new one, if he likes; when the section of a new shape is gone the shape lands on the desk where he sees it
+  - given his words left the line while the server was away, or in the same second as an agent's edit of that part
+  - then they never go over words he did not see, and none are lost: refused, they stand in their line again as soon as he writes nowhere else, he is asked the same as above, and what was refused for another reason says why, with «try again»; until then a line over the drawing says that they are kept
+  - and with no room in the browser for the edit they stay in their line’s draft too: the line over the drawing says to leave the page open, and a page closed all the same has them in the line again
 - ✅ he deletes a part, and takes back what he did
   - makes: one edit by dima a press
   - given a part picked, no comment open and no line being written
@@ -467,7 +500,7 @@
   - given `/canvas/<name>/<part>`, an arrow's too, or `/canvas/<name>/comment/<n>`
   - then the page opens with that part selected and in sight, or that comment open beside it; one that was deleted is said, and nothing is selected
 - ✅ he comments on the drawing itself
-  - given a drawing open, and `c` or «comment» pressed
+  - given a drawing with a part in it, and `c` or the comment tool pressed
   - when he presses a part, an arrow, a section's title or an empty spot, writes and presses `⏎`
   - then the line says in words what it is on, that is lit while he writes, and the comment stands there as a mark of the same size at every zoom; a press elsewhere saves the words, and `esc` ends the pointer; when an edit moves that part, the line goes along
   - and any agent can read, answer and resolve it at once, with no send; «call an agent» only wakes the one that listens
@@ -481,6 +514,11 @@
   - and words he typed on a part that an agent takes away before Enter land all the same: the comment says «gone», and the agent reads what the part was; only a number higher than any there was is refused, and that stops no other write; an agent who comments on a part that is gone is told «there is no b2 here»
   - and a comment on an empty spot of the canvas belongs to the drawing he saw as he pressed it, however late his words land: with another drawn under the name it says «its drawing is gone», until git brings the first one back; one that came back with none of its first parts, or with no part at all, is taken for the newest
   - decision: a picture an agent takes shows no comments (codie, open for dima)
+- ✅ he tells an agent what he drew
+  - given a drawing he changed since the last «call an agent»
+  - when he presses it, with a comment or with none
+  - then each agent that waits hears once of each part he drew, moved, reworded, sized or threw away, with its id, its words and how it stands now, and never of one he drew and threw away again, nor of one he put back; what agents did meanwhile is not told as his
+  - and with nothing new the button is dim, and the line beside it says when an agent was called last
 - ✅ a design board stands in the drawing, and one press wakes it
   - given a board part `<job>/<file>`
   - then vellum says which board it is, or why there is none: no such job, no such board, a job with no folder of its own for its boards; and it writes nothing in the job
@@ -527,6 +565,12 @@
 - ✅ all canvases
   - given `/canvas`, one press from the jobs and back
   - then every canvas of both repos is there by its name, with a line that says what it is: its title, the text over the whole drawing, or else the names of what it shows; a name both repos have is said and opens nowhere
+- ✅ he makes a new canvas
+  - makes: an empty drawing's file, `<repo>/vellum/<name>.canvas.json`, for him or an agent to commit
+  - given the list of canvases
+  - when he presses «new canvas», types a name, picks the repo and presses `⏎` or «make it»
+  - then the empty drawing opens, and says how to start
+  - and a name that either repo has, or that is none, is told beside the line as he types; one that git brought in meanwhile is told as he presses. nothing is made then, and nothing is written over
 
 ## the designer's side
 

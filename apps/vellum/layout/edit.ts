@@ -28,7 +28,7 @@ import { goneWith } from './part-line.ts';
 import { closedSize, sizeFor, titleSize } from './part-size.ts';
 import type { Shapes } from './part-size.ts';
 import { MARGIN, TITLE } from './place-parts.ts';
-import { resizeTo } from './resize.ts';
+import { resizeTo, sizeWithWords } from './resize.ts';
 import { spotFor, tidyParts, tooLong } from './tidy.ts';
 
 /**
@@ -73,14 +73,14 @@ const applyOne = (
 ): Applied => {
   switch (edit.does) {
     case 'add': {
-      const id = `${ letterOf(edit.kind) }${ nextNumber(canvas, edit.kind, highest) }`;
+      const id = nextId(canvas, edit.kind, highest);
 
       if (!partId.safeParse(id).success)
         return refused(`${ id } is past the last number a part can have`);
 
       return edit.kind === 'arrow'
         ? putPart(canvas, id, edit.part)
-        : putNew(canvas, id, edit.kind, edit.part, shapes);
+        : putNew(canvas, id, edit, shapes);
     }
     case 'change': {
       const { part: id, set } = edit;
@@ -102,9 +102,16 @@ const applyOne = (
         isPlaced(part) &&
         sizeFor('board', { board, text: String(next.text ?? '') }, shapes);
 
+      const grown =
+        edit.was !== undefined && 'text' in set && !('size' in set)
+          ? sizeWithWords(canvas, id, part, String(next.text ?? ''))
+          : undefined;
+
       const made = putPart(canvas, id, {
         ...next,
         ...(sized && 'size' in sized ? { size: sized.size } : {}),
+        // words he typed over others: the part grows from the size it has here, whoever gave it that
+        ...(grown && { size: grown }),
         ...('level' in set &&
         (next.level === true) !== isLevel(part) &&
         !('size' in set) &&
@@ -577,6 +584,9 @@ export const drawingOf = (canvas: Canvas, drawnAbove: readonly Highest[]) => {
   return next < 0 ? drawnAbove.length : next;
 };
 
+/** the id a new part gets */
+export const nextId = (canvas: Canvas, kind: Kind, highest: Highest) =>
+  `${ letterOf(kind) }${ nextNumber(canvas, kind, highest) }`;
 /** never one that was given before, also when its part is gone; an arrow in the file can still name one that is */
 const nextNumber = (canvas: Canvas, kind: Kind, highest: Highest) =>
   1 + (everGiven(canvas, highest)[ kind ] ?? 0);
@@ -603,8 +613,14 @@ const isInside = (canvas: Canvas, id: string, outer: string) => {
 const putNew = (
   canvas: Canvas,
   id: string,
-  kind: Exclude<Kind, 'arrow'>,
-  part: Omit<Placed, 'at' | 'size'> & Unplaced,
+  {
+    by,
+    kind,
+    part,
+  }: Pick<NewWork, 'by'> & {
+    kind: Exclude<Kind, 'arrow'>;
+    part: Omit<Placed, 'at' | 'size'> & Unplaced;
+  },
   shapes: Shapes,
 ): Applied => {
   const { at, in: section, text } = part;
@@ -631,7 +647,10 @@ const putNew = (
     size,
   });
 
-  return at ? unlessOnAnother(canvas, made, isAround ? id : undefined) : made;
+  // his own hand draws it where he likes
+  return at && by !== DIMA
+    ? unlessOnAnother(canvas, made, isAround ? id : undefined)
+    : made;
 };
 /** a section that begins to open and close is a tile from then on; one that stops has room for all it holds */
 const sizeAsLevel = (
@@ -697,7 +716,7 @@ const sticksOut = (canvas: Canvas, id: string) => {
 };
 
 /** a new section has room for a first part */
-const roomFor = (title: string): [number, number] => [
+export const roomFor = (title: string): [number, number] => [
   Math.max(titleSize(title)[ 0 ], 272),
   160,
 ];

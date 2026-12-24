@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useSyncExternalStore } from 'react';
 import type { BoardOnCanvas, Theme } from '../../wire/index.ts';
 import { canvasApi } from '../../wire/index.ts';
 import { tellInView } from '@/canvas/client.ts';
+import type { Parts } from '@/canvas/place.ts';
 import type { Rect, Size, View } from '@/geometry';
 
 const darkQuery = matchMedia('(prefers-color-scheme: dark)');
@@ -78,3 +79,18 @@ export const useInView = (
 };
 /** the server forgets it after fifteen seconds */
 const TELL_MS = 3000;
+
+/** how large the page of each design board is, by its name */
+export const shapesOf = (
+  boards: Readonly<Record<string, BoardOnCanvas>> | undefined,
+  file: Parts,
+) =>
+  new Map(
+    Object.entries(boards ?? {}).flatMap(([ id, board ]) => {
+      const part = file.get(id);
+
+      return part && 'board' in part && 'file' in board
+        ? [ [ part.board, [ board.w, board.h ]] as const ]
+        : [];
+    }),
+  );

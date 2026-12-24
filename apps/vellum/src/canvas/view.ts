@@ -1,4 +1,5 @@
 import {
+  groundsIn,
   linesIn,
   rectsOf,
   routesAfter,
@@ -74,7 +75,7 @@ export const lookAfter = (
 
   switch (event.is) {
     case 'drawn':
-      return afterEdit(now, was.scene, from);
+      return afterEdit(now, was.scene, from, event.isHis);
     case 'opens':
     case 'closes':
       return afterLevel(now, was.scene, from, event.level);
@@ -92,7 +93,10 @@ export const lookAfter = (
         return jumpTo(fillView(was.awake.sheet, scene.free));
 
       // a part he let go of leaves the view where it is, as a place he found himself does
-      return was.shown === 'part' ? show(was, false) : stay();
+      if (was.shown === 'part') return show(was, false);
+
+      // a window made much smaller may have nothing of it left in sight
+      return isInSight(scene, from) ? stay() : jumpTo(wholeOf(scene), 'all');
     case 'fits':
       return goTo(wholeOf(scene), 'all');
     case 'zooms': {
@@ -182,7 +186,12 @@ export const isWholeAgain = (
 ) => !hasOpen && !hadPlace && !awake;
 
 /** an agent changed the drawing, or another tab a level: what he looks at stays where he sees it */
-const afterEdit = (now: Looking, last: Scene, from: View): Next => {
+const afterEdit = (
+  now: Looking,
+  last: Scene,
+  from: View,
+  isHis = false,
+): Next => {
   const { scene } = now;
   const looking = { ...now, hadPlace: hadPlaceIn(now, last) };
   if (last.drawing !== scene.drawing) {
@@ -202,6 +211,13 @@ const afterEdit = (now: Looking, last: Scene, from: View): Next => {
     return { looking: fresh, moves: [{ isGlide: false, view }] };
   }
   if (last.rects === scene.rects) return { looking, moves: [] };
+  if (last.rects.size === 0 && !now.awake) {
+    // he sees what he drew himself; what an agent begins with may stand anywhere
+    if (isHis) return { looking: { ...looking, shown: 'place' }, moves: [] };
+    const { looking: fresh, view } = firstLook(scene, now.isInPlace);
+
+    return { looking: fresh, moves: [{ isGlide: false, view }] };
+  }
   const { awake, before } = now;
   if (awake) {
     if (!before) return { looking, moves: [] };
@@ -332,6 +348,16 @@ const heldView = (
     : undefined;
 };
 
+const isInSight = ({ rects, size }: Scene, { scale, x, y }: View) =>
+  rects.size === 0 ||
+  [ ...rects.values() ].some(
+    (rect) =>
+      rect.x * scale + x < size.w &&
+      (rect.x + rect.w) * scale + x > 0 &&
+      rect.y * scale + y < size.h &&
+      (rect.y + rect.h) * scale + y > 0,
+  );
+
 const wholeOf = ({ all, free }: Scene) => frameDrawing(all, free);
 
 /** the view that shows what the path leads to; none when it is in sight, or is not there */
@@ -384,7 +410,8 @@ export const drawnWith = (
       ...(words ? [ words ] : []),
     ]),
   ]);
-  const drawn = { all, parts, rects, routes, seen };
+  const grounds = groundsIn(parts, rects);
+  const drawn = { all, grounds, parts, rects, routes, seen };
   lastDrawn = {
     drawn,
     file,
@@ -445,7 +472,7 @@ export const targetIn = (
 };
 
 /** words of 14 px are 12 px on screen */
-const READABLE = 12 / 14;
+export const READABLE = 12 / 14;
 const ZOOM_STEP = 1.25;
 const PAN_PX = 120;
 const STEPS: Record<Way, readonly [number, number]> = {
@@ -480,7 +507,7 @@ export type ViewEvent =
   | { is: 'closes'; level: string | undefined }
   | { is: 'covers'; isCovered: boolean }
   /** the drawing is another than it was, by whoever */
-  | { is: 'drawn' }
+  | { is: 'drawn'; isHis?: boolean }
   | { is: 'fits' | 'leaves' | 'moves' | 'presses' | 'sizes' }
   | { is: 'opens'; level: string }
   | { is: 'pans'; way: Way }
@@ -501,11 +528,13 @@ interface AwakeBoard {
 /** a drawing with some of its levels open */
 export interface Drawn {
   /** the box round all of it */
-  all:    Rect;
-  parts:  Parts;
-  rects:  ReadonlyMap<string, Rect>;
-  routes: ReadonlyMap<string, Route>;
-  seen:   Seen;
+  all:     Rect;
+  /** the parts others stand on, a page he drew as a box, say */
+  grounds: ReadonlySet<string>;
+  parts:   Parts;
+  rects:   ReadonlyMap<string, Rect>;
+  routes:  ReadonlyMap<string, Route>;
+  seen:    Seen;
 }
 
 export interface Scene extends Pick<Drawn, 'all' | 'rects'> {

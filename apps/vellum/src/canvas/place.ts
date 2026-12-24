@@ -313,3 +313,34 @@ export interface Point {
   x: number;
   y: number;
 }
+
+/** what a press means a comment for: a section is its title, and the room in it is an empty spot of it */
+export const spotAt = (
+  rects: ReadonlyMap<string, Rect>,
+  seen: Seen,
+  { x, y }: Point,
+  id: string | undefined,
+  isOnTitle: boolean,
+): CanvasSpot => {
+  const section =
+    id !== undefined && kindOf(id) === 'section' && !isOnTitle ? id : undefined;
+  if (id !== undefined && section === undefined) return { part: id };
+  const corner = section === undefined ? undefined : rects.get(section);
+  const pressed: [number, number] = [
+    x - (corner?.x ?? 0),
+    y - (corner?.y ?? 0),
+  ];
+  const exact = seen.fileAt(section, pressed);
+  const near: typeof exact = [ Math.round(exact[ 0 ]), Math.round(exact[ 1 ]) ];
+  const back = seen.seenAt(section, near);
+  // the last px before what stands aside is still on this side of it
+  const whole = (axis: 0 | 1) =>
+    Math.abs(back[ axis ] - pressed[ axis ]) > 1
+      ? Math.floor(exact[ axis ])
+      : near[ axis ];
+
+  return {
+    at: [ whole(0), whole(1) ],
+    ...(section === undefined ? {} : { in: section }),
+  };
+};

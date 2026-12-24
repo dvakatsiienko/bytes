@@ -5,6 +5,7 @@ export {
   markedId,
   ownMark,
   partLine,
+  quoted,
   restMark,
 } from './part-line.ts';
 export { faultsOf, sayFault } from './check.ts';
@@ -20,8 +21,11 @@ export {
   isIn,
   isSameIn,
   looseArrows,
+  nextId,
+  roomFor,
 } from './edit.ts';
 export type { Applied, Change, Highest, NewWork } from './edit.ts';
+export { groundsIn, isStandingOn, layersIn } from './grounds.ts';
 export { holdWithout, landingOf } from './landing.ts';
 export {
   faultsSeen,
@@ -45,9 +49,9 @@ export { boardsNamedIn, marksIn } from './parts-file.ts';
 export { onGrid } from './place-parts.ts';
 export { readOrder } from './reading-order.ts';
 export { spotOf, tidyParts } from './tidy.ts';
-export { resizeTo } from './resize.ts';
+export { resizeTo, sizeWithWords } from './resize.ts';
 export type { Stop } from './resize.ts';
-export { linesIn, routesAfter, routesOf } from './routes.ts';
+export { linesIn, routesAfter, routesOf, titleOf } from './routes.ts';
 export type { Route } from './routes.ts';
 export { FACES, widthOf } from './words-width.ts';
 export type { Face } from './words-width.ts';

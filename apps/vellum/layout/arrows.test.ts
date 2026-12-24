@@ -92,11 +92,11 @@ it('there and back are two lines, and only a fork shares one', () => {
 // the same drawings on every run
 const random = randomFrom(64);
 
-// in four, each with a time limit of its own: a busy mac needs many times the usual second for all of them
-it.each([ 0, 25, 50, 75 ])(
-  'goes round every part of 25 random drawings, twice the same, from drawing %i',
+// ten at a time, each with a time limit of its own: a busy mac needs many times the usual second for all of them
+it.each(Array.from({ length: 10 }, (_, index) => index * 10))(
+  'goes round every part of 10 random drawings, twice the same, from drawing %i',
   (first) => {
-    for (let run = first; run < first + 25; run += 1) {
+    for (let run = first; run < first + 10; run += 1) {
       const parts = new Map<string, Part>();
 
       for (let tries = 0; tries < 24; tries += 1) {
@@ -129,7 +129,7 @@ it.each([ 0, 25, 50, 75 ])(
         if (from !== to) parts.set(`a${ index }`, { from, to });
       }
       expect([ run, faultsOf(parts) ]).toEqual([ run, []]);
-      if (run % 25 === 0)
+      if (run % 10 === 0)
         expect([ ...routesOf(parts) ]).toEqual([ ...routesOf(new Map(parts)) ]);
 
       // after a change: the same ways as worked out anew, none at all for words that no way depends on, and in a drag

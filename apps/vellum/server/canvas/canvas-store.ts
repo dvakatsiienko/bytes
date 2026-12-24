@@ -27,6 +27,8 @@ import { createTurns } from '../turns.ts';
 import { besideOf, swapIf } from '../write-whole.ts';
 import { readCanvas, textOf } from './canvas-file.ts';
 import type { CanvasRead } from './canvas-file.ts';
+import { drawnBetween } from './drawn-by-him.ts';
+import type { Between } from './drawn-by-him.ts';
 import {
   givenBut,
   logDone,
@@ -310,6 +312,14 @@ export const createCanvasStore = ({
     return { is: 'not now', why };
   };
 
+  /** what is drawn of the file: the last good drawing while it holds none that can be read */
+  const drawnOf = async (read: Awaited<ReturnType<typeof look>>) => {
+    if (read.is === 'newer' && read.canvas) return read.canvas;
+    const last = readCanvas((await versions.last()) ?? '');
+
+    return last.is === 'good' ? last.canvas : undefined;
+  };
+
   /** the edits a death left between the log and the mark land first, oldest first; the log as it is after that */
   const settled = async () => {
     const known = await readEdits(log);
@@ -322,7 +332,11 @@ export const createCanvasStore = ({
 
   return {
     /** a new one, whole or not at all, where no file is; false when there is one after all. `draw` gets the numbers a canvas of this name gave before */
-    create: (draw: (highest: Highest) => Canvas = () => new Map()) =>
+    create: (
+      draw: (highest: Highest) => Canvas = () => new Map(),
+      /** asked right before the file is there: git may have brought one of its name elsewhere */
+      isFree: () => boolean = () => true,
+    ) =>
       inTurn(async () => {
         const { edits } = await readEdits(log);
         const above = givenBut(edits, await versions.highest());
@@ -334,12 +348,12 @@ export const createCanvasStore = ({
         const isMade = await swapIf(
           file,
           text,
-          () => !isLink() && textNow(file) === undefined,
+          () => !isLink() && textNow(file) === undefined && isFree(),
           // before the file: a death between the two costs only the undos of a drawing that is gone
           async () => {
             const hadOne =
               edits.size > 0 || (await versions.last()) !== undefined;
-            if (hadOne && textNow(file) === undefined)
+            if (hadOne && textNow(file) === undefined && isFree())
               await logDrawnAnew(log, above);
           },
         );
@@ -421,6 +435,20 @@ export const createCanvasStore = ({
           ? { at: [ 0, 0 ], size: [ 0, 0 ], text: '' }
           : undefined;
       }),
+    /** what dima drew after one edit of his, up to another */
+    drawnByHim: (between: Between) =>
+      inTurn(async () => {
+        const { drawnAbove, edits } = await readEdits(log);
+        const read = await look();
+        // while the file can't be read, as the page shows it: nothing is gone
+        const canvas = await drawnOf(read);
+
+        return drawnBetween(
+          edits,
+          { canvas, drawing: drawingOf(canvas ?? new Map(), drawnAbove) },
+          between,
+        );
+      }),
     /** puts a kept drawing into the file; what stood there is kept, so this can be taken back too */
     giveBack: (name: string): Promise<GivenBack> =>
       inTurn(async () => {
@@ -461,9 +489,7 @@ export const createCanvasStore = ({
     read: () =>
       inTurn(async () => {
         const read = await look();
-        const last = readCanvas((await versions.last()) ?? '');
-        const newer = read.is === 'newer' ? read.canvas : undefined;
-        const drawn = newer ?? (last.is === 'good' ? last.canvas : undefined);
+        const drawn = await drawnOf(read);
 
         const logged = await readEdits(log);
         const { broken, drawnAbove, edits } = logged;
@@ -477,12 +503,21 @@ export const createCanvasStore = ({
               { canvas: drawn, drawing },
             );
 
+        const given = givenBut(edits, await versions.highest());
+        const added = [ ...edits.values() ].flatMap(({ asked, is, part }) =>
+          is === 'done' && asked.by === DIMA && asked.does === 'add' && part
+            ? [ [ asked.id, part ] as const ]
+            : [],
+        );
+
         return {
+          added:        Object.fromEntries(added.slice(-MOST_ADDED)),
           broken,
           corners:      cornersIn(drawn ?? new Map(), logged),
           drawing,
           drawn,
-          isLast:       read.is !== 'good' && !newer,
+          given,
+          isLast:       read.is !== 'good' && !(read.is === 'newer' && read.canvas),
           loose:        drawn ? looseArrows(drawn) : [],
           newest:       drawnAbove.length,
           placedByDima: drawn ? placedBy(drawn, touchedIn(logged), DIMA) : [],
@@ -505,6 +540,9 @@ export const createCanvasStore = ({
       }),
   };
 };
+
+/** so many of his new parts can be on their way to his page */
+const MOST_ADDED = 50;
 
 const saved = ({ asked, changes, dug, part }: NewEdit): Landed => ({
   also: changes.flatMap(({ id }) => (id === part ? [] : [ id ])),

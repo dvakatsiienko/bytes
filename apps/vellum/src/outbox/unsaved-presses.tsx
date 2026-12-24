@@ -174,7 +174,7 @@ export const UnsavedPresses = (props: {
   );
 };
 
-const LEAVE_OPEN =
+export const LEAVE_OPEN =
   'The browser does not have all of it, so leave this page open';
 
 /** a tick is a yes to what he read: refused, the question changed, and he ticks the new one himself; not so when a picture was all that failed */

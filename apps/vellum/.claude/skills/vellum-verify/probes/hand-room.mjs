@@ -13,7 +13,7 @@ import { serveCanvas } from './canvas-server.mjs';
 import { drive } from './drive.mjs';
 import { handOn } from './hand.mjs';
 
-/** a drawing `map` in a temp folder of a check's own, its server on `port`, and a hand on its page */
+/** a drawing `map`, empty with `draw` null, in a temp folder of a check's own, its server on `port`, and a hand on its page */
 export const openHandRoom = async (port, name, draw = DRAW) => {
   const root = mkdtempSync(join(tmpdir(), `vellum-canvas-${ name }-`));
   const takes = join(root, 'jobs/own/takes');
@@ -171,7 +171,8 @@ export const openHandRoom = async (port, name, draw = DRAW) => {
 
     for (let tries = 0; tries < 50; tries += 1) {
       const isThere = await hand.js(
-        () => document.querySelectorAll('.react-flow__node').length > 0,
+        (one) => document.querySelector(one) !== null,
+        draw === null ? '.react-flow__viewport' : '.react-flow__node',
       );
       if (isThere) break;
       await rest(100);
@@ -205,7 +206,11 @@ export const openHandRoom = async (port, name, draw = DRAW) => {
   };
   try {
     await serve();
-    await call('', { draw, name: 'map', repo: 'frame' });
+    await call('', {
+      ...(draw !== null && { draw }),
+      name: 'map',
+      repo: 'frame',
+    });
     const made = await filed();
     /** the part with these words */
     const id = (words) =>

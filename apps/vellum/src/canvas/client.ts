@@ -10,6 +10,7 @@ import type {
   Theme,
 } from '../../wire/index.ts';
 import { canvasApi, canvasHome, DIMA } from '../../wire/index.ts';
+import type { ShapeTool } from '@/canvas/draw.ts';
 import { nextLapse } from '@/clock';
 import {
   api,
@@ -33,14 +34,16 @@ const canvasOptions = (name: string) =>
       count < 1 && !isMissing(error) && !isUnreachable(error),
   });
 
-/** a server that runs since before this page was built says nothing of his steps */
+/** a server that runs since before this page was built says none of these */
 const withSteps = ({
+  added = {},
+  given = {},
   placedByDima = [],
   steps = { redo: false, undo: false },
   ...view
-}: ToldOfOld): CanvasView => ({ ...view, placedByDima, steps });
-type ToldOfOld = Omit<CanvasView, 'placedByDima' | 'steps'> &
-  Partial<Pick<CanvasView, 'placedByDima' | 'steps'>>;
+}: ToldOfOld): CanvasView => ({ ...view, added, given, placedByDima, steps });
+type ToldOfOld = Omit<CanvasView, Newer> & Partial<Pick<CanvasView, Newer>>;
+type Newer = 'added' | 'given' | 'placedByDima' | 'steps';
 
 /** a canvas, read again whenever its file changes, comes or goes; the last good one stays while it cannot be read */
 export const useCanvas = (name: string) => {
@@ -56,7 +59,7 @@ export const useCanvas = (name: string) => {
     ...canvasOptions(name),
     select: (told) => {
       const view = drawnInForce(told, outbox, canvasHome(name));
-      const { comments, count } = commentsInForce(
+      const { comments, count, isSending } = commentsInForce(
         view.comments,
         view.unsent,
         outbox,
@@ -66,7 +69,12 @@ export const useCanvas = (name: string) => {
       return {
         ...view,
         comments,
-        unsent: count,
+        /** what he drew and the server has not told of: its number may still be another one's */
+        coming: Object.keys(view.parts ?? {}).filter(
+          (id) => !(id in (told.parts ?? {})),
+        ),
+        unsent:      count,
+        unsentDrawn: isSending ? 0 : view.unsentDrawn,
       };
     },
     refetchInterval: ({ state }) =>
@@ -78,21 +86,61 @@ export const useCanvas = (name: string) => {
 export const editDrawing = (
   name: string,
   edit: HisWork,
-  /** the hold it ends */
-  hold?: string,
+  /** `hold`: the one it ends; `onKept`: the browser or the server has it, so the line its words came from can go */
+  {
+    hold,
+    id = crypto.randomUUID(),
+    onKept,
+  }: {
+    hold?:   string | undefined;
+    id?:     string;
+    onKept?: (() => void) | undefined;
+  } = {},
 ) => {
-  const id = crypto.randomUUID();
-  addPress({
-    body: { ...edit, by: DIMA, id, ...(hold === undefined ? {} : { hold }) },
-    call: 'edit',
-    id,
-    job:  canvasHome(name),
-    says: 'part' in edit ? `${ edit.does } ${ edit.part }` : edit.does,
-  });
+  addPress(
+    {
+      body: { ...edit, by: DIMA, id, ...(hold === undefined ? {} : { hold }) },
+      call: 'edit',
+      id,
+      job:  canvasHome(name),
+      says: saysOf(edit),
+    },
+    onKept,
+  );
+
+  return id;
+};
+const saysOf = (edit: HisWork) => {
+  if (edit.does === 'add') return `a new ${ edit.kind }`;
+
+  return 'part' in edit ? `${ edit.does } ${ edit.part }` : edit.does;
 };
 type HisWork =
+  | {
+      does: 'add';
+      kind: ShapeTool;
+      part: {
+        at:   [number, number];
+        in?:  string;
+        size: [number, number];
+        text: string;
+      };
+    }
+  | {
+      does: 'add';
+      kind: 'arrow';
+      part: { from: string; text?: string; to: string };
+    }
   | { at: [number, number]; does: 'move'; in: string | null; part: string }
-  | { does: 'delete'; part: string }
+  /** `was`: he emptied it, and saw these words */
+  | { does: 'delete'; part: string; was?: string | undefined }
+  | {
+      does: 'change';
+      part: string;
+      /** null takes the words off an arrow */
+      set:  { text: string | null };
+      was:  string;
+    }
   | { does: 'resize'; part: string; side: Side; size: [number, number] }
   | { does: 'redo' | 'undo' };
 
@@ -151,3 +199,7 @@ const canvasesOptions = queryOptions({
 
 /** the canvases of all repos, by name */
 export const useCanvases = () => useQuery(canvasesOptions);
+
+/** an empty one; what stops it is thrown, and then none is made */
+export const makeCanvas = (name: string, repo: string) =>
+  post('/api/canvases', { name, repo });

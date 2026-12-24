@@ -23,11 +23,14 @@ import {
   useWriteComment,
 } from '@/comments';
 import { isMissing, isUnreachable } from '@/http';
+import type { Tool } from '@/keys';
 import { forgetDrawing, handleLinkClick, leadOn } from '@/nav';
 import type { Press } from '@/outbox';
 import {
+  isRefusedWords,
   isStep,
   isStopped,
+  LEAVE_OPEN,
   partsEdited,
   stepKeysOf,
   throwAway,
@@ -43,6 +46,7 @@ import { Keys } from '@/shell/keys';
 import { Lens } from '@/shell/lens';
 import { errorText, Section } from '@/shell/section';
 import { setTab, tabTitle } from '@/shell/tab.ts';
+import { FoldedToolbar, Toolbar } from '@/shell/toolbar';
 
 /** one drawing over the whole window; the path says which, and which of its parts is selected */
 export const CanvasPage = (props: CanvasPageProps) => {
@@ -99,6 +103,13 @@ const Desk = (props: DeskProps) => {
     Object.keys(parts ?? {}).length > 0,
   );
   const { spot } = pointer;
+  const [ tool, setTool ] = useState<Tool>();
+  // one of the two is in his hand
+  if (tool && pointer.isPointing) setTool(undefined);
+  const pickTool = (next: Tool | undefined) => {
+    pointer.end();
+    setTool(next);
+  };
   const about = aboutIn(parts, props.selected);
   const writingNow = spot && lineName(home.name, 'open', spot.id);
   const [ withResolved, setWithResolved ] = useState(false);
@@ -123,7 +134,15 @@ const Desk = (props: DeskProps) => {
     () => unsaved.filter(({ call }) => call === 'edit'),
     [ unsaved ],
   );
-  const editedParts = useMemo(() => partsEdited(edits), [ edits ]);
+  const coming = view?.coming;
+  const editedParts = useMemo(
+    () =>
+      new Set([
+        ...partsEdited(edits),
+        ...(edits.length > 0 ? (coming ?? []) : []),
+      ]),
+    [ coming, edits ],
+  );
   // one that is on its way can be taken back too, and ends what could be done again
   const isNewOnItsWay = edits.some(
     (press) => press.refused === undefined && !isStep(press),
@@ -183,8 +202,12 @@ const Desk = (props: DeskProps) => {
           <Keys shows = 'canvas' />
         </header>
         <CommentPointer
-          className = '@max-2xl:top-auto @max-2xl:bottom-6 @max-2xl:max-w-[45%] @max-2xl:flex-col @max-2xl:items-end'
+          className = '@max-2xl:top-auto @max-2xl:bottom-6 @max-2xl:z-20 @max-2xl:max-w-[45%] @max-2xl:flex-col @max-2xl:items-end'
+          classOfButton = '@2xl:hidden'
           pointer = { pointer }>
+          { parts ? (
+            <FoldedToolbar pointer = { pointer } tool = { tool } onTool = { pickTool } />
+          ) : null }
           { isFolded ? (
             <UnfoldButton count = { needsYou(home.comments) } onUnfold = { toggle }>
               list
@@ -192,15 +215,22 @@ const Desk = (props: DeskProps) => {
           ) : null }
         </CommentPointer>
         { parts ? (
+          <Toolbar pointer = { pointer } tool = { tool } onTool = { pickTool } />
+        ) : null }
+        { parts ? (
           <Section name = 'drawing'>
             <Drawing
+              added = { view.added }
+              coming = { coming }
               drawing = { view.drawing }
+              given = { view.given }
               isCovered = { about !== undefined && isFolded }
               name = { props.name }
               parts = { parts }
               selected = { props.selected }
               steps = { steps }
               talk = {{ comments: shown, openComment }}
+              tool = { tool }
               unsaved = { editedParts }
               line = {
                 spot && {
@@ -231,6 +261,7 @@ const Desk = (props: DeskProps) => {
                       pointer.point({ ...pointed, drawing: view?.drawing ?? 0 })
                   : undefined
               }
+              onTool = { pickTool }
             />
           </Section>
         ) : null }
@@ -248,7 +279,7 @@ const Desk = (props: DeskProps) => {
           // over the drawing, so nothing moves as he walks from part to part
           <aside
             data-about
-            className = 'slab absolute top-18 right-3 z-10 flex max-h-[calc(100dvh-6rem)] w-80 flex-col overflow-hidden rounded-3xl max-md:inset-x-3 max-md:top-auto max-md:bottom-30 max-md:max-h-[32dvh] max-md:w-auto'>
+            className = 'slab absolute top-18 right-3 z-10 flex max-h-[calc(100dvh-10rem)] w-80 flex-col overflow-hidden rounded-3xl max-md:inset-x-3 max-md:top-auto max-md:bottom-41 max-md:max-h-[32dvh] max-md:w-auto'>
             <AboutPart key = { props.selected } name = { props.name } part = { about } />
           </aside>
         ) : null
@@ -268,6 +299,7 @@ const Desk = (props: DeskProps) => {
               listens = { view?.listens ?? 'unknown' }
               openComment = { openComment }
               unsent = { view?.unsent ?? 0 }
+              unsentDrawn = { view?.unsentDrawn ?? 0 }
               withResolved = { withResolved }
               write = { write }
               writingNow = { writingNow }
@@ -284,6 +316,7 @@ const Desk = (props: DeskProps) => {
 /** what is wrong with what he looks at, over the drawing; nothing when all is well */
 const Notices = (props: NoticesProps) => {
   const { error, selected, view } = props;
+  const { isKept } = useOutbox();
   const why = error ? errorText(error) : view?.why;
   const isLost =
     selected !== undefined && view?.parts && !(selected in view.parts);
@@ -329,16 +362,30 @@ const Notices = (props: NoticesProps) => {
       ) : null }
       { waiting.length > 0 ? (
         <Notice
-          why = 'kept, and it goes by itself once that is over'
           says = {
             waiting.length === 1
               ? 'your last change is not saved yet'
               : `your last ${ waiting.length } changes are not saved yet`
           }
+          why = {
+            isKept
+              ? 'kept, and it goes by itself once that is over'
+              : `${ LEAVE_OPEN }: it goes once that is over`
+          }
         />
       ) : null }
       { refused.map((press) => {
-        return (
+        return isRefusedWords(press) ? (
+          <Notice
+            key = { press.place }
+            says = { `not saved yet: ${ press.says }` }
+            why = {
+              isKept
+                ? 'its words are kept, and open again once you are done here'
+                : `${ LEAVE_OPEN }: its words open again once you are done here`
+            }
+          />
+        ) : (
           <Notice
             key = { press.place }
             says = { `not done: ${ press.says }${ nor(press) }` }
@@ -430,7 +477,7 @@ interface CanvasPageProps {
 
 interface DeskProps extends CanvasPageProps {
   error: Error | null;
-  view:  CanvasView | undefined;
+  view:  ReturnType<typeof useCanvas>[ 'data' ];
 }
 
 interface NoticesProps {

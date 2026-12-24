@@ -29,7 +29,16 @@ export const whyUnseen = async (
   changes: readonly Change[],
   { log, partsOtherThan }: History,
 ): Promise<string | undefined> => {
-  // his hand wins; his words over ones he did not see say so by their mark
+  if (
+    (asked.does === 'change' || asked.does === 'delete') &&
+    asked.was !== undefined
+  ) {
+    const { text = '' } = canvas.get(asked.part) ?? {};
+    const his = asked.does === 'change' ? asked.set.text : null;
+    if (text !== asked.was && text !== (his ?? ''))
+      return `${ asked.part } was changed since: now it says «${ oneLine(text, 80) }»`;
+  }
+  // his hand wins; his words say themselves what they go over
   const saws = sawsOf(canvas, asked, changes);
   if (asked.by === DIMA && saws.every(([ , saw ]) => saw === undefined))
     return undefined;

@@ -150,12 +150,14 @@ const send = (method, params) =>
     ws.send(JSON.stringify({ id: next, method, params }));
   });
 const NUMBER = { '?': 191, ArrowRight: 39, Enter: 13, Escape: 27 };
-const key = async (name) => {
+const key = async (said) => {
+  const isShifted = said.startsWith('⇧');
+  const name = said.replace('⇧', '');
   const text = name === 'Enter' ? '\r' : name.length === 1 ? name : undefined;
   const pressed = {
     code:                  /^[a-z]$/u.test(name) ? `Key${ name.toUpperCase() }` : name,
     key:                   name,
-    modifiers:             name === '?' ? 8 : 0,
+    modifiers:             name === '?' || isShifted ? 8 : 0,
     windowsVirtualKeyCode: NUMBER[ name ] ?? name.toUpperCase().codePointAt(0),
   };
   await send('Input.dispatchKeyEvent', {
@@ -302,7 +304,7 @@ const two = async () => {
   await cell(
     'a question open, the focus on «+»',
     askAndButton,
-    'a',
+    '⇧a',
     (is) => is.path !== '/comment/2',
   );
   check(
@@ -344,21 +346,46 @@ const two = async () => {
 };
 
 const moves = async () => {
-  await open('/b1');
+  // of a box Enter opens its words: only what can hold a part says that it holds none
+  const hollow = await Promise.all(
+    [ 'one', 'two' ].map((text) =>
+      call('/map/edit', {
+        by:   'clio',
+        does: 'add',
+        id:   `hollow-${ text }`,
+        kind: 'section',
+        part: { text: `hollow ${ text }` },
+      }),
+    ),
+  );
+  const [ none, neither ] = hollow.map(({ part }) => part);
+  await open(`/${ none }`);
   await connect();
   const enter = await key('Enter');
-  const on = await key('ArrowRight');
+  js((to) => {
+    history.replaceState({ isInPlace: true }, '', `/canvas/map/${ to }`);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  }, neither);
+  const on = await settled();
   const again = await key('Enter');
   check(
     '«nothing inside» goes as he picks another part, and comes anew for that one',
     enter.note.includes('nothing inside') &&
-      on.picked !== 'b1' &&
+      on.picked === neither &&
       on.note === '' &&
       again.note.includes('nothing inside'),
     enter,
     on,
     again,
   );
+  await open('/b1');
+  const typing = await key('Enter');
+  check(
+    'Enter on a box opens the line of its words, and says nothing',
+    typing.focus === 'textarea' && typing.note === '',
+    typing,
+  );
+  await key('Escape');
 
   await key('c');
   press(placeOf(partOf('b1')));
@@ -407,10 +434,11 @@ const moves = async () => {
       `after «${ name }» by mouse the next Enter is for the picked box, and presses the button no second time`,
       pressed.focus === 'page' &&
         then.view === pressed.view &&
-        then.note.includes('nothing inside'),
+        then.focus === 'textarea',
       pressed,
       then,
     );
+    await key('Escape');
   }
 
   await open('/b2');
@@ -467,7 +495,7 @@ const moves = async () => {
     byKeys,
   );
 
-  await open('/b1');
+  await open(`/${ none }`);
   const said = await key('Enter');
   press(placeOf(`.drawing [href$="/comment/${ number }"]`));
   const went = await settled();

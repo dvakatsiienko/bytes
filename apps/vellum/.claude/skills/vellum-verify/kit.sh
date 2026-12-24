@@ -49,8 +49,8 @@
 #                               what dima says on it, a hostile design board, the boards' pictures, one that is woken and ones that are gone, who has a key and where his view goes, side by side on <port> and the fifteen above, in throwaway repos; about a minute
 #   hand <port>                 what dima's hand does to a drawing: every kind of part dragged and moved by keys, beside an open level, under an
 #                               agent's edits, every bad end of a drag, his words selected, a part deleted, all of it taken back, a new build in a drag, what an
-#                               edit of his leaves as it was, an agent's edit that waits while he holds the part, and every kind made larger and smaller; in
-#                               thirteen parts side by side on <port> and the twelve above, in throwaway repos
+#                               edit of his leaves as it was, an agent's edit that waits while he holds the part, every kind made larger and smaller, what he draws with the tools, and the words he types in a part; in
+#                               twenty parts side by side on <port> and the nineteen above, in throwaway repos
 #   links <port>                the links an agent gets for dima, and an open page older than the server's; its own server
 #   red-anchors                 the planted defects the skill names: is each line still in the code; no server
 #   agents <port>               a `wait` on a job and on a drawing whose server goes away before it heard of the print, and a long list with
@@ -769,19 +769,32 @@ case "${1:-}" in
     port=${2:?port}
     (cd "${app}" && node scripts/page-build.ts --if-stale >/dev/null) || { echo 'kit: the page does not build' >&2; exit 1; }
     runs=()
+    # a browser and a server each: more than eight at once slow each other down, and fill the mac
+    in_turn() { while [ "$(jobs -rp | wc -l)" -ge 8 ]; do sleep 0.2; done; }
     for part in moves beside ends keys order; do
-      timeout 170 node "${kit}/probes/canvas-hand.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
+      in_turn; timeout 170 node "${kit}/probes/canvas-hand.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
     done
     for part in waits long; do
-      timeout 170 node "${kit}/probes/canvas-held.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
+      in_turn; timeout 170 node "${kit}/probes/canvas-held.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
     done
     for part in near far stops; do
-      timeout 170 node "${kit}/probes/canvas-size.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
+      in_turn; timeout 170 node "${kit}/probes/canvas-size.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
     done
-    timeout 170 node "${kit}/probes/canvas-after.mjs" $((port + ${#runs[@]})) & runs+=($!)
-    timeout 170 node "${kit}/probes/canvas-into.mjs" $((port + ${#runs[@]})) & runs+=($!)
-    timeout 170 node "${kit}/probes/canvas-sheet.mjs" $((port + ${#runs[@]})) & runs+=($!)
-    timeout 170 node "${kit}/probes/canvas-seen.mjs" $((port + ${#runs[@]})) & runs+=($!)
+    for part in first strays held over looks; do
+      in_turn; timeout 170 node "${kit}/probes/canvas-tools.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
+    done
+    for part in old meanwhile lost refused; do
+      in_turn; timeout 170 node "${kit}/probes/canvas-typed.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
+    done
+    for part in drawn none lost page; do
+      in_turn; timeout 170 node "${kit}/probes/canvas-arrow.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
+    done
+    in_turn; timeout 170 node "${kit}/probes/canvas-after.mjs" $((port + ${#runs[@]})) & runs+=($!)
+    in_turn; timeout 170 node "${kit}/probes/canvas-new.mjs" $((port + ${#runs[@]})) & runs+=($!)
+    in_turn; timeout 170 node "${kit}/probes/canvas-into.mjs" $((port + ${#runs[@]})) & runs+=($!)
+    in_turn; timeout 170 node "${kit}/probes/canvas-sheet.mjs" $((port + ${#runs[@]})) & runs+=($!)
+    in_turn; timeout 170 node "${kit}/probes/canvas-called.mjs" $((port + ${#runs[@]})) & runs+=($!)
+    in_turn; timeout 170 node "${kit}/probes/canvas-seen.mjs" $((port + ${#runs[@]})) & runs+=($!)
     for run in "${runs[@]}"; do wait "${run}" || fails=1; done
     exit "${fails}"
     ;;
