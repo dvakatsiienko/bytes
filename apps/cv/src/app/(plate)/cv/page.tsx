@@ -67,8 +67,9 @@ export default function CvPage() {
       <div className = 'grid grid-cols-[minmax(0,1fr)_368px] gap-x-[var(--gap)] pt-[40px] tight:pt-[32px] narrow:grid-cols-[minmax(0,1fr)_312px] narrow:pt-[36px] column:block column:pt-[40px]'>
         <div className = 'column:[--air-over:76px]' data-side = 'main'>
           <section>
+            { /* as wide as on the cover, so the same words break in the same places */ }
             <h2 className = 'part-chapter'>Me</h2>
-            <p className = 'mt-[11px] max-w-[536px] text-[18px] leading-[1.5] tight:mt-[10px] tight:max-w-[560px] tight:text-[17px] column:mt-[11px] column:max-w-none column:text-[17px] tablet:max-w-[600px] tablet:text-[18px]'>
+            <p className = 'mt-[11px] max-w-[536px] text-[18px] leading-[1.5] tight:mt-[10px] tight:text-[17px] laptop:max-w-[calc(100cqi-2*var(--side)-2*var(--pad)-var(--gap)-var(--right))] narrow:max-w-[calc((100cqi-2*var(--side)-2*var(--pad)-var(--gap))/2.13)] column:mt-[11px] column:max-w-none column:text-[17px] tablet:max-w-[600px] tablet:text-[18px]'>
               { content.summary }
             </p>
           </section>

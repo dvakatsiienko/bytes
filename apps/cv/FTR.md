@@ -12,6 +12,7 @@
   - given a page longer than the window, when the visitor scrolls, then the bar stays, lower and with round corners, and no line of the page moves by itself
 - ✅ the page keys: «Cover» and «CV»
   - then the key of the open page is down and its number is red; on one column it is a light
+  - given a window from 940 px, when the visitor goes between `1` and `2`, then the name, the role, the status and «Me» stand on the same pixels, «Me» with the same line breaks
 - ✅ theme: the system's on a first visit, then the visitor's own
   - when the visitor presses the switch, then the site changes at once and opens so the next time, with no flash of the other theme
 - ✅ «Get the PDF» gives the CV as two A4 pages
