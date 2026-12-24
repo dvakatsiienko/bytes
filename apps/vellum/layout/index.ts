@@ -5,6 +5,7 @@ export {
   markedId,
   ownMark,
   partLine,
+  quoted,
   restMark,
 } from './part-line.ts';
 export { faultsOf, sayFault } from './check.ts';

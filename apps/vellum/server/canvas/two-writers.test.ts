@@ -8,7 +8,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { markedId } from '../../layout/index.ts';
 import type { CanvasEdit, CanvasPart } from '../../wire/index.ts';
@@ -947,4 +947,63 @@ it('lets a writer move a part again and again once it has seen where a hand put 
   };
   await moves('b3', '[40,60]');
   await moves('b2', '[600,0]');
+});
+
+describe('what dima drew, for the agent he calls', () => {
+  const told = async (from?: string) =>
+    createCanvasStore({ dir: join(root, 'store'), file }).drawnByHim({ from });
+  const saysOf = async (from?: string) =>
+    (await told(from)).lines.map(({ says }) =>
+      says.replaceAll(/~\w+/gu, '').replace(/ at .*? size \S+/u, ''),
+    );
+  const box = (text: string): Asked => ({
+    does: 'add',
+    kind: 'box',
+    part: { text },
+  });
+  const his = (asked: Asked) => by('dima', asked);
+
+  it('tells each part once as it stands now, and none that he drew and threw away or took back', async () => {
+    await his(box('first'));
+    await his(box('second'));
+    await his(box('third'));
+    await his(undo);
+    await his({ does: 'delete', part: 'b5' });
+    await his(say('b1', 'he said'));
+    await his({ at: [ 40, 0 ], does: 'move', part: 'b1' });
+    await by('clio', say('b2', 'an agent said', mark('b2').saw));
+    await by('clio', say('b4', 'and here', mark('b4').saw));
+    expect(await saysOf()).toEqual([
+      'new: b4 "and here"',
+      'reworded, moved: b1 pinned "he said"',
+    ]);
+  });
+
+  it('tells only what came since the last call, and nothing once he put it back', async () => {
+    const { id } = await his(say('b1', 'he said'));
+    expect(await told(id)).toMatchObject({ lines: [], parts: 0 });
+    await his({ at: [ 40, 0 ], does: 'move', part: 'b2' });
+    expect((await told(id)).parts).toBe(1);
+    await his({ at: [ 600, 0 ], does: 'move', part: 'b2' });
+    expect((await told(id)).parts).toBe(0);
+    await his({ does: 'delete', part: 'b2' });
+    await his(undo);
+    expect((await told(id)).parts).toBe(0);
+    await his(redo);
+    expect(await saysOf(id)).toEqual([ 'gone: b2 "two"', 'gone: a1 "asks"' ]);
+  });
+
+  it('counts nothing for what stands in a section he sizes by its left side, nor each part of one he threw away', async () => {
+    const { id } = await his({
+      does: 'resize',
+      part: 's2',
+      side: 'w',
+      size: [ 500, 200 ],
+    });
+    expect(await saysOf()).toEqual([
+      'moved, made another size: s2 pinned "a section"',
+    ]);
+    await his({ does: 'delete', part: 's2' });
+    expect(await saysOf(id)).toEqual([ 'gone: s2 "a section"' ]);
+  });
 });

@@ -86,7 +86,7 @@ export const partLine = (
 };
 
 /** on one line for whoever reads it: json leaves two signs that end a line as they are */
-const quoted = (words: string) =>
+export const quoted = (words: string) =>
   JSON.stringify(words).replaceAll(
     /[\p{Zl}\p{Zp}]/gu,
     (sign) => `\\u${ sign.charCodeAt(0).toString(16) }`,

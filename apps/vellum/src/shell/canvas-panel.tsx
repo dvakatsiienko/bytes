@@ -40,6 +40,7 @@ export const CanvasPanel = (props: CanvasPanelProps) => {
         isServerGone = { props.isServerGone }
         listens = { props.listens }
         unsent = { props.unsent }
+        unsentDrawn = { props.unsentDrawn }
       />
     </div>
   );
@@ -49,7 +50,7 @@ export const CanvasPanel = (props: CanvasPanelProps) => {
 const CallBar = (
   props: Pick<
     CanvasPanelProps,
-    'arrival' | 'home' | 'isServerGone' | 'listens' | 'unsent'
+    'arrival' | 'home' | 'isServerGone' | 'listens' | 'unsent' | 'unsentDrawn'
   >,
 ) => {
   const { comments, name } = props.home;
@@ -57,12 +58,21 @@ const CallBar = (
   const worded = useUntickedWords(props.home);
   const hintId = useId();
   const hint =
-    'wakes the agent that listens, with all you said since the last call; any agent can read it without';
+    'wakes the agent that listens, with all you said and drew since the last call; any agent can read it without';
 
   const arrivedJSX = (() => {
     const { arrival } = props;
-    if (arrival?.is === 'new')
-      return `${ arrival.comments } new, any agent can read ${ arrival.comments === 1 ? 'it' : 'them' }${ props.listens === 'yes' ? ', and one listens now' : '' }`;
+    if (arrival?.is === 'new') {
+      const { comments: said, drawn = 0 } = arrival;
+      const news = [
+        ...(drawn > 0
+          ? [ `${ drawn } ${ drawn === 1 ? 'part' : 'parts' } drawn or changed` ]
+          : []),
+        ...(said > 0 ? [ `${ said }${ drawn > 0 ? ' said' : '' }` ] : []),
+      ].join(', ');
+
+      return `${ news } new, any agent can read ${ said + drawn === 1 ? 'it' : 'them' }${ props.listens === 'yes' ? ', and one listens now' : '' }`;
+    }
     if (arrival)
       return (
         <Arrival
@@ -116,7 +126,7 @@ const CallBar = (
       <Button
         aria-describedby = { hintId }
         className = 'key h-10 rounded-xl px-4 text-foreground'
-        disabled = { props.unsent === 0 }
+        disabled = { props.unsent === 0 && !props.unsentDrawn }
         title = { hint }
         variant = 'ghost'
         onClick = { () => pressSend(name, 'call an agent') }>
@@ -131,7 +141,7 @@ const CallBar = (
 
 interface CanvasPanelProps extends Pick<
   CanvasView,
-  'arrival' | 'listens' | 'unsent'
+  'arrival' | 'listens' | 'unsent' | 'unsentDrawn'
 > {
   home:           CommentHome;
   isServerGone:   boolean;

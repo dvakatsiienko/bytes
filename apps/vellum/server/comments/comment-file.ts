@@ -186,20 +186,25 @@ export const readComments = async (
   return { broken, comments: shown };
 };
 
-/** all dima said since the last handover goes with this one; false when there is nothing */
-export const sendComments = async (path: string, handover: string) => {
+/** all dima said since the last handover goes with this one, and on a canvas what he drew; with nothing new there is none */
+export const sendComments = async (
+  path: string,
+  handover: string,
+  drawn?: Extract<CommentLine, { kind: 'sent' }>[ 'drawn' ],
+) => {
   const { comments } = await readLog(path);
   const numbers = unsentOf(comments);
   const done = [ ...comments.values() ].flatMap(({ isDoneNews, number }) =>
     isDoneNews ? [ number ] : [],
   );
-  if (numbers.length + done.length === 0) return;
+  if (numbers.length + done.length === 0 && !drawn) return;
   await appendLines(path, [
     withTwins(comments, {
       at:       new Date().toISOString(),
       author:   DIMA,
       comments: numbers,
       done,
+      ...(drawn && { drawn }),
       handover,
       id:       randomUUID(),
       kind:     'sent',

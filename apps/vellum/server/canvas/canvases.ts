@@ -48,6 +48,7 @@ export const openCanvases = ({
         join(dirOf(repo, name), 'comments.jsonl'),
         () => store.read(),
         (id) => store.onceThere(id),
+        (between) => store.drawnByHim(between),
       ),
       name,
       picturesDir: join(dirOf(repo, name), 'boards'),

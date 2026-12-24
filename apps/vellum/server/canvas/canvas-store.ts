@@ -27,6 +27,7 @@ import { createTurns } from '../turns.ts';
 import { besideOf, swapIf } from '../write-whole.ts';
 import { readCanvas, textOf } from './canvas-file.ts';
 import type { CanvasRead } from './canvas-file.ts';
+import { drawnBetween } from './drawn-by-him.ts';
 import {
   givenBut,
   logDone,
@@ -414,6 +415,22 @@ export const createCanvasStore = ({
         return numberOf(id) <= (given[ kindOf(id) ] ?? 0)
           ? { at: [ 0, 0 ], size: [ 0, 0 ], text: '' }
           : undefined;
+      }),
+    /** what dima drew after one edit of his, up to another */
+    drawnByHim: (between: {
+      from?: string | undefined;
+      to?:   string | undefined;
+    }) =>
+      inTurn(async () => {
+        const { drawnAbove, edits } = await readEdits(log);
+        const read = await look();
+        const canvas = 'canvas' in read ? read.canvas : undefined;
+
+        return drawnBetween(
+          edits,
+          { canvas, drawing: drawingOf(canvas ?? new Map(), drawnAbove) },
+          between,
+        );
       }),
     /** puts a kept drawing into the file; what stood there is kept, so this can be taken back too */
     giveBack: (name: string): Promise<GivenBack> =>

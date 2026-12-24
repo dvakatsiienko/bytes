@@ -89,6 +89,8 @@ export const commentLine = z.discriminatedUnion('kind', [
     ...by,
     comments: some,
     done:     some,
+    /** on a canvas, his edits it tells of: after `from`, up to `to` */
+    drawn:    z.object({ from: z.string().optional(), to: z.string() }).optional(),
     handover: z.string(),
     kind:     z.literal('sent'),
   }),

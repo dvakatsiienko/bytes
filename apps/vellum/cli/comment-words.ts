@@ -179,7 +179,7 @@ EOF`;
 
 /** the comments a handover brought its agent, under its answers, an item each */
 export const describeHandedOver = (
-  { answered = [], comments, resolved }: HandedOver,
+  { answered = [], comments, drawn = [], resolved }: HandedOver,
   call: string,
   reader = 'designer',
   changed = 'the boards',
@@ -191,6 +191,9 @@ export const describeHandedOver = (
     );
 
   return [
+    ...(drawn.length > 0
+      ? [ 'dima drew, each as it stands now:', ...drawn ]
+      : []),
     ...(comments.length > 0
       ? [
           `${ comments.length } ${ comments.length === 1 ? 'comment' : 'comments' }:`,

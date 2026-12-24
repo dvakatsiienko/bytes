@@ -297,6 +297,36 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
   await list();
   expect(await view()).toMatchObject({ arrival: { is: 'read' }, unsent: 1 });
 
+  // what he drew goes with a call too, to each agent that waits, and a call with nothing new is none
+  await call(canvasApi('said', 'edit'), {
+    at:   [ 80, 400 ],
+    by:   'dima',
+    does: 'move',
+    id:   'his-1',
+    part: 'b1',
+  });
+  expect(await view()).toMatchObject({
+    arrival:     { drawn: 1, is: 'new' },
+    unsentDrawn: 1,
+  });
+  await call(canvasApi('said', 'send'), { key: 'drawn' });
+  await call(canvasApi('said', 'send'), { key: 'nothing new' });
+  const known = (await handovers()).all.filter((one) => one !== 'drawn');
+  expect(known).not.toContain('nothing new');
+
+  for (const agent of [ 'clio', 'codie' ])
+    expect(
+      (await call(canvasApi('said', 'handovers'), { by: agent, known })).said,
+    ).toMatchObject({
+      fresh: [{ drawn: [ expect.stringMatching(/^moved: b1~/u) ] }],
+    });
+  expect(await view()).toMatchObject({
+    arrival:     { is: 'called' },
+    unsentDrawn: 0,
+  });
+  await call(canvasApi('said', 'printed'), { by: 'clio', handover: 'drawn' });
+  expect((await view()).arrival).toMatchObject({ is: 'read' });
+
   // he typed on a part an agent took away meanwhile: that is kept, and a number that never was stops nothing else
   await edit({ does: 'delete', part: 'b2' });
   expect(

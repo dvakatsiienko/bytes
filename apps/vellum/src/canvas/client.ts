@@ -55,7 +55,7 @@ export const useCanvas = (name: string) => {
   return useQuery({
     ...canvasOptions(name),
     select: (view) => {
-      const { comments, count } = commentsInForce(
+      const { comments, count, isSending } = commentsInForce(
         view.comments,
         view.unsent,
         outbox,
@@ -65,8 +65,9 @@ export const useCanvas = (name: string) => {
       return {
         ...view,
         comments,
-        parts:  partsInForce(view.parts, outbox, canvasHome(name)),
-        unsent: count,
+        parts:       partsInForce(view.parts, outbox, canvasHome(name)),
+        unsent:      count,
+        unsentDrawn: isSending ? 0 : view.unsentDrawn,
       };
     },
     refetchInterval: ({ state }) =>

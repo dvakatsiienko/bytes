@@ -57,13 +57,13 @@ export const commentsInForce = (
   outbox: Presses,
   home: string,
 ) => {
-  const { count, view } = layAll(
+  const { count, isSending, view } = layAll(
     { comments: [ ...comments ], name: home },
     unsent,
     outbox,
   );
 
-  return { comments: view.comments, count };
+  return { comments: view.comments, count, isSending };
 };
 
 /** the parts of a canvas with every edit of his in them */
@@ -125,7 +125,10 @@ export const landedIn = <View extends Kept>(view: View, press: Press): View => {
     ...('parts' in view ? { parts: partsWith(view.parts, [ press ]) } : {}),
     ...('unsentComments' in view
       ? { unsentComments: countAfter(view, view.unsentComments, now) }
-      : { unsent: countAfter(view, view.unsent as number, now) }),
+      : {
+          unsent: countAfter(view, view.unsent as number, now),
+          ...(now.isSent && { unsentDrawn: 0 }),
+        }),
   };
 };
 

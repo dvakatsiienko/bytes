@@ -268,6 +268,7 @@ const Desk = (props: DeskProps) => {
               listens = { view?.listens ?? 'unknown' }
               openComment = { openComment }
               unsent = { view?.unsent ?? 0 }
+              unsentDrawn = { view?.unsentDrawn ?? 0 }
               withResolved = { withResolved }
               write = { write }
               writingNow = { writingNow }
