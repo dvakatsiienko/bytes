@@ -40,7 +40,7 @@ export AGENT_BROWSER_SESSION=sketchbook-run
 agent-browser set viewport 1280 800
 agent-browser open http://localhost:<port>
 agent-browser wait --load load
-agent-browser get url              # "/" with a live proto; /bench/cv-design when nothing is live
+agent-browser get url              # "/" with a live proto; the first bench lane, or the first page, when nothing is live
 agent-browser snapshot -i          # nav: bench lanes, «pages» archive links, theme button; then the proto
 agent-browser open http://localhost:<port>/pages/002-memory-visualization   # any archive, by folder name
 agent-browser screenshot <path>.png

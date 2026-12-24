@@ -1,14 +1,5 @@
-# CV
+# cv
 
-Built with the following technology stack:
+Dima's public CV: a cover at `/`, the CV at `/cv`, and the same words as a PDF.
 
-### UI
-
-- Next.js
-- TypeScript
-- Tailwind
-- Chadcn UI
-
-### DevOps
-
-- Vercel
+Next.js, static; Tailwind; TypeScript; on Vercel. How it is made: [AGENTS.md](AGENTS.md).

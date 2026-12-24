@@ -2,12 +2,14 @@ import {
   isArrow,
   isLevel,
   isPlaced,
+  jsonOf,
   kindOf,
-  KINDS,
+  numberOf,
   partId,
   partShapes,
+  slipOf,
 } from '../../wire/index.ts';
-import type { Kind, CanvasPart as Part } from '../../wire/index.ts';
+import type { Canvas, CanvasPart as Part } from '../../wire/index.ts';
 
 /**
  * A canvas as the text of its file: one part a line, in id order, and the
@@ -34,17 +36,6 @@ export const textOf = (canvas: Canvas) =>
     '}',
     '',
   ].join('\n');
-
-/** one part as its line has it: the same part is the same text, whoever wrote it */
-export const jsonOf = (id: string, part: Part) => {
-  const fields = Object.entries(partShapes[ kindOf(id) ].parse(part)).filter(
-    ([ , value ]) => value !== undefined,
-  );
-
-  return JSON.stringify(
-    Object.fromEntries(fields.toSorted(([ a ], [ b ]) => (a < b ? -1 : 1))),
-  );
-};
 
 /** what a file holds; a broken one is named by its first wrong place */
 export const readCanvas = (text: string): CanvasRead => {
@@ -154,14 +145,6 @@ const nestingSlip = (canvas: Canvas, id: string, part: Part) => {
   return undefined;
 };
 
-/** the first thing wrong with a part, in words */
-export const slipOf = ({ issues }: Slip) => {
-  const [ issue ] = issues;
-  const field = issue?.path.join(' ');
-
-  return `${ field ? `${ field }: ` : '' }${ issue?.message ?? 'is no part' }`;
-};
-
 /** the keys of the outer object with their lines, doubles and all; the text is known to be json */
 const keysOf = (text: string) => {
   const keys: { key: string; line: number }[] = [];
@@ -187,10 +170,6 @@ const keysOf = (text: string) => {
   return keys;
 };
 
-export const letterOf = (kind: Kind) =>
-  Object.entries(KINDS).find(([ , one ]) => one === kind)?.[ 0 ] ?? '';
-export const numberOf = (id: string) => Number(id.slice(1));
-
 const byId = (a: string, b: string) =>
   a.slice(0, 1) === b.slice(0, 1) ? numberOf(a) - numberOf(b) : a < b ? -1 : 1;
 
@@ -200,8 +179,6 @@ const broken = (why: string): CanvasRead => ({
   why: why.replaceAll(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, ' ').slice(0, 300),
 });
 
-export type Canvas = ReadonlyMap<string, Part>;
-
 export type CanvasRead =
   | { canvas: Canvas; is: 'good' }
   /** somebody may be writing it this moment */
@@ -209,7 +186,3 @@ export type CanvasRead =
   | { is: 'broken'; why: string }
   /** shown as far as it can be read, and never written */
   | { canvas: Canvas | undefined; is: 'newer'; version: number };
-
-interface Slip {
-  issues: readonly { message: string; path: readonly PropertyKey[] }[];
-}

@@ -114,6 +114,8 @@ export type {
   SendInput,
 } from './messages.ts';
 export { oneLine } from './one-line.ts';
+export { jsonOf, letterOf, numberOf, slipOf } from './part-text.ts';
+export type { Canvas } from './part-text.ts';
 export {
   kindOfPicture,
   kindOfType,
@@ -136,6 +138,8 @@ export type {
 export type { PictureView } from './links.ts';
 export {
   canvasEdit,
+  MARK_LETTERS,
+  readMarked,
   canvasName,
   canvasPart,
   DRAWN_IN_BOARD,

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      // a preview shows the switch of the record's tries, the public site does not: one build is never the other's
+      "env": ["VERCEL_ENV"],
+    },
+  },
+}

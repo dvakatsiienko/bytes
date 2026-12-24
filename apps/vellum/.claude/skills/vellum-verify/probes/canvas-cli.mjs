@@ -5,7 +5,13 @@
  * that dies with the edit in the log; 20 commands with no server up. All in its own temp folder. Exit 1 on a miss.
  */
 import { execFile } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { createServer, request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -123,7 +129,7 @@ try {
     longest <= 60 &&
       said.every(
         ({ code, out }) =>
-          code === 0 && /^[a-z]\d+ .*edit [a-z0-9]+$/u.test(out),
+          code === 0 && /^[a-z]\d+(?:~[0-9a-z]+)? .*edit [a-z0-9]+$/u.test(out),
       ) &&
       parts().length === 13,
     said,
@@ -212,6 +218,71 @@ try {
     first,
     second,
   );
+
+  // two agents on one part, a mark, an undo of each one's own, and a merge that left the file broken
+  const as = (who, ...args) => vellum([ 'canvas', 'map', ...args, '--as', who ]);
+  const seenAt = ({ out }, id) =>
+    new RegExp(`^${ id }~[0-9a-z]+`, 'mu').exec(out)?.[ 0 ] ?? 'none';
+  const listed = seenAt(await vellum([ 'canvas', 'map' ]), 'b1');
+  const old = parts().find(([ id ]) => id === 'b1')[ 1 ].text;
+  const wordsNow = () => parts().find(([ id ]) => id === 'b1')[ 1 ].text;
+  await as('clio', 'change', listed, 'clio was here');
+  const unseen = await as('codie', 'change', listed, 'codie too');
+  const bare = await as('codie', 'change', 'b1', 'codie too');
+  const next = /b1~[0-9a-z]+/u.exec(bare.err)?.[ 0 ] ?? 'none';
+  const landed = await as('codie', 'change', next, 'codie saw it');
+  const stopped = await as('clio', 'undo');
+  const taken = await as('codie', 'undo');
+  const wordsBack = wordsNow();
+  const again = await as('codie', 'redo');
+  check(
+    'an id with its mark: the second agent is refused with today’s words and the mark to send next, and each takes back its own',
+    listed !== 'none' &&
+      [ unseen, bare ].every(
+        ({ code, err }) =>
+          code === 1 &&
+          err.includes('by clio') &&
+          err.includes('"clio was here"'),
+      ) &&
+      landed.code === 0 &&
+      stopped.code === 1 &&
+      stopped.err.includes('b1 was changed since') &&
+      taken.code === 0 &&
+      wordsBack === 'clio was here' &&
+      again.code === 0 &&
+      wordsNow() === 'codie saw it',
+    [ listed, old, unseen, bare, landed, stopped, taken, wordsBack, again ],
+  );
+  const whole = readFileSync(file, 'utf8');
+  writeFileSync(file, `<<<<<<< HEAD\n${ whole }`);
+  const given = as('clio', 'add', 'text', '0,1200', 'after the merge');
+  const never = as('clio', 'add', 'text', '0,1300', 'never', '--edit', 'nevr2');
+  await rest(3000);
+  writeFileSync(file, whole);
+  const mended = await Promise.all([ given, never ]);
+  writeFileSync(file, '');
+  const began = Date.now();
+  const notNow = await as('clio', 'delete', 'b1', '--edit', 'late22');
+  const waited = Date.now() - began;
+  writeFileSync(file, whole);
+  await vellum([ 'canvas', 'map' ]);
+  const isKept = wordsNow() === 'codie saw it';
+  check(
+    `a file a merge left broken: the edit lands once it is mended, in once; one that stays so is «not now» after ${ (waited / 1000).toFixed(1) } s, exit 4, and nothing of it lands later`,
+    mended.every(
+      ({ code, err }) => code === 0 && err.includes('trying again'),
+    ) &&
+      notNow.code === 4 &&
+      notNow.out.startsWith('not now, edit late22') &&
+      waited > 9000 &&
+      waited < 14_000 &&
+      isKept,
+    mended,
+    notNow,
+    waited,
+  );
+  // both landed on the mended file, and that one is put back
+  writeFileSync(file, whole);
 
   // what a verb can't use is said and nothing is sent
   const before = readFileSync(file, 'utf8');

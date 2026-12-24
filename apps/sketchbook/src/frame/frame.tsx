@@ -151,6 +151,10 @@ const indexRoute = createRoute({
     if (!proto && laneList[ 0 ]) {
       throw redirect({ params: { lane: laneList[ 0 ] }, to: '/bench/$lane' });
     }
+
+    if (!proto && pageList[ 0 ]) {
+      throw redirect({ params: { page: pageList[ 0 ] }, to: '/pages/$page' });
+    }
   },
   component:      VariantView,
   getParentRoute: () => rootRoute,

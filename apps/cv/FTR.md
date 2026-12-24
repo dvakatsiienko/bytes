@@ -5,44 +5,99 @@
 - makes: lines name what a feature leaves behind — a file, a take, a clipboard item
 - decision: lines record a choice and its reason
 
-📌 basic shape on purpose: the redesign rewrites this map.
+## every page — the plate and its bar
 
-## every page — the browser frame
+- ✅ one plate holds every page, and one bar over them
+  - given any width from 360 px up, light or dark, then nothing is cut and nothing scrolls sideways
+  - given a page longer than the window, when the visitor scrolls, then the bar stays, lower and with round corners, and no line of the page moves by itself
+- ✅ the page keys: «Cover» and «CV»
+  - then the key of the open page is down and its number is red; on one column it is a light
+- ✅ theme: the system's on a first visit, then the visitor's own
+  - when the visitor presses the switch, then the site changes at once and opens so the next time, with no flash of the other theme
+- ✅ «Get the PDF» gives the CV as two A4 pages
+  - makes: `dima-vakatsiienko-cv.pdf` in the visitor's downloads
+  - given a hiring program reads the file, then every word of the CV comes out in order with its spaces, and each job keeps its title and dates
+  - then the file is light and flat, tagged, and titled with his name and role
+  - decision: the section numbers and the second «Experience» title are drawn as shapes, and all jobs are read in one piece after the skills; a program that saw «02 Experience» found no job at all (three free parsers on this mac, 24 Dec)
+- ✅ hotkeys: `1` the cover, `2` the CV, `←` `→` the apps, `T` light and dark, `G` the PDF, `E` copies the email
+  - when a key is pressed, then its control goes down and does what a click on it does, and nothing more
+  - given the visitor types, holds ⌘, ctrl, alt or shift, or the key repeats, then nothing happens; a Ukrainian layout works, since a key goes by its place
+  - given the CV is open, then `E` turns the envelope beside the email into a tick for 1.8 s
+- ✅ `?` lists the hotkeys, with a switch that turns them all off
+  - given they are off, then no key does anything, also on the next visit, and «Hotkeys» in the bar, seen when Tab reaches it, opens the list again
+  - decision: the bar is drawn without that button, so it shows on keyboard focus alone (codie, dima sees it at the look)
+- ✅ what slides does it once, in 200 ms at most: the needle, an app's words, a knob, the copied tick
+  - given a page load, then the status light comes on, and on the cover the ticks of the years count up, once; a walk between the pages repeats nothing
+  - given the system asks for less motion, then nothing slides, counts or draws itself
+  - decision: motion.dev does all of it; a key's press and the bar under a scroll are css, since they must answer before a script and without one
+- ✅ a screen reader hears each page in the order it reads: the name, who he is, the work, then the rest
+  - then every picture that says something has its words, and what only decorates is silent
+- ✅ in a system's high-contrast mode a line draws each part, and the open page and app are underlined
+- ✅ a link sent in a chat shows its own picture: his name, his role, the glass
 
-- ⬜ the browser frame holds every page
-  - when anyone opens any route
-  - then the page sits inside a window with three dots, a «cv · cover» tab bar and a theme toggle, and scrolls inside that window
-- ⬜ the «cv · cover» tabs mark the open page
-  - when the visitor clicks «cover»
-  - then `/cover` opens and «cover» is the highlighted tab
-- ⬜ theme: light, dark, system
-  - when the visitor clicks the moon in the header
-  - then the site turns dark and stays dark on the next visit
+## / — the cover
 
-## / — cv
+- ✅ who he is in one screen
+  - given a window of 1280 × 720 or larger, then the name, the role, the status, Me, Mission, the display, the years and the addresses all show without a scroll
+- ✅ the display shows four apps, one at a time
+  - when the visitor presses a name on the ruler or an arrow key under the glass
+  - then the needle stands at that app, its track is brighter, and its name, line and tools show
+  - given an app with no public page, then «Private» stands cut into the plate in the place of «Open»
+  - given no javascript, then the arrow keys are not drawn
+  - decision: speak is first (dima, 23 Dec)
+- ✅ the record under the glass is lit by a lamp that goes with the needle
+  - when another app opens, then the light sweeps past that app's place once and comes to rest at it
+  - given the visitor asks for less motion or less data, then the still record stays and nothing more is loaded
+  - given the browser has no graphics for it, or takes them away, then the still record is there, never an empty glass
+  - decision: true 3D is tried first, then recorded pictures of it, then the still one (dima, 23 Dec, W122); his pick is open
+- ✅ on a preview, a small switch in the corner shows the record's three looks and two lights
+  - then each look says how fast the page is with it, and the pick lasts until the tab closes
+  - given his public address, then the switch is not there
+- ✅ the years count themselves
+  - then a year with a tool counts only once it has fully passed, by Kyiv's day, and the place says UTC+2 in winter and UTC+3 in summer
+  - decision: full years only (dima, 23 Dec)
+- ✅ an address opens on a press and copies by its small button
+  - makes: the address on the clipboard
+  - given the browser copied, then a tick shows for 1.8 s; given it refused, then a cross for 4 s and the address is selected
+- ✅ the printed cover is light and flat, with no bar and no display
 
-- ⬜ the «brief» block
-  - then it lists name, email, location, links (github, linkedin, telegram), role and languages, with the photo on the right from the `sm` width up
-- ⬜ «tools I use»
-  - then eleven groups show their tools as icon chips: core, style, state, network, components, UX · motion, auth, db, AI, bundlers, LLM
-- ⬜ «portfolio»
-  - then each job shows its dates, employer link, role and a short story, newest first
+## /cv — the CV
 
-## /cover — cover
+- ✅ the whole CV on one plate, every word from the content file
+  - given a wide window, then the jobs stand left and the facts, skills, strengths, first jobs and schools right; under 940 px they are one column, the jobs first
+  - given a screen reader, then Experience is one piece and the right column comes after it
+  - decision: one client's name stays off the site until dima says so, so that line differs from the board
+- ✅ a job says who, what and when in its first line
+  - then the running job's dates are cut into the plate with a light on, and past ones are not
+- ✅ a tool's badge carries the light of its kind, eight kinds and a grey one
+- ✅ a link in the CV opens beside it, so the CV stays open
+  - decision: on one column a link inside a text is 29 px high, not 42: taller ones would take each other's press
+- ✅ a print from the browser is light, with no bar, and no job and no school is torn between two sheets
 
-- ⬜ the cover letter counts its years
-  - when anyone opens `/cover`
-  - then the years of experience (total, react, next.js, typescript, tailwind) count the full years since each start date in dima's career note, refreshed daily
-- ⬜ «see more tools I use» jumps to the tools
-  - when the visitor clicks the link
-  - then `/` opens scrolled to «tools I use»
-- ⬜ the contact line links email, linkedin and telegram
+## any other address
 
-## every route — not found
-
-- ⬜ an unknown path shows «Not Found» inside the frame
+- ✅ a page that says nothing is here, and leads to the cover
+  - then the glass shows 404, its needle parked past the last track, and the answer's code is 404
+- ✅ the old `/cover` leads to `/` for good
 
 ## scripts
 
+- ✅ `bun run content:write` makes the site's words anew
+  - makes: `src/content.ts`, from dima's private cv source and the start dates in his career note
+  - given a comment in the source calls a job a draft, then that job carries the draft mark or nothing is written
+  - given a field in either file that the script's list does not hold, then nothing is written and the field is named
+  - given a job marked as a draft, then it passes only in the very words dima picked on a board; one changed word stops the script by name
+  - given a name the source keeps off the site, then the site's own words stand in its place
+  - decision: bytes is public and the source is private, so the script holds a list of what may pass, never of what may not
+- ✅ `bun run content:check` turns red when a word was forgotten
+  - given a word changed in the source and not here, an unlisted field in `src/content.ts`, or a hidden name anywhere in the repo, then it exits 1 and says which
+  - given a machine without the source, then it says so and passes
+- ✅ `bun run paper:write` prints the PDF and draws the link's picture anew
+  - makes: `public/dima-vakatsiienko-cv.pdf` and `src/app/opengraph-image.png`, 1200 × 630, by Chrome from pages only `next dev` has
+  - given a page fails, or a word stands past its sheet, then the last good file stays
+- ✅ `bun run paper:check` reads the PDF back, before a push too
+  - given a changed word, a year that passed, summer time, a lost link, or a colour, a logo or a line that moved, then it exits 1 and says which
+  - then it names the next day the PDF will differ from the site by itself: a year that passes or the clock change
+  - given ci, then a test is red when the words or the file are not those of the last print
 - ⬜ `bun run dev:analyze` opens next's bundle analyzer
 - ⬜ `bun run dev:vc` runs the site under `vercel dev`
