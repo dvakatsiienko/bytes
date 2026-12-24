@@ -350,7 +350,6 @@
     }
 
     & button {
-      position: relative;
       display: inline-flex;
       flex: none;
       align-items: center;
@@ -426,6 +425,7 @@
     }
 
     & button {
+      position: relative;
       width: 42px;
       height: 42px;
       margin: 0;
