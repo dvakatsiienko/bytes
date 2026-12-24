@@ -5,7 +5,7 @@
  * none ran. All in its own temp folder. Exit 1 on a miss.
  */
 import { execFile, spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -171,6 +171,14 @@ try {
   await until(
     () => first.out,
     (out) => out.includes('after the server died'),
+  );
+  // a `wait` marks just after it prints; one that dies in between is told again, on purpose
+  await until(
+    () =>
+      readFileSync(join(root, 'data/canvases/frame/map/comments.jsonl'), 'utf8')
+        .split('\n')
+        .some((line) => line.includes('"printed"') && line.includes('press-2')),
+    Boolean,
   );
   first.child.kill('SIGKILL');
   await says('6', { part: 's1' }, 'while nobody waited');
