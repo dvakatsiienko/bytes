@@ -69,7 +69,7 @@
 - ✅ a job says who, what and when in its first line
   - then the running job's dates are cut into the plate with a light on, and past ones are not
 - ✅ a tool's badge carries the light of its kind, eight kinds and a grey one
-- ✅ a link in the CV opens beside it, so the CV stays open
+- ✅ a link to another site opens in a new tab, on the cover too, so the CV stays open
   - decision: on one column a link inside a text is 29 px high, not 42: taller ones would take each other's press
 - ✅ a print from the browser is light, with no bar, and no job and no school is torn between two sheets
 

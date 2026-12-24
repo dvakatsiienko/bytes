@@ -74,6 +74,10 @@ export const Keys = (props: { shows: 'asks' | 'canvas' | 'comments' }) => {
                 </Kbd>
               </dt>
               <dd>send now, or hold the tick</dd>
+              <dt>
+                <Kbd>s</Kbd>
+              </dt>
+              <dd>show or hide the settled asks</dd>
             </>
           ) : null }
           { props.shows === 'comments' ? (

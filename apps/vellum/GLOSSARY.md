@@ -68,6 +68,10 @@ _Avoid_: submit, confirm, approve
 An answer the designer has and dima unticked, changed or reopened. It waits like a ready ask, and the designer is told once; ticked again unchanged, or his old pick brought back, it stands as it was and nothing is told. A comment is taken back when dima removes it before any agent answered; an agent that read it is told.
 _Avoid_: revoked, cancelled
 
+**Settled**:
+An ask that is done with: the designer has dima's answer as it stands, and nothing about it waits for him or for a new pin. The list leaves settled asks out until he turns them on.
+_Avoid_: processed, stale, archived, resolved (that is a comment)
+
 **You decide**:
 A choice every ask has beside its options: dima leaves the pick to the designer. With a note and no option it is his own answer, and the designer reads it as that. It is stored as a field of its own, never as an option's words.
 _Avoid_: skip, no answer

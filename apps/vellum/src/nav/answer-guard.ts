@@ -181,8 +181,8 @@ export const guardAnswers = () => {
   );
 };
 
-/** what a key out of a board may do: comment, step, the panel, the keys */
-export const MOVES = /^[cjkp?]$/u;
+/** what a key out of a board may do: comment, step, the panel, the settled asks, the keys */
+export const MOVES = /^[cjkps?]$/u;
 const REST_MS = 1000;
 const canLeave = ({ isComposing, key, shiftKey }: KeyboardEvent) =>
   !isComposing &&
