@@ -64,7 +64,13 @@ const TOOLS = [
   [ 'box', 'r', 'b' ],
   [ 'circle', 'o', 'c' ],
   [ 'section', 's', 's' ],
+  [ 'text', 't', 't' ],
 ];
+/** the line of the new shape is open: his words, and Esc keeps them */
+const say = async (words) => {
+  if (words) await hand.type(words);
+  await tap('Escape');
+};
 const newIn = (was, is) => Object.keys(is).filter((one) => !(one in was));
 
 const first = async () => {
@@ -89,6 +95,7 @@ const first = async () => {
     await hand.go([ at[ 0 ] + 203, at[ 1 ] + 122 ]);
     const mid = await drawnNow();
     await hand.up();
+    await say(`a ${ name }`);
     const after = await settled();
     const is = await filed();
     const [ made, ...more ] = newIn(was, is);
@@ -98,7 +105,9 @@ const first = async () => {
         more.length === 0 &&
         made?.startsWith(sign) &&
         near(mid, [ ...at, 203, 122 ], 5) &&
-        near(after.parts[ made ], [ ...at, 203, 122 ], 5) &&
+        // a text is as high as its lines
+        near(after.parts[ made ], [ ...at, 203, name === 'text' ? 40 : 122 ], 5) &&
+        is[ made ].text === `a ${ name }` &&
         after.view === view &&
         after.path === `/${ made }` &&
         hisEdits() === count + 1 &&
@@ -113,6 +122,7 @@ const first = async () => {
     const count = hisEdits();
     await tap(letter);
     await tap('Enter');
+    await say(name === 'box' ? '' : `keys ${ name }`);
     const after = await settled();
     const is = await filed();
     const [ made, ...more ] = newIn(was, is);
@@ -139,9 +149,18 @@ const first = async () => {
       { after, covered, made, more },
     );
   }
+  const [ many, edits ] = [ Object.keys(await filed()).length, hisEdits() ];
+  await tap('t');
+  await tap('Enter');
+  await say('');
+  await settled();
+  check(
+    'a text left with no words was never there',
+    Object.keys(await filed()).length === many && hisEdits() === edits,
+  );
   const counts = [];
 
-  for (let left = 6; left > 0; left -= 1) {
+  for (let left = 8; left > 0; left -= 1) {
     await tap('z', COMMAND);
     const now = await settled();
     counts.push([ Object.keys(await filed()).length, now.path ]);
@@ -149,7 +168,7 @@ const first = async () => {
   const end = await hand.js(() => document.querySelector('main').innerText);
   check(
     'one ⌘Z each takes a shape back whole, and what is gone is picked no more',
-    counts.map(([ count ]) => count).join() === '5,4,3,2,1,0' &&
+    counts.map(([ count ]) => count).join() === '7,6,5,4,3,2,1,0' &&
       !end.includes('there is no'),
     { counts, end },
   );

@@ -1,0 +1,58 @@
+import type { PointerEvent } from 'react';
+
+import type { Kind } from '../../wire/index.ts';
+import type { Shown } from '@/canvas/view.ts';
+
+/** what a press on the drawing is on, and what is kept of it until its release */
+
+/** the part or the arrow under a press; none on the bare desk */
+export const idAt = (target: EventTarget) => {
+  if (
+    !(target instanceof Element) ||
+    !target.closest('.react-flow__renderer') ||
+    target.closest('[data-bubble]')
+  )
+    return ELSEWHERE;
+
+  return target.closest<HTMLElement>('[data-id]')?.dataset.id;
+};
+/** what lies under a handle */
+export const partUnder = ({ clientX, clientY }: PointerEvent) => {
+  const under = document
+    .elementsFromPoint(clientX, clientY)
+    .find((one) => !one.closest('[data-size]'));
+
+  return under && idAt(under);
+};
+/** on the zoom bar or a comment's mark, say: no press on the drawing */
+export const ELSEWHERE = '';
+
+/** what Enter means on each */
+export const KEYS_OF = {
+  arrow:   'words',
+  board:   'board',
+  box:     'words',
+  circle:  'words',
+  section: 'part',
+  text:    'words',
+} as const satisfies Record<Kind, string>;
+export type Press =
+  | {
+      id:           string | undefined;
+      /** his pen is on the desk */
+      isDrawing:    boolean;
+      /** a drag from there moves the part, and not the desk */
+      isHeld:       boolean;
+      /** the key of an open level that closes it */
+      isOnFold:     boolean;
+      isOnTitle:    boolean;
+      /** the second of two quick ones: with no drag after it, it opens the line of the words */
+      isDouble?:    boolean;
+      /** the second press of a double one, on words */
+      isSelecting?: boolean;
+      /** what the view was on before it */
+      shown:        Shown;
+      x:            number;
+      y:            number;
+    }
+  | undefined;

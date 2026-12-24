@@ -1,0 +1,83 @@
+import { useEffect, useEffectEvent, useState } from 'react';
+
+import type { CanvasSpot } from '../../wire/index.ts';
+import type { PartDraft } from '@/canvas/part-drafts.ts';
+import {
+  dropPartDraft,
+  holdPartDraft,
+  keepPartDraft,
+  letGoOfPartDraft,
+  partDraftOf,
+  takeLeftDraft,
+  usePartDrafts,
+} from '@/canvas/part-drafts.ts';
+
+/** the one line of words this window has open in a part of this drawing; one a closed or a reloaded page left is opened again */
+export const useWriting = (home: string, canWrite: boolean) => {
+  const drafts = usePartDrafts();
+  const [ line, setLine ] = useState<string>();
+  // another drawing: its lines are its own
+  if (line !== undefined && !line.startsWith(`${ home }/`)) setLine(undefined);
+  const draft = line === undefined ? undefined : drafts[ line ];
+
+  const open = (name: string) => {
+    if (line !== undefined && line !== name) letGoOfPartDraft(line);
+    setLine(name);
+  };
+  const openLeft = useEffectEvent(open);
+  const isFree = canWrite && line === undefined;
+  useEffect(() => {
+    if (!isFree) return;
+    const gone = new AbortController();
+    void takeLeftDraft(home, gone.signal).then((left) => {
+      if (left?.name !== undefined) openLeft(left.name);
+    });
+
+    return () => gone.abort();
+  }, [ home, isFree ]);
+  // a line is free for another window once this one has left the drawing
+  const letGo = useEffectEvent(() => {
+    if (line !== undefined) letGoOfPartDraft(line);
+  });
+  useEffect(() => () => letGo(), []);
+
+  return {
+    /** false when another window of his writes in it */
+    begin: async (what: Omit<PartDraft, 'home' | 'key'>) => {
+      const key = crypto.randomUUID();
+      const name =
+        what.to.is === 'new'
+          ? `${ home }/new/${ key }`
+          : `${ home }/part/${ what.to.part }`;
+      if (what.to.is === 'new') void holdPartDraft(name);
+      else if (!(await holdPartDraft(name))) return false;
+      if (!partDraftOf(name)) keepPartDraft(name, { ...what, home, key });
+      open(name);
+
+      return true;
+    },
+    change: (next: Partial<Pick<PartDraft, 'text' | 'to'>>) => {
+      const now = line === undefined ? undefined : partDraftOf(line);
+      if (line !== undefined && now) keepPartDraft(line, { ...now, ...next });
+    },
+    draft,
+    /** its words are an edit by now, or he let them go */
+    end: () => {
+      if (line === undefined) return;
+      dropPartDraft(line);
+      letGoOfPartDraft(line);
+      setLine(undefined);
+    },
+    line,
+    /** the draft as it is this moment, in whichever render he left it */
+    now:  () => (line === undefined ? undefined : partDraftOf(line)),
+    /** what it stands on: the levels round it stay open meanwhile */
+    spot: draft && spotOf(draft),
+  };
+};
+export type Writing = ReturnType<typeof useWriting>;
+
+const spotOf = ({ to }: PartDraft): CanvasSpot =>
+  to.is === 'old'
+    ? { part: to.part }
+    : { at: to.at, ...(to.in !== undefined && { in: to.in }) };

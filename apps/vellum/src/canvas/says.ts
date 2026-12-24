@@ -27,6 +27,8 @@ export const STOPS = {
 } as const satisfies Record<Stop, string>;
 export const NOT_SAVED =
   'that section is not saved yet, and takes nothing until it is';
+export const SEVERAL =
+  'several arrows run as one here: open the part they lead into to write on one';
 export const NOTHING_INSIDE = 'nothing inside';
 /** what went with a part he deleted, and the way back */
 export const saysGone = (file: Parts, id: string) => {

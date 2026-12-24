@@ -9,6 +9,7 @@ import {
   ShapesIcon,
   SquareDashedIcon,
   SquareIcon,
+  TypeIcon,
 } from 'lucide-react';
 
 import type { Tool } from '@/keys';
@@ -20,7 +21,7 @@ export const Toolbar = (props: ToolbarProps) => {
   return (
     <div
       aria-label = 'tools'
-      className = 'slab absolute bottom-3 left-[max(17.75rem,calc(50%-7.125rem))] z-10 hidden items-center rounded-2xl p-1 @2xl:flex'
+      className = 'slab absolute bottom-3 left-[max(17.75rem,calc(50%-8.5rem))] z-10 hidden items-center rounded-2xl p-1 @2xl:flex'
       role = 'toolbar'>
       <Tools { ...props } className = 'pointer-coarse:hidden' />
       <ToolButton
@@ -98,6 +99,7 @@ const ICONS = {
   box:     SquareIcon,
   circle:  CircleIcon,
   section: SquareDashedIcon,
+  text:    TypeIcon,
 } as const satisfies Record<Tool, ComponentType>;
 
 const ToolButton = (props: ToolButtonProps) => {

@@ -440,7 +440,7 @@
   - and another drawing under the same name, brought by git, is looked at from the start, all of it in the window, or the part the path names when it has one; a board he has awake stays
 - ✅ he looks, and the view goes where he wants it
   - given a drawing open, by mouse or by keys alone
-  - then a drag on the desk, on an arrow or in the room of a section, the wheel or `⇧` with an arrow key pans, a pinch, `+` and `-` zoom, `f` fits it all, each arrow and its words too, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it; a part, an arrow or an empty level says «nothing inside», which goes once he picks something else, and the view stands still
+  - then a drag on the desk, on an arrow or in the room of a section, the wheel or `⇧` with an arrow key pans, a pinch, `+` and `-` zoom, `f` fits it all, each arrow and its words too, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it; an empty section or level says «nothing inside», which goes once he picks something else, and the view stands still
   - and `?` says each key in plain words: enter opens the picked part and goes inside or starts the picked board, esc comes back out, x closes what you opened, shift with an arrow key moves the view; the arrow keys are drawn as they lie on the keyboard
   - and a double press on a word of any part selects it, and a drag from there more of them, to copy or have read aloud, and nothing moves meanwhile; on a phone a drag there still moves the drawing
   - and Tab leads into the drawing in one stop, to the part that is read first, or with a comment open to nothing, so that one stays, and the next Tab goes past all its parts; `esc` with nothing picked puts the comments beside it away, and in a half typed line the first `esc` only leaves the line, its words saved
@@ -457,15 +457,24 @@
   - and its arrows are drawn in every frame, run straight to it meanwhile and find their way round the rest once he lets go, so a drawing of 2,000 parts, or a part with 200 arrows, moves at the screen's own speed, with an edit of an agent a second too
   - and a press that shook by less than 4 px picks and moves nothing; a finger moves the drawing and no part
   - and by keys `⌥` with an arrow moves the picked part by 4 px, a key that is held one edit; beside an open level one press goes on to the next place that lasts
-- ✅ he draws a box, a circle or a section
+- ✅ he draws a box, a circle, a section or a text
   - makes: one edit by dima a shape, pinned where he drew it in the drawing's file
   - given a drawing open, an empty one too, with a mouse or by keys
-  - when he takes a tool from the bar below, or by the letter under it, `r` box, `o` circle, `s` section, and drags on the drawing
-  - then the shape follows the mouse on the grid of 4 px, lands as he let go of it in the section he began in, is picked, the view stands still and the tool goes back to `v` select; a press alone makes one of the usual size, `⏎` one in the middle of what he sees, on nothing else
+  - when he takes a tool from the bar below, or by the letter under it, `r` box, `o` circle, `s` section, `t` text, and drags on the drawing
+  - then the shape follows the mouse on the grid of 4 px, stands as he let go of it in the section he began in, the view stands still, the tool goes back to `v` select, and a line in the shape waits for its words; a press alone makes one of the usual size, `⏎` one in the middle of what he sees, on nothing else
+  - and once he leaves the line, by `esc`, `⌘⏎` or a press elsewhere, the shape and its words are one edit; by a key it is picked then. a text with no words was never there, the others may be empty
   - and beside an open level an outline shows the place it will take; a closed level takes nothing, and a line says so
   - and `esc` drops the shape under his mouse, then the tool; a window that loses the focus drops it too, and a wheel, a pinch, another letter or a press on a comment's mark makes no part
-  - and `⌘Z` takes the whole shape back; with the server away it stands there marked «not saved yet», and is picked once it is saved
+  - and `⌘Z` takes the whole shape back; with the server away it stands there marked «not saved yet», and nobody can take it in hand before it is saved
   - and in a narrow window «draw» opens the tools; a finger draws nothing
+- ✅ he types words in a part
+  - makes: one edit by dima a line he leaves with other words, the part as large as they need
+  - given a drawing open
+  - when he double-clicks a box, a circle, a text, a section's title or an arrow, or presses `⏎` on a picked box, circle, text or arrow, `⌥⏎` on a section or a level
+  - then a line with its words opens in its place and look, never smaller than 12 px on the screen: `⏎` is a new line, `esc`, `⌘⏎` and a press elsewhere keep the words, and nothing he did not change is written
+  - and the part grows with them where it stands, no word is cut, and one `⌘Z` brings the words and the size back; a text he empties goes, and a line says so
+  - and the words are kept from the first key: after a reload or in the next window they are in the line again, a new shape round them too; one window at a time writes in a part
+  - and when an agent moves the part the line goes along; when it changed the words he sees them and says which stay; when the part is gone his words go into a new one, if he likes; when the section of a new shape is gone the shape lands on the desk where he sees it
 - ✅ he deletes a part, and takes back what he did
   - makes: one edit by dima a press
   - given a part picked, no comment open and no line being written

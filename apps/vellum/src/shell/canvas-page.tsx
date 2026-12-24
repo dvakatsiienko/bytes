@@ -277,7 +277,7 @@ const Desk = (props: DeskProps) => {
           // over the drawing, so nothing moves as he walks from part to part
           <aside
             data-about
-            className = 'slab absolute top-18 right-3 z-10 flex max-h-[calc(100dvh-10rem)] w-80 flex-col overflow-hidden rounded-3xl max-md:inset-x-3 max-md:top-auto max-md:bottom-30 max-md:max-h-[32dvh] max-md:w-auto'>
+            className = 'slab absolute top-18 right-3 z-10 flex max-h-[calc(100dvh-10rem)] w-80 flex-col overflow-hidden rounded-3xl max-md:inset-x-3 max-md:top-auto max-md:bottom-41 max-md:max-h-[32dvh] max-md:w-auto'>
             <AboutPart key = { props.selected } name = { props.name } part = { about } />
           </aside>
         ) : null

@@ -37,7 +37,16 @@ const button: Taker = ({ key, on }) =>
 /** with ⌘ or ⌥ a key is the browser's, but for the one that sends and those that change a drawing */
 const command: Taker = (press, now) => {
   const { hasAlt, hasCommand, isAgain, key } = press;
-  const { comments } = now;
+  const { comments, drawing: canvas, pointer, tools } = now;
+  // of a closed level ⏎ alone opens it
+  if (key === 'Enter' && hasAlt && !hasCommand && canvas)
+    return !isAgain &&
+      (canvas.picked === 'part' || canvas.picked === 'words') &&
+      !canvas.isAwake &&
+      !pointer?.isOn &&
+      !tools?.tool
+      ? [ 'drawing', 'reword' ]
+      : 'its own';
   const changes = now.drawing && changing(press, now);
   if (changes) return changes;
   const sends = key === 'Enter' && hasCommand && !hasAlt && !isAgain;
@@ -90,6 +99,7 @@ export const TOOLS = [
   [ 'box', 'r' ],
   [ 'circle', 'o' ],
   [ 'section', 's' ],
+  [ 'text', 't' ],
 ] as const;
 export type Tool = (typeof TOOLS)[ number ][ 0 ];
 
@@ -181,7 +191,10 @@ const drawing: Taker = ({ hasShift, isAgain, key, on }, now) => {
     case 'Escape':
       return [ 'drawing', 'stepOut' ];
     case 'Enter':
-      return now.drawing.picked && [ 'drawing', ENTER[ now.drawing.picked ] ];
+      return now.drawing.picked === undefined ||
+        (isAgain && now.drawing.picked === 'words')
+        ? undefined
+        : [ 'drawing', ENTER[ now.drawing.picked ] ];
     default:
       return undefined;
   }
@@ -190,6 +203,7 @@ const ENTER = {
   board:   'wake',
   covered: 'openOver',
   part:    'goIn',
+  words:   'reword',
 } as const;
 
 const page: Taker = ({ isAgain, key }, now) => {
@@ -272,6 +286,8 @@ export interface KeyParts {
       redo:          () => void;
       /** the picked part goes, with all that is in it */
       remove:        () => void;
+      /** a line for the words of the picked part */
+      reword:        () => void;
       stepOut:       () => void;
       /** the picked part larger or smaller, one step of the grid that way */
       stretch:       (way: Way) => void;
@@ -285,8 +301,8 @@ export interface KeyParts {
       isAwake:   boolean;
       /** he holds a part */
       isHolding: boolean;
-      /** `covered`: away in a closed level */
-      picked:    'board' | 'covered' | 'part' | undefined;
+      /** `covered`: away in a closed level; `words`: nothing is ever in it but words */
+      picked:    'board' | 'covered' | 'part' | 'words' | undefined;
     };
   };
   keys: {

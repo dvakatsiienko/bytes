@@ -32,6 +32,7 @@ export const useFlow = (given: Given) => {
     open,
     theme,
     unsaved,
+    written,
   } = given;
   /** what he will see in each once it is open */
   const holds = useMemo(() => {
@@ -67,6 +68,7 @@ export const useFlow = (given: Given) => {
         const kind = kindOf(id);
         const isSelected = id === lit;
         const isAwake = id === awake;
+        const isHidden = isAwake || id === written;
         const isUnsaved = unsaved?.has(id) === true;
         const image =
           kind === 'board'
@@ -100,7 +102,7 @@ export const useFlow = (given: Given) => {
               isSelected,
               zIndex,
               image,
-              isAwake,
+              isHidden,
               gone,
               isTop,
               isUnsaved,
@@ -112,8 +114,8 @@ export const useFlow = (given: Given) => {
               height:   rect.h,
               id,
               position: { x: rect.x, y: rect.y },
-              // the board itself stands in its place
-              style:    isAwake ? { visibility: 'hidden' } : {},
+              // the board itself stands in its place, or the line with its words
+              style:    isHidden ? { visibility: 'hidden' } : {},
               type:     kind,
               width:    rect.w,
               zIndex,
@@ -134,6 +136,7 @@ export const useFlow = (given: Given) => {
       said,
       theme,
       unsaved,
+      written,
     ],
   );
   const edges = useMemo(() => {
@@ -262,4 +265,6 @@ interface Given {
   open:      ReadonlySet<string>;
   theme:     Theme;
   unsaved:   ReadonlySet<string> | undefined;
+  /** the part whose words he types */
+  written:   string | undefined;
 }

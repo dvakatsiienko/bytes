@@ -46,6 +46,7 @@ import {
   openLevelsNow,
   useOpenLevels,
 } from '@/canvas/open-levels.ts';
+import { usePartsKept } from '@/canvas/part-drafts.ts';
 import type { ArrowEdge, PartNode } from '@/canvas/parts';
 import { edgeTypes, Heads, nodeTypes } from '@/canvas/parts';
 import { isPictured, usePictureDrawn } from '@/canvas/picture-drawn.ts';
@@ -62,20 +63,26 @@ import {
   pointOf,
   spotAt,
 } from '@/canvas/place.ts';
+import { ELSEWHERE, idAt, KEYS_OF, partUnder } from '@/canvas/press.ts';
+import type { Press } from '@/canvas/press.ts';
 import {
   fullIn,
   NOT_SAVED,
   NOTHING_INSIDE,
   saysGone,
+  SEVERAL,
   STOPS,
   titleOf,
 } from '@/canvas/says.ts';
 import { CURSORS, SizeHandles } from '@/canvas/size-handles';
+import { TypedPart } from '@/canvas/typed-part';
 import { useDraw } from '@/canvas/use-draw.ts';
 import { useFlow } from '@/canvas/use-flow.ts';
 import { SLOP, useHand } from '@/canvas/use-hand.ts';
 import { useHold } from '@/canvas/use-hold.ts';
-import type { Drawn, Looking, Scene, Shown, ViewEvent } from '@/canvas/view.ts';
+import { usePartLine } from '@/canvas/use-part-line.ts';
+import { useWriting } from '@/canvas/use-writing.ts';
+import type { Drawn, Looking, Scene, ViewEvent } from '@/canvas/view.ts';
 import {
   drawnWith,
   firstLook,
@@ -128,6 +135,7 @@ export const Drawing = (props: DrawingProps) => {
     [ props.parts ],
   );
   const stored = useOpenLevels(name, drawing);
+  const writing = useWriting(canvasHome(name), !picture);
   const needed = neededFor(file, target, isByLink()).join(' ');
   /** what the path needed is stored by now: from then on it is open or closed as his other tabs say, but never over a comment */
   const neededBy = `${ needed } for ${ JSON.stringify(target) }`;
@@ -139,6 +147,7 @@ export const Drawing = (props: DrawingProps) => {
         ...(neededBy === kept && !opened ? [] : needed.split(' ')),
         // never closed over a line he writes
         ...neededFor(file, line?.spot, false),
+        ...neededFor(file, writing.spot, false),
       ]),
     ]
   )
@@ -172,6 +181,7 @@ export const Drawing = (props: DrawingProps) => {
     [ rects ],
   );
   const boards = useBoards(name, boardRects.size > 0);
+  const isKept = usePartsKept();
   const theme = useSystemTheme();
   const { awake, letGo, wake, why } = useAwake(name);
   const deskRef = useRef<HTMLElement>(null);
@@ -226,7 +236,7 @@ export const Drawing = (props: DrawingProps) => {
       holds:   holdsOf(file, made.seen, line?.spot ?? target),
       rects:   made.rects,
       size,
-      target:  targetIn(made, target, free),
+      target:  targetIn(made, writing.spot ?? target, free),
     };
   };
   /** what happened to the view: `lookAfter` alone says where it goes */
@@ -264,7 +274,7 @@ export const Drawing = (props: DrawingProps) => {
       const left = new Set([ ...open ].filter((one) => one !== id));
       const then = seenWith(file, left);
 
-      return [ opened, line?.spot ].some(
+      return [ opened, line?.spot, writing.spot ].some(
         (spot) => spot && closedOver(file, then, left, spot) !== undefined,
       );
     };
@@ -507,7 +517,7 @@ export const Drawing = (props: DrawingProps) => {
               ...(held.resize.isEven && { isEven: true }),
             }
           : { at: held.at, does: 'move', in: held.in, part: held.id },
-        endWith(),
+        { hold: endWith() },
       );
     }
     putRef.current = held.id;
@@ -548,33 +558,42 @@ export const Drawing = (props: DrawingProps) => {
       flowRef.current?.screenToFlowPosition(at, { snapToGrid: false }),
   });
   const { held, moved } = hand;
-  /** what he drew last, until the server told its number: then it is picked, but for something he picked meanwhile */
-  const newRef = useRef<{ edit: string; was: string | undefined }>(undefined);
-  const handleDrawn = ({ at, hold, in: into, kind, size }: NewShape) => {
+  const partLine = usePartLine({
+    added:     props.added,
+    drawn,
+    file,
+    highest:   props.given ?? {},
+    name,
+    onEmptied: (id) => removePart(id),
+    onMade:    (id) => {
+      if (props.onPoint) return;
+      putRef.current = id;
+      pick(id, true);
+    },
+    open,
+    openIds,
+    selected,
+    setStill,
+    toDesk: () => deskRef.current?.focus({ preventScroll: true }),
+    writing,
+  });
+  const handleDrawn = (shape: NewShape) => {
     // the section's own number may change yet
-    if (isComing(into)) return setNote({ says: NOT_SAVED });
-    if (openIds) setStill({ hold, openIds });
+    if (isComing(shape.in)) return setNote({ says: NOT_SAVED });
     setNote(undefined);
     props.onTool?.(undefined);
-    newRef.current = {
-      edit: editDrawing(name, {
-        does: 'add',
-        kind,
-        part: { at, size, text: '', ...(into !== undefined && { in: into }) },
-      }),
-      was: selected,
-    };
+    partLine.beginNew(shape);
   };
-  const pickNew = useEffectEvent(() => {
-    const { edit, was } = newRef.current ?? {};
-    const part = edit === undefined ? undefined : props.added?.[ edit ];
-    if (part === undefined) return;
-    newRef.current = undefined;
-    if (selected !== was || !file.has(part) || props.onPoint) return;
-    putRef.current = part;
-    pick(part, true);
-  });
-  useEffect(() => pickNew(), [ props.added ]);
+  const reword = (id: string | undefined) => {
+    if (id === undefined || !file.has(id) || kindOf(id) === 'board' || awake)
+      return;
+    if ((seen.bundles.get(seen.drawnAs(id))?.length ?? 1) > 1)
+      return setNote({ of: id, says: SEVERAL });
+    void partLine.beginOld(id).then((isHis) => {
+      if (!isHis)
+        setNote({ of: id, says: 'another window of yours writes in it' });
+    });
+  };
   const pen = useDraw({
     drawn,
     file,
@@ -627,18 +646,19 @@ export const Drawing = (props: DrawingProps) => {
     if (canSize && selected !== undefined) hand.stretch(selected, way);
   };
   const remove = () => {
-    if (selected === undefined || !file.has(selected)) return;
-    const arrows = seen.bundles.get(seen.drawnAs(selected))?.length ?? 1;
+    if (selected !== undefined && file.has(selected)) removePart(selected);
+  };
+  const removePart = (id: string) => {
+    const arrows = seen.bundles.get(seen.drawnAs(id))?.length ?? 1;
     if (arrows > 1)
       return setNote({
-        of:   selected,
+        of:   id,
         says: `${ arrows } arrows run as one here: open the part they lead into to delete one`,
       });
-    if (openIds)
-      setStill({ hold: holdWithout(file, open, selected, seen), openIds });
-    editDrawing(name, { does: 'delete', part: selected });
+    if (openIds) setStill({ hold: holdWithout(file, open, id, seen), openIds });
+    editDrawing(name, { does: 'delete', part: id });
     pick(undefined);
-    setNote({ says: saysGone(file, selected) });
+    setNote({ says: saysGone(file, id) });
   };
   const step = (does: 'redo' | 'undo') => {
     // «⌘Z brings it back» is over once it does
@@ -659,6 +679,12 @@ export const Drawing = (props: DrawingProps) => {
     if (putRef.current !== undefined) show(true);
   });
   useEffect(() => showPut(), [ put ]);
+  // one a closed page left may lie outside of his window
+  const showLine = useEffectEvent(() => {
+    if (writing.line !== undefined)
+      tell({ is: 'shows', isInPlace: true, isPut: true });
+  });
+  useEffect(() => showLine(), [ writing.line ]);
 
   useKeys('drawing', {
     does: {
@@ -674,6 +700,7 @@ export const Drawing = (props: DrawingProps) => {
       putBack:  hand.putBack,
       redo:     () => step('redo'),
       remove,
+      reword:   () => reword(selected),
       stepOut,
       stretch,
       undo:     () => step('undo'),
@@ -689,9 +716,7 @@ export const Drawing = (props: DrawingProps) => {
           ? undefined
           : isCovered
             ? 'covered'
-            : kindOf(selected) === 'board'
-              ? 'board'
-              : 'part',
+            : KEYS_OF[ kindOf(selected) ],
     },
   });
 
@@ -778,6 +803,7 @@ export const Drawing = (props: DrawingProps) => {
   const handleMouse = (event: MouseEvent) => {
     const press = pressRef.current;
     if (!press || !(event.target instanceof Element)) return;
+    press.isDouble = event.detail === 2;
     press.isSelecting =
       event.detail > 1 &&
       !press.isDrawing &&
@@ -811,6 +837,16 @@ export const Drawing = (props: DrawingProps) => {
     tell({ is: 'clicks', shown: press.shown });
     if (!props.onPoint) {
       if (awake && press.id === awake.id) return;
+      const isWords =
+        press.id !== undefined &&
+        (KEYS_OF[ kindOf(press.id) ] === 'words' ||
+          (press.isOnTitle && open.has(press.id)) ||
+          (press.isOnTitle && !isLevel(file.get(press.id))));
+      if (press.isDouble && isWords && !press.isOnFold) {
+        getSelection()?.removeAllRanges();
+
+        return reword(press.id);
+      }
       if (press.isOnFold && press.id !== undefined) {
         // the level first: it is no way back to the whole while a board runs, so his pick stays
         const left = closeLevel(press.id);
@@ -860,6 +896,7 @@ export const Drawing = (props: DrawingProps) => {
     open,
     theme,
     unsaved,
+    written:  partLine.hidden,
   });
   const lineCorner =
     line && cornerOf(line.spot, { rects: rectsNow, routes: routesNow });
@@ -1025,7 +1062,12 @@ export const Drawing = (props: DrawingProps) => {
               <DrawnShape kind = { tool } rect = { shape.rect } />
             </>
           ) : null }
-          { canSize && sizeRect && !line && !props.onPoint && !tool ? (
+          { canSize &&
+          sizeRect &&
+          !line &&
+          !props.onPoint &&
+          !tool &&
+          !writing.draft ? (
             <SizeHandles rect = { sizeRect } />
           ) : null }
           { awake ? (
@@ -1037,6 +1079,15 @@ export const Drawing = (props: DrawingProps) => {
             />
           ) : null }
           { barJSX }
+          { partLine.line ? (
+            <TypedPart
+              key = { writing.line }
+              { ...partLine.line }
+              isKept = { isKept }
+              onLeave = { partLine.leave }
+              onType = { (text) => writing.change({ text }) }
+            />
+          ) : null }
           { line ? (
             <LineHolder at = { lineAt ?? lineWas ?? line.at }>
               { line.node }
@@ -1054,7 +1105,7 @@ export const Drawing = (props: DrawingProps) => {
           ) }
         </ReactFlow>
       ) : null }
-      { isEmpty && !shape ? (
+      { isEmpty && !shape && !writing.draft ? (
         <p className = 'pointer-events-none absolute inset-0 grid place-items-center p-6 text-sm text-desk-ink'>
           nothing is drawn here yet
         </p>
@@ -1075,28 +1126,6 @@ export const Drawing = (props: DrawingProps) => {
   );
 };
 
-/** the part or the arrow under a press; none on the bare desk */
-const idAt = (target: EventTarget) => {
-  if (
-    !(target instanceof Element) ||
-    !target.closest('.react-flow__renderer') ||
-    target.closest('[data-bubble]')
-  )
-    return ELSEWHERE;
-
-  return target.closest<HTMLElement>('[data-id]')?.dataset.id;
-};
-/** what lies under a handle */
-const partUnder = ({ clientX, clientY }: PointerEvent) => {
-  const under = document
-    .elementsFromPoint(clientX, clientY)
-    .find((one) => !one.closest('[data-size]'));
-
-  return under && idAt(under);
-};
-/** on the zoom bar or a comment's mark, say: no press on the drawing */
-const ELSEWHERE = '';
-
 /** the view travels fast enough to be followed and never waited for */
 const glideMs = () =>
   matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
@@ -1111,25 +1140,6 @@ const sectionIn = (spot: CanvasSpot) => ('part' in spot ? undefined : spot.in);
 
 /** long enough to be read */
 const NOTE_MS = 5000;
-
-type Press =
-  | {
-      id:           string | undefined;
-      /** his pen is on the desk */
-      isDrawing:    boolean;
-      /** a drag from there moves the part, and not the desk */
-      isHeld:       boolean;
-      /** the key of an open level that closes it */
-      isOnFold:     boolean;
-      isOnTitle:    boolean;
-      /** the second press of a double one, on words */
-      isSelecting?: boolean;
-      /** what the view was on before it */
-      shown:        Shown;
-      x:            number;
-      y:            number;
-    }
-  | undefined;
 
 /** what he means with a press of the comment pointer, and where that was on the canvas */
 export interface Pointed {

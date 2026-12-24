@@ -17,7 +17,9 @@ const KEYS = [
   '⇧r',
   'o',
   's',
+  't',
   'v',
+  '⌥Enter',
   'j',
   'k',
   'c',
@@ -53,6 +55,8 @@ const BARE: Row = {
   o:           'tools.pick(circle)',
   r:           'tools.pick(box)',
   s:           'tools.pick(section)',
+  t:           'tools.pick(text)',
+  '⌥Enter':    '·',
   v:           'tools.drop()',
   '⇧a':        '·',
   '⇧r':        '·',
@@ -72,7 +76,7 @@ const NOTHING = {
   pointer: { isOn: false },
   tools:   { isDrawing: false, tool: undefined },
 } satisfies Now;
-const picked = (is: 'board' | 'covered' | 'part'): Now => ({
+const picked = (is: 'board' | 'covered' | 'part' | 'words'): Now => ({
   ...NOTHING,
   drawing: { isAwake: false, isHolding: false, picked: is },
 });
@@ -107,9 +111,13 @@ const STATES: Record<
   string,
   [now: Now, other: Partial<Row>, on?: Press[ 'on' ]]
 > = {
-  'a box, a circle, a text, an arrow, a level': [
+  'a box, a circle, a text, an arrow': [
+    picked('words'),
+    { ...CHANGES, Enter: 'drawing.reword()', '⌥Enter': 'drawing.reword()' },
+  ],
+  'a level, a section': [
     picked('part'),
-    { ...CHANGES, Enter: 'drawing.goIn()' },
+    { ...CHANGES, Enter: 'drawing.goIn()', '⌥Enter': 'drawing.reword()' },
   ],
   'a design board':                     [ picked('board'), { ...CHANGES, Enter: 'drawing.wake()' }],
   'a level that covers what is picked': [
@@ -132,7 +140,12 @@ const STATES: Record<
   ],
   'the list, a part picked': [
     { ...picked('part'), ...LIST },
-    { ...STEPS, ...CHANGES, Enter: 'drawing.goIn()' },
+    {
+      ...STEPS,
+      ...CHANGES,
+      Enter:    'drawing.goIn()',
+      '⌥Enter': 'drawing.reword()',
+    },
   ],
   'a question open':      [ QUESTION, ANSWERS ],
   'a plain comment open': [
@@ -291,6 +304,7 @@ describe('who has which key on a drawing', () => {
       p:      '·',
       r:      '·',
       s:      '·',
+      t:      '·',
       v:      '·',
     });
   });

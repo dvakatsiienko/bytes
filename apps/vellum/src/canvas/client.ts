@@ -86,10 +86,12 @@ export const useCanvas = (name: string) => {
 export const editDrawing = (
   name: string,
   edit: HisWork,
-  /** the hold it ends */
-  hold?: string,
+  /** `hold`: the one it ends */
+  {
+    hold,
+    id = crypto.randomUUID(),
+  }: { hold?: string | undefined; id?: string } = {},
 ) => {
-  const id = crypto.randomUUID();
   addPress({
     body: { ...edit, by: DIMA, id, ...(hold === undefined ? {} : { hold }) },
     call: 'edit',
@@ -118,6 +120,12 @@ type HisWork =
     }
   | { at: [number, number]; does: 'move'; in: string | null; part: string }
   | { does: 'delete'; part: string }
+  | {
+      does: 'change';
+      part: string;
+      /** null takes the words off an arrow */
+      set:  { size?: [number, number]; text: string | null };
+    }
   | { does: 'resize'; part: string; side: Side; size: [number, number] }
   | { does: 'redo' | 'undo' };
 

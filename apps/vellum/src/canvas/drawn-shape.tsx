@@ -33,5 +33,6 @@ const SHAPES = {
   box:     'rounded-[14px]',
   circle:  'rounded-[50%]',
   section: 'rounded-[22px]',
+  text:    'rounded-lg',
 } as const satisfies Record<Tool, string>;
 const OVER_PARTS = 3400;

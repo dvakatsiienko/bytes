@@ -6,7 +6,7 @@ import {
   sizeFor,
 } from '../../layout/index.ts';
 import type { Hold } from '../../layout/index.ts';
-import { isLevel, kindOf } from '../../wire/index.ts';
+import { isLevel, kindOf, letterOf } from '../../wire/index.ts';
 import type { Placed } from '../../wire/index.ts';
 import { GRID, nearGrid, sectionAt } from '@/canvas/hand.ts';
 import type { Parts, Point } from '@/canvas/place.ts';
@@ -60,6 +60,7 @@ export const shapeIn = (
     at:      landing.at,
     hold:    landing.hold,
     in:      over,
+    isUsual: to === undefined,
     into:    over === undefined ? undefined : around,
     landing: seenAt(landing.seen.at, landing.seen.size),
     rect:    seenAt([ x.at, y.at ], [ x.long, y.long ]),
@@ -113,13 +114,28 @@ const AIR = 4 * GRID;
 const STEP = 8 * GRID;
 
 /** with no words in it yet */
-const usualOf = (id: string): Pair => {
-  const kind = kindOf(id);
-  if (kind === 'section') return roomFor('');
-  const sized = sizeFor(kind === 'circle' ? kind : 'box', { text: '' });
+const usualOf = (id: string): Pair => sizeOfNew(kindOf(id) as Tool, '');
+/** how large a new part is with these words in it: as they need, and never smaller than he drew it */
+export const sizeOfNew = (kind: Tool, text: string, drawn?: Pair): Pair => {
+  if (!drawn && kind === 'section') return roomFor(text);
+  if (!drawn && kind !== 'section') {
+    const sized = sizeFor(kind, { text });
+    if ('size' in sized) return sized.size;
+  }
+  const id = `${ letterOf(kind) }1`;
+  const part: Placed = { at: [ 0, 0 ], size: [ LARGE, LARGE ], text };
+  const size: Pair = drawn ?? [ WIDE, GRID ];
 
-  return 'size' in sized ? sized.size : [ GRID, GRID ];
+  return (
+    resizeTo(new Map([[ id, part ]]), id, {
+      // the lines of a text follow its width
+      side: kind === 'text' ? 'e' : 'se',
+      size,
+    })?.size ?? size
+  );
 };
+/** of one with more words than the layout has a size for */
+const WIDE = 480;
 /** the same least a side of it stops at later */
 const leastOf = (id: string): Pair => {
   const part: Placed = { at: [ 0, 0 ], size: [ LARGE, LARGE ], text: '' };
@@ -153,6 +169,8 @@ export type Shape =
       in:      string | undefined;
       /** that section, where he sees it */
       into:    Rect | undefined;
+      /** a press alone: it is as large as its words */
+      isUsual: boolean;
       /** where he will see it once it is there, and where he sees it now */
       landing: Rect;
       rect:    Rect;

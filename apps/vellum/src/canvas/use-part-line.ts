@@ -1,0 +1,365 @@
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+
+import {
+  applyEdit,
+  closedSize,
+  landingOf,
+  nextId,
+  onGrid,
+  resizeTo,
+} from '../../layout/index.ts';
+import type { Highest, Hold } from '../../layout/index.ts';
+import { DIMA, isArrow, isLevel, isPlaced, kindOf } from '../../wire/index.ts';
+import type { CanvasPart, CanvasView } from '../../wire/index.ts';
+import { editDrawing } from '@/canvas/client.ts';
+import { sizeOfNew } from '@/canvas/draw.ts';
+import type { NewShape } from '@/canvas/draw.ts';
+import { nearGrid } from '@/canvas/hand.ts';
+import type { PartDraft } from '@/canvas/part-drafts.ts';
+import type { Parts } from '@/canvas/place.ts';
+import { middleOf } from '@/canvas/place.ts';
+import type { Look } from '@/canvas/typed-part';
+import type { Writing } from '@/canvas/use-writing.ts';
+import type { Drawn } from '@/canvas/view.ts';
+import type { Rect } from '@/geometry';
+import type { Tool } from '@/keys';
+
+/**
+ * What becomes of the words he types in a part once he leaves their line: a new shape and its first words are one edit, and so
+ * are new words for an old one. Over words that changed under his, or a part that is gone, he is asked first.
+ */
+export const usePartLine = (given: Given) => {
+  const { drawn, file, name, open, openIds, selected, writing } = given;
+  const { draft } = writing;
+  /** where a shape he let go of was seen, till a level opens or closes */
+  const [ made, setMade ] = useState<{
+    off:     Pair;
+    openIds: string;
+    to:      Pair;
+  }>();
+  const now = draft && seenOf(draft, given, made);
+  const [ last, setLast ] = useState<{ line: string | undefined; rect: Rect }>();
+  if (now && (last?.line !== writing.line || !isSameRect(last?.rect, now)))
+    setLast({ line: writing.line, rect: now });
+  // what it stood in can go under his words: they stay where they were
+  const rect =
+    now ?? (draft && last?.line === writing.line ? last?.rect : undefined);
+
+  /** what he made last by keys, until the server told its number: then it is picked, but for something he picked meanwhile */
+  const newRef = useRef<{ edit: string; was: string | undefined }>(undefined);
+  const pickNew = useEffectEvent(() => {
+    const { edit, was } = newRef.current ?? {};
+    const part = edit === undefined ? undefined : given.added?.[ edit ];
+    if (part === undefined) return;
+    newRef.current = undefined;
+    if (selected === was && file.has(part)) given.onMade(part);
+  });
+  useEffect(() => pickNew(), [ given.added ]);
+
+  const saveNew = (
+    { in: into, key, kind, size, text }: Made,
+    seenAt: Rect,
+    isByKey: boolean,
+  ) => {
+    const around = into === undefined ? DESK : drawn.rects.get(into);
+    const section = around ? into : undefined;
+    const off = around
+      ? [ seenAt.x - around.x, seenAt.y - around.y ]
+      : [ nearGrid(seenAt.x), nearGrid(seenAt.y) ];
+    const own = sizeOfNew(kind, text, size);
+    const { at, hold } = landingOf(
+      file,
+      open,
+      {
+        at:   off as Pair,
+        id:   nextId(new Map(file), kind, given.highest),
+        section,
+        size: [ seenAt.w, seenAt.h ],
+      },
+      drawn.seen,
+    );
+    if (openIds) given.setStill({ hold, openIds });
+    const edit = editDrawing(
+      name,
+      {
+        does: 'add',
+        kind,
+        part: {
+          at,
+          size: own,
+          text,
+          ...(section !== undefined && { in: section }),
+        },
+      },
+      { id: key },
+    );
+    if (isByKey) newRef.current = { edit, was: selected };
+  };
+  const saveOld = (id: string, part: CanvasPart, text: string, key: string) => {
+    // nobody would find a text with no words again
+    if (text === '' && kindOf(id) === 'text') return given.onEmptied(id);
+    const size = sizeWith(file, id, part, text);
+    const set = {
+      text: text === '' && isArrow(part) ? null : text,
+      ...(size && { size }),
+    };
+    if (openIds && size) {
+      const then = applyEdit(
+        new Map(file),
+        { by: DIMA, does: 'change', id: 'his', part: id, set },
+        {},
+      );
+      if ('canvas' in then)
+        given.setStill({ hold: drawn.seen.after(then.canvas).hold(), openIds });
+    }
+    editDrawing(name, { does: 'change', part: id, set }, { id: key });
+  };
+
+  const leave = (isByKey: boolean) => {
+    const typed = writing.now();
+    if (!typed) return;
+    const { key, to } = typed;
+    const text = typed.text.trim() === '' ? '' : typed.text.trimEnd();
+    if (to.is === 'new') {
+      if (rect && (text !== '' || to.kind !== 'text'))
+        saveNew({ ...to, key, text }, rect, isByKey);
+    } else if (text !== to.was) {
+      const part = file.get(to.part);
+      if (askOf(typed, part)) return;
+      if (part && text !== (part.text ?? '')) saveOld(to.part, part, text, key);
+    }
+    writing.end();
+    if (isByKey) given.toDesk();
+  };
+  const ask = draft && askOf(draft, partOf(draft, file));
+
+  return {
+    /** the shape he let go of, and a line in it */
+    beginNew: ({
+      at,
+      in: into,
+      isUsual,
+      kind,
+      landing,
+      ...shape
+    }: NewShape) => {
+      const around = shape.into ?? DESK;
+      setMade({
+        off: [ landing.x - around.x, landing.y - around.y ],
+        openIds,
+        to:  at,
+      });
+      void writing.begin({
+        text: '',
+        to:   {
+          at,
+          in:   into,
+          is:   'new',
+          kind,
+          size: isUsual ? undefined : shape.size,
+        },
+      });
+    },
+    /** false when another window of his has it open */
+    beginOld: (id: string) => {
+      const was = file.get(id)?.text ?? '';
+
+      return writing.begin({ text: was, to: { is: 'old', part: id, was } });
+    },
+    /** the part whose words stand in the line, and not in it */
+    hidden:
+      draft?.to.is === 'old' &&
+      isTile(file.get(draft.to.part), draft.to.part, open)
+        ? draft.to.part
+        : undefined,
+    leave,
+    line: draft &&
+      rect && {
+        ask:
+          ask === 'gone'
+            ? {
+                drop:   'let them go',
+                keep:   'put them into a new one',
+                onDrop: writing.end,
+                onKeep: () => {
+                  const { key, text, to } = draft;
+                  if (to.is !== 'old') return;
+                  const kind = kindOf(to.part);
+                  saveNew(
+                    {
+                      key,
+                      kind:
+                        kind === 'arrow' || kind === 'board' ? 'text' : kind,
+                      text: text.trimEnd(),
+                    },
+                    rect,
+                    true,
+                  );
+                  writing.end();
+                  given.toDesk();
+                },
+                says: 'this part was deleted while you typed',
+              }
+            : ask === 'changed'
+              ? {
+                  drop:   'take those',
+                  keep:   'keep mine',
+                  onDrop: writing.end,
+                  onKeep: () => {
+                    const { key, text, to } = draft;
+                    const part = partOf(draft, file);
+                    if (to.is !== 'old' || !part) return;
+                    saveOld(to.part, part, text.trimEnd(), key);
+                    writing.end();
+                    given.toDesk();
+                  },
+                  says: `its words were changed while you typed: «${ partOf(draft, file)?.text ?? '' }»`,
+                }
+              : undefined,
+        label:
+          draft.to.is === 'new'
+            ? `words of the new ${ draft.to.kind }`
+            : `words of the ${ kindOf(draft.to.part) }`,
+        look: lookOf(draft, file, open),
+        rect,
+        text: draft.text,
+      },
+  };
+};
+
+const partOf = ({ to }: PartDraft, file: Parts) =>
+  to.is === 'old' ? file.get(to.part) : undefined;
+
+/** he typed over words that are not there any more, or in a part that is not */
+const askOf = ({ text, to }: PartDraft, part: CanvasPart | undefined) => {
+  if (to.is === 'new' || text === to.was) return undefined;
+  if (!part) return 'gone';
+  const now = part.text ?? '';
+
+  return now !== to.was && now !== text ? 'changed' : undefined;
+};
+
+/** all of it is hidden while its words stand in the line; a section shows on, and so does an arrow */
+const isTile = (
+  part: CanvasPart | undefined,
+  id: string,
+  open: ReadonlySet<string>,
+) =>
+  isPlaced(part) &&
+  (kindOf(id) !== 'section' || (isLevel(part) && !open.has(id)));
+
+const lookOf = (
+  { to }: PartDraft,
+  file: Parts,
+  open: ReadonlySet<string>,
+): Look => {
+  if (to.is === 'new') return to.kind;
+  const part = file.get(to.part);
+  const kind = kindOf(to.part);
+  if (kind === 'section')
+    return isTile(part, to.part, open) ? 'level' : 'title';
+  if (kind === 'board') return 'box';
+
+  return (part && 'look' in part && part.look) || kind;
+};
+
+/** where the line stands, on the canvas; none while what it stands in is not there */
+const seenOf = (
+  { text, to }: PartDraft,
+  { drawn, file, openIds }: Pick<Given, 'drawn' | 'file' | 'openIds'>,
+  made: { off: Pair; openIds: string; to: Pair } | undefined,
+): Rect | undefined => {
+  const { rects, routes, seen } = drawn;
+  if (to.is === 'new') {
+    const around = to.in === undefined ? DESK : rects.get(to.in);
+    if (!around) return undefined;
+    const isHere = made?.openIds === openIds && made.to.join() === to.at.join();
+    const [ x, y ] = isHere ? made.off : seen.seenAt(to.in, to.at);
+    const times = to.in === undefined && to.kind !== 'section' ? seen.times : 1;
+    const [ w, h ] = sizeOfNew(to.kind, text, to.size);
+
+    return {
+      h: onGrid(h * times),
+      w: onGrid(w * times),
+      x: around.x + x,
+      y: around.y + y,
+    };
+  }
+  const part = file.get(to.part);
+  if (!part) return undefined;
+  if (isArrow(part)) {
+    const route = routes.get(seen.drawnAs(to.part));
+    const words = route?.words;
+    const middle = words
+      ? { x: words.x + words.w / 2, y: words.y + words.h / 2 }
+      : middleOf(route);
+    const [ w, h ] = sizeOfNew('text', text);
+
+    return (
+      middle && { h, w: w + 16, x: middle.x - w / 2 - 8, y: middle.y - h / 2 }
+    );
+  }
+  const rect = rects.get(to.part);
+  if (!rect) return undefined;
+  // a section that shows what it holds has its title above all of it
+  if (kindOf(to.part) === 'section' && !isLevel(part))
+    return { ...rect, h: Math.min(rect.h, TITLE_H) };
+  const [ w, h ] = sizeWith(file, to.part, part, text) ?? part.size;
+
+  return {
+    ...rect,
+    h: isLevel(part) ? Math.min(rect.h, CLOSED_H) : (rect.h * h) / part.size[ 1 ],
+    w: isLevel(part) ? rect.w : (rect.w * w) / part.size[ 0 ],
+  };
+};
+const TITLE_H = 40;
+const CLOSED_H = 72;
+
+/** the size it needs with these words; none where it has it */
+const sizeWith = (
+  file: Parts,
+  id: string,
+  part: CanvasPart,
+  text: string,
+): Pair | undefined => {
+  if (!isPlaced(part) || 'board' in part) return undefined;
+  const size = isLevel(part)
+    ? closedSize(text)
+    : resizeTo(new Map(file).set(id, { ...part, text }), id, {
+        side: kindOf(id) === 'text' ? 'e' : 'se',
+        size: part.size,
+      })?.size;
+
+  return size && size.join() !== part.size.join() ? size : undefined;
+};
+
+const isSameRect = (one: Rect | undefined, { h, w, x, y }: Rect) =>
+  one?.x === x && one.y === y && one.w === w && one.h === h;
+const DESK: Rect = { h: 0, w: 0, x: 0, y: 0 };
+type Pair = [number, number];
+
+interface Made {
+  in?:   string | undefined;
+  key:   string;
+  kind:  Tool;
+  size?: Pair | undefined;
+  text:  string;
+}
+
+interface Given {
+  added:     CanvasView[ 'added' ] | undefined;
+  drawn:     Drawn;
+  file:      Parts;
+  highest:   Highest;
+  name:      string;
+  /** he took the last word out of a text */
+  onEmptied: (id: string) => void;
+  /** the shape he made last is in the file */
+  onMade:    (id: string) => void;
+  open:      ReadonlySet<string>;
+  openIds:   string;
+  selected:  string | undefined;
+  setStill:  (still: { hold: Hold; openIds: string }) => void;
+  toDesk:    () => void;
+  writing:   Writing;
+}
