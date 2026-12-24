@@ -1,10 +1,12 @@
-// comment-pictures.mjs line|lost <port> <job> <pid> <session> — the pictures he adds to his words, one `✅` or `🐞` line a check.
+// comment-pictures.mjs line|lost|late <port> <job> <pid> <session> — the pictures he adds to his words, one `✅` or `🐞` line a check.
 // line: a full browser, dropped by chrome's own drag, pasted, taken out, refused, beside the line, reloaded, saved, read by an
-// agent. lost: a dead server, one killed in the middle of a picture, two tabs. It stops <pid>
-// and starts servers of its own, and prints the last pid.
+// agent. lost: a dead server, one killed in the middle of a picture, two tabs. late: a tick, a send and a reload right behind a
+// drop, and pictures that never get there. lost and late stop <pid>
+// and start servers of their own, and print the last pid.
 import { spawnSync } from 'node:child_process';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import {
+  chmodSync,
   existsSync,
   mkdtempSync,
   readdirSync,
@@ -18,8 +20,16 @@ import { join } from 'node:path';
 import { app, drive, PNG } from './drive.mjs';
 
 const [ part, port, job, pid, session ] = process.argv.slice(2);
-if (!([ 'line', 'lost' ].includes(part) && port && job && pid && session)) {
-  console.error('comment-pictures: line|lost <port> <job> <pid> <session>');
+if (!(
+  [ 'line', 'lost', 'late' ].includes(part) &&
+  port &&
+  job &&
+  pid &&
+  session
+)) {
+  console.error(
+    'comment-pictures: line|lost|late <port> <job> <pid> <session>',
+  );
   process.exit(2);
 }
 const {
@@ -27,9 +37,11 @@ const {
   check,
   inBoard,
   js,
+  key,
   page,
   paste,
   press,
+  pressButton,
   rest,
   serve,
   tally,
@@ -515,7 +527,7 @@ if (part === 'line') {
   open(third);
   press(await lineAt());
   type('quick');
-  // the picture is still on its way into the browser when he is done
+  // the browser has not read the picture yet when he is done
   const pasteLarge = (then) =>
     js(
       (bytes, act) => {
@@ -594,7 +606,9 @@ if (part === 'line') {
   type('see the notes');
   js(() => {
     const data = new DataTransfer();
-    data.items.add(new File([ 'no picture' ], 'notes.pdf'));
+    data.items.add(
+      new File([ 'no picture' ], 'notes.pdf', { type: 'application/pdf' }),
+    );
     const field = document.activeElement;
     field.dispatchEvent(
       new ClipboardEvent('paste', {
@@ -656,23 +670,26 @@ if (part === 'line') {
     stands(),
     ab('tab'),
   );
-} else {
-  let server = Number(pid);
-  const isUp = () =>
-    view().then(
-      () => true,
-      () => false,
-    );
-  const kill = async (signal = 'SIGTERM') => {
-    process.kill(server, signal);
+}
 
-    while (await isUp()) await rest(50);
-  };
-  const start = async () => {
-    server = serve();
+let server = Number(pid);
+const isUp = () =>
+  view().then(
+    () => true,
+    () => false,
+  );
+const kill = async (signal = 'SIGTERM') => {
+  process.kill(server, signal);
 
-    while (!(await isUp())) await rest(50);
-  };
+  while (await isUp()) await rest(50);
+};
+const start = async () => {
+  server = serve();
+
+  while (!(await isUp())) await rest(50);
+};
+
+if (part === 'lost') {
   const number = await ask('Show me?');
   open(number);
   const [ one, two ] = [ picture('one.png', 15 * MB), picture('two.png', 15 * MB) ];
@@ -754,7 +771,171 @@ if (part === 'line') {
     all.length,
     onDisk(),
   );
-  console.log(`pid=${ server }`);
 }
+
+if (part === 'late') {
+  const asked = async (text) => {
+    const number = await ask(text);
+    const { address, board } = (await view()).comments.find(
+      (one) => one.number === number,
+    );
+    const [{ comment }] = await write('comments', {
+      by:     'designer',
+      writes: [
+        { address, asks: {}, board, id: randomUUID(), kind: 'open', text },
+      ],
+    });
+
+    return comment;
+  };
+  const log = () =>
+    readFileSync(join(job, 'replies/comments.jsonl'), 'utf8')
+      .split('\n')
+      .flatMap((line) => (line === '' ? [] : [ JSON.parse(line) ]));
+  const mine = (number) =>
+    log().filter((one) => one.author === 'dima' && one.comment === number);
+  /** the sends that took his answer along */
+  const sendsOf = (number) =>
+    log().filter(
+      ({ comments, kind }) => kind === 'sent' && comments.includes(number),
+    ).length;
+  /** a held tick, by its keys: he ticks and sends all; then the page loads again so many ms later */
+  const sendIt = (reloadAfter) =>
+    js((ms) => {
+      document.activeElement.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          bubbles:    true,
+          cancelable: true,
+          key:        'Enter',
+          metaKey:    true,
+        }),
+      );
+      if (ms !== null) setTimeout(() => location.reload(), ms);
+    }, reloadAfter ?? null);
+  const unsaved = () =>
+    js(() => document.querySelector('[data-unsaved]')?.innerText ?? '');
+  const large = picture('large.png', 20 * MB - 200);
+  const ready = async (number, words) => {
+    open(number);
+    await rest(900);
+    press(await lineAt());
+    type(words);
+  };
+  const isWhole = (word) =>
+    word?.pictures?.length === 1 &&
+    sum(join(folder, word.pictures[ 0 ])) === sum(large);
+
+  const first = await asked('Which way?');
+  await ready(first, 'this way');
+  await drag([ large ], await lineAt());
+  sendIt();
+  const sent = await until(
+    () => [ mine(first), sendsOf(first) ],
+    ([ , count ]) => count > 0,
+  );
+  check(
+    'a picture of 20 MB dropped, ticked and sent at once: the send takes the answer along, with its picture whole',
+    sent[ 0 ].length === 1 && isWhole(sent[ 0 ][ 0 ]) && sent[ 1 ] === 1,
+    sent,
+  );
+
+  const second = await asked('And now?');
+  await ready(second, 'over a reload');
+  await kill();
+  await drag([ large ], await lineAt());
+  sendIt(60);
+  // no server, no page: he opens it again once it is there
+  await rest(1000);
+  await start();
+  open(second);
+  const back = await until(
+    () => [ mine(second), sendsOf(second) ],
+    ([ , count ]) => count > 0,
+  );
+  await rest(1500);
+  check(
+    'the same with the server gone and the page loaded again 60 ms later: the tick, its words and the picture are kept, and land once',
+    back[ 0 ].length === 1 &&
+      isWhole(back[ 0 ][ 0 ]) &&
+      mine(second).length === 1 &&
+      sendsOf(second) === 1,
+    back,
+  );
+
+  // the server has the job and can't write a picture in it
+  const third = await asked('A picture that never gets there?');
+  const other = await asked('Something else?');
+  chmodSync(folder, 0o555);
+  await ready(third, 'with a picture');
+  await drag([ large ], await lineAt());
+  key('Enter');
+  const told = await until(unsaved, (text) => text.includes('not done'));
+  await ready(other, 'my other answer');
+  sendIt();
+  const others = await until(
+    () => [ mine(other).length, sendsOf(other), mine(third).length ],
+    ([ , count ]) => count > 0,
+  );
+  chmodSync(folder, 0o755);
+  await pressButton('press it again');
+  const whole = await until(
+    () => mine(third),
+    ({ length }) => length > 0,
+  );
+  check(
+    'a server that can’t keep the picture: its line says so, his other answer is sent, and pressed again it lands with the picture',
+    told.includes('with a picture') &&
+      told.includes('save it without the picture') &&
+      JSON.stringify(others) === '[1,1,0]' &&
+      isWhole(whole[ 0 ]) &&
+      whole[ 0 ].mark === 'tick',
+    told,
+    others,
+    whole,
+  );
+
+  const last = await asked('And what only looks like one?');
+  await ready(last, 'see the shot');
+  js((bytes) => {
+    const data = new DataTransfer();
+    data.items.add(
+      new File([ 'no picture at all' ], 'shot.png', { type: 'image/png' }),
+    );
+    data.items.add(
+      new File(
+        [ Uint8Array.from(atob(bytes), (each) => each.charCodeAt()) ],
+        'real.jpg',
+        { type: 'image/jpeg' },
+      ),
+    );
+    const field = document.activeElement;
+    const given = { bubbles: true, cancelable: true };
+    field.dispatchEvent(
+      new ClipboardEvent('paste', { ...given, clipboardData: data }),
+    );
+    field.dispatchEvent(
+      new KeyboardEvent('keydown', { ...given, key: 'Enter' }),
+    );
+  }, PNG.toString('base64'));
+  const why = await until(unsaved, (text) => text.includes('not done'));
+  await pressButton('save it without the picture');
+  const alone = await until(
+    () => mine(last),
+    ({ length }) => length > 0,
+  );
+  check(
+    'a file that only has a picture’s name, ticked at once: said beside his words, which go without it and with the real one, whatever that one’s name says it is',
+    why.includes('see the shot') &&
+      why.includes('is no png, jpeg') &&
+      alone.length === 1 &&
+      alone[ 0 ].text === 'see the shot' &&
+      alone[ 0 ].pictures?.length === 1 &&
+      unsaved() === '',
+    why,
+    alone,
+    unsaved(),
+  );
+}
+if (part !== 'line') console.log(`pid=${ server }`);
 ab('close');
 tally(`comment-pictures ${ part }`);

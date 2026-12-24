@@ -62,13 +62,14 @@ them needs a fresh `start`.
 - `$K asking 5841` — **a comment that asks him**, 27 checks on a job and 26 of them on a drawing side by side, about 45 s: tick, replay, a hold, words
   with no tick, a next round with words half typed for the one before, keys alone, a key while a board has the focus, a dead server with a second tab, a tick on the round before
   - red: `src/comments/comment-panel.tsx` `!(document.activeElement instanceof HTMLIFrameElement) &&` taken out → `🐞 a key while a board has the focus`;
-    `src/outbox/unsaved-presses.tsx` `isGone || isMark(press)` → `isGone` → `🐞 a tick pressed on the round before`
+    `src/outbox/unsaved-presses.tsx` `isGone || (isMark(press) && !lacksPicture(press))` → `isGone` → `🐞 a tick pressed on the round before`
 - `$K words 5931` — **web links in vellum's words, and the card of a why**, 18 checks, about 25 s: a press, the keys, a hover, a copy, a half-typed line, a given note,
   a closed row, the three-line fold, a drawing. It starts and stops a server of its own
   - red: `src/words/linked-words.tsx` `target = '_blank'` taken out → `🐞 a press opens a new tab`; `onMouseDown` taken out → `🐞 words half typed stay in the line`
-- `$K comment-pictures 5711` — **the pictures he adds**, 19 checks, about 20 s: a full browser, a real drag by chrome's own protocol, a paste, one taken out,
-  refusals, a drop beside the line, another window, a reload, the agent's paths; a dead server with two of 15 MB, one killed in the middle, two pages. A new comment on a drawing takes one in `$K canvas`.
-  - red: `src/shell/main.tsx` `guardDrops(window);` taken out → `🐞 a drop beside the line`; `src/comments/adding.ts` `if (!line || line.count === 0) return false;` → `return false;` → `🐞 Enter pressed right behind a paste` and `🐞 a resolve and a way out`
+- `$K comment-pictures 5711` — **the pictures he adds**, 23 checks, about 30 s: a full browser, a real drag by chrome's own protocol, a paste, one taken out,
+  refusals, a drop beside the line, another window, a reload, the agent's paths; a dead server with two of 15 MB, one killed in the middle, two pages; a send and a reload right behind a drop, one that never gets there. A new comment on a drawing takes one in `$K canvas`.
+  - red: `src/shell/main.tsx` `guardDrops(window);` taken out → `🐞 a drop beside the line`; `src/comments/adding.ts` `addPicture(name, about, picture.name);` → `picture.kept.then(() => addPicture(name, about, picture.name));` → `🐞 Enter pressed right behind a paste`;
+    `src/outbox/outbox.ts` `lacksPicture({ ...press, refused: why })` → `false` → `🐞 a server that can’t keep the picture`
 - `$K pins 5299` — **a moved target says so**, and what goes away under him, 8 checks, about 15 s: a pin, a question, a board and its file, a half-written
   `asks.json`, a browser with no room. It starts and stops its own server
   - red: `server/store/job-view.ts` `threads.locked.has(thread)` → `false` → `🐞 an answer whose pin went away`; `src/http/index.ts` `response.status >= 500` → `response.status >= 504` → `🐞 a press on a half-written asks.json waits`

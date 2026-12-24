@@ -4,7 +4,7 @@ import type {
   CommentWrite,
 } from '../../wire/index.ts';
 import { wordsOfMark } from '../../wire/index.ts';
-import { forgetRefusals, isPutOff } from '@/comments/adding.ts';
+import { tellRefusals } from '@/comments/adding.ts';
 import type { Draft } from '@/comments/drafts.ts';
 import {
   calledIn,
@@ -61,10 +61,10 @@ export const useWriteComment = (job: string) => {
   };
 
   /** the words of a line, once it is left; false for an empty one, which says nothing */
-  const saveNow = (name: string, kind?: Draft[ 'kind' ], ends: Ending = {}) => {
+  const saveLine = (name: string, kind?: Draft[ 'kind' ], ends: Ending = {}) => {
     const typed = draftOf(name);
     if (!typed) return false;
-    forgetRefusals(name);
+    tellRefusals(name);
     if (isEmpty(typed)) {
       dropDraft(name);
 
@@ -93,10 +93,6 @@ export const useWriteComment = (job: string) => {
 
     return true;
   };
-  /** the same, once every picture on its way into the line is there */
-  const saveLine = (name: string, kind?: Draft[ 'kind' ]) =>
-    isPutOff(name, { do: () => saveNow(name, kind) }) || saveNow(name, kind);
-
   /** he only left the line: words another tab typed are still under his hands there, or nobody's */
   const saveTyped = (name: string, kind?: Draft[ 'kind' ]) =>
     isTypedHere(name) && saveLine(name, kind);
@@ -106,19 +102,16 @@ export const useWriteComment = (job: string) => {
     const { number } = comment;
     const name = replyLine(job, comment);
     const saw = sawOf(comment);
-    const end = () => {
-      if (!saveNow(name, 'resolve', { saw }))
-        write(`resolve #${ number }`, [
-          {
-            comment: number,
-            id:      crypto.randomUUID(),
-            kind:    'resolve',
-            saw,
-            text:    '',
-          },
-        ]);
-    };
-    if (!isPutOff(name, { do: end, isEnd: true })) end();
+    if (!saveLine(name, 'resolve', { saw }))
+      write(`resolve #${ number }`, [
+        {
+          comment: number,
+          id:      crypto.randomUUID(),
+          kind:    'resolve',
+          saw,
+          text:    '',
+        },
+      ]);
   };
 
   /** his answer to one that asks: words typed already go with it, and a hold hands it over at once */
@@ -126,33 +119,30 @@ export const useWriteComment = (job: string) => {
     const { number } = comment;
     const name = replyLine(job, comment);
     const saw = sawOf(comment);
-    const end = () => {
-      // taking it back leaves the line as it is
-      if (is === 'off' || !saveNow(name, 'reply', { mark: is, saw })) {
-        const id = crypto.randomUUID();
-        addPress({
-          body: {
-            by:     'dima',
-            writes: [
-              {
-                comment: number,
-                id,
-                kind:    'reply',
-                mark:    is,
-                saw,
-                text:    wordsOfMark(is, comment.asks?.pick),
-              },
-            ],
-          },
-          call: 'comments',
-          id,
-          job,
-          says: markSaid(is, { to: { comment: number } }),
-        });
-      }
-      if (sendNow) pressSend(job, 'send what was ready', true);
-    };
-    if (!isPutOff(name, { do: end, isEnd: true })) end();
+    // taking it back leaves the line as it is
+    if (is === 'off' || !saveLine(name, 'reply', { mark: is, saw })) {
+      const id = crypto.randomUUID();
+      addPress({
+        body: {
+          by:     'dima',
+          writes: [
+            {
+              comment: number,
+              id,
+              kind:    'reply',
+              mark:    is,
+              saw,
+              text:    wordsOfMark(is, comment.asks?.pick),
+            },
+          ],
+        },
+        call: 'comments',
+        id,
+        job,
+        says: markSaid(is, { to: { comment: number } }),
+      });
+    }
+    if (sendNow) pressSend(job, 'send what was ready', true);
   };
 
   const takeBack = (comment: CommentView) => {

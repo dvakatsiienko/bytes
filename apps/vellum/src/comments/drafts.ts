@@ -111,7 +111,7 @@ export const holdLine = (name: string) => {
 export const isTypedHere = (name: string) => {
   const draft = draftOf(name);
 
-  // with no words in it there is nothing of another tab's: a picture may be on its way in
+  // with nothing in it there is nothing of another tab's
   return !draft || draft.key === typedHere.get(name);
 };
 
@@ -141,7 +141,6 @@ window.addEventListener('pagehide', () => {
   }
 });
 
-/** it goes to what the line holds by now: he may have typed on while it was on its way in */
 export const addPicture = (
   name: string,
   about: Omit<Draft, 'key' | 'pictures' | 'text'>,

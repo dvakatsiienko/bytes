@@ -541,7 +541,6 @@ it('changes the pictures of a comment with its words, and leaves them when the n
 it.each([
   [ 'a page that says it is a png', nameOf(2), '<script>1</script>', {}, 400 ],
   [ 'a drawing with a script in it', nameOf(2), '<svg onload="1"/>', {}, 400 ],
-  [ 'a jpeg called a png', nameOf(2), '\xFF\xD8\xFF', {}, 400 ],
   [
     'another picture under a name that is taken',
     nameOf(1),

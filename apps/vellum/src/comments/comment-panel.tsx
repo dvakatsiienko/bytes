@@ -4,7 +4,6 @@ import { Kbd } from '@ui/kit/components/kbd';
 
 import type { CommentView } from '../../wire/index.ts';
 import { commentPath, commentsPath } from '../../wire/index.ts';
-import { isAdding } from '@/comments/adding.ts';
 import type { useWriteComment } from '@/comments/client.ts';
 import { commentNow, sawOf } from '@/comments/client.ts';
 import { Comment } from '@/comments/comment';
@@ -160,7 +159,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
     if (!asks || !isFromPage()) return true;
     // words a reload left in the line are not in the answer yet
     const name = replyLine(job.name, open);
-    const hasWords = !isEmpty(draftOf(name)) || isAdding(name);
+    const hasWords = !isEmpty(draftOf(name));
     if (sendNow) {
       if (hasWords || !isSent(now))
         answerAsk(

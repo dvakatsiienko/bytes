@@ -20,7 +20,6 @@ import {
   sayTwin,
 } from '../../wire/index.ts';
 import { timeOf } from '@/clock';
-import { isAdding, useAdding } from '@/comments/adding.ts';
 import type { useWriteComment } from '@/comments/client.ts';
 import { commentNow, sawOf } from '@/comments/client.ts';
 import type { CommentHome, Draft } from '@/comments/drafts.ts';
@@ -409,14 +408,11 @@ const Answer = (
   // an agent read it before his new words landed: they go under it instead of nowhere
   const { canReword } = comment;
   const [ opening ] = comment.words;
-  const { count: adding } = useAdding(reword);
   const hintId = useId();
-  const { count: replyAdding } = useAdding(reply);
   const drafts = useDrafts();
   useEffect(() => {
     const draft = draftOf(reword);
-    // one that waits for a picture is saved by itself
-    if (canReword || isRewording || adding > 0 || !draft) return;
+    if (canReword || isRewording || !draft) return;
     // another tab has them under his hands
     if (!isTypedHere(reword)) return;
     const typed = draftOf(reply);
@@ -428,7 +424,7 @@ const Answer = (
         [ ...(typed?.pictures ?? []), ...(draft.pictures ?? []) ],
       );
     dropDraft(reword);
-  }, [ adding, canReword, isRewording, job, opening, reply, reword ]);
+  }, [ canReword, isRewording, job, opening, reply, reword ]);
   const saw = sawOf(comment);
   // nobody said a word to it yet: he has nothing to answer and nothing to settle, only to take back
   const isOwn = comment.canRemove;
@@ -447,8 +443,7 @@ const Answer = (
       // another tab has them under his hands
       if (!isTypedHere(reword)) return;
       const draft = draftOf(reword);
-      if (draft && !isAdding(reword) && isAsSaid(draft, opening))
-        dropDraft(reword);
+      if (draft && isAsSaid(draft, opening)) dropDraft(reword);
       else write.saveLine(reword, canReword ? 'reword' : 'reply');
     };
 
@@ -484,7 +479,7 @@ const Answer = (
   // on one that asks, words are an answer only with his tick: left, they stay in the line
   const leave = asks ? () => {} : save;
   const isAsking = asks !== undefined && comment.state === 'open';
-  const isLineEmpty = isEmpty(drafts[ reply ]) && replyAdding === 0;
+  const isLineEmpty = isEmpty(drafts[ reply ]);
   const answer = (is: 'off' | 'replay' | 'tick', sendNow = false) => {
     if (props.onMark(comment, is, sendNow) && is !== 'off') leaveLine();
   };

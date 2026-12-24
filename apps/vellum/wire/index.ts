@@ -116,6 +116,7 @@ export type {
 export { oneLine } from './one-line.ts';
 export {
   kindOfPicture,
+  kindOfType,
   MOST_BYTES,
   PICTURE_GONE,
   pictureName,

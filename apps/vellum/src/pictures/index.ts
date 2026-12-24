@@ -6,4 +6,10 @@ export {
   turnFilesOver,
   useFilesOver,
 } from './files-over.ts';
-export { keepPicture, keptPicture, letGoOf, sweepPictures } from './kept.ts';
+export {
+  keepPicture,
+  keptPicture,
+  letGoOf,
+  NO_PICTURE,
+  sweepPictures,
+} from './kept.ts';
