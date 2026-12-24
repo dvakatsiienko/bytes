@@ -199,7 +199,11 @@ it('leaves one he sized where he sees it as he throws away a level that stands e
 });
 
 it('brings the last level back as it stood, whatever he threw away after it', () => {
-  const hand = hisHand(BESIDE, new Set([ 's1' ]));
+  // so wide a one makes the drawing's letters larger
+  const hand = hisHand(
+    { ...BESIDE, b1: box([ 2400, 60 ], { in: 's1' }) },
+    new Set([ 's1' ]),
+  );
   const before = hand.rects();
   hand.remove('s1');
   hand.remove('b4');
