@@ -256,7 +256,7 @@
   - and his own comment with no answer yet offers «add to it» and «take back», nothing to answer or resolve
   - given his answer to a question clio opened
   - then it waits for clio until she has read it, whoever else was given it: it counts as nothing to send, no send takes it, and `comments --as clio` has it first; one that owes the designer an answer too, or that the designer opened or spoke in, still goes
-  - and one no agent has read can be reworded, one no agent has answered can be taken back
+  - and one no agent has read can be reworded, one no agent has answered can be taken back; `r` there says why there is nothing to resolve yet
 - ✅ a comment that asks him takes orbit's answers
   - makes: a line for each tick, replay or taking back, beside his other words on the comment
   - given an agent's comment that it opened as a question, on a board or on a drawing, with what the agent would take or without
@@ -478,7 +478,7 @@
   - given three asks ready, one picked and not ticked, one open
   - when dima presses «send 3 now» in the panel; with nothing left open it is «send all»
   - then the bar reads «3 of 5 ready, 1 picked, not ticked» until the press (a moved ask is locked and left out), the button's title says what sends them, the press hands the three over as one block, the other two stay, and the bar says in one line whether it arrived: «saved. the designer gets it when they are back», «sent to the designer at HH:MM» or «read by the designer at HH:MM», a changed answer by that name, with what is still open or waits for its pin; under the comments it speaks of the comments
-  - and an answer the designer has and dima unticked, changed or reopened waits too: the bar says «1 taken back, not sent», with nothing else to send the one button says «send «taken back»», the option the designer has is marked «you sent this», it goes with whatever is sent next, and the designer reads «taken back»; ticked again unchanged, nothing is told; an ask picked or noted and not ticked stays open and is not sent
+  - and an answer the designer has and dima unticked, changed or reopened waits too: the bar says «1 taken back, not sent», or «1 changed, not ticked» when he picked another option, and then the button waits for the tick and says so; with nothing else to send the one button says «send «taken back»», the option the designer has is marked «you sent this», it goes with whatever is sent next, and the designer reads «taken back»; ticked again unchanged, nothing is told; an ask picked or noted and not ticked stays open and is not sent
 - ✅ the designer marks many answers in one call
   - given ten answers handed over
   - when it runs the `mark` line the block ends on, or `vellum mark <job> ask-1@2 ask-2@1 applied v1.20`

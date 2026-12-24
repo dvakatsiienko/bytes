@@ -172,6 +172,14 @@ export const CommentPanel = (props: CommentPanelProps) => {
 
     return true;
   });
+  const pressResolve = useEffectEvent(() => {
+    const button = document.querySelector<HTMLElement>('[data-resolve]');
+    if (button) button.click();
+    else if (open?.canRemove && open.state === 'open')
+      offerUndo(
+        `#${ open.number } waits for an agent’s answer, so there is nothing to resolve yet. You can add to it, or «take back» all of it`,
+      );
+  });
   const step = useEffectEvent((direction: 1 | -1) => {
     const index = order.findIndex(({ number }) => number === openComment);
     const next =
@@ -192,8 +200,7 @@ export const CommentPanel = (props: CommentPanelProps) => {
       const letter = letterOf(event);
       if (letter === 'j') step(1);
       if (letter === 'k') step(-1);
-      if (letter === 'r')
-        document.querySelector<HTMLElement>('[data-resolve]')?.click();
+      if (letter === 'r') pressResolve();
       if (letter === 'a' && isFromPage())
         document.querySelector<HTMLElement>('[data-replay]')?.click();
       if (event.key === 'Enter') {

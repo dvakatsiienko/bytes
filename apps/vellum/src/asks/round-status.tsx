@@ -6,7 +6,13 @@ import { CheckIcon, UnplugIcon } from 'lucide-react';
 
 import type { AskView, JobView } from '../../wire/index.ts';
 import { Arrival } from '@/arrival';
-import { hasChoice, isLocked, isSent, openCountOf } from '@/asks/ask-order.ts';
+import {
+  hasChoice,
+  isLocked,
+  isRepicked,
+  isSent,
+  openCountOf,
+} from '@/asks/ask-order.ts';
 import { sendToDesigner } from '@/asks/client.ts';
 import { draftKey, isUnticked, useDrafts } from '@/asks/drafts.ts';
 import { isStopped, unsavedOf, useOutbox } from '@/outbox';
@@ -31,7 +37,8 @@ export const RoundBar = (props: RoundBarProps) => {
         !isLocked(ask) &&
         isUnticked(ask, drafts[ draftKey(props.job.name, ask) ]),
     );
-  const staged = stagedCountOf(props.job);
+  const repicked = repickedOf(props.job);
+  const staged = stagedCountOf(props.job) - repicked;
   const comments = props.job.unsentComments;
   const canSend = staged + comments > 0;
   // no tick is left that would send them
@@ -42,11 +49,15 @@ export const RoundBar = (props: RoundBarProps) => {
   const hasGone =
     !canSend &&
     !isOnItsWay &&
+    repicked === 0 &&
     props.job.sent.some(({ round }) => round === props.job.round);
+  const isOnlyRepicked = !canSend && repicked > 0;
   // what goes is that he took an answer back, and nothing else
   const isTakeBack =
     comments === 0 && staged > 0 && staged === takenBackOf(props.job);
   const hint = (() => {
+    if (isOnlyRepicked)
+      return 'the designer still has your old answer: the new one goes with its tick';
     if (staged === 0) return undefined;
     if (isTakeBack)
       return 'the designer hears that the answer is taken back; a new one goes with its tick';
@@ -55,9 +66,13 @@ export const RoundBar = (props: RoundBarProps) => {
       ? 'nothing else is open: «send all» sends them'
       : 'they go with the last tick, or now with this button';
   })();
-  const name = isTakeBack
-    ? 'send «taken back»'
-    : nameOf(staged, comments, isLast || !canSend);
+  const name = (() => {
+    if (isTakeBack) return 'send «taken back»';
+    if (isOnlyRepicked)
+      return repicked === 1 ? 'tick it to send' : 'tick them to send';
+
+    return nameOf(staged, comments, isLast || !canSend);
+  })();
   const hintId = useId();
 
   return (
@@ -100,7 +115,7 @@ export const RoundBar = (props: RoundBarProps) => {
           ) }
         </output>
         <Listening
-          isAwaited = { canSend || props.job.isSending }
+          isAwaited = { canSend || props.job.isSending || repicked > 0 }
           isSaved = { props.job.sent.some(({ isPrinted }) => !isPrinted) }
           isServerGone = { props.isServerGone }
           isTold = { isTold }
@@ -157,7 +172,8 @@ const CommentsStatus = (props: {
   ).length;
   const staged = stagedCountOf(props.job);
   const takenBack = takenBackOf(props.job);
-  const ready = staged - takenBack;
+  const repicked = repickedOf(props.job);
+  const ready = staged - takenBack - repicked;
   const last = props.job.sent.findLast(
     ({ round }) => round === props.job.round,
   );
@@ -180,6 +196,9 @@ const CommentsStatus = (props: {
         : null }
       { takenBack > 0
         ? `, ${ takenBack } ${ takenBack === 1 ? 'answer' : 'answers' } taken back`
+        : null }
+      { repicked > 0
+        ? `, ${ repicked } ${ repicked === 1 ? 'answer' : 'answers' } changed, not ticked`
         : null }
       { props.onItsWay ? (
         `, ${ props.onItsWay }`
@@ -274,13 +293,15 @@ const RoundStatus = (
   }
   // the designer has an answer he took back, and has to hear it
   const takenBack = takenBackOf(props.job);
-  const ready = unsent.length - takenBack;
+  const repicked = repickedOf(props.job);
+  const ready = unsent.length - takenBack - repicked;
 
   return (
     <span className = 'tabular-nums'>
       <span className = 'font-medium text-foreground'>{ ready }</span> of{ ' ' }
       { live.filter((ask) => !isSent(ask)).length } ready
       { takenBack > 0 ? `, ${ takenBack } taken back, not sent` : null }
+      { repicked > 0 ? `, ${ repicked } changed, not ticked` : null }
       <Unticked
         asks = { live }
         job = { props.job.name }
@@ -390,8 +411,14 @@ interface RoundBarProps {
 
 /** answers the designer has and he took back: it has to hear that */
 const takenBackOf = ({ asks, unsent }: JobView) =>
-  asks.filter(({ id, state }) => state === 'open' && unsent.includes(id))
-    .length;
+  asks.filter(
+    (ask) =>
+      ask.state === 'open' && unsent.includes(ask.id) && !isRepicked(ask),
+  ).length;
+
+/** answers the designer has, with another pick of his that waits for its tick */
+const repickedOf = ({ asks, unsent }: JobView) =>
+  asks.filter((ask) => unsent.includes(ask.id) && isRepicked(ask)).length;
 
 const stagedCountOf = (job: JobView) =>
   job.unsent.length + job.unsentFromBefore;

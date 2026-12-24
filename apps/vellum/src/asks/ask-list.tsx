@@ -6,7 +6,12 @@ import type { AskView, JobView } from '../../wire/index.ts';
 import { answeredIn, askPath } from '../../wire/index.ts';
 import { Ask } from '@/asks/ask';
 import { AskLink } from '@/asks/ask-link';
-import { hasChoice, isLocked, nextOpenAsk } from '@/asks/ask-order.ts';
+import {
+  hasChoice,
+  isLocked,
+  isRepicked,
+  nextOpenAsk,
+} from '@/asks/ask-order.ts';
 import { useUnsavedAsks } from '@/asks/client.ts';
 import {
   draftKey,
@@ -286,6 +291,7 @@ const wordOf = (
     return hasBoard
       ? 'the designer has to pin it again'
       : 'the designer took its board away';
+  if (isRepicked(ask)) return 'changed, not ticked';
   if (isTakenBack) return 'taken back, not sent';
 
   return {
