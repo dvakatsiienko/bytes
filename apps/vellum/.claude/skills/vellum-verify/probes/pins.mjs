@@ -1,7 +1,13 @@
 // pins.mjs all <port> <job> <pid> <session> — an ask whose pin, question or board goes away under him, one `✅` or `🐞`
 // line a check, by real presses and the real command. It adds asks to the job and drops one of its boards.
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 
 import { app, drive } from './drive.mjs';
@@ -232,6 +238,55 @@ check(
   row,
   said.slice(-900),
 );
+
+// its round is over and cleared with words half typed under it: his to throw away, to have back, to make a comment
+editAsks(({ asks }) => asks.push(asked('ask-9', 'how deep?')));
+edit(main, (html) =>
+  html.replace('<p id="ask-7">', '<p id="ask-9">nine</p><p id="ask-7">'),
+);
+await at('/ask/9');
+ab('focus', 'aside [data-open] textarea');
+type('one more step');
+await rest(200);
+const replies = join(job, 'replies/round-1.jsonl');
+renameSync(replies, join(job, 'round-1.binned'));
+editAsks((file) => {
+  file.round = 2;
+
+  for (const ask of file.asks) ask.round ??= 1;
+});
+const cleared = await until(words, (text) =>
+  text.includes('its replies are cleared'),
+);
+const kept = () => words().split('one more step').length - 1;
+const stood = kept();
+await pressButton('throw away');
+await until(kept, (many) => many === 0);
+const thrown = kept();
+await pressButton('undo');
+const put = await until(kept, (many) => many === 1);
+await pressButton('make it a comment on its board');
+const three = await until(view, (job) =>
+  job.comments.some((one) => one.words[ 0 ].text.includes('one more step')),
+);
+check(
+  'words under a question of a cleared round: thrown away, back by undo, and made a comment on its element',
+  cleared.includes('not sent') &&
+    stood === 1 &&
+    thrown === 0 &&
+    put === 1 &&
+    three.comments.at(-1).words[ 0 ].text === 'on «how deep?»:\none more step' &&
+    three.comments.at(-1).address.text === 'nine' &&
+    !words().includes('not sent: the question'),
+  cleared.slice(0, 500),
+  [ stood, thrown, put ],
+  three.comments.at(-1),
+  words().slice(0, 500),
+);
+renameSync(join(job, 'round-1.binned'), replies);
+editAsks((file) => {
+  file.round = 1;
+});
 
 // its board leaves the canvas, then a board loses its file
 const canvas = join(boards, 'canvas.json');

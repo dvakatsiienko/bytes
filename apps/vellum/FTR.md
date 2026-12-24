@@ -129,7 +129,7 @@
   - then the words are still in that ask's line, or, ticked with no server, under the ask as «not saved yet»; the list marks the ask
   - and Enter in it opens the next ask that waits; a digit still typed by the same hand picks nothing there
   - given the new round dropped the question, gave its id to another, or its round is cleared
-  - then the words show apart with their old question, until dima throws them away or makes them a comment with one press: on the element that still has the ask's pin, else on the whole board, with the old question in it
+  - then the words show apart with their old question, until dima throws them away or makes them a comment with one press: on the element that still has the ask's pin, else on the whole board, with the old question in it; thrown away, they can be had back by the undo
   - given an ask that loses its pin mid-line
   - then the words show on it as text, «kept and not saved», and are back in the line with the pin
 - ✅ a job file that breaks keeps the page
@@ -374,6 +374,7 @@
   - then a drag, the wheel or `⇧` with an arrow key pans, a pinch, `+` and `-` zoom, `f` fits it all, each arrow and its words too, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it
   - and `?` says each key in plain words: enter opens the picked part and goes inside or starts the picked board, esc comes back out, x closes what you opened, shift with an arrow key moves the view; the arrow keys are drawn as they lie on the keyboard
   - and the words of a selected part can be selected by mouse, to copy or have read aloud; on a phone a drag there still moves the drawing
+  - and Tab leads into the drawing in one stop, to the part that is read first, and the next Tab goes past all its parts; `esc` with nothing picked puts the comments beside it away, and in a half typed line the first `esc` only leaves the line, its words saved
   - and Backspace, a double-click and a drag on a part leave the file byte for byte as it was
   - and at 1,440 px twelve parts fit with words of 11 px or more; at 390 one press brings a part's words to 12 or more, in light and dark
   - and a drawing of 2,000 parts pans and zooms at the screen's own speed, with an edit a second too

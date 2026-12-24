@@ -377,6 +377,77 @@ try {
     wider.view,
   );
 
+  // by keys alone: one stop into the drawing, its own keys inside, and one more leaves it
+  js(() => localStorage.removeItem('vellum-open:map'));
+  await open('/canvas/map');
+  const stop = () =>
+    js(() => {
+      const one = document.activeElement;
+      if (one?.matches('[data-drawing]')) return 'drawing';
+
+      return one?.closest('.react-flow__viewport') ? 'inside it' : 'past it';
+    });
+
+  for (let tries = 0; tries < 12 && stop() !== 'drawing'; tries += 1)
+    ab('press', 'Tab');
+  const reached = await settled();
+  const walked = await inkey('ArrowRight');
+  await inkey('ArrowLeft');
+  const entered = await inkey('Enter');
+  const inIt = stop();
+  ab('press', 'Tab');
+  const past = stop();
+  check(
+    'Tab leads to the part that is read first, the arrows walk, Enter opens it, and the next Tab leaves the drawing',
+    reached.picked === 's1' &&
+      TOP.includes(walked.picked) &&
+      walked.picked !== 's1' &&
+      Object.keys(entered.parts).length > Object.keys(reached.parts).length &&
+      inIt === 'drawing' &&
+      past === 'past it',
+    reached.picked,
+    walked.picked,
+    entered.picked,
+    inIt,
+    past,
+  );
+
+  // the list beside it, a line in it half typed
+  await open('/canvas/map/comment/1');
+  const talk = () =>
+    js(() => {
+      const line = document.querySelector('aside textarea');
+
+      return {
+        isHere:   document.activeElement === line,
+        isListed: document.querySelector('aside') !== null,
+        says:     document.querySelector('aside')?.innerText ?? '',
+      };
+    });
+  ab('focus', 'aside textarea');
+  ab('keyboard', 'type', 'half a line');
+  await rest(300);
+  ab('press', 'Escape');
+  await settled();
+  const left = talk();
+  ab('press', 'Escape');
+  await settled();
+  const putAway = talk();
+  ab('open', `${ url }/canvas/map/comment/1`);
+  const kept = await until(talk, ({ says }) => says.includes('half a line'));
+  check(
+    'Esc in a half typed line leaves the line alone and its words are said, the next one puts the list away',
+    left.isListed &&
+      !left.isHere &&
+      left.says.includes('half a line') &&
+      !putAway.isListed &&
+      kept.says.includes('half a line'),
+    left,
+    putAway,
+    kept,
+  );
+  js(() => localStorage.removeItem('vellum-open:map'));
+
   // the way it begins: the level is empty, he has opened it and looks at it, and the answer to «dig deeper» comes in
   await vellum(
     [ 'deep', 'draw', 'frame', '-' ],
