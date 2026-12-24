@@ -54,7 +54,7 @@ export default async function CoverPage() {
       <div className = 'grid h-[540px] grid-cols-[minmax(0,1fr)_var(--right)] gap-x-[var(--gap)] pt-[16px] tight:h-auto tight:pt-[14px] column:block column:h-auto'>
         <div className = 'tight:pb-[42px]'>
           <Head />
-          <section className = 'mt-[48px] tight:mt-[32px] narrow:mt-[36px] column:mt-[48px]'>
+          <section className = 'mt-[40px] tight:mt-[32px] narrow:mt-[36px] column:mt-[48px]'>
             <h2 className = 'text-[15px] leading-none font-semibold'>Me</h2>
             <p className = 'mt-[11px] text-[18px] leading-[1.5] tight:mt-[10px] tight:text-[17px] column:text-[17px] tablet:max-w-[600px] tablet:text-[18px]'>
               { content.summary }
