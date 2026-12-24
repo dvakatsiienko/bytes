@@ -180,6 +180,23 @@ it.each(WAYS)(
   },
 );
 
+it('lands the only level where he lets go of it, out of its section', () => {
+  const part = (at: number[], more = {}) =>
+    ({ at, size: [ 120, 52 ], text: 'a', ...more }) as CanvasPart;
+  const parts = new Map([
+    [ 's1', part([ 0, 0 ], { size: [ 300, 200 ] }) ],
+    [ 's2', part([ 20, 60 ], { in: 's1', level: true, size: [ 160, 72 ] }) ],
+    [ 'b1', part([ 20, 60 ], { in: 's2' }) ],
+    [ 'b2', part([ 1800, 900 ], { in: 's2' }) ],
+    [ 'b3', part([ 400, 0 ]) ],
+    [ 'b4', part([ 700, 0 ]) ],
+  ]);
+  const open = new Set([ 's2' ]);
+  const { size } = seenWith(parts, open).parts.get('s2') as Placed;
+  const at: Box[ 'at' ] = [ 3500, 300 ];
+  expect(landingOf(parts, open, { at, id: 's2', size }).seen.at).toEqual(at);
+});
+
 it('takes a new part and a new size at the size he sees', () => {
   const plain = new Map([
     [ 'b1', { at: [ 0, 0 ], size: [ 120, 52 ], text: 'a' } as CanvasPart ],

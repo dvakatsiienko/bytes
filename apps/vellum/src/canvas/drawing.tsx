@@ -61,6 +61,7 @@ import type { Looking, Scene, Shown, ViewEvent } from '@/canvas/view.ts';
 import {
   drawnWith,
   firstLook,
+  holdsOf,
   isWholeAgain,
   lookAfter,
   targetIn,
@@ -171,8 +172,6 @@ export const Drawing = (props: DrawingProps) => {
       : size.w < NARROW
         ? { h: size.h * 0.53, w: size.w }
         : { h: size.h, w: size.w - ABOUT_PX };
-    const held = line?.spot ?? target;
-    const hold = held && ('part' in held ? held.part : held.in);
 
     return {
       all:     made.all,
@@ -180,7 +179,7 @@ export const Drawing = (props: DrawingProps) => {
       file,
       free,
       hasOpen: levels.size > 0,
-      hold:    hold === undefined ? undefined : made.seen.drawnAs(hold),
+      holds:   holdsOf(file, made.seen, line?.spot ?? target),
       rects:   made.rects,
       size,
       target:  targetIn(made, target, free),
@@ -281,7 +280,7 @@ export const Drawing = (props: DrawingProps) => {
   };
   // a wake can fail after the drawing changed, and the view is to know the one that is there then
   const letBoardGoRef = useRef(letBoardGo);
-  useEffect(() => {
+  useLayoutEffect(() => {
     letBoardGoRef.current = letBoardGo;
   });
   // the browser may bring this very page back, and then no board runs and the view knows it

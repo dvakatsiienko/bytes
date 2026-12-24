@@ -266,25 +266,36 @@ const hadPlaceIn = ({ hadPlace, scene, shown }: Looking, last: Scene) =>
 /** the part he writes on, has a comment open on or has picked, while it is in his window and the edit neither moved it nor put more into it */
 const holdIn = (last: Scene, scene: Scene, { scale, x, y }: View) => {
   const { h, w } = last.size;
-  const held = scene.file.get(scene.hold ?? '');
 
-  // an arrow stands where its ends do, so one of them is held
-  return (held && isArrow(held) ? [ held.from, held.to ] : [ scene.hold ]).find(
-    (hold) => {
-      const rect = last.rects.get(hold ?? '');
+  return scene.holds.find((hold) => {
+    const rect = last.rects.get(hold);
 
-      return (
-        hold !== undefined &&
-        rect !== undefined &&
-        rect.x * scale + x < w &&
-        (rect.x + rect.w) * scale + x > 0 &&
-        rect.y * scale + y < h &&
-        (rect.y + rect.h) * scale + y > 0 &&
-        scene.rects.has(hold) &&
-        !isGrown(hold, last.rects, scene.rects) &&
-        !isPutElsewhere(last.file, scene.file, hold)
-      );
-    },
+    return (
+      rect !== undefined &&
+      rect.x * scale + x < w &&
+      (rect.x + rect.w) * scale + x > 0 &&
+      rect.y * scale + y < h &&
+      (rect.y + rect.h) * scale + y > 0 &&
+      scene.rects.has(hold) &&
+      !isGrown(hold, last.rects, scene.rects) &&
+      !isPutElsewhere(last.file, scene.file, hold)
+    );
+  });
+};
+
+/** what holds the view for this spot, as it is drawn: an arrow stands where its ends do, so the first of them that can, does */
+export const holdsOf = (
+  file: Parts,
+  seen: Seen,
+  spot: CanvasSpot | undefined,
+) => {
+  if (!spot) return [];
+  const id = 'part' in spot ? spot.part : spot.in;
+  if (id === undefined) return [];
+  const part = file.get(id);
+
+  return (part && isArrow(part) ? [ part.from, part.to ] : [ id ]).map(
+    seen.drawnAs,
   );
 };
 
@@ -460,8 +471,8 @@ export interface Scene extends Pick<Drawn, 'all' | 'rects'> {
   /** the window less what stands over it beside the picked part */
   free:    Size;
   hasOpen: boolean;
-  /** the part he writes on, has a comment open on or has picked */
-  hold?:   string | undefined;
+  /** what stands for the part he writes on, has a comment open on or has picked: see `holdsOf` */
+  holds:   readonly string[];
   size:    Size;
   target?: Target | undefined;
 }

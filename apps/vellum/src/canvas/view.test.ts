@@ -5,7 +5,13 @@ import type { CanvasPart, CanvasSpot, Placed } from '../../wire/index.ts';
 import type { Parts } from '@/canvas/place.ts';
 import { isGrown, isPutElsewhere } from '@/canvas/place.ts';
 import type { Looking, Scene, ViewEvent } from '@/canvas/view.ts';
-import { drawnWith, firstLook, lookAfter, targetIn } from '@/canvas/view.ts';
+import {
+  drawnWith,
+  firstLook,
+  holdsOf,
+  lookAfter,
+  targetIn,
+} from '@/canvas/view.ts';
 import type { Rect, View } from '@/geometry';
 
 /** a thousand walks in all, in parts that each end soon on a full mac too */
@@ -51,7 +57,6 @@ const pageOf = (seed: number) => {
   const sceneNow = (): Scene => {
     const made = drawnWith(file, open);
     const free = isCovered ? { ...SIZE, w: SIZE.w - CARD_PX } : SIZE;
-    const held = spot && ('part' in spot ? spot.part : spot.in);
 
     return {
       all:     made.all,
@@ -59,7 +64,7 @@ const pageOf = (seed: number) => {
       file,
       free,
       hasOpen: open.size > 0,
-      hold:    held === undefined ? undefined : made.seen.drawnAs(held),
+      holds:   holdsOf(file, made.seen, spot),
       rects:   made.rects,
       size:    SIZE,
       target:  targetIn(made, spot, free),
@@ -174,6 +179,51 @@ const seenAt = (rect: Rect, { scale, x, y }: View) => ({
 const isInWindow = ({ h, w, x, y }: Rect) =>
   x < SIZE.w && x + w > 0 && y < SIZE.h && y + h > 0;
 
+it('holds an arrow by the closed levels it runs between', () => {
+  const level = { level: true, size: [ 240, 72 ] };
+  const file = new Map<string, CanvasPart>(
+    Object.entries({
+      a1: { from: 'b1', text: '', to: 'b2' },
+      b1: box([ 20, 60 ], { in: 's2' }),
+      b2: box([ 20, 60 ], { in: 's3' }),
+      b7: box([ 20, 60 ], { in: 's1' }),
+      b8: box([ 500, 300 ], { in: 's1' }),
+      s1: box([ 0, 0 ], level),
+      s2: box([ 300, 0 ], level),
+      s3: box([ 300, 400 ], level),
+    }),
+  );
+  const sceneOf = (parts: Parts): Scene => {
+    const made = drawnWith(parts, new Set([ 's1' ]));
+
+    return {
+      all:     made.all,
+      drawing: 1,
+      file:    parts,
+      free:    SIZE,
+      hasOpen: true,
+      holds:   holdsOf(parts, made.seen, { part: 'a1' }),
+      rects:   made.rects,
+      size:    SIZE,
+    };
+  };
+  const before = sceneOf(file);
+  const { looking, view } = firstLook(before, true);
+  const after = sceneOf(new Map(file).set('b9', box([ 900, 60 ], { in: 's1' })));
+  const [ was, is ] = [ before, after ].map(
+    ({ rects }) => rects.get('s2') as Rect,
+  ) as [Rect, Rect];
+  expect(is.x).toBeGreaterThan(was.x + 100);
+  const { moves } = lookAfter(
+    { ...looking, shown: 'place' },
+    { is: 'drawn' },
+    after,
+    view,
+  );
+  const now = moves.at(-1)?.view ?? view;
+  expect(seenAt(is, now).x).toBeCloseTo(seenAt(was, view).x, 0);
+});
+
 it.each(PARTS)(
   'the view moves by his event alone, and an edit holds what he looks at, from walk %i',
   (from) => {
@@ -214,11 +264,10 @@ it.each(PARTS)(
                 : [];
             });
             // an arrow by the first of its ends that holds
-            const own = (is.hold === 'a1' ? [ 'b2', 'b4' ] : [ is.hold ]).flatMap(
-              (one) =>
-                still.filter(
-                  ({ id }) => id === one && !isGrown(id, was.rects, is.rects),
-                ),
+            const own = is.holds.flatMap((one) =>
+              still.filter(
+                ({ id }) => id === one && !isGrown(id, was.rects, is.rects),
+              ),
             )[ 0 ];
             if (own && own.far + 2 < Math.max(...still.map(({ far }) => far)))
               held += 1;
