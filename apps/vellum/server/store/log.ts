@@ -348,7 +348,7 @@ const cameTo = (thread: Thread, last: number): Told[ 'as' ] => {
 const reaches = (thread: Thread, id: string | undefined, last: number) =>
   thread.replies.findIndex((reply) => reply.id === id) >= last;
 
-const wordsIn = (replies: readonly Reply[]) =>
+export const wordsIn = (replies: readonly Reply[]) =>
   notesIn(replies).map(({ id, note }) => ({ id, text: note }));
 
 /** the one place that says where an answer stands: the view, the counts and the sends all ask here */

@@ -42,6 +42,11 @@
   - given a pick, «you decide» or a note
   - when dima presses the tick beside the line, or Enter
   - then the ask reads «ready» and waits for the round; pressed again it is open, its pick and notes kept; any change takes the tick off
+  - given an answer the designer has, sent, read or applied
+  - when dima picks another option, or takes the tick off, and then brings back what he had sent, words included
+  - then it stands as it did before, in both tabs and after a reload: nothing waits to be sent, and no `wait` hears of it; words typed and rubbed out are nothing new, words that stay in the line wait for the tick
+  - and a pick that brings it back sends nothing else that is ready: only a tick closes the round
+  - decision: «If I bring it back when I tweak around the peaks, it should bring the settled state back as well» (dima, 2026-12-24)
   - and with nothing picked or written the tick is off and says why, while Enter takes the recommendation and ticks it
   - and the next ask that waits for him opens by itself, its element in sight; with none left the ticked one stays open
   - and what he presses in the first 0.4 s there answers nothing: he has not read it; where none opens, a second press that soon after the tick takes nothing back
@@ -483,7 +488,7 @@
   - given three asks ready, one picked and not ticked, one open
   - when dima presses «send 3 now» in the panel; with nothing left open it is «send all»
   - then the bar reads «3 of 5 ready, 1 picked, not ticked» until the press (a moved ask is locked and left out), the button's title says what sends them, the press hands the three over as one block, the other two stay, and the bar says in one line whether it arrived: «saved. the designer gets it when they are back», «sent to the designer at HH:MM» or «read by the designer at HH:MM», a changed answer by that name, with what is still open or waits for its pin; under the comments it speaks of the comments
-  - and an answer the designer has and dima unticked, changed or reopened waits too: the bar says «1 taken back, not sent», or «1 changed, not ticked» when he picked another option, and then the button waits for the tick and says so, and with something else to send its title says that this one goes as «taken back» until the tick; with nothing else to send the one button says «send «taken back»», the option the designer has is marked «you sent this», it goes with whatever is sent next, and the designer reads «taken back»; ticked again unchanged, nothing is told; an ask picked or noted and not ticked stays open and is not sent
+  - and an answer the designer has and dima unticked, changed or reopened waits too: the bar says «1 taken back, not sent», or «1 changed, not ticked» when he picked another option, and then the button waits for the tick and says so, and with something else to send its title says that this one goes as «taken back» until the tick; with nothing else to send the one button says «send «taken back»», the option the designer has is marked «you sent this», it goes with whatever is sent next, and the designer reads «taken back»; ticked again unchanged, or picked again as it was sent, nothing is told; an ask picked or noted and not ticked stays open and is not sent
 - ✅ the designer marks many answers in one call
   - given ten answers handed over
   - when it runs the `mark` line the block ends on, or `vellum mark <job> ask-1@2 ask-2@1 applied v1.20`

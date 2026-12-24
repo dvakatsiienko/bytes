@@ -81,18 +81,31 @@ export const askStandOf = (
   return told && !isNews(now, notes, told) ? told.as : 'ready';
 };
 
+/** the very answer the designer has; an answer whose round is gone left nothing to come back to */
+const isSettled = (
+  now: Standing,
+  notes: readonly Note[],
+  told: Told | undefined,
+) =>
+  told !== undefined &&
+  (told.pick !== null || told.youDecide || told.notes.length > 0) &&
+  !isNews(now, notes, told);
+
 /** what a send takes along; one whose board lost its pin waits for that */
 export const goesWithSend = (stand: AskStand) =>
   stand === 'ready' || stand === 'taken back';
 
-/** what a press makes of the answer: any change takes the tick off, unless the press is a tick itself */
+/** what a press makes of the answer: any change takes the tick off, unless the press is a tick itself or brings back what the designer has */
 export const afterPress = (
   now: Standing,
   said: {
     choice:   Omit<Standing, 'ready'> | undefined;
     hasWords: boolean;
     isReady:  boolean | undefined;
+    /** the words in force with this press in */
+    notes:    readonly Note[];
   },
+  told: Told | undefined,
 ) => {
   const { pick, youDecide } = said.choice ?? now;
   const isChanged = said.hasWords || !isSameChoice({ pick, youDecide }, now);
@@ -100,7 +113,10 @@ export const afterPress = (
   return {
     isChanged,
     pick,
-    ready: said.isReady ?? (now.ready && !isChanged),
+    ready:
+      said.isReady ??
+      ((now.ready && !isChanged) ||
+        isSettled({ pick, ready: true, youDecide }, said.notes, told)),
     youDecide,
   };
 };
@@ -140,6 +156,8 @@ export const withAnswer = (
     press === 'reopen'
       ? before.notes
       : notesAfter(before, press, ask.told?.notes ?? []);
+  // the server took none that it refused
+  const inForce = notes.filter(({ isSent }) => isSent !== undefined);
   const now =
     press === 'reopen'
       ? NOTHING_SAID
@@ -154,14 +172,11 @@ export const withAnswer = (
             // landed already, its words still took the tick off
             hasWords: notes !== before.notes || press.body.note.trim() !== '',
             isReady:  press.body.isReady,
+            notes:    inForce,
           },
+          ask.told,
         );
-  const stand = askStandOf(
-    now,
-    // the server took none that it refused
-    notes.filter(({ isSent }) => isSent !== undefined),
-    ask.told,
-  );
+  const stand = askStandOf(now, inForce, ask.told);
   const index = now.pick === null ? -1 : ask.options.indexOf(now.pick);
 
   return {

@@ -50,6 +50,20 @@ const ASKS = [
   [ 'pick, tick, send, other', 'taken back' ],
   [ 'pick, tick, send, other, tick', 'ready' ],
   [ 'pick, tick, send, other, pick, tick', 'sent' ],
+  [ 'pick, tick, send, other, pick', 'sent' ],
+  [ 'pick, tick, send, print, other, pick', 'read' ],
+  [ 'pick, tick, send, print, apply, other, pick', 'applied' ],
+  [ 'pick, tick, send, print, other, pick, apply', 'applied' ],
+  [ 'pick, tick, send, other, pick, other', 'taken back' ],
+  [ 'pick, tick, send, other, send, pick', 'with him' ],
+  [ 'pick, tick, send, untick, other, pick', 'sent' ],
+  [ 'pick, tick, send, untick, pick', 'sent' ],
+  [ 'pick, tick, send, other, untick', 'taken back' ],
+  [ 'pick, tick, send, reopen, pick', 'sent' ],
+  [ 'pick, tick, send, note, other, pick', 'taken back' ],
+  [ 'pick, tick, other, pick', 'with him' ],
+  [ 'note, tick, send, other, none', 'sent' ],
+  [ 'note, tick, send, edit, other, none', 'taken back' ],
   [ 'pick, tick, send, note', 'taken back' ],
   [ 'pick, tick, send, note, tick', 'ready' ],
   [ 'pick, tick, send, reopen', 'taken back' ],
@@ -282,6 +296,24 @@ it('leaves a question whose board has no file out of the round and out of a send
   expect(await readJob(at.dir)).toMatchObject({ stuck: [ 'ask-1' ], unsent: [] });
 });
 
+it('sends nothing by a pick that brings back what the designer has', async () => {
+  const at = newJob();
+
+  for (const step of [ 'pick', 'tick', 'send', 'other' ]) await play(at, step);
+  await writeAnswer(at.dir, { id: 'ask-2', isReady: true, note: '', pick: 0 });
+  const view = { ...(await readJob(at.dir)), boardFiles: '', name: 'job' };
+  const presses: Press[] = [];
+  await play(at, 'pick', presses);
+  expect(jobInForce(view, { landed: [], presses })).toMatchObject({
+    isSending: false,
+    unsent:    [ 'ask-2' ],
+  });
+
+  for (const press of presses) await land(at.dir, press);
+  expect(await readJob(at.dir)).toMatchObject({ unsent: [ 'ask-2' ] });
+  expect((await readJobLog(at.dir)).handovers).toHaveLength(1);
+});
+
 let ids = 0;
 const newId = () => {
   ids += 1;
@@ -330,7 +362,9 @@ const land = async (dir: string, { body, call }: Press) => {
 };
 
 const isHis = (step: string) =>
-  /^(back|edit|note|other|pick|reopen|tick|untick|he (?!opens))/u.test(step);
+  /^(back|edit|none|note|other|pick|reopen|tick|untick|he (?!opens))/u.test(
+    step,
+  );
 
 /** one step: done on the server, or a press of his that waits in the browser */
 const play = async (at: At, step: string, waiting?: Press[]) => {
@@ -395,6 +429,7 @@ const play = async (at: At, step: string, waiting?: Press[]) => {
       return answer({ note: 'thin' });
     },
     opens: () => write(by, open),
+    none:  () => answer({ pick: 'none' }),
     other: () => answer({ option: 'y', pick: 1 }),
     pick:  () => answer({ option: 'x', pick: 0 }),
     print: async () => {

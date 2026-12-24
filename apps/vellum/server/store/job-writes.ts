@@ -42,8 +42,10 @@ import {
   stateOf,
   takenFrom,
   threadOf,
+  toldOf,
   versionsOf,
   waitingThreads,
+  wordsIn,
 } from './log.ts';
 import type { Thread } from './log.ts';
 
@@ -127,14 +129,25 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
       }),
     ),
   ];
-  const { isChanged, ready, ...choice } = afterPress(standing, {
-    choice:
-      input.pick === null
-        ? undefined
-        : { pick: option, youDecide: input.pick === 'you decide' },
-    hasWords: note !== '' || over.length > 0,
-    isReady:  input.isReady,
-  });
+  const id = input.key ?? randomUUID();
+  const { isChanged, ready, ...choice } = afterPress(
+    standing,
+    {
+      choice:
+        input.pick === null
+          ? undefined
+          : { pick: option, youDecide: input.pick === 'you decide' },
+      hasWords: note !== '' || over.length > 0,
+      isReady:  input.isReady,
+      notes:    [
+        ...wordsIn(thread?.replies ?? []).filter(
+          (one) => !over.includes(one.id),
+        ),
+        ...(note === '' ? [] : [{ id, text: note }]),
+      ],
+    },
+    thread && toldOf(before, thread),
+  );
   const hasNotes = note !== '' || notes.length > over.length;
   if (ready && choice.pick === null && !choice.youDecide && !hasNotes)
     throw new InputError(
@@ -153,7 +166,7 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
       {
         ...lineOf('dima', asks.round),
         ask:      ask.id,
-        id:       input.key ?? randomUUID(),
+        id,
         kind:     'answer',
         note,
         ...(over.length > 0 ? { over: [ ...new Set([ ...told, ...over ]) ] } : {}),
@@ -177,6 +190,8 @@ const handOverIfLast = async (
   /** read before the tick was written: a canvas half saved in between must not cost the handover */
   moved: ReadonlySet<string>,
 ) => {
+  // a pick that brings back what the designer has ticks nothing: what waits beside it stays his to send
+  if (!input.isReady) return;
   const after = await readJobLog(jobDir);
   if (!input.isRoundKept && isRoundAnswered(asks, after, moved))
     await handOver(jobDir, asks, after, moved, 'all answered');

@@ -61,11 +61,11 @@ Where an ask's replies leave it — the option he picked, by its words, or «you
 _Avoid_: vote, verdict
 
 **Tick**:
-Dima's word that an ask is answered: it makes the ask **ready**. A pick or a note alone leaves the ask open, and any change after the tick takes it off; the tick needs a pick, «you decide» or a note. On a comment that asks it is a yes, to the agent's pick when it has one, and needs nothing else; with no pick and words of his beside it, those words are the answer.
+Dima's word that an ask is answered: it makes the ask **ready**. A pick or a note alone leaves the ask open, and any change after the tick takes it off, until he brings back what the designer has; the tick needs a pick, «you decide» or a note. On a comment that asks it is a yes, to the agent's pick when it has one, and needs nothing else; with no pick and words of his beside it, those words are the answer.
 _Avoid_: submit, confirm, approve
 
 **Taken back**:
-An answer the designer has and dima unticked, changed or reopened. It waits like a ready ask, and the designer is told once; ticked again unchanged, nothing is told. A comment is taken back when dima removes it before any agent answered; an agent that read it is told.
+An answer the designer has and dima unticked, changed or reopened. It waits like a ready ask, and the designer is told once; ticked again unchanged, or his old pick brought back, it stands as it was and nothing is told. A comment is taken back when dima removes it before any agent answered; an agent that read it is told.
 _Avoid_: revoked, cancelled
 
 **You decide**:
