@@ -18,7 +18,6 @@ import {
   post,
   useFollow,
 } from '@/http';
-import type { HisEdit } from '@/outbox';
 import { addPress, commentsInForce, partsInForce, useOutbox } from '@/outbox';
 
 const canvasOptions = (name: string) =>
@@ -72,10 +71,13 @@ export const editDrawing = (name: string, edit: HisWork) => {
     call: 'edit',
     id,
     job:  canvasHome(name),
-    says: `${ edit.does } ${ edit.part }`,
+    says: 'part' in edit ? `${ edit.does } ${ edit.part }` : edit.does,
   });
 };
-type HisWork = Pick<Extract<HisEdit, { does: 'move' }>, 'at' | 'does' | 'part'>;
+type HisWork =
+  | { at: [number, number]; does: 'move'; part: string }
+  | { does: 'delete'; part: string }
+  | { does: 'redo' | 'undo' };
 
 const boardsOptions = (name: string) =>
   queryOptions({

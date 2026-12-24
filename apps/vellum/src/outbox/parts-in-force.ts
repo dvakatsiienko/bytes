@@ -11,7 +11,12 @@ export const partsWith = (
   presses: readonly Press[],
 ): CanvasView[ 'parts' ] => {
   const edits = presses.flatMap((press) =>
-    press.call === 'edit' ? [ press.body ] : [],
+    // what an undo takes back is in the server's log alone, and shows once it landed
+    press.call === 'edit' &&
+    press.body.does !== 'undo' &&
+    press.body.does !== 'redo'
+      ? [ press.body ]
+      : [],
   );
   if (!parts || edits.length === 0) return parts;
   let canvas: Canvas = new Map(Object.entries(parts));
@@ -29,9 +34,9 @@ export const partsEdited = (presses: readonly Press[]) =>
   new Set(
     presses.flatMap((press) =>
       press.call === 'edit' &&
-      press.refused === undefined &&
-      press.body.does !== 'add' &&
-      press.body.part !== undefined
+      'part' in press.body &&
+      typeof press.body.part === 'string' &&
+      press.refused === undefined
         ? [ press.body.part ]
         : [],
     ),

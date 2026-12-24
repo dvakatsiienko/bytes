@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { cn } from 'cn';
 
@@ -272,7 +272,12 @@ const Notices = (props: NoticesProps) => {
     selected !== undefined && view?.parts && !(selected in view.parts);
   const loose = view?.loose ?? [];
   const waiting = props.edits.filter((press) => press.refused === undefined);
-  const refused = props.edits.filter((press) => press.refused !== undefined);
+  const [ steps = [], refused = [] ] = [ true, false ].map((isStep) =>
+    props.edits.filter(
+      (press) => press.refused !== undefined && isStepBack(press) === isStep,
+    ),
+  );
+  const lastStep = steps.at(-1);
 
   return (
     <output
@@ -317,6 +322,16 @@ const Notices = (props: NoticesProps) => {
           />
         );
       }) }
+      { lastStep ? (
+        <Notice
+          key = { lastStep.place }
+          says = { `${ lastStep.says }:` }
+          why = { lastStep.refused ?? '' }
+          onLate = { () => {
+            for (const step of steps) throwAway(step);
+          } }
+        />
+      ) : null }
       { isLost ? (
         <Notice
           says = { `there is no ${ selected } here` }
@@ -344,7 +359,18 @@ const Notices = (props: NoticesProps) => {
 /** so many arrows are named one by one */
 const NAMED = 3;
 
-const Notice = (props: { onClose?: () => void; says: string; why: string }) => {
+/** ⌘Z or ⇧⌘Z: that nothing is left to take back is read once and needs no answer */
+const isStepBack = ({ body }: Press) =>
+  'does' in body && (body.does === 'undo' || body.does === 'redo');
+
+const Notice = (props: NoticeProps) => {
+  const late = useEffectEvent(() => props.onLate?.());
+  useEffect(() => {
+    const timer = setTimeout(() => late(), READ_MS);
+
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
     <p className = 'slab rounded-xl px-3.5 py-2.5 text-sm wrap-anywhere'>
       <span className = 'font-medium'>{ props.says }</span>{ ' ' }
@@ -361,6 +387,16 @@ const Notice = (props: { onClose?: () => void; says: string; why: string }) => {
     </p>
   );
 };
+
+const READ_MS = 5000;
+
+interface NoticeProps {
+  onClose?: () => void;
+  /** once it was read */
+  onLate?:  () => void;
+  says:     string;
+  why:      string;
+}
 
 interface CanvasPageProps {
   /** the path names its comments, or one of them */

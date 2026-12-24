@@ -417,6 +417,13 @@
   - and beside an open level, where the drawing only seems to have room, an outline shows the place it will take, with a line to it from more than 60 px away; let go outside of the window it comes into view, his zoom as it was
   - and `esc`, a second button, a press the browser takes away, the drawing replaced or its section deleted under his hand put it back and write nothing; a window that loses the focus ends the drag where it stands
   - and a press that shook by less than 4 px picks and moves nothing; a finger moves the drawing and no part
+  - and by keys `⌥` with an arrow moves the picked part by 4 px, a key that is held one edit; beside an open level one press goes on to the next place that lasts
+- ✅ he deletes a part, and takes back what he did
+  - makes: one edit by dima a press
+  - given a part picked, no comment open and no line being written
+  - when he presses `⌫`
+  - then it goes with all that is in it and the arrows on it, a line says what went and that `⌘Z` brings it back, and a comment on it says «gone»; a part he can't see and a board that runs stay
+  - and `⌘Z` takes back his last edit of this drawing, whichever tab he made it in, and once more the one before, until a line says nothing is left; what an agent said or did since stays; `⇧⌘Z` does each again; in a line of words both are the line's own
 - ✅ a part, an arrow and a comment have their links
   - given `/canvas/<name>/<part>`, an arrow's too, or `/canvas/<name>/comment/<n>`
   - then the page opens with that part selected and in sight, or that comment open beside it; one that was deleted is said, and nothing is selected

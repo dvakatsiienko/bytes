@@ -1,6 +1,7 @@
 /**
- * His hand on a drawing: `node canvas-hand.mjs <port> moves|beside|ends`. `moves`: every kind of part by the mouse, and his words by a
- * double press. `beside`: under a wheel, an agent's edits, by an open level and out of the window. `ends`: every end that is no good one.
+ * His hand on a drawing: `node canvas-hand.mjs <port> moves|beside|ends|keys`. `moves`: every kind of part by the mouse, and his words by a
+ * double press. `beside`: under a wheel, an agent's edits, by an open level and out of the window. `ends`: every end that is no
+ * good one. `keys`: the same by keys, a part deleted, and all of it taken back and done again.
  * In its own temp folder. Exit 1 on a miss.
  */
 import {
@@ -20,8 +21,8 @@ import { handOn } from './hand.mjs';
 
 const port = Number(process.argv[ 2 ]);
 const part = process.argv[ 3 ];
-if (!port || ![ 'beside', 'ends', 'moves' ].includes(part)) {
-  console.error('canvas-hand: <port> moves|beside|ends');
+if (!port || ![ 'beside', 'ends', 'keys', 'moves' ].includes(part)) {
+  console.error('canvas-hand: <port> moves|beside|ends|keys');
   process.exit(2);
 }
 const root = mkdtempSync(join(tmpdir(), 'vellum-canvas-hand-'));
@@ -698,6 +699,215 @@ try {
         after,
         atEnd,
         hisEdits() - count,
+      );
+    }
+  }
+
+  if (part === 'keys') {
+    const tap = async (key, modifiers, times = 1) => {
+      for (let count = 0; count < times; count += 1)
+        await hand.key('keyDown', key, modifiers, { autoRepeat: count > 0 });
+      await hand.frame();
+      const held = await look();
+      await hand.key('keyUp', key, modifiers);
+
+      return held;
+    };
+    const ALT = 1;
+    const COMMAND = 4;
+    const SHIFT = 8;
+    const says = () =>
+      hand.js(() =>
+        [ '.drawing > output', '[data-notices]' ]
+          .map((one) => document.querySelector(one)?.innerText ?? '')
+          .join(' ')
+          .trim(),
+      );
+    const first = await filed();
+    const words = {
+      [ ids.box ]:     'a box',
+      [ ids.circle ]:  'a circle',
+      [ ids.level ]:   'a closed level',
+      [ ids.page ]:    'a board',
+      [ ids.section ]: 'an open section',
+      [ ids.text ]:    'a text',
+    };
+
+    for (const [ one, name ] of Object.entries(words)) {
+      await open(`/${ one }`);
+      const was = await filed();
+      const count = hisEdits();
+      const held = await tap('ArrowDown', ALT, 9);
+      await settled();
+      const is = await filed();
+      check(
+        `${ name } by ⌥↓, held down: nine steps of 4 px, one edit, and nothing else is elsewhere`,
+        held.isHeld &&
+          is[ one ].at[ 0 ] === was[ one ].at[ 0 ] &&
+          is[ one ].at[ 1 ] === was[ one ].at[ 1 ] + 36 &&
+          same(was, is, [ one ]).length === 0 &&
+          hisEdits() === count + 1,
+        was[ one ],
+        is[ one ],
+        hisEdits() - count,
+      );
+    }
+
+    // a drag, a delete with a comment on it, three moves by keys, and an agent's words in between
+    await call('/map/comments', {
+      by:     'dima',
+      writes: [
+        { id: 'said-1', kind: 'open', spot: { part: ids.circle }, text: 'why' },
+      ],
+    });
+    now = await open();
+    const from = holdOf.low(now.parts[ ids.box ]);
+    await hand.drag(from, [ from[ 0 ] + 50, from[ 1 ] + 50 ]);
+    await settled();
+    await edit({ does: 'change', part: ids.box, set: { text: 'reworded' } });
+    now = await open(`/${ ids.circle }`);
+    await tap('Backspace', 0);
+    const said = await says();
+    const gone = await settled();
+    const without = await filed();
+    const lost = (await call('/map')).comments[ 0 ];
+    check(
+      '⌫ deletes the picked part with its arrow, says what went and how it comes back, and nothing is picked',
+      !(ids.circle in without) &&
+        said.includes('deleted: it goes well, with 1 arrow') &&
+        said.includes('⌘Z') &&
+        gone.path === '' &&
+        lost.place.is !== 'here',
+      said,
+      gone.path,
+      lost,
+    );
+    await open(`/${ ids.text }`);
+
+    for (let count = 0; count < 3; count += 1) await tap('ArrowRight', ALT);
+    await settled();
+    const moved = await filed();
+    let steps = 0;
+    let end = '';
+
+    for (; steps < 25; steps += 1) {
+      // now this tab, now another one of his
+      if (steps % 2 === 0) await tap('z', COMMAND);
+      else
+        await call('/map/edit', {
+          by:   'dima',
+          does: 'undo',
+          id:   `tab-${ steps }`,
+        });
+      await settled();
+      end = await says();
+      if (end.includes('undo:')) break;
+    }
+    const back = await filed();
+    const comment = (await call('/map')).comments[ 0 ];
+    const { text: _text, ...boxWas } = first[ ids.box ];
+    const { text, ...boxIs } = back[ ids.box ];
+    check(
+      '⌘Z in two tabs in turn, until it says that nothing is left: each part is where it was, the agent’s words stand, the comment holds to its part again',
+      moved[ ids.text ].at[ 0 ] === first[ ids.text ].at[ 0 ] + 12 &&
+        steps > 9 &&
+        text === 'reworded' &&
+        JSON.stringify(boxIs) === JSON.stringify(boxWas) &&
+        same(first, back, [ ids.box ]).length === 0 &&
+        comment.place.is === 'here',
+      steps,
+      end,
+      same(first, back, [ ids.box ]),
+      back[ ids.box ],
+      comment,
+    );
+
+    for (let count = 0; count < 25; count += 1) {
+      await tap('z', COMMAND + SHIFT);
+      await settled();
+      if ((await says()).includes('redo:')) break;
+    }
+    const again = await filed();
+    check(
+      '⇧⌘Z does each of them again',
+      same(moved, again, []).length === 0 && !(ids.circle in again),
+      same(moved, again, []),
+    );
+
+    // Esc while the key is down
+    {
+      const before = await settled();
+      const count = hisEdits();
+      await open(`/${ ids.box }`);
+      await hand.key('keyDown', 'ArrowRight', ALT);
+      await hand.key('keyDown', 'ArrowRight', ALT, { autoRepeat: true });
+      await hand.frame();
+      await hand.key('keyDown', 'Escape');
+      await hand.frame();
+      const put = await look();
+      await hand.key('keyUp', 'ArrowRight', ALT);
+      const later = await settled();
+      check(
+        'Esc under a held ⌥→ puts it back, writes nothing, and it stays picked',
+        !put.isHeld && hisEdits() === count && later.path === `/${ ids.box }`,
+        before.path,
+        later.path,
+        hisEdits() - count,
+      );
+    }
+
+    // with a comment open, words in a line, or a level closed over it ⌫ does nothing
+    {
+      const was = await filed();
+      await open('/comment/1');
+      await tap('Backspace', 0);
+      await open(`/${ ids.one }`);
+      await hand.key('keyDown', 'x');
+      await settled();
+      await open(`/${ ids.box }`);
+      await hand.key('keyDown', 'c');
+      await tap('Backspace', 0);
+      await settled();
+      check(
+        '⌫ with a comment open or the comment pointer on deletes nothing',
+        same(was, await filed(), []).length === 0,
+      );
+    }
+
+    // one step at a time past the room of an open level that the file has not
+    {
+      await open(`/${ ids.one }`);
+      const top = await filed();
+      await edit({
+        at: [
+          top[ ids.level ].at[ 0 ] + top[ ids.level ].size[ 0 ] - 8,
+          top[ ids.level ].at[ 1 ] + 300,
+        ],
+        does: 'add',
+        kind: 'box',
+        part: {
+          at: [
+            top[ ids.level ].at[ 0 ] + top[ ids.level ].size[ 0 ] - 8,
+            top[ ids.level ].at[ 1 ] + 300,
+          ],
+          text: 'walks',
+        },
+      });
+      const all = await filed();
+      const walks = Object.keys(all).find((one) => all[ one ].text === 'walks');
+      await open(`/${ walks }`);
+      const places = [ (await settled()).parts[ walks ][ 0 ] ];
+
+      for (let count = 0; count < 6; count += 1) {
+        await tap('ArrowLeft', ALT);
+        const { parts, view, zoom } = await settled();
+        const [ left ] = view.match(/-?[\d.]+/gu).map(Number);
+        places.push(Math.round((parts[ walks ][ 0 ] - left) / zoom));
+      }
+      check(
+        'step by step beside an open level it goes on at every press',
+        places.slice(2).every((place, index) => place < places[ index + 1 ]),
+        places,
       );
     }
   }

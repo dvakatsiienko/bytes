@@ -10,7 +10,7 @@ import type { MouseEvent, PointerEvent, ReactNode } from 'react';
 import type { ReactFlowInstance } from '@xyflow/react';
 import { Background, ConnectionMode, ReactFlow } from '@xyflow/react';
 
-import { seenWith } from '../../layout/index.ts';
+import { goneWith, seenWith } from '../../layout/index.ts';
 import type { Hold, Seen } from '../../layout/index.ts';
 import type {
   BoardOnCanvas,
@@ -151,8 +151,8 @@ export const Drawing = (props: DrawingProps) => {
   const [ first, setFirst ] = useState<View>();
   const pressRef = useRef<Press>(undefined);
   const [ note, setNote ] = useState<{
-    /** what it is said of: a part he picked, or the comment that is open */
-    of:   string;
+    /** what it is said of: a part he picked, or the comment that is open; none for one that is gone */
+    of?:  string;
     says: string;
   }>();
 
@@ -471,6 +471,16 @@ export const Drawing = (props: DrawingProps) => {
         : [ rects, routes ],
     [ moved, rects, routes ],
   );
+  const nudge = (way: Way) => {
+    if (selected !== undefined && isPlaced(file.get(selected)))
+      hand.nudge(selected, way);
+  };
+  const remove = () => {
+    if (selected === undefined || !file.has(selected)) return;
+    editDrawing(name, { does: 'delete', part: selected });
+    pick(undefined);
+    setNote({ says: saysGone(file, selected) });
+  };
   const [ put, setPut ] = useState<{ id: string }>();
   // its place may be outside of his window
   const showPut = useEffectEvent(() => {
@@ -485,11 +495,15 @@ export const Drawing = (props: DrawingProps) => {
       fit:      () => tell({ is: 'fits' }),
       goIn,
       letBoardGo,
+      nudge,
       openOver: () => lit !== undefined && openLevel(lit),
       pan,
       pointAtPicked,
       putBack:  hand.putBack,
+      redo:     () => editDrawing(name, { does: 'redo' }),
+      remove,
       stepOut,
+      undo:     () => editDrawing(name, { does: 'undo' }),
       wake:     () => selected !== undefined && wakeBoard(selected),
       walk,
       zoom,
@@ -932,7 +946,8 @@ export const Drawing = (props: DrawingProps) => {
         </p>
       ) }
       { note === undefined ||
-      (note.of !== selected &&
+      (note.of !== undefined &&
+        note.of !== selected &&
         note.of !== `comment ${ talk?.openComment }`) ? null : (
         <output className = 'slab absolute bottom-20 left-1/2 z-20 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 rounded-xl px-3.5 py-2.5 text-sm wrap-anywhere'>
           { note.says }
@@ -1060,6 +1075,19 @@ const saysHeld = (parts: number, comments: number) =>
       ? []
       : [ `${ comments } ${ comments === 1 ? 'comment' : 'comments' }` ]),
   ].join(', ');
+/** what went with a part he deleted, and the way back */
+const saysGone = (file: Parts, id: string) => {
+  const gone = [ ...goneWith(new Map(file), id) ].filter((one) => one !== id);
+  const arrows = gone.filter((one) => kindOf(one) === 'arrow').length;
+  const parts = gone.length - arrows;
+  const more = [
+    ...(parts > 0 ? [ `${ parts } ${ parts === 1 ? 'part' : 'parts' } in it` ] : []),
+    ...(arrows > 0 ? [ `${ arrows } ${ arrows === 1 ? 'arrow' : 'arrows' }` ] : []),
+  ].join(' and ');
+  const [ words = '' ] = (file.get(id)?.text || id).split('\n');
+
+  return `deleted: ${ words.length > 40 ? `${ words.slice(0, 40).trim() }…` : words }${ more && `, with ${ more }` }. ⌘Z brings it back`;
+};
 /** long enough to be read */
 const NOTE_MS = 5000;
 

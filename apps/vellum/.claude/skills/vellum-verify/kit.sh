@@ -46,6 +46,9 @@
 #   line <port>                 the line from the panel to the open ask's spot, read in every frame of a drag at three zooms
 #   canvas <port>               a drawing an agent makes: the command, a parts file, the page, git, a killed server, how wide words are and
 #                               what dima says on it, a hostile design board, the boards' pictures, one that is woken and ones that are gone, who has a key and where his view goes, side by side on <port> and the fifteen above, in throwaway repos; about a minute
+#   hand <port>                 what dima's hand does to a drawing: every kind of part dragged and moved by keys, beside an open level, under an
+#                               agent's edits, every bad end of a drag, his words selected, a part deleted, all of it taken back; in four parts
+#                               side by side on <port> and the three above, in throwaway repos
 #   links <port>                the links an agent gets for dima, and an open page older than the server's; its own server
 #   red-anchors                 the planted defects the skill names: is each line still in the code; no server
 #   agents <port>               a `wait` on a job and on a drawing whose server goes away before it heard of the print, and a long list with
@@ -757,6 +760,17 @@ case "${1:-}" in
     for run in "${runs[@]}"; do wait "${run}" || fails=1; done
     # it times each picture, and fourteen browsers beside it are not what he has
     timeout 170 node "${kit}/probes/canvas-draw.mjs" "$((port + 4))" || fails=1
+    exit "${fails}"
+    ;;
+
+  hand)
+    port=${2:?port}
+    (cd "${app}" && node scripts/page-build.ts --if-stale >/dev/null) || { echo 'kit: the page does not build' >&2; exit 1; }
+    runs=()
+    for part in moves beside ends keys; do
+      timeout 170 node "${kit}/probes/canvas-hand.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
+    done
+    for run in "${runs[@]}"; do wait "${run}" || fails=1; done
     exit "${fails}"
     ;;
 

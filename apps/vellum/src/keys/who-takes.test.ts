@@ -21,6 +21,10 @@ const KEYS = [
   'f',
   '+',
   '-',
+  '⌥ArrowUp',
+  'Backspace',
+  '⌘z',
+  '⇧⌘z',
 ] as const;
 type Key = (typeof KEYS)[ number ];
 /** what each key does with nothing on top: a state says only what is other there */
@@ -42,6 +46,10 @@ const BARE: Row = {
   p:          'panel.toggle()',
   r:          '·',
   x:          'drawing.closeOne()',
+  '⌥ArrowUp': '·',
+  '⌘z':       'drawing.undo()',
+  '⇧⌘z':      'drawing.redo()',
+  Backspace:  '·',
 };
 const NONE = Object.fromEntries(KEYS.map((key) => [ key, '·' ])) as Row;
 
@@ -55,6 +63,11 @@ const picked = (is: 'board' | 'covered' | 'part'): Now => ({
   ...NOTHING,
   drawing: { isAwake: false, isHolding: false, picked: is },
 });
+/** of the picked part itself */
+const CHANGES = {
+  '⌥ArrowUp': 'drawing.nudge(ArrowUp)',
+  Backspace:  'drawing.remove()',
+};
 const LIST: Now = {
   comments: { open: undefined },
   panel:    { isAway: false },
@@ -82,9 +95,9 @@ const STATES: Record<
 > = {
   'a box, a circle, a text, an arrow, a level': [
     picked('part'),
-    { Enter: 'drawing.goIn()' },
+    { ...CHANGES, Enter: 'drawing.goIn()' },
   ],
-  'a design board':                     [ picked('board'), { Enter: 'drawing.wake()' }],
+  'a design board':                     [ picked('board'), { ...CHANGES, Enter: 'drawing.wake()' }],
   'a level that covers what is picked': [
     picked('covered'),
     { Enter: 'drawing.openOver()' },
@@ -105,7 +118,7 @@ const STATES: Record<
   ],
   'the list, a part picked': [
     { ...picked('part'), ...LIST },
-    { ...STEPS, Enter: 'drawing.goIn()' },
+    { ...STEPS, ...CHANGES, Enter: 'drawing.goIn()' },
   ],
   'a question open':      [ QUESTION, ANSWERS ],
   'a plain comment open': [
@@ -146,11 +159,11 @@ const STATES: Record<
     'button',
   ],
   // nothing but the view changes under his hand
-  'a part in his hand, a question open, pointing': [
+  'a part in his hand, a question open': [
     {
       ...QUESTION,
       drawing: { isAwake: true, isHolding: true, picked: 'part' },
-      pointer: { isOn: true },
+      pointer: { isOn: false },
     },
     {
       ...NONE,
@@ -160,18 +173,19 @@ const STATES: Record<
       '⇧ArrowUp': BARE[ '⇧ArrowUp' ],
       Escape:     'drawing.putBack()',
       f:          BARE.f,
+      '⌥ArrowUp': 'drawing.nudge(ArrowUp)',
     },
   ],
   'a large picture': [ QUESTION, NONE, 'dialog' ],
 };
 
 const pressOf = (said: string, more: Partial<Press> = {}): Press => ({
-  hasAlt:      said.startsWith('⌥'),
-  hasCommand:  said.startsWith('⌘'),
-  hasShift:    said.startsWith('⇧'),
+  hasAlt:      said.includes('⌥'),
+  hasCommand:  said.includes('⌘'),
+  hasShift:    said.includes('⇧'),
   isAgain:     false,
   isUnderHint: false,
-  key:         said.replace(/^[⇧⌘⌥]/u, ''),
+  key:         said.replace(/^[⇧⌘⌥]+/u, ''),
   on:          'page',
   ...more,
 });
@@ -205,6 +219,8 @@ describe('who has which key on a drawing', () => {
     expect(rowOf(QUESTION, { isAgain: true })).toEqual({
       ...BARE,
       '?':    '·',
+      '⌘z':   '·',
+      '⇧⌘z':  '·',
       c:      '·',
       Escape: 'panel.putAway()',
       j:      '·',
@@ -222,7 +238,9 @@ describe('who has which key on a drawing', () => {
   });
 
   it('with ⌘ or ⌥ every other key is the browser’s', () => {
-    const theirs = [ '⌘z', '⌘c', '⌘r', '⌘ArrowUp', '⌥ArrowUp', '⌥Enter', '⌥x' ];
+    const theirs = [ '⌘c', '⌘r', '⌘ArrowUp', '⌥Enter', '⌥x', '⌥⌘z' ];
+    const { drawing: _drawing, ...loupe } = QUESTION;
+    expect(says(pressOf('⌘z'), loupe)).toBe('·');
 
     expect(theirs.map((key) => says(pressOf(key), QUESTION))).toEqual(
       theirs.map(() => '·'),

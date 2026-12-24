@@ -59,7 +59,7 @@ const DESK = { x: 0, y: 0 };
 
 /** on the grid all parts stand on: the nearest place, not the next one */
 const nearGrid = (at: number) => Math.round(at / GRID) * GRID;
-const GRID = 4;
+export const GRID = 4;
 
 const drawnSize = (part: CanvasPart | undefined) =>
   isPlaced(part) ? part.size : undefined;

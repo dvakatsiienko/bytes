@@ -159,6 +159,20 @@ const CanvasKeys = () => {
         <Kbd>shift</Kbd> <ArrowKeys />
       </dt>
       <dd>move the view that way</dd>
+      <dt className = 'flex items-center gap-1.5'>
+        <Kbd>⌥</Kbd> <ArrowKeys />
+      </dt>
+      <dd>move the picked part; with the mouse, drag it</dd>
+      <dt>
+        <Kbd>⌫</Kbd>
+      </dt>
+      <dd>delete the picked part</dd>
+      <dt>
+        <Kbd>⌘</Kbd> <Kbd>z</Kbd>
+      </dt>
+      <dd>
+        take back your last change, with <Kbd>shift</Kbd> do it again
+      </dd>
       <dt>
         <Kbd>+</Kbd> <Kbd>-</Kbd>
       </dt>

@@ -1,7 +1,7 @@
-import type { NewWork } from '../../layout/index.ts';
 import type {
   AnswerInput,
   AskedWrite,
+  CanvasEdit,
   CanvasWrite,
   DIMA,
   Landed,
@@ -475,9 +475,9 @@ const subjectsOf = (press: Press): readonly (number | string)[] => {
         'comment' in write ? [ write.comment ] : [],
       );
     case 'edit':
-      return press.body.does === 'add' || press.body.part === undefined
-        ? []
-        : [ press.body.part ];
+      return 'part' in press.body && typeof press.body.part === 'string'
+        ? [ press.body.part ]
+        : [];
     case 'send':
       return [];
     default:
@@ -522,7 +522,7 @@ type Call =
   | { body: SendInput; call: 'send' };
 
 /** he goes over what he sees, so it says no mark */
-export type HisEdit = NewWork & { by: typeof DIMA };
+export type HisEdit = CanvasEdit & { by: typeof DIMA };
 
 export type NewPress = Call & {
   /** where the ask of an answer stands, so its note can still land there with the question gone */
