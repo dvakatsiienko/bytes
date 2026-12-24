@@ -78,7 +78,7 @@ export const sayFault = ({ is, parts }: Fault, called = (id: string) => id) => {
     'over a title':       `${ one } covers the title of ${ other }`,
     'too short':          `${ one } is too short to be seen`,
     'with no end':        `${ one } ends on ${ other }, which is not there`,
-    'word too long':      `a word of ${ one } is too long: an arrow's words are at most ${ WIDEST_WORDS } px wide, some 25 letters, and go on in the next line after a space or a slash alone`,
+    'word too long':      `a word of ${ one } is too long: an arrow's words are at most ${ WIDEST_WORDS } px wide, some 25 letters, and go on in the next line only after a space, a slash or a hyphen`,
     'words cut':          `the words of ${ one } are cut`,
     'words on another':   `the words of ${ one } stand on ${ other }`,
   }[ is ];

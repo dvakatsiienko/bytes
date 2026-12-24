@@ -269,9 +269,9 @@ const tidyOnce = (
   return {
     refused:
       stuck.length > 0
-        ? stuck
-            .map((one) => `${ say(one) }, and ${ wayOut(parts, one.parts) }`)
-            .join('; ')
+        ? [ ...Map.groupBy(stuck, (one) => wayOut(parts, one.parts)) ]
+            .map(([ way, all ]) => `${ all.map(say).join('; ') }, and ${ way }`)
+            .join('. ')
         : `${ whatOf(section, dug) }: ${ laid.faults.map(say).join('; ') }`,
   };
 };
