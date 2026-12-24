@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef } from 'react';
 import type { PointerEvent } from 'react';
 
 import type { Hand, Held } from '@/canvas/hand.ts';
@@ -12,8 +12,7 @@ import type { Way } from '@/keys';
  * it, by a pinch or by an agent's edit, leaves the part under the mouse.
  */
 export const useHand = (given: Given) => {
-  const { drawing, drawn, file, open } = given;
-  const [ hand, setHand ] = useState<Hand>();
+  const { drawing, drawn, file, hand, open, setHand } = given;
   const gripRef = useRef<Grip>(undefined);
   /** the arrow keys that are down, the last one last */
   const waysRef = useRef<readonly Way[]>([]);
@@ -182,8 +181,11 @@ interface Given {
   drawing:  number;
   drawn:    Drawn;
   file:     Parts;
+  /** what he holds; the drawing is worked out otherwise meanwhile, so it lies there */
+  hand:     Hand | undefined;
   onPut:    (held: Held) => void;
   open:     ReadonlySet<string>;
+  setHand:  (hand: Hand | undefined) => void;
   /** a place in the window, on the canvas */
   toCanvas: (at: Point) => Point | undefined;
 }

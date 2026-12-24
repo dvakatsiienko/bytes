@@ -1,4 +1,10 @@
-import { linesIn, rectsOf, routesOf, seenWith } from '../../layout/index.ts';
+import {
+  linesIn,
+  rectsOf,
+  routesAfter,
+  routesOf,
+  seenWith,
+} from '../../layout/index.ts';
 import type { Hold, Route, Seen } from '../../layout/index.ts';
 import type { CanvasSpot } from '../../wire/index.ts';
 import { isArrow, kindOf } from '../../wire/index.ts';
@@ -347,18 +353,24 @@ export const drawnWith = (
   open: ReadonlySet<string>,
   /** what stands aside stays as it did before he moved these */
   held?: Hold,
+  /** he drags a part of it, so its arrows are worked out once he lets go */
+  isInHand = false,
 ): Drawn => {
   const levels = [ ...open ].toSorted().join(' ');
   if (
     lastDrawn?.file === file &&
     lastDrawn.levels === levels &&
-    lastDrawn.held === held
+    lastDrawn.held === held &&
+    (isInHand || !lastDrawn.isRough)
   )
     return lastDrawn.drawn;
   const seen = seenWith(file, open, held);
   const { parts } = seen;
   const rects = rectsOf(parts);
-  const routes = routesOf(parts, rects);
+  const routes =
+    lastDrawn && (isInHand || !lastDrawn.isRough)
+      ? routesAfter(lastDrawn.drawn, parts, rects, isInHand)
+      : routesOf(parts, rects);
   // an arrow and its words may stand past the outermost part
   const all = boundsOf([
     ...rects.values(),
@@ -368,12 +380,26 @@ export const drawnWith = (
     ]),
   ]);
   const drawn = { all, parts, rects, routes, seen };
-  lastDrawn = { drawn, file, held, levels };
+  lastDrawn = {
+    drawn,
+    file,
+    held,
+    isRough:
+      isInHand && (lastDrawn?.isRough || routes !== lastDrawn?.drawn.routes),
+    levels,
+  };
 
   return drawn;
 };
 let lastDrawn:
-  | { drawn: Drawn; file: Parts; held: Hold | undefined; levels: string }
+  | {
+      drawn:   Drawn;
+      file:    Parts;
+      held:    Hold | undefined;
+      /** an arrow in it went the direct way, for he held a part */
+      isRough: boolean;
+      levels:  string;
+    }
   | undefined;
 
 /** what the path leads to as the view shows it: where it is, and how large it has to be at least */

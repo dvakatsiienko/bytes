@@ -38,7 +38,7 @@ import {
 } from '@/canvas/boards.ts';
 import { editDrawing, useBoards } from '@/canvas/client.ts';
 import { canHold } from '@/canvas/hand.ts';
-import type { Held } from '@/canvas/hand.ts';
+import type { Hand, Held } from '@/canvas/hand.ts';
 import { HeldPlace } from '@/canvas/held-place';
 import { LineHolder, Marks } from '@/canvas/marks';
 import {
@@ -131,7 +131,12 @@ export const Drawing = (props: DrawingProps) => {
   const [ still, setStill ] = useState<{ hold: Hold; openIds: string }>();
   const hold = still?.openIds === openIds ? still.hold : undefined;
   /** as he sees it */
-  const drawn = useMemo(() => drawnWith(file, open, hold), [ file, hold, open ]);
+  const [ inHand, setInHand ] = useState<Hand>();
+  const isInHand = inHand !== undefined;
+  const drawn = useMemo(
+    () => drawnWith(file, open, hold, isInHand),
+    [ file, hold, isInHand, open ],
+  );
   const { parts, rects, routes, seen } = drawn;
   /** the part that is shown as picked: the one he writes on comes first */
   const picked = partIn(line?.spot) ?? partIn(target);
@@ -455,8 +460,10 @@ export const Drawing = (props: DrawingProps) => {
     drawing,
     drawn,
     file,
+    hand:     inHand,
     onPut:    handlePut,
     open,
+    setHand:  setInHand,
     toCanvas: (at) =>
       flowRef.current?.screenToFlowPosition(at, { snapToGrid: false }),
   });

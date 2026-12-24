@@ -43,7 +43,7 @@ export type { Shapes } from './part-size.ts';
 export { boardsNamedIn, marksIn } from './parts-file.ts';
 export { readOrder } from './reading-order.ts';
 export { spotOf, tidyParts } from './tidy.ts';
-export { linesIn, routesOf } from './routes.ts';
+export { linesIn, routesAfter, routesOf } from './routes.ts';
 export type { Route } from './routes.ts';
 export { FACES, widthOf } from './words-width.ts';
 export type { Face } from './words-width.ts';

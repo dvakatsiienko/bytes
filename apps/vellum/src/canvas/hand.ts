@@ -82,7 +82,7 @@ export const drawnHeld = (
     }),
   );
   const movedRoutes = new Map<string, Route>();
-  /** the arrows that leave it, and what they end on: they go round these alone until he lets go */
+  /** the arrows that leave it, and what they end on: each takes the direct way until he lets go */
   const few = new Map<string, CanvasPart>();
   const fewRects = new Map<string, Rect>();
 
@@ -122,7 +122,7 @@ export const drawnHeld = (
     }
   }
 
-  for (const [ one, route ] of routesOf(few, fewRects))
+  for (const [ one, route ] of routesOf(few, fewRects, true))
     movedRoutes.set(one, route);
 
   return { rects: movedRects, routes: movedRoutes };

@@ -1,5 +1,5 @@
 // the arrows' way, by ends that face each other first and by a search round what stands between where that fails
-import { isArrow, isPlaced, kindOf, tilesIn } from '../wire/index.ts';
+import { isArrow, isLevel, isPlaced, kindOf, tilesIn } from '../wire/index.ts';
 import type { Arrow, CanvasPart } from '../wire/index.ts';
 import { cornersOf, endsOf, isRound, rectsOf, spreadsOf } from './arrows.ts';
 import type { Point, Rect } from './arrows.ts';
@@ -14,6 +14,8 @@ import { linesOf, widthOf } from './words-width.ts';
 export const routesOf = (
   parts: Parts,
   rects: ReadonlyMap<string, Rect> = rectsOf(parts),
+  /** no arrow goes round anything: while a part is dragged, for ten searches take longer than a frame */
+  isDirect = false,
 ): ReadonlyMap<string, Route> => {
   const desk = layDesk(parts, rects);
   const spreads = spreadsOf(parts);
@@ -42,7 +44,7 @@ export const routesOf = (
     let route: Route | undefined;
 
     // the first way whose words have room beside it, else the best one
-    for (const corners of waysOf(desk, asked)) {
+    for (const corners of isDirect ? [ asked.direct ] : waysOf(desk, asked)) {
       const words = asked.arrow.text
         ? wordsBeside(desk, asked, corners)
         : undefined;
@@ -71,6 +73,72 @@ export const routesOf = (
   for (const asked of arrows) if (!routes.has(asked.id)) take(asked);
 
   return routes;
+};
+
+/**
+ * The same after a change of the drawing, with no search where nothing it goes round or stands beside is another. While he
+ * drags a part (`isInHand`) no frame may wait for a search: an arrow that changed, or whose end did, takes the direct way.
+ */
+export const routesAfter = (
+  was: Laid,
+  parts: Parts,
+  rects: ReadonlyMap<string, Rect>,
+  isInHand: boolean,
+): ReadonlyMap<string, Route> => {
+  const changed = new Set(
+    [ ...parts.keys() ].filter(
+      (id) =>
+        signOf(id, was.parts.get(id), was.rects.get(id)) !==
+        signOf(id, parts.get(id), rects.get(id)),
+    ),
+  );
+  if (changed.size === 0 && parts.size === was.parts.size) return was.routes;
+  if (!isInHand) return routesOf(parts, rects);
+  const few = new Map<string, CanvasPart>();
+  const ends = new Map<string, Rect>();
+
+  for (const [ id, part ] of parts) {
+    if (!isArrow(part)) continue;
+    const joined = [ part.from, part.to ];
+    if (![ id, ...joined ].some((one) => changed.has(one))) continue;
+    few.set(id, part);
+
+    for (const end of joined) {
+      const [ its, rect ] = [ parts.get(end), rects.get(end) ];
+      if (!its || !rect) continue;
+      few.set(end, its);
+      ends.set(end, rect);
+    }
+  }
+  const direct = routesOf(few, ends, true);
+
+  return new Map(
+    [ ...parts.keys() ].flatMap((id) => {
+      const route = few.has(id) ? direct.get(id) : was.routes.get(id);
+
+      return route ? [ [ id, route ] as const ] : [];
+    }),
+  );
+};
+/** all of a part that a way depends on */
+const signOf = (
+  id: string,
+  part: CanvasPart | undefined,
+  rect: Rect | undefined,
+) => {
+  if (!part) return '';
+  if (isArrow(part))
+    return JSON.stringify([ part.from, part.to, part.line, part.text ]);
+  const { h, w, x, y } = rect ?? { h: 0, w: 0, x: 0, y: 0 };
+
+  return JSON.stringify([
+    x,
+    y,
+    w,
+    h,
+    'look' in part && part.look,
+    kindOf(id) === 'section' && [ isLevel(part), part.text ],
+  ]);
 };
 
 /** the ways an arrow may take, the best first; the later ones are for words that find no room beside it */
@@ -811,6 +879,13 @@ const WORDS_LINE = 16;
 const BESIDE = 5;
 
 type Parts = ReadonlyMap<string, CanvasPart>;
+
+/** a drawing with its arrows worked out */
+interface Laid {
+  parts:  Parts;
+  rects:  ReadonlyMap<string, Rect>;
+  routes: ReadonlyMap<string, Route>;
+}
 
 export interface Route {
   corners: Point[];
