@@ -3,27 +3,45 @@ import { mkdir, readFile, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
-import { boardsNamedIn } from '../../layout/index.ts';
-import type { Shapes } from '../../layout/index.ts';
-import { kindOf } from '../../wire/index.ts';
-import type { CanvasEdit, CanvasPart, Landed } from '../../wire/index.ts';
+import {
+  applyEdit,
+  applyUndo,
+  boardsNamedIn,
+  changedIn,
+  drawingOf,
+  fieldsIn,
+  isIn,
+  isSameIn,
+  looseArrows,
+} from '../../layout/index.ts';
+import type { Applied, Highest, Shapes } from '../../layout/index.ts';
+import { jsonOf, kindOf, numberOf } from '../../wire/index.ts';
+import type {
+  Canvas,
+  CanvasEdit,
+  CanvasPart,
+  Landed,
+} from '../../wire/index.ts';
 import { InputError } from '../errors.ts';
 import { createTurns } from '../turns.ts';
 import { besideOf, swapIf } from '../write-whole.ts';
-import { numberOf, readCanvas, textOf } from './canvas-file.ts';
-import type { Canvas, CanvasRead } from './canvas-file.ts';
+import { readCanvas, textOf } from './canvas-file.ts';
+import type { CanvasRead } from './canvas-file.ts';
 import {
   givenBut,
   logDone,
   logDrawnAnew,
   logDropped,
   logEdit,
+  logNotNow,
+  logPast,
+  logRefused,
   readEdits,
   undoableFor,
 } from './edit-log.ts';
 import type { EditLog, NewEdit } from './edit-log.ts';
-import { applyEdit, applyUndo, drawingOf, isIn, looseArrows } from './edit.ts';
-import type { Highest } from './edit.ts';
+import { standsIn, touchedIn } from './touched.ts';
+import { toldOf, whyUnseen } from './unseen.ts';
 import { createVersions } from './versions.ts';
 
 /**
@@ -65,9 +83,51 @@ export const createCanvasStore = ({
       await later(STEP_MS);
       read = await readOnce();
     }
-    if (read.is === 'good') await versions.see(read.text, 'other');
+    if (read.is === 'good') {
+      await notePast(read.text, read.canvas);
+      await versions.see(read.text, 'other');
+    }
 
     return read;
+  };
+
+  /** what differs from the last text and from every edit of ours: git or a hand did it. Said in the log before that text is the last one, so a death between the two says it twice */
+  const notePast = async (text: string, now: Canvas) => {
+    const last = await versions.last();
+    if (last === undefined || last === text) return;
+    const was = readCanvas(last);
+    if (was.is !== 'good') return;
+    const { newest } = versions.replaced();
+    const others: [string, CanvasPart, CanvasPart | undefined][] = [];
+
+    for (const [ id, part ] of now) {
+      // one that a branch took away and brought back is no new one
+      const before = was.canvas.get(id) ?? (await newest(id));
+      if (!before || jsonOf(id, before) !== jsonOf(id, part))
+        others.push([ id, part, before ]);
+    }
+    if (others.length === 0) return;
+    const logged = await readEdits(log);
+    const known = touchedIn(logged);
+    const open = [ ...logged.edits.values() ].flatMap(({ changes, is }) =>
+      is === 'open' ? changes : [],
+    );
+    const parts = others.flatMap(([ id, part, before ]) => {
+      const about = known.get(id);
+      const ours = [
+        about && standsIn(about),
+        ...open.map((change) => (change.id === id ? change.after : undefined)),
+      ].filter((state) => state !== undefined);
+      const fields = (before ? changedIn(before, part) : fieldsIn(part)).filter(
+        (field) => !ours.some((state) => isSameIn(field, state, part)),
+      );
+
+      return fields.length === 0
+        ? []
+        : [{ fields, id, ...(before ? {} : { isNew: true as const }) }];
+    });
+    if (parts.length === 0) return;
+    await logPast(log, parts);
   };
 
   const shapesFor = async (canvas: Canvas, asked: CanvasEdit) => {
@@ -89,6 +149,82 @@ export const createCanvasStore = ({
       : new Map();
   };
 
+  /** the canvas with the edit in it, or why it can't be */
+  const make = async (
+    canvas: Canvas,
+    asked: CanvasEdit,
+    logged: EditLog,
+  ): Promise<Made> => {
+    const { drawnAbove, edits } = logged;
+    const drawing = drawingOf(canvas, drawnAbove);
+    /** no edit may leave a file that this same code can't read: then nothing goes in any more, and nothing takes it back */
+    const madeBy = (
+      {
+        canvas: made,
+        changes,
+        dug,
+        part,
+      }: Exclude<Applied, { refused: string }>,
+      undoes?: string,
+    ): Made => {
+      const refused = whyUnread(made);
+      if (refused !== undefined) return { refused };
+
+      return {
+        canvas: made,
+        edit:   {
+          asked,
+          changes,
+          drawing,
+          ...(dug ? { dug } : {}),
+          // nothing in what it leaves may tell any more which drawing this is
+          ...(drawingOf(made, drawnAbove) === drawing
+            ? {}
+            : { left: [ ...made.keys() ] }),
+          part,
+          ...(undoes === undefined ? {} : { undoes }),
+        },
+      };
+    };
+    if (asked.does !== 'undo' && asked.does !== 'redo') {
+      const made = applyEdit(
+        canvas,
+        asked,
+        givenBut(edits, await versions.highest(), asked.id),
+        await shapesFor(canvas, asked),
+      );
+      if ('refused' in made) return made;
+      const refused = await whyUnseen(canvas, asked, made.changes, {
+        log:            logged,
+        partsOtherThan: versions.replaced().partsOtherThan,
+      });
+
+      return refused === undefined ? madeBy(made) : { refused };
+    }
+    const taken = undoableFor(edits, asked, { canvas, drawing });
+    if ('refused' in taken) return taken;
+    const { asked: undone, changes, part } = taken.found;
+    const back = applyUndo(canvas, part, changes);
+    // the same words said again by somebody else are that one's
+    const other = 'refused' in back ? undefined : saidSince(logged, undone.id);
+    const made =
+      'refused' in back
+        ? back
+        : other === undefined
+          ? madeBy(back, undone.id)
+          : { refused: `${ other } was changed since` };
+    if (!('refused' in made)) return made;
+    const isNamed = 'edit' in asked && asked.edit !== undefined;
+
+    return {
+      // named by its writer it is no step back, and the next one means what it meant before
+      ...(isNamed
+        ? {}
+        : { meant: { asked, changes: [], drawing, part, undoes: undone.id } }),
+      refused: `the ${ undone.does } of edit ${ undone.id } can't be taken back: ${ made.refused }${ isNamed ? '' : `. the next ${ asked.does } goes past it` }`,
+    };
+  };
+
   /** puts an edit that is in the log into the file, unless it is there; done over when the file changed under it */
   const land = async (edit: NewEdit, isNew: boolean): Promise<Landed> => {
     const { id } = edit.asked;
@@ -100,22 +236,16 @@ export const createCanvasStore = ({
         const why = whyNot(read);
         // one from before a death may be in it: that is told once the file can be read
         if (!isNew) return { is: 'unknown', why };
-        await logDropped(log, id, why);
+        await (isUnfinished(read) ? logNotNow : logDropped)(log, id, why);
 
-        return { is: 'refused', why };
+        return { is: isUnfinished(read) ? 'not now' : 'refused', why };
       }
       if (isIn(read.canvas, now.changes)) {
         await logDone(log, id);
 
         return saved(now);
       }
-      const made = make(
-        read.canvas,
-        edit.asked,
-        await readEdits(log),
-        await versions.highest(),
-        await shapesFor(read.canvas, edit.asked),
-      );
+      const made = await make(read.canvas, edit.asked, await readEdits(log));
       if ('refused' in made) {
         await logDropped(log, id, made.refused);
 
@@ -137,12 +267,15 @@ export const createCanvasStore = ({
       await onStep('after the mark');
       await versions.see(text, 'us');
 
-      return saved(now);
+      return {
+        ...saved(now),
+        ...toldOf(read.canvas, made.canvas, edit.asked, made.edit),
+      };
     }
     const why = 'the file changes faster than an edit gets in';
-    await logDropped(log, id, why);
+    await logNotNow(log, id, why);
 
-    return { is: 'refused', why };
+    return { is: 'not now', why };
   };
 
   /** the edits a death left between the log and the mark land first, oldest first; the log as it is after that */
@@ -198,20 +331,22 @@ export const createCanvasStore = ({
               why: `${ asked.id } was an edit of the drawing before this one`,
             };
           if (known.is === 'done') return saved(known);
-          if (known.is === 'dropped') return { is: 'refused', why: known.why };
-
-          return { is: 'unknown', why: whyNot(await look()) };
+          if (known.is === 'open')
+            return { is: 'unknown', why: whyNot(await look()) };
+          if (!known.canAgain) return { is: 'refused', why: known.why };
         }
         const read = await look();
-        if (read.is !== 'good') return { is: 'refused', why: whyNot(read) };
-        const made = make(
-          read.canvas,
-          asked,
-          logged,
-          await versions.highest(),
-          await shapesFor(read.canvas, asked),
-        );
-        if ('refused' in made) return { is: 'refused', why: made.refused };
+        if (read.is !== 'good')
+          return {
+            is:  isUnfinished(read) ? 'not now' : 'refused',
+            why: whyNot(read),
+          };
+        const made = await make(read.canvas, asked, logged);
+        if ('refused' in made) {
+          if (made.meant) await logRefused(log, made.meant, made.refused);
+
+          return { is: 'refused', why: made.refused };
+        }
         await onStep('before the log');
         await logEdit(log, made.edit);
         await onStep('after the log');
@@ -270,6 +405,8 @@ export const createCanvasStore = ({
         );
         if (!isSwapped)
           return { refused: 'the file changed this moment: look again' };
+        const given = readCanvas(version.text);
+        if (given.is === 'good') await notePast(version.text, given.canvas);
         await versions.see(version.text, 'us');
 
         return { parts: version.parts };
@@ -344,71 +481,25 @@ const whyUnread = (canvas: Canvas) => {
     : `the file it makes could not be read again: ${ 'why' in read ? read.why : read.is }`;
 };
 
-const make = (...given: Parameters<typeof makeOf>) => {
-  const made = makeOf(...given);
-  if ('refused' in made) return made;
-  const refused = whyUnread(made.canvas);
+/** the first part of an edit with a field that stands as it left it, and by another edit since; a branch that comes and goes brings back what was there */
+const saidSince = (logged: EditLog, id: string) => {
+  const edit = logged.edits.get(id);
+  if (!edit) return undefined;
+  const at = edit.seq;
+  const known = touchedIn(logged);
 
-  return refused === undefined ? made : { refused };
-};
-const makeOf = (
-  canvas: Canvas,
-  asked: CanvasEdit,
-  { drawnAbove, edits }: Pick<EditLog, 'drawnAbove' | 'edits'>,
-  seen: Highest,
-  shapes: Shapes,
-): { canvas: Canvas; edit: NewEdit } | { refused: string } => {
-  const drawing = drawingOf(canvas, drawnAbove);
-  /** nothing in what it leaves may tell any more which drawing this is */
-  const leftBy = (made: Canvas) =>
-    drawingOf(made, drawnAbove) === drawing ? {} : { left: [ ...made.keys() ] };
-  if (asked.does !== 'undo') {
-    const made = applyEdit(
-      canvas,
-      asked,
-      givenBut(edits, seen, asked.id),
-      shapes,
-    );
+  return edit.changes.find(
+    ({ after, before, id: part }) =>
+      after &&
+      (before ? changedIn(before, after) : fieldsIn(after)).some((field) => {
+        const last = known
+          .get(part)
+          ?.fields.get(field)
+          ?.findLast(({ isHand }) => !isHand);
 
-    return 'refused' in made
-      ? made
-      : {
-          canvas: made.canvas,
-          edit:   {
-            asked,
-            changes: made.changes,
-            drawing,
-            ...(made.dug ? { dug: made.dug } : {}),
-            ...leftBy(made.canvas),
-            part:    made.part,
-          },
-        };
-  }
-  const taken = undoableFor(edits, asked, { canvas, drawing });
-  if ('refused' in taken) return taken;
-  const { asked: undone, changes, part } = taken.found;
-  const made = applyUndo(canvas, part, changes);
-  if ('refused' in made) {
-    const older =
-      asked.edit === undefined &&
-      undoableFor(edits, asked, { canvas, drawing }, undone.id);
-
-    return {
-      refused: `the ${ undone.does } of edit ${ undone.id } can't be taken back: ${ made.refused }${ older && 'found' in older ? `. before it was a ${ older.found.asked.does }: undo ${ older.found.asked.id }` : '' }`,
-    };
-  }
-
-  return {
-    canvas: made.canvas,
-    edit:   {
-      asked,
-      changes: made.changes,
-      drawing,
-      ...leftBy(made.canvas),
-      part,
-      undoes:  undone.id,
-    },
-  };
+        return last !== undefined && last.at > at && !last.same.includes(at);
+      }),
+  )?.id;
 };
 
 const readFileOnce = async (file: string): Promise<Looked> => {
@@ -474,6 +565,11 @@ export type Step =
   | 'after the swap'
   | 'before the log'
   | 'before the swap';
+
+type Made =
+  | { canvas: Canvas; edit: NewEdit }
+  /** `meant`: an undo that found its edit and can't take it back */
+  | { meant?: NewEdit; refused: string };
 
 interface Place {
   /** this canvas's own folder in the store: its log and its kept drawings */

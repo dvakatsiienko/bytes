@@ -319,6 +319,26 @@
   - and an `add` with no place finds a free spot, after all that sit there: parts added one by one, or by a `dig` into a section, read in the order they came; it may stick out of a full section, but not over a neighbour while there is another way, and never out at its left or top
   - and a `dig` into one section of a level leaves the rows of the others, unless the rows as the agent wrote them need the room
   - and a part given a place is pinned
+- ✅ nobody goes over what they did not see
+  - given two agents that printed the drawing, each id with its mark, `b4~k3f9`, which stands for the part as it was then
+  - when one rewords it and the other sends its own words with the mark it has, `change b4~k3f9 …`
+  - then the second is refused with the part's line of today and the mark to send next; a change of another field lands
+  - and a move is refused once the part sits in another section, a delete of a section once anything in it, or an arrow on it, is not as it was seen; a `dig` that names a part of the level follows the same rule
+  - and an id with no mark goes only over the agent's own work, or over what nobody touched since the part was made: words of dima's, of another agent or of git are named, with their line and mark
+  - and a mark is given only for what its writer has read: a part that held more is printed whole in the answer, one sent with no mark comes back with none; what a layout moved, or an undo brought back, stays the work of whoever made it
+  - and what git or a hand worded or put in counts as somebody's work until it was read, also after an undo; a mark of a section is for what stood in it then, and lets nothing go that came in since unread
+  - known, and seldom: the server dies between writing an edit into the file and noting it, and a hand changes that same part before it is back: the edit loses its writer and its undo, and an id with no mark may go over it; an `add` is then there twice
+  - known, and seldom: a part git took away for more than twenty kept drawings counts as new when it is back
+  - and `--as <name>` says whose an edit is; one with no name is «an agent»
+- ✅ any edit can be taken back, each by its own writer
+  - when an agent runs `undo`, for an add, a change, a move, a delete, a tidy, a dig or a free
+  - then its own last one goes whole, ids, places and comments as before, and what others did to other parts or fields stands; `undo` again takes the one before, `redo` does it again until its writer makes a new edit, `undo <edit>` takes that one, an undo too
+  - and one whose field somebody changed since is refused by the part's name, told once, and the next `undo` goes past it
+  - and a death in the middle of an undo leaves all of it or none
+- ✅ an edit waits for a file that nobody can write
+  - given a merge that left the file broken, empty or gone
+  - when an agent sends an edit
+  - then the command tries again for 10 s and lands once the file is mended; after that it says «not now», exit 4, nothing is saved, and the same edit sent later by its id lands once
 - ✅ an agent writes what is in it, and vellum lays it out
   - makes: a new canvas from a parts file, a line a part, with no place and no size
   - given nine boxes in two sections with ten arrows, a chain, a hub with eight spokes, or a section in a section
@@ -362,7 +382,7 @@
   - given parts added, reworded and moved by single edits
   - when an agent runs `vellum canvas <name> tidy`, for all of it or one section
   - then it is laid out anew in the order it is read now, every id, word, arrow, link and comment stays, and a pinned part stays where it was put
-  - and one `undo` gives every old place back, unless a part the tidy moved was changed or deleted since; two pinned parts on each other are named and nothing changes
+  - and one `undo` gives every old place back, and words changed since stay, unless a part the tidy moved was moved or deleted since; two pinned parts on each other are named and nothing changes
   - decision: a place given by hand is never overruled, `free` takes the pin off, and so does a move that names only a section, since that place was for the old one (dima's `decided` in the ticket)
 - ✅ an agent sees what dima sees
   - makes: a png, its path the one thing printed

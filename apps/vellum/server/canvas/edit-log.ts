@@ -1,8 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 
+import { highestOf } from '../../layout/index.ts';
+import type { Change, Highest } from '../../layout/index.ts';
 import {
   canvasEdit,
   canvasPart,
@@ -10,11 +13,8 @@ import {
   KINDS,
   partId,
 } from '../../wire/index.ts';
-import type { CanvasEdit, Dug } from '../../wire/index.ts';
+import type { Canvas, CanvasEdit, CanvasPart, Dug } from '../../wire/index.ts';
 import { appendLines, parseLines } from '../lines/index.ts';
-import type { Canvas } from './canvas-file.ts';
-import { highestOf } from './edit.ts';
-import type { Change, Highest } from './edit.ts';
 
 /**
  * The edits of one canvas, in the order they were asked for: a line before an
@@ -45,6 +45,8 @@ const lineSchema = z.discriminatedUnion('kind', [
     left:    z.array(partId).optional(),
     /** the part it was asked for; none is the whole canvas */
     part:    partId.optional(),
+    /** an undo that found its edit and could not take it back: nothing of it is in the file */
+    refused: z.string().optional(),
     /** the edit id of what an undo takes back */
     undoes:  z.string().optional(),
   }),
@@ -52,9 +54,23 @@ const lineSchema = z.discriminatedUnion('kind', [
   z.object({ ...line, edit: z.string(), kind: z.literal('done') }),
   z.object({
     ...line,
-    edit: z.string(),
-    kind: z.literal('dropped'),
-    why:  z.string(),
+    /** nobody could write the file that moment: sent again it is done */
+    again: z.literal(true).optional(),
+    edit:  z.string(),
+    kind:  z.literal('dropped'),
+    why:   z.string(),
+  }),
+  /** git or a hand changed these, past vellum: seen when the file was read next, after every line before this one */
+  z.object({
+    ...line,
+    kind:  z.literal('past vellum'),
+    parts: z.array(
+      z.object({
+        fields: z.array(z.string()),
+        id:     partId,
+        isNew:  z.literal(true).optional(),
+      }),
+    ),
   }),
   /** a new drawing under a name that had one: no edit before is about it, only their numbers, `above` which all of its own are, stay taken */
   z.object({
@@ -74,12 +90,17 @@ export const readEdits = async (path: string): Promise<EditLog> => {
   );
   const edits = new Map<string, Edit>();
   const drawnAbove: Highest[] = [];
+  const past: Past[] = [];
   const { broken, messages } = parseLines(
     [{ name: basename(path), text }],
     lineSchema,
   );
 
-  for (const said of messages) {
+  for (const [ seq, said ] of messages.entries()) {
+    if (said.kind === 'past vellum') {
+      past.push({ parts: said.parts, seq });
+      continue;
+    }
     if (said.kind === 'drawn anew') {
       drawnAbove.push(said.above);
 
@@ -106,8 +127,11 @@ export const readEdits = async (path: string): Promise<EditLog> => {
         dug: made,
         left,
         part,
+        refused,
         undoes,
       } = said;
+      // sent again after it could not land, it comes after all that did meanwhile
+      if (edits.get(asked.id)?.is === 'dropped') edits.delete(asked.id);
       edits.set(asked.id, {
         asked,
         at,
@@ -115,9 +139,12 @@ export const readEdits = async (path: string): Promise<EditLog> => {
         drawing,
         dug: made,
         left,
-        is:  'open',
         part,
+        seq,
         undoes,
+        ...(refused === undefined
+          ? { is: 'open' }
+          : { is: 'dropped', why: refused }),
       });
       continue;
     }
@@ -127,21 +154,38 @@ export const readEdits = async (path: string): Promise<EditLog> => {
       said.edit,
       said.kind === 'done'
         ? { ...edit, is: 'done' }
-        : { ...edit, is: 'dropped', why: said.why },
+        : {
+            ...edit,
+            canAgain: said.again === true,
+            is:       'dropped',
+            why:      said.why,
+          },
     );
   }
 
-  return { broken, drawnAbove, edits };
+  return { broken, drawnAbove, edits, past };
 };
 
 export const logEdit = (path: string, edit: NewEdit) =>
   append(path, { ...edit, kind: 'edit' });
+export const logPast = (path: string, parts: Past[ 'parts' ]) =>
+  append(path, { kind: 'past vellum', parts });
 export const logDrawnAnew = (path: string, above: Highest) =>
   append(path, { above, kind: 'drawn anew' });
 export const logDone = (path: string, edit: string) =>
   append(path, { edit, kind: 'done' });
 export const logDropped = (path: string, edit: string, why: string) =>
   append(path, { edit, kind: 'dropped', why });
+/** nothing of it is in the file, and sent again it is a new one */
+export const logNotNow = (path: string, edit: string, why: string) =>
+  append(path, { again: true, edit, kind: 'dropped', why });
+/** an undo that can't be done, so the next one goes past what it meant: its line says so itself, for a death may cut the second off, which an older build reads */
+export const logRefused = (path: string, edit: NewEdit, why: string) =>
+  append(
+    path,
+    { ...edit, kind: 'edit', refused: why },
+    { edit: edit.asked.id, kind: 'dropped', why },
+  );
 
 /** the highest numbers ever given or `seen` in the file, but for one edit's own: done again, it may have its first number back */
 export const givenBut = (edits: Edits, seen: Highest, id?: string) =>
@@ -152,20 +196,22 @@ export const givenBut = (edits: Edits, seen: Highest, id?: string) =>
     seen,
   );
 
-/** the edit an undo means: the one it names, else the last one nobody gave back, or the last before `before` */
+/**
+ * The edit an undo or a redo means. An undo with no name takes the last one of whoever asks that still stands; one that could not be
+ * taken back was told of once and is stepped over. A redo takes the last undo back, until its writer makes something new.
+ */
 export const undoableFor = (
   edits: Edits,
-  { edit: named, id }: { edit?: string | undefined; id: string },
+  asked: Extract<CanvasEdit, { does: 'redo' | 'undo' }>,
   /** which drawing is in the file: git can bring another one of the name back at any time */
   { canvas, drawing }: { canvas: Canvas; drawing: number },
-  before?: string,
 ): { found: Edit } | { refused: string } => {
+  const all = [ ...edits.values() ].filter((edit) => edit.asked.id !== asked.id);
   const isOfOther = (edit: Edit) => {
     if (edit.isOfOld) return true;
     if ((edit.drawing ?? drawing) === drawing) return false;
     if (!edit.left) return true;
     // what stayed then, and what was put there since, is all there is: it is that drawing still
-    const all = [ ...edits.values() ];
     const own = new Set([
       ...edit.left,
       ...all.slice(all.indexOf(edit) + 1).flatMap(({ changes, undoes }) =>
@@ -178,50 +224,92 @@ export const undoableFor = (
 
     return ![ ...canvas.keys() ].every((one) => own.has(one));
   };
-  const isBack = (edit: string) =>
-    [ ...edits.values() ].some(
-      ({ asked, is, undoes }) =>
-        undoes === edit && is === 'done' && asked.id !== id,
+  const takers = Map.groupBy(
+    all.filter(
+      ({ changes, is, undoes }) =>
+        undoes !== undefined && is === 'done' && changes.length > 0,
+    ),
+    ({ undoes }) => undoes,
+  );
+  /** an undo that was taken back itself takes nothing back */
+  const isBack = (edit: Edit): boolean =>
+    takers.get(edit.asked.id)?.some((taker) => !isBack(taker)) ?? false;
+  /** it takes something back; one that takes back an undo is work again */
+  const isUndo = ({ undoes }: Edit): boolean => {
+    const taken = undoes === undefined ? undefined : edits.get(undoes);
+
+    return taken !== undefined && !isUndo(taken);
+  };
+  // a tidy of a tidy drawing did nothing
+  const hasDone = ({ changes, is }: Edit) =>
+    is === 'done' &&
+    changes.some(
+      ({ after, before }) => !(after && before && isSame(before, after)),
     );
-  if (named === undefined) {
-    const all = [ ...edits.values() ];
-    const end = all.findIndex(({ asked }) => asked.id === before);
-    const found = (end < 0 ? all : all.slice(0, end)).findLast(
-      (edit) =>
-        !isOfOther(edit) &&
-        UNDOABLE.has(edit.asked.does) &&
-        edit.is === 'done' &&
-        // a tidy of a tidy drawing did nothing
-        edit.changes.length > 0 &&
-        !isBack(edit.asked.id),
+  /** where in the log it came to stand as it does: done, or done again by a redo */
+  const standsSince = (edit: Edit): number =>
+    Math.max(
+      all.indexOf(edit),
+      ...(takers.get(edit.asked.id) ?? []).map(standsSince),
+    );
+  const mine = all.filter(({ asked: { by } }) => by === asked.by);
+  const isSteppedOver = (edit: Edit) =>
+    mine.some(
+      (one) =>
+        one.is === 'dropped' &&
+        !one.canAgain &&
+        one.undoes === edit.asked.id &&
+        all.indexOf(one) > standsSince(edit) &&
+        !('edit' in one.asked && one.asked.edit !== undefined),
+    );
+  const isNext = (edit: Edit) =>
+    hasDone(edit) && !isOfOther(edit) && !isBack(edit) && !isSteppedOver(edit);
+
+  if (asked.does === 'redo') {
+    const last = mine.findLastIndex(
+      (edit) => edit.undoes === undefined && hasDone(edit),
+    );
+    const found = mine
+      .slice(last + 1)
+      .findLast((edit) => isUndo(edit) && isNext(edit));
+
+    return found
+      ? { found }
+      : { refused: `there is no undo of ${ yours(asked.by) } to take back` };
+  }
+  if (asked.edit === undefined) {
+    const found = mine.findLast(
+      (edit) => edit.undoes === undefined && isNext(edit),
     );
 
     return found
       ? { found }
-      : { refused: 'there is no delete, dig, tidy or free to undo' };
+      : { refused: `there is no edit of ${ yours(asked.by) } left to undo` };
   }
-  const found = edits.get(named);
+  const found = edits.get(asked.edit);
   if (!found || found.is !== 'done' || isOfOther(found))
-    return { refused: `there is no edit ${ named }` };
-  if (!UNDOABLE.has(found.asked.does))
-    return {
-      refused: `${ named } is no delete, dig, tidy or free: only these can be undone`,
-    };
+    return { refused: `there is no edit ${ asked.edit }` };
+  if (!hasDone(found)) return { refused: `${ asked.edit } changed nothing` };
 
-  return isBack(named) ? { refused: `${ named } was undone already` } : { found };
+  return isBack(found)
+    ? { refused: `${ asked.edit } was undone already` }
+    : { found };
 };
 
-const UNDOABLE: ReadonlySet<CanvasEdit[ 'does' ]> = new Set([
-  'delete',
-  'dig',
-  'free',
-  'tidy',
-]);
+/** an agent that gave no name to its edits says one now, and finds none */
+const yours = (by: string | undefined) => by ?? 'an agent with no name';
+const isSame = (one: CanvasPart, other: CanvasPart) =>
+  isDeepStrictEqual(one, other);
 
-const append = (path: string, said: object) =>
-  appendLines(path, [
-    { at: new Date().toISOString(), id: randomUUID(), ...said },
-  ]);
+const append = (path: string, ...said: object[]) =>
+  appendLines(
+    path,
+    said.map((one) => ({
+      at: new Date().toISOString(),
+      id: randomUUID(),
+      ...one,
+    })),
+  );
 
 export type Edits = ReadonlyMap<string, Edit>;
 
@@ -230,6 +318,17 @@ export interface EditLog {
   /** for each drawing after the first of this name, the highest numbers there were before it */
   drawnAbove: readonly Highest[];
   edits:      Edits;
+  past:       readonly Past[];
+}
+
+/** what git or a hand did to some parts, at this place among the lines */
+export interface Past {
+  parts: readonly {
+    fields: readonly string[];
+    id:     string;
+    isNew?: true | undefined;
+  }[];
+  seq: number;
 }
 
 export interface NewEdit {
@@ -243,9 +342,15 @@ export interface NewEdit {
 }
 
 /** `isOfOld`: of the drawing that had this name before */
-export type Edit = NewEdit & { at: string; isOfOld?: boolean } & (
+export type Edit = NewEdit & {
+  at:       string;
+  isOfOld?: boolean;
+  /** its place among the lines */
+  seq:      number;
+} & (
     | { is: 'done' }
-    | { is: 'dropped'; why: string }
+    /** `canAgain`: only that moment was wrong */
+    | { canAgain?: boolean; is: 'dropped'; why: string }
     /** nobody wrote down whether it got into the file */
     | { is: 'open' }
   );

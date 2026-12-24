@@ -26,6 +26,35 @@ export const callAnew = async <T>(path: string, body?: object): Promise<T> => {
   return call(path, body);
 };
 
+/** the same until the file can be written again, or `ms` went by: a merge ends in a moment, or somebody has to mend it */
+export const callUntil = async <T>(
+  path: string,
+  body: object,
+  ms: number,
+  /** told once, as the wait begins */
+  onWait: (why: string) => void = () => {},
+): Promise<T> => {
+  const end = Date.now() + ms;
+  let isWaiting = false;
+
+  for (;;)
+    try {
+      return await call<T>(path, body);
+    } catch (error) {
+      if (!(error instanceof NotNowError) || Date.now() + STEP_MS > end)
+        throw error;
+      if (!isWaiting) onWait(error.message);
+      isWaiting = true;
+      await new Promise((resolve) => {
+        setTimeout(resolve, STEP_MS);
+      });
+    }
+};
+const STEP_MS = 400;
+
+/** nothing was done, and the same call may do it in a moment */
+export class NotNowError extends Error {}
+
 export const post = async <T>(
   jobDir: string,
   what: string,
@@ -64,6 +93,8 @@ const answerOf = async <T>(response: Response): Promise<T> => {
   const answer: unknown = await response.json().catch(goneAway);
   if (response.ok) return answer as T;
   const { error } = answer as { error: string };
+  if ((answer as { is?: string }).is === 'not now')
+    throw new NotNowError(error);
   const isRefused =
     response.status === 400 ||
     (response.status < 500 &&

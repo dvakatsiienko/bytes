@@ -11,6 +11,7 @@ import {
 } from '../../wire/index.ts';
 import type {
   Address,
+  Canvas,
   CanvasComments,
   CanvasHandovers,
   CanvasPart,
@@ -39,7 +40,6 @@ import {
 } from '../comments/index.ts';
 import { InputError } from '../errors.ts';
 import { createTurns } from '../turns.ts';
-import type { Canvas } from './canvas-file.ts';
 
 /**
  * What is said on a canvas: on a part, an arrow, or an empty spot of a section or of the canvas. The words lie beside

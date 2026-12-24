@@ -1,34 +1,47 @@
 export { rectsOf } from './arrows.ts';
 export type { Rect } from './arrows.ts';
+export {
+  goneWith,
+  markedId,
+  ownMark,
+  partLine,
+  restMark,
+} from './part-line.ts';
 export { faultsOf, sayFault } from './check.ts';
-export { digParts } from './dig-parts.ts';
 export { drawParts } from './draw-parts.ts';
 export {
-  besideGrown,
-  crowdsSeen,
+  applyEdit,
+  applyUndo,
+  changedIn,
+  drawingOf,
+  fieldsIn,
+  highestOf,
+  isIn,
+  isSameIn,
+  looseArrows,
+} from './edit.ts';
+export type { Applied, Change, Highest, NewWork } from './edit.ts';
+export {
   faultsSeen,
   LEAST_SEEN,
   levelsAround,
   levelsFor,
   MOST_PARTS,
-  openSize,
   seenWith,
   tooFull,
 } from './levels.ts';
 export type { Seen } from './levels.ts';
 export {
-  closedSize,
   largestLetters,
   LETTERS,
   saysBoard,
   SIGN,
   sizeFor,
-  titleSize,
 } from './part-size.ts';
 export type { Shapes } from './part-size.ts';
-export { boardsNamedIn } from './parts-file.ts';
+export { boardsNamedIn, marksIn } from './parts-file.ts';
 export { readOrder } from './reading-order.ts';
-export { spotFor, spotOf, tidyParts, tooLong } from './tidy.ts';
+export { spotOf, tidyParts } from './tidy.ts';
 export { linesIn, routesOf } from './routes.ts';
 export type { Route } from './routes.ts';
 export { FACES, widthOf } from './words-width.ts';
