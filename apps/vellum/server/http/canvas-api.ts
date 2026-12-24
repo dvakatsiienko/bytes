@@ -93,12 +93,13 @@ export const routeCanvas = async (
         why,
       } satisfies CanvasView);
     }
-    case 'POST edit':
-      return send(
-        res,
-        200,
-        await store.edit(asked(canvasEdit, await readBody(req))),
-      );
+    case 'POST edit': {
+      const landed = await store.edit(asked(canvasEdit, await readBody(req)));
+
+      return landed.is === 'not now'
+        ? send(res, 503, { ...landed, error: landed.why })
+        : send(res, 200, landed);
+    }
     case 'GET boards':
       return send(
         res,

@@ -229,22 +229,22 @@ try {
   const back = await vellum([ 'chain', 'undo' ]);
   const isOld = textOf('chain') === old;
   await vellum([ 'chain', 'tidy' ]);
+  const tidy = textOf('chain');
   await vellum([ 'chain', 'change', 'b1', 'another wish' ]);
-  const kept = textOf('chain');
-  const late = await vellum([ 'chain', 'undo' ]);
+  const own = await vellum([ 'chain', 'undo' ]);
+  const isTidy = textOf('chain') === tidy;
   check(
-    'the link to it still shows it; one undo gives every old place back, the overlap too; after an edit of a moved part it is refused with the reason',
+    'the link to it still shows it; one undo gives every old place back, the overlap too; after another edit the undo takes that one, and the tidy stands',
     inSight === true &&
       back.code === 0 &&
       isOld &&
       back.out.includes('b1 and b2 lie on each other') &&
-      late.code === 1 &&
-      late.err.includes('b1 was changed since') &&
-      textOf('chain') === kept,
+      own.code === 0 &&
+      isTidy,
     inSight,
     back,
     isOld,
-    late,
+    own,
   );
   await vellum([ 'chain', 'move', 'b4', partsNow().get('b2').at.join() ]);
   const heap = textOf('chain');

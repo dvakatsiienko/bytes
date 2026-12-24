@@ -138,6 +138,8 @@ export type {
 export type { PictureView } from './links.ts';
 export {
   canvasEdit,
+  MARK_LETTERS,
+  readMarked,
   canvasName,
   canvasPart,
   DRAWN_IN_BOARD,

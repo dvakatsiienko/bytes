@@ -7,6 +7,7 @@ import { rectsOf } from './arrows.ts';
 import { faultsOf } from './check.ts';
 import { drawParts } from './draw-parts.ts';
 import { applyEdit, applyUndo } from './edit.ts';
+import type { NewWork } from './edit.ts';
 import { faultsSeen, seenWith } from './levels.ts';
 import { readOrder } from './reading-order.ts';
 import { spotOf } from './tidy.ts';
@@ -350,11 +351,7 @@ it('keeps two arrows of one dig that run the same way, and says one anew that wa
 it('takes no dig back while a later part sits in it or ends on it', () => {
   const made = dug(drawn(NINE), 's1', 'section g: group\n  box c: gamma');
   const later = (edit: CanvasEdit) => {
-    const added = applyEdit(
-      made.canvas,
-      edit as Exclude<CanvasEdit, { does: 'undo' }>,
-      highest,
-    );
+    const added = applyEdit(made.canvas, edit as NewWork, highest);
     if ('refused' in added) throw new Error(added.refused);
 
     return applyUndo(added.canvas, 's1', made.changes);
@@ -382,11 +379,7 @@ it('lays nothing on another when a part leaves a level, or a level stops being o
   const crowd = (parts: Parts) =>
     faultsSeen(parts).filter(({ is }) => is.startsWith('on '));
   const edited = (edit: object) => {
-    const made = applyEdit(
-      canvas,
-      { id: 'one', ...edit } as Exclude<CanvasEdit, { does: 'undo' }>,
-      highest,
-    );
+    const made = applyEdit(canvas, { id: 'one', ...edit } as NewWork, highest);
     if ('refused' in made) throw new Error(made.refused);
 
     return made.canvas;

@@ -232,14 +232,20 @@ const onceLarge = async (which, point) => {
   const isIn = point === 'after the swap' || point === 'after the mark';
   const second = await run(which, root, 'never');
   const again = now();
-  await run(which, root, 'never', 'back');
+  // the undo itself dies there too: all of it or none, and sent again it is done once
+  const cut = await run(which, root, point, 'back');
+  const halfway = now();
+  const back = await run(which, root, 'never', 'back');
   check(
-    `a ${ which } killed ${ point }: ${ isIn ? 'all new' : 'all old' }, all new after the same edit again, and one undo gives the old bytes`,
+    `a ${ which } killed ${ point }: ${ isIn ? 'all new' : 'all old' }, all new after the same edit again, and an undo killed there gives all the old bytes or none, and the same one again all`,
     first.signal === 'SIGKILL' &&
       old !== made &&
       after === (isIn ? made : old) &&
       second.said[ 0 ]?.is === 'saved' &&
       again === made &&
+      cut.signal === 'SIGKILL' &&
+      halfway === (isIn ? old : made) &&
+      back.said[ 0 ]?.is === 'saved' &&
       now() === old,
     [ first, after, second, again, now() ],
   );
@@ -363,8 +369,8 @@ check(
 git('checkout', '-q', '-f', 'none');
 const said = await add('nowhere');
 check(
-  'a branch without it: refused, and no file made',
-  said.is === 'refused' && git('status', '--short') === '',
+  'a branch without it: not now, and no file made',
+  said.is === 'not now' && git('status', '--short') === '',
   said,
 );
 rmSync(root, { recursive: true });

@@ -1,0 +1,295 @@
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, expect, it } from 'vitest';
+
+import { markedId } from '../../layout/index.ts';
+import type { CanvasEdit } from '../../wire/index.ts';
+import { readMarked } from '../../wire/index.ts';
+import { readCanvas } from './canvas-file.ts';
+import { createCanvasStore } from './canvas-store.ts';
+
+/** two writers on one drawing: what one may go over, and what an undo takes back */
+
+let root = '';
+let file = '';
+let count = 0;
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), 'vellum-writers-'));
+  file = join(root, 'repo/map.canvas.json');
+  mkdirSync(join(root, 'repo'));
+  write(
+    '"a1": {"from":"b1","to":"b2","text":"asks"},',
+    '"b1": {"at":[0,0],"size":[240,72],"text":"one"},',
+    '"b2": {"at":[600,0],"size":[240,72],"text":"two"},',
+    '"b3": {"at":[40,60],"in":"s2","size":[120,52],"text":"in it"},',
+    '"s2": {"at":[0,300],"size":[400,200],"text":"a section"},',
+    '"s3": {"at":[0,700],"level":true,"size":[240,72],"text":"a level"},',
+  );
+});
+afterEach(() => rmSync(root, { recursive: true }));
+
+const write = (...lines: string[]) =>
+  writeFileSync(file, [ '{', ...lines, '"version": 2', '}', '' ].join('\n'));
+const now = () => readFileSync(file, 'utf8');
+const canvas = () => {
+  const read = readCanvas(now());
+  if (read.is !== 'good') throw new Error(read.is);
+
+  return read.canvas;
+};
+const mark = (id: string) => readMarked(markedId(canvas(), id));
+type Asked<E = CanvasEdit> = E extends CanvasEdit
+  ? Omit<E, 'by' | 'id'>
+  : never;
+const by = async (who: string | undefined, asked: Asked) => {
+  count += 1;
+  const id = `e${ count }`;
+  const store = createCanvasStore({ dir: join(root, 'store'), file });
+
+  return {
+    id,
+    ...(await store.edit({ ...asked, by: who, id } as CanvasEdit)),
+  };
+};
+const say = (part: string, text: string, saw?: string): Asked => ({
+  does: 'change',
+  part,
+  saw,
+  set:  { text },
+});
+const undo: Asked = { does: 'undo' };
+const redo: Asked = { does: 'redo' };
+
+it('goes over nothing its writer has not seen, and says what stands there and the mark to send next', async () => {
+  const seen = mark('b1').saw;
+  await by('clio', say('b1', 'clio said', seen));
+  const late = await by('codie', say('b1', 'codie said', seen));
+  expect(late).toMatchObject({ is: 'refused' });
+  expect('why' in late && late.why).toBe(
+    `b1 was changed since, by clio. now it is ${ markedId(canvas(), 'b1') } at 0,0 size 240,72 "clio said"`,
+  );
+  // another field is nobody's yet
+  expect(
+    await by('codie', {
+      does: 'change',
+      part: 'b1',
+      saw:  seen,
+      set:  { look: 'pill' },
+    }),
+  ).toMatchObject({ is: 'saved' });
+  expect(canvas().get('b1')).toMatchObject({ look: 'pill', text: 'clio said' });
+  // two that give no name can't be told apart, so the mark alone counts
+  const both = mark('b2').saw;
+  await by(undefined, say('b2', 'first', both));
+  expect(await by(undefined, say('b2', 'second', both))).toMatchObject({
+    is: 'refused',
+  });
+  // one with a name saw its own work
+  await by('clio', say('b1', 'clio again', seen));
+  expect(canvas().get('b1')?.text).toBe('clio again');
+  // a mark of no state there was
+  expect(await by('clio', say('b1', 'made up', 'zzzz'))).toMatchObject({
+    is: 'refused',
+  });
+});
+
+it('lands with no mark over its own words and over untouched ones alone', async () => {
+  expect(await by('clio', say('b1', 'untouched'))).toMatchObject({
+    is: 'saved',
+  });
+  expect(await by('clio', say('b1', 'own'))).toMatchObject({ is: 'saved' });
+
+  for (const who of [ 'codie', undefined ]) {
+    const why = await by(who, say('b1', 'theirs'));
+    expect(why).toMatchObject({
+      why: expect.stringContaining(markedId(canvas(), 'b1')) as string,
+    });
+  }
+  await by('dima', say('b1', 'his'));
+  expect(await by('clio', say('b1', 'over his'))).toMatchObject({
+    why: expect.stringContaining('by dima') as string,
+  });
+  // his hand asks nobody
+  await by('clio', say('b2', 'hers'));
+  expect(await by('dima', say('b2', 'his'))).toMatchObject({ is: 'saved' });
+  // git brought other words, onto a part an edit knew and onto one that none did
+  await by('clio', say('b3', 'before the checkout'));
+  writeFileSync(
+    file,
+    now()
+      .replace('before the checkout', 'by git')
+      .replace('a section', 'by git too'),
+  );
+
+  for (const part of [ 'b3', 's2' ])
+    expect(await by('clio', say(part, 'over git'))).toMatchObject({
+      why: expect.stringContaining('by git or a hand') as string,
+    });
+  expect(now()).not.toContain('over');
+});
+
+it('moves nothing out of a section its writer did not see it in, and deletes nothing unseen in one', async () => {
+  const [ box, section ] = [ mark('b1').saw, mark('s2').saw ];
+  await by('dima', { at: [ 200, 60 ], does: 'move', in: 's2', part: 'b1' });
+  expect(
+    await by('clio', { at: [ 0, 0 ], does: 'move', part: 'b1', saw: box }),
+  ).toMatchObject({ is: 'refused' });
+
+  for (const saw of [ section, undefined ]) {
+    const kept = await by('clio', { does: 'delete', part: 's2', saw });
+    expect(kept).toMatchObject({
+      why: expect.stringContaining(
+        `, by dima. now it is ${ markedId(canvas(), 's2') }`,
+      ) as string,
+    });
+    expect('why' in kept && kept.why).toContain(markedId(canvas(), 'b1'));
+  }
+  const { saw } = mark('s2');
+  expect(await by('clio', { does: 'delete', part: 's2', saw })).toMatchObject({
+    is: 'saved',
+  });
+  expect([ ...canvas().keys() ]).toEqual([ 'b2', 's3' ]);
+  // an arrow somebody drew on it goes with it too
+  const alone = mark('b2').saw;
+  await by('codie', {
+    does: 'add',
+    kind: 'arrow',
+    part: { from: 'b2', text: 'why?', to: 's3' },
+  });
+  expect(
+    await by('clio', { does: 'delete', part: 'b2', saw: alone }),
+  ).toMatchObject({ is: 'refused' });
+});
+
+it('digs over no words its writer has not seen', async () => {
+  await by('clio', {
+    does: 'dig',
+    draw: 'box one: first\nbox two: second\none -> two: then',
+    part: 's3',
+  });
+  const seen = mark('b4').saw;
+  await by('dima', say('b4', 'his words'));
+  const before = now();
+
+  for (const name of [ 'b4', `b4~${ seen }` ])
+    expect(
+      await by('clio', {
+        does: 'dig',
+        draw: `box ${ name }: her words`,
+        part: 's3',
+      }),
+    ).toMatchObject({ is: 'refused' });
+  expect(
+    await by('clio', { does: 'dig', draw: 'gone b4', part: 's3' }),
+  ).toMatchObject({ is: 'refused' });
+  expect(now()).toBe(before);
+  // a dig beside it is nobody's business
+  expect(
+    await by('clio', { does: 'dig', draw: 'box three: third', part: 's3' }),
+  ).toMatchObject({ is: 'saved' });
+  expect(
+    await by('clio', {
+      does: 'dig',
+      draw: `box ${ markedId(canvas(), 'b4') }: her words`,
+      part: 's3',
+    }),
+  ).toMatchObject({ is: 'saved' });
+  expect(canvas().get('b4')?.text).toBe('her words');
+});
+
+it.each<[string, Asked]>([
+  [ 'an add', { does: 'add', kind: 'box', part: { text: 'new' } }],
+  [
+    'a change',
+    { does: 'change', part: 'b1', set: { description: 'more', text: 'other' } },
+  ],
+  [ 'a level made plain', { does: 'change', part: 's3', set: { level: null } }],
+  [ 'a move', { at: [ 200, 100 ], does: 'move', in: 's2', part: 'b1' }],
+  [ 'a delete', { does: 'delete', part: 's2' }],
+  [ 'a tidy', { does: 'tidy' }],
+  [
+    'a dig',
+    {
+      does: 'dig',
+      draw: 'box one: first\nbox two: second\none -> two',
+      part: 's3',
+    },
+  ],
+  [ 'a free', { does: 'free', part: 'b1' }],
+])(
+  'takes back %s whole and does it again, whatever another did beside it',
+  async (what, asked) => {
+    if (what === 'a free')
+      await by('clio', { at: [ 0, 0 ], does: 'move', part: 'b1' });
+    const old = canvas();
+    expect(await by('clio', asked)).toMatchObject({ is: 'saved' });
+    const made = canvas();
+    expect(made).not.toEqual(old);
+    // the words of a part a tidy may have moved
+    await by('codie', say('b2', 'beside it'));
+    const withIt = (parts: typeof old) =>
+      new Map(
+        [ ...parts ].map(([ id, part ]) => [
+          id,
+          id === 'b2' ? { ...part, text: 'beside it' } : part,
+        ]),
+      );
+    const sorted = (parts: typeof old) => new Map([ ...parts ].toSorted());
+
+    for (const _turn of [ 1, 2 ]) {
+      expect(await by('clio', undo)).toMatchObject({ is: 'saved' });
+      expect(sorted(canvas())).toEqual(sorted(withIt(old)));
+      expect(await by('clio', redo)).toMatchObject({ is: 'saved' });
+      expect(sorted(canvas())).toEqual(sorted(withIt(made)));
+    }
+    expect(await by('clio', redo)).toMatchObject({ is: 'refused' });
+    // by its id an undo is taken back too
+    const back = await by('clio', undo);
+    await by('codie', { does: 'undo', edit: back.id });
+    expect(sorted(canvas())).toEqual(sorted(withIt(made)));
+  },
+);
+
+it('takes back the own last one, tells once of one that somebody changed since, and goes past it', async () => {
+  await by('clio', say('b1', 'her first'));
+  await by('clio', { at: [ 640, 40 ], does: 'move', part: 'b2' });
+  await by(undefined, {
+    does: 'change',
+    part: 's2',
+    set:  { text: 'nameless' },
+  });
+  await by('dima', { at: [ 700, 40 ], does: 'move', part: 'b2' });
+  const before = now();
+  expect(await by('clio', undo)).toMatchObject({
+    is:  'refused',
+    why: expect.stringContaining('b2 was changed since') as string,
+  });
+  expect(now()).toBe(before);
+  expect(await by('clio', undo)).toMatchObject({ is: 'saved', part: 'b1' });
+  expect(canvas().get('b1')?.text).toBe('one');
+  expect(canvas().get('b2')).toMatchObject({ at: [ 700, 40 ] });
+  expect(await by('clio', undo)).toMatchObject({ is: 'refused' });
+  // hers are told apart from his and from one that gave no name
+  expect(await by(undefined, undo)).toMatchObject({ part: 's2' });
+  expect(await by(undefined, undo)).toMatchObject({ is: 'refused' });
+  expect(await by('dima', undo)).toMatchObject({ part: 'b2' });
+
+  // a new edit ends what could be done again
+  await by('clio', say('b3', 'her second'));
+  expect(await by('clio', redo)).toMatchObject({ is: 'refused' });
+  expect(canvas().get('b1')?.text).toBe('one');
+
+  // the same numbers in another section are another place
+  await by('clio', { at: [ 80, 80 ], does: 'move', part: 'b3' });
+  await by('dima', { at: [ 80, 80 ], does: 'move', in: null, part: 'b3' });
+  expect(await by('clio', undo)).toMatchObject({
+    why: expect.stringContaining('b3 was changed since') as string,
+  });
+});

@@ -85,15 +85,38 @@ const newShapes = {
   text:    partShapes.text.partial(LEFT),
 };
 
+/** who says or changes something: dima, or an agent by a name of its own */
+export const agentName = z.string().trim().toLowerCase().min(1).max(40);
+
+export const MARK_LETTERS = 4;
+/** how a part stood when the one who asks saw it: the part, and then what a delete of it would take along */
+const seenMark = z
+  .string()
+  .regex(
+    new RegExp(`^(?:[0-9a-z]{${ MARK_LETTERS }}){1,2}$`, 'u'),
+    'is no mark, like k3f9: take it as it was printed',
+  );
+/** an id as it is printed, with its mark or without */
+export const readMarked = (word: string): { id: string; saw?: string } => {
+  const { id, saw } =
+    /^(?<id>[abcdst]\d+)~(?<saw>.*)$/u.exec(word)?.groups ?? {};
+
+  return id === undefined || saw === undefined ? { id: word } : { id, saw };
+};
+
 /** made by the one who asks: the same edit sent again is done once */
 const id = z
   .string()
   .max(80)
   .regex(/^[\w-]+$/u, 'is letters, digits, - and _');
 
+/** `by` is none for an agent that gives no name, and in a line from before there were names */
+const asked = { by: agentName.optional(), id };
+const seen = { ...asked, saw: seenMark.optional() };
+
 const adding = <K extends Kind>(kind: K) =>
   z.object({
-    id,
+    ...asked,
     does: z.literal('add'),
     kind: z.literal(kind),
     part: newShapes[ kind ],
@@ -114,35 +137,37 @@ export const canvasEdit = z.discriminatedUnion('does', [
     { error: `is none of ${ Object.values(KINDS).join(', ') }` },
   ),
   z.object({
+    ...seen,
     does: z.literal('change'),
-    id,
     part: partId,
     /** only what is named changes; null takes a field off */
     set:  z.record(z.string(), z.json()),
   }),
   z.object({
+    ...seen,
     /** with none it stays where it is on the screen, whatever it sits in then */
     at:   placed.at.optional(),
     does: z.literal('move'),
-    id,
     /** null takes it out of every section */
     in:   sectionId.nullable().optional(),
     part: partId,
   }),
-  z.object({ does: z.literal('delete'), id, part: partId }),
+  z.object({ ...seen, does: z.literal('delete'), part: partId }),
   /** lays the whole canvas out anew, or one section, round what is pinned */
-  z.object({ does: z.literal('tidy'), id, part: sectionId.optional() }),
+  z.object({ ...asked, does: z.literal('tidy'), part: sectionId.optional() }),
   /** draws a parts file into one level, whole or not at all; a name in it that is an id of that level means that part */
   z.object({
+    ...asked,
     does: z.literal('dig'),
     draw: z.string().max(200_000),
-    id,
     part: sectionId,
   }),
   /** takes the pin off a part, or off all of them */
-  z.object({ does: z.literal('free'), id, part: partId.optional() }),
-  /** takes back a delete, a dig, a tidy or a free: the last one, or the one with this edit id */
-  z.object({ does: z.literal('undo'), edit: id.optional(), id }),
+  z.object({ ...seen, does: z.literal('free'), part: partId.optional() }),
+  /** takes back an edit, an undo too: the one with this edit id, else the last one of whoever asks */
+  z.object({ ...asked, does: z.literal('undo'), edit: id.optional() }),
+  /** does again what the last undo of whoever asks took back, until that one makes a new edit */
+  z.object({ ...asked, does: z.literal('redo') }),
 ]);
 
 /** a canvas's name, and so its file's: `<repo>/vellum/<name>.canvas.json` */
@@ -232,6 +257,8 @@ export type Landed =
     }
   /** it is not in the file and never will be */
   | { is: 'refused'; why: string }
+  /** nobody can write the file this moment: nothing was done, and the same edit may be sent again */
+  | { is: 'not now'; why: string }
   /** a death came between, and the file can't tell right now */
   | { is: 'unknown'; why: string };
 

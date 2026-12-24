@@ -157,10 +157,13 @@ it('never gives the number of a part that only a hand or a parts file put there,
   write(box('b4'));
   await open().edit({ at: [ 40, 40 ], does: 'move', id: 'b4-on', part: 'b4' });
 
-  for (const edit of [ undefined, 'sole' ])
-    expect(
-      await open().edit({ does: 'undo', edit, id: `sole-${ edit }` }),
-    ).toMatchObject({ is: 'refused' });
+  expect(
+    await open().edit({ does: 'undo', edit: 'sole', id: 'sole-back' }),
+  ).toMatchObject({ is: 'refused' });
+  expect(await open().edit({ does: 'undo', id: 'b4-off' })).toMatchObject({
+    is:   'saved',
+    part: 'b4',
+  });
   await open().edit({ does: 'delete', id: 'b4-gone', part: 'b4' });
   expect(await open().edit({ does: 'undo', id: 'b4-back' })).toMatchObject({
     is: 'saved',
@@ -181,19 +184,11 @@ it('gives back the last delete, once, also after a restart', async () => {
   expect(texts()).toEqual([ 'b1 b1', 'b2 b2', 'a1 undefined' ].toSorted());
   expect(await store.edit({ does: 'undo', id: 'again' })).toEqual({
     is:  'refused',
-    why: 'there is no delete, dig, tidy or free to undo',
+    why: 'there is no edit of an agent with no name left to undo',
   });
   expect(await store.edit({ does: 'undo', edit: 'gone', id: 'named' })).toEqual(
     { is: 'refused', why: 'gone was undone already' },
   );
-
-  // a later one that can't be taken back names the one before
-  await store.edit({ does: 'delete', id: 'second', part: 'b2' });
-  await store.edit({ does: 'tidy', id: 'tidied' });
-  await store.edit({ at: [ 500, 500 ], does: 'move', id: 'moved', part: 'b1' });
-  expect(await store.edit({ does: 'undo', id: 'late' })).toMatchObject({
-    why: expect.stringContaining('undo second') as string,
-  });
 });
 
 it.each([
@@ -203,11 +198,12 @@ it.each([
   [ 'of other bytes', Buffer.from([ 0x7b, 0xff, 0x7d ]), 'utf-8' ],
 ])(
   'writes no byte into a file that is %s, and says so',
-  async (_what, held, why) => {
+  async (what, held, why) => {
     writeFileSync(file, held);
     const said = await open().edit(add('new'));
     expect(said).toMatchObject({
-      is:  'refused',
+      // a merge may end, and nobody mends a file of a newer vellum
+      is:  what === 'newer' ? 'refused' : 'not now',
       why: expect.stringContaining(why) as string,
     });
     expect(readFileSync(file)).toEqual(Buffer.from(held));
@@ -231,12 +227,41 @@ it('makes no file that is gone, and tells what it can of an edit a death cut off
   rmSync(file);
   const store = open();
   await store.start();
-  expect(await store.edit(add('new'))).toMatchObject({ is: 'refused' });
+  expect(await store.edit(add('new'))).toMatchObject({ is: 'not now' });
   expect(await store.edit(add('cut'))).toMatchObject({ is: 'unknown' });
   expect(readdirSync(join(root, 'repo'))).toEqual([]);
   writeFileSync(file, before);
   expect(await store.edit(add('cut'))).toMatchObject({ is: 'saved' });
   expect(texts()).toEqual([ 'b1 b1', 'b2 cut' ]);
+  // the one that was told «not now» was not done behind its writer's back, and is done once when it is sent again
+  expect(await store.edit(add('new'))).toMatchObject({ is: 'saved' });
+  expect(await store.edit(add('new'))).toMatchObject({ part: 'b3' });
+  expect(texts()).toEqual([ 'b1 b1', 'b2 cut', 'b3 new' ]);
+});
+
+it('does an edit that a broken file stopped in the middle once, when it is sent again after another', async () => {
+  const whole = now();
+  const store = open((step) => {
+    if (step === 'after the log') writeFileSync(file, '{ "b1": <<<<<<<');
+  });
+  const change: CanvasEdit = {
+    by:   'clio',
+    does: 'change',
+    id:   'late',
+    part: 'b1',
+    set:  { text: 'clio' },
+  };
+  expect(await store.edit(change)).toMatchObject({ is: 'not now' });
+  writeFileSync(file, whole);
+  await open().start();
+  expect(now()).toBe(whole);
+  await open().edit({ ...add('between'), by: 'clio' });
+  expect(await open().edit(change)).toMatchObject({ is: 'saved' });
+  expect(await open().edit(change)).toMatchObject({ is: 'saved' });
+  expect(texts()).toEqual([ 'b1 clio', 'b2 between' ]);
+  // it is the last one of its writer
+  await open().edit({ by: 'clio', does: 'undo', id: 'back' });
+  expect(texts()).toEqual([ 'b1 b1', 'b2 between' ]);
 });
 
 it('draws a newer file as far as it can be read, and not what was there before', async () => {
@@ -310,7 +335,7 @@ it('knows the words of a part that a hand changed right before an edit took it a
   const store = open();
   await store.read();
   write(box('b2', 'new'));
-  await store.edit({ does: 'delete', id: 'gone', part: 'b2' });
+  await store.edit({ by: 'dima', does: 'delete', id: 'gone', part: 'b2' });
   const at = readFileSync(join(root, 'store/map/edits.jsonl'), 'utf8')
     .split('\n')
     .flatMap((line) =>

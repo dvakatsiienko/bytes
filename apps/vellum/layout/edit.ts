@@ -22,6 +22,7 @@ import type {
 import { sayFault } from './check.ts';
 import { digParts } from './dig-parts.ts';
 import { besideGrown, crowdsSeen, openSize } from './levels.ts';
+import { goneWith } from './part-line.ts';
 import { closedSize, sizeFor, titleSize } from './part-size.ts';
 import type { Shapes } from './part-size.ts';
 import { spotFor, tidyParts, tooLong } from './tidy.ts';
@@ -34,7 +35,7 @@ import { spotFor, tidyParts, tooLong } from './tidy.ts';
 /** the canvas with the edit in it; `highest` is the highest number of each kind ever given on this machine */
 export const applyEdit = (
   canvas: Canvas,
-  edit: Exclude<CanvasEdit, { does: 'undo' }>,
+  edit: NewWork,
   highest: Highest,
   shapes: Shapes = new Map(),
 ): Applied => {
@@ -142,18 +143,11 @@ export const applyEdit = (
     }
     case 'delete': {
       if (!canvas.has(edit.part)) return missing(edit.part);
-      const gone = new Set(
-        [ ...canvas.keys() ].filter((id) => isInside(canvas, id, edit.part)),
-      );
-
-      for (const [ id, part ] of canvas)
-        if (isArrow(part) && (gone.has(part.from) || gone.has(part.to)))
-          gone.add(id);
 
       return done(
         canvas,
         edit.part,
-        [ ...gone ].map((id) => {
+        [ ...goneWith(canvas, edit.part) ].map((id) => {
           const before = canvas.get(id);
           const lost =
             before && isArrow(before)
@@ -232,7 +226,7 @@ export const applyEdit = (
   }
 };
 
-/** takes back all that one edit did, or says what stands in its way */
+/** takes back all that one edit did and leaves what others did to the same parts since, or says what stands in its way */
 export const applyUndo = (
   canvas: Canvas,
   part: string | undefined,
@@ -242,12 +236,29 @@ export const applyUndo = (
     const now = canvas.get(id);
     if (!after && now) return refused(`${ id } is there already`);
     if (after && !now) return refused(`${ id } is gone since`);
-    if (after && now && jsonOf(id, now) !== jsonOf(id, after))
-      return refused(`${ id } was changed since`);
   }
-  const back = new Map(
-    taken.flatMap(({ before, id }) => (before ? [ [ id, before ] as const ] : [])),
-  );
+  const back = new Map<string, Part>();
+
+  for (const { after, before, id } of taken) {
+    const now = canvas.get(id);
+    // one that comes goes whole, and so does one that came: all of it has to be as it was left
+    const fields =
+      before && after ? changedIn(before, after) : fieldsIn(now, after);
+    if (now && after && fields.some((field) => !isSameIn(field, now, after)))
+      return refused(`${ id } was changed since`);
+    if (before)
+      back.set(
+        id,
+        now
+          ? ({
+              ...now,
+              ...Object.fromEntries(
+                fields.map((field) => [ field, fieldOf(before, field) ]),
+              ),
+            } as Part)
+          : before,
+      );
+  }
   // an end that was gone before the delete too: the arrow stood that way, and may again
   const wasLost = new Set(taken.flatMap(({ lost = [] }) => lost));
   const next = new Map([ ...canvas, ...back ]);
@@ -274,13 +285,31 @@ export const applyUndo = (
   return done(
     canvas,
     part,
-    taken.map(({ after, before, id }) => ({
-      after:  before,
-      before: after,
+    taken.map(({ id }) => ({
+      after:  back.get(id),
+      before: canvas.get(id),
       id,
     })),
   );
 };
+
+/** the fields one state of a part has otherwise than the other; a place is told by its section too, so the two go together */
+export const changedIn = (before: Part, after: Part): readonly string[] => {
+  const fields = fieldsIn(before, after).filter(
+    (field) => !isSameIn(field, before, after),
+  );
+
+  return fields.includes('at') || fields.includes('in')
+    ? [ ...new Set([ ...fields, 'at', 'in' ]) ]
+    : fields;
+};
+export const fieldsIn = (...parts: readonly (Part | undefined)[]) => [
+  ...new Set(parts.flatMap((part) => Object.keys(part ?? {}))),
+];
+export const fieldOf = (part: Part, field: string): unknown =>
+  Object.hasOwn(part, field) ? part[ field as keyof Part ] : undefined;
+export const isSameIn = (field: string, one: Part, other: Part) =>
+  JSON.stringify(fieldOf(one, field)) === JSON.stringify(fieldOf(other, field));
 
 /** every part the edit was about stands as it left it, so it is in the file */
 export const isIn = (canvas: Canvas, changes: readonly Change[]) =>
@@ -492,6 +521,9 @@ interface Unplaced {
   at?:   [number, number] | undefined;
   size?: [number, number] | undefined;
 }
+
+/** an edit that makes something, and takes back none */
+export type NewWork = Exclude<CanvasEdit, { does: 'redo' | 'undo' }>;
 
 export type Highest = Partial<Record<Kind, number>>;
 

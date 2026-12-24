@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import type { Address } from './address.ts';
-import { isArrow, kindOf, partId, sectionId } from './canvas.ts';
+import { agentName, isArrow, kindOf, partId, sectionId } from './canvas.ts';
 import type { Part } from './canvas.ts';
 import type { Comment } from './comment-state.ts';
 import type { JobView } from './messages.ts';
@@ -176,7 +176,7 @@ const openAtPin = z.object({
 });
 
 /** `dima`, or the agent's own name */
-const by = z.string().trim().toLowerCase().min(1).max(40);
+const by = agentName;
 export const commentsBody = z.object({
   by,
   writes: z.array(z.union([ openAtPin, commentWrite ])).min(1),

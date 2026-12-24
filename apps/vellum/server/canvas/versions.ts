@@ -3,8 +3,8 @@ import { join } from 'node:path';
 
 import { highestOf } from '../../layout/index.ts';
 import type { Highest } from '../../layout/index.ts';
-import { letterOf } from '../../wire/index.ts';
-import type { Kind } from '../../wire/index.ts';
+import { jsonOf, letterOf } from '../../wire/index.ts';
+import type { CanvasPart, Kind } from '../../wire/index.ts';
 import { writeWhole } from '../write-whole.ts';
 import { readCanvas } from './canvas-file.ts';
 
@@ -89,6 +89,21 @@ export const createVersions = (dir: string) => {
       );
 
       return all.flat();
+    },
+    /** a part as each of these drawings has it, where that is another state than `now` */
+    partsOtherThan: async (id: string, now: CanvasPart) => {
+      const line = `${ JSON.stringify(id) }: ${ jsonOf(id, now) },`;
+      const texts = await Promise.all(
+        (await numbers()).map(pathOf).map(textAt),
+      );
+
+      return texts.flatMap((text) => {
+        if (!text?.includes(`"${ id }"`) || text.includes(line)) return [];
+        const read = readCanvas(text);
+        const part = read.is === 'good' ? read.canvas.get(id) : undefined;
+
+        return part ? [ part ] : [];
+      });
     },
     /** a part as the newest of all these drawings has it; of the ones put away since then, when that is said */
     partOnce: async (id: string, since = 0) => {

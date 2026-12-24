@@ -159,7 +159,7 @@ let TOP = [];
 
 try {
   const drawn = await vellum([ 'map', 'draw', 'frame', '-' ], MAP);
-  TOP = [ ...drawn.out.matchAll(/^([bs]\d+) /gmu) ].map(([ , id ]) => id);
+  TOP = [ ...drawn.out.matchAll(/^([bs]\d+)~\w+ /gmu) ].map(([ , id ]) => id);
   const dug = await vellum([ 'map', 'dig', 's1', '-' ], nine('part'));
   const more = await vellum([ 'map', 'dig', 's2', '-' ], nine('key'));
   const checked = await vellum([ 'map', 'check' ]);
@@ -176,8 +176,8 @@ try {
     checked,
   );
   const bytes = textOf('map');
-  const [ first ] = /b\d+(?= p0)/u.exec(dug.out);
-  const [ second ] = /b\d+(?= p0)/u.exec(more.out);
+  const [ first ] = /b\d+(?=~\w+ p0)/u.exec(dug.out);
+  const [ second ] = /b\d+(?=~\w+ p0)/u.exec(more.out);
   ab('set', 'viewport', '1440', '900');
 
   const closed = await open('/canvas/map');
@@ -364,7 +364,7 @@ try {
   check('nothing he did changed a byte of the file', textOf('map') === bytes);
 
   // an agent digs while he looks
-  const ids = [ ...dug.out.matchAll(/^(b\d+) p\d/gmu) ].map(([ , id ]) => id);
+  const ids = [ ...dug.out.matchAll(/^(b\d+)~\w+ p\d/gmu) ].map(([ , id ]) => id);
   await vellum([ 'map', 'dig', 's1', '-' ], `gone ${ ids[ 8 ] }`);
   const fewer = await settled();
   check(

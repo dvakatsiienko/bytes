@@ -1,15 +1,23 @@
 import { randomInt } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
-import { faultsSeen, MOST_PARTS, sayFault, tooFull } from '../layout/index.ts';
+import {
+  faultsSeen,
+  markedId,
+  MOST_PARTS,
+  partLine,
+  sayFault,
+  tooFull,
+} from '../layout/index.ts';
 import { InputError } from '../server/errors.ts';
 import { dataDirOf, reposOf } from '../server/place.ts';
 import {
   canvasApi,
   canvasPath,
+  DIMA,
   isArrow,
-  isLevel,
   isPlaced,
+  readMarked,
 } from '../wire/index.ts';
 import type {
   CanvasEntry,
@@ -20,7 +28,7 @@ import type {
   Landed,
 } from '../wire/index.ts';
 import { canvasComments, waitOnCanvas } from './canvas-comments.ts';
-import { call } from './client.ts';
+import { call, callUntil, NotNowError } from './client.ts';
 import { asksOf } from './comments.ts';
 import { ensureServer, origin } from './ensure-server.ts';
 import { takePicture } from './picture.ts';
@@ -32,7 +40,11 @@ import { warnBroken } from './words.ts';
 export const CANVAS = 'canvas';
 
 export const canvasUsage = `  ${ CANVAS }                           the drawings, by name and repo
-  ${ CANVAS } <name>                    its parts, a line each, and the link for dima
+  ${ CANVAS } <name>                    its parts, a line each, and the link for dima. b4~k3f9 is b4 and its mark, how it
+                                   stood as you saw it: use the id with its mark, and an edit never goes over
+                                   what dima or another agent changed since. with no mark it goes only over
+                                   your own work, or what nobody touched. --as <your name> with each edit
+                                   says whose it is
   ${ CANVAS } <name> new <repo>         a new one, in frame or bytes: <repo>/vellum/<name>.canvas.json
   ${ CANVAS } <name> draw <repo> <file> a new one from a parts file, laid out for you, whole or not at all; - reads the
                                    standard input. a line a part, no place and no size:
@@ -75,7 +87,9 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
                                    with no x,y it stays where it is on the screen and only its section changes, its
                                    pin goes; with one it is pinned there
   ${ CANVAS } <name> delete <id>        with all that sits in it, and every arrow on them
-  ${ CANVAS } <name> undo [edit]        takes back the last delete, dig, tidy or free, or the one of that edit
+  ${ CANVAS } <name> undo [edit]        takes back your last edit, whatever it was, or the one of that edit id; again,
+                                   the one before. one that somebody changed since is told once and gone past
+  ${ CANVAS } <name> redo               does again what your last undo took back, until you make a new edit
   ${ CANVAS } <name> comments --as <name> [5 7]
                                    what is said on it, every open comment or these; and claim, answer (lines on the
                                    standard input) and open <id|x,y> <words>, your question
@@ -85,20 +99,24 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
   ${ CANVAS } <name> give-back <n>      that one again
                                    an edit prints one line with the part's id and the edit's own. what reads
                                    badly now stands behind it, like «a1 runs behind b4»: move a part. «unknown» means the
-                                   server went away under it: the same command with --edit <id> is safe to run again`;
+                                   server went away under it: the same command with --edit <id> is safe to run again.
+                                   «not now», exit 4: its file is gone or broken, a merge maybe, and nothing was saved`;
 
 export const canvas = async (args: string[]) => {
   const { flags, words } = split(args);
-  const [ name, verb, ...rest ] = words;
+  const [ name, verb, ...said ] = words;
+  const rest = withPlainIds(verb, said);
   const by = () => {
     const who = flags.as?.trim().toLowerCase();
-    if (!who || who === 'dima')
+    if (!who || who === DIMA)
       throw new Error(
         `${ verb } needs --as <your name>, e.g. --as clio: dima reads it under your words`,
       );
 
     return who;
   };
+  /** an edit goes in with no name too, as «an agent» */
+  const writer = () => (flags.as === undefined ? undefined : by());
   checkTaken(verb, rest, flags);
   checkPlace(await ensureServer());
   if (name === undefined) return list();
@@ -136,7 +154,7 @@ export const canvas = async (args: string[]) => {
       return;
     }
     case 'dig':
-      return dig(name, rest, flags.edit);
+      return dig(name, rest, writer(), flags.edit);
     case 'comments':
       return canvasComments(name, by(), {
         asks:    asksOf({ ask: flags.ask !== undefined, pick: flags.pick }),
@@ -162,7 +180,7 @@ export const canvas = async (args: string[]) => {
       const id = flags.edit ?? newId();
       const asked = editOf(verb, rest, flags);
 
-      return edit(name, verb, { ...asked, id });
+      return edit(name, verb, { ...asked, by: writer(), id });
     }
   }
 };
@@ -211,15 +229,16 @@ const show = async (name: string) => {
     );
   const lost = new Map(loose.map((one) => [ one.id, one.lost ]));
   if (parts) {
+    const all = new Map(Object.entries(parts));
     console.log(
       [
         `${ name } in ${ repo }, ${ countOf(Object.keys(parts).length) }: ${ linkTo(name) }`,
-        ...Object.entries(parts).map(
-          ([ id, part ]) =>
-            `${ describePart(id, part) }${ lost.has(id) ? `, not drawn: there is no ${ lost.get(id) }` : '' }`,
+        ...[ ...all.keys() ].map(
+          (id) =>
+            `${ partLine(all, id) }${ lost.has(id) ? `, not drawn: there is no ${ lost.get(id) }` : '' }`,
         ),
         // a lost end is said on its arrow's own line
-        ...badIn(new Map(Object.entries(parts)))
+        ...badIn(all)
           .filter(({ is }) => is !== 'with no end')
           .map(({ says }) => `reads badly: ${ says }`),
         ...(waiting > 0
@@ -234,30 +253,6 @@ const show = async (name: string) => {
     throw new InputError(
       `${ why }${ parts ? `; ${ isLast ? 'this is the last good drawing, and ' : '' }no edit goes in` : '' }`,
     );
-};
-
-/** whole, and on one line for whoever reads it: json leaves two signs that end a line as they are */
-const quoted = (words: string) =>
-  JSON.stringify(words).replaceAll(
-    /[\p{Zl}\p{Zp}]/gu,
-    (sign) => `\\u${ sign.charCodeAt(0).toString(16) }`,
-  );
-
-const describePart = (id: string, part: CanvasPart) => {
-  const text = part.text ? ` ${ quoted(part.text) }` : '';
-  if ('from' in part)
-    return `${ id } ${ part.from } → ${ part.to }${ part.line ? ` ${ part.line }` : '' }${ text }`;
-  const more = [
-    part.pin && ' pinned',
-    part.in && ` in ${ part.in }`,
-    'look' in part && part.look && ` ${ part.look }`,
-    isLevel(part) && ' level',
-    'board' in part && ` shows ${ quoted(part.board) }`,
-  ];
-
-  const about = part.description ? `, about ${ quoted(part.description) }` : '';
-
-  return `${ id } at ${ part.at.join() } size ${ part.size.join() }${ more.filter(Boolean).join('') }${ text }${ about }`;
 };
 
 const partsNow = async (name: string) => {
@@ -316,10 +311,11 @@ const draw = async (name: string, repo: string, file: string | undefined) => {
     repo: string;
   }>('/api/canvases', { draw: text, name, repo });
   const named = Object.entries(ids);
+  const parts = (await partsNow(name)) ?? new Map<string, CanvasPart>();
   console.log(
     [
       `${ name } is drawn in ${ where }, ${ countOf(named.length) } and the arrows: ${ linkTo(name) }`,
-      ...named.map(([ called, id ]) => `${ id } ${ called }`),
+      ...named.map(([ called, id ]) => `${ markedId(parts, id) } ${ called }`),
     ].join('\n'),
   );
 };
@@ -338,6 +334,7 @@ const textIn = (file: string) => {
 const dig = async (
   name: string,
   [ level, file ]: readonly string[],
+  by: string | undefined,
   again: string | undefined,
 ) => {
   if (level === undefined || file === undefined)
@@ -345,16 +342,25 @@ const dig = async (
       `dig: which level, and which parts file? ${ CANVAS } <name> dig <level> <file>`,
     );
   const text = textIn(file);
-  const asked = { does: 'dig', draw: text, id: again ?? newId(), part: level };
+  const asked = {
+    by,
+    does: 'dig',
+    draw: text,
+    id:   again ?? newId(),
+    part: level,
+  };
   const landed = await edit(name, 'dig', asked);
   if (landed?.is !== 'saved') return;
   // a server older than this command says nothing of them
   const { left, made } = landed.dug ?? { left: [], made: [] };
+  const parts = (await partsNow(name)) ?? new Map<string, CanvasPart>();
   console.log(
     [
-      ...made.map(({ id, name: called }) => `${ id } ${ called }`),
+      ...made.map(({ id, name: called }) => `${ markedId(parts, id) } ${ called }`),
       ...(left.length > 0
-        ? [ `not in the file, and still there: ${ left.join(' ') }` ]
+        ? [
+            `not in the file, and still there: ${ left.map((id) => markedId(parts, id)).join(' ') }`,
+          ]
         : []),
       `the link that opens it: ${ linkTo(name, level) }`,
     ].join('\n'),
@@ -425,9 +431,27 @@ const checkTaken = (
   if (
     (verb === 'change' || verb === 'move') &&
     rest.length < 2 &&
-    FLAGS.every((one) => one === 'edit' || flags[ one ] === undefined)
+    FLAGS.every(
+      (one) => one === 'as' || one === 'edit' || flags[ one ] === undefined,
+    )
   )
     throw new Error(`${ verb } ${ rest[ 0 ] ?? '' }: to what?`);
+};
+
+/** an id goes in as it was printed, `b4~k3f9`; where a mark says nothing it is left off */
+const withPlainIds = (verb: string | undefined, words: string[]) =>
+  [ 'dig', 'picture', 'tidy' ].includes(verb ?? '') ||
+  (verb === 'comments' && words[ 0 ] === 'open')
+    ? words.map((word, index) =>
+        index === (verb === 'comments' ? 1 : 0) ? readMarked(word).id : word,
+      )
+    : words;
+
+/** the part an edit is about, and how it stood when its writer saw it */
+const partOf = (word: string) => {
+  const { id, saw } = readMarked(word);
+
+  return { part: id, saw };
 };
 
 /** the edit as the server takes it; what is wrong with a value the server says, by its own rules */
@@ -437,7 +461,9 @@ const editOf = (verb: string, rest: readonly string[], flags: Flags) => {
   switch (verb) {
     case 'add': {
       if (first === 'arrow') {
-        const [ from, to, ...words ] = more;
+        const [ from, to, ...words ] = more.map((word, index) =>
+          index < 2 ? readMarked(word).id : word,
+        );
 
         return {
           does: 'add',
@@ -465,7 +491,7 @@ const editOf = (verb: string, rest: readonly string[], flags: Flags) => {
       };
     }
     case 'change': {
-      const { about, edit: _edit, level, size, ...others } = flags;
+      const { about, as: _as, edit: _edit, level, size, ...others } = flags;
       const text = textOf(more);
       const set = Object.fromEntries(
         Object.entries(others).map(([ field, value ]) => [
@@ -476,7 +502,7 @@ const editOf = (verb: string, rest: readonly string[], flags: Flags) => {
 
       return {
         does: 'change',
-        part: first,
+        ...partOf(first),
         set:  {
           ...set,
           ...(about === undefined
@@ -497,19 +523,21 @@ const editOf = (verb: string, rest: readonly string[], flags: Flags) => {
         at:   at === undefined ? undefined : pairOf(at),
         does: 'move',
         in:   flags.in === 'none' ? null : flags.in,
-        part: first,
+        ...partOf(first),
       };
     }
     case 'delete':
-      return { does: 'delete', part: first };
+      return { does: 'delete', ...partOf(first) };
     case 'tidy':
       return { does: 'tidy', part: first === '' ? undefined : first };
     case 'free':
       if (first === '') throw new Error('free: which part? or all');
 
-      return { does: 'free', part: first === 'all' ? undefined : first };
+      return { does: 'free', ...(first === 'all' ? {} : partOf(first)) };
     case 'undo':
       return { does: 'undo', edit: first === '' ? undefined : first };
+    case 'redo':
+      return { does: 'redo' };
     default:
       throw new Error(`${ CANVAS } has no ${ verb } — vellum --help`);
   }
@@ -518,13 +546,18 @@ const editOf = (verb: string, rest: readonly string[], flags: Flags) => {
 const edit = async (name: string, verb: string, asked: Asked) => {
   const what = typeof asked.part === 'string' ? asked.part : name;
   const before = await partsNow(name);
-  const landed = await call<Landed>(canvasApi(name, 'edit'), asked).catch(
-    (error: unknown): Landed => {
-      if (error instanceof InputError) throw error;
+  const landed = await callUntil<Landed>(
+    canvasApi(name, 'edit'),
+    asked,
+    NOT_NOW_MS,
+    (why) => console.error(`vellum: ${ why }. trying again for 10 s`),
+  ).catch((error: unknown): Landed => {
+    if (error instanceof InputError) throw error;
+    if (error instanceof NotNowError)
+      return { is: 'not now', why: error.message };
 
-      return { is: 'unknown', why: (error as Error).message };
-    },
-  );
+    return { is: 'unknown', why: (error as Error).message };
+  });
 
   switch (landed.is) {
     case 'saved': {
@@ -540,22 +573,38 @@ const edit = async (name: string, verb: string, asked: Asked) => {
 
         return landed;
       }
+      const parts = await partsNow(name);
+      const marked = (one: string) => (parts ? markedId(parts, one) : one);
       // a tidy of a large drawing moves hundreds
       const more =
-        also.length > MANY_IDS ? countOf(also.length) : also.join(' ');
-      const which = [ part, more ].filter(Boolean).join(' with ');
-      const parts = await partsNow(name);
+        also.length > MANY_IDS
+          ? countOf(also.length)
+          : also.map(marked).join(' ');
+      const which = [ part && marked(part), more ].filter(Boolean).join(' with ');
+      // what a step back made or took away
+      const isGone =
+        (verb === 'undo' || verb === 'redo') &&
+        part !== undefined &&
+        parts !== undefined &&
+        !parts.has(part);
       const was = part === undefined ? undefined : before?.get(part);
       const is = part === undefined ? undefined : parts?.get(part);
       const isLoose = isPlaced(was) && was.pin && isPlaced(is) && !is.pin;
       console.log(
-        `${ which } ${ DONE[ verb ] }${ verb === 'move' && isLoose ? ' and no longer pinned' : '' }, edit ${ id }${ parts ? faultsNear(before, parts, part) : '' }`,
+        `${ which } ${ isGone ? 'gone again' : DONE[ verb ] }${ verb === 'move' && isLoose ? ' and no longer pinned' : '' }, edit ${ id }${ parts ? faultsNear(before, parts, part) : '' }`,
       );
 
       return landed;
     }
     case 'refused':
       throw new InputError(`not saved: ${ landed.why }`);
+    case 'not now':
+      console.log(
+        `not now, edit ${ asked.id }: ${ landed.why }. nothing was saved; once that is over, run it again with --edit ${ asked.id }`,
+      );
+      process.exitCode = 4;
+
+      return landed;
     case 'unknown':
       console.log(
         `unknown, edit ${ asked.id }: ${ landed.why }. run it again with --edit ${ asked.id }`,
@@ -568,7 +617,11 @@ const edit = async (name: string, verb: string, asked: Asked) => {
   }
 };
 
+/** so long an edit waits for a file that nobody can write */
+const NOT_NOW_MS = 10_000;
+
 interface Asked {
+  by?:   string | undefined;
   id:    string;
   part?: unknown;
 }
@@ -581,6 +634,7 @@ const DONE: Record<string, string> = {
   free:   'free',
   move:   'moved',
   tidy:   'laid out anew',
+  redo:   'as before the undo',
   undo:   'back',
 };
 const MANY_IDS = 12;
@@ -636,7 +690,10 @@ const split = (args: readonly string[]) => {
           ? `${ arg } needs a value`
           : `no ${ arg } — vellum --help; words that start with -- go after a --`,
       );
-    flags[ flag ] = value;
+    flags[ flag ] =
+      flag === 'in' || flag === 'from' || flag === 'to'
+        ? readMarked(value).id
+        : value;
     at += 1;
   }
 
@@ -658,35 +715,36 @@ const FLAGS = [
   'to',
 ] as const;
 /** what goes with words, and never with a part */
-const SPOKEN: readonly (typeof FLAGS)[ number ][] = [ 'as', 'ask', 'pick' ];
+const SPOKEN: readonly (typeof FLAGS)[ number ][] = [ 'ask', 'pick' ];
 /** the flags of each verb, and how many words after it when they are counted; the server knows which fields a changed part has */
 const TAKEN: Record<
   string,
   { flags: readonly (typeof FLAGS)[ number ][]; words?: number }
 > = {
   add:           { flags: FLAGS.filter((one) => !SPOKEN.includes(one)) },
-  'add arrow':   { flags: [ 'edit', 'line' ] },
-  'add board':   { flags: [ 'about', 'board', 'edit', 'in', 'size' ] },
-  'add box':     { flags: [ 'about', 'edit', 'in', 'look', 'size' ] },
-  'add circle':  { flags: [ 'about', 'edit', 'in', 'size' ] },
-  'add section': { flags: [ 'about', 'edit', 'in', 'level', 'size' ] },
-  'add text':    { flags: [ 'about', 'edit', 'in', 'size' ] },
+  'add arrow':   { flags: [ 'as', 'edit', 'line' ] },
+  'add board':   { flags: [ 'about', 'as', 'board', 'edit', 'in', 'size' ] },
+  'add box':     { flags: [ 'about', 'as', 'edit', 'in', 'look', 'size' ] },
+  'add circle':  { flags: [ 'about', 'as', 'edit', 'in', 'size' ] },
+  'add section': { flags: [ 'about', 'as', 'edit', 'in', 'level', 'size' ] },
+  'add text':    { flags: [ 'about', 'as', 'edit', 'in', 'size' ] },
   check:         { flags: [], words: 0 },
   change:        {
     flags: FLAGS.filter((one) => !SPOKEN.includes(one) && one !== 'in'),
   },
   comments:    { flags: [ 'as', 'ask', 'in', 'pick' ] },
-  delete:      { flags: [ 'edit' ], words: 1 },
-  dig:         { flags: [ 'edit' ], words: 2 },
+  delete:      { flags: [ 'as', 'edit' ], words: 1 },
+  dig:         { flags: [ 'as', 'edit' ], words: 2 },
   draw:        { flags: [], words: 2 },
-  free:        { flags: [ 'edit' ], words: 1 },
+  free:        { flags: [ 'as', 'edit' ], words: 1 },
   'give-back': { flags: [], words: 1 },
   kept:        { flags: [], words: 0 },
   picture:     { flags: [], words: 2 },
-  move:        { flags: [ 'edit', 'in' ], words: 2 },
+  move:        { flags: [ 'as', 'edit', 'in' ], words: 2 },
   new:         { flags: [], words: 1 },
-  tidy:        { flags: [ 'edit' ], words: 1 },
-  undo:        { flags: [ 'edit' ], words: 1 },
+  redo:        { flags: [ 'as', 'edit' ], words: 0 },
+  tidy:        { flags: [ 'as', 'edit' ], words: 1 },
+  undo:        { flags: [ 'as', 'edit' ], words: 1 },
   wait:        { flags: [ 'as' ], words: 0 },
 };
 type Flags = Partial<Record<(typeof FLAGS)[ number ], string>>;

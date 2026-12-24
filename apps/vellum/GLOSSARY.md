@@ -195,6 +195,14 @@ _Avoid_: live (that is a board in the loupe), active, open
 A drawing as an agent writes it, a line a part and a line an arrow, with no place and no size. A canvas is drawn from it once.
 _Avoid_: source, script, spec
 
+**A part's mark**:
+The sign behind an id as the command prints it, `b4~k3f9`: how that part stood at that moment, and with it what a delete would take along. Sent back with an edit it says what its writer had seen.
+_Avoid_: version (an answer's, `ask-1@2`), hash
+
+**Not now**:
+The answer to an edit while nobody can write the drawing's file: nothing was done, and the same edit may be sent again. A refused one never lands.
+_Avoid_: refused, failed
+
 **Level**:
 A section that opens and closes. Closed it is one tile that says how much it holds, and that is how the file has it; opening it writes nothing.
 _Avoid_: group, layer, folder, collapsed section
