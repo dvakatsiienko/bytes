@@ -34,6 +34,8 @@
 - ✅ a screen reader hears each page in the order it reads: the name, who he is, the work, then the rest
   - then every picture that says something has its words, and what only decorates is silent
 - ✅ in a system's high-contrast mode a line draws each part, and the open page and app are underlined
+- ✅ the browser tab carries its own icon: the glass, its lines and the red needle
+  - given a light system, then the glass is dark; given a dark one, then it is light
 - ✅ a link sent in a chat shows its own picture: his name, his role, the glass
 
 ## / — the cover

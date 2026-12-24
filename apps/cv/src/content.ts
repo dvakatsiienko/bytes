@@ -339,7 +339,7 @@ export const content: Content = {
     'Work easily with backend, DevOps and analysts; mentored and taught for years',
   ],
   summary:
-    'Product engineer with ten years of frontend experience. I design and build agent-driven developer tools: the workflows the agents run on, the tooling around them, and the interface on top.',
+    'Product engineer, in frontend since 2016. I design and build agent-driven developer tools: the workflows the agents run on, the tooling around them, and the interface on top.',
   tagline: 'TypeScript, React, AI agents and developer tools',
   years:   [
     {
