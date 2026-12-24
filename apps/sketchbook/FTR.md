@@ -30,6 +30,8 @@
   - given no `current-*` proto exists and a bench lane does
   - when dima opens `/`
   - then `/bench/<first lane>` opens
+- ✅ with nothing live and no lane, `/` lands on the first archived page
+  - then `/pages/<first page>` opens
 - ⬜ with nothing at all, the page says what to run
   - given no live proto, no bench lane and no page exist
   - then the page reads «no live proto — run bun run proto:new <topic>»

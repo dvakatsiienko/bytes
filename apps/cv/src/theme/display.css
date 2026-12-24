@@ -1,0 +1,556 @@
+/* registered, so the light can move between two of them and a script reads them in px and deg */
+@property --record-light {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 0deg;
+}
+@property --record-lean {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+@property --record-open {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+@property --record-middle {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --record-ring-0 {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --record-ring-1 {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --record-ring-2 {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --record-ring-3 {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --record-ring-4 {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@layer components {
+  /* the display: a matte dark frame, black glass, a tuning scale with one step per app */
+  .part-display {
+    display: flex;
+    padding: 11px;
+    border-radius: 20px;
+    background: var(--display);
+    box-shadow: var(--display-up);
+
+    @supports (corner-shape: squircle) {
+      border-radius: 30px;
+      corner-shape: squircle;
+    }
+  }
+
+  .part-glass {
+    /* everything on the glass hangs on the ruler's step; --edge is the glass's own side air */
+    --step: 130px;
+    --edge: 17px;
+    --second: var(--step);
+    --third: calc(2 * var(--step));
+    --fourth: calc(3 * var(--step));
+
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    padding: 0 var(--edge) 24px;
+    border-radius: 10px;
+    overflow: hidden;
+    color: var(--glass-ink);
+    background: var(--glass);
+    box-shadow:
+      inset 0 0 0 1px #000,
+      inset 0 3px 5px #000,
+      0 1px 0 rgba(255, 255, 255, 0.12);
+
+    @supports (corner-shape: squircle) {
+      border-radius: 17px;
+      corner-shape: squircle;
+    }
+
+    & :focus-visible {
+      outline-color: var(--glass-ink);
+      outline-offset: -2px;
+    }
+
+    & > :not(.part-record) {
+      position: relative;
+      z-index: 1;
+    }
+
+    @variant tight {
+      --step: 120px;
+
+      padding-bottom: 20px;
+    }
+
+    @variant narrow {
+      --step: 90px;
+      --edge: 14px;
+    }
+
+    @container fit (min-width: 1020px) and (max-width: 1179.98px) {
+      --step: 100px;
+    }
+
+    /* the phone's steps are as wide as the names on them */
+    @variant column {
+      --second: 50px;
+      --third: 140px;
+      --fourth: 230px;
+      --edge: 14px;
+
+      padding-bottom: 0;
+    }
+
+    @variant tablet {
+      --step: 110px;
+      --second: var(--step);
+      --third: calc(2 * var(--step));
+      --fourth: calc(3 * var(--step));
+      --edge: 20px;
+    }
+
+    @container fit (min-width: 560px) and (max-width: 659.98px) {
+      --step: 90px;
+    }
+
+    @container fit (max-width: 374.98px) {
+      --second: 42px;
+      --third: 132px;
+      --fourth: 214px;
+    }
+  }
+
+  .part-ruler {
+    position: relative;
+    display: grid;
+    grid-template-columns:
+      var(--second) calc(var(--third) - var(--second)) calc(
+        var(--fourth) - var(--third)
+      )
+      var(--step);
+    width: calc(4 * var(--step));
+    height: 50px;
+
+    &::before {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 14px;
+      pointer-events: none;
+      background:
+        linear-gradient(#77777d, #77777d) 0 0 / 1px 14px no-repeat,
+        linear-gradient(#77777d, #77777d) var(--second) 0 / 1px 14px no-repeat,
+        linear-gradient(#77777d, #77777d) var(--third) 0 / 1px 14px no-repeat,
+        linear-gradient(#77777d, #77777d) var(--fourth) 0 / 1px 14px no-repeat,
+        linear-gradient(90deg, #3f3f44 1px, transparent 1px) 0 0 / 10px 7px
+          repeat-x;
+      content: '';
+    }
+
+    & button {
+      height: 50px;
+      padding-top: 20px;
+      color: var(--glass-quiet);
+      font-size: 14px;
+      line-height: 1;
+      font-weight: 600;
+      text-align: left;
+      white-space: nowrap;
+      transition: color 0.12s ease-out;
+    }
+
+    & button[aria-current='true'] {
+      color: var(--glass-ink);
+    }
+
+    @media (hover: hover) {
+      & button:hover {
+        color: var(--glass-ink);
+      }
+    }
+
+    @variant narrow {
+      & button {
+        font-size: 13px;
+      }
+    }
+
+    @variant column {
+      grid-template-columns:
+        var(--second) calc(var(--third) - var(--second)) calc(
+          var(--fourth) - var(--third)
+        )
+        1fr;
+      width: auto;
+
+      & button {
+        font-size: 13px;
+      }
+    }
+
+    @variant tablet {
+      grid-template-columns: repeat(4, var(--step));
+      width: calc(4 * var(--step));
+
+      & button {
+        font-size: 14px;
+      }
+    }
+
+    @container fit (min-width: 560px) and (max-width: 659.98px) {
+      & button {
+        font-size: 13px;
+      }
+    }
+  }
+
+  .part-needle {
+    position: absolute;
+    pointer-events: none;
+    top: 0;
+    left: var(--at);
+    width: 2px;
+    height: 20px;
+    border-radius: 0 0 1px 1px;
+    background: var(--needle);
+  }
+
+  .part-glass[data-app='0'] {
+    --at: 0px;
+  }
+
+  .part-glass[data-app='1'] {
+    --at: var(--second);
+  }
+
+  .part-glass[data-app='2'] {
+    --at: var(--third);
+  }
+
+  .part-glass[data-app='3'] {
+    --at: var(--fourth);
+  }
+
+  /* nothing plays: the needle is parked past the last track, its light low */
+  .part-glass[data-app='none'] .part-needle {
+    left: calc(4 * var(--step));
+    background: var(--needle-off);
+
+    @variant column {
+      right: 0;
+      left: auto;
+    }
+  }
+
+  /*
+   * the record: the ruler over the apps is the radius of a matte black disc. every app is one track, the first is the
+   * outer one; the open one is a little brighter. its middle stands on the ruler's line
+   */
+  .part-record {
+    --label: 64px;
+    --edge-out: calc(4 * var(--step) + var(--label));
+    --record-ring-0: var(--label);
+    --record-ring-1: calc(var(--edge-out) - var(--fourth));
+    --record-ring-2: calc(var(--edge-out) - var(--third));
+    --record-ring-3: calc(var(--edge-out) - var(--second));
+    --record-ring-4: var(--edge-out);
+    --record-middle: calc(var(--edge) + var(--edge-out));
+    --calm: linear-gradient(
+      to top,
+      rgba(0, 0, 0, 0.34) 0,
+      rgba(0, 0, 0, 0.42) 46%,
+      #000 78%
+    );
+    /* the vinyl between the label and the edge, with a smooth ring between two tracks */
+    --tracks: radial-gradient(
+      circle at var(--record-middle) 0,
+      transparent calc(var(--record-ring-0) + 2px),
+      #000 calc(var(--record-ring-0) + 3px),
+      #000 calc(var(--record-ring-1) - 3px),
+      transparent calc(var(--record-ring-1) - 2px),
+      transparent calc(var(--record-ring-1) + 2px),
+      #000 calc(var(--record-ring-1) + 3px),
+      #000 calc(var(--record-ring-2) - 3px),
+      transparent calc(var(--record-ring-2) - 2px),
+      transparent calc(var(--record-ring-2) + 2px),
+      #000 calc(var(--record-ring-2) + 3px),
+      #000 calc(var(--record-ring-3) - 3px),
+      transparent calc(var(--record-ring-3) - 2px),
+      transparent calc(var(--record-ring-3) + 2px),
+      #000 calc(var(--record-ring-3) + 3px),
+      #000 var(--edge-out)
+    );
+    /* an app further, the light stands 8 degrees back; --record-lean is what the pointer adds, in degrees */
+    --record-light: calc(
+      var(--record-open) * -8deg + var(--record-lean) * 1deg
+    );
+
+    isolation: isolate;
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+    pointer-events: none;
+
+    /* one column: the record ends at the glass's right edge, so its middle grows with the page */
+    @variant column {
+      --label: 24px;
+      --edge-out: calc(100cqi - 92px);
+    }
+
+    @variant tablet {
+      --label: calc(100cqi - 162px - 4 * var(--step));
+      --edge-out: calc(4 * var(--step) + var(--label));
+    }
+
+    & i {
+      position: absolute;
+      inset: 0;
+    }
+  }
+
+  /* the body, a hair of light on its edge, and the well it lies in */
+  .part-record-body {
+    background:
+      conic-gradient(
+        from var(--record-light) at var(--record-middle) 0,
+        transparent 180deg,
+        rgba(255, 255, 255, 0.008) 196deg,
+        rgba(255, 255, 255, 0.04) 222deg,
+        rgba(255, 255, 255, 0.008) 246deg,
+        rgba(255, 255, 255, 0.028) 260deg,
+        rgba(255, 255, 255, 0.01) 270deg
+      ),
+      radial-gradient(
+        circle at var(--record-middle) 0,
+        #131315 calc(var(--edge-out) + 4px),
+        #3a3a3f calc(var(--edge-out) + 4.8px),
+        #070708 calc(var(--edge-out) + 6px),
+        #0c0c0e calc(var(--edge-out) + 20px)
+      );
+  }
+
+  /* the grooves catch the light from two sides, as a pressed record does, and fall dark between */
+  .part-record-grooves {
+    background: repeating-radial-gradient(
+      circle at var(--record-middle) 0,
+      rgba(255, 255, 255, 0) 0,
+      rgba(255, 255, 255, 0.125) 1.7px,
+      rgba(255, 255, 255, 0) 3.4px
+    );
+    mask:
+      var(--calm), var(--tracks),
+      radial-gradient(
+        circle at var(--record-middle) 0,
+        #000 var(--edge-out),
+        transparent var(--edge-out)
+      ),
+      conic-gradient(
+        from var(--record-light) at var(--record-middle) 0,
+        transparent 180deg,
+        rgba(0, 0, 0, 0.22) 194deg,
+        rgba(0, 0, 0, 0.95) 220deg,
+        rgba(0, 0, 0, 0.2) 243deg,
+        rgba(0, 0, 0, 0.65) 258deg,
+        rgba(0, 0, 0, 0.2) 270deg
+      );
+    mask-composite: intersect;
+  }
+
+  .part-record-track {
+    background: repeating-radial-gradient(
+      circle at var(--record-middle) 0,
+      rgba(255, 255, 255, 0.02) 0,
+      rgba(255, 255, 255, 0.13) 1.7px,
+      rgba(255, 255, 255, 0.02) 3.4px
+    );
+    opacity: 0;
+    mask:
+      radial-gradient(
+        circle at var(--record-middle) 0,
+        transparent calc(var(--in) + 3px),
+        #000 calc(var(--in) + 3px),
+        #000 calc(var(--out) - 3px),
+        transparent calc(var(--out) - 3px)
+      ),
+      var(--calm),
+      conic-gradient(
+        from var(--record-light) at var(--record-middle) 0,
+        rgba(0, 0, 0, 0.35) 180deg,
+        rgba(0, 0, 0, 0.95) 220deg,
+        rgba(0, 0, 0, 0.4) 243deg,
+        rgba(0, 0, 0, 1) 270deg,
+        rgba(0, 0, 0, 0.4) 290deg
+      );
+    mask-composite: intersect;
+
+    &[data-on='true'] {
+      opacity: 1;
+    }
+  }
+
+  /* the 3d record lies over the drawn one and takes its place once it is there */
+  .part-record-solid {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    mask: var(--calm);
+
+    &[data-drawn='true'] {
+      opacity: 1;
+    }
+  }
+
+  .part-record:has(> .part-record-solid[data-drawn='true'])
+    > :not(.part-record-solid, .part-record-body) {
+    display: none;
+  }
+
+  /* the 3d record as pictures: one for each place of its light, the next one fading in over the last */
+  .part-record-set {
+    position: absolute;
+    inset: 0;
+    mask:
+      var(--calm), var(--tracks),
+      radial-gradient(
+        circle at var(--record-middle) 0,
+        #000 var(--edge-out),
+        transparent var(--edge-out)
+      );
+    mask-composite: intersect;
+
+    & img {
+      position: absolute;
+      top: 0;
+      left: calc(var(--record-middle) - 780px);
+      max-width: none;
+      opacity: clamp(
+        0,
+        var(--record-open) - var(--record-lean) / 8 - var(--place) + 1,
+        1
+      );
+    }
+
+    /* however far the light goes, there is always one under it */
+    & img:first-child {
+      opacity: 1;
+    }
+  }
+
+  .part-record:has(> .part-record-set) {
+    & > .part-record-grooves {
+      display: none;
+    }
+
+    /* the open track is the same vinyl, brighter */
+    & > .part-record-track {
+      z-index: 1;
+      background: linear-gradient(#404040, #404040);
+      mix-blend-mode: color-dodge;
+      mask: radial-gradient(
+        circle at var(--record-middle) 0,
+        transparent calc(var(--in) + 3px),
+        #000 calc(var(--in) + 3px),
+        #000 calc(var(--out) - 3px),
+        transparent calc(var(--out) - 3px)
+      );
+    }
+  }
+
+  .part-tries {
+    position: fixed;
+    right: 14px;
+    bottom: 14px;
+    z-index: 10;
+    padding: 0 14px;
+    border-radius: 12px;
+    color: var(--glass-ink);
+    font-size: 13px;
+    line-height: 1.3;
+    background: #1d1e20;
+    box-shadow:
+      0 0 0 1px #3b3c40,
+      0 4px 10px -4px rgba(0, 0, 0, 0.5);
+
+    & summary {
+      min-height: 42px;
+      line-height: 42px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    &:not([open]) > div {
+      display: none;
+    }
+
+    & > div {
+      display: flex;
+      gap: 18px;
+      padding-bottom: 12px;
+    }
+
+    & legend {
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    & button {
+      display: block;
+      width: 100%;
+      min-height: 30px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      text-align: left;
+
+      &:hover {
+        background: #2c2d31;
+      }
+
+      &[aria-pressed='true'] {
+        background: #3b3c40;
+        box-shadow: inset 2px 0 0 var(--needle);
+      }
+    }
+
+    @variant column {
+      & button {
+        min-height: 42px;
+      }
+    }
+
+    & small {
+      display: block;
+      color: var(--glass-quiet);
+      font-size: 12px;
+    }
+
+    @media print {
+      display: none;
+    }
+  }
+}

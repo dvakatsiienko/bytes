@@ -2,5 +2,5 @@ import { format } from 'oxc-config-polished/format';
 
 export default {
   ...format,
-  sortTailwindcss: { stylesheet: './src/theme/init.css' },
+  sortTailwindcss: { stylesheet: './src/theme/site.css' },
 };

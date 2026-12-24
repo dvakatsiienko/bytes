@@ -1,0 +1,210 @@
+@import '@ui/kit/globals.css';
+@import './tokens.css';
+@import './frame.css';
+@import './parts.css';
+@import './display.css';
+@import './cv.css';
+
+/* paper is light: nothing of the dark theme reaches it */
+@custom-variant dark {
+  @media screen {
+    &:is(.dark *) {
+      @slot;
+    }
+  }
+}
+
+/* the page's own width decides, as on the boards. a later variant wins over an earlier one */
+@custom-variant tight {
+  @container fit (min-width: 940px) and (max-width: 1439.98px) {
+    @slot;
+  }
+  @media (height < 820px) {
+    @container fit (min-width: 1440px) {
+      @slot;
+    }
+  }
+}
+@custom-variant laptop (@container fit (min-width: 1180px) and (max-width: 1439.98px));
+@custom-variant narrow (@container fit (min-width: 940px) and (max-width: 1179.98px));
+@custom-variant column (@container fit (max-width: 939.98px));
+@custom-variant phone (@container fit (max-width: 559.98px));
+@custom-variant phone-small (@container fit (max-width: 374.98px));
+@custom-variant noscript (@media (scripting: none));
+@custom-variant tablet (@container fit (min-width: 560px) and (max-width: 939.98px));
+
+@custom-variant tablet-wide (@container fit (min-width: 740px) and (max-width: 939.98px));
+/* under 1270 px the place takes two lines and the years are a step smaller */
+@custom-variant facts-tight (@container fit (min-width: 1180px) and (max-width: 1269.98px));
+
+@layer base {
+  html {
+    background: var(--ground-low);
+    scrollbar-gutter: stable;
+    scroll-padding: 88px 0 24px;
+  }
+
+  body {
+    container: fit / inline-size;
+    min-height: 100dvh;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(var(--ground), var(--ground-low) 900px) fixed;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    color: #fff;
+    background: var(--red);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* less motion asked for: nothing slides, every change is instant */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition: none !important;
+  }
+}
+
+/* the visitor's own few colours: shadows and materials go, so a line draws each part and marks the open page and app */
+@media (forced-colors: active) {
+  .part-plate,
+  .part-display,
+  .part-key,
+  .part-slot,
+  .part-status,
+  .part-switch,
+  .part-address[data-look='red'],
+  .part-badges .part-badge,
+  .part-date[data-now],
+  .part-cap,
+  .part-list {
+    &:not(:focus-visible) {
+      outline: 1px solid;
+      outline-offset: -1px;
+    }
+  }
+
+  .part-plate::before,
+  .part-record {
+    display: none;
+  }
+
+  /* a ground with a picture in it stays, so it is taken off by hand */
+  .part-plate,
+  .part-bar::before,
+  .part-list {
+    background: Canvas;
+  }
+
+  .part-cut,
+  .part-bar::after,
+  .part-chapter::before,
+  .part-cv [data-side]::before,
+  .part-status::before {
+    background: CanvasText;
+  }
+
+  /* a scale is drawn by gradients, and those go too unless they are kept by name */
+  .part-years,
+  .part-ruler::before {
+    --year: CanvasText;
+    --year-between: CanvasText;
+
+    forced-color-adjust: none;
+  }
+
+  .part-ruler::before {
+    background: linear-gradient(90deg, CanvasText 1px, transparent 1px) 0 0 /
+      10px 7px repeat-x;
+  }
+
+  .stroke-year {
+    stroke: CanvasText;
+  }
+
+  [aria-current='page'],
+  [aria-current='true'] {
+    text-decoration: underline 2px;
+    text-underline-offset: 5px;
+  }
+
+  .part-knob {
+    color: HighlightText;
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+
+  .part-needle {
+    background: CanvasText;
+  }
+
+  /* a name is no key before the script; chrome goes on painting that state's grey after it */
+  .part-ruler button:disabled {
+    color: ButtonText;
+  }
+}
+
+/* paper: the words alone, light and flat. the bar and the display help on a screen only */
+@media print {
+  /* the theme's script writes `color-scheme` on <html> itself */
+  html {
+    color-scheme: light !important;
+  }
+
+  html,
+  body,
+  .part-plate,
+  .part-status,
+  .part-address[data-look='red'] {
+    background: none;
+    box-shadow: none;
+  }
+
+  .part-frame,
+  .part-plate {
+    padding: 0;
+  }
+
+  .part-bar,
+  .part-plate::before,
+  .part-address button,
+  .part-display,
+  section:has(> .part-display) {
+    display: none;
+  }
+
+  .part-cut {
+    margin-block: 28px 4px;
+  }
+
+  .part-job,
+  .part-school,
+  .part-badges {
+    break-inside: avoid;
+  }
+
+  h2 {
+    break-after: avoid;
+  }
+
+  .part-address[data-look='red'] a {
+    color: var(--link);
+  }
+}

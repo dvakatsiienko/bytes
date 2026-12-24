@@ -1,0 +1,67 @@
+/* 1200 by 630, the size every messenger asks for */
+.link-picture {
+  position: relative;
+  width: 1200px;
+  height: 630px;
+  overflow: hidden;
+  background: linear-gradient(var(--ground), var(--ground-low));
+
+  & .part-display {
+    height: 360px;
+    margin-top: 52px;
+    padding: 16px;
+    border-radius: 46px;
+  }
+
+  & .part-glass {
+    --step: 236px;
+    --edge: 30px;
+
+    border-radius: 26px;
+  }
+
+  & .part-record {
+    --label: 110px;
+  }
+
+  & .part-ruler {
+    height: 80px;
+
+    &::before {
+      height: 24px;
+      background:
+        linear-gradient(90deg, #77777d 2px, transparent 2px) 0 0 / var(--step)
+          24px repeat-x,
+        linear-gradient(90deg, #3f3f44 1.5px, transparent 1.5px) 0 0 /
+          calc(var(--step) / 13) 12px repeat-x;
+    }
+
+    & button {
+      height: 80px;
+      padding-top: 34px;
+      font-size: 27px;
+    }
+  }
+
+  & .part-needle {
+    width: 3px;
+    height: 32px;
+  }
+}
+
+.link-picture-plate {
+  position: absolute;
+  inset: 44px -60px -60px 44px;
+  border-radius: 64px;
+  corner-shape: squircle;
+  background: var(--grain), linear-gradient(var(--plate), var(--plate-low));
+  box-shadow:
+    inset 0 2px 0 #fff,
+    0 0 0 1.5px #cbc8c0,
+    0 10px 34px -8px rgba(40, 37, 28, 0.34);
+}
+
+[data-slot='build-badge'],
+nextjs-portal {
+  display: none !important;
+}

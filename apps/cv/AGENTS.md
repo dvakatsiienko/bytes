@@ -1,24 +1,35 @@
-# cv — Personal Cover Website
+# cv: dima's public CV
 
-A visit-card site. Two routes:
+`/` is the cover, `/cv` the CV, both on one plate under one bar. a merge to main deploys his public site.
 
-- `/` — CV page: name, contact links, photo, tech stack showcase via SVG icons (12 tool categories)
-- `/cover` — Short bio: professional intro with dynamically calculated years of experience and social links
+- **`FTR.md` + `GLOSSARY.md`**: every feature with its check, and the words they use. read your section before changing
+  what the app does
 
-- **`FTR.md` + `GLOSSARY.md`** — every feature with its check, and the words they use. Read
-  your section before changing what the app does.
+## how it is made
 
-## Notable Patterns
-
-- UI wrapped in a macOS-style browser frame component (`src/components/Browser/`)
-- custom SVG tech icons in `src/app/parts/svg/`
-- Tool categories config in `src/app/parts/toolConfig.tsx`
-- External links centralized in `src/links.ts`
+- `src/content.ts` is written by `bun run content:write` from dima's private cv source on this mac, never by hand;
+  `bun run content:check` (also a pre-push job) is red when it is behind. a new field starts in `script/content-schema.ts`
+- styles: `src/theme/tokens.css` names every colour with a meaning once, light then dark (the glass's own shades are in `display.css`); `frame.css`, `parts.css`, `cv.css` and
+  `display.css` draw the parts as `part-*` classes; layout is tailwind in the components
+- widths go by the page, never the window: `body` is the container `fit`, and `site.css` names its steps (`tight`,
+  `narrow`, `column`, `tablet`, `phone`). a later one wins over an earlier one
+- the drawn parts are the app's own by dima's word: kit serves the tokens' base and the dev badge alone
+- css says where a part is, `move` in `src/lib/move.ts` (motion.dev's small `animate`) brings it there from where it was, and
+  leaves no inline style behind, but for a place only a script knows (`isKept`: the pointer's lean). never a css transition on what slides
+- `src/record` holds the tries of the record until dima picks one; the losers, `TrySwitch`, `use-try` and `turbo.jsonc` leave in
+  one commit then. css owns the light (`--record-open`, `--record-lean`, `--record-light`), so every look follows the same
+  numbers; the still one lies under the others until they have drawn
+- a `@property` name holds for the whole site, and a token of the same name goes blank: it starts with its part's name
+- what moves by itself (the years, the UTC offset) comes from `getNow` in `src/lib/now.ts`, the one cached part
+- `*.dev.ts` and `*.dev.tsx` routes exist in `next dev` only (`pageExtensions`): the dev badge's, and the pages under
+  `(paper)` that `bun run paper:write` prints: the PDF and a sent link's picture. a build's list shows static pages alone
+- the PDF is the CV's own parts at one real point (`--pt`), with what paper does otherwise in `paper.css`. after a changed
+  word or look, and when a year or the clock moved: `bun run paper:write`; `paper:check` runs before a push
 - `next build` type-checks; `bun run typecheck` runs the same check on demand
 
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
