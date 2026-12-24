@@ -17,7 +17,9 @@ export const getNow = async () => {
       Math.ceil(now.until(change).total('seconds')),
     ),
   );
-  cacheLife({ expire: 31_536_000, revalidate: Math.max(60, secondsLeft) });
+  const revalidate = Math.max(60, secondsLeft);
+  // past the change no visitor gets the old numbers; an `expire` under five minutes would make the pages dynamic
+  cacheLife({ expire: revalidate + 600, revalidate });
 
   return {
     place: `${ content.place.city }, UTC${ utcOffset(now) }, ${ content.place.mode }`,

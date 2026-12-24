@@ -45,7 +45,7 @@
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/avatars/cv-dark.svg"><img align="right" width="110" src="assets/avatars/cv-light.svg" alt="cv: its jar"></picture>
 
-**cv** — the cover page: a short brief and the tools in use.
+**cv** — who dima is in one screen, his CV behind it, and the same words as a PDF.
 
 [live](https://ripeluokte.vercel.app) | [source](apps/cv)
 

@@ -31,6 +31,7 @@ export const Address = (props: AddressProps) => {
       <button
         aria-keyshortcuts = { props.hotkey }
         aria-label = { hint }
+        className = 'noscript:hidden'
         title = { props.hotkey ? `${ hint } (${ props.hotkey })` : hint }
         type = 'button'
         onClick = { () => void copyText(props.copies, handleRefused) }>

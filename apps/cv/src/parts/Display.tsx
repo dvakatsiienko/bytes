@@ -24,17 +24,37 @@ export const Display = (props: DisplayProps) => {
       </button>
     );
   });
-  const stackJSX = app.stack.map((tool) => {
+  // the words of all four stand in the page as it is served; the closed ones are hidden
+  const wordListJSX = props.apps.map((one, at) => {
+    const stackJSX = one.stack.map((tool) => {
+      return (
+        <li
+          key = { tool }
+          className = 'inline-flex items-center gap-[8px] column:gap-[6px]'>
+          <i
+            className = 'h-[11px] w-[3px] rounded-[1.5px]'
+            style = {{ background: glassLight(props.kinds[ tool ]) }}
+          />
+          { tool }
+        </li>
+      );
+    });
+
     return (
-      <li
-        key = { tool }
-        className = 'inline-flex items-center gap-[8px] column:gap-[6px]'>
-        <i
-          className = 'h-[11px] w-[3px] rounded-[1.5px]'
-          style = {{ background: glassLight(props.kinds[ tool ]) }}
-        />
-        { tool }
-      </li>
+      <div key = { one.name } hidden = { at !== index }>
+        <p className = 'text-[14px] leading-none font-semibold text-glass-quiet'>
+          { one.kind }
+        </p>
+        <h2 className = 'mt-[12px] -ml-[5px] text-[88px] leading-none font-bold tracking-[-.03em] whitespace-nowrap tight:mt-[10px] tight:text-[78px] narrow:-ml-[3px] narrow:text-[min(7cqi,calc(9.2cqi-25.5px))] column:-ml-[2px] column:text-[min(12.4cqi,calc(15cqi-11.5px))] tablet:-ml-[4px] tablet:text-[min(80px,calc(14.5cqi-17px))]'>
+          { one.name }
+        </h2>
+        <p className = 'mt-[17px] text-[16px] leading-[1.4] whitespace-nowrap text-glass-line tight:mt-[13px] narrow:min-h-[2.8em] narrow:whitespace-normal column:min-h-[2.8em] column:whitespace-normal'>
+          { one.line }
+        </p>
+        <ul className = 'mt-[20px] flex flex-wrap gap-[20px] text-[14px] leading-none font-semibold text-glass-tool tight:mt-[16px] column:gap-x-[12px] column:gap-y-[10px] column:text-[13px] phone-small:gap-x-[9px] tablet:gap-[20px]'>
+          { stackJSX }
+        </ul>
+      </div>
     );
   });
 
@@ -50,20 +70,10 @@ export const Display = (props: DisplayProps) => {
             <i aria-hidden className = 'part-needle' />
           </div>
           <div
+            aria-atomic
             aria-live = 'polite'
             className = 'mt-auto column:mt-[34px] tablet:mt-auto tablet:mb-[24px]'>
-            <p className = 'text-[14px] leading-none font-semibold text-glass-quiet'>
-              { app.kind }
-            </p>
-            <h2 className = 'mt-[12px] -ml-[5px] text-[88px] leading-none font-bold tracking-[-.03em] whitespace-nowrap tight:mt-[10px] tight:text-[78px] narrow:-ml-[3px] narrow:text-[min(7cqi,calc(9.2cqi-25.5px))] column:-ml-[2px] column:text-[min(12.4cqi,calc(15cqi-11.5px))] tablet:-ml-[4px] tablet:text-[min(80px,calc(14.5cqi-17px))]'>
-              { app.name }
-            </h2>
-            <p className = 'mt-[17px] text-[16px] leading-[1.4] whitespace-nowrap text-glass-line tight:mt-[13px] narrow:min-h-[2.8em] narrow:whitespace-normal column:min-h-[2.8em] column:whitespace-normal'>
-              { app.line }
-            </p>
-            <ul className = 'mt-[20px] flex flex-wrap gap-[20px] text-[14px] leading-none font-semibold text-[#e2e1dc] tight:mt-[16px] column:gap-x-[12px] column:gap-y-[10px] column:text-[13px] phone-small:gap-x-[9px] tablet:gap-[20px]'>
-              { stackJSX }
-            </ul>
+            { wordListJSX }
           </div>
         </div>
       </div>

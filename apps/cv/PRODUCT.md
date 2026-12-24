@@ -1,5 +1,7 @@
 # Product
 
+📌 this page tells of the site before December 2026; it is written anew at the end of BYT-36. the new site: `FTR.md`
+
 <!-- impeccable:product-schema 1 -->
 
 ## Platform

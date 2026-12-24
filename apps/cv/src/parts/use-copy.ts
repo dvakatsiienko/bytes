@@ -17,6 +17,8 @@ export const useCopy = () => {
   }, [ copy ]);
 
   const copyText = async (text: string, whenRefused?: () => void) => {
+    // back to rest first: a second press starts its sign and its words anew
+    setCopy('rest');
     try {
       await navigator.clipboard.writeText(text);
       setCopy('copied');

@@ -15,7 +15,7 @@ export const ThemeSwitch = () => {
   const isDark = isMounted && resolvedTheme === 'dark';
 
   return (
-    <span className = 'inline-flex items-center gap-[10px] text-[15px] leading-none font-semibold text-quiet'>
+    <span className = 'inline-flex items-center gap-[10px] text-[15px] leading-none font-semibold text-quiet noscript:invisible'>
       <span className = 'text-ink dark:text-quiet phone:hidden'>Light</span>
       <button
         aria-checked = { isDark }

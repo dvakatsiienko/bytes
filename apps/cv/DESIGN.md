@@ -40,7 +40,7 @@ rounded:
 
 # cv — design as shipped
 
-📌 current state only; the pending redesign rewrites this file.
+📌 the old site's look, before December 2026; it is written anew at the end of BYT-36. the new one stands in `src/theme/tokens.css`.
 
 the page is a soft gray gradient with one window on it: a `max-w-3xl` card with a 12 px radius and a large shadow. the window's header carries the three traffic-light dots, a small tab bar («cv», «cover») and the theme toggle; the body scrolls inside the window with a thin rounded scrollbar.
 

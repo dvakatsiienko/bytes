@@ -215,12 +215,7 @@
       }
 
       &[aria-current='page']::before {
-        background: radial-gradient(
-          circle at 38% 30%,
-          #ff7a66,
-          #ee3122 58%,
-          #d42418
-        );
+        background: var(--lamp-on);
         box-shadow: 0 0 0 3px rgba(229, 55, 43, 0.13);
       }
     }
@@ -301,7 +296,7 @@
       width: 4px;
       height: 13px;
       border-radius: 2px;
-      background: linear-gradient(#f4503f, #dc2b1e);
+      background: var(--status-light);
       box-shadow: 0 0 0 3px rgba(229, 55, 43, 0.12);
       content: '';
     }
@@ -377,14 +372,6 @@
       transform: scale(0.86);
     }
 
-    &[data-copy='copied'] button {
-      color: var(--copied);
-    }
-
-    &[data-copy='refused'] button {
-      color: var(--refused);
-    }
-
     @media (hover: hover) {
       & a:hover {
         color: var(--address-hover);
@@ -394,6 +381,15 @@
         color: var(--ink);
         background: var(--tint);
       }
+    }
+
+    /* after the hover: the pointer still rests on the button it pressed */
+    &[data-copy='copied'] button {
+      color: var(--copied);
+    }
+
+    &[data-copy='refused'] button {
+      color: var(--refused);
     }
 
     @variant column {
@@ -409,7 +405,7 @@
 
   .part-address[data-look='red'] {
     border-radius: 12px;
-    background: linear-gradient(#d92c1c, #d2281b 60%, #d93021);
+    background: var(--email);
     box-shadow: var(--email-up);
     transition:
       transform 0.09s ease-out,
@@ -439,7 +435,7 @@
         position: absolute;
         inset: 11px auto 11px 0;
         width: 2px;
-        background: linear-gradient(90deg, #b0190e 50%, #f06a5b 50%);
+        background: var(--email-cut);
         content: '';
       }
     }
@@ -458,7 +454,7 @@
     }
 
     & ::selection {
-      color: #b0190e;
+      color: var(--email-low);
       background: #fff;
     }
 

@@ -112,6 +112,7 @@
       left: 0;
       width: 100%;
       height: 14px;
+      pointer-events: none;
       background:
         linear-gradient(#77777d, #77777d) 0 0 / 1px 14px no-repeat,
         linear-gradient(#77777d, #77777d) var(--second) 0 / 1px 14px no-repeat,
@@ -181,6 +182,7 @@
 
   .part-needle {
     position: absolute;
+    pointer-events: none;
     top: 0;
     left: var(--at);
     width: 2px;

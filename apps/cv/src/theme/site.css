@@ -74,6 +74,11 @@
 
 /* paper: the words alone, light and flat. the bar and the display help on a screen only */
 @media print {
+  /* the theme's script writes `color-scheme` on <html> itself */
+  html {
+    color-scheme: light !important;
+  }
+
   html,
   body,
   .part-plate,
