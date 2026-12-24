@@ -54,6 +54,7 @@ import {
 import { WordLine } from '@/comments/word-line';
 import { MiddleCut } from '@/middle-cut';
 import {
+  dropFocus,
   handleLinkClick,
   handleRowClick,
   IN_PLACE,
@@ -137,7 +138,7 @@ export const Comment = (props: CommentProps) => {
         // a pointer click lets go of the focus, so the next Enter goes to the line
         onClick = { (event) => {
           handleLinkClick(event);
-          if (event.detail > 0) event.currentTarget.blur();
+          dropFocus(event);
         } }>
         <span className = 'sr-only'>
           comment { comment.number }: { shortOf(plainWords(first?.text ?? '')) }

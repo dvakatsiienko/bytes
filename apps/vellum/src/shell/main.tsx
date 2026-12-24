@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRoot } from 'react-dom/client';
 import { ErrorBoundary } from 'react-error-boundary';
 
+import { listenForKeys } from '@/keys';
 import { guardAnswers } from '@/nav';
 import { guardDrops, sweepPictures } from '@/pictures';
 import { devCrash } from '@/shell/dev-crash.ts';
@@ -22,6 +23,7 @@ darkQuery.addEventListener('change', applyTheme);
 sweepPictures().catch(() => {});
 guardDrops(window);
 guardAnswers();
+listenForKeys();
 copyWholeLinks();
 
 const RootCrash = () => {

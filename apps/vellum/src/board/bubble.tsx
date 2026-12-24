@@ -3,7 +3,7 @@ import { cn } from 'cn';
 
 import type { CommentView } from '../../wire/index.ts';
 import { commentPath } from '../../wire/index.ts';
-import { openInPlace } from '@/nav';
+import { dropFocus, openInPlace } from '@/nav';
 import { plainWords } from '@/words';
 
 /** one comment as a mark beside what it is about, the same size on screen at every zoom; what holds it says the zoom, as `--zoom` */
@@ -33,7 +33,7 @@ export const Bubble = (props: BubbleProps) => {
       // a pointer click lets go of the focus, so the next Enter goes to the line in the list
       onClick = { (event) => {
         openInPlace(event);
-        if (event.detail > 0) event.currentTarget.blur();
+        dropFocus(event);
       } }>
       { comment.number }
     </a>

@@ -1,3 +1,5 @@
+import type { MouseEvent } from 'react';
+
 /** the letter a press means, whatever the layout: with a Ukrainian one, or Caps Lock, the key types another sign */
 export const letterOf = ({
   code,
@@ -18,6 +20,14 @@ export const isTyping = (target: EventTarget | null) =>
 export const leaveLine = () => {
   if (document.activeElement instanceof HTMLTextAreaElement)
     document.activeElement.blur();
+};
+
+/** a button pressed by mouse gives the focus back: the next key is for what he looks at, and presses it no second time */
+export const dropFocus = ({
+  currentTarget,
+  detail,
+}: MouseEvent<HTMLElement>) => {
+  if (detail > 0) currentTarget.blur();
 };
 
 /** nobody has read what opened by itself this soon after it did */

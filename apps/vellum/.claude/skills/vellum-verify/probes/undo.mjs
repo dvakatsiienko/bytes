@@ -98,7 +98,7 @@ check(
       !!document.querySelector('[data-ring]'),
   ),
 );
-press(spotOf('[data-fold]'));
+press(spotOf('[data-panel-fold]'));
 await until(isFolded, (is) => !is);
 await rest(400);
 check(

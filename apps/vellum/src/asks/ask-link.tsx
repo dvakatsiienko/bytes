@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { cn } from 'cn';
 
 import { askPath } from '../../wire/index.ts';
-import { handleLinkClick } from '@/nav';
+import { dropFocus, handleLinkClick } from '@/nav';
 
 /** a jump to an ask's spot; the open ask clicked again frames its board again, after a pan */
 export const AskLink = (props: AskLinkProps) => {
@@ -18,7 +18,7 @@ export const AskLink = (props: AskLinkProps) => {
       // a pointer click lets go of the focus, so the next Enter answers the ask instead of following the link again
       onClick = { (event) => {
         handleLinkClick(event);
-        if (event.detail > 0) event.currentTarget.blur();
+        dropFocus(event);
       } }>
       { props.children }
     </a>

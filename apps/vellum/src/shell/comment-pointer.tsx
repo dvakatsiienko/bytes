@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '@ui/kit/components/button';
 import { Kbd } from '@ui/kit/components/kbd';
 import { cn } from 'cn';
 import { MessageSquarePlusIcon } from 'lucide-react';
 
-import { letterOf } from '@/nav';
+import { useKeys } from '@/keys';
+import { dropFocus } from '@/nav';
 
 /** the pointer that comments: on with `c` or its button, off with either or Esc, and it stays on for the next one; with nothing to point at it is off */
 export const useCommentPointer = <Spot extends object>(canPoint = true) => {
@@ -17,21 +18,10 @@ export const useCommentPointer = <Spot extends object>(canPoint = true) => {
   }
   const toggle = () => setIsPointing((is) => canPoint && !is);
 
-  const handleKey = useEffectEvent((event: KeyboardEvent) => {
-    if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
-    if (
-      event.target instanceof HTMLTextAreaElement ||
-      event.target instanceof HTMLInputElement
-    )
-      return;
-    if (letterOf(event) === 'c') toggle();
-    if (event.key === 'Escape') setIsPointing(false);
+  useKeys('pointer', {
+    does: { end: () => setIsPointing(false), toggle },
+    is:   { isOn: isPointing },
   });
-  useEffect(() => {
-    window.addEventListener('keydown', handleKey);
-
-    return () => window.removeEventListener('keydown', handleKey);
-  }, []);
 
   return {
     canPoint,
@@ -74,7 +64,7 @@ export const CommentPointer = (props: {
         // the press keeps the focus where it was, and the line that is open is left by the click
         onClick = { (event) => {
           toggle();
-          if (event.detail > 0) event.currentTarget.blur();
+          dropFocus(event);
         } }>
         <MessageSquarePlusIcon aria-hidden /> comment <Kbd>c</Kbd>
       </Button>

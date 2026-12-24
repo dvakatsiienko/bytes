@@ -3,10 +3,11 @@ import { memo } from 'react';
 import { useViewportStore, ViewportPortal } from '@xyflow/react';
 
 import type { Route, Seen } from '../../layout/index.ts';
-import { linesIn } from '../../layout/index.ts';
 import { commentPath, isLevel, kindOf } from '../../wire/index.ts';
 import type { CanvasSpot, CommentView } from '../../wire/index.ts';
 import { Bubble, BUBBLE_PX } from '@/board';
+import type { Point } from '@/canvas/place.ts';
+import { middleOf, pointOf } from '@/canvas/place.ts';
 import type { Rect } from '@/geometry';
 import { spreadPoints } from '@/geometry';
 import { openInPlace } from '@/nav';
@@ -240,24 +241,6 @@ export const LineHolder = (props: { at: Point; children: ReactNode }) => {
   );
 };
 
-/** where a spot is on the canvas; none once its section is gone, and at the edge of one that got smaller */
-export const pointOf = (
-  rects: ReadonlyMap<string, Rect>,
-  seen: Seen,
-  { at, in: section }: Extract<CanvasSpot, { at: unknown }>,
-): Point | undefined => {
-  const [ x, y ] = seen.seenAt(section, at);
-  if (section === undefined) return { x, y };
-  const around = rects.get(section);
-
-  return (
-    around && {
-      x: around.x + Math.min(x, around.w),
-      y: around.y + Math.min(y, around.h),
-    }
-  );
-};
-
 const markAt = (
   { rects, routes, seen }: Pick<MarksProps, 'rects' | 'routes' | 'seen'>,
   spot: CanvasSpot,
@@ -272,22 +255,6 @@ const markAt = (
 
   return rect && { x: rect.x + rect.w, y: rect.y };
 };
-
-/** the middle of an arrow's longest piece */
-export const middleOf = (route: Route | undefined): Point | undefined => {
-  const [ longest ] = linesIn(route?.corners ?? []).toSorted(
-    (a, b) => b.w + b.h - (a.w + a.h),
-  );
-
-  return (
-    longest && { x: longest.x + longest.w / 2, y: longest.y + longest.h / 2 }
-  );
-};
-
-export interface Point {
-  x: number;
-  y: number;
-}
 
 interface MarksProps {
   comments:    readonly CommentView[];

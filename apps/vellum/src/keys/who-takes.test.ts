@@ -1,0 +1,195 @@
+import { describe, expect, it } from 'vitest';
+
+import type { Now, Press } from './who-takes.ts';
+import { actOf } from './who-takes.ts';
+
+const KEYS = [
+  'ArrowUp',
+  '⇧ArrowUp',
+  'Enter',
+  '⌘Enter',
+  'Escape',
+  'x',
+  '⇧x',
+  'a',
+  'r',
+  'j',
+  'k',
+  'c',
+  'p',
+  '?',
+  'f',
+  '+',
+  '-',
+] as const;
+type Key = (typeof KEYS)[ number ];
+/** what each key does with nothing on top: a state says only what is other there */
+const BARE: Row = {
+  '-':        'drawing.zoom(false)',
+  '?':        'keys.toggle()',
+  '+':        'drawing.zoom(true)',
+  '⇧ArrowUp': 'drawing.pan(ArrowUp)',
+  '⇧x':       'drawing.closeAll()',
+  a:          '·',
+  ArrowUp:    'drawing.walk(ArrowUp)',
+  c:          'pointer.toggle()',
+  Enter:      '·',
+  Escape:     'drawing.stepOut()',
+  '⌘Enter':   '·',
+  f:          'drawing.fit()',
+  j:          'panel.toggle()',
+  k:          'panel.toggle()',
+  p:          'panel.toggle()',
+  r:          '·',
+  x:          'drawing.closeOne()',
+};
+const NONE = Object.fromEntries(KEYS.map((key) => [ key, '·' ])) as Row;
+
+const NOTHING = {
+  drawing: { isAwake: false, picked: undefined },
+  keys:    { isOpen: false },
+  panel:   { isAway: true },
+  pointer: { isOn: false },
+} satisfies Now;
+const picked = (is: 'board' | 'covered' | 'part'): Now => ({
+  ...NOTHING,
+  drawing: { isAwake: false, picked: is },
+});
+const LIST: Now = {
+  comments: { open: undefined },
+  panel:    { isAway: false },
+};
+const STEPS = { j: 'comments.step(1)', k: 'comments.step(-1)' };
+const QUESTION: Now = { ...NOTHING, ...LIST, comments: { open: 'asks' } };
+const SAID: Now = { ...NOTHING, ...LIST, comments: { open: 'says' } };
+const ANSWERS = {
+  ...STEPS,
+  a:        'comments.replay()',
+  Enter:    'comments.tick(false)',
+  Escape:   'panel.putAway()',
+  '⌘Enter': 'comments.tick(true)',
+  r:        'comments.resolve()',
+};
+const AWAKE: Now = {
+  ...NOTHING,
+  drawing: { isAwake: true, picked: 'board' },
+};
+
+/** `keys-table.md` of slice 8, a state a line: what of it is other than with nothing on top */
+const STATES: Record<
+  string,
+  [now: Now, other: Partial<Row>, on?: Press[ 'on' ]]
+> = {
+  'a box, a circle, a text, an arrow, a level': [
+    picked('part'),
+    { Enter: 'drawing.goIn()' },
+  ],
+  'a design board':                     [ picked('board'), { Enter: 'drawing.wake()' }],
+  'a level that covers what is picked': [
+    picked('covered'),
+    { Enter: 'drawing.openOver()' },
+  ],
+  'nothing picked':           [ NOTHING, {}],
+  'pointing, nothing picked': [
+    { ...NOTHING, pointer: { isOn: true } },
+    { Escape: 'pointer.end()' },
+  ],
+  'pointing, a part picked': [
+    { ...picked('part'), pointer: { isOn: true } },
+    { Enter: 'drawing.pointAtPicked()', Escape: 'pointer.end()' },
+  ],
+  'a line':                    [ QUESTION, NONE, 'line' ],
+  'the list, no comment open': [
+    { ...NOTHING, ...LIST },
+    { ...STEPS, Escape: 'panel.putAway()' },
+  ],
+  'the list, a part picked': [
+    { ...picked('part'), ...LIST },
+    { ...STEPS, Enter: 'drawing.goIn()' },
+  ],
+  'a question open':      [ QUESTION, ANSWERS ],
+  'a plain comment open': [
+    SAID,
+    { ...ANSWERS, Enter: 'comments.write()', '⌘Enter': '·' },
+  ],
+  '«?» open over a question': [
+    { ...QUESTION, keys: { isOpen: true } },
+    { ...ANSWERS, Escape: 'keys.close()' },
+  ],
+  '«?» open over a line': [
+    { ...QUESTION, keys: { isOpen: true } },
+    { ...NONE, Escape: 'keys.close()' },
+    'line',
+  ],
+  'a board awake, he is beside it': [
+    AWAKE,
+    { Enter: 'drawing.wake()', Escape: 'drawing.letBoardGo()' },
+  ],
+  'a board awake, pointing': [
+    { ...AWAKE, pointer: { isOn: true } },
+    { Enter: 'drawing.pointAtPicked()', Escape: 'pointer.end()' },
+  ],
+  'a board awake, a question open': [
+    { ...QUESTION, drawing: { isAwake: true, picked: undefined } },
+    { ...ANSWERS, Escape: 'drawing.letBoardGo()' },
+  ],
+  'a question open, pointing': [
+    { ...QUESTION, pointer: { isOn: true } },
+    { ...ANSWERS, Escape: 'pointer.end()' },
+  ],
+  'a question open, a button has the focus': [
+    QUESTION,
+    { ...ANSWERS, Enter: '·', '⌘Enter': '·' },
+    'button',
+  ],
+  'a large picture': [ QUESTION, NONE, 'dialog' ],
+};
+
+const pressOf = (said: string, more: Partial<Press> = {}): Press => ({
+  hasAlt:     said.startsWith('⌥'),
+  hasCommand: said.startsWith('⌘'),
+  hasShift:   said.startsWith('⇧'),
+  isAgain:    false,
+  key:        said.replace(/^[⇧⌘⌥]/u, ''),
+  on:         'page',
+  ...more,
+});
+const says = (press: Press, now: Now) => {
+  const act = actOf(press, now);
+  if (!act) return '·';
+  const [ part, does, ...given ] = act;
+
+  return `${ part }.${ does }(${ given.join(', ') })`;
+};
+const rowOf = (now: Now, more: Partial<Press>): Row =>
+  Object.fromEntries(
+    KEYS.map((key) => [ key, says(pressOf(key, more), now) ]),
+  ) as Row;
+
+describe('who has which key on a drawing', () => {
+  it.each(Object.entries(STATES))('%s', (_, [ now, other, on = 'page' ]) => {
+    expect(rowOf(now, { on })).toEqual({ ...BARE, ...other });
+  });
+
+  it('a key that is held down moves and answers nothing', () => {
+    expect(rowOf(QUESTION, { isAgain: true })).toEqual({
+      ...BARE,
+      '?':    '·',
+      c:      '·',
+      Escape: 'panel.putAway()',
+      j:      '·',
+      k:      '·',
+      p:      '·',
+    });
+  });
+
+  it('with ⌘ or ⌥ every other key is the browser’s', () => {
+    const theirs = [ '⌘z', '⌘c', '⌘r', '⌘ArrowUp', '⌥ArrowUp', '⌥Enter', '⌥x' ];
+
+    expect(theirs.map((key) => says(pressOf(key), QUESTION))).toEqual(
+      theirs.map(() => '·'),
+    );
+  });
+});
+
+type Row = Record<Key, string>;

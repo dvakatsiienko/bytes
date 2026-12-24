@@ -23,7 +23,7 @@ const level = box([ 0, 0 ], { level: true, size: [ 240, 72 ] });
 it('holds what he looks at in an open level, never the neighbour that a dig moves aside', () => {
   const b1 = box([ 300, 0 ]);
   // near the right edge, so the neighbour is the nearest part
-  const middle = { x: 230, y: 36 };
+  const middle = { h: 0, w: 0, x: 230, y: 36 };
   const empty = seenAs({ b1, s1: level });
   const row = {
     b2: box([ 36, 56 ], { in: 's1' }),
@@ -59,6 +59,8 @@ it('holds what he looks at in an open level, never the neighbour that a dig move
     });
   expect(
     holdOf(withSection([ 200, 56 ]), withSection([ 200, 600 ]), {
+      h: 0,
+      w: 0,
       x: 260,
       y: 120,
     }),

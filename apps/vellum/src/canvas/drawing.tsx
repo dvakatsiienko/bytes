@@ -10,8 +10,8 @@ import type { PointerEvent, ReactNode } from 'react';
 import type { ReactFlowInstance } from '@xyflow/react';
 import { Background, ConnectionMode, ReactFlow } from '@xyflow/react';
 
-import { linesIn, rectsOf, routesOf, seenWith } from '../../layout/index.ts';
-import type { Route, Seen } from '../../layout/index.ts';
+import { seenWith } from '../../layout/index.ts';
+import type { Seen } from '../../layout/index.ts';
 import type {
   BoardOnCanvas,
   CanvasPart,
@@ -36,8 +36,7 @@ import {
   useSystemTheme,
 } from '@/canvas/boards.ts';
 import { useBoards } from '@/canvas/client.ts';
-import type { Point } from '@/canvas/marks';
-import { LineHolder, Marks, middleOf, pointOf } from '@/canvas/marks';
+import { LineHolder, Marks } from '@/canvas/marks';
 import {
   keepOpenLevels,
   openLevelsNow,
@@ -45,39 +44,40 @@ import {
 } from '@/canvas/open-levels.ts';
 import type { ArrowEdge, PartNode } from '@/canvas/parts';
 import { edgeTypes, Heads, nodeTypes } from '@/canvas/parts';
-import type { Parts, Way } from '@/canvas/place.ts';
+import type { Parts, Point } from '@/canvas/place.ts';
 import {
+  boxOf,
   closedOver,
   depthOf,
-  holdOf,
-  isPutElsewhere,
   levelsHolding,
   nameOf,
   neededFor,
   partBeside,
   partNear,
   partRead,
+  pointOf,
 } from '@/canvas/place.ts';
+import type { Looking, Scene, Shown, ViewEvent } from '@/canvas/view.ts';
+import {
+  drawnWith,
+  firstLook,
+  isWholeAgain,
+  lookAfter,
+  targetIn,
+} from '@/canvas/view.ts';
 import { ZoomBar } from '@/canvas/zoom-bar';
 import { dayOf } from '@/clock';
 import type { Rect, Size, View } from '@/geometry';
-import {
-  boundsOf,
-  fillView,
-  fitOf,
-  frameDrawing,
-  MAX_SCALE,
-  MIN_SCALE,
-  showPart,
-} from '@/geometry';
+import { MAX_SCALE, MIN_SCALE } from '@/geometry';
+import type { Way } from '@/keys';
+import { useKeys } from '@/keys';
+import type { Reframe } from '@/nav';
 import {
   isByLink,
   isInPlace,
   isSeenBefore,
-  isTyping,
   leadOn,
   leaveLine,
-  letterOf,
   REFRAME_EVENT,
 } from '@/nav';
 
@@ -121,15 +121,14 @@ export const Drawing = (props: DrawingProps) => {
     () => new Set(openIds.split(' ').filter((id) => isLevel(file.get(id)))),
     [ file, openIds ],
   );
-  const seen = useMemo(() => seenWith(file, open), [ file, open ]);
-  /** as he sees them */
-  const { parts } = seen;
+  /** as he sees it */
+  const drawn = useMemo(() => drawnWith(file, open), [ file, open ]);
+  const { parts, rects, routes, seen } = drawn;
   /** the part that is shown as picked: the one he writes on comes first */
   const picked = partIn(line?.spot) ?? partIn(target);
   const lit = picked === undefined ? undefined : seen.drawnAs(picked);
   const isAway = (spot: CanvasSpot) =>
     closedOver(file, seen, open, spot) !== undefined;
-  const rects = useMemo(() => rectsOf(parts), [ parts ]);
   const boardRects = useMemo(
     () => new Map([ ...rects ].filter(([ id ]) => kindOf(id) === 'board')),
     [ rects ],
@@ -137,114 +136,85 @@ export const Drawing = (props: DrawingProps) => {
   const boards = useBoards(name, boardRects.size > 0);
   const theme = useSystemTheme();
   const { awake, letGo, wake, why } = useAwake(name);
-  const routes = useMemo(() => routesOf(parts, rects), [ parts, rects ]);
   const deskRef = useRef<HTMLElement>(null);
   const flowRef = useRef<ReactFlowInstance<PartNode, ArrowEdge>>(undefined);
-  /** where the view travels to, or stands: a press that comes on the way counts from there */
-  const goalRef = useRef<View>(undefined);
+  const lookingRef = useRef<Looking>(undefined);
   /** the first view is worked out before anything is drawn, so the drawing never jumps into its place */
   const [ first, setFirst ] = useState<View>();
-  /** what the view was last put on: all of the drawing, the selected part, or a place he found himself */
-  const shownRef = useRef<'all' | 'awake' | 'part' | 'place'>('all');
-  /** his place before he woke a board: he is back there once it is let go */
-  const beforeRef = useRef<{ shown: 'all' | 'part' | 'place'; view: View }>(
-    undefined,
-  );
   const pressRef = useRef<Press>(undefined);
-  /** what he did himself to the levels: that one stays where it is and comes into view, or all of the drawing does */
-  const didRef = useRef<{ level: string } | 'all'>(undefined);
-  /** he had a place of his own when the first of the levels that are open came open, by a press or a link */
-  const fromPlaceRef = useRef(false);
-  /** what he saw last, for what stands elsewhere now */
-  const lastRef = useRef({ file, rects });
   const [ note, setNote ] = useState<{ says: string }>();
 
   const pick = (id: string | undefined) => {
+    // said of what he was on
+    setNote(undefined);
     // a comment that is open is let go of like a part
     if (id !== selected || talk?.openComment !== undefined)
       leadOn(canvasPath(name, id));
   };
-  // an arrow and its words may stand past the outermost part
-  const all = useMemo(
-    () =>
-      boundsOf([
-        ...rects.values(),
-        ...[ ...routes.values() ].flatMap(({ corners, words }) => [
-          ...linesIn(corners),
-          ...(words ? [ words ] : []),
-        ]),
-      ]),
-    [ rects, routes ],
-  );
   const sizeNow = (): Size => ({
     h: deskRef.current?.clientHeight ?? 1,
     w: deskRef.current?.clientWidth ?? 1,
   });
   const viewNow = (): View | undefined => {
-    if (goalRef.current) return goalRef.current;
     const view = flowRef.current?.getViewport();
 
-    return view && { scale: view.zoom, x: view.x, y: view.y };
-  };
-  const goTo = (view: View | null, ms = glideMs()) => {
-    if (!view) return;
-    goalRef.current = view;
-    flowRef.current?.setViewport(
-      { x: view.x, y: view.y, zoom: view.scale },
-      { duration: ms },
+    return (
+      lookingRef.current?.goal ??
+      (view && { scale: view.zoom, x: view.x, y: view.y })
     );
   };
-  const wholeView = () => frameDrawing(all, freeSize());
-  /** the window less what stands over it beside the picked part */
-  const freeSize = (): Size => {
-    const { h, w } = sizeNow();
-    if (!props.isCovered) return { h, w };
+  const sceneWith = (levels: ReadonlySet<string>): Scene => {
+    const made = levels === open ? drawn : drawnWith(file, levels);
+    const size = sizeNow();
+    const free = !props.isCovered
+      ? size
+      : size.w < NARROW
+        ? { h: size.h * 0.53, w: size.w }
+        : { h: size.h, w: size.w - ABOUT_PX };
+    const held = line?.spot ?? target;
+    const hold = held && ('part' in held ? held.part : held.in);
 
-    return w < NARROW ? { h: h * 0.53, w } : { h, w: w - ABOUT_PX };
+    return {
+      all:     made.all,
+      drawing,
+      file,
+      free,
+      hasOpen: levels.size > 0,
+      hold:    hold === undefined ? undefined : made.seen.drawnAs(hold),
+      rects:   made.rects,
+      size,
+      target:  targetIn(made, target, free),
+    };
   };
-  /** the view that shows what is selected; none when it is in sight, or is not there */
-  const partView = (from: View | undefined) => {
-    if (!target) return null;
-    const show = (rect: Rect, least: number) =>
-      showPart(
-        rect,
-        all,
-        from,
-        freeSize(),
-        // pressed on the drawing: he sees it already, so his zoom stays
-        from && isInPlace() ? from.scale : least,
+  /** what happened to the view: `lookAfter` alone says where it goes */
+  const tell = (event: ViewEvent, levels: ReadonlySet<string> = open) => {
+    const at = viewNow();
+    if (!lookingRef.current || !at || picture) return;
+    const { looking, moves } = lookAfter(
+      lookingRef.current,
+      event,
+      sceneWith(levels),
+      at,
+    );
+    lookingRef.current = looking;
+
+    for (const { isGlide, view } of moves)
+      flowRef.current?.setViewport(
+        { x: view.x, y: view.y, zoom: view.scale },
+        { duration: isGlide ? glideMs() : 0 },
       );
-    if (!('part' in target)) {
-      const point = pointOf(rects, seen, target);
-
-      return point ? show(dotAt(point), READABLE) : null;
-    }
-    const part = seen.drawnAs(target.part);
-    const rect = boxOf(parts, rects, routes, part);
-    if (!rect) return null;
-    const kind = kindOf(part);
-    const whole = fitOf(rect, freeSize());
-    // too long to be seen whole: its longest piece, by the middle
-    if (kind === 'arrow' && whole < MIN_SCALE) {
-      const middle = middleOf(routes.get(part));
-
-      return show(middle ? dotAt(middle) : rect, READABLE);
-    }
-
-    // a section and an arrow come as large as the window lets all of them be, their words may stay small
-    return show(
-      rect,
-      kind === 'arrow' || kind === 'section'
-        ? Math.min(READABLE, whole)
-        : READABLE,
-    );
   };
-  const openLevel = (id: string) => {
-    // nothing would be drawn anew, and the wish would move his view with the next edit
-    if (open.has(id)) return;
-    didRef.current = { level: id };
-    keepOpenLevels(name, drawing, [ ...open, id ]);
+  const openLevels = (ids: readonly string[]) => {
+    const more = ids.filter((id) => !open.has(id));
+    const last = more.at(-1);
+    if (last === undefined) return open;
+    const levels = new Set([ ...open, ...more ]);
+    tell({ is: 'opens', level: last }, levels);
+    keepOpenLevels(name, drawing, levels);
+
+    return levels;
   };
+  const openLevel = (id: string) => openLevels([ id ]);
   /** closes these, but none over a comment he has open or writes: which one that is */
   const closeLevels = (ids: readonly string[], level?: string) => {
     const isHeld = (id: string) => {
@@ -267,12 +237,12 @@ export const Drawing = (props: DrawingProps) => {
             says: `${ file.get(first)?.text || first } stays open: ${ line ? 'you write a comment in it' : 'a comment in it is open' }`,
           },
     );
-    if (left.size === open.size) return;
-    // the last one closed: he is back at the whole he began with, but for a place he had found himself
+    if (left.size === open.size) return open;
     const isWhole =
       level === undefined ||
-      (left.size === 0 && !fromPlaceRef.current && !awake);
-    didRef.current = isWhole ? 'all' : { level };
+      (lookingRef.current !== undefined &&
+        isWholeAgain(lookingRef.current, { hasOpen: left.size > 0 }));
+    tell({ is: 'closes', level: isWhole ? undefined : level }, left);
     // what he picked goes with it, so the level itself is picked; and no link holds it open any more
     const over =
       selected === undefined
@@ -283,62 +253,33 @@ export const Drawing = (props: DrawingProps) => {
     else
       leadOn(over === undefined ? location.pathname : canvasPath(name, over));
     keepOpenLevels(name, drawing, left);
+
+    return left;
   };
   const closeLevel = (id: string) => closeLevels([ id ], id);
   const closeAll = () => {
     // the whole is what he asked for, and no board stands over that
     if (awake) letBoardGo();
-    closeLevels([ ...open ]);
-    fit();
+    tell({ is: 'fits' }, closeLevels([ ...open ]));
     // its button rests now, and a key pressed next is for the drawing
     deskRef.current?.focus({ preventScroll: true });
-  };
-  const fit = (ms?: number) => {
-    shownRef.current = 'all';
-    goTo(wholeView(), ms);
   };
   const wakeBoard = (id: string) => {
     const board = boards?.[ id ];
     const rect = rects.get(id);
     if (!board || !('file' in board) || !rect || awake?.id === id) return;
-    const view = viewNow();
-    if (view && shownRef.current !== 'awake')
-      beforeRef.current = { shown: shownRef.current, view };
     const sheet = sheetOf(rect, board);
     const image = pictureUrl(name, id, board, theme);
     void wake({ ...board, id, image, sheet }).then((isDone) => {
       if (!isDone) letBoardGo();
     });
-    shownRef.current = 'awake';
-    goTo(fillView(sheet, freeSize()));
+    tell({ board: { id, sheet }, is: 'wakes' });
   };
   const letBoardGo = () => {
     letGo();
-    const before = beforeRef.current;
-    beforeRef.current = undefined;
-    // a place he went to meanwhile is his
-    if (!before || shownRef.current !== 'awake') return;
-    shownRef.current = before.shown;
-    // the window may be another size by now: what he had in sight comes back into it
-    goTo(
-      before.shown === 'all'
-        ? wholeView()
-        : (before.shown === 'part' && partView(before.view)) || before.view,
-    );
+    tell({ is: 'leaves' });
   };
-  const zoomBy = (factor: number) => {
-    const view = viewNow();
-    if (!view) return;
-    shownRef.current = 'place';
-    const { h, w } = sizeNow();
-    const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, view.scale * factor));
-    const ratio = scale / view.scale;
-    goTo({
-      scale,
-      x: w / 2 - (w / 2 - view.x) * ratio,
-      y: h / 2 - (h / 2 - view.y) * ratio,
-    });
-  };
+  const zoom = (isIn: boolean) => tell({ is: 'zooms', isIn });
 
   useInView(name, boardRects, theme, () => ({
     size: sizeNow(),
@@ -349,9 +290,9 @@ export const Drawing = (props: DrawingProps) => {
   const isEmpty = rects.size === 0 && !awake;
   // once all is deleted, what is drawn next may stand anywhere
   const start = useEffectEvent(() => {
-    const view = picture ?? partView(undefined);
-    shownRef.current = view ? 'part' : 'all';
-    setFirst(isEmpty ? undefined : (view ?? wholeView()));
+    const { looking, view } = firstLook(sceneWith(open), isInPlace(), picture);
+    lookingRef.current = isEmpty ? undefined : looking;
+    setFirst(isEmpty ? undefined : view);
   });
   useLayoutEffect(() => start(), [ isEmpty ]);
 
@@ -365,73 +306,9 @@ export const Drawing = (props: DrawingProps) => {
   });
   useEffect(() => keepNeeded(), [ neededBy ]);
 
-  const hasOpen = open.size > 0;
-  // before what comes open is brought into view
-  useEffect(() => {
-    if (hasOpen) fromPlaceRef.current = shownRef.current === 'place';
-  }, [ hasOpen ]);
-
-  const hold = useEffectEvent(() => {
-    const [ last, did ] = [ lastRef.current, didRef.current ];
-    lastRef.current = { file, rects };
-    didRef.current = undefined;
-    const view = viewNow();
-    if (last.rects === rects || !view || picture) return;
-    const { h, w } = sizeNow();
-    /** the view in which this part, or the one nearest to its middle, stands where it stood */
-    const held = (from: View, part?: string) => {
-      const id =
-        part ??
-        holdOf(
-          last,
-          { file, rects },
-          {
-            x: (w / 2 - from.x) / from.scale,
-            y: (h / 2 - from.y) / from.scale,
-          },
-        );
-      const [ was, now ] = [ last.rects.get(id ?? ''), rects.get(id ?? '') ];
-
-      return was && now && (was.x !== now.x || was.y !== now.y)
-        ? {
-            scale: from.scale,
-            x:     from.x + (was.x - now.x) * from.scale,
-            y:     from.y + (was.y - now.y) * from.scale,
-          }
-        : undefined;
-    };
-    if (awake) {
-      // the board he is in stands over the drawing, where it was; the view he comes back to goes along
-      const before = beforeRef.current;
-      const isPut =
-        !rects.has(awake.id) || isPutElsewhere(last.file, file, awake.id);
-      if (before)
-        beforeRef.current = {
-          // fitted anew it would be another view: the drawing is larger or smaller now
-          shown: before.shown === 'all' ? 'place' : before.shown,
-          view:  held(before.view, isPut ? undefined : awake.id) ?? before.view,
-        };
-
-      return;
-    }
-    const id = typeof did === 'object' ? did.level : undefined;
-    const is = rects.get(id ?? '');
-    const next = held(view, id);
-    if (next) goTo(next, 0);
-    if (did === 'all') return fit();
-    if (!did || !is) return;
-    shownRef.current = 'part';
-    goTo(
-      showPart(
-        is,
-        all,
-        viewNow(),
-        freeSize(),
-        Math.min(READABLE, fitOf(is, freeSize())),
-      ),
-    );
-  });
-  useEffect(() => hold(), [ rects ]);
+  const redraw = useEffectEvent(() => tell({ is: 'drawn' }));
+  // before it is painted: what he looks at stays where it was
+  useLayoutEffect(() => redraw(), [ drawing, rects ]);
   useEffect(() => {
     if (note === undefined) return;
     const late = setTimeout(() => setNote(undefined), NOTE_MS);
@@ -439,50 +316,30 @@ export const Drawing = (props: DrawingProps) => {
     return () => clearTimeout(late);
   }, [ note ]);
 
-  const show = useEffectEvent(() => {
-    const view = partView(viewNow());
-    if (!view) return;
-    shownRef.current = 'part';
-    goTo(view);
-  });
-  useEffect(() => show(), [ selected, talk?.openComment ]);
-  /** the card came over the part he looks at */
-  const showBeside = useEffectEvent(() => {
-    if (shownRef.current === 'part') show();
-  });
-  /** it went: the whole has all of the window again */
-  const showWhole = useEffectEvent(() => {
-    if (shownRef.current === 'all' && !picture) goTo(wholeView());
-  });
-  useEffect(() => {
-    if (props.isCovered) showBeside();
-    else showWhole();
-  }, [ props.isCovered ]);
+  const show = useEffectEvent((inPlace: boolean) =>
+    tell({ is: 'shows', isInPlace: inPlace }),
+  );
+  useEffect(() => show(isInPlace()), [ selected, talk?.openComment ]);
+  const cover = useEffectEvent((isCovered: boolean) =>
+    tell({ is: 'covers', isCovered }),
+  );
+  useEffect(() => cover(props.isCovered === true), [ props.isCovered ]);
 
   /** the same link once more: a level he closed since opens again */
-  const reopen = useEffectEvent(() => {
-    const closed = neededFor(file, target, true).filter((id) => !open.has(id));
-    const last = closed.at(-1);
-    if (last === undefined) return;
-    didRef.current = { level: last };
-    keepOpenLevels(name, drawing, [ ...open, ...closed ]);
-  });
-  const refit = useEffectEvent(() => {
-    if (picture) return;
-    if (shownRef.current === 'all') goTo(wholeView(), 0);
-    if (shownRef.current === 'awake' && awake)
-      goTo(fillView(awake.sheet, freeSize()), 0);
-    // a part he let go of leaves the view where it is, as a place he found himself does
-    if (shownRef.current === 'part') goTo(partView(viewNow()), 0);
-  });
+  const reopen = useEffectEvent((inPlace: boolean) =>
+    tell(
+      { is: 'shows', isInPlace: inPlace },
+      openLevels(neededFor(file, target, true)),
+    ),
+  );
+  const refit = useEffectEvent(() => tell({ is: 'sizes' }));
   useEffect(() => {
     const desk = deskRef.current;
     if (!desk) return;
     const size = new ResizeObserver(() => refit());
     size.observe(desk);
-    const again = () => {
-      reopen();
-      show();
+    const again = (event: Event) => {
+      reopen((event as CustomEvent<Reframe>).detail.isInPlace);
     };
     window.addEventListener(REFRAME_EVENT, again);
 
@@ -505,124 +362,91 @@ export const Drawing = (props: DrawingProps) => {
         }),
       );
   };
-  const pan = (way: Way) => {
-    const view = viewNow();
-    if (!view) return;
-    shownRef.current = 'place';
-    const [ x, y ] = STEPS[ way ];
-    goTo({ scale: view.scale, x: view.x - x, y: view.y - y });
+  const pan = (way: Way) => tell({ is: 'pans', way });
+  const closeOne = () => {
+    const at = picked ?? (target && sectionIn(target));
+    const level =
+      (at !== undefined &&
+        [ ...levelsHolding(file, at), at ].findLast((id) => open.has(id))) ||
+      // he is in none: the one he opened last
+      [ ...open ].at(-1);
+    if (level) closeLevel(level);
   };
-  const handleKey = useEffectEvent((event: KeyboardEvent) => {
-    if (
-      event.metaKey ||
-      event.ctrlKey ||
-      event.altKey ||
-      isTyping(event.target)
-    )
-      return;
-    if (isWay(event.key)) {
-      event.preventDefault();
-      if (event.shiftKey) pan(event.key);
-      else walk(event.key);
-
-      return;
-    }
-
-    switch (letterOf(event)) {
-      case '+':
-      case '=':
-        return zoomBy(ZOOM_STEP);
-      case '-':
-      case '_':
-        return zoomBy(1 / ZOOM_STEP);
-      case 'f':
-        return fit();
-      case 'x':
-      case 'X': {
-        if (event.shiftKey) return closeAll();
-        const at = picked ?? (target && sectionIn(target));
-        const level =
-          (at !== undefined &&
-            [ ...levelsHolding(file, at), at ].findLast((id) => open.has(id))) ||
-          // he is in none: the one he opened last
-          [ ...open ].at(-1);
-        if (level) closeLevel(level);
-
-        return;
-      }
-      case 'Enter': {
-        // a link or a key that has the focus takes it as its own press
-        const isTaken =
-          event.target instanceof Element && event.target.closest('a, button');
-        const rect = selected === undefined ? undefined : rects.get(selected);
-        if (props.onPoint && selected !== undefined && !isTaken) {
-          event.preventDefault();
-          const box = boxOf(parts, rects, routes, lit ?? selected);
-
-          return box && props.onPoint({ at: box, spot: { part: selected } });
-        }
-        // closed over what he picked, in another tab maybe: it opens, and what he picked is in sight again.
-        // with a comment open nothing is picked, and Enter answers that one
-        if (
-          selected !== undefined &&
-          lit !== undefined &&
-          lit !== selected &&
-          isLevel(file.get(lit)) &&
-          !isTaken
-        )
-          return openLevel(lit);
-        if (selected !== undefined && kindOf(selected) === 'board' && !isTaken)
-          return wakeBoard(selected);
-        if (isTaken) return;
-        if (selected === undefined) return;
-        if (!rect)
-          return (
-            kindOf(selected) === 'arrow' && setNote({ says: NOTHING_INSIDE })
-          );
-        // in a closed one nothing is seen yet, but where each stands in it is known
-        const isClosed = isLevel(file.get(selected)) && !open.has(selected);
-        const within = isClosed
-          ? seenWith(file, new Set([ ...open, selected ])).parts
-          : parts;
-        const withinRects = isClosed ? rectsOf(within) : rects;
-        const inner = partNear(
-          within,
-          withinRects,
-          withinRects.get(selected) ?? rect,
-          selected,
-        );
-        // said anew each time, so a second press keeps it as long as the first
-        if (!inner) return setNote({ says: NOTHING_INSIDE });
-        if (isClosed) openLevel(selected);
-
-        return pick(inner);
-      }
-      case 'Escape': {
-        // this one ends the pointing
-        if (props.onPoint) return;
-        if (awake) return letBoardGo();
-        if (selected === undefined && props.onCloseList)
-          return props.onCloseList();
-        const part = selected === undefined ? undefined : file.get(selected);
-
-        return pick(isPlaced(part) ? part.in : undefined);
-      }
-      default:
-    }
+  const goIn = () => {
+    if (selected === undefined) return;
+    // in a closed one nothing is seen yet, but where each stands in it is known
+    const isClosed = isLevel(file.get(selected)) && !open.has(selected);
+    const within = isClosed
+      ? drawnWith(file, new Set([ ...open, selected ]))
+      : drawn;
+    const rect = within.rects.get(selected);
+    const inner = rect && partNear(within.parts, within.rects, rect, selected);
+    // said anew each time, so a second press keeps it as long as the first
+    if (!inner)
+      return selected in props.parts && setNote({ says: NOTHING_INSIDE });
+    if (isClosed) openLevel(selected);
+    pick(inner);
+  };
+  const stepOut = () => {
+    const part = selected === undefined ? undefined : file.get(selected);
+    pick(isPlaced(part) ? part.in : undefined);
+  };
+  /** the corner of what a spot is on, now */
+  const cornerOf = (spot: CanvasSpot): Point | undefined =>
+    'part' in spot
+      ? boxOf(parts, rects, routes, seen.drawnAs(spot.part))
+      : pointOf(rects, seen, spot);
+  const point = (at: Point, spot: CanvasSpot) => {
+    const corner = cornerOf(spot) ?? at;
+    props.onPoint?.({
+      at,
+      off: { x: at.x - corner.x, y: at.y - corner.y },
+      spot,
+    });
+  };
+  const pointAtPicked = () => {
+    if (selected === undefined) return;
+    const at = boxOf(parts, rects, routes, lit ?? selected);
+    if (at) point({ x: at.x, y: at.y }, { part: selected });
+  };
+  // closed over what he picked, in another tab maybe
+  const isCovered =
+    lit !== undefined && lit !== selected && isLevel(file.get(lit));
+  useKeys('drawing', {
+    does: {
+      closeAll,
+      closeOne,
+      fit:      () => tell({ is: 'fits' }),
+      goIn,
+      letBoardGo,
+      openOver: () => lit !== undefined && openLevel(lit),
+      pan,
+      pointAtPicked,
+      stepOut,
+      wake:     () => selected !== undefined && wakeBoard(selected),
+      walk,
+      zoom,
+    },
+    is: {
+      isAwake: awake !== undefined,
+      picked:
+        selected === undefined
+          ? undefined
+          : isCovered
+            ? 'covered'
+            : kindOf(selected) === 'board'
+              ? 'board'
+              : 'part',
+    },
   });
-  useEffect(() => {
-    const listen = (event: KeyboardEvent) => handleKey(event);
-    window.addEventListener('keydown', listen);
-
-    return () => window.removeEventListener('keydown', listen);
-  }, []);
 
   // the library takes a hand that shakes by one px for a drag; its own click never comes then
   const handlePress = (event: PointerEvent) => {
     const id = idAt(event.target);
-    // a press on the drawing stops a view that travels, and no move tells of it
+    // no move tells of it
+    const shown = lookingRef.current?.shown ?? 'all';
     if (id !== ELSEWHERE) {
-      goalRef.current = undefined;
+      tell({ is: 'presses' });
       leaveLine();
     }
     // a second finger is a pinch
@@ -637,9 +461,9 @@ export const Drawing = (props: DrawingProps) => {
               event.target instanceof Element &&
               event.target.closest('.part-section > span, .part-closed') !==
                 null,
-            shown: shownRef.current,
-            x:     event.clientX,
-            y:     event.clientY,
+            shown,
+            x: event.clientX,
+            y: event.clientY,
           }
         : undefined;
   };
@@ -649,8 +473,7 @@ export const Drawing = (props: DrawingProps) => {
     if (!press || press.id === ELSEWHERE) return;
     const moved = Math.hypot(event.clientX - press.x, event.clientY - press.y);
     if (moved > CLICK_SLOP) return;
-    // a hand that shook moved the drawing by a px or two: that is no place he went to
-    shownRef.current = press.shown;
+    tell({ is: 'clicks', shown: press.shown });
     if (!props.onPoint) {
       if (awake) {
         if (press.id === awake.id) return;
@@ -669,19 +492,15 @@ export const Drawing = (props: DrawingProps) => {
 
       return pick(press.id);
     }
-    const point = flowRef.current?.screenToFlowPosition(press);
-    if (point)
-      props.onPoint({
-        at:   point,
-        spot: spotAt(rects, seen, point, press.id, press.isOnTitle),
-      });
+    const at = flowRef.current?.screenToFlowPosition(press);
+    if (at) point(at, spotAt(rects, seen, at, press.id, press.isOnTitle));
   };
   /** one notch of a wheel has a start and no move after it, a long drag has moves long after its start */
   const handleMove = (event: unknown) => {
     // a glide of ours has no event
-    if (!event) return;
-    shownRef.current = 'place';
-    goalRef.current = undefined;
+    const { goal, shown } = lookingRef.current ?? {};
+    // it comes with every frame of a pan, and says something new once
+    if (event && (goal || shown !== 'place')) tell({ is: 'moves' });
   };
   const hasLevels = useMemo(() => [ ...file.values() ].some(isLevel), [ file ]);
   /** what he will see in each once it is open */
@@ -799,6 +618,11 @@ export const Drawing = (props: DrawingProps) => {
       ];
     });
   }, [ lit, parts, routes ]);
+  const lineCorner = line && cornerOf(line.spot);
+  const lineAt = lineCorner && {
+    x: lineCorner.x + line.off.x,
+    y: lineCorner.y + line.off.y,
+  };
   const barId = awake?.id ?? selected;
   const barRect = awake?.sheet ?? rects.get(selected ?? '');
   const barJSX =
@@ -892,7 +716,6 @@ export const Drawing = (props: DrawingProps) => {
           zoomOnDoubleClick = { false }
           onInit = { (flow) => {
             flowRef.current = flow;
-            goalRef.current = undefined;
           } }
           onMove = { handleMove }
           onMoveStart = { handleMove }>
@@ -918,13 +741,15 @@ export const Drawing = (props: DrawingProps) => {
             />
           ) : null }
           { barJSX }
-          { line ? <LineHolder at = { line.at }>{ line.node }</LineHolder> : null }
+          { line ? (
+            <LineHolder at = { lineAt ?? line.at }>{ line.node }</LineHolder>
+          ) : null }
           { picture ? null : (
             <ZoomBar
               canClose = { hasLevels ? open.size > 0 : undefined }
               onCloseAll = { closeAll }
-              onFit = { () => fit() }
-              onZoom = { (isIn) => zoomBy(isIn ? ZOOM_STEP : 1 / ZOOM_STEP) }
+              onFit = { () => tell({ is: 'fits' }) }
+              onZoom = { zoom }
             />
           ) }
         </ReactFlow>
@@ -1034,26 +859,6 @@ const idAt = (target: EventTarget) => {
 /** on the zoom bar or a comment's mark, say: no press on the drawing */
 const ELSEWHERE = '';
 
-/** an arrow is as large as its way and what it joins */
-const boxOf = (
-  parts: Parts,
-  rects: ReadonlyMap<string, Rect>,
-  routes: ReadonlyMap<string, Route>,
-  id: string,
-) => {
-  const part = parts.get(id);
-  if (!part || !isArrow(part)) return rects.get(id);
-  const route = routes.get(id);
-
-  return (
-    route &&
-    boundsOf([
-      ...linesIn(route.corners),
-      ...[ part.from, part.to ].flatMap((end) => rects.get(end) ?? []),
-    ])
-  );
-};
-
 /** the view travels fast enough to be followed and never waited for */
 const glideMs = () =>
   matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
@@ -1062,9 +867,6 @@ const glideMs = () =>
 const ABOUT_PX = 336;
 const NARROW = 768;
 
-/** words of 14 px are 12 px on screen */
-const READABLE = 12 / 14;
-const ZOOM_STEP = 1.25;
 /** a press that moved this far, in screen px, is still a click */
 const CLICK_SLOP = 4;
 
@@ -1073,20 +875,10 @@ const ARROWS = 1000;
 const OVER_ARROWS = 2000;
 const OVER_ALL = 3000;
 
-const PAN_PX = 120;
 const NOTHING_INSIDE = 'nothing inside';
-const STEPS: Record<Way, readonly [number, number]> = {
-  ArrowDown:  [ 0, PAN_PX ],
-  ArrowLeft:  [ -PAN_PX, 0 ],
-  ArrowRight: [ PAN_PX, 0 ],
-  ArrowUp:    [ 0, -PAN_PX ],
-};
-const isWay = (key: string): key is Way => key in STEPS;
-
 const partIn = (spot: CanvasSpot | undefined) =>
   spot && 'part' in spot ? spot.part : undefined;
 const sectionIn = (spot: CanvasSpot) => ('part' in spot ? undefined : spot.in);
-const dotAt = ({ x, y }: Point): Rect => ({ h: 1, w: 1, x, y });
 
 /** how much a closed level holds, on its tile */
 const saysHeld = (parts: number, comments: number) =>
@@ -1137,7 +929,7 @@ type Press =
       isOnFold:  boolean;
       isOnTitle: boolean;
       /** what the view was on before it */
-      shown:     'all' | 'awake' | 'part' | 'place';
+      shown:     Shown;
       x:         number;
       y:         number;
     }
@@ -1145,27 +937,28 @@ type Press =
 
 /** what he means with a press of the comment pointer, and where that was on the canvas */
 export interface Pointed {
+  /** once what it is on is gone, the line stays there */
   at:   Point;
+  /** how far from the corner of what it is on he pressed: that may be moved while he writes */
+  off:  Point;
   spot: CanvasSpot;
 }
 
 interface DrawingProps {
   /** which of the drawings that had this name it is */
-  drawing:      number;
+  drawing:    number;
   /** more about the picked part stands over it */
-  isCovered?:   boolean;
+  isCovered?: boolean;
   /** the line he writes a new comment in */
-  line?:        (Pointed & { node: ReactNode }) | undefined;
-  name:         string;
-  /** Esc puts the list beside it away, once nothing is picked; none while it is away */
-  onCloseList?: (() => void) | undefined;
+  line?:      (Pointed & { node: ReactNode }) | undefined;
+  name:       string;
   /** the comment pointer is on: a press means a spot, and picks nothing */
-  onPoint?:     ((pointed: Pointed) => void) | undefined;
-  parts:        Readonly<Record<string, CanvasPart>>;
+  onPoint?:   ((pointed: Pointed) => void) | undefined;
+  parts:      Readonly<Record<string, CanvasPart>>;
   /** where a picture needs it: nothing but the drawing then, and it says when it is all there */
-  picture?:     PictureView | undefined;
+  picture?:   PictureView | undefined;
   /** the part the path names, which may be gone */
-  selected?:    string | undefined;
+  selected?:  string | undefined;
   /** what is said on it; a picture is free of it */
   talk?: {
     comments:    readonly CommentView[];

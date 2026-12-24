@@ -7,6 +7,8 @@ import {
   PlusIcon,
 } from 'lucide-react';
 
+import { dropFocus } from '@/nav';
+
 /** the zoom by hand, for a mouse with no wheel and for a phone; each has its key too */
 export const ZoomBar = (props: ZoomBarProps) => {
   const percent = useViewportStore(({ transform }) =>
@@ -20,7 +22,10 @@ export const ZoomBar = (props: ZoomBarProps) => {
         className = 'size-9 rounded-xl max-md:size-11'
         title = 'zoom out (-)'
         variant = 'ghost'
-        onClick = { () => props.onZoom(false) }>
+        onClick = { (event) => {
+          props.onZoom(false);
+          dropFocus(event);
+        } }>
         <MinusIcon />
       </Button>
       <span className = 'w-11 text-center text-xs text-muted-foreground tabular-nums max-[380px]:hidden'>
@@ -31,7 +36,10 @@ export const ZoomBar = (props: ZoomBarProps) => {
         className = 'size-9 rounded-xl max-md:size-11'
         title = 'zoom in (+)'
         variant = 'ghost'
-        onClick = { () => props.onZoom(true) }>
+        onClick = { (event) => {
+          props.onZoom(true);
+          dropFocus(event);
+        } }>
         <PlusIcon />
       </Button>
       <Button
@@ -39,7 +47,10 @@ export const ZoomBar = (props: ZoomBarProps) => {
         className = 'size-9 rounded-xl max-md:size-11'
         title = 'show the whole drawing (f)'
         variant = 'ghost'
-        onClick = { props.onFit }>
+        onClick = { (event) => {
+          props.onFit();
+          dropFocus(event);
+        } }>
         <MaximizeIcon />
       </Button>
       { props.canClose === undefined ? null : (
