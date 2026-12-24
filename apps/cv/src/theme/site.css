@@ -1,0 +1,105 @@
+@import '@ui/kit/globals.css';
+@import './tokens.css';
+@import './frame.css';
+@import './parts.css';
+@import './display.css';
+
+/* the page's own width decides, as on the boards. a later variant wins over an earlier one */
+@custom-variant tight {
+  @container fit (min-width: 940px) and (max-width: 1439.98px) {
+    @slot;
+  }
+  @media (height < 820px) {
+    @container fit (min-width: 1440px) {
+      @slot;
+    }
+  }
+}
+@custom-variant laptop (@container fit (min-width: 1180px) and (max-width: 1439.98px));
+@custom-variant narrow (@container fit (min-width: 940px) and (max-width: 1179.98px));
+@custom-variant column (@container fit (max-width: 939.98px));
+@custom-variant phone (@container fit (max-width: 559.98px));
+@custom-variant phone-small (@container fit (max-width: 374.98px));
+@custom-variant noscript (@media (scripting: none));
+@custom-variant tablet (@container fit (min-width: 560px) and (max-width: 939.98px));
+
+@custom-variant tablet-wide (@container fit (min-width: 740px) and (max-width: 939.98px));
+/* under 1270 px the place takes two lines and the years are a step smaller */
+@custom-variant facts-tight (@container fit (min-width: 1180px) and (max-width: 1269.98px));
+
+@layer base {
+  html {
+    background: var(--ground-low);
+    scrollbar-gutter: stable;
+    scroll-padding: 88px 0 24px;
+  }
+
+  body {
+    container: fit / inline-size;
+    min-height: 100dvh;
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(var(--ground), var(--ground-low) 900px) fixed;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    color: #fff;
+    background: var(--red);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+
+  button {
+    cursor: pointer;
+  }
+}
+
+/* less motion asked for: nothing slides, every change is instant */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition: none !important;
+  }
+}
+
+/* paper: the words alone, light and flat. the bar and the display help on a screen only */
+@media print {
+  html,
+  body,
+  .part-plate,
+  .part-status,
+  .part-address[data-look='red'] {
+    background: none;
+    box-shadow: none;
+  }
+
+  .part-frame,
+  .part-plate {
+    padding: 0;
+  }
+
+  .part-bar,
+  .part-plate::before,
+  .part-address button,
+  section:has(> .part-display) {
+    display: none;
+  }
+
+  .part-cut {
+    margin-block: 28px 4px;
+  }
+
+  .part-address[data-look='red'] a {
+    color: var(--link);
+  }
+}

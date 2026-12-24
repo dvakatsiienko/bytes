@@ -15,7 +15,7 @@
       "entry": ["script/dev.ts"]
     },
     "apps/cv": {
-      "ignoreDependencies": ["@tailwindcss/typography", "tailwind-scrollbar"]
+      "entry": ["src/app/**/route.dev.ts"]
     },
     "apps/vellum": {
       "entry": [

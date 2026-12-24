@@ -8,7 +8,7 @@ export default {
   settings: {
     ...lint.settings,
     'better-tailwindcss': {
-      entryPoint: `${ import.meta.dirname }/src/theme/init.css`,
+      entryPoint: `${ import.meta.dirname }/src/theme/site.css`,
     },
   },
 };

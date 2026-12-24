@@ -1,10 +1,11 @@
-// import { Button } from '@ui/kit/components/button';
+import { Plate } from '@/parts/Plate';
 
 export default function NotFoundPage() {
   return (
-    <section className = 'grid items-center justify-center'>
-      <h1>Not Found</h1>
-      { /* <Button variant='destructive'>Click me</Button> */ }
-    </section>
+    <Plate>
+      <main className = 'pt-[16px] pb-[56px]'>
+        <h1>No page here.</h1>
+      </main>
+    </Plate>
   );
 }

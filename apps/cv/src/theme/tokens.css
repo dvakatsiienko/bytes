@@ -1,0 +1,236 @@
+/* the plate's materials, light then dark. every colour of the site is named here once */
+:root {
+  color-scheme: light;
+
+  --ground: #e4e3df;
+  --ground-low: #d9d7d2;
+  --plate: #fcfcfa;
+  --plate-low: #f3f2ef;
+  --ink: #17171a;
+  --quiet: #67656a;
+  --slash: #8a877f;
+  --faint: #8b8880;
+  --split: #d5d2cb;
+  --groove: linear-gradient(#c6c3bb 50%, #fff 50%);
+  --tint: rgba(40, 37, 28, 0.07);
+
+  --red: #e5372b;
+  --link: #c9251a;
+  --link-hover: #17171a;
+  --address-hover: #d42a1e;
+  --copied: #3f8a3a;
+  --refused: #c2281c;
+
+  --plate-edge:
+    inset 0 1px 0 #fff, inset 0 -1px 0 #fff, 0 0 0 1px #cbc8c0,
+    0 6px 0 0 #c9c6be, 0 6px 0 1px #9d9a92,
+    0 10px 10px -3px rgba(40, 37, 28, 0.32),
+    0 28px 28px -20px rgba(40, 37, 28, 0.3);
+  --bar-edge: inset 0 1px 0 #fff, 0 0 0 1px #cbc8c0;
+
+  --key: linear-gradient(#eeede9, #fcfcfa 82%);
+  --key-hover: linear-gradient(#f6f5f2, #fff 82%);
+  --key-up:
+    inset 0 1px 0 #fff, inset 0 -1px 0 #fff, 0 0 0 1px #d4d1ca,
+    0 3px 0 0 #cfccc4, 0 3px 0 1px #aeaba2, 0 6px 6px -2px rgba(40, 37, 28, 0.3);
+  --key-down:
+    inset 0 1px 0 #fff, inset 0 -1px 0 #fff, 0 0 0 1px #c3c0b8, 0 0 0 0 #cfccc4,
+    0 0 0 1px #aeaba2, 0 1px 1px rgba(40, 37, 28, 0.2);
+
+  --open-ink: #f4f3ee;
+  --open: linear-gradient(#26272a, #37383c 82%);
+  --open-hover: linear-gradient(#303135, #424347 82%);
+  --open-up:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.07), 0 0 0 1px #131315,
+    0 3px 0 0 #0d0d0e, 0 3px 0 1px #000, 0 6px 6px -2px rgba(20, 18, 14, 0.45);
+  --open-down:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 0 1px #000, 0 0 0 0 #000,
+    0 0 0 1px #000, 0 1px 1px rgba(20, 18, 14, 0.3);
+
+  --slot-ink: #615f64;
+  --slot: linear-gradient(#e5e3dd, #eeece7);
+  --slot-in:
+    inset 0 1px 0 rgba(40, 37, 28, 0.28),
+    inset 0 2px 3px rgba(40, 37, 28, 0.09),
+    inset 0 0 0 1px rgba(40, 37, 28, 0.05), 0 1px 0 #fff;
+
+  --cap-ink: #5f5d62;
+  --cap: linear-gradient(#fff, #f4f3f0);
+  --cap-up: inset 0 1px 0 #fff, 0 0 0 1px #cbc8c0, 0 1.5px 0 1px #a9a69e;
+  --cap-down: inset 0 1px 0 #fff, 0 0 0 1px #b9b6ad, 0 0 0 1px #a9a69e;
+  --cap-held: linear-gradient(#efeeea, #f8f7f4);
+  --cap-held-in: inset 0 1px 1.5px rgba(40, 37, 28, 0.2), 0 0 0 1px #b9b6ad;
+  --cap-held-ink: #d0271b;
+
+  --lamp-off: #c6c3bb;
+  --lamp-off-press: #a9a59b;
+  --lamp-off-in: inset 0 1px 1px rgba(40, 37, 28, 0.32), 0 1px 0 #fff;
+
+  --status: linear-gradient(#fff, #f7f6f3);
+  --status-up:
+    inset 0 1px 0 #fff, 0 0 0 1px #d9d6cf, 0 1px 0 1px #b9b6ad,
+    0 3px 3px -1px rgba(40, 37, 28, 0.16);
+
+  --switch: linear-gradient(#cfccc4, #dedbd4);
+  --switch-in:
+    inset 0 1px 0 rgba(40, 37, 28, 0.34), inset 0 2px 3px rgba(40, 37, 28, 0.2),
+    inset 0 0 0 1px rgba(40, 37, 28, 0.08), 0 1px 0 #fff;
+  --knob: linear-gradient(#efeeea, #fff);
+  --knob-ink: #5f5d62;
+  --knob-up:
+    inset 0 1px 0 #fff, 0 0 0 1px rgba(40, 37, 28, 0.14),
+    0 2px 0 -0.5px #a9a69e, 0 3px 3px rgba(40, 37, 28, 0.3);
+
+  --email-up:
+    inset 0 1px 0 #f7806f, 0 0 0 1px #b0190e, 0 3px 0 0 #a3160c,
+    0 3px 0 1px #7f0f07, 0 6px 6px -2px rgba(110, 20, 10, 0.45);
+  --email-down:
+    inset 0 1px 0 #f7806f, 0 0 0 1px #b0190e, 0 0 0 0 #a3160c,
+    0 0 0 1px #7f0f07, 0 1px 1px rgba(110, 20, 10, 0.3);
+
+  --display: linear-gradient(#3b3c40, #1d1e20 38%, #161719);
+  --display-up:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05), 0 0 0 1px #0c0c0d,
+    0 2px 0 1px #050506, 0 7px 8px -3px rgba(20, 18, 14, 0.42);
+
+  --year: #17171a;
+  --year-between: #5d5f57;
+}
+
+/* paper is light, whatever the screen shows */
+@media screen {
+  :root.dark {
+    color-scheme: dark;
+
+    --ground: #1b1b1d;
+    --ground-low: #131314;
+    --plate: #2e2e32;
+    --plate-low: #252528;
+    --ink: #f1f0ec;
+    --quiet: #a5a3a8;
+    --slash: #807e86;
+    --faint: #8b8990;
+    --split: #3b3b40;
+    --groove: linear-gradient(#141415 50%, #3f3f44 50%);
+    --tint: rgba(255, 255, 255, 0.09);
+
+    --link: #ff6a59;
+    --link-hover: #f1f0ec;
+    --address-hover: #ff6a59;
+    --copied: #86c47f;
+    --refused: #ff6a59;
+
+    --plate-edge:
+      inset 0 1px 0 rgba(255, 255, 255, 0.17),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.05), 0 0 0 1px #0c0c0d,
+      0 6px 0 0 #1a1a1c, 0 6px 0 1px #060607,
+      0 10px 10px -3px rgba(0, 0, 0, 0.5), 0 28px 28px -20px rgba(0, 0, 0, 0.6);
+    --bar-edge: inset 0 1px 0 rgba(255, 255, 255, 0.17), 0 0 0 1px #0c0c0d;
+
+    --key: linear-gradient(#343438, #404045 82%);
+    --key-hover: linear-gradient(#3e3e43, #4b4b51 82%);
+    --key-up:
+      inset 0 1px 0 rgba(255, 255, 255, 0.2),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.07), 0 0 0 1px #151517,
+      0 3px 0 0 #1c1c1e, 0 3px 0 1px #09090a, 0 6px 6px -2px rgba(0, 0, 0, 0.5);
+    --key-down:
+      inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 0 1px #09090a,
+      0 0 0 0 #1c1c1e, 0 0 0 1px #09090a, 0 1px 1px rgba(0, 0, 0, 0.4);
+
+    --open-ink: #17171a;
+    --open: linear-gradient(#dfddd8, #f3f2ef 82%);
+    --open-hover: linear-gradient(#ebe9e5, #fff 82%);
+    --open-up:
+      inset 0 1px 0 #fff, 0 0 0 1px #151517, 0 3px 0 0 #a3a098,
+      0 3px 0 1px #09090a, 0 6px 6px -2px rgba(0, 0, 0, 0.5);
+    --open-down:
+      inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 0 1px #09090a,
+      0 0 0 0 #1c1c1e, 0 0 0 1px #09090a, 0 1px 1px rgba(0, 0, 0, 0.4);
+
+    --slot-ink: #a5a3a8;
+    --slot: linear-gradient(#19191b, #202023);
+    --slot-in:
+      inset 0 1px 0 #000, inset 0 2px 3px rgba(0, 0, 0, 0.35),
+      0 1px 0 rgba(255, 255, 255, 0.13);
+
+    --cap-ink: #dedce0;
+    --cap: linear-gradient(#55555b, #4a4a50);
+    --cap-up:
+      inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 0 1px #1b1b1d,
+      0 1.5px 0 1px #0c0c0d;
+    --cap-down:
+      inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 0 1px #1b1b1d,
+      0 0 0 1px #0c0c0d;
+    --cap-held: linear-gradient(#1d1d1f, #27272a);
+    --cap-held-in:
+      inset 0 1px 1.5px rgba(0, 0, 0, 0.6), 0 0 0 1px #0c0c0d,
+      0 1px 0 1px rgba(255, 255, 255, 0.07);
+    --cap-held-ink: #ff6a59;
+
+    --lamp-off: #5b5b61;
+    --lamp-off-press: #8b8990;
+    --lamp-off-in:
+      inset 0 1px 1px rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.09);
+
+    --status: linear-gradient(#3a3a3e, #333337);
+    --status-up:
+      inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 0 0 1px #18181a,
+      0 1px 0 1px #0b0b0c, 0 3px 3px -1px rgba(0, 0, 0, 0.4);
+
+    --switch: linear-gradient(#0e0e0f, #1a1a1c);
+    --switch-in:
+      inset 0 1px 0 #000, inset 0 2px 3px rgba(0, 0, 0, 0.5),
+      0 1px 0 rgba(255, 255, 255, 0.12);
+    --knob: linear-gradient(#cfcdc7, #e9e7e2);
+    --knob-ink: #4b494e;
+    --knob-up:
+      inset 0 1px 0 #fff, 0 0 0 1px rgba(0, 0, 0, 0.4), 0 2px 0 -0.5px #7c7972,
+      0 3px 3px rgba(0, 0, 0, 0.5);
+
+    --email-up:
+      inset 0 1px 0 #f7806f, 0 0 0 1px #5d0a04, 0 3px 0 0 #97140b,
+      0 3px 0 1px #3d0502, 0 6px 6px -2px rgba(0, 0, 0, 0.55);
+    --email-down:
+      inset 0 1px 0 #f7806f, 0 0 0 1px #5d0a04, 0 0 0 0 #97140b,
+      0 0 0 1px #3d0502, 0 1px 1px rgba(0, 0, 0, 0.4);
+
+    --display: linear-gradient(#515156, #313135 38%, #29292c);
+    --display-up:
+      inset 0 1px 0 rgba(255, 255, 255, 0.3),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.05), 0 0 0 1px #0a0a0b,
+      0 2px 0 1px #050506, 0 7px 8px -3px rgba(0, 0, 0, 0.5);
+
+    --year: #f1f0ec;
+    --year-between: #8b8990;
+  }
+}
+
+/* the display is dark in both themes */
+:root {
+  --glass: linear-gradient(#0c0c0e, #121214);
+  --glass-ink: #f4f3ee;
+  --glass-line: #d6d6d9;
+  --glass-quiet: #a6a6ad;
+  --glass-language: #86c47f;
+  --glass-ui: #89b1fa;
+  --glass-other: #9a9aa2;
+  --needle: #ff4433;
+
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.15' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .18 0 0 0 0 .14 0 0 0 .9 -.4'/%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23g)' opacity='.22'/%3E%3C/svg%3E");
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-quiet: var(--quiet);
+  --color-slash: var(--slash);
+  --color-split: var(--split);
+  --color-red: var(--red);
+  --color-link: var(--link);
+  --color-link-hover: var(--link-hover);
+  --color-glass-ink: var(--glass-ink);
+  --color-glass-line: var(--glass-line);
+  --color-glass-quiet: var(--glass-quiet);
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+}

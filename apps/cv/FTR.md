@@ -5,42 +5,45 @@
 - makes: lines name what a feature leaves behind — a file, a take, a clipboard item
 - decision: lines record a choice and its reason
 
-📌 basic shape on purpose: the redesign rewrites this map.
+📌 the site is being built anew from the sealed boards (BYT-36); a 🧭 line is a coming slice.
 
-## every page — the browser frame
+## every page — the plate and its bar
 
-- ⬜ the browser frame holds every page
-  - when anyone opens any route
-  - then the page sits inside a window with three dots, a «cv · cover» tab bar and a theme toggle, and scrolls inside that window
-- ⬜ the «cv · cover» tabs mark the open page
-  - when the visitor clicks «cover»
-  - then `/cover` opens and «cover» is the highlighted tab
-- ⬜ theme: light, dark, system
-  - when the visitor clicks the moon in the header
-  - then the site turns dark and stays dark on the next visit
+- ✅ one plate holds every page, and one bar over them
+  - given any width from 360 px up, light or dark, then nothing is cut and nothing scrolls sideways
+  - given a page longer than the window, when the visitor scrolls, then the bar stays, lower and with round corners, and no line of the page moves by itself
+- ✅ the page keys: «Cover» and «CV»
+  - then the key of the open page is down and its number is red; on one column it is a light
+- ✅ theme: the system's on a first visit, then the visitor's own
+  - when the visitor presses the switch, then the site changes at once and opens so the next time, with no flash of the other theme
+- 🧭 «Get the PDF» gives the CV as two A4 pages
+- 🧭 the hotkeys, and the list that switches them off
 
-## / — cv
+## / — the cover
 
-- ⬜ the «brief» block
-  - then it lists name, email, location, links (full cv, github, linkedin, telegram), role and languages, with the photo on the right from the `sm` width up
-- ⬜ «tools I use»
-  - then eleven groups show their tools as icon chips: core, style, state, network, components, UX · motion, auth, db, AI, bundlers, LLM
-- ⬜ «portfolio»
-  - then each job shows its dates, employer link, role and a short story, newest first
+- ✅ who he is in one screen
+  - given a window of 1280 × 720 or larger, then the name, the role, the status, Me, Mission, the display, the years and the addresses all show without a scroll
+- ✅ the display shows four apps, one at a time
+  - when the visitor presses a name on the ruler or an arrow key under the glass
+  - then the needle stands at that app, its track is brighter, and its name, line and tools show
+  - given an app with no public page, then «Private» stands cut into the plate in the place of «Open»
+  - given no javascript, then the arrow keys are not drawn
+  - decision: speak is first (dima, 23 Dec)
+- ✅ the years count themselves
+  - then a year with a tool counts only once it has fully passed, by Kyiv's day, and the place says UTC+2 in winter and UTC+3 in summer
+  - decision: full years only (dima, 23 Dec)
+- ✅ an address opens on a press and copies by its small button
+  - makes: the address on the clipboard
+  - given the browser copied, then a tick shows for 1.8 s; given it refused, then a cross for 4 s and the address is selected
+- ✅ the printed cover is light and flat, with no bar and no display
 
-## /cover — cover
+## /cv — the CV
 
-- ⬜ the cover letter counts its years
-  - when anyone opens `/cover`
-  - then the years of experience (total, react, next.js, typescript, tailwind) count the full years since each start date in dima's career note, refreshed daily
-- ⬜ «see more tools I use» jumps to the tools
-  - when the visitor clicks the link
-  - then `/` opens scrolled to «tools I use»
-- ⬜ the contact line links email, linkedin, telegram and the full cv
+- 🧭 the whole CV, from the same content file
 
-## every route — not found
+## any other address
 
-- ⬜ an unknown path shows «Not Found» inside the frame
+- 🧭 the page that says nothing is here
 
 ## scripts
 
