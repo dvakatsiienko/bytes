@@ -146,12 +146,13 @@ const STATES: Record<
 };
 
 const pressOf = (said: string, more: Partial<Press> = {}): Press => ({
-  hasAlt:     said.startsWith('⌥'),
-  hasCommand: said.startsWith('⌘'),
-  hasShift:   said.startsWith('⇧'),
-  isAgain:    false,
-  key:        said.replace(/^[⇧⌘⌥]/u, ''),
-  on:         'page',
+  hasAlt:      said.startsWith('⌥'),
+  hasCommand:  said.startsWith('⌘'),
+  hasShift:    said.startsWith('⇧'),
+  isAgain:     false,
+  isUnderHint: false,
+  key:         said.replace(/^[⇧⌘⌥]/u, ''),
+  on:          'page',
   ...more,
 });
 const says = (press: Press, now: Now) => {
@@ -189,6 +190,14 @@ describe('who has which key on a drawing', () => {
       j:      '·',
       k:      '·',
       p:      '·',
+    });
+  });
+
+  it('Esc puts a link’s hint away, and nothing under it', () => {
+    expect(rowOf(QUESTION, { isUnderHint: true })).toEqual({
+      ...BARE,
+      ...ANSWERS,
+      Escape: '·',
     });
   });
 

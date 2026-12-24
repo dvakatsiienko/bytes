@@ -467,7 +467,113 @@ const moves = async () => {
     byKeys,
   );
 
-  await open(`/${ farBox }`);
+  await open('/b1');
+  const said = await key('Enter');
+  press(placeOf(`.drawing [href$="/comment/${ number }"]`));
+  const went = await settled();
+  check(
+    '«nothing inside» goes as he opens a comment by its mark too',
+    said.note.includes('nothing inside') &&
+      went.path === `/comment/${ number }` &&
+      went.note === '',
+    said,
+    went,
+  );
+
+  const numberOf = async (id, words) => {
+    await call('/map/comments', {
+      by:     'codie',
+      writes: [{ id, kind: 'open', ...words }],
+    });
+
+    return (await comments()).find((one) =>
+      JSON.stringify(one.words).includes(words.text),
+    ).number;
+  };
+  const desk = await numberOf('desk', {
+    spot: { at: [ -420, 380 ] },
+    text: 'on the empty desk',
+  });
+  await open('/comments');
+  press(placeOf(`[data-list] [href$="/comment/${ desk }"]`));
+  const onDesk = await settled();
+  const [ markX, markY ] = placeOf(`.drawing [href$="/comment/${ desk }"]`);
+  check(
+    'a comment on the empty desk beside the drawing, pressed in the list, comes into the window',
+    onDesk.path === `/comment/${ desk }` &&
+      markX > 0 &&
+      markX < 1440 &&
+      markY > 0 &&
+      markY < 900,
+    [ markX, markY ],
+    onDesk,
+  );
+
+  const linked = await numberOf('link', {
+    spot: { part: 'b2' },
+    text: 'look at https://example.com/a/long/way/to/somewhere.html',
+  });
+  await open(`/comment/${ linked }`);
+  const hasHint = () =>
+    js(() => document.querySelector('[data-slot=tooltip-content]') !== null);
+  ab(
+    'mouse',
+    'move',
+    ...placeOf('[data-list] a[target=_blank]').map((one) =>
+      String(Math.round(one)),
+    ),
+  );
+  const hinted = await until(hasHint, Boolean);
+  const unhinted = await key('Escape');
+  check(
+    'Esc with a link’s hint open puts the hint away, and the comment stays',
+    hinted &&
+      !hasHint() &&
+      unhinted.path === `/comment/${ linked }` &&
+      unhinted.list,
+    hinted,
+    unhinted,
+  );
+
+  await call('/map/edit', { does: 'delete', id: 'no-far', part: farBox });
+  await open('');
+  press(placeOf(partOf('s1')));
+  await settled();
+  press(placeOf(partOf('d1')));
+  await settled();
+  await key('Enter');
+  await until(look, (is) => is.isAwake);
+  await rest(600);
+
+  // out, until the board leaves the fold free
+  const isFoldFree = () =>
+    js(() => {
+      const fold = document.querySelector('[data-fold]');
+      const { height, width, x, y } = fold.getBoundingClientRect();
+
+      return fold.contains(
+        document.elementFromPoint(x + width / 2, y + height / 2),
+      );
+    });
+
+  for (let tries = 0; tries < 12 && !isFoldFree(); tries += 1) {
+    press(placeOf('[aria-label^="zoom out"]'));
+    await settled();
+  }
+  const awake = look();
+  press(placeOf('[data-fold]'));
+  const folded = await settled();
+  check(
+    'the last open level closed by its fold while a board runs: the board stops, and what he picked stays picked',
+    awake.isAwake &&
+      awake.path === '/d1' &&
+      !folded.isAwake &&
+      folded.path === '/d1',
+    awake,
+    folded,
+  );
+
+  await open('/b2');
   await key('+');
   rmSync(join(root, 'frame/vellum/map.canvas.json'));
   await call('', {
