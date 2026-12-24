@@ -83,7 +83,9 @@ const tool: Taker = ({ isAgain, key }, { tools }) => {
   if (!tools?.tool) return undefined;
   if (key === 'Escape') return [ 'tools', 'drop' ];
 
-  return key === 'Enter' && !isAgain ? [ 'tools', 'place' ] : undefined;
+  if (key !== 'Enter') return undefined;
+
+  return isAgain ? 'its own' : [ 'tools', 'place' ];
 };
 
 /** each tool by its letter */

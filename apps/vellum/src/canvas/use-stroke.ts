@@ -34,7 +34,7 @@ export const useStroke = (
     begin: (
       event: PointerEvent,
       kind: Tool,
-      sectionAt: (at: Point) => string | undefined,
+      sectionAt: (at: Point) => Pick<Stroke, 'corner' | 'in'>,
     ) => {
       const at = pointOf(event);
       const [ from, beside ] = [ toCanvas(at), toCanvas({ x: at.x + 1, y: at.y }) ];
@@ -42,7 +42,7 @@ export const useStroke = (
         setStroke({
           at,
           from,
-          in: sectionAt(from),
+          ...sectionAt(from),
           kind,
           px: beside.x - from.x,
         });
@@ -80,14 +80,16 @@ const pointOf = (event: PointerEvent): Point => ({
 
 export interface Stroke {
   /** the press, in the window */
-  at:   Point;
+  at:      Point;
+  /** the corner of the section he began in, then: it may go elsewhere under his pen */
+  corner?: Point | undefined;
   /** and on the canvas */
-  from: Point;
+  from:    Point;
   /** the section he began in */
-  in:   string | undefined;
-  kind: Tool;
+  in?:     string | undefined;
+  kind:    Tool;
   /** a px of the screen, on the canvas */
-  px:   number;
+  px:      number;
   /** where his mouse is by now; none while it only shook */
-  to?:  Point | undefined;
+  to?:     Point | undefined;
 }

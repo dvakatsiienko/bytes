@@ -28,7 +28,7 @@ import { goneWith } from './part-line.ts';
 import { closedSize, sizeFor, titleSize } from './part-size.ts';
 import type { Shapes } from './part-size.ts';
 import { MARGIN, TITLE } from './place-parts.ts';
-import { resizeTo } from './resize.ts';
+import { resizeTo, sizeWithWords } from './resize.ts';
 import { spotFor, tidyParts, tooLong } from './tidy.ts';
 
 /**
@@ -102,9 +102,16 @@ const applyOne = (
         isPlaced(part) &&
         sizeFor('board', { board, text: String(next.text ?? '') }, shapes);
 
+      const grown =
+        edit.was !== undefined && 'text' in set && !('size' in set)
+          ? sizeWithWords(canvas, id, part, String(next.text ?? ''))
+          : undefined;
+
       const made = putPart(canvas, id, {
         ...next,
         ...(sized && 'size' in sized ? { size: sized.size } : {}),
+        // words he typed over others: the part grows from the size it has here, whoever gave it that
+        ...(grown && { size: grown }),
         ...('level' in set &&
         (next.level === true) !== isLevel(part) &&
         !('size' in set) &&

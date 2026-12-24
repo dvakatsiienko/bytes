@@ -28,7 +28,7 @@ export const useDrawArrow = (given: Given) => {
       given.onArrow({ from, to });
   };
   const shown = useMemo((): DrawnArrow | undefined => {
-    if (stroke?.to) {
+    if (stroke?.kind === 'arrow' && stroke.to) {
       const from = endAt(drawn, stroke.from, NEAR_PX * stroke.px);
       if (from === undefined) return undefined;
       const to = endAt(drawn, stroke.to, NEAR_PX * stroke.px, from);

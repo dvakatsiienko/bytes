@@ -1,15 +1,18 @@
 import { goneWith, MOST_PARTS } from '../../layout/index.ts';
 import type { Stop } from '../../layout/index.ts';
 import { isLevel, isPlaced, kindOf } from '../../wire/index.ts';
-import type { Held } from '@/canvas/hand.ts';
 import type { Parts } from '@/canvas/place.ts';
 
 /** what is said over the drawing of what his hand did, or could not */
 
 export const titleOf = (file: Parts, id: string) => file.get(id)?.text || id;
 /** he may put as much into a level as he likes, and hears when it is more than a look takes in */
-export const fullIn = (file: Parts, { id, in: level }: Held) => {
-  if (level === null || !isLevel(file.get(level))) return undefined;
+export const fullIn = (
+  file: Parts,
+  { id, in: level }: { id?: string; in: string | null | undefined },
+) => {
+  if (level === null || level === undefined || !isLevel(file.get(level)))
+    return undefined;
   const others = [ ...file ].filter(
     ([ one, part ]) => one !== id && isPlaced(part) && part.in === level,
   ).length;

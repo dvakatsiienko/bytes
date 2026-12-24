@@ -50,7 +50,7 @@ export { boardsNamedIn, marksIn } from './parts-file.ts';
 export { onGrid } from './place-parts.ts';
 export { readOrder } from './reading-order.ts';
 export { spotOf, tidyParts } from './tidy.ts';
-export { resizeTo } from './resize.ts';
+export { resizeTo, sizeWithWords } from './resize.ts';
 export type { Stop } from './resize.ts';
 export { linesIn, routesAfter, routesOf, titleOf } from './routes.ts';
 export type { Route } from './routes.ts';

@@ -254,6 +254,104 @@ const strays = async () => {
     told,
   });
 
+  // a box is no arrow, whatever it is drawn over
+  await tap('r');
+  const [ you, ok ] = [ 'where you are now', 'it goes well' ].map(
+    (words) => now.parts[ id(words) ],
+  );
+  await hand.down([ you[ 0 ] + 20, you[ 1 ] + 10 ]);
+  await hand.go([ ok[ 0 ] + 20, ok[ 1 ] + 20 ]);
+  const isArrowSeen = await hand.js(
+    () =>
+      document.querySelector('[data-drawn-arrow], [data-arrow-end]') !== null,
+  );
+  await tap('Escape');
+  await hand.up();
+  await isSame(
+    'a box drawn from over one part to over another shows no arrow',
+    {
+      miss: isArrowSeen,
+    },
+  );
+  await tap('Escape');
+
+  // two quick presses on a closed level open it, and mean nothing that comes under the mouse then
+  const closed = (await settled()).parts[ id('the store') ];
+  const at = [ closed[ 0 ] + 90, closed[ 1 ] + closed[ 3 ] - 8 ];
+  await hand.down(at);
+  await hand.up();
+  await rest(120);
+  await hand.down(at, 2);
+  await hand.up(2);
+  await rest(300);
+  const [ opened, isLined ] = [
+    await look(),
+    await hand.js(() => document.querySelector('[data-typed]') !== null),
+  ];
+  check(
+    'a double press on a closed level opens it, and no line in it',
+    id('number one') in opened.parts && !isLined,
+    { isLined, parts: Object.keys(opened.parts), path: opened.path },
+  );
+  await tap('x');
+  await settled();
+
+  await open();
+  // as his keys lead there: a link to a level opens it
+  await hand.js(
+    (path) => {
+      history.replaceState({ isLed: true }, '', path);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    },
+    `/canvas/map/${ id('the store') }`,
+  );
+  const shut = await settled();
+  await tap('a');
+  await hand.key('keyDown', 'Enter');
+  await hand.key('keyDown', 'Enter', 0, { autoRepeat: true });
+  await hand.key('keyDown', 'Enter', 0, { autoRepeat: true });
+  await hand.key('keyUp', 'Enter');
+  await rest(300);
+  const isShut = !(id('number one') in (await look()).parts);
+  const wasShut = !(id('number one') in shut.parts);
+  await isSame('Enter held on a closed level with the arrow on begins one', {
+    isOn: await isOn(),
+    isShut,
+    wasShut,
+    miss: !wasShut || !isShut || (await isOn()) !== 'arrow',
+  });
+  await tap('Escape');
+  await tap('Escape');
+
+  // an agent moves the section he draws in: the shape goes along
+  await open();
+  await tap('r');
+  const home = (await settled()).parts[ id('the shop') ];
+  const start = [ home[ 0 ] + 8, home[ 1 ] + home[ 3 ] - 8 ];
+  await hand.down(start);
+  await hand.go([ start[ 0 ] + 60, start[ 1 ] + 40 ]);
+  const { at: stood } = (await filed())[ id('the shop') ];
+  const went = await edit({
+    at:   [ stood[ 0 ] - 400, stood[ 1 ] + 300 ],
+    does: 'move',
+    part: id('the shop'),
+  });
+  await rest(400);
+  await hand.up();
+  await say('along');
+  await settled();
+  const along = Object.values(await filed()).find(
+    ({ text }) => text === 'along',
+  );
+  check(
+    'an agent moves the section he draws in: the shape is still in it',
+    went.is === 'saved' && along?.in === id('the shop'),
+    { along, stood, went },
+  );
+  await tap('z', COMMAND);
+  await settled();
+  await tap('r');
+
   // the section he draws in goes away under his pen
   const shop = (await settled()).parts[ id('the shop') ];
   const spot = [ shop[ 0 ] + 8, shop[ 1 ] + shop[ 3 ] - 8 ];
@@ -383,6 +481,13 @@ const over = async () => {
 };
 
 const looks = async () => {
+  // a card beside the picked part, which lies low in a narrow window
+  await edit({
+    does: 'change',
+    part: id('where you are now'),
+    set:  { description: 'what it is for, in some words. '.repeat(12) },
+  });
+
   for (const scheme of [ 'light', 'dark' ])
     for (const wide of [ 1440, 900, 700, 390 ]) {
       ab('set', 'viewport', String(wide), '900');
@@ -466,7 +571,17 @@ const looks = async () => {
                 it.bottom > at.top + 1
               );
             })
-            .map((one) => one.className),
+            .map((one) =>
+              one.matches('[data-about], [data-about] *')
+                ? 'data-about'
+                : one.className,
+            ),
+          // what a press there would hit
+          isFree: [ ...bar.querySelectorAll('button') ].every((one) => {
+            const { left, top } = rectOf(one);
+
+            return one.contains(document.elementFromPoint(left + 9, top + 9));
+          }),
           names: [ ...bar.querySelectorAll('button') ].map((one) => [
             one.getAttribute('aria-label'),
             one.tabIndex,
@@ -478,7 +593,8 @@ const looks = async () => {
         `${ scheme }, ${ wide } px: the tools lie in the window and over nothing, each with a name, a stop and a contrast of 4.5`,
         seen.at.left >= 0 &&
           seen.at.right <= wide &&
-          seen.covered.length === 0 &&
+          seen.isFree &&
+          seen.covered.every((one) => one.includes('data-about')) &&
           seen.wide <= wide &&
           seen.names.length >= 6 &&
           seen.contrast >= 4.5 &&

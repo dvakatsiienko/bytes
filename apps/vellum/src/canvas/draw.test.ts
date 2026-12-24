@@ -120,4 +120,40 @@ describe('a shape under his pen', () => {
     ).toEqual([]);
     expect(shape.in).toBeUndefined();
   });
+
+  it('beside a large open level, where all is seen larger, keeps to the grid in the file and by keys stands on nothing', () => {
+    const large = new Map(file)
+      .set('b1', box([ 40, 80 ], [ 2400, 1600 ], { in: 's2' }))
+      .set('b2', box([ 900, 0 ], [ 120, 52 ]))
+      .set('b5', box([ 0, 700 ], [ 240, 120 ]))
+      .set('b6', box([ 0, 1100 ], [ 240, 120 ]));
+    const open = new Set([ 's2' ]);
+    const drawn = drawnWith(large, open);
+    expect(drawn.seen.times).toBeGreaterThan(1);
+    const under = drawn.rects.get('b6') ?? { h: 0, w: 0, x: 0, y: 0 };
+    const sight = {
+      h: 1200,
+      w: 1600,
+      x: under.x + under.w / 2 - 800,
+      y: under.y + under.h / 2 - 600,
+    };
+
+    for (const id of [ 'b7', 't1', 'c1' ]) {
+      const from = freeSpot(drawn, id, sight);
+      const shape = shapeIn(drawn, large, open, { from, id });
+      if (!shape || shape.closed !== undefined) throw new Error('no shape');
+      const { rect } = shape;
+      expect(shape.size.map((side) => side % 4)).toEqual([ 0, 0 ]);
+      expect(
+        [ ...drawn.rects ].flatMap(([ one, on ]) =>
+          rect.x < on.x + on.w &&
+          on.x < rect.x + rect.w &&
+          rect.y < on.y + on.h &&
+          on.y < rect.y + rect.h
+            ? [ one ]
+            : [],
+        ),
+      ).toEqual([]);
+    }
+  });
 });

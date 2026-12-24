@@ -2,11 +2,10 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 
 import {
   applyEdit,
-  closedSize,
   landingOf,
   nextId,
   onGrid,
-  resizeTo,
+  sizeWithWords,
 } from '../../layout/index.ts';
 import type { Highest, Hold, Route } from '../../layout/index.ts';
 import {
@@ -121,30 +120,25 @@ export const usePartLine = (given: Given) => {
     // nobody would find a text with no words again
     if (text === '' && kindOf(id) === 'text')
       return given.onEmptied(id, part.text ?? '');
-    const size = sizeWith(file, id, part, text);
-    const set = {
-      text: text === '' && isArrow(part) ? null : text,
-      ...(size && { size }),
-    };
+    const size = sizeWithWords(file, id, part, text);
+    const set = { text: text === '' && isArrow(part) ? null : text };
+    const was = part.text ?? '';
     if (openIds && size) {
       const then = applyEdit(
         new Map(file),
-        { by: DIMA, does: 'change', id: 'his', part: id, set },
+        { by: DIMA, does: 'change', id: 'his', part: id, set, was },
         {},
       );
       if ('canvas' in then)
         given.setStill({ hold: drawn.seen.after(then.canvas).hold(), openIds });
     }
-    editDrawing(
-      name,
-      { does: 'change', part: id, set, was: part.text ?? '' },
-      { id: key },
-    );
+    editDrawing(name, { does: 'change', part: id, set, was }, { id: key });
   };
 
-  const end = () => {
-    const { text, to } = writing.now() ?? {};
-    if (to?.is === 'old' && text !== to.was)
+  /** he said what becomes of them: the refused ones they were built on are done with too, and only then */
+  const settle = () => {
+    const { to } = writing.now() ?? {};
+    if (to?.is === 'old')
       for (const press of refusedBefore(
         outboxNow().presses,
         canvasHome(name),
@@ -175,8 +169,9 @@ export const usePartLine = (given: Given) => {
       const part = file.get(to.part);
       if (askOf(typed, file)) return;
       if (part && text !== (part.text ?? '')) saveOld(to.part, part, text, key);
+      settle();
     }
-    end();
+    writing.end();
     if (isByKey) given.toDesk();
   };
   const ask = draft && askOf(draft, file);
@@ -241,7 +236,7 @@ export const usePartLine = (given: Given) => {
             ? {
                 drop:   'let them go',
                 keep:   'put them into a new one',
-                onDrop: end,
+                onDrop: settle,
                 onKeep: () => {
                   const { key, text, to } = draft;
                   const kind = to.is === 'old' ? kindOf(to.part) : 'arrow';
@@ -255,7 +250,7 @@ export const usePartLine = (given: Given) => {
                     rect,
                     true,
                   );
-                  end();
+                  settle();
                   given.toDesk();
                 },
                 says:
@@ -267,13 +262,13 @@ export const usePartLine = (given: Given) => {
               ? {
                   drop:   'take those',
                   keep:   'keep mine',
-                  onDrop: end,
+                  onDrop: settle,
                   onKeep: () => {
                     const { key, text, to } = draft;
                     const part = partOf(draft, file);
                     if (to.is !== 'old' || !part) return;
                     saveOld(to.part, part, text.trimEnd(), key);
-                    end();
+                    settle();
                     given.toDesk();
                   },
                   says: `its words were changed while you typed: «${ partOf(draft, file)?.text ?? '' }»`,
@@ -282,7 +277,7 @@ export const usePartLine = (given: Given) => {
                 ? {
                     drop:   'let them go',
                     keep:   'try again',
-                    onDrop: end,
+                    onDrop: settle,
                     onKeep: () => {
                       writing.change({ refused: undefined });
                       leave(true);
@@ -402,7 +397,7 @@ const seenOf = (
     (kindOf(to.part) === 'section' && !isLevel(part))
   )
     return { ...rect, h: Math.min(rect.h, TITLE_H) };
-  const [ w, h ] = sizeWith(file, to.part, part, text) ?? part.size;
+  const [ w, h ] = sizeWithWords(file, to.part, part, text) ?? part.size;
 
   return {
     ...rect,
@@ -424,24 +419,6 @@ const onArrow = (route: Route | undefined, text: string): Rect | undefined => {
 };
 const TITLE_H = 40;
 const CLOSED_H = 72;
-
-/** the size it needs with these words; none where it has it */
-const sizeWith = (
-  file: Parts,
-  id: string,
-  part: CanvasPart,
-  text: string,
-): Pair | undefined => {
-  if (!isPlaced(part) || 'board' in part) return undefined;
-  const size = isLevel(part)
-    ? closedSize(text)
-    : resizeTo(new Map(file).set(id, { ...part, text }), id, {
-        side: kindOf(id) === 'text' ? 'e' : 'se',
-        size: part.size,
-      })?.size;
-
-  return size && size.join() !== part.size.join() ? size : undefined;
-};
 
 const isSameRect = (one: Rect | undefined, { h, w, x, y }: Rect) =>
   one?.x === x && one.y === y && one.w === w && one.h === h;

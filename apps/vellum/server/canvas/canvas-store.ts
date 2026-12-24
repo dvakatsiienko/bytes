@@ -312,6 +312,14 @@ export const createCanvasStore = ({
     return { is: 'not now', why };
   };
 
+  /** what is drawn of the file: the last good drawing while it holds none that can be read */
+  const drawnOf = async (read: Awaited<ReturnType<typeof look>>) => {
+    if (read.is === 'newer' && read.canvas) return read.canvas;
+    const last = readCanvas((await versions.last()) ?? '');
+
+    return last.is === 'good' ? last.canvas : undefined;
+  };
+
   /** the edits a death left between the log and the mark land first, oldest first; the log as it is after that */
   const settled = async () => {
     const known = await readEdits(log);
@@ -348,6 +356,13 @@ export const createCanvasStore = ({
         if (isMade) await versions.see(text, 'other');
 
         return isMade;
+      }),
+    /** takes the file of a `create` away again, while it holds what that one wrote */
+    unmake: () =>
+      inTurn(async () => {
+        const now = isLink() ? undefined : textNow(file);
+        if (now !== undefined && now === (await versions.last()))
+          await rm(file);
       }),
     edit: (asked: CanvasEdit): Promise<Landed> =>
       inTurn(async () => {
@@ -428,7 +443,8 @@ export const createCanvasStore = ({
       inTurn(async () => {
         const { drawnAbove, edits } = await readEdits(log);
         const read = await look();
-        const canvas = 'canvas' in read ? read.canvas : undefined;
+        // while the file can't be read, as the page shows it: nothing is gone
+        const canvas = await drawnOf(read);
 
         return drawnBetween(
           edits,
@@ -476,9 +492,7 @@ export const createCanvasStore = ({
     read: () =>
       inTurn(async () => {
         const read = await look();
-        const last = readCanvas((await versions.last()) ?? '');
-        const newer = read.is === 'newer' ? read.canvas : undefined;
-        const drawn = newer ?? (last.is === 'good' ? last.canvas : undefined);
+        const drawn = await drawnOf(read);
 
         const logged = await readEdits(log);
         const { broken, drawnAbove, edits } = logged;
@@ -506,7 +520,7 @@ export const createCanvasStore = ({
           drawing,
           drawn,
           given,
-          isLast:       read.is !== 'good' && !newer,
+          isLast:       read.is !== 'good' && !(read.is === 'newer' && read.canvas),
           loose:        drawn ? looseArrows(drawn) : [],
           newest:       drawnAbove.length,
           placedByDima: drawn ? placedBy(drawn, touchedIn(logged), DIMA) : [],

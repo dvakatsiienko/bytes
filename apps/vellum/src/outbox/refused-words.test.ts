@@ -51,6 +51,8 @@ it('gives his last words back over what he saw first, once all he wrote there is
       .map(({ place }) => place)
       .join(' ');
   expect([ 'C', 'B', 'X', 'Y' ].map(goneBy)).toEqual([ '2 1', '1', '', '2' ]);
+  // typed back to what stood there: nothing of his is left
+  expect(of(one, press(2, reword('A', 'B')))).toEqual({ gone: '1 2' });
   // cleared later on: nothing comes back, and that one is told
   expect(of(one, press(2, reword(null, 'B')))).toEqual({ gone: '1' });
   expect(of(press(1, reword(null, 'A')))).toBe(undefined);

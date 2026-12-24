@@ -105,6 +105,14 @@ export const openCanvases = ({
       return drawn.canvas;
     });
 
+    // git may have brought one of this name into another repo meanwhile, and then neither would open
+    const other = inRepos(name).find((one) => one.repo !== repo);
+    if (isMade && other) {
+      await canvas.store.unmake();
+
+      return { why: `${ name } is in ${ other.repo } already` };
+    }
+
     return isMade
       ? { ...canvas, ...(ids ? { ids } : {}) }
       : { why: `${ name } is in ${ repo } already` };

@@ -517,6 +517,38 @@ const refused = async () => {
     { older, over, text: (await filed())[ circle ].text },
   );
 
+  // a space more and Esc is no word on what becomes of the refused ones
+  await late(async () => {
+    await reword(circle, ' d');
+    await double(middle((await look()).parts[ circle ]));
+    await until(line, (is) => is !== null);
+  }, [{ does: 'change', part: circle, set: { text: 'y' } }]);
+  await type(' ');
+  await asked();
+  await tap('Escape');
+  const kept = await asked();
+  await pressIn('keep mine');
+  await settled();
+  check(
+    'a space typed after refused words and Esc: they come back, and he is asked',
+    kept?.text === 'the agent’s, mine too b c d' &&
+      (await filed())[ circle ].text === kept.text,
+    kept,
+  );
+  await late(async () => {
+    await reword(circle, 'x');
+    await double(middle((await look()).parts[ circle ]));
+    await until(line, (is) => is !== null);
+    await tap('Backspace');
+    await tap('Escape');
+  }, [{ does: 'change', part: circle, set: { text: 'z' } }]);
+  await rest(1300);
+  check(
+    'he typed back what stood there while an agent reworded it: hers stands, and no line opens',
+    (await line()) === null && (await filed())[ circle ].text === 'z',
+    await line(),
+  );
+
   const empty = async () => {
     await until(line, (is) => is !== null);
     await hand.js(() =>

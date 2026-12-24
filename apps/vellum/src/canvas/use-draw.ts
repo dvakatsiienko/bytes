@@ -20,25 +20,35 @@ export const useDraw = (given: Given) => {
   const { drawn, file, highest, open, tool } = given;
   const { stroke, ...pen } = useStroke(given.toCanvas);
   const arrow = useDrawArrow({ ...given, stroke });
-  const shapeOf = (kind: ShapeTool, from: Point, to?: Point) => {
+  const shapeOf = (
+    kind: ShapeTool,
+    from: Point,
+    to?: Point,
+    section?: string | null,
+  ) => {
     const id = nextId(new Map(file), kind, highest);
-    const shape = shapeIn(drawn, file, open, { from, id, to });
+    const shape = shapeIn(drawn, file, open, { from, id, section, to });
 
     return shape && { ...shape, kind };
   };
   /** it goes with the section he began it in */
   const isThere = (one: Stroke) =>
     one.in === undefined || drawn.rects.has(one.in);
+  const ofStroke = ({ corner, from, in: into, kind, to }: Stroke) => {
+    const now = into === undefined ? undefined : drawn.rects.get(into);
+    const at =
+      now && corner
+        ? { x: from.x + now.x - corner.x, y: from.y + now.y - corner.y }
+        : from;
+
+    return kind === 'arrow' ? undefined : shapeOf(kind, at, to, into ?? null);
+  };
   const shape = useMemo(
-    () =>
-      stroke?.to && stroke.kind !== 'arrow' && isThere(stroke)
-        ? shapeOf(stroke.kind, stroke.from, stroke.to)
-        : undefined,
+    () => (stroke?.to && isThere(stroke) ? ofStroke(stroke) : undefined),
     // oxlint-disable-next-line react-hooks/exhaustive-deps
     [ drawn, file, highest, open, stroke ],
   );
-  const make = (kind: ShapeTool, from: Point, to?: Point) => {
-    const made = shapeOf(kind, from, to);
+  const make = (made: ReturnType<typeof shapeOf>) => {
     if (!made) return;
     if (made.closed === undefined) given.onDrawn(made);
     else given.onClosed(made.closed);
@@ -48,24 +58,34 @@ export const useDraw = (given: Given) => {
     ...pen,
     arrow: arrow.shown,
     begin: (event: PointerEvent) =>
-      tool && pen.begin(event, tool, (at) => sectionAt(drawn, '', at)),
+      tool &&
+      pen.begin(event, tool, (at) => {
+        const section = sectionAt(drawn, '', at);
+
+        return {
+          corner: section === undefined ? undefined : drawn.rects.get(section),
+          in:     section,
+        };
+      }),
     isDrawing: stroke !== undefined,
     letGo:     (event: PointerEvent) => {
       const done = pen.letGo(event);
       if (done?.kind === 'arrow') arrow.letGo(done);
-      else if (done && isThere(done)) make(done.kind, done.from, done.to);
+      else if (done && isThere(done)) make(ofStroke(done));
     },
     /** with no mouse: a shape in the middle of what he sees, an arrow by the part he picked */
     place: (sight: Rect) => {
       if (tool === 'arrow') arrow.take();
       else if (tool)
         make(
-          tool,
-          freeSpot(
-            drawn,
-            nextId(new Map(file), tool, highest),
-            sight,
-            given.lit,
+          shapeOf(
+            tool,
+            freeSpot(
+              drawn,
+              nextId(new Map(file), tool, highest),
+              sight,
+              given.lit,
+            ),
           ),
         );
     },

@@ -79,6 +79,7 @@ import {
 } from '@/canvas/says.ts';
 import { CURSORS, SizeHandles } from '@/canvas/size-handles';
 import { TypedPart } from '@/canvas/typed-part';
+import { useDeskChanges } from '@/canvas/use-desk-changes.ts';
 import { useDraw } from '@/canvas/use-draw.ts';
 import { useFlow } from '@/canvas/use-flow.ts';
 import { SLOP, useHand } from '@/canvas/use-hand.ts';
@@ -99,7 +100,6 @@ import type { Size, View } from '@/geometry';
 import { MAX_SCALE, MIN_SCALE } from '@/geometry';
 import type { Tool, Way } from '@/keys';
 import { useKeys } from '@/keys';
-import type { Reframe } from '@/nav';
 import {
   isByLink,
   isInPlace,
@@ -107,7 +107,6 @@ import {
   isUnder,
   leadOn,
   leaveLine,
-  REFRAME_EVENT,
 } from '@/nav';
 
 /**
@@ -195,6 +194,8 @@ export const Drawing = (props: DrawingProps) => {
   /** the first view is worked out before anything is drawn, so the drawing never jumps into its place */
   const [ first, setFirst ] = useState<View>();
   const pressRef = useRef<Press>(undefined);
+  /** what the first of two quick presses was on */
+  const firstRef = useRef<string>(undefined);
   const [ note, setNote ] = useState<{
     /** what it is said of: a part he picked, or the comment that is open; none for one that is gone */
     of?:  string;
@@ -402,28 +403,15 @@ export const Drawing = (props: DrawingProps) => {
   useEffect(() => cover(props.isCovered === true), [ props.isCovered ]);
 
   /** the same link once more: a level he closed since opens again */
-  const reopen = useEffectEvent((inPlace: boolean) =>
+  const reopen = (inPlace: boolean) =>
     tell(
       { is: 'shows', isInPlace: inPlace },
       openLevels(neededFor(file, target, true)),
-    ),
-  );
-  const refit = useEffectEvent(() => tell({ is: 'sizes' }));
-  useEffect(() => {
-    const desk = deskRef.current;
-    if (!desk) return;
-    const size = new ResizeObserver(() => refit());
-    size.observe(desk);
-    const again = (event: Event) => {
-      reopen((event as CustomEvent<Reframe>).detail.isInPlace);
-    };
-    window.addEventListener(REFRAME_EVENT, again);
-
-    return () => {
-      size.disconnect();
-      window.removeEventListener(REFRAME_EVENT, again);
-    };
-  }, []);
+    );
+  useDeskChanges(deskRef, {
+    onAgain: reopen,
+    onSize:  () => tell({ is: 'sizes' }),
+  });
 
   /** of what he sees, on the canvas */
   const middleNow = (): Point => {
@@ -576,7 +564,8 @@ export const Drawing = (props: DrawingProps) => {
   const handleDrawn = (shape: NewShape) => {
     // the section's own number may change yet
     if (isComing(shape.in)) return setNote({ says: NOT_SAVED });
-    setNote(undefined);
+    const full = fullIn(file, shape);
+    setNote(full ? { says: full } : undefined);
     props.onTool?.(undefined);
     partLine.beginNew(shape);
   };
@@ -675,7 +664,10 @@ export const Drawing = (props: DrawingProps) => {
   /** the part that was picked as he took a step back */
   const steppedRef = useRef<string>(undefined);
   const letGoOfGone = useEffectEvent(() => {
-    if (selected === undefined || steppedRef.current !== selected) return;
+    const stepped = steppedRef.current;
+    // later on it goes by another's hand, and that is told
+    steppedRef.current = undefined;
+    if (selected === undefined || stepped !== selected) return;
     if (!file.has(selected)) pick(undefined);
   });
   useEffect(() => letGoOfGone(), [ file ]);
@@ -810,9 +802,12 @@ export const Drawing = (props: DrawingProps) => {
   const handleMouse = (event: MouseEvent) => {
     const press = pressRef.current;
     if (!press || !(event.target instanceof Element)) return;
-    press.isDouble = event.detail === 2;
+    if (event.detail < 2) firstRef.current = press.id;
+    press.isStray = event.detail > 1 && firstRef.current !== press.id;
+    press.isDouble = event.detail === 2 && !press.isStray;
     press.isSelecting =
       event.detail > 1 &&
+      !press.isStray &&
       !press.isDrawing &&
       !props.onPoint &&
       event.target.closest('[data-words]') !== null;
@@ -840,7 +835,7 @@ export const Drawing = (props: DrawingProps) => {
     if (press?.isDrawing) return pen.letGo(event);
     if (!press || press.id === ELSEWHERE) return;
     const far = Math.hypot(event.clientX - press.x, event.clientY - press.y);
-    if (far >= SLOP) return;
+    if (far >= SLOP || press.isStray) return;
     tell({ is: 'clicks', shown: press.shown });
     if (!props.onPoint) {
       if (awake && press.id === awake.id) return;

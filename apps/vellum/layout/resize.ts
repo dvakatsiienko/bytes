@@ -1,9 +1,27 @@
-import { isPlaced, kindOf } from '../wire/index.ts';
+import { isLevel, isPlaced, kindOf } from '../wire/index.ts';
 import type { CanvasPart, Placed, Side } from '../wire/index.ts';
-import { boardHigh, heightFor, titleSize } from './part-size.ts';
+import { boardHigh, closedSize, heightFor, titleSize } from './part-size.ts';
 import type { Shapes } from './part-size.ts';
 import { GRID, MARGIN, onGrid, TITLE } from './place-parts.ts';
 import type { Pair } from './place-parts.ts';
+
+/** the size a part needs with these words in it; none where it has it. A board's is its page's */
+export const sizeWithWords = (
+  parts: Parts,
+  id: string,
+  part: CanvasPart,
+  text: string,
+): Pair | undefined => {
+  if (!isPlaced(part) || 'board' in part) return undefined;
+  const size = isLevel(part)
+    ? closedSize(text)
+    : resizeTo(new Map(parts).set(id, { ...part, text }), id, {
+        side: kindOf(id) === 'text' ? 'e' : 'se',
+        size: part.size,
+      })?.size;
+
+  return size && size.join() !== part.size.join() ? size : undefined;
+};
 
 /**
  * A part made larger or smaller by one of its sides or corners, for his mouse, his keys and the server alike. What he does not

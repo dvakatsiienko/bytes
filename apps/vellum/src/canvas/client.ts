@@ -130,7 +130,7 @@ type HisWork =
       does: 'change';
       part: string;
       /** null takes the words off an arrow */
-      set:  { size?: [number, number]; text: string | null };
+      set:  { text: string | null };
       was:  string;
     }
   | { does: 'resize'; part: string; side: Side; size: [number, number] }

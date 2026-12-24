@@ -91,6 +91,20 @@ it('has a name once in all its repos, and opens none that a checkout doubled', a
   ]);
   expect(both.map(({ status }) => status)).toEqual([ 200, 400 ]);
   mkdirSync(join(root, 'bytes/vellum'), { recursive: true });
+  // git brings the same name into the other repo while it is made: that one stands, and opens
+  const late = make('late', 'frame');
+
+  while (!existsSync(join(root, 'data/canvases/frame/late')))
+    await new Promise((resolve) => {
+      setImmediate(resolve);
+    });
+  writeFileSync(fileOf('late', 'bytes'), readFileSync(fileOf('twin')));
+  expect(await late).toEqual({
+    said:   { error: 'late is in bytes already' },
+    status: 400,
+  });
+  expect(existsSync(fileOf('late'))).toBe(false);
+  expect((await call(canvasApi('late'))).status).toBe(200);
   writeFileSync(fileOf('twin', 'bytes'), readFileSync(fileOf('twin')));
   expect(await call(canvasApi('twin'))).toMatchObject({
     said:   { error: expect.stringContaining('frame and in bytes') as string },
@@ -310,6 +324,20 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
     unsentDrawn: 1,
   });
   await call(canvasApi('said', 'send'), { key: 'drawn' });
+  // a merge stopped in the middle of the file: what he drew is not gone by that
+  const whole = readFileSync(fileOf('said'));
+  writeFileSync(fileOf('said'), `<<<<<<< HEAD\n${ whole }`);
+  expect(
+    (
+      await call(canvasApi('said', 'handovers'), {
+        by:    'reader',
+        known: (await handovers()).all.filter((one) => one !== 'drawn'),
+      })
+    ).said,
+  ).toMatchObject({
+    fresh: [{ drawn: [ expect.stringMatching(/^moved: b1~/u) ] }],
+  });
+  writeFileSync(fileOf('said'), whole);
   await call(canvasApi('said', 'send'), { key: 'nothing new' });
   const known = (await handovers()).all.filter((one) => one !== 'drawn');
   expect(known).not.toContain('nothing new');

@@ -48,6 +48,8 @@ export type Press =
       isOnTitle:    boolean;
       /** the second of two quick ones: with no drag after it, it opens the line of the words */
       isDouble?:    boolean;
+      /** the second of two quick ones, and the first was on something else that the drawing took away from under it */
+      isStray?:     boolean;
       /** the second press of a double one, on words */
       isSelecting?: boolean;
       /** what the view was on before it */
