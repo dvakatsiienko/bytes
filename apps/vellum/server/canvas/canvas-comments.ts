@@ -156,7 +156,7 @@ export const openCanvasComments = (
           ),
         );
         const { drawing, drawn: canvas = new Map(), newest } = await drawnNow();
-        /** with what went while he typed: his words are kept, and the list says that it is gone */
+        /** with what went while he typed: his words are kept, and the list says that it is gone. An agent is told instead */
         const known = new Map(canvas);
         const lookUp = async (id: string | undefined) => {
           if (id === undefined || known.has(id)) return;
@@ -185,7 +185,7 @@ export const openCanvasComments = (
           }
           const { spot } = write;
           const id = anchorOf(spot);
-          await lookUp(id);
+          if (author === DIMA) await lookUp(id);
           const address = addressOn(known, spot);
           if (!address)
             asked.push(

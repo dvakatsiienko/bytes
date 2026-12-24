@@ -228,10 +228,9 @@ export const createCanvasStore = ({
             changes.map((change) => ({ ...change, at })),
           )
           .findLast((change) => change.id === id);
-        const isDeleted = last !== undefined && !last.after;
-        // it went by git, and the drawing before that is a kept one; else an edit took it away, and knows it
+        // git or a hand had it after that edit, and that drawing is a kept one; else the edit knows it
         const part =
-          (await versions.partOnce(id, isDeleted ? Date.parse(last.at) : 0)) ??
+          (await versions.partOnce(id, last ? Date.parse(last.at) : 0)) ??
           last?.after ??
           last?.before;
         if (part) return part;

@@ -316,7 +316,8 @@
   - then the command is 60 characters or fewer, the part's words aside, and the answer is one line with the part's id and the edit's
   - and an arrow nobody can follow is told of in the answer to any edit that touches it, and in the list: «runs behind b4», «lies on a2»
   - and a name taken in the other repo, an arrow to a part that is not there, an unknown kind, a part inside itself or a flag the verb has no use for is refused with the reason, and the file stays
-  - and an `add` with no place finds a free spot, after all that sit there: parts added one by one, or by a `dig` into a section, read in the order they came; it may stick out of a full section, but not over a neighbour while there is another way
+  - and an `add` with no place finds a free spot, after all that sit there: parts added one by one, or by a `dig` into a section, read in the order they came; it may stick out of a full section, but not over a neighbour while there is another way, and never out at its left or top
+  - and a `dig` into one section of a level leaves the rows of the others, unless the rows as the agent wrote them need the room
   - and a part given a place is pinned
 - ✅ an agent writes what is in it, and vellum lays it out
   - makes: a new canvas from a parts file, a line a part, with no place and no size
@@ -396,7 +397,7 @@
   - and many comments on one part stand over that part, never over the one beside it; those with no room there are counted by one mark, «+6», which opens the first of them
   - and one whose part or section was deleted stays in the list, marked «gone», with no mark on the drawing, until an undo brings it back
   - and words the server does not have open the list by themselves, are named there and land once it is back
-  - and words he typed on a part that an agent takes away before Enter land all the same: the comment says «gone», and the agent reads what the part was; only a number that never was is refused, and that stops no other write
+  - and words he typed on a part that an agent takes away before Enter land all the same: the comment says «gone», and the agent reads what the part was; only a number higher than any there was is refused, and that stops no other write; an agent who comments on a part that is gone is told «there is no b2 here»
   - and a comment on an empty spot of the canvas belongs to the drawing he saw as he pressed it, however late his words land: with another drawn under the name it says «its drawing is gone», until git brings the first one back; one that came back with none of its first parts, or with no part at all, is taken for the newest
   - decision: a picture an agent takes shows no comments (codie, open for dima)
 - ✅ a design board stands in the drawing, and one press wakes it

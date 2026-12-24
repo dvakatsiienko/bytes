@@ -94,7 +94,9 @@ export const createVersions = (dir: string) => {
       const paths = [ lastPath, ...(await numbers()).map(pathOf) ];
 
       for (const path of paths) {
-        if (since > 0 && (await timeOf(path)) < since) return undefined;
+        // the edit's time has no part of a millisecond, and the drawing it was made on may be put away in the same one
+        if (since > 0 && Math.floor(await timeOf(path)) <= since)
+          return undefined;
         const text = await textAt(path);
         if (!text?.includes(`"${ id }"`)) continue;
         const read = readCanvas(text);

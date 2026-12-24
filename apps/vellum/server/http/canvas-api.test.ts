@@ -224,6 +224,12 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
         comments: { address: { name: string }; place: { why?: string } }[];
       }
     ).comments.map(({ address, place }) => [ address.name, place.why ]);
+  const spokenLast = async () =>
+    (
+      (await call(canvasApi('said'))).said as {
+        comments: { address: { spoken: string } }[];
+      }
+    ).comments.at(-1)?.address.spoken;
   const before = [
     [ 'box: the log', undefined ],
     [ 'arrow from b1 to b2', undefined ],
@@ -312,6 +318,11 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
     [ 'box: you', 'its part is gone' ],
     [ 'box: the log', undefined ],
   ]);
+  // an agent's call run again after that is told so, and leaves no comment
+  const again = { kind: 'open', spot: { part: 'b2' }, text: 'same' };
+  expect(await says('clio', { ...again, id: 'k-1' })).toEqual([
+    { id: 'k-1', why: 'there is no b2 here' },
+  ]);
   // its arrow went along, and is still called by both its ends
   await says('dima', {
     id:   'c-a1',
@@ -323,7 +334,9 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
     'arrow from b1 to b2',
     'its part is gone',
   ]);
+  expect(await spokenLast()).toBe('arrow from the log to you');
   await edit({ does: 'undo' });
+  expect(await spokenLast()).toBe('arrow from the log to you');
   expect((await list()).at(-3)).toEqual([ 'box: you', undefined ]);
 
   // called with nobody there, solved by another, called again: the one who comes then is shown both, whole

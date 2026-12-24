@@ -157,7 +157,7 @@ export const Drawing = (props: DrawingProps) => {
   const fromPlaceRef = useRef(false);
   /** what he saw last, for what stands elsewhere now */
   const lastRef = useRef({ file, rects });
-  const [ note, setNote ] = useState<string>();
+  const [ note, setNote ] = useState<{ says: string }>();
 
   const pick = (id: string | undefined) => {
     // a comment that is open is let go of like a part
@@ -263,7 +263,9 @@ export const Drawing = (props: DrawingProps) => {
     setNote(
       first === undefined
         ? undefined
-        : `${ file.get(first)?.text || first } stays open: ${ line ? 'you write a comment in it' : 'a comment in it is open' }`,
+        : {
+            says: `${ file.get(first)?.text || first } stays open: ${ line ? 'you write a comment in it' : 'a comment in it is open' }`,
+          },
     );
     if (left.size === open.size) return;
     // the last one closed: he is back at the whole he began with, but for a place he had found himself
@@ -574,7 +576,9 @@ export const Drawing = (props: DrawingProps) => {
         if (isTaken) return;
         if (selected === undefined) return;
         if (!rect)
-          return kindOf(selected) === 'arrow' && setNote(NOTHING_INSIDE);
+          return (
+            kindOf(selected) === 'arrow' && setNote({ says: NOTHING_INSIDE })
+          );
         // in a closed one nothing is seen yet, but where each stands in it is known
         const isClosed = isLevel(file.get(selected)) && !open.has(selected);
         const within = isClosed
@@ -587,7 +591,8 @@ export const Drawing = (props: DrawingProps) => {
           withinRects.get(selected) ?? rect,
           selected,
         );
-        if (!inner) return setNote(NOTHING_INSIDE);
+        // said anew each time, so a second press keeps it as long as the first
+        if (!inner) return setNote({ says: NOTHING_INSIDE });
         if (isClosed) openLevel(selected);
 
         return pick(inner);
@@ -930,7 +935,7 @@ export const Drawing = (props: DrawingProps) => {
       ) }
       { note === undefined ? null : (
         <output className = 'slab absolute bottom-20 left-1/2 z-20 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 rounded-xl px-3.5 py-2.5 text-sm wrap-anywhere'>
-          { note }
+          { note.says }
         </output>
       ) }
       <p aria-live = 'polite' className = 'sr-only'>

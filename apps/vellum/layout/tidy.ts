@@ -37,34 +37,29 @@ export const tidyParts = (
   added: Added = new Map(),
 ): Tidied => {
   const made = tidied(parts, section, shapes, added);
-  const orders = [ ...added ].map(
-    ([ id, late ]) => [ id, orderWith(parts, id, late) ] as const,
-  );
-  const isAsWritten = (one: Tidied) =>
+  if (added.size === 0 || parts.size > MANY_PARTS) return made;
+  const isRead = (one: Tidied, [ id, late ]: readonly [string, Order]) =>
     'canvas' in one &&
-    orders.every(
-      ([ id, order ]) => orderIn(one.canvas, id).join() === order.join(),
-    );
-  if ('refused' in made || parts.size > MANY_PARTS || isAsWritten(made))
-    return made;
+    orderIn(one.canvas, id).join() === orderWith(parts, id, late).join();
+  const isAsWritten = (one: Tidied) =>
+    [ ...added ].every((late) => isRead(one, late));
+  if (isAsWritten(made)) return made;
 
-  // three rows of two look like two columns of three: then all that is new goes in one row or column, or all there is
-  const oneLane = (flow: Order[ 'flow' ], isAll: boolean): Added =>
+  // three rows of two look like two columns of three: where it reads otherwise, each new one goes in a row or column of its own
+  const oneByOne = (flow: Order[ 'flow' ]): Added =>
     new Map(
       [ ...added ].map(([ id, late ]) => [
         id,
-        {
-          flow,
-          rows: [ isAll ? orderWith(parts, id, late) : late.rows.flat() ],
-        },
+        isRead(made, [ id, late ])
+          ? late
+          : { flow, rows: late.rows.flat().map((one) => [ one ]) },
       ]),
     );
 
-  for (const isAll of [ false, true ])
-    for (const flow of [ 'across', 'down' ] as const) {
-      const other = tidied(parts, section, shapes, oneLane(flow, isAll));
-      if (isAsWritten(other)) return other;
-    }
+  for (const flow of [ 'across', 'down' ] as const) {
+    const other = tidied(parts, section, shapes, oneByOne(flow));
+    if (isAsWritten(other)) return other;
+  }
 
   return made;
 };
@@ -90,6 +85,8 @@ const tidied = (
 const AGAIN = 3;
 /** each look at so many takes a second */
 const MANY_PARTS = 600;
+/** the last ones of a section that a new part may stand in line with */
+const MANY_LINES = 12;
 /** a board that never had a page is as large as its words */
 const isSizedByWords = (part: Placed, size: Placed[ 'size' ]) => {
   const sized = sizeFor('board', part);
@@ -328,8 +325,14 @@ export const spotFor = (
   const newRow: Pair = [ left, onGrid(high + between) ];
   const newColumn: Pair = [ onGrid(wide + gap), top ];
   // as the layout puts a short one: in the middle a row looks like no column
-  const middleRow: Pair = [ onGrid((left + wide - w) / 2), newRow[ 1 ] ];
-  const middleColumn: Pair = [ newColumn[ 0 ], onGrid((top + high - h) / 2) ];
+  const middleRow: Pair = [
+    Math.max(left, onGrid((left + wide - w) / 2)),
+    newRow[ 1 ],
+  ];
+  const middleColumn: Pair = [
+    newColumn[ 0 ],
+    Math.max(top, onGrid((top + high - h) / 2)),
+  ];
 
   const isFree = ([ x, y ]: Pair) =>
     own.every(
@@ -367,19 +370,37 @@ export const spotFor = (
   const inTurn = isRow
     ? [ beside, newRow, newColumn, ...middles ]
     : [ under, newColumn, newRow, ...middles ];
-  // out of its section it begins a new row or column sooner than it makes one longer; but a second column stands beside
-  // the first only while its widths are alike, so one alone goes on
-  const outTurn = isRow
-    ? [ newRow, beside, newColumn, ...middles ]
-    : rows.length === 1
-      ? inTurn
-      : [ newColumn, under, newRow, ...middles ];
+  // out of its section it goes down sooner than it makes a row longer
+  const outTurn = isRow ? [ newRow, beside, newColumn, ...middles ] : inTurn;
   const isGood = (spot: Pair) => isFree(spot) && isReadLast(spot);
+  /** in line with one that is there, right after it, or between the two, where it makes no column: first the ones that make the drawing the least larger */
+  const inLine = () => {
+    const near = own.slice(-MANY_LINES);
+    const across = new Set(
+      near.flatMap(({ w: long, x }) =>
+        [ 0, (long + gap) / 2, long + gap ].map((step) => onGrid(x + step)),
+      ),
+    );
+    const down = new Set(
+      near.flatMap(({ h: long, y }) =>
+        [ 0, (long + between) / 2, long + between ].map((step) =>
+          onGrid(y + step),
+        ),
+      ),
+    );
+    const reach = ([ x, y ]: Pair) =>
+      Math.max(wide, x + w) + Math.max(high, y + h);
+
+    return [ ...across ]
+      .flatMap((x) => [ ...down ].map((y): Pair => [ x, y ]))
+      .toSorted((one, other) => reach(one) - reach(other));
+  };
 
   return (
     inTurn.find((spot) => hasRoom(spot) && isGood(spot)) ??
     outTurn.find((spot) => !isOverOther(spot) && isGood(spot)) ??
     outTurn.find(isGood) ??
+    inLine().find(isGood) ??
     (isRow ? newRow : newColumn)
   );
 };

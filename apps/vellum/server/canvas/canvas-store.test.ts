@@ -4,6 +4,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -299,6 +300,27 @@ it('knows a part that is gone by the words it had last, whoever took it away', a
   await byGit();
   expect(await known()).toBe('by git');
   expect(await store.onceThere('b3')).toBeUndefined();
+  // of one so long gone that no drawing is kept with it, its number alone is known
+  writeFileSync(join(root, 'store/map/highest-ids'), 'b5');
+  expect(await store.onceThere('b5')).toMatchObject({ text: '' });
+});
+
+it('knows the words of a part that a hand changed right before an edit took it away', async () => {
+  write(box('b2', 'old'));
+  const store = open();
+  await store.read();
+  write(box('b2', 'new'));
+  await store.edit({ does: 'delete', id: 'gone', part: 'b2' });
+  const at = readFileSync(join(root, 'store/map/edits.jsonl'), 'utf8')
+    .split('\n')
+    .flatMap((line) =>
+      line.includes('"does"') ? [ JSON.parse(line).at ] : [],
+    )[ 0 ];
+  // put away in the same millisecond, which a file's time has parts of
+  const time = (Date.parse(at) + 0.7) / 1000;
+  utimesSync(join(root, 'store/map/kept/1.canvas.json'), time, time);
+  utimesSync(join(root, 'store/map/last.canvas.json'), time, time);
+  expect((await store.onceThere('b2'))?.text).toBe('new');
 });
 
 it('goes through no link that comes in the middle of a read or an edit', async () => {
