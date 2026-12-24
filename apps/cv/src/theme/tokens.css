@@ -8,6 +8,7 @@
   --plate-low: #f3f2ef;
   --ink: #17171a;
   --quiet: #67656a;
+  --quiet-cv: #6a6a70;
   --slash: #8a877f;
   --faint: #8b8880;
   --split: #d5d2cb;
@@ -137,6 +138,7 @@
     --plate-low: #252528;
     --ink: #f1f0ec;
     --quiet: #a5a3a8;
+    --quiet-cv: #a5a3a8;
     --slash: #807e86;
     --faint: #8b8990;
     --split: #3b3b40;

@@ -2,6 +2,7 @@
   /* the cv is drawn in paper points: --pt is one of them on a screen, and a part that reads smaller sets its own */
   .part-cv {
     --pt: 1.92px;
+    --quiet: var(--quiet-cv);
   }
 
   .part-job,

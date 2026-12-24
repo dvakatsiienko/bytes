@@ -14,6 +14,8 @@ export const Hotkeys = () => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.repeat || event.metaKey || event.ctrlKey || event.altKey)
         return;
+      // on some systems the right alt sets no `altKey`
+      if (event.getModifierState('AltGraph')) return;
       if (event.target instanceof Element && event.target.closest(TYPING))
         return;
       const list = listRef.current;
@@ -49,6 +51,14 @@ export const Hotkeys = () => {
     };
   }, [ isOn ]);
 
+  // the browser's back changes the page under an open list
+  useEffect(() => {
+    const close = () => listRef.current?.close();
+    addEventListener('popstate', close);
+
+    return () => removeEventListener('popstate', close);
+  }, []);
+
   const rowListJSX = rows.map((row) => {
     return (
       <div key = { row.does } className = 'contents'>
@@ -72,7 +82,7 @@ export const Hotkeys = () => {
       <button
         aria-haspopup = 'dialog'
         aria-keyshortcuts = '?'
-        className = 'part-key h-[36px] not-focus-visible:sr-only column:absolute column:top-full column:right-[var(--pad)]'
+        className = 'part-key h-[36px] not-focus-visible:sr-only noscript:hidden column:absolute column:top-full column:right-[var(--pad)]'
         type = 'button'
         onClick = { () => listRef.current?.showModal() }>
         Hotkeys

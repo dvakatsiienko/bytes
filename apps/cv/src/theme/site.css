@@ -115,6 +115,7 @@
   }
 
   .part-job,
+  .part-school,
   .part-badges {
     break-inside: avoid;
   }

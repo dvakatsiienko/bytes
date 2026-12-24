@@ -61,14 +61,36 @@ export const buildContent = (
   });
 };
 
-/** a draft that is only a comment would slip through: every such comment needs its `draft: true` */
+/** a draft that is only a comment would slip through: the job a comment calls a draft carries `draft: true` itself */
 export const checkDraftNotes = (yaml: string) => {
-  const notes = yaml.match(/#\s*draft\b/gi)?.length ?? 0;
-  const marks = yaml.match(/^[\s-]*draft: true\b/gm)?.length ?? 0;
-  if (notes > marks)
-    throw new Error(
-      `${ notes } comments call a job a draft, ${ marks } jobs carry \`draft: true\``,
+  const lines = yaml.split('\n');
+
+  for (const [ at, line ] of lines.entries()) {
+    const comment = /(?:^|\s)#(.*)$/.exec(line)?.[ 1 ] ?? '';
+    if (!/draft/i.test(comment)) continue;
+
+    // over an entry it speaks of the next one, inside it of that one
+    const isOver = /^ {0,2}#/.test(line);
+    const start = isOver
+      ? lines.findIndex(
+          (next, index) => index > at && !/^\s*(?:#|$)/.test(next),
+        )
+      : lines.findLastIndex(
+          (row, index) => index <= at && /^ {0,2}[^\s#]/.test(row),
+        );
+    const end = lines.findIndex(
+      (next, index) => index > start && /^ {0,2}[^\s#]/.test(next),
     );
+    const entry =
+      start < 0 ? [] : lines.slice(start, end < 0 ? undefined : end);
+    if (
+      !/^ {0,2}- /.test(entry[ 0 ] ?? '') ||
+      !entry.some((row) => /^[\s-]*draft: true\b/.test(row))
+    )
+      throw new Error(
+        `line ${ at + 1 } calls a job a draft, and that job carries no \`draft: true\``,
+      );
+  }
 };
 
 /** every text the source keeps off the site is swapped; one that no longer matches, or a word that survives, stops the run */

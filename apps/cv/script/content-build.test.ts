@@ -55,12 +55,22 @@ test('a draft passes only in the very words he picked', () => {
   };
   expect(() => buildContent(renamed, NOTE)).toThrow(/is a draft/);
 
-  expect(() => checkDraftNotes('# draft: ask him\n- company: A')).toThrow(
-    /1 comments/,
-  );
-  expect(() =>
-    checkDraftNotes('# draft: ask him\n- draft: true'),
-  ).not.toThrow();
+  const other = '  - draft: true\n    company: B\n';
+
+  for (const unmarked of [
+    `  # draft: ask him\n  - company: A\n${ other }`,
+    `${ other }  - company: A\n    # still a draft\n    title: T\n`,
+    `  - company: A # drafted, not agreed\n${ other }`,
+    `${ other }# draft: ask him\nskills:\n  core: []\n`,
+  ])
+    expect(() => checkDraftNotes(unmarked)).toThrow(/carries no/);
+
+  for (const marked of [
+    `  # draft: ask him\n${ other }  - company: A\n`,
+    `${ other }    # Draft: ask him\n    bullets:\n      - "x"\n`,
+    `${ other }  - title: a draft of C#\n`,
+  ])
+    expect(() => checkDraftNotes(marked)).not.toThrow();
 });
 
 test('a start date is read from its own section, a month alone starts on its first day', () => {
