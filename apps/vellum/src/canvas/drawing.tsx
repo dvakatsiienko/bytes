@@ -56,6 +56,7 @@ import {
   neededFor,
   partBeside,
   partNear,
+  partRead,
 } from '@/canvas/place.ts';
 import { ZoomBar } from '@/canvas/zoom-bar';
 import { dayOf } from '@/clock';
@@ -589,6 +590,8 @@ export const Drawing = (props: DrawingProps) => {
         // this one ends the pointing
         if (props.onPoint) return;
         if (awake) return letBoardGo();
+        if (selected === undefined && props.onCloseList)
+          return props.onCloseList();
         const part = selected === undefined ? undefined : file.get(selected);
 
         return pick(isPlaced(part) ? part.in : undefined);
@@ -826,14 +829,28 @@ export const Drawing = (props: DrawingProps) => {
   );
 
   return (
+    // one stop for the Tab key, and its own keys from there
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <section
       ref = { deskRef }
       data-drawing
       aria-label = { `${ name }, a drawing` }
-      className = 'drawing absolute inset-0 outline-none'
+      className = 'drawing absolute inset-0 -outline-offset-2 outline-ring not-focus-visible:outline-none focus-visible:outline-2'
       data-picture = { isDrawn ? 'drawn' : undefined }
       data-pointing = { props.onPoint ? '' : undefined }
-      tabIndex = { -1 }
+      role = 'application'
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+      tabIndex = { 0 }
+      // Tab leads to the part that is read first
+      onKeyUp = { (event) => {
+        if (event.key !== 'Tab' || event.target !== event.currentTarget) return;
+        // on the way from one tab of the browser to the next
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        // a comment he reads or writes stays, on a spot that is no part too
+        const isBusy = awake || line || talk?.openComment !== undefined;
+        if (lit === undefined && !isBusy && !props.onPoint)
+          pick(partRead(parts, rects));
+      } }
       onPointerDown = { handlePress }
       onPointerUp = { handleRelease }>
       <Heads />
@@ -1122,19 +1139,21 @@ export interface Pointed {
 
 interface DrawingProps {
   /** which of the drawings that had this name it is */
-  drawing:    number;
+  drawing:      number;
   /** more about the picked part stands over it */
-  isCovered?: boolean;
+  isCovered?:   boolean;
   /** the line he writes a new comment in */
-  line?:      (Pointed & { node: ReactNode }) | undefined;
-  name:       string;
+  line?:        (Pointed & { node: ReactNode }) | undefined;
+  name:         string;
+  /** Esc puts the list beside it away, once nothing is picked; none while it is away */
+  onCloseList?: (() => void) | undefined;
   /** the comment pointer is on: a press means a spot, and picks nothing */
-  onPoint?:   ((pointed: Pointed) => void) | undefined;
-  parts:      Readonly<Record<string, CanvasPart>>;
+  onPoint?:     ((pointed: Pointed) => void) | undefined;
+  parts:        Readonly<Record<string, CanvasPart>>;
   /** where a picture needs it: nothing but the drawing then, and it says when it is all there */
-  picture?:   PictureView | undefined;
+  picture?:     PictureView | undefined;
   /** the part the path names, which may be gone */
-  selected?:  string | undefined;
+  selected?:    string | undefined;
   /** what is said on it; a picture is free of it */
   talk?: {
     comments:    readonly CommentView[];

@@ -36,6 +36,8 @@ export const put = async (path: string, body: Blob) => {
     headers: { 'content-type': body.type },
     method:  'PUT',
   });
+  // it has the job and can't keep this one, a full disk perhaps: what waits behind it must not wait for that
+  if (response.status === 500) throw new Error('vellum’s server can’t keep it');
   // one from before pictures takes json alone; restarted, it takes this too
   if (response.status === 403)
     throw new UnreachableError(
@@ -77,6 +79,7 @@ const errorOf = (body: unknown, status: number) =>
 
 class MissingError extends Error {}
 
+/** no answer yet, and there may be one in a moment */
 export class UnreachableError extends Error {}
 
 /** the server has no such job, as opposed to one it cannot read */

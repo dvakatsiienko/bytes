@@ -3,7 +3,7 @@ import { Button } from '@ui/kit/components/button';
 import { Textarea } from '@ui/kit/components/textarea';
 
 import type { Answer, AskView, BoardView } from '../../wire/index.ts';
-import { hasChoice, isLocked, isSent } from '@/asks/ask-order.ts';
+import { hasChoice, isLocked, isRepicked, isSent } from '@/asks/ask-order.ts';
 import type { Draft } from '@/asks/drafts.ts';
 import {
   dropDraft,
@@ -82,6 +82,10 @@ export const NoteLine = (props: NoteLineProps) => {
 
       return props.isLast ? `${ stands }. Enter sends the new ones` : stands;
     }
+    if (isRepicked(ask))
+      return props.isLast
+        ? 'changed: the tick sends your new answer'
+        : 'changed: tick it, and the new answer goes with the next send';
     if (!props.isLast || (ask.state !== 'open' && !hasDraft)) return null;
 
     return hasDraft

@@ -12,6 +12,9 @@ const change = (next: readonly Offer[]) => {
 };
 
 export const offerUndo = (says: string, undo?: () => void) => {
+  // told again, it stands there once
+  const said = undo ? undefined : offers.find((one) => one.says === says);
+  if (said) endOffer(said.id);
   const id = crypto.randomUUID();
   change([ ...offers, { id, says, undo }]);
   runOut(id);

@@ -1,4 +1,5 @@
 import {
+  appendFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -10,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { isAnswerToOther } from '../../wire/index.ts';
+import { commentsBody, isAnswerToOther } from '../../wire/index.ts';
 import type { CommentWrite, Written } from '../../wire/index.ts';
 import {
   claimJobComments,
@@ -773,6 +774,249 @@ it('never makes a tick of his the business of an agent that did not ask', async 
     { comment: 1, id: newId(), kind: 'reply', mark: 'tick', text: 'yes' },
   ]);
   expect(blind && whyOf(blind)).toContain('which question');
+});
+
+/** a line as a server of its own puts it down */
+const line = (fields: object) => ({
+  at: '2026-12-24T01:00:00.000Z',
+  id: newId(),
+  ...fields,
+});
+const openLine = (comment: number, author: string, text: string) =>
+  line({
+    address: play,
+    author,
+    board:   'a.dc.html',
+    comment,
+    kind:    'open',
+    text,
+  });
+
+it('shows both comments two servers gave one number, and moves neither as the log grows', async () => {
+  await writeJobComments(job, 'dima', [ opening('a') ]);
+  const path = join(job, 'replies/comments.jsonl');
+  const lines = [
+    openLine(12, 'dima', 'the first'),
+    line({ author: 'crow', comments: [ 12 ], kind: 'read' }),
+    openLine(12, 'dima', 'the second'),
+    // crow had read one alone; clio is not told of in the log
+    line({ author: 'crow', comment: 12, kind: 'reply', text: 'for the first' }),
+    line({ author: 'clio', comment: 12, kind: 'reply', text: 'for one' }),
+    line({ author: 'clio', comment: 12, kind: 'resolve', text: 'done' }),
+    line({
+      author:   'dima',
+      comments: [ 12 ],
+      done:     [],
+      handover: 'h',
+      kind:     'sent',
+    }),
+    openLine(13, 'dima', 'the real one'),
+  ];
+  const texts = async () =>
+    new Map(
+      (await readJob(job)).comments.map(({ number, words }) => [
+        number,
+        words.map(({ maybeOn, text }) => (maybeOn ? `${ text }?` : text)),
+      ]),
+    );
+  const seen: number[][] = [];
+
+  for (const one of lines) {
+    appendFileSync(path, `${ JSON.stringify(one) }\n`);
+    seen.push([ ...(await texts()).keys() ]);
+  }
+
+  expect(seen.map((keys) => keys.slice(1))).toEqual([
+    [ 12 ],
+    [ 12 ],
+    ...Array.from({ length: 5 }, () => [ 12, 100_012 ]),
+    [ 12, 100_012, 13 ],
+  ]);
+  const first = [ 'the first', 'for the first', 'for one?', 'done?' ];
+  const second = [ 'the second', 'for one?', 'done?' ];
+  expect(await texts()).toEqual(
+    new Map([
+      [ 1, [ 'a' ]],
+      [ 12, first ],
+      [ 100_012, second ],
+      [ 13, [ 'the real one' ]],
+    ]),
+  );
+  // neither is settled by a word that may be the other's, and his own still goes
+  expect((await readJob(job)).comments).toMatchObject([
+    {},
+    { state: 'open' },
+    { isUnsent: true, state: 'open', twinOf: 12 },
+    {},
+  ]);
+
+  const unsure = (author: string, comment: number) =>
+    appendFileSync(
+      path,
+      `${ JSON.stringify(line({ author, comment, kind: 'resolve', text: 'me too' })) }\n`,
+    );
+
+  // from here each is meant by its own number, and the count goes on past both
+  await readJobComments(job, 'clio');
+  expect(await say('clio', 'resolve', 100_012, 'the second is done')).toBe(
+    'taken',
+  );
+  expect(await say('clio', 'resolve', 12, 'the first is done')).toBe('taken');
+  // one more agent settles «#12», and saw neither: what is settled stays so
+  unsure('codie', 12);
+  const { comments } = await readJob(job);
+  expect(comments.map(({ state }) => state)).toEqual([
+    'open',
+    'resolved',
+    'resolved',
+    'open',
+  ]);
+  expect(comments[ 1 ]?.words.map(({ maybeOn }) => maybeOn).slice(-2)).toEqual([
+    undefined,
+    [ 100_012 ],
+  ]);
+  expect(await writeJobComments(job, 'dima', [ opening('next') ])).toMatchObject([
+    { comment: 14 },
+  ]);
+
+  // nor does it settle one he took back, once he wants it again
+  for (const text of [ 'one more', 'and its twin' ])
+    appendFileSync(path, `${ JSON.stringify(openLine(20, 'dima', text)) }\n`);
+  expect(await say('dima', 'remove', 100_020)).toBe('taken');
+  unsure('codie', 20);
+  expect(await say('dima', 'restore', 100_020)).toBe('taken');
+  expect((await readJob(job)).comments.at(-1)).toMatchObject({
+    number: 100_020,
+    state:  'open',
+  });
+});
+
+/** what each of two comments with the number 12 says and how it stands, after these lines of an older server */
+const twinsAfter = async (
+  [ first, second ]: readonly [string, string],
+  ...lines: readonly object[]
+) => {
+  await writeJobComments(job, 'dima', [ opening('a') ]);
+  const path = join(job, 'replies/comments.jsonl');
+
+  for (const one of [
+    openLine(12, first, 'one'),
+    openLine(12, second, 'two'),
+    ...lines.map((said) => line({ comment: 12, text: '', ...said })),
+  ])
+    appendFileSync(path, `${ JSON.stringify(one) }\n`);
+
+  return (await readJob(job)).comments
+    .filter(({ number }) => number % 1000 === 12)
+    .map(({ state, turn, words }) =>
+      [
+        state,
+        turn,
+        ...words
+          .slice(1)
+          .map(
+            ({ kind, maybeOn, text }) => `${ text || kind }${ maybeOn ? '?' : '' }`,
+          ),
+      ].join(' '),
+    );
+};
+const read12 = { comment: undefined, comments: [ 12 ], kind: 'read' };
+
+it.each([
+  [
+    'an agent that opened one and read «#12» may mean either',
+    [ 'clio', 'dima' ],
+    [
+      { author: 'clio', ...read12 },
+      { author: 'clio', kind: 'resolve', text: 'done' },
+    ],
+    [ 'open dima done?', 'open agent done?' ],
+  ],
+  [
+    'one that opened the first and never read since means its own',
+    [ 'clio', 'dima' ],
+    [{ author: 'clio', kind: 'resolve', text: 'done' }],
+    [ 'resolved nobody done', 'open agent' ],
+  ],
+  [
+    'an answer that may be the other’s leaves both to the agents',
+    [ 'dima', 'dima' ],
+    [{ author: 'clio', kind: 'reply', text: 'which?' }],
+    [ 'open agent which??', 'open agent which??' ],
+  ],
+  [
+    'what he takes back of two is told on both and takes neither',
+    [ 'dima', 'dima' ],
+    [{ author: 'dima', kind: 'remove' }],
+    [ 'open agent remove?', 'open agent remove?' ],
+  ],
+  [
+    'he can’t have said more on one he took back',
+    [ 'dima', 'dima' ],
+    [
+      { author: 'dima', comment: 100_012, kind: 'remove' },
+      { author: 'dima', kind: 'reply', text: 'more' },
+    ],
+    [ 'open agent more' ],
+  ],
+  [
+    'nor reopen one that is open',
+    [ 'dima', 'dima' ],
+    [
+      { author: 'clio', comment: 100_012, kind: 'resolve', text: 'done' },
+      { author: 'dima', kind: 'reopen' },
+    ],
+    [ 'open agent', 'open agent done reopen' ],
+  ],
+] as const)(
+  'tells two comments of one number apart: %s',
+  async (_what, by, lines, stand) => {
+    expect(await twinsAfter(by, ...lines)).toEqual(stand);
+  },
+);
+
+it('takes no comment for a twin that an older build only counted up to', async () => {
+  await writeJobComments(job, 'dima', [ opening('a') ]);
+  const path = join(job, 'replies/comments.jsonl');
+
+  for (const one of [
+    openLine(12, 'dima', 'one'),
+    openLine(12, 'dima', 'two'),
+    openLine(100_013, 'dima', 'counted on by the older one'),
+    openLine(13, 'dima', 'the real one'),
+    line({ author: 'clio', comment: 13, kind: 'resolve', text: 'done' }),
+  ])
+    appendFileSync(path, `${ JSON.stringify(one) }\n`);
+  expect(
+    (await readJob(job)).comments.map(({ number, state }) => [ number, state ]),
+  ).toEqual([
+    [ 1, 'open' ],
+    [ 12, 'open' ],
+    [ 100_012, 'open' ],
+    [ 100_013, 'open' ],
+    [ 13, 'resolved' ],
+  ]);
+});
+
+it('reads an old comment that says more than a new one may', async () => {
+  await writeJobComments(job, 'clio', [
+    { ...opening('Bigger?'), asks: { pick: 'yes' } } as CommentWrite,
+  ]);
+  await mark('replay', 'why?');
+  const path = join(job, 'replies/comments.jsonl');
+  const long = 'x'.repeat(301);
+  const text = readFileSync(path, 'utf8');
+  writeFileSync(path, text.replace('"pick":"yes"', `"pick":"${ long }"`));
+  expect(await readJob(job)).toMatchObject({
+    brokenComments: [],
+    comments:       [{ asks: { pick: long }, words: [{ pick: long }, {}] }],
+  });
+  expect(
+    commentsBody.safeParse({
+      by:     'clio',
+      writes: [{ ...opening('Bigger?'), asks: { pick: long } }],
+    }).success,
+  ).toBe(false);
 });
 
 const ask = (text: string, pick?: string) =>
