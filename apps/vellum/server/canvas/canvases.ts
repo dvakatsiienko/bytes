@@ -113,6 +113,8 @@ export const openCanvases = ({
     const file = fileIn(path, name);
     const canvas = await stores.get(file)?.catch(() => undefined);
     await canvas?.comments.letGo();
+    // an edit on its way would make a new store there after this one is gone
+    await canvas?.store.read();
     stores.delete(file);
   };
   /** git took its file to another repo: the very same drawing by the same name, so its edits and comments come along */

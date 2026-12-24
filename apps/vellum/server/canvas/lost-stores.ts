@@ -89,7 +89,13 @@ export const lastSeen = async (dir: string) => {
 
 /** all that was said there, a line each, as it lies there */
 export const linesIn = async (dir: string) =>
-  (await textAt(join(dir, COMMENTS))) ?? '';
+  // one that can't be read now is not one with nothing in it
+  await readFile(join(dir, COMMENTS), 'utf8').catch(
+    (error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return '';
+      throw error;
+    },
+  );
 
 /** the highest numbers ever given there */
 export const highestIn = async (dir: string) =>

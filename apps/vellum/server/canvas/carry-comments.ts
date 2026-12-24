@@ -35,18 +35,22 @@ export const joinLines = (
   const known = new Map(
     objectsIn(had).map((line) => [ line.id, line.comment ] as const),
   );
-  const again = objectsIn(lines).find(
-    ({ id, kind }) => kind === 'open' && known.has(id),
+  // the ones that were told here already keep the number they got
+  const given = new Map(
+    objectsIn(lines).flatMap(({ comment, id, kind }) =>
+      kind === 'open' && known.has(id)
+        ? [ [ comment, known.get(id) ] as const ]
+        : [],
+    ),
   );
-  const by = again
-    ? Number(known.get(again.id)) - Number(again.comment)
-    : above;
+  const up = (number: unknown) =>
+    given.get(number) ?? (typeof number === 'number' ? number + above : number);
   const came = lines.split('\n').flatMap((text) => {
     const line = objectOf(text);
     // one that nobody can read stays as it is, and is counted as such
     if (!line) return text.trim() === '' || had.includes(text) ? [] : [ text ];
     if (known.has(line.id)) return [];
-    const { drawn, ...said } = numberedBy(line, by);
+    const { drawn, ...said } = numberedBy(line, up);
     // what he drew lies in the log that stays behind, so a call with nothing else in it says nothing here
     if (drawn !== undefined && [ said.comments, said.done ].flat().length === 0)
       return [];
@@ -54,14 +58,11 @@ export const joinLines = (
     return [ JSON.stringify(line.kind === 'open' ? atHome(said, sides) : said) ];
   });
 
-  return `${ (again ? [ had.trimEnd(), ...came ] : [ ...came, had.trimEnd() ]).filter(Boolean).join('\n') }\n`;
+  return `${ (given.size > 0 ? [ had.trimEnd(), ...came ] : [ ...came, had.trimEnd() ]).filter(Boolean).join('\n') }\n`;
 };
 
-const numberedBy = (line: Said, by: number): Said => {
-  const up = (number: unknown) =>
-    typeof number === 'number' ? number + by : number;
-
-  return Object.fromEntries(
+const numberedBy = (line: Said, up: (number: unknown) => unknown): Said =>
+  Object.fromEntries(
     Object.entries(line).map(([ field, value ]) => {
       if (field === 'comment') return [ field, up(value) ];
 
@@ -71,7 +72,6 @@ const numberedBy = (line: Said, by: number): Said => {
         : [ field, value ];
     }),
   );
-};
 
 /** where it stood under the old name, as this drawing's own log would have kept it */
 const atHome = (line: Said, { is, was }: Sides): Said => {
@@ -120,9 +120,11 @@ const atHome = (line: Said, { is, was }: Sides): Said => {
 /** a number may have been given again under the new name, or by a hand: then what has it now is a stranger */
 const isSamePart = (id: string, { is, was }: Sides) => {
   if (is.made.has(id)) return false;
-  const now = is.drawn.get(id);
-  if (!now || was.drawn.has(id)) return true;
-  const once = was.gone.get(id)?.part;
+  const isUnsure = is.unsure.has(id);
+  const now =
+    is.drawn.get(id) ?? (isUnsure ? is.gone.get(id)?.part : undefined);
+  if (!now || (was.drawn.has(id) && !isUnsure)) return true;
+  const once = was.drawn.get(id) ?? was.gone.get(id)?.part;
 
   return once !== undefined && meantBy(id, once) === meantBy(id, now);
 };
@@ -169,6 +171,8 @@ interface Sides {
     gone:        ReadonlyMap<string, Once>;
     /** the parts that edits made here since */
     made:        ReadonlySet<string>;
+    /** the ones that edits made here before, while nothing says that the drawing came later than they did */
+    unsure:      ReadonlySet<string>;
   };
   was: {
     corners: Corners;

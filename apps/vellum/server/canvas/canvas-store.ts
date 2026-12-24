@@ -507,22 +507,29 @@ export const createCanvasStore = ({
     sinceCame: ({ canvas, seenAt, sign }: Came) =>
       inTurn(async () => {
         const { edits, past } = await readEdits(log);
+        const known = past.findLast(({ now }) => now === sign);
         const came =
-          past.findLast(({ now }) => now === sign) ??
+          known ??
           // a hand changed it on its way
           past.find(({ at }) => Date.parse(at) > seenAt);
         const since = came?.seq ?? -1;
         const before = [ ...edits ].filter(([ , { seq }]) => seq <= since);
-        const made = [ ...edits.values() ].flatMap(
-          ({ changes, is, seq, undoes }) =>
-            is === 'done' && seq > since && undoes === undefined
-              ? changes.flatMap((change) => (change.before ? [] : [ change.id ]))
-              : [],
-        );
+        const madeBy = (isOne: (seq: number) => boolean) =>
+          new Set(
+            [ ...edits.values() ].flatMap(({ changes, is, seq, undoes }) =>
+              is === 'done' && isOne(seq) && undoes === undefined
+                ? changes.flatMap((change) =>
+                    change.before ? [] : [ change.id ],
+                  )
+                : [],
+            ),
+          );
 
         return {
           cornersThen: cornersIn(canvas, { edits: new Map(before) }),
-          made:        new Set(made),
+          made:        madeBy((seq) => seq > since),
+          // that line may be of a hand that changed it here, long after it came
+          unsure:      madeBy((seq) => !known && seq <= since),
         };
       }),
     /** no number up to these is given here */

@@ -416,23 +416,36 @@ it('says of a part that was gone before the join that it is gone, whoever has it
   ]);
 });
 
-it('puts nothing said on one of two copies on what the other one drew under the same number', async () => {
-  await make('one-copy', 'frame');
-  const [ one, other ] = [ hisOn('one-copy'), hisOn('two-copy') ];
-  await one.edit(boxAt('in both', [ 0, 0 ]));
-  copyFileSync(fileOf('one-copy'), fileOf('two-copy'));
-  await commentsOn('two-copy');
-  await other.edit(boxAt('of the other', [ 0, 400 ]));
-  await one.edit(boxAt('of this one', [ 0, 400 ]));
-  await one.say({ part: 'b2' });
-  await one.say({ part: 'b1' });
-  unlinkSync(fileOf('one-copy'));
-  await joined('two-copy', 'one-copy');
-  expect(await saidOn('two-copy')).toMatchObject([
-    { place: { is: 'moved' } },
-    { place: { is: 'here' } },
-  ]);
-});
+it.each([
+  [ 'one-copy', 'as they were drawn' ],
+  [ 'first-copy', 'with a hand in the other one since' ],
+])(
+  'puts nothing said on one of two copies on what the other one drew under the same number: %s, %s',
+  async (name, how) => {
+    const copy = `${ name }-more`;
+    await make(name, 'frame');
+    const [ one, other ] = [ hisOn(name), hisOn(copy) ];
+    await one.edit(boxAt(`in both of ${ name }`, [ 0, 0 ]));
+    copyFileSync(fileOf(name), fileOf(copy));
+    await commentsOn(copy);
+    await other.edit(boxAt('of the other', [ 0, 400 ]));
+    await one.edit(boxAt('of this one', [ 0, 400 ]));
+    await one.say({ part: 'b2' });
+    await one.say({ part: 'b1' });
+
+    if (how.startsWith('with a hand')) {
+      const text = readFileSync(fileOf(copy), 'utf8');
+      writeFileSync(fileOf(copy), text.replace('200', '240'));
+      await commentsOn(copy);
+    }
+    unlinkSync(fileOf(name));
+    await joined(copy, name);
+    expect(await saidOn(copy)).toMatchObject([
+      { place: { is: 'moved' } },
+      { place: { is: 'here' } },
+    ]);
+  },
+);
 
 it('counts a mark from the corner that this name knew of the section before', async () => {
   const section = {
@@ -512,6 +525,36 @@ it('takes nothing said under the old name while a join runs, and a join cut off 
   expect(await joined('slower', 'slow')).toMatchObject({ comments: 1 });
   expect(await commentsOn('slower')).toBe(had);
   expect(await words()).toEqual(before);
+
+  // he went on under both names before it was done again: the new one has a number of its own, and its answer is on it alone
+  await call(canvasApi('slower', 'comments'), {
+    by:     'dima',
+    writes: [
+      { id: 'here', kind: 'open', spot: { at: [ 0, 900 ] }, text: 'here' },
+    ],
+  });
+  const [ opened = '{}' ] = lines.split('\n');
+  const { at } = JSON.parse(opened) as { at: string };
+  const there = { ...(JSON.parse(opened) as object), comment: 2, id: 'there' };
+  const reply = { at, author: 'dima', kind: 'reply' };
+  const more = [
+    { ...there, text: 'there' },
+    { ...reply, comment: 2, id: 'to-there', text: 'on it' },
+    { ...reply, comment: 1, id: 'to-why', text: 'on why' },
+  ].map((one) => JSON.stringify(one));
+  mkdirSync(lying);
+  writeFileSync(
+    join(lying, 'comments.jsonl'),
+    `${ [ lines.trimEnd(), ...more ].join('\n') }\n`,
+  );
+  await joined('slower', 'slow');
+  const all = (await words()).map((one) =>
+    one.map((word) => (word as { text: string }).text),
+  );
+  expect(all).toHaveLength(had + 2);
+  expect(all).toContainEqual([ 'here' ]);
+  expect(all).toContainEqual([ 'there', 'on it' ]);
+  expect(all).toContainEqual([ 'why', 'on why' ]);
 });
 
 it('makes no new drawing under a name whose drawing goes by another now, and joins none that has no file', async () => {
