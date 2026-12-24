@@ -279,6 +279,28 @@ it('gives back a drawing a checkout wiped, and what stood there since', async ()
   expect(now()).toBe(drawn);
 });
 
+it('knows a part that is gone by the words it had last, whoever took it away', async () => {
+  const store = open();
+  const known = async () => (await store.onceThere('b2'))?.text;
+  const byGit = async (...lines: string[]) => {
+    write(box('b1'), ...lines);
+    await store.read();
+  };
+  await byGit(box('b2', 'first'));
+  await store.edit({
+    does: 'change',
+    id:   'reworded',
+    part: 'b2',
+    set:  { text: 'by an edit' },
+  });
+  await store.edit({ does: 'delete', id: 'gone', part: 'b2' });
+  expect(await known()).toBe('by an edit');
+  await byGit(box('b2', 'by git'));
+  await byGit();
+  expect(await known()).toBe('by git');
+  expect(await store.onceThere('b3')).toBeUndefined();
+});
+
 it('goes through no link that comes in the middle of a read or an edit', async () => {
   write(box('b1'));
   await open().read();

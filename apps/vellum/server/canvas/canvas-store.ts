@@ -224,12 +224,17 @@ export const createCanvasStore = ({
         const { edits } = await readEdits(log);
         const last = [ ...edits.values() ]
           .filter((edit) => edit.is === 'done')
-          .flatMap(({ changes }) => changes)
+          .flatMap(({ at, changes }) =>
+            changes.map((change) => ({ ...change, at })),
+          )
           .findLast((change) => change.id === id);
-        // an edit took it away, and knows it; else it went by git, whose drawing before that is a kept one
+        const isDeleted = last !== undefined && !last.after;
+        // it went by git, and the drawing before that is a kept one; else an edit took it away, and knows it
         const part =
-          last && !last.after ? last.before : await versions.partOnce(id);
-        if (part ?? last?.after) return part ?? last?.after;
+          (await versions.partOnce(id, isDeleted ? Date.parse(last.at) : 0)) ??
+          last?.after ??
+          last?.before;
+        if (part) return part;
         const given = givenBut(edits, await versions.highest());
 
         return numberOf(id) <= (given[ kindOf(id) ] ?? 0)

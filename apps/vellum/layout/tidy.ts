@@ -45,7 +45,8 @@ export const tidyParts = (
     orders.every(
       ([ id, order ]) => orderIn(one.canvas, id).join() === order.join(),
     );
-  if ('refused' in made || isAsWritten(made)) return made;
+  if ('refused' in made || parts.size > MANY_PARTS || isAsWritten(made))
+    return made;
 
   // three rows of two look like two columns of three: then all that is new goes in one row or column, or all there is
   const oneLane = (flow: Order[ 'flow' ], isAll: boolean): Added =>
@@ -343,7 +344,10 @@ export const spotFor = (
     readOrder([ ...own, { h, id: '', isSection, w, x, y }])
       .rows.flat()
       .join() === `${ order },`;
-  const hasRoom = ([ x, y ]: Pair) => x + w <= right && y + h <= bottom;
+  // with no edge round it a drawing ends only where its rows, or its columns, are to
+  const hasRoom = ([ x, y ]: Pair) =>
+    (x + w <= right || (!tight && flow === 'down')) &&
+    (y + h <= bottom || (!tight && flow === 'across'));
   const others = tight
     ? (inside.get(tight.in) ?? []).filter(([ id ]) => id !== section)
     : [];

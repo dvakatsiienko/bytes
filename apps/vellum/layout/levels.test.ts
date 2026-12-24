@@ -479,6 +479,30 @@ it('puts a new part beside a column that has the room, not on the section under 
   expect(faultsSeen(made.canvas)).toEqual(faultsSeen(canvas));
 });
 
+it('goes on in the column it began beside a drawing wider than one row may be', () => {
+  let canvas = drawn(
+    Array.from({ length: 5 }, (_, row) =>
+      Array.from({ length: 10 }, (_one, at) => `box p${ row }${ at }: one`).join(
+        '\n',
+      ),
+    ).join('\nnext\n'),
+  );
+  const at: number[] = [];
+
+  for (const box of [ 60, 61, 62 ]) {
+    const made = applyEdit(
+      canvas,
+      { does: 'add', id: `${ box }`, kind: 'box', part: { text: 'late' } },
+      { box },
+    );
+    if ('refused' in made) throw new Error(made.refused);
+    ({ canvas } = made);
+    const part = canvas.get(`b${ box + 1 }`);
+    if (isPlaced(part)) at.push(part.at[ 0 ]);
+  }
+  expect(new Set(at).size).toBe(1);
+});
+
 it('digs into a level while the top view holds too much already', () => {
   const canvas = new Map(drawn(NINE));
   canvas.set('b80', { at: [ 0, 2000 ], size: [ 240, 72 ], text: 'the tenth' });

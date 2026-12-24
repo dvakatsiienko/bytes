@@ -89,11 +89,12 @@ export const createVersions = (dir: string) => {
 
       return all.flat();
     },
-    /** a part as the newest of all these drawings has it */
-    partOnce: async (id: string) => {
+    /** a part as the newest of all these drawings has it; of the ones put away since then, when that is said */
+    partOnce: async (id: string, since = 0) => {
       const paths = [ lastPath, ...(await numbers()).map(pathOf) ];
 
       for (const path of paths) {
+        if (since > 0 && (await timeOf(path)) < since) return undefined;
         const text = await textAt(path);
         if (!text?.includes(`"${ id }"`)) continue;
         const read = readCanvas(text);
@@ -129,6 +130,13 @@ const textAt = (path: string) =>
     if (error.code === 'ENOENT') return undefined;
     throw error;
   });
+
+/** 0 when it is not there */
+const timeOf = (path: string) =>
+  stat(path).then(
+    ({ mtimeMs }) => mtimeMs,
+    () => 0,
+  );
 
 const KEPT = 20;
 
