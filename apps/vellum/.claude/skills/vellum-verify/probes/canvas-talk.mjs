@@ -5,6 +5,7 @@
  * he looks; a part that goes and comes back; a send; a dead server; a phone's width; an arrow
  * too long for any window; a new drawing under a line that is open. All in its own temp folder. Exit 1 on a miss.
  */
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -456,6 +457,56 @@ try {
     other.list === null && cutOff?.place.why === 'its part is gone',
     other,
     cutOff,
+  );
+
+  await open('/canvas/map');
+  key('c');
+  await until(look, (seen) => seen.pointing);
+  const words = (await view()).parts.b2.text;
+  press([ there.x + there.w - 12, there.y + 40 ]);
+  await until(look, ({ focus }) => focus?.includes('/open/'));
+  type('no, never this');
+  await edit('map', {
+    does: 'change',
+    part: 'b2',
+    set:  { text: 'reworded meanwhile' },
+  });
+  ab('press', 'Enter');
+  const { number } = await until(
+    async () =>
+      (await view()).comments.find(({ words: said }) =>
+        said[ 0 ].text.endsWith('no, never this'),
+      ),
+    Boolean,
+  );
+  await open(`/canvas/map/comment/${ number }`);
+  const saidThen = () =>
+    js(() => document.querySelector('[data-said-then]')?.innerText ?? null);
+  const reworded = await until(saidThen, Boolean);
+  const listed = execFileSync(
+    'node',
+    [
+      join(import.meta.dirname, '../../../../cli/vellum.ts'),
+      'canvas',
+      'map',
+      'comments',
+      '--as',
+      'clio',
+    ],
+    {
+      encoding: 'utf8',
+      env:      { ...process.env, VELLUM_URL: url },
+    },
+  );
+  await edit('map', { does: 'undo' });
+  const asBefore = await until(saidThen, (said) => said === null);
+  check(
+    'a part reworded while he types about it: he and an agent read what it said then beside today’s words, and nothing once those are back',
+    reworded === `it said «${ words }» then` &&
+      listed.includes(`it said «${ words }» then`) &&
+      listed.includes('reworded meanwhile') &&
+      asBefore === null,
+    { asBefore, listed, reworded },
   );
 
   await post('', { name: 'bare', repo: 'frame' });

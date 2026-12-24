@@ -20,6 +20,7 @@ export const describeComment = (comment: CommentView, reader?: string) => {
     claim,
     number,
     place,
+    saidThen,
     state,
     turn,
     twinOf,
@@ -67,6 +68,11 @@ export const describeComment = (comment: CommentView, reader?: string) => {
       : []),
     `#${ number } on ${ board.replace(BOARD_SUFFIX, '') }: ${ oneLine(address.name, MOST_NAME) }${ address.number ? ` (data-vellum=${ oneLine(address.number, MOST_NAME) })` : '' }`,
     ...(twinOf === undefined ? [] : [ `  ${ sayTwin(twinOf) }` ]),
+    ...(saidThen === undefined
+      ? []
+      : [
+          `  ${ saidThen === '' ? 'it had no words then' : `it said «${ oneLine(saidThen, MOST_NAME) }» then` }`,
+        ]),
     ...(place.is === 'moved'
       ? [
           `  moved: ${ place.why }${ was ? `. it was on «${ oneLine(was, MOST_NAME) }»` : '' }`,

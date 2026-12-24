@@ -195,6 +195,9 @@ export const Comment = (props: CommentProps) => {
             words = { write.unsavedWordsOf(comment.number) }
           />
           { isMoved ? <MovedNote comment = { comment } /> : null }
+          { comment.saidThen === undefined || isMoved ? null : (
+            <SaidThen text = { comment.saidThen } />
+          ) }
           { isAsking ? (
             <AsideWords
               aside = { aside }
@@ -285,6 +288,17 @@ const AskName = (props: {
       onClick = { handleLinkClick }>
       { ask.id }
     </a>
+  );
+};
+
+/** it says something else today, and what he wrote was about the words it had */
+const SaidThen = (props: { text: string }) => {
+  return (
+    <p data-said-then className = 'text-sm wrap-break-word text-muted-foreground'>
+      { props.text === ''
+        ? 'it had no words then'
+        : `it said «${ plainWords(props.text).slice(0, 160) }» then` }
+    </p>
   );
 };
 

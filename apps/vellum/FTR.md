@@ -510,6 +510,7 @@
   - and many comments on one part stand over that part, never over the one beside it; those with no room there are counted by one mark, «+6», which opens the first of them
   - and one whose part or section was deleted stays in the list, marked «gone», with no mark on the drawing, until an undo brings it back
   - and words the server does not have open the list by themselves, are named there and land once it is back
+  - and once the part says something else than when he pressed it, he and any agent read «it said ‹the old words› then» beside today's words; with the old words back it is gone
   - and words he typed on a part that an agent takes away before Enter land all the same: the comment says «gone», and the agent reads what the part was; only a number higher than any there was is refused, and that stops no other write; an agent who comments on a part that is gone is told «there is no b2 here»
   - and a comment on an empty spot of the canvas belongs to the drawing he saw as he pressed it, however late his words land: with another drawn under the name it says «its drawing is gone», until git brings the first one back; one that came back with none of its first parts, or with no part at all, is taken for the newest
   - decision: a picture an agent takes shows no comments (codie, open for dima)

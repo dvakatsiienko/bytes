@@ -246,6 +246,23 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
   );
   await edit({ does: 'undo' });
   expect(await list()).toEqual(before);
+  // others stand there now than he spoke of: that is told till they are back, on a part with none then too, and not on an empty spot
+  const saidThen = async () =>
+    (
+      (await call(canvasApi('said', 'comments/read'), { by: 'clio' })).said as {
+        comments: { saidThen?: string }[];
+      }
+    ).comments.map((comment) => comment.saidThen);
+  const reword = (part: string, text: string) =>
+    edit({ does: 'change', part, set: { text } });
+  await reword('b1', 'the diary');
+  await reword('a1', 'asks');
+  await reword('s1', 'the house');
+  expect(await saidThen()).toEqual([ 'the log', '', undefined, undefined ]);
+  await reword('b1', 'the log');
+  await reword('a1', '');
+  await reword('s1', 'home');
+  expect(await saidThen()).toEqual(spots.map(() => undefined));
 
   await says('clio', { comment: 1, id: 'r-1', kind: 'resolve', text: 'done' });
   const handovers = async (known?: string[]) =>

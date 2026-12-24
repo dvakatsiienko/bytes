@@ -204,6 +204,8 @@ export const canvasCommentsBody = z.object({
           id,
           kind:    z.literal('open'),
           pictures,
+          /** the words of the part as he saw them when he pressed it: they may be others once his land */
+          said:    z.string().optional(),
           spot:    canvasSpot,
           text:    words,
         }),
@@ -360,6 +362,8 @@ export interface CommentView {
   place:      { is: 'here' | 'unsure' } | { is: 'moved'; why: string };
   /** the agents that were given all that is said on it */
   readBy:     readonly string[];
+  /** what its part or element said when the comment was written; none when it says the same now, or is gone */
+  saidThen?:  string | undefined;
   /** where it sits on a canvas */
   spot?:      CanvasSpot | undefined;
   state:      'open' | 'resolved' | 'taken back';

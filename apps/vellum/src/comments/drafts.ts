@@ -186,7 +186,13 @@ export type CommentHome = Pick<
 /** where a new comment goes */
 export type NewPlace =
   | { address: Address; board: string }
-  | { called: string; drawing: number; spot: CanvasSpot };
+  | {
+      called:  string;
+      drawing: number;
+      /** the words of the part as he pressed it */
+      said?:   string | undefined;
+      spot:    CanvasSpot;
+    };
 
 export interface Draft {
   /** the job, or the home of a canvas */

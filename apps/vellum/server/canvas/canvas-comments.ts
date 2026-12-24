@@ -240,7 +240,10 @@ export const openCanvasComments = (
           else
             asked.push({
               ...write,
-              address,
+              address:
+                'part' in spot && write.said !== undefined
+                  ? { ...address, text: write.said }
+                  : address,
               board:   sayPlace(spot),
               drawing: write.drawing ?? drawing,
               spot:    spotFrom(spot, corners, -1),
@@ -314,7 +317,17 @@ const withPlaces = (
       comment.spot && !isOfOld ? addressOn(canvas, comment.spot) : undefined;
 
     return address
-      ? { ...view, address, place: { is: 'here' } }
+      ? {
+          ...view,
+          address,
+          place: { is: 'here' },
+          saidThen:
+            view.spot &&
+            'part' in view.spot &&
+            comment.address.text !== address.text
+              ? comment.address.text
+              : undefined,
+        }
       : {
           ...view,
           place: {

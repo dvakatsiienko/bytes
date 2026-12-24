@@ -98,9 +98,9 @@ const Desk = (props: DeskProps) => {
     [ props.name, view?.brokenComments, view?.comments ],
   );
   const write = useWriteComment(home.name);
-  const pointer = useCommentPointer<Pointed & { drawing: number }>(
-    Object.keys(parts ?? {}).length > 0,
-  );
+  const pointer = useCommentPointer<
+    Pointed & { drawing: number; said: string | undefined }
+  >(Object.keys(parts ?? {}).length > 0);
   const { spot } = pointer;
   const [ tool, setTool ] = useState<Tool>();
   // one of the two is in his hand
@@ -246,6 +246,7 @@ const Desk = (props: DeskProps) => {
                           spot.spot,
                         ),
                         drawing: spot.drawing,
+                        said:    spot.said,
                         spot:    spot.spot,
                       }}
                       onClose = { () => pointer.leave(spot.id) }
@@ -257,7 +258,14 @@ const Desk = (props: DeskProps) => {
                 pointer.isPointing
                   ? (pointed) =>
                       // the one he looks at: another can take its name before he is done
-                      pointer.point({ ...pointed, drawing: view?.drawing ?? 0 })
+                      pointer.point({
+                        ...pointed,
+                        drawing: view?.drawing ?? 0,
+                        said:
+                          'part' in pointed.spot
+                            ? (parts[ pointed.spot.part ]?.text ?? '')
+                            : undefined,
+                      })
                   : undefined
               }
               onTool = { pickTool }
