@@ -10,7 +10,7 @@ import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from 'react';
 import type { ReactFlowInstance } from '@xyflow/react';
 import { Background, ConnectionMode, ReactFlow } from '@xyflow/react';
 
-import { goneWith, seenWith } from '../../layout/index.ts';
+import { goneWith, MOST_PARTS, seenWith } from '../../layout/index.ts';
 import type { Hold, Seen, Stop } from '../../layout/index.ts';
 import type {
   BoardOnCanvas,
@@ -453,7 +453,14 @@ export const Drawing = (props: DrawingProps) => {
   // closed over what he picked, in another tab maybe
   const isCovered =
     lit !== undefined && lit !== selected && isLevel(file.get(lit));
+  const saysClosed = (level: string) =>
+    `${ titleOf(file, level) } is closed and takes nothing: open it first`;
   const handlePut = (held: Held) => {
+    if (held.closed) {
+      pick(held.id, true);
+
+      return setNote({ of: held.id, says: saysClosed(held.closed) });
+    }
     if (held.isPut) {
       if (openIds) setStill({ hold: held.hold, openIds });
       editDrawing(
@@ -470,8 +477,10 @@ export const Drawing = (props: DrawingProps) => {
       );
     }
     pick(held.id, true);
+    const full = held.isPut && !held.resize && fullIn(file, held);
     if (held.resize?.stop)
       setNote({ of: held.id, says: STOPS[ held.resize.stop ] });
+    else if (full) setNote({ of: held.id, says: full });
     setPut({ id: held.id });
   };
   const shapes = useMemo(
@@ -917,11 +926,12 @@ export const Drawing = (props: DrawingProps) => {
     (note.of === undefined ||
       note.of === selected ||
       note.of === `comment ${ talk?.openComment }`);
-  const says = held?.resize?.stop
-    ? STOPS[ held.resize.stop ]
-    : isNoted
-      ? note.says
-      : undefined;
+  const isSaid = isNoted ? note.says : undefined;
+  const says = held?.closed
+    ? saysClosed(held.closed)
+    : held?.resize?.stop
+      ? STOPS[ held.resize.stop ]
+      : isSaid;
   const isDrawn = usePictureDrawn(
     picture &&
       isPictured(
@@ -1160,6 +1170,19 @@ const NARROW = 768;
 const ARROWS = 1000;
 const OVER_ARROWS = 2000;
 const OVER_ALL = 3000;
+
+const titleOf = (file: Parts, id: string) => file.get(id)?.text || id;
+/** he may put as much into a level as he likes, and hears when it is more than a look takes in */
+const fullIn = (file: Parts, { id, in: level }: Held) => {
+  if (level === null || !isLevel(file.get(level))) return undefined;
+  const others = [ ...file ].filter(
+    ([ one, part ]) => one !== id && isPlaced(part) && part.in === level,
+  ).length;
+
+  return others < MOST_PARTS
+    ? undefined
+    : `${ titleOf(file, level) } holds ${ others + 1 } parts now, and one look takes in ${ MOST_PARTS }`;
+};
 
 /** why it goes no further */
 const STOPS = {

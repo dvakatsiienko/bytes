@@ -22,7 +22,8 @@ import type {
 } from '../wire/index.ts';
 import { sayFault } from './check.ts';
 import { digParts } from './dig-parts.ts';
-import { besideGrown, crowdsSeen, openSize } from './levels.ts';
+import { sayMost } from './draw-parts.ts';
+import { besideGrown, crowdsSeen, MOST_PARTS, openSize } from './levels.ts';
 import { goneWith } from './part-line.ts';
 import { closedSize, sizeFor, titleSize } from './part-size.ts';
 import type { Shapes } from './part-size.ts';
@@ -41,6 +42,31 @@ export const applyEdit = (
   edit: NewWork,
   highest: Highest,
   shapes: Shapes = new Map(),
+): Applied => {
+  const made = applyOne(canvas, edit, highest, shapes);
+  // he may fill a level as far as he likes, and is told
+  if ('refused' in made || edit.by === DIMA || !made.part) return made;
+  const part = made.canvas.get(made.part);
+  const level =
+    (edit.does === 'add' || edit.does === 'move') && isPlaced(part)
+      ? part.in
+      : undefined;
+  if (level === undefined || !isLevel(canvas.get(level))) return made;
+  const count = heldIn(made.canvas, level);
+
+  return count > MOST_PARTS && count > heldIn(canvas, level)
+    ? refused(sayMost(level, count))
+    : made;
+};
+const heldIn = (canvas: Canvas, level: string) =>
+  [ ...canvas.values() ].filter((part) => isPlaced(part) && part.in === level)
+    .length;
+
+const applyOne = (
+  canvas: Canvas,
+  edit: NewWork,
+  highest: Highest,
+  shapes: Shapes,
 ): Applied => {
   switch (edit.does) {
     case 'add': {

@@ -2,9 +2,42 @@ import { useViewportStore, ViewportPortal } from '@xyflow/react';
 
 import type { Held } from '@/canvas/hand.ts';
 import { apart } from '@/canvas/hand.ts';
+import type { Rect } from '@/geometry';
 
-/** where the part he holds will stand once he lets go, when that is not where he holds it: an outline, and a line to it from afar */
+/** the section he would drop it into, and where it will stand there when that is not where he holds it: an outline, and a line to it from afar */
 export const HeldPlace = (props: { held: Held }) => {
+  const { closed, into, resize } = props.held;
+
+  return (
+    <>
+      { into && !closed && !resize ? <Into rect = { into } /> : null }
+      { closed ? null : <Landing held = { props.held } /> }
+    </>
+  );
+};
+
+const Into = (props: { rect: Rect }) => {
+  const { h, w, x, y } = props.rect;
+  const zoom = useViewportStore(({ transform }) => transform[ 2 ]);
+
+  return (
+    <ViewportPortal>
+      <div
+        aria-hidden
+        data-into
+        className = 'pointer-events-none absolute rounded-[22px] bg-primary/8'
+        style = {{
+          height:    h,
+          outline:   `${ 2.5 / zoom }px solid var(--primary)`,
+          transform: `translate(${ x }px, ${ y }px)`,
+          width:     w,
+        }}
+      />
+    </ViewportPortal>
+  );
+};
+
+const Landing = (props: { held: Held }) => {
   const { landing, rect } = props.held;
   const zoom = useViewportStore(({ transform }) => transform[ 2 ]);
   const far = apart(props.held);

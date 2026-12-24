@@ -7,6 +7,7 @@ import {
 import type { Hold, Route, Shapes, Stop } from '../../layout/index.ts';
 import { isArrow, isLevel, isPlaced, kindOf } from '../../wire/index.ts';
 import type { CanvasPart, Side } from '../../wire/index.ts';
+import { depthOf } from '@/canvas/place.ts';
 import type { Parts, Point } from '@/canvas/place.ts';
 import type { Drawn } from '@/canvas/view.ts';
 import type { Rect } from '@/geometry';
@@ -20,15 +21,25 @@ export const heldIn = (
   drawn: Drawn,
   file: Parts,
   open: ReadonlySet<string>,
-  { corner, id, isEven, side }: Hand,
+  { corner, id, isEven, mouse, side }: Hand,
   shapes?: Shapes,
 ): Held | undefined => {
   const [ part, rect ] = [ file.get(id), drawn.rects.get(id) ];
   if (!isPlaced(part) || !rect) return undefined;
-  const around = part.in === undefined ? DESK : drawn.rects.get(part.in);
-  if (!around || levelsAround(file, id).some((level) => !open.has(level)))
+  if (levelsAround(file, id).some((level) => !open.has(level)))
     return undefined;
   if (side) return sizedIn(drawn, file, { corner, id, isEven, side }, shapes);
+  const over = mouse
+    ? sectionAt(drawn, id, mouse)
+    : sectionByKeys(drawn, open, part.in, id, corner);
+  const closed =
+    over !== undefined && isLevel(file.get(over)) && !open.has(over)
+      ? over
+      : undefined;
+  // a closed level takes nothing: he sees none of what stands in it
+  const into = closed === undefined ? over : part.in;
+  const around = into === undefined ? DESK : drawn.rects.get(into);
+  if (!around) return undefined;
   const at = [
     nearGrid(corner.x - around.x),
     nearGrid(corner.y - around.y),
@@ -43,18 +54,21 @@ export const heldIn = (
     {
       at:      [ ...at ],
       id,
-      section: part.in,
+      section: into,
       size:    drawnSize(drawn.parts.get(id)) ?? part.size,
     },
     drawn.seen,
   );
 
   return {
-    at:      place,
+    at:   place,
+    closed,
     hold,
     id,
-    in:      part.in ?? null,
-    isPut:   place[ 0 ] !== part.at[ 0 ] || place[ 1 ] !== part.at[ 1 ],
+    in:   into ?? null,
+    into: into === undefined ? undefined : drawn.rects.get(into),
+    isPut:
+      place[ 0 ] !== part.at[ 0 ] || place[ 1 ] !== part.at[ 1 ] || into !== part.in,
     landing: {
       ...rect,
       x: around.x + seen.at[ 0 ],
@@ -64,6 +78,54 @@ export const heldIn = (
   };
 };
 const DESK = { x: 0, y: 0 };
+
+/** the innermost section he sees at a spot, a closed level too: not the part he carries, nor one in it */
+const sectionAt = (
+  { parts, rects }: Drawn,
+  carried: string,
+  { x, y }: Point,
+) => {
+  let found: { depth: number; id: string } | undefined;
+
+  for (const [ id, rect ] of rects) {
+    if (
+      kindOf(id) !== 'section' ||
+      id === carried ||
+      x < rect.x ||
+      x >= rect.x + rect.w ||
+      y < rect.y ||
+      y >= rect.y + rect.h ||
+      isWithin(parts, id, carried)
+    )
+      continue;
+    const depth = depthOf(parts, id);
+    if (!found || depth >= found.depth) found = { depth, id };
+  }
+
+  return found?.id;
+};
+
+/** step by step it goes into a section, or out of one, once its middle crosses the edge; it passes over a closed level */
+const sectionByKeys = (
+  drawn: Drawn,
+  open: ReadonlySet<string>,
+  own: string | undefined,
+  id: string,
+  corner: Point,
+) => {
+  const rect = drawn.rects.get(id) as Rect;
+  const middleAt = ({ x, y }: Point) => ({
+    x: x + rect.w / 2,
+    y: y + rect.h / 2,
+  });
+  const [ was, is ] = [ rect, corner ].map((at) =>
+    sectionAt(drawn, id, middleAt(at)),
+  );
+  const isClosed =
+    is !== undefined && isLevel(drawn.parts.get(is)) && !open.has(is);
+
+  return was === is || isClosed ? own : is;
+};
 
 /** the same for one he makes larger or smaller: `corner` is the point of its edge that he holds */
 const sizedIn = (
@@ -240,6 +302,8 @@ export interface Hand {
   /** which of the drawings that had this name he took it from */
   drawing: number;
   id:      string;
+  /** where the mouse is, on the canvas; none by keys */
+  mouse?:  Point | undefined;
   /** it keeps its shape */
   isEven?: boolean | undefined;
   /** he makes it larger or smaller by this one */
@@ -247,13 +311,17 @@ export interface Hand {
 }
 
 export interface Held {
+  /** a closed level under his mouse, which takes nothing */
+  closed?: string | undefined;
   /** its place in the file once he lets go */
   at:      [number, number];
   /** how all else stands aside for the open levels, now and then */
   hold:    Hold;
   id:      string;
-  /** what `at` counts from: an agent may put the part elsewhere before the edit lands */
+  /** what `at` counts from, and what it will sit in */
   in:      string | null;
+  /** that section, where he sees it */
+  into?:   Rect | undefined;
   /** that is another one than it has */
   isPut:   boolean;
   /** where he will see it then */

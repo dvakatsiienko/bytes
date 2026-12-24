@@ -310,6 +310,31 @@ it('refuses the tenth part of a level by name, and swaps one for one in one edit
   expect(drawParts(`${ NINE }\nbox ten`)).toMatchObject({
     refused: expect.stringContaining('the top view would hold 10') as string,
   });
+
+  for (const [ by, is ] of [
+    [
+      'clio',
+      { refused: expect.stringContaining('s1 would hold 10') as string },
+    ],
+    // his own hand may
+    [ 'dima', { part: expect.any(String) as string }],
+  ] as const)
+    for (const edit of [
+      { does: 'add', kind: 'box', part: { in: 's1', text: 'more' } },
+      { does: 'move', in: 's1', part: 'b1' },
+      { at: [ 40, 900 ], does: 'move', in: 's1', part: 'b1' },
+    ])
+      expect(
+        applyEdit(full, { ...edit, by, id: 'ten' } as NewWork, highest),
+      ).toMatchObject(is);
+  // one that is in there already moves as it did
+  expect(
+    applyEdit(
+      full,
+      { at: [ 40, 900 ], by: 'clio', does: 'move', id: 'own', part: old },
+      highest,
+    ),
+  ).toMatchObject({ part: old });
   const swapped = dug(full, 's1', `gone ${ old }\nbox more`).canvas;
   expect(swapped.has(old)).toBe(false);
   expect(swapped.size).toBe(full.size);
@@ -389,7 +414,12 @@ it('lays nothing on another when a part leaves a level, or a level stops being o
     crowd(edited({ does: 'change', part: 's1', set: { level: null } })),
   ).toEqual([]);
   // into one from beside it, where the kept place would be outside of it
-  const inside = edited({ does: 'move', in: 's1', part: 'b1' }).get('b1');
+  const inside = edited({
+    by:   'dima',
+    does: 'move',
+    in:   's1',
+    part: 'b1',
+  }).get('b1');
   expect(inside).toMatchObject({ in: 's1' });
   expect(isPlaced(inside) && Math.min(...inside.at)).toBeGreaterThanOrEqual(0);
   // and one that holds nothing yet

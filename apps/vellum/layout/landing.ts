@@ -62,8 +62,9 @@ export const landingOf = (
       hold,
     );
   // a level that it leaves is no longer as large, and what stands beside that one moves back
-  const among = was && was.in !== section ? putAt(at, seen.hold(id)) : seen;
-  const hold = among.hold(id);
+  const among =
+    was && was.in !== section ? putAt(at, seen.hold(id, section)) : seen;
+  const hold = among.hold(id, section);
   const isTile = kindOf(id) !== 'section' || (isLevel(was) && !open.has(id));
   // the top view may be drawn larger than what stands in a section
   const times = section === undefined ? seen.times : 1;

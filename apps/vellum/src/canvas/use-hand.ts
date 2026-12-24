@@ -47,6 +47,7 @@ export const useHand = (given: Given) => {
         drawing,
         id,
         isEven,
+        mouse,
         side,
       }
     );

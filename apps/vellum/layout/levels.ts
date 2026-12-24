@@ -161,12 +161,13 @@ export const seenWith = (
 
       return [ Math.round(along?.from(x) ?? x), Math.round(down?.from(y) ?? y) ];
     },
-    hold: (id) => ({
+    hold: (id, into) => ({
       // a level round it may get larger or smaller by that, and what stands beside the level stays too
       moved: new Set([
         ...(held?.moved ?? []),
         id,
         ...sectionsAround(parts, id),
+        ...(into === undefined ? [] : [ into, ...sectionsAround(parts, into) ]),
       ]),
       // one that is held stays as it was first, with the room in it for what was moved away since
       stretches: new Map(
@@ -578,8 +579,8 @@ export interface Seen {
   drawnAs: (id: string) => string;
   /** a spot from the corner of a section, or of the canvas: where it is in the file, and where it is seen */
   fileAt:  (section: string | undefined, at: Pair) => Pair;
-  /** it all stands aside as it does now, whatever becomes of this part's place */
-  hold:    (id: string) => Hold;
+  /** it all stands aside as it does now, whatever becomes of this part's place, in another section too */
+  hold:    (id: string, into?: string) => Hold;
   parts:   Parts;
   seenAt:  (section: string | undefined, at: Pair) => Pair;
   /** how many times larger a closed part of the top view is drawn */

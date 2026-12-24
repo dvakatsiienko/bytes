@@ -161,9 +161,14 @@ export const sayFull = (
 
   return (
     full &&
-    `${ full.section === undefined ? 'the top view' : called(full.section) } would hold ${ full.count } parts, and one look takes in ${ MOST_PARTS }: put some of them one level down`
+    sayMost(
+      full.section === undefined ? 'the top view' : called(full.section),
+      full.count,
+    )
   );
 };
+export const sayMost = (name: string, count: number) =>
+  `${ name } would hold ${ count } parts, and one look takes in ${ MOST_PARTS }: put some of them one level down`;
 
 /** what an agent wrote for a name may be an id of the drawing */
 export const isId = (name: string) => partId.safeParse(name).success;
