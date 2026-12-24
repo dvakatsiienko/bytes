@@ -91,7 +91,9 @@
   .part-status,
   .part-switch,
   .part-address[data-look='red'],
-  .part-badges .part-badge {
+  .part-badges .part-badge,
+  .part-date[data-now],
+  .part-list {
     &:not(:focus-visible) {
       outline: 1px solid;
       outline-offset: -1px;
@@ -103,8 +105,18 @@
     display: none;
   }
 
-  .part-plate {
-    background: none;
+  /* a ground with a picture in it stays, so it is taken off by hand */
+  .part-plate,
+  .part-bar::before,
+  .part-list {
+    background: Canvas;
+  }
+
+  .part-cut,
+  .part-bar::after,
+  .part-chapter::before,
+  .part-cv [data-side]::before {
+    background: CanvasText;
   }
 
   [aria-current='page'],

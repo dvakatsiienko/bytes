@@ -87,17 +87,16 @@ console.log(
 );
 console.log(`paper: it stays true until ${ nextChange() }, then print it anew`);
 
-/** the first day the site says another year or another UTC offset than today */
+/** the first day the site says another year or another UTC offset than now */
 function nextChange() {
-  const today = Temporal.Now.zonedDateTimeISO(KYIV).startOfDay();
-  const said = (day: Temporal.ZonedDateTime) =>
-    // a day's last second: the clock moves in the middle of a night
-    JSON.stringify(
-      countNow(content, day.add({ days: 1 }).subtract({ seconds: 1 })),
-    );
-  let day = today;
+  const now = Temporal.Now.zonedDateTimeISO(KYIV);
+  const said = (moment: Temporal.ZonedDateTime) =>
+    JSON.stringify(countNow(content, moment));
+  let day = now.startOfDay();
 
-  while (said(day) === said(today)) day = day.add({ days: 1 });
+  // each day's last second: the clock moves in the middle of a night
+  while (said(day.add({ days: 1 }).subtract({ seconds: 1 })) === said(now))
+    day = day.add({ days: 1 });
 
   return day.toPlainDate().toString();
 }

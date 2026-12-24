@@ -72,14 +72,16 @@ below, a short tight shadow. nothing floats and nothing glows, but for a small l
 
 ## Colour
 
-- **red is the only accent**: a link, a date's strip, the email key, a light that is on, the number of the open page
+- **red is the only accent**: a link, a date's strip, the email key, a light that is on, the needle, the number of the open
+  page, selected text, and the cross of a refused copy
 - a badge's light tells its tool's kind: eight colours of one lightness and strength, and a grey one. they colour nothing else
 - dark is the same block in graphite, never black; the display is the same dark glass in both
 
 ## Type
 
 figtree alone, in six weights, served from the app. figures are tabular. labels are plain words, no capitals and no mono. a
-quiet line is lighter in colour, never under 14 px; 12 px is for a hotkey's letter and small notes.
+quiet line is lighter in colour, not smaller than 14 px, but for the ruler's names, 13 px where it is narrow; 12 px is for a
+hotkey's letter.
 
 ## The display and its record
 

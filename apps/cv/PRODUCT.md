@@ -47,6 +47,6 @@ answers at once, and still reads as plain text to a machine.
 ## Principles
 
 - **the words first**: they stand in the page as served; a script only adds to them
-- **one accent**: red says «a link, a light that is on, write to me», and nothing else
+- **one accent**: red says «a link, a light that is on, write to me»; its whole list stands in `DESIGN.md`
 - **a control shows its own key**: a hotkey is written on what it presses
 - **quiet**: a part that asks to be looked at is wrong; the one showpiece is the display

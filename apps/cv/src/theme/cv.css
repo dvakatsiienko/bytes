@@ -402,11 +402,6 @@
       color: var(--refused);
     }
 
-    /* the lines touch: a wider ring would cross the next address */
-    & a:focus-visible {
-      outline-offset: 0;
-    }
-
     /* one column: the icon first, a finger's height */
     @variant column {
       flex-direction: row-reverse;
