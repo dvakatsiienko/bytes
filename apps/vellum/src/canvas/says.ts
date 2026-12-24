@@ -3,6 +3,8 @@ import {
   groundsIn,
   layersIn,
   MOST_PARTS,
+  rectsOf,
+  seenWith,
 } from '../../layout/index.ts';
 import type { Stop } from '../../layout/index.ts';
 import { isLevel, isPlaced, kindOf } from '../../wire/index.ts';
@@ -49,19 +51,30 @@ export const saysPut = (
   file: Parts,
   { rects }: Pick<Drawn, 'rects'>,
   held: Held,
+  open: ReadonlySet<string>,
 ) => {
   if (held.resize?.stop) return STOPS[ held.resize.stop ];
-  if (!held.isPut || held.resize) return undefined;
   const was = rects.get(held.id);
-  const under = [ ...rects ].filter(
+  const part = file.get(held.id);
+  if (!held.isPut || held.resize || !was || !isPlaced(part)) return undefined;
+  // as the page draws it from now on: what is in it went along, and open levels may have made room
+  const { in: _, ...bare } = part;
+  const landed = new Map(file).set(held.id, {
+    ...bare,
+    at: held.at,
+    ...(held.in !== null && { in: held.in }),
+  });
+  const { parts } = seenWith(landed, open, held.hold);
+  const now = rectsOf(parts);
+  const landing = now.get(held.id) ?? held.landing;
+  const under = [ ...now ].filter(
     ([ id, rect ]) =>
       id !== held.id &&
-      isPlaced(file.get(id)) &&
-      isWhole(rect, held.landing) &&
+      isWhole(rect, landing) &&
       // it lay there before
-      !(was && isWhole(rect, was)) &&
-      !isWithin(file, id, held.id) &&
-      !isWithin(file, held.id, id),
+      !isWhole(rects.get(id) ?? rect, was) &&
+      !isWithin(landed, id, held.id) &&
+      !isWithin(landed, held.id, id),
   );
   // the ones it went into are where it lies anyway
   const isAround = (id: string) =>
@@ -69,13 +82,13 @@ export const saysPut = (
   const ids = new Set(under.flatMap(([ id ]) => (isAround(id) ? [] : [ id ])));
   // what stands in a covered section is that one's
   const covered = [ ...ids ].filter((id) => {
-    const part = file.get(id);
+    const one = landed.get(id);
 
-    return !(isPlaced(part) && part.in !== undefined && ids.has(part.in));
+    return !(isPlaced(one) && one.in !== undefined && ids.has(one.in));
   });
   const { hidden = [], shown = [] } = Object.groupBy(
     covered,
-    isDrawnOver(file, rects, held),
+    isDrawnOver(parts, now, held.id),
   );
   const lies = hidden.length > 0 && `it lies on ${ namesOf(file, hidden) }`;
   const isUnder =
@@ -86,18 +99,25 @@ export const saysPut = (
     [ lies, isUnder, fullIn(file, held) ].filter(Boolean).join('. ') || undefined
   );
 };
-/** a small part stands on a large one, whichever came last: the page draws it so, and this asks the same */
+/** a small part stands on a large one, whichever came last, and of two that lie as high the later one: the page draws it so, and this asks the same */
 const isDrawnOver = (
-  file: Parts,
-  rects: Drawn[ 'rects' ],
-  { id: held, landing }: Held,
+  parts: Parts,
+  rects: ReadonlyMap<string, Rect>,
+  held: string,
 ) => {
-  const then = new Map(rects).set(held, landing);
-  const layers = layersIn(file, then, groundsIn(file, then));
-  const heightOf = (id: string) => layers.get(id) ?? Infinity;
+  const layers = layersIn(parts, rects, groundsIn(parts, rects));
+  const order = [ ...rects.keys() ];
+  const own = layers.get(held);
+  const isOver = (id: string) => {
+    // it is picked still, and what is no ground is drawn over all others then
+    if (own === undefined) return false;
+    const its = layers.get(id) ?? Infinity;
+
+    return its === own ? order.indexOf(id) > order.indexOf(held) : its > own;
+  };
 
   return (id: string) =>
-    heightOf(id) > heightOf(held) ? ('shown' as const) : ('hidden' as const);
+    isOver(id) ? ('shown' as const) : ('hidden' as const);
 };
 const namesOf = (file: Parts, ids: readonly string[]) =>
   ids.length > 1 ? `${ ids.length } parts` : wordsOf(file, ids[ 0 ] ?? '');

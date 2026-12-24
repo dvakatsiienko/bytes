@@ -322,7 +322,7 @@
   - then every word is kept, no two comments share a number, and a call sent twice adds nothing
   - and two agents never answer the same one, and none answers past words of dima it has not read
   - given an element gone from its board
-  - then its comment says «moved», and finds it again when the element is back; with others there that look like it, it says «gone, or one of the 4 that look like it», with something else in its very place «gone, or has other words now», and sits on none
+  - then its comment says «moved», and finds it again when the element is back; with others there that look like it, it says «gone, or one of the 4 that look like it», one with no words «it can't be told which one it is now, look at the board» while any like it is there, with something else in its very place «gone, or has other words now», and sits on none
   - decision: dima can reword a comment until an agent has read it, and take it back until one has answered it (clio, 2026-12-22)
 
 ## /canvas — a drawing an agent makes
@@ -458,7 +458,7 @@
   - and `esc`, a second button, a press the browser takes away, the drawing replaced or its section deleted under his hand put it back and write nothing; a window that loses the focus ends the drag where it stands
   - and its arrows are drawn in every frame, run straight to it meanwhile and find their way round the rest once he lets go, so a drawing of 2,000 parts, or a part with 200 arrows, moves at the screen's own speed, with an edit of an agent a second too
   - and a press that shook by less than 4 px picks and moves nothing; a finger moves the drawing and no part
-  - and let go of so that it covers other parts whole it stays there, and a line says which one it lies on, by its words or its kind, or how many; one too small to be hidden by it is drawn over it, and the line says that it lies on it now, not inside it; what it covers only in part, or lay on before, is not said
+  - and let go of so that it covers other parts whole it stays there, and a line says which one it lies on, by its words or its kind, or how many; one that the page draws over it, a smaller one or a section that comes later, lies on it now, not inside it, and the line says that; what it covers only in part, or lay on before, is not said
   - and by keys `⌥` with an arrow moves the picked part by 4 px; held down it goes on and gets faster by the time he holds it, up to a speed he can stop at, near and far out alike, and the whole hold is one edit; `?` says «hold it»; beside an open level one press goes on to the next place that lasts
 - ✅ he draws a box, a circle, a section or a text
   - makes: one edit by dima a shape, pinned where he drew it in the drawing's file
@@ -513,8 +513,9 @@
   - and a mark, `p` or «list» opens the list beside the drawing, with a job's own turns and keys; opened by its link or from the list a comment's place is framed, opened by its mark his zoom stays; `esc` or a press on the bare desk lets go of it
   - and a mark hides no words of an arrow while they are large enough to be read: it takes the nearest free spot, and never one on another part
   - and many comments on one part stand over that part, never over the one beside it; those with no room there are counted by one mark, «+6», which opens the first of them
-  - and when git moves the drawing's file to the other repo, the comments, the undos and the numbers once given come along by themselves; for one it renames, or that changed on the way, `vellum canvas <new>` and its `comments` say which drawing has comments and no file any more, and `canvas <new> join <old>` brings what was said, each mark where it stood; nothing is joined by a guess, and one with comments of its own keeps those, under their numbers
-  - and a join leaves both lists of edits alone: what was done under the new name can be taken back after it, what was done under the old one can't; a part whose number was given again reads as gone; a word said under the old name while the join runs waits, and is not lost. a known limit: when git puts another drawing under the old name, what was said there stays with that name; a new canvas by a name whose drawing goes by another now is refused, with both names
+  - and when git moves the drawing's file to the other repo, the comments, the undos and the numbers once given come along by themselves; for one it renames, or that changed on the way, `vellum canvas <new>` and its `comments` say which drawing has comments and no file any more, and `canvas <new> join <old>` brings what was said, under its numbers; nothing is joined by a guess, and nothing to a drawing on which something was said already: that is refused, and both keep what they have
+  - and what is joined goes by the two drawings alone, the old one as it was last and the new one as it is: a comment on a part that has the same number, kind and words is on it, any other says «gone», its words readable; one on an empty spot goes by the part it stood nearest to when that is the same, else it stands where it stood and says that the drawing changed since
+  - and a join leaves both lists of edits alone: what was done under the new name can be taken back after it, what was done under the old one can't; a word said under the old name while the join runs waits, and is not lost. a known limit: when git puts another drawing under the old name, what was said there stays with that name; a new canvas by a name whose drawing goes by another now is refused, with both names
   - and one whose part or section was deleted stays in the list, marked «gone», with no mark on the drawing, until an undo brings it back
   - and words the server does not have open the list by themselves, are named there and land once it is back
   - and a comment on an empty spot holds to the part it stood nearest to in the same section: a move, a resize, a tidy or a dig takes it along at the same distance from that part's edge, and an agent reads which part that is; with that part deleted the mark stays where it was last, and he and any agent read that the drawing changed since and what is gone, until it is back
@@ -676,7 +677,8 @@
   - given a board a script wrote anew, all its numbers gone
   - then each goes back where the element surely is, by the last round's copy, and never onto another one; the rest get new ones
   - given one block of a board written anew without its numbers
-  - then what stands beside it keeps its own, and in the block each goes back where the element surely is, with a word or more changed in the same place too; a comment there says «it said ‹the old words› then, and says ‹the new ones› now», and one on an element that is gone says so; a picture is told by its file, so two that change places keep their own comments, and a button or a picture with another label says «it said …» as words do
+  - then what stands beside it keeps its own, and in the block each goes back where the element surely is, with a word or more changed in the same place too; a comment there says «it said ‹the old words› then, and says ‹the new ones› now», and one on an element that is gone says so; words tell an element, whatever picture, icon or background stands in it or beside it
+  - and one with no words, a picture, an icon, a tick, keeps its comment only when it is written as it was to the letter, alone of its kind in a part that is known and beside the same words; restyled, under another file or gone to the next row the comment says «it can't be told which one it is now, look at the board», and never goes to a neighbour
   - given a block copied with its numbers
   - then the one that reads as it did last round keeps them and the other gets its own; when nobody can tell the two apart, both get new ones
   - given the designer saves a board in that very moment

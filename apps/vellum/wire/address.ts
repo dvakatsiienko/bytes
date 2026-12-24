@@ -44,6 +44,10 @@ export const resolve = (body: Part, address: Address): Found => {
 /** a block written anew may hold it still, under a new number: what looks like it there can't be told from it */
 const goneOr = (body: Part, address: Address) => {
   const all = tagsOf(body).get(address.kind) ?? [];
+  if (!hasWords(address))
+    return all.some((element) => !hasWords(element))
+      ? "it can't be told which one it is now, look at the board"
+      : 'it is gone from the board';
   const alike = all.filter(
     (element) => agreeing(address, signsOf(element)) >= 2,
   ).length;
@@ -416,7 +420,9 @@ const nameOf = (signs: Signs) => signs.label || short(signs.text) || signs.kind;
 
 const textOf = (element: Part | null) => squash(element?.text ?? '');
 /** «3», «fish» and «live» in one box are three words, not «3fishlive» */
-const spokenOf = (element: Part): string => {
+export const spokenOf = (element: Part): string => {
+  const known = spokenBy.get(element);
+  if (known !== undefined) return known;
   const pieces: string[] = [];
   let from = 0;
 
@@ -428,8 +434,12 @@ const spokenOf = (element: Part): string => {
   }
   pieces.push(element.text.slice(from));
 
-  return squash(pieces.join(' ')).replaceAll(/ (?=[,.;:!?)])/gu, '');
+  const words = squash(pieces.join(' ')).replaceAll(/ (?=[,.;:!?)])/gu, '');
+  spokenBy.set(element, words);
+
+  return words;
 };
+const spokenBy = new WeakMap<Part, string>();
 const squash = (text: string) => text.replaceAll(/\s+/gu, ' ').trim();
 const short = (text: string) =>
   text.length > NAME_LENGTH ? `${ text.slice(0, NAME_LENGTH).trim() }…` : text;
