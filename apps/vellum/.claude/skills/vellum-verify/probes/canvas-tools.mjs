@@ -277,24 +277,31 @@ const strays = async () => {
 
   // two quick presses on a closed level open it, and mean nothing that comes under the mouse then
   const closed = (await settled()).parts[ id('the store') ];
-  const at = [ closed[ 0 ] + 90, closed[ 1 ] + closed[ 3 ] - 8 ];
-  await hand.down(at);
-  await hand.up();
-  await rest(120);
-  await hand.down(at, 2);
-  await hand.up(2);
-  await rest(300);
-  const [ opened, isLined ] = [
-    await look(),
-    await hand.js(() => document.querySelector('[data-typed]') !== null),
-  ];
-  check(
-    'a double press on a closed level opens it, and no line in it',
-    id('number one') in opened.parts && !isLined,
-    { isLined, parts: Object.keys(opened.parts), path: opened.path },
-  );
-  await tap('x');
-  await settled();
+
+  for (const [ where, high ] of [
+    [ 'low', closed[ 3 ] - 8 ],
+    [ 'title', closed[ 3 ] / 2 ],
+  ]) {
+    const at = [ closed[ 0 ] + 60, closed[ 1 ] + high ];
+    await hand.down(at);
+    await hand.up();
+    await rest(120);
+    await hand.down(at, 2);
+    await hand.up(2);
+    await rest(300);
+    const [ opened, isLined ] = [
+      await look(),
+      await hand.js(() => document.querySelector('[data-typed]') !== null),
+    ];
+    check(
+      `a double press on a closed level opens it, and no line in it (${ where })`,
+      id('number one') in opened.parts && !isLined,
+      { isLined, parts: Object.keys(opened.parts), path: opened.path },
+    );
+    await tap('x');
+    await settled();
+    await open();
+  }
 
   await open();
   // as his keys lead there: a link to a level opens it

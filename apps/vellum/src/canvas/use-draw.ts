@@ -3,6 +3,7 @@ import type { PointerEvent } from 'react';
 
 import { nextId } from '../../layout/index.ts';
 import type { Highest } from '../../layout/index.ts';
+import { endAt, NEAR_PX } from '@/canvas/draw-arrow.ts';
 import { freeSpot, shapeIn } from '@/canvas/draw.ts';
 import type { NewShape, ShapeTool } from '@/canvas/draw.ts';
 import { sectionAt } from '@/canvas/hand.ts';
@@ -59,12 +60,13 @@ export const useDraw = (given: Given) => {
     arrow: arrow.shown,
     begin: (event: PointerEvent) =>
       tool &&
-      pen.begin(event, tool, (at) => {
+      pen.begin(event, tool, (at, px) => {
         const section = sectionAt(drawn, '', at);
 
         return {
           corner: section === undefined ? undefined : drawn.rects.get(section),
           in:     section,
+          part:   tool === 'arrow' ? endAt(drawn, at, NEAR_PX * px) : undefined,
         };
       }),
     isDrawing: stroke !== undefined,

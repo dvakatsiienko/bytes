@@ -332,7 +332,11 @@ export const createCanvasStore = ({
 
   return {
     /** a new one, whole or not at all, where no file is; false when there is one after all. `draw` gets the numbers a canvas of this name gave before */
-    create: (draw: (highest: Highest) => Canvas = () => new Map()) =>
+    create: (
+      draw: (highest: Highest) => Canvas = () => new Map(),
+      /** asked right before the file is there: git may have brought one of its name elsewhere */
+      isFree: () => boolean = () => true,
+    ) =>
       inTurn(async () => {
         const { edits } = await readEdits(log);
         const above = givenBut(edits, await versions.highest());
@@ -344,25 +348,18 @@ export const createCanvasStore = ({
         const isMade = await swapIf(
           file,
           text,
-          () => !isLink() && textNow(file) === undefined,
+          () => !isLink() && textNow(file) === undefined && isFree(),
           // before the file: a death between the two costs only the undos of a drawing that is gone
           async () => {
             const hadOne =
               edits.size > 0 || (await versions.last()) !== undefined;
-            if (hadOne && textNow(file) === undefined)
+            if (hadOne && textNow(file) === undefined && isFree())
               await logDrawnAnew(log, above);
           },
         );
         if (isMade) await versions.see(text, 'other');
 
         return isMade;
-      }),
-    /** takes the file of a `create` away again, while it holds what that one wrote */
-    unmake: () =>
-      inTurn(async () => {
-        const now = isLink() ? undefined : textNow(file);
-        if (now !== undefined && now === (await versions.last()))
-          await rm(file);
       }),
     edit: (asked: CanvasEdit): Promise<Landed> =>
       inTurn(async () => {

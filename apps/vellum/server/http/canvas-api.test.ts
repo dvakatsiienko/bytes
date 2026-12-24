@@ -94,16 +94,17 @@ it('has a name once in all its repos, and opens none that a checkout doubled', a
   // git brings the same name into the other repo while it is made: that one stands, and opens
   const late = make('late', 'frame');
 
-  while (!existsSync(join(root, 'data/canvases/frame/late')))
-    await new Promise((resolve) => {
-      setImmediate(resolve);
-    });
+  await new Promise((resolve) => {
+    setTimeout(resolve, 60);
+  });
   writeFileSync(fileOf('late', 'bytes'), readFileSync(fileOf('twin')));
   expect(await late).toEqual({
     said:   { error: 'late is in bytes already' },
     status: 400,
   });
   expect(existsSync(fileOf('late'))).toBe(false);
+  // nor is anything of ours left that could take the name later
+  expect(existsSync(join(root, 'data/canvases/frame/late'))).toBe(false);
   expect((await call(canvasApi('late'))).status).toBe(200);
   writeFileSync(fileOf('twin', 'bytes'), readFileSync(fileOf('twin')));
   expect(await call(canvasApi('twin'))).toMatchObject({

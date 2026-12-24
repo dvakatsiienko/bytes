@@ -96,26 +96,21 @@ export const openCanvases = ({
     const canvas = await open(place, name);
     let ids: Ids | undefined;
     const shapes = await shapesOf(boardsNamedIn(draw ?? ''), shapeOf);
-    const isMade = await canvas.store.create((highest) => {
-      if (draw === undefined) return new Map();
-      const drawn = drawParts(draw, highest, shapes);
-      if ('refused' in drawn) throw new InputError(drawn.refused);
-      ({ ids } = drawn);
+    const isMade = await canvas.store.create(
+      (highest) => {
+        if (draw === undefined) return new Map();
+        const drawn = drawParts(draw, highest, shapes);
+        if ('refused' in drawn) throw new InputError(drawn.refused);
+        ({ ids } = drawn);
 
-      return drawn.canvas;
-    });
-
-    // git may have brought one of this name into another repo meanwhile, and then neither would open
-    const other = inRepos(name).find((one) => one.repo !== repo);
-    if (isMade && other) {
-      await canvas.store.unmake();
-
-      return { why: `${ name } is in ${ other.repo } already` };
-    }
+        return drawn.canvas;
+      },
+      () => inRepos(name).length === 0,
+    );
 
     return isMade
       ? { ...canvas, ...(ids ? { ids } : {}) }
-      : { why: `${ name } is in ${ repo } already` };
+      : { why: `${ name } is in ${ inRepos(name)[ 0 ]?.repo ?? repo } already` };
   };
   /** the look for the name and the new file, one canvas after another: two at once would both find it free */
   const inTurn = createTurns();

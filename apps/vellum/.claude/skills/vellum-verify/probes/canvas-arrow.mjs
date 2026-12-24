@@ -401,6 +401,30 @@ const lost = async () => {
     alone.unsent === 1 && there.length === 1,
     { alone, there },
   );
+
+  {
+    // the part he began on goes elsewhere under his pen
+    await tap('Escape');
+    await tap('a');
+    const before = await filed();
+    const { parts: now } = await settled();
+    await hand.down(middle(now[ you ]));
+    await hand.go(middle(now[ cart ]));
+    const went = await edit({ at: [ -400, 700 ], does: 'move', part: you });
+    await rest(400);
+    const { parts: then } = await room.look();
+    await hand.go(middle(then[ cart ]));
+    await hand.up();
+    await tap('Escape');
+    await settled();
+    const drawn = await filed();
+    const [ one ] = newIn(before, drawn);
+    check(
+      'an agent moves the part he began the arrow on: it begins there all the same',
+      went.is === 'saved' && drawn[ one ]?.from === you && drawn[ one ].to === cart,
+      { arrow: drawn[ one ], went },
+    );
+  }
 };
 
 const page = async () => {

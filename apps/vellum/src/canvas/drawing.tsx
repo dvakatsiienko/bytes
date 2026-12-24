@@ -108,6 +108,7 @@ import {
   leadOn,
   leaveLine,
 } from '@/nav';
+import { isStep, outboxNow } from '@/outbox';
 
 /**
  * A drawing to look at: pan, zoom, and one part of it selected, which the path
@@ -665,8 +666,8 @@ export const Drawing = (props: DrawingProps) => {
   const steppedRef = useRef<string>(undefined);
   const letGoOfGone = useEffectEvent(() => {
     const stepped = steppedRef.current;
-    // later on it goes by another's hand, and that is told
-    steppedRef.current = undefined;
+    // once no step of his is on its way it goes by another's hand, and that is told
+    if (!outboxNow().presses.some(isStep)) steppedRef.current = undefined;
     if (selected === undefined || stepped !== selected) return;
     if (!file.has(selected)) pick(undefined);
   });
@@ -802,8 +803,10 @@ export const Drawing = (props: DrawingProps) => {
   const handleMouse = (event: MouseEvent) => {
     const press = pressRef.current;
     if (!press || !(event.target instanceof Element)) return;
-    if (event.detail < 2) firstRef.current = press.id;
-    press.isStray = event.detail > 1 && firstRef.current !== press.id;
+    // a level the first one opened is another thing too
+    const on = `${ press.id } ${ open.has(press.id ?? '') }`;
+    if (event.detail < 2) firstRef.current = on;
+    press.isStray = event.detail > 1 && firstRef.current !== on;
     press.isDouble = event.detail === 2 && !press.isStray;
     press.isSelecting =
       event.detail > 1 &&
