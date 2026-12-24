@@ -448,7 +448,7 @@
   - given a handover was made while no `wait` ran
   - then the next `wait` prints it at its start, every pick, every note in full, once
   - given the server is stopped in the middle of an answer to `wait`
-  - then `wait` tries again until one is back, and prints each send once
+  - then `wait` tries again until one is back, and prints each send once; one it printed and could not say so is marked then, so a new `wait` prints nothing of it, on a drawing too
   - given a `wait` stopped in the middle of its print
   - then the next one prints all of it again and says over that one, and over no newer one, that it may be a repeat
   - given a handover longer than a Monitor lets through at once (forty answers, thirty comments)
@@ -456,7 +456,7 @@
   - given a `wait` printed a handover, and a new session of the designer starts another
   - then it says in one line which answers and comments were given before and are not applied or answered yet, with the calls that print them
   - given a new round replaced asks with staged answers
-  - then the next handover takes them, with their old questions; one he picked and never ticked says so
+  - then the next handover takes them, with their old questions; one he picked, or wrote a note on, and never ticked says «not ticked»
   - given a page opened before the tick existed
   - then its picks and notes are kept, each ask stays open, and no round is handed over by them
   - decision: the designer reads a round as one batch, never one answer at a time (dima, 2026-10-02)
@@ -497,6 +497,8 @@
 - ✅ the designer finds what dima said
   - when it runs `vellum replies`
   - then this round's asks show, each one short block: where it stands, its question, every version with its time, newest first; `--new`, `--round`, `--ask` and `--search` look through every round, `--all` prints them all; `--handover` prints one handover as `wait` did, its comments too
+  - and a pick or a note he did not tick reads «not ticked», here and in a handover, sent or not
+  - and a call with one wrong number or name in it prints all the rest whole, through a slow pipe too, then the error
   - and nothing the command prints carries a terminal's control characters, whatever he pasted
   - decision: old rounds go stale for the designer, so the current one is the default (dima, 2026-12-22)
 - ✅ finished rounds are cleared
