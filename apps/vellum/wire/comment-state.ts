@@ -41,6 +41,7 @@ export const addLine = (comments: Comments, line: CommentLine) => {
       isUnlinked: line.author === DESIGNER,
       isUnsent:   line.author === DIMA,
       isMarkTold: false,
+      unheardBy:  [],
       isReopened: false,
       isOwed:     false,
       number:     line.comment,
@@ -119,6 +120,7 @@ const change = (
       if (comment.asks) {
         comment.asks = { is: 'open', pick: line.asks?.pick };
         comment.isMarkTold = false;
+        comment.unheardBy = [];
         comment.isReopened = false;
         comment.unmarked = undefined;
       }
@@ -140,6 +142,7 @@ const change = (
     case 'resolve':
       if (comment.asks) comment.asks = { ...comment.asks, is: 'open' };
       comment.isMarkTold = false;
+      comment.unheardBy = [];
       comment.isReopened = false;
       comment.unmarked = undefined;
       comment.words.push(wordOf(line, 'resolve', line.text, line.pictures));
@@ -188,14 +191,20 @@ const change = (
       comment.before = undefined;
       if (isTold(comment, line.author)) {
         comment.unmarked = undefined;
-        if (!line.stale) comment.isMarkTold = isMarked(comment);
-        // it knows that he took it back; the designer hears that by a send
+        if (!line.stale) {
+          comment.isMarkTold = isMarked(comment);
+          comment.unheardBy = unheardBy(comment).filter(
+            (one) => one !== line.author,
+          );
+        }
+        // all that heard of the tick know that he took it back; on a job the designer hears that by a send
         if (
           !line.stale &&
           comment.asks &&
           turnOf(comment) === 'dima' &&
-          (comment.spot !== undefined ||
-            !(comment.isOwed || line.author === DESIGNER))
+          (comment.spot === undefined
+            ? !(comment.isOwed || line.author === DESIGNER)
+            : unheardBy(comment).length === 0)
         )
           comment.isUnsent = false;
       }
@@ -216,6 +225,7 @@ const change = (
       comment.before = undefined;
       comment.unmarked = undefined;
       comment.isMarkTold = isMarked(comment);
+      comment.unheardBy = [];
       comment.isUnsent = false;
       break;
     case 'linked':
@@ -269,6 +279,13 @@ const markAs = (
       : {}),
   });
   comment.asks = { is, pick };
+  if (isTakenBack && comment.isMarkTold)
+    comment.unheardBy = [
+      ...new Set([
+        ...unheardBy(comment),
+        ...comment.readers.filter((one) => !comment.behind.includes(one)),
+      ]),
+    ];
   dimaSpoke();
   comment.isUnsent = is !== 'open' || comment.isMarkTold || wasUnsent;
 };
@@ -299,6 +316,9 @@ const unmark = (
   return hasWords;
 };
 
+/** a server from before this page tells of none */
+const unheardBy = (comment: Comment) => comment.unheardBy ?? [];
+
 export const isMarked = ({ asks }: Comment) =>
   asks !== undefined && asks.is !== 'open';
 
@@ -317,6 +337,7 @@ const keptOf = (comment: Comment) => ({
   isUnlinked: comment.isUnlinked,
   isUnsent:   comment.isUnsent,
   readAt:     comment.readAt,
+  unheardBy:  comment.unheardBy,
 });
 
 const wordOf = (
@@ -591,6 +612,8 @@ export interface Comment {
   unmarked?:  { is: Asks[ 'is' ]; stand: ReturnType<typeof keptOf> } | undefined;
   /** an agent was told that he ticked it or wants another round, so taking that back is news too */
   isMarkTold: boolean;
+  /** the agents that read a tick of his and not yet that he took it back */
+  unheardBy?: readonly string[] | undefined;
   /** he opened it again after it was resolved: it waits for an agent whatever he ticks */
   isReopened: boolean;
   board:      string;

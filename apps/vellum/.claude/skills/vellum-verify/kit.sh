@@ -34,7 +34,7 @@
 #   two-hands <port>            a double press on the last tick, a second tab on his half sentence, a cut line of his answers, «send all»
 #                               after it is all sent, another agent's question, a refused tick with an answer behind it; in four parts side by side
 #   told <port>                 what the page says of a tick and a send against the server: another agent's look, a tick put back with the server
-#                               away, a resolve behind a refused tick, a late paste, a hold over a press that lands; in four parts side by side
+#                               away, a resolve behind a refused tick, a late paste, a hold over a press that lands, a send that hangs; in four parts side by side
 #   sitting <port> [old app] [job] «your words must never get lost»: one long sitting with two servers, two restarts, two tabs, a late picture and
 #                               an agent that asks twice, every word looked for at its end; with an older apps/vellum, what that build
 #                               left too; with a job, over a copy of it

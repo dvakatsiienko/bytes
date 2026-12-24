@@ -134,6 +134,15 @@ const ON_A_DRAWING = [
   [ 'designer asks, he ticks, clio reads', 'read' ],
   [ 'designer asks, he ticks, clio reads, he takes off', 'taken back' ],
   [ 'designer asks, he ticks, clio reads, he takes off, clio reads', 'with him' ],
+  // one heard of the tick, another looks: the first has still to hear
+  [
+    'designer asks, he ticks, designer reads, he takes off, clio reads',
+    'taken back',
+  ],
+  [
+    'designer asks, he ticks, designer reads, he takes off, clio reads, designer reads',
+    'with him',
+  ],
 ] as const;
 
 const askSays = ({ asks: [ ask ], unsent }: Job) => {
@@ -191,6 +200,9 @@ const sayOnPage = async (
   for (const press of presses) {
     await land(early.dir, press);
     kept = landedIn(kept, press);
+    // its answer was lost, the job was read, and it lands once more
+    const known = await read();
+    expect(says(landedIn(known, press))).toBe(says(known));
   }
   expect(says(kept)).toBe(should);
 
@@ -207,8 +219,9 @@ it.each(ON_A_DRAWING)('on a drawing, %s: %s', (said, should) => {
   const at = '2026-12-24T00:00:00.000Z';
   const tick = { comment: 1, kind: 'reply', mark: 'tick', saw: 1, text: 'yes' };
   const lines: Record<string, object> = {
-    'clio reads':    { author: 'clio', comments: [ 1 ], kind: 'read' },
-    'designer asks': {
+    'clio reads':     { author: 'clio', comments: [ 1 ], kind: 'read' },
+    'designer reads': { author: 'designer', comments: [ 1 ], kind: 'read' },
+    'designer asks':  {
       address,
       asks:    {},
       author:  'designer',

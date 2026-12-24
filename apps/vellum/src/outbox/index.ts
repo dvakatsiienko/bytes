@@ -16,4 +16,5 @@ export {
   jobInForce,
   landedIn,
 } from './in-force.ts';
+export type { JobInForce } from './in-force.ts';
 export { UnsavedPresses, unsavedOf } from './unsaved-presses';

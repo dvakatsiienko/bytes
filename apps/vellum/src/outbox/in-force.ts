@@ -30,11 +30,16 @@ export const inForce = (
   );
 
 /** the job as it stands with all he pressed */
-export const jobInForce = (view: JobView, outbox: Presses) => {
-  const { count, view: job } = layAll(view, view.unsentComments, outbox);
+export const jobInForce = (view: JobView, outbox: Presses): JobInForce => {
+  const {
+    count,
+    isSending,
+    view: job,
+  } = layAll(view, view.unsentComments, outbox);
 
   return {
     ...withRefusedNotes(job, outbox.presses),
+    isSending,
     unsentComments: count,
   };
 };
@@ -67,13 +72,7 @@ const layAll = <View extends Laid & { name: string }>(
     inForce({ ...outbox, presses: [] }, view.name),
     false,
   ).view;
-  const known = new Set(view.comments.flatMap(({ fold }) => fold?.said ?? []));
-  const now = lay(
-    landed,
-    inForce({ ...outbox, landed: [] }, view.name),
-    true,
-    known,
-  );
+  const now = lay(landed, inForce({ ...outbox, landed: [] }, view.name), true);
   const comments = now.view.comments.flatMap((comment, index) => {
     const before = landed.comments[ index ];
     if (comment.state === 'taken back') return [];
@@ -84,8 +83,9 @@ const layAll = <View extends Laid & { name: string }>(
   });
 
   return {
-    count: countAfter(view, unsent, now),
-    view:  { ...now.view, comments },
+    count:     countAfter(view, unsent, now),
+    isSending: now.isSent,
+    view:      { ...now.view, comments },
   };
 };
 
@@ -120,8 +120,9 @@ const lay = <View extends Laid>(
   view: View,
   presses: readonly Press[],
   hasSends: boolean,
-  known: ReadonlySet<string> = new Set(),
 ): Lay<View> => {
+  // a new comment whose answer was lost may be in the view already
+  const known = new Set(view.comments.flatMap(({ fold }) => fold?.said ?? []));
   let now: Lay<View> = { isSent: false, opened: 0, view };
 
   for (const press of presses.filter(isNewTo(view))) {
@@ -286,6 +287,9 @@ const withRefusedNotes = (job: JobView, presses: readonly Press[]): JobView => {
     }),
   };
 };
+
+/** a job with his presses in it; `isSending`: a send of his is among them, and the server has not said that it took it */
+export type JobInForce = JobView & { isSending: boolean };
 
 type Presses = Pick<Outbox, 'landed' | 'presses'>;
 type Kept = Pick<JobView, 'comments'> &

@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from 'cn';
 
-import type { JobView } from '../../wire/index.ts';
 import {
   askPath,
   commentPath,
@@ -11,6 +10,7 @@ import {
 import { looseCommentsOf, nextOpenAsk, openCountOf, RoundBar } from '@/asks';
 import { LeftNote, needsYou, useUntickedWords } from '@/comments';
 import { handleLinkClick, openInPlace } from '@/nav';
+import type { JobInForce } from '@/outbox';
 import { UnsavedPresses } from '@/outbox';
 import { FoldButton } from '@/shell/fold';
 import { Keys } from '@/shell/keys';
@@ -158,7 +158,7 @@ interface TabProps {
 interface PanelProps {
   children:     ReactNode;
   isServerGone: boolean;
-  job:          JobView;
+  job:          JobInForce;
   /** the first that waits for his word */
   nextComment:  number | undefined;
   onFold:       () => void;

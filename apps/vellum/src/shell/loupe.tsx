@@ -29,6 +29,7 @@ import {
 } from '@/comments';
 import { isMissing, isUnreachable } from '@/http';
 import { drawingBefore, handleLinkClick, leadOn, leaveLine } from '@/nav';
+import type { JobInForce } from '@/outbox';
 import { CommentPointer, useCommentPointer } from '@/shell/comment-pointer';
 import { UnfoldButton, useFold } from '@/shell/fold';
 import { JobList } from '@/shell/job-list';
@@ -245,7 +246,7 @@ const Job = (props: JobProps) => {
 };
 
 interface JobProps {
-  job:     JobView;
+  job:     JobInForce;
   /** the job could not be read just now, and this is the last good one */
   problem: Error | null;
   target:  JobRoute;

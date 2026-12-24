@@ -324,6 +324,46 @@ const parts = {
       late,
     );
 
+    // words of his that are left would keep «sent» off the button
+    js(() => localStorage.removeItem('unsaved-comments'));
+
+    // a send the server does not answer yet: the first of the round, then one behind an older send
+    for (const [ pick, before ] of [
+      [ 1, 0 ],
+      [ 0, 1 ],
+    ]) {
+      await write('answer', {
+        id:          'ask-1',
+        isReady:     true,
+        isRoundKept: true,
+        note:        '',
+        pick,
+      });
+      await go('/ask/1', '[data-open] [data-tick]');
+      const ready = sender();
+      const isRight = sends() === before;
+      process.kill(pid, 'SIGSTOP');
+      js(() => [ ...document.querySelectorAll('aside button') ].at(-1).click());
+      await rest(1200);
+      const hangs = { bar: panel().slice(-260), ...sender() };
+      process.kill(pid, 'SIGCONT');
+      await until(sends, (count) => count === before + 1);
+      await rest(700);
+      const done = { bar: panel().slice(-260), ...sender() };
+      check(
+        `a send on its way reads «sending» while the server hangs, and «sent» once it is, ${ before } sent before`,
+        isRight &&
+          !ready.isOff &&
+          hangs.isOff &&
+          hangs.says === 'sending' &&
+          !/ ready|the designer gets it|is saved$/u.test(hangs.bar) &&
+          done.says === 'sent',
+        ready,
+        hangs,
+        done,
+      );
+    }
+
     // a hold begun while the pick before it is on its way
     await go('/ask/2', '[data-open] [data-tick]');
     process.kill(pid, 'SIGSTOP');
@@ -335,9 +375,9 @@ const parts = {
     await rest(250);
     process.kill(pid, 'SIGCONT');
     // he holds until it is sent; a hold that stopped by itself never is
-    const many = await until(sends, (count) => count === 1);
+    const many = await until(sends, (count) => count === 3);
     ab('mouse', 'up');
-    check('a hold goes through while an earlier press lands', many === 1, many);
+    check('a hold goes through while an earlier press lands', many === 3, many);
 
     // an answer whose pin is gone, seen from the comments
     const { asks } = await view();

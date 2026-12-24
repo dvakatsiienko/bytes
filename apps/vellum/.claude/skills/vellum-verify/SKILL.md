@@ -82,9 +82,9 @@ them needs a fresh `start`.
   his half sentence, a cut line of his answers, «send all» after it is all sent, another agent's question, a refused tick with an answer behind it
   - red: `src/asks/use-save-answer.ts` `if (!isResting(ask.id)) save(ask, { isReady: false })` with no `if` → `🐞 a double click on the last tick`; `src/comments/client.ts` `isTypedHere(name) && saveLine(name, kind)`
     → `saveLine(name, kind)` → `🐞 a second tab that leaves by j`; `wire/comments.ts` `&& !isForAsker(comment)` taken out → `🐞 his answer to another agent`
-- `$K told 6001` — **what the page says of a tick and a send, against the server**, 9 checks in four parts side by side, about 30 s: another agent's look,
-  a tick that landed as the server died, a tick put back with the server away, a resolve behind a refused tick, a late paste, a hold over a press that lands, a pin that is gone, two tabs
-  - red: all eight on `fab682d7`. The kit serves the tree the shell stands in, so an old build is tried from its own folder
+- `$K told 6001` — **what the page says of a tick and a send, against the server**, 11 checks in four parts side by side, about 30 s: another agent's look,
+  a tick that landed as the server died, a tick put back with the server away, a resolve behind a refused tick, a late paste, a send the server hangs on, a hold over a press that lands, a pin that is gone, two tabs
+  - red: `src/asks/round-status.tsx` `props.job.isSending) && !canSend` → `false) && !canSend` → both `🐞 a send on its way`; the first eight on `fab682d7`. The kit serves the tree the shell stands in, so an old build is tried from its own folder
 - `$K sitting 6051 [old app] [job]` — **«your words must never get lost»**, 5 checks, about a minute: one long sitting with two tabs, a second server,
   two restarts, a late picture and an agent that asks twice, every word he typed looked for at its end, in the log or in sight. `old app`, the `apps/vellum` of the build that is live,
   adds 3: what that build left in the browser, opened by this one. `job`: over a copy of it, dima's own cv job as well. Run with both before a build goes live
