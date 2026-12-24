@@ -125,7 +125,7 @@ export interface WaitSource {
   watch?: (look: () => void) => void;
 }
 
-export interface News {
+interface News {
   /** the call that prints all of it once more, for a print too long */
   again?: string | undefined;
   blocks: readonly Block[];
