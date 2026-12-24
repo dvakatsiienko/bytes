@@ -62,6 +62,12 @@ set -uo pipefail
 
 app=$(git rev-parse --show-toplevel)/apps/vellum
 kit=$(cd "$(dirname "$0")" && pwd)
+# a run builds the page, and the server dima uses hands that very folder out
+live=$(lsof -nP -t -iTCP:"${KIT_LIVE_PORT:-5181}" -sTCP:LISTEN 2>/dev/null | head -1)
+if [ -n "${live}" ] && [ "${1:-}" != red-anchors ] && lsof -a -p "${live}" -d cwd -Fn | grep -qxF "n${app}"; then
+  echo "kit: dima's page on ${KIT_LIVE_PORT:-5181} is served from this checkout, and a run would build it anew under him: run it from your own tree (~/projects/bytes/.claude/worktrees/…)" >&2
+  exit 2
+fi
 # the command talks to the kit's own server, and starts none
 case "${2:-}" in '' | *[!0-9]*) ;; *) export VELLUM_URL="http://localhost:${2}" ;; esac
 # a browser per port, so runs on different ports go side by side
