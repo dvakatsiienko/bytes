@@ -41,7 +41,7 @@ import {
 } from '../comments/index.ts';
 import { InputError } from '../errors.ts';
 import { createTurns } from '../turns.ts';
-import type { CornerMoved } from './touched.ts';
+import type { Corners } from './touched.ts';
 
 /**
  * What is said on a canvas: on a part, an arrow, or an empty spot of a section or of the canvas. The words lie beside
@@ -157,7 +157,12 @@ export const openCanvasComments = (
             line.kind === 'open' ? [ [ line.id, line ] as const ] : [],
           ),
         );
-        const { drawing, drawn: canvas = new Map(), newest } = await drawnNow();
+        const {
+          corners,
+          drawing,
+          drawn: canvas = new Map(),
+          newest,
+        } = await drawnNow();
         /** with what went while he typed: his words are kept, and the list says that it is gone. An agent is told instead */
         const known = new Map(canvas);
         const lookUp = async (id: string | undefined) => {
@@ -204,6 +209,7 @@ export const openCanvasComments = (
               address,
               board:   sayPlace(spot),
               drawing: write.drawing ?? drawing,
+              spot:    spotFrom(spot, corners, -1),
             });
         }
         await mkdir(dirname(path), { recursive: true });
@@ -234,7 +240,7 @@ const withPlaces = (
   return comments.map((comment) => {
     const view = {
       ...viewOf(comment, now),
-      spot: spotNow(comment, corners),
+      spot: comment.spot && spotFrom(comment.spot, corners, 1),
     };
     // an empty spot of the canvas has no id to lose, so it goes with the drawing it was said on
     const isOfOld =
@@ -261,21 +267,22 @@ const withPlaces = (
   });
 };
 
-/** an empty spot of a section stands still while the section's corner goes away from it */
-const spotNow = (
-  { spot, words: [ first ] }: Comment,
-  corners: readonly CornerMoved[],
-): CanvasSpot | undefined => {
-  if (!spot || 'part' in spot || !first) return spot;
+/**
+ * An empty spot of a section stands still while the section's corner goes away from it. The log has it as from the corner
+ * the section had before any resize, so whatever drawing git brings back, it is where it was in that one.
+ */
+const spotFrom = (
+  spot: CanvasSpot,
+  corners: Corners,
+  way: -1 | 1,
+): CanvasSpot => {
+  const by = 'at' in spot && spot.in && corners.get(spot.in);
 
-  return corners
-    .filter(({ at, section }) => section === spot.in && at > first.at)
-    .reduce((now, { by }) => spotMoved(now, by), spot);
+  return by ? spotMoved(spot, [ way * by[ 0 ], way * by[ 1 ] ]) : spot;
 };
 
 interface Drawn {
-  /** by when: what is counted from them moved with them */
-  corners: readonly CornerMoved[];
+  corners: Corners;
   /** which of the drawings that had this name it is, from 0 */
   drawing: number;
   drawn?:  Canvas | undefined;

@@ -159,18 +159,22 @@ const sizedIn = (
       side,
       // the side he holds lands on the grid
       size: [
-        lengthTo(
-          part.at[ 0 ],
-          part.size[ 0 ],
-          along.fileOf(corner.x - rect.x),
-          side.includes('w'),
-        ),
-        lengthTo(
-          part.at[ 1 ],
-          part.size[ 1 ],
-          down.fileOf(corner.y - rect.y),
-          side.includes('n'),
-        ),
+        /[ew]/u.test(side)
+          ? lengthTo(
+              part.at[ 0 ],
+              part.size[ 0 ],
+              along.fileOf(corner.x - rect.x),
+              side.includes('w'),
+            )
+          : part.size[ 0 ],
+        /[ns]/u.test(side)
+          ? lengthTo(
+              part.at[ 1 ],
+              part.size[ 1 ],
+              down.fileOf(corner.y - rect.y),
+              side.includes('n'),
+            )
+          : part.size[ 1 ],
       ],
     },
     shapes,

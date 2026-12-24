@@ -1,6 +1,6 @@
 import { changedIn, cornerBy, fieldsIn, isSameIn } from '../../layout/index.ts';
 import type { Change } from '../../layout/index.ts';
-import { isPlaced } from '../../wire/index.ts';
+import { isPlaced, kindOf } from '../../wire/index.ts';
 import type { Canvas, CanvasPart } from '../../wire/index.ts';
 import type { Edit, EditLog, Past } from './edit-log.ts';
 
@@ -162,25 +162,43 @@ export const placedSince = (
   ]);
 };
 
-/** each time a section got larger or smaller by its left or its top, and how far its corner went from what stands in it */
-export const cornersMoved = ({
-  edits,
-}: Pick<EditLog, 'edits'>): CornerMoved[] =>
-  [ ...edits.values() ].flatMap(({ at, changes, is }) =>
-    is === 'done'
-      ? changes.flatMap((change) => {
-          const by = cornerBy(change);
+/**
+ * How far the corner of each section went from what stands still in it, by all its resizes together. Git may bring any drawing
+ * back, so it is told by how the section stands: what went before that state counts, and nothing after it.
+ */
+export const cornersIn = (
+  canvas: Canvas,
+  { edits }: Pick<EditLog, 'edits'>,
+): Corners => {
+  const far = new Map<string, Pair>();
+  const last = new Map<string, Pair>();
+  const stateOf = (id: string, part: CanvasPart) =>
+    isPlaced(part) ? JSON.stringify([ id, part.at, part.in, part.size ]) : '';
 
-          return by ? [{ at, by, section: change.id }] : [];
-        })
-      : [],
+  for (const { changes } of [ ...edits.values() ]
+    .filter(({ is }) => is === 'done')
+    .toSorted((one, other) => one.seq - other.seq))
+    for (const change of changes) {
+      const { after, before, id } = change;
+      if (kindOf(id) !== 'section' || !after) continue;
+      const [ x, y ] = (before && far.get(stateOf(id, before))) ??
+        last.get(id) ?? [ 0, 0 ];
+      const [ along, down ] = cornerBy(change) ?? [ 0, 0 ];
+      if (before) far.set(stateOf(id, before), [ x, y ]);
+      far.set(stateOf(id, after), [ x + along, y + down ]);
+      last.set(id, [ x + along, y + down ]);
+    }
+
+  return new Map(
+    [ ...last ].flatMap(([ id, by ]) => {
+      const part = canvas.get(id);
+
+      return part ? [ [ id, far.get(stateOf(id, part)) ?? by ] as const ] : [];
+    }),
   );
-export interface CornerMoved {
-  /** when */
-  at:      string;
-  by:      readonly [number, number];
-  section: string;
-}
+};
+type Pair = readonly [number, number];
+export type Corners = ReadonlyMap<string, Pair>;
 
 /** a layout did it, and no writer said it */
 const isPushed = ({ asked }: Edit, { before, id }: Change, field: string) =>

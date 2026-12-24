@@ -23,7 +23,8 @@ export const resizeTo = (
     isAlong ? Math.max(LEAST, wide) : part.size[ 0 ],
     isDown ? Math.max(LEAST, high) : part.size[ 1 ],
   ];
-  const given = { isAlong, isDown, isEven, part, wanted };
+  const asked: Pair = [ wide, high ];
+  const given = { asked, isAlong, isDown, isEven, part, wanted };
   const { size, stop } =
     kindOf(id) === 'section'
       ? sectionTo(parts, id, side, given)
@@ -98,12 +99,14 @@ const boardTo = (
   if (!shape)
     return evenTo(given, ([ w, h ]) => h >= heightFor('board', part, w).high);
   // the size he saw, sent as his edit, comes out the same
-  if (boardHigh(part, wanted[ 0 ], shape) === wanted[ 1 ])
-    return { size: wanted, stop: undefined };
+  if (boardHigh(part, given.asked[ 0 ], shape) === given.asked[ 1 ])
+    return { size: given.asked, stop: undefined };
   const highAt = (w: number) => boardHigh(part, w, shape) ?? Infinity;
   const isWhole = (w: number) => highAt(w) < Infinity;
   const least = leastFrom(LEAST, isWhole);
-  const down = isDown ? lowestFor(wanted[ 1 ], least, highAt, shape) : undefined;
+  const down = isDown
+    ? lowestFor(wanted[ 1 ], { least, was: part.size[ 0 ] }, highAt, shape)
+    : undefined;
   const w = Math.max(
     least,
     down?.w ?? 0,
@@ -116,22 +119,23 @@ const boardTo = (
 
 /**
  * How wide a design board is that he pulls to this height. A narrower one can be higher, once its title takes a line more, so
- * it is looked for from the wide side, and is never narrower than the lowest there is.
+ * it is looked for from the wide side, and is never narrower than the lowest there is. Made lower it gets no wider.
  */
 const lowestFor = (
   wish: number,
-  least: number,
+  { least, was }: { least: number; was: number },
   highAt: (w: number) => number,
   [ wide, high ]: readonly [number, number],
 ) => {
   const titleAt = (w: number) => highAt(w) - onGrid((w * high) / wide);
   // from here on its title is as short as it gets, so a wider one is always higher
   const even = leastFrom(least, (w) => titleAt(w) <= titleAt(FARTHEST));
-  if (highAt(even) < wish)
-    return { isLeast: false, w: leastFrom(even, (w) => highAt(w) >= wish) };
-  let lowest = even;
+  const from = highAt(was) > wish ? Math.min(even, onGrid(was)) : even;
+  if (highAt(from) < wish)
+    return { isLeast: false, w: leastFrom(from, (w) => highAt(w) >= wish) };
+  let lowest = from;
 
-  for (let w = even; w >= least; w -= GRID) {
+  for (let w = from; w >= least; w -= GRID) {
     if (highAt(w) < wish) return { isLeast: false, w: w + GRID };
     if (highAt(w) < highAt(lowest)) lowest = w;
   }
@@ -247,6 +251,8 @@ interface Wanted {
 }
 
 interface Given {
+  /** by a side alone the other length is the one it has */
+  asked:   Pair;
   isAlong: boolean;
   isDown:  boolean;
   isEven:  boolean;

@@ -437,6 +437,7 @@ it('keeps a comment on an empty spot where it is while its section gets another 
     kind: 'section',
     part: { at: [ 400, 400 ], size: [ 600, 400 ], text: 'shop' },
   });
+  const first = readFileSync(fileOf('spots'));
   await say('one');
   await size('wide', 'w', [ 752, 400 ]);
   await size('high', 'nw', [ 700, 500 ]);
@@ -451,6 +452,13 @@ it('keeps a comment on an empty spot where it is while its section gets another 
     await edit(`step-${ index }`, { does });
     expect(await places()).toEqual(both);
   }
+  // git brings the drawing of before all that back, and takes it away again
+  const now = readFileSync(fileOf('spots'));
+  writeFileSync(fileOf('spots'), first);
+  expect(await places()).toEqual(both);
+  await say('three');
+  writeFileSync(fileOf('spots'), now);
+  expect(await places()).toEqual([ ...both, [ 700, 600 ]]);
   // a move takes them along
   await edit('move', { at: [ 0, 0 ], does: 'move', part: 's1' });
   expect(await places()).not.toEqual(both);
