@@ -104,6 +104,63 @@ const throughAsks = async () => {
     now,
   );
 
+  // the first pick after a reload is one change, as the second is: by a press on the row, and by a key
+  for (const how of [ 'a press', 'a key' ]) {
+    await go('/ask/1');
+    ab('reload');
+    ab('wait', '[data-open]');
+    js(() => {
+      const openNow = () =>
+        document.querySelector('[data-open]')?.dataset.ask ?? 'none';
+      window.picks = { asks: [ openNow() ], paths: [ location.pathname ] };
+      const look = () => {
+        const { asks, paths } = window.picks;
+        if (asks.at(-1) !== openNow()) asks.push(openNow());
+        if (paths.at(-1) !== location.pathname) paths.push(location.pathname);
+      };
+      new MutationObserver(look).observe(document.body, {
+        attributes: true,
+        childList:  true,
+        subtree:    true,
+      });
+
+      for (const name of [ 'pushState', 'replaceState' ]) {
+        const change = history[ name ].bind(history);
+        history[ name ] = (...given) => {
+          change(...given);
+          look();
+        };
+      }
+    });
+
+    for (const [ id, step ] of [
+      [ 2, 'j' ],
+      [ 1, 'k' ],
+    ]) {
+      if (how === 'a key') key(step);
+      else
+        press(
+          js((ask) => {
+            const { right, y } = document
+              .querySelector(`[data-ask="ask-${ ask }"] [data-question]`)
+              .getBoundingClientRect();
+
+            return [ right - 24, y + 8 ];
+          }, id),
+        );
+      await at(`ask/${ id }`);
+      await rest(600);
+    }
+    const { asks: picked, paths } = js(() => window.picks);
+    check(
+      `after a reload the first ask he opens by ${ how } is one change, as the second is`,
+      picked.join() === 'ask-1,ask-2,ask-1' &&
+        paths.map((one) => one.split('/').at(-1)).join() === '1,2,1',
+      picked,
+      paths,
+    );
+  }
+
   // Enter ticks, and the next one opens; a second Enter of the same hand answers nothing, one picked before included
   move('/ask/2');
   await at('ask/2');
