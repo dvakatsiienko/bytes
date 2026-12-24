@@ -38,7 +38,7 @@ export const useSettled = (job: JobView): SettledAsks => {
     setAway(next);
 
   return {
-    count:   next.ids.size,
+    count:   settled.size,
     hasLine: next.hasLine,
     hidden:  isShown ? NONE : next.ids,
     isShown,
@@ -56,6 +56,7 @@ const HIDDEN = 'hidden';
 const NONE: ReadonlySet<string> = new Set();
 
 export interface SettledAsks {
+  /** the ones he sent since he came too, which stand in the list until his next «hide» */
   count:   number;
   /** the line with the switch; with nothing settled as he came there is none */
   hasLine: boolean;

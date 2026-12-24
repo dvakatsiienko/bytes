@@ -17,10 +17,10 @@ export const AskPanel = (props: AskPanelProps) => {
           <RoundSummary job = { props.job } />
         </div>
       ) }
-      <SettledSwitch settled = { props.settled } />
       <div
         data-list
         className = 'ask-list min-h-0 flex-1 scroll-py-2 overflow-y-auto pb-3'>
+        <SettledSwitch settled = { props.settled } />
         <AskList active = { active } job = { props.job } settled = { props.settled } />
       </div>
     </>

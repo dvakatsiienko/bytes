@@ -113,7 +113,8 @@ check(
   hidden.ids === 'ask-3' &&
     hidden.count === 2 &&
     !hidden.isOn &&
-    hidden.bar === still.bar &&
+    hidden.bar.endsWith('1 still open') &&
+    still.bar.endsWith('1 still open') &&
     hidden.tab === still.tab &&
     hidden.title === still.title,
   hidden,
@@ -238,13 +239,13 @@ check(
   'one that is open again is back in the list by itself, and stays there with its old answer in force',
   back.ids === 'ask-1 ask-3' &&
     again.ids === 'ask-1 ask-3' &&
-    again.count === 1,
+    again.count === 2,
   back,
   again,
 );
 
 writeFileSync(asksPath, JSON.stringify({ ...asks, round: asks.round + 1 }));
-const landed = await once(({ count }) => count === 2);
+const landed = await once(({ ids }) => ids === 'ask-3');
 check(
   'a new round puts away what was settled since',
   landed.count === 2 && landed.ids === 'ask-3',

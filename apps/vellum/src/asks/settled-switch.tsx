@@ -9,35 +9,37 @@ export const SettledSwitch = (props: { settled: SettledAsks }) => {
   if (!props.settled.hasLine) return null;
 
   return (
-    // by keyboard the switch in it is the way
-    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
-    <label
-      className = 'mx-2 mt-2 flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-2xl px-3.5 text-xs text-muted-foreground transition-colors select-none hover:bg-card/60 hover:text-foreground'
-      data-settled = { count }
-      title = { `${ isShown ? 'hide' : 'show' } the asks you answered and sent (s)` }
-      // a press by hand is the line's own: through the label the switch would keep the focus, and take the next Enter
-      onClick = { (event) => {
-        if (event.detail === 0) return;
-        event.preventDefault();
-        toggle();
-      } }>
-      <span className = 'tabular-nums'>
-        <span className = 'sr-only'>show </span>
-        { count } settled
-      </span>
-      <Kbd aria-hidden className = 'ml-auto'>
-        s
-      </Kbd>
-      <Switch
-        checked = { isShown }
-        className = 'pointer-events-none data-unchecked:bg-foreground/45'
-        size = 'sm'
-        onCheckedChange = { toggle }
-        onKeyDown = { (event) => {
-          // ⌘Enter sends the open ask, wherever the focus is
-          if (event.metaKey || event.ctrlKey) event.preventBaseUIHandler();
-        } }
-      />
-    </label>
+    <div className = 'settled-bar py-1'>
+      { /* by keyboard the switch in it is the way */ }
+      { /* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions */ }
+      <label
+        className = 'mx-2 flex h-9 cursor-pointer items-center gap-2 rounded-2xl px-3.5 text-xs text-muted-foreground transition-colors select-none hover:bg-card/60 hover:text-foreground'
+        data-settled = { count }
+        title = { `${ isShown ? 'hide' : 'show' } the asks you answered and sent (s)` }
+        // a press by hand is the line's own: through the label the switch would keep the focus, and take the next Enter
+        onClick = { (event) => {
+          if (event.detail === 0) return;
+          event.preventDefault();
+          toggle();
+        } }>
+        <span className = 'tabular-nums'>
+          <span className = 'sr-only'>show </span>
+          { count } settled
+        </span>
+        <Kbd aria-hidden className = 'ml-auto'>
+          s
+        </Kbd>
+        <Switch
+          checked = { isShown }
+          className = 'pointer-events-none data-unchecked:bg-foreground/45'
+          size = 'sm'
+          onCheckedChange = { toggle }
+          onKeyDown = { (event) => {
+            // ⌘Enter sends the open ask, wherever the focus is
+            if (event.metaKey || event.ctrlKey) event.preventBaseUIHandler();
+          } }
+        />
+      </label>
+    </div>
   );
 };

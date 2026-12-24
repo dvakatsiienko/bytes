@@ -440,6 +440,21 @@
   }
 }
 
+/* the switch of the settled asks stays at hand over a long list; in a low window its height would cost the open ask
+   its tick, so there it scrolls with the rest */
+@container (min-height: 360px) {
+  .settled-bar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--grain) 0 0 / 120px var(--background);
+  }
+  .settled-bar ~ ol > li,
+  .settled-bar ~ ol .key {
+    scroll-margin-top: 3.25rem;
+  }
+}
+
 /* what opens comes in from a hair below, already readable */
 .arrive {
   animation: arrive 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
