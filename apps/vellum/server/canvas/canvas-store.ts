@@ -345,7 +345,11 @@ export const createCanvasStore = ({
         if ('refused' in made) {
           if (made.meant) await logRefused(log, made.meant, made.refused);
 
-          return { is: 'refused', why: made.refused };
+          return {
+            is:  'refused',
+            ...(made.isEmpty && { isEmpty: true }),
+            why: made.refused,
+          };
         }
         await onStep('before the log');
         await logEdit(log, made.edit);
@@ -581,7 +585,7 @@ export type Step =
 type Made =
   | { canvas: Canvas; edit: NewEdit }
   /** `meant`: an undo that found its edit and can't take it back */
-  | { meant?: NewEdit; refused: string };
+  | { isEmpty?: true; meant?: NewEdit; refused: string };
 
 interface Place {
   /** this canvas's own folder in the store: its log and its kept drawings */
