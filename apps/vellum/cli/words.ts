@@ -41,18 +41,14 @@ export const describeHandover = (
     const replies = thread.replies.filter((reply) => given.has(reply.id));
     const { ready } = now;
     const choice = choiceOf(now, hasNotes(until));
-    const open = choice ? `${ choice }, picked and not ticked` : undefined;
+    const words = answerWords(choice, hasNotes(until), ready);
     const isTakenBack =
       before.ready || replies.some((reply) => reply.kind === 'reopen');
     const taken =
-      open && choice !== choiceOf(before, hasNotes(since))
-        ? `taken back, now ${ open }`
+      choice && choice !== choiceOf(before, hasNotes(since))
+        ? `taken back, now ${ words }`
         : 'taken back, open again';
-    const standing = ready
-      ? (choice ?? 'answered')
-      : isTakenBack
-        ? taken
-        : (open ?? 'still open, a note only');
+    const standing = !ready && isTakenBack ? taken : words;
 
     const lastId = thread.replies[ last ]?.id;
     const version = versionsOf(log, thread.ask).find(
@@ -232,6 +228,16 @@ const choiceOf = (
   return said.youDecide ? 'you decide' : undefined;
 };
 
+/** what he said, and that he did not tick it: then it is no answer yet */
+const answerWords = (
+  choice: string | undefined,
+  hasNote: boolean,
+  ready: boolean,
+) =>
+  ready
+    ? (choice ?? 'answered')
+    : `${ choice ?? (hasNote ? 'a note' : 'no pick') }, not ticked`;
+
 const describeReply = (reply: Reply, hasNotes: boolean) => {
   if (reply.kind === 'reopen') return 'reopened';
   const note = (() => {
@@ -240,15 +246,10 @@ const describeReply = (reply: Reply, hasNotes: boolean) => {
     return `${ isEdit(reply) ? 'note, changed' : 'note' }: ${ indent(reply.note, 20) }`;
   })();
   const choice = choiceOf(reply, hasNotes);
-  if (!choice)
-    return (
-      note ||
-      (reply.ready
-        ? 'ticked, with words he changed before you had them'
-        : 'no pick, not ticked')
-    );
+  if (!choice && reply.ready)
+    return note || 'ticked, with words he changed before you had them';
 
-  return `${ choice }${ reply.ready ? '' : ', not ticked' }${ note && ` + ${ note }` }`;
+  return `${ answerWords(choice, reply.note !== '', reply.ready) }${ note && ` + ${ note }` }`;
 };
 
 const questionOf = (thread: Thread) =>

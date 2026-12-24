@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { describeHandover } from '../../cli/words.ts';
+import { describeHandover, describeThread } from '../../cli/words.ts';
 import { answerBody } from '../../wire/index.ts';
 import type { AnswerInput } from '../../wire/index.ts';
 import {
@@ -259,14 +259,25 @@ describe('a handover', () => {
     ]);
   });
 
-  it('takes a pick nobody ticked once its round dropped the ask', async () => {
+  it('takes a pick or a note nobody ticked once its round dropped the ask, and says so', async () => {
+    writeAsks(1, [ ask('ask-1', 'x or y?'), ask('ask-2', 'and now?') ]);
     await writeAnswer(job, { id: 'ask-1', note: '', pick: 1 });
+    await writeAnswer(job, { id: 'ask-2', note: 'wider', pick: null });
+    const replies = async () => {
+      const log = await readJobLog(job);
+
+      return log.threads
+        .map((thread) => describeThread(log, thread))
+        .join('\n');
+    };
+    expect(await replies()).toContain('a note, not ticked + note: wider');
     pin('ask-3');
     writeAsks(2, [ ask('ask-3', 'something new?') ]);
     await sendToDesigner(job);
-    expect((await printed())[ 0 ]).toContain(
-      'ask-1@1: «y», picked and not ticked',
-    );
+    const [ block ] = await printed();
+    expect(block).toContain('ask-1@1: «y», not ticked');
+    expect(block).toContain('ask-2@1: a note, not ticked');
+    expect(await replies()).toContain('a note, not ticked + note: wider');
   });
 
   it('tells a changed note once, as changed, and the old words stay on file', async () => {

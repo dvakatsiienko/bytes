@@ -1,4 +1,3 @@
-import { spawnSync } from 'node:child_process';
 import { watch } from 'node:fs';
 
 import {
@@ -9,14 +8,14 @@ import {
   repliesDir,
   threadsOfAsks,
 } from '../server/store/index.ts';
-import type { Delivery, Log } from '../server/store/index.ts';
+import type { Log } from '../server/store/index.ts';
 import type { HandedOver, JobView } from '../wire/index.ts';
 import { isAnswerToOther } from '../wire/index.ts';
-import { followJob, post, readFromServer } from './client.ts';
+import { follow, jobPath, post, readFromServer } from './client.ts';
 import { describeHandedOver, jobCall } from './comment-words.ts';
-import { inParts } from './in-parts.ts';
-import { oneAtATime } from './one-at-a-time.ts';
-import { sayInParts } from './say.ts';
+import { hands, isRunning } from './hands.ts';
+import { waitOn } from './wait-core.ts';
+import type { Block, WaitSource } from './wait-core.ts';
 import {
   describeHandover,
   describePinless,
@@ -27,116 +26,57 @@ import {
 /** one block per handover, until stopped */
 export const wait = async (jobDir: string) => {
   // a job or a server that is not there is said now, not after his first answer
-  const job = await readFromServer(jobDir);
-  console.error(`vellum: waiting on the next handover for ${ job.name }`);
-  const printed = new Set<string>();
-  /** printed, and the log does not say so yet */
-  const unmarked = new Set<string>();
-  let before: ReadonlySet<string> | undefined;
-  const check = async () => {
-    const log = await readJobLog(jobDir);
-    warnBroken(log.broken);
-    const next = handoversFor(log, { before, printed }, isRunning);
-    const { fresh, shared, taken } = next;
-    // both parts tell from one list, the newer one first, so a comment that is in both is printed once
-    const told = new Set<number>();
-    /** a wait that is gone began to print it, and never said that it was out */
-    const isCut = ({ id }: { id: string }) =>
-      log.printing
-        .get(id)
-        ?.some((one) => one.pid !== process.pid && !isRunning(one)) === true;
-    const news = await blocksOf(
-      log,
-      [ ...shared, ...fresh ],
-      jobDir,
-      told,
-      new Set(fresh.flatMap((one) => (isCut(one) ? [ one.handover ] : []))),
-    );
-    const again = await blocksOf(log, taken, jobDir, told);
-    const isStart = before === undefined;
-    const isTold = again.length + news.length > 0;
-    const job: Partial<JobView> =
-      isStart || isTold ? await readFromServer(jobDir) : {};
-    const items = [
-      ...describePinless(job, isTold),
-      ...(isStart ? await leftBefore(log, taken, jobDir, job, told) : []),
-      ...again.flatMap((block) => [
-        'printed before, by another wait that still runs:',
-        ...block,
-      ]),
-      ...news.flat(),
-    ];
-    before = next.before;
-
-    for (const { id } of fresh)
-      // only for the word «repeat», so an older server that has no such call stops nothing
-      if (!unmarked.has(id))
-        await post(jobDir, 'printing', { pid: process.pid, sent: id }).catch(
-          () => {},
-        );
-    if (items.length > 0)
-      await sayInParts(
-        inParts(items, printAgain(jobDir, [ ...taken, ...shared, ...fresh ])),
-      );
-
-    for (const { id } of [ ...taken, ...shared, ...fresh ]) printed.add(id);
-
-    for (const { id } of fresh) unmarked.add(id);
-
-    // a mark that fails is tried again with the next check, and the block is not printed twice
-    for (const id of unmarked) {
-      await post(jobDir, 'delivered', { pid: process.pid, sent: id });
-      unmarked.delete(id);
-    }
-  };
-  // one check at a time: two fs events close together (a rename, asks.json right after a reply)
-  // would both see the new handover before either marks it printed, and print it twice
-  const checkOnce = oneAtATime(check);
-  let said = '';
-  const checkSoon = () => {
-    checkOnce().then(
-      () => {
-        said = '';
-      },
-      (error: unknown) => {
-        // a half-written file retries; a bug in this script never hides behind the retry
-        if (error instanceof ReferenceError || error instanceof TypeError) {
-          console.error(`vellum: wait stopped — ${ error.message }`);
-          process.exit(1);
-        }
-        const message = error instanceof Error ? error.message : String(error);
-        if (message !== said)
-          console.error(`vellum: trying again — ${ message }`);
-        said = message;
-        setTimeout(checkSoon, RETRY_MS);
-      },
-    );
-  };
-  watch(jobDir, { recursive: true }, (_event, name) => {
-    if (name === 'asks.json' || name?.startsWith(repliesDir)) checkSoon();
-  });
-  checkSoon();
-  // a held-open process: Monitor ends it
-  await holdServer(jobDir);
+  const { name } = await readFromServer(jobDir);
+  console.error(`vellum: waiting on the next handover for ${ name }`);
+  await waitOn(sourceOf(jobDir), hands);
 };
 
-/** a server that went away is started again: his page needs one to send to */
-const holdServer = async (jobDir: string) => {
-  let said = '';
+/** a job tells by its files, so his words are heard while no server runs */
+const sourceOf = (jobDir: string): WaitSource => {
+  let before: ReadonlySet<string> | undefined;
 
-  for (;;) {
-    try {
-      await followJob(jobDir);
-      said = '';
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      if (message !== said) console.error(`vellum: ${ message }`);
-      said = message;
-    }
-    await new Promise((resolve) => {
-      setTimeout(resolve, HOLD_MS);
-    });
-  }
+  return {
+    begin:  (sent) => post(jobDir, 'printing', { pid: process.pid, sent }),
+    // the lines say nothing new here, the files are watched
+    follow: async () => follow(await jobPath(jobDir, 'events?wait'), () => {}),
+    mark:   (sent) => post(jobDir, 'delivered', { pid: process.pid, sent }),
+    read:   async (printed) => {
+      const log = await readJobLog(jobDir);
+      warnBroken(log.broken);
+      const next = handoversFor(log, { before, printed }, isRunning);
+      const { fresh, shared, taken } = next;
+      // both parts tell from one list, the newer one first, so a comment that is in both is printed once
+      const told = new Set<number>();
+      const news = await blocksOf(log, { fresh, shared }, jobDir, told);
+      const again = await blocksOf(log, { shared: taken }, jobDir, told);
+      const isStart = before === undefined;
+      const isTold = again.length + news.length > 0;
+      const job: Partial<JobView> =
+        isStart || isTold ? await readFromServer(jobDir) : {};
+      const head = [
+        ...describePinless(job, isTold),
+        ...(isStart ? await leftBefore(log, taken, jobDir, job, told) : []),
+      ];
+      ({ before } = next);
+
+      return {
+        again:  printAgain(jobDir, [ ...taken, ...shared, ...fresh ]),
+        blocks: [
+          ...again.map((block) => ({
+            ...block,
+            label: 'printed before, by another wait that still runs:',
+          })),
+          ...news,
+        ],
+        head,
+      };
+    },
+    watch: (look) => {
+      watch(jobDir, { recursive: true }, (_event, name) => {
+        if (name === 'asks.json' || name?.startsWith(repliesDir)) look();
+      });
+    },
+  };
 };
 
 /** a wait that starts can be a new session's: one line says what an older one was given and never finished */
@@ -178,18 +118,21 @@ const leftBefore = async (
   ];
 };
 
+/** a block a handover, all its parts in it */
 const blocksOf = async (
   log: Log,
-  parts: Log[ 'handovers' ],
+  {
+    fresh = [],
+    shared,
+  }: { fresh?: Log[ 'handovers' ]; shared: Log[ 'handovers' ] },
   jobDir: string,
   told: Set<number>,
-  cut: ReadonlySet<string> = new Set(),
 ) => {
-  const blocks: string[][] = [];
+  const blocks: Block[] = [];
 
   // the newest first: a comment two of them took is printed whole once, where his last word is
   for (const [ handover, own ] of [
-    ...Map.groupBy(parts, ({ handover: id }) => id),
+    ...Map.groupBy([ ...shared, ...fresh ], ({ handover: id }) => id),
   ].toReversed()) {
     const { answered, comments, resolved } = await handedOver(jobDir, handover);
     const taken = {
@@ -199,13 +142,17 @@ const blocksOf = async (
     };
 
     for (const { number } of comments) told.add(number);
-    blocks.unshift([
-      ...(cut.has(handover)
-        ? [ 'this may be a repeat: a wait was stopped while it printed it' ]
-        : []),
-      ...describeHandover(log, own, jobDir),
-      ...describeHandedOver(taken, jobCall(jobDir)),
-    ]);
+    const idsOf = (some: Log[ 'handovers' ]) =>
+      own.flatMap((one) => (some.includes(one) ? [ one.id ] : []));
+    blocks.unshift({
+      begun: idsOf(fresh).flatMap((id) => log.printing.get(id) ?? []),
+      fresh: idsOf(fresh),
+      items: [
+        ...describeHandover(log, own, jobDir),
+        ...describeHandedOver(taken, jobCall(jobDir)),
+      ],
+      shared: idsOf(shared),
+    });
   }
 
   return blocks;
@@ -232,21 +179,3 @@ const printAgain = (jobDir: string, parts: Log[ 'handovers' ]) => {
 
   return `all of it again, and nothing is marked by it: bun run vellum replies ${ shellWord(jobDir) } ${ [ ...names ].map((name) => `--handover ${ shellWord(name) }`).join(' ') }`;
 };
-
-/** the system gives a pid out again, so the program there must be older than the line that names it */
-const isRunning = (delivery: Delivery) => {
-  if (delivery.pid === 0 || delivery.pid === process.pid) return false;
-  const { stdout } = spawnSync(
-    'ps',
-    [ '-o', 'lstart=', '-p', String(delivery.pid) ],
-    { encoding: 'utf8', env: { ...process.env, LC_ALL: 'C' } },
-  );
-  const started = Date.parse(stdout.trim());
-
-  return started <= Date.parse(delivery.at);
-};
-
-/** how soon a failed read is tried again */
-const RETRY_MS = 500;
-/** how soon a server that went away is looked for again */
-const HOLD_MS = 2000;
