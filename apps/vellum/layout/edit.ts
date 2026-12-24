@@ -417,15 +417,17 @@ export const applyUndo = (
     if (lost) return refused(`${ lost } is gone, and ${ id } needs it`);
   }
   if (isUndo)
-    for (const [ id, one ] of back)
+    for (const [ id, one ] of back) {
+      const now = canvas.get(id);
       if (
-        !canvas.has(id) &&
         isPlaced(one) &&
         one.in !== undefined &&
+        !(isPlaced(now) && now.in === one.in) &&
         since.has(one.in) &&
         sticksOut(next, id)
       )
         return refused(`${ one.in } is too small for ${ id } since`);
+    }
   const given = roomBack(canvas, next, back, since);
   if ('refused' in given) return { ...given, isInWay: true };
   const { room } = given;
@@ -463,7 +465,7 @@ const handIn = (
 
   return [ ...byHand ].find((id) => {
     if (!canvas.has(id)) return false;
-    if (isOther(id, [ 'at', 'size' ])) return true;
+    if (isOther(id, [ 'at', 'pin', 'size' ])) return true;
 
     // a section that is only larger or smaller leaves all in it where it stands
     for (let part = canvas.get(id); isPlaced(part) && part.in !== undefined;) {

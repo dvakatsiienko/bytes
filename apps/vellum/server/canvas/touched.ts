@@ -162,31 +162,68 @@ export const placedSince = (
   ]);
 };
 
-/** the parts that somebody else gave their place by hand after this line of the log, on the very spot where they stood too; one he took back himself is none */
+/** the parts that somebody else gave their place by hand after this line of the log, on the very spot where they stood too; one he took back or freed himself is none, nor one that git put back */
 export const placedByHand = (
+  canvas: Canvas,
   { edits, past }: Pick<EditLog, 'edits' | 'past'>,
   seq: number,
   who: string | undefined,
 ): ReadonlySet<string> => {
   const undone = new Set<string>();
+  const done = [ ...edits.values() ]
+    .filter(({ is }) => is === 'done')
+    .toSorted((one, other) => other.seq - one.seq);
+  /** it has the place again that the last edit before that line of the log gave it */
+  const isBack = (id: string, at: number) => {
+    const was = done
+      .filter((edit) => edit.seq < at)
+      .flatMap(({ changes }) => changes)
+      .find((change) => change.id === id)?.after;
+    const now = canvas.get(id);
+
+    return (
+      was !== undefined &&
+      now !== undefined &&
+      [ ...PLACED ].every((field) => isSameIn(field, was, now))
+    );
+  };
   const placed = past.flatMap(({ parts, seq: at }) =>
     at > seq
       ? parts.flatMap(({ fields, id, isNew }) =>
-          isNew || fields.some((field) => PLACED.has(field)) ? [ id ] : [],
+          (isNew || fields.some((field) => PLACED.has(field))) &&
+          !isBack(id, at)
+            ? [ id ]
+            : [],
         )
       : [],
   );
+  /** what it did: a redo does again what was taken back */
+  const workOf = (edit: Edit): Edit | undefined => {
+    if (edit.undoes === undefined) return edit;
+    const taken = edits.get(edit.undoes);
+    const again =
+      taken?.undoes === undefined ? undefined : edits.get(taken.undoes);
 
-  for (const { asked, part, undoes } of [ ...edits.values() ]
-    .filter((edit) => edit.is === 'done' && edit.seq > seq)
-    .toSorted((one, other) => other.seq - one.seq)) {
-    if (undone.has(asked.id)) continue;
-    if (undoes !== undefined) undone.add(undoes);
+    return again && workOf(again);
+  };
+
+  for (const edit of done.filter((one) => one.seq > seq)) {
+    if (undone.has(edit.asked.id)) continue;
+    if (edit.undoes !== undefined) undone.add(edit.undoes);
+    const { asked, part } = workOf(edit) ?? {};
     const isByHand =
-      asked.does === 'resize' ||
-      (asked.does === 'move' && asked.at !== undefined) ||
-      (asked.does === 'add' && 'at' in asked.part);
-    if (isByHand && asked.by !== who && part !== undefined) placed.push(part);
+      asked?.does === 'resize' ||
+      (asked?.does === 'move' && asked.at !== undefined) ||
+      (asked?.does === 'add' && 'at' in asked.part);
+    const now = part === undefined ? undefined : canvas.get(part);
+    if (
+      isByHand &&
+      edit.asked.by !== who &&
+      part !== undefined &&
+      isPlaced(now) &&
+      now.pin
+    )
+      placed.push(part);
   }
 
   return new Set(placed);

@@ -563,16 +563,23 @@ export const besideGrown = (
     const free = others.filter(
       ([ one, before, after ]) => before !== after && !stays.has(one),
     );
-    /** the ones with a pin before one that only lies on such a one */
+    /** one for each pin that is in the way: the one that has it before one that only lies on it */
     const hitBy = (movers: readonly Shift[]) => {
       const hits = others.flatMap(([ one, its ]) =>
         stays.has(one) && movers.some((mover) => isNewlyOn(mover, its))
           ? [ one ]
           : [],
       );
-      const pinned = hits.filter((one) => stays.get(one) === one);
+      const isPin = (one: string) => stays.get(one) === one;
 
-      return pinned.length > 0 ? pinned : hits.slice(0, 1);
+      return [
+        ...new Map(
+          [
+            ...hits.filter((one) => !isPin(one)).toReversed(),
+            ...hits.filter(isPin),
+          ].map((one) => [ stays.get(one), one ]),
+        ).values(),
+      ];
     };
     let movers = [ itself, ...free ];
     const isTight = hitBy(movers).length > 0;

@@ -1095,23 +1095,96 @@ it.each<[string, Asked[]]>([
   });
 });
 
-it('puts no part again into a section that he made too small for it', async () => {
-  write('"s1": {"at":[0,0],"size":[80,60],"text":"s"},');
-  await by('clio', {
-    does: 'add',
-    kind: 'box',
-    part: { in: 's1', text: 'first box of it' },
+it.each<[string, Asked, string]>([
+  [
+    'added',
+    { does: 'add', kind: 'box', part: { in: 's1', text: 'first box of it' } },
+    'b2',
+  ],
+  [ 'moved in', { does: 'move', in: 's1', part: 'b1' }, 'b1' ],
+])(
+  'puts no part again into a section that he made too small for it: %s',
+  async (_how, hers, part) => {
+    write(
+      '"b1": {"at":[600,0],"size":[160,52],"text":"one"},',
+      '"s1": {"at":[0,0],"size":[80,60],"text":"s"},',
+    );
+    expect(await by('clio', hers)).toMatchObject({ is: 'saved' });
+    const his = await by('dima', {
+      does: 'add',
+      kind: 'box',
+      part: { at: [ 180, 60 ], in: 's1', size: [ 80, 40 ], text: 'x' },
+    });
+    expect(await by('clio', undo)).toMatchObject({ is: 'saved' });
+    await by('dima', {
+      does: 'delete',
+      part: 'part' in his ? (his.part ?? '') : '',
+    });
+    await by('dima', {
+      does: 'resize',
+      part: 's1',
+      side: 'se',
+      size: [ 80, 60 ],
+    });
+    expect(await by('clio', redo)).toMatchObject({
+      is:  'refused',
+      why: expect.stringContaining(
+        `s1 is too small for ${ part } since`,
+      ) as string,
+    });
+  },
+);
+
+describe("an agent's undo beside what dima placed", () => {
+  const drawing = (b2: string) => [
+    '"b1": {"at":[0,0],"size":[120,52],"text":"one"},',
+    `"b2": {"at":${ b2 },"size":[120,52],"text":"two"},`,
+    '"b3": {"at":[36,56],"in":"s2","size":[120,52],"text":"in it"},',
+    '"s2": {"at":[0,300],"size":[192,144],"text":"a section"},',
+  ];
+  const hisMove: Asked = { at: [ 48, 64 ], does: 'move', in: 's2', part: 'b3' };
+  const saved = async (who: string, asked: Asked) => {
+    const said = await by(who, asked);
+    expect(said).toMatchObject({ is: 'saved' });
+
+    return said.id;
+  };
+
+  it('goes once git put back all that it had changed', async () => {
+    write(...drawing('[600,0]'));
+    await saved('clio', { does: 'tidy' });
+    const tidied = now();
+    write(...drawing('[600,0]'));
+    const store = createCanvasStore({ dir: join(root, 'store'), file });
+    await store.read();
+    writeFileSync(file, tidied);
+    await store.read();
+    await saved('clio', undo);
   });
-  await by('dima', {
-    does: 'add',
-    kind: 'box',
-    part: { at: [ 180, 60 ], in: 's1', size: [ 80, 40 ], text: 'x' },
+
+  it('counts a place that he gave again by a redo, and none that he freed', async () => {
+    write(...drawing('[600,0]'));
+    await saved('dima', hisMove);
+    await saved('dima', undo);
+    const tidy = await saved('clio', { does: 'tidy' });
+    await saved('dima', redo);
+    expect(await by('clio', undo)).toMatchObject({
+      is:  'refused',
+      why: expect.stringContaining('b3 was changed since') as string,
+    });
+    await saved('dima', undo);
+    const { at } = canvas().get('b2') as { at: [number, number] };
+    await saved('dima', { at, does: 'move', part: 'b2' });
+    await saved('dima', { does: 'free', part: 'b2' });
+    await saved('clio', { does: 'undo', edit: tidy });
   });
-  expect(await by('clio', undo)).toMatchObject({ is: 'saved' });
-  await by('dima', { does: 'delete', part: 'b2' });
-  await by('dima', { does: 'resize', part: 's1', side: 'se', size: [ 80, 60 ] });
-  expect(await by('clio', redo)).toMatchObject({
-    is:  'refused',
-    why: expect.stringContaining('s1 is too small for b1 since') as string,
+
+  it('leaves the pin on a part that he put elsewhere', async () => {
+    write(...drawing('[600,0]'));
+    await saved('clio', { at: [ 600, 0 ], does: 'move', part: 'b2' });
+    await saved('dima', { at: [ 700, 40 ], does: 'move', part: 'b2' });
+    const before = now();
+    expect(await by('clio', undo)).toMatchObject({ is: 'refused' });
+    expect(now()).toBe(before);
   });
 });
