@@ -130,3 +130,34 @@ it('sends no step back again over an edit that was saved since he threw it away'
   ]);
   stop();
 });
+
+it('brings a step back stopped once an edit after it was saved, and as it was after a comment alone', async () => {
+  const outbox = createOutbox(undefined, locks);
+  outbox.add(press('e1', 'move', 'b1'));
+  outbox.add(press('e2', 'move', 'b2'));
+  outbox.add(press('e3', 'undo'));
+  const undo = outbox.throwAway(outbox.read().presses[ 0 ] as Press);
+  const stop = outbox.start(async () => {});
+  await vi.waitFor(() => expect(outbox.read().presses).toEqual([]));
+  stop();
+  undo();
+  const [ edit, step ] = outbox.read().presses;
+  expect(edit).not.toHaveProperty('refused');
+  expect(step?.refused).toContain('saved already');
+  outbox.throwAway(edit as Press);
+  outbox.throwAway(step as Press);
+
+  outbox.add(press('e4', 'undo'));
+  const again = outbox.throwAway(outbox.read().presses[ 0 ] as Press);
+  answers.push([]);
+  outbox.add({
+    ...press('f1', 'reply'),
+    body: { by: 'dima', writes: [{ comment: 7, id: 'f1', kind: 'reply' }] },
+    call: 'comments',
+  } as unknown as NewPress);
+  const end = outbox.start(async () => {});
+  await vi.waitFor(() => expect(outbox.read().presses).toEqual([]));
+  end();
+  again();
+  expect(outbox.read().presses[ 0 ]).not.toHaveProperty('refused');
+});

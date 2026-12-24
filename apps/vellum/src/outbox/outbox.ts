@@ -277,11 +277,7 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
     },
     /** returns the way to have them again, each where it stood among the others */
     throwAway: (press: Press) => {
-      const all = read();
-      const steps = isStopped(press)
-        ? []
-        : stepsBehind(press, waitingAfter(press, all));
-      const thrown = [ ...groupOf(all, press), ...steps ];
+      const thrown = goesWith(read(), press);
 
       for (const one of thrown) forget(one);
       tell();
@@ -292,9 +288,10 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
 
         for (const one of thrown)
           if (isStopped(one)) keep(one);
-          else if (steps.includes(one))
-            keep(isLate ? { ...one, behind: press.place } : one);
-          else keep(notOverLater(one));
+          else if (isLate && one.place !== press.place)
+            keep({ ...one, behind: press.place });
+          // the edit comes after what was saved since, so a step behind it would go to another one
+          else keep(notOverLater(one, press.place));
         tell();
         wake();
       };
@@ -319,7 +316,9 @@ const landedOf = (job: string): Record<string, string> => {
 const noteLanded = (press: Press) => {
   const places = landedOf(press.job);
 
-  for (const subject of subjectsOf(press))
+  for (const subject of press.call === 'edit'
+    ? [ ...subjectsOf(press), ANY_EDIT ]
+    : subjectsOf(press))
     if ((places[ subject ] ?? '') < press.place) places[ subject ] = press.place;
 
   try {
@@ -329,12 +328,14 @@ const noteLanded = (press: Press) => {
   }
 };
 const LANDED = 'landed-press/';
+/** no part has such an id */
+const ANY_EDIT = 'any edit';
 
 /** one that stood still while a later one on the same thing landed: it asks him first, or old words lie over new ones */
-const notOverLater = (press: Press): Press =>
-  // a step would go to the later one, whatever that was about
-  (isStep(press) ? Object.keys(landedOf(press.job)) : subjectsOf(press)).some(
-    (subject) => (landedOf(press.job)[ subject ] ?? '') > press.place,
+const notOverLater = (press: Press, since = press.place): Press =>
+  // a step would go to the later edit, whatever that was about
+  (isStep(press) ? [ ANY_EDIT ] : subjectsOf(press)).some(
+    (subject) => (landedOf(press.job)[ subject ] ?? '') > since,
   )
     ? { ...press, refused: 'what you pressed there later is saved already' }
     : press;
@@ -462,6 +463,12 @@ const waitingAfter = ({ job, place }: Press, presses: readonly Press[]) =>
 /** a stopped press and the ones that wait behind it */
 export const groupOf = (presses: readonly Press[], { place }: Press) =>
   presses.filter((one) => one.place === place || one.behind === place);
+
+/** a press he throws away, and all that goes with it */
+export const goesWith = (presses: readonly Press[], press: Press) => [
+  ...groupOf(presses, press),
+  ...(isStopped(press) ? [] : stepsBehind(press, waitingAfter(press, presses))),
+];
 
 /** about the same ask or comment, or a press that may hand the round over: a send, and any tick; plain words lean on nothing, and on an edit of a drawing its own steps back alone */
 const leansOn = (later: Press, before: Press) =>

@@ -18,6 +18,16 @@ export const stepsBehind = (
   return other === -1 ? [] : steps.slice(other);
 };
 
+/** the keys of those among these presses, for a line that says they went too; none when there are none */
+export const stepKeysOf = (presses: readonly Press[]) =>
+  [
+    ...new Set(
+      presses
+        .filter(isStep)
+        .map((step) => (doesOf(step) === 'undo' ? '⌘Z' : '⇧⌘Z')),
+    ),
+  ].join(' and ');
+
 /** ⌘Z or ⇧⌘Z on a drawing */
 export const isStep = (press: Press) =>
   doesOf(press) === 'undo' || doesOf(press) === 'redo';

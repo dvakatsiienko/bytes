@@ -21,6 +21,6 @@ export {
 } from './in-force.ts';
 export type { JobInForce } from './in-force.ts';
 export { UnsavedPresses, unsavedOf } from './unsaved-presses';
-export { isStep } from './steps-behind.ts';
+export { isStep, stepKeysOf } from './steps-behind.ts';
 export { partsEdited } from './parts-in-force.ts';
 export type { Press } from './outbox.ts';
