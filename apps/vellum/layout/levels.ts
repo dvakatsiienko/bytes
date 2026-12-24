@@ -89,7 +89,12 @@ export const seenWith = (
     const isStill =
       held !== undefined &&
       kept !== undefined &&
-      isSameBut(kept.own, own, held);
+      isSameBut(
+        kept.own,
+        own,
+        held,
+        (id) => stretches.get(id)?.isStill === true,
+      );
     const [ along, down ] = isStill
       ? [ kept.along, kept.down ]
       : (([ 0, 1 ] as const).map((axis) =>
@@ -200,11 +205,13 @@ export const seenWith = (
   };
 };
 
-/** the same parts stand there, and where and as large as they were, but for those he moves himself; one round them is as large as they make it */
+/** the same parts stand there, and where and as large as they were, but for those he moves himself; one round them is as large as they alone make it */
 const isSameBut = (
   was: readonly Beside[],
   is: readonly Beside[],
   { around, moved }: Hold,
+  /** all in that section is as he left it */
+  isStill: (section: string) => boolean,
 ) => {
   // one of his may have gone from here, or have come
   const othersIn = (all: readonly Beside[]) =>
@@ -222,9 +229,8 @@ const isSameBut = (
         ([ 0, 1 ] as const).every(
           (axis) =>
             one.part.at[ axis ] === part.at[ axis ] &&
-            (around.has(id) ||
-              (one.part.size[ axis ] === part.size[ axis ] &&
-                one.size[ axis ] === size[ axis ])),
+            one.part.size[ axis ] === part.size[ axis ] &&
+            ((around.has(id) && isStill(id)) || one.size[ axis ] === size[ axis ]),
         )
       );
     })

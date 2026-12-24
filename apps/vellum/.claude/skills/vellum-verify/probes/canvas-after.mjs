@@ -124,6 +124,35 @@ try {
     );
   }
 
+  // an agent makes the level larger after his move in it
+  {
+    const { part } = await edit({
+      does: 'add',
+      kind: 'box',
+      part: {
+        at:   [ 1100, 60 ],
+        in:   level,
+        size: [ 120, 52 ],
+        text: 'far in',
+      },
+    });
+    await rest(400);
+    const { parts } = await settled();
+    const [ x, y, w, h ] = parts[ level ];
+    const under = [ box, circle, third, shop ].filter((one) => {
+      const [ left, top, wide, high ] = parts[ one ];
+
+      return left < x + w && left + wide > x && top < y + h && top + high > y;
+    });
+    check(
+      'an agent makes the level larger after his move in it: what stands beside it goes aside at once',
+      part in parts && under.length === 0 && w > 1200,
+      under,
+      parts,
+    );
+    await edit({ does: 'delete', part });
+  }
+
   {
     await edit({ does: 'change', part: shop, set: { size: [ 1600, 3000 ] } });
   }
