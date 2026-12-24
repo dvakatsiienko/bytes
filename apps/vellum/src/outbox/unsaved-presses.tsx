@@ -28,9 +28,11 @@ export const unsavedOf = ({ held, presses }: Outbox, job: string) =>
 
 /** they stand here until they land, or until he throws them away */
 export const UnsavedPresses = (props: {
-  isServerGone?: boolean;
+  isServerGone?:    boolean;
+  /** the drawing beside it says what became of his edits */
+  isBesideDrawing?: boolean;
   /** on a page that is not the job's own */
-  isNamed?:      boolean;
+  isNamed?:         boolean;
   /** where the ask of a press is now; `moved` has no pin, and takes a comment alone */
   placeOf?: (ask: {
     id:        string;
@@ -40,7 +42,9 @@ export const UnsavedPresses = (props: {
   round?: number;
 }) => {
   const now = useOutbox();
-  const unsaved = unsavedOf(now, props.job);
+  const unsaved = unsavedOf(now, props.job).filter(
+    ({ call }) => !(props.isBesideDrawing && call === 'edit'),
+  );
   if (unsaved.length === 0) return null;
   const waiting = unsaved.filter((press) => !isStopped(press));
   const refused = unsaved.filter((press) => press.refused !== undefined);

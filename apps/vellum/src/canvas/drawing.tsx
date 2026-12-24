@@ -88,7 +88,7 @@ import {
  * an agent changes shows while he looks, and his place, zoom and part stay.
  */
 export const Drawing = (props: DrawingProps) => {
-  const { drawing, line, name, picture, selected, talk } = props;
+  const { drawing, line, name, picture, selected, talk, unsaved } = props;
   const opened = talk?.comments.find(
     ({ number, place }) => number === talk.openComment && place.is === 'here',
   )?.spot;
@@ -548,6 +548,7 @@ export const Drawing = (props: DrawingProps) => {
         const kind = kindOf(id);
         const isSelected = id === lit;
         const isAwake = id === awake?.id;
+        const isUnsaved = unsaved?.has(id) === true;
         const image =
           kind === 'board'
             ? pictureUrl(name, id, boards?.[ id ], theme)
@@ -574,9 +575,20 @@ export const Drawing = (props: DrawingProps) => {
         return [
           sameNode(
             part,
-            [ id, rect, isSelected, zIndex, image, isAwake, gone, isTop, level ],
+            [
+              id,
+              rect,
+              isSelected,
+              zIndex,
+              image,
+              isAwake,
+              gone,
+              isTop,
+              isUnsaved,
+              level,
+            ],
             () => ({
-              data:     { gone, image, isSelected, isTop, level, part },
+              data:     { gone, image, isSelected, isTop, isUnsaved, level, part },
               height:   rect.h,
               id,
               position: { x: rect.x, y: rect.y },
@@ -601,6 +613,7 @@ export const Drawing = (props: DrawingProps) => {
       rects,
       said,
       theme,
+      unsaved,
     ],
   );
   const edges = useMemo(() => {
@@ -981,4 +994,6 @@ interface DrawingProps {
     comments:    readonly CommentView[];
     openComment: number | undefined;
   };
+  /** the parts with an edit of his that is held up */
+  unsaved?: ReadonlySet<string> | undefined;
 }

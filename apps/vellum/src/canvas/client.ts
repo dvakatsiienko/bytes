@@ -18,7 +18,7 @@ import {
   post,
   useFollow,
 } from '@/http';
-import { commentsInForce, useOutbox } from '@/outbox';
+import { commentsInForce, partsInForce, useOutbox } from '@/outbox';
 
 const canvasOptions = (name: string) =>
   queryOptions({
@@ -51,7 +51,12 @@ export const useCanvas = (name: string) => {
         canvasHome(name),
       );
 
-      return { ...view, comments, unsent: count };
+      return {
+        ...view,
+        comments,
+        parts:  partsInForce(view.parts, outbox, canvasHome(name)),
+        unsent: count,
+      };
     },
     refetchInterval: ({ state }) =>
       isHidden ? HIDDEN_MS : nextLapse(state.data?.comments ?? []),

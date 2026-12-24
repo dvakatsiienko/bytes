@@ -1,4 +1,5 @@
 import {
+  DIMA,
   isArrow,
   isLevel,
   isPlaced,
@@ -118,7 +119,9 @@ export const applyEdit = (
         ...(into === undefined ? {} : { in: into }),
       });
 
-      const held = unlessOnAnother(canvas, moved);
+      // his own hand puts it where he likes, and the check tells an agent what lies on what
+      const held =
+        at && edit.by === DIMA ? moved : unlessOnAnother(canvas, moved);
       if (at || 'refused' in moved) return held;
       if (!('refused' in held) && !sticksOut(moved.canvas, id)) return held;
 

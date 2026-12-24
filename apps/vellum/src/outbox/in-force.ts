@@ -1,4 +1,9 @@
-import type { AskView, CommentView, JobView } from '../../wire/index.ts';
+import type {
+  AskView,
+  CanvasView,
+  CommentView,
+  JobView,
+} from '../../wire/index.ts';
 import {
   goesWithSend,
   waitsForSend,
@@ -8,6 +13,7 @@ import {
   withWrite,
 } from '../../wire/index.ts';
 import type { Outbox, Press } from '@/outbox/outbox.ts';
+import { partsWith } from '@/outbox/parts-in-force.ts';
 
 /**
  * What he pressed since the server told how things stand, laid over it by the
@@ -60,6 +66,13 @@ export const commentsInForce = (
   return { comments: view.comments, count };
 };
 
+/** the parts of a canvas with every edit of his in them */
+export const partsInForce = (
+  parts: CanvasView[ 'parts' ],
+  outbox: Presses,
+  home: string,
+) => partsWith(parts, inForce(outbox, home));
+
 /** his words on their way are shown apart, as not saved yet */
 const layAll = <View extends Laid & { name: string }>(
   view: View,
@@ -109,6 +122,7 @@ export const landedIn = <View extends Kept>(view: View, press: Press): View => {
   return {
     ...now.view,
     comments,
+    ...('parts' in view ? { parts: partsWith(view.parts, [ press ]) } : {}),
     ...('unsentComments' in view
       ? { unsentComments: countAfter(view, view.unsentComments, now) }
       : { unsent: countAfter(view, view.unsent as number, now) }),
@@ -295,7 +309,7 @@ type Presses = Pick<Outbox, 'landed' | 'presses'>;
 type Kept = Pick<JobView, 'comments'> &
   (
     | Pick<JobView, 'asks' | 'boards' | 'unsent' | 'unsentComments'>
-    | { unsent: number }
+    | Pick<CanvasView, 'parts' | 'unsent'>
   );
 
 /** a job, or a canvas, which has no questions */

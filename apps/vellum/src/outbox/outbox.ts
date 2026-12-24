@@ -1,7 +1,10 @@
+import type { NewWork } from '../../layout/index.ts';
 import type {
   AnswerInput,
   AskedWrite,
   CanvasWrite,
+  DIMA,
+  Landed,
   ReopenInput,
   SendInput,
   Written,
@@ -12,7 +15,7 @@ import {
   kindOfPicture,
   PICTURE_GONE,
 } from '../../wire/index.ts';
-import { isUnreachable, post, put } from '@/http';
+import { isUnreachable, post, put, UnreachableError } from '@/http';
 import { isStopped } from '@/outbox/in-force.ts';
 import { placeAfter } from '@/outbox/place.ts';
 import {
@@ -408,6 +411,13 @@ const sendPress = async (press: Press): Promise<Refusal | undefined> => {
     if (missing)
       return { press: { ...press, lost: missing.lost }, why: missing.why };
     const answer = await post(homeApi(press.job, press.call), press.body);
+    if (press.call === 'edit') {
+      const landed = answer as Landed;
+      // a death came between, and the same edit sent again is told once the file can be read
+      if (landed.is === 'unknown') throw new UnreachableError(landed.why);
+
+      return landed.is === 'refused' ? { press, why: landed.why } : undefined;
+    }
     if (press.call !== 'comments') return undefined;
     const whys = new Map(
       (answer as Written[]).flatMap((one) =>
@@ -436,11 +446,12 @@ const sendPress = async (press: Press): Promise<Refusal | undefined> => {
 export const groupOf = (presses: readonly Press[], { place }: Press) =>
   presses.filter((one) => one.place === place || one.behind === place);
 
-/** about the same ask or comment, or a press that may hand the round over: a send, and any tick; plain words lean on nothing */
+/** about the same ask or comment, or a press that may hand the round over: a send, and any tick; plain words lean on nothing, and nothing on an edit of a drawing, which says all of it itself */
 const leansOn = (later: Press, before: Press) =>
-  later.call === 'send' ||
-  (later.call === 'answer' && later.body.isReady === true) ||
-  (!isOnlyWords(later) && isSameSubject(later, before));
+  before.call !== 'edit' &&
+  (later.call === 'send' ||
+    (later.call === 'answer' && later.body.isReady === true) ||
+    (!isOnlyWords(later) && isSameSubject(later, before)));
 
 /** both are about one ask or one comment */
 export const isSameSubject = (one: Press, other: Press) =>
@@ -463,6 +474,10 @@ const subjectsOf = (press: Press): readonly (number | string)[] => {
       return press.body.writes.flatMap((write) =>
         'comment' in write ? [ write.comment ] : [],
       );
+    case 'edit':
+      return press.body.does === 'add' || press.body.part === undefined
+        ? []
+        : [ press.body.part ];
     case 'send':
       return [];
     default:
@@ -486,6 +501,7 @@ const withoutSaw = (press: Press): Press => {
 
       return { ...press, body: { ...press.body, writes } };
     }
+    case 'edit':
     case 'send':
       return press;
     default:
@@ -501,8 +517,12 @@ type Call =
       body: { by: 'dima'; writes: (AskedWrite | CanvasWrite)[] };
       call: 'comments';
     }
+  | { body: HisEdit; call: 'edit' }
   | { body: ReopenInput; call: 'reopen' }
   | { body: SendInput; call: 'send' };
+
+/** he goes over what he sees, so it says no mark */
+export type HisEdit = NewWork & { by: typeof DIMA };
 
 export type NewPress = Call & {
   /** where the ask of an answer stands, so its note can still land there with the question gone */

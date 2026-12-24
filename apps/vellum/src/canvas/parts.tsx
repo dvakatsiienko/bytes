@@ -114,7 +114,7 @@ const Selected = () => {
 };
 
 const Shape = (props: ShapeProps) => {
-  const { isSelected, part } = props.data;
+  const { isSelected, isUnsaved, part } = props.data;
   // the size it is drawn at, which a tiny one's file does not say
   const { height: h = part.size[ 1 ], width: w = part.size[ 0 ] } = props;
 
@@ -130,6 +130,13 @@ const Shape = (props: ShapeProps) => {
       }}>
       { props.children }
       { isSelected ? <Selected /> : null }
+      { isUnsaved ? (
+        <span
+          data-not-saved
+          className = 'pointer-events-none absolute inset-0 rounded-[inherit] outline-2 outline-offset-2 outline-destructive outline-dashed'>
+          <span className = 'sr-only'>not saved yet</span>
+        </span>
+      ) : null }
       { /* the library draws no arrow to a part without one; where it ends is ours */ }
       <Handle
         className = 'invisible'
@@ -435,6 +442,8 @@ export type PartNode = Node<{
   isSelected: boolean;
   /** it stands in the top view of a drawing that has levels */
   isTop:      boolean;
+  /** an edit of his on it is held up */
+  isUnsaved:  boolean;
   /** a section that opens and closes, and how much it holds */
   level?:     { isOpen: boolean; says: string } | undefined;
   part:       Placed;

@@ -4,6 +4,7 @@ export {
   lookAgain,
   outboxNow,
   pressSend,
+  throwAway,
   throwAwayStopped,
   useOutbox,
   useSending,
@@ -16,6 +17,9 @@ export {
   isStopped,
   jobInForce,
   landedIn,
+  partsInForce,
 } from './in-force.ts';
 export type { JobInForce } from './in-force.ts';
 export { UnsavedPresses, unsavedOf } from './unsaved-presses';
+export { partsEdited } from './parts-in-force.ts';
+export type { HisEdit, Press } from './outbox.ts';

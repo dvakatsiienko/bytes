@@ -24,12 +24,16 @@ export const NewBuild = () => {
   const hasWords = drafts.some(({ text }) => text.trim() !== '');
 
   // a press the browser had no room for lives as long as this page does
-  const { isKept } = useOutbox();
+  const { isKept, presses } = useOutbox();
+  const isEditing = presses.some(
+    (press) => press.call === 'edit' && press.refused === undefined,
+  );
 
   const loadWhenQuiet = useEffectEvent(async (quietSince: () => number) => {
     const isQuiet = () =>
       !hasWords &&
       isKept &&
+      !isEditing &&
       !(document.activeElement instanceof HTMLTextAreaElement) &&
       // his hands in a live board are never heard out here
       !document.querySelector('.loupe-board-live, [data-awake]') &&
