@@ -1,0 +1,190 @@
+import { expect, it } from 'vitest';
+
+import { isPlaced } from '../wire/index.ts';
+import type { CanvasPart, Placed } from '../wire/index.ts';
+import { drawParts } from './draw-parts.ts';
+import { landingOf } from './landing.ts';
+import { seenWith } from './levels.ts';
+import { randomFrom } from './random.ts';
+
+/** nine parts in the top view, four levels with something in them, one of those in a plain section */
+const drawing = () => {
+  const made = drawParts(`level one: first
+level two: second
+box three
+next
+box four
+level five: fifth
+box six
+next
+box seven
+box eight
+section nine: ninth`);
+  if ('refused' in made) throw new Error(made.refused);
+  const parts = new Map(made.canvas);
+  const put = (id: string, part: object) => parts.set(id, part as CanvasPart);
+  put('s4', { ...parts.get('s4'), size: [ 420, 200 ] });
+  put('s9', {
+    at:    [ 20, 60 ],
+    in:    's4',
+    level: true,
+    size:  [ 160, 72 ],
+    text:  'in',
+  });
+  put('b90', { at: [ 220, 60 ], in: 's4', size: [ 120, 52 ], text: 'beside it' });
+
+  for (const [ index, level ] of [ 's1', 's2', 's3', 's9' ].entries()) {
+    put(`b${ 91 + index * 2 }`, {
+      at:   [ 20, 60 ],
+      in:   level,
+      size: [ 120, 52 ],
+      text: 'a',
+    });
+    put(`b${ 92 + index * 2 }`, {
+      at:   [ 420, 300 ],
+      in:   level,
+      size: [ 120, 52 ],
+      text: 'b',
+    });
+  }
+
+  return parts;
+};
+const WAYS = [[ 's1' ], [ 's3' ], [ 's9' ], [ 's1', 's3' ], [ 's1', 's2', 's3', 's9' ]];
+const placedIn = (parts: ReadonlyMap<string, CanvasPart>) =>
+  [ ...parts ].flatMap(([ id, part ]) => (isPlaced(part) ? [{ id, part }] : []));
+const isBeside = (axis: 0 | 1, one: Box, then: Box) =>
+  one.at[ axis ] + one.size[ axis ] <= then.at[ axis ];
+/** left, right, over and under it, each yes or no */
+const sidesOf = (one: Box, other: Box) =>
+  ([ 0, 1 ] as const).flatMap((axis) => [
+    isBeside(axis, one, other),
+    isBeside(axis, other, one),
+  ]);
+const sharesOne = (a: boolean[], b: boolean[]) =>
+  !a.some(Boolean) || a.some((is, index) => is && b[ index ]);
+
+it('gives each part he only looks at the place and the size it has, whatever is open', () => {
+  const parts = drawing();
+
+  for (const way of WAYS) {
+    const seen = seenWith(parts, new Set(way));
+
+    for (const {
+      id,
+      part: { at, in: section, size },
+    } of placedIn(seen.parts)) {
+      const was = parts.get(id) as Placed;
+      const landed = landingOf(
+        parts,
+        new Set(way),
+        { at, id, section, size },
+        seen,
+      );
+      expect(landed, `${ id } with ${ way.join() }`).toEqual({
+        at:   was.at,
+        seen: { at, size },
+        size: was.size,
+      });
+    }
+  }
+});
+
+it('lands a part at the nearest place that lasts, on its side of each neighbour, and shows it there', () => {
+  const parts = drawing();
+  const upTo = randomFrom(8);
+  let [ hopped, squeezed ] = [ 0, 0 ];
+
+  for (let turn = 0; turn < 1000; turn += 1) {
+    const open = new Set(WAYS[ turn % WAYS.length ]);
+    const seen = seenWith(parts, open);
+    const all = placedIn(seen.parts);
+    const { id, part } = all[ upTo(all.length) ] as (typeof all)[ number ];
+    const section = part.in;
+    const beside = all.filter(
+      (one) => one.id !== id && one.part.in === section,
+    );
+    const room = ([ 0, 1 ] as const).map((axis) =>
+      Math.max(
+        0,
+        ...beside.map((one) => one.part.at[ axis ] + one.part.size[ axis ]),
+      ),
+    ) as [number, number];
+    const wanted: Box = {
+      at:   [ upTo(room[ 0 ] + 200), upTo(room[ 1 ] + 200) ],
+      size: part.size,
+    };
+    const landed = landingOf(parts, open, { ...wanted, id, section }, seen);
+    const moved = new Map(parts).set(id, {
+      ...(parts.get(id) as Placed),
+      at: landed.at,
+    });
+    const now = seenWith(moved, open, seen.times);
+    const is = now.parts.get(id) as Placed;
+    // the outline is where it stands once the edit is in, and it does not move from there
+    expect(landed.seen).toEqual({ at: is.at, size: is.size });
+    expect(landed.size).toEqual((parts.get(id) as Placed).size);
+    expect(
+      landingOf(moved, open, { at: is.at, id, section, size: is.size }, now).at,
+    ).toEqual(landed.at);
+    const lost = (box: Box, drawn: ReadonlyMap<string, CanvasPart> = parts) =>
+      beside.filter(
+        (one) =>
+          !sharesOne(
+            sidesOf(wanted, one.part),
+            sidesOf(box, drawn.get(one.id) as Placed),
+          ),
+      ).length;
+    const lands: Box = { at: landed.at, size: landed.size };
+    squeezed += lost(lands);
+    hopped += lost(is, now.parts);
+    const far = ([ x, y ]: Box[ 'at' ]) =>
+      Math.hypot(x - wanted.at[ 0 ], y - wanted.at[ 1 ]);
+
+    const around = Math.ceil(far(landed.seen.at));
+
+    // no other place round it is as good
+    for (let tries = 0; tries < 40; tries += 1) {
+      const at = landed.at.map(
+        (one) => one + upTo(2 * around + 1) - around,
+      ) as Box[ 'at' ];
+      const other = seenWith(
+        new Map(parts).set(id, { ...(parts.get(id) as Placed), at }),
+        open,
+        seen.times,
+      );
+      if (lost({ at, size: landed.size }) > 0) continue;
+      expect(far((other.parts.get(id) as Placed).at)).toBeGreaterThanOrEqual(
+        far(landed.seen.at) - 1,
+      );
+    }
+  }
+  // where the file has no room for it between two others
+  expect(squeezed).toBeLessThan(15);
+  expect(hopped).toBeLessThan(5);
+});
+
+it('takes a new part and a new size at the size he sees', () => {
+  const parts = drawing();
+  const open = new Set([ 's1', 's2', 's3', 's9' ]);
+  const seen = seenWith(parts, open);
+  expect(seen.times).toBeGreaterThan(1);
+  const size: Box[ 'size' ] = [ 300, 120 ];
+  const added = landingOf(parts, open, { at: [ -500, 40 ], size });
+  expect(added.size).toEqual(size.map((side) => Math.round(side / seen.times)));
+  const inside = landingOf(parts, open, { at: [ 40, 700 ], section: 's1', size });
+  expect(inside).toEqual({
+    at:   [ 40, 700 ],
+    seen: { at: [ 40, 700 ], size },
+    size,
+  });
+  const nine = seen.parts.get('s4') as Placed;
+  const wider = landingOf(parts, open, {
+    at:   nine.at,
+    id:   's4',
+    size: [ nine.size[ 0 ] + 40, nine.size[ 1 ] ],
+  });
+  expect(wider.size).toEqual([ 460, 200 ]);
+});
+
+type Box = Pick<Placed, 'at' | 'size'>;

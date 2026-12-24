@@ -1,0 +1,220 @@
+import { isLevel, isPlaced, kindOf } from '../wire/index.ts';
+import type { CanvasPart, Placed } from '../wire/index.ts';
+import { seenWith, stretched } from './levels.ts';
+import type { Beside, Seen, Span } from './levels.ts';
+import type { Pair } from './place-parts.ts';
+
+/**
+ * A rect he lets go of on the screen, as the file takes it. Beside an open level the screen has room the file has not, so not
+ * every place there can last: this is the nearest one that does. It keeps every part he saw it beside on a side he
+ * saw it on, in the file too, so nothing jumps past another once a level closes; where no place does, as many as can be.
+ */
+export const landingOf = (
+  parts: Parts,
+  open: ReadonlySet<string>,
+  wanted: Wanted,
+  seen: Seen = seenWith(parts, open),
+): Landing => {
+  const { at, id = NEW, section } = wanted;
+  const had = parts.get(id);
+  const was = isPlaced(had) ? had : undefined;
+  const size = fileSize(wanted, was, seen);
+  const sides = new Map(
+    seen
+      .beside(section)
+      // one it lies on in the file already gets no new say in where it goes
+      .filter(
+        (one) =>
+          one.id !== id &&
+          !(was && was.in === section && sidesOf(was, one.part).length === 0),
+      )
+      .map((one) => [
+        one.id,
+        sidesOf(wanted, seen.parts.get(one.id) as Placed),
+      ]),
+  );
+  const place = nearestPlace(
+    at,
+    {
+      size: wanted.size,
+      was:  size,
+    },
+    seen.beside(section).filter((one) => one.id !== id),
+    sides,
+  );
+  const { in: _in, ...rest } = was ?? { text: '' };
+  const moved = {
+    ...rest,
+    at: place,
+    ...(section === undefined ? {} : { in: section }),
+    size,
+  } as Placed;
+  const now = seenWith(new Map(parts).set(id, moved), open, seen.times);
+  const shown = now.parts.get(id) as Placed;
+
+  return { at: place, seen: { at: shown.at, size: shown.size }, size };
+};
+/** a part that is not in the drawing yet */
+const NEW = 'b';
+
+/** a size he sees, as the file has it; an open level is as large as what it holds, so its own never changes here */
+const fileSize = (
+  { id, section, size }: Wanted,
+  was: Placed | undefined,
+  seen: Seen,
+): Pair => {
+  const one = seen.beside(section).find((beside) => beside.id === id);
+  if (was && (isLevel(was) || isSame(size, one?.size ?? size))) return was.size;
+  if (id !== undefined && kindOf(id) === 'section')
+    return seen.fileAt(id, size);
+  const times = section === undefined ? seen.times : 1;
+
+  return [ Math.round(size[ 0 ] / times), Math.round(size[ 1 ] / times) ];
+};
+
+/** the place in the file that is seen nearest to `at`, with every neighbour on a side he saw it on */
+const nearestPlace = (
+  at: Pair,
+  own: Own,
+  others: readonly Beside[],
+  sides: ReadonlyMap<string, readonly Side[]>,
+): Pair => {
+  const [ along, down ] = ([ 0, 1 ] as const).map((axis) =>
+    placesOn(
+      at[ axis ],
+      { is: own.size[ axis ], was: own.was[ axis ] },
+      others.map(({ isScaled, part, size }) => ({
+        from: part.at[ axis ],
+        is:   size[ axis ],
+        isScaled,
+        was:  part.size[ axis ],
+      })),
+    ),
+  ) as [Places, Places];
+  const kept = others.filter(({ id }) => sides.get(id)?.length);
+  /** how many of them it no longer stands beside as he saw it; what keeps its side in the file is seen on it too */
+  const lostAt = (x: Spot, y: Spot) => {
+    const rect = { at: [ x.at, y.at ] as Pair, size: own.was };
+
+    return kept.filter(
+      ({ id, part }) => !sides.get(id)?.some((side) => isOn(side, rect, part)),
+    ).length;
+  };
+  // as a rule it is the nearest one, and he drags at sixty looks a second
+  if (lostAt(along.nearest, down.nearest) === 0)
+    return [ along.nearest.at, down.nearest.at ];
+  const besideY = [ down.nearest, ...down.beside() ];
+  const spots = [ along.nearest, ...along.beside() ]
+    .flatMap((x) =>
+      besideY.map((y) => ({ far: Math.hypot(x.far, y.far), x, y })),
+    )
+    .toSorted((a, b) => a.far - b.far);
+  let best = { at, lost: Infinity };
+
+  for (const { x, y } of spots) {
+    const lost = lostAt(x, y);
+    if (lost < best.lost) best = { at: [ x.at, y.at ], lost };
+    // it is not 0 where the file has no room between two others; the check then names what lies on what
+    if (lost === 0) break;
+  }
+
+  return best.at;
+};
+
+/** the places on one axis that come into question: the one seen nearest to his wish, and right beside each other part */
+const placesOn = (
+  wish: number,
+  own: Omit<Span, 'from'>,
+  others: readonly Span[],
+): Places => {
+  const spotAt = (at: number): Spot => {
+    const seen = stretched([ ...others, { ...own, from: at }]).to(at);
+
+    return { at, far: Math.abs(seen - wish), seen };
+  };
+  // nothing is seen before its place in the file, nor further after it than all was stretched
+  let high = Math.ceil(wish);
+  let low =
+    high -
+    Math.ceil(
+      others.reduce((sum, { is, was }) => sum + Math.max(0, is - was), 0),
+    ) -
+    1;
+
+  while (high - low > 1) {
+    const middle = (low + high) >> 1;
+    if (spotAt(middle).seen >= wish) high = middle;
+    else low = middle;
+  }
+  const [ before, after ] = [ spotAt(low), spotAt(high) ];
+  const nearest = after.far <= before.far ? after : before;
+
+  return {
+    beside: () =>
+      [
+        ...new Set(
+          others.flatMap(({ from, was }) => [ from - own.was, from + was ]),
+        ),
+      ]
+        .toSorted((a, b) => Math.abs(a - nearest.at) - Math.abs(b - nearest.at))
+        .slice(0, MOST_SPOTS)
+        .map(spotAt),
+    nearest,
+  };
+};
+/** nine parts stand together at most in a drawing that reads well, and each has two sides */
+const MOST_SPOTS = 24;
+
+/** the sides of another part that a rect stands on; none when it lies on it */
+const sidesOf = (rect: Rect, other: Rect): Side[] =>
+  SIDES.filter((side) => isOn(side, rect, other));
+const isOn = ({ axis, isBefore }: Side, rect: Rect, other: Rect) => {
+  const [ first, then ] = isBefore ? [ rect, other ] : [ other, rect ];
+
+  return first.at[ axis ] + first.size[ axis ] <= then.at[ axis ];
+};
+
+const isSame = (a: Pair, b: Pair) => a[ 0 ] === b[ 0 ] && a[ 1 ] === b[ 1 ];
+
+type Parts = ReadonlyMap<string, CanvasPart>;
+
+/** both from the corner of the section it stands in, or of the canvas */
+interface Rect {
+  at:   Pair;
+  size: Pair;
+}
+
+interface Wanted extends Rect {
+  /** none for a part that is new */
+  id?:      string | undefined;
+  section?: string | undefined;
+}
+
+interface Landing extends Rect {
+  /** where it is seen once it stands there: the outline of its place */
+  seen: Rect;
+}
+
+const SIDES = ([ 0, 1 ] as const).flatMap((axis) => [
+  { axis, isBefore: true },
+  { axis, isBefore: false },
+]);
+type Side = (typeof SIDES)[ number ];
+
+interface Spot {
+  at:   number;
+  /** how far from his wish it is seen */
+  far:  number;
+  seen: number;
+}
+
+interface Places {
+  beside:  () => Spot[];
+  nearest: Spot;
+}
+
+interface Own {
+  /** as he sees it, and as the file has it */
+  size: Pair;
+  was:  Pair;
+}
