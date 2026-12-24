@@ -103,6 +103,13 @@ const whyOf = (written: Written) => ('why' in written ? written.why : 'taken');
 const numbers = ({ comments }: { comments: { number: number }[] }) =>
   comments.map(({ number }) => number);
 
+/** the comments without the ids of the lines that made them so */
+const shown = async () =>
+  (await readJob(job)).comments.map(({ fold, ...comment }) => ({
+    ...comment,
+    fold: { ...fold, said: [] },
+  }));
+
 const lineCount = () =>
   readFileSync(join(job, 'replies/comments.jsonl'), 'utf8').trim().split('\n')
     .length;
@@ -193,11 +200,11 @@ it('gives a comment back as it was, and tells it anew once an agent heard it was
   await writeJobComments(job, 'dima', [ opening('a') ]);
   await sendToDesigner(job);
   await readJobComments(job, 'designer');
-  const before = (await readJob(job)).comments;
+  const before = await shown();
   await say('dima', 'remove', 1);
   expect(await say('clio', 'restore', 1)).toBe('dima took it back');
   expect(await say('dima', 'restore', 1)).toBe('taken');
-  expect((await readJob(job)).comments).toEqual(before);
+  expect(await shown()).toEqual(before);
   expect((await readJob(job)).unsentComments).toBe(0);
   expect(await say('dima', 'restore', 1)).toBe('it is there already');
 
@@ -642,23 +649,23 @@ it('gives the designer his tick once, with his words, and its next round under t
 
 it('takes a tick back without a trace until an agent was told, and tells it after that', async () => {
   await ask('Bigger?');
-  const before = (await readJob(job)).comments;
+  const before = await shown();
   await mark('tick', 'yes');
   await mark('off', 'not yet, I take that back');
-  expect((await readJob(job)).comments).toEqual(before);
+  expect(await shown()).toEqual(before);
   expect(await sent()).toEqual([]);
 
   await mark('tick', 'yes');
   const [ first = '' ] = await sent();
   await readHandedOver(job, first);
-  const told = (await readJob(job)).comments;
+  const told = await shown();
   await mark('off', 'not yet, I take that back');
   expect(await readJob(job)).toMatchObject({
     comments:       [{ asks: { is: 'open' }, turn: 'dima' }],
     unsentComments: 1,
   });
   await mark('tick', 'yes');
-  expect((await readJob(job)).comments).toEqual(told);
+  expect(await shown()).toEqual(told);
 
   // more words change what he said, and a tick after them sends them
   await say('dima', 'reply', 1, 'but not today');
@@ -708,6 +715,12 @@ it('sends what he says on a question after an agent heard, settled or shared it'
     comments:       [{ state: 'open', turn: 'agent' }],
     unsentComments: 1,
   });
+  // ticked and taken off, it is still the one's that took it on
+  await mark('tick', 'yes', 2);
+  await claimJobComments(job, 'bob');
+  await mark('off', 'not yet, I take that back', 2);
+  expect((await readJob(job)).comments[ 0 ]?.claim?.by).toBe('bob');
+
   await sent();
   await say('dima', 'reply', 1, 'and the shadow');
   // taken back, his tick leaves the words he said before it to be told
@@ -734,8 +747,13 @@ it('keeps a tick the designer has not read from another agent’s next round', a
     return written && whyOf(written);
   };
   expect(await reply()).toContain('dima answered designer');
+  // she saw a yes that he takes back, though she was not the one it was for
+  await mark('off', 'not yet, I take that back');
+  expect(await reply()).toContain('read it again');
+  await mark('tick', 'yes: yes');
   await sent();
   await readJobComments(job, 'designer');
+  await readJobComments(job, 'clio');
   expect(await reply()).toBe('taken');
 });
 

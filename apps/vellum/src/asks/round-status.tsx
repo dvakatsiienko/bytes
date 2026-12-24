@@ -9,7 +9,8 @@ import { Arrival } from '@/arrival';
 import { hasChoice, isLocked, isSent, openCountOf } from '@/asks/ask-order.ts';
 import { sendToDesigner } from '@/asks/client.ts';
 import { draftKey, isUnticked, useDrafts } from '@/asks/drafts.ts';
-import { isStopped, onTheWayOf, unsavedOf, useOutbox } from '@/outbox';
+import { isStopped, unsavedOf, useOutbox } from '@/outbox';
+import type { JobInForce } from '@/outbox';
 
 /**
  * The round goes to the designer in one handover: by itself with the last tick,
@@ -18,16 +19,9 @@ import { isStopped, onTheWayOf, unsavedOf, useOutbox } from '@/outbox';
  */
 export const RoundBar = (props: RoundBarProps) => {
   const outbox = useOutbox();
-  const { presses } = outbox;
   // the block of what is not saved says it already, right above
   const isTold = unsavedOf(outbox, props.job.name).some(
     (press) => !isStopped(press),
-  );
-  const isSending = presses.some(
-    (press) =>
-      press.call === 'send' &&
-      press.job === props.job.name &&
-      !isStopped(press),
   );
   const drafts = useDrafts();
   const hasWordsLeft =
@@ -38,13 +32,17 @@ export const RoundBar = (props: RoundBarProps) => {
         isUnticked(ask, drafts[ draftKey(props.job.name, ask) ]),
     );
   const staged = stagedCountOf(props.job);
-  // the button takes what was said until now, also what the server has not heard yet
-  const comments = props.job.unsentComments + onTheWayOf(presses, props.job);
+  const comments = props.job.unsentComments;
   const canSend = staged + comments > 0;
   // no tick is left that would send them
   const isLast = canSend && openCountOf(props.job.asks) === 0 && !hasWordsLeft;
+  // what was sent before is no word on what still waits here
+  const isOnItsWay = (isTold || props.job.isSending) && !canSend;
+  const onItsWay = isTold ? 'what you did waits to be saved' : 'sending';
   const hasGone =
-    !canSend && props.job.sent.some(({ round }) => round === props.job.round);
+    !canSend &&
+    !isOnItsWay &&
+    props.job.sent.some(({ round }) => round === props.job.round);
   // what goes is that he took an answer back, and nothing else
   const isTakeBack =
     comments === 0 && staged > 0 && staged === takenBackOf(props.job);
@@ -74,7 +72,11 @@ export const RoundBar = (props: RoundBarProps) => {
         <output className = 'min-w-0'>
           { props.shows === 'comments' ? (
             <>
-              <CommentsStatus job = { props.job } unsent = { comments } />
+              <CommentsStatus
+                job = { props.job }
+                unsent = { comments }
+                onItsWay = { isOnItsWay ? onItsWay : undefined }
+              />
               { props.worded.length > 0 ? (
                 // a line of its own: «saved» and «sent» right before it are not about these
                 <span className = 'block'>
@@ -84,7 +86,11 @@ export const RoundBar = (props: RoundBarProps) => {
             </>
           ) : (
             <>
-              <RoundStatus job = { props.job } worded = { props.worded } />
+              <RoundStatus
+                job = { props.job }
+                worded = { props.worded }
+                onItsWay = { isOnItsWay ? onItsWay : undefined }
+              />
               { comments > 0 ? (
                 <span className = 'tabular-nums'>
                   , { countOf(comments) } not sent
@@ -94,7 +100,7 @@ export const RoundBar = (props: RoundBarProps) => {
           ) }
         </output>
         <Listening
-          isAwaited = { canSend }
+          isAwaited = { canSend || props.job.isSending }
           isSaved = { props.job.sent.some(({ isPrinted }) => !isPrinted) }
           isServerGone = { props.isServerGone }
           isTold = { isTold }
@@ -104,7 +110,7 @@ export const RoundBar = (props: RoundBarProps) => {
       </div>
       <Button
         aria-describedby = { hintId }
-        disabled = { !canSend || isSending }
+        disabled = { !canSend }
         title = { hint }
         variant = 'ghost'
         className = { cn(
@@ -112,13 +118,24 @@ export const RoundBar = (props: RoundBarProps) => {
           isLast && 'key-lit',
         ) }
         onClick = { () => sendToDesigner(props.job.name) }>
-        { hasGone && !hasWordsLeft ? 'sent' : name }
+        { hasGone && !hasWordsLeft
+          ? sentOrStuck(props.job)
+          : isOnItsWay && !isTold
+            ? onItsWay
+            : name }
       </Button>
       <span className = 'sr-only' id = { hintId }>
         { hint }
       </span>
     </div>
   );
+};
+
+/** with nothing left to press, an answer whose pin is gone is still not sent */
+const sentOrStuck = ({ stuck }: JobView) => {
+  if (stuck.length === 0) return 'sent';
+
+  return stuck.length === 1 ? 'waits for its pin' : 'wait for their pins';
 };
 
 /** «all» only when nothing stays behind */
@@ -129,7 +146,12 @@ const nameOf = (staged: number, comments: number, isAll: boolean) => {
 };
 
 /** under the comments the bar speaks of them */
-const CommentsStatus = (props: { job: JobView; unsent: number }) => {
+const CommentsStatus = (props: {
+  job:      JobView;
+  /** what he sent and the server has not taken yet, in words */
+  onItsWay: string | undefined;
+  unsent:   number;
+}) => {
   const waiting = props.job.comments.filter(
     ({ turn }) => turn === 'dima',
   ).length;
@@ -159,11 +181,14 @@ const CommentsStatus = (props: { job: JobView; unsent: number }) => {
       { takenBack > 0
         ? `, ${ takenBack } ${ takenBack === 1 ? 'answer' : 'answers' } taken back`
         : null }
-      { last && staged === 0 && props.unsent === 0 ? (
+      { props.onItsWay ? (
+        `, ${ props.onItsWay }`
+      ) : last && staged === 0 && props.unsent === 0 ? (
         <>
           , <LastSend job = { props.job } last = { last } />
         </>
       ) : null }
+      { stuckIn(props.job) }
     </span>
   );
 };
@@ -220,20 +245,22 @@ const Listening = (props: {
   ) : null;
 };
 
-const RoundStatus = (props: Pick<RoundBarProps, 'job' | 'worded'>) => {
-  const { asks, round, sent, stuck, unsent, unsentFromBefore } = props.job;
+const RoundStatus = (
+  props: Pick<RoundBarProps, 'job' | 'worded'> & {
+    onItsWay: string | undefined;
+  },
+) => {
+  const { asks, round, sent, unsent, unsentFromBefore } = props.job;
   const live = asks.filter((ask) => !isLocked(ask));
   const open = openCountOf(asks);
-  const waiting =
-    stuck.length > 0
-      ? `, ${ stuck.length } ${ stuck.length === 1 ? 'waits for its pin' : 'wait for their pins' }`
-      : null;
+  const waiting = stuckIn(props.job);
   const last = sent.findLast((handover) => handover.round === round);
-  if (last && stagedCountOf(props.job) === 0) {
+  if ((last || props.onItsWay) && stagedCountOf(props.job) === 0) {
     return (
       <span>
-        { last.isChange ? 'changed answer ' : null }
-        <LastSend job = { props.job } last = { last } />
+        { last?.isChange && !props.onItsWay ? 'changed answer ' : null }
+        { props.onItsWay ??
+          (last ? <LastSend job = { props.job } last = { last } /> : null) }
         { open > 0 ? `, ${ open } still open` : null }
         <Unticked
           asks = { live }
@@ -267,6 +294,11 @@ const RoundStatus = (props: Pick<RoundBarProps, 'job' | 'worded'>) => {
     </span>
   );
 };
+
+const stuckIn = ({ stuck }: JobView) =>
+  stuck.length > 0
+    ? `, ${ stuck.length } ${ stuck.length === 1 ? 'waits for its pin' : 'wait for their pins' }`
+    : null;
 
 /** where his last send is: with the designer, or kept for it */
 const LastSend = (props: { job: JobView; last: JobView[ 'sent' ][ number ] }) => {
@@ -352,7 +384,7 @@ interface RoundBarProps {
   /** the comments that ask and hold words of his with no tick */
   worded:       readonly string[];
   isServerGone: boolean;
-  job:          JobView;
+  job:          JobInForce;
   shows:        'asks' | 'comments';
 }
 

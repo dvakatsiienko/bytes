@@ -45,7 +45,8 @@ const said = vellum(
 const two = vellum('', 'round', job);
 check(
   "an agent's comment and answer print their link; `round` tells of the asks once, then of the designer's comments no link told of, one link for all, and is refused with nothing new",
-  opened.trimEnd().endsWith(`${ page }/comment/1`) &&
+  // a hint about `--ask` may stand under it
+  opened.split('\n')[ 0 ].endsWith(`${ page }/comment/1`) &&
     asks.out.trim().endsWith(`2 asks → ${ page }/ask/1`) &&
     one.out.trim().endsWith(`1 comment → ${ page }/comment/2`) &&
     none.code === 1 &&

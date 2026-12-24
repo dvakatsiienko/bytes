@@ -12,12 +12,14 @@ import {
   dropDraft,
   isEmpty,
   isTypedHere,
-  lineName,
+  replyLine,
   settleDraft,
 } from '@/comments/drafts.ts';
 import { PICTURE_ALONE } from '@/comments/spoken.ts';
 import {
   addPress,
+  commentWith,
+  inForce,
   isPressed,
   isStopped,
   outboxNow,
@@ -100,8 +102,10 @@ export const useWriteComment = (job: string) => {
     isTypedHere(name) && saveLine(name, kind);
 
   /** words typed already go with it, as its last ones */
-  const resolve = (number: number, saw: number) => {
-    const name = lineName(job, 'reply', number);
+  const resolve = (comment: CommentView) => {
+    const { number } = comment;
+    const name = replyLine(job, comment);
+    const saw = sawOf(comment);
     const end = () => {
       if (!saveNow(name, 'resolve', { saw }))
         write(`resolve #${ number }`, [
@@ -120,7 +124,7 @@ export const useWriteComment = (job: string) => {
   /** his answer to one that asks: words typed already go with it, and a hold hands it over at once */
   const mark = (comment: CommentView, is: Mark, sendNow = false) => {
     const { number } = comment;
-    const name = lineName(job, 'reply', number);
+    const name = replyLine(job, comment);
     const saw = sawOf(comment);
     const end = () => {
       // taking it back leaves the line as it is
@@ -166,31 +170,7 @@ export const useWriteComment = (job: string) => {
     });
   };
 
-  const writes = outbox.presses.flatMap((press) =>
-    press.call === 'comments' && press.job === job && !press.refused
-      ? press.body.writes
-      : [],
-  );
-
   return {
-    asksOf:   (comment: CommentView) => asksNow(outbox, job, comment),
-    /** a resolve, a reopen or a take back of it is on its way: a second press would be refused */
-    isActing: (number: number) =>
-      writes.some(
-        (one) =>
-          (one.kind === 'resolve' ||
-            one.kind === 'reopen' ||
-            one.kind === 'remove') &&
-          one.comment === number,
-      ),
-    /** his answer to it, or its end, is on its way: it waits for him no more */
-    isAnswered: (comment: CommentView) =>
-      (asksNow(outboxNow(), job, comment)?.is ?? 'open') !== 'open' ||
-      writes.some(
-        (one) =>
-          (one.kind === 'resolve' || (one.kind === 'reply' && !comment.asks)) &&
-          one.comment === comment.number,
-      ),
     /** something he pressed on it did not reach the server */
     isUnsaved: (number: number) =>
       unsavedOf(outbox, job).some(
@@ -233,30 +213,9 @@ export const useWriteComment = (job: string) => {
   };
 };
 
-/** what he answered on one that asks, his presses on their way included: a key can come before the page has drawn the one before it */
-export const asksNow = (
-  { landed, presses }: ReturnType<typeof outboxNow>,
-  job: string,
-  comment: CommentView,
-) =>
-  comment.asks &&
-  [ ...landed, ...presses ]
-    .flatMap((press) =>
-      press.call === 'comments' && press.job === job && !isStopped(press)
-        ? press.body.writes
-        : [],
-    )
-    .reduce(
-      (now, one) =>
-        one.kind === 'reply' &&
-        one.comment === comment.number &&
-        // pressed on the question before this one, it will be refused
-        (one.saw ?? Number.POSITIVE_INFINITY) >= sawOf(comment)
-          ? { ...now, is: MARKED[ one.mark ?? 'off' ] }
-          : now,
-      comment.asks,
-    );
-const MARKED = { off: 'open', replay: 'replay', tick: 'ticked' } as const;
+/** the comment with every press of his in it, one the page has not drawn yet too */
+export const commentNow = (job: string, comment: CommentView) =>
+  commentWith(comment, inForce(outboxNow(), job));
 
 /** how much agents have said on it, as he sees it: the server asks him again when it is more */
 export const sawOf = ({ words }: CommentView) =>

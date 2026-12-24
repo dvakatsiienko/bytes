@@ -10,6 +10,7 @@ import type {
   NumberedBoards,
   ReopenInput,
 } from '../../wire/index.ts';
+import { afterPress } from '../../wire/index.ts';
 import { InputError } from '../errors.ts';
 import { noteLastRound, numberJob } from '../numbers/index.ts';
 import {
@@ -133,16 +134,14 @@ const writeAnswerNow = async (jobDir: string, input: AnswerInput) => {
       }),
     ),
   ];
-  const choice =
-    input.pick === null
-      ? standing
-      : { pick: option, youDecide: input.pick === 'you decide' };
-  const isChanged =
-    note !== '' ||
-    over.length > 0 ||
-    choice.pick !== standing.pick ||
-    choice.youDecide !== standing.youDecide;
-  const ready = input.isReady ?? (standing.ready && !isChanged);
+  const { isChanged, ready, ...choice } = afterPress(standing, {
+    choice:
+      input.pick === null
+        ? undefined
+        : { pick: option, youDecide: input.pick === 'you decide' },
+    hasWords: note !== '' || over.length > 0,
+    isReady:  input.isReady,
+  });
   const hasNotes = note !== '' || notes.length > over.length;
   if (ready && choice.pick === null && !choice.youDecide && !hasNotes)
     throw new InputError(

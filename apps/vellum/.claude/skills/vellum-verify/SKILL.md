@@ -59,8 +59,8 @@ them needs a fresh `start`.
   two servers of its own, on the port and the one above, and drives the real command.
   - red: `src/comments/comment-panel.tsx` `if (left?.isNew)` → `if (!left)` → `🐞 10c opened by its link`; `isInLine || ` taken out → `🐞 an agent resolves`;
     `src/board/bubbles.tsx` `onClick = { openInPlace }` → `onClick = { handleLinkClick }` → `🐞 10f forty on one board`
-- `$K asking 5841` — **a comment that asks him**, 26 checks on a job and 25 of them on a drawing side by side, about 45 s: tick, replay, a hold, words
-  with no tick, a next round, keys alone, a key while a board has the focus, a dead server with a second tab, a tick on the round before
+- `$K asking 5841` — **a comment that asks him**, 27 checks on a job and 26 of them on a drawing side by side, about 45 s: tick, replay, a hold, words
+  with no tick, a next round with words half typed for the one before, keys alone, a key while a board has the focus, a dead server with a second tab, a tick on the round before
   - red: `src/comments/comment-panel.tsx` `if (document.activeElement instanceof HTMLIFrameElement) return true;` taken out → `🐞 a key while a board has the focus`;
     `src/outbox/unsaved-presses.tsx` `isGone || isMark(press)` → `isGone` → `🐞 a tick pressed on the round before`
 - `$K words 5931` — **web links in vellum's words, and the card of a why**, 18 checks, about 25 s: a press, the keys, a hover, a copy, a half-typed line, a given note,
@@ -80,15 +80,22 @@ them needs a fresh `start`.
   keys and places, leads its frame away, and four boards stand over a restart. A check looks into a board with `inBoard` (`probes/drive.mjs`), never from the page.
 - `$K two-hands 5991` — **his words between two hands**, 11 checks in four parts side by side, about 50 s: a double press on the last tick, a second tab on
   his half sentence, a cut line of his answers, «send all» after it is all sent, another agent's question, a refused tick with an answer behind it
-  - red: `src/asks/use-save-answer.ts` `if (!isJustTicked(ask))` taken out → `🐞 a double click on the last tick`; `src/comments/client.ts` `isTypedHere(name) && saveLine(name, kind)`
-    → `saveLine(name, kind)` → `🐞 a second tab that leaves by j`; `src/outbox/outbox.ts` `|| isToAsker(comment, write)` taken out → `🐞 his answer to another agent`
+  - red: `src/asks/use-save-answer.ts` `if (!isResting(ask.id)) save(ask, { isReady: false })` with no `if` → `🐞 a double click on the last tick`; `src/comments/client.ts` `isTypedHere(name) && saveLine(name, kind)`
+    → `saveLine(name, kind)` → `🐞 a second tab that leaves by j`; `wire/comments.ts` `&& !isForAsker(comment)` taken out → `🐞 his answer to another agent`
+- `$K told 6001` — **what the page says of a tick and a send, against the server**, 11 checks in four parts side by side, about 30 s: another agent's look,
+  a tick that landed as the server died, a tick put back with the server away, a resolve behind a refused tick, a late paste, a send the server hangs on, a hold over a press that lands, a pin that is gone, two tabs
+  - red: `src/asks/round-status.tsx` `props.job.isSending) && !canSend` → `false) && !canSend` → both `🐞 a send on its way`; the first eight on `fab682d7`. The kit serves the tree the shell stands in, so an old build is tried from its own folder
+- `$K sitting 6051 [old app] [job]` — **«your words must never get lost»**, 5 checks, about a minute: one long sitting with two tabs, a second server,
+  two restarts, a late picture and an agent that asks twice, every word he typed looked for at its end, in the log or in sight. `old app`, the `apps/vellum` of the build that is live,
+  adds 3: what that build left in the browser, opened by this one. `job`: over a copy of it, dima's own cv job as well. Run with both before a build goes live
+  - red: `src/outbox/outbox.ts` `localStorage.setItem(PREFIX + press.place, JSON.stringify(press))` taken out → all five
 - `$K edit 5951` — **a note he gave, changed**, 16 checks, about 30 s: before and after the designer read it, half changed over a reload, rubbed out,
   «keep the old words», a note alone and «you decide», a long one, words pasted just after the tick and too late
-  - red: `src/asks/use-after-tick.ts` `if (performance.now() - ticked.at > LATE_MS) return;` taken out → `🐞 after five seconds a paste`; `src/asks/ask-order.ts` `isOwnAnswer` → `false` → `🐞 a note with no option, ticked`
+  - red: `src/tick/late-words.ts` `if (performance.now() - ticked.at > LATE_MS) return;` taken out → `🐞 after five seconds a paste`; `src/asks/ask-order.ts` `isOwnAnswer` → `false` → `🐞 a note with no option, ticked`
 - `$K undo 5299` — **what he throws away comes back**, and the list under his hand, 14 checks, about 40 s: a click and a drag on a
   closed row, the panel put away and back, `r`, a comment taken back, a press thrown away, an offer that ends
   - red: `src/nav/history.ts` `getSelection()?.isCollapsed !== false` → `true` → `🐞 a drag over a closed question`;
-    `server/comments/comment-log.ts` `Object.assign(comment, comment.before)` → `dimaSpoke()` turns the test «gives a comment back» red
+    `wire/comment-state.ts` `Object.assign(comment, comment.before)` → `dimaSpoke()` turns the test «gives a comment back» red
 - `$K agents 6901` — **the agents' side when the server goes away under it**, 3 checks, about 15 s, no browser: the real `wait` on a job and on a drawing,
   through a door that drops the call after a print, and a list of 100 kB with a wrong number behind it, through a slow pipe
   - red: `cli/vellum.ts` `process.exitCode =` → `process.exit(…)` → `🐞 a long list with a wrong number`; the four orders of the core are planted in `cli/wait-core.test.ts`
@@ -96,8 +103,8 @@ them needs a fresh `start`.
   Monitor cuts, and the last line and the mark line run as printed
 - `$K bar 5296` — **who listens**, and where his words are, 6 checks, about 20 s: a `wait` that starts and is killed, one comment from «not sent» to
   «clio is on it», an answer that waits for clio, three comments after the round, a dead server
-  - red: `server/http/jobs.ts` `job.waits.add(res)` taken out → `🐞 who listens`; `server/comments/comment-log.ts` `askerOf` giving `undefined` → `🐞 his answer to clio`
-- `$K canvas 5301` — **a drawing an agent makes**, thirteen parts side by side, about a minute: the command with a server killed under twenty
+  - red: `server/http/jobs.ts` `job.waits.add(res)` taken out → `🐞 who listens`; `wire/comment-state.ts` `askerOf` giving `undefined` → `🐞 his answer to clio`
+- `$K canvas 5321` — **a drawing an agent makes**, thirteen parts side by side, about a minute: the command with a server killed under twenty
   edits, a parts file drawn, tidied, taken back and shot, what agents say on it, dima's comments by real presses on the page, how wide words are, the page at two widths and
   themes, what git does under an open page, the store killed at five points, a hostile design board that must reach nothing, the boards' pictures and when a new one is due, a board that is woken (`awake`) boards that are gone (`gone`), levels opened, closed and dug (`levels`), and the card that says what a part is about (`about`). All in throwaway repos, its own servers on the port and the thirteen above. 2,000 parts in a real
   window is no part of it: headless draws at another speed.

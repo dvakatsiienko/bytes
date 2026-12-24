@@ -264,9 +264,9 @@ describe('notes', () => {
     });
     await sendToDesigner(job);
     const [ ask ] = (await readJob(job)).asks;
-    expect([ ask?.state, ask?.isStaged, ask?.answer?.notes ]).toMatchObject([
+    expect([ ask?.state, ask?.stand, ask?.answer?.notes ]).toMatchObject([
       'open',
-      true,
+      'with him',
       [{ isSent: false, text: 'or' }],
     ]);
   });

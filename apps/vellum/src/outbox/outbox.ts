@@ -2,18 +2,13 @@ import type {
   AnswerInput,
   AskedWrite,
   CanvasWrite,
-  CommentView,
   ReopenInput,
   SendInput,
   Written,
 } from '../../wire/index.ts';
-import {
-  addedPicture,
-  homeApi,
-  isForAsker,
-  waitsForSend,
-} from '../../wire/index.ts';
+import { addedPicture, homeApi } from '../../wire/index.ts';
 import { isUnreachable, post, put, UnreachableError } from '@/http';
+import { isStopped } from '@/outbox/in-force.ts';
 import { placeAfter } from '@/outbox/place.ts';
 import { keptPicture, letGoOf } from '@/pictures';
 
@@ -50,6 +45,9 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
   });
   let now = look();
   const tell = () => {
+    // nothing is left there that anybody could hold up: another tab sent it, or he threw it away
+    for (const job of held.keys()) if (!nextOf(job)) held.delete(job);
+
     now = look();
 
     for (const listener of listeners) listener();
@@ -365,9 +363,6 @@ const sendPress = async (press: Press): Promise<Refusal | undefined> => {
   }
 };
 
-export const isStopped = ({ behind, refused }: Press) =>
-  behind !== undefined || refused !== undefined;
-
 /** a stopped press and the ones that wait behind it */
 export const groupOf = (presses: readonly Press[], { place }: Press) =>
   presses.filter((one) => one.place === place || one.behind === place);
@@ -427,60 +422,6 @@ const withoutSaw = (press: Press): Press => {
     default:
       return press satisfies never;
   }
-};
-
-/** the comments with words on their way that the server does not count yet */
-export const onTheWayOf = (
-  presses: readonly Press[],
-  { comments, name }: { comments: readonly CommentView[]; name: string },
-) =>
-  new Set(
-    presses.flatMap((press) =>
-      press.call === 'comments' &&
-      press.job === name &&
-      !press.isQuiet &&
-      !isStopped(press)
-        ? press.body.writes.flatMap((write): (number | string)[] => {
-            if (write.kind === 'looked') return [];
-            if (!('comment' in write)) return [ write.id ];
-            const comment = comments.find(
-              ({ number }) => number === write.comment,
-            );
-
-            // words beside a question that waits for him go with their tick alone
-            const isWaiting =
-              comment?.asks?.is === 'open' &&
-              comment.turn === 'dima' &&
-              write.kind === 'reply' &&
-              (write.mark ?? 'off') === 'off';
-
-            return (comment && waitsForSend(comment)) ||
-              isWaiting ||
-              isToAsker(comment, write)
-              ? []
-              : [ write.comment ];
-          })
-        : [],
-    ),
-  ).size;
-
-/** once it lands it answers another agent's question, and no send takes that */
-const isToAsker = (
-  comment: CommentView | undefined,
-  { kind }: AskedWrite | CanvasWrite,
-) => {
-  const last = comment?.words.findLast(({ by }) => by !== 'dima');
-
-  return (
-    comment !== undefined &&
-    kind === 'reply' &&
-    (last?.kind === 'open' || last?.kind === 'reply') &&
-    isForAsker({
-      ...comment,
-      asker:  last.by,
-      isOwed: comment.isUnsent && comment.isOwed,
-    })
-  );
 };
 
 type OnLanded = (press: Press) => Promise<unknown>;

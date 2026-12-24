@@ -77,8 +77,12 @@ One line dima adds to an ask's answer with a tick, with its time; notes stack ol
 _Avoid_: comment, message
 
 **Draft**:
-Words typed and pictures added in a line, kept in the browser. An ask's go with its tick alone; a comment's are saved as he leaves the line. It belongs to the ask's question, not its id alone.
+Words typed and pictures added in a line, kept in the browser. An ask's go with its tick alone; a comment's are saved as he leaves the line, and under one that asks they wait for the tick. It belongs to the question, an ask's or a comment's, not to the id or number alone.
 _Avoid_: unsent note
+
+**Set aside**:
+Words he half typed for a question that an agent changed since. They stand above the line, answer nothing, and one press puts them back.
+_Avoid_: archived, old draft
 
 **Press**:
 Anything dima does that writes: a pick, a tick, a hold, a reopen, a send, a word on a comment. It has an id of its own, so the server takes it once however often it is sent.
@@ -142,6 +146,10 @@ _Avoid_: status, assignee
 **Claim**:
 An agent's word that it is on a comment, so no other agent answers it. It ends with the answer, or after ten minutes.
 _Avoid_: lock, assign
+
+**Told**:
+Somebody who has to hear an answer has it: the designer by a send, the agent that asked in a comment by a look. What was told is news once he takes it back; what was not leaves no trace.
+_Avoid_: seen, notified
 
 **Not sent**:
 A comment with a word or an act of dima's that no handover carried and no agent answered or resolved since. The button counts them. On a canvas nothing waits for a send, so there it is «new».
