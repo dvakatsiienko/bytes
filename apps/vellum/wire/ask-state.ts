@@ -107,7 +107,14 @@ export const afterPress = (
   },
   told: Told | undefined,
 ) => {
-  const { pick, youDecide } = said.choice ?? now;
+  const choice = said.choice ?? now;
+  // his own words light «you decide» by themselves: pressed again beside them, it is that answer and no new one
+  const isOwn =
+    choice.youDecide &&
+    told?.youDecide === false &&
+    told.pick === null &&
+    isSettled({ ...told, ready: true }, said.notes, told);
+  const { pick, youDecide } = isOwn ? told : choice;
   const isChanged = said.hasWords || !isSameChoice({ pick, youDecide }, now);
 
   return {

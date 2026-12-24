@@ -64,6 +64,12 @@ const ASKS = [
   [ 'pick, tick, other, pick', 'with him' ],
   [ 'note, tick, send, other, none', 'sent' ],
   [ 'note, tick, send, edit, other, none', 'taken back' ],
+  [ 'note, tick, send, other, you decide', 'sent' ],
+  [ 'note, tick, send, untick, you decide', 'sent' ],
+  [ 'note, tick, send, other, you decide, untick', 'taken back' ],
+  [ 'note, tick, send, edit, other, you decide', 'taken back' ],
+  [ 'you decide, tick, send, other, you decide', 'sent' ],
+  [ 'you decide, tick, send, note, you decide', 'taken back' ],
   [ 'pick, tick, send, note', 'taken back' ],
   [ 'pick, tick, send, note, tick', 'ready' ],
   [ 'pick, tick, send, reopen', 'taken back' ],
@@ -362,7 +368,7 @@ const land = async (dir: string, { body, call }: Press) => {
 };
 
 const isHis = (step: string) =>
-  /^(back|edit|none|note|other|pick|reopen|tick|untick|he (?!opens))/u.test(
+  /^(back|edit|none|note|other|pick|reopen|tick|untick|you decide|he (?!opens))/u.test(
     step,
   );
 
@@ -436,8 +442,9 @@ const play = async (at: At, step: string, waiting?: Press[]) => {
       for (const sent of (await readJobLog(dir)).handovers)
         await markDelivered(dir, sent.id, 1);
     },
-    reads:  () => readJobComments(dir, by),
-    reopen: async () => {
+    'you decide': () => answer({ pick: 'you decide' }),
+    reads:        () => readJobComments(dir, by),
+    reopen:       async () => {
       const body = { id: 'ask-1', key: id };
       if (!press({ body, call: 'reopen' })) await reopenAsk(dir, body);
     },
