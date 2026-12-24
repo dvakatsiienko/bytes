@@ -59,7 +59,7 @@ it('keeps an edit of which the server can’t say yet whether it landed', async 
   stop();
 });
 
-it('sends no step back that meant a refused edit, and goes on with the next edit', async () => {
+it('sends no step back behind a refused edit, and goes on with the next edit', async () => {
   answers.push({ is: 'refused', why: 'there is no b2' });
   const outbox = createOutbox(undefined, locks);
   outbox.add(press('e1', 'move', 'b2'));
@@ -73,7 +73,7 @@ it('sends no step back that meant a refused edit, and goes on with the next edit
   stop();
 });
 
-it('throws an edit away with the steps back that meant it, before it is refused too, and has them all again', async () => {
+it('throws an edit away with the steps back behind it, before it is refused too, and has them all again', async () => {
   const outbox = createOutbox(undefined, locks);
 
   for (const [ index, does ] of [ 'move', 'move', 'undo', 'move' ].entries())
@@ -114,5 +114,19 @@ it('brings an edit back with its steps behind it, once a later one on the same p
   const [ edit, step ] = outbox.read().presses;
   expect(edit?.refused).toContain('saved already');
   expect(step).toMatchObject({ behind: edit?.place, id: 'e2' });
+  stop();
+});
+
+it('sends no step back again over an edit that was saved since he threw it away', async () => {
+  const outbox = createOutbox(undefined, locks);
+  outbox.add(press('e1', 'undo'));
+  outbox.add(press('e2', 'move', 'b1'));
+  const undo = outbox.throwAway(outbox.read().presses[ 0 ] as Press);
+  const stop = outbox.start(async () => {});
+  await vi.waitFor(() => expect(outbox.read().presses).toEqual([]));
+  undo();
+  expect(outbox.read().presses).toMatchObject([
+    { id: 'e1', refused: expect.stringContaining('saved already') as string },
+  ]);
   stop();
 });

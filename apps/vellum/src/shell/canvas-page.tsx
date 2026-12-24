@@ -26,6 +26,7 @@ import { isMissing, isUnreachable } from '@/http';
 import { forgetDrawing, handleLinkClick, leadOn } from '@/nav';
 import type { Press } from '@/outbox';
 import {
+  isStep,
   isStopped,
   partsEdited,
   throwAway,
@@ -124,7 +125,7 @@ const Desk = (props: DeskProps) => {
   const editedParts = useMemo(() => partsEdited(edits), [ edits ]);
   // one that is on its way can be taken back too, and ends what could be done again
   const isNewOnItsWay = edits.some(
-    (press) => press.refused === undefined && !isStepBack(press),
+    (press) => press.refused === undefined && !isStep(press),
   );
   const steps = {
     redo: view?.steps.redo === true && !isNewOnItsWay,
@@ -287,11 +288,14 @@ const Notices = (props: NoticesProps) => {
     selected !== undefined && view?.parts && !(selected in view.parts);
   const loose = view?.loose ?? [];
   const waiting = props.edits.filter((press) => !isStopped(press));
-  const [ steps = [], refused = [] ] = [ true, false ].map((isStep) =>
+  const [ steps = [], refused = [] ] = [ true, false ].map((isBack) =>
     props.edits.filter(
-      (press) => press.refused !== undefined && isStepBack(press) === isStep,
+      (press) => press.refused !== undefined && isStep(press) === isBack,
     ),
   );
+  const hasBehind = ({ place }: Press) =>
+    props.edits.some(({ behind }) => behind === place);
+  // that nothing is left to take back is read once and needs no answer
   const lastStep = steps.at(-1);
 
   return (
@@ -331,7 +335,7 @@ const Notices = (props: NoticesProps) => {
         return (
           <Notice
             key = { press.place }
-            says = { `not done: ${ press.says }` }
+            says = { `not done: ${ press.says }${ hasBehind(press) ? ', nor the ⌘Z after it' : '' }` }
             why = { press.refused ?? '' }
             onClose = { () => throwAway(press) }
           />
@@ -373,10 +377,6 @@ const Notices = (props: NoticesProps) => {
 };
 /** so many arrows are named one by one */
 const NAMED = 3;
-
-/** ⌘Z or ⇧⌘Z: that nothing is left to take back is read once and needs no answer */
-const isStepBack = ({ body }: Press) =>
-  'does' in body && (body.does === 'undo' || body.does === 'redo');
 
 const Notice = (props: NoticeProps) => {
   const late = useEffectEvent(() => props.onLate?.());

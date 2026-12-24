@@ -18,7 +18,7 @@ import {
 import { isUnreachable, post, put, UnreachableError } from '@/http';
 import { isStopped } from '@/outbox/in-force.ts';
 import { placeAfter } from '@/outbox/place.ts';
-import { stepsBehind } from '@/outbox/steps-behind.ts';
+import { isStep, stepsBehind } from '@/outbox/steps-behind.ts';
 import {
   isElsewhere,
   isInHand,
@@ -291,13 +291,10 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
         const isLate = isStopped(notOverLater(press));
 
         for (const one of thrown)
-          keep(
-            isStopped(one)
-              ? one
-              : isLate && steps.includes(one)
-                ? { ...one, behind: press.place }
-                : notOverLater(one),
-          );
+          if (isStopped(one)) keep(one);
+          else if (steps.includes(one))
+            keep(isLate ? { ...one, behind: press.place } : one);
+          else keep(notOverLater(one));
         tell();
         wake();
       };
@@ -335,7 +332,8 @@ const LANDED = 'landed-press/';
 
 /** one that stood still while a later one on the same thing landed: it asks him first, or old words lie over new ones */
 const notOverLater = (press: Press): Press =>
-  subjectsOf(press).some(
+  // a step would go to the later one, whatever that was about
+  (isStep(press) ? Object.keys(landedOf(press.job)) : subjectsOf(press)).some(
     (subject) => (landedOf(press.job)[ subject ] ?? '') > press.place,
   )
     ? { ...press, refused: 'what you pressed there later is saved already' }
