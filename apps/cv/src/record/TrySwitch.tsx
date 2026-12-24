@@ -8,43 +8,46 @@ export const TrySwitch = () => {
   const { light, look } = useTry();
 
   return (
-    <aside aria-label = 'Tries of the record' className = 'part-tries'>
-      <fieldset>
-        <legend>Record</legend>
-        { looks.map((one) => {
-          return (
-            <label key = { one }>
-              <input
-                checked = { look === one }
-                name = 'look'
-                type = 'radio'
-                onChange = { () => pickTry(one, light) }
-              />
-              <span>
-                { lookNames[ one ] }
-                <small>{ costs[ one ] }</small>
-              </span>
-            </label>
-          );
-        }) }
-      </fieldset>
-      <fieldset>
-        <legend>Its light</legend>
-        { lights.map((one) => {
-          return (
-            <label key = { one }>
-              <input
-                checked = { light === one }
-                name = 'light'
-                type = 'radio'
-                onChange = { () => pickTry(look, one) }
-              />
-              <span>{ lightNames[ one ] }</span>
-            </label>
-          );
-        }) }
-      </fieldset>
-    </aside>
+    <details className = 'part-tries'>
+      <summary>Record: { lookNames[ look ] }</summary>
+      <div>
+        <fieldset>
+          <legend>Record</legend>
+          { looks.map((one) => {
+            return (
+              <label key = { one }>
+                <input
+                  checked = { look === one }
+                  name = 'look'
+                  type = 'radio'
+                  onChange = { () => pickTry(one, light) }
+                />
+                <span>
+                  { lookNames[ one ] }
+                  <small>{ costs[ one ] }</small>
+                </span>
+              </label>
+            );
+          }) }
+        </fieldset>
+        <fieldset>
+          <legend>Its light</legend>
+          { lights.map((one) => {
+            return (
+              <label key = { one }>
+                <input
+                  checked = { light === one }
+                  name = 'light'
+                  type = 'radio'
+                  onChange = { () => pickTry(look, one) }
+                />
+                <span>{ lightNames[ one ] }</span>
+              </label>
+            );
+          }) }
+        </fieldset>
+      </div>
+    </details>
   );
 };
 

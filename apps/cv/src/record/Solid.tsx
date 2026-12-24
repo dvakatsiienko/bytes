@@ -3,6 +3,8 @@
 import type { RefObject } from 'react';
 import { useEffect, useRef, useState } from 'react';
 
+import { isFrugal, whenIdle } from './when-idle';
+
 /** the 3d record over the still one, once the page is read and the browser has nothing better to do */
 export const Solid = ({ wakeRef }: SolidProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -15,7 +17,7 @@ export const Solid = ({ wakeRef }: SolidProps) => {
     const start = async () => {
       const { drawSolid } = await import('./draw-solid');
       if (isGone || !canvasRef.current) return;
-      const solid = drawSolid(canvasRef.current, () => setIsDrawn(true));
+      const solid = drawSolid(canvasRef.current, setIsDrawn);
       ({ stop } = solid);
       wakeRef.current = solid.wake;
       solid.wake();
@@ -26,6 +28,7 @@ export const Solid = ({ wakeRef }: SolidProps) => {
       isGone = true;
       cancel();
       stop();
+      setIsDrawn(false);
       wakeRef.current = null;
     };
   }, [ wakeRef ]);
@@ -37,40 +40,6 @@ export const Solid = ({ wakeRef }: SolidProps) => {
       data-drawn = { isDrawn }
     />
   );
-};
-
-/** three.js never comes to a visitor who asks for less data or less motion */
-const isFrugal = () => {
-  const { connection } = navigator as Navigator & {
-    connection?: { saveData?: boolean };
-  };
-
-  return (
-    connection?.saveData ||
-    matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-};
-
-/** after `load`, in a quiet moment. safari has no idle callback: a second later there */
-const whenIdle = (run: () => void) => {
-  const leaving = new AbortController();
-  let cancel = () => {};
-  const wait = () => {
-    if ('requestIdleCallback' in window) {
-      const id = requestIdleCallback(run);
-      cancel = () => cancelIdleCallback(id);
-    } else {
-      const id = setTimeout(run, 1000);
-      cancel = () => clearTimeout(id);
-    }
-  };
-  if (document.readyState === 'complete') wait();
-  else addEventListener('load', wait, { once: true, signal: leaving.signal });
-
-  return () => {
-    leaving.abort();
-    cancel();
-  };
 };
 
 interface SolidProps {

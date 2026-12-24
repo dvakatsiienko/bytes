@@ -4,11 +4,12 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 
 import { move } from '@/lib/move';
 
+import { RecordedSet } from './RecordedSet';
 import { Solid } from './Solid';
 import { useTry } from './use-try';
 import { TrackRecord } from '@/parts/TrackRecord';
 
-/** the record stands still and its light goes with the needle: a step of the ruler turns it by `TURN` */
+/** the record stands still and its light goes with the needle, by `--open` */
 export const Record = (props: RecordProps) => {
   const { light, look } = useTry();
   const recordRef = useRef<HTMLDivElement>(null);
@@ -22,10 +23,7 @@ export const Record = (props: RecordProps) => {
     if (!record || last === props.app) return;
     void move(
       record,
-      {
-        '--open': [ `${ last }`, `${ props.app }` ],
-        '--turn': [ `${ last * TURN }deg`, `${ props.app * TURN }deg` ],
-      },
+      { '--open': [ `${ last }`, `${ props.app }` ] },
       { duration: 200, ease: 'easeOut' },
     );
     const tracks = record.querySelectorAll('.part-record-track');
@@ -43,7 +41,7 @@ export const Record = (props: RecordProps) => {
       const from = getComputedStyle(record).getPropertyValue('--lean');
       void move(
         record,
-        { '--lean': [ from, `${ to.toFixed(1) }deg` ] },
+        { '--lean': [ from, to.toFixed(1) ] },
         { duration: 200, ease: 'easeOut', isKept: true },
       );
       wakeRef.current?.();
@@ -70,11 +68,11 @@ export const Record = (props: RecordProps) => {
   return (
     <TrackRecord ref = { recordRef } app = { props.app } count = { props.count }>
       { look === 'solid' && <Solid wakeRef = { wakeRef } /> }
+      { look === 'set' && <RecordedSet isLeaning = { light === 'follow' } /> }
     </TrackRecord>
   );
 };
 
-export const TURN = -8;
 const REACH = 26;
 const FADE = { duration: 180, ease: 'easeOut' } as const;
 

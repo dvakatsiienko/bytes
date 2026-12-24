@@ -1,13 +1,13 @@
 /* registered, so the light can move between two of them and a script reads them in px and deg */
-@property --turn {
+@property --light {
   syntax: '<angle>';
   inherits: true;
   initial-value: 0deg;
 }
 @property --lean {
-  syntax: '<angle>';
+  syntax: '<number>';
   inherits: true;
-  initial-value: 0deg;
+  initial-value: 0;
 }
 @property --open {
   syntax: '<number>';
@@ -284,7 +284,29 @@
       rgba(0, 0, 0, 0.42) 46%,
       #000 78%
     );
+    /* the vinyl between the label and the edge, with a smooth ring between two tracks */
+    --tracks: radial-gradient(
+      circle at var(--middle) 0,
+      transparent calc(var(--ring-0) + 2px),
+      #000 calc(var(--ring-0) + 3px),
+      #000 calc(var(--ring-1) - 3px),
+      transparent calc(var(--ring-1) - 2px),
+      transparent calc(var(--ring-1) + 2px),
+      #000 calc(var(--ring-1) + 3px),
+      #000 calc(var(--ring-2) - 3px),
+      transparent calc(var(--ring-2) - 2px),
+      transparent calc(var(--ring-2) + 2px),
+      #000 calc(var(--ring-2) + 3px),
+      #000 calc(var(--ring-3) - 3px),
+      transparent calc(var(--ring-3) - 2px),
+      transparent calc(var(--ring-3) + 2px),
+      #000 calc(var(--ring-3) + 3px),
+      #000 var(--edge-out)
+    );
+    /* an app further, the light stands 8 degrees back; --lean is what the pointer adds, in degrees */
+    --light: calc(var(--open) * -8deg + var(--lean) * 1deg);
 
+    isolation: isolate;
     position: absolute;
     inset: 0;
     border-radius: inherit;
@@ -312,7 +334,7 @@
   .part-record-body {
     background:
       conic-gradient(
-        from calc(var(--turn) + var(--lean)) at var(--middle) 0,
+        from var(--light) at var(--middle) 0,
         transparent 180deg,
         rgba(255, 255, 255, 0.008) 196deg,
         rgba(255, 255, 255, 0.04) 222deg,
@@ -338,32 +360,14 @@
       rgba(255, 255, 255, 0) 3.4px
     );
     mask:
-      var(--calm),
-      radial-gradient(
-        circle at var(--middle) 0,
-        transparent calc(var(--ring-0) + 2px),
-        #000 calc(var(--ring-0) + 3px),
-        #000 calc(var(--ring-1) - 3px),
-        transparent calc(var(--ring-1) - 2px),
-        transparent calc(var(--ring-1) + 2px),
-        #000 calc(var(--ring-1) + 3px),
-        #000 calc(var(--ring-2) - 3px),
-        transparent calc(var(--ring-2) - 2px),
-        transparent calc(var(--ring-2) + 2px),
-        #000 calc(var(--ring-2) + 3px),
-        #000 calc(var(--ring-3) - 3px),
-        transparent calc(var(--ring-3) - 2px),
-        transparent calc(var(--ring-3) + 2px),
-        #000 calc(var(--ring-3) + 3px),
-        #000 var(--edge-out)
-      ),
+      var(--calm), var(--tracks),
       radial-gradient(
         circle at var(--middle) 0,
         #000 var(--edge-out),
         transparent var(--edge-out)
       ),
       conic-gradient(
-        from calc(var(--turn) + var(--lean)) at var(--middle) 0,
+        from var(--light) at var(--middle) 0,
         transparent 180deg,
         rgba(0, 0, 0, 0.22) 194deg,
         rgba(0, 0, 0, 0.95) 220deg,
@@ -392,7 +396,7 @@
       ),
       var(--calm),
       conic-gradient(
-        from calc(var(--turn) + var(--lean)) at var(--middle) 0,
+        from var(--light) at var(--middle) 0,
         rgba(0, 0, 0, 0.35) 180deg,
         rgba(0, 0, 0, 0.95) 220deg,
         rgba(0, 0, 0, 0.4) 243deg,
@@ -420,9 +424,51 @@
     }
   }
 
-  .part-record:has(> [data-drawn='true'])
+  .part-record:has(> .part-record-solid[data-drawn='true'])
     > :not(.part-record-solid, .part-record-body) {
     display: none;
+  }
+
+  /* the 3d record as pictures: one for each place of its light, the next one fading in over the last */
+  .part-record-set {
+    position: absolute;
+    inset: 0;
+    mask:
+      var(--calm), var(--tracks),
+      radial-gradient(
+        circle at var(--middle) 0,
+        #000 var(--edge-out),
+        transparent var(--edge-out)
+      );
+    mask-composite: intersect;
+
+    & img {
+      position: absolute;
+      top: 0;
+      left: calc(var(--middle) - 780px);
+      max-width: none;
+      opacity: clamp(0, var(--open) - var(--lean) / 8 - var(--place) + 1, 1);
+    }
+  }
+
+  .part-record:has(> .part-record-set) {
+    & > .part-record-grooves {
+      display: none;
+    }
+
+    /* the open track is the same vinyl, brighter */
+    & > .part-record-track {
+      z-index: 1;
+      background: #404040;
+      mix-blend-mode: color-dodge;
+      mask: radial-gradient(
+        circle at var(--middle) 0,
+        transparent calc(var(--in) + 3px),
+        #000 calc(var(--in) + 3px),
+        #000 calc(var(--out) - 3px),
+        transparent calc(var(--out) - 3px)
+      );
+    }
   }
 
   .part-tries {
@@ -430,9 +476,7 @@
     right: 14px;
     bottom: 14px;
     z-index: 10;
-    display: flex;
-    gap: 18px;
-    padding: 12px 14px;
+    padding: 0 14px;
     border-radius: 12px;
     color: var(--glass-ink);
     font-size: 13px;
@@ -441,6 +485,19 @@
     box-shadow:
       0 0 0 1px #3b3c40,
       0 4px 10px -4px rgba(0, 0, 0, 0.5);
+
+    & summary {
+      min-height: 42px;
+      line-height: 42px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    & > div {
+      display: flex;
+      gap: 18px;
+      padding-bottom: 12px;
+    }
 
     & legend {
       margin-bottom: 4px;
@@ -452,6 +509,10 @@
       gap: 7px;
       min-height: 24px;
       cursor: pointer;
+    }
+
+    & input {
+      margin: 2px 0 0;
     }
 
     & small {

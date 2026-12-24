@@ -15,9 +15,14 @@ import {
  * the record as a solid: a pressed disc under two lamps, seen from straight above, so its tracks stand on the ruler's
  * steps. it is drawn only when something changed. the size, the tracks and the light's place all come from css
  */
-export const drawSolid = (canvas: HTMLCanvasElement, onReady: () => void) => {
+export const drawSolid = (
+  canvas: HTMLCanvasElement,
+  onDrawn: (isDrawn: boolean) => void,
+) => {
   const renderer = new WebGLRenderer({ alpha: true, antialias: true, canvas });
   renderer.toneMapping = NoToneMapping;
+  // twice as fine on every screen: a groove is thinner than two plain pixels
+  renderer.setPixelRatio(2);
   const scene = new Scene();
   const camera = new OrthographicCamera(0, 1, 0, -1, 1, 400);
   camera.position.z = 200;
@@ -68,11 +73,10 @@ export const drawSolid = (canvas: HTMLCanvasElement, onReady: () => void) => {
       Number.parseFloat(css.getPropertyValue(name));
     const rings = [ 0, 1, 2, 3, 4 ].map((ring) => size(`--ring-${ ring }`));
     const middle = size('--middle');
-    const next = [ width, height, middle, devicePixelRatio, ...rings ].join();
+    const next = [ width, height, middle, ...rings ].join();
 
     if (next !== shape) {
       shape = next;
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
       renderer.setSize(width, height, false);
       camera.right = width;
       camera.bottom = -height;
@@ -82,14 +86,14 @@ export const drawSolid = (canvas: HTMLCanvasElement, onReady: () => void) => {
       disc.position.x = middle;
       uniforms.rings.value = rings;
     }
-    const turn = size('--turn') + size('--lean');
+    const turn = size('--light');
     stand(lamp, LAMP + turn, 44);
     stand(second, SECOND + turn / 2, 52);
     uniforms.open.value = size('--open');
     renderer.render(scene, camera);
     if (!isReady) {
       isReady = true;
-      onReady();
+      onDrawn(true);
     }
   };
 
@@ -108,8 +112,22 @@ export const drawSolid = (canvas: HTMLCanvasElement, onReady: () => void) => {
   const watcher = new ResizeObserver(wake);
   watcher.observe(canvas);
 
+  // the browser may take the graphics away and give them back
+  const leaving = new AbortController();
+  const { signal } = leaving;
+  canvas.addEventListener(
+    'webglcontextlost',
+    () => {
+      isReady = false;
+      onDrawn(false);
+    },
+    { signal },
+  );
+  canvas.addEventListener('webglcontextrestored', wake, { signal });
+
   return {
     stop: () => {
+      leaving.abort();
       cancelAnimationFrame(frame);
       watcher.disconnect();
       disc.geometry.dispose();

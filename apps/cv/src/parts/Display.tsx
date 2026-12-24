@@ -9,7 +9,7 @@ import { useIsMounted } from '@/lib/use-is-mounted';
 import type { Content, Kind } from '../../script/content-schema';
 import { glassKind, glassName } from './glass-words';
 import { NextIcon, PreviousIcon } from './icons';
-import { Record, TURN } from '@/record/Record';
+import { Record } from '@/record/Record';
 
 /** dima's four apps on one tuning scale */
 export const Display = (props: DisplayProps) => {
@@ -107,9 +107,7 @@ export const Display = (props: DisplayProps) => {
           ref = { glassRef }
           className = 'part-glass'
           data-app = { index }
-          style = {
-            { '--open': index, '--turn': `${ index * TURN }deg` } as CSSProperties
-          }>
+          style = {{ '--open': index } as CSSProperties}>
           <Record app = { index } count = { count } />
           <div className = 'part-ruler'>
             { rulerJSX }
