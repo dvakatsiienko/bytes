@@ -110,7 +110,7 @@ export const Display = (props: DisplayProps) => {
           ref = { glassRef }
           className = 'part-glass'
           data-app = { index }
-          style = {{ '--open': index } as CSSProperties}>
+          style = {{ '--record-open': index } as CSSProperties}>
           <Record app = { index } count = { count } />
           <div className = 'part-ruler'>
             { rulerJSX }

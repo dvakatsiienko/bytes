@@ -87,10 +87,10 @@ export const drawSolid = (
       disc.position.x = middle;
       uniforms.rings.value = rings;
     }
-    const turn = size('--light');
+    const turn = size('--record-light');
     stand(lamp, LAMP + turn, 44);
     stand(second, SECOND + turn / 2, 52);
-    uniforms.open.value = size('--open');
+    uniforms.open.value = size('--record-open');
     renderer.render(scene, camera);
     if (!isReady) {
       isReady = true;

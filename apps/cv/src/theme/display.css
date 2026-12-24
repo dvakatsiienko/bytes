@@ -1,15 +1,15 @@
 /* registered, so the light can move between two of them and a script reads them in px and deg */
-@property --light {
+@property --record-light {
   syntax: '<angle>';
   inherits: true;
   initial-value: 0deg;
 }
-@property --lean {
+@property --record-lean {
   syntax: '<number>';
   inherits: true;
   initial-value: 0;
 }
-@property --open {
+@property --record-open {
   syntax: '<number>';
   inherits: true;
   initial-value: 0;
@@ -303,8 +303,10 @@
       #000 calc(var(--ring-3) + 3px),
       #000 var(--edge-out)
     );
-    /* an app further, the light stands 8 degrees back; --lean is what the pointer adds, in degrees */
-    --light: calc(var(--open) * -8deg + var(--lean) * 1deg);
+    /* an app further, the light stands 8 degrees back; --record-lean is what the pointer adds, in degrees */
+    --record-light: calc(
+      var(--record-open) * -8deg + var(--record-lean) * 1deg
+    );
 
     isolation: isolate;
     position: absolute;
@@ -334,7 +336,7 @@
   .part-record-body {
     background:
       conic-gradient(
-        from var(--light) at var(--middle) 0,
+        from var(--record-light) at var(--middle) 0,
         transparent 180deg,
         rgba(255, 255, 255, 0.008) 196deg,
         rgba(255, 255, 255, 0.04) 222deg,
@@ -367,7 +369,7 @@
         transparent var(--edge-out)
       ),
       conic-gradient(
-        from var(--light) at var(--middle) 0,
+        from var(--record-light) at var(--middle) 0,
         transparent 180deg,
         rgba(0, 0, 0, 0.22) 194deg,
         rgba(0, 0, 0, 0.95) 220deg,
@@ -396,7 +398,7 @@
       ),
       var(--calm),
       conic-gradient(
-        from var(--light) at var(--middle) 0,
+        from var(--record-light) at var(--middle) 0,
         rgba(0, 0, 0, 0.35) 180deg,
         rgba(0, 0, 0, 0.95) 220deg,
         rgba(0, 0, 0, 0.4) 243deg,
@@ -447,7 +449,11 @@
       top: 0;
       left: calc(var(--middle) - 780px);
       max-width: none;
-      opacity: clamp(0, var(--open) - var(--lean) / 8 - var(--place) + 1, 1);
+      opacity: clamp(
+        0,
+        var(--record-open) - var(--record-lean) / 8 - var(--place) + 1,
+        1
+      );
     }
   }
 

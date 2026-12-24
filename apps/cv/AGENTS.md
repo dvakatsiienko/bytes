@@ -17,8 +17,9 @@
 - css says where a part is, `move` in `src/lib/move.ts` (motion.dev's small `animate`) brings it there from where it was, and
   leaves no inline style behind. never a css transition on what slides
 - `src/record` holds the tries of the record until dima picks one; the losers, `TrySwitch`, `use-try` and `turbo.jsonc` leave in
-  one commit then. css owns the light (`--open`, `--lean`, `--light`), so every look follows the same numbers; the still one lies
-  under the others until they have drawn
+  one commit then. css owns the light (`--record-open`, `--record-lean`, `--record-light`), so every look follows the same
+  numbers; the still one lies under the others until they have drawn
+- a `@property` name holds for the whole site, and a token of the same name goes blank: it starts with its part's name
 - what moves by itself (the years, the UTC offset) comes from `getNow` in `src/lib/now.ts`, the one cached part
 - `*.dev.ts` and `*.dev.tsx` routes exist in `next dev` only (`pageExtensions`): the dev badge's, and the pages under
   `(paper)` that `bun run paper:write` prints: the PDF and a sent link's picture. a build's list shows static pages alone

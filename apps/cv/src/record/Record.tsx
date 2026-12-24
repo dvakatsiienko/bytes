@@ -9,7 +9,7 @@ import { Solid } from './Solid';
 import { useTry } from './use-try';
 import { TrackRecord } from '@/parts/TrackRecord';
 
-/** the record stands still and its light goes with the needle, by `--open` */
+/** the record stands still and its light goes with the needle, by `--record-open` */
 export const Record = (props: RecordProps) => {
   const { light, look } = useTry();
   const recordRef = useRef<HTMLDivElement>(null);
@@ -23,7 +23,12 @@ export const Record = (props: RecordProps) => {
     if (!record || last === props.app) return;
     void move(
       record,
-      { '--open': [ readNow(record, '--open', last), `${ props.app }` ] },
+      {
+        '--record-open': [
+          readNow(record, '--record-open', last),
+          `${ props.app }`,
+        ],
+      },
       { duration: 200, ease: 'easeOut' },
     );
     // one sweep: past the app's place and back to it
@@ -31,7 +36,7 @@ export const Record = (props: RecordProps) => {
       const past = props.app > last ? -SWEEP : SWEEP;
       void move(
         record,
-        { '--lean': [ '0', `${ past }`, '0' ] },
+        { '--record-lean': [ '0', `${ past }`, '0' ] },
         { duration: 200, ease: 'easeOut' },
       );
     }
@@ -58,15 +63,15 @@ export const Record = (props: RecordProps) => {
     const leaving = new AbortController();
     const { signal } = leaving;
     const lean = async (to: number) => {
-      const from = getComputedStyle(record).getPropertyValue('--lean');
+      const from = getComputedStyle(record).getPropertyValue('--record-lean');
       const going = move(
         record,
-        { '--lean': [ from, to.toFixed(1) ] },
+        { '--record-lean': [ from, to.toFixed(1) ] },
         { duration: 200, ease: 'easeOut', isKept: true },
       );
       wake();
       await going;
-      if (signal.aborted) record.style.removeProperty('--lean');
+      if (signal.aborted) record.style.removeProperty('--record-lean');
     };
     glass.addEventListener(
       'pointermove',
@@ -83,7 +88,7 @@ export const Record = (props: RecordProps) => {
 
     return () => {
       leaving.abort();
-      record.style.removeProperty('--lean');
+      record.style.removeProperty('--record-lean');
       wake();
     };
   }, [ light ]);
