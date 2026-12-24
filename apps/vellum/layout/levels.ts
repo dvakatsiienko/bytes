@@ -557,8 +557,8 @@ export const besideGrown = (
   const held = insides(parts);
   const pins = pinsOf(parts, held);
   const moved = new Map<string, Placed>();
-  const noRoom = (stay: string, pinned: string) => ({
-    refused: `${ id } needs the room where ${ stay } stands, and ${ wayOut(parts, [ pinned ]) }`,
+  const noRoom = (stay: readonly string[], pinned: readonly string[]) => ({
+    refused: `${ id } needs the room where ${ stay.join(', ') } ${ stay.length > 1 ? 'stand' : 'stands' }, and ${ wayOut(parts, [ ...new Set(pinned) ]) }`,
   });
   let [ grown, is ] = [ id, size ];
 
@@ -581,21 +581,33 @@ export const besideGrown = (
     const free = others.filter(
       ([ one, before, after ]) => before !== after && !stays.has(one),
     );
-    /** the one with the pin before one that only lies on it */
+    /** one for each pin that is in the way: the one that has it before one that only lies on it */
     const hitBy = (movers: readonly Shift[]) => {
       const hits = others.flatMap(([ one, its ]) =>
         stays.has(one) && movers.some((mover) => isNewlyOn(mover, its))
           ? [ one ]
           : [],
       );
+      const isPin = (one: string) => stays.get(one) === one;
 
-      return hits.find((one) => stays.get(one) === one) ?? hits[ 0 ];
+      return [
+        ...new Map(
+          [
+            ...hits.filter((one) => !isPin(one)).toReversed(),
+            ...hits.filter(isPin),
+          ].map((one) => [ stays.get(one), one ]),
+        ).values(),
+      ];
     };
     let movers = [ itself, ...free ];
-    const isTight = hitBy(movers) !== undefined;
+    const isTight = hitBy(movers).length > 0;
     if (isTight) movers = [ itself, ...inTheWay(itself, free) ];
-    const hit = hitBy(movers);
-    if (hit !== undefined) return noRoom(hit, stays.get(hit) ?? hit);
+    const hits = hitBy(movers);
+    if (hits.length > 0)
+      return noRoom(
+        hits,
+        hits.map((one) => stays.get(one) ?? one),
+      );
 
     for (const [ one, , after ] of movers) moved.set(one, after);
 
@@ -615,7 +627,7 @@ export const besideGrown = (
   }
   const far = pinnedElsewhere(parts, moved);
 
-  return far === undefined ? { moved } : noRoom(far, far);
+  return far === undefined ? { moved } : noRoom([ far ], [ far ]);
 };
 
 /** a part that stays where a hand put it, or lies on such a one or under it, each with the one that has the pin */

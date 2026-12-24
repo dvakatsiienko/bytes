@@ -42,6 +42,7 @@ export {
   largestLetters,
   LETTERS,
   LINE,
+  hasLineUnder,
   saysBoard,
   sidePad,
   SIGN,

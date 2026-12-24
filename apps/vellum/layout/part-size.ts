@@ -158,6 +158,10 @@ export const boardTitleHigh = (part: Worded, w: number) =>
   linesOf(wordsOf('board', part), w - 2 * sidePad(w)).lines * LINE +
   2 * TEXT_PAD;
 
+/** under all of a board's title there is room for one more line, which says that it is a board, or gone */
+export const hasLineUnder = (part: Worded, [ w, h ]: readonly [number, number]) =>
+  boardTitleHigh(part, w) + LINE <= h;
+
 /** the page draws so many whole lines of a part's words, and here that is not all of them */
 export const isCutAt = (
   kind: Kind,
@@ -171,12 +175,7 @@ export const isCutAt = (
       part.text.includes('\n') ||
       widthOf(part.text, 'title') > w - 2 * pad - (part.level ? SIGN : 0)
     );
-  // a low board has no line that says it is one
-  const own =
-    kind === 'board' && !saysBoard(part) && h >= 2 * (TEXT_PAD + LINE)
-      ? LINE
-      : 0;
-  const most = Math.max(1, Math.floor((h - own - 2 * TEXT_PAD) / LINE));
+  const most = Math.max(1, Math.floor((h - 2 * TEXT_PAD) / LINE));
 
   return linesOf(wordsOf(kind, part), w - 2 * pad).lines > most;
 };

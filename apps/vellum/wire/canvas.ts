@@ -361,9 +361,11 @@ export interface CanvasEntry {
 
 /** a drawing whose file is gone, with what was said on it */
 export interface LostDrawing {
-  comments: number;
-  name:     string;
-  repo:     string;
+  comments:   number;
+  /** something was said under the new name already, so the two can't be joined */
+  isTooLate?: true;
+  name:       string;
+  repo:       string;
 }
 
 /** a drawing that was replaced from outside, and can be given back */

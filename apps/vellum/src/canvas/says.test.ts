@@ -36,14 +36,21 @@ const putAt = (
       ];
     }),
   );
+  const { x: left, y: top } = (into && rects.get(into)) || { x: 0, y: 0 };
   const { h, w } = rects.get(id) as { h: number; w: number };
 
-  return saysPut(parts, { rects }, {
-    id,
-    in:      into,
-    isPut:   true,
-    landing: { h, w, x, y },
-  } as Held);
+  return saysPut(
+    parts,
+    { rects },
+    {
+      id,
+      in:      into,
+      isPut:   true,
+      at:      [ x - left, y - top ],
+      landing: { h, w, x, y },
+    } as Held,
+    new Set(),
+  );
 };
 
 it('says of what he put a part over whether it is hidden under it or drawn on it', () => {
@@ -70,4 +77,26 @@ it('names no section it went into, nor one round that', () => {
     s2: part('inner', [ 40, 60, 200, 160 ], { in: 's1' }),
   };
   expect(putAt(file, 'b1', [ -10, -10 ], 's2')).toBeUndefined();
+});
+
+it('says which of two sections lies on the other as the page draws them, with what stands in the one he moved', () => {
+  const file = {
+    s1: part('small', [ 0, 0, 300, 200 ]),
+    s2: part('large', [ 1000, 0, 600, 500 ]),
+    s3: part('of one size', [ 0, 800, 300, 200 ]),
+  };
+  expect(putAt(file, 's2', [ -10, -10 ])).toBe('it lies on «small»');
+  expect(putAt(file, 's1', [ 0, 800 ])).toBe(
+    '«of one size» lies on it now, not inside it',
+  );
+  expect(putAt(file, 's3', [ 0, 0 ])).toBe('it lies on «small»');
+
+  // what stands in it went along: the small one lies on that box now, so the page draws it over both
+  const withBox = {
+    ...file,
+    b1: part('in it', [ 0, 0, 400, 300 ], { in: 's2' }),
+  };
+  expect(putAt(withBox, 's2', [ -10, -10 ])).toBe(
+    '«small» lies on it now, not inside it',
+  );
 });

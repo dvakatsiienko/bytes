@@ -1,6 +1,5 @@
-import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, renameSync } from 'node:fs';
-import { cp, readFile, stat } from 'node:fs/promises';
+import { cp, readFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
 import { isArrow, jsonOf } from '../../wire/index.ts';
@@ -30,10 +29,6 @@ export const drawnIn = async (file: string) => {
 
   return read?.is === 'good' ? read.canvas : undefined;
 };
-
-/** a drawing's text in a few letters */
-export const signOfText = (text: string) =>
-  createHash('sha1').update(text).digest('hex').slice(0, 12);
 
 /** half of its parts are in the other one, wherever a tidy or a hand has put them since. An arrow with no words tells nothing: each drawing has an a1 from b1 to b2 */
 export const isAkin = (one: Canvas, other: Canvas) => {
@@ -72,20 +67,6 @@ export const commentsIn = async (dir: string) =>
   [ ...(await readLog(join(dir, COMMENTS))).comments.values() ].filter(
     ({ state }) => state !== 'taken back',
   ).length;
-
-/** the drawing as it was last there, and when that was */
-export const lastSeen = async (dir: string) => {
-  const path = join(dir, LAST);
-  const text = await textAt(path);
-
-  return {
-    seenAt: await stat(path).then(
-      ({ mtimeMs }) => mtimeMs,
-      () => 0,
-    ),
-    sign: signOfText(text ?? ''),
-  };
-};
 
 /** all that was said there, a line each, as it lies there */
 export const linesIn = async (dir: string) =>

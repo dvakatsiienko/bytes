@@ -324,7 +324,8 @@ try {
   mkdirSync(join(root, 'bytes/vellum'), { recursive: true });
   renameSync(drawing, join(root, 'bytes/vellum/after.canvas.json'));
   const seen = await vellum([ 'canvas', 'after' ]);
-  const [ , call = '' ] = /renamed: canvas (?<call>.+)/u.exec(seen.out) ?? [];
+  const [ , call = '' ] =
+    /renamed or moved: .*?canvas (?<call>.+)/u.exec(seen.out) ?? [];
   const joined = await vellum([ 'canvas', ...call.split(' ') ]);
   const after = await vellum([ 'canvas', 'after', 'comments', '--as', 'clio' ]);
   check(

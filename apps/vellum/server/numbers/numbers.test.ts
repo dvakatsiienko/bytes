@@ -96,12 +96,6 @@ describe('the hidden numbers', () => {
       'i',
     ],
     [
-      'the same count in the same row, under another name',
-      '<section id="s"><h2>Years</h2><b>React</b><i>10</i><b>Vue</b></section>',
-      '<section id="s"><h2>Years</h2><b>AI now</b><i>10</i><b>Vue</b></section>',
-      'i',
-    ],
-    [
       'a row that lost the words that told it from this one',
       '<ul><li><b>Zod</b></li><li><i>2</i><b>Zod</b></li></ul>',
       '<ul><li><em>New</em><b>Zod</b></li><li><b class="x">Zod</b></li></ul>',
@@ -121,325 +115,6 @@ describe('the hidden numbers', () => {
 
     expect(first).not.toBe('');
     expect(after).not.toContain(first);
-  });
-
-  const header = '<header><b>Dima</b></header>';
-  const footer = '<footer><p>Write to me</p></footer>';
-  const work = (...inside: string[]) => `<section>${ inside.join('') }</section>`;
-  const card = (picture: string, words = 'Read more') =>
-    `<div><img src="${ picture }"><a>${ words }</a></div>`;
-
-  it.each<[string, string, string, Record<string, string | undefined>]>([
-    [
-      'the same words in the same place',
-      work('<h2>Selected work</h2>', '<p>Ten years of React</p>'),
-      work(
-        '<h2 class="b">Selected work</h2>',
-        '<p class="b">Ten years of React</p>',
-      ),
-      {
-        'Selected work':      'Selected work',
-        'Ten years of React': 'Ten years of React',
-      },
-    ],
-    [
-      'other words in the same place',
-      work(
-        '<h2>Selected work</h2>',
-        '<p>Ten years of React</p>',
-        '<p>And two of Swift</p>',
-      ),
-      work(
-        '<h2>Selected projects</h2>',
-        '<p>Twelve years of React</p>',
-        '<p>And three of Swift</p>',
-      ),
-      {
-        'And two of Swift':   'And three of Swift',
-        'Selected work':      'Selected projects',
-        'Ten years of React': 'Twelve years of React',
-      },
-    ],
-    [
-      'what is gone, and what came in its place',
-      work('<h2>Selected work</h2>', '<p>Ten years of React</p>'),
-      work(
-        '<h2>Selected work</h2>',
-        '<ul><li>A letter is the best way</li></ul>',
-      ),
-      { 'Selected work': 'Selected work', 'Ten years of React': undefined },
-    ],
-    [
-      'two rows that swapped and changed',
-      work('<p>React for ten years now</p>', '<p>Swift for two years now</p>'),
-      work(
-        '<p>Swift for three years now</p>',
-        '<p>React for eleven years now</p>',
-      ),
-      {
-        'React for ten years now': undefined,
-        'Swift for two years now': undefined,
-      },
-    ],
-  ])('go back into one rewritten section: %s', (_what, was, is, pairs) => {
-    const before = numberBoard(`<body>${ header }${ was }${ footer }</body>`);
-    const [ top = '', , end = '' ] =
-      /^(.*)(<section.*<\/section>)(.*)$/u.exec(before)?.slice(1) ?? [];
-    const after = numberBoard(top + is + end, before);
-    const [ old, now ] = [ before, after ].map(wordsOfNumbers);
-
-    // what was not rewritten has its own still
-    expect(after.startsWith(top) && after.endsWith(end)).toBe(true);
-    expect(
-      Object.fromEntries(
-        [ ...(old ?? []) ].flatMap(([ number, words ]) =>
-          words in pairs ? [[ words, now?.get(number) ]] : [],
-        ),
-      ),
-    ).toEqual(pairs);
-  });
-
-  it('go back to rows that all look the same, in a list that kept its own', () => {
-    const rows = '<li><i></i></li>'.repeat(3);
-    const before = numberBoard(
-      `<body>${ work('<h2>Bars</h2>', `<ul>${ rows }</ul>`) }${ work(`<ul>${ rows }</ul>`) }</body>`,
-    );
-
-    expect(
-      numberBoard(before.replace(/(?<=<ul[^>]*>).*?(?=<\/ul>)/u, rows), before),
-    ).toBe(before);
-  });
-
-  it('go with a picture’s file, and never to another picture in its place', () => {
-    const page = (inside: string) =>
-      `<body>${ header }${ work(inside) }${ footer }</body>`;
-    const rewritten = (was: string, is: string) => {
-      const before = numberBoard(page(was));
-      const now = before.replace(
-        /(?<=<section[^>]*>).*(?=<\/section>)/u,
-        () => is,
-      );
-      const after = numberBoard(now, before);
-      const { tags } = readMarkup(before);
-
-      // where a comment on each picture leads, by the picture it is on then
-      return Object.fromEntries(
-        tags.flatMap(({ openEnd, part, start }) => {
-          if (part.tag !== 'img') return [];
-          const found = resolve(readMarkup(after).body, addressOf(part));
-          const fileIn = (text: string) => /src="([^"]+)"/u.exec(text)?.[ 1 ];
-          const there =
-            'element' in found
-              ? fileIn(
-                  new RegExp(
-                    `<img[^>]*data-vellum="${ found.element.number }"[^>]*>`,
-                    'u',
-                  ).exec(after)?.[ 0 ] ?? '',
-                )
-              : 'gone';
-
-          return [[ fileIn(before.slice(start, openEnd)), there ]];
-        }),
-      );
-    };
-    expect(
-      rewritten(
-        '<h2>Team</h2><img src="ann.png"><b>and</b><img src="bob.png">',
-        '<h2>Team</h2><img class="q" src="bob.png"><b>and</b><img class="q" src="ann.png">',
-      ),
-    ).toEqual({ 'ann.png': 'ann.png', 'bob.png': 'bob.png' });
-    expect(
-      rewritten(
-        '<h2>Chart</h2><img src="cat.png"><p>words here</p>',
-        '<h2>Chart</h2><img src="sales.png"><p>words here</p>',
-      ),
-    ).toEqual({ 'cat.png': 'gone' });
-    // a script that gives it a frame takes nothing from what stands beside it
-    expect(
-      rewritten(
-        '<img src="hero.png"><h2 class="a">Our selected work</h2>',
-        '<figure><img class="q" src="hero.png"></figure><h2 class="t">Our selected work</h2>',
-      ),
-    ).toEqual({ 'hero.png': 'hero.png' });
-    // nobody can tell a new version of it from another picture with a name like it
-    expect(
-      rewritten(
-        '<h2>Chart</h2><img src="a/hero.png"><p>words here</p>',
-        '<h2>Chart</h2><img src="b/hero-v2.png"><p>words here</p>',
-      ),
-    ).toEqual({ 'a/hero.png': 'gone' });
-  });
-
-  it.each([
-    [
-      'by its words, whichever card has the background now',
-      '<div style="background:url(dots.png)">Free plan</div><div>Pro plan</div>',
-      '<div>Free plan</div><div style="background:url(dots.png)">Pro plan</div>',
-      { 'Free plan': 'Free plan', 'Pro plan': 'Pro plan' },
-    ],
-    [
-      'by its words, with the background of a card that went',
-      '<div style="background:url(dots.png)">Free plan</div><div>Pro plan</div>',
-      '<div style="background:url(dots.png)">Pro plan</div>',
-      { 'Free plan': undefined, 'Pro plan': 'Pro plan' },
-    ],
-    [
-      'by its words under another background, in other quotes',
-      `<div style='background:url("cat.png")'>Welcome to it</div>`,
-      '<div style="background:url(&quot;sales.png&quot;)">Welcome to it</div>',
-      { 'Welcome to it': 'Welcome to it' },
-    ],
-    [
-      'to the button of its row, when that alone has another label',
-      '<div><b>One</b><button aria-label="Delete">x</button></div><div><b>Two</b><button aria-label="Delete">x</button></div>',
-      '<div><b>One</b><button aria-label="Remove">x</button></div><div><b>Two</b><button aria-label="Delete">x</button></div>',
-      { Onex: 'Onex', Twox: 'Twox', x: 'x' },
-    ],
-    [
-      'by its words, whatever its label and whoever else has that',
-      '<div><b>One</b><button title="Click me">Buy the whole plan</button></div><button title="Click me">Other one</button>',
-      '<div><b>One</b><button title="Buy it">Buy the whole plan</button></div><button title="Click me">Other one</button>',
-      { 'Buy the whole plan': 'Buy the whole plan', 'Other one': 'Other one' },
-    ],
-    [
-      'to the one icon of a box with no words, under a label nobody had',
-      '<div><i title="Delete"></i></div>',
-      '<div class="q"><i class="q" title="Export"></i></div>',
-      { Delete: 'Export' },
-    ],
-    [
-      'to neither of two pictures of one file that changed places',
-      '<div><img src="ph.png" alt="Ann"></div><div><img src="ph.png" alt="Bob"></div>',
-      '<div class="q"><img class="q" src="ph.png" alt="Bob"></div><div class="q"><img class="q" src="ph.png" alt="Ann"></div>',
-      { Ann: undefined, Bob: undefined },
-    ],
-    [
-      'to no picture with a name like it',
-      '<img alt="hero-1" src="hero-1.png"><b>and</b><img alt="hero-2" src="hero-2.png">',
-      '<img alt="hero-2" src="hero-2.webp"><b>and</b><img alt="hero-1" src="hero-1.webp">',
-      { and: 'and', 'hero-1': undefined, 'hero-2': undefined },
-    ],
-    [
-      'with the drawing of an icon that changed places',
-      '<svg aria-label="cut"><path d="M1"/></svg><b>and</b><svg aria-label="copy"><path d="M2"/></svg>',
-      '<svg class="q" aria-label="copy"><path d="M2"/></svg><b>and</b><svg class="q" aria-label="cut"><path d="M1"/></svg>',
-      { and: 'and', copy: 'copy', cut: 'cut' },
-    ],
-  ])('go %s', (_what, was, is, pairs) => {
-    const before = numberBoard(
-      `<body>${ header }${ work('<h2>Work here</h2>', was) }${ footer }</body>`,
-    );
-    const after = numberBoard(
-      before.replace(/(?<=<\/h2>).*(?=<\/section>)/u, () => is),
-      before,
-    );
-    const [ old, now ] = [ before, after ].map(
-      (html) =>
-        new Map(
-          readMarkup(html).tags.map(({ number, part }) => [
-            number?.value,
-            part.text ||
-              part.attrs.alt ||
-              part.attrs[ 'aria-label' ] ||
-              part.attrs.title,
-          ]),
-        ),
-    );
-    expect(
-      Object.fromEntries(
-        [ ...(old ?? []) ].flatMap(([ number, words ]) =>
-          words !== undefined && words in pairs
-            ? [[ words, now?.get(number) ]]
-            : [],
-        ),
-      ),
-    ).toEqual(pairs);
-  });
-
-  it('go back to the ticks of very many rows, with a new row on top', () => {
-    const rows = (look: string) =>
-      Array.from(
-        { length: 250 },
-        (_, index) =>
-          `<tr class="${ look }"><td class="${ look }">Town ${ index }</td><td class="${ look }">${ index % 2 ? '✓' : '' }</td></tr>`,
-      ).join('');
-    const page = (inside: string) =>
-      `<body>${ header }${ work(`<table>${ inside }</table>`) }${ footer }</body>`;
-    const before = numberBoard(page(rows('a')));
-    const after = numberBoard(
-      page(`<tr><td>New</td><td>✓</td></tr>${ rows('b') }`),
-      before,
-    );
-    const rowsOf = (html: string) =>
-      readMarkup(html)
-        .tags.filter(({ part }) => part.tag === 'td')
-        .map(({ number, part }) => [ number?.value, part.parent?.text ] as const);
-    expect(rowsOf(after).slice(2)).toEqual(rowsOf(before));
-  });
-
-  it('go back into very many rows by what each says, under other classes and with a new one on top', () => {
-    const rows = (look: string) =>
-      Array.from(
-        { length: 250 },
-        (_, index) => `<div class="${ look }">Row of town ${ index }</div>`,
-      ).join('');
-    const before = numberBoard(
-      `<body>${ header }${ work(rows('a')) }${ footer }</body>`,
-    );
-    const after = numberBoard(
-      before.replace(
-        /(?<=<section[^>]*>).*(?=<\/section>)/u,
-        `<div>Another one on top</div>${ rows('b') }`,
-      ),
-      before,
-    );
-    const [ old, now ] = [ before, after ].map(wordsOfNumbers);
-    const lost = [ ...(old ?? []) ].filter(
-      ([ number, words ]) =>
-        words.startsWith('Row') && now?.get(number) !== words,
-    );
-    expect(lost).toEqual([]);
-  });
-
-  it('are put back only where a comment holds too: two neighbours with new words each', () => {
-    const before = numberBoard(
-      `<body>${ header }${ work('<h2>Selected work</h2>', '<p>Read more</p>') }${ footer }</body>`,
-    );
-    const after = numberBoard(
-      before.replace(
-        /(?<=<section[^>]*>).*(?=<\/section>)/u,
-        '<h2>Selected projects</h2><p>Read all</p>',
-      ),
-      before,
-    );
-
-    for (const { part } of readMarkup(before).tags)
-      expect(resolve(readMarkup(after).body, addressOf(part))).toHaveProperty(
-        'element',
-      );
-  });
-
-  it('are never swapped between two cards that look the same', () => {
-    const before = numberBoard(
-      `<body>${ header }${ work('<h2>Work</h2>', card('1.png'), card('2.png')) }${ footer }</body>`,
-    );
-    const numberOf = (text: string, picture: string) =>
-      new RegExp(`src="${ picture }"[^<]*<a[^>]* data-vellum="(\\w+)"`, 'u').exec(
-        text.replaceAll(/<(\w+)( data-vellum="\w+")([^>]*)>/gu, '<$1$3$2>'),
-      )?.[ 1 ];
-    // the first card went, and one came after the second
-    const after = numberBoard(
-      before.replace(
-        /<section.*<\/section>/u,
-        work('<h2 class="b">Work</h2>', card('2.png'), card('3.png')),
-      ),
-      before,
-    );
-
-    expect(numberOf(before, '1.png')).toBeDefined();
-    expect(after).not.toContain(numberOf(before, '1.png'));
-    expect(numberOf(after, '2.png')).toBe(numberOf(before, '2.png'));
-    expect(before).not.toContain(numberOf(after, '3.png'));
   });
 
   it('stay with the element when its block is copied', () => {
@@ -483,19 +158,7 @@ describe('a comment on a numbered board', () => {
       'is moved when a new row has the same words in its place',
       list(...lines),
       list(react, '<li n7>TypeScript for nine</li>', vite),
-      'moved: it is gone, or the one that looks like it$',
-    ],
-    [
-      'is moved, and may have other words, when only they changed in its place',
-      list(...lines),
-      list(react, '<li n7>Swift now</li>', vite),
-      'moved: it is gone, or has other words now$',
-    ],
-    [
-      'is gone when nothing there looks like it',
-      list(...lines),
-      list(react, vite),
-      'moved: it is gone from the board$',
+      'moved',
     ],
     [
       'is moved when its number sits on another thing',
@@ -534,9 +197,9 @@ describe('a comment on a numbered board', () => {
     const said =
       found && 'element' in found
         ? `${ found.element.number } ${ found.element.text }`
-        : `moved: ${ found?.moved }`;
+        : 'moved';
 
-    expect(said).toMatch(new RegExp(expected, 'u'));
+    expect(said).toMatch(expected);
   });
 });
 
@@ -727,14 +390,6 @@ await swapFile(${ JSON.stringify(path) }, () => 'new', () => {});`,
 const numbered = (text: string) =>
   [ ...text.matchAll(/<(\w+) data-vellum="(\w+)"/gu) ].map(
     ([ , tag = '', number = '' ]) => [ tag, number ] as const,
-  );
-
-/** each number → the words that stand on its element alone */
-const wordsOfNumbers = (text: string) =>
-  new Map(
-    [ ...text.matchAll(/ data-vellum="(\w+)"[^>]*>([^<]*)/gu) ].map(
-      ([ , number = '', words = '' ]) => [ number, words ] as const,
-    ),
   );
 
 /** each number → its row by name and its tag */

@@ -62,7 +62,9 @@ const start = async () => {
     stdio:    [ 'ignore', log, log ],
   });
   child.unref();
-  const until = Date.now() + START_MS;
+  let until = Date.now() + START_MS;
+  // it said why in its log. One that found another server on its way ended too, and that one answers in a moment
+  child.once('exit', () => (until = Math.min(until, Date.now() + OTHER_MS)));
 
   // two commands can start one at once: the port lets one server in, and both commands find that one
   while (Date.now() < until) {
@@ -85,6 +87,7 @@ const start = async () => {
 };
 
 const START_MS = 10_000;
+const OTHER_MS = 2000;
 
 const askHealth = async () => {
   const response = await fetch(`${ origin }/api/health`, {

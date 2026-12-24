@@ -39,7 +39,6 @@ import {
   doneBy,
   handoversOf,
   markPrinted,
-  nextNumber,
   openCommentPictures,
   readComments,
   readHandover,
@@ -200,23 +199,26 @@ export const openCanvasComments = (
           );
         }
       }),
-    /** all its lines told anew, by what they are and the highest number in them */
-    tellAnew: (make: (lines: string, highest: number) => Promise<string>) =>
+    /** all its lines anew, by what they are; false when there is nothing to make of them */
+    tellAnew: (make: (had: string) => string | undefined) =>
       inTurn(async () => {
-        const { broken, messages } = await readLog(path);
-        const text = await make(
-          existsSync(path) ? await readFile(path, 'utf8') : '',
-          nextNumber(messages, broken.length) - 1,
-        );
+        const text = make(existsSync(path) ? await readFile(path, 'utf8') : '');
+        if (text === undefined) return false;
         await mkdir(dirname(path), { recursive: true });
         await writeWhole(path, text);
+
+        return true;
       }),
-    view: async (now: Drawn): Promise<CanvasComments> => {
-      const { broken, comments, messages } = await inTurn(() => readLog(path));
+    view: async (
+      now: Drawn,
+      /** one he took back too: he may give it back */
+      withTakenBack = false,
+    ): Promise<CanvasComments> => {
+      const { broken, comments, messages } = await turns(() => readLog(path));
       const last = messages.findLast((line) => line.kind === 'sent');
       const { parts } = await drawnByHim({ from: toldEdits(messages) });
       const shown = [ ...comments.values() ].filter(
-        ({ state }) => state !== 'taken back',
+        ({ state }) => withTakenBack || state !== 'taken back',
       );
 
       return {
@@ -428,7 +430,7 @@ export const spotFrom = (
 };
 
 /** an empty spot goes where the part it held to went; once that one is gone it stands where it was last, and that is told */
-export const holdTo = (
+const holdTo = (
   spot: CanvasSpot,
   near: Comment[ 'near' ],
   canvas: Canvas,

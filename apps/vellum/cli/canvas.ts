@@ -252,9 +252,9 @@ const sayLost = async (name: string) => {
     () => [],
   );
 
-  for (const { comments, name: was, repo } of lost)
+  for (const { comments, isTooLate, name: was, repo } of lost)
     console.log(
-      `${ was } in ${ repo } has ${ countOfComments(comments) } and no file any more. if ${ name } is that drawing, renamed or moved: ${ CANVAS } ${ name } join ${ lost.filter((one) => one.name === was).length > 1 ? `${ repo }/${ was }` : was }`,
+      `${ was } in ${ repo } has ${ countOfComments(comments) } and no file any more. ${ isTooLate ? `it can't be joined to ${ name }, on which something was said already` : `if ${ name } is that drawing, renamed or moved: ${ CANVAS } ${ name } join ${ lost.filter((one) => one.name === was).length > 1 ? `${ repo }/${ was }` : was }` }`,
     );
 };
 const countOfComments = (count: number) =>

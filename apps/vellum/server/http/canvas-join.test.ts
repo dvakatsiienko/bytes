@@ -248,22 +248,28 @@ it('finds the lost drawing by its comments, whatever has its name now', async ()
   expect(await lostFor('map')).toEqual([ lost ]);
   expect(await joined('map', 'plan')).toEqual(lost);
 
-  // what he said there already stays, under its number
+  // where he said something already nothing is mixed: both keep what they have
   await drawnAndSaid('list', 'on list');
   git(fileOf('list'), fileOf('rows'));
   const say = (write: object) =>
     call(canvasApi('rows', 'comments'), { by: 'dima', writes: [ write ] });
   await say({ id: 'new', kind: 'open', spot: { part: 'b1' }, text: 'mine' });
-  expect(await lostFor('rows')).toHaveLength(1);
-  expect(await joined('rows', 'list')).toMatchObject({ comments: 1 });
-  await say({ comment: 1, id: 'off', kind: 'remove', saw: 0 });
-  expect(await saidOn('rows')).toMatchObject([
-    { number: 2, words: [{ text: 'why' }] },
+  expect(await joined('rows', 'list')).toMatchObject({
+    error: expect.stringContaining('something was said on rows') as string,
+  });
+  expect(await saidOn('rows')).toMatchObject([{ words: [{ text: 'mine' }] }]);
+  expect(await lostFor('rows')).toEqual([
+    { comments: 1, isTooLate: true, name: 'list', repo: 'frame' },
   ]);
 });
 
 it('gives no number and no edit twice across a join, and takes back what was done under the new name alone', async () => {
   await drawnAndSaid('first', 'on first');
+  await call(canvasApi('first', 'send'), { key: 'h-first' });
+  await call(canvasApi('first', 'printed'), {
+    by:       'clio',
+    handover: 'h-first',
+  });
   git(fileOf('first'), fileOf('second'));
   expect((await boxOf('second', 's-3', 'three')).said.part).toBe('b3');
   await call(canvasApi('second', 'edit'), {
@@ -274,6 +280,12 @@ it('gives no number and no edit twice across a join, and takes back what was don
   });
   expect((await boxOf('second', 's-4', 'four')).said.part).toBe('b4');
   expect(await joined('second', 'first')).toMatchObject({ comments: 1 });
+  // a `wait` that ran under the new name before the join knows of no call, and prints none that was printed
+  const { said } = await call(canvasApi('second', 'handovers'), {
+    by:    'clio',
+    known: [],
+  });
+  expect(said).toMatchObject({ all: [ 'h-first' ], fresh: [] });
   expect((await boxOf('second', 's-4', 'four')).said.part).toBe('b4');
   expect((await boxOf('second', 's-5', 'five', 'codie')).said.part).toBe('b5');
   const undone = await call(canvasApi('second', 'edit'), {
@@ -393,6 +405,63 @@ it('has each mark where it stood across a join, whatever was done under either n
   await hisOn('standing').edit(sized(880));
   await joined('standing', 'stands');
   expect(spots(await saidOn('standing'))).toEqual(spots(before));
+
+  // a section that says something else is another one: the mark by the box in it goes with that, the other stands on the desk where it stood
+  git(fileOf('standing'), fileOf('elsewhere'));
+  writeFileSync(
+    fileOf('elsewhere'),
+    readFileSync(fileOf('elsewhere'), 'utf8').replace('steps', 'other steps'),
+  );
+  await commentsOn('elsewhere');
+  await joined('elsewhere', 'standing');
+  const [ first, second ] = spots(before) as { spot: { at: number[] } }[];
+  const { at } = (
+    (await call(canvasApi('elsewhere'))).said as {
+      parts: { s1: { at: [number, number] } };
+    }
+  ).parts.s1;
+  expect(spots(await saidOn('elsewhere'))).toEqual([
+    first,
+    {
+      adrift: expect.objectContaining({ part: 'b2' }) as object,
+      spot:   { at: second?.spot.at.map((one, axis) => one + (at[ axis ] ?? 0)) },
+    },
+  ]);
+});
+
+it('joins to a drawing he only drew on and called an agent for, and keeps a comment he took back off a stranger', async () => {
+  await make('paid', 'frame');
+  const { edit, say } = hisOn('paid');
+  await edit(boxAt('pay by card', [ 0, 0 ]));
+  await edit(boxAt('second', [ 0, 400 ]));
+  await say({ part: 'b1' });
+  await say({ part: 'b2' });
+  const off = (is: 'remove' | 'restore', name: string) =>
+    call(canvasApi(name, 'comments'), {
+      by:     'dima',
+      writes: [{ comment: 1, id: is, kind: is, saw: 0 }],
+    });
+  await off('remove', 'paid');
+  git(fileOf('paid'), fileOf('pays'));
+  writeFileSync(
+    fileOf('pays'),
+    readFileSync(fileOf('pays'), 'utf8').replace('pay by card', 'log out now'),
+  );
+  await commentsOn('pays');
+  await hisOn('pays').edit(boxAt('drawn here', [ 0, 800 ]));
+  await call(canvasApi('pays', 'send'), { key: 'drew' });
+  expect(await joined('pays', 'paid')).toMatchObject({ name: 'paid' });
+  const { said } = await call(canvasApi('pays', 'handovers'), { by: 'clio' });
+  expect(said).toMatchObject({
+    fresh: [
+      { drawn: [ expect.stringContaining('drawn here') ], handover: 'drew' },
+    ],
+  });
+  await off('restore', 'pays');
+  expect(await saidOn('pays')).toMatchObject([
+    { place: { is: 'moved' } },
+    { place: { is: 'here' } },
+  ]);
 });
 
 it('says of a part that was gone before the join that it is gone, whoever has its number now', async () => {
@@ -526,7 +595,7 @@ it('takes nothing said under the old name while a join runs, and a join cut off 
   expect(await commentsOn('slower')).toBe(had);
   expect(await words()).toEqual(before);
 
-  // he went on under both names before it was done again: the new one has a number of its own, and its answer is on it alone
+  // he went on under both names before it was done again: nothing is mixed, and nothing is lost
   await call(canvasApi('slower', 'comments'), {
     by:     'dima',
     writes: [
@@ -547,14 +616,14 @@ it('takes nothing said under the old name while a join runs, and a join cut off 
     join(lying, 'comments.jsonl'),
     `${ [ lines.trimEnd(), ...more ].join('\n') }\n`,
   );
-  await joined('slower', 'slow');
-  const all = (await words()).map((one) =>
-    one.map((word) => (word as { text: string }).text),
-  );
-  expect(all).toHaveLength(had + 2);
-  expect(all).toContainEqual([ 'here' ]);
-  expect(all).toContainEqual([ 'there', 'on it' ]);
-  expect(all).toContainEqual([ 'why', 'on why' ]);
+  expect(await joined('slower', 'slow')).toMatchObject({
+    error: expect.stringContaining('something was said on slower') as string,
+  });
+  expect(await words()).toEqual([
+    ...before,
+    [ expect.objectContaining({ text: 'here' }) ],
+  ]);
+  expect(existsSync(lying)).toBe(true);
 });
 
 it('makes no new drawing under a name whose drawing goes by another now, and joins none that has no file', async () => {
@@ -562,7 +631,9 @@ it('makes no new drawing under a name whose drawing goes by another now, and joi
   git(fileOf('old'), fileOf('young'));
   const again = await call('/api/canvases', { name: 'old', repo: 'frame' });
   expect(again.said).toMatchObject({
-    error: expect.stringContaining('old seems to be young now') as string,
+    error: expect.stringMatching(
+      /^old seems to be young now.* join old$/u,
+    ) as string,
   });
   expect(existsSync(fileOf('old'))).toBe(false);
   // nor once he said something on it there
@@ -570,9 +641,15 @@ it('makes no new drawing under a name whose drawing goes by another now, and joi
     by:     'dima',
     writes: [{ id: 'y', kind: 'open', spot: { part: 'b1' }, text: 'mine' }],
   });
+  // and then nothing tells to join the two, which is refused
+  expect(await lostFor('young')).toMatchObject([
+    { isTooLate: true, name: 'old' },
+  ]);
   expect(
-    (await call('/api/canvases', { name: 'old', repo: 'frame' })).status,
-  ).toBe(400);
+    (await call('/api/canvases', { name: 'old', repo: 'frame' })).said,
+  ).toMatchObject({
+    error: expect.stringMatching(/take another name$/u) as string,
+  });
   await call(canvasApi('young', 'comments'), {
     by:     'dima',
     writes: [{ comment: 1, id: 'y-off', kind: 'remove', saw: 0 }],
@@ -582,4 +659,41 @@ it('makes no new drawing under a name whose drawing goes by another now, and joi
   expect(await joined('young', 'old')).toMatchObject({
     error: expect.stringContaining('has no file now') as string,
   });
+});
+
+it('joins nothing while the file holds no drawing, and all once it is mended', async () => {
+  await drawnAndSaid('merged', 'in a merge');
+  const text = readFileSync(fileOf('merged'), 'utf8');
+  unlinkSync(fileOf('merged'));
+  writeFileSync(fileOf('merges'), text.replace('{', '<<<<<<< HEAD\n{'));
+  expect(await joined('merges', 'merged')).toMatchObject({
+    error: expect.stringContaining('nothing is joined to it yet') as string,
+  });
+  writeFileSync(fileOf('merges'), text);
+  await joined('merges', 'merged');
+  expect(await saidOn('merges')).toMatchObject([{ place: { is: 'here' } }]);
+});
+
+it('tells an arrow with no words by the parts it runs between', async () => {
+  await make('ways', 'frame');
+  const { edit, say } = hisOn('ways');
+  await edit(boxAt('cart', [ 0, 0 ]));
+  await edit(boxAt('pay', [ 0, 400 ]));
+  await edit(boxAt('done', [ 0, 800 ]));
+
+  for (const [ from, to ] of [
+    [ 'b1', 'b2' ],
+    [ 'b1', 'b3' ],
+  ])
+    await edit({ does: 'add', kind: 'arrow', part: { from, to } });
+  await say({ part: 'a1' });
+  await say({ part: 'a2' });
+  const text = readFileSync(fileOf('ways'), 'utf8');
+  unlinkSync(fileOf('ways'));
+  writeFileSync(fileOf('way'), text.replace('"pay"', '"log out"'));
+  await joined('way', 'ways');
+  expect(await saidOn('way')).toMatchObject([
+    { place: { is: 'moved' } },
+    { place: { is: 'here' } },
+  ]);
 });

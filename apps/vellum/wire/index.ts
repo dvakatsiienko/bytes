@@ -41,12 +41,11 @@ export type { Comment, Comments } from './comment-state.ts';
 export {
   addressOf,
   findBySigns,
-  HALF,
   hasWords,
-  sharedWords,
   resolve,
   signAddressOf,
   signsOf,
+  spokenOf,
 } from './address.ts';
 export {
   addedPicture,

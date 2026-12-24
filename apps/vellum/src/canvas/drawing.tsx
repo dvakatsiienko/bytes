@@ -521,7 +521,7 @@ export const Drawing = (props: DrawingProps) => {
     }
     putRef.current = held.id;
     pick(held.id, true);
-    const says = saysPut(file, drawn, held);
+    const says = saysPut(file, drawn, held, open);
     if (says) setNote({ of: held.id, says });
     setPut({});
   };

@@ -361,12 +361,19 @@ export const applyUndo = (
   since: ReadonlySet<string> = new Set(),
   /** that edit took one back itself: all of it goes, or nothing */
   isUndo = false,
+  /** the parts that another hand gave their place since: they stay where they are, and so does what they stand in */
+  byHand: ReadonlySet<string> = new Set(),
 ): Applied => {
   const sized = all.find(({ isResize }) => isResize);
-  if (sized) return undoResize(canvas, sized, since);
+  if (sized)
+    return byHand.has(sized.id)
+      ? refused(`${ sized.id } was changed since`)
+      : undoResize(canvas, sized, since);
   const left = isUndo ? { taken: all } : withoutRoom(canvas, part, all, since);
   if ('refused' in left) return { ...left, isInWay: true };
   const { taken } = left;
+  const inHand = handIn(canvas, taken, byHand);
+  if (inHand !== undefined) return refused(`${ inHand } was changed since`);
 
   for (const { after, id } of taken) {
     const now = canvas.get(id);
@@ -385,6 +392,9 @@ export const applyUndo = (
       isPinned(before) && after && !isPinned(after)
         ? [ ...new Set([ ...changed, 'at', 'in' ]) ]
         : changed;
+    // pinned where it stands since then: a place given by hand is never overruled
+    if (fields.includes('at') && isPinned(now) && after && !isPinned(after))
+      return refused(`${ id } was changed since`);
     if (now && after && fields.some((field) => !isSameIn(field, now, after)))
       return refused(`${ id } was changed since`);
     if (before)
@@ -430,6 +440,18 @@ export const applyUndo = (
     );
     if (lost) return refused(`${ lost } is gone, and ${ id } needs it`);
   }
+  if (isUndo)
+    for (const [ id, one ] of back) {
+      const now = canvas.get(id);
+      if (
+        isPlaced(one) &&
+        one.in !== undefined &&
+        !(isPlaced(now) && now.in === one.in) &&
+        since.has(one.in) &&
+        sticksOut(next, id)
+      )
+        return refused(`${ one.in } is too small for ${ id } since`);
+    }
   const given = roomBack(canvas, next, back, since);
   if ('refused' in given) return { ...given, isInWay: true };
   const { room } = given;
@@ -448,6 +470,35 @@ export const applyUndo = (
       return made.has(id) || before === after ? [] : [{ after, before, id }];
     }),
   ]);
+};
+
+/** one of these by hand that would get another place with this, itself or by a section round it */
+const handIn = (
+  canvas: Canvas,
+  all: readonly Change[],
+  byHand: ReadonlySet<string>,
+) => {
+  const isOther = (id: string, fields: readonly string[]) =>
+    all.some(
+      ({ after, before, id: its }) =>
+        its === id &&
+        (!before ||
+          !after ||
+          changedIn(before, after).some((field) => fields.includes(field))),
+    );
+
+  return [ ...byHand ].find((id) => {
+    if (!canvas.has(id)) return false;
+    if (isOther(id, [ 'at', 'pin', 'size' ])) return true;
+
+    // a section that is only larger or smaller leaves all in it where it stands
+    for (let part = canvas.get(id); isPlaced(part) && part.in !== undefined;) {
+      if (isOther(part.in, [ 'at' ])) return true;
+      part = canvas.get(part.in);
+    }
+
+    return false;
+  });
 };
 
 /**

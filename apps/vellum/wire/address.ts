@@ -32,39 +32,13 @@ export const resolve = (body: Part, address: Address): Found => {
   if (!(number && isNumbered)) return findBySigns(body, address);
   const sharing = withNumber(body, number);
   const [ only ] = sharing;
-  if (!only) return { moved: goneOr(body, address) };
+  if (!only) return { moved: 'it is gone from the board' };
   if (sharing.length > 1 || address.shared > 1)
     return findBySigns(body, address, sharing);
 
   return isStillItself(address, only)
     ? { element: only }
     : { moved: 'another thing stands in its place' };
-};
-
-/** a block written anew may hold it still, under a new number: what looks like it there can't be told from it */
-const goneOr = (body: Part, address: Address) => {
-  const all = tagsOf(body).get(address.kind) ?? [];
-  const alike = all.filter(
-    (element) => agreeing(address, signsOf(element)) >= 2,
-  ).length;
-  if (alike > 0)
-    return alike === 1
-      ? 'it is gone, or the one that looks like it'
-      : `it is gone, or one of the ${ alike } that look like it`;
-  // something stands there with all around it to the letter as it was
-  const isInPlace = all.some((element) => {
-    const { tag, words } = besideOf(element);
-
-    return (
-      words !== '' &&
-      tag === address.beside.tag &&
-      words === address.beside.words
-    );
-  });
-
-  return isInPlace
-    ? 'it is gone, or has other words now'
-    : 'it is gone from the board';
 };
 
 const withNumber = (body: Part, number: string) =>
@@ -82,9 +56,7 @@ const isStillItself = (address: Address, element: Part) => {
     (text !== '' && text === address.text) ||
     (path.name !== '' && path.name === address.path.name) ||
     (path.id !== '' && path.id === address.path.id) ||
-    // as much as a number is put back for, and with a space between its parts, as he reads them
-    sharedWords(text, address.text) >= HALF ||
-    sharedWords(spokenOf(element), address.spoken ?? address.text) >= HALF ||
+    sharedWords(text, address.text) >= ALMOST ||
     (element.tag === address.kind &&
       beside.tag === address.beside.tag &&
       sharedWords(beside.words, address.beside.words) >= ALMOST)
@@ -207,8 +179,8 @@ const byAlmostText = (
 };
 
 /** 1 for the same words, 0 for none in common */
-export const sharedWords = (one: string, other: string) => {
-  const left = [ ...wordsOf(other) ];
+const sharedWords = (one: string, other: string) => {
+  const left = wordsOf(other);
   const words = wordsOf(one);
   const all = words.length + left.length;
   let shared = 0;
@@ -223,18 +195,8 @@ export const sharedWords = (one: string, other: string) => {
   return all === 0 ? 0 : (2 * shared) / all;
 };
 
-const wordsOf = (text: string): readonly string[] => {
-  const known = split.get(text);
-  if (known) return known;
-  const words = text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
-  // the rows of one board at most: they are compared with each other
-  if (split.size >= MOST_SPLIT) split.clear();
-  split.set(text, words);
-
-  return words;
-};
-const split = new Map<string, readonly string[]>();
-const MOST_SPLIT = 5000;
+const wordsOf = (text: string): string[] =>
+  text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 
 /** a bare number, a bar or an empty cell: as many as there were, among the same words, and it is the one that stands in its turn */
 const bySurroundings = (
@@ -416,7 +378,7 @@ const nameOf = (signs: Signs) => signs.label || short(signs.text) || signs.kind;
 
 const textOf = (element: Part | null) => squash(element?.text ?? '');
 /** «3», «fish» and «live» in one box are three words, not «3fishlive» */
-const spokenOf = (element: Part): string => {
+export const spokenOf = (element: Part): string => {
   const pieces: string[] = [];
   let from = 0;
 
@@ -441,8 +403,6 @@ const LETTER = /\p{L}/u;
 const ALMOST_WORDS = 4;
 /** the share of words that must stay for a changed text to be the same text */
 const ALMOST = 0.6;
-/** beside its number, or in its old place, half is enough: «Selected work» is «Selected projects» still */
-export const HALF = 0.5;
 /** a letter or a number alone is a mark, «x» or «3», and tells nothing */
 export const hasWords = ({ text }: Pick<Part, 'text'>) =>
   /\p{L}{2}|\p{Lo}/u.test(text);

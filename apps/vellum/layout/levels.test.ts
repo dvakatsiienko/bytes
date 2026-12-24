@@ -441,6 +441,36 @@ it('lays nothing on another when a part leaves a level, or a level stops being o
   expect(
     crowd(edited({ does: 'change', part: 's1', set: { level: null } })),
   ).toEqual([]);
+  // two of them are named together, so he frees both at once
+  const both = new Map(canvas);
+  const by = canvas.get('s1');
+  if (isPlaced(by))
+    for (const [ id, down ] of [
+      [ 'b98', 0 ],
+      [ 'b99', 60 ],
+    ] as const)
+      both.set(id, {
+        at:   [ by.at[ 0 ] + by.size[ 0 ] + 40, by.at[ 1 ] + down ],
+        pin:  true,
+        size: [ 120, 52 ],
+        text: id,
+      });
+  expect(
+    applyEdit(
+      both,
+      {
+        does: 'change',
+        id:   'p',
+        part: 's1',
+        set:  { level: null },
+      } as NewWork,
+      highest,
+    ),
+  ).toMatchObject({
+    refused: expect.stringMatching(
+      /b98.*b99.*free (?:both|them|b98)/u,
+    ) as string,
+  });
   // a hand put one beside the tile: its place wins, and with the pin off the same edit is done
   const plain = { does: 'change', part: 's1', set: { level: null } };
   const tile = canvas.get('s1');
@@ -968,3 +998,38 @@ const rowsIn = (canvas: Parts, section: string) =>
   ).rows;
 
 type Parts = ReadonlyMap<string, CanvasPart>;
+
+it('takes the same words under another look as they fit, as a new drawing does', () => {
+  for (const words of [
+    'jam the warm all have',
+    'the a window summer have may some jam',
+  ]) {
+    const drawn = drawParts(`level lev: a level\n  box one: ${ words }`, {});
+    if ('refused' in drawn) throw new Error(drawn.refused);
+    expect(
+      applyEdit(
+        drawn.canvas,
+        {
+          does: 'dig',
+          draw: `card b1: ${ words }`,
+          id:   'dug',
+          part: 's1',
+        } as NewWork,
+        {},
+      ),
+    ).toHaveProperty('canvas');
+  }
+});
+
+it('gives a low wide board the room of its whole title', () => {
+  const text = 'the page header with its nav and the long search';
+
+  for (const high of [ 48, 72, 900 ])
+    expect(
+      drawParts(
+        `board nav j/a.html: ${ text }`,
+        {},
+        new Map([[ 'j/a.html', [ 1440, high ]]]),
+      ),
+    ).toHaveProperty('canvas');
+});

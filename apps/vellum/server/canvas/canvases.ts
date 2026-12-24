@@ -10,7 +10,7 @@ import { openCanvasComments } from './canvas-comments.ts';
 import { readCanvas } from './canvas-file.ts';
 import { createCanvasStore, shapesOf } from './canvas-store.ts';
 import type { ShapeOf } from './canvas-store.ts';
-import { joinLines, namedIn } from './carry-comments.ts';
+import { carried, isCarried, isSaidOn } from './carry-comments.ts';
 import {
   commentsIn,
   copyPictures,
@@ -20,7 +20,6 @@ import {
   isSameDrawing,
   isStore,
   lastIn,
-  lastSeen,
   linesIn,
   moveStore,
   putAside,
@@ -178,14 +177,16 @@ export const openCanvases = ({
   }: Canvas): Promise<LostDrawing[]> => {
     const { drawn } = await store.read();
     if (!drawn || !isIn(repo, name)) return [];
+    const lost = (await lostOnes()).filter((one) => mayBe(one, name, drawn));
+    const isTooLate =
+      lost.length > 0 && isSaidOn(await linesIn(dirOf(repo, name)));
 
-    return (await lostOnes())
-      .filter((one) => mayBe(one, name, drawn))
-      .map(({ comments, name: was, repo: there }) => ({
-        comments,
-        name: was,
-        repo: there,
-      }));
+    return lost.map(({ comments, name: was, repo: there }) => ({
+      comments,
+      ...(isTooLate ? { isTooLate } : {}),
+      name: was,
+      repo: there,
+    }));
   };
   /** which store is meant by a name, or by `repo/name`: the ones with comments before the ones with none */
   const lostBy = async (was: string) => {
@@ -233,13 +234,25 @@ export const openCanvases = ({
       };
     if ((await commentsIn(store.dir)) === 0)
       return { why: `nothing was said on ${ store.name }` };
+    const { why } = await canvas.store.read();
+    if (why !== undefined)
+      return {
+        why: `${ name } can't be told from its file now, so nothing is joined to it yet: ${ why }`,
+      };
     const old = await open(store, store.name);
     try {
       // it is still the one of its name, so what comes now is told to come again, and makes no new store of it
       await old.comments.letGo();
       const comments = await commentsIn(store.dir);
+      const had = await linesIn(dir);
+      // a death may have cut the last one off before the old store was put away
+      const isDone = isCarried(await linesIn(store.dir), had);
+      const refused = {
+        why: `something was said on ${ name } already, so what was said on ${ store.name } stays where it is`,
+      };
+      if (!isDone && isSaidOn(had)) return refused;
       await copyPictures(store.dir, dir);
-      await tellIn(canvas, old, store.dir);
+      if (!isDone && !(await tellIn(canvas, old, store.dir))) return refused;
       putAside(store.dir, dir);
 
       return { comments, name: store.name, repo: store.repo };
@@ -247,34 +260,26 @@ export const openCanvases = ({
       stores.delete(fileIn(store.path, store.name));
     }
   };
+  /** false when something was said there already */
   const tellIn = async (canvas: Canvas, old: Canvas, dir: string) => {
-    const [ lines, last ] = await Promise.all([ linesIn(dir), lastSeen(dir) ]);
-    const [ is, was ] = await Promise.all([
+    const was = await old.store.read();
+    const [ is, lines, { comments }] = await Promise.all([
       canvas.store.read(),
-      old.store.read(),
+      linesIn(dir),
+      old.comments.view(was, true),
     ]);
-    await canvas.store.keepAbove(was.given);
-    const named = namedIn(lines);
-    const goneFrom = (one: Canvas, drawn: Drawn) =>
-      one.store.onceThere(named.filter((id) => !drawn?.has(id)));
     const { drawn = new Map() } = is;
     const { drawn: before = new Map() } = was;
-    const sides = {
-      is: {
-        ...(await canvas.store.sinceCame({ ...last, canvas: before })),
-        drawing: is.drawing,
-        drawn,
-        gone:    await goneFrom(canvas, drawn),
-      },
-      was: {
-        corners: was.corners,
-        drawing: was.drawing,
-        drawn:   before,
-        gone:    await goneFrom(old, before),
-      },
-    };
-    await canvas.comments.tellAnew((had, highest) =>
-      Promise.resolve(joinLines({ had, lines }, highest, sides)),
+    await canvas.store.keepAbove(was.given);
+
+    const came = carried(lines, comments, {
+      is:  { ...is, drawn },
+      was: { ...was, drawn: before },
+    });
+
+    // a call with what he drew here may be there, and stays the later one
+    return canvas.comments.tellAnew((had) =>
+      isSaidOn(had) ? undefined : came + had,
     );
   };
 
@@ -301,12 +306,14 @@ export const openCanvases = ({
     );
     if (!lost) return undefined;
 
-    for (const { path } of places)
+    for (const { path, repo: there } of places)
       for (const other of namesIn(join(path, FOLDER))) {
         const file = fileIn(path, other);
         const drawn = isLinked(path, file) ? undefined : await drawnIn(file);
-        if (other !== name && drawn && mayBe(lost, other, drawn))
-          return `${ name } seems to be ${ other } now, and what was said on it still lies under the old name: take another name, or first run bun run vellum canvas ${ other } join ${ name }`;
+        if (other === name || !drawn || !mayBe(lost, other, drawn)) continue;
+        const isTaken = isSaidOn(await linesIn(dirOf(there, other)));
+
+        return `${ name } seems to be ${ other } now, and what was said on it still lies under the old name: take another name${ isTaken ? '' : `, or first run bun run vellum canvas ${ other } join ${ name }` }`;
       }
 
     return undefined;
