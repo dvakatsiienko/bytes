@@ -23,7 +23,7 @@ lsof -nP -iTCP:$P -sTCP:LISTEN
 ```
 
 - `bun run loupe:fixture` needs `~/projects/studio/jobs/speak/takes/merge/project`; it plants `ask-1` and
-  `ask-2` and leaves `ask-3` with no pin, so `ask-3` reads «the designer has to pin it again». it also clears
+  `ask-2` and leaves `ask-3` with no pin, so `ask-3` reads «its spot is gone, the designer marks it anew». it also clears
   `fixtures/speak/replies/` under any server already running on it — so it runs only when the
   boards are missing.
 - `bun run start` alone takes `5181 + .worktree-offset`, and stops with «port … is taken» when another server
@@ -59,8 +59,8 @@ agent-browser screenshot "$S/ask-2.png"
 - the ring is `[data-ring="<ask id>"]`, drawn by the app over the iframe. read its box with
   `agent-browser eval '(() => document.querySelector("[data-ring]")?.getBoundingClientRect().toJSON())()'`.
 - the title carries the open count: `(3) speak · vellum`, then `speak · vellum` once all are answered.
-- a moved target has no ring; the panel shows «target moved». wait on it with
-  `agent-browser wait --text "target moved"`.
+- a moved target has no ring; the panel shows «its spot is gone». wait on it with
+  `agent-browser wait --text "its spot is gone"`.
 
 ### answer with a key — one event, never `press`
 
