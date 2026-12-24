@@ -198,6 +198,25 @@ it('leaves one he sized where he sees it as he throws away a level that stands e
   expect(hand.rects()).toEqual(rest);
 });
 
+it('takes one he sized over a level back to its place as that level goes, clear of the rest', () => {
+  const hand = hisHand(
+    {
+      b1: box([ 400, 60 ], { in: 's1' }),
+      b4: box([ 400, 100 ], { in: 's9' }),
+      b6: box([ 700, 100 ], { in: 's9' }),
+      s1: box([ 40, 400 ], { ...level, in: 's9' }),
+      s2: box([ 1800, 1000 ], { ...level, in: 's9' }),
+      s9: box([ 0, 0 ], { size: [ 2400, 1400 ] }),
+    },
+    new Set([ 's1' ]),
+  );
+  hand.letGo('b4', [ -360, 0 ], 'w');
+  hand.remove('s1');
+  const { b4, b6 } = hand.rects() as Record<string, Rect>;
+  if (!b4 || !b6) throw new Error('gone');
+  expect(b4.x + b4.w).toBeLessThanOrEqual(b6.x);
+});
+
 it('brings the last level back as it stood, whatever he threw away after it', () => {
   // so wide a one makes the drawing's letters larger
   const hand = hisHand(
