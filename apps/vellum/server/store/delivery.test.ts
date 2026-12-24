@@ -307,6 +307,28 @@ describe('a handover', () => {
     );
   });
 
+  it('calls a pick ticked only when it is the one he ticked, whatever became of the note beside it', async () => {
+    writeAsks(1, [ ask('ask-1', 'x or y?') ]);
+    pin('ask-1');
+    const say = async (
+      pick: AnswerInput[ 'pick' ],
+      more: Partial<AnswerInput> = {},
+    ) => writeAnswer(job, { id: 'ask-1', note: '', pick, ...more });
+    const replies = async () => {
+      const log = await readJobLog(job);
+
+      return log.threads.map((one) => describeThread(log, one)).join('\n');
+    };
+    await say(0);
+    await say(0, { note: 'wider' });
+    await say(1);
+    await say(1, { isReady: true });
+    expect(await replies()).toContain('«x», not ticked + note: wider');
+    // back to it, and ticked: now it is
+    await say(0, { isReady: true });
+    expect(await replies()).not.toContain('«x», not ticked + note: wider');
+  });
+
   it('tells a changed note once, as changed, and the old words stay on file', async () => {
     const say = async (note: string, pick: AnswerInput[ 'pick' ] = null) =>
       writeAnswer(job, {

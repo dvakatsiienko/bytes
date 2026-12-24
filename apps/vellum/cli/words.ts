@@ -218,16 +218,24 @@ export const describeThread = (log: Log, thread: Thread) => {
   ].join('\n');
 };
 
-/** ticked as he said it, or later with nothing said anew: the words of a note stand on this line alone */
+/** ticked as he said it, or later with nothing said anew: the words of a note stand on this line alone, and a pick beside them has to be the one he ticked */
 const isTickedIn = ({ replies }: Thread, index: number) =>
   replies.some((_reply, at) => {
     if (at < index) return false;
     const until = replies.slice(0, at + 1);
+    const { pick, ready, youDecide } = standingOf(until);
+    if (!ready || at === index) return ready;
+    const said = replies[ index ];
+    if (
+      said?.kind !== 'answer' ||
+      !notesIn(until).some(({ id }) => id === said.id)
+    )
+      return false;
+    const isNoteAlone = said.pick === null && !said.youDecide;
 
     return (
-      standingOf(until).ready &&
-      (at === index ||
-        notesIn(until).some(({ id }) => id === replies[ index ]?.id))
+      isNoteAlone ||
+      (said.pick === pick && Boolean(said.youDecide) === Boolean(youDecide))
     );
   });
 

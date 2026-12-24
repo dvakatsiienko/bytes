@@ -72,6 +72,11 @@ it('prints and marks a send behind one whose mark is refused for good', async ()
   wait.look();
   await vi.waitFor(() => expect(wait.marked).toEqual([ 'b' ]));
   expect(wait.out).toEqual([ 'words of a', 'words of b' ]);
+  // and it asks less and less
+  await new Promise((resolve) => {
+    setTimeout(resolve, 60);
+  });
+  expect(wait.source.mark.mock.calls.length).toBeLessThan(12);
 });
 
 it('goes on after an answer that was cut in its middle', async () => {

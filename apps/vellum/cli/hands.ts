@@ -1,13 +1,13 @@
 import { spawnSync } from 'node:child_process';
 
-import { sayInParts } from './say.ts';
+import { newSay, toStdout } from './say.ts';
 import type { Hands } from './wait-core.ts';
 
 /** what a `wait` does on this mac */
 export const hands: Hands = {
   isRunning: (printer) => printer.pid === process.pid || isRunning(printer),
   retryMs:   500,
-  say:       sayInParts,
+  say:       newSay(toStdout),
   stop:      (why) => {
     console.error(`vellum: wait stopped — ${ why }`);
     process.exit(1);

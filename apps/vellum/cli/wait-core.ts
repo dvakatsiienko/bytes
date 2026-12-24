@@ -5,7 +5,8 @@ import { oneAtATime } from './one-at-a-time.ts';
  * A `wait`, for a job and a canvas alike: what is new is printed, then said to
  * be printed, and what fails is tried again. No word is lost: what was not
  * printed is not marked, and what could not be marked is marked later. None is
- * printed twice by one `wait`, and a repeat of another one's print says so.
+ * printed twice by one `wait`; a job's log also tells which print another
+ * `wait` began, so a repeat of it says so there.
  */
 export const waitOn = async (
   source: WaitSource,
@@ -36,6 +37,7 @@ export const waitOn = async (
 export const lookerOf = (source: WaitSource, hands: Hands) => {
   const check = checkOf(source, hands);
   let retry: ReturnType<typeof setTimeout> | undefined;
+  let fails = 0;
   let said = '';
   // two changes close together would both see the new one before either marks it, and print it twice
   const look = oneAtATime(async () => {
@@ -43,6 +45,7 @@ export const lookerOf = (source: WaitSource, hands: Hands) => {
     try {
       await check();
       said = '';
+      fails = 0;
     } catch (error) {
       // a half-written file retries; a bug in this script never hides behind the retry
       if (error instanceof ReferenceError || error instanceof TypeError) {
@@ -53,7 +56,12 @@ export const lookerOf = (source: WaitSource, hands: Hands) => {
       const message = messageOf(error);
       if (message !== said) hands.warn(`trying again — ${ message }`);
       said = message;
-      retry = setTimeout(look, hands.retryMs);
+      // what is refused for good, a drawing that is gone, is asked for less and less
+      retry = setTimeout(
+        look,
+        Math.min(hands.retryMs * 2 ** fails, LONGEST_MS),
+      );
+      fails += 1;
     }
   });
 
@@ -136,6 +144,7 @@ const messageOf = (error: unknown) =>
 
 /** how soon a server that went away is looked for again */
 const HOLD_MS = 2000;
+const LONGEST_MS = 5000;
 
 /** where the words come from: a job by its files, a canvas by its server */
 export interface WaitSource {
