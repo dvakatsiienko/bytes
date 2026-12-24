@@ -46,6 +46,13 @@ export const hasChoice = (ask: AskView) =>
   ask.answer !== undefined &&
   (ask.answer.picked !== null || ask.answer.youDecide);
 
+/** the designer has his answer, and he picked another one since: nothing of that goes before its tick */
+export const isRepicked = ({ answer, stand, told }: AskView) =>
+  stand === 'taken back' &&
+  answer !== undefined &&
+  (answer.picked !== null || answer.youDecide) &&
+  !(answer.picked === told?.pick && answer.youDecide === told?.youDecide);
+
 /** ticked with a note and no option: the note is the answer, and it lights «you decide» */
 export const isOwnAnswer = (ask: AskView) =>
   ask.state !== 'open' &&
@@ -53,7 +60,8 @@ export const isOwnAnswer = (ask: AskView) =>
   (ask.answer?.notes ?? []).length > 0;
 
 /** ticked, and handed over since */
-export const isSent = (ask: AskView) => ask.state !== 'open' && !ask.isStaged;
+export const isSent = ({ stand }: AskView) =>
+  stand === 'sent' || stand === 'read' || stand === 'applied';
 
 /** with this ask ticked no other is open, so its tick sends the round; words half typed under another hold it back */
 export const isLastOpen = (
@@ -64,6 +72,6 @@ export const isLastOpen = (
   asks.every(
     (other) =>
       other.id === ask.id ||
-      (isLocked(other) && !(other.isAway && other.state === 'open')) ||
+      isLocked(other) ||
       (other.state !== 'open' && !hasDraft(other)),
   );

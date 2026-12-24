@@ -446,20 +446,55 @@ js((one) => {
 answer(`#${ shifting } reply Or too light?`);
 const pressedOn = await until(() => js(() => window.pressedOn), Boolean);
 await rest(500);
-const unread = { line: row(shifting).line, words: (await of(shifting)).words };
+const asideOf = (one) =>
+  js(
+    (number) =>
+      document.querySelector(`[data-comment="${ number }"] [data-aside]`)
+        ?.innerText,
+    one,
+  );
+const unread = {
+  aside: asideOf(shifting),
+  line:  row(shifting).line,
+  words: (await of(shifting)).words,
+};
 check(
-  'Enter on a question that came that moment answers nothing, and his words stay in the line',
+  'an agent asks anew under his hands: his half-typed words are set aside in sight, and Enter that moment answers nothing',
   pressedOn?.includes('Or too light?') &&
-    unread.line === 'a bit' &&
+    unread.aside?.includes('a bit') &&
+    unread.line === '' &&
     unread.words.length === 2,
   unread,
 );
 key('Enter');
 const readNow = await stands(shifting, 'ticked');
+await open(shifting);
+const stillAside = asideOf(shifting);
 check(
-  'the next Enter ticks it with them',
-  readNow.words.at(-1).text === 'a bit' && readNow.words.at(-1).mark === 'tick',
-  readNow,
+  'Enter on the empty line answers the new question with none of them, and a reload keeps them',
+  readNow.words.at(-1).text === '' &&
+    readNow.words.at(-1).mark === 'tick' &&
+    stillAside?.includes('a bit') &&
+    row(shifting).standing.includes('set aside'),
+  readNow.words,
+  stillAside,
+  row(shifting),
+);
+await pressButton('put it in the line');
+await rest(300);
+const isBack = { aside: asideOf(shifting) ?? '', line: row(shifting).line };
+key('Enter');
+const withThem = await until(
+  () => of(shifting),
+  ({ words }) => words.at(-1).text === 'a bit',
+);
+check(
+  'one press puts them in the line, and a tick then sends them',
+  isBack.line === 'a bit' &&
+    isBack.aside === '' &&
+    withThem.words.at(-1).mark === 'tick',
+  isBack,
+  withThem.words,
 );
 
 // a key out of a live board is no answer of his

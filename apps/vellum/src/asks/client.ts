@@ -5,7 +5,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 
-import type { Answer, AskView, JobView } from '../../wire/index.ts';
+import type { AskView, JobView } from '../../wire/index.ts';
 import { jobApi } from '../../wire/index.ts';
 import { nextLapse } from '@/clock';
 import {
@@ -18,14 +18,14 @@ import {
 } from '@/http';
 import {
   addPress,
-  isStopped,
+  jobInForce,
+  landedIn,
   outboxNow,
   pressSend,
   unsavedOf,
   useOutbox,
   useSending,
 } from '@/outbox';
-import type { Press } from '@/outbox';
 
 const jobOptions = (job: string) =>
   queryOptions({
@@ -65,7 +65,7 @@ export const useJob = (job: string) => {
     // a tab in the background has no channel, and its title still counts the open asks
     refetchInterval: ({ state }) =>
       isHidden ? HIDDEN_MS : nextLapse(state.data?.comments ?? []),
-    select: (view) => withPresses(view, pressesOf(outbox, job)),
+    select: (view) => jobInForce(view, outbox),
   });
 };
 
@@ -80,7 +80,7 @@ export const useJobGlances = (jobs: readonly string[]) => {
         reads.map(({ data }, index) => {
           const job = jobs[ index ] ?? '';
 
-          return [ job, data && withPresses(data, pressesOf(outbox, job)) ];
+          return [ job, data && jobInForce(data, outbox) ];
         }),
       ),
     }),
@@ -104,7 +104,7 @@ export const useSendPresses = () => {
     // the server can go away before the job is read again, and the next press must still know this one
     queryClient.setQueryData(
       jobOptions(press.job).queryKey,
-      (view) => view && withPresses(view, [ press ]),
+      (view) => view && landedIn(view, press),
     );
 
     return queryClient.invalidateQueries({ queryKey: homeKey(press.job) });
@@ -121,117 +121,8 @@ export const useReadAsks = (job: string) => {
   return () => {
     const view = queryClient.getQueryData(jobOptions(job).queryKey);
 
-    return view ? withPresses(view, pressesOf(outboxNow(), job)).asks : [];
+    return view ? jobInForce(view, outboxNow()).asks : [];
   };
-};
-
-const pressesOf = (
-  { landed, presses }: ReturnType<typeof outboxNow>,
-  job: string,
-) => [ ...landed, ...presses ].filter((press) => press.job === job);
-
-/** the job with what he pressed since it was read */
-const withPresses = (view: JobView, presses: readonly Press[]) =>
-  presses.reduce((job, press) => {
-    if (press.call !== 'answer' && press.call !== 'reopen') return job;
-
-    const { id } = press.body;
-    const asks = job.asks.map((ask) =>
-      ask.id === id ? withPress(ask, press) : ask,
-    );
-    const now = asks.find((ask) => ask.id === id);
-    const isReady = now?.isStaged === true && now.state === 'answered';
-    // the designer was given an answer, and has not heard yet that he took it back
-    const isTakenBack =
-      now?.state === 'open' &&
-      now.answer?.sentPick !== undefined &&
-      (view.unsent.includes(id) ||
-        view.asks.some((ask) => ask.id === id && ask.state !== 'open'));
-
-    return {
-      ...job,
-      asks,
-      unsent:
-        isReady || isTakenBack
-          ? [ ...new Set([ ...job.unsent, id ]) ]
-          : // ticked and unticked before the server heard of either
-            job.unsent.filter((one) => one !== id),
-    };
-  }, view);
-
-const withPress = (
-  ask: AskView,
-  press: Extract<Press, { call: 'answer' | 'reopen' }>,
-): AskView => {
-  const before = ask.answer ?? NOTHING_SAID;
-  if (press.call === 'reopen')
-    return isStopped(press)
-      ? ask
-      : {
-          ...ask,
-          answer: {
-            ...NOTHING_SAID,
-            notes:    before.notes,
-            sentPick: before.sentPick,
-          },
-          isStaged: true,
-          state:    'open',
-        };
-  const { isReady, note, over = [], pick, question } = press.body;
-  if (question !== ask.question) return ask;
-  // refused, it took the place of nothing
-  const kept =
-    over.length === 0 || isStopped(press)
-      ? before.notes
-      : before.notes.filter(({ id }) => !over.includes(id));
-  const notes =
-    note.trim() === '' || kept.some(({ id }) => id === press.id)
-      ? kept
-      : [
-          ...kept,
-          {
-            at:   press.at,
-            id:   press.id,
-            // a refused one is not the server's, so no words can take its place there
-            ...(isStopped(press) ? {} : { isSent: false }),
-            text: note,
-          },
-        ];
-  // refused, it changed nothing; its words are still shown where he wrote them
-  if (isStopped(press))
-    return notes === before.notes
-      ? ask
-      : { ...ask, answer: { ...before, notes } };
-  const index = typeof pick === 'number' ? pick : null;
-  const choice =
-    pick === null
-      ? before
-      : {
-          pick:      index,
-          picked:    index === null ? null : (ask.options[ index ] ?? null),
-          youDecide: pick === 'you decide',
-        };
-  const isTicked = ask.state !== 'open';
-  const isSame =
-    notes === before.notes &&
-    choice.picked === before.picked &&
-    choice.youDecide === before.youDecide;
-  const ready = isReady ?? (isTicked && isSame);
-
-  return isSame && ready === isTicked
-    ? ask
-    : {
-        ...ask,
-        answer:   { ...choice, notes, sentPick: before.sentPick },
-        isStaged: true,
-        state:    ready ? 'answered' : 'open',
-      };
-};
-const NOTHING_SAID: Answer = {
-  notes:     [],
-  pick:      null,
-  picked:    null,
-  youDecide: false,
 };
 
 /** the asks with something of his that the server does not have */

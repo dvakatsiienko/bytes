@@ -3,7 +3,7 @@ import { Button } from '@ui/kit/components/button';
 import { Textarea } from '@ui/kit/components/textarea';
 
 import type { Answer, AskView, BoardView } from '../../wire/index.ts';
-import { hasChoice, isLocked, isSent } from '@/asks/ask-order.ts';
+import { hasChoice, isLocked, isRepicked, isSent } from '@/asks/ask-order.ts';
 import type { Draft } from '@/asks/drafts.ts';
 import {
   dropDraft,
@@ -82,6 +82,10 @@ export const NoteLine = (props: NoteLineProps) => {
 
       return props.isLast ? `${ stands }. Enter sends the new ones` : stands;
     }
+    if (isRepicked(ask))
+      return props.isLast
+        ? 'changed: the tick sends your new answer'
+        : 'changed: tick it, and the new answer goes with the next send';
     if (!props.isLast || (ask.state !== 'open' && !hasDraft)) return null;
 
     return hasDraft
@@ -150,10 +154,17 @@ export const NoteLine = (props: NoteLineProps) => {
             <TickButton
               canTick = { canTick && (hasDraft || !props.edited) }
               hintId = { hintId }
-              holding = { JSON.stringify([ ask.id, ask.state, ask.answer ]) }
               isSent = { isSent(ask) && isAsGiven }
               isTicked = { ask.state !== 'open' && isAsGiven }
               sends = { sends }
+              // what he said, never how it is written: an earlier press that lands changes nothing here
+              holding = { JSON.stringify([
+                ask.id,
+                ask.state,
+                ask.answer?.picked,
+                ask.answer?.youDecide,
+                ask.answer?.notes.map(({ id }) => id),
+              ]) }
               onTick = { props.onTick }
               onUntick = { props.onUntick }
             />

@@ -2,13 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 
-import type { CommentWrite, Written } from '../../wire/index.ts';
-import {
-  isAnswerToOther,
-  PICTURE_GONE,
-  waitsForSend,
+import type {
+  Comment,
+  CommentLine,
+  Comments,
+  CommentWrite,
+  Written,
 } from '../../wire/index.ts';
-import { appendLines, parseLines } from '../lines/index.ts';
 import {
   addLine,
   askerOf,
@@ -17,15 +17,21 @@ import {
   DESIGNER,
   DIMA,
   foldComments,
+  isAnswerToOther,
+  isUnlinked,
+  PICTURE_GONE,
+  turnOf,
+  waitsForSend,
+  withTwins,
+} from '../../wire/index.ts';
+import { appendLines, parseLines } from '../lines/index.ts';
+import {
   isSaid,
   isSameWrite,
-  isUnlinked,
   nextNumber,
   picturesIn,
   refusalOf,
-  turnOf,
 } from './comment-log.ts';
-import type { Comment, CommentLine, Comments } from './comment-log.ts';
 
 /** the comments on disk: one file of lines; each call here reads it, decides, and adds lines at most once */
 
@@ -55,7 +61,8 @@ export const writeComments = async (
   const now = new Date();
   const known = new Map(messages.map((line) => [ line.id, line ]));
   const added: CommentLine[] = [];
-  const add = (line: CommentLine) => {
+  const add = (said: CommentLine) => {
+    const line = withTwins(comments, said);
     added.push(line);
     known.set(line.id, line);
     addLine(comments, line);
@@ -87,7 +94,7 @@ export const writeComments = async (
       const why = refusalOf(comment, write, author, now.getTime());
       if (why !== undefined) {
         // an agent that had it hears by the refusal that dima took it back; a list or a handover still says so in full
-        if (comment.before && comment.readers.has(author))
+        if (comment.before && comment.readers.includes(author))
           add({
             ...line,
             comments: [ comment.number ],
@@ -104,8 +111,18 @@ export const writeComments = async (
     return { comment: write.comment, id };
   });
   if (added.length > 0) await appendLines(path, added);
+  if (!writes.some(({ kind }) => kind === 'open')) return written;
+  // another server may have given the same number meanwhile: the file says which is whose
+  const { comments: after } = await readLog(path);
+  const numbers = new Map(
+    [ ...after.values() ].map(({ number, opened }) => [ opened, number ]),
+  );
 
-  return written;
+  return written.map((one) =>
+    'comment' in one
+      ? { ...one, comment: numbers.get(one.id) ?? one.comment }
+      : one,
+  );
 };
 
 /**
@@ -152,7 +169,7 @@ export const readComments = async (
   const shown = [ ...comments.values() ].filter((comment) =>
     numbers
       ? numbers.includes(comment.number)
-      : comment.state === 'open' || comment.behind.has(author),
+      : comment.state === 'open' || comment.behind.includes(author),
   );
   await tell(
     path,
@@ -160,7 +177,8 @@ export const readComments = async (
     author,
     new Date(),
     shown.filter(
-      ({ behind, readers }) => !readers.has(author) || behind.has(author),
+      ({ behind, readers }) =>
+        !readers.includes(author) || behind.includes(author),
     ),
     [ 'read' ],
   );
@@ -177,7 +195,7 @@ export const sendComments = async (path: string, handover: string) => {
   );
   if (numbers.length + done.length === 0) return;
   await appendLines(path, [
-    {
+    withTwins(comments, {
       at:       new Date().toISOString(),
       author:   DIMA,
       comments: numbers,
@@ -185,7 +203,7 @@ export const sendComments = async (path: string, handover: string) => {
       handover,
       id:       randomUUID(),
       kind:     'sent',
-    } satisfies CommentLine,
+    }),
   ]);
 };
 
@@ -197,13 +215,13 @@ export const linkComments = async (path: string) => {
     .map(({ number }) => number);
   if (numbers.length > 0)
     await appendLines(path, [
-      {
+      withTwins(comments, {
         at:       new Date().toISOString(),
         author:   DESIGNER,
         comments: numbers,
         id:       randomUUID(),
         kind:     'linked',
-      } satisfies CommentLine,
+      }),
     ]);
 
   return numbers;
@@ -271,7 +289,7 @@ export const readHandover = async (
     isUnsent && state !== 'taken back';
   const now = new Date();
   const isUnread = ({ behind, readers }: Comment) =>
-    !readers.has(author) || behind.has(author);
+    !readers.includes(author) || behind.includes(author);
   if (!isAgain) {
     await tell(
       path,
@@ -287,7 +305,7 @@ export const readHandover = async (
       author,
       now,
       carried.filter(
-        (comment) => isStale(comment) && !comment.readers.has(author),
+        (comment) => isStale(comment) && !comment.readers.includes(author),
       ),
       [ 'read' ],
       true,
@@ -313,14 +331,16 @@ const tell = async (
   isStale = false,
 ) => {
   if (about.length === 0) return;
-  const lines = kinds.map((kind) => ({
-    at:       now.toISOString(),
-    author,
-    comments: about.map(({ number }) => number),
-    id:       randomUUID(),
-    kind,
-    ...(isStale ? { stale: true as const } : {}),
-  }));
+  const lines = kinds.map((kind) =>
+    withTwins(comments, {
+      at:       now.toISOString(),
+      author,
+      comments: about.map(({ number }) => number),
+      id:       randomUUID(),
+      kind,
+      ...(isStale ? { stale: true as const } : {}),
+    }),
+  );
   await appendLines(path, lines);
 
   for (const line of lines) addLine(comments, line);

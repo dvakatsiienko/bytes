@@ -1,13 +1,14 @@
 import { Button } from '@ui/kit/components/button';
 
-import { addedPicture, PICTURE_GONE } from '../../wire/index.ts';
+import { addedPicture } from '../../wire/index.ts';
 import { timeOf } from '@/clock';
+import { isStopped } from '@/outbox/in-force.ts';
 import { noteAsComment } from '@/outbox/note-as-comment.ts';
 import {
   groupOf,
   isOnlyWords,
   isSameSubject,
-  isStopped,
+  lacksPicture,
   picturesOf,
 } from '@/outbox/outbox.ts';
 import type { Outbox, Press } from '@/outbox/outbox.ts';
@@ -63,7 +64,7 @@ export const UnsavedPresses = (props: {
           not done: { press.refused }
         </p>
         <div className = '-ml-2.5 flex flex-wrap gap-1'>
-          { isGone || isMark(press) ? null : (
+          { isGone || (isMark(press) && !lacksPicture(press)) ? null : (
             <Button
               size = 'sm'
               variant = 'ghost'
@@ -71,7 +72,7 @@ export const UnsavedPresses = (props: {
               { group.length === 1 ? 'press it again' : 'press them again' }
             </Button>
           ) }
-          { press.refused === PICTURE_GONE ? (
+          { lacksPicture(press) ? (
             <Button
               size = 'sm'
               variant = 'ghost'
@@ -153,11 +154,13 @@ export const UnsavedPresses = (props: {
             .{ ' ' }
             { now.isKept
               ? 'What you did is kept, also when you close this page, and goes by itself once that is over'
-              : 'The browser has no room to keep it, so leave this page open: it goes once that is over' }
+              : `${ LEAVE_OPEN }: it goes once that is over` }
           </p>
           <Presses isWaiting presses = { waiting } />
         </>
-      ) : null }
+      ) : now.isKept ? null : (
+        <p className = 'text-muted-foreground'>{ LEAVE_OPEN }.</p>
+      ) }
       { groupListJSX.length > 0 ? (
         <ul className = 'flex flex-col gap-3'>{ groupListJSX }</ul>
       ) : null }
@@ -165,7 +168,10 @@ export const UnsavedPresses = (props: {
   );
 };
 
-/** a tick is a yes to what he read: refused, the question changed, and he ticks the new one himself */
+const LEAVE_OPEN =
+  'The browser does not have all of it, so leave this page open';
+
+/** a tick is a yes to what he read: refused, the question changed, and he ticks the new one himself; not so when a picture was all that failed */
 const isMark = (press: Press) =>
   press.call === 'comments' &&
   press.body.writes.some(
@@ -242,11 +248,12 @@ const asComment = (
       }
     : undefined;
 
-/** the ones that are neither here nor on the server go, and he keeps the others */
+/** the ones that were refused, and that are neither here nor on the server, go, and he keeps the others */
 const goWithoutGone = async (press: Press) => {
   const names = picturesOf(press);
   const isThere = await Promise.all(
     names.map(async (name) => {
+      if (press.lost?.includes(name)) return false;
       if (await keptPicture(name).catch(() => undefined)) return true;
 
       return fetch(addedPicture(press.job, name)).then(

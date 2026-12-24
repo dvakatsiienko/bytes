@@ -43,4 +43,4 @@ export {
   stateOf,
   versionsOf,
 } from './log.ts';
-export type { Delivery, Log, Reply, Thread } from './log.ts';
+export type { Log, Reply, Thread } from './log.ts';

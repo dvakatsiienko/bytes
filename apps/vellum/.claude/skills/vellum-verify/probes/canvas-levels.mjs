@@ -244,6 +244,29 @@ try {
     inside.picked,
     out.picked,
   );
+  const empties = [];
+
+  // a level with nothing in it stays closed
+  await vellum([ 'hollow', 'draw', 'frame', '-' ], 'level one: first\nbox a');
+
+  for (const [ map, id ] of [
+    [ 'map', 'b1' ],
+    [ 'map', 'a1' ],
+    [ 'hollow', 's1' ],
+  ]) {
+    const at = await open(`/canvas/${ map }/${ id }`);
+    const on = await inkey('Enter');
+    empties.push([ id, on.note, on.view === at.view, on.path ]);
+  }
+  check(
+    'Enter on a box, an arrow or an empty level says that nothing is inside, and moves nothing',
+    empties.every(
+      ([ id, note, isStill, path ]) =>
+        note === 'nothing inside' && isStill && path.endsWith(id),
+    ),
+    empties,
+  );
+  await open('/canvas/map/s1');
   js(() =>
     dispatchEvent(
       new KeyboardEvent('keydown', { bubbles: true, key: 'X', shiftKey: true }),
@@ -376,6 +399,108 @@ try {
     near.view,
     wider.view,
   );
+
+  // by keys alone: one stop into the drawing, its own keys inside, and one more leaves it
+  js(() => localStorage.removeItem('vellum-open:map'));
+  await open('/canvas/map');
+  const stop = () =>
+    js(() => {
+      const one = document.activeElement;
+      if (one?.matches('[data-drawing]')) return 'drawing';
+
+      return one?.closest('.react-flow__viewport') ? 'inside it' : 'past it';
+    });
+
+  for (let tries = 0; tries < 12 && stop() !== 'drawing'; tries += 1)
+    ab('press', 'Tab');
+  const reached = await settled();
+  const walked = await inkey('ArrowRight');
+  await inkey('ArrowLeft');
+  const entered = await inkey('Enter');
+  const inIt = stop();
+  ab('press', 'Tab');
+  const past = stop();
+  check(
+    'Tab leads to the part that is read first, the arrows walk, Enter opens it, and the next Tab leaves the drawing',
+    reached.picked === 's1' &&
+      TOP.includes(walked.picked) &&
+      walked.picked !== 's1' &&
+      Object.keys(entered.parts).length > Object.keys(reached.parts).length &&
+      inIt === 'drawing' &&
+      past === 'past it',
+    reached.picked,
+    walked.picked,
+    entered.picked,
+    inIt,
+    past,
+  );
+
+  // on the way past it: what he reads or writes on a spot that is no part stays open
+  await fetch(`${ url }/api/canvases/map/comments`, {
+    body: JSON.stringify({
+      by:     'dima',
+      writes: [
+        {
+          id:   crypto.randomUUID(),
+          kind: 'open',
+          spot: { at: [ -120, -60 ] },
+          text: 'here',
+        },
+      ],
+    }),
+    headers: { 'content-type': 'application/json', origin: url },
+    method:  'POST',
+  });
+  const passes = [];
+
+  for (const path of [ '/comment/2', '/comment/1', '/s2' ]) {
+    await open(`/canvas/map${ path }`);
+
+    for (let tries = 0; tries < 25 && stop() !== 'drawing'; tries += 1)
+      ab('press', 'Tab');
+    passes.push([ stop(), path, (await settled()).path ]);
+  }
+  check(
+    'Tab into the drawing leaves the comment he reads open, on an empty spot too, and what he picked picked',
+    passes.every(([ at, was, is ]) => at === 'drawing' && is.endsWith(was)),
+    passes,
+  );
+
+  // the list beside it, a line in it half typed
+  await open('/canvas/map/comment/1');
+  const talk = () =>
+    js(() => {
+      const line = document.querySelector('aside textarea');
+
+      return {
+        isHere:   document.activeElement === line,
+        isListed: document.querySelector('aside') !== null,
+        says:     document.querySelector('aside')?.innerText ?? '',
+      };
+    });
+  ab('focus', 'aside textarea');
+  ab('keyboard', 'type', 'half a line');
+  await rest(300);
+  ab('press', 'Escape');
+  await settled();
+  const left = talk();
+  ab('press', 'Escape');
+  await settled();
+  const putAway = talk();
+  ab('open', `${ url }/canvas/map/comment/1`);
+  const kept = await until(talk, ({ says }) => says.includes('half a line'));
+  check(
+    'Esc in a half typed line leaves the line alone and its words are said, the next one puts the list away',
+    left.isListed &&
+      !left.isHere &&
+      left.says.includes('half a line') &&
+      !putAway.isListed &&
+      kept.says.includes('half a line'),
+    left,
+    putAway,
+    kept,
+  );
+  js(() => localStorage.removeItem('vellum-open:map'));
 
   // the way it begins: the level is empty, he has opened it and looks at it, and the answer to «dig deeper» comes in
   await vellum(
@@ -586,6 +711,102 @@ try {
     'five of them open and four closed, with arrows round the outermost: the same',
     some.length === 9 && some.every(([ , px, isCut ]) => px >= 11 && !isCut),
     some,
+  );
+
+  // a comment on a level's own title, opened by its mark: Enter answers it, and the drawing hears nothing of it
+  await vellum(
+    [ 'asked', 'draw', 'frame', '-' ],
+    'level one: first\nbox a\nnext\nbox b',
+  );
+  await vellum([ 'asked', 'dig', 's1', '-' ], 'box p: in it\nbox q: too');
+  await vellum([
+    'asked',
+    'comments',
+    'open',
+    '--as',
+    'clio',
+    's1',
+    'is it right?',
+    '--pick',
+    'yes',
+  ]);
+  const isTicked = () =>
+    js(() => document.querySelector('[data-tick]')?.ariaPressed);
+
+  for (const isOpened of [ false, true ]) {
+    await open('/canvas/asked');
+    if (isOpened) {
+      await pressPart('s1');
+
+      for (let near = 0; near < 4; near += 1) key('+');
+      await settled();
+    }
+    press(
+      js(() => {
+        const { height, width, x, y } = document
+          .querySelector('[data-bubble]')
+          .getBoundingClientRect();
+
+        return [ x + width / 2, y + height / 2 ];
+      }),
+    );
+    // he has moved on a little, so that not all of the level is in the window
+    await settled();
+    if (isOpened)
+      js(() =>
+        dispatchEvent(
+          new KeyboardEvent('keydown', {
+            bubbles:  true,
+            key:      'ArrowDown',
+            shiftKey: true,
+          }),
+        ),
+      );
+    const before = await settled();
+    const said = isTicked();
+    key('Enter');
+    const after = await settled();
+    const now = isTicked();
+    await vellum([ 'asked', 'change', 'b1', '--text', `new ${ isOpened }` ]);
+    const later = await settled();
+    check(
+      `Enter on a comment of ${ isOpened ? 'an open' : 'a closed' } level answers it, opens nothing, and his view stands still, after an agent's edit too`,
+      before.path.includes('/comment/') &&
+        Object.keys(before.parts).length === (isOpened ? 5 : 3) &&
+        said !== now &&
+        Object.keys(later.parts).length === Object.keys(before.parts).length &&
+        after.view === before.view &&
+        later.view === before.view,
+      [ said, now ],
+      [ before, after, later ].map(({ parts, path, view }) => [
+        Object.keys(parts),
+        path,
+        view,
+      ]),
+    );
+  }
+
+  // an agent takes the part away under his half-typed words
+  await open('/canvas/asked');
+  key('c');
+  await pressPart('b2');
+  js(() => document.execCommand('insertText', false, 'why is it here'));
+  const cut = await vellum([ 'asked', 'delete', 'b2' ]);
+  await settled();
+  ab('press', 'Enter');
+  await settled();
+  const heard = await vellum([ 'asked', 'comments', '--as', 'clio' ]);
+  await open('/canvas/asked/comments');
+  const list = js(() => document.body.innerText);
+  check(
+    'an agent deletes the part he types about: his comment lands, says that the part is gone, and the agent reads it',
+    cut.code === 0 &&
+      heard.out.includes('why is it here') &&
+      heard.out.includes('box: b') &&
+      /\bgone\n/u.test(list),
+    cut,
+    heard.out,
+    list.slice(0, 300),
   );
 } finally {
   const { pid } = await fetch(`${ url }/api/health`).then(

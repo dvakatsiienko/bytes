@@ -1,13 +1,22 @@
 import { mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
-import { isArrow, kindOf, sayPlace, spokenPlace } from '../../wire/index.ts';
+import {
+  DIMA,
+  isArrow,
+  kindOf,
+  sayPlace,
+  spokenPlace,
+  viewOf,
+} from '../../wire/index.ts';
 import type {
   Address,
   CanvasComments,
   CanvasHandovers,
+  CanvasPart,
   CanvasSpot,
   CanvasWrite,
+  Comment,
   CommentsRead,
   CommentView,
   CommentWrite,
@@ -17,7 +26,6 @@ import {
   arrivalOf,
   claimComments,
   commentPictureIn,
-  DIMA,
   doneBy,
   handoversOf,
   markPrinted,
@@ -27,10 +35,8 @@ import {
   readLog,
   sendComments,
   unsentOf,
-  viewOf,
   writeComments,
 } from '../comments/index.ts';
-import type { Comment } from '../comments/index.ts';
 import { InputError } from '../errors.ts';
 import { createTurns } from '../turns.ts';
 import type { Canvas } from './canvas-file.ts';
@@ -42,6 +48,8 @@ import type { Canvas } from './canvas-file.ts';
 export const openCanvasComments = (
   path: string,
   drawnNow: () => Promise<Drawn & { newest: number }>,
+  /** a part that is gone, as it was last known; none when that number was never given */
+  onceThere: (id: string) => Promise<CanvasPart | undefined>,
 ) => {
   const inTurn = createTurns();
   const pictures = openCommentPictures((name) =>
@@ -148,33 +156,68 @@ export const openCanvasComments = (
           ),
         );
         const { drawing, drawn: canvas = new Map(), newest } = await drawnNow();
-        const addressed = writes.map((write): CommentWrite => {
-          if (write.kind !== 'open') return write;
-          const known = landed.get(write.id);
-          if (known)
-            return { ...write, address: known.address, board: known.board };
-          const address = addressOn(canvas, write.spot);
+        /** with what went while he typed: his words are kept, and the list says that it is gone. An agent is told instead */
+        const known = new Map(canvas);
+        const lookUp = async (id: string | undefined) => {
+          if (id === undefined || known.has(id)) return;
+          const once = await onceThere(id);
+          if (!once) return;
+          known.set(id, once);
+          // its words name its ends, and they may have gone together
+          if (isArrow(once)) {
+            await lookUp(once.from);
+            await lookUp(once.to);
+          }
+        };
+        /** in the order of the writes: one to put down, or why not */
+        const asked: (CommentWrite | string)[] = [];
+
+        for (const write of writes) {
+          if (write.kind !== 'open') {
+            asked.push(write);
+            continue;
+          }
+          const before = landed.get(write.id);
+          if (before) {
+            const { address, board } = before;
+            asked.push({ ...write, address, board });
+            continue;
+          }
+          const { spot } = write;
+          const id = anchorOf(spot);
+          if (author === DIMA) await lookUp(id);
+          const address = addressOn(known, spot);
           if (!address)
-            throw new InputError(
+            asked.push(
               // dima sees no ids
               author === DIMA
                 ? 'what you meant is gone from the drawing'
-                : `there is no ${ anchorOf(write.spot) } here`,
+                : `there is no ${ id } here`,
             );
-
-          if (write.drawing !== undefined && write.drawing > newest)
-            throw new InputError('there never was such a drawing');
-
-          return {
-            ...write,
-            address,
-            board:   sayPlace(write.spot),
-            drawing: write.drawing ?? drawing,
-          };
-        });
+          else if (write.drawing !== undefined && write.drawing > newest)
+            asked.push('there never was such a drawing');
+          else
+            asked.push({
+              ...write,
+              address,
+              board:   sayPlace(spot),
+              drawing: write.drawing ?? drawing,
+            });
+        }
         await mkdir(dirname(path), { recursive: true });
+        const written = await writeComments(
+          path,
+          author,
+          asked.filter((one) => typeof one !== 'string'),
+          pictures.has,
+        );
 
-        return writeComments(path, author, addressed, pictures.has);
+        return writes.flatMap(({ id }, index): Written[] => {
+          const why = asked[ index ];
+          const one = typeof why === 'string' ? { id, why } : written.shift();
+
+          return one ? [ one ] : [];
+        });
       }),
   };
 };

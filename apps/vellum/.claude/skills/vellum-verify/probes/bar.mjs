@@ -264,6 +264,42 @@ check(
   senders,
   marked,
 );
+// another pick on an answer the designer has, and off it again
+const bar = () =>
+  js(() => {
+    const found = [ ...document.querySelectorAll('aside button') ].at(-1);
+
+    return [ found.disabled, found.innerText.trim(), found.title ];
+  });
+const pickSecond = async () => {
+  await rest(700);
+  js(() => document.querySelectorAll('aside [data-open] ol button')[ 1 ].click());
+};
+await pickSecond();
+const picked = [
+  await until(words, (text) => text.includes('changed, not ticked')),
+  bar(),
+  js(() => document.querySelector('aside [data-open] form p')?.innerText ?? ''),
+];
+// with a comment to send beside it, the button goes, and its title names what goes with it
+const [{ comment: beside }] = await say('dima', comment('and this one'));
+await until(bar, ([ isOff ]) => !isOff);
+picked.push(bar());
+await say('dima', { comment: beside, id: randomUUID(), kind: 'remove' });
+await pickSecond();
+await until(words, (text) => text.includes('1 taken back, not sent'));
+check(
+  'another option on a sent answer: nothing says «taken back», the button waits for the tick and says so, and so does the line under it; off again, it is taken back',
+  picked[ 0 ].includes('1 changed, not ticked') &&
+    !picked[ 0 ].includes('taken back') &&
+    picked[ 1 ].join() ===
+      'true,tick it to send,the designer still has your old answer: the new one goes with its tick' &&
+    picked[ 2 ].startsWith('changed: ') &&
+    picked[ 3 ][ 2 ].startsWith('an answer you changed goes as «taken back»') &&
+    bar()[ 1 ] === 'send «taken back»',
+  picked,
+  bar(),
+);
 await pressButton('send «taken back»');
 const kept = await until(words, (text) => text.includes('saved.'));
 await say('dima', comment('one more'));
@@ -289,6 +325,13 @@ check(
   heads,
 );
 await pressButton('send 1 comment');
+await until(
+  () =>
+    js(() =>
+      Object.keys(localStorage).some((one) => one.startsWith('unsent-press/')),
+    ),
+  (waits) => !waits,
+);
 await until(words, (text) => text.includes('saved.'));
 
 // the server dies

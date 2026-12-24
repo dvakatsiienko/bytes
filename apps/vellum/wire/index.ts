@@ -1,4 +1,35 @@
 export {
+  afterPress,
+  askStandOf,
+  goesWithSend,
+  isMovedAsk,
+  isNews,
+  NOTHING_SAID,
+  stateOfStand,
+  withAnswer,
+  withAskSent,
+} from './ask-state.ts';
+export type { Standing, Told } from './ask-state.ts';
+export { commentLine, DESIGNER, DIMA } from './comment-lines.ts';
+export type { CommentLine } from './comment-lines.ts';
+export {
+  addLine,
+  askerOf,
+  claimOf,
+  foldComments,
+  hasMoreThan,
+  isMarked,
+  isUnlinked,
+  refusalOfDima,
+  turnOf,
+  TWIN,
+  viewOf,
+  withSent,
+  withTwins,
+  withWrite,
+} from './comment-state.ts';
+export type { Comment, Comments } from './comment-state.ts';
+export {
   addressOf,
   findBySigns,
   resolve,
@@ -36,13 +67,15 @@ export {
   commentsBody,
   handoversBody,
   printedBody,
+  sayMaybeOn,
   sayPlace,
+  sayTwin,
   spokenPlace,
-  commentWrite,
   handedOverBody,
   isAnswerToOther,
   isForAsker,
   isSaidOn,
+  isSameQuestion,
   readCommentsBody,
   waitsForSend,
   wordsOfMark,
@@ -83,6 +116,7 @@ export type {
 export { oneLine } from './one-line.ts';
 export {
   kindOfPicture,
+  kindOfType,
   MOST_BYTES,
   PICTURE_GONE,
   pictureName,

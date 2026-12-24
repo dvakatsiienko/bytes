@@ -1,16 +1,40 @@
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   claimPush,
+  clearRounds,
   markAsks,
   readJob,
   reopenAsk,
   sendToDesigner,
+  takeInOld,
   writeAnswer,
 } from './index.ts';
+
+/** what somebody else does between the look at a file and the swap */
+let meanwhile: (() => void) | undefined;
+vi.mock(import('../write-whole.ts'), async (importOriginal) => {
+  const real = await importOriginal();
+
+  return {
+    ...real,
+    swapIf: (path, text, isStill, beforeLook, beside) =>
+      real.swapIf(
+        path,
+        text,
+        isStill,
+        async () => {
+          await beforeLook();
+          meanwhile?.();
+          meanwhile = undefined;
+        },
+        beside,
+      ),
+  };
+});
 
 let job: string;
 const shortHash = /^[0-9a-f]{8}$/u;
@@ -264,9 +288,9 @@ describe('notes', () => {
     });
     await sendToDesigner(job);
     const [ ask ] = (await readJob(job)).asks;
-    expect([ ask?.state, ask?.isStaged, ask?.answer?.notes ]).toMatchObject([
+    expect([ ask?.state, ask?.stand, ask?.answer?.notes ]).toMatchObject([
       'open',
-      true,
+      'with him',
       [{ isSent: false, text: 'or' }],
     ]);
   });
@@ -430,6 +454,43 @@ describe('claimPush', () => {
       pushed: 1,
     });
   });
+
+  it.each([
+    [ 'a round', () => claimPush(job), { pushed: 1 }],
+    [ 'a clear', () => clearRounds(job, async () => {}), {}],
+    [
+      'an import',
+      () => {
+        writeFileSync(
+          join(job, 'answers.json'),
+          JSON.stringify({ answers: {}, sent: [] }),
+        );
+
+        return takeInOld(job);
+      },
+      {},
+    ],
+  ])(
+    'keeps a save that comes right before the write of %s, and all fields of his own',
+    async (_name, act, own) => {
+      const path = join(job, 'asks.json');
+      const file = JSON.parse(readFileSync(path, 'utf8'));
+      const saved = {
+        ...file,
+        asks:  [{ ...file.asks[ 0 ], mood: 'calm', question: 'x, y or z?' }],
+        notes: { mine: true },
+      };
+      meanwhile = () => writeFileSync(path, JSON.stringify(saved));
+      await act();
+
+      expect(meanwhile).toBeUndefined();
+      expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({
+        ...saved,
+        ...own,
+        asks: [{ ...saved.asks[ 0 ], round: 1 }],
+      });
+    },
+  );
 
   it('refuses a second push for the same round', async () => {
     await claimPush(job);

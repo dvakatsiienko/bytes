@@ -33,6 +33,11 @@
 #                               «you decide»; words pasted after the tick
 #   two-hands <port>            a double press on the last tick, a second tab on his half sentence, a cut line of his answers, «send all»
 #                               after it is all sent, another agent's question, a refused tick with an answer behind it; in four parts side by side
+#   told <port>                 what the page says of a tick and a send against the server: another agent's look, a tick put back with the server
+#                               away, a resolve behind a refused tick, a late paste, a hold over a press that lands, a send that hangs; in four parts side by side
+#   sitting <port> [old app] [job] «your words must never get lost»: one long sitting with two servers, two restarts, two tabs, a late picture and
+#                               an agent that asks twice, every word looked for at its end; with an older apps/vellum, what that build
+#                               left too; with a job, over a copy of it
 #   locked <port>               a board's own script against vellum: in the loupe, in the list of jobs, in a tab; what it tells falsely, where it
 #                               leads itself, a restart under four open boards, and the ring on every ask and comment; in three parts side by side
 #   way <port>                  the way through a round: the next one that waits, the keys after a click on a board, where the
@@ -41,6 +46,9 @@
 #   canvas <port>               a drawing an agent makes: the command, a parts file, the page, git, a killed server, how wide words are and
 #                               what dima says on it, a hostile design board, the boards' pictures, one that is woken and ones that are gone, side by side on <port> and the eleven above, in throwaway repos; about a minute
 #   links <port>                the links an agent gets for dima, and an open page older than the server's; its own server
+#   red-anchors                 the planted defects the skill names: is each line still in the code; no server
+#   agents <port>               a `wait` on a job and on a drawing whose server goes away before it heard of the print, and a long list with
+#                               an error behind it, through a slow pipe; its own server on <port> and a door 3 above, no browser
 #   long <port>                 40 answers and 30 comments in one send, as the designer's Monitor gets them; its own server, no browser
 #   loads <port> [/path…]       opens the first path, moves in page to the rest (default /speak /speak/ask/1),
 #                               counts each board iframe's loads; exit 1 when one loaded twice
@@ -708,22 +716,23 @@ case "${1:-}" in
     exit $((fails > 0))
     ;;
 
-  asking | comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | edit | full | words | locked | two-hands)
+  asking | comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | edit | full | words | locked | two-hands | told | agents | sitting)
     port=${2:?port}
     probe=$1
+    more=("${@:3}")
     part() {
       # one that died left its browser open, with his words in it
       AGENT_BROWSER_SESSION="verify-vellum-$2" agent-browser close >/dev/null 2>&1 || true
       started=$("$0" start "$2") || { echo "🐞 $1 — ${started}"; return 1; }
       read -r job _ pid <<<"$(sed -E 's/(job|port|pid)=//g' <<<"${started}")"
-      said=$(VELLUM_URL="http://localhost:$2" timeout 170 node "${kit}/probes/${probe}.mjs" "$1" "$2" "${job}" "${pid}" "verify-vellum-$2" 2>&1)
+      said=$(VELLUM_URL="http://localhost:$2" timeout 170 node "${kit}/probes/${probe}.mjs" "$1" "$2" "${job}" "${pid}" "verify-vellum-$2" ${more[@]+"${more[@]}"} 2>&1)
       code=$?
       printf '%s\n' "${said}"
       again=$(grep -oE 'pid=[0-9]+$' <<<"${said}" | cut -d= -f2)
       "$0" stop "${again:-${pid}}" "${job}" >/dev/null
       return "${code}"
     }
-    case "${probe}" in asking) parts=(job canvas) ;; comments) parts=(talk boards) ;; comment-pictures) parts=(line lost) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; locked) parts=(tells takes leaves rings) ;; two-hands) parts=(tick tabs lines others later) ;; edit) parts=(given late) ;; full) parts=(tabs disk late) ;; *) parts=(all) ;; esac
+    case "${probe}" in asking) parts=(job canvas) ;; comments) parts=(talk boards) ;; comment-pictures) parts=(line lost late) ;; presses) parts=(gone hung) ;; way) parts=(asks comments) ;; locked) parts=(tells takes leaves rings) ;; sitting) parts=(sitting); [ -z "${3:-}" ] || parts+=(build) ;; two-hands) parts=(tick tabs lines others later) ;; told) parts=(heard away hands tabs) ;; edit) parts=(given late) ;; full) parts=(tabs disk late) ;; *) parts=(all) ;; esac
     runs=()
     for index in "${!parts[@]}"; do part "${parts[${index}]}" $((port + index)) & runs+=($!); done
     for run in "${runs[@]}"; do wait "${run}" || fails=1; done
@@ -890,6 +899,10 @@ case "${1:-}" in
     kill "${2}" 2>/dev/null
     trash "$(dirname "${3}")"
     echo "stopped ${2}, trashed $(dirname "${3}")"
+    ;;
+
+  red-anchors)
+    node "$(dirname "$0")/probes/red-anchors.mjs"
     ;;
 
   *)

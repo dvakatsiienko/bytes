@@ -20,11 +20,13 @@ if (!(port && job && first && session)) {
 }
 const {
   ab,
+  button,
   check,
   js,
   key,
   move,
   page,
+  press,
   pressButton,
   rest,
   serve,
@@ -181,6 +183,38 @@ const parts = {
       'Enter pressed twice does the same',
       sends() === 2 && ticks('ask-1') === 2 && isTicked(),
       round(),
+    );
+    // «resolve» and «reopen» stand in one place
+    const settled = await opened('the margin is 24 px now');
+    const kinds = () =>
+      read('comments.jsonl')
+        .split('\n')
+        .flatMap((line) =>
+          line.includes('"dima"') ? [ JSON.parse(line).kind ] : [],
+        )
+        .filter((kind) => kind === 'reopen' || kind === 'resolve')
+        .join();
+    const seen = [];
+
+    for (const words of [ 'resolve', 'reopen' ]) {
+      await go(`/comment/${ settled }`, `[data-comment="${ settled }"]`);
+      const at = await until(() => button(words), Boolean);
+      press(at);
+      // the row may have moved from under his hand: the other button is pressed wherever it is
+      js(
+        (other) =>
+          [ ...document.querySelectorAll('[data-comment] button') ]
+            .find(({ innerText }) => innerText.startsWith(other))
+            ?.click(),
+        words === 'resolve' ? 'reopen' : 'resolve',
+      );
+      await rest(700);
+      seen.push(kinds());
+    }
+    check(
+      'a second press right after «resolve», and after «reopen», does not take it back',
+      seen.join(' ') === 'resolve resolve,reopen',
+      seen,
     );
   },
 

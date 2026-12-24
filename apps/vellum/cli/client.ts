@@ -6,57 +6,73 @@ import { jobApi } from '../wire/index.ts';
 import type { JobView } from '../wire/index.ts';
 import { ensureServer, origin } from './ensure-server.ts';
 
-/** a change to a job, asked of the server: it alone writes */
+/** a question to the server, or with a body a change: it alone writes */
+export const call = async <T>(path: string, body?: object): Promise<T> =>
+  answerOf(
+    await reach(
+      path,
+      body && {
+        body:    JSON.stringify(body),
+        headers: { 'content-type': 'application/json' },
+        method:  'POST',
+      },
+    ),
+  );
+
+/** the same to a server that may have gone since: one is there first */
+export const callAnew = async <T>(path: string, body?: object): Promise<T> => {
+  await ensureServer();
+
+  return call(path, body);
+};
+
 export const post = async <T>(
   jobDir: string,
-  call: string,
+  what: string,
   body: object = {},
-): Promise<T> =>
-  answerOf(
-    await reach(await jobUrl(jobDir, call), {
-      body:    JSON.stringify(body),
-      headers: { 'content-type': 'application/json' },
-      method:  'POST',
-    }),
-  );
+): Promise<T> => call(await jobPath(jobDir, what), body);
 
 /** the job as the page shows it; a job from before the log has one after this */
 export const readFromServer = async (jobDir: string): Promise<JobView> =>
-  answerOf(await reach(await jobUrl(jobDir)));
+  call(await jobPath(jobDir));
 
-const answerOf = async <T>(response: Response): Promise<T> => {
-  const answer: unknown = await response.json().catch(goneAway);
-  if (response.ok) return answer as T;
-  const error = (answer as { error: string }).error;
-  throw response.status === 400 ? new InputError(error) : new Error(error);
-};
-
-/** resolves when the server lets go; while it holds, dima's page says that the designer listens */
-export const followJob = async (jobDir: string) => {
-  const events = await reach(await jobUrl(jobDir, 'events?wait'));
+/** resolves when the server lets go; while it holds, dima's page says that somebody listens. A line comes for each change, and one at the start */
+export const follow = async (path: string, onLine: () => void) => {
+  const events = await reach(path);
   if (!events.ok) await answerOf(events);
 
-  // the lines say nothing new here, the files are watched
   try {
-    for await (const _line of events.body ?? []) continue;
+    for await (const _line of events.body ?? []) onLine();
   } catch {
     // it stopped in the middle: gone, like a clean end
   }
 };
 
-/** the address of a call; a job the server does not hold, or a server that cannot start, fails here */
-const jobUrl = async (jobDir: string, call = '') => {
+/** the path of a call; a job the server does not hold, or a server that cannot start, fails here */
+export const jobPath = async (jobDir: string, what = '') => {
   const { jobs } = await ensureServer();
   if (realpathSync(dirname(jobDir)) !== realpathSync(jobs))
     throw new Error(
       `${ jobDir } is not one of this server's jobs: ${ origin } holds ${ jobs }`,
     );
 
-  return `${ origin }${ jobApi(basename(jobDir), call) }`;
+  return jobApi(basename(jobDir), what);
 };
 
-const reach = (url: string, init?: RequestInit) =>
-  fetch(url, init).catch(goneAway);
+/** a refusal is the caller's to mend; anything else may be over in a moment. A job that has no such call is a server of older code */
+const answerOf = async <T>(response: Response): Promise<T> => {
+  const answer: unknown = await response.json().catch(goneAway);
+  if (response.ok) return answer as T;
+  const { error } = answer as { error: string };
+  const isRefused =
+    response.status === 400 ||
+    (response.status < 500 &&
+      !new URL(response.url).pathname.startsWith(jobApi('')));
+  throw isRefused ? new InputError(error) : new Error(error);
+};
+
+const reach = (path: string, init?: RequestInit) =>
+  fetch(`${ origin }${ path }`, init).catch(goneAway);
 
 /** before it answered, or in the middle of its answer: a `wait` tries again on both */
 const goneAway = (error: unknown): never => {

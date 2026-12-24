@@ -20,6 +20,7 @@ import type {
   Landed,
 } from '../wire/index.ts';
 import { canvasComments, waitOnCanvas } from './canvas-comments.ts';
+import { call } from './client.ts';
 import { asksOf } from './comments.ts';
 import { ensureServer, origin } from './ensure-server.ts';
 import { takePicture } from './picture.ts';
@@ -137,13 +138,13 @@ export const canvas = async (args: string[]) => {
     case 'dig':
       return dig(name, rest, flags.edit);
     case 'comments':
-      return canvasComments({ call, name }, by(), {
+      return canvasComments(name, by(), {
         asks:    asksOf({ ask: flags.ask !== undefined, pick: flags.pick }),
         section: flags.in,
         words:   rest,
       });
     case 'wait':
-      return waitOnCanvas({ call, name }, by());
+      return waitOnCanvas(name, by());
     case 'picture':
       return picture(name, rest);
     case 'kept':
@@ -583,25 +584,6 @@ const DONE: Record<string, string> = {
   undo:   'back',
 };
 const MANY_IDS = 12;
-
-const call = async <T>(path: string, body?: object): Promise<T> => {
-  const response = await fetch(
-    `${ origin }${ path }`,
-    body && {
-      body:    JSON.stringify(body),
-      headers: { 'content-type': 'application/json' },
-      method:  'POST',
-    },
-  ).catch((error: unknown) => {
-    throw new Error('the server went away', { cause: error });
-  });
-  const answer: unknown = await response.json().catch((error: unknown) => {
-    throw new Error('the server went away', { cause: error });
-  });
-  if (response.ok) return answer as T;
-  const { error } = answer as { error: string };
-  throw response.status < 500 ? new InputError(error) : new Error(error);
-};
 
 const linkTo = (name: string, part?: string) =>
   `${ origin }${ canvasPath(name, part) }`;

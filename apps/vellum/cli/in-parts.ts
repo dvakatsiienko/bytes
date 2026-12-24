@@ -2,9 +2,9 @@
  * What `wait` prints, cut for the Monitor that reads it: that one drops the end
  * of a line past 500 characters and of a print past 3,000. So a long print goes
  * out in parts, cut between two items (an answer, a comment), and a long line is
- * folded the way a shell reads it, with a `\` at its end. It also drops whole
- * prints past a dozen in a row (13 to 15 of 15 never came, 2026-12-22), so
- * what is longer than that is left to the last line, which prints it all.
+ * folded the way a shell reads it, with a `\` at its end. It takes few prints
+ * in a row (`say.ts`), so what is longer than that is left to the last line,
+ * which prints it all.
  */
 export const inParts = (items: readonly string[], lastLine?: string) => {
   const whole = items.join('\n');

@@ -114,7 +114,7 @@ interface Spot extends Rect {
   isSection: boolean;
 }
 
-interface Order {
+export interface Order {
   flow: 'across' | 'down';
   /** columns, when it goes down */
   rows: string[][];

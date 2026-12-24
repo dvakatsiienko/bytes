@@ -1,6 +1,7 @@
 export {
   addPress,
   isPressed,
+  lookAgain,
   outboxNow,
   pressSend,
   throwAwayStopped,
@@ -8,6 +9,13 @@ export {
   useSending,
 } from './use-outbox.ts';
 export { noteAsComment } from './note-as-comment.ts';
-export { isStopped, onTheWayOf } from './outbox.ts';
-export type { Press } from './outbox.ts';
+export {
+  commentsInForce,
+  commentWith,
+  inForce,
+  isStopped,
+  jobInForce,
+  landedIn,
+} from './in-force.ts';
+export type { JobInForce } from './in-force.ts';
 export { UnsavedPresses, unsavedOf } from './unsaved-presses';

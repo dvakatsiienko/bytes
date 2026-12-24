@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useSyncExternalStore } from 'react';
 
-import { createOutbox, isStopped } from '@/outbox/outbox.ts';
+import { isStopped } from '@/outbox/in-force.ts';
+import { createOutbox } from '@/outbox/outbox.ts';
 import type { Press } from '@/outbox/outbox.ts';
 
 /** this page's one outbox */
@@ -14,6 +15,7 @@ export const pressSend = (home: string, says: string, isOfHold?: true) => {
 };
 /** as it is this moment, for a press that comes before the page has drawn the one before it */
 export const outboxNow = outbox.read;
+export const lookAgain = outbox.lookAgain;
 /** one press of these, by its id */
 export const throwAwayStopped = (id: string) => {
   const press = outbox

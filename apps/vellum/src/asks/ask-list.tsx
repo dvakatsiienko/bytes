@@ -6,7 +6,12 @@ import type { AskView, JobView } from '../../wire/index.ts';
 import { answeredIn, askPath } from '../../wire/index.ts';
 import { Ask } from '@/asks/ask';
 import { AskLink } from '@/asks/ask-link';
-import { hasChoice, isLocked, nextOpenAsk } from '@/asks/ask-order.ts';
+import {
+  hasChoice,
+  isLocked,
+  isRepicked,
+  nextOpenAsk,
+} from '@/asks/ask-order.ts';
 import { useUnsavedAsks } from '@/asks/client.ts';
 import {
   draftKey,
@@ -21,12 +26,14 @@ import {
   useDrafts,
 } from '@/asks/drafts.ts';
 import { focusLineOf } from '@/asks/focus-line.ts';
+import { addLateWords } from '@/asks/late-words.ts';
+import type { TickedAsk } from '@/asks/late-words.ts';
 import { LeftDrafts } from '@/asks/note-line';
-import { useAfterTick } from '@/asks/use-after-tick.ts';
 import { useAskKeys } from '@/asks/use-ask-keys.ts';
 import { useSaveAnswer } from '@/asks/use-save-answer.ts';
 import { handleRowClick, useInSight } from '@/nav';
 import { isPressed } from '@/outbox';
+import { useLateWords } from '@/tick';
 import { offerUndo } from '@/undo';
 import { beginsWithLink, LinkedWords, plainWords } from '@/words';
 
@@ -39,9 +46,12 @@ export const AskList = (props: AskListProps) => {
   const drafts = useDrafts();
   const { active, job } = props;
   const jobName = job.name;
+  const lateWords = useLateWords<TickedAsk>((ticked, words) =>
+    addLateWords(jobName, job.asks, ticked, words),
+  );
   const { comment, hasWords, isLast, pick, tick, untick } = useSaveAnswer(
     job,
-    useAfterTick(jobName),
+    (ask, note) => lateWords({ ask, note }),
   );
   const unsaved = useUnsavedAsks(jobName);
   useAskKeys({ hasWords, jobName, pick, tick });
@@ -55,7 +65,9 @@ export const AskList = (props: AskListProps) => {
 
   const askListJSX = job.asks.map((ask) => {
     const isActive = ask.id === active?.id;
-    const draft = drafts[ draftKey(jobName, ask) ];
+    // under a cleared one they stand above the list, with what he can do with them
+    const draft =
+      ask.state === 'cleared' ? undefined : drafts[ draftKey(jobName, ask) ];
     const line = lineOf(ask, draft);
     const said = answeredIn(ask, job);
     const word = wordOf(
@@ -199,7 +211,10 @@ export const AskList = (props: AskListProps) => {
           ([ key, draft ]) =>
             draft.job === jobName &&
             draft.text.trim() !== '' &&
-            !job.asks.some((ask) => draftKey(jobName, ask) === key),
+            !job.asks.some(
+              (ask) =>
+                ask.state !== 'cleared' && draftKey(jobName, ask) === key,
+            ),
         ) }
       />
       <ol>{ askListJSX }</ol>
@@ -243,7 +258,7 @@ const StateMark = (props: {
         aria-hidden
         className = { cn(
           '-mx-px grid size-3.5 shrink-0 place-items-center rounded-full',
-          ask.state === 'answered' && ask.isStaged
+          ask.stand === 'ready'
             ? 'bg-primary text-done dark:bg-black/60'
             : 'bg-done text-done-ink',
         ) }>
@@ -276,10 +291,11 @@ const wordOf = (
     return hasBoard
       ? 'the designer has to pin it again'
       : 'the designer took its board away';
+  if (isRepicked(ask)) return 'changed, not ticked';
   if (isTakenBack) return 'taken back, not sent';
 
   return {
-    answered: ask.isStaged ? 'ready' : 'answered, sent',
+    answered: ask.stand === 'ready' ? 'ready' : 'answered, sent',
     applied:  `applied in ${ ask.applied?.in }`,
     cleared:  'cleared',
     open:     hasChoice(ask) ? 'picked, not ticked' : 'open',

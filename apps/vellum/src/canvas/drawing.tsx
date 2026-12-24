@@ -56,6 +56,7 @@ import {
   neededFor,
   partBeside,
   partNear,
+  partRead,
 } from '@/canvas/place.ts';
 import { ZoomBar } from '@/canvas/zoom-bar';
 import { dayOf } from '@/clock';
@@ -156,7 +157,7 @@ export const Drawing = (props: DrawingProps) => {
   const fromPlaceRef = useRef(false);
   /** what he saw last, for what stands elsewhere now */
   const lastRef = useRef({ file, rects });
-  const [ refused, setRefused ] = useState<string>();
+  const [ note, setNote ] = useState<{ says: string }>();
 
   const pick = (id: string | undefined) => {
     // a comment that is open is let go of like a part
@@ -239,6 +240,8 @@ export const Drawing = (props: DrawingProps) => {
     );
   };
   const openLevel = (id: string) => {
+    // nothing would be drawn anew, and the wish would move his view with the next edit
+    if (open.has(id)) return;
     didRef.current = { level: id };
     keepOpenLevels(name, drawing, [ ...open, id ]);
   };
@@ -257,10 +260,12 @@ export const Drawing = (props: DrawingProps) => {
       [ ...open ].filter((id) => !ids.includes(id) || held.includes(id)),
     );
     const [ first ] = held;
-    setRefused(
+    setNote(
       first === undefined
         ? undefined
-        : `${ file.get(first)?.text || first } stays open: ${ line ? 'you write a comment in it' : 'a comment in it is open' }`,
+        : {
+            says: `${ file.get(first)?.text || first } stays open: ${ line ? 'you write a comment in it' : 'a comment in it is open' }`,
+          },
     );
     if (left.size === open.size) return;
     // the last one closed: he is back at the whole he began with, but for a place he had found himself
@@ -428,11 +433,11 @@ export const Drawing = (props: DrawingProps) => {
   });
   useEffect(() => hold(), [ rects ]);
   useEffect(() => {
-    if (refused === undefined) return;
-    const late = setTimeout(() => setRefused(undefined), REFUSED_MS);
+    if (note === undefined) return;
+    const late = setTimeout(() => setNote(undefined), NOTE_MS);
 
     return () => clearTimeout(late);
-  }, [ refused ]);
+  }, [ note ]);
 
   const show = useEffectEvent(() => {
     const view = partView(viewNow());
@@ -556,8 +561,10 @@ export const Drawing = (props: DrawingProps) => {
 
           return box && props.onPoint({ at: box, spot: { part: selected } });
         }
-        // closed over what he picked, in another tab maybe: it opens, and what he picked is in sight again
+        // closed over what he picked, in another tab maybe: it opens, and what he picked is in sight again.
+        // with a comment open nothing is picked, and Enter answers that one
         if (
+          selected !== undefined &&
           lit !== undefined &&
           lit !== selected &&
           isLevel(file.get(lit)) &&
@@ -567,13 +574,16 @@ export const Drawing = (props: DrawingProps) => {
         if (selected !== undefined && kindOf(selected) === 'board' && !isTaken)
           return wakeBoard(selected);
         if (isTaken) return;
-        if (selected === undefined || !rect) return;
+        if (selected === undefined) return;
+        if (!rect)
+          return (
+            kindOf(selected) === 'arrow' && setNote({ says: NOTHING_INSIDE })
+          );
         // in a closed one nothing is seen yet, but where each stands in it is known
         const isClosed = isLevel(file.get(selected)) && !open.has(selected);
         const within = isClosed
           ? seenWith(file, new Set([ ...open, selected ])).parts
           : parts;
-        if (isClosed) openLevel(selected);
         const withinRects = isClosed ? rectsOf(within) : rects;
         const inner = partNear(
           within,
@@ -581,14 +591,18 @@ export const Drawing = (props: DrawingProps) => {
           withinRects.get(selected) ?? rect,
           selected,
         );
-        if (inner) pick(inner);
+        // said anew each time, so a second press keeps it as long as the first
+        if (!inner) return setNote({ says: NOTHING_INSIDE });
+        if (isClosed) openLevel(selected);
 
-        return;
+        return pick(inner);
       }
       case 'Escape': {
         // this one ends the pointing
         if (props.onPoint) return;
         if (awake) return letBoardGo();
+        if (selected === undefined && props.onCloseList)
+          return props.onCloseList();
         const part = selected === undefined ? undefined : file.get(selected);
 
         return pick(isPlaced(part) ? part.in : undefined);
@@ -826,14 +840,28 @@ export const Drawing = (props: DrawingProps) => {
   );
 
   return (
+    // one stop for the Tab key, and its own keys from there
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <section
       ref = { deskRef }
       data-drawing
       aria-label = { `${ name }, a drawing` }
-      className = 'drawing absolute inset-0 outline-none'
+      className = 'drawing absolute inset-0 -outline-offset-2 outline-ring not-focus-visible:outline-none focus-visible:outline-2'
       data-picture = { isDrawn ? 'drawn' : undefined }
       data-pointing = { props.onPoint ? '' : undefined }
-      tabIndex = { -1 }
+      role = 'application'
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+      tabIndex = { 0 }
+      // Tab leads to the part that is read first
+      onKeyUp = { (event) => {
+        if (event.key !== 'Tab' || event.target !== event.currentTarget) return;
+        // on the way from one tab of the browser to the next
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        // a comment he reads or writes stays, on a spot that is no part too
+        const isBusy = awake || line || talk?.openComment !== undefined;
+        if (lit === undefined && !isBusy && !props.onPoint)
+          pick(partRead(parts, rects));
+      } }
       onPointerDown = { handlePress }
       onPointerUp = { handleRelease }>
       <Heads />
@@ -905,9 +933,9 @@ export const Drawing = (props: DrawingProps) => {
           nothing is drawn here yet
         </p>
       ) }
-      { refused === undefined ? null : (
+      { note === undefined ? null : (
         <output className = 'slab absolute bottom-20 left-1/2 z-20 w-max max-w-[calc(100%-1.5rem)] -translate-x-1/2 rounded-xl px-3.5 py-2.5 text-sm wrap-anywhere'>
-          { refused }
+          { note.says }
         </output>
       ) }
       <p aria-live = 'polite' className = 'sr-only'>
@@ -1046,6 +1074,7 @@ const OVER_ARROWS = 2000;
 const OVER_ALL = 3000;
 
 const PAN_PX = 120;
+const NOTHING_INSIDE = 'nothing inside';
 const STEPS: Record<Way, readonly [number, number]> = {
   ArrowDown:  [ 0, PAN_PX ],
   ArrowLeft:  [ -PAN_PX, 0 ],
@@ -1068,7 +1097,7 @@ const saysHeld = (parts: number, comments: number) =>
       : [ `${ comments } ${ comments === 1 ? 'comment' : 'comments' }` ]),
   ].join(', ');
 /** long enough to be read */
-const REFUSED_MS = 5000;
+const NOTE_MS = 5000;
 
 /** what a press means a comment for: a section is its title, and the room in it is an empty spot of it */
 const spotAt = (
@@ -1122,19 +1151,21 @@ export interface Pointed {
 
 interface DrawingProps {
   /** which of the drawings that had this name it is */
-  drawing:    number;
+  drawing:      number;
   /** more about the picked part stands over it */
-  isCovered?: boolean;
+  isCovered?:   boolean;
   /** the line he writes a new comment in */
-  line?:      (Pointed & { node: ReactNode }) | undefined;
-  name:       string;
+  line?:        (Pointed & { node: ReactNode }) | undefined;
+  name:         string;
+  /** Esc puts the list beside it away, once nothing is picked; none while it is away */
+  onCloseList?: (() => void) | undefined;
   /** the comment pointer is on: a press means a spot, and picks nothing */
-  onPoint?:   ((pointed: Pointed) => void) | undefined;
-  parts:      Readonly<Record<string, CanvasPart>>;
+  onPoint?:     ((pointed: Pointed) => void) | undefined;
+  parts:        Readonly<Record<string, CanvasPart>>;
   /** where a picture needs it: nothing but the drawing then, and it says when it is all there */
-  picture?:   PictureView | undefined;
+  picture?:     PictureView | undefined;
   /** the part the path names, which may be gone */
-  selected?:  string | undefined;
+  selected?:    string | undefined;
   /** what is said on it; a picture is free of it */
   talk?: {
     comments:    readonly CommentView[];

@@ -8,6 +8,8 @@ import { rectsOf } from './arrows.ts';
 import { faultsOf } from './check.ts';
 import { drawParts } from './draw-parts.ts';
 import { faultsSeen, seenWith } from './levels.ts';
+import { readOrder } from './reading-order.ts';
+import { spotOf } from './tidy.ts';
 
 const NINE = `level one: first
 level two: second
@@ -407,6 +409,181 @@ it('lays nothing on another when a part leaves a level, or a level stops being o
   ).toMatchObject({ part: 's1' });
 });
 
+it.each([
+  [ 'a section with one', 'section s: steps\n  box a: a' ],
+  [ 'a row', 'section s: steps\n  box a: a\n  box b: b' ],
+  [ 'a column', 'section s: steps\n  box a: a\n  next\n  box b: b' ],
+  [
+    'two rows of two',
+    'section s: steps\n  box a: a\n  box b: b\n  next\n  box x: x\n  box y: y',
+  ],
+  [ 'an empty section', 'section s: steps' ],
+])(
+  'reads boxes in the order they came, by an add and by a dig: %s',
+  (_what, inner) => {
+    const around = drawn(`level l: all\n  ${ inner.replaceAll('\n', '\n  ') }`);
+    const [ section = '' ] =
+      [ ...around ].find(([ , part ]) => isPlaced(part) && part.text === 'steps') ??
+      [];
+    const read = (canvas: Parts) =>
+      rowsIn(canvas, section)
+        .flat()
+        .map((id) => canvas.get(id)?.text);
+    const there = read(around);
+
+    // three rows of two would look like two columns of three
+    for (const late of [ 'c d', 'c d e f g', 'c d e f', 'c some_words e' ]) {
+      const texts = late.split(' ');
+      let added = around;
+
+      for (const [ index, text ] of texts.entries()) {
+        const made = applyEdit(
+          added,
+          { does: 'add', id: text, kind: 'box', part: { in: section, text } },
+          { box: 20 + index },
+        );
+        if ('refused' in made) throw new Error(made.refused);
+        added = made.canvas;
+      }
+      expect(read(added)).toEqual([ ...there, ...texts ]);
+      const lines = texts.map((text) => `  box ${ text }: ${ text }`);
+
+      for (const between of [ '\n', '\n  next\n' ])
+        expect(
+          read(
+            dug(
+              around,
+              's1',
+              `section ${ section }: steps\n${ lines.join(between) }`,
+            ).canvas,
+          ),
+        ).toEqual([ ...there, ...texts ]);
+    }
+  },
+);
+
+it('reads boxes of one and two lines in the order they came, however full the section is', () => {
+  let canvas = drawn(
+    'section s: steps\n  box a: one\n  box b: one\n  box c: one',
+  );
+  const came = [ 'one', 'one', 'one' ];
+
+  for (const [ index, text ] of [ 'c', 'd', 'x\ny', 'e' ].entries()) {
+    const made = applyEdit(
+      canvas,
+      { does: 'add', id: text, kind: 'box', part: { in: 's1', text } },
+      { box: 9 + index },
+    );
+    if ('refused' in made) throw new Error(made.refused);
+    ({ canvas } = made);
+    came.push(text);
+    expect(
+      rowsIn(canvas, 's1')
+        .flat()
+        .map((id) => canvas.get(id)?.text),
+    ).toEqual(came);
+  }
+});
+
+it.each([
+  // with three no way reads right that moves none of them
+  [ 'two', 2, 2 ],
+  [ 'three', 1, 0 ],
+])(
+  'leaves the rows of a level as they are when a section of %s rows of two gets %i more, and reads that one in order',
+  (rows, more, still) => {
+    const pairs = [
+      'a: a\n    box b: b',
+      'c: c\n    box d: d',
+      'e: e\n    box f: f',
+    ]
+      .slice(0, rows === 'two' ? 2 : 3)
+      .join('\n    next\n    box ');
+    const canvas = drawn(
+      `level l: all\n  section one: 1\n    box ${ pairs }\n  section two: 2\n    box p: p\n    box q: q\n  next\n  section three: 3\n    box r: r\n  section four: 4\n    box t: t`,
+    );
+    const late = [ 'x', 'y' ].slice(0, more);
+    const next = dug(
+      canvas,
+      's1',
+      `section s2: 1\n${ late.map((one) => `  box ${ one }: ${ one }`).join('\n') }`,
+    ).canvas;
+    expect(rowsIn(next, 's1')).toEqual(rowsIn(canvas, 's1'));
+    expect(rowsIn(next, 's2').slice(0, still)).toEqual(
+      rowsIn(canvas, 's2').slice(0, still),
+    );
+    expect(
+      rowsIn(next, 's2')
+        .flat()
+        .map((id) => next.get(id)?.text),
+    ).toEqual([
+      ...rowsIn(canvas, 's2')
+        .flat()
+        .map((id) => canvas.get(id)?.text),
+      ...late,
+    ]);
+  },
+);
+
+it('puts a wide part under a narrow one inside its section, not out at its left', () => {
+  const canvas = drawn(
+    'section s: a title so long that two boxes fit next to each other\n  box a: a\nsection t: t\n  box z: z\nnext\nbox k: k',
+  );
+  const made = applyEdit(
+    canvas,
+    {
+      does: 'add',
+      id:   'wide',
+      kind: 'box',
+      part: {
+        in:   's1',
+        text: 'some longer words that wrap over more than one line of a box, surely they do',
+      },
+    },
+    { box: 9 },
+  );
+  if ('refused' in made) throw new Error(made.refused);
+  const [ one, wide ] = [ 'b1', 'b10' ].map((id) => made.canvas.get(id));
+  expect(isPlaced(wide) && isPlaced(one) && wide.at[ 0 ] >= one.at[ 0 ]).toBe(true);
+});
+
+it('puts a new part beside a column that has the room, not on the section under it', () => {
+  const canvas = drawn(
+    'section s: a title so long that two boxes fit next to each other\n  box a: a\n  next\n  box b: b\nnext\nsection t: other\n  box z: z',
+  );
+  const made = applyEdit(
+    canvas,
+    { does: 'add', id: 'late', kind: 'box', part: { in: 's1', text: 'c' } },
+    { box: 9 },
+  );
+  if ('refused' in made) throw new Error(made.refused);
+  expect(faultsSeen(made.canvas)).toEqual(faultsSeen(canvas));
+});
+
+it('goes on in the column it began beside a drawing wider than one row may be', () => {
+  let canvas = drawn(
+    Array.from({ length: 5 }, (_, row) =>
+      Array.from({ length: 10 }, (_one, at) => `box p${ row }${ at }: one`).join(
+        '\n',
+      ),
+    ).join('\nnext\n'),
+  );
+  const at: number[] = [];
+
+  for (const box of [ 60, 61, 62 ]) {
+    const made = applyEdit(
+      canvas,
+      { does: 'add', id: `${ box }`, kind: 'box', part: { text: 'late' } },
+      { box },
+    );
+    if ('refused' in made) throw new Error(made.refused);
+    ({ canvas } = made);
+    const part = canvas.get(`b${ box + 1 }`);
+    if (isPlaced(part)) at.push(part.at[ 0 ]);
+  }
+  expect(new Set(at).size).toBe(1);
+});
+
 it('digs into a level while the top view holds too much already', () => {
   const canvas = new Map(drawn(NINE));
   canvas.set('b80', { at: [ 0, 2000 ], size: [ 240, 72 ], text: 'the tenth' });
@@ -429,5 +606,13 @@ const nested = () => {
 
   return made.canvas;
 };
+
+/** how the parts of a section are read */
+const rowsIn = (canvas: Parts, section: string) =>
+  readOrder(
+    [ ...canvas ].flatMap(([ id, part ]) =>
+      isPlaced(part) && part.in === section ? [ spotOf([ id, part ]) ] : [],
+    ),
+  ).rows;
 
 type Parts = ReadonlyMap<string, CanvasPart>;

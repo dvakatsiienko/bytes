@@ -3,17 +3,17 @@ import { join } from 'node:path';
 import type {
   Address,
   AskedWrite,
+  Comment,
   CommentsRead,
   CommentView,
   CommentWrite,
   HandedOver,
   Written,
 } from '../../wire/index.ts';
+import { DESIGNER, DIMA, viewOf } from '../../wire/index.ts';
 import {
   claimComments,
   commentPictureIn,
-  DESIGNER,
-  DIMA,
   doneBy,
   linkComments,
   openCommentPictures,
@@ -22,10 +22,8 @@ import {
   readLog,
   sendComments,
   unsentOf,
-  viewOf,
   writeComments,
 } from '../comments/index.ts';
-import type { Comment } from '../comments/index.ts';
 import { InputError } from '../errors.ts';
 import { inJobs } from '../inside.ts';
 import { addressOfPin, findInFile } from '../numbers/index.ts';

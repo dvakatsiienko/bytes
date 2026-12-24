@@ -9,5 +9,6 @@ export default defineConfig({
     env:         { VELLUM_JOBS: join(tmpdir(), 'vellum-test-jobs') },
     environment: 'node',
     include:     [ '{cli,layout,server,src,wire}/**/*.test.ts' ],
+    setupFiles:  [ './server/no-sync.ts' ],
   },
 });

@@ -23,6 +23,7 @@
   - when vellum loads
   - then the ask says «the designer has to pin it again» and the view frames the whole board, never an empty zoom
   - and the ask is locked until the designer pins it again: no pick, no note, no reopen; it is left out of the open count, the bar, «send to designer» and «all answered», and an answer it already had stays on file, unsent
+  - and so is one whose board has no file: it neither holds the round nor goes with a send, and under the asks and the comments alike the bar says what waits for its pin, never «sent»
   - and the designer is told: the next handover, a `wait` that starts and `vellum round` name the answer as stuck, and what to put back; it goes with dima's next send after that
   - and with every other ask answered the panel says «yours are all answered, 1 waits for the designer», and the ask has a line for his answer
   - and what he writes there is a comment that belongs to the ask: the ask says «you answered in #3» with the way there, and the designer reads it under the ask, with its question; the ask stays open until it is pinned and ticked
@@ -108,6 +109,8 @@
   - then it stands on the page with the reason, and so does each later press that leans on it, the tick and the send included, until he presses them again, saves the words alone (what he did on other asks goes too, the send does not), makes them a comment when their question is gone, or throws them away; plain words are never held back
   - and a refused tick on a comment can be thrown away alone: what stood behind it goes on, but for a «send», which the button names, and for an answer he gave again since: that one asks him first
   - and «send all» after a tick that sent it all already is done, with no word of it
+  - and while the server is away the page counts by the server's own rules: a tick taken off and put back unchanged is nothing to send, one taken off behind a send that waits is, the bar calls nothing sent that only waits, «sending» while the server hangs, and a press that waits behind a refused one stops nothing else he does there
+  - and once another tab has sent what waited, his next press is no red line
   - given `asks.json` half written, or with a slip in it
   - then a press waits, as with a dead server, and nothing is refused
   - and each press that waits can be thrown away by itself, and «undo» puts it back where it stood
@@ -125,8 +128,8 @@
   - when the page is reloaded, the server is stopped, or dima goes to another ask
   - then the words are still in that ask's line, or, ticked with no server, under the ask as «not saved yet»; the list marks the ask
   - and Enter in it opens the next ask that waits; a digit still typed by the same hand picks nothing there
-  - given the new round dropped the question, or gave its id to another
-  - then the words show apart with their old question, until dima throws them away or makes them a comment with one press: on the element that still has the ask's pin, else on the whole board, with the old question in it
+  - given the new round dropped the question, gave its id to another, or its round is cleared
+  - then the words show apart with their old question, until dima throws them away or makes them a comment with one press: on the element that still has the ask's pin, else on the whole board, with the old question in it; thrown away, they can be had back by the undo
   - given an ask that loses its pin mid-line
   - then the words show on it as text, «kept and not saved», and are back in the line with the pin
 - ✅ a job file that breaks keeps the page
@@ -253,18 +256,20 @@
   - and his own comment with no answer yet offers «add to it» and «take back», nothing to answer or resolve
   - given his answer to a question clio opened
   - then it waits for clio until she has read it, whoever else was given it: it counts as nothing to send, no send takes it, and `comments --as clio` has it first; one that owes the designer an answer too, or that the designer opened or spoke in, still goes
-  - and one no agent has read can be reworded, one no agent has answered can be taken back
+  - and one no agent has read can be reworded, one no agent has answered can be taken back; `r` there says why there is nothing to resolve yet
 - ✅ a comment that asks him takes orbit's answers
   - makes: a line for each tick, replay or taking back, beside his other words on the comment
   - given an agent's comment that it opened as a question, on a board or on a drawing, with what the agent would take or without
   - when dima presses «tick», or Enter
-  - then it reads «ready» at once, his words in the line go with it, and it goes with the next send; the same press takes it back, with no trace while no agent was told
+  - then it reads «ready» at once, his words in the line go with it, and it goes with the next send; the same press takes it back, with no trace while nobody was told: the agent that asked by a look, the designer by a send, another agent's look tells nobody
   - and a hold of 1.1 s, or ⌘Enter, sends it at once; a hold let go late does nothing
   - and where the agent proposed nothing, a tick on words of his, typed with it or said before, reads «answered» on the page, and the agent is told to do what they say
   - and where the agent proposed nothing the tick reads «yes» until he writes words
   - and «replay», key `a`, asks for another proposal, with his words or none; the agent's next question stands under the same number, with its own pick, and what he said to the one before is no answer to it
   - and what he says on one an agent resolved opens it again for an agent, ticked or not
   - and words he left in the line with no tick stay there, on one he ticked before too, through a reload too, and its row says «words, not ticked» and the bar names it, «not ticked: your words on #3», under the asks and on a drawing too: no file has them, the comment still waits for him, and no send takes them
+  - and when an agent asks anew under the same number, the words he had half typed, and those an older page left there, are set aside above the line, in sight and through a reload: Enter answers the new question with none of them, «put it in the line» brings them back
+  - and words pasted within five seconds after his tick, with no line in focus, stand in that comment's line, not ticked yet
   - and the next one that waits for him opens by itself, and a press in the first 0.4 s of that one, or of the list, answers and resolves nothing, nor one that comes that soon after the agent said more: his words stay in the line
   - and a key pressed while a live board has the focus, or while a board on the drawing is awake, answers nothing; a press on the page or Tab ends the live one, and the board he left takes no key from his line
   - given a dead server, a reload or a second tab between the tick and the send
@@ -273,6 +278,7 @@
   - then it is refused in words, the send behind it waits too, his words can still be saved alone, and nothing presses it again on the new question
   - and no other agent starts a next round over an answer the one that asked has not read; it may resolve it
   - and a comment opened as a plain one, by an older build too, has no tick, and Enter goes to its line
+  - decision: half-typed words are set aside when an agent asks something new there, ready to pick up again (dima's tick, 2026-12-23)
   - decision: only the agent says that it asks, never a «?» (dima's tick, 2026-12-23)
   - decision: a tick here is no part of the round, which still goes with its last ask; «resolve» stays, to close a question with no answer (codie, 2026-12-23)
 - ✅ his own pictures with his words
@@ -280,11 +286,12 @@
   - given a line for a comment, on a board or a drawing: a new one, an answer, new words
   - when he drops pictures on it, or pastes them
   - then they stand small under his words, each with a ✕ that takes it out again and saves nothing; while he holds a file over the page every line says that it takes it, and a drop anywhere else does nothing
-  - and Enter, a resolve, or leaving the line any way saves words and pictures as one, a picture still on its way in too; a picture alone needs no words: an agent reads «see the picture», the page shows the picture
+  - and Enter, a resolve, or leaving the line any way saves words and pictures as one, however soon after the drop, over a reload too, and a send right behind it takes both along; a picture alone needs no words: an agent reads «see the picture», the page shows the picture
   - and what is no png, jpeg, gif, webp or avif, or is over 20 MB, or finds no room in the browser, is refused by its name with the reason, and all he had stays; for a file that is no picture it says to write where it lies
+  - and one that turns out bad after he saved, or that the server can't keep, is named beside his words under «not saved yet»: he presses it again or saves the words without it, and what he did elsewhere goes meanwhile
   - and when he goes to another window for a picture the line waits for him 30 s, then saves what it holds
   - given a dead server, a reload or a closed page before they are saved
-  - then words and pictures wait in the browser, and both land whole, once, when the server is back; the words can go without the pictures, by one press
+  - then words and pictures wait in the browser, and both land whole, once, when the server is back; the words can go without the pictures, by one press; while this page alone has a picture, waiting or refused, it says to leave it open
   - and the saved comment shows each, a closed one how many; a click opens one large over the page, Esc or a press beside it puts it away, and an agent reads the path of each under the words, in a list and in a handover
   - decision: no svg, it can carry a script (codie, 2026-12-23)
 - ✅ comments, both ways
@@ -309,7 +316,9 @@
   - then the command is 60 characters or fewer, the part's words aside, and the answer is one line with the part's id and the edit's
   - and an arrow nobody can follow is told of in the answer to any edit that touches it, and in the list: «runs behind b4», «lies on a2»
   - and a name taken in the other repo, an arrow to a part that is not there, an unknown kind, a part inside itself or a flag the verb has no use for is refused with the reason, and the file stays
-  - and an `add` with no place finds a free spot; a part given a place is pinned
+  - and an `add` with no place finds a free spot, after all that sit there: parts added one by one, or by a `dig` into a section, read in the order they came; it may stick out of a full section, but not over a neighbour while there is another way, and never out at its left or top
+  - and a `dig` into one section of a level leaves the rows of the others, unless the rows as the agent wrote them need the room
+  - and a part given a place is pinned
 - ✅ an agent writes what is in it, and vellum lays it out
   - makes: a new canvas from a parts file, a line a part, with no place and no size
   - given nine boxes in two sections with ten arrows, a chain, a hub with eight spokes, or a section in a section
@@ -338,6 +347,7 @@
   - and a link to a part, an arrow or a comment in it opens what it needs; a level with a comment he has open, or writes, stays open and says why
   - and a dig into a closed one changes its count alone; into an open one the part at the middle of his window stays within 2 px
   - and with some or all of nine levels open and all in sight on 1,440 by 900, each title of the top view is 11 px or more: what stands beside the open ones is drawn larger for it, and has its own size back once they are closed
+  - and Enter on a comment of a level's own title answers it and opens nothing, and his view stands still, after an agent's next edit too
   - and a dig while a board of the drawing is awake leaves that board where it was, once he lets it go
   - and `picture` shows the levels closed, `picture <level>` that one open; `check` looks at them closed and open; in a drawing with levels a place on another part is refused, a part that leaves a level with no place gets a free one, and a level that stops being one moves what stands beside it aside
   - decision: the file has the closed places alone, so opening writes nothing (clio, 2026-12-23)
@@ -364,9 +374,10 @@
   - then both show it within a second, and his place, his zoom and his selected part stay
 - ✅ he looks, and nothing he does changes the file
   - given a drawing open, by mouse or by keys alone
-  - then a drag, the wheel or `⇧` with an arrow key pans, a pinch, `+` and `-` zoom, `f` fits it all, each arrow and its words too, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it
+  - then a drag, the wheel or `⇧` with an arrow key pans, a pinch, `+` and `-` zoom, `f` fits it all, each arrow and its words too, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it; a part, an arrow or an empty level says «nothing inside», and the view stands still
   - and `?` says each key in plain words: enter opens the picked part and goes inside or starts the picked board, esc comes back out, x closes what you opened, shift with an arrow key moves the view; the arrow keys are drawn as they lie on the keyboard
   - and the words of a selected part can be selected by mouse, to copy or have read aloud; on a phone a drag there still moves the drawing
+  - and Tab leads into the drawing in one stop, to the part that is read first, or with a comment open to nothing, so that one stays, and the next Tab goes past all its parts; `esc` with nothing picked puts the comments beside it away, and in a half typed line the first `esc` only leaves the line, its words saved
   - and Backspace, a double-click and a drag on a part leave the file byte for byte as it was
   - and at 1,440 px twelve parts fit with words of 11 px or more; at 390 one press brings a part's words to 12 or more, in light and dark
   - and a drawing of 2,000 parts pans and zooms at the screen's own speed, with an edit a second too
@@ -386,6 +397,7 @@
   - and many comments on one part stand over that part, never over the one beside it; those with no room there are counted by one mark, «+6», which opens the first of them
   - and one whose part or section was deleted stays in the list, marked «gone», with no mark on the drawing, until an undo brings it back
   - and words the server does not have open the list by themselves, are named there and land once it is back
+  - and words he typed on a part that an agent takes away before Enter land all the same: the comment says «gone», and the agent reads what the part was; only a number higher than any there was is refused, and that stops no other write; an agent who comments on a part that is gone is told «there is no b2 here»
   - and a comment on an empty spot of the canvas belongs to the drawing he saw as he pressed it, however late his words land: with another drawn under the name it says «its drawing is gone», until git brings the first one back; one that came back with none of its first parts, or with no part at all, is taken for the newest
   - decision: a picture an agent takes shows no comments (codie, open for dima)
 - ✅ a design board stands in the drawing, and one press wakes it
@@ -448,7 +460,7 @@
   - given a handover was made while no `wait` ran
   - then the next `wait` prints it at its start, every pick, every note in full, once
   - given the server is stopped in the middle of an answer to `wait`
-  - then `wait` tries again until one is back, and prints each send once
+  - then `wait` tries again until one is back, and prints each send once; one it printed and could not say so is marked then, so a new `wait` prints nothing of it, on a drawing too
   - given a `wait` stopped in the middle of its print
   - then the next one prints all of it again and says over that one, and over no newer one, that it may be a repeat
   - given a handover longer than a Monitor lets through at once (forty answers, thirty comments)
@@ -456,7 +468,7 @@
   - given a `wait` printed a handover, and a new session of the designer starts another
   - then it says in one line which answers and comments were given before and are not applied or answered yet, with the calls that print them
   - given a new round replaced asks with staged answers
-  - then the next handover takes them, with their old questions; one he picked and never ticked says so
+  - then the next handover takes them, with their old questions; one he picked, or wrote a note on, and never ticked says «not ticked»
   - given a page opened before the tick existed
   - then its picks and notes are kept, each ask stays open, and no round is handed over by them
   - decision: the designer reads a round as one batch, never one answer at a time (dima, 2026-10-02)
@@ -471,7 +483,7 @@
   - given three asks ready, one picked and not ticked, one open
   - when dima presses «send 3 now» in the panel; with nothing left open it is «send all»
   - then the bar reads «3 of 5 ready, 1 picked, not ticked» until the press (a moved ask is locked and left out), the button's title says what sends them, the press hands the three over as one block, the other two stay, and the bar says in one line whether it arrived: «saved. the designer gets it when they are back», «sent to the designer at HH:MM» or «read by the designer at HH:MM», a changed answer by that name, with what is still open or waits for its pin; under the comments it speaks of the comments
-  - and an answer the designer has and dima unticked, changed or reopened waits too: the bar says «1 taken back, not sent», with nothing else to send the one button says «send «taken back»», the option the designer has is marked «you sent this», it goes with whatever is sent next, and the designer reads «taken back»; ticked again unchanged, nothing is told; an ask picked or noted and not ticked stays open and is not sent
+  - and an answer the designer has and dima unticked, changed or reopened waits too: the bar says «1 taken back, not sent», or «1 changed, not ticked» when he picked another option, and then the button waits for the tick and says so, and with something else to send its title says that this one goes as «taken back» until the tick; with nothing else to send the one button says «send «taken back»», the option the designer has is marked «you sent this», it goes with whatever is sent next, and the designer reads «taken back»; ticked again unchanged, nothing is told; an ask picked or noted and not ticked stays open and is not sent
 - ✅ the designer marks many answers in one call
   - given ten answers handed over
   - when it runs the `mark` line the block ends on, or `vellum mark <job> ask-1@2 ask-2@1 applied v1.20`
@@ -493,10 +505,17 @@
   - and `vellum comments <job> --as <name>` lists all that is open every time; one dima took back or resolved since is told once more
   - and `open` leaves a comment of its own on the element it names, once however often it runs, anew after dima resolved it; words that fit several elements list them; its help says to begin with the question, and one that asks only further down is opened all the same, with a hint
   - and `--ask`, or `--pick` with what it would take, lets dima tick it; a list prints «open», «ticked» or «replay» beside his words and what to do next, and a `pick` line under a `reply` is the next round's own; a tick resolves nothing, the agent does once it is done
+  - given two servers on one job that open a comment in the same moment, so that both are #12
+  - then both show, the later one as #100012 with one line that says why, and neither number moves or is given again
+  - and words from before that, for #12 by somebody who may have meant either, stand on both, «maybe said on #100012», and settle neither: whoever's turn a comment was, it stays theirs after an agent's, and one he took back is told as «took it back» on both and takes neither
+  - given an old comment with more in it than a new one may have
+  - then it shows with all its replies, and only the new one is refused
   - decision: an agent says its name in every call, dima reads it under the words
 - ✅ the designer finds what dima said
   - when it runs `vellum replies`
   - then this round's asks show, each one short block: where it stands, its question, every version with its time, newest first; `--new`, `--round`, `--ask` and `--search` look through every round, `--all` prints them all; `--handover` prints one handover as `wait` did, its comments too
+  - and a pick or a note he did not tick reads «not ticked», here and in a handover, sent or not
+  - and a call with one wrong number or name in it prints all the rest whole, through a slow pipe too, then the error
   - and nothing the command prints carries a terminal's control characters, whatever he pasted
   - decision: old rounds go stale for the designer, so the current one is the default (dima, 2026-12-22)
 - ✅ finished rounds are cleared
@@ -505,6 +524,13 @@
   - when it runs `vellum clear`, or dima deletes a round's file by hand
   - then that round stays, by name, the other finished one is gone, its asks read «cleared» and count nowhere, a round whose ask is still open and holds his replies stays too, as does one with a line that cannot be read, and the next `wait` still prints what was not given
   - decision: a file per round, so clearing is as easy as deleting a file; no button on the page (dima, 2026-12-22)
+- ✅ `asks.json` stays the designer's
+  - given a save of his in the very moment that `vellum round`, `vellum clear` or the import of an old job writes there
+  - then his save stands, with the rounds put into it, and a field vellum knows nothing of is still there
+- ✅ boards that come late
+  - given an open page and a job whose boards folder is not there yet, or is taken away and made anew
+  - when a board in it is saved
+  - then the page shows it within 2 s
 - ✅ an ask never hides under an old round
   - given an ask whose id got another question and kept its old `round`
   - when the designer runs `vellum round`

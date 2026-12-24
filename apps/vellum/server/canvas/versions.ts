@@ -89,6 +89,23 @@ export const createVersions = (dir: string) => {
 
       return all.flat();
     },
+    /** a part as the newest of all these drawings has it; of the ones put away since then, when that is said */
+    partOnce: async (id: string, since = 0) => {
+      const paths = [ lastPath, ...(await numbers()).map(pathOf) ];
+
+      for (const path of paths) {
+        // the edit's time has no part of a millisecond, and the drawing it was made on may be put away in the same one
+        if (since > 0 && Math.floor(await timeOf(path)) <= since)
+          return undefined;
+        const text = await textAt(path);
+        if (!text?.includes(`"${ id }"`)) continue;
+        const read = readCanvas(text);
+        const part = read.is === 'good' ? read.canvas.get(id) : undefined;
+        if (part) return part;
+      }
+
+      return undefined;
+    },
     /** what the file holds now, by our own edit or by somebody else's hand */
     see: async (text: string, by: 'other' | 'us') => {
       const before = await last();
@@ -115,6 +132,13 @@ const textAt = (path: string) =>
     if (error.code === 'ENOENT') return undefined;
     throw error;
   });
+
+/** 0 when it is not there */
+const timeOf = (path: string) =>
+  stat(path).then(
+    ({ mtimeMs }) => mtimeMs,
+    () => 0,
+  );
 
 const KEPT = 20;
 

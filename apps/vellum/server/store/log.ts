@@ -1,6 +1,14 @@
 import { z } from 'zod';
 
-import type { AskState } from '../../wire/index.ts';
+import type { AskState, Standing, Told } from '../../wire/index.ts';
+import {
+  askStandOf,
+  goesWithSend,
+  isNews,
+  isSameQuestion,
+  NOTHING_SAID,
+  stateOfStand,
+} from '../../wire/index.ts';
 import { parseLines } from '../lines/index.ts';
 
 /**
@@ -84,12 +92,6 @@ const messageSchema = z.discriminatedUnion('kind', [
 export const parseLog = (files: Parameters<typeof parseLines>[ 0 ]) =>
   parseLines(files, messageSchema);
 
-/** the same ask as far as a reply goes: a reworded question in one round is, a reused id in a later round is not */
-const isSameAsk = (
-  thread: Pick<Thread, 'question' | 'round'>,
-  ask: { question: string; round: number },
-) => thread.question === ask.question || thread.round === ask.round;
-
 /** everything the log says, folded once: a thread per ask, the handovers, what was delivered */
 export const foldLog = (messages: readonly Message[]): Log => {
   const threads: Thread[] = [];
@@ -105,7 +107,7 @@ export const foldLog = (messages: readonly Message[]): Log => {
       case 'answer':
       case 'reopen': {
         let thread = lastThreadOf(message.ask);
-        if (!(thread && isSameAsk(thread, message))) {
+        if (!(thread && isSameQuestion(thread, message))) {
           thread = {
             ...message,
             applied: undefined,
@@ -290,10 +292,7 @@ export const unprintedOf = (
   { current }: Pick<ThreadsOfAsks, 'current'>,
 ) =>
   log.threads.filter(
-    (thread) =>
-      current.has(thread) &&
-      stateOf(log, thread) === 'answered' &&
-      stagedOf(log, thread).length === 0,
+    (thread) => current.has(thread) && standOf(log, thread) === 'sent',
   );
 
 /** the open ask's thread, or undefined when nothing was said about this question */
@@ -304,13 +303,13 @@ export const threadOf = (
 ) => {
   const thread = log.threads.findLast((candidate) => candidate.ask === ask.id);
 
-  return thread && isSameAsk(thread, { question: ask.question, round })
+  return thread && isSameQuestion(thread, { question: ask.question, round })
     ? thread
     : undefined;
 };
 
 /** where a run of replies leaves the ask: the last line says it whole */
-export const standingOf = (replies: readonly Reply[]) => {
+export const standingOf = (replies: readonly Reply[]): Standing => {
   const last = replies.at(-1);
 
   return last?.kind === 'answer'
@@ -319,24 +318,46 @@ export const standingOf = (replies: readonly Reply[]) => {
         ready:     last.ready,
         youDecide: last.youDecide === true,
       }
-    : { pick: null, ready: false, youDecide: false };
+    : NOTHING_SAID;
 };
 
-/** where the last handover left the ask, as the designer knows it; undefined when none told of it */
-const toldOf = (log: Log, thread: Thread) => {
-  const last = thread.replies.findLastIndex((reply) =>
-    log.sentReplies.has(reply.id),
-  );
-  if (last !== -1) return standingOf(thread.replies.slice(0, last + 1));
+/** where the last handover left the ask, as the designer knows it, and how far that came; undefined when none told of it */
+export const toldOf = (log: Log, thread: Thread): Told | undefined => {
+  const sent = thread.replies.filter(({ id }) => log.sentReplies.has(id));
+  const last = thread.replies.findLastIndex((reply) => sent.includes(reply));
+  if (last !== -1)
+    return {
+      ...standingOf(thread.replies.slice(0, last + 1)),
+      as:    cameTo(thread, last),
+      notes: wordsIn(sent),
+    };
 
   // it takes back an answer whose round is gone
   return thread.replies[ 0 ]?.kind === 'reopen'
-    ? { pick: null, ready: true, youDecide: false }
+    ? { as: 'sent', notes: [], pick: null, ready: true, youDecide: false }
     : undefined;
 };
 
-const isSameStanding = (a: Standing, b: Standing) =>
-  a.pick === b.pick && a.ready === b.ready && a.youDecide === b.youDecide;
+/** how far the designer got with the reply at that place */
+const cameTo = (thread: Thread, last: number): Told[ 'as' ] => {
+  if (reaches(thread, thread.applied?.reply, last)) return 'applied';
+
+  return reaches(thread, thread.read, last) ? 'read' : 'sent';
+};
+
+const reaches = (thread: Thread, id: string | undefined, last: number) =>
+  thread.replies.findIndex((reply) => reply.id === id) >= last;
+
+const wordsIn = (replies: readonly Reply[]) =>
+  notesIn(replies).map(({ id, note }) => ({ id, text: note }));
+
+/** the one place that says where an answer stands: the view, the counts and the sends all ask here */
+export const standOf = (log: Log, thread: Thread) =>
+  askStandOf(
+    standingOf(thread.replies),
+    wordsIn(thread.replies),
+    toldOf(log, thread),
+  );
 
 const hasWords = (reply: Reply) =>
   reply.kind === 'answer' && (reply.note !== '' || isEdit(reply));
@@ -347,14 +368,10 @@ const hasWords = (reply: Reply) =>
  * unticked and ticked again.
  */
 export const stagedOf = (log: Log, thread: Thread) => {
-  const staged = thread.replies.filter(
-    (reply) => !log.sentReplies.has(reply.id),
-  );
-  const told = toldOf(log, thread) ?? standingOf([]);
+  const { replies } = thread;
 
-  return staged.some(hasWords) ||
-    !isSameStanding(told, standingOf(thread.replies))
-    ? staged
+  return isNews(standingOf(replies), wordsIn(replies), toldOf(log, thread))
+    ? replies.filter((reply) => !log.sentReplies.has(reply.id))
     : [];
 };
 
@@ -368,10 +385,9 @@ export const waitingThreads = (log: Log, { current, locked }: ThreadsOfAsks) =>
   log.threads.filter(
     (thread) =>
       !locked.has(thread) &&
-      stagedOf(log, thread).length > 0 &&
-      (!current.has(thread) ||
-        standingOf(thread.replies).ready ||
-        toldOf(log, thread)?.ready === true),
+      (current.has(thread)
+        ? goesWithSend(standOf(log, thread))
+        : stagedOf(log, thread).length > 0),
   );
 
 const isUnticked = (
@@ -416,17 +432,14 @@ export const lastSentOf = (log: Log, thread: Thread) => {
 
 /** nothing new was said since that reply; unticked and ticked again is nothing new */
 export const isLatest = (log: Log, thread: Thread, id: string | undefined) => {
-  const index = thread.replies.findIndex((reply) => reply.id === id);
-  const since = thread.replies.slice(index + 1);
+  const last = thread.replies.findLastIndex((reply) =>
+    log.sentReplies.has(reply.id),
+  );
 
   return (
-    index !== -1 &&
-    !since.some(hasWords) &&
-    !since.some((reply) => log.sentReplies.has(reply.id)) &&
-    isSameStanding(
-      standingOf(thread.replies.slice(0, index + 1)),
-      standingOf(thread.replies),
-    )
+    last !== -1 &&
+    reaches(thread, id, last) &&
+    stagedOf(log, thread).length === 0
   );
 };
 
@@ -457,13 +470,8 @@ export const versionsOf = (log: Log, ask: string) => {
 };
 
 /** what the thread alone says; a cleared round is told by its missing file, in `job.ts` */
-export const stateOf = (log: Log, thread: Thread | undefined): AskState => {
-  if (!(thread && standingOf(thread.replies).ready)) return 'open';
-  if (isLatest(log, thread, thread.applied?.reply)) return 'applied';
-  if (isLatest(log, thread, thread.read)) return 'read';
-
-  return 'answered';
-};
+export const stateOf = (log: Log, thread: Thread | undefined): AskState =>
+  thread ? stateOfStand(standOf(log, thread)) : 'open';
 
 /** the version the designer has read: never a reply still staged, or one no `wait` printed yet */
 export const readReplyOf = (log: Log, ask: string, wasCleared: boolean) => {
@@ -525,8 +533,6 @@ export interface ThreadsOfAsks {
   /** the ones of moved asks */
   locked:  ReadonlySet<Thread>;
 }
-
-export type Standing = ReturnType<typeof standingOf>;
 
 interface WaitMemory {
   /** delivered before this wait came; undefined until its first look */

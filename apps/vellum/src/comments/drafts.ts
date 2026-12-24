@@ -1,6 +1,7 @@
 import type {
   Address,
   CanvasSpot,
+  CommentView,
   CommentWord,
   JobView,
 } from '../../wire/index.ts';
@@ -25,6 +26,65 @@ export const lineName = (
   kind: 'open' | 'reply' | 'reword',
   what: number | string,
 ) => `${ job }/${ kind }/${ what }`;
+
+/** the line of his answer: under one that asks it belongs to the question that stands there now, not to the number alone */
+export const replyLine = (
+  job: string,
+  { asks, number, words }: Pick<CommentView, 'asks' | 'number' | 'words'>,
+) => {
+  const line = lineName(job, 'reply', number);
+  // an earlier build kept them by the number alone: for which question is not known, so they stand aside
+  if (!asks) return line;
+  const asked = words.filter(
+    ({ by, kind }) => by !== 'dima' && (kind === 'open' || kind === 'reply'),
+  );
+
+  return `${ line }/${ asked.length }`;
+};
+
+/** every line of words under one comment, the ones he typed for an earlier question too */
+export const isReplyLine = (name: string, job: string, number: number) => {
+  const line = lineName(job, 'reply', number);
+
+  return name === line || name.startsWith(`${ line }/`);
+};
+
+/** words he typed for a question that an agent changed since: they answer nothing until he brings them back */
+export const asideOf = (
+  drafts: Readonly<Record<string, Draft>>,
+  job: string,
+  comment: Pick<CommentView, 'asks' | 'number' | 'words'>,
+) =>
+  Object.entries(drafts).filter(
+    ([ name, draft ]) =>
+      isReplyLine(name, job, comment.number) &&
+      name !== replyLine(job, comment) &&
+      !isEmpty(draft),
+  );
+
+/** they stand in the line again, before what he typed there since */
+export const bringBack = (from: string, to: string) => {
+  const old = draftOf(from);
+  if (!old) return;
+  const now = draftOf(to);
+  typeLine(
+    to,
+    { job: old.job, kind: 'reply', to: old.to },
+    [ old.text, now?.text ].filter((text) => text?.trim()).join('\n'),
+    [ ...new Set([ ...(old.pictures ?? []), ...(now?.pictures ?? []) ]) ],
+  );
+  dropDraft(from);
+};
+
+/** the page draws the line first; the cursor stands after the last word */
+export const focusLine = (name: string) =>
+  requestAnimationFrame(() => {
+    const line = document.querySelector<HTMLTextAreaElement>(
+      `[data-line="${ CSS.escape(name) }"]`,
+    );
+    line?.focus();
+    line?.setSelectionRange(line.value.length, line.value.length);
+  });
 
 /** new words get a new key, so the server takes them even when an earlier try landed unheard */
 export const typeLine = (
@@ -51,7 +111,7 @@ export const holdLine = (name: string) => {
 export const isTypedHere = (name: string) => {
   const draft = draftOf(name);
 
-  // with no words in it there is nothing of another tab's: a picture may be on its way in
+  // with nothing in it there is nothing of another tab's
   return !draft || draft.key === typedHere.get(name);
 };
 
@@ -81,7 +141,6 @@ window.addEventListener('pagehide', () => {
   }
 });
 
-/** it goes to what the line holds by now: he may have typed on while it was on its way in */
 export const addPicture = (
   name: string,
   about: Omit<Draft, 'key' | 'pictures' | 'text'>,
