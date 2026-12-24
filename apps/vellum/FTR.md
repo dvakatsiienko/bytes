@@ -389,7 +389,8 @@
   - when it runs `vellum canvas <name> draw <repo> <file>`
   - then the drawing reads in the order of the lines, no arrow runs behind a part or along another one, each word stands by its own arrow, and at 1,440 by 900 the words are 11 px or more
   - and words alone over all the rest are its title: as wide as the drawing, 720 px at most, so a short one stays on one line, and a tidy leaves it so; in a column it is as wide as the parts it stands with
-  - and a line that can't be read, words too many for a part, or a name that exists is refused by its line or its part, and nothing is saved
+  - and a line that can't be read, words too many for a part, a title of a section past 360 px, a word on an arrow past 160 px, or a name that exists is refused by its line or its part, with the limit, and nothing is saved; a path on an arrow goes on in the next line after a slash
+  - and an empty section, however it was made, has room for its first box: one too small grows round it
   - decision: it draws once; from then on the canvas is the only truth and changes by single edits (clio, 2026-12-23)
 - ✅ what reads badly is named
   - when an agent runs `vellum canvas <name> check`
@@ -413,7 +414,8 @@
   - and with some or all of nine levels open and all in sight on 1,440 by 900, each title of the top view is 11 px or more: what stands beside the open ones is drawn larger for it, and has its own size back once they are closed
   - and Enter on a comment of a level's own title answers it and opens nothing, and his view stands still, after an agent's next edit too
   - and a dig while a board of the drawing is awake leaves that board where it was, once he lets it go
-  - and `picture` shows the levels closed, `picture <level>` that one open; `check` looks at them closed and open; in a drawing with levels a place on another part is refused, a part that leaves a level with no place gets a free one, and a level that stops being one moves what stands beside it aside
+  - and `picture` shows the levels closed, `picture <level>` that one open; `check` looks at them closed and open; in a drawing with levels a place on another part is refused, a part that leaves a level with no place gets a free one, and a level that stops being one moves what stands beside it aside, but never what a hand put there: then it is refused, «s1 needs the room where b5 stands», and so is an undo that would do it, till that part is moved or free
+  - and a dig is judged as a new drawing is: what `draw` refuses is refused with the same words, and nothing is saved; a fault that stood there before stops nothing
   - decision: the file has the closed places alone, so opening writes nothing (clio, 2026-12-23)
 - ✅ a part says more once he picks it
   - makes: `about name: its words` in a parts file, or `--about` of a single edit
@@ -426,7 +428,7 @@
   - given parts added, reworded and moved by single edits
   - when an agent runs `vellum canvas <name> tidy`, for all of it or one section
   - then it is laid out anew in the order it is read now, every id, word, arrow, link and comment stays, and a pinned part stays where it was put; of his the answer says «dima placed 6 parts, they stay»
-  - and one `undo` gives every old place back, and words changed since stay, unless a part the tidy moved was moved or deleted since; two pinned parts on each other are named and nothing changes
+  - and one `undo` gives every old place back, and words changed since stay, unless a part the tidy moved was moved or deleted since; two pinned parts on each other are named and nothing changes, with the part that has the pin, «free b12 in s1», and that one free the same tidy is done; an arrow whose end is gone stops nothing, stays as it is and is named
   - decision: a place given by hand is never overruled, `free` takes the pin off, and so does a move that names only a section, since that place was for the old one (dima's `decided` in the ticket)
 - ✅ an agent sees what dima sees
   - makes: a png, its path the one thing printed
@@ -527,7 +529,7 @@
   - given a board part `<job>/<file>`
   - then vellum says which board it is, or why there is none: no such job, no such board, a job with no folder of its own for its boards; and it writes nothing in the job
   - given it is drawn, added with no size, given another board, or tidied
-  - then the part has its page's own shape under its title, within 320 by 480, whatever stands beside it; one whose board is away keeps the shape it had
+  - then the part has its page's own shape under its title, all lines of it, within 320 by 480, whatever stands beside it; one whose board is away keeps the shape it had
   - and it goes by its name until its picture is there, and then shows it whole, light or dark as he looks
   - and a picture an agent takes of the drawing has the boards' pictures in it, also when nobody has opened it yet
   - given a board that is awake and whose script is hostile

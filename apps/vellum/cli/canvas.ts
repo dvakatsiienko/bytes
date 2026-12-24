@@ -639,7 +639,7 @@ const edit = async (name: string, verb: string, asked: Asked) => {
             ? `nothing is pinned in ${ what }`
             : verb === 'dig'
               ? `${ what } holds all of it already`
-              : `${ what } is tidy already${ his }`,
+              : `${ what } is tidy already${ verb === 'tidy' && parts ? faultsNear(before, parts, asked.part as string | undefined) : '' }${ his }`,
         );
 
         return landed;

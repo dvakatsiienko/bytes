@@ -130,6 +130,12 @@ it('keeps an arrow whose end is missing through every other edit', () => {
     set:  { text: 'new' },
   });
   expect(next.canvas.get('a1')).toEqual({ from: 'b1', to: 'b9' });
+  const { canvas: tidy, changes } = edit(
+    drawn(box('b1'), box('b2'), arrow('a1', 'b1', 'b9')),
+    { does: 'tidy' },
+  );
+  expect(changes.length).toBeGreaterThan(0);
+  expect(tidy.get('a1')).toEqual({ from: 'b1', to: 'b9' });
 });
 
 it('keeps a part where it is on the screen when it goes into another section', () => {
@@ -277,6 +283,23 @@ it('changes nothing when two parts a hand placed lie on each other, until one is
   );
   const { canvas: free } = edit(canvas, { does: 'free' });
   expect(faultsOf(edit(free, { does: 'tidy' }).canvas)).toEqual([]);
+
+  // a section stays for what is pinned in it: that one is named, and free it lets the same tidy pass
+  const { canvas: put } = edit(untidy(), {
+    does: 'move',
+    at:   [ 40, 60 ],
+    part: 'b4',
+  });
+  const corner = placeOf(put, 's1');
+  const { canvas: under } = edit(put, { does: 'move', at: corner, part: 'b2' });
+  expect(() => edit(under, { does: 'tidy' })).toThrow(
+    'move one of them, or free b2, or b4 in s1',
+  );
+
+  for (const part of [ 'b2', 'b4' ]) {
+    const { canvas: freed } = edit(under, { does: 'free', part });
+    expect(faultsOf(edit(freed, { does: 'tidy' }).canvas)).toEqual([]);
+  }
 });
 
 it('takes a drawing for a renamed one by its words, never by the arrows that every drawing has', () => {

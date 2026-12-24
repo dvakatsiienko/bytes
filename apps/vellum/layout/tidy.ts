@@ -3,6 +3,8 @@ import type { CanvasPart, Placed } from '../wire/index.ts';
 import { inBestGaps } from './best-gaps.ts';
 import { sayFault } from './check.ts';
 import type { Fault } from './check.ts';
+import { insides, pinsOf, wayOut } from './kept.ts';
+import type { Named } from './kept.ts';
 import { faultsSeen } from './levels.ts';
 import {
   closedSize,
@@ -34,9 +36,12 @@ export const tidyParts = (
   parts: Parts,
   section?: string,
   shapes: Shapes = new Map(),
-  added: Added = new Map(),
+  dug?: Dug,
 ): Tidied => {
-  const made = tidied(parts, section, shapes, added);
+  const added = dug?.added ?? new Map<string, Order>();
+  const tidiedWith = (lanes: Added) =>
+    tidied(parts, section, shapes, dug && { ...dug, added: lanes });
+  const made = tidiedWith(added);
   if (added.size === 0 || parts.size > MANY_PARTS) return made;
   const isRead = (one: Tidied, [ id, late ]: readonly [string, Order]) =>
     'canvas' in one &&
@@ -68,7 +73,7 @@ export const tidyParts = (
       return { flow: 'down', rows: [ all.slice(0, half), all.slice(half) ] };
     }),
   ]) {
-    const other = tidied(parts, section, shapes, lanes);
+    const other = tidiedWith(lanes);
     if (isAsWritten(other)) return other;
   }
 
@@ -79,9 +84,9 @@ const tidied = (
   parts: Parts,
   section: string | undefined,
   shapes: Shapes,
-  added: Added,
+  dug: Dug | undefined,
 ): Tidied => {
-  let made = tidyOnce(parts, section, shapes, added);
+  let made = tidyOnce(parts, section, shapes, dug);
 
   // the new places may read in another order now, round a pinned part above all: a second tidy finds nothing left to do
   for (let again = 0; again < AGAIN && 'canvas' in made; again += 1) {
@@ -119,10 +124,11 @@ const tidyOnce = (
   parts: Parts,
   section: string | undefined,
   shapes: Shapes,
-  added: Added = new Map(),
+  dug?: Dug,
 ): Tidied => {
   const inside = insides(parts);
-  const isKept = keptOf(parts, inside);
+  const pins = pinsOf(parts, inside);
+  const isKept = (id: string) => pins(id).length > 0;
   const wrong: string[] = [];
   const kept = new Set<string>();
 
@@ -155,6 +161,8 @@ const tidyOnce = (
       return { id, isShaped: isAway || isThere, size: part.size };
     const sized = sizeFor(kind, part, shapes);
     if ('lines' in sized) {
+      // too long before the dig, and nothing it said
+      if (dug && !dug.isSaid(id)) return { id, size: part.size };
       wrong.push(tooLong(id, kind, sized.lines));
 
       return { id, size: part.size };
@@ -180,7 +188,7 @@ const tidyOnce = (
   const groupOf = (outer?: string): Group => {
     const own = inside.get(outer) ?? [];
     const free = new Map(own.filter(([ id ]) => !isKept(id)));
-    const late = outer === undefined ? undefined : added.get(outer);
+    const late = outer === undefined ? undefined : dug?.added.get(outer);
     const lateIds = new Set(late?.rows.flat());
     const { flow, rows } = joined(
       readOrder([ ...free ].filter(([ id ]) => !lateIds.has(id)).map(spotOf)),
@@ -213,8 +221,12 @@ const tidyOnce = (
     at = parts.get(at.in);
   // what reads badly elsewhere is no reason to leave this section as it is
   const before = new Set(
-    section === undefined ? [] : faultsSeen(parts).map((one) => sayFault(one)),
+    dug || section === undefined
+      ? []
+      : faultsSeen(parts).map((one) => sayFault(one)),
   );
+  const wasThere = (one: Fault) =>
+    dug ? dug.isOld(one) : before.has(sayFault(one));
   /** an arrow has no place of its own: it is laid out anew when both its ends are, and one of them can move */
   const isLaid = (id: string, places: ReadonlyMap<string, unknown>) => {
     const part = parts.get(id);
@@ -225,7 +237,9 @@ const tidyOnce = (
           !(kept.has(part.from) && kept.has(part.to))
       : places.has(id);
   };
-  const isStuck = (one: Fault) => one.parts.every((id) => kept.has(id));
+  const isStuck = (one: Fault) =>
+    one.parts.every((id) => kept.has(id)) &&
+    one.parts.some((id) => pins(id).length > 0);
   const laid = inBestGaps(
     (gap) => {
       const places = placeParts(group, gap, depth);
@@ -243,44 +257,41 @@ const tidyOnce = (
     {
       // wider gaps move nothing that a hand put there
       isHopeless: (faults) => faults.some(isStuck),
+      isOld:      (one) => dug?.isOld(one) === true,
       isOurs:     (one, { places }) =>
-        !before.has(sayFault(one)) ||
-        one.parts.some((id) => isLaid(id, places)),
+        !wasThere(one) || one.parts.some((id) => isLaid(id, places)),
     },
   );
   if ('laid' in laid) return { canvas: laid.laid.canvas };
   const stuck = laid.faults.filter(isStuck);
+  const say = (one: Fault) => sayFault(one, dug?.called);
 
   return {
     refused:
       stuck.length > 0
-        ? `${ stuck.map((one) => sayFault(one)).join('; ') }, and what a hand put in its place stays there: move it, or free it`
-        : `${ section === undefined ? "it can't be laid out well" : `${ section } alone can't be laid out well, so tidy the whole canvas` }: ${ laid.faults.map((one) => sayFault(one)).join('; ') }`,
+        ? stuck
+            .map((one) => `${ say(one) }, and ${ wayOut(parts, one.parts) }`)
+            .join('; ')
+        : `${ whatOf(section, dug) }: ${ laid.faults.map(say).join('; ') }`,
   };
 };
 
-/** which parts stay where they are: a section that moved would take a pinned part with it */
-const keptOf = (parts: Parts, inside: Inside) => {
-  const isKept = (id: string): boolean => {
-    const part = parts.get(id);
+const whatOf = (section: string | undefined, dug: Dug | undefined) => {
+  if (section === undefined) return "it can't be laid out well";
 
-    return (
-      (isPlaced(part) && part.pin === true) ||
-      (inside.get(id) ?? []).some(([ one ]) => isKept(one))
-    );
-  };
-
-  return isKept;
+  return dug
+    ? `${ section } can't be laid out well`
+    : `${ section } alone can't be laid out well, so tidy the whole canvas`;
 };
 
 /** the parts of a section in the order they are read in, but for the ones a hand put there and these */
 const orderIn = (parts: Parts, section: string, but = new Set<string>()) => {
   const inside = insides(parts);
-  const isKept = keptOf(parts, inside);
+  const pins = pinsOf(parts, inside);
 
   return readOrder(
     (inside.get(section) ?? [])
-      .filter(([ id ]) => !isKept(id) && !but.has(id))
+      .filter(([ id ]) => pins(id).length === 0 && !but.has(id))
       .map(spotOf),
   ).rows.flat();
 };
@@ -419,20 +430,6 @@ export const spotFor = (
 export const tooLong = (name: string, kind: string, lines: number) =>
   `the words of ${ name } take ${ lines } lines, and a ${ kind } holds ${ MOST_LINES }: say less, or make it a text`;
 
-/** what sits in each section, and in none */
-const insides = (parts: Parts) => {
-  const inside: Inside = new Map();
-
-  for (const [ id, part ] of parts) {
-    if (!isPlaced(part)) continue;
-    const own = inside.get(part.in);
-    if (own) own.push([ id, part ]);
-    else inside.set(part.in, [[ id, part ]]);
-  }
-
-  return inside;
-};
-
 /** where a part stands, for the order it is read in */
 export const spotOf = ([ id, { at, size }]: Named) => ({
   h:         size[ 1 ],
@@ -443,10 +440,19 @@ export const spotOf = ([ id, { at, size }]: Named) => ({
   y:         at[ 1 ],
 });
 
-type Named = readonly [id: string, part: Placed];
 type Parts = ReadonlyMap<string, CanvasPart>;
-type Inside = Map<string | undefined, Named[]>;
 /** what is new in a section, by the section: its places say nothing yet */
 type Added = ReadonlyMap<string, Order>;
+
+/** what a dig put into a level before it is laid out, and how that is judged */
+interface Dug {
+  added:  Added;
+  /** the name its writer gave a part that has no other yet */
+  called: (id: string) => string;
+  /** it read badly before, and not by what this dig says */
+  isOld:  (fault: Fault) => boolean;
+  /** the dig gives it its words */
+  isSaid: (id: string) => boolean;
+}
 
 export type Tidied = { canvas: Parts } | { refused: string };

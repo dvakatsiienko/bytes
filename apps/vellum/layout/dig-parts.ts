@@ -2,6 +2,7 @@ import { isArrow, isLevel, isPlaced, kindOf } from '../wire/index.ts';
 import type { CanvasPart } from '../wire/index.ts';
 import { inBestGaps } from './best-gaps.ts';
 import { sayFault } from './check.ts';
+import type { Fault } from './check.ts';
 import { fieldsOf, isId, numbered, sayFull } from './draw-parts.ts';
 import type { Highest, Numbered } from './draw-parts.ts';
 import { faultsSeen, insideOf } from './levels.ts';
@@ -33,7 +34,13 @@ export const digParts = (
   const file = readPartsFile(text, true);
   if ('refused' in file) return file;
   const own = new Set(insideOf(canvas, level));
-  const made = numbered(file, highest, shapes, level, own);
+  const made = numbered(
+    file,
+    highest,
+    shapes,
+    level,
+    new Map([ ...own ].map((id) => [ id, textIn(canvas, id) ?? '' ])),
+  );
   if (made.refused !== undefined) return { refused: made.refused };
   const { arrows, called, group, ids, items, partsAt } = made;
   const gone = new Set(
@@ -77,6 +84,14 @@ export const digParts = (
       next.delete(id);
 
   let isLaid = gone.size > 0;
+  const sizeWith = ({ id, kind }: Numbered, size: Pair): Pair => {
+    const [ w, h ] = sizesIn(group).get(id) ?? size;
+
+    // what it holds is there still
+    return kind === 'section'
+      ? [ Math.max(w, size[ 0 ]), Math.max(h, size[ 1 ]) ]
+      : [ w, h ];
+  };
   const abouts = new Map(file.abouts.map((one) => [ one.name, one.text ]));
 
   for (const [ name, description ] of abouts) {
@@ -95,12 +110,12 @@ export const digParts = (
       ...(section === undefined ? {} : { in: section }),
       ...(pin ? { pin } : {}),
     };
-    const isCut = item.kind !== 'section' && isCutAt(item.kind, said, size);
+    const isCut = isCutAt(item.kind, said, size);
     isLaid ||= isCut;
     next.set(item.id, {
       ...said,
       at,
-      size: isCut ? (sizesIn(group).get(item.id) ?? size) : size,
+      size: isCut ? sizeWith(item, size) : size,
     });
   }
 
@@ -120,11 +135,11 @@ export const digParts = (
   const isNew = items.some(({ id }) => !own.has(id));
   const isEmpty = [ ...own ].every((id) => gone.has(id));
   const before = new Set(faultsSeen(canvas).map((one) => sayFault(one)));
-  const isOurs = (one: Parameters<typeof sayFault>[ 0 ]) =>
-    !before.has(sayFault(one));
-  const refusedBy = (faults: Parameters<typeof sayFault>[ 0 ][]) => ({
-    refused: `${ level } can't be laid out well: ${ faults.map((one) => sayFault(one, called)).join('; ') }`,
-  });
+  const isSaid = (id: string) => textIn(next, id) !== textIn(canvas, id);
+  // words that are too long are this dig's when it said them
+  const isOld = (one: Fault) =>
+    before.has(sayFault(one)) &&
+    !(one.is.startsWith('word') && isSaid(one.parts[ 0 ] ?? ''));
 
   /** the new parts from this corner of the level on */
   const withNew = (gap: Pair, corner: Pair) => {
@@ -147,11 +162,14 @@ export const digParts = (
   if (isNew && isEmpty) {
     const best = inBestGaps(
       (gap) => ({ canvas: withNew(gap, [ MARGIN, TITLE ]) }),
-      { isOurs },
+      { isOurs: (one) => !isOld(one) },
     );
-    if ('faults' in best) return refusedBy(best.faults);
+    if ('faults' in best)
+      return {
+        refused: `${ level } can't be laid out well: ${ best.faults.map((one) => sayFault(one, called)).join('; ') }`,
+      };
     laid = best.laid.canvas;
-  } else if (isNew || isLaid) {
+  } else if (isNew || isLaid || faultsSeen(next).some((one) => !isOld(one))) {
     const under = Math.max(
       TITLE,
       ...[ ...next.values() ].flatMap((part) =>
@@ -174,7 +192,12 @@ export const digParts = (
         size,
       } as CanvasPart);
     }
-    const tidied = tidyParts(rough, level, shapes, rowsIn(level, group, own));
+    const tidied = tidyParts(rough, level, shapes, {
+      added: rowsIn(level, group, own),
+      called,
+      isOld,
+      isSaid,
+    });
     if ('refused' in tidied) return tidied;
     laid = tidied.canvas;
   }
@@ -236,6 +259,8 @@ const rowsIn = (
       .flatMap(({ id, inner }) => (inner ? [ ...rowsIn(id, inner, known) ] : [])),
   ]);
 };
+
+const textIn = (parts: Parts, id: string) => parts.get(id)?.text;
 
 const sizesIn = ({ rows }: Group): ReadonlyMap<string, Pair> =>
   new Map(

@@ -3,7 +3,13 @@ import type { CanvasPart, Kind } from '../wire/index.ts';
 import { inBestGaps } from './best-gaps.ts';
 import { sayFault } from './check.ts';
 import { MOST_PARTS, tooFull } from './levels.ts';
-import { closedSize, overAll, sizeFor, titleSize } from './part-size.ts';
+import {
+  closedSize,
+  overAll,
+  sizeFor,
+  titleSize,
+  titleTooLong,
+} from './part-size.ts';
 import type { Shapes } from './part-size.ts';
 import { readPartsFile } from './parts-file.ts';
 import type { Item, PartsFile, Tree } from './parts-file.ts';
@@ -38,13 +44,13 @@ export const drawParts = (
   return full === undefined ? { canvas, ids } : { refused: full };
 };
 
-/** the parts of a file with their ids and sizes and no place yet. `known` are the names that mean a part which is there already */
+/** the parts of a file with their ids and sizes and no place yet. `known` are the names that mean a part which is there already, with its words */
 export const numbered = (
   file: PartsFile,
   highest: Highest,
   shapes: Shapes,
   into?: string,
-  known: ReadonlySet<string> = new Set(),
+  known: ReadonlyMap<string, string> = new Map(),
 ) => {
   const ids = new Map<string, string>();
   const items: Numbered[] = [];
@@ -58,6 +64,12 @@ export const numbered = (
 
   const sizeOf = (item: Item): Pair => {
     const { inner, isLevel, kind, name, text: words } = item;
+    // one that stands there so already stays
+    const long =
+      kind === 'section' && known.get(name) !== words
+        ? titleTooLong(name, words)
+        : undefined;
+    if (long !== undefined) wrong.push(`line ${ item.index + 1 }: ${ long }`);
     if (isLevel) return closedSize(words);
     if (kind === 'section' || inner) return titleSize(words);
     const sized = sizeFor(kind, item, shapes);

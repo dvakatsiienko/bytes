@@ -17,19 +17,26 @@ export const widthOf = (words: string, face: Face) =>
 /** how many lines words take in a room so wide, the way a browser fills them; a word wider than the room is broken in it */
 export const linesOf = (words: Lines, wide: number): Filled => {
   const byWords = fill(words, wide, SPACES);
-  const byParts = fill(words, wide, ANY_MARK);
+  const byPaths = byWords.isBroken ? fill(words, wide, SLASHES) : byWords;
+  const all = [ byWords, byPaths, fill(words, wide, ANY_MARK) ];
 
   return {
     isBroken: byWords.isBroken,
-    lines:    Math.max(byWords.lines, byParts.lines),
-    widest:   Math.max(byWords.widest, byParts.widest),
+    isTorn:   byPaths.isBroken,
+    lines:    Math.max(...all.map(({ lines }) => lines)),
+    widest:   Math.max(...all.map(({ widest }) => widest)),
   };
 };
 /** a browser may also end a line after a mark, like `-` or `/`; with a word wider than the room that can cost one more */
 const SPACES = / +/u;
+/** a browser ends no line after a slash by itself, so the page tells it of each of these */
+export const afterSlashes = (text: string) =>
+  text.split(/(?<=[^\s/]\/)(?=[^\s/])/u);
+/** where a line of an arrow's words ends: there, and after a hyphen */
+const SLASHES = /(?<=[^ /]\/)(?=[^ /])|(?<=[\p{L}\p{N}]-)(?=\p{L})| +/u;
 const ANY_MARK = /(?<=[^\p{L}\p{N}\p{M} ])(?=[^ ])| +/u;
 
-const fill = (words: Lines, wide: number, breaks: RegExp): Filled => {
+const fill = (words: Lines, wide: number, breaks: RegExp): Row => {
   let lines = 0;
   let widest = 0;
   let isBroken = false;
@@ -127,7 +134,12 @@ const TABLES = {
 export type Face = keyof typeof FACES;
 export type Lines = readonly { face: Face; text: string }[];
 
-interface Filled {
+interface Filled extends Row {
+  /** a word stands on two lines, and not as a path does, which ends one after a slash */
+  isTorn: boolean;
+}
+
+interface Row {
   /** a word stands on two lines */
   isBroken: boolean;
   lines:    number;

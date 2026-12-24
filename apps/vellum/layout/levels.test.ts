@@ -435,6 +435,35 @@ it('lays nothing on another when a part leaves a level, or a level stops being o
   expect(
     crowd(edited({ does: 'change', part: 's1', set: { level: null } })),
   ).toEqual([]);
+  // a hand put one beside the tile: its place wins, and with the pin off the same edit is done
+  const plain = { does: 'change', part: 's1', set: { level: null } };
+  const tile = canvas.get('s1');
+  if (!isPlaced(tile)) throw new Error('no s1');
+  const beside: [number, number] = [ tile.at[ 0 ] + tile.size[ 0 ] + 40, tile.at[ 1 ] ];
+  const [ , far ] = tile.at;
+
+  for (const [ at, isIn ] of [
+    [ beside, true ],
+    // so far off that nothing comes there, it stands still and stops nothing
+    [ [ 9_000, far ] as [number, number], false ],
+  ] as const) {
+    const held = new Map(canvas).set('b99', {
+      at,
+      pin:  true,
+      size: [ 120, 52 ],
+      text: 'his',
+    });
+    const made = applyEdit(held, { id: 'p', ...plain } as NewWork, highest);
+    if (isIn)
+      expect(made).toEqual({
+        refused:
+          's1 needs the room where b99 stands, and what a hand put in its place stays there: move b99, or free it',
+      });
+    else
+      expect('canvas' in made && made.canvas.get('b99')).toEqual(
+        held.get('b99'),
+      );
+  }
   // into one from beside it, where the kept place would be outside of it
   const inside = edited({
     by:   'dima',
@@ -627,6 +656,111 @@ it('goes on in the column it began beside a drawing wider than one row may be', 
     if (isPlaced(part)) at.push(part.at[ 0 ]);
   }
   expect(new Set(at).size).toBe(1);
+});
+
+const LONG = 'w'.repeat(40);
+
+it('judges a dig as it does a new drawing, and by nothing that stood there before', () => {
+  const canvas = nested();
+  const [ one = '', two = '' ] = [ ...canvas ].flatMap(([ id, part ]) =>
+    isPlaced(part) && part.in === 's1' && id.startsWith('b') ? [ id ] : [],
+  );
+  const cut = {
+    refused: expect.stringMatching(/^s1 can't be laid out well: .+/u) as string,
+  };
+  // arrows alone, in it and out of it
+  expect(dig(canvas, 's1', `${ one } -> ${ two }: ${ LONG }`)).toMatchObject(cut);
+  expect(dig(canvas, 's1', `${ one } -> b1: ${ LONG }`)).toMatchObject(cut);
+
+  // that same arrow, there before: a dig beside it goes in, and one that says it anew does not
+  const old = new Map(canvas).set('a99', { from: one, text: LONG, to: 'b1' });
+  const more = dug(old, 's1', 'box more').canvas;
+  expect([ more.size, more.get('a99') ]).toEqual([ old.size + 1, old.get('a99') ]);
+  expect(dig(old, 's1', `${ one } -> b1: ${ LONG }x`)).toMatchObject(cut);
+
+  // a box whose words a hand made too long stays as it is
+  const tall = old.get(two);
+  if (!isPlaced(tall)) throw new Error('no box');
+  const full = new Map(old).set(two, { ...tall, text: 'a\n'.repeat(8) });
+  expect(dug(full, 's1', 'box more').canvas.get(two)).toMatchObject({
+    size: tall.size,
+  });
+});
+
+it('makes a section wider for a longer title that a dig gives it', () => {
+  const title = 'a title that is a good deal longer than it was';
+  const made = dug(nested(), 's1', `section s12: ${ title }`).canvas;
+  expect(made.get('s12')).toMatchObject({ text: title });
+  expect(faultsSeen(made)).toEqual([]);
+});
+
+it('refuses a title too long for its section with the limit, and leaves one that stands so', () => {
+  const long = 'how the store keeps every word he writes and gives it back';
+  const why = { refused: expect.stringContaining('one holds 360') as string };
+  expect(drawParts(`level l: ${ long }`)).toMatchObject(why);
+  const canvas = new Map(nested());
+  const change = (part: string, set: object) =>
+    applyEdit(
+      canvas,
+      { by: 'clio', does: 'change', id: 'c', part, set } as NewWork,
+      highest,
+    );
+  expect(change('s2', { text: long })).toMatchObject(why);
+  expect(dig(canvas, 's1', `section s12: ${ long }`)).toMatchObject(why);
+  expect(
+    applyEdit(
+      canvas,
+      { does: 'add', id: 'a', kind: 'section', part: { text: long } },
+      highest,
+    ),
+  ).toMatchObject(why);
+
+  const inner = canvas.get('s12');
+  const tile = canvas.get('s2');
+  if (!isPlaced(inner) || !isPlaced(tile)) throw new Error('no section');
+  canvas.set('s12', { ...inner, text: long });
+  canvas.set('s2', { ...tile, text: long });
+  expect(change('s2', { description: 'more' })).toMatchObject({ part: 's2' });
+  expect(change('s2', { level: null })).toMatchObject({ part: 's2' });
+  expect(
+    dug(canvas, 's1', `section s12: ${ long }\n  box more`).canvas.get('s12'),
+  ).toMatchObject({ text: long });
+});
+
+it.each([
+  [ 'by a parts file', () => drawn('section s: later\nbox one') ],
+  [
+    'by a tidy',
+    () => {
+      const small = new Map(drawn('section s: later\nbox one'));
+      small.set('s1', { at: [ 0, 0 ], size: [ 60, 40 ], text: 'later' });
+      const made = applyEdit(small, { does: 'tidy', id: 't' }, highest);
+      if ('refused' in made) throw new Error(made.refused);
+
+      return made.canvas;
+    },
+  ],
+  [
+    'by a hand, smaller than any part, with one beside it',
+    () =>
+      new Map<string, CanvasPart>([
+        [ 's1', { at: [ 0, 0 ], pin: true, size: [ 60, 40 ], text: 'later' }],
+        [ 'b1', { at: [ 80, 0 ], size: [ 120, 52 ], text: 'one' }],
+      ]),
+  ],
+])('has room for the first box of an empty section made %s', (_how, make) => {
+  for (const text of [ 'a', 'some words that fill a few lines, '.repeat(6) ]) {
+    const canvas = make();
+    const made = applyEdit(
+      canvas,
+      { does: 'add', id: 'a', kind: 'box', part: { in: 's1', text } },
+      highest,
+    );
+    if ('refused' in made) throw new Error(made.refused);
+    expect(faultsOf(made.canvas)).toEqual([]);
+    const back = applyUndo(made.canvas, made.part, made.changes);
+    expect('canvas' in back && back.canvas).toEqual(canvas);
+  }
 });
 
 it('digs into a level while the top view holds too much already', () => {

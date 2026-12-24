@@ -346,6 +346,14 @@ it('makes room when a level is a plain section again and holds more than before,
     draw: 'box one: first\nbox two: second\nbox three: third\none -> two\ntwo -> three',
     part: 's2',
   });
+  // a place given by hand is never overruled, so it takes back nothing till that part is free
+  const held = now();
+  expect(await by('dima', undo)).toMatchObject({
+    is:  'refused',
+    why: expect.stringContaining('move b2, or free it') as string,
+  });
+  expect(now()).toBe(held);
+  await by('clio', { does: 'free', part: 'b2' });
   const filled = canvas();
   const seen = mark('b2').saw;
   expect(await by('dima', undo)).toMatchObject({ is: 'saved', part: 's2' });
@@ -401,7 +409,9 @@ it('makes no room for what lay on a section before it was a level', async () => 
 it('makes room for what came beside the small tile meanwhile', async () => {
   await by('dima', { does: 'change', part: 's2', set: { level: true } });
   await by('clio', { at: [ 280, 300 ], does: 'move', part: 'b2' });
-  await by('dima', undo);
+  expect(await by('dima', undo)).toMatchObject({ is: 'refused' });
+  await by('clio', { does: 'free', part: 'b2' });
+  expect(await by('dima', undo)).toMatchObject({ is: 'saved' });
   expect(placeOf(canvas(), 'b2')[ 0 ]).toBeGreaterThan(sizeOf('s2')[ 0 ]);
 });
 

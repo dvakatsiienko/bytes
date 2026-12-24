@@ -244,13 +244,14 @@ export const createCanvasStore = ({
         ('edit' in made && heldFrom(canvas, asked, made.edit.changes)) || made
       );
     const isNamed = 'edit' in asked && asked.edit !== undefined;
+    const isLeft = isNamed || ('isInWay' in made && made.isInWay === true);
 
     return {
-      // named by its writer it is no step back, and the next one means what it meant before
-      ...(isNamed
+      // named by its writer it is no step back, and the next one means what it meant before; so it does where a part is in its way
+      ...(isLeft
         ? {}
         : { meant: { asked, changes: [], drawing, part, undoes: undone.id } }),
-      refused: `the ${ undone.does } of edit ${ undone.id } can't be taken back: ${ made.refused }${ isNamed ? '' : `. the next ${ asked.does } goes past it` }`,
+      refused: `the ${ undone.does } of edit ${ undone.id } can't be taken back: ${ made.refused }${ isLeft ? '' : `. the next ${ asked.does } goes past it` }`,
     };
   };
 

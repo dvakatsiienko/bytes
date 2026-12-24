@@ -16,6 +16,8 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { faultsOf, sizeFor } from '../../../../layout/index.ts';
+import { textOf } from '../../../../server/canvas/canvas-file.ts';
 import { serveCanvas } from './canvas-server.mjs';
 import { drive } from './drive.mjs';
 
@@ -66,14 +68,14 @@ writeFileSync(join(takes, 'shared.css'), 'p{color:red}');
 
 for (const [ file, [ , , text ]] of Object.entries(boards))
   writeFileSync(join(takes, file), text);
+writeFileSync(join(takes, 'low.dc.html'), page('low'));
 writeFileSync(
   join(takes, 'canvas.json'),
   JSON.stringify({
     boards: Object.fromEntries(
-      Object.entries(boards).map(([ file, [ w, h ]]) => [
-        file,
-        { h, w, x: 0, y: 0 },
-      ]),
+      Object.entries({ ...boards, 'low.dc.html': [ 1440, 420 ] }).map(
+        ([ file, [ w, h ]]) => [ file, { h, w, x: 0, y: 0 }],
+      ),
     ),
   }),
 );
@@ -276,6 +278,62 @@ try {
       there.pictures.filter((off) => off < 0.03).length >= 8,
     atFirst,
     there,
+  );
+
+  // on a low wide page a title takes its lines from the picture, and the command says of each size what the page shows
+  const shape = [ 1440, 420 ];
+  const texts = [
+    'the overview of every round he answered this week',
+    'the overview of every round he answered this week, with all that he took back since then and the words he gave for it',
+  ].map((text) => ({ board: 'own/low.dc.html', text }));
+  const parts = new Map();
+
+  for (const [ row, part ] of texts.entries()) {
+    const { size } = sizeFor('board', part, new Map([[ part.board, shape ]]));
+
+    for (const [ column, high ] of [ size[ 1 ], 100, 80, 60 ].entries())
+      parts.set(`d${ parts.size + 1 }`, {
+        at:   [ column * 360, row * 260 ],
+        size: [ size[ 0 ], high ],
+        ...part,
+      });
+  }
+  writeFileSync(join(root, 'frame/vellum/titles.canvas.json'), textOf(parts));
+  ab('open', `http://localhost:${ port }/canvas/titles`);
+  const titles = () =>
+    js(() =>
+      [ ...document.querySelectorAll('.react-flow__node-board') ].map((node) => {
+        const words = node.querySelector('[data-words]');
+        const image = node.querySelector('img');
+
+        return {
+          id:    node.dataset.id,
+          isCut: words.scrollHeight > words.clientHeight + 1,
+          lines: Math.round(words.scrollHeight / 20),
+          strip: image?.naturalWidth > 0 ? image.offsetHeight : 0,
+        };
+      }),
+    );
+  const shown = await until(
+    titles,
+    (all) => all.filter(({ strip }) => strip > 0).length >= 3,
+    30_000,
+  );
+  const cut = new Set(
+    faultsOf(parts)
+      .filter(({ is }) => is === 'words cut')
+      .map((one) => one.parts[ 0 ]),
+  );
+  check(
+    `titles of ${ shown[ 0 ]?.lines } and ${ shown[ 4 ]?.lines } lines on a page of 1,440 by 420 stand whole over it, and in lower parts the page cuts the ${ cut.size } the command names`,
+    shown.length === 8 &&
+      [ 0, 4 ].every((at) => !shown[ at ].isCut && shown[ at ].strip > 80) &&
+      shown[ 0 ].lines === 2 &&
+      shown[ 4 ].lines === 3 &&
+      cut.size > 0 &&
+      shown.every(({ id, isCut }) => isCut === cut.has(id)),
+    shown,
+    [ ...cut ],
   );
   ab('close');
   await rest(2500);

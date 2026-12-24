@@ -2,10 +2,11 @@ import { isArrow, isLevel, isPlaced, kindOf } from '../wire/index.ts';
 import type { Arrow, CanvasPart, Placed } from '../wire/index.ts';
 import { faultsOf, sayFault } from './check.ts';
 import type { Fault } from './check.ts';
+import { insides, pinsOf, wayOut } from './kept.ts';
 import { LETTERS, SIGN, titleSize } from './part-size.ts';
 import { MARGIN, onGrid } from './place-parts.ts';
 import type { Pair } from './place-parts.ts';
-import { routesOf } from './routes.ts';
+import { isOn, routesOf } from './routes.ts';
 
 /**
  * A level is a section that opens and closes. The file holds the closed places alone, and what sits in a level stands in it as it
@@ -526,37 +527,66 @@ export const openSize = (parts: Parts, id: string, title: string): Pair => {
   ];
 };
 
-/** what else changes in the file once a section is that large there: what stands beside it moves aside, up to the level around it */
-export const besideGrown = (parts: Parts, id: string, size: Pair) => {
-  const held = heldBy(parts);
+/** what else changes in the file once a section is that large there: what stands beside it moves aside, up to the level around it, and what a hand put there never does */
+export const besideGrown = (
+  parts: Parts,
+  id: string,
+  size: Pair,
+): { moved: ReadonlyMap<string, Placed> } | { refused: string } => {
+  const held = insides(parts);
+  const pins = pinsOf(parts, held);
   const moved = new Map<string, Placed>();
   let [ grown, is ] = [ id, size ];
 
   for (;;) {
     const part = parts.get(grown);
-    if (!isPlaced(part)) return moved;
+    if (!isPlaced(part)) return { moved };
     const own = held.get(part.in) ?? [];
     const [ along, down ] = ([ 0, 1 ] as const).map((axis) =>
       stretched([{ from: part.at[ axis ], is: is[ axis ], was: part.size[ axis ] }]),
     ) as [Axis, Axis];
 
-    for (const [ one, { at, size: was }] of own)
+    const stays: string[] = [];
+
+    for (const [ one, its ] of own) {
+      const aside: Pair = [ along.to(its.at[ 0 ]), down.to(its.at[ 1 ]) ];
+      const isHeld =
+        one !== grown && aside.join() !== its.at.join() && pins(one).length > 0;
+      if (isHeld) stays.push(one);
       moved.set(
         one,
-        sameAside(
-          parts.get(one) as Placed,
-          [ along.to(at[ 0 ]), down.to(at[ 1 ]) ],
-          one === grown ? is : was,
-        ),
+        sameAside(its, isHeld ? its.at : aside, one === grown ? is : its.size),
       );
+    }
+
+    const isMet = (stay: string) =>
+      own.some(([ one, its ]) => {
+        const [ here, now ] = [ parts.get(stay), moved.get(one) ];
+
+        return (
+          one !== stay &&
+          isPlaced(here) &&
+          now !== undefined &&
+          isOn(rectOf(now), rectOf(here), 0) &&
+          // they lay on each other before
+          !isOn(rectOf(its), rectOf(here), 0)
+        );
+      });
+    const met = stays.find(isMet);
+    if (met !== undefined)
+      return {
+        refused: `${ id } needs the room where ${ met } stands, and ${ wayOut(parts, [ met ]) }`,
+      };
 
     const around = part.in === undefined ? undefined : parts.get(part.in);
     if (part.in === undefined || !isPlaced(around) || isLevel(around))
-      return moved;
+      return { moved };
     grown = part.in;
     is = [ along.to(around.size[ 0 ]), down.to(around.size[ 1 ]) ];
   }
 };
+
+const rectOf = ({ at: [ x, y ], size: [ w, h ] }: Placed) => ({ h, w, x, y });
 
 /** the parts that lie on another, however it is looked at */
 export const crowdsSeen = (parts: Parts) =>

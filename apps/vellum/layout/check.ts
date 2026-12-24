@@ -1,9 +1,9 @@
-import { isArrow, isLevel, isPlaced, kindOf } from '../wire/index.ts';
+import { isArrow, isPlaced, kindOf } from '../wire/index.ts';
 import type { CanvasPart } from '../wire/index.ts';
 import { rectsOf } from './arrows.ts';
 import type { Rect } from './arrows.ts';
 import { floorsIn, isStandingOn } from './grounds.ts';
-import { isCutAt, SIGN } from './part-size.ts';
+import { isCutAt } from './part-size.ts';
 import {
   areFork,
   edgesOf,
@@ -12,9 +12,9 @@ import {
   linesIn,
   routesOf,
   titleOf,
+  WIDEST_WORDS,
 } from './routes.ts';
 import type { Route } from './routes.ts';
-import { widthOf } from './words-width.ts';
 
 /**
  * What reads badly in a drawing, each fault by its name and its parts. The layout saves nothing while one is left; an edit
@@ -78,6 +78,7 @@ export const sayFault = ({ is, parts }: Fault, called = (id: string) => id) => {
     'over a title':       `${ one } covers the title of ${ other }`,
     'too short':          `${ one } is too short to be seen`,
     'with no end':        `${ one } ends on ${ other }, which is not there`,
+    'word too long':      `a word of ${ one } is too long: an arrow's words are at most ${ WIDEST_WORDS } px wide, some 25 letters, and go on in the next line after a space or a slash alone`,
     'words cut':          `the words of ${ one } are cut`,
     'words on another':   `the words of ${ one } stand on ${ other }`,
   }[ is ];
@@ -114,14 +115,8 @@ const crowding = (parts: Parts, one: string, other: string): Fault[] => {
 const cutWords = (parts: Parts, id: string, { h, w }: Rect): Fault[] => {
   const part = parts.get(id);
   if (!isPlaced(part)) return [];
-  const isCut =
-    kindOf(id) === 'section'
-      ? part.text.includes('\n') ||
-        widthOf(part.text, 'title') >
-          w - 2 * Math.min(16, w / 5) - (isLevel(part) ? SIGN : 0)
-      : isCutAt(kindOf(id), part, [ w, h ]);
 
-  return isCut ? [ fault('words cut', id) ] : [];
+  return isCutAt(kindOf(id), part, [ w, h ]) ? [ fault('words cut', id) ] : [];
 };
 
 const arrowFaults = (
@@ -197,7 +192,7 @@ const arrowFaults = (
         ...(isApart && pieces.reduce((sum, { h, w }) => sum + h + w, 0) < SEEN
           ? [ fault('too short', id) ]
           : []),
-        ...(words?.isBroken ? [ fault('words cut', id) ] : []),
+        ...(words?.isBroken ? [ fault('word too long', id) ] : []),
         ...[ ...new Set(words ? under(id, words) : []) ].map((one) =>
           fault('words on another', id, one),
         ),
@@ -235,6 +230,7 @@ export interface Fault {
     | 'over a title'
     | 'too short'
     | 'with no end'
+    | 'word too long'
     | 'words cut'
     | 'words on another';
   /** the one it is about first */
