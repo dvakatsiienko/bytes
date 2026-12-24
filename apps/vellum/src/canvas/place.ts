@@ -1,4 +1,4 @@
-import { levelsAround, levelsFor } from '../../layout/index.ts';
+import { levelsAround, levelsFor, readOrder } from '../../layout/index.ts';
 import type { Seen } from '../../layout/index.ts';
 import type { CanvasPart, CanvasSpot } from '../../wire/index.ts';
 import {
@@ -87,6 +87,20 @@ export const partNear = (
       return isPlaced(part) && part.in === section;
     })
     .toSorted(([ , a ], [ , b ]) => far(a) - far(b))[ 0 ]?.[ 0 ];
+};
+
+/** where Tab leads into the drawing: the outermost part that is read first, words alone after all others */
+export const partRead = (parts: Parts, rects: ReadonlyMap<string, Rect>) => {
+  const outer = [ ...rects ].flatMap(([ id, rect ]) => {
+    const part = parts.get(id);
+
+    return isPlaced(part) && part.in === undefined
+      ? [{ ...rect, id, isSection: kindOf(id) === 'section' }]
+      : [];
+  });
+  const order = outer.length > 0 ? readOrder(outer).rows.flat() : [];
+
+  return order.find((id) => kindOf(id) !== 'text') ?? order[ 0 ];
 };
 
 /** the levels that have to be open for what the path leads to; an arrow he pressed is in sight already, on the edge of a closed one */

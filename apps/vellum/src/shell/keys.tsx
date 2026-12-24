@@ -145,6 +145,10 @@ const CanvasKeys = () => {
   return (
     <>
       <dt>
+        <Kbd>tab</Kbd>
+      </dt>
+      <dd>into the drawing, once more goes past it</dd>
+      <dt>
         <ArrowKeys />
       </dt>
       <dd>pick the next part that way</dd>
@@ -157,7 +161,7 @@ const CanvasKeys = () => {
       <dt>
         <Kbd>esc</Kbd>
       </dt>
-      <dd>come back out, or stop the board</dd>
+      <dd>come back out, stop the board, or put the comments away</dd>
       <dt>
         <Kbd>x</Kbd>
       </dt>
