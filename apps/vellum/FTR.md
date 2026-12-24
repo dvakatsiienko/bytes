@@ -322,7 +322,8 @@
   - then every word is kept, no two comments share a number, and a call sent twice adds nothing
   - and two agents never answer the same one, and none answers past words of dima it has not read
   - given an element gone from its board
-  - then its comment says «moved», and finds it again when the element is back; with others there that look like it, it says «gone, or one of the 4 that look like it», one with no words «it can't be told which one it is now, look at the board» while any like it is there, with something else in its very place «gone, or has other words now», and sits on none
+  - then its comment says «moved», and finds it again when the element is back
+  - and one whose element stands there with other words says «it said ‹the old words› then, and says ‹the new ones› now»
   - decision: dima can reword a comment until an agent has read it, and take it back until one has answered it (clio, 2026-12-22)
 
 ## /canvas — a drawing an agent makes
@@ -674,9 +675,6 @@
   - then each such tag has one, no two in a file share one, nothing else in the file changed, and the command names the boards to read again
   - given a board a script wrote anew, all its numbers gone
   - then each goes back where the element surely is, by the last round's copy, and never onto another one; the rest get new ones
-  - given one block of a board written anew without its numbers
-  - then what stands beside it keeps its own, and in the block each goes back where the element surely is, with a word or more changed in the same place too; a comment there says «it said ‹the old words› then, and says ‹the new ones› now», and one on an element that is gone says so; words tell an element, whatever picture, icon or background stands in it or beside it
-  - and one with no words, a picture, an icon, a tick, keeps its comment only when it is written as it was to the letter, alone of its kind in a part that is known and beside the same words; restyled, under another file or gone to the next row the comment says «it can't be told which one it is now, look at the board», and never goes to a neighbour
   - given a block copied with its numbers
   - then the one that reads as it did last round keeps them and the other gets its own; when nobody can tell the two apart, both get new ones
   - given the designer saves a board in that very moment
