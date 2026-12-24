@@ -361,6 +361,21 @@
   - given a merge that left the file broken, empty or gone
   - when an agent sends an edit
   - then the command tries again for 10 s and lands once the file is mended; after that it says «not now», exit 4, nothing is saved, and the same edit sent later by its id lands once
+- ✅ he makes a part larger or smaller
+  - makes: one edit by dima a drag, the part pinned with its new size in the drawing's file
+  - given a box, a circle, a text, a design board or a section picked, with a mouse
+  - then it has a handle at each corner and in the middle of each side, 24 px to press at any zoom and in a narrow window; a level has none, for it is as large as its title when closed and as what it holds when open, and a finger gets none, for it moves the drawing
+  - when he drags one
+  - then that side goes with the mouse on the grid of 4 px, the other sides stay, and nothing else moves; with `⇧` it keeps its shape, a design board always does, and the lines of a text follow its width
+  - and it stops at its words, a section at its title and at what it holds, a line says so, and no word is cut
+  - and by a section's left or top what stands in it stays where he sees it, what an agent moves or adds there meanwhile too, and one `⌘Z` takes back his size alone
+  - and by keys `⌥⇧` with an arrow does it from the lower right corner by 4 px, a key that is held one edit
+- ✅ a part goes in and out of a section in his hand
+  - given he drags a part, or moves it by `⌥` and the arrows
+  - when his mouse, or by keys the middle of the part, comes over a section he sees into, or leaves the one it is in
+  - then that section is marked while he holds on, and the part sits in it once he lets go, at the place shown; on the desk it sits in none
+  - and a closed level takes nothing: a line says so, and the part goes back; by keys it passes over one
+  - and his tenth part of a level lands, and a line says how many it holds now; an agent's tenth is refused, by `add`, `change`, `move` and `dig` alike
 - ✅ an agent's edit waits while dima has the part in his hand
   - given he drags a part, by mouse or by keys
   - when an agent changes, moves or deletes that part or a section round it, or tidies or digs so that it would move

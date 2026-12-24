@@ -239,6 +239,10 @@ _Avoid_: his part, dragged
 A part in his hand, from the press to where he lets go. All else stands as he saw it till then, and no agent changes that part or a section round it.
 _Avoid_: drag (that is the mouse's alone), grab
 
+**Handle**:
+One of the eight small squares round the picked part, by which he makes it larger or smaller: four corners, four sides.
+_Avoid_: grip, knob, resizer
+
 **Landing**:
 The place a part in his hand will take once he lets go: the nearest one that lasts, also when the levels close.
 _Avoid_: drop spot, target

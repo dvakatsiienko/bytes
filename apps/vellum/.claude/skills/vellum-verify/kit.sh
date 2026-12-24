@@ -50,7 +50,7 @@
 #   hand <port>                 what dima's hand does to a drawing: every kind of part dragged and moved by keys, beside an open level, under an
 #                               agent's edits, every bad end of a drag, his words selected, a part deleted, all of it taken back, a new build in a drag, what an
 #                               edit of his leaves as it was, an agent's edit that waits while he holds the part, and every kind made larger and smaller; in
-#                               eleven parts side by side on <port> and the ten above, in throwaway repos
+#                               thirteen parts side by side on <port> and the twelve above, in throwaway repos
 #   links <port>                the links an agent gets for dima, and an open page older than the server's; its own server
 #   red-anchors                 the planted defects the skill names: is each line still in the code; no server
 #   agents <port>               a `wait` on a job and on a drawing whose server goes away before it heard of the print, and a long list with
@@ -780,6 +780,7 @@ case "${1:-}" in
     done
     timeout 170 node "${kit}/probes/canvas-after.mjs" $((port + ${#runs[@]})) & runs+=($!)
     timeout 170 node "${kit}/probes/canvas-into.mjs" $((port + ${#runs[@]})) & runs+=($!)
+    timeout 170 node "${kit}/probes/canvas-sheet.mjs" $((port + ${#runs[@]})) & runs+=($!)
     for run in "${runs[@]}"; do wait "${run}" || fails=1; done
     exit "${fails}"
     ;;
