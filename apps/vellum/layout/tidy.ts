@@ -45,19 +45,30 @@ export const tidyParts = (
     [ ...added ].every((late) => isRead(one, late));
   if (isAsWritten(made)) return made;
 
-  // three rows of two look like two columns of three: where it reads otherwise, each new one goes in a row or column of its own
-  const oneByOne = (flow: Order[ 'flow' ]): Added =>
+  /** where it reads otherwise it goes in other rows, and the good ones keep theirs */
+  const inRows = (rowsOf: (id: string, late: Order) => Order): Added =>
     new Map(
       [ ...added ].map(([ id, late ]) => [
         id,
-        isRead(made, [ id, late ])
-          ? late
-          : { flow, rows: late.rows.flat().map((one) => [ one ]) },
+        isRead(made, [ id, late ]) ? late : rowsOf(id, late),
       ]),
     );
 
-  for (const flow of [ 'across', 'down' ] as const) {
-    const other = tidied(parts, section, shapes, oneByOne(flow));
+  // three rows of two look like two columns of three: each new one in a row of its own then, else all there is in two
+  // columns. Both are narrow, since a wide section pushes what stands beside it away
+  for (const lanes of [
+    inRows((_id, late) => ({
+      flow: 'across',
+      rows: late.rows.flat().map((one) => [ one ]),
+    })),
+    inRows((id, late) => {
+      const all = orderWith(parts, id, late);
+      const half = Math.ceil(all.length / 2);
+
+      return { flow: 'down', rows: [ all.slice(0, half), all.slice(half) ] };
+    }),
+  ]) {
+    const other = tidied(parts, section, shapes, lanes);
     if (isAsWritten(other)) return other;
   }
 

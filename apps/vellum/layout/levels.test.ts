@@ -485,24 +485,45 @@ it('reads boxes of one and two lines in the order they came, however full the se
   }
 });
 
-it('leaves the rows of a level as they are when one section of it gets more, and reads that one in order', () => {
-  const two = (name: string) =>
-    `  section ${ name }: ${ name }\n    box ${ name }a: a\n    box ${ name }b: b\n    next\n    box ${ name }c: c\n    box ${ name }d: d`;
-  const canvas = drawn(
-    `level l: all\n${ two('one') }\n${ two('two') }\n  next\n  section three: 3\n    box e: e\n  section four: 4\n    box f: f`,
-  );
-  const next = dug(
-    canvas,
-    's1',
-    'section s2: one\nbox x: x\nbox y: y'.replaceAll('\nbox', '\n  box'),
-  ).canvas;
-  expect(rowsIn(next, 's1')).toEqual(rowsIn(canvas, 's1'));
-  expect(rowsIn(next, 's2').flat()).toEqual([
-    ...rowsIn(canvas, 's2').flat(),
-    'b91',
-    'b92',
-  ]);
-});
+it.each([
+  // with three no way reads right that moves none of them
+  [ 'two', 2, 2 ],
+  [ 'three', 1, 0 ],
+])(
+  'leaves the rows of a level as they are when a section of %s rows of two gets %i more, and reads that one in order',
+  (rows, more, still) => {
+    const pairs = [
+      'a: a\n    box b: b',
+      'c: c\n    box d: d',
+      'e: e\n    box f: f',
+    ]
+      .slice(0, rows === 'two' ? 2 : 3)
+      .join('\n    next\n    box ');
+    const canvas = drawn(
+      `level l: all\n  section one: 1\n    box ${ pairs }\n  section two: 2\n    box p: p\n    box q: q\n  next\n  section three: 3\n    box r: r\n  section four: 4\n    box t: t`,
+    );
+    const late = [ 'x', 'y' ].slice(0, more);
+    const next = dug(
+      canvas,
+      's1',
+      `section s2: 1\n${ late.map((one) => `  box ${ one }: ${ one }`).join('\n') }`,
+    ).canvas;
+    expect(rowsIn(next, 's1')).toEqual(rowsIn(canvas, 's1'));
+    expect(rowsIn(next, 's2').slice(0, still)).toEqual(
+      rowsIn(canvas, 's2').slice(0, still),
+    );
+    expect(
+      rowsIn(next, 's2')
+        .flat()
+        .map((id) => next.get(id)?.text),
+    ).toEqual([
+      ...rowsIn(canvas, 's2')
+        .flat()
+        .map((id) => canvas.get(id)?.text),
+      ...late,
+    ]);
+  },
+);
 
 it('puts a wide part under a narrow one inside its section, not out at its left', () => {
   const canvas = drawn(
