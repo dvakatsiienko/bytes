@@ -1,7 +1,7 @@
 import { linesIn, rectsOf, routesOf, seenWith } from '../../layout/index.ts';
 import type { Route, Seen } from '../../layout/index.ts';
 import type { CanvasSpot } from '../../wire/index.ts';
-import { kindOf } from '../../wire/index.ts';
+import { isArrow, kindOf } from '../../wire/index.ts';
 import type { Parts } from '@/canvas/place.ts';
 import {
   boxOf,
@@ -265,22 +265,27 @@ const hadPlaceIn = ({ hadPlace, scene, shown }: Looking, last: Scene) =>
 
 /** the part he writes on, has a comment open on or has picked, while it is in his window and the edit neither moved it nor put more into it */
 const holdIn = (last: Scene, scene: Scene, { scale, x, y }: View) => {
-  const { hold } = scene;
-  const rect = last.rects.get(hold ?? '');
-  if (hold === undefined || !rect) return undefined;
   const { h, w } = last.size;
-  const isInSight =
-    rect.x * scale + x < w &&
-    (rect.x + rect.w) * scale + x > 0 &&
-    rect.y * scale + y < h &&
-    (rect.y + rect.h) * scale + y > 0;
+  const held = scene.file.get(scene.hold ?? '');
 
-  return isInSight &&
-    scene.rects.has(hold) &&
-    !isGrown(hold, last.rects, scene.rects) &&
-    !isPutElsewhere(last.file, scene.file, hold)
-    ? hold
-    : undefined;
+  // an arrow stands where its ends do, so one of them is held
+  return (held && isArrow(held) ? [ held.from, held.to ] : [ scene.hold ]).find(
+    (hold) => {
+      const rect = last.rects.get(hold ?? '');
+
+      return (
+        hold !== undefined &&
+        rect !== undefined &&
+        rect.x * scale + x < w &&
+        (rect.x + rect.w) * scale + x > 0 &&
+        rect.y * scale + y < h &&
+        (rect.y + rect.h) * scale + y > 0 &&
+        scene.rects.has(hold) &&
+        !isGrown(hold, last.rects, scene.rects) &&
+        !isPutElsewhere(last.file, scene.file, hold)
+      );
+    },
+  );
 };
 
 /** the view in which this part, or the one nearest to its middle, stands where it stood; none when it does already */

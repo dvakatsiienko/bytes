@@ -271,7 +271,7 @@ export const Drawing = (props: DrawingProps) => {
     const sheet = sheetOf(rect, board);
     const image = pictureUrl(name, id, board, theme);
     void wake({ ...board, id, image, sheet }).then((isDone) => {
-      if (!isDone) letBoardGo();
+      if (!isDone) letBoardGoRef.current();
     });
     tell({ board: { id, sheet }, is: 'wakes' });
   };
@@ -279,6 +279,11 @@ export const Drawing = (props: DrawingProps) => {
     letGo();
     tell({ is: 'leaves' });
   };
+  // a wake can fail after the drawing changed, and the view is to know the one that is there then
+  const letBoardGoRef = useRef(letBoardGo);
+  useEffect(() => {
+    letBoardGoRef.current = letBoardGo;
+  });
   const zoom = (isIn: boolean) => tell({ is: 'zooms', isIn });
 
   useInView(name, boardRects, theme, () => ({
@@ -623,6 +628,10 @@ export const Drawing = (props: DrawingProps) => {
     x: lineCorner.x + line.off.x,
     y: lineCorner.y + line.off.y,
   };
+  // the part he writes on can be deleted meanwhile: his line stays where it was last
+  const [ lineWas, setLineWas ] = useState(lineAt);
+  if (lineAt && (lineAt.x !== lineWas?.x || lineAt.y !== lineWas.y))
+    setLineWas(lineAt);
   const barId = awake?.id ?? selected;
   const barRect = awake?.sheet ?? rects.get(selected ?? '');
   const barJSX =
@@ -742,7 +751,9 @@ export const Drawing = (props: DrawingProps) => {
           ) : null }
           { barJSX }
           { line ? (
-            <LineHolder at = { lineAt ?? line.at }>{ line.node }</LineHolder>
+            <LineHolder at = { lineAt ?? lineWas ?? line.at }>
+              { line.node }
+            </LineHolder>
           ) : null }
           { picture ? null : (
             <ZoomBar

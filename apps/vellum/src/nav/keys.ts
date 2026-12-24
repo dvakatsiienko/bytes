@@ -7,7 +7,10 @@ export const letterOf = ({
 }: Pick<KeyboardEvent, 'code' | 'key'>) => {
   if (LATIN.test(key)) return key.toLowerCase();
 
-  return code.startsWith('Key') ? code.slice(3).toLowerCase() : key;
+  // on some a letter's key gives a sign with ⇧, and that is what he typed
+  return code.startsWith('Key') && /^\p{L}$/u.test(key)
+    ? code.slice(3).toLowerCase()
+    : key;
 };
 
 /** the press is a letter of somebody's words */

@@ -171,6 +171,15 @@ describe('who has which key on a drawing', () => {
     expect(rowOf(now, { on })).toEqual({ ...BARE, ...other });
   });
 
+  it.each(Object.entries(STATES))(
+    '⇧Enter does what Enter does: %s',
+    (_, [ now, , on = 'page' ]) => {
+      expect(says(pressOf('⇧Enter', { on }), now)).toBe(
+        says(pressOf('Enter', { on }), now),
+      );
+    },
+  );
+
   it('a key that is held down moves and answers nothing', () => {
     expect(rowOf(QUESTION, { isAgain: true })).toEqual({
       ...BARE,

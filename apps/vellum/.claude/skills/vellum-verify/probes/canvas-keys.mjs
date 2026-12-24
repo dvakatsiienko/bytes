@@ -413,6 +413,19 @@ const moves = async () => {
     );
   }
 
+  await open('/b2');
+  js(() => document.querySelector('[data-panel-fold]').focus());
+  const shown = await key('Enter');
+  const away = await key('Enter');
+  const focused = () =>
+    js(() => 'panelFold' in (document.activeElement?.dataset ?? {}));
+  check(
+    '«list» by keys shows the list, and the focus is on the button that puts it away again',
+    shown.list && !away.list && focused() && away.path === '/b2',
+    shown,
+    away,
+  );
+
   // so many that a look at all of them is too small to read
   const { part: farBox } = await call('/map/edit', {
     does: 'add',
@@ -439,6 +452,19 @@ const moves = async () => {
     whole,
     byMark,
     byList,
+  );
+
+  await open(`/comment/${ number }`);
+  await key('f');
+  js(
+    (path) => document.querySelector(`[data-list] [href$="${ path }"]`).focus(),
+    `/comment/${ number }`,
+  );
+  const byKeys = await key('Enter');
+  check(
+    'and so it does by keys',
+    byKeys.path === `/comment/${ number }` && scaleOf(byKeys) >= 0.8,
+    byKeys,
   );
 
   await open(`/${ farBox }`);

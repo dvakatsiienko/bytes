@@ -2,6 +2,7 @@ import { isLevel, isPlaced, kindOf } from '../wire/index.ts';
 import type { CanvasPart, Placed } from '../wire/index.ts';
 import { seenWith, stretched } from './levels.ts';
 import type { Beside, Seen, Span } from './levels.ts';
+import { onGrid } from './place-parts.ts';
 import type { Pair } from './place-parts.ts';
 
 /**
@@ -33,13 +34,29 @@ export const landingOf = (
         sidesOf(wanted, seen.parts.get(one.id) as Placed),
       ]),
   );
+  // a level that it leaves is no longer as large, and what stands beside that one moves back
+  const among =
+    was && was.in !== section
+      ? seenWith(
+          new Map([ ...parts ].filter(([ one ]) => one !== id)),
+          open,
+          seen.times,
+        )
+      : seen;
+  const isTile = kindOf(id) !== 'section' || (isLevel(was) && !open.has(id));
+  // the top view may be drawn larger than what stands in a section
+  const times = section === undefined ? seen.times : 1;
   const place = nearestPlace(
     at,
     {
-      size: wanted.size,
-      was:  size,
+      size: isTile
+        ? (size.map((side) =>
+            times === 1 ? side : onGrid(side * times),
+          ) as Pair)
+        : wanted.size,
+      was: size,
     },
-    seen.beside(section).filter((one) => one.id !== id),
+    among.beside(section).filter((one) => one.id !== id),
     sides,
   );
   const { in: _in, ...rest } = was ?? { text: '' };
@@ -63,8 +80,9 @@ const fileSize = (
   was: Placed | undefined,
   seen: Seen,
 ): Pair => {
-  const one = seen.beside(section).find((beside) => beside.id === id);
-  if (was && (isLevel(was) || isSame(size, one?.size ?? size))) return was.size;
+  const drawn = seen.parts.get(id ?? '');
+  if (was && (isLevel(was) || (isPlaced(drawn) && isSame(size, drawn.size))))
+    return was.size;
   if (id !== undefined && kindOf(id) === 'section')
     return seen.fileAt(id, size);
   const times = section === undefined ? seen.times : 1;

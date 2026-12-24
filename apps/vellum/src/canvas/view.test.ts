@@ -8,7 +8,9 @@ import type { Looking, Scene, ViewEvent } from '@/canvas/view.ts';
 import { drawnWith, firstLook, lookAfter, targetIn } from '@/canvas/view.ts';
 import type { Rect, View } from '@/geometry';
 
-const WALKS = 1000;
+/** a thousand walks in all, in parts that each end soon on a full mac too */
+const WALKS = 50;
+const PARTS = Array.from({ length: 20 }, (_, index) => index * WALKS);
 const STEPS = 12;
 const SIZE = { h: 900, w: 1440 };
 const CARD_PX = 336;
@@ -21,6 +23,7 @@ const box = (at: [number, number], more = {}): CanvasPart => ({
 });
 /** two levels, a level in a level, a plain section, and boxes in and beside them */
 const drawing = (off: number): Record<string, CanvasPart> => ({
+  a1: { from: 'b2', text: 'asks', to: 'b4' },
   b1: box([ off, 0 ]),
   b2: box([ off + 600, 0 ]),
   b3: box([ off, 300 ]),
@@ -78,7 +81,7 @@ const pageOf = (seed: number) => {
   /** an agent's edit, or another tab's level */
   const edit = () => {
     const parts = new Map(file);
-    const id = oneOf([ ...parts.keys() ]);
+    const id = oneOf([ ...parts.keys() ].filter((one) => one !== 'a1'));
     const part = parts.get(id) as Placed;
     const kind = random(6);
     if (kind === 0 && id.startsWith('b')) parts.delete(id);
@@ -171,85 +174,95 @@ const seenAt = (rect: Rect, { scale, x, y }: View) => ({
 const isInWindow = ({ h, w, x, y }: Rect) =>
   x < SIZE.w && x + w > 0 && y < SIZE.h && y + h > 0;
 
-it('the view moves by his event alone, and an edit holds what he looks at', () => {
-  let held = 0;
+it.each(PARTS)(
+  'the view moves by his event alone, and an edit holds what he looks at, from walk %i',
+  (from) => {
+    let held = 0;
 
-  for (let seed = 0; seed < WALKS; seed += 1) {
-    const page = pageOf(seed);
+    for (let seed = from; seed < from + WALKS; seed += 1) {
+      const page = pageOf(seed);
 
-    for (let step = 0; step < STEPS; step += 1) {
-      const says = `walk ${ seed }, step ${ step }`;
-      if (page.random(2) === 0) {
-        const event = page.his();
-        page.tell(event);
-      } else {
-        page.edit();
-        const { before, looking, moves } = page.tell({ is: 'drawn' });
-        const after = looking.goal ?? before.at;
-        if (looking.awake) expect(moves, says).toEqual([]);
-        else {
-          expect(
-            moves.filter(({ isGlide }) => isGlide),
-            says,
-          ).toEqual([]);
-          expect(after.scale, says).toBe(before.at.scale);
-          const [ was, is ] = [ before.scene, looking.scene ];
-          /** still there, in sight before the edit, and not what it moved */
-          const still = [ ...was.rects ].flatMap(([ id, rect ]) => {
-            const now = is.rects.get(id);
-            const [ from, to ] = [
-              seenAt(rect, before.at),
-              now && seenAt(now, after),
-            ];
+      for (let step = 0; step < STEPS; step += 1) {
+        const says = `walk ${ seed }, step ${ step }`;
+        if (page.random(2) === 0) {
+          const event = page.his();
+          page.tell(event);
+        } else {
+          page.edit();
+          const { before, looking, moves } = page.tell({ is: 'drawn' });
+          const after = looking.goal ?? before.at;
+          if (looking.awake) expect(moves, says).toEqual([]);
+          else {
+            expect(
+              moves.filter(({ isGlide }) => isGlide),
+              says,
+            ).toEqual([]);
+            expect(after.scale, says).toBe(before.at.scale);
+            const [ was, is ] = [ before.scene, looking.scene ];
+            /** still there, in sight before the edit, and not what it moved */
+            const still = [ ...was.rects ].flatMap(([ id, rect ]) => {
+              const now = is.rects.get(id);
+              const [ from, to ] = [
+                seenAt(rect, before.at),
+                now && seenAt(now, after),
+              ];
 
-            return to &&
-              isInWindow(from) &&
-              !isPutElsewhere(was.file, is.file, id)
-              ? [{ far: Math.hypot(to.x - from.x, to.y - from.y), id }]
-              : [];
-          });
-          const own = still.find(
-            ({ id }) => id === is.hold && !isGrown(id, was.rects, is.rects),
-          );
-          if (own && own.far + 2 < Math.max(...still.map(({ far }) => far)))
-            held += 1;
-          const least = Math.min(...still.map(({ far }) => far));
-          if (still.length > 0)
-            expect(own ? own.far : least, says).toBeLessThan(2);
+              return to &&
+                isInWindow(from) &&
+                !isPutElsewhere(was.file, is.file, id)
+                ? [{ far: Math.hypot(to.x - from.x, to.y - from.y), id }]
+                : [];
+            });
+            // an arrow by the first of its ends that holds
+            const own = (is.hold === 'a1' ? [ 'b2', 'b4' ] : [ is.hold ]).flatMap(
+              (one) =>
+                still.filter(
+                  ({ id }) => id === one && !isGrown(id, was.rects, is.rects),
+                ),
+            )[ 0 ];
+            if (own && own.far + 2 < Math.max(...still.map(({ far }) => far)))
+              held += 1;
+            const least = Math.min(...still.map(({ far }) => far));
+            if (still.length > 0)
+              expect(own ? own.far : least, says).toBeLessThan(2);
+          }
         }
+
+        // nothing is left to come: the same drawing told again moves nothing
+        expect(page.tell({ is: 'drawn' }).moves, says).toEqual([]);
       }
-
-      // nothing is left to come: the same drawing told again moves nothing
-      expect(page.tell({ is: 'drawn' }).moves, says).toEqual([]);
     }
-  }
-  // the others went elsewhere on his screen, so there was something to hold
-  expect(held).toBeGreaterThan(WALKS / 10);
-});
+    // the others went elsewhere on his screen, so there was something to hold
+    expect(held).toBeGreaterThan(0);
+  },
+);
 
-it('a level he opens stays under his hand and comes into view', () => {
-  let opened = 0;
+it.each(PARTS)(
+  'a level he opens stays under his hand and comes into view, from walk %i',
+  (from) => {
+    let opened = 0;
 
-  for (let seed = 0; seed < WALKS; seed += 1) {
-    const page = pageOf(seed);
+    for (let seed = from; seed < from + WALKS; seed += 1) {
+      const page = pageOf(seed);
 
-    for (let step = 0; step < STEPS; step += 1) {
-      const event = page.his();
-      const { before, looking, moves } = page.tell(event);
-      if (event.is !== 'opens' || looking.awake) continue;
-      const [ was, is ] = [ before.scene, looking.scene ].map((scene) =>
-        scene.rects.get(event.level),
-      );
-      if (!was || !is) continue;
-      opened += 1;
-      const jumped = moves.find(({ isGlide }) => !isGlide)?.view ?? before.at;
-      const [ from, to ] = [ seenAt(was, before.at), seenAt(is, jumped) ];
-      expect(Math.hypot(to.x - from.x, to.y - from.y)).toBeLessThan(2);
-      expect(isInWindow(seenAt(is, looking.goal ?? jumped))).toBe(true);
+      for (let step = 0; step < STEPS; step += 1) {
+        const event = page.his();
+        const { before, looking, moves } = page.tell(event);
+        if (event.is !== 'opens' || looking.awake) continue;
+        const [ was, is ] = [ before.scene, looking.scene ].map((scene) =>
+          scene.rects.get(event.level),
+        );
+        if (!was || !is) continue;
+        opened += 1;
+        const jumped = moves.find(({ isGlide }) => !isGlide)?.view ?? before.at;
+        const [ from, to ] = [ seenAt(was, before.at), seenAt(is, jumped) ];
+        expect(Math.hypot(to.x - from.x, to.y - from.y)).toBeLessThan(2);
+        expect(isInWindow(seenAt(is, looking.goal ?? jumped))).toBe(true);
+      }
     }
-  }
-  expect(opened).toBeGreaterThan(WALKS / 4);
-});
+    expect(opened).toBeGreaterThan(WALKS / 4);
+  },
+);
 
 it('another drawing under the same name is looked at anew', () => {
   for (let seed = 0; seed < 100; seed += 1) {

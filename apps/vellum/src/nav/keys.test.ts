@@ -10,8 +10,19 @@ it('reads the same letter on a Ukrainian layout and with Caps Lock', () => {
     { code: 'KeyJ', key: 'о' },
     // on Dvorak the letter he sees wins over the place of the key
     { code: 'KeyI', key: 'c' },
+    // on AZERTY this key with ⇧ is a sign
+    { code: 'KeyM', key: '?' },
     { code: 'Enter', key: 'Enter' },
     { code: 'Digit1', key: '1' },
   ];
-  expect(typed.map(letterOf)).toEqual([ 'c', 'c', 'c', 'j', 'c', 'Enter', '1' ]);
+  expect(typed.map(letterOf)).toEqual([
+    'c',
+    'c',
+    'c',
+    'j',
+    'c',
+    '?',
+    'Enter',
+    '1',
+  ]);
 });

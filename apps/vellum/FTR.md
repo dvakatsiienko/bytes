@@ -373,7 +373,7 @@
   - when an agent changes it
   - then both show it within a second, and his place, his zoom and his selected part stay
   - and the part he writes on, else the one with an open comment, else the picked one stays where he sees it; one the edit moved, a section it put more into and one out of his sight hold nothing: then the nearest to the middle that he sees does
-  - and another drawing under the same name, brought by git, is looked at from the start, all of it in the window; a board he has awake stays
+  - and another drawing under the same name, brought by git, is looked at from the start, all of it in the window, or the part the path names when it has one; a board he has awake stays
 - ✅ he looks, and nothing he does changes the file
   - given a drawing open, by mouse or by keys alone
   - then a drag, the wheel or `⇧` with an arrow key pans, a pinch, `+` and `-` zoom, `f` fits it all, each arrow and its words too, a press selects a part and the arrow keys walk from part to part, `⏎` goes into a section and `esc` out of it; a part, an arrow or an empty level says «nothing inside», which goes once he picks something else, and the view stands still

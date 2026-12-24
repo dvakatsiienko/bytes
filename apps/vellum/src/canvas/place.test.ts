@@ -20,6 +20,21 @@ const seenAs = (file: Record<string, CanvasPart>) => {
 };
 const level = box([ 0, 0 ], { level: true, size: [ 240, 72 ] });
 
+it('holds the part nearest to the middle of his window, and none that he does not see', () => {
+  const file = (off: number) =>
+    seenAs({
+      b1: box([ off, 0 ]),
+      b2: box([ off + 300, 0 ]),
+      b3: box([ off + 1200, 0 ]),
+    });
+  const holdAt = (x: number, w: number) =>
+    holdOf(file(0), file(0), { h: 400, w, x, y: -200 });
+  expect(holdAt(-300, 800)).toBe('b1');
+  expect(holdAt(0, 800)).toBe('b2');
+  // b3 is nearer to the middle and out of the window
+  expect(holdAt(410, 780)).toBe('b2');
+});
+
 it('holds what he looks at in an open level, never the neighbour that a dig moves aside', () => {
   const b1 = box([ 300, 0 ]);
   // near the right edge, so the neighbour is the nearest part
