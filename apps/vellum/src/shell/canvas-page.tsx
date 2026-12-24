@@ -201,7 +201,7 @@ const Desk = (props: DeskProps) => {
           <Keys shows = 'canvas' />
         </header>
         <CommentPointer
-          className = '@max-2xl:top-auto @max-2xl:bottom-6 @max-2xl:max-w-[45%] @max-2xl:flex-col @max-2xl:items-end'
+          className = '@max-2xl:top-auto @max-2xl:bottom-6 @max-2xl:z-20 @max-2xl:max-w-[45%] @max-2xl:flex-col @max-2xl:items-end'
           classOfButton = '@2xl:hidden'
           pointer = { pointer }>
           { parts ? (

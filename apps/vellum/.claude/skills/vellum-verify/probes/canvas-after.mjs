@@ -354,6 +354,40 @@ try {
   }
 
   {
+    // two steps back that land one by one: the part he drew goes by his own hand, and nothing asks where it is
+    await open();
+    await tap('r');
+    await hand.down([ 60, 700 ]);
+    await hand.go([ 200, 780 ]);
+    await hand.up();
+    await hand.type('short-lived');
+    await tap('Escape');
+    const { path } = await settled();
+    await tap('ArrowRight', ALT);
+    await settled();
+    await holdEdits();
+    await tap('z', COMMAND);
+    await tap('z', COMMAND);
+    await rest(200);
+    await hand.js(() => window.lets());
+    const now = await settled();
+    await rest(300);
+    const told = await hand.js(
+      () => document.querySelector('[data-notices]').innerText,
+    );
+    check(
+      'two steps back at once over a part he drew: it is gone and let go of, and no line says that it is missing',
+      path !== '' &&
+        now.path === '' &&
+        !told.includes(`there is no ${ path.slice(1) } here`) &&
+        !Object.values(await filed()).some(
+          ({ text }) => text === 'short-lived',
+        ),
+      { now: now.path, path, told },
+    );
+  }
+
+  {
     await open();
     await holdEdits();
     await drag(box, [ -60, 40 ]);

@@ -138,9 +138,18 @@ it('lands with no mark over its own words and over untouched ones alone', async 
   expect(
     await by('dima', { does: 'delete', part: 'b2', was: 'his' }),
   ).toMatchObject({ is: 'refused' });
+  // and they grow the part from the size it has by then, whoever gave it that
+  const wide: Asked = {
+    does: 'change',
+    part: 'b2',
+    saw:  mark('b2').saw,
+    set:  { size: [ 600, 400 ] },
+  };
+  expect(await by('clio', wide)).toMatchObject({ is: 'saved' });
   expect(
     await by('dima', { ...say('b2', 'his too'), was: 'hers anew' } as Asked),
   ).toMatchObject({ is: 'saved' });
+  expect(sizeOf('b2')).toEqual([ 600, 400 ]);
   // git brought other words, onto a part an edit knew and onto one that none did
   await by('clio', say('b3', 'before the checkout'));
   writeFileSync(

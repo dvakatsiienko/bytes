@@ -85,6 +85,7 @@ import { useDraw } from '@/canvas/use-draw.ts';
 import { useFlow } from '@/canvas/use-flow.ts';
 import { SLOP, useHand } from '@/canvas/use-hand.ts';
 import { useHold } from '@/canvas/use-hold.ts';
+import { useNote } from '@/canvas/use-note.ts';
 import { useNewArrow, usePartLine } from '@/canvas/use-part-line.ts';
 import { useWriting } from '@/canvas/use-writing.ts';
 import type { Drawn, Looking, Scene, ViewEvent } from '@/canvas/view.ts';
@@ -110,6 +111,7 @@ import {
   leadOn,
   leaveLine,
 } from '@/nav';
+import { isStep, outboxNow } from '@/outbox';
 
 /**
  * A drawing to look at: pan, zoom, and one part of it selected, which the path
@@ -196,11 +198,9 @@ export const Drawing = (props: DrawingProps) => {
   /** the first view is worked out before anything is drawn, so the drawing never jumps into its place */
   const [ first, setFirst ] = useState<View>();
   const pressRef = useRef<Press>(undefined);
-  const [ note, setNote ] = useState<{
-    /** what it is said of: a part he picked, or the comment that is open; none for one that is gone */
-    of?:  string;
-    says: string;
-  }>();
+  /** what the first of two quick presses was on */
+  const firstRef = useRef<string>(undefined);
+  const [ note, setNote ] = useNote();
 
   /** `isInHand`: he put it there himself, so his zoom stays */
   const pick = (id: string | undefined, isInHand = false) => {
@@ -392,12 +392,6 @@ export const Drawing = (props: DrawingProps) => {
   );
   // before it is painted: what he looks at stays where it was
   useLayoutEffect(() => redraw(), [ drawing, rects ]);
-  useEffect(() => {
-    if (note === undefined) return;
-    const late = setTimeout(() => setNote(undefined), NOTE_MS);
-
-    return () => clearTimeout(late);
-  }, [ note ]);
 
   /** what he has just put somewhere, until the view was told */
   const putRef = useRef<string>(undefined);
@@ -574,7 +568,8 @@ export const Drawing = (props: DrawingProps) => {
   const handleDrawn = (shape: NewShape) => {
     // the section's own number may change yet
     if (isComing(shape.in)) return setNote({ says: NOT_SAVED });
-    setNote(undefined);
+    const full = fullIn(file, shape);
+    setNote(full ? { says: full } : undefined);
     props.onTool?.(undefined);
     partLine.beginNew(shape);
   };
@@ -673,7 +668,10 @@ export const Drawing = (props: DrawingProps) => {
   /** the part that was picked as he took a step back */
   const steppedRef = useRef<string>(undefined);
   const letGoOfGone = useEffectEvent(() => {
-    if (selected === undefined || steppedRef.current !== selected) return;
+    const stepped = steppedRef.current;
+    // once no step of his is on its way it goes by another's hand, and that is told
+    if (!outboxNow().presses.some(isStep)) steppedRef.current = undefined;
+    if (selected === undefined || stepped !== selected) return;
     if (!file.has(selected)) pick(undefined);
   });
   useEffect(() => letGoOfGone(), [ file ]);
@@ -808,9 +806,14 @@ export const Drawing = (props: DrawingProps) => {
   const handleMouse = (event: MouseEvent) => {
     const press = pressRef.current;
     if (!press || !(event.target instanceof Element)) return;
-    press.isDouble = event.detail === 2;
+    // a level the first one opened is another thing too
+    const on = `${ press.id } ${ open.has(press.id ?? '') }`;
+    if (event.detail < 2) firstRef.current = on;
+    press.isStray = event.detail > 1 && firstRef.current !== on;
+    press.isDouble = event.detail === 2 && !press.isStray;
     press.isSelecting =
       event.detail > 1 &&
+      !press.isStray &&
       !press.isDrawing &&
       !props.onPoint &&
       event.target.closest('[data-words]') !== null;
@@ -838,7 +841,7 @@ export const Drawing = (props: DrawingProps) => {
     if (press?.isDrawing) return pen.letGo(event);
     if (!press || press.id === ELSEWHERE) return;
     const far = Math.hypot(event.clientX - press.x, event.clientY - press.y);
-    if (far >= SLOP) return;
+    if (far >= SLOP || press.isStray) return;
     tell({ is: 'clicks', shown: press.shown });
     if (!props.onPoint) {
       if (awake && press.id === awake.id) return;
@@ -1149,9 +1152,6 @@ const NARROW = 768;
 const partIn = (spot: CanvasSpot | undefined) =>
   spot && 'part' in spot ? spot.part : undefined;
 const sectionIn = (spot: CanvasSpot) => ('part' in spot ? undefined : spot.in);
-
-/** long enough to be read */
-const NOTE_MS = 5000;
 
 /** what he means with a press of the comment pointer, and where that was on the canvas */
 export interface Pointed {

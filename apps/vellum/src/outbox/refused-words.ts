@@ -22,6 +22,9 @@ export const refusedWords = (
     if (all.some(({ refused }) => refused === undefined)) continue;
     if (to.is === 'old') all = chainFrom(all, press);
     const last = all.at(-1) ?? press;
+    // he typed back what stood there: there is nothing left of his to ask about
+    if (to.is === 'old' && wordsIn(last)?.text === to.was)
+      return { presses: all };
     // he cleared them later on: that alone is told
     if (!isRefusedWords(last)) return { presses: all.slice(0, -1) };
     const places = all.map(({ place }) => place);

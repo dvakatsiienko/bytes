@@ -148,6 +148,9 @@ export const wayBetween = (
 /** no part ever has these numbers */
 const [ NEW, MOUSE ] = [ 'a0', 'b0' ];
 
+/** he need not hit the very edge of a part */
+export const NEAR_PX = 8;
+
 /** a part of the drawing, and no arrow of it */
 export const isEnd = (
   { parts }: Drawn,

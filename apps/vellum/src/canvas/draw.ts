@@ -31,9 +31,10 @@ export const shapeIn = (
   drawn: Drawn,
   file: Parts,
   open: ReadonlySet<string>,
-  { from, id, to }: Pen,
+  { from, id, section, to }: Pen,
 ): Shape | undefined => {
-  const over = sectionAt(drawn, '', from);
+  const over =
+    section === undefined ? sectionAt(drawn, '', from) : (section ?? undefined);
   if (over !== undefined && isLevel(file.get(over)) && !open.has(over))
     return { closed: over };
   const around = over === undefined ? DESK : drawn.rects.get(over);
@@ -73,26 +74,32 @@ export const shapeIn = (
     into:    over === undefined ? undefined : around,
     landing: seenAt(landing.seen.at, landing.seen.size),
     rect:    seenAt([ x.at, y.at ], [ x.long, y.long ]),
-    size:    landing.size,
+    // beside an open level it is seen larger than the file has it, and the file keeps to the grid
+    size:    landing.size.map((side) => onGrid(side)) as Pair,
   };
 };
 const DESK: Rect = { h: 0, w: 0, x: 0, y: 0 };
 
 /** where one drawn without a mouse begins: in the section he is at, if it has room, else in the middle of what he sees, or as near to it as nothing is covered */
 export const freeSpot = (
-  { parts, rects }: Drawn,
+  { parts, rects, seen }: Drawn,
   id: string,
   sight: Rect,
   lit?: string,
 ): Point => {
-  const [ w, h ] = usualOf(id);
   const tiles = tilesIn(parts);
-  const middleIn = (area: Rect) => ({
+  const own = usualOf(id);
+  // out of every section it is seen as large as the rest there
+  const wide =
+    kindOf(id) === 'section'
+      ? own
+      : (own.map((side) => onGrid(side * seen.times)) as Pair);
+  const middleIn = (area: Rect, [ w, h ]: Pair) => ({
     x: area.x + (area.w - w) / 2,
     y: area.y + (area.h - h) / 2,
   });
   const all = [ ...rects ];
-  const isFree = ({ x, y }: Point) =>
+  const isFree = ({ x, y }: Point, [ w, h ]: Pair) =>
     all.every(([ one, rect ]) => {
       const isBeside =
         x >= rect.x + rect.w + AIR ||
@@ -109,8 +116,9 @@ export const freeSpot = (
 
       return isBeside || isInside;
     });
-  const spotIn = (area: Rect) => {
-    const middle = middleIn(area);
+  const spotIn = (area: Rect, size: Pair) => {
+    const [ w, h ] = size;
+    const middle = middleIn(area, size);
     const [ across, down ] = [ area.w - w, area.h - h ].map((room) =>
       Math.max(0, Math.floor(room / 2 / STEP)),
     ) as Pair;
@@ -120,7 +128,7 @@ export const freeSpot = (
       y: middle.y + y * STEP,
     }));
 
-    return spots.find(isFree);
+    return spots.find((spot) => isFree(spot, size));
   };
   const part = lit === undefined ? undefined : parts.get(lit);
   const section =
@@ -141,9 +149,11 @@ export const freeSpot = (
   };
 
   return (
-    (room && room.w >= w && room.h >= h ? spotIn(room) : undefined) ??
-    spotIn(sight) ??
-    middleIn(sight)
+    (room && room.w >= own[ 0 ] && room.h >= own[ 1 ]
+      ? spotIn(room, own)
+      : undefined) ??
+    spotIn(sight, wide) ??
+    middleIn(sight, wide)
   );
 };
 /** the steps from the middle outward, ring by ring; past so many he would not call it the middle, and a page would wait for it */
@@ -217,11 +227,13 @@ const LARGE = 4000;
 /** what he does, and all that is kept of it: the rest follows from the drawing */
 export interface Pen {
   /** where he pressed, on the canvas */
-  from: Point;
+  from:     Point;
   /** the one it will have */
-  id:   string;
+  id:       string;
+  /** the section he began in, null for none; unsaid it is the one under `from` */
+  section?: string | null | undefined;
   /** where his mouse is by now; none while it only shook */
-  to?:  Point | undefined;
+  to?:      Point | undefined;
 }
 export type Shape =
   /** a closed level takes nothing */

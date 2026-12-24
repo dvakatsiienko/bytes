@@ -2,7 +2,14 @@ import { useMemo, useState } from 'react';
 
 import type { Route } from '../../layout/index.ts';
 import type { Arrow } from '../../wire/index.ts';
-import { endAt, isEnd, NO_ARROW, wayTo, whyNone } from '@/canvas/draw-arrow.ts';
+import {
+  endAt,
+  isEnd,
+  NEAR_PX,
+  NO_ARROW,
+  wayTo,
+  whyNone,
+} from '@/canvas/draw-arrow.ts';
 import type { Stroke } from '@/canvas/use-stroke.ts';
 import type { Drawn } from '@/canvas/view.ts';
 import type { Tool } from '@/keys';
@@ -28,9 +35,9 @@ export const useDrawArrow = (given: Given) => {
       given.onArrow({ from, to });
   };
   const shown = useMemo((): DrawnArrow | undefined => {
-    if (stroke?.to) {
-      const from = endAt(drawn, stroke.from, NEAR_PX * stroke.px);
-      if (from === undefined) return undefined;
+    if (stroke?.kind === 'arrow' && stroke.to) {
+      const from = stroke.part;
+      if (!isEnd(drawn, from)) return undefined;
       const to = endAt(drawn, stroke.to, NEAR_PX * stroke.px, from);
 
       return whyNone(from, to)
@@ -47,8 +54,8 @@ export const useDrawArrow = (given: Given) => {
   }, [ drawn, isOn, lit, picked, start, stroke ]);
 
   return {
-    letGo: ({ from, px, to }: Stroke) => {
-      const one = endAt(drawn, from, NEAR_PX * px);
+    letGo: ({ part, px, to }: Stroke) => {
+      const one = isEnd(drawn, part) ? part : undefined;
       if (to) return make(one, endAt(drawn, to, NEAR_PX * px, one));
       // a press alone: the second one ends it
       if (start && !start.isPick) return make(start.id, one);
@@ -64,8 +71,6 @@ export const useDrawArrow = (given: Given) => {
     },
   };
 };
-/** he need not hit the very edge of a part */
-const NEAR_PX = 8;
 
 export type NewArrow = Pick<Arrow, 'from' | 'to'>;
 /** the parts it joins, and its way: none before there is one */
