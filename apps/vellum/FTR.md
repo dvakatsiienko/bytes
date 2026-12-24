@@ -491,6 +491,7 @@
   - and when an agent moves the part the line goes along; when it changed the words he sees them and says which stay; when the part is gone his words go into a new one, if he likes; when the section of a new shape is gone the shape lands on the desk where he sees it
   - given his words left the line while the server was away, or in the same second as an agent's edit of that part
   - then they never go over words he did not see, and none are lost: refused, they stand in their line again as soon as he writes nowhere else, he is asked the same as above, and what was refused for another reason says why, with «try again»; until then a line over the drawing says that they are kept
+  - and with no room in the browser for the edit they stay in their line’s draft too: the line over the drawing says to leave the page open, and a page closed all the same has them in the line again
 - ✅ he deletes a part, and takes back what he did
   - makes: one edit by dima a press
   - given a part picked, no comment open and no line being written
