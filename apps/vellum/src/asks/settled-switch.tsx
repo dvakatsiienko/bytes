@@ -25,7 +25,9 @@ export const SettledSwitch = (props: { settled: SettledAsks }) => {
         <span className = 'sr-only'>show </span>
         { count } settled
       </span>
-      <Kbd className = 'ml-auto'>s</Kbd>
+      <Kbd aria-hidden className = 'ml-auto'>
+        s
+      </Kbd>
       <Switch
         checked = { isShown }
         className = 'pointer-events-none'
