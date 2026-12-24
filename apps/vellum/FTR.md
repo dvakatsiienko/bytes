@@ -513,7 +513,7 @@
   - and words he typed on a part that an agent takes away before Enter land all the same: the comment says «gone», and the agent reads what the part was; only a number higher than any there was is refused, and that stops no other write; an agent who comments on a part that is gone is told «there is no b2 here»
   - and a comment on an empty spot of the canvas belongs to the drawing he saw as he pressed it, however late his words land: with another drawn under the name it says «its drawing is gone», until git brings the first one back; one that came back with none of its first parts, or with no part at all, is taken for the newest
   - decision: a picture an agent takes shows no comments (codie, open for dima)
-- ⬜ he tells an agent what he drew
+- ✅ he tells an agent what he drew
   - given a drawing he changed since the last «call an agent»
   - when he presses it, with a comment or with none
   - then each agent that waits hears once of each part he drew, moved, reworded, sized or threw away, with its id, its words and how it stands now, and never of one he drew and threw away again, nor of one he put back; what agents did meanwhile is not told as his
