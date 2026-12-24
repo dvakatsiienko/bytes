@@ -1,0 +1,198 @@
+@layer components {
+  /* the frame's measures: the same for every page, so nothing moves between two of them */
+  .part-frame {
+    --top: 50px;
+    --side: 72px;
+    --pad: 56px;
+    --gap: 72px;
+    --right: 576px;
+    --bar: 92px;
+    --bar-low: 58px;
+    --air: 10px;
+    --round: 28px;
+    --widest: 1296px;
+
+    padding: var(--top) var(--side) 56px;
+
+    @supports (corner-shape: squircle) {
+      --round: 44px;
+    }
+
+    @variant tight {
+      --top: 24px;
+      --bar: 72px;
+      --bar-low: 54px;
+
+      padding-bottom: 26px;
+    }
+
+    @variant laptop {
+      --side: 32px;
+      --widest: none;
+      --pad: 44px;
+      --gap: 52px;
+      --right: 568px;
+    }
+
+    @variant narrow {
+      --top: 22px;
+      --side: 24px;
+      --pad: 36px;
+      --gap: 44px;
+      --right: minmax(0, 1.13fr);
+    }
+
+    @variant column {
+      --top: 8px;
+      --side: 8px;
+      --pad: 20px;
+      --bar: 68px;
+      --bar-low: 54px;
+      --air: 6px;
+      --round: 24px;
+
+      padding-bottom: 24px;
+
+      @supports (corner-shape: squircle) {
+        --round: 40px;
+      }
+    }
+
+    @variant tablet {
+      --top: 20px;
+      --side: 20px;
+      --pad: 40px;
+      --bar: 76px;
+      --bar-low: 56px;
+      --air: 10px;
+      --round: 28px;
+
+      padding-bottom: 40px;
+
+      @supports (corner-shape: squircle) {
+        --round: 44px;
+      }
+    }
+  }
+
+  .part-plate {
+    position: relative;
+    max-width: var(--widest);
+    margin-inline: auto;
+    padding-inline: var(--pad);
+    border-radius: var(--round);
+    corner-shape: squircle;
+    background:
+      var(--grain), linear-gradient(var(--plate), var(--plate-low) 794px);
+    box-shadow: var(--plate-edge);
+  }
+
+  /* a line cut through the whole plate */
+  .part-cut {
+    height: 2px;
+    margin-inline: calc(-1 * var(--pad));
+    background: var(--groove);
+  }
+
+  /*
+   * the bar stays while you read: the air over and under its keys scrolls away and a lower bar stays, a little
+   * under the window's top. no height changes, so no line of the page is laid out again
+   */
+  .part-bar {
+    --cut: calc((var(--bar) - var(--bar-low)) / 2);
+
+    position: sticky;
+    top: calc(-1 * var(--cut));
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    height: calc(var(--bar) - var(--cut));
+    margin-inline: calc(-1 * var(--pad));
+    margin-bottom: var(--cut);
+    padding: var(--cut) var(--pad) 0;
+
+    @variant column {
+      gap: 12px;
+    }
+
+    @variant tablet {
+      gap: 18px;
+    }
+
+    &::before {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: var(--round) var(--round) 0 0;
+      corner-shape: squircle;
+      background:
+        var(--grain), linear-gradient(var(--plate), var(--plate-low) 794px);
+      content: '';
+    }
+
+    &::after {
+      position: absolute;
+      inset: auto 0 0;
+      height: 2px;
+      background: var(--groove);
+      opacity: 0;
+      animation: show linear both;
+      animation-timeline: scroll();
+      animation-range: 0 60px;
+      content: '';
+    }
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .part-bar {
+      --from: calc(var(--top) - var(--air));
+
+      top: calc(var(--air) - var(--cut));
+    }
+
+    /* the bar takes a surface of its own only as it reaches the window's top */
+    .part-bar::before {
+      box-shadow: var(--bar-edge);
+      opacity: 0;
+      clip-path: inset(-2px -2px 0);
+      animation:
+        show linear both,
+        air linear both;
+      animation-timeline: scroll(), scroll();
+      animation-range:
+        calc(var(--from) - 1px) var(--from),
+        var(--from) calc(var(--from) + var(--cut));
+    }
+
+    /* the ground behind the bar, so no word shows in the gap over it or past its corners */
+    .part-plate::before {
+      --from: calc(var(--top) - var(--air));
+
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      display: block;
+      height: 52px;
+      margin: 0 calc(-1 * var(--pad) - 1px) -52px;
+      background: var(--ground);
+      opacity: 0;
+      animation: show linear both;
+      animation-timeline: scroll();
+      animation-range: calc(var(--from) - 1px) var(--from);
+      content: '';
+    }
+  }
+}
+
+@keyframes show {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes air {
+  to {
+    top: var(--cut);
+  }
+}

@@ -37,12 +37,14 @@ export const BenchNav = (props: BenchNavProps) => {
   return (
     <nav className = 'border-b bg-card/60 backdrop-blur'>
       <div className = 'mx-auto flex max-w-5xl flex-wrap items-center gap-1 px-6 py-2'>
-        <span className = 'mr-2 font-mono text-[0.65rem] tracking-[0.2em] text-muted-foreground uppercase'>
-          bench
-        </span>
+        { props.laneList.length > 0 ? (
+          <span className = 'mr-2 font-mono text-[0.65rem] tracking-[0.2em] text-muted-foreground uppercase'>
+            bench
+          </span>
+        ) : null }
         { laneListJSX }
         { props.pageList.length > 0 ? (
-          <span className = 'mr-2 ml-4 font-mono text-[0.65rem] tracking-[0.2em] text-muted-foreground uppercase'>
+          <span className = 'mr-2 font-mono text-[0.65rem] tracking-[0.2em] text-muted-foreground uppercase not-first:ml-4'>
             pages
           </span>
         ) : null }

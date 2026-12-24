@@ -1,11 +1,12 @@
 import { mkdir, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import type { Kind } from '../../wire/index.ts';
+import { highestOf } from '../../layout/index.ts';
+import type { Highest } from '../../layout/index.ts';
+import { jsonOf, letterOf } from '../../wire/index.ts';
+import type { Canvas, CanvasPart, Kind } from '../../wire/index.ts';
 import { writeWhole } from '../write-whole.ts';
-import { letterOf, readCanvas } from './canvas-file.ts';
-import { highestOf } from './edit.ts';
-import type { Highest } from './edit.ts';
+import { readCanvas } from './canvas-file.ts';
 
 /**
  * The drawings git or a hand took the place of. `last` is what the file held
@@ -88,6 +89,52 @@ export const createVersions = (dir: string) => {
       );
 
       return all.flat();
+    },
+    /** these drawings, read once, whatever is asked of them */
+    replaced: () => {
+      const texts = numbers().then((all) =>
+        Promise.all(
+          all.map(async (number) => {
+            const text = (await textAt(pathOf(number))) ?? '';
+            let canvas: Canvas | undefined;
+
+            return {
+              part: (id: string) => {
+                if (!canvas) {
+                  const read = readCanvas(text);
+                  canvas = read.is === 'good' ? read.canvas : new Map();
+                }
+
+                return canvas.get(id);
+              },
+              text,
+            };
+          }),
+        ),
+      );
+
+      return {
+        /** the part as the newest of them has it */
+        newest: async (id: string) => {
+          for (const { part } of await texts) {
+            const found = part(id);
+            if (found) return found;
+          }
+
+          return undefined;
+        },
+        /** the part in each where it stands otherwise than `now` */
+        partsOtherThan: async (id: string, now: CanvasPart) => {
+          const line = `${ JSON.stringify(id) }: ${ jsonOf(id, now) },`;
+
+          return (await texts).flatMap(({ part, text }) => {
+            // most are the same, and to look for a line is quicker than to read them all
+            const other = text.includes(line) ? undefined : part(id);
+
+            return other ? [ other ] : [];
+          });
+        },
+      };
     },
     /** a part as the newest of all these drawings has it; of the ones put away since then, when that is said */
     partOnce: async (id: string, since = 0) => {

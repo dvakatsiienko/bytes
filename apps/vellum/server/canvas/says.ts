@@ -1,6 +1,6 @@
 import { readOrder, spotOf } from '../../layout/index.ts';
 import { isPlaced, kindOf, oneLine } from '../../wire/index.ts';
-import type { Canvas } from './canvas-file.ts';
+import type { Canvas } from '../../wire/index.ts';
 
 /** what a drawing is, in one line for the list: its title, the text that stands over all of it, or else what it shows, in the order it is read */
 export const lineOf = (canvas: Canvas): string => {

@@ -10,24 +10,30 @@
     "build": "next build",
     "build:clean": "rimraf .next",
     "serve": "next start",
+    "content:check": "node script/content.ts check",
+    "content:write": "node script/content.ts write",
+    "paper:check": "node script/paper.ts check",
+    "paper:write": "node script/paper.ts write",
     "lint": "oxlint && oxc-polish --check .",
     "typecheck": "bun check --no-script",
+    "test": "vitest run",
     "format": "oxc-polish ."
   },
   "dependencies": {
     "@ui/kit": "workspace:*",
-    "cva": "1.0.0-beta.12",
-    "lucide-react": "1.93.0",
+    "motion": "15.0.3",
     "next": "16.5.3",
     "next-themes": "0.4.6",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "three": "0.187.0"
   },
   "devDependencies": {
     "@workspace/typescript-config": "workspace:*",
     "@tailwindcss/turbopack": "4.3.5",
-    "@tailwindcss/typography": "0.5.20",
+    "@types/three": "0.187.0",
     "babel-plugin-react-compiler": "1.0.0",
-    "tailwind-scrollbar": "4.0.2"
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
   }
 }

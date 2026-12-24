@@ -1,4 +1,4 @@
-import { MOST_BOARD, MOST_LETTERS } from '../wire/index.ts';
+import { MOST_BOARD, MOST_LETTERS, readMarked } from '../wire/index.ts';
 import type { Arrow, Kind } from '../wire/index.ts';
 
 /**
@@ -31,6 +31,15 @@ export const readPartsFile = (
   /** the sections the line may sit in, the innermost last, each with how far in its parts stand */
   let open: { in: number | undefined; tree: Tree }[] = [{ in: 0, tree: root }];
   const lines = text.split(/\r?\n/u);
+  const marks = new Map<string, string[]>();
+  /** an id as it was printed, `b4~k3f9`, means that part */
+  const plain = (name: string) => {
+    if (!isDig) return name;
+    const { id, saw } = readMarked(name);
+    if (saw !== undefined) marks.set(id, [ ...(marks.get(id) ?? []), saw ]);
+
+    return id;
+  };
   const refused = (index: number, why: string) => ({
     refused: `line ${ index + 1 }, «${ (lines[ index ] ?? '').trim().slice(0, 60) }»: ${ why }`,
   });
@@ -44,9 +53,9 @@ export const readPartsFile = (
       const { from = '', sign = '', to = '', words } = arrow;
       const kind = LINES[ sign as keyof typeof LINES ];
       arrows.push({
-        from,
+        from: plain(from),
         index,
-        to,
+        to:   plain(to),
         ...(kind ? { line: kind } : {}),
         ...(words ? { text: wordsOf(words) } : {}),
       });
@@ -69,7 +78,7 @@ export const readPartsFile = (
         return refused(index, tooMany(words ?? ''));
       (what === 'about' ? abouts : gone).push({
         index,
-        name,
+        name: plain(name),
         text: wordsOf(words ?? ''),
       });
       continue;
@@ -112,7 +121,9 @@ export const readPartsFile = (
         index,
         `no part and no arrow: a part is «box name: its words», of ${ Object.keys(KINDS).join(', ') }; an arrow is «one -> other: its words», of ${ Object.keys(LINES).join(', ') }; more of a part is «about name: its words»`,
       );
-    const { board, flow, name = '', words = name } = part;
+    const { board, flow } = part;
+    const name = plain(part.name ?? '');
+    const { words = name } = part;
     const before = names.get(name);
     if (before !== undefined)
       return refused(index, `line ${ before + 1 } has the name ${ name } already`);
@@ -165,7 +176,16 @@ export const readPartsFile = (
       return refused(index, 'an arrow to its own part shows nothing');
   }
 
-  return { abouts, arrows, gone, root };
+  return { abouts, arrows, gone, marks, root };
+};
+
+/** how each part of the drawing that a dig names stood when its writer saw it, where that is said */
+export const marksIn = (
+  text: string,
+): ReadonlyMap<string, readonly string[]> => {
+  const file = readPartsFile(text, true);
+
+  return 'refused' in file ? new Map() : file.marks;
 };
 
 /** what the first word of a line may be, and what it draws */
@@ -217,6 +237,8 @@ export interface PartsFile {
   abouts: Said[];
   arrows: Named[];
   gone:   Said[];
+  /** the marks that stood behind ids */
+  marks:  ReadonlyMap<string, readonly string[]>;
   root:   Tree;
 }
 

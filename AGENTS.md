@@ -6,7 +6,7 @@ a bun workspace monorepo orchestrated by Turborepo — multiple web applications
 
 Each app keeps its memory in its own AGENTS.md. A block a tool generates there (x-com-chat's `convex-ai` markers) is tooling output, kept as is when editing.
 
-- `cv` — Personal portfolio with tool showcase · Production
+- `cv` — Dima's public CV: a cover, the CV, a PDF · Production
 - `x-com-chat` — AI chat with customizable alien friends · Active Dev, 🐾 pet
 - `space-explorer-ui` — GraphQL client demo · Demo, 🐾 pet
 - `space-explorer-api` — GraphQL server demo · Demo, 🐾 pet

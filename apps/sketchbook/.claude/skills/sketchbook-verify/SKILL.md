@@ -20,8 +20,8 @@ description: Verify a sketchbook change against the running prototype platform �
 
 ## checks — each prints a count, never a payload
 
-1. **`/` lands right** — with a live proto, `get url` stays `/` and the header shows `sketch·book`, «answering» and the proto's question, then the ticket strip. with nothing live it redirects to `/bench/cv-design`.
-2. **the nav matches the folders** — the nav's links equal the bench lanes plus the archives on disk. main: 5 lanes (`cv-design`, `cv-frontend-design`, `cv-impeccable`, `cv-taste`, `cv-theme-designer`) and 2 pages. a folder with no link, or a link with no folder, is a finding.
+1. **`/` lands right** — with a live proto, `get url` stays `/` and the header shows `sketch·book`, «answering» and the proto's question, then the ticket strip. with nothing live it redirects to the first bench lane, and with no lane to the first archived page.
+2. **the nav matches the folders** — the nav's links equal the bench lanes plus the archives on disk. main: no lanes and 2 pages. a folder with no link, or a link with no folder, is a finding.
 3. **every route renders** — open each lane and page at 1280 and 390: zero console errors, zero broken images, and a page height over one screen (main: 1600–5300 at 1280). a blank `main` or «no live proto» on a lane is a finding.
 4. **no sideways scroll** — `scrollWidth - innerWidth` is `0` on every bench lane and every page at both widths.
 5. **the theme button flips `data-theme`** — `<html data-theme>` starts from the OS (`prefers-color-scheme`), the button («switch to dark theme») flips it, and it survives a nav link click. a full `open` resets it to the OS value: nothing is stored, by design. `agent-browser set media dark` tests the dark start.
@@ -29,7 +29,7 @@ description: Verify a sketchbook change against the running prototype platform �
 
 ## essentials — against a baseline
 
-run the `x:drive-browser` essentials on every touched route at 1280 and 390. main passes clean on `/bench/cv-design` (tab walk: 14 stops, 0 flags).
+run the `x:drive-browser` essentials on every touched route at 1280 and 390.
 
 these archive fails are on main already. an archive is frozen, so they are the baseline — report only growth:
 

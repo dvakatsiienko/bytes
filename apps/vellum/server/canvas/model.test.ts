@@ -1,15 +1,17 @@
 import { expect, it } from 'vitest';
 
-import { faultsOf, rectsOf } from '../../layout/index.ts';
-import type { CanvasEdit, CanvasPart as Part } from '../../wire/index.ts';
+import { applyEdit, applyUndo, faultsOf, rectsOf } from '../../layout/index.ts';
+import type { Change, NewWork } from '../../layout/index.ts';
+import type {
+  Canvas,
+  CanvasEdit,
+  CanvasPart as Part,
+} from '../../wire/index.ts';
 import { placeOf } from '../../wire/index.ts';
 import { readCanvas, textOf } from './canvas-file.ts';
-import type { Canvas } from './canvas-file.ts';
-import { applyEdit, applyUndo } from './edit.ts';
-import type { Change } from './edit.ts';
 
 type Asked = CanvasEdit extends infer E
-  ? E extends { does: 'undo' }
+  ? E extends { does: 'redo' | 'undo' }
     ? never
     : E extends CanvasEdit
       ? Omit<E, 'id'>
@@ -17,11 +19,7 @@ type Asked = CanvasEdit extends infer E
   : never;
 
 const edit = (canvas: Canvas, asked: Asked, highest = {}) => {
-  const applied = applyEdit(
-    canvas,
-    { ...asked, id: 'e' } as Exclude<CanvasEdit, { does: 'undo' }>,
-    highest,
-  );
+  const applied = applyEdit(canvas, { ...asked, id: 'e' } as NewWork, highest);
   if ('refused' in applied) throw new Error(applied.refused);
 
   return applied;

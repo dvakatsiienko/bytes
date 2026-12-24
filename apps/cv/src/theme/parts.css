@@ -1,0 +1,525 @@
+@layer components {
+  /* a key: a face, a hair of light on its top edge, a lip you can press down */
+  .part-key {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 42px;
+    padding: 0 18px;
+    border-radius: 12px;
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1;
+    font-weight: 600;
+    white-space: nowrap;
+    background: var(--key);
+    box-shadow: var(--key-up);
+    transition:
+      transform 0.09s ease-out,
+      box-shadow 0.09s ease-out;
+
+    @supports (corner-shape: squircle) {
+      border-radius: 17px;
+      corner-shape: squircle;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--key-hover);
+      }
+    }
+
+    &:active,
+    &[data-down] {
+      box-shadow: var(--key-down);
+      transform: translateY(3px);
+    }
+
+    /* the keyboard ring goes round the whole key, its lip included */
+    &:focus-visible {
+      outline: none;
+
+      &::before {
+        position: absolute;
+        inset: -5px -5px -8px;
+        border: 2px solid var(--ink);
+        border-radius: 17px;
+        pointer-events: none;
+        content: '';
+
+        @supports (corner-shape: squircle) {
+          border-radius: 23px;
+          corner-shape: squircle;
+        }
+      }
+    }
+
+    @variant column {
+      height: 44px;
+    }
+  }
+
+  .part-key[data-look='open'] {
+    color: var(--open-ink);
+    background: var(--open);
+    box-shadow: var(--open-up);
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--open-hover);
+      }
+    }
+
+    &:active {
+      box-shadow: var(--open-down);
+    }
+  }
+
+  .part-key[data-look='pdf'] {
+    gap: 11px;
+    height: 36px;
+    margin-bottom: 3px;
+    padding: 0 9px 0 16px;
+
+    @variant column {
+      padding: 0 15px;
+
+      @variant phone-small {
+        padding: 0 12px;
+      }
+
+      /* a finger's height, past the key's own face */
+      &::after {
+        position: absolute;
+        inset: -4px 0;
+        content: '';
+      }
+    }
+  }
+
+  /* the place of «Open» for an app with no public address: cut into the plate, so nothing jumps */
+  .part-slot {
+    display: inline-flex;
+    align-items: center;
+    height: 42px;
+    padding: 0 17px;
+    border-radius: 12px;
+    color: var(--slot-ink);
+    font-size: 15px;
+    line-height: 1;
+    font-weight: 600;
+    background: var(--slot);
+    box-shadow: var(--slot-in);
+
+    @supports (corner-shape: squircle) {
+      border-radius: 17px;
+      corner-shape: squircle;
+    }
+  }
+
+  /* a hotkey, written on the control it presses */
+  .part-cap {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 19px;
+    margin-top: -1px;
+    border-radius: 5.5px;
+    color: var(--cap-ink);
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 1;
+    font-weight: 600;
+    font-variant-numeric: normal;
+    user-select: none;
+    background: var(--cap);
+    box-shadow: var(--cap-up);
+    transition:
+      transform 0.09s ease-out,
+      box-shadow 0.09s ease-out;
+
+    @supports (corner-shape: squircle) {
+      border-radius: 8px;
+      corner-shape: squircle;
+    }
+
+    [data-hotkeys-off] & {
+      opacity: 0.4;
+    }
+
+    .part-key:active &,
+    .part-key[data-down] & {
+      box-shadow: var(--cap-down);
+      transform: translateY(1px);
+    }
+
+    @variant column {
+      display: none;
+    }
+  }
+
+  /* a page's sign is its key: the page you are on stays down and its number is lit. one column has no keyboard, so there it is a light */
+  .part-page {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    height: 32px;
+    padding: 0 4px;
+    border-radius: 9px;
+    color: var(--quiet);
+    font-size: 15px;
+    line-height: 1;
+    font-weight: 600;
+    transition: color 0.12s ease-out;
+
+    &[aria-current='page'],
+    &:active {
+      color: var(--ink);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        color: var(--ink);
+      }
+    }
+
+    & .part-cap {
+      margin: 0 0 1px;
+    }
+
+    &[aria-current='page'] .part-cap,
+    &:active .part-cap,
+    &[data-down] .part-cap {
+      background: var(--cap-held);
+      box-shadow: var(--cap-held-in);
+      transform: translateY(1.5px);
+    }
+
+    &[aria-current='page'] .part-cap {
+      color: var(--cap-held-ink);
+    }
+
+    @variant column {
+      height: 44px;
+
+      &::before {
+        flex: none;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--lamp-off);
+        box-shadow: var(--lamp-off-in);
+        content: '';
+      }
+
+      &:active::before {
+        background: var(--lamp-off-press);
+      }
+
+      &[aria-current='page']::before {
+        background: var(--lamp-on);
+        box-shadow: 0 0 0 3px rgba(229, 55, 43, 0.13);
+      }
+    }
+  }
+
+  /* the theme switch. the class on <html> moves the knob, so it stands right before any script ran */
+  .part-switch {
+    position: relative;
+    width: 46px;
+    height: 26px;
+    border-radius: 13px;
+    background: var(--switch);
+    box-shadow: var(--switch-in);
+
+    @variant column {
+      &::after {
+        position: absolute;
+        inset: -9px -8px;
+        content: '';
+      }
+    }
+  }
+
+  .part-knob {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    color: var(--knob-ink);
+    font-size: 12px;
+    line-height: 1;
+    font-weight: 600;
+    user-select: none;
+    background: var(--knob);
+    box-shadow: var(--knob-up);
+
+    .dark [data-look='theme'] > &,
+    [aria-checked='true']:not([data-look='theme']) > & {
+      left: 23px;
+    }
+
+    @media (hover: hover) {
+      .part-switch:hover & {
+        background: #fff;
+      }
+    }
+
+    .part-switch:active &,
+    .part-switch[data-down] & {
+      transform: scale(0.92);
+    }
+  }
+
+  /* a small plate over the page: the list of the hotkeys */
+  .part-list {
+    width: min(360px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    border-radius: 28px;
+    color: var(--ink);
+    background: var(--grain), linear-gradient(var(--plate), var(--plate-low));
+    box-shadow: var(--plate-edge);
+
+    @supports (corner-shape: squircle) {
+      border-radius: 44px;
+      corner-shape: squircle;
+    }
+
+    &::backdrop {
+      background: rgba(20, 18, 14, 0.4);
+    }
+  }
+
+  /* a light and what it says */
+  .part-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    height: 30px;
+    padding: 0 13px 0 10px;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 1;
+    font-weight: 600;
+    background: var(--status);
+    box-shadow: var(--status-up);
+
+    @supports (corner-shape: squircle) {
+      border-radius: 11px;
+      corner-shape: squircle;
+    }
+
+    &::before {
+      width: 4px;
+      height: 13px;
+      border-radius: 2px;
+      background: var(--status-light);
+      box-shadow: 0 0 0 3px rgba(229, 55, 43, 0.12);
+      content: '';
+    }
+  }
+
+  /* one tick is one year, the last and every fifth before it are darker */
+  .part-years {
+    display: block;
+    width: calc(var(--years) * 6px - 5px);
+    height: 9px;
+    background:
+      linear-gradient(270deg, var(--year) 1px, transparent 1px) 100% 100% / 30px
+        9px repeat-x,
+      linear-gradient(270deg, var(--year-between) 1px, transparent 1px) 100%
+        100% / 6px 6px repeat-x;
+  }
+
+  /* an address: a press opens it, the small button copies it */
+  .part-address {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    height: 42px;
+    border-radius: 12px;
+    white-space: nowrap;
+
+    @supports (corner-shape: squircle) {
+      border-radius: 17px;
+      corner-shape: squircle;
+    }
+
+    & a {
+      display: flex;
+      flex: 1;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      height: 100%;
+      padding-left: 14px;
+      border-radius: 8px;
+      color: var(--ink);
+      font-size: 15px;
+      line-height: 1;
+      font-weight: 600;
+    }
+
+    & a svg {
+      flex: none;
+      width: 17px;
+      height: 17px;
+    }
+
+    & button {
+      display: inline-flex;
+      flex: none;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      margin-right: 3px;
+      border-radius: 10px;
+      color: var(--faint);
+    }
+
+    & button svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    & button:active svg,
+    & button[data-down] svg {
+      transform: scale(0.86);
+    }
+
+    @media (hover: hover) {
+      & a:hover {
+        color: var(--address-hover);
+      }
+
+      & button:hover {
+        color: var(--ink);
+        background: var(--tint);
+      }
+    }
+
+    /* after the hover: the pointer still rests on the button it pressed */
+    &[data-copy='copied'] button {
+      color: var(--copied);
+    }
+
+    &[data-copy='refused'] button {
+      color: var(--refused);
+    }
+
+    @variant column {
+      height: 48px;
+
+      & button {
+        width: 44px;
+        height: 44px;
+        margin-right: 2px;
+      }
+    }
+  }
+
+  .part-address[data-look='red'] {
+    border-radius: 12px;
+    background: var(--email);
+    box-shadow: var(--email-up);
+    transition:
+      transform 0.09s ease-out,
+      box-shadow 0.09s ease-out;
+
+    &:has(:active) {
+      box-shadow: var(--email-down);
+      transform: translateY(3px);
+    }
+
+    & a,
+    & button {
+      color: #fff;
+    }
+
+    & a {
+      border-radius: 10px;
+    }
+
+    & button {
+      position: relative;
+      width: 42px;
+      height: 42px;
+      margin: 0;
+      border-radius: 0 12px 12px 0;
+
+      &::before {
+        position: absolute;
+        inset: 11px auto 11px 0;
+        width: 2px;
+        background: var(--email-cut);
+        content: '';
+      }
+    }
+
+    @media (hover: hover) {
+      & a:hover,
+      & button:hover {
+        color: #fff;
+        background: rgba(255, 255, 255, 0.1);
+      }
+    }
+
+    & :focus-visible {
+      outline-color: #fff;
+      outline-offset: -4px;
+    }
+
+    & ::selection {
+      color: var(--email-low);
+      background: #fff;
+    }
+
+    @variant column {
+      & button {
+        width: 48px;
+        height: 48px;
+
+        &::before {
+          top: 14px;
+          bottom: 14px;
+        }
+      }
+    }
+  }
+
+  /* the sign before the words turns into its hotkey under the pointer and on keyboard focus */
+  .part-sign {
+    position: relative;
+    display: grid;
+    flex: none;
+
+    & .part-cap {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      margin: -10px 0 0 -12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.12s ease-out;
+    }
+
+    @media (hover: hover) {
+      .part-address:hover & .part-cap {
+        opacity: 1;
+      }
+    }
+
+    a:focus-visible & .part-cap,
+    .part-address:has([data-down]) & .part-cap {
+      opacity: 1;
+    }
+  }
+}

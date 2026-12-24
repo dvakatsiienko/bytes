@@ -6,7 +6,7 @@ Each app in this monorepo is a bounded context. Per-app `GLOSSARY.md` files are 
 
 - [x-com-chat](./apps/x-com-chat/GLOSSARY.md) — AI chat with customizable alien friends (Next.js, Convex, Clerk)
   - contract: none yet
-- [cv](./apps/cv/GLOSSARY.md) — personal portfolio with tool showcase
+- [cv](./apps/cv/GLOSSARY.md) — dima's public CV: the cover, the CV, its PDF
   - contract: none yet
 - [financial](./apps/financial/GLOSSARY.md) — financial dashboard with auth
   - contract: none yet
