@@ -742,13 +742,19 @@ try {
       const from = middle(before.parts[ ids.inside ]);
       await hand.drag(from, [ from[ 0 ] + 40, from[ 1 ] + 24 ]);
       const put = await look();
-      await edit({ at: [ 0, 900 ], does: 'move', in: null, part: ids.inside });
+      const taken = await edit({
+        at:   [ 0, 900 ],
+        does: 'move',
+        in:   null,
+        part: ids.inside,
+      });
       await hand.js(() => window.lets());
       const after = await settled();
       const is = await filed();
       check(
         'an agent moves the part out of its section before his move lands: his place stands, in the section he saw it in',
-        is[ ids.inside ].in === ids.section &&
+        taken.is === 'saved' &&
+          is[ ids.inside ].in === ids.section &&
           near(
             [ 0, 1 ].map(
               (axis) =>
@@ -759,6 +765,7 @@ try {
                 put.parts[ ids.inside ][ axis ] - put.parts[ ids.section ][ axis ],
             ),
           ),
+        taken,
         put.parts[ ids.inside ],
         after.parts[ ids.inside ],
         is[ ids.inside ],
