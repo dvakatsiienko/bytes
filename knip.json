@@ -1,7 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignoreWorkspaces": ["apps/sketchbook"],
-  "ignoreBinaries": ["mdfind", "vercel"],
+  "ignoreBinaries": ["mdfind", "pdftoppm", "vercel"],
   "ignoreIssues": {
     "apps/figmentation/src/app/tesla-landing/svg/{globe,questionmark,user}-svg.tsx": [
       "exports"
