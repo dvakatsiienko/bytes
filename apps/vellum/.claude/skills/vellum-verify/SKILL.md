@@ -89,7 +89,7 @@ them needs a fresh `start`.
 - `$K sitting 6051 [old app] [job]` — **«your words must never get lost»**, 5 checks, about a minute: one long sitting with two tabs, a second server,
   two restarts, a late picture and an agent that asks twice, every word he typed looked for at its end, in the log or in sight. `old app`, the `apps/vellum` of the build that is live,
   adds 3: what that build left in the browser, opened by this one. `job`: over a copy of it, dima's own cv job as well. Run with both before a build goes live
-  - red: `src/outbox/outbox.ts` `localStorage.setItem(PREFIX + press.place, JSON.stringify(press))` taken out → all five
+  - red: `src/outbox/outbox.ts` `localStorage.setItem(PREFIX + press.place, JSON.stringify(press))` taken out → all five; `src/pictures/kept.ts` `tellComing(name);` taken out → `🐞 a word and a send wait out a dead server, and a large picture`
 - `$K edit 5951` — **a note he gave, changed**, 16 checks, about 30 s: before and after the designer read it, half changed over a reload, rubbed out,
   «keep the old words», a note alone and «you decide», a long one, words pasted just after the tick and too late
   - red: `src/tick/late-words.ts` `if (performance.now() - ticked.at > LATE_MS) return;` taken out → `🐞 after five seconds a paste`; `src/asks/ask-order.ts` `isOwnAnswer` → `false` → `🐞 a note with no option, ticked`
