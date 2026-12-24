@@ -25,20 +25,22 @@ export const seenWith = (
   parts: Parts,
   open: ReadonlySet<string>,
   held?: Hold,
-  /** where all stands aside this once, by its section, before anything is held */
-  carried?: Hold[ 'frames' ],
+  /** after an edit of his: how all goes on to stand aside, by its section; `isAnew` where only what he sized is taken along */
+  carried?: ReadonlyMap<string | undefined, Frame & { isAnew: boolean }>,
 ): Seen => {
   const partsIn = heldBy(parts);
   // most drawings have none, and each edit asks
   if (![ ...parts.values() ].some(isLevel))
     return {
-      after:   (next) => seenWith(next, open),
+      // an undo may bring a level back
+      after:   (next) => seenWith(next, open, held),
       axesOf:  () => undefined,
       beside:  () => [],
       bundles: new Map(),
       drawnAs: (id) => id,
       fileAt:  (_section, at) => at,
-      hold:    () => ({ frames: new Map(), times: 1 }),
+      hold:    () => held ?? { frames: new Map(), times: 1 },
+      offOf:   () => undefined,
       parts,
       seenAt:  (_section, at) => at,
       times:   1,
@@ -84,11 +86,12 @@ export const seenWith = (
             ]) as Pair,
       };
     });
-    const last = carried?.get(section)?.[ 0 ];
-    const frame = last
-      ? undefined
-      : frameOf(held?.frames.get(section) ?? [], own);
-    const kept = last ?? frame;
+    const last = carried?.get(section);
+    const frame =
+      last && !last.isAnew
+        ? undefined
+        : frameOf(held?.frames.get(section) ?? [], own);
+    const kept = frame ?? (last?.isAnew ? undefined : last);
     const [ along, down ] = kept
       ? [ kept.along, kept.down ]
       : (([ 0, 1 ] as const).map((axis) =>
@@ -101,17 +104,27 @@ export const seenWith = (
             })),
           ),
         ) as [Stretch[ 'along' ], Stretch[ 'down' ]]);
-    const spots = kept?.spots ?? new Map<string, Pair>();
+    const offs =
+      kept?.offs ??
+      new Map(
+        [ ...(last?.offs ?? []) ].filter(([ id ]) => {
+          const at = own.find((one) => one.id === id)?.part.at;
+
+          return (
+            at && last && isPair(seenBy(last, at), seenBy({ along, down }, at))
+          );
+        }),
+      );
     const reach: Pair = [ 0, 0 ];
 
     for (const { id, part, size } of own) {
-      const at = spots.get(id) ?? [ along.to(part.at[ 0 ]), down.to(part.at[ 1 ]) ];
+      const at = plus(seenBy({ along, down }, part.at), offs.get(id) ?? [ 0, 0 ]);
       places.set(id, { at, part, size });
       reach[ 0 ] = Math.max(reach[ 0 ], at[ 0 ] + size[ 0 ]);
       reach[ 1 ] = Math.max(reach[ 1 ], at[ 1 ] + size[ 1 ]);
     }
 
-    const stretch = { along, down, frame, own, reach, spots };
+    const stretch = { along, down, frame, offs, own, reach };
     stretches.set(section, stretch);
 
     return stretch;
@@ -160,7 +173,7 @@ export const seenWith = (
   const hold = (): Hold => ({
     frames: new Map([
       ...(held?.frames ?? []),
-      ...[ ...stretches ].map(([ section, { along, down, frame, own, spots }]) => {
+      ...[ ...stretches ].map(([ section, { along, down, frame, offs, own }]) => {
         const all = held?.frames.get(section) ?? [];
 
         // the one he sees now is the last one
@@ -168,7 +181,7 @@ export const seenWith = (
           section,
           [
             ...all.filter((one) => one !== frame).slice(-MOST_FRAMES),
-            frame ?? { along, down, own, spots },
+            frame ?? { along, down, offs, own },
           ],
         ] as const;
       }),
@@ -177,7 +190,7 @@ export const seenWith = (
   });
 
   return {
-    after: (next, put) =>
+    after: (next, put, isAnew = false) =>
       seenWith(
         next,
         open,
@@ -185,32 +198,25 @@ export const seenWith = (
         new Map(
           [ ...stretches ].map(([ section, stretch ]) => {
             const by = cornerMoved(section, parts, next);
-            const spots = new Map(
-              [ ...stretch.spots ].flatMap(([ id, spot ]) => {
-                const [ was, is ] = [ parts.get(id), next.get(id) ];
+            const axes = {
+              along: fromCorner(stretch.along, by[ 0 ]),
+              down:  fromCorner(stretch.down, by[ 1 ]),
+            };
+            const partIn = (id: string) => {
+              const part = next.get(id);
 
-                return isPlaced(was) &&
-                  isPlaced(is) &&
-                  isPair(plus(was.at, by), is.at)
-                  ? [ [ id, plus(spot, by) ] as const ]
-                  : [];
-              }),
+              return isPlaced(part) && part.in === section ? part : undefined;
+            };
+            const offs = new Map(
+              [ ...stretch.offs ].filter(([ id ]) => partIn(id)),
             );
-            const his = put && next.get(put.id);
-            if (put && isPlaced(his) && his.in === section)
-              spots.set(put.id, put.at);
+            const his = put && partIn(put.id);
+            if (put && his) {
+              const [ x, y ] = seenBy(axes, his.at);
+              offs.set(put.id, [ put.at[ 0 ] - x, put.at[ 1 ] - y ]);
+            }
 
-            return [
-              section,
-              [
-                {
-                  along: shiftedAxis(stretch.along, by[ 0 ]),
-                  down:  shiftedAxis(stretch.down, by[ 1 ]),
-                  own:   stretch.own,
-                  spots,
-                },
-              ],
-            ];
+            return [ section, { ...axes, isAnew, offs, own: stretch.own }];
           }),
         ),
       ),
@@ -224,6 +230,7 @@ export const seenWith = (
       return [ Math.round(along?.from(x) ?? x), Math.round(down?.from(y) ?? y) ];
     },
     hold,
+    offOf: (id, section) => stretches.get(section)?.offs.get(id),
     // in the order of the drawing itself
     parts: new Map(
       [ ...parts.keys() ].flatMap((id) => {
@@ -276,13 +283,20 @@ const cornerMoved = (
 };
 
 const plus = (a: Pair, b: Pair): Pair => [ a[ 0 ] + b[ 0 ], a[ 1 ] + b[ 1 ] ];
-const shiftedAxis = (axis: Axis, by: number): Axis =>
-  by === 0
-    ? axis
-    : {
-        from: (seen) => axis.from(seen - by) + by,
-        to:   (at) => axis.to(at - by) + by,
-      };
+/** the same places, counted from a corner that went `by` further out, in the file and as he sees it */
+const fromCorner = (axis: Axis, by: number): Axis => {
+  if (by === 0) return axis;
+  const out = axis.to(-by);
+
+  return {
+    from: (seen) => axis.from(seen + out) + by,
+    to:   (at) => axis.to(at - by) - out,
+  };
+};
+const seenBy = (
+  { along, down }: Pick<Frame, 'along' | 'down'>,
+  at: Pair,
+): Pair => [ along.to(at[ 0 ]), down.to(at[ 1 ]) ];
 
 const isPair = (a: Pair, b: Pair) => a[ 0 ] === b[ 0 ] && a[ 1 ] === b[ 1 ];
 
@@ -613,8 +627,8 @@ interface Frame {
   along: Axis;
   down:  Axis;
   own:   readonly Beside[];
-  /** where a part is seen that he made larger or smaller: the sides he does not hold stay, wherever its place in the file leads */
-  spots: ReadonlyMap<string, Pair>;
+  /** how far from there a part is seen that he made larger or smaller: the sides he does not hold stay, wherever its place in the file leads */
+  offs:  ReadonlyMap<string, Pair>;
 }
 
 interface Stretch extends Frame {
@@ -640,8 +654,12 @@ export interface Hold {
 }
 
 export interface Seen {
-  /** the drawing after an edit of his: all he did not move stands aside as it does now, and that one part is seen right there */
-  after:  (next: Parts, put?: { at: Pair; id: string }) => Seen;
+  /** the drawing after an edit of his: all he did not move stands aside as it does now, and that one part is seen right there; `isAnew` as an open level takes its room along */
+  after: (
+    next: Parts,
+    put?: { at: Pair; id: string },
+    isAnew?: boolean,
+  ) => Seen;
   axesOf: (
     section: string | undefined,
   ) => Pick<Frame, 'along' | 'down'> | undefined;
@@ -655,6 +673,8 @@ export interface Seen {
   fileAt:  (section: string | undefined, at: Pair) => Pair;
   /** all goes on to stand aside as it does now, and as it did after each edit before */
   hold:    () => Hold;
+  /** how far a part he sized is seen from where its place leads */
+  offOf:   (id: string, section: string | undefined) => Pair | undefined;
   parts:   Parts;
   seenAt:  (section: string | undefined, at: Pair) => Pair;
   /** how many times larger a closed part of the top view is drawn */

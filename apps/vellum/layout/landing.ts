@@ -61,13 +61,14 @@ export const landingOf = (
   // an open level that goes to another section takes along the room it made; for any other part all stays as he saw it
   const among =
     was && was.in !== section && isRoundOpen(parts, open, id)
-      ? seenWith(putAt(at), open, seen.hold())
+      ? seen.after(putAt(at), undefined, true)
       : seen;
   const isTile = kindOf(id) !== 'section' || (isLevel(was) && !open.has(id));
   // the top view may be drawn larger than what stands in a section
   const times = section === undefined ? seen.times : 1;
+  const [ x, y ] = among.offOf(id, section) ?? [ 0, 0 ];
   const place = nearestPlace(
-    at,
+    [ at[ 0 ] - x, at[ 1 ] - y ],
     {
       size: isTile
         ? (size.map((side) =>
@@ -104,9 +105,9 @@ export const holdWithout = (
   );
 
   return (
-    'refused' in made || isRoundOpen(parts, open, id)
+    'refused' in made
       ? seen
-      : seen.after(made.canvas)
+      : seen.after(made.canvas, undefined, isRoundOpen(parts, open, id))
   ).hold();
 };
 
