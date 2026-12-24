@@ -16,6 +16,8 @@ import {
   commentPath,
   commentsPath,
   isSaidOn,
+  sayMaybeOn,
+  sayTwin,
 } from '../../wire/index.ts';
 import { timeOf } from '@/clock';
 import { isAdding, useAdding } from '@/comments/adding.ts';
@@ -181,6 +183,11 @@ export const Comment = (props: CommentProps) => {
               <LinkedWords>{ comment.ask.question }</LinkedWords>
             </p>
           ) : null }
+          { comment.twinOf === undefined ? null : (
+            <p className = 'text-sm text-muted-foreground'>
+              { sayTwin(comment.twinOf) }
+            </p>
+          ) }
           <Words home = { job.name } words = { rest } />
           <UnsavedWords
             home = { job.name }
@@ -348,6 +355,9 @@ const Words = (props: { home: string; words: readonly CommentWord[] }) => {
         key = { index }
         className = 'flex flex-col gap-0.5 text-sm wrap-break-word'>
         <SaidBy word = { word } />
+        { word.maybeOn ? (
+          <p className = 'text-destructive'>{ sayMaybeOn(word.maybeOn) }</p>
+        ) : null }
         { typedIn(word) ? (
           <p className = 'whitespace-pre-wrap select-text'>
             <LinkedWords>{ word.text }</LinkedWords>

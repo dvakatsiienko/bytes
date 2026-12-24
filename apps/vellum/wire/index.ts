@@ -22,8 +22,10 @@ export {
   isUnlinked,
   refusalOfDima,
   turnOf,
+  TWIN,
   viewOf,
   withSent,
+  withTwins,
   withWrite,
 } from './comment-state.ts';
 export type { Comment, Comments } from './comment-state.ts';
@@ -65,7 +67,9 @@ export {
   commentsBody,
   handoversBody,
   printedBody,
+  sayMaybeOn,
   sayPlace,
+  sayTwin,
   spokenPlace,
   handedOverBody,
   isAnswerToOther,

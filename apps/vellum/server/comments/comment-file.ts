@@ -22,6 +22,7 @@ import {
   PICTURE_GONE,
   turnOf,
   waitsForSend,
+  withTwins,
 } from '../../wire/index.ts';
 import { appendLines, parseLines } from '../lines/index.ts';
 import {
@@ -60,7 +61,8 @@ export const writeComments = async (
   const now = new Date();
   const known = new Map(messages.map((line) => [ line.id, line ]));
   const added: CommentLine[] = [];
-  const add = (line: CommentLine) => {
+  const add = (said: CommentLine) => {
+    const line = withTwins(comments, said);
     added.push(line);
     known.set(line.id, line);
     addLine(comments, line);
@@ -109,8 +111,18 @@ export const writeComments = async (
     return { comment: write.comment, id };
   });
   if (added.length > 0) await appendLines(path, added);
+  if (!writes.some(({ kind }) => kind === 'open')) return written;
+  // another server may have given the same number meanwhile: the file says which is whose
+  const { comments: after } = await readLog(path);
+  const numbers = new Map(
+    [ ...after.values() ].map(({ number, opened }) => [ opened, number ]),
+  );
 
-  return written;
+  return written.map((one) =>
+    'comment' in one
+      ? { ...one, comment: numbers.get(one.id) ?? one.comment }
+      : one,
+  );
 };
 
 /**
@@ -183,7 +195,7 @@ export const sendComments = async (path: string, handover: string) => {
   );
   if (numbers.length + done.length === 0) return;
   await appendLines(path, [
-    {
+    withTwins(comments, {
       at:       new Date().toISOString(),
       author:   DIMA,
       comments: numbers,
@@ -191,7 +203,7 @@ export const sendComments = async (path: string, handover: string) => {
       handover,
       id:       randomUUID(),
       kind:     'sent',
-    } satisfies CommentLine,
+    }),
   ]);
 };
 
@@ -203,13 +215,13 @@ export const linkComments = async (path: string) => {
     .map(({ number }) => number);
   if (numbers.length > 0)
     await appendLines(path, [
-      {
+      withTwins(comments, {
         at:       new Date().toISOString(),
         author:   DESIGNER,
         comments: numbers,
         id:       randomUUID(),
         kind:     'linked',
-      } satisfies CommentLine,
+      }),
     ]);
 
   return numbers;
@@ -319,14 +331,16 @@ const tell = async (
   isStale = false,
 ) => {
   if (about.length === 0) return;
-  const lines = kinds.map((kind) => ({
-    at:       now.toISOString(),
-    author,
-    comments: about.map(({ number }) => number),
-    id:       randomUUID(),
-    kind,
-    ...(isStale ? { stale: true as const } : {}),
-  }));
+  const lines = kinds.map((kind) =>
+    withTwins(comments, {
+      at:       now.toISOString(),
+      author,
+      comments: about.map(({ number }) => number),
+      id:       randomUUID(),
+      kind,
+      ...(isStale ? { stale: true as const } : {}),
+    }),
+  );
   await appendLines(path, lines);
 
   for (const line of lines) addLine(comments, line);

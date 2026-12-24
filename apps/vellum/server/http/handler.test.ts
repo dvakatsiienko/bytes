@@ -1,5 +1,6 @@
 import { once } from 'node:events';
 import {
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -14,7 +15,7 @@ import { createServer, request } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 
 import {
   addedPicture,
@@ -24,6 +25,7 @@ import {
 } from '../../wire/index.ts';
 import { inJobs } from '../inside.ts';
 import { createVellum } from './index.ts';
+import { watchJob } from './watch-job.ts';
 
 const root = mkdtempSync(join(tmpdir(), 'vellum-jobs-'));
 const vellum = createVellum({
@@ -82,6 +84,40 @@ it('saves an answer in the job it names, and tells the pages of that job', async
   ).toContain('mine');
   const other = await (await fetch(`${ origin }${ jobApi('speak') }`)).json();
   expect(other).toMatchObject({ asks: [{ state: 'open' }] });
+});
+
+it('tells of a save in a boards folder that came late, and in one made anew', async () => {
+  const job = join(root, 'late');
+  mkdirSync(job);
+  writeFileSync(
+    join(job, 'asks.json'),
+    JSON.stringify({ asks: [], boards: 'takes/v1', round: 1 }),
+  );
+  const tell = vi.fn();
+  const stop = watchJob(job, tell);
+  /** what the change before it had to tell is over */
+  const isToldOf = async (change: () => void) => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 300);
+    });
+    tell.mockClear();
+    change();
+    await vi.waitFor(() => expect(tell).toHaveBeenCalled(), 2000);
+  };
+  const boards = join(job, 'takes/v1');
+  const save = () => writeFileSync(join(boards, 'a.dc.html'), '<p></p>');
+
+  try {
+    await isToldOf(() => mkdirSync(boards, { recursive: true }));
+    await isToldOf(save);
+    await isToldOf(() => {
+      renameSync(join(job, 'takes'), join(root, 'away'));
+      cpSync(join(root, 'away'), join(job, 'takes'), { recursive: true });
+    });
+    await isToldOf(save);
+  } finally {
+    stop();
+  }
 });
 
 it('knows no job outside its folder', async () => {

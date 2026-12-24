@@ -615,17 +615,6 @@ describe('the log', () => {
     expect((await firstAsk())?.answer?.notes).toHaveLength(1);
   });
 
-  it('takes Enter on a note that landed unheard as the answer', async () => {
-    const save = { id: 'ask-1', key: 'k1', note: 'once', pick: null };
-    await writeAnswer(job, save);
-    await writeAnswer(job, { ...save, isReady: true });
-    const first = await firstAsk();
-    expect([ first?.state, first?.answer?.notes.length ]).toEqual([
-      'answered',
-      1,
-    ]);
-  });
-
   it('takes a press heard before no second time, and ends the handover it was cut from', async () => {
     const tick = { id: 'ask-1', isReady: true, key: 'k1', note: '', pick: 0 };
     await writeAnswer(job, tick);

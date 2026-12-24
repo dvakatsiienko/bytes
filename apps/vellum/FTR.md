@@ -128,7 +128,7 @@
   - when the page is reloaded, the server is stopped, or dima goes to another ask
   - then the words are still in that ask's line, or, ticked with no server, under the ask as «not saved yet»; the list marks the ask
   - and Enter in it opens the next ask that waits; a digit still typed by the same hand picks nothing there
-  - given the new round dropped the question, or gave its id to another
+  - given the new round dropped the question, gave its id to another, or its round is cleared
   - then the words show apart with their old question, until dima throws them away or makes them a comment with one press: on the element that still has the ask's pin, else on the whole board, with the old question in it
   - given an ask that loses its pin mid-line
   - then the words show on it as text, «kept and not saved», and are back in the line with the pin
@@ -499,6 +499,11 @@
   - and `vellum comments <job> --as <name>` lists all that is open every time; one dima took back or resolved since is told once more
   - and `open` leaves a comment of its own on the element it names, once however often it runs, anew after dima resolved it; words that fit several elements list them; its help says to begin with the question, and one that asks only further down is opened all the same, with a hint
   - and `--ask`, or `--pick` with what it would take, lets dima tick it; a list prints «open», «ticked» or «replay» beside his words and what to do next, and a `pick` line under a `reply` is the next round's own; a tick resolves nothing, the agent does once it is done
+  - given two servers on one job that open a comment in the same moment, so that both are #12
+  - then both show, the later one as #100012 with one line that says why, and neither number moves or is given again
+  - and words from before that, for #12 by somebody who may have meant either, stand on both, «maybe said on #100012», and settle neither
+  - given an old comment with more in it than a new one may have
+  - then it shows with all its replies, and only the new one is refused
   - decision: an agent says its name in every call, dima reads it under the words
 - ✅ the designer finds what dima said
   - when it runs `vellum replies`
@@ -513,6 +518,13 @@
   - when it runs `vellum clear`, or dima deletes a round's file by hand
   - then that round stays, by name, the other finished one is gone, its asks read «cleared» and count nowhere, a round whose ask is still open and holds his replies stays too, as does one with a line that cannot be read, and the next `wait` still prints what was not given
   - decision: a file per round, so clearing is as easy as deleting a file; no button on the page (dima, 2026-12-22)
+- ✅ `asks.json` stays the designer's
+  - given a save of his in the very moment that `vellum round`, `vellum clear` or the import of an old job writes there
+  - then his save stands, with the rounds put into it, and a field vellum knows nothing of is still there
+- ✅ boards that come late
+  - given an open page and a job whose boards folder is not there yet, or is taken away and made anew
+  - when a board in it is saved
+  - then the page shows it within 2 s
 - ✅ an ask never hides under an old round
   - given an ask whose id got another question and kept its old `round`
   - when the designer runs `vellum round`

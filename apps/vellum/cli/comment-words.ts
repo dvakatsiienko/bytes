@@ -1,5 +1,10 @@
 import type { CommentView, HandedOver } from '../wire/index.ts';
-import { isAnswerToOther, oneLine } from '../wire/index.ts';
+import {
+  isAnswerToOther,
+  oneLine,
+  sayMaybeOn,
+  sayTwin,
+} from '../wire/index.ts';
 import { clockOf, indent, shellWord } from './words.ts';
 
 /** comments as an agent reads them */
@@ -17,6 +22,7 @@ export const describeComment = (comment: CommentView, reader?: string) => {
     place,
     state,
     turn,
+    twinOf,
     words,
   } = comment;
   const was = address.text || address.label;
@@ -60,6 +66,7 @@ export const describeComment = (comment: CommentView, reader?: string) => {
         ]
       : []),
     `#${ number } on ${ board.replace(BOARD_SUFFIX, '') }: ${ oneLine(address.name, MOST_NAME) }${ address.number ? ` (data-vellum=${ oneLine(address.number, MOST_NAME) })` : '' }`,
+    ...(twinOf === undefined ? [] : [ `  ${ sayTwin(twinOf) }` ]),
     ...(place.is === 'moved'
       ? [
           `  moved: ${ place.why }${ was ? `. it was on «${ oneLine(was, MOST_NAME) }»` : '' }`,
@@ -71,7 +78,17 @@ export const describeComment = (comment: CommentView, reader?: string) => {
         ]
       : []),
     ...words.flatMap(
-      ({ at, by, isAnswer, kind, mark, pick, pictures = [], text }) => {
+      ({
+        at,
+        by,
+        isAnswer,
+        kind,
+        mark,
+        maybeOn,
+        pick,
+        pictures = [],
+        text,
+      }) => {
         const did = mark
           ? MARKED[ mark === 'tick' && isAnswer ? 'answer' : mark ]
           : {
@@ -83,6 +100,7 @@ export const describeComment = (comment: CommentView, reader?: string) => {
 
         return [
           `  ${ clockOf(at) }  ${ by }${ did }${ text ? `: ${ indent(text, 20) }` : '' }`,
+          ...(maybeOn ? [ `${ ' '.repeat(20) }${ sayMaybeOn(maybeOn) }` ] : []),
           ...(pick === undefined
             ? []
             : [

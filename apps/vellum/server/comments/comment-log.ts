@@ -12,6 +12,7 @@ import {
   isMarked,
   refusalOfDima,
   turnOf,
+  TWIN,
 } from '../../wire/index.ts';
 
 /**
@@ -87,8 +88,9 @@ export const nextNumber = (lines: readonly CommentLine[], broken: number) => {
         ? [ line.comment ]
         : [],
   );
+  const counted = named.filter((number) => number < TWIN);
 
-  return 1 + named.reduce((a, b) => Math.max(a, b), opened + broken);
+  return 1 + counted.reduce((a, b) => Math.max(a, b), opened + broken);
 };
 
 /** a write tried again: its id, and all it says; he may have let go of its pictures since, and it landed with them */

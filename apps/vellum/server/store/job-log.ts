@@ -3,7 +3,7 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { inJobs } from '../inside.ts';
-import { readAsks, stampRounds, writeAsks } from './asks-file.ts';
+import { readAsks, stampAsks, stampRounds } from './asks-file.ts';
 import { readJson } from './json-file.ts';
 import { appendLog, readLog, repliesDir, startLog } from './log-file.ts';
 import { foldLog } from './log.ts';
@@ -50,9 +50,11 @@ export const importOld = async (jobDir: string) => {
   const log = (await readLog(jobDir)) ?? (await readOld(jobDir));
   if (!existsSync(inJobs(jobDir, join(jobDir, repliesDir))))
     await startLog(jobDir, log.messages);
-  const asks = await readAsks(jobDir);
-  await appendLog(jobDir, asks.round, []);
-  await writeAsks(jobDir, stampRounds(asks, foldLog(log.messages)));
+  await stampAsks(jobDir, async (asks) => {
+    await appendLog(jobDir, asks.round, []);
+
+    return stampRounds(asks, foldLog(log.messages));
+  });
   await writeFile(
     importedPath(jobDir),
     'answers.json is in replies/ now; while this file is here it is never read again\n',

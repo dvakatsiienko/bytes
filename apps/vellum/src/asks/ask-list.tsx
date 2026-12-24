@@ -60,7 +60,9 @@ export const AskList = (props: AskListProps) => {
 
   const askListJSX = job.asks.map((ask) => {
     const isActive = ask.id === active?.id;
-    const draft = drafts[ draftKey(jobName, ask) ];
+    // under a cleared one they stand above the list, with what he can do with them
+    const draft =
+      ask.state === 'cleared' ? undefined : drafts[ draftKey(jobName, ask) ];
     const line = lineOf(ask, draft);
     const said = answeredIn(ask, job);
     const word = wordOf(
@@ -204,7 +206,10 @@ export const AskList = (props: AskListProps) => {
           ([ key, draft ]) =>
             draft.job === jobName &&
             draft.text.trim() !== '' &&
-            !job.asks.some((ask) => draftKey(jobName, ask) === key),
+            !job.asks.some(
+              (ask) =>
+                ask.state !== 'cleared' && draftKey(jobName, ask) === key,
+            ),
         ) }
       />
       <ol>{ askListJSX }</ol>

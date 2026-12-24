@@ -40,7 +40,7 @@ Done when every line the change touched prints `✅`, and the report quotes the 
 ## the edge checks — on the same server, after the walk
 
 Each prints one `✅` or `🐞` line and exits 1 on any 🐞. Each `red:` line is the planted defect that
-turned it red once — swap that line, run the check, put the line back. A change to a check is
+turned it red once — swap that line, run the check, put the line back. `$K red-anchors` tells which of them are gone from the code. A change to a check is
 proven the same way. `broken` and `parallel` write to the job, so `walk` runs first; a walk after
 them needs a fresh `start`.
 
@@ -52,26 +52,26 @@ them needs a fresh `start`.
   tick with words half typed in a second tab, an answer taken back, a long question whole at two widths. It adds three
   asks to the job, so it wants a fresh `start`.
   - red: `src/tick/use-hold.ts` `if (performance.now() - pressedAt < TAP_MS) on.tap()` → `on.tap()` → `🐞 5c a hold`;
-    `src/asks/use-save-answer.ts` `save(other)` in `tick` taken out → `🐞 5d the last tick`
+    `src/asks/use-save-answer.ts` `!isLocked(other) && hasWords(other)` → `false` → `🐞 5d the last tick`
 - `$K comments 5295` — **comments both ways**, 18 checks, about 40 s: twenty by hand on four boards, a batch claimed and
   answered, «needs you» and «resolved, new», the handover with picks and comments in one block, words changed and taken
   back, forty on one board, an element that goes and comes back, an answer typed to a dead server, words cut off with their page. It starts and stops
   two servers of its own, on the port and the one above, and drives the real command.
   - red: `src/comments/comment-panel.tsx` `if (left?.isNew)` → `if (!left)` → `🐞 10c opened by its link`; `isInLine || ` taken out → `🐞 an agent resolves`;
-    `src/board/bubbles.tsx` `onClick = { openInPlace }` → `onClick = { handleLinkClick }` → `🐞 10f forty on one board`
+    `src/board/bubble.tsx` `openInPlace(event);` → `handleLinkClick(event);` → `🐞 10f forty on one board`
 - `$K asking 5841` — **a comment that asks him**, 27 checks on a job and 26 of them on a drawing side by side, about 45 s: tick, replay, a hold, words
   with no tick, a next round with words half typed for the one before, keys alone, a key while a board has the focus, a dead server with a second tab, a tick on the round before
-  - red: `src/comments/comment-panel.tsx` `if (document.activeElement instanceof HTMLIFrameElement) return true;` taken out → `🐞 a key while a board has the focus`;
+  - red: `src/comments/comment-panel.tsx` `!(document.activeElement instanceof HTMLIFrameElement) &&` taken out → `🐞 a key while a board has the focus`;
     `src/outbox/unsaved-presses.tsx` `isGone || isMark(press)` → `isGone` → `🐞 a tick pressed on the round before`
 - `$K words 5931` — **web links in vellum's words, and the card of a why**, 18 checks, about 25 s: a press, the keys, a hover, a copy, a half-typed line, a given note,
   a closed row, the three-line fold, a drawing. It starts and stops a server of its own
   - red: `src/words/linked-words.tsx` `target = '_blank'` taken out → `🐞 a press opens a new tab`; `onMouseDown` taken out → `🐞 words half typed stay in the line`
 - `$K comment-pictures 5711` — **the pictures he adds**, 19 checks, about 20 s: a full browser, a real drag by chrome's own protocol, a paste, one taken out,
   refusals, a drop beside the line, another window, a reload, the agent's paths; a dead server with two of 15 MB, one killed in the middle, two pages. A new comment on a drawing takes one in `$K canvas`.
-  - red: `src/shell/main.tsx` `guardDrops();` taken out → `🐞 a drop beside the line`; `src/comments/adding.ts` `if (!line || line.count === 0) return false;` → `return false;` → `🐞 Enter pressed right behind a paste` and `🐞 a resolve and a way out`
+  - red: `src/shell/main.tsx` `guardDrops(window);` taken out → `🐞 a drop beside the line`; `src/comments/adding.ts` `if (!line || line.count === 0) return false;` → `return false;` → `🐞 Enter pressed right behind a paste` and `🐞 a resolve and a way out`
 - `$K pins 5299` — **a moved target says so**, and what goes away under him, 8 checks, about 15 s: a pin, a question, a board and its file, a half-written
   `asks.json`, a browser with no room. It starts and stops its own server
-  - red: `server/store/job-view.ts` `threads.locked.has(thread)` → `false` → `🐞 an answer whose pin went away`; `src/http/index.ts` `503` → `599` → `🐞 a press on a half-written asks.json waits`
+  - red: `server/store/job-view.ts` `threads.locked.has(thread)` → `false` → `🐞 an answer whose pin went away`; `src/http/index.ts` `response.status >= 500` → `response.status >= 504` → `🐞 a press on a half-written asks.json waits`
 - `$K line 5299` — **the line from the panel to the spot**, 3 checks, about 25 s: read after every paint of a pinch, a drag, two glides and a scroll, at
   three zooms: one piece, ends on the ring, or on an arrow at the edge the spot lies behind. red: draw it in `requestAnimationFrame` on a move
 - `$K full 5941` — **a browser with no room left**, 23 checks, about 35 s: one job in two tabs, words an earlier or older page left on the disk, a disk that is slow or never answers
@@ -80,7 +80,7 @@ them needs a fresh `start`.
   keys and places, leads its frame away, and four boards stand over a restart. A check looks into a board with `inBoard` (`probes/drive.mjs`), never from the page.
 - `$K two-hands 5991` — **his words between two hands**, 11 checks in four parts side by side, about 50 s: a double press on the last tick, a second tab on
   his half sentence, a cut line of his answers, «send all» after it is all sent, another agent's question, a refused tick with an answer behind it
-  - red: `src/asks/use-save-answer.ts` `if (!isResting(ask.id)) save(ask, { isReady: false })` with no `if` → `🐞 a double click on the last tick`; `src/comments/client.ts` `isTypedHere(name) && saveLine(name, kind)`
+  - red: `src/asks/use-save-answer.ts` `if (!isResting(tickOf(ask))) save(ask, { isReady: false })` with no `if` → `🐞 a double click on the last tick`; `src/comments/client.ts` `isTypedHere(name) && saveLine(name, kind)`
     → `saveLine(name, kind)` → `🐞 a second tab that leaves by j`; `wire/comments.ts` `&& !isForAsker(comment)` taken out → `🐞 his answer to another agent`
 - `$K told 6001` — **what the page says of a tick and a send, against the server**, 11 checks in four parts side by side, about 30 s: another agent's look,
   a tick that landed as the server died, a tick put back with the server away, a resolve behind a refused tick, a late paste, a send the server hangs on, a hold over a press that lands, a pin that is gone, two tabs
@@ -126,7 +126,7 @@ them needs a fresh `start`.
     `🐞 … no banner, 0 asks`
 - `$K parallel 5291 <job> [n]` — **parallel POSTs**: n notes (default 8) posted to `ask-1` at once;
   every one must answer 200 and land in the round's file.
-  - red: `server/lines/append-lines.ts` `open(path, 'a+')` → `'w+'` — each write empties the file →
+  - red: `server/lines/append-lines.ts` `open(end, 'a+')` → `'w+'` — each write empties the file →
     `🐞 … <n> of 8 in the log`, n below 8
 - `$K loads 5291 [/path…]` — **the iframe load counter**: opens the first path cold, moves in page
   to each next one (default `/speak /speak/ask/1`), and counts each board revision's iframe loads
@@ -139,7 +139,7 @@ them needs a fresh `start`.
 - `$K boards 5291` — **the variant path list**: visits every board path the job holds
   (`/speak/board/<name>`, 25 in the fixture — every board, not only the ones `walk` opens) in page,
   one line each, `✅` when that board is framed whole.
-  - red: `wire/links.ts` `board: decodeURIComponent(rest)` → `.toLowerCase()` on it →
+  - red: `wire/links.ts` `board: textOf(rest)` → `.toLowerCase()` on it →
     `🐞 /speak/board/Main — framed 0 boards`
 
 ## look — after the walk

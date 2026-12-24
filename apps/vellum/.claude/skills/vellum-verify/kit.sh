@@ -46,6 +46,7 @@
 #   canvas <port>               a drawing an agent makes: the command, a parts file, the page, git, a killed server, how wide words are and
 #                               what dima says on it, a hostile design board, the boards' pictures, one that is woken and ones that are gone, side by side on <port> and the eleven above, in throwaway repos; about a minute
 #   links <port>                the links an agent gets for dima, and an open page older than the server's; its own server
+#   red-anchors                 the planted defects the skill names: is each line still in the code; no server
 #   agents <port>               a `wait` on a job and on a drawing whose server goes away before it heard of the print, and a long list with
 #                               an error behind it, through a slow pipe; its own server on <port> and a door 3 above, no browser
 #   long <port>                 40 answers and 30 comments in one send, as the designer's Monitor gets them; its own server, no browser
@@ -898,6 +899,10 @@ case "${1:-}" in
     kill "${2}" 2>/dev/null
     trash "$(dirname "${3}")"
     echo "stopped ${2}, trashed $(dirname "${3}")"
+    ;;
+
+  red-anchors)
+    node "$(dirname "$0")/probes/red-anchors.mjs"
     ;;
 
   *)

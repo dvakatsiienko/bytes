@@ -9,6 +9,7 @@ import { pictureName } from './pictures.ts';
 
 /** a comment on one element of a board, dima's or an agent's, and what is said under it */
 
+/** its types alone: old lines are read by it too */
 export const addressBody: z.ZodType<Address> = z.object({
   alike:   z.number(),
   around:  z.string(),
@@ -98,11 +99,11 @@ const UNSEEN = /[\p{Cf}\p{Default_Ignorable_Code_Point}]/u;
 /** these two make an emoji whole */
 const IN_EMOJI = /\u200D|\uFE0F/gu;
 /** his word on one that asks; `off` takes the last one back */
-const mark = z.enum([ 'tick', 'replay', 'off' ]);
+export const markWord = z.enum([ 'tick', 'replay', 'off' ]);
 
 /** a mark with no words of his: an older build reads these as his answer */
 export const wordsOfMark = (
-  is: z.infer<typeof mark>,
+  is: z.infer<typeof markWord>,
   pick: string | undefined,
 ) => {
   if (is === 'tick') return pick === undefined ? 'yes' : `yes: ${ pick }`;
@@ -149,7 +150,7 @@ export const commentWrite = z.discriminatedUnion('kind', [
     comment,
     id,
     kind: z.literal('reply'),
-    mark: mark.optional(),
+    mark: markWord.optional(),
     pictures,
     saw,
     text: words,
@@ -275,9 +276,11 @@ export interface CommentWord {
   by:        string;
   kind:      'open' | 'reopen' | 'reply' | 'resolve';
   /** his word on what was asked; `text` is '' when he said nothing beside it */
-  mark?:     z.infer<typeof mark> | undefined;
+  mark?:     z.infer<typeof markWord> | undefined;
   /** the agent proposed nothing, so his tick is no yes: his words with it, or before it, are the answer */
   isAnswer?: boolean | undefined;
+  /** nobody can tell on which it was said: these comments had the same number */
+  maybeOn?:  readonly number[] | undefined;
   /** an agent's own pick, for what it asks here */
   pick?:     string | undefined;
   /** by name for the page, by path for an agent */
@@ -304,6 +307,7 @@ export type CommentFold = Omit<
   | 'number'
   | 'spot'
   | 'state'
+  | 'twinOf'
   | 'words'
 > & {
   /** his words that are on their way too: the page shows those apart */
@@ -345,6 +349,8 @@ export interface CommentView {
   /** where it sits on a canvas */
   spot?:      CanvasSpot | undefined;
   state:      'open' | 'resolved' | 'taken back';
+  /** it was given this number too, at the same moment as another one, which has it now */
+  twinOf?:    number | undefined;
   /** whose word it waits for */
   turn:       'agent' | 'dima' | 'nobody';
   /** what was said, oldest first; the first one opened it */
@@ -372,6 +378,14 @@ export const answeredIn = (
   comments.flatMap(({ ask: about, number }) =>
     isSaidOn(about, ask, round) ? [ number ] : [],
   );
+
+/** for him and for an agent: why a comment has a number far above the others */
+export const sayTwin = (twinOf: number) =>
+  `it came at the same moment as #${ twinOf } and had that number too, so it has one of its own`;
+
+/** for both: words that nobody can tell the comment of */
+export const sayMaybeOn = (numbers: readonly number[]) =>
+  `maybe said on #${ numbers.join(' or #') }: both had one number`;
 
 /** he answered a question another agent opened: that one hears it with no send, and nobody else has to act on it */
 export const isAnswerToOther = (

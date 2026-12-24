@@ -44,9 +44,9 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
 - `server/store/` — a job on disk. `log.ts`: the log as plain functions (line shapes, the fold into threads, what is
   staged, what a `wait` prints); `log-file.ts`: its files; `job-log.ts`: the job's log. An older job's `answers.json`
   reads as a log too (`old-answers.ts`); the server alone turns it into one, once, which `.answers-imported` says; `asks-file.ts`:
-  the designer's `asks.json`; `boards.ts`: the boards folder it names (`canvas.json` + `*.dc.html`); `ask-state.ts`:
+  the designer's `asks.json`, of which the app writes `round` and `pushed` alone, through `stampAsks`; `boards.ts`: the boards folder it names (`canvas.json` + `*.dc.html`); `ask-state.ts`:
   where each ask stands; `job-view.ts`: the job as the page shows it; `job-writes.ts`: every change dima or the designer makes.
-- `server/comments/` — what dima and the agents say about an element, both ways. The lines are `wire/comment-lines.ts`; the fold, whose
+- `server/comments/` — what dima and the agents say about an element, both ways. The lines are `wire/comment-lines.ts`, held to their types alone: a limit goes on `commentWrite`, or old words can't be read any more. Two servers can give one number twice; `addLine` tells them apart; the fold, whose
   turn a comment is (`turnOf`, the one place that says it) and what a tick or a replay makes of one that asks (`markAs`; a mark is a `reply` line with one more field and words an older build can show) are `wire/comment-state.ts`. `comment-log.ts`: what an agent may do, and the next number; `comment-file.ts`: one file of lines, read, decided on and added to. It
   knows no job, so a canvas can hold its comments too. `store/job-comments.ts` gives it the job's file, `replies/comments.jsonl`, which no clear takes,
   and says where each element is now. What an agent is shown is written down as read before the words leave, so dima can't reword behind its back.
@@ -64,7 +64,7 @@ and its own folders, never `server/` or `cli/`, and inside `src/` only downwards
   went into it (`found/`, never deleted).
 - `server/http/` — the server, as one request handler (`handler.ts` lists its paths): a call names its job,
   `/api/jobs/<job>/…`, `/boards/<job>/<seal>/<file>` (`boards-api.ts`; the seal is `awake/seal.ts`'s, and a link with none leads to the one that has it, in a tab at `boards.localhost`, where nothing else is served), or its canvas, `/api/canvases/<name>/…` (`canvas-api.ts`; `canvas-news.ts` and `watch-canvases.ts` tell its pages of a change, `stream.ts` is how both kinds are told). `jobs.ts`: which jobs there are, and the pages that listen to one;
-  `watch-job.ts`: a changed job file, told to those pages as a server-sent event; `guards.ts`: localhost's own names,
+  `watch-job.ts`: a changed job file, told to those pages as a server-sent event; `follow-folder.ts`: a folder that comes late or is made anew, for a job's boards and a repo's drawings; `guards.ts`: localhost's own names,
   the page's own origin, json alone, and a picture he adds as itself. `server/main.ts` listens, `server/place.ts` says where: this checkout's port and jobs.
 - `cli/` — the agents' side, a file a verb: `round`, `wait`, `mark`, `replies`, `comments`, `clear`, and `canvas`, which draws (`bun run vellum --help`);
   `picture.ts` shoots a canvas's page (`agent-browser`, a tool of the mac); `words.ts` is what it prints (`vellum.ts` takes the control characters out of every print), `in-parts.ts` cuts a long print for a Monitor, which drops the rest of a line past 500 characters, the end of a print past 3,000, and whole prints past ten in a row, which come back one every 2 s: `say.ts` keeps that time over all prints of a `wait`. It reads the job's files itself and writes only through the server (`client.ts`, the one place that calls it, for a job and a drawing), which

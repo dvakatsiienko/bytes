@@ -28,7 +28,18 @@ export const foldComments = (lines: readonly CommentLine[]): Comments => {
 export const addLine = (comments: Comments, line: CommentLine) => {
   if (line.kind === 'printed') return;
   if (line.kind === 'open') {
-    comments.set(line.comment, {
+    let number = line.comment;
+
+    // two servers gave one number at the same moment: the later line gets one of its own
+    for (
+      let there = comments.get(number);
+      there;
+      there = comments.get(number)
+    ) {
+      if (there.opened === line.id) return;
+      number += TWIN;
+    }
+    comments.set(number, {
       address:    line.address,
       ask:        line.ask,
       asks:       line.asks && { is: 'open', pick: line.asks.pick },
@@ -44,12 +55,14 @@ export const addLine = (comments: Comments, line: CommentLine) => {
       unheardBy:  [],
       isReopened: false,
       isOwed:     false,
-      number:     line.comment,
+      number,
+      opened:     line.id,
       readAt:     undefined,
       readers:    line.author === DIMA ? [] : [ line.author ],
       said:       line.author === DIMA ? [ line.id ] : [],
       spot:       line.spot,
       state:      'open',
+      twinOf:     number === line.comment ? undefined : line.comment,
       words:      [
         {
           ...wordOf(line, 'open', line.text, line.pictures),
@@ -62,15 +75,101 @@ export const addLine = (comments: Comments, line: CommentLine) => {
   }
   if (line.kind === 'sent')
     for (const number of line.done) {
-      const comment = comments.get(number);
+      const comment = meantBy(comments, line, number);
       if (comment) comment.isDoneNews = false;
     }
   const about = 'comments' in line ? line.comments : [ line.comment ];
 
   for (const number of about) {
-    const comment = comments.get(number);
+    const comment = meantBy(comments, line, number);
     if (comment) change(comment, line);
+    else if ('comment' in line) sayUnsure(twinsOf(comments, number), line);
   }
+};
+
+/** far above every number that is counted up, so no later comment takes it; an older build that counts on from one is the one thing that could */
+export const TWIN = 100_000;
+
+/** all that were given this number, oldest first */
+const twinsOf = (comments: Comments, number: number) => {
+  const twins: Comment[] = [];
+
+  for (
+    let twin = comments.get(number);
+    twin;
+    twin = comments.get(twin.number + TWIN)
+  )
+    twins.push(twin);
+
+  return twins;
+};
+
+/** the line as a writer puts it down that knows which of its numbers two comments have */
+export const withTwins = (comments: Comments, line: CommentLine) => {
+  if (line.kind === 'open' || line.kind === 'printed') return line;
+  const about =
+    'comment' in line
+      ? [ line.comment ]
+      : [ ...line.comments, ...('done' in line ? line.done : []) ];
+  const twins = about.filter(
+    (number) => number < TWIN && comments.has(number + TWIN),
+  );
+
+  return twins.length > 0 ? { ...line, twins } : line;
+};
+
+/** the one comment a line is about; undefined when there is none, or when two have the number and nothing in the log tells which */
+const meantBy = (comments: Comments, line: CommentLine, number: number) => {
+  const twins = twinsOf(comments, number);
+  if (twins.length < 2 || number >= TWIN || line.twins?.includes(number))
+    return twins[ 0 ];
+  // what was only read or sent is told again, before it is taken for heard
+  if (!('comment' in line)) return undefined;
+  const seen = twins.filter(({ readers }) => readers.includes(line.author));
+
+  return seen.length === 1 ? seen[ 0 ] : undefined;
+};
+
+/** words for one of several, and nobody can tell which: they stand on each, with that said, and settle none */
+const sayUnsure = (
+  twins: readonly Comment[],
+  line: Extract<CommentLine, { comment: number }>,
+) => {
+  for (const comment of twins) {
+    if (line.kind === 'reopen' || line.kind === 'restore') {
+      const closed = line.kind === 'reopen' ? 'resolved' : 'taken back';
+      if (comment.state === closed) change(comment, line);
+    } else if ('text' in line && line.kind !== 'open') {
+      comment.words.push({
+        ...wordOf(
+          line,
+          line.kind === 'resolve' ? 'resolve' : 'reply',
+          line.text,
+          line.pictures,
+        ),
+        maybeOn: twins.flatMap(({ number }) =>
+          number === comment.number ? [] : [ number ],
+        ),
+      });
+      comment.state = 'open';
+      comment.claim = undefined;
+      if (line.author !== DIMA) continue;
+      comment.said.push(line.id);
+      hearDima(comment);
+    }
+  }
+};
+
+/** he said more: an agent that read it before has something new to read */
+const hearDima = (comment: Comment) => {
+  comment.isDoneNews = false;
+  comment.isUnlinked = false;
+  comment.isOwed =
+    (comment.isUnsent && comment.isOwed) ||
+    comment.words.findLast(({ by }) => by !== DIMA)?.by === DESIGNER;
+  comment.isUnsent = true;
+  comment.behind = [ ...comment.readers ];
+  comment.readAt = undefined;
 };
 
 const change = (
@@ -79,17 +178,7 @@ const change = (
 ) => {
   const isDima = line.author === DIMA;
   if (isDima && 'comment' in line) comment.said.push(line.id);
-  // an agent that read it before has something new to read
-  const dimaSpoke = () => {
-    comment.isDoneNews = false;
-    comment.isUnlinked = false;
-    comment.isOwed =
-      (comment.isUnsent && comment.isOwed) ||
-      comment.words.findLast(({ by }) => by !== DIMA)?.by === DESIGNER;
-    comment.isUnsent = true;
-    comment.behind = [ ...comment.readers ];
-    comment.readAt = undefined;
-  };
+  const dimaSpoke = () => hearDima(comment);
 
   // his word was heard, so nothing is left to send until he speaks again; his answer to
   // the designer is the designer's to hear, whoever speaks after it
@@ -463,6 +552,7 @@ export const viewOf = (
     number,
     spot,
     state,
+    twinOf,
     words,
     ...fold
   } = comment;
@@ -491,6 +581,7 @@ export const viewOf = (
     stand:      standOf({ ...comment, asker, isOwed, readBy, turn }),
     state,
     turn,
+    ...(twinOf === undefined ? {} : { twinOf }),
     words,
   };
 };
@@ -570,7 +661,8 @@ const laid = (comment: CommentView, act: (now: Comment) => boolean) => {
   const { fold } = comment;
   // a server from before this page tells of none
   if (!fold) return comment;
-  const { address, ask, asks, board, isNew, number, spot, state } = comment;
+  const { address, ask, asks, board, isNew, number, spot, state, twinOf } =
+    comment;
   const now: Comment = structuredClone({
     ...fold,
     address,
@@ -581,6 +673,7 @@ const laid = (comment: CommentView, act: (now: Comment) => boolean) => {
     number,
     spot,
     state,
+    twinOf,
     words: fold.words ?? comment.words,
   });
   if (!act(now)) return comment;
@@ -631,6 +724,8 @@ export interface Comment {
   isOwed:     boolean;
   isUnsent:   boolean;
   number:     number;
+  /** the line that opened it */
+  opened:     string;
   /** when an agent last read all he had said; none while his last word is unread */
   readAt:     string | undefined;
   /** the agents that were ever given it */
@@ -639,5 +734,6 @@ export interface Comment {
   said:       string[];
   spot:       CommentView[ 'spot' ];
   state:      CommentView[ 'state' ];
+  twinOf:     number | undefined;
   words:      CommentWord[];
 }

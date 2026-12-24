@@ -1,9 +1,12 @@
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 
+import { InputError } from '../errors.ts';
 import { inJobs } from '../inside.ts';
+import { swapIf } from '../write-whole.ts';
 import { boardFile } from './boards.ts';
-import { readJson, writeJson } from './json-file.ts';
+import { parseJson, readJson } from './json-file.ts';
 import { threadOf } from './log.ts';
 import type { Log } from './log.ts';
 
@@ -42,8 +45,37 @@ export const readAsks = async (jobDir: string) =>
     await readJson(inJobs(jobDir, join(jobDir, 'asks.json')), undefined),
   );
 
-export const writeAsks = (jobDir: string, asks: Asks) =>
-  writeJson(inJobs(jobDir, join(jobDir, 'asks.json')), asks);
+/**
+ * The app's own two fields, `round` and `pushed`, put into the file as it
+ * stands; every other field is the designer's. He may save it at any moment:
+ * `stamp` is asked again over what he saved, so his save is never undone.
+ */
+export const stampAsks = async (
+  jobDir: string,
+  stamp: (asks: Asks) => Promise<Asks> | Asks,
+) => {
+  const path = inJobs(jobDir, join(jobDir, 'asks.json'));
+
+  for (let tries = 0; tries < MOST_TRIES; tries++) {
+    const text = readFileSync(path, 'utf8');
+    const file = parseJson(path, text) as RawAsks;
+    const { asks, pushed } = await stamp(asksSchema.parse(file));
+    if (pushed !== undefined) file.pushed = pushed;
+
+    for (const [ index, { round }] of asks.entries()) {
+      const ask = file.asks[ index ];
+      if (ask && round !== undefined) ask.round = round;
+    }
+    const next = `${ JSON.stringify(file, null, 2) }\n`;
+    const isStill = () =>
+      readFileSync(inJobs(jobDir, path), { encoding: 'utf8' }) === text;
+    if (await swapIf(path, next, isStill, () => {})) return;
+  }
+  throw new InputError(
+    'asks.json is being saved over and over: try again once it rests',
+  );
+};
+const MOST_TRIES = 20;
 
 /** every ask gets the round that first asked it, so it can tell a cleared round from an open question */
 export const stampRounds = (asks: Asks, log: Log): Asks => ({
@@ -56,6 +88,12 @@ export const stampRounds = (asks: Asks, log: Log): Asks => ({
       asks.round,
   })),
 });
+
+/** as the designer wrote it, with whatever else he keeps in it */
+interface RawAsks {
+  asks:    Record<string, unknown>[];
+  pushed?: number;
+}
 
 export type Asks = z.infer<typeof asksSchema>;
 export type Ask = z.infer<typeof askSchema>;
