@@ -16,6 +16,7 @@ import {
   nextOpenAsk,
   openCountOf,
   useJob,
+  useSettled,
 } from '@/asks';
 import type { Spot } from '@/board';
 import {
@@ -96,6 +97,7 @@ const Job = (props: JobProps) => {
       ? target.board
       : job.boards.find((board) => board.file === framedFile)?.name;
   const write = useWriteComment(job.name);
+  const settled = useSettled(job);
   const pointer = useCommentPointer<Spot>();
   const { spot } = pointer;
   const writingNow = spot && lineName(job.name, 'open', spot.id);
@@ -234,7 +236,7 @@ const Job = (props: JobProps) => {
                   onShowResolved = { setWithResolved }
                 />
               ) : (
-                <AskPanel job = { job } target = { target } />
+                <AskPanel job = { job } settled = { settled } target = { target } />
               ) }
             </Panel>
           </Section>

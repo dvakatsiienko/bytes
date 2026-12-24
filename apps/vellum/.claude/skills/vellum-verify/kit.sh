@@ -43,6 +43,7 @@
 #                               leads itself, a restart under four open boards, and the ring on every ask and comment; in three parts side by side
 #   way <port>                  the way through a round: the next one that waits, the keys after a click on a board, where the
 #                               view goes, a job's bare link; two servers, <port> and the one above it
+#   settled <port>              the asks he is done with, away and back by one switch, over a send, a reload, two tabs, two jobs, a new round
 #   line <port>                 the line from the panel to the open ask's spot, read in every frame of a drag at three zooms
 #   canvas <port>               a drawing an agent makes: the command, a parts file, the page, git, a killed server, how wide words are and
 #                               what dima says on it, a hostile design board, the boards' pictures, one that is woken and ones that are gone, side by side on <port> and the eleven above, in throwaway repos; about a minute
@@ -717,7 +718,7 @@ case "${1:-}" in
     exit $((fails > 0))
     ;;
 
-  asking | comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | edit | full | words | locked | two-hands | told | agents | sitting)
+  settled | asking | comments | comment-pictures | presses | pins | long | bar | links | way | line | undo | edit | full | words | locked | two-hands | told | agents | sitting)
     port=${2:?port}
     probe=$1
     more=("${@:3}")

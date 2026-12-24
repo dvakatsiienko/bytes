@@ -11,6 +11,7 @@ import {
   isLocked,
   isRepicked,
   nextOpenAsk,
+  shownAsks,
 } from '@/asks/ask-order.ts';
 import { useUnsavedAsks } from '@/asks/client.ts';
 import {
@@ -29,6 +30,7 @@ import { focusLineOf } from '@/asks/focus-line.ts';
 import { addLateWords } from '@/asks/late-words.ts';
 import type { TickedAsk } from '@/asks/late-words.ts';
 import { LeftDrafts } from '@/asks/note-line';
+import type { SettledAsks } from '@/asks/settled.ts';
 import { useAskKeys } from '@/asks/use-ask-keys.ts';
 import { useSaveAnswer } from '@/asks/use-save-answer.ts';
 import { handleRowClick, useInSight } from '@/nav';
@@ -44,7 +46,7 @@ import { beginsWithLink, LinkedWords, plainWords } from '@/words';
  */
 export const AskList = (props: AskListProps) => {
   const drafts = useDrafts();
-  const { active, job } = props;
+  const { active, job, settled } = props;
   const jobName = job.name;
   const lateWords = useLateWords<TickedAsk>((ticked, words) =>
     addLateWords(jobName, job.asks, ticked, words),
@@ -54,16 +56,17 @@ export const AskList = (props: AskListProps) => {
     (ask, note) => lateWords({ ask, note }),
   );
   const unsaved = useUnsavedAsks(jobName);
-  useAskKeys({ hasWords, jobName, pick, tick });
+  useAskKeys({ hasWords, jobName, pick, settled, tick });
 
-  // the whole questions make a long list: an ask opened by a key shows its tick too
+  // the whole questions make a long list: an ask opened by a key shows its tick too, and stays when others come over it
   const activeRef = useRef<HTMLLIElement>(null);
-  useInSight(activeRef, active?.id);
+  useInSight(activeRef, active && `${ active.id } ${ settled.isShown }`);
 
   // with none open the lamp shows where to begin
   const next = active ? undefined : nextOpenAsk(job.asks);
 
-  const askListJSX = job.asks.map((ask) => {
+  const shown = shownAsks(job.asks, settled.hidden, active?.id);
+  const askListJSX = shown.map((ask) => {
     const isActive = ask.id === active?.id;
     // under a cleared one they stand above the list, with what he can do with them
     const draft =
@@ -318,6 +321,7 @@ const notedOf = ({ answer }: AskView) => {
 };
 
 interface AskListProps {
-  active: AskView | undefined;
-  job:    JobView;
+  active:  AskView | undefined;
+  job:     JobView;
+  settled: SettledAsks;
 }

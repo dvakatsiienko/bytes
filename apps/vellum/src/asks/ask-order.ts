@@ -1,5 +1,12 @@
 import type { AskView, JobView } from '../../wire/index.ts';
 
+/** the list as he sees it: the one that is open is always in it */
+export const shownAsks = <Ask extends Pick<AskView, 'id'>>(
+  asks: readonly Ask[],
+  hidden: ReadonlySet<string>,
+  openId: string | undefined,
+) => asks.filter(({ id }) => id === openId || !hidden.has(id));
+
 /** `j` / `k`: the next or previous ask, wrapping; from no ask, the first open one */
 export const stepAsk = (
   asks: readonly Pick<AskView, 'id' | 'state'>[],
