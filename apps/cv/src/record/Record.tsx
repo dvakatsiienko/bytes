@@ -4,14 +4,11 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 
 import { move } from '@/lib/move';
 
-import { RecordedSet } from './RecordedSet';
 import { Solid } from './Solid';
-import { useTry } from './use-try';
 import { TrackRecord } from '@/parts/TrackRecord';
 
-/** the record stands still and its light goes with the needle, by `--record-open` */
+/** the record stands still. its light goes with the needle, by `--record-open`, and leans to the pointer, by `--record-lean` */
 export const Record = (props: RecordProps) => {
-  const { light, look } = useTry();
   const recordRef = useRef<HTMLDivElement>(null);
   const appRef = useRef(props.app);
   const wakeRef = useRef<() => void>(null);
@@ -31,21 +28,6 @@ export const Record = (props: RecordProps) => {
       },
       { duration: 200, ease: 'easeOut' },
     );
-    // one sweep: past the app's place and back to it
-    if (light === 'sweep') {
-      const past = props.app > last ? -SWEEP : SWEEP;
-      void move(
-        record,
-        {
-          '--record-lean': [
-            readNow(record, '--record-lean', 0),
-            `${ past }`,
-            '0',
-          ],
-        },
-        { duration: 200, ease: 'easeOut' },
-      );
-    }
     const tracks = record.querySelectorAll('.part-record-track');
     void move(
       tracks[ props.app ],
@@ -58,53 +40,29 @@ export const Record = (props: RecordProps) => {
       FADE,
     );
     wakeRef.current?.();
-  }, [ props.app, light ]);
+  }, [ props.app ]);
 
-  // the second try of the light: it leans to the pointer a little
+  // the light leans to the pointer in the very next frame: any easing on the way is seen as a delay
   useEffect(() => {
     const record = recordRef.current;
     const glass = record?.parentElement;
-    if (light !== 'follow' || !record || !glass) return;
-    const wake = () => wakeRef.current?.();
-    const leaving = new AbortController();
-    const { signal } = leaving;
-    const lean = async (to: number) => {
-      const from = getComputedStyle(record).getPropertyValue('--record-lean');
-      const going = move(
-        record,
-        { '--record-lean': [ from, to.toFixed(1) ] },
-        { duration: 200, ease: 'easeOut', isKept: true },
-      );
-      wake();
-      await going;
-      // at rest the light is css's again, also when less motion let no move run
-      if (signal.aborted || to === 0)
-        record.style.removeProperty('--record-lean');
+    if (!record || !glass) return;
+    const lessMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const handleMove = ({ clientX, pointerType }: PointerEvent) => {
+      if (pointerType === 'touch' || lessMotion.matches) return;
+      const { left, width } = glass.getBoundingClientRect();
+      const lean = (0.5 - (clientX - left) / width) * REACH;
+      record.style.setProperty('--record-lean', lean.toFixed(1));
+      wakeRef.current?.();
     };
-    glass.addEventListener(
-      'pointermove',
-      (event) => {
-        if (event.pointerType === 'touch') return;
-        const { left, width } = glass.getBoundingClientRect();
-        void lean((0.5 - (event.clientX - left) / width) * REACH);
-      },
-      { signal },
-    );
-    glass.addEventListener('pointerleave', () => void lean(0), {
-      signal,
-    });
+    glass.addEventListener('pointermove', handleMove);
 
-    return () => {
-      leaving.abort();
-      record.style.removeProperty('--record-lean');
-      wake();
-    };
-  }, [ light ]);
+    return () => glass.removeEventListener('pointermove', handleMove);
+  }, []);
 
   return (
     <TrackRecord ref = { recordRef } app = { props.app } count = { props.count }>
-      { look === 'solid' && <Solid wakeRef = { wakeRef } /> }
-      { look === 'set' && <RecordedSet /> }
+      <Solid wakeRef = { wakeRef } />
     </TrackRecord>
   );
 };
@@ -123,8 +81,7 @@ const readNow = (part: Element | undefined, name: string, rest: number) => {
     : `${ rest }`;
 };
 
-/** degrees the light goes past the open app */
-const SWEEP = 24;
+/** degrees the light leans from one side of the glass to the other */
 const REACH = 26;
 const FADE = { duration: 180, ease: 'easeOut' } as const;
 

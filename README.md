@@ -49,7 +49,7 @@
 
 [live](https://ripeluokte.vercel.app) | [source](apps/cv)
 
-<details><summary>peek</summary><img src="assets/apps/cv.webp" width="100%" alt="cv: the brief card and the grid of tools"></details>
+<details><summary>peek</summary><img src="assets/apps/cv.webp" width="100%" alt="cv: who dima is, the record with his four apps, and his addresses"></details>
 
 <br clear="all">
 
