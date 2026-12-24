@@ -8,9 +8,10 @@ import type {
   CommentView,
   CommentWrite,
   HandedOver,
+  Part,
   Written,
 } from '../../wire/index.ts';
-import { DESIGNER, DIMA, viewOf } from '../../wire/index.ts';
+import { DESIGNER, DIMA, partsIn, signsOf, viewOf } from '../../wire/index.ts';
 import {
   claimComments,
   commentPictureIn,
@@ -203,8 +204,28 @@ const withPlaces = (
     const find = finders.get(board) ?? findInFile(html);
     finders.set(board, find);
 
-    return { ...viewOf(comment, now), place: placeOf(find(address)) };
+    const found = find(address);
+
+    return {
+      ...viewOf(comment, now),
+      place: placeOf(found),
+      saidThen:
+        'element' in found && saysAnother(found.element, address)
+          ? (address.spoken ?? address.text)
+          : undefined,
+    };
   });
+};
+
+/** a template's words are drawn later, so the file can't tell what such an element says today */
+const saysAnother = (element: Part, address: Address) => {
+  const { text } = signsOf(element);
+
+  return (
+    text !== address.text &&
+    !text.includes('{{') &&
+    !partsIn(element).some(({ tag }) => /^(?:sc|dc|x)-/u.test(tag))
+  );
 };
 
 const placeOf = (

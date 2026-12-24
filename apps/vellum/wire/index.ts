@@ -32,6 +32,7 @@ export type { Comment, Comments } from './comment-state.ts';
 export {
   addressOf,
   findBySigns,
+  sharedWords,
   resolve,
   signAddressOf,
   signsOf,
@@ -125,7 +126,7 @@ export {
   PICTURE_GONE,
   pictureName,
 } from './pictures.ts';
-export { isOnlyWrapping, NAMING, NOT_DRAWN, NUMBER } from './parts.ts';
+export { isOnlyWrapping, NAMING, NOT_DRAWN, NUMBER, partsIn } from './parts.ts';
 export type { Part } from './parts.ts';
 export { IN_BOARD } from './board-talk.ts';
 export type { ElementBox, FromBoard, ToBoard } from './board-talk.ts';

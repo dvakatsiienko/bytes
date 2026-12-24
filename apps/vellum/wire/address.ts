@@ -179,7 +179,7 @@ const byAlmostText = (
 };
 
 /** 1 for the same words, 0 for none in common */
-const sharedWords = (one: string, other: string) => {
+export const sharedWords = (one: string, other: string) => {
   const left = wordsOf(other);
   const words = wordsOf(one);
   const all = words.length + left.length;

@@ -4,6 +4,7 @@ import { findBySigns, NUMBER, signAddressOf } from '../../wire/index.ts';
 import { readMarkup } from './markup.ts';
 import type { Markup, Tag } from './markup.ts';
 import { pairUp } from './put-back.ts';
+import type { Source } from './put-back.ts';
 
 /**
  * A board's text with a number on every element a comment can point at. A number
@@ -16,11 +17,11 @@ export const numberBoard = (html: string, before?: string): string => {
   const known = new Set(
     last?.tags.flatMap(({ number }) => number?.value ?? []),
   );
-  const hasNone = now.tags.every(({ number }) => !isNumber(number?.value));
+  const kept = settleTwins(now, last);
   const wanted =
-    hasNone && last && before !== undefined
-      ? putBack(html, now, before, last)
-      : settleTwins(now, last);
+    last && before !== undefined
+      ? putBack({ html, ...now }, { html: before, ...last }, kept)
+      : kept;
   const used = new Set([ ...known, ...wanted.values() ]);
   let text = html;
 
@@ -37,22 +38,47 @@ export const numberBoard = (html: string, before?: string): string => {
   return text;
 };
 
-/** the whole file lost them: each goes back where the element surely is */
-const putBack = (html: string, now: Markup, before: string, last: Markup) => {
-  const bare = withoutNumbers(before);
-  // the same tags in the same order, only their places differ
-  const old = { html: bare, ...readMarkup(bare) };
-  const numbers = new Map(
-    old.tags.map((tag, index) => [ tag, last.tags[ index ]?.number?.value ]),
+/** what lost its number, one block that was written anew or the whole file: each goes back where the element surely is */
+const putBack = (
+  now: Source,
+  last: Source,
+  kept: ReadonlyMap<Tag, string>,
+): ReadonlyMap<Tag, string> => {
+  const there = new Set(now.tags.flatMap(({ number }) => number?.value ?? []));
+  const isLost = ({ number }: Tag) =>
+    isNumber(number?.value) && !there.has(number?.value ?? '');
+  if (
+    !last.tags.some(isLost) ||
+    now.tags.every(({ number }) => isNumber(number?.value))
+  )
+    return kept;
+  const [ old, its ] = [ bareOf(last), bareOf(now) ];
+  const placeOf = new Map(
+    last.tags.map(({ number }, index) => [ number?.value, index ]),
   );
-  const wanted = new Map<Tag, string>();
+  // what stands with its number is a pair already
+  const known = [ ...kept ].flatMap(([ tag, number ]): [Tag, Tag][] => {
+    const from = old.tags[ placeOf.get(number) ?? -1 ];
+    const to = its.tags[ now.tags.indexOf(tag) ];
 
-  for (const [ from, to ] of pairUp(old, { html, ...now })) {
-    const number = numbers.get(from);
-    if (number) wanted.set(to, number);
+    return from && to ? [[ from, to ]] : [];
+  });
+  const wanted = new Map(kept);
+
+  for (const [ from, to ] of pairUp(old, its, known)) {
+    const was = last.tags[ old.tags.indexOf(from) ];
+    const tag = now.tags[ its.tags.indexOf(to) ];
+    if (was?.number && tag && isLost(was) && !isNumber(tag.number?.value))
+      wanted.set(tag, was.number.value);
   }
 
   return wanted;
+};
+/** the same tags in the same order, only their places differ */
+const bareOf = ({ html }: Source): Source => {
+  const bare = withoutNumbers(html);
+
+  return { html: bare, ...readMarkup(bare) };
 };
 
 /** a copied block brought its number along: the element of the last round keeps it, the copy gets its own */

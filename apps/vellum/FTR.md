@@ -669,6 +669,8 @@
   - then each such tag has one, no two in a file share one, nothing else in the file changed, and the command names the boards to read again
   - given a board a script wrote anew, all its numbers gone
   - then each goes back where the element surely is, by the last round's copy, and never onto another one; the rest get new ones
+  - given one block of a board written anew without its numbers
+  - then what stands beside it keeps its own, and in the block each goes back where the element surely is, with a word or more changed in the same place too; a comment there says «it said ‹the old words› then», and one on an element that is gone says so
   - given a block copied with its numbers
   - then the one that reads as it did last round keeps them and the other gets its own; when nobody can tell the two apart, both get new ones
   - given the designer saves a board in that very moment

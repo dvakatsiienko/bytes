@@ -1,11 +1,17 @@
 import type { Part } from '../../wire/index.ts';
-import { findBySigns, signAddressOf, signsOf } from '../../wire/index.ts';
+import {
+  findBySigns,
+  sharedWords,
+  signAddressOf,
+  signsOf,
+} from '../../wire/index.ts';
 import type { Markup, Tag } from './markup.ts';
 
 /**
- * The file came back without its numbers: written anew by a script, or saved by
+ * The file, or a block of it, came back without its numbers: written anew by a script or by hand, or saved by
  * a tool that drops them. Which element of the last round is which of these?
  * Only what is sure: a number on the wrong element is worse than a new one.
+ * What still has its number is a pair from the start.
  *
  * 1. Markup that stands once in both files, the same to the letter, is the same
  *    element, and so is everything in it. A bare number or a coloured bar is
@@ -14,8 +20,13 @@ import type { Markup, Tag } from './markup.ts';
  *    more like it, or two would land on one spot. Something beside it must have
  *    stayed too, or something in it; on both sides when its own words did not.
  * 3. What stands there many times goes with its parent and both its neighbours.
+ * 4. Other words in the same place: half of them stayed, and nothing beside either of the two comes as near.
  */
-export const pairUp = (before: Source, now: Source): Map<Tag, Tag> => {
+export const pairUp = (
+  before: Source,
+  now: Source,
+  known: readonly (readonly [Tag, Tag])[] = [],
+): Map<Tag, Tag> => {
   const old = sidesOf(before);
   const its = sidesOf(now);
   const pairs = new Map<Tag, Tag>();
@@ -26,16 +37,40 @@ export const pairUp = (before: Source, now: Source): Map<Tag, Tag> => {
     taken.set(to, from);
   };
 
-  for (const from of before.tags) {
-    if (pairs.has(from) || !isTelling(from, old.whole(from))) continue;
-    const [ to, ...more ] = its.byWhole.get(old.whole(from)) ?? [];
-    if (!to || taken.has(to) || more.length > 0 || old.isMany(from)) continue;
-    const inside = its.within(to);
+  const mates = new Map(known);
 
-    for (const [ index, tag ] of old.within(from).entries()) {
-      const other = inside[ index ];
-      if (other) pair(tag, other);
-    }
+  for (const [ from, to ] of mates) pair(from, to);
+
+  for (const from of before.tags) {
+    const mate = mates.get(from);
+    const [ only, ...more ] = its.byWhole.get(old.whole(from)) ?? [];
+    const isOnly =
+      only !== undefined &&
+      more.length === 0 &&
+      !pairs.has(from) &&
+      !taken.has(only) &&
+      !old.isMany(from) &&
+      isTelling(from, old.whole(from));
+    // one that kept its number and reads the same tells of all in it, however many look like it
+    const isKept = mate && its.whole(mate) === old.whole(from);
+    const to = isKept ? mate : isOnly ? only : undefined;
+    if (!to) continue;
+    const inside = its.within(to);
+    const both = old
+      .within(from)
+      .map((tag, index) => [ tag, inside[ index ] ] as const);
+    // one in it is known to be another element: then so may this one be
+    if (
+      both.some(
+        ([ tag, other ]) =>
+          other &&
+          ((pairs.has(tag) && pairs.get(tag) !== other) ||
+            (taken.has(other) && taken.get(other) !== tag)),
+      )
+    )
+      continue;
+
+    for (const [ tag, other ] of both) if (other) pair(tag, other);
   }
 
   const byRule = before.tags.flatMap((from): [Tag, Tag][] => {
@@ -103,6 +138,28 @@ export const pairUp = (before: Source, now: Source): Map<Tag, Tag> => {
     );
   };
 
+  /** its words changed where it stands, and no other one there comes as near to it */
+  const isReworded = (from: Part, to: Part) => {
+    const share = sharedOf(from, to);
+    if (share < HALF) return false;
+    const before = from.parent?.children ?? [];
+    const there = to.parent?.children ?? [];
+    const isSameRow =
+      there.indexOf(to) === before.indexOf(from) &&
+      before.map(({ tag }) => tag).join() ===
+        there.map(({ tag }) => tag).join();
+    const isBetween = ([ -1, 1 ] as const).every((step) =>
+      isPair(old.beside(from, step), its.beside(to, step)),
+    );
+
+    return (
+      (isSameRow || isBetween) &&
+      !isElsewhere(from, to) &&
+      before.every((one) => one === from || sharedOf(one, to) < share) &&
+      there.every((one) => one === to || sharedOf(from, one) < share)
+    );
+  };
+
   // one placed may be the neighbour the next one needs
   for (let placed = -1; placed !== pairs.size;) {
     placed = pairs.size;
@@ -125,6 +182,24 @@ export const pairUp = (before: Source, now: Source): Map<Tag, Tag> => {
           isPair(old.beside(from.part, 1), its.beside(tag.part, 1)),
       );
       if (to && more.length === 0) pair(from, to);
+    }
+
+    for (const from of before.tags) {
+      const { parent } = from.part;
+      const around = parent && old.tagOf.get(parent);
+      // the page itself has no number
+      const into =
+        parent && (around ? pairs.get(around)?.part : bodyOf(parent, now));
+      if (pairs.has(from) || !into) continue;
+      const to = into.children
+        .flatMap((part) => its.tagOf.get(part) ?? [])
+        .find(
+          (tag) =>
+            !taken.has(tag) &&
+            tag.part.tag === from.part.tag &&
+            isReworded(from.part, tag.part),
+        );
+      if (to) pair(from, to);
     }
   }
 
@@ -163,6 +238,13 @@ const isSameWords = (one: Words, other: Words) =>
     ? (`${ one.label } ${ one.text }`.match(/\p{L}+/gu)?.length ?? 0)
     : 0;
 const ENOUGH_WORDS = 3;
+/** «Selected work» is «Selected projects» still */
+const HALF = 0.5;
+const sharedOf = (one: Part, other: Part) =>
+  sharedWords(signsOf(one).text, signsOf(other).text);
+/** what lies in the page alone, in no element with a number */
+const bodyOf = (parent: Part, { body }: Markup) =>
+  parent.parent ? undefined : body;
 type Words = Pick<ReturnType<typeof signsOf>, 'label' | 'text'>;
 
 /** it has words, a picture, or an address of its own */

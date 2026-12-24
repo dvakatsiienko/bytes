@@ -117,6 +117,116 @@ describe('the hidden numbers', () => {
     expect(after).not.toContain(first);
   });
 
+  const header = '<header><b>Dima</b></header>';
+  const footer = '<footer><p>Write to me</p></footer>';
+  const work = (...inside: string[]) => `<section>${ inside.join('') }</section>`;
+  const card = (picture: string, words = 'Read more') =>
+    `<div><img src="${ picture }"><a>${ words }</a></div>`;
+
+  it.each<[string, string, string, Record<string, string | undefined>]>([
+    [
+      'the same words in the same place',
+      work('<h2>Selected work</h2>', '<p>Ten years of React</p>'),
+      work(
+        '<h2 class="b">Selected work</h2>',
+        '<p class="b">Ten years of React</p>',
+      ),
+      {
+        'Selected work':      'Selected work',
+        'Ten years of React': 'Ten years of React',
+      },
+    ],
+    [
+      'other words in the same place',
+      work(
+        '<h2>Selected work</h2>',
+        '<p>Ten years of React</p>',
+        '<p>And two of Swift</p>',
+      ),
+      work(
+        '<h2>Selected projects</h2>',
+        '<p>Twelve years of React</p>',
+        '<p>And three of Swift</p>',
+      ),
+      {
+        'And two of Swift':   'And three of Swift',
+        'Selected work':      'Selected projects',
+        'Ten years of React': 'Twelve years of React',
+      },
+    ],
+    [
+      'what is gone, and what came in its place',
+      work('<h2>Selected work</h2>', '<p>Ten years of React</p>'),
+      work(
+        '<h2>Selected work</h2>',
+        '<ul><li>A letter is the best way</li></ul>',
+      ),
+      { 'Selected work': 'Selected work', 'Ten years of React': undefined },
+    ],
+    [
+      'two rows that swapped and changed',
+      work('<p>React for ten years now</p>', '<p>Swift for two years now</p>'),
+      work(
+        '<p>Swift for three years now</p>',
+        '<p>React for eleven years now</p>',
+      ),
+      {
+        'React for ten years now': undefined,
+        'Swift for two years now': undefined,
+      },
+    ],
+  ])('go back into one rewritten section: %s', (_what, was, is, pairs) => {
+    const before = numberBoard(`<body>${ header }${ was }${ footer }</body>`);
+    const [ top = '', , end = '' ] =
+      /^(.*)(<section.*<\/section>)(.*)$/u.exec(before)?.slice(1) ?? [];
+    const after = numberBoard(top + is + end, before);
+    const [ old, now ] = [ before, after ].map(wordsOfNumbers);
+
+    // what was not rewritten has its own still
+    expect(after.startsWith(top) && after.endsWith(end)).toBe(true);
+    expect(
+      Object.fromEntries(
+        [ ...(old ?? []) ].flatMap(([ number, words ]) =>
+          words in pairs ? [[ words, now?.get(number) ]] : [],
+        ),
+      ),
+    ).toEqual(pairs);
+  });
+
+  it('go back to rows that all look the same, in a list that kept its own', () => {
+    const rows = '<li><i></i></li>'.repeat(3);
+    const before = numberBoard(
+      `<body>${ work('<h2>Bars</h2>', `<ul>${ rows }</ul>`) }${ work(`<ul>${ rows }</ul>`) }</body>`,
+    );
+
+    expect(
+      numberBoard(before.replace(/(?<=<ul[^>]*>).*?(?=<\/ul>)/u, rows), before),
+    ).toBe(before);
+  });
+
+  it('are never swapped between two cards that look the same', () => {
+    const before = numberBoard(
+      `<body>${ header }${ work('<h2>Work</h2>', card('1.png'), card('2.png')) }${ footer }</body>`,
+    );
+    const numberOf = (text: string, picture: string) =>
+      new RegExp(`src="${ picture }"[^<]*<a[^>]* data-vellum="(\\w+)"`, 'u').exec(
+        text.replaceAll(/<(\w+)( data-vellum="\w+")([^>]*)>/gu, '<$1$3$2>'),
+      )?.[ 1 ];
+    // the first card went, and one came after the second
+    const after = numberBoard(
+      before.replace(
+        /<section.*<\/section>/u,
+        work('<h2 class="b">Work</h2>', card('2.png'), card('3.png')),
+      ),
+      before,
+    );
+
+    expect(numberOf(before, '1.png')).toBeDefined();
+    expect(after).not.toContain(numberOf(before, '1.png'));
+    expect(numberOf(after, '2.png')).toBe(numberOf(before, '2.png'));
+    expect(before).not.toContain(numberOf(after, '3.png'));
+  });
+
   it('stay with the element when its block is copied', () => {
     const card = '<section><h2>Bio</h2><p>Ten years</p></section>';
     const before = numberBoard(`<body>${ card }<footer>end</footer></body>`);
@@ -390,6 +500,14 @@ await swapFile(${ JSON.stringify(path) }, () => 'new', () => {});`,
 const numbered = (text: string) =>
   [ ...text.matchAll(/<(\w+) data-vellum="(\w+)"/gu) ].map(
     ([ , tag = '', number = '' ]) => [ tag, number ] as const,
+  );
+
+/** each number → the words that stand on its element alone */
+const wordsOfNumbers = (text: string) =>
+  new Map(
+    [ ...text.matchAll(/ data-vellum="(\w+)"[^>]*>([^<]*)/gu) ].map(
+      ([ , number = '', words = '' ]) => [ number, words ] as const,
+    ),
   );
 
 /** each number → its row by name and its tag */
