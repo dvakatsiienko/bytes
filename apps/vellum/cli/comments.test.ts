@@ -16,6 +16,11 @@ it.each([
     `${ 'the same words '.repeat(20) }then blue`,
     /^it said «….*then red» then, and says «….*then blue» now$/u,
   ],
+  [
+    `https://x.dev/${ 'a'.repeat(300) }red`,
+    `https://x.dev/${ 'a'.repeat(300) }blue`,
+    /^it said «…a+red» then, and says «…a+blue» now$/u,
+  ],
 ])('shows what changed, in long words too: %s', (then, now, says) => {
   expect(saySaidThen(then, now, true, 160)).toMatch(says);
 });

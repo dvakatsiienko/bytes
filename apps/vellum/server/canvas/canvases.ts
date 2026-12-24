@@ -14,11 +14,11 @@ import {
   commentsIn,
   drawnIn,
   hasComments,
+  isAkin,
   isSameDrawing,
   isStore,
   lastIn,
   moveStore,
-  sharedBy,
   storesIn,
 } from './lost-stores.ts';
 import { lineOf } from './says.ts';
@@ -89,7 +89,9 @@ export const openCanvases = ({
 
       return storesIn(join(data ?? '', 'canvases', place.repo)).flatMap(
         (name) =>
-          canvasName.safeParse(name).success && !names.has(name)
+          canvasName.safeParse(name).success &&
+          !names.has(name) &&
+          isStore(dirOf(place.repo, name))
             ? [{ ...place, dir: dirOf(place.repo, name), name }]
             : [],
       );
@@ -128,7 +130,7 @@ export const openCanvases = ({
     for (const one of withNoFile()) {
       const comments = await commentsIn(one.dir);
       const last = comments > 0 ? await lastIn(one.dir) : undefined;
-      if (last && sharedBy(last, drawn) * 2 >= last.size)
+      if (last && isAkin(last, drawn))
         found.push({ comments, name: one.name, repo: one.repo });
     }
 
@@ -151,7 +153,9 @@ export const openCanvases = ({
       return {
         why: `${ was } has its file still, in ${ there.repo }: it is another drawing`,
       };
-    const [ store, ...others ] = withNoFile().filter((one) => one.name === was);
+    const [ store, ...others ] = withNoFile().filter(
+      (one) => one.name === was && one.dir !== dirOf(repo, name),
+    );
     if (!store)
       return {
         why:
@@ -185,7 +189,7 @@ export const openCanvases = ({
     const [ place ] =
       found.length > 0
         ? found
-        : places.filter(({ repo }) => existsSync(dirOf(repo, name)));
+        : places.filter(({ repo }) => isStore(dirOf(repo, name)));
 
     return place ? open(place, name) : { why: `there is no canvas ${ name }` };
   };

@@ -985,7 +985,7 @@ export const Drawing = (props: DrawingProps) => {
       data-in-hand = { held ? '' : undefined }
       data-picture = { isDrawn ? 'drawn' : undefined }
       data-pointing = { props.onPoint ? '' : undefined }
-      data-stands-aside = { hold && '' }
+      data-stands-aside = { hold && open.size > 0 ? '' : undefined }
       data-tool = { tool }
       role = 'application'
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex

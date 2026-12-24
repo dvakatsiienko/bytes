@@ -1,4 +1,3 @@
-import { oneLine } from './one-line.ts';
 import { aroundPart, partsIn, rootOf } from './parts.ts';
 import type { Part } from './parts.ts';
 
@@ -52,20 +51,19 @@ const goneOr = (body: Part, address: Address) => {
     return alike === 1
       ? 'it is gone, or the one that looks like it'
       : `it is gone, or one of the ${ alike } that look like it`;
-  // other words, and all around them to the letter as it was
-  const [ there, ...more ] = all.filter((element) => {
+  // something stands there with all around it to the letter as it was
+  const isInPlace = all.some((element) => {
     const { tag, words } = besideOf(element);
 
     return (
       words !== '' &&
       tag === address.beside.tag &&
-      words === address.beside.words &&
-      textOf(element) !== ''
+      words === address.beside.words
     );
   });
 
-  return there && more.length === 0
-    ? `it is gone, or says «${ oneLine(textOf(there), NAME_LENGTH) }» now`
+  return isInPlace
+    ? 'it is gone, or has other words now'
     : 'it is gone from the board';
 };
 

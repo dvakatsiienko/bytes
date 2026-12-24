@@ -34,21 +34,25 @@ export const drawnIn = async (file: string) => {
   return read?.is === 'good' ? read.canvas : undefined;
 };
 
-/** how many parts of the one are in the other, wherever a tidy or a hand has put them since */
-export const sharedBy = (one: Canvas, other: Canvas) =>
-  [ ...one ].filter(([ id, part ]) => {
+/** half of its parts are in the other one, wherever a tidy or a hand has put them since. An arrow with no words tells nothing: each drawing has an a1 from b1 to b2 */
+export const isAkin = (one: Canvas, other: Canvas) => {
+  const telling = [ ...one ].filter(([ , part ]) => !isArrow(part) || part.text);
+  const shared = telling.filter(([ id, part ]) => {
     const there = other.get(id);
 
     return there !== undefined && meantBy(id, there) === meantBy(id, part);
-  }).length;
+  });
 
-/** which part it is, and what it says */
-const meantBy = (id: string, part: CanvasPart) =>
-  JSON.stringify(
-    isArrow(part)
-      ? [ part.from, part.to, part.text ]
-      : [ part.text, 'board' in part ? part.board : id ],
-  );
+  return shared.length > 0 && shared.length * 2 >= telling.length;
+};
+
+/** which part it is, and what it says; one that says nothing is told by its place */
+const meantBy = (id: string, part: CanvasPart) => {
+  if (isArrow(part)) return JSON.stringify([ part.from, part.to, part.text ]);
+  if ('board' in part) return part.board;
+
+  return part.text === '' ? jsonOf(id, part) : part.text;
+};
 
 export const isSameDrawing = (one: Canvas, other: Canvas) =>
   one.size === other.size &&

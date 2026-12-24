@@ -574,7 +574,13 @@ it('asks about a drawing that changed on its way to the other repo, and joins it
   mkdirSync(join(root, 'data/canvases/frame/moves/boards'), {
     recursive: true,
   });
-  git(there, here);
+  // and with its file in neither, what is opened is the one with his words
+  git(there, join(root, 'moves'));
+  expect(await commentsOn('moves')).toBe(1);
+  expect(await join_()).toEqual({
+    error: 'moves has comments of its own, so nothing is joined to it',
+  });
+  git(join(root, 'moves'), here);
   expect(await commentsOn('moves')).toBe(1);
 });
 

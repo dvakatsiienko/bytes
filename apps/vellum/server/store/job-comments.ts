@@ -216,12 +216,11 @@ const withPlaces = (
     if (!('element' in found && saysAnother(found.element, address)))
       return view;
     const today = addressOf(found.element);
+    const saidThen = address.spoken ?? address.text;
+    const saysNow = today.spoken ?? today.text;
 
-    return {
-      ...view,
-      saidThen: address.spoken ?? address.text,
-      saysNow:  today.spoken ?? today.text,
-    };
+    // it may have other gaps between its parts alone
+    return saidThen === saysNow ? view : { ...view, saidThen, saysNow };
   });
 };
 
