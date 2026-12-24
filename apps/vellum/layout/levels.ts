@@ -101,16 +101,17 @@ export const seenWith = (
             })),
           ),
         ) as [Stretch[ 'along' ], Stretch[ 'down' ]]);
+    const spots = kept?.spots ?? new Map<string, Pair>();
     const reach: Pair = [ 0, 0 ];
 
     for (const { id, part, size } of own) {
-      const at: Pair = [ along.to(part.at[ 0 ]), down.to(part.at[ 1 ]) ];
+      const at = spots.get(id) ?? [ along.to(part.at[ 0 ]), down.to(part.at[ 1 ]) ];
       places.set(id, { at, part, size });
       reach[ 0 ] = Math.max(reach[ 0 ], at[ 0 ] + size[ 0 ]);
       reach[ 1 ] = Math.max(reach[ 1 ], at[ 1 ] + size[ 1 ]);
     }
 
-    const stretch = { along, down, frame, own, reach };
+    const stretch = { along, down, frame, own, reach, spots };
     stretches.set(section, stretch);
 
     return stretch;
@@ -159,7 +160,7 @@ export const seenWith = (
   const hold = (): Hold => ({
     frames: new Map([
       ...(held?.frames ?? []),
-      ...[ ...stretches ].map(([ section, { along, down, frame, own }]) => {
+      ...[ ...stretches ].map(([ section, { along, down, frame, own, spots }]) => {
         const all = held?.frames.get(section) ?? [];
 
         // the one he sees now is the last one
@@ -167,7 +168,7 @@ export const seenWith = (
           section,
           [
             ...all.filter((one) => one !== frame).slice(-MOST_FRAMES),
-            frame ?? { along, down, own },
+            frame ?? { along, down, own, spots },
           ],
         ] as const;
       }),
@@ -176,16 +177,41 @@ export const seenWith = (
   });
 
   return {
-    after: (next) =>
+    after: (next, put) =>
       seenWith(
         next,
         open,
         hold(),
         new Map(
-          [ ...stretches ].map(([ section, stretch ]) => [
-            section,
-            [ shifted(stretch, cornerMoved(section, parts, next)) ],
-          ]),
+          [ ...stretches ].map(([ section, stretch ]) => {
+            const by = cornerMoved(section, parts, next);
+            const spots = new Map(
+              [ ...stretch.spots ].flatMap(([ id, spot ]) => {
+                const [ was, is ] = [ parts.get(id), next.get(id) ];
+
+                return isPlaced(was) &&
+                  isPlaced(is) &&
+                  isPair(plus(was.at, by), is.at)
+                  ? [ [ id, plus(spot, by) ] as const ]
+                  : [];
+              }),
+            );
+            const his = put && next.get(put.id);
+            if (put && isPlaced(his) && his.in === section)
+              spots.set(put.id, put.at);
+
+            return [
+              section,
+              [
+                {
+                  along: shiftedAxis(stretch.along, by[ 0 ]),
+                  down:  shiftedAxis(stretch.down, by[ 1 ]),
+                  own:   stretch.own,
+                  spots,
+                },
+              ],
+            ];
+          }),
         ),
       ),
     axesOf: (section) => stretches.get(section),
@@ -249,11 +275,7 @@ const cornerMoved = (
   return [ was.at[ 0 ] - is.at[ 0 ], was.at[ 1 ] - is.at[ 1 ] ];
 };
 
-const shifted = ({ along, down, own }: Frame, [ x, y ]: Pair): Frame => ({
-  along: shiftedAxis(along, x),
-  down:  shiftedAxis(down, y),
-  own,
-});
+const plus = (a: Pair, b: Pair): Pair => [ a[ 0 ] + b[ 0 ], a[ 1 ] + b[ 1 ] ];
 const shiftedAxis = (axis: Axis, by: number): Axis =>
   by === 0
     ? axis
@@ -591,6 +613,8 @@ interface Frame {
   along: Axis;
   down:  Axis;
   own:   readonly Beside[];
+  /** where a part is seen that he made larger or smaller: the sides he does not hold stay, wherever its place in the file leads */
+  spots: ReadonlyMap<string, Pair>;
 }
 
 interface Stretch extends Frame {
@@ -616,8 +640,8 @@ export interface Hold {
 }
 
 export interface Seen {
-  /** the drawing after an edit of his: all he did not move stands aside as it does now */
-  after:  (next: Parts) => Seen;
+  /** the drawing after an edit of his: all he did not move stands aside as it does now, and that one part is seen right there */
+  after:  (next: Parts, put?: { at: Pair; id: string }) => Seen;
   axesOf: (
     section: string | undefined,
   ) => Pick<Frame, 'along' | 'down'> | undefined;

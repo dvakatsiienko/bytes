@@ -1,5 +1,6 @@
-import { isLevel, isPlaced, kindOf } from '../wire/index.ts';
+import { DIMA, isLevel, isPlaced, kindOf } from '../wire/index.ts';
 import type { CanvasPart, Placed } from '../wire/index.ts';
+import { applyEdit } from './edit.ts';
 import { sectionsAround, seenWith, stretched } from './levels.ts';
 import type { Beside, Hold, Seen, Span } from './levels.ts';
 import { onGrid } from './place-parts.ts';
@@ -59,11 +60,7 @@ export const landingOf = (
     } as Placed);
   // an open level that goes to another section takes along the room it made; for any other part all stays as he saw it
   const among =
-    was &&
-    was.in !== section &&
-    [ ...open ].some(
-      (one) => one === id || sectionsAround(parts, one).includes(id),
-    )
+    was && was.in !== section && isRoundOpen(parts, open, id)
       ? seenWith(putAt(at), open, seen.hold())
       : seen;
   const isTile = kindOf(id) !== 'section' || (isLevel(was) && !open.has(id));
@@ -93,6 +90,31 @@ export const landingOf = (
     size,
   };
 };
+/** what he throws away moves nothing else, but for an open level: the room it made goes with it */
+export const holdWithout = (
+  parts: Parts,
+  open: ReadonlySet<string>,
+  id: string,
+  seen: Seen,
+): Hold => {
+  const made = applyEdit(
+    parts,
+    { by: DIMA, does: 'delete', id: 'his', part: id },
+    {},
+  );
+
+  return (
+    'refused' in made || isRoundOpen(parts, open, id)
+      ? seen
+      : seen.after(made.canvas)
+  ).hold();
+};
+
+const isRoundOpen = (parts: Parts, open: ReadonlySet<string>, id: string) =>
+  [ ...open ].some(
+    (one) => one === id || sectionsAround(parts, one).includes(id),
+  );
+
 /** a part that is not in the drawing yet */
 const NEW = 'b';
 

@@ -10,7 +10,12 @@ import type { CSSProperties, MouseEvent, PointerEvent, ReactNode } from 'react';
 import type { ReactFlowInstance } from '@xyflow/react';
 import { Background, ConnectionMode, ReactFlow } from '@xyflow/react';
 
-import { goneWith, MOST_PARTS, seenWith } from '../../layout/index.ts';
+import {
+  goneWith,
+  holdWithout,
+  MOST_PARTS,
+  seenWith,
+} from '../../layout/index.ts';
 import type { Hold, Seen, Stop } from '../../layout/index.ts';
 import type {
   BoardOnCanvas,
@@ -553,6 +558,8 @@ export const Drawing = (props: DrawingProps) => {
         of:   selected,
         says: `${ arrows } arrows run as one here: open the part they lead into to delete one`,
       });
+    if (openIds)
+      setStill({ hold: holdWithout(file, open, selected, seen), openIds });
     editDrawing(name, { does: 'delete', part: selected });
     pick(undefined);
     setNote({ says: saysGone(file, selected) });

@@ -21,7 +21,7 @@ export {
   looseArrows,
 } from './edit.ts';
 export type { Applied, Change, Highest, NewWork } from './edit.ts';
-export { landingOf } from './landing.ts';
+export { holdWithout, landingOf } from './landing.ts';
 export {
   faultsSeen,
   LEAST_SEEN,

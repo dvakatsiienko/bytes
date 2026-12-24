@@ -460,7 +460,7 @@
   - makes: one edit by dima a press
   - given a part picked, no comment open and no line being written
   - when he presses `⌫`
-  - then it goes with all that is in it and the arrows on it, a line says what went and that `⌘Z` brings it back, and a comment on it says «gone»; a part he can't see and a board that runs stay
+  - then it goes with all that is in it and the arrows on it, a line says what went and that `⌘Z` brings it back, and a comment on it says «gone»; a part he can't see and a board that runs stay; nothing else moves by it, but an open level takes the room it made along
   - and `⌘Z` takes back his last edit of this drawing, whichever tab he made it in, and once more the one before, until a line says nothing is left; what an agent said or did since stays; pressed after an edit that is then refused, it waits with that one and takes back no older edit; `⇧⌘Z` does each again; two buttons beside the zoom do the same, dim while there is nothing to do; in a line of words both keys are the line's own
 - ✅ a part, an arrow and a comment have their links
   - given `/canvas/<name>/<part>`, an arrow's too, or `/canvas/<name>/comment/<n>`

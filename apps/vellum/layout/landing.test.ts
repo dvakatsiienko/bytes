@@ -5,7 +5,7 @@ import type { CanvasPart, Placed, Side } from '../wire/index.ts';
 import { drawParts } from './draw-parts.ts';
 import { applyEdit } from './edit.ts';
 import type { NewWork } from './edit.ts';
-import { landingOf } from './landing.ts';
+import { holdWithout, landingOf } from './landing.ts';
 import { insideOf, seenWith } from './levels.ts';
 import type { Seen } from './levels.ts';
 import { randomFrom } from './random.ts';
@@ -250,8 +250,10 @@ const hisHand = (
     },
     now:    () => now,
     /** what he throws away leaves the rest as it is held */
-    remove: (id: string) =>
-      put({ ...his, does: 'delete', part: id }, () => hold),
+    remove: (id: string) => {
+      const left = holdWithout(now, open, id, seen());
+      put({ ...his, does: 'delete', part: id }, () => left);
+    },
     resize: (id: string, side: Side, size: Box[ 'size' ]) =>
       put({ ...his, does: 'resize', part: id, side, size }, undefined),
     seen: (one?: typeof file) => seen(one).parts,
@@ -371,6 +373,27 @@ it('brings an open level back out of a section to where it stood', () => {
     hand.move('s1', [ x + 20, 0 ]);
     hand.move('s1', [ 40, 100 ], 's2');
   }
+});
+
+it('moves nothing as he throws a part away, but for an open level: its room goes too', () => {
+  const file = new Map([
+    [ 's1', part([ 0, 0 ], level) ],
+    [ 'b1', part([ 800, 60 ], { in: 's1' }) ],
+    [ 'b3', part([ 400, 0 ]) ],
+    [ 'b4', part([ 400, 600 ]) ],
+    [ 'b5', part([ 700, 900 ]) ],
+  ]);
+  const hand = hisHand(file, 's1');
+  hand.move('b1', [ 1300, 1200 ], null);
+  hand.move('b4', [ 1196, 700 ]);
+  const { b4: _gone, ...before } = spotsOf(hand.seen());
+  expect(spotsOf(hand.anew(hand.now()))).not.toMatchObject(before);
+  hand.remove('b4');
+  expect(spotsOf(hand.seen())).toEqual(before);
+  const held = hand.seen();
+  hand.remove('s1');
+  expect(hand.seen().get('b3')).toMatchObject({ at: [ 400, 0 ] });
+  expect(hand.seen(hand.steps.at(-2))).toEqual(held);
 });
 
 it('brings back a section he threw away as it was held', () => {

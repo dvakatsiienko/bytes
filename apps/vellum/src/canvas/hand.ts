@@ -138,7 +138,9 @@ const sizedIn = (
   shapes: Shapes | undefined,
 ): Held | undefined => {
   const [ part, rect ] = [ file.get(id), rects.get(id) ];
-  if (!isPlaced(part) || !rect || isLevel(part)) return undefined;
+  const from = seen.parts.get(id);
+  if (!isPlaced(part) || !isPlaced(from) || !rect || isLevel(part))
+    return undefined;
   const [ along, down ] = ([ 0, 1 ] as const).map((axis) =>
     (kindOf(id) === 'section' ? sectionAxis : tileAxis)({
       axis,
@@ -176,7 +178,15 @@ const sizedIn = (
   if (!made) return undefined;
   const then = applyEdit(
     file,
-    { by: DIMA, does: 'resize', id: 'his', part: id, side, size: made.size },
+    {
+      by:   DIMA,
+      does: 'resize',
+      id:   'his',
+      part: id,
+      side,
+      size: made.size,
+      ...(isEven && { isEven }),
+    },
     {},
     shapes,
   );
@@ -189,8 +199,14 @@ const sizedIn = (
   };
 
   return {
-    at:      made.at,
-    hold:    ('refused' in then ? seen : seen.after(then.canvas)).hold(),
+    at:   made.at,
+    hold: ('refused' in then
+      ? seen
+      : seen.after(then.canvas, {
+          at: [ from.at[ 0 ] + wide.from, from.at[ 1 ] + high.from ],
+          id,
+        })
+    ).hold(),
     id,
     in:      part.in ?? null,
     isPut:   made.size.join() !== part.size.join(),
