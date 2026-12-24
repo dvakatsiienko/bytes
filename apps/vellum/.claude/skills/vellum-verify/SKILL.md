@@ -70,7 +70,7 @@ them needs a fresh `start`.
   refusals, a drop beside the line, another window, a reload, the agent's paths; a dead server with two of 15 MB, one killed in the middle, two pages; a send and a reload right behind a drop, one that never gets there. A new comment on a drawing takes one in `$K canvas`.
   - red: `src/shell/main.tsx` `guardDrops(window);` taken out → `🐞 a drop beside the line`; `src/comments/adding.ts` `addPicture(name, about, picture.name);` → `picture.kept.then(() => addPicture(name, about, picture.name));` → `🐞 Enter pressed right behind a paste`;
     `src/outbox/outbox.ts` `lacksPicture({ ...press, refused: why })` → `false` → `🐞 a server that can’t keep the picture`;
-    `src/comments/adding.ts` `if (isPressed(draft.key)) return;` taken out, or `src/pictures/kept.ts` `if (sign === null) return false;` → `if (sign !== '') return false;` → `🐞 a disk that keeps no picture`
+    `src/comments/adding.ts` `if (isPressed(draft.key)) return;` taken out, or `src/pictures/kept.ts` `return held.some((lock) => lock.name === lockOf(name));` → `return false;` → `🐞 a disk that keeps no picture`
 - `$K pins 5299` — **a moved target says so**, and what goes away under him, 13 checks, about 25 s: a pin, a question, a cleared round, a board and its file, a half-written
   `asks.json`, a browser with no room. It starts and stops its own server
   - red: `server/store/job-view.ts` `threads.locked.has(thread)` → `false` → `🐞 an answer whose pin went away`; `src/http/index.ts` `response.status >= 500` → `response.status >= 504` → `🐞 a press on a half-written asks.json waits`

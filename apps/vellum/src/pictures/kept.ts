@@ -36,7 +36,9 @@ const putDown = async (name: string, file: Blob) => {
   const isPicture =
     head.status === 'fulfilled' && kindOfPicture(new Uint8Array(head.value));
   if (isPicture && put.status === 'rejected') {
-    // it stays in the hand of this page alone: words he saved already still go with it, from here
+    // words he saved already still go with it, from here
+    onlyHere.add(name);
+    sign(name, ONLY_THERE);
     const isFull =
       put.reason instanceof DOMException &&
       put.reason.name === 'QuotaExceededError';
@@ -62,6 +64,10 @@ const putDown = async (name: string, file: Blob) => {
 /** what this page was given and the disk does not have yet, or had no room for */
 const inHand = new Map<string, Blob>();
 
+/** what the disk refused: the page has it for as long as it is open, and no longer */
+const onlyHere = new Set<string>();
+export const isOnlyHere = (name: string) => onlyHere.has(name);
+
 /** what this page was given and is no picture, or can't be read: words that went meanwhile are told why */
 const wrong = new Map<string, Error>();
 
@@ -70,17 +76,22 @@ const onTheWay = new Map<string, Promise<void>>();
 
 const takeInHand = (name: string, file: Blob) => {
   inHand.set(name, file);
-  try {
-    localStorage.setItem(SIGN + name, String(Date.now()));
-  } catch {
-    // no room: then the press stays in this page too, and so does the picture
-  }
+  sign(name, String(Date.now()));
   const { promise, resolve } = Promise.withResolvers<void>();
   letsGo.set(name, resolve);
   navigator.locks.request(lockOf(name), () => promise).catch(() => {});
 };
-const letFall = (name: string) => {
+const sign = (name: string, says: string) => {
+  try {
+    localStorage.setItem(SIGN + name, says);
+  } catch {
+    // no room: the lock alone tells of it then
+  }
+};
+/** the server has it, or the disk */
+export const letFall = (name: string) => {
   inHand.delete(name);
+  onlyHere.delete(name);
   try {
     localStorage.removeItem(SIGN + name);
   } catch {
@@ -98,15 +109,15 @@ const letsGo = new Map<string, () => void>();
  * lock is held as long as that page lives, so a sign it left behind says nothing.
  */
 const isInOtherHand = async (name: string) => {
-  const sign = localStorage.getItem(SIGN + name);
-  if (sign === null) return false;
-  const age = Date.now() - Number(sign);
+  const age = Date.now() - Number(localStorage.getItem(SIGN + name));
   if (age >= 0 && age < LOCKED_MS) return true;
   const { held = [] } = await navigator.locks.query();
 
   return held.some((lock) => lock.name === lockOf(name));
 };
 const SIGN = 'picture-in-hand/';
+/** the disk refused it, so no other tab waits for it */
+const ONLY_THERE = 'only there';
 const lockOf = (name: string) => `vellum/picture/${ name }`;
 /** by then its page has the lock */
 const LOCKED_MS = 2000;
@@ -134,14 +145,20 @@ export const keptPicture = async (name: string) => {
     )) as Kept | undefined;
     if (kept || !isAwaited) return kept?.blob;
     // that page can't put it down: the turn to send goes to it
-    if (performance.now() - since > COMING_MS)
-      throw new UnreachableError('another tab still has a picture of it');
+    if (
+      performance.now() - since > COMING_MS ||
+      localStorage.getItem(SIGN + name) === ONLY_THERE
+    )
+      throw new ElsewhereError('another tab still has a picture of it');
     await new Promise((resolve) => {
       setTimeout(resolve, 100);
     });
   }
 };
 const COMING_MS = 5000;
+
+class ElsewhereError extends UnreachableError {}
+export const isElsewhere = (error: unknown) => error instanceof ElsewhereError;
 
 /** the server has them, and the words that name them */
 export const letGoOf = (names: readonly string[]) =>

@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 import type { Draft } from '@/comments/drafts.ts';
 import { addPicture, draftOf, takeOutPicture } from '@/comments/drafts.ts';
-import { isPressed } from '@/outbox';
+import { isPressed, lookAgain } from '@/outbox';
 import { keepPicture } from '@/pictures';
 import { offerUndo } from '@/undo';
 
@@ -35,6 +35,7 @@ export const addPictures = (
       addPicture(name, about, picture.name);
       picture.kept.catch((error: unknown) => {
         // saved meanwhile, it is told there
+        lookAgain();
         const draft = draftOf(name);
         if (!draft?.pictures?.includes(picture.name)) return;
         // the press has the words and this page the picture: the line only waits for them to land

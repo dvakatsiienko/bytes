@@ -52,9 +52,14 @@ export const RoundBar = (props: RoundBarProps) => {
     repicked === 0 &&
     props.job.sent.some(({ round }) => round === props.job.round);
   const isOnlyRepicked = !canSend && repicked > 0;
-  // the tick of these sends the round, for nothing else is open
+  // the tick of these sends the round, whatever he typed under them: nothing else is open
   const isLastRepicked =
-    openCountOf(props.job.asks) === repicked && !hasWordsLeft;
+    openCountOf(props.job.asks) === repicked &&
+    !props.job.asks.some(
+      (ask) =>
+        !(isLocked(ask) || isRepicked(ask)) &&
+        isUnticked(ask, drafts[ draftKey(props.job.name, ask) ]),
+    );
   // what goes is that he took an answer back, and nothing else
   const isTakeBack =
     comments === 0 && staged > 0 && staged === takenBackOf(props.job);

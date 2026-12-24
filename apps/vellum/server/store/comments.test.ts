@@ -850,6 +850,12 @@ it('shows both comments two servers gave one number, and moves neither as the lo
     {},
   ]);
 
+  const unsure = (author: string, comment: number) =>
+    appendFileSync(
+      path,
+      `${ JSON.stringify(line({ author, comment, kind: 'resolve', text: 'me too' })) }\n`,
+    );
+
   // from here each is meant by its own number, and the count goes on past both
   await readJobComments(job, 'clio');
   expect(await say('clio', 'resolve', 100_012, 'the second is done')).toBe(
@@ -857,10 +863,7 @@ it('shows both comments two servers gave one number, and moves neither as the lo
   );
   expect(await say('clio', 'resolve', 12, 'the first is done')).toBe('taken');
   // one more agent settles «#12», and saw neither: what is settled stays so
-  appendFileSync(
-    path,
-    `${ JSON.stringify(line({ author: 'codie', comment: 12, kind: 'resolve', text: 'me too' })) }\n`,
-  );
+  unsure('codie', 12);
   const { comments } = await readJob(job);
   expect(comments.map(({ state }) => state)).toEqual([
     'open',
@@ -875,6 +878,17 @@ it('shows both comments two servers gave one number, and moves neither as the lo
   expect(await writeJobComments(job, 'dima', [ opening('next') ])).toMatchObject([
     { comment: 14 },
   ]);
+
+  // nor does it settle one he took back, once he wants it again
+  for (const text of [ 'one more', 'and its twin' ])
+    appendFileSync(path, `${ JSON.stringify(openLine(20, 'dima', text)) }\n`);
+  expect(await say('dima', 'remove', 100_020)).toBe('taken');
+  unsure('codie', 20);
+  expect(await say('dima', 'restore', 100_020)).toBe('taken');
+  expect((await readJob(job)).comments.at(-1)).toMatchObject({
+    number: 100_020,
+    state:  'open',
+  });
 });
 
 it('reads an old comment that says more than a new one may', async () => {

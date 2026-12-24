@@ -7,8 +7,11 @@ export {
   useFilesOver,
 } from './files-over.ts';
 export {
+  isElsewhere,
+  isOnlyHere,
   keepPicture,
   keptPicture,
+  letFall,
   letGoOf,
   NO_PICTURE,
   sweepPictures,

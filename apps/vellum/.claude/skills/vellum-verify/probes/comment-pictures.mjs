@@ -994,7 +994,9 @@ if (part === 'late') {
       globalThis.isPressed = true;
       dispatchEvent(new Event('pressed'));
     });
-    await rest(700);
+    const warned = await until(unsaved, (text) =>
+      text.includes('leave this page open'),
+    );
     await start();
     await until(
       () => mine(held),
@@ -1020,10 +1022,12 @@ if (part === 'late') {
       unsaved(),
     ];
     check(
-      `a disk that keeps no picture${ isFull ? ', and no room for his words either' : '' }, with a second tab open: both land once, and nothing stays behind`,
-      landed.length === 1 &&
+      `a disk that keeps no picture${ isFull ? ', and no room for his words either' : '' }, with a second tab open: the page says to leave it open, both land once, and nothing stays behind`,
+      warned.includes('leave this page open') &&
+        landed.length === 1 &&
         landed[ 0 ].pictures?.length === 1 &&
         left.join('') === '',
+      warned,
       landed,
       left,
     );

@@ -264,7 +264,9 @@ const change = (
       break;
     case 'restore':
       comment.state =
-        comment.words.at(-1)?.kind === 'resolve' ? 'resolved' : 'open';
+        comment.words.findLast(({ maybeOn }) => !maybeOn)?.kind === 'resolve'
+          ? 'resolved'
+          : 'open';
       // nobody heard that it was gone, so nothing happened; else it is told anew
       if (comment.before) Object.assign(comment, comment.before);
       else dimaSpoke();

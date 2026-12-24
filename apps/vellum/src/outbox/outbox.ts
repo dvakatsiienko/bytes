@@ -15,7 +15,14 @@ import {
 import { isUnreachable, post, put } from '@/http';
 import { isStopped } from '@/outbox/in-force.ts';
 import { placeAfter } from '@/outbox/place.ts';
-import { keptPicture, letGoOf, NO_PICTURE } from '@/pictures';
+import {
+  isElsewhere,
+  isOnlyHere,
+  keptPicture,
+  letFall,
+  letGoOf,
+  NO_PICTURE,
+} from '@/pictures';
 
 /**
  * Every press that writes, kept in the browser from the press until the server
@@ -42,12 +49,18 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
       ...storedPresses().filter(({ place }) => !unkept.has(place)),
       ...unkept.values(),
     ].toSorted((a, b) => (a.place < b.place ? -1 : 1));
-  const look = (): Outbox => ({
-    held:    new Map(held),
-    isKept:  unkept.size === 0,
-    landed:  [ ...landed ],
-    presses: read(),
-  });
+  const look = (): Outbox => {
+    const presses = read();
+
+    return {
+      held: new Map(held),
+      isKept:
+        unkept.size === 0 &&
+        !presses.some((press) => picturesOf(press).some(isOnlyHere)),
+      landed: [ ...landed ],
+      presses,
+    };
+  };
   let now = look();
   const tell = () => {
     // nothing is left there that anybody could hold up: another tab sent it, or he threw it away
@@ -204,9 +217,11 @@ export const createOutbox = (send = sendPress, locks = navigator.locks) => {
       tell();
       wake();
     },
-    read:  () => now,
+    /** a picture of a press may have found no room */
+    lookAgain: tell,
+    read:      () => now,
     /** every page sends what any page left; returns the way to end it */
-    start: (landing: OnLanded) => {
+    start:     (landing: OnLanded) => {
       onLanded = landing;
       isStarted = true;
       const handleStorage = ({ key, newValue }: StorageEvent) => {
@@ -335,17 +350,26 @@ const parsed = (text: string | null): Press[] => {
 const sendPictures = async (press: Press) => {
   const lost: string[] = [];
   const whys = new Set<string>();
+  let elsewhere: unknown;
 
   for (const name of picturesOf(press)) {
     try {
       const picture = await readPicture(name);
       if (picture) await put(addedPicture(press.job, name), picture);
+      // the tab that has the other one needs no more of this page
+      if (isOnlyHere(name)) letFall(name);
     } catch (error) {
+      if (isElsewhere(error)) {
+        elsewhere = error;
+        continue;
+      }
       if (isUnreachable(error)) throw error;
       lost.push(name);
       whys.add((error as Error).message);
     }
   }
+
+  if (elsewhere) throw elsewhere;
 
   return lost.length > 0
     ? { lost, why: `a picture in it can’t go along: ${ [ ...whys ].join(', ') }` }
