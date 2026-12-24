@@ -163,6 +163,9 @@ export const AwakeSheet = (props: AwakeSheetProps) => {
   );
 };
 
+/** below the handles that make a board larger, in screen px */
+const UNDER_HANDLES = 20;
+
 /** what he can do with the board he selected, under it and never past the window's edge */
 export const BoardBar = (props: BoardBarProps) => {
   const [ x, y, zoom ] = useViewportStore(({ transform }) => transform);
@@ -181,7 +184,7 @@ export const BoardBar = (props: BoardBarProps) => {
       style = {{
         // half of what stands in it
         left: `clamp(min(50%, ${ isAwake ? 14 : 5 }rem), ${ x + (rect.x + rect.w / 2) * zoom }px, max(50%, calc(100% - ${ isAwake ? 14 : 5 }rem)))`,
-        top:  `clamp(4.5rem, ${ y + (rect.y + rect.h) * zoom + 8 }px, calc(100% - var(--under)))`,
+        top:  `clamp(4.5rem, ${ y + (rect.y + rect.h) * zoom + (isAwake ? 8 : UNDER_HANDLES) }px, calc(100% - var(--under)))`,
       }}>
       { why !== undefined && !isAwake ? (
         <output className = 'px-2.5 py-1.5 text-muted-foreground'>{ why }</output>

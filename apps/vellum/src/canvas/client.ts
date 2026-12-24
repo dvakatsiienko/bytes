@@ -6,6 +6,7 @@ import type {
   CanvasEntry,
   CanvasView,
   HoldBody,
+  Side,
   Theme,
 } from '../../wire/index.ts';
 import { canvasApi, canvasHome, DIMA } from '../../wire/index.ts';
@@ -83,6 +84,7 @@ export const editDrawing = (
 type HisWork =
   | { at: [number, number]; does: 'move'; in: string | null; part: string }
   | { does: 'delete'; part: string }
+  | { does: 'resize'; part: string; side: Side; size: [number, number] }
   | { does: 'redo' | 'undo' };
 
 /** he has this part in his hand, or has it no more; false when another page of his does. A server that is away hears the next one */

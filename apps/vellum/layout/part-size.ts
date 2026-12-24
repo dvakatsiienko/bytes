@@ -109,6 +109,39 @@ const aroundWords = (
   }
 };
 
+/** how high a part so wide has to be for all of its words, and whether one of them would stand on two lines */
+export const heightFor = (kind: Kind, part: Worded, w: number) => {
+  const words = wordsOf(kind, part);
+  const wide = w - 2 * (kind === 'text' ? 0 : Math.min(PAD, w / 5));
+  const { isBroken, lines, widest: seen } = linesOf(words, wide);
+  const own = kind === 'board' && !saysBoard(part) ? 1 : 0;
+  const high = (lines + own) * LINE + 2 * TEXT_PAD;
+  if (kind !== 'circle') return { high, isBroken };
+  // its words stand inside its curve; a line that goes on in the next may be as long as the room
+  const widest = lines > words.length ? wide : seen;
+
+  return {
+    high: Math.max(
+      high,
+      onGrid((lines * LINE) / Math.sqrt(1 - (widest / w) ** 2)),
+    ),
+    isBroken,
+  };
+};
+
+/** how high a design board so wide is, with its page's own shape under its title; none where that has no room */
+export const boardHigh = (
+  part: Worded,
+  w: number,
+  [ wide, high ]: readonly [number, number],
+) => {
+  const { isBroken, lines } = linesOf(wordsOf('board', part), w - 2 * PAD);
+
+  return isBroken || lines > MOST_LINES
+    ? undefined
+    : onGrid((w * high) / wide) + lines * LINE + 2 * TEXT_PAD;
+};
+
 /** the page draws so many whole lines of a part's words, and here that is not all of them */
 export const isCutAt = (
   kind: Kind,

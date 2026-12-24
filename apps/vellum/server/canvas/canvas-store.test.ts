@@ -11,7 +11,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { beforeEach, expect, it } from 'vitest';
 
-import type { CanvasEdit } from '../../wire/index.ts';
+import { ownMark } from '../../layout/index.ts';
+import { placeOf } from '../../wire/index.ts';
+import type { Canvas, CanvasEdit, CanvasPart } from '../../wire/index.ts';
 import { readCanvas, textOf } from './canvas-file.ts';
 import { createCanvasStore } from './canvas-store.ts';
 import type { Step } from './canvas-store.ts';
@@ -511,4 +513,59 @@ it('keeps a drawing that was wiped before anybody read it, and names a line of i
   const log = join(root, 'store/map/edits.jsonl');
   writeFileSync(log, '{"kind":"edit","asked":\n');
   expect((await open().read()).broken).toEqual([ 'edits.jsonl line 1' ]);
+});
+
+it('takes back his resize alone, with an agent at work in the section since', async () => {
+  write(
+    '"b1": {"at":[60,80],"in":"s1","size":[120,52],"text":"one"},',
+    '"s1": {"at":[400,400],"size":[400,300],"text":"shop"},',
+  );
+  const store = open();
+  const parts = async () => (await store.read()).drawn as Canvas;
+  const land = async (asked: object) => {
+    const landed = await store.edit({
+      id: `e${ Math.random() }`.replace('.', ''),
+      ...asked,
+    } as CanvasEdit);
+    expect(landed).toMatchObject({ is: 'saved' });
+  };
+  await land({
+    by:   'dima',
+    does: 'resize',
+    part: 's1',
+    side: 'nw',
+    size: [ 500, 400 ],
+  });
+  const { drawn = new Map(), placedByDima } = await store.read();
+  expect(placedByDima).toEqual([ 's1' ]);
+  expect(placeOf(drawn, 'b1')).toEqual([ 460, 480 ]);
+  await land({
+    at:   [ 200, 300 ],
+    by:   'clio',
+    does: 'move',
+    part: 'b1',
+    saw:  ownMark('b1', drawn.get('b1') as CanvasPart),
+  });
+  await land({
+    by:   'clio',
+    does: 'add',
+    kind: 'box',
+    part: { at: [ 340, 120 ], in: 's1', size: [ 120, 52 ], text: 'two' },
+  });
+  const was = await parts();
+  await land({ by: 'dima', does: 'undo' });
+  const is = await parts();
+  expect(is.get('s1')).toEqual({
+    at:   [ 400, 400 ],
+    size: [ 400, 300 ],
+    text: 'shop',
+  });
+
+  for (const id of [ 'b1', 'b2' ])
+    expect(placeOf(is, id)).toEqual(placeOf(was, id));
+  await land({ by: 'dima', does: 'redo' });
+  expect(await parts()).toEqual(was);
+  // her own last edit is hers still
+  await land({ by: 'clio', does: 'undo' });
+  expect((await parts()).has('b2')).toBe(false);
 });

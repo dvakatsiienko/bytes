@@ -1,0 +1,215 @@
+import { isPlaced, kindOf } from '../wire/index.ts';
+import type { CanvasPart, Placed, Side } from '../wire/index.ts';
+import { boardHigh, heightFor, titleSize } from './part-size.ts';
+import type { Shapes } from './part-size.ts';
+import { GRID, MARGIN, onGrid, TITLE } from './place-parts.ts';
+import type { Pair } from './place-parts.ts';
+
+/**
+ * A part made larger or smaller by one of its sides or corners, for his mouse, his keys and the server alike. What he does not
+ * hold stays where it is. It stops at its words, or at what it holds, and says which.
+ */
+export const resizeTo = (
+  parts: Parts,
+  id: string,
+  { isEven = false, side, size: [ wide, high ] }: Wanted,
+  shapes: Shapes = new Map(),
+): Resized | undefined => {
+  const part = parts.get(id);
+  if (!isPlaced(part)) return undefined;
+  const isAlong = side.includes('e') || side.includes('w');
+  const isDown = side.includes('n') || side.includes('s');
+  const wanted: Pair = [
+    isAlong ? Math.max(LEAST, wide) : part.size[ 0 ],
+    isDown ? Math.max(LEAST, high) : part.size[ 1 ],
+  ];
+  const given = { isAlong, isDown, isEven, part, wanted };
+  const { size, stop } =
+    kindOf(id) === 'section'
+      ? sectionTo(parts, id, side, given)
+      : 'board' in part
+        ? boardTo(given, shapes.get(part.board))
+        : wordsTo(id, given);
+
+  return { ...edgesOf(part, side, size), stop };
+};
+
+/** the sides he does not hold stay */
+const edgesOf = (
+  { at: [ x, y ], size: [ w, h ] }: Placed,
+  side: Side,
+  size: Pair,
+) => ({
+  at: [
+    side.includes('w') ? x + w - size[ 0 ] : x,
+    side.includes('n') ? y + h - size[ 1 ] : y,
+  ] as Pair,
+  size,
+});
+
+/** a box, a circle or a text: no word is cut, and none stands on two lines */
+const wordsTo = (id: string, given: Given): Sized => {
+  const { isAlong, isDown, isEven, part, wanted } = given;
+  const kind = kindOf(id);
+  const needs = (w: number) => heightFor(kind, part, w);
+  const isWhole = (w: number) => !needs(w).isBroken;
+  if (isEven)
+    return evenTo(given, ([ w, h ]) => isWhole(w) && h >= needs(w).high);
+  if (!isAlong) {
+    const least = needs(wanted[ 0 ]).high;
+
+    return sizeOf(wanted, [ wanted[ 0 ], Math.max(wanted[ 1 ], least) ]);
+  }
+  const w = leastFrom(wanted[ 0 ], isWhole);
+  // the lines of a text follow its width
+  if (kind === 'text' && !isDown)
+    return {
+      size: [ w, needs(w).high ],
+      stop: w > wanted[ 0 ] ? 'words' : undefined,
+    };
+  if (isDown) return sizeOf(wanted, [ w, Math.max(wanted[ 1 ], needs(w).high) ]);
+  const high = part.size[ 1 ];
+  // by its side alone it stays as high, but for one that was too low for its words before
+  const most = Math.max(w, onGrid(part.size[ 0 ]));
+  const isRoom = (one: number) => isWhole(one) && needs(one).high <= high;
+
+  return isRoom(most)
+    ? sizeOf(wanted, [ leastFrom(w, isRoom), high ])
+    : sizeOf(wanted, [ w, Math.max(high, needs(w).high) ]);
+};
+
+/** a design board keeps the shape of its page, under its title */
+const boardTo = (
+  given: Given,
+  shape: readonly [number, number] | undefined,
+): Sized => {
+  const { isAlong, isDown, part, wanted } = given;
+  if (!shape)
+    return evenTo(given, ([ w, h ]) => h >= heightFor('board', part, w).high);
+  const highAt = (w: number) => boardHigh(part, w, shape);
+  const isWhole = (w: number) => highAt(w) !== undefined;
+  const byHigh = isDown
+    ? leastFrom(LEAST, (w) => (highAt(w) ?? 0) >= wanted[ 1 ])
+    : 0;
+  const asked = Math.max(isAlong ? wanted[ 0 ] : 0, byHigh);
+  const w = leastFrom(asked, isWhole);
+
+  return {
+    size: [ w, highAt(w) ?? part.size[ 1 ] ],
+    stop: w > asked ? 'words' : undefined,
+  };
+};
+
+/** a section holds what it holds, with the room round it that it had at least */
+const sectionTo = (
+  parts: Parts,
+  id: string,
+  side: Side,
+  given: Given,
+): Sized => {
+  const { isEven, part, wanted } = given;
+  const inside = [ ...parts.values() ].flatMap((one) =>
+    isPlaced(one) && one.in === id ? [ one ] : [],
+  );
+  const before: Pair = [ MARGIN, TITLE ];
+  const leasts = ([ 0, 1 ] as const).map((axis) => {
+    const was = part.size[ axis ];
+    if (inside.length === 0) return Math.min(was, before[ axis ] + MARGIN);
+    const from = Math.min(...inside.map(({ at }) => at[ axis ]));
+    const to = Math.max(...inside.map(({ at, size }) => at[ axis ] + size[ axis ]));
+
+    return side.includes(axis === 0 ? 'w' : 'n')
+      ? was - Math.max(0, from - before[ axis ])
+      : Math.min(was, to + MARGIN);
+  }) as Pair;
+  const title = Math.min(part.size[ 0 ], titleSize(part.text)[ 0 ]);
+  const least: Pair = [ Math.max(title, leasts[ 0 ]), leasts[ 1 ] ];
+  const isTitle = title > leasts[ 0 ];
+  const made = isEven
+    ? evenTo(given, ([ w, h ]) => w >= least[ 0 ] && h >= least[ 1 ])
+    : sizeOf(wanted, [
+        given.isAlong ? Math.max(wanted[ 0 ], least[ 0 ]) : wanted[ 0 ],
+        given.isDown ? Math.max(wanted[ 1 ], least[ 1 ]) : wanted[ 1 ],
+      ]);
+  if (!made.stop) return made;
+
+  return {
+    ...made,
+    stop: isTitle && wanted[ 1 ] >= least[ 1 ] ? 'title' : 'inside',
+  };
+};
+
+/** in the shape it had, as near to his wish as `isRoom` lets it */
+const evenTo = (
+  { isAlong, isDown, part, wanted }: Given,
+  isRoom: (size: Pair) => boolean,
+): Sized => {
+  const [ w, h ] = part.size;
+  const times = Math.max(
+    isAlong ? wanted[ 0 ] / w : 0,
+    isDown ? wanted[ 1 ] / h : 0,
+  );
+  const sizeAt = (one: number): Pair => [ one, onGrid((one * h) / w) ];
+  const asked = Math.max(LEAST, onGrid(w * times));
+  const wide = leastFrom(asked, (one) => isRoom(sizeAt(one)));
+
+  return { size: sizeAt(wide), stop: wide > asked ? 'words' : undefined };
+};
+
+/** the first length on the grid from here on that has the room; every longer one has it too */
+const leastFrom = (from: number, isRoom: (length: number) => boolean) => {
+  if (isRoom(from)) return from;
+  let low = from;
+  let step = GRID;
+
+  while (!isRoom(low + step) && step < FARTHEST) step *= 2;
+  let high = low + step;
+
+  while (high - low > GRID) {
+    const middle = low + Math.floor((high - low) / 2 / GRID) * GRID;
+    if (isRoom(middle)) high = middle;
+    else low = middle;
+  }
+
+  return high;
+};
+
+const sizeOf = (wanted: Pair, size: Pair): Sized => ({
+  size,
+  stop: size.some((one, axis) => one > (wanted[ axis ] ?? 0))
+    ? 'words'
+    : undefined,
+});
+
+/** small, and still there to take hold of */
+const LEAST = 40;
+/** the longest word is far shorter */
+const FARTHEST = 2 ** 17;
+
+type Parts = ReadonlyMap<string, CanvasPart>;
+
+interface Wanted {
+  /** it keeps its shape */
+  isEven?: boolean | undefined;
+  side:    Side;
+  size:    Pair;
+}
+
+interface Given {
+  isAlong: boolean;
+  isDown:  boolean;
+  isEven:  boolean;
+  part:    Placed;
+  wanted:  Pair;
+}
+
+interface Sized {
+  size: Pair;
+  stop: Stop | undefined;
+}
+
+interface Resized extends Sized {
+  at: Pair;
+}
+/** what needs the room it has now */
+export type Stop = 'inside' | 'title' | 'words';

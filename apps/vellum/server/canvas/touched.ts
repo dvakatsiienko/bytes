@@ -52,8 +52,7 @@ const noteEdit = (
     const { after, before, id } = change;
     const isMade = !before && !known.has(id);
     /** the edit it takes back did nothing to this part: it only made room */
-    const isAside =
-      taken !== undefined && !taken.changes.some((its) => its.id === id);
+    const isAside = taken !== undefined && !isAbout(taken, id);
     const one: Known = known.get(id) ?? {
       fields: new Map(),
       made:   before ? DRAWN : at,
@@ -99,6 +98,12 @@ const noteEdit = (
         );
     }
   }
+};
+/** what stands in a section comes along with its corner, and that is no word on it */
+const isAbout = ({ changes }: Edit, id: string) => {
+  const sized = changes.find(({ isResize }) => isResize);
+
+  return sized ? sized.id === id : changes.some((its) => its.id === id);
 };
 const touch = ({ fields }: Known, field: string, last: Touch) =>
   fields.set(field, [ ...(fields.get(field) ?? []), last ]);
@@ -155,7 +160,8 @@ const isPushed = ({ asked }: Edit, { before, id }: Change, field: string) =>
   PLACED.has(field) &&
   (asked.does === 'tidy' ||
     asked.does === 'dig' ||
-    (asked.does === 'change' && asked.part !== id));
+    ((asked.does === 'change' || asked.does === 'resize') &&
+      asked.part !== id));
 export const PLACED: ReadonlySet<string> = new Set([ 'at', 'in', 'pin', 'size' ]);
 
 /** a parts file drew it so, before the first line */

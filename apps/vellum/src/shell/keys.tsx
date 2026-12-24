@@ -167,6 +167,13 @@ const CanvasKeys = () => {
         <Kbd>⌥</Kbd> <ArrowKeys />
       </dt>
       <dd>move the picked part; with the mouse, drag it</dd>
+      <dt className = 'flex items-center gap-1.5'>
+        <Kbd>⌥</Kbd> <Kbd>shift</Kbd> <ArrowKeys />
+      </dt>
+      <dd>
+        make it larger or smaller; with the mouse, drag one of its eight
+        handles, with <Kbd>shift</Kbd> it keeps its shape
+      </dd>
       <dt>
         <Kbd>⌫</Kbd>
       </dt>

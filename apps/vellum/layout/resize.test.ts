@@ -1,0 +1,186 @@
+import { describe, expect, it } from 'vitest';
+
+import { kindOf, placeOf, SIDES } from '../wire/index.ts';
+import type { Canvas, CanvasPart, Placed, Side } from '../wire/index.ts';
+import { applyEdit, applyUndo } from './edit.ts';
+import { isCutAt } from './part-size.ts';
+import { resizeTo } from './resize.ts';
+import { tidyParts } from './tidy.ts';
+
+const WORDS = 'some words that go on over a line or two';
+const DRAWN: Canvas = new Map<string, CanvasPart>([
+  [ 'b1', { at: [ 400, 400 ], size: [ 200, 100 ], text: WORDS }],
+  [ 'c1', { at: [ 800, 400 ], size: [ 260, 160 ], text: WORDS }],
+  [ 't1', { at: [ 1200, 400 ], size: [ 200, 60 ], text: WORDS }],
+  [
+    'd1',
+    { at: [ 400, 800 ], board: 'own/a.html', size: [ 320, 240 ], text: 'a page' },
+  ],
+  [ 's1', { at: [ 1000, 800 ], size: [ 400, 300 ], text: 'the shop' }],
+  [ 'b2', { at: [ 60, 80 ], in: 's1', size: [ 120, 52 ], text: 'a list' }],
+  [ 's2', { at: [ 200, 160 ], in: 's1', size: [ 160, 100 ], text: 'in' }],
+  [ 'b3', { at: [ 16, 60 ], in: 's2', size: [ 40, 40 ], text: '' }],
+  [ 'a1', { from: 'b1', to: 'b2' }],
+]);
+const PAGES = new Map([[ 'own/a.html', [ 1440, 900 ] as const ]]);
+const placed = (canvas: Canvas, id: string) => canvas.get(id) as Placed;
+const resize = (
+  id: string,
+  side: Side,
+  size: [number, number],
+  canvas = DRAWN,
+) => {
+  const made = applyEdit(
+    canvas,
+    { by: 'dima', does: 'resize', id: 'x', part: id, side, size },
+    {},
+    PAGES,
+  );
+  if ('refused' in made) throw new Error(made.refused);
+
+  return made;
+};
+/** by so much out of the part, on the sides he holds */
+const byMore = (id: string, side: Side, more: number) => {
+  const [ w, h ] = placed(DRAWN, id).size;
+
+  return resize(id, side, [
+    /[ew]/u.test(side) ? w + more : w,
+    /[ns]/u.test(side) ? h + more : h,
+  ]);
+};
+const edges = (canvas: Canvas, id: string) => {
+  const [ x, y ] = placeOf(canvas, id);
+  const [ w, h ] = placed(canvas, id).size;
+
+  return { e: x + w, n: y, s: y + h, w: x };
+};
+
+describe.each([ 'b1', 'c1', 't1', 'd1', 's1' ])('%s', (id) => {
+  it.each(SIDES)(
+    'is resized by %s: that side goes, the other ones stay',
+    (side) => {
+      for (const more of [ 80, -40, -4000 ]) {
+        const { canvas, changes } = byMore(id, side, more);
+        const [ was, is ] = [ edges(DRAWN, id), edges(canvas, id) ];
+        const part = placed(canvas, id);
+        const isShaped = id === 'd1' || (id === 't1' && /[ew]/u.test(side));
+
+        for (const one of [ 'e', 'n', 's', 'w' ] as const) {
+          if (side.includes(one)) continue;
+          // the shape of a page, or the lines of a text, move the other axis at its far end
+          if (isShaped && (one === 'e' || one === 's')) continue;
+          expect(is[ one ]).toBe(was[ one ]);
+        }
+        expect(part.pin).toBe(true);
+        expect(part.size.every((length) => length >= 40)).toBe(true);
+        expect(isCutAt(kindOf(id), part, part.size)).toBe(false);
+        if (more === 80 && !isShaped)
+          expect(part.size).toEqual([
+            placed(DRAWN, id).size[ 0 ] + (/[ew]/u.test(side) ? 80 : 0),
+            placed(DRAWN, id).size[ 1 ] + (/[ns]/u.test(side) ? 80 : 0),
+          ]);
+
+        // all else is where it was, and what stands in it too
+        for (const other of DRAWN.keys())
+          if (other !== id && other !== 'a1')
+            expect(placeOf(canvas, other)).toEqual(placeOf(DRAWN, other));
+        const back = applyUndo(canvas, id, changes);
+        expect('canvas' in back && back.canvas).toEqual(DRAWN);
+      }
+    },
+  );
+
+  it('keeps its size in a tidy', () => {
+    const { canvas } = byMore(id, 'se', 60);
+    const tidy = tidyParts(canvas, undefined, PAGES);
+    if ('refused' in tidy) throw new Error(tidy.refused);
+    expect(placed(tidy.canvas, id)).toEqual(placed(canvas, id));
+  });
+});
+
+it('makes a text as high as its lines', () => {
+  const high = (w: number) =>
+    placed(resize('t1', 'e', [ w, 60 ]).canvas, 't1').size;
+  expect(high(600)).toEqual([ 600, 40 ]);
+  expect(high(120)).toEqual([ 120, 80 ]);
+});
+
+it('says what it stops at', () => {
+  const stopOf = (id: string, side: Side, size: [number, number]) =>
+    resizeTo(DRAWN, id, { side, size }, PAGES)?.stop;
+  expect(stopOf('b1', 'e', [ 60, 100 ])).toBe('words');
+  expect(stopOf('b1', 'e', [ 240, 100 ])).toBeUndefined();
+  expect(stopOf('t1', 's', [ 200, 20 ])).toBe('words');
+  expect(stopOf('s1', 'e', [ 200, 300 ])).toBe('inside');
+  expect(stopOf('s1', 'nw', [ 390, 290 ])).toBeUndefined();
+  expect(stopOf('s2', 's', [ 160, 20 ])).toBe('inside');
+});
+
+it('holds a section to what stands in it, with room round it', () => {
+  const by = (side: Side) =>
+    placed(resize('s1', side, [ 40, 40 ]).canvas, 's1').size;
+  // s2 reaches to 360, 260; b2 begins at 60, 80
+  expect(by('se')).toEqual([ 396, 296 ]);
+  expect(by('nw')).toEqual([ 400 - (60 - 36), 300 - (80 - 56) ]);
+});
+
+it('keeps the shape of a page, and of anything with ⇧', () => {
+  const page = placed(resize('d1', 'e', [ 480, 0 + 240 ]).canvas, 'd1');
+  expect(page.size).toEqual([ 480, 300 + 40 ]);
+  const box = resizeTo(DRAWN, 'b1', {
+    isEven: true,
+    side:   'se',
+    size:   [ 300, 104 ],
+  });
+  expect(box).toMatchObject({ at: [ 400, 400 ], size: [ 300, 152 ] });
+  const small = resizeTo(DRAWN, 'b1', {
+    isEven: true,
+    side:   'nw',
+    size:   [ 40, 40 ],
+  });
+  if (!small) throw new Error('no b1');
+  expect(small.stop).toBe('words');
+  expect(small.size[ 0 ] / small.size[ 1 ]).toBeCloseTo(2, 0);
+  expect(small.at).toEqual([ 600 - small.size[ 0 ], 500 - small.size[ 1 ] ]);
+});
+
+it('takes back his size alone, and leaves what an agent did in the section where it is', () => {
+  const sized = resize('s1', 'nw', [ 600, 500 ]);
+  let { canvas } = sized;
+  const agents = [
+    { at: [ 20, 60 ], does: 'move', id: 'y', part: 'b2' },
+    {
+      does: 'add',
+      id:   'z',
+      kind: 'box',
+      part: { at: [ 440, 60 ], in: 's1', size: [ 120, 52 ], text: 'new' },
+    },
+  ] as const;
+
+  for (const edit of agents) {
+    const made = applyEdit(canvas, structuredClone(edit) as never, {});
+    if ('refused' in made) throw new Error(made.refused);
+    ({ canvas } = made);
+  }
+  const back = applyUndo(canvas, 's1', sized.changes, new Set([ 'b2', 'b4' ]));
+  if ('refused' in back) throw new Error(back.refused);
+
+  for (const id of [ 'b2', 'b3', 'b4', 's2' ])
+    expect(placeOf(back.canvas, id)).toEqual(placeOf(canvas, id));
+  // it reaches as far as what came into it since, and is its old self at the other sides
+  const [ was, is ] = [ edges(DRAWN, 's1'), edges(back.canvas, 's1') ];
+  expect([ is.e, is.s ]).toEqual([ was.e, was.s ]);
+  expect(placed(back.canvas, 'b2').at).toEqual([ 36, 36 ]);
+  expect(placed(back.canvas, 's1').pin).toBeUndefined();
+  const again = applyUndo(back.canvas, 's1', back.changes);
+  expect('canvas' in again && again.canvas).toEqual(canvas);
+});
+
+it('gives no level another size', () => {
+  const level = new Map(DRAWN).set('s1', {
+    ...placed(DRAWN, 's1'),
+    level: true,
+  } as CanvasPart);
+  expect(() => resize('s1', 'e', [ 600, 300 ], level)).toThrow('is a level');
+});

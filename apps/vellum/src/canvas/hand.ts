@@ -1,7 +1,12 @@
-import { landingOf, levelsAround, routesOf } from '../../layout/index.ts';
-import type { Hold, Route } from '../../layout/index.ts';
+import {
+  landingOf,
+  levelsAround,
+  resizeTo,
+  routesOf,
+} from '../../layout/index.ts';
+import type { Hold, Route, Shapes, Stop } from '../../layout/index.ts';
 import { isArrow, isLevel, isPlaced, kindOf } from '../../wire/index.ts';
-import type { CanvasPart } from '../../wire/index.ts';
+import type { CanvasPart, Side } from '../../wire/index.ts';
 import type { Parts, Point } from '@/canvas/place.ts';
 import type { Drawn } from '@/canvas/view.ts';
 import type { Rect } from '@/geometry';
@@ -15,13 +20,15 @@ export const heldIn = (
   drawn: Drawn,
   file: Parts,
   open: ReadonlySet<string>,
-  { corner, id }: Hand,
+  { corner, id, isEven, side }: Hand,
+  shapes?: Shapes,
 ): Held | undefined => {
   const [ part, rect ] = [ file.get(id), drawn.rects.get(id) ];
   if (!isPlaced(part) || !rect) return undefined;
   const around = part.in === undefined ? DESK : drawn.rects.get(part.in);
   if (!around || levelsAround(file, id).some((level) => !open.has(level)))
     return undefined;
+  if (side) return sizedIn(drawn, file, { corner, id, isEven, side }, shapes);
   const at = [
     nearGrid(corner.x - around.x),
     nearGrid(corner.y - around.y),
@@ -58,6 +65,70 @@ export const heldIn = (
 };
 const DESK = { x: 0, y: 0 };
 
+/** the same for one he makes larger or smaller: `corner` is the point of its edge that he holds */
+const sizedIn = (
+  { parts, rects, seen }: Drawn,
+  file: Parts,
+  { corner, id, isEven, side }: Omit<Hand, 'drawing'> & { side: Side },
+  shapes: Shapes | undefined,
+): Held | undefined => {
+  const [ part, rect ] = [ file.get(id), rects.get(id) ];
+  if (!isPlaced(part) || !rect || isLevel(part)) return undefined;
+  const isSection = kindOf(id) === 'section';
+  // the top view may be drawn larger than the file has it
+  const times = isSection
+    ? 1
+    : (drawnSize(parts.get(id))?.[ 0 ] ?? 1) / part.size[ 0 ];
+  const [ w, h ] = [
+    side.includes('w') ? rect.x + rect.w - corner.x : corner.x - rect.x,
+    side.includes('n') ? rect.y + rect.h - corner.y : corner.y - rect.y,
+  ];
+  const [ wide, high ] = isSection
+    ? seen.fileAt(id, [ w, h ])
+    : [ w / times, h / times ];
+  const made = resizeTo(
+    file,
+    id,
+    {
+      isEven,
+      side,
+      // the side he holds lands on the grid
+      size: [
+        lengthTo(part.at[ 0 ], part.size[ 0 ], wide, side.includes('w')),
+        lengthTo(part.at[ 1 ], part.size[ 1 ], high, side.includes('n')),
+      ],
+    },
+    shapes,
+  );
+  if (!made) return undefined;
+  const [ is, was ] = [ made.size, part.size ].map((size) =>
+    isSection ? seen.seenAt(id, size) : size.map((length) => length * times),
+  ) as [Pair, Pair];
+  const more = [ is[ 0 ] - was[ 0 ], is[ 1 ] - was[ 1 ] ] as const;
+  const drawnRect = {
+    h: rect.h + more[ 1 ],
+    w: rect.w + more[ 0 ],
+    x: rect.x - (side.includes('w') ? more[ 0 ] : 0),
+    y: rect.y - (side.includes('n') ? more[ 1 ] : 0),
+  };
+
+  return {
+    at:      made.at,
+    hold:    seen.hold(id),
+    id,
+    in:      part.in ?? null,
+    isPut:   made.size.join() !== part.size.join(),
+    landing: drawnRect,
+    rect:    drawnRect,
+    resize:  { side, size: made.size, stop: made.stop },
+  };
+};
+type Pair = [number, number];
+const lengthTo = (at: number, was: number, length: number, isBefore: boolean) =>
+  isBefore
+    ? at + was - nearGrid(at + was - length)
+    : nearGrid(at + length) - at;
+
 /** on the grid all parts stand on: the nearest place, not the next one */
 const nearGrid = (at: number) => Math.round(at / GRID) * GRID;
 export const GRID = 4;
@@ -68,18 +139,23 @@ const drawnSize = (part: CanvasPart | undefined) =>
 /** the drawing while he holds a part: that one, all that stands in it and their own arrows are elsewhere, and nothing else is */
 export const drawnHeld = (
   { parts, rects, routes }: Drawn,
-  { id, rect }: Held,
+  { id, rect, resize }: Held,
 ): Moved => {
   const was = rects.get(id) as Rect;
   const [ x, y ] = [ rect.x - was.x, rect.y - was.y ];
   const along = new Set(
-    [ ...rects.keys() ].filter((one) => one === id || isWithin(parts, one, id)),
+    [ ...rects.keys() ].filter(
+      (one) => one === id || (!resize && isWithin(parts, one, id)),
+    ),
   );
   const movedRects = new Map(
     [ ...along ].map((one) => {
       const from = rects.get(one) as Rect;
 
-      return [ one, { ...from, x: from.x + x, y: from.y + y }] as const;
+      return [
+        one,
+        resize ? rect : { ...from, x: from.x + x, y: from.y + y },
+      ] as const;
     }),
   );
   const movedRoutes = new Map<string, Route>();
@@ -159,11 +235,15 @@ export const apart = ({ landing, rect }: Held) =>
 
 /** what he does with it, and all that is kept of it: the rest follows from the drawing */
 export interface Hand {
-  /** where he holds its corner, on the canvas */
+  /** where he holds its corner, on the canvas; or the corner or side that he makes it larger by */
   corner:  Point;
   /** which of the drawings that had this name he took it from */
   drawing: number;
   id:      string;
+  /** it keeps its shape */
+  isEven?: boolean | undefined;
+  /** he makes it larger or smaller by this one */
+  side?:   Side | undefined;
 }
 
 export interface Held {
@@ -180,6 +260,8 @@ export interface Held {
   landing: Rect;
   /** where he sees it now */
   rect:    Rect;
+  /** its size in the file once he lets go, and what kept it from going further */
+  resize?: { side: Side; size: Pair; stop: Stop | undefined };
 }
 
 /** what is elsewhere while he holds a part */

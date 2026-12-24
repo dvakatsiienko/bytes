@@ -30,10 +30,11 @@ const lineSchema = z.discriminatedUnion('kind', [
     asked:   canvasEdit,
     changes: z.array(
       z.object({
-        after:  canvasPart.optional(),
-        before: canvasPart.optional(),
-        id:     partId,
-        lost:   z.array(partId).optional(),
+        after:    canvasPart.optional(),
+        before:   canvasPart.optional(),
+        id:       partId,
+        isResize: z.literal(true).optional(),
+        lost:     z.array(partId).optional(),
       }),
     ),
     /** what a dig made of the names of its file; none in a line from before that was said */

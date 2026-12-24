@@ -69,12 +69,11 @@ const changing: Taker = (
   return isWay(key) &&
     hasAlt &&
     !hasCommand &&
-    !hasShift &&
     canvas?.picked &&
     canvas.picked !== 'covered' &&
     (canvas.isHolding || !canvas.isAwake) &&
     !pointer?.isOn
-    ? [ 'drawing', 'nudge', key ]
+    ? [ 'drawing', hasShift ? 'stretch' : 'nudge', key ]
     : undefined;
 };
 
@@ -233,6 +232,8 @@ export interface KeyParts {
       /** the picked part goes, with all that is in it */
       remove:        () => void;
       stepOut:       () => void;
+      /** the picked part larger or smaller, one step of the grid that way */
+      stretch:       (way: Way) => void;
       /** the last edit of his own, in whichever tab */
       undo:          () => void;
       wake:          () => void;

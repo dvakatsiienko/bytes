@@ -145,6 +145,7 @@ export const createCanvasStore = ({
 
     return asked.does === 'add' ||
       asked.does === 'dig' ||
+      asked.does === 'resize' ||
       asked.does === 'tidy' ||
       (asked.does === 'change' && 'board' in asked.set)
       ? shapesOf(named, shapeOf)
@@ -366,11 +367,7 @@ export const createCanvasStore = ({
             is:  isUnfinished(read) ? 'not now' : 'refused',
             why: whyNot(read),
           };
-        const about = 'part' in asked && typeof asked.part === 'string';
-        const made =
-          (about
-            ? heldFrom(read.canvas, asked, [{ id: asked.part as string }])
-            : undefined) ?? (await make(read.canvas, asked, logged));
+        const made = await make(read.canvas, asked, logged);
         if ('held' in made)
           return {
             held: made.held,
@@ -538,7 +535,9 @@ const saidSince = (logged: EditLog, id: string) => {
   const at = edit.seq;
   const known = touchedIn(logged);
 
-  return edit.changes.find(
+  const own = edit.changes.filter(({ isResize }) => isResize);
+
+  return (own.length > 0 ? own : edit.changes).find(
     ({ after, before, id: part }) =>
       after &&
       (before ? changedIn(before, after) : fieldsIn(after)).some((field) => {

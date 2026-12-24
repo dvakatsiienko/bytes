@@ -346,7 +346,7 @@
 }
 .drawing[data-in-hand],
 .drawing[data-in-hand] * {
-  cursor: grabbing !important;
+  cursor: var(--in-hand, grabbing) !important;
 }
 .drawing .react-flow__edge {
   pointer-events: visibleStroke;

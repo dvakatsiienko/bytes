@@ -110,6 +110,10 @@ const id = z
   .max(80)
   .regex(/^[\w-]+$/u, 'is letters, digits, - and _');
 
+/** what he takes a part by to make it larger or smaller */
+export const SIDES = [ 'n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw' ] as const;
+export type Side = (typeof SIDES)[ number ];
+
 /** `by` is none for an agent that gives no name, and in a line from before there were names */
 const asked = { by: agentName.optional(), id };
 const seen = { ...asked, saw: seenMark.optional() };
@@ -151,6 +155,14 @@ export const canvasEdit = z.discriminatedUnion('does', [
     /** null takes it out of every section */
     in:   sectionId.nullable().optional(),
     part: partId,
+  }),
+  /** by one of its sides or corners: what is not held stays, and so does what stands in a section */
+  z.object({
+    ...seen,
+    does: z.literal('resize'),
+    part: partId,
+    side: z.enum(SIDES),
+    size: placed.size,
   }),
   z.object({ ...seen, does: z.literal('delete'), part: partId }),
   /** lays the whole canvas out anew, or one section, round what is pinned */
