@@ -15,4 +15,4 @@ A drawing lives in `<repo>/vellum/<name>.canvas.json`, beside the code it shows,
 - the server looks at the file again right before it writes and does the edit anew when it changed. An outside change in the few milliseconds after that look is written over: `swap-file.ts` would close the gap, but it hides the file for 150 ms an edit and leaves files a commit could pick up.
 - the last 20 drawings that came from outside or were replaced are kept in the store, since git has no copy of what nobody committed.
 - the highest number ever given is in the store, not in the file. A fresh clone has no store and may give a deleted number again.
-- one server holds a canvas, never two: a second checkout's server serves none unless `VELLUM_REPOS` and `VELLUM_DATA` say which.
+- one server holds a canvas, never two: a second checkout's server serves none unless `VELLUM_REPOS` and `VELLUM_DATA` say which, and a second server on one data folder says who holds it and stops (`server/one-server.ts`).

@@ -31,7 +31,7 @@ Two things live in it: the **loupe**, the designer's asks on a design job's boar
   field when you rewrite the asks, and drop it when you give an id to another question. It is how an ask of a cleared round reads «cleared» and not «open».
 
 One folder a part, each with one door, its `index.ts`; an import goes to the door. `cli/`, `scripts/` and
-`server/main.ts` are where a program starts, so they have none; `server/place.ts`, `server/errors.ts`, `server/inside.ts` and `server/browser.ts` (the hidden browser that takes pictures) are open to all three. The page (`src/`) imports `wire/`, `layout/`
+`server/main.ts` are where a program starts, so they have none; `server/place.ts`, `server/errors.ts`, `server/one-server.ts` (the lock on the drawings' folder: a server from before it holds none, so the first swap to one with it is watched by hand), `server/inside.ts` and `server/browser.ts` (the hidden browser that takes pictures) are open to all three. The page (`src/`) imports `wire/`, `layout/`
 and its own folders, never `server/` or `cli/`, and inside `src/` only downwards: `shell` → `asks`, `comments`, `surface`, `canvas` →
 `outbox`, `board`, `tick` → `keys` → `undo`, `nav`, `geometry`, `words`, `remembered`.
 

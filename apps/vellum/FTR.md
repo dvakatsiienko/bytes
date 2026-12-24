@@ -689,6 +689,7 @@
   - given the server is down
   - when the designer runs `vellum round` on two jobs at once
   - then one server starts, each round is announced in its own job, and the page is built from this checkout
+  - and a second server on the drawings of another one says which holds them and stops, before it writes anything; one that was killed leaves them free, and servers with folders of their own run side by side
   - given a server that runs older code than the checkout
   - then the command says so by name and restarts nothing
   - and a page that does not build stops no command: the older page stays, by name
