@@ -301,9 +301,9 @@ const parts = {
     ab('mouse', 'down');
     await rest(250);
     process.kill(pid, 'SIGCONT');
-    await rest(1200);
-    ab('mouse', 'up');
+    // he holds until it is sent; a hold that stopped by itself never is
     const many = await until(sends, (count) => count === 1);
+    ab('mouse', 'up');
     check('a hold goes through while an earlier press lands', many === 1, many);
 
     // an answer whose pin is gone, seen from the comments
