@@ -2,7 +2,7 @@
  * A part of his that goes in and out of sections: `node canvas-into.mjs <port>`. Into an open one, into another, out on the desk, over a
  * closed level, as the tenth of a level, by the mouse and by keys; and an agent's tenth. In its own temp folder. Exit 1 on a miss.
  */
-import { holdOf, middle, near, openHandRoom, same } from './hand-room.mjs';
+import { middle, near, openHandRoom, same } from './hand-room.mjs';
 
 const port = Number(process.argv[ 2 ]);
 if (!port) {
@@ -52,7 +52,9 @@ const marked = () =>
 const carry = async (part, to) => {
   const was = await filed();
   const count = hisEdits();
-  const from = holdOf.low((await look()).parts[ part ]);
+  // a picked one has a handle in the middle of each side
+  const [ x, y, w, h ] = (await look()).parts[ part ];
+  const from = [ x + w / 4, y + h / 2 ];
   await hand.down(from);
   await hand.go(to);
   const mid = { ...(await look()), into: await marked(), says: await says() };
@@ -83,7 +85,6 @@ try {
     [ 'from one section to another', (parts) => lowIn(parts[ desk ]), desk ],
     [ 'out of it, on the desk', () => [ 260, 780 ], undefined ],
   ]) {
-    // picked it would show its handles, right where he takes hold of it
     const now = await open();
     const done = await carry(box, to(now.parts));
     const { after, edits, is, mid, others } = done;
@@ -163,6 +164,30 @@ try {
         same(back, await filed(), []).length === 0,
       back[ circle ],
       answers,
+    );
+  }
+
+  // out of an open level that needs less room then, and in again
+  {
+    await open(`/${ id('number 0') }`);
+    const part = id('number 8');
+    const out = await carry(part, [ 100, 760 ]);
+    const back = await carry(part, lowIn(out.after.parts[ full ]));
+    const gone = [ out, back ].map(({ after, mid }) =>
+      Object.keys(mid.parts).filter(
+        (one) =>
+          ![ part, full ].includes(one) &&
+          !near(after.parts[ one ], mid.parts[ one ], 0.5),
+      ),
+    );
+    check(
+      'out of an open level and in again: nothing else moves as he lets go',
+      out.is[ part ].in === undefined &&
+        back.is[ part ].in === full &&
+        gone.flat().length === 0,
+      out.is[ part ],
+      back.is[ part ],
+      gone,
     );
   }
 

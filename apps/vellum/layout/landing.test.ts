@@ -135,11 +135,17 @@ it.each(WAYS)(
       const moved = new Map(parts).set(id, put(landed.at));
       const now = seenWith(moved, open, landed.hold);
       // nothing beside it moves for his hand, whatever it was drawn larger or stood aside for
-      if (section === part.in)
+      const isRoomGone =
+        section !== part.in &&
+        way.some((one) => one === id || insideOf(parts, id).includes(one));
+      // a level it leaves, or comes into, is as large as what it holds then
+      const stood = (one?: CanvasPart) =>
+        section === part.in ? one : (one as Placed).at;
+      if (!isRoomGone)
         expect(
-          beside.map((one) => now.parts.get(one.id)),
+          beside.map((one) => stood(now.parts.get(one.id))),
           `${ id } in ${ way.join() }`,
-        ).toEqual(beside.map((one) => one.part));
+        ).toEqual(beside.map((one) => stood(one.part)));
       const is = now.parts.get(id) as Placed;
       // the outline is where it stands once the edit is in, and it does not move from there
       expect(landed.seen).toEqual({ at: is.at, size: is.size });

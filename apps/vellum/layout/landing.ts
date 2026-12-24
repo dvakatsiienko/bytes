@@ -1,6 +1,6 @@
 import { isLevel, isPlaced, kindOf } from '../wire/index.ts';
 import type { CanvasPart, Placed } from '../wire/index.ts';
-import { seenWith, stretched } from './levels.ts';
+import { sectionsAround, seenWith, stretched } from './levels.ts';
 import type { Beside, Hold, Seen, Span } from './levels.ts';
 import { onGrid } from './place-parts.ts';
 import type { Pair } from './place-parts.ts';
@@ -61,9 +61,15 @@ export const landingOf = (
       open,
       hold,
     );
-  // a level that it leaves is no longer as large, and what stands beside that one moves back
+  // an open level that goes to another section takes along the room it made; for any other part all stays as he saw it
   const among =
-    was && was.in !== section ? putAt(at, seen.hold(id, section)) : seen;
+    was &&
+    was.in !== section &&
+    [ ...open ].some(
+      (one) => one === id || sectionsAround(parts, one).includes(id),
+    )
+      ? putAt(at, { ...seen.hold(id, section), stretches: new Map() })
+      : seen;
   const hold = among.hold(id, section);
   const isTile = kindOf(id) !== 'section' || (isLevel(was) && !open.has(id));
   // the top view may be drawn larger than what stands in a section

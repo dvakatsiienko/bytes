@@ -206,23 +206,26 @@ const isSameBut = (
   is: readonly Beside[],
   { around, moved }: Hold,
 ) => {
-  const now = new Map(is.map((one) => [ one.id, one ]));
+  // one of his may have gone from here, or have come
+  const othersIn = (all: readonly Beside[]) =>
+    all.filter(({ id }) => !moved.has(id));
+  const before = othersIn(was);
+  const now = new Map(othersIn(is).map((one) => [ one.id, one ]));
 
   return (
-    was.length === is.length &&
-    was.every(({ id, part, size }) => {
+    before.length === now.size &&
+    before.every(({ id, part, size }) => {
       const one = now.get(id);
 
       return (
         one !== undefined &&
-        (moved.has(id) ||
-          ([ 0, 1 ] as const).every(
-            (axis) =>
-              one.part.at[ axis ] === part.at[ axis ] &&
-              (around.has(id) ||
-                (one.part.size[ axis ] === part.size[ axis ] &&
-                  one.size[ axis ] === size[ axis ])),
-          ))
+        ([ 0, 1 ] as const).every(
+          (axis) =>
+            one.part.at[ axis ] === part.at[ axis ] &&
+            (around.has(id) ||
+              (one.part.size[ axis ] === part.size[ axis ] &&
+                one.size[ axis ] === size[ axis ])),
+        )
       );
     })
   );
@@ -406,7 +409,7 @@ const seenArrows = (parts: Parts, seen: Parts) => {
 };
 
 /** the sections a part sits in, the outermost first */
-const sectionsAround = (parts: Parts, id: string) => {
+export const sectionsAround = (parts: Parts, id: string) => {
   const around: string[] = [];
   let part = parts.get(id);
 
