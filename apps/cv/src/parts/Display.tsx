@@ -1,5 +1,6 @@
 'use client';
 
+import type { CSSProperties } from 'react';
 import { useLayoutEffect, useRef, useState } from 'react';
 
 import { move, SETTLE } from '@/lib/move';
@@ -8,7 +9,7 @@ import { useIsMounted } from '@/lib/use-is-mounted';
 import type { Content, Kind } from '../../script/content-schema';
 import { glassKind, glassName } from './glass-words';
 import { NextIcon, PreviousIcon } from './icons';
-import { TrackRecord } from './TrackRecord';
+import { Record, TURN } from '@/record/Record';
 
 /** dima's four apps on one tuning scale */
 export const Display = (props: DisplayProps) => {
@@ -39,17 +40,6 @@ export const Display = (props: DisplayProps) => {
       },
       { duration: 180, ease: SETTLE },
     );
-    const tracks = glass.querySelectorAll('.part-record-track');
-    void move(
-      tracks[ index ],
-      { opacity: [ 0, 1 ] },
-      { duration: 180, ease: 'easeOut' },
-    );
-    void move(
-      tracks[ turn.app ],
-      { opacity: [ 1, 0 ] },
-      { duration: 180, ease: 'easeOut' },
-    );
   }, [ index ]);
 
   if (!app) return null;
@@ -59,7 +49,6 @@ export const Display = (props: DisplayProps) => {
     const needle = glassRef.current?.querySelector('.part-needle');
     if (next === index || !needle) return;
     turnRef.current = {
-      app:    index,
       needle: needle.getBoundingClientRect().left,
       side,
     };
@@ -114,8 +103,14 @@ export const Display = (props: DisplayProps) => {
       aria-label = 'Apps'
       className = 'flex flex-col pb-[40px] tight:pb-[30px] column:mt-[38px] column:pb-[34px]'>
       <div className = 'part-display mb-[20px] min-h-0 flex-1 tight:mb-[18px] column:mb-[20px] column:h-[304px] column:flex-none tablet:h-[340px]'>
-        <div ref = { glassRef } className = 'part-glass' data-app = { index }>
-          <TrackRecord app = { index } count = { count } />
+        <div
+          ref = { glassRef }
+          className = 'part-glass'
+          data-app = { index }
+          style = {
+            { '--open': index, '--turn': `${ index * TURN }deg` } as CSSProperties
+          }>
+          <Record app = { index } count = { count } />
           <div className = 'part-ruler'>
             { rulerJSX }
             <i aria-hidden className = 'part-needle' />
@@ -171,7 +166,6 @@ const glassLight = (kind: Kind | undefined) => {
 };
 
 interface Turn {
-  app:    number;
   needle: number;
   side:   -1 | 1;
 }

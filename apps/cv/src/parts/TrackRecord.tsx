@@ -1,7 +1,7 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, PropsWithChildren, Ref } from 'react';
 
 /** the disc behind the words: one track per app, the first is the outer one */
-export const TrackRecord = (props: TrackRecordProps) => {
+export const TrackRecord = (props: PropsWithChildren<TrackRecordProps>) => {
   const trackListJSX = Array.from({ length: props.count }, (_, app) => {
     const ring = props.count - 1 - app;
     const style = {
@@ -20,10 +20,11 @@ export const TrackRecord = (props: TrackRecordProps) => {
   });
 
   return (
-    <div aria-hidden className = 'part-record'>
+    <div ref = { props.ref } aria-hidden className = 'part-record'>
       <i className = 'part-record-body' />
       <i className = 'part-record-grooves' />
       { trackListJSX }
+      { props.children }
     </div>
   );
 };
@@ -31,4 +32,5 @@ export const TrackRecord = (props: TrackRecordProps) => {
 interface TrackRecordProps {
   app?:  number;
   count: number;
+  ref?:  Ref<HTMLDivElement>;
 }
