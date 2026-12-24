@@ -170,6 +170,16 @@ export const canvasEdit = z.discriminatedUnion('does', [
   z.object({ ...asked, does: z.literal('redo') }),
 ]);
 
+/** his hand is on a part, said again every few seconds until he lets go; `key` is of this one hold */
+export const holdBody = z.object({
+  isOver: z.literal(true).optional(),
+  key:    id,
+  part:   partId,
+});
+export type HoldBody = z.infer<typeof holdBody>;
+/** the edit he let go with ends the hold: told apart, an agent's edit could land between the two */
+export const endsHold = z.object({ hold: id.optional() });
+
 /** a canvas's name, and so its file's: `<repo>/vellum/<name>.canvas.json` */
 export const canvasName = z
   .string()
@@ -262,7 +272,12 @@ export type Landed =
   /** it is not in the file and never will be */
   | { is: 'refused'; why: string }
   /** nobody can write the file this moment: nothing was done, and the same edit may be sent again */
-  | { is: 'not now'; why: string }
+  | {
+      /** dima has this part in his hand */
+      held?: string;
+      is:    'not now';
+      why:   string;
+    }
   /** a death came between, and the file can't tell right now */
   | { is: 'unknown'; why: string };
 

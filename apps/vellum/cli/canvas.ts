@@ -580,9 +580,11 @@ const edit = async (name: string, verb: string, asked: Asked) => {
   const landed = await callUntil<Landed>(
     canvasApi(name, 'edit'),
     asked,
-    NOT_NOW_MS,
-    (why) =>
-      console.error(`vellum: ${ why }. trying again for ${ NOT_NOW_MS / 1000 } s`),
+    waitFor,
+    (error) =>
+      console.error(
+        `vellum: ${ error.message }. ${ error.held ? 'your edit waits for him' : 'trying again' } for ${ waitFor(error) / 1000 } s`,
+      ),
   ).catch((error: unknown): Landed => {
     if (error instanceof InputError) throw error;
     if (error instanceof NotNowError)
@@ -655,6 +657,9 @@ const edit = async (name: string, verb: string, asked: Asked) => {
 
 /** so long an edit waits for a file that nobody can write */
 const NOT_NOW_MS = 10_000;
+/** and so long for dima to let go of a part */
+const HELD_MS = 60_000;
+const waitFor = ({ held }: NotNowError) => (held ? HELD_MS : NOT_NOW_MS);
 
 interface Asked {
   by?:   string | undefined;

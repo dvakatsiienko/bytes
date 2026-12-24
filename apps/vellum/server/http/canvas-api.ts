@@ -5,8 +5,10 @@ import {
   canvasCommentsBody,
   canvasEdit,
   claimBody,
+  endsHold,
   giveBackBody,
   handoversBody,
+  holdBody,
   inViewBody,
   newCanvasBody,
   printedBody,
@@ -105,12 +107,19 @@ export const routeCanvas = async (
       } satisfies CanvasView);
     }
     case 'POST edit': {
-      const landed = await store.edit(asked(canvasEdit, await readBody(req)));
+      const body = await readBody(req);
+      const { hold } = asked(endsHold, body);
+      const landed = await store.edit(asked(canvasEdit, body));
+      if (hold !== undefined && landed.is !== 'not now') store.letGo(hold);
 
       return landed.is === 'not now'
         ? send(res, 503, { ...landed, error: landed.why })
         : send(res, 200, landed);
     }
+    case 'POST hold':
+      return send(res, 200, {
+        isYours: store.hold(asked(holdBody, await readBody(req))),
+      });
     case 'GET boards':
       return send(
         res,

@@ -1,0 +1,76 @@
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { z } from 'zod';
+
+import type { Change } from '../../layout/index.ts';
+import { isPlaced, partId } from '../../wire/index.ts';
+import type { Canvas, HoldBody } from '../../wire/index.ts';
+
+/**
+ * What dima has in his hand on one canvas, by the signs his pages give. Until he lets go no agent changes that part or a
+ * section around it. It is on disk, so a server that starts anew in the middle of a drag knows it at once.
+ */
+export const createHolds = (file: string, now: () => number = Date.now) => {
+  let holds = readHolds(file);
+  /** a sign can come later than the edit that ended its hold */
+  const over = new Set<string>();
+  const inForce = () => holds.filter(({ at }) => now() - at < LASTS_MS);
+  const keep = (next: readonly Hold[]) => {
+    holds = next;
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, JSON.stringify(holds));
+  };
+  const end = (key: string) => {
+    over.add(key);
+    if (holds.some((one) => one.key === key))
+      keep(inForce().filter((one) => one.key !== key));
+  };
+
+  return {
+    end,
+    /** false when another page of his has that part */
+    sign: ({ isOver, key, part }: HoldBody): boolean => {
+      if (isOver) end(key);
+      if (isOver || over.has(key)) return true;
+      const others = inForce().filter((one) => one.key !== key);
+      if (others.some((one) => one.part === part)) return false;
+      keep([ ...others, { at: now(), key, part }]);
+
+      return true;
+    },
+    /** the part in his hand that these changes are about, or that sits in one of them */
+    touchedBy: (
+      canvas: Canvas,
+      changes: readonly Pick<Change, 'id'>[],
+    ): string | undefined => {
+      const ids = new Set(changes.map(({ id }) => id));
+
+      return inForce().find(({ part }) => {
+        for (let at: string | undefined = part; at !== undefined;) {
+          if (ids.has(at)) return true;
+          const one = canvas.get(at);
+          at = isPlaced(one) ? one.in : undefined;
+        }
+
+        return false;
+      })?.part;
+    },
+  };
+};
+
+/** three signs may be lost before a page that went away lets go */
+const LASTS_MS = 15_000;
+
+const holdLines = z.array(
+  z.object({ at: z.number(), key: z.string(), part: partId }),
+);
+type Hold = z.infer<typeof holdLines>[ number ];
+
+/** a file cut off by a death holds nothing: his page signs again within seconds */
+const readHolds = (file: string): readonly Hold[] => {
+  try {
+    return holdLines.parse(JSON.parse(readFileSync(file, 'utf8')));
+  } catch {
+    return [];
+  }
+};
