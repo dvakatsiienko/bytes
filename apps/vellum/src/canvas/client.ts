@@ -189,3 +189,7 @@ const canvasesOptions = queryOptions({
 
 /** the canvases of all repos, by name */
 export const useCanvases = () => useQuery(canvasesOptions);
+
+/** an empty one; what stops it is thrown, and then none is made */
+export const makeCanvas = (name: string, repo: string) =>
+  post('/api/canvases', { name, repo });

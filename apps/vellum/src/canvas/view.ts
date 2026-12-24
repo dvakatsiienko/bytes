@@ -93,7 +93,10 @@ export const lookAfter = (
         return jumpTo(fillView(was.awake.sheet, scene.free));
 
       // a part he let go of leaves the view where it is, as a place he found himself does
-      return was.shown === 'part' ? show(was, false) : stay();
+      if (was.shown === 'part') return show(was, false);
+
+      // a window made much smaller may have nothing of it left in sight
+      return isInSight(scene, from) ? stay() : jumpTo(wholeOf(scene), 'all');
     case 'fits':
       return goTo(wholeOf(scene), 'all');
     case 'zooms': {
@@ -344,6 +347,16 @@ const heldView = (
     ? { scale, x: x + (was.x - is.x) * scale, y: y + (was.y - is.y) * scale }
     : undefined;
 };
+
+const isInSight = ({ rects, size }: Scene, { scale, x, y }: View) =>
+  rects.size === 0 ||
+  [ ...rects.values() ].some(
+    (rect) =>
+      rect.x * scale + x < size.w &&
+      (rect.x + rect.w) * scale + x > 0 &&
+      rect.y * scale + y < size.h &&
+      (rect.y + rect.h) * scale + y > 0,
+  );
 
 const wholeOf = ({ all, free }: Scene) => frameDrawing(all, free);
 

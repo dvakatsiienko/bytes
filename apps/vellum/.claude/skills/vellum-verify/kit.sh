@@ -788,6 +788,7 @@ case "${1:-}" in
       timeout 170 node "${kit}/probes/canvas-arrow.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
     done
     timeout 170 node "${kit}/probes/canvas-after.mjs" $((port + ${#runs[@]})) & runs+=($!)
+    timeout 170 node "${kit}/probes/canvas-new.mjs" $((port + ${#runs[@]})) & runs+=($!)
     timeout 170 node "${kit}/probes/canvas-into.mjs" $((port + ${#runs[@]})) & runs+=($!)
     timeout 170 node "${kit}/probes/canvas-sheet.mjs" $((port + ${#runs[@]})) & runs+=($!)
     timeout 170 node "${kit}/probes/canvas-seen.mjs" $((port + ${#runs[@]})) & runs+=($!)

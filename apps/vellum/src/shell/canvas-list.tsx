@@ -4,6 +4,7 @@ import { canvasPath } from '../../wire/index.ts';
 import { useCanvases } from '@/canvas';
 import { handleLinkClick } from '@/nav';
 import { ListHead } from '@/shell/list-head';
+import { NewCanvas } from '@/shell/new-canvas';
 import { errorText } from '@/shell/section';
 import { setTab } from '@/shell/tab.ts';
 import { LinkedWords } from '@/words';
@@ -62,12 +63,8 @@ export const CanvasList = (props: { missing?: string }) => {
             { errorText(canvases.error) }
           </p>
         ) : null }
-        { canvases.data?.length === 0 ? (
-          <p className = 'text-sm text-desk-ink'>
-            none yet: ask an agent to draw you one
-          </p>
-        ) : null }
         <ul className = 'grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-4'>
+          { canvases.data ? <NewCanvas canvases = { canvases.data } /> : null }
           { canvasListJSX }
         </ul>
       </div>

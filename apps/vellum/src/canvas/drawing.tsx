@@ -1111,7 +1111,12 @@ export const Drawing = (props: DrawingProps) => {
       ) : null }
       { isEmpty && !shape && !writing.draft ? (
         <p className = 'pointer-events-none absolute inset-0 grid place-items-center p-6 text-sm text-desk-ink'>
-          nothing is drawn here yet
+          <span>
+            nothing is drawn here yet
+            <span className = 'pointer-coarse:hidden'>
+              : take a tool below, and drag
+            </span>
+          </span>
         </p>
       ) : null }
       { says === undefined ? null : (

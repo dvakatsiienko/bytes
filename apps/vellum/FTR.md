@@ -562,6 +562,12 @@
 - ✅ all canvases
   - given `/canvas`, one press from the jobs and back
   - then every canvas of both repos is there by its name, with a line that says what it is: its title, the text over the whole drawing, or else the names of what it shows; a name both repos have is said and opens nowhere
+- ✅ he makes a new canvas
+  - makes: an empty drawing's file, `<repo>/vellum/<name>.canvas.json`, for him or an agent to commit
+  - given the list of canvases
+  - when he presses «new canvas», types a name, picks the repo and presses `⏎` or «make it»
+  - then the empty drawing opens, and says how to start
+  - and a name that either repo has, or that is none, is told beside the line as he types; one that git brought in meanwhile is told as he presses. nothing is made then, and nothing is written over
 
 ## the designer's side
 

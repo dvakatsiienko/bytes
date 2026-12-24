@@ -34,7 +34,7 @@ export const NewBuild = () => {
       !hasWords &&
       isKept &&
       !isEditing &&
-      !(document.activeElement instanceof HTMLTextAreaElement) &&
+      !document.activeElement?.matches('textarea, input') &&
       // his hands in a live board are never heard out here
       !document.querySelector(
         '.loupe-board-live, [data-awake], [data-in-hand]',
@@ -84,7 +84,7 @@ export const NewBuild = () => {
 };
 
 const ASK_MS = 10_000;
-const healthOptions = queryOptions({
+export const healthOptions = queryOptions({
   networkMode:                 'always',
   queryFn:                     () => api<Health>('/api/health'),
   queryKey:                    [ 'health' ],
