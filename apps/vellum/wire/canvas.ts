@@ -269,21 +269,23 @@ export type Landed =
 /** a canvas as the page draws it and the command prints it */
 export interface CanvasView extends CanvasComments {
   /** which of the drawings that had this name `parts` is, from 0 */
-  drawing: number;
+  drawing:      number;
   /** the places in its edit log that nobody can read: such an edit, sent again, lands twice */
-  broken:  string[];
+  broken:       string[];
   /** the parts are the last good drawing, and not what the file holds */
-  isLast:  boolean;
+  isLast:       boolean;
   /** arrows with an end that is not there: in the file, and not drawn */
-  loose:   { id: string; lost: string }[];
+  loose:        { id: string; lost: string }[];
   /** whether an agent waits on it for what he sends */
-  listens: 'no' | 'unknown' | 'yes';
-  name:    string;
+  listens:      'no' | 'unknown' | 'yes';
+  name:         string;
   /** none when there never was a drawing here */
-  parts:   Record<string, Part> | undefined;
-  repo:    string;
+  parts:        Record<string, Part> | undefined;
+  /** the ones his hand put where they stand: pinned, so a tidy leaves them there */
+  placedByDima: string[];
+  repo:         string;
   /** why the file holds no drawing now, so no edit goes in */
-  why?:    string | undefined;
+  why?:         string | undefined;
 }
 
 /** one line of the list of canvases */

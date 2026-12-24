@@ -12,7 +12,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 
 import { markedId } from '../../layout/index.ts';
 import type { CanvasEdit } from '../../wire/index.ts';
-import { readMarked } from '../../wire/index.ts';
+import { isPlaced, placeOf, readMarked } from '../../wire/index.ts';
 import { readCanvas } from './canvas-file.ts';
 import { createCanvasStore } from './canvas-store.ts';
 
@@ -44,6 +44,12 @@ const canvas = () => {
   if (read.is !== 'good') throw new Error(read.is);
 
   return read.canvas;
+};
+const sizeOf = (id: string) => {
+  const part = canvas().get(id);
+  if (!isPlaced(part)) throw new Error(id);
+
+  return part.size;
 };
 const mark = (id: string) => readMarked(markedId(canvas(), id));
 type Asked<E = CanvasEdit> = E extends CanvasEdit
@@ -293,6 +299,107 @@ it('takes back the own last one, tells once of one that somebody changed since, 
   expect(await by('clio', undo)).toMatchObject({
     why: expect.stringContaining('b3 was changed since') as string,
   });
+});
+
+it('makes room when a level is a plain section again and holds more than before, and none when nothing came', async () => {
+  const level = (is: true | null): Asked => ({
+    does: 'change',
+    part: 's2',
+    set:  { level: is },
+  });
+  await by('clio', { at: [ 440, 300 ], does: 'move', part: 'b2' });
+  const old = canvas();
+  await by('dima', level(true));
+  // the text of a small tile's neighbour changes no place
+  await by('clio', say('b2', 'beside it'));
+  await by('dima', undo);
+  expect(canvas().get('s2')).toEqual(old.get('s2'));
+  expect(canvas().get('b2')).toMatchObject({ at: [ 440, 300 ] });
+
+  await by('dima', redo);
+  await by('clio', {
+    does: 'dig',
+    draw: 'box one: first\nbox two: second\nbox three: third\none -> two\ntwo -> three',
+    part: 's2',
+  });
+  const filled = canvas();
+  const seen = mark('b2').saw;
+  expect(await by('dima', undo)).toMatchObject({ is: 'saved', part: 's2' });
+  const [ wide, high ] = sizeOf('s2');
+
+  for (const [ id, part ] of canvas()) {
+    if (!isPlaced(part) || part.in !== 's2') continue;
+    expect(part).toEqual(filled.get(id));
+    expect(part.at[ 0 ] + part.size[ 0 ]).toBeLessThan(wide);
+    expect(part.at[ 1 ] + part.size[ 1 ]).toBeLessThan(high);
+  }
+  const [ left ] = placeOf(canvas(), 'b2');
+  expect(left).toBeGreaterThan(wide);
+  // where it stands now is news to whoever saw it before
+  expect(
+    await by('codie', {
+      at:   [ 1_600, 900 ],
+      does: 'move',
+      part: 'b2',
+      saw:  seen,
+    }),
+  ).toMatchObject({ why: expect.stringContaining('by dima') as string });
+  expect(
+    await by('clio', { at: [ 1_600, 900 ], does: 'move', part: 'b2' }),
+  ).toMatchObject({ why: expect.stringContaining('by dima') as string });
+
+  const made = canvas();
+  await by('dima', redo);
+  expect(canvas()).toEqual(filled);
+  await by('dima', undo);
+  expect(canvas()).toEqual(made);
+});
+
+it('makes room for what came beside the small tile meanwhile', async () => {
+  await by('dima', { does: 'change', part: 's2', set: { level: true } });
+  await by('clio', { at: [ 280, 300 ], does: 'move', part: 'b2' });
+  await by('dima', undo);
+  expect(placeOf(canvas(), 'b2')[ 0 ]).toBeGreaterThan(sizeOf('s2')[ 0 ]);
+});
+
+it('gives no pin back once a tidy moved the part', async () => {
+  await by('clio', { at: [ 640, 440 ], does: 'move', part: 'b2' });
+  await by('clio', { does: 'free', part: 'b2' });
+  await by('codie', { does: 'tidy' });
+  expect(placeOf(canvas(), 'b2')).not.toEqual([ 640, 440 ]);
+  const before = now();
+  expect(await by('clio', undo)).toMatchObject({
+    is:  'refused',
+    why: expect.stringContaining('b2 was changed since') as string,
+  });
+  expect(now()).toBe(before);
+});
+
+it('knows which parts his hand put where they stand', async () => {
+  const placed = async () => {
+    const store = createCanvasStore({ dir: join(root, 'store'), file });
+
+    return (await store.read()).placedByDima;
+  };
+  await by('clio', { at: [ 0, 80 ], does: 'move', part: 'b1' });
+  await by('dima', { at: [ 640, 0 ], does: 'move', part: 'b2' });
+  await by('dima', { at: [ 80, 80 ], does: 'move', part: 'b3' });
+  await by('clio', say('b2', 'reworded'));
+  await by('clio', { does: 'tidy' });
+  expect(await placed()).toEqual([ 'b2', 'b3' ]);
+  // what is somebody else's place, or nobody's, is not his
+  await by('clio', {
+    at:   [ 680, 0 ],
+    does: 'move',
+    part: 'b2',
+    saw:  mark('b2').saw,
+  });
+  await by('dima', undo);
+  expect(await placed()).toEqual([]);
+  await by('dima', redo);
+  expect(await placed()).toEqual([ 'b3' ]);
+  writeFileSync(file, now().replace('[80,80]', '[84,80]'));
+  expect(await placed()).toEqual([]);
 });
 
 it('gives a mark only for what its writer has read', async () => {

@@ -339,7 +339,7 @@
   - and a name taken in the other repo, an arrow to a part that is not there, an unknown kind, a part inside itself or a flag the verb has no use for is refused with the reason, and the file stays
   - and an `add` with no place finds a free spot, after all that sit there: parts added one by one, or by a `dig` into a section, read in the order they came; it may stick out of a full section, but not over a neighbour while there is another way, and never out at its left or top
   - and a `dig` into one section of a level leaves the rows of the others, unless the rows as the agent wrote them need the room
-  - and a part given a place is pinned
+  - and a part given a place is pinned; the list says «placed by dima» on each one his hand put where it stands
 - ✅ nobody goes over what they did not see
   - given two agents that printed the drawing, each id with its mark, `b4~k3f9`, which stands for the part as it was then
   - when one rewords it and the other sends its own words with the mark it has, `change b4~k3f9 …`
@@ -354,7 +354,8 @@
 - ✅ any edit can be taken back, each by its own writer
   - when an agent runs `undo`, for an add, a change, a move, a delete, a tidy, a dig or a free
   - then its own last one goes whole, ids, places and comments as before, and what others did to other parts or fields stands; `undo` again takes the one before, `redo` does it again until its writer makes a new edit, `undo <edit>` takes that one, an undo too
-  - and one whose field somebody changed since is refused by the part's name, told once, and the next `undo` goes past it
+  - and one whose field somebody changed since is refused by the part's name, told once, and the next `undo` goes past it; a `free` too, once a tidy moved the part since
+  - and one that makes a level a plain section again makes room for what came into it or beside it since
   - and a death in the middle of an undo leaves all of it or none
 - ✅ an edit waits for a file that nobody can write
   - given a merge that left the file broken, empty or gone
@@ -402,7 +403,7 @@
 - ✅ a drawing changed by hand is tidied
   - given parts added, reworded and moved by single edits
   - when an agent runs `vellum canvas <name> tidy`, for all of it or one section
-  - then it is laid out anew in the order it is read now, every id, word, arrow, link and comment stays, and a pinned part stays where it was put
+  - then it is laid out anew in the order it is read now, every id, word, arrow, link and comment stays, and a pinned part stays where it was put; of his the answer says «dima placed 6 parts, they stay»
   - and one `undo` gives every old place back, and words changed since stay, unless a part the tidy moved was moved or deleted since; two pinned parts on each other are named and nothing changes
   - decision: a place given by hand is never overruled, `free` takes the pin off, and so does a move that names only a section, since that place was for the old one (dima's `decided` in the ticket)
 - ✅ an agent sees what dima sees

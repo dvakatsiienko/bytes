@@ -1,6 +1,7 @@
 import { changedIn, fieldsIn } from '../../layout/index.ts';
 import type { Change } from '../../layout/index.ts';
-import type { CanvasPart } from '../../wire/index.ts';
+import { isPlaced } from '../../wire/index.ts';
+import type { Canvas, CanvasPart } from '../../wire/index.ts';
 import type { Edit, EditLog, Past } from './edit-log.ts';
 
 /**
@@ -19,7 +20,7 @@ export const touchedIn = ({
   for (const said of byPlace)
     if ('parts' in said) noteHand(known, said);
     else if (said.is === 'done')
-      noteEdit(known, said, edits.get(said.undoes ?? '')?.seq);
+      noteEdit(known, said, edits.get(said.undoes ?? ''));
 
   return known;
 };
@@ -39,17 +40,20 @@ const noteHand = (known: Map<string, Known>, { parts, seq: at }: Past) => {
   }
 };
 
-/** `taken`: the place of the edit that this one takes back */
+/** `taken`: the edit that this one takes back */
 const noteEdit = (
   known: Map<string, Known>,
   edit: Edit,
-  taken: number | undefined,
+  taken: Edit | undefined,
 ) => {
   const at = edit.seq;
 
   for (const change of edit.changes) {
     const { after, before, id } = change;
     const isMade = !before && !known.has(id);
+    /** the edit it takes back did nothing to this part: it only made room */
+    const isAside =
+      taken !== undefined && !taken.changes.some((its) => its.id === id);
     const one: Known = known.get(id) ?? {
       fields: new Map(),
       made:   before ? DRAWN : at,
@@ -71,10 +75,10 @@ const noteEdit = (
         same:  [ at ],
         state: after,
       };
-      const place = all.findIndex(({ same }) => same.at(-1) === taken);
+      const place = all.findIndex(({ same }) => same.at(-1) === taken?.seq);
       // a part that is back after a delete is the work of whoever it was before
       const was = taken === undefined || place === -1 ? last : all[ place - 1 ];
-      if (taken !== undefined)
+      if (taken !== undefined && !isAside)
         touch(one, field, {
           ...(was ?? NOBODYS),
           same:  [ ...(was?.same ?? []), at ],
@@ -84,7 +88,7 @@ const noteEdit = (
         touch(
           one,
           field,
-          isPushed(edit, change, field)
+          isAside || isPushed(edit, change, field)
             ? {
                 ...(was ?? NOBODYS),
                 pushedBy: own,
@@ -102,6 +106,19 @@ const touch = ({ fields }: Known, field: string, last: Touch) =>
 /** the part as the last edit that knew it left it, or took it away */
 export const standsIn = ({ steps }: Pick<Known, 'steps'>) =>
   steps.findLast(({ state }) => state !== undefined)?.state;
+
+/** the pinned parts that stand where this one put them, by hand and nobody since */
+export const placedBy = (
+  canvas: Canvas,
+  known: Touched,
+  who: string,
+): string[] =>
+  [ ...canvas ].flatMap(([ id, part ]) => {
+    if (!isPlaced(part) || !part.pin) return [];
+    const last = known.get(id)?.fields.get('at')?.at(-1);
+
+    return last?.by === who ? [ id ] : [];
+  });
 
 /** a layout did it, and no writer said it */
 const isPushed = ({ asked }: Edit, { before, id }: Change, field: string) =>

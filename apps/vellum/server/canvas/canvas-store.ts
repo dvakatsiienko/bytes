@@ -15,7 +15,7 @@ import {
   looseArrows,
 } from '../../layout/index.ts';
 import type { Applied, Highest, Shapes } from '../../layout/index.ts';
-import { jsonOf, kindOf, numberOf } from '../../wire/index.ts';
+import { DIMA, jsonOf, kindOf, numberOf } from '../../wire/index.ts';
 import type {
   Canvas,
   CanvasEdit,
@@ -40,7 +40,7 @@ import {
   undoableFor,
 } from './edit-log.ts';
 import type { EditLog, NewEdit } from './edit-log.ts';
-import { standsIn, touchedIn } from './touched.ts';
+import { placedBy, standsIn, touchedIn } from './touched.ts';
 import { toldOf, whyUnseen } from './unseen.ts';
 import { createVersions } from './versions.ts';
 
@@ -419,16 +419,18 @@ export const createCanvasStore = ({
         const newer = read.is === 'newer' ? read.canvas : undefined;
         const drawn = newer ?? (last.is === 'good' ? last.canvas : undefined);
 
-        const { broken, drawnAbove } = await readEdits(log);
+        const logged = await readEdits(log);
+        const { broken, drawnAbove } = logged;
 
         return {
           broken,
-          drawing: drawingOf(drawn ?? new Map(), drawnAbove),
+          drawing:      drawingOf(drawn ?? new Map(), drawnAbove),
           drawn,
-          isLast:  read.is !== 'good' && !newer,
-          loose:   drawn ? looseArrows(drawn) : [],
-          newest:  drawnAbove.length,
-          why:     read.is === 'good' ? undefined : whyNot(read),
+          isLast:       read.is !== 'good' && !newer,
+          loose:        drawn ? looseArrows(drawn) : [],
+          newest:       drawnAbove.length,
+          placedByDima: drawn ? placedBy(drawn, touchedIn(logged), DIMA) : [],
+          why:          read.is === 'good' ? undefined : whyNot(read),
         };
       }),
     /** once, when a server starts */

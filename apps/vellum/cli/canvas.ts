@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 
 import {
   faultsSeen,
+  goneWith,
   MOST_PARTS,
   partLine,
   sayFault,
@@ -65,7 +66,8 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
                                    it prints the link that opens the level: send dima that one
   ${ CANVAS } <name> check              what reads badly in it, exit 1 when something does
   ${ CANVAS } <name> tidy [section]     lays it all out anew, or one section, in the order it is read now: ids, words and
-                                   arrows stay. a part you gave an x,y is pinned: it stays, and the rest goes round it.
+                                   arrows stay. a part you gave an x,y is pinned: it stays, and the rest goes round it;
+                                   so does one dima placed, and the list says «placed by dima» on it.
                                    a size you gave a part with no x,y is worked out anew
   ${ CANVAS } <name> free <id>|all      takes the pin off, so the next tidy may move it
   ${ CANVAS } <name> picture [id] [light|dark]
@@ -219,8 +221,17 @@ const list = async () => {
 };
 
 const show = async (name: string) => {
-  const { broken, brokenComments, comments, isLast, loose, parts, repo, why } =
-    await call<CanvasView>(canvasApi(name));
+  const {
+    broken,
+    brokenComments,
+    comments,
+    isLast,
+    loose,
+    parts,
+    placedByDima,
+    repo,
+    why,
+  } = await call<CanvasView>(canvasApi(name));
   warnBroken(brokenComments);
   const waiting = comments.filter(({ turn }) => turn === 'agent').length;
   if (broken.length > 0)
@@ -230,12 +241,13 @@ const show = async (name: string) => {
   const lost = new Map(loose.map((one) => [ one.id, one.lost ]));
   if (parts) {
     const all = new Map(Object.entries(parts));
+    const his = new Set(placedByDima);
     console.log(
       [
         `${ name } in ${ repo }, ${ countOf(Object.keys(parts).length) }: ${ linkTo(name) }`,
         ...[ ...all.keys() ].map(
           (id) =>
-            `${ partLine(all, id) }${ lost.has(id) ? `, not drawn: there is no ${ lost.get(id) }` : '' }`,
+            `${ partLine(all, id, his) }${ lost.has(id) ? `, not drawn: there is no ${ lost.get(id) }` : '' }`,
         ),
         // a lost end is said on its arrow's own line
         ...badIn(all)
@@ -255,11 +267,29 @@ const show = async (name: string) => {
     );
 };
 
-const partsNow = async (name: string) => {
+const drawingNow = async (name: string) => {
   // whatever comes of this look, the edit goes on
   const view = await call<CanvasView>(canvasApi(name)).catch(() => undefined);
 
-  return view?.parts && new Map(Object.entries(view.parts));
+  return {
+    parts:        view?.parts && new Map(Object.entries(view.parts)),
+    placedByDima: view?.placedByDima ?? [],
+  };
+};
+
+/** what a tidy left where it is because dima put it there, in the whole drawing or in one section */
+const hisIn = (
+  { parts, placedByDima }: Awaited<ReturnType<typeof drawingNow>>,
+  section: string | undefined,
+) => {
+  const own = section && parts ? goneWith(parts, section) : undefined;
+  const his = placedByDima.filter(
+    (id) => id !== section && (own?.has(id) ?? true),
+  ).length;
+
+  return his === 0
+    ? ''
+    : `; dima placed ${ countOf(his) }, ${ his === 1 ? 'it stays' : 'they stay' }`;
 };
 
 /**
@@ -546,7 +576,7 @@ const editOf = (verb: string, rest: readonly string[], flags: Flags) => {
 
 const edit = async (name: string, verb: string, asked: Asked) => {
   const what = typeof asked.part === 'string' ? asked.part : name;
-  const before = await partsNow(name);
+  const { parts: before } = await drawingNow(name);
   const landed = await callUntil<Landed>(
     canvasApi(name, 'edit'),
     asked,
@@ -564,18 +594,21 @@ const edit = async (name: string, verb: string, asked: Asked) => {
   switch (landed.is) {
     case 'saved': {
       const { also, edit: id, part } = landed;
+      const now = await drawingNow(name);
+      const { parts } = now;
+      const his =
+        verb === 'tidy' ? hisIn(now, asked.part as string | undefined) : '';
       if (part === undefined && also.length === 0) {
         console.log(
           verb === 'free'
             ? `nothing is pinned in ${ what }`
             : verb === 'dig'
               ? `${ what } holds all of it already`
-              : `${ what } is tidy already`,
+              : `${ what } is tidy already${ his }`,
         );
 
         return landed;
       }
-      const parts = await partsNow(name);
       // a mark is for what its writer read, and the server alone knows that
       const marked = (one: string) => landed.marks?.[ one ] ?? one;
       // a tidy of a large drawing moves hundreds
@@ -594,7 +627,7 @@ const edit = async (name: string, verb: string, asked: Asked) => {
       const is = part === undefined ? undefined : parts?.get(part);
       const isLoose = isPlaced(was) && was.pin && isPlaced(is) && !is.pin;
       console.log(
-        `${ which } ${ isGone ? 'gone again' : DONE[ verb ] }${ verb === 'move' && isLoose ? ' and no longer pinned' : '' }, edit ${ id }${ parts ? faultsNear(before, parts, part) : '' }${ landed.now === undefined ? '' : `. it held more than you had read, and now it is ${ landed.now }` }`,
+        `${ which } ${ isGone ? 'gone again' : DONE[ verb ] }${ verb === 'move' && isLoose ? ' and no longer pinned' : '' }, edit ${ id }${ parts ? faultsNear(before, parts, part) : '' }${ his }${ landed.now === undefined ? '' : `. it held more than you had read, and now it is ${ landed.now }` }`,
       );
 
       return landed;

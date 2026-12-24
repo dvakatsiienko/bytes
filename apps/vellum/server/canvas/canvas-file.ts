@@ -5,6 +5,7 @@ import {
   jsonOf,
   kindOf,
   numberOf,
+  oneLine,
   partId,
   partShapes,
   slipOf,
@@ -74,14 +75,16 @@ const partsOf = (
   for (const [ index, { key, line }] of keys.entries()) {
     const first = keys.slice(0, index).find((other) => other.key === key);
     if (first)
-      return { why: `${ key } stands twice, on lines ${ first.line } and ${ line }` };
+      return {
+        why: `${ keyIn(key) } stands twice, on lines ${ first.line } and ${ line }`,
+      };
   }
 
   const canvas = new Map<string, Part>();
 
   for (const { key, line } of keys) {
     if (key === 'version') continue;
-    const where = `line ${ line }: ${ key }`;
+    const where = `line ${ line }: ${ keyIn(key) }`;
     if (!partId.safeParse(key).success)
       return { why: `${ where } is no part id, like b4` };
     const part = partShapes[ kindOf(key) ].safeParse(rest[ key ]);
@@ -98,6 +101,10 @@ const partsOf = (
 
   return { canvas };
 };
+
+/** a branch can bring any words as a key, and an agent reads them here */
+const keyIn = (key: string) =>
+  partId.safeParse(key).success ? key : JSON.stringify(oneLine(key, 40));
 
 /** the first place where the text is no json, said the way a person looks for it */
 const slipIn = (text: string, message: string) => {

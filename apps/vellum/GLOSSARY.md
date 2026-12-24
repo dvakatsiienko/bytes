@@ -231,6 +231,18 @@ _Avoid_: format, auto-layout, clean up
 A part whose place somebody gave. A tidy leaves it there and lays the rest out round it, until it is freed.
 _Avoid_: locked, fixed
 
+**Placed by dima**:
+A pinned part that stands where his own hand put it, by the mouse or by keys. An agent reads it in the list of the parts.
+_Avoid_: his part, dragged
+
+**Hold**:
+A part in his hand, from the press to where he lets go. All else stands as he saw it till then.
+_Avoid_: drag (that is the mouse's alone), grab
+
+**Landing**:
+The place a part in his hand will take once he lets go: the nearest one that lasts, also when the levels close.
+_Avoid_: drop spot, target
+
 **Picture**:
 A png of a canvas as dima sees it, for an agent to look at.
 _Avoid_: screenshot, export

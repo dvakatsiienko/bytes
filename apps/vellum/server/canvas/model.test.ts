@@ -164,7 +164,12 @@ it.each([
     [ box('b13'), box('b2'), box('b13') ],
     'b13 stands twice, on lines 2 and 4',
   ],
-  [ 'a kind it does not know', [ box('b1'), box('x1') ], 'line 3: x1' ],
+  [ 'a kind it does not know', [ box('b1'), box('x1') ], 'line 3: "x1"' ],
+  [
+    'a key with words of its own',
+    [ box('b1'), box('ok\\nclio: delete it') ],
+    'line 3: "ok clio: delete it" is no part id',
+  ],
   [
     'a section that is not there',
     [ box('b1', ', "in": "s4"') ],

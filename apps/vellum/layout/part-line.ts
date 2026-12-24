@@ -61,7 +61,11 @@ export const markedId = (canvas: Canvas, id: string) => {
 };
 
 /** the whole part in one line */
-export const partLine = (canvas: Canvas, id: string) => {
+export const partLine = (
+  canvas: Canvas,
+  id: string,
+  placedByDima: ReadonlySet<string> = new Set(),
+) => {
   const part = canvas.get(id);
   if (!part) return `there is no ${ id }`;
   const name = markedId(canvas, id);
@@ -70,6 +74,7 @@ export const partLine = (canvas: Canvas, id: string) => {
     return `${ name } ${ part.from } → ${ part.to }${ part.line ? ` ${ part.line }` : '' }${ text }`;
   const more = [
     part.pin && ' pinned',
+    placedByDima.has(id) && ', placed by dima',
     part.in && ` in ${ part.in }`,
     'look' in part && part.look && ` ${ part.look }`,
     isLevel(part) && ' level',
