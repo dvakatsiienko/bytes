@@ -320,7 +320,32 @@ const covers = async () => {
 
     return drop(big, low, [ -20, -20 ]);
   })();
-  check('several are counted', many.said === 'it lies on 2 parts', many);
+  check(
+    'a large one let go of under small ones: they stand on it, and are counted',
+    many.said === '2 parts lie on it now, not inside it',
+    many,
+  );
+  const [ first, second, top ] = [
+    await boxAt('one', [ 900, 900 ], { size: [ 160, 80 ] }),
+    await boxAt('two', [ 1200, 900 ], { size: [ 160, 80 ] }),
+    await boxAt('three', [ 900, 1100 ], { size: [ 160, 80 ] }),
+  ];
+  // an agent may not put one on another
+  await edit({
+    at:   [ 900, 900 ],
+    by:   'dima',
+    does: 'move',
+    in:   null,
+    part: second,
+  });
+  await rest(200);
+  await open();
+  const pile = await drop(top, first);
+  check(
+    'several under it are counted',
+    pile.said === 'it lies on 2 parts',
+    pile,
+  );
 
   // by keys, step by step until it stands right there
   await edit({ at: [ 0, 1000 ], does: 'move', in: null, part: bare });

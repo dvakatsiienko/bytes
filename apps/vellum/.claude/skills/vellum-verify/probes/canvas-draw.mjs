@@ -255,7 +255,7 @@ try {
   check(
     'two put on each other by hand: nothing changes and both are named; one of them freed, it works',
     stuck.code === 1 &&
-      stuck.err.includes('b2 and b4 lie on each other') &&
+      stuck.err.includes('b2 covers the title of b4') &&
       isKept &&
       freed.code === 0 &&
       (await vellum([ 'chain', 'check' ])).code === 0,
