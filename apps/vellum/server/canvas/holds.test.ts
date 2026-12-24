@@ -149,6 +149,9 @@ it('holds a part for one page, until 15 s after its last sign', () => {
   holds.goOn('late');
   now = 68_000;
   expect(isHeld()).toBe(true);
+  // he has another one in his hand by now
+  holds.sign({ key: 'next', page: 'one', part: 'b3' });
+  expect(isHeld()).toBe(true);
   // the clock is set back
   now = 5000;
   expect(isHeld()).toBe(false);

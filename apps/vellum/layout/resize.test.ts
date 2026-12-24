@@ -153,6 +153,21 @@ it('keeps the shape of a page, and of anything with ⇧', () => {
   expect(small.stop).toBe('words');
   expect(small.size[ 0 ] / small.size[ 1 ]).toBeCloseTo(2, 0);
   expect(small.at).toEqual([ 600 - small.size[ 0 ], 500 - small.size[ 1 ] ]);
+
+  // the size he saw is the one he gets
+  for (const side of SIDES)
+    for (let by = 0; by < 200; by += 4) {
+      const wish = {
+        isEven: true,
+        side,
+        size:   [ 200 + by, 100 + by ] as [number, number],
+      };
+      const seen = resizeTo(DRAWN, 'c1', wish);
+      if (!seen) throw new Error('no c1');
+      expect(resizeTo(DRAWN, 'c1', { ...wish, size: seen.size })?.size).toEqual(
+        seen.size,
+      );
+    }
   // and as an edit, by one side
   const even = applyEdit(
     DRAWN,

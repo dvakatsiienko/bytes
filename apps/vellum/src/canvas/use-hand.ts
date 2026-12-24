@@ -9,6 +9,7 @@ import type { PointerEvent } from 'react';
 
 import type { Shapes } from '../../layout/index.ts';
 import type { Side } from '../../wire/index.ts';
+import { isPlaced } from '../../wire/index.ts';
 import type { Hand, Held } from '@/canvas/hand.ts';
 import { drawnHeld, GRID, heldIn } from '@/canvas/hand.ts';
 import type { Parts, Point } from '@/canvas/place.ts';
@@ -189,9 +190,13 @@ export const useHand = (given: Given) => {
         hand?.side?.includes('e'),
         hand?.side?.includes('s'),
       ];
-      // where it stopped the way back begins at once
-      const now = held?.rect ?? rect;
-      const corner = cornerOf(now, 'se');
+      const part = file.get(id);
+      const now = held?.resize?.size ?? (isPlaced(part) ? part.size : []);
+      // from where he is, for not each step shows; where it stopped the way back begins at once
+      const corner =
+        hand && held?.resize && !held.resize.stop
+          ? hand.corner
+          : cornerOf(held?.rect ?? rect, 'se');
       const handBy = (far: number): Hand => ({
         corner: { x: corner.x + x * far, y: corner.y + y * far },
         drawing,
@@ -199,13 +204,9 @@ export const useHand = (given: Given) => {
         side:   y === 0 ? (down ? 'se' : 'e') : along ? 'se' : 's',
       });
       const isStep = (one: Hand) => {
-        const put = heldNow(one);
+        const put = heldNow(one)?.resize;
 
-        return (
-          put?.resize?.stop !== undefined ||
-          put?.rect.w !== now.w ||
-          put.rect.h !== now.h
-        );
+        return put?.stop !== undefined || put?.size.join() !== now.join();
       };
       let far = 1;
 

@@ -41,7 +41,10 @@ export const createHolds = (file: string, now: () => number = Date.now) => {
     sign: ({ isOver, key, page, part }: HoldBody): boolean => {
       if (isOver) end(key);
       if (isOver || over.has(key)) return true;
-      const others = inForce().filter((one) => one.page !== page);
+      // one he let go of before may wait for its edit still, and ends with it
+      const others = inForce().filter(
+        (one) => one.key !== key && !(one.page === page && one.part === part),
+      );
       if (others.some((one) => one.part === part)) return false;
       keep([ ...others, { at: now(), key, page, part }]);
 

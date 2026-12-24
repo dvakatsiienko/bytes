@@ -155,12 +155,13 @@ const evenTo = (
   isRoom: (size: Pair) => boolean,
 ): Sized => {
   const [ w, h ] = part.size;
-  const times = Math.max(
-    isAlong ? wanted[ 0 ] / w : 0,
-    isDown ? wanted[ 1 ] / h : 0,
-  );
   const sizeAt = (one: number): Pair => [ one, onGrid((one * h) / w) ];
-  const asked = Math.max(LEAST, onGrid(w * times));
+  // the size he saw, sent as his edit, comes out the same
+  const asked = Math.max(
+    LEAST,
+    isAlong ? onGrid(wanted[ 0 ]) : 0,
+    isDown ? leastFrom(LEAST, (one) => sizeAt(one)[ 1 ] >= wanted[ 1 ]) : 0,
+  );
   const wide = leastFrom(asked, (one) => isRoom(sizeAt(one)));
 
   return { size: sizeAt(wide), stop: wide > asked ? 'words' : undefined };
