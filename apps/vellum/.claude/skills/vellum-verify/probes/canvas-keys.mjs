@@ -150,12 +150,14 @@ const send = (method, params) =>
     ws.send(JSON.stringify({ id: next, method, params }));
   });
 const NUMBER = { '?': 191, ArrowRight: 39, Enter: 13, Escape: 27 };
-const key = async (name) => {
+const key = async (said) => {
+  const isShifted = said.startsWith('⇧');
+  const name = said.replace('⇧', '');
   const text = name === 'Enter' ? '\r' : name.length === 1 ? name : undefined;
   const pressed = {
     code:                  /^[a-z]$/u.test(name) ? `Key${ name.toUpperCase() }` : name,
     key:                   name,
-    modifiers:             name === '?' ? 8 : 0,
+    modifiers:             name === '?' || isShifted ? 8 : 0,
     windowsVirtualKeyCode: NUMBER[ name ] ?? name.toUpperCase().codePointAt(0),
   };
   await send('Input.dispatchKeyEvent', {
@@ -302,7 +304,7 @@ const two = async () => {
   await cell(
     'a question open, the focus on «+»',
     askAndButton,
-    'a',
+    '⇧a',
     (is) => is.path !== '/comment/2',
   );
   check(

@@ -1,0 +1,329 @@
+/**
+ * What he draws with the tools: `node canvas-tools.mjs <port> first|strays|looks [folder for pictures]`. `first`: an empty drawing, each shape by mouse and
+ * by keys, one edit each, and one ⌘Z each. `strays`: what comes while a tool is on, and makes no part. `looks`: the toolbar at four
+ * widths, light and dark. In its own temp folder. Exit 1 on a miss.
+ */
+import { near, openHandRoom } from './hand-room.mjs';
+
+const port = Number(process.argv[ 2 ]);
+const [ , , , part, shots ] = process.argv;
+if (!port || ![ 'first', 'looks', 'strays' ].includes(part)) {
+  console.error('canvas-tools: <port> first|strays|looks');
+  process.exit(2);
+}
+const room = await openHandRoom(
+  port,
+  `tools-${ part }`,
+  part === 'first' ? null : undefined,
+);
+const {
+  ab,
+  check,
+  edit,
+  filed,
+  hand,
+  hisEdits,
+  id,
+  look,
+  open,
+  rest,
+  settled,
+} = room;
+const COMMAND = 4;
+const tap = async (key, modifiers = 0) => {
+  await hand.key('keyDown', key, modifiers);
+  await hand.key('keyUp', key, modifiers);
+  await hand.frame();
+};
+const isOn = () =>
+  hand.js(() =>
+    [ ...document.querySelectorAll('[role=toolbar] button') ]
+      .filter(
+        (one) =>
+          one.offsetParent !== null &&
+          one.getAttribute('aria-pressed') === 'true',
+      )
+      .map((one) => one.getAttribute('aria-label'))
+      .join(),
+  );
+const says = () =>
+  hand.js(() =>
+    [ ...document.querySelectorAll('.drawing > output') ]
+      .map((one) => one.innerText)
+      .join(),
+  );
+const drawnNow = () =>
+  hand.js(() => {
+    const one = document.querySelector('[data-drawn-shape]');
+    if (!one) return null;
+    const { height, width, x, y } = one.getBoundingClientRect();
+
+    return [ x, y, width, height ];
+  });
+const TOOLS = [
+  [ 'box', 'r', 'b' ],
+  [ 'circle', 'o', 'c' ],
+  [ 'section', 's', 's' ],
+];
+const newIn = (was, is) => Object.keys(is).filter((one) => !(one in was));
+
+const first = async () => {
+  await open();
+  const bare = await hand.js(() => ({
+    says:  document.querySelector('.drawing').innerText,
+    tools: document.querySelectorAll('[role=toolbar] button').length,
+  }));
+  check(
+    'an empty drawing says that nothing is drawn yet, and the tools are there',
+    bare.says.includes('nothing is drawn here yet') && bare.tools > 0,
+    bare,
+  );
+  let at = [ 300, 200 ];
+
+  for (const [ name, letter, sign ] of TOOLS) {
+    const was = await filed();
+    const [ count, view ] = [ hisEdits(), (await look()).view ];
+    await tap(letter);
+    const on = await isOn();
+    await hand.down(at);
+    await hand.go([ at[ 0 ] + 203, at[ 1 ] + 122 ]);
+    const mid = await drawnNow();
+    await hand.up();
+    const after = await settled();
+    const is = await filed();
+    const [ made, ...more ] = newIn(was, is);
+    check(
+      `${ name }: a drag draws it where the pen went, one edit, picked, the view still and the tool put down`,
+      on === name &&
+        more.length === 0 &&
+        made?.startsWith(sign) &&
+        near(mid, [ ...at, 203, 122 ], 5) &&
+        near(after.parts[ made ], [ ...at, 203, 122 ], 5) &&
+        after.view === view &&
+        after.path === `/${ made }` &&
+        hisEdits() === count + 1 &&
+        (await isOn()) === 'select',
+      { after, is: is[ made ], made, mid, more, on, view },
+    );
+    at = [ at[ 0 ] + 260, at[ 1 ] ];
+  }
+
+  for (const [ name, letter, sign ] of TOOLS) {
+    const was = await filed();
+    const count = hisEdits();
+    await tap(letter);
+    await tap('Enter');
+    const after = await settled();
+    const is = await filed();
+    const [ made, ...more ] = newIn(was, is);
+    const [ x, y, w, h ] = after.parts[ made ] ?? [ 0, 0, 0, 0 ];
+    const covered = Object.entries(after.parts).filter(
+      ([ one, [ left, top, wide, high ]]) =>
+        one !== made &&
+        x < left + wide &&
+        left < x + w &&
+        y < top + high &&
+        top < y + h,
+    );
+    check(
+      `${ name } by keys: one in sight that covers nothing, one edit, picked`,
+      more.length === 0 &&
+        made?.startsWith(sign) &&
+        covered.length === 0 &&
+        x > 0 &&
+        y > 0 &&
+        x + w < 1440 &&
+        y + h < 900 &&
+        after.path === `/${ made }` &&
+        hisEdits() === count + 1,
+      { after, covered, made, more },
+    );
+  }
+  const counts = [];
+
+  for (let left = 6; left > 0; left -= 1) {
+    await tap('z', COMMAND);
+    const now = await settled();
+    counts.push([ Object.keys(await filed()).length, now.path ]);
+  }
+  const end = await hand.js(() => document.querySelector('main').innerText);
+  check(
+    'one ⌘Z each takes a shape back whole, and what is gone is picked no more',
+    counts.map(([ count ]) => count).join() === '5,4,3,2,1,0' &&
+      !end.includes('there is no'),
+    { counts, end },
+  );
+};
+
+const strays = async () => {
+  const free = [ 1100, 640 ];
+  await open();
+  const was = await filed();
+  const isSame = async (name, more = {}) => {
+    await rest(150);
+    const is = await filed();
+    check(name, newIn(was, is).length === 0 && !more.miss, {
+      made: newIn(was, is),
+      ...more,
+    });
+  };
+
+  await tap('r');
+  await hand.down(free);
+  await hand.go([ 1200, 700 ]);
+  await tap('Escape');
+  const [ gone, kept ] = [ await drawnNow(), await isOn() ];
+  await hand.go([ 1230, 720 ]);
+  await hand.up();
+  await isSame('Esc drops the shape under the pen, and the tool stays', {
+    gone,
+    kept,
+    miss: gone !== null || kept !== 'box',
+  });
+  await tap('Escape');
+  check('Esc once more puts the tool down', (await isOn()) === 'select');
+
+  await tap('o');
+  const before = await look();
+  await hand.js(
+    ([ x, y ]) =>
+      document.elementFromPoint(x, y).dispatchEvent(
+        new WheelEvent('wheel', {
+          bubbles:    true,
+          cancelable: true,
+          clientX:    x,
+          clientY:    y,
+          deltaY:     60,
+        }),
+      ),
+    free,
+  );
+  await tap('+');
+  const later = await settled();
+  await isSame('a wheel and a zoom with a tool on move the view alone', {
+    miss: before.view === later.view || (await isOn()) !== 'circle',
+  });
+  await tap('f');
+  await tap('s');
+  check('another letter is another tool', (await isOn()) === 'section');
+  await tap('c');
+  check(
+    'c is the comment pointer, and the tool is put down',
+    (await isOn()) === 'comment',
+  );
+  await tap('r');
+  check('and a tool ends the pointer', (await isOn()) === 'box');
+  await isSame('none of these keys makes a part');
+
+  await settled();
+  await hand.down(free);
+  await hand.go([ 1200, 700 ]);
+  await hand.js(() => window.dispatchEvent(new Event('blur')));
+  await hand.up();
+  await isSame('the window left under his pen drops the shape');
+
+  const now = await settled();
+  const store = now.parts[ id('the store') ];
+  await hand.down([ store[ 0 ] + store[ 2 ] / 2, store[ 1 ] + store[ 3 ] / 2 ]);
+  await hand.go([ store[ 0 ] + store[ 2 ] + 40, store[ 1 ] + store[ 3 ] + 40 ]);
+  await hand.up();
+  const told = await says();
+  await isSame('a closed level takes nothing, and that is said', {
+    miss: !told.includes('is closed and takes nothing'),
+    told,
+  });
+
+  // the section he draws in goes away under his pen
+  const shop = (await settled()).parts[ id('the shop') ];
+  const spot = [ shop[ 0 ] + 8, shop[ 1 ] + shop[ 3 ] - 8 ];
+  await hand.down(spot);
+  await hand.go([ spot[ 0 ] + 60, spot[ 1 ] + 40 ]);
+  const into = await hand.js(
+    () => document.querySelector('[data-into]') !== null,
+  );
+  await edit({ does: 'delete', part: id('the shop') });
+  await rest(300);
+  await hand.up();
+  await settled();
+  const is = await filed();
+  const made = newIn(was, is);
+  check(
+    'the section he draws in is deleted under his pen: what he let go of lies on the desk, in no section that is gone',
+    into && made.every((one) => is[ one ].in === undefined) && made.length <= 1,
+    { into, made: made.map((one) => is[ one ]) },
+  );
+};
+
+const looks = async () => {
+  for (const scheme of [ 'light', 'dark' ])
+    for (const wide of [ 1440, 900, 700, 390 ]) {
+      ab('set', 'viewport', String(wide), '900');
+      ab('set', 'media', scheme);
+      await open(`/${ id('where you are now') }`);
+      const isNarrow = wide < 672;
+      if (isNarrow)
+        await hand.js(() =>
+          [ ...document.querySelectorAll('button') ]
+            .find((one) => one.offsetParent && one.innerText.trim() === 'draw')
+            .click(),
+        );
+      await rest(250);
+      const seen = await hand.js(() => {
+        const rectOf = (node) => {
+          const { bottom, left, right, top } = node.getBoundingClientRect();
+
+          return { bottom, left, right, top };
+        };
+        const bar = [ ...document.querySelectorAll('[role=toolbar]') ].find(
+          (one) => one.offsetParent !== null,
+        );
+        const at = rectOf(bar);
+        const others = [
+          ...document.querySelectorAll(
+            '[data-bubble], [data-about], .react-flow__panel, .slab, .key, header',
+          ),
+        ].filter(
+          (one) => one !== bar && !one.contains(bar) && one.offsetParent,
+        );
+
+        return {
+          at,
+          covered: others
+            .filter((one) => {
+              const it = rectOf(one);
+
+              return (
+                it.left < at.right - 1 &&
+                it.right > at.left + 1 &&
+                it.top < at.bottom - 1 &&
+                it.bottom > at.top + 1
+              );
+            })
+            .map((one) => one.className),
+          names: [ ...bar.querySelectorAll('button') ].map((one) => [
+            one.getAttribute('aria-label'),
+            one.tabIndex,
+          ]),
+          wide: document.documentElement.scrollWidth,
+        };
+      });
+      check(
+        `${ scheme }, ${ wide } px: the tools lie in the window and over nothing, each with a name and a stop`,
+        seen.at.left >= 0 &&
+          seen.at.right <= wide &&
+          seen.covered.length === 0 &&
+          seen.wide <= wide &&
+          seen.names.length >= 4 &&
+          seen.names.every(([ name, tab ]) => name && tab === 0),
+        seen,
+      );
+      if (shots) ab('screenshot', `${ shots }/tools-${ scheme }-${ wide }.png`);
+    }
+};
+
+try {
+  await { first, looks, strays }[ part ]();
+} finally {
+  await room.close();
+}
+room.tally(`canvas-tools ${ part }`);

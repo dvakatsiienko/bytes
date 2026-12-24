@@ -457,6 +457,15 @@
   - and its arrows are drawn in every frame, run straight to it meanwhile and find their way round the rest once he lets go, so a drawing of 2,000 parts, or a part with 200 arrows, moves at the screen's own speed, with an edit of an agent a second too
   - and a press that shook by less than 4 px picks and moves nothing; a finger moves the drawing and no part
   - and by keys `⌥` with an arrow moves the picked part by 4 px, a key that is held one edit; beside an open level one press goes on to the next place that lasts
+- ✅ he draws a box, a circle or a section
+  - makes: one edit by dima a shape, pinned where he drew it in the drawing's file
+  - given a drawing open, an empty one too, with a mouse or by keys
+  - when he takes a tool from the bar below, or by the letter under it, `r` box, `o` circle, `s` section, and drags on the drawing
+  - then the shape follows the mouse on the grid of 4 px, lands as he let go of it in the section he began in, is picked, the view stands still and the tool goes back to `v` select; a press alone makes one of the usual size, `⏎` one in the middle of what he sees, on nothing else
+  - and beside an open level an outline shows the place it will take; a closed level takes nothing, and a line says so
+  - and `esc` drops the shape under his mouse, then the tool; a window that loses the focus drops it too, and a wheel, a pinch, another letter or a press on a comment's mark makes no part
+  - and `⌘Z` takes the whole shape back; with the server away it stands there marked «not saved yet», and is picked once it is saved
+  - and in a narrow window «draw» opens the tools; a finger draws nothing
 - ✅ he deletes a part, and takes back what he did
   - makes: one edit by dima a press
   - given a part picked, no comment open and no line being written
@@ -467,7 +476,7 @@
   - given `/canvas/<name>/<part>`, an arrow's too, or `/canvas/<name>/comment/<n>`
   - then the page opens with that part selected and in sight, or that comment open beside it; one that was deleted is said, and nothing is selected
 - ✅ he comments on the drawing itself
-  - given a drawing open, and `c` or «comment» pressed
+  - given a drawing with a part in it, and `c` or the comment tool pressed
   - when he presses a part, an arrow, a section's title or an empty spot, writes and presses `⏎`
   - then the line says in words what it is on, that is lit while he writes, and the comment stands there as a mark of the same size at every zoom; a press elsewhere saves the words, and `esc` ends the pointer; when an edit moves that part, the line goes along
   - and any agent can read, answer and resolve it at once, with no send; «call an agent» only wakes the one that listens

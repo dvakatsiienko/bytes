@@ -344,6 +344,17 @@
 .part-section > button {
   cursor: pointer;
 }
+/* a tool is in his hand: the press draws, whatever lies there */
+.drawing[data-tool]
+  :is(
+    .react-flow__pane,
+    .react-flow__node,
+    .react-flow__edge,
+    [data-id],
+    span
+  ) {
+  cursor: crosshair;
+}
 .drawing[data-in-hand],
 .drawing[data-in-hand] * {
   cursor: var(--in-hand, grabbing) !important;

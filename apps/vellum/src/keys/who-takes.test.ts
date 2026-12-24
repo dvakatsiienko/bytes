@@ -13,6 +13,11 @@ const KEYS = [
   '⇧x',
   'a',
   'r',
+  '⇧a',
+  '⇧r',
+  'o',
+  's',
+  'v',
   'j',
   'k',
   'c',
@@ -45,7 +50,12 @@ const BARE: Row = {
   j:           'panel.toggle()',
   k:           'panel.toggle()',
   p:           'panel.toggle()',
-  r:           '·',
+  o:           'tools.pick(circle)',
+  r:           'tools.pick(box)',
+  s:           'tools.pick(section)',
+  v:           'tools.drop()',
+  '⇧a':        '·',
+  '⇧r':        '·',
   x:           'drawing.closeOne()',
   '⌥ArrowUp':  '·',
   '⌥⇧ArrowUp': '·',
@@ -60,6 +70,7 @@ const NOTHING = {
   keys:    { isOpen: false },
   panel:   { isAway: true },
   pointer: { isOn: false },
+  tools:   { isDrawing: false, tool: undefined },
 } satisfies Now;
 const picked = (is: 'board' | 'covered' | 'part'): Now => ({
   ...NOTHING,
@@ -80,11 +91,11 @@ const QUESTION: Now = { ...NOTHING, ...LIST, comments: { open: 'asks' } };
 const SAID: Now = { ...NOTHING, ...LIST, comments: { open: 'says' } };
 const ANSWERS = {
   ...STEPS,
-  a:        'comments.replay()',
+  '⇧a':     'comments.replay()',
   Enter:    'comments.tick(false)',
   Escape:   'panel.putAway()',
   '⌘Enter': 'comments.tick(true)',
-  r:        'comments.resolve()',
+  '⇧r':     'comments.resolve()',
 };
 const AWAKE: Now = {
   ...NOTHING,
@@ -188,7 +199,46 @@ const STATES: Record<
       '⌥⇧ArrowUp': 'drawing.stretch(ArrowUp)',
     },
   ],
-  'a large picture': [ QUESTION, NONE, 'dialog' ],
+  'a large picture':          [ QUESTION, NONE, 'dialog' ],
+  // what he picked stays as it is while he draws
+  'a tool on, a part picked': [
+    { ...picked('part'), tools: { isDrawing: false, tool: 'box' } },
+    { Enter: 'tools.place()', Escape: 'tools.drop()' },
+  ],
+  'a tool on, a question open': [
+    { ...QUESTION, tools: { isDrawing: false, tool: 'box' } },
+    {
+      ...ANSWERS,
+      Enter:  'tools.place()',
+      Escape: 'tools.drop()',
+    },
+  ],
+  'a tool on, its button has the focus': [
+    { ...NOTHING, tools: { isDrawing: false, tool: 'box' } },
+    { Escape: 'tools.drop()' },
+    'button',
+  ],
+  'a tool on, he is in a line': [
+    { ...QUESTION, tools: { isDrawing: false, tool: 'box' } },
+    NONE,
+    'line',
+  ],
+  'a tool on, a board awake': [
+    { ...AWAKE, tools: { isDrawing: false, tool: 'box' } },
+    { Enter: 'tools.place()', Escape: 'tools.drop()' },
+  ],
+  'a shape under his pen, a question open': [
+    { ...QUESTION, tools: { isDrawing: true, tool: 'box' } },
+    {
+      ...NONE,
+      '-':        BARE[ '-' ],
+      '?':        BARE[ '?' ],
+      '+':        BARE[ '+' ],
+      '⇧ArrowUp': BARE[ '⇧ArrowUp' ],
+      Escape:     'tools.dropShape()',
+      f:          BARE.f,
+    },
+  ],
 };
 
 const pressOf = (said: string, more: Partial<Press> = {}): Press => ({
@@ -237,7 +287,11 @@ describe('who has which key on a drawing', () => {
       Escape: 'panel.putAway()',
       j:      '·',
       k:      '·',
+      o:      '·',
       p:      '·',
+      r:      '·',
+      s:      '·',
+      v:      '·',
     });
   });
 
@@ -247,6 +301,13 @@ describe('who has which key on a drawing', () => {
       ...ANSWERS,
       Escape: '·',
     });
+  });
+
+  it('in the loupe nobody draws, and the letters alone are the comment’s', () => {
+    const { drawing: _drawing, tools: _tools, ...loupe } = QUESTION as Now;
+    expect(
+      [ 'a', 'r', 'o', 's', 'v' ].map((key) => says(pressOf(key), loupe)),
+    ).toEqual([ 'comments.replay()', 'comments.resolve()', '·', '·', '·' ]);
   });
 
   it('with ⌘ or ⌥ every other key is the browser’s', () => {

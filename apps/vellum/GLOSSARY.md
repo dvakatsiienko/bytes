@@ -239,6 +239,10 @@ _Avoid_: his part, dragged
 A part in his hand, from the press to where he lets go. All else stands as he saw it till then, and no agent changes that part or a section round it.
 _Avoid_: drag (that is the mouse's alone), grab
 
+**Tool**:
+What a press of the mouse means on a drawing: to pick, to draw a box, a circle or a section, or to comment. One is on at a time, each has a letter.
+_Avoid_: mode, pen, brush
+
 **Handle**:
 One of the eight small squares round the picked part, by which he makes it larger or smaller: four corners, four sides.
 _Avoid_: grip, knob, resizer

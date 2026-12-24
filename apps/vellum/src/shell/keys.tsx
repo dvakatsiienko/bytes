@@ -205,11 +205,11 @@ const CanvasKeys = () => {
       </dt>
       <dd>next, previous comment</dd>
       <dt className = 'flex items-center gap-1.5'>
-        <Kbd>enter</Kbd> <Kbd>a</Kbd>
+        <Kbd>enter</Kbd> <Kbd>shift</Kbd> <Kbd>a</Kbd>
       </dt>
       <dd>on an open question: tick it, or ask for another proposal</dd>
-      <dt>
-        <Kbd>r</Kbd>
+      <dt className = 'flex items-center gap-1.5'>
+        <Kbd>shift</Kbd> <Kbd>r</Kbd>
       </dt>
       <dd>resolve the open one</dd>
     </>

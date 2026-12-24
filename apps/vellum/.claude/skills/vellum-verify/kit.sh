@@ -49,8 +49,8 @@
 #                               what dima says on it, a hostile design board, the boards' pictures, one that is woken and ones that are gone, who has a key and where his view goes, side by side on <port> and the fifteen above, in throwaway repos; about a minute
 #   hand <port>                 what dima's hand does to a drawing: every kind of part dragged and moved by keys, beside an open level, under an
 #                               agent's edits, every bad end of a drag, his words selected, a part deleted, all of it taken back, a new build in a drag, what an
-#                               edit of his leaves as it was, an agent's edit that waits while he holds the part, and every kind made larger and smaller; in
-#                               thirteen parts side by side on <port> and the twelve above, in throwaway repos
+#                               edit of his leaves as it was, an agent's edit that waits while he holds the part, every kind made larger and smaller, and what he draws with the tools; in
+#                               seventeen parts side by side on <port> and the sixteen above, in throwaway repos
 #   links <port>                the links an agent gets for dima, and an open page older than the server's; its own server
 #   red-anchors                 the planted defects the skill names: is each line still in the code; no server
 #   agents <port>               a `wait` on a job and on a drawing whose server goes away before it heard of the print, and a long list with
@@ -777,6 +777,9 @@ case "${1:-}" in
     done
     for part in near far stops; do
       timeout 170 node "${kit}/probes/canvas-size.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
+    done
+    for part in first strays looks; do
+      timeout 170 node "${kit}/probes/canvas-tools.mjs" $((port + ${#runs[@]})) "${part}" & runs+=($!)
     done
     timeout 170 node "${kit}/probes/canvas-after.mjs" $((port + ${#runs[@]})) & runs+=($!)
     timeout 170 node "${kit}/probes/canvas-into.mjs" $((port + ${#runs[@]})) & runs+=($!)

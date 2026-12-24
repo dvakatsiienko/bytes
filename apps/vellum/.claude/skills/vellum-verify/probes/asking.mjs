@@ -51,6 +51,8 @@ const isUp = () =>
 await until(isUp, Boolean);
 
 const isCanvas = part === 'canvas';
+/** where he draws, the letter alone is a tool's */
+const ANEW = isCanvas ? '⇧a' : 'a';
 const home = isCanvas ? 'canvas/map' : basename(job);
 const api = `${ url }/api/${ isCanvas ? 'canvases/map' : `jobs/${ home }` }`;
 const agent = isCanvas ? 'clio' : 'designer';
@@ -195,10 +197,10 @@ check(
 answer(`#${ first } reply And the colour?`, `#${ first } pick blue`);
 await stands(first, 'open');
 await open(first);
-key('a');
+key(ANEW);
 await stands(first, 'replay');
 await open(first);
-key('a');
+key(ANEW);
 const bare = await stands(first, 'open');
 check(
   '`a` twice before an agent read it leaves no trace',
@@ -206,7 +208,7 @@ check(
   bare,
 );
 await rest(500);
-key('a');
+key(ANEW);
 const again = await stands(first, 'replay');
 check(
   'a next round stands under the same number, and `a` asks for one more',
@@ -409,7 +411,7 @@ check(
 // the line, empty again after a replay
 const round = ask('Is the grid too wide?', '--pick', 'yes, 8 columns');
 await open(round);
-key('a');
+key(ANEW);
 await stands(round, 'replay');
 await open(round);
 inLine();
@@ -754,7 +756,7 @@ press(tickAt(told2));
 await rest(400);
 const taken = row(told2);
 await walkTo(ended);
-key('r');
+key(isCanvas ? '⇧r' : 'r');
 await rest(500);
 await walkTo(ended);
 key('Enter');

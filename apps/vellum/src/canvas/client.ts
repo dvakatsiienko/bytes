@@ -20,6 +20,7 @@ import {
   post,
   useFollow,
 } from '@/http';
+import type { Tool } from '@/keys';
 import { addPress, commentsInForce, drawnInForce, useOutbox } from '@/outbox';
 
 const canvasOptions = (name: string) =>
@@ -33,14 +34,16 @@ const canvasOptions = (name: string) =>
       count < 1 && !isMissing(error) && !isUnreachable(error),
   });
 
-/** a server that runs since before this page was built says nothing of his steps */
+/** a server that runs since before this page was built says none of these */
 const withSteps = ({
+  added = {},
+  given = {},
   placedByDima = [],
   steps = { redo: false, undo: false },
   ...view
-}: ToldOfOld): CanvasView => ({ ...view, placedByDima, steps });
-type ToldOfOld = Omit<CanvasView, 'placedByDima' | 'steps'> &
-  Partial<Pick<CanvasView, 'placedByDima' | 'steps'>>;
+}: ToldOfOld): CanvasView => ({ ...view, added, given, placedByDima, steps });
+type ToldOfOld = Omit<CanvasView, Newer> & Partial<Pick<CanvasView, Newer>>;
+type Newer = 'added' | 'given' | 'placedByDima' | 'steps';
 
 /** a canvas, read again whenever its file changes, comes or goes; the last good one stays while it cannot be read */
 export const useCanvas = (name: string) => {
@@ -66,6 +69,10 @@ export const useCanvas = (name: string) => {
       return {
         ...view,
         comments,
+        /** what he drew and the server has not told of: its number may still be another one's */
+        coming: Object.keys(view.parts ?? {}).filter(
+          (id) => !(id in (told.parts ?? {})),
+        ),
         unsent:      count,
         unsentDrawn: isSending ? 0 : view.unsentDrawn,
       };
@@ -88,10 +95,27 @@ export const editDrawing = (
     call: 'edit',
     id,
     job:  canvasHome(name),
-    says: 'part' in edit ? `${ edit.does } ${ edit.part }` : edit.does,
+    says: saysOf(edit),
   });
+
+  return id;
+};
+const saysOf = (edit: HisWork) => {
+  if (edit.does === 'add') return `a new ${ edit.kind }`;
+
+  return 'part' in edit ? `${ edit.does } ${ edit.part }` : edit.does;
 };
 type HisWork =
+  | {
+      does: 'add';
+      kind: Tool;
+      part: {
+        at:   [number, number];
+        in?:  string;
+        size: [number, number];
+        text: string;
+      };
+    }
   | { at: [number, number]; does: 'move'; in: string | null; part: string }
   | { does: 'delete'; part: string }
   | { does: 'resize'; part: string; side: Side; size: [number, number] }

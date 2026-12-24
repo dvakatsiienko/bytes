@@ -79,8 +79,12 @@ export const drive = (port, job, session) => {
           .trim();
 
         return (
-          (text === 'send …' ? words.startsWith('send ') : words === text) &&
-          !one.disabled
+          (text === 'send …'
+            ? words.startsWith('send ')
+            : words === text || one.getAttribute('aria-label') === text) &&
+          !one.disabled &&
+          // the same tool stands in the bar and beside it, one of them at a time
+          one.offsetParent !== null
         );
       });
       if (!found) return null;
@@ -100,7 +104,11 @@ export const drive = (port, job, session) => {
   const key = (name) =>
     js((pressed) => {
       (document.activeElement ?? document.body).dispatchEvent(
-        new KeyboardEvent('keydown', { bubbles: true, key: pressed }),
+        new KeyboardEvent('keydown', {
+          bubbles:  true,
+          key:      pressed.replace('⇧', ''),
+          shiftKey: pressed.startsWith('⇧'),
+        }),
       );
     }, name);
   const type = (words) => ab('keyboard', 'type', words);

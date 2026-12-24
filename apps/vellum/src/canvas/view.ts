@@ -74,7 +74,7 @@ export const lookAfter = (
 
   switch (event.is) {
     case 'drawn':
-      return afterEdit(now, was.scene, from);
+      return afterEdit(now, was.scene, from, event.isHis);
     case 'opens':
     case 'closes':
       return afterLevel(now, was.scene, from, event.level);
@@ -182,7 +182,12 @@ export const isWholeAgain = (
 ) => !hasOpen && !hadPlace && !awake;
 
 /** an agent changed the drawing, or another tab a level: what he looks at stays where he sees it */
-const afterEdit = (now: Looking, last: Scene, from: View): Next => {
+const afterEdit = (
+  now: Looking,
+  last: Scene,
+  from: View,
+  isHis = false,
+): Next => {
   const { scene } = now;
   const looking = { ...now, hadPlace: hadPlaceIn(now, last) };
   if (last.drawing !== scene.drawing) {
@@ -202,6 +207,13 @@ const afterEdit = (now: Looking, last: Scene, from: View): Next => {
     return { looking: fresh, moves: [{ isGlide: false, view }] };
   }
   if (last.rects === scene.rects) return { looking, moves: [] };
+  if (last.rects.size === 0 && !now.awake) {
+    // he sees what he drew himself; what an agent begins with may stand anywhere
+    if (isHis) return { looking: { ...looking, shown: 'place' }, moves: [] };
+    const { looking: fresh, view } = firstLook(scene, now.isInPlace);
+
+    return { looking: fresh, moves: [{ isGlide: false, view }] };
+  }
   const { awake, before } = now;
   if (awake) {
     if (!before) return { looking, moves: [] };
@@ -480,7 +492,7 @@ export type ViewEvent =
   | { is: 'closes'; level: string | undefined }
   | { is: 'covers'; isCovered: boolean }
   /** the drawing is another than it was, by whoever */
-  | { is: 'drawn' }
+  | { is: 'drawn'; isHis?: boolean }
   | { is: 'fits' | 'leaves' | 'moves' | 'presses' | 'sizes' }
   | { is: 'opens'; level: string }
   | { is: 'pans'; way: Way }
