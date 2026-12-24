@@ -71,6 +71,7 @@ export {
   sayPlace,
   sayTwin,
   spokenPlace,
+  spotMoved,
   handedOverBody,
   isAnswerToOther,
   isForAsker,

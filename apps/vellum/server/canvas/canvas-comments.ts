@@ -7,6 +7,7 @@ import {
   kindOf,
   sayPlace,
   spokenPlace,
+  spotMoved,
   viewOf,
 } from '../../wire/index.ts';
 import type {
@@ -40,6 +41,7 @@ import {
 } from '../comments/index.ts';
 import { InputError } from '../errors.ts';
 import { createTurns } from '../turns.ts';
+import type { CornerMoved } from './touched.ts';
 
 /**
  * What is said on a canvas: on a part, an arrow, or an empty spot of a section or of the canvas. The words lie beside
@@ -225,12 +227,15 @@ export const openCanvasComments = (
 /** whether it still has its place is worked out at each read and written nowhere, so a part that comes back has its comments back */
 const withPlaces = (
   comments: readonly Comment[],
-  { drawing, drawn: canvas = new Map() }: Drawn,
+  { corners, drawing, drawn: canvas = new Map() }: Drawn,
 ): CommentView[] => {
   const now = Date.now();
 
   return comments.map((comment) => {
-    const view = viewOf(comment, now);
+    const view = {
+      ...viewOf(comment, now),
+      spot: spotNow(comment, corners),
+    };
     // an empty spot of the canvas has no id to lose, so it goes with the drawing it was said on
     const isOfOld =
       comment.spot !== undefined &&
@@ -256,7 +261,21 @@ const withPlaces = (
   });
 };
 
+/** an empty spot of a section stands still while the section's corner goes away from it */
+const spotNow = (
+  { spot, words: [ first ] }: Comment,
+  corners: readonly CornerMoved[],
+): CanvasSpot | undefined => {
+  if (!spot || 'part' in spot || !first) return spot;
+
+  return corners
+    .filter(({ at, section }) => section === spot.in && at > first.at)
+    .reduce((now, { by }) => spotMoved(now, by), spot);
+};
+
 interface Drawn {
+  /** by when: what is counted from them moved with them */
+  corners: readonly CornerMoved[];
   /** which of the drawings that had this name it is, from 0 */
   drawing: number;
   drawn?:  Canvas | undefined;

@@ -367,9 +367,10 @@
   - then it has a handle at each corner and in the middle of each side, 24 px to press at any zoom and in a narrow window; a level has none, for it is as large as its title when closed and as what it holds when open, and a finger gets none, for it moves the drawing
   - when he drags one
   - then that side goes with the mouse on the grid of 4 px, the other sides stay, and nothing else moves; with `⇧` it keeps its shape, a design board always does, and the lines of a text follow its width
-  - and it stops at its words, a section at its title and at what it holds, a line says so, and no word is cut
-  - and by a section's left or top what stands in it stays where he sees it, what an agent moves or adds there meanwhile too, and one `⌘Z` takes back his size alone
+  - and it stops at its words, a section at its title and at what it holds, a line says so, and no word is cut; pulled in it never gets wider, and it lands as large as it was in his hand
+  - and by a section's left or top what stands in it stays where he sees it, what an agent moves or adds there meanwhile and what is said on an empty spot of it too, and one `⌘Z` takes back his size alone
   - and by keys `⌥⇧` with an arrow does it from the lower right corner by 4 px, a key that is held one edit
+  - and far out, where a handle lies over the part beside it, a press alone picks that part
 - ✅ a part goes in and out of a section in his hand
   - given he drags a part, or moves it by `⌥` and the arrows
   - when his mouse, or by keys the middle of the part, comes over a section he sees into, or leaves the one it is in
@@ -451,9 +452,9 @@
   - given a drawing open, with a mouse
   - when he drags a box, a circle, a text, a design board or a closed level by any spot, or an open section by its title or its edge
   - then it stays under the mouse on a grid of 4 px, with all that is in it and its own arrows, whatever an agent does meanwhile and however the view moves; where he lets go it stands, picked, and no other part moves, in the file or on the screen, nor beside an open level that gets larger by it
-  - and beside an open level, where the drawing only seems to have room, an outline shows the place it will take, with a line to it from more than 60 px away; let go outside of the window it comes into view, his zoom as it was; of a section larger than the window he keeps the piece he sees
+  - and beside an open level, where the drawing only seems to have room, an outline shows the place it will take, and its size there when that is another, with a line to it from more than 60 px away; let go outside of the window it comes into view, his zoom as it was; of a section larger than the window he keeps the piece he sees
   - and `esc`, a second button, a press the browser takes away, the drawing replaced or its section deleted under his hand put it back and write nothing; a window that loses the focus ends the drag where it stands
-  - and its arrows run straight to it meanwhile and find their way round the rest once he lets go, so a drawing of 2,000 parts, or a part with 200 arrows, moves at the screen's own speed, with an edit of an agent a second too
+  - and its arrows are drawn in every frame, run straight to it meanwhile and find their way round the rest once he lets go, so a drawing of 2,000 parts, or a part with 200 arrows, moves at the screen's own speed, with an edit of an agent a second too
   - and a press that shook by less than 4 px picks and moves nothing; a finger moves the drawing and no part
   - and by keys `⌥` with an arrow moves the picked part by 4 px, a key that is held one edit; beside an open level one press goes on to the next place that lasts
 - ✅ he deletes a part, and takes back what he did

@@ -13,6 +13,7 @@ export {
   applyEdit,
   applyUndo,
   changedIn,
+  cornerBy,
   drawingOf,
   fieldsIn,
   highestOf,

@@ -1,4 +1,4 @@
-import { changedIn, fieldsIn, isSameIn } from '../../layout/index.ts';
+import { changedIn, cornerBy, fieldsIn, isSameIn } from '../../layout/index.ts';
 import type { Change } from '../../layout/index.ts';
 import { isPlaced } from '../../wire/index.ts';
 import type { Canvas, CanvasPart } from '../../wire/index.ts';
@@ -132,27 +132,55 @@ export const placedBy = (
     return last?.by === who && isThere ? [ id ] : [];
   });
 
-/** the parts that came or got another place after this line of the log */
+/** the parts that came after this line of the log, or stand otherwise than they did then: one that was put back is as it was */
 export const placedSince = (
   { edits, past }: Pick<EditLog, 'edits' | 'past'>,
   seq: number,
-): ReadonlySet<string> =>
-  new Set([
-    ...past.flatMap(({ parts, seq: at }) =>
-      at > seq ? parts.map(({ id }) => id) : [],
+): ReadonlySet<string> => {
+  /** how each part stood then, and stands now */
+  const parts = new Map<string, Record<'is' | 'was', CanvasPart | undefined>>();
+
+  for (const { changes, seq: at } of [ ...edits.values() ]
+    .filter((edit) => edit.is === 'done')
+    .toSorted((one, other) => one.seq - other.seq))
+    for (const { after, before, id } of changes)
+      parts.set(id, {
+        is:  after,
+        was: at <= seq ? after : (parts.get(id) ?? { was: before }).was,
+      });
+
+  return new Set([
+    // what a hand or git did to a part is not told, only that it did
+    ...past.flatMap(({ parts: byHand, seq: at }) =>
+      at > seq ? byHand.map(({ id }) => id) : [],
     ),
-    ...[ ...edits.values() ].flatMap(({ changes, is, seq: at }) =>
-      at > seq && is === 'done'
-        ? changes.flatMap(({ after, before, id }) =>
-            after &&
-            (!before ||
-              changedIn(before, after).some((field) => PLACED.has(field)))
-              ? [ id ]
-              : [],
-          )
+    ...[ ...parts ].flatMap(([ id, { is, was }]) =>
+      is && (!was || changedIn(was, is).some((field) => PLACED.has(field)))
+        ? [ id ]
         : [],
     ),
   ]);
+};
+
+/** each time a section got larger or smaller by its left or its top, and how far its corner went from what stands in it */
+export const cornersMoved = ({
+  edits,
+}: Pick<EditLog, 'edits'>): CornerMoved[] =>
+  [ ...edits.values() ].flatMap(({ at, changes, is }) =>
+    is === 'done'
+      ? changes.flatMap((change) => {
+          const by = cornerBy(change);
+
+          return by ? [{ at, by, section: change.id }] : [];
+        })
+      : [],
+  );
+export interface CornerMoved {
+  /** when */
+  at:      string;
+  by:      readonly [number, number];
+  section: string;
+}
 
 /** a layout did it, and no writer said it */
 const isPushed = ({ asked }: Edit, { before, id }: Change, field: string) =>

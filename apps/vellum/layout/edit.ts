@@ -27,7 +27,7 @@ import { besideGrown, crowdsSeen, MOST_PARTS, openSize } from './levels.ts';
 import { goneWith } from './part-line.ts';
 import { closedSize, sizeFor, titleSize } from './part-size.ts';
 import type { Shapes } from './part-size.ts';
-import { MARGIN } from './place-parts.ts';
+import { MARGIN, TITLE } from './place-parts.ts';
 import { resizeTo } from './resize.ts';
 import { spotFor, tidyParts, tooLong } from './tidy.ts';
 
@@ -405,6 +405,25 @@ const sizedTo = (canvas: Canvas, id: string, after: Placed): Change[] => {
   ];
 };
 
+/** how far the corner of a section went out, by its left or its top: what is counted from it, and stands still, is so much further in */
+export const cornerBy = ({
+  after,
+  before,
+  id,
+  isResize,
+}: Change): [number, number] | undefined => {
+  if (
+    !isResize ||
+    kindOf(id) !== 'section' ||
+    !isPlaced(before) ||
+    !isPlaced(after)
+  )
+    return undefined;
+  const [ x, y ] = [ before.at[ 0 ] - after.at[ 0 ], before.at[ 1 ] - after.at[ 1 ] ];
+
+  return x === 0 && y === 0 ? undefined : [ x, y ];
+};
+
 /** its old size and corner; what stands in it now stays where it is, whoever put it there, and what came since keeps its room */
 const undoResize = (
   canvas: Canvas,
@@ -432,7 +451,7 @@ const undoResize = (
   for (const axis of [ 0, 1 ] as const) {
     const far = now.at[ axis ] - at[ axis ];
     const from = Math.min(0, ...came.map((part) => part.at[ axis ] + far));
-    const more = from < 0 ? MARGIN - from : 0;
+    const more = from < 0 ? (axis === 0 ? MARGIN : TITLE) - from : 0;
     at[ axis ] -= more;
     size[ axis ] += more;
     const to = Math.max(

@@ -81,7 +81,11 @@ const wordsTo = (id: string, given: Given): Sized => {
   const isRoom = (one: number) => isWhole(one) && needs(one).high <= high;
 
   return isRoom(most)
-    ? sizeOf(wanted, [ leastFrom(w, isRoom), high ])
+    ? sizeOf(wanted, [
+        // a wider circle may need more height for the same lines
+        kind === 'circle' ? firstUpTo(most, w, isRoom) : leastFrom(w, isRoom),
+        high,
+      ])
     : sizeOf(wanted, [ w, Math.max(high, needs(w).high) ]);
 };
 
@@ -93,21 +97,46 @@ const boardTo = (
   const { isAlong, isDown, part, wanted } = given;
   if (!shape)
     return evenTo(given, ([ w, h ]) => h >= heightFor('board', part, w).high);
-  const highAt = (w: number) => boardHigh(part, w, shape);
-  const isWhole = (w: number) => highAt(w) !== undefined;
-  const byHigh = isDown
-    ? leastFrom(LEAST, (w) => (highAt(w) ?? 0) >= wanted[ 1 ])
-    : 0;
-  const asked = Math.max(isAlong ? wanted[ 0 ] : 0, byHigh);
-  const w = leastFrom(asked, isWhole);
-  const high = highAt(w) ?? part.size[ 1 ];
-  const isLarger = (isAlong && w > wanted[ 0 ]) || (isDown && high > wanted[ 1 ]);
+  // the size he saw, sent as his edit, comes out the same
+  if (boardHigh(part, wanted[ 0 ], shape) === wanted[ 1 ])
+    return { size: wanted, stop: undefined };
+  const highAt = (w: number) => boardHigh(part, w, shape) ?? Infinity;
+  const isWhole = (w: number) => highAt(w) < Infinity;
+  const least = leastFrom(LEAST, isWhole);
+  const down = isDown ? lowestFor(wanted[ 1 ], least, highAt, shape) : undefined;
+  const w = Math.max(
+    least,
+    down?.w ?? 0,
+    isAlong ? leastFrom(LEAST, (one) => one >= wanted[ 0 ]) : 0,
+  );
+  const isLeast = isAlong ? w === least && w > wanted[ 0 ] : down?.isLeast;
 
-  return {
-    size: [ w, high ],
-    // its page takes whole steps, so a little larger than his hand is no stop
-    stop: isLarger && !isWhole(w - GRID) ? 'words' : undefined,
-  };
+  return { size: [ w, highAt(w) ], stop: isLeast ? 'words' : undefined };
+};
+
+/**
+ * How wide a design board is that he pulls to this height. A narrower one can be higher, once its title takes a line more, so
+ * it is looked for from the wide side, and is never narrower than the lowest there is.
+ */
+const lowestFor = (
+  wish: number,
+  least: number,
+  highAt: (w: number) => number,
+  [ wide, high ]: readonly [number, number],
+) => {
+  const titleAt = (w: number) => highAt(w) - onGrid((w * high) / wide);
+  // from here on its title is as short as it gets, so a wider one is always higher
+  const even = leastFrom(least, (w) => titleAt(w) <= titleAt(FARTHEST));
+  if (highAt(even) < wish)
+    return { isLeast: false, w: leastFrom(even, (w) => highAt(w) >= wish) };
+  let lowest = even;
+
+  for (let w = even; w >= least; w -= GRID) {
+    if (highAt(w) < wish) return { isLeast: false, w: w + GRID };
+    if (highAt(w) < highAt(lowest)) lowest = w;
+  }
+
+  return { isLeast: highAt(lowest) > wish, w: lowest };
 };
 
 /** a section holds what it holds, with the room round it that it had at least */
@@ -162,9 +191,20 @@ const evenTo = (
     isAlong ? onGrid(wanted[ 0 ]) : 0,
     isDown ? leastFrom(LEAST, (one) => sizeAt(one)[ 1 ] >= wanted[ 1 ]) : 0,
   );
-  const wide = leastFrom(asked, (one) => isRoom(sizeAt(one)));
+  const wide = firstUpTo(onGrid(w), asked, (one) => isRoom(sizeAt(one)));
 
   return { size: sizeAt(wide), stop: wide > asked ? 'words' : undefined };
+};
+
+/** the first length from here on that has the room, where a longer one may lack it: none is passed over up to `known`, which has it as a rule */
+const firstUpTo = (
+  known: number,
+  from: number,
+  isRoom: (length: number) => boolean,
+) => {
+  for (let one = from; one < known; one += GRID) if (isRoom(one)) return one;
+
+  return leastFrom(Math.max(from, known), isRoom);
 };
 
 /** the first length on the grid from here on that has the room; every longer one has it too */
