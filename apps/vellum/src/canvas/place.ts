@@ -247,18 +247,24 @@ export const pointOf = (
   rects: ReadonlyMap<string, Rect>,
   seen: Seen,
   { at, in: section }: Extract<CanvasSpot, { at: unknown }>,
+  /** where its section stood before he took hold of a side of it */
+  before = rects,
 ): Point | undefined => {
   const [ x, y ] = seen.seenAt(section, at);
   if (section === undefined) return { x, y };
-  const around = rects.get(section);
+  const [ around, from ] = [ rects.get(section), before.get(section) ];
 
   return (
-    around && {
-      x: around.x + Math.min(x, around.w),
-      y: around.y + Math.min(y, around.h),
+    around &&
+    from && {
+      x: within(from.x + x, around.x, around.w),
+      y: within(from.y + y, around.y, around.h),
     }
   );
 };
+
+const within = (at: number, from: number, long: number) =>
+  Math.min(Math.max(at, from), from + long);
 
 /** the middle of an arrow's longest piece */
 export const middleOf = (route: Route | undefined): Point | undefined => {

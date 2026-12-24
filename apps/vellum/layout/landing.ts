@@ -1,6 +1,7 @@
-import { isLevel, isPlaced, kindOf } from '../wire/index.ts';
+import { DIMA, isLevel, isPlaced, kindOf } from '../wire/index.ts';
 import type { CanvasPart, Placed } from '../wire/index.ts';
-import { seenWith, stretched } from './levels.ts';
+import { applyEdit } from './edit.ts';
+import { sectionsAround, seenWith, stretched } from './levels.ts';
 import type { Beside, Hold, Seen, Span } from './levels.ts';
 import { onGrid } from './place-parts.ts';
 import type { Pair } from './place-parts.ts';
@@ -31,7 +32,7 @@ export const landingOf = (
   )
     return {
       at:   was.at,
-      hold: seen.hold(id),
+      hold: seen.hold(),
       seen: { at, size: drawn.size },
       size,
     };
@@ -50,24 +51,24 @@ export const landingOf = (
       ]),
   );
   const { in: _in, ...rest } = was ?? { text: '' };
-  const putAt = (place: Pair, { hold }: Seen) =>
-    seenWith(
-      new Map(parts).set(id, {
-        ...rest,
-        at: place,
-        ...(section === undefined ? {} : { in: section }),
-        size,
-      } as Placed),
-      open,
-      hold(id, { at: place, size }),
-    );
-  // a level that it leaves is no longer as large, and what stands beside that one moves back
-  const among = was && was.in !== section ? putAt(at, seen) : seen;
+  const putAt = (place: Pair): Parts =>
+    new Map(parts).set(id, {
+      ...rest,
+      at: place,
+      ...(section === undefined ? {} : { in: section }),
+      size,
+    } as Placed);
+  // an open level that goes to another section takes along the room it made; for any other part all stays as he saw it
+  const among =
+    was && was.in !== section && isRoundOpen(parts, open, id)
+      ? seen.after(putAt(at), undefined, true)
+      : seen;
   const isTile = kindOf(id) !== 'section' || (isLevel(was) && !open.has(id));
   // the top view may be drawn larger than what stands in a section
   const times = section === undefined ? seen.times : 1;
+  const [ x, y ] = among.offOf(id, section) ?? [ 0, 0 ];
   const place = nearestPlace(
-    at,
+    [ at[ 0 ] - x, at[ 1 ] - y ],
     {
       size: isTile
         ? (size.map((side) =>
@@ -78,17 +79,43 @@ export const landingOf = (
     },
     among.beside(section).filter((one) => one.id !== id),
     sides,
-    among.hold(id).stretches.get(section),
+    among.axesOf(section),
   );
-  const shown = putAt(place, among).parts.get(id) as Placed;
+  const then = among.after(putAt(place));
+  const shown = then.parts.get(id) as Placed;
 
   return {
     at:   place,
-    hold: among.hold(id, { at: place, size }),
+    hold: then.hold(),
     seen: { at: shown.at, size: shown.size },
     size,
   };
 };
+/** what he throws away moves nothing else, but for an open level: the room it made goes with it */
+export const holdWithout = (
+  parts: Parts,
+  open: ReadonlySet<string>,
+  id: string,
+  seen: Seen,
+): Hold => {
+  const made = applyEdit(
+    parts,
+    { by: DIMA, does: 'delete', id: 'his', part: id },
+    {},
+  );
+
+  return (
+    'refused' in made
+      ? seen
+      : seen.after(made.canvas, undefined, isRoundOpen(parts, open, id))
+  ).hold();
+};
+
+const isRoundOpen = (parts: Parts, open: ReadonlySet<string>, id: string) =>
+  [ ...open ].some(
+    (one) => one === id || sectionsAround(parts, one).includes(id),
+  );
+
 /** a part that is not in the drawing yet */
 const NEW = 'b';
 
@@ -221,7 +248,7 @@ const isOn = ({ axis, isBefore }: Side, rect: Rect, other: Rect) => {
 const isSame = (a: Pair, b: Pair) => a[ 0 ] === b[ 0 ] && a[ 1 ] === b[ 1 ];
 
 type Parts = ReadonlyMap<string, CanvasPart>;
-type Held = NonNullable<ReturnType<Hold[ 'stretches' ][ 'get' ]>>;
+type Held = NonNullable<ReturnType<Seen[ 'axesOf' ]>>;
 
 /** both from the corner of the section it stands in, or of the canvas */
 interface Rect {

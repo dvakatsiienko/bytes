@@ -5,6 +5,8 @@ import type {
   BoardOnCanvas,
   CanvasEntry,
   CanvasView,
+  HoldBody,
+  Side,
   Theme,
 } from '../../wire/index.ts';
 import { canvasApi, canvasHome, DIMA } from '../../wire/index.ts';
@@ -18,7 +20,7 @@ import {
   post,
   useFollow,
 } from '@/http';
-import { addPress, commentsInForce, partsInForce, useOutbox } from '@/outbox';
+import { addPress, commentsInForce, drawnInForce, useOutbox } from '@/outbox';
 
 const canvasOptions = (name: string) =>
   queryOptions({
@@ -52,7 +54,8 @@ export const useCanvas = (name: string) => {
 
   return useQuery({
     ...canvasOptions(name),
-    select: (view) => {
+    select: (told) => {
+      const view = drawnInForce(told, outbox, canvasHome(name));
       const { comments, count } = commentsInForce(
         view.comments,
         view.unsent,
@@ -63,7 +66,6 @@ export const useCanvas = (name: string) => {
       return {
         ...view,
         comments,
-        parts:  partsInForce(view.parts, outbox, canvasHome(name)),
         unsent: count,
       };
     },
@@ -73,10 +75,15 @@ export const useCanvas = (name: string) => {
 };
 
 /** an edit of his: it shows at once, and goes to the file as soon as the server takes it */
-export const editDrawing = (name: string, edit: HisWork) => {
+export const editDrawing = (
+  name: string,
+  edit: HisWork,
+  /** the hold it ends */
+  hold?: string,
+) => {
   const id = crypto.randomUUID();
   addPress({
-    body: { ...edit, by: DIMA, id },
+    body: { ...edit, by: DIMA, id, ...(hold === undefined ? {} : { hold }) },
     call: 'edit',
     id,
     job:  canvasHome(name),
@@ -86,7 +93,15 @@ export const editDrawing = (name: string, edit: HisWork) => {
 type HisWork =
   | { at: [number, number]; does: 'move'; in: string | null; part: string }
   | { does: 'delete'; part: string }
+  | { does: 'resize'; part: string; side: Side; size: [number, number] }
   | { does: 'redo' | 'undo' };
+
+/** he has this part in his hand, or has it no more; false when another page of his does. A server that is away hears the next one */
+export const signHold = (name: string, body: HoldBody) =>
+  post<{ isYours: boolean }>(canvasApi(name, 'hold'), body).then(
+    ({ isYours }) => isYours,
+    () => true,
+  );
 
 const boardsOptions = (name: string) =>
   queryOptions({

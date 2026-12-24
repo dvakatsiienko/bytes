@@ -40,7 +40,14 @@ import {
   undoableFor,
 } from './edit-log.ts';
 import type { EditLog, NewEdit } from './edit-log.ts';
-import { placedBy, placedSince, standsIn, touchedIn } from './touched.ts';
+import { createHolds } from './holds.ts';
+import {
+  cornersIn,
+  placedBy,
+  placedSince,
+  standsIn,
+  touchedIn,
+} from './touched.ts';
 import { toldOf, whyUnseen } from './unseen.ts';
 import { createVersions } from './versions.ts';
 
@@ -60,6 +67,7 @@ export const createCanvasStore = ({
   const log = join(dir, 'edits.jsonl');
   const versions = createVersions(dir);
   const inTurn = createTurns();
+  const holds = createHolds(join(dir, 'holds.json'));
 
   // git may put a link there between any two looks
   const readOnce = async (): Promise<Looked> => {
@@ -143,10 +151,23 @@ export const createCanvasStore = ({
 
     return asked.does === 'add' ||
       asked.does === 'dig' ||
+      asked.does === 'resize' ||
       asked.does === 'tidy' ||
       (asked.does === 'change' && 'board' in asked.set)
       ? shapesOf(named, shapeOf)
       : new Map();
+  };
+
+  /** nobody but he changes what is in his hand; and nothing is said of how it stands there */
+  const heldFrom = (
+    canvas: Canvas,
+    asked: CanvasEdit,
+    changes: Parameters<typeof holds.touchedBy>[ 1 ],
+  ) => {
+    const held =
+      asked.by === DIMA ? undefined : holds.touchedBy(canvas, changes);
+
+    return held === undefined ? undefined : { held };
   };
 
   /** the canvas with the edit in it, or why it can't be */
@@ -194,6 +215,8 @@ export const createCanvasStore = ({
         await shapesFor(canvas, asked),
       );
       if ('refused' in made) return made;
+      const held = heldFrom(canvas, asked, made.changes);
+      if (held) return held;
       const refused = await whyUnseen(canvas, asked, made.changes, {
         log:            logged,
         partsOtherThan: versions.replaced().partsOtherThan,
@@ -213,7 +236,10 @@ export const createCanvasStore = ({
         : other === undefined
           ? madeBy(back, undone.id)
           : { refused: `${ other } was changed since` };
-    if (!('refused' in made)) return made;
+    if (!('refused' in made))
+      return (
+        ('edit' in made && heldFrom(canvas, asked, made.edit.changes)) || made
+      );
     const isNamed = 'edit' in asked && asked.edit !== undefined;
 
     return {
@@ -246,6 +272,12 @@ export const createCanvasStore = ({
         return saved(now);
       }
       const made = await make(read.canvas, edit.asked, await readEdits(log));
+      if ('held' in made) {
+        const why = `dima has ${ made.held }`;
+        await logNotNow(log, id, why);
+
+        return { held: made.held, is: 'not now', why };
+      }
       if ('refused' in made) {
         await logDropped(log, id, made.refused);
 
@@ -342,6 +374,12 @@ export const createCanvasStore = ({
             why: whyNot(read),
           };
         const made = await make(read.canvas, asked, logged);
+        if ('held' in made)
+          return {
+            held: made.held,
+            is:   'not now',
+            why:  `dima has ${ made.held }`,
+          };
         if ('refused' in made) {
           if (made.meant) await logRefused(log, made.meant, made.refused);
 
@@ -357,6 +395,10 @@ export const createCanvasStore = ({
 
         return land(made.edit, true);
       }),
+    /** not after what is written now: from this moment on no agent's edit goes under his hand */
+    hold:      holds.sign,
+    holdOn:    holds.goOn,
+    letGo:     holds.end,
     /** a part that is gone, as it was last known here; one that no drawing holds any more has no words */
     onceThere: (id: string): Promise<CanvasPart | undefined> =>
       inTurn(async () => {
@@ -437,6 +479,7 @@ export const createCanvasStore = ({
 
         return {
           broken,
+          corners:      cornersIn(drawn ?? new Map(), logged),
           drawing,
           drawn,
           isLast:       read.is !== 'good' && !newer,
@@ -504,7 +547,9 @@ const saidSince = (logged: EditLog, id: string) => {
   const at = edit.seq;
   const known = touchedIn(logged);
 
-  return edit.changes.find(
+  const own = edit.changes.filter(({ isResize }) => isResize);
+
+  return (own.length > 0 ? own : edit.changes).find(
     ({ after, before, id: part }) =>
       after &&
       (before ? changedIn(before, after) : fieldsIn(after)).some((field) => {
@@ -584,6 +629,8 @@ export type Step =
 
 type Made =
   | { canvas: Canvas; edit: NewEdit }
+  /** the part he has in his hand */
+  | { held: string }
   /** `meant`: an undo that found its edit and can't take it back */
   | { isEmpty?: true; meant?: NewEdit; refused: string };
 

@@ -1,0 +1,247 @@
+import { describe, expect, it } from 'vitest';
+
+import { applyEdit, holdWithout } from '../../layout/index.ts';
+import type { NewWork } from '../../layout/index.ts';
+import { SIDES } from '../../wire/index.ts';
+import type { CanvasPart, Side } from '../../wire/index.ts';
+import { heldIn } from '@/canvas/hand.ts';
+import { drawnWith } from '@/canvas/view.ts';
+import type { Rect } from '@/geometry';
+
+const box = (at: [number, number], more = {}): CanvasPart => ({
+  at,
+  size: [ 240, 100 ],
+  text: 'some words',
+  ...more,
+});
+const level = { level: true, size: [ 240, 72 ] };
+/** its two levels open, the top view is drawn larger, and one of them stands in a plain section */
+const FILE = new Map<string, CanvasPart>(
+  Object.entries({
+    b1: box([ 0, 0 ]),
+    b2: box([ 20, 60 ], { in: 's3' }),
+    b3: box([ 1400, 900 ], { in: 's3' }),
+    b4: box([ 40, 700 ], { in: 's2' }),
+    b5: box([ 20, 60 ], { in: 's4' }),
+    b6: box([ 700, 60 ], { in: 's4' }),
+    b7: box([ 40, 80 ], { in: 's5' }),
+    b8: box([ 100, 700 ]),
+    s2: box([ 0, 1200 ], { size: [ 900, 900 ], text: 'one with a level' }),
+    s3: box([ 1200, 0 ], level),
+    s4: box([ 400, 100 ], { ...level, in: 's2' }),
+    s5: box([ 0, 2600 ], {
+      size: [ 320, 240 ],
+      text: 'a title that takes all of its width',
+    }),
+  }),
+);
+const OPEN = new Set([ 's3', 's4' ]);
+
+describe.each([ 'b1', 'b4', 'b8', 's2', 's5' ])('%s', (id) => {
+  const drawn = drawnWith(FILE, OPEN);
+  const rect = drawn.rects.get(id) as Rect;
+  const heldAt = (
+    side: Side,
+    [ x, y ]: readonly [number, number],
+    isEven = false,
+  ) =>
+    heldIn(drawn, FILE, OPEN, {
+      corner: {
+        x: (side.includes('e') ? rect.x + rect.w : rect.x) + x,
+        y: (side.includes('s') ? rect.y + rect.h : rect.y) + y,
+      },
+      drawing: 1,
+      id,
+      isEven,
+      side,
+    });
+
+  it.each([
+    ...SIDES.map((side) => [ side, false ] as const),
+    ...SIDES.map((side) => [ side, true ] as const),
+  ])(
+    'by %s, in its shape %s: it is drawn as it will be, near his hand, and no leap in it',
+    (side, isEven) => {
+      expect(drawn.seen.times).toBeGreaterThan(1);
+      let before = heldAt(side, [ 0, 0 ], isEven);
+      // the other length goes along on the grid, up to a few px off
+      if (!isEven) {
+        expect(before?.rect).toEqual(rect);
+        expect(before?.isPut).toBe(false);
+      }
+
+      for (let by = 0; by <= 600; by += 20) {
+        const out = [
+          side.includes('w') ? -by : by,
+          side.includes('n') ? -by : by,
+        ] as const;
+        const held = heldAt(side, out, isEven);
+        if (!held?.resize || !before) throw new Error('not held');
+        const made = applyEdit(
+          FILE,
+          {
+            by:   'dima',
+            does: 'resize',
+            id:   'x',
+            part: id,
+            side,
+            size: held.resize.size,
+            ...(isEven && { isEven }),
+          },
+          {},
+        );
+        if ('refused' in made) throw new Error(made.refused);
+        const { rects } = drawnWith(made.canvas, OPEN, held.hold);
+        const is = rects.get(id) as Rect;
+        expect(is, `${ by } out`).toEqual(held.rect);
+
+        // and nothing else moves by it, nor gets larger
+        for (const [ other, was ] of drawn.rects)
+          if (other !== id)
+            expect(rects.get(other), `${ other }, ${ by } out`).toEqual(was);
+
+        // a section takes the width of its title with its first step, and in its shape a height to match
+        if (!isEven || id !== 's5')
+          for (const long of [ 'w', 'h' ] as const)
+            expect(Math.abs(held.rect[ long ] - before.rect[ long ])).toBeLessThan(
+              isEven ? 130 : 60,
+            );
+        before = held;
+      }
+    },
+  );
+});
+
+/** his hand on a drawing with open levels: each grip is let go so far from where it was, and the page goes on from there */
+const hisHand = (
+  parts: Record<string, CanvasPart>,
+  open: ReadonlySet<string>,
+) => {
+  let file: ReadonlyMap<string, CanvasPart> = new Map(Object.entries(parts));
+  let hold = drawnWith(file, open).seen.hold();
+  const steps = [ file ];
+  const rects = (one = file) =>
+    Object.fromEntries(drawnWith(one, open, hold).rects);
+  const put = (edit: NewWork) => {
+    const made = applyEdit(file, edit, {});
+    if ('refused' in made) throw new Error(made.refused);
+    file = made.canvas;
+    steps.push(file);
+  };
+
+  return {
+    /** what he saw as he let go, and what he sees once the edit is in */
+    letGo: (id: string, [ x, y ]: readonly [number, number], side?: Side) => {
+      const drawn = drawnWith(file, open, hold);
+      const rect = drawn.rects.get(id) as Rect;
+      const held = heldIn(drawn, file, open, {
+        corner: {
+          x: (side?.includes('e') ? rect.x + rect.w : rect.x) + x,
+          y: (side?.includes('s') ? rect.y + rect.h : rect.y) + y,
+        },
+        drawing: 1,
+        id,
+        side,
+      });
+      if (!held) throw new Error('not held');
+      const his = { by: 'dima', id: 'x', part: id } as const;
+      put(
+        held.resize && side
+          ? { ...his, does: 'resize', side, size: held.resize.size }
+          : { ...his, at: held.at, does: 'move', in: held.in },
+      );
+      hold = held.hold;
+
+      return held.landing;
+    },
+    rects,
+    remove: (id: string) => {
+      const { seen } = drawnWith(file, open, hold);
+      const left = holdWithout(file, open, id, seen);
+      put({ by: 'dima', does: 'delete', id: 'x', part: id });
+      hold = left;
+    },
+    steps,
+  };
+};
+const BESIDE = {
+  b1: box([ 800, 60 ], { in: 's1' }),
+  b3: box([ 400, 0 ]),
+  b4: box([ 400, 600 ]),
+  s1: box([ 0, 0 ], level),
+};
+
+it('goes on with one he made larger by a side: it moves from where he sees it, and stays there while he moves the rest', () => {
+  const hand = hisHand(BESIDE, new Set([ 's1' ]));
+  hand.letGo('b4', [ -400, 0 ], 'w');
+  const { b4: larger, ...rest } = hand.rects() as Record<string, Rect>;
+  if (!larger) throw new Error('gone');
+  hand.letGo('b4', [ -4, 0 ]);
+  expect(hand.rects()).toEqual({ ...rest, b4: { ...larger, x: larger.x - 4 } });
+  hand.letGo('b3', [ 0, -200 ]);
+  expect(hand.rects().b4).toEqual({ ...larger, x: larger.x - 4 });
+  expect(hand.rects(hand.steps[ 1 ])).toEqual({ ...rest, b4: larger });
+});
+
+it('leaves one he sized where he sees it as he throws away a level that stands elsewhere', () => {
+  const hand = hisHand(
+    {
+      ...BESIDE,
+      b7: box([ 500, 60 ], { in: 's2' }),
+      s2: box([ 0, 2000 ], level),
+    },
+    new Set([ 's1', 's2' ]),
+  );
+  hand.letGo('b4', [ -400, 0 ], 'w');
+  const { b7: _in, s2: _gone, ...rest } = hand.rects();
+  hand.remove('s2');
+  expect(hand.rects()).toEqual(rest);
+});
+
+it('takes one he sized over a level back to its place as that level goes, clear of the rest', () => {
+  const hand = hisHand(
+    {
+      b1: box([ 400, 60 ], { in: 's1' }),
+      b4: box([ 400, 100 ], { in: 's9' }),
+      b6: box([ 700, 100 ], { in: 's9' }),
+      s1: box([ 40, 400 ], { ...level, in: 's9' }),
+      s2: box([ 1800, 1000 ], { ...level, in: 's9' }),
+      s9: box([ 0, 0 ], { size: [ 2400, 1400 ] }),
+    },
+    new Set([ 's1' ]),
+  );
+  hand.letGo('b4', [ -360, 0 ], 'w');
+  hand.remove('s1');
+  const { b4, b6 } = hand.rects() as Record<string, Rect>;
+  if (!b4 || !b6) throw new Error('gone');
+  expect(b4.x + b4.w).toBeLessThanOrEqual(b6.x);
+});
+
+it('brings the last level back as it stood, whatever he threw away after it', () => {
+  // so wide a one makes the drawing's letters larger
+  const hand = hisHand(
+    { ...BESIDE, b1: box([ 2400, 60 ], { in: 's1' }) },
+    new Set([ 's1' ]),
+  );
+  const before = hand.rects();
+  hand.remove('s1');
+  hand.remove('b4');
+  expect(hand.rects(hand.steps[ 0 ])).toEqual(before);
+});
+
+it('draws a section where its outline was, beside the room of a level he moved in it', () => {
+  const hand = hisHand(
+    {
+      ...BESIDE,
+      b5: box([ 400, 60 ], { in: 's3' }),
+      b6: box([ 600, 400 ], { in: 's2' }),
+      s2: box([ 0, 600 ], { size: [ 1000, 800 ] }),
+      s3: box([ 40, 80 ], { ...level, in: 's2' }),
+    },
+    new Set([ 's3' ]),
+  );
+  hand.letGo('s3', [ 87, 420 ]);
+  const { s2: _was, ...rest } = hand.rects();
+  const outline = hand.letGo('s2', [ 0, 400 ], 'n');
+  expect(hand.rects()).toEqual({ ...rest, s2: outline });
+});

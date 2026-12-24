@@ -22,6 +22,7 @@ const KEYS = [
   '+',
   '-',
   '⌥ArrowUp',
+  '⌥⇧ArrowUp',
   'Backspace',
   '⌘z',
   '⇧⌘z',
@@ -29,27 +30,28 @@ const KEYS = [
 type Key = (typeof KEYS)[ number ];
 /** what each key does with nothing on top: a state says only what is other there */
 const BARE: Row = {
-  '-':        'drawing.zoom(false)',
-  '?':        'keys.toggle()',
-  '+':        'drawing.zoom(true)',
-  '⇧ArrowUp': 'drawing.pan(ArrowUp)',
-  '⇧x':       'drawing.closeAll()',
-  a:          '·',
-  ArrowUp:    'drawing.walk(ArrowUp)',
-  c:          'pointer.toggle()',
-  Enter:      '·',
-  Escape:     'drawing.stepOut()',
-  '⌘Enter':   '·',
-  f:          'drawing.fit()',
-  j:          'panel.toggle()',
-  k:          'panel.toggle()',
-  p:          'panel.toggle()',
-  r:          '·',
-  x:          'drawing.closeOne()',
-  '⌥ArrowUp': '·',
-  '⌘z':       'drawing.undo()',
-  '⇧⌘z':      'drawing.redo()',
-  Backspace:  '·',
+  '-':         'drawing.zoom(false)',
+  '?':         'keys.toggle()',
+  '+':         'drawing.zoom(true)',
+  '⇧ArrowUp':  'drawing.pan(ArrowUp)',
+  '⇧x':        'drawing.closeAll()',
+  a:           '·',
+  ArrowUp:     'drawing.walk(ArrowUp)',
+  c:           'pointer.toggle()',
+  Enter:       '·',
+  Escape:      'drawing.stepOut()',
+  '⌘Enter':    '·',
+  f:           'drawing.fit()',
+  j:           'panel.toggle()',
+  k:           'panel.toggle()',
+  p:           'panel.toggle()',
+  r:           '·',
+  x:           'drawing.closeOne()',
+  '⌥ArrowUp':  '·',
+  '⌥⇧ArrowUp': '·',
+  '⌘z':        'drawing.undo()',
+  '⇧⌘z':       'drawing.redo()',
+  Backspace:   '·',
 };
 const NONE = Object.fromEntries(KEYS.map((key) => [ key, '·' ])) as Row;
 
@@ -65,8 +67,9 @@ const picked = (is: 'board' | 'covered' | 'part'): Now => ({
 });
 /** of the picked part itself */
 const CHANGES = {
-  '⌥ArrowUp': 'drawing.nudge(ArrowUp)',
-  Backspace:  'drawing.remove()',
+  '⌥ArrowUp':  'drawing.nudge(ArrowUp)',
+  '⌥⇧ArrowUp': 'drawing.stretch(ArrowUp)',
+  Backspace:   'drawing.remove()',
 };
 const LIST: Now = {
   comments: { open: undefined },
@@ -160,7 +163,10 @@ const STATES: Record<
   ],
   'a part picked, a button has the focus': [
     picked('part'),
-    { '⌥ArrowUp': CHANGES[ '⌥ArrowUp' ] },
+    {
+      '⌥ArrowUp':  CHANGES[ '⌥ArrowUp' ],
+      '⌥⇧ArrowUp': CHANGES[ '⌥⇧ArrowUp' ],
+    },
     'button',
   ],
   // nothing but the view changes under his hand
@@ -172,13 +178,14 @@ const STATES: Record<
     },
     {
       ...NONE,
-      '-':        BARE[ '-' ],
-      '?':        BARE[ '?' ],
-      '+':        BARE[ '+' ],
-      '⇧ArrowUp': BARE[ '⇧ArrowUp' ],
-      Escape:     'drawing.putBack()',
-      f:          BARE.f,
-      '⌥ArrowUp': 'drawing.nudge(ArrowUp)',
+      '-':         BARE[ '-' ],
+      '?':         BARE[ '?' ],
+      '+':         BARE[ '+' ],
+      '⇧ArrowUp':  BARE[ '⇧ArrowUp' ],
+      Escape:      'drawing.putBack()',
+      f:           BARE.f,
+      '⌥ArrowUp':  'drawing.nudge(ArrowUp)',
+      '⌥⇧ArrowUp': 'drawing.stretch(ArrowUp)',
     },
   ],
   'a large picture': [ QUESTION, NONE, 'dialog' ],

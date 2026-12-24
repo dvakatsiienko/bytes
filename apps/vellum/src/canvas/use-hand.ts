@@ -7,10 +7,14 @@ import {
 } from 'react';
 import type { PointerEvent } from 'react';
 
+import type { Shapes } from '../../layout/index.ts';
+import type { Side } from '../../wire/index.ts';
+import { isPlaced } from '../../wire/index.ts';
 import type { Hand, Held } from '@/canvas/hand.ts';
 import { drawnHeld, GRID, heldIn } from '@/canvas/hand.ts';
 import type { Parts, Point } from '@/canvas/place.ts';
 import type { Drawn } from '@/canvas/view.ts';
+import type { Rect } from '@/geometry';
 import type { Way } from '@/keys';
 
 /**
@@ -18,21 +22,24 @@ import type { Way } from '@/keys';
  * it, by a pinch or by an agent's edit, leaves the part under the mouse.
  */
 export const useHand = (given: Given) => {
-  const { drawing, drawn, file, hand, open, setHand } = given;
+  const { drawing, drawn, file, hand, open, setHand, shapes } = given;
   const gripRef = useRef<Grip>(undefined);
   /** the arrow keys that are down, the last one last */
   const waysRef = useRef<readonly Way[]>([]);
-  const heldNow = (one: Hand) => heldIn(drawn, file, open, one);
+  const heldNow = (one: Hand) => heldIn(drawn, file, open, one, shapes);
   const held = useMemo(
     () =>
       hand && hand.drawing === drawing
-        ? heldIn(drawn, file, open, hand)
+        ? heldIn(drawn, file, open, hand, shapes)
         : undefined,
-    [ drawing, drawn, file, hand, open ],
+    [ drawing, drawn, file, hand, open, shapes ],
   );
   const moved = useMemo(() => held && drawnHeld(drawn, held), [ drawn, held ]);
 
-  const handAt = ({ id, off }: Grip, at: Point): Hand | undefined => {
+  const handAt = (
+    { id, isEven, off, side }: Grip,
+    at: Point,
+  ): Hand | undefined => {
     const mouse = given.toCanvas(at);
 
     return (
@@ -40,6 +47,9 @@ export const useHand = (given: Given) => {
         corner: { x: mouse.x - off.x, y: mouse.y - off.y },
         drawing,
         id,
+        isEven,
+        mouse,
+        side,
       }
     );
   };
@@ -56,6 +66,7 @@ export const useHand = (given: Given) => {
     if (way) {
       const put = hand && heldNow(hand);
       if (!put) return;
+      if (put.resize) return given.onPut(put);
       const was = drawn.rects.get(hand.id);
       // two ways that took each other back are no step
       const isStep = was?.x !== hand.corner.x || was.y !== hand.corner.y;
@@ -116,20 +127,23 @@ export const useHand = (given: Given) => {
 
   return {
     /** a press on a part that a drag moves */
-    grip: (id: string, event: PointerEvent) => {
+    grip: (id: string, event: PointerEvent, side?: Side) => {
       // one that his keys hold stays where it is
       if (waysRef.current.length > 0) letGo();
       const at = pointOf(event);
       const mouse = given.toCanvas(at);
       const rect = drawn.rects.get(id);
+      const held = rect && cornerOf(rect, side);
       gripRef.current =
-        mouse && rect
+        mouse && held
           ? {
               at,
               from:   at,
               id,
+              isEven: event.shiftKey,
               isHeld: false,
-              off:    { x: mouse.x - rect.x, y: mouse.y - rect.y },
+              off:    { x: mouse.x - held.x, y: mouse.y - held.y },
+              side,
             }
           : undefined;
     },
@@ -144,6 +158,7 @@ export const useHand = (given: Given) => {
         if (event.buttons === 0) return letGo();
         if (event.buttons !== 1) return putBack();
         grip.at = pointOf(event);
+        grip.isEven = event.shiftKey;
         if (!grip.isHeld) {
           const { at, from } = grip;
           if (Math.hypot(at.x - from.x, at.y - from.y) < SLOP) return;
@@ -158,15 +173,56 @@ export const useHand = (given: Given) => {
     /** by keys, a step of the grid; it is let go of with the key */
     nudge: (id: string, way: Way) => {
       const rect = drawn.rects.get(id);
-      if (gripRef.current?.isHeld || !rect) return;
+      // the same keys with ⇧ let go first
+      if (gripRef.current?.isHeld || !rect || hand?.side) return;
       const { corner } = hand ?? { corner: rect };
       const [ x, y ] = STEPS[ way ];
       waysRef.current = [ ...waysRef.current.filter((one) => one !== way), way ];
       setHand({ corner: { x: corner.x + x, y: corner.y + y }, drawing, id });
     },
     putBack,
+    /** by keys, from its lower right corner; `step`: a step of the grid, as it is drawn */
+    stretch: (id: string, way: Way) => {
+      const rect = drawn.rects.get(id);
+      if (gripRef.current?.isHeld || !rect || (hand && !hand.side)) return;
+      const [ x, y ] = STEPS[ way ];
+      const [ along, down ] = [
+        hand?.side?.includes('e'),
+        hand?.side?.includes('s'),
+      ];
+      const part = file.get(id);
+      const now = held?.resize?.size ?? (isPlaced(part) ? part.size : []);
+      // from where he is, for not each step shows; where it stopped the way back begins at once
+      const corner =
+        hand && held?.resize && !held.resize.stop
+          ? hand.corner
+          : cornerOf(held?.rect ?? rect, 'se');
+      const handBy = (far: number): Hand => ({
+        corner: { x: corner.x + x * far, y: corner.y + y * far },
+        drawing,
+        id,
+        side:   y === 0 ? (down ? 'se' : 'e') : along ? 'se' : 's',
+      });
+      const isStep = (one: Hand) => {
+        const put = heldNow(one)?.resize;
+
+        return put?.stop !== undefined || put?.size.join() !== now.join();
+      };
+      let far = 1;
+
+      // a part that is drawn larger, or keeps the shape of a tall page, takes no step as small as the grid's
+      while (far < MOST_STEPS && !isStep(handBy(far))) far *= 2;
+      waysRef.current = [ ...waysRef.current.filter((one) => one !== way), way ];
+      setHand(handBy(far));
+    },
   };
 };
+
+/** the point of a rect that he holds: its own corner, or the side he makes it larger by */
+const cornerOf = ({ h, w, x, y }: Rect, side: Side = 'nw'): Point => ({
+  x: side.includes('e') ? x + w : x,
+  y: side.includes('s') ? y + h : y,
+});
 
 const STEPS: Record<Way, readonly [number, number]> = {
   ArrowDown:  [ 0, GRID ],
@@ -176,6 +232,7 @@ const STEPS: Record<Way, readonly [number, number]> = {
 };
 /** in steps of the grid */
 const FARTHEST = 1024;
+const MOST_STEPS = 64;
 /** a mouse that moved less than this, in screen px, only shook */
 export const SLOP = 4;
 const pointOf = (event: PointerEvent): Point => ({
@@ -188,10 +245,14 @@ interface Grip {
   at:     Point;
   from:   Point;
   id:     string;
+  /** ⇧ is down: a size keeps its shape */
+  isEven: boolean;
   /** it moved far enough to be a drag */
   isHeld: boolean;
   /** how far from the part's corner he holds it, on the canvas */
   off:    Point;
+  /** he makes it larger or smaller by this one */
+  side:   Side | undefined;
 }
 
 interface Given {
@@ -203,6 +264,8 @@ interface Given {
   onPut:    (held: Held) => void;
   open:     ReadonlySet<string>;
   setHand:  (hand: Hand | undefined) => void;
+  /** how large the pages of its design boards are */
+  shapes:   Shapes;
   /** a place in the window, on the canvas */
   toCanvas: (at: Point) => Point | undefined;
 }

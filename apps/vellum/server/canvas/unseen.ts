@@ -254,6 +254,7 @@ const sawsOf = (
     case 'change':
     case 'delete':
     case 'move':
+    case 'resize':
       return [[ asked.part, asked.saw ]];
     case 'dig': {
       const marks = marksIn(asked.draw);

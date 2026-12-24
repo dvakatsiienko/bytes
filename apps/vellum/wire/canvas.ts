@@ -110,6 +110,10 @@ const id = z
   .max(80)
   .regex(/^[\w-]+$/u, 'is letters, digits, - and _');
 
+/** what he takes a part by to make it larger or smaller */
+export const SIDES = [ 'n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw' ] as const;
+export type Side = (typeof SIDES)[ number ];
+
 /** `by` is none for an agent that gives no name, and in a line from before there were names */
 const asked = { by: agentName.optional(), id };
 const seen = { ...asked, saw: seenMark.optional() };
@@ -152,6 +156,16 @@ export const canvasEdit = z.discriminatedUnion('does', [
     in:   sectionId.nullable().optional(),
     part: partId,
   }),
+  /** by one of its sides or corners: what is not held stays, and so does what stands in a section */
+  z.object({
+    ...seen,
+    does:   z.literal('resize'),
+    /** it keeps its shape */
+    isEven: z.literal(true).optional(),
+    part:   partId,
+    side:   z.enum(SIDES),
+    size:   placed.size,
+  }),
   z.object({ ...seen, does: z.literal('delete'), part: partId }),
   /** lays the whole canvas out anew, or one section, round what is pinned */
   z.object({ ...asked, does: z.literal('tidy'), part: sectionId.optional() }),
@@ -169,6 +183,18 @@ export const canvasEdit = z.discriminatedUnion('does', [
   /** does again what the last undo of whoever asks took back, until that one makes a new edit */
   z.object({ ...asked, does: z.literal('redo') }),
 ]);
+
+/** his hand is on a part, said again every few seconds until he lets go; `key` is of this one hold */
+export const holdBody = z.object({
+  isOver: z.literal(true).optional(),
+  key:    id,
+  /** one hand a page: the next thing it takes ends the hold before */
+  page:   id,
+  part:   partId,
+});
+export type HoldBody = z.infer<typeof holdBody>;
+/** the edit he let go with ends the hold: told apart, an agent's edit could land between the two */
+export const endsHold = z.object({ hold: id.optional() });
 
 /** a canvas's name, and so its file's: `<repo>/vellum/<name>.canvas.json` */
 export const canvasName = z
@@ -267,7 +293,12 @@ export type Landed =
       why:      string;
     }
   /** nobody can write the file this moment: nothing was done, and the same edit may be sent again */
-  | { is: 'not now'; why: string }
+  | {
+      /** dima has this part in his hand */
+      held?: string;
+      is:    'not now';
+      why:   string;
+    }
   /** a death came between, and the file can't tell right now */
   | { is: 'unknown'; why: string };
 

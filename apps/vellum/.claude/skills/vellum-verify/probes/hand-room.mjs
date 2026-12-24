@@ -20,14 +20,22 @@ export const openHandRoom = async (port, name, draw = DRAW) => {
 
   for (const dir of [ 'frame', 'jobs/own/replies', 'jobs/own/takes' ])
     mkdirSync(join(root, dir), { recursive: true });
-  writeFileSync(
-    join(takes, 'a.dc.html'),
-    '<!doctype html><html><body style="margin:0;height:900px">a</body></html>',
-  );
+
+  for (const [ board, high ] of [
+    [ 'a', 900 ],
+    [ 'tall', 844 ],
+  ])
+    writeFileSync(
+      join(takes, `${ board }.dc.html`),
+      `<!doctype html><html><body style="margin:0;height:${ high }px">a</body></html>`,
+    );
   writeFileSync(
     join(takes, 'canvas.json'),
     JSON.stringify({
-      boards: { 'a.dc.html': { h: 900, title: 'a', w: 1440, x: 0, y: 0 } },
+      boards: {
+        'a.dc.html':    { h: 900, title: 'a', w: 1440, x: 0, y: 0 },
+        'tall.dc.html': { h: 844, title: 'tall', w: 390, x: 1500, y: 0 },
+      },
     }),
   );
   writeFileSync(
@@ -261,7 +269,8 @@ export const same = (before, now, but) =>
 export const middle = ([ x, y, w, h ]) => [ x + w / 2, y + h / 2 ];
 /** where he takes hold of it */
 export const holdOf = {
-  edge:  ([ x, y, w ]) => [ x + w / 2, y + 1 ],
-  low:   ([ x, y, w, h ]) => [ x + w / 2, y + h - 5 ],
+  edge:  ([ x, y, w ]) => [ x + w / 3, y + 1 ],
+  // a picked one has a handle in the middle of its side
+  low:   ([ x, y, w, h ]) => [ x + w / 4, y + h - 5 ],
   title: ([ x, y ]) => [ x + 40, y + 20 ],
 };

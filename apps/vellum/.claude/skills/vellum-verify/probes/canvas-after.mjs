@@ -95,7 +95,8 @@ try {
     now = await open(`/${ one }`);
     const [ two ] = [ id('number two') ];
     const from = holdOf.low(now.parts[ two ]);
-    await hand.drag(from, [ from[ 0 ] + 150, from[ 1 ] ]);
+    // the mouse stays in the level, the part reaches out of it
+    await hand.drag(from, [ from[ 0 ] + 80, from[ 1 ] ]);
     const after = await settled();
     const gone = (then) =>
       Object.keys(now.parts).filter(
@@ -114,7 +115,7 @@ try {
     const then = await settled();
     check(
       'a part moved outwards in an open level: nothing beside the level moves, by the mouse or by ⌥→',
-      after.parts[ two ][ 0 ] > now.parts[ two ][ 0 ] + 100 &&
+      after.parts[ two ][ 0 ] > now.parts[ two ][ 0 ] + 60 &&
         moved.length === 0 &&
         gone(then).length === 0,
       now.parts,
@@ -172,7 +173,8 @@ try {
     if (!isPicked) await tap('Escape');
     const before = await settled();
     const [ x, y, w, h ] = before.parts[ shop ];
-    const from = [ x + w / 2, y + h - 2 ];
+    // beside the handle in the middle of it
+    const from = [ x + w / 4, y + h - 2 ];
     await hand.drag(from, [ from[ 0 ] + 30, from[ 1 ] ]);
     const after = await settled();
     check(

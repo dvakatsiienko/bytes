@@ -135,7 +135,7 @@ const Shape = (props: ShapeProps) => {
           <span className = 'sr-only'>not saved yet</span>
         </span>
       ) : null }
-      { /* the library draws no arrow to a part without one; where it ends is ours */ }
+      { /* the one that `HANDLES` tells of: the library looks for it once it measures the part */ }
       <Handle
         className = 'invisible'
         isConnectable = { false }

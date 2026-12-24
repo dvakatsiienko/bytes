@@ -22,10 +22,13 @@ import type {
 } from '../wire/index.ts';
 import { sayFault } from './check.ts';
 import { digParts } from './dig-parts.ts';
-import { besideGrown, crowdsSeen, openSize } from './levels.ts';
+import { sayMost } from './draw-parts.ts';
+import { besideGrown, crowdsSeen, MOST_PARTS, openSize } from './levels.ts';
 import { goneWith } from './part-line.ts';
 import { closedSize, sizeFor, titleSize } from './part-size.ts';
 import type { Shapes } from './part-size.ts';
+import { MARGIN, TITLE } from './place-parts.ts';
+import { resizeTo } from './resize.ts';
 import { spotFor, tidyParts, tooLong } from './tidy.ts';
 
 /**
@@ -39,6 +42,34 @@ export const applyEdit = (
   edit: NewWork,
   highest: Highest,
   shapes: Shapes = new Map(),
+): Applied => {
+  const made = applyOne(canvas, edit, highest, shapes);
+  // he may fill a level as far as he likes, and is told
+  if ('refused' in made || edit.by === DIMA || !made.part) return made;
+  const part = made.canvas.get(made.part);
+  const isMade =
+    edit.does === 'change' && isLevel(part) && !isLevel(canvas.get(made.part));
+  const into =
+    (edit.does === 'add' || edit.does === 'move') && isPlaced(part)
+      ? part.in
+      : undefined;
+  const level = isMade ? made.part : into;
+  if (level === undefined || !isLevel(made.canvas.get(level))) return made;
+  const count = heldIn(made.canvas, level);
+
+  return count > MOST_PARTS && (isMade || count > heldIn(canvas, level))
+    ? refused(sayMost(level, count))
+    : made;
+};
+const heldIn = (canvas: Canvas, level: string) =>
+  [ ...canvas.values() ].filter((part) => isPlaced(part) && part.in === level)
+    .length;
+
+const applyOne = (
+  canvas: Canvas,
+  edit: NewWork,
+  highest: Highest,
+  shapes: Shapes,
 ): Applied => {
   switch (edit.does) {
     case 'add': {
@@ -144,6 +175,32 @@ export const applyEdit = (
         ? refused(`${ spot.refused }: say where, as x,y`)
         : spot;
     }
+    case 'resize': {
+      const { part: id, side } = edit;
+      const part = canvas.get(id);
+      if (!part) return missing(id);
+      if (!isPlaced(part)) return refused(`${ id } is an arrow: it has no size`);
+      if (isLevel(part))
+        return refused(
+          `${ id } is a level: closed it is as large as its title, open as what it holds`,
+        );
+      const made = resizeTo(canvas, id, edit, shapes);
+      // the page of a board is not known everywhere: whoever asks has kept its shape
+      const size =
+        made && 'board' in part && !shapes.has(part.board)
+          ? edit.size
+          : (made?.size ?? part.size);
+      const at: [number, number] = [
+        part.at[ 0 ] + (side.includes('w') ? part.size[ 0 ] - size[ 0 ] : 0),
+        part.at[ 1 ] + (side.includes('n') ? part.size[ 1 ] - size[ 1 ] : 0),
+      ];
+
+      return done(
+        canvas,
+        id,
+        sizedTo(canvas, id, { ...part, at, pin: true, size }),
+      );
+    }
     case 'delete': {
       if (!canvas.has(edit.part)) return missing(edit.part);
 
@@ -237,6 +294,9 @@ export const applyUndo = (
   /** the parts that came or got another place after that edit */
   since: ReadonlySet<string> = new Set(),
 ): Applied => {
+  const sized = taken.find(({ isResize }) => isResize);
+  if (sized) return undoResize(canvas, sized, since);
+
   for (const { after, id } of taken) {
     const now = canvas.get(id);
     if (!after && now) return refused(`${ id } is there already`);
@@ -315,6 +375,93 @@ export const applyUndo = (
       return made.has(id) || before === after ? [] : [{ after, before, id }];
     }),
   ]);
+};
+
+/** a part in its new size, and what stands in it where it stood: its place is told from a corner that may have moved */
+const sizedTo = (canvas: Canvas, id: string, after: Placed): Change[] => {
+  const before = canvas.get(id) as Placed;
+  const moved = ([ 0, 1 ] as const).map(
+    (axis) => before.at[ axis ] - after.at[ axis ],
+  ) as [number, number];
+
+  return [
+    { after, before, id, isResize: true },
+    ...(moved[ 0 ] === 0 && moved[ 1 ] === 0
+      ? []
+      : [ ...canvas ].flatMap(([ one, part ]) =>
+          isPlaced(part) && part.in === id
+            ? [
+                {
+                  after: {
+                    ...part,
+                    at: [ part.at[ 0 ] + moved[ 0 ], part.at[ 1 ] + moved[ 1 ] ],
+                  } as Part,
+                  before: part,
+                  id:     one,
+                },
+              ]
+            : [],
+        )),
+  ];
+};
+
+/** how far the corner of a section went out, by its left or its top: what is counted from it, and stands still, is so much further in */
+export const cornerBy = ({
+  after,
+  before,
+  id,
+  isResize,
+}: Change): [number, number] | undefined => {
+  if (
+    !isResize ||
+    kindOf(id) !== 'section' ||
+    !isPlaced(before) ||
+    !isPlaced(after)
+  )
+    return undefined;
+  const [ x, y ] = [ before.at[ 0 ] - after.at[ 0 ], before.at[ 1 ] - after.at[ 1 ] ];
+
+  return x === 0 && y === 0 ? undefined : [ x, y ];
+};
+
+/** its old size and corner; what stands in it now stays where it is, whoever put it there, and what came since keeps its room */
+const undoResize = (
+  canvas: Canvas,
+  { after, before, id }: Change,
+  since: ReadonlySet<string>,
+): Applied => {
+  const now = canvas.get(id);
+  if (!isPlaced(now)) return refused(`${ id } is gone since`);
+  if (!isPlaced(before) || !isPlaced(after)) return missing(id);
+  const fields = changedIn(before, after);
+  if (fields.some((field) => !isSameIn(field, now, after)))
+    return refused(`${ id } was changed since`);
+  const back = {
+    ...now,
+    ...Object.fromEntries(
+      fields.map((field) => [ field, fieldOf(before, field) ]),
+    ),
+  } as Placed;
+  const at: [number, number] = [ ...back.at ];
+  const size: [number, number] = [ ...back.size ];
+  const came = [ ...canvas ].flatMap(([ one, part ]) =>
+    isPlaced(part) && part.in === id && since.has(one) ? [ part ] : [],
+  );
+
+  for (const axis of [ 0, 1 ] as const) {
+    const far = now.at[ axis ] - at[ axis ];
+    const from = Math.min(0, ...came.map((part) => part.at[ axis ] + far));
+    const more = from < 0 ? (axis === 0 ? MARGIN : TITLE) - from : 0;
+    at[ axis ] -= more;
+    size[ axis ] += more;
+    const to = Math.max(
+      0,
+      ...came.map((part) => part.at[ axis ] + part.size[ axis ] + far + more),
+    );
+    if (to > size[ axis ]) size[ axis ] = to + MARGIN;
+  }
+
+  return done(canvas, id, sizedTo(canvas, id, { ...back, at, size }));
 };
 
 const isPinned = (part: Part | undefined) =>
@@ -608,11 +755,13 @@ export type Highest = Partial<Record<Kind, number>>;
 
 /** one part as an edit found it and left it; none before is a new one, none after a deleted one */
 export interface Change {
-  after?:  Part | undefined;
-  before?: Part | undefined;
-  id:      string;
+  after?:    Part | undefined;
+  before?:   Part | undefined;
+  id:        string;
+  /** he gave it another size: what stands in it came along with its corner, and goes back with it */
+  isResize?: true | undefined;
   /** the ends of a deleted arrow that were not there any more */
-  lost?:   readonly string[] | undefined;
+  lost?:     readonly string[] | undefined;
 }
 
 export type Applied = Done | { refused: string };

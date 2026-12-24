@@ -26,34 +26,55 @@ export const callAnew = async <T>(path: string, body?: object): Promise<T> => {
   return call(path, body);
 };
 
-/** the same until the file can be written again, or `ms` went by: a merge ends in a moment, or somebody has to mend it */
+/** the same until the file can be written again, or its time went by: a merge ends in a moment, or somebody has to mend it */
 export const callUntil = async <T>(
   path: string,
   body: object,
-  ms: number,
+  /** how long, by what holds it up */
+  msFor: (error: NotNowError) => number,
   /** told once, as the wait begins */
-  onWait: (why: string) => void = () => {},
+  onWait: (error: NotNowError) => void = () => {},
 ): Promise<T> => {
-  const end = Date.now() + ms;
-  let isWaiting = false;
+  const began = Date.now();
+  let start = began;
+  let waits: NotNowError | undefined;
 
   for (;;)
     try {
       return await call<T>(path, body);
     } catch (error) {
-      if (!(error instanceof NotNowError) || Date.now() + STEP_MS > end)
+      const why = error instanceof NotNowError ? error : waits;
+      // another reason has a time of its own
+      const isNew = why !== undefined && why.held !== waits?.held;
+      if (waits && isNew && Date.now() < began + MOST_MS) start = Date.now();
+      // nothing was done yet, so a server that starts anew meanwhile gets the same call
+      if (
+        !why ||
+        error instanceof InputError ||
+        Date.now() + STEP_MS > start + msFor(why)
+      )
         throw error;
-      if (!isWaiting) onWait(error.message);
-      isWaiting = true;
+      if (!waits || isNew) onWait(why);
+      waits = why;
       await new Promise((resolve) => {
         setTimeout(resolve, STEP_MS);
       });
     }
 };
 const STEP_MS = 400;
+/** with reasons that take turns too */
+const MOST_MS = 60_000;
 
 /** nothing was done, and the same call may do it in a moment */
-export class NotNowError extends Error {}
+export class NotNowError extends Error {
+  /** the part dima has in his hand, when that is why */
+  readonly held: string | undefined;
+
+  constructor(why: string, held?: string) {
+    super(why);
+    this.held = held;
+  }
+}
 
 export const post = async <T>(
   jobDir: string,
@@ -93,8 +114,8 @@ const answerOf = async <T>(response: Response): Promise<T> => {
   const answer: unknown = await response.json().catch(goneAway);
   if (response.ok) return answer as T;
   const { error } = answer as { error: string };
-  if ((answer as { is?: string }).is === 'not now')
-    throw new NotNowError(error);
+  const { held, is } = answer as { held?: string; is?: string };
+  if (is === 'not now') throw new NotNowError(error, held);
   const isRefused =
     response.status === 400 ||
     (response.status < 500 &&

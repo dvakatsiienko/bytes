@@ -17,7 +17,7 @@ export {
   isStopped,
   jobInForce,
   landedIn,
-  partsInForce,
+  drawnInForce,
 } from './in-force.ts';
 export type { JobInForce } from './in-force.ts';
 export { UnsavedPresses, unsavedOf } from './unsaved-presses';

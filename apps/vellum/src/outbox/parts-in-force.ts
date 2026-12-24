@@ -1,15 +1,17 @@
-import { applyEdit } from '../../layout/index.ts';
-import type { Canvas, CanvasView } from '../../wire/index.ts';
+import { applyEdit, cornerBy } from '../../layout/index.ts';
+import type { Canvas, CanvasView, CommentView } from '../../wire/index.ts';
+import { spotMoved } from '../../wire/index.ts';
 import type { Press } from '@/outbox/outbox.ts';
 
 /**
  * A drawing with his own edits in it that the file does not have yet, by the rules the server lands them by. One that can't
- * be, since its part is gone, changes nothing here: the server says so. The very same object when none of these edits it.
+ * be, since its part is gone, changes nothing here: the server says so. The very same object when there is none.
  */
-export const partsWith = (
-  parts: CanvasView[ 'parts' ],
+export const drawnWithEdits = <View extends Drawn>(
+  view: View,
   presses: readonly Press[],
-): CanvasView[ 'parts' ] => {
+): View => {
+  const { parts } = view;
   const edits = presses.flatMap((press) =>
     // what an undo takes back is in the server's log alone, and shows once it landed
     press.call === 'edit' &&
@@ -18,16 +20,34 @@ export const partsWith = (
       ? [ press.body ]
       : [],
   );
-  if (!parts || edits.length === 0) return parts;
+  if (!parts || edits.length === 0) return view;
+  let { comments } = view;
   let canvas: Canvas = new Map(Object.entries(parts));
 
   for (const edit of edits) {
     const made = applyEdit(canvas, edit, {});
-    if (!('refused' in made)) ({ canvas } = made);
+    if ('refused' in made) continue;
+    ({ canvas } = made);
+
+    for (const change of made.changes) {
+      const by = cornerBy(change);
+      // what is said on an empty spot of that section stands still
+      if (by)
+        comments = comments.map((comment) =>
+          comment.spot && 'at' in comment.spot && comment.spot.in === change.id
+            ? { ...comment, spot: spotMoved(comment.spot, by) }
+            : comment,
+        );
+    }
   }
 
-  return Object.fromEntries(canvas);
+  return { ...view, comments, parts: Object.fromEntries(canvas) };
 };
+
+interface Drawn {
+  comments: readonly CommentView[] | CommentView[];
+  parts:    CanvasView[ 'parts' ];
+}
 
 /** the parts with an edit of his that is held up */
 export const partsEdited = (presses: readonly Press[]) =>

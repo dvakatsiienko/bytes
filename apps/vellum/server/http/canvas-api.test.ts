@@ -402,6 +402,68 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
   ]);
 });
 
+it('keeps a comment on an empty spot where it is while its section gets another corner', async () => {
+  await make('spots', 'frame');
+  const edit = async (id: string, asked: object) => {
+    const { said } = await call(canvasApi('spots', 'edit'), {
+      by: 'dima',
+      id,
+      ...asked,
+    });
+    expect(said.is).toBe('saved');
+  };
+  const size = (id: string, side: string, to: readonly number[]) =>
+    edit(id, { does: 'resize', part: 's1', side, size: to });
+  const say = (id: string) =>
+    call(canvasApi('spots', 'comments'), {
+      by:     'dima',
+      writes: [
+        { id, kind: 'open', spot: { at: [ 300, 200 ], in: 's1' }, text: id },
+      ],
+    });
+  /** where each of them is on the canvas */
+  const places = async () => {
+    const { comments, parts } = (await call(canvasApi('spots'))).said as {
+      comments: { spot: { at: number[] } }[];
+      parts:    Record<string, { at: number[] }>;
+    };
+
+    return comments.map(({ spot }) =>
+      spot.at.map((at, axis) => at + (parts.s1?.at[ axis ] ?? 0)),
+    );
+  };
+  await edit('make', {
+    does: 'add',
+    kind: 'section',
+    part: { at: [ 400, 400 ], size: [ 600, 400 ], text: 'shop' },
+  });
+  const first = readFileSync(fileOf('spots'));
+  await say('one');
+  await size('wide', 'w', [ 752, 400 ]);
+  await size('high', 'nw', [ 700, 500 ]);
+  await size('long', 'se', [ 900, 700 ]);
+  expect(await places()).toEqual([[ 700, 600 ]]);
+  await say('two');
+  const both = await places();
+  await size('less', 'n', [ 900, 600 ]);
+  expect(await places()).toEqual(both);
+
+  for (const [ index, does ] of [ 'undo', 'undo', 'undo', 'redo' ].entries()) {
+    await edit(`step-${ index }`, { does });
+    expect(await places()).toEqual(both);
+  }
+  // git brings the drawing of before all that back, and takes it away again
+  const now = readFileSync(fileOf('spots'));
+  writeFileSync(fileOf('spots'), first);
+  expect(await places()).toEqual(both);
+  await say('three');
+  writeFileSync(fileOf('spots'), now);
+  expect(await places()).toEqual([ ...both, [ 700, 600 ]]);
+  // a move takes them along
+  await edit('move', { at: [ 0, 0 ], does: 'move', part: 's1' });
+  expect(await places()).not.toEqual(both);
+});
+
 it('runs a design board under a key of its own, with the files of its folder alone', async () => {
   const asks = { asks: [], round: 1 };
   const list = { boards: { 'a.dc.html': { h: 9, w: 9, x: 0, y: 0 } } };

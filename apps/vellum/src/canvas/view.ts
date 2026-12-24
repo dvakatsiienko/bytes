@@ -356,7 +356,7 @@ const viewOfTarget = (
 export const drawnWith = (
   file: Parts,
   open: ReadonlySet<string>,
-  /** what stands aside stays as it did before he moved these */
+  /** what stands aside does so as it did after each edit of his */
   held?: Hold,
   /** he drags a part of it, so its arrows are worked out once he lets go */
   isInHand = false,
