@@ -22,4 +22,4 @@ export {
 export type { JobInForce } from './in-force.ts';
 export { UnsavedPresses, unsavedOf } from './unsaved-presses';
 export { partsEdited } from './parts-in-force.ts';
-export type { HisEdit, Press } from './outbox.ts';
+export type { Press } from './outbox.ts';

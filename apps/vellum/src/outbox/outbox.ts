@@ -522,7 +522,7 @@ type Call =
   | { body: SendInput; call: 'send' };
 
 /** he goes over what he sees, so it says no mark */
-export type HisEdit = CanvasEdit & { by: typeof DIMA };
+type HisEdit = CanvasEdit & { by: typeof DIMA };
 
 export type NewPress = Call & {
   /** where the ask of an answer stands, so its note can still land there with the question gone */
