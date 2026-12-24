@@ -5,11 +5,12 @@ import { isDeepStrictEqual } from 'node:util';
 
 import { boardsNamedIn } from '../../layout/index.ts';
 import type { Shapes } from '../../layout/index.ts';
-import type { CanvasEdit, Landed } from '../../wire/index.ts';
+import { kindOf } from '../../wire/index.ts';
+import type { CanvasEdit, CanvasPart, Landed } from '../../wire/index.ts';
 import { InputError } from '../errors.ts';
 import { createTurns } from '../turns.ts';
 import { besideOf, swapIf } from '../write-whole.ts';
-import { readCanvas, textOf } from './canvas-file.ts';
+import { numberOf, readCanvas, textOf } from './canvas-file.ts';
 import type { Canvas, CanvasRead } from './canvas-file.ts';
 import {
   givenBut,
@@ -216,6 +217,28 @@ export const createCanvasStore = ({
         await onStep('after the log');
 
         return land(made.edit, true);
+      }),
+    /** a part that is gone, as it was last known here; one that no drawing holds any more has no words */
+    onceThere: (id: string): Promise<CanvasPart | undefined> =>
+      inTurn(async () => {
+        const { edits } = await readEdits(log);
+        const last = [ ...edits.values() ]
+          .filter((edit) => edit.is === 'done')
+          .flatMap(({ at, changes }) =>
+            changes.map((change) => ({ ...change, at })),
+          )
+          .findLast((change) => change.id === id);
+        // git or a hand had it after that edit, and that drawing is a kept one; else the edit knows it
+        const part =
+          (await versions.partOnce(id, last ? Date.parse(last.at) : 0)) ??
+          last?.after ??
+          last?.before;
+        if (part) return part;
+        const given = givenBut(edits, await versions.highest());
+
+        return numberOf(id) <= (given[ kindOf(id) ] ?? 0)
+          ? { at: [ 0, 0 ], size: [ 0, 0 ], text: '' }
+          : undefined;
       }),
     /** puts a kept drawing into the file; what stood there is kept, so this can be taken back too */
     giveBack: (name: string): Promise<GivenBack> =>

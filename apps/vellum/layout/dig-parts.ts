@@ -10,7 +10,8 @@ import type { Shapes } from './part-size.ts';
 import { readPartsFile } from './parts-file.ts';
 import { MARGIN, onGrid, placeParts, TITLE } from './place-parts.ts';
 import type { Group, Pair } from './place-parts.ts';
-import { spotFor, tidyParts } from './tidy.ts';
+import type { Order } from './reading-order.ts';
+import { tidyParts } from './tidy.ts';
 
 /**
  * A parts file dug into one level of a drawing. A name in it that is an id of that level means that part, so what is dug again keeps its
@@ -163,17 +164,17 @@ export const digParts = (
       ? withNew([ 64, 64 ], [ MARGIN, onGrid(under) ])
       : new Map(next);
 
-    // one that is new in a section that was there gets the next spot of it
+    // one that is new in a section that was there has no place yet, only its row
     for (const item of items) {
       if (own.has(item.id) || rough.has(item.id)) continue;
       const size = sizesIn(group).get(item.id) ?? [ 0, 0 ];
       rough.set(item.id, {
         ...fieldsOf(item, abouts.get(item.name)),
-        at: spotFor(rough, item.in, size),
+        at: [ MARGIN, TITLE ],
         size,
       } as CanvasPart);
     }
-    const tidied = tidyParts(rough, level, shapes);
+    const tidied = tidyParts(rough, level, shapes, rowsIn(level, group, own));
     if ('refused' in tidied) return tidied;
     laid = tidied.canvas;
   }
@@ -219,6 +220,22 @@ const without = (group: Group, known: ReadonlySet<string>): Group => ({
     .map((row) => row.filter(({ id }) => !known.has(id)))
     .filter((row) => row.length > 0),
 });
+
+/** the rows of each section as they are written, with what is new alone */
+const rowsIn = (
+  section: string,
+  group: Group,
+  known: ReadonlySet<string>,
+): ReadonlyMap<string, Order> => {
+  const { flow, rows } = without(group, known);
+
+  return new Map([
+    [ section, { flow, rows: rows.map((row) => row.map(({ id }) => id)) }],
+    ...group.rows
+      .flat()
+      .flatMap(({ id, inner }) => (inner ? [ ...rowsIn(id, inner, known) ] : [])),
+  ]);
+};
 
 const sizesIn = ({ rows }: Group): ReadonlyMap<string, Pair> =>
   new Map(

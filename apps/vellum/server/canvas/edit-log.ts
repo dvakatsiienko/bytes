@@ -98,9 +98,19 @@ export const readEdits = async (path: string): Promise<EditLog> => {
       continue;
     }
     if (said.kind === 'edit') {
-      const { asked, changes, drawing, dug: made, left, part, undoes } = said;
+      const {
+        asked,
+        at,
+        changes,
+        drawing,
+        dug: made,
+        left,
+        part,
+        undoes,
+      } = said;
       edits.set(asked.id, {
         asked,
+        at,
         changes,
         drawing,
         dug: made,
@@ -233,7 +243,7 @@ export interface NewEdit {
 }
 
 /** `isOfOld`: of the drawing that had this name before */
-export type Edit = NewEdit & { isOfOld?: boolean } & (
+export type Edit = NewEdit & { at: string; isOfOld?: boolean } & (
     | { is: 'done' }
     | { is: 'dropped'; why: string }
     /** nobody wrote down whether it got into the file */

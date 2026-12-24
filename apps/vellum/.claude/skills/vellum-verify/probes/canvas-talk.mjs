@@ -443,18 +443,19 @@ try {
   type('on a part that goes');
   await edit('map', { does: 'delete', part: 'b2' });
   ab('press', 'Enter');
-  const refusal = await until(look, ({ list }) =>
-    list?.includes('is gone from'),
+  const cutOff = await until(
+    async () =>
+      (await view()).comments.find(({ words }) =>
+        words[ 0 ].text.endsWith('on a part that goes'),
+      ),
+    Boolean,
   );
   await edit('map', { does: 'undo' });
-  await pressButton('throw away');
   check(
-    'words he types in one tab open no list in another; a part deleted under them is told of with no id',
-    other.list === null &&
-      refusal.list?.includes('what you meant is gone') &&
-      !refusal.list.includes('b2'),
+    'words he types in one tab open no list in another; on a part deleted under them they land, and it is told as gone',
+    other.list === null && cutOff?.place.why === 'its part is gone',
     other,
-    refusal,
+    cutOff,
   );
 
   await post('', { name: 'bare', repo: 'frame' });

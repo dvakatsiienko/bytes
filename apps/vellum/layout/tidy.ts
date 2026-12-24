@@ -24,6 +24,7 @@ import {
 } from './place-parts.ts';
 import type { Group, Pair, Part } from './place-parts.ts';
 import { readOrder } from './reading-order.ts';
+import type { Order } from './reading-order.ts';
 
 /**
  * New places for the parts of a drawing, or of one section, in the order they are read now. What a hand put in its place
@@ -33,8 +34,54 @@ export const tidyParts = (
   parts: Parts,
   section?: string,
   shapes: Shapes = new Map(),
+  added: Added = new Map(),
 ): Tidied => {
-  let made = tidyOnce(parts, section, shapes);
+  const made = tidied(parts, section, shapes, added);
+  if (added.size === 0 || parts.size > MANY_PARTS) return made;
+  const isRead = (one: Tidied, [ id, late ]: readonly [string, Order]) =>
+    'canvas' in one &&
+    orderIn(one.canvas, id).join() === orderWith(parts, id, late).join();
+  const isAsWritten = (one: Tidied) =>
+    [ ...added ].every((late) => isRead(one, late));
+  if (isAsWritten(made)) return made;
+
+  /** where it reads otherwise it goes in other rows, and the good ones keep theirs */
+  const inRows = (rowsOf: (id: string, late: Order) => Order): Added =>
+    new Map(
+      [ ...added ].map(([ id, late ]) => [
+        id,
+        isRead(made, [ id, late ]) ? late : rowsOf(id, late),
+      ]),
+    );
+
+  // three rows of two look like two columns of three: each new one in a row of its own then, else all there is in two
+  // columns. Both are narrow, since a wide section pushes what stands beside it away
+  for (const lanes of [
+    inRows((_id, late) => ({
+      flow: 'across',
+      rows: late.rows.flat().map((one) => [ one ]),
+    })),
+    inRows((id, late) => {
+      const all = orderWith(parts, id, late);
+      const half = Math.ceil(all.length / 2);
+
+      return { flow: 'down', rows: [ all.slice(0, half), all.slice(half) ] };
+    }),
+  ]) {
+    const other = tidied(parts, section, shapes, lanes);
+    if (isAsWritten(other)) return other;
+  }
+
+  return made;
+};
+
+const tidied = (
+  parts: Parts,
+  section: string | undefined,
+  shapes: Shapes,
+  added: Added,
+): Tidied => {
+  let made = tidyOnce(parts, section, shapes, added);
 
   // the new places may read in another order now, round a pinned part above all: a second tidy finds nothing left to do
   for (let again = 0; again < AGAIN && 'canvas' in made; again += 1) {
@@ -49,6 +96,8 @@ export const tidyParts = (
 const AGAIN = 3;
 /** each look at so many takes a second */
 const MANY_PARTS = 600;
+/** the last ones of a section that a new part may stand in line with */
+const MANY_LINES = 12;
 /** a board that never had a page is as large as its words */
 const isSizedByWords = (part: Placed, size: Placed[ 'size' ]) => {
   const sized = sizeFor('board', part);
@@ -70,17 +119,10 @@ const tidyOnce = (
   parts: Parts,
   section: string | undefined,
   shapes: Shapes,
+  added: Added = new Map(),
 ): Tidied => {
   const inside = insides(parts);
-  const isKept = (id: string): boolean => {
-    const part = parts.get(id);
-
-    // a section that moved would take a pinned part with it
-    return (
-      (isPlaced(part) && part.pin === true) ||
-      (inside.get(id) ?? []).some(([ one ]) => isKept(one))
-    );
-  };
+  const isKept = keptOf(parts, inside);
   const wrong: string[] = [];
   const kept = new Set<string>();
 
@@ -138,7 +180,12 @@ const tidyOnce = (
   const groupOf = (outer?: string): Group => {
     const own = inside.get(outer) ?? [];
     const free = new Map(own.filter(([ id ]) => !isKept(id)));
-    const { flow, rows } = readOrder([ ...free ].map(spotOf));
+    const late = outer === undefined ? undefined : added.get(outer);
+    const lateIds = new Set(late?.rows.flat());
+    const { flow, rows } = joined(
+      readOrder([ ...free ].filter(([ id ]) => !lateIds.has(id)).map(spotOf)),
+      late,
+    );
 
     return {
       flow,
@@ -212,45 +259,161 @@ const tidyOnce = (
   };
 };
 
-/** a place for one more part, after the last one of its section, and nothing else moves; it may stick out of a full section */
+/** which parts stay where they are: a section that moved would take a pinned part with it */
+const keptOf = (parts: Parts, inside: Inside) => {
+  const isKept = (id: string): boolean => {
+    const part = parts.get(id);
+
+    return (
+      (isPlaced(part) && part.pin === true) ||
+      (inside.get(id) ?? []).some(([ one ]) => isKept(one))
+    );
+  };
+
+  return isKept;
+};
+
+/** the parts of a section in the order they are read in, but for the ones a hand put there and these */
+const orderIn = (parts: Parts, section: string, but = new Set<string>()) => {
+  const inside = insides(parts);
+  const isKept = keptOf(parts, inside);
+
+  return readOrder(
+    (inside.get(section) ?? [])
+      .filter(([ id ]) => !isKept(id) && !but.has(id))
+      .map(spotOf),
+  ).rows.flat();
+};
+const orderWith = (parts: Parts, section: string, late: Order) => {
+  const ids = late.rows.flat();
+
+  return [ ...orderIn(parts, section, new Set(ids)), ...ids ];
+};
+
+/** what is there in the order it is read in, and what is new after it in the rows it was written in */
+const joined = (there: Order, late: Order | undefined): Order => {
+  if (!late || late.rows.length === 0) return there;
+  if (there.rows.length === 0) return late;
+  if (there.flow === late.flow)
+    return { flow: there.flow, rows: [ ...there.rows, ...late.rows ] };
+  const [ lane = [], ...others ] = there.rows;
+
+  // one column is as well some rows of one part, and the other way round
+  return others.length === 0
+    ? { flow: late.flow, rows: [ ...lane.map((id) => [ id ]), ...late.rows ] }
+    : { flow: there.flow, rows: [ ...there.rows, late.rows.flat() ] };
+};
+
+/**
+ * A place for one more part, after the last one of its section, and nothing else moves. It is read last there: a spot
+ * from which the parts would read in another order is no spot for it, so it sticks out of a full section sooner, but
+ * not over what stands beside that one while there is another way.
+ */
 export const spotFor = (
   parts: Parts,
   section: string | undefined,
   [ w, h ]: Pair,
+  isSection: boolean,
 ): Pair => {
-  const own = (insides(parts).get(section) ?? []).map(spotOf);
+  const inside = insides(parts);
+  const own = (inside.get(section) ?? []).map(spotOf);
   const around = section === undefined ? undefined : parts.get(section);
   const { flow, rows } = readOrder(own);
   const last = own.find(({ id }) => id === rows.at(-1)?.at(-1));
   if (!last) return around ? [ MARGIN, TITLE ] : [ 0, 0 ];
   // a level is as large as what it holds once it is open
-  const [ right, bottom ] =
-    isPlaced(around) && !isLevel(around)
-      ? [ around.size[ 0 ] - MARGIN, around.size[ 1 ] - MARGIN ]
-      : [ WIDEST_ROW, HIGHEST_COLUMN ];
+  const tight = isPlaced(around) && !isLevel(around) ? around : undefined;
+  const [ right, bottom ] = tight
+    ? [ tight.size[ 0 ] - MARGIN, tight.size[ 1 ] - MARGIN ]
+    : [ WIDEST_ROW, HIGHEST_COLUMN ];
   const [ gap, between ] = GAPS[ 0 ];
-  const next: Pair =
-    flow === 'across'
-      ? [ onGrid(last.x + last.w + gap), last.y ]
-      : [ last.x, onGrid(last.y + last.h + between) ];
-  const isFree =
-    (flow === 'across' ? next[ 0 ] + w <= right : next[ 1 ] + h <= bottom) &&
-    own.every(
-      (one) =>
-        next[ 0 ] >= one.x + one.w + gap ||
-        next[ 0 ] + w + gap <= one.x ||
-        next[ 1 ] >= one.y + one.h + between ||
-        next[ 1 ] + h + between <= one.y,
-    );
-  if (isFree) return next;
-  const [ left, top ] = [
-    Math.min(...own.map(({ x }) => x)),
-    Math.min(...own.map(({ y }) => y)),
+  const left = Math.min(...own.map(({ x }) => x));
+  const top = Math.min(...own.map(({ y }) => y));
+  const wide = Math.max(...own.map((one) => one.x + one.w));
+  const high = Math.max(...own.map((one) => one.y + one.h));
+  const beside: Pair = [ onGrid(last.x + last.w + gap), last.y ];
+  const under: Pair = [ last.x, onGrid(last.y + last.h + between) ];
+  const newRow: Pair = [ left, onGrid(high + between) ];
+  const newColumn: Pair = [ onGrid(wide + gap), top ];
+  // as the layout puts a short one: in the middle a row looks like no column
+  const middleRow: Pair = [
+    Math.max(left, onGrid((left + wide - w) / 2)),
+    newRow[ 1 ],
+  ];
+  const middleColumn: Pair = [
+    newColumn[ 0 ],
+    Math.max(top, onGrid((top + high - h) / 2)),
   ];
 
-  return flow === 'across'
-    ? [ left, onGrid(Math.max(...own.map((one) => one.y + one.h)) + between) ]
-    : [ onGrid(Math.max(...own.map((one) => one.x + one.w)) + gap), top ];
+  const isFree = ([ x, y ]: Pair) =>
+    own.every(
+      (one) =>
+        x >= one.x + one.w + gap ||
+        x + w + gap <= one.x ||
+        y >= one.y + one.h + between ||
+        y + h + between <= one.y,
+    );
+  const order = rows.flat().join();
+  const isReadLast = ([ x, y ]: Pair) =>
+    readOrder([ ...own, { h, id: '', isSection, w, x, y }])
+      .rows.flat()
+      .join() === `${ order },`;
+  // with no edge round it a drawing ends only where its rows, or its columns, are to
+  const hasRoom = ([ x, y ]: Pair) =>
+    (x + w <= right || (!tight && flow === 'down')) &&
+    (y + h <= bottom || (!tight && flow === 'across'));
+  const others = tight
+    ? (inside.get(tight.in) ?? []).filter(([ id ]) => id !== section)
+    : [];
+  const isOverOther = ([ x, y ]: Pair) => {
+    const [ ox = 0, oy = 0 ] = tight?.at ?? [];
+
+    return others.some(
+      ([ , { at, size }]) =>
+        ox + x < at[ 0 ] + size[ 0 ] &&
+        at[ 0 ] < ox + x + w &&
+        oy + y < at[ 1 ] + size[ 1 ] &&
+        at[ 1 ] < oy + y + h,
+    );
+  };
+  const middles = [ middleRow, middleColumn ];
+  const isRow = flow === 'across';
+  const inTurn = isRow
+    ? [ beside, newRow, newColumn, ...middles ]
+    : [ under, newColumn, newRow, ...middles ];
+  // out of its section it goes down sooner than it makes a row longer
+  const outTurn = isRow ? [ newRow, beside, newColumn, ...middles ] : inTurn;
+  const isGood = (spot: Pair) => isFree(spot) && isReadLast(spot);
+  /** in line with one that is there, right after it, or between the two, where it makes no column: first the ones that make the drawing the least larger */
+  const inLine = () => {
+    const near = own.slice(-MANY_LINES);
+    const across = new Set(
+      near.flatMap(({ w: long, x }) =>
+        [ 0, (long + gap) / 2, long + gap ].map((step) => onGrid(x + step)),
+      ),
+    );
+    const down = new Set(
+      near.flatMap(({ h: long, y }) =>
+        [ 0, (long + between) / 2, long + between ].map((step) =>
+          onGrid(y + step),
+        ),
+      ),
+    );
+    const reach = ([ x, y ]: Pair) =>
+      Math.max(wide, x + w) + Math.max(high, y + h);
+
+    return [ ...across ]
+      .flatMap((x) => [ ...down ].map((y): Pair => [ x, y ]))
+      .toSorted((one, other) => reach(one) - reach(other));
+  };
+
+  return (
+    inTurn.find((spot) => hasRoom(spot) && isGood(spot)) ??
+    outTurn.find((spot) => !isOverOther(spot) && isGood(spot)) ??
+    outTurn.find(isGood) ??
+    inLine().find(isGood) ??
+    (isRow ? newRow : newColumn)
+  );
 };
 
 export const tooLong = (name: string, kind: string, lines: number) =>
@@ -258,7 +421,7 @@ export const tooLong = (name: string, kind: string, lines: number) =>
 
 /** what sits in each section, and in none */
 const insides = (parts: Parts) => {
-  const inside = new Map<string | undefined, Named[]>();
+  const inside: Inside = new Map();
 
   for (const [ id, part ] of parts) {
     if (!isPlaced(part)) continue;
@@ -282,5 +445,8 @@ export const spotOf = ([ id, { at, size }]: Named) => ({
 
 type Named = readonly [id: string, part: Placed];
 type Parts = ReadonlyMap<string, CanvasPart>;
+type Inside = Map<string | undefined, Named[]>;
+/** what is new in a section, by the section: its places say nothing yet */
+type Added = ReadonlyMap<string, Order>;
 
 export type Tidied = { canvas: Parts } | { refused: string };
