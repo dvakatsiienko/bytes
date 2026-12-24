@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { endPlace } from './arrow-end.ts';
 import type { CanvasComments } from './comments.ts';
 
 /** a canvas: parts with an id each, drawn from one file in a repo */
@@ -48,11 +49,14 @@ const placed = {
 /** every field a part may have; one that is not here makes the file broken, so a slip is named and never dropped */
 export const partShapes = {
   arrow: z.strictObject({
-    from: partId,
+    from:   partId,
+    /** where on that part a hand or an agent put the end; none leaves it to the layout */
+    fromAt: endPlace.optional(),
     /** none is one-way */
-    line: z.enum([ 'dashed', 'plain', 'two-way' ]).optional(),
-    text: words.optional(),
-    to:   partId,
+    line:   z.enum([ 'dashed', 'plain', 'two-way' ]).optional(),
+    text:   words.optional(),
+    to:     partId,
+    toAt:   endPlace.optional(),
   }),
   board: z.strictObject({
     ...placed,

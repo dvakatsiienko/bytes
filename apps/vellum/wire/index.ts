@@ -1,4 +1,13 @@
 export {
+  EDGES,
+  endWord,
+  isEndPlace,
+  noPlace,
+  readEndWord,
+  readPlace,
+} from './arrow-end.ts';
+export type { Edge, EndPlace } from './arrow-end.ts';
+export {
   afterPress,
   askStandOf,
   goesWithSend,

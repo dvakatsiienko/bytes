@@ -197,7 +197,7 @@ it('gives back the last delete, once, also after a restart', async () => {
 it.each([
   [ 'broken', '{ "b1": <<<<<<<', 'broken' ],
   [ 'empty', '', 'empty' ],
-  [ 'newer', '{ "version": 3 }', 'version 3' ],
+  [ 'newer', '{ "version": 4 }', 'version 4' ],
   [ 'of other bytes', Buffer.from([ 0x7b, 0xff, 0x7d ]), 'utf-8' ],
 ])(
   'writes no byte into a file that is %s, and says so',
@@ -270,9 +270,9 @@ it('does an edit that a broken file stopped in the middle once, when it is sent 
 it('draws a newer file as far as it can be read, and not what was there before', async () => {
   write(box('b1'));
   await open().read();
-  writeFileSync(file, `{ ${ box('b2') } "later": 1, "version": 3 }`);
+  writeFileSync(file, `{ ${ box('b2') } "later": 1, "version": 4 }`);
   expect((await open().read()).isLast).toBe(true);
-  writeFileSync(file, `{ ${ box('b2') } "version": 3 }`);
+  writeFileSync(file, `{ ${ box('b2') } "version": 4 }`);
   const { drawn, isLast } = await open().read();
   expect([[ ...(drawn?.keys() ?? []) ], isLast ]).toEqual([[ 'b2' ], false ]);
 });

@@ -457,7 +457,7 @@ it('knows which parts his hand put where they stand', async () => {
   const good = now();
   writeFileSync(
     file,
-    good.replace('[80,80]', '[84,80]').replace('"version": 2', '"version": 3'),
+    good.replace('[80,80]', '[84,80]').replace('"version": 2', '"version": 4'),
   );
   expect(await placed()).toEqual([]);
   writeFileSync(file, good);
@@ -981,6 +981,30 @@ it('lets a writer move a part again and again once it has seen where a hand put 
   };
   await moves('b3', '[40,60]');
   await moves('b2', '[600,0]');
+});
+
+it('lets no agent move an end of an arrow that dima moved meanwhile, by its place alone too', async () => {
+  const seen = mark('a1');
+  await by('dima', { does: 'change', part: 'a1', set: { toAt: 'left 30' } });
+  const end = (set: { from?: string; to?: string }): Asked => ({
+    does: 'change',
+    part: 'a1',
+    saw:  seen.saw,
+    set,
+  });
+  expect(await by('clio', end({ to: 'b3' }))).toMatchObject({
+    is:  'refused',
+    why: expect.stringMatching(
+      /^a1 was changed since, by dima\. now it is a1~\w+ b1 → b2\.left30/u,
+    ) as string,
+  });
+  // the other end is nobody's, and his place stands
+  expect(await by('clio', end({ from: 's2' }))).toMatchObject({ is: 'saved' });
+  expect(canvas().get('a1')).toMatchObject({
+    from: 's2',
+    to:   'b2',
+    toAt: 'left 30',
+  });
 });
 
 describe('what dima drew, for the agent he calls', () => {

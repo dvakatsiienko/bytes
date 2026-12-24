@@ -263,6 +263,10 @@ _Avoid_: group, frame, container
 One change to a canvas by one command, with an id of its own, so it lands once however often it is sent.
 _Avoid_: press (that is dima's), operation
 
+**Place of an end**:
+Where on its part an arrow ends: a side and how far along it, `right 25`, or the `centre`. An end with none is picked by the layout, anew each time.
+_Avoid_: anchor, port, connection point
+
 **Loose arrow**:
 An arrow with an end that is not there. It stays in the file and is named, not drawn.
 _Avoid_: broken arrow, orphan

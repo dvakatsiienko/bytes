@@ -340,6 +340,12 @@
   - and an `add` with no place finds a free spot, after all that sit there: parts added one by one, or by a `dig` into a section, read in the order they came; it may stick out of a full section, but not over a neighbour while there is another way, and never out at its left or top
   - and a `dig` into one section of a level leaves the rows of the others, unless the rows as the agent wrote them need the room
   - and a part given a place is pinned; the list says «placed by dima» on each one his hand put where it stands
+- ✅ an agent says where on a part an arrow ends
+  - when it writes `b1.right25 -> b2.top` in a parts file, or those two words in `add arrow`, `--from` or `--to`
+  - then the file holds the side and how far along it, in percent from the left or the top, `centre` for the true middle, and each printed line says a place only where one is given
+  - and it stands through other words, a move, a tidy and a dig that says the arrow again; an end on another part leaves it behind, and `free a3` gives both ends back to the layout
+  - and a place that is none, `b1.middle` or `b1.right140`, is refused by its line with the words that work, and an end dima moved meanwhile as «changed since»
+  - and a drawing with no such place keeps its file byte for byte; an older vellum says of one with a place that it is newer, and never writes it
 - ✅ nobody goes over what they did not see
   - given two agents that printed the drawing, each id with its mark, `b4~k3f9`, which stands for the part as it was then
   - when one rewords it and the other sends its own words with the mark it has, `change b4~k3f9 …`

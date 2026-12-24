@@ -441,13 +441,18 @@ const seenArrows = (parts: Parts, seen: Parts) => {
     if (one && (isLed || one.isLed)) {
       one.ids.push(id);
       one.isLed = true;
-      if (one.arrow.line !== part.line) {
-        const { line: _line, ...rest } = one.arrow;
-        one.arrow = rest;
-      }
+      const { fromAt, line, toAt, ...rest } = one.arrow;
+      const its = ledTo(part, from, to);
+      // where they run otherwise the one drawn for all says nothing of it
+      one.arrow = {
+        ...rest,
+        ...(fromAt && fromAt === its.fromAt ? { fromAt } : {}),
+        ...(line && line === its.line ? { line } : {}),
+        ...(toAt && toAt === its.toAt ? { toAt } : {}),
+      };
     } else
       alike.set(one ? `${ key } ${ id }` : key, {
-        arrow: isLed ? { ...part, from, to } : part,
+        arrow: isLed ? ledTo(part, from, to) : part,
         ids:   [ id ],
         isLed,
       });
@@ -478,6 +483,19 @@ const seenArrows = (parts: Parts, seen: Parts) => {
         ? (headOf.get(id) ?? endOf(part.from))
         : endOf(id);
     },
+  };
+};
+
+/** an arrow to a part in a closed level ends on that one as the layout likes: its own place is for when the level is open */
+const ledTo = (part: Arrow, from: string, to: string): Arrow => {
+  const { fromAt, toAt, ...rest } = part;
+
+  return {
+    ...rest,
+    from,
+    to,
+    ...(fromAt && from === part.from ? { fromAt } : {}),
+    ...(toAt && to === part.to ? { toAt } : {}),
   };
 };
 

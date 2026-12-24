@@ -1,5 +1,5 @@
 import { isArrow, isLevel, isPlaced, kindOf } from '../wire/index.ts';
-import type { CanvasPart } from '../wire/index.ts';
+import type { Arrow, CanvasPart } from '../wire/index.ts';
 import { inBestGaps } from './best-gaps.ts';
 import { sayFault } from './check.ts';
 import type { Fault } from './check.ts';
@@ -129,7 +129,14 @@ export const digParts = (
         isArrow(part) && part.from === arrow.from && part.to === arrow.to,
     );
     const [ old ] = same < 0 ? [] : ran.splice(same, 1);
-    next.set(old?.[ 0 ] ?? id, arrow);
+
+    // its ends stay where they were put, unless the file says otherwise
+    const { fromAt, toAt } = (old?.[ 1 ] ?? {}) as Partial<Arrow>;
+    next.set(old?.[ 0 ] ?? id, {
+      ...(fromAt ? { fromAt } : {}),
+      ...(toAt ? { toAt } : {}),
+      ...arrow,
+    });
   }
 
   const fresh = without(group, own);

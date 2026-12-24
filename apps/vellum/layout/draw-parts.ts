@@ -107,20 +107,24 @@ export const numbered = (
   if (wrong.length > 0) return { refused: wrong.join('\n') };
   const names = new Map([ ...ids ].map(([ name, id ]) => [ id, name ]));
   const abouts = new Map(file.abouts.map(({ name, text }) => [ name, text ]));
-  const arrows = file.arrows.map(({ from, line, text: words, to }) => {
-    const id = idFor('arrow');
-    names.set(id, `the arrow from ${ from } to ${ to }`);
+  const arrows = file.arrows.map(
+    ({ from, fromAt, line, text: words, to, toAt }) => {
+      const id = idFor('arrow');
+      names.set(id, `the arrow from ${ from } to ${ to }`);
 
-    return [
-      id,
-      {
-        from: ids.get(from) ?? from,
-        to:   ids.get(to) ?? to,
-        ...(line ? { line } : {}),
-        ...(words ? { text: words } : {}),
-      },
-    ] as const;
-  });
+      return [
+        id,
+        {
+          from: ids.get(from) ?? from,
+          to:   ids.get(to) ?? to,
+          ...(fromAt ? { fromAt } : {}),
+          ...(toAt ? { toAt } : {}),
+          ...(line ? { line } : {}),
+          ...(words ? { text: words } : {}),
+        },
+      ] as const;
+    },
+  );
 
   return {
     arrows,
