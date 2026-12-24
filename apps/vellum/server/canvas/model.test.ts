@@ -1,12 +1,14 @@
 import { expect, it } from 'vitest';
 
-import { faultsOf, rectsOf } from '../../layout/index.ts';
-import type { CanvasEdit, CanvasPart as Part } from '../../wire/index.ts';
+import { applyEdit, applyUndo, faultsOf, rectsOf } from '../../layout/index.ts';
+import type { Change } from '../../layout/index.ts';
+import type {
+  Canvas,
+  CanvasEdit,
+  CanvasPart as Part,
+} from '../../wire/index.ts';
 import { placeOf } from '../../wire/index.ts';
 import { readCanvas, textOf } from './canvas-file.ts';
-import type { Canvas } from './canvas-file.ts';
-import { applyEdit, applyUndo } from './edit.ts';
-import type { Change } from './edit.ts';
 
 type Asked = CanvasEdit extends infer E
   ? E extends { does: 'undo' }

@@ -4,6 +4,15 @@ export { faultsOf, sayFault } from './check.ts';
 export { digParts } from './dig-parts.ts';
 export { drawParts } from './draw-parts.ts';
 export {
+  applyEdit,
+  applyUndo,
+  drawingOf,
+  highestOf,
+  isIn,
+  looseArrows,
+} from './edit.ts';
+export type { Applied, Change, Highest } from './edit.ts';
+export {
   besideGrown,
   crowdsSeen,
   faultsSeen,

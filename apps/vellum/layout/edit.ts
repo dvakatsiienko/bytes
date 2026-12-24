@@ -1,35 +1,30 @@
 import {
-  besideGrown,
-  closedSize,
-  crowdsSeen,
-  digParts,
-  openSize,
-  sayFault,
-  sizeFor,
-  spotFor,
-  tidyParts,
-  titleSize,
-  tooLong,
-} from '../../layout/index.ts';
-import type { Shapes } from '../../layout/index.ts';
-import {
   isArrow,
   isLevel,
   isPlaced,
+  jsonOf,
   kindOf,
+  letterOf,
+  numberOf,
   partId,
   partShapes,
   placeOf,
-} from '../../wire/index.ts';
+  slipOf,
+} from '../wire/index.ts';
 import type {
+  Canvas,
   CanvasEdit,
   Dug,
   Kind,
   CanvasPart as Part,
   Placed,
-} from '../../wire/index.ts';
-import { jsonOf, letterOf, numberOf, slipOf } from './canvas-file.ts';
-import type { Canvas } from './canvas-file.ts';
+} from '../wire/index.ts';
+import { sayFault } from './check.ts';
+import { digParts } from './dig-parts.ts';
+import { besideGrown, crowdsSeen, openSize } from './levels.ts';
+import { closedSize, sizeFor, titleSize } from './part-size.ts';
+import type { Shapes } from './part-size.ts';
+import { spotFor, tidyParts, tooLong } from './tidy.ts';
 
 /**
  * One edit on a canvas as plain functions: what it makes of the parts, with each

@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { z } from 'zod';
 
+import { highestOf } from '../../layout/index.ts';
+import type { Change, Highest } from '../../layout/index.ts';
 import {
   canvasEdit,
   canvasPart,
@@ -10,11 +12,8 @@ import {
   KINDS,
   partId,
 } from '../../wire/index.ts';
-import type { CanvasEdit, Dug } from '../../wire/index.ts';
+import type { Canvas, CanvasEdit, Dug } from '../../wire/index.ts';
 import { appendLines, parseLines } from '../lines/index.ts';
-import type { Canvas } from './canvas-file.ts';
-import { highestOf } from './edit.ts';
-import type { Change, Highest } from './edit.ts';
 
 /**
  * The edits of one canvas, in the order they were asked for: a line before an

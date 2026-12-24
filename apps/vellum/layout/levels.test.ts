@@ -1,12 +1,12 @@
 import { expect, it } from 'vitest';
 
 import { textOf } from '../server/canvas/canvas-file.ts';
-import { applyEdit, applyUndo } from '../server/canvas/edit.ts';
 import { isPlaced } from '../wire/index.ts';
 import type { CanvasEdit, CanvasPart } from '../wire/index.ts';
 import { rectsOf } from './arrows.ts';
 import { faultsOf } from './check.ts';
 import { drawParts } from './draw-parts.ts';
+import { applyEdit, applyUndo } from './edit.ts';
 import { faultsSeen, seenWith } from './levels.ts';
 import { readOrder } from './reading-order.ts';
 import { spotOf } from './tidy.ts';

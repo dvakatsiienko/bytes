@@ -3,15 +3,27 @@ import { mkdir, readFile, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
-import { boardsNamedIn } from '../../layout/index.ts';
-import type { Shapes } from '../../layout/index.ts';
-import { kindOf } from '../../wire/index.ts';
-import type { CanvasEdit, CanvasPart, Landed } from '../../wire/index.ts';
+import {
+  applyEdit,
+  applyUndo,
+  boardsNamedIn,
+  drawingOf,
+  isIn,
+  looseArrows,
+} from '../../layout/index.ts';
+import type { Highest, Shapes } from '../../layout/index.ts';
+import { kindOf, numberOf } from '../../wire/index.ts';
+import type {
+  Canvas,
+  CanvasEdit,
+  CanvasPart,
+  Landed,
+} from '../../wire/index.ts';
 import { InputError } from '../errors.ts';
 import { createTurns } from '../turns.ts';
 import { besideOf, swapIf } from '../write-whole.ts';
-import { numberOf, readCanvas, textOf } from './canvas-file.ts';
-import type { Canvas, CanvasRead } from './canvas-file.ts';
+import { readCanvas, textOf } from './canvas-file.ts';
+import type { CanvasRead } from './canvas-file.ts';
 import {
   givenBut,
   logDone,
@@ -22,8 +34,6 @@ import {
   undoableFor,
 } from './edit-log.ts';
 import type { EditLog, NewEdit } from './edit-log.ts';
-import { applyEdit, applyUndo, drawingOf, isIn, looseArrows } from './edit.ts';
-import type { Highest } from './edit.ts';
 import { createVersions } from './versions.ts';
 
 /**

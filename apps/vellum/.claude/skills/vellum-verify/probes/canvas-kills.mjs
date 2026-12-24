@@ -19,9 +19,9 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { applyEdit } from '../../../../layout/index.ts';
 import { readCanvas, textOf } from '../../../../server/canvas/canvas-file.ts';
 import { createCanvasStore } from '../../../../server/canvas/canvas-store.ts';
-import { applyEdit } from '../../../../server/canvas/edit.ts';
 
 const POINTS = [
   'before the log',

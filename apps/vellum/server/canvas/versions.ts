@@ -1,11 +1,12 @@
 import { mkdir, readdir, readFile, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { highestOf } from '../../layout/index.ts';
+import type { Highest } from '../../layout/index.ts';
+import { letterOf } from '../../wire/index.ts';
 import type { Kind } from '../../wire/index.ts';
 import { writeWhole } from '../write-whole.ts';
-import { letterOf, readCanvas } from './canvas-file.ts';
-import { highestOf } from './edit.ts';
-import type { Highest } from './edit.ts';
+import { readCanvas } from './canvas-file.ts';
 
 /**
  * The drawings git or a hand took the place of. `last` is what the file held

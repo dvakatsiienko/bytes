@@ -114,6 +114,8 @@ export type {
   SendInput,
 } from './messages.ts';
 export { oneLine } from './one-line.ts';
+export { jsonOf, letterOf, numberOf, slipOf } from './part-text.ts';
+export type { Canvas } from './part-text.ts';
 export {
   kindOfPicture,
   kindOfType,
