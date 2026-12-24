@@ -378,7 +378,7 @@ const nameOf = (signs: Signs) => signs.label || short(signs.text) || signs.kind;
 
 const textOf = (element: Part | null) => squash(element?.text ?? '');
 /** «3», «fish» and «live» in one box are three words, not «3fishlive» */
-const spokenOf = (element: Part): string => {
+export const spokenOf = (element: Part): string => {
   const pieces: string[] = [];
   let from = 0;
 

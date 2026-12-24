@@ -677,6 +677,7 @@
   - then each such tag has one, no two in a file share one, nothing else in the file changed, and the command names the boards to read again
   - given a board a script wrote anew, all its numbers gone
   - then each goes back where the element surely is, by the last round's copy, and never onto another one; the rest get new ones
+  - and one that stands where it stood with other words, at least half of the old ones among them, has its number back too, in one block written anew as well: its comment says «it said ‹the old words› then». a known limit: a row put in the very place of a deleted one with half its words gets that one's comment, and says so
   - given a block copied with its numbers
   - then the one that reads as it did last round keeps them and the other gets its own; when nobody can tell the two apart, both get new ones
   - given the designer saves a board in that very moment

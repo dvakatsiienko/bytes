@@ -3,6 +3,7 @@ import { randomInt } from 'node:crypto';
 import { findBySigns, NUMBER, signAddressOf } from '../../wire/index.ts';
 import { readMarkup } from './markup.ts';
 import type { Markup, Tag } from './markup.ts';
+import { withReworded } from './put-back-reworded.ts';
 import { pairUp } from './put-back.ts';
 
 /**
@@ -17,10 +18,11 @@ export const numberBoard = (html: string, before?: string): string => {
     last?.tags.flatMap(({ number }) => number?.value ?? []),
   );
   const hasNone = now.tags.every(({ number }) => !isNumber(number?.value));
-  const wanted =
+  const placed =
     hasNone && last && before !== undefined
       ? putBack(html, now, before, last)
       : settleTwins(now, last);
+  const wanted = last ? withReworded(last, now, placed) : placed;
   const used = new Set([ ...known, ...wanted.values() ]);
   let text = html;
 
