@@ -20,6 +20,7 @@ const DRAWN: Canvas = new Map<string, CanvasPart>([
   [ 'b2', { at: [ 60, 80 ], in: 's1', size: [ 120, 52 ], text: 'a list' }],
   [ 's2', { at: [ 200, 160 ], in: 's1', size: [ 160, 100 ], text: 'in' }],
   [ 'b3', { at: [ 16, 60 ], in: 's2', size: [ 40, 40 ], text: '' }],
+  [ 'b4', { at: [ 1600, 600 ], size: [ 120, 52 ], text: 'one' }],
   [ 's3', { at: [ 1600, 400 ], size: [ 200, 100 ], text: 'a long title' }],
   [ 'a1', { from: 'b1', to: 'b2' }],
 ]);
@@ -119,6 +120,8 @@ it('says what it stops at', () => {
   // its page takes whole steps
   expect(stopOf('d1', 'n', [ 320, 203 ])).toBeUndefined();
   expect(stopOf('s3', 'e', [ 20, 100 ])).toBe('title');
+  // one line needs no more than the least there is
+  expect(stopOf('b4', 's', [ 120, 10 ])).toBe('words');
   expect(stopOf('s1', 'e', [ 200, 300 ])).toBe('inside');
   expect(stopOf('s1', 'nw', [ 390, 290 ])).toBeUndefined();
   expect(stopOf('s2', 's', [ 160, 20 ])).toBe('inside');

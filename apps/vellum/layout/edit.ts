@@ -47,14 +47,17 @@ export const applyEdit = (
   // he may fill a level as far as he likes, and is told
   if ('refused' in made || edit.by === DIMA || !made.part) return made;
   const part = made.canvas.get(made.part);
-  const level =
+  const isMade =
+    edit.does === 'change' && isLevel(part) && !isLevel(canvas.get(made.part));
+  const into =
     (edit.does === 'add' || edit.does === 'move') && isPlaced(part)
       ? part.in
       : undefined;
-  if (level === undefined || !isLevel(canvas.get(level))) return made;
+  const level = isMade ? made.part : into;
+  if (level === undefined || !isLevel(made.canvas.get(level))) return made;
   const count = heldIn(made.canvas, level);
 
-  return count > MOST_PARTS && count > heldIn(canvas, level)
+  return count > MOST_PARTS && (isMade || count > heldIn(canvas, level))
     ? refused(sayMost(level, count))
     : made;
 };

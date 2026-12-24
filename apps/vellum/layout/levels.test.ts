@@ -327,6 +327,28 @@ it('refuses the tenth part of a level by name, and swaps one for one in one edit
       expect(
         applyEdit(full, { ...edit, by, id: 'ten' } as NewWork, highest),
       ).toMatchObject(is);
+  // nor is a section that holds ten made a level
+  const ten = applyEdit(
+    full,
+    { by: 'dima', does: 'move', id: 'x', in: 's1', part: 'b1' },
+    highest,
+  );
+  if ('refused' in ten) throw new Error(ten.refused);
+  const open = applyEdit(
+    ten.canvas,
+    { does: 'change', id: 'y', part: 's1', set: { level: null } } as NewWork,
+    highest,
+  );
+  if ('refused' in open) throw new Error(open.refused);
+  expect(
+    applyEdit(
+      open.canvas,
+      { by: 'clio', does: 'change', id: 'z', part: 's1', set: { level: true } },
+      highest,
+    ),
+  ).toMatchObject({
+    refused: expect.stringContaining('would hold 10') as string,
+  });
   // one that is in there already moves as it did
   expect(
     applyEdit(

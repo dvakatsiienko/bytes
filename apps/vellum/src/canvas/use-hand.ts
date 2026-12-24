@@ -190,14 +190,29 @@ export const useHand = (given: Given) => {
         hand?.side?.includes('s'),
       ];
       // where it stopped the way back begins at once
-      const corner = cornerOf(held?.rect ?? rect, 'se');
-      waysRef.current = [ ...waysRef.current.filter((one) => one !== way), way ];
-      setHand({
-        corner: { x: corner.x + x, y: corner.y + y },
+      const now = held?.rect ?? rect;
+      const corner = cornerOf(now, 'se');
+      const handBy = (far: number): Hand => ({
+        corner: { x: corner.x + x * far, y: corner.y + y * far },
         drawing,
         id,
         side:   y === 0 ? (down ? 'se' : 'e') : along ? 'se' : 's',
       });
+      const isStep = (one: Hand) => {
+        const put = heldNow(one);
+
+        return (
+          put?.resize?.stop !== undefined ||
+          put?.rect.w !== now.w ||
+          put.rect.h !== now.h
+        );
+      };
+      let far = 1;
+
+      // a part that is drawn larger, or keeps the shape of a tall page, takes no step as small as the grid's
+      while (far < MOST_STEPS && !isStep(handBy(far))) far *= 2;
+      waysRef.current = [ ...waysRef.current.filter((one) => one !== way), way ];
+      setHand(handBy(far));
     },
   };
 };
@@ -216,6 +231,7 @@ const STEPS: Record<Way, readonly [number, number]> = {
 };
 /** in steps of the grid */
 const FARTHEST = 1024;
+const MOST_STEPS = 64;
 /** a mouse that moved less than this, in screen px, only shook */
 export const SLOP = 4;
 const pointOf = (event: PointerEvent): Point => ({

@@ -20,14 +20,22 @@ export const openHandRoom = async (port, name, draw = DRAW) => {
 
   for (const dir of [ 'frame', 'jobs/own/replies', 'jobs/own/takes' ])
     mkdirSync(join(root, dir), { recursive: true });
-  writeFileSync(
-    join(takes, 'a.dc.html'),
-    '<!doctype html><html><body style="margin:0;height:900px">a</body></html>',
-  );
+
+  for (const [ board, high ] of [
+    [ 'a', 900 ],
+    [ 'tall', 844 ],
+  ])
+    writeFileSync(
+      join(takes, `${ board }.dc.html`),
+      `<!doctype html><html><body style="margin:0;height:${ high }px">a</body></html>`,
+    );
   writeFileSync(
     join(takes, 'canvas.json'),
     JSON.stringify({
-      boards: { 'a.dc.html': { h: 900, title: 'a', w: 1440, x: 0, y: 0 } },
+      boards: {
+        'a.dc.html':    { h: 900, title: 'a', w: 1440, x: 0, y: 0 },
+        'tall.dc.html': { h: 844, title: 'tall', w: 390, x: 1500, y: 0 },
+      },
     }),
   );
   writeFileSync(

@@ -249,6 +249,30 @@ try {
       );
     }
 
+    // each step of a tall page is higher than the grid
+    {
+      const { part: one } = await edit({
+        does: 'add',
+        kind: 'board',
+        part: { at: [ 1400, 0 ], board: 'own/tall.dc.html', text: 'tall' },
+      });
+      await open(`/${ one }`);
+      const sizes = [ (await filed())[ one ].size ];
+
+      for (const way of [ 'ArrowUp', 'ArrowUp', 'ArrowDown' ]) {
+        await tap(way, ALT + SHIFT);
+        await settled();
+        sizes.push((await filed())[ one ].size);
+      }
+      const high = sizes.map((size) => size[ 1 ]);
+      check(
+        'by keys a tall design board gets lower with each press, and higher again',
+        high[ 1 ] < high[ 0 ] && high[ 2 ] < high[ 1 ] && high[ 3 ] > high[ 2 ],
+        sizes,
+      );
+      await edit({ does: 'delete', part: one });
+    }
+
     // ⇧ in a drag
     {
       const one = ids[ 'a box' ];

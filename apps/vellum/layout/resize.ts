@@ -31,7 +31,14 @@ export const resizeTo = (
         ? boardTo(given, shapes.get(part.board))
         : wordsTo(id, given);
 
-  return { ...edgesOf(part, side, size), stop };
+  // by his hand it stops there, though a line of words needs no more than the least
+  const isLeast =
+    part.text !== '' && ((isAlong && wide < LEAST) || (isDown && high < LEAST));
+
+  return {
+    ...edgesOf(part, side, size),
+    stop: stop ?? (isLeast ? 'words' : undefined),
+  };
 };
 
 /** the sides he does not hold stay */

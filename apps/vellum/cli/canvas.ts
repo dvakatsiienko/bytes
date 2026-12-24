@@ -102,7 +102,8 @@ export const canvasUsage = `  ${ CANVAS }                           the drawings
                                    an edit prints one line with the part's id and the edit's own. what reads
                                    badly now stands behind it, like «a1 runs behind b4»: move a part. «unknown» means the
                                    server went away under it: the same command with --edit <id> is safe to run again.
-                                   «not now», exit 4: its file is gone or broken, a merge maybe, and nothing was saved`;
+                                   «not now», exit 4: nothing was saved, for its file is gone or broken, a merge maybe, or dima
+                                   had the part in his hand all the time`;
 
 export const canvas = async (args: string[]) => {
   const { flags, words } = split(args);
