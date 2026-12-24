@@ -333,6 +333,12 @@ it('says what its element said then while it says something else, and nothing of
     saidThen: 'Delete the row',
     saysNow:  'Copy the row',
   });
+  // or none any more
+  board('<main><p>one two</p><button data-vellum="n1">x</button></main>');
+  expect((await readJob(job)).comments[ 1 ]).toMatchObject({
+    saidThen: 'Delete the row',
+    saysNow:  '',
+  });
 });
 
 it('never gives a number again, also when its line is broken, and says which line', async () => {

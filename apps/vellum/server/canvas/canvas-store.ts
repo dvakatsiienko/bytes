@@ -527,8 +527,39 @@ export const createCanvasStore = ({
           between,
         );
       }),
+    /** what this log says of a drawing since it came by this name: the parts that edits made, and how far each corner had gone by then */
+    sinceCame: ({ canvas, seenAt, sign }: Came) =>
+      inTurn(async () => {
+        const { edits, past } = await readEdits(log);
+        const known = past.findLast(({ now }) => now === sign);
+        const came =
+          known ??
+          // a hand changed it on its way
+          past.find(({ at }) => Date.parse(at) > seenAt);
+        const since = came?.seq ?? -1;
+        const before = [ ...edits ].filter(([ , { seq }]) => seq <= since);
+        const madeBy = (isOne: (seq: number) => boolean) =>
+          new Set(
+            [ ...edits.values() ].flatMap(({ changes, is, seq, undoes }) =>
+              is === 'done' && isOne(seq) && undoes === undefined
+                ? changes.flatMap((change) =>
+                    change.before ? [] : [ change.id ],
+                  )
+                : [],
+            ),
+          );
+
+        return {
+          cornersThen: cornersIn(canvas, { edits: new Map(before) }),
+          made:        madeBy((seq) => seq > since),
+          // that line may be of a hand that changed it here, long after it came
+          unsure:      madeBy((seq) => !known && seq <= since),
+        };
+      }),
+    /** no number up to these is given here */
+    keepAbove: (above: Highest) => inTurn(() => versions.keepAbove(above)),
     /** puts a kept drawing into the file; what stood there is kept, so this can be taken back too */
-    giveBack: (name: string): Promise<GivenBack> =>
+    giveBack:  (name: string): Promise<GivenBack> =>
       inTurn(async () => {
         const read = await look();
         if (read.is === 'newer' || read.is === 'link')
@@ -760,6 +791,13 @@ interface Place {
   onStep?:  ((step: Step) => Promise<void> | void) | undefined;
   /** how large the page of a design board is; the store knows no job */
   shapeOf?: ShapeOf;
+}
+
+/** a drawing as it was last under another name */
+interface Came {
+  canvas: Canvas;
+  seenAt: number;
+  sign:   string;
 }
 
 export type Looked =

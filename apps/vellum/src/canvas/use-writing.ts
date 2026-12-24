@@ -11,6 +11,7 @@ import {
   takeLeftDraft,
   usePartDrafts,
 } from '@/canvas/part-drafts.ts';
+import { isPressed } from '@/outbox';
 
 /** the one line of words this window has open in a part of this drawing; one a closed or a reloaded page left is opened again */
 export const useWriting = (home: string, canWrite: boolean) => {
@@ -53,15 +54,15 @@ export const useWriting = (home: string, canWrite: boolean) => {
           ? `${ home }/part/${ what.to.part }`
           : `${ home }/new/${ from?.id ?? key }`;
       // words he typed there meanwhile are first
-      if (from && partDraftOf(name)) return false;
+      if (from && isTyped(name)) return false;
       if (what.to.is !== 'old' && !from) void holdPartDraft(name);
       else if (!(await holdPartDraft(name))) return false;
-      if (from && (partDraftOf(name) || !from.isThere())) {
+      if (from && (isTyped(name) || !from.isThere())) {
         letGoOfPartDraft(name);
 
         return false;
       }
-      if (!partDraftOf(name)) keepPartDraft(name, { ...what, home, key });
+      if (!isTyped(name)) keepPartDraft(name, { ...what, home, key });
       if (from) {
         from.letGo();
         // a full localStorage has room for them now
@@ -76,12 +77,15 @@ export const useWriting = (home: string, canWrite: boolean) => {
       if (line !== undefined && now) keepPartDraft(line, { ...now, ...next });
     },
     draft,
-    /** its words are an edit by now, or he let them go */
+    /** its words are an edit by now, or he let them go; one the browser has no room for keeps them here till it is `kept` */
     end: () => {
       if (line === undefined) return;
-      dropPartDraft(line);
-      letGoOfPartDraft(line);
+      if (!partDraftOf(line) || isTyped(line)) drop(line);
       setLine(undefined);
+    },
+    /** what to do once the edit with these words has its place */
+    kept: (key: string) => () => {
+      if (line !== undefined && partDraftOf(line)?.key === key) drop(line);
     },
     line,
     /** the draft as it is this moment, in whichever render he left it */
@@ -89,6 +93,16 @@ export const useWriting = (home: string, canWrite: boolean) => {
     /** what it stands on: the levels round it stay open meanwhile */
     spot: draft && spotOf(draft),
   };
+};
+/** words no edit has yet */
+const isTyped = (name: string) => {
+  const draft = partDraftOf(name);
+
+  return draft !== undefined && !isPressed(draft.key);
+};
+const drop = (name: string) => {
+  dropPartDraft(name);
+  letGoOfPartDraft(name);
 };
 export type Writing = ReturnType<typeof useWriting>;
 

@@ -458,7 +458,7 @@
   - and `esc`, a second button, a press the browser takes away, the drawing replaced or its section deleted under his hand put it back and write nothing; a window that loses the focus ends the drag where it stands
   - and its arrows are drawn in every frame, run straight to it meanwhile and find their way round the rest once he lets go, so a drawing of 2,000 parts, or a part with 200 arrows, moves at the screen's own speed, with an edit of an agent a second too
   - and a press that shook by less than 4 px picks and moves nothing; a finger moves the drawing and no part
-  - and let go of so that it covers other parts whole it stays there, and a line says which one it lies on, by its words or its kind, or how many; what it covers only in part, or lay on before, is not said
+  - and let go of so that it covers other parts whole it stays there, and a line says which one it lies on, by its words or its kind, or how many; one too small to be hidden by it is drawn over it, and the line says that it lies on it now, not inside it; what it covers only in part, or lay on before, is not said
   - and by keys `⌥` with an arrow moves the picked part by 4 px; held down it goes on and gets faster by the time he holds it, up to a speed he can stop at, near and far out alike, and the whole hold is one edit; `?` says «hold it»; beside an open level one press goes on to the next place that lasts
 - ✅ he draws a box, a circle, a section or a text
   - makes: one edit by dima a shape, pinned where he drew it in the drawing's file
@@ -493,6 +493,7 @@
   - and when an agent moves the part the line goes along; when it changed the words he sees them and says which stay; when the part is gone his words go into a new one, if he likes; when the section of a new shape is gone the shape lands on the desk where he sees it
   - given his words left the line while the server was away, or in the same second as an agent's edit of that part
   - then they never go over words he did not see, and none are lost: refused, they stand in their line again as soon as he writes nowhere else, he is asked the same as above, and what was refused for another reason says why, with «try again»; until then a line over the drawing says that they are kept
+  - and with no room in the browser for the edit they stay in their line’s draft too: the line over the drawing says to leave the page open, and a page closed all the same has them in the line again
 - ✅ he deletes a part, and takes back what he did
   - makes: one edit by dima a press
   - given a part picked, no comment open and no line being written
@@ -512,8 +513,8 @@
   - and a mark, `p` or «list» opens the list beside the drawing, with a job's own turns and keys; opened by its link or from the list a comment's place is framed, opened by its mark his zoom stays; `esc` or a press on the bare desk lets go of it
   - and a mark hides no words of an arrow while they are large enough to be read: it takes the nearest free spot, and never one on another part
   - and many comments on one part stand over that part, never over the one beside it; those with no room there are counted by one mark, «+6», which opens the first of them
-  - and when git moves the drawing's file to the other repo, the comments, the undos and the numbers once given come along by themselves; for one it renames, or that changed on the way, `vellum canvas <new>` and its `comments` say which drawing has comments and no file any more, and `canvas <new> join <old>` brings them; nothing is joined by a guess, and one with comments of its own keeps those, and is told of the older one all the same
-  - and what was done under the new name before the join can be taken back after it, and no number is given twice; a new canvas by a name whose drawing goes by another now is refused, with both names
+  - and when git moves the drawing's file to the other repo, the comments, the undos and the numbers once given come along by themselves; for one it renames, or that changed on the way, `vellum canvas <new>` and its `comments` say which drawing has comments and no file any more, and `canvas <new> join <old>` brings what was said, each mark where it stood; nothing is joined by a guess, and one with comments of its own keeps those, under their numbers
+  - and a join leaves both lists of edits alone: what was done under the new name can be taken back after it, what was done under the old one can't; a part whose number was given again reads as gone; a word said under the old name while the join runs waits, and is not lost. a known limit: when git puts another drawing under the old name, what was said there stays with that name; a new canvas by a name whose drawing goes by another now is refused, with both names
   - and one whose part or section was deleted stays in the list, marked «gone», with no mark on the drawing, until an undo brings it back
   - and words the server does not have open the list by themselves, are named there and land once it is back
   - and a comment on an empty spot holds to the part it stood nearest to in the same section: a move, a resize, a tidy or a dig takes it along at the same distance from that part's edge, and an agent reads which part that is; with that part deleted the mark stays where it was last, and he and any agent read that the drawing changed since and what is gone, until it is back

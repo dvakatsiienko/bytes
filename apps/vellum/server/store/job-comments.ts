@@ -15,6 +15,7 @@ import {
   addressOf,
   DESIGNER,
   DIMA,
+  hasWords,
   partsIn,
   signsOf,
   viewOf,
@@ -217,8 +218,10 @@ const withPlaces = (
     const { label } = signsOf(found.element);
     // a picture or a sign has a label for its words
     const isRelabelled =
-      ![ address.label, label ].includes('') &&
+      address.label !== '' &&
       label !== address.label &&
+      // its words tell it with no label too
+      (label !== '' || !hasWords(found.element)) &&
       !label.includes('{{');
     if (!saysAnother(found.element, address))
       return isRelabelled

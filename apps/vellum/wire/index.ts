@@ -33,6 +33,7 @@ export {
   addressOf,
   findBySigns,
   HALF,
+  hasWords,
   sharedWords,
   resolve,
   signAddressOf,

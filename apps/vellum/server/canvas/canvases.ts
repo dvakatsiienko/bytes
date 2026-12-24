@@ -10,19 +10,24 @@ import { openCanvasComments } from './canvas-comments.ts';
 import { readCanvas } from './canvas-file.ts';
 import { createCanvasStore, shapesOf } from './canvas-store.ts';
 import type { ShapeOf } from './canvas-store.ts';
+import { joinLines, namedIn } from './carry-comments.ts';
 import {
-  carryEdits,
   commentsIn,
-  commentsText,
+  copyPictures,
   drawnIn,
+  highestIn,
   isAkin,
   isSameDrawing,
   isStore,
   lastIn,
+  lastSeen,
+  linesIn,
   moveStore,
+  putAside,
   storesIn,
 } from './lost-stores.ts';
 import { lineOf } from './says.ts';
+import { createVersions } from './versions.ts';
 
 /**
  * The canvases of the repos, `<repo>/vellum/<name>.canvas.json`. A name is one
@@ -61,7 +66,10 @@ export const openCanvases = ({
   };
   const openAnew = async ({ path, repo }: Repo, name: string) => {
     const file = fileIn(path, name);
-    if (!isStore(dirOf(repo, name))) await takeMoved({ path, repo }, name);
+    if (!isStore(dirOf(repo, name))) {
+      await takeMoved({ path, repo }, name);
+      await skipGiven({ path, repo }, name);
+    }
     const store = createCanvasStore({
       dir:    dirOf(repo, name),
       file,
@@ -104,26 +112,17 @@ export const openCanvases = ({
   const letGo = async ({ path }: Repo, name: string) => {
     const file = fileIn(path, name);
     const canvas = await stores.get(file)?.catch(() => undefined);
-    if (canvas) await canvas.comments.view(await canvas.store.read());
+    await canvas?.comments.letGo();
+    // an edit on its way would make a new store there after this one is gone
+    await canvas?.store.read();
     stores.delete(file);
   };
   /** git took its file to another repo: the very same drawing by the same name, so its edits and comments come along */
   const takeMoved = async (place: Repo, name: string) => {
     const file = fileIn(place.path, name);
     const lost = withNoFile().filter((one) => one.name === name);
-    let drawn: Drawn;
-
-    // through a link it would be compared with whatever the link names, the lost drawing itself too. It may be half written this
-    // moment, and nobody looks again once it has a store here
-    for (
-      let waited = 0;
-      lost.length > 0 && !drawn && waited < LATE_MS;
-      waited += STEP_MS
-    ) {
-      if (waited > 0) await later(STEP_MS);
-      if (isLinked(place.path, file)) return;
-      drawn = await drawnIn(file);
-    }
+    if (lost.length === 0) return;
+    const drawn = await drawnSoon(place, file);
     // one with nothing in it is like any other such one
     if (!drawn || drawn.size === 0) return;
     const from: Lost[] = [];
@@ -137,6 +136,19 @@ export const openCanvases = ({
     await letGo(store, name);
     const dir = dirOf(place.repo, name);
     if (!isLinked(place.path, file)) moveStore(store.dir, dir, existsSync(dir));
+  };
+  /** it may be one of the lost ones: what was said there is on a number, so none of theirs is given to another part here */
+  const skipGiven = async (place: Repo, name: string) => {
+    const file = fileIn(place.path, name);
+    const lost = withNoFile();
+    if (lost.length === 0 || !existsSync(file)) return;
+    const drawn = await drawnSoon(place, file);
+    if (!drawn) return;
+    const { keepAbove } = createVersions(dirOf(place.repo, name));
+
+    for (const one of lost)
+      if (mayBe({ ...one, last: await lastIn(one.dir) }, name, drawn))
+        await keepAbove(await highestIn(one.dir));
   };
   /** the drawings with comments and no file, each as it was last */
   const lostOnes = async () => {
@@ -185,18 +197,13 @@ export const openCanvases = ({
       ? withComments
       : withNoFile().filter(isMeant);
   };
-  /** somebody says that this one is that one, renamed: it gets all that was said and done there */
+  /** somebody says that this one is that one, renamed: it gets all that was said there. What was done there stays behind */
   const joinTo = async (
     canvas: Canvas,
     was: string,
   ): Promise<LostDrawing | { why: string }> => {
     const { name, repo } = canvas;
     const dir = dirOf(repo, name);
-    const text = commentsText(dir);
-    const hasItsOwn = {
-      why: `${ name } has comments of its own, so nothing is joined to it`,
-    };
-    if ((await commentsIn(dir)) > 0) return hasItsOwn;
     if (!isIn(repo, name))
       return { why: `${ name } has no file now, so nothing is joined to it` };
     // git may take its file away this very moment, and it is not lost to itself
@@ -217,22 +224,58 @@ export const openCanvases = ({
         why:
           was === name
             ? `${ was } is this very drawing`
-            : `there never was a drawing ${ was } here`,
+            : `nothing lies here of a drawing ${ was }`,
       };
     }
     if (others.length > 0)
       return {
         why: `there were ${ others.length + 1 } drawings ${ was }: say which, ${ [ store, ...others ].map((one) => `${ one.repo }/${ one.name }`).join(' or ') }`,
       };
-    const place = places.find((one) => one.repo === repo) as Repo;
-    const comments = await commentsIn(store.dir);
-    await letGo(store, store.name);
-    await letGo(place, name);
-    if (commentsText(dir) !== text) return hasItsOwn;
-    carryEdits(dir, store.dir);
-    moveStore(store.dir, dir, existsSync(dir));
+    if ((await commentsIn(store.dir)) === 0)
+      return { why: `nothing was said on ${ store.name }` };
+    const old = await open(store, store.name);
+    try {
+      // it is still the one of its name, so what comes now is told to come again, and makes no new store of it
+      await old.comments.letGo();
+      const comments = await commentsIn(store.dir);
+      await copyPictures(store.dir, dir);
+      await tellIn(canvas, old, store.dir);
+      putAside(store.dir, dir);
 
-    return { comments, name: store.name, repo: store.repo };
+      return { comments, name: store.name, repo: store.repo };
+    } finally {
+      stores.delete(fileIn(store.path, store.name));
+    }
+  };
+  const tellIn = async (canvas: Canvas, old: Canvas, dir: string) => {
+    const [ lines, last ] = await Promise.all([ linesIn(dir), lastSeen(dir) ]);
+    const [ is, was ] = await Promise.all([
+      canvas.store.read(),
+      old.store.read(),
+    ]);
+    await canvas.store.keepAbove(was.given);
+    const named = namedIn(lines);
+    const goneFrom = (one: Canvas, drawn: Drawn) =>
+      one.store.onceThere(named.filter((id) => !drawn?.has(id)));
+    const { drawn = new Map() } = is;
+    const { drawn: before = new Map() } = was;
+    const sides = {
+      is: {
+        ...(await canvas.store.sinceCame({ ...last, canvas: before })),
+        drawing: is.drawing,
+        drawn,
+        gone:    await goneFrom(canvas, drawn),
+      },
+      was: {
+        corners: was.corners,
+        drawing: was.drawing,
+        drawn:   before,
+        gone:    await goneFrom(old, before),
+      },
+    };
+    await canvas.comments.tellAnew((had, highest) =>
+      Promise.resolve(joinLines({ had, lines }, highest, sides)),
+    );
   };
 
   /** the canvas, or why there is none by that name */
@@ -352,6 +395,19 @@ const isLinked = (repo: string, file: string) =>
   [ file, join(repo, FOLDER) ].some((path) =>
     lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink(),
   );
+
+/** it may be half written this moment, and nobody looks again once it has a store here. Through a link it would be compared with whatever the link names, a lost drawing itself too */
+const drawnSoon = async ({ path }: Repo, file: string) => {
+  let drawn: Drawn;
+
+  for (let waited = 0; !drawn && waited < LATE_MS; waited += STEP_MS) {
+    if (waited > 0) await later(STEP_MS);
+    if (isLinked(path, file)) return undefined;
+    drawn = await drawnIn(file);
+  }
+
+  return drawn;
+};
 
 /** nothing for a file git takes away or links this moment, or one that holds no drawing: its own page says why */
 const saysIn = (repo: string, file: string) => {
