@@ -12,7 +12,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { parse } from 'yaml';
 import { z } from 'zod';
 
-import { buildContent } from './content-build.ts';
+import { buildContent, checkDraftNotes } from './content-build.ts';
 import { contentSchema, sourceSchema } from './content-schema.ts';
 
 const SOURCE = join(homedir(), 'projects/lookout/cv/cv-source.yaml');
@@ -40,7 +40,9 @@ process.on('uncaughtException', (error) => {
   process.exit(1);
 });
 
-const rawSource: unknown = parse(readFileSync(SOURCE, 'utf8'));
+const sourceText = readFileSync(SOURCE, 'utf8');
+checkDraftNotes(sourceText);
+const rawSource: unknown = parse(sourceText);
 const fresh = buildContent(rawSource, readFileSync(CAREER_NOTE, 'utf8'));
 
 if (verb === 'write') {

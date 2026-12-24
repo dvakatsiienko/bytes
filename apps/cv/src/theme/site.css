@@ -68,7 +68,7 @@
     outline-offset: 3px;
   }
 
-  button {
+  button:not(:disabled) {
     cursor: pointer;
   }
 }

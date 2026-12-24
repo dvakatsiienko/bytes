@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 
+import { useIsMounted } from '@/lib/use-is-mounted';
+
 import type { Content, Kind } from '../../script/content-schema';
 import { glassKind, glassName } from './glass-words';
 import { NextIcon, PreviousIcon } from './icons';
@@ -11,6 +13,7 @@ import { TrackRecord } from './TrackRecord';
 export const Display = (props: DisplayProps) => {
   const [ index, setIndex ] = useState(0);
   const count = props.apps.length;
+  const isMounted = useIsMounted();
   const app = props.apps[ index ];
   if (!app) return null;
 
@@ -19,6 +22,8 @@ export const Display = (props: DisplayProps) => {
       <button
         key = { one.name }
         aria-current = { at === index }
+        // a name is a key only once a script listens to it
+        disabled = { !isMounted }
         type = 'button'
         onClick = { () => setIndex(at) }>
         { one.name }

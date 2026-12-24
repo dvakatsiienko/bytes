@@ -1,17 +1,14 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
 import { useTheme } from 'next-themes';
+
+import { useIsMounted } from '@/lib/use-is-mounted';
 
 /** the system's theme on a first visit, then the visitor's own */
 export const ThemeSwitch = () => {
   const { resolvedTheme, setTheme } = useTheme();
   // the server can't know the theme; the class on <html> draws the knob meanwhile
-  const isMounted = useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false,
-  );
+  const isMounted = useIsMounted();
   const isDark = isMounted && resolvedTheme === 'dark';
 
   return (

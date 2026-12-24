@@ -16,8 +16,10 @@ export default async function CoverPage() {
     return (
       <li key = { year.name }>
         <span className = 'block text-[30px] leading-none font-light tracking-[-.02em] whitespace-nowrap facts-tight:text-[27px]'>
-          { year.count }{ ' ' }
-          <small className = '-ml-[3.5px] text-[14px] font-medium tracking-normal text-quiet'>
+          { year.count }
+          { /* read and copied, not drawn: the gap is the margin's */ }
+          <span className = 'text-[0px]'> </span>
+          <small className = 'ml-[4px] text-[14px] font-medium tracking-normal text-quiet'>
             years
           </small>
         </span>

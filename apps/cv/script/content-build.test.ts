@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { buildContent } from './content-build.ts';
+import { buildContent, checkDraftNotes } from './content-build.ts';
 import { contentSchema } from './content-schema.ts';
 
 test('a field nobody listed stops the run and is named, in the source and in the content', () => {
@@ -48,6 +48,19 @@ test('a draft passes only in the very words he picked', () => {
   expect(() =>
     buildContent({ ...source, experience: [ reworded ] }, NOTE),
   ).toThrow(/is a draft/);
+  const renamed = {
+    ...source,
+    experience: [ picked ],
+    site_hides: [{ ...source.site_hides[ 0 ], instead: '**Drill** (secret).' }],
+  };
+  expect(() => buildContent(renamed, NOTE)).toThrow(/is a draft/);
+
+  expect(() => checkDraftNotes('# draft: ask him\n- company: A')).toThrow(
+    /1 comments/,
+  );
+  expect(() =>
+    checkDraftNotes('# draft: ask him\n- draft: true'),
+  ).not.toThrow();
 });
 
 test('a start date is read from its own section, a month alone starts on its first day', () => {

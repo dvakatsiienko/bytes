@@ -21,12 +21,12 @@ export const buildContent = (
 
   const content = {
     apps:      source.cover.apps,
-    earlier:   source.earlier.map(settled),
+    earlier:   source.earlier,
     education: source.education.map((school) =>
       without(school, 'logos_stacked'),
     ),
     email:      source.email,
-    experience: source.experience.map(settled),
+    experience: source.experience,
     kinds:      Object.fromEntries(
       Object.entries(source.stack_kinds).flatMap(([ kind, tools ]) => {
         return tools.map((tool) => [ tool, kind ]);
@@ -51,7 +51,24 @@ export const buildContent = (
     }),
   };
 
-  return contentSchema.parse(hide(content, source.site_hides));
+  // a draft is weighed in the words the site says, so what stands for a hidden name counts too
+  const said = hide(content, source.site_hides) as typeof content;
+
+  return contentSchema.parse({
+    ...said,
+    earlier:    said.earlier.map(settled),
+    experience: said.experience.map(settled),
+  });
+};
+
+/** a draft that is only a comment would slip through: every such comment needs its `draft: true` */
+export const checkDraftNotes = (yaml: string) => {
+  const notes = yaml.match(/#\s*draft\b/gi)?.length ?? 0;
+  const marks = yaml.match(/^[\s-]*draft: true\b/gm)?.length ?? 0;
+  if (notes > marks)
+    throw new Error(
+      `${ notes } comments call a job a draft, ${ marks } jobs carry \`draft: true\``,
+    );
 };
 
 /** every text the source keeps off the site is swapped; one that no longer matches, or a word that survives, stops the run */
