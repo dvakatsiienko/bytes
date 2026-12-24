@@ -268,7 +268,13 @@ describe('a comment on a numbered board', () => {
       'is moved when a new row has the same words in its place',
       list(...lines),
       list(react, '<li n7>TypeScript for nine</li>', vite),
-      'moved',
+      'moved: it is gone, or the one that looks like it$',
+    ],
+    [
+      'is gone when nothing there looks like it',
+      list(...lines),
+      list(react, vite),
+      'moved: it is gone from the board$',
     ],
     [
       'is moved when its number sits on another thing',
@@ -307,9 +313,9 @@ describe('a comment on a numbered board', () => {
     const said =
       found && 'element' in found
         ? `${ found.element.number } ${ found.element.text }`
-        : 'moved';
+        : `moved: ${ found?.moved }`;
 
-    expect(said).toMatch(expected);
+    expect(said).toMatch(new RegExp(expected, 'u'));
   });
 });
 

@@ -322,7 +322,7 @@
   - then every word is kept, no two comments share a number, and a call sent twice adds nothing
   - and two agents never answer the same one, and none answers past words of dima it has not read
   - given an element gone from its board
-  - then its comment says «moved», and finds it again when the element is back
+  - then its comment says «moved», and finds it again when the element is back; with others there that look like it, it says «gone, or one of the 4 that look like it», and sits on none
   - decision: dima can reword a comment until an agent has read it, and take it back until one has answered it (clio, 2026-12-22)
 
 ## /canvas — a drawing an agent makes

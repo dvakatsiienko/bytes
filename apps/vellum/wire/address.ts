@@ -32,7 +32,7 @@ export const resolve = (body: Part, address: Address): Found => {
   if (!(number && isNumbered)) return findBySigns(body, address);
   const sharing = withNumber(body, number);
   const [ only ] = sharing;
-  if (!only) return { moved: 'it is gone from the board' };
+  if (!only) return { moved: goneOr(lookAlikes(body, address)) };
   if (sharing.length > 1 || address.shared > 1)
     return findBySigns(body, address, sharing);
 
@@ -40,6 +40,20 @@ export const resolve = (body: Part, address: Address): Found => {
     ? { element: only }
     : { moved: 'another thing stands in its place' };
 };
+
+/** a block written anew may hold it still, under a new number: what looks like it there can't be told from it */
+const goneOr = (alike: number) => {
+  if (alike === 0) return 'it is gone from the board';
+
+  return alike === 1
+    ? 'it is gone, or the one that looks like it'
+    : `it is gone, or one of the ${ alike } that look like it`;
+};
+
+const lookAlikes = (body: Part, address: SignAddress) =>
+  (tagsOf(body).get(address.kind) ?? []).filter(
+    (element) => agreeing(address, signsOf(element)) >= 2,
+  ).length;
 
 const withNumber = (body: Part, number: string) =>
   partsIn(body).filter((part) => part.number === number);
