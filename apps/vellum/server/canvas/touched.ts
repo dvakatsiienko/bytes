@@ -120,6 +120,28 @@ export const placedBy = (
     return last?.by === who ? [ id ] : [];
   });
 
+/** the parts that came or got another place after this line of the log */
+export const placedSince = (
+  { edits, past }: Pick<EditLog, 'edits' | 'past'>,
+  seq: number,
+): ReadonlySet<string> =>
+  new Set([
+    ...past.flatMap(({ parts, seq: at }) =>
+      at > seq ? parts.map(({ id }) => id) : [],
+    ),
+    ...[ ...edits.values() ].flatMap(({ changes, is, seq: at }) =>
+      at > seq && is === 'done'
+        ? changes.flatMap(({ after, before, id }) =>
+            after &&
+            (!before ||
+              changedIn(before, after).some((field) => PLACED.has(field)))
+              ? [ id ]
+              : [],
+          )
+        : [],
+    ),
+  ]);
+
 /** a layout did it, and no writer said it */
 const isPushed = ({ asked }: Edit, { before, id }: Change, field: string) =>
   before !== undefined &&

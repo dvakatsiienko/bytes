@@ -40,7 +40,7 @@ import {
   undoableFor,
 } from './edit-log.ts';
 import type { EditLog, NewEdit } from './edit-log.ts';
-import { placedBy, standsIn, touchedIn } from './touched.ts';
+import { placedBy, placedSince, standsIn, touchedIn } from './touched.ts';
 import { toldOf, whyUnseen } from './unseen.ts';
 import { createVersions } from './versions.ts';
 
@@ -203,8 +203,8 @@ export const createCanvasStore = ({
     }
     const taken = undoableFor(edits, asked, { canvas, drawing });
     if ('refused' in taken) return taken;
-    const { asked: undone, changes, part } = taken.found;
-    const back = applyUndo(canvas, part, changes);
+    const { asked: undone, changes, part, seq } = taken.found;
+    const back = applyUndo(canvas, part, changes, placedSince(logged, seq));
     // the same words said again by somebody else are that one's
     const other = 'refused' in back ? undefined : saidSince(logged, undone.id);
     const made =

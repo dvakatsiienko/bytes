@@ -427,7 +427,12 @@ try {
   ab('screenshot', join(tmpdir(), `vellum-about-390-${ port }.png`));
   const under = js(() =>
     [ ...document.querySelectorAll('main button, main a[href]') ]
-      .filter((one) => !one.closest('.react-flow__viewport'))
+      // one that is not drawn at this width covers nothing
+      .filter(
+        (one) =>
+          !one.closest('.react-flow__viewport') &&
+          one.getClientRects().length > 0,
+      )
       .filter((one) => {
         const { height, width, x, y } = one.getBoundingClientRect();
         const top = document.elementFromPoint(x + width / 2, y + height / 2);

@@ -75,7 +75,7 @@ export const editDrawing = (name: string, edit: HisWork) => {
   });
 };
 type HisWork =
-  | { at: [number, number]; does: 'move'; part: string }
+  | { at: [number, number]; does: 'move'; in: string | null; part: string }
   | { does: 'delete'; part: string }
   | { does: 'redo' | 'undo' };
 

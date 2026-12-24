@@ -234,6 +234,8 @@ export const applyUndo = (
   canvas: Canvas,
   part: string | undefined,
   taken: readonly Change[],
+  /** the parts that came or got another place after that edit */
+  since: ReadonlySet<string> = new Set(),
 ): Applied => {
   for (const { after, id } of taken) {
     const now = canvas.get(id);
@@ -297,7 +299,7 @@ export const applyUndo = (
     );
     if (lost) return refused(`${ lost } is gone, and ${ id } needs it`);
   }
-  const room = roomBack(canvas, next, back);
+  const room = roomBack(canvas, next, back, since);
   const made = new Set(taken.map(({ id }) => id));
 
   return done(canvas, part, [
@@ -326,6 +328,7 @@ const roomBack = (
   canvas: Canvas,
   next: Canvas,
   back: Canvas,
+  since: ReadonlySet<string>,
 ): ReadonlyMap<string, Part> => {
   const room = new Map<string, Part>();
 
@@ -337,7 +340,7 @@ const roomBack = (
       size: [ wide, high ],
     } = one;
     const all = [ ...next ].flatMap(([ other, part ]) =>
-      isPlaced(part) && other !== id ? [ part ] : [],
+      isPlaced(part) && other !== id && since.has(other) ? [ part ] : [],
     );
     const isFull = all.some(
       ({ at, in: section, size }) =>

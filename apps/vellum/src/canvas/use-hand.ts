@@ -1,4 +1,10 @@
-import { useEffect, useEffectEvent, useMemo, useRef } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from 'react';
 import type { PointerEvent } from 'react';
 
 import type { Hand, Held } from '@/canvas/hand.ts';
@@ -18,12 +24,13 @@ export const useHand = (given: Given) => {
   const waysRef = useRef<readonly Way[]>([]);
   const heldNow = (one: Hand) => heldIn(drawn, file, open, one);
   const held = useMemo(
-    () => hand && heldIn(drawn, file, open, hand),
-    [ drawn, file, hand, open ],
+    () =>
+      hand && hand.drawing === drawing
+        ? heldIn(drawn, file, open, hand)
+        : undefined,
+    [ drawing, drawn, file, hand, open ],
   );
   const moved = useMemo(() => held && drawnHeld(drawn, held), [ drawn, held ]);
-  // the drawing was replaced, or the part deleted under his hand: nothing is left to put anywhere
-  if (hand && (!held || hand.drawing !== drawing)) setHand(undefined);
 
   const handAt = ({ id, off }: Grip, at: Point): Hand | undefined => {
     const mouse = given.toCanvas(at);
@@ -46,13 +53,17 @@ export const useHand = (given: Given) => {
     const grip = gripRef.current;
     const way = waysRef.current.at(-1);
     putBack();
-    if (!hand) return;
     if (way) {
-      const put = heldNow(hand);
-      if (put) given.onPut(put.isPut ? put : (nextPlace(hand, way) ?? put));
+      const put = hand && heldNow(hand);
+      if (!put) return;
+      const was = drawn.rects.get(hand.id);
+      // two ways that took each other back are no step
+      const isStep = was?.x !== hand.corner.x || was.y !== hand.corner.y;
+      given.onPut(put.isPut || !isStep ? put : (nextPlace(hand, way) ?? put));
     } else if (grip?.isHeld) {
-      // the last move may not be drawn yet
-      const put = heldNow(handAt(grip, at ?? grip.at) ?? hand);
+      // the last move may not be drawn yet, nor any of a quick hand
+      const last = handAt(grip, at ?? grip.at) ?? hand;
+      const put = last && heldNow(last);
       if (put) given.onPut(put);
     }
   };
@@ -76,6 +87,12 @@ export const useHand = (given: Given) => {
 
     return undefined;
   };
+  // the drawing was replaced, or the part deleted under his hand: nothing is left to put anywhere, and the same press takes up nothing else
+  const isLost = hand !== undefined && held === undefined;
+  const dropLost = useEffectEvent(putBack);
+  useLayoutEffect(() => {
+    if (isLost) dropLost();
+  }, [ isLost ]);
   const letGoNow = useEffectEvent(letGo);
   useEffect(() => {
     // no release is heard from another window

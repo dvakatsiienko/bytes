@@ -129,6 +129,8 @@ export const Drawing = (props: DrawingProps) => {
   );
   /** how all of it stood aside for the open levels when he put a part somewhere: nothing else moves for that */
   const [ still, setStill ] = useState<{ hold: Hold; openIds: string }>();
+  // it lasts until a level opens or closes, and the same ones open again are no reason to have it back
+  if (still && still.openIds !== openIds) setStill(undefined);
   const hold = still?.openIds === openIds ? still.hold : undefined;
   /** as he sees it */
   const [ inHand, setInHand ] = useState<Hand>();
@@ -451,7 +453,12 @@ export const Drawing = (props: DrawingProps) => {
   const handlePut = (held: Held) => {
     if (held.isPut) {
       if (openIds) setStill({ hold: held.hold, openIds });
-      editDrawing(name, { at: held.at, does: 'move', part: held.id });
+      editDrawing(name, {
+        at:   held.at,
+        does: 'move',
+        in:   held.in,
+        part: held.id,
+      });
     }
     pick(held.id, true);
     setPut({ id: held.id });
@@ -485,6 +492,12 @@ export const Drawing = (props: DrawingProps) => {
   };
   const remove = () => {
     if (selected === undefined || !file.has(selected)) return;
+    const arrows = seen.bundles.get(selected)?.length ?? 1;
+    if (arrows > 1)
+      return setNote({
+        of:   selected,
+        says: `${ arrows } arrows run as one here: open the part they lead into to delete one`,
+      });
     editDrawing(name, { does: 'delete', part: selected });
     pick(undefined);
     setNote({ says: saysGone(file, selected) });

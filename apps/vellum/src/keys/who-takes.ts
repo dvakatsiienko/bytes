@@ -114,7 +114,7 @@ const list: Taker = ({ isAgain, key }, { comments, drawing, panel }) => {
   return comments ? [ 'comments', 'step', key === 'j' ? 1 : -1 ] : undefined;
 };
 
-const drawing: Taker = ({ hasShift, isAgain, key }, now) => {
+const drawing: Taker = ({ hasShift, isAgain, key, on }, now) => {
   if (!now.drawing) return undefined;
   if (isWay(key)) return [ 'drawing', hasShift ? 'pan' : 'walk', key ];
 
@@ -131,8 +131,9 @@ const drawing: Taker = ({ hasShift, isAgain, key }, now) => {
       return [ 'drawing', hasShift ? 'closeAll' : 'closeOne' ];
     case 'Backspace':
     case 'Delete':
-      // never what he does not see or what runs, and not while a comment is what he looks at
+      // never what he does not see or what runs, and not while a comment is what he looks at or a button has the focus
       return !isAgain &&
+        on !== 'button' &&
         now.drawing.picked &&
         now.drawing.picked !== 'covered' &&
         !now.drawing.isAwake &&

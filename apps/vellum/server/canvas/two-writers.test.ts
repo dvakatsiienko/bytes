@@ -355,6 +355,15 @@ it('makes room when a level is a plain section again and holds more than before,
   expect(canvas()).toEqual(made);
 });
 
+it('makes no room for what lay on a section before it was a level', async () => {
+  await by('dima', { at: [ 360, 340 ], does: 'move', part: 'b2' });
+  await by('dima', { at: [ 340, 100 ], does: 'move', part: 'b3' });
+  const old = canvas();
+  await by('clio', { does: 'change', part: 's2', set: { level: true } });
+  await by('clio', undo);
+  expect(canvas()).toEqual(old);
+});
+
 it('makes room for what came beside the small tile meanwhile', async () => {
   await by('dima', { does: 'change', part: 's2', set: { level: true } });
   await by('clio', { at: [ 280, 300 ], does: 'move', part: 'b2' });

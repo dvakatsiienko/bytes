@@ -46,6 +46,7 @@ export const heldIn = (
     at:      place,
     hold,
     id,
+    in:      part.in ?? null,
     isPut:   place[ 0 ] !== part.at[ 0 ] || place[ 1 ] !== part.at[ 1 ],
     landing: {
       ...rect,
@@ -171,6 +172,8 @@ export interface Held {
   /** how all else stands aside for the open levels, now and then */
   hold:    Hold;
   id:      string;
+  /** what `at` counts from: an agent may put the part elsewhere before the edit lands */
+  in:      string | null;
   /** that is another one than it has */
   isPut:   boolean;
   /** where he will see it then */

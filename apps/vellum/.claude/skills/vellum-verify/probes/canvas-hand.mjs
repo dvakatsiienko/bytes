@@ -225,6 +225,8 @@ try {
     VELLUM_DATA:  join(root, 'data'),
     VELLUM_JOBS:  join(root, 'jobs'),
     VELLUM_REPOS: join(root, 'frame'),
+    // the kit names the first part's server
+    VELLUM_URL:   url,
   };
   server = await serveCanvas(env);
   await call('', {
@@ -646,6 +648,44 @@ try {
       );
     }
 
+    // a hand so quick that no move of it was drawn before he let go
+    {
+      const before = await settled();
+      const count = hisEdits();
+      const was = await filed();
+      const from = holdOf.low(before.parts[ ids.circle ]);
+      await hand.js(([ x, y ]) => {
+        const flick = (type, buttons, far) =>
+          document.elementFromPoint(x, y).dispatchEvent(
+            new PointerEvent(type, {
+              bubbles:     true,
+              button:      0,
+              buttons,
+              cancelable:  true,
+              clientX:     x + far,
+              clientY:     y,
+              isPrimary:   true,
+              pointerId:   1,
+              pointerType: 'mouse',
+            }),
+          );
+        flick('pointerdown', 1, 0);
+        flick('pointermove', 1, 60);
+        flick('pointerup', 0, 60);
+      }, from);
+      const after = await settled();
+      const is = await filed();
+      check(
+        'a drag quicker than a frame moves the part too',
+        hisEdits() === count + 1 &&
+          is[ ids.circle ].at[ 0 ] > was[ ids.circle ].at[ 0 ] + 40 &&
+          !after.isHeld,
+        was[ ids.circle ],
+        is[ ids.circle ],
+        hisEdits() - count,
+      );
+    }
+
     // a new build of the page waits for his hand: what it reads
     {
       const before = await settled();
@@ -660,17 +700,70 @@ try {
         await rest(100);
         after = await look();
       }
+      // it comes back while the button is still down, and the hand goes on
+      await edit({ does: 'undo' });
+
+      for (let tries = 0; tries < 20; tries += 1) {
+        if (ids.inside in (await look()).parts) break;
+        await rest(100);
+      }
+      await hand.go([ from[ 0 ] + 60, from[ 1 ] + 30 ]);
+      const { isHeld } = await look();
       await hand.up();
       await settled();
       check(
-        'its section is deleted under his hand: nothing is held, no edit, and the next drag works',
-        !(ids.inside in after.parts) &&
+        'its section is deleted under his hand and comes back: nothing is held any more, no edit, and the next drag works',
+        !isHeld &&
+          !(ids.inside in after.parts) &&
           !after.isHeld &&
           hisEdits() === count &&
           (await nextWorks()),
         after,
         hisEdits() - count,
       );
+    }
+
+    // an agent takes the part to another place before his move of it lands
+    {
+      const before = await settled();
+      await hand.js(() => {
+        const real = window.fetch;
+        window.lets = undefined;
+        const may = new Promise((resolve) => {
+          window.lets = resolve;
+        });
+        window.fetch = async (path, init) => {
+          if (init?.method === 'POST' && String(path).endsWith('/edit'))
+            await may;
+
+          return real(path, init);
+        };
+      });
+      const from = middle(before.parts[ ids.inside ]);
+      await hand.drag(from, [ from[ 0 ] + 40, from[ 1 ] + 24 ]);
+      const put = await look();
+      await edit({ at: [ 0, 900 ], does: 'move', in: null, part: ids.inside });
+      await hand.js(() => window.lets());
+      const after = await settled();
+      const is = await filed();
+      check(
+        'an agent moves the part out of its section before his move lands: his place stands, in the section he saw it in',
+        is[ ids.inside ].in === ids.section &&
+          near(
+            [ 0, 1 ].map(
+              (axis) =>
+                after.parts[ ids.inside ][ axis ] - after.parts[ ids.section ][ axis ],
+            ),
+            [ 0, 1 ].map(
+              (axis) =>
+                put.parts[ ids.inside ][ axis ] - put.parts[ ids.section ][ axis ],
+            ),
+          ),
+        put.parts[ ids.inside ],
+        after.parts[ ids.inside ],
+        is[ ids.inside ],
+      );
+      now = await open();
     }
     {
       const before = await settled();
@@ -697,6 +790,8 @@ try {
         await rest(100);
         after = await look();
       }
+      const [ first ] = Object.values(after.parts);
+      await hand.go([ first[ 0 ] + 40, first[ 1 ] + 40 ]);
       await hand.up();
       const atEnd = await settled();
       check(
@@ -843,6 +938,24 @@ try {
       same(moved, again, []).length === 0 && !(ids.circle in again),
       same(moved, again, []),
     );
+
+    // two ways that take each other back
+    {
+      const was = await filed();
+      const count = hisEdits();
+      await open(`/${ ids.box }`);
+      await hand.key('keyDown', 'ArrowRight', ALT);
+      await hand.key('keyDown', 'ArrowLeft', ALT);
+      await hand.frame();
+      await hand.key('keyUp', 'ArrowRight', ALT);
+      await hand.key('keyUp', 'ArrowLeft', ALT);
+      await settled();
+      check(
+        '⌥→ and ⌥← down together leave the part where it was',
+        hisEdits() === count && same(was, await filed(), []).length === 0,
+        hisEdits() - count,
+      );
+    }
 
     // Esc while the key is down
     {

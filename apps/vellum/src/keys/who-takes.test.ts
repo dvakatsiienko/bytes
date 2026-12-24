@@ -158,6 +158,11 @@ const STATES: Record<
     { ...ANSWERS, Enter: '·', '⌘Enter': '·' },
     'button',
   ],
+  'a part picked, a button has the focus': [
+    picked('part'),
+    { '⌥ArrowUp': CHANGES[ '⌥ArrowUp' ] },
+    'button',
+  ],
   // nothing but the view changes under his hand
   'a part in his hand, a question open': [
     {

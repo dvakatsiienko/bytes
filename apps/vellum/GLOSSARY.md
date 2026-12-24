@@ -232,7 +232,7 @@ A part whose place somebody gave. A tidy leaves it there and lays the rest out r
 _Avoid_: locked, fixed
 
 **Placed by dima**:
-A pinned part that stands where his own hand put it, by the mouse or by keys. An agent reads it in the list of the parts.
+A pinned part that his own hand put in its place, by the mouse or by keys. It stays his where a layout moved it aside to make room. An agent reads it in the list of the parts.
 _Avoid_: his part, dragged
 
 **Hold**:
