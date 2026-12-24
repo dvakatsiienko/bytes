@@ -5,6 +5,7 @@ import { timeOf } from '@/clock';
 import { isStopped } from '@/outbox/in-force.ts';
 import { noteAsComment } from '@/outbox/note-as-comment.ts';
 import {
+  goesWith,
   groupOf,
   isOnlyWords,
   isSameSubject,
@@ -12,6 +13,7 @@ import {
   picturesOf,
 } from '@/outbox/outbox.ts';
 import type { Outbox, Press } from '@/outbox/outbox.ts';
+import { stepKeysOf } from '@/outbox/steps-behind.ts';
 import { outbox, useOutbox } from '@/outbox/use-outbox.ts';
 import { AddedPictures, keptPicture } from '@/pictures';
 import { offerUndo } from '@/undo';
@@ -182,8 +184,14 @@ const isMark = (press: Press) =>
     (write) => write.kind === 'reply' && write.mark !== undefined,
   );
 
-const throwAway = (press: Press) =>
-  offerUndo(`thrown away: ${ press.says }`, outbox.throwAway(press));
+const throwAway = (press: Press) => {
+  const [ , ...others ] = goesWith(outbox.read().presses, press);
+  const keys = stepKeysOf(others);
+  offerUndo(
+    `thrown away: ${ press.says }${ keys && `, and the ${ keys } after it` }`,
+    outbox.throwAway(press),
+  );
+};
 
 const Presses = (props: {
   /** each can be thrown away by itself: what holds it up may never end */

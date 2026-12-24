@@ -29,6 +29,7 @@ import {
   isStep,
   isStopped,
   partsEdited,
+  stepKeysOf,
   throwAway,
   unsavedOf,
   useOutbox,
@@ -293,8 +294,13 @@ const Notices = (props: NoticesProps) => {
       (press) => press.refused !== undefined && isStep(press) === isBack,
     ),
   );
-  const hasBehind = ({ place }: Press) =>
-    props.edits.some(({ behind }) => behind === place);
+  const nor = ({ place }: Press) => {
+    const keys = stepKeysOf(
+      props.edits.filter(({ behind }) => behind === place),
+    );
+
+    return keys && `, nor the ${ keys } after it`;
+  };
   // that nothing is left to take back is read once and needs no answer
   const lastStep = steps.at(-1);
 
@@ -335,7 +341,7 @@ const Notices = (props: NoticesProps) => {
         return (
           <Notice
             key = { press.place }
-            says = { `not done: ${ press.says }${ hasBehind(press) ? ', nor the ⌘Z after it' : '' }` }
+            says = { `not done: ${ press.says }${ nor(press) }` }
             why = { press.refused ?? '' }
             onClose = { () => throwAway(press) }
           />
@@ -344,7 +350,7 @@ const Notices = (props: NoticesProps) => {
       { lastStep ? (
         <Notice
           key = { lastStep.place }
-          says = { `${ lastStep.says }:` }
+          says = { `${ lastStep.says }${ nor(lastStep) }:` }
           why = { lastStep.refused ?? '' }
           onLate = { () => {
             for (const step of steps) throwAway(step);
