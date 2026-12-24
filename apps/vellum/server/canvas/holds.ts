@@ -11,11 +11,10 @@ import type { Canvas, HoldBody } from '../../wire/index.ts';
  * section around it. It is on disk, so a server that starts anew in the middle of a drag knows it at once.
  */
 export const createHolds = (file: string, now: () => number = Date.now) => {
-  // his page could sign to no server while there was none, so each has its time again
-  let holds: readonly Hold[] = readHolds(file).map((one) => ({
-    ...one,
-    at: now(),
-  }));
+  // his page could sign to no server while there was none, so each has its time again; one from long ago has not
+  let holds: readonly Hold[] = readHolds(file)
+    .filter(({ at }) => Math.abs(now() - at) < AWAY_MS)
+    .map((one) => ({ ...one, at: now() }));
   /** when each ended: a sign can come later than the edit that ended its hold */
   const over = new Map<string, number>();
   // a clock that was set back keeps none for longer
@@ -25,7 +24,26 @@ export const createHolds = (file: string, now: () => number = Date.now) => {
     holds = next;
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, JSON.stringify(holds));
+    clearWhenOver();
   };
+  let late: NodeJS.Timeout | undefined;
+  /** one that no sign goes on with leaves the disk too, or the next server would give it its time again */
+  const clearWhenOver = () => {
+    clearTimeout(late);
+    if (holds.length === 0) return;
+    late = setTimeout(() => {
+      holds = inForce();
+      try {
+        // never `keep`: a drawing's folder that is gone stays gone
+        writeFileSync(file, JSON.stringify(holds));
+      } catch {
+        // no room, or the folder is gone: the next server knows it by its age
+      }
+      clearWhenOver();
+    }, LASTS_MS);
+    late.unref();
+  };
+  clearWhenOver();
   const end = (key: string) => {
     for (const [ one, at ] of over) if (now() - at > LATE_MS) over.delete(one);
     over.set(key, now());
@@ -77,6 +95,8 @@ export const createHolds = (file: string, now: () => number = Date.now) => {
 
 /** three signs may be lost before a page that went away lets go */
 const LASTS_MS = 15_000;
+/** a server that starts anew in the middle of a drag is back sooner. Later, a part he still holds is his again with his page's next sign, and one he let go of meanwhile waits for its edit unheld */
+const AWAY_MS = 600_000;
 /** no sign is so long on its way */
 const LATE_MS = 600_000;
 

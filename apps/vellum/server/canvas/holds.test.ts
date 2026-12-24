@@ -1,7 +1,14 @@
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CanvasEdit } from '../../wire/index.ts';
 import { createCanvasStore } from './canvas-store.ts';
@@ -162,4 +169,61 @@ it('holds a part for one page, until 15 s after its last sign', () => {
   // one that was on its way while his edit landed
   expect(holds.sign({ key: 'two', page: 'two', part: 'b2' })).toBe(true);
   expect(isHeld()).toBe(false);
+});
+
+describe('a hold that is over, and a server that starts after it', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  const start = () => createHolds(join(root, 'holds.json'));
+  const isHeld = (holds: ReturnType<typeof start>, id = 'b2') =>
+    holds.touchedBy(new Map(), [{ id }]) === id;
+
+  it('a tab closed in a drag: 20 s later no start brings it back, and his new tab takes the part', () => {
+    start().sign({ key: 'one', page: 'one', part: 'b2' });
+    vi.advanceTimersByTime(20_000);
+    const next = start();
+    expect(isHeld(next)).toBe(false);
+    expect(next.sign({ key: 'two', page: 'two', part: 'b2' })).toBe(true);
+  });
+
+  it('one that a start brought back is over 15 s later for the next start too', () => {
+    start().sign({ key: 'one', page: 'one', part: 'b2' });
+    vi.advanceTimersByTime(5000);
+    // that server is dead: only the next one can clear what it took over
+    vi.clearAllTimers();
+    expect(isHeld(start())).toBe(true);
+    vi.advanceTimersByTime(20_000);
+    expect(isHeld(start())).toBe(false);
+  });
+
+  it('of two, the one he goes on with stays', () => {
+    const holds = start();
+    holds.sign({ key: 'one', page: 'one', part: 'b2' });
+
+    for (let count = 0; count < 5; count += 1) {
+      holds.sign({ key: 'two', page: 'two', part: 'b3' });
+      vi.advanceTimersByTime(5000);
+    }
+    const next = start();
+    expect([ isHeld(next), isHeld(next, 'b3') ]).toEqual([ false, true ]);
+  });
+
+  it('a folder that is gone meanwhile is not made anew', () => {
+    const file = join(root, 'gone/holds.json');
+    createHolds(file).sign({ key: 'one', page: 'one', part: 'b2' });
+    renameSync(join(root, 'gone'), join(root, 'elsewhere'));
+    vi.advanceTimersByTime(20_000);
+    expect(existsSync(join(root, 'gone'))).toBe(false);
+  });
+
+  it('a server that died in the drag, and one that starts a day later', () => {
+    start().sign({ key: 'one', page: 'one', part: 'b2' });
+    vi.clearAllTimers();
+    vi.advanceTimersByTime(86_400_000);
+    expect(isHeld(start())).toBe(false);
+  });
 });
