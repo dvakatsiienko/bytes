@@ -60,6 +60,8 @@ const ASKS = [
   [ 'note, tick, send, edit, back', 'sent' ],
   [ 'note, tick, send, edit, send', 'sent' ],
   [ 'note, tick, edit, edit more', 'ready' ],
+  [ 'pick, tick, send, note, tick, untick, send', 'with him' ],
+  [ 'pick, tick, the rest loses its pin, tick', 'ready' ],
   [ 'pick, tick, no pin', 'locked' ],
   [ 'pick, tick, no file', 'locked' ],
   [ 'pick, tick, send, print, apply, no pin', 'applied' ],
@@ -182,7 +184,8 @@ const sayOnPage = async (
     name:       'job',
   });
   let kept = await read();
-  expect(says(jobInForce(kept, { landed: [], presses }))).toBe(should);
+  const waiting = jobInForce(kept, { landed: [], presses });
+  expect(says(waiting)).toBe(should);
 
   // landed one by one, and the job not read back
   for (const press of presses) {
@@ -193,6 +196,7 @@ const sayOnPage = async (
 
   // read back while the outbox still holds them: said once
   const both = await read();
+  expect(notesOf(waiting)).toEqual(notesOf(both));
   const again = jobInForce(both, { landed: presses, presses: [] });
   expect(says(again)).toBe(should);
   expect(notesOf(again)).toEqual(notesOf(both));
@@ -248,7 +252,7 @@ it.each(ON_A_DRAWING)('on a drawing, %s: %s', (said, should) => {
 });
 
 const notesOf = ({ asks: [ ask ] }: Job) =>
-  ask?.answer?.notes.map(({ text }) => text);
+  ask?.answer?.notes.map(({ isSent, text }) => [ isSent, text ]);
 
 it('leaves a question whose board has no file out of the round and out of a send', async () => {
   const at = newJob();
@@ -421,6 +425,8 @@ const play = async (at: At, step: string, waiting?: Press[]) => {
       }),
     'the rest is answered': () =>
       writeAnswer(dir, { id: 'ask-2', isReady: true, note: '', pick: 0 }),
+    'the rest loses its pin': () =>
+      writeFileSync(join(dir, 'boards/b.dc.html'), '<p>x</p>'),
     tick:               () => answer({ isReady: true }),
     'tick now':         () => answer({ isReady: true, sendNow: true }),
     ticks:              () => write(by, { kind: 'reply', mark: 'tick', saw, text: 'yes' }),

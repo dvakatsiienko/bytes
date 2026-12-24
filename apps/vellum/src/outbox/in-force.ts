@@ -173,7 +173,7 @@ const isSend = (before: Laid, after: Laid, press: Press) => {
     asks?.find((ask) => ask.id === id),
   );
   if (!is || is.state === 'open' || is.isMoved) return false;
-  if (is.stand === was?.stand && is.answer === was.answer && !sendNow)
+  if (was?.state !== 'open' && isAsBefore(is.answer, was?.answer) && !sendNow)
     return false;
   const live = after.asks.filter(
     ({ isMoved, state }) => !isMoved && state !== 'cleared',
@@ -181,8 +181,18 @@ const isSend = (before: Laid, after: Laid, press: Press) => {
   if (isRoundKept || live.some(({ state }) => state === 'open'))
     return sendNow === true;
 
-  return live.some(({ stand }) => goesWithSend(stand));
+  return (
+    (after.unsentFromBefore ?? 0) > 0 ||
+    live.some(({ stand }) => goesWithSend(stand))
+  );
 };
+
+/** a tick on what is ticked already: the server writes no line of it, and hands nothing over */
+const isAsBefore = (now: AskView[ 'answer' ], before: AskView[ 'answer' ]) =>
+  now?.picked === before?.picked &&
+  now?.youDecide === before?.youDecide &&
+  now?.notes.map(({ id }) => id).join() ===
+    before?.notes.map(({ id }) => id).join();
 
 const withSend = <View extends Laid>(view: View, at: string): View => ({
   ...view,
@@ -286,10 +296,12 @@ type Kept = Pick<JobView, 'comments'> &
 
 /** a job, or a canvas, which has no questions */
 interface Laid {
-  asks?:    AskView[];
-  boards?:  JobView[ 'boards' ];
-  comments: CommentView[];
-  unsent?:  number | string[];
+  asks?:             AskView[];
+  boards?:           JobView[ 'boards' ];
+  comments:          CommentView[];
+  unsent?:           number | string[];
+  /** answers of an earlier round that the next send takes too */
+  unsentFromBefore?: number;
 }
 
 interface Lay<View> {

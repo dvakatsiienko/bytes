@@ -136,7 +136,10 @@ export const withAnswer = (
       press.body.question !== ask.question)
   )
     return ask;
-  const notes = press === 'reopen' ? before.notes : notesAfter(before, press);
+  const notes =
+    press === 'reopen'
+      ? before.notes
+      : notesAfter(before, press, ask.told?.notes ?? []);
   const now =
     press === 'reopen'
       ? NOTHING_SAID
@@ -185,18 +188,20 @@ export const withAnswer = (
 export const withAskSent = (ask: AskView): AskView => {
   if (!(ask.answer && goesWithSend(ask.stand))) return ask;
   const { answer } = ask;
+  const isReady = ask.stand === 'ready';
+  // a send that only takes a tick back leaves a note nobody was told of with him
   const notes = answer.notes.map((note) =>
-    note.isSent === undefined ? note : { ...note, isSent: true },
+    note.isSent === undefined || !isReady ? note : { ...note, isSent: true },
   );
   const said = {
     pick:      answer.picked,
-    ready:     ask.stand === 'ready',
+    ready:     isReady,
     youDecide: answer.youDecide,
   };
   const told: Told = {
     ...said,
     as:    'sent',
-    notes: notes.filter(({ isSent }) => isSent !== undefined),
+    notes: notes.filter(({ isSent }) => isSent === true),
   };
   const stand = askStandOf(said, told.notes, told);
 
@@ -205,12 +210,11 @@ export const withAskSent = (ask: AskView): AskView => {
     answer: {
       ...answer,
       notes,
-      ...(said.ready
-        ? {
-            sentPick:
-              answer.picked === null ? 'you decide' : (answer.pick ?? -1),
-          }
-        : {}),
+      sentPick: isReady
+        ? answer.picked === null
+          ? 'you decide'
+          : (answer.pick ?? -1)
+        : undefined,
     },
     stand,
     state: stateOfStand(stand),
@@ -242,6 +246,7 @@ const choiceIn = (ask: AskView, { pick }: AnswerInput) => {
 const notesAfter = (
   { notes }: Answer,
   { at, body, id }: { at: string; body: AnswerInput; id: string },
+  told: readonly Note[],
 ) => {
   const { note, over = [] } = body;
   const text = note.trim();
@@ -251,7 +256,9 @@ const notesAfter = (
     return notes.some(isOver) ? notes.filter((one) => !isOver(one)) : notes;
   if (text === '' && !notes.some(isOver)) return notes;
   const place = notes.findIndex(isOver);
-  const said = text === '' ? [] : [{ at, id, isSent: false, text }];
+  // said again letter by letter, it is the one the designer has
+  const isSent = told.some((one) => one.text === text);
+  const said = text === '' ? [] : [{ at, id, isSent, text }];
   if (place === -1) return [ ...notes, ...said ];
 
   return [
