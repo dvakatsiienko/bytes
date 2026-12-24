@@ -494,11 +494,20 @@ export const createCanvasStore = ({
               { canvas: drawn, drawing },
             );
 
+        const given = givenBut(edits, await versions.highest());
+        const added = [ ...edits.values() ].flatMap(({ asked, is, part }) =>
+          is === 'done' && asked.by === DIMA && asked.does === 'add' && part
+            ? [ [ asked.id, part ] as const ]
+            : [],
+        );
+
         return {
+          added:        Object.fromEntries(added.slice(-MOST_ADDED)),
           broken,
           corners:      cornersIn(drawn ?? new Map(), logged),
           drawing,
           drawn,
+          given,
           isLast:       read.is !== 'good' && !newer,
           loose:        drawn ? looseArrows(drawn) : [],
           newest:       drawnAbove.length,
@@ -522,6 +531,9 @@ export const createCanvasStore = ({
       }),
   };
 };
+
+/** so many of his new parts can be on their way to his page */
+const MOST_ADDED = 50;
 
 const saved = ({ asked, changes, dug, part }: NewEdit): Landed => ({
   also: changes.flatMap(({ id }) => (id === part ? [] : [ id ])),

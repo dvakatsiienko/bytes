@@ -304,10 +304,14 @@ export type Landed =
 
 /** a canvas as the page draws it and the command prints it */
 export interface CanvasView extends CanvasComments {
+  /** the parts his last «add»s made, by the id of the edit */
+  added:        Record<string, string>;
   /** which of the drawings that had this name `parts` is, from 0 */
   drawing:      number;
   /** the places in its edit log that nobody can read: such an edit, sent again, lands twice */
   broken:       string[];
+  /** the highest number of each kind ever given here, so the page knows the next one */
+  given:        Partial<Record<Kind, number>>;
   /** the parts are the last good drawing, and not what the file holds */
   isLast:       boolean;
   /** arrows with an end that is not there: in the file, and not drawn */

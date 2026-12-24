@@ -83,7 +83,7 @@ export const heldIn = (
 const DESK = { x: 0, y: 0 };
 
 /** the innermost section he sees at a spot, a closed level too: not the part he carries, nor one in it */
-const sectionAt = (
+export const sectionAt = (
   { parts, rects }: Drawn,
   carried: string,
   { x, y }: Point,
@@ -289,7 +289,7 @@ const lengthTo = (at: number, was: number, length: number, isBefore: boolean) =>
     : nearGrid(at + length) - at;
 
 /** on the grid all parts stand on: the nearest place, not the next one */
-const nearGrid = (at: number) => Math.round(at / GRID) * GRID;
+export const nearGrid = (at: number) => Math.round(at / GRID) * GRID;
 export const GRID = 4;
 
 const drawnSize = (part: CanvasPart | undefined) =>
@@ -389,7 +389,7 @@ export const canHold = (
 };
 
 /** how far the place it will take is from where he holds it, on the canvas */
-export const apart = ({ landing, rect }: Held) =>
+export const apart = ({ landing, rect }: Pick<Held, 'landing' | 'rect'>) =>
   Math.hypot(landing.x - rect.x, landing.y - rect.y);
 
 /** what he does with it, and all that is kept of it: the rest follows from the drawing */

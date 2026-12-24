@@ -5,7 +5,7 @@ import { apart } from '@/canvas/hand.ts';
 import type { Rect } from '@/geometry';
 
 /** the section he would drop it into, and where it will stand there when that is not where he holds it: an outline, and a line to it from afar */
-export const HeldPlace = (props: { held: Held }) => {
+export const HeldPlace = (props: { held: Seen }) => {
   const { closed, into, resize } = props.held;
 
   return (
@@ -37,7 +37,7 @@ const Into = (props: { rect: Rect }) => {
   );
 };
 
-const Landing = (props: { held: Held }) => {
+const Landing = (props: { held: Seen }) => {
   const { landing, rect } = props.held;
   const zoom = useViewportStore(({ transform }) => transform[ 2 ]);
   const far = apart(props.held);
@@ -81,6 +81,8 @@ const Landing = (props: { held: Held }) => {
 const FAR_PX = 60;
 /** and under the part in his hand */
 const OVER_PARTS = 3400;
+
+type Seen = Pick<Held, 'closed' | 'into' | 'landing' | 'rect' | 'resize'>;
 
 interface Middle {
   x: number;

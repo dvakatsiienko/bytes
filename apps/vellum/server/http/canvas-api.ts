@@ -81,10 +81,12 @@ export const routeCanvas = async (
   switch (`${ req.method } ${ rest.join('/') }`) {
     case 'GET ': {
       const {
+        added,
         broken,
         corners,
         drawing,
         drawn,
+        given,
         isLast,
         loose,
         placedByDima,
@@ -94,8 +96,10 @@ export const routeCanvas = async (
 
       return send(res, 200, {
         ...(await comments.view({ corners, drawing, drawn })),
+        added,
         broken:  [ ...broken ],
         drawing,
+        given,
         isLast,
         listens: news.listens(name),
         loose,

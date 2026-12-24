@@ -21,6 +21,8 @@ export {
   isIn,
   isSameIn,
   looseArrows,
+  nextId,
+  roomFor,
 } from './edit.ts';
 export type { Applied, Change, Highest, NewWork } from './edit.ts';
 export { holdWithout, landingOf } from './landing.ts';
