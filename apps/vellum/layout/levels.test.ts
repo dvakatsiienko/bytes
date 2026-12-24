@@ -8,6 +8,8 @@ import { rectsOf } from './arrows.ts';
 import { faultsOf } from './check.ts';
 import { drawParts } from './draw-parts.ts';
 import { faultsSeen, seenWith } from './levels.ts';
+import { readOrder } from './reading-order.ts';
+import { spotOf } from './tidy.ts';
 
 const NINE = `level one: first
 level two: second
@@ -406,6 +408,59 @@ it('lays nothing on another when a part leaves a level, or a level stops being o
     ),
   ).toMatchObject({ part: 's1' });
 });
+
+it.each([
+  [ 'a section with one', 'section s: steps\n  box a: a' ],
+  [ 'a row', 'section s: steps\n  box a: a\n  box b: b' ],
+  [ 'a column', 'section s: steps\n  box a: a\n  next\n  box b: b' ],
+  [ 'an empty section', 'section s: steps' ],
+])(
+  'reads boxes in the order they came, by an add and by a dig: %s',
+  (_what, inner) => {
+    const around = drawn(`level l: all\n  ${ inner.replaceAll('\n', '\n  ') }`);
+    const [ section = '' ] =
+      [ ...around ].find(([ , part ]) => isPlaced(part) && part.text === 'steps') ??
+      [];
+    const read = (canvas: Parts) =>
+      readOrder(
+        [ ...canvas ].flatMap(([ id, part ]) =>
+          isPlaced(part) && part.in === section ? [ spotOf([ id, part ]) ] : [],
+        ),
+      )
+        .rows.flat()
+        .map((id) => canvas.get(id)?.text);
+    const there = read(around);
+
+    // three rows of two would look like two columns of three
+    for (const late of [ 'c d', 'c d e f g', 'c d e f', 'c some_words e' ]) {
+      const texts = late.split(' ');
+      let added = around;
+
+      for (const [ index, text ] of texts.entries()) {
+        const made = applyEdit(
+          added,
+          { does: 'add', id: text, kind: 'box', part: { in: section, text } },
+          { box: 20 + index },
+        );
+        if ('refused' in made) throw new Error(made.refused);
+        added = made.canvas;
+      }
+      expect(read(added)).toEqual([ ...there, ...texts ]);
+      const lines = texts.map((text) => `  box ${ text }: ${ text }`);
+
+      for (const between of [ '\n', '\n  next\n' ])
+        expect(
+          read(
+            dug(
+              around,
+              's1',
+              `section ${ section }: steps\n${ lines.join(between) }`,
+            ).canvas,
+          ),
+        ).toEqual([ ...there, ...texts ]);
+    }
+  },
+);
 
 it('digs into a level while the top view holds too much already', () => {
   const canvas = new Map(drawn(NINE));

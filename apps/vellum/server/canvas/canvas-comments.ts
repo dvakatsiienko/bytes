@@ -13,6 +13,7 @@ import type {
   Address,
   CanvasComments,
   CanvasHandovers,
+  CanvasPart,
   CanvasSpot,
   CanvasWrite,
   Comment,
@@ -47,6 +48,8 @@ import type { Canvas } from './canvas-file.ts';
 export const openCanvasComments = (
   path: string,
   drawnNow: () => Promise<Drawn & { newest: number }>,
+  /** a part that is gone, as it was last known; none when that number was never given */
+  onceThere: (id: string) => Promise<CanvasPart | undefined>,
 ) => {
   const inTurn = createTurns();
   const pictures = openCommentPictures((name) =>
@@ -153,33 +156,65 @@ export const openCanvasComments = (
           ),
         );
         const { drawing, drawn: canvas = new Map(), newest } = await drawnNow();
-        const addressed = writes.map((write): CommentWrite => {
-          if (write.kind !== 'open') return write;
+        const refused = new Map<string, string>();
+        const addressed: CommentWrite[] = [];
+
+        for (const write of writes) {
           const known = landed.get(write.id);
-          if (known)
-            return { ...write, address: known.address, board: known.board };
-          const address = addressOn(canvas, write.spot);
-          if (!address)
-            throw new InputError(
-              // dima sees no ids
-              author === DIMA
-                ? 'what you meant is gone from the drawing'
-                : `there is no ${ anchorOf(write.spot) } here`,
+          if (write.kind !== 'open') addressed.push(write);
+          else if (known)
+            addressed.push({
+              ...write,
+              address: known.address,
+              board:   known.board,
+            });
+          else {
+            const { spot } = write;
+            const id = anchorOf(spot);
+            // it went while he typed: his words are kept, and the list says that it is gone
+            const once =
+              id === undefined || canvas.has(id)
+                ? undefined
+                : await onceThere(id);
+            const address = addressOn(
+              id !== undefined && once
+                ? new Map([ ...canvas, [ id, once ]])
+                : canvas,
+              spot,
             );
-
-          if (write.drawing !== undefined && write.drawing > newest)
-            throw new InputError('there never was such a drawing');
-
-          return {
-            ...write,
-            address,
-            board:   sayPlace(write.spot),
-            drawing: write.drawing ?? drawing,
-          };
-        });
+            if (!address)
+              refused.set(
+                write.id,
+                // dima sees no ids
+                author === DIMA
+                  ? 'what you meant is gone from the drawing'
+                  : `there is no ${ id } here`,
+              );
+            else if (write.drawing !== undefined && write.drawing > newest)
+              refused.set(write.id, 'there never was such a drawing');
+            else
+              addressed.push({
+                ...write,
+                address,
+                board:   sayPlace(spot),
+                drawing: write.drawing ?? drawing,
+              });
+          }
+        }
         await mkdir(dirname(path), { recursive: true });
+        const written = await writeComments(
+          path,
+          author,
+          addressed,
+          pictures.has,
+        );
 
-        return writeComments(path, author, addressed, pictures.has);
+        return writes.flatMap(({ id }): Written[] => {
+          const why = refused.get(id);
+          const one = why === undefined ? written.shift() : { id, why };
+
+          return one ? [ one ] : [];
+        });
       }),
   };
 };

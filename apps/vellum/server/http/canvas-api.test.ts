@@ -291,14 +291,29 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
   await list();
   expect(await view()).toMatchObject({ arrival: { is: 'read' }, unsent: 1 });
 
-  const { said, status } = await call(canvasApi('said', 'comments'), {
-    by:     'dima',
-    writes: [{ id: 'c-9', kind: 'open', spot: { part: 'b9' }, text: 'x' }],
-  });
-  expect([ status, said ]).toEqual([
-    400,
-    { error: 'what you meant is gone from the drawing' },
+  // he typed on a part an agent took away meanwhile: that is kept, and a number that never was stops nothing else
+  await edit({ does: 'delete', part: 'b2' });
+  expect(
+    await says(
+      'dima',
+      ...[ 'b9', 'b2', 'b1' ].map((part) => ({
+        id:   `c-${ part }`,
+        kind: 'open',
+        spot: { part },
+        text: 'late',
+      })),
+    ),
+  ).toEqual([
+    { id: 'c-b9', why: 'what you meant is gone from the drawing' },
+    { comment: 5, id: 'c-b2' },
+    { comment: 6, id: 'c-b1' },
   ]);
+  expect((await list()).slice(-2)).toEqual([
+    [ 'box: you', 'its part is gone' ],
+    [ 'box: the log', undefined ],
+  ]);
+  await edit({ does: 'undo' });
+  expect((await list()).at(-2)).toEqual([ 'box: you', undefined ]);
 
   // called with nobody there, solved by another, called again: the one who comes then is shown both, whole
   const asks = (id: string) =>
@@ -348,9 +363,13 @@ it('keeps what is said on a part, an arrow and two empty spots, gone and back, a
     by:     'dima',
     writes: [{ ...late, drawing: 2, id: 'c-made-up' }],
   });
-  expect(madeUp.status).toBe(400);
+  expect(madeUp.said).toEqual([
+    { id: 'c-made-up', why: 'there never was such a drawing' },
+  ]);
   writeFileSync(fileOf('said'), first);
   expect(await whys()).toEqual([
+    undefined,
+    undefined,
     undefined,
     undefined,
     'its drawing is gone',

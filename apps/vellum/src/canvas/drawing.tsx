@@ -239,6 +239,8 @@ export const Drawing = (props: DrawingProps) => {
     );
   };
   const openLevel = (id: string) => {
+    // nothing would be drawn anew, and the wish would move his view with the next edit
+    if (open.has(id)) return;
     didRef.current = { level: id };
     keepOpenLevels(name, drawing, [ ...open, id ]);
   };
@@ -556,8 +558,10 @@ export const Drawing = (props: DrawingProps) => {
 
           return box && props.onPoint({ at: box, spot: { part: selected } });
         }
-        // closed over what he picked, in another tab maybe: it opens, and what he picked is in sight again
+        // closed over what he picked, in another tab maybe: it opens, and what he picked is in sight again.
+        // with a comment open nothing is picked, and Enter answers that one
         if (
+          selected !== undefined &&
           lit !== undefined &&
           lit !== selected &&
           isLevel(file.get(lit)) &&

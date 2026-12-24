@@ -587,6 +587,91 @@ try {
     some.length === 9 && some.every(([ , px, isCut ]) => px >= 11 && !isCut),
     some,
   );
+
+  // a comment on a level's own title, opened by its mark: Enter answers it, and the drawing hears nothing of it
+  await vellum(
+    [ 'asked', 'draw', 'frame', '-' ],
+    'level one: first\nbox a\nnext\nbox b',
+  );
+  await vellum([ 'asked', 'dig', 's1', '-' ], 'box p: in it\nbox q: too');
+  await vellum([
+    'asked',
+    'comments',
+    'open',
+    '--as',
+    'clio',
+    's1',
+    'is it right?',
+    '--pick',
+    'yes',
+  ]);
+  const isTicked = () =>
+    js(() => document.querySelector('[data-tick]')?.ariaPressed);
+
+  for (const isOpened of [ false, true ]) {
+    await open('/canvas/asked');
+    if (isOpened) {
+      await pressPart('s1');
+
+      // so near that not all of it is in the window
+      for (let near = 0; near < 4; near += 1) key('+');
+      await settled();
+    }
+    press(
+      js(() => {
+        const { height, width, x, y } = document
+          .querySelector('[data-bubble]')
+          .getBoundingClientRect();
+
+        return [ x + width / 2, y + height / 2 ];
+      }),
+    );
+    const before = await settled();
+    const said = isTicked();
+    key('Enter');
+    const after = await settled();
+    const now = isTicked();
+    await vellum([ 'asked', 'change', 'b1', '--text', `new ${ isOpened }` ]);
+    const later = await settled();
+    check(
+      `Enter on a comment of ${ isOpened ? 'an open' : 'a closed' } level answers it, opens nothing, and his view stands still, after an agent's edit too`,
+      before.path.includes('/comment/') &&
+        Object.keys(before.parts).length === (isOpened ? 5 : 3) &&
+        said !== now &&
+        Object.keys(later.parts).length === Object.keys(before.parts).length &&
+        after.view === before.view &&
+        later.view === before.view,
+      [ said, now ],
+      [ before, after, later ].map(({ parts, path, view }) => [
+        Object.keys(parts),
+        path,
+        view,
+      ]),
+    );
+  }
+
+  // an agent takes the part away under his half-typed words
+  await open('/canvas/asked');
+  key('c');
+  await pressPart('b2');
+  js(() => document.execCommand('insertText', false, 'why is it here'));
+  const cut = await vellum([ 'asked', 'delete', 'b2' ]);
+  await settled();
+  ab('press', 'Enter');
+  await settled();
+  const kept = await vellum([ 'asked', 'comments', '--as', 'clio' ]);
+  await open('/canvas/asked/comments');
+  const list = js(() => document.body.innerText);
+  check(
+    'an agent deletes the part he types about: his comment lands, says that the part is gone, and the agent reads it',
+    cut.code === 0 &&
+      kept.out.includes('why is it here') &&
+      kept.out.includes('box: b') &&
+      /\bgone\n/u.test(list),
+    cut,
+    kept.out,
+    list.slice(0, 300),
+  );
 } finally {
   const { pid } = await fetch(`${ url }/api/health`).then(
     (answer) => answer.json(),

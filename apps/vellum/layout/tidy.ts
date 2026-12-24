@@ -24,6 +24,7 @@ import {
 } from './place-parts.ts';
 import type { Group, Pair, Part } from './place-parts.ts';
 import { readOrder } from './reading-order.ts';
+import type { Order } from './reading-order.ts';
 
 /**
  * New places for the parts of a drawing, or of one section, in the order they are read now. What a hand put in its place
@@ -33,8 +34,38 @@ export const tidyParts = (
   parts: Parts,
   section?: string,
   shapes: Shapes = new Map(),
+  added: Added = new Map(),
 ): Tidied => {
-  let made = tidyOnce(parts, section, shapes);
+  const made = tidied(parts, section, shapes, added);
+  const orders = [ ...added ].map(
+    ([ id, late ]) => [ id, orderWith(parts, id, late) ] as const,
+  );
+  const isAsWritten = (one: Tidied) =>
+    'canvas' in one &&
+    orders.every(
+      ([ id, order ]) => orderIn(one.canvas, id).join() === order.join(),
+    );
+  if ('refused' in made || isAsWritten(made)) return made;
+
+  // three rows of two look like two columns of three: all that is new in one row, or one column, can't be read so
+  for (const flow of [ 'across', 'down' ] as const) {
+    const plain = new Map(
+      [ ...added ].map(([ id, { rows }]) => [ id, { flow, rows: [ rows.flat() ] }]),
+    );
+    const other = tidied(parts, section, shapes, plain);
+    if (isAsWritten(other)) return other;
+  }
+
+  return made;
+};
+
+const tidied = (
+  parts: Parts,
+  section: string | undefined,
+  shapes: Shapes,
+  added: Added,
+): Tidied => {
+  let made = tidyOnce(parts, section, shapes, added);
 
   // the new places may read in another order now, round a pinned part above all: a second tidy finds nothing left to do
   for (let again = 0; again < AGAIN && 'canvas' in made; again += 1) {
@@ -70,17 +101,10 @@ const tidyOnce = (
   parts: Parts,
   section: string | undefined,
   shapes: Shapes,
+  added: Added = new Map(),
 ): Tidied => {
   const inside = insides(parts);
-  const isKept = (id: string): boolean => {
-    const part = parts.get(id);
-
-    // a section that moved would take a pinned part with it
-    return (
-      (isPlaced(part) && part.pin === true) ||
-      (inside.get(id) ?? []).some(([ one ]) => isKept(one))
-    );
-  };
+  const isKept = keptOf(parts, inside);
   const wrong: string[] = [];
   const kept = new Set<string>();
 
@@ -138,7 +162,12 @@ const tidyOnce = (
   const groupOf = (outer?: string): Group => {
     const own = inside.get(outer) ?? [];
     const free = new Map(own.filter(([ id ]) => !isKept(id)));
-    const { flow, rows } = readOrder([ ...free ].map(spotOf));
+    const late = outer === undefined ? undefined : added.get(outer);
+    const lateIds = new Set(late?.rows.flat());
+    const { flow, rows } = joined(
+      readOrder([ ...free ].filter(([ id ]) => !lateIds.has(id)).map(spotOf)),
+      late,
+    );
 
     return {
       flow,
@@ -212,11 +241,60 @@ const tidyOnce = (
   };
 };
 
-/** a place for one more part, after the last one of its section, and nothing else moves; it may stick out of a full section */
+/** which parts stay where they are: a section that moved would take a pinned part with it */
+const keptOf = (parts: Parts, inside: Inside) => {
+  const isKept = (id: string): boolean => {
+    const part = parts.get(id);
+
+    return (
+      (isPlaced(part) && part.pin === true) ||
+      (inside.get(id) ?? []).some(([ one ]) => isKept(one))
+    );
+  };
+
+  return isKept;
+};
+
+/** the parts of a section in the order they are read in, but for the ones a hand put there and these */
+const orderIn = (parts: Parts, section: string, but = new Set<string>()) => {
+  const inside = insides(parts);
+  const isKept = keptOf(parts, inside);
+
+  return readOrder(
+    (inside.get(section) ?? [])
+      .filter(([ id ]) => !isKept(id) && !but.has(id))
+      .map(spotOf),
+  ).rows.flat();
+};
+const orderWith = (parts: Parts, section: string, late: Order) => {
+  const ids = late.rows.flat();
+
+  return [ ...orderIn(parts, section, new Set(ids)), ...ids ];
+};
+
+/** what is there in the order it is read in, and what is new after it in the rows it was written in */
+const joined = (there: Order, late: Order | undefined): Order => {
+  if (!late || late.rows.length === 0) return there;
+  if (there.rows.length === 0) return late;
+  if (there.flow === late.flow)
+    return { flow: there.flow, rows: [ ...there.rows, ...late.rows ] };
+  const [ lane = [], ...others ] = there.rows;
+
+  // one column is as well some rows of one part, and the other way round
+  return others.length === 0
+    ? { flow: late.flow, rows: [ ...lane.map((id) => [ id ]), ...late.rows ] }
+    : { flow: there.flow, rows: [ ...there.rows, late.rows.flat() ] };
+};
+
+/**
+ * A place for one more part, after the last one of its section, and nothing else moves. It is read last there: a spot
+ * from which the parts would read in another order is no spot for it, so it sticks out of a full section sooner.
+ */
 export const spotFor = (
   parts: Parts,
   section: string | undefined,
   [ w, h ]: Pair,
+  isSection = false,
 ): Pair => {
   const own = (insides(parts).get(section) ?? []).map(spotOf);
   const around = section === undefined ? undefined : parts.get(section);
@@ -229,28 +307,42 @@ export const spotFor = (
       ? [ around.size[ 0 ] - MARGIN, around.size[ 1 ] - MARGIN ]
       : [ WIDEST_ROW, HIGHEST_COLUMN ];
   const [ gap, between ] = GAPS[ 0 ];
-  const next: Pair =
-    flow === 'across'
-      ? [ onGrid(last.x + last.w + gap), last.y ]
-      : [ last.x, onGrid(last.y + last.h + between) ];
-  const isFree =
-    (flow === 'across' ? next[ 0 ] + w <= right : next[ 1 ] + h <= bottom) &&
-    own.every(
-      (one) =>
-        next[ 0 ] >= one.x + one.w + gap ||
-        next[ 0 ] + w + gap <= one.x ||
-        next[ 1 ] >= one.y + one.h + between ||
-        next[ 1 ] + h + between <= one.y,
-    );
-  if (isFree) return next;
-  const [ left, top ] = [
+  const beside: Pair = [ onGrid(last.x + last.w + gap), last.y ];
+  const under: Pair = [ last.x, onGrid(last.y + last.h + between) ];
+  const newRow: Pair = [
     Math.min(...own.map(({ x }) => x)),
+    onGrid(Math.max(...own.map((one) => one.y + one.h)) + between),
+  ];
+  const newColumn: Pair = [
+    onGrid(Math.max(...own.map((one) => one.x + one.w)) + gap),
     Math.min(...own.map(({ y }) => y)),
   ];
+  const isFree = ([ x, y ]: Pair) =>
+    own.every(
+      (one) =>
+        x >= one.x + one.w + gap ||
+        x + w + gap <= one.x ||
+        y >= one.y + one.h + between ||
+        y + h + between <= one.y,
+    );
+  const order = rows.flat().join();
+  const isReadLast = ([ x, y ]: Pair) =>
+    readOrder([ ...own, { h, id: '', isSection, w, x, y }])
+      .rows.flat()
+      .join() === `${ order },`;
+  const [ next, full ] =
+    flow === 'across' ? [ beside, newRow ] : [ under, newColumn ];
+  // a second column stands beside the first only while its widths are alike, so one alone goes on under its section
+  const hasRoom =
+    flow === 'across'
+      ? next[ 0 ] + w <= right
+      : rows.length === 1 || next[ 1 ] + h <= bottom;
 
-  return flow === 'across'
-    ? [ left, onGrid(Math.max(...own.map((one) => one.y + one.h)) + between) ]
-    : [ onGrid(Math.max(...own.map((one) => one.x + one.w)) + gap), top ];
+  return (
+    [ ...(hasRoom ? [ next ] : []), full, next, newRow, newColumn ].find(
+      (spot) => isFree(spot) && isReadLast(spot),
+    ) ?? full
+  );
 };
 
 export const tooLong = (name: string, kind: string, lines: number) =>
@@ -258,7 +350,7 @@ export const tooLong = (name: string, kind: string, lines: number) =>
 
 /** what sits in each section, and in none */
 const insides = (parts: Parts) => {
-  const inside = new Map<string | undefined, Named[]>();
+  const inside: Inside = new Map();
 
   for (const [ id, part ] of parts) {
     if (!isPlaced(part)) continue;
@@ -282,5 +374,8 @@ export const spotOf = ([ id, { at, size }]: Named) => ({
 
 type Named = readonly [id: string, part: Placed];
 type Parts = ReadonlyMap<string, CanvasPart>;
+type Inside = Map<string | undefined, Named[]>;
+/** what is new in a section, by the section: its places say nothing yet */
+type Added = ReadonlyMap<string, Order>;
 
 export type Tidied = { canvas: Parts } | { refused: string };
